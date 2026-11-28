@@ -55,11 +55,13 @@ chat:
 // answers after 5s under deploy.limits.timeout: 300ms. The run stops on time,
 // and the model server sees the request cancelled.
 func TestLimits_TimeoutStopsAParsedWorkflow(t *testing.T) {
+	started := make(chan struct{}, 1)
 	cancelled := make(chan struct{})
 	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Read the body first: the server sees a closed connection, and ends
 		// r.Context(), only after the body is read.
 		_, _ = io.ReadAll(r.Body)
+		started <- struct{}{}
 		select {
 		case <-time.After(5 * time.Second):
 		case <-r.Context().Done():
@@ -82,6 +84,13 @@ func TestLimits_TimeoutStopsAParsedWorkflow(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "deploy.limits.timeout")
 	assert.Less(t, time.Since(start), 4*time.Second)
+	// On a loaded machine the run can end before the request reaches the
+	// server; then there is nothing to cancel.
+	select {
+	case <-started:
+	default:
+		return
+	}
 	select {
 	case <-cancelled:
 	case <-time.After(2 * time.Second):

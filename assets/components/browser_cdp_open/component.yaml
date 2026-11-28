@@ -1,0 +1,23 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: browser_cdp_open
+  description: Find the DevTools websocket of a running Chrome through the kdeps API
+  version: "1.0.0"
+interface:
+  inputs: []
+  # Chrome's /json/version reply, parsed from JSON: webSocketDebuggerUrl is
+  # the websocket address. No Chrome on KDEPS_BROWSER_CDP_URL is an error.
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Chrome DevTools open
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/browser_cdp_open/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 60s
+      data: {}

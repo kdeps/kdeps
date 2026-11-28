@@ -1,0 +1,22 @@
+# Browser component
+
+The `browser` component drives a real browser with Playwright: it opens a page, runs ordered steps (fill, click, press, wait, screenshot and more) and returns the page URL, title and text. Use it for a page that needs JavaScript, a login or a form. For a plain page, the `web_scraper` component is faster.
+
+```yaml
+# resources/page.yaml
+actionId: page
+component:
+  name: browser
+  with:
+    url: "https://example.com/login"
+    actions:
+      - {action: fill, selector: "#user", value: "{{ get('user') }}"}
+      - {action: click, selector: "button[type=submit]"}
+    extract: "main"                 # the output text is this element's text
+```
+
+## Read next
+
+- [Browser component reference](/reference/resources/browser) - every step, input and output field, and the page watch
+- [Listeners](/workflow/input-sources) - `browser_cdp` starts a run for each tab change in a running Chrome
+- [Web scraper](/workflow/resources/web-scraper) - page text with no browser

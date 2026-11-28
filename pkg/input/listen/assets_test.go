@@ -227,6 +227,45 @@ func TestSlackEventsListener(t *testing.T) {
 		"a bot message starts no run")
 }
 
+func TestBrowserCDPListener(t *testing.T) {
+	_, rec, _, opts := setup(t)
+	fastReconnect(t)
+	_, url := startWS(t, func(n int, c *websocket.Conn, w *wsServer) {
+		if n > 1 {
+			time.Sleep(300 * time.Millisecond)
+			return
+		}
+		for !w.has("Target.setDiscoverTargets") {
+			time.Sleep(5 * time.Millisecond)
+		}
+		_ = c.WriteMessage(websocket.TextMessage, []byte(`{"id":1,"result":{}}`))
+		_ = c.WriteMessage(websocket.TextMessage, []byte(
+			`{"method":"Target.targetCreated","params":{"targetInfo":{"targetId":"T1","type":"page","url":"about:blank","title":""}}}`,
+		))
+		_ = c.WriteMessage(websocket.TextMessage, []byte(
+			`{"method":"Target.targetCreated","params":{"targetInfo":{"targetId":"W1","type":"service_worker","url":"https://a/sw.js"}}}`,
+		))
+		_ = c.WriteMessage(websocket.TextMessage, []byte(
+			`{"method":"Target.targetInfoChanged","params":{"targetInfo":{"targetId":"T1","type":"page","url":"https://kdeps.com/","title":"kdeps"}}}`,
+		))
+		time.Sleep(300 * time.Millisecond)
+	})
+	useListener(t, "browser_cdp", repoListener(t, "browser_cdp"))
+	old := callTool
+	callTool = func(_ context.Context, name string, _ map[string]any) (string, error) {
+		assert.Equal(t, "browser_cdp_open", name)
+		return `{"Browser":"Chrome/1","webSocketDebuggerUrl":"` + url + `/devtools/browser/x"}`, nil
+	}
+	t.Cleanup(func() { callTool = old })
+	require.NoError(t, runFor(t, []domain.ListenSpec{{Listener: "browser_cdp"}}, opts, func() bool {
+		return len(rec.snapshot()) >= 2
+	}))
+	assert.Equal(t, []Event{
+		{"targetId": "T1", "type": "page", "url": "about:blank", "title": ""},
+		{"targetId": "T1", "type": "page", "url": "https://kdeps.com/", "title": "kdeps"},
+	}, rec.snapshot(), "page targets only, created and changed")
+}
+
 func TestDiscordGatewayListener(t *testing.T) {
 	_, rec, _, opts := setup(t)
 	fastReconnect(t)
