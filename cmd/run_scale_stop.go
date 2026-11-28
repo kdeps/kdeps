@@ -1,0 +1,195 @@
+// Copyright 2026 Kdeps, KvK 94834768
+// Licensed under the Apache License, Version 2.0
+
+package cmd
+
+import (
+	"bufio"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"os/signal"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
+)
+
+// The front stops a worker by closing a TCP connection the worker opened to
+// it. That works the same on every OS (Windows has no SIGTERM), and a front
+// that dies stops its worker too.
+const (
+	scaleStopAddrEnv  = "KDEPS_SCALE_STOP_ADDR"
+	scaleStopTokenEnv = "KDEPS_SCALE_STOP_TOKEN"
+	scaleStopHello    = 5 * time.Second
+)
+
+// stopSignals delivers the front's stop to every channel notifySignals
+// registered, as a SIGTERM.
+//
+//nolint:gochecknoglobals // process-wide signal fan-out
+var stopSignals = &signalFanout{}
+
+type signalFanout struct {
+	mu      sync.Mutex
+	subs    []chan<- os.Signal
+	stopped bool
+}
+
+// notifySignals is signal.Notify. The channel also gets a SIGTERM when the
+// scale front stops this worker.
+func notifySignals(c chan<- os.Signal, sig ...os.Signal) {
+	signal.Notify(c, sig...)
+	stopSignals.add(c)
+}
+
+func (s *signalFanout) add(c chan<- os.Signal) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.subs = append(s.subs, c)
+	if s.stopped {
+		sendStop(c)
+	}
+}
+
+func (s *signalFanout) stop() {
+	s.mu.Lock()
+	s.stopped = true
+	for _, c := range s.subs {
+		sendStop(c)
+	}
+	s.mu.Unlock()
+	llm.SignalShutdown()
+}
+
+func sendStop(c chan<- os.Signal) {
+	select {
+	case c <- syscall.SIGTERM:
+	default:
+	}
+}
+
+// watchScaleStop connects a worker to its front. When the connection ends,
+// stop runs.
+func watchScaleStop(ctx context.Context, addr, token string, stop func()) error {
+	conn, err := (&net.Dialer{Timeout: scaleStopHello}).DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return fmt.Errorf("scale to zero: connect to the front: %w", err)
+	}
+	if _, err = io.WriteString(conn, token+"\n"); err != nil {
+		_ = conn.Close()
+		return fmt.Errorf("scale to zero: connect to the front: %w", err)
+	}
+	go func() {
+		_, _ = io.Copy(io.Discard, conn)
+		_ = conn.Close()
+		stop()
+	}()
+	return nil
+}
+
+// startScaleStopWatch connects this process to its front when the front
+// started it.
+func startScaleStopWatch(ctx context.Context) {
+	addr := os.Getenv(scaleStopAddrEnv)
+	if addr == "" {
+		return
+	}
+	if err := watchScaleStop(ctx, addr, os.Getenv(scaleStopTokenEnv), stopSignals.stop); err != nil {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+	}
+}
+
+func newStopToken() string {
+	b := make([]byte, 16) //nolint:mnd // 128-bit token
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// stopHub accepts the worker connections and keeps each one by token.
+type stopHub struct {
+	ln    net.Listener
+	mu    sync.Mutex
+	conns map[string]net.Conn
+	wait  map[string]chan struct{}
+}
+
+func newStopHub(ctx context.Context) (*stopHub, error) {
+	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", "127.0.0.1:0")
+	if err != nil {
+		return nil, fmt.Errorf("scale to zero: stop listener: %w", err)
+	}
+	h := &stopHub{ln: ln, conns: map[string]net.Conn{}, wait: map[string]chan struct{}{}}
+	go h.accept()
+	return h, nil
+}
+
+func (h *stopHub) addr() string { return h.ln.Addr().String() }
+
+func (h *stopHub) close() {
+	_ = h.ln.Close()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, c := range h.conns {
+		_ = c.Close()
+	}
+}
+
+func (h *stopHub) accept() {
+	for {
+		conn, err := h.ln.Accept()
+		if err != nil {
+			return
+		}
+		go h.hello(conn)
+	}
+}
+
+// hello reads the worker token and keeps the connection.
+func (h *stopHub) hello(conn net.Conn) {
+	_ = conn.SetReadDeadline(time.Now().Add(scaleStopHello))
+	line, err := bufio.NewReader(conn).ReadString('\n')
+	_ = conn.SetReadDeadline(time.Time{})
+	token := strings.TrimSpace(line)
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	ch, ok := h.wait[token]
+	if err != nil || !ok {
+		_ = conn.Close()
+		return
+	}
+	h.conns[token] = conn
+	delete(h.wait, token)
+	close(ch)
+}
+
+// expect registers a token; the returned channel closes when its worker
+// connects.
+func (h *stopHub) expect(token string) <-chan struct{} {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	ch := make(chan struct{})
+	h.wait[token] = ch
+	return ch
+}
+
+// stop closes the worker's connection. It reports false when the worker
+// never connected.
+func (h *stopHub) stop(token string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	delete(h.wait, token)
+	conn, ok := h.conns[token]
+	if !ok {
+		return false
+	}
+	delete(h.conns, token)
+	_ = conn.Close()
+	return true
+}

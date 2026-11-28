@@ -290,6 +290,28 @@ func (w *WorkflowSettings) WakePort() (int, error) {
 	return w.GetPortNum(), nil
 }
 
+// LocalWake reports why kdeps run cannot wake the workflow from zero, or nil.
+// On one machine, the HTTP port and webhook listeners wake it. A listener
+// asset (listener:) is read and checked when kdeps run starts.
+func (w *WorkflowSettings) LocalWake() error {
+	kdeps_debug.Log("enter: LocalWake")
+	if w.Input == nil || len(w.Input.Listen) == 0 {
+		_, err := w.WakePort()
+		return err
+	}
+	for i, spec := range w.Input.Listen {
+		if spec.Webhook == nil && spec.Listener == "" {
+			return fmt.Errorf("deploy.scale: listen[%d] cannot wake kdeps from zero; "+
+				"only a webhook can. Set deploy.scale.min and max to 1 or more", i)
+		}
+	}
+	if w.HasDistinctWebPort() {
+		return fmt.Errorf("deploy.scale: scale to zero serves one port; apiServer (%d) and webServer (%d) differ",
+			w.GetPortNum(), w.WebServer.PortNum)
+	}
+	return nil
+}
+
 // EffectiveScale returns deploy.scale. With no deploy.scale, the workflow
 // scales to zero when a request can wake it; else one copy stays up.
 func (w *WorkflowSettings) EffectiveScale() ScaleConfig {

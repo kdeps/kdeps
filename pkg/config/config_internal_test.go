@@ -980,4 +980,10 @@ func TestScaleDefaults_FromAsset(t *testing.T) {
 	require.NoError(t, yaml.Unmarshal(data, &d))
 	assert.Equal(t, 5*time.Minute, d.Scale.IdleDuration())
 	assert.Equal(t, 60*time.Second, d.Scale.StartTimeoutDuration())
+	assert.Equal(t, 60*time.Second, d.Listen.DrainDuration())
+}
+
+func TestListenDefaults_DrainDuration(t *testing.T) {
+	assert.Equal(t, 3*time.Second, (&ListenDefaults{Drain: "3s"}).DrainDuration())
+	assert.Equal(t, 60*time.Second, (&ListenDefaults{}).DrainDuration())
 }

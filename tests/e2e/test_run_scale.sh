@@ -15,7 +15,9 @@
 
 # E2E: kdeps run scales a workflow to zero on one machine. The front holds
 # the port, stops the workflow after deploy.scale.idle, and the next request
-# starts it again within the cold start budget. A fixed count serves directly. kdeps validate rejects
+# starts it again within the cold start budget. A webhook listener wakes it
+# too, and a stop finishes the events that got a 202. A fixed count serves
+# directly. kdeps validate rejects
 # scale.min 0 when no request can wake the workflow.
 
 set -uo pipefail
@@ -78,9 +80,11 @@ wait_log() {
 Z_DIR=$(mktemp -d)
 F_DIR=$(mktemp -d)
 V_DIR=$(mktemp -d)
+H_DIR=$(mktemp -d)
 Z_PID=""
 F_PID=""
-trap 'kill $Z_PID $F_PID 2>/dev/null; rm -rf "$Z_DIR" "$F_DIR" "$V_DIR"' EXIT
+H_PID=""
+trap 'kill $Z_PID $F_PID $H_PID 2>/dev/null; rm -rf "$Z_DIR" "$F_DIR" "$V_DIR" "$H_DIR"' EXIT
 
 # Scale to zero: start, idle stop, wake again.
 write_scale_wf "$Z_DIR" "  scale:
@@ -148,6 +152,82 @@ if wait_for_kdeps_port "$SC_PORT" 30 "$F_PID" "$F_DIR/log"; then
     fi
 else
     fail_server_startup "Run scale - the fixed server failed to start" "$F_DIR/log"
+fi
+
+# A webhook listener wakes the workflow. Each run takes 2s (the mock model
+# sleeps on SLOW) and idle is 1s, so the idle stop comes while runs are in
+# progress: kdeps finishes them before the worker exits.
+H_PORT=$(free_port)
+mkdir -p "$H_DIR/resources"
+cat > "$H_DIR/workflow.yaml" <<EOF
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: scale-hook-e2e
+  version: "1.0.0"
+  targetActionId: slow
+deploy:
+  input:
+    listen:
+      - id: hook
+        webhook:
+          addr: "127.0.0.1:${H_PORT}"
+          path: /in
+  scale:
+    idle: 1s
+EOF
+cat > "$H_DIR/resources/slow.yaml" <<'EOF'
+actionId: slow
+name: Slow
+chat:
+  model:
+    name: fake
+  context:
+    prompt: "SLOW {{ input('n') }}"
+EOF
+post_hook() {
+    curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H 'Content-Type: application/json' \
+        -d "{\"n\":\"$1\"}" "http://127.0.0.1:${H_PORT}/in" 2>&1
+}
+"$KDEPS_BIN" run "$H_DIR/workflow.yaml" > "$H_DIR/log" 2>&1 &
+H_PID=$!
+if wait_log "$H_DIR/log" 'Scale to zero on' 1 30; then
+    CODES="$(post_hook a) $(post_hook b)"
+    if [ "$CODES" = "202 202" ] && wait_log "$H_DIR/log" 'No request for 1s: stopping the workflow' 1 20 \
+        && wait_log "$H_DIR/log" 'SLOW-DONE' 2 20; then
+        test_passed "Run scale - a webhook wakes the workflow, and a stop finishes the queued events"
+    else
+        test_failed "Run scale - a webhook wakes the workflow, and a stop finishes the queued events" \
+            "codes=$CODES log=$(tail -30 "$H_DIR/log")"
+    fi
+    # The worker exits after its events; the next webhook starts it again.
+    sleep 1
+    CODE=$(post_hook c)
+    if [ "$CODE" = "202" ] && wait_log "$H_DIR/log" 'SLOW-DONE' 3 30 \
+        && wait_log "$H_DIR/log" 'Starting the workflow on' 2 5; then
+        test_passed "Run scale - the next webhook starts the workflow again"
+    else
+        test_failed "Run scale - the next webhook starts the workflow again" "code=$CODE log=$(tail -30 "$H_DIR/log")"
+    fi
+    # A front that dies (SIGKILL) closes the stop connection: its worker stops.
+    kill -9 "$H_PID" 2>/dev/null
+    wait "$H_PID" 2>/dev/null
+    H_PID=""
+    if command -v pgrep &> /dev/null && [[ "$(uname -s)" != MINGW* && "$(uname -s)" != MSYS* ]]; then
+        GONE=""
+        for _ in $(seq 1 15); do
+            if ! pgrep -f "run $H_DIR/workflow.yaml" > /dev/null; then GONE=1; break; fi
+            sleep 1
+        done
+        if [ -n "$GONE" ]; then
+            test_passed "Run scale - a killed front stops the workflow"
+        else
+            test_failed "Run scale - a killed front stops the workflow" "$(pgrep -fl "run $H_DIR/workflow.yaml")"
+            pkill -f "run $H_DIR/workflow.yaml" 2>/dev/null
+        fi
+    fi
+else
+    fail_server_startup "Run scale - the webhook front failed to start" "$H_DIR/log"
 fi
 
 # kdeps validate rejects scale.min 0 with no HTTP server.

@@ -33,6 +33,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"text/template"
@@ -51,6 +52,46 @@ const (
 	shutdownTimeout    = 5 * time.Second
 )
 
+// WebhookAddrsEnv maps webhook addresses to the addresses to bind, as
+// "from=to,from=to". The scale-to-zero front of kdeps run sets it for its
+// worker, so the front holds the webhook address.
+const WebhookAddrsEnv = "KDEPS_WEBHOOK_ADDRS"
+
+func boundWebhookAddr(addr string) string {
+	for pair := range strings.SplitSeq(os.Getenv(WebhookAddrsEnv), ",") {
+		if from, to, ok := strings.Cut(pair, "="); ok && from == addr {
+			return to
+		}
+	}
+	return addr
+}
+
+// WakeAddrs returns the webhook addresses that wake the workflow from zero.
+// A listener that is not a webhook is an error: no request can wake it.
+func WakeAddrs(specs []domain.ListenSpec) ([]string, error) {
+	var addrs []string
+	seen := map[string]bool{}
+	for i, spec := range specs {
+		full, err := resolve(spec)
+		if err != nil {
+			return nil, err
+		}
+		if full.Webhook == nil {
+			return nil, fmt.Errorf("deploy.scale: listener %s cannot wake kdeps from zero; "+
+				"only a webhook can. Set deploy.scale.min and max to 1 or more", ID(spec, i))
+		}
+		addr := full.Webhook.Addr
+		if addr == "" {
+			addr = DefaultWebhookAddr
+		}
+		if !seen[addr] {
+			seen[addr] = true
+			addrs = append(addrs, addr)
+		}
+	}
+	return addrs, nil
+}
+
 // webhookHub runs one HTTP server for each address and routes paths to
 // webhook sources.
 type webhookHub struct {
@@ -58,13 +99,15 @@ type webhookHub struct {
 	mux     map[string]*http.ServeMux
 	paths   map[string]bool
 	started map[string]chan error
-	addrs   map[string]net.Addr // bound address, for tests
+	closed  map[string]chan struct{} // closed when the server for addr stopped
+	addrs   map[string]net.Addr      // bound address, for tests
+	drain   time.Duration            // how long a stop waits for open requests
 }
 
 func newWebhookHub() *webhookHub {
 	return &webhookHub{
 		mux: map[string]*http.ServeMux{}, paths: map[string]bool{},
-		started: map[string]chan error{}, addrs: map[string]net.Addr{},
+		started: map[string]chan error{}, closed: map[string]chan struct{}{}, addrs: map[string]net.Addr{},
 	}
 }
 
@@ -85,15 +128,20 @@ func (h *webhookHub) handle(addr, path string, handler http.Handler) error {
 }
 
 // serve starts the server for addr one time and blocks until ctx ends or the
-// server fails.
+// server fails. After ctx ends, it returns when the server stopped, so no
+// request queues an event after that.
 func (h *webhookHub) serve(ctx context.Context, addr string) error {
 	h.mu.Lock()
 	errs, running := h.started[addr]
+	closed := h.closed[addr]
 	if !running {
 		errs = make(chan error, 1)
+		closed = make(chan struct{})
 		h.started[addr] = errs
+		h.closed[addr] = closed
 		ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 		if err != nil {
+			close(closed)
 			h.mu.Unlock()
 			return fmt.Errorf("webhook: listen on %s: %w", addr, err)
 		}
@@ -101,7 +149,8 @@ func (h *webhookHub) serve(ctx context.Context, addr string) error {
 		srv := &http.Server{Handler: h.mux[addr], ReadHeaderTimeout: readHeaderTimeout}
 		go func() { errs <- srv.Serve(ln) }()
 		context.AfterFunc(ctx, func() {
-			sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+			defer close(closed)
+			sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), max(h.drain, shutdownTimeout))
 			defer cancel()
 			_ = srv.Shutdown(sctx)
 		})
@@ -109,10 +158,12 @@ func (h *webhookHub) serve(ctx context.Context, addr string) error {
 	h.mu.Unlock()
 	if running {
 		<-ctx.Done()
+		<-closed
 		return nil
 	}
 	select {
 	case <-ctx.Done():
+		<-closed
 		return nil
 	case err := <-errs:
 		if errors.Is(err, http.ErrServerClosed) {
@@ -155,6 +206,7 @@ func newWebhookSource(
 	if s.addr == "" {
 		s.addr = DefaultWebhookAddr
 	}
+	s.addr = boundWebhookAddr(s.addr)
 	env, ok := (&api.HTTPToolSpec{Env: spec.Env}).ResolveEnv()
 	if len(spec.Env) > 0 && !ok {
 		return nil, fmt.Errorf("listen %s: webhook.env: %s", id, envHelp(spec.Env))
@@ -182,20 +234,39 @@ func newWebhookSource(
 	return s, nil
 }
 
+// run serves the path and runs each queued event. When the server stopped,
+// it runs the events still queued (each one got a 202) and returns.
 func (s *webhookSource) run(ctx context.Context, emit emitFunc) error {
+	stop := make(chan struct{})
+	consumed := make(chan struct{})
 	go func() {
+		defer close(consumed)
 		for {
 			select {
-			case <-ctx.Done():
-				return
 			case ev := <-s.queue:
-				if err := emit(ctx, ev); err != nil && ctx.Err() == nil {
-					s.opts.Logger.WarnContext(ctx, "listen: event dropped", "listener", s.id, "err", err)
+				s.emit(ctx, emit, ev)
+			case <-stop:
+				for {
+					select {
+					case ev := <-s.queue:
+						s.emit(s.opts.execCtx(ctx), emit, ev)
+					default:
+						return
+					}
 				}
 			}
 		}
 	}()
-	return s.hub.serve(ctx, s.addr)
+	err := s.hub.serve(ctx, s.addr)
+	close(stop)
+	<-consumed
+	return err
+}
+
+func (s *webhookSource) emit(ctx context.Context, emit emitFunc, ev Event) {
+	if err := emit(ctx, ev); err != nil && ctx.Err() == nil {
+		s.opts.Logger.WarnContext(ctx, "listen: event dropped", "listener", s.id, "err", err)
+	}
 }
 
 // ServeHTTP checks the signature, answers a handshake, and runs the workflow

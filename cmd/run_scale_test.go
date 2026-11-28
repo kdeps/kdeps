@@ -12,6 +12,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -21,10 +22,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 )
 
 // TestScaleWorkerHelper is the fake worker the front tests start. It serves
-// "hello" on KDEPS_BIND_PORT until SIGTERM, or exits at once with "fail".
+// "hello" on KDEPS_BIND_PORT and "hook" on each KDEPS_WEBHOOK_ADDRS target
+// until SIGTERM, or exits at once with "fail".
 func TestScaleWorkerHelper(_ *testing.T) {
 	mode := os.Getenv("KDEPS_SCALE_HELPER")
 	if mode == "" {
@@ -35,6 +38,19 @@ func TestScaleWorkerHelper(_ *testing.T) {
 	}
 	if mode == "serve-api-check" && os.Getenv("KDEPS_API_LISTEN") != "" {
 		os.Exit(6)
+	}
+	for pair := range strings.SplitSeq(os.Getenv(listen.WebhookAddrsEnv), ",") {
+		if _, to, ok := strings.Cut(pair, "="); ok {
+			hook, err := net.Listen("tcp", to)
+			if err != nil {
+				os.Exit(5)
+			}
+			go func() {
+				_ = stdhttp.Serve(hook, stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+					_, _ = io.WriteString(w, "hook")
+				}))
+			}()
+		}
 	}
 	ln, err := net.Listen("tcp", "127.0.0.1:"+os.Getenv("KDEPS_BIND_PORT"))
 	if err != nil {
@@ -59,6 +75,7 @@ func newTestFront(ctx context.Context, idle time.Duration) *scaleFront {
 		args:         []string{"-test.run=^TestScaleWorkerHelper$"},
 		idle:         idle,
 		startTimeout: 20 * time.Second,
+		stopGrace:    10 * time.Second,
 	}
 }
 
@@ -67,13 +84,23 @@ func startTestFront(ctx context.Context, t *testing.T, f *scaleFront) (string, <
 	port, err := freeLocalPort(ctx)
 	require.NoError(t, err)
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	if len(f.ports) == 0 {
+		f.ports = []frontPort{{addr: addr}}
+	}
 	done := make(chan error, 1)
-	go func() { done <- f.serve(ctx, addr) }()
+	go func() { done <- f.serve(ctx) }()
 	return addr, done
 }
 
 func get(t *testing.T, addr string) string {
 	t.Helper()
+	require.Eventually(t, func() bool {
+		conn, err := net.Dial("tcp", addr)
+		if err == nil {
+			_ = conn.Close()
+		}
+		return err == nil
+	}, 20*time.Second, 20*time.Millisecond)
 	req, err := stdhttp.NewRequestWithContext(t.Context(), stdhttp.MethodGet, "http://"+addr+"/", nil)
 	require.NoError(t, err)
 	resp, err := stdhttp.DefaultClient.Do(req)
@@ -154,7 +181,7 @@ func TestScaleFront_ServeHTTPStartError(t *testing.T) {
 	defer cancel()
 	f := &scaleFront{ctx: ctx, exe: "/no/such/kdeps", startTimeout: time.Second}
 	rec := &recorder{header: stdhttp.Header{}}
-	f.ServeHTTP(rec, (&stdhttp.Request{}).WithContext(ctx))
+	f.handler(0).ServeHTTP(rec, (&stdhttp.Request{}).WithContext(ctx))
 	assert.Equal(t, stdhttp.StatusServiceUnavailable, rec.code)
 	assert.False(t, f.running(), "the next request starts again")
 	assert.Zero(t, f.active)
@@ -170,8 +197,8 @@ func (r *recorder) Write(b []byte) (int, error) { return len(b), nil }
 func (r *recorder) WriteHeader(code int)        { r.code = code }
 
 func TestScaleFront_ListenError(t *testing.T) {
-	f := &scaleFront{ctx: t.Context()}
-	require.ErrorContains(t, f.serve(t.Context(), "256.0.0.1:1"), "server cannot start")
+	f := &scaleFront{ctx: t.Context(), ports: []frontPort{{addr: "127.0.0.1:0"}, {addr: "256.0.0.1:1"}}}
+	require.ErrorContains(t, f.serve(t.Context()), "server cannot start")
 }
 
 func TestWaitForPort(t *testing.T) {
@@ -191,14 +218,16 @@ func TestStopProcessNil(t *testing.T) {
 	require.NoError(t, stopProcess(nil))
 }
 
-func TestScaleFrontAddr(t *testing.T) {
+func TestScaleFrontPorts(t *testing.T) {
 	t.Setenv(scaleDirectEnv, "")
 	api := &domain.APIServerConfig{HostIP: "127.0.0.1", PortNum: 18000 + os.Getpid()%1000}
 	wf := func(s domain.WorkflowSettings) *domain.Workflow { return &domain.Workflow{Settings: s} }
 
-	addr, err := scaleFrontAddr(wf(domain.WorkflowSettings{APIServer: api}), &RunFlags{})
+	ports, err := scaleFrontPorts(wf(domain.WorkflowSettings{APIServer: api}), &RunFlags{})
 	require.NoError(t, err)
-	assert.Contains(t, addr, "127.0.0.1:")
+	require.Len(t, ports, 1)
+	assert.Contains(t, ports[0].addr, "127.0.0.1:")
+	assert.Empty(t, ports[0].webhook)
 
 	for name, tc := range map[string]struct {
 		settings domain.WorkflowSettings
@@ -208,21 +237,62 @@ func TestScaleFrontAddr(t *testing.T) {
 		"file":      {domain.WorkflowSettings{APIServer: api}, RunFlags{FileArg: "x"}},
 		"fixed":     {domain.WorkflowSettings{APIServer: api, Scale: &domain.ScaleConfig{Min: 1, Max: 1}}, RunFlags{}},
 		"no server": {domain.WorkflowSettings{}, RunFlags{}},
+		"listener, no scale": {domain.WorkflowSettings{Input: &domain.InputConfig{Listen: []domain.ListenSpec{
+			{Webhook: &domain.ListenWebhookSpec{Path: "/h"}},
+		}}}, RunFlags{}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			got, gotErr := scaleFrontAddr(wf(tc.settings), &tc.flags)
+			got, gotErr := scaleFrontPorts(wf(tc.settings), &tc.flags)
 			require.NoError(t, gotErr)
 			assert.Empty(t, got)
 		})
 	}
 
-	_, err = scaleFrontAddr(wf(domain.WorkflowSettings{Scale: &domain.ScaleConfig{}}), &RunFlags{})
+	_, err = scaleFrontPorts(wf(domain.WorkflowSettings{Scale: &domain.ScaleConfig{}}), &RunFlags{})
 	require.ErrorContains(t, err, "needs apiServer or webServer")
 
-	t.Setenv(scaleDirectEnv, "1")
-	addr, err = scaleFrontAddr(wf(domain.WorkflowSettings{APIServer: api}), &RunFlags{})
+	hook := domain.ListenSpec{Webhook: &domain.ListenWebhookSpec{Addr: "127.0.0.1:18555", Path: "/h"}}
+	ports, err = scaleFrontPorts(wf(domain.WorkflowSettings{
+		APIServer: api, Scale: &domain.ScaleConfig{},
+		Input: &domain.InputConfig{Listen: []domain.ListenSpec{hook, hook}},
+	}), &RunFlags{})
 	require.NoError(t, err)
-	assert.Empty(t, addr)
+	require.Len(t, ports, 2, "two webhooks on one address share one port")
+	assert.Equal(t, frontPort{addr: "127.0.0.1:18555", webhook: "127.0.0.1:18555"}, ports[1])
+
+	_, err = scaleFrontPorts(wf(domain.WorkflowSettings{
+		Scale: &domain.ScaleConfig{},
+		Input: &domain.InputConfig{Listen: []domain.ListenSpec{{ID: "p", Poll: &domain.ListenPollSpec{Tool: "x"}}}},
+	}), &RunFlags{})
+	require.ErrorContains(t, err, "cannot wake kdeps from zero")
+
+	t.Setenv(scaleDirectEnv, "1")
+	ports, err = scaleFrontPorts(wf(domain.WorkflowSettings{APIServer: api}), &RunFlags{})
+	require.NoError(t, err)
+	assert.Empty(t, ports)
+}
+
+func TestScaleFront_WebhookPort(t *testing.T) {
+	t.Setenv("KDEPS_SCALE_HELPER", "serve")
+	ctx, cancel := context.WithCancel(t.Context())
+	f := newTestFront(ctx, time.Minute)
+	apiPort, err := freeLocalPort(ctx)
+	require.NoError(t, err)
+	hookPort, err := freeLocalPort(ctx)
+	require.NoError(t, err)
+	api := net.JoinHostPort("127.0.0.1", strconv.Itoa(apiPort))
+	hook := net.JoinHostPort("127.0.0.1", strconv.Itoa(hookPort))
+	f.ports = []frontPort{{addr: api}, {addr: hook, webhook: ":16396"}}
+	_, done := startTestFront(ctx, t, f)
+	assert.Equal(t, "hello", get(t, api))
+	assert.Equal(t, "hook", get(t, hook), "the webhook port goes to the worker's webhook")
+	cancel()
+	select {
+	case doneErr := <-done:
+		require.NoError(t, doneErr)
+	case <-time.After(20 * time.Second):
+		t.Fatal("the front did not stop")
+	}
 }
 
 func TestScaleIdle(t *testing.T) {
@@ -260,7 +330,7 @@ func TestRunScaleFront_BadIdle(t *testing.T) {
 	c.SetContext(t.Context())
 	err := runScaleFront(c, &domain.Workflow{Settings: domain.WorkflowSettings{
 		APIServer: &domain.APIServerConfig{}, Scale: &domain.ScaleConfig{Idle: "soon"},
-	}}, "w.yaml", "127.0.0.1:0")
+	}}, "w.yaml", []frontPort{{addr: "127.0.0.1:0"}})
 	require.ErrorContains(t, err, "deploy.scale.idle")
 }
 
@@ -287,8 +357,8 @@ deploy:
 	orig := runScaleFrontFn
 	t.Cleanup(func() { runScaleFrontFn = orig })
 	var gotAddr string
-	runScaleFrontFn = func(_ *cobra.Command, _ *domain.Workflow, _, addr string) error {
-		gotAddr = addr
+	runScaleFrontFn = func(_ *cobra.Command, _ *domain.Workflow, _ string, ports []frontPort) error {
+		gotAddr = ports[0].addr
 		return nil
 	}
 	c := &cobra.Command{}
@@ -311,9 +381,10 @@ func TestScaleFront_ExeWithoutExtension(t *testing.T) {
 	defer cancel()
 	f := newTestFront(ctx, time.Minute)
 	f.exe = exe
+	f.ports = []frontPort{{addr: "127.0.0.1:0"}}
 	w, err := f.acquire(ctx)
 	require.NoError(t, err)
-	assert.NotNil(t, w.proxy)
+	assert.Len(t, w.proxies, 1)
 	f.release()
 	f.stopWorker()
 }
@@ -330,6 +401,7 @@ func TestScaleFront_WorkerGetsOwnAPIListen(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	f := newTestFront(ctx, time.Minute)
+	f.ports = []frontPort{{addr: "127.0.0.1:0"}}
 	_, err := f.acquire(ctx)
 	require.NoError(t, err, "the helper exits when KDEPS_API_LISTEN is inherited")
 	f.release()

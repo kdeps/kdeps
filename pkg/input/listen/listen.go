@@ -33,6 +33,7 @@ import (
 	"strings"
 	"sync"
 	"text/template"
+	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
@@ -63,6 +64,24 @@ type Options struct {
 	Logger     *slog.Logger
 	// Out receives one line per finished run: [listen ID] RESULT.
 	Out io.Writer
+	// Drain is how long queued and running events have to finish after ctx
+	// ends. The listeners take no new event in that time. After it, kdeps
+	// cancels the runs that are left. 0: cancel them at once.
+	Drain time.Duration
+
+	// Set by Run: runs use runCtx, which outlives ctx by Drain. sourcesDone
+	// closes when every source stopped; keyed queues then empty and stop.
+	runCtx      context.Context
+	sourcesDone chan struct{}
+	queues      *sync.WaitGroup
+}
+
+// execCtx is the context a run uses: the drain context under Run, else ctx.
+func (o *Options) execCtx(ctx context.Context) context.Context {
+	if o.runCtx != nil {
+		return o.runCtx
+	}
+	return ctx
 }
 
 // ID returns the listener id: its id: value, the listener name, or
@@ -78,7 +97,8 @@ func ID(spec domain.ListenSpec, index int) string {
 }
 
 // Run starts every listener and blocks until ctx ends or a listener fails to
-// start. A failed run is logged; the listener goes on.
+// start. A failed run is logged; the listener goes on. When ctx ends, the
+// listeners stop and the queued and running events get opts.Drain to finish.
 func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 	if len(specs) == 0 {
 		return nil
@@ -91,10 +111,16 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	runCtx, cancelRuns := context.WithCancel(context.WithoutCancel(ctx))
+	defer cancelRuns()
+	opts.runCtx = runCtx
+	opts.sourcesDone = make(chan struct{})
+	opts.queues = &sync.WaitGroup{}
 
 	errs := make(chan error, len(specs))
 	var wg sync.WaitGroup
 	hub := newWebhookHub()
+	hub.drain = opts.Drain
 	for i, spec := range specs {
 		id := ID(spec, i)
 		full, err := resolve(spec)
@@ -118,14 +144,33 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 			}
 		}()
 	}
+	var err error
 	select {
 	case <-ctx.Done():
-		wg.Wait()
-		return nil
-	case err := <-errs:
+	case err = <-errs:
 		cancel()
-		wg.Wait()
-		return err
+	}
+	drain(&wg, &opts, cancelRuns)
+	return err
+}
+
+// drain waits for the sources, then for the keyed queues, for at most
+// opts.Drain. It then cancels the runs that are left and waits for them.
+func drain(sources *sync.WaitGroup, opts *Options, cancelRuns context.CancelFunc) {
+	done := make(chan struct{})
+	go func() {
+		sources.Wait()
+		close(opts.sourcesDone)
+		opts.queues.Wait()
+		close(done)
+	}()
+	timer := time.NewTimer(opts.Drain)
+	defer timer.Stop()
+	select {
+	case <-done:
+	case <-timer.C:
+		cancelRuns()
+		<-done
 	}
 }
 
