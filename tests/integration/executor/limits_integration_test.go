@@ -52,12 +52,18 @@ chat:
 }
 
 // TestLimits_TimeoutStopsAParsedWorkflow runs a parsed workflow whose model
-// answers after 5s under deploy.limits.timeout: 300ms.
+// answers after 5s under deploy.limits.timeout: 300ms. The run stops on time,
+// and the model server sees the request cancelled.
 func TestLimits_TimeoutStopsAParsedWorkflow(t *testing.T) {
+	cancelled := make(chan struct{})
 	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Read the body first: the server sees a closed connection, and ends
+		// r.Context(), only after the body is read.
+		_, _ = io.ReadAll(r.Body)
 		select {
 		case <-time.After(5 * time.Second):
 		case <-r.Context().Done():
+			close(cancelled)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -76,6 +82,11 @@ func TestLimits_TimeoutStopsAParsedWorkflow(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "deploy.limits.timeout")
 	assert.Less(t, time.Since(start), 4*time.Second)
+	select {
+	case <-cancelled:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the model request was not cancelled")
+	}
 }
 
 // TestLimits_SchemaRejectsBadLimits checks the schema (unknown key, negative
