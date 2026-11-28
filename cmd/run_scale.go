@@ -243,6 +243,9 @@ func (f *scaleFront) boot(w *scaleWorker) {
 	w.addr = net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 	fmt.Fprintf(os.Stdout, "  ✓ Starting the workflow on %s\n", w.addr)
 	cmd := exec.CommandContext(f.ctx, f.exe, f.args...) //nolint:gosec // G204: the kdeps binary itself
+	// On Windows, LookPath wants a file extension, and the kdeps binary can
+	// have none. f.exe is the running binary: start that file as it is.
+	cmd.Path, cmd.Err = f.exe, nil
 	cmd.Env = append(os.Environ(),
 		scaleDirectEnv+"=1",
 		"KDEPS_BIND_HOST=127.0.0.1",

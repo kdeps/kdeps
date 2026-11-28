@@ -294,3 +294,23 @@ deploy:
 	require.NoError(t, ExecuteWorkflowStepsWithFlags(c, filepath.Join(tmp, "workflow.yaml"), &RunFlags{}))
 	assert.Contains(t, gotAddr, "127.0.0.1:")
 }
+
+// The front starts its own binary as it is, also a file with no extension
+// (a Windows build named kdeps, not kdeps.exe).
+func TestScaleFront_ExeWithoutExtension(t *testing.T) {
+	t.Setenv("KDEPS_SCALE_HELPER", "serve")
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "kdeps")
+	data, err := os.ReadFile(os.Args[0])
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(exe, data, 0o755))
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	f := newTestFront(ctx, time.Minute)
+	f.exe = exe
+	w, err := f.acquire(ctx)
+	require.NoError(t, err)
+	assert.NotNil(t, w.proxy)
+	f.release()
+	f.stopWorker()
+}
