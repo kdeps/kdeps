@@ -33,6 +33,9 @@ func TestScaleWorkerHelper(_ *testing.T) {
 	if mode == "fail" {
 		os.Exit(3)
 	}
+	if mode == "serve-api-check" && os.Getenv("KDEPS_API_LISTEN") != "" {
+		os.Exit(6)
+	}
 	ln, err := net.Listen("tcp", "127.0.0.1:"+os.Getenv("KDEPS_BIND_PORT"))
 	if err != nil {
 		os.Exit(4)
@@ -311,6 +314,24 @@ func TestScaleFront_ExeWithoutExtension(t *testing.T) {
 	w, err := f.acquire(ctx)
 	require.NoError(t, err)
 	assert.NotNil(t, w.proxy)
+	f.release()
+	f.stopWorker()
+}
+
+func TestWorkerEnv(t *testing.T) {
+	got := workerEnv([]string{"A=1", "KDEPS_API_LISTEN=127.0.0.1:9", "B=2"}, "KDEPS_API_LISTEN=", "C=3")
+	assert.Equal(t, []string{"A=1", "B=2", "KDEPS_API_LISTEN=", "C=3"}, got)
+}
+
+// The worker never inherits the front's kdeps API address: the front holds it.
+func TestScaleFront_WorkerGetsOwnAPIListen(t *testing.T) {
+	t.Setenv("KDEPS_API_LISTEN", "127.0.0.1:1")
+	t.Setenv("KDEPS_SCALE_HELPER", "serve-api-check")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	f := newTestFront(ctx, time.Minute)
+	_, err := f.acquire(ctx)
+	require.NoError(t, err, "the helper exits when KDEPS_API_LISTEN is inherited")
 	f.release()
 	f.stopWorker()
 }

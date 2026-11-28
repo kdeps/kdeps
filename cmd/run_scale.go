@@ -30,6 +30,7 @@ import (
 	"os/signal"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -241,7 +242,7 @@ func (f *scaleFront) boot(w *scaleWorker) {
 	}
 	w.addr = net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 	fmt.Fprintf(os.Stdout, "  ✓ Starting the workflow on %s\n", w.addr)
-	env := append(os.Environ(),
+	env := workerEnv(os.Environ(),
 		scaleDirectEnv+"=1",
 		"KDEPS_BIND_HOST=127.0.0.1",
 		"KDEPS_BIND_PORT="+strconv.Itoa(port),
@@ -343,6 +344,23 @@ func (f *scaleFront) stopWorker() {
 	if w.err == nil {
 		waitWorker(w)
 	}
+}
+
+// workerEnv returns base with each KEY=VALUE of set in place of the same key.
+// os.StartProcess keeps duplicate keys, and a process reads the first one.
+func workerEnv(base []string, set ...string) []string {
+	keys := make(map[string]bool, len(set))
+	for _, kv := range set {
+		k, _, _ := strings.Cut(kv, "=")
+		keys[k] = true
+	}
+	env := make([]string, 0, len(base)+len(set))
+	for _, kv := range base {
+		if k, _, _ := strings.Cut(kv, "="); !keys[k] {
+			env = append(env, kv)
+		}
+	}
+	return append(env, set...)
 }
 
 // waitWorker signals the worker and waits for it to exit; it is killed after
