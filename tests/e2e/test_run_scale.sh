@@ -15,7 +15,7 @@
 
 # E2E: kdeps run scales a workflow to zero on one machine. The front holds
 # the port, stops the workflow after deploy.scale.idle, and the next request
-# starts it again. A fixed count serves directly. kdeps validate rejects
+# starts it again within the cold start budget. A fixed count serves directly. kdeps validate rejects
 # scale.min 0 when no request can wake the workflow.
 
 set -uo pipefail
@@ -100,11 +100,23 @@ if wait_for_kdeps_port "$SC_PORT" 30 "$Z_PID" "$Z_DIR/log"; then
     else
         test_failed "Run scale - idle stops the workflow" "$(tail -20 "$Z_DIR/log")"
     fi
-    RESP=$(curl -s --max-time 60 "http://127.0.0.1:${PORT}/hi" 2>&1)
+    OUT=$(curl -s --max-time 60 -w '\n%{time_total}' "http://127.0.0.1:${PORT}/hi" 2>&1)
+    RESP=$(echo "$OUT" | head -n 1)
+    WAKE_SECS=$(echo "$OUT" | tail -n 1)
     if echo "$RESP" | grep -q 'scale-ok' && wait_log "$Z_DIR/log" 'Starting the workflow on' 2 5; then
         test_passed "Run scale - the next request starts the workflow again"
     else
         test_failed "Run scale - the next request starts the workflow again" "resp=$RESP log=$(tail -20 "$Z_DIR/log")"
+    fi
+    # Cold start guard: the request that wakes the workflow gets its reply
+    # in COLD_START_MAX seconds (about 0.7s on a laptop).
+    COLD_START_MAX="${KDEPS_E2E_COLD_START_MAX:-5}"
+    echo "  Cold start: ${WAKE_SECS}s (max ${COLD_START_MAX}s)"
+    if awk -v t="$WAKE_SECS" -v m="$COLD_START_MAX" 'BEGIN { exit !(t > 0 && t <= m) }' \
+        && grep -q 'The workflow started in' "$Z_DIR/log"; then
+        test_passed "Run scale - cold start is ${COLD_START_MAX}s or less"
+    else
+        test_failed "Run scale - cold start is ${COLD_START_MAX}s or less" "wake=${WAKE_SECS}s log=$(tail -20 "$Z_DIR/log")"
     fi
     kill "$Z_PID" 2>/dev/null
     wait "$Z_PID" 2>/dev/null

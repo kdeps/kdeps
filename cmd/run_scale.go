@@ -241,6 +241,7 @@ func (f *scaleFront) boot(w *scaleWorker) {
 		return
 	}
 	w.addr = net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	start := time.Now()
 	fmt.Fprintf(os.Stdout, "  ✓ Starting the workflow on %s\n", w.addr)
 	env := workerEnv(os.Environ(),
 		scaleDirectEnv+"=1",
@@ -283,6 +284,7 @@ func (f *scaleFront) boot(w *scaleWorker) {
 	target := &url.URL{Scheme: "http", Host: w.addr}
 	w.proxy = httputil.NewSingleHostReverseProxy(target)
 	w.proxy.FlushInterval = -1 // stream each write (SSE, chunked replies)
+	fmt.Fprintf(os.Stdout, "  ✓ The workflow started in %s\n", time.Since(start).Round(time.Millisecond))
 	close(w.ready)
 }
 
