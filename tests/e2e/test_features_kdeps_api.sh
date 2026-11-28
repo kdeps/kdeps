@@ -266,7 +266,7 @@ elif kind == "tools":
     names = [item.get("name") for item in (doc.get("items") or [])]
     want = [
         "airtable_get", "airtable_patch", "airtable_post", "approval_grant", "approval_list", "approval_request", "approval_revoke", "bash_exec",
-        "bash_job_list", "bash_job_wait", "calculator", "clipboard_copy", "cohere_rerank", "discord_get", "discord_post", "e2e_py_tool", "e2e_user_tool", "edit_file", "embedding", "embedding_search",
+        "bash_job_list", "bash_job_wait", "browser", "browser_cdp_open", "calculator", "clipboard_copy", "cohere_rerank", "discord_get", "discord_post", "e2e_py_tool", "e2e_user_tool", "edit_file", "embedding", "embedding_search",
         "embedding_vectorize", "exa_search", "exec", "file_ops", "git_ops", "github_get", "github_post", "google_cache_create",
         "google_cache_delete", "google_cache_list", "hf_repo_files", "hf_search", "http_request",
         "instruct", "jina_rerank", "jira_get", "jira_post", "jira_put", "knowledge_recall", "list_files", "load_document",
