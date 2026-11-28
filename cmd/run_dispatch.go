@@ -23,7 +23,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"os/signal"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
@@ -67,7 +66,7 @@ var (
 	webServerShutdownFunc                      = defaultWebServerShutdown
 	httpNewServerFunc                          = http.NewServer
 	httpNewWebServerFunc                       = http.NewWebServer
-	notifySignalsFunc                          = signal.Notify
+	notifySignalsFunc                          = notifySignals
 	setupEnvironmentFunc                       = SetupEnvironment
 	extractFileCopyNFunc                       = io.CopyN
 	parseWorkflowFileAgentMapFunc              = ParseWorkflowFile

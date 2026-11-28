@@ -209,9 +209,23 @@ if wait_log "$H_DIR/log" 'Scale to zero on' 1 30; then
     else
         test_failed "Run scale - the next webhook starts the workflow again" "code=$CODE log=$(tail -30 "$H_DIR/log")"
     fi
-    kill "$H_PID" 2>/dev/null
+    # A front that dies (SIGKILL) closes the stop connection: its worker stops.
+    kill -9 "$H_PID" 2>/dev/null
     wait "$H_PID" 2>/dev/null
     H_PID=""
+    if command -v pgrep &> /dev/null && [[ "$(uname -s)" != MINGW* && "$(uname -s)" != MSYS* ]]; then
+        GONE=""
+        for _ in $(seq 1 15); do
+            if ! pgrep -f "run $H_DIR/workflow.yaml" > /dev/null; then GONE=1; break; fi
+            sleep 1
+        done
+        if [ -n "$GONE" ]; then
+            test_passed "Run scale - a killed front stops the workflow"
+        else
+            test_failed "Run scale - a killed front stops the workflow" "$(pgrep -fl "run $H_DIR/workflow.yaml")"
+            pkill -f "run $H_DIR/workflow.yaml" 2>/dev/null
+        fi
+    fi
 else
     fail_server_startup "Run scale - the webhook front failed to start" "$H_DIR/log"
 fi

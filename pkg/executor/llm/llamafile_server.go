@@ -72,6 +72,14 @@ var holdSignalShutdown atomic.Bool
 // servers up for the caller to stop.
 func HoldSignalShutdown(hold bool) { holdSignalShutdown.Store(hold) }
 
+// SignalShutdown does what a SIGTERM does to the local model servers: it
+// stops them, unless HoldSignalShutdown is set.
+func SignalShutdown() {
+	if !holdSignalShutdown.Load() {
+		ShutdownLocalServers()
+	}
+}
+
 // registerShutdownHookOnce sets up a SIGINT/SIGTERM handler that kills all tracked
 // local model servers when the process exits, unless HoldSignalShutdown is set.
 func registerShutdownHookOnce() {

@@ -250,6 +250,7 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 		fmt.Fprintln(os.Stdout, "\n[3/5] Holding the port (deploy.scale.min is 0)...")
 		return runScaleFrontFn(cmd, workflow, workflowPath, frontPorts)
 	}
+	startScaleStopWatch(processParent(cmd.Context())) // a worker: the front stops it
 	if setupErr := setupEnvironmentStep(cmd.Context(), workflow); setupErr != nil {
 		return setupErr
 	}

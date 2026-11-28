@@ -147,7 +147,8 @@ type scaleFront struct {
 	ports        []frontPort
 	idle         time.Duration
 	startTimeout time.Duration
-	stopGrace    time.Duration // SIGTERM to kill: the listener drain time and more
+	stopGrace    time.Duration // stop to kill: the listener drain time and more
+	stops        *stopHub      // nil: stop the worker with a signal
 
 	mu     sync.Mutex
 	worker *scaleWorker
@@ -157,6 +158,7 @@ type scaleFront struct {
 
 type scaleWorker struct {
 	proc    *os.Process
+	token   string        // names the worker's stop connection
 	addrs   []string      // the worker address for each front port
 	ready   chan struct{} // closed when the ports open or the start fails
 	err     error
@@ -205,6 +207,13 @@ func (f *scaleFront) serve(ctx context.Context) error {
 		}
 		lns = append(lns, ln)
 	}
+	stops, err := newStopHub(ctx)
+	if err != nil {
+		closeAll()
+		return err
+	}
+	f.stops = stops
+	defer stops.close()
 	// Start the workflow once, so a setup error stops kdeps run now and not
 	// on the first request. Idle then stops it.
 	if _, startErr := f.acquire(ctx); startErr != nil {
@@ -221,7 +230,7 @@ func (f *scaleFront) serve(ctx context.Context) error {
 	fmt.Fprintln(os.Stdout, "  ✓ The next request after that starts it again")
 	fmt.Fprintln(os.Stdout, "\n✓ Server ready!")
 	go f.reapLoop(ctx)
-	err := f.serveAll(ctx, lns)
+	err = f.serveAll(ctx, lns)
 	f.stopWorker()
 	return err
 }
@@ -320,7 +329,13 @@ func (f *scaleFront) boot(w *scaleWorker) {
 			hooks = append(hooks, p.webhook+"="+addr)
 		}
 	}
-	env = workerEnv(os.Environ(), append(env, listen.WebhookAddrsEnv+"="+strings.Join(hooks, ","))...)
+	env = append(env, listen.WebhookAddrsEnv+"="+strings.Join(hooks, ","), scaleStopAddrEnv+"=")
+	if f.stops != nil {
+		w.token = newStopToken()
+		f.stops.expect(w.token)
+		env = append(env, scaleStopAddrEnv+"="+f.stops.addr(), scaleStopTokenEnv+"="+w.token)
+	}
+	env = workerEnv(os.Environ(), env...)
 	start := time.Now()
 	fmt.Fprintf(os.Stdout, "  ✓ Starting the workflow on %s\n", strings.Join(w.addrs, ", "))
 	// os.StartProcess, not os/exec: on Windows os/exec wants a file
@@ -352,7 +367,7 @@ func (f *scaleFront) boot(w *scaleWorker) {
 	}()
 	for _, addr := range w.addrs {
 		if waitErr := waitForPort(f.ctx, addr, f.startTimeout, w.done); waitErr != nil {
-			_ = stopProcess(proc)
+			f.signalWorker(w)
 			f.fail(w, waitErr)
 			return
 		}
@@ -406,7 +421,7 @@ func (f *scaleFront) reap(now time.Time) {
 	f.worker = nil
 	f.mu.Unlock()
 	fmt.Fprintf(os.Stdout, "  ✓ No request for %s: stopping the workflow\n", f.idle)
-	waitWorker(w, f.stopGrace)
+	f.waitWorker(w, f.stopGrace)
 }
 
 // stopWorker stops the current worker, if any.
@@ -420,7 +435,7 @@ func (f *scaleFront) stopWorker() {
 	}
 	<-w.ready
 	if w.err == nil {
-		waitWorker(w, f.stopGrace)
+		f.waitWorker(w, f.stopGrace)
 	}
 }
 
@@ -443,14 +458,23 @@ func workerEnv(base []string, set ...string) []string {
 
 // waitWorker signals the worker and waits for it to exit; it is killed after
 // grace. The worker finishes its listener events in that time.
-func waitWorker(w *scaleWorker, grace time.Duration) {
-	_ = stopProcess(w.proc)
+func (f *scaleFront) waitWorker(w *scaleWorker, grace time.Duration) {
+	f.signalWorker(w)
 	select {
 	case <-w.done:
 	case <-time.After(grace):
 		_ = w.proc.Kill()
 		<-w.done
 	}
+}
+
+// signalWorker asks the worker to stop: it closes the worker's stop
+// connection, or signals the process when the worker never connected.
+func (f *scaleFront) signalWorker(w *scaleWorker) {
+	if f.stops != nil && f.stops.stop(w.token) {
+		return
+	}
+	_ = stopProcess(w.proc)
 }
 
 // stopProcess asks p to shut down, so it stops its model servers. Windows
