@@ -83,12 +83,14 @@ Your cluster must run the engine:
 
 The cluster scales the pods, so each pod serves its port directly: the manifests set `KDEPS_SCALE_DIRECT=1`.
 
-`min: 0` needs one HTTP port to wake on. `kdeps validate` and `kdeps export k8s` fail, and name the cause, when:
+`min: 0` needs one HTTP port to wake on. `kdeps export k8s` fails, and names the cause, when:
 
 - the workflow has no `apiServer` and no `webServer`;
 - `apiServer` and `webServer` use different ports;
-- the workflow has a `listen:` listener (a listener keeps kdeps running);
-- `engine` is `knative` and `networkPolicy` is on (`kdeps export k8s` only).
+- the workflow has a `listen:` listener, also a webhook (a webhook wakes from zero on one machine only);
+- `engine` is `knative` and `networkPolicy` is on.
+
+`kdeps validate` fails for the first two, and for a listener that is not a webhook.
 
 For these workflows, set `min` equal to `max` for a fixed count.
 

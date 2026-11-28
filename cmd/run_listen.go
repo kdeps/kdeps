@@ -24,10 +24,13 @@ import (
 	"os"
 	"path/filepath"
 	"syscall"
+	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 )
@@ -52,9 +55,11 @@ func listenOptions(
 	workflowPath string,
 	debugMode bool,
 ) listen.Options {
+	defaults, _ := config.GetDefaults()
 	return listen.Options{
 		ProjectDir: filepath.Dir(workflowPath),
 		Logger:     logging.NewLogger(debugMode),
+		Drain:      defaults.Listen.DrainDuration(),
 		Exec: func(ctx context.Context, id string, ev listen.Event) (any, error) {
 			return eng.Execute(workflow, &executor.RequestContext{
 				Ctx: ctx, Method: "POST", Path: "/listen/" + id, Body: ev,
@@ -63,42 +68,80 @@ func listenOptions(
 	}
 }
 
-// startListenRunner runs the listeners until SIGINT or SIGTERM.
+// drainSignals buffers two signals: the first one drains, the second one
+// stops kdeps at once.
+const drainSignals = 2
+
+// startListenRunner runs the listeners until SIGINT or SIGTERM. A signal
+// stops them, and kdeps finishes the queued and running events; a second
+// signal stops kdeps at once.
 func startListenRunner(eng *executor.Engine, workflow *domain.Workflow, workflowPath string, debugMode bool) error {
 	kdeps_debug.Log("enter: startListenRunner")
 	specs := listenSpecs(workflow)
 	fmt.Fprintf(os.Stdout, "  ✓ Listening: %d listener(s)\n", len(specs))
 	fmt.Fprintln(os.Stdout, "\n✓ Ready! Each event starts one run...")
 
+	llm.HoldSignalShutdown(true)
+	defer llm.ShutdownLocalServers()
 	ctx, cancel := context.WithCancel(processRoot())
 	defer cancel()
-	sigChan := make(chan os.Signal, 1)
+	sigChan := make(chan os.Signal, drainSignals)
 	notifySignalsFunc(sigChan, syscall.SIGINT, syscall.SIGTERM)
+	opts := listenOptions(eng, workflow, workflowPath, debugMode)
 	errChan := make(chan error, 1)
-	go func() { errChan <- listenRunFunc(ctx, specs, listenOptions(eng, workflow, workflowPath, debugMode)) }()
+	go func() { errChan <- listenRunFunc(ctx, specs, opts) }()
 
 	select {
 	case <-sigChan:
-		fmt.Fprintln(os.Stdout, "\n✓ Shutting down listeners...")
 		cancel()
-		<-errChan
+		awaitDrain(errChan, sigChan, opts.Drain)
 		return nil
 	case err := <-errChan:
 		return err
 	}
 }
 
+// awaitDrain waits for the listeners to finish their events, or for a second
+// signal.
+func awaitDrain(done <-chan error, sigChan <-chan os.Signal, drain time.Duration) {
+	fmt.Fprintf(os.Stdout, "\n✓ Listeners stopped. Finishing the events in progress (max %s)...\n", drain)
+	select {
+	case <-done:
+	case <-sigChan:
+		fmt.Fprintln(os.Stdout, "✓ Second signal: stopping now")
+	}
+}
+
 // startBackgroundListeners runs the listeners next to an API or web server.
-// A listener that fails to start is reported; the server goes on.
-func startBackgroundListeners(eng *executor.Engine, workflow *domain.Workflow, workflowPath string, debugMode bool) {
+// A listener that fails to start is reported; the server goes on. Call the
+// returned stop after the server stopped: it stops the listeners and
+// finishes their events.
+func startBackgroundListeners(
+	eng *executor.Engine,
+	workflow *domain.Workflow,
+	workflowPath string,
+	debugMode bool,
+) func() {
 	specs := listenSpecs(workflow)
 	if len(specs) == 0 {
-		return
+		return func() {}
 	}
+	llm.HoldSignalShutdown(true)
 	opts := listenOptions(eng, workflow, workflowPath, debugMode)
+	ctx, cancel := context.WithCancel(processRoot()) //nolint:gosec // G118: the returned stop calls cancel
+	done := make(chan error, 1)
 	go func() {
-		if err := listenRunFunc(processRoot(), specs, opts); err != nil {
+		err := listenRunFunc(ctx, specs, opts)
+		if err != nil {
 			fmt.Fprintf(os.Stderr, "listen: %v\n", err)
 		}
+		done <- err
 	}()
+	return func() {
+		defer llm.ShutdownLocalServers()
+		cancel()
+		sigChan := make(chan os.Signal, 1)
+		notifySignalsFunc(sigChan, syscall.SIGINT, syscall.SIGTERM)
+		awaitDrain(done, sigChan, opts.Drain)
+	}
 }

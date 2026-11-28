@@ -158,7 +158,7 @@ deploy:
 
 ## Scale
 
-`scale` sets how many copies of the workflow run: one machine (`kdeps run`) or a cluster (`kdeps export k8s`). With no `scale`, a workflow that one HTTP port can wake scales to zero. Any other workflow keeps one copy up.
+`scale` sets how many copies of the workflow run: one machine (`kdeps run`) or a cluster (`kdeps export k8s`). With no `scale`, a workflow that one HTTP port can wake scales to zero. Any other workflow keeps one copy up. A workflow with a webhook listener scales to zero on one machine only when you set `min: 0`.
 
 ```yaml
 # workflow.yaml
@@ -172,6 +172,19 @@ deploy:
 
 On one machine, `kdeps run` holds the port and starts the workflow once in a worker process. kdeps sends each request to the worker. After `idle` with no request, kdeps stops the worker and its local model server. The next request starts it again.
 
+A `webhook` listener wakes the workflow too: `kdeps run` holds the webhook address as well. A webhook answers `202` and runs after, so a stop first finishes the queued and running events (60s at most, `listen.drain` in the defaults asset).
+
+```yaml
+# workflow.yaml: a WhatsApp agent that runs only while messages come in
+deploy:
+  input:
+    listen:
+      - listener: whatsapp_webhook   # POST /whatsapp on :16396
+  scale:
+    min: 0                           # a listener keeps one copy up unless you set min: 0
+    idle: 10m
+```
+
 A cold start takes about 0.7s for a workflow with no model on a laptop. A model load adds its own time. The log shows each start:
 
 ```text
@@ -184,7 +197,7 @@ A cold start takes about 0.7s for a workflow with no model on a laptop. A model 
 request -> kdeps run (holds the port) -> worker (starts on demand, stops after idle)
 ```
 
-`min: 0` needs one HTTP port to wake on. `kdeps validate` fails, and names the cause, when the workflow has no `apiServer` or `webServer`, two server ports, or a `listen:` listener.
+`min: 0` needs a request to wake on. `kdeps validate` fails, and names the cause, when the workflow has no `apiServer`, `webServer` or webhook, two server ports, or a listener that is not a webhook (file, fifo, poll, websocket). `kdeps run` checks a `listener:` asset when it starts.
 
 See [Scale to zero](/reference/deploy/kubernetes#scale-to-zero) for the Kubernetes output of each setting and the cluster it needs.
 

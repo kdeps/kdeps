@@ -55,6 +55,12 @@ type ExecutorDefaults struct {
 	VectorStore  VectorStoreDefaults    `yaml:"vector_store"`
 	SessionStore SessionStoreDefaults   `yaml:"session_store"`
 	Scale        ScaleDefaults          `yaml:"scale"`
+	Listen       ListenDefaults         `yaml:"listen"`
+}
+
+// ListenDefaults holds the deploy.input.listen defaults.
+type ListenDefaults struct {
+	Drain string `yaml:"drain"`
 }
 
 // ScaleDefaults holds the kdeps run scale-to-zero defaults.
@@ -168,6 +174,12 @@ func (e *ExecExecutorDefaults) TimeoutDuration() time.Duration {
 // IdleDuration parses the idle time after which kdeps run stops its worker.
 func (s *ScaleDefaults) IdleDuration() time.Duration {
 	return parseDurationOrDefault(s.Idle, 5*time.Minute) //nolint:mnd // fallback
+}
+
+// DrainDuration parses how long queued and running listener events have to
+// finish after a stop.
+func (l *ListenDefaults) DrainDuration() time.Duration {
+	return parseDurationOrDefault(l.Drain, 60*time.Second) //nolint:mnd // fallback
 }
 
 // StartTimeoutDuration parses how long kdeps run waits for a woken worker.

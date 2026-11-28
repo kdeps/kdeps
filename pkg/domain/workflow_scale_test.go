@@ -94,3 +94,22 @@ func TestWorkflowSettings_EffectiveScale(t *testing.T) {
 	set := &domain.ScaleConfig{Max: 4}
 	assert.Equal(t, *set, (&domain.WorkflowSettings{Scale: set}).EffectiveScale())
 }
+
+func TestWorkflowSettings_LocalWake(t *testing.T) {
+	api := &domain.APIServerConfig{PortNum: 8080}
+	hook := domain.ListenSpec{Webhook: &domain.ListenWebhookSpec{Path: "/h"}}
+	listen := func(specs ...domain.ListenSpec) *domain.InputConfig { return &domain.InputConfig{Listen: specs} }
+
+	require.NoError(t, (&domain.WorkflowSettings{APIServer: api}).LocalWake())
+	require.ErrorContains(t, (&domain.WorkflowSettings{}).LocalWake(), "needs apiServer or webServer")
+	require.NoError(t, (&domain.WorkflowSettings{Input: listen(hook)}).LocalWake(), "a webhook alone wakes it")
+	require.NoError(t, (&domain.WorkflowSettings{APIServer: api, Input: listen(hook)}).LocalWake())
+	asset := &domain.WorkflowSettings{Input: listen(domain.ListenSpec{Listener: "whatsapp_webhook"})}
+	require.NoError(t, asset.LocalWake(), "a listener asset is checked when kdeps run starts")
+	err := (&domain.WorkflowSettings{Input: listen(hook, domain.ListenSpec{File: &domain.ListenFileSpec{Path: "x"}})}).LocalWake()
+	require.ErrorContains(t, err, "listen[1] cannot wake kdeps from zero")
+	err = (&domain.WorkflowSettings{
+		APIServer: api, WebServer: &domain.WebServerConfig{PortNum: 9090}, Input: listen(hook),
+	}).LocalWake()
+	require.ErrorContains(t, err, "serves one port")
+}

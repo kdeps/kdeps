@@ -41,6 +41,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 )
 
 // scaleDirectEnv makes kdeps run serve the port itself, with no front. The
@@ -66,21 +67,44 @@ var skippedWorkerFlags = map[string]bool{"dev": true, "file": true, "interactive
 //nolint:gochecknoglobals // test-replaceable hook
 var runScaleFrontFn = runScaleFront
 
-// scaleFrontAddr returns the address the front holds, or "" when kdeps run
-// serves the workflow itself.
-func scaleFrontAddr(workflow *domain.Workflow, flags *RunFlags) (string, error) {
-	kdeps_debug.Log("enter: scaleFrontAddr")
+// frontPort is one address the front holds. Webhook is the webhook address
+// in the workflow; it is empty for the API or web server port.
+type frontPort struct {
+	addr    string
+	webhook string
+}
+
+// scaleFrontPorts returns the addresses the front holds, or none when kdeps
+// run serves the workflow itself.
+func scaleFrontPorts(workflow *domain.Workflow, flags *RunFlags) ([]frontPort, error) {
+	kdeps_debug.Log("enter: scaleFrontPorts")
 	if os.Getenv(scaleDirectEnv) != "" || flags.DevMode || flags.Interactive || flags.FileArg != "" ||
 		wantsStdinREPL(workflow) {
-		return "", nil
+		return nil, nil
 	}
-	if workflow.Settings.EffectiveScale().Min > 0 {
-		return "", nil
+	settings := &workflow.Settings
+	if settings.EffectiveScale().Min > 0 {
+		return nil, nil
 	}
-	if _, err := workflow.Settings.WakePort(); err != nil {
-		return "", err
+	if err := settings.LocalWake(); err != nil {
+		return nil, err
 	}
-	return resolveServerBindAddress(workflow)
+	var ports []frontPort
+	if settings.APIServer != nil || settings.WebServer != nil {
+		addr, err := resolveServerBindAddress(workflow)
+		if err != nil {
+			return nil, err
+		}
+		ports = append(ports, frontPort{addr: addr})
+	}
+	hooks, err := listen.WakeAddrs(listenSpecs(workflow))
+	if err != nil {
+		return nil, err
+	}
+	for _, addr := range hooks {
+		ports = append(ports, frontPort{addr: addr, webhook: addr})
+	}
+	return ports, nil
 }
 
 // scaleIdle is how long the worker stays up after the last request:
@@ -120,8 +144,10 @@ type scaleFront struct {
 	ctx          context.Context
 	exe          string
 	args         []string
+	ports        []frontPort
 	idle         time.Duration
 	startTimeout time.Duration
+	stopGrace    time.Duration // SIGTERM to kill: the listener drain time and more
 
 	mu     sync.Mutex
 	worker *scaleWorker
@@ -130,16 +156,16 @@ type scaleFront struct {
 }
 
 type scaleWorker struct {
-	proc  *os.Process
-	addr  string
-	ready chan struct{} // closed when the port opens or the start fails
-	err   error
-	done  chan struct{} // closed when the process exits
-	proxy *httputil.ReverseProxy
+	proc    *os.Process
+	addrs   []string      // the worker address for each front port
+	ready   chan struct{} // closed when the ports open or the start fails
+	err     error
+	done    chan struct{} // closed when the process exits
+	proxies []*httputil.ReverseProxy
 }
 
-// runScaleFront serves addr until a signal arrives.
-func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath, addr string) error {
+// runScaleFront serves the ports until a signal arrives.
+func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath string, ports []frontPort) error {
 	kdeps_debug.Log("enter: runScaleFront")
 	idle, err := scaleIdle(workflow)
 	if err != nil {
@@ -156,51 +182,90 @@ func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath, 
 		ctx:          ctx,
 		exe:          exe,
 		args:         workerArgs(cmd, workflowPath),
+		ports:        ports,
 		idle:         idle,
 		startTimeout: defaults.Scale.StartTimeoutDuration(),
+		stopGrace:    defaults.Listen.DrainDuration() + scaleStopGrace,
 	}
-	return front.serve(ctx, addr)
+	return front.serve(ctx)
 }
 
-func (f *scaleFront) serve(ctx context.Context, addr string) error {
-	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
-	if err != nil {
-		return fmt.Errorf("server cannot start: %w", err)
+func (f *scaleFront) serve(ctx context.Context) error {
+	lns := make([]net.Listener, 0, len(f.ports))
+	closeAll := func() {
+		for _, ln := range lns {
+			_ = ln.Close()
+		}
+	}
+	for _, p := range f.ports {
+		ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", p.addr)
+		if err != nil {
+			closeAll()
+			return fmt.Errorf("server cannot start: %w", err)
+		}
+		lns = append(lns, ln)
 	}
 	// Start the workflow once, so a setup error stops kdeps run now and not
 	// on the first request. Idle then stops it.
 	if _, startErr := f.acquire(ctx); startErr != nil {
-		_ = ln.Close()
+		closeAll()
 		return fmt.Errorf("scale to zero: %w", startErr)
 	}
 	f.release()
-	fmt.Fprintf(os.Stdout, "  ✓ Scale to zero on %s: the workflow stops after %s with no request\n", ln.Addr(), f.idle)
+	names := make([]string, len(lns))
+	for i, ln := range lns {
+		names[i] = ln.Addr().String()
+	}
+	fmt.Fprintf(os.Stdout, "  ✓ Scale to zero on %s: the workflow stops after %s with no request\n",
+		strings.Join(names, ", "), f.idle)
 	fmt.Fprintln(os.Stdout, "  ✓ The next request after that starts it again")
 	fmt.Fprintln(os.Stdout, "\n✓ Server ready!")
-	srv := &stdhttp.Server{Handler: f, ReadHeaderTimeout: scaleHeaderTimeout}
 	go f.reapLoop(ctx)
-	go func() {
-		<-ctx.Done()
-		shutCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), scaleShutdownTimeout)
-		defer cancel()
-		_ = srv.Shutdown(shutCtx)
-	}()
-	serveErr := srv.Serve(ln)
+	err := f.serveAll(ctx, lns)
 	f.stopWorker()
-	if errors.Is(serveErr, stdhttp.ErrServerClosed) {
-		return nil
-	}
-	return serveErr
+	return err
 }
 
-func (f *scaleFront) ServeHTTP(rw stdhttp.ResponseWriter, r *stdhttp.Request) {
-	w, err := f.acquire(r.Context())
-	defer f.release()
-	if err != nil {
-		stdhttp.Error(rw, "kdeps: the workflow did not start: "+err.Error(), stdhttp.StatusServiceUnavailable)
-		return
+// serveAll serves each listener until ctx ends or one server fails.
+func (f *scaleFront) serveAll(ctx context.Context, lns []net.Listener) error {
+	errs := make(chan error, len(lns))
+	srvs := make([]*stdhttp.Server, len(lns))
+	var wg sync.WaitGroup
+	for i, ln := range lns {
+		srvs[i] = &stdhttp.Server{Handler: f.handler(i), ReadHeaderTimeout: scaleHeaderTimeout}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := srvs[i].Serve(ln); !errors.Is(err, stdhttp.ErrServerClosed) {
+				errs <- err
+			}
+		}()
 	}
-	w.proxy.ServeHTTP(rw, r)
+	var err error
+	select {
+	case <-ctx.Done():
+	case err = <-errs:
+	}
+	shutCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), scaleShutdownTimeout)
+	defer cancel()
+	for _, srv := range srvs {
+		_ = srv.Shutdown(shutCtx)
+	}
+	wg.Wait()
+	return err
+}
+
+// handler sends the requests of front port i to the worker.
+func (f *scaleFront) handler(i int) stdhttp.Handler {
+	return stdhttp.HandlerFunc(func(rw stdhttp.ResponseWriter, r *stdhttp.Request) {
+		w, err := f.acquire(r.Context())
+		defer f.release()
+		if err != nil {
+			stdhttp.Error(rw, "kdeps: the workflow did not start: "+err.Error(), stdhttp.StatusServiceUnavailable)
+			return
+		}
+		w.proxies[i].ServeHTTP(rw, r)
+	})
 }
 
 // acquire returns a ready worker and counts the request as in flight. Call
@@ -233,22 +298,31 @@ func (f *scaleFront) release() {
 	f.mu.Unlock()
 }
 
-// boot starts the worker process and waits for its port.
+// boot starts the worker process and waits for its ports.
 func (f *scaleFront) boot(w *scaleWorker) {
-	port, err := freeLocalPort(f.ctx)
-	if err != nil {
-		f.fail(w, err)
-		return
-	}
-	w.addr = net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
-	start := time.Now()
-	fmt.Fprintf(os.Stdout, "  ✓ Starting the workflow on %s\n", w.addr)
-	env := workerEnv(os.Environ(),
-		scaleDirectEnv+"=1",
+	env := []string{
+		scaleDirectEnv + "=1",
 		"KDEPS_BIND_HOST=127.0.0.1",
-		"KDEPS_BIND_PORT="+strconv.Itoa(port),
 		"KDEPS_API_LISTEN=", // the worker's own kdeps API takes a free port
-	)
+	}
+	var hooks []string
+	for _, p := range f.ports {
+		port, err := freeLocalPort(f.ctx)
+		if err != nil {
+			f.fail(w, err)
+			return
+		}
+		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+		w.addrs = append(w.addrs, addr)
+		if p.webhook == "" {
+			env = append(env, "KDEPS_BIND_PORT="+strconv.Itoa(port))
+		} else {
+			hooks = append(hooks, p.webhook+"="+addr)
+		}
+	}
+	env = workerEnv(os.Environ(), append(env, listen.WebhookAddrsEnv+"="+strings.Join(hooks, ","))...)
+	start := time.Now()
+	fmt.Fprintf(os.Stdout, "  ✓ Starting the workflow on %s\n", strings.Join(w.addrs, ", "))
 	// os.StartProcess, not os/exec: on Windows os/exec wants a file
 	// extension, and the kdeps binary can have none. The front stops the
 	// worker itself (stopWorker), so it needs no command context.
@@ -276,14 +350,16 @@ func (f *scaleFront) boot(w *scaleWorker) {
 		}
 		f.mu.Unlock()
 	}()
-	if waitErr := waitForPort(f.ctx, w.addr, f.startTimeout, w.done); waitErr != nil {
-		_ = stopProcess(proc)
-		f.fail(w, waitErr)
-		return
+	for _, addr := range w.addrs {
+		if waitErr := waitForPort(f.ctx, addr, f.startTimeout, w.done); waitErr != nil {
+			_ = stopProcess(proc)
+			f.fail(w, waitErr)
+			return
+		}
+		proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: addr})
+		proxy.FlushInterval = -1 // stream each write (SSE, chunked replies)
+		w.proxies = append(w.proxies, proxy)
 	}
-	target := &url.URL{Scheme: "http", Host: w.addr}
-	w.proxy = httputil.NewSingleHostReverseProxy(target)
-	w.proxy.FlushInterval = -1 // stream each write (SSE, chunked replies)
 	fmt.Fprintf(os.Stdout, "  ✓ The workflow started in %s\n", time.Since(start).Round(time.Millisecond))
 	close(w.ready)
 }
@@ -330,7 +406,7 @@ func (f *scaleFront) reap(now time.Time) {
 	f.worker = nil
 	f.mu.Unlock()
 	fmt.Fprintf(os.Stdout, "  ✓ No request for %s: stopping the workflow\n", f.idle)
-	waitWorker(w)
+	waitWorker(w, f.stopGrace)
 }
 
 // stopWorker stops the current worker, if any.
@@ -344,7 +420,7 @@ func (f *scaleFront) stopWorker() {
 	}
 	<-w.ready
 	if w.err == nil {
-		waitWorker(w)
+		waitWorker(w, f.stopGrace)
 	}
 }
 
@@ -366,12 +442,12 @@ func workerEnv(base []string, set ...string) []string {
 }
 
 // waitWorker signals the worker and waits for it to exit; it is killed after
-// scaleStopGrace.
-func waitWorker(w *scaleWorker) {
+// grace. The worker finishes its listener events in that time.
+func waitWorker(w *scaleWorker, grace time.Duration) {
 	_ = stopProcess(w.proc)
 	select {
 	case <-w.done:
-	case <-time.After(scaleStopGrace):
+	case <-time.After(grace):
 		_ = w.proc.Kill()
 		<-w.done
 	}

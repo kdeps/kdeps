@@ -128,3 +128,19 @@ func TestScale_ValidatorRejectsZeroWithoutWake(t *testing.T) {
 	err = validator.NewWorkflowValidator(nil).ValidateSettings(wf)
 	require.ErrorContains(t, err, "scale to zero serves one port")
 }
+
+// A webhook wakes kdeps run from zero on one machine. Kubernetes export still
+// rejects any listener at min 0, and validate rejects a poll listener.
+func TestScale_WebhookWakesOnOneMachineOnly(t *testing.T) {
+	hook := "  input:\n    listen:\n      - webhook:\n          path: /in\n  scale:\n    min: 0\n"
+	wf, err := parseScaleWorkflow(t, hook)
+	require.NoError(t, err)
+	require.NoError(t, validator.NewWorkflowValidator(nil).ValidateSettings(wf))
+	_, err = k8s.NewGenerator("agent:1").GenerateManifests(wf)
+	require.ErrorContains(t, err, "a listener keeps kdeps running")
+
+	poll := "  input:\n    listen:\n      - poll:\n          tool: http_request\n  scale:\n    min: 0\n"
+	wf, err = parseScaleWorkflow(t, poll)
+	require.NoError(t, err)
+	require.ErrorContains(t, validator.NewWorkflowValidator(nil).ValidateSettings(wf), "cannot wake kdeps from zero")
+}

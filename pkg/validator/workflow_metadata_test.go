@@ -99,6 +99,20 @@ func TestWorkflowValidator_ValidateSettings_Scale(t *testing.T) {
 	fixed := &domain.Workflow{Settings: domain.WorkflowSettings{Scale: &domain.ScaleConfig{Min: 1, Max: 1}}}
 	require.NoError(t, v.ValidateSettings(fixed))
 
+	// A webhook wakes kdeps run from zero; a poll listener cannot.
+	hook := &domain.Workflow{Settings: domain.WorkflowSettings{
+		Scale: &domain.ScaleConfig{},
+		Input: &domain.InputConfig{Listen: []domain.ListenSpec{{Webhook: &domain.ListenWebhookSpec{Path: "/h"}}}},
+	}}
+	require.NoError(t, v.ValidateSettings(hook))
+	poll := &domain.Workflow{Settings: domain.WorkflowSettings{
+		Scale: &domain.ScaleConfig{},
+		Input: &domain.InputConfig{Listen: []domain.ListenSpec{
+			{Poll: &domain.ListenPollSpec{Tool: "http_request", Every: "30s"}},
+		}},
+	}}
+	require.ErrorContains(t, v.ValidateSettings(poll), "listen[0] cannot wake kdeps from zero")
+
 	bad := &domain.Workflow{Settings: domain.WorkflowSettings{
 		Scale: &domain.ScaleConfig{Min: 4, Max: 2},
 	}}

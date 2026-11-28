@@ -61,35 +61,26 @@ var (
 //nolint:gochecknoglobals // process-wide one-time init
 var shutdownOnce sync.Once
 
-// interactiveSignalOwner is set by callers (e.g. the REPL) that already own
-// SIGINT handling and manage their own graceful shutdown, including calling
-// ShutdownLocalServers on their own exit path. When set, the process-wide
-// shutdown hook below ignores SIGINT (only SIGTERM kills local servers), so
-// that Ctrl+C used to cancel a single REPL turn doesn't also kill the running
-// local model server out from under an interactive session that isn't exiting.
+// holdSignalShutdown makes the signal hook leave the local model servers up.
+// A caller that drains runs after a signal sets it, and calls
+// ShutdownLocalServers when the runs finished.
 //
 //nolint:gochecknoglobals // process-wide one-time toggle
-var interactiveSignalOwner atomic.Bool
+var holdSignalShutdown atomic.Bool
 
-// shouldShutdownOnSignal reports whether the given signal should trigger
-// ShutdownLocalServers. SIGINT is suppressed when an interactive caller (the
-// REPL) owns SIGINT handling and does not terminate the process on Ctrl+C;
-// SIGTERM always shuts down since nothing else repurposes it.
-func shouldShutdownOnSignal(sig os.Signal) bool {
-	return sig != syscall.SIGINT || !interactiveSignalOwner.Load()
-}
+// HoldSignalShutdown sets whether SIGINT and SIGTERM leave the local model
+// servers up for the caller to stop.
+func HoldSignalShutdown(hold bool) { holdSignalShutdown.Store(hold) }
 
 // registerShutdownHookOnce sets up a SIGINT/SIGTERM handler that kills all tracked
-// local model servers when the process exits. SIGINT is skipped when
-// SetInteractiveSignalOwner(true) has been called, since in that case Ctrl+C
-// does not terminate the process and the owning caller handles its own cleanup.
+// local model servers when the process exits, unless HoldSignalShutdown is set.
 func registerShutdownHookOnce() {
 	shutdownOnce.Do(func() {
 		go func() {
 			ch := make(chan os.Signal, 1)
 			signal.Notify(ch, syscall.SIGINT, syscall.SIGTERM)
-			for sig := range ch {
-				if !shouldShutdownOnSignal(sig) {
+			for range ch {
+				if holdSignalShutdown.Load() {
 					continue
 				}
 				ShutdownLocalServers()

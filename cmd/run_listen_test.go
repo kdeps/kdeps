@@ -24,6 +24,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -93,18 +95,59 @@ func TestStartListenRunner_ErrorAndSignal(t *testing.T) {
 
 func TestStartBackgroundListeners(t *testing.T) {
 	eng := executor.NewEngine(context.Background(), nil)
-	startBackgroundListeners(eng, &domain.Workflow{}, "workflow.yaml", false) // no listeners: nothing starts
+	startBackgroundListeners(eng, &domain.Workflow{}, "workflow.yaml", false)() // no listeners: nothing starts
 
 	called := make(chan struct{}, 2)
 	stubListenRun(t, func(context.Context, []domain.ListenSpec, listen.Options) error {
 		called <- struct{}{}
 		return errors.New("bad listener")
 	})
-	startBackgroundListeners(eng, listenWorkflow(), "workflow.yaml", false)
+	stop := startBackgroundListeners(eng, listenWorkflow(), "workflow.yaml", false)
 	select {
 	case <-called:
 	case <-time.After(5 * time.Second):
 		t.Fatal("listeners did not start")
+	}
+	stop()
+}
+
+func TestStartBackgroundListeners_StopWaitsForDrain(t *testing.T) {
+	origNotify := notifySignalsFunc
+	t.Cleanup(func() { notifySignalsFunc = origNotify })
+	notifySignalsFunc = func(chan<- os.Signal, ...os.Signal) {}
+	eng := executor.NewEngine(context.Background(), nil)
+	var drained atomic.Bool
+	stubListenRun(t, func(ctx context.Context, _ []domain.ListenSpec, opts listen.Options) error {
+		assert.Positive(t, opts.Drain, "the defaults asset sets the drain time")
+		<-ctx.Done()
+		time.Sleep(50 * time.Millisecond) // a queued event finishes
+		drained.Store(true)
+		return nil
+	})
+	startBackgroundListeners(eng, listenWorkflow(), "workflow.yaml", false)()
+	assert.True(t, drained.Load(), "stop returns after the listeners finished")
+}
+
+func TestStartListenRunner_SecondSignalStopsNow(t *testing.T) {
+	origNotify := notifySignalsFunc
+	t.Cleanup(func() { notifySignalsFunc = origNotify })
+	notifySignalsFunc = func(c chan<- os.Signal, _ ...os.Signal) {
+		go func() { c <- syscall.SIGINT; c <- syscall.SIGINT }()
+	}
+	eng := executor.NewEngine(context.Background(), nil)
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+	stubListenRun(t, func(context.Context, []domain.ListenSpec, listen.Options) error {
+		<-release // a run that does not end
+		return nil
+	})
+	done := make(chan error, 1)
+	go func() { done <- startListenRunner(eng, listenWorkflow(), "workflow.yaml", false) }()
+	select {
+	case err := <-done:
+		require.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("a second signal did not stop kdeps")
 	}
 }
 

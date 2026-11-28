@@ -42,7 +42,7 @@ func newDispatcher(spec domain.ListenSpec, id string, opts Options) (emitFunc, e
 	d := &dispatcher{id: id, opts: opts, queues: map[string]chan Event{}}
 	if spec.Key == "" {
 		return func(ctx context.Context, ev Event) error {
-			d.execute(ctx, ev)
+			d.execute(d.opts.execCtx(ctx), ev)
 			return nil
 		}, nil
 	}
@@ -63,22 +63,44 @@ func (d *dispatcher) enqueue(ctx context.Context, ev Event) error {
 	if !ok {
 		q = make(chan Event, queueSize)
 		d.queues[k] = q
-		go func() {
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				case next := <-q:
-					d.execute(ctx, next)
-				}
-			}
-		}()
+		var stop <-chan struct{} = d.opts.sourcesDone
+		if d.opts.sourcesDone == nil {
+			stop = ctx.Done()
+		}
+		if d.opts.queues != nil {
+			d.opts.queues.Add(1)
+		}
+		go d.runQueue(ctx, q, stop)
 	}
 	select {
 	case q <- ev:
 		return nil
 	case <-ctx.Done():
 		return ctx.Err()
+	}
+}
+
+// runQueue runs the events of one key in order. When stop closes (every
+// source stopped, so no new event comes), it runs what is queued and returns.
+func (d *dispatcher) runQueue(ctx context.Context, q chan Event, stop <-chan struct{}) {
+	if d.opts.queues != nil {
+		defer d.opts.queues.Done()
+	}
+	runCtx := d.opts.execCtx(ctx)
+	for {
+		select {
+		case next := <-q:
+			d.execute(runCtx, next)
+		case <-stop:
+			for {
+				select {
+				case next := <-q:
+					d.execute(runCtx, next)
+				default:
+					return
+				}
+			}
+		}
 	}
 }
 

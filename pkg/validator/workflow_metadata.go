@@ -99,8 +99,7 @@ func validateRunBounds(settings *domain.WorkflowSettings) error {
 		return err
 	}
 	if scale.Min == 0 {
-		_, err := settings.WakePort()
-		return err
+		return settings.LocalWake()
 	}
 	return nil
 }

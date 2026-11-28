@@ -115,7 +115,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "each event runs the workflow once"},
 		},
 		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps exec"},
-		Code:   []string{"kdeps (agent loop)", "listen.Run", "listen.readListenerAsset"},
+		Code:   []string{"kdeps (agent loop)", "listen.WakeAddrs", "listen.readListenerAsset"},
 	},
 	"memory": {
 		Mode: "both",
