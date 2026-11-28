@@ -27,7 +27,6 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
-	"os/exec"
 	"os/signal"
 	"runtime"
 	"strconv"
@@ -130,7 +129,7 @@ type scaleFront struct {
 }
 
 type scaleWorker struct {
-	cmd   *exec.Cmd
+	proc  *os.Process
 	addr  string
 	ready chan struct{} // closed when the port opens or the start fails
 	err   error
@@ -242,26 +241,32 @@ func (f *scaleFront) boot(w *scaleWorker) {
 	}
 	w.addr = net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 	fmt.Fprintf(os.Stdout, "  ✓ Starting the workflow on %s\n", w.addr)
-	cmd := exec.CommandContext(f.ctx, f.exe, f.args...) //nolint:gosec // G204: the kdeps binary itself
-	// On Windows, LookPath wants a file extension, and the kdeps binary can
-	// have none. f.exe is the running binary: start that file as it is.
-	cmd.Path, cmd.Err = f.exe, nil
-	cmd.Env = append(os.Environ(),
+	env := append(os.Environ(),
 		scaleDirectEnv+"=1",
 		"KDEPS_BIND_HOST=127.0.0.1",
 		"KDEPS_BIND_PORT="+strconv.Itoa(port),
 		"KDEPS_API_LISTEN=", // the worker's own kdeps API takes a free port
 	)
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	cmd.Cancel = func() error { return stopProcess(cmd.Process) }
-	cmd.WaitDelay = scaleStopGrace
-	if startErr := cmd.Start(); startErr != nil {
+	// os.StartProcess, not os/exec: on Windows os/exec wants a file
+	// extension, and the kdeps binary can have none. The front stops the
+	// worker itself (stopWorker), so it needs no command context.
+	null, err := os.Open(os.DevNull) // the worker reads no terminal input
+	if err != nil {
+		f.fail(w, fmt.Errorf("start the worker: %w", err))
+		return
+	}
+	defer null.Close()
+	proc, startErr := os.StartProcess(f.exe, append([]string{f.exe}, f.args...), &os.ProcAttr{
+		Env:   env,
+		Files: []*os.File{null, os.Stdout, os.Stderr},
+	})
+	if startErr != nil {
 		f.fail(w, fmt.Errorf("start the worker: %w", startErr))
 		return
 	}
-	w.cmd = cmd
+	w.proc = proc
 	go func() {
-		_ = cmd.Wait()
+		_, _ = proc.Wait()
 		close(w.done)
 		f.mu.Lock()
 		if f.worker == w {
@@ -270,7 +275,7 @@ func (f *scaleFront) boot(w *scaleWorker) {
 		f.mu.Unlock()
 	}()
 	if waitErr := waitForPort(f.ctx, w.addr, f.startTimeout, w.done); waitErr != nil {
-		_ = stopProcess(cmd.Process)
+		_ = stopProcess(proc)
 		f.fail(w, waitErr)
 		return
 	}
@@ -343,11 +348,11 @@ func (f *scaleFront) stopWorker() {
 // waitWorker signals the worker and waits for it to exit; it is killed after
 // scaleStopGrace.
 func waitWorker(w *scaleWorker) {
-	_ = stopProcess(w.cmd.Process)
+	_ = stopProcess(w.proc)
 	select {
 	case <-w.done:
 	case <-time.After(scaleStopGrace):
-		_ = w.cmd.Process.Kill()
+		_ = w.proc.Kill()
 		<-w.done
 	}
 }
