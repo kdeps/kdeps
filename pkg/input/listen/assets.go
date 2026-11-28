@@ -36,7 +36,9 @@ const listenersSet = "listeners"
 // works with any install profile.
 //
 //nolint:gochecknoglobals // fixed list
-var RequiredListeners = []string{"telegram_updates", "slack_events", "discord_gateway", "whatsapp_webhook"}
+var RequiredListeners = []string{
+	"telegram_updates", "slack_events", "discord_gateway", "whatsapp_webhook", "browser_cdp",
+}
 
 //nolint:gochecknoinits // registers the set with the asset store
 func init() {

@@ -1,0 +1,10 @@
+version: 1.0.0
+description: 'Find the DevTools websocket of a running Chrome: GET <base>/json/version and return its JSON with webSocketDebuggerUrl. The browser_cdp listener calls it before each connect. Base: KDEPS_BROWSER_CDP_URL, default http://127.0.0.1:9222 (Chrome started with --remote-debugging-port=9222).'
+parameters: {}
+http:
+  env:
+    BASE: [KDEPS_BROWSER_CDP_URL, ""]  # optional; empty means http://127.0.0.1:9222
+  method: GET
+  url: '{{or .env.BASE "http://127.0.0.1:9222"}}/json/version'
+  headers:
+    User-Agent: kdeps
