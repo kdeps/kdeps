@@ -17,10 +17,12 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-// waitExecutor holds each call for hold, or until the run context ends. The
-// counters are pointers: the registry copies the executor for each run.
+// waitExecutor holds each call for hold (or until gate closes, when set), or
+// until the run context ends. The counters are pointers: the registry copies
+// the executor for each run.
 type waitExecutor struct {
 	hold   time.Duration
+	gate   chan struct{}
 	active *atomic.Int32
 	peak   *atomic.Int32
 }
@@ -38,8 +40,14 @@ func (w *waitExecutor) Execute(ctx *ExecutionContext, _ interface{}) (interface{
 			break
 		}
 	}
+	var hold <-chan time.Time
+	if w.gate == nil {
+		hold = time.After(w.hold)
+	}
 	select {
-	case <-time.After(w.hold):
+	case <-hold:
+		return "done", nil
+	case <-w.gate:
 		return "done", nil
 	case <-ctx.Ctx.Done():
 		return nil, ctx.Ctx.Err()
@@ -129,7 +137,8 @@ func TestExecute_WaitForSlotEndsWithTheRequest(t *testing.T) {
 }
 
 func TestExecute_NoLimits(t *testing.T) {
-	w := newWait(time.Second)
+	w := newWait(0)
+	w.gate = make(chan struct{})
 	e := limitsEngine(t, w)
 	wf := limitsWorkflow(nil)
 	var wg sync.WaitGroup
@@ -141,6 +150,10 @@ func TestExecute_NoLimits(t *testing.T) {
 			assert.NoError(t, err)
 		}()
 	}
+	// With no limit, all 3 runs are active at once. The gate holds them, so a
+	// slow runner cannot end one run before the next starts.
+	require.Eventually(t, func() bool { return w.active.Load() == 3 }, 30*time.Second, 5*time.Millisecond)
+	close(w.gate)
 	wg.Wait()
 	assert.Equal(t, int32(3), w.peak.Load())
 }
