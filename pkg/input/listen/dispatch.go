@@ -24,6 +24,7 @@ import (
 	"fmt"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/runstate"
 )
 
 // dispatcher runs events. Without a key every event runs in order, inline.
@@ -33,16 +34,16 @@ type dispatcher struct {
 	id     string
 	opts   Options
 	key    keyFunc
-	queues map[string]chan Event
+	queues map[string]chan queued
 }
 
 type keyFunc func(Event) (string, error)
 
 func newDispatcher(spec domain.ListenSpec, id string, opts Options) (emitFunc, error) {
-	d := &dispatcher{id: id, opts: opts, queues: map[string]chan Event{}}
+	d := &dispatcher{id: id, opts: opts, queues: map[string]chan queued{}}
 	if spec.Key == "" {
 		return func(ctx context.Context, ev Event) error {
-			d.execute(d.opts.execCtx(ctx), ev)
+			d.execute(d.opts.execCtx(ctx), queued{ev: ev, done: runstate.Begin()})
 			return nil
 		}, nil
 	}
@@ -61,7 +62,7 @@ func (d *dispatcher) enqueue(ctx context.Context, ev Event) error {
 	}
 	q, ok := d.queues[k]
 	if !ok {
-		q = make(chan Event, queueSize)
+		q = make(chan queued, queueSize)
 		d.queues[k] = q
 		var stop <-chan struct{} = d.opts.sourcesDone
 		if d.opts.sourcesDone == nil {
@@ -72,17 +73,26 @@ func (d *dispatcher) enqueue(ctx context.Context, ev Event) error {
 		}
 		go d.runQueue(ctx, q, stop)
 	}
+	// A queued event is work in progress: an idle stop waits for it.
+	item := queued{ev: ev, done: runstate.Begin()}
 	select {
-	case q <- ev:
+	case q <- item:
 		return nil
 	case <-ctx.Done():
+		item.done()
 		return ctx.Err()
 	}
 }
 
+// queued is one event in a key queue, with the end of its work record.
+type queued struct {
+	ev   Event
+	done func()
+}
+
 // runQueue runs the events of one key in order. When stop closes (every
 // source stopped, so no new event comes), it runs what is queued and returns.
-func (d *dispatcher) runQueue(ctx context.Context, q chan Event, stop <-chan struct{}) {
+func (d *dispatcher) runQueue(ctx context.Context, q chan queued, stop <-chan struct{}) {
 	if d.opts.queues != nil {
 		defer d.opts.queues.Done()
 	}
@@ -108,8 +118,9 @@ func (d *dispatcher) runQueue(ctx context.Context, q chan Event, stop <-chan str
 // listener wait.
 const queueSize = 64
 
-func (d *dispatcher) execute(ctx context.Context, ev Event) {
-	result, err := d.opts.Exec(ctx, d.id, ev)
+func (d *dispatcher) execute(ctx context.Context, item queued) {
+	defer item.done()
+	result, err := d.opts.Exec(ctx, d.id, item.ev)
 	report(d.opts, d.id, result, err)
 }
 

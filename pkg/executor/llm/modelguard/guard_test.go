@@ -120,7 +120,7 @@ func get(port int) (string, error) {
 
 func TestGuard_LeaseKeepsTheServerUp(t *testing.T) {
 	r := start(t, 300*time.Millisecond, 0, "")
-	release, ok := modelguard.Lease(t.Context(), r.port)
+	release, ok := modelguard.Lease(t.Context(), r.port, false)
 	require.True(t, ok)
 	require.Eventually(t, func() bool { body, _ := get(r.port); return body == "model" },
 		5*time.Second, 20*time.Millisecond, "the guard sends requests to the server")
@@ -141,7 +141,7 @@ func TestGuard_NoLeaseStopsAfterLinger(t *testing.T) {
 
 func TestGuard_IdleStopsWithALease(t *testing.T) {
 	r := start(t, time.Hour, 300*time.Millisecond, "")
-	release, ok := modelguard.Lease(t.Context(), r.port)
+	release, ok := modelguard.Lease(t.Context(), r.port, false)
 	require.True(t, ok)
 	defer release()
 	assert.Equal(t, modelguard.ReasonIdle, r.wait(t))
@@ -164,9 +164,9 @@ func TestLease_NotAGuard(t *testing.T) {
 	}))
 	defer srv.Close()
 	port := srv.Listener.Addr().(*net.TCPAddr).Port
-	_, ok := modelguard.Lease(context.Background(), port)
+	_, ok := modelguard.Lease(context.Background(), port, false)
 	assert.False(t, ok, "a plain model server has no lease")
-	_, ok = modelguard.Lease(context.Background(), freePort(t))
+	_, ok = modelguard.Lease(context.Background(), freePort(t), false)
 	assert.False(t, ok, "nothing listens")
 }
 
@@ -192,4 +192,25 @@ func TestGuard_ARequestWithNoLeaseDoesNotKeepItUp(t *testing.T) {
 			time.Sleep(50 * time.Millisecond)
 		}
 	}
+}
+
+// An agent loop runs a long tool step (a scan) between two model calls. The
+// busy lease keeps the model up for the whole job; idle counts from its end.
+func TestGuard_BusyLeaseBlocksIdle(t *testing.T) {
+	r := start(t, time.Hour, 300*time.Millisecond, "")
+	release, ok := modelguard.Lease(t.Context(), r.port, false)
+	require.True(t, ok)
+	defer release()
+	busy, ok := modelguard.Lease(t.Context(), r.port, true)
+	require.True(t, ok)
+	time.Sleep(time.Second) // three idle periods with no request
+	select {
+	case reason := <-r.done:
+		t.Fatalf("the guard stopped during a job: %s", reason)
+	default:
+	}
+	ended := time.Now()
+	busy()
+	assert.Equal(t, modelguard.ReasonIdle, r.wait(t))
+	assert.GreaterOrEqual(t, time.Since(ended), 250*time.Millisecond, "idle counts from the end of the job")
 }

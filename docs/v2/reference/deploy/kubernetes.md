@@ -94,6 +94,8 @@ The cluster scales the pods, so each pod serves its port directly: the manifests
 
 For these workflows, set `min` equal to `max` for a fixed count.
 
+A long job in one request (an agent loop that runs for an hour) needs `deploy.limits.timeout`: Knative ends a request after its revision timeout, 300s unless the cluster sets another. kdeps writes `limits.timeout` as `timeoutSeconds`, and the cluster's `max-revision-timeout-seconds` must allow it.
+
 ## Workflow configuration
 
 Configure Kubernetes-specific settings in `workflow.yaml` under `runtime`:

@@ -28,6 +28,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/runstate"
 )
 
 // Execute executes a workflow.
@@ -42,6 +43,9 @@ func (e *Engine) Execute(workflow *domain.Workflow, req interface{}) (interface{
 			panic(fmt.Errorf("panic during workflow execution: %v", r))
 		}
 	}()
+	// A run in progress keeps the process and its model up: an idle stop
+	// waits until the run, and its last step, finished.
+	defer runstate.Begin()()
 
 	reqCtx, sessionID, err := e.resolveExecuteRequest(req)
 	if err != nil {

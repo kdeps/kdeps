@@ -33,7 +33,7 @@ func guardHelper() bool {
 	case len(os.Args) > 2 && os.Args[1] == "guard-lease-holder":
 		port, _ := strconv.Atoi(os.Args[2])
 		// A separate process: this is its root context.
-		if _, ok := modelguard.Lease(context.Background(), port); ok { //nolint:forbidigo // its own root
+		if _, ok := modelguard.Lease(context.Background(), port, false); ok { //nolint:forbidigo // its own root
 			_, _ = os.Stdout.WriteString("leased\n")
 			time.Sleep(time.Hour) // until killed
 		}

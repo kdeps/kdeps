@@ -24,7 +24,9 @@
 // GET LeasePath request. The OS closes that connection when the process
 // exits in any way, a kill included. The guard stops the server and exits
 // when no lease is left for Linger, when no request came for Idle, when the
-// server exits, or on a signal.
+// server exits, or on a signal. A busy lease (BusyQuery) marks a job in
+// progress: while one is held, Idle does not run out, so a long tool step
+// between two model calls does not unload the model.
 package modelguard
 
 import (
@@ -50,6 +52,8 @@ const (
 	LeasePath = "/_kdeps/lease"
 	// StopPath stops the server and the guard at once.
 	StopPath = "/_kdeps/stop"
+	// BusyQuery on a lease request marks a job in progress.
+	BusyQuery = "busy=1"
 	// LeaseHeader is set on the lease reply, so a caller can tell a guard
 	// from a model server that answers every path.
 	LeaseHeader = "X-Kdeps-Lease"
@@ -88,6 +92,7 @@ type guard struct {
 
 	mu       sync.Mutex
 	leases   int
+	busy     int // leases that mark a job in progress
 	inFlight int
 	noLease  time.Time // when the lease count became 0
 	lastReq  time.Time
@@ -167,7 +172,7 @@ func (g *guard) expired(now time.Time) (Reason, bool) {
 	if g.leases == 0 && g.inFlight == 0 && now.Sub(g.noLease) >= g.cfg.Linger {
 		return ReasonNoLease, true
 	}
-	if g.cfg.Idle > 0 && g.inFlight == 0 && now.Sub(g.lastReq) >= g.cfg.Idle {
+	if g.cfg.Idle > 0 && g.inFlight == 0 && g.busy == 0 && now.Sub(g.lastReq) >= g.cfg.Idle {
 		return ReasonIdle, true
 	}
 	return "", false
@@ -200,8 +205,12 @@ func (g *guard) handler() stdhttp.Handler {
 
 // lease holds the request open until the caller goes away.
 func (g *guard) lease(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	busy := r.URL.RawQuery == BusyQuery
 	g.mu.Lock()
 	g.leases++
+	if busy {
+		g.busy++
+	}
 	g.mu.Unlock()
 	w.Header().Set(LeaseHeader, "1")
 	w.WriteHeader(stdhttp.StatusOK)
@@ -211,8 +220,15 @@ func (g *guard) lease(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	<-r.Context().Done()
 	g.mu.Lock()
 	g.leases--
+	now := time.Now()
 	if g.leases == 0 {
-		g.noLease = time.Now()
+		g.noLease = now
+	}
+	if busy {
+		g.busy--
+		if g.busy == 0 {
+			g.lastReq = now // idle counts from the end of the job
+		}
 	}
 	g.mu.Unlock()
 }
@@ -249,11 +265,15 @@ func (g *guard) removePortFile() {
 }
 
 // Lease holds a lease on the guard at port until ctx ends or the returned
-// release runs. ok is false when the server at port is not a guard.
-func Lease(ctx context.Context, port int) (func(), bool) {
+// release runs. busy marks a job in progress. ok is false when the server at
+// port is not a guard.
+func Lease(ctx context.Context, port int, busy bool) (func(), bool) {
 	ctx, cancel := context.WithCancel(ctx)
-	req, err := stdhttp.NewRequestWithContext(ctx, stdhttp.MethodGet,
-		"http://127.0.0.1:"+strconv.Itoa(port)+LeasePath, nil)
+	target := "http://127.0.0.1:" + strconv.Itoa(port) + LeasePath
+	if busy {
+		target += "?" + BusyQuery
+	}
+	req, err := stdhttp.NewRequestWithContext(ctx, stdhttp.MethodGet, target, nil)
 	if err != nil {
 		cancel()
 		return nil, false

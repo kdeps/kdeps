@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/runstate"
 )
 
 // The front stops a worker by closing a TCP connection the worker opened to
@@ -33,6 +34,8 @@ const (
 	scaleStopTokenEnv = "KDEPS_SCALE_STOP_TOKEN"
 	scaleModelsEnv    = "KDEPS_SCALE_MODELS_FILE"
 	scaleStopKeep     = "keep"
+	scaleStateBusy    = "busy" // worker -> front: a run or a queued event is in progress
+	scaleStateIdle    = "idle" // worker -> front: nothing is in progress
 	scaleStopHello    = 5 * time.Second
 )
 
@@ -92,12 +95,39 @@ func watchScaleStop(ctx context.Context, addr, token string, stop func(keep bool
 		_ = conn.Close()
 		return fmt.Errorf("scale to zero: connect to the front: %w", err)
 	}
+	go reportRunState(conn)
 	go func() {
 		line, _ := bufio.NewReader(conn).ReadString('\n')
 		_ = conn.Close()
 		stop(strings.TrimSpace(line) == scaleStopKeep)
 	}()
 	return nil
+}
+
+// reportRunState tells the front each time this worker becomes busy or idle,
+// so the front never stops it in the middle of a job.
+func reportRunState(conn net.Conn) {
+	states := make(chan bool, 1)
+	runstate.Watch(func(busy bool) { // runs under the runstate lock: keep only the last state
+		select {
+		case states <- busy:
+		default:
+			select {
+			case <-states:
+			default:
+			}
+			states <- busy
+		}
+	})
+	for busy := range states {
+		line := scaleStateIdle
+		if busy {
+			line = scaleStateBusy
+		}
+		if _, err := io.WriteString(conn, line+"\n"); err != nil {
+			return
+		}
+	}
 }
 
 // startScaleStopWatch connects this process to its front when the front
@@ -132,14 +162,17 @@ type stopHub struct {
 	mu    sync.Mutex
 	conns map[string]net.Conn
 	wait  map[string]chan struct{}
+	state func(token string, busy bool) // a worker reported busy or idle; nil = ignore
 }
 
-func newStopHub(ctx context.Context) (*stopHub, error) {
+// newStopHub listens for worker connections. state gets each busy or idle
+// report; nil ignores them.
+func newStopHub(ctx context.Context, state func(token string, busy bool)) (*stopHub, error) {
 	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, fmt.Errorf("scale to zero: stop listener: %w", err)
 	}
-	h := &stopHub{ln: ln, conns: map[string]net.Conn{}, wait: map[string]chan struct{}{}}
+	h := &stopHub{ln: ln, conns: map[string]net.Conn{}, wait: map[string]chan struct{}{}, state: state}
 	go h.accept()
 	return h, nil
 }
@@ -168,7 +201,8 @@ func (h *stopHub) accept() {
 // hello reads the worker token and keeps the connection.
 func (h *stopHub) hello(conn net.Conn) {
 	_ = conn.SetReadDeadline(time.Now().Add(scaleStopHello))
-	line, err := bufio.NewReader(conn).ReadString('\n')
+	r := bufio.NewReader(conn)
+	line, err := r.ReadString('\n')
 	_ = conn.SetReadDeadline(time.Time{})
 	token := strings.TrimSpace(line)
 	h.mu.Lock()
@@ -181,6 +215,20 @@ func (h *stopHub) hello(conn net.Conn) {
 	h.conns[token] = conn
 	delete(h.wait, token)
 	close(ch)
+	go h.readState(token, r)
+}
+
+// readState passes each busy or idle line of one worker to h.state.
+func (h *stopHub) readState(token string, r *bufio.Reader) {
+	for {
+		line, err := r.ReadString('\n')
+		if err != nil {
+			return
+		}
+		if h.state != nil {
+			h.state(token, strings.TrimSpace(line) == scaleStateBusy)
+		}
+	}
 }
 
 // expect registers a token; the returned channel closes when its worker

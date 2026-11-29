@@ -189,7 +189,7 @@ kdeps (lease) -> model guard (holds the port) -> model server (private port)
 The guard stops the server:
 
 - 10s after the last lease ends (`models.linger` in the executor defaults). A second kdeps process that starts in that time uses the loaded model.
-- after 30m with no request (`models.idle`; `"0"` = never). The next request loads the model again.
+- after 30m with no request and no run in progress (`models.idle`; `"0"` = never). A long tool step in a job (a scan between two model calls) does not unload the model. The next request loads the model again.
 - when the server exits, or the guard gets SIGINT or SIGTERM.
 
 On Linux and Windows, the server also stops when the guard itself is killed. macOS cannot do that, so a guard killed with `kill -9` leaves its server up.
