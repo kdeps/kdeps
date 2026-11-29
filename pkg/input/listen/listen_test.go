@@ -238,6 +238,6 @@ func TestUnmarshalableResult(t *testing.T) {
 	d := &dispatcher{id: "x", opts: opts}
 	d.opts.Exec = func(context.Context, string, Event) (any, error) { return func() {}, nil }
 	d.opts.Logger = nil
-	d.execute(t.Context(), Event{})
+	d.execute(t.Context(), queued{done: func() {}})
 	assert.Contains(t, out.String(), "[listen x] 0x")
 }

@@ -159,6 +159,7 @@ type scaleFront struct {
 }
 
 type scaleWorker struct {
+	busy    bool // the worker has a run or a queued event in progress (guarded by scaleFront.mu)
 	proc    *os.Process
 	token   string        // names the worker's stop connection
 	addrs   []string      // the worker address for each front port
@@ -209,7 +210,7 @@ func (f *scaleFront) serve(ctx context.Context) error {
 		}
 		lns = append(lns, ln)
 	}
-	stops, err := newStopHub(ctx)
+	stops, err := newStopHub(ctx, f.workerState)
 	if err != nil {
 		closeAll()
 		return err
@@ -417,7 +418,9 @@ func (f *scaleFront) reapLoop(ctx context.Context) {
 func (f *scaleFront) reap(now time.Time) {
 	f.mu.Lock()
 	w := f.worker
-	if w == nil || f.active > 0 || now.Sub(f.last) < f.idle {
+	// busy: a webhook run or a queued event is still in progress. A job
+	// (an agent loop that commits at the end) finishes before the stop.
+	if w == nil || f.active > 0 || w.busy || now.Sub(f.last) < f.idle {
 		f.mu.Unlock()
 		return
 	}
@@ -433,6 +436,19 @@ func (f *scaleFront) reap(now time.Time) {
 	f.waitWorker(w, f.stopGrace, true)
 	// The worker's lease ended with it: the front keeps the model up now.
 	llm.LeaseKeptServers(f.ctx, f.models)
+}
+
+// workerState records a busy or idle report from the worker with token.
+// idle counts from the end of the last run.
+func (f *scaleFront) workerState(token string, busy bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if w := f.worker; w != nil && w.token == token {
+		w.busy = busy
+		if !busy {
+			f.last = time.Now()
+		}
+	}
 }
 
 // stopWorker stops the current worker, if any.

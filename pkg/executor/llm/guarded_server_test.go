@@ -101,3 +101,43 @@ func TestStartGuarded_LeaseThenLinger(t *testing.T) {
 		10*time.Second, 50*time.Millisecond, "with no lease, the guard stops after linger")
 	assert.Zero(t, readServerPortFile(path), "the guard removes the port file")
 }
+
+func TestSetBusy_TakesAndDropsBusyLeases(t *testing.T) {
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	origFS, origTimes := AppFS, guardTimes
+	AppFS = afero.NewOsFs()
+	// A short idle: with no busy lease the model would stop at once.
+	guardTimes = func() (time.Duration, time.Duration) { return time.Hour, 400 * time.Millisecond }
+	EnableModelGuard(exe)
+	t.Cleanup(func() {
+		setBusy(false)
+		EnableModelGuard("")
+		releaseLeases()
+		AppFS, guardTimes = origFS, origTimes
+	})
+	t.Setenv("KDEPS_LLM_TEST_HELPER", "guard")
+	path := filepath.Join(t.TempDir(), "model.llamafile")
+	port, err := FindFreePort(t.Context())
+	require.NoError(t, err)
+	writeServerPortFile(path, port)
+
+	setBusy(true) // a run is in progress before the server starts
+	pid, err := startGuarded(t.Context(), path, port, "test server", func(serverPort int) (*exec.Cmd, error) {
+		//nolint:noctx // the fake server
+		return exec.Command(exe, "fake-model-server", "127.0.0.1:"+strconv.Itoa(serverPort)), nil
+	})
+	require.NoError(t, err)
+	guardMu.Lock()
+	_, busyHeld := busyLeases[port]
+	guardMu.Unlock()
+	require.True(t, busyHeld, "a server leased during a run gets a busy lease too")
+
+	time.Sleep(1200 * time.Millisecond) // three idle periods
+	exited, _ := processExitedNow(pid)
+	assert.False(t, exited, "a run in progress keeps the model up")
+
+	setBusy(false)
+	require.Eventually(t, func() bool { e, _ := processExitedNow(pid); return e },
+		10*time.Second, 50*time.Millisecond, "after the run, idle stops the model")
+}

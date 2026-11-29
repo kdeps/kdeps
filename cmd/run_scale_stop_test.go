@@ -12,10 +12,12 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/runstate"
 )
 
 func TestStopHub_ClosingTheConnectionStopsTheWorker(t *testing.T) {
-	hub, err := newStopHub(t.Context())
+	hub, err := newStopHub(t.Context(), nil)
 	require.NoError(t, err)
 	defer hub.close()
 	token := newStopToken()
@@ -38,7 +40,7 @@ func TestStopHub_ClosingTheConnectionStopsTheWorker(t *testing.T) {
 }
 
 func TestStopHub_IdleStopKeepsTheModels(t *testing.T) {
-	hub, err := newStopHub(t.Context())
+	hub, err := newStopHub(t.Context(), nil)
 	require.NoError(t, err)
 	defer hub.close()
 	token := newStopToken()
@@ -60,7 +62,7 @@ func TestStopHub_IdleStopKeepsTheModels(t *testing.T) {
 }
 
 func TestStopHub_UnknownTokenAndNoWorker(t *testing.T) {
-	hub, err := newStopHub(t.Context())
+	hub, err := newStopHub(t.Context(), nil)
 	require.NoError(t, err)
 	defer hub.close()
 	assert.False(t, hub.stop("never", false), "a worker that never connected gets a signal instead")
@@ -93,4 +95,48 @@ func TestSignalFanout_StopSendsSIGTERM(t *testing.T) {
 	after := make(chan os.Signal, 1)
 	fan.add(after)
 	assert.Equal(t, syscall.SIGTERM, <-after, "a channel added after the stop gets it too")
+}
+
+func TestStopHub_WorkerReportsBusyAndIdle(t *testing.T) {
+	states := make(chan bool, 8)
+	hub, err := newStopHub(t.Context(), func(_ string, busy bool) { states <- busy })
+	require.NoError(t, err)
+	defer hub.close()
+	token := newStopToken()
+	connected := hub.expect(token)
+	require.NoError(t, watchScaleStop(t.Context(), hub.addr(), token, func(bool) {}))
+	<-connected
+	next := func() bool {
+		select {
+		case busy := <-states:
+			return busy
+		case <-time.After(5 * time.Second):
+			t.Fatal("no state report")
+			return false
+		}
+	}
+	assert.False(t, next(), "the worker reports its state when it connects")
+	end := runstate.Begin()
+	assert.True(t, next(), "a run in progress: busy")
+	end()
+	assert.False(t, next(), "the run finished: idle")
+	hub.stop(token, false)
+}
+
+func TestScaleFront_ReapSkipsABusyWorker(t *testing.T) {
+	f := &scaleFront{idle: time.Millisecond}
+	w := &scaleWorker{token: "w", ready: make(chan struct{})}
+	close(w.ready)
+	f.worker = w
+	f.workerState("w", true)
+	f.last = time.Now().Add(-time.Hour)
+	f.reap(time.Now())
+	assert.Same(t, w, f.worker, "a worker with a job in progress is not stopped")
+
+	before := time.Now()
+	f.workerState("other", false) // another worker's report changes nothing
+	assert.True(t, w.busy)
+	f.workerState("w", false)
+	assert.False(t, w.busy)
+	assert.False(t, f.last.Before(before), "idle counts from the end of the last run")
 }

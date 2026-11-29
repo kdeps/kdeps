@@ -82,11 +82,13 @@ F_DIR=$(mktemp -d)
 V_DIR=$(mktemp -d)
 H_DIR=$(mktemp -d)
 M_DIR=$(mktemp -d)
+J_DIR=$(mktemp -d)
 Z_PID=""
 F_PID=""
 H_PID=""
 M_PID=""
-trap 'kill $Z_PID $F_PID $H_PID $M_PID 2>/dev/null; rm -rf "$Z_DIR" "$F_DIR" "$V_DIR" "$H_DIR" "$M_DIR"' EXIT
+J_PID=""
+trap 'kill $Z_PID $F_PID $H_PID $M_PID $J_PID 2>/dev/null; rm -rf "$Z_DIR" "$F_DIR" "$V_DIR" "$H_DIR" "$M_DIR" "$J_DIR"' EXIT
 
 # Scale to zero: start, idle stop, wake again.
 write_scale_wf "$Z_DIR" "  scale:
@@ -195,11 +197,15 @@ post_hook() {
 H_PID=$!
 if wait_log "$H_DIR/log" 'Scale to zero on' 1 30; then
     CODES="$(post_hook a) $(post_hook b)"
-    if [ "$CODES" = "202 202" ] && wait_log "$H_DIR/log" 'No request for 1s: stopping the workflow' 1 20 \
-        && wait_log "$H_DIR/log" 'SLOW-DONE' 2 20; then
-        test_passed "Run scale - a webhook wakes the workflow, and a stop finishes the queued events"
+    # The worker reports busy while the events run, so the idle stop comes
+    # after both events finished.
+    if [ "$CODES" = "202 202" ] && wait_log "$H_DIR/log" 'SLOW-DONE' 2 20 \
+        && wait_log "$H_DIR/log" 'No request for 1s: stopping the workflow' 1 20 \
+        && [ "$(grep -n 'SLOW-DONE' "$H_DIR/log" | sed -n 2p | cut -d: -f1)" -lt \
+            "$(grep -n 'No request for 1s: stopping the workflow' "$H_DIR/log" | tail -n 1 | cut -d: -f1)" ]; then
+        test_passed "Run scale - a webhook wakes the workflow, and its events finish before the idle stop"
     else
-        test_failed "Run scale - a webhook wakes the workflow, and a stop finishes the queued events" \
+        test_failed "Run scale - a webhook wakes the workflow, and its events finish before the idle stop" \
             "codes=$CODES log=$(tail -30 "$H_DIR/log")"
     fi
     # The worker exits after its events; the next webhook starts it again.
@@ -230,6 +236,69 @@ if wait_log "$H_DIR/log" 'Scale to zero on' 1 30; then
     fi
 else
     fail_server_startup "Run scale - the webhook front failed to start" "$H_DIR/log"
+fi
+
+# A job finishes before an idle stop. A webhook starts a run that works for
+# 5s (longer than idle: 1s), then commits to a git repo, as an agent loop
+# commits at the end of its last round. kdeps stops the worker only after
+# the commit.
+J_PORT=$(free_port)
+J_REPO="$J_DIR/repo"
+mkdir -p "$J_DIR/wf/resources" "$J_REPO"
+git -C "$J_REPO" init -q
+cat > "$J_DIR/wf/workflow.yaml" <<EOF
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: scale-job-e2e
+  version: "1.0.0"
+  targetActionId: job
+deploy:
+  input:
+    listen:
+      - id: hook
+        webhook:
+          addr: "127.0.0.1:${J_PORT}"
+          path: /job
+  scale:
+    min: 0
+    idle: 1s
+EOF
+cat > "$J_DIR/wf/resources/job.yaml" <<EOF
+actionId: job
+name: Job
+component:
+  name: exec
+  with:
+    command: "sleep 5 && git -C '${J_REPO}' -c user.name=e2e -c user.email=e2e@example.invalid commit -q --allow-empty -m 'job done'"
+    timeout: 60s
+EOF
+"$KDEPS_BIN" run "$J_DIR/wf/workflow.yaml" > "$J_DIR/log" 2>&1 &
+J_PID=$!
+# The first idle stop follows the start check; the webhook then wakes a new worker.
+if wait_log "$J_DIR/log" 'Scale to zero on' 1 30 && wait_log "$J_DIR/log" 'No request for 1s: stopping the workflow' 1 30; then
+    sleep 1
+    CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H 'Content-Type: application/json' \
+        -d '{"task":"scan"}' "http://127.0.0.1:${J_PORT}/job" 2>&1)
+    COMMITTED_AT_STOP=""
+    for _ in $(seq 1 150); do
+        if [ "$(grep -c 'No request for 1s: stopping the workflow' "$J_DIR/log")" -ge 2 ]; then
+            COMMITTED_AT_STOP=$(git -C "$J_REPO" log --format=%s 2>/dev/null | head -n 1)
+            break
+        fi
+        sleep 0.2
+    done
+    if [ "$CODE" = "202" ] && [ "$COMMITTED_AT_STOP" = "job done" ]; then
+        test_passed "Run scale - an idle stop waits for the job to finish (the commit is in)"
+    else
+        test_failed "Run scale - an idle stop waits for the job to finish (the commit is in)" \
+            "code=$CODE commit at stop='$COMMITTED_AT_STOP' log=$(tail -20 "$J_DIR/log")"
+    fi
+    kill "$J_PID" 2>/dev/null
+    wait "$J_PID" 2>/dev/null
+    J_PID=""
+else
+    fail_server_startup "Run scale - the job front failed to start" "$J_DIR/log"
 fi
 
 # The model server outlives an idle stop: the next worker reuses it, so a
