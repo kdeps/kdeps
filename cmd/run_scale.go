@@ -41,6 +41,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 )
 
@@ -149,6 +150,7 @@ type scaleFront struct {
 	startTimeout time.Duration
 	stopGrace    time.Duration // stop to kill: the listener drain time and more
 	stops        *stopHub      // nil: stop the worker with a signal
+	models       string        // the file where idle workers record the model servers they leave up
 
 	mu     sync.Mutex
 	worker *scaleWorker
@@ -214,6 +216,12 @@ func (f *scaleFront) serve(ctx context.Context) error {
 	}
 	f.stops = stops
 	defer stops.close()
+	if models, tmpErr := os.CreateTemp("", "kdeps-scale-models-*"); tmpErr == nil {
+		f.models = models.Name()
+		_ = models.Close()
+		// After the last worker stops: a model server outlives an idle worker.
+		defer llm.StopKeptServers(f.models)
+	}
 	// Start the workflow once, so a setup error stops kdeps run now and not
 	// on the first request. Idle then stops it.
 	if _, startErr := f.acquire(ctx); startErr != nil {
@@ -333,7 +341,8 @@ func (f *scaleFront) boot(w *scaleWorker) {
 	if f.stops != nil {
 		w.token = newStopToken()
 		f.stops.expect(w.token)
-		env = append(env, scaleStopAddrEnv+"="+f.stops.addr(), scaleStopTokenEnv+"="+w.token)
+		env = append(env, scaleStopAddrEnv+"="+f.stops.addr(), scaleStopTokenEnv+"="+w.token,
+			scaleModelsEnv+"="+f.models)
 	}
 	env = workerEnv(os.Environ(), env...)
 	start := time.Now()
@@ -367,7 +376,7 @@ func (f *scaleFront) boot(w *scaleWorker) {
 	}()
 	for _, addr := range w.addrs {
 		if waitErr := waitForPort(f.ctx, addr, f.startTimeout, w.done); waitErr != nil {
-			f.signalWorker(w)
+			f.signalWorker(w, false)
 			f.fail(w, waitErr)
 			return
 		}
@@ -420,8 +429,8 @@ func (f *scaleFront) reap(now time.Time) {
 	}
 	f.worker = nil
 	f.mu.Unlock()
-	fmt.Fprintf(os.Stdout, "  ✓ No request for %s: stopping the workflow\n", f.idle)
-	f.waitWorker(w, f.stopGrace)
+	fmt.Fprintf(os.Stdout, "  ✓ No request for %s: stopping the workflow (the model server stays up)\n", f.idle)
+	f.waitWorker(w, f.stopGrace, true)
 }
 
 // stopWorker stops the current worker, if any.
@@ -435,31 +444,39 @@ func (f *scaleFront) stopWorker() {
 	}
 	<-w.ready
 	if w.err == nil {
-		f.waitWorker(w, f.stopGrace)
+		f.waitWorker(w, f.stopGrace, false)
 	}
 }
 
 // workerEnv returns base with each KEY=VALUE of set in place of the same key.
-// os.StartProcess keeps duplicate keys, and a process reads the first one.
+// The last value of a key in set wins. os.StartProcess keeps duplicate keys,
+// and a process reads the first one.
 func workerEnv(base []string, set ...string) []string {
-	keys := make(map[string]bool, len(set))
-	for _, kv := range set {
+	last := make(map[string]int, len(set))
+	for i, kv := range set {
 		k, _, _ := strings.Cut(kv, "=")
-		keys[k] = true
+		last[k] = i
 	}
 	env := make([]string, 0, len(base)+len(set))
 	for _, kv := range base {
-		if k, _, _ := strings.Cut(kv, "="); !keys[k] {
+		k, _, _ := strings.Cut(kv, "=")
+		if _, inSet := last[k]; !inSet {
 			env = append(env, kv)
 		}
 	}
-	return append(env, set...)
+	for i, kv := range set {
+		if k, _, _ := strings.Cut(kv, "="); last[k] == i {
+			env = append(env, kv)
+		}
+	}
+	return env
 }
 
 // waitWorker signals the worker and waits for it to exit; it is killed after
-// grace. The worker finishes its listener events in that time.
-func (f *scaleFront) waitWorker(w *scaleWorker, grace time.Duration) {
-	f.signalWorker(w)
+// grace. The worker finishes its listener events in that time. keep leaves
+// its model servers up.
+func (f *scaleFront) waitWorker(w *scaleWorker, grace time.Duration, keep bool) {
+	f.signalWorker(w, keep)
 	select {
 	case <-w.done:
 	case <-time.After(grace):
@@ -470,8 +487,8 @@ func (f *scaleFront) waitWorker(w *scaleWorker, grace time.Duration) {
 
 // signalWorker asks the worker to stop: it closes the worker's stop
 // connection, or signals the process when the worker never connected.
-func (f *scaleFront) signalWorker(w *scaleWorker) {
-	if f.stops != nil && f.stops.stop(w.token) {
+func (f *scaleFront) signalWorker(w *scaleWorker, keep bool) {
+	if f.stops != nil && f.stops.stop(w.token, keep) {
 		return
 	}
 	_ = stopProcess(w.proc)
