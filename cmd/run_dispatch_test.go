@@ -25,7 +25,6 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"os/exec"
 	"sync/atomic"
 	"syscall"
 	"testing"
@@ -477,19 +476,6 @@ func TestStartBothServersWithEngine_SplitBindAddressError(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestStartOllamaServer_StartError(t *testing.T) {
-	origLook := execLookPathFunc
-	t.Cleanup(func() { execLookPathFunc = origLook })
-	execLookPathFunc = func(name string) (string, error) {
-		if name == "ollama" {
-			return "", errors.New("not found")
-		}
-		return "", errors.New("not found")
-	}
-	err := startOllamaServer()
-	require.Error(t, err)
-}
-
 func TestStartInteractiveMode_DispatchLogsError(t *testing.T) {
 	orig := execSingleRunWithEngineFn
 	t.Cleanup(func() { execSingleRunWithEngineFn = orig })
@@ -527,23 +513,6 @@ func TestStartBothServersWithEngine_BindAddressError(t *testing.T) {
 	}
 	err := startBothServersWithEngine(eng, wf, t.TempDir(), false, false)
 	require.Error(t, err)
-}
-
-func TestOllamaServeStart_Error(t *testing.T) {
-	origLook := execLookPathFunc
-	origStart := ollamaServeStartFunc
-	t.Cleanup(func() {
-		execLookPathFunc = origLook
-		ollamaServeStartFunc = origStart
-	})
-	execLookPathFunc = func(name string) (string, error) {
-		if name == "ollama" {
-			return "/bin/echo", nil
-		}
-		return "", errors.New("missing")
-	}
-	ollamaServeStartFunc = func(_ *exec.Cmd) error { return errors.New("start fail") }
-	require.Error(t, startOllamaServer())
 }
 
 func TestStartHTTPServerWithEngine_ErrChanNonClosed(t *testing.T) {
@@ -1120,7 +1089,7 @@ func TestEnsureOllamaRunning_WaitError(t *testing.T) {
 		isOllamaRunningFunc = origRunning
 	})
 	isOllamaRunningFunc = func(_ string, _ int) bool { return false }
-	startOllamaServerFunc = func() error { return nil }
+	startOllamaServerFunc = func(_ string, _ int) error { return nil }
 	waitForOllamaReadyFunc = func(_ string, _ int, _ time.Duration) error { return errors.New("wait") }
 	err := ensureOllamaRunning("http://127.0.0.1:11434")
 	require.Error(t, err)
@@ -1149,14 +1118,6 @@ func TestStartInteractiveMode_BackgroundDispatchError(t *testing.T) {
 	executionModeForFunc = func(_ *domain.Workflow) executionMode { return execModeSingleRun }
 	err = startInteractiveMode(eng, wf, t.TempDir(), &RunFlags{}, false)
 	t.Logf("interactive bg: %v", err)
-}
-
-func TestStartOllamaServer_NotFound_To100(t *testing.T) {
-	orig := execLookPathFunc
-	t.Cleanup(func() { execLookPathFunc = orig })
-	execLookPathFunc = func(_ string) (string, error) { return "", errors.New("not found") }
-	err := startOllamaServer()
-	require.Error(t, err)
 }
 
 func TestStartHTTPServerWithEngine_StartFail(t *testing.T) {

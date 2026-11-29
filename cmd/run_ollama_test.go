@@ -21,9 +21,6 @@ package cmd
 import (
 	"context"
 	"net"
-	"os"
-	"path/filepath"
-	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -65,28 +62,4 @@ func TestIsOllamaRunning_NotRunning(t *testing.T) {
 func TestGetOllamaURL_DefaultBranch(t *testing.T) {
 	t.Setenv("OLLAMA_HOST", "")
 	assert.Equal(t, ollamaDefaultURL, getOllamaURL())
-}
-
-func TestStartOllamaServer_NotFound(t *testing.T) {
-	t.Setenv("PATH", "")
-	err := startOllamaServer()
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "ollama not found in PATH")
-}
-
-func TestStartOllamaServer_FakeOllamaSucceeds(t *testing.T) {
-	tmp := t.TempDir()
-	// startOllamaServer resolves "ollama" via exec.LookPath, which needs a
-	// recognized executable extension to find a bare name on Windows (no
-	// shebang interpretation there).
-	name := "ollama"
-	if runtime.GOOS == "windows" {
-		name = "ollama.bat"
-	}
-	fakeOllama := filepath.Join(tmp, name)
-	require.NoError(t, os.WriteFile(fakeOllama, []byte("#!/bin/sh\nexit 0\n"), 0755))
-	t.Setenv("PATH", tmp)
-
-	err := startOllamaServer()
-	require.NoError(t, err)
 }

@@ -180,7 +180,7 @@ Environment overrides:
 
 ## Server lifetime
 
-A local model server (llamafile, `llama-server`, PyBot) never outlives kdeps. kdeps starts each one under a model guard: a small kdeps process that holds the server's port. Each kdeps process that uses the model holds a lease on the guard. The lease ends when that process exits in any way, a kill included.
+A local model server (llamafile, `llama-server`, PyBot, and an `ollama serve` that kdeps starts) never outlives kdeps. kdeps starts each one under a model guard: a small kdeps process that holds the server's port. Each kdeps process that uses the model holds a lease on the guard. The lease ends when that process exits in any way, a kill included.
 
 ```text
 kdeps (lease) -> model guard (holds the port) -> model server (private port)
@@ -191,6 +191,8 @@ The guard stops the server:
 - 10s after the last lease ends (`models.linger` in the executor defaults). A second kdeps process that starts in that time uses the loaded model.
 - after 30m with no request and no run in progress (`models.idle`; `"0"` = never). A long tool step in a job (a scan between two model calls) does not unload the model. The next request loads the model again.
 - when the server exits, or the guard gets SIGINT or SIGTERM.
+
+kdeps does not touch an Ollama that you started. It guards only an `ollama serve` that it starts on this machine (`OLLAMA_HOST` on `localhost` or `127.0.0.1`).
 
 On Linux and Windows, the server also stops when the guard itself is killed. macOS cannot do that, so a guard killed with `kill -9` leaves its server up.
 

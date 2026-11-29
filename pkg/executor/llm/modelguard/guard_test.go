@@ -120,7 +120,7 @@ func get(port int) (string, error) {
 
 func TestGuard_LeaseKeepsTheServerUp(t *testing.T) {
 	r := start(t, 300*time.Millisecond, 0, "")
-	release, ok := modelguard.Lease(t.Context(), r.port, false)
+	release, _, ok := modelguard.Lease(t.Context(), r.port, false)
 	require.True(t, ok)
 	require.Eventually(t, func() bool { body, _ := get(r.port); return body == "model" },
 		5*time.Second, 20*time.Millisecond, "the guard sends requests to the server")
@@ -141,7 +141,7 @@ func TestGuard_NoLeaseStopsAfterLinger(t *testing.T) {
 
 func TestGuard_IdleStopsWithALease(t *testing.T) {
 	r := start(t, time.Hour, 300*time.Millisecond, "")
-	release, ok := modelguard.Lease(t.Context(), r.port, false)
+	release, _, ok := modelguard.Lease(t.Context(), r.port, false)
 	require.True(t, ok)
 	defer release()
 	assert.Equal(t, modelguard.ReasonIdle, r.wait(t))
@@ -164,9 +164,9 @@ func TestLease_NotAGuard(t *testing.T) {
 	}))
 	defer srv.Close()
 	port := srv.Listener.Addr().(*net.TCPAddr).Port
-	_, ok := modelguard.Lease(context.Background(), port, false)
+	_, _, ok := modelguard.Lease(context.Background(), port, false)
 	assert.False(t, ok, "a plain model server has no lease")
-	_, ok = modelguard.Lease(context.Background(), freePort(t), false)
+	_, _, ok = modelguard.Lease(context.Background(), freePort(t), false)
 	assert.False(t, ok, "nothing listens")
 }
 
@@ -198,10 +198,10 @@ func TestGuard_ARequestWithNoLeaseDoesNotKeepItUp(t *testing.T) {
 // busy lease keeps the model up for the whole job; idle counts from its end.
 func TestGuard_BusyLeaseBlocksIdle(t *testing.T) {
 	r := start(t, time.Hour, 300*time.Millisecond, "")
-	release, ok := modelguard.Lease(t.Context(), r.port, false)
+	release, _, ok := modelguard.Lease(t.Context(), r.port, false)
 	require.True(t, ok)
 	defer release()
-	busy, ok := modelguard.Lease(t.Context(), r.port, true)
+	busy, _, ok := modelguard.Lease(t.Context(), r.port, true)
 	require.True(t, ok)
 	time.Sleep(time.Second) // three idle periods with no request
 	select {
@@ -213,4 +213,43 @@ func TestGuard_BusyLeaseBlocksIdle(t *testing.T) {
 	busy()
 	assert.Equal(t, modelguard.ReasonIdle, r.wait(t))
 	assert.GreaterOrEqual(t, time.Since(ended), 250*time.Millisecond, "idle counts from the end of the job")
+}
+
+func TestLease_DoneClosesWhenTheGuardStops(t *testing.T) {
+	r := start(t, time.Hour, 0, "")
+	release, done, ok := modelguard.Lease(t.Context(), r.port, false)
+	require.True(t, ok)
+	defer release()
+	select {
+	case <-done:
+		t.Fatal("the lease ended while the guard runs")
+	case <-time.After(200 * time.Millisecond):
+	}
+	require.NoError(t, modelguard.Stop(t.Context(), r.port))
+	assert.Equal(t, modelguard.ReasonStop, r.wait(t))
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("done did not close after the guard stopped")
+	}
+}
+
+// A port that accepts and never answers (a hung server) is not a guard:
+// Lease gives up after the header timeout.
+func TestLease_SilentPortIsNotAGuard(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer ln.Close()
+	go func() {
+		c, acceptErr := ln.Accept()
+		if acceptErr != nil {
+			return
+		}
+		<-t.Context().Done() // hold it open, say nothing
+		_ = c.Close()
+	}()
+	start := time.Now()
+	_, _, ok := modelguard.Lease(t.Context(), ln.Addr().(*net.TCPAddr).Port, false)
+	assert.False(t, ok)
+	assert.Less(t, time.Since(start), 15*time.Second)
 }
