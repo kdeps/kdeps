@@ -17,10 +17,6 @@ import (
 )
 
 func TestIPLimiterStore_CleanupLoop(t *testing.T) {
-	orig := limiterCleanupInterval
-	limiterCleanupInterval = 5 * time.Millisecond
-	t.Cleanup(func() { limiterCleanupInterval = orig })
-
 	store := &ipLimiterStore{
 		limiters: make(map[string]*ipLimiter),
 		rps:      10,
@@ -32,12 +28,14 @@ func TestIPLimiterStore_CleanupLoop(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		store.cleanup()
+		store.cleanup(5 * time.Millisecond)
 		close(done)
 	}()
 
 	time.Sleep(20 * time.Millisecond)
+	store.mu.Lock()
 	_, exists := store.limiters["stale"]
+	store.mu.Unlock()
 	assert.False(t, exists)
 }
 

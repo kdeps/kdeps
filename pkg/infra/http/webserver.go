@@ -24,6 +24,7 @@ import (
 	"log/slog"
 	stdhttp "net/http"
 	"os/exec"
+	"sync"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -35,7 +36,9 @@ type WebServer struct {
 	Router      *Router
 	Commands    map[string]*exec.Cmd
 	WorkflowDir string
-	httpServer  *stdhttp.Server
+
+	mu         sync.Mutex // guards httpServer: Start and Shutdown run in different goroutines
+	httpServer *stdhttp.Server
 }
 
 // NewWebServer creates a new web server.
@@ -73,15 +76,18 @@ func (s *WebServer) Start(ctx context.Context) error {
 
 	s.logBackgroundInfo(ctx, "starting web server", "addr", addr)
 
-	s.httpServer = newDefaultHTTPServer(addr, s.Router)
+	srv := newDefaultHTTPServer(addr, s.Router)
+	s.mu.Lock()
+	s.httpServer = srv
+	s.mu.Unlock()
 
 	certFile, keyFile := workflowTLSCertificates(s.Workflow)
 	if hasTLSCertificates(certFile, keyFile) {
 		s.logBackgroundInfo(ctx, "starting web HTTPS server", "addr", addr, "cert", certFile)
-		return s.httpServer.ListenAndServeTLS(certFile, keyFile)
+		return srv.ListenAndServeTLS(certFile, keyFile)
 	}
 	if le := workflowLetsEncrypt(s.Workflow); le != nil {
-		cleanup, err := applyLetsEncrypt(s.httpServer, le, s.logger)
+		cleanup, err := applyLetsEncrypt(srv, le, s.logger)
 		if err != nil {
 			return err
 		}
@@ -92,17 +98,19 @@ func (s *WebServer) Start(ctx context.Context) error {
 			domain = hosts[0]
 		}
 		s.logBackgroundInfo(ctx, "starting web HTTPS server", "addr", addr, "cert", "letsencrypt:"+domain)
-		return s.httpServer.ListenAndServeTLS("", "")
+		return srv.ListenAndServeTLS("", "")
 	}
-	return s.httpServer.ListenAndServe()
+	return srv.ListenAndServe()
 }
 
 // Shutdown gracefully shuts down the web server and stops any running commands.
 func (s *WebServer) Shutdown(ctx context.Context) error {
 	debugEnter("Shutdown")
 	stopWebServerCommands(ctx, s.logger, s.Commands)
-
-	return shutdownHTTPServerIfRunning(ctx, s.httpServer, s.logger, "web")
+	s.mu.Lock()
+	srv := s.httpServer
+	s.mu.Unlock()
+	return shutdownHTTPServerIfRunning(ctx, srv, s.logger, "web")
 }
 
 // SetupWebRoutes sets up web server routes.

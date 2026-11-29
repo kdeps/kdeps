@@ -92,7 +92,9 @@ type Server struct {
 	parser       *yaml.Parser
 	mu           sync.RWMutex // Protects workflow and router updates during reload
 
-	// HTTP server for graceful shutdown
+	// HTTP server for graceful shutdown. srvMu guards it: Start and
+	// Shutdown run in different goroutines.
+	srvMu      sync.Mutex
 	httpServer *stdhttp.Server
 }
 
@@ -157,7 +159,9 @@ func (s *Server) Start(addr string, devMode bool) error {
 
 	certFile, keyFile := workflowTLSCertificates(s.Workflow)
 
+	s.srvMu.Lock()
 	s.httpServer = newDefaultHTTPServer(addr, s.Router)
+	s.srvMu.Unlock()
 
 	return s.listenAndServe(addr, certFile, keyFile)
 }
@@ -191,5 +195,8 @@ func (s *Server) configureRouter(devMode bool) error {
 // Shutdown gracefully shuts down the HTTP server.
 func (s *Server) Shutdown(ctx context.Context) error {
 	debugEnter("Shutdown")
-	return shutdownHTTPServerIfRunning(ctx, s.httpServer, s.logger, "HTTP")
+	s.srvMu.Lock()
+	srv := s.httpServer
+	s.srvMu.Unlock()
+	return shutdownHTTPServerIfRunning(ctx, srv, s.logger, "HTTP")
 }

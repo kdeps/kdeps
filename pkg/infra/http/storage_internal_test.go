@@ -32,7 +32,9 @@ func TestTemporaryFileStore_CleanupLoop(t *testing.T) {
 
 	file, err := store.Store("old.txt", []byte("data"), "text/plain")
 	require.NoError(t, err)
+	store.mu.Lock()
 	store.files[file.ID].UploadedAt = time.Now().Add(-2 * time.Hour)
+	store.mu.Unlock()
 
 	time.Sleep(20 * time.Millisecond)
 	_ = store.Close()

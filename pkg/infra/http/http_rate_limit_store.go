@@ -53,7 +53,7 @@ func newIPLimiterStore(requestsPerMinute, burst int) *ipLimiterStore {
 		rps:      rate.Limit(float64(requestsPerMinute) / secondsPerMinute),
 		burst:    burst,
 	}
-	go s.cleanup()
+	go s.cleanup(limiterCleanupInterval)
 	return s
 }
 
@@ -69,8 +69,8 @@ func (s *ipLimiterStore) get(ip string) *rate.Limiter {
 	return l.limiter
 }
 
-func (s *ipLimiterStore) cleanup() {
-	for range time.Tick(limiterCleanupInterval) { //nolint:nolintlint // infinite ticker; goroutine exits with process
+func (s *ipLimiterStore) cleanup(every time.Duration) {
+	for range time.Tick(every) { //nolint:nolintlint // infinite ticker; goroutine exits with process
 		s.cleanupOnce()
 	}
 }

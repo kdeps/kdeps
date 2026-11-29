@@ -509,8 +509,9 @@ func TestStartInteractiveMode_DispatchLogsError(t *testing.T) {
 	origStdin := os.Stdin
 	os.Stdin = r
 	t.Cleanup(func() { os.Stdin = origStdin; _ = r.Close() })
-	time.Sleep(50 * time.Millisecond)
+	waitDispatch := waitBackgroundDispatch(t)
 	_ = startInteractiveMode(eng, wf, t.TempDir(), &RunFlags{}, false)
+	waitDispatch()
 }
 
 func TestStartBothServersWithEngine_BindAddressError(t *testing.T) {
@@ -755,7 +756,9 @@ func TestStartInteractiveMode_DispatchErrorLog(t *testing.T) {
 	os.Stdin = r
 	t.Cleanup(func() { os.Stdin = origStdin; _ = r.Close() })
 	time.Sleep(30 * time.Millisecond)
+	waitDispatch := waitBackgroundDispatch(t)
 	_ = startInteractiveMode(eng, wf, t.TempDir(), &RunFlags{}, false)
+	waitDispatch()
 }
 
 func TestStartInteractiveMode_DispatchErrLogFinal(t *testing.T) {
@@ -776,7 +779,9 @@ func TestStartInteractiveMode_DispatchErrLogFinal(t *testing.T) {
 	os.Stdin = r
 	t.Cleanup(func() { os.Stdin = origStdin; _ = r.Close() })
 	time.Sleep(200 * time.Millisecond)
+	waitDispatch := waitBackgroundDispatch(t)
 	_ = startInteractiveMode(eng, wf, t.TempDir(), &RunFlags{}, false)
+	waitDispatch()
 }
 
 func TestBuildAgentNameMap_EmptyNameReturn(t *testing.T) {
@@ -812,7 +817,9 @@ func TestStartInteractiveMode_DispatchErrLogFinal2(t *testing.T) {
 	os.Stdin = r
 	t.Cleanup(func() { os.Stdin = origStdin; _ = r.Close() })
 	time.Sleep(300 * time.Millisecond)
+	waitDispatch := waitBackgroundDispatch(t)
 	_ = startInteractiveMode(eng, wf, t.TempDir(), &RunFlags{}, false)
+	waitDispatch()
 }
 
 func TestStartBothServersWithEngine_GracefulShutdown(t *testing.T) {
@@ -1322,4 +1329,27 @@ func TestStartHTTPServerWithEngine_MissingTokenFailsBeforeReady(t *testing.T) {
 	})
 	require.ErrorContains(t, err, "KDEPS_API_AUTH_TOKEN")
 	require.NotContains(t, out, "Server ready")
+}
+
+// waitBackgroundDispatch wraps the REPL's background dispatch. The returned
+// function waits until that dispatch returns, so the test cleanups do not
+// restore the hooks while it still reads them.
+func waitBackgroundDispatch(t *testing.T) func() {
+	t.Helper()
+	done := make(chan struct{})
+	orig := dispatchExecutionWithEngineInteractiveFunc
+	t.Cleanup(func() { dispatchExecutionWithEngineInteractiveFunc = orig })
+	dispatchExecutionWithEngineInteractiveFunc = func(
+		e *executor.Engine, w *domain.Workflow, p string, dev, debug bool, file string, interactive bool,
+	) error {
+		defer close(done)
+		return orig(e, w, p, dev, debug, file, interactive)
+	}
+	return func() {
+		select {
+		case <-done:
+		case <-time.After(10 * time.Second):
+			t.Fatal("the background dispatch did not return")
+		}
+	}
 }
