@@ -270,7 +270,8 @@ name: Job
 component:
   name: exec
   with:
-    command: "sleep 5 && git -C '$(to_native_path "$J_REPO")' -c user.name=e2e -c user.email=e2e@example.invalid commit -q --allow-empty -m 'job done'"
+    # No quotes: Windows runs the command with cmd /C, which keeps single quotes.
+    command: "sleep 5 && git -C $(to_native_path "$J_REPO") -c user.name=e2e -c user.email=e2e@example.invalid commit -q --allow-empty -m job-done"
     timeout: 60s
 EOF
 "$KDEPS_BIN" run "$J_DIR/wf/workflow.yaml" > "$J_DIR/log" 2>&1 &
@@ -288,7 +289,7 @@ if wait_log "$J_DIR/log" 'Scale to zero on' 1 30 && wait_log "$J_DIR/log" 'No re
         fi
         sleep 0.2
     done
-    if [ "$CODE" = "202" ] && [ "$COMMITTED_AT_STOP" = "job done" ]; then
+    if [ "$CODE" = "202" ] && [ "$COMMITTED_AT_STOP" = "job-done" ]; then
         test_passed "Run scale - an idle stop waits for the job to finish (the commit is in)"
     else
         test_failed "Run scale - an idle stop waits for the job to finish (the commit is in)" \
