@@ -287,7 +287,11 @@ if wait_for_kdeps_port "$SC_PORT" 60 "$M_PID" "$M_DIR/log"; then
     wait "$M_PID" 2>/dev/null
     M_PID=""
     sleep 2
-    if [ -n "$MP1" ] && ! model_up "$MP1" && [ ! -f "$PB_PORTFILE" ]; then
+    # On Windows, kill is a hard kill: the front gets no chance to stop the
+    # model server, so this check runs on Unix only.
+    if [[ "$(uname -s)" == MINGW* || "$(uname -s)" == MSYS* ]]; then
+        test_skipped "Run scale - stopping kdeps run stops the model server (kill is a hard kill on Windows)"
+    elif [ -n "$MP1" ] && ! model_up "$MP1" && [ ! -f "$PB_PORTFILE" ]; then
         test_passed "Run scale - stopping kdeps run stops the model server"
     else
         test_failed "Run scale - stopping kdeps run stops the model server" \
