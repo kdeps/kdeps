@@ -132,7 +132,8 @@ if wait_for_kdeps_port "$API_PORT" 60 "$MG_PID" "$MG_DIR/api.log"; then
     elif model_stops "$PORT"; then
         test_passed "model guard - the model server stops after kill -9"
     else
-        test_failed "model guard - the model server stops after kill -9" "port $PORT still answers"
+        test_failed "model guard - the model server stops after kill -9" \
+            "port $PORT still answers; front up: $(model_up "$API_PORT" && echo yes || echo no) log=$(tail -15 "$MG_DIR/api.log")"
     fi
 else
     fail_server_startup "model guard - the API failed to start" "$MG_DIR/api.log"
