@@ -39,6 +39,7 @@ mkdir -p "$MG_DIR/models/$PB_DIRNAME/bot" "$MG_DIR/repl/resources" "$MG_DIR/api/
 : > "$MG_DIR/models/$PB_DIRNAME/bot/__init__.py"
 printf "def turn(text, memory):\n    return {'reply': 'PYBOT ' + text}\n" > "$MG_DIR/models/$PB_DIRNAME/bot/runtime.py"
 PB_PORTFILE="$MG_DIR/models/$PB_DIRNAME.port"
+PB_LOG="$MG_DIR/models/$PB_DIRNAME.server.log"
 export KDEPS_MODELS_DIR="$MG_DIR/models" KDEPS_DEFAULT_BACKEND= KDEPS_LLM_MODELS=
 
 model_up() { [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:$1/" 2>/dev/null)" != "000" ]; }
@@ -79,7 +80,7 @@ EOF
 OUT=$(cd "$MG_DIR/repl" && printf 'hello\n/quit\n' | timeout 120 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
 PORT=$(cat "$PB_PORTFILE" 2>/dev/null)
 if ! echo "$OUT" | grep -q "PYBOT hello"; then
-    test_failed "model guard - a chat answers from the guarded model" "$(echo "$OUT" | tail -15)"
+    test_failed "model guard - a chat answers from the guarded model" "$(echo "$OUT" | tail -15) server log: $(tail -20 "$PB_LOG" 2>/dev/null)"
 elif [ -z "$PORT" ]; then
     test_passed "model guard - the model server stops after a normal exit"
 elif model_stops "$PORT"; then
@@ -127,7 +128,7 @@ if wait_for_kdeps_port "$API_PORT" 60 "$MG_PID" "$MG_DIR/api.log"; then
     wait "$MG_PID" 2>/dev/null
     MG_PID=""
     if ! echo "$RESP" | grep -q 'PYBOT hello' || [ -z "$PORT" ]; then
-        test_failed "model guard - the model server stops after kill -9" "resp=$RESP port=$PORT log=$(tail -15 "$MG_DIR/api.log")"
+        test_failed "model guard - the model server stops after kill -9" "resp=$RESP port=$PORT log=$(tail -15 "$MG_DIR/api.log") server log: $(tail -20 "$PB_LOG" 2>/dev/null)"
     elif model_stops "$PORT"; then
         test_passed "model guard - the model server stops after kill -9"
     else
