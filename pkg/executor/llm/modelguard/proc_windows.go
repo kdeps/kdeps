@@ -39,7 +39,7 @@ func bindChild(p *os.Process) {
 		_ = windows.CloseHandle(h)
 		return
 	}
-	defer windows.CloseHandle(ph)
+	defer func() { _ = windows.CloseHandle(ph) }()
 	if windows.AssignProcessToJobObject(h, ph) == nil {
 		job = h
 	}
@@ -51,3 +51,6 @@ func killChild(p *os.Process) {
 	}
 	_ = p.Kill()
 }
+
+// unbindChild has nothing to do: the job object closes with the guard.
+func unbindChild() {}
