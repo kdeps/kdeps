@@ -101,3 +101,15 @@ func TestStartGuarded_LeaseThenLinger(t *testing.T) {
 		10*time.Second, 50*time.Millisecond, "with no lease, the guard stops after linger")
 	assert.Zero(t, readServerPortFile(path), "the guard removes the port file")
 }
+
+// A kdeps binary with no .exe runs on Windows: the guard command does no
+// PATH lookup, which would reject that name.
+func TestGuardCommand_UsesTheBinaryPathAsIs(t *testing.T) {
+	exe := filepath.Join(t.TempDir(), "kdeps")
+	g := guardCommand(exe, exec.CommandContext(t.Context(), "server", "--flag"), 1, 2, t.TempDir())
+	require.NoError(t, g.Err)
+	assert.Equal(t, exe, g.Path)
+	assert.Equal(t, exe, g.Args[0])
+	assert.Equal(t, "model-guard", g.Args[1])
+	assert.Equal(t, "--flag", g.Args[len(g.Args)-1])
+}

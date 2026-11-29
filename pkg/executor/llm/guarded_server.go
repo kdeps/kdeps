@@ -114,7 +114,8 @@ func guardCommand(exe string, server *exec.Cmd, port, serverPort int, path strin
 	}
 	args = append(args, server.Args[1:]...)
 	// Not CommandContext: the guard outlives ctx, and stops on its own.
-	g := exec.Command(exe, args...) //nolint:noctx // the guard outlives every context here
+	// No PATH lookup: on Windows a lookup rejects a kdeps binary with no .exe.
+	g := &exec.Cmd{Path: exe, Args: append([]string{exe}, args...)}
 	g.Env = server.Env
 	g.Dir = server.Dir
 	g.SysProcAttr = detachedAttr()
