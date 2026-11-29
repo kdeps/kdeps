@@ -72,6 +72,75 @@ var holdSignalShutdown atomic.Bool
 // servers up for the caller to stop.
 func HoldSignalShutdown(hold bool) { holdSignalShutdown.Store(hold) }
 
+// keepLocalServers makes ShutdownLocalServers leave the servers up, for a
+// caller that stops them later (StopKeptServers).
+//
+//nolint:gochecknoglobals // process-wide one-time toggle
+var keepLocalServers atomic.Bool
+
+// KeepLocalServers leaves the local model servers this process started up
+// after it exits. It appends one line per server to file: pid, port and
+// model path, separated by tabs. The owner of file stops them with
+// StopKeptServers. A later kdeps process reuses a kept server through its
+// port file.
+func KeepLocalServers(file string) error {
+	keepLocalServers.Store(true)
+	var b strings.Builder
+	add := func(mu *sync.Mutex, pids, ports map[string]int) {
+		mu.Lock()
+		defer mu.Unlock()
+		for path, pid := range pids {
+			fmt.Fprintf(&b, "%d\t%d\t%s\n", pid, ports[path], path)
+		}
+	}
+	add(&servedLlamafilesMu, servedLlamafilePIDs, servedLlamafiles)
+	add(&servedGGUFsMu, servedGGUFPIDs, servedGGUFs)
+	add(&servedPybotMu, servedPybotPIDs, servedPybot)
+	if b.Len() == 0 {
+		return nil
+	}
+	f, err := AppFS.OpenFile(file, os.O_CREATE|os.O_WRONLY|os.O_APPEND, keptServersPerm)
+	if err != nil {
+		return fmt.Errorf("keep the model servers: %w", err)
+	}
+	defer f.Close()
+	if _, err = f.WriteString(b.String()); err != nil {
+		return fmt.Errorf("keep the model servers: %w", err)
+	}
+	return nil
+}
+
+// StopKeptServers stops the servers that KeepLocalServers wrote to file,
+// then removes file. A server whose port file names another port was
+// replaced or stopped already, so it is skipped: its pid can belong to
+// another process now.
+func StopKeptServers(file string) {
+	data, err := afero.ReadFile(AppFS, file)
+	if err != nil {
+		return
+	}
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		fields := strings.SplitN(line, "\t", keptServerFields)
+		if len(fields) != keptServerFields {
+			continue
+		}
+		pid, pidErr := strconv.Atoi(fields[0])
+		port, portErr := strconv.Atoi(fields[1])
+		path := fields[2]
+		if pidErr != nil || portErr != nil || port == 0 || readServerPortFile(path) != port {
+			continue
+		}
+		killLocalProcess(pid)
+		removeServerPortFile(path)
+	}
+	_ = AppFS.Remove(file)
+}
+
+const (
+	keptServerFields = 3     // pid, port and path in a KeepLocalServers line
+	keptServersPerm  = 0o600 // the record file: owner only
+)
+
 // SignalShutdown does what a SIGTERM does to the local model servers: it
 // stops them, unless HoldSignalShutdown is set.
 func SignalShutdown() {
@@ -99,8 +168,12 @@ func registerShutdownHookOnce() {
 }
 
 // ShutdownLocalServers kills all llamafile, llama-server (gguf) and pybot processes
-// started by this process. Safe to call multiple times or from multiple goroutines.
+// started by this process, unless KeepLocalServers ran. Safe to call multiple
+// times or from multiple goroutines.
 func ShutdownLocalServers() {
+	if keepLocalServers.Load() {
+		return
+	}
 	servedLlamafilesMu.Lock()
 	for path, pid := range servedLlamafilePIDs {
 		killLocalProcess(pid)

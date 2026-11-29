@@ -170,7 +170,7 @@ deploy:
     engine: knative   # Kubernetes only: knative (default) or keda; min equal to max = a fixed Deployment
 ```
 
-On one machine, `kdeps run` holds the port and starts the workflow once in a worker process. kdeps sends each request to the worker. After `idle` with no request, kdeps stops the worker and its local model server. The next request starts it again.
+On one machine, `kdeps run` holds the port and starts the workflow once in a worker process. kdeps sends each request to the worker. After `idle` with no request, kdeps stops the worker. The local model server stays up, so the next worker uses the loaded model. Stopping `kdeps run` stops the model server.
 
 A `webhook` listener wakes the workflow too: `kdeps run` holds the webhook address as well. A webhook answers `202` and runs after, so a stop first finishes the queued and running events (60s at most, `listen.drain` in the defaults asset).
 
@@ -185,10 +185,10 @@ deploy:
     idle: 10m
 ```
 
-A cold start takes about 0.7s for a workflow with no model on a laptop. A model load adds its own time. The log shows each start:
+A cold start takes about 0.7s on a laptop. The model loads once, on the first request after `kdeps run` starts. The log shows each start:
 
 ```text
-✓ No request for 5m0s: stopping the workflow
+✓ No request for 5m0s: stopping the workflow (the model server stays up)
 ✓ Starting the workflow on 127.0.0.1:51234
 ✓ The workflow started in 562ms
 ```

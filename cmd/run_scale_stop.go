@@ -24,9 +24,15 @@ import (
 // The front stops a worker by closing a TCP connection the worker opened to
 // it. That works the same on every OS (Windows has no SIGTERM), and a front
 // that dies stops its worker too.
+//
+// On an idle stop the front first writes scaleStopKeep: the worker then
+// leaves its model servers up and records them in the scaleModelsEnv file.
+// The next worker reuses them, and the front stops them when it exits.
 const (
 	scaleStopAddrEnv  = "KDEPS_SCALE_STOP_ADDR"
 	scaleStopTokenEnv = "KDEPS_SCALE_STOP_TOKEN"
+	scaleModelsEnv    = "KDEPS_SCALE_MODELS_FILE"
+	scaleStopKeep     = "keep"
 	scaleStopHello    = 5 * time.Second
 )
 
@@ -76,8 +82,8 @@ func sendStop(c chan<- os.Signal) {
 }
 
 // watchScaleStop connects a worker to its front. When the connection ends,
-// stop runs.
-func watchScaleStop(ctx context.Context, addr, token string, stop func()) error {
+// stop runs. keep is true when the front wrote scaleStopKeep first.
+func watchScaleStop(ctx context.Context, addr, token string, stop func(keep bool)) error {
 	conn, err := (&net.Dialer{Timeout: scaleStopHello}).DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return fmt.Errorf("scale to zero: connect to the front: %w", err)
@@ -87,9 +93,9 @@ func watchScaleStop(ctx context.Context, addr, token string, stop func()) error 
 		return fmt.Errorf("scale to zero: connect to the front: %w", err)
 	}
 	go func() {
-		_, _ = io.Copy(io.Discard, conn)
+		line, _ := bufio.NewReader(conn).ReadString('\n')
 		_ = conn.Close()
-		stop()
+		stop(strings.TrimSpace(line) == scaleStopKeep)
 	}()
 	return nil
 }
@@ -101,7 +107,15 @@ func startScaleStopWatch(ctx context.Context) {
 	if addr == "" {
 		return
 	}
-	if err := watchScaleStop(ctx, addr, os.Getenv(scaleStopTokenEnv), stopSignals.stop); err != nil {
+	stop := func(keep bool) {
+		if file := os.Getenv(scaleModelsEnv); keep && file != "" {
+			if err := llm.KeepLocalServers(file); err != nil {
+				fmt.Fprintf(os.Stderr, "%v\n", err)
+			}
+		}
+		stopSignals.stop()
+	}
+	if err := watchScaleStop(ctx, addr, os.Getenv(scaleStopTokenEnv), stop); err != nil {
 		fmt.Fprintf(os.Stderr, "%v\n", err)
 	}
 }
@@ -179,9 +193,10 @@ func (h *stopHub) expect(token string) <-chan struct{} {
 	return ch
 }
 
-// stop closes the worker's connection. It reports false when the worker
-// never connected.
-func (h *stopHub) stop(token string) bool {
+// stop closes the worker's connection; with keep, it first tells the worker
+// to leave its model servers up. It reports false when the worker never
+// connected.
+func (h *stopHub) stop(token string, keep bool) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	delete(h.wait, token)
@@ -190,6 +205,10 @@ func (h *stopHub) stop(token string) bool {
 		return false
 	}
 	delete(h.conns, token)
+	if keep {
+		_ = conn.SetWriteDeadline(time.Now().Add(scaleStopHello))
+		_, _ = io.WriteString(conn, scaleStopKeep+"\n")
+	}
 	_ = conn.Close()
 	return true
 }

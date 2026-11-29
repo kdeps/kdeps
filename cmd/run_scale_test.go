@@ -392,6 +392,9 @@ func TestScaleFront_ExeWithoutExtension(t *testing.T) {
 func TestWorkerEnv(t *testing.T) {
 	got := workerEnv([]string{"A=1", "KDEPS_API_LISTEN=127.0.0.1:9", "B=2"}, "KDEPS_API_LISTEN=", "C=3")
 	assert.Equal(t, []string{"A=1", "B=2", "KDEPS_API_LISTEN=", "C=3"}, got)
+	// boot clears a key, then sets it again: the last value wins.
+	got = workerEnv([]string{"S=old"}, "S=", "C=3", "S=addr")
+	assert.Equal(t, []string{"C=3", "S=addr"}, got)
 }
 
 // The worker never inherits the front's kdeps API address: the front holds it.

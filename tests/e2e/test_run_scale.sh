@@ -81,10 +81,12 @@ Z_DIR=$(mktemp -d)
 F_DIR=$(mktemp -d)
 V_DIR=$(mktemp -d)
 H_DIR=$(mktemp -d)
+M_DIR=$(mktemp -d)
 Z_PID=""
 F_PID=""
 H_PID=""
-trap 'kill $Z_PID $F_PID $H_PID 2>/dev/null; rm -rf "$Z_DIR" "$F_DIR" "$V_DIR" "$H_DIR"' EXIT
+M_PID=""
+trap 'kill $Z_PID $F_PID $H_PID $M_PID 2>/dev/null; rm -rf "$Z_DIR" "$F_DIR" "$V_DIR" "$H_DIR" "$M_DIR"' EXIT
 
 # Scale to zero: start, idle stop, wake again.
 write_scale_wf "$Z_DIR" "  scale:
@@ -229,6 +231,72 @@ if wait_log "$H_DIR/log" 'Scale to zero on' 1 30; then
 else
     fail_server_startup "Run scale - the webhook front failed to start" "$H_DIR/log"
 fi
+
+# The model server outlives an idle stop: the next worker reuses it, so a
+# wake does not load the model again. Stopping kdeps run stops it. A fake
+# bot package stands in for PyBot, the model of a chat with no model.
+without_llm_override
+PB_DIRNAME=$(sed -n 's/^  dir: "\(.*\)"/\1/p' "$SCRIPT_DIR/../../assets/models/pybot.yaml")
+mkdir -p "$M_DIR/models/$PB_DIRNAME/bot"
+: > "$M_DIR/models/$PB_DIRNAME/bot/__init__.py"
+printf "def turn(text, memory):\n    return {'reply': 'PYBOT ' + text}\n" > "$M_DIR/models/$PB_DIRNAME/bot/runtime.py"
+PB_PORTFILE="$M_DIR/models/$PB_DIRNAME.port"
+write_scale_wf "$M_DIR/wf" "  scale:
+    idle: 2s"
+sed -i.bak 's/^  targetActionId: a$/  targetActionId: resp/' "$M_DIR/wf/workflow.yaml"
+cat > "$M_DIR/wf/resources/a.yaml" <<'EOF'
+actionId: a
+name: Chat
+chat:
+  context:
+    prompt: "{{ get('q') }}"
+EOF
+cat > "$M_DIR/wf/resources/resp.yaml" <<'EOF'
+actionId: resp
+name: Reply
+flow:
+  requires: [a]
+apiResponse:
+  success: true
+  response: "{{ get('a') }}"
+EOF
+ask_model() { curl -s --max-time 60 "http://127.0.0.1:${SC_PORT}/hi?q=$1" 2>&1; }
+model_up() { [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:$1/" 2>/dev/null)" != "000" ]; }
+KDEPS_MODELS_DIR="$M_DIR/models" KDEPS_DEFAULT_BACKEND= KDEPS_LLM_MODELS= \
+    "$KDEPS_BIN" run "$M_DIR/wf/workflow.yaml" > "$M_DIR/log" 2>&1 &
+M_PID=$!
+if wait_for_kdeps_port "$SC_PORT" 60 "$M_PID" "$M_DIR/log"; then
+    RESP=$(ask_model hello)
+    MP1=$(cat "$PB_PORTFILE" 2>/dev/null)
+    if echo "$RESP" | grep -q 'PYBOT hello' && wait_log "$M_DIR/log" 'the model server stays up' 1 20 \
+        && sleep 1 && [ -n "$MP1" ] && model_up "$MP1"; then
+        RESP=$(ask_model again)
+        MP2=$(cat "$PB_PORTFILE" 2>/dev/null)
+        if echo "$RESP" | grep -q 'PYBOT again' && [ "$MP1" = "$MP2" ] \
+            && wait_log "$M_DIR/log" 'Starting the workflow on' 2 5; then
+            test_passed "Run scale - the next worker reuses the model server"
+        else
+            test_failed "Run scale - the next worker reuses the model server" \
+                "resp=$RESP port1=$MP1 port2=$MP2 log=$(tail -20 "$M_DIR/log")"
+        fi
+    else
+        test_failed "Run scale - the model server stays up after an idle stop" \
+            "resp=$RESP port=$MP1 log=$(tail -20 "$M_DIR/log")"
+    fi
+    kill "$M_PID" 2>/dev/null
+    wait "$M_PID" 2>/dev/null
+    M_PID=""
+    sleep 2
+    if [ -n "$MP1" ] && ! model_up "$MP1" && [ ! -f "$PB_PORTFILE" ]; then
+        test_passed "Run scale - stopping kdeps run stops the model server"
+    else
+        test_failed "Run scale - stopping kdeps run stops the model server" \
+            "port=$MP1 portfile=$(cat "$PB_PORTFILE" 2>/dev/null) log=$(tail -20 "$M_DIR/log")"
+    fi
+else
+    fail_server_startup "Run scale - the model front failed to start" "$M_DIR/log"
+fi
+restore_llm_override
 
 # kdeps validate rejects scale.min 0 with no HTTP server.
 mkdir -p "$V_DIR/resources"
