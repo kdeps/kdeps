@@ -560,7 +560,7 @@ func TestResolveModelForExecution_EnsureModelErrorBranch(t *testing.T) {
 		Model:  "m",
 		Prompt: "p",
 	})
-	require.NoError(t, err)
+	require.ErrorContains(t, err, "ensure fail", "a model that does not start fails the call")
 }
 
 func TestExecuteTool_MCPSuccess(t *testing.T) {

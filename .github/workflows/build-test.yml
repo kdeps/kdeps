@@ -550,7 +550,9 @@ jobs:
       - name: Build kdeps binary for e2e
         if: matrix.suite == 'e2e'
         shell: bash
-        run: go build -o kdeps .
+        # kdeps.exe: Go on Windows does not start a file with no extension,
+        # and kdeps starts itself as the model guard.
+        run: go build -o kdeps.exe .
 
       - name: Test E2E
         if: matrix.suite == 'e2e'

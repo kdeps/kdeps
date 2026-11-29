@@ -56,6 +56,13 @@ type ExecutorDefaults struct {
 	SessionStore SessionStoreDefaults   `yaml:"session_store"`
 	Scale        ScaleDefaults          `yaml:"scale"`
 	Listen       ListenDefaults         `yaml:"listen"`
+	Models       ModelDefaults          `yaml:"models"`
+}
+
+// ModelDefaults holds the local model server lifetime defaults.
+type ModelDefaults struct {
+	Linger string `yaml:"linger"`
+	Idle   string `yaml:"idle"`
 }
 
 // ListenDefaults holds the deploy.input.listen defaults.
@@ -180,6 +187,16 @@ func (s *ScaleDefaults) IdleDuration() time.Duration {
 // finish after a stop.
 func (l *ListenDefaults) DrainDuration() time.Duration {
 	return parseDurationOrDefault(l.Drain, 60*time.Second) //nolint:mnd // fallback
+}
+
+// LingerDuration parses how long a model server outlives its last user.
+func (m *ModelDefaults) LingerDuration() time.Duration {
+	return parseDurationOrDefault(m.Linger, 10*time.Second) //nolint:mnd // fallback
+}
+
+// IdleDuration parses how long a model server waits for a request; 0 = never.
+func (m *ModelDefaults) IdleDuration() time.Duration {
+	return parseDurationOrDefault(m.Idle, 30*time.Minute) //nolint:mnd // fallback
 }
 
 // StartTimeoutDuration parses how long kdeps run waits for a woken worker.

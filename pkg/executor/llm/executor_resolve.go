@@ -43,9 +43,9 @@ func (e *Executor) ensureModelAvailable(
 	ctx context.Context,
 	resolvedConfig *domain.ChatConfig,
 	modelStr string,
-) {
+) error {
 	if e.modelManager == nil {
-		return
+		return nil
 	}
 	configCopy := *resolvedConfig
 	configCopy.Model = modelStr
@@ -56,7 +56,7 @@ func (e *Executor) ensureModelAvailable(
 		ensureErr = e.modelManager.EnsureModel(ctx, &configCopy)
 	}
 	if ensureErr != nil {
-		_ = ensureErr
+		return ensureErr
 	}
 	// EnsureModel resolves the actual serve URL for self-served backends
 	// (file backend picks a free port); propagate it so the request targets
@@ -64,6 +64,7 @@ func (e *Executor) ensureModelAvailable(
 	if resolvedConfig.BaseURL == "" && configCopy.BaseURL != "" {
 		resolvedConfig.BaseURL = configCopy.BaseURL
 	}
+	return nil
 }
 
 // resolveModelForExecution evaluates model and prompt, applies router/allowlist, and ensures model availability.

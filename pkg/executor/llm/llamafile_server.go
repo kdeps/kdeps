@@ -110,15 +110,19 @@ func KeepLocalServers(file string) error {
 	return nil
 }
 
-// StopKeptServers stops the servers that KeepLocalServers wrote to file,
-// then removes file. A server whose port file names another port was
-// replaced or stopped already, so it is skipped: its pid can belong to
-// another process now.
-func StopKeptServers(file string) {
+// keptServer is one line that KeepLocalServers wrote.
+type keptServer struct {
+	pid, port int
+	path      string
+}
+
+// readKeptServers parses a KeepLocalServers file; bad lines are skipped.
+func readKeptServers(file string) []keptServer {
 	data, err := afero.ReadFile(AppFS, file)
 	if err != nil {
-		return
+		return nil
 	}
+	var out []keptServer
 	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
 		fields := strings.SplitN(line, "\t", keptServerFields)
 		if len(fields) != keptServerFields {
@@ -126,12 +130,25 @@ func StopKeptServers(file string) {
 		}
 		pid, pidErr := strconv.Atoi(fields[0])
 		port, portErr := strconv.Atoi(fields[1])
-		path := fields[2]
-		if pidErr != nil || portErr != nil || port == 0 || readServerPortFile(path) != port {
+		if pidErr != nil || portErr != nil || port == 0 {
 			continue
 		}
-		killLocalProcess(pid)
-		removeServerPortFile(path)
+		out = append(out, keptServer{pid: pid, port: port, path: fields[2]})
+	}
+	return out
+}
+
+// StopKeptServers stops the servers that KeepLocalServers wrote to file,
+// then removes file. A server whose port file names another port was
+// replaced or stopped already, so it is skipped: its pid can belong to
+// another process now.
+func StopKeptServers(ctx context.Context, file string) {
+	for _, s := range readKeptServers(file) {
+		if readServerPortFile(s.path) != s.port {
+			continue
+		}
+		stopLocalServer(ctx, s.pid, s.port)
+		removeServerPortFile(s.path)
 	}
 	_ = AppFS.Remove(file)
 }
@@ -167,17 +184,27 @@ func registerShutdownHookOnce() {
 	})
 }
 
-// ShutdownLocalServers kills all llamafile, llama-server (gguf) and pybot processes
-// started by this process, unless KeepLocalServers ran. Safe to call multiple
-// times or from multiple goroutines.
+// ShutdownLocalServers ends this process's use of the local model servers,
+// unless KeepLocalServers ran. It drops every lease: a guarded server stops
+// after models.linger when no kdeps process uses it. It kills a server that
+// runs with no guard. Safe to call multiple times or from multiple goroutines.
 func ShutdownLocalServers() {
 	if keepLocalServers.Load() {
 		return
 	}
-	servedLlamafilesMu.Lock()
-	for path, pid := range servedLlamafilePIDs {
+	// A guarded server stops after models.linger once no lease is left,
+	// so another kdeps process can keep using it.
+	releaseLeases()
+	stop := func(path string, pid int) {
+		if _, guarded := guardPort(pid); guarded {
+			return
+		}
 		killLocalProcess(pid)
 		removeServerPortFile(path)
+	}
+	servedLlamafilesMu.Lock()
+	for path, pid := range servedLlamafilePIDs {
+		stop(path, pid)
 	}
 	servedLlamafilePIDs = map[string]int{}
 	servedLlamafiles = map[string]int{}
@@ -186,8 +213,7 @@ func ShutdownLocalServers() {
 
 	servedGGUFsMu.Lock()
 	for path, pid := range servedGGUFPIDs {
-		killLocalProcess(pid)
-		removeServerPortFile(path)
+		stop(path, pid)
 	}
 	servedGGUFPIDs = map[string]int{}
 	servedGGUFs = map[string]int{}
@@ -196,8 +222,7 @@ func ShutdownLocalServers() {
 
 	servedPybotMu.Lock()
 	for path, pid := range servedPybotPIDs {
-		killLocalProcess(pid)
-		removeServerPortFile(path)
+		stop(path, pid)
 	}
 	servedPybotPIDs = map[string]int{}
 	servedPybot = map[string]int{}
@@ -319,12 +344,14 @@ func serveLocalProcess(
 	if port == 0 {
 		if served, ok := cfg.served[path]; ok && isHealthy(ctx, localServerURL(served)) {
 			logger.InfoContext(ctx, cfg.label+" already running", "url", localServerURL(served))
+			holdLease(ctx, served)
 			return served, nil
 		}
 		// Check cross-process state file: another kdeps process may already serve this model.
 		if saved := readServerPortFile(path); saved != 0 && isHealthy(ctx, localServerURL(saved)) {
 			logger.InfoContext(ctx, cfg.label+" already running (cross-process)", "url", localServerURL(saved))
 			cfg.served[path] = saved
+			holdLease(ctx, saved) // another kdeps process started it: this one uses it too
 			return saved, nil
 		}
 		// Probe the backend's well-known port before allocating a random one.
@@ -334,6 +361,7 @@ func serveLocalProcess(
 				"url", localServerURL(cfg.defaultPort),
 			)
 			cfg.served[path] = cfg.defaultPort
+			holdLease(ctx, cfg.defaultPort)
 			return cfg.defaultPort, nil
 		}
 		var err error
@@ -347,6 +375,7 @@ func serveLocalProcess(
 	if isHealthy(ctx, serverURL) {
 		logger.InfoContext(ctx, cfg.label+" already running", "url", serverURL)
 		cfg.served[path] = port
+		holdLease(ctx, port)
 		return port, nil
 	}
 
@@ -357,6 +386,7 @@ func serveLocalProcess(
 	}
 	defer untrackProcessExit(pid)
 	if healthErr := waitForHealthy(ctx, serverURL, port, pid, cfg.timeout()); healthErr != nil {
+		dropGuard(ctx, pid) // a retry starts a new one
 		if tail := tailServerLog(path); tail != "" {
 			return 0, fmt.Errorf("%w (%s output: %s)", healthErr, cfg.label, tail)
 		}
@@ -534,42 +564,25 @@ func newLlamafileCommand(ctx context.Context, path string, args ...string) (*exe
 }
 
 func startLlamafileServer(ctx context.Context, path string, port int) (int, error) {
-	args := []string{
-		"--server",
-		"--host", "127.0.0.1",
-		"--port", strconv.Itoa(port),
-		"--ctx-size", strconv.Itoa(LocalContextSize()),
-	}
-	if !llamafileNoBrowserRejected(path) {
-		args = append(args, "--nobrowser")
-	}
-	if !llamafileCPUFallbackActive() {
-		args = append(args, "-ngl", llamafileGPULayers)
-	}
-	cmd, cmdErr := newLlamafileCommand(ctx, path, args...)
-	if cmdErr != nil {
-		return 0, fmt.Errorf("failed to prepare llamafile server command: %w", cmdErr)
-	}
-	// The server is detached and outlives the parent; it must not *inherit*
-	// the parent's stdout/stderr (holding those fds open blocks `go test` and
-	// pipes long after the parent exits). Writing to its own dedicated log
-	// file (like startGGUFServer already does) doesn't have that problem --
-	// it's a real *os.File, not an inherited fd -- and gives crash diagnosis
-	// (runtime_deps.go) something to inspect when the process dies early.
-	if logFile, err := openServerLog(path); err == nil {
-		cmd.Stdout = logFile
-		cmd.Stderr = logFile
-		defer logFile.Close()
-	} else {
-		cmd.Stdout = nil
-		cmd.Stderr = nil
-	}
-	if startErr := cmd.Start(); startErr != nil {
-		return 0, fmt.Errorf("failed to start llamafile server: %w", startErr)
-	}
-	pid := cmd.Process.Pid
-	trackProcessExit(cmd)
-	return pid, nil
+	return startGuarded(ctx, path, port, "llamafile server", func(port int) (*exec.Cmd, error) {
+		args := []string{
+			"--server",
+			"--host", "127.0.0.1",
+			"--port", strconv.Itoa(port),
+			"--ctx-size", strconv.Itoa(LocalContextSize()),
+		}
+		if !llamafileNoBrowserRejected(path) {
+			args = append(args, "--nobrowser")
+		}
+		if !llamafileCPUFallbackActive() {
+			args = append(args, "-ngl", llamafileGPULayers)
+		}
+		cmd, err := newLlamafileCommand(ctx, path, args...)
+		if err != nil {
+			return nil, fmt.Errorf("failed to prepare llamafile server command: %w", err)
+		}
+		return cmd, nil
+	})
 }
 
 // errServerNotHealthy sentinel-wraps a health-check timeout so callers can

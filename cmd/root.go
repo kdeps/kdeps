@@ -34,6 +34,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
@@ -77,6 +78,9 @@ func Execute(v, c string) error {
 	config.commit = c
 
 	rootCmd := config.GetRootCommand()
+	if exe, exeErr := os.Executable(); exeErr == nil {
+		llm.EnableModelGuard(exe) // each local model server runs under kdeps model-guard
+	}
 	// pflag's NoOptDefVal makes `--instrument name` leave name as a path.
 	// Fold that form into `--instrument=name` before cobra parses flags.
 	// SetArgs, not os.Args: the recorded command line stays what was typed.
@@ -189,6 +193,7 @@ func runRootPersistentPreRun(cmd *cobra.Command) {
 var assetFreeCommands = []string{
 	"install", "update", "upgrade", "config", "uninstall", "list", "profile", "search", "info", "create", "verify",
 	"secret", "instrument", "token", "commands", "help", "completion", "__complete", "__completeNoDesc",
+	"model-guard",
 }
 
 // commandSets are the asset sets each top-level command loads; a command
@@ -363,6 +368,7 @@ func addSubcommands(rootCmd *cobra.Command) {
 	addPackageCommands(rootCmd)
 	addDistributeCommands(rootCmd)
 	addDeployCommands(rootCmd)
+	rootCmd.AddCommand(newModelGuardCmd()) // hidden: kdeps starts it for each local model server
 }
 
 func addCommandToGroup(rootCmd *cobra.Command, groupID string, cmd *cobra.Command) {

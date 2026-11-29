@@ -207,31 +207,21 @@ func startGGUFServer(ctx context.Context, path string, port int) (int, error) {
 	// mmap (the default) lets llama-server page weights in lazily instead of
 	// reading the whole GGUF file into RAM up front, so server start scales
 	// with how much of the model is actually needed rather than its full size.
-	args := []string{
-		"--model", path,
-		"--host", "127.0.0.1",
-		"--port", strconv.Itoa(port),
-		"--ctx-size", strconv.Itoa(LocalContextSize()),
-	}
-	if !ggufCPUFallbackActive() {
-		args = append(args, "--n-gpu-layers", ggufGPULayers)
-	}
-	//nolint:gosec // path is validated by GGUFCachedPath before reaching here
-	cmd := exec.CommandContext(ctx, ggufLlamaServerBinaryFn(ctx), args...)
-	// Keep the server's output: llama-server reports model load failures
-	// (unsupported GGUF version, corrupt file) on stderr and then exits.
-	// Discarding it leaves only an opaque health-check timeout.
-	if logFile, err := openServerLog(path); err == nil {
-		cmd.Stdout = logFile
-		cmd.Stderr = logFile
-		defer logFile.Close()
-	}
-	if err := cmd.Start(); err != nil {
-		return 0, fmt.Errorf("failed to start llama-server: %w", err)
-	}
-	pid := cmd.Process.Pid
-	trackProcessExit(cmd)
-	return pid, nil
+	// The log file keeps llama-server's load errors (unsupported GGUF version,
+	// corrupt file): it reports them on stderr and then exits.
+	return startGuarded(ctx, path, port, "llama-server", func(port int) (*exec.Cmd, error) {
+		args := []string{
+			"--model", path,
+			"--host", "127.0.0.1",
+			"--port", strconv.Itoa(port),
+			"--ctx-size", strconv.Itoa(LocalContextSize()),
+		}
+		if !ggufCPUFallbackActive() {
+			args = append(args, "--n-gpu-layers", ggufGPULayers)
+		}
+		//nolint:gosec // path is validated by GGUFCachedPath before reaching here
+		return exec.CommandContext(ctx, ggufLlamaServerBinaryFn(ctx), args...), nil
+	})
 }
 
 // ResolvedGGUFURL returns the base URL of a running llama-server for the given

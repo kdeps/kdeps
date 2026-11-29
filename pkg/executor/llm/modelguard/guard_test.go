@@ -1,0 +1,195 @@
+// Copyright 2026 Kdeps, KvK 94834768
+// Licensed under the Apache License, Version 2.0
+
+package modelguard_test
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net"
+	stdhttp "net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm/modelguard"
+)
+
+// TestMain doubles as the fake model server: GUARD_HELPER_ADDR serves
+// "model" on that address until killed; GUARD_HELPER_EXIT exits at once.
+func TestMain(m *testing.M) {
+	if addr := os.Getenv("GUARD_HELPER_ADDR"); addr != "" {
+		answer := stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+			_, _ = io.WriteString(w, "model")
+		})
+		_ = stdhttp.ListenAndServe(addr, answer) //nolint:gosec // test server
+		os.Exit(0)
+	}
+	if os.Getenv("GUARD_HELPER_EXIT") != "" {
+		os.Exit(3)
+	}
+	os.Exit(m.Run())
+}
+
+func freePort(t *testing.T) int {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	port := ln.Addr().(*net.TCPAddr).Port
+	require.NoError(t, ln.Close())
+	return port
+}
+
+type running struct {
+	port   int
+	target int
+	done   chan modelguard.Reason
+}
+
+// start runs a guard over the helper server.
+func start(t *testing.T, linger, idle time.Duration, env string) *running {
+	t.Helper()
+	r := &running{port: freePort(t), target: freePort(t), done: make(chan modelguard.Reason, 1)}
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	if env == "" {
+		env = "GUARD_HELPER_ADDR=127.0.0.1:" + strconv.Itoa(r.target)
+	}
+	key, val, _ := strings.Cut(env, "=")
+	t.Setenv(key, val)
+	portFile := filepath.Join(t.TempDir(), "model.port")
+	require.NoError(t, os.WriteFile(portFile, []byte(strconv.Itoa(r.port)), 0o600))
+	cfg := modelguard.Config{
+		Listen:   "127.0.0.1:" + strconv.Itoa(r.port),
+		Target:   "127.0.0.1:" + strconv.Itoa(r.target),
+		Linger:   linger,
+		Idle:     idle,
+		PortFile: portFile,
+		Command:  []string{exe},
+	}
+	go func() {
+		reason, _ := modelguard.Run(t.Context(), cfg)
+		r.done <- reason
+	}()
+	// A server that exits at once can stop the guard before the dial.
+	require.Eventually(t, func() bool {
+		if len(r.done) > 0 {
+			return true
+		}
+		c, dialErr := net.Dial("tcp", cfg.Listen)
+		if dialErr == nil {
+			_ = c.Close()
+		}
+		return dialErr == nil
+	}, 5*time.Second, 10*time.Millisecond)
+	t.Cleanup(func() {
+		_, statErr := os.Stat(portFile)
+		assert.True(t, os.IsNotExist(statErr), "the guard removes its port file")
+	})
+	return r
+}
+
+func (r *running) wait(t *testing.T) modelguard.Reason {
+	t.Helper()
+	select {
+	case reason := <-r.done:
+		return reason
+	case <-time.After(3 * time.Second):
+		t.Fatal("the guard did not stop")
+		return ""
+	}
+}
+
+func get(port int) (string, error) {
+	resp, err := stdhttp.Get(fmt.Sprintf("http://127.0.0.1:%d/v1/models", port)) //nolint:noctx // test
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	b, err := io.ReadAll(resp.Body)
+	return string(b), err
+}
+
+func TestGuard_LeaseKeepsTheServerUp(t *testing.T) {
+	r := start(t, 300*time.Millisecond, 0, "")
+	release, ok := modelguard.Lease(t.Context(), r.port)
+	require.True(t, ok)
+	require.Eventually(t, func() bool { body, _ := get(r.port); return body == "model" },
+		5*time.Second, 20*time.Millisecond, "the guard sends requests to the server")
+	time.Sleep(600 * time.Millisecond)
+	select {
+	case reason := <-r.done:
+		t.Fatalf("the guard stopped with a lease: %s", reason)
+	default:
+	}
+	release()
+	assert.Equal(t, modelguard.ReasonNoLease, r.wait(t))
+}
+
+func TestGuard_NoLeaseStopsAfterLinger(t *testing.T) {
+	r := start(t, 200*time.Millisecond, 0, "")
+	assert.Equal(t, modelguard.ReasonNoLease, r.wait(t))
+}
+
+func TestGuard_IdleStopsWithALease(t *testing.T) {
+	r := start(t, time.Hour, 300*time.Millisecond, "")
+	release, ok := modelguard.Lease(t.Context(), r.port)
+	require.True(t, ok)
+	defer release()
+	assert.Equal(t, modelguard.ReasonIdle, r.wait(t))
+}
+
+func TestGuard_StopRequest(t *testing.T) {
+	r := start(t, time.Hour, 0, "")
+	require.NoError(t, modelguard.Stop(t.Context(), r.port))
+	assert.Equal(t, modelguard.ReasonStop, r.wait(t))
+}
+
+func TestGuard_ServerExit(t *testing.T) {
+	r := start(t, time.Hour, 0, "GUARD_HELPER_EXIT=1")
+	assert.Equal(t, modelguard.ReasonExited, r.wait(t))
+}
+
+func TestLease_NotAGuard(t *testing.T) {
+	srv := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+		_, _ = io.WriteString(w, "any path answers")
+	}))
+	defer srv.Close()
+	port := srv.Listener.Addr().(*net.TCPAddr).Port
+	_, ok := modelguard.Lease(context.Background(), port)
+	assert.False(t, ok, "a plain model server has no lease")
+	_, ok = modelguard.Lease(context.Background(), freePort(t))
+	assert.False(t, ok, "nothing listens")
+}
+
+func TestRun_Errors(t *testing.T) {
+	_, err := modelguard.Run(t.Context(), modelguard.Config{Listen: "127.0.0.1:0"})
+	require.Error(t, err, "no command")
+	_, err = modelguard.Run(t.Context(), modelguard.Config{Listen: "127.0.0.1:0", Command: []string{"/no/such/server"}})
+	require.Error(t, err, "the command does not start")
+}
+
+func TestGuard_ARequestWithNoLeaseDoesNotKeepItUp(t *testing.T) {
+	r := start(t, 500*time.Millisecond, 0, "")
+	stop := time.After(5 * time.Second)
+	for {
+		select {
+		case reason := <-r.done:
+			assert.Equal(t, modelguard.ReasonNoLease, reason)
+			return
+		case <-stop:
+			t.Fatal("probes kept the guard up")
+		default:
+			_, _ = get(r.port)
+			time.Sleep(50 * time.Millisecond)
+		}
+	}
+}
