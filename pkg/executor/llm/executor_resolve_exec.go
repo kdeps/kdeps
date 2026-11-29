@@ -149,7 +149,9 @@ func (e *Executor) resolveModelForExecution(
 		}
 	}
 
-	e.ensureModelAvailable(ctx.Ctx, resolvedConfig, modelStr)
+	if err = e.ensureModelAvailable(ctx.Ctx, resolvedConfig, modelStr); err != nil {
+		return "", "", nil, err
+	}
 
 	return modelStr, promptStr, fallbackRoutes, nil
 }
