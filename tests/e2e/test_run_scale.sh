@@ -270,7 +270,7 @@ name: Job
 component:
   name: exec
   with:
-    command: "sleep 5 && git -C '${J_REPO}' -c user.name=e2e -c user.email=e2e@example.invalid commit -q --allow-empty -m 'job done'"
+    command: "sleep 5 && git -C '$(to_native_path "$J_REPO")' -c user.name=e2e -c user.email=e2e@example.invalid commit -q --allow-empty -m 'job done'"
     timeout: 60s
 EOF
 "$KDEPS_BIN" run "$J_DIR/wf/workflow.yaml" > "$J_DIR/log" 2>&1 &
