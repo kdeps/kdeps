@@ -191,6 +191,12 @@ func TestStartGuarded_SamePortAfterAnIdleStop(t *testing.T) {
 
 	idle = time.Hour
 	second := start()
+	// Runs before the TempDir cleanup: Windows cannot remove a log the server keeps open.
+	t.Cleanup(func() {
+		releaseLeases()
+		assert.Eventually(t, func() bool { exited, _ := processExitedNow(second); return exited },
+			10*time.Second, 50*time.Millisecond, "the guard stops its server, then exits")
+	})
 	require.Eventually(t, func() bool { return isHealthy(t.Context(), localServerURL(port)) },
 		10*time.Second, 50*time.Millisecond)
 	time.Sleep(time.Second) // past linger: only a lease keeps it up
