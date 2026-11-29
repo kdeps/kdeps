@@ -65,7 +65,7 @@ func TestKeepLocalServers_RecordsAndLeavesThemUp(t *testing.T) {
 	assert.Contains(t, string(data), "101\t4001\t/m/a.llamafile\n")
 	assert.Contains(t, string(data), "102\t4002\t/m/b.gguf\n")
 
-	StopKeptServers("/run/models")
+	StopKeptServers(t.Context(), "/run/models")
 	assert.ElementsMatch(t, []int{101, 102}, *killed)
 	assert.Zero(t, readServerPortFile("/m/a.llamafile"))
 	exists, _ := afero.Exists(AppFS, "/run/models")
@@ -77,7 +77,7 @@ func TestKeepLocalServers_NothingStarted(t *testing.T) {
 	require.NoError(t, KeepLocalServers("/run/models"))
 	exists, _ := afero.Exists(AppFS, "/run/models")
 	assert.False(t, exists, "no server: no record file")
-	StopKeptServers("/run/models") // no file: nothing happens
+	StopKeptServers(t.Context(), "/run/models") // no file: nothing happens
 }
 
 func TestStopKeptServers_SkipsAReplacedServer(t *testing.T) {
@@ -87,6 +87,6 @@ func TestStopKeptServers_SkipsAReplacedServer(t *testing.T) {
 	writeServerPortFile("/m/a.llamafile", 5000)
 	require.NoError(t, afero.WriteFile(AppFS, "/run/models",
 		[]byte("101\t4001\t/m/a.llamafile\nbad line\nx\t1\t/m/c\n201\t5000\t/m/a.llamafile\n"), 0o600))
-	StopKeptServers("/run/models")
+	StopKeptServers(t.Context(), "/run/models")
 	assert.Equal(t, []int{201}, *killed, "only the server that still owns the port file stops")
 }

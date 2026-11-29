@@ -72,6 +72,20 @@ var runEmbeddedPackageFunc = cmd.RunEmbeddedPackage
 
 func main() {
 	agent.InstallStagePermission()
+	if !isModelGuardCall(os.Args) {
+		runEmbeddedOrMain()
+		return
+	}
+	runMain(NewAppConfig())
+}
+
+// isModelGuardCall reports whether kdeps started this binary as the guard of
+// a model server. A packaged binary then runs the guard, not its workflow.
+func isModelGuardCall(args []string) bool {
+	return len(args) > 1 && args[1] == "model-guard"
+}
+
+func runEmbeddedOrMain() {
 	if exitCode, handled := tryRunEmbeddedPackageHook(); handled {
 		if exitCode != 0 {
 			osExitMain(exitCode)

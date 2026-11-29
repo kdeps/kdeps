@@ -237,3 +237,10 @@ func TestRunMainWithConfig_PrintsTheErrorPlainly(t *testing.T) {
 		t.Fatalf("stderr = %q", out)
 	}
 }
+
+func TestIsModelGuardCall(t *testing.T) {
+	assert.True(t, isModelGuardCall([]string{"kdeps", "model-guard", "--listen", "x"}),
+		"a packaged binary started as a guard runs the guard, not its workflow")
+	assert.False(t, isModelGuardCall([]string{"kdeps", "run", "model-guard"}))
+	assert.False(t, isModelGuardCall([]string{"kdeps"}))
+}

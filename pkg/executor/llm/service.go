@@ -204,7 +204,8 @@ func (s *ModelService) KillModel(backend, model string) bool {
 	if !ok {
 		return false
 	}
-	killLocalProcess(pid)
+	port, _ := guardPort(pid)
+	stopLocalServer(s.ctx, pid, port)
 	removeServerPortFile(path)
 	delete(reg.served, path)
 	delete(reg.pids, path)

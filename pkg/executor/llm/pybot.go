@@ -226,18 +226,11 @@ func startPybotServer(ctx context.Context, dir string, port int) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	cmd := exec.CommandContext(ctx, python, filepath.Join(dir, "kdeps_serve.py"),
-		"--root", dir, "--port", strconv.Itoa(port))
-	if logFile, logErr := openServerLog(dir); logErr == nil {
-		cmd.Stdout = logFile
-		cmd.Stderr = logFile
-		defer logFile.Close()
-	}
-	if startErr := cmd.Start(); startErr != nil {
-		return 0, fmt.Errorf("failed to start pybot server: %w", startErr)
-	}
-	trackProcessExit(cmd)
-	return cmd.Process.Pid, nil
+	return startGuarded(ctx, dir, port, "pybot server", func(port int) (*exec.Cmd, error) {
+		//nolint:gosec // G204: python and the PyBot folder kdeps installed
+		return exec.CommandContext(ctx, python, filepath.Join(dir, "kdeps_serve.py"),
+			"--root", dir, "--port", strconv.Itoa(port)), nil
+	})
 }
 
 //nolint:gochecknoglobals // process-wide record of running PyBot servers

@@ -170,7 +170,7 @@ deploy:
     engine: knative   # Kubernetes only: knative (default) or keda; min equal to max = a fixed Deployment
 ```
 
-On one machine, `kdeps run` holds the port and starts the workflow once in a worker process. kdeps sends each request to the worker. After `idle` with no request, kdeps stops the worker. The local model server stays up, so the next worker uses the loaded model. Stopping `kdeps run` stops the model server.
+On one machine, `kdeps run` holds the port and starts the workflow once in a worker process. kdeps sends each request to the worker. After `idle` with no request, kdeps stops the worker. The local model server stays up, so the next worker uses the loaded model. When `kdeps run` stops, in any way, the model server stops 10s later (see [Server lifetime](/reference/start/local-models#server-lifetime)).
 
 A `webhook` listener wakes the workflow too: `kdeps run` holds the webhook address as well. A webhook answers `202` and runs after, so a stop first finishes the queued and running events (60s at most, `listen.drain` in the defaults asset).
 

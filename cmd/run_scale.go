@@ -220,7 +220,7 @@ func (f *scaleFront) serve(ctx context.Context) error {
 		f.models = models.Name()
 		_ = models.Close()
 		// After the last worker stops: a model server outlives an idle worker.
-		defer llm.StopKeptServers(f.models)
+		defer llm.StopKeptServers(context.WithoutCancel(ctx), f.models)
 	}
 	// Start the workflow once, so a setup error stops kdeps run now and not
 	// on the first request. Idle then stops it.
@@ -431,6 +431,8 @@ func (f *scaleFront) reap(now time.Time) {
 	f.mu.Unlock()
 	fmt.Fprintf(os.Stdout, "  ✓ No request for %s: stopping the workflow (the model server stays up)\n", f.idle)
 	f.waitWorker(w, f.stopGrace, true)
+	// The worker's lease ended with it: the front keeps the model up now.
+	llm.LeaseKeptServers(f.ctx, f.models)
 }
 
 // stopWorker stops the current worker, if any.
