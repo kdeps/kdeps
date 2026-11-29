@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -32,6 +33,14 @@ func TestMain(m *testing.M) {
 			_, _ = io.WriteString(w, "model")
 		})
 		_ = stdhttp.ListenAndServe(os.Args[2], answer) //nolint:gosec // test server
+		os.Exit(0)
+	}
+	if strings.HasPrefix(filepath.Base(os.Args[0]), "ollama") && len(os.Args) > 1 && os.Args[1] == "serve" {
+		// A fake `ollama serve`: it answers on OLLAMA_HOST, as Ollama does.
+		answer := stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+			_, _ = io.WriteString(w, "Ollama is running")
+		})
+		_ = stdhttp.ListenAndServe(os.Getenv("OLLAMA_HOST"), answer) //nolint:gosec // test server
 		os.Exit(0)
 	}
 	if os.Getenv("KDEPS_LLM_TEST_HELPER") == "guard" && len(os.Args) > 1 && os.Args[1] == "model-guard" {
@@ -140,4 +149,57 @@ func TestSetBusy_TakesAndDropsBusyLeases(t *testing.T) {
 	setBusy(false)
 	require.Eventually(t, func() bool { e, _ := processExitedNow(pid); return e },
 		10*time.Second, 50*time.Millisecond, "after the run, idle stops the model")
+}
+
+// A guard that stopped on idle drops out of the lease record, so a new guard
+// on the same port (Ollama's fixed port) gets a lease and stays up.
+func TestStartGuarded_SamePortAfterAnIdleStop(t *testing.T) {
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	origFS, origTimes := AppFS, guardTimes
+	AppFS = afero.NewOsFs()
+	idle := 400 * time.Millisecond
+	guardTimes = func() (time.Duration, time.Duration) { return 300 * time.Millisecond, idle }
+	EnableModelGuard(exe)
+	t.Cleanup(func() {
+		EnableModelGuard("")
+		releaseLeases()
+		AppFS, guardTimes = origFS, origTimes
+	})
+	t.Setenv("KDEPS_LLM_TEST_HELPER", "guard")
+	path := filepath.Join(t.TempDir(), "model.llamafile")
+	port, err := FindFreePort(t.Context())
+	require.NoError(t, err)
+	start := func() int {
+		pid, startErr := startGuarded(t.Context(), path, port, "test server", func(serverPort int) (*exec.Cmd, error) {
+			//nolint:noctx // the fake server
+			return exec.Command(exe, "fake-model-server", "127.0.0.1:"+strconv.Itoa(serverPort)), nil
+		})
+		require.NoError(t, startErr)
+		return pid
+	}
+
+	first := start()
+	require.Eventually(t, func() bool { exited, _ := processExitedNow(first); return exited },
+		10*time.Second, 50*time.Millisecond, "idle stops the first guard")
+	require.Eventually(t, func() bool {
+		guardMu.Lock()
+		defer guardMu.Unlock()
+		_, held := heldLeases[port]
+		return !held
+	}, 5*time.Second, 20*time.Millisecond, "the ended lease leaves the record")
+
+	idle = time.Hour
+	second := start()
+	// Runs before the TempDir cleanup: Windows cannot remove a log the server keeps open.
+	t.Cleanup(func() {
+		releaseLeases()
+		assert.Eventually(t, func() bool { exited, _ := processExitedNow(second); return exited },
+			10*time.Second, 50*time.Millisecond, "the guard stops its server, then exits")
+	})
+	require.Eventually(t, func() bool { return isHealthy(t.Context(), localServerURL(port)) },
+		10*time.Second, 50*time.Millisecond)
+	time.Sleep(time.Second) // past linger: only a lease keeps it up
+	exited, _ := processExitedNow(second)
+	assert.False(t, exited, "the new guard has a lease")
 }

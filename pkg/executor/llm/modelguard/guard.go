@@ -33,6 +33,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	stdhttp "net/http"
 	"net/http/httputil"
@@ -265,9 +266,10 @@ func (g *guard) removePortFile() {
 }
 
 // Lease holds a lease on the guard at port until ctx ends or the returned
-// release runs. busy marks a job in progress. ok is false when the server at
-// port is not a guard.
-func Lease(ctx context.Context, port int, busy bool) (func(), bool) {
+// release runs. busy marks a job in progress. done closes when the lease
+// ends, also when the guard stops. ok is false when the server at port is
+// not a guard.
+func Lease(ctx context.Context, port int, busy bool) (func(), <-chan struct{}, bool) {
 	ctx, cancel := context.WithCancel(ctx)
 	target := "http://127.0.0.1:" + strconv.Itoa(port) + LeasePath
 	if busy {
@@ -276,23 +278,33 @@ func Lease(ctx context.Context, port int, busy bool) (func(), bool) {
 	req, err := stdhttp.NewRequestWithContext(ctx, stdhttp.MethodGet, target, nil)
 	if err != nil {
 		cancel()
-		return nil, false
+		return nil, nil, false
 	}
-	client := &stdhttp.Client{Transport: &stdhttp.Transport{DisableKeepAlives: true}}
+	// A header timeout, not a client timeout: the lease body stays open.
+	// A port that accepts and never answers is not a guard.
+	client := &stdhttp.Client{Transport: &stdhttp.Transport{
+		DisableKeepAlives: true, ResponseHeaderTimeout: headerTimeout,
+	}}
 	resp, err := client.Do(req) //nolint:bodyclose // release closes it: the lease is the open body
 	if err != nil {
 		cancel()
-		return nil, false
+		return nil, nil, false
 	}
 	if resp.StatusCode != stdhttp.StatusOK || resp.Header.Get(LeaseHeader) == "" {
 		_ = resp.Body.Close()
 		cancel()
-		return nil, false
+		return nil, nil, false
 	}
+	done := make(chan struct{})
+	go func() {
+		// The guard writes no body: the read ends when the lease ends.
+		_, _ = io.Copy(io.Discard, resp.Body)
+		close(done)
+	}()
 	return func() {
 		cancel()
 		_ = resp.Body.Close()
-	}, true
+	}, done, true
 }
 
 // Stop asks the guard at port to stop its server now.

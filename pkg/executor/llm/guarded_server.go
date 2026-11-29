@@ -38,12 +38,12 @@ import (
 //nolint:gochecknoglobals // process-wide guard state
 var (
 	guardMu     sync.Mutex
-	guardExe    string             // the kdeps binary; "" = start servers directly
-	guardPorts  = map[int]int{}    // guard pid -> public port, for the guards this process started
-	heldLeases  = map[int]func(){} // public port -> release
-	busyLeases  = map[int]func(){} // public port -> release, while a run is in progress
-	busyNow     bool               // a run is in progress (runstate)
-	leaseParent context.Context    // the first caller's context with no cancel: leases last for the process
+	guardExe    string                 // the kdeps binary; "" = start servers directly
+	guardPorts  = map[int]int{}        // guard pid -> public port, for the guards this process started
+	heldLeases  = map[int]*heldLease{} // public port -> lease
+	busyLeases  = map[int]*heldLease{} // public port -> lease, while a run is in progress
+	busyNow     bool                   // a run is in progress (runstate)
+	leaseParent context.Context        // the first caller's context with no cancel: leases last for the process
 	watchOnce   sync.Once
 	leaseWindow = 5 * time.Second // how long a new guard has to accept the first lease
 )
@@ -87,8 +87,8 @@ func setBusy(busy bool) {
 	defer guardMu.Unlock()
 	busyNow = busy
 	if !busy {
-		for port, release := range busyLeases {
-			release()
+		for port, h := range busyLeases {
+			h.release()
 			delete(busyLeases, port)
 		}
 		return
@@ -103,9 +103,28 @@ func takeBusyLocked(port int) {
 	if _, ok := busyLeases[port]; ok {
 		return
 	}
-	if release, ok := modelguard.Lease(leaseParent, port, true); ok {
-		busyLeases[port] = release
+	if release, done, ok := modelguard.Lease(leaseParent, port, true); ok {
+		keepLeaseLocked(busyLeases, port, release, done)
 	}
+}
+
+// heldLease is one open lease.
+type heldLease struct{ release func() }
+
+// keepLeaseLocked records a lease in m, and removes it when the lease ends:
+// a guard that stopped (idle) must not count as leased when a new guard
+// takes the same port. guardMu is held.
+func keepLeaseLocked(m map[int]*heldLease, port int, release func(), done <-chan struct{}) {
+	h := &heldLease{release: release}
+	m[port] = h
+	go func() {
+		<-done
+		guardMu.Lock()
+		if m[port] == h {
+			delete(m, port)
+		}
+		guardMu.Unlock()
+	}()
 }
 
 // startGuarded starts the server that build makes for a port. With a guard,
@@ -198,11 +217,11 @@ func holdLease(ctx context.Context, port int) bool {
 	if leaseParent == nil {
 		leaseParent = context.WithoutCancel(ctx) //nolint:fatcontext // set once: leases outlive each call
 	}
-	release, ok := modelguard.Lease(leaseParent, port, false)
+	release, done, ok := modelguard.Lease(leaseParent, port, false)
 	if !ok {
 		return false
 	}
-	heldLeases[port] = release
+	keepLeaseLocked(heldLeases, port, release, done)
 	if busyNow {
 		takeBusyLocked(port)
 	}
@@ -224,12 +243,12 @@ func LeaseKeptServers(ctx context.Context, file string) {
 func releaseLeases() {
 	guardMu.Lock()
 	defer guardMu.Unlock()
-	for port, release := range busyLeases {
-		release()
+	for port, h := range busyLeases {
+		h.release()
 		delete(busyLeases, port)
 	}
-	for port, release := range heldLeases {
-		release()
+	for port, h := range heldLeases {
+		h.release()
 		delete(heldLeases, port)
 	}
 }
@@ -241,12 +260,12 @@ func dropGuard(ctx context.Context, pid int) {
 		return
 	}
 	guardMu.Lock()
-	if release, held := heldLeases[port]; held {
-		release()
+	if h, held := heldLeases[port]; held {
+		h.release()
 		delete(heldLeases, port)
 	}
-	if release, held := busyLeases[port]; held {
-		release()
+	if h, held := busyLeases[port]; held {
+		h.release()
 		delete(busyLeases, port)
 	}
 	delete(guardPorts, pid)

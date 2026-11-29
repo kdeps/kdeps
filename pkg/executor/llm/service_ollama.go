@@ -57,9 +57,13 @@ func (s *ModelService) serveOllamaModel(ctx context.Context, model string, host 
 	probeCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 
+	if port == 0 {
+		port = defaultPortForBackend(backendOllama)
+	}
 	testCmd := execCommandContext(probeCtx, "ollama", "list")
 	if err := testCmd.Run(); err == nil {
 		s.logger.InfoContext(ctx, "Ollama server already running")
+		LeaseOllama(ctx, port) // kdeps started it: keep it up while this process lives
 		return nil
 	}
 
@@ -69,19 +73,21 @@ func (s *ModelService) serveOllamaModel(ctx context.Context, model string, host 
 		}
 	}
 
-	cmd := execCommandContext(context.WithoutCancel(ctx), "ollama", "serve")
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-
-	if err := cmd.Start(); err != nil {
+	if err := startOllamaFunc(ctx, host, port, ollamaStartTimeout); err != nil {
 		s.logger.WarnContext(ctx, "failed to start Ollama server (may already be running)", "error", err)
 		return nil
 	}
-
-	s.logger.InfoContext(ctx, "Ollama server started", "pid", cmd.Process.Pid)
-	_ = cmd.Process.Release()
+	s.logger.InfoContext(ctx, "Ollama server started", "port", port)
 	return nil
 }
+
+// startOllamaFunc starts ollama serve (test-replaceable).
+//
+//nolint:gochecknoglobals // test hook
+var startOllamaFunc = StartOllama
+
+// ollamaStartTimeout is how long a new Ollama has to answer.
+const ollamaStartTimeout = 60 * time.Second
 
 // OllamaModelEntry holds metadata for an installed Ollama model.
 type OllamaModelEntry struct {

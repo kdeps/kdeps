@@ -22,12 +22,12 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"os/exec"
 	"strconv"
 	"strings"
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 )
 
@@ -62,32 +62,6 @@ func IsOllamaRunning(host string, port int) bool {
 		kdepslog.Warn("failed to close test connection", "error", closeErr)
 	}
 	return true
-}
-
-// startOllamaServer starts the Ollama server in the background.
-func startOllamaServer() error {
-	kdeps_debug.Log("enter: startOllamaServer")
-	// Check if ollama command exists
-	_, lookErr := execLookPathFunc("ollama")
-	if lookErr != nil {
-		return fmt.Errorf("ollama not found in PATH: %w", lookErr)
-	}
-
-	// Start ollama serve in background
-	cmd := exec.CommandContext(processRoot(), "ollama", "serve")
-	cmd.Stdout = nil // Discard output
-	cmd.Stderr = nil // Discard errors
-
-	if startErr := ollamaServeStartFunc(cmd); startErr != nil {
-		return fmt.Errorf("failed to start ollama: %w", startErr)
-	}
-
-	// Don't wait for the command - it runs indefinitely
-	go func() {
-		_ = cmd.Wait() // Clean up the process when it exits
-	}()
-
-	return nil
 }
 
 // waitForOllamaReady waits for Ollama to be ready to accept connections.
@@ -143,12 +117,13 @@ func ensureOllamaRunning(ollamaURL string) error {
 	// Check if already running
 	if isOllamaRunningFunc(host, port) {
 		fmt.Fprintf(os.Stdout, "  ✓ Ollama already running on %s:%d\n", host, port)
+		executorLLM.LeaseOllama(processRoot(), port) // kdeps started it: keep it up while this run lives
 		return nil
 	}
 
 	// Start Ollama
 	fmt.Fprintf(os.Stdout, "  ⏳ Starting Ollama server...\n")
-	if err := startOllamaServerFunc(); err != nil {
+	if err := startOllamaServerFunc(host, port); err != nil {
 		return fmt.Errorf("failed to start ollama: %w", err)
 	}
 

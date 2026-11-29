@@ -22,9 +22,9 @@ import (
 	"context"
 	"io"
 	"os"
-	"os/exec"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
+	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 )
 
@@ -112,20 +112,13 @@ var osMkdirTempExtractFunc = os.MkdirTemp
 //nolint:gochecknoglobals // test-replaceable hook
 var findAvailablePortFunc = FindAvailablePort
 
-// execLookPathFunc looks up executables on PATH (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var execLookPathFunc = exec.LookPath
-
 // startOllamaServerFunc starts the Ollama server (overridable in tests).
 //
 //nolint:gochecknoglobals // test-replaceable hook
-var startOllamaServerFunc = startOllamaServer
-
-// ollamaServeStartFunc starts the ollama serve command (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var ollamaServeStartFunc = func(cmd *exec.Cmd) error { return cmd.Start() }
+var startOllamaServerFunc = func(host string, port int) error {
+	// A loopback Ollama runs under a model guard: it stops after this run.
+	return executorLLM.StartOllama(processRoot(), host, port, ollamaStartupTimeout)
+}
 
 // waitForOllamaReadyFunc waits for Ollama readiness (overridable in tests).
 //
