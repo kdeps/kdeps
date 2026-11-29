@@ -44,11 +44,14 @@ export KDEPS_MODELS_DIR="$MG_DIR/models" KDEPS_DEFAULT_BACKEND= KDEPS_LLM_MODELS
 
 model_up() { [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:$1/" 2>/dev/null)" != "000" ]; }
 
-# model_stops PORT: wait up to 30s for the server on PORT and its port file to go.
+# model_stops PORT [any]: wait up to 30s for the server on PORT and its port
+# file to go. With "any", only the server must go: on Windows a kill -9 can
+# end the whole process tree, guard included, and a killed guard leaves its
+# port file. kdeps tests a saved port before it uses it.
 model_stops() {
     local i
     for i in $(seq 1 30); do
-        if ! model_up "$1" && [ ! -f "$PB_PORTFILE" ]; then
+        if ! model_up "$1" && { [ "${2:-}" = any ] || [ ! -f "$PB_PORTFILE" ]; }; then
             return 0
         fi
         sleep 1
@@ -129,11 +132,11 @@ if wait_for_kdeps_port "$API_PORT" 60 "$MG_PID" "$MG_DIR/api.log"; then
     MG_PID=""
     if ! echo "$RESP" | grep -q 'PYBOT hello' || [ -z "$PORT" ]; then
         test_failed "model guard - the model server stops after kill -9" "resp=$RESP port=$PORT log=$(tail -15 "$MG_DIR/api.log") server log: $(tail -20 "$PB_LOG" 2>/dev/null)"
-    elif model_stops "$PORT"; then
+    elif model_stops "$PORT" any; then
         test_passed "model guard - the model server stops after kill -9"
     else
         test_failed "model guard - the model server stops after kill -9" \
-            "port $PORT still answers; front up: $(model_up "$API_PORT" && echo yes || echo no) procs=$( (ps -W 2>/dev/null || ps -eo pid,ppid,command) | grep -iE 'kdeps|python' | grep -v grep) log=$(tail -15 "$MG_DIR/api.log")"
+            "port $PORT still answers; log=$(tail -15 "$MG_DIR/api.log")"
     fi
 else
     fail_server_startup "model guard - the API failed to start" "$MG_DIR/api.log"
