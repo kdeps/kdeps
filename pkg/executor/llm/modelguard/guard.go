@@ -182,6 +182,10 @@ func (g *guard) handler() stdhttp.Handler {
 			g.lease(w, r)
 		case StopPath:
 			w.WriteHeader(stdhttp.StatusNoContent)
+			// Send the reply before Run closes the server.
+			if f, ok := w.(stdhttp.Flusher); ok {
+				f.Flush()
+			}
 			select {
 			case g.stop <- ReasonStop:
 			default:

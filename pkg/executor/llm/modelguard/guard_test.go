@@ -79,7 +79,11 @@ func start(t *testing.T, linger, idle time.Duration, env string) *running {
 		reason, _ := modelguard.Run(t.Context(), cfg)
 		r.done <- reason
 	}()
+	// A server that exits at once can stop the guard before the dial.
 	require.Eventually(t, func() bool {
+		if len(r.done) > 0 {
+			return true
+		}
 		c, dialErr := net.Dial("tcp", cfg.Listen)
 		if dialErr == nil {
 			_ = c.Close()
