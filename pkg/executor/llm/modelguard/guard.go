@@ -141,6 +141,7 @@ func Run(ctx context.Context, cfg Config) (Reason, error) {
 		killChild(cmd.Process)
 		<-exited
 	}
+	unbindChild()
 	g.removePortFile()
 	return reason, exitErr
 }

@@ -16,6 +16,3 @@ func killChild(p *os.Process) {
 	_ = syscall.Kill(-p.Pid, syscall.SIGKILL)
 	_ = p.Kill()
 }
-
-// bindChild needs nothing on Unix: childAttr does the work.
-func bindChild(*os.Process) {}

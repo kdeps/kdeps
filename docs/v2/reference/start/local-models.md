@@ -194,7 +194,7 @@ The guard stops the server:
 
 kdeps does not touch an Ollama that you started. It guards only an `ollama serve` that it starts on this machine (`OLLAMA_HOST` on `localhost` or `127.0.0.1`).
 
-On Linux and Windows, the server also stops when the guard itself is killed. macOS cannot do that, so a guard killed with `kill -9` leaves its server up.
+The server also stops when the guard itself is killed, a `kill -9` included.
 
 ---
 

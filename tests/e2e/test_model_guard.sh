@@ -15,7 +15,7 @@
 
 # E2E: a local model server never outlives kdeps. It runs under a model
 # guard, and stops models.linger (10s) after the last kdeps process that
-# uses it exits: a normal exit, and a kill -9. A fake bot package stands in
+# uses it exits: a normal exit, a kill -9, idle, and a kill -9 of the guard. A fake bot package stands in
 # for PyBot, the model of a chat with no model.
 
 set -uo pipefail
@@ -40,7 +40,17 @@ mkdir -p "$MG_DIR/models/$PB_DIRNAME/bot" "$MG_DIR/repl/resources" "$MG_DIR/api/
 printf "def turn(text, memory):\n    return {'reply': 'PYBOT ' + text}\n" > "$MG_DIR/models/$PB_DIRNAME/bot/runtime.py"
 PB_PORTFILE="$MG_DIR/models/$PB_DIRNAME.port"
 PB_LOG="$MG_DIR/models/$PB_DIRNAME.server.log"
-export KDEPS_MODELS_DIR="$MG_DIR/models" KDEPS_DEFAULT_BACKEND= KDEPS_LLM_MODELS=
+export KDEPS_MODELS_DIR="$MG_DIR/models" KDEPS_DEFAULT_BACKEND='' KDEPS_LLM_MODELS=''
+
+# port_file_goes: wait up to 30s for the guard to remove its port file. It
+# sends no request, so it does not reset the guard idle time.
+port_file_goes() {
+    for _ in $(seq 1 30); do
+        [ -f "$PB_PORTFILE" ] || return 0
+        sleep 1
+    done
+    return 1
+}
 
 model_up() { [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:$1/" 2>/dev/null)" != "000" ]; }
 
@@ -49,8 +59,7 @@ model_up() { [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://12
 # end the whole process tree, guard included, and a killed guard leaves its
 # port file. kdeps tests a saved port before it uses it.
 model_stops() {
-    local i
-    for i in $(seq 1 30); do
+    for _ in $(seq 1 30); do
         if ! model_up "$1" && { [ "${2:-}" = any ] || [ ! -f "$PB_PORTFILE" ]; }; then
             return 0
         fi
@@ -141,6 +150,75 @@ if wait_for_kdeps_port "$API_PORT" 60 "$MG_PID" "$MG_DIR/api.log"; then
 else
     fail_server_startup "model guard - the API failed to start" "$MG_DIR/api.log"
 fi
+
+# 3. models.idle: the server stops with no request while kdeps still runs,
+#    and the next request loads it again.
+IDLE_ASSETS="$MG_DIR/assets"
+mkdir -p "$IDLE_ASSETS"
+for f in "$KDEPS_ASSETS_SRC"/*; do [ "$(basename "$f")" = defaults ] || ln -s "$f" "$IDLE_ASSETS/"; done
+cp -R "$KDEPS_ASSETS_SRC/defaults" "$IDLE_ASSETS/defaults"
+sed -i.bak 's/^  idle: "30m"/  idle: "3s"/' "$IDLE_ASSETS/defaults/executors.yaml"
+KDEPS_ASSETS_DIR="$MG_DIR/store" KDEPS_ASSETS_SRC="$IDLE_ASSETS" "$KDEPS_BIN" run "$MG_DIR/api/workflow.yaml" > "$MG_DIR/idle.log" 2>&1 &
+MG_PID=$!
+if wait_for_kdeps_port "$API_PORT" 60 "$MG_PID" "$MG_DIR/idle.log"; then
+    RESP=$(curl -s --max-time 60 "http://127.0.0.1:${API_PORT}/hi?q=one" 2>&1)
+    PORT=$(cat "$PB_PORTFILE" 2>/dev/null)
+    if [ -n "$PORT" ] && echo "$RESP" | grep -q 'PYBOT one' && port_file_goes && ! model_up "$PORT"; then
+        RESP=$(curl -s --max-time 60 "http://127.0.0.1:${API_PORT}/hi?q=two" 2>&1)
+        if echo "$RESP" | grep -q 'PYBOT two'; then
+            test_passed "model guard - idle stops the server, and the next request loads it again"
+        else
+            test_failed "model guard - idle stops the server, and the next request loads it again" "resp=$RESP log=$(tail -15 "$MG_DIR/idle.log")"
+        fi
+    else
+        test_failed "model guard - idle stops the server, and the next request loads it again" "resp=$RESP port=$PORT log=$(tail -15 "$MG_DIR/idle.log")"
+    fi
+    kill "$MG_PID" 2>/dev/null
+    wait "$MG_PID" 2>/dev/null
+    MG_PID=""
+else
+    fail_server_startup "model guard - the idle API failed to start" "$MG_DIR/idle.log"
+fi
+
+# 4. kill -9 of the guard itself: its server and every child stop.
+case "$(uname -s)" in
+MINGW* | MSYS* | CYGWIN*)
+    # Git Bash has no pgrep; the job object stops the server on Windows.
+    test_skipped "model guard - the server stops when its guard is killed - no pgrep"
+    ;;
+*)
+    "$KDEPS_BIN" run "$MG_DIR/api/workflow.yaml" > "$MG_DIR/guard.log" 2>&1 &
+    MG_PID=$!
+    if wait_for_kdeps_port "$API_PORT" 60 "$MG_PID" "$MG_DIR/guard.log"; then
+        RESP=$(curl -s --max-time 60 "http://127.0.0.1:${API_PORT}/hi?q=hello" 2>&1)
+        PORT=$(cat "$PB_PORTFILE" 2>/dev/null)
+        GUARD=$(pgrep -f "model-guard --listen 127.0.0.1:${PORT}" | head -n 1)
+        KIDS=$(pgrep -P "$GUARD" 2>/dev/null | tr '\n' ' ')
+        kill -9 "$GUARD" 2>/dev/null
+        LEFT="$KIDS"
+        for _ in $(seq 1 20); do
+            LEFT=""
+            for k in $KIDS; do kill -0 "$k" 2>/dev/null && LEFT="$LEFT $k"; done
+            [ -z "$LEFT" ] && break
+            sleep 0.5
+        done
+        if [ -z "$GUARD" ] || [ -z "$KIDS" ]; then
+            test_failed "model guard - the server stops when its guard is killed" "resp=$RESP port=$PORT guard=$GUARD kids=$KIDS"
+        elif [ -z "$LEFT" ]; then
+            test_passed "model guard - the server stops when its guard is killed"
+        else
+            test_failed "model guard - the server stops when its guard is killed" "still up: $LEFT"
+            # shellcheck disable=SC2086 # one PID per word
+            kill -9 $LEFT 2>/dev/null
+        fi
+        kill "$MG_PID" 2>/dev/null
+        wait "$MG_PID" 2>/dev/null
+        MG_PID=""
+    else
+        fail_server_startup "model guard - the guard API failed to start" "$MG_DIR/guard.log"
+    fi
+    ;;
+esac
 
 restore_llm_override
 echo ""
