@@ -75,8 +75,9 @@ func startInteractiveMode(
 	// single-run workflow has nothing to keep running: the REPL is its run, and
 	// a background run would execute it once more with no message.
 	if executionModeForFunc(workflow) != execModeSingleRun {
+		dispatch := dispatchExecutionWithEngineInteractiveFunc // read once: the goroutine outlives this function
 		go func() {
-			dispErr := dispatchExecutionWithEngineInteractiveFunc(
+			dispErr := dispatch(
 				eng, workflow, workflowPath, flags.DevMode, debugMode, flags.FileArg, true,
 			)
 			if dispErr != nil {

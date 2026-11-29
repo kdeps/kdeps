@@ -63,12 +63,13 @@ func startHTTPServerWithEngine(
 		return err
 	}
 
+	start, shutdown := httpServerStartFunc, httpServerShutdownFunc // read once: start runs in a goroutine
 	return runUntilSignalOrError(httpServerSignalServeConfig(
 		func() error {
-			return httpServerStartFunc(httpServer, addr, devMode)
+			return start(httpServer, addr, devMode)
 		},
 		func(ctx context.Context) error {
-			return httpServerShutdownFunc(httpServer, ctx)
+			return shutdown(httpServer, ctx)
 		},
 		"Server",
 		nil,
@@ -117,15 +118,16 @@ func startBothServersWithEngine(
 	fmt.Fprintf(os.Stdout, "  ✓ Starting server on %s (API + Web)\n", addr)
 	fmt.Fprintln(os.Stdout, "\n✓ Server ready!")
 
+	start, shutdown := httpServerStartFunc, httpServerShutdownFunc // read once: start runs in a goroutine
 	return runUntilSignalOrError(httpServerSignalServeConfig(
 		func() error {
-			if startErr := httpServerStartFunc(httpServer, addr, devMode); startErr != nil {
+			if startErr := start(httpServer, addr, devMode); startErr != nil {
 				return fmt.Errorf("server error: %w", startErr)
 			}
 			return nil
 		},
 		func(ctx context.Context) error {
-			return httpServerShutdownFunc(httpServer, ctx)
+			return shutdown(httpServer, ctx)
 		},
 		"Server",
 		func() { webServer.Stop(processRoot()) },
@@ -152,19 +154,22 @@ func startSplitServers(
 	fmt.Fprintln(os.Stdout, "\n✓ Server ready!")
 
 	ctx := processRoot()
+	// Read the hooks once: the starts run in goroutines.
+	webStart, webShutdown := webServerStartFunc, webServerShutdownFunc
+	apiStart, apiShutdown := httpServerStartFunc, httpServerShutdownFunc
 	return runUntilSignalOrError(httpServerSignalServeConfig(
 		func() error {
 			serveErr := make(chan error, splitServerCount)
-			go func() { serveErr <- webServerStartFunc(webServer, ctx) }()
-			go func() { serveErr <- httpServerStartFunc(httpServer, apiAddr, devMode) }()
+			go func() { serveErr <- webStart(webServer, ctx) }()
+			go func() { serveErr <- apiStart(httpServer, apiAddr, devMode) }()
 			if startErr := <-serveErr; startErr != nil {
 				return fmt.Errorf("server error: %w", startErr)
 			}
 			return nil
 		},
 		func(stopCtx context.Context) error {
-			webErr := webServerShutdownFunc(webServer, stopCtx)
-			if shutdownErr := httpServerShutdownFunc(httpServer, stopCtx); shutdownErr != nil {
+			webErr := webShutdown(webServer, stopCtx)
+			if shutdownErr := apiShutdown(httpServer, stopCtx); shutdownErr != nil {
 				return shutdownErr
 			}
 			return webErr

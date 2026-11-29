@@ -50,7 +50,7 @@ func NewTemporaryFileStore(baseDir string) (*TemporaryFileStore, error) {
 		stopped: false,
 	}
 
-	go store.cleanupLoop(30 * time.Minute)
+	go store.cleanupLoop(30*time.Minute, cleanupLoopInterval)
 
 	return store, nil
 }
@@ -147,9 +147,9 @@ func (s *TemporaryFileStore) Close() error {
 	})
 }
 
-func (s *TemporaryFileStore) cleanupLoop(ttl time.Duration) {
+func (s *TemporaryFileStore) cleanupLoop(ttl, every time.Duration) {
 	debugEnter("cleanupLoop")
-	ticker := time.NewTicker(cleanupLoopInterval)
+	ticker := time.NewTicker(every)
 	defer ticker.Stop()
 
 	for {

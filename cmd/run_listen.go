@@ -89,7 +89,8 @@ func startListenRunner(eng *executor.Engine, workflow *domain.Workflow, workflow
 	notifySignalsFunc(sigChan, syscall.SIGINT, syscall.SIGTERM)
 	opts := listenOptions(eng, workflow, workflowPath, debugMode)
 	errChan := make(chan error, 1)
-	go func() { errChan <- listenRunFunc(ctx, specs, opts) }()
+	run := listenRunFunc // read once: the run outlives this function after a second signal
+	go func() { errChan <- run(ctx, specs, opts) }()
 
 	select {
 	case <-sigChan:
