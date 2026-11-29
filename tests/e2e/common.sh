@@ -117,7 +117,9 @@ export SKIPPED="${SKIPPED:-0}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-if [ -f "$PROJECT_ROOT/kdeps" ]; then
+if [ -f "$PROJECT_ROOT/kdeps.exe" ]; then
+    export KDEPS_BIN="$PROJECT_ROOT/kdeps.exe"
+elif [ -f "$PROJECT_ROOT/kdeps" ]; then
     export KDEPS_BIN="$PROJECT_ROOT/kdeps"
 elif command -v kdeps &> /dev/null; then
     export KDEPS_BIN="kdeps"
