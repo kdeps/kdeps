@@ -50,6 +50,7 @@ type RunFlags struct {
 	Events      bool   // --events: emit structured NDJSON execution events to stderr
 	Interactive bool   // --interactive: force interactive LLM REPL for any workflow/agency regardless of configured input source
 	Memory      bool   // --memory: enable agent memory store in workflow mode
+	MCP         bool   // --mcp: serve the POST routes as MCP tools on stdin/stdout
 }
 
 func newRunCmd() *cobra.Command {
@@ -86,11 +87,18 @@ Examples:
   # Process a file (file input source) — overrides stdin/KDEPS_FILE_PATH/config
   kdeps run workflow.yaml --file /path/to/document.txt
 
+  # Serve the POST routes as MCP tools on stdin/stdout (an MCP client starts kdeps)
+  kdeps run workflow.yaml --mcp
+
   # Start interactive LLM REPL alongside normal workflow execution
   kdeps run workflow.yaml --interactive
   kdeps run my-agency.kagency --interactive`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if flags.MCP {
+				restore := reserveStdoutForMCP()
+				defer restore()
+			}
 			return RunWorkflowWithFlags(cmd, args, flags)
 		},
 	}
@@ -98,6 +106,9 @@ Examples:
 	runCmd.Flags().
 		IntVar(&flags.Port, "port", 16395, "Port to listen on") //nolint:mnd // default kdeps server port
 	runCmd.Flags().BoolVar(&flags.DevMode, "dev", false, "Enable dev mode (hot reload)")
+	runCmd.Flags().BoolVar(&flags.MCP, "mcp", false,
+		"Serve each POST route of apiServer as an MCP tool on stdin and stdout, for an MCP client "+
+			"that starts kdeps. Output other than MCP goes to stderr.")
 	runCmd.Flags().StringVar(
 		&flags.FileArg, "file", "",
 		"File path to process (file input source only). Takes priority over stdin, KDEPS_FILE_PATH, and input.file.path config.",

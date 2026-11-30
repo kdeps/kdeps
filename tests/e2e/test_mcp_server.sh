@@ -14,7 +14,8 @@
 # limitations under the License.
 # E2E: apiServer.mcp serves each POST route as an MCP tool on /mcp. An MCP
 # client lists the tools and calls one; the call runs the workflow. The API
-# auth token guards the path.
+# auth token guards the path. kdeps run --mcp serves the same tools on stdin
+# and stdout, with nothing else on stdout.
 
 set -uo pipefail
 
@@ -114,6 +115,31 @@ if [ "$CODE" = "401" ]; then
     test_passed "mcp server - /mcp needs the API auth token"
 else
     test_failed "mcp server - auth" "code $CODE"
+fi
+
+kill "$MS_PID" 2>/dev/null
+wait "$MS_PID" 2>/dev/null
+MS_PID=""
+
+# stdio: an MCP client starts kdeps run --mcp and writes JSON-RPC lines.
+printf '%s\n' \
+    '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
+    '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+    '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"triage","arguments":{"ticket":"T-7"}}}' \
+    | (cd "$MS_DIR" && "$KDEPS_BIN" run workflow.yaml --mcp > "$MS_DIR/stdio.out" 2> "$MS_DIR/stdio.err")
+LINES=$(grep -c . "$MS_DIR/stdio.out")
+NOT_JSON=$(python3 -c 'import json,sys
+bad=0
+for l in open(sys.argv[1]):
+    l=l.strip()
+    if not l: continue
+    try: json.loads(l)
+    except ValueError: bad+=1
+print(bad)' "$MS_DIR/stdio.out")
+if [ "$LINES" = "2" ] && [ "$NOT_JSON" = "0" ] && grep -q '"ticket":"T-7"' "$MS_DIR/stdio.out"; then
+    test_passed "mcp server - kdeps run --mcp answers on stdout with nothing else on it"
+else
+    test_failed "mcp server - stdio" "lines=$LINES not_json=$NOT_JSON out=$(head -c 400 "$MS_DIR/stdio.out") err=$(tail -5 "$MS_DIR/stdio.err")"
 fi
 
 echo ""
