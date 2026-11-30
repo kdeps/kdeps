@@ -67,14 +67,20 @@ func openRuns(specs []domain.ListenSpec, projectDir string) (*runs.Store, error)
 }
 
 // runStatus answers GET /_kdeps/runs/<id> with the run as JSON, or 404.
+// With Accept: text/event-stream it streams the run (streamRun).
 // The id is random, so only the caller that got the 202 knows it.
-func runStatus(store *runs.Store) http.Handler {
+func runStatus(store *runs.Store, live *feeds) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			http.Error(w, "use GET", http.StatusMethodNotAllowed)
 			return
 		}
-		rec, ok := store.Get(strings.TrimPrefix(r.URL.Path, RunsPath))
+		id := strings.TrimPrefix(r.URL.Path, RunsPath)
+		if strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
+			streamRun(w, r, store, live, id)
+			return
+		}
+		rec, ok := store.Get(id)
 		if !ok {
 			http.Error(w, "no such run, or it expired", http.StatusNotFound)
 			return

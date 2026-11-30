@@ -108,6 +108,7 @@ type webhookHub struct {
 	addrs   map[string]net.Addr      // bound address, for tests
 	drain   time.Duration            // how long a stop waits for open requests
 	runs    *runs.Store              // the run store; nil: no run status
+	feeds   *feeds                   // the live step events of queued and running runs
 }
 
 func newWebhookHub() *webhookHub {
@@ -129,7 +130,7 @@ func (h *webhookHub) handle(addr, path string, handler http.Handler) error {
 		m = http.NewServeMux()
 		h.mux[addr] = m
 		if h.runs != nil {
-			m.Handle(RunsPath, runStatus(h.runs))
+			m.Handle(RunsPath, runStatus(h.runs, h.feeds))
 		}
 	}
 	m.Handle(path, handler)
@@ -351,6 +352,8 @@ func (s *webhookSource) accept(w http.ResponseWriter, ev Event) {
 		if err := store.Queue(q.run, s.id); err != nil {
 			s.opts.Logger.Warn("listen: run not recorded", "listener", s.id, "err", err)
 			q.run = ""
+		} else {
+			s.hub.feeds.open(q.run)
 		}
 	}
 	select {
@@ -358,6 +361,7 @@ func (s *webhookSource) accept(w http.ResponseWriter, ev Event) {
 	default:
 		if q.run != "" {
 			_ = store.Finish(q.run, nil, errQueueFull)
+			s.hub.feeds.finish(q.run)
 		}
 		http.Error(w, "busy", http.StatusServiceUnavailable)
 		return

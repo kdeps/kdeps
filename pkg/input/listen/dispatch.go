@@ -24,6 +24,7 @@ import (
 	"fmt"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/runstate"
 )
 
@@ -124,12 +125,16 @@ func (d *dispatcher) execute(ctx context.Context, item queued) {
 	store := d.opts.runs
 	if item.run != "" && store != nil {
 		_ = store.Start(item.run)
+		if f := d.opts.feeds.get(item.run); f != nil {
+			ctx = events.WithRunEmitter(ctx, f)
+		}
 	}
 	result, err := d.opts.Exec(ctx, d.id, item.ev)
 	if item.run != "" && store != nil {
 		if fErr := store.Finish(item.run, result, err); fErr != nil && d.opts.Logger != nil {
 			d.opts.Logger.WarnContext(ctx, "listen: run not recorded", "listener", d.id, "err", fErr)
 		}
+		d.opts.feeds.finish(item.run)
 	}
 	report(d.opts, d.id, result, err)
 }

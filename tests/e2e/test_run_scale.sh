@@ -237,6 +237,18 @@ if wait_log "$H_DIR/log" 'Scale to zero on' 1 30; then
         test_failed "Run scale - a 202 names the run, and its state survives an idle stop" \
             "run=$RUN_ID state=$STATE log=$(tail -20 "$H_DIR/log")"
     fi
+    # Accept: text/event-stream streams the run through the front: its step
+    # events while it runs (the chat takes 2s), then its state.
+    RUN_ID=$(curl -s --max-time 30 -H 'Content-Type: application/json' -d '{"n":"e"}' \
+        "http://127.0.0.1:${H_PORT}/in" | python3 -c 'import json,sys;print(json.load(sys.stdin)["run"])' 2>/dev/null)
+    curl -s -N --max-time 60 -H 'Accept: text/event-stream' \
+        "http://127.0.0.1:${H_PORT}/_kdeps/runs/${RUN_ID}" > "$H_DIR/sse.txt" 2>&1
+    if grep -q '^event: step' "$H_DIR/sse.txt" && grep -q '"event":"resource.completed"' "$H_DIR/sse.txt" \
+        && tail -n 3 "$H_DIR/sse.txt" | grep -q '"state":"done"'; then
+        test_passed "Run scale - a run streams its steps, then its state"
+    else
+        test_failed "Run scale - a run streams its steps, then its state" "run=$RUN_ID sse=$(cat "$H_DIR/sse.txt")"
+    fi
     # A front that dies (SIGKILL) closes the stop connection: its worker stops.
     kill -9 "$H_PID" 2>/dev/null
     wait "$H_PID" 2>/dev/null

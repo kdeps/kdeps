@@ -76,6 +76,7 @@ type Options struct {
 	// closes when every source stopped; keyed queues then empty and stop.
 	runCtx      context.Context
 	runs        *runs.Store // the run store of webhooks that answer 202
+	feeds       *feeds      // the live step events of those runs
 	sourcesDone chan struct{}
 	queues      *sync.WaitGroup
 }
@@ -139,6 +140,10 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 	}
 	defer closeStores()
 	opts.runs, hub.runs = runStore, runStore
+	if runStore != nil {
+		opts.feeds = newFeeds()
+		hub.feeds = opts.feeds
+	}
 	for i, spec := range specs {
 		id := ID(spec, i)
 		src, emit, setupErr := setupListener(spec, resolved[i], id, hub, store, opts)

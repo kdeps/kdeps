@@ -40,7 +40,7 @@ func (e *Engine) runWorkflowResource(
 	logResource("Executing resource",
 		"name", resource.Name,
 		"actionID", resource.ActionID)
-	e.emitter.Emit(events.ResourceStarted(
+	e.emitRun(ctx, events.ResourceStarted(
 		workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
 	))
 
@@ -58,7 +58,7 @@ func (e *Engine) runWorkflowResource(
 	if skip {
 		e.logger.Info("Skipping resource (skip condition met)",
 			"actionID", resource.ActionID)
-		e.emitter.Emit(events.ResourceSkipped(
+		e.emitRun(ctx, events.ResourceSkipped(
 			workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
 		))
 		return nil
@@ -67,7 +67,7 @@ func (e *Engine) runWorkflowResource(
 	if reqCtx != nil && !e.MatchesRestrictions(resource, reqCtx) {
 		e.logger.Info("Skipping resource (route/method restriction)",
 			"actionID", resource.ActionID)
-		e.emitter.Emit(events.ResourceSkipped(
+		e.emitRun(ctx, events.ResourceSkipped(
 			workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
 		))
 		return nil
@@ -89,7 +89,7 @@ func (e *Engine) runWorkflowResource(
 
 	output, execErr := e.executeResourceWithErrorHandling(resource, ctx)
 	if execErr != nil {
-		e.emitter.Emit(events.ResourceFailed(
+		e.emitRun(ctx, events.ResourceFailed(
 			workflow.Metadata.Name,
 			resource.ActionID,
 			resourceTypeName(resource),
@@ -107,8 +107,20 @@ func (e *Engine) runWorkflowResource(
 	logResource("Resource completed",
 		"actionID", resource.ActionID,
 		"output", redactValue(output))
-	e.emitter.Emit(events.ResourceCompleted(
+	e.emitRun(ctx, events.ResourceCompleted(
 		workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
 	))
 	return nil
+}
+
+// emitRun sends ev to the engine emitter and to the run emitter of the run
+// that ctx belongs to, when it has one (a webhook run that streams).
+func (e *Engine) emitRun(ctx *ExecutionContext, ev events.Event) {
+	e.emitter.Emit(ev)
+	if ctx == nil {
+		return
+	}
+	if run := events.RunEmitter(ctx.Ctx); run != nil {
+		run.Emit(ev)
+	}
 }

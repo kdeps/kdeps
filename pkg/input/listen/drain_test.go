@@ -171,13 +171,17 @@ func TestFrontTicks_ReachTheWorkerWebhook(t *testing.T) {
 	t.Setenv(ScheduleAddrsEnv, "weekly="+addr)
 	_, rec, _, opts := setup(t)
 	specs := []domain.ListenSpec{{ID: "weekly", Schedule: &domain.ListenScheduleSpec{Cron: "0 9 * * 1"}}}
+	posted := false
 	require.NoError(t, runFor(t, specs, opts, func() bool {
-		resp, err := http.Post("http://"+addr+TickPath, "application/json", //nolint:noctx // test
-			strings.NewReader(`{"time":"2026-11-30T09:00:00Z","task":"scan"}`))
-		if err != nil {
-			return false
+		if !posted { // one tick, once the worker webhook answers
+			resp, err := http.Post("http://"+addr+TickPath, "application/json", //nolint:noctx // test
+				strings.NewReader(`{"time":"2026-11-30T09:00:00Z","task":"scan"}`))
+			if err != nil {
+				return false
+			}
+			_ = resp.Body.Close()
+			posted = true
 		}
-		_ = resp.Body.Close()
 		return rec.count() == 1
 	}))
 	assert.Equal(t, "scan", rec.snapshot()[0]["task"])
