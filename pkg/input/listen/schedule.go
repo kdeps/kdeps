@@ -23,6 +23,8 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/robfig/cron/v3"
@@ -54,6 +56,69 @@ func newScheduleSource(spec *domain.ListenScheduleSpec, id string, logger *slog.
 		return nil, fmt.Errorf("listen %s: %w", id, err)
 	}
 	return &scheduleSource{id: id, sched: sched, event: spec.Event, logger: logger}, nil
+}
+
+// TickPath is the worker path that takes a tick from the scale-to-zero front.
+const TickPath = "/_kdeps/tick"
+
+// ScheduleAddrsEnv maps schedule listener ids to worker addresses, as
+// "id=addr,id=addr". The scale-to-zero front of kdeps run sets it for its
+// worker: the front keeps the timers and posts each tick to the address.
+const ScheduleAddrsEnv = "KDEPS_SCHEDULE_ADDRS"
+
+// Tick is a schedule that the scale-to-zero front keeps for a worker.
+type Tick struct {
+	ID   string
+	Spec *domain.ListenScheduleSpec
+}
+
+// WakeSchedules returns the schedule listeners, which wake the workflow
+// from zero at each tick.
+func WakeSchedules(specs []domain.ListenSpec) ([]Tick, error) {
+	var ticks []Tick
+	for i, spec := range specs {
+		full, err := resolve(spec)
+		if err != nil {
+			return nil, err
+		}
+		if full.Schedule != nil {
+			ticks = append(ticks, Tick{ID: ID(spec, i), Spec: full.Schedule})
+		}
+	}
+	return ticks, nil
+}
+
+// RunSchedule calls fire with the event of each tick until ctx ends. The
+// scale-to-zero front uses it to wake the worker.
+func RunSchedule(ctx context.Context, t Tick, logger *slog.Logger, fire func(context.Context, Event) error) error {
+	src, err := newScheduleSource(t.Spec, t.ID, logger)
+	if err != nil {
+		return err
+	}
+	return src.run(ctx, fire)
+}
+
+// frontTickAddr is the worker address the front posts ticks of listener id
+// to, or "" when this process keeps its own timer.
+func frontTickAddr(id string) string {
+	for pair := range strings.SplitSeq(os.Getenv(ScheduleAddrsEnv), ",") {
+		if from, to, ok := strings.Cut(pair, "="); ok && from == id {
+			return to
+		}
+	}
+	return ""
+}
+
+// tickWebhook turns a schedule into the webhook that takes its ticks from
+// the front, when the front keeps the timer.
+func tickWebhook(full domain.ListenSpec, id string) domain.ListenSpec {
+	addr := frontTickAddr(id)
+	if full.Schedule == nil || addr == "" {
+		return full
+	}
+	full.Schedule = nil
+	full.Webhook = &domain.ListenWebhookSpec{Addr: addr, Path: TickPath}
+	return full
 }
 
 func (s *scheduleSource) run(ctx context.Context, emit emitFunc) error {

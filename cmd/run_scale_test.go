@@ -260,6 +260,24 @@ func TestScaleFrontPorts(t *testing.T) {
 	require.Len(t, ports, 2, "two webhooks on one address share one port")
 	assert.Equal(t, frontPort{addr: "127.0.0.1:18555", webhook: "127.0.0.1:18555"}, ports[1])
 
+	sched := domain.ListenSpec{ID: "weekly", Schedule: &domain.ListenScheduleSpec{Every: "1h"}}
+	ports, err = scaleFrontPorts(wf(domain.WorkflowSettings{
+		APIServer: api, Scale: &domain.ScaleConfig{},
+		Input: &domain.InputConfig{Listen: []domain.ListenSpec{sched, hook}},
+	}), &RunFlags{})
+	require.NoError(t, err)
+	require.Len(t, ports, 3, "the API, the webhook, then the schedule")
+	assert.Equal(t, "127.0.0.1:18555", ports[1].addr)
+	require.NotNil(t, ports[2].tick, "a schedule comes last and holds no front address")
+	assert.Empty(t, ports[2].addr)
+	assert.Equal(t, "weekly", ports[2].tick.ID)
+
+	ports, err = scaleFrontPorts(wf(domain.WorkflowSettings{
+		Scale: &domain.ScaleConfig{}, Input: &domain.InputConfig{Listen: []domain.ListenSpec{sched}},
+	}), &RunFlags{})
+	require.NoError(t, err)
+	require.Len(t, ports, 1, "a schedule alone runs the front")
+
 	_, err = scaleFrontPorts(wf(domain.WorkflowSettings{
 		Scale: &domain.ScaleConfig{},
 		Input: &domain.InputConfig{Listen: []domain.ListenSpec{{ID: "p", Poll: &domain.ListenPollSpec{Tool: "x"}}}},

@@ -67,7 +67,8 @@ func boundWebhookAddr(addr string) string {
 }
 
 // WakeAddrs returns the webhook addresses that wake the workflow from zero.
-// A listener that is not a webhook is an error: no request can wake it.
+// A schedule wakes it by its timer (WakeSchedules). Any other listener is an
+// error: no request can wake it.
 func WakeAddrs(specs []domain.ListenSpec) ([]string, error) {
 	var addrs []string
 	seen := map[string]bool{}
@@ -76,9 +77,12 @@ func WakeAddrs(specs []domain.ListenSpec) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
+		if full.Schedule != nil {
+			continue // the front keeps the timer: see WakeSchedules
+		}
 		if full.Webhook == nil {
 			return nil, fmt.Errorf("deploy.scale: listener %s cannot wake kdeps from zero; "+
-				"only a webhook can. Set deploy.scale.min and max to 1 or more", ID(spec, i))
+				"only a webhook or a schedule can. Set deploy.scale.min and max to 1 or more", ID(spec, i))
 		}
 		addr := full.Webhook.Addr
 		if addr == "" {

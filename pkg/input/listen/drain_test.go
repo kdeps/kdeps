@@ -142,6 +142,45 @@ func TestWakeAddrs(t *testing.T) {
 
 	_, err = WakeAddrs([]domain.ListenSpec{{ID: "tg", Poll: &domain.ListenPollSpec{Tool: "x"}}})
 	require.ErrorContains(t, err, "listener tg cannot wake kdeps from zero")
+
+	sched := domain.ListenSpec{ID: "weekly", Schedule: &domain.ListenScheduleSpec{Every: "1h"}}
+	addrs, err = WakeAddrs([]domain.ListenSpec{sched})
+	require.NoError(t, err, "a schedule wakes kdeps by its timer")
+	assert.Empty(t, addrs)
+	ticks, err := WakeSchedules([]domain.ListenSpec{{Webhook: &domain.ListenWebhookSpec{Path: "/a"}}, sched})
+	require.NoError(t, err)
+	require.Len(t, ticks, 1)
+	assert.Equal(t, "weekly", ticks[0].ID)
+	assert.Equal(t, "1h", ticks[0].Spec.Every)
+}
+
+func TestTickWebhook(t *testing.T) {
+	sched := domain.ListenSpec{Schedule: &domain.ListenScheduleSpec{Every: "1h"}}
+	t.Setenv(ScheduleAddrsEnv, "")
+	assert.Equal(t, sched, tickWebhook(sched, "weekly"), "no front: the listener keeps its own timer")
+	t.Setenv(ScheduleAddrsEnv, "other=127.0.0.1:1,weekly=127.0.0.1:7")
+	got := tickWebhook(sched, "weekly")
+	assert.Nil(t, got.Schedule)
+	assert.Equal(t, &domain.ListenWebhookSpec{Addr: "127.0.0.1:7", Path: TickPath}, got.Webhook)
+	file := domain.ListenSpec{File: &domain.ListenFileSpec{Path: "x"}}
+	assert.Equal(t, file, tickWebhook(file, "weekly"))
+}
+
+func TestFrontTicks_ReachTheWorkerWebhook(t *testing.T) {
+	addr := freeAddr(t)
+	t.Setenv(ScheduleAddrsEnv, "weekly="+addr)
+	_, rec, _, opts := setup(t)
+	specs := []domain.ListenSpec{{ID: "weekly", Schedule: &domain.ListenScheduleSpec{Cron: "0 9 * * 1"}}}
+	require.NoError(t, runFor(t, specs, opts, func() bool {
+		resp, err := http.Post("http://"+addr+TickPath, "application/json", //nolint:noctx // test
+			strings.NewReader(`{"time":"2026-11-30T09:00:00Z","task":"scan"}`))
+		if err != nil {
+			return false
+		}
+		_ = resp.Body.Close()
+		return rec.count() == 1
+	}))
+	assert.Equal(t, "scan", rec.snapshot()[0]["task"])
 }
 
 func TestWebhook_BindsMappedAddr(t *testing.T) {

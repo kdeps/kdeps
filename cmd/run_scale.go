@@ -19,9 +19,12 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	stdhttp "net/http"
 	"net/http/httputil"
@@ -73,6 +76,9 @@ var runScaleFrontFn = runScaleFront
 type frontPort struct {
 	addr    string
 	webhook string
+	// tick is a schedule the front keeps: it has no front address; each tick
+	// wakes the worker and goes to the worker's tick webhook.
+	tick *listen.Tick
 }
 
 // scaleFrontPorts returns the addresses the front holds, or none when kdeps
@@ -104,6 +110,15 @@ func scaleFrontPorts(workflow *domain.Workflow, flags *RunFlags) ([]frontPort, e
 	}
 	for _, addr := range hooks {
 		ports = append(ports, frontPort{addr: addr, webhook: addr})
+	}
+	// Schedules come last: they hold no front address, so the indexes of
+	// the served ports stay the same.
+	ticks, err := listen.WakeSchedules(listenSpecs(workflow))
+	if err != nil {
+		return nil, err
+	}
+	for i := range ticks {
+		ports = append(ports, frontPort{tick: &ticks[i]})
 	}
 	return ports, nil
 }
@@ -203,6 +218,9 @@ func (f *scaleFront) serve(ctx context.Context) error {
 		}
 	}
 	for _, p := range f.ports {
+		if p.tick != nil {
+			continue
+		}
 		ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", p.addr)
 		if err != nil {
 			closeAll()
@@ -234,11 +252,19 @@ func (f *scaleFront) serve(ctx context.Context) error {
 	for i, ln := range lns {
 		names[i] = ln.Addr().String()
 	}
-	fmt.Fprintf(os.Stdout, "  ✓ Scale to zero on %s: the workflow stops after %s with no request\n",
-		strings.Join(names, ", "), f.idle)
-	fmt.Fprintln(os.Stdout, "  ✓ The next request after that starts it again")
+	where := ""
+	if len(names) > 0 {
+		where = " on " + strings.Join(names, ", ")
+	}
+	fmt.Fprintf(os.Stdout, "  ✓ Scale to zero%s: the workflow stops after %s with no request\n", where, f.idle)
+	fmt.Fprintln(os.Stdout, "  ✓ The next request or schedule tick after that starts it again")
 	fmt.Fprintln(os.Stdout, "\n✓ Server ready!")
 	go f.reapLoop(ctx)
+	for i, p := range f.ports {
+		if p.tick != nil {
+			go f.runTicks(ctx, i, *p.tick)
+		}
+	}
 	err = f.serveAll(ctx, lns)
 	f.stopWorker()
 	return err
@@ -316,29 +342,43 @@ func (f *scaleFront) release() {
 	f.mu.Unlock()
 }
 
-// boot starts the worker process and waits for its ports.
-func (f *scaleFront) boot(w *scaleWorker) {
+// workerPorts takes a free local port for each front port and returns the
+// worker env that binds them: the API port, the webhook map and the
+// schedule map.
+func (f *scaleFront) workerPorts(w *scaleWorker) ([]string, error) {
 	env := []string{
 		scaleDirectEnv + "=1",
 		"KDEPS_BIND_HOST=127.0.0.1",
 		"KDEPS_API_LISTEN=", // the worker's own kdeps API takes a free port
 	}
-	var hooks []string
+	var hooks, ticks []string
 	for _, p := range f.ports {
 		port, err := freeLocalPort(f.ctx)
 		if err != nil {
-			f.fail(w, err)
-			return
+			return nil, err
 		}
 		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 		w.addrs = append(w.addrs, addr)
-		if p.webhook == "" {
+		switch {
+		case p.tick != nil:
+			ticks = append(ticks, p.tick.ID+"="+addr)
+		case p.webhook == "":
 			env = append(env, "KDEPS_BIND_PORT="+strconv.Itoa(port))
-		} else {
+		default:
 			hooks = append(hooks, p.webhook+"="+addr)
 		}
 	}
-	env = append(env, listen.WebhookAddrsEnv+"="+strings.Join(hooks, ","), scaleStopAddrEnv+"=")
+	return append(env, listen.WebhookAddrsEnv+"="+strings.Join(hooks, ","),
+		listen.ScheduleAddrsEnv+"="+strings.Join(ticks, ","), scaleStopAddrEnv+"="), nil
+}
+
+// boot starts the worker process and waits for its ports.
+func (f *scaleFront) boot(w *scaleWorker) {
+	env, err := f.workerPorts(w)
+	if err != nil {
+		f.fail(w, err)
+		return
+	}
 	if f.stops != nil {
 		w.token = newStopToken()
 		f.stops.expect(w.token)
@@ -387,6 +427,47 @@ func (f *scaleFront) boot(w *scaleWorker) {
 	}
 	fmt.Fprintf(os.Stdout, "  ✓ The workflow started in %s\n", time.Since(start).Round(time.Millisecond))
 	close(w.ready)
+}
+
+// runTicks keeps the timer of a schedule. Each tick wakes the worker, when
+// it is stopped, and posts the tick event to the worker's tick webhook. The
+// worker queues the run; the run keeps the worker up until it ends.
+func (f *scaleFront) runTicks(ctx context.Context, i int, t listen.Tick) {
+	logger := slog.Default()
+	err := listen.RunSchedule(ctx, t, logger, func(ctx context.Context, ev listen.Event) error {
+		w, err := f.acquire(ctx)
+		defer f.release()
+		if err != nil {
+			return fmt.Errorf("wake the workflow: %w", err)
+		}
+		return postTick(ctx, w.addrs[i], ev)
+	})
+	if err != nil && ctx.Err() == nil {
+		logger.ErrorContext(ctx, "scale to zero: schedule stopped", "listener", t.ID, "err", err)
+	}
+}
+
+// postTick sends one tick event to a worker's tick webhook.
+func postTick(ctx context.Context, addr string, ev listen.Event) error {
+	body, err := json.Marshal(ev)
+	if err != nil {
+		return err
+	}
+	req, err := stdhttp.NewRequestWithContext(ctx, stdhttp.MethodPost, "http://"+addr+listen.TickPath,
+		bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := (&stdhttp.Client{Timeout: scaleHeaderTimeout}).Do(req)
+	if err != nil {
+		return fmt.Errorf("send the tick: %w", err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode >= stdhttp.StatusMultipleChoices {
+		return fmt.Errorf("send the tick: the worker answered %s", resp.Status)
+	}
+	return nil
 }
 
 // fail ends a start: waiting requests get err, the next request starts again.

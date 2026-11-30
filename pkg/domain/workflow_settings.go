@@ -300,9 +300,9 @@ func (w *WorkflowSettings) LocalWake() error {
 		return err
 	}
 	for i, spec := range w.Input.Listen {
-		if spec.Webhook == nil && spec.Listener == "" {
+		if spec.Webhook == nil && spec.Schedule == nil && spec.Listener == "" {
 			return fmt.Errorf("deploy.scale: listen[%d] cannot wake kdeps from zero; "+
-				"only a webhook can. Set deploy.scale.min and max to 1 or more", i)
+				"only a webhook or a schedule can. Set deploy.scale.min and max to 1 or more", i)
 		}
 	}
 	if w.HasDistinctWebPort() {
