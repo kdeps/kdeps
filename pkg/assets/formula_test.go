@@ -108,7 +108,7 @@ func TestWriteFormulas_Errors(t *testing.T) {
 
 func TestWriteFormulas_Dependencies(t *testing.T) {
 	withSource(t, fstest.MapFS{
-		"events/fold.yaml":     {Data: []byte("version: 1.0.0\nrequires:\n  actions/compact: \"\"\n")},
+		"events/fold.yaml":     {Data: []byte("version: 1.0.0\nrequires:\n  actions/compact: any\n")},
 		"actions/compact.yaml": {Data: []byte("version: 1.2.0\n")},
 	})
 	out := t.TempDir()
@@ -121,7 +121,7 @@ func TestWriteFormulas_Dependencies(t *testing.T) {
 
 	data, err := os.ReadFile(filepath.Join(dir, "kdeps-events-fold.yaml"))
 	require.NoError(t, err)
-	assert.Contains(t, string(data), "dependencies:\n  kdeps-actions-compact: \"\"\n")
+	assert.Contains(t, string(data), "dependencies:\n  kdeps-actions-compact: any\n")
 	data, err = os.ReadFile(filepath.Join(dir, "kdeps-actions-compact.yaml"))
 	require.NoError(t, err)
 	assert.NotContains(t, string(data), "dependencies")

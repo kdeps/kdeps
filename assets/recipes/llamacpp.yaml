@@ -1,7 +1,7 @@
 id: llamacpp
 name: llama.cpp server
 description: Official llama.cpp server image (OpenAI-compatible /v1) for GGUF
-version: 1.0.0
+version: 1.0.1
 
 api:
   port: 8000
@@ -30,7 +30,6 @@ engine:
 
 models:
   strategy: copy
-  default: ""
 
 resources:
   gpu: optional

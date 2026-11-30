@@ -16,7 +16,6 @@ interface:
       description: ISO-639-1 code
     - name: modelPath
       type: string
-      default: ""
       description: 'Absolute path to a GGML model file. Empty uses <models dir>/ggml-base.en.bin'
   # body is the transcribed text. A missing whisper-cli is an error. The HTTP envelope stays inside the call.
   output: "{{ output('call').body }}"

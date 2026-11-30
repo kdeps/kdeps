@@ -1,7 +1,8 @@
-version: 1.0.1
+version: 1.0.2
+kdeps: ">=3.10.0"
 # kdeps installs these with this event: the action it runs
 requires:
-  actions/cap: ""
+  actions/cap: any
 name: knowledge-extract-tokens
 # Knowledge extraction limit read by the knowledge vault. Turning the event off
 # keeps the default.

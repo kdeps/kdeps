@@ -8,7 +8,6 @@ interface:
   inputs:
     - name: db_path
       type: string
-      default: ""
       description: SQLite file. Empty uses KDEPS_SQL_DB_PATH
   output: "{{ output('call').body }}"
 resources:

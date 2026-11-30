@@ -309,7 +309,7 @@ func TestApplyAll_NotFoundIsSkipped(t *testing.T) {
 	c := publishedServer(t, map[string]map[string]string{
 		"tools/ok": {"1.0.0": "version: 1.0.0\n"},
 		"components/needs-gone": {
-			"1.0.0": "version: 1.0.0\nrequires:\n  tools/gone: \"\"\n",
+			"1.0.0": "version: 1.0.0\nrequires:\n  tools/gone: any\n",
 		},
 	}, nil)
 	idx, err := c.Index(t.Context())
@@ -336,7 +336,7 @@ func TestUpdate_InstallsRequiresFirst(t *testing.T) {
 		"presets/fast": {"1.0.0": "version: 1.0.0\nrequires:\n  events/compact: \">=1.1.0\"\n"},
 		"events/compact": {
 			"1.0.0": "version: 1.0.0\n",
-			"1.1.0": "version: 1.1.0\nrequires:\n  actions/run: \"\"\n",
+			"1.1.0": "version: 1.1.0\nrequires:\n  actions/run: any\n",
 		},
 		"actions/run":   {"1.0.0": "version: 1.0.0\n"},
 		"actions/other": {"1.0.0": "version: 1.0.0\n"},
@@ -440,7 +440,7 @@ func TestApplyAll_ReportsProgressForEachDownload(t *testing.T) {
 func TestApplyAll_RequirementFailureFailsDependent(t *testing.T) {
 	withSource(t, fstest.MapFS{})
 	c := publishedServer(t, map[string]map[string]string{
-		"presets/fast":   {"1.0.0": "version: 1.0.0\nrequires:\n  events/compact: \"\"\n"},
+		"presets/fast":   {"1.0.0": "version: 1.0.0\nrequires:\n  events/compact: any\n"},
 		"events/compact": {"1.0.0": "version: 1.0.0\n"},
 	}, nil)
 	idx, err := c.Index(t.Context())
@@ -465,7 +465,7 @@ func TestApplyAll_RequirementFailureFailsDependent(t *testing.T) {
 func TestUpdate_RemovedRequirementIsRestored(t *testing.T) {
 	withSource(t, fstest.MapFS{"events/compact.yaml": {Data: []byte("version: 1.0.0\n")}})
 	c := publishedServer(t, map[string]map[string]string{
-		"presets/fast":   {"1.0.0": "version: 1.0.0\nrequires:\n  events/compact: \"\"\n"},
+		"presets/fast":   {"1.0.0": "version: 1.0.0\nrequires:\n  events/compact: any\n"},
 		"events/compact": {"1.0.0": "version: 1.0.0\n"},
 	}, nil)
 	root := t.TempDir()

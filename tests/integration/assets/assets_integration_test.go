@@ -42,7 +42,7 @@ func TestRecipes_DownloadedAndRemovedItemsReachTheCatalog(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, items)
 	for _, it := range items {
-		assert.Equal(t, "1.0.0", it.BaseVersion, it.ID)
+		assert.NotEmpty(t, it.BaseVersion, it.ID)
 		assert.False(t, it.Downloaded)
 	}
 

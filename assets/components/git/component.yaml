@@ -12,23 +12,18 @@ interface:
       description: status, diff, log, show, branch, remote, add, commit, checkout, init, clone, push or pull
     - name: workingDir
       type: string
-      default: ""
       description: Repository directory (clone - the target directory); default the current directory
     - name: paths
       type: string
-      default: ""
       description: Space-separated paths for add, checkout, diff, log (add defaults to .)
     - name: message
       type: string
-      default: ""
       description: Commit message (commit)
     - name: branch
       type: string
-      default: ""
       description: Branch for checkout, push, pull
     - name: url
       type: string
-      default: ""
       description: Repository URL (clone)
     - name: remote
       type: string
@@ -36,7 +31,6 @@ interface:
       description: Remote for push and pull
     - name: args
       type: string
-      default: ""
       description: Extra space-separated git arguments (show)
     - name: maxCount
       type: integer

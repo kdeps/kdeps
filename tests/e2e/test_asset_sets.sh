@@ -106,9 +106,9 @@ write("harness/e2e-marker.yaml", "version: 1.0.0\nname: e2e-marker\nkind: preamb
       "body: |-\n  <e2e>E2E-HARNESS-MARKER</e2e>\n")
 write("actions/e2e_marker_action.yaml", "version: 1.0.0\nname: e2e_marker_action\nkind: rounds\n"
       "description: E2E-ACTION-MARKER\n")
-write("events/e2e-marker.yaml", "version: 1.0.0\nrequires:\n  actions/e2e_marker_action: \"\"\n"
+write("events/e2e-marker.yaml", "version: 1.0.0\nrequires:\n  actions/e2e_marker_action: any\n"
       "name: e2e-marker\non:\n  rounds: 77\nrun: e2e_marker_action\n")
-write("presets/e2e-preset.yaml", "version: 1.0.0\nrequires:\n  events/e2e-marker: \"\"\n"
+write("presets/e2e-preset.yaml", "version: 1.0.0\nrequires:\n  events/e2e-marker: any\n"
       "name: e2e-preset\ndescription: E2E-PRESET-MARKER\nevents:\n"
       "  - name: e2e-marker\n    on:\n      rounds: 55\n    run: e2e_marker_action\n")
 s = bump("tools/read_file.yaml")
@@ -136,7 +136,7 @@ bump("schemas/v1/template.yaml")
 schema = json.load(open(p("schemas", "v1", "workflow.json")))
 schema["properties"]["metadata"]["required"] = ["name", "targetActionId", "description"]
 json.dump(schema, open(p("schemas", "v1", "workflow.json"), "w"), indent=2)
-write("components/e2e-echo/template.yaml", "version: 1.0.0\nrequires:\n  schemas/v1: \"\"\n")
+write("components/e2e-echo/template.yaml", "version: 1.0.0\nrequires:\n  schemas/v1: any\n")
 write("components/e2e-echo/component.yaml", "apiVersion: kdeps.io/v1\nkind: Component\nmetadata:\n"
       "  name: e2e-echo\n  version: \"1.0.0\"\n  description: E2E component\nresources:\n"
       "  - name: Echo\n    actionId: e2eEcho\n    apiResponse:\n      success: true\n"

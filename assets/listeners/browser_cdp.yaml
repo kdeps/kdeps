@@ -1,8 +1,8 @@
-version: 1.0.0
-kdeps: ">=3.6.0"
+version: 1.0.1
+kdeps: ">=3.10.0"
 description: 'Tab events from a running Chrome over the DevTools Protocol: runs the workflow once each time a tab opens or its URL or title changes. The event is the tab: input(''url''), input(''title''), input(''targetId''), input(''type''). Start Chrome with --remote-debugging-port=9222, or set KDEPS_BROWSER_CDP_URL. Drive a page with the browser component.'
 requires:
-  tools/browser_cdp_open: ""
+  tools/browser_cdp_open: any
 websocket:
   # /json/version hands out the browser's websocket URL; it changes when Chrome restarts.
   open:

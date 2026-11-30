@@ -1,7 +1,7 @@
 id: localai
 name: LocalAI
 description: LocalAI drop-in OpenAI-compatible API (CPU/GPU images)
-version: 1.0.0
+version: 1.0.1
 
 api:
   port: 8000
@@ -28,7 +28,6 @@ engine:
 
 models:
   strategy: pull
-  default: ""
 
 resources:
   gpu: optional

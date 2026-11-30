@@ -1,5 +1,6 @@
-version: 1.0.2
+version: 1.0.3
+kdeps: ">=3.10.0"
 # kdeps installs these with this component: its schema and the kdeps API tool it calls
 requires:
-  schemas/v1: ""
-  tools/sql_describe_table: ""
+  schemas/v1: any
+  tools/sql_describe_table: any
