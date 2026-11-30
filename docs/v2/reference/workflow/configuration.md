@@ -158,7 +158,7 @@ deploy:
 
 ## Scale
 
-`scale` sets how many copies of the workflow run: one machine (`kdeps run`) or a cluster (`kdeps export k8s`). With no `scale`, a workflow that one HTTP port can wake scales to zero. Any other workflow keeps one copy up. A workflow with a webhook listener scales to zero on one machine only when you set `min: 0`.
+`scale` sets how many copies of the workflow run: one machine (`kdeps run`) or a cluster (`kdeps export k8s`). With no `scale`, a workflow that one HTTP port can wake scales to zero. Any other workflow keeps one copy up. A workflow with a webhook or schedule listener scales to zero on one machine only when you set `min: 0`.
 
 ```yaml
 # workflow.yaml
@@ -172,7 +172,7 @@ deploy:
 
 On one machine, `kdeps run` holds the port and starts the workflow once in a worker process. kdeps sends each request to the worker. After `idle` with no request and no run in progress, kdeps stops the worker. A run in progress is a request, a webhook run that answered `202`, or an event in a listener queue. A long job (an agent loop that commits at the end of its last round) finishes before the stop, and `idle` counts from its end. The local model server stays up, so the next worker uses the loaded model. When `kdeps run` stops, in any way, the model server stops 10s later (see [Server lifetime](/reference/start/local-models#server-lifetime)).
 
-A `webhook` listener wakes the workflow too: `kdeps run` holds the webhook address as well. A webhook answers `202` and runs after. The idle stop waits for those runs. Only a stop of `kdeps run` itself (Ctrl+C, SIGTERM) limits them to 60s (`listen.drain` in the defaults asset).
+A `webhook` listener wakes the workflow too: `kdeps run` holds the webhook address as well. A `schedule` listener wakes it at each tick: `kdeps run` keeps the timer, so a workflow can sleep all week and run on Monday. A webhook answers `202` and runs after. The idle stop waits for those runs. Only a stop of `kdeps run` itself (Ctrl+C, SIGTERM) limits them to 60s (`listen.drain` in the defaults asset).
 
 ```yaml
 # workflow.yaml: a WhatsApp agent that runs only while messages come in
@@ -197,7 +197,7 @@ A cold start takes about 0.7s on a laptop. The model loads once, on the first re
 request -> kdeps run (holds the port) -> worker (starts on demand, stops after idle)
 ```
 
-`min: 0` needs a request to wake on. `kdeps validate` fails, and names the cause, when the workflow has no `apiServer`, `webServer` or webhook, two server ports, or a listener that is not a webhook (file, fifo, poll, websocket). `kdeps run` checks a `listener:` asset when it starts.
+`min: 0` needs a request to wake on. `kdeps validate` fails, and names the cause, when the workflow has no `apiServer`, `webServer`, webhook or schedule, two server ports, or a listener that cannot wake it (file, fifo, poll, websocket). `kdeps run` checks a `listener:` asset when it starts.
 
 See [Scale to zero](/reference/deploy/kubernetes#scale-to-zero) for the Kubernetes output of each setting and the cluster it needs.
 

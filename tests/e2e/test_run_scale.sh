@@ -16,7 +16,8 @@
 # E2E: kdeps run scales a workflow to zero on one machine. The front holds
 # the port, stops the workflow after deploy.scale.idle, and the next request
 # starts it again within the cold start budget. A webhook listener wakes it
-# too, and a stop finishes the events that got a 202. A fixed count serves
+# too, and a stop finishes the events that got a 202. A schedule wakes it at
+# each tick. A fixed count serves
 # directly. kdeps validate rejects
 # scale.min 0 when no request can wake the workflow.
 
@@ -83,12 +84,14 @@ V_DIR=$(mktemp -d)
 H_DIR=$(mktemp -d)
 M_DIR=$(mktemp -d)
 J_DIR=$(mktemp -d)
+S_DIR=$(mktemp -d)
+S_PID=""
 Z_PID=""
 F_PID=""
 H_PID=""
 M_PID=""
 J_PID=""
-trap 'kill $Z_PID $F_PID $H_PID $M_PID $J_PID 2>/dev/null; rm -rf "$Z_DIR" "$F_DIR" "$V_DIR" "$H_DIR" "$M_DIR" "$J_DIR"' EXIT
+trap 'kill $Z_PID $F_PID $H_PID $M_PID $J_PID $S_PID 2>/dev/null; rm -rf "$Z_DIR" "$F_DIR" "$V_DIR" "$H_DIR" "$M_DIR" "$J_DIR" "$S_DIR"' EXIT
 
 # Scale to zero: start, idle stop, wake again.
 write_scale_wf "$Z_DIR" "  scale:
@@ -372,6 +375,54 @@ else
     fail_server_startup "Run scale - the model front failed to start" "$M_DIR/log"
 fi
 restore_llm_override
+
+# A schedule wakes the workflow from zero. Ticks come every 4s and idle is
+# 1s, so the worker stops between ticks: the front keeps the timer and each
+# tick starts the worker again.
+mkdir -p "$S_DIR/resources"
+cat > "$S_DIR/workflow.yaml" <<'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: scale-schedule-e2e
+  version: "1.0.0"
+  targetActionId: tick
+deploy:
+  input:
+    listen:
+      - id: tick
+        schedule:
+          every: 4s
+          event: {task: scan}
+  scale:
+    min: 0
+    max: 1
+    idle: 1s
+EOF
+cat > "$S_DIR/resources/tick.yaml" <<'EOF'
+actionId: tick
+name: Tick
+apiResponse:
+  success: true
+  response:
+    task: "{{ input('task') }}"
+EOF
+"$KDEPS_BIN" run "$S_DIR/workflow.yaml" > "$S_DIR/log" 2>&1 &
+S_PID=$!
+if wait_log "$S_DIR/log" 'Scale to zero:' 1 30; then
+    if wait_log "$S_DIR/log" '\[listen tick\] {"task":"scan"}' 2 30 \
+        && [ "$(grep -c 'Starting the workflow on' "$S_DIR/log")" -ge 3 ] \
+        && wait_log "$S_DIR/log" 'No request for 1s: stopping the workflow' 2 5; then
+        test_passed "Run scale - a schedule wakes the stopped workflow at each tick"
+    else
+        test_failed "Run scale - a schedule wakes the stopped workflow at each tick" "$(tail -30 "$S_DIR/log")"
+    fi
+else
+    fail_server_startup "Run scale - the schedule front failed to start" "$S_DIR/log"
+fi
+kill "$S_PID" 2>/dev/null
+wait "$S_PID" 2>/dev/null
+S_PID=""
 
 # kdeps validate rejects scale.min 0 with no HTTP server.
 mkdir -p "$V_DIR/resources"

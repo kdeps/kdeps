@@ -106,6 +106,8 @@ func TestWorkflowSettings_LocalWake(t *testing.T) {
 	require.NoError(t, (&domain.WorkflowSettings{APIServer: api, Input: listen(hook)}).LocalWake())
 	asset := &domain.WorkflowSettings{Input: listen(domain.ListenSpec{Listener: "whatsapp_webhook"})}
 	require.NoError(t, asset.LocalWake(), "a listener asset is checked when kdeps run starts")
+	sched := domain.ListenSpec{Schedule: &domain.ListenScheduleSpec{Every: "1h"}}
+	require.NoError(t, (&domain.WorkflowSettings{Input: listen(sched)}).LocalWake(), "a schedule wakes it by its timer")
 	err := (&domain.WorkflowSettings{Input: listen(hook, domain.ListenSpec{File: &domain.ListenFileSpec{Path: "x"}})}).LocalWake()
 	require.ErrorContains(t, err, "listen[1] cannot wake kdeps from zero")
 	err = (&domain.WorkflowSettings{

@@ -124,7 +124,7 @@ When the target is a `chat` with `loop:`, each line goes to that chat as the pro
 
 `listen:` starts one workflow run for each event. The event is the run's input. `kdeps run` keeps running until you stop it. With `apiServer:` or `webServer:`, the listeners run next to the server.
 
-When kdeps stops, the listeners take no new event. The queued and running events get 60s to finish (`listen.drain` in the defaults asset). A second Ctrl+C stops kdeps at once. A webhook can wake a stopped workflow: see [Scale](/reference/workflow/configuration#scale).
+When kdeps stops, the listeners take no new event. The queued and running events get 60s to finish (`listen.drain` in the defaults asset). A second Ctrl+C stops kdeps at once. A webhook or a schedule can wake a stopped workflow: see [Scale](/reference/workflow/configuration#scale).
 
 ```d2
 direction: right
@@ -317,7 +317,7 @@ verify:                                                                         
 
 </div>
 
-A `schedule` tick that comes while a run is busy waits in the queue, and runs after it. kdeps does not run the ticks it missed while it was stopped. A schedule cannot wake a workflow that scaled to zero: set `deploy.scale.min: 1`.
+A `schedule` tick that comes while a run is busy waits in the queue, and runs after it. kdeps does not run the ticks it missed while it was stopped. With `deploy.scale.min: 0`, `kdeps run` keeps the timer and each tick starts the stopped workflow.
 
 kdeps saves the read position of a `file` listener and the cursor of a `poll` listener under `~/.kdeps/projects/`, never in the project. A restart goes on after the last event that ran. Each finished run prints `[listen ID] RESULT`; a failed run prints the error, and the listener goes on.
 

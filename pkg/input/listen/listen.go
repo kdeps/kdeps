@@ -129,7 +129,7 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 		if err != nil {
 			return err
 		}
-		resolved[i] = full
+		resolved[i] = tickWebhook(full, ID(spec, i))
 	}
 	store, err := openIdempotency(resolved, opts.ProjectDir)
 	if err != nil {
