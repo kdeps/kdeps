@@ -247,8 +247,12 @@ func publishItem(out string, idx Index, id string, data []byte, commit string, n
 		if s, n, sErr := SplitID(req); sErr != nil || n == "" || !slices.Contains(Sets, s) {
 			return "", fmt.Errorf("%s: requires %q: not an item id (<set>/<name>)", id, req)
 		}
-		if !inRange(rng, strings.TrimPrefix(strings.TrimSpace(rng), ">=")) { // only ">=X.Y.Z" admits its own bound
-			return "", fmt.Errorf("%s: requires %s %q: the range must be >=X.Y.Z", id, req, rng)
+		if strings.TrimSpace(rng) == "" {
+			return "", fmt.Errorf("%s: requires %s: empty range; write %q or >=X.Y.Z", id, req, AnyVersion)
+		}
+		// Only "any" and ">=X.Y.Z" admit their own bound.
+		if !inRange(rng, strings.TrimPrefix(strings.TrimSpace(rng), ">=")) {
+			return "", fmt.Errorf("%s: requires %s %q: the range must be %s or >=X.Y.Z", id, req, rng, AnyVersion)
 		}
 	}
 	sum := Sum(data)
@@ -308,7 +312,10 @@ func checkRequires(idx Index, published []string) []error {
 			if !slices.ContainsFunc(idx.Items[req].Versions, func(d IndexVersion) bool {
 				return inRange(v.Requires[req], d.Version)
 			}) {
-				want := strings.TrimSpace(req + " " + v.Requires[req])
+				want := req
+				if rng := strings.TrimSpace(v.Requires[req]); rng != "" && rng != AnyVersion {
+					want += " " + rng
+				}
 				errs = append(errs, fmt.Errorf("%s: requires %s, which is not published", p, want))
 			}
 		}

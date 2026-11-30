@@ -1,7 +1,8 @@
-version: 1.0.5
+version: 1.0.6
+kdeps: ">=3.10.0"
 # kdeps installs these with this event: the action it runs
 requires:
-  actions/cap: ""
+  actions/cap: any
 name: memory-chain-max
 # This event has no "on:" trigger block -- "items" below is a plain count
 # that always applies, unlike a trigger which fires only once crossed. An

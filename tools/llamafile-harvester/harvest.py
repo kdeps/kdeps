@@ -333,6 +333,8 @@ def make_entry(alias, v, note=""):
 
 
 def yaml_entry_lines(entry):
+    # No pipeline_tag line when HuggingFace has no tag: an empty value means nothing.
+    tag = [f"    pipeline_tag: {yaml_str(entry['pipeline_tag'])}"] if entry["pipeline_tag"] else []
     return [
         f"  - alias: {yaml_str(entry['alias'])}",
         f"    description: {yaml_str(entry['description'])}",
@@ -342,7 +344,7 @@ def yaml_entry_lines(entry):
         f"    llama_version: {yaml_str(entry['llama_version'])}",
         f"    params: {yaml_str(entry['params'])}",
         f"    downloads: {entry['downloads']}",
-        f"    pipeline_tag: {yaml_str(entry['pipeline_tag'])}",
+        *tag,
         f"    filename: {yaml_str(entry['filename'])}",
         f"    repo: {yaml_str(entry['repo'])}",
         "",

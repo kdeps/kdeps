@@ -1,6 +1,7 @@
-version: 1.0.3
+version: 1.0.4
+kdeps: ">=3.10.0"
 # kdeps installs these with this component: its schema and the kdeps
 # API tool it calls (array/object inputs)
 requires:
   schemas/v1: ">=1.0.4"
-  tools/sql_ops: ""
+  tools/sql_ops: any

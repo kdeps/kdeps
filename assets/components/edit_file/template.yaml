@@ -1,5 +1,6 @@
-version: 2.0.1
+version: 2.0.2
+kdeps: ">=3.10.0"
 # kdeps installs these with this component: its schema and the kdeps API tool it calls
 requires:
-  schemas/v1: ""
-  tools/edit_file: ""
+  schemas/v1: any
+  tools/edit_file: any

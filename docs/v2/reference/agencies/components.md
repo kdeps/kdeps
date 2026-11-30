@@ -75,12 +75,11 @@ resources:
 An input whose value names a connection in `~/.kdeps/config.yaml` declares its kind with `connection:` (`search`, `sql`, `http`). `kdeps run` then asks for a missing connection before the workflow starts, as it does for a resource's `connectionName`:
 
 ```yaml
-# components/web_search/component.yaml (interface, abridged)
+# components/my-search/component.yaml (interface, abridged)
 interface:
   inputs:
     - name: connectionName
-      type: string
-      default: ""
+      type: string         # no required: true, so optional; a missing value reads as ""
       connection: search   # with: {connectionName: brave} -> search_connections.brave must exist
 ```
 
@@ -112,12 +111,14 @@ setup:
 A shipped component lists what it needs from other asset sets under `requires:` in its asset header (`template.yaml`, next to `component.yaml`). As a result, `kdeps upgrade components/<name>` installs those first. Every shipped component calls kdeps API tools, so it requires each tool asset it calls:
 
 ```yaml
-# components/web_search/template.yaml (as shipped)
-version: 1.0.3
+# components/my-search/template.yaml
+version: 1.0.0
 requires:
-  schemas/v1: ">=1.0.3"   # the schema that accepts connection: on an input
-  tools/http_request: ""  # the kdeps API tool this component calls
+  schemas/v1: ">=1.0.3"    # the schema that accepts connection: on an input
+  tools/http_request: any  # the kdeps API tool this component calls; any version
 ```
+
+A range is `any` or `>=X.Y.Z`. An empty range (`""`) fails at publish.
 
 Components cannot contain `deploy` (no server modes, port bindings) - they are purely resource bundles.
 

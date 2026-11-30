@@ -1,7 +1,8 @@
-version: 1.0.1
+version: 1.0.2
+kdeps: ">=3.10.0"
 # kdeps installs these with this event: the action it runs
 requires:
-  actions/cap: ""
+  actions/cap: any
 name: memory-focus-min-word
 # The shortest prompt word that counts when a prompt is matched to memory.
 # Turning the event off keeps the default.

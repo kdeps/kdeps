@@ -12,19 +12,15 @@ interface:
       description: read, write, patch, list, delete, exists, mkdir, copy, move or append
     - name: path
       type: string
-      default: ""
       description: Target file or directory (the destination for copy and move); relative paths resolve against the working directory
     - name: source
       type: string
-      default: ""
       description: Source path for copy and move
     - name: content
       type: string
-      default: ""
       description: Text to write or append
     - name: patch
       type: string
-      default: ""
       description: Unified diff applied by patch
     - name: encoding
       type: string
@@ -32,7 +28,6 @@ interface:
       description: read output encoding, text or base64
     - name: pattern
       type: string
-      default: ""
       description: Glob on entry names for list (e.g. *.go)
     - name: recursive
       type: boolean
@@ -48,7 +43,6 @@ interface:
       description: Report what a changing operation would do without doing it
     - name: mode
       type: string
-      default: ""
       description: Octal permissions for write (default 0644) and mkdir (default 0755)
     - name: appendNewline
       type: boolean

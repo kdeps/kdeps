@@ -89,7 +89,7 @@ type Header struct {
 	// ">=2.59.0". Empty means any.
 	Kdeps string `yaml:"kdeps,omitempty" json:"kdeps,omitempty"`
 	// Requires maps each item this one needs ("<set>/<name>") to the versions
-	// it accepts (">=X.Y.Z", or "" for any). kdeps upgrade installs them with it.
+	// it accepts (">=X.Y.Z", or AnyVersion). kdeps upgrade installs them with it.
 	Requires map[string]string `yaml:"requires,omitempty" json:"requires,omitempty"`
 }
 
@@ -327,7 +327,9 @@ func compatibleWith(rng, current string) bool {
 // inRange reports whether version v is in rng (">=X.Y.Z", or "" for any).
 func inRange(rng, v string) bool {
 	rng = strings.TrimSpace(rng)
-	if rng == "" {
+	// An empty range is an omitted kdeps header, or a requires entry that an
+	// older version published.
+	if rng == "" || rng == AnyVersion {
 		return true
 	}
 	minVer, ok := strings.CutPrefix(rng, ">=")
@@ -340,6 +342,9 @@ func inRange(rng, v string) bool {
 	}
 	return semver.Compare(cur, low) >= 0
 }
+
+// AnyVersion is the requires range that accepts every version.
+const AnyVersion = "any"
 
 func canonical(v string) string { return "v" + strings.TrimPrefix(v, "v") }
 

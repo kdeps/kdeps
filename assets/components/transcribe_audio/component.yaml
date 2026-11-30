@@ -20,7 +20,6 @@ interface:
       description: Transcription model (groq uses whisper-large-v3)
     - name: language
       type: string
-      default: ""
       description: ISO-639-1 code, e.g. en; empty = auto-detect
     - name: baseURL
       type: string
