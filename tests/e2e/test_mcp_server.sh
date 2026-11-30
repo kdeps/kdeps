@@ -1,0 +1,120 @@
+#!/bin/bash
+# Copyright 2026 Kdeps, KvK 94834768
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+# E2E: apiServer.mcp serves each POST route as an MCP tool on /mcp. An MCP
+# client lists the tools and calls one; the call runs the workflow. The API
+# auth token guards the path.
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/common.sh"
+
+echo "Testing apiServer.mcp..."
+
+if ! command -v python3 > /dev/null 2>&1; then
+    test_skipped "mcp server - python3 not on PATH"
+    exit 0
+fi
+
+MS_DIR=$(mktemp -d)
+MS_PID=""
+trap 'kill $MS_PID 2>/dev/null; rm -rf "$MS_DIR"' EXIT
+PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
+mkdir -p "$MS_DIR/resources"
+cat > "$MS_DIR/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: triage
+  version: "1.0.0"
+  description: Triage a support ticket
+  targetActionId: reply
+deploy:
+  apiServer:
+    hostIp: 127.0.0.1
+    portNum: ${PORT}
+    routes:
+      - path: /triage
+        methods: [POST]
+        description: Give a support ticket a priority
+    mcp: {}
+  scale: {min: 1, max: 1}
+YAML
+cat > "$MS_DIR/resources/reply.yaml" <<'YAML'
+actionId: reply
+name: Reply
+validations:
+  required: [ticket]
+  rules:
+    - {field: ticket, type: string}
+apiResponse:
+  success: true
+  response:
+    priority: high
+    ticket: "{{ input('ticket') }}"
+YAML
+
+(cd "$MS_DIR" && "$KDEPS_BIN" run workflow.yaml > "$MS_DIR/run.log" 2>&1) &
+MS_PID=$!
+UP=""
+for _ in $(seq 1 100); do
+    curl -s -o /dev/null --max-time 1 "http://127.0.0.1:${PORT}/health" && UP=1 && break
+    sleep 0.2
+done
+if [ -z "$UP" ]; then
+    test_failed "mcp server - kdeps run starts" "$(tail -20 "$MS_DIR/run.log")"
+    exit 0
+fi
+rpc() { # body -> answer; common.sh adds the API token for localhost
+    curl -s --max-time 60 -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+        -X POST --data "$1" "http://127.0.0.1:${PORT}/mcp"
+}
+field() { python3 -c "import json,sys;d=json.load(sys.stdin);print(eval(sys.argv[1]))" "$1" 2>/dev/null; }
+
+OUT=$(rpc '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"e2e","version":"1"}}}')
+if [ "$(echo "$OUT" | field 'd["result"]["serverInfo"]["name"]')" = "triage" ] \
+    && [ "$(echo "$OUT" | field '"tools" in d["result"]["capabilities"]')" = "True" ]; then
+    test_passed "mcp server - initialize names the workflow and offers tools"
+else
+    test_failed "mcp server - initialize" "$OUT"
+fi
+
+OUT=$(rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
+if [ "$(echo "$OUT" | field 'd["result"]["tools"][0]["name"]')" = "triage" ] \
+    && [ "$(echo "$OUT" | field 'd["result"]["tools"][0]["inputSchema"]["required"]')" = "['ticket']" ] \
+    && [ "$(echo "$OUT" | field 'd["result"]["tools"][0]["description"]')" = "Give a support ticket a priority" ]; then
+    test_passed "mcp server - tools/list has one tool per POST route, with its input schema"
+else
+    test_failed "mcp server - tools/list" "$OUT"
+fi
+
+OUT=$(rpc '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"triage","arguments":{"ticket":"T-42"}}}')
+if [ "$(echo "$OUT" | field 'd["result"]["structuredContent"]["ticket"]')" = "T-42" ] \
+    && [ "$(echo "$OUT" | field 'd["result"]["isError"]')" = "False" ]; then
+    test_passed "mcp server - tools/call runs the workflow and returns its result"
+else
+    test_failed "mcp server - tools/call" "$OUT $(tail -10 "$MS_DIR/run.log")"
+fi
+
+CODE=$(command curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST \
+    --data '{"jsonrpc":"2.0","id":4,"method":"tools/list"}' "http://127.0.0.1:${PORT}/mcp")
+if [ "$CODE" = "401" ]; then
+    test_passed "mcp server - /mcp needs the API auth token"
+else
+    test_failed "mcp server - auth" "code $CODE"
+fi
+
+echo ""
+echo "mcp server E2E tests complete."

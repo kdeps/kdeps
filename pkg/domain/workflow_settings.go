@@ -345,6 +345,27 @@ type APIServerConfig struct {
 	MaxConcurrent  int              `yaml:"maxConcurrent,omitempty"`
 	// Idempotency answers a repeated Idempotency-Key with the first result.
 	Idempotency *IdempotencyConfig `yaml:"idempotency,omitempty"`
+	// MCP serves the routes as MCP tools on one path (Streamable HTTP).
+	MCP *MCPServerConfig `yaml:"mcp,omitempty"`
+}
+
+// DefaultMCPPath is the path an MCP client posts to.
+const DefaultMCPPath = "/mcp"
+
+// MCPServerConfig makes the API server an MCP server: each route that takes
+// POST is one tool, and a tools/call runs the workflow as a POST to that
+// route with the arguments as the body.
+type MCPServerConfig struct {
+	// Path is where MCP clients post JSON-RPC. Default /mcp.
+	Path string `yaml:"path,omitempty" json:"path,omitempty"`
+}
+
+// PathOrDefault returns Path, or /mcp.
+func (c *MCPServerConfig) PathOrDefault() string {
+	if c.Path == "" {
+		return DefaultMCPPath
+	}
+	return c.Path
 }
 
 // DefaultIdempotencyHeader is the request header that holds an API key.
@@ -387,6 +408,9 @@ func (c *IdempotencyConfig) TTLDuration() (time.Duration, error) {
 type Route struct {
 	Path    string   `yaml:"path"`
 	Methods []string `yaml:"methods"`
+	// Description says what the route does; an MCP client shows it for the
+	// route's tool. Default: the workflow description.
+	Description string `yaml:"description,omitempty"`
 	// Public exempts the route from API auth. For browser-facing apps in
 	// merged API+Web mode: a static frontend cannot hold a bearer token
 	// (anything shipped in JS is public), so demo/same-app endpoints opt

@@ -33,6 +33,11 @@ func (s *Server) registerWorkflowAPIRoutes() {
 			s.registerAPIServerRoute(route.Path, method)
 		}
 	}
+	if mcp := s.Workflow.Settings.APIServer.MCP; mcp != nil {
+		for _, method := range []string{stdhttp.MethodPost, stdhttp.MethodGet, stdhttp.MethodDelete} {
+			registerRouterMethod(s.Router, method, mcp.PathOrDefault(), s.HandleMCP)
+		}
+	}
 }
 
 func applyInboundSessionID(r *stdhttp.Request, reqCtx *RequestContext) {

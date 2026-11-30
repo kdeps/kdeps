@@ -1405,3 +1405,20 @@ func TestWorkflowValidator_ValidateChatConfig_MCPTool(t *testing.T) {
 	require.ErrorContains(t, v.ValidateChatConfig(chat(&domain.MCPConfig{Server: "npx", URL: "https://h/mcp"})),
 		"chat.tools[0] t")
 }
+
+func TestWorkflowValidator_ValidateAPIServerSettings_MCP(t *testing.T) {
+	v := validator.NewWorkflowValidator(nil)
+	api := func(mcp *domain.MCPServerConfig, routes ...domain.Route) *domain.APIServerConfig {
+		return &domain.APIServerConfig{Routes: routes, MCP: mcp}
+	}
+	post := domain.Route{Path: "/run", Methods: []string{"POST"}}
+	require.NoError(t, v.ValidateAPIServerSettings(api(&domain.MCPServerConfig{}, post)))
+	require.NoError(t, v.ValidateAPIServerSettings(api(&domain.MCPServerConfig{Path: "/tools"}, post)))
+	require.ErrorContains(t, v.ValidateAPIServerSettings(api(&domain.MCPServerConfig{Path: "mcp"}, post)),
+		"must start with /")
+	require.ErrorContains(t, v.ValidateAPIServerSettings(api(&domain.MCPServerConfig{Path: "/run"}, post)),
+		"is also a route")
+	require.ErrorContains(t, v.ValidateAPIServerSettings(api(&domain.MCPServerConfig{},
+		domain.Route{Path: "/q", Methods: []string{"GET"}})), "no route takes POST")
+	assert.Equal(t, "/mcp", (&domain.MCPServerConfig{}).PathOrDefault())
+}

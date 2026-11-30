@@ -14,6 +14,7 @@ This sets how a run gets its input. `interactive` is one of the three sources.
 | `api` | Valid source name. Does not open a port. |
 | `file` | File content from stdin, env var, or configured path (single-shot) |
 | `interactive` | A terminal prompt: each line you type runs the workflow |
+| `apiServer.mcp` | MCP server: each POST route is a tool that an MCP client calls |
 | `listen:` | Listeners: one run for each new line in a file or a named pipe, each item a polled tool returns, each webhook POST, or each websocket message a rule emits |
 
 An HTTP server starts only when you set `apiServer:` under `settings:`. If you do not set `portNum`, it listens on port 16395. If you do not set `input:`, that server does not start. With no `apiServer`, no `webServer`, no file source and no `listen:`, `kdeps run` runs the workflow one time and stops.
@@ -36,6 +37,31 @@ deploy:
 Requests are JSON and routed to resources by `targetActionId:` under the workflow's `metadata:`.
 
 Use `validations.methods` and `validations.routes` in individual resources to scope them to specific routes.
+
+### MCP server
+
+`apiServer.mcp` makes the workflow an MCP server for an MCP client (Claude Desktop, an IDE, another agent). Each route that takes `POST` is one tool. A `tools/call` runs the workflow as a `POST` to that route, with the arguments as the body.
+
+```yaml
+# workflow.yaml
+deploy:
+  apiServer:
+    routes:
+      - path: /triage
+        methods: [POST]
+        description: Give a support ticket a priority   # the tool description; default metadata.description
+    mcp:
+      path: /mcp       # default; the client posts JSON-RPC here (Streamable HTTP)
+```
+
+| MCP | kdeps |
+|---|---|
+| tool name | the route path with `/` as `_` (`/v1/triage` is `v1_triage`) |
+| `inputSchema` | `validations.rules` (field types) and `validations.required` of the resources on the route; other fields are allowed |
+| `tools/call` result | the run result as JSON text, and as `structuredContent` when it is an object |
+| a failed run | a tool result with `isError: true` and the error text |
+
+The path is behind the API auth token, `rateLimit`, `maxConcurrent` and idempotency keys, like the routes. A stopped workflow wakes on a call. kdeps answers each request with JSON and keeps no session.
 
 ## File source
 
