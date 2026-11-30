@@ -19,16 +19,17 @@
 package llm
 
 import (
+	"context"
 	"log/slog"
 	stdhttp "net/http"
 	"sync"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
-	mcpclient "github.com/kdeps/kdeps/v3/pkg/tools/mcp"
 )
 
 // toolExecutorInterface defines the interface for tool execution (to avoid import cycle).
@@ -65,7 +66,9 @@ var storeToolArgumentSet func(ctx *executor.ExecutionContext, key string, value 
 var executeToolCallsErrInjector func() error
 
 //nolint:gochecknoglobals // test-replaceable
-var mcpExecuteToolFunc = mcpclient.ExecuteTool
+var mcpCallTool = func(ctx context.Context, args map[string]any) (string, error) {
+	return api.CallTool(ctx, "mcp_call", args)
+}
 
 //nolint:gochecknoglobals // test-replaceable
 var ensureModelForTest func(*ModelManager, *domain.ChatConfig) error

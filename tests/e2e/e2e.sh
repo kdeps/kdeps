@@ -165,6 +165,7 @@ scenario test_secret.sh
 scenario test_connectors.sh
 scenario test_listen.sh
 scenario test_idempotency.sh
+scenario test_mcp_connector.sh
 scenario test_features_browser.sh
 scenario test_assets.sh
 scenario test_asset_profiles.sh

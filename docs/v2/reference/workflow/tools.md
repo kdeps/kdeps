@@ -101,7 +101,7 @@ chat:
 
 ## External MCP tools
 
-Use `mcp:` instead of `script:` to call a tool on an external MCP server. kdeps spawns the server as a subprocess, performs the JSON-RPC initialize handshake, calls the tool, and shuts the process down.
+Use `mcp:` instead of `script:` to call a tool on an external MCP server. The `mcp_call` kdeps API tool makes the call: it starts a local server for the call and stops it after, or it talks to a remote server over HTTP.
 
 ```yaml
 # resources/example.yaml
@@ -111,9 +111,11 @@ tools:
     mcp:
       server: npx
       args: ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
-      transport: stdio        # only "stdio" supported (default)
       env:
         HOME: /tmp
+      # or a remote server instead of server/args/env:
+      # url: https://mcp.example.com/mcp
+      # headers: {Authorization: "Bearer {{ secret('mcp_token') }}"}
     parameters:
       path:
         type: string
@@ -125,8 +127,11 @@ tools:
 |-------|------|-------------|
 | `server` | string | Executable to start the MCP server (e.g. `npx`, `uvx`, `/usr/bin/my-mcp`) |
 | `args` | list | Arguments passed to the executable |
-| `transport` | string | Transport type - `stdio` (default) |
 | `env` | map | Extra environment variables injected into the subprocess |
+| `url` | string | A remote MCP server (Streamable HTTP), in place of `server` |
+| `headers` | map | HTTP headers for a remote server, such as `Authorization` |
+
+Set exactly one of `server` and `url`. To call an MCP tool as a fixed step, with no model, use the [`mcp` component](/reference/resources/connectors#mcp).
 
 `mcp:` and `script:` are mutually exclusive. kdeps starts a new subprocess for each tool call.
 

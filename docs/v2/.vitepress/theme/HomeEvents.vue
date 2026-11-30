@@ -39,7 +39,7 @@
             <li>slack_post</li>
             <li>github_post</li>
             <li>notion_post</li>
-            <li class="dim">discord &middot; whatsapp &middot; jira &middot; stripe &middot; airtable</li>
+            <li class="dim">discord &middot; whatsapp &middot; jira &middot; stripe &middot; airtable &middot; mcp</li>
           </ul>
         </a>
       </div>

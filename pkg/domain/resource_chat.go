@@ -379,23 +379,23 @@ type ScenarioItem struct {
 	CacheControl string `yaml:"cacheControl,omitempty"` // "ephemeral" to enable Anthropic per-message caching
 }
 
-// MCPConfig configures an MCP (Model Context Protocol) server as a tool source.
-// When set on a Tool, the tool is executed via the MCP server instead of a kdeps resource.
+// MCPConfig names an MCP (Model Context Protocol) server as a tool source.
+// When set on a Tool, the mcp_call kdeps API tool calls the server's tool of
+// the same name instead of a kdeps resource. Set exactly one of Server and URL.
 type MCPConfig struct {
-	// Server is the command (binary or script) to run the MCP server.
-	// Examples: "npx", "python", "uvx"
-	Server string `yaml:"server"`
-	// Args are the arguments to pass to the server command.
+	// Server is the command that starts a local MCP server (stdio), such as
+	// "npx", "uvx" or "python".
+	Server string `yaml:"server,omitempty" json:"server,omitempty"`
+	// Args are the arguments of the server command.
 	// Example: ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
-	Args []string `yaml:"args,omitempty"`
-	// Transport is the MCP transport type: "stdio" (default) or "sse".
-	// stdio: JSON-RPC 2.0 over stdin/stdout (local process)
-	// sse:   JSON-RPC 2.0 over HTTP+SSE (remote server)
-	Transport string `yaml:"transport,omitempty"`
-	// URL is the base URL for SSE transport (e.g. "http://localhost:3000").
-	URL string `yaml:"url,omitempty"`
-	// Env sets additional environment variables for the MCP server process.
-	Env map[string]string `yaml:"env,omitempty"`
+	Args []string `yaml:"args,omitempty" json:"args,omitempty"`
+	// Env sets environment variables for the server process.
+	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
+	// URL is the endpoint of a remote MCP server (Streamable HTTP), such as
+	// "https://host/mcp".
+	URL string `yaml:"url,omitempty" json:"url,omitempty"`
+	// Headers are HTTP headers for a remote server, such as Authorization.
+	Headers map[string]string `yaml:"headers,omitempty" json:"headers,omitempty"`
 }
 
 // Tool represents an LLM tool.

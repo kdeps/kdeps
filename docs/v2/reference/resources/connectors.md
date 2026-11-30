@@ -57,6 +57,7 @@ In the agent loop, a connector tool with no token is not offered to the model.
 | `discord_get` | GET | `DISCORD_BOT_TOKEN`, vault `discord_bot_token` | T0 (read-only) | channels, messages, users |
 | `discord_post` | POST | same as `discord_get` | T1 (workspace-write) | send messages and reactions |
 | `whatsapp_post` | POST | `WHATSAPP_ACCESS_TOKEN`, vault `whatsapp_access_token` | T1 (workspace-write) | send messages |
+| `mcp` | MCP `tools/call` | the server's own (`env:` or `headers:`) | T1 (workspace-write) | any tool of an MCP server, local or remote |
 
 The tool tier comes from `assets/policy/permission.yaml`. A `T1` tool needs the `workspace-write` permission mode or higher. In the agent loop, a person approves each `T2` call; a run with no one to ask refuses it. A workflow step that names the component runs it without approval.
 
@@ -233,6 +234,31 @@ component:
 ## Telegram, Discord and WhatsApp
 
 `path` is a Telegram Bot API method (`sendMessage`), the part of the URL after `https://discord.com/api/v10/` (`channels/ID/messages`), or the part after `https://graph.facebook.com/` with its version (`v23.0/PHONE_NUMBER_ID/messages`). The [listeners](/reference/workflow/input-sources#ready-made-listeners) `telegram_updates`, `discord_gateway` and `whatsapp_webhook` receive the messages these connectors answer.
+
+## MCP
+
+`mcp` calls one tool of an MCP (Model Context Protocol) server as a workflow step. Set `server` to start a local server for the call, or `url` for a remote one (Streamable HTTP).
+
+<div v-pre>
+
+```yaml
+# resources/issues.yaml
+actionId: issues
+name: Search issues
+component:
+  name: mcp
+  with:
+    server: npx                                     # kdeps starts it for the call and stops it after
+    args: ["-y", "@modelcontextprotocol/server-github"]
+    env: {GITHUB_PERSONAL_ACCESS_TOKEN: "{{ secret('github_token') }}"}
+    tool: search_issues
+    arguments: {q: "{{ input('q') }}"}
+# a remote server: url: https://mcp.example.com/mcp, headers: {Authorization: "Bearer {{ secret('mcp_token') }}"}
+```
+
+</div>
+
+The output is `{"text": "...", "structured": {...}}`: the tool's text, and its `structuredContent` when the server sends one. `operation: list` returns the server's tools with their input schemas. A tool error fails the step. A chat tool with [`mcp:`](/workflow/tools#external-mcp-tools) makes the same call when the model asks for it.
 
 ## Add a connector
 
