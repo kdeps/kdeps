@@ -330,7 +330,21 @@ $ curl -s localhost:16396/_kdeps/runs/3f9c...
 {"id":"3f9c...","listener":"github","state":"done","queued":"...","started":"...","finished":"...","result":{...}}
 ```
 
-`state` is `queued`, `running`, `done` (with `result`) or `failed` (with `error`). The id is random: only the sender that got the `202` knows it. kdeps keeps each run for 24h (`runs.ttl` in the executor defaults), under `~/.kdeps/projects/`, so the state survives a restart and a scale to zero. A run that was in progress when kdeps stopped is `failed`. An unknown or expired id gets `404`.
+`state` is `queued`, `running`, `done` (with `result`) or `failed` (with `error`).
+
+With `Accept: text/event-stream`, the same URL streams the run: one `step` event for each resource that starts, ends, fails or is skipped, then one `state` event with the run, and the stream ends. A finished run gets only its `state` event.
+
+```bash
+$ curl -N -H 'Accept: text/event-stream' localhost:16396/_kdeps/runs/3f9c...
+event: step
+data: {"event":"resource.started","workflowId":"triage","actionId":"llm","resourceType":"chat",...}
+event: step
+data: {"event":"resource.completed","workflowId":"triage","actionId":"llm","resourceType":"chat",...}
+event: state
+data: {"id":"3f9c...","state":"done","result":{...},...}
+```
+
+The rest of this section applies to both forms. The id is random: only the sender that got the `202` knows it. kdeps keeps each run for 24h (`runs.ttl` in the executor defaults), under `~/.kdeps/projects/`, so the state survives a restart and a scale to zero. A run that was in progress when kdeps stopped is `failed`. An unknown or expired id gets `404`.
 
 kdeps saves the read position of a `file` listener and the cursor of a `poll` listener under `~/.kdeps/projects/`, never in the project. A restart goes on after the last event that ran. Each finished run prints `[listen ID] RESULT`; a failed run prints the error, and the listener goes on.
 

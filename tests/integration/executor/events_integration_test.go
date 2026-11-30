@@ -450,3 +450,20 @@ func TestEmitter_SuccessRunHasNoFailed(t *testing.T) {
 	failed := findEvents(evts, events.EventWorkflowFailed)
 	assert.Empty(t, failed, "workflow.failed must not fire on success")
 }
+
+// TestEmitter_RunEmitterGetsTheStepsOfItsRun verifies that a run emitter in
+// the request context gets that run's resource events, and the engine
+// emitter still gets them too.
+func TestEmitter_RunEmitterGetsTheStepsOfItsRun(t *testing.T) {
+	eng, em := newEventEngine(t)
+	run := events.NewChanEmitter(16)
+	ctx := events.WithRunEmitter(t.Context(), run)
+	_, err := eng.Execute(singleLLMWorkflow(), &executor.RequestContext{Ctx: ctx, Method: "POST", Path: "/"})
+	require.NoError(t, err)
+
+	runEvents := collectEvents(run)
+	require.Len(t, findEvents(runEvents, events.EventResourceStarted), 1)
+	require.Len(t, findEvents(runEvents, events.EventResourceCompleted), 1)
+	assert.Len(t, findEvents(collectEvents(em), events.EventResourceCompleted), 1, "the engine emitter too")
+	assert.Nil(t, events.RunEmitter(t.Context()), "no run emitter without WithRunEmitter")
+}
