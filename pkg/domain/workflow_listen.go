@@ -47,10 +47,13 @@ type ListenSpec struct {
 	// Key is a template over .event. Events with the same key run in order;
 	// events with different keys run in parallel. Empty: every event of this
 	// listener runs in order.
-	Key  string          `yaml:"key,omitempty"  json:"key,omitempty"`
-	Fifo *ListenFifoSpec `yaml:"fifo,omitempty" json:"fifo,omitempty"`
-	File *ListenFileSpec `yaml:"file,omitempty" json:"file,omitempty"`
-	Poll *ListenPollSpec `yaml:"poll,omitempty" json:"poll,omitempty"`
+	Key string `yaml:"key,omitempty" json:"key,omitempty"`
+	// Idempotency runs each event key once: a repeated key gets the first
+	// result. Set idempotency.key; a listener asset can set it for its events.
+	Idempotency *IdempotencyConfig `yaml:"idempotency,omitempty" json:"idempotency,omitempty"`
+	Fifo        *ListenFifoSpec    `yaml:"fifo,omitempty"        json:"fifo,omitempty"`
+	File        *ListenFileSpec    `yaml:"file,omitempty"        json:"file,omitempty"`
+	Poll        *ListenPollSpec    `yaml:"poll,omitempty"        json:"poll,omitempty"`
 	// Schedule starts a run on a timer: a cron expression or a fixed interval.
 	Schedule *ListenScheduleSpec `yaml:"schedule,omitempty" json:"schedule,omitempty"`
 	// Webhook takes HTTP POSTs on its own address.

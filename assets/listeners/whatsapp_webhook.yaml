@@ -1,6 +1,9 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.6.0"
 description: 'WhatsApp Cloud API webhook on /whatsapp: answers the Meta verification handshake and runs the workflow once for each signed notification. The event is the notification: input(''entry'')[0].changes[0].value.messages[0]. Status callbacks (sent, delivered, read) get 200 and start no run. Reply with the whatsapp_post component. Needs WHATSAPP_VERIFY_TOKEN and WHATSAPP_APP_SECRET.'
+# Each event runs once: Meta resends a notification that got no 200 in time; the message id is unique.
+idempotency:
+  key: '{{get .event "entry" 0 "changes" 0 "value" "messages" 0 "id"}}'
 webhook:
   path: /whatsapp
   env:

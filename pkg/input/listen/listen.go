@@ -22,6 +22,8 @@
 package listen
 
 import (
+	"github.com/kdeps/kdeps/v3/pkg/idempotency"
+
 	"bytes"
 	"context"
 	"encoding/json"
@@ -121,19 +123,26 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 	var wg sync.WaitGroup
 	hub := newWebhookHub()
 	hub.drain = opts.Drain
+	resolved := make([]domain.ListenSpec, len(specs))
 	for i, spec := range specs {
-		id := ID(spec, i)
 		full, err := resolve(spec)
 		if err != nil {
 			return err
 		}
-		src, err := newSource(full, id, hub, opts)
-		if err != nil {
-			return err
-		}
-		emit, err := newDispatcher(spec, id, opts)
-		if err != nil {
-			return err
+		resolved[i] = full
+	}
+	store, err := openIdempotency(resolved, opts.ProjectDir)
+	if err != nil {
+		return err
+	}
+	if store != nil {
+		defer func() { _ = store.Close() }()
+	}
+	for i, spec := range specs {
+		id := ID(spec, i)
+		src, emit, setupErr := setupListener(spec, resolved[i], id, hub, store, opts)
+		if setupErr != nil {
+			return setupErr
 		}
 		wg.Add(1)
 		go func() {
@@ -144,7 +153,6 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 			}
 		}()
 	}
-	var err error
 	select {
 	case <-ctx.Done():
 	case err = <-errs:
@@ -152,6 +160,33 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 	}
 	drain(&wg, &opts, cancelRuns)
 	return err
+}
+
+// setupListener builds the source and the dispatcher of one listener. With
+// idempotency, its runs go through the key store.
+func setupListener(
+	spec, full domain.ListenSpec,
+	id string,
+	hub *webhookHub,
+	store *idempotency.Store,
+	opts Options,
+) (source, emitFunc, error) {
+	if full.Idempotency != nil {
+		exec, err := idempotentExec(store, id, full.Idempotency, opts.Exec)
+		if err != nil {
+			return nil, nil, err
+		}
+		opts.Exec = exec
+	}
+	src, err := newSource(full, id, hub, opts)
+	if err != nil {
+		return nil, nil, err
+	}
+	emit, err := newDispatcher(spec, id, opts)
+	if err != nil {
+		return nil, nil, err
+	}
+	return src, emit, nil
 }
 
 // drain waits for the sources, then for the keyed queues, for at most

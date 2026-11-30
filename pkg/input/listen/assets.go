@@ -119,5 +119,6 @@ func resolve(spec domain.ListenSpec) (domain.ListenSpec, error) {
 		return spec, err
 	}
 	asset.ID, asset.Key, asset.Listener = spec.ID, spec.Key, spec.Listener
+	asset.Idempotency = mergeIdempotency(asset.Idempotency, spec.Idempotency)
 	return asset, nil
 }

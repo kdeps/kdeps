@@ -57,6 +57,27 @@ type ExecutorDefaults struct {
 	Scale        ScaleDefaults          `yaml:"scale"`
 	Listen       ListenDefaults         `yaml:"listen"`
 	Models       ModelDefaults          `yaml:"models"`
+	Idempotency  IdempotencyDefaults    `yaml:"idempotency"`
+}
+
+// IdempotencyDefaults holds the idempotency key defaults.
+type IdempotencyDefaults struct {
+	TTL          string `yaml:"ttl"`
+	MaxBodyBytes int64  `yaml:"max_body_bytes"`
+}
+
+// TTLDuration parses how long kdeps keeps a key and its result.
+func (i *IdempotencyDefaults) TTLDuration() time.Duration {
+	return parseDurationOrDefault(i.TTL, 24*time.Hour) //nolint:mnd // fallback
+}
+
+// BodyLimit is the largest response kdeps stores for a key; a larger one
+// is not stored, so its key runs again.
+func (i *IdempotencyDefaults) BodyLimit() int64 {
+	if i.MaxBodyBytes <= 0 {
+		return 1 << 20 //nolint:mnd // fallback: 1 MiB
+	}
+	return i.MaxBodyBytes
 }
 
 // ModelDefaults holds the local model server lifetime defaults.

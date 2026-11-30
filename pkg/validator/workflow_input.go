@@ -118,6 +118,9 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 	if spec.Listener != "" && !listenIDPattern.MatchString(spec.Listener) {
 		return listenError(fmt.Sprintf("listen %s: listener %q: use letters, digits, _, . and -", id, spec.Listener))
 	}
+	if err := validateListenIdempotency(id, spec); err != nil {
+		return err
+	}
 	set := 0
 	for _, ok := range []bool{spec.Listener != "", spec.Fifo != nil, spec.File != nil, spec.Poll != nil, spec.Schedule != nil, spec.Webhook != nil, spec.Websocket != nil} {
 		if ok {
@@ -158,6 +161,28 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 				fmt.Sprintf("listen %s: poll.every %q: use a duration of 1s or more", id, spec.Poll.Every),
 			)
 		}
+	}
+	return nil
+}
+
+// validateListenIdempotency checks listen idempotency: a key (a listener
+// asset may set it) and a ttl. The key template is parsed when kdeps run
+// starts the listener.
+func validateListenIdempotency(id string, spec domain.ListenSpec) error {
+	c := spec.Idempotency
+	if c == nil {
+		return nil
+	}
+	switch {
+	case c.Header != "":
+		return listenError(
+			fmt.Sprintf("listen %s: idempotency.header applies to apiServer only; set idempotency.key", id),
+		)
+	case c.Key == "" && spec.Listener == "":
+		return listenError(fmt.Sprintf("listen %s: idempotency.key is required", id))
+	}
+	if _, err := c.TTLDuration(); err != nil {
+		return listenError(fmt.Sprintf("listen %s: %v", id, err))
 	}
 	return nil
 }

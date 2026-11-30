@@ -145,5 +145,20 @@ func (v *WorkflowValidator) ValidateAPIServerSettings(apiServer *domain.APIServe
 			return err
 		}
 	}
+	return validateAPIIdempotency(apiServer.Idempotency)
+}
+
+// validateAPIIdempotency checks apiServer.idempotency: a header and a ttl.
+func validateAPIIdempotency(c *domain.IdempotencyConfig) error {
+	if c == nil {
+		return nil
+	}
+	if c.Key != "" {
+		return domain.NewError(domain.ErrCodeInvalidWorkflow,
+			"apiServer.idempotency.key: an API route reads the key from a header; set header", nil)
+	}
+	if _, err := c.TTLDuration(); err != nil {
+		return domain.NewError(domain.ErrCodeInvalidWorkflow, "apiServer."+err.Error(), nil)
+	}
 	return nil
 }

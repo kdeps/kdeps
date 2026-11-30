@@ -138,6 +138,20 @@
                   "key": {
                     "type": "string"
                   },
+                  "idempotency": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "ttl": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
                   "fifo": {
                     "type": "object",
                     "required": [

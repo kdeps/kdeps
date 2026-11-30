@@ -161,6 +161,8 @@ deploy:
           path: /run/kdeps/in          # named pipe, created when missing (Linux and macOS)
       - id: notifications
         key: "{{.event.repository.full_name}}"   # same key: in order; other keys: in parallel
+        idempotency:
+          key: "{{.event.id}}"         # an event with a key that ran in the last 24h does not run again
         poll:
           tool: github_get             # any kdeps API tool
           with:
@@ -191,6 +193,7 @@ deploy:
 |---|---|
 | `id` | Listener name. Default `listen-<index>`. Letters, digits, `_`, `.` and `-`. |
 | `key` | A template over `.event`. Events with the same key run in order; different keys run in parallel. Empty: every event of the listener runs in order. |
+| `idempotency.key`, `idempotency.ttl` | A template over `.event`. An event whose key ran before gets that run's result and does not run again. A failed run frees its key. The key survives a restart. Default `ttl`: 24h. |
 | `file.path`, `fifo.path` | The file to follow, or the named pipe to read. |
 | `framing` | `line` (default): the event is `{"line": "..."}`. `json`: each line is a JSON object, and its fields are the event. |
 | `poll.tool` | A kdeps API tool, such as a [connector](/reference/resources/connectors). Its reply must be JSON. |
@@ -241,6 +244,8 @@ component:
 | `discord_gateway` | Gateway websocket, heartbeat and identify | `DISCORD_BOT_TOKEN`, vault `discord_bot_token` | the message: `input('content')`, `input('channel_id')`, `input('author').username` | `discord_post` (`channels/ID/messages`) |
 | `whatsapp_webhook` | webhook `POST /whatsapp` on `:16396`, Meta handshake and signature | `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, vault `whatsapp_verify_token`, `whatsapp_app_secret` | the notification: `input('entry')[0].changes[0].value.messages[0]` | `whatsapp_post` (`v23.0/PHONE_NUMBER_ID/messages`) |
 | `browser_cdp` | DevTools websocket of a running Chrome (`--remote-debugging-port=9222`) | none; `KDEPS_BROWSER_CDP_URL` sets another address | a tab that opened or changed its URL or title: `input('url')`, `input('title')`, `input('targetId')` | the `browser` component |
+
+`slack_events`, `discord_gateway`, `telegram_updates` and `whatsapp_webhook` set `idempotency.key` to the message or update id, so a message that the service sends again runs once. Set `idempotency.ttl` in the workflow to change how long kdeps keeps the ids.
 
 Messages from bots start no run, so a reply does not start a loop. `slack_events` acknowledges every envelope. `discord_gateway` needs the Message Content intent turned on for the bot. `whatsapp_webhook` runs only for notifications with messages; status callbacks get `200`. Meta calls only HTTPS URLs, so put a TLS proxy or tunnel in front of port 16396. `browser_cdp` sees pages only, not workers or extensions; one navigation can start a run for the URL and another for the title. To watch the text of a page, use a `poll:` listener on the `browser` tool: see [Watch a page](/reference/resources/browser#watch-a-page). Each asset is a plain listener block: copy it into `listen:` to change it.
 

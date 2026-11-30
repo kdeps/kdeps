@@ -1,8 +1,11 @@
-version: 1.0.1
+version: 1.0.2
 kdeps: ">=3.10.0"
 description: 'Telegram bot messages: polls getUpdates and runs the workflow once for each update. The event is the update: input(''message'').text, input(''message'').chat.id. Reply with the telegram_post component (sendMessage).'
 requires:
   tools/telegram_get: any
+# Each event runs once: a restart before the cursor was saved polls the update again.
+idempotency:
+  key: '{{.event.update_id}}'
 poll:
   tool: telegram_get
   with:
