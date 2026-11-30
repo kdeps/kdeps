@@ -43,7 +43,7 @@ func newDispatcher(spec domain.ListenSpec, id string, opts Options) (emitFunc, e
 	d := &dispatcher{id: id, opts: opts, queues: map[string]chan queued{}}
 	if spec.Key == "" {
 		return func(ctx context.Context, ev Event) error {
-			d.execute(d.opts.execCtx(ctx), queued{ev: ev, done: runstate.Begin()})
+			d.execute(d.opts.execCtx(ctx), queued{ev: ev, done: runstate.Begin(), run: runIDFrom(ctx)})
 			return nil
 		}, nil
 	}
@@ -74,7 +74,7 @@ func (d *dispatcher) enqueue(ctx context.Context, ev Event) error {
 		go d.runQueue(ctx, q, stop)
 	}
 	// A queued event is work in progress: an idle stop waits for it.
-	item := queued{ev: ev, done: runstate.Begin()}
+	item := queued{ev: ev, done: runstate.Begin(), run: runIDFrom(ctx)}
 	select {
 	case q <- item:
 		return nil
@@ -88,6 +88,7 @@ func (d *dispatcher) enqueue(ctx context.Context, ev Event) error {
 type queued struct {
 	ev   Event
 	done func()
+	run  string // the run id a 202 answer named, or ""
 }
 
 // runQueue runs the events of one key in order. When stop closes (every
@@ -120,7 +121,16 @@ const queueSize = 64
 
 func (d *dispatcher) execute(ctx context.Context, item queued) {
 	defer item.done()
+	store := d.opts.runs
+	if item.run != "" && store != nil {
+		_ = store.Start(item.run)
+	}
 	result, err := d.opts.Exec(ctx, d.id, item.ev)
+	if item.run != "" && store != nil {
+		if fErr := store.Finish(item.run, result, err); fErr != nil && d.opts.Logger != nil {
+			d.opts.Logger.WarnContext(ctx, "listen: run not recorded", "listener", d.id, "err", fErr)
+		}
+	}
 	report(d.opts, d.id, result, err)
 }
 

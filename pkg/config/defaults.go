@@ -58,6 +58,17 @@ type ExecutorDefaults struct {
 	Listen       ListenDefaults         `yaml:"listen"`
 	Models       ModelDefaults          `yaml:"models"`
 	Idempotency  IdempotencyDefaults    `yaml:"idempotency"`
+	Runs         RunsDefaults           `yaml:"runs"`
+}
+
+// RunsDefaults holds the run status defaults.
+type RunsDefaults struct {
+	TTL string `yaml:"ttl"`
+}
+
+// TTLDuration parses how long kdeps keeps the state and result of a run.
+func (r *RunsDefaults) TTLDuration() time.Duration {
+	return parseDurationOrDefault(r.TTL, 24*time.Hour) //nolint:mnd // fallback
 }
 
 // IdempotencyDefaults holds the idempotency key defaults.

@@ -1,7 +1,7 @@
 # Default values for kdeps executors.
 # Used when neither resource YAML nor config.yaml resource_defaults provides a value.
 # Values in config.yaml always override these.
-version: 1.8.3
+version: 1.8.4
 chat:
   timeout: "60s"
   context_length: 8192  # --ctx-size of a local model server (llamafile, GGUF, Ollama num_ctx); the agent loop's prompt needs about 4000 tokens
@@ -37,3 +37,5 @@ models:
 idempotency:
   ttl: "24h"  # how long kdeps keeps an idempotency key and its result; a repeated key in this time gets the first result
   max_body_bytes: 1048576  # a larger response is not stored, so its key runs again
+runs:
+  ttl: "24h"  # how long GET /_kdeps/runs/<id> answers for a webhook run that got 202

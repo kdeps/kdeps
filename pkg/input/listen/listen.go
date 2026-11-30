@@ -40,6 +40,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/runs"
 )
 
 // Event is one listener event. It becomes the run's input.
@@ -74,6 +75,7 @@ type Options struct {
 	// Set by Run: runs use runCtx, which outlives ctx by Drain. sourcesDone
 	// closes when every source stopped; keyed queues then empty and stop.
 	runCtx      context.Context
+	runs        *runs.Store // the run store of webhooks that answer 202
 	sourcesDone chan struct{}
 	queues      *sync.WaitGroup
 }
@@ -131,13 +133,12 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 		}
 		resolved[i] = tickWebhook(full, ID(spec, i))
 	}
-	store, err := openIdempotency(resolved, opts.ProjectDir)
+	store, runStore, closeStores, err := openStores(resolved, opts.ProjectDir)
 	if err != nil {
 		return err
 	}
-	if store != nil {
-		defer func() { _ = store.Close() }()
-	}
+	defer closeStores()
+	opts.runs, hub.runs = runStore, runStore
 	for i, spec := range specs {
 		id := ID(spec, i)
 		src, emit, setupErr := setupListener(spec, resolved[i], id, hub, store, opts)
@@ -160,6 +161,33 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 	}
 	drain(&wg, &opts, cancelRuns)
 	return err
+}
+
+// openStores opens the key store and the run store that the listeners
+// need. The returned func closes them.
+func openStores(
+	resolved []domain.ListenSpec,
+	projectDir string,
+) (*idempotency.Store, *runs.Store, func(), error) {
+	keys, err := openIdempotency(resolved, projectDir)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	runStore, err := openRuns(resolved, projectDir)
+	if err != nil {
+		if keys != nil {
+			_ = keys.Close()
+		}
+		return nil, nil, nil, err
+	}
+	return keys, runStore, func() {
+		if keys != nil {
+			_ = keys.Close()
+		}
+		if runStore != nil {
+			_ = runStore.Close()
+		}
+	}, nil
 }
 
 // setupListener builds the source and the dispatcher of one listener. With

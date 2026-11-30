@@ -41,6 +41,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/runs"
 )
 
 const (
@@ -106,6 +107,7 @@ type webhookHub struct {
 	closed  map[string]chan struct{} // closed when the server for addr stopped
 	addrs   map[string]net.Addr      // bound address, for tests
 	drain   time.Duration            // how long a stop waits for open requests
+	runs    *runs.Store              // the run store; nil: no run status
 }
 
 func newWebhookHub() *webhookHub {
@@ -126,6 +128,9 @@ func (h *webhookHub) handle(addr, path string, handler http.Handler) error {
 	if !ok {
 		m = http.NewServeMux()
 		h.mux[addr] = m
+		if h.runs != nil {
+			m.Handle(RunsPath, runStatus(h.runs))
+		}
 	}
 	m.Handle(path, handler)
 	return nil
@@ -194,7 +199,13 @@ type webhookSource struct {
 	env       map[string]string
 	hub       *webhookHub
 	opts      Options
-	queue     chan Event
+	queue     chan queuedEvent
+}
+
+// queuedEvent is an event that got a 202, with its run id.
+type queuedEvent struct {
+	ev  Event
+	run string
 }
 
 func newWebhookSource(
@@ -205,7 +216,7 @@ func newWebhookSource(
 ) (*webhookSource, error) {
 	s := &webhookSource{
 		id: id, addr: spec.Addr, wait: spec.Wait, hub: hub, opts: opts,
-		queue: make(chan Event, webhookQueue),
+		queue: make(chan queuedEvent, webhookQueue),
 	}
 	if s.addr == "" {
 		s.addr = DefaultWebhookAddr
@@ -247,13 +258,13 @@ func (s *webhookSource) run(ctx context.Context, emit emitFunc) error {
 		defer close(consumed)
 		for {
 			select {
-			case ev := <-s.queue:
-				s.emit(ctx, emit, ev)
+			case q := <-s.queue:
+				s.emit(withRunID(ctx, q.run), emit, q.ev)
 			case <-stop:
 				for {
 					select {
-					case ev := <-s.queue:
-						s.emit(s.opts.execCtx(ctx), emit, ev)
+					case q := <-s.queue:
+						s.emit(withRunID(s.opts.execCtx(ctx), q.run), emit, q.ev)
 					default:
 						return
 					}
@@ -327,12 +338,38 @@ func (s *webhookSource) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.answer(r.Context(), w, ev)
 		return
 	}
-	select {
-	case s.queue <- ev:
-		w.WriteHeader(http.StatusAccepted)
-	default:
-		http.Error(w, "busy", http.StatusServiceUnavailable)
+	s.accept(w, ev)
+}
+
+// accept queues an event and answers 202. With a run store, the answer
+// names the run: Location /_kdeps/runs/<id> and {"run": "<id>"}.
+func (s *webhookSource) accept(w http.ResponseWriter, ev Event) {
+	q := queuedEvent{ev: ev}
+	store := s.hub.runs
+	if store != nil {
+		q.run = runs.NewID()
+		if err := store.Queue(q.run, s.id); err != nil {
+			s.opts.Logger.Warn("listen: run not recorded", "listener", s.id, "err", err)
+			q.run = ""
+		}
 	}
+	select {
+	case s.queue <- q:
+	default:
+		if q.run != "" {
+			_ = store.Finish(q.run, nil, errQueueFull)
+		}
+		http.Error(w, "busy", http.StatusServiceUnavailable)
+		return
+	}
+	if q.run == "" {
+		w.WriteHeader(http.StatusAccepted)
+		return
+	}
+	w.Header().Set("Location", RunsPath+q.run)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusAccepted)
+	_ = json.NewEncoder(w).Encode(map[string]string{"run": q.run, "status": RunsPath + q.run})
 }
 
 // answer runs the workflow and writes its result as JSON.
