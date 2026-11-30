@@ -14,7 +14,7 @@ This sets how a run gets its input. `interactive` is one of the three sources.
 | `api` | Valid source name. Does not open a port. |
 | `file` | File content from stdin, env var, or configured path (single-shot) |
 | `interactive` | A terminal prompt: each line you type runs the workflow |
-| `apiServer.mcp` | MCP server: each POST route is a tool that an MCP client calls |
+| `apiServer.mcp`, `kdeps run --mcp` | MCP server: each POST route is a tool that an MCP client calls, over HTTP or stdin and stdout |
 | `listen:` | Listeners: one run for each new line in a file or a named pipe, each item a polled tool returns, each webhook POST, or each websocket message a rule emits |
 
 An HTTP server starts only when you set `apiServer:` under `settings:`. If you do not set `portNum`, it listens on port 16395. If you do not set `input:`, that server does not start. With no `apiServer`, no `webServer`, no file source and no `listen:`, `kdeps run` runs the workflow one time and stops.
@@ -62,6 +62,16 @@ deploy:
 | a failed run | a tool result with `isError: true` and the error text |
 
 The path is behind the API auth token, `rateLimit`, `maxConcurrent` and idempotency keys, like the routes. A stopped workflow wakes on a call. kdeps answers each request with JSON and keeps no session.
+
+An MCP client that starts its servers itself (Claude Desktop, an IDE) runs `kdeps run --mcp`. kdeps then reads JSON-RPC on stdin and writes the answers on stdout, one per line, with the same tools. It opens no port and needs no `apiServer.mcp` and no auth token: only the process that started kdeps can write to its stdin. All other output goes to stderr.
+
+```json
+{
+  "mcpServers": {
+    "triage": {"command": "kdeps", "args": ["run", "/path/to/triage/workflow.yaml", "--mcp"]}
+  }
+}
+```
 
 ## File source
 

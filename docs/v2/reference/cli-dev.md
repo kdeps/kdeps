@@ -25,6 +25,7 @@ kdeps run [workflow.yaml | directory | package.kdeps] [flags]
 | `--interactive` | Open an interactive prompt alongside the running workflow | `false` |
 | `--file` | File path to process (file input source only). Takes priority over stdin, `KDEPS_FILE_PATH`, and `input.file.path` config | |
 | `--events` | Emit structured NDJSON execution events to stderr (resource lifecycle, failure classification) | `false` |
+| `--mcp` | Serve each POST route of `apiServer` as an MCP tool on stdin and stdout, for an MCP client that starts kdeps. Other output goes to stderr. | `false` |
 | `--memory` | Enable the agent memory store for a workflow. Resources can use `memory_save`, `memory_search`, `memory_list`, and `memory_delete` | `false` |
 
 **Examples:**

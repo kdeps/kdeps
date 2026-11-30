@@ -4,6 +4,7 @@
 package http_integration_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"log/slog"
@@ -83,4 +84,44 @@ apiResponse:
 	require.True(t, ok, "%v", m)
 	assert.Equal(t, false, res["isError"])
 	assert.Contains(t, res["content"].([]any)[0].(map[string]any)["text"], "T-7")
+}
+
+// TestMCPStdio_CallRunsAParsedWorkflow serves the same workflow on JSON-RPC
+// lines, as kdeps run --mcp does, and calls the tool on the real engine.
+func TestMCPStdio_CallRunsAParsedWorkflow(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "resources"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte(`apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: triage
+  version: "1.0.0"
+  targetActionId: reply
+deploy:
+  apiServer:
+    routes: [{path: /triage, methods: [POST]}]
+`), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "reply.yaml"), []byte(`actionId: reply
+name: Reply
+apiResponse:
+  success: true
+  response:
+    ticket: "{{ input('ticket') }}"
+`), 0o600))
+	sv, err := validator.NewSchemaValidator()
+	require.NoError(t, err)
+	wf, err := yaml.NewParser(sv, expression.NewParser()).ParseWorkflow(filepath.Join(dir, "workflow.yaml"))
+	require.NoError(t, err)
+
+	in := strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call",` +
+		`"params":{"name":"triage","arguments":{"ticket":"T-8"}}}` + "\n")
+	var out bytes.Buffer
+	eng := engineAdapter{executor.NewEngine(context.Background(), slog.Default())}
+	require.NoError(t, httppkg.ServeMCPStdio(t.Context(), wf, eng, in, &out))
+	var m map[string]any
+	require.NoError(t, json.Unmarshal(out.Bytes(), &m), out.String())
+	res, ok := m["result"].(map[string]any)
+	require.True(t, ok, "%v", m)
+	assert.Equal(t, map[string]any{"ticket": "T-8"}, res["structuredContent"])
 }

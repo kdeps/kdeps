@@ -242,6 +242,9 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 	if connErr := ensureWorkflowRuntimeConfig(workflow); connErr != nil {
 		return connErr
 	}
+	if flags.MCP {
+		return runMCPStdio(cmd, workflow, debugMode)
+	}
 	frontPorts, frontErr := scaleFrontPorts(workflow, flags)
 	if frontErr != nil {
 		return frontErr
