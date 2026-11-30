@@ -569,8 +569,8 @@ func startLlamafileServer(ctx context.Context, path string, port int) (int, erro
 			"--server",
 			"--host", "127.0.0.1",
 			"--port", strconv.Itoa(port),
-			"--ctx-size", strconv.Itoa(LocalContextSize()),
 		}
+		args = append(args, llamaSlotArgs()...)
 		if !llamafileNoBrowserRejected(path) {
 			args = append(args, "--nobrowser")
 		}

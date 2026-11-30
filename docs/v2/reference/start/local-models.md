@@ -67,7 +67,7 @@ The registry has 100+ aliases. Use `kdeps llamafile list` to see the full list.
 **Use llamafile in a workflow:**
 
 ```yaml
-# ~/.kdeps/config.yaml
+# ~/.kdeps/assets/defaults/executors.yaml (the executor defaults)
 llm:
   backend: file    # default -- no change needed unless you switched backends
 ```
@@ -125,7 +125,7 @@ ollama pull qwen2.5:7b      # Qwen 2.5 7B
 **Set Ollama as the default backend in config:**
 
 ```yaml
-# ~/.kdeps/config.yaml
+# ~/.kdeps/assets/defaults/executors.yaml (the executor defaults)
 llm:
   backend: ollama
   base_url: http://localhost:11434/v1    # Ollama OpenAI-compatible endpoint
@@ -165,7 +165,7 @@ chat:
 The `gguf` backend is a third option. It serves GGUF model files through `llama-server` (llama.cpp). You must install `llama-server` separately. In return, you get fine control of quantization and context size.
 
 ```yaml
-# ~/.kdeps/config.yaml
+# ~/.kdeps/assets/defaults/executors.yaml (the executor defaults)
 llm:
   backend: gguf
 ```
@@ -195,6 +195,20 @@ The guard stops the server:
 kdeps does not touch an Ollama that you started. It guards only an `ollama serve` that it starts on this machine (`OLLAMA_HOST` on `localhost` or `127.0.0.1`).
 
 The server also stops when the guard itself is killed, a `kill -9` included.
+
+---
+
+## Parallel requests
+
+`models.parallel` in the executor defaults sets how many requests a llamafile, `llama-server` or Ollama server works on at once. Other requests wait in the server. The default `0` keeps the server's own slot count. PyBot ignores this value.
+
+```yaml
+# ~/.kdeps/assets/defaults/executors.yaml (the executor defaults)
+models:
+  parallel: 4   # 4 slots; each slot gets the full context, so the server needs about 4x the context memory
+```
+
+To bound the requests that wait, set `deploy.limits.concurrency` and `deploy.apiServer.maxConcurrent` in the workflow. See [Run limits](/reference/workflow/configuration#run-limits).
 
 ---
 

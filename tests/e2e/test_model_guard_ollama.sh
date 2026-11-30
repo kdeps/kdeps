@@ -15,7 +15,8 @@
 
 # E2E: an Ollama that kdeps starts runs under a model guard, and stops
 # models.linger (10s) after kdeps exits. A fake ollama on PATH serves the
-# mock LLM for `ollama serve`.
+# mock LLM for `ollama serve`. models.parallel reaches Ollama as
+# OLLAMA_NUM_PARALLEL.
 
 set -uo pipefail
 
@@ -48,7 +49,7 @@ cat > "$OG_DIR/bin/ollama" <<EOF
 # A fake ollama: serve runs the mock LLM on OLLAMA_HOST; list tells if it answers.
 addr=\${OLLAMA_HOST#http://}
 case "\$1" in
-serve) exec python3 "$SCRIPT_DIR/helpers/mock_llm.py" "\${addr##*:}" "$OG_DIR/requests.log" ;;
+serve) echo "\${OLLAMA_NUM_PARALLEL:-unset}" > "$OG_DIR/parallel.txt"; exec python3 "$SCRIPT_DIR/helpers/mock_llm.py" "\${addr##*:}" "$OG_DIR/requests.log" ;;
 list) curl -s -o /dev/null --max-time 2 "http://\$addr/" ;;
 *) exit 0 ;;
 esac
@@ -77,16 +78,31 @@ deploy:
     sources: [interactive]
 EOF
 
+# The executor defaults set models.parallel: 3.
+OG_ASSETS="$OG_DIR/assets"
+mkdir -p "$OG_ASSETS"
+for f in "$KDEPS_ASSETS_SRC"/*; do [ "$(basename "$f")" = defaults ] || ln -s "$f" "$OG_ASSETS/"; done
+cp -R "$KDEPS_ASSETS_SRC/defaults" "$OG_ASSETS/defaults"
+sed -i.bak 's/^  parallel: 0 /  parallel: 3 /' "$OG_ASSETS/defaults/executors.yaml"
+
 ollama_up() { [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "http://127.0.0.1:${OG_PORT}/" 2>/dev/null)" = "200" ]; }
 
 OUT=$(cd "$OG_DIR/wf" && printf 'hello\n/quit\n' | PATH="$OG_DIR/bin:$PATH" \
     KDEPS_MODELS_DIR="$OG_DIR/models" KDEPS_DEFAULT_BACKEND=ollama \
+    KDEPS_ASSETS_DIR="$OG_DIR/store" KDEPS_ASSETS_SRC="$OG_ASSETS" \
     OLLAMA_HOST="127.0.0.1:${OG_PORT}" KDEPS_LLM_BASE_URL="http://127.0.0.1:${OG_PORT}/v1" \
     timeout 120 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
 if echo "$OUT" | grep -q 'MOCK REPLY'; then
     test_passed "model guard ollama - a chat answers from the Ollama kdeps started"
 else
     test_failed "model guard ollama - a chat answers from the Ollama kdeps started" "$(echo "$OUT" | tail -15)"
+fi
+
+if [ "$(cat "$OG_DIR/parallel.txt" 2>/dev/null)" = "3" ]; then
+    test_passed "model guard ollama - models.parallel reaches ollama serve"
+else
+    test_failed "model guard ollama - models.parallel reaches ollama serve" \
+        "OLLAMA_NUM_PARALLEL=$(cat "$OG_DIR/parallel.txt" 2>/dev/null)"
 fi
 
 STOPPED=""

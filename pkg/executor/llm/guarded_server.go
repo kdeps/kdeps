@@ -206,6 +206,27 @@ var guardTimes = func() (time.Duration, time.Duration) {
 	return defaults.Models.LingerDuration(), defaults.Models.IdleDuration()
 }
 
+// modelSlots returns models.parallel from the defaults asset
+// (test-replaceable).
+//
+//nolint:gochecknoglobals // test hook
+var modelSlots = func() int {
+	defaults, _ := kdepsconfig.GetDefaults()
+	return defaults.Models.Slots()
+}
+
+// llamaSlotArgs returns the --ctx-size and --parallel flags for a llamafile or
+// llama-server. llama.cpp splits --ctx-size across the slots, so each slot
+// gets the full context.
+func llamaSlotArgs() []string {
+	ctxSize := LocalContextSize()
+	slots := modelSlots()
+	if slots == 0 {
+		return []string{"--ctx-size", strconv.Itoa(ctxSize)}
+	}
+	return []string{"--ctx-size", strconv.Itoa(ctxSize * slots), "--parallel", strconv.Itoa(slots)}
+}
+
 // holdLease keeps a lease on the guard at port for the rest of this process.
 // It reports false when port is not a guard; it is true when a lease is held.
 func holdLease(ctx context.Context, port int) bool {
