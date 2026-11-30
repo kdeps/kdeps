@@ -61,8 +61,9 @@ type ExecutorDefaults struct {
 
 // ModelDefaults holds the local model server lifetime defaults.
 type ModelDefaults struct {
-	Linger string `yaml:"linger"`
-	Idle   string `yaml:"idle"`
+	Linger   string `yaml:"linger"`
+	Idle     string `yaml:"idle"`
+	Parallel int    `yaml:"parallel"`
 }
 
 // ListenDefaults holds the deploy.input.listen defaults.
@@ -197,6 +198,12 @@ func (m *ModelDefaults) LingerDuration() time.Duration {
 // IdleDuration parses how long a model server waits for a request; 0 = never.
 func (m *ModelDefaults) IdleDuration() time.Duration {
 	return parseDurationOrDefault(m.Idle, 30*time.Minute) //nolint:mnd // fallback
+}
+
+// Slots returns how many requests a local model server works on at once;
+// 0 = the server's own default.
+func (m *ModelDefaults) Slots() int {
+	return max(m.Parallel, 0)
 }
 
 // StartTimeoutDuration parses how long kdeps run waits for a woken worker.

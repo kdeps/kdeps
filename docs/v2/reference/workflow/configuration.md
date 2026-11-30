@@ -154,7 +154,7 @@ deploy:
 | `timeout` | no limit | A Go duration (`30s`, `2m`). The timer starts when the run gets its slot. |
 | `concurrency` | no limit | Runs at once in one process, across all inputs. A run that waits stops when its request ends. |
 
-`apiServer.maxConcurrent` is a different control. It answers `503` at once when too many HTTP requests are open. `limits.concurrency` makes runs wait in a queue.
+`apiServer.maxConcurrent` is a different control. It answers `503` at once when too many HTTP requests are open. `limits.concurrency` makes runs wait in a queue. Together, they bound the queue: at most `maxConcurrent` minus `concurrency` runs wait. A local model works on `models.parallel` requests at once (see [Parallel requests](/reference/start/local-models#parallel-requests)).
 
 ## Scale
 

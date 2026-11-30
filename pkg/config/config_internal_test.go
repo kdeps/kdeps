@@ -981,6 +981,13 @@ func TestScaleDefaults_FromAsset(t *testing.T) {
 	assert.Equal(t, 5*time.Minute, d.Scale.IdleDuration())
 	assert.Equal(t, 60*time.Second, d.Scale.StartTimeoutDuration())
 	assert.Equal(t, 60*time.Second, d.Listen.DrainDuration())
+	assert.Equal(t, 0, d.Models.Slots(), "the asset keeps the server's own slot count")
+}
+
+func TestModelDefaults_Slots(t *testing.T) {
+	assert.Equal(t, 4, (&ModelDefaults{Parallel: 4}).Slots())
+	assert.Equal(t, 0, (&ModelDefaults{}).Slots())
+	assert.Equal(t, 0, (&ModelDefaults{Parallel: -2}).Slots(), "a negative count is the server default")
 }
 
 func TestListenDefaults_DrainDuration(t *testing.T) {

@@ -34,6 +34,18 @@ const (
 	ollamaReadyPoll = 250 * time.Millisecond // how often StartOllama asks a new Ollama if it is up
 )
 
+// ollamaServeCmd returns `ollama serve` on addr with models.parallel slots.
+func ollamaServeCmd(ctx context.Context, addr string) *exec.Cmd {
+	// The server outlives this call: no cancel.
+	cmd := execCommandContext(context.WithoutCancel(ctx), ollamaBinary, "serve")
+	cmd.Env = append(os.Environ(), "OLLAMA_HOST="+addr)
+	if slots := modelSlots(); slots > 0 {
+		// Ollama gives each slot the full context.
+		cmd.Env = append(cmd.Env, "OLLAMA_NUM_PARALLEL="+strconv.Itoa(slots))
+	}
+	return cmd
+}
+
 // StartOllama starts `ollama serve` on host:port and returns when it answers
 // or timeout ends. On a loopback host it runs under a model guard, so it
 // stops after the last kdeps process that uses it. On another host (a
@@ -42,12 +54,7 @@ func StartOllama(ctx context.Context, host string, port int, timeout time.Durati
 	if _, err := exec.LookPath(ollamaBinary); err != nil {
 		return fmt.Errorf("ollama not found in PATH: %w", err)
 	}
-	serve := func(addr string) *exec.Cmd {
-		// The server outlives this call: no cancel.
-		cmd := execCommandContext(context.WithoutCancel(ctx), ollamaBinary, "serve")
-		cmd.Env = append(os.Environ(), "OLLAMA_HOST="+addr)
-		return cmd
-	}
+	serve := func(addr string) *exec.Cmd { return ollamaServeCmd(ctx, addr) }
 	pid, path := 0, ""
 	if isLoopbackHost(host) {
 		dir, err := DefaultModelsDir()
