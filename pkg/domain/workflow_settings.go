@@ -343,6 +343,44 @@ type APIServerConfig struct {
 	RateLimit      *RateLimitConfig `yaml:"rateLimit,omitempty"`
 	MaxBodyBytes   int64            `yaml:"maxBodyBytes,omitempty"`
 	MaxConcurrent  int              `yaml:"maxConcurrent,omitempty"`
+	// Idempotency answers a repeated Idempotency-Key with the first result.
+	Idempotency *IdempotencyConfig `yaml:"idempotency,omitempty"`
+}
+
+// DefaultIdempotencyHeader is the request header that holds an API key.
+const DefaultIdempotencyHeader = "Idempotency-Key"
+
+// IdempotencyConfig makes a repeated key get the first result, with no new
+// run. An API route reads the key from Header; a listener renders Key.
+type IdempotencyConfig struct {
+	// Header (apiServer only) names the request header with the key.
+	// Default Idempotency-Key. A request without the header runs as usual.
+	Header string `yaml:"header,omitempty" json:"header,omitempty"`
+	// Key (listen only) is a template over .event, such as {{.event.event_id}}.
+	Key string `yaml:"key,omitempty" json:"key,omitempty"`
+	// TTL is how long kdeps keeps a key and its result (a Go duration).
+	// Default: idempotency.ttl in the executor defaults.
+	TTL string `yaml:"ttl,omitempty" json:"ttl,omitempty"`
+}
+
+// HeaderName returns Header, or the default.
+func (c *IdempotencyConfig) HeaderName() string {
+	if c.Header == "" {
+		return DefaultIdempotencyHeader
+	}
+	return c.Header
+}
+
+// TTLDuration parses TTL. Empty is 0: use the default.
+func (c *IdempotencyConfig) TTLDuration() (time.Duration, error) {
+	if c.TTL == "" {
+		return 0, nil
+	}
+	d, err := time.ParseDuration(c.TTL)
+	if err != nil || d <= 0 {
+		return 0, fmt.Errorf("idempotency.ttl %q is not a positive duration", c.TTL)
+	}
+	return d, nil
 }
 
 // Route represents an API route.

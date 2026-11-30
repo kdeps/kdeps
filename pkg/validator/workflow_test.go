@@ -1379,3 +1379,17 @@ func TestValidateTestCases_EvalScoring(t *testing.T) {
 		})
 	}
 }
+
+func TestWorkflowValidator_ValidateAPIServerSettings_Idempotency(t *testing.T) {
+	v := validator.NewWorkflowValidator(nil)
+	api := func(c *domain.IdempotencyConfig) *domain.APIServerConfig {
+		return &domain.APIServerConfig{Routes: []domain.Route{{Path: "/run"}}, Idempotency: c}
+	}
+	require.NoError(t, v.ValidateAPIServerSettings(api(&domain.IdempotencyConfig{})))
+	require.NoError(t, v.ValidateAPIServerSettings(api(&domain.IdempotencyConfig{Header: "X-Request-Id", TTL: "2h"})))
+	require.ErrorContains(t, v.ValidateAPIServerSettings(api(&domain.IdempotencyConfig{Key: "k"})),
+		"apiServer.idempotency.key")
+	require.ErrorContains(t, v.ValidateAPIServerSettings(api(&domain.IdempotencyConfig{TTL: "-1s"})),
+		`apiServer.idempotency.ttl "-1s"`)
+	assert.Equal(t, "Idempotency-Key", (&domain.IdempotencyConfig{}).HeaderName())
+}

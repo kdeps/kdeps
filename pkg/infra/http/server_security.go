@@ -18,7 +18,14 @@
 
 package http
 
-import "github.com/kdeps/kdeps/v3/pkg/domain"
+import (
+	"path/filepath"
+
+	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/idempotency"
+)
 
 // CheckAPIAuthToken returns the error Start would return for a missing API
 // auth token, so the caller can fail before it prints that the server is ready.
@@ -44,7 +51,34 @@ func (s *Server) applySecurityMiddleware() error {
 	}
 	s.Router.Use(AuthMiddlewareExempting(token, publicPathMatcher(s.Workflow)))
 	configureTrustedProxyLimits(s.Router, s.Workflow.Settings, apiServerLimitConfig(api), s.logger)
+	if api.Idempotency != nil {
+		defaults, _ := kdepsconfig.GetDefaults()
+		ttl := idempotencyTTL(api.Idempotency, defaults.Idempotency.TTLDuration())
+		s.Router.Use(IdempotencyMiddleware(
+			api.Idempotency.HeaderName(), defaults.Idempotency.BodyLimit(),
+			func() (*idempotency.Store, error) {
+				store, openErr := idempotency.Open(s.idempotencyStorePath(), ttl)
+				if openErr == nil {
+					s.srvMu.Lock()
+					s.idemStore = store
+					s.srvMu.Unlock()
+				}
+				return store, openErr
+			},
+			s.logger,
+		))
+	}
 	return nil
+}
+
+// idempotencyStorePath is the API key store of this workflow, under the
+// project data dir (never in the project).
+func (s *Server) idempotencyStorePath() string {
+	dir := "."
+	if s.workflowPath != "" {
+		dir = filepath.Dir(s.workflowPath)
+	}
+	return datadir.File(dir, filepath.Join("idempotency", "api.db"))
 }
 
 // publicPathMatcher combines the merged-web exemption with API routes that

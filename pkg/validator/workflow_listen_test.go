@@ -43,6 +43,10 @@ func TestValidateInputConfig_Listen(t *testing.T) {
 			Cron: "0 9 * * 1", Timezone: "Europe/Amsterdam",
 		}}}},
 		{Listen: []domain.ListenSpec{{Schedule: &domain.ListenScheduleSpec{Every: "15m"}}}},
+		{Listen: []domain.ListenSpec{{
+			File: file, Idempotency: &domain.IdempotencyConfig{Key: "{{.event.id}}", TTL: "1h"},
+		}}},
+		{Listen: []domain.ListenSpec{{Listener: "slack_events", Idempotency: &domain.IdempotencyConfig{TTL: "1h"}}}},
 		{Listen: []domain.ListenSpec{{Webhook: &domain.ListenWebhookSpec{Path: "/h", Verify: &domain.ListenVerifySpec{
 			Secret: []string{"S"}, Signature: "x", Algorithm: "sha1", Encoding: "base64",
 		}}}}},
@@ -79,6 +83,15 @@ func TestValidateInputConfig_Listen(t *testing.T) {
 		},
 		`schedule.cron "61 * * * *"`: {
 			Listen: []domain.ListenSpec{{Schedule: &domain.ListenScheduleSpec{Cron: "61 * * * *"}}},
+		},
+		"idempotency.key is required": {
+			Listen: []domain.ListenSpec{{File: file, Idempotency: &domain.IdempotencyConfig{}}},
+		},
+		"idempotency.header applies to apiServer only": {
+			Listen: []domain.ListenSpec{{File: file, Idempotency: &domain.IdempotencyConfig{Header: "X", Key: "k"}}},
+		},
+		`idempotency.ttl "soon"`: {
+			Listen: []domain.ListenSpec{{File: file, Idempotency: &domain.IdempotencyConfig{Key: "k", TTL: "soon"}}},
 		},
 		`poll.every "often"`: {
 			Listen: []domain.ListenSpec{{Poll: &domain.ListenPollSpec{Tool: "t", Every: "often"}}},

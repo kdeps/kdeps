@@ -87,6 +87,8 @@ const (
 	ErrCodeBadRequest AppErrorCode = "BAD_REQUEST"
 	// ErrCodeConflict indicates a resource conflict.
 	ErrCodeConflict AppErrorCode = "CONFLICT"
+	// ErrCodeIdempotencyMismatch means an idempotency key came with another body.
+	ErrCodeIdempotencyMismatch AppErrorCode = "IDEMPOTENCY_KEY_REUSED"
 	// ErrCodeRateLimited indicates rate limiting was applied.
 	ErrCodeRateLimited AppErrorCode = "RATE_LIMITED"
 	// ErrCodeRequestTooLarge indicates the request body is too large.
@@ -195,21 +197,22 @@ func (e *AppError) WithStack(stack string) *AppError {
 
 // appErrorHTTPStatus maps AppErrorCode values to HTTP status codes.
 var appErrorHTTPStatus = map[AppErrorCode]int{ //nolint:gochecknoglobals // lookup table
-	ErrCodeValidation:       http.StatusBadRequest,
-	ErrCodeBadRequest:       http.StatusBadRequest,
-	ErrCodeNotFound:         http.StatusNotFound,
-	ErrCodeUnauthorized:     http.StatusUnauthorized,
-	ErrCodeForbidden:        http.StatusForbidden,
-	ErrCodeConflict:         http.StatusConflict,
-	ErrCodeRateLimited:      http.StatusTooManyRequests,
-	ErrCodeRequestTooLarge:  http.StatusRequestEntityTooLarge,
-	ErrCodeTimeout:          http.StatusGatewayTimeout,
-	ErrCodeServiceUnavail:   http.StatusServiceUnavailable,
-	ErrCodeInternal:         http.StatusInternalServerError,
-	ErrCodeDependencyFailed: http.StatusInternalServerError,
-	ErrCodeResourceFailed:   http.StatusInternalServerError,
-	ErrCodePreflightFailed:  http.StatusBadRequest,
-	ErrCodeExpressionErr:    http.StatusInternalServerError,
+	ErrCodeValidation:          http.StatusBadRequest,
+	ErrCodeBadRequest:          http.StatusBadRequest,
+	ErrCodeNotFound:            http.StatusNotFound,
+	ErrCodeUnauthorized:        http.StatusUnauthorized,
+	ErrCodeForbidden:           http.StatusForbidden,
+	ErrCodeConflict:            http.StatusConflict,
+	ErrCodeIdempotencyMismatch: http.StatusUnprocessableEntity,
+	ErrCodeRateLimited:         http.StatusTooManyRequests,
+	ErrCodeRequestTooLarge:     http.StatusRequestEntityTooLarge,
+	ErrCodeTimeout:             http.StatusGatewayTimeout,
+	ErrCodeServiceUnavail:      http.StatusServiceUnavailable,
+	ErrCodeInternal:            http.StatusInternalServerError,
+	ErrCodeDependencyFailed:    http.StatusInternalServerError,
+	ErrCodeResourceFailed:      http.StatusInternalServerError,
+	ErrCodePreflightFailed:     http.StatusBadRequest,
+	ErrCodeExpressionErr:       http.StatusInternalServerError,
 }
 
 // GetHTTPStatus maps error code to HTTP status.

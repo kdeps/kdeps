@@ -1,8 +1,11 @@
-version: 1.0.1
+version: 1.0.2
 kdeps: ">=3.10.0"
 description: 'Slack events over Socket Mode (no public URL): runs the workflow once for each message event. The event is the Slack event: input(''text''), input(''channel''), input(''user''). Messages from bots are left out. Reply with the slack_post component (chat.postMessage). Needs SLACK_APP_TOKEN (xapp-) for the connection.'
 requires:
   tools/slack_socket_open: any
+# Each event runs once: Slack resends an event it thinks failed; a message's channel and ts are unique.
+idempotency:
+  key: '{{.event.channel}}:{{.event.ts}}'
 websocket:
   # apps.connections.open hands out a new wss:// URL for each connection.
   open:

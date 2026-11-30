@@ -19,6 +19,8 @@
 package http
 
 import (
+	"github.com/kdeps/kdeps/v3/pkg/idempotency"
+
 	"context"
 	"log/slog"
 	stdhttp "net/http"
@@ -96,6 +98,8 @@ type Server struct {
 	// Shutdown run in different goroutines.
 	srvMu      sync.Mutex
 	httpServer *stdhttp.Server
+	// idemStore is the API idempotency store, once a keyed request opened it.
+	idemStore *idempotency.Store
 }
 
 // FileWatcher watches for file changes.
@@ -198,5 +202,13 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	s.srvMu.Lock()
 	srv := s.httpServer
 	s.srvMu.Unlock()
-	return shutdownHTTPServerIfRunning(ctx, srv, s.logger, "HTTP")
+	err := shutdownHTTPServerIfRunning(ctx, srv, s.logger, "HTTP")
+	s.srvMu.Lock()
+	store := s.idemStore
+	s.idemStore = nil
+	s.srvMu.Unlock()
+	if store != nil {
+		_ = store.Close()
+	}
+	return err
 }

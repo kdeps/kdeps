@@ -1,7 +1,7 @@
 # Default values for kdeps executors.
 # Used when neither resource YAML nor config.yaml resource_defaults provides a value.
 # Values in config.yaml always override these.
-version: 1.8.2
+version: 1.8.3
 chat:
   timeout: "60s"
   context_length: 8192  # --ctx-size of a local model server (llamafile, GGUF, Ollama num_ctx); the agent loop's prompt needs about 4000 tokens
@@ -34,3 +34,6 @@ models:
   linger: "10s"  # a local model server stops this long after the last kdeps process that uses it exits, a kill included
   idle: "30m"  # a local model server stops after this long with no request and no run in progress; the next request loads the model again; "0" = never
   parallel: 0  # requests a llamafile, GGUF or Ollama server works on at once; each slot gets the full context, so memory use grows with it; 0 = the server's own default
+idempotency:
+  ttl: "24h"  # how long kdeps keeps an idempotency key and its result; a repeated key in this time gets the first result
+  max_body_bytes: 1048576  # a larger response is not stored, so its key runs again

@@ -1,6 +1,9 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.6.0"
 description: 'Discord messages over the Gateway: runs the workflow once for each new message in a guild channel or a DM. The event is the message: input(''content''), input(''channel_id''), input(''author'').username. Messages from bots are left out. Reply with the discord_post component. Enable the Message Content intent for the bot. Requires DISCORD_BOT_TOKEN or the vault secret discord_bot_token.'
+# Each event runs once: a resumed gateway session can send a message again; its id is unique.
+idempotency:
+  key: '{{.event.id}}'
 websocket:
   env:
     TOKEN: [DISCORD_BOT_TOKEN, "secret:discord_bot_token"]

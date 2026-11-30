@@ -189,6 +189,29 @@ deploy:
     maxConcurrent: 50
 ```
 
+## Idempotency keys
+
+`idempotency` runs each `Idempotency-Key` once. A client that retries a request after a timeout gets the first answer, and the workflow does not run again.
+
+```yaml
+# workflow.yaml
+deploy:
+  apiServer:
+    idempotency:
+      header: Idempotency-Key   # default; a request without the header runs as usual
+      ttl: 24h                  # default (idempotency.ttl in the executor defaults)
+```
+
+| Request | Answer |
+|---|---|
+| A new key | The workflow runs. kdeps stores the status and the body. |
+| The same key and body, run done | The stored status and body, with `Idempotent-Replayed: true`. No run. |
+| The same key, run in progress | `409`. Retry after the first run ends. |
+| The same key, another body | `422`. |
+| The first answer was `5xx`, or larger than 1 MiB | Not stored: the key runs again. |
+
+The key covers the method and the path: `POST /charge` and `POST /refund` keep separate keys. kdeps keeps the keys under `~/.kdeps/projects/`, so they survive a restart and a scale to zero. Two Kubernetes pods do not share their keys.
+
 ## Build-time env (Docker and Kubernetes export)
 
 kdeps puts `runtime.env` into generated Dockerfiles and Kubernetes manifests. Plain keys become `ENV` / `value:` entries. kdeps rejects auth tokens at Docker build time (`KDEPS_API_AUTH_TOKEN`, `KDEPS_MANAGEMENT_TOKEN`) and any secret-like key (`_TOKEN`, `_SECRET`, `_PASSWORD`, `_API_KEY`, and similar) in both Docker and Kubernetes export.
