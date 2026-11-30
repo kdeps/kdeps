@@ -131,6 +131,7 @@ direction: right
 file: "file: new line" {shape: oval}
 fifo: "fifo: line in a named pipe" {shape: oval}
 poll: "poll: tool reply item" {shape: oval}
+sched: "schedule: a cron or every tick" {shape: oval}
 hook: "webhook: signed POST" {shape: oval}
 ws: "websocket: message a rule emits" {shape: oval}
 q: "queue per key"
@@ -138,6 +139,7 @@ run: "one workflow run\ninput('line'), input('id')"
 file -> q
 fifo -> q
 poll -> q
+sched -> q
 hook -> q
 ws -> q
 q -> run
@@ -167,6 +169,11 @@ deploy:
           items: ""                    # dotted path to the list in the reply; empty: the reply
           cursor: "{{.item.updated_at}}"   # saved after each item, read back as .cursor
           start: "2026-01-01T00:00:00Z"    # .cursor before anything is saved
+      - id: weekly-scan
+        schedule:
+          cron: "0 9 * * 1"            # minute hour day-of-month month day-of-week: Mondays 09:00
+          timezone: Europe/Amsterdam   # IANA zone for cron; default the machine's local time
+          event: {task: scan}          # merged into each run input; input('time') is the tick time
       - id: github
         webhook:
           addr: ":8090"                # default :16396; webhooks on one addr share a server
@@ -190,6 +197,9 @@ deploy:
 | `poll.with` | The tool arguments. Each string is a template over `.cursor`. |
 | `poll.items` | A dotted path to the event list in the reply (`result`, `data.items`). A single object is one event. |
 | `poll.cursor`, `poll.start` | The next cursor, a template over `.item` and `.cursor`, and the first cursor. |
+| `schedule.cron` | A five-field cron expression, or `@daily`, `@hourly`, `@weekly`. |
+| `schedule.every` | A fixed interval instead of `cron`: a Go duration of 1s or more (`15m`). |
+| `schedule.timezone`, `schedule.event` | The zone for `cron`, and fields to merge into each run input. The run input always has `time`, the tick time in RFC 3339. |
 | `webhook.path`, `webhook.addr` | The URL path and the listen address. A JSON body is the event; a form body is its fields; another body is `{"body": "..."}`. |
 | `webhook.wait` | `false` (default): answer `202` at once and run after. `true`: run, then answer with the result, or `500` and the error. |
 | `webhook.env` | Names for `.env`: each lists environment variables and `secret:NAME` vault entries. The listener does not start without them. |
@@ -302,6 +312,8 @@ verify:                                                                         
 
 </div>
 
+A `schedule` tick that comes while a run is busy waits in the queue, and runs after it. kdeps does not run the ticks it missed while it was stopped. A schedule cannot wake a workflow that scaled to zero: set `deploy.scale.min: 1`.
+
 kdeps saves the read position of a `file` listener and the cursor of a `poll` listener under `~/.kdeps/projects/`, never in the project. A restart goes on after the last event that ran. Each finished run prints `[listen ID] RESULT`; a failed run prints the error, and the listener goes on.
 
 ## Use cases
@@ -310,8 +322,9 @@ kdeps saves the read position of a `file` listener and the cursor of a `poll` li
   (`apiServer:` under `deploy:`).
 - Run a workflow as a chat bot on Discord, Slack or Telegram
   (`listen:` with `discord_gateway`, `slack_events` or `telegram_updates`).
-- Process one file per invocation from a pipeline, cron job, or CI step
+- Process one file per invocation from a pipeline or CI step
   (`file`).
+- Run a workflow on a timer, such as a weekly scan (`listen:` with `schedule`).
 - Run a workflow for each new log line, queued job, API item or webhook
   (`listen:`).
 

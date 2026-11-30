@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # E2E: deploy.input.listen. kdeps run follows a file, reads a named pipe (Linux
 # and macOS), takes signed webhook POSTs and keeps a websocket open; each event
-# runs the workflow once.
+# runs the workflow once. A schedule starts a run at each tick.
 
 set -uo pipefail
 
@@ -296,6 +296,68 @@ pkill -P "$TPID" 2>/dev/null || true
 kill "$TPID" 2>/dev/null || true
 wait "$TPID" 2>/dev/null || true
 rm -rf "$TDIR"
+
+# Schedule: every: 2s starts a run at each tick; a bad cron fails validate.
+SDIR=$(mktemp -d)
+mkdir -p "$SDIR/home" "$SDIR/data" "$SDIR/proj/resources"
+cat > "$SDIR/proj/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: listen-schedule-e2e
+  version: "1.0.0"
+  targetActionId: echo
+deploy:
+  input:
+    listen:
+      - id: tick
+        schedule:
+          every: 2s
+          event: {task: scan}
+YAML
+cat > "$SDIR/proj/resources/echo.yaml" <<'YAML'
+actionId: echo
+name: Echo
+apiResponse:
+  success: true
+  response:
+    task: "{{ input('task') }}"
+    tick: "{{ input('time') }}"
+YAML
+srun() {
+    (cd "$SDIR/proj" && HOME="$SDIR/home" USERPROFILE="$(to_native_path "$SDIR/home")" \
+        KDEPS_DATA_DIR="$(to_native_path "$SDIR/data")" "$KDEPS_BIN" "$@")
+}
+OUT=$(srun validate workflow.yaml 2>&1)
+if [ $? -eq 0 ]; then
+    test_passed "listen - a workflow with a schedule validates"
+else
+    test_failed "listen - schedule validate" "$OUT"
+fi
+srun run workflow.yaml > "$SDIR/out.log" 2>&1 &
+SPID=$!
+TICKS=0
+for i in $(seq 1 75); do
+    TICKS=$(grep -c '\[listen tick\] {"task":"scan","tick":"20' "$SDIR/out.log" 2>/dev/null)
+    [ "${TICKS:-0}" -ge 2 ] && break
+    sleep 0.2
+done
+if [ "${TICKS:-0}" -ge 2 ]; then
+    test_passed "listen - schedule.every starts a run at each tick, with the tick time and event"
+else
+    test_failed "listen - schedule ticks" "$(tail -20 "$SDIR/out.log")"
+fi
+pkill -P "$SPID" 2>/dev/null || true
+kill "$SPID" 2>/dev/null || true
+wait "$SPID" 2>/dev/null || true
+sed -i.bak 's/every: 2s/cron: "61 * * * *"/' "$SDIR/proj/workflow.yaml"
+OUT=$(srun validate workflow.yaml 2>&1)
+if [ $? -ne 0 ] && echo "$OUT" | grep -qF 'schedule.cron "61 * * * *"'; then
+    test_passed "listen - a bad schedule.cron fails validate"
+else
+    test_failed "listen - bad cron" "$OUT"
+fi
+rm -rf "$SDIR"
 
 rm -rf "$LDIR"
 echo ""

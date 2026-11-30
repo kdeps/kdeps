@@ -39,6 +39,10 @@ func TestValidateInputConfig_Listen(t *testing.T) {
 		{Listen: []domain.ListenSpec{{Fifo: &domain.ListenFifoSpec{Path: "p", Framing: "json"}}}},
 		{Listen: []domain.ListenSpec{{Poll: &domain.ListenPollSpec{Tool: "t"}}}},
 		{Listen: []domain.ListenSpec{{Webhook: &domain.ListenWebhookSpec{Path: "/h"}}}},
+		{Listen: []domain.ListenSpec{{Schedule: &domain.ListenScheduleSpec{
+			Cron: "0 9 * * 1", Timezone: "Europe/Amsterdam",
+		}}}},
+		{Listen: []domain.ListenSpec{{Schedule: &domain.ListenScheduleSpec{Every: "15m"}}}},
 		{Listen: []domain.ListenSpec{{Webhook: &domain.ListenWebhookSpec{Path: "/h", Verify: &domain.ListenVerifySpec{
 			Secret: []string{"S"}, Signature: "x", Algorithm: "sha1", Encoding: "base64",
 		}}}}},
@@ -56,7 +60,7 @@ func TestValidateInputConfig_Listen(t *testing.T) {
 		`duplicate id "listen-0"`: {
 			Listen: []domain.ListenSpec{{File: file}, {ID: "listen-0", File: file}},
 		},
-		"set exactly one of listener, fifo, file, poll, webhook and websocket": {
+		"set exactly one of listener, fifo, file, poll, schedule, webhook and websocket": {
 			Listen: []domain.ListenSpec{{File: file, Poll: poll}},
 		},
 		"listen listen-0: set exactly one": {Listen: []domain.ListenSpec{{}}},
@@ -69,6 +73,12 @@ func TestValidateInputConfig_Listen(t *testing.T) {
 		"poll.tool is required": {Listen: []domain.ListenSpec{{Poll: &domain.ListenPollSpec{}}}},
 		`poll.every "100ms"`: {
 			Listen: []domain.ListenSpec{{Poll: &domain.ListenPollSpec{Tool: "t", Every: "100ms"}}},
+		},
+		"set exactly one of schedule.cron and schedule.every": {
+			Listen: []domain.ListenSpec{{Schedule: &domain.ListenScheduleSpec{}}},
+		},
+		`schedule.cron "61 * * * *"`: {
+			Listen: []domain.ListenSpec{{Schedule: &domain.ListenScheduleSpec{Cron: "61 * * * *"}}},
 		},
 		`poll.every "often"`: {
 			Listen: []domain.ListenSpec{{Poll: &domain.ListenPollSpec{Tool: "t", Every: "often"}}},
