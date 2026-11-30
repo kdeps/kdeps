@@ -1,0 +1,78 @@
+// Copyright 2026 Kdeps, KvK 94834768
+// Licensed under the Apache License, Version 2.0
+
+package runs
+
+import (
+	"errors"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestStore_Lifecycle(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "r.db"), time.Hour)
+	require.NoError(t, err)
+	defer s.Close()
+	id := NewID()
+	assert.Len(t, id, 32)
+	assert.NotEqual(t, id, NewID())
+
+	require.NoError(t, s.Queue(id, "hook"))
+	r, ok := s.Get(id)
+	require.True(t, ok)
+	assert.Equal(t, Queued, r.State)
+	assert.Equal(t, "hook", r.Listener)
+
+	require.NoError(t, s.Start(id))
+	r, _ = s.Get(id)
+	assert.Equal(t, Running, r.State)
+	require.NotNil(t, r.Started)
+
+	require.NoError(t, s.Finish(id, map[string]any{"ok": true}, nil))
+	r, _ = s.Get(id)
+	assert.Equal(t, Done, r.State)
+	assert.JSONEq(t, `{"ok":true}`, string(r.Result))
+	require.NotNil(t, r.Finished)
+
+	other := NewID()
+	require.NoError(t, s.Queue(other, "hook"))
+	require.NoError(t, s.Finish(other, nil, errors.New("boom")))
+	r, _ = s.Get(other)
+	assert.Equal(t, Failed, r.State)
+	assert.Equal(t, "boom", r.Error)
+
+	_, ok = s.Get("nope")
+	assert.False(t, ok)
+	require.ErrorContains(t, s.Start("nope"), "no run nope")
+}
+
+func TestStore_ExpiryAndRecovery(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "r.db")
+	s, err := Open(path, time.Hour)
+	require.NoError(t, err)
+	require.NoError(t, s.Queue("q", "hook"))
+	require.NoError(t, s.Queue("d", "hook"))
+	require.NoError(t, s.Finish("d", "ok", nil))
+	require.NoError(t, s.Close())
+
+	s, err = Open(path, time.Hour)
+	require.NoError(t, err)
+	r, ok := s.Get("q")
+	require.True(t, ok)
+	assert.Equal(t, Failed, r.State, "a run a stopped process left is failed")
+	assert.Contains(t, r.Error, "stopped")
+	r, _ = s.Get("d")
+	assert.Equal(t, Done, r.State, "a finished run keeps its result")
+
+	s.now = func() time.Time { return time.Now().Add(2 * time.Hour) }
+	_, ok = s.Get("d")
+	assert.False(t, ok, "an expired run is gone")
+	require.NoError(t, s.Close())
+
+	_, err = Open(path, 0)
+	require.ErrorContains(t, err, "ttl")
+}

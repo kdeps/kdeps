@@ -204,7 +204,7 @@ deploy:
 | `schedule.every` | A fixed interval instead of `cron`: a Go duration of 1s or more (`15m`). |
 | `schedule.timezone`, `schedule.event` | The zone for `cron`, and fields to merge into each run input. The run input always has `time`, the tick time in RFC 3339. |
 | `webhook.path`, `webhook.addr` | The URL path and the listen address. A JSON body is the event; a form body is its fields; another body is `{"body": "..."}`. |
-| `webhook.wait` | `false` (default): answer `202` at once and run after. `true`: run, then answer with the result, or `500` and the error. |
+| `webhook.wait` | `false` (default): answer `202` at once and run after; the answer names the run (see [Run status](#run-status)). `true`: run, then answer with the result, or `500` and the error. |
 | `webhook.env` | Names for `.env`: each lists environment variables and `secret:NAME` vault entries. The listener does not start without them. |
 | `webhook.handshake` | A template over `.event`, `.body`, `.headers`, `.query`, `.method` and `.env`. When it renders text, kdeps answers with that text and starts no run. |
 | `webhook.when` | A template over the same data. A POST runs only when it renders text other than `false`; any other POST gets `200` and starts no run. |
@@ -318,6 +318,19 @@ verify:                                                                         
 </div>
 
 A `schedule` tick that comes while a run is busy waits in the queue, and runs after it. kdeps does not run the ticks it missed while it was stopped. With `deploy.scale.min: 0`, `kdeps run` keeps the timer and each tick starts the stopped workflow.
+
+### Run status
+
+A webhook that answers `202` names the run, so the sender can ask for its result later:
+
+```bash
+$ curl -s -X POST localhost:16396/hooks/github -d '{"action":"opened"}'
+{"run":"3f9c...","status":"/_kdeps/runs/3f9c..."}     # Location: /_kdeps/runs/3f9c...
+$ curl -s localhost:16396/_kdeps/runs/3f9c...
+{"id":"3f9c...","listener":"github","state":"done","queued":"...","started":"...","finished":"...","result":{...}}
+```
+
+`state` is `queued`, `running`, `done` (with `result`) or `failed` (with `error`). The id is random: only the sender that got the `202` knows it. kdeps keeps each run for 24h (`runs.ttl` in the executor defaults), under `~/.kdeps/projects/`, so the state survives a restart and a scale to zero. A run that was in progress when kdeps stopped is `failed`. An unknown or expired id gets `404`.
 
 kdeps saves the read position of a `file` listener and the cursor of a `poll` listener under `~/.kdeps/projects/`, never in the project. A restart goes on after the last event that ran. Each finished run prints `[listen ID] RESULT`; a failed run prints the error, and the listener goes on.
 

@@ -220,6 +220,23 @@ if wait_log "$H_DIR/log" 'Scale to zero on' 1 30; then
     else
         test_failed "Run scale - the next webhook starts the workflow again" "code=$CODE log=$(tail -30 "$H_DIR/log")"
     fi
+    # A 202 names the run. After an idle stop, the next worker answers its
+    # state from disk: GET /_kdeps/runs/<id> wakes the workflow.
+    RUN_ID=$(curl -s --max-time 30 -H 'Content-Type: application/json' -d '{"n":"d"}' \
+        "http://127.0.0.1:${H_PORT}/in" | python3 -c 'import json,sys;print(json.load(sys.stdin)["run"])' 2>/dev/null)
+    STOPS=$(grep -c 'No request for 1s: stopping the workflow' "$H_DIR/log")
+    STATE=""
+    if [ -n "$RUN_ID" ] && wait_log "$H_DIR/log" 'No request for 1s: stopping the workflow' $((STOPS + 1)) 30; then
+        sleep 1
+        STATE=$(curl -s --max-time 30 "http://127.0.0.1:${H_PORT}/_kdeps/runs/${RUN_ID}" \
+            | python3 -c 'import json,sys;print(json.load(sys.stdin)["state"])' 2>/dev/null)
+    fi
+    if [ "$STATE" = "done" ]; then
+        test_passed "Run scale - a 202 names the run, and its state survives an idle stop"
+    else
+        test_failed "Run scale - a 202 names the run, and its state survives an idle stop" \
+            "run=$RUN_ID state=$STATE log=$(tail -20 "$H_DIR/log")"
+    fi
     # A front that dies (SIGKILL) closes the stop connection: its worker stops.
     kill -9 "$H_PID" 2>/dev/null
     wait "$H_PID" 2>/dev/null
