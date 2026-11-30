@@ -20,6 +20,7 @@ package validator
 
 import (
 	"fmt"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -145,7 +146,37 @@ func (v *WorkflowValidator) ValidateAPIServerSettings(apiServer *domain.APIServe
 			return err
 		}
 	}
+	if err := validateAPIMCP(apiServer); err != nil {
+		return err
+	}
 	return validateAPIIdempotency(apiServer.Idempotency)
+}
+
+// validateAPIMCP checks apiServer.mcp: a path that starts with / and is not
+// a route, and at least one route that takes POST (one tool).
+func validateAPIMCP(apiServer *domain.APIServerConfig) error {
+	if apiServer.MCP == nil {
+		return nil
+	}
+	path := apiServer.MCP.PathOrDefault()
+	if !strings.HasPrefix(path, "/") {
+		return domain.NewError(domain.ErrCodeInvalidWorkflow, "apiServer.mcp.path must start with /", nil)
+	}
+	post := false
+	for _, r := range apiServer.Routes {
+		if r.Path == path {
+			return domain.NewError(domain.ErrCodeInvalidWorkflow,
+				"apiServer.mcp.path "+path+" is also a route; choose another path", nil)
+		}
+		for _, m := range r.Methods {
+			post = post || strings.EqualFold(m, "POST")
+		}
+	}
+	if !post {
+		return domain.NewError(domain.ErrCodeInvalidWorkflow,
+			"apiServer.mcp: no route takes POST; each POST route is one MCP tool", nil)
+	}
+	return nil
 }
 
 // validateAPIIdempotency checks apiServer.idempotency: a header and a ttl.
