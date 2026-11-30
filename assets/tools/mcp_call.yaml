@@ -1,0 +1,168 @@
+version: 1.0.0
+kdeps: ">=3.13.0"
+description: 'Call one tool of an MCP (Model Context Protocol) server, or list its tools. Give server (a command kdeps starts, stdio) or url (a remote server, Streamable HTTP). Returns the tool result as JSON: text, and structured when the server sends structuredContent.'
+constraints: one call per run; kdeps starts a stdio server for the call and stops it after
+outputFormat: 'call: {"text": "...", "structured": {...}}; list: {"tools": [{"name", "description", "inputSchema"}]}'
+parameters:
+  operation:
+    type: string
+    description: 'call (default) or list'
+  server:
+    type: string
+    description: The command that starts a local MCP server (npx, uvx, python, a binary)
+  args:
+    type: array
+    description: Arguments for the server command
+  env:
+    type: object
+    description: Environment variables for the server process (name -> value)
+  url:
+    type: string
+    description: The endpoint of a remote MCP server (Streamable HTTP), such as https://host/mcp
+  headers:
+    type: object
+    description: HTTP headers for a remote server (name -> value), such as Authorization
+  tool:
+    type: string
+    description: The tool to call (operation call)
+  arguments:
+    type: object
+    description: The tool arguments
+  timeout:
+    type: number
+    description: 'Seconds to wait for the server. Default: 60'
+python:
+  timeout: 5m  # a server started with npx or uvx can download itself first
+  script: |
+    import json, os, subprocess, sys, threading, urllib.error, urllib.request
+
+    PROTOCOL = "2025-06-18"
+    a = json.loads(sys.argv[1])
+    op = (a.get("operation") or "call").strip()
+    server, url = (a.get("server") or "").strip(), (a.get("url") or "").strip()
+    tool = (a.get("tool") or "").strip()
+    wait = float(a.get("timeout") or 60)
+    if op not in ("call", "list"):
+        sys.exit(f"mcp_call: operation {op!r}: use call or list")
+    if bool(server) == bool(url):
+        sys.exit("mcp_call: give exactly one of server and url")
+    if op == "call" and not tool:
+        sys.exit("mcp_call: tool is required for operation call")
+
+    def request(method, params, rid):
+        msg = {"jsonrpc": "2.0", "method": method}
+        if params is not None:
+            msg["params"] = params
+        if rid is not None:
+            msg["id"] = rid
+        return msg
+
+    INIT = {"protocolVersion": PROTOCOL, "capabilities": {},
+            "clientInfo": {"name": "kdeps", "version": "1"}}
+    if op == "call":
+        main = request("tools/call", {"name": tool, "arguments": a.get("arguments") or {}}, 2)
+    else:
+        main = request("tools/list", {}, 2)
+
+    def answer(resp):
+        if resp.get("error"):
+            e = resp["error"]
+            sys.exit(f"mcp_call: server error {e.get('code')}: {e.get('message')}")
+        r = resp.get("result") or {}
+        if op == "list":
+            return {"tools": [{"name": t.get("name"), "description": t.get("description", ""),
+                               "inputSchema": t.get("inputSchema", {})} for t in r.get("tools", [])]}
+        text = "\n".join(c.get("text", "") for c in r.get("content", []) if c.get("type") == "text")
+        if r.get("isError"):
+            sys.exit(f"mcp_call: tool {tool} failed: {text}")
+        out = {"text": text}
+        if "structuredContent" in r:
+            out["structured"] = r["structuredContent"]
+        return out
+
+    def stdio():
+        env = dict(os.environ)
+        env.update({k: str(v) for k, v in (a.get("env") or {}).items()})
+        cmd = [server] + [str(x) for x in (a.get("args") or [])]
+        try:
+            p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, env=env, text=True, bufsize=1)
+        except OSError as e:
+            sys.exit(f"mcp_call: start {server}: {e}")
+        timer = threading.Timer(wait, p.kill)
+        timer.start()
+        def send(msg):
+            p.stdin.write(json.dumps(msg) + "\n")
+            p.stdin.flush()
+        def read(rid):
+            # Skip notifications and requests from the server; return the answer to rid.
+            for line in p.stdout:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    m = json.loads(line)
+                except ValueError:
+                    continue
+                if m.get("id") == rid and "method" not in m:
+                    return m
+            sys.exit(f"mcp_call: {server} closed the connection (or took longer than {wait:g}s)")
+        try:
+            send(request("initialize", INIT, 1))
+            read(1)
+            send(request("notifications/initialized", None, None))
+            send(main)
+            return answer(read(2))
+        finally:
+            timer.cancel()
+            try:
+                p.stdin.close()
+                p.wait(timeout=5)
+            except Exception:
+                p.kill()
+
+    def http():
+        base = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
+        base.update({k: str(v) for k, v in (a.get("headers") or {}).items()})
+        session = {}
+        def post(msg, method="POST"):
+            h = dict(base, **session)
+            data = None if method == "DELETE" else json.dumps(msg).encode()
+            req = urllib.request.Request(url, data=data, headers=h, method=method)
+            try:
+                with urllib.request.urlopen(req, timeout=wait) as r:
+                    sid = r.headers.get("Mcp-Session-Id")
+                    if sid:
+                        session["Mcp-Session-Id"] = sid
+                        session["MCP-Protocol-Version"] = PROTOCOL
+                    body = r.read().decode("utf-8", "replace")
+                    ctype = r.headers.get("Content-Type", "")
+            except urllib.error.HTTPError as e:
+                if method == "DELETE":
+                    return None
+                sys.exit(f"mcp_call: {url} answered {e.code}: {e.read().decode('utf-8', 'replace')[:300]}")
+            except urllib.error.URLError as e:
+                sys.exit(f"mcp_call: {url}: {e.reason}")
+            if msg is None or "id" not in msg or not body.strip():
+                return None
+            if "text/event-stream" in ctype:
+                # The answer is one of the SSE data lines.
+                for line in body.splitlines():
+                    if line.startswith("data:"):
+                        try:
+                            m = json.loads(line[5:].strip())
+                        except ValueError:
+                            continue
+                        if m.get("id") == msg["id"] and "method" not in m:
+                            return m
+                sys.exit(f"mcp_call: {url} sent no answer to {msg['method']}")
+            return json.loads(body)
+        post(request("initialize", INIT, 1))
+        post(request("notifications/initialized", None, None))
+        try:
+            return answer(post(main))
+        finally:
+            if session:
+                post(None, "DELETE")
+
+    print(json.dumps(stdio() if server else http()))

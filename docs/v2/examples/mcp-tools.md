@@ -17,7 +17,6 @@ chat:
         mcp:
           server: npx
           args: ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
-          transport: stdio
 ```
 
 ## Read next

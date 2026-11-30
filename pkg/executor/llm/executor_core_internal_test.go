@@ -564,10 +564,12 @@ func TestResolveModelForExecution_EnsureModelErrorBranch(t *testing.T) {
 }
 
 func TestExecuteTool_MCPSuccess(t *testing.T) {
-	orig := mcpExecuteToolFunc
-	t.Cleanup(func() { mcpExecuteToolFunc = orig })
-	mcpExecuteToolFunc = func(_ context.Context, _ *domain.MCPConfig, _ string, _ map[string]interface{}) (string, error) {
-		return `{"ok":true}`, nil
+	orig := mcpCallTool
+	t.Cleanup(func() { mcpCallTool = orig })
+	var got map[string]any
+	mcpCallTool = func(_ context.Context, args map[string]any) (string, error) {
+		got = args
+		return `{"text":"result text"}`, nil
 	}
 	e := NewExecutor("")
 	ctx, err := executor.NewExecutionContext(
@@ -575,9 +577,22 @@ func TestExecuteTool_MCPSuccess(t *testing.T) {
 		&domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t"}},
 	)
 	require.NoError(t, err)
-	out, err := e.executeTool(domain.Tool{Name: "mcp", MCP: &domain.MCPConfig{Server: "mock"}}, `{}`, ctx)
+	out, err := e.executeTool(domain.Tool{Name: "mcp", MCP: &domain.MCPConfig{
+		Server: "mock", Args: []string{"-x"}, Env: map[string]string{"K": "v"},
+	}}, `{"q":1}`, ctx)
 	require.NoError(t, err)
-	assert.NotNil(t, out)
+	assert.Equal(t, "result text", out, "the tool's text")
+	assert.Equal(t, "mock", got["server"])
+	assert.Equal(t, "mcp", got["tool"])
+	assert.Equal(t, map[string]string{"K": "v"}, got["env"])
+	assert.InDelta(t, 1.0, got["arguments"].(map[string]any)["q"], 0)
+
+	_, err = e.executeTool(domain.Tool{Name: "remote", MCP: &domain.MCPConfig{
+		URL: "https://mcp.example/mcp", Headers: map[string]string{"Authorization": "Bearer t"},
+	}}, `{}`, ctx)
+	require.NoError(t, err)
+	assert.Equal(t, "https://mcp.example/mcp", got["url"])
+	assert.Nil(t, got["server"], "a url names a remote server")
 }
 
 func TestExecuteTool_StoreToolArgumentsError(t *testing.T) {

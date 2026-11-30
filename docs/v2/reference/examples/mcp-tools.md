@@ -10,8 +10,8 @@ handshake, calls the tool, and shuts it down.
 
 A workflow-mode tool normally runs one of your resources (`script:`). An `mcp:`
 tool runs a tool exposed by an MCP server. `mcp:` and `script:` are mutually
-exclusive. kdeps starts a new subprocess for each tool call. It supports only the
-`stdio` transport.
+exclusive. kdeps starts a new subprocess for each tool call. A remote server
+takes `url:` (and `headers:`) in place of `server:`.
 
 **Needs:** Node.js with `npx` on `PATH` (for the filesystem MCP server).
 
@@ -76,7 +76,6 @@ chat:
         mcp:
           server: npx
           args: ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
-          transport: stdio        # the only supported transport
         parameters:
           path:
             type: string

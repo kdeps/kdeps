@@ -269,7 +269,7 @@ elif kind == "tools":
         "bash_job_list", "bash_job_wait", "browser", "browser_cdp_open", "calculator", "clipboard_copy", "cohere_rerank", "discord_get", "discord_post", "e2e_py_tool", "e2e_user_tool", "edit_file", "embedding", "embedding_search",
         "embedding_vectorize", "exa_search", "exec", "file_ops", "git_ops", "github_get", "github_post", "google_cache_create",
         "google_cache_delete", "google_cache_list", "hf_repo_files", "hf_search", "http_request",
-        "instruct", "jina_rerank", "jira_get", "jira_post", "jira_put", "knowledge_recall", "list_files", "load_document",
+        "instruct", "jina_rerank", "jira_get", "jira_post", "jira_put", "knowledge_recall", "list_files", "load_document", "mcp_call",
         "md5_file", "memory_delete", "memory_query", "memory_save", "memory_search", "notion_get", "notion_patch", "notion_post",
         "ocr_image", "python", "read_file", "retrieve_context", "search_local", "slack_get", "slack_post", "slack_socket_open",
         "sql_describe_table", "sql_list_tables", "sql_ops",

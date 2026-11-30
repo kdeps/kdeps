@@ -19,6 +19,8 @@
 package llm
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -128,9 +130,9 @@ func (e *Executor) executeTool(
 		return result, nil
 	}
 
-	// MCP tool: delegate to MCP server via JSON-RPC 2.0 over stdio
+	// MCP tool: the mcp_call kdeps API tool calls the server's tool.
 	if tool.MCP != nil {
-		result, mcpErr := mcpExecuteToolFunc(ctx.Ctx, tool.MCP, tool.Name, args)
+		result, mcpErr := callMCPTool(ctx.Ctx, tool.MCP, tool.Name, args)
 		if mcpErr != nil {
 			return nil, fmt.Errorf("MCP tool execution failed: %w", mcpErr)
 		}
@@ -165,3 +167,32 @@ func (e *Executor) executeTool(
 }
 
 // parseToolArguments parses JSON arguments for a tool.
+
+// callMCPTool calls the tool name of the MCP server cfg names through the
+// mcp_call kdeps API tool, and returns the tool's text.
+func callMCPTool(ctx context.Context, cfg *domain.MCPConfig, name string, args map[string]any) (string, error) {
+	call := map[string]any{"tool": name, "arguments": args}
+	if cfg.Server != "" {
+		call["server"], call["args"] = cfg.Server, cfg.Args
+	}
+	if len(cfg.Env) > 0 {
+		call["env"] = cfg.Env
+	}
+	if cfg.URL != "" {
+		call["url"] = cfg.URL
+	}
+	if len(cfg.Headers) > 0 {
+		call["headers"] = cfg.Headers
+	}
+	out, err := mcpCallTool(ctx, call)
+	if err != nil {
+		return "", err
+	}
+	var res struct {
+		Text string `json:"text"`
+	}
+	if jsonErr := json.Unmarshal([]byte(out), &res); jsonErr != nil {
+		return "", fmt.Errorf("mcp_call answer: %w", jsonErr)
+	}
+	return res.Text, nil
+}

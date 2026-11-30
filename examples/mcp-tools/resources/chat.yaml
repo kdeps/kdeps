@@ -24,7 +24,6 @@ chat:
         mcp:
           server: npx
           args: ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
-          transport: stdio
         parameters:
           path:
             type: string
@@ -36,7 +35,6 @@ chat:
         mcp:
           server: npx
           args: ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
-          transport: stdio
         parameters:
           path:
             type: string

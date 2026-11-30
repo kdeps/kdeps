@@ -1393,3 +1393,15 @@ func TestWorkflowValidator_ValidateAPIServerSettings_Idempotency(t *testing.T) {
 		`apiServer.idempotency.ttl "-1s"`)
 	assert.Equal(t, "Idempotency-Key", (&domain.IdempotencyConfig{}).HeaderName())
 }
+
+func TestWorkflowValidator_ValidateChatConfig_MCPTool(t *testing.T) {
+	v := validator.NewWorkflowValidator(nil)
+	chat := func(m *domain.MCPConfig) *domain.ChatConfig {
+		return &domain.ChatConfig{Prompt: "p", Tools: []domain.Tool{{Name: "t", MCP: m}}}
+	}
+	require.NoError(t, v.ValidateChatConfig(chat(&domain.MCPConfig{Server: "npx"})))
+	require.NoError(t, v.ValidateChatConfig(chat(&domain.MCPConfig{URL: "https://h/mcp"})))
+	require.ErrorContains(t, v.ValidateChatConfig(chat(&domain.MCPConfig{})), "mcp needs exactly one of server and url")
+	require.ErrorContains(t, v.ValidateChatConfig(chat(&domain.MCPConfig{Server: "npx", URL: "https://h/mcp"})),
+		"chat.tools[0] t")
+}

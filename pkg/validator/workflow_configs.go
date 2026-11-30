@@ -57,6 +57,12 @@ func (v *WorkflowValidator) ValidateChatConfig(config *domain.ChatConfig) error 
 	if config.JudgePreset != "" && len(config.Judges) > 0 {
 		return domain.NewError(domain.ErrCodeInvalidResource, "chat: set judges or judgePreset, not both", nil)
 	}
+	for i, t := range config.Tools {
+		if t.MCP != nil && (t.MCP.Server == "") == (t.MCP.URL == "") {
+			return domain.NewError(domain.ErrCodeInvalidResource,
+				fmt.Sprintf("chat.tools[%d] %s: mcp needs exactly one of server and url", i, t.Name), nil)
+		}
+	}
 	for i, j := range config.Judges {
 		if err := judge.Validate(j); err != nil {
 			return domain.NewError(domain.ErrCodeInvalidResource, fmt.Sprintf("chat.judges[%d]: %v", i, err), nil)

@@ -25,11 +25,15 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"net/http"
 	"os"
 	"time"
 )
 
-const slowDelay = 60 * time.Second
+const (
+	slowDelay     = 60 * time.Second
+	headerTimeout = 5 * time.Second
+)
 
 type request struct {
 	JSONRPC string          `json:"jsonrpc"`
@@ -202,12 +206,70 @@ func (s *server) handle(req request) (response, bool) {
 	}
 }
 
+// sessionID is the Mcp-Session-Id the HTTP mode hands out.
+const sessionID = "test-session"
+
+// serveHTTP answers Streamable HTTP on addr at /mcp. It hands out a session
+// id at initialize and wants it on each later POST. With sse, it answers as
+// an event stream with a progress notification first.
+func (s *server) serveHTTP(addr string, sse bool) error {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodDelete {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		var req request
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "bad json", http.StatusBadRequest)
+			return
+		}
+		if req.Method != "initialize" && r.Header.Get("Mcp-Session-Id") != sessionID {
+			http.Error(w, "no session", http.StatusBadRequest)
+			return
+		}
+		if auth := os.Getenv("MCP_TEST_TOKEN"); auth != "" && r.Header.Get("Authorization") != "Bearer "+auth {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		resp, send := s.handle(req)
+		if !send {
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+		if req.Method == "initialize" {
+			w.Header().Set("Mcp-Session-Id", sessionID)
+		}
+		data, _ := json.Marshal(resp)
+		if !sse {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write(data)
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		progress := `{"jsonrpc":"2.0","method":"notifications/progress","params":{}}`
+		fmt.Fprintf(w, "event: message\ndata: %s\n\n", progress)
+		fmt.Fprintf(w, "event: message\ndata: %s\n\n", data)
+	})
+	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: headerTimeout}
+	return srv.ListenAndServe()
+}
+
 func main() {
 	errorMode := flag.Bool("error-mode", false, "respond to tools/call with isError:true")
 	slow := flag.Bool("slow", false, "sleep 60s before responding to tools/call")
+	httpAddr := flag.String("http", "", "serve Streamable HTTP on this address at /mcp instead of stdio")
+	sse := flag.Bool("sse", false, "with -http, answer as text/event-stream")
 	flag.Parse()
 
 	s := &server{errorMode: *errorMode, slow: *slow}
+	if *httpAddr != "" {
+		if err := s.serveHTTP(*httpAddr, *sse); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	scanner := bufio.NewScanner(os.Stdin)
 
 	for scanner.Scan() {
