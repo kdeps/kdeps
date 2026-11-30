@@ -57,7 +57,7 @@ const categories: MenuCategory[] = [
         { title: 'Overview', desc: 'A deterministic YAML pipeline. The same input always runs the same steps', link: '/workflow/' },
         { title: 'Quickstart', desc: 'Build your first workflow', link: '/workflow/quickstart' },
         { title: 'Resource catalog', desc: 'LLM, RAG, SQL, HTTP, Python, exec, OCR, and more', link: '/workflow/resources' },
-        { title: 'Listeners', desc: 'One run for each chat message, webhook, websocket message, or new line', link: '/workflow/input-sources' },
+        { title: 'Listeners', desc: 'One run for each chat message, webhook, websocket message, new line, or schedule tick', link: '/workflow/input-sources' },
         { title: 'Connectors', desc: 'Calls to GitHub, Slack, Telegram, Notion, Jira, Stripe and more', link: '/workflow/resources/connectors' },
         { title: 'Secrets vault', desc: 'API keys encrypted in secrets.age. Read them with secret()', link: '/workflow/secrets' },
         { title: 'Expressions', desc: 'get(), safe(), default(), and the template layer', link: '/workflow/expressions' },

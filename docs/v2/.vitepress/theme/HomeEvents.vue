@@ -18,7 +18,7 @@
             <li>discord_gateway</li>
             <li>whatsapp_webhook</li>
             <li>browser_cdp</li>
-            <li class="dim">webhook &middot; websocket &middot; poll &middot; file</li>
+            <li class="dim">webhook &middot; websocket &middot; poll &middot; schedule &middot; file</li>
           </ul>
         </a>
 

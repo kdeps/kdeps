@@ -18,6 +18,15 @@
 
 package domain
 
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/robfig/cron/v3"
+)
+
 // Listener transports.
 const (
 	ListenFramingLine = "line"
@@ -25,7 +34,7 @@ const (
 )
 
 // ListenSpec is one listener under deploy.input.listen. Exactly one of Listener,
-// Fifo, File, Poll, Webhook and Websocket is set. Each event the listener receives starts one workflow
+// Fifo, File, Poll, Schedule, Webhook and Websocket is set. Each event the listener receives starts one workflow
 // run; the event is the run's input (input('line'), input('id'), ...).
 type ListenSpec struct {
 	// ID names the listener in logs and names its saved cursor. Default: the
@@ -42,10 +51,63 @@ type ListenSpec struct {
 	Fifo *ListenFifoSpec `yaml:"fifo,omitempty" json:"fifo,omitempty"`
 	File *ListenFileSpec `yaml:"file,omitempty" json:"file,omitempty"`
 	Poll *ListenPollSpec `yaml:"poll,omitempty" json:"poll,omitempty"`
+	// Schedule starts a run on a timer: a cron expression or a fixed interval.
+	Schedule *ListenScheduleSpec `yaml:"schedule,omitempty" json:"schedule,omitempty"`
 	// Webhook takes HTTP POSTs on its own address.
 	Webhook *ListenWebhookSpec `yaml:"webhook,omitempty" json:"webhook,omitempty"`
 	// Websocket keeps a websocket connection open and reconnects it.
 	Websocket *ListenWebsocketSpec `yaml:"websocket,omitempty" json:"websocket,omitempty"`
+}
+
+// ListenScheduleSpec starts one run at each tick. Exactly one of Cron and
+// Every is set. The run input is {"time": <RFC 3339 tick time>} plus Event.
+type ListenScheduleSpec struct {
+	// Cron is a five-field cron expression: minute hour day-of-month month
+	// day-of-week ("0 9 * * 1"), or a descriptor ("@daily", "@hourly").
+	Cron string `yaml:"cron,omitempty" json:"cron,omitempty"`
+	// Every is a fixed interval, a Go duration of 1s or more ("15m").
+	Every string `yaml:"every,omitempty" json:"every,omitempty"`
+	// Timezone is an IANA zone ("Europe/Amsterdam") for Cron. Empty: the
+	// machine's local time.
+	Timezone string `yaml:"timezone,omitempty" json:"timezone,omitempty"`
+	// Event is merged into each run input.
+	Event map[string]any `yaml:"event,omitempty" json:"event,omitempty"`
+}
+
+// minScheduleEvery is the shortest schedule.every.
+const minScheduleEvery = time.Second
+
+// Parse checks the schedule and returns it. The returned schedule gives the
+// next tick after a time.
+func (s *ListenScheduleSpec) Parse() (cron.Schedule, error) {
+	switch {
+	case (s.Cron == "") == (s.Every == ""):
+		return nil, errors.New("set exactly one of schedule.cron and schedule.every")
+	case s.Every != "":
+		if s.Timezone != "" {
+			return nil, errors.New("schedule.timezone applies to schedule.cron only")
+		}
+		d, err := time.ParseDuration(s.Every)
+		if err != nil || d < minScheduleEvery {
+			return nil, fmt.Errorf("schedule.every %q: use a duration of 1s or more", s.Every)
+		}
+		return cron.Every(d), nil
+	}
+	if strings.HasPrefix(strings.TrimSpace(s.Cron), "CRON_TZ=") || strings.HasPrefix(strings.TrimSpace(s.Cron), "TZ=") {
+		return nil, errors.New("schedule.cron: set the zone with schedule.timezone")
+	}
+	expr := s.Cron
+	if s.Timezone != "" {
+		if _, err := time.LoadLocation(s.Timezone); err != nil {
+			return nil, fmt.Errorf("schedule.timezone %q: %w", s.Timezone, err)
+		}
+		expr = "CRON_TZ=" + s.Timezone + " " + expr
+	}
+	sched, err := cron.ParseStandard(expr)
+	if err != nil {
+		return nil, fmt.Errorf("schedule.cron %q: %w", s.Cron, err)
+	}
+	return sched, nil
 }
 
 // ListenFifoSpec reads events from a named pipe. kdeps creates the pipe when

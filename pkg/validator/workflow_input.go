@@ -119,14 +119,16 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 		return listenError(fmt.Sprintf("listen %s: listener %q: use letters, digits, _, . and -", id, spec.Listener))
 	}
 	set := 0
-	for _, ok := range []bool{spec.Listener != "", spec.Fifo != nil, spec.File != nil, spec.Poll != nil, spec.Webhook != nil, spec.Websocket != nil} {
+	for _, ok := range []bool{spec.Listener != "", spec.Fifo != nil, spec.File != nil, spec.Poll != nil, spec.Schedule != nil, spec.Webhook != nil, spec.Websocket != nil} {
 		if ok {
 			set++
 		}
 	}
 	if set != 1 {
 		return listenError(
-			fmt.Sprintf("listen %s: set exactly one of listener, fifo, file, poll, webhook and websocket", id),
+			fmt.Sprintf(
+				"listen %s: set exactly one of listener, fifo, file, poll, schedule, webhook and websocket", id,
+			),
 		)
 	}
 	switch {
@@ -140,6 +142,11 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 		return validateWebhook(id, spec.Webhook)
 	case spec.Websocket != nil:
 		return validateWebsocket(id, spec.Websocket)
+	case spec.Schedule != nil:
+		if _, err := spec.Schedule.Parse(); err != nil {
+			return listenError(fmt.Sprintf("listen %s: %v", id, err))
+		}
+		return nil
 	}
 	if spec.Poll.Tool == "" {
 		return listenError(fmt.Sprintf("listen %s: poll.tool is required", id))

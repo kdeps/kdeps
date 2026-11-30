@@ -206,6 +206,39 @@
                       }
                     }
                   },
+                  "schedule": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "cron": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "every": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "timezone": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "event": {
+                        "type": "object"
+                      }
+                    },
+                    "oneOf": [
+                      {
+                        "required": [
+                          "cron"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "every"
+                        ]
+                      }
+                    ]
+                  },
                   "webhook": {
                     "type": "object",
                     "required": [
@@ -394,6 +427,11 @@
                   {
                     "required": [
                       "poll"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "schedule"
                     ]
                   },
                   {

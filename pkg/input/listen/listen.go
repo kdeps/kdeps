@@ -185,6 +185,8 @@ func newSource(spec domain.ListenSpec, id string, hub *webhookHub, opts Options)
 		}, nil
 	case spec.Poll != nil:
 		return newPollSource(spec.Poll, id, statePath(opts.ProjectDir, id, "cursor"), opts.Logger)
+	case spec.Schedule != nil:
+		return newScheduleSource(spec.Schedule, id, opts.Logger)
 	case spec.Webhook != nil:
 		return newWebhookSource(spec.Webhook, id, hub, opts)
 	case spec.Websocket != nil:
