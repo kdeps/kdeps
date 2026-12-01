@@ -78,6 +78,7 @@ type Options struct {
 	runs        *runs.Store // the run store of webhooks that answer 202
 	feeds       *feeds      // the live step events of those runs
 	approvals   *approvals  // the saved runs that wait for a person
+	running     *running    // the webhook runs in progress, for a cancel
 	sourcesDone chan struct{}
 	queues      *sync.WaitGroup
 }
@@ -180,6 +181,8 @@ func useRunStore(ctx context.Context, runStore *runs.Store, opts *Options, hub *
 	}
 	opts.feeds = newFeeds()
 	hub.feeds = opts.feeds
+	opts.running = newRunning()
+	hub.running = opts.running
 	out := opts.Out
 	opts.approvals = newApprovals(ctx, runStore, func(f string, a ...any) { _, _ = fmt.Fprintf(out, f, a...) })
 	hub.approvals = opts.approvals

@@ -86,3 +86,17 @@ func TestApprovals_GoneListenerFails(t *testing.T) {
 	r, _ := store.Get("r")
 	assert.Contains(t, r.Error, "listener old is gone")
 }
+
+func TestApprovals_CancelSavedRun(t *testing.T) {
+	store, a, got, _ := savedRun(t, time.Hour)
+	rec, _ := store.Get("r")
+	require.NoError(t, cancelRun(store, a, newRunning(), rec))
+	r, _ := store.Get("r")
+	assert.Equal(t, runs.Cancelled, r.State)
+	_, saved := store.Checkpoint("r")
+	assert.False(t, saved, "a cancelled run has no checkpoint")
+	assert.Empty(t, *got, "it does not resume")
+	require.ErrorIs(t, a.cancel("r"), errNotWaiting)
+	r, _ = store.Get("r")
+	require.ErrorContains(t, cancelRun(store, a, newRunning(), r), "already cancelled")
+}

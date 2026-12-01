@@ -104,6 +104,20 @@ func (a *approvals) watch(id, name, message string) {
 	}()
 }
 
+// cancel ends saved run id as cancelled, once.
+func (a *approvals) cancel(id string) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if _, ok := a.store.Checkpoint(id); !ok {
+		return errNotWaiting
+	}
+	if stop := a.watchers[id]; stop != nil {
+		stop()
+		delete(a.watchers, id)
+	}
+	return a.store.Cancel(id)
+}
+
 // decide approves (resumes) or rejects (fails) saved run id, once.
 func (a *approvals) decide(id string, approve bool, reason string) error {
 	a.mu.Lock()

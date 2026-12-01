@@ -164,6 +164,18 @@ else
     test_failed "step approval - deadline after restart" "$(command curl -s "$B/_kdeps/runs/$D")"
 fi
 
+# Cancel: a waiting run ends as cancelled and cannot be approved after.
+X=$(start_run v7)
+wait_state "$X" waiting
+CX=$(decide -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN}" "$B/_kdeps/runs/$X/cancel")
+if [ "$CX" = "200" ] && wait_state "$X" cancelled \
+    && [ "$(decide -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN}" "$B/_kdeps/runs/$X/approve")" = "409" ] \
+    && [ "$(decide -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN}" "$B/_kdeps/runs/$X/cancel")" = "409" ]; then
+    test_passed "step approval - cancel ends a waiting run; it cannot be approved or cancelled again"
+else
+    test_failed "step approval - cancel" "code=$CX $(command curl -s "$B/_kdeps/runs/$X")"
+fi
+
 # A workflow that changed while the run waited cannot resume it: the saved
 # outputs came from other steps.
 C=$(start_run v6)

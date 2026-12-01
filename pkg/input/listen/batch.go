@@ -136,7 +136,7 @@ func batchStatus(store *runs.Store) http.Handler {
 			}
 			v.Counts[state]++
 			v.Runs = append(v.Runs, batchRun{ID: id, State: state})
-			v.Finished = v.Finished && (state == runs.Done || state == runs.Failed || state == "expired")
+			v.Finished = v.Finished && (runs.Finished(state) || state == "expired")
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(v)

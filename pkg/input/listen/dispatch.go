@@ -130,7 +130,14 @@ const queueSize = 64
 func (d *dispatcher) execute(ctx context.Context, item queued) {
 	defer item.done()
 	store := d.opts.runs
+	cancelled := func() bool { return false }
 	if item.run != "" && store != nil {
+		if d.opts.running.skip(item.run) {
+			d.opts.feeds.finish(item.run)
+			_, _ = fmt.Fprintf(d.opts.Out, "[listen %s] run %s was cancelled before it started\n", d.id, item.run)
+			return
+		}
+		ctx, cancelled = d.opts.running.start(ctx, item.run)
 		ctx = withRunID(ctx, item.run) // the queue runs on its own context
 		_ = store.Start(item.run)
 		ctx = events.WithRunEmitter(ctx, runRecorder{id: item.run, store: store, feed: d.opts.feeds.get(item.run)})
@@ -140,8 +147,15 @@ func (d *dispatcher) execute(ctx context.Context, item queued) {
 		}
 	}
 	result, err := d.opts.Exec(ctx, d.id, item.ev)
+	wasCancelled := cancelled() // the run is over here, also when it was saved
 	var suspended *executor.SuspendedError
 	if item.run != "" && store != nil && errors.As(err, &suspended) && d.save(item, suspended) {
+		return
+	}
+	if item.run != "" && store != nil && wasCancelled {
+		_ = store.Cancel(item.run)
+		d.opts.feeds.finish(item.run)
+		_, _ = fmt.Fprintf(d.opts.Out, "[listen %s] run %s cancelled\n", d.id, item.run)
 		return
 	}
 	if item.run != "" && store != nil {
