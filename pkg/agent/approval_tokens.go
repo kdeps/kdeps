@@ -178,6 +178,17 @@ func (r *ApprovalTokenRegistry) Request(scope ApprovalScope, ttl time.Duration) 
 	return token
 }
 
+// status returns the status of a token under the lock; an unknown token is
+// expired.
+func (r *ApprovalTokenRegistry) status(tokenID string) ApprovalTokenStatus {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if t, ok := r.tokens[tokenID]; ok {
+		return t.Status
+	}
+	return TokenExpired
+}
+
 // Get returns a token by ID, or nil if not found.
 func (r *ApprovalTokenRegistry) Get(tokenID string) *ApprovalToken {
 	r.mu.RLock()

@@ -59,6 +59,17 @@ type ExecutorDefaults struct {
 	Models       ModelDefaults          `yaml:"models"`
 	Idempotency  IdempotencyDefaults    `yaml:"idempotency"`
 	Runs         RunsDefaults           `yaml:"runs"`
+	Approval     ApprovalDefaults       `yaml:"approval"`
+}
+
+// ApprovalDefaults holds the step approval defaults.
+type ApprovalDefaults struct {
+	Timeout string `yaml:"timeout"`
+}
+
+// TimeoutDuration parses how long a step waits for its approval.
+func (a *ApprovalDefaults) TimeoutDuration() time.Duration {
+	return parseDurationOrDefault(a.Timeout, 24*time.Hour) //nolint:mnd // fallback
 }
 
 // RunsDefaults holds the run status defaults.

@@ -76,3 +76,30 @@ func TestStore_ExpiryAndRecovery(t *testing.T) {
 	_, err = Open(path, 0)
 	require.ErrorContains(t, err, "ttl")
 }
+
+func TestStore_WaitAndResume(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "r.db")
+	s, err := Open(path, time.Hour)
+	require.NoError(t, err)
+	require.NoError(t, s.Queue("w", "hook"))
+	require.NoError(t, s.Start("w"))
+	require.NoError(t, s.Wait("w", Approval{Token: "apt-1", Name: "deploy", Message: "Deploy?"}))
+	r, _ := s.Get("w")
+	assert.Equal(t, Waiting, r.State)
+	require.NotNil(t, r.Approval)
+	assert.Equal(t, "apt-1", r.Approval.Token)
+
+	require.NoError(t, s.Resume("w"))
+	r, _ = s.Get("w")
+	assert.Equal(t, Running, r.State)
+	assert.Equal(t, "deploy", r.Approval.Name, "the approval stays recorded")
+	require.NoError(t, s.Resume("w"), "resume of a running run changes nothing")
+
+	require.NoError(t, s.Wait("w", Approval{Token: "apt-2", Name: "again"}))
+	require.NoError(t, s.Close())
+	s, err = Open(path, time.Hour)
+	require.NoError(t, err)
+	defer s.Close()
+	r, _ = s.Get("w")
+	assert.Equal(t, Failed, r.State, "a run that waited when kdeps stopped is failed")
+}

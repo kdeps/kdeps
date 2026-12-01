@@ -40,6 +40,9 @@ const (
 	EventResourceFailed EventName = "resource.failed"
 	// EventResourceRetrying fires when a resource is about to be retried.
 	EventResourceRetrying EventName = "resource.retrying"
+	// EventApprovalWaiting fires when a step waits for a person. Detail is
+	// the approval token id; Data holds the name and the message.
+	EventApprovalWaiting EventName = "approval.waiting"
 )
 
 // FailureClass classifies why a resource or workflow failed.
@@ -141,4 +144,13 @@ func ResourceCompleted(workflowID, actionID, resourceType string) Event {
 // ResourceFailed returns a resource.failed event with classified failure.
 func ResourceFailed(workflowID, actionID, resourceType string, err error) Event {
 	return failedEvent(EventResourceFailed, workflowID, actionID, resourceType, err)
+}
+
+// ApprovalWaiting builds an approval.waiting event for a step that waits for
+// the approval token tokenID.
+func ApprovalWaiting(workflowID, actionID, tokenID, name, message string) Event {
+	ev := resourceEvent(EventApprovalWaiting, workflowID, actionID, "")
+	ev.Detail = tokenID
+	ev.Data = map[string]string{"token": tokenID, "name": name, "message": message}
+	return ev
 }
