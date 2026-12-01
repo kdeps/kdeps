@@ -20,6 +20,9 @@ package executor
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -52,6 +55,9 @@ type SuspendedError struct {
 	Message  string
 	Timeout  time.Duration
 	Outputs  map[string]any
+	// Workflow is the hash of the workflow the run started on: a resume on
+	// another workflow fails (WorkflowHash).
+	Workflow string
 }
 
 func (e *SuspendedError) Error() string {
@@ -66,6 +72,7 @@ type resumeKey struct{}
 type resumeState struct {
 	outputs  map[string]any
 	approved string
+	workflow string
 }
 
 // WithSuspend lets a step with approval: end the run with a SuspendedError
@@ -76,8 +83,28 @@ func WithSuspend(ctx context.Context) context.Context {
 
 // WithResume makes a run go on from a SuspendedError: the steps in outputs
 // do not run again, and the step approved runs with no wait.
-func WithResume(ctx context.Context, outputs map[string]any, approved string) context.Context {
-	return context.WithValue(ctx, resumeKey{}, resumeState{outputs: outputs, approved: approved})
+// workflow is the WorkflowHash the run started on; a resume on a workflow
+// with another hash fails.
+func WithResume(ctx context.Context, outputs map[string]any, approved, workflow string) context.Context {
+	return context.WithValue(ctx, resumeKey{}, resumeState{outputs: outputs, approved: approved, workflow: workflow})
+}
+
+// ErrWorkflowChanged is the error of a saved run whose workflow changed
+// while it waited: its saved outputs came from steps that are not the same.
+var ErrWorkflowChanged = errors.New("the workflow changed while the run waited; the run cannot resume")
+
+// WorkflowHash identifies one version of a workflow: its resources,
+// settings and metadata, not the components a run loads on the way. A
+// workflow that does not marshal has no hash.
+func WorkflowHash(workflow *domain.Workflow) string {
+	stable := *workflow
+	stable.Components = nil
+	raw, err := json.Marshal(&stable) //nolint:musttag // only hashed: the field names are stable
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:8])
 }
 
 func resumeFrom(ctx context.Context) (resumeState, bool) {
@@ -155,15 +182,20 @@ func (e *Engine) approvalMessage(message string, ctx *ExecutionContext) string {
 	return fmt.Sprint(v)
 }
 
-// resumeRun gives a resumed run the outputs of its finished steps.
-func resumeRun(ctx *ExecutionContext) {
+// resumeRun gives a resumed run the outputs of its finished steps. It fails
+// when the workflow is not the one the run started on.
+func resumeRun(ctx *ExecutionContext, hash string) error {
 	r, ok := resumeFrom(ctx.Ctx)
 	if !ok {
-		return
+		return nil
+	}
+	if r.workflow != "" && r.workflow != hash {
+		return ErrWorkflowChanged
 	}
 	for id, out := range r.outputs {
 		ctx.SetOutput(id, out)
 	}
+	return nil
 }
 
 // finishedBeforeResume reports whether a resumed run already has the output
@@ -179,14 +211,28 @@ func finishedBeforeResume(ctx *ExecutionContext, actionID string) bool {
 
 // suspendedRun completes a SuspendedError with the outputs of the steps
 // that finished, or returns err as it is.
-func suspendedRun(err error, ctx *ExecutionContext) error {
+func suspendedRun(err error, ctx *ExecutionContext, hash string) error {
 	var s *SuspendedError
 	if !errors.As(err, &s) {
 		return err
 	}
+	s.Workflow = hash
 	s.Outputs = map[string]any{}
 	for id, out := range ctx.Outputs {
 		s.Outputs[id] = out
 	}
 	return s
+}
+
+// workflowHash is the WorkflowHash of workflow from the first run of this
+// engine on it, before any run changed it. A fresh process gets the same hash
+// for the same files.
+func (e *Engine) workflowHash(workflow *domain.Workflow) string {
+	if h, ok := e.workflowHashes.Load(workflow); ok {
+		hash, _ := h.(string)
+		return hash
+	}
+	h, _ := e.workflowHashes.LoadOrStore(workflow, WorkflowHash(workflow))
+	hash, _ := h.(string)
+	return hash
 }

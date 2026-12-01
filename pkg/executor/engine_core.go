@@ -64,6 +64,9 @@ type Engine struct {
 	// sets deploy.limits.concurrency. It is made on the first such run.
 	runSlots     chan struct{}
 	runSlotsOnce sync.Once
+	// workflowHashes keeps the hash of each workflow from its first run: a
+	// run changes the workflow on the way (components, defaults).
+	workflowHashes sync.Map
 }
 
 type inputValidator interface {

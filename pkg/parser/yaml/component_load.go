@@ -20,7 +20,9 @@ package yaml
 
 import (
 	"fmt"
+	"maps"
 	"path/filepath"
+	"slices"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -103,7 +105,8 @@ func (p *Parser) loadComponents(workflow *domain.Workflow, workflowPath string) 
 			return globalErr
 		}
 		allComponentResources = append(allComponentResources, global...)
-		for name, comp := range globalComponents {
+		for _, name := range slices.Sorted(maps.Keys(globalComponents)) { // a stable package order
+			comp := globalComponents[name]
 			workflow.Components[name] = comp
 			mergeComponentPackages(workflow, comp)
 		}
@@ -116,7 +119,8 @@ func (p *Parser) loadComponents(workflow *domain.Workflow, workflowPath string) 
 		return localErr
 	}
 	allComponentResources = append(allComponentResources, local...)
-	for name, comp := range localComponents {
+	for _, name := range slices.Sorted(maps.Keys(localComponents)) { // a stable package order
+		comp := localComponents[name]
 		workflow.Components[name] = comp
 		mergeComponentPackages(workflow, comp)
 	}
