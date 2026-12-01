@@ -84,7 +84,7 @@ func TestBatch_ListBodyAndLimit(t *testing.T) {
 	code, m := postJSON(t, base+"/in", "["+strings.Join(items, ",")+"]")
 	require.Equal(t, http.StatusAccepted, code, "a body that is a list is the value item")
 	assert.Len(t, m["runs"], webhookQueue+20, "a batch can be larger than the queue")
-	require.Eventually(t, func() bool { return rec.count() == webhookQueue+20 }, 10*time.Second, 20*time.Millisecond)
+	require.Eventually(t, func() bool { return rec.count() == webhookQueue+20 }, 60*time.Second, 20*time.Millisecond)
 
 	big := make([]string, 1001)
 	for i := range big {

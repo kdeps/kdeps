@@ -30,11 +30,12 @@ import (
 
 // Run states.
 const (
-	Queued  = "queued"
-	Running = "running"
-	Waiting = "waiting"
-	Done    = "done"
-	Failed  = "failed"
+	Queued    = "queued"
+	Running   = "running"
+	Waiting   = "waiting"
+	Done      = "done"
+	Failed    = "failed"
+	Cancelled = "cancelled"
 )
 
 const (
@@ -244,6 +245,19 @@ func (s *Store) Saved() []string {
 	return ids
 }
 
+// Cancel marks a run as cancelled; a saved run loses its checkpoint.
+func (s *Store) Cancel(id string) error {
+	return s.update(id, func(r *Record) {
+		now := s.now()
+		r.State, r.Error, r.Finished = Cancelled, "cancelled", &now
+	})
+}
+
+// Finished reports whether a state is final.
+func Finished(state string) bool {
+	return state == Done || state == Failed || state == Cancelled
+}
+
 // Wait marks a run as waiting for an approval.
 func (s *Store) Wait(id string, a Approval) error {
 	return s.update(id, func(r *Record) {
@@ -325,7 +339,7 @@ func (s *Store) change(id string, change func(*stored)) error {
 			st.Expires = keep
 		}
 		change(&st)
-		if st.State == Done || st.State == Failed {
+		if st.State == Done || st.State == Failed || st.State == Cancelled {
 			st.Checkpoint = nil
 		}
 		return putStored(b, st)

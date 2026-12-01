@@ -138,3 +138,17 @@ func TestStore_SuspendCheckpointResume(t *testing.T) {
 	assert.Equal(t, Queued, r.State)
 	assert.Empty(t, s.Saved())
 }
+
+func TestStore_Cancel(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "r.db"), time.Hour)
+	require.NoError(t, err)
+	defer s.Close()
+	require.NoError(t, s.Queue("c", "hook"))
+	require.NoError(t, s.Cancel("c"))
+	r, _ := s.Get("c")
+	assert.Equal(t, Cancelled, r.State)
+	require.NotNil(t, r.Finished)
+	assert.True(t, Finished(Cancelled))
+	assert.True(t, Finished(Done))
+	assert.False(t, Finished(Waiting))
+}

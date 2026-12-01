@@ -23,6 +23,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -79,7 +80,7 @@ func openRuns(specs []domain.ListenSpec, projectDir string) (*runs.Store, error)
 // runStatus answers GET /_kdeps/runs/<id> with the run as JSON, or 404.
 // With Accept: text/event-stream it streams the run (streamRun).
 // The id is random, so only the caller that got the 202 knows it.
-func runStatus(store *runs.Store, live *feeds, saved *approvals) http.Handler {
+func runStatus(store *runs.Store, live *feeds, saved *approvals, inProgress *running) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := strings.TrimPrefix(r.URL.Path, RunsPath)
 		if !strings.Contains(id, "/") && r.Method != http.MethodGet {
@@ -87,7 +88,7 @@ func runStatus(store *runs.Store, live *feeds, saved *approvals) http.Handler {
 			return
 		}
 		if run, verb, ok := strings.Cut(id, "/"); ok {
-			decide(w, r, store, saved, run, verb)
+			decide(w, r, store, saved, inProgress, run, verb)
 			return
 		}
 		if strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
@@ -131,13 +132,16 @@ func (r runRecorder) Emit(ev events.Event) {
 // Close is a no-op: the dispatcher ends the run.
 func (runRecorder) Close() { _ = struct{}{} }
 
-// decide answers POST /_kdeps/runs/<id>/approve and /reject. It needs the
-// API auth token: the run id lets a caller read a run, not approve it.
-func decide(w http.ResponseWriter, r *http.Request, store *runs.Store, saved *approvals, id, verb string) {
-	tool := map[string]string{"approve": "approval_grant", "reject": "approval_revoke"}[verb]
+// decide answers POST /_kdeps/runs/<id>/approve, /reject and /cancel. It
+// needs the API auth token: the run id lets a caller read a run, not change
+// it.
+func decide(
+	w http.ResponseWriter, r *http.Request, store *runs.Store, saved *approvals, live *running, id, verb string,
+) {
+	tool := map[string]string{"approve": "approval_grant", "reject": "approval_revoke", "cancel": "-"}[verb]
 	switch {
 	case tool == "":
-		http.Error(w, "use /approve or /reject", http.StatusNotFound)
+		http.Error(w, "use /approve, /reject or /cancel", http.StatusNotFound)
 		return
 	case r.Method != http.MethodPost:
 		http.Error(w, "use POST", http.StatusMethodNotAllowed)
@@ -145,7 +149,7 @@ func decide(w http.ResponseWriter, r *http.Request, store *runs.Store, saved *ap
 	}
 	token := os.Getenv(apiAuthTokenEnv)
 	if token == "" {
-		http.Error(w, "set "+apiAuthTokenEnv+" to approve a run over HTTP", http.StatusForbidden)
+		http.Error(w, "set "+apiAuthTokenEnv+" to change a run over HTTP", http.StatusForbidden)
 		return
 	}
 	if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
@@ -157,6 +161,14 @@ func decide(w http.ResponseWriter, r *http.Request, store *runs.Store, saved *ap
 		http.Error(w, "no such run, or it expired", http.StatusNotFound)
 		return
 	}
+	if verb == "cancel" {
+		if err := cancelRun(store, saved, live, rec); err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		writeDecision(w, id, "", verb)
+		return
+	}
 	if rec.State != runs.Waiting || rec.Approval == nil {
 		http.Error(w, "the run waits for no approval (state "+rec.State+")", http.StatusConflict)
 		return
@@ -166,14 +178,41 @@ func decide(w http.ResponseWriter, r *http.Request, store *runs.Store, saved *ap
 			http.Error(w, err.Error(), http.StatusConflict)
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]string{"run": id, "approval": rec.Approval.Name, "decision": verb})
+		writeDecision(w, id, rec.Approval.Name, verb)
 		return
 	}
 	if _, err := callTool(r.Context(), tool, map[string]any{"token_id": rec.Approval.Token}); err != nil {
 		http.Error(w, err.Error(), http.StatusConflict)
 		return
 	}
+	writeDecision(w, id, rec.Approval.Name, verb)
+}
+
+// cancelRun cancels a run in any state that is not final: a queued run does
+// not start, a running run (also one that waits in the process) stops, and a
+// saved run loses its checkpoint.
+func cancelRun(store *runs.Store, saved *approvals, live *running, rec runs.Record) error {
+	switch {
+	case runs.Finished(rec.State):
+		return fmt.Errorf("the run is already %s", rec.State)
+	case live != nil && live.cancel(rec.ID):
+		return nil // the dispatcher records it as cancelled when the run ends
+	case saved != nil && rec.State == runs.Waiting:
+		if err := saved.cancel(rec.ID); err == nil {
+			return nil
+		}
+	}
+	if live != nil {
+		live.cancelQueued(rec.ID) // queued: the dispatcher skips it
+	}
+	return store.Cancel(rec.ID)
+}
+
+func writeDecision(w http.ResponseWriter, id, approval, verb string) {
+	out := map[string]string{"run": id, "decision": verb}
+	if approval != "" {
+		out["approval"] = approval
+	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]string{"run": id, "approval": rec.Approval.Name, "decision": verb})
+	_ = json.NewEncoder(w).Encode(out)
 }

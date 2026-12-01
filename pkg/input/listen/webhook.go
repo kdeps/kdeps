@@ -110,6 +110,7 @@ type webhookHub struct {
 	runs      *runs.Store              // the run store; nil: no run status
 	feeds     *feeds                   // the live step events of queued and running runs
 	approvals *approvals               // the saved runs that wait for a person
+	running   *running                 // the runs in progress, for a cancel
 }
 
 func newWebhookHub() *webhookHub {
@@ -131,7 +132,7 @@ func (h *webhookHub) handle(addr, path string, handler http.Handler) error {
 		m = http.NewServeMux()
 		h.mux[addr] = m
 		if h.runs != nil {
-			m.Handle(RunsPath, runStatus(h.runs, h.feeds, h.approvals))
+			m.Handle(RunsPath, runStatus(h.runs, h.feeds, h.approvals, h.running))
 			m.Handle(BatchesPath, batchStatus(h.runs))
 		}
 	}
