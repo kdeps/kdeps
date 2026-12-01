@@ -192,7 +192,7 @@ component:
 
 </div>
 
-A webhook run that waits is saved on disk: the event, the outputs of the finished steps, and the step that waits. The worker can stop while the run waits, and the run survives a restart. An approve runs only the steps that did not run, with the saved outputs. A deadline that passes while kdeps is stopped fails the run at the next start.
+A webhook run that waits is saved on disk: the event, the outputs of the finished steps, and the step that waits. The worker can stop while the run waits, and the run survives a restart. An approve runs only the steps that did not run, with the saved outputs. A deadline that passes while kdeps is stopped fails the run at the next start. A run resumes only on the workflow it started on: when a workflow file changes while the run waits, the approve fails the run, because its saved outputs came from other steps.
 
 Any other run (an API route, a file, a prompt) waits in the kdeps process; a restart fails it.
 

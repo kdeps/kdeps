@@ -126,6 +126,8 @@ type Checkpoint struct {
 	Outputs  map[string]any `json:"outputs"`
 	ActionID string         `json:"actionId"`
 	Deadline time.Time      `json:"deadline"`
+	// Workflow is the hash of the workflow the run started on.
+	Workflow string `json:"workflow,omitempty"`
 }
 
 // Store keeps runs in one bolt file. Only one process opens a file.

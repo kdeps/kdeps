@@ -136,7 +136,7 @@ func (d *dispatcher) execute(ctx context.Context, item queued) {
 		ctx = events.WithRunEmitter(ctx, runRecorder{id: item.run, store: store, feed: d.opts.feeds.get(item.run)})
 		ctx = executor.WithSuspend(ctx)
 		if item.resume != nil {
-			ctx = executor.WithResume(ctx, item.resume.Outputs, item.resume.ActionID)
+			ctx = executor.WithResume(ctx, item.resume.Outputs, item.resume.ActionID, item.resume.Workflow)
 		}
 	}
 	result, err := d.opts.Exec(ctx, d.id, item.ev)
@@ -158,7 +158,7 @@ func (d *dispatcher) execute(ctx context.Context, item queued) {
 func (d *dispatcher) save(item queued, s *executor.SuspendedError) bool {
 	cp := runs.Checkpoint{
 		Listener: d.id, Event: item.ev, Outputs: s.Outputs, ActionID: s.ActionID,
-		Deadline: time.Now().Add(s.Timeout),
+		Deadline: time.Now().Add(s.Timeout), Workflow: s.Workflow,
 	}
 	if err := d.opts.runs.Suspend(item.run, runs.Approval{Name: s.Name, Message: s.Message}, cp); err != nil {
 		if d.opts.Logger != nil {

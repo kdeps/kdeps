@@ -540,7 +540,26 @@ func TestApproval_SuspendAndResume(t *testing.T) {
 	assert.Empty(t, findEvents(saved, events.EventResourceFailed), "a saved run is not a failure")
 
 	run = events.NewChanEmitter(16)
-	ctx = executor.WithResume(events.WithRunEmitter(t.Context(), run), suspended.Outputs, "step-2")
+	require.NotEmpty(t, suspended.Workflow, "the run keeps the hash of its workflow")
+	assert.Equal(t, executor.WorkflowHash(wf), suspended.Workflow)
+
+	// A workflow that changed while the run waited cannot resume it.
+	changed := twoStepWorkflow()
+	changed.Resources[1].Approval = wf.Resources[1].Approval
+	changed.Resources[0].Name = "Step 1, renamed"
+	_, err = eng.Execute(changed, &executor.RequestContext{
+		Ctx: executor.WithResume(
+			t.Context(),
+			suspended.Outputs,
+			"step-2",
+			suspended.Workflow,
+		),
+		Method: "POST",
+		Path:   "/",
+	})
+	require.ErrorIs(t, err, executor.ErrWorkflowChanged)
+
+	ctx = executor.WithResume(events.WithRunEmitter(t.Context(), run), suspended.Outputs, "step-2", suspended.Workflow)
 	_, err = eng.Execute(wf, &executor.RequestContext{Ctx: ctx, Method: "POST", Path: "/"})
 	require.NoError(t, err)
 	resumed := collectEvents(run)

@@ -2750,3 +2750,38 @@ after:
 	assert.Contains(t, err.Error(), "uses vectorStore in an after: step directly")
 	assert.Contains(t, err.Error(), "call the vector_store component instead")
 }
+
+// TestMergeComponentPackages_StableOrder parses a project with many local
+// components: the merged packages come in component name order on every
+// parse, so a workflow hash and a Dockerfile are the same each time.
+func TestMergeComponentPackages_StableOrder(t *testing.T) {
+	projectDir := t.TempDir()
+	for _, name := range []string{"delta", "alpha", "echo", "charlie", "bravo"} {
+		dir := filepath.Join(projectDir, "components", name)
+		require.NoError(t, os.MkdirAll(dir, 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "component.yaml"), []byte(`apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: `+name+`
+setup:
+  osPackages: [os-`+name+`]
+  pythonPackages: [py-`+name+`]
+`), 0o600))
+	}
+	wfPath := filepath.Join(projectDir, "workflow.yaml")
+	require.NoError(t, os.WriteFile(wfPath, []byte(`apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: test
+  targetActionId: action1
+`), 0o600))
+	sv, err := validator.NewSchemaValidator()
+	require.NoError(t, err)
+	want := []string{"os-alpha", "os-bravo", "os-charlie", "os-delta", "os-echo"}
+	for range 10 {
+		wf, parseErr := yaml.NewParser(sv, &mockExprParser{}).ParseWorkflow(wfPath)
+		require.NoError(t, parseErr)
+		require.Equal(t, want, wf.Settings.AgentSettings.OSPackages)
+		require.Equal(t, "py-alpha", wf.Settings.AgentSettings.PythonPackages[0])
+	}
+}

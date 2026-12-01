@@ -16,7 +16,8 @@
 # state waiting; POST /_kdeps/runs/<id>/approve (with the API token) lets it
 # run, /reject fails it, and no answer in time fails it. info('ID') is the run id.
 # The waiting run is saved: it survives a kill of kdeps, and an approve after
-# the restart runs only the steps that did not run.
+# the restart runs only the steps that did not run. A changed workflow cannot
+# resume it.
 
 set -uo pipefail
 
@@ -162,6 +163,20 @@ if start_kdeps && wait_state "$D" failed && field "$D" 'd["error"]' | grep -q "t
 else
     test_failed "step approval - deadline after restart" "$(command curl -s "$B/_kdeps/runs/$D")"
 fi
+
+# A workflow that changed while the run waited cannot resume it: the saved
+# outputs came from other steps.
+C=$(start_run v6)
+wait_state "$C" waiting
+stop_kdeps
+sed -i.bak 's/name: Prep$/name: Prep, changed/' "$SA_DIR/proj/resources/prep.yaml"
+if start_kdeps && [ "$(decide -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN}" "$B/_kdeps/runs/$C/approve")" = "200" ] \
+    && wait_state "$C" failed && field "$C" 'd["error"]' | grep -q "workflow changed"; then
+    test_passed "step approval - a run cannot resume on a workflow that changed while it waited"
+else
+    test_failed "step approval - changed workflow" "$(command curl -s "$B/_kdeps/runs/$C")"
+fi
+stop_kdeps
 
 echo ""
 echo "step approval E2E tests complete."
