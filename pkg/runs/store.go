@@ -32,6 +32,7 @@ import (
 const (
 	Queued  = "queued"
 	Running = "running"
+	Waiting = "waiting"
 	Done    = "done"
 	Failed  = "failed"
 )
@@ -55,6 +56,15 @@ type Record struct {
 	Finished *time.Time      `json:"finished,omitempty"`
 	Result   json.RawMessage `json:"result,omitempty"`
 	Error    string          `json:"error,omitempty"`
+	// Approval is the approval a waiting run waits for.
+	Approval *Approval `json:"approval,omitempty"`
+}
+
+// Approval is the approval token a step waits for.
+type Approval struct {
+	Token   string `json:"token"`
+	Name    string `json:"name"`
+	Message string `json:"message,omitempty"`
 }
 
 type stored struct {
@@ -110,6 +120,22 @@ func (s *Store) Start(id string) error {
 	return s.update(id, func(r *Record) {
 		now := s.now()
 		r.State, r.Started = Running, &now
+	})
+}
+
+// Wait marks a run as waiting for an approval.
+func (s *Store) Wait(id string, a Approval) error {
+	return s.update(id, func(r *Record) {
+		r.State, r.Approval = Waiting, &a
+	})
+}
+
+// Resume marks a waiting run as running again; the approval stays recorded.
+func (s *Store) Resume(id string) error {
+	return s.update(id, func(r *Record) {
+		if r.State == Waiting {
+			r.State = Running
+		}
 	})
 }
 
@@ -196,7 +222,7 @@ func (s *Store) recover() error {
 			switch {
 			case json.Unmarshal(raw, &r) != nil || !now.Before(r.Expires):
 				drop = append(drop, append([]byte(nil), k...))
-			case r.State == Queued || r.State == Running:
+			case r.State == Queued || r.State == Running || r.State == Waiting:
 				r.State, r.Error, r.Finished = Failed, "kdeps stopped before the run ended", &now
 				lost = append(lost, r.Record)
 			}

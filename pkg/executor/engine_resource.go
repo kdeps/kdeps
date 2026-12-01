@@ -87,6 +87,13 @@ func (e *Engine) runWorkflowResource(
 		return validateErr
 	}
 
+	if approvalErr := e.awaitApproval(workflow, resource, ctx); approvalErr != nil {
+		e.emitRun(ctx, events.ResourceFailed(
+			workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource), approvalErr,
+		))
+		return approvalErr
+	}
+
 	output, execErr := e.executeResourceWithErrorHandling(resource, ctx)
 	if execErr != nil {
 		e.emitRun(ctx, events.ResourceFailed(

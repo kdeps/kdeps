@@ -62,7 +62,7 @@ func listenOptions(
 		Drain:      defaults.Listen.DrainDuration(),
 		Exec: func(ctx context.Context, id string, ev listen.Event) (any, error) {
 			return eng.Execute(workflow, &executor.RequestContext{
-				Ctx: ctx, Method: "POST", Path: "/listen/" + id, Body: ev,
+				Ctx: ctx, Method: "POST", Path: "/listen/" + id, Body: ev, ID: listen.RunID(ctx),
 			})
 		},
 	}

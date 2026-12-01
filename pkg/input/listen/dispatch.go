@@ -124,10 +124,9 @@ func (d *dispatcher) execute(ctx context.Context, item queued) {
 	defer item.done()
 	store := d.opts.runs
 	if item.run != "" && store != nil {
+		ctx = withRunID(ctx, item.run) // the queue runs on its own context
 		_ = store.Start(item.run)
-		if f := d.opts.feeds.get(item.run); f != nil {
-			ctx = events.WithRunEmitter(ctx, f)
-		}
+		ctx = events.WithRunEmitter(ctx, runRecorder{id: item.run, store: store, feed: d.opts.feeds.get(item.run)})
 	}
 	result, err := d.opts.Exec(ctx, d.id, item.ev)
 	if item.run != "" && store != nil {

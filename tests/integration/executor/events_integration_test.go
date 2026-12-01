@@ -38,6 +38,7 @@ import (
 	"errors"
 	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -466,4 +467,47 @@ func TestEmitter_RunEmitterGetsTheStepsOfItsRun(t *testing.T) {
 	require.Len(t, findEvents(runEvents, events.EventResourceCompleted), 1)
 	assert.Len(t, findEvents(collectEvents(em), events.EventResourceCompleted), 1, "the engine emitter too")
 	assert.Nil(t, events.RunEmitter(t.Context()), "no run emitter without WithRunEmitter")
+}
+
+// TestApproval_StepWaitsForTheApprover verifies that a step with approval:
+// calls the step approver with the evaluated message, sends approval.waiting
+// to the run emitter, and fails the run when the approver says no.
+func TestApproval_StepWaitsForTheApprover(t *testing.T) {
+	eng, _ := newEventEngine(t)
+	var gotName, gotMessage string
+	var gotTimeout time.Duration
+	approve := true
+	executor.SetStepApprover(func(_ context.Context, name, message string, timeout time.Duration,
+		waiting func(string)) error {
+		gotName, gotMessage, gotTimeout = name, message, timeout
+		waiting("apt-test")
+		if approve {
+			return nil
+		}
+		return errors.New("rejected")
+	})
+	t.Cleanup(func() { executor.SetStepApprover(nil) })
+
+	wf := singleLLMWorkflow()
+	wf.Resources[0].Approval = &domain.StepApprovalConfig{Name: "deploy", Message: "Deploy {{ 1 + 1 }}?", Timeout: "2m"}
+	run := events.NewChanEmitter(16)
+	_, err := eng.Execute(
+		wf,
+		&executor.RequestContext{Ctx: events.WithRunEmitter(t.Context(), run), Method: "POST", Path: "/"},
+	)
+	require.NoError(t, err)
+	assert.Equal(t, "deploy", gotName)
+	assert.Equal(t, "Deploy 2?", gotMessage, "the message is evaluated")
+	assert.Equal(t, 2*time.Minute, gotTimeout)
+	waits := findEvents(collectEvents(run), events.EventApprovalWaiting)
+	require.Len(t, waits, 1)
+	assert.Equal(t, "apt-test", waits[0].Detail)
+
+	approve = false
+	_, err = eng.Execute(wf, nil)
+	require.ErrorContains(t, err, "approval deploy: rejected")
+
+	executor.SetStepApprover(nil)
+	_, err = eng.Execute(wf, nil)
+	require.ErrorContains(t, err, "no approval registry")
 }

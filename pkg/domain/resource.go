@@ -40,6 +40,8 @@ type Resource struct {
 	After       []ActionConfig     `yaml:"after,omitempty"`  // expressions/actions after primary
 	APIResponse *APIResponseConfig `yaml:"apiResponse,omitempty"`
 	OnError     *OnErrorConfig     `yaml:"onError,omitempty"`
+	// Approval makes the step wait for a person before it runs.
+	Approval *StepApprovalConfig `yaml:"approval,omitempty"`
 
 	// Action types (set exactly one):
 	Chat        *ChatConfig          `yaml:"chat,omitempty"`
