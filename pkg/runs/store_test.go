@@ -174,3 +174,14 @@ func TestStore_EventIsSavedButNotInGet(t *testing.T) {
 	_, ok = s.Event("c")
 	assert.False(t, ok)
 }
+
+func TestStore_Expire(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "r.db"), time.Hour)
+	require.NoError(t, err)
+	defer s.Close()
+	require.NoError(t, s.Queue("e", "hook", nil, ""))
+	require.NoError(t, s.Expire("e"))
+	r, _ := s.Get("e")
+	assert.Equal(t, Expired, r.State)
+	assert.True(t, Finished(Expired))
+}

@@ -169,6 +169,7 @@ scenario test_mcp_connector.sh
 scenario test_mcp_server.sh
 scenario test_step_approval.sh
 scenario test_retry_backoff.sh
+scenario test_listen_ttl.sh
 scenario test_features_browser.sh
 scenario test_assets.sh
 scenario test_asset_profiles.sh
