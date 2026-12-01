@@ -103,3 +103,38 @@ func TestStore_WaitAndResume(t *testing.T) {
 	r, _ = s.Get("w")
 	assert.Equal(t, Failed, r.State, "a run that waited when kdeps stopped is failed")
 }
+
+func TestStore_SuspendCheckpointResume(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "r.db")
+	s, err := Open(path, time.Hour)
+	require.NoError(t, err)
+	require.NoError(t, s.Queue("s", "hook"))
+	cp := Checkpoint{Listener: "hook", Event: map[string]any{"v": "1"}, Outputs: map[string]any{"prep": "x"},
+		ActionID: "deploy", Deadline: time.Now().Add(48 * time.Hour)}
+	require.NoError(t, s.Suspend("s", Approval{Name: "deploy"}, cp))
+	got, ok := s.Checkpoint("s")
+	require.True(t, ok)
+	assert.Equal(t, "deploy", got.ActionID)
+	assert.Equal(t, []string{"s"}, s.Saved())
+	require.NoError(t, s.SetToken("s", "apt-9"))
+	r, _ := s.Get("s")
+	assert.Equal(t, "apt-9", r.Approval.Token)
+
+	require.NoError(t, s.Close())
+	s, err = Open(path, time.Hour)
+	require.NoError(t, err)
+	defer s.Close()
+	r, _ = s.Get("s")
+	assert.Equal(t, Waiting, r.State, "a saved run survives a restart")
+	s.now = func() time.Time { return time.Now().Add(30 * time.Hour) }
+	_, ok = s.Get("s")
+	assert.True(t, ok, "a saved run is kept until its deadline, past the ttl")
+
+	s.now = time.Now
+	require.NoError(t, s.Resumed("s"))
+	_, ok = s.Checkpoint("s")
+	assert.False(t, ok, "a resumed run has no checkpoint")
+	r, _ = s.Get("s")
+	assert.Equal(t, Queued, r.State)
+	assert.Empty(t, s.Saved())
+}

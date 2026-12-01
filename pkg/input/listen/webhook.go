@@ -100,15 +100,16 @@ func WakeAddrs(specs []domain.ListenSpec) ([]string, error) {
 // webhookHub runs one HTTP server for each address and routes paths to
 // webhook sources.
 type webhookHub struct {
-	mu      sync.Mutex
-	mux     map[string]*http.ServeMux
-	paths   map[string]bool
-	started map[string]chan error
-	closed  map[string]chan struct{} // closed when the server for addr stopped
-	addrs   map[string]net.Addr      // bound address, for tests
-	drain   time.Duration            // how long a stop waits for open requests
-	runs    *runs.Store              // the run store; nil: no run status
-	feeds   *feeds                   // the live step events of queued and running runs
+	mu        sync.Mutex
+	mux       map[string]*http.ServeMux
+	paths     map[string]bool
+	started   map[string]chan error
+	closed    map[string]chan struct{} // closed when the server for addr stopped
+	addrs     map[string]net.Addr      // bound address, for tests
+	drain     time.Duration            // how long a stop waits for open requests
+	runs      *runs.Store              // the run store; nil: no run status
+	feeds     *feeds                   // the live step events of queued and running runs
+	approvals *approvals               // the saved runs that wait for a person
 }
 
 func newWebhookHub() *webhookHub {
@@ -130,7 +131,7 @@ func (h *webhookHub) handle(addr, path string, handler http.Handler) error {
 		m = http.NewServeMux()
 		h.mux[addr] = m
 		if h.runs != nil {
-			m.Handle(RunsPath, runStatus(h.runs, h.feeds))
+			m.Handle(RunsPath, runStatus(h.runs, h.feeds, h.approvals))
 		}
 	}
 	m.Handle(path, handler)

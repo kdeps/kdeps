@@ -192,7 +192,9 @@ component:
 
 </div>
 
-The step waits in the kdeps process. A restart fails the waiting run, and a scale-to-zero worker stays up while the step waits.
+A webhook run that waits is saved on disk: the event, the outputs of the finished steps, and the step that waits. The worker can stop while the run waits, and the run survives a restart. An approve runs only the steps that did not run, with the saved outputs. A deadline that passes while kdeps is stopped fails the run at the next start.
+
+Any other run (an API route, a file, a prompt) waits in the kdeps process; a restart fails it.
 
 ## Execution flow
 

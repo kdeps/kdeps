@@ -79,7 +79,7 @@ func openRuns(specs []domain.ListenSpec, projectDir string) (*runs.Store, error)
 // runStatus answers GET /_kdeps/runs/<id> with the run as JSON, or 404.
 // With Accept: text/event-stream it streams the run (streamRun).
 // The id is random, so only the caller that got the 202 knows it.
-func runStatus(store *runs.Store, live *feeds) http.Handler {
+func runStatus(store *runs.Store, live *feeds, saved *approvals) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := strings.TrimPrefix(r.URL.Path, RunsPath)
 		if !strings.Contains(id, "/") && r.Method != http.MethodGet {
@@ -87,7 +87,7 @@ func runStatus(store *runs.Store, live *feeds) http.Handler {
 			return
 		}
 		if run, verb, ok := strings.Cut(id, "/"); ok {
-			decide(w, r, store, run, verb)
+			decide(w, r, store, saved, run, verb)
 			return
 		}
 		if strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
@@ -133,7 +133,7 @@ func (runRecorder) Close() { _ = struct{}{} }
 
 // decide answers POST /_kdeps/runs/<id>/approve and /reject. It needs the
 // API auth token: the run id lets a caller read a run, not approve it.
-func decide(w http.ResponseWriter, r *http.Request, store *runs.Store, id, verb string) {
+func decide(w http.ResponseWriter, r *http.Request, store *runs.Store, saved *approvals, id, verb string) {
 	tool := map[string]string{"approve": "approval_grant", "reject": "approval_revoke"}[verb]
 	switch {
 	case tool == "":
@@ -159,6 +159,15 @@ func decide(w http.ResponseWriter, r *http.Request, store *runs.Store, id, verb 
 	}
 	if rec.State != runs.Waiting || rec.Approval == nil {
 		http.Error(w, "the run waits for no approval (state "+rec.State+")", http.StatusConflict)
+		return
+	}
+	if _, isSaved := store.Checkpoint(id); isSaved && saved != nil {
+		if err := saved.decide(id, verb == "approve", "rejected"); err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{"run": id, "approval": rec.Approval.Name, "decision": verb})
 		return
 	}
 	if _, err := callTool(r.Context(), tool, map[string]any{"token_id": rec.Approval.Token}); err != nil {

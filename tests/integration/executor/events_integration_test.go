@@ -511,3 +511,40 @@ func TestApproval_StepWaitsForTheApprover(t *testing.T) {
 	_, err = eng.Execute(wf, nil)
 	require.ErrorContains(t, err, "no approval registry")
 }
+
+// TestApproval_SuspendAndResume verifies that with WithSuspend a step with
+// approval: ends the run with a SuspendedError holding the finished outputs,
+// and that WithResume skips the finished steps and the approved wait.
+func TestApproval_SuspendAndResume(t *testing.T) {
+	eng, _ := newEventEngine(t)
+	executor.SetStepApprover(func(context.Context, string, string, time.Duration, func(string)) error {
+		t.Fatal("a saved run does not wait in the process")
+		return nil
+	})
+	t.Cleanup(func() { executor.SetStepApprover(nil) })
+	wf := twoStepWorkflow()
+	wf.Resources[1].Approval = &domain.StepApprovalConfig{Name: "go", Message: "Go?", Timeout: "1h"}
+
+	run := events.NewChanEmitter(16)
+	ctx := executor.WithSuspend(events.WithRunEmitter(t.Context(), run))
+	_, err := eng.Execute(wf, &executor.RequestContext{Ctx: ctx, Method: "POST", Path: "/"})
+	var suspended *executor.SuspendedError
+	require.ErrorAs(t, err, &suspended)
+	assert.Equal(t, "step-2", suspended.ActionID)
+	assert.Equal(t, "go", suspended.Name)
+	assert.Equal(t, time.Hour, suspended.Timeout)
+	assert.Contains(t, suspended.Outputs, "step-1", "the finished step's output is saved")
+	assert.NotContains(t, suspended.Outputs, "step-2")
+	saved := collectEvents(run)
+	require.Len(t, findEvents(saved, events.EventApprovalWaiting), 1)
+	assert.Empty(t, findEvents(saved, events.EventResourceFailed), "a saved run is not a failure")
+
+	run = events.NewChanEmitter(16)
+	ctx = executor.WithResume(events.WithRunEmitter(t.Context(), run), suspended.Outputs, "step-2")
+	_, err = eng.Execute(wf, &executor.RequestContext{Ctx: ctx, Method: "POST", Path: "/"})
+	require.NoError(t, err)
+	resumed := collectEvents(run)
+	started := findEvents(resumed, events.EventResourceStarted)
+	require.Len(t, started, 1, "only the waiting step runs")
+	assert.Equal(t, "step-2", started[0].ActionID)
+}

@@ -34,7 +34,7 @@ func TestDecide_ApproveAndReject(t *testing.T) {
 	}
 	t.Cleanup(func() { callTool = old })
 	t.Setenv(apiAuthTokenEnv, "tok")
-	h := runStatus(store, newFeeds())
+	h := runStatus(store, newFeeds(), nil)
 	post := func(path, auth string) int {
 		req := httptest.NewRequest(http.MethodPost, path, nil)
 		if auth != "" {
