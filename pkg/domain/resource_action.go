@@ -18,6 +18,11 @@
 
 package domain
 
+import (
+	"fmt"
+	"time"
+)
+
 // ActionConfig holds the action (execution type) fields for inline resources.
 // Each entry in before/after is either a bare expression string or an action mapping.
 // Bare scalar: "set('x', 1)"  → Expr is set.
@@ -97,6 +102,14 @@ type OnErrorConfig struct {
 	// Retry settings (only used when action is "retry")
 	MaxRetries int    `yaml:"maxRetries,omitempty"` // Maximum number of retry attempts (default: 3)
 	RetryDelay string `yaml:"retryDelay,omitempty"` // Delay between retries (e.g., "1s", "500ms")
+	// Backoff multiplies the delay after each failed attempt (2: 1s, 2s, 4s).
+	// Empty or 1: the same delay each time.
+	Backoff float64 `yaml:"backoff,omitempty"`
+	// MaxDelay caps the delay that backoff grows (a Go duration).
+	MaxDelay string `yaml:"maxDelay,omitempty"`
+	// Jitter waits a random time between half the delay and the delay, so
+	// many runs that fail at once do not retry at once.
+	Jitter bool `yaml:"jitter,omitempty"`
 
 	// Fallback value to use when error occurs and action is "continue"
 	Fallback interface{} `yaml:"fallback,omitempty"`
@@ -107,6 +120,19 @@ type OnErrorConfig struct {
 	// Conditions for when to apply this error handler (if empty, applies to all errors)
 	// Expressions that have access to 'error' object with: error.message, error.code, error.type
 	When []Expression `yaml:"when,omitempty"`
+}
+
+// CheckRetry reports the first invalid retry value.
+func (c *OnErrorConfig) CheckRetry() error {
+	if c.Backoff != 0 && c.Backoff < 1 {
+		return fmt.Errorf("onError.backoff %g: use 1 or more", c.Backoff)
+	}
+	if c.MaxDelay != "" {
+		if d, err := time.ParseDuration(c.MaxDelay); err != nil || d <= 0 {
+			return fmt.Errorf("onError.maxDelay %q is not a positive duration", c.MaxDelay)
+		}
+	}
+	return nil
 }
 
 // ChatConfig represents LLM chat configuration.
