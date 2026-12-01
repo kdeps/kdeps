@@ -103,6 +103,8 @@ type Record struct {
 	Error    string          `json:"error,omitempty"`
 	// Approval is the approval a waiting run waits for.
 	Approval *Approval `json:"approval,omitempty"`
+	// ReplayOf is the run whose event this run replays.
+	ReplayOf string `json:"replayOf,omitempty"`
 }
 
 // Approval is the approval token a step waits for.
@@ -116,7 +118,9 @@ type stored struct {
 	Record
 	// Checkpoint is the saved run of a run that waits; never in GET.
 	Checkpoint *Checkpoint `json:"checkpoint,omitempty"`
-	Expires    time.Time   `json:"expires"`
+	// Event is the event the run started with, for a replay; never in GET.
+	Event   map[string]any `json:"event,omitempty"`
+	Expires time.Time      `json:"expires"`
 }
 
 // Checkpoint is a saved run that waits for an approval: the event, the
@@ -169,9 +173,35 @@ func NewID() string {
 	return hex.EncodeToString(b)
 }
 
-// Queue records a new queued run.
-func (s *Store) Queue(id, listener string) error {
-	return s.put(Record{ID: id, Listener: listener, State: Queued, Queued: s.now()})
+// Queue records a new queued run and its event. replayOf names the run it
+// replays, or is empty.
+func (s *Store) Queue(id, listener string, event map[string]any, replayOf string) error {
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b, err := tx.CreateBucketIfNotExists(bucket)
+		if err != nil {
+			return err
+		}
+		r := Record{ID: id, Listener: listener, State: Queued, Queued: s.now(), ReplayOf: replayOf}
+		return putStored(b, stored{Record: r, Event: event, Expires: s.now().Add(s.ttl)})
+	})
+}
+
+// Event returns the event run id started with.
+func (s *Store) Event(id string) (map[string]any, bool) {
+	var (
+		r  stored
+		ok bool
+	)
+	_ = s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucket)
+		if b == nil {
+			return nil
+		}
+		raw := b.Get([]byte(id))
+		ok = raw != nil && json.Unmarshal(raw, &r) == nil && s.now().Before(r.Expires) && r.Event != nil
+		return nil
+	})
+	return r.Event, ok
 }
 
 // Start marks a run as running.
@@ -309,16 +339,6 @@ func (s *Store) Get(id string) (Record, bool) {
 	return r.Record, ok
 }
 
-func (s *Store) put(r Record) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
-		b, err := tx.CreateBucketIfNotExists(bucket)
-		if err != nil {
-			return err
-		}
-		return putRecord(b, r, s.now().Add(s.ttl))
-	})
-}
-
 func (s *Store) update(id string, change func(*Record)) error {
 	return s.change(id, func(st *stored) { change(&st.Record) })
 }
@@ -346,10 +366,6 @@ func (s *Store) change(id string, change func(*stored)) error {
 	})
 }
 
-func putRecord(b *bolt.Bucket, r Record, expires time.Time) error {
-	return putStored(b, stored{Record: r, Expires: expires})
-}
-
 func putStored(b *bolt.Bucket, st stored) error {
 	raw, err := json.Marshal(st)
 	if err != nil {
@@ -367,7 +383,7 @@ func (s *Store) recover() error {
 			return err
 		}
 		var drop [][]byte
-		var lost []Record
+		var lost []stored
 		cErr := b.ForEach(func(k, raw []byte) error {
 			var r stored
 			switch {
@@ -376,8 +392,11 @@ func (s *Store) recover() error {
 			case r.State == Waiting && r.Checkpoint != nil:
 				// A saved run waits on disk: the next start resumes it.
 			case r.State == Queued || r.State == Running || r.State == Waiting:
-				r.State, r.Error, r.Finished = Failed, "kdeps stopped before the run ended", &now
-				lost = append(lost, r.Record)
+				// The event stays: a replay can run it again.
+				r.State, r.Error, r.Finished, r.Expires = Failed, "kdeps stopped before the run ended", &now, now.Add(
+					s.ttl,
+				)
+				lost = append(lost, r)
 			}
 			return nil
 		})
@@ -390,7 +409,7 @@ func (s *Store) recover() error {
 			}
 		}
 		for _, r := range lost {
-			if pErr := putRecord(b, r, now.Add(s.ttl)); pErr != nil {
+			if pErr := putStored(b, r); pErr != nil {
 				return pErr
 			}
 		}

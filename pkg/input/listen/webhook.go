@@ -104,19 +104,21 @@ type webhookHub struct {
 	mux       map[string]*http.ServeMux
 	paths     map[string]bool
 	started   map[string]chan error
-	closed    map[string]chan struct{} // closed when the server for addr stopped
-	addrs     map[string]net.Addr      // bound address, for tests
-	drain     time.Duration            // how long a stop waits for open requests
-	runs      *runs.Store              // the run store; nil: no run status
-	feeds     *feeds                   // the live step events of queued and running runs
-	approvals *approvals               // the saved runs that wait for a person
-	running   *running                 // the runs in progress, for a cancel
+	closed    map[string]chan struct{}  // closed when the server for addr stopped
+	addrs     map[string]net.Addr       // bound address, for tests
+	drain     time.Duration             // how long a stop waits for open requests
+	runs      *runs.Store               // the run store; nil: no run status
+	feeds     *feeds                    // the live step events of queued and running runs
+	approvals *approvals                // the saved runs that wait for a person
+	running   *running                  // the runs in progress, for a cancel
+	sources   map[string]*webhookSource // by listener id, for a replay
 }
 
 func newWebhookHub() *webhookHub {
 	return &webhookHub{
 		mux: map[string]*http.ServeMux{}, paths: map[string]bool{},
 		started: map[string]chan error{}, closed: map[string]chan struct{}{}, addrs: map[string]net.Addr{},
+		sources: map[string]*webhookSource{},
 	}
 }
 
@@ -132,7 +134,7 @@ func (h *webhookHub) handle(addr, path string, handler http.Handler) error {
 		m = http.NewServeMux()
 		h.mux[addr] = m
 		if h.runs != nil {
-			m.Handle(RunsPath, runStatus(h.runs, h.feeds, h.approvals, h.running))
+			m.Handle(RunsPath, runStatus(h))
 			m.Handle(BatchesPath, batchStatus(h.runs))
 		}
 	}
@@ -257,6 +259,9 @@ func newWebhookSource(
 	if err = hub.handle(s.addr, spec.Path, s); err != nil {
 		return nil, fmt.Errorf("listen %s: %w", id, err)
 	}
+	hub.mu.Lock()
+	hub.sources[id] = s
+	hub.mu.Unlock()
 	return s, nil
 }
 
@@ -359,24 +364,8 @@ func (s *webhookSource) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // accept queues an event and answers 202. With a run store, the answer
 // names the run: Location /_kdeps/runs/<id> and {"run": "<id>"}.
 func (s *webhookSource) accept(w http.ResponseWriter, ev Event) {
-	q := queuedEvent{ev: ev}
-	store := s.hub.runs
-	if store != nil {
-		q.run = runs.NewID()
-		if err := store.Queue(q.run, s.id); err != nil {
-			s.opts.Logger.Warn("listen: run not recorded", "listener", s.id, "err", err)
-			q.run = ""
-		} else {
-			s.hub.feeds.open(q.run)
-		}
-	}
-	select {
-	case s.queue <- q:
-	default:
-		if q.run != "" {
-			_ = store.Finish(q.run, nil, errQueueFull)
-			s.hub.feeds.finish(q.run)
-		}
+	q, err := s.enqueue(ev, "")
+	if err != nil {
 		http.Error(w, "busy", http.StatusServiceUnavailable)
 		return
 	}
@@ -388,6 +377,40 @@ func (s *webhookSource) accept(w http.ResponseWriter, ev Event) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)
 	_ = json.NewEncoder(w).Encode(map[string]string{"run": q.run, "status": RunsPath + q.run})
+}
+
+// enqueue records a run for ev (with a run store) and queues it. replayOf
+// names the run it replays, or is empty. A full queue fails the run.
+func (s *webhookSource) enqueue(ev Event, replayOf string) (queuedEvent, error) {
+	q := queuedEvent{ev: ev}
+	store := s.hub.runs
+	if store != nil {
+		q.run = runs.NewID()
+		if err := store.Queue(q.run, s.id, ev, replayOf); err != nil {
+			s.opts.Logger.Warn("listen: run not recorded", "listener", s.id, "err", err)
+			q.run = ""
+		} else {
+			s.hub.feeds.open(q.run)
+		}
+	}
+	select {
+	case s.queue <- q:
+		return q, nil
+	default:
+		if q.run != "" {
+			_ = store.Finish(q.run, nil, errQueueFull)
+			s.hub.feeds.finish(q.run)
+		}
+		return q, errQueueFull
+	}
+}
+
+// source returns the webhook listener id.
+func (h *webhookHub) source(id string) (*webhookSource, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	s, ok := h.sources[id]
+	return s, ok
 }
 
 // answer runs the workflow and writes its result as JSON.

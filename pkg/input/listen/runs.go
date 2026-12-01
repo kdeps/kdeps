@@ -80,7 +80,8 @@ func openRuns(specs []domain.ListenSpec, projectDir string) (*runs.Store, error)
 // runStatus answers GET /_kdeps/runs/<id> with the run as JSON, or 404.
 // With Accept: text/event-stream it streams the run (streamRun).
 // The id is random, so only the caller that got the 202 knows it.
-func runStatus(store *runs.Store, live *feeds, saved *approvals, inProgress *running) http.Handler {
+func runStatus(h *webhookHub) http.Handler {
+	store, live := h.runs, h.feeds
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := strings.TrimPrefix(r.URL.Path, RunsPath)
 		if !strings.Contains(id, "/") && r.Method != http.MethodGet {
@@ -88,7 +89,7 @@ func runStatus(store *runs.Store, live *feeds, saved *approvals, inProgress *run
 			return
 		}
 		if run, verb, ok := strings.Cut(id, "/"); ok {
-			decide(w, r, store, saved, inProgress, run, verb)
+			decide(w, r, h, run, verb)
 			return
 		}
 		if strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
@@ -119,6 +120,12 @@ func (r runRecorder) Emit(ev events.Event) {
 		r.feed.Emit(ev)
 	}
 	if ev.Event == events.EventApprovalWaiting {
+		if ev.Detail == "" {
+			// The run is saved: Suspend writes waiting with the checkpoint, in
+			// one change. A waiting state here first would let an approve or a
+			// restart see a waiting run with no checkpoint.
+			return
+		}
 		a := runs.Approval{Token: ev.Detail}
 		if m, ok := ev.Data.(map[string]string); ok {
 			a.Name, a.Message = m["name"], m["message"]
@@ -135,13 +142,14 @@ func (runRecorder) Close() { _ = struct{}{} }
 // decide answers POST /_kdeps/runs/<id>/approve, /reject and /cancel. It
 // needs the API auth token: the run id lets a caller read a run, not change
 // it.
-func decide(
-	w http.ResponseWriter, r *http.Request, store *runs.Store, saved *approvals, live *running, id, verb string,
-) {
-	tool := map[string]string{"approve": "approval_grant", "reject": "approval_revoke", "cancel": "-"}[verb]
+func decide(w http.ResponseWriter, r *http.Request, h *webhookHub, id, verb string) {
+	store, saved, live := h.runs, h.approvals, h.running
+	tool := map[string]string{
+		"approve": "approval_grant", "reject": "approval_revoke", "cancel": "-", "replay": "-",
+	}[verb]
 	switch {
 	case tool == "":
-		http.Error(w, "use /approve, /reject or /cancel", http.StatusNotFound)
+		http.Error(w, "use /approve, /reject, /cancel or /replay", http.StatusNotFound)
 		return
 	case r.Method != http.MethodPost:
 		http.Error(w, "use POST", http.StatusMethodNotAllowed)
@@ -159,6 +167,10 @@ func decide(
 	rec, ok := store.Get(id)
 	if !ok {
 		http.Error(w, "no such run, or it expired", http.StatusNotFound)
+		return
+	}
+	if verb == "replay" {
+		replayRun(w, h, rec)
 		return
 	}
 	if verb == "cancel" {
@@ -186,6 +198,30 @@ func decide(
 		return
 	}
 	writeDecision(w, id, rec.Approval.Name, verb)
+}
+
+// replayRun starts a new run on the listener of rec with the event rec
+// started with. It answers 202 like the webhook, plus replayOf.
+func replayRun(w http.ResponseWriter, h *webhookHub, rec runs.Record) {
+	ev, ok := h.runs.Event(rec.ID)
+	if !ok {
+		http.Error(w, "the run has no saved event", http.StatusConflict)
+		return
+	}
+	src, ok := h.source(rec.Listener)
+	if !ok {
+		http.Error(w, "the listener "+rec.Listener+" does not run here", http.StatusConflict)
+		return
+	}
+	q, err := src.enqueue(ev, rec.ID)
+	if err != nil {
+		http.Error(w, "busy", http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Location", RunsPath+q.run)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusAccepted)
+	_ = json.NewEncoder(w).Encode(map[string]string{"run": q.run, "status": RunsPath + q.run, "replayOf": rec.ID})
 }
 
 // cancelRun cancels a run in any state that is not final: a queued run does

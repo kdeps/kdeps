@@ -65,7 +65,7 @@ func (s *webhookSource) acceptBatch(w http.ResponseWriter, ev Event) {
 	qs := make([]queuedEvent, 0, len(items))
 	for _, item := range items {
 		q := queuedEvent{ev: asEvent(item), run: runs.NewID()}
-		if err := store.Queue(q.run, s.id); err != nil {
+		if err := store.Queue(q.run, s.id, q.ev, ""); err != nil {
 			http.Error(w, "run not recorded: "+err.Error(), http.StatusInternalServerError)
 			return
 		}

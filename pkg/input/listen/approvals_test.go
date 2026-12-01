@@ -21,7 +21,7 @@ func savedRun(t *testing.T, deadline time.Duration) (*runs.Store, *approvals, *[
 	store, err := runs.Open(filepath.Join(t.TempDir(), "r.db"), time.Hour)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
-	require.NoError(t, store.Queue("r", "hook"))
+	require.NoError(t, store.Queue("r", "hook", nil, ""))
 	require.NoError(t, store.Suspend("r", runs.Approval{Name: "deploy"}, runs.Checkpoint{
 		Listener: "hook", Event: Event{"v": "1"}, Outputs: map[string]any{"prep": "x"}, ActionID: "deploy",
 		Deadline: time.Now().Add(deadline),
@@ -77,7 +77,7 @@ func TestApprovals_GoneListenerFails(t *testing.T) {
 	store, err := runs.Open(filepath.Join(t.TempDir(), "r.db"), time.Hour)
 	require.NoError(t, err)
 	defer store.Close()
-	require.NoError(t, store.Queue("r", "old"))
+	require.NoError(t, store.Queue("r", "old", nil, ""))
 	require.NoError(t, store.Suspend("r", runs.Approval{Name: "deploy"}, runs.Checkpoint{
 		Listener: "old", ActionID: "deploy", Deadline: time.Now().Add(time.Hour),
 	}))

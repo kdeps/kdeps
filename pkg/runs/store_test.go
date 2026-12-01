@@ -4,6 +4,7 @@
 package runs
 
 import (
+	"encoding/json"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -21,7 +22,7 @@ func TestStore_Lifecycle(t *testing.T) {
 	assert.Len(t, id, 32)
 	assert.NotEqual(t, id, NewID())
 
-	require.NoError(t, s.Queue(id, "hook"))
+	require.NoError(t, s.Queue(id, "hook", nil, ""))
 	r, ok := s.Get(id)
 	require.True(t, ok)
 	assert.Equal(t, Queued, r.State)
@@ -39,7 +40,7 @@ func TestStore_Lifecycle(t *testing.T) {
 	require.NotNil(t, r.Finished)
 
 	other := NewID()
-	require.NoError(t, s.Queue(other, "hook"))
+	require.NoError(t, s.Queue(other, "hook", nil, ""))
 	require.NoError(t, s.Finish(other, nil, errors.New("boom")))
 	r, _ = s.Get(other)
 	assert.Equal(t, Failed, r.State)
@@ -54,8 +55,8 @@ func TestStore_ExpiryAndRecovery(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "r.db")
 	s, err := Open(path, time.Hour)
 	require.NoError(t, err)
-	require.NoError(t, s.Queue("q", "hook"))
-	require.NoError(t, s.Queue("d", "hook"))
+	require.NoError(t, s.Queue("q", "hook", map[string]any{"n": 1.0}, ""))
+	require.NoError(t, s.Queue("d", "hook", nil, ""))
 	require.NoError(t, s.Finish("d", "ok", nil))
 	require.NoError(t, s.Close())
 
@@ -65,6 +66,9 @@ func TestStore_ExpiryAndRecovery(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, Failed, r.State, "a run a stopped process left is failed")
 	assert.Contains(t, r.Error, "stopped")
+	ev, ok := s.Event("q")
+	require.True(t, ok, "a run a stopped process left keeps its event for a replay")
+	assert.InDelta(t, 1.0, ev["n"], 0)
 	r, _ = s.Get("d")
 	assert.Equal(t, Done, r.State, "a finished run keeps its result")
 
@@ -81,7 +85,7 @@ func TestStore_WaitAndResume(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "r.db")
 	s, err := Open(path, time.Hour)
 	require.NoError(t, err)
-	require.NoError(t, s.Queue("w", "hook"))
+	require.NoError(t, s.Queue("w", "hook", nil, ""))
 	require.NoError(t, s.Start("w"))
 	require.NoError(t, s.Wait("w", Approval{Token: "apt-1", Name: "deploy", Message: "Deploy?"}))
 	r, _ := s.Get("w")
@@ -108,7 +112,7 @@ func TestStore_SuspendCheckpointResume(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "r.db")
 	s, err := Open(path, time.Hour)
 	require.NoError(t, err)
-	require.NoError(t, s.Queue("s", "hook"))
+	require.NoError(t, s.Queue("s", "hook", nil, ""))
 	cp := Checkpoint{Listener: "hook", Event: map[string]any{"v": "1"}, Outputs: map[string]any{"prep": "x"},
 		ActionID: "deploy", Deadline: time.Now().Add(48 * time.Hour)}
 	require.NoError(t, s.Suspend("s", Approval{Name: "deploy"}, cp))
@@ -143,7 +147,7 @@ func TestStore_Cancel(t *testing.T) {
 	s, err := Open(filepath.Join(t.TempDir(), "r.db"), time.Hour)
 	require.NoError(t, err)
 	defer s.Close()
-	require.NoError(t, s.Queue("c", "hook"))
+	require.NoError(t, s.Queue("c", "hook", nil, ""))
 	require.NoError(t, s.Cancel("c"))
 	r, _ := s.Get("c")
 	assert.Equal(t, Cancelled, r.State)
@@ -151,4 +155,22 @@ func TestStore_Cancel(t *testing.T) {
 	assert.True(t, Finished(Cancelled))
 	assert.True(t, Finished(Done))
 	assert.False(t, Finished(Waiting))
+}
+
+func TestStore_EventIsSavedButNotInGet(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "r.db"), time.Hour)
+	require.NoError(t, err)
+	defer s.Close()
+	require.NoError(t, s.Queue("a", "hook", map[string]any{"order": "A-1"}, ""))
+	require.NoError(t, s.Queue("b", "hook", map[string]any{"order": "A-1"}, "a"))
+	ev, ok := s.Event("a")
+	require.True(t, ok)
+	assert.Equal(t, "A-1", ev["order"])
+	r, _ := s.Get("b")
+	assert.Equal(t, "a", r.ReplayOf)
+	raw, _ := json.Marshal(r)
+	assert.NotContains(t, string(raw), "A-1", "GET does not show the event")
+	require.NoError(t, s.Queue("c", "hook", nil, ""))
+	_, ok = s.Event("c")
+	assert.False(t, ok)
 }
