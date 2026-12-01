@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # E2E: deploy.input.listen. kdeps run follows a file, reads a named pipe (Linux
 # and macOS), takes signed webhook POSTs and keeps a websocket open; each event
-# runs the workflow once. A schedule starts a run at each tick.
+# runs the workflow once. A schedule starts a run at each tick. A webhook with
+# items starts one run per item of a list.
 
 set -uo pipefail
 
@@ -62,8 +63,8 @@ lrun run workflow.yaml > "$LDIR/out.log" 2>&1 &
 PID=$!
 
 wait_for_line() {
-    local want="$1" i
-    for i in $(seq 1 100); do
+    local want="$1"
+    for _ in $(seq 1 100); do
         grep -qF "$want" "$LDIR/out.log" 2>/dev/null && return 0
         sleep 0.2
     done
@@ -84,7 +85,7 @@ else
 fi
 
 if [ "$IS_WINDOWS" = false ]; then
-    for i in $(seq 1 50); do [ -p "$LDIR/in.fifo" ] && break; sleep 0.2; done
+    for _ in $(seq 1 50); do [ -p "$LDIR/in.fifo" ] && break; sleep 0.2; done
     printf 'piped\n' > "$LDIR/in.fifo"
     if wait_for_line '[listen pipe] {"got":"piped"}'; then
         test_passed "listen - a line written to the named pipe runs the workflow"
@@ -148,7 +149,7 @@ HPID=$!
 BODY='{"action":"opened"}'
 SIG=sha256=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac shh | awk '{print $NF}')
 REPLY=""
-for i in $(seq 1 100); do
+for _ in $(seq 1 100); do
     REPLY=$(curl -s -X POST -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG" \
         --data "$BODY" "http://127.0.0.1:$HPORT/hooks/github" 2>/dev/null) && [ -n "$REPLY" ] && break
     sleep 0.2
@@ -218,7 +219,7 @@ YAML
         "$KDEPS_BIN" run workflow.yaml > "$WDIR/out.log" 2>&1) &
     WPID=$!
     OK=false
-    for i in $(seq 1 100); do
+    for _ in $(seq 1 100); do
         if grep -qF '[listen gw] {"got":"hello from the gateway"}' "$WDIR/out.log" 2>/dev/null \
             && grep -qF '{"op":1,"d":1}' "$WDIR/gw.log" 2>/dev/null; then
             OK=true
@@ -280,7 +281,7 @@ fi
 trun run workflow.yaml > "$TDIR/out.log" 2>&1 &
 TPID=$!
 FOUND=false
-for i in $(seq 1 75); do
+for _ in $(seq 1 75); do
     if grep -qF "TELEGRAM_BOT_TOKEN or TELEGRAM_TOKEN or the vault secret telegram_bot_token" "$TDIR/out.log" 2>/dev/null; then
         FOUND=true
         break
@@ -337,7 +338,7 @@ fi
 srun run workflow.yaml > "$SDIR/out.log" 2>&1 &
 SPID=$!
 TICKS=0
-for i in $(seq 1 75); do
+for _ in $(seq 1 75); do
     TICKS=$(grep -c '\[listen tick\] {"task":"scan","tick":"20' "$SDIR/out.log" 2>/dev/null)
     [ "${TICKS:-0}" -ge 2 ] && break
     sleep 0.2
@@ -358,6 +359,62 @@ else
     test_failed "listen - bad cron" "$OUT"
 fi
 rm -rf "$SDIR"
+
+# Fan-out: webhook.items starts one run per item; the batch URL counts them.
+FDIR=$(mktemp -d)
+mkdir -p "$FDIR/home" "$FDIR/data" "$FDIR/proj/resources"
+FPORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
+cat > "$FDIR/proj/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: listen-fanout-e2e
+  version: "1.0.0"
+  targetActionId: echo
+deploy:
+  input:
+    listen:
+      - id: jobs
+        webhook:
+          addr: "127.0.0.1:${FPORT}"
+          path: /jobs
+          items: jobs
+YAML
+cat > "$FDIR/proj/resources/echo.yaml" <<'YAML'
+actionId: echo
+name: Echo
+apiResponse:
+  success: true
+  response:
+    job: "{{ input('id') }}"
+YAML
+(cd "$FDIR/proj" && HOME="$FDIR/home" USERPROFILE="$(to_native_path "$FDIR/home")" \
+    KDEPS_DATA_DIR="$(to_native_path "$FDIR/data")" "$KDEPS_BIN" run workflow.yaml > "$FDIR/out.log" 2>&1) &
+FPID=$!
+FB="http://127.0.0.1:${FPORT}"
+for _ in $(seq 1 100); do
+    [ "$(command curl -s -o /dev/null -w '%{http_code}' --max-time 1 "$FB/_kdeps/batches/none")" = "404" ] && break
+    sleep 0.2
+done
+BATCH=$(command curl -s --max-time 10 -H 'Content-Type: application/json' \
+    -d '{"jobs":[{"id":"a"},{"id":"b"},{"id":"c"}]}' "$FB/jobs" \
+    | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["batch"] if len(d["runs"])==3 else "")' 2>/dev/null)
+FINISHED=""
+for _ in $(seq 1 75); do
+    FINISHED=$(command curl -s --max-time 5 "$FB/_kdeps/batches/$BATCH" \
+        | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["finished"] and d["counts"]=={"done":3})' 2>/dev/null)
+    [ "$FINISHED" = "True" ] && break
+    sleep 0.2
+done
+if [ -n "$BATCH" ] && [ "$FINISHED" = "True" ] && [ "$(grep -c '\[listen jobs\] {"job":' "$FDIR/out.log")" = "3" ]; then
+    test_passed "listen - webhook.items starts one run per item; the batch URL counts them"
+else
+    test_failed "listen - fan-out" "batch=$BATCH finished=$FINISHED $(tail -10 "$FDIR/out.log")"
+fi
+pkill -P "$FPID" 2>/dev/null || true
+kill "$FPID" 2>/dev/null || true
+wait "$FPID" 2>/dev/null || true
+rm -rf "$FDIR"
 
 rm -rf "$LDIR"
 echo ""
