@@ -130,13 +130,13 @@ func batchStatus(store *runs.Store) http.Handler {
 		}
 		v := batchView{ID: b.ID, Listener: b.Listener, Total: len(b.Runs), Finished: true, Counts: map[string]int{}}
 		for _, id := range b.Runs {
-			state := "expired"
+			state := runs.Expired
 			if rec, found := store.Get(id); found {
 				state = rec.State
 			}
 			v.Counts[state]++
 			v.Runs = append(v.Runs, batchRun{ID: id, State: state})
-			v.Finished = v.Finished && (runs.Finished(state) || state == "expired")
+			v.Finished = v.Finished && runs.Finished(state)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(v)

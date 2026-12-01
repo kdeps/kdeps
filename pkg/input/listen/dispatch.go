@@ -40,16 +40,24 @@ type dispatcher struct {
 	opts   Options
 	key    keyFunc
 	queues map[string]chan queued
+	ttl    time.Duration // the longest wait in the queue; 0: no limit
 }
 
 type keyFunc func(Event) (string, error)
 
 func newDispatcher(spec domain.ListenSpec, id string, opts Options) (emitFunc, error) {
 	d := &dispatcher{id: id, opts: opts, queues: map[string]chan queued{}}
+	if spec.TTL != "" {
+		ttl, err := time.ParseDuration(spec.TTL)
+		if err != nil || ttl <= 0 {
+			return nil, fmt.Errorf("ttl %q is not a positive duration", spec.TTL)
+		}
+		d.ttl = ttl
+	}
 	if spec.Key == "" {
 		return func(ctx context.Context, ev Event) error {
 			d.execute(d.opts.execCtx(ctx), queued{
-				ev: ev, done: runstate.Begin(), run: runIDFrom(ctx), resume: resumeFrom(ctx),
+				ev: ev, done: runstate.Begin(), run: runIDFrom(ctx), resume: resumeFrom(ctx), at: time.Now(),
 			})
 			return nil
 		}, nil
@@ -81,7 +89,7 @@ func (d *dispatcher) enqueue(ctx context.Context, ev Event) error {
 		go d.runQueue(ctx, q, stop)
 	}
 	// A queued event is work in progress: an idle stop waits for it.
-	item := queued{ev: ev, done: runstate.Begin(), run: runIDFrom(ctx), resume: resumeFrom(ctx)}
+	item := queued{ev: ev, done: runstate.Begin(), run: runIDFrom(ctx), resume: resumeFrom(ctx), at: time.Now()}
 	select {
 	case q <- item:
 		return nil
@@ -97,6 +105,23 @@ type queued struct {
 	done   func()
 	run    string           // the run id a 202 answer named, or ""
 	resume *runs.Checkpoint // a saved run that goes on after its approval
+	at     time.Time        // when the event came into the dispatcher
+}
+
+// expired reports whether item waited longer than the ttl. A run counts
+// from its 202 answer, so the wait in the webhook queue counts too. A saved
+// run that resumes has already started: it does not expire.
+func (d *dispatcher) expired(item queued) bool {
+	if d.ttl <= 0 || item.resume != nil {
+		return false
+	}
+	since := item.at
+	if item.run != "" && d.opts.runs != nil {
+		if rec, ok := d.opts.runs.Get(item.run); ok {
+			since = rec.Queued
+		}
+	}
+	return time.Since(since) > d.ttl
 }
 
 // runQueue runs the events of one key in order. When stop closes (every
@@ -131,6 +156,19 @@ func (d *dispatcher) execute(ctx context.Context, item queued) {
 	defer item.done()
 	store := d.opts.runs
 	cancelled := func() bool { return false }
+	if d.expired(item) {
+		if item.run != "" && store != nil {
+			_ = store.Expire(item.run)
+			d.opts.feeds.finish(item.run)
+		}
+		_, _ = fmt.Fprintf(
+			d.opts.Out,
+			"[listen %s] an event waited longer than the ttl %s; it does not run\n",
+			d.id,
+			d.ttl,
+		)
+		return
+	}
 	if item.run != "" && store != nil {
 		if d.opts.running.skip(item.run) {
 			d.opts.feeds.finish(item.run)

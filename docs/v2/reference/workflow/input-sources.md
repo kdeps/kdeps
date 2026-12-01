@@ -199,6 +199,7 @@ deploy:
         key: "{{.event.repository.full_name}}"   # same key: in order; other keys: in parallel
         idempotency:
           key: "{{.event.id}}"         # an event with a key that ran in the last 24h does not run again
+        ttl: 10m                       # an event that waits in the queue longer does not run (state expired)
         poll:
           tool: github_get             # any kdeps API tool
           with:
@@ -367,7 +368,7 @@ $ curl -s localhost:16396/_kdeps/runs/3f9c...
 {"id":"3f9c...","listener":"github","state":"done","queued":"...","started":"...","finished":"...","result":{...}}
 ```
 
-`state` is `queued`, `running`, `waiting` (a step waits for an [approval](/reference/workflow/resources#approval)), `done` (with `result`), `failed` (with `error`) or `cancelled`.
+`state` is `queued`, `running`, `waiting` (a step waits for an [approval](/reference/workflow/resources#approval)), `done` (with `result`), `failed` (with `error`), `cancelled`, or `expired` (it waited in the queue longer than the listener `ttl`).
 
 `POST /_kdeps/runs/<id>/cancel`, with `Authorization: Bearer $KDEPS_API_AUTH_TOKEN`, cancels a run that is not finished: a queued run does not start, a running run stops, and a waiting run ends. A finished run gets `409`.
 

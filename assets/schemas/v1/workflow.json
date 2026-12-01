@@ -152,6 +152,11 @@
                       }
                     }
                   },
+                  "ttl": {
+                    "type": "string",
+                    "pattern": "^[0-9]+(ms|s|m|h)$",
+                    "description": "Longest wait in the queue; an event that waits longer does not run (its run is expired)"
+                  },
                   "fifo": {
                     "type": "object",
                     "required": [

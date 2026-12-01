@@ -51,9 +51,12 @@ type ListenSpec struct {
 	// Idempotency runs each event key once: a repeated key gets the first
 	// result. Set idempotency.key; a listener asset can set it for its events.
 	Idempotency *IdempotencyConfig `yaml:"idempotency,omitempty" json:"idempotency,omitempty"`
-	Fifo        *ListenFifoSpec    `yaml:"fifo,omitempty"        json:"fifo,omitempty"`
-	File        *ListenFileSpec    `yaml:"file,omitempty"        json:"file,omitempty"`
-	Poll        *ListenPollSpec    `yaml:"poll,omitempty"        json:"poll,omitempty"`
+	// TTL is the longest time an event waits in the queue (a Go duration). An
+	// event that waits longer does not run: its run is expired. Empty: no limit.
+	TTL  string          `yaml:"ttl,omitempty"  json:"ttl,omitempty"`
+	Fifo *ListenFifoSpec `yaml:"fifo,omitempty" json:"fifo,omitempty"`
+	File *ListenFileSpec `yaml:"file,omitempty" json:"file,omitempty"`
+	Poll *ListenPollSpec `yaml:"poll,omitempty" json:"poll,omitempty"`
 	// Schedule starts a run on a timer: a cron expression or a fixed interval.
 	Schedule *ListenScheduleSpec `yaml:"schedule,omitempty" json:"schedule,omitempty"`
 	// Webhook takes HTTP POSTs on its own address.

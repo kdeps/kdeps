@@ -36,6 +36,9 @@ const (
 	Done      = "done"
 	Failed    = "failed"
 	Cancelled = "cancelled"
+	// Expired is a run that waited in the queue longer than the listener ttl,
+	// or a run whose record the store dropped.
+	Expired = "expired"
 )
 
 const (
@@ -283,9 +286,17 @@ func (s *Store) Cancel(id string) error {
 	})
 }
 
+// Expire marks a queued run as expired: it waited longer than its ttl.
+func (s *Store) Expire(id string) error {
+	return s.update(id, func(r *Record) {
+		now := s.now()
+		r.State, r.Error, r.Finished = Expired, "waited in the queue longer than the ttl", &now
+	})
+}
+
 // Finished reports whether a state is final.
 func Finished(state string) bool {
-	return state == Done || state == Failed || state == Cancelled
+	return state == Done || state == Failed || state == Cancelled || state == Expired
 }
 
 // Wait marks a run as waiting for an approval.
@@ -359,7 +370,7 @@ func (s *Store) change(id string, change func(*stored)) error {
 			st.Expires = keep
 		}
 		change(&st)
-		if st.State == Done || st.State == Failed || st.State == Cancelled {
+		if Finished(st.State) {
 			st.Checkpoint = nil
 		}
 		return putStored(b, st)
