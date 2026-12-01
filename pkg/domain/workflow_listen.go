@@ -158,6 +158,10 @@ type ListenWebhookSpec struct {
 	// Wait runs the workflow before the answer and returns its result. By
 	// default kdeps answers 202 at once and runs the workflow after.
 	Wait bool `yaml:"wait,omitempty" json:"wait,omitempty"`
+	// Items is a dotted path to a list in the event ("orders", "value" for a
+	// body that is a list). Each item starts one run: a fan-out. The 202
+	// answer names every run and the batch.
+	Items string `yaml:"items,omitempty" json:"items,omitempty"`
 	// Env maps a name to environment variables and "secret:NAME" vault
 	// entries; the first one with a value wins. Templates see it as .env.
 	Env map[string][]string `yaml:"env,omitempty" json:"env,omitempty"`

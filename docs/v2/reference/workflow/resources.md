@@ -147,6 +147,55 @@ Some install names (`embedding`) are also kdeps components. The registry compone
 
 See the [Components guide](/agencies/components) for installation and usage details.
 
+## Approval
+
+`approval:` makes a step wait for a person before it runs. The step requests an approval token and waits. A grant runs the step. A reject, or no answer within `timeout`, fails the run.
+
+<div v-pre>
+
+```yaml
+# resources/deploy.yaml
+actionId: deploy
+name: Deploy
+approval:
+  name: deploy-prod                            # shown to the approver; approval_list shows it as step:deploy-prod
+  message: "Deploy {{ input('version') }}?"    # expressions are allowed
+  timeout: 2h                                  # default 24h (approval.timeout in the executor defaults)
+exec:
+  command: ./deploy.sh
+```
+
+</div>
+
+Approve or reject the step in one of these ways:
+
+| Way | How |
+|---|---|
+| The run URL | A webhook run that got `202`: `POST /_kdeps/runs/<id>/approve` or `/reject`, with `Authorization: Bearer $KDEPS_API_AUTH_TOKEN`. `GET /_kdeps/runs/<id>` shows `state: waiting` and the approval. |
+| The kdeps API | `approval_grant` or `approval_revoke` with the token id. `approval_list` shows the waiting steps. |
+| A chat message | A step before the approval sends the run link with a connector. `info('ID')` is the run id. |
+
+<div v-pre>
+
+```yaml
+# resources/ask.yaml - runs before deploy; deploy requires it
+actionId: ask
+name: Ask for approval
+component:
+  name: slack_post
+  with:
+    path: chat.postMessage
+    body:
+      channel: C123
+      text: "Deploy {{ input('version') }}? POST /_kdeps/runs/{{ info('ID') }}/approve"
+```
+
+</div>
+
+A webhook run that waits is saved on disk: the event, the outputs of the finished steps, and the step that waits. The worker can stop while the run waits, and the run survives a restart. An approve runs only the steps that did not run, with the saved outputs. A deadline that passes while kdeps is stopped fails the run at the next start.
+
+Any other run (an API route, a file, a prompt) waits in the kdeps process; a restart fails it.
+
 ## Execution flow
 
 ```d2
@@ -173,7 +222,8 @@ loop: "For each resource (in order)" {
   D2 -> D2S: condition true
   D2 -> D3
   D3 -> D3E: validation fails
-  D3 -> D4 -> D5 -> D6 -> D7
+  DA: "approval: wait for a person"
+  D3 -> DA -> D4 -> D5 -> D6 -> D7
 }
 
 E: Return Target

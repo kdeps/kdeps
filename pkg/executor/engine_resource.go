@@ -19,6 +19,7 @@
 package executor
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -33,6 +34,9 @@ func (e *Engine) runWorkflowResource(
 	ctx *ExecutionContext,
 	reqCtx *RequestContext,
 ) error {
+	if finishedBeforeResume(ctx, resource.ActionID) {
+		return nil // the step ran before the run was saved
+	}
 	logResource := e.logger.Info
 	if strings.HasPrefix(resource.ActionID, "agent_loop_") {
 		logResource = e.logger.Debug
@@ -85,6 +89,19 @@ func (e *Engine) runWorkflowResource(
 
 	if validateErr := e.validateResourceInput(resource, ctx); validateErr != nil {
 		return validateErr
+	}
+
+	if approvalErr := e.awaitApproval(workflow, resource, ctx); approvalErr != nil {
+		var suspended *SuspendedError
+		if errors.As(approvalErr, &suspended) {
+			e.emitRun(ctx, events.ApprovalWaiting(workflow.Metadata.Name, resource.ActionID, "",
+				suspended.Name, suspended.Message))
+			return approvalErr
+		}
+		e.emitRun(ctx, events.ResourceFailed(
+			workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource), approvalErr,
+		))
+		return approvalErr
 	}
 
 	output, execErr := e.executeResourceWithErrorHandling(resource, ctx)

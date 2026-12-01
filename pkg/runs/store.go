@@ -32,6 +32,7 @@ import (
 const (
 	Queued  = "queued"
 	Running = "running"
+	Waiting = "waiting"
 	Done    = "done"
 	Failed  = "failed"
 )
@@ -43,7 +44,51 @@ const (
 	idBytes     = 16
 )
 
-var bucket = []byte("runs") //nolint:gochecknoglobals // bolt bucket name
+var (
+	bucket      = []byte("runs")    //nolint:gochecknoglobals // bolt bucket name
+	batchBucket = []byte("batches") //nolint:gochecknoglobals // bolt bucket name
+)
+
+// Batch is one fan-out: the runs one webhook POST started.
+type Batch struct {
+	ID       string    `json:"id"`
+	Listener string    `json:"listener"`
+	Runs     []string  `json:"runs"`
+	Created  time.Time `json:"created"`
+	Expires  time.Time `json:"expires"`
+}
+
+// AddBatch records a batch of runs.
+func (s *Store) AddBatch(b Batch) error {
+	b.Created = s.now()
+	b.Expires = b.Created.Add(s.ttl)
+	raw, err := json.Marshal(b)
+	if err != nil {
+		return err
+	}
+	return s.db.Update(func(tx *bolt.Tx) error {
+		bk, bErr := tx.CreateBucketIfNotExists(batchBucket)
+		if bErr != nil {
+			return bErr
+		}
+		return bk.Put([]byte(b.ID), raw)
+	})
+}
+
+// Batch returns a batch that has not expired.
+func (s *Store) Batch(id string) (Batch, bool) {
+	var b Batch
+	ok := false
+	_ = s.db.View(func(tx *bolt.Tx) error {
+		if bk := tx.Bucket(batchBucket); bk != nil {
+			if raw := bk.Get([]byte(id)); raw != nil {
+				ok = json.Unmarshal(raw, &b) == nil && s.now().Before(b.Expires)
+			}
+		}
+		return nil
+	})
+	return b, ok
+}
 
 // Record is one run.
 type Record struct {
@@ -55,11 +100,32 @@ type Record struct {
 	Finished *time.Time      `json:"finished,omitempty"`
 	Result   json.RawMessage `json:"result,omitempty"`
 	Error    string          `json:"error,omitempty"`
+	// Approval is the approval a waiting run waits for.
+	Approval *Approval `json:"approval,omitempty"`
+}
+
+// Approval is the approval token a step waits for.
+type Approval struct {
+	Token   string `json:"token"`
+	Name    string `json:"name"`
+	Message string `json:"message,omitempty"`
 }
 
 type stored struct {
 	Record
-	Expires time.Time `json:"expires"`
+	// Checkpoint is the saved run of a run that waits; never in GET.
+	Checkpoint *Checkpoint `json:"checkpoint,omitempty"`
+	Expires    time.Time   `json:"expires"`
+}
+
+// Checkpoint is a saved run that waits for an approval: the event, the
+// outputs of the finished steps, and the step that waits.
+type Checkpoint struct {
+	Listener string         `json:"listener"`
+	Event    map[string]any `json:"event"`
+	Outputs  map[string]any `json:"outputs"`
+	ActionID string         `json:"actionId"`
+	Deadline time.Time      `json:"deadline"`
 }
 
 // Store keeps runs in one bolt file. Only one process opens a file.
@@ -113,6 +179,85 @@ func (s *Store) Start(id string) error {
 	})
 }
 
+// Suspend saves a run that waits for an approval. The run stays until its
+// deadline and the ttl after it, so a restart can resume it.
+func (s *Store) Suspend(id string, a Approval, cp Checkpoint) error {
+	return s.change(id, func(st *stored) {
+		st.State, st.Approval, st.Checkpoint = Waiting, &a, &cp
+		if keep := cp.Deadline.Add(s.ttl); keep.After(st.Expires) {
+			st.Expires = keep
+		}
+	})
+}
+
+// Checkpoint returns the saved run of a run that waits.
+func (s *Store) Checkpoint(id string) (Checkpoint, bool) {
+	var st stored
+	_ = s.db.View(func(tx *bolt.Tx) error {
+		if b := tx.Bucket(bucket); b != nil {
+			if raw := b.Get([]byte(id)); raw != nil {
+				_ = json.Unmarshal(raw, &st)
+			}
+		}
+		return nil
+	})
+	if st.Checkpoint == nil || st.State != Waiting {
+		return Checkpoint{}, false
+	}
+	return *st.Checkpoint, true
+}
+
+// Resumed marks a saved run as queued again and drops its checkpoint.
+func (s *Store) Resumed(id string) error {
+	return s.change(id, func(st *stored) {
+		st.State, st.Checkpoint = Queued, nil
+	})
+}
+
+// SetToken records the approval token a waiting run has in this process.
+func (s *Store) SetToken(id, token string) error {
+	return s.update(id, func(r *Record) {
+		if r.Approval != nil {
+			r.Approval.Token = token
+		}
+	})
+}
+
+// Saved returns the ids of the saved runs that wait for an approval.
+func (s *Store) Saved() []string {
+	var ids []string
+	_ = s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucket)
+		if b == nil {
+			return nil
+		}
+		return b.ForEach(func(k, raw []byte) error {
+			var st stored
+			if json.Unmarshal(raw, &st) == nil && st.State == Waiting && st.Checkpoint != nil {
+				ids = append(ids, string(k))
+			}
+			return nil
+		})
+	})
+	return ids
+}
+
+// Wait marks a run as waiting for an approval.
+func (s *Store) Wait(id string, a Approval) error {
+	return s.update(id, func(r *Record) {
+		r.State, r.Approval = Waiting, &a
+	})
+}
+
+// Resume marks a waiting run as running again; the approval stays recorded.
+func (s *Store) Resume(id string) error {
+	return s.update(id, func(r *Record) {
+		if r.State == Waiting {
+			r.State = Running
+		}
+	})
+}
+
 // Finish records the result, or the error, of a run.
 func (s *Store) Finish(id string, result any, runErr error) error {
 	raw, mErr := json.Marshal(result)
@@ -159,26 +304,42 @@ func (s *Store) put(r Record) error {
 }
 
 func (s *Store) update(id string, change func(*Record)) error {
+	return s.change(id, func(st *stored) { change(&st.Record) })
+}
+
+// change changes the stored run id. A run keeps the later of its expiry and
+// now plus the ttl.
+func (s *Store) change(id string, change func(*stored)) error {
 	return s.db.Update(func(tx *bolt.Tx) error {
 		b, err := tx.CreateBucketIfNotExists(bucket)
 		if err != nil {
 			return err
 		}
-		var r stored
-		if raw := b.Get([]byte(id)); raw == nil || json.Unmarshal(raw, &r) != nil {
+		var st stored
+		if raw := b.Get([]byte(id)); raw == nil || json.Unmarshal(raw, &st) != nil {
 			return fmt.Errorf("runs: no run %s", id)
 		}
-		change(&r.Record)
-		return putRecord(b, r.Record, s.now().Add(s.ttl))
+		if keep := s.now().Add(s.ttl); keep.After(st.Expires) {
+			st.Expires = keep
+		}
+		change(&st)
+		if st.State == Done || st.State == Failed {
+			st.Checkpoint = nil
+		}
+		return putStored(b, st)
 	})
 }
 
 func putRecord(b *bolt.Bucket, r Record, expires time.Time) error {
-	raw, err := json.Marshal(stored{Record: r, Expires: expires})
+	return putStored(b, stored{Record: r, Expires: expires})
+}
+
+func putStored(b *bolt.Bucket, st stored) error {
+	raw, err := json.Marshal(st)
 	if err != nil {
 		return err
 	}
-	return b.Put([]byte(r.ID), raw)
+	return b.Put([]byte(st.ID), raw)
 }
 
 // recover drops expired runs and fails the runs a stopped process left.
@@ -196,7 +357,9 @@ func (s *Store) recover() error {
 			switch {
 			case json.Unmarshal(raw, &r) != nil || !now.Before(r.Expires):
 				drop = append(drop, append([]byte(nil), k...))
-			case r.State == Queued || r.State == Running:
+			case r.State == Waiting && r.Checkpoint != nil:
+				// A saved run waits on disk: the next start resumes it.
+			case r.State == Queued || r.State == Running || r.State == Waiting:
 				r.State, r.Error, r.Finished = Failed, "kdeps stopped before the run ended", &now
 				lost = append(lost, r.Record)
 			}

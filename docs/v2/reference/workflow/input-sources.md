@@ -240,6 +240,7 @@ deploy:
 | `schedule.every` | A fixed interval instead of `cron`: a Go duration of 1s or more (`15m`). |
 | `schedule.timezone`, `schedule.event` | The zone for `cron`, and fields to merge into each run input. The run input always has `time`, the tick time in RFC 3339. |
 | `webhook.path`, `webhook.addr` | The URL path and the listen address. A JSON body is the event; a form body is its fields; another body is `{"body": "..."}`. |
+| `webhook.items` | A dotted path to a list in the body: one run per item ([Fan-out](#fan-out)). |
 | `webhook.wait` | `false` (default): answer `202` at once and run after; the answer names the run (see [Run status](#run-status)). `true`: run, then answer with the result, or `500` and the error. |
 | `webhook.env` | Names for `.env`: each lists environment variables and `secret:NAME` vault entries. The listener does not start without them. |
 | `webhook.handshake` | A template over `.event`, `.body`, `.headers`, `.query`, `.method` and `.env`. When it renders text, kdeps answers with that text and starts no run. |
@@ -366,7 +367,7 @@ $ curl -s localhost:16396/_kdeps/runs/3f9c...
 {"id":"3f9c...","listener":"github","state":"done","queued":"...","started":"...","finished":"...","result":{...}}
 ```
 
-`state` is `queued`, `running`, `done` (with `result`) or `failed` (with `error`).
+`state` is `queued`, `running`, `waiting` (a step waits for an [approval](/reference/workflow/resources#approval)), `done` (with `result`) or `failed` (with `error`).
 
 With `Accept: text/event-stream`, the same URL streams the run: one `step` event for each resource that starts, ends, fails or is skipped, then one `state` event with the run, and the stream ends. A finished run gets only its `state` event.
 
@@ -381,6 +382,31 @@ data: {"id":"3f9c...","state":"done","result":{...},...}
 ```
 
 The rest of this section applies to both forms. The id is random: only the sender that got the `202` knows it. kdeps keeps each run for 24h (`runs.ttl` in the executor defaults), under `~/.kdeps/projects/`, so the state survives a restart and a scale to zero. A run that was in progress when kdeps stopped is `failed`. An unknown or expired id gets `404`.
+
+### Fan-out
+
+`webhook.items` starts one run for each item of a list in the POST body. Each item is the input of its run. The `202` answer names every run and the batch.
+
+```yaml
+# workflow.yaml
+deploy:
+  input:
+    listen:
+      - id: jobs
+        key: "{{.event.customer}}"   # optional: items with different keys run in parallel
+        webhook:
+          path: /jobs
+          items: jobs              # dotted path to the list; "value" for a body that is a list
+```
+
+```bash
+$ curl -s -X POST localhost:16396/jobs -d '{"jobs":[{"id":"a"},{"id":"b"}]}'
+{"batch":"9c1e...","status":"/_kdeps/batches/9c1e...","runs":["41f0...","a77b..."]}
+$ curl -s localhost:16396/_kdeps/batches/9c1e...
+{"id":"9c1e...","total":2,"finished":true,"counts":{"done":2},"runs":[{"id":"41f0...","state":"done"},...]}
+```
+
+Each run has its own [run status](#run-status). The items run in order, unless `key:` puts them in different queues. A list larger than `listen.batch_max` (1000 in the executor defaults) gets `413`. `items` cannot go with `wait: true`.
 
 kdeps saves the read position of a `file` listener and the cursor of a `poll` listener under `~/.kdeps/projects/`, never in the project. A restart goes on after the last event that ran. Each finished run prints `[listen ID] RESULT`; a failed run prints the error, and the listener goes on.
 

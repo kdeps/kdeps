@@ -21,10 +21,14 @@ package listen
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
+	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/runs"
 	"github.com/kdeps/kdeps/v3/pkg/runstate"
 )
 
@@ -44,7 +48,9 @@ func newDispatcher(spec domain.ListenSpec, id string, opts Options) (emitFunc, e
 	d := &dispatcher{id: id, opts: opts, queues: map[string]chan queued{}}
 	if spec.Key == "" {
 		return func(ctx context.Context, ev Event) error {
-			d.execute(d.opts.execCtx(ctx), queued{ev: ev, done: runstate.Begin(), run: runIDFrom(ctx)})
+			d.execute(d.opts.execCtx(ctx), queued{
+				ev: ev, done: runstate.Begin(), run: runIDFrom(ctx), resume: resumeFrom(ctx),
+			})
 			return nil
 		}, nil
 	}
@@ -75,7 +81,7 @@ func (d *dispatcher) enqueue(ctx context.Context, ev Event) error {
 		go d.runQueue(ctx, q, stop)
 	}
 	// A queued event is work in progress: an idle stop waits for it.
-	item := queued{ev: ev, done: runstate.Begin(), run: runIDFrom(ctx)}
+	item := queued{ev: ev, done: runstate.Begin(), run: runIDFrom(ctx), resume: resumeFrom(ctx)}
 	select {
 	case q <- item:
 		return nil
@@ -87,9 +93,10 @@ func (d *dispatcher) enqueue(ctx context.Context, ev Event) error {
 
 // queued is one event in a key queue, with the end of its work record.
 type queued struct {
-	ev   Event
-	done func()
-	run  string // the run id a 202 answer named, or ""
+	ev     Event
+	done   func()
+	run    string           // the run id a 202 answer named, or ""
+	resume *runs.Checkpoint // a saved run that goes on after its approval
 }
 
 // runQueue runs the events of one key in order. When stop closes (every
@@ -124,12 +131,19 @@ func (d *dispatcher) execute(ctx context.Context, item queued) {
 	defer item.done()
 	store := d.opts.runs
 	if item.run != "" && store != nil {
+		ctx = withRunID(ctx, item.run) // the queue runs on its own context
 		_ = store.Start(item.run)
-		if f := d.opts.feeds.get(item.run); f != nil {
-			ctx = events.WithRunEmitter(ctx, f)
+		ctx = events.WithRunEmitter(ctx, runRecorder{id: item.run, store: store, feed: d.opts.feeds.get(item.run)})
+		ctx = executor.WithSuspend(ctx)
+		if item.resume != nil {
+			ctx = executor.WithResume(ctx, item.resume.Outputs, item.resume.ActionID)
 		}
 	}
 	result, err := d.opts.Exec(ctx, d.id, item.ev)
+	var suspended *executor.SuspendedError
+	if item.run != "" && store != nil && errors.As(err, &suspended) && d.save(item, suspended) {
+		return
+	}
 	if item.run != "" && store != nil {
 		if fErr := store.Finish(item.run, result, err); fErr != nil && d.opts.Logger != nil {
 			d.opts.Logger.WarnContext(ctx, "listen: run not recorded", "listener", d.id, "err", fErr)
@@ -137,6 +151,25 @@ func (d *dispatcher) execute(ctx context.Context, item queued) {
 		d.opts.feeds.finish(item.run)
 	}
 	report(d.opts, d.id, result, err)
+}
+
+// save saves a run whose step waits for an approval, and starts its watcher.
+// It reports false when the run cannot be saved: the run then fails.
+func (d *dispatcher) save(item queued, s *executor.SuspendedError) bool {
+	cp := runs.Checkpoint{
+		Listener: d.id, Event: item.ev, Outputs: s.Outputs, ActionID: s.ActionID,
+		Deadline: time.Now().Add(s.Timeout),
+	}
+	if err := d.opts.runs.Suspend(item.run, runs.Approval{Name: s.Name, Message: s.Message}, cp); err != nil {
+		if d.opts.Logger != nil {
+			d.opts.Logger.Warn("listen: run not saved", "listener", d.id, "err", err)
+		}
+		return false
+	}
+	d.opts.feeds.finish(item.run)
+	d.opts.approvals.watch(item.run, s.Name, s.Message)
+	_, _ = fmt.Fprintf(d.opts.Out, "[listen %s] run %s waits for approval %s\n", d.id, item.run, s.Name)
+	return true
 }
 
 // report prints one finished run: [listen ID] RESULT, or the error.

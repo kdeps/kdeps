@@ -38,6 +38,7 @@ import (
 	"errors"
 	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -466,4 +467,84 @@ func TestEmitter_RunEmitterGetsTheStepsOfItsRun(t *testing.T) {
 	require.Len(t, findEvents(runEvents, events.EventResourceCompleted), 1)
 	assert.Len(t, findEvents(collectEvents(em), events.EventResourceCompleted), 1, "the engine emitter too")
 	assert.Nil(t, events.RunEmitter(t.Context()), "no run emitter without WithRunEmitter")
+}
+
+// TestApproval_StepWaitsForTheApprover verifies that a step with approval:
+// calls the step approver with the evaluated message, sends approval.waiting
+// to the run emitter, and fails the run when the approver says no.
+func TestApproval_StepWaitsForTheApprover(t *testing.T) {
+	eng, _ := newEventEngine(t)
+	var gotName, gotMessage string
+	var gotTimeout time.Duration
+	approve := true
+	executor.SetStepApprover(func(_ context.Context, name, message string, timeout time.Duration,
+		waiting func(string)) error {
+		gotName, gotMessage, gotTimeout = name, message, timeout
+		waiting("apt-test")
+		if approve {
+			return nil
+		}
+		return errors.New("rejected")
+	})
+	t.Cleanup(func() { executor.SetStepApprover(nil) })
+
+	wf := singleLLMWorkflow()
+	wf.Resources[0].Approval = &domain.StepApprovalConfig{Name: "deploy", Message: "Deploy {{ 1 + 1 }}?", Timeout: "2m"}
+	run := events.NewChanEmitter(16)
+	_, err := eng.Execute(
+		wf,
+		&executor.RequestContext{Ctx: events.WithRunEmitter(t.Context(), run), Method: "POST", Path: "/"},
+	)
+	require.NoError(t, err)
+	assert.Equal(t, "deploy", gotName)
+	assert.Equal(t, "Deploy 2?", gotMessage, "the message is evaluated")
+	assert.Equal(t, 2*time.Minute, gotTimeout)
+	waits := findEvents(collectEvents(run), events.EventApprovalWaiting)
+	require.Len(t, waits, 1)
+	assert.Equal(t, "apt-test", waits[0].Detail)
+
+	approve = false
+	_, err = eng.Execute(wf, nil)
+	require.ErrorContains(t, err, "approval deploy: rejected")
+
+	executor.SetStepApprover(nil)
+	_, err = eng.Execute(wf, nil)
+	require.ErrorContains(t, err, "no approval registry")
+}
+
+// TestApproval_SuspendAndResume verifies that with WithSuspend a step with
+// approval: ends the run with a SuspendedError holding the finished outputs,
+// and that WithResume skips the finished steps and the approved wait.
+func TestApproval_SuspendAndResume(t *testing.T) {
+	eng, _ := newEventEngine(t)
+	executor.SetStepApprover(func(context.Context, string, string, time.Duration, func(string)) error {
+		t.Fatal("a saved run does not wait in the process")
+		return nil
+	})
+	t.Cleanup(func() { executor.SetStepApprover(nil) })
+	wf := twoStepWorkflow()
+	wf.Resources[1].Approval = &domain.StepApprovalConfig{Name: "go", Message: "Go?", Timeout: "1h"}
+
+	run := events.NewChanEmitter(16)
+	ctx := executor.WithSuspend(events.WithRunEmitter(t.Context(), run))
+	_, err := eng.Execute(wf, &executor.RequestContext{Ctx: ctx, Method: "POST", Path: "/"})
+	var suspended *executor.SuspendedError
+	require.ErrorAs(t, err, &suspended)
+	assert.Equal(t, "step-2", suspended.ActionID)
+	assert.Equal(t, "go", suspended.Name)
+	assert.Equal(t, time.Hour, suspended.Timeout)
+	assert.Contains(t, suspended.Outputs, "step-1", "the finished step's output is saved")
+	assert.NotContains(t, suspended.Outputs, "step-2")
+	saved := collectEvents(run)
+	require.Len(t, findEvents(saved, events.EventApprovalWaiting), 1)
+	assert.Empty(t, findEvents(saved, events.EventResourceFailed), "a saved run is not a failure")
+
+	run = events.NewChanEmitter(16)
+	ctx = executor.WithResume(events.WithRunEmitter(t.Context(), run), suspended.Outputs, "step-2")
+	_, err = eng.Execute(wf, &executor.RequestContext{Ctx: ctx, Method: "POST", Path: "/"})
+	require.NoError(t, err)
+	resumed := collectEvents(run)
+	started := findEvents(resumed, events.EventResourceStarted)
+	require.Len(t, started, 1, "only the waiting step runs")
+	assert.Equal(t, "step-2", started[0].ActionID)
 }

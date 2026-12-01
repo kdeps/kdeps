@@ -100,15 +100,16 @@ func WakeAddrs(specs []domain.ListenSpec) ([]string, error) {
 // webhookHub runs one HTTP server for each address and routes paths to
 // webhook sources.
 type webhookHub struct {
-	mu      sync.Mutex
-	mux     map[string]*http.ServeMux
-	paths   map[string]bool
-	started map[string]chan error
-	closed  map[string]chan struct{} // closed when the server for addr stopped
-	addrs   map[string]net.Addr      // bound address, for tests
-	drain   time.Duration            // how long a stop waits for open requests
-	runs    *runs.Store              // the run store; nil: no run status
-	feeds   *feeds                   // the live step events of queued and running runs
+	mu        sync.Mutex
+	mux       map[string]*http.ServeMux
+	paths     map[string]bool
+	started   map[string]chan error
+	closed    map[string]chan struct{} // closed when the server for addr stopped
+	addrs     map[string]net.Addr      // bound address, for tests
+	drain     time.Duration            // how long a stop waits for open requests
+	runs      *runs.Store              // the run store; nil: no run status
+	feeds     *feeds                   // the live step events of queued and running runs
+	approvals *approvals               // the saved runs that wait for a person
 }
 
 func newWebhookHub() *webhookHub {
@@ -130,7 +131,8 @@ func (h *webhookHub) handle(addr, path string, handler http.Handler) error {
 		m = http.NewServeMux()
 		h.mux[addr] = m
 		if h.runs != nil {
-			m.Handle(RunsPath, runStatus(h.runs, h.feeds))
+			m.Handle(RunsPath, runStatus(h.runs, h.feeds, h.approvals))
+			m.Handle(BatchesPath, batchStatus(h.runs))
 		}
 	}
 	m.Handle(path, handler)
@@ -201,6 +203,8 @@ type webhookSource struct {
 	hub       *webhookHub
 	opts      Options
 	queue     chan queuedEvent
+	items     []any         // webhook.items: the path to the list to fan out, or nil
+	stopped   chan struct{} // closed when the server stopped: no new event
 }
 
 // queuedEvent is an event that got a 202, with its run id.
@@ -217,7 +221,12 @@ func newWebhookSource(
 ) (*webhookSource, error) {
 	s := &webhookSource{
 		id: id, addr: spec.Addr, wait: spec.Wait, hub: hub, opts: opts,
-		queue: make(chan queuedEvent, webhookQueue),
+		queue: make(chan queuedEvent, webhookQueue), stopped: make(chan struct{}),
+	}
+	if spec.Items != "" {
+		for _, k := range strings.Split(spec.Items, ".") {
+			s.items = append(s.items, k)
+		}
 	}
 	if s.addr == "" {
 		s.addr = DefaultWebhookAddr
@@ -253,7 +262,7 @@ func newWebhookSource(
 // run serves the path and runs each queued event. When the server stopped,
 // it runs the events still queued (each one got a 202) and returns.
 func (s *webhookSource) run(ctx context.Context, emit emitFunc) error {
-	stop := make(chan struct{})
+	stop := s.stopped
 	consumed := make(chan struct{})
 	go func() {
 		defer close(consumed)
@@ -337,6 +346,10 @@ func (s *webhookSource) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.wait {
 		s.answer(r.Context(), w, ev)
+		return
+	}
+	if s.items != nil {
+		s.acceptBatch(w, ev)
 		return
 	}
 	s.accept(w, ev)

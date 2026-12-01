@@ -77,6 +77,7 @@ type Options struct {
 	runCtx      context.Context
 	runs        *runs.Store // the run store of webhooks that answer 202
 	feeds       *feeds      // the live step events of those runs
+	approvals   *approvals  // the saved runs that wait for a person
 	sourcesDone chan struct{}
 	queues      *sync.WaitGroup
 }
@@ -139,16 +140,15 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 		return err
 	}
 	defer closeStores()
-	opts.runs, hub.runs = runStore, runStore
-	if runStore != nil {
-		opts.feeds = newFeeds()
-		hub.feeds = opts.feeds
-	}
+	useRunStore(ctx, runStore, &opts, hub)
 	for i, spec := range specs {
 		id := ID(spec, i)
 		src, emit, setupErr := setupListener(spec, resolved[i], id, hub, store, opts)
 		if setupErr != nil {
 			return setupErr
+		}
+		if opts.approvals != nil {
+			opts.approvals.register(id, emit)
 		}
 		wg.Add(1)
 		go func() {
@@ -159,6 +159,9 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 			}
 		}()
 	}
+	if opts.approvals != nil {
+		opts.approvals.watchSaved() // saved runs from an earlier start
+	}
 	select {
 	case <-ctx.Done():
 	case err = <-errs:
@@ -166,6 +169,20 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 	}
 	drain(&wg, &opts, cancelRuns)
 	return err
+}
+
+// useRunStore gives the listeners and the webhooks the run store, its live
+// feeds and its saved runs.
+func useRunStore(ctx context.Context, runStore *runs.Store, opts *Options, hub *webhookHub) {
+	opts.runs, hub.runs = runStore, runStore
+	if runStore == nil {
+		return
+	}
+	opts.feeds = newFeeds()
+	hub.feeds = opts.feeds
+	out := opts.Out
+	opts.approvals = newApprovals(ctx, runStore, func(f string, a ...any) { _, _ = fmt.Fprintf(out, f, a...) })
+	hub.approvals = opts.approvals
 }
 
 // openStores opens the key store and the run store that the listeners

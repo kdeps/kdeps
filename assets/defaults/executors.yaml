@@ -1,7 +1,7 @@
 # Default values for kdeps executors.
 # Used when neither resource YAML nor config.yaml resource_defaults provides a value.
 # Values in config.yaml always override these.
-version: 1.8.4
+version: 1.8.6
 chat:
   timeout: "60s"
   context_length: 8192  # --ctx-size of a local model server (llamafile, GGUF, Ollama num_ctx); the agent loop's prompt needs about 4000 tokens
@@ -30,6 +30,7 @@ scale:
   start_timeout: "60s"  # how long a woken worker has to open its port before the request fails with 503
 listen:
   drain: "60s"  # on stop, listeners take no new event; queued and running events get this long to finish
+  batch_max: 1000  # the most items one webhook POST with webhook.items can fan out to; a larger list gets 413
 models:
   linger: "10s"  # a local model server stops this long after the last kdeps process that uses it exits, a kill included
   idle: "30m"  # a local model server stops after this long with no request and no run in progress; the next request loads the model again; "0" = never
@@ -39,3 +40,5 @@ idempotency:
   max_body_bytes: 1048576  # a larger response is not stored, so its key runs again
 runs:
   ttl: "24h"  # how long GET /_kdeps/runs/<id> answers for a webhook run that got 202
+approval:
+  timeout: "24h"  # how long a step with approval: waits for a person; no answer in time fails the run

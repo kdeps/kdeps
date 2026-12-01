@@ -115,6 +115,12 @@ func (v *WorkflowValidator) ValidateResource(
 	if resource.Name == "" {
 		return domain.NewError(domain.ErrCodeInvalidResource, "resource name is required", nil)
 	}
+	if resource.Approval != nil {
+		if err := resource.Approval.Check(); err != nil {
+			return domain.NewError(domain.ErrCodeInvalidResource,
+				"resource "+resource.ActionID+": "+err.Error(), nil)
+		}
+	}
 
 	// Validate execution types.
 	// Primary execution types (only one allowed): chat, httpClient, sql, python, exec, agent.

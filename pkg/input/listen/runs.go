@@ -20,15 +20,18 @@ package listen
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/runs"
 )
 
@@ -38,6 +41,9 @@ const RunsPath = "/_kdeps/runs/"
 
 var errQueueFull = errors.New("the listener queue was full")
 
+// apiAuthTokenEnv names the API auth token that approves a run over HTTP.
+const apiAuthTokenEnv = "KDEPS_API_AUTH_TOKEN"
+
 type runIDKey struct{}
 
 func withRunID(ctx context.Context, id string) context.Context {
@@ -46,6 +52,10 @@ func withRunID(ctx context.Context, id string) context.Context {
 	}
 	return context.WithValue(ctx, runIDKey{}, id)
 }
+
+// RunID returns the run id of a webhook run that got 202, or "". The
+// listener's exec func uses it as the request id: info('ID').
+func RunID(ctx context.Context) string { return runIDFrom(ctx) }
 
 func runIDFrom(ctx context.Context) string {
 	id, _ := ctx.Value(runIDKey{}).(string)
@@ -69,13 +79,17 @@ func openRuns(specs []domain.ListenSpec, projectDir string) (*runs.Store, error)
 // runStatus answers GET /_kdeps/runs/<id> with the run as JSON, or 404.
 // With Accept: text/event-stream it streams the run (streamRun).
 // The id is random, so only the caller that got the 202 knows it.
-func runStatus(store *runs.Store, live *feeds) http.Handler {
+func runStatus(store *runs.Store, live *feeds, saved *approvals) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
+		id := strings.TrimPrefix(r.URL.Path, RunsPath)
+		if !strings.Contains(id, "/") && r.Method != http.MethodGet {
 			http.Error(w, "use GET", http.StatusMethodNotAllowed)
 			return
 		}
-		id := strings.TrimPrefix(r.URL.Path, RunsPath)
+		if run, verb, ok := strings.Cut(id, "/"); ok {
+			decide(w, r, store, saved, run, verb)
+			return
+		}
 		if strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
 			streamRun(w, r, store, live, id)
 			return
@@ -88,4 +102,78 @@ func runStatus(store *runs.Store, live *feeds) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(rec)
 	})
+}
+
+// runRecorder is the run emitter of one webhook run: it sends each step to
+// the live feed, and records in the store when the run waits for an approval
+// and when it goes on.
+type runRecorder struct {
+	id    string
+	store *runs.Store
+	feed  *feed
+}
+
+func (r runRecorder) Emit(ev events.Event) {
+	if r.feed != nil {
+		r.feed.Emit(ev)
+	}
+	if ev.Event == events.EventApprovalWaiting {
+		a := runs.Approval{Token: ev.Detail}
+		if m, ok := ev.Data.(map[string]string); ok {
+			a.Name, a.Message = m["name"], m["message"]
+		}
+		_ = r.store.Wait(r.id, a)
+		return
+	}
+	_ = r.store.Resume(r.id)
+}
+
+// Close is a no-op: the dispatcher ends the run.
+func (runRecorder) Close() { _ = struct{}{} }
+
+// decide answers POST /_kdeps/runs/<id>/approve and /reject. It needs the
+// API auth token: the run id lets a caller read a run, not approve it.
+func decide(w http.ResponseWriter, r *http.Request, store *runs.Store, saved *approvals, id, verb string) {
+	tool := map[string]string{"approve": "approval_grant", "reject": "approval_revoke"}[verb]
+	switch {
+	case tool == "":
+		http.Error(w, "use /approve or /reject", http.StatusNotFound)
+		return
+	case r.Method != http.MethodPost:
+		http.Error(w, "use POST", http.StatusMethodNotAllowed)
+		return
+	}
+	token := os.Getenv(apiAuthTokenEnv)
+	if token == "" {
+		http.Error(w, "set "+apiAuthTokenEnv+" to approve a run over HTTP", http.StatusForbidden)
+		return
+	}
+	if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	rec, ok := store.Get(id)
+	if !ok {
+		http.Error(w, "no such run, or it expired", http.StatusNotFound)
+		return
+	}
+	if rec.State != runs.Waiting || rec.Approval == nil {
+		http.Error(w, "the run waits for no approval (state "+rec.State+")", http.StatusConflict)
+		return
+	}
+	if _, isSaved := store.Checkpoint(id); isSaved && saved != nil {
+		if err := saved.decide(id, verb == "approve", "rejected"); err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{"run": id, "approval": rec.Approval.Name, "decision": verb})
+		return
+	}
+	if _, err := callTool(r.Context(), tool, map[string]any{"token_id": rec.Approval.Token}); err != nil {
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]string{"run": id, "approval": rec.Approval.Name, "decision": verb})
 }

@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
+	"github.com/kdeps/kdeps/v3/pkg/executor"
 	kdepstools "github.com/kdeps/kdeps/v3/pkg/tools"
 )
 
@@ -35,6 +36,7 @@ import (
 //nolint:gochecknoinits // wires the approval and instruct backends before any call
 func init() {
 	api.SetApprovalBackend(approvalAPIBackend{})
+	executor.SetStepApprover(waitStepApproval)
 	// Workflow mode has no agent registry; the agent loop replaces this with
 	// a renderer backed by the live tool catalog.
 	api.SetInstructBackend(instructAPIBackend{})

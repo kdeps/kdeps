@@ -270,6 +270,10 @@
                       "wait": {
                         "type": "boolean"
                       },
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
                       "env": {
                         "type": "object",
                         "additionalProperties": {

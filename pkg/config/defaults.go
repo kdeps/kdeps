@@ -59,6 +59,17 @@ type ExecutorDefaults struct {
 	Models       ModelDefaults          `yaml:"models"`
 	Idempotency  IdempotencyDefaults    `yaml:"idempotency"`
 	Runs         RunsDefaults           `yaml:"runs"`
+	Approval     ApprovalDefaults       `yaml:"approval"`
+}
+
+// ApprovalDefaults holds the step approval defaults.
+type ApprovalDefaults struct {
+	Timeout string `yaml:"timeout"`
+}
+
+// TimeoutDuration parses how long a step waits for its approval.
+func (a *ApprovalDefaults) TimeoutDuration() time.Duration {
+	return parseDurationOrDefault(a.Timeout, 24*time.Hour) //nolint:mnd // fallback
 }
 
 // RunsDefaults holds the run status defaults.
@@ -100,7 +111,16 @@ type ModelDefaults struct {
 
 // ListenDefaults holds the deploy.input.listen defaults.
 type ListenDefaults struct {
-	Drain string `yaml:"drain"`
+	Drain    string `yaml:"drain"`
+	BatchMax int    `yaml:"batch_max"`
+}
+
+// MaxBatch is the most items one webhook POST can fan out to.
+func (l *ListenDefaults) MaxBatch() int {
+	if l.BatchMax <= 0 {
+		return 1000 //nolint:mnd // fallback
+	}
+	return l.BatchMax
 }
 
 // ScaleDefaults holds the kdeps run scale-to-zero defaults.
