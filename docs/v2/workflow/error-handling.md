@@ -4,13 +4,14 @@
 
 ```yaml
 # resources/example.yaml
-onError:
-  action: continue
-  fallback:
-    status: "timeout"
-  when:
-    - error.type == 'TIMEOUT'
-    - error.message contains 'deadline exceeded'
+flow:
+  onError:
+    action: continue
+    fallback:
+      status: "timeout"
+    when:
+      - error.type == 'TIMEOUT'
+      - error.message contains 'deadline exceeded'
 ```
 
 ## Read next

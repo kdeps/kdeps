@@ -11,23 +11,27 @@ Set per resource.
 
 ```yaml
 # resources/example.yaml
-onError:
-  action: continue    # "continue" (use fallback), "retry", or "fail" (default)
+flow:
+  onError:
+    action: continue    # "continue" (use fallback), "retry", or "fail" (default)
 
-  maxRetries: 3       # for action: retry -- total attempts after the first
-  retryDelay: "1s"    # wait between retries
+    maxRetries: 3       # for action: retry -- total attempts, the first included
+    retryDelay: "1s"    # wait after the first failed attempt
+    backoff: 2          # multiply the wait after each failed attempt: 1s, 2s, 4s (default 1: the same wait)
+    maxDelay: "30s"     # cap for the wait that backoff grows
+    jitter: true        # wait a random time between half the wait and the wait
 
-  fallback:           # for action: continue -- what get('resourceId') returns on failure
-    status: "error"
-    message: "Service unavailable"
+    fallback:           # for action: continue -- what get('resourceId') returns on failure
+      status: "error"
+      message: "Service unavailable"
 
-  expr:               # expressions that run when an error is caught
-    - set('errorMessage', error.message)
-    - set('errorLogged', true)
+    expr:               # expressions that run when an error is caught
+      - set('errorMessage', error.message)
+      - set('errorLogged', true)
 
-  when:               # only apply onError if one of these is true
-    - error.type == 'TIMEOUT'          # otherwise the error propagates normally
-    - error.message contains 'connection refused'
+    when:               # only apply onError if one of these is true
+      - error.type == 'TIMEOUT'          # otherwise the error propagates normally
+      - error.message contains 'connection refused'
 ```
 
 | action | what happens |
@@ -68,8 +72,9 @@ If you give no fallback, the resource returns an error info object:
 
 ```yaml
 # resources/example.yaml
-onError:
-  action: continue
+flow:
+  onError:
+    action: continue
 ```
 
 Output:
@@ -114,8 +119,9 @@ State explicitly that errors stop execution:
 
 ```yaml
 # resources/example.yaml
-onError:
-  action: fail
+flow:
+  onError:
+    action: fail
 ```
 
 This is the default behavior when you do not configure `onError`.
@@ -128,13 +134,14 @@ Handle only specific types of errors:
 
 ```yaml
 # resources/example.yaml
-onError:
-  action: continue
-  fallback:
-    status: "timeout"
-  when:
-    - error.type == 'TIMEOUT'
-    - error.message contains 'deadline exceeded'
+flow:
+  onError:
+    action: continue
+    fallback:
+      status: "timeout"
+    when:
+      - error.type == 'TIMEOUT'
+      - error.message contains 'deadline exceeded'
 ```
 
 If the error does not match any `when` condition, the error is NOT handled and propagates normally.
@@ -145,15 +152,16 @@ Run expressions on error, e.g. for logging or metrics:
 
 ```yaml
 # resources/example.yaml
-onError:
-  action: continue
-  expr:
-    - set('lastError', error.message, 'session')
-    - set('errorCount', get('errorCount', 'session') + 1, 'session')
-    - set('errorTimestamp', info('timestamp'))
-  fallback:
-    error: true
-    retryLater: true
+flow:
+  onError:
+    action: continue
+    expr:
+      - set('lastError', error.message, 'session')
+      - set('errorCount', get('errorCount', 'session') + 1, 'session')
+      - set('errorTimestamp', info('timestamp'))
+    fallback:
+      error: true
+      retryLater: true
 ```
 
 The expressions have access to the `error` object:
@@ -171,12 +179,13 @@ Fallback values can include expressions:
 
 ```yaml
 # resources/example.yaml
-onError:
-  action: continue
-  fallback:
-    data: "{{ get('cachedData', 'session') }}"
-    timestamp: "{{ info('timestamp') }}"
-    error: true
+flow:
+  onError:
+    action: continue
+    fallback:
+      data: "{{ get('cachedData', 'session') }}"
+      timestamp: "{{ info('timestamp') }}"
+      error: true
 ```
 
 </div>

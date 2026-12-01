@@ -567,3 +567,35 @@ func TestApproval_SuspendAndResume(t *testing.T) {
 	require.Len(t, started, 1, "only the waiting step runs")
 	assert.Equal(t, "step-2", started[0].ActionID)
 }
+
+type countingFailExec struct{ calls int }
+
+func (m *countingFailExec) Execute(_ *executor.ExecutionContext, _ interface{}) (interface{}, error) {
+	m.calls++
+	return nil, errors.New("down")
+}
+
+// TestRetry_BackoffGrowsTheWait verifies onError backoff: three attempts
+// wait 50ms, then 100ms, so the run takes at least 150ms.
+func TestRetry_BackoffGrowsTheWait(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	eng := executor.NewEngine(context.Background(), slog.Default())
+	failing := &countingFailExec{}
+	reg := executor.NewRegistry()
+	reg.SetExecExecutor(failing)
+	eng.SetRegistry(reg)
+	wf := &domain.Workflow{
+		APIVersion: "kdeps.io/v1", Kind: "Workflow",
+		Metadata: domain.WorkflowMetadata{Name: "retry", Version: "1.0.0", TargetActionID: "flaky"},
+		Resources: []*domain.Resource{{
+			ActionID: "flaky", Name: "Flaky",
+			Exec:    &domain.ExecConfig{Command: "false"},
+			OnError: &domain.OnErrorConfig{Action: "retry", MaxRetries: 3, RetryDelay: "50ms", Backoff: 2},
+		}},
+	}
+	start := time.Now()
+	_, err := eng.Execute(wf, nil)
+	require.Error(t, err)
+	assert.Equal(t, 3, failing.calls)
+	assert.GreaterOrEqual(t, time.Since(start), 150*time.Millisecond, "50ms, then 100ms")
+}

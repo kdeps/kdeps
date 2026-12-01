@@ -20,6 +20,7 @@ package executor
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -91,6 +92,7 @@ func (e *Engine) runResourceWithRetries(
 	var lastErr error
 	var output interface{}
 
+	delay := retryDelay
 	for attempt := 1; attempt <= maxRetries; attempt++ {
 		output, lastErr = e.ExecuteResource(resource, ctx)
 		if lastErr == nil {
@@ -109,10 +111,50 @@ func (e *Engine) runResourceWithRetries(
 		if attempt >= maxRetries || onError.Action != onErrorActionRetry {
 			break
 		}
-		if retryDelay > 0 {
-			time.Sleep(retryDelay)
+		if delay > 0 && !waitRetry(ctx, jitterDelay(delay, onError.Jitter)) {
+			return output, lastErr // the run ended while it waited
 		}
+		delay = nextRetryDelay(delay, onError)
 	}
 
 	return output, lastErr
+}
+
+// nextRetryDelay grows delay by onError.backoff, up to onError.maxDelay.
+func nextRetryDelay(delay time.Duration, onError *domain.OnErrorConfig) time.Duration {
+	if onError.Backoff > 1 {
+		delay = time.Duration(float64(delay) * onError.Backoff)
+	}
+	if onError.MaxDelay != "" {
+		if limit, err := time.ParseDuration(onError.MaxDelay); err == nil && limit > 0 && delay > limit {
+			delay = limit
+		}
+	}
+	return delay
+}
+
+// jitterDelay returns a random time between half of delay and delay when
+// jitter is set, else delay.
+func jitterDelay(delay time.Duration, jitter bool) time.Duration {
+	if !jitter || delay < 2 {
+		return delay
+	}
+	half := delay / 2                                             //nolint:mnd // half of the delay
+	return half + time.Duration(rand.Int64N(int64(delay-half)+1)) //nolint:gosec // timing jitter, not a secret
+}
+
+// waitRetry waits d, or until the run ends. It reports false when the run ended.
+func waitRetry(ctx *ExecutionContext, d time.Duration) bool {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	var done <-chan struct{}
+	if ctx != nil && ctx.Ctx != nil {
+		done = ctx.Ctx.Done()
+	}
+	select {
+	case <-timer.C:
+		return true
+	case <-done:
+		return false
+	}
 }

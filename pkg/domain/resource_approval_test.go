@@ -25,3 +25,10 @@ func TestStepApprovalConfig(t *testing.T) {
 	require.ErrorContains(t, (&domain.StepApprovalConfig{Name: "x", Timeout: "soon"}).Check(),
 		`approval.timeout "soon"`)
 }
+
+func TestOnErrorConfig_CheckRetry(t *testing.T) {
+	require.NoError(t, (&domain.OnErrorConfig{}).CheckRetry())
+	require.NoError(t, (&domain.OnErrorConfig{Backoff: 2, MaxDelay: "30s", Jitter: true}).CheckRetry())
+	require.ErrorContains(t, (&domain.OnErrorConfig{Backoff: 0.5}).CheckRetry(), "onError.backoff 0.5")
+	require.ErrorContains(t, (&domain.OnErrorConfig{MaxDelay: "soon"}).CheckRetry(), `onError.maxDelay "soon"`)
+}

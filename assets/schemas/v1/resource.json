@@ -582,7 +582,11 @@
             },
             "promptMode": {
               "type": "string",
-              "enum": ["auto", "full", "summary"],
+              "enum": [
+                "auto",
+                "full",
+                "summary"
+              ],
               "description": "How the harness sections go on requests after the first: full (default), summary, or auto."
             },
             "chainOfThought": {
@@ -1014,6 +1018,20 @@
               "type": "string",
               "pattern": "^[0-9]+(ms|s|m)$",
               "description": "Delay between retry attempts (e.g., '1s', '500ms')"
+            },
+            "backoff": {
+              "type": "number",
+              "minimum": 1,
+              "description": "Multiply the delay after each failed attempt (2: 1s, 2s, 4s)"
+            },
+            "maxDelay": {
+              "type": "string",
+              "pattern": "^[0-9]+(ms|s|m|h)$",
+              "description": "Cap for the delay that backoff grows"
+            },
+            "jitter": {
+              "type": "boolean",
+              "description": "Wait a random time between half the delay and the delay"
             },
             "fallback": {
               "description": "Fallback value to use when error occurs and action is 'continue'"
