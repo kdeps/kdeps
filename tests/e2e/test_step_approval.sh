@@ -15,6 +15,8 @@
 # E2E: a step with approval: waits for a person. A webhook run waits with
 # state waiting; POST /_kdeps/runs/<id>/approve (with the API token) lets it
 # run, /reject fails it, and no answer in time fails it. info('ID') is the run id.
+# The waiting run is saved: it survives a kill of kdeps, and an approve after
+# the restart runs only the steps that did not run.
 
 set -uo pipefail
 
@@ -33,6 +35,7 @@ SA_PID=""
 trap 'kill $SA_PID 2>/dev/null; rm -rf "$SA_DIR"' EXIT
 HP=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
 mkdir -p "$SA_DIR/proj/resources" "$SA_DIR/home" "$SA_DIR/data"
+: > "$SA_DIR/prep.count"
 cat > "$SA_DIR/proj/workflow.yaml" <<YAML
 apiVersion: kdeps.io/v1
 kind: Workflow
@@ -47,13 +50,22 @@ deploy:
         webhook: {addr: "127.0.0.1:${HP}", path: /deploy}
   scale: {min: 1, max: 1}
 YAML
+cat > "$SA_DIR/proj/resources/prep.yaml" <<YAML
+actionId: prep
+name: Prep
+component:
+  name: exec
+  with:
+    command: "echo run >> $(to_native_path "$SA_DIR/prep.count")"
+YAML
 cat > "$SA_DIR/proj/resources/deploy.yaml" <<'YAML'
 actionId: deploy
 name: Deploy
+flow: {requires: [prep]}
 approval:
   name: deploy-prod
   message: "Deploy {{ input('version') }}?"
-  timeout: 4s
+  timeout: 8s
 apiResponse:
   success: true
   response:
@@ -61,20 +73,27 @@ apiResponse:
     run: "{{ info('ID') }}"
 YAML
 
-(cd "$SA_DIR/proj" && HOME="$SA_DIR/home" USERPROFILE="$(to_native_path "$SA_DIR/home")" \
-    KDEPS_DATA_DIR="$(to_native_path "$SA_DIR/data")" "$KDEPS_BIN" run workflow.yaml > "$SA_DIR/run.log" 2>&1) &
-SA_PID=$!
 B="http://127.0.0.1:${HP}"
-UP=""
-for _ in $(seq 1 100); do
-    [ "$(command curl -s -o /dev/null -w '%{http_code}' --max-time 1 "$B/_kdeps/runs/none")" = "404" ] && UP=1 && break
-    sleep 0.2
-done
-if [ -z "$UP" ]; then
+start_kdeps() {
+    (cd "$SA_DIR/proj" && HOME="$SA_DIR/home" USERPROFILE="$(to_native_path "$SA_DIR/home")" \
+        KDEPS_DATA_DIR="$(to_native_path "$SA_DIR/data")" "$KDEPS_BIN" run workflow.yaml >> "$SA_DIR/run.log" 2>&1) &
+    SA_PID=$!
+    for _ in $(seq 1 100); do
+        [ "$(command curl -s -o /dev/null -w '%{http_code}' --max-time 1 "$B/_kdeps/runs/none")" = "404" ] && return 0
+        sleep 0.2
+    done
+    return 1
+}
+stop_kdeps() { # a kill -9 of kdeps and its children
+    pkill -9 -P "$SA_PID" 2>/dev/null || true
+    kill -9 "$SA_PID" 2>/dev/null || true
+    wait "$SA_PID" 2>/dev/null || true
+}
+if ! start_kdeps; then
     test_failed "step approval - kdeps run starts" "$(tail -20 "$SA_DIR/run.log")"
     exit 0
 fi
-start_run() {
+start_run() { # version
     command curl -s --max-time 10 -H 'Content-Type: application/json' -d "{\"version\":\"$1\"}" "$B/deploy" \
         | python3 -c 'import json,sys;print(json.load(sys.stdin)["run"])' 2>/dev/null
 }
@@ -113,10 +132,35 @@ else
 fi
 
 O=$(start_run v3)
-if wait_state "$O" waiting && sleep 4 && wait_state "$O" failed && field "$O" 'd["error"]' | grep -q "timed out"; then
+if wait_state "$O" waiting && sleep 6 && wait_state "$O" failed && field "$O" 'd["error"]' | grep -q "timed out"; then
     test_passed "step approval - no answer in time fails the run"
 else
     test_failed "step approval - timeout" "$(command curl -s "$B/_kdeps/runs/$O")"
+fi
+
+# The saved run survives a kill of kdeps. The step before the approval ran
+# once; after the restart, approve runs the rest with its saved output.
+: > "$SA_DIR/prep.count"
+S=$(start_run v4)
+wait_state "$S" waiting
+stop_kdeps
+if start_kdeps && wait_state "$S" waiting \
+    && [ "$(decide -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN}" "$B/_kdeps/runs/$S/approve")" = "200" ] \
+    && wait_state "$S" "done" && [ "$(grep -c run "$SA_DIR/prep.count")" = "1" ]; then
+    test_passed "step approval - a waiting run survives a kill of kdeps; approve runs only the rest"
+else
+    test_failed "step approval - restart" "prep=$(grep -c run "$SA_DIR/prep.count") $(command curl -s "$B/_kdeps/runs/$S") $(tail -10 "$SA_DIR/run.log")"
+fi
+
+# A deadline that passes while kdeps is down fails the run at the next start.
+D=$(start_run v5)
+wait_state "$D" waiting
+stop_kdeps
+sleep 9
+if start_kdeps && wait_state "$D" failed && field "$D" 'd["error"]' | grep -q "timed out"; then
+    test_passed "step approval - a deadline that passed while kdeps was down fails the run"
+else
+    test_failed "step approval - deadline after restart" "$(command curl -s "$B/_kdeps/runs/$D")"
 fi
 
 echo ""

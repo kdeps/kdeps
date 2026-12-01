@@ -75,6 +75,7 @@ func (e *Engine) executeRun(
 		return nil, fmt.Errorf("failed to create execution context: %w", err)
 	}
 	e.setupExecutionContext(ctx, workflow, reqCtx)
+	resumeRun(ctx)
 
 	if initErr := e.initWorkflowEvaluator(ctx); initErr != nil {
 		return nil, initErr
@@ -86,7 +87,7 @@ func (e *Engine) executeRun(
 	}
 
 	if runErr := e.runResources(workflow, resources, ctx, reqCtx); runErr != nil {
-		return nil, runErr
+		return nil, suspendedRun(runErr, ctx)
 	}
 
 	return e.finalizeWorkflowOutput(workflow, ctx, targetActionID)
