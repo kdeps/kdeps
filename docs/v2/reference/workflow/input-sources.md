@@ -200,6 +200,8 @@ deploy:
         idempotency:
           key: "{{.event.id}}"         # an event with a key that ran in the last 24h does not run again
         ttl: 10m                       # an event that waits in the queue longer does not run (state expired)
+        debounce: 30s                  # same key within 30s: the newer event replaces the held one (state cancelled)
+        delay: 5s                      # hold each event 5s before it runs; ttl counts after delay and debounce
         poll:
           tool: github_get             # any kdeps API tool
           with:

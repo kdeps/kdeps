@@ -41,6 +41,7 @@ type dispatcher struct {
 	key    keyFunc
 	queues map[string]chan queued
 	ttl    time.Duration // the longest wait in the queue; 0: no limit
+	hold   time.Duration // delay plus debounce: not counted against the ttl
 }
 
 type keyFunc func(Event) (string, error)
@@ -54,20 +55,28 @@ func newDispatcher(spec domain.ListenSpec, id string, opts Options) (emitFunc, e
 		}
 		d.ttl = ttl
 	}
-	if spec.Key == "" {
-		return func(ctx context.Context, ev Event) error {
+	if spec.Key != "" {
+		t, err := parse(id+" key", spec.Key)
+		if err != nil {
+			return nil, err
+		}
+		d.key = func(ev Event) (string, error) { return render(t, map[string]any{"event": ev}) }
+	}
+	emit := func(ctx context.Context, ev Event) error { return d.enqueue(ctx, ev) }
+	if d.key == nil {
+		emit = func(ctx context.Context, ev Event) error {
 			d.execute(d.opts.execCtx(ctx), queued{
 				ev: ev, done: runstate.Begin(), run: runIDFrom(ctx), resume: resumeFrom(ctx), at: time.Now(),
 			})
 			return nil
-		}, nil
+		}
 	}
-	t, err := parse(id+" key", spec.Key)
-	if err != nil {
-		return nil, err
+	l, err := newLater(spec, d, emit)
+	if err != nil || l == nil {
+		return emit, err
 	}
-	d.key = func(ev Event) (string, error) { return render(t, map[string]any{"event": ev}) }
-	return func(ctx context.Context, ev Event) error { return d.enqueue(ctx, ev) }, nil
+	d.hold = l.delay + l.debounce
+	return l.schedule, nil
 }
 
 func (d *dispatcher) enqueue(ctx context.Context, ev Event) error {
@@ -121,7 +130,7 @@ func (d *dispatcher) expired(item queued) bool {
 			since = rec.Queued
 		}
 	}
-	return time.Since(since) > d.ttl
+	return time.Since(since) > d.ttl+d.hold
 }
 
 // runQueue runs the events of one key in order. When stop closes (every

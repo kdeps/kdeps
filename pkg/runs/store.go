@@ -294,6 +294,14 @@ func (s *Store) Expire(id string) error {
 	})
 }
 
+// Replace marks a queued run as cancelled: run by replaced it (debounce).
+func (s *Store) Replace(id, by string) error {
+	return s.update(id, func(r *Record) {
+		now := s.now()
+		r.State, r.Error, r.Finished = Cancelled, "replaced by run "+by, &now
+	})
+}
+
 // Finished reports whether a state is final.
 func Finished(state string) bool {
 	return state == Done || state == Failed || state == Cancelled || state == Expired

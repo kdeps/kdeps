@@ -53,10 +53,16 @@ type ListenSpec struct {
 	Idempotency *IdempotencyConfig `yaml:"idempotency,omitempty" json:"idempotency,omitempty"`
 	// TTL is the longest time an event waits in the queue (a Go duration). An
 	// event that waits longer does not run: its run is expired. Empty: no limit.
-	TTL  string          `yaml:"ttl,omitempty"  json:"ttl,omitempty"`
-	Fifo *ListenFifoSpec `yaml:"fifo,omitempty" json:"fifo,omitempty"`
-	File *ListenFileSpec `yaml:"file,omitempty" json:"file,omitempty"`
-	Poll *ListenPollSpec `yaml:"poll,omitempty" json:"poll,omitempty"`
+	TTL string `yaml:"ttl,omitempty" json:"ttl,omitempty"`
+	// Delay holds each event this long before it runs (a Go duration).
+	Delay string `yaml:"delay,omitempty" json:"delay,omitempty"`
+	// Debounce runs only the last event of a burst: an event with the same
+	// key that comes within this window replaces the one before it, and the
+	// window starts again. Without key, the listener has one window.
+	Debounce string          `yaml:"debounce,omitempty" json:"debounce,omitempty"`
+	Fifo     *ListenFifoSpec `yaml:"fifo,omitempty"     json:"fifo,omitempty"`
+	File     *ListenFileSpec `yaml:"file,omitempty"     json:"file,omitempty"`
+	Poll     *ListenPollSpec `yaml:"poll,omitempty"     json:"poll,omitempty"`
 	// Schedule starts a run on a timer: a cron expression or a fixed interval.
 	Schedule *ListenScheduleSpec `yaml:"schedule,omitempty" json:"schedule,omitempty"`
 	// Webhook takes HTTP POSTs on its own address.

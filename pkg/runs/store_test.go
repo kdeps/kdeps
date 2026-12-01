@@ -185,3 +185,14 @@ func TestStore_Expire(t *testing.T) {
 	assert.Equal(t, Expired, r.State)
 	assert.True(t, Finished(Expired))
 }
+
+func TestStore_Replace(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "r.db"), time.Hour)
+	require.NoError(t, err)
+	defer s.Close()
+	require.NoError(t, s.Queue("old", "hook", nil, ""))
+	require.NoError(t, s.Replace("old", "new"))
+	r, _ := s.Get("old")
+	assert.Equal(t, Cancelled, r.State)
+	assert.Equal(t, "replaced by run new", r.Error)
+}
