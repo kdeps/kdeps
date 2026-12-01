@@ -42,10 +42,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/codes"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/telemetry"
 )
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -598,4 +602,33 @@ func TestRetry_BackoffGrowsTheWait(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, 3, failing.calls)
 	assert.GreaterOrEqual(t, time.Since(start), 150*time.Millisecond, "50ms, then 100ms")
+}
+
+// TestTelemetry_RunAndStepSpans verifies the OpenTelemetry trace of a run: a
+// workflow span with a step span for each step that ran.
+func TestTelemetry_RunAndStepSpans(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	rec := tracetest.NewSpanRecorder()
+	telemetry.Use(sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(rec)))
+	eng := executor.NewEngine(context.Background(), slog.Default())
+	failing := &countingFailExec{}
+	reg := executor.NewRegistry()
+	reg.SetExecExecutor(failing)
+	eng.SetRegistry(reg)
+	wf := &domain.Workflow{
+		APIVersion: "kdeps.io/v1", Kind: "Workflow",
+		Metadata: domain.WorkflowMetadata{Name: "traced", Version: "1.0.0", TargetActionID: "flaky"},
+		Resources: []*domain.Resource{{
+			ActionID: "flaky", Name: "Flaky",
+			Exec: &domain.ExecConfig{Command: "false"},
+		}},
+	}
+	_, err := eng.Execute(wf, nil)
+	require.Error(t, err)
+	names := map[string]codes.Code{}
+	for _, s := range rec.Ended() {
+		names[s.Name()] = s.Status().Code
+	}
+	assert.Equal(t, codes.Error, names["workflow traced"])
+	assert.Equal(t, codes.Error, names["step flaky"])
 }
