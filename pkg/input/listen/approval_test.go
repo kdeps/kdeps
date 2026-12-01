@@ -34,7 +34,7 @@ func TestDecide_ApproveAndReject(t *testing.T) {
 	}
 	t.Cleanup(func() { callTool = old })
 	t.Setenv(apiAuthTokenEnv, "tok")
-	h := runStatus(store, newFeeds(), nil, nil)
+	h := runStatus(&webhookHub{runs: store, feeds: newFeeds()})
 	post := func(path, auth string) int {
 		req := httptest.NewRequest(http.MethodPost, path, nil)
 		if auth != "" {
@@ -45,7 +45,7 @@ func TestDecide_ApproveAndReject(t *testing.T) {
 		return w.Code
 	}
 
-	require.NoError(t, store.Queue("r1", "hook"))
+	require.NoError(t, store.Queue("r1", "hook", nil, ""))
 	rec := runRecorder{id: "r1", store: store}
 	rec.Emit(events.ApprovalWaiting("wf", "deploy", "apt-1", "deploy-prod", "Deploy?"))
 	got, _ := store.Get("r1")
@@ -63,7 +63,7 @@ func TestDecide_ApproveAndReject(t *testing.T) {
 	assert.Equal(t, runs.Running, got.State, "the next step event resumes the run")
 	assert.Equal(t, http.StatusConflict, post(RunsPath+"r1/reject", "Bearer tok"), "it waits for nothing now")
 
-	require.NoError(t, store.Queue("r2", "hook"))
+	require.NoError(t, store.Queue("r2", "hook", nil, ""))
 	runRecorder{id: "r2", store: store}.Emit(events.ApprovalWaiting("wf", "deploy", "apt-gone", "x", ""))
 	assert.Equal(t, http.StatusConflict, post(RunsPath+"r2/reject", "Bearer tok"), "the tool error is a conflict")
 	assert.Equal(t, "approval_revoke apt-gone", calls[len(calls)-1])
@@ -75,4 +75,18 @@ func TestDecide_ApproveAndReject(t *testing.T) {
 
 	t.Setenv(apiAuthTokenEnv, "")
 	assert.Equal(t, http.StatusForbidden, post(RunsPath+"r2/approve", "Bearer tok"), "no token set: no HTTP approval")
+}
+
+// TestRunRecorder_SuspendLeavesStateToSuspend verifies that the waiting
+// event of a saved run (no token) does not mark the run waiting: Suspend
+// writes waiting with the checkpoint in one change.
+func TestRunRecorder_SuspendLeavesStateToSuspend(t *testing.T) {
+	store, err := runs.Open(filepath.Join(t.TempDir(), "r.db"), time.Hour)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	require.NoError(t, store.Queue("s", "hook", nil, ""))
+	require.NoError(t, store.Start("s"))
+	runRecorder{id: "s", store: store}.Emit(events.ApprovalWaiting("wf", "deploy", "", "deploy-prod", "Deploy?"))
+	got, _ := store.Get("s")
+	assert.Equal(t, runs.Running, got.State, "no waiting state before the checkpoint")
 }

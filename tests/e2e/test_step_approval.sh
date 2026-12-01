@@ -125,11 +125,11 @@ fi
 
 R=$(start_run v2)
 wait_state "$R" waiting
-decide -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN}" "$B/_kdeps/runs/$R/reject" > /dev/null
+RJ=$(decide -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN}" "$B/_kdeps/runs/$R/reject")
 if wait_state "$R" failed && field "$R" 'd["error"]' | grep -q "rejected"; then
     test_passed "step approval - reject fails the run"
 else
-    test_failed "step approval - reject" "$(command curl -s "$B/_kdeps/runs/$R")"
+    test_failed "step approval - reject" "code=$RJ $(command curl -s "$B/_kdeps/runs/$R") $(grep -v '^$' "$SA_DIR/run.log" | tail -15)"
 fi
 
 O=$(start_run v3)
@@ -163,6 +163,17 @@ if start_kdeps && wait_state "$D" failed && field "$D" 'd["error"]' | grep -q "t
 else
     test_failed "step approval - deadline after restart" "$(command curl -s "$B/_kdeps/runs/$D")"
 fi
+
+# Replay: a finished run starts again with its saved event, as a new run.
+RP=$(command curl -s --max-time 10 -X POST -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN}" "$B/_kdeps/runs/$A/replay" \
+    | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["run"] if d["replayOf"]==sys.argv[1] else "")' "$A" 2>/dev/null)
+if [ -n "$RP" ] && [ "$RP" != "$A" ] && wait_state "$RP" waiting \
+    && [ "$(field "$RP" 'd["replayOf"]')" = "$A" ] && [ "$(field "$RP" 'd["approval"]["message"]')" = "Deploy v1?" ]; then
+    test_passed "step approval - replay starts a new run with the saved event"
+else
+    test_failed "step approval - replay" "new=$RP $(command curl -s "$B/_kdeps/runs/$RP")"
+fi
+decide -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN}" "$B/_kdeps/runs/$RP/cancel" > /dev/null
 
 # Cancel: a waiting run ends as cancelled and cannot be approved after.
 X=$(start_run v7)

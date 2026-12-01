@@ -371,6 +371,8 @@ $ curl -s localhost:16396/_kdeps/runs/3f9c...
 
 `POST /_kdeps/runs/<id>/cancel`, with `Authorization: Bearer $KDEPS_API_AUTH_TOKEN`, cancels a run that is not finished: a queued run does not start, a running run stops, and a waiting run ends. A finished run gets `409`.
 
+`POST /_kdeps/runs/<id>/replay`, with the same token, starts a new run on the same listener with the event of run `<id>`. kdeps saves the event of each webhook run for this, and `GET` does not show it. The answer is `202` with the new `run` and `replayOf`; the new run record has `replayOf` too. A replay works in any state, for as long as kdeps keeps the run.
+
 With `Accept: text/event-stream`, the same URL streams the run: one `step` event for each resource that starts, ends, fails or is skipped, then one `state` event with the run, and the stream ends. A finished run gets only its `state` event.
 
 ```bash
