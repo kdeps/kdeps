@@ -21,6 +21,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -38,6 +39,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/telemetry"
 	kupgrade "github.com/kdeps/kdeps/v3/pkg/upgrade"
 
 	"github.com/spf13/cobra"
@@ -70,6 +72,9 @@ func (c *CLIConfig) GetRootCommand() *cobra.Command {
 	return rootCmd
 }
 
+// traceFlushTimeout bounds the wait for the last spans at exit.
+const traceFlushTimeout = 5 * time.Second
+
 // Execute runs the root command.
 func Execute(v, c string) error {
 	kdeps_debug.Log("enter: Execute")
@@ -85,7 +90,15 @@ func Execute(v, c string) error {
 	// Fold that form into `--instrument=name` before cobra parses flags.
 	// SetArgs, not os.Args: the recorded command line stays what was typed.
 	rootCmd.SetArgs(normalizeInstrumentArgs(os.Args[1:]))
+	stopTraces, traceErr := telemetry.Setup(processRoot())
+	if traceErr != nil {
+		fmt.Fprintf(os.Stderr, "kdeps: OpenTelemetry export is off: %v\n", traceErr)
+		stopTraces = func(context.Context) error { return nil }
+	}
 	err := rootCmd.Execute()
+	flushCtx, cancel := context.WithTimeout(processRoot(), traceFlushTimeout)
+	_ = stopTraces(flushCtx) // send the spans that wait in the batch
+	cancel()
 	kdeps_debug.Flush()
 	endInstrumentation(os.Stderr, err)
 	return err

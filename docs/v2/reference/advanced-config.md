@@ -254,6 +254,26 @@ sql_connections:
     connection: "postgres://${POSTGRES_USER}:${secret:postgres_password}@${POSTGRES_HOST}:5432/${POSTGRES_DB}"
 ```
 
+## OpenTelemetry traces
+
+kdeps exports each run as an OpenTelemetry trace when an OTLP endpoint is set. The trace has one `workflow <name>` span, with a `step <actionId>` span for each step that ran. Without the variable, kdeps exports nothing.
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 \
+OTEL_SERVICE_NAME=deploy-agent \
+  kdeps run workflow.yaml          # OTLP over HTTP; default service name: kdeps
+```
+
+| Attribute | Span | Value |
+|-----------|------|-------|
+| `kdeps.workflow` | workflow | the workflow name |
+| `kdeps.run.id` | workflow | the run id (a webhook run id, or the request id) |
+| `kdeps.run.waiting` | workflow | `true` when the run waits for an approval |
+| `kdeps.step`, `kdeps.step.type` | step | the action id and the resource type |
+| `kdeps.failure.class` | step | the failure class of a failed step |
+
+A failed step and a failed run have the status `Error` with the error message. The other `OTEL_EXPORTER_OTLP_*` variables (headers, traces endpoint) apply as the OpenTelemetry SDK reads them.
+
 ## Multiple route definitions
 
 Define multiple routes with different methods and paths.

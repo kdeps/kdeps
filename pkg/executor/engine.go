@@ -23,12 +23,15 @@ package executor
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/runstate"
+	"github.com/kdeps/kdeps/v3/pkg/telemetry"
 )
 
 // Execute executes a workflow.
@@ -75,6 +78,19 @@ func (e *Engine) executeRun(
 		return nil, fmt.Errorf("failed to create execution context: %w", err)
 	}
 	e.setupExecutionContext(ctx, workflow, reqCtx)
+	if !telemetry.Enabled() {
+		return e.runWorkflow(ctx, workflow, reqCtx)
+	}
+	end := traceRun(ctx, workflow)
+	out, err := e.runWorkflow(ctx, workflow, reqCtx)
+	end(err)
+	return out, err
+}
+
+// runWorkflow runs the resources of workflow in the prepared ctx.
+func (e *Engine) runWorkflow(
+	ctx *ExecutionContext, workflow *domain.Workflow, reqCtx *RequestContext,
+) (interface{}, error) {
 	hash := e.workflowHash(workflow)
 	if resumeErr := resumeRun(ctx, hash); resumeErr != nil {
 		return nil, resumeErr
@@ -110,4 +126,24 @@ func (e *Engine) runContext(reqCtx *RequestContext) context.Context {
 		return reqCtx.Ctx
 	}
 	return e.ctx
+}
+
+// traceRun starts the trace of the run in ctx: the root span, and a run
+// emitter that turns its step events into step spans. The returned func ends
+// the trace with the run error.
+func traceRun(ctx *ExecutionContext, workflow *domain.Workflow) func(error) {
+	runID := ""
+	if id, err := ctx.GetRequestID(); err == nil && id != nil {
+		runID = fmt.Sprint(id)
+	}
+	tctx, run := telemetry.StartRun(ctx.Ctx, workflow.Metadata.Name, runID)
+	var em events.Emitter = run
+	if prev := events.RunEmitter(tctx); prev != nil {
+		em = events.NewMultiEmitter(prev, run)
+	}
+	ctx.Ctx = events.WithRunEmitter(tctx, em)
+	return func(err error) {
+		var suspended *SuspendedError
+		run.End(err, errors.As(err, &suspended))
+	}
 }
