@@ -111,7 +111,16 @@ type ModelDefaults struct {
 
 // ListenDefaults holds the deploy.input.listen defaults.
 type ListenDefaults struct {
-	Drain string `yaml:"drain"`
+	Drain    string `yaml:"drain"`
+	BatchMax int    `yaml:"batch_max"`
+}
+
+// MaxBatch is the most items one webhook POST can fan out to.
+func (l *ListenDefaults) MaxBatch() int {
+	if l.BatchMax <= 0 {
+		return 1000 //nolint:mnd // fallback
+	}
+	return l.BatchMax
 }
 
 // ScaleDefaults holds the kdeps run scale-to-zero defaults.

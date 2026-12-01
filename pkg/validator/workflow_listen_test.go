@@ -102,6 +102,12 @@ func TestValidateInputConfig_Listen(t *testing.T) {
 			Listen: []domain.ListenSpec{{Webhook: &domain.ListenWebhookSpec{Path: "/h", Verify: v}}},
 		}
 	}
+	bad["webhook.items starts many runs"] = &domain.InputConfig{
+		Listen: []domain.ListenSpec{{Webhook: &domain.ListenWebhookSpec{Path: "/h", Items: "orders", Wait: true}}},
+	}
+	require.NoError(t, v.ValidateInputConfig(&domain.InputConfig{
+		Listen: []domain.ListenSpec{{Webhook: &domain.ListenWebhookSpec{Path: "/h", Items: "orders"}}},
+	}))
 	bad["webhook.path must start with /"] = &domain.InputConfig{
 		Listen: []domain.ListenSpec{{Webhook: &domain.ListenWebhookSpec{Path: "h"}}},
 	}

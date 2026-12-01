@@ -205,6 +205,9 @@ func validateWebsocket(id string, w *domain.ListenWebsocketSpec) error {
 }
 
 func validateWebhook(id string, w *domain.ListenWebhookSpec) error {
+	if w.Items != "" && w.Wait {
+		return listenError(fmt.Sprintf("listen %s: webhook.items starts many runs; it cannot go with wait: true", id))
+	}
 	if !strings.HasPrefix(w.Path, "/") {
 		return listenError(fmt.Sprintf("listen %s: webhook.path must start with /", id))
 	}

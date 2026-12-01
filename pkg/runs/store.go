@@ -44,7 +44,51 @@ const (
 	idBytes     = 16
 )
 
-var bucket = []byte("runs") //nolint:gochecknoglobals // bolt bucket name
+var (
+	bucket      = []byte("runs")    //nolint:gochecknoglobals // bolt bucket name
+	batchBucket = []byte("batches") //nolint:gochecknoglobals // bolt bucket name
+)
+
+// Batch is one fan-out: the runs one webhook POST started.
+type Batch struct {
+	ID       string    `json:"id"`
+	Listener string    `json:"listener"`
+	Runs     []string  `json:"runs"`
+	Created  time.Time `json:"created"`
+	Expires  time.Time `json:"expires"`
+}
+
+// AddBatch records a batch of runs.
+func (s *Store) AddBatch(b Batch) error {
+	b.Created = s.now()
+	b.Expires = b.Created.Add(s.ttl)
+	raw, err := json.Marshal(b)
+	if err != nil {
+		return err
+	}
+	return s.db.Update(func(tx *bolt.Tx) error {
+		bk, bErr := tx.CreateBucketIfNotExists(batchBucket)
+		if bErr != nil {
+			return bErr
+		}
+		return bk.Put([]byte(b.ID), raw)
+	})
+}
+
+// Batch returns a batch that has not expired.
+func (s *Store) Batch(id string) (Batch, bool) {
+	var b Batch
+	ok := false
+	_ = s.db.View(func(tx *bolt.Tx) error {
+		if bk := tx.Bucket(batchBucket); bk != nil {
+			if raw := bk.Get([]byte(id)); raw != nil {
+				ok = json.Unmarshal(raw, &b) == nil && s.now().Before(b.Expires)
+			}
+		}
+		return nil
+	})
+	return b, ok
+}
 
 // Record is one run.
 type Record struct {
