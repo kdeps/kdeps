@@ -157,6 +157,16 @@
                     "pattern": "^[0-9]+(ms|s|m|h)$",
                     "description": "Longest wait in the queue; an event that waits longer does not run (its run is expired)"
                   },
+                  "delay": {
+                    "type": "string",
+                    "pattern": "^[0-9]+(ms|s|m|h)$",
+                    "description": "Hold each event this long before it runs"
+                  },
+                  "debounce": {
+                    "type": "string",
+                    "pattern": "^[0-9]+(ms|s|m|h)$",
+                    "description": "Run only the last event of a burst per key; a newer event in the window replaces the held one"
+                  },
                   "fifo": {
                     "type": "object",
                     "required": [

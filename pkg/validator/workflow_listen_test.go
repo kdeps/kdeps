@@ -93,7 +93,9 @@ func TestValidateInputConfig_Listen(t *testing.T) {
 		`idempotency.ttl "soon"`: {
 			Listen: []domain.ListenSpec{{File: file, Idempotency: &domain.IdempotencyConfig{Key: "k", TTL: "soon"}}},
 		},
-		`ttl "0s" is not a positive duration`: {Listen: []domain.ListenSpec{{File: file, TTL: "0s"}}},
+		`ttl "0s" is not a positive duration`:      {Listen: []domain.ListenSpec{{File: file, TTL: "0s"}}},
+		`delay "x" is not a positive duration`:     {Listen: []domain.ListenSpec{{File: file, Delay: "x"}}},
+		`debounce "0s" is not a positive duration`: {Listen: []domain.ListenSpec{{File: file, Debounce: "0s"}}},
 		`poll.every "often"`: {
 			Listen: []domain.ListenSpec{{Poll: &domain.ListenPollSpec{Tool: "t", Every: "often"}}},
 		},

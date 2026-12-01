@@ -12,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# E2E: listener ttl. A slow run holds the webhook queue; a run queued behind
+# E2E: listener ttl and debounce. A slow run holds the webhook queue; a run queued behind
 # it longer than the ttl expires and does not run. A run that starts in time
 # is done.
 
@@ -30,7 +30,7 @@ fi
 
 TT_DIR=$(mktemp -d)
 TT_PID=""
-trap 'kill $TT_PID 2>/dev/null; rm -rf "$TT_DIR"' EXIT
+trap 'pkill -P "$TT_PID" 2>/dev/null; kill "$TT_PID" 2>/dev/null; rm -rf "$TT_DIR"' EXIT
 HP=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
 mkdir -p "$TT_DIR/proj/resources" "$TT_DIR/home" "$TT_DIR/data"
 : > "$TT_DIR/ran"
@@ -90,6 +90,44 @@ if wait_state "$FRESH" "done"; then
     test_passed "listen ttl - a run that starts in time is done"
 else
     test_failed "listen ttl - fresh" "state=$(state "$FRESH") $(tail -10 "$TT_DIR/run.log")"
+fi
+
+# Debounce: three events with the same key inside the window run once, with
+# the last event; the two before it are cancelled ("replaced by run").
+pkill -P "$TT_PID" 2>/dev/null || true
+kill "$TT_PID" 2>/dev/null || true
+wait "$TT_PID" 2>/dev/null || true
+for _ in $(seq 1 50); do
+    [ "$(command curl -s -o /dev/null -w '%{http_code}' --max-time 1 "$B/_kdeps/runs/none")" = "000" ] && break
+    sleep 0.2
+done
+: > "$TT_DIR/ran"
+python3 - "$TT_DIR/proj/workflow.yaml" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read().replace("        ttl: 1s\n", '        key: "{{.event.k}}"\n        debounce: 1s\n')
+open(p, "w").write(s)
+PY
+(cd "$TT_DIR/proj" && HOME="$TT_DIR/home" USERPROFILE="$(to_native_path "$TT_DIR/home")" \
+    KDEPS_DATA_DIR="$(to_native_path "$TT_DIR/data")" "$KDEPS_BIN" run workflow.yaml >> "$TT_DIR/run.log" 2>&1) &
+TT_PID=$!
+for _ in $(seq 1 100); do
+    [ "$(command curl -s -o /dev/null -w '%{http_code}' --max-time 1 "$B/_kdeps/runs/none")" = "404" ] && break
+    sleep 0.2
+done
+post() { # n
+    command curl -s --max-time 10 -H 'Content-Type: application/json' -d "{\"k\":\"a\",\"n\":$1,\"sleep\":0}" "$B/work" \
+        | python3 -c 'import json,sys;print(json.load(sys.stdin)["run"])' 2>/dev/null
+}
+error() { command curl -s --max-time 10 "$B/_kdeps/runs/$1" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("error",""))' 2>/dev/null; }
+D1=$(post 1)
+D2=$(post 2)
+D3=$(post 3)
+if wait_state "$D3" "done" && [ "$(state "$D1")" = "cancelled" ] && [ "$(error "$D1")" = "replaced by run $D2" ] \
+    && [ "$(error "$D2")" = "replaced by run $D3" ] && [ "$(tr -d '[:space:]' < "$TT_DIR/ran")" = "3" ]; then
+    test_passed "listen debounce - a burst with one key runs once, with the last event"
+else
+    test_failed "listen debounce" "d1=$(state "$D1")/$(error "$D1") d3=$(state "$D3") ran=$(tr '\n' ' ' < "$TT_DIR/ran") $(tail -10 "$TT_DIR/run.log")"
 fi
 
 echo ""

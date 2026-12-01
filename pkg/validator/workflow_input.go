@@ -121,8 +121,10 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 	if err := validateListenIdempotency(id, spec); err != nil {
 		return err
 	}
-	if err := validateListenTTL(id, spec.TTL); err != nil {
-		return err
+	for _, f := range [][2]string{{"ttl", spec.TTL}, {"delay", spec.Delay}, {"debounce", spec.Debounce}} {
+		if err := validateListenDuration(id, f[0], f[1]); err != nil {
+			return err
+		}
 	}
 	set := 0
 	for _, ok := range []bool{spec.Listener != "", spec.Fifo != nil, spec.File != nil, spec.Poll != nil, spec.Schedule != nil, spec.Webhook != nil, spec.Websocket != nil} {
@@ -168,13 +170,14 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 	return nil
 }
 
-// validateListenTTL checks the listener ttl: a positive duration.
-func validateListenTTL(id, ttl string) error {
-	if ttl == "" {
+// validateListenDuration checks a listener duration (ttl, delay, debounce):
+// empty, or a positive duration.
+func validateListenDuration(id, name, value string) error {
+	if value == "" {
 		return nil
 	}
-	if d, err := time.ParseDuration(ttl); err != nil || d <= 0 {
-		return listenError(fmt.Sprintf("listen %s: ttl %q is not a positive duration", id, ttl))
+	if d, err := time.ParseDuration(value); err != nil || d <= 0 {
+		return listenError(fmt.Sprintf("listen %s: %s %q is not a positive duration", id, name, value))
 	}
 	return nil
 }
