@@ -3164,3 +3164,37 @@ func TestExecutor_ExecuteRequestWithRetry_RetryOnError(t *testing.T) {
 	require.True(t, ok)
 	assert.Contains(t, resultMap, "error")
 }
+
+func TestExecutor_Execute_OAuth2TokenEndpoint(t *testing.T) {
+	tokens := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			tokens++
+			assert.NoError(t, r.ParseForm())
+			assert.Equal(t, "client_credentials", r.Form.Get("grant_type"))
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"access_token":"cc-token","token_type":"Bearer","expires_in":3600}`))
+			return
+		}
+		assert.Equal(t, "Bearer cc-token", r.Header.Get("Authorization"))
+		_, _ = w.Write([]byte(`{"ok": true}`))
+	}))
+	defer server.Close()
+
+	exec := httpexecutor.NewExecutor()
+	ctx := newHTTPCtxWithConnection(t, kdepsconfig.HTTPConnectionConfig{
+		Auth: &kdepsconfig.HTTPAuthConfig{
+			Type: "oauth2", TokenURL: server.URL + "/token", ClientID: "exec-id", ClientSecret: "s",
+		},
+	})
+	ctx.Ctx = t.Context()
+	config := &domain.HTTPClientConfig{Method: "GET", URL: server.URL + "/api", ConnectionName: "test"}
+	for range 2 {
+		result, err := exec.Execute(ctx, config)
+		require.NoError(t, err)
+		resultMap, ok := result.(map[string]interface{})
+		require.True(t, ok)
+		assert.Equal(t, 200, resultMap["statusCode"])
+	}
+	assert.Equal(t, 1, tokens, "the token is cached across calls")
+}

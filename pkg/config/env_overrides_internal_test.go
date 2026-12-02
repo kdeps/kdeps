@@ -22,6 +22,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestSplitNameField(t *testing.T) {
@@ -105,7 +106,7 @@ func TestConnectionEnvFieldsHTTP(t *testing.T) {
 		}},
 	}}
 	fields := ConnectionEnvFields(cfg, ConnKindHTTP, "api")
-	assert.Len(t, fields, 7)
+	assert.Len(t, fields, 12)
 	assert.Equal(t, "KDEPS_HTTP_CONNECTIONS_API_PROXY", fields[0].Name)
 	assert.Equal(t, "http://proxy:8080", fields[0].Value)
 	assert.False(t, fields[0].Secret)
@@ -135,4 +136,34 @@ func TestSetHTTPAuthField(t *testing.T) {
 	before := *auth
 	setHTTPAuthField(auth, "AUTH_BOGUS", "x")
 	assert.Equal(t, before, *auth)
+}
+
+func TestSetHTTPAuthField_OAuth2Grant(t *testing.T) {
+	auth := &HTTPAuthConfig{}
+	setHTTPAuthField(auth, "AUTH_TOKEN_URL", "https://auth.example.com/token")
+	setHTTPAuthField(auth, "AUTH_CLIENT_ID", "id")
+	setHTTPAuthField(auth, "AUTH_CLIENT_SECRET", "s")
+	setHTTPAuthField(auth, "AUTH_REFRESH_TOKEN", "r")
+	setHTTPAuthField(auth, "AUTH_SCOPES", "read, write")
+	assert.Equal(t, HTTPAuthConfig{
+		TokenURL: "https://auth.example.com/token", ClientID: "id", ClientSecret: "s",
+		RefreshToken: "r", Scopes: []string{"read", "write"},
+	}, *auth)
+}
+
+func TestApplyConnectionEnvOverrides_OAuth2Grant(t *testing.T) {
+	t.Setenv("KDEPS_HTTP_CONNECTIONS_API_AUTH_TYPE", "oauth2")
+	t.Setenv("KDEPS_HTTP_CONNECTIONS_API_AUTH_TOKEN_URL", "https://auth.example.com/token")
+	t.Setenv("KDEPS_HTTP_CONNECTIONS_API_AUTH_CLIENT_ID", "id")
+	t.Setenv("KDEPS_HTTP_CONNECTIONS_API_AUTH_CLIENT_SECRET", "s")
+	t.Setenv("KDEPS_HTTP_CONNECTIONS_API_AUTH_REFRESH_TOKEN", "r")
+	t.Setenv("KDEPS_HTTP_CONNECTIONS_API_AUTH_SCOPES", "read,write")
+	cfg := &Config{}
+	applyConnectionEnvOverrides(cfg)
+	require.NotNil(t, cfg.HTTPConnections["api"].Auth)
+	assert.Equal(t, HTTPAuthConfig{
+		Type: "oauth2", TokenURL: "https://auth.example.com/token", ClientID: "id", ClientSecret: "s",
+		RefreshToken: "r", Scopes: []string{"read", "write"},
+	}, *cfg.HTTPConnections["api"].Auth)
+	assert.Len(t, cfg.HTTPConnections, 1, "the field suffixes do not leak into the connection name")
 }

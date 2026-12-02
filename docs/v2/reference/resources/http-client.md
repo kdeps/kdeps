@@ -131,7 +131,15 @@ http_connections:
   oauth:
     auth:
       type: oauth2
-      token: "${OAUTH2_ACCESS_TOKEN}"
+      token: "${OAUTH2_ACCESS_TOKEN}"   # a fixed token: kdeps sends it as is
+  oauth-refresh:
+    auth:
+      type: oauth2
+      tokenUrl: https://auth.example.com/oauth/token   # kdeps gets the token here
+      clientId: "${OAUTH_CLIENT_ID}"
+      clientSecret: "${secret:oauth_client_secret}"
+      refreshToken: "${secret:oauth_refresh_token}"   # leave out: client_credentials grant
+      scopes: [read]                                  # optional
   via-proxy:
     proxy: "http://${PROXY_USER}:${PROXY_PASS}@proxy.corp:8080"
     auth:

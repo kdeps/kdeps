@@ -39,6 +39,7 @@ import (
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/oauth"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
 
@@ -71,6 +72,42 @@ type HTTPToolSpec struct {
 	// returns the response body as is. A body that is not JSON is always
 	// returned as is.
 	Result string `yaml:"result,omitempty"`
+	// OAuth2 gets the access token from a token endpoint and sends it as
+	// Authorization: Bearer. kdeps caches it, gets a new one when it expires,
+	// and once more after a 401 answer.
+	OAuth2 *HTTPToolOAuth2 `yaml:"oauth2,omitempty"`
+}
+
+// HTTPToolOAuth2 is an OAuth 2.0 grant. Each field is a template over .env.
+// Without refreshToken, kdeps uses the client_credentials grant.
+type HTTPToolOAuth2 struct {
+	TokenURL     string   `yaml:"tokenUrl"`
+	ClientID     string   `yaml:"clientId"`
+	ClientSecret string   `yaml:"clientSecret,omitempty"`
+	RefreshToken string   `yaml:"refreshToken,omitempty"`
+	Scopes       []string `yaml:"scopes,omitempty"`
+}
+
+// grant renders the oauth2 block into a grant.
+func (o *HTTPToolOAuth2) grant(r declaredRenderer) (oauth.Grant, error) {
+	g := oauth.Grant{Scopes: o.Scopes}
+	for _, f := range []struct {
+		name string
+		src  string
+		dst  *string
+	}{
+		{"oauth2 tokenUrl", o.TokenURL, &g.TokenURL},
+		{"oauth2 clientId", o.ClientID, &g.ClientID},
+		{"oauth2 clientSecret", o.ClientSecret, &g.ClientSecret},
+		{"oauth2 refreshToken", o.RefreshToken, &g.RefreshToken},
+	} {
+		v, err := r.render(f.name, f.src)
+		if err != nil {
+			return g, err
+		}
+		*f.dst = strings.TrimSpace(v)
+	}
+	return g, nil
 }
 
 const defaultHTTPToolTimeout = 30 * time.Second
@@ -160,6 +197,13 @@ func (s *HTTPToolSpec) Validate() error {
 	}
 	for k, v := range s.Form {
 		srcs["form "+k] = v
+	}
+	if o := s.OAuth2; o != nil {
+		if o.TokenURL == "" || o.ClientID == "" {
+			return errors.New("http: oauth2 needs tokenUrl and clientId")
+		}
+		srcs["oauth2 tokenUrl"], srcs["oauth2 clientId"] = o.TokenURL, o.ClientID
+		srcs["oauth2 clientSecret"], srcs["oauth2 refreshToken"] = o.ClientSecret, o.RefreshToken
 	}
 	for name, src := range srcs {
 		if _, err := parseDeclaredTemplate(name, src); err != nil {
@@ -303,13 +347,9 @@ func callDeclaredHTTPTool(
 	r := declaredRenderer{name: name, data: map[string]any{"args": args, "env": env}}
 	reqCtx, cancel := context.WithTimeout(ctx, s.timeout())
 	defer cancel()
-	req, err := s.newRequest(reqCtx, r)
+	resp, err := s.send(reqCtx, r)
 	if err != nil {
 		return "", err
-	}
-	resp, err := HTTPToolClient.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("%s: request: %w", name, err)
 	}
 	defer resp.Body.Close()
 	respBody, err := io.ReadAll(resp.Body)
@@ -330,6 +370,40 @@ func callDeclaredHTTPTool(
 		return "", err
 	}
 	return strings.TrimSpace(out), nil
+}
+
+// send builds and sends the request. With oauth2, it sets the Bearer token,
+// and after a 401 it gets a new token and sends the request once more.
+func (s *HTTPToolSpec) send(ctx context.Context, r declaredRenderer) (*http.Response, error) {
+	var grant oauth.Grant
+	if s.OAuth2 != nil {
+		var err error
+		if grant, err = s.OAuth2.grant(r); err != nil {
+			return nil, err
+		}
+	}
+	for attempt := 0; ; attempt++ {
+		req, err := s.newRequest(ctx, r)
+		if err != nil {
+			return nil, err
+		}
+		if s.OAuth2 != nil {
+			tok, tErr := oauth.Token(ctx, HTTPToolClient, grant)
+			if tErr != nil {
+				return nil, fmt.Errorf("%s: oauth2 token: %w", r.name, tErr)
+			}
+			req.Header.Set("Authorization", "Bearer "+tok)
+		}
+		resp, err := HTTPToolClient.Do(req)
+		if err != nil {
+			return nil, fmt.Errorf("%s: request: %w", r.name, err)
+		}
+		if s.OAuth2 == nil || resp.StatusCode != http.StatusUnauthorized || attempt > 0 {
+			return resp, nil
+		}
+		_ = resp.Body.Close()
+		oauth.Forget(grant) // the token was revoked or expired early
+	}
 }
 
 // getPath walks v by map key or list index, returning nil where a level is
