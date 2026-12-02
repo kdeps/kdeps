@@ -225,25 +225,33 @@ func (s *Server) mcpCall(r *stdhttp.Request, workflow *domain.Workflow, raw json
 	if i < 0 {
 		return nil, &rpcError{Code: rpcInvalidParams, Message: "unknown tool: " + p.Name}
 	}
-	if p.Arguments == nil {
-		p.Arguments = map[string]any{}
-	}
-	rawArgs, _ := json.Marshal(p.Arguments)
-	reqCtx := &RequestContext{
-		Method:  stdhttp.MethodPost,
-		Path:    mcpTools(workflow)[i].path,
-		Headers: map[string]string{"Content-Type": "application/json"},
-		Query:   map[string]string{},
-		Body:    p.Arguments,
-		RawBody: string(rawArgs),
-		IP:      extractClientIP(r, trustedProxiesFromSettings(workflow.Settings)),
-		ID:      GetRequestID(r.Context()),
-	}
-	result, err := s.Executor.Execute(workflow, reqCtx)
+	result, err := s.runRoute(r, workflow, mcpTools(workflow)[i].path, p.Arguments)
 	if err != nil {
 		return mcpToolResult(map[string]any{"error": err.Error()}, true), nil
 	}
 	return mcpToolResult(result, false), nil
+}
+
+// runRoute runs the workflow as a POST of args to the route path, as the
+// MCP and A2A servers do for a tool call or a message.
+func (s *Server) runRoute(
+	r *stdhttp.Request, workflow *domain.Workflow, path string, args map[string]any,
+) (any, error) {
+	if args == nil {
+		args = map[string]any{}
+	}
+	rawArgs, _ := json.Marshal(args)
+	reqCtx := &RequestContext{
+		Method:  stdhttp.MethodPost,
+		Path:    path,
+		Headers: map[string]string{"Content-Type": "application/json"},
+		Query:   map[string]string{},
+		Body:    args,
+		RawBody: string(rawArgs),
+		IP:      extractClientIP(r, trustedProxiesFromSettings(workflow.Settings)),
+		ID:      GetRequestID(r.Context()),
+	}
+	return s.Executor.Execute(workflow, reqCtx)
 }
 
 // mcpToolResult is a tools/call result: the run result as JSON text, and as

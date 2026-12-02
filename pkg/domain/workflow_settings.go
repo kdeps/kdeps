@@ -347,6 +347,27 @@ type APIServerConfig struct {
 	Idempotency *IdempotencyConfig `yaml:"idempotency,omitempty"`
 	// MCP serves the routes as MCP tools on one path (Streamable HTTP).
 	MCP *MCPServerConfig `yaml:"mcp,omitempty"`
+	// A2A serves the routes as A2A skills on one path (JSON-RPC message/send).
+	A2A *A2AServerConfig `yaml:"a2a,omitempty"`
+}
+
+// DefaultA2APath is the path an A2A client posts JSON-RPC to.
+const DefaultA2APath = "/a2a"
+
+// A2AServerConfig makes the API server an A2A agent (protocol 0.3.0): each
+// route that takes POST is one skill, and message/send runs the workflow as
+// a POST to that route. The agent card is at /.well-known/agent-card.json.
+type A2AServerConfig struct {
+	// Path is where A2A clients post JSON-RPC. Default /a2a.
+	Path string `yaml:"path,omitempty" json:"path,omitempty"`
+}
+
+// PathOrDefault returns Path, or /a2a.
+func (c *A2AServerConfig) PathOrDefault() string {
+	if c.Path == "" {
+		return DefaultA2APath
+	}
+	return c.Path
 }
 
 // DefaultMCPPath is the path an MCP client posts to.

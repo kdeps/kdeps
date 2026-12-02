@@ -58,9 +58,8 @@ func (v *WorkflowValidator) ValidateChatConfig(config *domain.ChatConfig) error 
 		return domain.NewError(domain.ErrCodeInvalidResource, "chat: set judges or judgePreset, not both", nil)
 	}
 	for i, t := range config.Tools {
-		if t.MCP != nil && (t.MCP.Server == "") == (t.MCP.URL == "") {
-			return domain.NewError(domain.ErrCodeInvalidResource,
-				fmt.Sprintf("chat.tools[%d] %s: mcp needs exactly one of server and url", i, t.Name), nil)
+		if err := validateChatTool(i, t); err != nil {
+			return err
 		}
 	}
 	for i, j := range config.Judges {
@@ -83,6 +82,32 @@ func (v *WorkflowValidator) ValidateChatConfig(config *domain.ChatConfig) error 
 	}
 
 	return nil
+}
+
+// validateChatTool checks that a chat tool names mcp or a2a, and exactly one endpoint.
+func validateChatTool(i int, t domain.Tool) error {
+	if t.MCP != nil && t.A2A != nil {
+		return chatToolError(i, t.Name, "set mcp or a2a, not both")
+	}
+	if t.MCP != nil && !exactlyOne(t.MCP.Server, t.MCP.URL) {
+		return chatToolError(i, t.Name, "mcp needs exactly one of server and url")
+	}
+	if t.A2A != nil && !exactlyOne(t.A2A.Server, t.A2A.URL) {
+		return chatToolError(i, t.Name, "a2a needs exactly one of server and url")
+	}
+	return nil
+}
+
+func exactlyOne(a, b string) bool {
+	return (a == "") != (b == "")
+}
+
+func chatToolError(i int, name, msg string) error {
+	return domain.NewError(
+		domain.ErrCodeInvalidResource,
+		fmt.Sprintf("chat.tools[%d] %s: %s", i, name, msg),
+		nil,
+	)
 }
 
 // chatHasTool reports whether name is one of the chat's tools or componentTools.

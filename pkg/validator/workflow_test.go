@@ -1406,6 +1406,23 @@ func TestWorkflowValidator_ValidateChatConfig_MCPTool(t *testing.T) {
 		"chat.tools[0] t")
 }
 
+func TestWorkflowValidator_ValidateChatConfig_A2ATool(t *testing.T) {
+	v := validator.NewWorkflowValidator(nil)
+	chat := func(a *domain.A2AConfig) *domain.ChatConfig {
+		return &domain.ChatConfig{Prompt: "p", Tools: []domain.Tool{{Name: "t", A2A: a}}}
+	}
+	require.NoError(t, v.ValidateChatConfig(chat(&domain.A2AConfig{Server: "kdeps"})))
+	require.NoError(t, v.ValidateChatConfig(chat(&domain.A2AConfig{URL: "https://h/a2a"})))
+	require.ErrorContains(t, v.ValidateChatConfig(chat(&domain.A2AConfig{})),
+		"a2a needs exactly one of server and url")
+	require.ErrorContains(t, v.ValidateChatConfig(chat(&domain.A2AConfig{Server: "kdeps", URL: "https://h/a2a"})),
+		"chat.tools[0] t")
+	both := &domain.ChatConfig{Prompt: "p", Tools: []domain.Tool{{
+		Name: "t", MCP: &domain.MCPConfig{Server: "npx"}, A2A: &domain.A2AConfig{Server: "kdeps"},
+	}}}
+	require.ErrorContains(t, v.ValidateChatConfig(both), "set mcp or a2a, not both")
+}
+
 func TestWorkflowValidator_ValidateAPIServerSettings_MCP(t *testing.T) {
 	v := validator.NewWorkflowValidator(nil)
 	api := func(mcp *domain.MCPServerConfig, routes ...domain.Route) *domain.APIServerConfig {

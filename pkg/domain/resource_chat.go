@@ -398,18 +398,38 @@ type MCPConfig struct {
 	Headers map[string]string `yaml:"headers,omitempty" json:"headers,omitempty"`
 }
 
+// A2AConfig names an A2A agent as a skill source. When set on a Tool, the
+// a2a_call kdeps API tool calls the agent's skill of the same name instead of
+// a kdeps resource. Set exactly one of Server and URL.
+type A2AConfig struct {
+	// Server is the command that starts a local A2A agent (stdio), such as
+	// "kdeps" or "python".
+	Server string `yaml:"server,omitempty" json:"server,omitempty"`
+	// Args are the arguments of the server command.
+	// Example: ["run", "workflow.yaml", "--a2a"]
+	Args []string `yaml:"args,omitempty" json:"args,omitempty"`
+	// Env sets environment variables for the server process.
+	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
+	// URL is the JSON-RPC endpoint of a remote A2A agent, such as
+	// "https://host/a2a".
+	URL string `yaml:"url,omitempty" json:"url,omitempty"`
+	// Headers are HTTP headers for a remote agent, such as Authorization.
+	Headers map[string]string `yaml:"headers,omitempty" json:"headers,omitempty"`
+}
+
 // Tool represents an LLM tool.
 type Tool struct {
 	Name        string               `yaml:"name"`
-	Script      string               `yaml:"script,omitempty"` // kdeps resource actionId; omit when using MCP
-	MCP         *MCPConfig           `yaml:"mcp,omitempty"`    // MCP server config (alternative to script)
+	Script      string               `yaml:"script,omitempty"` // kdeps resource actionId; omit when using MCP or A2A
+	MCP         *MCPConfig           `yaml:"mcp,omitempty"`    // MCP server (alternative to script and a2a)
+	A2A         *A2AConfig           `yaml:"a2a,omitempty"`    // A2A agent (alternative to script and mcp)
 	Description string               `yaml:"description"`
 	Parameters  map[string]ToolParam `yaml:"parameters"`
 	// Strict, when true, tells the provider to enforce the parameter schema strictly.
 	// Provider support varies; typically used for structured output guarantees (OpenAI).
 	Strict bool `yaml:"strict,omitempty"`
 	// Execute is a runtime-only direct dispatch function set by agent mode.
-	// When non-nil it takes priority over Script and MCP. Never serialized.
+	// When non-nil it takes priority over Script, MCP and A2A. Never serialized.
 	Execute func(args map[string]any) (string, error) `yaml:"-" json:"-"`
 }
 

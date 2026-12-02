@@ -85,11 +85,12 @@ func (e *Executor) buildToolParameters(params map[string]domain.ToolParam) map[s
 // after the explicit tools. Explicit tools take precedence: if a component name
 // matches an explicit tool name, the component entry is skipped (no duplicate).
 // If allowlistNames is empty, no component tools are added (opt-in, default-disabled).
-// hasDirectlyExecutableTools returns true if any tool has an Execute function or MCP config,
-// meaning the tool dispatch loop can run without a resource-based toolExecutor.
+// hasDirectlyExecutableTools returns true if any tool has an Execute function,
+// an MCP server or an A2A agent, meaning the tool dispatch loop can run
+// without a resource-based toolExecutor.
 func hasDirectlyExecutableTools(tools []domain.Tool) bool {
 	for i := range tools {
-		if tools[i].Execute != nil || tools[i].MCP != nil {
+		if tools[i].Execute != nil || tools[i].MCP != nil || tools[i].A2A != nil {
 			return true
 		}
 	}

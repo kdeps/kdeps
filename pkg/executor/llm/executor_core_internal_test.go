@@ -595,6 +595,54 @@ func TestExecuteTool_MCPSuccess(t *testing.T) {
 	assert.Nil(t, got["server"], "a url names a remote server")
 }
 
+func TestExecuteTool_A2ASuccess(t *testing.T) {
+	orig := a2aCallTool
+	t.Cleanup(func() { a2aCallTool = orig })
+	var got map[string]any
+	a2aCallTool = func(_ context.Context, args map[string]any) (string, error) {
+		got = args
+		return `{"text":"result text"}`, nil
+	}
+	e := NewExecutor("")
+	ctx, err := executor.NewExecutionContext(
+		t.Context(),
+		&domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t"}},
+	)
+	require.NoError(t, err)
+	out, err := e.executeTool(domain.Tool{Name: "triage", A2A: &domain.A2AConfig{
+		Server: "kdeps", Args: []string{"--a2a"}, Env: map[string]string{"K": "v"},
+	}}, `{"q":1}`, ctx)
+	require.NoError(t, err)
+	assert.Equal(t, "result text", out, "the skill's text")
+	assert.Equal(t, "kdeps", got["server"])
+	assert.Equal(t, "triage", got["skill"])
+	assert.Equal(t, map[string]string{"K": "v"}, got["env"])
+	assert.InDelta(t, 1.0, got["arguments"].(map[string]any)["q"], 0)
+
+	_, err = e.executeTool(domain.Tool{Name: "remote", A2A: &domain.A2AConfig{
+		URL: "https://agent.example/a2a", Headers: map[string]string{"Authorization": "Bearer t"},
+	}}, `{}`, ctx)
+	require.NoError(t, err)
+	assert.Equal(t, "https://agent.example/a2a", got["url"])
+	assert.Nil(t, got["server"], "a url names a remote agent")
+}
+
+func TestExecuteTool_A2AError(t *testing.T) {
+	orig := a2aCallTool
+	t.Cleanup(func() { a2aCallTool = orig })
+	a2aCallTool = func(context.Context, map[string]any) (string, error) {
+		return "", errors.New("down")
+	}
+	e := NewExecutor("")
+	ctx, err := executor.NewExecutionContext(
+		t.Context(),
+		&domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t"}},
+	)
+	require.NoError(t, err)
+	_, err = e.executeTool(domain.Tool{Name: "triage", A2A: &domain.A2AConfig{Server: "kdeps"}}, `{}`, ctx)
+	require.ErrorContains(t, err, "A2A tool execution failed")
+}
+
 func TestExecuteTool_StoreToolArgumentsError(t *testing.T) {
 	orig := storeToolArgumentSet
 	t.Cleanup(func() { storeToolArgumentSet = orig })

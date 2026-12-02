@@ -85,7 +85,7 @@ func (s *Server) idempotencyStorePath() string {
 // declare public: true (browser-facing endpoints that cannot carry a token).
 func publicPathMatcher(workflow *domain.Workflow) func(string) bool {
 	webMatcher := mergedWebRouteMatcher(workflow)
-	publicRoutes := publicAPIRoutePatterns(workflow.Settings.APIServer)
+	publicRoutes := append(publicAPIRoutePatterns(workflow.Settings.APIServer), discoveryPaths(workflow)...)
 	if webMatcher == nil && len(publicRoutes) == 0 {
 		return nil
 	}

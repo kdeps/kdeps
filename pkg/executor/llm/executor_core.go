@@ -71,6 +71,11 @@ var mcpCallTool = func(ctx context.Context, args map[string]any) (string, error)
 }
 
 //nolint:gochecknoglobals // test-replaceable
+var a2aCallTool = func(ctx context.Context, args map[string]any) (string, error) {
+	return api.CallTool(ctx, "a2a_call", args)
+}
+
+//nolint:gochecknoglobals // test-replaceable
 var ensureModelForTest func(*ModelManager, *domain.ChatConfig) error
 
 // NewExecutor creates a new LLM executor.

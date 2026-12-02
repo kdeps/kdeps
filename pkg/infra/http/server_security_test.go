@@ -448,3 +448,16 @@ func TestCheckAPIAuthToken(t *testing.T) {
 		t.Fatalf("token set: want nil, got %v", err)
 	}
 }
+
+func TestPublicPathMatcher_DiscoveryCards(t *testing.T) {
+	workflow := &domain.Workflow{Settings: domain.WorkflowSettings{APIServer: &domain.APIServerConfig{
+		MCP: &domain.MCPServerConfig{Path: "/tools"}, A2A: &domain.A2AServerConfig{},
+	}}}
+	matcher := publicPathMatcher(workflow)
+	require.NotNil(t, matcher)
+	for _, p := range []string{"/tools/server-card", "/.well-known/mcp.json", "/.well-known/agent-card.json"} {
+		assert.True(t, matcher(p), p)
+	}
+	assert.False(t, matcher("/a2a"), "the A2A endpoint needs the API token")
+	assert.False(t, matcher("/tools"), "the MCP endpoint needs the API token")
+}

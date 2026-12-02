@@ -4,7 +4,7 @@ layout: home
 hero:
   name: kdeps
   text: Declarative AI workflow orchestration
-  tagline: "In YAML, on your own hardware. A workflow.yaml becomes a self-hosted agent with deterministic steps. Serve it as an API, a webhook, a bot or an MCP server, and run it offline."
+  tagline: "In YAML, on your own hardware. A workflow.yaml becomes a self-hosted agent with deterministic steps. Serve it as an API, a webhook, a bot, an MCP server or an A2A agent, and run it offline."
   announcement: Your AI on a USB stick
   announcementLink: /reference/deploy/cli#kdeps-bundle-prepackage
   actions:

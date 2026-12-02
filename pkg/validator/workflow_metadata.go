@@ -146,6 +146,9 @@ func (v *WorkflowValidator) ValidateAPIServerSettings(apiServer *domain.APIServe
 			return err
 		}
 	}
+	if err := validateAPIA2A(apiServer); err != nil {
+		return err
+	}
 	if err := validateAPIMCP(apiServer); err != nil {
 		return err
 	}
@@ -175,6 +178,37 @@ func validateAPIMCP(apiServer *domain.APIServerConfig) error {
 	if !post {
 		return domain.NewError(domain.ErrCodeInvalidWorkflow,
 			"apiServer.mcp: no route takes POST; each POST route is one MCP tool", nil)
+	}
+	return nil
+}
+
+// validateAPIA2A checks apiServer.a2a: a path that starts with / and is not
+// a route or the MCP path, and at least one route that takes POST (one skill).
+func validateAPIA2A(apiServer *domain.APIServerConfig) error {
+	if apiServer.A2A == nil {
+		return nil
+	}
+	path := apiServer.A2A.PathOrDefault()
+	if !strings.HasPrefix(path, "/") {
+		return domain.NewError(domain.ErrCodeInvalidWorkflow, "apiServer.a2a.path must start with /", nil)
+	}
+	if apiServer.MCP != nil && apiServer.MCP.PathOrDefault() == path {
+		return domain.NewError(domain.ErrCodeInvalidWorkflow,
+			"apiServer.a2a.path "+path+" is also the MCP path; choose another path", nil)
+	}
+	post := false
+	for _, r := range apiServer.Routes {
+		if r.Path == path {
+			return domain.NewError(domain.ErrCodeInvalidWorkflow,
+				"apiServer.a2a.path "+path+" is also a route; choose another path", nil)
+		}
+		for _, m := range r.Methods {
+			post = post || strings.EqualFold(m, "POST")
+		}
+	}
+	if !post {
+		return domain.NewError(domain.ErrCodeInvalidWorkflow,
+			"apiServer.a2a: no route takes POST; each POST route is one A2A skill", nil)
 	}
 	return nil
 }

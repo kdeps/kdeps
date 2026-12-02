@@ -139,6 +139,15 @@ func (e *Executor) executeTool(
 		return result, nil
 	}
 
+	// A2A skill: the a2a_call kdeps API tool calls the agent's skill.
+	if tool.A2A != nil {
+		result, a2aErr := callA2ATool(ctx.Ctx, tool.A2A, tool.Name, args)
+		if a2aErr != nil {
+			return nil, fmt.Errorf("A2A tool execution failed: %w", a2aErr)
+		}
+		return result, nil
+	}
+
 	// kdeps resource tool
 	if scriptErr := e.validateToolScript(tool); scriptErr != nil {
 		return nil, scriptErr
@@ -166,33 +175,58 @@ func (e *Executor) executeTool(
 	return e.normalizeToolResult(result), nil
 }
 
-// parseToolArguments parses JSON arguments for a tool.
+// remoteCallArgs is the server or url half of an mcp_call or a2a_call.
+func remoteCallArgs(
+	server string, args []string, env map[string]string, url string, headers map[string]string,
+) map[string]any {
+	call := map[string]any{}
+	if server != "" {
+		call["server"], call["args"] = server, args
+	}
+	if len(env) > 0 {
+		call["env"] = env
+	}
+	if url != "" {
+		call["url"] = url
+	}
+	if len(headers) > 0 {
+		call["headers"] = headers
+	}
+	return call
+}
 
-// callMCPTool calls the tool name of the MCP server cfg names through the
-// mcp_call kdeps API tool, and returns the tool's text.
-func callMCPTool(ctx context.Context, cfg *domain.MCPConfig, name string, args map[string]any) (string, error) {
-	call := map[string]any{"tool": name, "arguments": args}
-	if cfg.Server != "" {
-		call["server"], call["args"] = cfg.Server, cfg.Args
-	}
-	if len(cfg.Env) > 0 {
-		call["env"] = cfg.Env
-	}
-	if cfg.URL != "" {
-		call["url"] = cfg.URL
-	}
-	if len(cfg.Headers) > 0 {
-		call["headers"] = cfg.Headers
-	}
-	out, err := mcpCallTool(ctx, call)
-	if err != nil {
-		return "", err
-	}
+// textField reads the text field of an mcp_call or a2a_call answer.
+func textField(out, label string) (string, error) {
 	var res struct {
 		Text string `json:"text"`
 	}
 	if jsonErr := json.Unmarshal([]byte(out), &res); jsonErr != nil {
-		return "", fmt.Errorf("mcp_call answer: %w", jsonErr)
+		return "", fmt.Errorf("%s answer: %w", label, jsonErr)
 	}
 	return res.Text, nil
+}
+
+// callMCPTool calls the tool name of the MCP server cfg names through the
+// mcp_call kdeps API tool, and returns the tool's text.
+func callMCPTool(ctx context.Context, cfg *domain.MCPConfig, name string, args map[string]any) (string, error) {
+	call := remoteCallArgs(cfg.Server, cfg.Args, cfg.Env, cfg.URL, cfg.Headers)
+	call["tool"], call["arguments"] = name, args
+	out, err := mcpCallTool(ctx, call)
+	if err != nil {
+		return "", err
+	}
+	return textField(out, "mcp_call")
+}
+
+// callA2ATool calls the skill name of the A2A agent cfg names through the
+// a2a_call kdeps API tool, and returns the skill's text. The tool name is the
+// skill name. args become the message data part.
+func callA2ATool(ctx context.Context, cfg *domain.A2AConfig, name string, args map[string]any) (string, error) {
+	call := remoteCallArgs(cfg.Server, cfg.Args, cfg.Env, cfg.URL, cfg.Headers)
+	call["skill"], call["arguments"] = name, args
+	out, err := a2aCallTool(ctx, call)
+	if err != nil {
+		return "", err
+	}
+	return textField(out, "a2a_call")
 }

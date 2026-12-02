@@ -160,6 +160,42 @@ chat:
 
 </div>
 
+## External A2A skills
+
+Use `a2a:` to call a skill on an external A2A agent (protocol 0.3.0). The `a2a_call` kdeps API tool makes the call: it starts a local agent for the call and stops it after, or it posts one `message/send` to a remote agent. The tool's name is the skill name. Its arguments are the message's data part, so the remote run sees them as its body.
+
+<div v-pre>
+
+```yaml
+# resources/example.yaml
+tools:
+  - name: triage
+    description: Give a support ticket a priority
+    a2a:
+      server: kdeps
+      args: ["run", "triage/workflow.yaml", "--a2a"]
+      # or a remote agent instead of server/args/env:
+      # url: https://agent.example/a2a
+      # headers: {Authorization: "Bearer {{ secret('a2a_token') }}"}
+    parameters:
+      ticket:
+        type: string
+        description: Ticket id
+        required: true
+```
+
+</div>
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `server` | string | Executable to start the A2A agent (e.g. `kdeps`, `python`, `/usr/bin/my-agent`) |
+| `args` | list | Arguments passed to the executable |
+| `env` | map | Extra environment variables injected into the subprocess |
+| `url` | string | A remote A2A agent (JSON-RPC), in place of `server` |
+| `headers` | map | HTTP headers for a remote agent, such as `Authorization` |
+
+Set exactly one of `server` and `url`. A tool sets `mcp` or `a2a`. To call an A2A skill as a fixed step, with no model, use the [`a2a` component](/reference/resources/connectors#a2a).
+
 ## Multiple tools
 
 Define multiple tools for different capabilities:
@@ -247,7 +283,7 @@ LLM generates final response
 - Let the model do math, run code, or query a database during a response. Then
   it does not guess (`script:` points to a component call such as `python` or `exec`).
 - Give the model read access to a filesystem, an API, or another service
-  through an external MCP server (`mcp:`).
+  through an external MCP server (`mcp:`) or an A2A agent (`a2a:`).
 - Chain capabilities: the model calls `web_search`, then `web_scraper` on a
   result, then summarizes - each tool is a resource the model invokes on demand.
 

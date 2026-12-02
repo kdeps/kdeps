@@ -122,8 +122,8 @@ func (e *Executor) executeChat(
 	recordWorkflowResponse(backendName, modelStr, response, nil, time.Since(started))
 
 	// Run the tool dispatch loop when tools are present AND the executor can handle them.
-	// toolExecutor is needed for resource-based tools (workflow mode); Execute/MCP functions
-	// are self-contained (agent loop mode). Either path suffices to enable the loop.
+	// toolExecutor is needed for resource-based tools (workflow mode); Execute,
+	// MCP and A2A tools are self-contained. Either path suffices to enable the loop.
 	if len(allTools) > 0 && (e.tools() != nil || hasDirectlyExecutableTools(allTools)) {
 		response, err = e.handleToolCalls(
 			ctx,

@@ -1,0 +1,62 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: a2a
+  description: Call one skill of an A2A agent, local or remote, through the kdeps API
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: skill
+      type: string
+      description: The skill to call; required for operation call
+    - name: arguments
+      type: object
+      description: The skill arguments, sent as one data part
+    - name: message
+      type: string
+      description: Optional text part. With no arguments, this is the only part
+    - name: server
+      type: string
+      description: The command that starts a local A2A agent (npx, uvx, python, a binary, kdeps); set this or url
+    - name: args
+      type: array
+      description: Arguments for the server command
+    - name: env
+      type: object
+      description: Environment variables for the server process; use secret('name') for a token
+    - name: url
+      type: string
+      description: A remote A2A agent, such as https://host/a2a; set this or server
+    - name: headers
+      type: object
+      description: HTTP headers for a remote agent, such as Authorization
+    - name: operation
+      type: string
+      description: call (default) or list (the agent's skills)
+    - name: timeout
+      type: number
+      description: Seconds to wait for the agent (default 60)
+  # call: {"text": "...", "structured": {...}}; list: {"skills": [...]}
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: A2A call
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/a2a_call/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 5m
+      data:
+        operation: "{{ get('a2a.operation') }}"
+        server: "{{ get('a2a.server') }}"
+        args: "{{ get('a2a.args') }}"
+        env: "{{ get('a2a.env') }}"
+        url: "{{ get('a2a.url') }}"
+        headers: "{{ get('a2a.headers') }}"
+        skill: "{{ get('a2a.skill') }}"
+        arguments: "{{ get('a2a.arguments') }}"
+        message: "{{ get('a2a.message') }}"
+        timeout: "{{ get('a2a.timeout') }}"
