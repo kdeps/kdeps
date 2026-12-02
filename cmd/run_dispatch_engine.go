@@ -88,6 +88,9 @@ func setupEngineAt(level slog.Level, debugMode bool) *executor.Engine {
 		loopEngine.SetRegistry(newExecutorRegistry(processRoot()))
 		return loopEngine
 	}, agentMemory.NewSessionStore("")))
+	// A request may name a prompt or a skill. The rendered text becomes message.
+	// API, MCP, and A2A all call Execute, so this one hook covers them.
+	executor.SetTaskExpander(agentMemory.ExpandTaskBody)
 	return engine
 }
 

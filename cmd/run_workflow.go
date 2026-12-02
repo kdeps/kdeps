@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -217,6 +218,9 @@ func fileBackendModels(workflow *domain.Workflow) []string {
 func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flags *RunFlags) error {
 	kdeps_debug.Log("enter: ExecuteWorkflowStepsWithFlags")
 	if isAgencyFile(workflowPath) {
+		if flags.Prompt != "" || flags.Skill != "" {
+			return errors.New("kdeps run: --prompt and --skill run a workflow")
+		}
 		return ExecuteAgencyStepsWithFlags(cmd, workflowPath, flags)
 	}
 
@@ -241,6 +245,9 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 	}
 	if connErr := ensureWorkflowRuntimeConfig(workflow); connErr != nil {
 		return connErr
+	}
+	if flags.Prompt != "" || flags.Skill != "" {
+		return runPromptOrSkill(cmd, workflow, flags, debugMode)
 	}
 	if flags.MCP && flags.A2A {
 		return errRunOneTransport

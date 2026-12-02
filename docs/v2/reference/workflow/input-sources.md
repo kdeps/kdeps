@@ -16,6 +16,8 @@ This sets how a run gets its input. `interactive` is one of the three sources.
 | `interactive` | A terminal prompt: each line you type runs the workflow |
 | `apiServer.mcp`, `kdeps run --mcp` | MCP server: each POST route is a tool that an MCP client calls, over HTTP or stdin and stdout |
 | `apiServer.a2a`, `kdeps run --a2a` | A2A agent: each POST route is a skill that another agent calls with `message/send`, over HTTP or stdin and stdout |
+| prompt, `kdeps run --prompt` | A prompt template. The rendered text is `input('message')` |
+| skill, `kdeps run --skill` | A skill, which can name a prompt template. The rendered text is `input('message')` |
 | `listen:` | Listeners: one run for each new line in a file or a named pipe, each item a polled tool returns, each webhook POST, or each websocket message a rule emits |
 
 An HTTP server starts only when you set `apiServer:` under `settings:`. If you do not set `portNum`, it listens on port 16395. If you do not set `input:`, that server does not start. With no `apiServer`, no `webServer`, no file source and no `listen:`, `kdeps run` runs the workflow one time and stops.
@@ -125,6 +127,47 @@ An A2A client that starts its agents itself runs `kdeps run --a2a`. kdeps then r
 ```
 
 A workflow calls another A2A agent with the [`a2a` component](/reference/resources/connectors#a2a) or a chat tool [`a2a:`](/workflow/tools#external-a2a-skills) block. The tool arguments are the message's data part, so the remote run sees them as its body.
+
+## Prompt and skill
+
+A request can name a prompt template or a skill, in addition to the API, a file, the terminal, MCP, A2A, and listeners. Prompt files live in `~/.kdeps/prompts` and `.kdeps/prompts`. Skills live in the skill folders (`~/.kdeps/skills`, `~/.agents/skills`, and `.kdeps/skills`).
+
+```bash
+kdeps run workflow.yaml --prompt "review chapter"
+kdeps run workflow.yaml --skill "ghost-review chapter"
+```
+
+The first word is the name. The rest are the arguments. The rendered text is the run's `input('message')`. `--prompt` and `--skill` together use that prompt with the skill. Arguments on `--prompt` win when that flag has any. `--prompt` and `--skill` run one task, so they stay off when you pass `--mcp` or `--a2a`.
+
+A skill can name a prompt in its frontmatter. The message is the skill text, a blank line, then the rendered prompt. With no `prompt:` field, the skill text is the message.
+
+```markdown
+---
+name: ghost-review
+prompt: review
+---
+Follow the skill.
+```
+
+Arguments replace `$1`, `$2`, `$@`, `$ARGUMENTS`, `${@:N}`, `${@:N:L}`, and `${N:-default}`. A template with none of these gets the arguments on a line that starts with `Arguments:`.
+
+An API POST body and an MCP tool's arguments use the same fields:
+
+```json
+{"prompt": "review", "args": ["chapter"]}
+```
+
+```json
+{"skill": "ghost-review", "args": ["chapter"]}
+```
+
+kdeps sets `message` to the rendered text and leaves `prompt` and `skill` in place. A `message` that is already text stays as written, so a `skill` or `prompt` field next to it remains data for the workflow. A name that does not match a loaded prompt or skill also stays as data. A message object that names a missing prompt or skill is an error:
+
+```json
+{"message": {"prompt": "review", "args": ["chapter"]}}
+```
+
+An A2A data part uses these fields too. Send `prompt` or `skill` in the data part. A text part becomes `message`, and a message that is already text stays as written.
 
 ## File source
 
