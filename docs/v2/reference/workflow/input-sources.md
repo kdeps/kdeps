@@ -15,6 +15,7 @@ This sets how a run gets its input. `interactive` is one of the three sources.
 | `file` | File content from stdin, env var, or configured path (single-shot) |
 | `interactive` | A terminal prompt: each line you type runs the workflow |
 | `apiServer.mcp`, `kdeps run --mcp` | MCP server: each POST route is a tool that an MCP client calls, over HTTP or stdin and stdout |
+| `apiServer.a2a` | A2A agent: each POST route is a skill. Another agent calls it with `message/send` |
 | `listen:` | Listeners: one run for each new line in a file or a named pipe, each item a polled tool returns, each webhook POST, or each websocket message a rule emits |
 
 An HTTP server starts only when you set `apiServer:` under `settings:`. If you do not set `portNum`, it listens on port 16395. If you do not set `input:`, that server does not start. With no `apiServer`, no `webServer`, no file source and no `listen:`, `kdeps run` runs the workflow one time and stops.
@@ -72,6 +73,44 @@ An MCP client that starts its servers itself (Claude Desktop, an IDE) runs `kdep
   }
 }
 ```
+
+### Discovery cards
+
+kdeps serves discovery cards built from the workflow. They need no API token; the endpoints they name do.
+
+| Path | When | Content |
+|---|---|---|
+| `<mcp path>/server-card` (also `/.well-known/mcp/server-card.json`, `/.well-known/mcp-server-card.json`, `/.well-known/mcp.json`) | `apiServer.mcp` is set | MCP server card (SEP-2127): `name` `local.kdeps/<metadata.name>`, `version`, `description` (100 characters at most), and the Streamable HTTP endpoint with its `Authorization` header |
+| `/.well-known/agent-card.json` (also `/.well-known/agent.json`) | `apiServer.a2a` is set | A2A agent card (protocol 0.3.0): one skill per route that takes `POST`, bearer auth |
+
+The cards carry `Access-Control-Allow-Origin: *`, an `ETag`, and `Cache-Control: public, max-age=3600`. A matching `If-None-Match` gets `304`.
+
+### A2A agent
+
+`apiServer.a2a` makes the workflow an A2A agent (protocol 0.3.0) for other agents. Each route that takes `POST` is one skill. A `message/send` runs the workflow as a `POST` to that route.
+
+```yaml
+# workflow.yaml
+deploy:
+  apiServer:
+    routes:
+      - path: /triage
+        methods: [POST]
+        description: Give a support ticket a priority   # the skill description
+    a2a:
+      path: /a2a       # default; the client posts JSON-RPC here, with the API auth token
+```
+
+| A2A | kdeps |
+|---|---|
+| skill | the route path with `/` as `_` (`/v1/triage` is `v1_triage`) |
+| choose a skill | `metadata.skill` in the params or the message; not needed with one skill |
+| `data` parts | the request body fields |
+| `text` parts | joined into the body field `message`: `input('message')` |
+| result | a `message` from the agent: a `data` part for an object result, else a `text` part |
+| a failed run | a `task` with `status.state: failed` and the error text |
+| `message/stream`, push notifications | error `-32004` (not supported) |
+| `tasks/get`, `tasks/cancel` | error `-32001`: kdeps answers `message/send` directly and keeps no tasks |
 
 ## File source
 

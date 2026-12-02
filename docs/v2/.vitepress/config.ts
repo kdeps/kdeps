@@ -870,5 +870,70 @@ export default defineConfig({
         `<body>This page moved to <a href="${to}">${to}</a>.</body></html>`,
       )
     }
+    await writeLlmsTxt(siteConfig.srcDir, siteConfig.outDir)
   }
 })
+
+// writeLlmsTxt writes /llms.txt (https://llmstxt.org): the guide pages in
+// reading order, then every reference page, each with its first sentence.
+async function writeLlmsTxt(srcDir: string, outDir: string) {
+  const { readFile, writeFile, readdir } = await import('node:fs/promises')
+  const { join } = await import('node:path')
+  const site = 'https://kdeps.com'
+  const fileFor = (link: string) => join(srcDir, link.endsWith('/') ? link + 'index.md' : link + '.md')
+  const summary = async (file: string) => {
+    let text = ''
+    try {
+      text = await readFile(file, 'utf8')
+    } catch {
+      return ''
+    }
+    text = text.replace(/^---\n[\s\S]*?\n---\n/, '')
+    let inCode = false
+    for (const raw of text.split('\n')) {
+      const line = raw.trim()
+      if (line.startsWith('```')) inCode = !inCode
+      if (inCode || !line || /^(#|<|\||-|\*|!|>|\d+\.|:::)/.test(line) || line.startsWith('This page lists')) continue
+      const plain = line.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/`/g, '')
+      const first = plain.split(/(?<=\.)\s/)[0]
+      return first.length > 200 ? first.slice(0, 197) + '...' : first
+    }
+    return ''
+  }
+  const out: string[] = [
+    '# kdeps',
+    '',
+    '> Declarative AI workflow orchestration in YAML, on your own hardware: deterministic steps, served as an API, bot, MCP server or A2A agent, even offline.',
+    '',
+    'kdeps runs a workflow.yaml as a self-hosted AI agent. The guide pages below are in reading order; the reference pages hold every key.',
+    '',
+  ]
+  let section = ''
+  for (const [group, title, link] of readingPath) {
+    if (group !== section) {
+      if (section) out.push('')
+      out.push(`## ${group}`, '')
+      section = group
+    }
+    const desc = await summary(fileFor(link))
+    out.push(`- [${title}](${site}${link})${desc ? ': ' + desc : ''}`)
+  }
+  out.push('', '## Reference', '')
+  // readdir recursive works on the docs CI's Node 20. fs.glob needs Node 22.
+  const entries = await readdir(join(srcDir, 'reference'), { recursive: true })
+  const refs = entries
+    .map((f) => String(f).replace(/\\/g, '/'))
+    .filter((f) => f.endsWith('.md'))
+    .sort()
+  for (const f of refs) {
+    const file = join(srcDir, 'reference', f)
+    const link = '/reference/' + f.replace(/index\.md$/, '').replace(/\.md$/, '')
+    const text = await readFile(file, 'utf8')
+    const h1 = /^#\s+(.+)$/m.exec(text.replace(/^---\n[\s\S]*?\n---\n/, ''))
+    const title = h1 ? h1[1].replace(/`/g, '').trim() : link
+    const desc = await summary(file)
+    out.push(`- [${title}](${site}${link})${desc ? ': ' + desc : ''}`)
+  }
+  out.push('')
+  await writeFile(join(outDir, 'llms.txt'), out.join('\n'))
+}
