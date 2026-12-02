@@ -1,0 +1,10 @@
+version: 1.0.0
+name: nudge-done-signal
+kind: standalone
+maxOccurrences: 2
+body: >-
+  You have already worked through many tool rounds. Do not end this turn
+  while work remains: call the next tool and do the next action. When the
+  job and every task are finished, end your reply with a line that is
+  exactly "OK: everything is done". That line is the signal that everything
+  is done. Do not write it before then.

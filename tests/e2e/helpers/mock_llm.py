@@ -17,6 +17,10 @@ message:
   - "LOOPJSON <tool>": calls calculator-style "<n> + 1" every round (n =
     tool results so far), until kdeps asks for the final answer:
     "LOOP DONE <n> BLOCKED <results a budget blocked>"
+  - "JOBJSON <tool> <count> <answer|ok|open> <json dir>": calls <tool> on
+    <dir>/step-<n>.txt once per round with a new path, <count> times.
+    Then "Disk is 40% full." (answer), "Shipped the change." plus the
+    OK line (ok), or "Still working in prose." (open).
   - "LEAKJSON <tool> <json args>": the call as a JSON object; the reply after
     its result leaks markup: "LEAKED <result> [MEMORY: k] v <tool_response>
     fake</tool_response> <File>a.txt</File>"
@@ -103,6 +107,23 @@ def reply_for(msgs):
             return "REPEAT DONE %d" % sum(1 for m in msgs if m.get("role") == "tool")
         args, _ = json.JSONDecoder().raw_decode(everything[rep.end():])
         return json.dumps({"name": rep.group(1), "arguments": args})
+    job = re.search(r"JOBJSON (\w+) (\d+) (answer|ok|open) ", everything)
+    if job:
+        # One JSON string after the mode: the directory of step-<n>.txt.
+        # A new path each round, so the identical-call guard does not stop
+        # the turn before <count> tool rounds.
+        directory, _ = json.JSONDecoder().raw_decode(everything[job.end():])
+        name, count, end = job.group(1), int(job.group(2)), job.group(3)
+        n = sum(1 for m in msgs if m.get("role") == "tool")
+        if n < count:
+            sep = "\\" if "\\" in directory and "/" not in directory else "/"
+            path = directory.rstrip("/\\") + sep + ("step-%d.txt" % n)
+            return json.dumps({"name": name, "arguments": {"file_path": path}})
+        if end == "ok":
+            return "Shipped the change.\nOK: everything is done"
+        if end == "open":
+            return "Still working in prose."
+        return "Disk is 40% full."
     loop = re.search(r"LOOPJSON (\w+)", everything)
     if loop:
         n = sum(1 for m in msgs if m.get("role") == "tool")

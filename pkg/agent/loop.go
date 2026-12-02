@@ -360,6 +360,12 @@ type Loop struct {
 	// original "continue" (or the remembered way of working) to decide whether
 	// to stop.
 	turnUserText string
+	// job is this turn's work. toolRounds counts tool rounds. doneGate is on
+	// for the main loop only: after many rounds the model says the OK signal,
+	// the job and every task are marked finished, and then the next step runs.
+	job        loopJob
+	toolRounds int
+	doneGate   bool
 	// pendingEdit is the latest mutating edit_file call that left its file's md5
 	// unchanged; cleared when a later edit changes the file. The turn cannot end
 	// on it without a bounded push-back (nudge-edit-unchanged).
@@ -1008,6 +1014,8 @@ func (l *Loop) autoCompactIfDue(ctx context.Context) {
 func (l *Loop) RunStreaming(ctx context.Context, input string, w io.Writer) (string, error) {
 	recordPrompt(input)
 	l.noteTurnUser(input)
+	l.openJob(input)
+	l.doneGate = l.eventLoop == ""
 	// First use: confirm + download + serve local model when not yet running.
 	l.ensureLocalModelReady(ctx)
 
@@ -1026,6 +1034,7 @@ func (l *Loop) RunStreaming(ctx context.Context, input string, w io.Writer) (str
 	if err != nil && overflow.Is(err) {
 		finalContent, err = l.compactAndRetry(ctx, input, w)
 	}
+	l.doneGate = false
 	if err != nil {
 		return "", err
 	}
@@ -1292,8 +1301,10 @@ func (l *Loop) runToolRounds(
 		// user's next message answers it.
 		if q := l.takeAskedQuestion(); q != "" {
 			finalContent = q
+			l.askedThisTurn = true
 			break
 		}
+		l.toolRounds++
 		// Detect a model stuck re-issuing the same tool call AND getting the
 		// same result back. The loop dispatches toolCalls[0], so track that
 		// call. Repeating a call whose result keeps changing (polling a log,
@@ -1319,7 +1330,7 @@ func (l *Loop) runToolRounds(
 		chatCfg, convergenceBlocks, forcedFinal = l.applyRoundOutcome(
 			ctx, chatCfg, outcome, convergenceBlocks, forcedFinal, w)
 	}
-	return l.ensureNonSilentFinal(finalContent, capped, w), nil
+	return l.finishTurn(finalContent, capped, w), nil
 }
 
 // ensureNonSilentFinal guarantees a turn never ends in silence. Reasoning models
@@ -1351,7 +1362,11 @@ func (l *Loop) prepareRound(
 		l.promptBudgetOptions(w, l.config.MaxToolRounds-i)
 	}
 	if i == l.config.MaxToolRounds-1 {
-		return forceAnswerConfig(ctx, chatCfg), i > 0
+		cfg := forceAnswerConfig(ctx, chatCfg)
+		if l.needsDoneSignal() {
+			cfg = withDoneSignalPrompt(cfg)
+		}
+		return cfg, i > 0
 	}
 	return chatCfg, false
 }
@@ -1987,6 +2002,8 @@ type turnNudges struct {
 	keepGoing     int // user said continue (or saved that way of working) and the model stopped in text
 	selfLimit     int // text-only reply invents a limit ("I can't", "no tools") with tools registered
 	unbacked      int // text-only reply reports an action while no tool ran this turn
+	doneSignal    int // many tool rounds ended in text without the OK signal
+	doneForced    bool
 	acted         bool
 }
 
@@ -2131,11 +2148,14 @@ func (l *Loop) resolveEmptyToolRound(
 // succeeded, unless the reply is a real safety stop. A reply that only
 // acknowledges the push-back itself ("the limit I named was not real", a
 // promise to call the tool) draws it again instead of ending the turn. All
-// are checked before settleActiveFromText so the refusal is not recorded as
-// a failed task while the nudge budget remains. A round with text otherwise settles the active
-// task; when later tasks remain the turn continues on the next one. A round
-// with no tools registered (the forced-text phase) is never nudged: it was
-// already told to answer in text.
+// are checked before the done-signal gate so a refusal is not recorded as a
+// finished job. How many tool rounds the turn takes depends on the task: a
+// one-step task ends on its answer, and a longer task keeps calling tools.
+// After many tool rounds, a text answer ends the turn only when it says
+// everything is done; that signal marks the job and every task finished
+// before the next step. A round with no tools registered (the
+// forced-text phase) is never nudged to call a tool: it was already told to
+// answer in text.
 func (l *Loop) handleTextOnlyRound(
 	ctx context.Context, chatCfg *domain.ChatConfig,
 	content, buffered string,
@@ -2174,6 +2194,12 @@ func (l *Loop) handleTextOnlyRound(
 		repeat := nudges.selfLimit > 0
 		nudges.selfLimit++
 		return nudgeSelfLimitConfig(chatCfg, repeat), true
+	}
+	if decision, handled := l.gateDoneSignal(chatCfg, content, nudges); handled {
+		if !decision.keepGoing {
+			_, _ = io.WriteString(w, buffered)
+		}
+		return decision.cfg, decision.keepGoing
 	}
 	if l.shouldNudgeContinue() && harnessOccurrenceAllowed("nudge-continue", nudges.keepGoing) {
 		repeat := nudges.keepGoing > 0
@@ -2262,6 +2288,7 @@ func (l *Loop) appendToolRoundTrip(
 	// Execute each tool and add tool result messages.
 	toolMsgs, outcome := l.executeToolCalls(ctx, toolCalls, w)
 	history = append(history, toolMsgs...)
+	history = l.noteIterations(toolCalls, toolMsgs, history)
 
 	updated := *cfg
 	if cfg.Tools != nil {
