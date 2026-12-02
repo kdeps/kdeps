@@ -214,6 +214,29 @@ func fileBackendModels(workflow *domain.Workflow) []string {
 	return models
 }
 
+// runChosenInput runs one prompt or skill task, or serves MCP or A2A on stdin.
+// handled is false when none of those flags is set.
+func runChosenInput(
+	cmd *cobra.Command,
+	workflow *domain.Workflow,
+	flags *RunFlags,
+	debugMode bool,
+) (bool, error) {
+	if flags.Prompt != "" || flags.Skill != "" {
+		return true, runPromptOrSkill(cmd, workflow, flags, debugMode)
+	}
+	if flags.MCP && flags.A2A {
+		return true, errRunOneTransport
+	}
+	if flags.MCP {
+		return true, runMCPStdio(cmd, workflow, debugMode)
+	}
+	if flags.A2A {
+		return true, runA2AStdio(cmd, workflow, debugMode)
+	}
+	return false, nil
+}
+
 // ExecuteWorkflowStepsWithFlags executes the main workflow steps after path resolution with flags.
 func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flags *RunFlags) error {
 	kdeps_debug.Log("enter: ExecuteWorkflowStepsWithFlags")
@@ -246,17 +269,8 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 	if connErr := ensureWorkflowRuntimeConfig(workflow); connErr != nil {
 		return connErr
 	}
-	if flags.Prompt != "" || flags.Skill != "" {
-		return runPromptOrSkill(cmd, workflow, flags, debugMode)
-	}
-	if flags.MCP && flags.A2A {
-		return errRunOneTransport
-	}
-	if flags.MCP {
-		return runMCPStdio(cmd, workflow, debugMode)
-	}
-	if flags.A2A {
-		return runA2AStdio(cmd, workflow, debugMode)
+	if handled, modeErr := runChosenInput(cmd, workflow, flags, debugMode); handled {
+		return modeErr
 	}
 	frontPorts, frontErr := scaleFrontPorts(workflow, flags)
 	if frontErr != nil {
