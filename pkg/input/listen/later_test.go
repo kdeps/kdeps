@@ -67,9 +67,65 @@ func TestLater_DelayHoldsEachEvent(t *testing.T) {
 	b := post(`{"n":2}`)
 	time.Sleep(200 * time.Millisecond)
 	assert.Equal(t, runs.Queued, record(a).State, "held: still queued")
-	require.Eventually(t, func() bool { return record(b).State == runs.Done }, 10*time.Second, 20*time.Millisecond)
+	require.Eventually(t, func() bool {
+		return record(a).State == runs.Done && record(b).State == runs.Done
+	}, 10*time.Second, 20*time.Millisecond)
 	assert.GreaterOrEqual(t, time.Since(start), 600*time.Millisecond)
 	assert.Equal(t, []any{1.0, 2.0}, got(), "both run, in order")
+}
+
+func TestLater_DelayRunsInArrivalOrder(t *testing.T) {
+	var mu sync.Mutex
+	var seen []any
+	l := &later{
+		delay: time.Hour,
+		emit: func(_ context.Context, ev Event) error {
+			mu.Lock()
+			seen = append(seen, ev["n"])
+			mu.Unlock()
+			return nil
+		},
+		pending: map[string]*pendingEvent{},
+	}
+	ctx := context.Background()
+	require.NoError(t, l.schedule(ctx, Event{"n": 1}))
+	require.NoError(t, l.schedule(ctx, Event{"n": 2}))
+	items := stopWaiting(t, l)
+	l.markDue(items[1])
+	assert.Empty(t, seen, "a later arrival waits for the earlier one")
+	l.markDue(items[0])
+	assert.Equal(t, []any{1, 2}, seen)
+}
+
+func TestLater_DelaySkipsACanceledHead(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	var seen []any
+	l := &later{
+		delay: time.Hour,
+		emit: func(_ context.Context, ev Event) error {
+			seen = append(seen, ev["n"])
+			return nil
+		},
+		pending: map[string]*pendingEvent{},
+	}
+	require.NoError(t, l.schedule(ctx, Event{"n": 1}))
+	require.NoError(t, l.schedule(context.Background(), Event{"n": 2}))
+	items := stopWaiting(t, l)
+	l.markDue(items[0])
+	l.markDue(items[1])
+	assert.Equal(t, []any{2}, seen)
+}
+
+func stopWaiting(t *testing.T, l *later) []*heldEvent {
+	t.Helper()
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	items := append([]*heldEvent(nil), l.waiting...)
+	for _, item := range items {
+		require.True(t, item.timer.Stop())
+	}
+	return items
 }
 
 func TestLater_DebounceRunsTheLastEventPerKey(t *testing.T) {

@@ -36,8 +36,19 @@ type later struct {
 	delay    time.Duration
 	debounce time.Duration
 	mu       sync.Mutex
-	fire     sync.Mutex // fired events run one at a time, as they came
+	fire     sync.Mutex // one event runs at a time
 	pending  map[string]*pendingEvent
+	waiting  []*heldEvent // delay only: arrival order, even if timers fire together
+}
+
+// heldEvent is one delayed event. due is set when its timer fires. A later
+// arrival that becomes due first stays in waiting until the earlier ones run.
+type heldEvent struct {
+	ctx   context.Context
+	ev    Event
+	due   bool
+	done  func()
+	timer *time.Timer
 }
 
 type pendingEvent struct {
@@ -78,17 +89,8 @@ func positive(name, value string) (time.Duration, error) {
 func (l *later) schedule(ctx context.Context, ev Event) error {
 	run := runIDFrom(ctx)
 	done := runstate.Begin()
-	fire := func() {
-		defer done()
-		if ctx.Err() != nil {
-			return // the listener stopped: a restart fails the queued run
-		}
-		l.fire.Lock()
-		defer l.fire.Unlock()
-		_ = l.emit(ctx, ev)
-	}
 	if l.debounce == 0 {
-		time.AfterFunc(l.delay, fire)
+		l.delayOne(ctx, ev, done)
 		return nil
 	}
 	k := ""
@@ -112,10 +114,68 @@ func (l *later) schedule(ctx context.Context, ev Event) error {
 			delete(l.pending, k)
 		}
 		l.mu.Unlock()
-		fire()
+		l.fire.Lock()
+		l.runOne(ctx, ev, done)
+		l.fire.Unlock()
 	})
 	l.pending[k] = p
 	return nil
+}
+
+// delayOne holds ev for l.delay. Timers that fire out of order still run in
+// the order the events arrived.
+func (l *later) delayOne(ctx context.Context, ev Event, done func()) {
+	item := &heldEvent{ctx: ctx, ev: ev, done: done}
+	l.mu.Lock()
+	l.waiting = append(l.waiting, item)
+	l.mu.Unlock()
+	item.timer = time.AfterFunc(l.delay, func() { l.markDue(item) })
+}
+
+func (l *later) markDue(item *heldEvent) {
+	l.mu.Lock()
+	already := item.due
+	item.due = true
+	l.mu.Unlock()
+	if !already {
+		l.releaseDue()
+	}
+}
+
+// releaseDue runs every delayed event that is due, stopping at the first
+// arrival that is still waiting. l.fire is held across the run so a second
+// timer cannot pass an earlier event.
+func (l *later) releaseDue() {
+	l.fire.Lock()
+	defer l.fire.Unlock()
+	for {
+		item := l.popDue()
+		if item == nil {
+			return
+		}
+		l.runOne(item.ctx, item.ev, item.done)
+	}
+}
+
+func (l *later) popDue() *heldEvent {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if len(l.waiting) == 0 || !l.waiting[0].due {
+		return nil
+	}
+	item := l.waiting[0]
+	l.waiting[0] = nil
+	l.waiting = l.waiting[1:]
+	return item
+}
+
+// runOne emits ev unless the listener has stopped. The caller holds l.fire.
+func (l *later) runOne(ctx context.Context, ev Event, done func()) {
+	defer done()
+	if ctx.Err() != nil {
+		return // the listener stopped: a restart fails the queued run
+	}
+	_ = l.emit(ctx, ev)
 }
 
 // replaced ends a held run that a newer event replaced.
