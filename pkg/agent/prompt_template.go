@@ -21,6 +21,8 @@ package agent
 import (
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -137,7 +139,96 @@ func loadPromptTemplateFromFile(path string) *PromptTemplate {
 	}
 }
 
-var ()
+// promptArgBase is the index of the first argument. $1 is args[0].
+const promptArgBase = 1
+
+// promptArgPattern matches one placeholder. Brace forms and $ARGUMENTS come
+// before $@ and $N. Digits are greedy, so $10 is one token.
+var promptArgPattern = regexp.MustCompile(
+	`\$\{(\d+):-([^}]*)\}|\$\{@:(\d+):(\d+)\}|\$\{@:(\d+)\}|\$ARGUMENTS|\$@|\$(\d+)`,
+)
+
+// substitutePromptArgs replaces prompt placeholders with args.
+// ${N:-default}, ${@:N}, ${@:N:L} are 1-indexed. Then $ARGUMENTS, $@, and $N.
+func substitutePromptArgs(content string, args []string) string {
+	if !strings.Contains(content, "$") {
+		return content
+	}
+	return promptArgPattern.ReplaceAllStringFunc(content, func(match string) string {
+		parts := promptArgPattern.FindStringSubmatch(match)
+		switch {
+		case parts[1] != "":
+			return argOrDefault(args, parts[1], parts[2])
+		case parts[3] != "":
+			return joinArgSlice(args, parts[3], parts[4])
+		case parts[5] != "":
+			return joinArgsFrom(args, parts[5])
+		case match == "$ARGUMENTS" || match == "$@":
+			return strings.Join(args, " ")
+		default:
+			return argAt(args, parts[6])
+		}
+	})
+}
+
+// applyPromptArgs substitutes placeholders. A template with no '$' and a
+// non-empty argument list gains an Arguments line.
+func applyPromptArgs(content string, args []string) string {
+	if strings.Contains(content, "$") {
+		return substitutePromptArgs(content, args)
+	}
+	if len(args) == 0 {
+		return content
+	}
+	return strings.TrimRight(content, "\n") + "\n\nArguments: " + strings.Join(args, " ")
+}
+
+func argIndex(raw string) (int, bool) {
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < promptArgBase {
+		return 0, false
+	}
+	return n, true
+}
+
+func argAt(args []string, raw string) string {
+	n, ok := argIndex(raw)
+	if !ok || n > len(args) {
+		return ""
+	}
+	return args[n-promptArgBase]
+}
+
+func argOrDefault(args []string, raw, fallback string) string {
+	if v := argAt(args, raw); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func joinArgsFrom(args []string, raw string) string {
+	n, ok := argIndex(raw)
+	if !ok || n > len(args) {
+		return ""
+	}
+	return strings.Join(args[n-promptArgBase:], " ")
+}
+
+func joinArgSlice(args []string, rawN, rawL string) string {
+	n, ok := argIndex(rawN)
+	if !ok || n > len(args) {
+		return ""
+	}
+	length, err := strconv.Atoi(rawL)
+	if err != nil || length < promptArgBase {
+		return ""
+	}
+	end := n - promptArgBase + length
+	if end > len(args) {
+		end = len(args)
+	}
+	return strings.Join(args[n-promptArgBase:end], " ")
+}
 
 // parseCommandArgs splits s into tokens respecting single and double quotes.
 func parseCommandArgs(s string) []string {

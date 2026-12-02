@@ -170,6 +170,7 @@ scenario test_mcp_connector.sh
 scenario test_mcp_server.sh
 scenario test_ai_discovery.sh
 scenario test_a2a_stdio.sh
+scenario test_input_prompt_skill.sh
 scenario test_step_approval.sh
 scenario test_retry_backoff.sh
 scenario test_listen_ttl.sh

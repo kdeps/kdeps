@@ -26,6 +26,18 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
 
+// taskExpander rewrites a request body when it names a prompt or a skill.
+// Nil leaves every body unchanged. cmd installs agent.ExpandTaskBody.
+//
+//nolint:gochecknoglobals // installed once at startup by the command that owns the engine
+var taskExpander func(map[string]any) error
+
+// SetTaskExpander installs the prompt and skill expander for Engine.Execute.
+// API, MCP, and A2A all reach Execute, so one hook covers those transports.
+func SetTaskExpander(fn func(map[string]any) error) {
+	taskExpander = fn
+}
+
 // resolveExecuteRequest extracts the request context and session ID from the Execute argument.
 func (e *Engine) resolveExecuteRequest(req interface{}) (*RequestContext, string, error) {
 	if req == nil {
@@ -34,6 +46,11 @@ func (e *Engine) resolveExecuteRequest(req interface{}) (*RequestContext, string
 	reqCtx, ok := req.(*RequestContext)
 	if !ok {
 		return nil, "", errors.New("invalid request context type")
+	}
+	if taskExpander != nil && reqCtx.Body != nil {
+		if err := taskExpander(reqCtx.Body); err != nil {
+			return nil, "", err
+		}
 	}
 	sessionID := ""
 	if reqCtx.SessionID != "" {

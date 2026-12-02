@@ -43,6 +43,9 @@ type Skill struct {
 	// Hidden excludes this skill from the model-visible system prompt block while
 	// still making it available for explicit invocation (mirrors pi's disableModelInvocation).
 	Hidden bool
+	// Prompt is the prompt template this skill runs. Empty means the skill
+	// body itself is the prompt.
+	Prompt string
 }
 
 // Body is the skill's text as the model gets it: the folder it lives in
@@ -174,6 +177,7 @@ func loadSkillFromFile(path string) *Skill {
 	// Parse YAML frontmatter (between --- markers)
 	name := ""
 	desc := ""
+	promptName := ""
 	hidden := false
 	body := content
 
@@ -191,6 +195,8 @@ func loadSkillFromFile(path string) *Skill {
 					name = strings.TrimSpace(line[5:])
 				case strings.HasPrefix(line, "description:"):
 					desc = strings.TrimSpace(line[12:])
+				case strings.HasPrefix(line, "prompt:"):
+					promptName = strings.TrimSpace(line[len("prompt:"):])
 				case strings.HasPrefix(line, "hidden:"):
 					hidden = strings.TrimSpace(line[7:]) == "true"
 				}
@@ -208,6 +214,7 @@ func loadSkillFromFile(path string) *Skill {
 		Content:     body,
 		Source:      path,
 		Hidden:      hidden,
+		Prompt:      promptName,
 	}
 }
 

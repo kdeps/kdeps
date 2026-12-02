@@ -52,6 +52,8 @@ type RunFlags struct {
 	Memory      bool   // --memory: enable agent memory store in workflow mode
 	MCP         bool   // --mcp: serve the POST routes as MCP tools on stdin/stdout
 	A2A         bool   // --a2a: serve the POST routes as A2A skills on stdin/stdout
+	Prompt      string // --prompt: run one task from a prompt template (name, then arguments)
+	Skill       string // --skill: run one task from a skill (name, then arguments)
 }
 
 func newRunCmd() *cobra.Command {
@@ -94,6 +96,10 @@ Examples:
   # Serve the POST routes as A2A skills on stdin/stdout (an A2A client starts kdeps)
   kdeps run workflow.yaml --a2a
 
+  # Run one task from a prompt template or a skill
+  kdeps run workflow.yaml --prompt "review chapter"
+  kdeps run workflow.yaml --skill "ghost-review chapter"
+
   # Start interactive LLM REPL alongside normal workflow execution
   kdeps run workflow.yaml --interactive
   kdeps run my-agency.kagency --interactive`,
@@ -119,6 +125,11 @@ Examples:
 	runCmd.Flags().BoolVar(&flags.A2A, "a2a", false,
 		"Serve each POST route of apiServer as an A2A skill on stdin and stdout, for an A2A client "+
 			"that starts kdeps. Output other than A2A goes to stderr. Set one of --mcp and --a2a.")
+	runCmd.Flags().StringVar(&flags.Prompt, "prompt", "",
+		"Run one task from a prompt template. The first word is the template name and the rest are arguments.")
+	runCmd.Flags().StringVar(&flags.Skill, "skill", "",
+		"Run one task from a skill. The first word is the skill name and the rest are arguments. "+
+			"A skill can name a prompt template in its frontmatter.")
 	runCmd.Flags().StringVar(
 		&flags.FileArg, "file", "",
 		"File path to process (file input source only). Takes priority over stdin, KDEPS_FILE_PATH, and input.file.path config.",
