@@ -1,0 +1,193 @@
+version: 1.0.0
+kdeps: ">=3.17.0"
+description: 'Call one skill of an A2A agent (protocol 0.3.0), or list its skills. Give server (a command kdeps starts, one JSON-RPC message per line) or url (a remote agent). The arguments are one data part of message/send, so the remote run sees them as its body. Returns the agent message as JSON: text, and structured when the agent sends a data part.'
+constraints: one call per run; kdeps starts a stdio agent for the call and stops it after
+outputFormat: 'call: {"text": "...", "structured": {...}}; list: {"skills": [{"id", "name", "description", "tags"}]}'
+parameters:
+  operation:
+    type: string
+    description: 'call (default) or list'
+  server:
+    type: string
+    description: The command that starts a local A2A agent (npx, uvx, python, a binary, kdeps)
+  args:
+    type: array
+    description: Arguments for the server command
+  env:
+    type: object
+    description: Environment variables for the server process (name -> value)
+  url:
+    type: string
+    description: The JSON-RPC endpoint of a remote A2A agent, such as https://host/a2a
+  headers:
+    type: object
+    description: HTTP headers for a remote agent (name -> value), such as Authorization
+  skill:
+    type: string
+    description: The skill to call (operation call). Sent as metadata.skill
+  arguments:
+    type: object
+    description: The skill arguments, sent as one data part
+  message:
+    type: string
+    description: Optional text part. With no arguments, this is the only part
+  timeout:
+    type: number
+    description: 'Seconds to wait for the agent. Default: 60'
+python:
+  timeout: 5m  # an agent started with npx or uvx can download itself first
+  script: |
+    import json, os, subprocess, sys, threading, uuid, urllib.error, urllib.request
+    from urllib.parse import urlsplit, urlunsplit
+
+    a = json.loads(sys.argv[1])
+    op = (a.get("operation") or "call").strip()
+    server, url = (a.get("server") or "").strip(), (a.get("url") or "").strip()
+    skill = (a.get("skill") or "").strip()
+    wait = float(a.get("timeout") or 60)
+    if op not in ("call", "list"):
+        sys.exit(f"a2a_call: operation {op!r}: use call or list")
+    if bool(server) == bool(url):
+        sys.exit("a2a_call: give exactly one of server and url")
+    if op == "call" and not skill:
+        sys.exit("a2a_call: skill is required for operation call")
+
+    def request(method, params, rid):
+        msg = {"jsonrpc": "2.0", "id": rid, "method": method}
+        if params is not None:
+            msg["params"] = params
+        return msg
+
+    def send_params():
+        args_obj = a.get("arguments") or {}
+        if not isinstance(args_obj, dict):
+            sys.exit("a2a_call: arguments must be an object")
+        text = a.get("message")
+        text = "" if text is None else str(text)
+        parts = []
+        if args_obj:
+            parts.append({"kind": "data", "data": args_obj})
+        if text or not parts:
+            parts.append({"kind": "text", "text": text})
+        msg = {"role": "user", "messageId": str(uuid.uuid4()), "parts": parts,
+               "metadata": {"skill": skill}}
+        return {"message": msg, "metadata": {"skill": skill}}
+
+    def rpc_result(resp):
+        if not isinstance(resp, dict):
+            sys.exit("a2a_call: the agent sent no answer")
+        if resp.get("error"):
+            e = resp["error"]
+            sys.exit(f"a2a_call: server error {e.get('code')}: {e.get('message')}")
+        return resp.get("result") or {}
+
+    def status_text(status):
+        msg = (status or {}).get("message")
+        if isinstance(msg, str):
+            return msg
+        if isinstance(msg, dict):
+            texts = [p.get("text", "") for p in (msg.get("parts") or [])
+                     if isinstance(p, dict) and p.get("kind") == "text"]
+            if texts:
+                return "\n".join(texts)
+        return "failed"
+
+    def from_send(result):
+        if isinstance(result, dict) and result.get("kind") == "task":
+            status = result.get("status") or {}
+            if status.get("state") == "failed":
+                sys.exit(f"a2a_call: skill {skill} failed: {status_text(status)}")
+        parts = result.get("parts") if isinstance(result, dict) else None
+        texts, structured = [], None
+        for p in parts or []:
+            if not isinstance(p, dict):
+                continue
+            if p.get("kind") == "text":
+                texts.append(p.get("text") or "")
+            elif p.get("kind") == "data" and isinstance(p.get("data"), dict):
+                structured = p["data"]
+        out = {"text": "\n".join(texts)}
+        if structured is not None:
+            out["structured"] = structured
+        return out
+
+    def skills_of(card):
+        skills = []
+        for s in (card or {}).get("skills") or []:
+            if not isinstance(s, dict):
+                continue
+            skills.append({"id": s.get("id"), "name": s.get("name"),
+                           "description": s.get("description") or "", "tags": s.get("tags") or []})
+        return {"skills": skills}
+
+    def card_url(endpoint):
+        p = urlsplit(endpoint)
+        return urlunsplit((p.scheme, p.netloc, "/.well-known/agent-card.json", "", ""))
+
+    def stdio():
+        env = dict(os.environ)
+        env.update({k: str(v) for k, v in (a.get("env") or {}).items()})
+        cmd = [server] + [str(x) for x in (a.get("args") or [])]
+        try:
+            p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, env=env, text=True, bufsize=1)
+        except OSError as e:
+            sys.exit(f"a2a_call: start {server}: {e}")
+        timer = threading.Timer(wait, p.kill)
+        timer.start()
+        def send(msg):
+            p.stdin.write(json.dumps(msg) + "\n")
+            p.stdin.flush()
+        def read(rid):
+            # Skip lines that are not the answer to rid.
+            for line in p.stdout:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    m = json.loads(line)
+                except ValueError:
+                    continue
+                if m.get("id") == rid and "method" not in m:
+                    return m
+            sys.exit(f"a2a_call: {server} closed the connection (or took longer than {wait:g}s)")
+        try:
+            if op == "list":
+                send(request("agent/getCard", {}, 1))
+                return skills_of(rpc_result(read(1)))
+            send(request("message/send", send_params(), 1))
+            return from_send(rpc_result(read(1)))
+        finally:
+            timer.cancel()
+            try:
+                p.stdin.close()
+                p.wait(timeout=5)
+            except Exception:
+                p.kill()
+
+    def http():
+        headers = {k: str(v) for k, v in (a.get("headers") or {}).items()}
+        def fetch(method, target, body=None):
+            h, data = dict(headers), None
+            if body is not None:
+                h.setdefault("Content-Type", "application/json")
+                data = json.dumps(body).encode()
+            req = urllib.request.Request(target, data=data, headers=h, method=method)
+            try:
+                with urllib.request.urlopen(req, timeout=wait) as r:
+                    raw = r.read().decode("utf-8", "replace")
+            except urllib.error.HTTPError as e:
+                sys.exit(f"a2a_call: {target} answered {e.code}: {e.read().decode('utf-8', 'replace')[:300]}")
+            except urllib.error.URLError as e:
+                sys.exit(f"a2a_call: {target}: {e.reason}")
+            if not raw.strip():
+                sys.exit(f"a2a_call: {target} sent no answer")
+            try:
+                return json.loads(raw)
+            except ValueError:
+                sys.exit(f"a2a_call: {target} sent no answer")
+        if op == "list":
+            return skills_of(fetch("GET", card_url(url)))
+        return from_send(rpc_result(fetch("POST", url, request("message/send", send_params(), 1))))
+
+    print(json.dumps(stdio() if server else http()))

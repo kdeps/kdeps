@@ -51,6 +51,19 @@ func ServeMCPStdio(
 ) error {
 	debugEnter("ServeMCPStdio")
 	s := &Server{Workflow: workflow, Executor: executor}
+	return serveStdioLines(ctx, domain.DefaultMCPPath, in, out, s.mcpDispatch)
+}
+
+// serveStdioLines answers JSON-RPC on in and out, one message per line, until
+// in ends. path is the request path dispatch sees. A notification (no id)
+// gets no answer. --mcp and --a2a both use it.
+func serveStdioLines(
+	ctx context.Context,
+	path string,
+	in io.Reader,
+	out io.Writer,
+	dispatch func(*stdhttp.Request, rpcMessage) (any, *rpcError),
+) error {
 	var (
 		mu sync.Mutex
 		wg sync.WaitGroup
@@ -83,13 +96,13 @@ func ServeMCPStdio(
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			r, err := stdhttp.NewRequestWithContext(ctx, stdhttp.MethodPost, domain.DefaultMCPPath, nil)
+			r, err := stdhttp.NewRequestWithContext(ctx, stdhttp.MethodPost, path, nil)
 			if err != nil {
 				write(rpcReply{JSONRPC: "2.0", ID: msg.ID,
 					Error: &rpcError{Code: rpcInvalidRequest, Message: err.Error()}})
 				return
 			}
-			result, rpcErr := s.mcpDispatch(r, msg)
+			result, rpcErr := dispatch(r, msg)
 			write(rpcReply{JSONRPC: "2.0", ID: msg.ID, Result: result, Error: rpcErr})
 		}()
 	}

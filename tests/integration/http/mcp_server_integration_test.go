@@ -86,9 +86,9 @@ apiResponse:
 	assert.Contains(t, res["content"].([]any)[0].(map[string]any)["text"], "T-7")
 }
 
-// TestMCPStdio_CallRunsAParsedWorkflow serves the same workflow on JSON-RPC
-// lines, as kdeps run --mcp does, and calls the tool on the real engine.
-func TestMCPStdio_CallRunsAParsedWorkflow(t *testing.T) {
+// triageWorkflow is a one-route workflow whose reply echoes input('ticket').
+func triageWorkflow(t *testing.T) *domain.Workflow {
+	t.Helper()
 	t.Setenv("HOME", t.TempDir())
 	dir := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, "resources"), 0o750))
@@ -113,7 +113,13 @@ apiResponse:
 	require.NoError(t, err)
 	wf, err := yaml.NewParser(sv, expression.NewParser()).ParseWorkflow(filepath.Join(dir, "workflow.yaml"))
 	require.NoError(t, err)
+	return wf
+}
 
+// TestMCPStdio_CallRunsAParsedWorkflow serves the same workflow on JSON-RPC
+// lines, as kdeps run --mcp does, and calls the tool on the real engine.
+func TestMCPStdio_CallRunsAParsedWorkflow(t *testing.T) {
+	wf := triageWorkflow(t)
 	in := strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call",` +
 		`"params":{"name":"triage","arguments":{"ticket":"T-8"}}}` + "\n")
 	var out bytes.Buffer
@@ -124,4 +130,22 @@ apiResponse:
 	res, ok := m["result"].(map[string]any)
 	require.True(t, ok, "%v", m)
 	assert.Equal(t, map[string]any{"ticket": "T-8"}, res["structuredContent"])
+}
+
+// TestA2AStdio_SendRunsAParsedWorkflow serves the same workflow on JSON-RPC
+// lines, as kdeps run --a2a does, and message/send runs it on the real engine.
+func TestA2AStdio_SendRunsAParsedWorkflow(t *testing.T) {
+	wf := triageWorkflow(t)
+	in := strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"message/send","params":{"metadata":{"skill":"triage"},` +
+		`"message":{"role":"user","messageId":"m","parts":[{"kind":"data","data":{"ticket":"T-8"}}]}}}` + "\n")
+	var out bytes.Buffer
+	eng := engineAdapter{executor.NewEngine(context.Background(), slog.Default())}
+	require.NoError(t, httppkg.ServeA2AStdio(t.Context(), wf, eng, in, &out))
+	var m map[string]any
+	require.NoError(t, json.Unmarshal(out.Bytes(), &m), out.String())
+	res, ok := m["result"].(map[string]any)
+	require.True(t, ok, "%v", m)
+	part := res["parts"].([]any)[0].(map[string]any)
+	assert.Equal(t, "data", part["kind"])
+	assert.Equal(t, map[string]any{"ticket": "T-8"}, part["data"])
 }

@@ -1,6 +1,6 @@
 # Input sources
 
-A workflow gets input from an HTTP server (`apiServer:` under `deploy:`), one file, a terminal prompt, or listeners. A chat bot is a listener, and its reply is a connector call. `apiServer.mcp` and `apiServer.a2a` publish the POST routes to other agents, and the discovery cards need no API token. A listener starts one run for each event: a new line in a file or a named pipe, an item that a polled tool returns, a webhook POST, or a websocket message.
+A workflow gets input from an HTTP server (`apiServer:` under `deploy:`), one file, a terminal prompt, or listeners. A chat bot is a listener, and its reply is a connector call. `apiServer.mcp` and `apiServer.a2a` publish the POST routes to other agents, over HTTP or on stdin and stdout (`kdeps run --mcp` and `kdeps run --a2a`). The discovery cards need no API token. A listener starts one run for each event: a new line in a file or a named pipe, an item that a polled tool returns, a webhook POST, or a websocket message.
 
 ```yaml
 # workflow.yaml

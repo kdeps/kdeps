@@ -170,20 +170,21 @@ func mcpServerCard(r *stdhttp.Request, workflow *domain.Workflow) map[string]any
 // route, bearer auth with the API auth token.
 func a2aAgentCard(r *stdhttp.Request, workflow *domain.Workflow) map[string]any {
 	var skills []map[string]any
-	for _, t := range mcpTools(workflow) {
-		skills = append(skills, map[string]any{
-			"id": t.Name, "name": t.Name, "description": t.Description, "tags": []string{"kdeps"},
-		})
+	if workflow.Settings.APIServer != nil {
+		for _, t := range mcpTools(workflow) {
+			skills = append(skills, map[string]any{
+				"id": t.Name, "name": t.Name, "description": t.Description, "tags": []string{"kdeps"},
+			})
+		}
 	}
 	version := workflow.Metadata.Version
 	if version == "" {
 		version = "0.0.0"
 	}
-	return map[string]any{
+	card := map[string]any{
 		"protocolVersion":    a2aProtocolVersion,
 		"name":               workflow.Metadata.Name,
 		"description":        workflowDescription(workflow),
-		"url":                baseURL(r, workflow.Settings) + workflow.Settings.APIServer.A2A.PathOrDefault(),
 		"preferredTransport": "JSONRPC",
 		"version":            version,
 		"capabilities":       map[string]any{"streaming": false, "pushNotifications": false},
@@ -197,6 +198,21 @@ func a2aAgentCard(r *stdhttp.Request, workflow *domain.Workflow) map[string]any 
 		},
 		"security": []map[string][]string{{"bearer": {}}},
 	}
+	// Stdio has no host, so the card names no URL. HTTP cards keep one.
+	if r != nil && r.Host != "" {
+		card["url"] = baseURL(r, workflow.Settings) + a2aPath(workflow)
+	}
+	return card
+}
+
+// a2aPath is the JSON-RPC path, or /a2a when the workflow sets no apiServer.a2a
+// (kdeps run --a2a, which needs only POST routes).
+func a2aPath(workflow *domain.Workflow) string {
+	api := workflow.Settings.APIServer
+	if api == nil || api.A2A == nil {
+		return domain.DefaultA2APath
+	}
+	return api.A2A.PathOrDefault()
 }
 
 // HandleMCPServerCard serves the MCP server card with the CORS and cache
@@ -287,6 +303,9 @@ func (s *Server) a2aDispatch(r *stdhttp.Request, msg rpcMessage) (any, *rpcError
 	switch msg.Method {
 	case "message/send":
 		return s.a2aSend(r, msg.Params)
+	case "agent/getCard":
+		// Stdio has no well-known URL. HTTP clients still use the public card.
+		return a2aAgentCard(r, s.lockedWorkflow()), nil
 	case "message/stream", "tasks/resubscribe", "tasks/pushNotificationConfig/set",
 		"tasks/pushNotificationConfig/get", "tasks/pushNotificationConfig/list",
 		"tasks/pushNotificationConfig/delete", "agent/getAuthenticatedExtendedCard":

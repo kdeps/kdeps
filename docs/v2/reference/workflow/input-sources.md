@@ -15,7 +15,7 @@ This sets how a run gets its input. `interactive` is one of the three sources.
 | `file` | File content from stdin, env var, or configured path (single-shot) |
 | `interactive` | A terminal prompt: each line you type runs the workflow |
 | `apiServer.mcp`, `kdeps run --mcp` | MCP server: each POST route is a tool that an MCP client calls, over HTTP or stdin and stdout |
-| `apiServer.a2a` | A2A agent: each POST route is a skill. Another agent calls it with `message/send` |
+| `apiServer.a2a`, `kdeps run --a2a` | A2A agent: each POST route is a skill that another agent calls with `message/send`, over HTTP or stdin and stdout |
 | `listen:` | Listeners: one run for each new line in a file or a named pipe, each item a polled tool returns, each webhook POST, or each websocket message a rule emits |
 
 An HTTP server starts only when you set `apiServer:` under `settings:`. If you do not set `portNum`, it listens on port 16395. If you do not set `input:`, that server does not start. With no `apiServer`, no `webServer`, no file source and no `listen:`, `kdeps run` runs the workflow one time and stops.
@@ -111,6 +111,20 @@ deploy:
 | a failed run | a `task` with `status.state: failed` and the error text |
 | `message/stream`, push notifications | error `-32004` (not supported) |
 | `tasks/get`, `tasks/cancel` | error `-32001`: kdeps answers `message/send` directly and keeps no tasks |
+| `agent/getCard` | the agent card. Stdio clients use it; HTTP clients use the well-known card |
+
+The path is behind the API auth token, like the routes. A stopped workflow wakes on a message.
+
+An A2A client that starts its agents itself runs `kdeps run --a2a`. kdeps then reads JSON-RPC on stdin and writes the answers on stdout, one per line, with the same skills. It opens no port and needs no `apiServer.a2a` and no auth token: only the process that started kdeps can write to its stdin. All other output goes to stderr. `agent/getCard` returns the agent card.
+
+```json
+{
+  "command": "kdeps",
+  "args": ["run", "/path/to/triage/workflow.yaml", "--a2a"]
+}
+```
+
+A workflow calls another A2A agent with the [`a2a` component](/reference/resources/connectors#a2a) or a chat tool [`a2a:`](/workflow/tools#external-a2a-skills) block. The tool arguments are the message's data part, so the remote run sees them as its body.
 
 ## File source
 

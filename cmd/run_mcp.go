@@ -19,8 +19,10 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -31,13 +33,15 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 )
 
-// mcpOut is the stdout that --mcp keeps for MCP messages (test-replaceable).
+// mcpOut is the stdout that --mcp and --a2a keep for protocol messages
+// (test-replaceable).
 //
-//nolint:gochecknoglobals // set once per kdeps run --mcp
+//nolint:gochecknoglobals // set once per kdeps run --mcp or --a2a
 var mcpOut = os.Stdout
 
-// reserveStdoutForMCP keeps stdout for MCP messages: everything else kdeps
-// prints to os.Stdout goes to stderr. It returns the func that undoes it.
+// reserveStdoutForMCP keeps stdout for protocol messages (--mcp and --a2a):
+// everything else kdeps prints to os.Stdout goes to stderr. It returns the
+// func that undoes it.
 func reserveStdoutForMCP() func() {
 	kdeps_debug.Log("enter: reserveStdoutForMCP")
 	orig := os.Stdout
@@ -58,6 +62,19 @@ func runMCPStdio(cmd *cobra.Command, workflow *domain.Workflow, debugMode bool) 
 	if !hasPostRoute(workflow) {
 		return errNoMCPTool
 	}
+	return serveRoutesOnStdio(cmd, workflow, debugMode, "MCP", "tool", http.ServeMCPStdio)
+}
+
+// serveRoutesOnStdio starts the workflow engine and answers on stdin and stdout.
+// label and noun are the progress line ("MCP"/"tool", "A2A"/"skill").
+func serveRoutesOnStdio(
+	cmd *cobra.Command,
+	workflow *domain.Workflow,
+	debugMode bool,
+	label, noun string,
+	serve func(context.Context, *domain.Workflow, http.WorkflowExecutor, io.Reader, io.Writer) error,
+) error {
+	kdeps_debug.Log("enter: serveRoutesOnStdio")
 	if setupErr := setupEnvironmentStep(cmd.Context(), workflow); setupErr != nil {
 		return setupErr
 	}
@@ -65,9 +82,8 @@ func runMCPStdio(cmd *cobra.Command, workflow *domain.Workflow, debugMode bool) 
 		return llmErr
 	}
 	eng := setupEngine(workflow, debugMode)
-	fmt.Fprintln(os.Stderr, "  ✓ MCP on stdin and stdout: one tool per POST route")
-	return http.ServeMCPStdio(processParent(cmd.Context()), workflow, &RequestContextAdapter{Engine: eng},
-		os.Stdin, mcpOut)
+	fmt.Fprintf(os.Stderr, "  ✓ %s on stdin and stdout: one %s per POST route\n", label, noun)
+	return serve(processParent(cmd.Context()), workflow, &RequestContextAdapter{Engine: eng}, os.Stdin, mcpOut)
 }
 
 func hasPostRoute(workflow *domain.Workflow) bool {

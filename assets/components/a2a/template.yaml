@@ -1,0 +1,6 @@
+version: 1.0.0
+kdeps: ">=3.17.0"
+# kdeps installs these with this component: its schema and the kdeps API tool it calls
+requires:
+  schemas/v1: any
+  tools/a2a_call: any

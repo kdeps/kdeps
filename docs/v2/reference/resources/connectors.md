@@ -58,6 +58,7 @@ In the agent loop, a connector tool with no token is not offered to the model.
 | `discord_post` | POST | same as `discord_get` | T1 (workspace-write) | send messages and reactions |
 | `whatsapp_post` | POST | `WHATSAPP_ACCESS_TOKEN`, vault `whatsapp_access_token` | T1 (workspace-write) | send messages |
 | `mcp` | MCP `tools/call` | the server's own (`env:` or `headers:`) | T1 (workspace-write) | any tool of an MCP server, local or remote |
+| `a2a` | A2A `message/send` | the agent's own (`env:` or `headers:`) | T1 (workspace-write) | any skill of an A2A agent, local or remote |
 
 The tool tier comes from `assets/policy/permission.yaml`. A `T1` tool needs the `workspace-write` permission mode or higher. In the agent loop, a person approves each `T2` call; a run with no one to ask refuses it. A workflow step that names the component runs it without approval.
 
@@ -259,6 +260,31 @@ component:
 </div>
 
 The output is `{"text": "...", "structured": {...}}`: the tool's text, and its `structuredContent` when the server sends one. `operation: list` returns the server's tools with their input schemas. A tool error fails the step. A chat tool with [`mcp:`](/workflow/tools#external-mcp-tools) makes the same call when the model asks for it.
+
+## A2A
+
+`a2a` calls one skill of an A2A agent (protocol 0.3.0) as a workflow step. Set `server` to start a local agent for the call, or `url` for a remote one. The arguments are one data part of `message/send`, so the remote run sees them as its body.
+
+<div v-pre>
+
+```yaml
+# resources/triage.yaml
+actionId: triage
+name: Ask the triage agent
+component:
+  name: a2a
+  with:
+    server: kdeps                                  # kdeps starts it for the call and stops it after
+    args: ["run", "triage/workflow.yaml", "--a2a"]
+    skill: triage
+    arguments: {ticket: "{{ input('ticket') }}"}
+    message: "{{ input('note') }}"
+# a remote agent: url: https://agent.example/a2a, headers: {Authorization: "Bearer {{ secret('a2a_token') }}"}
+```
+
+</div>
+
+The output is `{"text": "...", "structured": {...}}`: text parts joined, and the data part when the agent sends one. `operation: list` returns the agent's skills (`id`, `name`, `description`, `tags`). Over HTTP, list reads `/.well-known/agent-card.json` on the same origin. Over stdio, list calls `agent/getCard`. A failed task fails the step. A chat tool with [`a2a:`](/workflow/tools#external-a2a-skills) makes the same call when the model asks for it. The tool's name is the skill name.
 
 ## Add a connector
 

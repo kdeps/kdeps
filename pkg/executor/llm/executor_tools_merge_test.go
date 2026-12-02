@@ -249,6 +249,11 @@ func TestHasDirectlyExecutableTools_WithExecute(t *testing.T) {
 	assert.True(t, hasDirectlyExecutableTools(tools))
 }
 
+func TestHasDirectlyExecutableTools_A2A(t *testing.T) {
+	tools := []domain.Tool{{Name: "t", A2A: &domain.A2AConfig{Server: "kdeps"}}}
+	assert.True(t, hasDirectlyExecutableTools(tools))
+}
+
 func TestHasDirectlyExecutableTools_Mixed(t *testing.T) {
 	tools := []domain.Tool{
 		{Name: "script-only", Script: "foo"},

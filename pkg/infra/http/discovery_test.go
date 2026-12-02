@@ -153,6 +153,11 @@ func TestA2A_MessageSend(t *testing.T) {
 	}
 	m = a2a(t, s, `{"jsonrpc":"2.0","id":4,"method":"message/send","params":{}}`)
 	assert.InDelta(t, -32602, m["error"].(map[string]any)["code"], 0)
+
+	m = a2a(t, s, `{"jsonrpc":"2.0","id":5,"method":"agent/getCard"}`)
+	card := m["result"].(map[string]any)
+	assert.Equal(t, "0.3.0", card["protocolVersion"])
+	assert.Equal(t, "triage", card["skills"].([]any)[0].(map[string]any)["id"])
 }
 
 func TestA2A_SkillChoice(t *testing.T) {
