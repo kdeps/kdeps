@@ -1,6 +1,6 @@
 # Agent loop
 
-The agent loop is a workflow `chat` with [`loop:`](/reference/resources/llm#agent-loop). It calls tools over many rounds until the model gives a final answer.
+The agent loop is a workflow `chat` with [`loop:`](/reference/resources/llm#agent-loop). How many tool rounds it takes depends on the task. A one-step task ends after that action. A larger task keeps iterating. Each round adds what happened to the context, and the task at hand stays with that context. After many tool rounds, the model says `OK: everything is done`. kdeps marks the job and every task finished, and then the next resource runs.
 
 ```text
 input -> chat (loop:) -> tool rounds -> answer -> next resource

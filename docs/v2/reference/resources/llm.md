@@ -508,6 +508,7 @@ request -> chat (loop) -> tool rounds -> reply -> next resource
 ```
 
 - The output has the plain chat shape: the reply is at `get('id').message.content`. Judges under `guardrails` review it as usual.
+- How many tool rounds a turn takes depends on the task. A one-step task ends after that action. A larger task keeps going. Each round adds what happened to the context, and the task at hand stays in front of that context. After 8 tool rounds, the loop waits for a done signal before the next resource runs. The model ends with a line that is exactly `OK: everything is done`, or a line that is only `OK`. kdeps then marks the job and every task finished. A reply without that signal gets `nudge-done-signal` (twice) and then one tool-free request. If the signal is still missing, the reply says the job is not finished.
 - File tools stay inside the workspace: the working directory of `kdeps run`, or `KDEPS_WORKSPACE_ROOT`. A path outside it fails, since a workflow has no terminal to approve it.
 - With the `interactive` input source, each line of the prompt is one request to this chat. See [Input sources](/reference/workflow/input-sources#interactive-source).
 - An unknown tool name fails the resource and lists the built-in tools.
@@ -594,6 +595,7 @@ kdeps does not always accept a text answer that ends the tool loop:
 - A failed call that the model reports as done gets `nudge-unresolved-failure`.
 - A limit that the model invents ("I can't access the files") gets `nudge-self-limit`.
 - An action that the model claims with no tool call gets `nudge-unbacked-claim`.
+- After 8 tool rounds, a text answer with no done signal gets `nudge-done-signal`. The signal is a line `OK: everything is done` (or a line that is only `OK`). kdeps marks the job and every task finished, then the workflow runs the next resource. A shorter task ends on its answer.
 
 Each nudge occurs a maximum of `maxOccurrences` times (from its harness entry). The model then answers again.
 

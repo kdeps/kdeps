@@ -21,7 +21,7 @@ disabled: true
 
 ## Occurrence caps on standalone harness text
 
-Every corrective nudge is a standalone harness entry: `nudge-action`, `nudge-fake-tool-response`, `nudge-sandbox-hallucination`, `nudge-unbacked-claim`, `nudge-unresolved-failure`, `nudge-edit-unchanged`, `nudge-continue`, `nudge-self-limit`, and the praise text `tool-call-early-praise`. `maxOccurrences:` caps how often an entry fires. Past the cap, the loop falls back to accepting the reply, flagging it, or failing the task:
+Every corrective nudge is a standalone harness entry: `nudge-action`, `nudge-fake-tool-response`, `nudge-sandbox-hallucination`, `nudge-unbacked-claim`, `nudge-unresolved-failure`, `nudge-edit-unchanged`, `nudge-continue`, `nudge-done-signal`, `nudge-self-limit`, and the praise text `tool-call-early-praise`. `maxOccurrences:` caps how often an entry fires. Past the cap, the loop falls back to accepting the reply, flagging it, or failing the task:
 
 ```yaml
 # harness/nudge-self-limit.yaml (built-in default -- shown for reference)
