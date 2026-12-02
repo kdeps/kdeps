@@ -117,6 +117,11 @@ func httpEnvFields(
 		mk("AUTH_TOKEN", "", true, auth.Token),
 		mk("AUTH_KEY", "", false, auth.Key),
 		mk("AUTH_VALUE", "", true, auth.Value),
+		mk("AUTH_TOKEN_URL", "", false, auth.TokenURL),
+		mk("AUTH_CLIENT_ID", "", false, auth.ClientID),
+		mk("AUTH_CLIENT_SECRET", "", true, auth.ClientSecret),
+		mk("AUTH_REFRESH_TOKEN", "", true, auth.RefreshToken),
+		mk("AUTH_SCOPES", "", false, strings.Join(auth.Scopes, ",")),
 	}
 }
 
@@ -187,7 +192,8 @@ func overlaySearch(cfg *Config, rest, val string) {
 //
 //nolint:gochecknoglobals // static lookup
 var httpFields = []string{
-	"AUTH_USERNAME", "AUTH_PASSWORD", "AUTH_TOKEN", "AUTH_TYPE", "AUTH_VALUE", "AUTH_KEY", "PROXY",
+	"AUTH_REFRESH_TOKEN", "AUTH_CLIENT_SECRET", "AUTH_TOKEN_URL", "AUTH_CLIENT_ID",
+	"AUTH_USERNAME", "AUTH_PASSWORD", "AUTH_SCOPES", "AUTH_TOKEN", "AUTH_TYPE", "AUTH_VALUE", "AUTH_KEY", "PROXY",
 }
 
 func overlayHTTP(cfg *Config, rest, val string) {
@@ -224,5 +230,15 @@ func setHTTPAuthField(auth *HTTPAuthConfig, field, val string) {
 		auth.Key = val
 	case "AUTH_VALUE":
 		auth.Value = val
+	case "AUTH_TOKEN_URL":
+		auth.TokenURL = val
+	case "AUTH_CLIENT_ID":
+		auth.ClientID = val
+	case "AUTH_CLIENT_SECRET":
+		auth.ClientSecret = val
+	case "AUTH_REFRESH_TOKEN":
+		auth.RefreshToken = val
+	case "AUTH_SCOPES":
+		auth.Scopes = strings.FieldsFunc(val, func(r rune) bool { return r == ',' || r == ' ' })
 	}
 }

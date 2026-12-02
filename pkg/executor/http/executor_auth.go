@@ -20,12 +20,14 @@ package http
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"strings"
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/oauth"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
 
@@ -69,10 +71,9 @@ func (e *Executor) handleAuth(
 		headers[key] = value
 
 	case "oauth2":
-		// OAuth2 would require more complex implementation
-		token, err := e.evaluateStringOrLiteral(evaluator, ctx, auth.Token)
+		token, err := e.oauth2Token(auth, evaluator, ctx)
 		if err != nil {
-			return nil, fmt.Errorf("failed to evaluate OAuth2 token: %w", err)
+			return nil, err
 		}
 		headers["Authorization"] = "Bearer " + token
 
@@ -81,4 +82,41 @@ func (e *Executor) handleAuth(
 	}
 
 	return headers, nil
+}
+
+// oauth2Token returns the token of an oauth2 connection: from its token
+// endpoint when tokenUrl is set (cached, and new when it expires), else the
+// fixed token.
+func (e *Executor) oauth2Token(
+	auth *kdepsconfig.HTTPAuthConfig,
+	evaluator *expression.Evaluator,
+	ctx *executor.ExecutionContext,
+) (string, error) {
+	if auth.TokenURL == "" {
+		token, err := e.evaluateStringOrLiteral(evaluator, ctx, auth.Token)
+		if err != nil {
+			return "", fmt.Errorf("failed to evaluate OAuth2 token: %w", err)
+		}
+		return token, nil
+	}
+	g := oauth.Grant{TokenURL: auth.TokenURL, Scopes: auth.Scopes}
+	for _, f := range []struct {
+		src string
+		dst *string
+	}{{auth.ClientID, &g.ClientID}, {auth.ClientSecret, &g.ClientSecret}, {auth.RefreshToken, &g.RefreshToken}} {
+		v, err := e.evaluateStringOrLiteral(evaluator, ctx, f.src)
+		if err != nil {
+			return "", fmt.Errorf("failed to evaluate OAuth2 grant: %w", err)
+		}
+		*f.dst = v
+	}
+	parent := ctx.Ctx
+	if parent == nil {
+		return "", errors.New("oauth2: the run has no context")
+	}
+	token, err := oauth.Token(parent, nil, g)
+	if err != nil {
+		return "", fmt.Errorf("oauth2 token: %w", err)
+	}
+	return token, nil
 }

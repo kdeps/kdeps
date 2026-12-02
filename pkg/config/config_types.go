@@ -204,6 +204,14 @@ type HTTPAuthConfig struct {
 	Token    string `yaml:"token,omitempty"`
 	Key      string `yaml:"key,omitempty"`   // header name for api_key
 	Value    string `yaml:"value,omitempty"` // header value for api_key
+	// oauth2 with tokenUrl: kdeps gets the token from the token endpoint and
+	// gets a new one when it expires. Without refreshToken it uses the
+	// client_credentials grant. Without tokenUrl, oauth2 sends token as is.
+	TokenURL     string   `yaml:"tokenUrl,omitempty"`
+	ClientID     string   `yaml:"clientId,omitempty"`
+	ClientSecret string   `yaml:"clientSecret,omitempty"`
+	RefreshToken string   `yaml:"refreshToken,omitempty"`
+	Scopes       []string `yaml:"scopes,omitempty"`
 }
 
 // HTTPConnectionConfig holds auth and proxy settings for a named HTTP connection.

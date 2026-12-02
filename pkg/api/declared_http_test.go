@@ -21,6 +21,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -142,4 +143,38 @@ func TestHTTPToolSpec_OptionalEnv(t *testing.T) {
 		t,
 		(&HTTPToolSpec{Method: "POST", URL: "https://x", Files: map[string]string{"f": "{{.args.f"}}).Validate(),
 	)
+}
+
+func TestDeclaredHTTPTool_OAuth2RefreshesAfter401(t *testing.T) {
+	var tokens, calls int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			tokens++
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = fmt.Fprintf(w, `{"access_token":"t%d","token_type":"Bearer","expires_in":3600}`, tokens)
+			return
+		}
+		calls++
+		if r.Header.Get("Authorization") != "Bearer t2" { // the first token was revoked
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	}))
+	defer srv.Close()
+	spec := &HTTPToolSpec{
+		Method: "GET", URL: srv.URL + "/api",
+		OAuth2: &HTTPToolOAuth2{
+			TokenURL: srv.URL + "/token", ClientID: "{{.env.ID}}", ClientSecret: "{{.env.SECRET}}",
+		},
+	}
+	require.NoError(t, spec.Validate())
+	out, err := callDeclaredHTTPTool(t.Context(), "api_get", spec, nil, map[string]string{"ID": "id", "SECRET": "s"})
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"ok":true}`, out)
+	assert.Equal(t, 2, tokens, "a new token after the 401")
+	assert.Equal(t, 2, calls, "the call is sent once more, not more")
+
+	bad := &HTTPToolSpec{Method: "GET", URL: "http://x", OAuth2: &HTTPToolOAuth2{TokenURL: "http://t"}}
+	require.ErrorContains(t, bad.Validate(), "oauth2 needs tokenUrl and clientId")
 }

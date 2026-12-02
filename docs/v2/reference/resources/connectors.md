@@ -268,3 +268,28 @@ A connector is two YAML files and no Go code:
 2. `assets/components/<name>/component.yaml` - calls `http://kdeps.api/apis/tools.kdeps.io/v1/tools/<name>/call`.
 
 Give the tool a tier in `assets/policy/permission.yaml`: `T0` for reads, `T1` for writes.
+
+A service with OAuth 2.0 tokens that expire uses `oauth2:` in place of an `Authorization` header. kdeps gets the token from `tokenUrl`, caches it, and gets a new one when it expires or when the API answers `401`.
+
+<div v-pre>
+
+```yaml
+# assets/tools/service_get.yaml
+http:
+  env:
+    ID: [SERVICE_CLIENT_ID, "secret:service_client_id"]
+    SECRET: [SERVICE_CLIENT_SECRET, "secret:service_client_secret"]
+    REFRESH: [SERVICE_REFRESH_TOKEN, "secret:service_refresh_token", ""]   # optional
+  method: GET
+  url: 'https://api.service.example/{{.args.path}}'
+  oauth2:
+    tokenUrl: https://auth.service.example/oauth/token
+    clientId: '{{.env.ID}}'
+    clientSecret: '{{.env.SECRET}}'
+    refreshToken: '{{.env.REFRESH}}'   # empty: client_credentials grant
+    scopes: [read]
+```
+
+</div>
+
+kdeps keeps the tokens in the process only. When a service rotates the refresh token, kdeps uses the new one until it stops; after a restart it starts again from the refresh token in `env:`.
