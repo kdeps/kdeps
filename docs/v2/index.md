@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: kdeps
-  text: Serverless AI agents
-  tagline: "Lambda-style AI agents on your own hardware. One workflow.yaml runs once per event, offline, and ships as an API, a binary, an image, or an ISO."
+  text: Declarative AI workflow orchestration
+  tagline: "In YAML, on your own hardware. A workflow.yaml becomes a self-hosted agent with deterministic steps. Serve it as an API, a webhook, a bot or an MCP server, and run it offline."
   announcement: Your AI on a USB stick
   announcementLink: /reference/deploy/cli#kdeps-bundle-prepackage
   actions:

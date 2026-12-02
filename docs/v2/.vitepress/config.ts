@@ -112,7 +112,7 @@ const readingPath: [string, string, string][] = [
 
 export default defineConfig({
   title: 'kdeps',
-  description: 'Serverless AI agents: Lambda-style AI agents on your own hardware. One workflow.yaml runs once per event, offline.',
+  description: 'Declarative AI workflow orchestration in YAML, on your own hardware: deterministic steps, served as an API, bot or MCP server, even offline.',
 
   appearance: 'force-dark',
 
@@ -127,7 +127,7 @@ export default defineConfig({
     ['meta', { name: 'og:type', content: 'website' }],
     ['meta', { name: 'og:site_name', content: 'kdeps Documentation' }],
     ['meta', { name: 'og:title', content: 'kdeps - Serverless AI agents' }],
-    ['meta', { name: 'og:description', content: 'Serverless AI agents: Lambda-style AI agents on your own hardware. One workflow.yaml runs once per event, offline.' }],
+    ['meta', { name: 'og:description', content: 'Declarative AI workflow orchestration in YAML, on your own hardware: deterministic steps, served as an API, bot or MCP server, even offline.' }],
   ],
 
   transformPageData(pageData) {
