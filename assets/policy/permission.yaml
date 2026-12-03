@@ -1,4 +1,4 @@
-version: 1.4.8
+version: 1.4.9
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -65,6 +65,7 @@ tools:
   google_cache_create: T1
   google_cache_delete: T1
   stripe_post: T2         # can charge, refund and move money
+  computer_use: T2        # controls the real mouse and keyboard of the machine
 # Workflow stages. Every run checks each stage's primary kind against these
 # tiers before the stage runs, so an operator's KDEPS_PERMISSION_MODE also
 # limits workflows. A kind not listed uses default.

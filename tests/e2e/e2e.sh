@@ -177,6 +177,7 @@ scenario test_listen_ttl.sh
 scenario test_otel_traces.sh
 scenario test_oauth2_refresh.sh
 scenario test_features_browser.sh
+scenario test_features_computer_use.sh
 scenario test_assets.sh
 scenario test_asset_profiles.sh
 scenario test_asset_sets.sh

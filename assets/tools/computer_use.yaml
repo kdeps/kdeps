@@ -1,0 +1,150 @@
+version: 1.0.0
+category: system
+aliases: [agent_s, computer, desktop_agent, gui_agent]  # other names a model may call it by; the model is shown only this tool's name
+description: 'Do a task on this computer''s screen with Agent S (gui-agents): it looks at a screenshot, picks the next click, type, scroll or hotkey with a vision model, grounds it to screen coordinates with a grounding model (UI-TARS-1.5), runs it, and repeats until the task is done. Works in any desktop or web app. Use browser for a page whose selectors you know.'
+constraints: 'Controls the real mouse and keyboard of the machine kdeps runs on. Needs a display (on Linux servers, run under Xvfb) and, on macOS, Screen Recording and Accessibility permission for the process. Python 3.12 or older (the kdeps default). The first call installs gui-agents (about 1 GB). Stops after maxSteps (default 15).'
+outputFormat: 'JSON: success, finished (true when the agent called done), failed (true when it called fail), steps ([{step, plan (the planning model''s reply), action (the agent call, e.g. agent.click(...)), code (the pyautogui code kdeps ran)}]), screen ({width, height})'
+seeAlso: browser
+parameters:
+  task:
+    type: string
+    required: true
+    description: What to do on the screen, in plain words, e.g. "Open the Calculator app and compute 12 * 7".
+  provider:
+    type: string
+    description: 'Provider of the planning model: open_router (default), openai, anthropic, gemini, azure or vllm.'
+  model:
+    type: string
+    description: 'Planning model id, a vision model. Default: google/gemini-3.8-flash.'
+  modelUrl:
+    type: string
+    description: 'Endpoint of the planning model. Default: https://openrouter.ai/api/v1 for open_router; the provider default otherwise.'
+  apiKey:
+    type: string
+    description: 'Key of the planning model. Default: the provider''s environment variable, e.g. OPENROUTER_API_KEY.'
+  groundProvider:
+    type: string
+    description: 'Provider of the grounding model: open_router (default), huggingface or vllm.'
+  groundModel:
+    type: string
+    description: 'Grounding model id. Default: bytedance/ui-tars-1.5-7b.'
+  groundUrl:
+    type: string
+    description: 'Endpoint of the grounding model. Default: https://openrouter.ai/api/v1.'
+  groundApiKey:
+    type: string
+    description: 'Key of the grounding model. Default: apiKey, then OPENROUTER_API_KEY.'
+  groundingWidth:
+    type: integer
+    description: 'Width of the grounding model''s coordinate space. Default: 1920 (UI-TARS-1.5-7B). Use 1000 for UI-TARS-72B.'
+  groundingHeight:
+    type: integer
+    description: 'Height of the grounding model''s coordinate space. Default: 1080 (UI-TARS-1.5-7B). Use 1000 for UI-TARS-72B.'
+  maxSteps:
+    type: integer
+    description: 'Most steps before the tool stops. Default: 15.'
+  reflection:
+    type: boolean
+    description: 'Let a reflection call review each step. Default: true.'
+  outputDir:
+    type: string
+    description: 'Folder for one screenshot per step (step-01.png, ...). Default: no screenshots are kept.'
+python:
+  timeout: 1800s
+  packages: [gui-agents]
+  script: |
+    # Runs Agent S3 on this machine's screen until done, fail or maxSteps.
+    import io, json, os, sys, time
+
+    args = json.loads(sys.argv[1])
+
+    def arg(name, default=""):
+        v = args.get(name)
+        return default if v in (None, "") else v
+
+    def flag(name, default):
+        v = args.get(name)
+        if isinstance(v, bool):
+            return v
+        if v in (None, ""):
+            return default
+        return str(v).lower() == "true"
+
+    task = str(arg("task"))
+    if not task:
+        sys.exit("computer_use: task is required")
+    provider = str(arg("provider", "open_router"))
+    ground_provider = str(arg("groundProvider", "open_router"))
+    router = "https://openrouter.ai/api/v1"
+    api_key = str(arg("apiKey"))
+    engine = {
+        "engine_type": provider,
+        "model": str(arg("model", "google/gemini-3.8-flash")),
+        "base_url": str(arg("modelUrl", router if provider == "open_router" else "")),
+        "api_key": api_key,
+    }
+    ground = {
+        "engine_type": ground_provider,
+        "model": str(arg("groundModel", "bytedance/ui-tars-1.5-7b")),
+        "base_url": str(arg("groundUrl", router)),
+        "api_key": str(arg("groundApiKey", api_key or os.environ.get("OPENROUTER_API_KEY", ""))),
+        "grounding_width": int(arg("groundingWidth", 1920)),
+        "grounding_height": int(arg("groundingHeight", 1080)),
+    }
+    max_steps = int(arg("maxSteps", 15))
+    out_dir = str(arg("outputDir"))
+    platform = {"darwin": "darwin", "win32": "windows"}.get(sys.platform, "linux")
+
+    # Agent S prints its progress; stdout carries only the JSON result.
+    result_out, sys.stdout = sys.stdout, sys.stderr
+
+    import pyautogui
+    from PIL import Image
+    from gui_agents.s3.agents.agent_s import AgentS3
+    from gui_agents.s3.agents.grounding import OSWorldACI
+
+    screen_w, screen_h = pyautogui.size()
+    # The screenshot the models see is at most 2400 pixels on each side.
+    scale = min(2400 / screen_w, 2400 / screen_h, 1)
+    shot_w, shot_h = int(screen_w * scale), int(screen_h * scale)
+
+    aci = OSWorldACI(env=None, platform=platform, engine_params_for_generation=engine,
+                     engine_params_for_grounding=ground, width=screen_w, height=screen_h)
+    agent = AgentS3(engine, aci, platform=platform, max_trajectory_length=8,
+                    enable_reflection=flag("reflection", True))
+    agent.reset()
+
+    def screenshot():
+        try:
+            return pyautogui.screenshot().resize((shot_w, shot_h), Image.LANCZOS)
+        except Exception as e:
+            sys.exit("computer_use: cannot take a screenshot (%s). On macOS, give the process "
+                     "Screen Recording and Accessibility permission. On Linux, set DISPLAY "
+                     "(run under Xvfb on a server)." % e)
+
+    steps, finished, failed = [], False, False
+    for n in range(1, max_steps + 1):
+        shot = screenshot()
+        buf = io.BytesIO()
+        shot.save(buf, format="PNG")
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+            with open(os.path.join(out_dir, "step-%02d.png" % n), "wb") as f:
+                f.write(buf.getvalue())
+        info, code = agent.predict(instruction=task, observation={"screenshot": buf.getvalue()})
+        code = (code[0] if code else "").strip()
+        steps.append({"step": n, "plan": str(info.get("plan", "")),
+                      "action": str(info.get("plan_code", "")), "code": code})
+        if code == "DONE":
+            finished = True
+            break
+        if code == "FAIL":
+            failed = True
+            break
+        if code:
+            exec(code)
+        time.sleep(1.0)
+
+    result_out.write(json.dumps({"success": True, "finished": finished, "failed": failed,
+                                 "steps": steps, "screen": {"width": screen_w, "height": screen_h}}))
+    result_out.write("\n")

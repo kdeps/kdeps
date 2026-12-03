@@ -20,3 +20,4 @@ component:
 - [Browser component reference](/reference/resources/browser) - every step, input and output field, and the page watch
 - [Listeners](/workflow/input-sources) - `browser_cdp` starts a run for each tab change in a running Chrome
 - [Web scraper](/workflow/resources/web-scraper) - page text with no browser
+- [Computer use](/workflow/resources/computer-use) - a task in plain words on any app, with Agent S

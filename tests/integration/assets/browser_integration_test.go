@@ -64,6 +64,53 @@ func TestBrowser_ComponentMatchesTool(t *testing.T) {
 	assert.Equal(t, params, inputs, "the component has one input per tool parameter")
 }
 
+// The computer_use component sends exactly the computer_use tool's
+// parameters, and the tool runs Agent S from the gui-agents package.
+func TestComputerUse_ComponentMatchesTool(t *testing.T) {
+	var tool struct {
+		api.DeclaredSpec `yaml:",inline"`
+
+		Parameters map[string]any `yaml:"parameters"`
+	}
+	require.NoError(t, yaml.Unmarshal(readAsset(t, "tools", "computer_use.yaml"), &tool))
+	require.NotNil(t, tool.Python)
+	require.NoError(t, tool.Python.Validate())
+	assert.Equal(t, []string{"gui-agents"}, tool.Python.Packages)
+	assert.Contains(t, tool.Python.Script, "AgentS3", "the tool runs Agent S3")
+
+	var comp struct {
+		Interface struct {
+			Inputs []struct {
+				Name     string `yaml:"name"`
+				Required bool   `yaml:"required"`
+			} `yaml:"inputs"`
+		} `yaml:"interface"`
+		Resources []struct {
+			HTTPClient struct {
+				URL  string         `yaml:"url"`
+				Data map[string]any `yaml:"data"`
+			} `yaml:"httpClient"`
+		} `yaml:"resources"`
+	}
+	require.NoError(t, yaml.Unmarshal(readAsset(t, "components", "computer_use", "component.yaml"), &comp))
+	require.Len(t, comp.Resources, 1)
+	call := comp.Resources[0].HTTPClient
+	assert.Equal(t, "http://kdeps.api/apis/tools.kdeps.io/v1/tools/computer_use/call", call.URL)
+
+	params := keys(tool.Parameters)
+	assert.Equal(t, params, keys(call.Data), "the component sends every tool parameter")
+	var inputs, required []string
+	for _, in := range comp.Interface.Inputs {
+		inputs = append(inputs, in.Name)
+		if in.Required {
+			required = append(required, in.Name)
+		}
+	}
+	sort.Strings(inputs)
+	assert.Equal(t, params, inputs, "the component has one input per tool parameter")
+	assert.Equal(t, []string{"task"}, required)
+}
+
 // The browser_cdp listener opens through browser_cdp_open and keeps page
 // targets only.
 func TestBrowserCDP_ListenerUsesTheOpenTool(t *testing.T) {
