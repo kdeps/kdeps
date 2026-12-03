@@ -1,0 +1,88 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: computer_use
+  description: Do a task on this computer's screen with Agent S through the kdeps API
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: task
+      type: string
+      required: true
+      description: "What to do on the screen, in plain words"
+    - name: provider
+      type: string
+      default: open_router
+      description: "Planning model provider: open_router, openai, anthropic, gemini, azure or vllm"
+    - name: model
+      type: string
+      default: google/gemini-3.8-flash
+      description: "Planning model id, a vision model"
+    - name: modelUrl
+      type: string
+      description: "Planning model endpoint. Default https://openrouter.ai/api/v1 for open_router"
+    - name: apiKey
+      type: string
+      description: "Planning model key. Default the provider's environment variable, e.g. OPENROUTER_API_KEY"
+    - name: groundProvider
+      type: string
+      default: open_router
+      description: "Grounding model provider: open_router, huggingface or vllm"
+    - name: groundModel
+      type: string
+      default: bytedance/ui-tars-1.5-7b
+      description: "Grounding model id"
+    - name: groundUrl
+      type: string
+      default: https://openrouter.ai/api/v1
+      description: "Grounding model endpoint"
+    - name: groundApiKey
+      type: string
+      description: "Grounding model key. Default apiKey, then OPENROUTER_API_KEY"
+    - name: groundingWidth
+      type: integer
+      default: 1920
+      description: "Width of the grounding model's coordinate space (1000 for UI-TARS-72B)"
+    - name: groundingHeight
+      type: integer
+      default: 1080
+      description: "Height of the grounding model's coordinate space (1000 for UI-TARS-72B)"
+    - name: maxSteps
+      type: integer
+      default: 15
+      description: "Most steps before the component stops"
+    - name: reflection
+      type: boolean
+      default: true
+      description: "Let a reflection call review each step"
+    - name: outputDir
+      type: string
+      description: "Folder for one screenshot per step"
+  # The tool returns {success, finished, failed, steps, screen}.
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Computer use
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/computer_use/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 1800s  # hard stop for the whole task; maxSteps usually ends it first
+      data:
+        task: "{{ get('computer_use.task') }}"
+        provider: "{{ get('computer_use.provider') }}"
+        model: "{{ get('computer_use.model') }}"
+        modelUrl: "{{ get('computer_use.modelUrl') }}"
+        apiKey: "{{ get('computer_use.apiKey') }}"
+        groundProvider: "{{ get('computer_use.groundProvider') }}"
+        groundModel: "{{ get('computer_use.groundModel') }}"
+        groundUrl: "{{ get('computer_use.groundUrl') }}"
+        groundApiKey: "{{ get('computer_use.groundApiKey') }}"
+        groundingWidth: "{{ get('computer_use.groundingWidth') }}"
+        groundingHeight: "{{ get('computer_use.groundingHeight') }}"
+        maxSteps: "{{ get('computer_use.maxSteps') }}"
+        reflection: "{{ get('computer_use.reflection') }}"
+        outputDir: "{{ get('computer_use.outputDir') }}"
