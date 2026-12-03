@@ -646,7 +646,7 @@ export default defineConfig({
 
   markdown: {
     theme: {
-      light: 'vitesse-dark',
+      light: 'vitesse-light',
       dark: 'vitesse-dark'
     },
     lineNumbers: true,
@@ -660,8 +660,10 @@ export default defineConfig({
     config: (md) => {
       md.use(d2, {
         layout: Layout.ELK,
-        theme: Theme.DARK_MUAVE,
-        darkTheme: Theme.DARK_MUAVE,
+        // One light SVG per diagram. No darkTheme: D2 would switch on the OS
+        // setting (prefers-color-scheme), not on the site switch. The .dark
+        // rules in custom.css restyle the same D2 classes for dark mode.
+        theme: Theme.NEUTRAL_DEFAULT,
         sketch: false,
         padding: 50,
       })
