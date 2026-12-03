@@ -71,7 +71,7 @@ onUnmounted(() => {
 <style scoped>
 .how-it-works {
   padding: 72px 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(var(--kd-ink), 0.06);
 }
 
 .container {
@@ -150,16 +150,16 @@ onUnmounted(() => {
 .step-body code {
   font-family: var(--vp-font-family-mono);
   font-size: 12px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(var(--kd-ink), 0.05);
   padding: 1px 5px;
   border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #00E5FF;
+  border: 1px solid rgba(var(--kd-ink), 0.08);
+  color: var(--vp-c-brand-1);
 }
 
 .step-arrow {
   font-size: 20px;
-  color: rgba(255, 255, 255, 0.2);
+  color: rgba(var(--kd-ink), 0.2);
   padding-top: 32px;
   flex-shrink: 0;
 }

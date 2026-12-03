@@ -114,7 +114,7 @@ export default defineConfig({
   title: 'kdeps',
   description: 'Declarative AI workflow orchestration in YAML, on your own hardware: deterministic steps, served as an API, bot or MCP server, even offline.',
 
-  appearance: 'force-dark',
+  appearance: true, // light by default (head script below); the nav switch changes it
 
   head: [
     ['link', { rel: 'icon', href: '/favicon.ico', sizes: 'any' }],
@@ -124,6 +124,9 @@ export default defineConfig({
     ['meta', { name: 'theme-color', content: '#080808' }],
     // Motion is opt-in: without JS, or with reduced motion set, everything renders static.
     ['script', {}, "if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('kd-motion')"],
+    // Light by default: a first visit gets light whatever the OS setting; the
+    // switch in the nav saves the choice (VitePress key vitepress-theme-appearance).
+    ['script', {}, "try{if(!localStorage.getItem('vitepress-theme-appearance')){localStorage.setItem('vitepress-theme-appearance','light');document.documentElement.classList.remove('dark')}}catch(e){}"],
     ['meta', { name: 'og:type', content: 'website' }],
     ['meta', { name: 'og:site_name', content: 'kdeps Documentation' }],
     ['meta', { name: 'og:title', content: 'kdeps - Serverless AI agents' }],
@@ -150,7 +153,7 @@ export default defineConfig({
   cleanUrls: true,
 
   themeConfig: {
-    logo: '/kdeps-logo.png',
+    logo: { light: '/kdeps-logo-light.png', dark: '/kdeps-logo.png' },
     siteTitle: false,
 
     // Read by MegaNav.vue (via useData().theme) for its version-dropdown

@@ -77,7 +77,7 @@
 <style scoped>
 .modes-section {
   padding: 72px 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(var(--kd-ink), 0.06);
 }
 
 .container {
@@ -117,7 +117,7 @@
 
 .mode-card {
   background: var(--vp-c-bg-soft);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(var(--kd-ink), 0.07);
   border-top: 2px solid var(--vp-c-brand-1);
   border-radius: 2px;
   padding: 24px;
@@ -158,11 +158,11 @@
 .mode-desc code {
   font-family: var(--vp-font-family-mono);
   font-size: 12px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(var(--kd-ink), 0.05);
   padding: 1px 5px;
   border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #00E5FF;
+  border: 1px solid rgba(var(--kd-ink), 0.08);
+  color: var(--vp-c-brand-1);
 }
 
 /* --- flowchart --- */
@@ -171,8 +171,8 @@
   flex-direction: column;
   align-items: center;
   gap: 0;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--kd-inset);
+  border: 1px solid rgba(var(--kd-ink), 0.05);
   border-radius: 2px;
   padding: 16px 12px;
   flex: 1;
@@ -185,7 +185,7 @@
   gap: 8px;
   width: 100%;
   max-width: 200px;
-  background: #141414;
+  background: var(--vp-c-bg-soft);
   border: 1px solid #2a2a2a;
   border-radius: 2px;
   padding: 6px 12px;
@@ -231,7 +231,7 @@
 }
 
 .tool-node {
-  background: #141414;
+  background: var(--vp-c-bg-soft);
   border: 1px solid #2a2a2a;
   border-radius: 2px;
   padding: 4px 10px;
@@ -245,8 +245,8 @@
   font-family: var(--vp-font-family-mono);
   font-size: 12px;
   color: rgba(200, 204, 232, 0.6);
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--kd-inset);
+  border: 1px solid rgba(var(--kd-ink), 0.05);
   border-radius: 2px;
   padding: 8px 12px;
 }

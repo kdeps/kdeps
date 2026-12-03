@@ -38,7 +38,7 @@
 <style scoped>
 .book {
   padding: 72px 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(var(--kd-ink), 0.06);
 }
 
 .container {
@@ -74,8 +74,8 @@
   display: flex;
   gap: 40px;
   align-items: flex-start;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(var(--kd-ink), 0.02);
+  border: 1px solid rgba(var(--kd-ink), 0.07);
   border-radius: 2px;
   padding: 32px;
   text-decoration: none;
@@ -96,7 +96,7 @@
   width: 100%;
   display: block;
   border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(var(--kd-ink), 0.08);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
@@ -125,15 +125,15 @@
 }
 
 .free {
-  color: #00E5FF;
+  color: var(--vp-c-brand-1);
   background: rgba(0, 229, 255, 0.08);
   border: 1px solid rgba(0, 229, 255, 0.25);
 }
 
 .format {
   color: var(--vp-c-text-3);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(var(--kd-ink), 0.04);
+  border: 1px solid rgba(var(--kd-ink), 0.07);
 }
 
 .book-title {
@@ -167,7 +167,7 @@
 }
 
 .book-card:hover .read-link {
-  color: #33eaff;
+  color: var(--vp-c-brand-2);
 }
 
 @media (max-width: 640px) {
