@@ -1,0 +1,329 @@
+version: 1.0.0
+category: web
+aliases: [uitars, ui_agent, gui_agent]  # other names a model may call it by; the model is shown only this tool's name
+description: 'Do a task in a real browser with the UI-TARS vision model: kdeps opens the page, sends a screenshot to the model, runs the click, type, scroll or hotkey it returns, and repeats until the model says the task is finished. Use it when you do not know the page''s selectors. Use browser when you do.'
+constraints: 'Needs a UI-TARS model on an OpenAI-compatible endpoint (default: bytedance/ui-tars-1.5-7b on OpenRouter, key in UI_TARS_API_KEY or OPENROUTER_API_KEY). Each step is one model call with one screenshot. Stops after maxSteps (default 15). The engine''s browser downloads on first use.'
+outputFormat: 'JSON: success, finished (true when the model called finished), answer (the finished content), needsUser (true when the model called call_user), steps ([{step, thought, action, x, y, error}]), url, title, text (the extract element, cut at maxText), sessionId'
+seeAlso: browser, web_scraper
+parameters:
+  task:
+    type: string
+    required: true
+    description: What to do on the page, in plain words, e.g. "Search for kdeps and open the first result".
+  url:
+    type: string
+    description: Page to open first. With a sessionId and no url, the session's last page.
+  model:
+    type: string
+    description: 'UI-TARS model id. Default: bytedance/ui-tars-1.5-7b.'
+  baseUrl:
+    type: string
+    description: 'OpenAI-compatible endpoint that serves the model. Default: https://openrouter.ai/api/v1. A local vLLM or llama.cpp server works too, e.g. http://127.0.0.1:8000/v1.'
+  apiKey:
+    type: string
+    description: 'Key for baseUrl. Default: the UI_TARS_API_KEY environment variable, then OPENROUTER_API_KEY.'
+  coordinates:
+    type: string
+    description: 'absolute (UI-TARS-1.5: pixels of the screenshot, default) or relative (UI-TARS 1.0: 0-1000 on each axis).'
+  maxSteps:
+    type: integer
+    description: 'Most model calls before the tool stops. Default: 15.'
+  engine:
+    type: string
+    description: 'chromium (default), firefox or webkit. The engine''s browser downloads on first use.'
+  headless:
+    type: boolean
+    description: 'Run without a window. Default: true.'
+  sessionId:
+    type: string
+    description: Keep cookies, storage and the current page between calls with the same id. The browser tool uses the same sessions, so a browser call can log in first.
+  viewport:
+    type: object
+    description: '{width, height}. Default: 1288x728 (multiples of 28, so the model sees the screenshot at its real size).'
+  extract:
+    type: string
+    description: 'Selector of the element whose text the result holds. Default: body.'
+  maxText:
+    type: integer
+    description: 'Most characters of text in the result. Default: 20000.'
+  outputDir:
+    type: string
+    description: 'Folder for one screenshot per step (step-01.png, ...). Default: no screenshots are kept.'
+python:
+  timeout: 900s
+  packages: [playwright]
+  script: |
+    # Runs the UI-TARS loop: screenshot -> model -> action, until finished.
+    import base64, json, math, os, re, subprocess, sys, time, urllib.request
+    from playwright.sync_api import sync_playwright, Error as PlaywrightError
+
+    args = json.loads(sys.argv[1])
+
+    def arg(name, default=""):
+        v = args.get(name)
+        return default if v in (None, "") else v
+
+    def flag(name, default):
+        v = args.get(name)
+        if isinstance(v, bool):
+            return v
+        if v in (None, ""):
+            return default
+        return str(v).lower() == "true"
+
+    def as_json(v, default):
+        if isinstance(v, str):
+            return json.loads(v) if v.strip() else default
+        return default if v is None else v
+
+    task = str(arg("task"))
+    if not task:
+        sys.exit("ui_tars: task is required")
+    url = str(arg("url"))
+    model = str(arg("model", "bytedance/ui-tars-1.5-7b"))
+    base_url = str(arg("baseUrl", "https://openrouter.ai/api/v1")).rstrip("/")
+    api_key = str(arg("apiKey") or os.environ.get("UI_TARS_API_KEY") or os.environ.get("OPENROUTER_API_KEY") or "")
+    relative = str(arg("coordinates", "absolute")).lower() == "relative"
+    max_steps = int(arg("maxSteps", 15))
+    engine = str(arg("engine", "chromium")).lower()
+    headless = flag("headless", True)
+    session_id = str(arg("sessionId"))
+    viewport = as_json(args.get("viewport"), {}) or {}
+    width = int(viewport.get("width") or 1288)
+    height = int(viewport.get("height") or 728)
+    extract = str(arg("extract", "body"))
+    max_text = int(arg("maxText", 20000))
+    out_dir = str(arg("outputDir"))
+    history_images = 5  # UI-TARS sees the last 5 screenshots
+    tms = 30000
+
+    state_dir = os.path.join(os.path.expanduser("~"), ".kdeps", "browser-sessions")
+    safe_id = re.sub(r"[^A-Za-z0-9._-]", "_", session_id)
+    state_file = os.path.join(state_dir, safe_id + ".json") if session_id else ""
+    url_file = os.path.join(state_dir, safe_id + ".url") if session_id else ""
+
+    PROMPT = """You are a GUI agent. You are given a task and your action history, with screenshots. You need to perform the next action to complete the task.
+
+    ## Output Format
+    ```
+    Thought: ...
+    Action: ...
+    ```
+
+    ## Action Space
+
+    click(start_box='<|box_start|>(x1,y1)<|box_end|>')
+    left_double(start_box='<|box_start|>(x1,y1)<|box_end|>')
+    right_single(start_box='<|box_start|>(x1,y1)<|box_end|>')
+    drag(start_box='<|box_start|>(x1,y1)<|box_end|>', end_box='<|box_start|>(x3,y3)<|box_end|>')
+    hotkey(key='')
+    type(content='') #If you want to submit your input, use "\\n" at the end of `content`.
+    scroll(start_box='<|box_start|>(x1,y1)<|box_end|>', direction='down or up or right or left')
+    wait() #Sleep for 5s and take a screenshot to check for any changes.
+    finished(content='xxx') # Use escape characters \\', \\", and \\n in content part to ensure we can parse the content in normal python string format.
+
+    ## Note
+    - Use English in `Thought` part.
+    - Write a small plan and finally summarize your next action (with its target element) in one sentence in `Thought` part.
+
+    ## User Instruction
+    """.replace("\n    ", "\n") + task
+
+    def smart_resize(h, w, factor=28, min_pixels=100 * 28 * 28, max_pixels=16384 * 28 * 28):
+        # The image size a Qwen2.5-VL processor (UI-TARS-1.5) gives the model.
+        hb = max(factor, round(h / factor) * factor)
+        wb = max(factor, round(w / factor) * factor)
+        if hb * wb > max_pixels:
+            beta = math.sqrt((h * w) / max_pixels)
+            hb = math.floor(h / beta / factor) * factor
+            wb = math.floor(w / beta / factor) * factor
+        elif hb * wb < min_pixels:
+            beta = math.sqrt(min_pixels / (h * w))
+            hb = math.ceil(h * beta / factor) * factor
+            wb = math.ceil(w * beta / factor) * factor
+        return hb, wb
+
+    model_h, model_w = smart_resize(height, width)
+
+    def to_page(nums):
+        # A point (x, y) or a box (x1, y1, x2, y2) -> a page point.
+        if len(nums) >= 4:
+            x, y = (nums[0] + nums[2]) / 2, (nums[1] + nums[3]) / 2
+        elif len(nums) >= 2:
+            x, y = nums[0], nums[1]
+        else:
+            raise ValueError("no coordinates")
+        if relative:
+            return x / 1000 * width, y / 1000 * height
+        return x * width / model_w, y * height / model_h
+
+    def point(call, name):
+        m = re.search("(?:" + name + r")\s*=\s*['\"]([^'\"]*)['\"]", call)
+        if not m:
+            raise ValueError("missing " + name)
+        return to_page([float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", m.group(1))])
+
+    def text_arg(call, name):
+        m = re.search(name + r"\s*=\s*'((?:[^'\\]|\\.)*)'", call, re.S) or \
+            re.search(name + r'\s*=\s*"((?:[^"\\]|\\.)*)"', call, re.S)
+        if not m:
+            return ""
+        return m.group(1).replace("\\n", "\n").replace("\\'", "'").replace('\\"', '"')
+
+    KEYS = {"ctrl": "Control", "control": "Control", "cmd": "Meta", "command": "Meta", "meta": "Meta",
+            "win": "Meta", "alt": "Alt", "option": "Alt", "shift": "Shift", "enter": "Enter",
+            "return": "Enter", "esc": "Escape", "escape": "Escape", "tab": "Tab", "space": "Space",
+            "backspace": "Backspace", "delete": "Delete", "up": "ArrowUp", "down": "ArrowDown",
+            "left": "ArrowLeft", "right": "ArrowRight", "arrowup": "ArrowUp", "arrowdown": "ArrowDown",
+            "arrowleft": "ArrowLeft", "arrowright": "ArrowRight", "pageup": "PageUp",
+            "pagedown": "PageDown", "home": "Home", "end": "End"}
+
+    def chord(keys):
+        parts = [p for p in re.split(r"[\s+]+", keys.strip()) if p]
+        if not parts:
+            raise ValueError("hotkey: missing key")
+        return "+".join(KEYS.get(p.lower(), p if len(p) > 1 else p.lower()) for p in parts)
+
+    def ask(messages):
+        body = json.dumps({"model": model, "messages": messages, "temperature": 0,
+                           "max_tokens": 1000}).encode()
+        req = urllib.request.Request(base_url + "/chat/completions", data=body,
+                                     headers={"Content-Type": "application/json"})
+        if api_key:
+            req.add_header("Authorization", "Bearer " + api_key)
+        with urllib.request.urlopen(req, timeout=180) as r:
+            out = json.loads(r.read().decode("utf-8"))
+        return out["choices"][0]["message"]["content"] or ""
+
+    def launch(pw):
+        kind = {"firefox": pw.firefox, "webkit": pw.webkit}.get(engine, pw.chromium)
+        try:
+            return kind.launch(headless=headless)
+        except PlaywrightError as e:
+            if "Executable doesn't exist" not in str(e):
+                raise
+            sys.stderr.write("ui_tars: installing %s (first use only)...\n" % engine)
+            subprocess.run([sys.executable, "-m", "playwright", "install", engine], check=True,
+                           stdout=sys.stderr)
+            return kind.launch(headless=headless)
+
+    def settle(page):
+        try:
+            page.wait_for_load_state("domcontentloaded", timeout=5000)
+        except PlaywrightError:
+            pass
+        time.sleep(0.5)
+
+    steps, answer, finished, needs_user = [], "", False, False
+    with sync_playwright() as pw:
+        browser = launch(pw)
+        ctx_opts = {"viewport": {"width": width, "height": height}, "device_scale_factor": 1}
+        if state_file and os.path.exists(state_file):
+            ctx_opts["storage_state"] = state_file
+        context = browser.new_context(**ctx_opts)
+        page = context.new_page()
+        start = url
+        if not start and url_file and os.path.exists(url_file):
+            with open(url_file) as f:
+                start = f.read().strip()
+        turns = []  # [(screenshot b64, model reply)]
+        try:
+            if start:
+                page.goto(start, timeout=tms)
+                settle(page)
+            for n in range(1, max_steps + 1):
+                shot = page.screenshot()
+                if out_dir:
+                    os.makedirs(out_dir, exist_ok=True)
+                    with open(os.path.join(out_dir, "step-%02d.png" % n), "wb") as f:
+                        f.write(shot)
+                turns.append([base64.b64encode(shot).decode(), ""])
+                messages = [{"role": "user", "content": PROMPT}]
+                for i, (img, reply) in enumerate(turns):
+                    if i >= len(turns) - history_images:
+                        messages.append({"role": "user", "content": [{"type": "image_url",
+                                         "image_url": {"url": "data:image/png;base64," + img}}]})
+                    if reply:
+                        messages.append({"role": "assistant", "content": reply})
+                reply = ask(messages)
+                turns[-1][1] = reply
+                thought = ""
+                m = re.search(r"Thought:(.*?)(?:\nAction:|$)", reply, re.S)
+                if m:
+                    thought = m.group(1).strip()
+                m = re.search(r"Action:\s*(.*)", reply, re.S)
+                call = (m.group(1) if m else reply).strip()
+                name = re.match(r"\s*([a-z_]+)", call)
+                name = name.group(1) if name else ""
+                step = {"step": n, "thought": thought, "action": call}
+                at = None
+                try:
+                    if name in ("click", "left_single"):
+                        at = point(call, "start_box|point")
+                        page.mouse.click(*at)
+                    elif name == "left_double":
+                        at = point(call, "start_box|point")
+                        page.mouse.dblclick(*at)
+                    elif name == "right_single":
+                        at = point(call, "start_box|point")
+                        page.mouse.click(*at, button="right")
+                    elif name in ("drag", "select"):
+                        at = point(call, "start_box|start_point")
+                        x2, y2 = point(call, "end_box|end_point")
+                        page.mouse.move(*at)
+                        page.mouse.down()
+                        page.mouse.move(x2, y2, steps=10)
+                        page.mouse.up()
+                    elif name in ("hotkey", "press", "keydown"):
+                        page.keyboard.press(chord(text_arg(call, "key")))
+                    elif name == "type":
+                        content = text_arg(call, "content")
+                        submit = content.endswith("\n")
+                        page.keyboard.type(content.rstrip("\n"))
+                        if submit:
+                            page.keyboard.press("Enter")
+                        step["content"] = content
+                    elif name == "scroll":
+                        direction = text_arg(call, "direction").lower() or "down"
+                        try:
+                            at = point(call, "start_box|point")
+                            page.mouse.move(*at)
+                        except ValueError:
+                            page.mouse.move(width / 2, height / 2)
+                        dx = {"left": -500, "right": 500}.get(direction, 0)
+                        dy = {"up": -500, "down": 500}.get(direction, 0)
+                        page.mouse.wheel(dx, dy)
+                    elif name == "wait":
+                        time.sleep(3)
+                    elif name == "finished":
+                        answer = text_arg(call, "content")
+                        finished = True
+                    elif name == "call_user":
+                        needs_user = True
+                    else:
+                        raise ValueError("unknown action %r" % (name or call[:40]))
+                    if at:
+                        step["x"], step["y"] = round(at[0]), round(at[1])
+                except (ValueError, PlaywrightError) as e:
+                    step["error"] = str(e)
+                steps.append(step)
+                if finished or needs_user:
+                    break
+                settle(page)
+            text = ""
+            if page.url != "about:blank":
+                try:
+                    text = page.locator(extract).first.inner_text(timeout=tms)[:max_text]
+                except PlaywrightError:
+                    text = ""
+        finally:
+            if state_file:
+                os.makedirs(state_dir, exist_ok=True)
+                context.storage_state(path=state_file)
+                with open(url_file, "w") as f:
+                    f.write(page.url)
+        title = page.title()
+        print(json.dumps({"success": True, "finished": finished, "answer": answer,
+                          "needsUser": needs_user, "steps": steps, "url": page.url, "title": title,
+                          "text": text, "sessionId": session_id}))
+        browser.close()

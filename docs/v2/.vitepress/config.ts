@@ -67,6 +67,7 @@ const readingPath: [string, string, string][] = [
   ['Resources', 'Connectors', '/workflow/resources/connectors'],
   ['Resources', 'Web scraper', '/workflow/resources/web-scraper'],
   ['Resources', 'Browser', '/workflow/resources/browser'],
+  ['Resources', 'UI-TARS', '/workflow/resources/ui-tars'],
   ['Resources', 'Search', '/workflow/resources/search'],
   ['Resources', 'search_local', '/workflow/resources/search-local'],
   ['Resources', 'RAG', '/workflow/resources/rag'],
@@ -291,6 +292,7 @@ export default defineConfig({
             { text: 'Vector store', link: '/reference/resources/vector-store' },
             { text: 'Web scraper component', link: '/reference/resources/web-scraper' },
             { text: 'Browser component', link: '/reference/resources/browser' },
+            { text: 'UI-TARS component', link: '/reference/resources/ui-tars' },
           ]
         },
         {
@@ -502,6 +504,7 @@ export default defineConfig({
             { text: 'Connectors', link: '/workflow/resources/connectors' },
             { text: 'Web scraper', link: '/workflow/resources/web-scraper' },
             { text: 'Browser', link: '/workflow/resources/browser' },
+            { text: 'UI-TARS', link: '/workflow/resources/ui-tars' },
             { text: 'Search', link: '/workflow/resources/search' },
             { text: 'search_local', link: '/workflow/resources/search-local' },
           ]

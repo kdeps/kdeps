@@ -11,7 +11,7 @@ The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools th
 | Memory and identity | `memory_save`, `memory_search`, `memory_delete`, `memory_query`, `identity_get` | [Memory and identity](/reference/agent-loop/tool-reference#memory-and-identity) |
 | Knowledge vault | `knowledge_recall` (list it in `loop.tools`) | [Knowledge vault](/reference/agent-loop/knowledge#tools) |
 | Shell | `bash_exec`, `bash_job_list`, `bash_job_wait` | [Shell execution](/reference/agent-loop/tool-reference#shell-execution) |
-| Web and search | `web_search`, `wikipedia`, `web_scraper`, `browser`, plus keyed search APIs | Web and search |
+| Web and search | `web_search`, `wikipedia`, `web_scraper`, `browser`, `ui_tars`, plus keyed search APIs | Web and search |
 | Data | `calculator`, `sql_*`, embeddings, rerank | [Data tools](/reference/agent-loop/tool-reference#data-tools) |
 | Actions | `http_request`, `search_local`, `load_document`, `transcribe_audio`, `ocr_image`, Zapier, Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |
 | Structured operations | `file_ops`, `git_ops`, `sql_ops` - the same tools behind the `file`, `git` and `sql` components | [File](/workflow/resources/file), [Git](/workflow/resources/git), [SQL](/workflow/resources/sql) |
@@ -54,7 +54,7 @@ embeddings, the agent session).
 | `google_cache_create`, `google_cache_delete`, `google_cache_list`, `exa_search`, `wolfram_alpha`, `zapier_*`, the rerankers, `retrieve_context`, `transcribe_audio` | `http:` |
 | `ocr_image`, `transcribe_audio_offline` | `exec:` |
 | `clipboard_copy`, `hf_search`, `hf_repo_files` | `python:` |
-| `browser` | `python:` with `packages: [playwright]` (installed in the kdeps venv on first use) |
+| `browser`, `ui_tars` | `python:` with `packages: [playwright]` (installed in the kdeps venv on first use) |
 
 ```yaml
 # tools/md5_file.yaml (built-in, shown for reference)
@@ -116,6 +116,7 @@ The model sees only the name of the tool, so aliases add nothing to the prompt. 
 | `web_search` | `websearch`, `search_web`, `internet_search` |
 | `web_scraper` | `fetch`, `web_fetch`, `fetch_url`, `read_url` |
 | `browser` | `browse`, `playwright`, `browser_ops` |
+| `ui_tars` | `uitars`, `ui_agent`, `gui_agent` |
 | `memory_save` | `remember`, `save_memory` |
 
 A name that is neither a tool nor an alias still returns `{"error": "tool \"<name>\" not found"}`.
@@ -404,7 +405,7 @@ When an instrument session records, each gate decision is a `permission_decision
 - [Edit file](/reference/agent-loop/tool-reference#edit-file) - replace or append on one line
 - [Memory and identity](/reference/agent-loop/tool-reference#memory-and-identity) - memory_save, memory_search, memory_query, identity_get
 - [Shell execution](/reference/agent-loop/tool-reference#shell-execution) - bash_exec, jobs
-- Web and search - web_search, wikipedia, web_scraper, [browser](/reference/resources/browser)
+- Web and search - web_search, wikipedia, web_scraper, [browser](/reference/resources/browser), [ui_tars](/reference/resources/ui-tars)
 - [Data tools](/reference/agent-loop/tool-reference#data-tools) - calculator, SQL, embeddings, rerank
 - [Action tools](/reference/agent-loop/tool-reference#action-tools) - HTTP, local search, documents, Zapier, git trailer
 - [Agent loop](/workflow/agent-loop/) - overview

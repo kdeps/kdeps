@@ -1,0 +1,88 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: ui_tars
+  description: Do a task in a real browser with the UI-TARS vision model through the kdeps API
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: task
+      type: string
+      required: true
+      description: What to do on the page, in plain words
+    - name: url
+      type: string
+      description: Page to open first. With a sessionId and no url, the session's last page
+    - name: model
+      type: string
+      default: bytedance/ui-tars-1.5-7b
+      description: UI-TARS model id
+    - name: baseUrl
+      type: string
+      default: https://openrouter.ai/api/v1
+      description: OpenAI-compatible endpoint that serves the model, e.g. a local vLLM server
+    - name: apiKey
+      type: string
+      description: Key for baseUrl. Default the UI_TARS_API_KEY environment variable, then OPENROUTER_API_KEY
+    - name: coordinates
+      type: string
+      default: absolute
+      description: absolute (UI-TARS-1.5) or relative (UI-TARS 1.0, 0-1000)
+    - name: maxSteps
+      type: integer
+      default: 15
+      description: Most model calls before the component stops
+    - name: engine
+      type: string
+      default: chromium
+      description: chromium, firefox or webkit. The engine's browser downloads on first use
+    - name: headless
+      type: boolean
+      default: true
+      description: Run without a window
+    - name: sessionId
+      type: string
+      description: Keep cookies, storage and the current page between calls; shared with the browser component
+    - name: viewport
+      type: object
+      description: "{width, height}. Default: 1288x728"
+    - name: extract
+      type: string
+      default: body
+      description: Selector of the element whose text the output holds
+    - name: maxText
+      type: integer
+      default: 20000
+      description: Most characters of text in the output
+    - name: outputDir
+      type: string
+      description: Folder for one screenshot per step
+  # The tool returns {success, finished, answer, needsUser, steps, url, title,
+  # text, sessionId}.
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: UI-TARS
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/ui_tars/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 900s  # hard stop for the whole task; maxSteps usually ends it first
+      data:
+        task: "{{ get('ui_tars.task') }}"
+        url: "{{ get('ui_tars.url') }}"
+        model: "{{ get('ui_tars.model') }}"
+        baseUrl: "{{ get('ui_tars.baseUrl') }}"
+        apiKey: "{{ get('ui_tars.apiKey') }}"
+        coordinates: "{{ get('ui_tars.coordinates') }}"
+        maxSteps: "{{ get('ui_tars.maxSteps') }}"
+        engine: "{{ get('ui_tars.engine') }}"
+        headless: "{{ get('ui_tars.headless') }}"
+        sessionId: "{{ get('ui_tars.sessionId') }}"
+        viewport: "{{ get('ui_tars.viewport') }}"
+        extract: "{{ get('ui_tars.extract') }}"
+        maxText: "{{ get('ui_tars.maxText') }}"
+        outputDir: "{{ get('ui_tars.outputDir') }}"
