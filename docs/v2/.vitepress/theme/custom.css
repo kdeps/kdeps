@@ -141,16 +141,19 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
-  color: var(--vp-c-text-1);
+  /* Same gradient as the name: the whole <h1> reads as one headline. */
+  background: var(--vp-home-hero-name-background);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }
 
-/* Animate the text line and the tagline, never the <h1>: Safari drops the
-   background-clip: text gradient of .name under an animated ancestor. */
-html.kd-motion .VPHero .text,
+/* Animate only the tagline: Safari drops a background-clip: text gradient
+   on an animated element or under an animated ancestor. */
 html.kd-motion .VPHero .tagline {
   animation: kd-hero-in 0.6s ease both;
 }
-html.kd-motion .VPHero .tagline { animation-delay: 0.15s; }
 
 @keyframes kd-hero-in {
   from { opacity: 0; transform: translateY(8px); }
