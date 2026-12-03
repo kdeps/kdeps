@@ -21,7 +21,7 @@
 import DefaultTheme from 'vitepress/theme'
 import { h, nextTick, onMounted, watch } from 'vue'
 import { useRoute, type Theme } from 'vitepress'
-import HeroInfo from './HeroInfo.vue'
+import HomeAnnouncement from './HomeAnnouncement.vue'
 import StepBadge from './StepBadge.vue'
 import HeroCode from './HeroCode.vue'
 import MegaNav from './MegaNav.vue'
@@ -76,6 +76,12 @@ function observeReveals() {
 export default {
   extends: DefaultTheme,
   enhanceApp({ app }) {
+    // Sections the home page body (docs/v2/index.md) places below the features.
+    app.component('HomeWhoNeedsThis', HomeWhoNeedsThis)
+    app.component('HomeGitNative', HomeGitNative)
+    app.component('HomeHowItWorks', HomeHowItWorks)
+    app.component('HomeEvents', HomeEvents)
+    app.component('HomeBook', HomeBook)
   },
   setup() {
     const route = useRoute()
@@ -85,16 +91,9 @@ export default {
   Layout() {
     return h(DefaultTheme.Layout, null, {
       'nav-bar-content-before': () => h(MegaNav),
-      'home-hero-info': () => h(HeroInfo),
+      'home-hero-info-before': () => h(HomeAnnouncement),
       'doc-before': () => h(StepBadge),
       'home-hero-after': () => h(HeroCode),
-      'home-features-after': () => [
-        h(HomeWhoNeedsThis),
-        h(HomeGitNative),
-        h(HomeHowItWorks),
-        h(HomeEvents),
-        h(HomeBook),
-      ],
       'layout-bottom': () => h(FooterCTAs),
     })
   }

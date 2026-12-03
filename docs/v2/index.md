@@ -1,12 +1,14 @@
 ---
 layout: home
+markdownStyles: false   # the sections below bring their own styles
+announcement:           # the badge above the headline (home-hero-info-before slot)
+  text: Your AI on a USB stick
+  link: /reference/deploy/cli#kdeps-bundle-prepackage
 
 hero:
   name: kdeps
   text: Declarative AI workflow orchestration
   tagline: "In YAML, on your own hardware. A workflow.yaml becomes a self-hosted agent with deterministic steps. Serve it as an API, a webhook, a bot, an MCP server or an A2A agent, and run it offline."
-  announcement: Your AI on a USB stick
-  announcementLink: /reference/deploy/cli#kdeps-bundle-prepackage
   actions:
     - theme: brand
       text: What is kdeps?
@@ -32,3 +34,13 @@ features:
     link: /workflow/resources/llm
     linkText: See the step
 ---
+
+<HomeWhoNeedsThis />
+
+<HomeGitNative />
+
+<HomeHowItWorks />
+
+<HomeEvents />
+
+<HomeBook />

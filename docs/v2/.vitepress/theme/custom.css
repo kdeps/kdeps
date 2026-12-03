@@ -112,7 +112,28 @@
   letter-spacing: -0.03em;
 }
 
+/* The <h1> is name + text (VitePress default hero). */
+.VPHero .text {
+  font-size: clamp(28px, 5vw, 52px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--vp-c-text-1);
+}
+
+html.kd-motion .VPHero .heading,
+html.kd-motion .VPHero .tagline {
+  animation: kd-hero-in 0.6s ease both;
+}
+html.kd-motion .VPHero .tagline { animation-delay: 0.15s; }
+
+@keyframes kd-hero-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
 .VPHero .tagline {
+  max-width: 480px;
   font-size: 20px;
   color: var(--vp-c-text-2);
   font-weight: 400;
@@ -159,7 +180,7 @@
     flex: 0 1 auto;
   }
   .VPHero .name    { font-size: 64px; }
-  .VPHero .tagline { font-size: 24px; }
+  .VPHero .tagline { font-size: 20px; }
 }
 
 /* Background gradient blobs behind hero */
