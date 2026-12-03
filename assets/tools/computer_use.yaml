@@ -99,7 +99,7 @@ python:
     result_out, sys.stdout = sys.stdout, sys.stderr
 
     import pyautogui
-    from PIL import Image
+    from PIL import Image, ImageGrab
     from gui_agents.s3.agents.agent_s import AgentS3
     from gui_agents.s3.agents.grounding import OSWorldACI
 
@@ -115,8 +115,10 @@ python:
     agent.reset()
 
     def screenshot():
+        # Pillow grabs the screen on macOS, Windows and X11 (DISPLAY) without an
+        # extra program; pyautogui on Linux needs gnome-screenshot.
         try:
-            return pyautogui.screenshot().resize((shot_w, shot_h), Image.LANCZOS)
+            return ImageGrab.grab().convert("RGB").resize((shot_w, shot_h), Image.LANCZOS)
         except Exception as e:
             sys.exit("computer_use: cannot take a screenshot (%s). On macOS, give the process "
                      "Screen Recording and Accessibility permission. On Linux, set DISPLAY "
