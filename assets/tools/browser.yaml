@@ -1,7 +1,7 @@
-version: 1.1.0
+version: 1.2.0
 category: web
 aliases: [browse, playwright, browser_ops]  # other names a model may call it by; the model is shown only this tool's name
-description: 'Drive a real browser with Playwright: open a page, run ordered steps (navigate, click, fill, type, upload, select, check, uncheck, hover, scroll, press, clear, evaluate, screenshot, wait), then return the page URL, title, text and each step''s result. Use for pages that need JavaScript, a login or a form. Use web_scraper for a plain page.'
+description: 'Drive a real browser with Playwright: open a page, run ordered steps (navigate, click, fill, type, upload, download, select, check, uncheck, hover, scroll, press, clear, evaluate, screenshot, wait), then return the page URL, title, text and each step''s result. Use for pages that need JavaScript, a login or a form. Use web_scraper for a plain page.'
 constraints: 'Each call starts a new browser process; a sessionId keeps cookies and the last page between calls. When browser_session has that sessionId open, the call drives the open window instead (Chromium). The engine''s browser downloads on first use (needs network once). Per-step timeout 30s by default.'
 outputFormat: 'JSON: success, url, title, text (the extract element, cut at maxText), hash (sha256 of text), changed ([] when hash equals since, else one item with url, title, text, hash), sessionId, actionResults'
 seeAlso: web_scraper, http_request
@@ -154,6 +154,19 @@ python:
                 raise ValueError("upload: no files specified")
             page.locator(sel).set_input_files(files, timeout=tms)
             base["files"] = files
+        elif kind == "download":
+            # Click the element and save the file the page sends.
+            need_sel()
+            with page.expect_download(timeout=tms) as info:
+                page.locator(sel).click(timeout=tms)
+            d = info.value
+            out = value(a, "outputFile")
+            if not out:
+                folder = os.path.join(state_dir, "downloads", safe_id or "default")
+                out = os.path.join(folder, os.path.basename(d.suggested_filename) or "download")
+            os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+            d.save_as(out)
+            base.update(file=out, name=d.suggested_filename, size=os.path.getsize(out))
         elif kind == "select":
             need_sel()
             page.locator(sel).select_option(value(a, "value"), timeout=tms)

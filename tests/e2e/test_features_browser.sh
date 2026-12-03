@@ -22,7 +22,7 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
-cd "$SCRIPT_DIR"
+cd "$SCRIPT_DIR" || exit 1
 
 echo "Testing the browser component and tool..."
 
@@ -53,15 +53,17 @@ mkdir -p "$B_DIR/site" "$B_DIR/form/resources" "$B_DIR/watch/resources"
 cat > "$B_DIR/site/form.html" <<'EOF'
 <html><head><title>Form</title></head><body>
 <input id="name"><button id="go" onclick="document.getElementById('out').textContent='Hello, '+document.getElementById('name').value">Go</button>
-<p id="out">waiting</p></body></html>
+<p id="out">waiting</p><a id="get" href="report.csv" download>Report</a></body></html>
 EOF
+printf 'id,name\n1,kdeps\n' > "$B_DIR/site/report.csv"
 echo '<html><body><p id="price">10 EUR</p></body></html>' > "$B_DIR/site/price.html"
 SITE_PORT=$(free_port)
 (cd "$B_DIR/site" && exec python3 -m http.server "$SITE_PORT" --bind 127.0.0.1 > /dev/null 2>&1) &
 SITE_PID=$!
 SITE="http://127.0.0.1:${SITE_PORT}"
 
-# The component fills a field, clicks a button, and returns the new text.
+# The component fills a field, clicks a button, saves a download, and returns
+# the new text.
 API_PORT=$(free_port)
 cat > "$B_DIR/form/workflow.yaml" <<EOF
 apiVersion: kdeps.io/v1
@@ -91,6 +93,7 @@ component:
     actions:
       - {action: fill, selector: "#name", value: kdeps}
       - {action: click, selector: "#go"}
+      - {action: download, selector: "#get", outputFile: "${B_DIR}/report.csv"}
     extract: "#out"
 EOF
 cat > "$B_DIR/form/resources/reply.yaml" <<'EOF'
@@ -113,6 +116,11 @@ if wait_for_kdeps_port "$API_PORT" 30 "$API_PID" "$B_DIR/form.log"; then
     else
         test_failed "Browser - the component fills a form, clicks, and returns the page text" \
             "resp=$RESP log=$(tail -20 "$B_DIR/form.log")"
+    fi
+    if grep -q "1,kdeps" "$B_DIR/report.csv" 2>/dev/null; then
+        test_passed "Browser - a download step saves the file to outputFile"
+    else
+        test_failed "Browser - a download step saves the file to outputFile" "resp=$RESP"
     fi
 else
     fail_server_startup "Browser - the form workflow failed to start" "$B_DIR/form.log"

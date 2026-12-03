@@ -44,6 +44,7 @@ Each step is an object with `action` and the fields that action uses. A failed s
 | `type` | `selector`, `value` | Type the value key by key |
 | `select` | `selector`, `value` | Pick an option |
 | `upload` | `selector`, `files` | Set the files of a file input |
+| `download` | `selector`, optional `outputFile` | Click the element and save the file the page sends. The step result has `file`, `name` and `size`. Without `outputFile`, the file goes to `~/.kdeps/browser-sessions/downloads/<sessionId>/` |
 | `press` | `key`, optional `selector` | Press a key, such as `Enter` |
 | `scroll` | `selector`, or `value` (pixels) | Scroll the element into view, or scroll the page |
 | `evaluate` | `script` | Run JavaScript; its value goes in the step result |
