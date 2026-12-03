@@ -56,7 +56,7 @@ embeddings, the agent session).
 | `clipboard_copy`, `hf_search`, `hf_repo_files` | `python:` |
 | `browser` | `python:` with `packages: [playwright]` (installed in the kdeps venv on first use) |
 | `computer_use` | `python:` with `packages: [gui-agents]` (Agent S, installed in the kdeps venv on first use) |
-| `browser_session` | `python:` with `packages: [playwright, websockets]`; starts a session server that runs Chromium and stops on idle |
+| `browser_session` | `python:` with `packages: [playwright, websockets, imageio-ffmpeg]`; starts a session server that runs Chromium, records replays and stops on idle |
 
 ```yaml
 # tools/md5_file.yaml (built-in, shown for reference)

@@ -14,7 +14,8 @@
 # limitations under the License.
 
 # E2E: browser_session opens a long-lived Chromium with a CDP URL and a live
-# view, the browser component drives its window, and close stops it. The
+# view, the browser component drives its window, and close stops it and
+# writes the MP4 replay. The
 # first run installs playwright and downloads Chromium, so the test runs on
 # Linux by default and elsewhere with KDEPS_E2E_BROWSER=1.
 
@@ -90,6 +91,7 @@ component:
   name: browser_session
   with:
     sessionId: e2e
+    record: true
     idleTimeout: 2m
 EOF
 cat > "$BS_DIR/open/resources/page.yaml" <<EOF
@@ -191,6 +193,7 @@ apiResponse:
   success: true
   response:
     closed: "{{ get('close').closed }}"
+    replay: "{{ get('close').replay }}"
 EOF
 "$KDEPS_BIN" run "$BS_DIR/close/workflow.yaml" > "$BS_DIR/close.log" 2>&1 &
 API_PID=$!
@@ -201,6 +204,13 @@ if wait_for_kdeps_port "$CLOSE_PORT" 30 "$API_PID" "$BS_DIR/close.log"; then
         CDP=""
     else
         test_failed "Browser session - close stops the session" "out=$OUT log=$(tail -10 "$BS_DIR/close.log")"
+    fi
+    REPLAY=$(echo "$OUT" | grep -o '"replay":"[^"]*"' | head -1 | cut -d'"' -f4)
+    if [ -n "$REPLAY" ] && [ -s "$REPLAY" ] && [ "${REPLAY##*.}" = "mp4" ]; then
+        test_passed "Browser session - a recorded session writes an MP4 replay at close"
+        rm -f "$REPLAY"
+    else
+        test_failed "Browser session - a recorded session writes an MP4 replay at close" "out=$OUT"
     fi
 else
     fail_server_startup "Browser session - the close workflow failed to start" "$BS_DIR/close.log"
