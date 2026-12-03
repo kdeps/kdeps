@@ -1,8 +1,8 @@
-version: 1.0.0
+version: 1.1.0
 category: web
 aliases: [browse, playwright, browser_ops]  # other names a model may call it by; the model is shown only this tool's name
 description: 'Drive a real browser with Playwright: open a page, run ordered steps (navigate, click, fill, type, upload, select, check, uncheck, hover, scroll, press, clear, evaluate, screenshot, wait), then return the page URL, title, text and each step''s result. Use for pages that need JavaScript, a login or a form. Use web_scraper for a plain page.'
-constraints: 'Each call starts a new browser process; a sessionId keeps cookies and the last page between calls. The engine''s browser downloads on first use (needs network once). Per-step timeout 30s by default.'
+constraints: 'Each call starts a new browser process; a sessionId keeps cookies and the last page between calls. When browser_session has that sessionId open, the call drives the open window instead (Chromium). The engine''s browser downloads on first use (needs network once). Per-step timeout 30s by default.'
 outputFormat: 'JSON: success, url, title, text (the extract element, cut at maxText), hash (sha256 of text), changed ([] when hash equals since, else one item with url, title, text, hash), sessionId, actionResults'
 seeAlso: web_scraper, http_request
 parameters:
@@ -20,7 +20,7 @@ parameters:
     description: 'Run without a window. Default: true.'
   sessionId:
     type: string
-    description: Keep cookies, storage and the current page between calls with the same id (under ~/.kdeps/browser-sessions).
+    description: Keep cookies, storage and the current page between calls with the same id (under ~/.kdeps/browser-sessions). With an open browser_session of this id, drive its window.
   viewport:
     type: object
     description: '{width, height}. Default: 1280x720.'
@@ -50,7 +50,7 @@ python:
   packages: [playwright]
   script: |
     # Runs the browser steps with Playwright and prints the result as JSON.
-    import hashlib, json, os, re, subprocess, sys, tempfile, time
+    import hashlib, json, os, re, subprocess, sys, tempfile, time, urllib.request
     from playwright.sync_api import sync_playwright, Error as PlaywrightError
 
     args = json.loads(sys.argv[1])
@@ -204,9 +204,27 @@ python:
         base["success"] = True
         return base
 
+    def live_port():
+        # An open browser_session writes <id>.live.json; 0 when none answers.
+        if not session_id:
+            return 0
+        try:
+            with open(os.path.join(state_dir, safe_id + ".live.json")) as f:
+                port = int(json.load(f)["port"])
+            urllib.request.urlopen("http://127.0.0.1:%d/json/version" % port, timeout=2).read()
+            return port
+        except Exception:
+            return 0
+
     results = []
     with sync_playwright() as pw:
-        browser = launch(pw)
+        port = live_port()
+        if port:
+            browser = pw.chromium.connect_over_cdp("http://127.0.0.1:%d" % port)
+            context = browser.contexts[0]
+            page = context.pages[0] if context.pages else context.new_page()
+        else:
+            browser, context, page = launch(pw), None, None
         ctx_opts = {"viewport": {"width": int(viewport.get("width") or 1280),
                                  "height": int(viewport.get("height") or 720)}}
         if arg("userAgent"):
@@ -215,10 +233,11 @@ python:
             ctx_opts.update(locale="en-US", timezone_id="America/New_York", color_scheme="light")
         if state_file and os.path.exists(state_file):
             ctx_opts["storage_state"] = state_file
-        context = browser.new_context(**ctx_opts)
-        page = context.new_page()
+        if not port:
+            context = browser.new_context(**ctx_opts)
+            page = context.new_page()
         start = url
-        if not start and url_file and os.path.exists(url_file):
+        if not start and not port and url_file and os.path.exists(url_file):
             with open(url_file) as f:
                 start = f.read().strip()
         try:
@@ -235,7 +254,8 @@ python:
             if page.url != "about:blank":
                 text = page.locator(extract).first.inner_text(timeout=tms)[:max_text]
         finally:
-            if state_file:
+            # An open session keeps its own state in its profile.
+            if state_file and not port:
                 os.makedirs(state_dir, exist_ok=True)
                 context.storage_state(path=state_file)
                 with open(url_file, "w") as f:
@@ -245,4 +265,5 @@ python:
         changed = [] if since == digest else [{"url": page.url, "title": title, "text": text, "hash": digest}]
         print(json.dumps({"success": True, "url": page.url, "title": title, "text": text, "hash": digest,
                           "changed": changed, "sessionId": session_id, "actionResults": results}))
-        browser.close()
+        if not port:
+            browser.close()

@@ -1,0 +1,48 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: browser_session
+  description: Open, list or close a long-lived Chromium session with a CDP URL and a live view
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: action
+      type: string
+      default: open
+      description: open, list or close
+    - name: sessionId
+      type: string
+      default: default
+      description: Session name. The profile (cookies, storage) stays for the next open
+    - name: headless
+      type: boolean
+      default: true
+      description: Run without a window. The live view works in both modes
+    - name: viewport
+      type: object
+      description: "{width, height} of the window. Default: 1280x720"
+    - name: idleTimeout
+      type: string
+      default: 5m
+      description: Stop the session after this long with no connected client. 0 keeps it open until close
+  # open returns {success, sessionId, cdpUrl, webSocketDebuggerUrl, liveViewUrl,
+  # headless, reused}; list returns {success, sessions}; close returns
+  # {success, sessionId, closed}.
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Browser session
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/browser_session/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s  # the first open downloads Chromium; later opens take a few seconds
+      data:
+        action: "{{ get('browser_session.action') }}"
+        sessionId: "{{ get('browser_session.sessionId') }}"
+        headless: "{{ get('browser_session.headless') }}"
+        viewport: "{{ get('browser_session.viewport') }}"
+        idleTimeout: "{{ get('browser_session.idleTimeout') }}"

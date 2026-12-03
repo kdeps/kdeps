@@ -15,9 +15,11 @@ component:
     extract: "main"                 # the output text is this element's text
 ```
 
+The `browser_session` component keeps a Chromium open between runs. It returns a CDP URL for any Playwright or Puppeteer client, and a live view URL that shows the screen and takes your mouse and keyboard. A `browser` call with the same `sessionId` drives that window.
+
 ## Read next
 
-- [Browser component reference](/reference/resources/browser) - every step, input and output field, and the page watch
+- [Browser component reference](/reference/resources/browser) - every step, input and output field, the page watch, and browser sessions
 - [Listeners](/workflow/input-sources) - `browser_cdp` starts a run for each tab change in a running Chrome
 - [Web scraper](/workflow/resources/web-scraper) - page text with no browser
 - [Computer use](/workflow/resources/computer-use) - a task in plain words on any app, with Agent S
