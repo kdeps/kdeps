@@ -135,6 +135,21 @@
   letter-spacing: -0.03em;
 }
 
+/* The name is solid like the logo: a glowing cyan "k", then solid "deps". */
+.VPHero .name.clip {
+  background: none;
+  -webkit-text-fill-color: var(--vp-c-text-1);
+  color: var(--vp-c-text-1);
+}
+.VPHero .name .kd-k {
+  -webkit-text-fill-color: var(--kd-cyan);
+  color: var(--kd-cyan);
+  text-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
+}
+.dark .VPHero .name .kd-k {
+  text-shadow: 0 0 18px rgba(0, 229, 255, 0.55);
+}
+
 /* The <h1> is name + text (VitePress default hero). */
 .VPHero .text {
   font-size: clamp(28px, 5vw, 52px);

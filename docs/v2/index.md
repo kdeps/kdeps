@@ -6,7 +6,7 @@ announcement:           # the badge above the headline (home-hero-info-before sl
   link: /reference/deploy/cli#kdeps-bundle-prepackage
 
 hero:
-  name: kdeps
+  name: '<span class="kd-k">k</span>deps'
   text: Declarative AI workflow orchestration
   tagline: "In YAML, on your own hardware. A workflow.yaml becomes a self-hosted agent with deterministic steps. Serve it as an API, a webhook, a bot, an MCP server or an A2A agent, and run it offline."
   actions:
