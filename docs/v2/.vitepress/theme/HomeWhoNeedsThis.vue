@@ -36,7 +36,7 @@
 <style scoped>
 .who-needs {
   padding: 72px 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(var(--kd-ink), 0.06);
 }
 
 .container {
@@ -76,7 +76,7 @@
 
 .card {
   background: var(--vp-c-bg-soft);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(var(--kd-ink), 0.07);
   border-radius: 2px;
   padding: 20px;
   display: flex;
@@ -114,7 +114,7 @@
   text-transform: uppercase;
   color: var(--vp-c-text-3);
   align-self: flex-start;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(var(--kd-ink), 0.08);
   border-radius: 2px;
   padding: 2px 8px;
 }

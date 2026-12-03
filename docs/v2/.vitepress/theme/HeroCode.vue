@@ -212,6 +212,13 @@ const providers = [
 }
 
 .hero-window {
+  /* The code window is dark in both themes: pin the dark text colors. */
+  --vp-c-text-1: #f0f0f0;
+  --vp-c-text-2: #808080;
+  --vp-c-text-3: #484848;
+  --vp-c-brand-1: #00E5FF;
+  --vp-c-divider: rgba(255, 255, 255, 0.07);
+  color: var(--vp-c-text-1);
   font-family: var(--vp-font-family-mono);
   font-size: 12px;
   line-height: 1.55;

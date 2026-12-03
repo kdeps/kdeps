@@ -56,7 +56,7 @@
 <style scoped>
 .events {
   padding: 72px 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(var(--kd-ink), 0.06);
 }
 
 .container {
@@ -101,7 +101,7 @@
   gap: 12px;
   padding: 20px;
   background: var(--vp-c-bg-soft);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(var(--kd-ink), 0.07);
   border-radius: 2px;
   text-decoration: none;
   color: inherit;
@@ -169,7 +169,7 @@
   align-self: center;
   font-family: var(--vp-font-family-mono);
   font-size: 18px;
-  color: rgba(255, 255, 255, 0.2);
+  color: rgba(var(--kd-ink), 0.2);
   flex-shrink: 0;
 }
 

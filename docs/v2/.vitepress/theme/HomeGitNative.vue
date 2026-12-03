@@ -31,7 +31,7 @@
 <style scoped>
 .git-native {
   padding: 72px 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(var(--kd-ink), 0.06);
 }
 
 .container {
@@ -64,9 +64,9 @@
 }
 
 .diff-block {
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(var(--kd-ink), 0.08);
   border-radius: 2px;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--kd-inset);
   margin: 0 0 40px;
   overflow: hidden;
 }
@@ -76,7 +76,7 @@
   font-size: 11px;
   color: var(--vp-c-text-3);
   padding: 8px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(var(--kd-ink), 0.07);
 }
 
 .diff {
@@ -90,14 +90,14 @@
 
 .diff .ctx { color: var(--vp-c-text-3); }
 .diff .del { color: #ff6b81; }
-.diff .add { color: #00E5FF; }
+.diff .add { color: var(--vp-c-brand-1); }
 
 .diff-caption {
   font-size: 13px;
   color: var(--vp-c-text-2);
   margin: 0;
   padding: 10px 14px 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid rgba(var(--kd-ink), 0.07);
 }
 
 .diff-caption em {
