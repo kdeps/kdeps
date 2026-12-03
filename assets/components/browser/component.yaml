@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: browser
   description: Drive a real browser with Playwright through the kdeps API
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: url
@@ -22,7 +22,7 @@ interface:
       description: Run without a window
     - name: sessionId
       type: string
-      description: Keep cookies, storage and the current page between calls with the same id
+      description: Keep cookies, storage and the current page between calls with the same id. With an open browser_session of this id, drive its window
     - name: viewport
       type: object
       description: "{width, height}. Default: 1280x720"

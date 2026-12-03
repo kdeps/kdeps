@@ -22,7 +22,7 @@ The workflow runs this component as a step. In a chat loop, the same tool is `br
 | `actions` | `[]` | Steps in order. See [Steps](#steps) |
 | `engine` | `chromium` | `chromium`, `firefox` or `webkit` |
 | `headless` | `true` | `false` opens a window |
-| `sessionId` | (none) | Keep cookies, storage and the current page between calls with the same id, under `~/.kdeps/browser-sessions` |
+| `sessionId` | (none) | Keep cookies, storage and the current page between calls with the same id, under `~/.kdeps/browser-sessions`. With an open [browser session](#browser-sessions) of this id, drive its window |
 | `viewport` | 1280x720 | `{width, height}` |
 | `timeout` | `30s` | Per-step timeout |
 | `waitFor` | (none) | Selector to wait for after the first page loads |
@@ -87,6 +87,70 @@ deploy:
 ```
 
 The run reads the page with `input('text')`, `input('url')` and `input('title')`. The first poll starts a run for the current text.
+
+## Browser sessions
+
+The `browser_session` component opens a long-lived Chromium. Any CDP client (Playwright, Puppeteer, the `browser` component) connects to its CDP URL. The live view URL shows the screen and sends your mouse and keyboard input to the page.
+
+```d2
+direction: right
+open: "browser_session\naction: open" {shape: oval}
+server: "session server\n127.0.0.1:<port>"
+chrome: "Chromium\n(profile per sessionId)"
+cdp: "CDP clients\nPlaywright, browser"
+live: "live view\nhttp://127.0.0.1:<port>/"
+idle: "no client for\nidleTimeout" {shape: diamond}
+open -> server: "start"
+server -> chrome: "forward CDP"
+cdp -> server: "cdpUrl"
+live -> server: "screencast, input"
+server -> idle
+idle -> chrome: "stop"
+```
+
+```yaml
+# resources/session.yaml
+actionId: session
+component:
+  name: browser_session
+  with:
+    sessionId: shop                  # one open session per id
+    headless: true                   # the live view works in both modes
+    idleTimeout: 10m                 # stops 10m after the last client leaves; 0 = until close
+```
+
+```yaml
+# resources/page.yaml - drives the open window; the session stays open after the run
+actionId: page
+flow:
+  requires: [session]
+component:
+  name: browser
+  with:
+    sessionId: shop
+    url: "https://example.com/cart"
+```
+
+| Input | Default | Description |
+|---|---|---|
+| `action` | `open` | `open`, `list` or `close` |
+| `sessionId` | `default` | Session name. Cookies and storage stay in `~/.kdeps/browser-sessions/profiles/<sessionId>` for the next open |
+| `headless` | `true` | `false` opens a window |
+| `viewport` | 1280x720 | `{width, height}` of the window |
+| `idleTimeout` | `5m` | Stop after this long with no CDP or live view client. `0` keeps it open until `close` |
+
+```yaml
+# action: open
+success: true
+sessionId: shop
+cdpUrl: http://127.0.0.1:53211          # pw.chromium.connect_over_cdp(cdpUrl)
+webSocketDebuggerUrl: ws://127.0.0.1:53211/devtools/browser/...
+liveViewUrl: http://127.0.0.1:53211/    # open in a browser to watch and take over
+headless: true
+reused: false                           # true when the session was already open
+```
+
+`list` returns `sessions` with the same fields. `close` returns `closed: true`, or `false` when no session was open. All URLs listen on `127.0.0.1`. Put a proxy with authentication in front to reach a session from another host. The tool is `browser_session` in a chat loop, with the aliases `browser_server`, `cdp_session` and `live_browser`.
 
 ## Tab events from a running Chrome
 
