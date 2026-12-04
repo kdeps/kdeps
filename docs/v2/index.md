@@ -7,15 +7,15 @@ announcement:           # the badge above the headline (home-hero-info-before sl
 
 hero:
   name: '<span class="kd-k">k</span>deps'
-  text: Declarative AI workflow orchestration
-  tagline: "In YAML, on your own hardware. A workflow.yaml becomes a self-hosted agent with deterministic steps. Serve it as an API, a webhook, a bot, an MCP server or an A2A agent, and run it offline."
+  text: Peace of mind, on your own hardware
+  tagline: "Wake up to AI agent workflows that already ran. Every day, forever, on your own machine, with no subscription and no API bill. They act on your digital and physical world, and your private data never leaves home. That is kdeps."
   actions:
     - theme: brand
+      text: Build a workflow now
+      link: /workflow/quickstart
+    - theme: alt
       text: What is kdeps?
       link: /start/
-    - theme: alt
-      text: Build a workflow
-      link: /workflow/quickstart
     - theme: alt
       text: Ship it offline
       link: /deploy/

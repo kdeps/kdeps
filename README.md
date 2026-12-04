@@ -11,7 +11,9 @@
 [![Registry](https://img.shields.io/badge/registry-kdeps.io-00E5FF)](https://kdeps.io)
 [![GitHub stars](https://img.shields.io/github/stars/kdeps/kdeps)](https://github.com/kdeps/kdeps/stargazers)
 
-**Declarative AI workflow orchestration in YAML, on your own hardware.** kdeps orchestrates declarative AI workflows: a `workflow.yaml` becomes a self-hosted agent with deterministic steps. Serve it as an API, a webhook, a bot, an MCP server or an A2A agent. Ship it as Docker, a binary, an ISO or Kubernetes, and run it offline.
+**Peace of mind, on your own hardware.** Imagine waking up to AI agent workflows that already ran: every day, forever, on your own machine, with no subscription and no API bill. They act on your digital and physical world, and your private data never leaves home. That is kdeps.
+
+A `workflow.yaml` becomes a self-hosted agent with deterministic steps. Serve it as an API, a webhook, a bot, an MCP server or an A2A agent. Ship it as Docker, a binary, an ISO or Kubernetes, and run it offline. [Build a workflow now](https://kdeps.com/workflow/quickstart).
 
 1. **Workflows** - a YAML pipeline. Each event starts one run: an API call, an MCP tool call, an A2A message, a file, a prompt, or a listener (Telegram, Slack, Discord, WhatsApp, a Chrome tab, a webhook, a websocket, a polled API, a schedule). Connectors send the answer.
 2. **Agents** - a `chat` with `loop:` calls tools, as one step of the workflow.
