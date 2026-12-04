@@ -113,7 +113,7 @@ const readingPath: [string, string, string][] = [
 
 export default defineConfig({
   title: 'kdeps',
-  description: 'Declarative AI workflow orchestration in YAML, on your own hardware: deterministic steps, served as an API, bot or MCP server, even offline.',
+  description: 'Peace of mind, on your own hardware: AI agent workflows that run every day, forever, on your own machine and your private data, with no subscription and no API bill.',
 
   appearance: true, // light by default (head script below); the nav switch changes it
 
@@ -130,8 +130,8 @@ export default defineConfig({
     ['script', {}, "try{if(!localStorage.getItem('vitepress-theme-appearance')){localStorage.setItem('vitepress-theme-appearance','light');document.documentElement.classList.remove('dark')}}catch(e){}"],
     ['meta', { name: 'og:type', content: 'website' }],
     ['meta', { name: 'og:site_name', content: 'kdeps Documentation' }],
-    ['meta', { name: 'og:title', content: 'kdeps - Serverless AI agents' }],
-    ['meta', { name: 'og:description', content: 'Declarative AI workflow orchestration in YAML, on your own hardware: deterministic steps, served as an API, bot or MCP server, even offline.' }],
+    ['meta', { name: 'og:title', content: 'kdeps - Peace of mind, on your own hardware' }],
+    ['meta', { name: 'og:description', content: 'Peace of mind, on your own hardware: AI agent workflows that run every day, forever, on your own machine and your private data, with no subscription and no API bill.' }],
   ],
 
   transformPageData(pageData) {
@@ -911,7 +911,7 @@ async function writeLlmsTxt(srcDir: string, outDir: string) {
   const out: string[] = [
     '# kdeps',
     '',
-    '> Declarative AI workflow orchestration in YAML, on your own hardware: deterministic steps, served as an API, bot, MCP server or A2A agent, even offline.',
+    '> Peace of mind, on your own hardware: AI agent workflows that run every day, forever, on your own machine and your private data, with no subscription and no API bill.',
     '',
     'kdeps runs a workflow.yaml as a self-hosted AI agent. The guide pages below are in reading order; the reference pages hold every key.',
     '',
