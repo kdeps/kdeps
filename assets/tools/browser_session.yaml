@@ -1,14 +1,14 @@
-version: 1.0.0
+version: 1.1.0
 category: web
 aliases: [browser_server, cdp_session, live_browser]  # other names a model may call it by; the model is shown only this tool's name
-description: 'Open, list or close a long-lived Chromium session. open returns a CDP URL that Playwright, Puppeteer or the browser tool connects to, and a live view URL that shows the screen and takes mouse and keyboard input. The session stops after idleTimeout with no client. Cookies and storage stay in the session profile for the next open.'
+description: 'Open, list or close a long-lived Chromium session, or list its replays. open returns a CDP URL that Playwright, Puppeteer or the browser tool connects to, and a live view URL that shows the screen and takes mouse and keyboard input. The session stops after idleTimeout with no client. Cookies and storage stay in the session profile for the next open.'
 constraints: 'Chromium only. All URLs listen on 127.0.0.1. The browser tool with the same sessionId drives the open session. A sessionId has one open session at a time. The engine''s browser downloads on first use (needs network once).'
-outputFormat: 'JSON. open: success, sessionId, cdpUrl, webSocketDebuggerUrl, liveViewUrl, headless, reused (true when the session was open). list: success, sessions ([{sessionId, cdpUrl, liveViewUrl, headless, startedAt}]). close: success, sessionId, closed (false when no session was open).'
+outputFormat: 'JSON. open: success, sessionId, cdpUrl, webSocketDebuggerUrl, liveViewUrl, headless, recording, reused (true when the session was open). list: success, sessions ([{sessionId, cdpUrl, liveViewUrl, headless, recording, startedAt}]). close: success, sessionId, closed (false when no session was open), replay (the MP4 path, or empty). replays: success, sessionId, replays (MP4 paths, oldest first).'
 seeAlso: browser
 parameters:
   action:
     type: string
-    description: 'open (default), list or close.'
+    description: 'open (default), list, close or replays (the MP4 files of a sessionId).'
   sessionId:
     type: string
     description: 'Session name. Default: default. The profile (cookies, storage) is kept under ~/.kdeps/browser-sessions/profiles/<sessionId>.'
@@ -17,13 +17,16 @@ parameters:
     description: 'Run without a window. Default: true. The live view works in both modes.'
   viewport:
     type: object
-    description: '{width, height} of the window. Default: 1280x720.'
+    description: '{width, height} of the page. Default: 1280x720.'
+  record:
+    type: boolean
+    description: 'Record the screen of the first tab. When the session stops, an MP4 goes to ~/.kdeps/browser-sessions/replays/<sessionId>/. Default: false.'
   idleTimeout:
     type: string
     description: 'Stop the session after this long with no connected client (CDP or live view), e.g. 30s or 10m. Default: 5m. 0 keeps it open until close.'
 python:
   timeout: 120s
-  packages: [playwright, websockets]
+  packages: [playwright, websockets, imageio-ffmpeg]
   script: |
     # Opens, lists or closes a Chromium session served by a small session server.
     import json, os, re, socket, subprocess, sys, time, urllib.request
@@ -78,9 +81,19 @@ python:
         return {"sessionId": live["sessionId"], "cdpUrl": "http://127.0.0.1:%d" % port,
                 "webSocketDebuggerUrl": version.get("webSocketDebuggerUrl", ""),
                 "liveViewUrl": "http://127.0.0.1:%d/" % port, "headless": live["headless"],
-                "startedAt": live["startedAt"]}
+                "recording": bool(live.get("record")), "startedAt": live["startedAt"]}
 
     live_file = os.path.join(state_dir, safe_id + ".live.json")
+    replay_dir = os.path.join(state_dir, "replays", safe_id)
+
+    def replays():
+        if not os.path.isdir(replay_dir):
+            return []
+        return [os.path.join(replay_dir, n) for n in sorted(os.listdir(replay_dir)) if n.endswith(".mp4")]
+
+    if action == "replays":
+        print(json.dumps({"success": True, "sessionId": session_id, "replays": replays()}))
+        sys.exit(0)
 
     if action == "list":
         sessions = []
@@ -94,19 +107,23 @@ python:
 
     if action == "close":
         live = read_live(live_file)
+        before = set(replays())
         if live:
             try:
                 get(live["port"], "/kdeps/close")
             except Exception:
                 pass
-            deadline = time.time() + 15
+            # The server removes the live file after it writes the replay.
+            deadline = time.time() + (100 if live.get("record") else 15)
             while os.path.exists(live_file) and time.time() < deadline:
                 time.sleep(0.2)
-        print(json.dumps({"success": True, "sessionId": session_id, "closed": bool(live)}))
+        new = [r for r in replays() if r not in before]
+        print(json.dumps({"success": True, "sessionId": session_id, "closed": bool(live),
+                          "replay": new[-1] if new else ""}))
         sys.exit(0)
 
     if action != "open":
-        sys.exit("browser_session: unknown action %r (open, list or close)" % action)
+        sys.exit("browser_session: unknown action %r (open, list, close or replays)" % action)
 
     live = read_live(live_file)
     if live:
@@ -155,11 +172,12 @@ python:
 
     config = {"sessionId": session_id, "port": free_port(), "chromePort": chrome_port,
               "chromeArgs": chrome_args, "idle": seconds(arg("idleTimeout", "5m"), 300.0),
-              "liveFile": live_file, "headless": headless}
+              "liveFile": live_file, "headless": headless, "record": flag("record", False),
+              "replayDir": replay_dir, "width": width, "height": height}
 
     # The session server runs Chromium, forwards CDP, serves the live view and stops on idle.
     SERVER = r'''
-    import asyncio, json, os, signal, subprocess, sys, time, urllib.request
+    import asyncio, base64, json, os, shutil, signal, subprocess, sys, time, urllib.request
     from websockets.asyncio.client import connect
     from websockets.asyncio.server import serve
     from websockets.datastructures import Headers
@@ -170,6 +188,9 @@ python:
     state = {"clients": 0, "last": time.time()}
     chrome = subprocess.Popen(cfg["chromeArgs"], stdin=subprocess.DEVNULL,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    frame_dir = os.path.join(cfg["replayDir"], ".frames-%d" % os.getpid())
+    frames = []  # (timestamp, file name) of each recorded screencast frame
 
     def chrome_get(path):
         with urllib.request.urlopen("http://127.0.0.1:%d%s" % (cport, path), timeout=5) as r:
@@ -224,6 +245,81 @@ python:
             state["clients"] -= 1
             state["last"] = time.time()
 
+    async def record():
+        # Saves each screencast frame of the first tab; encode() makes the MP4 at stop.
+        os.makedirs(frame_dir, exist_ok=True)
+        while True:
+            try:
+                targets = json.loads(await asyncio.to_thread(chrome_get, "/json/list"))
+                pages = [t for t in targets if t.get("type") == "page"]
+                if not pages:
+                    await asyncio.sleep(0.5)
+                    continue
+                async with connect(pages[0]["webSocketDebuggerUrl"], max_size=None) as ws:
+                    await ws.send(json.dumps({"id": 1, "method": "Page.startScreencast",
+                                              "params": {"format": "jpeg", "quality": 80}}))
+                    async for raw in ws:
+                        m = json.loads(raw)
+                        if m.get("method") != "Page.screencastFrame":
+                            continue
+                        p = m["params"]
+                        name = "f%06d.jpg" % len(frames)
+                        with open(os.path.join(frame_dir, name), "wb") as f:
+                            f.write(base64.b64decode(p["data"]))
+                        frames.append((p.get("metadata", {}).get("timestamp") or time.time(), name))
+                        await ws.send(json.dumps({"id": 2, "method": "Page.screencastFrameAck",
+                                                  "params": {"sessionId": p["sessionId"]}}))
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                await asyncio.sleep(0.5)
+
+    def encode():
+        # Each frame shows until the next one; the last one until the stop.
+        if not frames:
+            return
+        import imageio_ffmpeg
+        end = time.time()
+        listing = os.path.join(frame_dir, "frames.txt")
+        with open(listing, "w") as f:
+            for i, (ts, name) in enumerate(frames):
+                nxt = frames[i + 1][0] if i + 1 < len(frames) else end
+                f.write("file '%s'\nduration %.3f\n" % (name, max(nxt - ts, 0.04)))
+            f.write("file '%s'\n" % frames[-1][1])
+        out = os.path.join(cfg["replayDir"], time.strftime("%Y%m%d-%H%M%S", time.gmtime(frames[0][0])) + ".mp4")
+        subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "concat",
+                        "-safe", "0", "-i", listing, "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+                        "-fps_mode", "vfr", "-pix_fmt", "yuv420p", out], check=True)
+
+    async def fit_window():
+        # --window-size sets the outer window. Grow it so the page itself is width x height.
+        targets = json.loads(await asyncio.to_thread(chrome_get, "/json/list"))
+        page = [t for t in targets if t.get("type") == "page"][0]
+        browser_ws = json.loads(await asyncio.to_thread(chrome_get, "/json/version"))["webSocketDebuggerUrl"]
+
+        async def call(url, method, params):
+            async with connect(url, max_size=None) as ws:
+                await ws.send(json.dumps({"id": 1, "method": method, "params": params}))
+                while True:
+                    m = json.loads(await ws.recv())
+                    if m.get("id") == 1:
+                        return m.get("result", {})
+
+        inner = (await call(page["webSocketDebuggerUrl"], "Runtime.evaluate",
+                            {"expression": "[innerWidth, innerHeight]", "returnByValue": True}))["result"]["value"]
+        win = await call(browser_ws, "Browser.getWindowForTarget", {"targetId": page["id"]})
+        b = win["bounds"]
+        await call(browser_ws, "Browser.setWindowBounds",
+                   {"windowId": win["windowId"], "bounds": {"width": b["width"] + cfg["width"] - inner[0],
+                                                            "height": b["height"] + cfg["height"] - inner[1]}})
+        # The resize lands after the call returns; wait so the first frame has the new size.
+        for _ in range(40):
+            inner = (await call(page["webSocketDebuggerUrl"], "Runtime.evaluate",
+                                {"expression": "[innerWidth, innerHeight]", "returnByValue": True}))["result"]["value"]
+            if inner == [cfg["width"], cfg["height"]]:
+                break
+            await asyncio.sleep(0.05)
+
     async def main():
         global STOP
         STOP = asyncio.Event()
@@ -239,11 +335,16 @@ python:
                 break
             except Exception:
                 await asyncio.sleep(0.1)
+        try:
+            await fit_window()
+        except Exception as e:
+            sys.stderr.write("fit window: %s\n" % e)
+        recorder = asyncio.create_task(record()) if cfg["record"] else None
         async with serve(handler, "127.0.0.1", port, process_request=process_request, max_size=None):
             tmp = cfg["liveFile"] + ".tmp"
             with open(tmp, "w") as f:
                 json.dump({"sessionId": cfg["sessionId"], "port": port, "pid": os.getpid(),
-                           "chromePid": chrome.pid, "headless": cfg["headless"],
+                           "chromePid": chrome.pid, "headless": cfg["headless"], "record": cfg["record"],
                            "startedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, f)
             os.replace(tmp, cfg["liveFile"])
             state["last"] = time.time()
@@ -256,20 +357,28 @@ python:
                     await asyncio.wait_for(STOP.wait(), 1)
                 except asyncio.TimeoutError:
                     pass
+            if recorder:
+                recorder.cancel()
 
     try:
         asyncio.run(main())
     finally:
-        try:
-            os.remove(cfg["liveFile"])
-        except OSError:
-            pass
         if chrome.poll() is None:
             chrome.terminate()
             try:
                 chrome.wait(10)
             except subprocess.TimeoutExpired:
                 chrome.kill()
+        if cfg["record"]:
+            try:
+                encode()
+            except Exception as e:
+                sys.stderr.write("replay: %s\n" % e)
+            shutil.rmtree(frame_dir, ignore_errors=True)
+        try:
+            os.remove(cfg["liveFile"])
+        except OSError:
+            pass
     '''
 
     # The live view: the screen as a CDP screencast, with mouse, wheel and keys sent back.

@@ -91,7 +91,7 @@ The run reads the page with `input('text')`, `input('url')` and `input('title')`
 
 ## Browser sessions
 
-The `browser_session` component opens a long-lived Chromium. Any CDP client (Playwright, Puppeteer, the `browser` component) connects to its CDP URL. The live view URL shows the screen and sends your mouse and keyboard input to the page.
+The `browser_session` component opens a long-lived Chromium. Any CDP client (Playwright, Puppeteer, the `browser` component) connects to its CDP URL. The live view URL shows the screen and sends your mouse and keyboard input to the page. With `record: true`, the session writes an MP4 replay when it stops.
 
 ```d2
 direction: right
@@ -117,6 +117,7 @@ component:
   with:
     sessionId: shop                  # one open session per id
     headless: true                   # the live view works in both modes
+    record: true                     # MP4 replay of the first tab when the session stops
     idleTimeout: 10m                 # stops 10m after the last client leaves; 0 = until close
 ```
 
@@ -134,10 +135,11 @@ component:
 
 | Input | Default | Description |
 |---|---|---|
-| `action` | `open` | `open`, `list` or `close` |
+| `action` | `open` | `open`, `list`, `close` or `replays` |
 | `sessionId` | `default` | Session name. Cookies and storage stay in `~/.kdeps/browser-sessions/profiles/<sessionId>` for the next open |
 | `headless` | `true` | `false` opens a window |
-| `viewport` | 1280x720 | `{width, height}` of the window |
+| `viewport` | 1280x720 | `{width, height}` of the page |
+| `record` | `false` | Record the first tab. At stop, an MP4 goes to `~/.kdeps/browser-sessions/replays/<sessionId>/` |
 | `idleTimeout` | `5m` | Stop after this long with no CDP or live view client. `0` keeps it open until `close` |
 
 ```yaml
@@ -148,10 +150,11 @@ cdpUrl: http://127.0.0.1:53211          # pw.chromium.connect_over_cdp(cdpUrl)
 webSocketDebuggerUrl: ws://127.0.0.1:53211/devtools/browser/...
 liveViewUrl: http://127.0.0.1:53211/    # open in a browser to watch and take over
 headless: true
+recording: true
 reused: false                           # true when the session was already open
 ```
 
-`list` returns `sessions` with the same fields. `close` returns `closed: true`, or `false` when no session was open. All URLs listen on `127.0.0.1`. Put a proxy with authentication in front to reach a session from another host. The tool is `browser_session` in a chat loop, with the aliases `browser_server`, `cdp_session` and `live_browser`.
+`list` returns `sessions` with the same fields. `close` returns `closed: true` (`false` when no session was open) and `replay`, the path of the new MP4. `replays` returns the MP4 paths of the `sessionId`, oldest first. A session that stops on `idleTimeout` also writes its replay. All URLs listen on `127.0.0.1`. Put a proxy with authentication in front to reach a session from another host. The tool is `browser_session` in a chat loop, with the aliases `browser_server`, `cdp_session` and `live_browser`.
 
 ## Tab events from a running Chrome
 

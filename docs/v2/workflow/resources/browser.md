@@ -15,7 +15,7 @@ component:
     extract: "main"                 # the output text is this element's text
 ```
 
-The `browser_session` component keeps a Chromium open between runs. It returns a CDP URL for any Playwright or Puppeteer client, and a live view URL that shows the screen and takes your mouse and keyboard. A `browser` call with the same `sessionId` drives that window.
+The `browser_session` component keeps a Chromium open between runs. It returns a CDP URL for any Playwright or Puppeteer client, and a live view URL that shows the screen and takes your mouse and keyboard. With `record: true`, it saves an MP4 replay when it stops. A `browser` call with the same `sessionId` drives that window.
 
 ## Read next
 

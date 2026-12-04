@@ -2,14 +2,14 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: browser_session
-  description: Open, list or close a long-lived Chromium session with a CDP URL and a live view
-  version: "1.0.0"
+  description: Open, list or close a long-lived Chromium session with a CDP URL, a live view and replays
+  version: "1.1.0"
 interface:
   inputs:
     - name: action
       type: string
       default: open
-      description: open, list or close
+      description: open, list, close or replays (the MP4 files of a sessionId)
     - name: sessionId
       type: string
       default: default
@@ -20,14 +20,18 @@ interface:
       description: Run without a window. The live view works in both modes
     - name: viewport
       type: object
-      description: "{width, height} of the window. Default: 1280x720"
+      description: "{width, height} of the page. Default: 1280x720"
+    - name: record
+      type: boolean
+      default: false
+      description: Record the screen of the first tab. When the session stops, an MP4 goes to ~/.kdeps/browser-sessions/replays/<sessionId>/
     - name: idleTimeout
       type: string
       default: 5m
       description: Stop the session after this long with no connected client. 0 keeps it open until close
   # open returns {success, sessionId, cdpUrl, webSocketDebuggerUrl, liveViewUrl,
-  # headless, reused}; list returns {success, sessions}; close returns
-  # {success, sessionId, closed}.
+  # headless, recording, reused}; list returns {success, sessions}; close returns
+  # {success, sessionId, closed, replay}; replays returns {success, sessionId, replays}.
   output: "{{ fromJSON(output('call').body) }}"
 resources:
   - actionId: call
@@ -45,4 +49,5 @@ resources:
         sessionId: "{{ get('browser_session.sessionId') }}"
         headless: "{{ get('browser_session.headless') }}"
         viewport: "{{ get('browser_session.viewport') }}"
+        record: "{{ get('browser_session.record') }}"
         idleTimeout: "{{ get('browser_session.idleTimeout') }}"

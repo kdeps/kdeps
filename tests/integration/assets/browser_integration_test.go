@@ -112,7 +112,7 @@ func TestComputerUse_ComponentMatchesTool(t *testing.T) {
 }
 
 // The browser_session component sends every tool parameter, and the tool
-// serves its CDP proxy with the websockets package.
+// serves its CDP proxy with websockets and encodes replays with imageio-ffmpeg.
 func TestBrowserSession_ComponentMatchesTool(t *testing.T) {
 	var tool struct {
 		api.DeclaredSpec `yaml:",inline"`
@@ -122,7 +122,7 @@ func TestBrowserSession_ComponentMatchesTool(t *testing.T) {
 	require.NoError(t, yaml.Unmarshal(readAsset(t, "tools", "browser_session.yaml"), &tool))
 	require.NotNil(t, tool.Python)
 	require.NoError(t, tool.Python.Validate())
-	assert.Equal(t, []string{"playwright", "websockets"}, tool.Python.Packages)
+	assert.Equal(t, []string{"playwright", "websockets", "imageio-ffmpeg"}, tool.Python.Packages)
 
 	var comp struct {
 		Interface struct {
