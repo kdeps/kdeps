@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"sort"
 	"strings"
 	"sync"
@@ -236,6 +237,13 @@ func (s *websocketSource) dial(ctx context.Context, data map[string]any) (*webso
 	if err != nil {
 		return nil, fmt.Errorf("url: %w", err)
 	}
+	target, err := url.Parse(strings.TrimSpace(u))
+	if err != nil {
+		return nil, fmt.Errorf("url: %w", err)
+	}
+	if target.Scheme != "ws" && target.Scheme != "wss" {
+		return nil, fmt.Errorf("url: scheme %q is not ws or wss", target.Scheme)
+	}
 	hdr := http.Header{}
 	for k, t := range s.headers {
 		v, hErr := render(t, data)
@@ -246,7 +254,7 @@ func (s *websocketSource) dial(ctx context.Context, data map[string]any) (*webso
 			hdr.Set(k, v)
 		}
 	}
-	conn, resp, err := websocket.DefaultDialer.DialContext(ctx, strings.TrimSpace(u), hdr)
+	conn, resp, err := websocket.DefaultDialer.DialContext(ctx, target.String(), hdr)
 	if resp != nil && resp.Body != nil {
 		_ = resp.Body.Close()
 	}

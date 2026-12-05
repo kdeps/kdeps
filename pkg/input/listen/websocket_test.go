@@ -226,6 +226,8 @@ func TestWebsocket_SessionErrors(t *testing.T) {
 	cases := map[string]*domain.ListenWebsocketSpec{
 		"connect":            {URL: "ws://127.0.0.1:1/none"},
 		"url:":               {URL: "{{index .state.list 3}}"},
+		"url: scheme":        {URL: "http://127.0.0.1:1/none"},
+		"url: parse":         {URL: "ws://[::1"},
 		"headers.H":          {URL: url, Headers: map[string]string{"H": "{{index .state.list 3}}"}},
 		"send:":              {URL: url, Send: []string{"{{index .state.list 3}}"}},
 		"heartbeat interval": {URL: url, Heartbeat: &domain.ListenHeartbeat{Every: "soon", Send: "x"}},
