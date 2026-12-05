@@ -397,7 +397,7 @@ A `websocket` listener keeps one connection open and connects again after a fail
   websocket:
     env:
       TOKEN: [BOT_TOKEN, "secret:bot_token"]     # .env.TOKEN; the listener does not start without it
-    url: "wss://gateway.example.com/?v=10"
+    url: "wss://gateway.example.com/?v=10"     # ws:// or wss:// only; another scheme stops the connection with an error
     headers: { User-Agent: kdeps }
     heartbeat:
       send: '{"op":1,"d":{{or .state.seq "null"}}}'   # starts when a rule sets every:
