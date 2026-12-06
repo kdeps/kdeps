@@ -8,7 +8,7 @@ announcement:           # the badge above the headline (home-hero-info-before sl
 hero:
   name: '<span class="kd-k">k</span>deps'
   text: Peace of mind, on your own hardware
-  tagline: "Wake up to AI agent workflows that already ran. Every day, forever, on your own machine, with no subscription and no API bill. They act on your digital and physical world, and your private data never leaves home. That is kdeps."
+  tagline: "Your AI agent workflows run every day while you sleep: on a schedule, or on each chat message, file, webhook or browser tab. They run on your own machine with local models: no subscription, no API bill, and your data never leaves home."
   actions:
     - theme: brand
       text: Build a workflow now
@@ -20,19 +20,6 @@ hero:
       text: Ship it offline
       link: /deploy/
 
-features:
-  - title: A function per event
-    details: A request starts one bounded run, and an idle agent scales to zero. The logic is YAML only.
-    link: /workflow/input-sources
-    linkText: See the events
-  - title: Behavior you can review
-    details: A change is a pull request. kdeps test runs the evals.
-    link: /workflow/testing
-    linkText: Run the evals
-  - title: Checks, then a bounded agent
-    details: Checks run before the model. The agent step has a round limit.
-    link: /workflow/resources/llm
-    linkText: See the step
 ---
 
 <HomeWhoNeedsThis />

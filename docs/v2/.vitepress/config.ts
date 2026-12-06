@@ -616,7 +616,7 @@ export default defineConfig({
     ],
 
     footer: {
-      message: 'kdeps has the Apache 2.0 License.',
+      message: 'kdeps has the Apache 2.0 License. <a href="/privacy">Privacy policy</a>. No cookies, no tracking.',
       copyright: 'Copyright (c) 2024-present kdeps contributors'
     },
 
