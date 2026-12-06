@@ -21,9 +21,16 @@ kdeps.com is a static site hosted on GitHub Pages. We have no server of our own 
 
 ### Cookies
 
-The site sets **no cookies**. That is why there is no cookie banner: there is nothing to consent to.
+The site sets **no cookies**, so there is nothing to consent to. The notice at the bottom of the page says so, and goes away when you click **Got it**.
 
-The site stores one value in your browser's local storage, `vitepress-theme-appearance`, which remembers whether you chose the light or the dark theme. It never leaves your browser. Clear your browser's site data to remove it.
+The site stores two values in your browser's local storage. They never leave your browser:
+
+| Key | What it remembers |
+|---|---|
+| `vitepress-theme-appearance` | Whether you chose the light or the dark theme |
+| `kdeps-cookie-notice` | That you dismissed the cookie notice |
+
+Clear your browser's site data to remove them.
 
 ### Third parties your browser talks to
 
@@ -32,10 +39,9 @@ Loading a page makes your browser contact these services, which can see your IP 
 | Service | Why | Their policy |
 |---|---|---|
 | GitHub Pages | Hosts the site | [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) |
-| Google Fonts | Serves the Space Grotesk and JetBrains Mono fonts | [Google privacy policy](https://policies.google.com/privacy) |
 | Leanpub (CloudFront) | Serves the book cover image on the home page | [Leanpub privacy policy](https://leanpub.com/privacy) |
 
-Search on this site runs in your browser. Your searches are not sent anywhere.
+The fonts are served from kdeps.com itself. Search on this site runs in your browser. Your searches are not sent anywhere.
 
 ## The kdeps software
 

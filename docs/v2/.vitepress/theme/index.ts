@@ -31,6 +31,16 @@ import HomeHowItWorks from './HomeHowItWorks.vue'
 import HomeBook from './HomeBook.vue'
 import HomeEvents from './HomeEvents.vue'
 import FooterCTAs from './FooterCTAs.vue'
+import CookieNotice from './CookieNotice.vue'
+// Fonts are served from this site, not Google Fonts (see /privacy).
+import '@fontsource/space-grotesk/300.css'
+import '@fontsource/space-grotesk/400.css'
+import '@fontsource/space-grotesk/500.css'
+import '@fontsource/space-grotesk/600.css'
+import '@fontsource/space-grotesk/700.css'
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/500.css'
+import '@fontsource/jetbrains-mono/600.css'
 import './custom.css'
 
 // Fades home sections up as they scroll into view. Gated on the kd-motion
@@ -93,7 +103,7 @@ export default {
       'home-hero-info-before': () => h(HomeAnnouncement),
       'doc-before': () => h(StepBadge),
       'home-hero-after': () => h(HeroCode),
-      'layout-bottom': () => h(FooterCTAs),
+      'layout-bottom': () => [h(FooterCTAs), h(CookieNotice)],
     })
   }
 } satisfies Theme
