@@ -94,6 +94,8 @@ When you configure only `webServer` (no `apiServer`), kdeps does not enforce bea
 
 Limit requests per client IP using a token-bucket algorithm. `requestsPerMinute` is the sustained rate. `burst` is the number of requests that a client can send above that rate in one burst. Clients that exceed the limit receive a `429` response with a `Retry-After: 60` header.
 
+The limit is on by default: a server with no `rateLimit` block allows 600 requests a minute per IP, with a burst of 120. Set `requestsPerMinute: 0` to turn it off, for example behind a gateway that already limits requests.
+
 ```yaml
 # workflow.yaml
 deploy:

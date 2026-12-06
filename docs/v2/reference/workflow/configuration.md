@@ -115,7 +115,7 @@ deploy:
     # auth token (required): KDEPS_API_AUTH_TOKEN env var or api_auth_token in ~/.kdeps/config.yaml
     # routes without public: true require: Authorization: Bearer <token>
     rateLimit:
-      requestsPerMinute: 60    # sustained per-IP rate
+      requestsPerMinute: 60    # sustained per-IP rate; default 600, 0 = off
       burst: 10                # burst allowance above the sustained rate
     maxBodyBytes: 1048576      # 1 MB -- excludes multipart file uploads
     maxConcurrent: 50          # max in-flight requests; 0 = unlimited
@@ -214,7 +214,7 @@ deploy:
     trustedProxies:
       - "10.0.0.0/8"         # honor X-Forwarded-For from load balancer peers
     rateLimit:
-      requestsPerMinute: 120   # optional; applies even without apiServer
+      requestsPerMinute: 120   # default 600, 0 = off; applies even without apiServer
       burst: 20
     maxBodyBytes: 1048576      # 1 MB -- excludes multipart file uploads
     maxConcurrent: 50          # max in-flight requests; 0 = unlimited

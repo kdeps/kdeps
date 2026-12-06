@@ -328,6 +328,8 @@ func (w *WorkflowSettings) EffectiveScale() ScaleConfig {
 // RateLimitConfig controls per-IP request rate limiting.
 type RateLimitConfig struct {
 	// RequestsPerMinute is the sustained request rate allowed per client IP.
+	// Without a rateLimit: block the limit is 600 a minute with a burst of
+	// 120; 0 turns the limit off.
 	RequestsPerMinute int `yaml:"requestsPerMinute"`
 	// Burst is the maximum number of requests allowed in a single burst above the sustained rate.
 	Burst int `yaml:"burst"`
