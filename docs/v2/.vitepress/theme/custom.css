@@ -743,7 +743,17 @@ div[class*='language-'] > span.lang,
 @media (max-width: 768px) {
   .vp-doc h1 { font-size: 28px; }
   .vp-doc h2 { font-size: 22px; }
-  .vp-doc table { font-size: 14px; }
+  /* VitePress already pads the hero on phones: no second padding. */
+  .VPHero .container { padding: 0; }
+  .VPHero .tagline { font-size: 18px; }
+  /* A wide table scrolls inside its own box instead of widening the page. */
+  .vp-doc table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    font-size: 14px;
+  }
 }
 
 /* =====================================================

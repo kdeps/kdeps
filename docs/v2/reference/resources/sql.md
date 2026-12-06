@@ -132,6 +132,8 @@ query: "SELECT * FROM users WHERE id = {{ get('user_id') }}"   # bad: SQL inject
 
 </div>
 
+`kdeps validate` warns when a `query` (or a `queries[].query`) has a `{{ }}` template in it.
+
 ## How it is built
 
 ```text

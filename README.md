@@ -7,8 +7,9 @@
 <h3 align="center">Peace of mind, on your own hardware.</h3>
 
 <p align="center">
-  AI agent workflows that run every day while you sleep, on your own machine,<br>
-  with local models: no subscription, no API bill, and your data never leaves home.
+  kdeps is a declarative, git-native, YAML-based framework for deterministic AI agent workflows.<br>
+  They run on a schedule or on every event, on your own machines, with local models by default:<br>
+  no subscription, no API bill, and your data stays inside your network, even fully air-gapped.
 </p>
 
 <p align="center">
@@ -90,7 +91,7 @@ validations:
     - get('q') != ''           # 400 before any model call
 chat:
   model:
-    name: llama3.2:1b          # local model, no API key
+    name: ministral3           # local model, no API key
   context:
     prompt: "{{ get('q') }}"
 ```
