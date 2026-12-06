@@ -75,7 +75,7 @@ func detectUnreachable(workflow *domain.Workflow) []AnalysisIssue {
 		if !visited[r.ActionID] {
 			issues = append(issues, AnalysisIssue{
 				ActionID: r.ActionID,
-				Severity: "warning",
+				Severity: severityWarning,
 				Message:  "resource is unreachable from targetActionId",
 			})
 		}

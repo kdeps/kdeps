@@ -15,7 +15,10 @@
             src="https://d2sofvawe08yqg.cloudfront.net/kdeps/s_hero?1779817160"
             alt="AI Appliances book cover"
             class="cover"
+            width="160"
+            height="207"
             loading="lazy"
+            decoding="async"
           />
         </div>
         <div class="book-body">
@@ -94,6 +97,7 @@
 
 .cover {
   width: 100%;
+  height: auto; /* width/height attributes reserve the space; the image keeps its own ratio */
   display: block;
   border-radius: 2px;
   border: 1px solid rgba(var(--kd-ink), 0.08);

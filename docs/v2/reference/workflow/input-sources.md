@@ -344,7 +344,7 @@ deploy:
 | `webhook.env` | Names for `.env`: each lists environment variables and `secret:NAME` vault entries. The listener does not start without them. |
 | `webhook.handshake` | A template over `.event`, `.body`, `.headers`, `.query`, `.method` and `.env`. When it renders text, kdeps answers with that text and starts no run. |
 | `webhook.when` | A template over the same data. A POST runs only when it renders text other than `false`; any other POST gets `200` and starts no run. |
-| `webhook.verify` | An HMAC check: `secret` (env names and `secret:NAME` entries), `algorithm` (`sha256` or `sha1`), `encoding` (`hex` or `base64`), `message` and `signature` templates. |
+| `webhook.verify` | An HMAC check: `secret` (env names and `secret:NAME` entries), `algorithm` (`sha256` or `sha1`), `encoding` (`hex` or `base64`), `message` and `signature` templates. Without it, any request that reaches the address can start a run, and kdeps logs a warning at start. |
 
 ### Ready-made listeners
 

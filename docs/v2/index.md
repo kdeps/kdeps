@@ -1,5 +1,7 @@
 ---
 layout: home
+title: 'kdeps: AI agent workflows on your own hardware'
+titleTemplate: false
 markdownStyles: false   # the sections below bring their own styles
 announcement:           # the badge above the headline (home-hero-info-before slot)
   text: Your AI on a USB stick
@@ -20,19 +22,6 @@ hero:
       text: Ship it offline
       link: /deploy/
 
-features:
-  - title: A function per event
-    details: A request starts one bounded run, and an idle agent scales to zero. The logic is YAML only.
-    link: /workflow/input-sources
-    linkText: See the events
-  - title: Behavior you can review
-    details: A change is a pull request. kdeps test runs the evals.
-    link: /workflow/testing
-    linkText: Run the evals
-  - title: Checks, then a bounded agent
-    details: Checks run before the model. The agent step has a round limit.
-    link: /workflow/resources/llm
-    linkText: See the step
 ---
 
 <HomeWhoNeedsThis />
