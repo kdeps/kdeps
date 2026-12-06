@@ -189,6 +189,7 @@ const providers = [
       </div>
 
       <div class="providers">
+        <p class="providers-note">Local by default. Cloud models optional.</p>
         <p class="providers-label">runs on</p>
         <div class="marquee">
           <div class="track">
@@ -368,6 +369,14 @@ html.kd-motion .caret {
 
 /* Provider strip: a wrapped list when static, a looping marquee with motion. */
 .providers { margin-top: 28px; }
+.providers-note {
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vp-c-text-2);
+  text-align: center;
+  margin: 0 0 8px;
+}
 .providers-label {
   font-family: var(--vp-font-family-mono);
   font-size: 11px;

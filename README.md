@@ -11,7 +11,7 @@
 [![Registry](https://img.shields.io/badge/registry-kdeps.io-00E5FF)](https://kdeps.io)
 [![GitHub stars](https://img.shields.io/github/stars/kdeps/kdeps)](https://github.com/kdeps/kdeps/stargazers)
 
-**Peace of mind, on your own hardware.** Imagine waking up to AI agent workflows that already ran: every day, forever, on your own machine, with no subscription and no API bill. They act on your digital and physical world, and your private data never leaves home. That is kdeps.
+**Peace of mind, on your own hardware.** kdeps is a declarative, git-native, YAML-based framework for deterministic AI agent workflows. They run on a schedule or on every event, on your own machines, with local models by default: no subscription, no API bill, and your data stays inside your network, even fully air-gapped.
 
 A `workflow.yaml` becomes a self-hosted agent with deterministic steps. Serve it as an API, a webhook, a bot, an MCP server or an A2A agent. Ship it as Docker, a binary, an ISO or Kubernetes, and run it offline. [Build a workflow now](https://kdeps.com/workflow/quickstart).
 
@@ -44,7 +44,7 @@ validations:
     - get('q') != ''           # 400 before any model call
 chat:
   model:
-    name: llama3.2:1b          # local model, no API key
+    name: ministral3           # local model, no API key
   context:
     prompt: "{{ get('q') }}"
 ```

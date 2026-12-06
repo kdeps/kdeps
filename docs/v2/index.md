@@ -8,7 +8,7 @@ announcement:           # the badge above the headline (home-hero-info-before sl
 hero:
   name: '<span class="kd-k">k</span>deps'
   text: Peace of mind, on your own hardware
-  tagline: "Wake up to AI agent workflows that already ran. Every day, forever, on your own machine, with no subscription and no API bill. They act on your digital and physical world, and your private data never leaves home. That is kdeps."
+  tagline: "AI agent workflows that run on a schedule or on every event, on your own machines. Declarative YAML, deterministic steps, local models by default. No subscription, no API bill, and your data stays inside your network."
   actions:
     - theme: brand
       text: Build a workflow now
