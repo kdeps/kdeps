@@ -22,6 +22,59 @@ import { defineConfig } from 'vitepress'
 import d2 from 'vitepress-plugin-d2'
 import { Layout, Theme } from 'vitepress-plugin-d2/dist/config'
 import pkg from '../package.json' with { type: 'json' }
+import { readFileSync } from 'node:fs'
+
+const SITE = 'https://kdeps.com'
+const SITE_DESCRIPTION = 'Peace of mind, on your own hardware: AI agent workflows that run every day, forever, on your own machine and your private data, with no subscription and no API bill.'
+
+// firstSentence returns the first sentence of a page's prose: it skips the
+// frontmatter, code, headings, lists, tables and HTML. Cut to max characters.
+function firstSentence(text: string, max: number): string {
+  text = text.replace(/^---\n[\s\S]*?\n---\n/, '')
+  let inCode = false
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (line.startsWith('```')) inCode = !inCode
+    if (inCode || !line || /^(#|<|\||-|\*|!|>|\d+\.|:::)/.test(line) || line.startsWith('This page lists')) continue
+    const plain = line.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[`*]/g, '').replace(/\{\{.*?\}\}/g, '')
+    // Skip the stock opening of a full-text reference page: it says nothing about the page.
+    const first = plain.split(/(?<=\.)\s/).map((x) => x.trim())
+      .find((x) => x && !/^This page (has every step|lists every field)/.test(x) && !/ is the short version\.$/.test(x) && !/ shows what it does and a first example\.$/.test(x))
+    if (!first) continue
+    return first.length > max ? first.slice(0, max - 3).replace(/\s+\S*$/, '') + '...' : first
+  }
+  return ''
+}
+
+// pageURL is the clean URL of a page (cleanUrls: true).
+function pageURL(relativePath: string): string {
+  return SITE + '/' + relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+}
+
+// Schema.org markup for the home page: the software and who makes it.
+const homeSchema = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'SoftwareApplication',
+      name: 'kdeps',
+      url: SITE,
+      description: SITE_DESCRIPTION,
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Linux, macOS, Windows',
+      license: 'https://www.apache.org/licenses/LICENSE-2.0',
+      downloadUrl: 'https://github.com/kdeps/kdeps/releases',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+    {
+      '@type': 'Organization',
+      name: 'Kdeps',
+      url: SITE,
+      logo: SITE + '/kdeps-logo-github.png',
+      sameAs: ['https://github.com/kdeps/kdeps'],
+    },
+  ],
+})
 
 // Nav version label. docs.yml sets KDEPS_DOCS_VERSION from the latest release
 // tag at build time, so this never needs a manual bump; package.json's
@@ -113,7 +166,7 @@ const readingPath: [string, string, string][] = [
 
 export default defineConfig({
   title: 'kdeps',
-  description: 'Peace of mind, on your own hardware: AI agent workflows that run every day, forever, on your own machine and your private data, with no subscription and no API bill.',
+  description: SITE_DESCRIPTION,
 
   appearance: true, // light by default (head script below); the nav switch changes it
 
@@ -128,15 +181,29 @@ export default defineConfig({
     // Light by default: a first visit gets light whatever the OS setting; the
     // switch in the nav saves the choice (VitePress key vitepress-theme-appearance).
     ['script', {}, "try{if(!localStorage.getItem('vitepress-theme-appearance')){localStorage.setItem('vitepress-theme-appearance','light');document.documentElement.classList.remove('dark')}}catch(e){}"],
-    ['meta', { name: 'og:type', content: 'website' }],
-    ['meta', { name: 'og:site_name', content: 'kdeps Documentation' }],
-    ['meta', { name: 'og:title', content: 'kdeps - Peace of mind, on your own hardware' }],
-    ['meta', { name: 'og:description', content: 'Peace of mind, on your own hardware: AI agent workflows that run every day, forever, on your own machine and your private data, with no subscription and no API bill.' }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:site_name', content: 'kdeps Documentation' }],
+    ['meta', { property: 'og:image', content: SITE + '/kdeps-logo-github.png' }],
+    ['meta', { property: 'og:image:width', content: '1280' }],
+    ['meta', { property: 'og:image:height', content: '640' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['meta', { name: 'twitter:image', content: SITE + '/kdeps-logo-github.png' }],
   ],
 
-  transformPageData(pageData) {
+  transformPageData(pageData, { siteConfig }) {
     const url = '/' + pageData.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+    // A page without a description: gets its first sentence, so search
+    // results do not show the same site description for every page.
+    if (!pageData.frontmatter.description && pageData.relativePath !== '404.md') {
+      try {
+        const text = readFileSync(siteConfig.srcDir + '/' + pageData.relativePath, 'utf8')
+        const desc = firstSentence(text, 160)
+        if (desc) pageData.description = desc
+      } catch { /* generated page: keep the site description */ }
+    }
     if (pageData.relativePath.startsWith('reference/')) {
+      // A reference page can share its title with the guide page: mark it.
+      if (!/reference|full text/i.test(pageData.title)) pageData.titleTemplate = ':title (reference) | kdeps'
       // Reference pages are for lookup, not reading in order.
       pageData.frontmatter.prev = false
       pageData.frontmatter.next = false
@@ -153,8 +220,29 @@ export default defineConfig({
   lastUpdated: true,
   cleanUrls: true,
 
+  sitemap: { hostname: SITE },
+
+  transformHead({ pageData, title, description }) {
+    if (pageData.isNotFound || pageData.relativePath === '404.md') {
+      return [['meta', { name: 'robots', content: 'noindex' }]]
+    }
+    const url = pageURL(pageData.relativePath)
+    const head: [string, Record<string, string>, string?][] = [
+      ['link', { rel: 'canonical', href: url }],
+      ['meta', { property: 'og:url', content: url }],
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
+      ['meta', { name: 'twitter:title', content: title }],
+      ['meta', { name: 'twitter:description', content: description }],
+    ]
+    if (pageData.relativePath === 'index.md') {
+      head.push(['script', { type: 'application/ld+json' }, homeSchema])
+    }
+    return head as any
+  },
+
   themeConfig: {
-    logo: { light: '/kdeps-logo-light.png', dark: '/kdeps-logo.png' },
+    logo: { light: '/kdeps-logo-light.png', dark: '/kdeps-logo.png', alt: 'kdeps' },
     siteTitle: false,
 
     // Read by MegaNav.vue (via useData().theme) for its version-dropdown
@@ -887,31 +975,19 @@ export default defineConfig({
 async function writeLlmsTxt(srcDir: string, outDir: string) {
   const { readFile, writeFile, readdir } = await import('node:fs/promises')
   const { join } = await import('node:path')
-  const site = 'https://kdeps.com'
+  const site = SITE
   const fileFor = (link: string) => join(srcDir, link.endsWith('/') ? link + 'index.md' : link + '.md')
   const summary = async (file: string) => {
-    let text = ''
     try {
-      text = await readFile(file, 'utf8')
+      return firstSentence(await readFile(file, 'utf8'), 200)
     } catch {
       return ''
     }
-    text = text.replace(/^---\n[\s\S]*?\n---\n/, '')
-    let inCode = false
-    for (const raw of text.split('\n')) {
-      const line = raw.trim()
-      if (line.startsWith('```')) inCode = !inCode
-      if (inCode || !line || /^(#|<|\||-|\*|!|>|\d+\.|:::)/.test(line) || line.startsWith('This page lists')) continue
-      const plain = line.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/`/g, '')
-      const first = plain.split(/(?<=\.)\s/)[0]
-      return first.length > 200 ? first.slice(0, 197) + '...' : first
-    }
-    return ''
   }
   const out: string[] = [
     '# kdeps',
     '',
-    '> Peace of mind, on your own hardware: AI agent workflows that run every day, forever, on your own machine and your private data, with no subscription and no API bill.',
+    '> ' + SITE_DESCRIPTION,
     '',
     'kdeps runs a workflow.yaml as a self-hosted AI agent. The guide pages below are in reading order; the reference pages hold every key.',
     '',
