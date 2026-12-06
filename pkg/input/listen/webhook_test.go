@@ -26,6 +26,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"strings"
@@ -358,4 +359,25 @@ func TestWebhook_SharedAddrSecondSourceWaits(t *testing.T) {
 			t.Fatal("serve did not stop")
 		}
 	}
+}
+
+func TestWebhook_WarnsWithoutVerify(t *testing.T) {
+	_, _, _, opts := setup(t)
+	t.Setenv("KDEPS_TEST_HOOK_SECRET", "s")
+	var logs strings.Builder
+	opts.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+	addr := freeAddr(t)
+
+	_, err := newWebhookSource(&domain.ListenWebhookSpec{Addr: addr, Path: "/open"}, "open", newWebhookHub(), opts)
+	require.NoError(t, err)
+	assert.Contains(t, logs.String(), "webhook has no verify")
+	assert.Contains(t, logs.String(), "listener=open")
+
+	logs.Reset()
+	_, err = newWebhookSource(&domain.ListenWebhookSpec{
+		Addr: addr, Path: "/signed",
+		Verify: &domain.ListenVerifySpec{Secret: []string{"KDEPS_TEST_HOOK_SECRET"}, Signature: "x"},
+	}, "signed", newWebhookHub(), opts)
+	require.NoError(t, err)
+	assert.Empty(t, logs.String())
 }

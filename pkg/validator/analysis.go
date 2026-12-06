@@ -70,7 +70,7 @@ func (wa *WorkflowAnalysis) Errors() []AnalysisIssue {
 
 // Warnings returns all warning-severity issues.
 func (wa *WorkflowAnalysis) Warnings() []AnalysisIssue {
-	return filterIssuesBySeverity(wa.Issues, "warning")
+	return filterIssuesBySeverity(wa.Issues, severityWarning)
 }
 
 // reOutput matches output('id') and output('id.field') - always an actionId reference.
@@ -122,6 +122,9 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 
 	// 3. Missing required component inputs.
 	wa.Issues = append(wa.Issues, detectMissingComponentInputs(workflow)...)
+
+	// 4. SQL query text built with a template instead of params.
+	wa.Issues = append(wa.Issues, detectSQLTemplateInQuery(workflow)...)
 
 	return wa
 }
