@@ -7,7 +7,7 @@ Complete, runnable projects. Copy the files on the page and run the command ther
 
 The examples are in groups. Pick the one closest to what you are building.
 
-### Workflow file
+## Workflow file
 
 | Example | What it demonstrates |
 |---|---|
@@ -32,7 +32,7 @@ The examples are in groups. Pick the one closest to what you are building.
 | [Telegram bot](/examples/telegram-bot/) | `telegram_updates` listener, `telegram_post` connector, local LLM |
 | [Showcase](/examples/showcase) | Complex agents in ~20 lines of YAML - multiple real-world patterns |
 
-### Agencies
+## Agencies
 
 | Example | What it demonstrates |
 |---|---|

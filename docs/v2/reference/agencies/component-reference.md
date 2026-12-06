@@ -1,4 +1,4 @@
-# Components reference
+# Component file reference
 
 Overview: [Components](/agencies/components).
 
