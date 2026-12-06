@@ -31,11 +31,21 @@ import HomeHowItWorks from './HomeHowItWorks.vue'
 import HomeBook from './HomeBook.vue'
 import HomeEvents from './HomeEvents.vue'
 import FooterCTAs from './FooterCTAs.vue'
+import CookieNotice from './CookieNotice.vue'
+// Fonts are served from this site, not Google Fonts (see /privacy).
+import '@fontsource/space-grotesk/300.css'
+import '@fontsource/space-grotesk/400.css'
+import '@fontsource/space-grotesk/500.css'
+import '@fontsource/space-grotesk/600.css'
+import '@fontsource/space-grotesk/700.css'
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/500.css'
+import '@fontsource/jetbrains-mono/600.css'
 import './custom.css'
 
 // Fades home sections up as they scroll into view. Gated on the kd-motion
 // class set in <head>, so reduced-motion and no-JS visitors see them static.
-const REVEAL = '.VPHome .VPFeature, .VPHome section > .container'
+const REVEAL = '.VPHome section > .container'
 
 function observeReveals() {
   if (!document.documentElement.classList.contains('kd-motion')) return
@@ -64,10 +74,9 @@ function observeReveals() {
     }
   }, { rootMargin: '0px 0px -5% 0px' })
   document.querySelectorAll<HTMLElement>('.VPHome .kd-play:not(.kd-on)').forEach((el) => play.observe(el))
-  document.querySelectorAll<HTMLElement>(REVEAL).forEach((el, i) => {
+  document.querySelectorAll<HTMLElement>(REVEAL).forEach((el) => {
     if (el.dataset.kdSeen) return
     el.dataset.kdSeen = '1'
-    if (el.classList.contains('VPFeature')) el.style.transitionDelay = `${(i % 3) * 80}ms`
     el.classList.add('kd-rv')
     io.observe(el)
   })
@@ -94,7 +103,7 @@ export default {
       'home-hero-info-before': () => h(HomeAnnouncement),
       'doc-before': () => h(StepBadge),
       'home-hero-after': () => h(HeroCode),
-      'layout-bottom': () => h(FooterCTAs),
+      'layout-bottom': () => [h(FooterCTAs), h(CookieNotice)],
     })
   }
 } satisfies Theme

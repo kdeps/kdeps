@@ -25,7 +25,7 @@
  * Sharp corners, hairline borders, no color noise.
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+/* Fonts: self-hosted via @fontsource, imported in theme/index.ts. */
 
 /* =====================================================
    BRAND & ACCENT
@@ -45,11 +45,11 @@
   --kd-paper: 255, 255, 255;
   --kd-inset: rgba(0, 0, 0, 0.03);
 
-  /* Hero: ink -> cyan gradient on the name */
-  --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(90deg, #0b0b0b 0%, #00c4de 100%);
-  --vp-home-hero-image-background-image: radial-gradient(ellipse at center, rgba(0,229,255,0.12) 0%, transparent 65%);
-  --vp-home-hero-image-filter: blur(56px);
+  /* Hero: solid text, no gradients or glow behind the image */
+  --vp-home-hero-name-color: var(--vp-c-text-1);
+  --vp-home-hero-name-background: none;
+  --vp-home-hero-image-background-image: none;
+  --vp-home-hero-image-filter: none;
 
   /* Typography */
   --vp-font-family-base: 'Space Grotesk', system-ui, -apple-system, sans-serif;
@@ -67,7 +67,6 @@
   --kd-ink: 255, 255, 255;
   --kd-paper: 8, 8, 8;
   --kd-inset: rgba(0, 0, 0, 0.25);
-  --vp-home-hero-name-background: linear-gradient(90deg, #ffffff 0%, #00E5FF 100%);
 
   /* Backgrounds: near-black layers */
   --vp-c-bg:      #080808;
@@ -144,10 +143,6 @@
 .VPHero .name .kd-k {
   -webkit-text-fill-color: var(--kd-cyan);
   color: var(--kd-cyan);
-  text-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
-}
-.dark .VPHero .name .kd-k {
-  text-shadow: 0 0 18px rgba(0, 229, 255, 0.55);
 }
 
 /* The <h1> is name + text (VitePress default hero). */
@@ -156,16 +151,12 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
-  /* Same gradient as the name: the whole <h1> reads as one headline. */
-  background: var(--vp-home-hero-name-background);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
+  /* Solid like the name: the whole <h1> reads as one headline. */
+  -webkit-text-fill-color: var(--vp-c-text-1);
+  color: var(--vp-c-text-1);
 }
 
-/* Animate only the tagline: Safari drops a background-clip: text gradient
-   on an animated element or under an animated ancestor. */
+/* Fade the tagline in on load. */
 html.kd-motion .VPHero .tagline {
   animation: kd-hero-in 0.6s ease both;
 }
@@ -226,40 +217,6 @@ html.kd-motion .VPHero .tagline {
   .VPHero .tagline { font-size: 20px; }
 }
 
-/* Background gradient blobs behind hero */
-.VPHero {
-  position: relative;
-  overflow: hidden;
-}
-
-.VPHero::before {
-  content: '';
-  position: absolute;
-  top: -120px;
-  left: -120px;
-  width: 500px;
-  height: 500px;
-  background: radial-gradient(circle, rgba(0, 229, 255, 0.10) 0%, transparent 70%);
-  border-radius: 50%;
-  filter: blur(80px);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.VPHero::after {
-  content: '';
-  position: absolute;
-  top: 40px;
-  right: -80px;
-  width: 400px;
-  height: 400px;
-  background: radial-gradient(circle, rgba(100, 100, 255, 0.08) 0%, transparent 70%);
-  border-radius: 50%;
-  filter: blur(100px);
-  pointer-events: none;
-  z-index: 0;
-}
-
 /* =====================================================
    BUTTONS
    ===================================================== */
@@ -282,24 +239,6 @@ html.kd-motion .VPHero .tagline {
 .VPButton.brand:hover {
   background-color: var(--kd-cyan-hover) !important;
   border-color: var(--kd-cyan-hover) !important;
-}
-
-/* =====================================================
-   FEATURE CARDS
-   ===================================================== */
-.VPFeature {
-  transition: transform 0.15s ease, border-color 0.15s ease;
-  border-radius: 2px !important;
-}
-
-.dark .VPFeature {
-  background: var(--vp-c-bg-soft) !important;
-  border: 1px solid rgba(var(--kd-ink), 0.07) !important;
-}
-
-.VPFeature:hover {
-  transform: translateY(-2px);
-  border-color: rgba(0, 229, 255, 0.3) !important;
 }
 
 /* =====================================================
