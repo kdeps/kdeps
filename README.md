@@ -1,38 +1,85 @@
-# kdeps
+<p align="center">
+  <a href="https://kdeps.com">
+    <img src="docs/v2/public/kdeps-logo-github.png" alt="kdeps" width="640">
+  </a>
+</p>
 
-[![Build and Test](https://github.com/kdeps/kdeps/actions/workflows/build-test.yml/badge.svg?branch=main)](https://github.com/kdeps/kdeps/actions/workflows/build-test.yml)
-[![Coverage](https://codecov.io/gh/kdeps/kdeps/branch/main/graph/badge.svg)](https://codecov.io/gh/kdeps/kdeps)
-[![Release](https://img.shields.io/github/v/tag/kdeps/kdeps?sort=semver&label=release)](https://github.com/kdeps/kdeps/releases)
-[![Go](https://img.shields.io/github/go-mod/go-version/kdeps/kdeps)](https://go.dev/)
-[![License](https://img.shields.io/github/license/kdeps/kdeps)](https://github.com/kdeps/kdeps/blob/main/LICENSE)
-[![CodeQL](https://github.com/kdeps/kdeps/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/kdeps/kdeps/actions/workflows/codeql.yml)
-[![Docs](https://github.com/kdeps/kdeps/actions/workflows/docs.yml/badge.svg?branch=main)](https://kdeps.com)
-[![Documentation](https://img.shields.io/badge/docs-kdeps.com-00E5FF)](https://kdeps.com)
-[![Registry](https://img.shields.io/badge/registry-kdeps.io-00E5FF)](https://kdeps.io)
-[![GitHub stars](https://img.shields.io/github/stars/kdeps/kdeps)](https://github.com/kdeps/kdeps/stargazers)
+<h3 align="center">Peace of mind, on your own hardware.</h3>
 
-**Peace of mind, on your own hardware.** kdeps is a declarative, git-native, YAML-based framework for deterministic AI agent workflows. They run on a schedule or on every event, on your own machines, with local models by default: no subscription, no API bill, and your data stays inside your network, even fully air-gapped.
+<p align="center">
+  kdeps is a declarative, git-native, YAML-based framework for deterministic AI agent workflows.<br>
+  They run on a schedule or on every event, on your own machines, with local models by default:<br>
+  no subscription, no API bill, and your data stays inside your network, even fully air-gapped.
+</p>
 
-A `workflow.yaml` becomes a self-hosted agent with deterministic steps. Serve it as an API, a webhook, a bot, an MCP server or an A2A agent. Ship it as Docker, a binary, an ISO or Kubernetes, and run it offline. [Build a workflow now](https://kdeps.com/workflow/quickstart).
+<p align="center">
+  <a href="https://kdeps.com/workflow/quickstart"><b>Quickstart</b></a> ·
+  <a href="https://kdeps.com">Docs</a> ·
+  <a href="https://kdeps.com/examples/">Examples</a> ·
+  <a href="https://kdeps.io">Registry</a> ·
+  <a href="https://github.com/kdeps/kdeps/discussions">Discussions</a>
+</p>
 
-1. **Workflows** - a YAML pipeline. Each event starts one run: an API call, an MCP tool call, an A2A message, a file, a prompt, or a listener (Telegram, Slack, Discord, WhatsApp, a Chrome tab, a webhook, a websocket, a polled API, a schedule). Connectors send the answer.
-2. **Agents** - a `chat` with `loop:` calls tools, as one step of the workflow.
-3. **Deploy** - ship the same YAML as an image, a binary, or an ISO, on your own infrastructure.
+<p align="center">
+  <a href="https://github.com/kdeps/kdeps/actions/workflows/build-test.yml"><img src="https://github.com/kdeps/kdeps/actions/workflows/build-test.yml/badge.svg?branch=main" alt="Build and Test"></a>
+  <a href="https://codecov.io/gh/kdeps/kdeps"><img src="https://codecov.io/gh/kdeps/kdeps/branch/main/graph/badge.svg" alt="Coverage"></a>
+  <a href="https://github.com/kdeps/kdeps/actions/workflows/codeql.yml"><img src="https://github.com/kdeps/kdeps/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
+  <a href="https://github.com/kdeps/kdeps/releases"><img src="https://img.shields.io/github/v/tag/kdeps/kdeps?sort=semver&label=release" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/kdeps/kdeps" alt="License"></a>
+</p>
 
-## Install
+---
+
+kdeps turns one `workflow.yaml` into a self-hosted AI agent. A schedule, a chat message, a file, a webhook or an API call starts a run; deterministic steps and a bounded agent do the work; a connector sends the answer. Ship the same YAML as a container, a single binary, a bootable ISO or Kubernetes manifests, and run it fully offline.
+
+## Why kdeps
+
+- **Runs while you sleep.** Schedules and listeners (Telegram, Slack, Discord, WhatsApp, webhooks, websockets, files, a Chrome tab) start a run for each event, every day, with no one at the keyboard.
+- **Your hardware, your data.** Local models through llamafile and Ollama. Nothing leaves your network unless a step sends it.
+- **No per-call bill.** Open source under Apache 2.0. A local model costs the electricity it uses.
+- **Reviewable behavior.** The logic is YAML in git: a change is a pull request, and `kdeps test` runs its evals. Checks run before the model, and the agent loop has a round limit.
+- **Ships anywhere.** A container, one binary with the model inside, a bootable ISO, or Kubernetes that scales to zero.
+- **Speaks the protocols.** Serve a workflow as an HTTP API, an MCP server or an A2A agent.
+
+## Quickstart
 
 ```bash
-brew install kdeps/tap/kdeps                                              # macOS or Linux
+brew install kdeps/tap/kdeps                                                    # macOS or Linux
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh   # or the install script
 ```
 
 ```powershell
-irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex   # Windows PowerShell
+irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex        # Windows PowerShell
 ```
 
-See the [installation guide](https://kdeps.com/start/installation) for other options.
+```bash
+kdeps new my-agent && cd my-agent
+export KDEPS_API_AUTH_TOKEN=dev-token   # local testing only
+kdeps run workflow.yaml                 # serves POST /api/v1/chat on :16395
+```
 
-## 1. Workflows
+See the [installation guide](https://kdeps.com/start/installation) and the [quickstart](https://kdeps.com/workflow/quickstart).
+
+## What you can build
+
+| | Example |
+|---|---|
+| A chat bot on Telegram, Slack, Discord or WhatsApp | [Telegram bot](https://kdeps.com/examples/telegram-bot/) |
+| Answers over your own documents (RAG), offline | [`examples/embedding-rag`](examples/embedding-rag), [`examples/search-local-files`](examples/search-local-files) |
+| Tools for Claude, Cursor or any MCP client | [`examples/mcp-tools`](examples/mcp-tools) |
+| A nightly job that reads, sorts and reports | [Showcase](https://kdeps.com/examples/showcase) |
+| A team of agents that hand work to each other | [`examples/agency`](examples/agency) |
+| An AI appliance on a USB stick | [Prepackaged bundles](https://kdeps.com/reference/deploy/cli#kdeps-bundle-prepackage) |
+
+More in [`examples/`](examples) and on the [examples page](https://kdeps.com/examples/).
+
+## How it works
+
+1. **Workflows** - a YAML pipeline. Each event starts one run: an API call, an MCP tool call, an A2A message, a file, a prompt, or a listener. Connectors send the answer.
+2. **Agents** - a `chat` with `loop:` calls tools, as one step of the workflow.
+3. **Deploy** - ship the same YAML as an image, a binary, or an ISO, on your own infrastructure.
+
+### 1. Workflows
 
 A workflow is a YAML pipeline. Its resources run in `requires:` order, and a check can return 400 before any model call.
 
@@ -47,12 +94,6 @@ chat:
     name: ministral3           # local model, no API key
   context:
     prompt: "{{ get('q') }}"
-```
-
-```bash
-kdeps new my-agent && cd my-agent
-export KDEPS_API_AUTH_TOKEN=dev-token   # local testing only
-kdeps run workflow.yaml                 # serve POST /api/v1/chat on :16395
 ```
 
 `kdeps test .` runs the `evals:` of the workflow.
@@ -83,7 +124,7 @@ component:
 
 See the [quickstart](https://kdeps.com/workflow/quickstart), [listeners](https://kdeps.com/workflow/input-sources), [connectors](https://kdeps.com/workflow/resources/connectors) and the [examples](https://kdeps.com/examples/).
 
-## 2. Agents
+### 2. Agents
 
 A `chat` with `loop:` calls tools over many rounds. It is one step of the workflow.
 
@@ -100,7 +141,7 @@ kdeps new helper --template assistant && cd helper && kdeps
 
 See the [agent docs](https://kdeps.com/workflow/agent-loop/).
 
-## 3. Deploy on your infrastructure
+### 3. Deploy on your infrastructure
 
 Ship the same YAML as an image, Kubernetes manifests that scale to zero, an ISO, or one binary.
 
@@ -113,6 +154,30 @@ API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('
 
 See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
 
+## How kdeps compares
+
+| | kdeps | Hosted agent platform | Agent code you write yourself |
+|---|---|---|---|
+| Runs on your own hardware, offline | Yes | No | If you build it |
+| Bill per model call | No, with local models | Yes | Depends on the model |
+| Your data leaves your network | Only if a step sends it | Yes | Depends on the model |
+| Logic you review in a pull request | YAML | Usually a web editor | Code |
+| Queue, retries, auth, rate limits | Built in | Built in | You write them |
+| Ships as a binary or bootable ISO | Yes | No | If you build it |
+
+## Community and support
+
+- **Questions and ideas:** [GitHub Discussions](https://github.com/kdeps/kdeps/discussions)
+- **Bugs:** [open an issue](https://github.com/kdeps/kdeps/issues/new/choose)
+- **Security:** report privately through [security advisories](https://github.com/kdeps/kdeps/security/advisories/new) or security@kdeps.com. See [SECURITY.md](SECURITY.md).
+- **Book:** the free official guide on [Leanpub](https://leanpub.com/kdeps)
+
+kdeps is a member of the NVIDIA Inception program.
+
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). kdeps has the [Apache 2.0](LICENSE) license.
+Pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md) first.
+
+## License
+
+kdeps has the [Apache 2.0](LICENSE) license.
