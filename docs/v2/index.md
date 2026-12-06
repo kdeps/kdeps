@@ -10,7 +10,7 @@ announcement:           # the badge above the headline (home-hero-info-before sl
 hero:
   name: '<span class="kd-k">k</span>deps'
   text: Peace of mind, on your own hardware
-  tagline: "Your AI agent workflows run every day while you sleep: on a schedule, or on each chat message, file, webhook or browser tab. They run on your own machine with local models: no subscription, no API bill, and your data never leaves home."
+  tagline: "AI agent workflows that run on a schedule or on every event, on your own machines. Declarative YAML, deterministic steps, local models by default. No subscription, no API bill, and your data stays inside your network."
   actions:
     - theme: brand
       text: Build a workflow now
