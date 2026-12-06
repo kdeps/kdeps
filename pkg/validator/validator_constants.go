@@ -21,6 +21,7 @@ package validator
 const (
 	validationErrorType    = "type"
 	severityError          = "error"
+	severityWarning        = "warning"
 	templateVarWorkflow    = "workflow"
 	resourceTypeChat       = "chat"
 	enumKeyChatBackend     = "run.chat.backend"

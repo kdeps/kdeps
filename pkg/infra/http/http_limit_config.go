@@ -40,11 +40,26 @@ type limitMiddlewareConfig struct {
 	maxConcurrent int
 }
 
+// Default per-IP rate limit when a server sets no rateLimit: block. Set
+// rateLimit.requestsPerMinute: 0 to turn the limit off.
+const (
+	defaultRequestsPerMinute = 600
+	defaultRateLimitBurst    = 120
+)
+
+// defaultRateLimit returns the limit for a server that sets no rateLimit.
+func defaultRateLimit() *domain.RateLimitConfig {
+	return &domain.RateLimitConfig{RequestsPerMinute: defaultRequestsPerMinute, Burst: defaultRateLimitBurst}
+}
+
 func newLimitMiddlewareConfig(
 	rateLimit *domain.RateLimitConfig,
 	maxBodyBytes int64,
 	maxConcurrent int,
 ) limitMiddlewareConfig {
+	if rateLimit == nil {
+		rateLimit = defaultRateLimit()
+	}
 	return limitMiddlewareConfig{
 		rateLimit:     rateLimit,
 		maxBodyBytes:  maxBodyBytes,

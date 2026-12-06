@@ -256,6 +256,10 @@ func newWebhookSource(
 			return nil, err
 		}
 	}
+	if s.verify == nil && opts.Logger != nil {
+		opts.Logger.Warn("listen: webhook has no verify: block, so any request that reaches it can start a run",
+			"listener", id, "path", spec.Path)
+	}
 	if err = hub.handle(s.addr, spec.Path, s); err != nil {
 		return nil, fmt.Errorf("listen %s: %w", id, err)
 	}

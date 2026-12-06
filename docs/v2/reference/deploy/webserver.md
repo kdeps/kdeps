@@ -36,7 +36,7 @@ G -> H
 
 ### webServer-only (no apiServer)
 
-If you run with only `webServer` and no `apiServer`, there is no bearer auth. Anyone who can reach the bind address can read static files and use app proxies unless you add ingress auth. Optional `rateLimit`, `maxBodyBytes`, and `maxConcurrent` under `webServer` still apply:
+If you run with only `webServer` and no `apiServer`, there is no bearer auth. Anyone who can reach the bind address can read static files and use app proxies unless you add ingress auth. A per-IP rate limit of 600 requests a minute applies by default; `rateLimit`, `maxBodyBytes`, and `maxConcurrent` under `webServer` change the limits:
 
 ```yaml
 # workflow.yaml
