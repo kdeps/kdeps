@@ -107,3 +107,27 @@ func TestPrintCreated_Kinds(t *testing.T) {
 		assert.Contains(t, out, "d/AGENTS.md has the rules", kind)
 	}
 }
+
+func TestRunNewWithFlags_Component(t *testing.T) {
+	t.Chdir(t.TempDir())
+	flags := &NewFlags{Template: componentTemplate}
+	require.NoError(t, RunNewWithFlags(newNewCmd(), []string{"tool"}, flags))
+	assert.FileExists(t, filepath.Join("tool", "component.yaml"))
+	assert.FileExists(t, filepath.Join("tool", agentGuideFile))
+
+	// Inside a workflow, the component goes under components/.
+	require.NoError(t, os.WriteFile("workflow.yaml", nil, 0o600))
+	require.NoError(t, RunNewWithFlags(newNewCmd(), []string{"greeter"}, flags))
+	data, err := os.ReadFile(filepath.Join("components", "greeter", "component.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(data), "name: greeter")
+
+	// An existing directory needs --force.
+	err = RunNewWithFlags(newNewCmd(), []string{"greeter"}, flags)
+	require.ErrorContains(t, err, "already exists")
+}
+
+func TestFinishNew_GuideWriteError(t *testing.T) {
+	err := finishNew(filepath.Join(t.TempDir(), "missing"), kindWorkflow, "x")
+	require.ErrorContains(t, err, "failed to write AGENTS.md")
+}
