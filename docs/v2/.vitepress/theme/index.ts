@@ -30,7 +30,9 @@ import HomeGitNative from './HomeGitNative.vue'
 import HomeHowItWorks from './HomeHowItWorks.vue'
 import HomeBook from './HomeBook.vue'
 import HomeEvents from './HomeEvents.vue'
-import FooterCTAs from './FooterCTAs.vue'
+import HomeProof from './HomeProof.vue'
+import HomeCompare from './HomeCompare.vue'
+import HomeStart from './HomeStart.vue'
 import CookieNotice from './CookieNotice.vue'
 // Fonts are served from this site, not Google Fonts (see /privacy).
 import '@fontsource/space-grotesk/300.css'
@@ -91,6 +93,9 @@ export default {
     app.component('HomeHowItWorks', HomeHowItWorks)
     app.component('HomeEvents', HomeEvents)
     app.component('HomeBook', HomeBook)
+    app.component('HomeProof', HomeProof)
+    app.component('HomeCompare', HomeCompare)
+    app.component('HomeStart', HomeStart)
   },
   setup() {
     const route = useRoute()
@@ -103,7 +108,7 @@ export default {
       'home-hero-info-before': () => h(HomeAnnouncement),
       'doc-before': () => h(StepBadge),
       'home-hero-after': () => h(HeroCode),
-      'layout-bottom': () => [h(FooterCTAs), h(CookieNotice)],
+      'layout-bottom': () => h(CookieNotice),
     })
   }
 } satisfies Theme

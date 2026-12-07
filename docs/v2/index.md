@@ -24,6 +24,8 @@ hero:
 
 ---
 
+<HomeProof />
+
 <HomeWhoNeedsThis />
 
 <HomeGitNative />
@@ -32,4 +34,8 @@ hero:
 
 <HomeEvents />
 
+<HomeCompare />
+
 <HomeBook />
+
+<HomeStart />

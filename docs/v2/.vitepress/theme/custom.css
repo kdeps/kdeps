@@ -167,7 +167,7 @@ html.kd-motion .VPHero .tagline {
 }
 
 .VPHero .tagline {
-  max-width: 480px;
+  max-width: 640px;
   font-size: 20px;
   color: var(--vp-c-text-2);
   font-weight: 400;
@@ -185,7 +185,15 @@ html.kd-motion .VPHero .tagline {
 
 .VPHero .main {
   width: 100%;
+  /* Centered hero: badge, name, headline, tagline and buttons on one axis. */
+  text-align: center;
 }
+
+.VPHero .main .name,
+.VPHero .main .text,
+.VPHero .main .tagline { margin-left: auto; margin-right: auto; }
+.VPHero .main .text { max-width: 820px; }
+.VPHero .main .actions { justify-content: center; }
 
 .VPHero .image {
   display: flex;
@@ -545,44 +553,6 @@ div[class*='language-'] > span.lang,
   background: var(--vp-c-bg);
 }
 
-.footer-ctas {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.footer-ctas a {
-  display: inline-block;
-  border-radius: 2px;
-  padding: 8px 20px;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.footer-ctas .primary {
-  background: var(--kd-cyan);
-  color: #080808;
-  border: 1px solid var(--kd-cyan);
-}
-
-.footer-ctas .primary:hover {
-  background: var(--kd-cyan-hover);
-  border-color: var(--kd-cyan-hover);
-}
-
-.footer-ctas .secondary {
-  background: transparent;
-  color: var(--vp-c-text-1);
-  border: 1px solid rgba(var(--kd-ink), 0.15);
-}
-
-.footer-ctas .secondary:hover {
-  border-color: rgba(var(--kd-ink), 0.35);
-}
-
 /* =====================================================
    DOC FOOTER (edit link + last updated + prev/next)
    ===================================================== */
@@ -737,12 +707,17 @@ div[class*='language-'] > span.lang,
 ::-webkit-scrollbar-thumb { background: rgba(var(--kd-ink), 0.09); border-radius: 0; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(var(--kd-ink), 0.18); }
 
+/* Home section headings wrap on narrow screens: keep their lines apart. */
+.VPHome section .section-title { line-height: 1.15; }
+
 /* =====================================================
    RESPONSIVE
    ===================================================== */
 @media (max-width: 768px) {
   .vp-doc h1 { font-size: 28px; }
   .vp-doc h2 { font-size: 22px; }
+  /* Home section headings: smaller on phones, with room between wrapped lines. */
+  .VPHome section .section-title { font-size: 28px; }
   /* VitePress already pads the hero on phones: no second padding. */
   .VPHero .container { padding: 0; }
   .VPHero .tagline { font-size: 18px; }
