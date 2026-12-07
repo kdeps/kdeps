@@ -33,7 +33,7 @@ require (
 	github.com/sijms/go-ora/v2 v2.9.0
 	github.com/spf13/afero v1.15.0
 	github.com/spf13/cobra v1.10.2
-	github.com/spf13/fileflow v0.2.0
+	github.com/spf13/fileflow v0.3.0
 	github.com/spf13/pathologize v1.1.0
 	github.com/spf13/pflag v1.0.10
 	github.com/stretchr/testify v1.12.1
