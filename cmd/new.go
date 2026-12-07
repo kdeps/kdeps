@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -62,13 +63,18 @@ func newNewCmd() *cobra.Command {
 	flags := &NewFlags{}
 
 	newCmd := &cobra.Command{
-		Use:   "new [agent-name]",
-		Short: "Create a new AI agent",
-		Long: `Create a new AI agent from a template.
+		Use:   "new [name]",
+		Short: "Create a new workflow, agency or component",
+		Long: `Create a new workflow, agency or component from a template.
+
+The new project has an AGENTS.md for coding agents (Claude Code, Cursor,
+Codex, ...): it tells them to use the kdeps skill, or else the rules it lists.
 
 Examples:
   kdeps new my-agent
-  kdeps new my-agent --template api-service`,
+  kdeps new my-agent --template api-service
+  kdeps new my-agency --template agency
+  kdeps new my-tool --template component   # under components/ inside a workflow`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := ensureProjectTemplates(cmd); err != nil {
@@ -93,9 +99,21 @@ func RunNewWithFlags(cmd *cobra.Command, args []string, flags *NewFlags) error {
 
 	agentName := args[0]
 	outputDir := agentName
+	if flags.Template == componentTemplate {
+		agentName = filepath.Base(agentName)
+		outputDir = componentDir(args[0])
+	}
 
 	if err := prepareNewOutputDir(outputDir, flags.Force); err != nil {
 		return err
+	}
+
+	if flags.Template == componentTemplate {
+		fmt.Fprintf(os.Stdout, "\nCreating component: %s\n\n", agentName)
+		if err := generateComponent(outputDir, agentName); err != nil {
+			return err
+		}
+		return finishNew(outputDir, kindComponent, agentName)
 	}
 
 	generator, err := templatesNewGeneratorFunc()
@@ -114,7 +132,15 @@ func RunNewWithFlags(cmd *cobra.Command, args []string, flags *NewFlags) error {
 		return fmt.Errorf("failed to generate project: %w", projectErr)
 	}
 
-	PrintSuccessMessage(os.Stdout, agentName, outputDir)
+	return finishNew(outputDir, projectKind(outputDir), agentName)
+}
+
+// finishNew writes the coding-agent guide and prints the next steps.
+func finishNew(outputDir, kind, name string) error {
+	if err := writeAgentGuide(outputDir, kind, name); err != nil {
+		return fmt.Errorf("failed to write %s: %w", agentGuideFile, err)
+	}
+	printCreated(os.Stdout, outputDir, kind)
 	return nil
 }
 
@@ -217,17 +243,8 @@ func buildNewTemplateData(agentName string) templates.TemplateData {
 	}
 }
 
-// PrintSuccessMessage prints the success message (used for testing).
+// PrintSuccessMessage prints the success message for a new workflow.
 func PrintSuccessMessage(w io.Writer, _, dir string) {
 	kdeps_debug.Log("enter: PrintSuccessMessage")
-	fmt.Fprintln(w, "✓ Created", dir+"/")
-	fmt.Fprintln(w, "  ✓ workflow.yaml")
-	fmt.Fprintln(w, "  ✓ resources/")
-	fmt.Fprintln(w, "  ✓ README.md")
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Next steps:")
-	fmt.Fprintf(w, "  cd %s\n", dir)
-	fmt.Fprintln(w, "  kdeps run workflow.yaml --dev")
-	fmt.Fprintln(w)
-	fmt.Fprintf(w, "Documentation: %s/README.md\n", dir)
+	printCreated(w, dir, kindWorkflow)
 }

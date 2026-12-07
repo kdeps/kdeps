@@ -139,3 +139,48 @@ func TestYAMLLayout_Errors(t *testing.T) {
 	err = yaml.Unmarshal([]byte("agent:\n  prompt: x\n"), &wf)
 	require.ErrorContains(t, err, "workflow.agent is now repl")
 }
+
+func TestYAMLLayout_ChatLoopSwitch(t *testing.T) {
+	decode := func(t *testing.T, loop string) *domain.ChatConfig {
+		t.Helper()
+		var c domain.ChatConfig
+		require.NoError(t, yaml.Unmarshal([]byte("model:\n  name: m\n"+loop), &c))
+		return &c
+	}
+
+	t.Run("absent is one call", func(t *testing.T) {
+		assert.Nil(t, decode(t, "").Loop)
+	})
+	t.Run("false is one call", func(t *testing.T) {
+		assert.Nil(t, decode(t, "loop: false\n").Loop)
+	})
+	t.Run("true is the loop with defaults", func(t *testing.T) {
+		c := decode(t, "loop: true\n")
+		require.NotNil(t, c.Loop)
+		assert.Equal(t, domain.ChatLoopConfig{}, *c.Loop)
+	})
+	t.Run("mapping sets the rules", func(t *testing.T) {
+		c := decode(t, "loop:\n  tools: [read_file]\n  maxRounds: 5\n")
+		require.NotNil(t, c.Loop)
+		assert.Equal(t, []string{"read_file"}, c.Loop.Tools)
+		assert.Equal(t, 5, c.Loop.MaxRounds)
+	})
+	t.Run("other scalar is an error", func(t *testing.T) {
+		var c domain.ChatConfig
+		err := yaml.Unmarshal([]byte("loop: maybe\n"), &c)
+		require.ErrorContains(t, err, "want true, false or a mapping")
+	})
+	t.Run("defaults write back as loop: true", func(t *testing.T) {
+		out, err := yaml.Marshal(domain.ChatConfig{Loop: &domain.ChatLoopConfig{}})
+		require.NoError(t, err)
+		assert.Contains(t, string(out), "loop: true")
+		var again domain.ChatConfig
+		require.NoError(t, yaml.Unmarshal(out, &again))
+		assert.NotNil(t, again.Loop)
+	})
+	t.Run("rules write back as a mapping", func(t *testing.T) {
+		out, err := yaml.Marshal(domain.ChatConfig{Loop: &domain.ChatLoopConfig{MaxRounds: 3}})
+		require.NoError(t, err)
+		assert.Contains(t, string(out), "maxRounds: 3")
+	})
+}

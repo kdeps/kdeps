@@ -27,6 +27,19 @@ skip prompts and install globally.
 The skill activates when you ask the agent to build a kdeps workflow, component,
 or agency.
 
+## Start from `kdeps new`
+
+`kdeps new` writes an `AGENTS.md` into every workflow, agency and component it
+creates. Coding agents read that file when they open the project. It tells them
+to use the kdeps skill if it is installed, and gives the rules to follow by hand
+if it is not, so the project stays valid either way:
+
+```bash
+kdeps new my-agent                        # workflow
+kdeps new my-agency --template agency     # agency
+kdeps new my-tool --template component    # component
+```
+
 ## What it covers
 
 - Choosing between a component, workflow (agent), or agency

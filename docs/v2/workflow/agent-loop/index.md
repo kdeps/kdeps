@@ -20,6 +20,8 @@ chat:
 
 </div>
 
+`loop: true` turns the loop on with its defaults, and `loop: false` (or no `loop:`) keeps the chat to one model call. See [the three forms](/reference/resources/llm#agent-loop).
+
 Run `kdeps new my-agent --template assistant` to get a working agent.
 
 ## Read next

@@ -173,7 +173,9 @@ type ChatConfig struct {
 
 	// Loop runs this chat as the kdeps agent loop: the model works through
 	// built-in tools over many rounds, with compaction, and requests that
-	// share a session id continue one stored conversation.
+	// share a session id continue one stored conversation. In YAML, loop: true
+	// is the loop with its defaults, a mapping sets its rules, and loop: false
+	// (or no loop) is one model call.
 	Loop *ChatLoopConfig `yaml:"loop,omitempty"`
 
 	// FewShot injects example user/assistant pairs before the conversation history
