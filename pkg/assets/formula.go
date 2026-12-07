@@ -33,8 +33,12 @@ import (
 const PackagesRepo = "kdeps/packages"
 
 // formulaPrefix starts every asset's registry package name:
-// kdeps-<set>-<name>, e.g. kdeps-harness-safety.
-const formulaPrefix = "kdeps-"
+// base-<type>-<name>, e.g. base-harness-safety or base-tool-web_search.
+const formulaPrefix = "base-"
+
+// legacyFormulaPrefix started asset package names before they were
+// base-<type>-<name>; WriteFormulas deletes the formulas left under it.
+const legacyFormulaPrefix = "kdeps-"
 
 // setTypes maps each set to the registry package type its items are
 // listed under.
@@ -77,9 +81,21 @@ func IsPackageType(t string) bool {
 	return false
 }
 
-// PackageName is id's registry package name.
+// PackageName is id's registry package name: base-<type>-<name>, with the
+// set's package type in the singular and without its kdeps- prefix.
 func PackageName(id string) string {
-	return formulaPrefix + strings.ReplaceAll(id, "/", "-")
+	set, name, found := strings.Cut(id, "/")
+	typ := strings.TrimPrefix(PackageType(set), legacyFormulaPrefix)
+	if !found || typ == "" {
+		typ = set
+	}
+	return formulaPrefix + typ + "-" + strings.ReplaceAll(name, "/", "-")
+}
+
+// isFormulaName reports whether a formula file name has a kdeps asset or
+// resource prefix, current or legacy.
+func isFormulaName(name string) bool {
+	return strings.HasPrefix(name, formulaPrefix) || strings.HasPrefix(name, legacyFormulaPrefix)
 }
 
 // Formula is a kdeps/registry formula (formulas/<name>.yaml), the same
@@ -138,7 +154,7 @@ func removeStaleFormulas(dir, fileBase string, written map[string]bool) error {
 	base := strings.TrimRight(fileBase, "/") + "/"
 	for _, e := range entries {
 		name := e.Name()
-		if e.IsDir() || written[name] || !strings.HasPrefix(name, formulaPrefix) || filepath.Ext(name) != yamlExt {
+		if e.IsDir() || written[name] || !isFormulaName(name) || filepath.Ext(name) != yamlExt {
 			continue
 		}
 		file := filepath.Join(dir, name)

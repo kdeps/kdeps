@@ -63,7 +63,7 @@ var ResourceDocs = map[string]string{
 }
 
 // ResourcePackageName is the registry package name of a resource key:
-// kdeps-resource-<kebab key>, e.g. httpClient -> kdeps-resource-http-client.
+// base-resource-<kebab key>, e.g. httpClient -> base-resource-http-client.
 func ResourcePackageName(key string) string {
 	var b strings.Builder
 	for i, r := range key {
@@ -147,8 +147,10 @@ func pruneResourceFormulas(formulasDir string) error {
 		keep[ResourcePackageName(k)+yamlExt] = true
 	}
 	prefix := formulaPrefix + ResourcePackageType + "-"
+	legacy := legacyFormulaPrefix + ResourcePackageType + "-"
 	for _, e := range entries {
-		if e.IsDir() || !strings.HasPrefix(e.Name(), prefix) || keep[e.Name()] {
+		n := e.Name()
+		if e.IsDir() || keep[n] || !(strings.HasPrefix(n, prefix) || strings.HasPrefix(n, legacy)) {
 			continue
 		}
 		if rmErr := os.Remove(filepath.Join(formulasDir, e.Name())); rmErr != nil {

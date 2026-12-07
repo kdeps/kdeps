@@ -241,8 +241,11 @@ func TestPublish_DropsRemovedSets(t *testing.T) {
 	other := "name: kdeps-resource-x\ntarball: https://other.test/resources/x.yaml\n"
 	require.NoError(t, os.WriteFile(filepath.Join(formulas, "kdeps-themes-dark.yaml"), []byte(stale), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(formulas, "kdeps-resource-x.yaml"), []byte(other), 0o600))
+	renamed := "name: kdeps-harness-safety\ntarball: https://example.test/harness/safety/1.0.0.yaml\n"
+	require.NoError(t, os.WriteFile(filepath.Join(formulas, "kdeps-harness-safety.yaml"), []byte(renamed), 0o600))
 	require.NoError(t, WriteFormulas(formulas, out, "https://example.test", idx))
 	assert.NoFileExists(t, filepath.Join(formulas, "kdeps-themes-dark.yaml"))
 	assert.FileExists(t, filepath.Join(formulas, "kdeps-resource-x.yaml"))
-	assert.FileExists(t, filepath.Join(formulas, "kdeps-harness-safety.yaml"))
+	assert.FileExists(t, filepath.Join(formulas, "base-harness-safety.yaml"))
+	assert.NoFileExists(t, filepath.Join(formulas, "kdeps-harness-safety.yaml"), "the old name is removed")
 }

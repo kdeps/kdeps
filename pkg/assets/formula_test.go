@@ -37,7 +37,9 @@ func TestPackageTypes(t *testing.T) {
 	}
 	assert.Empty(t, PackageType("nope"))
 	assert.False(t, IsPackageType("workflow"))
-	assert.Equal(t, "kdeps-tools-web_search", PackageName("tools/web_search"))
+	assert.Equal(t, "base-tool-web_search", PackageName("tools/web_search"))
+	assert.Equal(t, "base-component-email", PackageName("components/email"))
+	assert.Equal(t, "base-memory-rules-default", PackageName("memory/default"))
 }
 
 func TestWriteFormulas_LatestVersionOfEachItem(t *testing.T) {
@@ -58,11 +60,11 @@ func TestWriteFormulas_LatestVersionOfEachItem(t *testing.T) {
 	require.NoError(t, WriteFormulas(dir, out, "https://files.example/assets/", idx))
 
 	var f Formula
-	data, err := os.ReadFile(filepath.Join(dir, "kdeps-harness-safety.yaml"))
+	data, err := os.ReadFile(filepath.Join(dir, "base-harness-safety.yaml"))
 	require.NoError(t, err)
 	require.NoError(t, yaml.Unmarshal(data, &f))
 	assert.Equal(t, Formula{
-		Name:        "kdeps-harness-safety",
+		Name:        "base-harness-safety",
 		Version:     "1.1.0",
 		Type:        "harness",
 		GitHub:      PackagesRepo,
@@ -73,7 +75,7 @@ func TestWriteFormulas_LatestVersionOfEachItem(t *testing.T) {
 		License:     "Apache-2.0",
 	}, f)
 
-	data, err = os.ReadFile(filepath.Join(dir, "kdeps-templates-api.yaml"))
+	data, err = os.ReadFile(filepath.Join(dir, "base-template-api.yaml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(data), "type: template")
 }
@@ -89,7 +91,7 @@ func TestWriteFormulas_DescriptionFromFile(t *testing.T) {
 	require.NoError(t, err)
 	dir := t.TempDir()
 	require.NoError(t, WriteFormulas(dir, out, "https://f", idx))
-	data, err := os.ReadFile(filepath.Join(dir, "kdeps-harness-safety.yaml"))
+	data, err := os.ReadFile(filepath.Join(dir, "base-harness-safety.yaml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(data), "description: Safety rules.\n")
 }
@@ -119,10 +121,10 @@ func TestWriteFormulas_Dependencies(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, WriteFormulas(dir, out, "https://f", idx))
 
-	data, err := os.ReadFile(filepath.Join(dir, "kdeps-events-fold.yaml"))
+	data, err := os.ReadFile(filepath.Join(dir, "base-event-fold.yaml"))
 	require.NoError(t, err)
-	assert.Contains(t, string(data), "dependencies:\n  kdeps-actions-compact: any\n")
-	data, err = os.ReadFile(filepath.Join(dir, "kdeps-actions-compact.yaml"))
+	assert.Contains(t, string(data), "dependencies:\n  base-action-compact: any\n")
+	data, err = os.ReadFile(filepath.Join(dir, "base-action-compact.yaml"))
 	require.NoError(t, err)
 	assert.NotContains(t, string(data), "dependencies")
 }
