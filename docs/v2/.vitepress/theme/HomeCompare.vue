@@ -18,7 +18,6 @@ const rows: [string, string, string, string][] = [
 <template>
   <section class="compare">
     <div class="container">
-      <p class="section-eyebrow">how it compares</p>
       <h2 class="section-title">Own the whole stack, without writing it</h2>
       <p class="section-sub">A hosted platform runs your agents for you, on its servers. Hand-written code runs anywhere, once you build the plumbing. kdeps is the plumbing, on your hardware.</p>
 
@@ -52,15 +51,6 @@ const rows: [string, string, string, string][] = [
 
 .container { max-width: 960px; margin: 0 auto; }
 
-.section-eyebrow {
-  font-family: var(--vp-font-family-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--vp-c-brand-1);
-  margin: 0 0 10px;
-}
 
 .section-title {
   font-size: 36px;

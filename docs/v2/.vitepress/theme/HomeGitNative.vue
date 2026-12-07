@@ -5,7 +5,6 @@
 <template>
   <section class="git-native">
     <div class="container">
-      <p class="section-eyebrow">git-native</p>
       <h2 class="section-title">The YAML is the behavior spec</h2>
       <p class="section-sub">The YAML in your repository defines what the appliance does. A commit changes the behavior, and git history is its changelog.</p>
 
@@ -21,7 +20,7 @@
 <span class="add" style="--i: 7">+    name: qwen2.5:7b</span>
 <span class="ctx" style="--i: 8">  context:</span>
 <span class="ctx" style="--i: 9">    prompt: "&lcub;&lcub; get('q') &rcub;&rcub;"</span></code></pre>
-        <p class="diff-caption">One commit, two behavior changes. The diff <em>is</em> the change.</p>
+        <p class="diff-caption">One commit, two behavior changes.</p>
       </div>
 
     </div>
@@ -39,15 +38,6 @@
   margin: 0 auto;
 }
 
-.section-eyebrow {
-  font-family: var(--vp-font-family-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--vp-c-brand-1);
-  margin: 0 0 10px;
-}
 
 .section-title {
   font-size: 36px;

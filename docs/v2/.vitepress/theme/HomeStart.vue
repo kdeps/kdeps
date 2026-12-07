@@ -20,7 +20,6 @@ async function copy() {
 <template>
   <section class="start">
     <div class="container">
-      <p class="section-eyebrow">get started</p>
       <h2 class="section-title">Your first workflow, on your machine</h2>
       <p class="section-sub">Install kdeps, scaffold an agent, and run it with a local model. No account and no cloud API key.</p>
 
@@ -49,15 +48,6 @@ async function copy() {
 
 .container { max-width: 720px; margin: 0 auto; }
 
-.section-eyebrow {
-  font-family: var(--vp-font-family-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--vp-c-brand-1);
-  margin: 0 0 10px;
-}
 
 .section-title {
   font-size: 40px;

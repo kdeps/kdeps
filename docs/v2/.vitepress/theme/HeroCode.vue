@@ -158,9 +158,6 @@ const providers = [
     <div ref="root" class="hero-code-container">
       <div class="hero-window">
         <div class="titlebar">
-          <div class="dots">
-            <span class="r"></span><span class="y"></span><span class="g"></span>
-          </div>
           <div class="tabs">
             <button
               v-for="(f, i) in files"
@@ -190,13 +187,9 @@ const providers = [
 
       <div class="providers">
         <p class="providers-note">Local by default. Cloud models optional.</p>
-        <p class="providers-label">runs on</p>
-        <div class="marquee">
-          <div class="track">
-            <span v-for="p in providers" :key="p">{{ p }}</span>
-            <span v-for="p in providers" :key="'dup-' + p" class="dup" aria-hidden="true">{{ p }}</span>
-          </div>
-        </div>
+        <p class="track">
+          <span v-for="p in providers" :key="p">{{ p }}</span>
+        </p>
       </div>
     </div>
   </div>
@@ -263,19 +256,6 @@ const providers = [
   background: var(--hw-bar);
   border-bottom: 1px solid var(--hw-line);
 }
-
-.dots {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding-bottom: 6px;
-  flex-shrink: 0;
-}
-
-.dots span { width: 8px; height: 8px; border-radius: 50%; }
-.dots .r { background: #FF5F57; }
-.dots .y { background: #FFBD2E; }
-.dots .g { background: #28CA42; }
 
 .tabs { display: flex; }
 
@@ -377,18 +357,8 @@ html.kd-motion .caret {
   text-align: center;
   margin: 0 0 8px;
 }
-.providers-label {
-  font-family: var(--vp-font-family-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--vp-c-text-3);
-  text-align: center;
-  margin: 0 0 12px;
-}
-.marquee { overflow: hidden; }
 .track {
+  margin: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -398,22 +368,6 @@ html.kd-motion .caret {
   color: var(--vp-c-text-2);
   white-space: nowrap;
 }
-.dup { display: none; }
-html.kd-motion .marquee {
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-}
-html.kd-motion .track {
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  width: max-content;
-  animation: kd-marquee 40s linear infinite;
-}
-html.kd-motion .dup { display: inline; }
-html.kd-motion .marquee:hover .track { animation-play-state: paused; }
-/* Each item carries its own trailing gap so -50% lands exactly on the copy. */
-html.kd-motion .track { gap: 0; }
-html.kd-motion .track span { padding-right: 36px; }
-@keyframes kd-marquee { to { transform: translateX(-50%); } }
 
 @media (max-width: 960px) {
   .hero-code-section { padding: 0 16px 48px; }

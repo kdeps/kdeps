@@ -3,9 +3,6 @@ layout: home
 title: 'kdeps: AI agent workflows on your own hardware'
 titleTemplate: false
 markdownStyles: false   # the sections below bring their own styles
-announcement:           # the badge above the headline (home-hero-info-before slot)
-  text: Your AI on a USB stick
-  link: /reference/deploy/cli#kdeps-bundle-prepackage
 
 hero:
   name: '<span class="kd-k">k</span>deps'

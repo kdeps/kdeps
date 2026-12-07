@@ -5,7 +5,6 @@
 <template>
   <section class="book">
     <div class="container">
-      <p class="section-eyebrow">book</p>
       <h2 class="section-title">Go deeper with the official guide</h2>
       <p class="section-sub">From your first agent to production deployment, in one book.</p>
 
@@ -22,15 +21,12 @@
           />
         </div>
         <div class="book-body">
-          <div class="badge-row">
-            <span class="badge free">Free</span>
-            <span class="badge format">PDF · EPUB · Web</span>
-          </div>
           <h3 class="book-title">AI Appliances</h3>
           <p class="book-subtitle">Build &amp; Deploy Autonomous AI Agents and Agencies in YAML</p>
           <p class="book-desc">
             From a first workflow to an offline appliance in production.
           </p>
+          <p class="book-meta">Free. PDF, EPUB, or read on the web.</p>
           <span class="read-link">Read the book -></span>
         </div>
       </a>
@@ -49,15 +45,6 @@
   margin: 0 auto;
 }
 
-.section-eyebrow {
-  font-family: var(--vp-font-family-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--vp-c-brand-1);
-  margin: 0 0 10px;
-}
 
 .section-title {
   font-size: 36px;
@@ -112,33 +99,6 @@
   min-width: 0;
 }
 
-.badge-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.badge {
-  font-family: var(--vp-font-family-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border-radius: 2px;
-  padding: 2px 8px;
-}
-
-.free {
-  color: var(--vp-c-brand-1);
-  background: rgba(0, 229, 255, 0.08);
-  border: 1px solid rgba(0, 229, 255, 0.25);
-}
-
-.format {
-  color: var(--vp-c-text-3);
-  background: rgba(var(--kd-ink), 0.04);
-  border: 1px solid rgba(var(--kd-ink), 0.07);
-}
 
 .book-title {
   font-size: 24px;
@@ -162,6 +122,12 @@
   margin: 0;
 }
 
+.book-meta {
+  font-size: 13px;
+  color: var(--vp-c-text-3);
+  margin: 0;
+}
+
 .read-link {
   font-size: 14px;
   font-weight: 500;
@@ -181,9 +147,4 @@
   .section-title { font-size: 28px; }
 }
 
-/* The cover floats gently; hovering the card tilts it toward the reader. */
-html.kd-motion .cover-wrap { animation: kd-float 6s ease-in-out infinite; }
-.cover { transition: transform 0.15s ease; }
-.book-card:hover .cover { transform: rotate(-2deg) scale(1.03); }
-@keyframes kd-float { 50% { transform: translateY(-6px); } }
 </style>
