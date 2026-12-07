@@ -150,7 +150,8 @@ func pruneResourceFormulas(formulasDir string) error {
 	legacy := legacyFormulaPrefix + ResourcePackageType + "-"
 	for _, e := range entries {
 		n := e.Name()
-		if e.IsDir() || keep[n] || !(strings.HasPrefix(n, prefix) || strings.HasPrefix(n, legacy)) {
+		ours := strings.HasPrefix(n, prefix) || strings.HasPrefix(n, legacy)
+		if e.IsDir() || keep[n] || !ours {
 			continue
 		}
 		if rmErr := os.Remove(filepath.Join(formulasDir, e.Name())); rmErr != nil {
