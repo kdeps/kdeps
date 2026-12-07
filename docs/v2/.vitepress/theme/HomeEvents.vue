@@ -5,7 +5,6 @@
 <template>
   <section class="events">
     <div class="container">
-      <p class="section-eyebrow">events in, calls out</p>
       <h2 class="section-title">A function per event</h2>
       <p class="section-sub">Each event starts one bounded run, as with a serverless function. A listener receives the event, and a connector sends the answer. Keys stay in an encrypted vault.</p>
 
@@ -64,15 +63,6 @@
   margin: 0 auto;
 }
 
-.section-eyebrow {
-  font-family: var(--vp-font-family-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--vp-c-brand-1);
-  margin: 0 0 10px;
-}
 
 .section-title {
   font-size: 36px;
