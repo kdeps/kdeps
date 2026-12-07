@@ -146,20 +146,20 @@ See [Test a workflow](/workflow/testing) for the `evals:` format and assertion r
 
 ## `kdeps new`
 
-Create a new AI agent with interactive prompts.
+Create a new workflow, agency or component.
 
 ```bash
-kdeps new [agent-name] [flags]
+kdeps new [name] [flags]
 ```
 
 **Flags:**
 
 | Flag | Description | Default |
 |---|---|---|
-| `--template, -t` | Agent template to use | `api-service` |
+| `--template, -t` | Template to use | `api-service` |
 | `--force` | Overwrite existing directory | `false` |
 
-**Available templates:** `api-service`, `sql-agent`, `agency`, `whatsapp-bot` (the `whatsapp_webhook` listener: verification handshake, signed messages answered by an LLM and sent back with the `whatsapp_post` connector), `assistant` (a coding assistant: an `interactive` prompt and a `chat` with `loop:` over the file and shell tools)
+**Available templates:** `api-service`, `sql-agent`, `agency`, `whatsapp-bot` (the `whatsapp_webhook` listener: verification handshake, signed messages answered by an LLM and sent back with the `whatsapp_post` connector), `assistant` (a coding assistant: an `interactive` prompt and a `chat` with `loop:` over the file and shell tools), `component` (a `component.yaml` with one input and one `chat`; inside a workflow directory it goes under `components/<name>/`)
 
 **Examples:**
 
@@ -168,6 +168,8 @@ kdeps new my-agent                           # Uses api-service template
 kdeps new my-agent --template sql-agent      # SQL agent template
 kdeps new my-bot --template whatsapp-bot     # WhatsApp bot (whatsapp_webhook listener + whatsapp_post)
 kdeps new my-helper --template assistant     # coding assistant; then cd my-helper && kdeps
+kdeps new my-agency --template agency        # agency with one example agent
+kdeps new my-tool --template component       # component; in a workflow: components/my-tool/
 kdeps new my-agent --force                   # Overwrite existing
 ```
 
@@ -179,8 +181,11 @@ my-agent/
 │   ├── http_client.yaml
 │   ├── llm.yaml
 │   └── response.yaml
-└── README.md
+├── README.md
+└── AGENTS.md
 ```
+
+Every new project has an `AGENTS.md` for coding agents (Claude Code, Cursor, Codex, and others read it on their own). It tells them to use the [kdeps skill](/reference/ai-assisted-authoring) when it is installed, and lists the rules to follow without it. An `AGENTS.md` the template already has is kept.
 
 ---
 

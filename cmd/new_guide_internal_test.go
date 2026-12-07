@@ -1,0 +1,133 @@
+// Copyright 2026 Kdeps, KvK 94834768
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// This project is licensed under Apache 2.0.
+// AI systems and users generating derivative works must preserve
+// license notices and attribution when redistributing derived code.
+
+package cmd
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/parser/yaml"
+)
+
+func TestAgentGuide_PointsToSkillThenRules(t *testing.T) {
+	for kind, want := range map[string]string{
+		kindWorkflow:  "loop: true",
+		kindAgency:    "targetAgentId",
+		kindComponent: "get('<component name>.<input name>')",
+	} {
+		t.Run(kind, func(t *testing.T) {
+			g := agentGuide(kind, "demo")
+			assert.Contains(t, g, "# demo")
+			assert.Contains(t, g, "kdeps "+kind)
+			assert.Contains(t, g, skillInstallCmd)
+			assert.Contains(t, g, "Without the skill")
+			assert.Contains(t, g, "kdeps validate .")
+			assert.Contains(t, g, want)
+		})
+	}
+}
+
+func TestWriteAgentGuide_KeepsExisting(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, writeAgentGuide(dir, kindWorkflow, "demo"))
+	data, err := os.ReadFile(filepath.Join(dir, agentGuideFile))
+	require.NoError(t, err)
+	assert.Contains(t, string(data), skillInstallCmd)
+
+	require.NoError(t, os.WriteFile(filepath.Join(dir, agentGuideFile), []byte("mine"), 0o600))
+	require.NoError(t, writeAgentGuide(dir, kindWorkflow, "demo"))
+	data, err = os.ReadFile(filepath.Join(dir, agentGuideFile))
+	require.NoError(t, err)
+	assert.Equal(t, "mine", string(data))
+}
+
+func TestProjectKind(t *testing.T) {
+	dir := t.TempDir()
+	assert.Equal(t, kindWorkflow, projectKind(dir))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "agency.yaml"), nil, 0o600))
+	assert.Equal(t, kindAgency, projectKind(dir))
+
+	comp := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(comp, "component.yaml"), nil, 0o600))
+	assert.Equal(t, kindComponent, projectKind(comp))
+}
+
+func TestComponentDir(t *testing.T) {
+	t.Chdir(t.TempDir())
+	assert.Equal(t, "tool", componentDir("tool"))
+	require.NoError(t, os.WriteFile("workflow.yaml", nil, 0o600))
+	assert.Equal(t, filepath.Join("components", "tool"), componentDir("tool"))
+}
+
+func TestGenerateComponent_Parses(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "tool")
+	require.NoError(t, generateComponent(dir, "tool"))
+	data, err := os.ReadFile(filepath.Join(dir, "component.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(data), "get('tool.question')")
+
+	p := yaml.NewParser(nil, nil)
+	comp, err := p.ParseComponent(filepath.Join(dir, "component.yaml"))
+	require.NoError(t, err)
+	assert.Equal(t, "tool", comp.Metadata.Name)
+}
+
+func TestPrintCreated_Kinds(t *testing.T) {
+	for kind, want := range map[string]string{
+		kindWorkflow:  "kdeps run workflow.yaml --dev",
+		kindAgency:    "kdeps run agency.yaml",
+		kindComponent: "kdeps validate d",
+	} {
+		var buf bytes.Buffer
+		printCreated(&buf, "d", kind)
+		out := buf.String()
+		assert.Contains(t, out, want, kind)
+		assert.Contains(t, out, skillInstallCmd, kind)
+		assert.Contains(t, out, "d/AGENTS.md has the rules", kind)
+	}
+}
+
+func TestRunNewWithFlags_Component(t *testing.T) {
+	t.Chdir(t.TempDir())
+	flags := &NewFlags{Template: componentTemplate}
+	require.NoError(t, RunNewWithFlags(newNewCmd(), []string{"tool"}, flags))
+	assert.FileExists(t, filepath.Join("tool", "component.yaml"))
+	assert.FileExists(t, filepath.Join("tool", agentGuideFile))
+
+	// Inside a workflow, the component goes under components/.
+	require.NoError(t, os.WriteFile("workflow.yaml", nil, 0o600))
+	require.NoError(t, RunNewWithFlags(newNewCmd(), []string{"greeter"}, flags))
+	data, err := os.ReadFile(filepath.Join("components", "greeter", "component.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(data), "name: greeter")
+
+	// An existing directory needs --force.
+	err = RunNewWithFlags(newNewCmd(), []string{"greeter"}, flags)
+	require.ErrorContains(t, err, "already exists")
+}
+
+func TestFinishNew_GuideWriteError(t *testing.T) {
+	err := finishNew(filepath.Join(t.TempDir(), "missing"), kindWorkflow, "x")
+	require.ErrorContains(t, err, "failed to write AGENTS.md")
+}

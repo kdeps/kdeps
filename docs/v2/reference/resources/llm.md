@@ -501,6 +501,25 @@ chat:
     judges: auto                               # opt-in: automatic judge roster; a listed roster replaces it
 ```
 
+`loop:` takes three forms:
+
+| `loop:` | What the chat does |
+|---|---|
+| left out, or `false` | One model call (the default) |
+| `true` | The agent loop with its defaults: every built-in tool, the default round limit, a fresh conversation each request |
+| a mapping | The agent loop with the rules you set: `tools`, `maxRounds`, `session` |
+
+```yaml
+chat:
+  model:
+    name: llama3.2:1b
+  context:
+    prompt: "{{ get('q') }}"
+  loop: true
+```
+
+The loop is off unless you ask for it: with `loop: true` and no `tools:` list, the model can call every built-in tool, including `bash_exec` and `edit_file`. List the tools a chat needs when its prompt carries text you do not control.
+
 ```text
 request -> chat (loop) -> tool rounds -> reply -> next resource
                  ^                |

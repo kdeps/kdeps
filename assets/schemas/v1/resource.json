@@ -771,8 +771,11 @@
           "additionalProperties": false
         },
         "loop": {
-          "type": "object",
-          "description": "Run this chat as the kdeps agent loop: built-in tools over many rounds, compaction, and a conversation stored per session id.",
+          "type": [
+            "object",
+            "boolean"
+          ],
+          "description": "Run this chat as the kdeps agent loop: built-in tools over many rounds, compaction, and a conversation stored per session id. true runs it with the defaults, a mapping sets its rules, false (or omitted) makes one model call.",
           "additionalProperties": false,
           "properties": {
             "tools": {

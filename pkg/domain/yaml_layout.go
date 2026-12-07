@@ -287,6 +287,9 @@ func (c *ChatConfig) UnmarshalYAML(node *yaml.Node) error {
 		return err
 	}
 	toolsAuto, judgesAuto := takeChatAutos(flat)
+	if err = takeChatLoopSwitch(flat); err != nil {
+		return err
+	}
 	if err = flat.Decode((*chatConfigPlain)(c)); err != nil {
 		return err
 	}
@@ -327,6 +330,33 @@ func takeChatAutos(flat *yaml.Node) (bool, bool) {
 	return toolsAuto, judgesAuto
 }
 
+// takeChatLoopSwitch reads loop: true and loop: false in a flat chat mapping.
+// loop: true is the agent loop with its defaults (the same as loop: {}), and
+// loop: false is one model call (the same as leaving loop out). A mapping is
+// the agent loop with the settings it lists.
+func takeChatLoopSwitch(flat *yaml.Node) error {
+	if flat.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(flat.Content); i += 2 {
+		k, v := flat.Content[i], flat.Content[i+1]
+		if k.Value != "loop" || v.Kind != yaml.ScalarNode {
+			continue
+		}
+		var on bool
+		if err := v.Decode(&on); err != nil {
+			return fmt.Errorf("chat loop: want true, false or a mapping (tools, maxRounds, session), got %q", v.Value)
+		}
+		if !on {
+			flat.Content = append(flat.Content[:i], flat.Content[i+2:]...)
+			return nil
+		}
+		flat.Content[i+1] = &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+		return nil
+	}
+	return nil
+}
+
 // MarshalYAML writes the grouped chat layout.
 func (c ChatConfig) MarshalYAML() (any, error) {
 	var n yaml.Node
@@ -344,7 +374,20 @@ func (c ChatConfig) MarshalYAML() (any, error) {
 	if c.JudgesAuto && len(c.Judges) == 0 {
 		auto("judges")
 	}
+	if c.Loop != nil && len(c.Loop.Tools) == 0 && c.Loop.MaxRounds == 0 && c.Loop.Session == "" {
+		setMappingValue(&n, "loop", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"})
+	}
 	return chatLayout.group(&n), nil
+}
+
+// setMappingValue replaces the value of key in a mapping node.
+func setMappingValue(n *yaml.Node, key string, v *yaml.Node) {
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		if n.Content[i].Value == key {
+			n.Content[i+1] = v
+			return
+		}
+	}
 }
 
 type resourcePlain Resource
