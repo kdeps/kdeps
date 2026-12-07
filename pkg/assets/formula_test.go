@@ -40,6 +40,7 @@ func TestPackageTypes(t *testing.T) {
 	assert.Equal(t, "base-tool-web_search", PackageName("tools/web_search"))
 	assert.Equal(t, "base-component-email", PackageName("components/email"))
 	assert.Equal(t, "base-memory-rules-default", PackageName("memory/default"))
+	assert.Equal(t, "base-nope-x", PackageName("nope/x"), "an unknown set keeps its own name")
 }
 
 func TestWriteFormulas_LatestVersionOfEachItem(t *testing.T) {
