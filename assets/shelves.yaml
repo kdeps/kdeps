@@ -14,7 +14,11 @@ shelves:
   - agent
   - guardrails
   - evals
-  - workflow
+  - components
+  - templates
+  - schemas
+  - defaults
+  - listeners
   - deploy
 
 # sets: the shelf a set's items use unless items below names one.
@@ -28,16 +32,16 @@ sets:
   events: guardrails
   policy: guardrails
   actions: guardrails
-  schemas: workflow
-  templates: workflow
-  components: workflow
-  defaults: workflow
+  schemas: schemas
+  templates: templates
+  components: components
+  defaults: defaults
   docker: deploy
   k8s: deploy
   memory: memory
   knowledge: rag
   codegraph: tools
-  listeners: workflow
+  listeners: listeners
 
 # items: a shelf other than its set's default. The key is set/name.
 items:

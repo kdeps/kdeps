@@ -332,7 +332,7 @@ kdeps install harness/safety          # one item at its newest version (unpins i
 kdeps install harness/safety@1.2.0    # exactly that version, pinned (older = downgrade)
 kdeps uninstall presets/frugal            # remove one item (restore with: kdeps install presets/frugal)
 kdeps list --assets                   # every item, its version, state, shelf and ~context tokens
-kdeps list rag                        # one shelf (model, context, harness, tools, memory, rag, agent, guardrails, evals, workflow, deploy)
+kdeps list rag                        # one shelf (model, context, harness, tools, memory, rag, agent, guardrails, evals, components, templates, schemas, defaults, listeners, deploy)
 kdeps profile agent                   # install a profile: minimum, workflows, agent, deploy, full (or sets and items: docker,tools/bash_exec)
 kdeps profile                         # choose the profile again, or tick sets and single items yourself (custom); needs a terminal
 ```
