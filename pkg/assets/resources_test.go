@@ -50,8 +50,8 @@ func TestResourceDocs_CoverEveryAction(t *testing.T) {
 }
 
 func TestResourcePackageName(t *testing.T) {
-	assert.Equal(t, "kdeps-resource-scraper", ResourcePackageName("scraper"))
-	assert.Equal(t, "kdeps-resource-http-client", ResourcePackageName("httpClient"))
+	assert.Equal(t, "base-resource-scraper", ResourcePackageName("scraper"))
+	assert.Equal(t, "base-resource-http-client", ResourcePackageName("httpClient"))
 }
 
 func TestResourceDoc(t *testing.T) {
@@ -71,7 +71,7 @@ func TestWriteResources(t *testing.T) {
 	assert.NotContains(t, string(doc), "](/")
 
 	var f Formula
-	data, err := os.ReadFile(filepath.Join(formulas, "kdeps-resource-embedding.yaml"))
+	data, err := os.ReadFile(filepath.Join(formulas, "base-resource-embedding.yaml"))
 	require.NoError(t, err)
 	require.NoError(t, yaml.Unmarshal(data, &f))
 	assert.Equal(t, "resource", f.Type)
@@ -89,12 +89,13 @@ func TestWriteResources(t *testing.T) {
 
 func TestWriteResources_PrunesRemovedTypes(t *testing.T) {
 	formulas := t.TempDir()
-	for _, name := range []string{"kdeps-resource-ocr.yaml", "kdeps-tools-x.yaml", "other.yaml"} {
+	for _, name := range []string{"kdeps-resource-ocr.yaml", "kdeps-resource-embedding.yaml", "kdeps-tools-x.yaml", "other.yaml"} {
 		require.NoError(t, os.WriteFile(filepath.Join(formulas, name), []byte("name: x\n"), 0o600))
 	}
 	require.NoError(t, WriteResources(formulas, t.TempDir(), docsV2, "https://f", "2.58.2"))
 	assert.NoFileExists(t, filepath.Join(formulas, "kdeps-resource-ocr.yaml"), "a type kdeps dropped is unlisted")
-	assert.FileExists(t, filepath.Join(formulas, "kdeps-resource-embedding.yaml"))
+	assert.FileExists(t, filepath.Join(formulas, "base-resource-embedding.yaml"))
+	assert.NoFileExists(t, filepath.Join(formulas, "kdeps-resource-embedding.yaml"), "the old name is removed")
 	assert.FileExists(t, filepath.Join(formulas, "kdeps-tools-x.yaml"), "asset formulas are left alone")
 	assert.FileExists(t, filepath.Join(formulas, "other.yaml"))
 }

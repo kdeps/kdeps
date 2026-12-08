@@ -72,11 +72,11 @@ Example: `cv-matcher`, `research-pipeline`
 
 ### kdeps assets
 
-kdeps publishes its own versioned assets through the same registry. The assets are harness sections, events, actions, presets, tool definitions, LLM server recipes, model registries, project templates, schemas, components, and providers. CI writes one formula for each item, with the name `kdeps-<set>-<name>`. The `tarball` is the YAML file of the item in `kdeps/packages`, not an archive. `kdeps upgrade` installs and updates them, and the items under `requires:` of each item. The formula has those items as `dependencies`. The asset index records each item's [shelf](/reference/glossary#shelf) as `category`.
+kdeps publishes its own versioned assets through the same registry. The assets are harness sections, events, actions, presets, tool definitions, LLM server recipes, model registries, project templates, schemas, components, and providers. CI writes one formula for each item, with the name `base-<type>-<name>`, where `<type>` is the item's package type (for example `base-tool-web_search` or `base-resource-http-client`). The `tarball` is the YAML file of the item in `kdeps/packages`, not an archive. `kdeps upgrade` installs and updates them, and the items under `requires:` of each item. The formula has those items as `dependencies`. The asset index records each item's [shelf](/reference/glossary#shelf) as `category`.
 
 ```yaml
-# formulas/kdeps-components-web_search.yaml  (written by kdeps CI, not by hand)
-name: kdeps-components-web_search
+# formulas/base-component-web_search.yaml  (written by kdeps CI, not by hand)
+name: base-component-web_search
 version: 1.0.1
 type: kdeps-component    # harness | event | action | preset | tool | command | recipe | model | template | ...
 github: kdeps/packages
@@ -91,11 +91,11 @@ dependencies:            # the item's requires:, as package names; omitted when 
 
 ### kdeps resource types
 
-The registry also lists the built-in resource types (`httpClient:`, `chat:`, `exec:`, ...) as `type: resource`. As a result, you can browse them next to packages. They are part of the `kdeps` binary, and you do not install them. CI writes one formula for each type, with the name `kdeps-resource-<key>`. The `tarball` is the docs page of the type, with the same version as kdeps.
+The registry also lists the built-in resource types (`httpClient:`, `chat:`, `exec:`, ...) as `type: resource`. As a result, you can browse them next to packages. They are part of the `kdeps` binary, and you do not install them. CI writes one formula for each type, with the name `base-resource-<key>`. The `tarball` is the docs page of the type, with the same version as kdeps.
 
 ```yaml
-# formulas/kdeps-resource-http-client.yaml  (written by kdeps CI, not by hand)
-name: kdeps-resource-http-client
+# formulas/base-resource-http-client.yaml  (written by kdeps CI, not by hand)
+name: base-resource-http-client
 version: 2.58.2          # the kdeps release the page documents
 type: resource
 github: kdeps/packages
@@ -156,7 +156,7 @@ registry/
     search-web-native.yaml
     summarizer.yaml
     cv-matcher.yaml
-    kdeps-harness-safety.yaml   # kdeps assets, written by kdeps CI
+    base-harness-safety.yaml   # kdeps assets, written by kdeps CI
     ...
   README.md
 ```

@@ -553,17 +553,17 @@ func TestNewRegistryInstallCmd_Execute_LocalFile(t *testing.T) {
 
 func TestResolvePackageInfo_AssetFormulaNamesTheAsset(t *testing.T) {
 	useFormulas(t, formulas.Formula{
-		Name: "kdeps-harness-safety", Version: "1.0.0", Type: "harness",
+		Name: "base-harness-safety", Version: "1.0.0", Type: "harness",
 		Tarball: "https://raw.githubusercontent.com/kdeps/packages/main/assets/harness/safety/1.0.0.yaml",
 	})
-	info, err := resolvePackageInfo(t.Context(), "kdeps-harness-safety")
+	info, err := resolvePackageInfo(t.Context(), "base-harness-safety")
 	require.NoError(t, err)
 	assert.Equal(t, "harness/safety", info.AssetID)
 }
 
 func TestResolvePackageInfo_ResourceType(t *testing.T) {
-	useFormulas(t, packageFormula("kdeps-resource-scraper", "2.58.2", "resource", "https://example.com/x"))
-	_, err := resolvePackageInfo(t.Context(), "kdeps-resource-scraper")
+	useFormulas(t, packageFormula("base-resource-scraper", "2.58.2", "resource", "https://example.com/x"))
+	_, err := resolvePackageInfo(t.Context(), "base-resource-scraper")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "built-in kdeps resource type")
 }

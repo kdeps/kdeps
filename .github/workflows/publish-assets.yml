@@ -4,13 +4,13 @@ name: Publish Assets
 # tool definitions, LLM server recipes, model registries, project templates)
 # like any registry package: files go to assets/ in kdeps/packages as
 # <set>/<name>/<version>.yaml plus index.json, and each item gets
-# formulas/kdeps-<set>-<name>.yaml in kdeps/registry, which kdeps.io indexes.
+# formulas/base-<type>-<name>.yaml in kdeps/registry, which kdeps.io indexes.
 # `kdeps update` downloads from there. A version is published once; changing
 # a file without bumping its version fails this workflow.
 #
 # The built-in resource types (scraper:, httpClient:, ...) are listed the same
 # way as type "resource": each one's docs page goes to resources/<key>/
-# <kdeps version>.md in kdeps/packages, with formulas/kdeps-resource-<key>.yaml.
+# <kdeps version>.md in kdeps/packages, with formulas/base-resource-<key>.yaml.
 
 on:
   push:
