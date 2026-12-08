@@ -13,7 +13,11 @@ const (
 	ShelfAgent      = "agent"
 	ShelfGuardrails = "guardrails"
 	ShelfEvals      = "evals"
-	ShelfWorkflow   = "workflow"
+	ShelfComponents = "components"
+	ShelfTemplates  = "templates"
+	ShelfSchemas    = "schemas"
+	ShelfDefaults   = "defaults"
+	ShelfListeners  = "listeners"
 	ShelfDeploy     = "deploy"
 )
 
@@ -30,7 +34,11 @@ var Shelves = []string{
 	ShelfAgent,
 	ShelfGuardrails,
 	ShelfEvals,
-	ShelfWorkflow,
+	ShelfComponents,
+	ShelfTemplates,
+	ShelfSchemas,
+	ShelfDefaults,
+	ShelfListeners,
 	ShelfDeploy,
 }
 
@@ -40,22 +48,22 @@ var Shelves = []string{
 var setShelf = map[string]string{
 	"actions":    ShelfGuardrails,
 	"codegraph":  ShelfTools,
-	"components": ShelfWorkflow,
-	"defaults":   ShelfWorkflow,
+	"components": ShelfComponents,
+	"defaults":   ShelfDefaults,
 	"docker":     ShelfDeploy,
 	"events":     ShelfGuardrails,
 	"harness":    ShelfHarness,
 	"k8s":        ShelfDeploy,
 	"knowledge":  ShelfRag,
-	"listeners":  ShelfWorkflow,
+	"listeners":  ShelfListeners,
 	"memory":     ShelfMemory,
 	"models":     ShelfModel,
 	"policy":     ShelfGuardrails,
 	"presets":    ShelfContext,
 	"providers":  ShelfModel,
 	"recipes":    ShelfModel,
-	"schemas":    ShelfWorkflow,
-	"templates":  ShelfWorkflow,
+	"schemas":    ShelfSchemas,
+	"templates":  ShelfTemplates,
 	"tools":      ShelfTools,
 }
 

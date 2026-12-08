@@ -70,9 +70,9 @@ func TestCategory_Overrides(t *testing.T) {
 		"tools/judge_verdict":       ShelfEvals,
 		"events/judge-iterations":   ShelfEvals,
 		"actions/accept_last":       ShelfEvals,
-		"schemas/v1":                ShelfWorkflow,
-		"components/sql":            ShelfWorkflow,
-		"defaults/executors":        ShelfWorkflow,
+		"schemas/v1":                ShelfSchemas,
+		"components/sql":            ShelfComponents,
+		"defaults/executors":        ShelfDefaults,
 		"docker/image":              ShelfDeploy,
 		"k8s/manifests":             ShelfDeploy,
 	}
