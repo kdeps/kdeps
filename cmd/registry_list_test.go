@@ -123,3 +123,25 @@ func TestIsInstalledAgentDir_Versioned(t *testing.T) {
 func TestIsInstalledAgentDir_Empty(t *testing.T) {
 	assert.False(t, isInstalledAgentDir(t.TempDir()))
 }
+
+func TestRegistryListCmd_NoShelfListsEverything(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("KDEPS_COMPONENT_DIR", filepath.Join(home, "components"))
+	c := newRegistryListCmd()
+	c.SetArgs([]string{})
+	require.NoError(t, c.Execute())
+}
+
+func TestRegistryListCmd_NoShelfPackageError(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("cannot test HOME failure as root")
+	}
+	t.Setenv("KDEPS_COMPONENT_DIR", "")
+	t.Setenv("HOME", "")
+	t.Setenv("USERPROFILE", "")
+	c := newRegistryListCmd()
+	c.SetArgs([]string{})
+	require.Error(t, c.Execute())
+}
