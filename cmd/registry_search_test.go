@@ -151,3 +151,12 @@ func TestRunRegistryUpgrade_RegistriesOnlyForFormulas(t *testing.T) {
 	err = runRegistryUpgrade(cmd, []string{"invoice-bot"})
 	require.ErrorContains(t, err, "update registries: offline")
 }
+
+func TestSearchResultName(t *testing.T) {
+	assert.Equal(t, "tools/web_search", searchResultName(formulas.Formula{Name: "base-tool-web_search", Type: "tool"}))
+	assert.Equal(t, "harness/safety", searchResultName(formulas.Formula{Name: "kdeps-harness-safety", Type: "harness"}))
+	assert.Equal(t, "resource/httpClient", searchResultName(formulas.Formula{
+		Name: "base-resource-http-client", Type: "resource", Tags: []string{"kdeps", "resource", "httpClient"},
+	}))
+	assert.Equal(t, "email-triage", searchResultName(formulas.Formula{Name: "email-triage", Type: "workflow"}))
+}

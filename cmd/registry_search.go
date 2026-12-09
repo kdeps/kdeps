@@ -24,6 +24,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
 )
@@ -90,13 +91,26 @@ func printRegistrySearchResults(cmd *cobra.Command, fs []formulas.Formula, query
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0) //nolint:mnd // column padding
 	fmt.Fprintln(tw, "Name\tType\tVersion\tDescription")
 	for _, f := range fs {
-		name := f.Name
+		name := searchResultName(f)
 		if f.Registry != formulas.DefaultRegistry {
 			name = f.Registry + "/" + f.Name
 		}
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", name, f.Type, f.Version, truncatePackageDescription(f.Description))
 	}
 	_ = tw.Flush()
+}
+
+// searchResultName is what to install a formula by: <set>/<name> for one
+// of kdeps' assets (kdeps install tools/web_search), resource/<key> for a
+// built-in resource type, else the formula name.
+func searchResultName(f formulas.Formula) string {
+	if id := assets.IDForPackageName(f.Name, f.Type); id != "" {
+		return id
+	}
+	if f.Type == assets.ResourcePackageType && len(f.Tags) > 0 {
+		return assets.ResourcePackageType + "/" + f.Tags[len(f.Tags)-1]
+	}
+	return f.Name
 }
 
 // truncatePackageDescription shortens long descriptions for tabular display.
