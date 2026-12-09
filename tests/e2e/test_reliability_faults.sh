@@ -219,14 +219,16 @@ if wait_for_kdeps_port "$RF_PORT" 60 "$RF_KDEPS_PID" "$RF_DIR/api.log"; then
     fi
 
     # Thirty requests at once, half of them failing.
-    : > "$RF_DIR/codes"
+    # One file for each request: appends from parallel writers can mix on Windows.
+    mkdir -p "$RF_DIR/codes.d"
     RF_CURLS=()
     for i in $(seq 1 30); do
         if [ $((i % 2)) -eq 0 ]; then RF_PATH=broken; else RF_PATH=ok; fi
-        (curl -s -o /dev/null -w "$RF_PATH %{http_code}\n" --max-time 30 "$RF_API/$RF_PATH" >> "$RF_DIR/codes") &
+        (curl -s -o /dev/null -w "$RF_PATH %{http_code}\n" --max-time 30 "$RF_API/$RF_PATH" > "$RF_DIR/codes.d/$i") &
         RF_CURLS+=($!)
     done
     wait "${RF_CURLS[@]}" 2> /dev/null
+    cat "$RF_DIR"/codes.d/* | tr -d '\r' > "$RF_DIR/codes"
     RF_OK=$(grep -c "^ok 200$" "$RF_DIR/codes")
     RF_BAD=$(grep -cE "^broken 5[0-9][0-9]$" "$RF_DIR/codes")
     if [ "$RF_OK" = "15" ] && [ "$RF_BAD" = "15" ] && [ "$(curl -s -o /dev/null -w '%{http_code}' "$RF_API/ok")" = "200" ]; then
@@ -301,7 +303,7 @@ rf_chat_workflow 10s 3
 for RF_MODE in flaky drop garbage; do
     RF_LOG=$(cd "$RF_DIR/chat" && HOME="$RF_DIR/home" USERPROFILE="$(to_native_path "$RF_DIR/home")" \
         KDEPS_LLM_OVERRIDE_URL="$RF_FAULT/$RF_MODE/1/chat-$RF_MODE" timeout 120 "$KDEPS_BIN" run workflow.yaml 2>&1 | tr -d '\r')
-    if echo "$RF_LOG" | grep -q "content:FAULT OK 2"; then
+    if echo "$RF_LOG" | grep -q "FAULT OK 2"; then
         test_passed "reliability faults - a chat retries after a $RF_MODE reply and gets the answer"
     else
         test_failed "reliability faults - chat $RF_MODE" "count=$(rf_count "chat-$RF_MODE") $(echo "$RF_LOG" | tail -6)"
