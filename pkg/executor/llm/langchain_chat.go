@@ -21,6 +21,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/tmc/langchaingo/llms"
@@ -171,10 +172,7 @@ func responseMapFromLangchain(resp *llms.ContentResponse, cfg *domain.ChatConfig
 	message[jsonFieldContent] = content
 
 	var calls []map[string]any
-	for _, tc := range choice.ToolCalls {
-		if tc.FunctionCall == nil {
-			continue
-		}
+	for _, tc := range mergeToolCallFragments(choice.ToolCalls) {
 		calls = append(calls, map[string]any{
 			"id":   tc.ID,
 			"type": "function",
@@ -188,6 +186,51 @@ func responseMapFromLangchain(resp *llms.ContentResponse, cfg *domain.ChatConfig
 		message[fieldToolCalls] = toAnySlice(calls)
 	}
 	return map[string]any{jsonFieldModel: cfg.Model, "done": true, jsonFieldMessage: message}
+}
+
+// mergeToolCallFragments drops parts with no function and merges argument
+// fragments. Some providers stream one call in two parts: the name with
+// empty arguments, then a part with no id and no name that holds the
+// arguments. Such a part joins the call before it, so the tool gets them.
+func mergeToolCallFragments(toolCalls []llms.ToolCall) []llms.ToolCall {
+	var out []llms.ToolCall
+	for _, tc := range toolCalls {
+		if tc.FunctionCall == nil {
+			continue
+		}
+		if tc.ID == "" && tc.FunctionCall.Name == "" && len(out) > 0 {
+			last := out[len(out)-1].FunctionCall
+			prev := strings.TrimSpace(last.Arguments)
+			if prev == "" || prev == "{}" {
+				last.Arguments = tc.FunctionCall.Arguments
+			} else {
+				last.Arguments += tc.FunctionCall.Arguments
+			}
+			continue
+		}
+		fc := *tc.FunctionCall
+		tc.FunctionCall = &fc
+		out = append(out, tc)
+	}
+	for _, tc := range out {
+		tc.FunctionCall.Arguments = dropEmptyArgsPrefix(tc.FunctionCall.Arguments)
+	}
+	return out
+}
+
+// dropEmptyArgsPrefix turns `{}{"a": 1}` into `{"a": 1}`. A stream that sends
+// "{}" first and the real arguments in a later delta of the same index is
+// joined into that invalid form.
+func dropEmptyArgsPrefix(args string) string {
+	trimmed := strings.TrimSpace(args)
+	if !strings.HasPrefix(trimmed, "{}") {
+		return args
+	}
+	rest := strings.TrimSpace(strings.TrimPrefix(trimmed, "{}"))
+	if strings.HasPrefix(rest, "{") && json.Valid([]byte(rest)) {
+		return rest
+	}
+	return args
 }
 
 func toAnySlice(calls []map[string]any) []any {
