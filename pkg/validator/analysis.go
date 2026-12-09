@@ -104,6 +104,9 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	kdeps_debug.Log("enter: AnalyzeWorkflow")
 	wa := &WorkflowAnalysis{}
 
+	// Deprecated fields: checked first, as a workflow with no resources can still use them.
+	wa.Issues = append(wa.Issues, detectDeprecations(workflow)...)
+
 	if len(workflow.Resources) == 0 {
 		return wa
 	}

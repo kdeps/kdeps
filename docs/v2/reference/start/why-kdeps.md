@@ -103,10 +103,10 @@ What you must maintain:
 
 | Thing | Why it moves | What to do |
 |---|---|---|
-| The `workflow.yaml` schema | kdeps does not carry legacy schema shims - a newer `kdeps` binary may reject an older file. `apiVersion: kdeps.io/v1` marks the current schema, not a frozen one. | Keep the source YAML with the image; re-validate with `kdeps validate` before you upgrade the runtime, or continue to run the built image. |
+| The `workflow.yaml` schema | A minor release can deprecate a field. The old field keeps working for two minor releases and 90 days, and `kdeps validate` warns about it. A major release can remove it. See the [stability policy](/reference/stability). | Run `kdeps validate` with the new binary before you upgrade, and fix each warning. Or continue to run the built image. |
 | `http_request` targets | External APIs change schema, auth, endpoints | Target a versioned path (`/v2/users`, not `/users`) |
 
-The guarantee is not that your YAML runs forever on any future kdeps. It is that the appliance you ship is a self-contained unit you can freeze, archive, and redeploy without a live dependency on any vendor.
+The guarantee is not that your YAML runs forever on any future major version of kdeps. It is that the appliance you ship is a self-contained unit you can freeze, archive, and redeploy without a live dependency on any vendor.
 
 ## Who it is for
 

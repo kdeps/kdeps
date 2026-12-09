@@ -73,3 +73,4 @@ These failures are outside what kdeps handles for you:
 - [Error handling](/reference/workflow/error-handling) - every `onError` field
 - [HTTP client](/reference/resources/http-client) - `retry`, `timeout`, `failOnError`
 - [LLM resource](/reference/resources/llm) - `model.timeout`, `model.retries`
+- [Stability policy](/reference/stability)
