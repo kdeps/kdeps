@@ -136,7 +136,7 @@ func sideChat(parent *domain.ChatConfig, prompt string) domain.ChatConfig {
 	cfg.Streaming = false
 	cfg.UseCache = false
 	cfg.ToolChoice = ""
-	cfg.ReasoningOut, cfg.MessagesOut, cfg.ToolsOut = nil, nil, nil
+	cfg.ReasoningOut = nil
 	cfg.JSONResponse = false
 	cfg.JSONResponseKeys = nil
 	cfg.JSONSchema = nil

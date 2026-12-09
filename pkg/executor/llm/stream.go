@@ -804,43 +804,9 @@ func prependToLangchainMessage(msg *llms.MessageContent, text string) {
 	msg.Parts = append([]llms.ContentPart{llms.TextContent{Text: text}}, msg.Parts...)
 }
 
-// captureSentLangchainMessages records messages -- already folded and
-// otherwise exactly as sent -- into cfg.MessagesOut, if the caller asked
-// for it (see domain.ChatConfig.MessagesOut and captureSentMessages, its
-// counterpart for the raw-map request path). No-op otherwise.
-func captureSentLangchainMessages(cfg *domain.ChatConfig, messages []llms.MessageContent) {
-	if cfg == nil || cfg.MessagesOut == nil {
-		return
-	}
-	out := make([]map[string]interface{}, 0, len(messages))
-	for _, m := range messages {
-		out = append(out, map[string]interface{}{
-			jsonFieldRole:    string(m.Role),
-			jsonFieldContent: langchainPartsPreview(m.Parts),
-		})
-	}
-	*cfg.MessagesOut = out
-}
-
-// langchainPartsPreview renders a message's content parts as a single
-// display string: text parts verbatim, other part kinds (images, binary
-// attachments) as a "[Type]" placeholder.
-func langchainPartsPreview(parts []llms.ContentPart) string {
-	texts := make([]string, 0, len(parts))
-	for _, part := range parts {
-		if text, ok := langchainPartText(part); ok {
-			texts = append(texts, text)
-			continue
-		}
-		texts = append(texts, fmt.Sprintf("[%T]", part))
-	}
-	return strings.Join(texts, "\n")
-}
-
 // buildLangchainMessagesForBackend builds the outgoing messages for backend,
 // folding system-role messages for local GGUF/llamafile backends (see
-// foldSystemLangchainMessages) and recording the exact messages and tools
-// sent into cfg.MessagesOut/cfg.ToolsOut for the REPL's /prompt command.
+// foldSystemLangchainMessages).
 func buildLangchainMessagesForBackend(cfg *domain.ChatConfig, backend string) []llms.MessageContent {
 	messages := buildLangchainMessages(cfg)
 	// PyBot has no chat template and reads only the user turns, so its system
@@ -848,8 +814,6 @@ func buildLangchainMessagesForBackend(cfg *domain.ChatConfig, backend string) []
 	if (backend == BackendFile || backend == BackendGGUF) && !IsPybotModel(cfg.Model) {
 		messages = foldSystemLangchainMessages(messages)
 	}
-	captureSentLangchainMessages(cfg, messages)
-	captureSentTools(cfg, cfg.Tools)
 	return messages
 }
 

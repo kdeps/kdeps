@@ -23,8 +23,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // TestFoldSystemMessages_NoSystemMessages pins that messages are left
@@ -243,33 +241,4 @@ func TestEnsureMessageResult_NoErrorField_LeftAsIs(t *testing.T) {
 	got, err := ensureMessageResult(result, map[string]interface{}{}, "TestAPI")
 	require.NoError(t, err)
 	assert.Equal(t, result, got)
-}
-
-// --- captureSentMessages ---
-
-// --- captureSentTools ---
-
-// TestCaptureSentTools_WritesToToolsOut pins the plumbing behind the /prompt
-// command's tool listing: tools are a separate top-level request field, not
-// embedded in messages, so they need their own capture path.
-func TestCaptureSentTools_WritesToToolsOut(t *testing.T) {
-	tools := []domain.Tool{{Name: "web_search", Description: "search"}}
-	var out []domain.Tool
-	cfg := &domain.ChatConfig{ToolsOut: &out}
-
-	captureSentTools(cfg, tools)
-
-	assert.Equal(t, tools, out)
-}
-
-func TestCaptureSentTools_NilConfigIsNoop(t *testing.T) {
-	tools := []domain.Tool{{Name: "web_search"}}
-	assert.NotPanics(t, func() { captureSentTools(nil, tools) })
-}
-
-func TestCaptureSentTools_NilToolsOutIsNoop(t *testing.T) {
-	cfg := &domain.ChatConfig{}
-	tools := []domain.Tool{{Name: "web_search"}}
-	assert.NotPanics(t, func() { captureSentTools(cfg, tools) })
-	assert.Nil(t, cfg.ToolsOut)
 }

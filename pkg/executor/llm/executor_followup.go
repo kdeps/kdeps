@@ -33,7 +33,7 @@ func (e *Executor) followUp(
 	messages []map[string]interface{},
 	rc ChatRequestConfig,
 ) (map[string]interface{}, error) {
-	return e.chatFollowUp(cfg, call, summarizeHarness(cfg, messages), rc)
+	return e.chatFollowUp(call, summarizeHarness(cfg, messages), rc)
 }
 
 // summarizeHarness replaces the chat's harness sections in the system

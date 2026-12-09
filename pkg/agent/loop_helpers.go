@@ -88,16 +88,6 @@ var (
 	styleReplDim  lipgloss.Style
 )
 
-// imageExts is the set of file extensions treated as binary image/media attachments.
-// These are sent as multimodal content parts rather than embedded as text.
-//
-//nolint:gochecknoglobals // package-level extension set, not test-facing state
-var imageExts = map[string]bool{
-	".png": true, ".jpg": true, ".jpeg": true, ".gif": true,
-	".webp": true, ".bmp": true, ".tiff": true, ".tif": true,
-	".pdf": true, ".mp3": true, ".mp4": true, ".wav": true,
-}
-
 // thinkingBudget is the reasoning token budget for mode, from its
 // thinking-budget-<mode> event. It is always explicit, so langchaingo never
 // falls back to CalculateThinkingBudget(mode, MaxTokens=0)=0, which silently

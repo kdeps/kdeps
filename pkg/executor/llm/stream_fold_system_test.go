@@ -24,6 +24,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/tmc/langchaingo/llms"
@@ -141,75 +142,27 @@ func TestFoldSystemLangchainMessages_CacheControlledSystemMessage(t *testing.T) 
 	)
 }
 
-// --- captureSentLangchainMessages ---
-
-func TestCaptureSentLangchainMessages_WritesToMessagesOut(t *testing.T) {
-	messages := []llms.MessageContent{
-		llms.TextParts(llms.ChatMessageTypeHuman, "hi"),
-	}
-	var out []map[string]interface{}
-	cfg := &domain.ChatConfig{MessagesOut: &out}
-
-	captureSentLangchainMessages(cfg, messages)
-
-	require.Len(t, out, 1)
-	assert.Equal(t, "human", out[0]["role"])
-	assert.Equal(t, "hi", out[0]["content"])
-}
-
-func TestCaptureSentLangchainMessages_NilConfigIsNoop(t *testing.T) {
-	messages := []llms.MessageContent{llms.TextParts(llms.ChatMessageTypeHuman, "hi")}
-	assert.NotPanics(t, func() { captureSentLangchainMessages(nil, messages) })
-}
-
-func TestCaptureSentLangchainMessages_NilMessagesOutIsNoop(t *testing.T) {
-	cfg := &domain.ChatConfig{}
-	messages := []llms.MessageContent{llms.TextParts(llms.ChatMessageTypeHuman, "hi")}
-	assert.NotPanics(t, func() { captureSentLangchainMessages(cfg, messages) })
-	assert.Nil(t, cfg.MessagesOut)
-}
-
-// --- langchainPartsPreview ---
-
-func TestLangchainPartsPreview_Text(t *testing.T) {
-	got := langchainPartsPreview([]llms.ContentPart{llms.TextContent{Text: "hello"}})
-	assert.Equal(t, "hello", got)
-}
-
-func TestLangchainPartsPreview_NonTextPlaceholder(t *testing.T) {
-	got := langchainPartsPreview([]llms.ContentPart{llms.ImageURLPart("data:...")})
-	assert.Contains(t, got, "[")
-}
-
-// TestLangchainPartsPreview_CachedContent pins that /prompt's display path
-// (used as-is for cloud backends, which are never folded) also unwraps a
-// CacheControl-wrapped system message instead of showing an empty string.
-func TestLangchainPartsPreview_CachedContent(t *testing.T) {
-	cachedPart := llms.WithCacheControl(
-		llms.TextContent{Text: "cached system content"},
-		&llms.CacheControl{Type: "ephemeral"},
-	)
-	got := langchainPartsPreview([]llms.ContentPart{cachedPart})
-	assert.Equal(t, "cached system content", got)
-}
-
 // --- buildLangchainMessagesForBackend ---
 
 func TestBuildLangchainMessagesForBackend_FoldsForFileBackend(t *testing.T) {
-	var out []map[string]interface{}
 	cfg := &domain.ChatConfig{
-		Backend:     BackendFile,
-		Prompt:      "hello",
-		Scenario:    []domain.ScenarioItem{{Role: "system", Prompt: "sys prompt"}},
-		MessagesOut: &out,
+		Backend:  BackendFile,
+		Prompt:   "hello",
+		Scenario: []domain.ScenarioItem{{Role: "system", Prompt: "sys prompt"}},
 	}
 	messages := buildLangchainMessagesForBackend(cfg, BackendFile)
 	require.Len(t, messages, 1)
 	assert.Equal(t, llms.ChatMessageTypeHuman, messages[0].Role)
-	require.Len(t, out, 1)
-	assert.NotContains(t, out[0]["content"], "sys prompt\n\nsys prompt") // no double-fold
-	assert.Contains(t, out[0]["content"], "sys prompt")
-	assert.Contains(t, out[0]["content"], "hello")
+	var texts []string
+	for _, part := range messages[0].Parts {
+		if text, ok := langchainPartText(part); ok {
+			texts = append(texts, text)
+		}
+	}
+	content := strings.Join(texts, "\n")
+	assert.NotContains(t, content, "sys prompt\n\nsys prompt") // no double-fold
+	assert.Contains(t, content, "sys prompt")
+	assert.Contains(t, content, "hello")
 }
 
 func TestBuildLangchainMessagesForBackend_DoesNotFoldForCloudBackend(t *testing.T) {
@@ -225,7 +178,7 @@ func TestBuildLangchainMessagesForBackend_DoesNotFoldForCloudBackend(t *testing.
 }
 
 // --- End-to-end: StreamChat over the wire never sends role:"system" for a
-// local backend, and populates MessagesOut with what was actually sent. ---
+// local backend. ---
 
 // capturingMockServer records the last raw request body it received (as
 // decoded JSON) and replies with content, in the SSE or plain-JSON shape
@@ -299,8 +252,6 @@ func TestStreamChat_FileBackend_NeverSendsSystemRoleOverTheWire(t *testing.T) {
 	srv := capturingMockServer(t, &lastRequest, "ok")
 	defer srv.Close()
 
-	var out []map[string]interface{}
-	var toolsOut []domain.Tool
 	e := NewExecutor("")
 	cfg := &domain.ChatConfig{
 		Model:   "test-model",
@@ -316,9 +267,7 @@ func TestStreamChat_FileBackend_NeverSendsSystemRoleOverTheWire(t *testing.T) {
 		Scenario: []domain.ScenarioItem{
 			{Role: "system", Prompt: "You are a helpful assistant.", CacheControl: "ephemeral"},
 		},
-		Tools:       []domain.Tool{{Name: "web_search", Description: "search the web"}},
-		MessagesOut: &out,
-		ToolsOut:    &toolsOut,
+		Tools: []domain.Tool{{Name: "web_search", Description: "search the web"}},
 	}
 
 	content, _, err := e.StreamChat(t.Context(), cfg, os.Stdout)
@@ -333,11 +282,4 @@ func TestStreamChat_FileBackend_NeverSendsSystemRoleOverTheWire(t *testing.T) {
 		assert.NotEqual(t, "system", msgMap["role"],
 			"a system-role message must never reach the wire for the file/gguf backend")
 	}
-
-	require.NotEmpty(t, out, "/prompt's backing state must be populated after a real StreamChat call")
-	assert.Contains(t, out[0]["content"], "You are a helpful assistant.")
-	assert.Contains(t, out[0]["content"], "what is the current world news?")
-
-	require.Len(t, toolsOut, 1, "/prompt's tool listing must be populated after a real StreamChat call")
-	assert.Equal(t, "web_search", toolsOut[0].Name)
 }
