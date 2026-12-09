@@ -5,6 +5,13 @@ on:
     tags:
       - 'v*'
       - '!v*-nightly*'
+  # A tag on a commit whose message has [skip ci] (the coverage-badge commit)
+  # starts no workflow. Run this by hand from main to release that tag.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release (e.g. v3.20.0)
+        required: true
 
 permissions:
   contents: write
@@ -13,13 +20,14 @@ permissions:
 
 jobs:
   release:
-    if: "!contains(github.ref_name, '-nightly')"
+    if: "!contains(inputs.tag || github.ref_name, '-nightly')"
     runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -44,6 +52,7 @@ jobs:
           version: latest
           args: release --clean
         env:
+          GORELEASER_CURRENT_TAG: ${{ inputs.tag || github.ref_name }}
           SDK_PATH: ${{ steps.macos_sdk.outputs.path }}
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           AUR_KEY: ${{ secrets.AUR_KEY }}
@@ -55,4 +64,4 @@ jobs:
           token: ${{ secrets.RELEASE_TOKEN }}
           repository: kdeps/kdeps-io
           event-type: kdeps-release
-          client-payload: '{"version": "${{ github.ref_name }}"}'
+          client-payload: '{"version": "${{ inputs.tag || github.ref_name }}"}'
