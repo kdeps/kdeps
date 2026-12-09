@@ -171,7 +171,7 @@ Before `kdeps install` and `kdeps upgrade` download a package, they check its fo
 | Unsigned, while the registry has keys | Installs with a warning |
 | Unsigned, no keys and no requirement | Installs |
 
-`KDEPS_REQUIRE_SIGNED=1` turns on `require_signed` for one command. A [mirror](#offline-mirror) keeps the signature files, so formulas are checked offline as well.
+`kdeps info NAME` shows a formula's signature: `none`, `trusted` with the key fingerprint, or why kdeps install would refuse it. `KDEPS_REQUIRE_SIGNED=1` turns on `require_signed` for one command. A [mirror](#offline-mirror) keeps the signature files, so formulas are checked offline as well.
 
 ## See also
 

@@ -166,3 +166,28 @@ func TestTruthy(t *testing.T) {
 		assert.False(t, truthy(v), v)
 	}
 }
+
+func TestFormulaSignatureStatus(t *testing.T) {
+	alice, aliceKey := newTestSigner(t)
+	_, bobKey := newTestSigner(t)
+
+	withSignaturePolicy(t, []string{aliceKey}, false)
+	assert.Equal(t, "none", formulaSignatureStatus(signedFormula(t, nil)))
+	assert.Contains(t, formulaSignatureStatus(signedFormula(t, alice)), "trusted, SHA256:")
+	tampered := signedFormula(t, alice)
+	require.NoError(t, os.WriteFile(tampered.File, []byte("changed"), 0o600))
+	assert.Contains(t, formulaSignatureStatus(tampered), "BAD (")
+	gone := signedFormula(t, alice)
+	require.NoError(t, os.Remove(gone.File))
+	assert.Contains(t, formulaSignatureStatus(gone), "unreadable")
+	dir := signedFormula(t, nil)
+	require.NoError(t, os.Mkdir(filepath.Join(filepath.Dir(dir.File), "x"+formulas.SignatureExt), 0o750))
+	assert.Contains(t, formulaSignatureStatus(dir), "unreadable")
+
+	withSignaturePolicy(t, []string{bobKey}, false)
+	assert.Contains(t, formulaSignatureStatus(signedFormula(t, alice)), "NOT trusted for acme/tools")
+	withSignaturePolicy(t, nil, false)
+	assert.Contains(t, formulaSignatureStatus(signedFormula(t, alice)), "no registry_keys for acme/tools")
+	withSignaturePolicy(t, []string{"ssh-ed25519 nope"}, false)
+	assert.Contains(t, formulaSignatureStatus(signedFormula(t, alice)), "registry_keys: acme/tools")
+}

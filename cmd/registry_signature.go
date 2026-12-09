@@ -94,6 +94,36 @@ func checkFormulaSignature(f formulas.Formula) error {
 	}
 }
 
+// formulaSignatureStatus describes f's signature for kdeps info.
+func formulaSignatureStatus(f formulas.Formula) string {
+	sig, signed, err := f.Signature()
+	switch {
+	case err != nil:
+		return "unreadable: " + err.Error()
+	case !signed:
+		return "none"
+	}
+	keys, _, err := signaturePolicy(f.Registry)
+	if err != nil {
+		return err.Error()
+	}
+	msg, err := os.ReadFile(f.File)
+	if err != nil {
+		return "unreadable: " + err.Error()
+	}
+	pub, err := sign.Verify(msg, sig, keys)
+	switch {
+	case err == nil:
+		return "trusted, " + sign.Fingerprint(pub)
+	case errors.Is(err, sign.ErrUntrusted) && len(keys) == 0:
+		return sign.Fingerprint(pub) + " (no registry_keys for " + f.Registry + " to check it against)"
+	case errors.Is(err, sign.ErrUntrusted):
+		return sign.Fingerprint(pub) + ", NOT trusted for " + f.Registry + "; kdeps install refuses it"
+	default:
+		return "BAD (" + err.Error() + "); kdeps install refuses it"
+	}
+}
+
 // signaturePolicy is the keys trusted for registry and whether a trusted
 // signature is required.
 func signaturePolicy(registry string) ([]ssh.PublicKey, bool, error) {

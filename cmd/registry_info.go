@@ -124,6 +124,7 @@ func printFormula(w io.Writer, f formulas.Formula) {
 		fmt.Fprintf(w, "Homepage:    %s\n", f.Homepage)
 	}
 	fmt.Fprintf(w, "Registry:    %s\n", f.Registry)
+	fmt.Fprintf(w, "Signature:   %s\n", formulaSignatureStatus(f))
 	fmt.Fprintf(w, "From:        https://github.com/%s/blob/HEAD/formulas/%s.yaml\n", f.Registry, f.Name)
 	if f.GitHub == "" || formulaAssetID(f) != "" {
 		return
