@@ -125,7 +125,7 @@ func TestFetchLoadFindSearch(t *testing.T) {
 	_, err = src.Find(ctx, "nothing")
 	require.ErrorContains(t, err, `no formula named "nothing" in kdeps/registry, acme/tools`)
 	_, err = src.Find(ctx, "ghost/repo/x")
-	require.ErrorContains(t, err, "GitHub returned 404")
+	require.ErrorContains(t, err, "returned 404")
 }
 
 func TestFetchErrorsAndUpdate(t *testing.T) {

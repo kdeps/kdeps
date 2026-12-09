@@ -41,6 +41,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
 // DefaultRegistry is the registry every kdeps reads first.
@@ -73,22 +74,26 @@ type Formula struct {
 // GitHub Enterprise codeload host).
 const ArchiveBaseEnv = "KDEPS_REGISTRY_ARCHIVE_URL"
 
-// ArchiveURL is the GitHub archive of a registry's default branch
-// (test-replaceable).
+// ArchiveURL is the GitHub archive of a registry's default branch, or its
+// copy in the KDEPS_REGISTRY_MIRROR mirror (test-replaceable).
 //
 //nolint:gochecknoglobals // test hook
 var ArchiveURL = func(registry string) string {
 	base := strings.TrimRight(os.Getenv(ArchiveBaseEnv), "/")
 	if base == "" {
+		base = mirror.Base()
+	}
+	if base == "" {
 		base = "https://codeload.github.com"
 	}
-	return base + "/" + registry + "/tar.gz/HEAD"
+	return base + "/" + mirror.ArchivePath(registry)
 }
 
-// HTTPClient fetches registry archives (test-replaceable).
+// HTTPClient fetches registry archives; it also reads a mirror folder
+// (test-replaceable).
 //
 //nolint:gochecknoglobals // test hook
-var HTTPClient = &http.Client{Timeout: fetchTimeout}
+var HTTPClient = &http.Client{Timeout: fetchTimeout, Transport: mirror.Transport{}}
 
 // ValidRegistry reports whether name is owner/repo.
 func ValidRegistry(name string) bool {
@@ -149,10 +154,19 @@ func Fetch(ctx context.Context, root, registry string) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("fetch registry %s: GitHub returned %s", registry, resp.Status)
+		return fmt.Errorf("fetch registry %s: %s returned %s", registry, ArchiveURL(registry), resp.Status)
+	}
+	return FromArchive(root, registry, resp.Body)
+}
+
+// FromArchive replaces registry's local copy under root with the formulas of
+// a registry archive (a .tar.gz whose entries sit under one top folder).
+func FromArchive(root, registry string, r io.Reader) error {
+	if !ValidRegistry(registry) {
+		return fmt.Errorf("registry %q is not owner/repo", registry)
 	}
 	dst := Dir(root, registry)
-	if err = os.MkdirAll(filepath.Dir(dst), 0o750); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dst), 0o750); err != nil {
 		return err
 	}
 	tmp, err := os.MkdirTemp(filepath.Dir(dst), ".fetch-*")
@@ -160,7 +174,7 @@ func Fetch(ctx context.Context, root, registry string) error {
 		return err
 	}
 	defer os.RemoveAll(tmp)
-	n, err := extractFormulas(resp.Body, filepath.Join(tmp, formulasDir))
+	n, err := extractFormulas(r, filepath.Join(tmp, formulasDir))
 	if err != nil {
 		return fmt.Errorf("fetch registry %s: %w", registry, err)
 	}

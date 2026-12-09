@@ -155,6 +155,7 @@ kubectl rollout status deployment/my-agent
 | `KDEPS_ON_ERROR_MAX_RETRIES` | Default max retries for `retry` action |
 | `KDEPS_ON_ERROR_RETRY_DELAY` | Default delay between retries |
 | `KDEPS_ASSETS_URL` | Where `kdeps install` and `kdeps upgrade` download assets from (a mirror laid out like `assets/` in kdeps/packages); `off` disables asset downloads |
+| `KDEPS_REGISTRY_MIRROR` | A folder or URL written by `kdeps mirror`; registries, packages and assets come only from it (offline and air-gapped installs) |
 | `KDEPS_ASSETS_DIR` | Where downloaded assets and `lock.json` live (default `~/.kdeps/assets`) |
 | `KDEPS_ASSETS_SRC` | A directory laid out like `assets/` in the kdeps repo, loaded under the store; to develop assets. Set empty to turn off the automatic checkout fallback |
 | `KDEPS_PROFILE` | Install profile for a first run without a terminal: `minimum`, `workflows`, `agent`, `deploy`, `full`, or a comma-separated list of sets and `set/name` items; unset installs only the sets the command loads |

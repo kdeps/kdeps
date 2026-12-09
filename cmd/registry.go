@@ -47,6 +47,7 @@ func registryCommands() []*cobra.Command {
 		newRegistryInfoCmd(),
 		newRegistryCreateCmd(),
 		newRegistryVerifyCmd(),
+		newRegistryMirrorCmd(),
 	}
 }
 
