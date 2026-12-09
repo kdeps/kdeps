@@ -35,6 +35,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
+	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
 // isAgencyFile reports whether path points to an agency file based on its base name.
@@ -91,6 +92,9 @@ func validateWorkflowStep(workflow *domain.Workflow) error {
 	fmt.Fprintln(os.Stdout, "  ✓ Schema valid")
 	fmt.Fprintln(os.Stdout, "  ✓ Dependencies resolved")
 	fmt.Fprintf(os.Stdout, "  ✓ Target: %s\n", workflow.Metadata.TargetActionID)
+	for _, w := range validator.Deprecations(workflow) {
+		fmt.Fprintf(os.Stdout, "  ⚠ %s\n", warningText(w))
+	}
 	return nil
 }
 

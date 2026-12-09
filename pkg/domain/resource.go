@@ -42,6 +42,9 @@ type Resource struct {
 	OnError     *OnErrorConfig     `yaml:"onError,omitempty"`
 	// Approval makes the step wait for a person before it runs.
 	Approval *StepApprovalConfig `yaml:"approval,omitempty"`
+	// KeyWarnings are the unknown or moved top-level keys found when the
+	// resource was read. kdeps ignores those keys; kdeps validate reports them.
+	KeyWarnings []string `yaml:"-" json:"-"`
 
 	// Action types (set exactly one):
 	Chat        *ChatConfig          `yaml:"chat,omitempty"`

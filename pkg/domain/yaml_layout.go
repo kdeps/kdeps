@@ -419,17 +419,20 @@ func setMappingValue(n *yaml.Node, key string, v *yaml.Node) {
 type resourcePlain Resource
 
 // UnmarshalYAML reads the resource layout (flow: requires, items, loop, onError).
-// A key the resource does not have is an error; a key from the older layout
-// names where it went.
+// A key the resource does not have is ignored and kept in KeyWarnings, with
+// the key that replaced it when it comes from the older layout. Under the
+// stability policy these become errors in a later release.
 func (r *Resource) UnmarshalYAML(node *yaml.Node) error {
-	if err := checkResourceKeys(node); err != nil {
-		return err
-	}
+	warnings := checkResourceKeys(node)
 	flat, err := resourceLayout.ungroup(node, "resource")
 	if err != nil {
 		return err
 	}
-	return flat.Decode((*resourcePlain)(r))
+	if err = flat.Decode((*resourcePlain)(r)); err != nil {
+		return err
+	}
+	r.KeyWarnings = warnings
+	return nil
 }
 
 // MarshalYAML writes the resource layout.
@@ -486,12 +489,17 @@ func (w Workflow) MarshalYAML() (any, error) {
 	return workflowLayout.group(&n), nil
 }
 
-// checkResourceKeys reports the first top-level key of a resource mapping
-// that is neither a resource key nor handled by resourceLayout.
-func checkResourceKeys(node *yaml.Node) error {
+// keyIgnoredNote ends each key warning: the key has no effect yet, and the
+// stability policy turns it into an error later.
+const keyIgnoredNote = "; kdeps ignores it, and a later release will reject it (see /reference/stability)"
+
+// checkResourceKeys returns a warning for each top-level key of a resource
+// mapping that is neither a resource key nor handled by resourceLayout.
+func checkResourceKeys(node *yaml.Node) []string {
 	if node.Kind != yaml.MappingNode {
 		return nil
 	}
+	var warnings []string
 	for i := 0; i+1 < len(node.Content); i += 2 {
 		k := node.Content[i]
 		if resourceKnownKeys[k.Value] {
@@ -503,17 +511,22 @@ func checkResourceKeys(node *yaml.Node) error {
 		if _, ok := resourceLayout.renamed[k.Value]; ok {
 			continue // ungroup names its new name
 		}
-		if to, ok := resourceMovedKeys[k.Value]; ok {
-			return fmt.Errorf("line %d: resource.%s moved to resource.%s", k.Line, k.Value, to)
-		}
-		if comp, ok := resourceComponentKeys[k.Value]; ok {
-			return fmt.Errorf("line %d: resource.%s moved to resource.component: {name: %s, with: ...}",
-				k.Line, k.Value, comp)
-		}
-		return fmt.Errorf("line %d: unknown key resource.%s (known keys: %s)",
-			k.Line, k.Value, strings.Join(sortedKeys(resourceKnownKeys), ", "))
+		warnings = append(warnings, resourceKeyWarning(k)+keyIgnoredNote)
 	}
-	return nil
+	return warnings
+}
+
+// resourceKeyWarning names what a key k that a resource does not have became.
+func resourceKeyWarning(k *yaml.Node) string {
+	if to, moved := resourceMovedKeys[k.Value]; moved {
+		return fmt.Sprintf("line %d: resource.%s moved to resource.%s", k.Line, k.Value, to)
+	}
+	if comp, isComp := resourceComponentKeys[k.Value]; isComp {
+		return fmt.Sprintf("line %d: resource.%s moved to resource.component: {name: %s, with: ...}",
+			k.Line, k.Value, comp)
+	}
+	return fmt.Sprintf("line %d: unknown key resource.%s (known keys: %s)",
+		k.Line, k.Value, strings.Join(sortedKeys(resourceKnownKeys), ", "))
 }
 
 // yamlKeys returns the YAML key of each field of a struct type.

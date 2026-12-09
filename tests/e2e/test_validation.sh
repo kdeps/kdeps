@@ -733,7 +733,7 @@ else
 fi
 rm -rf "$TEMP_DIR23"
 
-# Test 24: moved and unknown resource keys fail validate and name the replacement
+# Test 24: moved and unknown resource keys pass validate with a warning naming the replacement
 check_resource_key() {
     local key_line="$1" expected="$2" test_name="$3"
     local dir
@@ -757,7 +757,7 @@ EOF
     local out rc
     out=$("$KDEPS_BIN" validate "$dir/workflow.yaml" 2>&1)
     rc=$?
-    if [ "$rc" -ne 0 ] && output_grep_fixed "$expected" "$out"; then
+    if [ "$rc" -eq 0 ] && output_grep_fixed "$expected" "$out"; then
         test_passed "$test_name"
     else
         test_failed "$test_name" "exit $rc, expected '$expected' in: $out"
@@ -766,12 +766,12 @@ EOF
 }
 check_resource_key "restrictToRoutes: [/api/test]" \
     "resource.restrictToRoutes moved to resource.validations.routes" \
-    "validate reports restrictToRoutes moved to validations.routes"
+    "validate warns restrictToRoutes moved to validations.routes"
 check_resource_key "restrictToHttpMethods: [GET]" \
     "resource.restrictToHttpMethods moved to resource.validations.methods" \
-    "validate reports restrictToHttpMethods moved to validations.methods"
+    "validate warns restrictToHttpMethods moved to validations.methods"
 check_resource_key "notAResourceKey: true" \
     "unknown key resource.notAResourceKey" \
-    "validate reports an unknown resource key"
+    "validate warns on an unknown resource key"
 
 echo ""

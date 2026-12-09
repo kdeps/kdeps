@@ -182,8 +182,12 @@ func validateWithParser(label, path string, parse func(*yaml.Parser) error) erro
 func validateResourceFile(resourcePath string) error {
 	kdeps_debug.Log("enter: validateResourceFile")
 	return validateWithParser("resource", resourcePath, func(p *yaml.Parser) error {
-		_, err := p.ParseResource(resourcePath)
-		return err
+		res, err := p.ParseResource(resourcePath)
+		if err != nil {
+			return err
+		}
+		printWarnings("", validator.ResourceDeprecations(res))
+		return nil
 	})
 }
 
@@ -219,8 +223,17 @@ func validateWorkflowFile(workflowPath string) error {
 // printWarnings prints non-fatal analysis issues, each on its own line.
 func printWarnings(indent string, issues []validator.AnalysisIssue) {
 	for _, w := range issues {
-		fmt.Fprintf(os.Stdout, "%s  warning: %s\n", indent, w.String())
+		fmt.Fprintf(os.Stdout, "%s  warning: %s\n", indent, warningText(w))
 	}
+}
+
+// warningText is an issue without its severity tag, for lines that
+// already say they are warnings.
+func warningText(w validator.AnalysisIssue) string {
+	if w.ActionID != "" {
+		return w.ActionID + ": " + w.Message
+	}
+	return w.Message
 }
 
 func validateComponentFile(componentPath string) error {

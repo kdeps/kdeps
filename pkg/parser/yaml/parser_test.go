@@ -345,14 +345,20 @@ apiResponse:
 			validateFunc: validateDependentResource,
 		},
 		{
-			name: "resource with moved restrictToRoutes key",
+			name: "resource with moved restrictToRoutes key loads, with a warning",
 			yamlContent: `
 actionId: old-layout
 name: Old Layout
 restrictToRoutes: [/api/fetch]
 `,
 			validator: &mockSchemaValidator{},
-			wantErr:   true,
+			wantErr:   false,
+			validateFunc: func(t *testing.T, r *domain.Resource) {
+				if len(r.KeyWarnings) != 1 ||
+					!strings.Contains(r.KeyWarnings[0], "restrictToRoutes") {
+					t.Errorf("KeyWarnings = %v, want one naming restrictToRoutes", r.KeyWarnings)
+				}
+			},
 		},
 		{
 			name: "invalid YAML syntax",
@@ -2797,7 +2803,7 @@ metadata:
 	}
 }
 
-func TestParser_ParseResource_UnknownKeys(t *testing.T) {
+func TestParser_ParseResource_UnknownKeysWarn(t *testing.T) {
 	for name, tc := range map[string]struct{ line, want string }{
 		"restrictToRoutes":      {"restrictToRoutes: [/api/fetch]", "resource.restrictToRoutes moved to resource.validations.routes"},
 		"restrictToHttpMethods": {"restrictToHttpMethods: [GET]", "resource.restrictToHttpMethods moved to resource.validations.methods"},
@@ -2809,9 +2815,12 @@ func TestParser_ParseResource_UnknownKeys(t *testing.T) {
 			if err := os.WriteFile(path, []byte(content), 0600); err != nil {
 				t.Fatal(err)
 			}
-			_, err := yaml.NewParser(&mockSchemaValidator{}, &mockExprParser{}).ParseResource(path)
-			if err == nil || !strings.Contains(err.Error(), tc.want) {
-				t.Fatalf("ParseResource() error = %v, want it to contain %q", err, tc.want)
+			res, err := yaml.NewParser(&mockSchemaValidator{}, &mockExprParser{}).ParseResource(path)
+			if err != nil {
+				t.Fatalf("ParseResource() error = %v: an unknown key is a warning, not an error", err)
+			}
+			if len(res.KeyWarnings) != 1 || !strings.Contains(res.KeyWarnings[0], tc.want) {
+				t.Fatalf("KeyWarnings = %q, want one containing %q", res.KeyWarnings, tc.want)
 			}
 		})
 	}
