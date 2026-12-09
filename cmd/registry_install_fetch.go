@@ -32,6 +32,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
+	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
 type packageInfo struct {
@@ -103,7 +104,7 @@ func verifySHA256(filePath, expected string) error {
 
 func downloadArchive(rawURL, destPath string) (err error) {
 	kdeps_debug.Log("enter: downloadArchive")
-	client := &stdhttp.Client{Timeout: registryInstallTimeout}
+	client := &stdhttp.Client{Timeout: registryInstallTimeout, Transport: mirror.Transport{}}
 	req, err := stdhttp.NewRequestWithContext(processRoot(), stdhttp.MethodGet, rawURL, nil)
 	if err != nil {
 		return fmt.Errorf("create request: %w", err)

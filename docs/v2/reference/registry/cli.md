@@ -26,7 +26,7 @@ search, info, install -> ~/.kdeps/registries/<owner>/<repo>/formulas -> tarball 
 | `acme/tools/scraper` | the formula `scraper` in registry `acme/tools` (downloaded on first use) |
 | `owner/repo` | a GitHub repository itself, not a formula |
 
-`KDEPS_REGISTRY_ARCHIVE_URL` replaces `https://codeload.github.com` as the source of registry archives, for a mirror or GitHub Enterprise.
+`KDEPS_REGISTRY_ARCHIVE_URL` replaces `https://codeload.github.com` as the source of registry archives, for GitHub Enterprise. For machines without the internet, see [Offline mirror](#offline-mirror).
 
 ## Commands
 
@@ -44,7 +44,33 @@ Each is a top-level `kdeps` command.
 | `kdeps create URL` | Print a formula for the package archive at URL: kdeps downloads it, computes sha256 and reads `kdeps.pkg.yaml`; `--no-fetch` skips the download |
 | `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it |
 | `kdeps verify` | Run LLM-agnostic verification on a package directory |
+| `kdeps mirror DIR` | Copy every registry index, every package archive and every asset version into `DIR`, for offline installs; `--skip-assets` copies the registries and packages only. See [Offline mirror](#offline-mirror) |
 | `kdeps profile` | Choose what assets kdeps installs: `minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or sets and items; no name opens the picker. Items the new profile leaves out are removed |
+
+## Offline mirror
+
+`kdeps mirror DIR` copies everything kdeps installs into one folder: the index of each registry (`kdeps/registry` and your `registries:` list), the package archive each formula names, and every version of every kdeps asset. Run it again to bring the folder up to date; files already there with the right checksum are kept.
+
+```bash
+# On a machine with the internet
+kdeps mirror /mnt/kdeps-mirror
+
+# On the air-gapped machine: the folder itself, or any web server that serves it
+export KDEPS_REGISTRY_MIRROR=/mnt/kdeps-mirror     # or https://mirror.internal/kdeps
+kdeps update
+kdeps install invoice-extractor
+kdeps install tools/bash_exec
+```
+
+With `KDEPS_REGISTRY_MIRROR` set, kdeps reads registries, packages and assets only from the mirror. Package archives are still checked against the sha256 in their formula; a formula with no sha256 is not copied. `KDEPS_REGISTRY_ARCHIVE_URL` and `KDEPS_ASSETS_URL`, when set, take precedence for their part.
+
+The folder layout:
+
+| Path | Holds |
+|---|---|
+| `<owner>/<repo>/tar.gz/HEAD` | a registry's formulas, as `codeload.github.com` serves them |
+| `packages/<sha256>` | a package archive, named by its checksum |
+| `assets/index.json`, `assets/<set>/<name>/<version>.yaml` | the kdeps assets, laid out as `KDEPS_ASSETS_URL` expects |
 
 ## LLM context tokens
 

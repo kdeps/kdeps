@@ -30,6 +30,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
+	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
 // installLocalFile installs a package from a local archive path.
@@ -144,7 +145,12 @@ func downloadRegistryArchive(info *packageInfo, name, version string) (string, f
 		return "", nil, fmt.Errorf("package %q has no download URL; it may not be in the registry yet", name)
 	}
 
-	if downloadErr := downloadArchiveFunc(info.TarballURL, archivePath); downloadErr != nil {
+	// A mirror (KDEPS_REGISTRY_MIRROR) holds the archive under its checksum.
+	src := info.TarballURL
+	if u := mirror.PackageURL(info.SHA256); u != "" {
+		src = u
+	}
+	if downloadErr := downloadArchiveFunc(src, archivePath); downloadErr != nil {
 		cleanup()
 		return "", nil, downloadErr
 	}

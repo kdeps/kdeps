@@ -27,6 +27,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
 const (
@@ -78,10 +80,14 @@ type Client struct {
 // registry API with the raw kdeps/packages files as fallback. KDEPS_ASSETS_URL=off disables
 // downloads.
 func NewClient() *Client {
-	c := &Client{HTTP: &http.Client{Timeout: requestTimeout}}
+	c := &Client{HTTP: &http.Client{Timeout: requestTimeout, Transport: mirror.Transport{}}}
 	switch base := strings.TrimRight(os.Getenv("KDEPS_ASSETS_URL"), "/"); base {
 	case "off":
 	case "":
+		if m := mirror.Base(); m != "" {
+			c.sources = []source{branchSource(m + "/" + mirror.AssetsDir)}
+			break
+		}
 		c.sources = []source{registrySource(registryBase), branchSource(branchBase)}
 	default:
 		c.sources = []source{branchSource(base)}

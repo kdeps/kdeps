@@ -26,12 +26,14 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
+	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
 // registryArchive is a GitHub-style archive: every entry under one top folder.
@@ -125,7 +127,7 @@ func TestFetchLoadFindSearch(t *testing.T) {
 	_, err = src.Find(ctx, "nothing")
 	require.ErrorContains(t, err, `no formula named "nothing" in kdeps/registry, acme/tools`)
 	_, err = src.Find(ctx, "ghost/repo/x")
-	require.ErrorContains(t, err, "GitHub returned 404")
+	require.ErrorContains(t, err, "returned 404")
 }
 
 func TestFetchErrorsAndUpdate(t *testing.T) {
@@ -184,4 +186,23 @@ func TestArchiveURL_Env(t *testing.T) {
 	assert.Equal(t, "https://codeload.github.com/acme/tools/tar.gz/HEAD", formulas.ArchiveURL("acme/tools"))
 	t.Setenv(formulas.ArchiveBaseEnv, "http://mirror.local/")
 	assert.Equal(t, "http://mirror.local/acme/tools/tar.gz/HEAD", formulas.ArchiveURL("acme/tools"))
+}
+
+func TestArchiveURL_Mirror(t *testing.T) {
+	t.Setenv(formulas.ArchiveBaseEnv, "")
+	t.Setenv(mirror.Env, "")
+	assert.Equal(t, "https://codeload.github.com/a/b/tar.gz/HEAD", formulas.ArchiveURL("a/b"))
+	t.Setenv(mirror.Env, "https://m.example/")
+	assert.Equal(t, "https://m.example/a/b/tar.gz/HEAD", formulas.ArchiveURL("a/b"))
+	t.Setenv(formulas.ArchiveBaseEnv, "https://ghe.example")
+	assert.Equal(t, "https://ghe.example/a/b/tar.gz/HEAD", formulas.ArchiveURL("a/b"))
+}
+
+func TestFromArchive_Errors(t *testing.T) {
+	root := t.TempDir()
+	require.ErrorContains(t, formulas.FromArchive(root, "nope", strings.NewReader("")), "not owner/repo")
+	require.Error(t, formulas.FromArchive(root, "a/b", strings.NewReader("not gzip")))
+	blocker := filepath.Join(root, "file")
+	require.NoError(t, os.WriteFile(blocker, []byte("x"), 0o600))
+	require.Error(t, formulas.FromArchive(blocker, "a/b", strings.NewReader("")))
 }
