@@ -39,13 +39,6 @@ const (
 	SourceEnv
 )
 
-// IsCloudBackend reports whether backend is a cloud LLM provider that needs an
-// API key (as opposed to a local backend like file/gguf/ollama).
-func IsCloudBackend(backend string) bool {
-	_, ok := providerByName(backend)
-	return ok
-}
-
 // LLMKeySource reports where a cloud backend's API key comes from and the name
 // of its environment variable. A non-cloud backend needs no key and reports
 // SourceConfig with an empty var. config.yaml takes precedence over the env.
@@ -85,20 +78,6 @@ func UnsetProviderKeyError(backend string) error {
 		return nil
 	}
 	return fmt.Errorf("missing the %s API key, set it in the %s environment variable", backend, p.envVar)
-}
-
-// HasLLMKey reports whether a cloud backend's API key is available, in either
-// config.yaml or the environment. Non-cloud backends need no key, so they
-// always report true.
-func HasLLMKey(cfg *Config, backend string) bool {
-	p, ok := providerByName(backend)
-	if !ok {
-		return true
-	}
-	if cfg != nil && p.getKey(cfg.LLM) != "" {
-		return true
-	}
-	return os.Getenv(p.envVar) != ""
 }
 
 // PromptAndSaveLLMKey asks for a cloud backend's API key, saves it under
@@ -156,15 +135,6 @@ func DefaultBackendConfigured(cfg *Config) bool {
 		return true
 	}
 	return os.Getenv("KDEPS_DEFAULT_BACKEND") != ""
-}
-
-// HasAPIToken reports whether an API auth token is available, in config.yaml or
-// the environment.
-func HasAPIToken(cfg *Config) bool {
-	if os.Getenv("KDEPS_API_AUTH_TOKEN") != "" {
-		return true
-	}
-	return cfg != nil && cfg.APIAuthToken != ""
 }
 
 // PromptAndSaveAPIToken asks for the apiServer auth token (generating a random

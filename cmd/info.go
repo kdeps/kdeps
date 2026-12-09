@@ -23,14 +23,11 @@ import (
 	"fmt"
 	"io"
 	stdhttp "net/http"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
-
-	"github.com/spf13/cobra"
 )
 
 // githubRawBaseURL is the base URL for fetching raw GitHub content.
@@ -43,50 +40,6 @@ var githubRawBaseURL = "https://raw.githubusercontent.com"
 //   - bare name:          "scraper"  (local component / agent / agency)
 //   - owner/repo:         "jjuliano/my-ai-agent"  (root README of repo)
 //   - owner/repo:subdir:  "jjuliano/my-ai-agent:my-scraper"  (subdir README)
-
-func newInfoCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newInfoCmd")
-	return &cobra.Command{
-		Use:   "info <ref>",
-		Short: "Show README for a component, agent, or agency",
-		Long: `Display the README.md for a local component, agent, agency, or a
-remote GitHub-hosted workflow/agent/agency.
-
-Reference formats:
-  <name>                    Local component, agent, or agency by name
-  <owner>/<repo>            Root README of a GitHub repository
-  <owner>/<repo>:<subdir>   README inside a subdirectory of a GitHub repository
-
-Examples:
-  kdeps info scraper
-  kdeps info jjuliano/my-ai-agent
-  kdeps info jjuliano/my-ai-agent:my-scraper`,
-		Args: cobra.ExactArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
-			kdeps_debug.Log("enter: info RunE")
-			ref := args[0]
-			readme, err := resolveInfoReadme(ref)
-			if err != nil {
-				return fmt.Errorf("info: %w", err)
-			}
-			fmt.Fprint(os.Stdout, renderMarkdown(readme))
-			return nil
-		},
-	}
-}
-
-// resolveInfoReadme fetches or reads the README for the given ref.
-func resolveInfoReadme(ref string) (string, error) {
-	kdeps_debug.Log("enter: resolveInfoReadme")
-
-	// Remote ref: contains "/" (possibly with ":subdir")
-	if strings.Contains(ref, "/") {
-		return fetchRemoteReadme(ref)
-	}
-
-	// Local ref: try as a component first, then agent/agency workflow dir.
-	return resolveLocalReadme(ref)
-}
 
 // localReadmeSearchDirs returns candidate directories to probe for a local README.
 func localReadmeSearchDirs(name string) []string {

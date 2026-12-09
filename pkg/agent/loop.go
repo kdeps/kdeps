@@ -2455,16 +2455,6 @@ func (l *Loop) closeToolCallLine(termW io.Writer, msg string) {
 	}
 }
 
-// rawTerminalWriter unwraps crlfWriter for cursor-control writes. Monitor
-// frames drive the cursor with a bare \r to redraw in place; crlfWriter
-// rewrites bare \r into a newline, which would stack one frame line per tick.
-func rawTerminalWriter(w io.Writer) io.Writer {
-	if cw, ok := w.(*crlfWriter); ok {
-		return cw.w
-	}
-	return w
-}
-
 // printToolCompletion writes the end-of-tool summary: attached to the still
 // open call line when sameLine ("[name → args] ... done (3ms)"), on its own
 // line below the tool's output otherwise. rawW receives the line-erase
@@ -2872,7 +2862,7 @@ func (l *Loop) dispatchToTerminal(
 	// an open "[name → args]" line so it never draws over it. Frames go to
 	// the raw terminal writer: crlfWriter would turn their \r into a newline
 	// and stack one frame line per tick.
-	rawW := rawTerminalWriter(termW)
+	rawW := termW
 	l.toolDisplayActive.Store(true)
 	stopMon := make(chan struct{})
 	var monWg sync.WaitGroup

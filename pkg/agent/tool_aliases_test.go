@@ -119,15 +119,6 @@ func TestCoerceToolArgTypes_UnparsableStringLeftAsIs(t *testing.T) {
 	assert.Equal(t, "not-a-number", args["id"], "an unparsable value is left for the tool to reject")
 }
 
-// TestParamAliasKeysMatchToolParams sanity-checks that the canonical param
-// targets are the actual param constants used by the tools.
-func TestParamAliasKeysMatchToolParams(t *testing.T) {
-	assert.Equal(t, "query", toolParamQuery)
-	assert.Equal(t, "file_path", toolParamFilePath)
-	// A representative domain param to ensure the import is exercised.
-	_ = domain.ToolParam{Type: toolParamString}
-}
-
 func TestToolArgBool(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -161,4 +152,13 @@ func TestToolArgBool(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestParamAliasKeysMatchToolParams sanity-checks that the canonical param
+// targets are the actual param constants used by the tools.
+func TestParamAliasKeysMatchToolParams(t *testing.T) {
+	assert.Equal(t, "query", toolParamQuery)
+	assert.Equal(t, "file_path", toolParamFilePath)
+	// A representative domain param to ensure the import is exercised.
+	_ = domain.ToolParam{Type: "string"}
 }

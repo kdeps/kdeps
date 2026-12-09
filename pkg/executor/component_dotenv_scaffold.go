@@ -29,28 +29,6 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-// ScaffoldComponentFiles creates .env and README.md in compDir when they are
-// absent. Existing files are never overwritten. Returns the paths of files
-// actually written (empty slice when nothing was created).
-func ScaffoldComponentFiles(comp *domain.Component, compDir string) ([]string, error) {
-	kdeps_debug.Log("enter: ScaffoldComponentFiles")
-	var written []string
-
-	if w, err := scaffoldDotEnv(comp, compDir); err != nil {
-		return written, err
-	} else if w {
-		written = append(written, filepath.Join(compDir, ".env"))
-	}
-
-	if w, err := scaffoldReadme(comp, compDir); err != nil {
-		return written, err
-	} else if w {
-		written = append(written, filepath.Join(compDir, "README.md"))
-	}
-
-	return written, nil
-}
-
 // scaffoldDotEnv writes a .env template to compDir/.env when no .env exists.
 // Returns true when the file was created.
 func scaffoldDotEnv(comp *domain.Component, compDir string) (bool, error) {

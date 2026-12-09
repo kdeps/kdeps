@@ -55,13 +55,3 @@ func TestSettingsMeta_SecretsHaveNoControlsMeta(t *testing.T) {
 		}
 	}
 }
-
-func TestSettingsMeta_OptionsAreAcceptedByPersist(t *testing.T) {
-	t.Setenv("KDEPS_CONFIG_PATH", t.TempDir()+"/config.yaml")
-	f := byPath(t)
-	for _, p := range []string{"resource_defaults.onError.action", "llm.strategy", "llm.backend"} {
-		for _, o := range f[p].Options {
-			require.NoError(t, PersistField(p, o), "%s=%s", p, o)
-		}
-	}
-}

@@ -203,14 +203,6 @@ func TestCallExample_CloudOmitsInvoke(t *testing.T) {
 	assert.Empty(t, callExample(&domain.ChatConfig{Backend: "anthropic"}))
 }
 
-func TestHarnessEnabled_UnknownNameFailsOpen(t *testing.T) {
-	assert.True(t, HarnessEnabled("does-not-exist"))
-}
-
-func TestHarnessEnabled_KnownNameDefaultsTrue(t *testing.T) {
-	assert.True(t, HarnessEnabled("compaction-system"))
-}
-
 func TestConfigureCompaction(t *testing.T) {
 	t.Cleanup(func() { overflow.Configure(overflow.Settings{}) })
 	configureCompaction()

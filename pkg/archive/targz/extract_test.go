@@ -23,7 +23,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -281,30 +280,6 @@ func TestExtractTar_Hook(t *testing.T) {
 	assert.Contains(t, err.Error(), "hooked")
 }
 
-func TestWriteEntry_Success(t *testing.T) {
-	var buf bytes.Buffer
-	tw := tar.NewWriter(&buf)
-	content := "payload"
-	require.NoError(t, tw.WriteHeader(&tar.Header{
-		Name: "out.txt", Size: int64(len(content)), Mode: 0o644,
-	}))
-	_, err := tw.Write([]byte(content))
-	require.NoError(t, err)
-	require.NoError(t, tw.Close())
-
-	dest := t.TempDir()
-	target := filepath.Join(dest, "out.txt")
-	opts := targz.DefaultOptions()
-	opts.FilePerm = 0o600
-	require.NoError(t, targz.WriteEntry(
-		tar.NewReader(&buf),
-		&tar.Header{Name: "out.txt", Size: int64(len(content))},
-		target,
-		opts,
-	))
-	assert.FileExists(t, target)
-}
-
 func TestExtractTar_MaxTotalSize(t *testing.T) {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
@@ -379,41 +354,6 @@ func TestExtractTar_ParentMkdirError(t *testing.T) {
 	err := targz.ExtractGzipTar(bytes.NewReader(data), t.TempDir(), opts)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to create parent directory")
-}
-
-func TestWriteEntry_CreateFileError(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("chmod does not enforce POSIX permission bits on Windows")
-	}
-	if os.Getuid() == 0 {
-		t.Skip("chmod tests do not work as root")
-	}
-
-	dest := t.TempDir()
-	readOnly := filepath.Join(dest, "readonly")
-	require.NoError(t, os.MkdirAll(readOnly, 0o755))
-	require.NoError(t, os.Chmod(readOnly, 0o000))
-	t.Cleanup(func() { _ = os.Chmod(readOnly, 0o755) })
-
-	target := filepath.Join(readOnly, "out.txt")
-	content := "hello"
-	var buf bytes.Buffer
-	tw := tar.NewWriter(&buf)
-	require.NoError(t, tw.WriteHeader(&tar.Header{
-		Name: "out.txt", Size: int64(len(content)), Mode: 0o644,
-	}))
-	_, err := tw.Write([]byte(content))
-	require.NoError(t, err)
-	require.NoError(t, tw.Close())
-
-	err = targz.WriteEntry(
-		tar.NewReader(&buf),
-		&tar.Header{Name: "out.txt", Size: int64(len(content))},
-		target,
-		targz.DefaultOptions(),
-	)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to create file")
 }
 
 func TestDefaultOptions_ZeroMaxFileSizeUsesDefault(t *testing.T) {

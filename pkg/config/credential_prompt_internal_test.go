@@ -29,26 +29,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestIsCloudBackend(t *testing.T) {
-	assert.True(t, IsCloudBackend("deepseek"))
-	assert.True(t, IsCloudBackend("openai"))
-	assert.False(t, IsCloudBackend("file"))
-	assert.False(t, IsCloudBackend("ollama"))
-	assert.False(t, IsCloudBackend("gguf"))
-}
-
-func TestHasLLMKey(t *testing.T) {
-	t.Setenv("DEEPSEEK_API_KEY", "")
-	cfg := &Config{LLM: LLMKeys{Keys: map[string]string{"openai_api_key": "sk-openai"}}}
-
-	assert.True(t, HasLLMKey(cfg, "openai"))    // in config
-	assert.False(t, HasLLMKey(cfg, "deepseek")) // absent, env empty
-	assert.True(t, HasLLMKey(cfg, "file"))      // non-cloud: no key needed
-
-	t.Setenv("DEEPSEEK_API_KEY", "sk-env")
-	assert.True(t, HasLLMKey(cfg, "deepseek")) // from env
-}
-
 func TestDefaultBackendConfigured(t *testing.T) {
 	t.Setenv("KDEPS_DEFAULT_BACKEND", "")
 	assert.False(t, DefaultBackendConfigured(&Config{}))
@@ -56,15 +36,6 @@ func TestDefaultBackendConfigured(t *testing.T) {
 
 	t.Setenv("KDEPS_DEFAULT_BACKEND", "openai")
 	assert.True(t, DefaultBackendConfigured(&Config{}))
-}
-
-func TestHasAPIToken(t *testing.T) {
-	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
-	assert.False(t, HasAPIToken(&Config{}))
-	assert.True(t, HasAPIToken(&Config{APIAuthToken: "tok"}))
-
-	t.Setenv("KDEPS_API_AUTH_TOKEN", "env-tok")
-	assert.True(t, HasAPIToken(&Config{}))
 }
 
 func TestUnsetProviderKeyError_OpenRouter(t *testing.T) {

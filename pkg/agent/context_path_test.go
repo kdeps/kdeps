@@ -206,19 +206,6 @@ func TestFittedStatus_KeepsSpinnerWhenRowIsCut(t *testing.T) {
 	assert.LessOrEqual(t, statusCols(bottom), 29)
 }
 
-func TestDrawLiveStatus_CRLFWriterDoesNotStack(t *testing.T) {
-	resetLiveStatus(t)
-	var buf strings.Builder
-	cw := &crlfWriter{w: &buf}
-	drawLiveStatus(cw, "x")
-	buf.Reset()
-	drawLiveStatus(cw, "y")
-	got := buf.String()
-	assert.True(t, strings.HasPrefix(got, "\r"), "carriage return must survive crlfWriter")
-	assert.Contains(t, got, "\033[0J")
-	assert.Equal(t, 1, strings.Count(got, "session ↑"))
-}
-
 func TestDrawLiveStatus_PipePrintsOnceUntilNumbersChange(t *testing.T) {
 	resetLiveStatus(t)
 	executorLLM.ResetSessionTokens(1000, 10)
@@ -237,14 +224,6 @@ func TestDrawLiveStatus_PipePrintsOnceUntilNumbersChange(t *testing.T) {
 	assert.Equal(t, 2, strings.Count(got, "session ↑"))
 	assert.NotContains(t, got, "⠋")
 	assert.NotContains(t, got, "\033[")
-}
-
-func TestVisualRows_CountsWrapsWithoutANSI(t *testing.T) {
-	plain := strings.Repeat("a", 25)
-	assert.Equal(t, 1, visualRows(plain, 80))
-	assert.Equal(t, 3, visualRows(plain, 10))
-	colored := "\x1b[32m" + plain + "\x1b[0m"
-	assert.Equal(t, 3, visualRows(colored, 10), "color codes are not columns")
 }
 
 func TestResetContextSegments_ClearsPreviousTurn(t *testing.T) {

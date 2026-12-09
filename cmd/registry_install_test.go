@@ -241,39 +241,6 @@ func TestExtractArchive(t *testing.T) {
 	assert.Equal(t, "top level", string(content))
 }
 
-func TestPeekManifest_WorkflowType(t *testing.T) {
-	data := testWorkflowArchive(t, "peek-test")
-	archivePath := filepath.Join(t.TempDir(), "test.kdeps")
-	require.NoError(t, os.WriteFile(archivePath, data, 0600))
-
-	manifest, err := peekManifest(archivePath)
-	require.NoError(t, err)
-	require.NotNil(t, manifest)
-	assert.Equal(t, "peek-test", manifest.Name)
-	assert.Equal(t, "workflow", manifest.Type)
-}
-
-func TestPeekManifest_ComponentType(t *testing.T) {
-	data := testComponentArchive(t, "peek-comp")
-	archivePath := filepath.Join(t.TempDir(), "test.kdeps")
-	require.NoError(t, os.WriteFile(archivePath, data, 0600))
-
-	manifest, err := peekManifest(archivePath)
-	require.NoError(t, err)
-	require.NotNil(t, manifest)
-	assert.Equal(t, "component", manifest.Type)
-}
-
-func TestPeekManifest_NoManifest(t *testing.T) {
-	data := testCreateTarGz(t, map[string]string{"workflow.yaml": "kind: Workflow\n"})
-	archivePath := filepath.Join(t.TempDir(), "test.kdeps")
-	require.NoError(t, os.WriteFile(archivePath, data, 0600))
-
-	manifest, err := peekManifest(archivePath)
-	require.NoError(t, err)
-	assert.Nil(t, manifest)
-}
-
 func TestIsKdepsProjectDir(t *testing.T) {
 	dir := t.TempDir()
 	assert.False(t, manifest.IsProjectDir(dir))
@@ -677,20 +644,6 @@ func TestExtractArchive_DirEntry(t *testing.T) {
 // peekManifest — corrupt gzip and tar error
 // ---------------------------------------------------------------------------
 
-func TestPeekManifest_CorruptGzip(t *testing.T) {
-	archivePath := filepath.Join(t.TempDir(), "corrupt.kdeps")
-	require.NoError(t, os.WriteFile(archivePath, []byte("not-gzip"), 0600))
-	_, err := peekManifest(archivePath)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "gzip reader")
-}
-
-func TestPeekManifest_NotFound(t *testing.T) {
-	_, err := peekManifest("/nonexistent/file.kdeps")
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "open archive")
-}
-
 // ---------------------------------------------------------------------------
 // doRegistryInstall — component type from registry is downloaded and installed
 // ---------------------------------------------------------------------------
@@ -807,32 +760,30 @@ func peekManifestFromBytes(t *testing.T, data []byte) *domain.KdepsPkg {
 	t.Helper()
 	archivePath := filepath.Join(t.TempDir(), "tmp.kdeps")
 	require.NoError(t, os.WriteFile(archivePath, data, 0600))
-	pkg, err := peekManifest(archivePath)
+	f, err := os.Open(archivePath)
 	require.NoError(t, err)
-	require.NotNil(t, pkg)
-	return pkg
+	defer f.Close()
+	gz, err := gzip.NewReader(f)
+	require.NoError(t, err)
+	defer gz.Close()
+	tr := tar.NewReader(gz)
+	for {
+		hdr, nextErr := tr.Next()
+		require.NoError(t, nextErr, "archive has no kdeps.pkg.yaml")
+		if base := filepath.Base(hdr.Name); base == manifestFileName || base == "kdeps.pkg.yml" {
+			manifest, readErr := io.ReadAll(tr)
+			require.NoError(t, readErr)
+			pkg, parseErr := domain.ParseKdepsPkgFromBytes(manifest)
+			require.NoError(t, parseErr)
+			require.NotNil(t, pkg)
+			return pkg
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------
 // extractFile — OpenFile error (unwritable target path)
 // ---------------------------------------------------------------------------
-
-func TestExtractFile_OpenFileError(t *testing.T) {
-	if os.Getuid() == 0 {
-		t.Skip("cannot test permission errors as root")
-	}
-	if runtime.GOOS == "windows" {
-		t.Skip("chmod does not enforce POSIX permission bits on Windows")
-	}
-	// Use a path under a read-only directory.
-	readOnlyDir := t.TempDir()
-	require.NoError(t, os.Chmod(readOnlyDir, 0500))
-	t.Cleanup(func() { _ = os.Chmod(readOnlyDir, 0750) })
-
-	target := filepath.Join(readOnlyDir, "subdir", "file.txt")
-	err := extractFile(target, bytes.NewReader([]byte("data")))
-	require.Error(t, err)
-}
 
 // ---------------------------------------------------------------------------
 // downloadArchive — create file error (unwritable dest path)
@@ -923,41 +874,9 @@ func TestInstallRegistryComponent_CopyError(t *testing.T) {
 // extractFile — OpenFile error (parent dir exists but is read-only)
 // ---------------------------------------------------------------------------
 
-func TestExtractFile_OpenFileError2(t *testing.T) {
-	if os.Getuid() == 0 {
-		t.Skip("cannot test permission errors as root")
-	}
-	if runtime.GOOS == "windows" {
-		t.Skip("chmod does not enforce POSIX permission bits on Windows")
-	}
-	// Create parent dir and make it read-only — MkdirAll succeeds (dir exists)
-	// but OpenFile fails (no write permission).
-	parentDir := t.TempDir()
-	require.NoError(t, os.Chmod(parentDir, 0500))
-	t.Cleanup(func() { _ = os.Chmod(parentDir, 0750) })
-
-	target := filepath.Join(parentDir, "file.txt")
-	err := extractFile(target, bytes.NewReader([]byte("data")))
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "create file")
-}
-
 // ---------------------------------------------------------------------------
 // extractFile — size limit exceeded
 // ---------------------------------------------------------------------------
-
-func TestExtractFile_SizeLimitExceeded(t *testing.T) {
-	origCopy := extractFileIOCopyFunc
-	t.Cleanup(func() { extractFileIOCopyFunc = origCopy })
-	extractFileIOCopyFunc = func(_ io.Writer, _ io.Reader) (int64, error) {
-		return maxExtractFileSize, nil
-	}
-
-	target := filepath.Join(t.TempDir(), "large-file.txt")
-	err := extractFile(target, bytes.NewReader([]byte("x")))
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "exceeds maximum allowed size")
-}
 
 // ---------------------------------------------------------------------------
 // extractArchive — TypeDir mkdir error (destDir is read-only)

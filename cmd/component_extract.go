@@ -19,10 +19,8 @@
 package cmd
 
 import (
-	"archive/tar"
 	"fmt"
 	"io"
-	"os"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/archive/targz"
@@ -55,37 +53,4 @@ func cmdExtractTarGz(r io.Reader, destDir string) error {
 		return fmt.Errorf("tar next: %w", err)
 	}
 	return err
-}
-
-// safeKomponentTarget resolves and validates an extraction target under destDir.
-func safeKomponentTarget(destDir, entryName string) (string, bool, error) {
-	target, skip, err := targz.ResolveTarget(destDir, entryName, komponentExtractOpts())
-	if skip {
-		return "", false, nil
-	}
-	return target, true, err
-}
-
-// writeKomponentRegularFile creates a regular file from a tar entry.
-func writeKomponentRegularFile(absTarget string, header *tar.Header, tr *tar.Reader) error {
-	return targz.WriteEntry(tr, header, absTarget, komponentExtractOpts())
-}
-
-// cmdExtractTarEntry writes a single tar entry to destDir.
-func cmdExtractTarEntry(tr *tar.Reader, header *tar.Header, destDir string) error {
-	kdeps_debug.Log("enter: cmdExtractTarEntry")
-	absTarget, ok, err := safeKomponentTarget(destDir, header.Name)
-	if err != nil || !ok {
-		return err
-	}
-
-	switch header.Typeflag {
-	case tar.TypeDir:
-		if mkErr := os.MkdirAll(absTarget, 0o750); mkErr != nil {
-			return fmt.Errorf("mkdir %s: %w", absTarget, mkErr)
-		}
-	case tar.TypeReg:
-		return writeKomponentRegularFile(absTarget, header, tr)
-	}
-	return nil
 }

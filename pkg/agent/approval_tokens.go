@@ -118,22 +118,6 @@ type ApprovalToken struct {
 	DelegationChain []ApprovalDelegationHop
 }
 
-// IsExpired reports whether the token has passed its expiry time.
-func (t *ApprovalToken) IsExpired(now time.Time) bool {
-	return !t.ExpiresAt.IsZero() && now.After(t.ExpiresAt)
-}
-
-// CanConsume reports whether the token can be consumed (granted, not expired, not consumed).
-func (t *ApprovalToken) CanConsume(now time.Time) bool {
-	if t.Status != TokenGranted {
-		return false
-	}
-	if !t.ExpiresAt.IsZero() && now.After(t.ExpiresAt) {
-		return false
-	}
-	return true
-}
-
 // ApprovalTokenRegistry manages approval tokens in memory.
 type ApprovalTokenRegistry struct {
 	mu     sync.RWMutex
@@ -279,26 +263,6 @@ func (r *ApprovalTokenRegistry) Revoke(tokenID string) bool {
 	return true
 }
 
-// ExpireStaleTokens transitions all pending/granted tokens that have expired
-// to TokenExpired. Returns the number of tokens expired.
-func (r *ApprovalTokenRegistry) ExpireStaleTokens(now time.Time) int {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	count := 0
-	for _, token := range r.tokens {
-		if token.ExpiresAt.IsZero() {
-			continue
-		}
-		if now.After(token.ExpiresAt) &&
-			(token.Status == TokenPending || token.Status == TokenGranted) {
-			token.Status = TokenExpired
-			count++
-		}
-	}
-	return count
-}
-
 // FindMatchingGranted returns a granted, non-expired token matching the given
 // tool name and action, or nil. Useful for the BeforeToolCall hook to check
 // if a denied tool has a pre-granted exception.
@@ -318,32 +282,4 @@ func (r *ApprovalTokenRegistry) FindMatchingGranted(toolName, action string, now
 		}
 	}
 	return nil
-}
-
-// TokenSummary returns a human-readable summary of all tokens.
-func (r *ApprovalTokenRegistry) TokenSummary() string {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-
-	if len(r.tokens) == 0 {
-		return "No approval tokens."
-	}
-	var sb strings.Builder
-	for _, t := range r.tokens {
-		fmt.Fprintf(&sb, "%s | %s | %s | scope: %s\n",
-			t.TokenID, t.Status, t.CreatedAt.Format(time.RFC3339), t.Scope.String())
-	}
-	return strings.TrimRight(sb.String(), "\n")
-}
-
-// Delete removes a token. Returns false if not found.
-func (r *ApprovalTokenRegistry) Delete(tokenID string) bool {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	_, ok := r.tokens[tokenID]
-	if !ok {
-		return false
-	}
-	delete(r.tokens, tokenID)
-	return true
 }

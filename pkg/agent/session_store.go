@@ -341,13 +341,3 @@ func metaFromEntries(entries []sessionEntry, key string) *SessionMetadata {
 }
 
 // --- Legacy helpers for test compatibility ---
-
-func writeJSONLine(f afero.File, v interface{}) error {
-	data, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	data = append(data, '\n')
-	_, err = f.Write(data)
-	return err
-}

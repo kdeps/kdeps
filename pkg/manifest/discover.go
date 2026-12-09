@@ -131,11 +131,6 @@ func IsAgencyFile(path string) bool {
 	return slices.Contains(agencyFileNames(), filepath.Base(path))
 }
 
-// IsWorkflowFile reports whether path points to a workflow manifest by basename.
-func IsWorkflowFile(path string) bool {
-	return slices.Contains(workflowFileNames(), filepath.Base(path))
-}
-
 // IsComponentFile reports whether path points to a component manifest by basename.
 func IsComponentFile(path string) bool {
 	return slices.Contains(componentFileNames(), filepath.Base(path))

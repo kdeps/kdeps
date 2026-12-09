@@ -72,59 +72,6 @@ func TestApprovalTokenStatus_String(t *testing.T) {
 	}
 }
 
-func TestApprovalToken_IsExpired(t *testing.T) {
-	now := time.Date(2026, 7, 11, 12, 0, 0, 0, time.UTC)
-
-	t.Run("not expired", func(t *testing.T) {
-		tok := &ApprovalToken{ExpiresAt: now.Add(1 * time.Hour)}
-		assert.False(t, tok.IsExpired(now))
-	})
-
-	t.Run("expired", func(t *testing.T) {
-		tok := &ApprovalToken{ExpiresAt: now.Add(-1 * time.Hour)}
-		assert.True(t, tok.IsExpired(now))
-	})
-
-	t.Run("no expiry", func(t *testing.T) {
-		tok := &ApprovalToken{}
-		assert.False(t, tok.IsExpired(now))
-	})
-}
-
-func TestApprovalToken_CanConsume(t *testing.T) {
-	now := time.Date(2026, 7, 11, 12, 0, 0, 0, time.UTC)
-
-	t.Run("granted and not expired", func(t *testing.T) {
-		tok := &ApprovalToken{Status: TokenGranted, ExpiresAt: now.Add(1 * time.Hour)}
-		assert.True(t, tok.CanConsume(now))
-	})
-
-	t.Run("granted no expiry", func(t *testing.T) {
-		tok := &ApprovalToken{Status: TokenGranted}
-		assert.True(t, tok.CanConsume(now))
-	})
-
-	t.Run("pending cannot consume", func(t *testing.T) {
-		tok := &ApprovalToken{Status: TokenPending}
-		assert.False(t, tok.CanConsume(now))
-	})
-
-	t.Run("expired cannot consume", func(t *testing.T) {
-		tok := &ApprovalToken{Status: TokenGranted, ExpiresAt: now.Add(-1 * time.Hour)}
-		assert.False(t, tok.CanConsume(now))
-	})
-
-	t.Run("consumed cannot consume", func(t *testing.T) {
-		tok := &ApprovalToken{Status: TokenConsumed}
-		assert.False(t, tok.CanConsume(now))
-	})
-
-	t.Run("revoked cannot consume", func(t *testing.T) {
-		tok := &ApprovalToken{Status: TokenRevoked}
-		assert.False(t, tok.CanConsume(now))
-	})
-}
-
 func TestNewApprovalTokenRegistry(t *testing.T) {
 	r := NewApprovalTokenRegistry()
 	require.NotNil(t, r)
@@ -279,27 +226,6 @@ func TestApprovalTokenRegistry_Revoke_Pending(t *testing.T) {
 	assert.Equal(t, TokenRevoked, r.Get(tok.TokenID).Status)
 }
 
-func TestApprovalTokenRegistry_ExpireStaleTokens(t *testing.T) {
-	r := NewApprovalTokenRegistry()
-	t1 := r.Request(ApprovalScope{ToolName: "a"}, 30*time.Minute) // will expire
-	t2 := r.Request(ApprovalScope{ToolName: "b"}, 0)              // no expiry
-	t3 := r.Request(ApprovalScope{ToolName: "c"}, 30*time.Minute) // will expire
-	r.Grant(t3.TokenID, "u", "s", "ok")                           // granted but will expire
-
-	late := time.Now().Add(1 * time.Hour) // 1h past creation = past all 30min TTLs
-	n := r.ExpireStaleTokens(late)
-	assert.Equal(t, 2, n) // t1 (pending) and t3 (granted) expired; t2 has no expiry
-	assert.Equal(t, TokenExpired, r.Get(t1.TokenID).Status)
-	assert.Equal(t, TokenPending, r.Get(t2.TokenID).Status) // no expiry, unaffected
-	assert.Equal(t, TokenExpired, r.Get(t3.TokenID).Status)
-}
-
-func TestApprovalTokenRegistry_ExpireStaleTokens_NoExpiry(t *testing.T) {
-	r := NewApprovalTokenRegistry()
-	r.Request(ApprovalScope{}, 0)
-	assert.Equal(t, 0, r.ExpireStaleTokens(time.Now().Add(100*365*24*time.Hour)))
-}
-
 func TestApprovalTokenRegistry_FindMatchingGranted(t *testing.T) {
 	now := time.Date(2026, 7, 11, 12, 0, 0, 0, time.UTC)
 	r := NewApprovalTokenRegistry()
@@ -335,34 +261,6 @@ func TestApprovalTokenRegistry_FindMatchingGranted_NotGranted(t *testing.T) {
 	r.Request(ApprovalScope{ToolName: "bash_exec"}, 1*time.Hour)
 
 	assert.Nil(t, r.FindMatchingGranted("bash_exec", "", time.Now()))
-}
-
-func TestApprovalTokenRegistry_TokenSummary_Empty(t *testing.T) {
-	r := NewApprovalTokenRegistry()
-	assert.Equal(t, "No approval tokens.", r.TokenSummary())
-}
-
-func TestApprovalTokenRegistry_TokenSummary_WithTokens(t *testing.T) {
-	r := NewApprovalTokenRegistry()
-	tok := r.Request(ApprovalScope{ToolName: "bash_exec"}, 0)
-
-	summary := r.TokenSummary()
-	assert.Contains(t, summary, tok.TokenID)
-	assert.Contains(t, summary, "pending")
-	assert.Contains(t, summary, "bash_exec")
-}
-
-func TestApprovalTokenRegistry_Delete(t *testing.T) {
-	r := NewApprovalTokenRegistry()
-	tok := r.Request(ApprovalScope{}, 0)
-
-	assert.True(t, r.Delete(tok.TokenID))
-	assert.Nil(t, r.Get(tok.TokenID))
-}
-
-func TestApprovalTokenRegistry_Delete_NotFound(t *testing.T) {
-	r := NewApprovalTokenRegistry()
-	assert.False(t, r.Delete("nope"))
 }
 
 func TestApprovalTokenRegistry_MultipleFeatures(t *testing.T) {

@@ -48,11 +48,6 @@ var executionModeForFunc = executionModeFor
 //
 //nolint:gochecknoglobals // test-replaceable hooks
 var (
-	execBothServersFn                          = StartBothServers
-	execWebServerFn                            = StartWebServer
-	execHTTPServerFn                           = StartHTTPServer
-	execFileRunnerFn                           = StartFileRunner
-	execSingleRunFn                            = ExecuteSingleRun
 	execBothServersWithEngineFn                = startBothServersWithEngine
 	execHTTPServerWithEngineFn                 = startHTTPServerWithEngine
 	execWebServerWithEngineFn                  = StartWebServer
