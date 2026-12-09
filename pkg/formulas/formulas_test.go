@@ -206,3 +206,30 @@ func TestFromArchive_Errors(t *testing.T) {
 	require.NoError(t, os.WriteFile(blocker, []byte("x"), 0o600))
 	require.Error(t, formulas.FromArchive(blocker, "a/b", strings.NewReader("")))
 }
+
+// A registry copy keeps each formula's signature file next to it.
+func TestFetch_KeepsSignatures(t *testing.T) {
+	serveRegistries(t, map[string][]byte{"acme/tools": registryArchive(t, map[string]string{
+		"formulas/my-agent.yaml":     agentFormula,
+		"formulas/my-agent.yaml.sig": "-----BEGIN SSH SIGNATURE-----\n",
+		"formulas/other.yaml":        "name: other\nversion: 1.0.0\n",
+	})})
+	root := t.TempDir()
+	require.NoError(t, formulas.Fetch(t.Context(), root, "acme/tools"))
+	fs, err := formulas.Load(root, "acme/tools")
+	require.NoError(t, err)
+	require.Len(t, fs, 2) // the .sig is not a formula
+
+	sig, ok, err := fs[0].Signature()
+	require.NoError(t, err)
+	assert.True(t, ok)
+	assert.Contains(t, string(sig), "SSH SIGNATURE")
+	assert.Equal(t, formulas.File(root, "acme/tools", "my-agent"), fs[0].File)
+
+	_, ok, err = fs[1].Signature()
+	require.NoError(t, err)
+	assert.False(t, ok)
+	_, ok, err = formulas.Formula{}.Signature()
+	require.NoError(t, err)
+	assert.False(t, ok)
+}

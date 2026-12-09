@@ -181,6 +181,10 @@ defaults:
 # ── Formula registries — GitHub repos (owner/repo) read after kdeps/registry ──
 # registries:
 #   - acme/tools                 # kdeps search/info/install read github.com/acme/tools
+# registry_keys:                 # SSH keys trusted to sign each registry's formulas
+#   acme/tools:
+#     - ssh-ed25519 AAAAC3Nza... alice
+# require_signed: false          # true: install only formulas with a trusted signature
 
 # ── Agent identity — who the agent is, for attribution and authenticated tools ──
 # Used for git commit trailers, outbound email "from", and the identity_get

@@ -60,6 +60,9 @@ func resolvePackageInfo(ctx context.Context, ref string) (*packageInfo, error) {
 	if f.Type == assets.ResourcePackageType {
 		return nil, fmt.Errorf("%s is a built-in kdeps resource type; it needs no install", f.Name)
 	}
+	if err = checkFormulaSignature(f); err != nil {
+		return nil, err
+	}
 	return &packageInfo{
 		LatestVersion: f.Version,
 		Type:          f.Type,

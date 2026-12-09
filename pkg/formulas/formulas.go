@@ -68,6 +68,24 @@ type Formula struct {
 	Homepage    string   `yaml:"homepage,omitempty"`
 	// Registry is the owner/repo the formula was read from (not in the file).
 	Registry string `yaml:"-"`
+	// File is the formula's path in the local registry copy (not in the
+	// file); its signature, when it has one, is File + SignatureExt.
+	File string `yaml:"-"`
+}
+
+// SignatureExt ends the file that holds a formula's SSH signature.
+const SignatureExt = ".yaml.sig"
+
+// Signature reads f's signature file; ok is false when f is unsigned.
+func (f Formula) Signature() ([]byte, bool, error) {
+	if f.File == "" {
+		return nil, false, nil
+	}
+	sig, err := os.ReadFile(strings.TrimSuffix(f.File, ".yaml") + SignatureExt)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, false, nil
+	}
+	return sig, err == nil, err
 }
 
 // ArchiveBaseEnv overrides where registry archives come from (a mirror or a
@@ -214,8 +232,9 @@ func extractFormulas(r io.Reader, dir string) (int, error) {
 		}
 		parts := strings.Split(hdr.Name, "/")
 		// <top>/formulas/<name>.yaml only: no deeper path, no "..".
+		// <name>.yaml.sig is the formula's SSH signature (see pkg/registry/sign).
 		if hdr.Typeflag != tar.TypeReg || len(parts) != 3 || parts[1] != formulasDir ||
-			!strings.HasSuffix(parts[2], ".yaml") || strings.Contains(parts[2], "..") {
+			!keepRegistryFile(parts[2]) || strings.Contains(parts[2], "..") {
 			continue
 		}
 		data, readErr := io.ReadAll(io.LimitReader(tr, maxFormula))
@@ -225,8 +244,16 @@ func extractFormulas(r io.Reader, dir string) (int, error) {
 		if err = os.WriteFile(filepath.Join(dir, path.Base(parts[2])), data, 0o600); err != nil {
 			return n, err
 		}
-		n++
+		if strings.HasSuffix(parts[2], ".yaml") {
+			n++
+		}
 	}
+}
+
+// keepRegistryFile reports whether a formulas/ entry is a formula or its
+// signature.
+func keepRegistryFile(name string) bool {
+	return strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, SignatureExt)
 }
 
 // Load reads every formula of registry's local copy.
@@ -241,7 +268,8 @@ func Load(root, registry string) ([]Formula, error) {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".yaml") {
 			continue
 		}
-		data, readErr := os.ReadFile(filepath.Join(dir, e.Name()))
+		file := filepath.Join(dir, e.Name())
+		data, readErr := os.ReadFile(file)
 		if readErr != nil {
 			continue
 		}
@@ -250,6 +278,7 @@ func Load(root, registry string) ([]Formula, error) {
 			continue
 		}
 		f.Registry = registry
+		f.File = file
 		out = append(out, f)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })

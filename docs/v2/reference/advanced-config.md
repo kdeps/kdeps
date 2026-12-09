@@ -399,7 +399,13 @@ See [Knowledge vault](/workflow/agent-loop/knowledge).
 # ~/.kdeps/config.yaml
 registries:
   - acme/tools   # github.com/acme/tools; downloaded on first use, again on kdeps update
+registry_keys:   # SSH keys trusted to sign each registry's formulas
+  acme/tools:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... alice
+require_signed: false   # true: install only formulas with a trusted signature
 ```
+
+See [Signed formulas](/reference/registry/cli#signed-formulas).
 
 ## Agent identity
 
