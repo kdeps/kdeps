@@ -5,8 +5,9 @@ on:
     tags:
       - 'v*'
       - '!v*-nightly*'
-  # A tag on a commit whose message has [skip ci] (the coverage-badge commit)
-  # starts no workflow. Run this by hand from main to release that tag.
+  # GitHub starts no workflow for a tag on a commit whose message carries a
+  # skip-CI marker (the coverage-badge commits do). Run this by hand from
+  # main, with that tag, to release it.
   workflow_dispatch:
     inputs:
       tag:
