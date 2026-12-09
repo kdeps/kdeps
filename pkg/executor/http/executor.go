@@ -124,6 +124,11 @@ func (e *Executor) Execute(
 	}
 
 	resp, err := e.executeRequestWithRetry(client, req, resolvedConfig.Retry)
+	if err != nil && resolvedConfig.FailOnError {
+		// No response at all (refused, reset, timed out): with failOnError
+		// that fails the resource too, so its onError can retry or fall back.
+		return nil, err
+	}
 	if err != nil {
 		return map[string]interface{}{
 			"error": err.Error(),

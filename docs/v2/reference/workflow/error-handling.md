@@ -205,6 +205,7 @@ component:
     url: "https://api.example.com/users/{{ get('userId') }}"
     method: GET
     timeout: 5s
+    failOnError: true   # a 4xx/5xx, a refused connection or a timeout fails the resource
 
 flow:
   onError:
@@ -214,6 +215,8 @@ flow:
 ```
 
 </div>
+
+Without `failOnError: true`, `http_request` does not fail: a non-2xx status is a result, and a request with no response returns `{error: "..."}`. Then `onError` does not run. The [reliability page](/reference/reliability) lists what kdeps does for each kind of failure.
 
 ### Graceful degradation
 

@@ -20,9 +20,11 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"os"
+	"syscall"
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -60,6 +62,9 @@ func CheckPortAvailable(host string, port int) error {
 	}
 	for _, a := range addrs {
 		ln, err := checkPortListenFunc(processRoot(), a.network, a.addr)
+		if err != nil && a.network == "tcp6" && noIPv6(err) {
+			continue // a host with no IPv6 has no IPv6 socket to conflict with
+		}
 		if err != nil {
 			return fmt.Errorf("port %d is not available on %s: %w", port, host, err)
 		}
@@ -68,6 +73,13 @@ func CheckPortAvailable(host string, port int) error {
 		}
 	}
 	return nil
+}
+
+// noIPv6 reports whether a tcp6 listen failed because the host has no IPv6:
+// the kernel has it turned off (EAFNOSUPPORT) or no interface has an IPv6
+// address (EADDRNOTAVAIL), as in some containers and VMs.
+func noIPv6(err error) bool {
+	return errors.Is(err, syscall.EAFNOSUPPORT) || errors.Is(err, syscall.EADDRNOTAVAIL)
 }
 
 // FindAvailablePort returns the first available port starting from the given port,

@@ -22,6 +22,8 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"os"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -130,4 +132,32 @@ func TestFindAvailablePort_ScanNotice_To100(t *testing.T) {
 	got, err := FindAvailablePort("127.0.0.1", port)
 	require.NoError(t, err)
 	assert.Greater(t, got, port)
+}
+
+func TestCheckPortAvailable_NoIPv6(t *testing.T) {
+	orig := checkPortListenFunc
+	t.Cleanup(func() { checkPortListenFunc = orig })
+	port := mustFreePort(t)
+	for _, errno := range []syscall.Errno{syscall.EAFNOSUPPORT, syscall.EADDRNOTAVAIL} {
+		checkPortListenFunc = func(ctx context.Context, network, addr string) (net.Listener, error) {
+			if network == "tcp6" {
+				return nil, &net.OpError{Op: "listen", Net: network, Err: os.NewSyscallError("socket", errno)}
+			}
+			return (&net.ListenConfig{}).Listen(ctx, network, addr)
+		}
+		require.NoError(t, CheckPortAvailable("127.0.0.1", port), errno.Error())
+	}
+}
+
+func TestCheckPortAvailable_IPv6InUse(t *testing.T) {
+	orig := checkPortListenFunc
+	t.Cleanup(func() { checkPortListenFunc = orig })
+	port := mustFreePort(t)
+	checkPortListenFunc = func(ctx context.Context, network, addr string) (net.Listener, error) {
+		if network == "tcp6" {
+			return nil, &net.OpError{Op: "listen", Net: network, Err: os.NewSyscallError("bind", syscall.EADDRINUSE)}
+		}
+		return (&net.ListenConfig{}).Listen(ctx, network, addr)
+	}
+	require.Error(t, CheckPortAvailable("127.0.0.1", port))
 }
