@@ -1,0 +1,75 @@
+# Reliability: what happens when something fails
+
+This page tells you what a workflow does when an upstream API, the model server, or the process itself fails. The end-to-end test `tests/e2e/test_reliability_faults.sh` checks the rows in CI on Linux and Windows (SIGTERM on Linux only). It uses a server that fails on purpose (`tests/e2e/helpers/fault_server.py`). Unit tests check the IPv6 row.
+
+## HTTP requests (`http_request`)
+
+| Failure | What kdeps does | What you set |
+|---|---|---|
+| A 503 (or another status in `retryOn`) | Retries with backoff, then returns the last response | `retry: {maxAttempts, backoff, retryOn}` |
+| A 503 on a `POST`, `PUT`, or `PATCH` | Retries and sends the full body again | `retry:` |
+| The connection is refused or reset | With `failOnError: true`, the resource fails and `onError` runs. Without it, the result is `{error: "..."}` | `failOnError: true` and `onError:` |
+| No answer before `timeout` | The same as a refused connection, after `timeout` | `timeout:`, `failOnError: true`, `onError:` |
+| A non-2xx status | With `failOnError: true`, the resource fails. Without it, the status is in the result | `failOnError: true` |
+
+```yaml
+component:
+  name: http_request
+  with:
+    url: https://api.example.com/orders
+    timeout: 5s
+    failOnError: true
+    retry: {maxAttempts: 3, backoff: 500ms, retryOn: [429, 502, 503, 504]}
+flow:
+  onError:
+    action: continue
+    fallback: {status: degraded}
+```
+
+## Model calls (`chat`)
+
+| Failure | What kdeps does | What you set |
+|---|---|---|
+| A 429 or a 5xx | Retries 3 times, after 2s, 4s, and 8s | `model.retries:` (`0` turns it off) |
+| The connection is dropped | Retries, the same as a 5xx | `model.retries:` |
+| A reply that is not JSON (an HTML page from a proxy) | Retries, the same as a 5xx | `model.retries:` |
+| No answer before `timeout` | Stops the call and retries it | `model.timeout:`, `model.retries:` |
+| All retries fail | The resource fails and `onError` runs | `onError:` |
+
+The two kinds of retry multiply. A chat with `retries: 3` and `onError: {action: retry, maxRetries: 3}` makes up to 12 calls. If `onError` does the retrying, set `model.retries: 0`.
+
+```yaml
+chat:
+  model:
+    timeout: 30s
+    retries: 0           # onError below does the retrying
+  context:
+    prompt: "{{ get('q') }}"
+flow:
+  onError:
+    action: continue
+    fallback: "The assistant is not available. Try again later."
+```
+
+## The API server
+
+| Failure | What kdeps does |
+|---|---|
+| A resource fails and has no `onError` | That request gets a 500 with the error envelope. The next request is served normally. |
+| Many requests at once, some of them fail | Each request gets its own answer. A failed request does not change another request. The test sends 30 at once, with 15 that fail. |
+| The process gets SIGTERM | The server stops new connections, lets the requests in flight finish, then exits. |
+| The host has no IPv6 | The server starts on IPv4 only. |
+
+## Not covered
+
+These failures are outside what kdeps handles for you:
+
+- **A process crash or a host failure.** A request in flight at that time is lost. Run more than one replica behind a load balancer, or use the restart policy of Docker or Kubernetes.
+- **Durable runs.** kdeps does not save a run in the middle and continue it after a restart. Make a step safe to run again, or keep its state in SQL or memory.
+- **Exactly-once side effects.** A retried `POST` can reach the upstream twice. Use an idempotency key if the upstream supports one.
+
+## Related
+
+- [Error handling](/reference/workflow/error-handling) - every `onError` field
+- [HTTP client](/reference/resources/http-client) - `retry`, `timeout`, `failOnError`
+- [LLM resource](/reference/resources/llm) - `model.timeout`, `model.retries`

@@ -16,12 +16,17 @@ package http
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 func TestExecuteRequestWithRetry_PostLoopError(t *testing.T) {
@@ -41,4 +46,39 @@ func TestExecuteRequestWithRetry_PostLoopError(t *testing.T) {
 	_, err = e.executeRequestWithRetry(http.DefaultClient, req, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed after all retries")
+}
+
+func TestRewindBody(t *testing.T) {
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "http://x", nil)
+	require.NoError(t, err)
+	require.NoError(t, rewindBody(req)) // no body: nothing to do
+
+	req.Body = http.NoBody
+	req.GetBody = func() (io.ReadCloser, error) { return nil, errors.New("gone") }
+	err = rewindBody(req)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "rewind the body")
+}
+
+func TestExecuteRequestWithRetry_RewindError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, server.URL, strings.NewReader("x"))
+	require.NoError(t, err)
+	req.GetBody = func() (io.ReadCloser, error) { return nil, errors.New("gone") }
+
+	retry := &domain.RetryConfig{MaxAttempts: 2, Backoff: "1ms", RetryOn: []int{503}}
+	_, err = NewExecutor().executeRequestWithRetry(http.DefaultClient, req, retry)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "rewind the body")
+}
+
+func TestRewindBody_NoGetBody(t *testing.T) {
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, "http://x", nil)
+	require.NoError(t, err)
+	req.Body = io.NopCloser(strings.NewReader("x")) // a body with no GetBody: sent as it is
+	require.NoError(t, rewindBody(req))
 }

@@ -50,6 +50,12 @@ func (e *Executor) executeRequestWithRetry(
 	}
 
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		if attempt > 1 {
+			// The first attempt read the body: send each retry a fresh copy.
+			if err := rewindBody(req); err != nil {
+				return nil, err
+			}
+		}
 		resp, err := client.Do(req)
 		if err != nil {
 			lastErr = err
@@ -73,6 +79,20 @@ func (e *Executor) executeRequestWithRetry(
 	}
 
 	return nil, fmt.Errorf("HTTP request failed after all retries: %w", lastErr)
+}
+
+// rewindBody gives req a fresh copy of its body for another attempt. Every
+// body this executor builds is in memory, so http.NewRequest set GetBody.
+func rewindBody(req *http.Request) error {
+	if req.Body == nil || req.GetBody == nil {
+		return nil
+	}
+	body, err := req.GetBody()
+	if err != nil {
+		return fmt.Errorf("HTTP request failed: rewind the body for a retry: %w", err)
+	}
+	req.Body = body
+	return nil
 }
 
 func (e *Executor) shouldRetry(retry *domain.RetryConfig, _ error) bool {

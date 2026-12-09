@@ -55,7 +55,7 @@ component:
 | `data` | object | no | - | Request body, serialized as JSON |
 | `files` | object | no | - | Multipart form uploads: each key is a form field, each value a file path |
 | `timeout` | string | no | executor default | Hard stop for the request, e.g. `30s` |
-| `failOnError` | bool | no | `false` | A non-2xx response becomes a resource error instead of a result |
+| `failOnError` | bool | no | `false` | A non-2xx response, or no response (refused, reset, timed out), becomes a resource error instead of a result, so `onError` runs |
 | `saveTo` | string | no | - | Stream a 2xx body into this file; the result reports `savedTo` and `bytes` instead of the body |
 | `retry` | object | no | - | `{maxAttempts, backoff, maxBackoff, retryOn}` - retry on the listed status codes |
 | `cache` | object | no | - | `{ttl, key}` - presence enables response caching, key defaults to the method and URL |
@@ -198,7 +198,7 @@ component:
 
 ## File upload, download and failing on errors
 
-`files:` sends a `multipart/form-data` body: each key is a form field, each value the path of the file to upload. `data:` holds the text fields of the same form. `saveTo:` streams a 2xx response into a file instead of memory. `failOnError: true` turns a non-2xx response into a resource error instead of a result to inspect.
+`files:` sends a `multipart/form-data` body: each key is a form field, each value the path of the file to upload. `data:` holds the text fields of the same form. `saveTo:` streams a 2xx response into a file instead of memory. `failOnError: true` turns a non-2xx response, or a request with no response, into a resource error instead of a result to inspect. Then the resource's `onError` can retry or fall back.
 
 <div v-pre>
 
@@ -257,6 +257,8 @@ component:
 ```
 
 </div>
+
+A request with no response (refused, reset, timed out) is also retried. Each attempt sends the full request body again.
 
 ## Response caching
 
