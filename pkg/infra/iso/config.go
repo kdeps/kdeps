@@ -71,15 +71,6 @@ func KernelCmdline(arch string) string {
 	return "console=ttyS0 console=tty0"
 }
 
-// GenerateConfig creates a LinuxKit configuration from a workflow and image name.
-func GenerateConfig(
-	imageName, hostname, arch string,
-	workflow *domain.Workflow,
-) (*LinuxKitConfig, error) {
-	kdeps_debug.Log("enter: GenerateConfig")
-	return GenerateConfigExtended(imageName, hostname, arch, workflow, false)
-}
-
 // GenerateConfigExtended creates a LinuxKit configuration with support for thin builds.
 func GenerateConfigExtended(
 	imageName, hostname, arch string,

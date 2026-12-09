@@ -22,16 +22,11 @@ import (
 	"cmp"
 	"fmt"
 	"math/rand/v2"
-	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"charm.land/lipgloss/v2"
-	"gopkg.in/yaml.v3"
-
-	"github.com/spf13/afero"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
@@ -155,50 +150,4 @@ func agoText(d time.Duration) string {
 	default:
 		return fmt.Sprintf("%d days", int(d/day))
 	}
-}
-
-// writeUserEvents writes one ~/.kdeps/events/<name>.yaml per event,
-// overriding any built-in or existing user event of the same name (see
-// mergeUserEvents).
-func writeUserEvents(entries []Event) error {
-	return writeUserYAMLDir(entries, userEventsDir, func(e Event) string { return e.Name }, "event")
-}
-
-// writeUserYAMLDir writes one <dirFn()>/<name>.yaml per entry, overriding
-// any built-in or existing user entry of the same name. Shared by
-// writeUserEvents.
-func writeUserYAMLDir[T any](entries []T, dirFn func() (string, error), nameOf func(T) string, kind string) error {
-	if len(entries) == 0 {
-		return nil
-	}
-	dir, err := dirFn()
-	if err != nil {
-		return fmt.Errorf("write %s overrides: %w", kind, err)
-	}
-	if mkErr := AppFS.MkdirAll(dir, 0o750); mkErr != nil {
-		return fmt.Errorf("write %s overrides: create %s: %w", kind, dir, mkErr)
-	}
-	for _, e := range entries {
-		data, marshalErr := yaml.Marshal(e)
-		if marshalErr != nil {
-			return fmt.Errorf("write %s overrides: marshal %q: %w", kind, nameOf(e), marshalErr)
-		}
-		p := filepath.Join(dir, sanitizeAssetName(nameOf(e))+".yaml")
-		if writeErr := afero.WriteFile(AppFS, p, data, 0o600); writeErr != nil {
-			return fmt.Errorf("write %s overrides: write %s: %w", kind, p, writeErr)
-		}
-	}
-	return nil
-}
-
-// sanitizeAssetName reduces name to a single safe path component --
-// stripping any directory traversal or separator an untrusted name
-// might carry -- before it is used as a filename or directory name.
-func sanitizeAssetName(name string) string {
-	name = strings.ToLower(strings.TrimSpace(name))
-	name = filepath.Base(name)
-	if name == "" || name == "." || name == ".." {
-		return "unnamed"
-	}
-	return name
 }

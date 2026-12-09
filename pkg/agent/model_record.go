@@ -150,17 +150,3 @@ func (l *Loop) modelRecordPreamble() string {
 		Refusals []modelRefusal
 	}{modelRecordKey(l.config.Backend, l.config.Model), rec.Count, rec.Refusals})
 }
-
-// clearModelRecord deletes a model's record and reports whether it had one.
-func clearModelRecord(backend, model string) bool {
-	modelRecordsMu.Lock()
-	defer modelRecordsMu.Unlock()
-	recs := readModelRecords()
-	key := modelRecordKey(backend, model)
-	if _, ok := recs[key]; !ok {
-		return false
-	}
-	delete(recs, key)
-	writeModelRecords(recs)
-	return true
-}

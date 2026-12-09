@@ -43,12 +43,3 @@ func NewGGUFManager(logger *slog.Logger) (*GGUFManager, error) {
 	}
 	return &GGUFManager{logger: logger, modelsDir: dir}, nil
 }
-
-// NewGGUFManagerWithDir creates a GGUFManager with a custom cache directory.
-func NewGGUFManagerWithDir(logger *slog.Logger, dir string) *GGUFManager {
-	kdeps_debug.Log("enter: NewGGUFManagerWithDir")
-	if logger == nil {
-		logger = slog.Default()
-	}
-	return &GGUFManager{logger: logger, modelsDir: dir}
-}

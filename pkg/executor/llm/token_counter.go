@@ -37,14 +37,6 @@ var (
 	tokenEncCache = map[string]*tiktoken.Tiktoken{}
 )
 
-// resetTokenEncodingCache clears the cache so tests can swap
-// tikTokenGetEncoding without a previously cached encoding masking the swap.
-func resetTokenEncodingCache() {
-	tokenEncMu.Lock()
-	tokenEncCache = map[string]*tiktoken.Tiktoken{}
-	tokenEncMu.Unlock()
-}
-
 const approxCharsPerToken = 4 // rough fallback when tiktoken encoding fails
 
 // CountTokens returns the exact token count for text using tiktoken BPE encoding.

@@ -156,7 +156,8 @@ func TestFirstRun_FullProfileInstallsEveryAsset(t *testing.T) {
 	assert.ElementsMatch(t, assets.Sets, assets.Missing(), "a release binary starts with no assets")
 	_, err = validator.NewSchemaValidator()
 	require.Error(t, err, "no schemas before the download")
-	assert.Empty(t, agent.PresetNames())
+	_, hasPreset := agent.PresetByName("frugal")
+	assert.False(t, hasPreset, "no presets before the download")
 
 	// Offline: kdeps refuses to start without its assets.
 	t.Setenv("KDEPS_ASSETS_URL", "off")
@@ -166,7 +167,8 @@ func TestFirstRun_FullProfileInstallsEveryAsset(t *testing.T) {
 	t.Setenv(assetsetup.ProfileEnv, "full")
 	require.NoError(t, assetsetup.EnsureSets(t.Context(), io.Discard, nil, allStartSets()))
 	assert.Empty(t, assets.Missing())
-	assert.Contains(t, agent.PresetNames(), "frugal")
+	_, hasPreset = agent.PresetByName("frugal")
+	assert.True(t, hasPreset)
 	for _, name := range listen.RequiredListeners {
 		assert.True(t, assets.Required("listeners", name), name)
 	}

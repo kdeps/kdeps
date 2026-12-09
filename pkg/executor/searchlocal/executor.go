@@ -210,13 +210,6 @@ func skipWalkEntry(d os.DirEntry) bool {
 	return err != nil || f.SkipEntry(d.Name())
 }
 
-// isIndexableExt returns true if a file is indexed (search.yaml's extensions,
-// never a secret). Without the rules nothing is.
-func isIndexableExt(name string) bool {
-	f, err := knowledge.SearchFilter()
-	return err == nil && f.Indexable(name)
-}
-
 // IsSecretFile reports a file that holds keys or credentials (search.yaml's
 // secret rules). Search and indexing never return one, so its content never
 // reaches a prompt through search_local or recall. Without the rules every

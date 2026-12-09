@@ -212,20 +212,3 @@ func extractMapRulesFromNode(node *yaml.Node, key string) ([]FieldRule, error) {
 	}
 	return rules, nil
 }
-
-// MultipleValidationError wraps multiple validation errors.
-type MultipleValidationError struct {
-	Errors []*ValidationError
-}
-
-func formatValidationError(err *ValidationError) string {
-	return err.Error()
-}
-
-func (e *MultipleValidationError) Error() string {
-	kdeps_debug.Log("enter: Error")
-	if len(e.Errors) == 1 {
-		return formatValidationError(e.Errors[0])
-	}
-	return fmt.Sprintf("%d validation errors occurred", len(e.Errors))
-}

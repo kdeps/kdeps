@@ -186,12 +186,6 @@ func newSchemaValidatorFromFS(fsys fs.FS) (*SchemaValidator, error) {
 	return sv, nil
 }
 
-// NewSchemaValidatorForTesting creates a new schema validator for testing.
-func NewSchemaValidatorForTesting() (*SchemaValidator, error) {
-	kdeps_debug.Log("enter: NewSchemaValidatorForTesting")
-	return NewSchemaValidator()
-}
-
 // GetWorkflowSchemaForTesting returns the workflow schema for testing.
 func (sv *SchemaValidator) GetWorkflowSchemaForTesting() *gojsonschema.Schema {
 	kdeps_debug.Log("enter: GetWorkflowSchemaForTesting")

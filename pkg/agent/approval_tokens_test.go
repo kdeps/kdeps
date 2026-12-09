@@ -117,24 +117,6 @@ func TestApprovalTokenRegistry_List(t *testing.T) {
 	assert.Len(t, r.List(), 2)
 }
 
-func TestApprovalTokenRegistry_ListByStatus(t *testing.T) {
-	r := NewApprovalTokenRegistry()
-	t1 := r.Request(ApprovalScope{ToolName: "t1"}, 0)
-	t2 := r.Request(ApprovalScope{ToolName: "t2"}, 0)
-
-	r.Grant(t1.TokenID, "user", "sess-1", "approved")
-
-	pending := r.ListByStatus(TokenPending)
-	require.Len(t, pending, 1)
-	assert.Equal(t, t2.TokenID, pending[0].TokenID)
-
-	granted := r.ListByStatus(TokenGranted)
-	require.Len(t, granted, 1)
-	assert.Equal(t, t1.TokenID, granted[0].TokenID)
-
-	assert.Empty(t, r.ListByStatus(TokenExpired))
-}
-
 func TestApprovalTokenRegistry_Grant(t *testing.T) {
 	r := NewApprovalTokenRegistry()
 	tok := r.Request(ApprovalScope{ToolName: "bash_exec"}, 0)
@@ -296,7 +278,6 @@ func TestApprovalTokenRegistry_ConcurrencySafe(t *testing.T) {
 			r.Grant(tok.TokenID, "u", "s", "ok")
 			r.Consume(tok.TokenID, time.Now())
 			r.List()
-			r.ListByStatus(TokenConsumed)
 			r.FindMatchingGranted("bash_exec", "", time.Now())
 		}()
 	}

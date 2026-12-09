@@ -23,7 +23,6 @@
 package verify
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -74,19 +73,6 @@ func (r Result) HasErrors() bool {
 		}
 	}
 	return false
-}
-
-// Error returns a formatted error listing all findings, or nil if none.
-func (r Result) Error() error {
-	if len(r.Findings) == 0 {
-		return nil
-	}
-	var sb strings.Builder
-	sb.WriteString("pre-publish verification failed:\n")
-	for _, f := range r.Findings {
-		sb.WriteString("  " + f.String() + "\n")
-	}
-	return errors.New(sb.String())
 }
 
 // allowedSecretPatterns match values that are not considered hardcoded secrets.

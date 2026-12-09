@@ -121,13 +121,6 @@ Examples:
 	return buildCmd
 }
 
-// BuildImage exports the buildImage function for testing.
-func BuildImage(cmd *cobra.Command, args []string) error {
-	kdeps_debug.Log("enter: BuildImage")
-	flags := &BuildFlags{}
-	return buildImageInternal(cmd, args, flags)
-}
-
 // BuildImageWithFlagsInternal executes the build command with injected flags.
 func BuildImageWithFlagsInternal(cmd *cobra.Command, args []string, flags *BuildFlags) error {
 	kdeps_debug.Log("enter: BuildImageWithFlagsInternal")

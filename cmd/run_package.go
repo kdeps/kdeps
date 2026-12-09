@@ -24,7 +24,6 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/archive/targz"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
-	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 func ExtractPackage(packagePath string) (string, error) {
@@ -58,29 +57,5 @@ func mapRunPackageExtractError(packagePath string, err error) error {
 	}
 }
 
-// ExecuteSingleRun executes workflow once and exits.
-func ExecuteSingleRun(workflow *domain.Workflow) error {
-	kdeps_debug.Log("enter: ExecuteSingleRun")
-	engine := setupEngine(workflow, false)
-
-	output, err := engine.Execute(workflow, nil)
-	if err != nil {
-		return err
-	}
-	printSingleRunOutput(output)
-	return nil
-}
-
 // StartBothServers starts both the API server and WebServer on a single port.
 //
-
-func StartBothServers(
-	workflow *domain.Workflow,
-	workflowPath string,
-	devMode bool,
-	debugMode bool,
-) error {
-	kdeps_debug.Log("enter: StartBothServers")
-	engine := setupEngine(workflow, debugMode)
-	return startBothServersWithEngine(engine, workflow, workflowPath, devMode, debugMode)
-}

@@ -48,10 +48,3 @@ func responseCacheBackend(ctx context.Context) (*inmemory.InMemory, error) {
 	}
 	return responseBackend, nil
 }
-
-// ClearResponseCache evicts all cached LLM responses. Useful in tests.
-func ClearResponseCache() {
-	responseCacheMu.Lock()
-	defer responseCacheMu.Unlock()
-	responseBackend = nil
-}

@@ -94,20 +94,6 @@ func (e *Engine) FormatDurationForTesting(d time.Duration) string {
 	return e.FormatDuration(d)
 }
 
-// ParseAtTimeForTesting exposes the private parseAtTime for testing.
-func ParseAtTimeForTesting(s string) (time.Time, error) {
-	kdeps_debug.Log("enter: ParseAtTimeForTesting")
-	return parseAtTime(s)
-}
-
-// SleepForIterationForTesting exposes the private sleepForIteration for testing.
-// It wraps the call to allow testing the logic without actually sleeping.
-func SleepForIterationForTesting(atTimes []time.Time, everyDur time.Duration, i int) {
-	kdeps_debug.Log("enter: SleepForIterationForTesting")
-	sched := loopSchedule{atTimes: atTimes, everyDur: everyDur}
-	sleepForIteration(sched, i)
-}
-
 // ExecuteInlineLLMForTesting exposes the private executeInlineLLM for testing.
 func (e *Engine) ExecuteInlineLLMForTesting(
 	config *domain.ChatConfig,

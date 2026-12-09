@@ -109,12 +109,6 @@ func StartFromProcess(ctx context.Context) (*Server, error) {
 	return Start(ctx, os.Getenv(envToken), os.Getenv(envListen))
 }
 
-// Addr is the host:port the listener bound.
-func (s *Server) Addr() string { return s.addr }
-
-// Token is the bearer token for this process. It is not logged.
-func (s *Server) Token() string { return s.token }
-
 // Client calls the handler in process. It does not open a TCP connection.
 // A request without Authorization receives this server's bearer token.
 func (s *Server) Client() *http.Client {

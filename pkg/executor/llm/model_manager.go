@@ -36,32 +36,6 @@ type ModelManager struct {
 	offlineMode atomic.Bool // set per workflow run; parallel resources read it
 }
 
-// NewModelManager creates a new model manager.
-func NewModelManager(ctx context.Context, logger *slog.Logger) *ModelManager {
-	kdeps_debug.Log("enter: NewModelManager")
-	if logger == nil {
-		logger = slog.Default()
-	}
-	return &ModelManager{
-		service: NewModelService(ctx, logger),
-		logger:  logger,
-	}
-}
-
-// NewModelManagerWithOfflineMode creates a new model manager with offline mode setting.
-func NewModelManagerWithOfflineMode(ctx context.Context, logger *slog.Logger, offlineMode bool) *ModelManager {
-	kdeps_debug.Log("enter: NewModelManagerWithOfflineMode")
-	if logger == nil {
-		logger = slog.Default()
-	}
-	m := &ModelManager{
-		service: NewModelService(ctx, logger),
-		logger:  logger,
-	}
-	m.offlineMode.Store(offlineMode)
-	return m
-}
-
 // NewModelManagerFromService creates a new model manager from an existing service.
 func NewModelManagerFromService(service *ModelService) *ModelManager {
 	kdeps_debug.Log("enter: NewModelManagerFromService")

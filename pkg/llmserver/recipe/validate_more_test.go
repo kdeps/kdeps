@@ -88,7 +88,4 @@ func TestValidateOKAndDefaults(t *testing.T) {
 	if r.API.Health.Method != http.MethodGet {
 		t.Fatalf("default method %q", r.API.Health.Method)
 	}
-	if ClientBaseURL("host", r) == "" {
-		t.Fatal("ClientBaseURL empty")
-	}
 }

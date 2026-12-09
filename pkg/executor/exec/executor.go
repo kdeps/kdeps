@@ -64,14 +64,6 @@ func NewExecutor() *Executor {
 	}
 }
 
-// NewExecutorWithRunner creates a new exec executor with custom command runner.
-func NewExecutorWithRunner(runner CommandRunner) *Executor {
-	kdeps_debug.Log("enter: NewExecutorWithRunner")
-	return &Executor{
-		commandRunner: runner,
-	}
-}
-
 // Execute executes a shell command resource.
 func (e *Executor) Execute(
 	ctx *executor.ExecutionContext,

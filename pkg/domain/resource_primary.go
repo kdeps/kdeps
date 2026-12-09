@@ -83,11 +83,6 @@ func IsPrimaryResourceTypeName(name string) bool {
 	return false
 }
 
-// IsRecognizedResourceActionKey reports whether name is a primary execution key or response block.
-func IsRecognizedResourceActionKey(name string) bool {
-	return name == resourceActionAPIResponse || IsPrimaryResourceTypeName(name)
-}
-
 // componentBackedAction is a native workflow action that a shipped component
 // replaces. Workflow resources call the component; the executor stays behind
 // the kdeps API tool the component POSTs to.
