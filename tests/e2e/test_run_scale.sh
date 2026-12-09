@@ -198,24 +198,35 @@ post_hook() {
 }
 "$KDEPS_BIN" run "$H_DIR/workflow.yaml" > "$H_DIR/log" 2>&1 &
 H_PID=$!
-if wait_log "$H_DIR/log" 'Scale to zero on' 1 30; then
+# The front starts the workflow once at boot, and idle stops it after 1s.
+# Wait for that stop first, so the events below wake a stopped workflow and
+# the stop they are checked against is theirs, not the boot one (a slow
+# runner posts more than 1s after boot).
+if wait_log "$H_DIR/log" 'Scale to zero on' 1 30 \
+    && wait_log "$H_DIR/log" 'No request for 1s: stopping the workflow' 1 20; then
     CODES="$(post_hook a) $(post_hook b)"
     # The worker reports busy while the events run, so the idle stop comes
-    # after both events finished.
+    # after both events finished. The worker writes each result line before it
+    # reports idle, and the front writes the stop line at least 1s after that,
+    # both to the same log: the result lines come first in it.
+    STOP_RE='No request for 1s: stopping the workflow'
     if [ "$CODES" = "202 202" ] && wait_log "$H_DIR/log" 'SLOW-DONE' 2 20 \
-        && wait_log "$H_DIR/log" 'No request for 1s: stopping the workflow' 1 20 \
-        && [ "$(grep -n 'SLOW-DONE' "$H_DIR/log" | sed -n 2p | cut -d: -f1)" -lt \
-            "$(grep -n 'No request for 1s: stopping the workflow' "$H_DIR/log" | tail -n 1 | cut -d: -f1)" ]; then
+        && wait_log "$H_DIR/log" "$STOP_RE" 2 20 \
+        && [ "$(grep -n 'SLOW-DONE a' "$H_DIR/log" | head -n 1 | cut -d: -f1)" -lt \
+            "$(grep -n "$STOP_RE" "$H_DIR/log" | sed -n 2p | cut -d: -f1)" ] \
+        && [ "$(grep -n 'SLOW-DONE b' "$H_DIR/log" | head -n 1 | cut -d: -f1)" -lt \
+            "$(grep -n "$STOP_RE" "$H_DIR/log" | sed -n 2p | cut -d: -f1)" ]; then
         test_passed "Run scale - a webhook wakes the workflow, and its events finish before the idle stop"
     else
         test_failed "Run scale - a webhook wakes the workflow, and its events finish before the idle stop" \
             "codes=$CODES log=$(tail -30 "$H_DIR/log")"
     fi
-    # The worker exits after its events; the next webhook starts it again.
+    # The worker exits after its events; the next webhook starts it again
+    # (the third start: boot, events a and b, event c).
     sleep 1
     CODE=$(post_hook c)
     if [ "$CODE" = "202" ] && wait_log "$H_DIR/log" 'SLOW-DONE' 3 30 \
-        && wait_log "$H_DIR/log" 'Starting the workflow on' 2 5; then
+        && wait_log "$H_DIR/log" 'Starting the workflow on' 3 5; then
         test_passed "Run scale - the next webhook starts the workflow again"
     else
         test_failed "Run scale - the next webhook starts the workflow again" "code=$CODE log=$(tail -30 "$H_DIR/log")"

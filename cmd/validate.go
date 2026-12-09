@@ -209,21 +209,29 @@ func validateWorkflowFile(workflowPath string) error {
 	fmt.Fprintln(os.Stdout, "- Static analysis passed")
 
 	// Print analysis warnings (non-fatal).
-	analysis := validator.AnalyzeWorkflow(workflow)
-	for _, w := range analysis.Warnings() {
-		fmt.Fprintf(os.Stdout, "  warning: %s\n", w.String())
-	}
+	printWarnings("", validator.AnalyzeWorkflow(workflow).Warnings())
 
 	printValidationDone()
 
 	return nil
 }
 
+// printWarnings prints non-fatal analysis issues, each on its own line.
+func printWarnings(indent string, issues []validator.AnalysisIssue) {
+	for _, w := range issues {
+		fmt.Fprintf(os.Stdout, "%s  warning: %s\n", indent, w.String())
+	}
+}
+
 func validateComponentFile(componentPath string) error {
 	kdeps_debug.Log("enter: validateComponentFile")
 	return validateWithParser("component", componentPath, func(p *yaml.Parser) error {
-		_, err := p.ParseComponent(componentPath)
-		return err
+		comp, err := p.ParseComponent(componentPath)
+		if err != nil {
+			return err
+		}
+		printWarnings("", validator.ComponentDeprecations(comp.Metadata.Name, comp))
+		return nil
 	})
 }
 
@@ -253,6 +261,7 @@ func validateAgencyFile(agencyPath string) error {
 		}
 
 		fmt.Fprintf(os.Stdout, "  - Agent %q validated\n", workflow.Metadata.Name)
+		printWarnings("  ", validator.AnalyzeWorkflow(workflow).Warnings())
 	}
 
 	fmt.Fprintln(os.Stdout)

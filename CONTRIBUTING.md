@@ -83,8 +83,13 @@ in files you touched.
    page under `docs/v2/`, and the matching chapters under `book/`. Stale docs
    are a bug.
 5. **Validate the docs**: `cd docs/v2 && npm run build`.
-6. **Keep commits focused** with clear messages.
-7. **Explain the why** in the pull request description, not just the what.
+6. **Do not break the public interface.** To rename or remove a field, command,
+   flag, `KDEPS_` variable or config key, follow the
+   [stability policy](docs/v2/reference/stability.md): keep the old name
+   working, add a warning to `pkg/validator/analysis_deprecated.go`, and add a
+   row to its "Current deprecations" table.
+7. **Keep commits focused** with clear messages.
+8. **Explain the why** in the pull request description, not just the what.
 
 ## Project layout
 

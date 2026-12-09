@@ -173,6 +173,7 @@ scenario test_a2a_stdio.sh
 scenario test_input_prompt_skill.sh
 scenario test_step_approval.sh
 scenario test_retry_backoff.sh
+scenario test_reliability_faults.sh
 scenario test_listen_ttl.sh
 scenario test_otel_traces.sh
 scenario test_oauth2_refresh.sh

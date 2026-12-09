@@ -504,6 +504,8 @@ export default defineConfig({
           collapsed: true,
           items: [
             { text: 'Advanced config', link: '/reference/advanced-config' },
+            { text: 'Stability policy', link: '/reference/stability' },
+            { text: 'Reliability', link: '/reference/reliability' },
             { text: 'FAQ', link: '/reference/faq' },
             { text: 'Troubleshooting', link: '/reference/troubleshooting' },
             { text: 'Docs contributing', link: '/reference/contributing-docs' },

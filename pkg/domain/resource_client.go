@@ -35,8 +35,9 @@ type HTTPClientConfig struct {
 	// savedTo and bytes in place of body.
 	SaveTo string `yaml:"saveTo,omitempty"`
 
-	// FailOnError makes a non-2xx response an error (the resource fails)
-	// instead of a result to inspect through statusCode.
+	// FailOnError makes a non-2xx response, or no response at all (refused,
+	// reset, timed out), an error (the resource fails) instead of a result to
+	// inspect through statusCode or error.
 	FailOnError bool `yaml:"failOnError,omitempty"`
 
 	// Retry configuration

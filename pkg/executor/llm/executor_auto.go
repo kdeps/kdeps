@@ -36,9 +36,12 @@ import (
 // auto) resolved here.
 
 // transientErrRe matches error strings from transient API failures:
-// overloaded, rate limit, 5xx, network and connection errors.
+// overloaded, rate limit, 5xx, network and connection errors, and a reply
+// that is not JSON at all (an HTML page from a proxy or gateway in front of
+// the model).
 var transientErrRe = regexp.MustCompile(
 	`(?i)overloaded|provider.?returned.?error|rate.?limit|too many requests` +
+		`|looking for beginning of value` +
 		`|429|500|502|503|504|service.?unavailable|server.?error|internal.?error` +
 		`|network.?error|connection.?error|connection.?refused|connection.?lost` +
 		`|connection.?reset|broken.?pipe|unexpected.?eof|error reading streaming` +
