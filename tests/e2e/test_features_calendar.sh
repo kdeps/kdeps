@@ -100,8 +100,10 @@ actionId: calList
 name: Calendar List
 flow:
   requires: [calCreate]
-exec:
-  command: cat "${CAL_FILE}"
+component:
+  name: exec
+  with:
+    command: cat "${CAL_FILE}"
 apiResponse:
   success: true
   response:
