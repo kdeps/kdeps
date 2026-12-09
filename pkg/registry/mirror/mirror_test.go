@@ -92,3 +92,16 @@ func TestTransport(t *testing.T) {
 	assert.Equal(t, http.StatusOK, code)
 	assert.Equal(t, "net", body)
 }
+
+func TestTransport_OpenError(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root reads any file")
+	}
+	dir := t.TempDir()
+	f := filepath.Join(dir, "locked")
+	require.NoError(t, os.WriteFile(f, []byte("x"), 0o000))
+	req, err := http.NewRequest(http.MethodGet, mirror.BaseOf(f), nil)
+	require.NoError(t, err)
+	_, err = mirror.Transport{}.RoundTrip(req)
+	require.Error(t, err)
+}
