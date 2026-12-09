@@ -1,7 +1,7 @@
 name: llm-chat
 version: "1.0.0"
 type: workflow
-description: "Interactive LLM chat using the llm input source (stdin REPL)"
+description: "Interactive LLM chat using the interactive input source"
 tags:
   - llm
   - chat

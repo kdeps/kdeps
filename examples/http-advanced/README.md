@@ -1,6 +1,6 @@
 # Advanced HTTP Client Features
 
-This example demonstrates advanced HTTP client capabilities in KDeps v2:
+This example demonstrates advanced HTTP client capabilities in kdeps:
 
 ## 🚀 Advanced Features
 

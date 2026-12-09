@@ -1,6 +1,6 @@
 # Vision Model Example
 
-This example demonstrates vision model integration in KDeps v2, allowing you to analyze images using multimodal LLMs.
+This example demonstrates vision model integration in kdeps, allowing you to analyze images using multimodal LLMs.
 
 ## Features
 

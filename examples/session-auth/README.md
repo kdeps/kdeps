@@ -1,6 +1,6 @@
 # Session Management Example
 
-This example demonstrates session management with persistent SQLite storage in KDeps v2.
+This example demonstrates session management with persistent SQLite storage in kdeps.
 
 ## Features
 

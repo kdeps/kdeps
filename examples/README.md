@@ -1,242 +1,85 @@
-# KDeps v2 Examples
+# kdeps examples
 
-This directory contains example workflows demonstrating KDeps v2 features.
-
-## Examples
-
-### 🤖 [Chatbot](./chatbot/)
-Basic LLM chatbot with validation and error handling.
-- YAML configuration
-- HTTP API with CORS
-- Preflight validation
-- LLM integration with Ollama
-
-**Run:**
-```bash
-cd chatbot && kdeps run workflow.yaml --dev
-```
-
-### Page summarizer (WASM bookmarklet)
-
-[`page-summarizer`](./page-summarizer/) - double-click the HTML file (no server),
-drag it to the bookmarks bar, click on any page to summarize.
+Each folder is a complete workflow. Copy one, then run it:
 
 ```bash
-kdeps bundle build examples/page-summarizer --wasm
-# then double-click examples/page-summarizer/page-summarizer.html
+cd examples/chatbot
+kdeps validate workflow.yaml   # checks the YAML, offline
+kdeps run workflow.yaml --dev  # --dev reloads the workflow when a file changes
 ```
 
-### 🌐 [HTTP Advanced](./http-advanced/)
-Advanced HTTP client features with authentication, caching, and retries.
-- Multiple authentication methods (Bearer, API Key, Basic, OAuth2)
-- Intelligent retry logic with exponential backoff
-- Response caching with TTL
-- Proxy and TLS configuration
-- Custom headers and timeout management
+Each folder has a README with its inputs and a `curl` call.
 
-**Run:**
-```bash
-cd http-advanced && kdeps run workflow.yaml --dev
-```
+## Chat and agents
 
-### 🐚 [Shell Exec](./shell-exec/)
-Shell command execution with timeout and output capture.
-- System command execution
-- Output parsing and formatting
-- Timeout handling
-- Cross-platform shell support
+| Example | What it shows |
+|---------|---------------|
+| [chatbot](./chatbot/) | A simple LLM chatbot on the ollama backend |
+| [llm-chat](./llm-chat/) | An interactive prompt: each line you type runs the workflow |
+| [llm-chat-tools](./llm-chat-tools/) | An interactive chat with 13 built-in tools |
+| [llamafile-chat](./llamafile-chat/) | A chatbot on a local llamafile binary |
+| [chatgpt-clone](./chatgpt-clone/) | A chat web UI on local LLMs |
+| [tools](./tools/) | LLM tool calling: functions that the model can call |
+| [mcp-tools](./mcp-tools/) | A chat that calls the tools of an MCP server |
+| [vision](./vision/) | Image analysis with a multimodal model |
+| [telegram-bot](./telegram-bot/) | A Telegram bot that answers with a local LLM |
+| [voice-assistant](./voice-assistant/) | Text to speech with a TTS component |
+| [design-review](./design-review/) | Four parallel reviewers check a design document |
+| [agency](./agency/) | Two agents that call each other, packaged as an agency |
+| [codeguard-agency](./codeguard-agency/) | A code review agency with parallel security and quality checks |
 
-**Run:**
-```bash
-cd shell-exec && kdeps run workflow.yaml --dev
-```
+## Inputs
 
-### 🗄️ [SQL Advanced](./sql-advanced/)
-Advanced SQL operations with batch processing and multiple result formats.
-- Named database connections
-- Batch operations (`paramsBatch`)
-- CSV and JSON result formatting
-- Transaction support
-- Connection pooling
+| Example | What it shows |
+|---------|---------------|
+| [file-processor](./file-processor/) | Summarize a file from `--file`, stdin or `KDEPS_FILE_PATH` |
+| [file-upload](./file-upload/) | Multipart form-data uploads |
+| [input-component](./input-component/) | Named input slots, returned as structured JSON |
+| [component-input-source](./component-input-source/) | A sub-workflow that only a `component:` call starts |
+| [session-auth](./session-auth/) | Login sessions in persistent SQLite storage |
 
-**Features:**
-- PostgreSQL analytics queries (CSV output)
-- MySQL inventory management
-- Batch user status updates
-- Multi-database transactions
+## Components
 
-**Run:**
-```bash
-cd sql-advanced && kdeps run workflow.yaml --dev
-```
+| Example | What it shows |
+|---------|---------------|
+| [components-unpacked](./components-unpacked/) | Load component directories |
+| [component-komponent](./component-komponent/) | Load a packed `.komponent` file |
+| [components-advanced](./components-advanced/) | Packed and unpacked components together |
+| [component-setup-teardown](./component-setup-teardown/) | Install dependencies before a run, clean up after it |
+| [auto-env](./auto-env/) | Environment variables scoped to each component |
+| [embedding-rag](./embedding-rag/) | Index documents and search them (RAG) |
+| [search-local-files](./search-local-files/) | Search local files through `search_local` |
 
-### 📤 [File Upload](./file-upload/)
-File upload handling with multipart form-data support.
-- Single and multiple file uploads
-- File metadata access (count, names, types)
-- File content, path, and MIME type access
-- Integration with `get()` and `info()` functions
+## Data, HTTP and code
 
-**Run:**
-```bash
-cd file-upload && kdeps run workflow.yaml --dev
-```
+| Example | What it shows |
+|---------|---------------|
+| [http-advanced](./http-advanced/) | HTTP auth, retries, caching and custom headers |
+| [sql-advanced](./sql-advanced/) | Transactions, prepared statements and aggregations |
+| [batch-processing](./batch-processing/) | Run a resource once for each item of a list |
+| [shell-exec](./shell-exec/) | Run shell commands |
+| [fformat](./fformat/) | Convert and validate JSON, YAML, CSV, XML and TOML |
+| [scraper-native](./scraper-native/) | Scrape a page and summarize it |
+| [search-web-native](./search-web-native/) | Web search (DuckDuckGo by default) |
+| [inline-resources](./inline-resources/) | LLM, HTTP, exec, SQL and Python steps before and after a resource |
+| [complex-workflow](./complex-workflow/) | Many resources with dependencies |
 
-### 👁️ [Vision](./vision/)
-Vision model integration with image analysis.
-- Image file upload via multipart form-data
-- Vision model integration (moondream, llava)
-- Image analysis with natural language queries
-- JSON structured responses
+## Expressions
 
-**Prerequisites**: Install vision model: `ollama pull moondream:1.8b`
+| Example | What it shows |
+|---------|---------------|
+| [control-flow](./control-flow/) | Ternary, logical and list operators |
+| [hybrid-expressions](./hybrid-expressions/) | `get()` calls mixed with operators |
+| [optional-braces](./optional-braces/) | Direct expressions without `{{ }}` |
+| [jinja2-expressions](./jinja2-expressions/) | Jinja2 templates in workflow and resource files |
+| [config-namespace](./config-namespace/) | Read `~/.kdeps/config.yaml` and workflow metadata in expressions |
 
-**Run:**
-```bash
-cd vision && kdeps run workflow.yaml --dev
-```
+## Serve and deploy
 
-### 🔧 [Tools](./tools/)
-LLM tool calling / function calling with automatic tool execution.
-- Tool/function definitions in ChatConfig
-- Tool parameter schemas (OpenAI Functions format)
-- Automatic tool execution when LLM calls tools
-- Tool results fed back to LLM for final response
-- Multi-turn conversations with tools
-- Multiple tools per request
-
-**Features:**
-- ✅ Tool definitions work
-- ✅ Automatic tool execution
-- ✅ Tool resources (Python, SQL, HTTP, Exec, APIResponse)
-- ✅ Tool arguments automatically stored in memory
-
-**Run:**
-```bash
-cd tools && kdeps run workflow.yaml --dev
-```
-
-### 🔐 [Session Auth](./session-auth/)
-Session management with persistent storage.
-- SQLite-backed persistent session storage
-- Session TTL configuration
-- Session data storage and retrieval
-- Preflight checks using session data
-
-**Run:**
-```bash
-cd session-auth && kdeps run workflow.yaml --dev
-```
-
-### 🧑‍⚖️ [Design Review](./design-review/)
-Four reviewers check a design document in parallel; a rejection ends with a question.
-- Parallel reviewer resources
-- A question with numbered options in the reply
-- The answer request reads the findings from the session
-
-**Run:**
-```bash
-cd design-review && kdeps run workflow.yaml
-```
-
-### 🌍 [Auto-Env](./auto-env/)
-Demonstrates automatic environment variable scoping per component and an optional per-component `.env` fallback.
-- `TRANSLATOR_OPENAI_API_KEY` overrides `OPENAI_API_KEY` inside `translator` only
-- A `.env` you create in a component folder is the lowest-priority source; kdeps never writes it
-- Summarizer falls back to extractive summary when no API key is set
-
-**Run:**
-```bash
-export OPENAI_API_KEY=sk-...          # global fallback
-export TRANSLATOR_OPENAI_API_KEY=sk-... # translator only (optional)
-cd auto-env && kdeps run workflow.yaml
-```
-
-### 🔌 [Component Input Source](./component-input-source/)
-A sub-workflow designed to be called from a parent workflow with a `component:` resource.
-- `sources: [api]` with no `apiServer` - no listener starts; the parent's `with:` map is the input
-- Reusable text-transformation sub-module
-- Invoked from any parent workflow's `component:` resource
-
-**Invoke from a parent:**
-```bash
-# This workflow has no standalone entry-point.
-# Call it from a parent workflow resource:
-#   run:
-#     component:
-#       name: component-input-source
-#       with:
-#         text: "hello world"
-#         style: title
-kdeps validate examples/component-input-source
-```
-
-### 🔁 [Component Setup/Teardown](./component-setup-teardown/)
-Demonstrates automatic dependency installation and per-run cleanup via `setup` and `teardown` lifecycle hooks in a custom local component.
-- `setup.pythonPackages` — installed once via `uv pip`
-- `setup.osPackages` — installed once via `apt-get` / `apk` / `brew`
-- `setup.commands` — run once after packages are ready
-- `teardown.commands` — run after every invocation
-
-**Run:**
-```bash
-cd component-setup-teardown && kdeps run workflow.yaml
-```
-
-### 📄 [File Processor](./file-processor/)
-Single-shot document summarizer using the `file` input source. Reads content from `--file`, stdin, or `KDEPS_FILE_PATH` and returns a structured AI analysis.
-- `sources: [file]` — runs once and exits
-- Input via `--file`, stdin pipe, or `KDEPS_FILE_PATH`
-- `input('fileContent')` / `input('filePath')` in resources
-- Structured JSON output with title, summary, key points
-
-**Run:**
-```bash
-cd file-processor
-echo "The Eiffel Tower was built in 1889 for the World's Fair." | kdeps run workflow.yaml
-# or
-kdeps run workflow.yaml --file /path/to/document.txt
-```
-
-### 🎛️ [Input Component](./input-component/)
-Shows the built-in `input` component — pre-installed, no `kdeps component install` needed. Collects named input slots and returns structured JSON.
-- Uses the built-in `input` component with `query`, `text`, and `key` slots
-- 14 named slots: `query`, `prompt`, `text`, `data`, `key`, `value`, `a`–`h`
-- Passes collected inputs to an LLM for Q&A
-- Access component output with `output('actionId')`
-
-**Run:**
-```bash
-cd input-component && kdeps run workflow.yaml
-```
-
-## Quick Start
-
-1. Choose an example directory
-2. Update database connections if needed
-3. Run: `kdeps run workflow.yaml --dev`
-4. Test endpoints with curl or your browser
-
-## Learning Path
-
-1. **Start with Chatbot** - Learn basic YAML, HTTP API, and LLM integration
-2. **Advanced SQL** - Master database operations, batch processing, and result formatting
-3. **Build Your Own** - Combine features from examples
-
-## Database Setup
-
-Most examples require databases. See each example's README for setup instructions.
-
-For quick testing, you can use SQLite (no setup required) by changing connection strings to:
-```yaml
-connection: "sqlite:///data.db"
-```
-
-## Development Mode
-
-Use `--dev` flag for hot reload during development:
-```bash
-kdeps run workflow.yaml --dev
-```
-
-This automatically restarts the server when you modify workflow files or resources.
+| Example | What it shows |
+|---------|---------------|
+| [webserver-static](./webserver-static/) | Serve static files |
+| [webserver-proxy](./webserver-proxy/) | A reverse proxy to a Flask app |
+| [docker-config](./docker-config/) | Base OS, OS packages and Python packages for the Docker image |
+| [k8s-deployment](./k8s-deployment/) | Scale to zero on Kubernetes, with resource limits |
+| [llm-server](./llm-server/) | An OpenAI-compatible model server with no workflow |

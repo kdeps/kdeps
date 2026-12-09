@@ -1,6 +1,6 @@
 # File Upload Example
 
-This example demonstrates file upload handling in KDeps v2 with multipart form-data support.
+This example demonstrates file upload handling in kdeps with multipart form-data support.
 
 ## Features
 
