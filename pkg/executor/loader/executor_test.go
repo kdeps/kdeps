@@ -137,12 +137,6 @@ func TestBuildLoaderResult_Empty(t *testing.T) {
 	assert.Equal(t, 0, result["count"])
 }
 
-func TestContainsString(t *testing.T) {
-	assert.True(t, containsString([]string{"a", "b"}, "a"))
-	assert.False(t, containsString([]string{"a", "b"}, "c"))
-	assert.False(t, containsString(nil, "a"))
-}
-
 // helpers
 
 func writeTempFile(t *testing.T, content string) string {

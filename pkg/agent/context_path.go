@@ -378,30 +378,6 @@ func statusTermWidth() int {
 	return w
 }
 
-// visualRows is how many terminal rows s occupies at width columns.
-// ANSI color codes are not columns. A trailing newline the caller adds
-// itself is not part of s.
-func visualRows(s string, width int) int {
-	if s == "" {
-		return 0
-	}
-	if width < 1 {
-		width = 1
-	}
-	plain := ansiStripRe.ReplaceAllString(s, "")
-	plain = strings.ReplaceAll(plain, "\r", "")
-	rows := 0
-	for _, line := range strings.Split(plain, "\n") {
-		n := utf8.RuneCountInString(line)
-		if n == 0 {
-			rows++
-			continue
-		}
-		rows += (n + width - 1) / width
-	}
-	return rows
-}
-
 // liveStatus is the one on-screen copy of the turn breakdown and the
 // sent/generated counter. Spinner, thinking, and the tool monitor all draw
 // through it, so a second owner replaces the same rows instead of leaving
@@ -424,7 +400,6 @@ func drawLiveStatus(w io.Writer, trailer string) {
 }
 
 func drawLiveStatusLocked(w io.Writer, trailer string) {
-	w = unwrapStatusWriter(w)
 	width := statusWidth(w)
 	glyph := ""
 	if statusIsTTY(w) {
@@ -478,16 +453,6 @@ func writeStatusLog(w io.Writer, top, bottom string) {
 	_, _ = lipgloss.Fprintln(w, bottom)
 }
 
-// unwrapStatusWriter draws on the raw terminal. crlfWriter turns a bare
-// carriage return into a newline, which stacks one copy of the frame per tick.
-func unwrapStatusWriter(w io.Writer) io.Writer {
-	cw, ok := w.(*crlfWriter)
-	if !ok || cw == nil || cw.w == nil {
-		return w
-	}
-	return cw.w
-}
-
 func statusIsTTY(w io.Writer) bool {
 	fd, ok := statusFd(w)
 	if !ok {
@@ -532,7 +497,7 @@ func eraseLiveStatusLocked(w io.Writer) {
 	}
 	dest := liveStatus.w
 	if dest == nil {
-		dest = unwrapStatusWriter(w)
+		dest = w
 	}
 	fmt.Fprint(dest, eraseFrame(liveStatus.rows))
 	liveStatus.rows = 0

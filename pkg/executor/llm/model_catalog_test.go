@@ -64,43 +64,10 @@ func TestModelMaxOutputTokens_UnknownModel(t *testing.T) {
 	}
 }
 
-func TestModelSupportsImages_KnownImageModel(t *testing.T) {
-	if !ModelSupportsImages("claude-opus-4-8") {
-		t.Error("claude-opus-4-8 should support images")
-	}
-	if !ModelSupportsImages("gpt-4o") {
-		t.Error("gpt-4o should support images")
-	}
-}
-
-func TestModelSupportsImages_TextOnlyModel(t *testing.T) {
-	if ModelSupportsImages("deepseek-chat") {
-		t.Error("deepseek-chat should not support images")
-	}
-}
-
-func TestModelSupportsImages_UnknownModel(t *testing.T) {
-	if ModelSupportsImages("llama3.2:3b") {
-		t.Error("unknown model should not support images")
-	}
-}
-
 func TestModelContextWindow_OpusHas1MContext(t *testing.T) {
 	got := ModelContextWindow("claude-opus-4-8")
 	if got != 1_000_000 {
 		t.Errorf("claude-opus-4-8 context window: got %d, want %d", got, 1_000_000)
-	}
-}
-
-func TestCloudModelIDs_MatchCatalog(t *testing.T) {
-	ids := CloudModelIDs()
-	if len(ids) != len(KnownCloudModels) {
-		t.Fatalf("CloudModelIDs length %d != catalog length %d", len(ids), len(KnownCloudModels))
-	}
-	for i, id := range ids {
-		if id != KnownCloudModels[i].ID {
-			t.Errorf("index %d: got %q, want %q", i, id, KnownCloudModels[i].ID)
-		}
 	}
 }
 

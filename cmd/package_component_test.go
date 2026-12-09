@@ -139,21 +139,3 @@ func TestCreateComponentPackageArchive(t *testing.T) {
 	assert.Contains(t, foundFiles, "template.html")
 	assert.NotContains(t, foundFiles, ".kdepsignore")
 }
-
-// TestIsKomponentFile verifies that isKomponentFile detects the .komponent extension.
-func TestIsKomponentFile(t *testing.T) {
-	tests := []struct {
-		path string
-		want bool
-	}{
-		{"greeter-1.0.0.komponent", true},
-		{"greeter-1.0.0.kdeps", false},
-		{"component.yaml", false},
-		{"workflow.yaml", false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.path, func(t *testing.T) {
-			assert.Equal(t, tt.want, cmd.IsKomponentFile(tt.path))
-		})
-	}
-}

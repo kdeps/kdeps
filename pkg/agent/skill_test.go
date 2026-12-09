@@ -120,34 +120,6 @@ func TestDiscoverSkillsInDir_SubdirSkills(t *testing.T) {
 	}
 }
 
-func TestLoadSkills_MissingDir(t *testing.T) {
-	// Isolate HOME/CWD so real skill dirs on the dev machine
-	// (~/.kdeps/skills, ~/.agents/skills) do not leak into this test.
-	t.Setenv("HOME", t.TempDir())
-	t.Chdir(t.TempDir())
-
-	result := loadSkills([]string{"/nonexistent"})
-	if result != "" {
-		t.Fatalf("expected empty for missing dirs, got %q", result)
-	}
-}
-
-func TestLoadSkills_WithExtraPath(t *testing.T) {
-	dir := t.TempDir()
-	content := "---\nname: my-skill\n---\n\nInstructions."
-	if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(content), 0644); err != nil {
-		t.Fatal(err)
-	}
-
-	result := loadSkills([]string{dir})
-	if result == "" {
-		t.Fatal("expected non-empty skill block")
-	}
-	if !strings.Contains(result, "my-skill") {
-		t.Fatalf("expected skill name in output, got %q", result)
-	}
-}
-
 func TestFormatSkillsForPrompt(t *testing.T) {
 	skills := []Skill{
 		{Name: "review", Description: "Code review", Content: "Check errors", Source: "/path/SKILL.md"},

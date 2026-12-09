@@ -19,7 +19,6 @@
 package yaml
 
 import (
-	"archive/tar"
 	"fmt"
 	"os"
 	"strings"
@@ -67,27 +66,4 @@ func yamlExtractOpts() targz.Options {
 	opts := targz.DefaultOptions()
 	opts.MaxFileSize = maxKdepsExtractSize
 	return opts
-}
-
-// extractTarEntries writes all entries from tr into destDir, guarding against
-// directory traversal and decompression bombs.
-func extractTarEntries(tr *tar.Reader, destDir string) error {
-	kdeps_debug.Log("enter: extractTarEntries")
-	return targz.ExtractTar(tr, destDir, yamlExtractOpts())
-}
-
-// extractTarFile writes a single tar entry to targetPath, creating parent dirs
-// as needed.
-func extractTarFile(tr *tar.Reader, header *tar.Header, targetPath string) error {
-	kdeps_debug.Log("enter: extractTarFile")
-	if err := targz.WriteEntry(tr, header, targetPath, yamlExtractOpts()); err != nil {
-		if strings.Contains(err.Error(), "failed to extract file") {
-			return fmt.Errorf("failed to write file %s: %w", targetPath, err)
-		}
-		if strings.Contains(err.Error(), "failed to create file") {
-			return fmt.Errorf("failed to create file %s: %w", targetPath, err)
-		}
-		return err
-	}
-	return nil
 }

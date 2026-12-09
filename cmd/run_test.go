@@ -20,7 +20,6 @@ package cmd_test
 
 import (
 	"archive/tar"
-	"bytes"
 	"compress/gzip"
 	"context"
 	"fmt"
@@ -476,77 +475,6 @@ func TestExtractPackage_TarExtractionFailure(t *testing.T) {
 	_, err = cmd.ExtractPackage(packagePath)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to read tar header")
-}
-
-func TestValidateAndJoinPath(t *testing.T) {
-	tmpDir := t.TempDir()
-
-	path, err := cmd.ValidateAndJoinPath("test.yaml", tmpDir)
-	require.NoError(t, err)
-	expected := filepath.Join(tmpDir, "test.yaml")
-	assert.Equal(t, expected, path)
-}
-
-func TestValidateAndJoinPath_InvalidPath(t *testing.T) {
-	tmpDir := t.TempDir()
-
-	_, err := cmd.ValidateAndJoinPath("../../etc/passwd", tmpDir)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "invalid file path")
-}
-
-func TestValidateAndJoinPath_OutsideTempDir(t *testing.T) {
-	tmpDir := t.TempDir()
-
-	// An absolute path like "/absolute/path" is safely resolved to inside
-	// tempDir by filepath.Join (produces tempDir+"/absolute/path"), so it is
-	// accepted rather than rejected.  Real traversal via ".." is still caught.
-	resolved, err := cmd.ValidateAndJoinPath("/absolute/path", tmpDir)
-	require.NoError(t, err)
-	assert.Equal(t, filepath.Join(tmpDir, "absolute", "path"), resolved)
-}
-
-func TestExtractFile(t *testing.T) {
-	tmpDir := t.TempDir()
-	targetPath := filepath.Join(tmpDir, "extracted.txt")
-
-	// Create a tar reader with test content
-	var buf bytes.Buffer
-	gzipWriter := gzip.NewWriter(&buf)
-	tarWriter := tar.NewWriter(gzipWriter)
-
-	content := []byte("test file content")
-	header := &tar.Header{
-		Name: "test.txt",
-		Size: int64(len(content)),
-		Mode: 0644,
-	}
-	err := tarWriter.WriteHeader(header)
-	require.NoError(t, err)
-	_, err = tarWriter.Write(content)
-	require.NoError(t, err)
-
-	err = tarWriter.Close()
-	require.NoError(t, err)
-	err = gzipWriter.Close()
-	require.NoError(t, err)
-
-	// Read it back
-	reader := bytes.NewReader(buf.Bytes())
-	gzipReader, err := gzip.NewReader(reader)
-	require.NoError(t, err)
-	defer gzipReader.Close()
-
-	tarReader := tar.NewReader(gzipReader)
-	hdr, err := tarReader.Next()
-	require.NoError(t, err)
-
-	err = cmd.ExtractFile(tarReader, hdr, targetPath)
-	require.NoError(t, err)
-
-	extractedContent, err := os.ReadFile(targetPath)
-	require.NoError(t, err)
-	assert.Equal(t, content, extractedContent)
 }
 
 func TestRunWorkflow_ValidWorkflow(t *testing.T) {

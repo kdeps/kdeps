@@ -186,13 +186,6 @@ func (r *Registry) ToolPrompt() string {
 	return sb.String()
 }
 
-// ToolPromptCompact is the short catalog for a preamble on a backend with no
-// native tool channel. One line of name and description, then parameter
-// names. The full ToolPrompt catalog stays for instruct and explicit use.
-func (r *Registry) ToolPromptCompact() string {
-	return r.ToolPromptCompactWhere(func(*Tool) bool { return true })
-}
-
 // ToolPromptCompactWhere is ToolPromptCompact for the tools keep accepts.
 func (r *Registry) ToolPromptCompactWhere(keep func(*Tool) bool) string {
 	var tools []*Tool

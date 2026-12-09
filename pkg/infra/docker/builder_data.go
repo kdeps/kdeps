@@ -36,24 +36,10 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/security/deployenv"
 )
 
-// releaseVersionRe matches release versions injected by goreleaser; dev
-// builds like 2.0.0-dev do not match.
-var releaseVersionRe = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
-
 // pinnedVersionRe matches user-supplied package pins: "latest" or a semver
 // with optional leading v. Anything else is rejected before it can reach a
 // generated Dockerfile.
 var pinnedVersionRe = regexp.MustCompile(`^(latest|v?[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9]+)*)$`)
-
-// installerRef returns the kdeps repo ref Dockerfiles fetch install.sh from:
-// the matching release tag for released CLIs (script and binary both pinned),
-// or main for dev builds where no tag exists.
-func installerRef(v string) string {
-	if releaseVersionRe.MatchString(v) {
-		return "v" + v
-	}
-	return "main"
-}
 
 func validatePinnedVersion(name, pin string) error {
 	if !pinnedVersionRe.MatchString(pin) {

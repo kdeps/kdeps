@@ -85,17 +85,3 @@ func ModelByKey(key string) (CloudModel, bool) {
 	}
 	return CloudModel{}, false
 }
-
-// ModelID returns the short id of a catalog model, or "" when id is not one.
-func ModelID(id string) string {
-	id = strings.TrimSpace(id)
-	if id == "" {
-		return ""
-	}
-	for _, m := range KnownCloudModels {
-		if strings.EqualFold(m.ID, id) {
-			return m.ModelID
-		}
-	}
-	return ""
-}

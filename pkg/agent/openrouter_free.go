@@ -203,23 +203,6 @@ func (p *freeModelPace) sleepFor(ctx context.Context, d time.Duration) error {
 	}
 }
 
-func (p *freeModelPace) atCap(model string) bool {
-	limit := freeModelSwitchAfter()
-	if limit <= 0 || model == "" {
-		return false
-	}
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	now := p.clock()
-	n := 0
-	for _, ts := range p.calls[model] {
-		if ts.After(now.Add(-time.Minute)) {
-			n++
-		}
-	}
-	return n >= limit
-}
-
 func pruneFreeModelCalls(ts []time.Time, now time.Time) []time.Time {
 	cutoff := now.Add(-time.Minute)
 	kept := ts[:0]

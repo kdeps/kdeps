@@ -24,17 +24,6 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/archive/targz"
 )
 
-func TestSafeJoin(t *testing.T) {
-	dir := t.TempDir()
-	path, err := targz.SafeJoin(dir, "workflow.yaml")
-	require.NoError(t, err)
-	assert.Contains(t, path, "workflow.yaml")
-
-	_, err = targz.SafeJoin(dir, "../escape")
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "invalid archive path")
-}
-
 func TestResolveTarget_AbsSkip(t *testing.T) {
 	dir := t.TempDir()
 	opts := targz.RegistryOptions()

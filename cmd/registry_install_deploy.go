@@ -19,11 +19,8 @@
 package cmd
 
 import (
-	"archive/tar"
-	"compress/gzip"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -123,42 +120,6 @@ func installRegistryComponent(cmd *cobra.Command, manifest *domain.KdepsPkg, src
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "Documentation: kdeps info %s\n", manifest.Name)
 	return nil
-}
-
-// peekManifest reads kdeps.pkg.yaml from the archive without full extraction.
-func peekManifest(archivePath string) (*domain.KdepsPkg, error) {
-	kdeps_debug.Log("enter: peekManifest")
-	f, err := os.Open(archivePath)
-	if err != nil {
-		return nil, fmt.Errorf("open archive: %w", err)
-	}
-	defer f.Close()
-
-	gz, err := gzip.NewReader(f)
-	if err != nil {
-		return nil, fmt.Errorf("gzip reader: %w", err)
-	}
-	defer gz.Close()
-
-	tr := tar.NewReader(gz)
-	for {
-		hdr, nextErr := tr.Next()
-		if errors.Is(nextErr, io.EOF) {
-			break
-		}
-		if nextErr != nil {
-			return nil, fmt.Errorf("tar next: %w", nextErr)
-		}
-		base := filepath.Base(hdr.Name)
-		if base == manifestFileName || base == "kdeps.pkg.yml" {
-			data, readErr := peekManifestReadAllFunc(io.LimitReader(tr, registryInstallManifestMaxSize))
-			if readErr != nil {
-				return nil, fmt.Errorf("read manifest: %w", readErr)
-			}
-			return domain.ParseKdepsPkgFromBytes(data)
-		}
-	}
-	return nil, nil //nolint:nilnil // nil manifest means no kdeps.pkg.yaml found; caller handles this
 }
 
 // extractToTempDir extracts the whole archive into a fresh temp directory and

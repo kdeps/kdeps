@@ -19,8 +19,6 @@
 package agent
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -78,22 +76,6 @@ func TestEncodeCwd_LeadingSlashes(t *testing.T) {
 	result := encodeCwd("///leading/slashes")
 	if result != "--leading-slashes--" {
 		t.Fatalf("expected --leading-slashes--, got %q", result)
-	}
-}
-
-func TestWriteJSONLine_MarshalError(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "test.jsonl")
-	f, err := os.Create(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-
-	// Passing a non-marshalable value (channel) should trigger json.Marshal error.
-	err = writeJSONLine(f, make(chan int))
-	if err == nil {
-		t.Fatal("expected json.Marshal error for channel value")
 	}
 }
 

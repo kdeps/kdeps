@@ -21,42 +21,7 @@ package tools
 import (
 	"strings"
 	"testing"
-
-	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
-
-func TestToolPromptCompact(t *testing.T) {
-	r := NewRegistry()
-	if r.ToolPromptCompact() != "" {
-		t.Fatal("empty registry should produce an empty compact prompt")
-	}
-	r.Register(&Tool{
-		Name:        "calc",
-		Description: "calculator. It adds numbers and ignores everything after the first sentence.",
-		Parameters: map[string]domain.ToolParam{
-			"limit":     {Description: "how many"},
-			"file_path": {Description: "path", Required: true},
-			"offset":    {Description: "start"},
-		},
-		Constraints:  "never invent a path",
-		OutputFormat: "plain text",
-		SeeAlso:      "read_file",
-		Category:     "code",
-	})
-	r.Register(&Tool{Name: "bare"})
-
-	got := r.ToolPromptCompact()
-	want := "<available_tools>\n- bare\n- calc: calculator.\n" +
-		"  params: file_path (required), limit, offset\n</available_tools>"
-	if got != want {
-		t.Fatalf("compact catalog:\n%s", got)
-	}
-	for _, banned := range []string{"<invoke", "Constraints", "See also", "## "} {
-		if strings.Contains(got, banned) {
-			t.Fatalf("compact catalog kept %q:\n%s", banned, got)
-		}
-	}
-}
 
 func TestOneLineDescription(t *testing.T) {
 	if got := oneLineDescription("  calculator.\nIt adds.  "); got != "calculator." {

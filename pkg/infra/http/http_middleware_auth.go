@@ -27,14 +27,6 @@ func isPublicAPIPath(path string) bool {
 	return path == healthCheckPathValue || strings.HasPrefix(path, managementPathPrefix)
 }
 
-// AuthMiddleware enforces bearer-token / API-key authentication when a token is configured.
-// /health and /_kdeps/* are exempt (/health is public; management routes use KDEPS_MANAGEMENT_TOKEN).
-// Clients supply the API token via "Authorization: Bearer <token>" or "X-API-Key: <token>".
-func AuthMiddleware(token string) func(stdhttp.HandlerFunc) stdhttp.HandlerFunc {
-	debugEnter("AuthMiddleware")
-	return AuthMiddlewareExempting(token, nil)
-}
-
 // AuthMiddlewareExempting behaves like AuthMiddleware but additionally bypasses
 // authentication for paths where isPublicPath returns true. Used to keep
 // webServer routes public when they are merged onto the API router, matching

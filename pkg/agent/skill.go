@@ -79,11 +79,6 @@ func defaultSkillDirs() []string {
 	return dirs
 }
 
-// loadSkills returns the formatted XML skill block for use in system prompts.
-func loadSkills(extraPaths []string) string {
-	return formatSkillsForPrompt(loadSkillSlice(extraPaths))
-}
-
 // loadSkillSliceWithDirs is loadSkillSlice, additionally returning the skill
 // root directories that were walked (defaultSkillDirs plus any directory
 // extraPaths). Callers that need to re-walk the same roots -- e.g.

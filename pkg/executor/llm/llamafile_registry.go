@@ -182,12 +182,6 @@ func ListLlamafileMappings() []LlamafileEntry {
 	return llamafileRegistryData.Llamafiles
 }
 
-// LlamafileRegistryVersion is the version of the llamafile registry asset in use.
-func LlamafileRegistryVersion() string {
-	ensureRegistryLoaded()
-	return llamafileRegistryData.Version
-}
-
 // NeedsLlamafileDownload reports whether model is not fully cached under the
 // models directory. Unknown aliases / absolute paths that exist return false.
 func NeedsLlamafileDownload(model string) bool {

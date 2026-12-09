@@ -74,14 +74,6 @@ func TestRenderWorkflowTemplate_BuildTemplateDataError(t *testing.T) {
 	assert.Contains(t, err.Error(), "failed to build template data")
 }
 
-func TestInstallerRef(t *testing.T) {
-	t.Parallel()
-	assert.Equal(t, "v2.1.0", installerRef("2.1.0"))
-	assert.Equal(t, "main", installerRef("2.0.0-dev"))
-	assert.Equal(t, "main", installerRef("dev"))
-	assert.Equal(t, "main", installerRef(""))
-}
-
 func TestDockerfileTemplate_PinnedInstallerRef(t *testing.T) {
 	t.Parallel()
 	tmpl, err := resolveDockerfileTemplate("alpine")

@@ -155,23 +155,3 @@ func ModelMaxOutputTokens(modelID string) int {
 	}
 	return 0
 }
-
-// ModelSupportsImages returns true when the model is known to accept image inputs.
-// Returns false for unknown/local models.
-func ModelSupportsImages(modelID string) bool {
-	for _, m := range KnownCloudModels {
-		if m.ID == modelID {
-			return m.SupportsImages
-		}
-	}
-	return false
-}
-
-// CloudModelIDs returns just the model ID strings from KnownCloudModels.
-func CloudModelIDs() []string {
-	ids := make([]string, len(KnownCloudModels))
-	for i, m := range KnownCloudModels {
-		ids[i] = m.ID
-	}
-	return ids
-}

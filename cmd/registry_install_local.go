@@ -91,11 +91,6 @@ var userHomeDirFunc = os.UserHomeDir
 //nolint:gochecknoglobals // test-replaceable hook
 var osMkdirTempInstallFunc = os.MkdirTemp
 
-// peekManifestReadAllFunc reads manifest bytes from archives (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var peekManifestReadAllFunc = io.ReadAll
-
 // extractFileCloseFunc closes registry extract files (overridable in tests).
 //
 //nolint:gochecknoglobals // test-replaceable hook

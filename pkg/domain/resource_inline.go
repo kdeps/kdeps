@@ -30,19 +30,6 @@ func InlineResourceTypes() []InlineResourceType {
 	return buildInlineResourceTypes()
 }
 
-// HasInlineResourceType reports whether the inline entry defines an action block.
-func HasInlineResourceType(inline *ActionConfig) bool {
-	if inline == nil {
-		return false
-	}
-	for _, entry := range InlineResourceTypes() {
-		if entry.Present(inline) {
-			return true
-		}
-	}
-	return false
-}
-
 // InlineResourceTypeNames returns the canonical inline type names in dispatch order.
 func InlineResourceTypeNames() []string {
 	types := InlineResourceTypes()

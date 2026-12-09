@@ -42,11 +42,6 @@ func All() []string {
 	return slices.Clone(all())
 }
 
-// IsKnown reports whether ns is a registered config namespace name.
-func IsKnown(ns string) bool {
-	return slices.Contains(all(), ns)
-}
-
 // IsNamespacedPath reports whether name starts with a registered namespace prefix.
 func IsNamespacedPath(name string) bool {
 	for _, ns := range all() {

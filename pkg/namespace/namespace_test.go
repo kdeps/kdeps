@@ -29,11 +29,6 @@ func TestAll(t *testing.T) {
 	}, namespace.All())
 }
 
-func TestIsKnown(t *testing.T) {
-	assert.True(t, namespace.IsKnown("config"))
-	assert.False(t, namespace.IsKnown("bogus"))
-}
-
 func TestIsNamespacedPath(t *testing.T) {
 	assert.True(t, namespace.IsNamespacedPath("config.llm.provider"))
 	assert.True(t, namespace.IsNamespacedPath("workflow.settings"))

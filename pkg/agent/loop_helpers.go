@@ -19,10 +19,8 @@
 package agent
 
 import (
-	"bytes"
 	"cmp"
 	"fmt"
-	"io"
 	"math/rand/v2"
 	"path/filepath"
 	"slices"
@@ -103,14 +101,6 @@ func thinkingBudget(mode domain.ThinkingMode) int {
 // and /judges clear.
 const ()
 
-// crlfWriter converts \n to \r\n before writing to the terminal.
-// readline holds the terminal in raw mode where \n is a bare line feed (LF-only):
-// the cursor moves down one line but stays at the same column. Without the
-// carriage return (\r), each line of multi-line output starts one column further
-// right than the previous, creating a rightward staircase. crlfWriter ensures
-// every line break moves the cursor to column 0.
-type crlfWriter struct{ w io.Writer }
-
 const (
 	defaultListLevelIndent = 2
 	defaultTermWidth       = 100
@@ -141,14 +131,6 @@ func resumedSessionNote(updatedMs int64, now time.Time) string {
 	})
 }
 
-const (
-	fuzzyWordBoundBonus  = 10
-	fuzzyConsecutiveStep = 5
-	fuzzyGapPenalty      = 2
-	fuzzyExactBonus      = 100
-	fuzzyFdTimeout       = 2 * time.Second
-)
-
 // thinkingBudgetEvents names each mode's budget event.
 //
 //nolint:gochecknoglobals // fixed table of event names
@@ -173,73 +155,6 @@ func agoText(d time.Duration) string {
 	default:
 		return fmt.Sprintf("%d days", int(d/day))
 	}
-}
-
-func (c *crlfWriter) Write(p []byte) (int, error) {
-	out := bytes.ReplaceAll(p, []byte("\r\n"), []byte("\n"))  // normalise CRLF → LF
-	out = bytes.ReplaceAll(out, []byte("\r"), []byte("\n"))   // bare CR → LF
-	out = bytes.ReplaceAll(out, []byte("\n"), []byte("\r\n")) // LF → CRLF
-	_, err := c.w.Write(out)
-	return len(p), err
-}
-
-// fuzzyScore returns (matched, score) for needle against haystack (case-insensitive).
-// Lower score = better match. Rewards consecutive matches and word boundaries.
-// Returns false if needle is not a fuzzy subsequence of haystack.
-func fuzzyScore(needle, haystack string) (bool, int) {
-	if needle == "" {
-		return true, 0
-	}
-	n := []rune(strings.ToLower(needle))
-	h := []rune(strings.ToLower(haystack))
-	ni, score, lastMatch, consecutive := 0, 0, -1, 0
-	for i, c := range h {
-		if ni < len(n) && n[ni] == c {
-			score, consecutive = applyMatchScore(
-				score,
-				i,
-				lastMatch,
-				consecutive,
-				isWordBoundary(h, i),
-			)
-			lastMatch = i
-			ni++
-		}
-	}
-	if ni < len(n) {
-		return false, 0
-	}
-	if string(n) == string(h) {
-		score -= fuzzyExactBonus
-	}
-	return true, score
-}
-
-// applyMatchScore updates score for a match at position i given consecutive run and last match position.
-func applyMatchScore(score, i, lastMatch, consecutive int, wordBound bool) (int, int) {
-	if wordBound {
-		score -= fuzzyWordBoundBonus
-	}
-	if lastMatch == i-1 {
-		consecutive++
-		score -= consecutive * fuzzyConsecutiveStep
-	} else {
-		consecutive = 0
-		if lastMatch >= 0 {
-			score += (i - lastMatch - 1) * fuzzyGapPenalty
-		}
-	}
-	score += i
-	return score, consecutive
-}
-
-// isWordBoundary returns true when position i in h follows a delimiter rune.
-func isWordBoundary(h []rune, i int) bool {
-	if i == 0 {
-		return true
-	}
-	p := h[i-1]
-	return p == ' ' || p == '-' || p == '_' || p == '.' || p == '/' || p == ':'
 }
 
 // writeUserEvents writes one ~/.kdeps/events/<name>.yaml per event,

@@ -50,10 +50,6 @@ func registerMemoryQueryTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "memory_query", api.MemoryQuery)
 }
 
-func executeMemoryQuery(ctx context.Context, args map[string]any) (string, error) {
-	return api.CallTool(toolCallCtx(ctx, args), "memory_query", jsonArgs(args))
-}
-
 func runMemoryQuery(_ context.Context, args map[string]any) (string, error) {
 	if activeLoop == nil {
 		return "", errors.New("memory_query: agent loop is not configured (memory_query is an agent-mode tool)")

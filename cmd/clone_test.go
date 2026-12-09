@@ -27,12 +27,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	cmd "github.com/kdeps/kdeps/v3/cmd"
-	"github.com/kdeps/kdeps/v3/pkg/formulas"
 )
 
 // buildTarGz creates an in-memory tar.gz archive with the given files and
@@ -345,46 +343,6 @@ func TestDownloadAndExtract_ServerError(t *testing.T) {
 // ---------------------------------------------------------------------------
 // registry install GitHub path (formerly newRegistryCloneCmd) cobra RunE coverage
 // ---------------------------------------------------------------------------
-
-func TestRegistryInstall_GitHubRef_Execute(t *testing.T) {
-	archiveData := buildTarGz(t, "clonetest-abc123", map[string]string{
-		"workflow.yaml": "apiVersion: kdeps.io/v1\nkind: Workflow\n",
-	})
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write(archiveData)
-	}))
-	defer ts.Close()
-
-	origArchive := *cmd.GithubArchiveBaseURL
-	*cmd.GithubArchiveBaseURL = ts.URL
-	defer func() { *cmd.GithubArchiveBaseURL = origArchive }()
-
-	dir := t.TempDir()
-	orig, _ := os.Getwd()
-	require.NoError(t, os.Chdir(dir))
-	t.Cleanup(func() { _ = os.Chdir(orig) })
-
-	// Exercise via exported DoRegistryInstall (GitHub ref path).
-	c := cobra.Command{}
-	err := cmd.DoRegistryInstall(&c, "owner/clonetest")
-	require.NoError(t, err)
-	assert.FileExists(t, filepath.Join(dir, "agents", "clonetest", "workflow.yaml"))
-}
-
-func TestRegistryInstall_GitHubRef_ExecuteError(t *testing.T) {
-	// A ref without "/" should go to registry path, not GitHub path.
-	// Use an unreachable registry URL to confirm it hits the registry branch.
-	c := cobra.Command{}
-	// A bare name is a formula; the registry cannot be fetched here.
-	t.Setenv("HOME", t.TempDir())
-	origURL := formulas.ArchiveURL
-	formulas.ArchiveURL = func(string) string { return "http://127.0.0.1:1/registry.tar.gz" }
-	t.Cleanup(func() { formulas.ArchiveURL = origURL })
-	err := cmd.DoRegistryInstall(&c, "badref-no-slash")
-	require.Error(t, err)
-}
 
 // ---------------------------------------------------------------------------
 // unwrapArchiveRoot edge cases

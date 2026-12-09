@@ -75,22 +75,6 @@ func TestReadFile_ExecuteCallsHandler(t *testing.T) {
 	require.Contains(t, gotBody, "limit")
 }
 
-func TestReadFile_NilArgs(t *testing.T) {
-	require.NoError(t, fillReadFileSession(nil))
-	require.Empty(t, sessionReadPath(nil))
-	require.Equal(t, map[string]any{argMaxBytes: maxFileReadBytes()}, readCallBody(nil))
-	view := readFileViewArgs("/tmp/x", nil)
-	require.Equal(t, map[string]any{"file_path": "/tmp/x"}, view)
-
-	reg := kdepstools.NewRegistry()
-	registerReadFile(t.Context(), reg)
-	tool := reg.Get("read_file")
-	require.NotNil(t, tool)
-	_, err := tool.Execute(nil)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "file_path is required")
-}
-
 func TestLoopConfig_ReadFileDoesNotListen(t *testing.T) {
 	if api.Listening() {
 		t.Fatal("listener already published")
