@@ -118,9 +118,6 @@ scenario test_workflow_chat_rounds.sh
 scenario test_workflow_reply_clean.sh
 scenario test_workflow_body_limit.sh
 scenario test_workflow_chat_harness.sh
-scenario test_workflow_chat_refine.sh
-scenario test_workflow_chat_plan_turo.sh
-scenario test_workflow_chat_efficiency.sh
 scenario test_workflow_chat_skills.sh
 scenario test_workflow_chat_nudges.sh
 scenario test_workflow_chat_memory_tools.sh
@@ -172,6 +169,7 @@ scenario test_ai_discovery.sh
 scenario test_a2a_stdio.sh
 scenario test_input_prompt_skill.sh
 scenario test_step_approval.sh
+scenario test_token.sh
 scenario test_retry_backoff.sh
 scenario test_reliability_faults.sh
 scenario test_listen_ttl.sh
