@@ -31,19 +31,23 @@ import (
 func detectDeprecations(workflow *domain.Workflow) []AnalysisIssue {
 	var issues []AnalysisIssue
 	for _, name := range slices.Sorted(maps.Keys(workflow.Components)) {
-		comp := workflow.Components[name]
-		if comp == nil {
-			continue
-		}
-		//nolint:staticcheck // the deprecated field is what this checks
-		if len(comp.PythonPackages) == 0 {
-			continue
-		}
-		issues = append(issues, AnalysisIssue{
-			Severity: severityWarning,
-			Message: "component " + name + ": top-level pythonPackages: is deprecated, " +
-				"use setup.pythonPackages: (see /reference/stability)",
-		})
+		issues = append(issues, ComponentDeprecations(name, workflow.Components[name])...)
 	}
 	return issues
+}
+
+// ComponentDeprecations warns about each deprecated field one component uses.
+func ComponentDeprecations(name string, comp *domain.Component) []AnalysisIssue {
+	if comp == nil {
+		return nil
+	}
+	//nolint:staticcheck // the deprecated field is what this checks
+	if len(comp.PythonPackages) == 0 {
+		return nil
+	}
+	return []AnalysisIssue{{
+		Severity: severityWarning,
+		Message: "component " + name + ": top-level pythonPackages: is deprecated, " +
+			"use setup.pythonPackages: (see /reference/stability)",
+	}}
 }

@@ -164,3 +164,20 @@ func TestNewValidateCmd(t *testing.T) {
 	assert.NotNil(t, c.Args)
 	assert.NotNil(t, c.RunE)
 }
+
+func TestValidateComponentFile_DeprecationWarning(t *testing.T) {
+	tmp := t.TempDir()
+	comp := `apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: oldpkgs
+  version: "1.0.0"
+pythonPackages: [requests]
+`
+	require.NoError(t, os.WriteFile(filepath.Join(tmp, "component.yaml"), []byte(comp), 0644))
+	out := captureStdout(t, func() {
+		require.NoError(t, validateComponentFile(filepath.Join(tmp, "component.yaml")))
+	})
+	assert.Contains(t, out, "component oldpkgs: top-level pythonPackages: is deprecated")
+	assert.Contains(t, out, "setup.pythonPackages:")
+}
