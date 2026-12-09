@@ -25,6 +25,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/pem"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -148,4 +149,70 @@ func TestInteropWithSSHKeygen(t *testing.T) {
 	cmd.Stdin = strings.NewReader(string(msg))
 	out, err = cmd.CombinedOutput()
 	require.NoError(t, err, string(out))
+}
+
+type rawSig struct {
+	Magic         [6]byte
+	Version       uint32
+	PublicKey     []byte
+	Namespace     string
+	Reserved      string
+	HashAlgorithm string
+	Signature     []byte
+}
+
+func armor(s rawSig) []byte {
+	copy(s.Magic[:], "SSHSIG")
+	return pem.EncodeToMemory(&pem.Block{Type: "SSH SIGNATURE", Bytes: ssh.Marshal(s)})
+}
+
+func TestVerify_BadFields(t *testing.T) {
+	s := signers(t)["ed25519"]
+	pub := s.PublicKey().Marshal()
+	msg := []byte("m")
+	good, err := sign.Sign(msg, s)
+	require.NoError(t, err)
+	block, _ := pem.Decode(good)
+	var base rawSig
+	require.NoError(t, ssh.Unmarshal(block.Bytes, &base))
+
+	cases := map[string]struct {
+		mutate func(*rawSig)
+		want   string
+	}{
+		"version":   {func(r *rawSig) { r.Version = 2 }, "SSHSIG version 1"},
+		"namespace": {func(r *rawSig) { r.Namespace = "git" }, `not "kdeps-formula"`},
+		"key":       {func(r *rawSig) { r.PublicKey = []byte("junk") }, "read signing key"},
+		"sig bytes": {func(r *rawSig) { r.Signature = []byte("junk") }, "read signature"},
+		"hash":      {func(r *rawSig) { r.HashAlgorithm = "md5" }, "unsupported signature hash"},
+		"sha256":    {func(r *rawSig) { r.HashAlgorithm = "sha256" }, "does not match"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := base
+			r.PublicKey = pub
+			c.mutate(&r)
+			_, err := sign.Verify(msg, armor(r), nil)
+			require.ErrorContains(t, err, c.want)
+		})
+	}
+}
+
+// failingSigner cannot sign.
+type failingSigner struct{ ssh.Signer }
+
+func (failingSigner) Sign(io.Reader, []byte) (*ssh.Signature, error) { return nil, assert.AnError }
+
+func TestSign_Error(t *testing.T) {
+	_, err := sign.Sign([]byte("m"), failingSigner{signers(t)["ed25519"]})
+	require.ErrorIs(t, err, assert.AnError)
+}
+
+func TestFingerprint(t *testing.T) {
+	assert.True(t, strings.HasPrefix(sign.Fingerprint(signers(t)["ed25519"].PublicKey()), "SHA256:"))
+}
+
+func TestParseKeys_LongBadLine(t *testing.T) {
+	_, err := sign.ParseKeys([]string{"x"})
+	require.ErrorContains(t, err, `"x"`)
 }
