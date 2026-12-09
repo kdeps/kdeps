@@ -308,7 +308,9 @@ func TestStreamChat_MergesSplitToolCall(t *testing.T) {
 		}
 		stop, _ := json.Marshal(map[string]interface{}{
 			"id": "chatcmpl-test", "object": "chat.completion.chunk", "model": "test-model",
-			"choices": []map[string]interface{}{{"index": 0, "delta": map[string]interface{}{}, "finish_reason": "tool_calls"}},
+			"choices": []map[string]interface{}{
+				{"index": 0, "delta": map[string]interface{}{}, "finish_reason": "tool_calls"},
+			},
 		})
 		fmt.Fprintf(w, "data: %s\n\ndata: [DONE]\n\n", stop)
 	}))
