@@ -16,6 +16,8 @@ package http
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -41,4 +43,16 @@ func TestExecuteRequestWithRetry_PostLoopError(t *testing.T) {
 	_, err = e.executeRequestWithRetry(http.DefaultClient, req, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed after all retries")
+}
+
+func TestRewindBody(t *testing.T) {
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "http://x", nil)
+	require.NoError(t, err)
+	require.NoError(t, rewindBody(req)) // no body: nothing to do
+
+	req.Body = http.NoBody
+	req.GetBody = func() (io.ReadCloser, error) { return nil, errors.New("gone") }
+	err = rewindBody(req)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "rewind the body")
 }

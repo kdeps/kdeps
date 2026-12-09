@@ -452,6 +452,9 @@ func mustFreePort(t *testing.T) int {
 			require.NoError(t, l6.Close())
 			return port
 		}
+		if noIPv6(err6) {
+			return port // a host with no IPv6: 127.0.0.1 is all there is
+		}
 	}
 	t.Fatal("no port free on both 127.0.0.1 and [::]")
 	return 0

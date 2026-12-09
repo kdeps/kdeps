@@ -42,6 +42,7 @@ func fastRetries(t *testing.T) {
 func TestIsTransientError(t *testing.T) {
 	assert.True(t, IsTransientError(errors.New("API returned unexpected status code: 503")))
 	assert.True(t, IsTransientError(errors.New("connection reset by peer")))
+	assert.True(t, IsTransientError(errors.New("invalid character '<' looking for beginning of value")))
 	assert.False(t, IsTransientError(errors.New("invalid api key")))
 	assert.False(t, IsTransientError(nil))
 }
