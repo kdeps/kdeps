@@ -142,6 +142,37 @@ license: Apache-2.0
 
 `kdeps install` downloads from the GitHub tarball URL and verifies the SHA256 locally.
 
+### Signed formulas
+
+A formula can carry an SSH signature, so users can check that a registry entry came from its author and was not changed. Sign with the SSH key you already have; `ssh-keygen` writes `formulas/<name>.yaml.sig` next to the formula, and you add both files to the registry PR:
+
+```bash
+ssh-keygen -Y sign -n kdeps-formula -f ~/.ssh/id_ed25519 formulas/my-agent.yaml
+```
+
+Users list the keys they trust for each registry in `~/.kdeps/config.yaml`, as `authorized_keys` lines:
+
+```yaml
+registry_keys:
+  acme/tools:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... alice
+require_signed: false   # true: install only formulas with a trusted signature
+```
+
+Before `kdeps install` and `kdeps upgrade` download a package, they check its formula:
+
+| Formula | Result |
+|---|---|
+| Signed by a key listed for its registry | Installs; prints the key's fingerprint |
+| Signature does not match the formula | Refused |
+| Signed by a key not listed, while the registry has keys or signatures are required | Refused |
+| Signed, and no keys are listed for the registry | Installs; prints the fingerprint to add under `registry_keys` |
+| Unsigned, and signatures are required | Refused |
+| Unsigned, while the registry has keys | Installs with a warning |
+| Unsigned, no keys and no requirement | Installs |
+
+`kdeps info NAME` shows a formula's signature: `none`, `trusted` with the key fingerprint, or why kdeps install would refuse it. `KDEPS_REQUIRE_SIGNED=1` turns on `require_signed` for one command. A [mirror](#offline-mirror) keeps the signature files, so formulas are checked offline as well.
+
 ## See also
 
 - [Registry formula specification](/reference/registry/formula-spec) - formula file format and publishing workflow

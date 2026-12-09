@@ -41,6 +41,8 @@ var (
 		"identity":           true,
 		"knowledge":          true,
 		"registries":         true,
+		"registry_keys":      true,
+		"require_signed":     true,
 		"agents":             true,
 	}
 

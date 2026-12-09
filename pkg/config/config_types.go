@@ -296,6 +296,11 @@ type Config struct {
 	Knowledge         *KnowledgeConfig                  `yaml:"knowledge,omitempty"`
 	// Registries are GitHub repositories (owner/repo) of formulas that
 	// search, info and install read after kdeps/registry.
-	Registries []string          `yaml:"registries,omitempty"`
-	Agents     map[string]Config `yaml:"agents,omitempty"`
+	Registries []string `yaml:"registries,omitempty"`
+	// RegistryKeys are the SSH public keys (authorized_keys lines) trusted
+	// to sign each registry's formulas, by owner/repo.
+	RegistryKeys map[string][]string `yaml:"registry_keys,omitempty"`
+	// RequireSigned refuses to install a formula without a trusted signature.
+	RequireSigned bool              `yaml:"require_signed,omitempty"`
+	Agents        map[string]Config `yaml:"agents,omitempty"`
 }
