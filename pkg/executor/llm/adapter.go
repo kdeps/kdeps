@@ -46,18 +46,6 @@ func NewAdapter(ctx context.Context, ollamaURL string) *Adapter {
 	return adapter
 }
 
-// NewAdapterWithModelService creates a new LLM executor adapter with a custom model service.
-// This is primarily used for testing to inject mock services.
-func NewAdapterWithModelService(ollamaURL string, modelService ModelServiceInterface) *Adapter {
-	kdeps_debug.Log("enter: NewAdapterWithModelService")
-	adapter := &Adapter{
-		executor:     NewExecutor(ollamaURL),
-		modelService: modelService,
-	}
-	wireModelManager(adapter, modelService)
-	return adapter
-}
-
 // NewAdapterWithMockClient creates a new LLM executor adapter with both mock service and mock HTTP client.
 // This is used for fast unit testing to avoid real HTTP calls.
 func NewAdapterWithMockClient(ollamaURL string, mockClient HTTPClient) *Adapter {

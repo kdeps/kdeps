@@ -55,14 +55,6 @@ func NewParser() *Parser {
 	}
 }
 
-// NewParserForTesting creates a new expression parser for testing.
-func NewParserForTesting() *Parser {
-	kdeps_debug.Log("enter: NewParserForTesting")
-	return &Parser{
-		functions: make(map[string]Function),
-	}
-}
-
 // GetFunctionsForTesting returns the functions map for testing.
 func (p *Parser) GetFunctionsForTesting() map[string]Function {
 	kdeps_debug.Log("enter: GetFunctionsForTesting")

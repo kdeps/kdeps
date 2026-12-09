@@ -188,12 +188,6 @@ func (h *webhookHub) serve(ctx context.Context, addr string) error {
 	}
 }
 
-func (h *webhookHub) boundAddr(addr string) net.Addr {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	return h.addrs[addr]
-}
-
 // webhookSource answers requests on one path.
 type webhookSource struct {
 	id        string

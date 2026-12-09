@@ -123,13 +123,3 @@ func Validate(r *Recipe) error {
 	}
 	return nil
 }
-
-// ClientBaseURL builds the OpenAI-compat base URL clients should set as llm.base_url.
-func ClientBaseURL(host string, r *Recipe) string {
-	host = strings.TrimRight(strings.TrimSpace(host), "/")
-	base := r.API.BasePath
-	if !strings.HasPrefix(base, "/") {
-		base = "/" + base
-	}
-	return host + strings.TrimRight(base, "/")
-}

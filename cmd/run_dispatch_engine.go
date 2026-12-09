@@ -41,18 +41,6 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 )
 
-// StartHTTPServer starts the HTTP API server (exported for testing).
-func StartHTTPServer(
-	workflow *domain.Workflow,
-	workflowPath string,
-	devMode bool,
-	debugMode bool,
-) error {
-	kdeps_debug.Log("enter: StartHTTPServer")
-	engine := setupEngine(workflow, debugMode)
-	return startHTTPServerWithEngine(engine, workflow, workflowPath, devMode, debugMode)
-}
-
 func printRoutes(serverConfig *domain.APIServerConfig) {
 	kdeps_debug.Log("enter: printRoutes")
 	fmt.Fprintln(os.Stdout, "\nRoutes:")

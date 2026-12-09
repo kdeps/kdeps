@@ -91,12 +91,3 @@ func NewLlamafileManager(logger *slog.Logger) (*LlamafileManager, error) {
 	}
 	return &LlamafileManager{logger: logger, modelsDir: dir}, nil
 }
-
-// NewLlamafileManagerWithDir creates a LlamafileManager with a custom cache directory.
-func NewLlamafileManagerWithDir(logger *slog.Logger, dir string) *LlamafileManager {
-	kdeps_debug.Log("enter: NewLlamafileManagerWithDir")
-	if logger == nil {
-		logger = slog.Default()
-	}
-	return &LlamafileManager{logger: logger, modelsDir: dir}
-}

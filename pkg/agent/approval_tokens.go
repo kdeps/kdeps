@@ -173,13 +173,6 @@ func (r *ApprovalTokenRegistry) status(tokenID string) ApprovalTokenStatus {
 	return TokenExpired
 }
 
-// Get returns a token by ID, or nil if not found.
-func (r *ApprovalTokenRegistry) Get(tokenID string) *ApprovalToken {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	return r.tokens[tokenID]
-}
-
 // List returns all tokens, newest first.
 func (r *ApprovalTokenRegistry) List() []*ApprovalToken {
 	r.mu.RLock()
@@ -188,20 +181,6 @@ func (r *ApprovalTokenRegistry) List() []*ApprovalToken {
 	result := make([]*ApprovalToken, 0, len(r.tokens))
 	for _, t := range r.tokens {
 		result = append(result, t)
-	}
-	return result
-}
-
-// ListByStatus returns tokens filtered by status.
-func (r *ApprovalTokenRegistry) ListByStatus(status ApprovalTokenStatus) []*ApprovalToken {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-
-	var result []*ApprovalToken
-	for _, t := range r.tokens {
-		if t.Status == status {
-			result = append(result, t)
-		}
 	}
 	return result
 }

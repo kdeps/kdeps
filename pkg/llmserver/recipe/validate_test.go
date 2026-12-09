@@ -84,15 +84,3 @@ func TestValidateAuthRequiresEnv(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
-
-func TestClientBaseURL(t *testing.T) {
-	r := validRecipe()
-	got := ClientBaseURL("http://host:8000", r)
-	if got != "http://host:8000/v1" {
-		t.Fatalf("got %q", got)
-	}
-	got = ClientBaseURL("http://host:8000/", r)
-	if got != "http://host:8000/v1" {
-		t.Fatalf("got %q", got)
-	}
-}

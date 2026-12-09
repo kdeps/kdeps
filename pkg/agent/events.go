@@ -689,23 +689,6 @@ func autoCompactThresholdForCtxWindow(ctxWindow int) int {
 	return autoCompactTokens()
 }
 
-// SetEventEnabled persists an event's enabled/disabled state to
-// ~/.kdeps/events/<name>.yaml and reloads the in-process registry immediately, so
-// the change takes effect without a restart. Errors if name isn't a
-// registered event -- there's nothing to toggle otherwise.
-func SetEventEnabled(name string, enabled bool) error {
-	e, ok := EventByName(name)
-	if !ok {
-		return fmt.Errorf("events: unknown event %q", name)
-	}
-	e.Disabled = !enabled
-	if err := writeUserEvents([]Event{e}); err != nil {
-		return err
-	}
-	initEvents()
-	return nil
-}
-
 // briefLimit is a failure-brief limit from its event's items, or 0 (the
 // default) when the event is off or unset.
 func briefLimit(name string) int {

@@ -65,15 +65,6 @@ func NewParser(schemaValidator SchemaValidator, exprParser ExpressionParser) *Pa
 	}
 }
 
-// NewParserForTesting creates a new YAML parser with testing access.
-func NewParserForTesting(schemaValidator SchemaValidator, exprParser ExpressionParser) *Parser {
-	kdeps_debug.Log("enter: NewParserForTesting")
-	return &Parser{
-		schemaValidator: schemaValidator,
-		exprParser:      exprParser,
-	}
-}
-
 // Cleanup removes any temporary directories created during agency agent
 // discovery (e.g. extracted .kdeps packages).  It is safe to call multiple times.
 func (p *Parser) Cleanup() {
@@ -82,18 +73,6 @@ func (p *Parser) Cleanup() {
 		_ = os.RemoveAll(dir)
 	}
 	p.tempDirs = nil
-}
-
-// GetSchemaValidatorForTesting returns the schema validator for testing.
-func (p *Parser) GetSchemaValidatorForTesting() SchemaValidator {
-	kdeps_debug.Log("enter: GetSchemaValidatorForTesting")
-	return p.schemaValidator
-}
-
-// GetExpressionParserForTesting returns the expression parser for testing.
-func (p *Parser) GetExpressionParserForTesting() ExpressionParser {
-	kdeps_debug.Log("enter: GetExpressionParserForTesting")
-	return p.exprParser
 }
 
 // parseManifest reads, preprocesses, schema-validates, and unmarshals a YAML

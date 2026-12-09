@@ -23,7 +23,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -149,14 +148,4 @@ func PresetByName(name string) (Preset, bool) {
 		return Preset{}, false
 	}
 	return *p, true
-}
-
-// PresetNames lists every registered preset name, sorted.
-func PresetNames() []string {
-	names := make([]string, 0, len(presetRegistry))
-	for name := range presetRegistry {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	return names
 }

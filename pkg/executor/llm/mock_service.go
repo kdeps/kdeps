@@ -33,14 +33,6 @@ type MockModelService struct {
 	logger            *slog.Logger
 }
 
-// NewMockModelService creates a new mock model service.
-func NewMockModelService() *MockModelService {
-	kdeps_debug.Log("enter: NewMockModelService")
-	return &MockModelService{
-		logger: slog.Default(),
-	}
-}
-
 // DownloadModel mocks the download model operation.
 func (m *MockModelService) DownloadModel(_ context.Context, backend, model string) error {
 	kdeps_debug.Log("enter: DownloadModel")

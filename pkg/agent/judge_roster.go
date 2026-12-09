@@ -167,11 +167,3 @@ func (l *Loop) reportJudgeRoster(w io.Writer, roster []domain.Judge) {
 		fmt.Fprintf(pw, "  - %s: %s\n", j.Name, j.Criteria)
 	}
 }
-
-// LastAutoRoster returns the most recent auto-generated judge panel, or nil.
-func (l *Loop) LastAutoRoster() []domain.Judge {
-	if l == nil {
-		return nil
-	}
-	return l.lastAutoRoster
-}
