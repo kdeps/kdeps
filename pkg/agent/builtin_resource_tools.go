@@ -23,7 +23,6 @@ import (
 	"github.com/spf13/afero"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
-	execEmbedding "github.com/kdeps/kdeps/v3/pkg/executor/embedding"
 	_ "github.com/kdeps/kdeps/v3/pkg/executor/http" // wires http_request; that package imports pkg/api
 	kdepstools "github.com/kdeps/kdeps/v3/pkg/tools"
 )
@@ -86,17 +85,6 @@ func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 func registerEmbeddingTools(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "embedding_search", api.EmbeddingSearch)
 	registerAPITool(ctx, reg, "embedding_vectorize", api.EmbeddingVectorize)
-}
-
-// makeEmbeddingExecute builds an Execute closure for embedding tools.
-func makeEmbeddingExecute(
-	ctx context.Context,
-	exec *execEmbedding.Executor,
-	op string,
-) func(map[string]any) (string, error) {
-	return func(args map[string]any) (string, error) {
-		return api.RunEmbedding(ctx, exec, op, args)
-	}
 }
 
 // finishSearchLocal adds match_id fields and, for a single folder, memory hits.

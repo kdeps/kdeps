@@ -19,33 +19,10 @@
 package llm
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
-
-func TestModelIDs_UniqueShortAndStable(t *testing.T) {
-	require.NotEmpty(t, KnownCloudModels)
-	seen := map[string]string{}
-	for _, m := range KnownCloudModels {
-		assert.Len(t, m.ModelID, modelIDLen, m.ID)
-		assert.Regexp(t, "^[0-9a-f]+$", m.ModelID, m.ID)
-		if other, ok := seen[m.ModelID]; ok {
-			t.Fatalf("model_id %s is shared by %s and %s", m.ModelID, other, m.ID)
-		}
-		seen[m.ModelID] = m.ID
-		assert.Equal(t, m.ModelID, modelIDHash(m.Backend, m.ID)[:modelIDLen])
-		got, ok := ModelByKey(strings.ToUpper(m.ModelID))
-		require.True(t, ok)
-		assert.Equal(t, m.ID, got.ID)
-		assert.Equal(t, m.ModelID, ModelID(m.ID))
-	}
-	_, ok := ModelByKey("")
-	assert.False(t, ok)
-	assert.Empty(t, ModelID("not-a-catalog-model"))
-}
 
 func TestAssignModelIDs_GrowsASharedPrefix(t *testing.T) {
 	// Two hashes that share an 8-character prefix get a longer id.

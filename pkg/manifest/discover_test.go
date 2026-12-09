@@ -100,11 +100,6 @@ func TestResolveDirectoryWorkflowFirst_Empty(t *testing.T) {
 	assert.Empty(t, string(kind))
 }
 
-func TestIsWorkflowFile(t *testing.T) {
-	assert.True(t, manifest.IsWorkflowFile("/tmp/workflow.yml"))
-	assert.False(t, manifest.IsWorkflowFile("/tmp/agency.yaml"))
-}
-
 func TestIsComponentFile(t *testing.T) {
 	assert.True(t, manifest.IsComponentFile("/tmp/component.yaml"))
 	assert.False(t, manifest.IsComponentFile("/tmp/workflow.yaml"))

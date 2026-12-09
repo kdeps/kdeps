@@ -195,13 +195,6 @@ func isFileEntry(hdr *tar.Header, opts Options) bool {
 	return !hdr.FileInfo().IsDir()
 }
 
-// WriteEntry writes a single regular file tar entry to targetPath.
-func WriteEntry(tr *tar.Reader, hdr *tar.Header, targetPath string, opts Options) error {
-	opts = opts.withDefaults()
-	_, err := writeEntry(tr, hdr, targetPath, opts, opts.Hooks.withDefaults())
-	return err
-}
-
 func writeEntry(tr *tar.Reader, hdr *tar.Header, targetPath string, opts Options, hooks Hooks) (int64, error) {
 	if hdr.Size > opts.MaxFileSize {
 		return 0, fmt.Errorf(

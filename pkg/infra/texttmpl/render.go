@@ -21,7 +21,6 @@ package texttmpl
 
 import (
 	"bytes"
-	"io"
 	"text/template"
 )
 
@@ -46,13 +45,4 @@ func Render(name, src string, data any) (string, error) {
 		return "", err
 	}
 	return ExecuteTemplate(tmpl, data)
-}
-
-// RenderTo parses and executes a named template, writing output to w.
-func RenderTo(w io.Writer, name, src string, data any) error {
-	tmpl, err := Parse(name, src)
-	if err != nil {
-		return err
-	}
-	return tmpl.Execute(w, data)
 }

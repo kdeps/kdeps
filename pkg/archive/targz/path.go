@@ -50,12 +50,6 @@ func hasDotDotEscape(cleanName string) bool {
 		strings.HasPrefix(cleanName, ".."+string(os.PathSeparator))
 }
 
-// SafeJoin joins name under destDir, rejecting paths that escape destDir.
-func SafeJoin(destDir, name string) (string, error) {
-	kdeps_debug.Log("enter: SafeJoin")
-	return safeJoin(destDir, name, defaultHooks())
-}
-
 func safeJoin(destDir, name string, hooks Hooks) (string, error) {
 	// filepath.Clean normalizes separators and removes ".." segments for the guard check.
 	cleanName := filepath.Clean(name)

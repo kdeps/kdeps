@@ -53,9 +53,3 @@ func (e *Executor) shouldTreatAsLiteral(value string) bool {
 	kdeps_debug.Log("enter: shouldTreatAsLiteral")
 	return executor.ShouldTreatPathAsLiteral(value)
 }
-
-// buildEnvironment builds evaluation environment from context.
-func (e *Executor) buildEnvironment(ctx *executor.ExecutionContext) map[string]interface{} {
-	kdeps_debug.Log("enter: buildEnvironment")
-	return executor.BuildLLMSubExecutorEnv(ctx)
-}

@@ -38,11 +38,3 @@ func BuildRequestSubExecutorEnv(ctx *ExecutionContext) map[string]interface{} {
 func BuildLLMSubExecutorEnv(ctx *ExecutionContext) map[string]interface{} {
 	return BuildEvalEnv(ctx, EvalEnvLLM)
 }
-
-// BuildSubExecutorEnv builds the evaluation environment shared by resource executors.
-func BuildSubExecutorEnv(ctx *ExecutionContext, opts SubExecutorEnvOptions) map[string]interface{} {
-	if opts.IncludeInput || opts.IncludeItem {
-		return BuildEvalEnv(ctx, EvalEnvRequest)
-	}
-	return BuildEvalEnv(ctx, EvalEnvBasic)
-}

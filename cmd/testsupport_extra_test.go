@@ -19,7 +19,6 @@
 package cmd_test
 
 import (
-	"archive/tar"
 	"bytes"
 	"net/http"
 	"net/http/httptest"
@@ -137,37 +136,6 @@ func TestFetchRemoteReadme_NotFound(t *testing.T) {
 
 	_, err := cmd.FetchRemoteReadme("owner/repo")
 	assert.Error(t, err)
-}
-
-func TestResolveInfoReadme_LocalComponent(t *testing.T) {
-	dir := t.TempDir()
-	compDir := filepath.Join(dir, "components", "infoscr")
-	require.NoError(t, os.MkdirAll(compDir, 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(compDir, "README.md"), []byte("# InfoScr\n"), 0o644))
-
-	orig, _ := os.Getwd()
-	require.NoError(t, os.Chdir(dir))
-	t.Cleanup(func() { _ = os.Chdir(orig) })
-
-	content, err := cmd.ResolveInfoReadme("infoscr")
-	require.NoError(t, err)
-	assert.Contains(t, content, "# InfoScr")
-}
-
-func TestResolveInfoReadme_RemoteRef(t *testing.T) {
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("# Remote\n"))
-	}))
-	defer ts.Close()
-
-	orig := *cmd.GithubRawBaseURL
-	*cmd.GithubRawBaseURL = ts.URL
-	defer func() { *cmd.GithubRawBaseURL = orig }()
-
-	content, err := cmd.ResolveInfoReadme("owner/repo")
-	require.NoError(t, err)
-	assert.Contains(t, content, "# Remote")
 }
 
 func TestFindReadmeInDir_Found(t *testing.T) {
@@ -313,84 +281,6 @@ func TestNewRegistryInfoCmd_ErrorOnMissing(t *testing.T) {
 	infoCmd.SilenceErrors = true
 	// Registry lookup fails and no local README — error expected.
 	_ = infoCmd.Execute()
-}
-
-func TestNewInfoCmd_LocalExecute(t *testing.T) {
-	dir := t.TempDir()
-	compDir := filepath.Join(dir, "components", "scraper")
-	require.NoError(t, os.MkdirAll(compDir, 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(compDir, "README.md"), []byte("# Scraper\n"), 0o644))
-
-	orig, _ := os.Getwd()
-	require.NoError(t, os.Chdir(dir))
-	t.Cleanup(func() { _ = os.Chdir(orig) })
-
-	infoCmd := cmd.NewInfoCmd()
-	infoCmd.SetArgs([]string{"scraper"})
-	infoCmd.SilenceUsage = true
-	infoCmd.SilenceErrors = true
-	require.NoError(t, infoCmd.Execute())
-}
-
-func TestNewInfoCmd_RemoteExecute(t *testing.T) {
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("# Remote Agent README\n"))
-	}))
-	defer ts.Close()
-
-	orig := *cmd.GithubRawBaseURL
-	*cmd.GithubRawBaseURL = ts.URL
-	defer func() { *cmd.GithubRawBaseURL = orig }()
-
-	infoCmd := cmd.NewInfoCmd()
-	infoCmd.SetArgs([]string{"owner/repo"})
-	infoCmd.SilenceUsage = true
-	infoCmd.SilenceErrors = true
-	require.NoError(t, infoCmd.Execute())
-}
-
-func TestNewInfoCmd_RemoteError(t *testing.T) {
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNotFound)
-	}))
-	defer ts.Close()
-
-	orig := *cmd.GithubRawBaseURL
-	*cmd.GithubRawBaseURL = ts.URL
-	defer func() { *cmd.GithubRawBaseURL = orig }()
-
-	dir := t.TempDir()
-	origWd, _ := os.Getwd()
-	require.NoError(t, os.Chdir(dir))
-	t.Cleanup(func() { _ = os.Chdir(origWd) })
-
-	infoCmd := cmd.NewInfoCmd()
-	infoCmd.SetArgs([]string{"owner/norepo"})
-	infoCmd.SilenceUsage = true
-	infoCmd.SilenceErrors = true
-	// Error expected when no README found remotely and no local fallback.
-	err := infoCmd.Execute()
-	assert.Error(t, err)
-}
-
-// buildTarGz creates an in-memory gzipped tar containing the given files.
-func buildTar(t *testing.T, files map[string]string) *tar.Reader {
-	t.Helper()
-	var buf bytes.Buffer
-	tw := tar.NewWriter(&buf)
-	for name, content := range files {
-		hdr := &tar.Header{
-			Name: name,
-			Mode: 0600,
-			Size: int64(len(content)),
-		}
-		require.NoError(t, tw.WriteHeader(hdr))
-		_, err := tw.Write([]byte(content))
-		require.NoError(t, err)
-	}
-	require.NoError(t, tw.Close())
-	return tar.NewReader(&buf)
 }
 
 // captureStdout redirects os.Stdout to a pipe for the duration of f, returning

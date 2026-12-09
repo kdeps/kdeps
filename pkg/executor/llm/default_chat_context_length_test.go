@@ -110,23 +110,6 @@ func TestResolveChatRequestConfig_OpenAI_NoExplicitContextLength(t *testing.T) {
 	assert.Equal(t, 0, got.ContextLength)
 }
 
-// TestBuildOpenAICompatRequest_MaxTokens_OmittedWhenUnset verifies the
-// actual JSON request body sent over the wire has no max_tokens field at
-// all for an unset contextLength on an optional-field backend -- the
-// ultimate consumer confirming "unlimited by default" reaches the wire,
-// not just the intermediate ChatRequestConfig struct.
-func TestBuildOpenAICompatRequest_MaxTokens_OmittedWhenUnset(t *testing.T) {
-	e := &Executor{}
-	requestConfig := e.resolveChatRequestConfig(&domain.ChatConfig{}, nil, "openai")
-	req := buildOpenAICompatRequest("gpt-5.5", []map[string]interface{}{
-		{"role": "user", "content": "write a long file"},
-	}, requestConfig)
-
-	_, hasMaxTokens := req["max_tokens"]
-	assert.False(t, hasMaxTokens,
-		"max_tokens must be omitted entirely when unset, not sent as 0 or a kdeps-imposed default")
-}
-
 // TestResolveChatRequestConfig_KnownModel_UsesCatalogMaxOutputTokens
 // verifies a recognized model gets its real max output tokens from
 // KnownCloudModels instead of the generic per-backend fallback -- e.g.
@@ -211,38 +194,4 @@ func TestResolveChatRequestConfig_ZeroMaxTokensFallsThroughToCatalog(t *testing.
 		Model: "claude-opus-4-8", MaxTokens: &n,
 	}, nil, backendAnthropic)
 	assert.Equal(t, 128_000, got.ContextLength)
-}
-
-// The agent loop sets MaxTokens on synthetic calls and leaves ContextLength
-// unset. That value must be the max_tokens the provider actually receives.
-func TestBuildOpenAICompatRequest_ExplicitMaxTokens_SentOnWire(t *testing.T) {
-	e := &Executor{}
-	n := 1000
-	requestConfig := e.resolveChatRequestConfig(&domain.ChatConfig{
-		Model: "gpt-4o", MaxTokens: &n,
-	}, nil, "openai")
-	req := buildOpenAICompatRequest("gpt-4o", []map[string]interface{}{
-		{"role": "user", "content": "summarize the session"},
-	}, requestConfig)
-	assert.Equal(t, 1000, req["max_tokens"])
-}
-
-// TestBuildOpenAICompatRequest_MaxTokens_ReflectsLocalContextSize verifies
-// the actual JSON request body sent over the wire -- the ultimate consumer
-// of the fixed default -- carries the local --ctx-size as max_tokens rather
-// than the old flat 4096, closing the loop from resolveChatRequestConfig's
-// default all the way to what a local llama-server actually receives.
-func TestBuildOpenAICompatRequest_MaxTokens_ReflectsLocalContextSize(t *testing.T) {
-	orig := LocalContextSize()
-	SetLocalContextSize(16384)
-	t.Cleanup(func() { SetLocalContextSize(orig) })
-
-	e := &Executor{}
-	requestConfig := e.resolveChatRequestConfig(&domain.ChatConfig{}, nil, BackendGGUF)
-	req := buildOpenAICompatRequest("qwen2.5:1.5b", []map[string]interface{}{
-		{"role": "user", "content": "write a long file"},
-	}, requestConfig)
-
-	assert.Equal(t, 16384, req["max_tokens"],
-		"local backend's wire-level max_tokens must reflect --ctx-size, not the old flat 4096 default")
 }

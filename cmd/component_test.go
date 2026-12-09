@@ -247,57 +247,6 @@ func TestRegistryList_ReadDirError(t *testing.T) {
 	require.NoError(t, c.Execute())
 }
 
-func TestCmdExtractTarEntry_SkipsDot(t *testing.T) {
-	tr := tar.NewReader(strings.NewReader(""))
-	err := cmd.CmdExtractTarEntry(tr, &tar.Header{
-		Name:     ".",
-		Typeflag: tar.TypeDir,
-	}, t.TempDir())
-	require.NoError(t, err)
-}
-
-func TestCmdExtractTarEntry_SkipsDotDot(t *testing.T) {
-	tr := tar.NewReader(strings.NewReader(""))
-	err := cmd.CmdExtractTarEntry(tr, &tar.Header{
-		Name:     "../etc/passwd",
-		Typeflag: tar.TypeReg,
-	}, t.TempDir())
-	require.NoError(t, err)
-}
-
-func TestCmdExtractTarEntry_DirCreateError(t *testing.T) {
-	destDir := t.TempDir()
-	// Create a file where the directory should be created
-	targetName := "conflict"
-	require.NoError(t, os.WriteFile(filepath.Join(destDir, targetName), []byte("block"), 0644))
-
-	header := &tar.Header{
-		Name:     targetName,
-		Typeflag: tar.TypeDir,
-	}
-	tr := tar.NewReader(strings.NewReader(""))
-	err := cmd.CmdExtractTarEntry(tr, header, destDir)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "mkdir")
-}
-
-func TestCmdExtractTarEntry_FileCreateError(t *testing.T) {
-	destDir := t.TempDir()
-	// Create a directory where the file should be created
-	targetName := "myfile"
-	require.NoError(t, os.MkdirAll(filepath.Join(destDir, targetName), 0755))
-
-	header := &tar.Header{
-		Name:     targetName,
-		Typeflag: tar.TypeReg,
-		Size:     5,
-	}
-	tr := tar.NewReader(strings.NewReader("hello"))
-	err := cmd.CmdExtractTarEntry(tr, header, destDir)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "create")
-}
-
 func TestCmdExtractTarGz_DirAndFile(t *testing.T) {
 	tmpDir := t.TempDir()
 	// Create a valid tar.gz with a dir and a file

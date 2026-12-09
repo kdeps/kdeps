@@ -297,20 +297,6 @@ func readCallBody(args map[string]any) map[string]any {
 	return body
 }
 
-func readFileViewArgs(path string, args map[string]any) map[string]any {
-	out := map[string]any{toolParamFilePath: path}
-	if args == nil {
-		return out
-	}
-	if v, ok := args["offset"]; ok {
-		out["offset"] = v
-	}
-	if v, ok := args["limit"]; ok {
-		out["limit"] = v
-	}
-	return out
-}
-
 func indexReadFile(path string) {
 	indexInBackground(func() { execSearch.NewExecutor().IndexFile(path) })
 }
@@ -654,24 +640,6 @@ func registerBashJobList(ctx context.Context, reg *kdepstools.Registry) {
 
 func registerBashJobWait(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "bash_job_wait", api.BashJobWait)
-}
-
-// validateWorkspaceBoundary checks that path stays within KDEPS_WORKSPACE_ROOT when set.
-// Returns nil when no workspace root is configured (opt-in enforcement), and
-// when the path is inside ~/.kdeps or /tmp (the process temp directory on
-// Windows). This is a hard, non-interactive check used as defense-in-depth
-// wherever a tool's Execute runs without dispatch context (workflow mode,
-// direct calls, tests); see checkPathBoundary for the interactive,
-// cwd-defaulted version used on the real streaming dispatch path.
-func validateWorkspaceBoundary(path string) error {
-	root := os.Getenv("KDEPS_WORKSPACE_ROOT")
-	if root == "" {
-		return nil
-	}
-	if api.PathWithinRoot(path, root) || api.PathAutoApproved(path) {
-		return nil
-	}
-	return fmt.Errorf("path %s escapes workspace root %s", path, root)
 }
 
 // registerMemoryTools registers LLM-callable tools for persistent memory.

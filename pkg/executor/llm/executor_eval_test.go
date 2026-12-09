@@ -49,18 +49,6 @@ func TestShouldTreatAsLiteral_SlashNoExtOrSep(t *testing.T) {
 	assert.False(t, e.shouldTreatAsLiteral("justword"))
 }
 
-func TestBuildEnvironment_ReturnsNonNilMap(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	e := NewExecutor("")
-	ctx, err := executor.NewExecutionContext(
-		t.Context(),
-		&domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "test"}},
-	)
-	require.NoError(t, err)
-	env := e.buildEnvironment(ctx)
-	assert.NotNil(t, env)
-}
-
 func TestBuildScenarioMessages_SystemAndUser(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	e := NewExecutor("")

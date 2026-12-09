@@ -19,31 +19,12 @@
 package cmd
 
 import (
-	"archive/tar"
 	"fmt"
-	"io"
-	"os"
-	"path/filepath"
 	"strings"
-
-	"github.com/spf13/cobra"
 
 	"github.com/kdeps/kdeps/v3/pkg/archive/targz"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
-
-// safeArchiveTarget returns the absolute target path for a tar entry.
-// Returns ("", false, nil) for entries that should be skipped, or an error
-// if the path cannot be resolved safely.
-//
-//nolint:unparam // callers only inspect the ok and error returns
-func safeArchiveTarget(absDest, entryName string) (string, bool, error) {
-	target, skip, err := targz.ResolveTarget(absDest, entryName, registryExtractOpts())
-	if skip {
-		return "", false, nil
-	}
-	return target, true, err
-}
 
 func registryExtractOpts() targz.Options {
 	opts := targz.RegistryOptions()
@@ -80,49 +61,4 @@ func mapRegistryExtractError(err error) error {
 	default:
 		return err
 	}
-}
-
-func extractRegularFile(absTarget string, hdr *tar.Header, tr *tar.Reader) error {
-	if hdr.Size > maxExtractFileSize {
-		return fmt.Errorf(
-			"archive entry %q exceeds maximum allowed size of %d bytes",
-			hdr.Name,
-			maxExtractFileSize,
-		)
-	}
-	return targz.WriteEntry(tr, hdr, absTarget, registryExtractOpts())
-}
-
-func extractFile(target string, r io.Reader) (retErr error) {
-	kdeps_debug.Log("enter: extractFile")
-	if mkdirErr := os.MkdirAll(filepath.Dir(target), registryInstallDirPerm); mkdirErr != nil {
-		return fmt.Errorf("mkdir parent %s: %w", filepath.Dir(target), mkdirErr)
-	}
-	out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, registryInstallFilePerm)
-	if err != nil {
-		return fmt.Errorf("create file %s: %w", target, err)
-	}
-	defer func() {
-		if closeErr := extractFileCloseFunc(out); closeErr != nil && retErr == nil {
-			retErr = fmt.Errorf("close file %s: %w", target, closeErr)
-		}
-	}()
-	n, copyErr := extractFileIOCopyFunc(out, io.LimitReader(r, maxExtractFileSize))
-	if copyErr != nil {
-		return fmt.Errorf("write file %s: %w", target, copyErr)
-	}
-	if n >= maxExtractFileSize {
-		return fmt.Errorf(
-			"archive entry %q exceeds maximum allowed size of %d bytes",
-			target,
-			maxExtractFileSize,
-		)
-	}
-	return nil
-}
-
-// DoRegistryInstall is an exported wrapper for doRegistryInstall, for use in
-// integration and external tests.
-func DoRegistryInstall(cmd *cobra.Command, pkg string) error {
-	return doRegistryInstall(cmd, pkg)
 }

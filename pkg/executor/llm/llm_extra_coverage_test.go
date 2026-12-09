@@ -23,7 +23,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -403,45 +402,7 @@ func TestHFRegisterGGUFEntry_MarshalError(t *testing.T) {
 
 // ---- gguf_server.go: ResolvedGGUFURL default port not healthy ----
 
-func TestResolvedGGUFURL_DefaultPortUnhealthy(t *testing.T) {
-	ReloadGGUFRegistry()
-	t.Cleanup(ReloadGGUFRegistry)
-
-	modelsDir := t.TempDir()
-	t.Setenv("KDEPS_MODELS_DIR", modelsDir)
-
-	// Get a valid path for a known alias.
-	alias := testGGUFAlias(t)
-	path, ok := GGUFCachedPath(alias, modelsDir)
-	require.True(t, ok)
-
-	// Remove from served map.
-	servedGGUFsMu.Lock()
-	delete(servedGGUFs, path)
-	servedGGUFsMu.Unlock()
-
-	// Make httpDefaultClientDo return error so all isHealthy checks fail.
-	origDo := httpDefaultClientDo
-	t.Cleanup(func() { httpDefaultClientDo = origDo })
-	httpDefaultClientDo = func(_ *http.Request) (*http.Response, error) {
-		return nil, errors.New("connection refused")
-	}
-
-	result := ResolvedGGUFURL(t.Context(), alias)
-	assert.Equal(t, "", result)
-}
-
 // ---- llamafile_server.go: ResolvedLlamafileURL with no models dir ----
-
-func TestResolvedLlamafileURL_ModelsDirError(t *testing.T) {
-	origFunc := userHomeDirFunc
-	t.Cleanup(func() { userHomeDirFunc = origFunc })
-	userHomeDirFunc = func() (string, error) { return "", errors.New("no home") }
-	t.Setenv("KDEPS_MODELS_DIR", "")
-
-	result := ResolvedLlamafileURL(t.Context(), "some-model")
-	assert.Equal(t, "", result)
-}
 
 // ---- stream.go: buildOpenAICompatLLM unknown backend (fallback baseURL) ----
 

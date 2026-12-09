@@ -52,18 +52,6 @@ func harnessText(name string) string {
 	return ""
 }
 
-// HarnessEnabled reports whether a registered harness section is active. An
-// unregistered name fails open (true) -- a missing/corrupt registry entry
-// should never silently disable behavior; only an explicit "disabled: true"
-// does.
-func HarnessEnabled(name string) bool {
-	e, ok := harnessRegistry[strings.ToLower(strings.TrimSpace(name))]
-	if !ok {
-		return true
-	}
-	return !e.disabled
-}
-
 // harnessReminderNames returns the sorted names of every harness section
 // currently forced as a reminder -- used to
 // build the combined reminder block (appendHarnessReminders) and the REPL

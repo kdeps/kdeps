@@ -1467,26 +1467,6 @@ func TestStoreToolArguments_CtxSetError(t *testing.T) {
 	assert.Contains(t, storeErr.Error(), "failed to store tool argument")
 }
 
-func TestBuildEnvironment_WithRequest(t *testing.T) {
-	t.Parallel()
-	e := NewExecutor("")
-	ctx := &executor.ExecutionContext{
-		Request: &executor.RequestContext{
-			Method:  "POST",
-			Path:    "/chat",
-			Headers: map[string]string{"Content-Type": "application/json"},
-			Query:   map[string]string{"q": "hello"},
-			Body:    map[string]interface{}{"text": "hello"},
-		},
-	}
-	env := e.buildEnvironment(ctx)
-	req, ok := env["request"].(map[string]interface{})
-	require.True(t, ok)
-	assert.Equal(t, "POST", req["method"])
-	assert.Equal(t, "/chat", req["path"])
-	assert.Equal(t, map[string]interface{}{"text": "hello"}, req["body"])
-}
-
 func TestFindUploadedFile_UnmatchedName(t *testing.T) {
 	t.Parallel()
 	e := NewExecutor("")

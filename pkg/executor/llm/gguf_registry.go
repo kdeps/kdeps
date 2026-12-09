@@ -174,12 +174,6 @@ func ListGGUFMappings() []GGUFEntry {
 	return ggufRegistryData.GGUFs
 }
 
-// GGUFRegistryVersion is the version of the GGUF registry asset in use.
-func GGUFRegistryVersion() string {
-	ensureGGUFRegistryLoaded()
-	return ggufRegistryData.Version
-}
-
 func ReloadGGUFRegistry() {
 	ggufRegistryLoaded = false
 	ensureGGUFRegistryLoaded()

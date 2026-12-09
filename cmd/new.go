@@ -242,9 +242,3 @@ func buildNewTemplateData(agentName string) templates.TemplateData {
 		Features:    make(map[string]bool),
 	}
 }
-
-// PrintSuccessMessage prints the success message for a new workflow.
-func PrintSuccessMessage(w io.Writer, _, dir string) {
-	kdeps_debug.Log("enter: PrintSuccessMessage")
-	printCreated(w, dir, kindWorkflow)
-}

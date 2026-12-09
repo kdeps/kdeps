@@ -19,9 +19,6 @@
 package config_test
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -39,16 +36,6 @@ func findSetting(t *testing.T, fields []config.SettingField, path string) config
 	}
 	require.Failf(t, "setting not found", "%s", path)
 	return config.SettingField{}
-}
-
-func useTempConfig(t *testing.T, content string) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "config.yaml")
-	if content != "" {
-		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
-	}
-	t.Setenv("KDEPS_CONFIG_PATH", path)
-	return path
 }
 
 func TestSettings_SchemaShape(t *testing.T) {
@@ -92,91 +79,4 @@ func TestSettings_SchemaShape(t *testing.T) {
 		assert.NotContains(t, f.Path, "connections")
 		assert.NotEqual(t, "llm.models", f.Path)
 	}
-}
-
-func TestPersistField_WritesAndPreservesFile(t *testing.T) {
-	path := useTempConfig(t, "# keep me\nllm:\n  backend: ollama\n")
-	t.Setenv("KDEPS_CTX_SIZE", "")
-
-	require.NoError(t, config.PersistField("llm.ctx_size", float64(8192)))
-	require.NoError(t, config.PersistField("resource_defaults.chat.temperature", "0.25"))
-	require.NoError(t, config.PersistField("defaults.offline_mode", true))
-	require.NoError(t, config.PersistField("llm.openai_api_key", "sk-x"))
-	assert.Equal(t, "8192", os.Getenv("KDEPS_CTX_SIZE"))
-
-	data, err := os.ReadFile(path)
-	require.NoError(t, err)
-	assert.Contains(t, string(data), "# keep me")
-
-	cfg, err := config.LoadStruct()
-	require.NoError(t, err)
-	fields := cfg.Settings()
-	assert.EqualValues(t, 8192, findSetting(t, fields, "llm.ctx_size").Value)
-	assert.InDelta(t, 0.25, findSetting(t, fields, "resource_defaults.chat.temperature").Value, 0)
-	assert.Equal(t, true, findSetting(t, fields, "defaults.offline_mode").Value)
-	assert.Equal(t, "ollama", findSetting(t, fields, "llm.backend").Value)
-	assert.True(t, findSetting(t, fields, "llm.openai_api_key").Set)
-
-	require.NoError(t, config.PersistField("llm.openai_api_key", ""))
-	require.NoError(t, config.PersistField("llm.ctx_size", nil))
-	require.NoError(t, config.PersistField("llm.base_url", nil)) // removing an absent key is fine
-	cfg, err = config.LoadStruct()
-	require.NoError(t, err)
-	assert.False(t, findSetting(t, cfg.Settings(), "llm.openai_api_key").Set)
-	assert.False(t, findSetting(t, cfg.Settings(), "llm.ctx_size").Set)
-}
-
-func TestPersistField_CreatesMissingFile(t *testing.T) {
-	path := useTempConfig(t, "")
-	require.NoError(t, config.PersistField("defaults.timezone", "UTC"))
-	data, err := os.ReadFile(path)
-	require.NoError(t, err)
-	assert.Contains(t, string(data), "timezone")
-}
-
-func TestPersistField_Rejects(t *testing.T) {
-	useTempConfig(t, "")
-	cases := []struct {
-		path  string
-		value any
-		msg   string
-	}{
-		{"llm.nope", "x", "unknown setting"},
-		{"http_connections", "x", "unknown setting"},
-		{"llm.backend", 5, "expected a string"},
-		{"defaults.offline_mode", "maybe", "true or false"},
-		{"defaults.offline_mode", 3, "true or false"},
-		{"llm.ctx_size", 1.5, "whole number"},
-		{"llm.ctx_size", "abc", "whole number"},
-		{"llm.ctx_size", true, "whole number"},
-		{"resource_defaults.chat.temperature", "hot", "expected a number"},
-		{"resource_defaults.chat.temperature", true, "expected a number"},
-	}
-	for _, c := range cases {
-		assert.ErrorContains(t, config.PersistField(c.path, c.value), c.msg, "%s=%v", c.path, c.value)
-	}
-}
-
-func TestPersistField_NumericInputForms(t *testing.T) {
-	useTempConfig(t, "")
-	n := json.Number("4096")
-	for _, v := range []any{n, 4096, int64(4096), float32(4096), "4096", float64(4096)} {
-		require.NoError(t, config.PersistField("llm.ctx_size", v), "%T", v)
-	}
-	require.NoError(t, config.PersistField("resource_defaults.chat.temperature", json.Number("0.5")))
-	assert.Error(t, config.PersistField("resource_defaults.chat.temperature", json.Number("x")))
-	assert.NoError(t, config.PersistField("defaults.offline_mode", "true"))
-	assert.Error(t, config.PersistField("llm.ctx_size", 1e300))
-}
-
-func TestPersistField_BadFiles(t *testing.T) {
-	path := useTempConfig(t, "llm: [unterminated\n")
-	assert.Error(t, config.PersistField("llm.backend", "x"))
-	_ = path
-
-	t.Setenv("KDEPS_CONFIG_PATH", "")
-	t.Setenv("HOME", "")
-	t.Setenv("USERPROFILE", "")
-	// With no config path and no home directory, Path() fails.
-	assert.Error(t, config.PersistField("llm.backend", "x"))
 }

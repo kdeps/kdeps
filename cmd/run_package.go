@@ -19,7 +19,6 @@
 package cmd
 
 import (
-	"archive/tar"
 	"fmt"
 	"strings"
 
@@ -57,44 +56,6 @@ func mapRunPackageExtractError(packagePath string, err error) error {
 	default:
 		return err
 	}
-}
-
-// ExtractTarFiles extracts all files from a tar reader to a temporary directory.
-func ExtractTarFiles(tarReader *tar.Reader, tempDir string) error {
-	kdeps_debug.Log("enter: ExtractTarFiles")
-	if err := targz.ExtractTar(tarReader, tempDir, runPackageExtractOpts()); err != nil {
-		return mapRunTarExtractError(err)
-	}
-	return nil
-}
-
-func mapRunTarExtractError(err error) error {
-	msg := err.Error()
-	if strings.Contains(msg, "invalid archive path:") {
-		if i := strings.LastIndex(msg, ": "); i >= 0 {
-			return fmt.Errorf("invalid file path: %s", strings.TrimSpace(msg[i+2:]))
-		}
-	}
-	if strings.Contains(msg, "failed to read tar entry") {
-		return fmt.Errorf("failed to read tar header: %w", err)
-	}
-	return err
-}
-
-// ValidateAndJoinPath validates a file path and joins it with the temp directory.
-func ValidateAndJoinPath(headerName, tempDir string) (string, error) {
-	kdeps_debug.Log("enter: ValidateAndJoinPath")
-	path, err := targz.SafeJoin(tempDir, headerName)
-	if err != nil {
-		return "", fmt.Errorf("invalid file path: %s", headerName)
-	}
-	return path, nil
-}
-
-// ExtractFile extracts a single file from tar reader.
-func ExtractFile(tarReader *tar.Reader, header *tar.Header, targetPath string) error {
-	kdeps_debug.Log("enter: ExtractFile")
-	return targz.WriteEntry(tarReader, header, targetPath, runPackageExtractOpts())
 }
 
 // ExecuteSingleRun executes workflow once and exits.

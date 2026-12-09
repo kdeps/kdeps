@@ -19,7 +19,6 @@
 package texttmpl_test
 
 import (
-	"bytes"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -36,27 +35,10 @@ func TestRender(t *testing.T) {
 	assert.Equal(t, "hello kdeps", out)
 }
 
-func TestRenderTo(t *testing.T) {
-	t.Parallel()
-
-	var buf bytes.Buffer
-	err := texttmpl.RenderTo(&buf, "count", "n={{.N}}", map[string]int{"N": 3})
-	require.NoError(t, err)
-	assert.Equal(t, "n=3", buf.String())
-}
-
 func TestRender_ParseError(t *testing.T) {
 	t.Parallel()
 
 	_, err := texttmpl.Render("bad", "{{ if }}", nil)
-	assert.Error(t, err)
-}
-
-func TestRenderTo_ParseError(t *testing.T) {
-	t.Parallel()
-
-	var buf bytes.Buffer
-	err := texttmpl.RenderTo(&buf, "bad", "{{ if }}", nil)
 	assert.Error(t, err)
 }
 
