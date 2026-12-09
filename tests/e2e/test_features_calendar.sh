@@ -81,13 +81,14 @@ name: Calendar Create
 validations:
   routes: [/calendar/ops]
   methods: [POST]
-calendar:
-  action: create
-  filePath: "${CAL_FILE}"
-  summary: "E2E Test Meeting"
-  start: "2026-04-01T10:00:00Z"
-  end: "2026-04-01T11:00:00Z"
-  description: "Created by E2E test"
+component:
+  name: calendar
+  with:
+    title: "E2E Test Meeting"
+    start: "2026-04-01T10:00:00"
+    end: "2026-04-01T11:00:00"
+    description: "Created by E2E test"
+    outputFile: "${CAL_FILE}"
 apiResponse:
   success: true
   response:
@@ -99,9 +100,8 @@ actionId: calList
 name: Calendar List
 flow:
   requires: [calCreate]
-calendar:
-  action: list
-  filePath: "${CAL_FILE}"
+exec:
+  command: cat "${CAL_FILE}"
 apiResponse:
   success: true
   response:
@@ -156,7 +156,7 @@ else
 fi
 
 # Test 3: ICS file was written/updated after create
-if [ -s "$CAL_FILE" ]; then
+if grep -q "E2E Test Meeting" "$CAL_FILE" 2>/dev/null; then
     test_passed "Calendar - ICS file persisted"
 else
     test_failed "Calendar - ICS file persisted" "File empty or missing: $CAL_FILE"

@@ -121,8 +121,9 @@ EOF
 actionId: healthResource
 name: Health Check
 
-restrictToHttpMethods: [GET]
-restrictToRoutes: [/health]
+validations:
+  methods: [GET]
+  routes: [/health]
 
 apiResponse:
   success: true
@@ -139,8 +140,9 @@ EOF
 actionId: infoResource
 name: Info Endpoint
 
-restrictToHttpMethods: [GET]
-restrictToRoutes: [/info]
+validations:
+  methods: [GET]
+  routes: [/info]
 
 apiResponse:
   success: true
@@ -158,8 +160,9 @@ EOF
 actionId: echoResource
 name: Echo Endpoint
 
-restrictToHttpMethods: [POST]
-restrictToRoutes: [/echo]
+validations:
+  methods: [POST]
+  routes: [/echo]
 
 apiResponse:
   success: true

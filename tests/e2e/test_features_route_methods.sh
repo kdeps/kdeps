@@ -59,8 +59,9 @@ cat > "$RESOURCE_FILE_GET" <<'EOF'
 actionId: getHandler
 name: GET Handler
 
-restrictToHttpMethods: [GET]
-restrictToRoutes: [/api/v1/methods]
+validations:
+  methods: [GET]
+  routes: [/api/v1/methods]
 apiResponse:
   success: true
   response:
@@ -73,8 +74,9 @@ cat > "$RESOURCE_FILE_POST" <<'EOF'
 actionId: postHandler
 name: POST Handler
 
-restrictToHttpMethods: [POST]
-restrictToRoutes: [/api/v1/methods]
+validations:
+  methods: [POST]
+  routes: [/api/v1/methods]
 apiResponse:
   success: true
   response:
@@ -102,11 +104,11 @@ else
 fi
 
 # Test 3: Verify method restrictions are defined
-if grep -q "restrictToHttpMethods.*GET" "$RESOURCE_FILE_GET"; then
+if grep -q "methods: \[GET\]" "$RESOURCE_FILE_GET"; then
     test_passed "Route Methods - GET method restriction defined"
 fi
 
-if grep -q "restrictToHttpMethods.*POST" "$RESOURCE_FILE_POST"; then
+if grep -q "methods: \[POST\]" "$RESOURCE_FILE_POST"; then
     test_passed "Route Methods - POST method restriction defined"
 fi
 

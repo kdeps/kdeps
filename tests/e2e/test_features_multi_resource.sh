@@ -91,8 +91,9 @@ flow:
     - firstStep
     - secondStep
 
-restrictToHttpMethods: [POST]
-restrictToRoutes: [/api/v1/multi]
+validations:
+  methods: [POST]
+  routes: [/api/v1/multi]
 apiResponse:
   success: true
   response:

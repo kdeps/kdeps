@@ -121,6 +121,21 @@ func TestYAMLLayout_Errors(t *testing.T) {
 		"flat requires":    {"requires: [a]\n", "resource.requires moved to resource.flow.requires"},
 		"workflow group":   {"workflow:\n  requires: [a]\n", "resource.workflow is now flow"},
 		"guardrails":       {"guardrails: {}\n", "resource.guardrails is now validations"},
+		"restrictToRoutes": {
+			"restrictToRoutes: [/api/x]\n", "line 1: resource.restrictToRoutes moved to resource.validations.routes",
+		},
+		"restrictToHttpMethods": {
+			"actionId: a\nrestrictToHttpMethods: [GET]\n",
+			"line 2: resource.restrictToHttpMethods moved to resource.validations.methods",
+		},
+		"allowedHeaders": {"allowedHeaders: [X]\n", "resource.allowedHeaders moved to resource.validations.headers"},
+		"allowedParams":  {"allowedParams: [q]\n", "resource.allowedParams moved to resource.validations.params"},
+		"skipCondition":  {"skipCondition: [\"true\"]\n", "resource.skipCondition moved to resource.validations.skip"},
+		"preflightCheck": {
+			"preflightCheck: {}\n", "resource.preflightCheck moved to resource.validations.check and validations.error",
+		},
+		"git executor":          {"git:\n  operation: status\n", "resource.git moved to resource.component: {name: git, with: ...}"},
+		"unknown top-level key": {"actionId: a\nbogusKey: 1\n", "line 2: unknown key resource.bogusKey (known keys: "},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var r domain.Resource
@@ -138,6 +153,37 @@ func TestYAMLLayout_Errors(t *testing.T) {
 	require.ErrorContains(t, err, "workflow.memory is now session")
 	err = yaml.Unmarshal([]byte("agent:\n  prompt: x\n"), &wf)
 	require.ErrorContains(t, err, "workflow.agent is now repl")
+}
+
+func TestYAMLLayout_ResourceKnownKeys(t *testing.T) {
+	doc := `apiVersion: kdeps.io/v1
+kind: Resource
+actionId: a
+name: A
+description: d
+category: c
+tool: t
+flow:
+  requires: [b]
+  items: [x]
+validations:
+  methods: [GET]
+  routes: [/api/a]
+before: []
+after: []
+approval: {}
+apiResponse:
+  success: true
+`
+	var r domain.Resource
+	require.NoError(t, yaml.Unmarshal([]byte(doc), &r))
+	assert.Equal(t, []string{"GET"}, r.Validations.Methods)
+	assert.Equal(t, []string{"/api/a"}, r.Validations.Routes)
+	assert.Equal(t, []string{"b"}, r.Requires)
+
+	var wf domain.Workflow
+	err := yaml.Unmarshal([]byte("resources:\n  - actionId: a\n    restrictToRoutes: [/x]\n"), &wf)
+	require.ErrorContains(t, err, "resource.restrictToRoutes moved to resource.validations.routes")
 }
 
 func TestYAMLLayout_ChatLoopSwitch(t *testing.T) {

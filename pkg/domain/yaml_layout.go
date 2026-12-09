@@ -20,6 +20,8 @@ package domain
 
 import (
 	"fmt"
+	"reflect"
+	"sort"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -256,6 +258,30 @@ var (
 		}
 		return l
 	}()
+	// resourceMovedKeys are top-level resource keys from the older layout and
+	// where their setting lives now.
+	resourceMovedKeys = map[string]string{
+		"restrictToRoutes":      "validations.routes",
+		"restrictToHttpMethods": "validations.methods",
+		"allowedHeaders":        "validations.headers",
+		"allowedParams":         "validations.params",
+		"skipCondition":         "validations.skip",
+		"preflightCheck":        "validations.check and validations.error",
+	}
+	// resourceComponentKeys are resource keys of executors that are now
+	// components, and the component to call instead.
+	resourceComponentKeys = map[string]string{"sql": "sql", "git": "git", "file": "file"}
+	// resourceKnownKeys are the top-level keys a resource may hold.
+	resourceKnownKeys = func() map[string]bool {
+		known := yamlKeys(reflect.TypeOf(resourcePlain{}))
+		for _, g := range resourceLayout.groups {
+			known[g] = true
+		}
+		for flat := range resourceLayout.paths {
+			delete(known, flat) // written under their group
+		}
+		return known
+	}()
 	workflowLayout = func() layout {
 		l := newLayout([]string{"deploy", "session", "repl"}, map[string]string{
 			"apiServer":     "deploy.apiServer",
@@ -393,7 +419,12 @@ func setMappingValue(n *yaml.Node, key string, v *yaml.Node) {
 type resourcePlain Resource
 
 // UnmarshalYAML reads the resource layout (flow: requires, items, loop, onError).
+// A key the resource does not have is an error; a key from the older layout
+// names where it went.
 func (r *Resource) UnmarshalYAML(node *yaml.Node) error {
+	if err := checkResourceKeys(node); err != nil {
+		return err
+	}
 	flat, err := resourceLayout.ungroup(node, "resource")
 	if err != nil {
 		return err
@@ -453,4 +484,63 @@ func (w Workflow) MarshalYAML() (any, error) {
 	}
 	n.Content = flat
 	return workflowLayout.group(&n), nil
+}
+
+// checkResourceKeys reports the first top-level key of a resource mapping
+// that is neither a resource key nor handled by resourceLayout.
+func checkResourceKeys(node *yaml.Node) error {
+	if node.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		k := node.Content[i]
+		if resourceKnownKeys[k.Value] {
+			continue
+		}
+		if _, ok := resourceLayout.paths[k.Value]; ok {
+			continue // ungroup names its group
+		}
+		if _, ok := resourceLayout.renamed[k.Value]; ok {
+			continue // ungroup names its new name
+		}
+		if to, ok := resourceMovedKeys[k.Value]; ok {
+			return fmt.Errorf("line %d: resource.%s moved to resource.%s", k.Line, k.Value, to)
+		}
+		if comp, ok := resourceComponentKeys[k.Value]; ok {
+			return fmt.Errorf("line %d: resource.%s moved to resource.component: {name: %s, with: ...}",
+				k.Line, k.Value, comp)
+		}
+		return fmt.Errorf("line %d: unknown key resource.%s (known keys: %s)",
+			k.Line, k.Value, strings.Join(sortedKeys(resourceKnownKeys), ", "))
+	}
+	return nil
+}
+
+// yamlKeys returns the YAML key of each field of a struct type.
+func yamlKeys(t reflect.Type) map[string]bool {
+	keys := map[string]bool{}
+	for i := range t.NumField() {
+		f := t.Field(i)
+		if !f.IsExported() {
+			continue
+		}
+		name, _, _ := strings.Cut(f.Tag.Get("yaml"), ",")
+		switch name {
+		case "-":
+			continue
+		case "":
+			name = strings.ToLower(f.Name)
+		}
+		keys[name] = true
+	}
+	return keys
+}
+
+func sortedKeys(m map[string]bool) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
 }

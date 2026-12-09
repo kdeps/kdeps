@@ -58,8 +58,9 @@ cat > "$RESOURCE_FILE" <<'EOF'
 actionId: testResource
 name: Test Resource
 
-restrictToHttpMethods: [GET]
-restrictToRoutes: [/api/v1/test]
+validations:
+  methods: [GET]
+  routes: [/api/v1/test]
 apiResponse:
   success: true
   response:

@@ -58,8 +58,9 @@ cat > "$RESOURCE_FILE" <<'EOF'
 actionId: metadataHandler
 name: Metadata Handler
 
-restrictToHttpMethods: [GET, POST]
-restrictToRoutes: [/api/v1/metadata]
+validations:
+  methods: [GET, POST]
+  routes: [/api/v1/metadata]
 apiResponse:
   success: true
   response:

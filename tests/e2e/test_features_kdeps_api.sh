@@ -373,8 +373,9 @@ EOF
     cat >"$server_dir/resources/ping.yaml" <<'EOF'
 actionId: ping
 name: Ping
-restrictToHttpMethods: [GET]
-restrictToRoutes: [/api/v1/ping]
+validations:
+  methods: [GET]
+  routes: [/api/v1/ping]
 apiResponse:
   success: true
   response:

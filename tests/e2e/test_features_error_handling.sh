@@ -60,8 +60,9 @@ cat > "$RESOURCE_FILE" <<'EOF'
 actionId: errorHandler
 name: Error Handler
 
-restrictToHttpMethods: [POST]
-restrictToRoutes: [/api/v1/error]
+validations:
+  methods: [POST]
+  routes: [/api/v1/error]
 apiResponse:
   success: true
   response:

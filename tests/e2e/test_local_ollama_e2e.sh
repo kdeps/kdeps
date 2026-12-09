@@ -120,8 +120,7 @@ resources:
     validations:
       methods: [POST]
       routes: [/api/v1/test]
-    preflightCheck:
-      validations:
+      check:
         - get('q') != ''
       error:
         code: 400

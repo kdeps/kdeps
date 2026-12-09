@@ -36,6 +36,28 @@ Fix: make sure that the actionId in [`targetActionId`](/reference/glossary#targe
 
 ## Validation errors
 
+### Unknown or moved resource key
+
+```
+Error: ... line 4: resource.restrictToRoutes moved to resource.validations.routes
+Error: ... line 6: unknown key resource.respone (known keys: actionId, after, agent, apiResponse, ...)
+```
+
+`kdeps validate` and `kdeps run` reject a top-level resource key that kdeps does not know. A key from an older layout names where its setting lives now:
+
+| Old key | Use instead |
+|---|---|
+| `restrictToRoutes` | `validations.routes` |
+| `restrictToHttpMethods` | `validations.methods` |
+| `allowedHeaders` | `validations.headers` |
+| `allowedParams` | `validations.params` |
+| `skipCondition` | `validations.skip` |
+| `preflightCheck` | `validations.check` and `validations.error` |
+| `requires`, `items`, `loop`, `onError` | the same key under `flow:` |
+| `sql`, `git`, `file` | `component: {name: sql, with: ...}` (and so on) |
+
+Fix: move the setting to the key the message names. For an unknown key, check the spelling against the known keys the message lists.
+
 ### Input validation failed
 
 ```

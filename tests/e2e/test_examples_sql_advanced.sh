@@ -388,12 +388,14 @@ WFEOF
     cat > "$MOCK_WORK_DIR/resources/sqltest.yaml" <<RESEOF
 actionId: sqltest
 name: SQL Query
-sql:
-  connectionName: analytics
-  query: "SELECT COUNT(*) as total_users, AVG(age) as avg_age FROM users"
-  format: json
-  maxRows: 10
-  timeout: 10s
+component:
+  name: sql
+  with:
+    connectionName: analytics
+    query: "SELECT COUNT(*) as total_users, AVG(age) as avg_age FROM users"
+    format: json
+    maxRows: 10
+    timeout: 10s
 RESEOF
 
     cat > "$MOCK_WORK_DIR/resources/response.yaml" <<RESEOF

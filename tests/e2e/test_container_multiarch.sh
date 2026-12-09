@@ -277,8 +277,9 @@ EOF
 actionId: healthResource
 name: Health Check
 
-restrictToHttpMethods: [GET]
-restrictToRoutes: [/health]
+validations:
+  methods: [GET]
+  routes: [/health]
 
 apiResponse:
   success: true

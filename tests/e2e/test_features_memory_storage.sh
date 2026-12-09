@@ -61,8 +61,9 @@ cat > "$RESOURCE_FILE_SET" <<'EOF'
 actionId: setMemory
 name: Set Memory
 
-restrictToHttpMethods: [POST]
-restrictToRoutes: [/api/v1/set]
+validations:
+  methods: [POST]
+  routes: [/api/v1/set]
 after:
   - "{{ set('test_key', get('value'), 'memory') }}"
 apiResponse:
@@ -78,8 +79,9 @@ cat > "$RESOURCE_FILE_GET" <<'EOF'
 actionId: getMemory
 name: Get Memory
 
-restrictToHttpMethods: [GET]
-restrictToRoutes: [/api/v1/get]
+validations:
+  methods: [GET]
+  routes: [/api/v1/get]
 apiResponse:
   success: true
   response:

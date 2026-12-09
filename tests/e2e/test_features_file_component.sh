@@ -89,7 +89,7 @@ printf 'apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: t\n  version
 printf 'actionId: x\nname: X\nfile:\n  operation: read\n  path: a.txt\n' > "$D/resources/x.yaml"
 if OUT=$("$KDEPS_BIN" validate "$D/workflow.yaml" 2>&1); then
     test_failed "file component - the file: key is gone" "validate accepted it: $OUT"
-elif output_grep "must specify at least one execution type" "$OUT"; then
+elif output_grep_fixed "resource.file moved to resource.component: {name: file" "$OUT"; then
     test_passed "file component - the file: resource key is gone (use component: file)"
 else
     test_failed "file component - file: rejection message" "$OUT"
