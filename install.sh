@@ -47,7 +47,12 @@ execute() {
   
   tmpdir=$(mktemp -d)
   log_debug "downloading files into ${tmpdir}"
-  http_download "${tmpdir}/${TARBALL}" "${TARBALL_URL}"
+  if ! http_download "${tmpdir}/${TARBALL}" "${TARBALL_URL}"; then
+    rm -rf "${tmpdir}"
+    log_crit "kdeps ${TAG} has no download for ${OS}/${ARCH} (${TARBALL})."
+    log_crit "The release may still be building: see https://github.com/${PREFIX}/releases/tag/${TAG}"
+    exit 1
+  fi
   srcdir="${tmpdir}"
   (cd "${tmpdir}" && untar "${TARBALL}")
 
@@ -321,16 +326,17 @@ http_download_curl() {
   source_url=$2
   header=$3
   if [ -z "$header" ]; then
-    log_debug "Executing: curl  -sL -o \"$local_file\" \"$source_url\""
-    code=$(curl  -sL -o "$local_file" "$source_url")
+    log_debug "Executing: curl -sL -w '%{http_code}' -o \"$local_file\" \"$source_url\""
+    code=$(curl -sL -w '%{http_code}' -o "$local_file" "$source_url")
   else
-    log_debug "Executing: curl  -sL -H \"$header\" -o \"$local_file\" \"$source_url\""
-    code=$(curl  -sL -H "$header" -o "$local_file" "$source_url")
+    log_debug "Executing: curl -sL -w '%{http_code}' -H \"$header\" -o \"$local_file\" \"$source_url\""
+    code=$(curl -sL -w '%{http_code}' -H "$header" -o "$local_file" "$source_url")
   fi
-  log_debug "http_download_curl received HTTP status $code, return code $?"
-  if [ $? -ne 0 ]; then
-    log_err "Failed to download from $source_url"
-    return 1  # Return 1 for failure
+  rc=$?
+  log_debug "http_download_curl received HTTP status $code, return code $rc"
+  if [ "$rc" -ne 0 ] || [ "$code" != "200" ]; then
+    log_err "Failed to download from $source_url (HTTP ${code:-none})"
+    return 1
   fi
   return 0
 }
