@@ -86,7 +86,7 @@ func (e *Executor) handleToolCalls(
 
 	// Rounds ran out with a call still pending: answer from the results so far.
 	if _, pending := e.pendingToolCalls(current, tools); pending {
-		return e.finalAnswer(cfg, call, loop.messages, requestConfig)
+		return e.finalAnswer(call, loop.messages, requestConfig)
 	}
 	return current, nil
 }
@@ -110,7 +110,7 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 		// A model that keeps re-issuing calls it already has the results of
 		// is looping (common with small models): it has to answer.
 		if l.guard.repeating(calls) {
-			r, err := e.finalAnswer(l.cfg, l.call, l.messages, l.rc)
+			r, err := e.finalAnswer(l.call, l.messages, l.rc)
 			return r, true, err
 		}
 		msgs, err := e.runRound(l.ctx, l.messages, calls, l.tools, l.guard)
@@ -172,7 +172,6 @@ func (e *Executor) pendingToolCalls(
 // finalAnswer makes one last call with tools removed, so the model has to
 // answer in text from the tool results already in messages.
 func (e *Executor) finalAnswer(
-	cfg *domain.ChatConfig,
 	call chatCall,
 	messages []map[string]interface{},
 	requestConfig ChatRequestConfig,
@@ -183,7 +182,7 @@ func (e *Executor) finalAnswer(
 		"role":    "user",
 		"content": finalAnswerInstruction,
 	})
-	return e.chatFollowUp(cfg, call, final, noTools)
+	return e.chatFollowUp(call, final, noTools)
 }
 
 // callGuard is one chat call's tool-call guard (pkg/toolbudget, shared with
@@ -323,12 +322,10 @@ func toolCallKey(call map[string]interface{}) string {
 }
 
 func (e *Executor) chatFollowUp(
-	cfg *domain.ChatConfig,
 	call chatCall,
 	messages []map[string]interface{},
 	requestConfig ChatRequestConfig,
 ) (map[string]interface{}, error) {
-	captureSentMessages(cfg, messages)
 	response, err := call(messages, requestConfig)
 	if err != nil {
 		return nil, fmt.Errorf("follow-up LLM call failed: %w", err)

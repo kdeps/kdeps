@@ -21,8 +21,6 @@ package llm
 import (
 	"fmt"
 	"strings"
-
-	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // buildOpenAICompatRequest builds a standard OpenAI-compatible chat request body.
@@ -127,30 +125,6 @@ func firstTextPart(content []interface{}) (map[string]interface{}, string) {
 		}
 	}
 	return nil, ""
-}
-
-// captureSentMessages records the exact messages array included in
-// requestBody -- after any backend-specific transformation such as
-// foldSystemMessages -- into cfg.MessagesOut, if the caller asked for it
-// (see domain.ChatConfig.MessagesOut). No-op otherwise.
-func captureSentMessages(cfg *domain.ChatConfig, messages []map[string]interface{}) {
-	if cfg == nil || cfg.MessagesOut == nil {
-		return
-	}
-	*cfg.MessagesOut = messages
-}
-
-// captureSentTools records tools -- the exact, fully-merged tool
-// definitions included in the outgoing request -- into cfg.ToolsOut, if the
-// caller asked for it (see domain.ChatConfig.ToolsOut). No-op otherwise.
-// Tools are sent as a separate top-level request field (not embedded in the
-// messages array), so this is captured independently of
-// captureSentMessages/captureSentLangchainMessages.
-func captureSentTools(cfg *domain.ChatConfig, tools []domain.Tool) {
-	if cfg == nil || cfg.ToolsOut == nil {
-		return
-	}
-	*cfg.ToolsOut = tools
 }
 
 // ensureMessageResult turns a 200 response whose body is actually an API error

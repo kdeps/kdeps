@@ -83,18 +83,6 @@ type ChatConfig struct {
 	// every subsequent assistant turn, so it has to be carried alongside the
 	// content rather than folded into it.
 	ReasoningOut *string `yaml:"-"`
-	// MessagesOut, when non-nil, receives the exact messages array included in
-	// the outgoing request body after any backend-specific transformation
-	// (e.g. folding system-role messages for local chat templates that
-	// reject them -- see foldSystemMessages). Runtime-only output field, used
-	// by the REPL's /prompt command to show what was actually sent.
-	MessagesOut *[]map[string]interface{} `yaml:"-"`
-	// ToolsOut, when non-nil, receives the exact tool definitions included in
-	// the outgoing request (the full merged set actually passed to the
-	// provider, not just cfg.Tools verbatim -- see the callers of
-	// captureSentTools). Runtime-only output field, used by the REPL's
-	// /prompt command.
-	ToolsOut *[]Tool `yaml:"-"`
 
 	// LiteralPrompt, when true, is used verbatim -- never evaluated as a
 	// kdeps expression/template. Set for loop-internal synthetic calls

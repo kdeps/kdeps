@@ -64,18 +64,8 @@ func HarnessEnabled(name string) bool {
 	return !e.disabled
 }
 
-// HarnessReminderEnabled reports whether a harness section's body is forced
-// onto every LLM prompt and every tool call result (see
-// appendHarnessReminders). An unregistered name reports false -- unlike
-// HarnessEnabled's fail-open default, there is no reminder to force for a
-// section that does not exist.
-func HarnessReminderEnabled(name string) bool {
-	e, ok := harnessRegistry[strings.ToLower(strings.TrimSpace(name))]
-	return ok && e.remind
-}
-
 // harnessReminderNames returns the sorted names of every harness section
-// currently forced as a reminder (see HarnessReminderEnabled) -- used to
+// currently forced as a reminder -- used to
 // build the combined reminder block (appendHarnessReminders) and the REPL
 // HUD's "reminder:" segment.
 func harnessReminderNames() []string {

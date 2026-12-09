@@ -410,17 +410,8 @@ type Loop struct {
 	// eventLoop names a side loop (a judge or a subagent) in the instrument log. Empty
 	// is the main loop. A side loop's tool calls are tagged with it, so they
 	// are not read as calls the main loop made with its own tools.
-	eventLoop string
-	// lastSentMessages holds the exact messages array included in the most
-	// recent outgoing LLM request, after any backend-specific transformation
-	// (e.g. folding system-role messages for chat templates that reject
-	// them). Read by the REPL's /prompt command; overwritten on every call.
-	lastSentMessages []map[string]interface{}
-	// lastSentTools holds the exact tool definitions included in the most
-	// recent outgoing LLM request. Tools are a separate top-level request
-	// field, not part of lastSentMessages. Read by the REPL's /prompt command.
-	lastSentTools []domain.Tool
-	pendingFiles  []string // per-turn image/file attachments; cleared after buildChatConfig
+	eventLoop    string
+	pendingFiles []string // per-turn image/file attachments; cleared after buildChatConfig
 	// systemPreamble is built once on the first turn and reused verbatim on every
 	// subsequent turn. Keeping it byte-identical lets provider prompt caches hit
 	// on the system prefix instead of re-billing the full preamble each turn.
@@ -1230,7 +1221,7 @@ func (l *Loop) runToolRounds(
 	if err := l.preflightRequestSize(chatCfg); err != nil {
 		return "", err
 	}
-	l.captureCallOutputs(chatCfg)
+	l.captureReasoning(chatCfg)
 	l.modelNotes = nil
 	l.lastWorkFailure = nil
 	l.pendingEdit = nil
@@ -1933,25 +1924,6 @@ func (l *Loop) takeReasoning() string {
 	r := l.lastReasoning
 	l.lastReasoning = ""
 	return r
-}
-
-// captureLastMessages points the chat config at the loop's lastSentMessages
-// slot so each call (including every tool-round follow-up) records the
-// exact messages array it actually sent.
-func (l *Loop) captureLastMessages(cfg *domain.ChatConfig) {
-	if cfg != nil {
-		cfg.MessagesOut = &l.lastSentMessages
-	}
-}
-
-// captureCallOutputs wires every runtime-only output field on cfg (reasoning,
-// last-sent messages) to this loop's state in one call.
-func (l *Loop) captureCallOutputs(cfg *domain.ChatConfig) {
-	l.captureReasoning(cfg)
-	l.captureLastMessages(cfg)
-	if cfg != nil {
-		cfg.ToolsOut = &l.lastSentTools
-	}
 }
 
 // preflightRequestSize estimates the payload size before the first LLM call.
@@ -3889,11 +3861,4 @@ func (s *stripANSIWriter) Write(p []byte) (int, error) {
 	}
 	_, err := s.w.Write(cleaned)
 	return len(p), err
-}
-
-// LastSentMessages returns the exact messages array sent to the LLM on the
-// most recent call, or nil if no call has completed yet. Used by the REPL's
-// /prompt command.
-func (l *Loop) LastSentMessages() []map[string]interface{} {
-	return l.lastSentMessages
 }

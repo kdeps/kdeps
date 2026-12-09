@@ -107,8 +107,6 @@ func (e *Executor) executeChat(
 	}
 	allTools := mergeComponentTools(chatTools, resolvedConfig.ComponentTools, ctx.Workflow)
 	requestConfig := e.resolveChatRequestConfig(resolvedConfig, allTools, backendName)
-	captureSentMessages(resolvedConfig, messages)
-	captureSentTools(resolvedConfig, allTools)
 	timeout := e.resolveTimeout(resolvedConfig)
 	maxOutputBytes := e.resolveMaxOutputBytes()
 
