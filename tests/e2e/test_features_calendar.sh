@@ -46,6 +46,8 @@ mkdir -p "$TEST_DIR/resources" "$TEST_DIR/calendar"
 LOG_FILE=$(mktemp)
 
 CAL_FILE="${TEST_DIR}/calendar/events.ics"
+# The path kdeps and Python open (a native C:/... path on Windows).
+CAL_FILE_NATIVE=$(to_native_path "$CAL_FILE")
 
 trap 'kill "$KDEPS_PID" 2>/dev/null; wait "$KDEPS_PID" 2>/dev/null; rm -rf "$TEST_DIR" "$LOG_FILE"' EXIT
 
@@ -88,7 +90,7 @@ component:
     start: "2026-04-01T10:00:00"
     end: "2026-04-01T11:00:00"
     description: "Created by E2E test"
-    outputFile: "${CAL_FILE}"
+    outputFile: "${CAL_FILE_NATIVE}"
 apiResponse:
   success: true
   response:
@@ -101,9 +103,10 @@ name: Calendar List
 flow:
   requires: [calCreate]
 component:
-  name: exec
+  name: python
   with:
-    command: cat "${CAL_FILE}"
+    script: |
+      print(open("${CAL_FILE_NATIVE}").read())
 apiResponse:
   success: true
   response:
@@ -133,7 +136,7 @@ if [ "$KDEPS_STARTED" = false ]; then
     return 0 2>/dev/null || return 0
 fi
 
-CAL_RESP=$(curl -s --max-time 5 \
+CAL_RESP=$(curl -s --max-time 120 \
     -X POST "http://127.0.0.1:${API_PORT}/calendar/ops" \
     -H "Content-Type: application/json" \
     -d '{}' 2>&1)
