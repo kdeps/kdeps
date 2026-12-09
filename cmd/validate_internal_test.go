@@ -205,3 +205,23 @@ func TestValidateWorkflowStep_PrintsKeyWarnings(t *testing.T) {
 	assert.Contains(t, out, "⚠ act: line")
 	assert.Contains(t, out, "resource.restrictToRoutes moved to resource.validations.routes")
 }
+
+// A resource whose only action is an ignored key fails validation; the
+// key warning that explains why is printed with the error.
+func TestKeyWarningsPrintedOnValidationError(t *testing.T) {
+	tmp := t.TempDir()
+	wf := strings.Replace(minimalWorkflowYAML(),
+		"    apiResponse:\n      success: true\n", "    git:\n      operation: status\n", 1)
+	path := filepath.Join(tmp, "workflow.yaml")
+	require.NoError(t, os.WriteFile(path, []byte(wf), 0644))
+	const want = "resource.git moved to resource.component: {name: git"
+
+	out := captureStdout(t, func() { require.Error(t, validateWorkflowFile(path)) })
+	assert.Contains(t, out, want)
+
+	workflow, err := ParseWorkflowFile(path)
+	require.NoError(t, err)
+	out = captureStdout(t, func() { require.Error(t, validateWorkflowStep(workflow)) })
+	assert.Contains(t, out, "⚠ act: line")
+	assert.Contains(t, out, want)
+}

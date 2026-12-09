@@ -202,6 +202,9 @@ func validateWorkflowFile(workflowPath string) error {
 	printParseValidationSuccess()
 
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
+		// An ignored key, such as git: in place of component: git, often
+		// explains the error, so show the key warnings with it.
+		printWarnings("", validator.Deprecations(workflow))
 		return validateErr
 	}
 	if errs := agent.ProjectAssetErrors(filepath.Dir(workflowPath)); len(errs) > 0 {
