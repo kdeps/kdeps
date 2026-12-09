@@ -1329,10 +1329,7 @@ func (e *Executor) StreamChat(
 	}
 
 	var toolCalls []domain.StreamedToolCall
-	for _, tc := range choice.ToolCalls {
-		if tc.FunctionCall == nil {
-			continue
-		}
+	for _, tc := range mergeToolCallFragments(choice.ToolCalls) {
 		toolCalls = append(toolCalls, domain.StreamedToolCall{
 			ID:        tc.ID,
 			Name:      tc.FunctionCall.Name,
@@ -1420,10 +1417,7 @@ func (e *Executor) streamChatOnce(
 	}
 
 	var toolCalls []domain.StreamedToolCall
-	for _, tc := range choice.ToolCalls {
-		if tc.FunctionCall == nil {
-			continue
-		}
+	for _, tc := range mergeToolCallFragments(choice.ToolCalls) {
 		toolCalls = append(toolCalls, domain.StreamedToolCall{
 			ID:        tc.ID,
 			Name:      tc.FunctionCall.Name,

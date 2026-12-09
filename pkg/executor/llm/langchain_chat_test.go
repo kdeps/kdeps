@@ -133,3 +133,62 @@ func TestResponseMapFromLangchain_NoChoicesNoToolCalls(t *testing.T) {
 	_, hasCalls := msg[fieldToolCalls]
 	assert.False(t, hasCalls)
 }
+
+// TestMergeToolCallFragments_ArgumentFragment pins the fix for a provider
+// that streams one call as a named call with "{}" and then a part with no id
+// and no name that holds the arguments.
+func TestMergeToolCallFragments_ArgumentFragment(t *testing.T) {
+	calls := mergeToolCallFragments([]llms.ToolCall{
+		{ID: "call_1", FunctionCall: &llms.FunctionCall{Name: "read_file", Arguments: "{}"}},
+		{FunctionCall: &llms.FunctionCall{Arguments: `{"file_path": "config.yaml"}`}},
+	})
+	require.Len(t, calls, 1)
+	assert.Equal(t, "read_file", calls[0].FunctionCall.Name)
+	assert.JSONEq(t, `{"file_path": "config.yaml"}`, calls[0].FunctionCall.Arguments)
+}
+
+func TestMergeToolCallFragments_PartialArguments(t *testing.T) {
+	calls := mergeToolCallFragments([]llms.ToolCall{
+		{ID: "call_1", FunctionCall: &llms.FunctionCall{Name: "read_file", Arguments: `{"file_`}},
+		{FunctionCall: &llms.FunctionCall{Arguments: `path": "a.txt"}`}},
+	})
+	require.Len(t, calls, 1)
+	assert.JSONEq(t, `{"file_path": "a.txt"}`, calls[0].FunctionCall.Arguments)
+}
+
+func TestMergeToolCallFragments_SeparateCallsAndNilFunction(t *testing.T) {
+	in := []llms.ToolCall{
+		{ID: "a", FunctionCall: &llms.FunctionCall{Name: "read_file", Arguments: `{"file_path": "a"}`}},
+		{ID: "b", FunctionCall: &llms.FunctionCall{Name: "list_files", Arguments: `{}`}},
+		{ID: "c"},
+	}
+	calls := mergeToolCallFragments(in)
+	require.Len(t, calls, 2)
+	assert.Equal(t, "b", calls[1].ID)
+	calls[0].FunctionCall.Arguments = "changed"
+	assert.Equal(t, `{"file_path": "a"}`, in[0].FunctionCall.Arguments, "the input must not change")
+}
+
+func TestMergeToolCallFragments_LeadingFragmentIsKept(t *testing.T) {
+	calls := mergeToolCallFragments([]llms.ToolCall{
+		{FunctionCall: &llms.FunctionCall{Arguments: `{"x": 1}`}},
+	})
+	require.Len(t, calls, 1)
+}
+
+func TestResponseMapFromLangchain_MergesFragment(t *testing.T) {
+	resp := &llms.ContentResponse{Choices: []*llms.ContentChoice{{ToolCalls: []llms.ToolCall{
+		{ID: "call_1", FunctionCall: &llms.FunctionCall{Name: "read_file", Arguments: "{}"}},
+		{FunctionCall: &llms.FunctionCall{Arguments: `{"file_path": "c.yaml"}`}},
+	}}}}
+	out := responseMapFromLangchain(resp, &domain.ChatConfig{})
+	calls := out[jsonFieldMessage].(map[string]any)[fieldToolCalls].([]any)
+	require.Len(t, calls, 1)
+}
+
+func TestDropEmptyArgsPrefix(t *testing.T) {
+	assert.Equal(t, `{"a": 1}`, dropEmptyArgsPrefix(`{}{"a": 1}`))
+	assert.Equal(t, `{}`, dropEmptyArgsPrefix(`{}`))
+	assert.Equal(t, `{"a": 1}`, dropEmptyArgsPrefix(`{"a": 1}`))
+	assert.Equal(t, `{}{"a": `, dropEmptyArgsPrefix(`{}{"a": `), "an incomplete rest stays as it is")
+}

@@ -21,6 +21,7 @@ package llm
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -282,4 +283,48 @@ func TestStreamChat_FileBackend_NeverSendsSystemRoleOverTheWire(t *testing.T) {
 		assert.NotEqual(t, "system", msgMap["role"],
 			"a system-role message must never reach the wire for the file/gguf backend")
 	}
+}
+
+// TestStreamChat_MergesSplitToolCall pins a provider that streams one tool
+// call as two deltas: index 0 with the id, the name and "{}", then index 1
+// with no id and no name that holds the arguments.
+func TestStreamChat_MergesSplitToolCall(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		deltas := []map[string]interface{}{
+			{"index": 0, "id": "call_1", "type": "function",
+				"function": map[string]interface{}{"name": "read_file", "arguments": "{}"}},
+			{"index": 1, "function": map[string]interface{}{"arguments": `{"file_path": "config.yaml"}`}},
+		}
+		for _, d := range deltas {
+			chunk := map[string]interface{}{
+				"id": "chatcmpl-test", "object": "chat.completion.chunk", "model": "test-model",
+				"choices": []map[string]interface{}{{
+					"index": 0, "delta": map[string]interface{}{"tool_calls": []interface{}{d}},
+				}},
+			}
+			raw, _ := json.Marshal(chunk)
+			fmt.Fprintf(w, "data: %s\n\n", raw)
+		}
+		stop, _ := json.Marshal(map[string]interface{}{
+			"id": "chatcmpl-test", "object": "chat.completion.chunk", "model": "test-model",
+			"choices": []map[string]interface{}{{"index": 0, "delta": map[string]interface{}{}, "finish_reason": "tool_calls"}},
+		})
+		fmt.Fprintf(w, "data: %s\n\ndata: [DONE]\n\n", stop)
+	}))
+	defer srv.Close()
+
+	e := NewExecutor("")
+	cfg := &domain.ChatConfig{
+		Model:   "test-model",
+		Backend: BackendFile,
+		BaseURL: srv.URL,
+		Prompt:  "read config.yaml",
+		Tools:   []domain.Tool{{Name: "read_file", Description: "read a file"}},
+	}
+	_, calls, err := e.StreamChat(t.Context(), cfg, io.Discard)
+	require.NoError(t, err)
+	require.Len(t, calls, 1)
+	assert.Equal(t, "read_file", calls[0].Name)
+	assert.JSONEq(t, `{"file_path": "config.yaml"}`, calls[0].Arguments)
 }
