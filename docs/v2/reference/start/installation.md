@@ -116,7 +116,7 @@ What will you use kdeps for? (change it later with kdeps profile)
 Choice [5]:
 ```
 
-`kdeps run` installs the harness, the events, and the actions only when the workflow has a chat resource. A workflow with no chat loads the schemas, the defaults, and the model lists.
+`kdeps run` installs the harness, the events, and the actions only when the workflow has a chat resource. A chat with `loop:` also installs the tools, presets, memory, and policy sets. A workflow with no chat loads the schemas, the defaults, and the model lists.
 
 If a later command needs more, kdeps installs only the parts that its loader needs. `kdeps new` installs the project template it writes. It upgrades the schema when that template needs a source the installed schema does not list. A small profile stays small and does not stop you. With `minimum`, a chat with `loop:` adds these core tools:
 

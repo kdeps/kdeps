@@ -21,6 +21,7 @@ package cmd
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -112,7 +113,18 @@ func TestSetsFor_CommentDoesNotCount(t *testing.T) {
 	assert.Equal(t, assets.BaseSets, sets)
 }
 
-func TestSetsFor_OpaquePackageLoadsRunSets(t *testing.T) {
+// agentRunSets is RunSets plus the AgentSets that RunSets does not hold.
+func agentRunSets() []string {
+	sets := assets.RunSets()
+	for _, set := range assets.AgentSets {
+		if !slices.Contains(sets, set) {
+			sets = append(sets, set)
+		}
+	}
+	return sets
+}
+
+func TestSetsFor_OpaquePackageLoadsAgentSets(t *testing.T) {
 	root := &cobra.Command{Use: "kdeps"}
 	bundle := &cobra.Command{Use: "bundle"}
 	pkg := &cobra.Command{Use: "package"}
@@ -122,7 +134,28 @@ func TestSetsFor_OpaquePackageLoadsRunSets(t *testing.T) {
 
 	sets, ok := setsFor(pkg)
 	assert.True(t, ok)
-	assert.Equal(t, assets.RunSets(), sets)
+	assert.Equal(t, agentRunSets(), sets)
+}
+
+// TestSetsFor_ChatLoopLoadsAgentSets pins the first-run fix: a chat with
+// loop: gets the tools, presets, memory and policy sets too. Without them a
+// fresh install fails with "unknown loop tool(s) read_file".
+func TestSetsFor_ChatLoopLoadsAgentSets(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte("name: agent\n"), 0o644))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "resources"), 0o755))
+	body := []byte("chat:\n  model: ministral3\n  loop:\n    tools: [read_file]\n")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "assistant.yaml"), body, 0o644))
+
+	root := &cobra.Command{Use: "kdeps"}
+	run := &cobra.Command{Use: "run"}
+	root.AddCommand(run)
+	require.NoError(t, run.ParseFlags([]string{filepath.Join(dir, "workflow.yaml")}))
+
+	sets, ok := setsFor(run)
+	assert.True(t, ok)
+	assert.Equal(t, agentRunSets(), sets)
+	assert.Contains(t, sets, "tools")
 }
 
 func TestSetsFor_ExecVersionDir(t *testing.T) {

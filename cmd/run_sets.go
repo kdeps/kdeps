@@ -33,13 +33,22 @@ import (
 
 // runAssetSets is what run, exec, bundle, and bare kdeps load.
 // A workflow with a chat resource loads the harness, events, and actions.
-// Any other workflow loads BaseSets. A package file cannot be scanned, so
-// it loads the chat sets too.
+// A chat with loop: also loads AgentSets: its tools, presets, memory and
+// policy. Any other workflow loads BaseSets. A package file cannot be
+// scanned, so it loads the chat and agent sets too.
 func runAssetSets(path string) []string {
-	if path != "" && workflowHasChat(path) {
-		return assets.RunSets()
+	if path == "" || !workflowHasKey(path, "chat") {
+		return slices.Clone(assets.BaseSets)
 	}
-	return slices.Clone(assets.BaseSets)
+	sets := assets.RunSets()
+	if workflowHasKey(path, "loop") {
+		for _, set := range assets.AgentSets {
+			if !slices.Contains(sets, set) {
+				sets = append(sets, set)
+			}
+		}
+	}
+	return sets
 }
 
 // workflowPathFor is the workflow path the command will run, before parse.
@@ -78,10 +87,11 @@ func workflowPathFor(cmd *cobra.Command) string {
 	}
 }
 
-// workflowHasChat reports whether path is a chat workflow.
+// workflowHasKey reports whether a YAML file of the workflow at path has key
+// at the start of a line, such as "chat" or "loop".
 // A .kdeps or .kagency file is opaque, so the answer is true.
 // A missing path is false. A read error while scanning is true.
-func workflowHasChat(path string) bool {
+func workflowHasKey(path string, key string) bool {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".kdeps", ".kagency":
 		return true
@@ -91,43 +101,43 @@ func workflowHasChat(path string) bool {
 		return false
 	}
 	if info.IsDir() {
-		hit, scanErr := dirHasChat(path, true)
+		hit, scanErr := dirHasKey(path, true, key)
 		return scanErr != nil || hit
 	}
-	hit, scanErr := fileTreeHasChat(path)
+	hit, scanErr := fileTreeHasKey(path, key)
 	return scanErr != nil || hit
 }
 
-func fileTreeHasChat(path string) (bool, error) {
-	hit, err := fileHasChatKey(path)
+func fileTreeHasKey(path string, key string) (bool, error) {
+	hit, err := fileHasKey(path, key)
 	if err != nil || hit {
 		return hit, err
 	}
 	dir := filepath.Dir(path)
-	hit, err = yamlDirHasChat(filepath.Join(dir, "resources"))
+	hit, err = yamlDirHasKey(filepath.Join(dir, "resources"), key)
 	if err != nil || hit {
 		return hit, err
 	}
-	return componentsHaveChat(dir)
+	return componentsHaveKey(dir, key)
 }
 
-// dirHasChat scans a workflow directory. versions is true for an agent
+// dirHasKey scans a workflow directory. versions is true for an agent
 // install dir, which keeps the workflow one level down in <version>/.
-func dirHasChat(dir string, versions bool) (bool, error) {
-	saw, hit, err := manifestsHaveChat(dir)
+func dirHasKey(dir string, versions bool, key string) (bool, error) {
+	saw, hit, err := manifestsHaveKey(dir, key)
 	if err != nil || hit {
 		return hit, err
 	}
 	if saw {
-		return sideFilesHaveChat(dir)
+		return sideFilesHaveKey(dir, key)
 	}
 	if !versions {
 		return false, nil
 	}
-	return versionDirsHaveChat(dir)
+	return versionDirsHaveKey(dir, key)
 }
 
-func manifestsHaveChat(dir string) (bool, bool, error) {
+func manifestsHaveKey(dir string, key string) (bool, bool, error) {
 	saw := false
 	for _, name := range workflowManifestNames() {
 		p := filepath.Join(dir, name)
@@ -135,7 +145,7 @@ func manifestsHaveChat(dir string) (bool, bool, error) {
 			continue
 		}
 		saw = true
-		hit, err := fileHasChatKey(p)
+		hit, err := fileHasKey(p, key)
 		if err != nil || hit {
 			return saw, hit, err
 		}
@@ -143,15 +153,15 @@ func manifestsHaveChat(dir string) (bool, bool, error) {
 	return saw, false, nil
 }
 
-func sideFilesHaveChat(dir string) (bool, error) {
-	hit, err := yamlDirHasChat(filepath.Join(dir, "resources"))
+func sideFilesHaveKey(dir string, key string) (bool, error) {
+	hit, err := yamlDirHasKey(filepath.Join(dir, "resources"), key)
 	if err != nil || hit {
 		return hit, err
 	}
-	return componentsHaveChat(dir)
+	return componentsHaveKey(dir, key)
 }
 
-func versionDirsHaveChat(dir string) (bool, error) {
+func versionDirsHaveKey(dir string, key string) (bool, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -167,7 +177,7 @@ func versionDirsHaveChat(dir string) (bool, error) {
 		if manifest.Workflow(sub) == "" && manifest.Agency(sub) == "" {
 			continue
 		}
-		hit, scanErr := dirHasChat(sub, false)
+		hit, scanErr := dirHasKey(sub, false, key)
 		if scanErr != nil || hit {
 			return hit, scanErr
 		}
@@ -182,7 +192,7 @@ func workflowManifestNames() []string {
 	}
 }
 
-func componentsHaveChat(dir string) (bool, error) {
+func componentsHaveKey(dir string, key string) (bool, error) {
 	entries, err := os.ReadDir(filepath.Join(dir, "components"))
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -195,7 +205,7 @@ func componentsHaveChat(dir string) (bool, error) {
 			continue
 		}
 		comp := filepath.Join(dir, "components", e.Name())
-		hit, scanErr := componentDirHasChat(comp)
+		hit, scanErr := componentDirHasKey(comp, key)
 		if scanErr != nil || hit {
 			return hit, scanErr
 		}
@@ -203,21 +213,21 @@ func componentsHaveChat(dir string) (bool, error) {
 	return false, nil
 }
 
-func componentDirHasChat(comp string) (bool, error) {
+func componentDirHasKey(comp string, key string) (bool, error) {
 	for _, name := range []string{"component.yaml", "component.yml", "component.yaml.j2", "component.yml.j2"} {
 		p := filepath.Join(comp, name)
 		if _, statErr := os.Stat(p); statErr != nil {
 			continue
 		}
-		hit, err := fileHasChatKey(p)
+		hit, err := fileHasKey(p, key)
 		if err != nil || hit {
 			return hit, err
 		}
 	}
-	return yamlDirHasChat(filepath.Join(comp, "resources"))
+	return yamlDirHasKey(filepath.Join(comp, "resources"), key)
 }
 
-func yamlDirHasChat(dir string) (bool, error) {
+func yamlDirHasKey(dir string, key string) (bool, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -229,7 +239,7 @@ func yamlDirHasChat(dir string) (bool, error) {
 		if e.IsDir() || !isResourceYAML(e.Name()) {
 			continue
 		}
-		hit, scanErr := fileHasChatKey(filepath.Join(dir, e.Name()))
+		hit, scanErr := fileHasKey(filepath.Join(dir, e.Name()), key)
 		if scanErr != nil || hit {
 			return hit, scanErr
 		}
@@ -245,9 +255,9 @@ func isResourceYAML(name string) bool {
 		strings.HasSuffix(name, ".j2")
 }
 
-// fileHasChatKey reports whether a YAML file has a chat key.
+// fileHasKey reports whether a YAML file has key at the start of a line.
 // A comment does not count. A line that only contains the key does.
-func fileHasChatKey(path string) (bool, error) {
+func fileHasKey(path string, key string) (bool, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -266,7 +276,7 @@ func fileHasChatKey(path string) (bool, error) {
 		if strings.HasPrefix(line, "#") {
 			continue
 		}
-		if line == "chat:" || strings.HasPrefix(line, "chat:") {
+		if strings.HasPrefix(line, key+":") {
 			return true, nil
 		}
 	}
