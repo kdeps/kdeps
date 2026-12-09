@@ -52,8 +52,10 @@ deploy:
 resources:
   - actionId: response
     name: Response
-    response:
-      data: "hello"
+    apiResponse:
+      success: true
+      response:
+        data: "hello"
 `
 
 // TestFindAgencyFile verifies that FindAgencyFile detects agency files by name.
