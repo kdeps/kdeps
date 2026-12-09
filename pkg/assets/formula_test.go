@@ -21,6 +21,7 @@ package assets
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -128,4 +129,18 @@ func TestWriteFormulas_Dependencies(t *testing.T) {
 	data, err = os.ReadFile(filepath.Join(dir, "base-action-compact.yaml"))
 	require.NoError(t, err)
 	assert.NotContains(t, string(data), "dependencies")
+}
+
+func TestIDForPackageName(t *testing.T) {
+	assert.Equal(t, "tools/web_search", IDForPackageName("base-tool-web_search", "tool"))
+	assert.Equal(t, "components/email", IDForPackageName("base-component-email", "kdeps-component"))
+	assert.Equal(t, "memory/default", IDForPackageName("base-memory-rules-default", "memory-rules"))
+	assert.Equal(t, "harness/safety", IDForPackageName("kdeps-harness-safety", "harness"), "the older name")
+	for _, id := range []string{"tools/web_search", "components/email", "memory/default", "templates/api-service"} {
+		set, _, _ := strings.Cut(id, "/")
+		assert.Equal(t, id, IDForPackageName(PackageName(id), PackageType(set)), id)
+	}
+	assert.Empty(t, IDForPackageName("my-agent", "workflow"))
+	assert.Empty(t, IDForPackageName("base-tool-", "tool"))
+	assert.Empty(t, IDForPackageName("base-tool-x", "harness"))
 }

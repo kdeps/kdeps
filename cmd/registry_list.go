@@ -37,7 +37,7 @@ func newRegistryListCmd() *cobra.Command {
 	var listAssets bool
 	c := &cobra.Command{
 		Use:   "list [shelf]",
-		Short: "List installed components and agents, assets with --assets, or one asset shelf",
+		Short: "List installed components, agents and assets; --assets or a shelf for assets only",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: registry list RunE")
@@ -51,7 +51,12 @@ func newRegistryListCmd() *cobra.Command {
 			if listAssets || shelf != "" {
 				return runAssets(cmd, assetsetup.UpdateOptions{List: true, Shelf: shelf})
 			}
-			return registryListRunE()
+			// With no shelf, everything: the installed packages, then the assets.
+			if err := registryListRunE(); err != nil {
+				return err
+			}
+			fmt.Fprintln(os.Stdout, "Assets:")
+			return runAssets(cmd, assetsetup.UpdateOptions{List: true})
 		},
 	}
 	c.Flags().BoolVar(&listAssets, "assets", false,

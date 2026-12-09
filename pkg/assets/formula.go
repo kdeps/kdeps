@@ -92,6 +92,24 @@ func PackageName(id string) string {
 	return formulaPrefix + typ + "-" + strings.ReplaceAll(name, "/", "-")
 }
 
+// IDForPackageName is the <set>/<name> id of an asset's registry package
+// name (base-<type>-<name>, or the older kdeps-<set>-<name>) and type, or ""
+// when it is not one.
+func IDForPackageName(pkgName, typ string) string {
+	for set, t := range setTypes {
+		if t != typ {
+			continue
+		}
+		short := strings.TrimPrefix(t, legacyFormulaPrefix)
+		for _, prefix := range []string{formulaPrefix + short + "-", legacyFormulaPrefix + set + "-"} {
+			if name, ok := strings.CutPrefix(pkgName, prefix); ok && name != "" {
+				return set + "/" + name
+			}
+		}
+	}
+	return ""
+}
+
 // isFormulaName reports whether a formula file name has a kdeps asset or
 // resource prefix, current or legacy.
 func isFormulaName(name string) bool {
