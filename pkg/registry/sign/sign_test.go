@@ -192,8 +192,8 @@ func TestVerify_BadFields(t *testing.T) {
 			r := base
 			r.PublicKey = pub
 			c.mutate(&r)
-			_, err := sign.Verify(msg, armor(r), nil)
-			require.ErrorContains(t, err, c.want)
+			_, verifyErr := sign.Verify(msg, armor(r), nil)
+			require.ErrorContains(t, verifyErr, c.want)
 		})
 	}
 }
