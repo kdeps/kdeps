@@ -36,6 +36,29 @@ Fix: make sure that the actionId in [`targetActionId`](/reference/glossary#targe
 
 ## Validation errors
 
+### Unknown or moved resource key
+
+```
+  warning: test: line 4: resource.restrictToRoutes moved to resource.validations.routes; kdeps ignores it, and a later release will reject it (see /reference/stability)
+  warning: test: line 6: unknown key resource.respone (known keys: actionId, after, agent, apiResponse, ...); kdeps ignores it, ...
+```
+
+`kdeps validate` and `kdeps run` warn about a top-level resource key that kdeps does not know, and ignore the key. The run goes on without that setting, so a misspelled `apiResponse` or an old `restrictToRoutes` does nothing. A later release will reject these keys; see [Current deprecations](/reference/stability#current-deprecations). A key from an older layout names where its setting lives now:
+
+| Old key | Use instead |
+|---|---|
+| `restrictToRoutes` | `validations.routes` |
+| `restrictToHttpMethods` | `validations.methods` |
+| `allowedHeaders` | `validations.headers` |
+| `allowedParams` | `validations.params` |
+| `skipCondition` | `validations.skip` |
+| `preflightCheck` | `validations.check` and `validations.error` |
+| `sql`, `git`, `file` | `component: {name: sql, with: ...}` (and so on) |
+
+A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning: `Error: ... line 5: resource.requires moved to resource.flow.requires`. Write it under `flow:`.
+
+Fix: move the setting to the key the message names. For an unknown key, check the spelling against the known keys the message lists.
+
 ### Input validation failed
 
 ```

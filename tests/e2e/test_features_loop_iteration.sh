@@ -60,8 +60,9 @@ cat > "$RESOURCE_FILE" <<'EOF'
 actionId: loopCounter
 name: Loop Counter
 
-restrictToHttpMethods: [POST]
-restrictToRoutes: [/api/v1/loop]
+validations:
+  methods: [POST]
+  routes: [/api/v1/loop]
 flow:
   loop:
     while: "loop.index() < 5"

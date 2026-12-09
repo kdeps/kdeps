@@ -268,7 +268,7 @@ In addition to example tests, the suite includes comprehensive feature tests:
 ### Route Method Restrictions (`test_features_route_methods.sh`)
 - ✅ Workflow validation with multiple method handlers
 - ✅ Multiple resource files (GET handler, POST handler)
-- ✅ Method restrictions defined (`restrictToHttpMethods`)
+- ✅ Method restrictions defined (`validations.methods`)
 - ✅ Server startup
 - ✅ GET method handling
 - ✅ POST method handling

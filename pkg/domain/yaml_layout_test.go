@@ -140,6 +140,71 @@ func TestYAMLLayout_Errors(t *testing.T) {
 	require.ErrorContains(t, err, "workflow.agent is now repl")
 }
 
+func TestYAMLLayout_ResourceKnownKeys(t *testing.T) {
+	doc := `apiVersion: kdeps.io/v1
+kind: Resource
+actionId: a
+name: A
+description: d
+category: c
+tool: t
+flow:
+  requires: [b]
+  items: [x]
+validations:
+  methods: [GET]
+  routes: [/api/a]
+before: []
+after: []
+approval: {}
+apiResponse:
+  success: true
+`
+	var r domain.Resource
+	require.NoError(t, yaml.Unmarshal([]byte(doc), &r))
+	assert.Equal(t, []string{"GET"}, r.Validations.Methods)
+	assert.Equal(t, []string{"/api/a"}, r.Validations.Routes)
+	assert.Equal(t, []string{"b"}, r.Requires)
+
+	assert.Empty(t, r.KeyWarnings)
+
+	var wf domain.Workflow
+	require.NoError(t, yaml.Unmarshal([]byte("resources:\n  - actionId: a\n    restrictToRoutes: [/x]\n"), &wf))
+	require.Len(t, wf.Resources, 1)
+	require.Len(t, wf.Resources[0].KeyWarnings, 1)
+	assert.Contains(t, wf.Resources[0].KeyWarnings[0], "resource.restrictToRoutes moved to resource.validations.routes")
+}
+
+// Unknown and moved keys are warnings under the stability policy: the
+// resource still loads, the key is ignored, and the warning names the fix.
+func TestYAMLLayout_KeyWarnings(t *testing.T) {
+	for name, tc := range map[string]struct{ doc, want string }{
+		"restrictToRoutes": {
+			"restrictToRoutes: [/api/x]\n", "line 1: resource.restrictToRoutes moved to resource.validations.routes",
+		},
+		"restrictToHttpMethods": {
+			"actionId: a\nrestrictToHttpMethods: [GET]\n",
+			"line 2: resource.restrictToHttpMethods moved to resource.validations.methods",
+		},
+		"allowedHeaders": {"allowedHeaders: [X]\n", "resource.allowedHeaders moved to resource.validations.headers"},
+		"allowedParams":  {"allowedParams: [q]\n", "resource.allowedParams moved to resource.validations.params"},
+		"skipCondition":  {"skipCondition: [\"true\"]\n", "resource.skipCondition moved to resource.validations.skip"},
+		"preflightCheck": {
+			"preflightCheck: {}\n", "resource.preflightCheck moved to resource.validations.check and validations.error",
+		},
+		"git executor":          {"git:\n  operation: status\n", "resource.git moved to resource.component: {name: git, with: ...}"},
+		"unknown top-level key": {"actionId: a\nbogusKey: 1\n", "line 2: unknown key resource.bogusKey (known keys: "},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var r domain.Resource
+			require.NoError(t, yaml.Unmarshal([]byte(tc.doc), &r))
+			require.Len(t, r.KeyWarnings, 1)
+			assert.Contains(t, r.KeyWarnings[0], tc.want)
+			assert.Contains(t, r.KeyWarnings[0], "a later release will reject it")
+		})
+	}
+}
+
 func TestYAMLLayout_ChatLoopSwitch(t *testing.T) {
 	decode := func(t *testing.T, loop string) *domain.ChatConfig {
 		t.Helper()

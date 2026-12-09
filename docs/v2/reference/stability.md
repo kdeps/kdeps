@@ -63,6 +63,7 @@ kdeps can change a stable part without a deprecation period for one of these rea
 | Deprecated | Replacement | Since | Removal not before |
 |---|---|---|---|
 | Top-level `pythonPackages:` on a `Component` | `setup.pythonPackages:` | 3.x (earlier than this policy) | 4.0.0 |
+| Unknown top-level resource keys, and moved ones such as `restrictToRoutes` (ignored, with a warning) | The key the warning names; see [Unknown or moved resource key](/reference/troubleshooting#unknown-or-moved-resource-key) | 3.21 | 3.23.0, and 90 days after 3.21.0; then they are errors |
 
 Deprecations from before this policy stay until a major release.
 

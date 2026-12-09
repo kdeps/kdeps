@@ -67,8 +67,9 @@ cat > "$RESOURCE_FILE" <<'EOF'
 actionId: sessionHandler
 name: Session Handler
 
-restrictToHttpMethods: [POST]
-restrictToRoutes: [/api/v1/session]
+validations:
+  methods: [POST]
+  routes: [/api/v1/session]
 after:
   - "{{ set('test_key', get('value'), 'session') }}"
 apiResponse:
@@ -217,8 +218,9 @@ EOF
 actionId: setValue
 name: Set Session Value
 
-restrictToHttpMethods: [POST]
-restrictToRoutes: [/api/v1/set]
+validations:
+  methods: [POST]
+  routes: [/api/v1/set]
 apiResponse:
   success: true
   response:

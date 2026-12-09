@@ -79,7 +79,7 @@ printf 'apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: t\n  version
 printf 'actionId: x\nname: X\ngit:\n  operation: status\n' > "$D/resources/x.yaml"
 if OUT=$("$KDEPS_BIN" validate "$D/workflow.yaml" 2>&1); then
     test_failed "git component - the git: key is gone" "validate accepted it: $OUT"
-elif output_grep "must specify at least one execution type" "$OUT"; then
+elif output_grep_fixed "resource.git moved to resource.component: {name: git" "$OUT"; then
     test_passed "git component - the git: resource key is gone (use component: git)"
 else
     test_failed "git component - git: rejection message" "$OUT"

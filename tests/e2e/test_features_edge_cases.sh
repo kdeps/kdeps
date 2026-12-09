@@ -103,8 +103,9 @@ deploy:
 resources:
   - actionId: skipped
     name: Skipped Resource
-    skipCondition:
-      - "true"
+    validations:
+      skip:
+        - "true"
     apiResponse:
       success: true
       response:
@@ -145,8 +146,8 @@ deploy:
 resources:
   - actionId: resource
     name: Preflight Resource
-    preflightCheck:
-      validations:
+    validations:
+      check:
         - "false"
       error:
         code: 400

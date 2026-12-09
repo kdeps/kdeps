@@ -181,3 +181,47 @@ pythonPackages: [requests]
 	assert.Contains(t, out, "component oldpkgs: top-level pythonPackages: is deprecated")
 	assert.Contains(t, out, "setup.pythonPackages:")
 }
+
+func TestValidateResourceFile_KeyWarning(t *testing.T) {
+	resPath := filepath.Join(t.TempDir(), "act.yaml")
+	content := `actionId: act
+name: Act
+restrictToRoutes: [/x]
+apiResponse:
+  success: true
+`
+	require.NoError(t, os.WriteFile(resPath, []byte(content), 0644))
+	out := captureStdout(t, func() { require.NoError(t, validateResourceFile(resPath)) })
+	assert.Contains(t, out, "resource.restrictToRoutes moved to resource.validations.routes")
+}
+
+func TestValidateWorkflowStep_PrintsKeyWarnings(t *testing.T) {
+	tmp := t.TempDir()
+	wf := strings.Replace(minimalWorkflowYAML(), "    name: Act\n", "    name: Act\n    restrictToRoutes: [/x]\n", 1)
+	require.NoError(t, os.WriteFile(filepath.Join(tmp, "workflow.yaml"), []byte(wf), 0644))
+	workflow, err := ParseWorkflowFile(filepath.Join(tmp, "workflow.yaml"))
+	require.NoError(t, err)
+	out := captureStdout(t, func() { require.NoError(t, validateWorkflowStep(workflow)) })
+	assert.Contains(t, out, "⚠ act: line")
+	assert.Contains(t, out, "resource.restrictToRoutes moved to resource.validations.routes")
+}
+
+// A resource whose only action is an ignored key fails validation; the
+// key warning that explains why is printed with the error.
+func TestKeyWarningsPrintedOnValidationError(t *testing.T) {
+	tmp := t.TempDir()
+	wf := strings.Replace(minimalWorkflowYAML(),
+		"    apiResponse:\n      success: true\n", "    git:\n      operation: status\n", 1)
+	path := filepath.Join(tmp, "workflow.yaml")
+	require.NoError(t, os.WriteFile(path, []byte(wf), 0644))
+	const want = "resource.git moved to resource.component: {name: git"
+
+	out := captureStdout(t, func() { require.Error(t, validateWorkflowFile(path)) })
+	assert.Contains(t, out, want)
+
+	workflow, err := ParseWorkflowFile(path)
+	require.NoError(t, err)
+	out = captureStdout(t, func() { require.Error(t, validateWorkflowStep(workflow)) })
+	assert.Contains(t, out, "⚠ act: line")
+	assert.Contains(t, out, want)
+}

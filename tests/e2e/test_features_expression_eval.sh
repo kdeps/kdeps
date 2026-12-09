@@ -58,14 +58,14 @@ cat > "$RESOURCE_FILE" <<'EOF'
 actionId: expressionProcessor
 name: Expression Processor
 
-restrictToHttpMethods: [POST]
-restrictToRoutes: [/api/v1/expression]
-validation:
+validations:
+  methods: [POST]
+  routes: [/api/v1/expression]
   required: [a, b]
-  fields:
-    a:
+  rules:
+    - field: a
       type: number
-    b:
+    - field: b
       type: number
 apiResponse:
   success: true
@@ -228,8 +228,9 @@ EOF
 cat > "$HELPERS_DIR/resources/helpers.yaml" <<'EOF'
 actionId: helpers
 name: Expression Helpers
-restrictToHttpMethods: [POST]
-restrictToRoutes: [/helpers]
+validations:
+  methods: [POST]
+  routes: [/helpers]
 apiResponse:
   success: true
   response:

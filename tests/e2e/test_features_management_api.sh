@@ -71,8 +71,9 @@ EOF
 actionId: mgmtResource
 name: Ping
 
-restrictToHttpMethods: [GET]
-restrictToRoutes: [/api/v1/ping]
+validations:
+  methods: [GET]
+  routes: [/api/v1/ping]
 apiResponse:
   success: true
   response:
@@ -257,8 +258,9 @@ cat > "$NO_TOKEN_DIR/resources/ping.yaml" << 'RESEOF'
 actionId: mgmtResource
 name: Ping
 
-restrictToHttpMethods: [GET]
-restrictToRoutes: [/api/v1/ping]
+validations:
+  methods: [GET]
+  routes: [/api/v1/ping]
 apiResponse:
   success: true
   response:

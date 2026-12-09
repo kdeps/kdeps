@@ -49,8 +49,9 @@ cat > "$RESOURCE_FILE_SEARCH" <<EOF
 actionId: search
 name: Search
 
-restrictToHttpMethods: [POST]
-restrictToRoutes: [/api/v1/search]
+validations:
+  methods: [POST]
+  routes: [/api/v1/search]
 component:
   name: search_local
   with:

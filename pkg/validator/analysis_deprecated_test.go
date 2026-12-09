@@ -19,6 +19,7 @@
 package validator_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -47,4 +48,26 @@ func TestAnalyzeWorkflow_NoDeprecations(t *testing.T) {
 		"new": {Setup: &domain.ComponentSetup{PythonPackages: []string{"requests"}}},
 	}}
 	assert.Empty(t, validator.AnalyzeWorkflow(w).Issues)
+}
+
+func TestAnalyzeWorkflow_ResourceKeyWarnings(t *testing.T) {
+	w := &domain.Workflow{Resources: []*domain.Resource{
+		{
+			ActionID:    "a",
+			KeyWarnings: []string{"line 3: resource.restrictToRoutes moved to resource.validations.routes"},
+		},
+		{ActionID: "b"},
+		nil,
+	}}
+	issues := validator.Deprecations(w)
+	require.Len(t, issues, 1)
+	assert.Equal(t, "a", issues[0].ActionID)
+	assert.Contains(t, issues[0].String(), "restrictToRoutes moved")
+
+	w.Resources = w.Resources[:2] // AnalyzeWorkflow's other checks expect no nil resource
+	found := false
+	for _, issue := range validator.AnalyzeWorkflow(w).Warnings() {
+		found = found || strings.Contains(issue.Message, "restrictToRoutes moved")
+	}
+	assert.True(t, found)
 }

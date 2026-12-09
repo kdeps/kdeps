@@ -63,8 +63,9 @@ cat > "$RESOURCE_FILE" <<'EOF'
 actionId: corsHandler
 name: CORS Handler
 
-restrictToHttpMethods: [GET, POST]
-restrictToRoutes: [/api/v1/cors]
+validations:
+  methods: [GET, POST]
+  routes: [/api/v1/cors]
 apiResponse:
   success: true
   response:

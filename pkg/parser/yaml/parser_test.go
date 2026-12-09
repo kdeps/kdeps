@@ -23,6 +23,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -312,7 +313,7 @@ chat:
 		{
 			name: "valid HTTP resource",
 			yamlContent: `
-actionID: http-action
+actionId: http-action
 name: HTTP Resource
 httpClient:
   method: POST
@@ -328,7 +329,7 @@ httpClient:
 		{
 			name: "resource with dependencies",
 			yamlContent: `
-actionID: dependent-action
+actionId: dependent-action
 name: Dependent Resource
 flow:
     requires:
@@ -342,6 +343,22 @@ apiResponse:
 			validator:    &mockSchemaValidator{},
 			wantErr:      false,
 			validateFunc: validateDependentResource,
+		},
+		{
+			name: "resource with moved restrictToRoutes key loads, with a warning",
+			yamlContent: `
+actionId: old-layout
+name: Old Layout
+restrictToRoutes: [/api/fetch]
+`,
+			validator: &mockSchemaValidator{},
+			wantErr:   false,
+			validateFunc: func(t *testing.T, r *domain.Resource) {
+				if len(r.KeyWarnings) != 1 ||
+					!strings.Contains(r.KeyWarnings[0], "restrictToRoutes") {
+					t.Errorf("KeyWarnings = %v, want one naming restrictToRoutes", r.KeyWarnings)
+				}
+			},
 		},
 		{
 			name: "invalid YAML syntax",
@@ -2783,5 +2800,28 @@ metadata:
 		require.NoError(t, parseErr)
 		require.Equal(t, want, wf.Settings.AgentSettings.OSPackages)
 		require.Equal(t, "py-alpha", wf.Settings.AgentSettings.PythonPackages[0])
+	}
+}
+
+func TestParser_ParseResource_UnknownKeysWarn(t *testing.T) {
+	for name, tc := range map[string]struct{ line, want string }{
+		"restrictToRoutes":      {"restrictToRoutes: [/api/fetch]", "resource.restrictToRoutes moved to resource.validations.routes"},
+		"restrictToHttpMethods": {"restrictToHttpMethods: [GET]", "resource.restrictToHttpMethods moved to resource.validations.methods"},
+		"unknown":               {"notAKey: true", "unknown key resource.notAKey"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "resource.yaml")
+			content := "actionId: a\nname: A\n" + tc.line + "\n"
+			if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+				t.Fatal(err)
+			}
+			res, err := yaml.NewParser(&mockSchemaValidator{}, &mockExprParser{}).ParseResource(path)
+			if err != nil {
+				t.Fatalf("ParseResource() error = %v: an unknown key is a warning, not an error", err)
+			}
+			if len(res.KeyWarnings) != 1 || !strings.Contains(res.KeyWarnings[0], tc.want) {
+				t.Fatalf("KeyWarnings = %q, want one containing %q", res.KeyWarnings, tc.want)
+			}
+		})
 	}
 }

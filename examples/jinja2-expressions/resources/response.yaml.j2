@@ -1,8 +1,9 @@
 actionId: response
 name: API Response
 
-restrictToHttpMethods: [GET, POST]
-restrictToRoutes: [/api/demo]
+validations:
+  methods: [GET, POST]
+  routes: [/api/demo]
 
 apiResponse:
   success: true

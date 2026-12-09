@@ -35,6 +35,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
+	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
 // isAgencyFile reports whether path points to an agency file based on its base name.
@@ -85,6 +86,10 @@ func parseWorkflowStep(workflowPath string) (*domain.Workflow, error) {
 func validateWorkflowStep(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: validateWorkflowStep")
 	fmt.Fprintln(os.Stdout, "\n[2/5] Validating workflow...")
+	// Warn first: an ignored key often explains a validation error.
+	for _, w := range validator.Deprecations(workflow) {
+		fmt.Fprintf(os.Stdout, "  ⚠ %s\n", warningText(w))
+	}
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
 		return fmt.Errorf("workflow validation failed: %w", validateErr)
 	}

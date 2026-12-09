@@ -87,8 +87,9 @@ resources:
     name: HTTP Response
     flow:
       requires: [httpCall]
-    restrictToHttpMethods: [GET]
-    restrictToRoutes: [/api/fetch]
+    validations:
+      methods: [GET]
+      routes: [/api/fetch]
     apiResponse:
       success: true
       response:

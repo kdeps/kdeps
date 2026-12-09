@@ -733,4 +733,45 @@ else
 fi
 rm -rf "$TEMP_DIR23"
 
+# Test 24: moved and unknown resource keys pass validate with a warning naming the replacement
+check_resource_key() {
+    local key_line="$1" expected="$2" test_name="$3"
+    local dir
+    dir=$(mktemp -d)
+    mkdir -p "$dir/resources"
+    cat > "$dir/workflow.yaml" << 'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: test
+  targetActionId: test
+deploy:
+  apiServer:
+    portNum: 16396
+    routes:
+      - path: /api/test
+        methods: [GET]
+EOF
+    printf 'actionId: test\nname: test\n%s\napiResponse:\n  success: true\n  response: {}\n' \
+        "$key_line" > "$dir/resources/test.yaml"
+    local out rc
+    out=$("$KDEPS_BIN" validate "$dir/workflow.yaml" 2>&1)
+    rc=$?
+    if [ "$rc" -eq 0 ] && output_grep_fixed "$expected" "$out"; then
+        test_passed "$test_name"
+    else
+        test_failed "$test_name" "exit $rc, expected '$expected' in: $out"
+    fi
+    rm -rf "$dir"
+}
+check_resource_key "restrictToRoutes: [/api/test]" \
+    "resource.restrictToRoutes moved to resource.validations.routes" \
+    "validate warns restrictToRoutes moved to validations.routes"
+check_resource_key "restrictToHttpMethods: [GET]" \
+    "resource.restrictToHttpMethods moved to resource.validations.methods" \
+    "validate warns restrictToHttpMethods moved to validations.methods"
+check_resource_key "notAResourceKey: true" \
+    "unknown key resource.notAResourceKey" \
+    "validate warns on an unknown resource key"
+
 echo ""

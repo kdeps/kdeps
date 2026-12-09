@@ -234,7 +234,8 @@ if wait_for_kdeps_port "$RF_PORT" 60 "$RF_KDEPS_PID" "$RF_DIR/api.log"; then
     if [ "$RF_OK" = "15" ] && [ "$RF_BAD" = "15" ] && [ "$(curl -s -o /dev/null -w '%{http_code}' "$RF_API/ok")" = "200" ]; then
         test_passed "reliability faults - 30 parallel requests, 15 failing: every answer is right, the server stays up"
     else
-        test_failed "reliability faults - parallel requests" "ok=$RF_OK broken=$RF_BAD $(sort "$RF_DIR/codes" | uniq -c | tr '\n' ' ')"
+        test_failed "reliability faults - parallel requests" "ok=$RF_OK broken=$RF_BAD $(sort "$RF_DIR/codes" | uniq -c | tr '\n' ' ')
+$(grep -vF 'workflow execution failed' "$RF_DIR/api.log" | grep -vF 'resource execution failed for broken' | tail -25)"
     fi
 
     case "$(uname -s 2> /dev/null)" in

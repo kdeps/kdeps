@@ -84,8 +84,9 @@ flow:
   requires:
     - pythonProcessor
 
-restrictToHttpMethods: [POST]
-restrictToRoutes: [/api/v1/python]
+validations:
+  methods: [POST]
+  routes: [/api/v1/python]
 apiResponse:
   success: true
   response:

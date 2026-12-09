@@ -58,8 +58,9 @@ cat > "$RESOURCE_FILE" <<'EOF'
 actionId: authResource
 name: Auth Resource
 
-restrictToHttpMethods: [GET]
-restrictToRoutes: [/api/v1/secure]
+validations:
+  methods: [GET]
+  routes: [/api/v1/secure]
 apiResponse:
   success: true
   response:

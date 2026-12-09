@@ -64,8 +64,9 @@ flow:
     - "item2"
     - "item3"
 
-restrictToHttpMethods: [POST]
-restrictToRoutes: [/api/v1/items]
+validations:
+  methods: [POST]
+  routes: [/api/v1/items]
 apiResponse:
   success: true
   response:
