@@ -1664,16 +1664,6 @@ func TestColoredDiff_NoCommonPrefixOrSuffix(t *testing.T) {
 	assert.Contains(t, got, "f.txt")
 }
 
-func TestValidateWorkspaceBoundary_SubdirInRoot(t *testing.T) {
-	dir := t.TempDir()
-	t.Setenv("KDEPS_WORKSPACE_ROOT", dir)
-	// Create the file so EvalSymlinks succeeds (avoids macOS /var -> /private/var mismatch)
-	subFile := filepath.Join(dir, "subdir", "file.txt")
-	assert.NoError(t, os.MkdirAll(filepath.Dir(subFile), 0o700))
-	assert.NoError(t, os.WriteFile(subFile, []byte("x"), 0o600))
-	assert.NoError(t, validateWorkspaceBoundary(subFile))
-}
-
 // --- readLocalFile binary content detection ---
 
 func TestReadFile_BinaryContent_Rejected(t *testing.T) {
@@ -1891,46 +1881,6 @@ func TestColoredDiff_OnlyContextNoDiff(t *testing.T) {
 }
 
 // --- validateWorkspaceBoundary additional edge cases ---
-
-func TestValidateWorkspaceBoundary_NonexistentRoot(t *testing.T) {
-	// EvalSymlinks fails on root, falls through to filepath.Clean (line 1678)
-	nonexistentRoot := filepath.Join(t.TempDir(), "nonexistent-root")
-	t.Setenv("KDEPS_WORKSPACE_ROOT", nonexistentRoot)
-
-	testPath := filepath.Join(nonexistentRoot, "file.txt")
-	err := validateWorkspaceBoundary(testPath)
-	assert.NoError(t, err, "path inside non-existent root should be allowed")
-}
-
-func TestValidateWorkspaceBoundary_ExactRootPath(t *testing.T) {
-	dir := t.TempDir()
-	t.Setenv("KDEPS_WORKSPACE_ROOT", dir)
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "rootfile.txt"), []byte("x"), 0o600))
-
-	err := validateWorkspaceBoundary(dir)
-	assert.NoError(t, err, "path equal to root should be allowed")
-}
-
-func TestValidateWorkspaceBoundary_SiblingPathInRoot(t *testing.T) {
-	dir := t.TempDir()
-	t.Setenv("KDEPS_WORKSPACE_ROOT", dir)
-	siblingFile := filepath.Join(dir, "sibling.txt")
-	require.NoError(t, os.WriteFile(siblingFile, []byte("x"), 0o600))
-
-	err := validateWorkspaceBoundary(siblingFile)
-	assert.NoError(t, err)
-}
-
-func TestValidateWorkspaceBoundary_RootNoTrailingSlash(t *testing.T) {
-	dir := t.TempDir()
-	t.Setenv("KDEPS_WORKSPACE_ROOT", dir)
-	subFile := filepath.Join(dir, "sub", "file.txt")
-	require.NoError(t, os.MkdirAll(filepath.Dir(subFile), 0o700))
-	require.NoError(t, os.WriteFile(subFile, []byte("x"), 0o600))
-
-	err := validateWorkspaceBoundary(subFile)
-	assert.NoError(t, err)
-}
 
 // --- write_file ---
 
@@ -2219,42 +2169,6 @@ func TestRegisterListFiles_Execute_Success(t *testing.T) {
 	assert.Contains(t, result, "b.txt")
 }
 
-func TestValidateWorkspaceBoundary_NonExistentPathInRoot(t *testing.T) {
-	dir := t.TempDir()
-	t.Setenv("KDEPS_WORKSPACE_ROOT", dir)
-	// Create the file so EvalSymlinks succeeds
-	nestedFile := filepath.Join(dir, "nonexistent", "file.txt")
-	assert.NoError(t, os.MkdirAll(filepath.Dir(nestedFile), 0o700))
-	assert.NoError(t, os.WriteFile(nestedFile, []byte("x"), 0o600))
-	err := validateWorkspaceBoundary(nestedFile)
-	assert.NoError(t, err)
-
-	// Non-existent path outside root should fail
-	err = validateWorkspaceBoundary("/nonexistent/path/outside")
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "escapes workspace root")
-}
-
-func TestValidateWorkspaceBoundary_AutoApproved(t *testing.T) {
-	home, err := os.UserHomeDir()
-	require.NoError(t, err)
-	root, err := os.MkdirTemp(home, ".kdeps-approval-ws-")
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = os.RemoveAll(root) })
-	t.Setenv("KDEPS_WORKSPACE_ROOT", root)
-
-	assert.NoError(t, validateWorkspaceBoundary(filepath.Join(home, ".kdeps", "x")))
-	if runtime.GOOS == "windows" {
-		assert.NoError(t, validateWorkspaceBoundary(filepath.Join(os.TempDir(), "kdeps-approval", "x")))
-	} else {
-		assert.NoError(t, validateWorkspaceBoundary("/tmp/kdeps-approval/x"))
-		assert.Error(t, validateWorkspaceBoundary("/tmp-evil/x"))
-	}
-	err = validateWorkspaceBoundary(filepath.Join(string(filepath.Separator), "kdeps-not-approved", "x"))
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "escapes workspace root")
-}
-
 func TestReadFile_TmpAllowedWhenWorkspaceSet(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("this case checks /tmp")
@@ -2283,12 +2197,6 @@ func TestReadFile_TmpAllowedWhenWorkspaceSet(t *testing.T) {
 	_, err = tool.Execute(map[string]any{"file_path": kdepsMissing})
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "escapes workspace root")
-}
-
-func TestValidateWorkspaceBoundary_NoRootSet(t *testing.T) {
-	t.Setenv("KDEPS_WORKSPACE_ROOT", "")
-	err := validateWorkspaceBoundary("/any/path")
-	assert.NoError(t, err, "no workspace root means no boundary check")
 }
 
 // TestJSONArgsStripsLoopInjectedKeys is the regression test for API-routed

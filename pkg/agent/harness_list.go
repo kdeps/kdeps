@@ -18,8 +18,6 @@
 
 package agent
 
-import "sort"
-
 // HarnessSection is one tool-use/behavior prompt section as a UI sees it.
 type HarnessSection struct {
 	Name    string `json:"name"`
@@ -28,23 +26,4 @@ type HarnessSection struct {
 	Body    string `json:"body"`
 	Enabled bool   `json:"enabled"`
 	Remind  bool   `json:"remind"`
-}
-
-// HarnessSections lists every registered harness section (built-in merged with
-// user overrides), ordered by Order then Name.
-func HarnessSections() []HarnessSection {
-	out := make([]HarnessSection, 0, len(harnessRegistry))
-	for name, e := range harnessRegistry {
-		out = append(out, HarnessSection{
-			Name: name, Kind: e.kind, Order: e.order, Body: e.body,
-			Enabled: !e.disabled, Remind: e.remind,
-		})
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Order != out[j].Order {
-			return out[i].Order < out[j].Order
-		}
-		return out[i].Name < out[j].Name
-	})
-	return out
 }

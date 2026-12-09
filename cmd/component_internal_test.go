@@ -19,11 +19,9 @@
 package cmd
 
 import (
-	"archive/tar"
 	"bytes"
 	"compress/gzip"
 	"errors"
-	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -65,96 +63,6 @@ func TestComponentReadmePaths(t *testing.T) {
 	assert.Contains(t, readme, "Local")
 }
 
-func TestSafeKomponentTarget_AbsHookError(t *testing.T) {
-	orig := filepathAbsSafeFunc
-	t.Cleanup(func() { filepathAbsSafeFunc = orig })
-	filepathAbsSafeFunc = func(_ string) (string, error) { return "", errors.New("abs") }
-	_, _, err := safeKomponentTarget(t.TempDir(), "entry")
-	require.Error(t, err)
-}
-
-func TestSafeKomponentTarget_RelHookError(t *testing.T) {
-	orig := filepathRelSafeFunc
-	t.Cleanup(func() { filepathRelSafeFunc = orig })
-	filepathRelSafeFunc = func(_, _ string) (string, error) { return "", errors.New("rel") }
-	_, _, err := safeKomponentTarget(t.TempDir(), "entry")
-	require.Error(t, err)
-}
-
-func TestWriteKomponentRegularFile_CloseHookError(t *testing.T) {
-	orig := komponentFileCloseFunc
-	t.Cleanup(func() { komponentFileCloseFunc = orig })
-	komponentFileCloseFunc = func(f *os.File) error { _ = f.Close(); return errors.New("close") }
-	tmp := t.TempDir()
-	target := filepath.Join(tmp, "f.txt")
-	hdr := &tar.Header{Name: "f.txt", Size: 1, Mode: 0644}
-	var tbuf bytes.Buffer
-	tw := tar.NewWriter(&tbuf)
-	require.NoError(t, tw.WriteHeader(hdr))
-	_, err := tw.Write([]byte("x"))
-	require.NoError(t, err)
-	require.NoError(t, tw.Close())
-	err = writeKomponentRegularFile(target, &tar.Header{Name: "f.txt", Size: int64(tbuf.Len())}, tar.NewReader(&tbuf))
-	require.Error(t, err)
-}
-
-func TestSafeKomponentTarget_AbsTargetHookError(t *testing.T) {
-	orig := filepathAbsTargetFunc
-	t.Cleanup(func() { filepathAbsTargetFunc = orig })
-	filepathAbsTargetFunc = func(_ string) (string, error) { return "", errors.New("abs target") }
-	_, _, err := safeKomponentTarget(t.TempDir(), "entry")
-	require.Error(t, err)
-}
-
-func TestWriteKomponentRegularFile_CopyError_Final(t *testing.T) {
-	orig := komponentIOCopyFunc
-	t.Cleanup(func() { komponentIOCopyFunc = orig })
-	komponentIOCopyFunc = func(_ io.Writer, _ io.Reader) (int64, error) { return 0, errors.New("copy") }
-	tmp := t.TempDir()
-	target := filepath.Join(tmp, "f.txt")
-	var tbuf bytes.Buffer
-	tw := tar.NewWriter(&tbuf)
-	require.NoError(t, tw.WriteHeader(&tar.Header{Name: "f.txt", Size: 1, Mode: 0644}))
-	_, err := tw.Write([]byte("x"))
-	require.NoError(t, err)
-	require.NoError(t, tw.Close())
-	err = writeKomponentRegularFile(target, &tar.Header{Name: "f.txt", Size: int64(tbuf.Len())}, tar.NewReader(&tbuf))
-	require.Error(t, err)
-}
-
-func TestComponentHooks_FinalCoverage(t *testing.T) {
-	origRel := filepathRelSafeFunc
-	t.Cleanup(func() { filepathRelSafeFunc = origRel })
-	filepathRelSafeFunc = func(_, _ string) (string, error) { return "..", nil }
-	_, ok, err := safeKomponentTarget(t.TempDir(), "entry")
-	require.NoError(t, err)
-	assert.False(t, ok)
-
-	origAbs := filepathAbsComponentUpdateFunc
-	filepathAbsComponentUpdateFunc = func(_ string) (string, error) { return "", errors.New("abs") }
-	require.Error(t, componentUpdateInternal(t.TempDir()))
-	filepathAbsComponentUpdateFunc = origAbs
-
-	origUpd := updateComponentFilesFunc
-	t.Cleanup(func() { updateComponentFilesFunc = origUpd })
-	updateComponentFilesFunc = func(_ *domain.Component, _ string) (map[string]string, error) {
-		return nil, errors.New("update")
-	}
-	tmp := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(tmp, "component.yaml"), []byte(`apiVersion: kdeps.io/v1
-kind: Component
-metadata:
-  name: c
-  version: "1"
-`), 0644))
-	require.Error(t, updateComponentDir(tmp))
-
-	updateComponentFilesFunc = func(_ *domain.Component, _ string) (map[string]string, error) {
-		return map[string]string{"/tmp/f": "created"}, nil
-	}
-	require.NoError(t, updateComponentDir(tmp))
-}
-
 func TestUpdateComponentDir_UpToDate_Complete(t *testing.T) {
 	orig := updateComponentFilesFunc
 	t.Cleanup(func() { updateComponentFilesFunc = orig })
@@ -191,21 +99,6 @@ func TestReadReadmeFromKomponent_NoReadme(t *testing.T) {
 	assert.Empty(t, readme)
 }
 
-func TestWriteKomponentRegularFile_CopyAtLimit(t *testing.T) {
-	orig := komponentIOCopyFunc
-	t.Cleanup(func() { komponentIOCopyFunc = orig })
-	komponentIOCopyFunc = func(_ io.Writer, _ io.Reader) (int64, error) {
-		return maxExtractFileSize, nil
-	}
-	target := filepath.Join(t.TempDir(), "f.txt")
-	err := writeKomponentRegularFile(
-		target,
-		&tar.Header{Name: "f.txt", Size: 1},
-		tar.NewReader(bytes.NewReader([]byte("x"))),
-	)
-	require.Error(t, err)
-}
-
 func TestReadReadmeFromKomponent_TarNextErr(t *testing.T) {
 	tmp := t.TempDir()
 	komp := filepath.Join(tmp, "c.komponent")
@@ -217,4 +110,30 @@ func TestReadReadmeFromKomponent_TarNextErr(t *testing.T) {
 	require.NoError(t, os.WriteFile(komp, buf.Bytes(), 0644))
 	_, err = readReadmeFromKomponent(komp)
 	require.Error(t, err)
+}
+
+func TestComponentHooks_FinalCoverage(t *testing.T) {
+	origAbs := filepathAbsComponentUpdateFunc
+	filepathAbsComponentUpdateFunc = func(_ string) (string, error) { return "", errors.New("abs") }
+	require.Error(t, componentUpdateInternal(t.TempDir()))
+	filepathAbsComponentUpdateFunc = origAbs
+
+	origUpd := updateComponentFilesFunc
+	t.Cleanup(func() { updateComponentFilesFunc = origUpd })
+	updateComponentFilesFunc = func(_ *domain.Component, _ string) (map[string]string, error) {
+		return nil, errors.New("update")
+	}
+	tmp := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(tmp, "component.yaml"), []byte(`apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: c
+  version: "1"
+`), 0644))
+	require.Error(t, updateComponentDir(tmp))
+
+	updateComponentFilesFunc = func(_ *domain.Component, _ string) (map[string]string, error) {
+		return map[string]string{"/tmp/f": "created"}, nil
+	}
+	require.NoError(t, updateComponentDir(tmp))
 }

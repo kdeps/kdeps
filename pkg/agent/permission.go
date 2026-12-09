@@ -259,9 +259,6 @@ func resolveStaticFallbackMode() PermissionMode {
 	return PermissionDangerFullAccess
 }
 
-// Mode returns the current permission mode.
-func (e *PermissionEnforcer) Mode() PermissionMode { return e.mode }
-
 // Allow checks whether the given tool is allowed in the current permission mode.
 // Returns (true, "") if allowed, or (false, reason) if denied.
 func (e *PermissionEnforcer) Allow(toolName string) (bool, string) {

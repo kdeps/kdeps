@@ -24,7 +24,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -103,10 +102,4 @@ func CreateComponentPackageArchive(componentDir, archivePath string) error {
 		componentDir,
 		CreateArchiveWalkFunc(componentDir, tarWriter, ignorePatterns),
 	)
-}
-
-// IsKomponentFile reports whether path points to a .komponent archive.
-func IsKomponentFile(path string) bool {
-	kdeps_debug.Log("enter: IsKomponentFile")
-	return strings.HasSuffix(path, komponentExtension)
 }

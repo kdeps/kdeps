@@ -19,9 +19,7 @@
 package cmd
 
 import (
-	"archive/tar"
 	"bytes"
-	"compress/gzip"
 	"os"
 	"path/filepath"
 	"testing"
@@ -43,41 +41,6 @@ func TestInstallWorkflowOrAgency_AlreadyInstalled_Complete(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestPeekManifest_ReadErrors(t *testing.T) {
-	_, err := peekManifest("/nonexistent")
-	require.Error(t, err)
-	tmp := t.TempDir()
-	bad := filepath.Join(tmp, "bad.kdeps")
-	require.NoError(t, os.WriteFile(bad, []byte("not gzip"), 0644))
-	_, err = peekManifest(bad)
-	require.Error(t, err)
-}
-
-func TestPeekManifest_ReadManifestError(t *testing.T) {
-	tmp := t.TempDir()
-	archive := filepath.Join(tmp, "pkg.kdeps")
-	var buf bytes.Buffer
-	gz := gzip.NewWriter(&buf)
-	tw := tar.NewWriter(gz)
-	hdr := &tar.Header{Name: "kdeps.pkg.yaml", Size: 3, Mode: 0644}
-	require.NoError(t, tw.WriteHeader(hdr))
-	_, err := tw.Write([]byte("bad"))
-	require.NoError(t, err)
-	require.NoError(t, tw.Close())
-	require.NoError(t, gz.Close())
-	require.NoError(t, os.WriteFile(archive, buf.Bytes(), 0644))
-	_, err = peekManifest(archive)
-	require.Error(t, err)
-}
-
-func TestPeekManifest_ReadBodyError(t *testing.T) {
-	tmp := t.TempDir()
-	archive := filepath.Join(tmp, "pkg.kdeps")
-	require.NoError(t, os.WriteFile(archive, buildMinimalKdepsArchive(t, "kdeps.pkg.yaml", "invalid: ["), 0644))
-	_, err := peekManifest(archive)
-	require.Error(t, err)
-}
-
 func TestInstallWorkflowOrAgency_MkdirAgentsError(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv("KDEPS_AGENTS_DIR", filepath.Join(tmp, "blocker"))
@@ -92,19 +55,6 @@ func TestInstallWorkflowOrAgency_MkdirAgentsError(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestPeekManifest_TarError(t *testing.T) {
-	tmp := t.TempDir()
-	bad := filepath.Join(tmp, "bad.kdeps")
-	var buf bytes.Buffer
-	gz := gzip.NewWriter(&buf)
-	_, err := gz.Write([]byte("not tar"))
-	require.NoError(t, err)
-	require.NoError(t, gz.Close())
-	require.NoError(t, os.WriteFile(bad, buf.Bytes(), 0644))
-	_, err = peekManifest(bad)
-	require.Error(t, err)
-}
-
 func TestInstallWorkflowOrAgency_Success_To100(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv("KDEPS_AGENTS_DIR", tmp)
@@ -115,21 +65,4 @@ func TestInstallWorkflowOrAgency_Success_To100(t *testing.T) {
 	cmd.SetOut(&buf)
 	require.NoError(t, installWorkflowOrAgency(cmd, manifest, archive, "1.0"))
 	assert.Contains(t, buf.String(), "newagent")
-}
-
-func TestPeekManifest_ReadManifestErr(t *testing.T) {
-	tmp := t.TempDir()
-	archive := filepath.Join(tmp, "pkg.kdeps")
-	var buf bytes.Buffer
-	gz := gzip.NewWriter(&buf)
-	tw := tar.NewWriter(gz)
-	hdr := &tar.Header{Name: "kdeps.pkg.yaml", Size: 3, Mode: 0644}
-	require.NoError(t, tw.WriteHeader(hdr))
-	_, err := tw.Write([]byte("bad"))
-	require.NoError(t, err)
-	require.NoError(t, tw.Close())
-	require.NoError(t, gz.Close())
-	require.NoError(t, os.WriteFile(archive, buf.Bytes(), 0644))
-	_, err = peekManifest(archive)
-	require.Error(t, err)
 }

@@ -36,23 +36,6 @@ const (
 // downloads it if needed, makes it executable, and serves it as a local
 // OpenAI-compatible HTTP server.
 
-// firstChoiceMessage extracts choices[0].message from an OpenAI-compatible response.
-func firstChoiceMessage(resp map[string]interface{}) map[string]interface{} {
-	choices, ok := resp["choices"].([]interface{})
-	if !ok || len(choices) == 0 {
-		return nil
-	}
-	choice, ok := choices[0].(map[string]interface{})
-	if !ok {
-		return nil
-	}
-	message, ok := choice[jsonFieldMessage].(map[string]interface{})
-	if !ok {
-		return nil
-	}
-	return message
-}
-
 // llamafileStopTokens are chat-template stop markers that llamafile's server
 // can leave at the end of the generated text; they break jsonResponse parsing.
 //

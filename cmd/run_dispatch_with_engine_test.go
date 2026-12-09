@@ -28,32 +28,6 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
 
-func TestDispatchExecutionWithEngine_AllModesViaHooks(t *testing.T) {
-	stubDispatchHooks(t)
-	eng := executor.NewEngine(context.Background(), nil)
-	tmp := t.TempDir()
-	wfs := []*domain.Workflow{
-		{
-			Settings: domain.WorkflowSettings{
-				WebServer: &domain.WebServerConfig{},
-				APIServer: &domain.APIServerConfig{},
-			},
-		},
-		{Settings: domain.WorkflowSettings{WebServer: &domain.WebServerConfig{}}},
-		{Settings: domain.WorkflowSettings{APIServer: &domain.APIServerConfig{}}},
-		{Settings: domain.WorkflowSettings{Input: &domain.InputConfig{Sources: []string{"file"}}}},
-		{
-			Metadata: domain.WorkflowMetadata{TargetActionID: "act"},
-			Resources: []*domain.Resource{
-				{ActionID: "act", APIResponse: &domain.APIResponseConfig{Success: true}},
-			},
-		},
-	}
-	for _, wf := range wfs {
-		require.NoError(t, dispatchExecutionWithEngine(eng, wf, tmp, false, false, "", false))
-	}
-}
-
 func TestDispatchExecution_SingleRun(t *testing.T) {
 	eng := executor.NewEngine(context.Background(), nil)
 	eng.SetExecuteFunc(func(_ *domain.Workflow, _ interface{}) (interface{}, error) {

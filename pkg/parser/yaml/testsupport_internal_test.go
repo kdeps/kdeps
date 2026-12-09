@@ -43,11 +43,6 @@ func (p *Parser) LoadComponents(workflow *domain.Workflow, workflowPath string) 
 	return p.loadComponents(workflow, workflowPath)
 }
 
-// errorReader returns err on every Read call.
-type errorReader struct{ err error }
-
-func (e *errorReader) Read(_ []byte) (int, error) { return 0, e.err }
-
 type whiteboxMockSV struct{}
 
 func (m *whiteboxMockSV) ValidateWorkflow(_ map[string]interface{}) error { return nil }

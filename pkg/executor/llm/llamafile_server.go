@@ -696,36 +696,6 @@ func waitForCompletionsReady(ctx context.Context, serverURL string) {
 	fmt.Fprintln(progressOut)
 }
 
-// ResolvedLlamafileURL returns the base URL of a running llamafile server for the
-// given model. Checks the in-memory registry, cross-process port file, and default
-// port. Returns "" if no server is found.
-func ResolvedLlamafileURL(ctx context.Context, model string) string {
-	modelsDir, err := modelsDir()
-	if err != nil {
-		return ""
-	}
-	path, ok := LlamafileCachedPath(model, modelsDir)
-	if !ok {
-		return ""
-	}
-	// Check in-memory served map.
-	servedLlamafilesMu.Lock()
-	if savedPort, found := servedLlamafiles[path]; found && isHealthy(ctx, localServerURL(savedPort)) {
-		servedLlamafilesMu.Unlock()
-		return localServerURL(savedPort)
-	}
-	servedLlamafilesMu.Unlock()
-	// Check cross-process port file.
-	if saved := readServerPortFile(path); saved != 0 && isHealthy(ctx, localServerURL(saved)) {
-		return localServerURL(saved)
-	}
-	// Probe default port.
-	if isHealthy(ctx, BackendFileHostURL) {
-		return BackendFileHostURL
-	}
-	return ""
-}
-
 // llamafileNoBrowser holds the llamafiles that reject --nobrowser.
 //
 //nolint:gochecknoglobals // process-wide record of launched files

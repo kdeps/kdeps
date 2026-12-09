@@ -59,18 +59,6 @@ func TestCachedLlamaServerPath(t *testing.T) {
 	assert.Equal(t, filepath.Join("/test/home", ".kdeps", "bin", llamaServerExeName()), path)
 }
 
-func TestResolvedGGUFURL_NoModelsDir(t *testing.T) {
-	t.Setenv("KDEPS_MODELS_DIR", filepath.Join(t.TempDir(), "path-test-gguf"))
-	result := ResolvedGGUFURL(t.Context(), "test-model")
-	assert.Equal(t, "", result)
-}
-
-func TestResolvedLlamafileURL_NoModelsDir(t *testing.T) {
-	t.Setenv("KDEPS_MODELS_DIR", filepath.Join(t.TempDir(), "path-test-llamafile"))
-	result := ResolvedLlamafileURL(t.Context(), "test-model")
-	assert.Equal(t, "", result)
-}
-
 // Regression: EnsureLlamaServerBinary was 0% covered after the llama-server
 // bundling feature (commit e735759d). These tests cover the cached-hit and
 // unsupported-platform paths without making network calls.
@@ -87,20 +75,6 @@ func TestEnsureLlamaServerBinary_ReturnsCachedPath(t *testing.T) {
 
 	result := EnsureLlamaServerBinary(t.Context())
 	assert.Equal(t, cachedBin, result)
-}
-
-// TestResolvedLlamafileURL_KnownModelNoServer covers the branches after a valid
-// modelsDir and a known registry alias: servedLlamafiles miss, no port file,
-// default port not listening → returns "".
-func TestResolvedLlamafileURL_KnownModelNoServer(t *testing.T) {
-	names := LlamafileAliasNames()
-	if len(names) == 0 {
-		t.Skip("no llamafile aliases in registry")
-	}
-	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
-	// None of the healthy checks can succeed (no server running in tests).
-	result := ResolvedLlamafileURL(t.Context(), names[0])
-	assert.Equal(t, "", result)
 }
 
 func TestEnsureLlamaServerBinary_UnsupportedPlatformReturnsEmpty(t *testing.T) {

@@ -29,7 +29,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
-	execEmbedding "github.com/kdeps/kdeps/v3/pkg/executor/embedding"
 	kdepstools "github.com/kdeps/kdeps/v3/pkg/tools"
 )
 
@@ -56,32 +55,6 @@ func TestRegisterResourceTools_AllRegistered(t *testing.T) {
 }
 
 // --- registerHTTPTool ---
-
-func TestRegisterHTTPTool_Registered(t *testing.T) {
-	reg := kdepstools.NewRegistry()
-	registerHTTPTool(context.Background(), reg)
-	tool := reg.Get("http_request")
-	require.NotNil(t, tool)
-	assert.Equal(t, "http_request", tool.Name)
-	assert.NotEmpty(t, tool.Description)
-	assert.NotNil(t, tool.Execute)
-
-	assert.Contains(t, tool.Parameters, "url")
-	assert.Equal(t, toolParamString, tool.Parameters["url"].Type)
-	assert.True(t, tool.Parameters["url"].Required)
-
-	assert.Contains(t, tool.Parameters, "method")
-	assert.Equal(t, toolParamString, tool.Parameters["method"].Type)
-
-	assert.Contains(t, tool.Parameters, "headers")
-	assert.Equal(t, "object", tool.Parameters["headers"].Type)
-
-	assert.Contains(t, tool.Parameters, toolParamData)
-	assert.Equal(t, "object", tool.Parameters[toolParamData].Type)
-
-	assert.Contains(t, tool.Parameters, "timeout")
-	assert.Equal(t, toolParamString, tool.Parameters["timeout"].Type)
-}
 
 // Regression: registerHTTPTool Execute was 10% covered — only tool registration
 // was tested. The Execute arg-mapping paths (url, method, headers, data,
@@ -351,23 +324,6 @@ func TestRegisterEmbeddingTools_Registered(t *testing.T) {
 	}
 }
 
-func TestRegisterEmbeddingTools_SearchParams(t *testing.T) {
-	reg := kdepstools.NewRegistry()
-	registerEmbeddingTools(context.Background(), reg)
-	tool := reg.Get("embedding_search")
-	require.NotNil(t, tool)
-
-	assert.Contains(t, tool.Parameters, toolParamQuery)
-	assert.True(t, tool.Parameters[toolParamQuery].Required)
-	assert.Equal(t, toolParamString, tool.Parameters[toolParamQuery].Type)
-
-	assert.Contains(t, tool.Parameters, "collection")
-	assert.True(t, tool.Parameters["collection"].Required)
-
-	assert.Contains(t, tool.Parameters, "limit")
-	assert.Equal(t, toolParamNumber, tool.Parameters["limit"].Type)
-}
-
 func TestRegisterEmbeddingTools_VectorizeParams(t *testing.T) {
 	reg := kdepstools.NewRegistry()
 	registerEmbeddingTools(context.Background(), reg)
@@ -383,139 +339,6 @@ func TestRegisterEmbeddingTools_VectorizeParams(t *testing.T) {
 }
 
 // --- makeEmbeddingExecute ---
-
-func TestMakeEmbeddingExecute_SearchOperation(t *testing.T) {
-	exec := execEmbedding.NewExecutor()
-	fn := makeEmbeddingExecute(t.Context(), exec, "search")
-	require.NotNil(t, fn)
-
-	// Execute with empty args; should fail at executor level (no collection/path)
-	result, err := fn(map[string]any{})
-	// The executor will try to run SQLite search with empty config;
-	// expect some error or empty result
-	if err == nil {
-		assert.NotEmpty(t, result)
-	} else {
-		assert.Error(t, err)
-	}
-}
-
-func TestMakeEmbeddingExecute_VectorizeOperation(t *testing.T) {
-	exec := execEmbedding.NewExecutor()
-	fn := makeEmbeddingExecute(t.Context(), exec, "vectorize")
-	require.NotNil(t, fn)
-
-	// Vectorize operation: should fail with model-related error (no API key)
-	result, err := fn(map[string]any{
-		"texts": []any{"hello world"},
-	})
-	if err == nil {
-		assert.NotEmpty(t, result)
-	} else {
-		assert.Error(t, err)
-	}
-}
-
-func TestMakeEmbeddingExecute_WithQueryAndCollection(t *testing.T) {
-	exec := execEmbedding.NewExecutor()
-	fn := makeEmbeddingExecute(t.Context(), exec, "search")
-	require.NotNil(t, fn)
-
-	// Provide query and collection args; executor should at least not panic
-	result, err := fn(map[string]any{
-		toolParamQuery: "test",
-		"collection":   "test_collection",
-	})
-	if err == nil {
-		assert.NotEmpty(t, result)
-	}
-}
-
-func TestMakeEmbeddingExecute_WithTextsOnly(t *testing.T) {
-	exec := execEmbedding.NewExecutor()
-	fn := makeEmbeddingExecute(t.Context(), exec, "vectorize")
-	require.NotNil(t, fn)
-
-	// Texts with model and backend
-	result, err := fn(map[string]any{
-		"texts":        []any{"first", "second", "third"},
-		toolParamModel: "text-embedding-3-small",
-		"backend":      "openai",
-	})
-	// Should fail with API key error, but closure should not panic
-	if err == nil {
-		assert.NotEmpty(t, result)
-	} else {
-		assert.Error(t, err)
-	}
-}
-
-func TestMakeEmbeddingExecute_LimitArg(t *testing.T) {
-	exec := execEmbedding.NewExecutor()
-	fn := makeEmbeddingExecute(t.Context(), exec, "search")
-	require.NotNil(t, fn)
-
-	// Limit as float64 (JSON decoding)
-	result, err := fn(map[string]any{
-		toolParamQuery: "test",
-		"collection":   "c",
-		"limit":        float64(10),
-	})
-	if err == nil {
-		assert.NotEmpty(t, result)
-	} else {
-		assert.Error(t, err)
-	}
-}
-
-func TestMakeEmbeddingExecute_AllVectorizeArgs(t *testing.T) {
-	exec := execEmbedding.NewExecutor()
-	fn := makeEmbeddingExecute(t.Context(), exec, "vectorize")
-	require.NotNil(t, fn)
-
-	result, err := fn(map[string]any{
-		"texts":        []any{"a", "b"},
-		toolParamModel: "text-embedding-3-small",
-		"backend":      "openai",
-	})
-	if err == nil {
-		assert.NotEmpty(t, result)
-	} else {
-		assert.Error(t, err)
-	}
-}
-
-func TestMakeEmbeddingExecute_AllSearchArgs(t *testing.T) {
-	exec := execEmbedding.NewExecutor()
-	fn := makeEmbeddingExecute(t.Context(), exec, "search")
-	require.NotNil(t, fn)
-
-	result, err := fn(map[string]any{
-		toolParamQuery: "search term",
-		"collection":   "my_collection",
-		"limit":        float64(3),
-	})
-	if err == nil {
-		assert.NotEmpty(t, result)
-	} else {
-		assert.Error(t, err)
-	}
-}
-
-func TestMakeEmbeddingExecute_EmptyTextsForVectorize(t *testing.T) {
-	exec := execEmbedding.NewExecutor()
-	fn := makeEmbeddingExecute(t.Context(), exec, "vectorize")
-	require.NotNil(t, fn)
-
-	result, err := fn(map[string]any{
-		"texts": []any{},
-	})
-	if err == nil {
-		assert.NotEmpty(t, result)
-	} else {
-		assert.Error(t, err)
-	}
-}
 
 func TestRegisterSearchLocalTool_Execute_ResultCarriesMatchID(t *testing.T) {
 	t.Setenv("KDEPS_WORKSPACE_ROOT", "")
@@ -533,4 +356,47 @@ func TestRegisterSearchLocalTool_Execute_ResultCarriesMatchID(t *testing.T) {
 	assert.Contains(t, result, `"match_id"`)
 	assert.Contains(t, result, `"line": 3`)
 	assert.Contains(t, result, `"revision"`)
+}
+
+func TestRegisterEmbeddingTools_SearchParams(t *testing.T) {
+	reg := kdepstools.NewRegistry()
+	registerEmbeddingTools(context.Background(), reg)
+	tool := reg.Get("embedding_search")
+	require.NotNil(t, tool)
+
+	assert.Contains(t, tool.Parameters, toolParamQuery)
+	assert.True(t, tool.Parameters[toolParamQuery].Required)
+	assert.Equal(t, "string", tool.Parameters[toolParamQuery].Type)
+
+	assert.Contains(t, tool.Parameters, "collection")
+	assert.True(t, tool.Parameters["collection"].Required)
+
+	assert.Contains(t, tool.Parameters, "limit")
+	assert.Equal(t, "number", tool.Parameters["limit"].Type)
+}
+
+func TestRegisterHTTPTool_Registered(t *testing.T) {
+	reg := kdepstools.NewRegistry()
+	registerHTTPTool(context.Background(), reg)
+	tool := reg.Get("http_request")
+	require.NotNil(t, tool)
+	assert.Equal(t, "http_request", tool.Name)
+	assert.NotEmpty(t, tool.Description)
+	assert.NotNil(t, tool.Execute)
+
+	assert.Contains(t, tool.Parameters, "url")
+	assert.Equal(t, "string", tool.Parameters["url"].Type)
+	assert.True(t, tool.Parameters["url"].Required)
+
+	assert.Contains(t, tool.Parameters, "method")
+	assert.Equal(t, "string", tool.Parameters["method"].Type)
+
+	assert.Contains(t, tool.Parameters, "headers")
+	assert.Equal(t, "object", tool.Parameters["headers"].Type)
+
+	assert.Contains(t, tool.Parameters, toolParamData)
+	assert.Equal(t, "object", tool.Parameters[toolParamData].Type)
+
+	assert.Contains(t, tool.Parameters, "timeout")
+	assert.Equal(t, "string", tool.Parameters["timeout"].Type)
 }

@@ -145,9 +145,3 @@ func removeInstalled(cmd *cobra.Command, name, path, kind string, remove func(st
 	fmt.Fprintf(cmd.OutOrStdout(), "✓ Uninstalled %s %q from %s\n", kind, name, path)
 	return true, nil
 }
-
-// DoRegistryUninstall is an exported wrapper for doRegistryUninstall, for use in
-// integration and external tests.
-func DoRegistryUninstall(cmd *cobra.Command, name string) error {
-	return doRegistryUninstall(cmd, name)
-}

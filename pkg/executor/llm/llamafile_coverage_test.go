@@ -195,14 +195,6 @@ func TestServeModel_FileBackend(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestFirstChoiceMessage_MalformedShapes(t *testing.T) {
-	assert.Nil(t, firstChoiceMessage(map[string]interface{}{}))
-	assert.Nil(t, firstChoiceMessage(map[string]interface{}{"choices": []interface{}{"not-a-map"}}))
-	assert.Nil(t, firstChoiceMessage(map[string]interface{}{
-		"choices": []interface{}{map[string]interface{}{"message": "not-a-map"}},
-	}))
-}
-
 func TestServeModel_UnsupportedBackend(t *testing.T) {
 	svc := NewModelService(t.Context(), nil)
 	err := svc.ServeModel(context.Background(), "unsupported-backend", "m", "127.0.0.1", 0)

@@ -494,107 +494,6 @@ func TestExtractSiblingFiles_TarGzMissingArchive(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestResolvedGGUFURL_ModelNotInCache(t *testing.T) {
-	ReloadGGUFRegistry()
-	t.Cleanup(ReloadGGUFRegistry)
-
-	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
-	result := ResolvedGGUFURL(t.Context(), "nonexistent-model-xyz")
-	assert.Equal(t, "", result)
-}
-
-func TestResolvedGGUFURL_InMemoryHit(t *testing.T) {
-	ReloadGGUFRegistry()
-	t.Cleanup(ReloadGGUFRegistry)
-
-	alias := testGGUFAlias(t)
-
-	modelsDir := t.TempDir()
-	t.Setenv("KDEPS_MODELS_DIR", modelsDir)
-
-	path, ok := GGUFCachedPath(alias, modelsDir)
-	require.True(t, ok)
-
-	servedGGUFsMu.Lock()
-	servedGGUFs[path] = 19999
-	servedGGUFsMu.Unlock()
-	t.Cleanup(func() {
-		servedGGUFsMu.Lock()
-		delete(servedGGUFs, path)
-		servedGGUFsMu.Unlock()
-	})
-
-	origDo := httpDefaultClientDo
-	t.Cleanup(func() { httpDefaultClientDo = origDo })
-	httpDefaultClientDo = func(_ *http.Request) (*http.Response, error) {
-		return &http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(nil)),
-		}, nil
-	}
-
-	result := ResolvedGGUFURL(t.Context(), alias)
-	assert.Equal(t, "http://127.0.0.1:19999", result)
-}
-
-func TestResolvedGGUFURL_CrossProcessHit(t *testing.T) {
-	ReloadGGUFRegistry()
-	t.Cleanup(ReloadGGUFRegistry)
-
-	alias := testGGUFAlias(t)
-
-	modelsDir := t.TempDir()
-	t.Setenv("KDEPS_MODELS_DIR", modelsDir)
-
-	path, ok := GGUFCachedPath(alias, modelsDir)
-	require.True(t, ok)
-
-	portFile := path + ".port"
-	err := os.WriteFile(portFile, []byte("19998"), 0600)
-	require.NoError(t, err)
-
-	origDo := httpDefaultClientDo
-	t.Cleanup(func() { httpDefaultClientDo = origDo })
-	httpDefaultClientDo = func(_ *http.Request) (*http.Response, error) {
-		return &http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(nil)),
-		}, nil
-	}
-
-	result := ResolvedGGUFURL(t.Context(), alias)
-	assert.Equal(t, "http://127.0.0.1:19998", result)
-}
-
-func TestResolvedGGUFURL_DefaultPortHit(t *testing.T) {
-	ReloadGGUFRegistry()
-	t.Cleanup(ReloadGGUFRegistry)
-
-	alias := testGGUFAlias(t)
-
-	modelsDir := t.TempDir()
-	t.Setenv("KDEPS_MODELS_DIR", modelsDir)
-
-	path, ok := GGUFCachedPath(alias, modelsDir)
-	require.True(t, ok)
-
-	servedGGUFsMu.Lock()
-	delete(servedGGUFs, path)
-	servedGGUFsMu.Unlock()
-
-	origDo := httpDefaultClientDo
-	t.Cleanup(func() { httpDefaultClientDo = origDo })
-	httpDefaultClientDo = func(_ *http.Request) (*http.Response, error) {
-		return &http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(nil)),
-		}, nil
-	}
-
-	result := ResolvedGGUFURL(t.Context(), alias)
-	assert.Equal(t, BackendGGUFHostURL, result)
-}
-
 func TestExtractZipFile_MkdirError(t *testing.T) {
 	dir := t.TempDir()
 	// Create a file where the parent directory should be, so MkdirAll fails.
@@ -658,20 +557,6 @@ func TestEnsureLlamaServerBinary_InstallSuccess(t *testing.T) {
 	result := ensureLlamaServerBinary(t.Context())
 	expected := filepath.Join(dir, ".kdeps", "bin", llamaServerExeName())
 	assert.Equal(t, expected, result)
-}
-
-func TestResolvedGGUFURL_ModelsDirError(t *testing.T) {
-	ReloadGGUFRegistry()
-	t.Cleanup(ReloadGGUFRegistry)
-
-	t.Setenv("KDEPS_MODELS_DIR", "")
-
-	orig := userHomeDirFunc
-	t.Cleanup(func() { userHomeDirFunc = orig })
-	userHomeDirFunc = func() (string, error) { return "", errors.New("no home") }
-
-	result := ResolvedGGUFURL(t.Context(), testGGUFAlias(t))
-	assert.Equal(t, "", result)
 }
 
 func TestDownloadFile_InvalidRequest(t *testing.T) {

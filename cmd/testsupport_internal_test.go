@@ -52,11 +52,6 @@ import (
 
 func stubDispatchHooks(t *testing.T) {
 	t.Helper()
-	origBoth := execBothServersFn
-	origWeb := execWebServerFn
-	origAPI := execHTTPServerFn
-	origFile := execFileRunnerFn
-	origSingle := execSingleRunFn
 	origBothEng := execBothServersWithEngineFn
 	origAPIEng := execHTTPServerWithEngineFn
 	origWebEng := execWebServerWithEngineFn
@@ -64,11 +59,6 @@ func stubDispatchHooks(t *testing.T) {
 	origSingleEng := execSingleRunWithEngineFn
 	origMode := executionModeForFunc
 	t.Cleanup(func() {
-		execBothServersFn = origBoth
-		execWebServerFn = origWeb
-		execHTTPServerFn = origAPI
-		execFileRunnerFn = origFile
-		execSingleRunFn = origSingle
 		execBothServersWithEngineFn = origBothEng
 		execHTTPServerWithEngineFn = origAPIEng
 		execWebServerWithEngineFn = origWebEng
@@ -77,11 +67,6 @@ func stubDispatchHooks(t *testing.T) {
 		executionModeForFunc = origMode
 	})
 	stub := func() error { return nil }
-	execBothServersFn = func(_ *domain.Workflow, _ string, _, _ bool) error { return stub() }
-	execWebServerFn = func(_ *domain.Workflow, _ string, _ bool) error { return stub() }
-	execHTTPServerFn = func(_ *domain.Workflow, _ string, _, _ bool) error { return stub() }
-	execFileRunnerFn = func(_ *domain.Workflow, _ bool, _ string, _ bool) error { return stub() }
-	execSingleRunFn = func(_ *domain.Workflow) error { return stub() }
 	execBothServersWithEngineFn = func(_ *executor.Engine, _ *domain.Workflow, _ string, _, _ bool) error {
 		return stub()
 	}
@@ -587,9 +572,6 @@ var ParseRemoteRef = parseRemoteRef //nolint:gochecknoglobals // test-only expor
 // FetchRemoteReadme exposes the unexported fetchRemoteReadme helper for unit testing.
 var FetchRemoteReadme = fetchRemoteReadme //nolint:gochecknoglobals // test-only export
 
-// ResolveInfoReadme exposes the unexported resolveInfoReadme helper for unit testing.
-var ResolveInfoReadme = resolveInfoReadme //nolint:gochecknoglobals // test-only export
-
 // GithubRawBaseURL allows tests to override the GitHub raw content base URL.
 // Tests should restore the original value via t.Cleanup().
 var GithubRawBaseURL = &githubRawBaseURL //nolint:gochecknoglobals // test-only export
@@ -618,9 +600,6 @@ var ReadReadmeFromKomponent = readReadmeFromKomponent //nolint:gochecknoglobals 
 
 // ResolveLocalReadme exposes the unexported resolveLocalReadme helper for unit testing.
 var ResolveLocalReadme = resolveLocalReadme //nolint:gochecknoglobals // test-only export
-
-// NewInfoCmd exposes newInfoCmd for cobra command testing.
-var NewInfoCmd = newInfoCmd //nolint:gochecknoglobals // test-only export
 
 // NewRegistryListCmd exposes newRegistryListCmd for unit testing.
 var NewRegistryListCmd = newRegistryListCmd //nolint:gochecknoglobals // test-only export
@@ -679,9 +658,6 @@ var WorkflowPorts = workflowPorts //nolint:gochecknoglobals // test-only export
 
 // JoinStrings exposes the unexported joinStrings helper for unit testing.
 var JoinStrings = joinStrings //nolint:gochecknoglobals // test-only export
-
-// CmdExtractTarEntry exposes the unexported cmdExtractTarEntry helper for unit testing.
-var CmdExtractTarEntry = cmdExtractTarEntry //nolint:gochecknoglobals // test-only export
 
 // CmdExtractTarGz exposes the unexported cmdExtractTarGz helper for unit testing.
 var CmdExtractTarGz = cmdExtractTarGz //nolint:gochecknoglobals // test-only export

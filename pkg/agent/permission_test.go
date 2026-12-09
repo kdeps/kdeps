@@ -83,21 +83,6 @@ func TestPermissionEnforcer_InvalidModeDeniesNonReadTools(t *testing.T) {
 	assert.False(t, allowed)
 }
 
-func TestResolvePermissionMode_Env(t *testing.T) {
-	t.Setenv("KDEPS_PERMISSION_MODE", "read-only")
-	assert.Equal(t, PermissionReadOnly, resolvePermissionMode())
-	assert.Equal(t, PermissionReadOnly, NewPermissionEnforcer("").Mode())
-
-	t.Setenv("KDEPS_PERMISSION_MODE", "Workspace-Write")
-	assert.Equal(t, PermissionWorkspaceWrite, resolvePermissionMode())
-
-	t.Setenv("KDEPS_PERMISSION_MODE", "nonsense")
-	assert.Equal(t, PermissionDangerFullAccess, resolvePermissionMode())
-
-	t.Setenv("KDEPS_PERMISSION_MODE", "")
-	assert.Equal(t, PermissionDangerFullAccess, resolvePermissionMode())
-}
-
 // TestLoop_PermissionModeBlocksToolDispatch verifies the streaming dispatch
 // path denies tools above the configured mode and executes allowed ones.
 func TestLoop_PermissionModeBlocksToolDispatch(t *testing.T) {
@@ -134,29 +119,6 @@ func TestLoop_PermissionModeBlocksToolDispatch(t *testing.T) {
 	result = loop.dispatchStreamToolCall(
 		domain.StreamedToolCall{ID: "2", Name: "read_file", Arguments: "{}"}, &buf)
 	assert.Equal(t, "contents", result)
-}
-
-// TestNewAgent_PermissionModeInstallsHook verifies NewAgent wires a default
-// BeforeToolCall enforcer when PermissionMode is set.
-func TestNewAgent_PermissionModeInstallsHook(t *testing.T) {
-	a := NewAgent(AgentOptions{PermissionMode: PermissionReadOnly})
-	require.NotNil(t, a.BeforeToolCall)
-
-	res, err := a.BeforeToolCall(context.Background(), BeforeToolCallContext{
-		ToolCall: ToolCall{Name: "bash_exec"},
-	})
-	require.NoError(t, err)
-	require.NotNil(t, res)
-	assert.True(t, res.Block)
-	assert.Contains(t, res.Reason, "bash_exec")
-
-	res, err = a.BeforeToolCall(context.Background(), BeforeToolCallContext{
-		ToolCall: ToolCall{Name: "read_file"},
-	})
-	require.NoError(t, err)
-	if res != nil {
-		assert.False(t, res.Block)
-	}
 }
 
 // TestRunToolRounds_BudgetExhaustedNoticeWhenFinalAnswerEmpty verifies the

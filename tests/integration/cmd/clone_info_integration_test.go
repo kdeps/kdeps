@@ -54,17 +54,6 @@ func TestCreateComponentPackageArchive_RoundTrip(t *testing.T) {
 	assert.Greater(t, info.Size(), int64(0))
 }
 
-func TestIsKomponentFile_True(t *testing.T) {
-	assert.True(t, cmd.IsKomponentFile("mycomp.komponent"))
-	assert.True(t, cmd.IsKomponentFile("/path/to/email.komponent"))
-}
-
-func TestIsKomponentFile_False(t *testing.T) {
-	assert.False(t, cmd.IsKomponentFile("workflow.yaml"))
-	assert.False(t, cmd.IsKomponentFile("component.yaml"))
-	assert.False(t, cmd.IsKomponentFile("mycomp.tar.gz"))
-}
-
 // ---------------------------------------------------------------------------
 // FindComponentFile / FindWorkflowFile / FindAgencyFile
 // ---------------------------------------------------------------------------

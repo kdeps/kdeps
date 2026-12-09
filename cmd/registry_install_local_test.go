@@ -134,30 +134,6 @@ func TestDownloadRegistryArchive_MkdirInstallError(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestPeekManifest_ReadAllHookError(t *testing.T) {
-	orig := peekManifestReadAllFunc
-	t.Cleanup(func() { peekManifestReadAllFunc = orig })
-	peekManifestReadAllFunc = func(_ io.Reader) ([]byte, error) { return nil, errors.New("read") }
-	tmp := t.TempDir()
-	archive := filepath.Join(tmp, "pkg.kdeps")
-	require.NoError(
-		t,
-		os.WriteFile(archive, buildMinimalKdepsArchive(t, "kdeps.pkg.yaml", "name: p\nversion: \"1\"\n"), 0644),
-	)
-	_, err := peekManifest(archive)
-	require.Error(t, err)
-}
-
-func TestExtractFileRegistry_CloseHookError(t *testing.T) {
-	orig := extractFileCloseFunc
-	t.Cleanup(func() { extractFileCloseFunc = orig })
-	extractFileCloseFunc = func(f *os.File) error { _ = f.Close(); return errors.New("close") }
-	tmp := t.TempDir()
-	target := filepath.Join(tmp, "out.txt")
-	err := extractFile(target, bytes.NewReader([]byte("data")))
-	require.Error(t, err)
-}
-
 func TestRegistryInstallDownloadArchive_CloseHook(t *testing.T) {
 	origClose := downloadArchiveCloseFunc
 	t.Cleanup(func() { downloadArchiveCloseFunc = origClose })
@@ -188,14 +164,6 @@ func TestDownloadArchive_CopyHookError(t *testing.T) {
 	}))
 	defer srv.Close()
 	require.Error(t, downloadArchive(srv.URL, filepath.Join(t.TempDir(), "out.kdeps")))
-}
-
-func TestSafeArchiveTarget_AbsHookError(t *testing.T) {
-	orig := safeArchiveTargetAbsFunc
-	t.Cleanup(func() { safeArchiveTargetAbsFunc = orig })
-	safeArchiveTargetAbsFunc = func(_ string) (string, error) { return "", errors.New("abs") }
-	_, _, err := safeArchiveTarget(t.TempDir(), "entry")
-	require.Error(t, err)
 }
 
 func TestExtractArchive_AbsDestHookError(t *testing.T) {

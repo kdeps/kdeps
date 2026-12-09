@@ -224,36 +224,6 @@ func startGGUFServer(ctx context.Context, path string, port int) (int, error) {
 	})
 }
 
-// ResolvedGGUFURL returns the base URL of a running llama-server for the given
-// GGUF model. Checks the in-memory registry, cross-process port file, and default
-// port. Returns "" if no server is found.
-func ResolvedGGUFURL(ctx context.Context, model string) string {
-	modelsDir, err := modelsDir()
-	if err != nil {
-		return ""
-	}
-	path, ok := GGUFCachedPath(model, modelsDir)
-	if !ok {
-		return ""
-	}
-	// Check in-memory served map.
-	servedGGUFsMu.Lock()
-	if savedPort, found := servedGGUFs[path]; found && isHealthy(ctx, localServerURL(savedPort)) {
-		servedGGUFsMu.Unlock()
-		return localServerURL(savedPort)
-	}
-	servedGGUFsMu.Unlock()
-	// Check cross-process port file.
-	if saved := readServerPortFile(path); saved != 0 && isHealthy(ctx, localServerURL(saved)) {
-		return localServerURL(saved)
-	}
-	// Probe default port.
-	if isHealthy(ctx, BackendGGUFHostURL) {
-		return BackendGGUFHostURL
-	}
-	return ""
-}
-
 // llamaServerExeName returns the OS-appropriate filename for the llama-server
 // launcher shipped in llama.cpp release archives ("llama-server.exe" on
 // Windows, "llama-server" elsewhere).

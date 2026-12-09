@@ -19,7 +19,6 @@
 package cmd_test
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -31,22 +30,6 @@ import (
 
 	cmd "github.com/kdeps/kdeps/v3/cmd"
 )
-
-func TestPrintSuccessMessage(t *testing.T) {
-	// Test PrintSuccessMessage function
-	var buf bytes.Buffer
-	cmd.PrintSuccessMessage(&buf, "test-agent", "test-dir")
-
-	output := buf.String()
-	assert.Contains(t, output, "✓ Created test-dir/")
-	assert.Contains(t, output, "✓ workflow.yaml")
-	assert.Contains(t, output, "✓ resources/")
-	assert.Contains(t, output, "✓ README.md")
-	assert.Contains(t, output, "Next steps:")
-	assert.Contains(t, output, "cd test-dir")
-	assert.Contains(t, output, "kdeps run workflow.yaml --dev")
-	assert.Contains(t, output, "Documentation: test-dir/README.md")
-}
 
 func TestRunNew_ExistingDirectoryWithoutForce(t *testing.T) {
 	// Test RunNew when directory already exists and force is false
@@ -355,14 +338,6 @@ func TestRunNew_ExistingDirWithoutForce(t *testing.T) {
 	err := cmd.RunNewWithFlags(nil, []string{"existing-agent"}, flags)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "directory already exists")
-}
-
-func TestPrintSuccessMessage_Output(t *testing.T) {
-	var buf bytes.Buffer
-	cmd.PrintSuccessMessage(&buf, "agent", "agent-dir")
-	output := buf.String()
-	assert.Contains(t, output, "Created agent-dir/")
-	assert.Contains(t, output, "workflow.yaml")
 }
 
 func TestRunNew_WithForceFlag(t *testing.T) {

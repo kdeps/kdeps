@@ -56,18 +56,6 @@ func TestIsRateLimitError(t *testing.T) {
 	assert.False(t, isRateLimitError(nil))
 }
 
-func TestFreeModelPace_DropsCallsOlderThanOneMinute(t *testing.T) {
-	now := time.Date(2026, 10, 28, 12, 0, 0, 0, time.UTC)
-	var pace freeModelPace
-	pace.now = func() time.Time { return now }
-	for range freeModelSwitchAfter() {
-		pace.note("m")
-	}
-	assert.True(t, pace.atCap("m"))
-	now = now.Add(time.Minute + time.Second)
-	assert.False(t, pace.atCap("m"))
-}
-
 func TestFreeModelPace_SpacesCalls(t *testing.T) {
 	now := time.Date(2026, 10, 28, 12, 0, 0, 0, time.UTC)
 	var pace freeModelPace

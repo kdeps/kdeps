@@ -284,15 +284,6 @@ func loadCSV(ctx context.Context, source string, columns []string) ([]Document, 
 	return fromSchemaDocuments(docs), nil
 }
 
-func containsString(slice []string, s string) bool {
-	for _, v := range slice {
-		if v == s {
-			return true
-		}
-	}
-	return false
-}
-
 func loadPDF(ctx context.Context, source, password string) ([]Document, error) {
 	data, err := readSourceBytes(source)
 	if err != nil {

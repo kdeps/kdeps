@@ -194,13 +194,6 @@ func resolveAPIToken(cfg *config.Config, needsToken bool) bool {
 	}
 }
 
-// referencedConnections returns just the named connections a workflow
-// references. Retained for callers that only need connections.
-func referencedConnections(wf *domain.Workflow) []connRef {
-	refs, _ := referencedConnectionsAndBackends(wf)
-	return refs
-}
-
 // referencedConnectionsAndBackends returns the named connections a workflow's
 // resources reference (primary action plus before/after action lists) and the
 // distinct cloud LLM backends implied by their chat models, deduplicated.
