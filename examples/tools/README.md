@@ -1,6 +1,6 @@
 # LLM Tool Calling Example
 
-This example demonstrates LLM tool/function calling in KDeps v2, allowing LLMs to declare available functions and potentially call them.
+This example demonstrates LLM tool/function calling in kdeps, allowing LLMs to declare available functions and potentially call them.
 
 ## Features
 

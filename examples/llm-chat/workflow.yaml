@@ -3,7 +3,7 @@ kind: Workflow
 
 metadata:
   name: llm-chat
-  description: Interactive LLM chat - stdin REPL mode
+  description: Interactive LLM chat - one workflow run per typed line
   version: "1.0.0"
   targetActionId: chat
 

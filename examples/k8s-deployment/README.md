@@ -9,7 +9,7 @@ The `workflow.yaml` file includes several Kubernetes-specific settings:
 - **Scale:** `scale` (`min: 0`, `max: 3`, `idle: 5m`) writes a Knative Service. The agent scales to zero, and the first request starts a pod. Set `engine: keda` for KEDA, or `min` equal to `max` for a fixed count.
 - **Resource Limits:** `resources` block specifies CPU and Memory limits and requests.
 - **Environment Variables:** `env` block is automatically mapped to Kubernetes container environment variables.
-- **Ports:** `portNum` and `apiServerMode: true` are used to generate a Kubernetes Service.
+- **Ports:** `portNum` sets the port of the Kubernetes Service.
 - **Health Checks:** `kdeps` automatically generates readiness and liveness probes based on your API port.
 
 ## How to Export Manifests

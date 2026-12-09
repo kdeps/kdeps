@@ -1,6 +1,6 @@
 # Docker Configuration Example
 
-This example demonstrates all Docker configuration features in KDeps v2.
+This example demonstrates all Docker configuration features in kdeps.
 
 ## Features Demonstrated
 

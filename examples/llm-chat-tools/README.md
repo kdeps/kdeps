@@ -1,6 +1,6 @@
 # LLM Chat with Tools
 
-Interactive LLM chat (`interactive` input source) with **10 built-in tools**. The LLM can call any tool
+Interactive LLM chat (`interactive` input source) with **13 built-in tools**. The LLM can call any tool
 automatically when it needs factual data or computation.
 
 ## Tools Available
@@ -17,6 +17,9 @@ automatically when it needs factual data or computation.
 | `parse_url` | Parse URL components or encode/decode URL strings |
 | `hash` | MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2 hashes and HMACs |
 | `random` | Numbers, floats, passwords, UUIDs, hex tokens, dice, coin, choices |
+| `render_markdown` | Render Markdown text to HTML |
+| `analyze_csv` | CSV table with column summaries and row counts |
+| `convert_color` | Convert a color between HEX, RGB, HSV, HLS and CSS names |
 
 ## Run
 

@@ -1,6 +1,6 @@
 # Advanced SQL Operations Example
 
-This example demonstrates advanced SQL features in KDeps v2:
+This example demonstrates advanced SQL features in kdeps:
 
 ## Features Demonstrated
 

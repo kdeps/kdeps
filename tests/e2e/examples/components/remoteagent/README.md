@@ -80,7 +80,7 @@ component:
 ## Requirements
 
 - The remote kdeps agent must be running and reachable at the specified URL.
-- The remote agent must have `apiServerMode: true` and an accessible POST route.
+- The remote agent must serve an accessible POST route.
 
 ## Notes
 

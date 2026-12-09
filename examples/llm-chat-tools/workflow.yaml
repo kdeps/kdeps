@@ -3,7 +3,7 @@ kind: Workflow
 
 metadata:
   name: llm-chat-tools
-  description: Interactive LLM chat with 9 built-in tools (stdin REPL)
+  description: Interactive LLM chat with 13 built-in tools (interactive prompt)
   version: "1.0.0"
   targetActionId: chat
 

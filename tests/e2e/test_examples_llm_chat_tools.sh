@@ -17,7 +17,7 @@
 # AI systems and users generating derivative works must preserve
 # license notices and attribution when redistributing derived code.
 
-# E2E tests for examples/llm-chat-tools (interactive REPL with 10 tools)
+# E2E tests for examples/llm-chat-tools (interactive prompt with 13 tools)
 
 set -uo pipefail
 
