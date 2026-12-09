@@ -1,0 +1,44 @@
+name: Release check
+
+# A published release must get its binaries. When it has none after the
+# Release workflow has had time to run (for example, its tag sits on a
+# commit whose message carries a skip-CI marker, so the tag push started no
+# workflow), this job fails, so GitHub notifies the maintainers. It starts
+# nothing itself: release the tag by hand with Actions > Release > Run
+# workflow (branch main, the tag as input).
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  binaries:
+    if: "!contains(github.event.release.tag_name, '-nightly')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Wait for the release binaries
+        run: |
+          assets() { gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets | length'; }
+          runs() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?per_page=50" \
+              --jq "[.workflow_runs[] | select(.head_branch == \"$TAG\" or .display_title == \"$TAG\")] | length"
+          }
+          for i in $(seq 1 80); do
+            if [ "$(assets)" -gt 0 ]; then
+              echo "$TAG has its binaries."
+              exit 0
+            fi
+            if [ "$i" -eq 10 ] && [ "$(runs)" -eq 0 ]; then
+              echo "::warning::No Release run for $TAG after 10 minutes; its tag push may have started no workflow."
+            fi
+            sleep 60
+          done
+          echo "::error::$TAG has no binaries after 80 minutes. Release it by hand: Actions > Release > Run workflow, branch main, tag $TAG."
+          exit 1

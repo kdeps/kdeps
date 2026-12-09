@@ -101,7 +101,14 @@ in files you touched.
 ## Releases
 
 - **Versioned releases** are triggered by pushing a `v*` tag. The release
-  workflow builds and publishes binaries for all supported platforms.
+  workflow builds and publishes binaries for all supported platforms, then
+  installs the release with `install.sh` to check it. Tag with
+  `scripts/release.sh vX.Y.Z`: it never tags a commit whose message carries a
+  skip-CI marker (the coverage-badge commits on main do), because GitHub
+  starts no workflow for such a tag push.
+- **A release without binaries**: the Release check workflow fails when a
+  published release has no binaries after 80 minutes. Release the tag by
+  hand: Actions > Release > Run workflow, branch `main`, the tag as input.
 - **Nightly releases** run daily at 02:00 UTC: update Go modules, validate,
   commit `go.mod` and `go.sum`, and publish a `nightly-YYYYMMDD-HHMM` release.
 
