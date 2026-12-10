@@ -26,6 +26,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
@@ -40,6 +41,11 @@ var fsnotifyNewWatcher = fsnotify.NewWatcher
 //nolint:gochecknoglobals // overridable mock for testing
 var filepathAbs = filepath.Abs
 
+// watchDebounce is the quiet time after the last event of a path before its
+// callbacks run. One save is several events (create, write, chmod, rename),
+// and the callbacks run once for all of them.
+const watchDebounce = 50 * time.Millisecond
+
 // Watcher watches files for changes.
 type Watcher struct {
 	watcher   *fsnotify.Watcher
@@ -47,6 +53,9 @@ type Watcher struct {
 	logger    *slog.Logger
 	mu        sync.RWMutex
 	closed    bool
+
+	timerMu sync.Mutex
+	timers  map[string]*time.Timer // pending callbacks, one timer for each watched path
 }
 
 func defaultWatcherLogger() *slog.Logger {
@@ -159,8 +168,27 @@ func (w *Watcher) handleEvent(event fsnotify.Event) {
 		if !eventMatchesWatchPath(event.Name, path) {
 			continue
 		}
-		w.invokeCallbacks(callbacks)
+		w.schedule(path, callbacks)
 	}
+}
+
+// schedule runs the callbacks of path after watchDebounce with no new event.
+// A new event for path restarts the wait.
+func (w *Watcher) schedule(path string, callbacks []func()) {
+	w.timerMu.Lock()
+	defer w.timerMu.Unlock()
+	if w.timers == nil {
+		w.timers = make(map[string]*time.Timer)
+	}
+	if t := w.timers[path]; t != nil {
+		t.Stop()
+	}
+	w.timers[path] = time.AfterFunc(watchDebounce, func() {
+		w.timerMu.Lock()
+		delete(w.timers, path)
+		w.timerMu.Unlock()
+		w.invokeCallbacks(callbacks)
+	})
 }
 
 // Close closes the watcher.
@@ -174,6 +202,12 @@ func (w *Watcher) Close() error {
 	}
 
 	w.closed = true
+	w.timerMu.Lock()
+	for path, t := range w.timers {
+		t.Stop()
+		delete(w.timers, path)
+	}
+	w.timerMu.Unlock()
 	return w.watcher.Close()
 }
 

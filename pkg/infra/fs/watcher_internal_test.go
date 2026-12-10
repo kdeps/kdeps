@@ -24,6 +24,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -157,4 +158,36 @@ func TestWatcher_watch_ErrorChannel(t *testing.T) {
 
 	assert.Contains(t, buf.String(), "test watcher error")
 	assert.Contains(t, buf.String(), "watcher error")
+}
+
+// One save is several events: the callbacks run once, after the last one.
+func TestWatcher_HandleEvent_Debounces(t *testing.T) {
+	dir := t.TempDir()
+	var calls atomic.Int32
+	w := &Watcher{callbacks: map[string][]func(){dir: {func() { calls.Add(1) }}}}
+	file := filepath.Join(dir, "response.yaml")
+	for _, op := range []fsnotify.Op{fsnotify.Create, fsnotify.Write, fsnotify.Chmod, fsnotify.Rename} {
+		w.handleEvent(fsnotify.Event{Name: file, Op: op})
+	}
+	w.handleEvent(fsnotify.Event{Name: filepath.Join(t.TempDir(), "other.yaml"), Op: fsnotify.Write})
+	assert.Eventually(t, func() bool { return calls.Load() == 1 }, time.Second, 10*time.Millisecond)
+	time.Sleep(3 * watchDebounce)
+	assert.Equal(t, int32(1), calls.Load())
+
+	// A later save runs them again.
+	w.handleEvent(fsnotify.Event{Name: file, Op: fsnotify.Write})
+	assert.Eventually(t, func() bool { return calls.Load() == 2 }, time.Second, 10*time.Millisecond)
+}
+
+// Close drops callbacks that wait for the debounce.
+func TestWatcher_Close_StopsPending(t *testing.T) {
+	w, err := NewWatcherWithLogger(nil)
+	require.NoError(t, err)
+	dir := t.TempDir()
+	var calls atomic.Int32
+	require.NoError(t, w.Watch(dir, func() { calls.Add(1) }))
+	w.handleEvent(fsnotify.Event{Name: filepath.Join(dir, "a.yaml"), Op: fsnotify.Write})
+	require.NoError(t, w.Close())
+	time.Sleep(3 * watchDebounce)
+	assert.Equal(t, int32(0), calls.Load())
 }
