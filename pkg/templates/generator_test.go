@@ -1469,3 +1469,14 @@ func TestGenerator_WalkTemplate_ReadDirFailure(_ *testing.T) {
 	// test the walkTemplate success paths and ensure we maintain good coverage
 	// through integration testing.
 }
+
+func TestProjectScaffolds(t *testing.T) {
+	got := templates.ProjectScaffolds()
+	assert.Equal(t, []string{"agency", "api-service", "assistant", "sql-agent", "whatsapp-bot"}, got)
+	for _, name := range got {
+		assert.True(t, templates.IsProjectScaffold(name), name)
+	}
+	for _, name := range []string{"knowledge", "resources", "nope", "", "../templates/api-service", "api-service/resources"} {
+		assert.False(t, templates.IsProjectScaffold(name), name)
+	}
+}

@@ -52,6 +52,43 @@ func init() {
 	})
 }
 
+// scaffoldRoots are the files at a template's root that make it a project
+// scaffold: kdeps new creates a project only from such a template.
+func scaffoldRoots() []string { return []string{"workflow.yaml.j2", "agency.yaml.j2"} }
+
+// IsProjectScaffold reports whether kdeps new can create a project from the
+// template name. Other templates (resource snippets, report pages) are parts
+// that kdeps uses, not projects.
+func IsProjectScaffold(name string) bool {
+	if name == "" || strings.ContainsAny(name, "/\\") {
+		return false
+	}
+	fsys := assets.Open(templatesSet)
+	for _, root := range scaffoldRoots() {
+		if _, err := fsys.ReadFile(path.Join(templatesSet, name, root)); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// ProjectScaffolds lists the templates kdeps new can create a project from,
+// sorted by name.
+func ProjectScaffolds() []string {
+	entries, err := assets.Open(templatesSet).ReadDir(templatesSet)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, e := range entries {
+		if e.IsDir() && IsProjectScaffold(e.Name()) {
+			out = append(out, e.Name())
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
 // MissingProjectTemplates lists the scaffolds kdeps new installs when the
 // loader cannot read them.
 func MissingProjectTemplates() []string {

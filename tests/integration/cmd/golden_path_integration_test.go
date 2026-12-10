@@ -47,3 +47,18 @@ func TestGoldenPath_NewValidateRunWithoutToken(t *testing.T) {
 	assert.Contains(t, err.Error(), "KDEPS_API_AUTH_TOKEN")
 	assert.NotContains(t, err.Error(), "scale to zero")
 }
+
+// A template that is not a project scaffold (a report page, resource
+// snippets) is an error that lists the scaffolds, and nothing is written.
+func TestGoldenPath_NewUnknownTemplate(t *testing.T) {
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	for _, tpl := range []string{"knowledge", "resources", "no-such-template"} {
+		err := runRoot(t, "new", "x-"+tpl, "--template", tpl)
+		require.Error(t, err, tpl)
+		assert.Contains(t, err.Error(), `unknown template "`+tpl+`"`)
+		assert.Contains(t, err.Error(), "agency, api-service, assistant, component, sql-agent, whatsapp-bot")
+		assert.NoDirExists(t, "x-"+tpl)
+	}
+}
