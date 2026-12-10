@@ -186,11 +186,15 @@ func buildLangchainLLM(ctx context.Context, cfg *domain.ChatConfig) (llms.Model,
 func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, error) {
 	baseURL := cfg.BaseURL
 	if baseURL == "" {
-		if url, ok := langchainBaseURL(backend); ok {
-			baseURL = url
-		} else {
-			baseURL, _ = langchainBaseURL(backendOpenAI)
+		url, ok := langchainBaseURL(backend)
+		if !ok {
+			// Do not send an unknown backend to OpenAI: a removed backend left
+			// in config.yaml then failed with a wrong "missing OpenAI key" error.
+			return nil, fmt.Errorf("unknown LLM backend %q: set a supported backend "+
+				"(llm.backend in ~/.kdeps/config.yaml, KDEPS_DEFAULT_BACKEND or the resource), "+
+				"or set a base URL for an OpenAI-compatible server", backend)
 		}
+		baseURL = url
 	}
 
 	apiKey := os.Getenv(providerAPIKeyEnvVar(backend))

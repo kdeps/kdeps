@@ -20,6 +20,7 @@ package config
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -36,6 +37,14 @@ func (c *Config) validateValues() []string {
 		warnings = append(warnings, fmt.Sprintf(
 			"llm.strategy %q is not a valid strategy — valid values: %s",
 			c.LLM.Strategy, strings.Join(valid, ", ")))
+	}
+
+	if b := c.LLM.Backend; b != "" && b != ggufBackendStr && b != "local" && c.LLM.BaseURL == "" &&
+		!slices.Contains(allProviderNames(), b) {
+		warnings = append(warnings, fmt.Sprintf(
+			"llm.backend %q is not a supported backend and has no llm.base_url: "+
+				"chat calls will fail; valid values: %s",
+			b, strings.Join(allProviderNames(), ", ")))
 	}
 
 	// Backend set but no corresponding API key.

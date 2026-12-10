@@ -637,3 +637,27 @@ func TestSaveKnowledgeVault(t *testing.T) {
 	require.NotNil(t, cfg.Knowledge)
 	assert.Equal(t, "/notes", cfg.Knowledge.Vault)
 }
+
+// A removed backend left in config.yaml (m365) is named at load, not first
+// seen as a wrong "missing OpenAI key" error on the first chat call.
+func TestValidate_UnknownBackend_Warns(t *testing.T) {
+	writeTempConfig(t, t.TempDir(), "llm:\n  backend: m365\n")
+	warnings := loadCfg(t).Validate("")
+	require.NotEmpty(t, warnings)
+	assert.Contains(t, strings.Join(warnings, "\n"), `llm.backend "m365" is not a supported backend`)
+}
+
+func TestValidate_KnownOrServedBackends_NoBackendWarning(t *testing.T) {
+	for _, cfg := range []string{
+		"llm:\n  backend: file\n",
+		"llm:\n  backend: gguf\n",
+		"llm:\n  backend: local\n",
+		"llm:\n  backend: ollama\n",
+		"llm:\n  backend: vllm\n  base_url: http://127.0.0.1:8000/v1\n",
+	} {
+		writeTempConfig(t, t.TempDir(), cfg)
+		for _, w := range loadCfg(t).Validate("") {
+			assert.NotContains(t, w, "is not a supported backend", cfg)
+		}
+	}
+}
