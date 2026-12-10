@@ -200,6 +200,28 @@ func TestBuildOpenAICompatLLM_UnknownBackend(t *testing.T) {
 	assert.NotNil(t, model)
 }
 
+// An unknown backend with no base URL is an error naming the backend. It is
+// never sent to OpenAI (a removed backend then read as a missing OpenAI key).
+func TestBuildOpenAICompatLLM_UnknownBackendNoBaseURL(t *testing.T) {
+	t.Setenv("OPENAI_API_KEY", "sk-openai-must-not-be-used")
+	cfg := &domain.ChatConfig{Model: "some-model", Backend: "m365"}
+	_, err := buildOpenAICompatLLM(cfg, "m365")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `unknown LLM backend "m365"`)
+	assert.NotContains(t, err.Error(), "OPENAI_API_KEY")
+}
+
+func TestBuildOpenAICompatLLM_UnknownBackendWithBaseURL(t *testing.T) {
+	cfg := &domain.ChatConfig{Model: "some-model", Backend: "vllm", BaseURL: "http://127.0.0.1:19999/v1"}
+	t.Setenv("VLLM_API_KEY", "x")
+	model, err := buildOpenAICompatLLM(cfg, "vllm")
+	if err != nil {
+		assert.NotContains(t, err.Error(), "unknown LLM backend")
+		return
+	}
+	assert.NotNil(t, model)
+}
+
 func TestBuildLangchainLLM_FileBackend(t *testing.T) {
 	cfg := &domain.ChatConfig{Model: "test-model", Backend: BackendFile}
 	model, err := buildLangchainLLM(t.Context(), cfg)
