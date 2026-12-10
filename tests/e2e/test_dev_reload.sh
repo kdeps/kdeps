@@ -56,8 +56,9 @@ dr_run() {
         return 0
     fi
 
-    # One save: sed -i writes a new file and renames it (several events).
-    sed -i.bak 's/answer: get/reply: get/' resources/response.yaml && rm -f resources/response.yaml.bak
+    # One save, as an editor does it: write a new file, rename it over the old one.
+    sed 's/answer: get/reply: get/' resources/response.yaml >"$DR_DIR/response.yaml" &&
+        mv "$DR_DIR/response.yaml" resources/response.yaml
     for _ in $(seq 20); do
         grep -q "reloaded successfully" "$DR_LOG" && break
         sleep 0.25

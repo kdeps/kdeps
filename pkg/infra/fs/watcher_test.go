@@ -72,7 +72,7 @@ func TestWatcher_Watch_SingleFile(t *testing.T) {
 	require.NoError(t, err)
 
 	// Wait a bit for the event
-	time.Sleep(300 * time.Millisecond) // past the 50ms debounce
+	time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
 	// Check if callback was called
 	assert.True(t, callbackCalled)
@@ -99,7 +99,7 @@ func TestWatcher_Watch_Directory(t *testing.T) {
 	require.NoError(t, err)
 
 	// Wait a bit for the event
-	time.Sleep(300 * time.Millisecond) // past the 50ms debounce
+	time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
 	// Check if callback was called
 	assert.True(t, callbackCalled)
@@ -133,7 +133,7 @@ func TestWatcher_Watch_MultipleCallbacks(t *testing.T) {
 	require.NoError(t, err)
 
 	// Wait a bit for the events
-	time.Sleep(300 * time.Millisecond) // past the 50ms debounce
+	time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
 	// Check if both callbacks were called
 	// The exact count may vary due to fsnotify behavior
@@ -220,7 +220,7 @@ func TestWatcher_WatchFileTypes(t *testing.T) {
 			require.NoError(t, modifyErr)
 
 			// Wait for event
-			time.Sleep(300 * time.Millisecond) // past the 50ms debounce
+			time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
 			// Check callback
 			assert.True(t, callbackCalled, "Callback not called for %s", tc.filename)
@@ -261,7 +261,7 @@ func TestWatcher_Watch_Symlinks(t *testing.T) {
 	require.NoError(t, err)
 
 	// Wait for event
-	time.Sleep(300 * time.Millisecond) // past the 50ms debounce
+	time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
 	// Symlink watching may not work reliably on all systems
 	if !callbackCalled {
@@ -335,7 +335,7 @@ func TestWatcher_Watch_LargeDirectory(t *testing.T) {
 	require.NoError(t, err)
 
 	// Wait for event
-	time.Sleep(300 * time.Millisecond) // past the 50ms debounce
+	time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
 	assert.True(t, callbackCalled)
 }
@@ -416,7 +416,7 @@ func TestWatcher_CallbackExecution(t *testing.T) {
 	require.NoError(t, err)
 
 	// Wait for event processing
-	time.Sleep(300 * time.Millisecond) // past the 50ms debounce
+	time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
 	assert.True(t, callbackExecuted)
 	assert.Equal(t, "executed", callbackData)
@@ -455,7 +455,7 @@ func TestWatcher_MultipleFiles(t *testing.T) {
 	require.NoError(t, err)
 
 	// Wait for event
-	time.Sleep(300 * time.Millisecond) // past the 50ms debounce
+	time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
 	// At least the second file's callback should be triggered
 	// fsnotify behavior can sometimes trigger multiple callbacks

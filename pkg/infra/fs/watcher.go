@@ -44,7 +44,7 @@ var filepathAbs = filepath.Abs
 // watchDebounce is the quiet time after the last event of a path before its
 // callbacks run. One save is several events (create, write, chmod, rename),
 // and the callbacks run once for all of them.
-const watchDebounce = 50 * time.Millisecond
+const watchDebounce = 100 * time.Millisecond
 
 // Watcher watches files for changes.
 type Watcher struct {
