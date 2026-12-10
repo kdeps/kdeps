@@ -58,10 +58,18 @@ const scaleDirectEnv = "KDEPS_SCALE_DIRECT"
 // printed (banner, parse, validate, the server address): only the front
 // sets KDEPS_SCALE_STOP_ADDR, so a Kubernetes pod still prints everything.
 func progressOut() io.Writer {
-	if _, ok := os.LookupEnv(scaleStopAddrEnv); ok && os.Getenv(scaleDirectEnv) != "" {
+	if isScaleWorker() {
 		return io.Discard
 	}
 	return os.Stdout
+}
+
+// isScaleWorker reports whether this process is a worker that the
+// scale-to-zero front started. The front already printed the startup
+// output and the missing configuration.
+func isScaleWorker() bool {
+	_, ok := os.LookupEnv(scaleStopAddrEnv)
+	return ok && os.Getenv(scaleDirectEnv) != ""
 }
 
 const (

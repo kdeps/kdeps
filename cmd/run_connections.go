@@ -223,7 +223,7 @@ func printMissingConnectionEnvVars(
 	missingToken bool,
 	modelBackends []string,
 ) {
-	if len(missingConns) == 0 && len(missingKeys) == 0 && !setBackend && !missingToken {
+	if len(missingConns) == 0 && len(missingKeys) == 0 && !setBackend && !missingToken || isScaleWorker() {
 		return
 	}
 
