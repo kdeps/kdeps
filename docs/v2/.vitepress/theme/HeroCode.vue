@@ -134,7 +134,6 @@ const files = [
 ]
 
 const term = [
-  { cls: '', html: '<span class="p">$</span><span class="c">export KDEPS_API_AUTH_TOKEN=dev-token</span>' },
   { cls: '', html: '<span class="p">$</span><span class="c">kdeps test .</span>' },
   { cls: 'dim', html: 'Running 1 eval(s) for chat-api' },
   { cls: '', html: '&nbsp;' },
@@ -142,7 +141,8 @@ const term = [
   { cls: '', html: '&nbsp;' },
   { cls: 'dim', html: '1 passed, 0 failed' },
   { cls: '', html: '<span class="p">$</span><span class="c">kdeps run .</span>' },
-  { cls: 'dim', html: 'Starting HTTP server on 0.0.0.0:16395' },
+  { cls: 'dim', html: '✓ Server ready!' },
+  { cls: 'dim', html: 'Try it: curl -X POST http://localhost:16395/api/v1/chat' },
   { cls: '', html: '<span class="p">$</span>' },
 ]
 

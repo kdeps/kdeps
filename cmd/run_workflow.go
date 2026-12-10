@@ -31,6 +31,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
@@ -276,6 +277,11 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 	}
 	if handled, modeErr := runChosenInput(cmd, workflow, flags, debugMode); handled {
 		return modeErr
+	}
+	// Before the front holds the port: a missing token is one error now,
+	// not a worker that stops before it opens its port.
+	if tokenErr := http.CheckAPIAuthToken(workflow); tokenErr != nil {
+		return tokenErr
 	}
 	frontPorts, frontErr := scaleFrontPorts(workflow, flags)
 	if frontErr != nil {

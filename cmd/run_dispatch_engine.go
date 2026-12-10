@@ -22,11 +22,13 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
 
 	agentMemory "github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -55,6 +57,47 @@ func printRoutes(serverConfig *domain.APIServerConfig) {
 			}
 		}
 	}
+}
+
+// printTryIt prints a curl command for the first API route, on the address
+// the user calls. A wildcard or empty bind host prints as localhost.
+func printTryIt(serverConfig *domain.APIServerConfig, addr string) {
+	if serverConfig == nil || len(serverConfig.Routes) == 0 {
+		return
+	}
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return
+	}
+	switch host {
+	case "", "0.0.0.0", "::":
+		host = "localhost"
+	}
+	route := serverConfig.Routes[0]
+	method := "POST"
+	if len(route.Methods) > 0 {
+		method = strings.ToUpper(route.Methods[0])
+	}
+	auth := `    -H "Authorization: Bearer ` + tryItToken() + `"`
+	fmt.Fprintln(os.Stdout, "\nTry it:")
+	fmt.Fprintf(os.Stdout, "  curl -X %s http://%s%s \\\n", method, net.JoinHostPort(host, port), route.Path)
+	if method == "GET" || method == "HEAD" || method == "DELETE" {
+		fmt.Fprintln(os.Stdout, auth)
+		return
+	}
+	fmt.Fprintln(os.Stdout, auth+` \`)
+	fmt.Fprintln(os.Stdout, `    -H "Content-Type: application/json" -d '{}'`)
+}
+
+// tryItToken is the token text of the printed curl command. A token from
+// config.yaml is not in the user's shell, so the command names the file.
+// The command never shows the token itself.
+func tryItToken() string {
+	if cfg, err := config.LoadStruct(); err == nil && cfg.APIAuthToken != "" &&
+		os.Getenv("KDEPS_API_AUTH_TOKEN") == cfg.APIAuthToken {
+		return "<api_auth_token in ~/.kdeps/config.yaml>"
+	}
+	return "$KDEPS_API_AUTH_TOKEN"
 }
 
 func setupEngine(_ *domain.Workflow, debugMode bool) *executor.Engine {

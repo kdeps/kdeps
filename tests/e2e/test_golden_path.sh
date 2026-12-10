@@ -1,0 +1,97 @@
+#!/bin/bash
+# Copyright 2026 Kdeps, KvK 94834768
+# Licensed under the Apache License, Version 2.0
+#
+# The README quickstart, end to end, with no manual input:
+# kdeps new -> kdeps validate -> kdeps run -> the printed curl command -> 200.
+# stdin is closed, so a prompt fails the test. Each step is timed.
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/common.sh"
+
+echo "Testing the golden path (new, validate, run, first reply)..."
+
+GP_DIR=$(mktemp -d)
+GP_HOME="$GP_DIR/home"
+mkdir -p "$GP_HOME"
+GP_LOG="$GP_DIR/run.log"
+GP_PID=""
+gp_cleanup() {
+    if [ -n "$GP_PID" ]; then
+        kill "$GP_PID" 2>/dev/null || true
+        wait "$GP_PID" 2>/dev/null || true
+    fi
+    rm -rf "$GP_DIR"
+}
+trap gp_cleanup EXIT
+
+gp_now() { date +%s; }
+
+gp_run() {
+    local t0 out rc url body code
+    cd "$GP_DIR" || return 0
+    export HOME="$GP_HOME" USERPROFILE="$GP_HOME" # source_isolated puts them back
+    unset KDEPS_API_AUTH_TOKEN KDEPS_SCALE_DIRECT
+
+    t0=$(gp_now)
+    if "$KDEPS_BIN" new my-agent </dev/null >"$GP_DIR/new.log" 2>&1; then
+        test_passed "golden path - kdeps new ($(($(gp_now) - t0))s)"
+    else
+        test_failed "golden path - kdeps new" "$(tail -5 "$GP_DIR/new.log")"
+        return 0
+    fi
+    cd my-agent || return 0
+
+    t0=$(gp_now)
+    if "$KDEPS_BIN" validate workflow.yaml </dev/null >"$GP_DIR/validate.log" 2>&1; then
+        test_passed "golden path - kdeps validate ($(($(gp_now) - t0))s)"
+    else
+        test_failed "golden path - kdeps validate" "$(tail -5 "$GP_DIR/validate.log")"
+        return 0
+    fi
+
+    # No token and no terminal: one clear error, no worker started.
+    out=$("$KDEPS_BIN" run workflow.yaml </dev/null 2>&1)
+    rc=$?
+    if [ "$rc" -ne 0 ] && grep -q "export KDEPS_API_AUTH_TOKEN" <<<"$out" &&
+        ! grep -q "scale to zero" <<<"$out"; then
+        test_passed "golden path - no token gives one clear error"
+    else
+        test_failed "golden path - no token gives one clear error" "exit $rc: $(tail -5 <<<"$out")"
+    fi
+
+    t0=$(gp_now)
+    KDEPS_API_AUTH_TOKEN=golden-token "$KDEPS_BIN" run workflow.yaml </dev/null >"$GP_LOG" 2>&1 &
+    GP_PID=$!
+    if ! wait_for_kdeps_port 16395 30 "$GP_PID" "$GP_LOG"; then
+        fail_server_startup "golden path - kdeps run ready" "$GP_LOG"
+        return 0
+    fi
+    test_passed "golden path - kdeps run ready ($(($(gp_now) - t0))s)"
+
+    url=$(grep -oE 'curl -X POST http://[^ ]+' "$GP_LOG" | head -1 | sed 's/^curl -X POST //')
+    if [ -n "$url" ] && grep -q 'Bearer \$KDEPS_API_AUTH_TOKEN' "$GP_LOG"; then
+        test_passed "golden path - prints a curl command ($url)"
+    else
+        test_failed "golden path - prints a curl command" "no 'Try it' command in the run output"
+        url="http://127.0.0.1:${KDEPS_BOUND_PORT}/api/v1/chat"
+    fi
+
+    t0=$(gp_now)
+    body=$(curl -s -w '\n%{http_code}' -X POST "$url" \
+        -H "Authorization: Bearer golden-token" \
+        -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
+    code=$(tail -1 <<<"$body")
+    if [ "$code" = "200" ] && grep -q '"success":true' <<<"$body"; then
+        test_passed "golden path - first reply 200 ($(($(gp_now) - t0))s)"
+    else
+        test_failed "golden path - first reply 200" "HTTP $code: $(head -c 300 <<<"$body")"
+    fi
+}
+
+_gp_token="${KDEPS_API_AUTH_TOKEN-__unset__}"
+gp_run
+if [ "$_gp_token" != "__unset__" ]; then export KDEPS_API_AUTH_TOKEN="$_gp_token"; fi
+unset _gp_token
