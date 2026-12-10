@@ -842,3 +842,18 @@ html.kd-motion .kd-play.kd-on > .kd-stagger {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }
 }
+
+/* Polish: font smoothing on macOS, and no orphan words in home headings and copy. */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.VPHome h1,
+.VPHome h2,
+.VPHome h3,
+.VPHome .section-sub,
+.VPHero .tagline { text-wrap: balance; }
+
+.VPHome p,
+.VPHome li { text-wrap: pretty; }
