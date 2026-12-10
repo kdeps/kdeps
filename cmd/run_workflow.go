@@ -68,35 +68,35 @@ func loadAgentProfile(agentName string) {
 // parseWorkflowStep parses the workflow file and prints step [1/5] progress.
 func parseWorkflowStep(workflowPath string) (*domain.Workflow, error) {
 	kdeps_debug.Log("enter: parseWorkflowStep")
-	fmt.Fprintln(os.Stdout, "\n[1/5] Parsing workflow...")
+	fmt.Fprintln(progressOut(), "\n[1/5] Parsing workflow...")
 	workflow, err := ParseWorkflowFile(workflowPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse workflow: %w", err)
 	}
 	fmt.Fprintf(
-		os.Stdout,
+		progressOut(),
 		"  ✓ Loaded: %s v%s\n",
 		workflow.Metadata.Name,
 		workflow.Metadata.Version,
 	)
-	fmt.Fprintf(os.Stdout, "  ✓ Resources: %d\n", len(workflow.Resources))
+	fmt.Fprintf(progressOut(), "  ✓ Resources: %d\n", len(workflow.Resources))
 	return workflow, nil
 }
 
 // validateWorkflowStep validates the workflow and prints step [2/5] progress.
 func validateWorkflowStep(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: validateWorkflowStep")
-	fmt.Fprintln(os.Stdout, "\n[2/5] Validating workflow...")
+	fmt.Fprintln(progressOut(), "\n[2/5] Validating workflow...")
 	// Warn first: an ignored key often explains a validation error.
 	for _, w := range validator.Deprecations(workflow) {
-		fmt.Fprintf(os.Stdout, "  ⚠ %s\n", warningText(w))
+		fmt.Fprintf(progressOut(), "  ⚠ %s\n", warningText(w))
 	}
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
 		return fmt.Errorf("workflow validation failed: %w", validateErr)
 	}
-	fmt.Fprintln(os.Stdout, "  ✓ Schema valid")
-	fmt.Fprintln(os.Stdout, "  ✓ Dependencies resolved")
-	fmt.Fprintf(os.Stdout, "  ✓ Target: %s\n", workflow.Metadata.TargetActionID)
+	fmt.Fprintln(progressOut(), "  ✓ Schema valid")
+	fmt.Fprintln(progressOut(), "  ✓ Dependencies resolved")
+	fmt.Fprintf(progressOut(), "  ✓ Target: %s\n", workflow.Metadata.TargetActionID)
 	return nil
 }
 
@@ -288,7 +288,7 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 		return frontErr
 	}
 	if len(frontPorts) > 0 {
-		fmt.Fprintln(os.Stdout, "\n[3/5] Holding the port (deploy.scale.min is 0)...")
+		fmt.Fprintln(os.Stdout, "\nHolding the port (deploy.scale.min is 0)...")
 		return runScaleFrontFn(cmd, workflow, workflowPath, frontPorts)
 	}
 	startScaleStopWatch(processParent(cmd.Context())) // a worker: the front stops it

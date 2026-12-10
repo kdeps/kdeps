@@ -114,7 +114,7 @@ if wait_for_kdeps_port "$SC_PORT" 30 "$Z_PID" "$Z_DIR/log"; then
     OUT=$(curl -s --max-time 60 -w '\n%{time_total}' "http://127.0.0.1:${PORT}/hi" 2>&1)
     RESP=$(echo "$OUT" | head -n 1)
     WAKE_SECS=$(echo "$OUT" | tail -n 1)
-    if echo "$RESP" | grep -q 'scale-ok' && wait_log "$Z_DIR/log" 'Starting the workflow on' 2 5; then
+    if echo "$RESP" | grep -q 'scale-ok' && wait_log "$Z_DIR/log" 'Starting the workflow' 2 5; then
         test_passed "Run scale - the next request starts the workflow again"
     else
         test_failed "Run scale - the next request starts the workflow again" "resp=$RESP log=$(tail -20 "$Z_DIR/log")"
@@ -226,7 +226,7 @@ if wait_log "$H_DIR/log" 'Scale to zero on' 1 30 \
     sleep 1
     CODE=$(post_hook c)
     if [ "$CODE" = "202" ] && wait_log "$H_DIR/log" 'SLOW-DONE' 3 30 \
-        && wait_log "$H_DIR/log" 'Starting the workflow on' 3 5; then
+        && wait_log "$H_DIR/log" 'Starting the workflow' 3 5; then
         test_passed "Run scale - the next webhook starts the workflow again"
     else
         test_failed "Run scale - the next webhook starts the workflow again" "code=$CODE log=$(tail -30 "$H_DIR/log")"
@@ -386,7 +386,7 @@ if wait_for_kdeps_port "$SC_PORT" 60 "$M_PID" "$M_DIR/log"; then
         RESP=$(ask_model again)
         MP2=$(cat "$PB_PORTFILE" 2>/dev/null)
         if echo "$RESP" | grep -q 'PYBOT again' && [ "$MP1" = "$MP2" ] \
-            && wait_log "$M_DIR/log" 'Starting the workflow on' 2 5; then
+            && wait_log "$M_DIR/log" 'Starting the workflow' 2 5; then
             test_passed "Run scale - the next worker reuses the model server"
         else
             test_failed "Run scale - the next worker reuses the model server" \
@@ -451,7 +451,7 @@ EOF
 S_PID=$!
 if wait_log "$S_DIR/log" 'Scale to zero:' 1 30; then
     if wait_log "$S_DIR/log" '\[listen tick\] {"task":"scan"}' 2 30 \
-        && [ "$(grep -c 'Starting the workflow on' "$S_DIR/log")" -ge 3 ] \
+        && [ "$(grep -c 'Starting the workflow' "$S_DIR/log")" -ge 3 ] \
         && wait_log "$S_DIR/log" 'No request for 1s: stopping the workflow' 2 5; then
         test_passed "Run scale - a schedule wakes the stopped workflow at each tick"
     else

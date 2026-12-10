@@ -189,7 +189,7 @@ A cold start takes about 0.7s on a laptop. The model loads once, on the first re
 
 ```text
 ✓ No request for 5m0s: stopping the workflow (the model server stays up)
-✓ Starting the workflow on 127.0.0.1:51234
+✓ Starting the workflow
 ✓ The workflow started in 562ms
 ```
 
