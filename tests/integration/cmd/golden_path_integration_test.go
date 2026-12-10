@@ -5,6 +5,8 @@ package cmd_test
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -34,9 +36,13 @@ func TestGoldenPath_NewValidateRunWithoutToken(t *testing.T) {
 
 	require.NoError(t, runRoot(t, "new", "my-agent"))
 	t.Chdir("my-agent")
+	// The default template starts on PyBot: no model weights to download.
+	llmRes, err := os.ReadFile(filepath.Join("resources", "llm.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(llmRes), "name: pybot")
 	require.NoError(t, runRoot(t, "validate", "workflow.yaml"))
 
-	err := runRoot(t, "run", "workflow.yaml")
+	err = runRoot(t, "run", "workflow.yaml")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "KDEPS_API_AUTH_TOKEN")
 	assert.NotContains(t, err.Error(), "scale to zero")

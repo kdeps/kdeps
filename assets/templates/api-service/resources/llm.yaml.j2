@@ -12,11 +12,12 @@ validations:
 
 chat:
   model:
-    name: llama3.2:1b  # llamafile alias - auto-downloaded to ~/.kdeps/models (~1.1 GB, first run only)
+    # PyBot: a rule-based chatbot with no model weights (14 MB download, needs python3).
+    # It answers at once, offline. For a language model, set for example ministral3 (3.2 GB llamafile).
+    name: pybot
     timeout: 60s
   context:
-    # Default backend is "file": the model runs as a local llamafile, no server install needed.
-    # Quantization variants: llama3.2:1b-q6, llama3.2:1b-q8. List all: kdeps llamafile list
+    # Default backend is "file": the model runs as a local server, no install needed.
     # To use ollama instead: set KDEPS_DEFAULT_BACKEND=ollama and installOllama: true in workflow.yaml
     role: user
     prompt: "{% raw %}{{ get('q') }}{% endraw %}"

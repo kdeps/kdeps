@@ -11,4 +11,5 @@ validations:
 apiResponse:
   success: true
   response:
-    answer: get('llm')
+    # chat output is the raw response object; the reply text is at .message.content
+    answer: get('llm').message.content
