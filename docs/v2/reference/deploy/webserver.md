@@ -275,6 +275,22 @@ asyncio.get_event_loop().run_until_complete(start_server)
 asyncio.get_event_loop().run_forever()
 ```
 
+The proxy accepts a WebSocket connection only from the same origin as the web server, or from a client that sends no `Origin` header. Browsers do not apply the same-origin policy to WebSockets, so this test stops other sites from opening the socket with the user's cookies. To let a page on another origin connect, list it in `allowOrigins`:
+
+```yaml
+# workflow.yaml
+deploy:
+  apiServer:
+    cors:
+      allowOrigins:
+        - https://myapp.com  # may open proxied WebSockets; a cors block with no allowOrigins allows every origin
+  webServer:
+    routes:
+      - path: "/ws"
+        serverType: "app"
+        appPort: 8000
+```
+
 ## Multiple routes
 
 Combine static files and multiple apps:

@@ -57,6 +57,17 @@ if command -v curl &> /dev/null; then
     else
         test_failed "Webserver Proxy - GET / (status $STATUS)"
     fi
+
+    # A WebSocket upgrade from another origin must be refused before the proxy dials the app.
+    WS_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 \
+        -H "Connection: Upgrade" -H "Upgrade: websocket" \
+        -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
+        -H "Origin: http://evil.example" "http://127.0.0.1:$PORT/ws" 2>/dev/null || echo "000")
+    if [ "$WS_STATUS" = "403" ]; then
+        test_passed "Webserver Proxy - cross-origin WebSocket refused"
+    else
+        test_failed "Webserver Proxy - cross-origin WebSocket refused (status $WS_STATUS)"
+    fi
 fi
 
 kill $SERVER_PID 2>/dev/null || true; wait $SERVER_PID 2>/dev/null || true; rm -f "$SERVER_LOG"

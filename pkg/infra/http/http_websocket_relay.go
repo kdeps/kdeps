@@ -23,6 +23,8 @@ import (
 	"log/slog"
 	stdhttp "net/http"
 	"net/url"
+	"slices"
+	"strings"
 
 	"github.com/gorilla/websocket"
 
@@ -66,13 +68,29 @@ func dialTargetWebSocket(
 func upgradeClientWebSocket(
 	w stdhttp.ResponseWriter,
 	r *stdhttp.Request,
+	allowedOrigins []string,
 ) (*websocket.Conn, error) {
 	upgrader := websocket.Upgrader{
-		CheckOrigin: func(_ *stdhttp.Request) bool {
-			return true
+		CheckOrigin: func(req *stdhttp.Request) bool {
+			return webSocketOriginAllowed(req, allowedOrigins)
 		},
 	}
 	return upgrader.Upgrade(w, r, nil)
+}
+
+// webSocketOriginAllowed accepts a request with no Origin header (a client
+// that is not a browser), a same-origin request, or a listed origin.
+// Browsers do not apply the same-origin policy to WebSockets, so without this
+// test any website could open the proxied socket with the user's cookies.
+func webSocketOriginAllowed(r *stdhttp.Request, allowedOrigins []string) bool {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return true
+	}
+	if u, err := url.Parse(origin); err == nil && strings.EqualFold(u.Host, r.Host) {
+		return true
+	}
+	return slices.Contains(allowedOrigins, "*") || slices.Contains(allowedOrigins, origin)
 }
 
 func (s *WebServer) proxyWebSocketConnections(clientConn, targetConn *websocket.Conn) {

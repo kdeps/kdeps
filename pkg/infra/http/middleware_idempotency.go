@@ -68,7 +68,7 @@ func IdempotencyMiddleware(
 			}
 			once.Do(func() { store, openErr = open() })
 			if openErr != nil {
-				logger.Error("idempotency: store not open", "err", openErr)
+				logger.ErrorContext(r.Context(), "idempotency: store not open", "err", openErr)
 				respondMiddlewareError(w, r, domain.ErrCodeServiceUnavail, "idempotency store is not available")
 				return
 			}
@@ -82,7 +82,7 @@ func IdempotencyMiddleware(
 			hash := idempotency.Hash(body)
 			state, value, err := store.Begin(scope, key, hash, 0)
 			if err != nil {
-				logger.Error("idempotency: begin", "err", err)
+				logger.ErrorContext(r.Context(), "idempotency: begin", "err", err)
 				respondMiddlewareError(w, r, domain.ErrCodeServiceUnavail, "idempotency store is not available")
 				return
 			}

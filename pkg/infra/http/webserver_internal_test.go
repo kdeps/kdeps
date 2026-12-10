@@ -121,3 +121,49 @@ func TestApplyRouteHeaders_Empty(t *testing.T) {
 	applyRouteHeaders(header, nil)
 	assert.Empty(t, header)
 }
+
+func TestWebSocketOriginAllowed(t *testing.T) {
+	tests := []struct {
+		name    string
+		origin  string
+		allowed []string
+		want    bool
+	}{
+		{"no origin", "", nil, true},
+		{"same origin", "http://app.local:16395", nil, true},
+		{"same origin, other case", "http://APP.local:16395", nil, true},
+		{"cross origin", "http://evil.example", nil, false},
+		{"cross origin, other port", "http://app.local:9999", nil, false},
+		{"listed origin", "http://ui.example", []string{"http://ui.example"}, true},
+		{"wildcard", "http://evil.example", []string{"*"}, true},
+		{"bad origin", "://bad", nil, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(stdhttp.MethodGet, "http://app.local:16395/ws", nil)
+			if tt.origin != "" {
+				req.Header.Set("Origin", tt.origin)
+			}
+			assert.Equal(t, tt.want, webSocketOriginAllowed(req, tt.allowed))
+		})
+	}
+}
+
+func TestWebServer_WebSocketAllowedOrigins(t *testing.T) {
+	newServer := func(settings domain.WorkflowSettings) *WebServer {
+		s, err := NewWebServer(&domain.Workflow{Settings: settings}, slog.Default())
+		require.NoError(t, err)
+		return s
+	}
+
+	assert.Nil(t, (&WebServer{}).webSocketAllowedOrigins(), "nil workflow")
+	assert.Nil(t, newServer(domain.WorkflowSettings{}).webSocketAllowedOrigins(), "no apiServer")
+	assert.Nil(t, newServer(domain.WorkflowSettings{APIServer: &domain.APIServerConfig{}}).webSocketAllowedOrigins(),
+		"no cors block")
+	assert.Equal(t, []string{"http://ui.example"}, newServer(domain.WorkflowSettings{
+		APIServer: &domain.APIServerConfig{CORS: &domain.CORS{AllowOrigins: []string{"http://ui.example"}}},
+	}).webSocketAllowedOrigins())
+	assert.Equal(t, []string{"*"}, newServer(domain.WorkflowSettings{
+		APIServer: &domain.APIServerConfig{CORS: &domain.CORS{}},
+	}).webSocketAllowedOrigins(), "cors block with no origins allows all")
+}
