@@ -235,7 +235,9 @@ if wait_for_kdeps_port "$RF_PORT" 60 "$RF_KDEPS_PID" "$RF_DIR/api.log"; then
         test_passed "reliability faults - 30 parallel requests, 15 failing: every answer is right, the server stays up"
     else
         test_failed "reliability faults - parallel requests" "ok=$RF_OK broken=$RF_BAD $(sort "$RF_DIR/codes" | uniq -c | tr '\n' ' ')
-$(grep -vF 'workflow execution failed' "$RF_DIR/api.log" | grep -vF 'resource execution failed for broken' | tail -25)"
+$(grep -vF 'workflow execution failed' "$RF_DIR/api.log" | grep -vF 'resource execution failed for broken' | tail -25)
+first panic in the server log (empty if none):
+$(grep -m1 -A40 -E 'panic|fatal error' "$RF_DIR/api.log")"
     fi
 
     case "$(uname -s 2> /dev/null)" in
