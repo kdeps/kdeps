@@ -163,9 +163,10 @@ type scaleFront struct {
 	ports        []frontPort
 	idle         time.Duration
 	startTimeout time.Duration
-	stopGrace    time.Duration // stop to kill: the listener drain time and more
-	stops        *stopHub      // nil: stop the worker with a signal
-	models       string        // the file where idle workers record the model servers they leave up
+	stopGrace    time.Duration           // stop to kill: the listener drain time and more
+	stops        *stopHub                // nil: stop the worker with a signal
+	models       string                  // the file where idle workers record the model servers they leave up
+	api          *domain.APIServerConfig // the routes the front prints a curl command for
 
 	mu     sync.Mutex
 	worker *scaleWorker
@@ -206,6 +207,7 @@ func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath s
 		idle:         idle,
 		startTimeout: defaults.Scale.StartTimeoutDuration(),
 		stopGrace:    defaults.Listen.DrainDuration() + scaleStopGrace,
+		api:          workflow.Settings.APIServer,
 	}
 	return front.serve(ctx)
 }
@@ -259,6 +261,9 @@ func (f *scaleFront) serve(ctx context.Context) error {
 	fmt.Fprintf(os.Stdout, "  ✓ Scale to zero%s: the workflow stops after %s with no request\n", where, f.idle)
 	fmt.Fprintln(os.Stdout, "  ✓ The next request or schedule tick after that starts it again")
 	fmt.Fprintln(os.Stdout, "\n✓ Server ready!")
+	if len(lns) > 0 && f.api != nil {
+		printTryIt(f.api, lns[0].Addr().String())
+	}
 	go f.reapLoop(ctx)
 	for i, p := range f.ports {
 		if p.tick != nil {

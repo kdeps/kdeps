@@ -77,6 +77,7 @@ scenario() {
 scenario test_e2e_helpers.sh
 scenario test_validation.sh
 scenario test_scaffolding.sh
+scenario test_golden_path.sh
 scenario test_packaging.sh
 scenario test_prepackage.sh
 scenario test_build.sh

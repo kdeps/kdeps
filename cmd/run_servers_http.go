@@ -48,6 +48,9 @@ func startHTTPServerWithEngine(
 	fmt.Fprintf(os.Stdout, "  ✓ Starting HTTP server on %s\n", addr)
 	printRoutes(workflow.Settings.APIServer)
 	fmt.Fprintln(os.Stdout, "\n✓ Server ready!")
+	if os.Getenv(scaleDirectEnv) == "" { // a worker or a pod: the front or the cluster owns the address
+		printTryIt(workflow.Settings.APIServer, addr)
+	}
 	if devMode {
 		fmt.Fprintln(os.Stdout, "  Dev mode: File watching enabled")
 	}
@@ -117,6 +120,9 @@ func startBothServersWithEngine(
 	}
 	fmt.Fprintf(os.Stdout, "  ✓ Starting server on %s (API + Web)\n", addr)
 	fmt.Fprintln(os.Stdout, "\n✓ Server ready!")
+	if os.Getenv(scaleDirectEnv) == "" {
+		printTryIt(workflow.Settings.APIServer, addr)
+	}
 
 	start, shutdown := httpServerStartFunc, httpServerShutdownFunc // read once: start runs in a goroutine
 	return runUntilSignalOrError(httpServerSignalServeConfig(
@@ -152,6 +158,9 @@ func startSplitServers(
 	fmt.Fprintf(os.Stdout, "  ✓ Starting API server on %s and web server on port %d\n",
 		apiAddr, workflow.Settings.GetWebPortNum())
 	fmt.Fprintln(os.Stdout, "\n✓ Server ready!")
+	if os.Getenv(scaleDirectEnv) == "" {
+		printTryIt(workflow.Settings.APIServer, apiAddr)
+	}
 
 	ctx := processRoot()
 	// Read the hooks once: the starts run in goroutines.

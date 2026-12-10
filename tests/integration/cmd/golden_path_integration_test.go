@@ -1,0 +1,43 @@
+// Copyright 2026 Kdeps, KvK 94834768
+// Licensed under the Apache License, Version 2.0
+
+package cmd_test
+
+import (
+	"bytes"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/cmd"
+)
+
+func runRoot(t *testing.T, args ...string) error {
+	t.Helper()
+	root := cmd.NewRootCmd()
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(&out)
+	root.SetArgs(args)
+	return root.Execute()
+}
+
+// The README quickstart: kdeps new, then kdeps validate. kdeps run with no
+// token stops at once with the token error, before it holds the port.
+func TestGoldenPath_NewValidateRunWithoutToken(t *testing.T) {
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	t.Setenv("KDEPS_SCALE_DIRECT", "")
+
+	require.NoError(t, runRoot(t, "new", "my-agent"))
+	t.Chdir("my-agent")
+	require.NoError(t, runRoot(t, "validate", "workflow.yaml"))
+
+	err := runRoot(t, "run", "workflow.yaml")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "KDEPS_API_AUTH_TOKEN")
+	assert.NotContains(t, err.Error(), "scale to zero")
+}
