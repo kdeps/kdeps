@@ -33,6 +33,12 @@ func (s *WebServer) HandleWebSocketProxy(
 ) {
 	debugEnter("HandleWebSocketProxy")
 
+	allowedOrigins := s.webSocketAllowedOrigins()
+	if !webSocketOriginAllowed(r, allowedOrigins) {
+		stdhttp.Error(w, stdhttp.StatusText(stdhttp.StatusForbidden), stdhttp.StatusForbidden)
+		return
+	}
+
 	targetWSURL := buildWebSocketTargetURL(targetURL, route, r)
 	logWebSocketProxyDial(s.logger, targetWSURL.String())
 
@@ -55,7 +61,7 @@ func (s *WebServer) HandleWebSocketProxy(
 		}
 	}
 
-	clientConn, err := upgradeClientWebSocket(w, r)
+	clientConn, err := upgradeClientWebSocket(w, r, allowedOrigins)
 	if err != nil {
 		s.logBackgroundError(r.Context(), webSocketUpgradeFailedLogMessage, logKeyError, err)
 		return
@@ -65,4 +71,14 @@ func (s *WebServer) HandleWebSocketProxy(
 	}()
 
 	s.proxyWebSocketConnections(clientConn, targetConn)
+}
+
+// webSocketAllowedOrigins returns the cross-origin pages that may open a
+// proxied WebSocket: the apiServer cors allowOrigins when the workflow sets a
+// cors block, else none (same-origin only).
+func (s *WebServer) webSocketAllowedOrigins() []string {
+	if s.Workflow == nil || s.Workflow.Settings.APIServer == nil || s.Workflow.Settings.APIServer.CORS == nil {
+		return nil
+	}
+	return s.Workflow.Settings.GetCORSConfig().AllowOrigins
 }

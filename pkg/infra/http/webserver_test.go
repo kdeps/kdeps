@@ -1978,6 +1978,43 @@ func TestWebServer_HandleWebSocketProxy_E2E(t *testing.T) {
 	assert.Equal(t, "ping through proxy", string(msg))
 }
 
+// TestWebServer_HandleWebSocketProxy_RejectsCrossOrigin tests that a browser
+// page on another origin cannot open the proxied WebSocket, and that a page
+// on the same origin can.
+func TestWebServer_HandleWebSocketProxy_RejectsCrossOrigin(t *testing.T) {
+	echoSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		upgrader := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		_ = conn.Close()
+	}))
+	defer echoSrv.Close()
+	echoURL, err := url.Parse(echoSrv.URL)
+	require.NoError(t, err)
+
+	webSrv, err := httppkg.NewWebServer(&domain.Workflow{
+		Settings: domain.WorkflowSettings{WebServer: &domain.WebServerConfig{}},
+	}, slog.Default())
+	require.NoError(t, err)
+	proxySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		webSrv.HandleWebSocketProxy(w, r, echoURL, &domain.WebRoute{Path: "/"})
+	}))
+	defer proxySrv.Close()
+	proxyWSURL := "ws://" + proxySrv.Listener.Addr().String() + "/ws"
+
+	_, resp, err := websocket.DefaultDialer.Dial(proxyWSURL, http.Header{"Origin": {"http://evil.example"}})
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+	_ = resp.Body.Close()
+
+	conn, _, err := websocket.DefaultDialer.Dial(proxyWSURL, http.Header{"Origin": {proxySrv.URL}})
+	require.NoError(t, err)
+	_ = conn.Close()
+}
+
 // TestWebServer_HandleWebSocketProxy_UpgradeError exercises the upgrader.Upgrade
 // error path at lines 392-400 of webserver.go. The test starts a real echo WS
 // server so dialer.Dial succeeds, then sends a plain HTTP request (no WS upgrade
