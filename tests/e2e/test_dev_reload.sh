@@ -1,0 +1,83 @@
+#!/bin/bash
+# Copyright 2026 Kdeps, KvK 94834768
+# Licensed under the Apache License, Version 2.0
+#
+# kdeps run --dev: one save of a resource reloads the workflow once, and the
+# next request uses the change.
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/common.sh"
+
+echo "Testing kdeps run --dev hot reload..."
+
+DR_DIR=$(mktemp -d)
+DR_HOME="$DR_DIR/home"
+mkdir -p "$DR_HOME"
+DR_LOG="$DR_DIR/run.log"
+DR_PID=""
+dr_cleanup() {
+    if [ -n "$DR_PID" ]; then
+        kill "$DR_PID" 2>/dev/null || true
+        wait "$DR_PID" 2>/dev/null || true
+    fi
+    rm -rf "$DR_DIR"
+}
+trap dr_cleanup EXIT
+
+dr_post() {
+    curl -s -X POST "http://127.0.0.1:16395/api/v1/chat" \
+        -H "Authorization: Bearer dev-token" \
+        -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60
+}
+
+dr_run() {
+    local body n
+    cd "$DR_DIR" || return 0
+    export HOME="$DR_HOME" USERPROFILE="$DR_HOME" # source_isolated puts them back
+    unset KDEPS_SCALE_DIRECT
+    if ! "$KDEPS_BIN" new my-agent </dev/null >"$DR_DIR/new.log" 2>&1; then
+        test_failed "dev reload - kdeps new" "$(tail -5 "$DR_DIR/new.log")"
+        return 0
+    fi
+    cd my-agent || return 0
+
+    KDEPS_API_AUTH_TOKEN=dev-token "$KDEPS_BIN" run workflow.yaml --dev </dev/null >"$DR_LOG" 2>&1 &
+    DR_PID=$!
+    if ! wait_for_kdeps_port 16395 30 "$DR_PID" "$DR_LOG"; then
+        fail_server_startup "dev reload - kdeps run --dev ready" "$DR_LOG"
+        return 0
+    fi
+    test_passed "dev reload - kdeps run --dev ready"
+    body=$(dr_post)
+    if ! grep -q '"answer":' <<<"$body"; then
+        test_failed "dev reload - first reply" "$(head -c 300 <<<"$body")"
+        return 0
+    fi
+
+    # One save, as an editor does it: write a new file, rename it over the old one.
+    sed 's/answer: get/reply: get/' resources/response.yaml >"$DR_DIR/response.yaml" &&
+        mv "$DR_DIR/response.yaml" resources/response.yaml
+    for _ in $(seq 20); do
+        grep -q "reloaded successfully" "$DR_LOG" && break
+        sleep 0.25
+    done
+    sleep 1
+    n=$(grep -c "reloading" "$DR_LOG")
+    if [ "$n" -eq 1 ]; then
+        test_passed "dev reload - one save reloads once"
+    else
+        test_failed "dev reload - one save reloads once" "$n reloads: $(grep reload "$DR_LOG" | head -5)"
+    fi
+
+    body=$(dr_post)
+    if grep -q '"reply":' <<<"$body"; then
+        test_passed "dev reload - the next request uses the change"
+    else
+        test_failed "dev reload - the next request uses the change" "$(head -c 300 <<<"$body")"
+    fi
+}
+
+dr_run
+cd "$SCRIPT_DIR" || true
