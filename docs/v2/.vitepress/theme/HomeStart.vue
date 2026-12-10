@@ -93,10 +93,16 @@ async function copy() {
   border: 1px solid rgba(var(--kd-ink), 0.15);
   border-radius: 2px;
   padding: 6px 12px;
+  min-width: 10ch; /* "Copy" and "Copied" keep one width, so the row does not jump */
+  position: relative;
   cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
+.cmd button::before { content: ''; position: absolute; inset: -6px; } /* 40px hit area */
 .cmd button:hover { border-color: var(--vp-c-brand-1); color: var(--vp-c-brand-1); }
+.cmd button:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px; }
+html.kd-motion .cmd button:active { transform: scale(0.96); }
 
 .alt { font-size: 13px; color: var(--vp-c-text-3); margin: 12px 0 36px; }
 .alt a { color: var(--vp-c-brand-1); }
@@ -110,8 +116,10 @@ async function copy() {
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
+
+html.kd-motion .actions a:active { transform: scale(0.96); }
 
 .primary { background: var(--kd-cyan); color: #080808; border: 1px solid var(--kd-cyan); }
 .primary:hover { background: var(--kd-cyan-hover); border-color: var(--kd-cyan-hover); }

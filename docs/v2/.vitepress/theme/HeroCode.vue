@@ -269,8 +269,11 @@ const providers = [
   border-bottom: 2px solid transparent;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.15s;
+  position: relative;
+  transition: color 0.15s ease;
 }
+
+.tab::before { content: ''; position: absolute; inset: -6px 0; } /* 40px hit area; no overlap with the next tab */
 
 .tab:hover { color: var(--hw-tab-hover); }
 .tab:focus-visible { outline: 1px solid var(--hw-accent); outline-offset: -2px; }

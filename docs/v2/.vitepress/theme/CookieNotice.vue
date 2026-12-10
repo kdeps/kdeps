@@ -77,7 +77,11 @@ function dismiss() {
   border: 1px solid var(--kd-cyan);
   border-radius: 2px;
   cursor: pointer;
+  transition: transform 0.15s ease;
 }
+
+.cookie-notice button:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px; }
+html.kd-motion .cookie-notice button:active { transform: scale(0.96); }
 
 .cookie-notice button:hover {
   background: var(--kd-cyan-hover);
