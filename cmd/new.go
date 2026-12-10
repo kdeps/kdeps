@@ -25,6 +25,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
@@ -102,6 +103,14 @@ func RunNewWithFlags(cmd *cobra.Command, args []string, flags *NewFlags) error {
 	if flags.Template == componentTemplate {
 		agentName = filepath.Base(agentName)
 		outputDir = componentDir(args[0])
+	}
+
+	if flags.Template != componentTemplate {
+		if name := resolveNewTemplate(flags.Template); !templates.IsProjectScaffold(name) {
+			choices := append(templates.ProjectScaffolds(), componentTemplate)
+			slices.Sort(choices)
+			return fmt.Errorf("unknown template %q: use one of %s", name, strings.Join(choices, ", "))
+		}
 	}
 
 	if err := prepareNewOutputDir(outputDir, flags.Force); err != nil {

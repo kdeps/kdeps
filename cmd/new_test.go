@@ -109,7 +109,8 @@ func TestRunNew_InvalidTemplate(t *testing.T) {
 
 	// Should fail due to missing template, but exercises the template validation path
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to generate project")
+	assert.Contains(t, err.Error(), `unknown template "nonexistent-template"`)
+	assert.NoDirExists(t, agentName)
 }
 
 func TestRunNew_TooManyArgs(t *testing.T) {

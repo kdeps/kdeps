@@ -190,4 +190,15 @@ else
     test_failed "kdeps new - fails without --force on existing directory" "should have exited non-zero"
 fi
 
+# --- a template that is not a project scaffold fails before it writes ---
+for tpl in knowledge resources no-such-template; do
+    out=$("$KDEPS_BIN" new "scaffold-$tpl" --template "$tpl" 2>&1)
+    if [ $? -ne 0 ] && echo "$out" | grep -q "unknown template \"$tpl\": use one of agency, api-service" \
+        && [ ! -e "scaffold-$tpl" ]; then
+        test_passed "kdeps new --template $tpl - unknown template, nothing written"
+    else
+        test_failed "kdeps new --template $tpl - unknown template, nothing written" "$out"
+    fi
+done
+
 echo ""
