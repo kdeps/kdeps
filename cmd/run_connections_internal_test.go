@@ -143,3 +143,26 @@ func TestPrintMissingConnectionEnvVars_DefaultBackend(t *testing.T) {
 	t.Setenv("KDEPS_DEFAULT_BACKEND", "openrouter")
 	assert.True(t, config.DefaultBackendConfigured(nil), "following the hint must satisfy the check")
 }
+
+// A worker of the scale-to-zero front does not repeat the block: the front
+// printed it already. A plain run and a Kubernetes pod print it.
+func TestPrintMissingConnectionEnvVars_ScaleWorkerQuiet(t *testing.T) {
+	capture := func() string {
+		oldErr := os.Stderr
+		r, w, err := os.Pipe()
+		require.NoError(t, err)
+		os.Stderr = w
+		printMissingConnectionEnvVars([]connRef{{config.ConnKindSQL, "main"}}, nil, false, false, nil)
+		os.Stderr = oldErr
+		require.NoError(t, w.Close())
+		out, err := io.ReadAll(r)
+		require.NoError(t, err)
+		return string(out)
+	}
+	t.Setenv(scaleDirectEnv, "1")
+	t.Setenv(scaleStopAddrEnv, "")
+	assert.Empty(t, capture())
+
+	os.Unsetenv(scaleStopAddrEnv)
+	assert.Contains(t, capture(), "export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION=<secret>")
+}
