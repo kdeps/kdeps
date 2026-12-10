@@ -27,10 +27,9 @@ options (Windows, source, Docker), see [Installation](/start/installation).
 ## Before you start
 
 - kdeps installed (`kdeps --version`)
-- No LLM server: models run as local
-  [llamafiles](https://github.com/Mozilla-Ocho/llamafile) (the default `file`
-  backend). On the first run, you confirm the default model (`llama3.2:1b`,
-  about 1.1 GB). Then kdeps downloads it to `~/.kdeps/models/` automatically.
+- `python3`. The project starts on PyBot, a rule-based chatbot with no model
+  weights. kdeps downloads it (14 MB) on the first request and runs it on a
+  local port. See [Local models](/start/local-models).
 
 ## Create a project
 
@@ -88,7 +87,7 @@ validations:
     message: "'q' is required"
 chat:
   model:
-    name: llama3.2:1b
+    name: pybot          # rule-based chatbot; set ministral3 for a language model
     timeout: 60s
   context:
     role: user
@@ -133,16 +132,16 @@ When the server is ready, `kdeps run` prints a `curl` command for the first rout
 curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"q": "What is entropy?"}'
+  -d '{"q": "Hello!"}'
 ```
 
-Expected response:
+Expected response (PyBot; a language model gives a different text):
 
 ```json
 {
   "success": true,
   "data": {
-    "answer": "Entropy is a measure of disorder..."
+    "answer": "Hi there - what do you need?"
   }
 }
 ```
@@ -152,8 +151,8 @@ Expected response:
 ```d2
 direction: down
 
-A: "POST /api/v1/chat\n{\"q\": \"What is entropy?\"}" {shape: oval}
-B: "resource: llm\nvalidates get('q') != ''; calls llama3.2:1b"
+A: "POST /api/v1/chat\n{\"q\": \"Hello!\"}" {shape: oval}
+B: "resource: llm\nvalidates get('q') != ''; calls pybot"
 C: "resource: response\nrequires: [llm]; reads get('llm').message.content"
 D: "{\"success\": true, \"data\": {\"answer\": \"...\"}}" {shape: oval}
 

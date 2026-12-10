@@ -84,7 +84,7 @@ gp_run() {
         -H "Authorization: Bearer golden-token" \
         -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
     code=$(tail -1 <<<"$body")
-    if [ "$code" = "200" ] && grep -q '"success":true' <<<"$body"; then
+    if [ "$code" = "200" ] && grep -q '"answer":"' <<<"$body" && grep -q '"success":true' <<<"$body"; then
         test_passed "golden path - first reply 200 ($(($(gp_now) - t0))s)"
     else
         test_failed "golden path - first reply 200" "HTTP $code: $(head -c 300 <<<"$body")"
