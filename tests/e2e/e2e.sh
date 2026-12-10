@@ -78,6 +78,7 @@ scenario test_e2e_helpers.sh
 scenario test_validation.sh
 scenario test_scaffolding.sh
 scenario test_golden_path.sh
+scenario test_templates.sh
 scenario test_dev_reload.sh
 scenario test_packaging.sh
 scenario test_prepackage.sh

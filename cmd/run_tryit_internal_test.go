@@ -90,6 +90,23 @@ func TestPrintTryIt_RequiredFields(t *testing.T) {
 	assert.NotContains(t, out, "secret")
 }
 
+// A required field with an enum rule gets the first enum value, so the
+// printed command passes the rule.
+func TestPrintTryIt_EnumSample(t *testing.T) {
+	tryItHome(t, "")
+	api := &domain.APIServerConfig{Routes: []domain.Route{{Path: "/api/query", Methods: []string{"POST"}}}}
+	res := &domain.Resource{Validations: &domain.ValidationsConfig{
+		Routes:   []string{"/api/query"},
+		Required: []string{"status", "q"},
+		Rules: []domain.FieldRule{
+			{Field: "status", Enum: []any{"active", "inactive"}},
+			{Field: "limit", Enum: []any{10}},
+		},
+	}}
+	out := captureStdout(t, func() { printTryIt(tryItWorkflow(api, res), "127.0.0.1:9") })
+	assert.Contains(t, out, `-d '{"q":"Hello!","status":"active"}'`)
+}
+
 // A token saved in config.yaml is not in the user's shell: the command names
 // the file and never prints the token.
 func TestTryItToken_FromConfig(t *testing.T) {

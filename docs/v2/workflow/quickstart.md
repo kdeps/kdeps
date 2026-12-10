@@ -17,7 +17,7 @@ Try it:
     -H "Content-Type: application/json" -d '{"q":"Hello!"}'
 ```
 
-The body holds each field that `validations.required` names on the route, so the command works as printed.
+The body holds each field that `validations.required` names on the route. A field with an `enum` rule gets its first value. The command works as printed.
 
 ## Read next
 
