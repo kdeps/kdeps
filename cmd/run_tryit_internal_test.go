@@ -28,39 +28,66 @@ func tryItHome(t *testing.T, cfg string) {
 	}
 }
 
+// tryItWorkflow is a workflow that serves api, with the given resources.
+func tryItWorkflow(api *domain.APIServerConfig, resources ...*domain.Resource) *domain.Workflow {
+	w := &domain.Workflow{Resources: resources}
+	w.Settings.APIServer = api
+	return w
+}
+
 func TestPrintTryIt(t *testing.T) {
 	tryItHome(t, "")
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "from-shell")
 	api := &domain.APIServerConfig{Routes: []domain.Route{{Path: "/api/v1/chat", Methods: []string{"post"}}}}
 
-	out := captureStdout(t, func() { printTryIt(api, "[::]:16395") })
+	out := captureStdout(t, func() { printTryIt(tryItWorkflow(api), "[::]:16395") })
 	assert.Contains(t, out, "Try it:")
 	assert.Contains(t, out, "curl -X POST http://localhost:16395/api/v1/chat")
 	assert.Contains(t, out, `-H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN"`)
 	assert.Contains(t, out, `-d '{}'`)
 	assert.NotContains(t, out, "from-shell")
 
-	out = captureStdout(t, func() { printTryIt(api, "0.0.0.0:8080") })
+	out = captureStdout(t, func() { printTryIt(tryItWorkflow(api), "0.0.0.0:8080") })
 	assert.Contains(t, out, "http://localhost:8080/api/v1/chat")
 
-	out = captureStdout(t, func() { printTryIt(api, "10.0.0.5:8080") })
+	out = captureStdout(t, func() { printTryIt(tryItWorkflow(api), "10.0.0.5:8080") })
 	assert.Contains(t, out, "http://10.0.0.5:8080/api/v1/chat")
 
 	get := &domain.APIServerConfig{Routes: []domain.Route{{Path: "/status", Methods: []string{"GET"}}}}
-	out = captureStdout(t, func() { printTryIt(get, "127.0.0.1:9") })
+	out = captureStdout(t, func() { printTryIt(tryItWorkflow(get), "127.0.0.1:9") })
 	assert.Contains(t, out, "curl -X GET http://127.0.0.1:9/status")
 	assert.NotContains(t, out, "-d '{}'")
 
 	noMethods := &domain.APIServerConfig{Routes: []domain.Route{{Path: "/x"}}}
-	out = captureStdout(t, func() { printTryIt(noMethods, "127.0.0.1:9") })
+	out = captureStdout(t, func() { printTryIt(tryItWorkflow(noMethods), "127.0.0.1:9") })
 	assert.Contains(t, out, "curl -X POST http://127.0.0.1:9/x")
 }
 
 func TestPrintTryIt_NothingToPrint(t *testing.T) {
 	assert.Empty(t, captureStdout(t, func() { printTryIt(nil, "127.0.0.1:9") }))
-	assert.Empty(t, captureStdout(t, func() { printTryIt(&domain.APIServerConfig{}, "127.0.0.1:9") }))
+	assert.Empty(t, captureStdout(t, func() { printTryIt(tryItWorkflow(nil), "127.0.0.1:9") }))
+	assert.Empty(t, captureStdout(t, func() { printTryIt(tryItWorkflow(&domain.APIServerConfig{}), "127.0.0.1:9") }))
 	api := &domain.APIServerConfig{Routes: []domain.Route{{Path: "/x"}}}
-	assert.Empty(t, captureStdout(t, func() { printTryIt(api, "no-port") }))
+	assert.Empty(t, captureStdout(t, func() { printTryIt(tryItWorkflow(api), "no-port") }))
+}
+
+// The body fills every field that validations.required names on a resource
+// of the route, so the printed command passes the validation.
+func TestPrintTryIt_RequiredFields(t *testing.T) {
+	tryItHome(t, "")
+	api := &domain.APIServerConfig{Routes: []domain.Route{{Path: "/api/v1/chat", Methods: []string{"POST"}}}}
+	onRoute := &domain.Resource{Validations: &domain.ValidationsConfig{
+		Routes: []string{"/api/v1/chat"}, Required: []string{"q", "lang"},
+	}}
+	anyRoute := &domain.Resource{Validations: &domain.ValidationsConfig{Required: []string{"q", "user"}}}
+	otherRoute := &domain.Resource{Validations: &domain.ValidationsConfig{
+		Routes: []string{"/other"}, Required: []string{"secret"},
+	}}
+	out := captureStdout(t, func() {
+		printTryIt(tryItWorkflow(api, onRoute, nil, &domain.Resource{}, anyRoute, otherRoute), "127.0.0.1:9")
+	})
+	assert.Contains(t, out, `-d '{"lang":"Hello!","q":"Hello!","user":"Hello!"}'`)
+	assert.NotContains(t, out, "secret")
 }
 
 // A token saved in config.yaml is not in the user's shell: the command names

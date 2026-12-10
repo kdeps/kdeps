@@ -49,7 +49,7 @@ func startHTTPServerWithEngine(
 	printRoutesTo(progressOut(), workflow.Settings.APIServer)
 	fmt.Fprintln(progressOut(), "\n✓ Server ready!")
 	if os.Getenv(scaleDirectEnv) == "" { // a worker or a pod: the front or the cluster owns the address
-		printTryIt(workflow.Settings.APIServer, addr)
+		printTryIt(workflow, addr)
 	}
 	if devMode {
 		fmt.Fprintln(os.Stdout, "  Dev mode: File watching enabled")
@@ -121,7 +121,7 @@ func startBothServersWithEngine(
 	fmt.Fprintf(progressOut(), "  ✓ Starting server on %s (API + Web)\n", addr)
 	fmt.Fprintln(progressOut(), "\n✓ Server ready!")
 	if os.Getenv(scaleDirectEnv) == "" {
-		printTryIt(workflow.Settings.APIServer, addr)
+		printTryIt(workflow, addr)
 	}
 
 	start, shutdown := httpServerStartFunc, httpServerShutdownFunc // read once: start runs in a goroutine
@@ -159,7 +159,7 @@ func startSplitServers(
 		apiAddr, workflow.Settings.GetWebPortNum())
 	fmt.Fprintln(progressOut(), "\n✓ Server ready!")
 	if os.Getenv(scaleDirectEnv) == "" {
-		printTryIt(workflow.Settings.APIServer, apiAddr)
+		printTryIt(workflow, apiAddr)
 	}
 
 	ctx := processRoot()
