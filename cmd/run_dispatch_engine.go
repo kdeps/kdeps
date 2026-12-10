@@ -20,12 +20,14 @@ package cmd
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	agentMemory "github.com/kdeps/kdeps/v3/pkg/agent"
@@ -67,7 +69,11 @@ func printRoutesTo(w io.Writer, serverConfig *domain.APIServerConfig) {
 
 // printTryIt prints a curl command for the first API route, on the address
 // the user calls. A wildcard or empty bind host prints as localhost.
-func printTryIt(serverConfig *domain.APIServerConfig, addr string) {
+func printTryIt(workflow *domain.Workflow, addr string) {
+	if workflow == nil {
+		return
+	}
+	serverConfig := workflow.Settings.APIServer
 	if serverConfig == nil || len(serverConfig.Routes) == 0 {
 		return
 	}
@@ -92,7 +98,38 @@ func printTryIt(serverConfig *domain.APIServerConfig, addr string) {
 		return
 	}
 	fmt.Fprintln(os.Stdout, auth+` \`)
-	fmt.Fprintln(os.Stdout, `    -H "Content-Type: application/json" -d '{}'`)
+	body := tryItBody(workflow.Resources, route.Path)
+	fmt.Fprintf(os.Stdout, "    -H \"Content-Type: application/json\" -d '%s'\n", body)
+}
+
+// tryItBody is a JSON body with every field that validations.required names
+// on a resource of the route. Each field gets a sample string, so the
+// printed command passes the validation instead of a 400 error.
+func tryItBody(resources []*domain.Resource, path string) string {
+	var fields []string
+	for _, r := range resources {
+		if r == nil || r.Validations == nil {
+			continue
+		}
+		v := r.Validations
+		if len(v.Routes) > 0 && !slices.Contains(v.Routes, path) {
+			continue
+		}
+		for _, f := range v.Required {
+			if !slices.Contains(fields, f) {
+				fields = append(fields, f)
+			}
+		}
+	}
+	body := make(map[string]string, len(fields))
+	for _, f := range fields {
+		body[f] = "Hello!"
+	}
+	out, err := json.Marshal(body)
+	if err != nil {
+		return "{}"
+	}
+	return string(out)
 }
 
 // tryItToken is the token text of the printed curl command. A token from

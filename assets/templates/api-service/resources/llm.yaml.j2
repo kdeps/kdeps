@@ -4,6 +4,7 @@ name: LLM Chat
 validations:
   methods: [POST]
   routes: [/api/v1/chat]
+  required: [q]          # kdeps run prints a curl command that sends every required field
   check:
     - get('q') != ''
   error:

@@ -14,8 +14,10 @@ When the server is ready, `kdeps run` prints a `curl` command for the first rout
 Try it:
   curl -X POST http://localhost:16395/api/v1/chat \
     -H "Authorization: Bearer <api_auth_token in ~/.kdeps/config.yaml>" \
-    -H "Content-Type: application/json" -d '{}'
+    -H "Content-Type: application/json" -d '{"q":"Hello!"}'
 ```
+
+The body holds each field that `validations.required` names on the route, so the command works as printed.
 
 ## Read next
 

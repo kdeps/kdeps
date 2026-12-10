@@ -78,11 +78,19 @@ gp_run() {
         test_failed "golden path - prints a curl command" "no 'Try it' command in the run output"
         url="http://127.0.0.1:${KDEPS_BOUND_PORT}/api/v1/chat"
     fi
+    # Send the printed body as-is: it must pass the template's validations.
+    data=$(grep -oE "\-d '[^']*'" "$GP_LOG" | head -1 | sed "s/^-d '//; s/'\$//")
+    if [ "$data" = '{"q":"Hello!"}' ]; then
+        test_passed "golden path - the curl command sends the required fields"
+    else
+        test_failed "golden path - the curl command sends the required fields" "body: ${data:-none}"
+        data='{"q":"Hello!"}'
+    fi
 
     t0=$(gp_now)
     body=$(curl -s -w '\n%{http_code}' -X POST "$url" \
         -H "Authorization: Bearer golden-token" \
-        -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
+        -H "Content-Type: application/json" -d "$data" --max-time 60)
     code=$(tail -1 <<<"$body")
     if [ "$code" = "200" ] && grep -q '"answer":"' <<<"$body" && grep -q '"success":true' <<<"$body"; then
         test_passed "golden path - first reply 200 ($(($(gp_now) - t0))s)"
