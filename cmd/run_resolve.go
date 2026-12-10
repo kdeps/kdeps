@@ -81,7 +81,7 @@ func resolveKdepsPackage(inputPath string) (string, func(), error) {
 	applyBundledModelsDir(tempDir)
 
 	fmt.Fprintf(os.Stdout, "Extracted to: %s\n", tempDir)
-	fmt.Fprintf(os.Stdout, "Workflow: %s\n", manifest.WorkflowYAML)
+	fmt.Fprintf(progressOut(), "Workflow: %s\n", manifest.WorkflowYAML)
 
 	return workflowPath, cleanup, nil
 }
@@ -102,7 +102,7 @@ func ResolveRegularPath(inputPath string) (string, func(), error) {
 		return ResolveDirectoryPath(absPath)
 	}
 
-	fmt.Fprintf(os.Stdout, "Workflow: %s\n", absPath)
+	fmt.Fprintf(progressOut(), "Workflow: %s\n", absPath)
 	return absPath, nil, nil
 }
 
@@ -135,7 +135,7 @@ func ResolveDirectoryPath(absPath string) (string, func(), error) {
 	case manifest.KindAgency:
 		fmt.Fprintf(os.Stdout, "Agency: %s\n", path)
 	case manifest.KindWorkflow:
-		fmt.Fprintf(os.Stdout, "Workflow: %s\n", path)
+		fmt.Fprintf(progressOut(), "Workflow: %s\n", path)
 	case manifest.KindComponent:
 	}
 	return path, nil, nil

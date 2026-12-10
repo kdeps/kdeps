@@ -21,6 +21,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"os"
@@ -44,8 +45,13 @@ import (
 )
 
 func printRoutes(serverConfig *domain.APIServerConfig) {
+	printRoutesTo(os.Stdout, serverConfig)
+}
+
+// printRoutesTo writes the API routes to w.
+func printRoutesTo(w io.Writer, serverConfig *domain.APIServerConfig) {
 	kdeps_debug.Log("enter: printRoutes")
-	fmt.Fprintln(os.Stdout, "\nRoutes:")
+	fmt.Fprintln(w, "\nRoutes:")
 	if serverConfig != nil {
 		for _, route := range serverConfig.Routes {
 			methods := route.Methods
@@ -53,7 +59,7 @@ func printRoutes(serverConfig *domain.APIServerConfig) {
 				methods = domain.StandardHTTPMethods()
 			}
 			for _, method := range methods {
-				fmt.Fprintf(os.Stdout, "  %s %s\n", method, route.Path)
+				fmt.Fprintf(w, "  %s %s\n", method, route.Path)
 			}
 		}
 	}

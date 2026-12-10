@@ -173,7 +173,7 @@ func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) er
 		versionStr = "dev"
 	}
 
-	fmt.Fprintf(os.Stdout, "🚀 kdeps v%s - Local Execution\n\n", versionStr)
+	fmt.Fprintf(progressOut(), "🚀 kdeps v%s - Local Execution\n\n", versionStr)
 	if debugMode {
 		fmt.Fprintln(os.Stdout, "🐛 Debug mode: Enabled")
 	}

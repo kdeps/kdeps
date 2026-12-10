@@ -428,3 +428,31 @@ func TestScaleFront_WorkerGetsOwnAPIListen(t *testing.T) {
 	f.release()
 	f.stopWorker()
 }
+
+func TestProgressOut(t *testing.T) {
+	cases := []struct {
+		name         string
+		direct, stop string
+		setStop      bool
+		quiet        bool
+	}{
+		{name: "plain run", quiet: false},
+		{name: "kubernetes pod", direct: "1", quiet: false},
+		{name: "worker of the front", direct: "1", setStop: true, quiet: true},
+		{name: "worker with a stop address", direct: "1", stop: "127.0.0.1:1", setStop: true, quiet: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(scaleDirectEnv, tc.direct)
+			if tc.setStop {
+				t.Setenv(scaleStopAddrEnv, tc.stop)
+			} else {
+				t.Setenv(scaleStopAddrEnv, "")
+				os.Unsetenv(scaleStopAddrEnv)
+			}
+			if got := progressOut() == io.Discard; got != tc.quiet {
+				t.Fatalf("quiet = %v, want %v", got, tc.quiet)
+			}
+		})
+	}
+}

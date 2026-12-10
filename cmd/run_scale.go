@@ -24,6 +24,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	stdhttp "net/http"
@@ -51,6 +52,17 @@ import (
 // scaleDirectEnv makes kdeps run serve the port itself, with no front. The
 // front sets it for its worker; the Kubernetes manifests set it for pods.
 const scaleDirectEnv = "KDEPS_SCALE_DIRECT"
+
+// progressOut is where kdeps run prints its startup progress. A worker that
+// the scale-to-zero front starts prints none of what the front already
+// printed (banner, parse, validate, the server address): only the front
+// sets KDEPS_SCALE_STOP_ADDR, so a Kubernetes pod still prints everything.
+func progressOut() io.Writer {
+	if _, ok := os.LookupEnv(scaleStopAddrEnv); ok && os.Getenv(scaleDirectEnv) != "" {
+		return io.Discard
+	}
+	return os.Stdout
+}
 
 const (
 	scaleReapTick        = 200 * time.Millisecond
@@ -392,7 +404,7 @@ func (f *scaleFront) boot(w *scaleWorker) {
 	}
 	env = workerEnv(os.Environ(), env...)
 	start := time.Now()
-	fmt.Fprintf(os.Stdout, "  ✓ Starting the workflow on %s\n", strings.Join(w.addrs, ", "))
+	fmt.Fprintln(os.Stdout, "  ✓ Starting the workflow")
 	// os.StartProcess, not os/exec: on Windows os/exec wants a file
 	// extension, and the kdeps binary can have none. The front stops the
 	// worker itself (stopWorker), so it needs no command context.
