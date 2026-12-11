@@ -82,6 +82,43 @@ else
     test_failed "pybot default - a chat with loop: answers and warns that pybot does not call tools" "$(echo "$OUT" | tail -15)"
 fi
 
+# Golden path: kdeps run starts PyBot before "Server ready!", and the printed
+# curl command gets PyBot's answer.
+pb_warm() {
+    local log="$PB_DIR/warm.log" pid ready running code body
+    if ! (cd "$PB_DIR" && "$KDEPS_BIN" new warm --template api-service </dev/null >"$PB_DIR/warm-new.log" 2>&1); then
+        test_failed "pybot warm-up - kdeps new" "$(tail -5 "$PB_DIR/warm-new.log")"
+        return
+    fi
+    (cd "$PB_DIR/warm" && KDEPS_MODELS_DIR="$PB_DIR/models" KDEPS_API_AUTH_TOKEN=warm-token \
+        KDEPS_DEFAULT_BACKEND= KDEPS_LLM_MODELS= exec "$KDEPS_BIN" run workflow.yaml </dev/null >"$log" 2>&1) &
+    pid=$!
+    if ! wait_for_kdeps_port 16395 60 "$pid" "$log"; then
+        fail_server_startup "pybot warm-up - kdeps run ready" "$log"
+        kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+        return
+    fi
+    running=$(grep -n "pybot is running" "$log" | head -1 | cut -d: -f1)
+    ready=$(grep -n "Server ready!" "$log" | head -1 | cut -d: -f1)
+    if [ -n "$running" ] && [ -n "$ready" ] && [ "$running" -lt "$ready" ]; then
+        test_passed "pybot warm-up - pybot is running before Server ready!"
+    else
+        test_failed "pybot warm-up - pybot is running before Server ready!" "$(grep -E "pybot|Server ready" "$log" | head -5)"
+    fi
+    body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
+        -H "Authorization: Bearer warm-token" -H "Content-Type: application/json" \
+        -d "$(grep -oE "\-d '[^']*'" "$log" | head -1 | sed "s/^-d '//; s/'\$//")" --max-time 30)
+    code=$(tail -1 <<<"$body")
+    if [ "$code" = "200" ] && grep -q "PYBOT Hello!" <<<"$body"; then
+        test_passed "pybot warm-up - the printed curl command gets the pybot answer"
+    else
+        test_failed "pybot warm-up - the printed curl command gets the pybot answer" "HTTP $code $(head -c 300 <<<"$body")"
+    fi
+    kill "$pid" 2>/dev/null
+    wait "$pid" 2>/dev/null
+}
+pb_warm
+
 restore_llm_override
 echo ""
 echo "pybot default E2E tests complete."

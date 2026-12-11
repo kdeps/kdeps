@@ -165,10 +165,14 @@ fi
 
 # --- every template generates a project that validates ---
 TPL_DIR=$(mktemp -d)
-for tpl in api-service sql-agent agency assistant; do
+for tpl in api-service sql-agent agency assistant whatsapp-bot component; do
     if ( cd "$TPL_DIR" && "$KDEPS_BIN" new "tpl-$tpl" --template "$tpl" >/dev/null 2>&1 ) \
         && "$KDEPS_BIN" validate "$TPL_DIR/tpl-$tpl" >/dev/null 2>&1; then
-        test_passed "kdeps new --template $tpl - generated project validates"
+        if [ -f "$TPL_DIR/tpl-$tpl/AGENTS.md" ]; then
+            test_passed "kdeps new --template $tpl - generated project validates and has AGENTS.md"
+        else
+            test_failed "kdeps new --template $tpl - generated project has AGENTS.md" "no AGENTS.md"
+        fi
     else
         test_failed "kdeps new --template $tpl - generated project validates" \
             "$("$KDEPS_BIN" validate "$TPL_DIR/tpl-$tpl" 2>&1 | grep -m1 error)"

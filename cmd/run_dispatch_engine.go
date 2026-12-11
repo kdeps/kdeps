@@ -67,19 +67,27 @@ func printRoutesTo(w io.Writer, serverConfig *domain.APIServerConfig) {
 	}
 }
 
-// printTryIt prints a curl command for the first API route, on the address
-// the user calls. A wildcard or empty bind host prints as localhost.
+// printTryIt prints the TryIt text, if any.
 func printTryIt(workflow *domain.Workflow, addr string) {
+	if text := TryIt(workflow, addr); text != "" {
+		fmt.Fprint(os.Stdout, text)
+	}
+}
+
+// TryIt returns the "Try it" curl command for the first API route, on the
+// address the user calls, or "" when the workflow serves no route. A
+// wildcard or empty bind host prints as localhost.
+func TryIt(workflow *domain.Workflow, addr string) string {
 	if workflow == nil {
-		return
+		return ""
 	}
 	serverConfig := workflow.Settings.APIServer
 	if serverConfig == nil || len(serverConfig.Routes) == 0 {
-		return
+		return ""
 	}
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil {
-		return
+		return ""
 	}
 	switch host {
 	case "", "0.0.0.0", "::":
@@ -91,15 +99,17 @@ func printTryIt(workflow *domain.Workflow, addr string) {
 		method = strings.ToUpper(route.Methods[0])
 	}
 	auth := `    -H "Authorization: Bearer ` + tryItToken() + `"`
-	fmt.Fprintln(os.Stdout, "\nTry it:")
-	fmt.Fprintf(os.Stdout, "  curl -X %s http://%s%s \\\n", method, net.JoinHostPort(host, port), route.Path)
+	var b strings.Builder
+	b.WriteString("\nTry it:\n")
+	fmt.Fprintf(&b, "  curl -X %s http://%s%s \\\n", method, net.JoinHostPort(host, port), route.Path)
 	if method == "GET" || method == "HEAD" || method == "DELETE" {
-		fmt.Fprintln(os.Stdout, auth)
-		return
+		b.WriteString(auth + "\n")
+		return b.String()
 	}
-	fmt.Fprintln(os.Stdout, auth+` \`)
+	b.WriteString(auth + " \\\n")
 	body := tryItBody(workflow.Resources, route.Path)
-	fmt.Fprintf(os.Stdout, "    -H \"Content-Type: application/json\" -d '%s'\n", body)
+	fmt.Fprintf(&b, "    -H \"Content-Type: application/json\" -d '%s'\n", body)
+	return b.String()
 }
 
 // tryItBody is a JSON body with every field that validations.required names
