@@ -499,6 +499,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: action1
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	require.NoError(t, os.WriteFile(workflowPath, []byte(initialYAML), 0600))
 
@@ -514,6 +520,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: action1
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	req := httptest.NewRequest(
 		stdhttp.MethodPut,
@@ -572,6 +584,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: action1
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	require.NoError(t, os.WriteFile(workflowPath, []byte(yamlContent), 0600))
 
@@ -723,6 +741,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: action1
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `), 0600))
 
 	server := makeTestServer(t, nil)
@@ -737,6 +761,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: action1
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	req := httptest.NewRequest(
 		stdhttp.MethodPut,
@@ -774,6 +804,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: action1
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	require.NoError(t, os.WriteFile(workflowPath, []byte(initialYAML), 0600))
 
@@ -790,6 +826,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: action1
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	req := httptest.NewRequest(
 		stdhttp.MethodPut,
@@ -850,6 +892,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: a
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `), 0600),
 	)
 
@@ -867,6 +915,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: a
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	req := httptest.NewRequest(stdhttp.MethodPut, "/_kdeps/workflow", bytes.NewBufferString(yaml))
 	rec := httptest.NewRecorder()
@@ -893,6 +947,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: a
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	require.NoError(t, os.WriteFile(workflowPath, []byte(yaml), 0600))
 	server := makeTestServer(t, nil)
@@ -924,6 +984,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: a
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	require.NoError(t, os.WriteFile(workflowPath, []byte(yaml), 0600))
 	server := makeTestServer(t, nil)
@@ -954,6 +1020,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: a
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	require.NoError(t, os.WriteFile(workflowPath, []byte(yaml), 0600))
 	server := makeTestServer(t, nil)
@@ -1029,6 +1101,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: a
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	require.NoError(t, os.WriteFile(workflowPath, []byte(yamlContent), 0600))
 

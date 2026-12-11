@@ -100,6 +100,8 @@ After a YAML push, kdeps removes old `.yaml`/`.yml` files from the `resources/` 
 
 Package pushes extract the full archive in-place - `resources/`, `data/`, and `scripts/` are all replaced or added.
 
+A reload runs the checks of `kdeps validate`. When a check fails, the response is `422` with the error, and the last good workflow keeps answering.
+
 ## Security
 
 - kdeps rejects path-traversal entries in `.kdeps` archives with `422 Unprocessable Entity`.

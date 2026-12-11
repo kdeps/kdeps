@@ -19,6 +19,9 @@
 package http
 
 import (
+	"fmt"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
@@ -65,4 +68,21 @@ func newWorkflowParser() (*yaml.Parser, error) {
 		return nil, workflowParserSchemaValidatorFailed(schemaErr)
 	}
 	return yaml.NewParser(schemaValidator, expression.NewParser()), nil
+}
+
+// validateReloadedWorkflow runs the workflow checks of kdeps validate. An
+// unknown key often explains the error, so its warning joins the error.
+func validateReloadedWorkflow(workflow *domain.Workflow) error {
+	schemaValidator, err := schemaValidatorFactory()
+	if err != nil {
+		return workflowParserSchemaValidatorFailed(err)
+	}
+	validateErr := validator.NewWorkflowValidator(schemaValidator).Validate(workflow)
+	if validateErr == nil {
+		return nil
+	}
+	for _, w := range validator.Deprecations(workflow) {
+		validateErr = fmt.Errorf("%w; %s: %s", validateErr, w.ActionID, w.Message)
+	}
+	return validateErr
 }

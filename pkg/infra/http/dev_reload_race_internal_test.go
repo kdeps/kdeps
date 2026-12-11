@@ -43,6 +43,13 @@ func devWorkflowYAML(paths ...string) string {
 func devServer(t *testing.T, path string) (*Server, stdhttp.Handler) {
 	t.Helper()
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+	// A valid workflow has a resource: add the target step when the test has none.
+	resources := filepath.Join(filepath.Dir(path), "resources")
+	if _, statErr := os.Stat(resources); os.IsNotExist(statErr) {
+		require.NoError(t, os.MkdirAll(resources, 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(resources, "main.yaml"), []byte(
+			"actionId: main\nname: Main\napiResponse:\n  success: true\n  response:\n    ok: true\n"), 0o644))
+	}
 	sv, err := validator.NewSchemaValidator()
 	require.NoError(t, err)
 	parser := yaml.NewParser(sv, expression.NewParser())
@@ -117,4 +124,45 @@ func TestDevReload_RequestsDuringReload(t *testing.T) {
 	wg.Wait()
 	close(done)
 	assert.NoError(t, <-reloads)
+}
+
+// Under --dev, a save that kdeps validate rejects is not served: the reload
+// fails with the validate error and the last good workflow keeps answering.
+func TestDevReload_InvalidEditKeepsTheLastGoodWorkflow(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "workflow.yaml")
+	require.NoError(t, os.WriteFile(path, []byte(
+		"apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: dev\n  version: 1.0.0\n"+
+			"  targetActionId: response\ndeploy:\n  apiServer:\n    routes:\n      - path: /a\n        methods: [POST]\n"), 0o644))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "resources"), 0o755))
+	resource := filepath.Join(dir, "resources", "response.yaml")
+	good := "actionId: response\nname: Response\napiResponse:\n  success: true\n  response:\n    ok: true\n"
+	require.NoError(t, os.WriteFile(resource, []byte(good), 0o644))
+	s, h := devServer(t, path)
+	require.Equal(t, stdhttp.StatusOK, post(h, "/a"))
+	before := s.GetWorkflowForTesting()
+
+	for name, tc := range map[string]struct{ yaml, want string }{
+		"unknown step in requires": {
+			"actionId: response\nname: Response\nflow:\n  requires: [calcx]\n" + good[len("actionId: response\nname: Response\n"):],
+			"depends on unknown resource 'calcx'",
+		},
+		"unknown key": {
+			strings.Replace(good, "apiResponse:", "apiResponze:", 1),
+			"unknown key resource.apiResponze",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			require.NoError(t, os.WriteFile(resource, []byte(tc.yaml), 0o644))
+			err := s.reloadWorkflow()
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "invalid workflow, the previous one is still served")
+			assert.Contains(t, err.Error(), tc.want)
+			assert.Same(t, before, s.GetWorkflowForTesting(), "the last good workflow is kept")
+			assert.Equal(t, stdhttp.StatusOK, post(h, "/a"))
+		})
+	}
+
+	require.NoError(t, os.WriteFile(resource, []byte(good), 0o644))
+	require.NoError(t, s.reloadWorkflow(), "the fixed file reloads")
 }

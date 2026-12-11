@@ -4558,6 +4558,12 @@ deploy:
         methods: [POST]
   runtime:
     timezone: UTC
+resources:
+  - actionId: main
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	err = os.WriteFile(workflowPath, []byte(workflowContent), 0644)
 	require.NoError(t, err)
@@ -4804,6 +4810,12 @@ deploy:
         methods: [POST]
   runtime:
     timezone: UTC
+resources:
+  - actionId: main
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	err = os.WriteFile(workflowPath, []byte(workflowContent), 0644)
 	require.NoError(t, err)
