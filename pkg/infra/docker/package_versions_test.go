@@ -52,7 +52,7 @@ func TestResolvePackageVersions_ExplicitPins(t *testing.T) {
 		return "", errors.New("should not fetch latest when pins are explicit")
 	}
 
-	got, err := resolvePackageVersions(context.Background(), &domain.PackageVersions{
+	got, err := resolvePackageVersions(context.Background(), true, true, &domain.PackageVersions{
 		Kdeps:  "v2.0.0",
 		Ollama: "0.5.4",
 		UV:     "v0.6.3",
@@ -79,7 +79,7 @@ func TestResolvePackageVersions_LatestFromGitHub(t *testing.T) {
 		}
 	}
 
-	got, err := resolvePackageVersions(context.Background(), &domain.PackageVersions{
+	got, err := resolvePackageVersions(context.Background(), true, true, &domain.PackageVersions{
 		Kdeps:  "latest",
 		Ollama: "",
 		UV:     "latest",
@@ -91,7 +91,7 @@ func TestResolvePackageVersions_LatestFromGitHub(t *testing.T) {
 }
 
 func TestResolvePackageVersions_InvalidPin(t *testing.T) {
-	_, err := resolvePackageVersions(context.Background(), &domain.PackageVersions{
+	_, err := resolvePackageVersions(context.Background(), true, true, &domain.PackageVersions{
 		Kdeps: "not-semver",
 	})
 	require.Error(t, err)
@@ -107,7 +107,7 @@ func TestResolvePackageVersions_OllamaFetchError(t *testing.T) {
 		return "2.0.0", nil
 	}
 
-	_, err := resolvePackageVersions(context.Background(), &domain.PackageVersions{Ollama: "latest"})
+	_, err := resolvePackageVersions(context.Background(), true, true, &domain.PackageVersions{Ollama: "latest"})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "resolve latest versions.ollama")
 }
@@ -119,7 +119,7 @@ func TestResolvePackageVersions_InvalidLatestSemver(t *testing.T) {
 		return "not-semver", nil
 	}
 
-	_, err := resolvePackageVersions(context.Background(), &domain.PackageVersions{UV: "latest"})
+	_, err := resolvePackageVersions(context.Background(), true, true, &domain.PackageVersions{UV: "latest"})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not a supported semver pin")
 }
@@ -134,7 +134,7 @@ func TestResolvePackageVersions_UVFetchError(t *testing.T) {
 		return "2.0.0", nil
 	}
 
-	_, err := resolvePackageVersions(context.Background(), &domain.PackageVersions{UV: "latest"})
+	_, err := resolvePackageVersions(context.Background(), true, true, &domain.PackageVersions{UV: "latest"})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "resolve latest versions.uv")
 }
@@ -146,7 +146,7 @@ func TestResolvePackageVersions_LatestFetchError(t *testing.T) {
 		return "", errors.New("network down")
 	}
 
-	_, err := resolvePackageVersions(context.Background(), &domain.PackageVersions{Kdeps: "latest"})
+	_, err := resolvePackageVersions(context.Background(), true, true, &domain.PackageVersions{Kdeps: "latest"})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "resolve latest versions.kdeps")
 }
@@ -163,7 +163,7 @@ func TestResolvePackageVersions_LatestNightlyTag(t *testing.T) {
 		return "2.0.5-nightly202606110328", nil
 	}
 
-	got, err := resolvePackageVersions(context.Background(), &domain.PackageVersions{Kdeps: "latest"})
+	got, err := resolvePackageVersions(context.Background(), true, true, &domain.PackageVersions{Kdeps: "latest"})
 	require.NoError(t, err)
 	assert.Equal(t, "2.0.5-nightly202606110328", got.Kdeps)
 }
@@ -171,4 +171,28 @@ func TestResolvePackageVersions_LatestNightlyTag(t *testing.T) {
 func TestKdepsInstallerRef(t *testing.T) {
 	assert.Equal(t, "v2.0.0", kdepsInstallerRef("2.0.0"))
 	assert.Equal(t, "v2.0.0", kdepsInstallerRef("v2.0.0"))
+}
+
+// An image without ollama and uv asks GitHub only for the kdeps release: an
+// anonymous call for each package can hit the API rate limit.
+func TestResolvePackageVersions_OnlyNeededPackages(t *testing.T) {
+	orig := latestReleaseTagFunc
+	t.Cleanup(func() { latestReleaseTagFunc = orig })
+	var repos []string
+	latestReleaseTagFunc = func(_ context.Context, repo string) (string, error) {
+		repos = append(repos, repo)
+		return "1.2.3", nil
+	}
+
+	got, err := resolvePackageVersions(context.Background(), false, false, nil)
+	require.NoError(t, err)
+	assert.Equal(t, []string{kdepsReleaseRepo}, repos)
+	assert.Equal(t, "1.2.3", got.Kdeps)
+	assert.Empty(t, got.Ollama)
+	assert.Empty(t, got.UV)
+
+	repos = nil
+	_, err = resolvePackageVersions(context.Background(), true, false, nil)
+	require.NoError(t, err)
+	assert.Equal(t, []string{kdepsReleaseRepo, ollamaReleaseRepo}, repos)
 }

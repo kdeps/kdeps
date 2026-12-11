@@ -90,7 +90,7 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		return nil, secretErr
 	}
 
-	resolved, err := resolvePackageVersions(ctx, workflow.Settings.AgentSettings.Versions)
+	resolved, err := resolvePackageVersions(ctx, installOllama, installUV, workflow.Settings.AgentSettings.Versions)
 	if err != nil {
 		return nil, err
 	}

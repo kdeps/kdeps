@@ -6,6 +6,7 @@ package cmd_test
 import (
 	"archive/tar"
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"os"
@@ -88,4 +89,18 @@ func TestGoldenPath_DockerImageOfANewProject(t *testing.T) {
 		t.Fatal(errors.New("the entrypoint did not stop on TERM"))
 	}
 	assert.True(t, strings.Contains(out.String(), "LLM backend: PyBot"), out.String())
+
+	// The PyBot image installs no ollama: the Dockerfile asks GitHub only
+	// for the kdeps release (an anonymous call per package hit the rate limit).
+	origLatest := docker.LatestReleaseTagFunc()
+	t.Cleanup(func() { docker.SetLatestReleaseTagFunc(origLatest) })
+	var repos []string
+	docker.SetLatestReleaseTagFunc(func(_ context.Context, repo string) (string, error) {
+		repos = append(repos, repo)
+		return "3.24.0", nil
+	})
+	dockerfile, err := (&docker.Builder{BaseOS: "alpine"}).GenerateDockerfile(t.Context(), wf)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"kdeps/kdeps"}, repos)
+	assert.NotContains(t, dockerfile, "ollama/ollama")
 }
