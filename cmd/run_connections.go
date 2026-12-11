@@ -124,7 +124,7 @@ func checkRuntimeConfig(workflows ...*domain.Workflow) error {
 	for _, t := range toolErrs {
 		fmt.Fprintf(os.Stderr, "# %s\n\n", t)
 	}
-	names := make([]string, 0, len(missingConns)+len(missingKeys)+len(missingEnvs)+len(toolErrs))
+	var names []string
 	for _, r := range missingConns {
 		names = append(names, fmt.Sprintf("%s connection %q", r.kind, r.name))
 	}
