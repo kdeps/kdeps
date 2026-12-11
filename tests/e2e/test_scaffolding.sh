@@ -168,7 +168,7 @@ TPL_DIR=$(mktemp -d)
 for tpl in api-service sql-agent agency assistant whatsapp-bot component; do
     if ( cd "$TPL_DIR" && "$KDEPS_BIN" new "tpl-$tpl" --template "$tpl" >/dev/null 2>&1 ) \
         && KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="sqlite://./app.db" \
-            "$KDEPS_BIN" validate "$TPL_DIR/tpl-$tpl" >/dev/null 2>&1; then
+            WHATSAPP_ACCESS_TOKEN=x WHATSAPP_PHONE_NUMBER_ID=1 "$KDEPS_BIN" validate "$TPL_DIR/tpl-$tpl" >/dev/null 2>&1; then
         if [ -f "$TPL_DIR/tpl-$tpl/AGENTS.md" ]; then
             test_passed "kdeps new --template $tpl - generated project validates and has AGENTS.md"
         else

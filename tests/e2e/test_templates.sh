@@ -41,6 +41,7 @@ tp_new() {
     cd "t-$tpl" || return 1
     # sql-agent needs its connection; validate fails without it (tested in tp_sql_agent).
     if ! KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="sqlite://./app.db" \
+        WHATSAPP_ACCESS_TOKEN=tpl-wa-token WHATSAPP_PHONE_NUMBER_ID=123 \
         "$KDEPS_BIN" validate "$manifest" </dev/null >"$TP_DIR/$tpl-validate.log" 2>&1; then
         test_failed "templates - $tpl: kdeps validate" "$(tail -5 "$TP_DIR/$tpl-validate.log")"
         return 1
@@ -147,6 +148,14 @@ tp_agency() {
 tp_whatsapp_bot() {
     local out
     tp_new whatsapp-bot workflow.yaml || return 0
+    # Without the reply values, validate exits non-zero and names both.
+    out=$(env -u WHATSAPP_ACCESS_TOKEN -u WHATSAPP_PHONE_NUMBER_ID "$KDEPS_BIN" validate workflow.yaml </dev/null 2>&1)
+    if [ $? -ne 0 ] && grep -q "export WHATSAPP_PHONE_NUMBER_ID=" <<<"$out" \
+        && grep -q "set WHATSAPP_ACCESS_TOKEN or the vault secret whatsapp_access_token" <<<"$out"; then
+        test_passed "templates - whatsapp-bot: validate names the missing reply values"
+    else
+        test_failed "templates - whatsapp-bot: validate names the missing reply values" "$(tail -8 <<<"$out")"
+    fi
     out=$(env -u WHATSAPP_VERIFY_TOKEN -u WHATSAPP_APP_SECRET "$KDEPS_BIN" run workflow.yaml </dev/null 2>&1)
     if grep -q "WHATSAPP_VERIFY_TOKEN" <<<"$out" && grep -q "WHATSAPP_APP_SECRET" <<<"$out" \
         && ! grep -q "Ready!" <<<"$out"; then

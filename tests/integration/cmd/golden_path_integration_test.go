@@ -70,6 +70,8 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
 	t.Setenv("KDEPS_ASSETS_URL", "off")
 	t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "")
+	t.Setenv("WHATSAPP_ACCESS_TOKEN", "")
+	t.Setenv("WHATSAPP_PHONE_NUMBER_ID", "")
 	for _, tpl := range []string{"agency", "api-service", "assistant", "component", "sql-agent", "whatsapp-bot"} {
 		name := "t-" + tpl
 		require.NoError(t, runRoot(t, "new", name, "--template", tpl), tpl)
@@ -80,6 +82,15 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), `missing runtime configuration: sql connection "main"`)
 			t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "sqlite://./app.db")
+		}
+		if tpl == "whatsapp-bot" {
+			// The reply reads env('WHATSAPP_PHONE_NUMBER_ID'), and its tool needs the token.
+			err := runRoot(t, "validate", name)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "environment variable WHATSAPP_PHONE_NUMBER_ID")
+			assert.Contains(t, err.Error(), "set WHATSAPP_ACCESS_TOKEN or the vault secret whatsapp_access_token")
+			t.Setenv("WHATSAPP_ACCESS_TOKEN", "test-token")
+			t.Setenv("WHATSAPP_PHONE_NUMBER_ID", "123")
 		}
 		require.NoError(t, runRoot(t, "validate", name), tpl)
 	}

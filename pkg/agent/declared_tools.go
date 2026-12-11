@@ -48,6 +48,16 @@ func registerDeclaredTools(ctx context.Context, reg *kdepstools.Registry) {
 	}
 }
 
+// DeclaredToolMissingEnv returns an error that names the unset env sources
+// of the tool asset id, or nil when they are set or id declares no block.
+func DeclaredToolMissingEnv(id string) error {
+	d, ok := toolDefinitions[id]
+	if !ok {
+		return nil
+	}
+	return d.MissingEnv(id)
+}
+
 // declaredReady reports whether a declared block can run: its required
 // environment variables (or, for sql:, its DSN) are set.
 func declaredReady(s api.DeclaredSpec) bool {
