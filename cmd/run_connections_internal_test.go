@@ -166,3 +166,24 @@ func TestPrintMissingConnectionEnvVars_ScaleWorkerQuiet(t *testing.T) {
 	os.Unsetenv(scaleStopAddrEnv)
 	assert.Contains(t, capture(), "export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION=<secret>")
 }
+
+// kdeps validate fails on a missing connection or API key, and names it.
+// The API token is made by kdeps run, so it never fails validate.
+func TestCheckRuntimeConfig(t *testing.T) {
+	t.Setenv("KDEPS_CONFIG_PATH", t.TempDir()+"/config.yaml")
+	t.Setenv("DEEPSEEK_API_KEY", "")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+
+	apiOnly := &domain.Workflow{Settings: domain.WorkflowSettings{APIServer: &domain.APIServerConfig{}}}
+	require.NoError(t, checkRuntimeConfig(apiOnly))
+
+	cloud := &domain.Workflow{
+		Resources: []*domain.Resource{{ActionID: "c", Chat: &domain.ChatConfig{Model: "deepseek-v4-flash"}}},
+	}
+	err := checkRuntimeConfig(apiOnly, cloud)
+	require.Error(t, err)
+	assert.Equal(t, "missing runtime configuration: deepseek API key", err.Error())
+
+	t.Setenv("DEEPSEEK_API_KEY", "sk-test")
+	require.NoError(t, checkRuntimeConfig(cloud))
+}

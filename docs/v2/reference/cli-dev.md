@@ -75,6 +75,21 @@ kdeps validate [workflow.yaml | directory] [flags]
 - Circular dependency detection
 - Business rules
 - Static analysis (unreachable resources, bad expression refs, missing component inputs)
+- Runtime configuration: each named connection (`sql`, `http` and others) and each cloud LLM API key that the workflow uses
+
+`kdeps validate` exits non-zero when a connection or an API key is not set. It prints the variables to export, the same block that `kdeps run` prints:
+
+```text
+--- Missing runtime configuration ---
+Set these environment variables or run 'kdeps env' to generate them:
+
+# sql connection "main"
+export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION=<secret>
+
+Error: missing runtime configuration: sql connection "main"
+```
+
+`kdeps validate` does not test the API token. `kdeps run` makes one when it is not set.
 
 **Examples:**
 

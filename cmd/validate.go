@@ -28,6 +28,7 @@ import (
 	goyaml "gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -218,6 +219,9 @@ func validateWorkflowFile(workflowPath string) error {
 	// Print analysis warnings (non-fatal).
 	printWarnings("", validator.AnalyzeWorkflow(workflow).Warnings())
 
+	if rcErr := checkRuntimeConfig(workflow); rcErr != nil {
+		return rcErr
+	}
 	printValidationDone()
 
 	return nil
@@ -264,6 +268,7 @@ func validateAgencyFile(agencyPath string) error {
 	fmt.Fprintf(os.Stdout, "- Agency: %s v%s\n", agency.Metadata.Name, agency.Metadata.Version)
 	fmt.Fprintf(os.Stdout, "- Agents: %d\n\n", len(agentPaths))
 
+	workflows := make([]*domain.Workflow, 0, len(agentPaths))
 	for _, agentPath := range agentPaths {
 		fmt.Fprintf(os.Stdout, "  Validating agent: %s\n", agentPath)
 
@@ -278,6 +283,10 @@ func validateAgencyFile(agencyPath string) error {
 
 		fmt.Fprintf(os.Stdout, "  - Agent %q validated\n", workflow.Metadata.Name)
 		printWarnings("  ", validator.AnalyzeWorkflow(workflow).Warnings())
+		workflows = append(workflows, workflow)
+	}
+	if rcErr := checkRuntimeConfig(workflows...); rcErr != nil {
+		return rcErr
 	}
 
 	fmt.Fprintln(os.Stdout)

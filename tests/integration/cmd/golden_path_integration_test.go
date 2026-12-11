@@ -69,10 +69,18 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 	rootEntryEnv(t)
 	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
 	t.Setenv("KDEPS_ASSETS_URL", "off")
+	t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "")
 	for _, tpl := range []string{"agency", "api-service", "assistant", "component", "sql-agent", "whatsapp-bot"} {
 		name := "t-" + tpl
 		require.NoError(t, runRoot(t, "new", name, "--template", tpl), tpl)
 		assert.FileExists(t, filepath.Join(name, "AGENTS.md"), tpl)
+		if tpl == "sql-agent" {
+			// A connection that is not set fails validate, and the error names it.
+			err := runRoot(t, "validate", name)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), `missing runtime configuration: sql connection "main"`)
+			t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "sqlite://./app.db")
+		}
 		require.NoError(t, runRoot(t, "validate", name), tpl)
 	}
 }
