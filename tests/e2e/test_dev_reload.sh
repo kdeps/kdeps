@@ -3,7 +3,8 @@
 # Licensed under the Apache License, Version 2.0
 #
 # kdeps run --dev: one save of a resource reloads the workflow once, and the
-# next request uses the change.
+# next request uses the change. A route added to workflow.yaml is served
+# after the reload.
 
 set -uo pipefail
 
@@ -27,7 +28,7 @@ dr_cleanup() {
 trap dr_cleanup EXIT
 
 dr_post() {
-    curl -s -X POST "http://127.0.0.1:16395/api/v1/chat" \
+    curl -s -X POST "http://127.0.0.1:16395${1:-/api/v1/chat}" \
         -H "Authorization: Bearer dev-token" \
         -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60
 }
@@ -76,6 +77,32 @@ dr_run() {
         test_passed "dev reload - the next request uses the change"
     else
         test_failed "dev reload - the next request uses the change" "$(head -c 300 <<<"$body")"
+    fi
+
+    # Add the route /api/v1/ask: workflow.yaml and the resources name it.
+    body=$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/ask" \
+        -H "Authorization: Bearer dev-token" -H "Content-Type: application/json" -d '{"q":"Hello!"}')
+    if [ "$body" != "404" ]; then
+        test_failed "dev reload - a new route is served after the reload" "before the change: HTTP $body, not 404"
+        return 0
+    fi
+    for f in resources/llm.yaml resources/response.yaml; do
+        sed 's#routes: \[/api/v1/chat\]#routes: [/api/v1/chat, /api/v1/ask]#' "$f" >"$DR_DIR/f.yaml" && mv "$DR_DIR/f.yaml" "$f"
+    done
+    awk '{print} /^      - path: \/api\/v1\/chat$/ {getline; print; print "      - path: /api/v1/ask"; print "        methods: [POST]"}' \
+        workflow.yaml >"$DR_DIR/workflow.yaml" && mv "$DR_DIR/workflow.yaml" workflow.yaml
+    n=$(grep -c "reloaded successfully" "$DR_LOG")
+    for _ in $(seq 40); do
+        sleep 0.25
+        [ "$(grep -c "reloaded successfully" "$DR_LOG")" -gt "$n" ] || continue
+        body=$(dr_post /api/v1/ask)
+        grep -q '"reply":' <<<"$body" && break
+    done
+    if grep -q '"reply":' <<<"$body"; then
+        test_passed "dev reload - a new route is served after the reload"
+    else
+        test_failed "dev reload - a new route is served after the reload" \
+            "$(head -c 300 <<<"$body") $(grep -iE "reload|error" "$DR_LOG" | tail -3)"
     fi
 }
 

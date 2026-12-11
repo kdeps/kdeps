@@ -57,7 +57,7 @@ func (s *Server) executeAndRespond(
 	reqCtx *RequestContext,
 	uploadedFiles []*domain.UploadedFile,
 ) {
-	result, err := s.Executor.Execute(s.Workflow, reqCtx)
+	result, err := s.Executor.Execute(s.lockedWorkflow(), reqCtx)
 	r = s.applySessionFromRequestContext(r, reqCtx)
 	defer s.cleanupUploadedFiles(uploadedFiles)
 
