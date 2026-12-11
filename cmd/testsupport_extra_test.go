@@ -283,31 +283,10 @@ func TestNewRegistryInfoCmd_ErrorOnMissing(t *testing.T) {
 	_ = infoCmd.Execute()
 }
 
-// captureStdout redirects os.Stdout to a pipe for the duration of f, returning
-// the captured output as a string.
-func captureStdout(t *testing.T, f func()) string {
-	t.Helper()
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-
-	origStdout := os.Stdout
-	os.Stdout = w //nolint:reassign // redirecting stdout to capture output in tests
-
-	f()
-
-	w.Close()
-	os.Stdout = origStdout //nolint:reassign // restoring stdout after capture
-
-	var buf bytes.Buffer
-	_, err = buf.ReadFrom(r)
-	require.NoError(t, err)
-	return buf.String()
-}
-
 func TestPrintRoutes_Nil(t *testing.T) {
-	out := captureStdout(t, func() {
-		cmd.PrintRoutes(nil)
-	})
+	var buf bytes.Buffer
+	cmd.PrintRoutesTo(&buf, nil)
+	out := buf.String()
 	assert.Contains(t, out, "Routes:")
 }
 
@@ -318,9 +297,9 @@ func TestPrintRoutes_WithRoutes(t *testing.T) {
 			{Path: "/api/greet", Methods: []string{"POST", "PUT"}},
 		},
 	}
-	out := captureStdout(t, func() {
-		cmd.PrintRoutes(serverConfig)
-	})
+	var buf bytes.Buffer
+	cmd.PrintRoutesTo(&buf, serverConfig)
+	out := buf.String()
 	assert.Contains(t, out, "Routes:")
 	assert.Contains(t, out, "GET /api/hello")
 	assert.Contains(t, out, "POST /api/greet")
@@ -334,9 +313,9 @@ func TestPrintRoutes_DefaultMethods(t *testing.T) {
 			{Path: "/api/any"},
 		},
 	}
-	out := captureStdout(t, func() {
-		cmd.PrintRoutes(serverConfig)
-	})
+	var buf bytes.Buffer
+	cmd.PrintRoutesTo(&buf, serverConfig)
+	out := buf.String()
 	assert.Contains(t, out, "GET /api/any")
 	assert.Contains(t, out, "POST /api/any")
 }
