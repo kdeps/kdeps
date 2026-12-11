@@ -47,7 +47,7 @@ func printAgencyPackageSuccess(archivePath string) {
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintln(os.Stdout, "Next steps:")
 	fmt.Fprintf(os.Stdout, "  kdeps run %s\n", archivePath)
-	fmt.Fprintf(os.Stdout, "  kdeps build %s\n", archivePath)
+	fmt.Fprintf(os.Stdout, "  kdeps bundle build %s\n", archivePath)
 	fmt.Fprintf(os.Stdout, "  kdeps export iso %s\n", archivePath)
 }
 

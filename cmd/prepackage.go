@@ -99,7 +99,7 @@ var httpDownloadClient = &http.Client{
 	Timeout: downloadTimeout,
 } //nolint:exhaustruct // only Timeout matters
 
-// newPrePackageCmd constructs the cobra.Command for "kdeps prepackage".
+// newPrePackageCmd constructs the cobra.Command for "kdeps bundle prepackage".
 func newPrePackageCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newPrePackageCmd")
 	flags := &PrePackageFlags{}
@@ -119,23 +119,23 @@ for download).
 
 Examples:
   # Produce executables for all architectures
-  kdeps prepackage myagent-1.0.0.kdeps
+  kdeps bundle prepackage myagent-1.0.0.kdeps
 
   # Produce a single architecture
-  kdeps prepackage myagent-1.0.0.kdeps --arch linux-amd64
+  kdeps bundle prepackage myagent-1.0.0.kdeps --arch linux-amd64
 
   # Write to a custom output directory
-  kdeps prepackage myagent-1.0.0.kdeps --output dist/
+  kdeps bundle prepackage myagent-1.0.0.kdeps --output dist/
 
   # Use a specific kdeps runtime version as the base
-  kdeps prepackage myagent-1.0.0.kdeps --kdeps-version 2.0.1
+  kdeps bundle prepackage myagent-1.0.0.kdeps --kdeps-version 2.0.1
 
   # Pre-bake the chat models (llamafile or GGUF) for fully offline execution
   # (adds ~1-4 GB per model; the binary needs no network on first run)
-  kdeps prepackage myagent-1.0.0.kdeps --include-models
+  kdeps bundle prepackage myagent-1.0.0.kdeps --include-models
 
   # Agencies work the same way
-  kdeps prepackage my-agency-1.0.0.kagency --include-models`,
+  kdeps bundle prepackage my-agency-1.0.0.kagency --include-models`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cobraCmd *cobra.Command, args []string) error {
 			return PrePackageWithFlags(cobraCmd.Context(), args, flags)

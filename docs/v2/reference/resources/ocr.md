@@ -13,7 +13,7 @@ The workflow runs this component as a step. In a chat loop, the same tool is `oc
 
 ## Requirements
 
-The `tesseract` binary on `PATH` (`apt install tesseract-ocr`, `brew install tesseract`). When it is missing, kdeps installs `tesseract-ocr` from the tool asset's `exec.install` on the next run, and `kdeps build` bakes it into the image.
+The `tesseract` binary on `PATH` (`apt install tesseract-ocr`, `brew install tesseract`). When it is missing, kdeps installs `tesseract-ocr` from the tool asset's `exec.install` on the next run, and `kdeps bundle build` bakes it into the image.
 
 ## Basic usage
 

@@ -63,7 +63,8 @@ func printWorkflowPackageSuccess(archivePath string) {
 	fmt.Fprintf(os.Stdout, "Created: %s\n", archivePath)
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintln(os.Stdout, "Next steps:")
-	fmt.Fprintf(os.Stdout, "  kdeps build %s\n", archivePath)
+	fmt.Fprintf(os.Stdout, "  kdeps bundle build %s        # Docker image\n", archivePath)
+	fmt.Fprintf(os.Stdout, "  kdeps bundle prepackage %s   # one binary, no Docker\n", archivePath)
 }
 
 // PackageWorkflowWithFlags packages a workflow into a .kdeps file with injected flags.

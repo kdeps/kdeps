@@ -26,6 +26,7 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
@@ -166,4 +167,28 @@ func TestPackageWorkflowWithFlags_ComposeWarn_To100(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Join(tmp, "resources"), 0755))
 	err := PackageWorkflowWithFlags(&cobra.Command{}, []string{tmp}, &PackageFlags{Output: tmp})
 	require.NoError(t, err)
+}
+
+// Every next step that kdeps bundle package prints must name a real command.
+func TestPackageNextSteps_NameRealCommands(t *testing.T) {
+	root := NewRootCmd()
+	for name, printFn := range map[string]func(string){
+		"workflow": printWorkflowPackageSuccess,
+		"agency":   printAgencyPackageSuccess,
+	} {
+		out := captureStdout(t, func() { printFn("a-1.0.0.kdeps") })
+		assert.Contains(t, out, "kdeps bundle build a-1.0.0.kdeps", name)
+		assert.NotContains(t, out, "  kdeps build ", name)
+		_, steps, found := strings.Cut(out, "Next steps:\n")
+		require.True(t, found, name)
+		for _, line := range strings.Split(strings.TrimSpace(steps), "\n") {
+			args := strings.Fields(strings.SplitN(line, "#", 2)[0])
+			require.Equal(t, "kdeps", args[0], line)
+			cmd, _, err := root.Find(args[1:])
+			require.NoError(t, err, line)
+			assert.NotEqual(t, root.Name(), cmd.Name(), "%s: %q is not a command", name, line)
+		}
+	}
+	out := captureStdout(t, func() { printWorkflowPackageSuccess("a-1.0.0.kdeps") })
+	assert.Contains(t, out, "kdeps bundle prepackage a-1.0.0.kdeps")
 }
