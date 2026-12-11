@@ -19,6 +19,14 @@ Try it:
 
 The body holds each field that `validations.required` names on the route. A field with an `enum` rule gets its first value. The command works as printed.
 
+The template answers with `pybot`, a rule-based chatbot (14 MB). For a language model, change one line in `resources/llm.yaml`:
+
+```yaml
+chat:
+  model:
+    name: llama3.2   # 1B llamafile, 1.1 GB, offline; ministral3 (3.2 GB) gives better answers
+```
+
 ## Read next
 
 - [Full walkthrough](/reference/workflow/quickstart) - every step, file and command
