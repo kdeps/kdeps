@@ -130,6 +130,22 @@ func toolCallURL(name string) string {
 	return "http://" + InProcessHost + toolsPrefix + "/" + url.PathEscape(name) + "/call"
 }
 
+// ToolFromCallURL returns the tool name of an in-process tool call URL.
+func ToolFromCallURL(u string) (string, bool) {
+	rest, ok := strings.CutPrefix(u, "http://"+InProcessHost+toolsPrefix+"/")
+	if !ok {
+		return "", false
+	}
+	name, ok := strings.CutSuffix(rest, "/call")
+	if !ok || name == "" || strings.Contains(name, "/") {
+		return "", false
+	}
+	if n, err := url.PathUnescape(name); err == nil {
+		name = n
+	}
+	return name, true
+}
+
 // newCallRequest builds the tool POST. Tests replace it.
 //
 //nolint:gochecknoglobals // test-replaceable request builder

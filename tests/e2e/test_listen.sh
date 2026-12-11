@@ -273,6 +273,14 @@ trun() {
         KDEPS_VAULT_PASSWORD="" "$KDEPS_BIN" "$@")
 }
 OUT=$(trun validate workflow.yaml 2>&1)
+if [ $? -ne 0 ] && output_grep "TELEGRAM_BOT_TOKEN" "$OUT"; then
+    test_passed "listen - telegram validate without a token fails and names TELEGRAM_BOT_TOKEN"
+else
+    test_failed "listen - telegram validate without a token" "$OUT"
+fi
+OUT=$(cd "$TDIR/proj" && HOME="$TDIR/home" USERPROFILE="$(to_native_path "$TDIR/home")" \
+    KDEPS_DATA_DIR="$(to_native_path "$TDIR/data")" TELEGRAM_BOT_TOKEN=t KDEPS_VAULT_PASSWORD="" \
+    "$KDEPS_BIN" validate workflow.yaml 2>&1)
 if [ $? -eq 0 ]; then
     test_passed "listen - a workflow with listener: telegram_updates and a telegram_post reply validates"
 else

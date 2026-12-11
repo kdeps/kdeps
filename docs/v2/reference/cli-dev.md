@@ -76,8 +76,9 @@ kdeps validate [workflow.yaml | directory] [flags]
 - Business rules
 - Static analysis (unreachable resources, bad expression refs, missing component inputs)
 - Runtime configuration: each named connection (`sql`, `http` and others) and each cloud LLM API key that the workflow uses
+- Environment variables: each `env('NAME')` with no fallback in a workflow resource, and each value that a called tool declares in its `env:` list (for example `WHATSAPP_ACCESS_TOKEN` or the vault secret `whatsapp_access_token`)
 
-`kdeps validate` exits non-zero when a connection or an API key is not set. It prints the variables to export, the same block that `kdeps run` prints:
+`kdeps validate` exits non-zero when one of these values is not set. Use `env('NAME', 'default')` for a value that may stay unset. It prints the variables to export, the same block that `kdeps run` prints:
 
 ```text
 --- Missing runtime configuration ---

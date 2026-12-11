@@ -187,3 +187,27 @@ func TestCheckRuntimeConfig(t *testing.T) {
 	t.Setenv("DEEPSEEK_API_KEY", "sk-test")
 	require.NoError(t, checkRuntimeConfig(cloud))
 }
+
+// env('NAME') with no fallback in a workflow resource must be set; a
+// fallback or a set variable passes.
+func TestMissingToolsAndEnv_EnvCalls(t *testing.T) {
+	t.Setenv("KDEPS_T_REQUIRED", "")
+	t.Setenv("KDEPS_T_SET", "yes")
+	wf := &domain.Workflow{Resources: []*domain.Resource{{
+		ActionID: "r",
+		HTTPClient: &domain.HTTPClientConfig{
+			URL: "https://example.com/{{ env('KDEPS_T_REQUIRED') }}/{{ env('KDEPS_T_SET') }}/" +
+				"{{ env('KDEPS_T_FALLBACK', 'd') }}/{{ env( \"KDEPS_T_REQUIRED\" ) }}",
+		},
+	}}}
+	envs, toolErrs := missingToolsAndEnv([]*domain.Workflow{wf})
+	assert.Equal(t, []string{"KDEPS_T_REQUIRED"}, envs)
+	assert.Empty(t, toolErrs)
+
+	err := checkRuntimeConfig(wf)
+	require.Error(t, err)
+	assert.Equal(t, "missing runtime configuration: environment variable KDEPS_T_REQUIRED", err.Error())
+
+	t.Setenv("KDEPS_T_REQUIRED", "x")
+	require.NoError(t, checkRuntimeConfig(wf))
+}

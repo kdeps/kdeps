@@ -22,9 +22,14 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"regexp"
+	"slices"
 	"strings"
 
+	"gopkg.in/yaml.v3"
+
 	"github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -95,26 +100,41 @@ func ensureWorkflowRuntimeConfig(workflows ...*domain.Workflow) error {
 // not fail here.
 func checkRuntimeConfig(workflows ...*domain.Workflow) error {
 	refs, modelBackends, _ := scanWorkflows(workflows)
-	if len(refs) == 0 && len(modelBackends) == 0 {
-		return nil
+	missingEnvs, toolErrs := missingToolsAndEnv(workflows)
+	var missingConns []connRef
+	var missingKeys []string
+	if len(refs) > 0 || len(modelBackends) > 0 {
+		cfg, err := config.LoadStruct()
+		if err != nil {
+			cfg = &config.Config{}
+		}
+		missingConns = resolveConnections(cfg, refs)
+		missingKeys = resolveLLMKeys(cfg, modelBackends)
 	}
-	cfg, err := config.LoadStruct()
-	if err != nil {
-		cfg = &config.Config{}
-	}
-	missingConns := resolveConnections(cfg, refs)
-	missingKeys := resolveLLMKeys(cfg, modelBackends)
-	if len(missingConns) == 0 && len(missingKeys) == 0 {
+	if len(missingConns) == 0 && len(missingKeys) == 0 && len(missingEnvs) == 0 && len(toolErrs) == 0 {
 		return nil
 	}
 	printMissingConnectionEnvVars(missingConns, missingKeys, false, false, modelBackends)
-	names := make([]string, 0, len(missingConns)+len(missingKeys))
+	if len(missingConns) == 0 && len(missingKeys) == 0 {
+		fmt.Fprint(os.Stderr, "\n--- Missing runtime configuration ---\n")
+	}
+	for _, e := range missingEnvs {
+		fmt.Fprintf(os.Stderr, "# read with env('%s')\nexport %s=\n\n", e, e)
+	}
+	for _, t := range toolErrs {
+		fmt.Fprintf(os.Stderr, "# %s\n\n", t)
+	}
+	var names []string
 	for _, r := range missingConns {
 		names = append(names, fmt.Sprintf("%s connection %q", r.kind, r.name))
 	}
 	for _, b := range missingKeys {
 		names = append(names, b+" API key")
 	}
+	for _, e := range missingEnvs {
+		names = append(names, "environment variable "+e)
+	}
+	names = append(names, toolErrs...)
 	return fmt.Errorf("missing runtime configuration: %s", strings.Join(names, ", "))
 }
 
@@ -229,10 +249,16 @@ func resolveAPIToken(cfg *config.Config, needsToken bool) bool {
 // Components resolve at execution time, so the resources of any component the
 // workflow calls via a `component:` action are scanned too.
 func referencedConnectionsAndBackends(wf *domain.Workflow) ([]connRef, []string) {
-	if wf == nil {
-		return nil, nil
-	}
+	c := collectRuntimeRefs(wf)
+	return c.refs, c.backends
+}
+
+// collectRuntimeRefs scans the resources of wf and of the components it calls.
+func collectRuntimeRefs(wf *domain.Workflow) *connCollector {
 	c := &connCollector{seen: map[connRef]bool{}, used: map[string]bool{}, seenBackend: map[string]bool{}}
+	if wf == nil {
+		return c
+	}
 	c.scanList(wf.Resources)
 	for name := range c.used {
 		if comp := wf.Components[name]; comp != nil {
@@ -240,7 +266,50 @@ func referencedConnectionsAndBackends(wf *domain.Workflow) ([]connRef, []string)
 		}
 	}
 	c.scanComponentConnections(wf)
-	return c.refs, c.backends
+	return c
+}
+
+// requiredEnvPattern matches env('NAME') with no fallback argument.
+var requiredEnvPattern = regexp.MustCompile(`\benv\(\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]\s*\)`)
+
+// missingToolsAndEnv returns the unset values that the workflows need at run
+// time: each env('NAME') with no fallback in a workflow's own resources, and
+// the env sources that each called tool asset declares.
+func missingToolsAndEnv(workflows []*domain.Workflow) ([]string, []string) {
+	var envs, toolErrs, tools []string
+	for _, wf := range workflows {
+		if wf == nil {
+			continue
+		}
+		envs = appendUnsetEnv(envs, wf)
+		for _, t := range collectRuntimeRefs(wf).tools {
+			if !slices.Contains(tools, t) {
+				tools = append(tools, t)
+			}
+		}
+	}
+	for _, t := range tools {
+		if err := agent.DeclaredToolMissingEnv(t); err != nil {
+			toolErrs = append(toolErrs, err.Error())
+		}
+	}
+	return envs, toolErrs
+}
+
+// appendUnsetEnv adds each unset env('NAME') in the resources of wf to envs.
+func appendUnsetEnv(envs []string, wf *domain.Workflow) []string {
+	for _, res := range wf.Resources {
+		data, err := yaml.Marshal(res)
+		if err != nil {
+			continue
+		}
+		for _, m := range requiredEnvPattern.FindAllStringSubmatch(string(data), -1) {
+			if os.Getenv(m[1]) == "" && !slices.Contains(envs, m[1]) {
+				envs = append(envs, m[1])
+			}
+		}
+	}
+	return envs
 }
 
 // printMissingConnectionEnvVars prints the environment variables to set for
@@ -307,6 +376,7 @@ type connCollector struct {
 	seenBackend map[string]bool
 	refs        []connRef
 	backends    []string
+	tools       []string // in-process tool assets called by an httpClient
 }
 
 func (c *connCollector) add(kind, name string) {
@@ -359,6 +429,9 @@ func (c *connCollector) scanAction(
 	}
 	if http != nil {
 		c.add(config.ConnKindHTTP, http.ConnectionName)
+		if name, ok := api.ToolFromCallURL(http.URL); ok && !slices.Contains(c.tools, name) {
+			c.tools = append(c.tools, name)
+		}
 	}
 	if component != nil {
 		c.used[component.Name] = true

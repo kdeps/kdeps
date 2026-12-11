@@ -46,6 +46,30 @@ func (s DeclaredSpec) Declared() bool {
 	return s.HTTP != nil || s.Exec != nil || s.SQL != nil || s.Python != nil
 }
 
+// MissingEnv returns an error that names the unset env sources of the
+// block, or nil when every required value is set.
+func (s DeclaredSpec) MissingEnv(name string) error {
+	var env map[string][]string
+	var ok bool
+	switch {
+	case s.HTTP != nil:
+		env = s.HTTP.Env
+		_, ok = s.HTTP.ResolveEnv()
+	case s.Exec != nil:
+		env = s.Exec.Env
+		_, ok = s.Exec.ResolveEnv()
+	case s.Python != nil:
+		env = s.Python.Env
+		_, ok = s.Python.ResolveEnv()
+	default:
+		return nil
+	}
+	if ok {
+		return nil
+	}
+	return envUnsetError(name, env)
+}
+
 // run executes the spec's block with args.
 func (s DeclaredSpec) run(ctx context.Context, name string, args map[string]any) (string, error) {
 	switch {
