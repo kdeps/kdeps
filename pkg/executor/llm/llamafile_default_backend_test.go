@@ -199,7 +199,9 @@ func TestEnsureModel_GGUFBackend_ExecutesBranchBody(t *testing.T) {
 
 	mgr := NewModelManagerFromServiceInterface(mock)
 	config := &domain.ChatConfig{Model: "model.gguf"}
-	require.NoError(t, mgr.EnsureModel(t.Context(), config))
+	// The models folder cannot exist, so the server cannot start: the error
+	// reaches the caller.
+	require.ErrorContains(t, mgr.EnsureModel(t.Context(), config), "model model.gguf:")
 	assert.True(t, downloadCalled)
 }
 

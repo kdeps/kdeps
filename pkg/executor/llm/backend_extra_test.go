@@ -200,19 +200,19 @@ func TestModelManager_EnsureModel_FileBackend_BaseURLAutoAssigned(t *testing.T) 
 	assert.Contains(t, cfg.BaseURL, "127.0.0.1")
 }
 
-func TestModelManager_EnsureModel_FileBackend_ServeError_Continues(t *testing.T) {
+func TestModelManager_EnsureModel_FileBackend_ServeErrorReturned(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("KDEPS_MODELS_DIR", dir)
-	// No model file in dir — serveFileModel will fail but EnsureModel should not return an error.
+	// No model file in dir: the server cannot start, and EnsureModel says why.
 
 	mgr := llm.NewModelManagerWithOfflineMode(t.Context(), nil, true)
 	cfg := &domain.ChatConfig{
 		Backend: "file",
 		Model:   "missing.llamafile",
 	}
-	// EnsureModel logs the warning and continues — it should not propagate the error.
 	err := mgr.EnsureModel(t.Context(), cfg)
-	require.NoError(t, err)
+	require.ErrorContains(t, err, `model missing.llamafile: llamafile "missing.llamafile" not found in cache`)
+	assert.Empty(t, cfg.BaseURL)
 }
 
 func TestModelManager_EnsureModel_FileBackend_OfflineSkipsDownload(t *testing.T) {

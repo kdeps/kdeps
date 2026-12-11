@@ -17,3 +17,8 @@ input rather than a workflow-generated one.
   ffmpeg -y -i transcribe-sample.aiff -codec:a libmp3lame -qscale:a 4 transcribe-sample.mp3
   rm transcribe-sample.aiff
   ```
+- `fake.llamafile` - a shell script that kdeps starts like a llamafile. It
+  answers the chat API with "fake model: <text>" (needs python3). Used by
+  `test_golden_path.sh` to test a model download and its first answer.
+- `model_server.py` - serves those files over HTTP. Its mode file selects a
+  full download ("ok") or a download that stops halfway ("cut").

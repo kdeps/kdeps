@@ -21,6 +21,7 @@ package llm
 import (
 	"context"
 	"errors"
+	"io"
 	stdhttp "net/http"
 	"os"
 	"os/exec"
@@ -370,4 +371,33 @@ func TestWaitForCompletionsReady_CtxCanceled(t *testing.T) {
 	start := time.Now()
 	waitForCompletionsReady(ctx, "http://127.0.0.1:1")
 	assert.Less(t, time.Since(start), 2*time.Second)
+}
+
+type cutReader struct{ sent bool }
+
+func (r *cutReader) Read(p []byte) (int, error) {
+	if r.sent {
+		return 0, io.ErrUnexpectedEOF
+	}
+	r.sent = true
+	return copy(p, "#!/bin/sh\n"), nil
+}
+
+// A download that stops halfway says so, and leaves no file behind.
+func TestDownloadModelFile_StoppedDownloadSaysSo(t *testing.T) {
+	origResume := downloadWithResumeFunc
+	t.Cleanup(func() { downloadWithResumeFunc = origResume })
+	downloadWithResumeFunc = func(_ context.Context, _, _ string) error { return errors.New("aria2c not found") }
+	origGet := httpGet
+	t.Cleanup(func() { httpGet = origGet })
+	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+		body := io.NopCloser(&cutReader{})
+		return &stdhttp.Response{StatusCode: stdhttp.StatusOK, ContentLength: 4096, Body: body}, nil
+	}
+
+	dir := t.TempDir()
+	_, err := downloadModelFile(t.Context(), "http://example.invalid/m.llamafile", "m.llamafile", dir, nil, AppFS)
+	require.ErrorContains(t, err, "the download stopped: download write failed: unexpected EOF")
+	_, statErr := os.Stat(filepath.Join(dir, "m.llamafile"))
+	assert.True(t, os.IsNotExist(statErr), "no partial model file is served later")
 }

@@ -70,17 +70,20 @@ func (m *ModelManager) downloadModelIfOnline(ctx context.Context, backend, model
 	}
 }
 
-func (m *ModelManager) serveFileModelIfNeeded(ctx context.Context, config *domain.ChatConfig, port int) {
+// serveFileModelIfNeeded starts the llamafile server, downloading the model
+// first. A failure is returned: without a server the chat call can only fail,
+// with a less clear message.
+func (m *ModelManager) serveFileModelIfNeeded(ctx context.Context, config *domain.ChatConfig, port int) error {
 	actualPort, err := m.serveFileModel(ctx, config.Model, port)
 	if err != nil {
-		m.logger.WarnContext(ctx, "llamafile serve failed", "model", config.Model, "error", err)
-		return
+		return fmt.Errorf("model %s: %w", config.Model, err)
 	}
 	if config.BaseURL == "" {
 		// The OpenAI client appends /chat/completions to the base URL, and
 		// the local server serves it under /v1 (as langchainBaseURLs does).
 		config.BaseURL = fmt.Sprintf("http://127.0.0.1:%d/v1", actualPort)
 	}
+	return nil
 }
 
 func (m *ModelManager) serveBackendModel(ctx context.Context, backend, model, host string, port int) {
@@ -101,17 +104,18 @@ func (m *ModelManager) serveBackendModel(ctx context.Context, backend, model, ho
 	}
 }
 
-func (m *ModelManager) serveGGUFModelIfNeeded(ctx context.Context, config *domain.ChatConfig, port int) {
+// serveGGUFModelIfNeeded is serveFileModelIfNeeded for a GGUF model.
+func (m *ModelManager) serveGGUFModelIfNeeded(ctx context.Context, config *domain.ChatConfig, port int) error {
 	actualPort, err := m.serveGGUFModel(ctx, config.Model, port)
 	if err != nil {
-		m.logger.WarnContext(ctx, "llama-server serve failed", "model", config.Model, "error", err)
-		return
+		return fmt.Errorf("model %s: %w", config.Model, err)
 	}
 	if config.BaseURL == "" {
 		// The OpenAI client appends /chat/completions to the base URL, and
 		// the local server serves it under /v1 (as langchainBaseURLs does).
 		config.BaseURL = fmt.Sprintf("http://127.0.0.1:%d/v1", actualPort)
 	}
+	return nil
 }
 
 func (m *ModelManager) serveGGUFModel(ctx context.Context, model string, port int) (int, error) {
