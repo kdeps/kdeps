@@ -32,5 +32,5 @@ func (s *Server) Handler(devMode bool) (stdhttp.Handler, error) {
 	if err := s.configureRouter(devMode); err != nil {
 		return nil, err
 	}
-	return s.Router, nil
+	return s.liveHandler(), nil
 }

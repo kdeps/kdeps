@@ -164,7 +164,7 @@ func (s *Server) Start(addr string, devMode bool) error {
 	certFile, keyFile := workflowTLSCertificates(s.Workflow)
 
 	s.srvMu.Lock()
-	s.httpServer = newDefaultHTTPServer(addr, s.Router)
+	s.httpServer = newDefaultHTTPServer(addr, s.liveHandler())
 	s.srvMu.Unlock()
 
 	return s.listenAndServe(addr, certFile, keyFile)

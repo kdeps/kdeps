@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	stdhttp "net/http"
@@ -15,7 +16,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/stretchr/testify/assert"
@@ -50,61 +53,141 @@ func TestGoldenPath_TryItAnswers(t *testing.T) {
 
 	for tpl, want := range map[string]string{"api-service": "MOCK REPLY", "sql-agent": "ada"} {
 		t.Run(tpl, func(t *testing.T) {
-			rootEntryEnv(t)
-			t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
-			t.Setenv("KDEPS_ASSETS_URL", "off")
-			t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
-			t.Setenv("KDEPS_LLM_OVERRIDE_URL", model.URL)
-			require.NoError(t, runRoot(t, "new", "p", "--template", tpl))
-			dir, err := filepath.Abs("p")
-			require.NoError(t, err)
-			if tpl == "sql-agent" {
-				db := filepath.Join(dir, "app.db")
-				conn, openErr := sql.Open("sqlite3", db)
-				require.NoError(t, openErr)
-				_, execErr := conn.ExecContext(t.Context(), "create table users(id integer, name text, status text);"+
-					"insert into users values(1,'ada','active'),(2,'bob','pending')")
-				require.NoError(t, execErr)
-				require.NoError(t, conn.Close())
-				t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "sqlite://"+db)
-			}
-
-			sv, err := validator.NewSchemaValidator()
-			require.NoError(t, err)
-			wf, err := yaml.NewParser(sv, expression.NewParser()).ParseWorkflow(filepath.Join(dir, "workflow.yaml"))
-			require.NoError(t, err)
-
-			text := cmd.TryIt(wf, "0.0.0.0:16395")
-			assert.Contains(t, text, "http://localhost:16395/")
-			assert.NotContains(t, text, "tok", "the printed command never shows the token")
-			m := tryItCurl.FindStringSubmatch(text)
-			require.Len(t, m, 4, text)
-
-			engine := executor.NewEngine(context.Background(), slog.Default())
-			registry := executor.NewRegistry()
-			registry.SetExecExecutor(executorExec.NewAdapter())
-			registry.SetHTTPExecutor(executorHTTP.NewAdapter())
-			registry.SetPythonExecutor(executorPython.NewAdapter())
-			registry.SetLLMExecutor(executorLLM.NewAdapter(t.Context(), model.URL))
-			engine.SetRegistry(registry)
-			srv, err := httppkg.NewServer(wf, &cmd.RequestContextAdapter{Engine: engine}, slog.Default())
-			require.NoError(t, err)
-			srv.SetupRoutes()
-			ts := httptest.NewServer(httppkg.DebugModeMiddleware(true)(srv.Router.ServeHTTP))
-			defer ts.Close()
-
-			req, err := stdhttp.NewRequestWithContext(t.Context(), m[1], ts.URL+m[2], strings.NewReader(m[3]))
-			require.NoError(t, err)
-			req.Header.Set("Authorization", "Bearer tok")
-			req.Header.Set("Content-Type", "application/json")
-			resp, err := stdhttp.DefaultClient.Do(req)
-			require.NoError(t, err)
-			defer resp.Body.Close()
-			body, _ := io.ReadAll(resp.Body)
-			assert.Equal(t, stdhttp.StatusOK, resp.StatusCode, string(body))
-			assert.Contains(t, string(body), want)
+			ts, m := tryItServer(t, tpl, model.URL)
+			code, body := tryItSend(t, ts.URL, m, m[2])
+			assert.Equal(t, stdhttp.StatusOK, code, body)
+			assert.Contains(t, body, want)
 		})
 	}
+}
+
+// TestGoldenPath_ParallelTryItKeepsEachAnswer: a served project gets
+// overlapping requests. Each answer has its own input, never the input of
+// another request (#1891). Run with -race.
+func TestGoldenPath_ParallelTryItKeepsEachAnswer(t *testing.T) {
+	// The model echoes the last user message after a delay, so the runs overlap.
+	model := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		var req struct {
+			Messages []struct {
+				Role    string `json:"role"`
+				Content string `json:"content"`
+			} `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		last := ""
+		for _, msg := range req.Messages {
+			if msg.Role == "user" {
+				last = msg.Content
+			}
+		}
+		time.Sleep(50 * time.Millisecond)
+		reply, _ := json.Marshal("ECHO " + last)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"choices":[{"index":0,"message":{"role":"assistant","content":`+
+			string(reply)+`},"finish_reason":"stop"}]}`)
+	}))
+	defer model.Close()
+
+	const n = 16
+	cases := map[string]func(i int) (body, want, notWant string){
+		"api-service": func(i int) (string, string, string) {
+			q := fmt.Sprintf("question-%02d", i)
+			return `{"q":"` + q + `"}`, "ECHO " + q, ""
+		},
+		"sql-agent": func(i int) (string, string, string) {
+			if i%2 == 0 {
+				return `{"status":"active"}`, "ada", "bob"
+			}
+			return `{"status":"pending"}`, "bob", "ada"
+		},
+	}
+	for tpl, input := range cases {
+		t.Run(tpl, func(t *testing.T) {
+			ts, m := tryItServer(t, tpl, model.URL)
+			var wg sync.WaitGroup
+			for i := range n {
+				wg.Go(func() {
+					body, want, notWant := input(i)
+					code, got := tryItSend(t, ts.URL, m, body)
+					assert.Equal(t, stdhttp.StatusOK, code, got)
+					assert.Contains(t, got, want, "request %d", i)
+					if notWant != "" {
+						assert.NotContains(t, got, notWant, "request %d has another answer", i)
+					}
+				})
+			}
+			wg.Wait()
+		})
+	}
+}
+
+// tryItServer writes a project from tpl with kdeps new and serves it. It
+// returns the server and the parts of the printed Try it command: method,
+// path and body.
+func tryItServer(t *testing.T, tpl, modelURL string) (*httptest.Server, []string) {
+	t.Helper()
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+	t.Setenv("KDEPS_LLM_OVERRIDE_URL", modelURL)
+	require.NoError(t, runRoot(t, "new", "p", "--template", tpl))
+	dir, err := filepath.Abs("p")
+	require.NoError(t, err)
+	if tpl == "sql-agent" {
+		db := filepath.Join(dir, "app.db")
+		conn, openErr := sql.Open("sqlite3", db)
+		require.NoError(t, openErr)
+		_, execErr := conn.ExecContext(t.Context(), "create table users(id integer, name text, status text);"+
+			"insert into users values(1,'ada','active'),(2,'bob','pending')")
+		require.NoError(t, execErr)
+		require.NoError(t, conn.Close())
+		t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "sqlite://"+db)
+	}
+
+	sv, err := validator.NewSchemaValidator()
+	require.NoError(t, err)
+	wf, err := yaml.NewParser(sv, expression.NewParser()).ParseWorkflow(filepath.Join(dir, "workflow.yaml"))
+	require.NoError(t, err)
+
+	text := cmd.TryIt(wf, "0.0.0.0:16395")
+	assert.Contains(t, text, "http://localhost:16395/")
+	assert.NotContains(t, text, "tok", "the printed command never shows the token")
+	m := tryItCurl.FindStringSubmatch(text)
+	require.Len(t, m, 4, text)
+
+	engine := executor.NewEngine(context.Background(), slog.Default())
+	registry := executor.NewRegistry()
+	registry.SetExecExecutor(executorExec.NewAdapter())
+	registry.SetHTTPExecutor(executorHTTP.NewAdapter())
+	registry.SetPythonExecutor(executorPython.NewAdapter())
+	registry.SetLLMExecutor(executorLLM.NewAdapter(t.Context(), modelURL))
+	engine.SetRegistry(registry)
+	srv, err := httppkg.NewServer(wf, &cmd.RequestContextAdapter{Engine: engine}, slog.Default())
+	require.NoError(t, err)
+	srv.SetupRoutes()
+	ts := httptest.NewServer(httppkg.DebugModeMiddleware(true)(srv.Router.ServeHTTP))
+	t.Cleanup(ts.Close)
+	return ts, m[1:]
+}
+
+// tryItSend sends the Try it request with body and returns the status and
+// body. It is safe in a goroutine: it reports an error, it does not stop t.
+func tryItSend(t *testing.T, base string, m []string, body string) (int, string) {
+	t.Helper()
+	req, err := stdhttp.NewRequestWithContext(t.Context(), m[0], base+m[1], strings.NewReader(body))
+	if !assert.NoError(t, err) {
+		return 0, ""
+	}
+	req.Header.Set("Authorization", "Bearer tok")
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := stdhttp.DefaultClient.Do(req)
+	if !assert.NoError(t, err) {
+		return 0, ""
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, string(raw)
 }
 
 type failingExecutor struct{ seenID string }

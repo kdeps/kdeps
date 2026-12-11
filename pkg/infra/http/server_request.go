@@ -34,7 +34,7 @@ func (s *Server) ParseRequest(
 
 	body, rawBody := parseRequestBody(r)
 
-	trustedProxies := trustedProxiesForWorkflow(s.Workflow)
+	trustedProxies := trustedProxiesForWorkflow(s.lockedWorkflow())
 	clientIP := extractClientIP(r, trustedProxies)
 	// Use the ID that the response header and body show, so a 500 and its
 	// log line name the same request.

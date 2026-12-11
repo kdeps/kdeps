@@ -18,7 +18,11 @@
 
 package http
 
-import "github.com/kdeps/kdeps/v3/pkg/domain"
+import (
+	stdhttp "net/http"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
+)
 
 func (s *Server) lockedWorkflow() *domain.Workflow {
 	s.mu.RLock()
@@ -40,4 +44,15 @@ func (s *Server) setWorkflowPathIfEmpty(path string) {
 		s.workflowPath = path
 	}
 	s.mu.Unlock()
+}
+
+// liveHandler serves each request with the current router. A --dev reload
+// replaces s.Router, so the next request uses the new routes.
+func (s *Server) liveHandler() stdhttp.Handler {
+	return stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		s.mu.RLock()
+		router := s.Router
+		s.mu.RUnlock()
+		router.ServeHTTP(w, r)
+	})
 }

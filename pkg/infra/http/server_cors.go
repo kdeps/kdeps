@@ -27,7 +27,7 @@ import (
 func (s *Server) CorsMiddleware(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 	debugEnter("CorsMiddleware")
 	return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-		cors := s.Workflow.Settings.GetCORSConfig()
+		cors := s.lockedWorkflow().Settings.GetCORSConfig()
 
 		s.setCorsOrigin(w, r, cors)
 		s.setCorsMethods(w, cors)
