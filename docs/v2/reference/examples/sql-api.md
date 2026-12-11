@@ -155,9 +155,9 @@ Only the resource that matches the route of the request runs. kdeps skips the ot
 ## Step 6: validate and run
 
 ```bash
-kdeps validate .
 export KDEPS_API_AUTH_TOKEN=dev-token
 export KDEPS_SQL_CONNECTIONS_DEMO_CONNECTION="sqlite://./demo.db"   # skip if set in config.yaml
+kdeps validate .   # fails, and names the variable, when the connection is not set
 kdeps run .
 ```
 

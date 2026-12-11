@@ -14,7 +14,7 @@ A -> B -> C -> D
 ```
 
 ```bash
-kdeps validate workflow.yaml
+kdeps validate workflow.yaml               # fails when a connection or API key is not set
 kdeps bundle package .                     # -> my-agent-1.0.0.kdeps
 kdeps bundle build my-agent-1.0.0.kdeps    # -> Docker image kdeps-my-agent:1.0.0
 ```

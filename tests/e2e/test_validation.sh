@@ -52,7 +52,8 @@ test_validate() {
 test_validate "$PROJECT_ROOT/examples/chatbot/workflow.yaml" "Validate chatbot workflow"
 test_validate "$PROJECT_ROOT/examples/http-advanced/workflow.yaml" "Validate HTTP advanced workflow"
 test_validate "$PROJECT_ROOT/examples/shell-exec/workflow.yaml" "Validate shell-exec workflow"
-test_validate "$PROJECT_ROOT/examples/sql-advanced/workflow.yaml" "Validate SQL advanced workflow"
+KDEPS_SQL_CONNECTIONS_ANALYTICS_CONNECTION="sqlite://./sql-advanced.db" \
+    test_validate "$PROJECT_ROOT/examples/sql-advanced/workflow.yaml" "Validate SQL advanced workflow"
 
 echo ""
 echo "Testing component and agency directory validation..."

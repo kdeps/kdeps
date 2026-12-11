@@ -89,6 +89,35 @@ func ensureWorkflowRuntimeConfig(workflows ...*domain.Workflow) error {
 	return nil
 }
 
+// checkRuntimeConfig fails when a named connection or a cloud LLM API key
+// that the workflows use is not set. It prints the same block as kdeps run.
+// kdeps run makes the API token and the default backend itself, so they do
+// not fail here.
+func checkRuntimeConfig(workflows ...*domain.Workflow) error {
+	refs, modelBackends, _ := scanWorkflows(workflows)
+	if len(refs) == 0 && len(modelBackends) == 0 {
+		return nil
+	}
+	cfg, err := config.LoadStruct()
+	if err != nil {
+		cfg = &config.Config{}
+	}
+	missingConns := resolveConnections(cfg, refs)
+	missingKeys := resolveLLMKeys(cfg, modelBackends)
+	if len(missingConns) == 0 && len(missingKeys) == 0 {
+		return nil
+	}
+	printMissingConnectionEnvVars(missingConns, missingKeys, false, false, modelBackends)
+	names := make([]string, 0, len(missingConns)+len(missingKeys))
+	for _, r := range missingConns {
+		names = append(names, fmt.Sprintf("%s connection %q", r.kind, r.name))
+	}
+	for _, b := range missingKeys {
+		names = append(names, b+" API key")
+	}
+	return fmt.Errorf("missing runtime configuration: %s", strings.Join(names, ", "))
+}
+
 // ensureAgencyRuntimeConfig scans every agent workflow in an agency and prompts
 // for any missing runtime configuration before execution.
 func ensureAgencyRuntimeConfig(agentNameMap map[string]string) error {

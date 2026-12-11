@@ -39,7 +39,9 @@ tp_new() {
         return 1
     fi
     cd "t-$tpl" || return 1
-    if ! "$KDEPS_BIN" validate "$manifest" </dev/null >"$TP_DIR/$tpl-validate.log" 2>&1; then
+    # sql-agent needs its connection; validate fails without it (tested in tp_sql_agent).
+    if ! KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="sqlite://./app.db" \
+        "$KDEPS_BIN" validate "$manifest" </dev/null >"$TP_DIR/$tpl-validate.log" 2>&1; then
         test_failed "templates - $tpl: kdeps validate" "$(tail -5 "$TP_DIR/$tpl-validate.log")"
         return 1
     fi
@@ -49,6 +51,17 @@ tp_new() {
 tp_sql_agent() {
     local log="$TP_DIR/sql-run.log" data body code
     tp_new sql-agent workflow.yaml || return 0
+    # Without the connection, validate exits non-zero and names the variable to set.
+    if env -u KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION "$KDEPS_BIN" validate workflow.yaml \
+        </dev/null >"$TP_DIR/sql-validate-missing.log" 2>&1; then
+        test_failed "templates - sql-agent: validate fails without the connection" "exit 0"
+    elif grep -q 'export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION=' "$TP_DIR/sql-validate-missing.log" \
+        && grep -q 'missing runtime configuration: sql connection "main"' "$TP_DIR/sql-validate-missing.log"; then
+        test_passed "templates - sql-agent: validate fails without the connection and names it"
+    else
+        test_failed "templates - sql-agent: validate names the missing connection" \
+            "$(tail -5 "$TP_DIR/sql-validate-missing.log")"
+    fi
     tp_python - <<'PY'
 import sqlite3
 c = sqlite3.connect("app.db")
