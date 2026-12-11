@@ -71,3 +71,27 @@ func TestPybot_ChatWithoutModel_Integration(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(raw), "PYBOT hello")
 }
+
+// WarmModel starts PyBot the way kdeps run does before "Server ready!". It
+// writes the serve script and starts the server; a second warm-up reuses it.
+func TestPybot_WarmModelStartsTheServer_Integration(t *testing.T) {
+	requirePython(t)
+	t.Setenv("HOME", t.TempDir())
+	models := t.TempDir()
+	t.Setenv("KDEPS_MODELS_DIR", models)
+	_, _, dir, ok := executorLLM.PybotArchive()
+	require.True(t, ok)
+	bot := filepath.Join(models, dir, "bot")
+	require.NoError(t, os.MkdirAll(bot, 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(bot, "__init__.py"), nil, 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(bot, "runtime.py"),
+		[]byte("def turn(text, memory):\n    return {'reply': 'PYBOT ' + text}\n"), 0o600))
+	t.Cleanup(executorLLM.ShutdownLocalServers)
+
+	require.NoError(t, executorLLM.WarmModel(t.Context(), executorLLM.PybotModel))
+	_, err := os.Stat(filepath.Join(models, dir, "kdeps_serve.py"))
+	require.NoError(t, err, "the warm-up wrote the serve script")
+	require.NoError(t, executorLLM.WarmModel(t.Context(), executorLLM.PybotModel), "a second warm-up reuses the server")
+
+	require.Error(t, executorLLM.WarmModel(t.Context(), ""), "no model: nothing to start")
+}

@@ -62,3 +62,17 @@ func TestGoldenPath_NewUnknownTemplate(t *testing.T) {
 		assert.NoDirExists(t, "x-"+tpl)
 	}
 }
+
+// Every project scaffold that kdeps new lists writes a project that
+// validates, with an AGENTS.md for coding agents.
+func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	for _, tpl := range []string{"agency", "api-service", "assistant", "component", "sql-agent", "whatsapp-bot"} {
+		name := "t-" + tpl
+		require.NoError(t, runRoot(t, "new", name, "--template", tpl), tpl)
+		assert.FileExists(t, filepath.Join(name, "AGENTS.md"), tpl)
+		require.NoError(t, runRoot(t, "validate", name), tpl)
+	}
+}
