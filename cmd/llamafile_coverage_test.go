@@ -24,6 +24,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -174,6 +175,8 @@ func TestWarmupLlamafiles_StartsEachModel(t *testing.T) {
 	out := captureStdout(t, func() { warmupLlamafiles(wf) })
 	assert.Equal(t, []string{"pybot", "broken.llamafile"}, started)
 	assert.Contains(t, out, "Starting pybot (the first start downloads it)...")
-	assert.Contains(t, out, "✓ pybot is running")
+	assert.Contains(t, out, "✓ pybot is running\n"+
+		"    PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2\n")
+	assert.Equal(t, 1, strings.Count(out, "kdeps model llama3.2"), "only PyBot gets the hint")
 	assert.Contains(t, out, "broken.llamafile did not start: no python3. The first chat request tries again.")
 }

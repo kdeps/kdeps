@@ -40,6 +40,7 @@ kdeps run workflow.yaml
 | `kdeps validate` | [Dev commands](/reference/cli-dev#kdeps-validate) | Validate workflow config |
 | `kdeps test` | [Dev commands](/reference/cli-dev#kdeps-test) | Run the workflow's `evals:` in-process, no port bound |
 | `kdeps new` | [Dev commands](/reference/cli-dev#kdeps-new) | Scaffold a new agent |
+| `kdeps model` | [Dev commands](/reference/cli-dev#kdeps-model) | Show or switch the model of each chat step |
 | `kdeps config` | [Dev commands](/reference/cli-dev#kdeps-config) | Print the setup: version, backend, models, folders, registries |
 | `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open a formula in the local registry copy |
 | `kdeps secret` | [Dev commands](/reference/cli-dev#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |

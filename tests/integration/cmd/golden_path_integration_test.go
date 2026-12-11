@@ -95,3 +95,45 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 		require.NoError(t, runRoot(t, "validate", name), tpl)
 	}
 }
+
+// The step from PyBot to a real model: kdeps model switches each chat step
+// of a new project in place, the project still validates, and a cloud
+// model with no key fails kdeps validate with the missing key.
+func TestGoldenPath_ModelSwitch(t *testing.T) {
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+	t.Setenv("ANTHROPIC_API_KEY", "")
+
+	require.NoError(t, runRoot(t, "new", "my-agent"))
+	t.Chdir("my-agent")
+	llm := filepath.Join("resources", "llm.yaml")
+
+	require.NoError(t, runRoot(t, "model", "llama3.2"))
+	raw, err := os.ReadFile(llm)
+	require.NoError(t, err)
+	assert.Contains(t, string(raw), "    name: llama3.2\n")
+	assert.NotContains(t, string(raw), "name: pybot")
+	assert.Contains(t, string(raw), "# PyBot: a rule-based chatbot", "the comments stay")
+	require.NoError(t, runRoot(t, "validate", "workflow.yaml"))
+
+	require.NoError(t, runRoot(t, "model", "claude-sonnet-4-6"))
+	raw, err = os.ReadFile(llm)
+	require.NoError(t, err)
+	assert.Contains(t, string(raw), "    backend: anthropic\n")
+	err = runRoot(t, "validate", "workflow.yaml")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "anthropic API key")
+
+	require.NoError(t, runRoot(t, "model", "pybot"))
+	raw, err = os.ReadFile(llm)
+	require.NoError(t, err)
+	assert.Contains(t, string(raw), "    name: pybot\n")
+	assert.NotContains(t, string(raw), "backend: anthropic")
+	require.NoError(t, runRoot(t, "validate", "workflow.yaml"))
+
+	err = runRoot(t, "model", "no-such-model")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `unknown model "no-such-model"`)
+}
