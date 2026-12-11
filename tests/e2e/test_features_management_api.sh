@@ -191,6 +191,24 @@ else
     test_failed "Management API - POST /_kdeps/reload returns 200" "got HTTP $RELOAD_CODE"
 fi
 
+# Test 4b: a reload of a file that kdeps validate rejects is 422 (bad input),
+# and the last good workflow keeps answering.
+cp "$TEST_DIR/resources/ping.yaml" "$TEST_DIR/ping.good"
+sed 's/^name: Ping$/name: Ping\nflow:\n  requires: [gone]/' "$TEST_DIR/ping.good" >"$TEST_DIR/resources/ping.yaml"
+BAD_BODY=$(mktemp)
+BAD_CODE=$(curl -s -o "$BAD_BODY" -w "%{http_code}" -X POST \
+    -H "Authorization: Bearer ${MGMT_TOKEN}" "http://127.0.0.1:${MGMT_PORT}/_kdeps/reload" 2>/dev/null)
+PING=$(curl -s -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN}" "http://127.0.0.1:${MGMT_PORT}/api/v1/ping" 2>/dev/null)
+if [ "$BAD_CODE" = "422" ] && grep -qF "depends on unknown resource 'gone'" "$BAD_BODY" &&
+    echo "$PING" | grep -q '"pong":true'; then
+    test_passed "Management API - reload of an invalid workflow is 422 and keeps the last good one"
+else
+    test_failed "Management API - reload of an invalid workflow is 422 and keeps the last good one" \
+        "got HTTP $BAD_CODE: $(head -c 300 "$BAD_BODY") ping: $PING"
+fi
+mv "$TEST_DIR/ping.good" "$TEST_DIR/resources/ping.yaml"
+rm -f "$BAD_BODY"
+
 # ---------------------------------------------------------------------------
 # Test 5: Reject workflow PUT with wrong token (expect 401)
 # ---------------------------------------------------------------------------

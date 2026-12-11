@@ -1234,3 +1234,36 @@ func TestGetManagementWorkflowPath_AppDirExists(t *testing.T) {
 			rec.Code == stdhttp.StatusInternalServerError,
 		"unexpected response code %d", rec.Code)
 }
+
+// A reload of a workflow that kdeps validate rejects is bad input (422),
+// like a push of the same file; a missing file stays a server error.
+func TestHandleManagementReload_InvalidWorkflowIs422(t *testing.T) {
+	workflowPath := filepath.Join(t.TempDir(), "workflow.yaml")
+	require.NoError(t, os.WriteFile(workflowPath, []byte(`apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: bad
+  version: 1.0.0
+  targetActionId: main
+resources:
+  - actionId: main
+    name: Main
+    flow:
+      requires: [gone]
+    apiResponse:
+      success: true
+      response: {}
+`), 0600))
+	server := makeTestServer(t, nil)
+	server.SetWorkflowPath(workflowPath)
+
+	rec := httptest.NewRecorder()
+	server.HandleManagementReload(rec, httptest.NewRequest(stdhttp.MethodPost, "/_kdeps/reload", nil))
+	assert.Equal(t, stdhttp.StatusUnprocessableEntity, rec.Code)
+	assert.Contains(t, rec.Body.String(), "depends on unknown resource 'gone'")
+
+	server.SetWorkflowPath(filepath.Join(t.TempDir(), "missing.yaml"))
+	rec = httptest.NewRecorder()
+	server.HandleManagementReload(rec, httptest.NewRequest(stdhttp.MethodPost, "/_kdeps/reload", nil))
+	assert.Equal(t, stdhttp.StatusInternalServerError, rec.Code)
+}

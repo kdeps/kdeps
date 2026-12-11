@@ -37,7 +37,7 @@ dr_run() {
     local body n
     cd "$DR_DIR" || return 0
     export HOME="$DR_HOME" USERPROFILE="$DR_HOME" # source_isolated puts them back
-    unset KDEPS_SCALE_DIRECT
+    unset KDEPS_SCALE_DIRECT KDEPS_COMPONENT_DIR # a new user has only the shipped components
     if ! "$KDEPS_BIN" new my-agent </dev/null >"$DR_DIR/new.log" 2>&1; then
         test_failed "dev reload - kdeps new" "$(tail -5 "$DR_DIR/new.log")"
         return 0
@@ -134,5 +134,83 @@ dr_run() {
     fi
 }
 
+# dr_until <path> <text>: post to <path> until the body has <text> (10s).
+dr_until() {
+    local body=""
+    for _ in $(seq 40); do
+        sleep 0.25
+        body=$(dr_post "$1")
+        grep -qF "$2" <<<"$body" && break
+    done
+    printf '%s' "$body"
+}
+
+# dr_save <file>: one editor save (write a new file, rename it over <file>).
+dr_save() {
+    cat >"$DR_DIR/save.yaml" && mv "$DR_DIR/save.yaml" "$1"
+}
+
+# The edits a user makes after the first answer, each under --dev with no
+# restart: add a component step, add a python step, rename the route, and
+# delete a step that another step still requires.
+dr_edit_loop() {
+    local body
+    [ -f workflow.yaml ] && kill -0 "$DR_PID" 2>/dev/null || return 0
+
+    printf 'actionId: calc\nname: Calc\ncomponent:\n  name: calculator\n  with:\n    expression: "2 + 3"\n' |
+        dr_save resources/calc.yaml
+    sed -e 's/^    - llm$/    - llm\n    - calc/' \
+        -e "s/^    reply: get('llm').message.content$/    reply: get('llm').message.content\n    sum: get('calc')/" \
+        resources/response.yaml | dr_save resources/response.yaml
+    body=$(dr_until /api/v1/chat '"sum":"5"')
+    if grep -qF '"sum":"5"' <<<"$body" && grep -q '"reply":' <<<"$body"; then
+        test_passed "edit loop - a new component step answers"
+    else
+        test_failed "edit loop - a new component step answers" \
+            "$(head -c 300 <<<"$body") $(grep -iE "error" "$DR_LOG" | tail -2)"
+    fi
+
+    printf 'actionId: py\nname: Py\ncomponent:\n  name: python\n  with:\n    script: print("py-ok")\n' |
+        dr_save resources/py.yaml
+    sed -e 's/^    - calc$/    - calc\n    - py/' \
+        -e "s/^    sum: get('calc')$/    sum: get('calc')\n    py: get('py')/" \
+        resources/response.yaml | dr_save resources/response.yaml
+    body=$(dr_until /api/v1/chat 'py-ok')
+    if grep -qF '"py":"py-ok' <<<"$body"; then
+        test_passed "edit loop - a new python step answers"
+    else
+        test_failed "edit loop - a new python step answers" \
+            "$(head -c 300 <<<"$body") $(grep -iE "error" "$DR_LOG" | tail -2)"
+    fi
+
+    for f in resources/llm.yaml resources/response.yaml workflow.yaml; do
+        sed 's#/api/v1/chat#/api/v1/talk#' "$f" | dr_save "$f"
+    done
+    body=$(dr_until /api/v1/talk '"reply":')
+    if grep -q '"reply":' <<<"$body" &&
+        [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:16395/api/v1/chat \
+            -H "Authorization: Bearer dev-token" -H "Content-Type: application/json" -d '{"q":"Hello!"}')" = "404" ]; then
+        test_passed "edit loop - a renamed route answers and the old one is 404"
+    else
+        test_failed "edit loop - a renamed route answers and the old one is 404" \
+            "$(head -c 300 <<<"$body") $(grep -iE "error" "$DR_LOG" | tail -2)"
+    fi
+
+    mv resources/calc.yaml "$DR_DIR/calc.yaml"
+    for _ in $(seq 40); do
+        sleep 0.25
+        grep -q "depends on unknown resource 'calc'" "$DR_LOG" && break
+    done
+    body=$(dr_post /api/v1/talk)
+    if grep -q "the previous one is still served.*depends on unknown resource 'calc'" "$DR_LOG" &&
+        grep -qF '"sum":"5"' <<<"$body"; then
+        test_passed "edit loop - a deleted required step is refused and the last good workflow answers"
+    else
+        test_failed "edit loop - a deleted required step is refused and the last good workflow answers" \
+            "$(head -c 300 <<<"$body") $(grep -iE "error" "$DR_LOG" | tail -2)"
+    fi
+}
+
 dr_run
+dr_edit_loop
 cd "$SCRIPT_DIR" || true
