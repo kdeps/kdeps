@@ -103,33 +103,46 @@ func printTryIt(workflow *domain.Workflow, addr string) {
 }
 
 // tryItBody is a JSON body with every field that validations.required names
-// on a resource of the route. Each field gets a sample string, so the
-// printed command passes the validation instead of a 400 error.
+// on a resource of the route. A field gets the first value of its rule's
+// enum, else a sample string, so the printed command passes the validation
+// instead of a 400 error.
 func tryItBody(resources []*domain.Resource, path string) string {
 	var fields []string
+	samples := map[string]any{}
 	for _, r := range resources {
-		if r == nil || r.Validations == nil {
-			continue
-		}
-		v := r.Validations
-		if len(v.Routes) > 0 && !slices.Contains(v.Routes, path) {
-			continue
-		}
-		for _, f := range v.Required {
-			if !slices.Contains(fields, f) {
-				fields = append(fields, f)
-			}
+		if r != nil && r.Validations != nil &&
+			(len(r.Validations.Routes) == 0 || slices.Contains(r.Validations.Routes, path)) {
+			fields = tryItFields(r.Validations, fields, samples)
 		}
 	}
-	body := make(map[string]string, len(fields))
+	body := make(map[string]any, len(fields))
 	for _, f := range fields {
 		body[f] = "Hello!"
+		if sample, ok := samples[f]; ok {
+			body[f] = sample
+		}
 	}
 	out, err := json.Marshal(body)
 	if err != nil {
 		return "{}"
 	}
 	return string(out)
+}
+
+// tryItFields adds the required fields of v to fields, and the first enum
+// value of each rule to samples.
+func tryItFields(v *domain.ValidationsConfig, fields []string, samples map[string]any) []string {
+	for _, f := range v.Required {
+		if !slices.Contains(fields, f) {
+			fields = append(fields, f)
+		}
+	}
+	for _, rule := range v.Rules {
+		if _, seen := samples[rule.Field]; !seen && len(rule.Enum) > 0 {
+			samples[rule.Field] = rule.Enum[0]
+		}
+	}
+	return fields
 }
 
 // tryItToken is the token text of the printed curl command. A token from

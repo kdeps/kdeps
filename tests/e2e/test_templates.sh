@@ -1,0 +1,122 @@
+#!/bin/bash
+# Copyright 2026 Kdeps, KvK 94834768
+# Licensed under the Apache License, Version 2.0
+#
+# Every kdeps new template does what its next steps say, with the mock LLM.
+# api-service is test_golden_path.sh. whatsapp-bot needs Meta credentials.
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/common.sh"
+
+echo "Testing the kdeps new templates..."
+
+TP_DIR=$(mktemp -d)
+TP_HOME="$TP_DIR/home"
+mkdir -p "$TP_HOME"
+TP_PID=""
+tp_cleanup() {
+    if [ -n "$TP_PID" ]; then
+        kill "$TP_PID" 2>/dev/null || true
+        wait "$TP_PID" 2>/dev/null || true
+    fi
+    rm -rf "$TP_DIR"
+}
+trap tp_cleanup EXIT
+
+tp_python() {
+    if command -v python3 >/dev/null 2>&1; then python3 "$@"; else python "$@"; fi
+}
+
+# tp_new TEMPLATE MANIFEST: kdeps new and kdeps validate. Leaves the shell in the project.
+tp_new() {
+    local tpl=$1 manifest=$2
+    cd "$TP_DIR" || return 1
+    if ! "$KDEPS_BIN" new "t-$tpl" --template "$tpl" </dev/null >"$TP_DIR/$tpl-new.log" 2>&1; then
+        test_failed "templates - $tpl: kdeps new" "$(tail -5 "$TP_DIR/$tpl-new.log")"
+        return 1
+    fi
+    cd "t-$tpl" || return 1
+    if ! "$KDEPS_BIN" validate "$manifest" </dev/null >"$TP_DIR/$tpl-validate.log" 2>&1; then
+        test_failed "templates - $tpl: kdeps validate" "$(tail -5 "$TP_DIR/$tpl-validate.log")"
+        return 1
+    fi
+    test_passed "templates - $tpl: kdeps new and kdeps validate"
+}
+
+tp_sql_agent() {
+    local log="$TP_DIR/sql-run.log" data body code
+    tp_new sql-agent workflow.yaml || return 0
+    tp_python - <<'PY'
+import sqlite3
+c = sqlite3.connect("app.db")
+c.execute("create table users(id integer, name text, status text)")
+c.executemany("insert into users values(?,?,?)", [(1, "ada", "active"), (2, "bob", "pending")])
+c.commit()
+PY
+    KDEPS_API_AUTH_TOKEN=tpl-token KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="sqlite://./app.db" \
+        "$KDEPS_BIN" run workflow.yaml </dev/null >"$log" 2>&1 &
+    TP_PID=$!
+    if ! wait_for_kdeps_port 16395 30 "$TP_PID" "$log"; then
+        fail_server_startup "templates - sql-agent: kdeps run ready" "$log"
+        return 0
+    fi
+
+    # The printed command must pass the template's own validation.
+    data=$(grep -oE "\-d '[^']*'" "$log" | head -1 | sed "s/^-d '//; s/'\$//")
+    body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/query" \
+        -H "Authorization: Bearer tpl-token" -H "Content-Type: application/json" \
+        -d "$data" --max-time 30)
+    code=$(tail -1 <<<"$body")
+    if [ "$data" = '{"status":"active"}' ] && [ "$code" = "200" ] && grep -q 'ada' <<<"$body"; then
+        test_passed "templates - sql-agent: the printed curl command returns the rows"
+    else
+        test_failed "templates - sql-agent: the printed curl command returns the rows" "body $data: HTTP $code $(head -c 300 <<<"$body")"
+    fi
+
+    code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:16395/api/query" \
+        -H "Authorization: Bearer tpl-token" -H "Content-Type: application/json" \
+        -d '{"status":"nope"}' --max-time 30)
+    if [ "$code" = "400" ]; then
+        test_passed "templates - sql-agent: a status outside the enum is a 400"
+    else
+        test_failed "templates - sql-agent: a status outside the enum is a 400" "HTTP $code"
+    fi
+    kill "$TP_PID" 2>/dev/null
+    wait "$TP_PID" 2>/dev/null
+    TP_PID=""
+}
+
+tp_assistant() {
+    local out
+    tp_new assistant workflow.yaml || return 0
+    out=$(printf 'Say hello.\n' | "$KDEPS_BIN" run workflow.yaml 2>&1)
+    if grep -q "MOCK REPLY" <<<"$out"; then
+        test_passed "templates - assistant: a prompt line gets the model's reply"
+    else
+        test_failed "templates - assistant: a prompt line gets the model's reply" "$(tail -8 <<<"$out")"
+    fi
+}
+
+tp_agency() {
+    local out
+    tp_new agency agency.yaml || return 0
+    out=$("$KDEPS_BIN" run agency.yaml </dev/null 2>&1)
+    if grep -q "Hello from example-agent!" <<<"$out"; then
+        test_passed "templates - agency: kdeps run agency.yaml runs the entry agent"
+    else
+        test_failed "templates - agency: kdeps run agency.yaml runs the entry agent" "$(tail -8 <<<"$out")"
+    fi
+}
+
+tp_run() {
+    export HOME="$TP_HOME" USERPROFILE="$TP_HOME" # source_isolated puts them back
+    unset KDEPS_SCALE_DIRECT
+    tp_sql_agent
+    tp_assistant
+    tp_agency
+}
+
+tp_run
+cd "$SCRIPT_DIR" || true

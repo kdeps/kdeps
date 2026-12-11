@@ -4,11 +4,12 @@ name: Execute SQL Query
 validations:
   methods: [POST]
   routes: [/api/query]
-  check:
-    - get('status') in ['active', 'inactive', 'pending']
-  error:
-    code: 400
-    message: "status must be active, inactive, or pending"
+  required: [status]     # kdeps run prints a curl command that sends every required field
+  rules:
+    - field: status
+      type: string
+      enum: [active, inactive, pending]   # the printed command sends the first value
+      message: "status must be active, inactive, or pending"
 
 component:
   name: sql
