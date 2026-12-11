@@ -102,8 +102,60 @@ gp_run() {
     wait "$GP_PID" 2>/dev/null
     GP_PID=""
 
+    gp_real_pybot
     gp_deploy_binary
     gp_deploy_docker
+}
+
+# The first answer of a new project comes from the real PyBot, not the mock
+# LLM: kdeps downloads it (pinned commit, sha256), starts it before "Server
+# ready!", and the printed curl command gets its answer.
+gp_real_pybot() {
+    local t0 calls body code ready start
+    if ! command -v python3 >/dev/null 2>&1; then
+        test_skipped "golden path - the real PyBot answers (python3 not on PATH)"
+        return 0
+    fi
+    calls=$(wc -l <"${E2E_MOCK_LLM_LOG:-/dev/null}" 2>/dev/null || echo 0)
+    t0=$(gp_now)
+    env -u KDEPS_LLM_OVERRIDE_URL KDEPS_API_AUTH_TOKEN=golden-token \
+        "$KDEPS_BIN" run workflow.yaml </dev/null >"$GP_DIR/pybot.log" 2>&1 &
+    GP_PID=$!
+    if ! wait_for_kdeps_port 16395 180 "$GP_PID" "$GP_DIR/pybot.log"; then
+        fail_server_startup "golden path - the real PyBot answers" "$GP_DIR/pybot.log"
+        return 0
+    fi
+    # Scale to zero holds the port first: wait for the workflow itself.
+    for _ in $(seq 360); do
+        grep -q "Server ready!" "$GP_DIR/pybot.log" && break
+        kill -0 "$GP_PID" 2>/dev/null || break
+        sleep 0.5
+    done
+    start=$(grep -n "Starting pybot" "$GP_DIR/pybot.log" | head -1 | cut -d: -f1)
+    ready=$(grep -n "Server ready!" "$GP_DIR/pybot.log" | head -1 | cut -d: -f1)
+    if [ -n "$start" ] && [ -n "$ready" ] && [ "$start" -lt "$ready" ] &&
+        grep -q "pybot is running" "$GP_DIR/pybot.log"; then
+        test_passed "golden path - PyBot starts before Server ready ($(($(gp_now) - t0))s)"
+    else
+        test_failed "golden path - PyBot starts before Server ready" \
+            "$(grep -E "pybot|Server ready" "$GP_DIR/pybot.log" | head -5)"
+    fi
+
+    body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
+        -H "Authorization: Bearer golden-token" \
+        -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
+    code=$(tail -1 <<<"$body")
+    # The pinned PyBot greets with "Hi there". The mock LLM got no call.
+    if [ "$code" = "200" ] && grep -q '"answer":"Hi there' <<<"$body" &&
+        [ "$(wc -l <"${E2E_MOCK_LLM_LOG:-/dev/null}" 2>/dev/null || echo 0)" = "$calls" ]; then
+        test_passed "golden path - the real PyBot answers the printed curl command"
+    else
+        test_failed "golden path - the real PyBot answers the printed curl command" \
+            "HTTP $code: $(head -c 300 <<<"$body")"
+    fi
+    kill "$GP_PID" 2>/dev/null
+    wait "$GP_PID" 2>/dev/null
+    GP_PID=""
 }
 
 # gp_host_arch prints the prepackage --arch value for this machine (GOOS-GOARCH).
