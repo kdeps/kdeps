@@ -31,6 +31,8 @@ func TestMain(m *testing.M) {
 		_ = os.Setenv("KDEPS_API_AUTH_TOKEN", "test-auth-token")
 	}
 	_ = os.Unsetenv("KDEPS_COMPONENT_DIR")
+	// No model downloads or model servers from tests: step 4 warms local models.
+	warmLocalModelFunc = func(context.Context, string) error { return nil }
 	// No asset downloads from tests: the first-run download would reach the network.
 	_ = os.Setenv("KDEPS_ASSETS_URL", "off")
 	_ = os.Unsetenv("KDEPS_SKIP_BOOTSTRAP")

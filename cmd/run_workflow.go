@@ -130,8 +130,8 @@ func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error 
 // Workflows with no chat resource never download a model or start an LLM
 // server -- E2E and API-only agents must be able to bind /health immediately.
 // Ollama is started only when chat resources exist and the backend is ollama.
-// The file backend only reports already-cached llamafiles; uncached models
-// download on the first chat request (see ConfirmModelDownload).
+// The file backend downloads and starts each local model here, so the first
+// chat request does not wait for it.
 func ensureLLMBackendStep(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: ensureLLMBackendStep")
 	fmt.Fprintln(os.Stdout, "\n[4/5] Checking LLM backend...")
@@ -190,17 +190,26 @@ func needsLlamafileWarmup(workflow *domain.Workflow) bool {
 	return os.Getenv("KDEPS_LLM_BASE_URL") == ""
 }
 
-// warmupLlamafiles reports which literal chat models are already cached.
-// It never downloads and never starts a server -- that happens on the first
-// chat request. Blocking startup on a multi-GB fetch is what kept E2E
-// API-only workflows from ever binding /health.
+// warmLocalModelFunc downloads and starts one local model (test-replaceable).
+//
+//nolint:gochecknoglobals // test-replaceable hook
+var warmLocalModelFunc = llm.WarmModel
+
+// warmupLlamafiles downloads and starts each local chat model before the
+// server is ready, so the first chat request gets a fast reply. A model that
+// does not start is reported; the first chat request tries again.
 func warmupLlamafiles(workflow *domain.Workflow) {
 	for _, model := range fileBackendModels(workflow) {
-		if !localModelAlreadyCached(agentBackendFile, model) {
-			fmt.Fprintf(os.Stdout, "  • %s: not cached (download deferred until first chat request)\n", model)
+		if localModelAlreadyCached(agentBackendFile, model) {
+			fmt.Fprintf(os.Stdout, "  • Starting %s...\n", model)
+		} else {
+			fmt.Fprintf(os.Stdout, "  • Starting %s (the first start downloads it)...\n", model)
+		}
+		if err := warmLocalModelFunc(processRoot(), model); err != nil {
+			fmt.Fprintf(os.Stdout, "  • %s did not start: %v. The first chat request tries again.\n", model, err)
 			continue
 		}
-		fmt.Fprintf(os.Stdout, "  ✓ llamafile ready: %s\n", model)
+		fmt.Fprintf(os.Stdout, "  ✓ %s is running\n", model)
 	}
 }
 
