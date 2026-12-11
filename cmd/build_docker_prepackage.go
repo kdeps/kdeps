@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"context"
+	"debug/elf"
 	"fmt"
 	"os"
 	"strings"
@@ -111,6 +112,12 @@ func createPrepackagedBinariesForDocker(
 	}
 
 	currentExec, _ := osExecutable()
+	// The image runs Alpine (musl). A dynamically linked host binary (a
+	// source build with cgo) exits 127 there: use the static release binary.
+	if isDynamicELF(currentExec) {
+		kdepslog.Info("the kdeps binary is dynamically linked: the image uses the release binary")
+		currentExec = ""
+	}
 	binaries := make(map[string]string, len(targets))
 
 	for _, target := range targets {
@@ -129,6 +136,25 @@ func createPrepackagedBinariesForDocker(
 		}
 	}
 	return binaries, cleanup
+}
+
+// isDynamicELF reports whether path is an ELF executable that needs a dynamic
+// loader (a PT_INTERP program header). Other files report false.
+func isDynamicELF(path string) bool {
+	if path == "" {
+		return false
+	}
+	f, err := elf.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	for _, prog := range f.Progs {
+		if prog.Type == elf.PT_INTERP {
+			return true
+		}
+	}
+	return false
 }
 
 // normaliseVersion returns the current kdeps version without a leading "v"
