@@ -177,7 +177,48 @@ gp_deploy_binary() {
     GP_PID=""
 }
 
+# Without --dev, a failed request answers 500 with a requestID only. The run
+# log line for the failure must name the same ID.
+gp_failed_request() {
+    local body id log="$GP_DIR/fail.log"
+    [ -f workflow.yaml ] || return 0
+    gp_cleanup_server
+    KDEPS_API_AUTH_TOKEN=golden-token KDEPS_LLM_OVERRIDE_URL=http://127.0.0.1:9 \
+        "$KDEPS_BIN" run workflow.yaml </dev/null >"$log" 2>&1 &
+    GP_PID=$!
+    if ! wait_for_kdeps_port 16395 30 "$GP_PID" "$log"; then
+        fail_server_startup "golden path - failed request: kdeps run ready" "$log"
+        return 0
+    fi
+    body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
+        -H "Authorization: Bearer golden-token" \
+        -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 90)
+    id=$(grep -oE '"requestID":"[^"]+"' <<<"$body" | head -1 | cut -d'"' -f4)
+    if [ "$(tail -1 <<<"$body")" = "500" ] && grep -q '"message":"Internal server error"' <<<"$body" &&
+        [ -n "$id" ]; then
+        test_passed "golden path - a failed request is a 500 with a requestID"
+    else
+        test_failed "golden path - a failed request is a 500 with a requestID" "$(head -c 300 <<<"$body")"
+        return 0
+    fi
+    sleep 1
+    if grep -q "$id" "$log" && grep -q "workflow execution failed" "$log"; then
+        test_passed "golden path - the run log names the requestID of the failure"
+    else
+        test_failed "golden path - the run log names the requestID of the failure" "$(tail -6 "$log")"
+    fi
+}
+
+gp_cleanup_server() {
+    if [ -n "$GP_PID" ]; then
+        kill "$GP_PID" 2>/dev/null || true
+        wait "$GP_PID" 2>/dev/null || true
+        GP_PID=""
+    fi
+}
+
 _gp_token="${KDEPS_API_AUTH_TOKEN-__unset__}"
 gp_run
+gp_failed_request
 if [ "$_gp_token" != "__unset__" ]; then export KDEPS_API_AUTH_TOKEN="$_gp_token"; fi
 unset _gp_token

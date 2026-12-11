@@ -6,6 +6,8 @@ package cmd_test
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	stdhttp "net/http"
@@ -20,6 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/cmd"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	executorExec "github.com/kdeps/kdeps/v3/pkg/executor/exec"
 	executorHTTP "github.com/kdeps/kdeps/v3/pkg/executor/http"
@@ -102,4 +105,66 @@ func TestGoldenPath_TryItAnswers(t *testing.T) {
 			assert.Contains(t, string(body), want)
 		})
 	}
+}
+
+type failingExecutor struct{ seenID string }
+
+func (f *failingExecutor) Execute(_ *domain.Workflow, req interface{}) (interface{}, error) {
+	f.seenID = req.(*httppkg.RequestContext).ID
+	return nil, errors.New("llm call failed")
+}
+
+// TestGoldenPath_FailedTryItNamesItsRequestID: without --dev, a failed Try it
+// request answers a 500 with a requestID only. The server log line for the
+// failure names the same ID, so the user can find the cause.
+func TestGoldenPath_FailedTryItNamesItsRequestID(t *testing.T) {
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	t.Setenv("DEBUG", "")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+	require.NoError(t, runRoot(t, "new", "p", "--template", "api-service"))
+	dir, err := filepath.Abs("p")
+	require.NoError(t, err)
+	sv, err := validator.NewSchemaValidator()
+	require.NoError(t, err)
+	wf, err := yaml.NewParser(sv, expression.NewParser()).ParseWorkflow(filepath.Join(dir, "workflow.yaml"))
+	require.NoError(t, err)
+	m := tryItCurl.FindStringSubmatch(cmd.TryIt(wf, "0.0.0.0:16395"))
+	require.Len(t, m, 4)
+
+	exec := &failingExecutor{}
+	var logs strings.Builder
+	srv, err := httppkg.NewServer(wf, exec, slog.New(slog.NewTextHandler(&logs, nil)))
+	require.NoError(t, err)
+	handler, err := srv.Handler(false)
+	require.NoError(t, err)
+	ts := httptest.NewServer(handler)
+	defer ts.Close()
+
+	req, err := stdhttp.NewRequestWithContext(t.Context(), m[1], ts.URL+m[2], strings.NewReader(m[3]))
+	require.NoError(t, err)
+	req.Header.Set("Authorization", "Bearer tok")
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := stdhttp.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	var body struct {
+		Error struct {
+			Message string `json:"message"`
+		} `json:"error"`
+		Meta struct {
+			RequestID string `json:"requestID"`
+		} `json:"meta"`
+	}
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&body))
+
+	assert.Equal(t, stdhttp.StatusInternalServerError, resp.StatusCode)
+	assert.Equal(t, "Internal server error", body.Error.Message)
+	id := body.Meta.RequestID
+	require.NotEmpty(t, id)
+	assert.Equal(t, id, resp.Header.Get("X-Request-ID"))
+	assert.Equal(t, id, exec.seenID)
+	assert.Contains(t, logs.String(), "request_id="+id)
+	assert.Contains(t, logs.String(), `error="llm call failed"`)
 }

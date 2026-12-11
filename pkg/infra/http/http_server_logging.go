@@ -96,6 +96,8 @@ func (s *Server) logWorkflowExecutionFailure(r *stdhttp.Request, err error) {
 		requestPath(r),
 		logKeyMethod,
 		r.Method,
+		logKeyRequestID,
+		GetRequestID(r.Context()),
 	)
 }
 

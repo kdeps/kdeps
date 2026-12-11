@@ -235,6 +235,43 @@ func TestServer_HandleRequest_ExecutorError(t *testing.T) {
 	assert.Contains(t, errorDetail["message"].(string), "Internal server error")
 }
 
+// A 500 without --dev shows only a requestID. The server log line for the
+// failure, and the request ID that the workflow sees, must name that same ID.
+func TestServer_HandleRequest_ErrorLogNamesTheRequestID(t *testing.T) {
+	var seenID string
+	executor := &MockWorkflowExecutor{
+		executeFunc: func(_ *domain.Workflow, req interface{}) (interface{}, error) {
+			seenID = req.(*httppkg.RequestContext).ID
+			return nil, errors.New("llm call failed")
+		},
+	}
+	var logs strings.Builder
+	server, err := httppkg.NewServer(&domain.Workflow{}, executor, slog.New(slog.NewTextHandler(&logs, nil)))
+	require.NoError(t, err)
+	handler := httppkg.RequestIDMiddleware()(httppkg.DebugModeMiddleware(false)(server.HandleRequest))
+
+	w := httptest.NewRecorder()
+	handler(w, httptest.NewRequest(stdhttp.MethodPost, "/api/test", nil))
+
+	require.Equal(t, stdhttp.StatusInternalServerError, w.Code)
+	var response struct {
+		Error struct {
+			Message string `json:"message"`
+		} `json:"error"`
+		Meta struct {
+			RequestID string `json:"requestID"`
+		} `json:"meta"`
+	}
+	require.NoError(t, json.NewDecoder(w.Body).Decode(&response))
+	id := response.Meta.RequestID
+	require.NotEmpty(t, id)
+	assert.Equal(t, "Internal server error", response.Error.Message)
+	assert.Equal(t, id, w.Header().Get("X-Request-ID"))
+	assert.Equal(t, id, seenID)
+	assert.Contains(t, logs.String(), "workflow execution failed")
+	assert.Contains(t, logs.String(), "request_id="+id)
+}
+
 func TestServer_ParseRequest_GET(t *testing.T) {
 	server, err := httppkg.NewServer(nil, nil, nil)
 	require.NoError(t, err)

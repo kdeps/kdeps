@@ -128,7 +128,7 @@ On that HTTP server, `request` gives direct access to the raw HTTP request.
 | `request.method`   | string | HTTP method (GET, POST, ...)  |
 | `request.path`     | string | Request URL path              |
 | `request.IP`       | string | Client IP address             |
-| `request.ID`       | string | Unique request identifier     |
+| `request.ID`       | string | Unique request identifier. It is the `requestID` of the response. |
 | `request.headers`  | object | All request headers           |
 | `request.query`    | object | Query parameters              |
 | `request.body`     | object | Request body (same as `input`)|

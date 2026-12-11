@@ -36,7 +36,12 @@ func (s *Server) ParseRequest(
 
 	trustedProxies := trustedProxiesForWorkflow(s.Workflow)
 	clientIP := extractClientIP(r, trustedProxies)
-	requestID := newRequestID()
+	// Use the ID that the response header and body show, so a 500 and its
+	// log line name the same request.
+	requestID := GetRequestID(r.Context())
+	if requestID == "" {
+		requestID = newRequestID()
+	}
 
 	files := uploadedFilesToFileUploads(uploadedFiles)
 
