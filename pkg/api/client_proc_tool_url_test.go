@@ -37,8 +37,8 @@ func TestToolFromCallURL(t *testing.T) {
 		"http://kdeps.api/apis/tools.kdeps.io/v1/tools//call",
 		"http://kdeps.api/apis/tools.kdeps.io/v1/tools/a/b/call",
 	} {
-		_, ok := api.ToolFromCallURL(u)
-		assert.False(t, ok, u)
+		_, found := api.ToolFromCallURL(u)
+		assert.False(t, found, u)
 	}
 }
 

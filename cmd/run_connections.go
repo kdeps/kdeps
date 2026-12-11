@@ -276,23 +276,12 @@ var requiredEnvPattern = regexp.MustCompile(`\benv\(\s*['"]([A-Za-z_][A-Za-z0-9_
 // time: each env('NAME') with no fallback in a workflow's own resources, and
 // the env sources that each called tool asset declares.
 func missingToolsAndEnv(workflows []*domain.Workflow) ([]string, []string) {
-	var envs, toolErrs []string
-	var tools []string
+	var envs, toolErrs, tools []string
 	for _, wf := range workflows {
 		if wf == nil {
 			continue
 		}
-		for _, res := range wf.Resources {
-			data, err := yaml.Marshal(res)
-			if err != nil {
-				continue
-			}
-			for _, m := range requiredEnvPattern.FindAllStringSubmatch(string(data), -1) {
-				if os.Getenv(m[1]) == "" && !slices.Contains(envs, m[1]) {
-					envs = append(envs, m[1])
-				}
-			}
-		}
+		envs = appendUnsetEnv(envs, wf)
 		for _, t := range collectRuntimeRefs(wf).tools {
 			if !slices.Contains(tools, t) {
 				tools = append(tools, t)
@@ -305,6 +294,22 @@ func missingToolsAndEnv(workflows []*domain.Workflow) ([]string, []string) {
 		}
 	}
 	return envs, toolErrs
+}
+
+// appendUnsetEnv adds each unset env('NAME') in the resources of wf to envs.
+func appendUnsetEnv(envs []string, wf *domain.Workflow) []string {
+	for _, res := range wf.Resources {
+		data, err := yaml.Marshal(res)
+		if err != nil {
+			continue
+		}
+		for _, m := range requiredEnvPattern.FindAllStringSubmatch(string(data), -1) {
+			if os.Getenv(m[1]) == "" && !slices.Contains(envs, m[1]) {
+				envs = append(envs, m[1])
+			}
+		}
+	}
+	return envs
 }
 
 // printMissingConnectionEnvVars prints the environment variables to set for
