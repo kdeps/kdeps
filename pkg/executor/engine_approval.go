@@ -228,11 +228,12 @@ func suspendedRun(err error, ctx *ExecutionContext, hash string) error {
 // engine on it, before any run changed it. A fresh process gets the same hash
 // for the same files.
 func (e *Engine) workflowHash(workflow *domain.Workflow) string {
-	if h, ok := e.workflowHashes.Load(workflow); ok {
+	hashes := &e.setupEngine().workflowHashes // a run engine uses its owner's
+	if h, ok := hashes.Load(workflow); ok {
 		hash, _ := h.(string)
 		return hash
 	}
-	h, _ := e.workflowHashes.LoadOrStore(workflow, WorkflowHash(workflow))
+	h, _ := hashes.LoadOrStore(workflow, WorkflowHash(workflow))
 	hash, _ := h.(string)
 	return hash
 }

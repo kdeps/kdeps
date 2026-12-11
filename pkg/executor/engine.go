@@ -61,8 +61,28 @@ func (e *Engine) Execute(workflow *domain.Workflow, req interface{}) (interface{
 	}
 	defer release()
 
-	out, err := e.executeRun(runCtx, workflow, reqCtx, sessionID)
+	out, err := e.forRun().executeRun(runCtx, workflow, reqCtx, sessionID)
 	return out, runLimitError(runCtx, workflow, err)
+}
+
+// forRun returns the engine of one run. A run builds its own graph and
+// evaluator, so parallel requests on one engine do not share them. It
+// shares the component setup cache and the workflow hashes with e.
+func (e *Engine) forRun() *Engine {
+	return &Engine{
+		logger:              e.logger,
+		registry:            e.registry,
+		inputValidator:      e.inputValidator,
+		exprValidator:       e.exprValidator,
+		newExecutionContext: e.newExecutionContext,
+		ctx:                 e.ctx,
+		afterEvaluatorInit:  e.afterEvaluatorInit,
+		debugMode:           e.debugMode,
+		emitter:             e.emitter,
+		agentMemoryStore:    e.agentMemoryStore,
+		setupOwner:          e.setupEngine(),
+		graph:               NewGraph(),
+	}
 }
 
 // executeRun runs the workflow resources under ctx.
