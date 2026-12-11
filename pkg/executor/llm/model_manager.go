@@ -82,8 +82,7 @@ func (m *ModelManager) EnsureModel(ctx context.Context, config *domain.ChatConfi
 			return m.servePybotIfNeeded(ctx, config, port)
 		}
 		m.downloadModelIfOnline(ctx, backend, config.Model)
-		m.serveFileModelIfNeeded(ctx, config, port)
-		return nil
+		return m.serveFileModelIfNeeded(ctx, config, port)
 	}
 
 	if backend == BackendGGUF {
@@ -91,8 +90,7 @@ func (m *ModelManager) EnsureModel(ctx context.Context, config *domain.ChatConfi
 			return nil
 		}
 		m.downloadModelIfOnline(ctx, backend, config.Model)
-		m.serveGGUFModelIfNeeded(ctx, config, port)
-		return nil
+		return m.serveGGUFModelIfNeeded(ctx, config, port)
 	}
 
 	m.downloadModelIfOnline(ctx, backend, config.Model)

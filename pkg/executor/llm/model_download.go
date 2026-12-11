@@ -105,7 +105,7 @@ func downloadViaHTTP(ctx context.Context, rawURL, dest, basename string) error {
 		if ctx.Err() != nil {
 			return fmt.Errorf("download of %s: %w", rawURL, ErrDownloadInterrupted)
 		}
-		return writeErr
+		return fmt.Errorf("the download stopped: %w", writeErr)
 	}
 	return nil
 }

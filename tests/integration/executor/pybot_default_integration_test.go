@@ -21,6 +21,8 @@ package executor_test
 import (
 	"encoding/json"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -94,4 +96,44 @@ func TestPybot_WarmModelStartsTheServer_Integration(t *testing.T) {
 	require.NoError(t, executorLLM.WarmModel(t.Context(), executorLLM.PybotModel), "a second warm-up reuses the server")
 
 	require.Error(t, executorLLM.WarmModel(t.Context(), ""), "no model: nothing to start")
+}
+
+// A model download that stops halfway fails the chat step with that cause,
+// not with a later "failed to reach API server" from a server that never
+// started.
+func TestModelDownload_StoppedDownloadFailsTheChat_Integration(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "")
+	t.Setenv("KDEPS_LLM_BASE_URL", "")
+	t.Setenv("KDEPS_LLM_MODELS", "")
+	t.Setenv("KDEPS_LLM_ROUTER", "")
+	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Length", "4096")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("#!/bin/sh\n"))
+		if hj, ok := w.(http.Hijacker); ok {
+			conn, _, _ := hj.Hijack()
+			_ = conn.Close()
+		}
+	}))
+	defer srv.Close()
+
+	engine := executor.NewEngine(t.Context(), slog.Default())
+	registry := executor.NewRegistry()
+	registry.SetLLMExecutor(executorLLM.NewAdapter(t.Context(), ""))
+	engine.SetRegistry(registry)
+	model := srv.URL + "/m.llamafile"
+	wf := &domain.Workflow{
+		APIVersion: "kdeps.io/v1", Kind: "Workflow",
+		Metadata: domain.WorkflowMetadata{Name: "download-stops", Version: "1.0.0", TargetActionID: "llm"},
+		Resources: []*domain.Resource{{
+			ActionID: "llm", Name: "Chat",
+			Chat: &domain.ChatConfig{Model: model, Prompt: "hello", Role: "user"},
+		}},
+	}
+	_, err := engine.Execute(wf, nil)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "model "+model+": the download stopped")
+	assert.NotContains(t, err.Error(), "failed to reach API server")
 }

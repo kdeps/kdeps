@@ -427,7 +427,7 @@ func TestExecuteTool_MCPPath(t *testing.T) {
 	assert.Contains(t, err.Error(), "MCP tool execution failed")
 }
 
-func TestResolveModelForExecution_EnsureModelIgnored(t *testing.T) {
+func TestResolveModelForExecution_EnsureModelFails(t *testing.T) {
 	mock := NewMockModelService()
 	mock.DownloadModelFunc = func(_, _ string) error { return errors.New("ensure fail") }
 	mgr := NewModelManagerFromServiceInterface(mock)
@@ -442,7 +442,9 @@ func TestResolveModelForExecution_EnsureModelIgnored(t *testing.T) {
 		Model:  "m",
 		Prompt: "p",
 	})
-	require.NoError(t, err)
+	// A model that cannot start fails the chat step with its cause, not a
+	// later "failed to reach API server".
+	require.ErrorContains(t, err, "model m:")
 }
 
 func TestExecutor_Execute_SuccessPath(t *testing.T) {
@@ -727,7 +729,7 @@ func TestResolveModelForExecution_ExplicitModelNeverOverridden(t *testing.T) {
 	assert.Equal(t, "blocked", model, "KDEPS_LLM_MODELS must never override an explicitly requested model")
 }
 
-func TestResolveModelForExecution_EnsureModelErrorIgnored(t *testing.T) {
+func TestResolveModelForExecution_DownloadFailNamesModel(t *testing.T) {
 	mock := NewMockModelService()
 	mock.DownloadModelFunc = func(_, _ string) error { return errors.New("dl fail") }
 	mgr := NewModelManagerFromServiceInterface(mock)
@@ -744,7 +746,9 @@ func TestResolveModelForExecution_EnsureModelErrorIgnored(t *testing.T) {
 		Model:  "m",
 		Prompt: "p",
 	})
-	require.NoError(t, err)
+	// A model that cannot start fails the chat step with its cause, not a
+	// later "failed to reach API server".
+	require.ErrorContains(t, err, "model m:")
 }
 
 func TestFormatExecuteResult_JSONParseFallbackContent(t *testing.T) {

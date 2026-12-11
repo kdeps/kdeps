@@ -402,6 +402,8 @@ Manage the local model registry. Covers llamafile, GGUF (llama.cpp), and Ollama 
 
 An interrupted aria2c download stops. It does not start again through the HTTP fallback. kdeps keeps the partial file, so the next attempt continues from it.
 
+A download that stops halfway fails the chat step with the cause, for example `model llama3.2: the download stopped: ... unexpected EOF`. `kdeps run` prints the same cause at startup. The next chat request downloads the model again.
+
 ```bash
 kdeps llamafile list      # all known aliases (LF + GGUF + Ollama) with size, quant, and URL
 kdeps upgrade models       # refresh the registries (llamafile + GGUF) from kdeps.io

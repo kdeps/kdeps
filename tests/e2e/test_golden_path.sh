@@ -407,9 +407,72 @@ gp_model_switch() {
     cd "$GP_DIR" || true
 }
 
+# A model that kdeps downloads, served by a local file server (no 1.1 GB
+# download in CI). A download that stops halfway is named on the startup line
+# and in the run log. The next request downloads it again and gets its answer.
+gp_model_download() {
+    local log="$GP_DIR/md.log" mode="$GP_DIR/md.mode" srv=18779 body ready=""
+    case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*)
+        test_skipped "golden path - model download (the fake llamafile is a shell script)"
+        return 0
+        ;;
+    esac
+    if ! command -v python3 >/dev/null 2>&1; then
+        test_skipped "golden path - model download (python3 not on PATH)"
+        return 0
+    fi
+    gp_cleanup_server
+    echo cut >"$mode"
+    python3 "$SCRIPT_DIR/fixtures/model_server.py" "$SCRIPT_DIR/fixtures" "$srv" "$mode" &
+    GP_SRV_PID=$!
+    mkdir -p "$GP_DIR/md" && cd "$GP_DIR/md" || return 0
+    "$KDEPS_BIN" new my-agent </dev/null >/dev/null 2>&1 && cd my-agent || return 0
+    sed -i.bak "s#^    name: pybot\$#    name: http://127.0.0.1:$srv/fake.llamafile#" resources/llm.yaml
+    env -u KDEPS_LLM_OVERRIDE_URL KDEPS_API_AUTH_TOKEN=golden-token \
+        "$KDEPS_BIN" run workflow.yaml </dev/null >"$log" 2>&1 &
+    GP_PID=$!
+    for _ in $(seq 240); do
+        grep -q "Server ready!" "$log" && ready=1 && break
+        kill -0 "$GP_PID" 2>/dev/null || break
+        sleep 0.5
+    done
+    if [ -n "$ready" ] && grep -q "fake.llamafile did not start: .*the download stopped" "$log"; then
+        test_passed "golden path - a download that stops halfway is named at startup"
+    else
+        test_failed "golden path - a download that stops halfway is named at startup" \
+            "$(grep -E "did not start|Server ready|Error" "$log" | head -4)"
+    fi
+    body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
+        -H "Authorization: Bearer golden-token" \
+        -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 90)
+    sleep 1
+    if [ "$(tail -1 <<<"$body")" = "500" ] &&
+        grep -q 'error: "resource execution failed for llm: model http://127.0.0.1:[0-9]*/fake.llamafile: .*the download stopped' "$log" &&
+        ! grep -q "failed to reach API server" "$log"; then
+        test_passed "golden path - the run log names the stopped download of a failed request"
+    else
+        test_failed "golden path - the run log names the stopped download of a failed request" \
+            "$(tail -1 <<<"$body"): $(grep -E 'error: ' "$log" | tail -2)"
+    fi
+    echo ok >"$mode"
+    body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
+        -H "Authorization: Bearer golden-token" \
+        -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 90)
+    if [ "$(tail -1 <<<"$body")" = "200" ] && grep -q '"answer":"fake model: Hello!"' <<<"$body"; then
+        test_passed "golden path - the next request downloads the model and answers"
+    else
+        test_failed "golden path - the next request downloads the model and answers" "$(head -c 300 <<<"$body")"
+    fi
+    gp_cleanup_server
+    kill "$GP_SRV_PID" 2>/dev/null
+    wait "$GP_SRV_PID" 2>/dev/null
+    cd "$GP_DIR" || true
+}
+
 _gp_token="${KDEPS_API_AUTH_TOKEN-__unset__}"
 gp_run
 gp_failed_request
 gp_model_switch
+gp_model_download
 if [ "$_gp_token" != "__unset__" ]; then export KDEPS_API_AUTH_TOKEN="$_gp_token"; fi
 unset _gp_token
