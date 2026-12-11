@@ -157,6 +157,11 @@ func (s *Server) reloadWorkflow() error {
 	if err != nil {
 		return hotReloadParseFailed(err)
 	}
+	// The checks of kdeps validate: a workflow that fails them is not
+	// served, and the last good workflow keeps answering.
+	if validateErr := validateReloadedWorkflow(newWorkflow); validateErr != nil {
+		return hotReloadValidateFailed(validateErr)
+	}
 
 	s.Workflow = newWorkflow
 	s.rebuildRouterPreservingMiddleware()

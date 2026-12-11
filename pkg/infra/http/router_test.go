@@ -74,6 +74,12 @@ metadata:
 deploy:
   runtime:
     timezone: UTC
+resources:
+  - actionId: a
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	require.NoError(t, os.WriteFile(workflowPath, []byte(validYAML), 0600))
 

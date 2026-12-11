@@ -35,6 +35,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -245,8 +246,17 @@ metadata:
 deploy:
   apiServer:
     portNum: 16395
+    routes:
+      - path: /api/v1/x
+        methods: [POST]
   runtime:
     timezone: UTC
+resources:
+  - actionId: action1
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 
 func TestManagementIntegration_UpdateWorkflow_Success(t *testing.T) {
@@ -396,8 +406,17 @@ metadata:
 deploy:
   apiServer:
     portNum: 16395
+    routes:
+      - path: /api/v1/x
+        methods: [POST]
   runtime:
     timezone: UTC
+resources:
+  - actionId: action1
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	require.NoError(t, os.WriteFile(workflowPath, []byte(initial), 0600))
 
@@ -419,8 +438,17 @@ metadata:
 deploy:
   apiServer:
     portNum: 16395
+    routes:
+      - path: /api/v1/x
+        methods: [POST]
   runtime:
     timezone: UTC
+resources:
+  - actionId: action1
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	resp2, err := http.DefaultClient.Do(authedPut(t, ts.URL+"/_kdeps/workflow", []byte(updated)))
 	require.NoError(t, err)
@@ -468,8 +496,17 @@ metadata:
 deploy:
   apiServer:
     portNum: 16395
+    routes:
+      - path: /api/v1/x
+        methods: [POST]
   runtime:
     timezone: UTC
+resources:
+  - actionId: action1
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	require.NoError(t, os.WriteFile(workflowPath, []byte(restarted), 0600))
 
@@ -710,8 +747,17 @@ metadata:
 deploy:
   apiServer:
     portNum: 16395
+    routes:
+      - path: /api/v1/x
+        methods: [POST]
   runtime:
     timezone: UTC
+resources:
+  - actionId: action1
+    name: Main
+    apiResponse:
+      success: true
+      response: {}
 `
 	archive := buildIntegrationArchive(t, map[string]string{
 		"workflow.yaml": workflowYAML,
@@ -730,4 +776,36 @@ deploy:
 	// Regardless of reload outcome, files must have been extracted.
 	assert.FileExists(t, workflowPath)
 	assert.FileExists(t, filepath.Join(tmpDir, "data", "file.txt"))
+}
+
+// A pushed workflow that kdeps validate rejects is not served: the push
+// answers with the validate error and the status still shows the last good one.
+func TestManagementIntegration_UpdateWorkflow_InvalidKeepsLastGood(t *testing.T) {
+	t.Setenv("KDEPS_MANAGEMENT_TOKEN", testManagementToken)
+	workflowPath := filepath.Join(t.TempDir(), "workflow.yaml")
+	require.NoError(t, os.WriteFile(workflowPath, []byte(validWorkflowYAML), 0600))
+	ts := startManagementServer(t, nil, workflowPath)
+
+	resp, err := http.DefaultClient.Do(authedPut(t, ts.URL+"/_kdeps/workflow", []byte(validWorkflowYAML)))
+	require.NoError(t, err)
+	resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+
+	invalid := strings.Replace(validWorkflowYAML, "version: 2.0.0", "version: 9.9.9", 1)
+	invalid = strings.Replace(invalid, "    name: Main\n", "    name: Main\n    flow:\n      requires: [calcx]\n", 1)
+	resp, err = http.DefaultClient.Do(authedPut(t, ts.URL+"/_kdeps/workflow", []byte(invalid)))
+	require.NoError(t, err)
+	var pushed map[string]interface{}
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&pushed))
+	resp.Body.Close()
+	assert.Equal(t, http.StatusUnprocessableEntity, resp.StatusCode)
+	assert.Contains(t, pushed["message"], "invalid workflow, the previous one is still served")
+	assert.Contains(t, pushed["message"], "depends on unknown resource 'calcx'")
+
+	resp, err = http.DefaultClient.Do(authedGet(t, ts.URL+"/_kdeps/status"))
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	var status map[string]interface{}
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&status))
+	assert.Equal(t, "2.0.0", status["workflow"].(map[string]interface{})["version"])
 }

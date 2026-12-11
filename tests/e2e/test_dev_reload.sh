@@ -104,6 +104,34 @@ dr_run() {
         test_failed "dev reload - a new route is served after the reload" \
             "$(head -c 300 <<<"$body") $(grep -iE "reload|error" "$DR_LOG" | tail -3)"
     fi
+
+    # A save that kdeps validate rejects is not served: the log names the
+    # error, and the last good workflow keeps answering.
+    cp resources/response.yaml "$DR_DIR/good.yaml"
+    sed 's/^    - llm$/    - calcx/' "$DR_DIR/good.yaml" >"$DR_DIR/bad.yaml" && mv "$DR_DIR/bad.yaml" resources/response.yaml
+    for _ in $(seq 40); do
+        sleep 0.25
+        grep -q "the previous one is still served" "$DR_LOG" && break
+    done
+    body=$(dr_post)
+    if grep -q "invalid workflow, the previous one is still served.*depends on unknown resource 'calcx'" "$DR_LOG" &&
+        grep -q '"reply":' <<<"$body"; then
+        test_passed "dev reload - an invalid save keeps the last good workflow"
+    else
+        test_failed "dev reload - an invalid save keeps the last good workflow" \
+            "$(head -c 300 <<<"$body") $(grep -iE "reload|error" "$DR_LOG" | tail -3)"
+    fi
+    n=$(grep -c "reloaded successfully" "$DR_LOG")
+    cp "$DR_DIR/good.yaml" resources/response.yaml
+    for _ in $(seq 40); do
+        sleep 0.25
+        [ "$(grep -c "reloaded successfully" "$DR_LOG")" -gt "$n" ] && break
+    done
+    if [ "$(grep -c "reloaded successfully" "$DR_LOG")" -gt "$n" ]; then
+        test_passed "dev reload - the fixed save reloads"
+    else
+        test_failed "dev reload - the fixed save reloads" "$(grep -iE "reload|error" "$DR_LOG" | tail -3)"
+    fi
 }
 
 dr_run

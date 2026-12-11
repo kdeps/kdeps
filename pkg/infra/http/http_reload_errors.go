@@ -30,6 +30,10 @@ func hotReloadParseFailed(err error) error {
 	return prefixedWrapError("failed to parse workflow", err)
 }
 
+func hotReloadValidateFailed(err error) error {
+	return prefixedWrapError("invalid workflow, the previous one is still served", err)
+}
+
 func hotReloadResolvePathFailed(err error) error {
 	return prefixedWrapError("failed to resolve workflow path", err)
 }
