@@ -99,6 +99,13 @@ func (d *dispatcher) enqueue(ctx context.Context, ev Event) error {
 	}
 	// A queued event is work in progress: an idle stop waits for it.
 	item := queued{ev: ev, done: runstate.Begin(), run: runIDFrom(ctx), resume: resumeFrom(ctx), at: time.Now()}
+	// Send first when the queue has room: after a stop, a select with both
+	// cases ready picks one at random and drops an event that got a 202.
+	select {
+	case q <- item:
+		return nil
+	default:
+	}
 	select {
 	case q <- item:
 		return nil
