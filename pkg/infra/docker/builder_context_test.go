@@ -24,6 +24,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -132,4 +133,48 @@ func TestSupervisord_FallbackNoPrepackagedBinary(t *testing.T) {
 
 	require.NotEmpty(t, supervisordContent)
 	assert.Contains(t, supervisordContent, "run /app/workflow.yaml")
+}
+
+// buildContextFiles returns the files of the build context for workflow.
+func buildContextFiles(t *testing.T, workflow *domain.Workflow) map[string]string {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	require.NoError(t, os.WriteFile("workflow.yaml", []byte("metadata:\n  name: test\n"), 0644))
+	contextReader, err := (&docker.Builder{BaseOS: "alpine"}).CreateBuildContext(t.Context(), workflow, "FROM alpine\n")
+	require.NoError(t, err)
+	data, err := io.ReadAll(contextReader)
+	require.NoError(t, err)
+	files := map[string]string{}
+	tr := tar.NewReader(bytes.NewReader(data))
+	for {
+		hdr, nextErr := tr.Next()
+		if nextErr != nil {
+			break
+		}
+		raw, _ := io.ReadAll(tr)
+		files[hdr.Name] = string(raw)
+	}
+	return files
+}
+
+// docker logs must show the kdeps output, and a kdeps that stops for good
+// must stop the container with exit 1, not leave it "Up".
+func TestBuildContext_KdepsOutputAndFatalExit(t *testing.T) {
+	files := buildContextFiles(t, &domain.Workflow{
+		Metadata: domain.WorkflowMetadata{Name: "test-app", Version: "1.0.0"},
+	})
+	sv := files["supervisord.conf"]
+	_, kdepsProgram, found := strings.Cut(sv, "[program:kdeps]")
+	require.True(t, found, sv)
+	assert.Contains(t, kdepsProgram, "stdout_logfile=/dev/stdout\nstdout_logfile_maxbytes=0\n")
+	assert.Contains(t, kdepsProgram, "stderr_logfile=/dev/stderr\nstderr_logfile_maxbytes=0\n")
+	assert.NotContains(t, kdepsProgram, "/var/log/kdeps")
+	assert.Contains(t, sv, "[eventlistener:exit_on_fatal]")
+	assert.Contains(t, sv, "events=PROCESS_STATE_FATAL")
+	assert.Contains(t, sv, `touch /tmp/kdeps.fatal; kill -TERM "$PPID"`)
+
+	ep := files["entrypoint.sh"]
+	assert.Contains(t, ep, "if [ -f /tmp/kdeps.fatal ]; then\n    exit 1\nfi")
+	assert.Contains(t, ep, `trap 'kill -TERM "$child" 2>/dev/null' TERM INT`)
+	assert.NotContains(t, ep, `exec "$@"`)
 }

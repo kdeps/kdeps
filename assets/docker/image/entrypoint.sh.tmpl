@@ -6,6 +6,8 @@ echo "=== KDeps Docker Container Starting ==="
 echo "Ollama enabled on port: ${BACKEND_PORT:-11434}"
 {{- else if .LlamafileModels }}
 echo "LLM backend: file (llamafile, self-serving)"
+{{- else if .Pybot }}
+echo "LLM backend: PyBot"
 {{- else }}
 echo "No local LLM backend installed"
 {{- end }}
@@ -80,5 +82,19 @@ if [ -f /app/workflow.yaml ]; then
     sed -i 's/hostIp: 127.0.0.1/hostIp: 0.0.0.0/g' /app/workflow.yaml
 fi
 
-# Execute the command passed to docker run
-exec "$@"
+# Run the command passed to docker run, and pass docker stop to it. When kdeps
+# stops for good, the exit_on_fatal listener writes /tmp/kdeps.fatal and stops
+# supervisord: exit 1, so docker ps shows a failure.
+set +e
+"$@" &
+child=$!
+trap 'kill -TERM "$child" 2>/dev/null' TERM INT
+rc=0
+while kill -0 "$child" 2>/dev/null; do
+    wait "$child"
+    rc=$?
+done
+if [ -f /tmp/kdeps.fatal ]; then
+    exit 1
+fi
+exit "$rc"

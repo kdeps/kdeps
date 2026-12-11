@@ -18,6 +18,18 @@ kdeps bundle build myagent-1.0.0.kdeps --tag myregistry/myagent:latest
 kdeps bundle build myagent-1.0.0.kdeps --gpu cuda --tag myregistry/myagent:latest-gpu
 ```
 
+## Run the image
+
+`kdeps bundle build` prints the command to run the image:
+
+```bash
+docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN myagent:1.0.0
+docker logs <container>   # kdeps output: Server ready!, the Try it command, errors
+```
+
+- An `apiServer` does not start without `KDEPS_API_AUTH_TOKEN`. The container then stops with exit code 1, and `docker logs` names the variable to set.
+- `docker stop` stops the container with exit code 0.
+
 ## Packaging
 
 The `package` command creates a `.kdeps` archive containing your workflow and resources:
