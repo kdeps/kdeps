@@ -19,6 +19,7 @@
 package http
 
 import (
+	"errors"
 	stdhttp "net/http"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -36,6 +37,9 @@ func (s *Server) writeManagementSuccess(w stdhttp.ResponseWriter, message string
 
 func (s *Server) reloadWorkflowOrError(statusCode int, messagePrefix string) (int, string) {
 	if err := s.reloadWorkflow(); err != nil {
+		if errors.Is(err, errInvalidWorkflow) {
+			statusCode = stdhttp.StatusUnprocessableEntity
+		}
 		return statusCode, prefixedErrorMessage(messagePrefix, err)
 	}
 	return 0, ""

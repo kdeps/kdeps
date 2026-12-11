@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	stdhttp "net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -250,4 +251,104 @@ func TestGoldenPath_FailedTryItNamesItsRequestID(t *testing.T) {
 	assert.Equal(t, id, exec.seenID)
 	assert.Contains(t, logs.String(), "request_id="+id)
 	assert.Contains(t, logs.String(), `error="llm call failed"`)
+}
+
+// TestGoldenPath_EditLoop: the edits a user makes after the first answer,
+// each followed by a reload of the served project: add a step, rename the
+// route, then delete a step that another step still requires. The last
+// edit is refused, and the last good workflow keeps answering.
+func TestGoldenPath_EditLoop(t *testing.T) {
+	model := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		_, _ = io.ReadAll(r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"choices":[{"index":0,"message":{"role":"assistant","content":"MOCK REPLY"},`+
+			`"finish_reason":"stop"}]}`)
+	}))
+	defer model.Close()
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+	t.Setenv("KDEPS_MANAGEMENT_TOKEN", "mgmt")
+	t.Setenv("KDEPS_LLM_OVERRIDE_URL", model.URL)
+	require.NoError(t, runRoot(t, "new", "p"))
+	dir, err := filepath.Abs("p")
+	require.NoError(t, err)
+	path := filepath.Join(dir, "workflow.yaml")
+
+	sv, err := validator.NewSchemaValidator()
+	require.NoError(t, err)
+	parser := yaml.NewParser(sv, expression.NewParser())
+	wf, err := parser.ParseWorkflow(path)
+	require.NoError(t, err)
+	engine := executor.NewEngine(context.Background(), slog.Default())
+	registry := executor.NewRegistry()
+	registry.SetLLMExecutor(executorLLM.NewAdapter(t.Context(), model.URL))
+	engine.SetRegistry(registry)
+	srv, err := httppkg.NewServer(wf, &cmd.RequestContextAdapter{Engine: engine}, slog.Default())
+	require.NoError(t, err)
+	srv.SetWorkflowPath(path)
+	srv.SetParser(parser)
+	h, err := srv.Handler(true)
+	require.NoError(t, err)
+	ts := httptest.NewServer(h)
+	t.Cleanup(ts.Close)
+
+	ask := func(route string) (int, string) {
+		return tryItSend(t, ts.URL, []string{"POST", route}, `{"q":"Hello!"}`)
+	}
+	reload := func() (int, string) {
+		req, reqErr := stdhttp.NewRequestWithContext(t.Context(), "POST", ts.URL+"/_kdeps/reload", nil)
+		require.NoError(t, reqErr)
+		req.Header.Set("Authorization", "Bearer mgmt")
+		resp, doErr := stdhttp.DefaultClient.Do(req)
+		require.NoError(t, doErr)
+		defer resp.Body.Close()
+		raw, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, string(raw)
+	}
+	edit := func(file, from, to string) {
+		p := filepath.Join(dir, file)
+		raw, readErr := os.ReadFile(p)
+		require.NoError(t, readErr)
+		require.Contains(t, string(raw), from, file)
+		require.NoError(t, os.WriteFile(p, []byte(strings.Replace(string(raw), from, to, 1)), 0o600))
+	}
+
+	code, body := ask("/api/v1/chat")
+	require.Equal(t, stdhttp.StatusOK, code, body)
+
+	// Add a step: a second chat step that the response also requires.
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "title.yaml"), []byte(
+		"actionId: title\nname: Title\nchat:\n  model:\n    name: pybot\n  context:\n    role: user\n"+
+			"    prompt: \"A title for: {{ get('q') }}\"\n"), 0o600))
+	edit("resources/response.yaml", "    - llm\n", "    - llm\n    - title\n")
+	edit("resources/response.yaml", "    answer: get('llm').message.content",
+		"    answer: get('llm').message.content\n    title: get('title').message.content")
+	code, body = reload()
+	require.Equal(t, stdhttp.StatusOK, code, body)
+	code, body = ask("/api/v1/chat")
+	assert.Equal(t, stdhttp.StatusOK, code, body)
+	assert.Contains(t, body, `"title":"MOCK REPLY"`, "the new step answers")
+
+	// Rename the route.
+	for _, f := range []string{"workflow.yaml", "resources/llm.yaml", "resources/response.yaml"} {
+		edit(f, "/api/v1/chat", "/api/v1/talk")
+	}
+	code, body = reload()
+	require.Equal(t, stdhttp.StatusOK, code, body)
+	code, body = ask("/api/v1/talk")
+	assert.Equal(t, stdhttp.StatusOK, code, body)
+	code, _ = ask("/api/v1/chat")
+	assert.Equal(t, stdhttp.StatusNotFound, code, "the old route is gone")
+
+	// Delete a step that the response still requires: refused, last good kept.
+	require.NoError(t, os.Remove(filepath.Join(dir, "resources", "title.yaml")))
+	code, body = reload()
+	assert.Equal(t, stdhttp.StatusUnprocessableEntity, code, body)
+	assert.Contains(t, body, "invalid workflow, the previous one is still served")
+	assert.Contains(t, body, "depends on unknown resource 'title'")
+	code, body = ask("/api/v1/talk")
+	assert.Equal(t, stdhttp.StatusOK, code, body)
+	assert.Contains(t, body, `"title":"MOCK REPLY"`, "the last good workflow answers")
 }

@@ -21,6 +21,7 @@ package http
 import (
 	"errors"
 	"log/slog"
+	"os"
 
 	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
@@ -153,6 +154,10 @@ func (s *Server) reloadWorkflow() error {
 		return hotReloadPreprocessFailed(prepErr)
 	}
 
+	// A missing file is server state; any other parse error is bad input.
+	if _, statErr := os.Stat(s.workflowPath); statErr != nil {
+		return prefixedWrapError("failed to parse workflow", statErr)
+	}
 	newWorkflow, err := s.parser.ParseWorkflow(s.workflowPath)
 	if err != nil {
 		return hotReloadParseFailed(err)

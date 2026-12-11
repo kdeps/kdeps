@@ -18,6 +18,18 @@
 
 package http
 
+import "errors"
+
+// errInvalidWorkflow marks a reload that failed on the workflow itself (a
+// parse or a validate error), not on the server: the caller sent bad input.
+var errInvalidWorkflow = errors.New("invalid workflow")
+
+// invalidWorkflowError keeps the message of err and matches errInvalidWorkflow.
+type invalidWorkflowError struct{ err error }
+
+func (e invalidWorkflowError) Error() string   { return e.err.Error() }
+func (e invalidWorkflowError) Unwrap() []error { return []error{e.err, errInvalidWorkflow} }
+
 func hotReloadWatchWorkflowFailed(err error) error {
 	return prefixedWrapError("failed to watch workflow file", err)
 }
@@ -27,11 +39,11 @@ func hotReloadPreprocessFailed(err error) error {
 }
 
 func hotReloadParseFailed(err error) error {
-	return prefixedWrapError("failed to parse workflow", err)
+	return invalidWorkflowError{prefixedWrapError("failed to parse workflow", err)}
 }
 
 func hotReloadValidateFailed(err error) error {
-	return prefixedWrapError("invalid workflow, the previous one is still served", err)
+	return invalidWorkflowError{prefixedWrapError("invalid workflow, the previous one is still served", err)}
 }
 
 func hotReloadResolvePathFailed(err error) error {
