@@ -78,8 +78,6 @@ const drainSignals = 2
 func startListenRunner(eng *executor.Engine, workflow *domain.Workflow, workflowPath string, debugMode bool) error {
 	kdeps_debug.Log("enter: startListenRunner")
 	specs := listenSpecs(workflow)
-	fmt.Fprintf(os.Stdout, "  ✓ Listening: %d listener(s)\n", len(specs))
-	fmt.Fprintln(os.Stdout, "\n✓ Ready! Each event starts one run...")
 
 	llm.HoldSignalShutdown(true)
 	defer llm.ShutdownLocalServers()
@@ -88,6 +86,10 @@ func startListenRunner(eng *executor.Engine, workflow *domain.Workflow, workflow
 	sigChan := make(chan os.Signal, drainSignals)
 	notifySignalsFunc(sigChan, syscall.SIGINT, syscall.SIGTERM)
 	opts := listenOptions(eng, workflow, workflowPath, debugMode)
+	opts.Ready = func() {
+		fmt.Fprintf(os.Stdout, "  ✓ Listening: %d listener(s)\n", len(specs))
+		fmt.Fprintln(os.Stdout, "\n✓ Ready! Each event starts one run...")
+	}
 	errChan := make(chan error, 1)
 	run := listenRunFunc // read once: the run outlives this function after a second signal
 	go func() { errChan <- run(ctx, specs, opts) }()

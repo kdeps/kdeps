@@ -323,6 +323,22 @@ func TestWebhook_StartErrors(t *testing.T) {
 	}
 }
 
+func TestWebhook_MissingValuesTogether(t *testing.T) {
+	_, _, _, opts := setup(t)
+	t.Setenv("KDEPS_TEST_UNSET", "")
+	ready := false
+	opts.Ready = func() { ready = true }
+	spec := domain.ListenSpec{Webhook: &domain.ListenWebhookSpec{
+		Addr: freeAddr(t), Path: "/a",
+		Env:    map[string][]string{"TOKEN": {"KDEPS_TEST_UNSET"}},
+		Verify: &domain.ListenVerifySpec{Secret: []string{"KDEPS_TEST_UNSET"}, Signature: "x"},
+	}}
+	err := Run(t.Context(), []domain.ListenSpec{spec}, opts)
+	require.ErrorContains(t, err, "webhook.env: TOKEN needs KDEPS_TEST_UNSET")
+	require.ErrorContains(t, err, "verify.secret: set KDEPS_TEST_UNSET")
+	assert.False(t, ready, "Ready waits for a listener with every value")
+}
+
 func TestWebhook_DefaultAddrAndBadSignatureTemplate(t *testing.T) {
 	hub := newWebhookHub()
 	s, err := newWebhookSource(&domain.ListenWebhookSpec{Path: "/x"}, "x", hub, Options{})

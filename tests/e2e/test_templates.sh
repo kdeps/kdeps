@@ -3,7 +3,8 @@
 # Licensed under the Apache License, Version 2.0
 #
 # Every kdeps new template does what its next steps say, with the mock LLM.
-# api-service is test_golden_path.sh. whatsapp-bot needs Meta credentials.
+# api-service is test_golden_path.sh. whatsapp-bot runs without its Meta
+# credentials: the start must name each missing value.
 
 set -uo pipefail
 
@@ -110,12 +111,25 @@ tp_agency() {
     fi
 }
 
+tp_whatsapp_bot() {
+    local out
+    tp_new whatsapp-bot workflow.yaml || return 0
+    out=$(env -u WHATSAPP_VERIFY_TOKEN -u WHATSAPP_APP_SECRET "$KDEPS_BIN" run workflow.yaml </dev/null 2>&1)
+    if grep -q "WHATSAPP_VERIFY_TOKEN" <<<"$out" && grep -q "WHATSAPP_APP_SECRET" <<<"$out" \
+        && ! grep -q "Ready!" <<<"$out"; then
+        test_passed "templates - whatsapp-bot: no credentials names both values and prints no Ready"
+    else
+        test_failed "templates - whatsapp-bot: no credentials names both values and prints no Ready" "$(tail -8 <<<"$out")"
+    fi
+}
+
 tp_run() {
     export HOME="$TP_HOME" USERPROFILE="$TP_HOME" # source_isolated puts them back
     unset KDEPS_SCALE_DIRECT
     tp_sql_agent
     tp_assistant
     tp_agency
+    tp_whatsapp_bot
 }
 
 tp_run
