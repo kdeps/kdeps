@@ -636,3 +636,30 @@ deploy:
 		assert.Contains(t, parseErr.Error(), key)
 	}
 }
+
+// A misspelled apiResponse key leaves the resource with no execution type.
+// The error lists only what a workflow resource can use, so the user does
+// not switch to python: or exec:, which the parser rejects in a workflow.
+func TestWorkflowValidationIntegration_MisspelledKeyListsWorkflowTypes(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	tmpDir := t.TempDir()
+	schemaValidator, err := validator.NewSchemaValidator()
+	require.NoError(t, err)
+	yamlParser := yaml.NewParser(schemaValidator, expression.NewParser())
+
+	resourcesDir := filepath.Join(tmpDir, "resources")
+	require.NoError(t, os.MkdirAll(resourcesDir, 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(resourcesDir, "response.yaml"),
+		[]byte("actionId: response\nname: Response\napiResponze:\n  success: true\n"), 0o600))
+	workflowPath := filepath.Join(tmpDir, "workflow.yaml")
+	require.NoError(t, os.WriteFile(workflowPath, []byte(
+		"apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: typo\n  version: 1.0.0\n  targetActionId: response\n",
+	), 0o600))
+
+	workflow, err := yamlParser.ParseWorkflow(workflowPath)
+	require.NoError(t, err)
+	err = validator.NewWorkflowValidator(schemaValidator).Validate(workflow)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(),
+		"resource must specify at least one execution type (chat, agent, component, apiResponse, before, after)")
+}

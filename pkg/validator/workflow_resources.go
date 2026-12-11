@@ -145,7 +145,7 @@ func (v *WorkflowValidator) ValidateResource(
 		return domain.NewError(
 			domain.ErrCodeInvalidResource,
 			"resource must specify at least one execution type"+
-				" ("+domain.PrimaryResourceTypesList()+", before, after)",
+				" ("+domain.WorkflowResourceTypesList()+", before, after)",
 			nil,
 		)
 	}
@@ -153,7 +153,7 @@ func (v *WorkflowValidator) ValidateResource(
 		return domain.NewError(
 			domain.ErrCodeInvalidResource,
 			"resource can only specify one primary execution type"+
-				" ("+domain.PrimaryResourceTypesList()+")",
+				" ("+domain.WorkflowResourceTypesList()+")",
 			nil,
 		)
 	}

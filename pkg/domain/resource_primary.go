@@ -73,6 +73,26 @@ func PrimaryResourceTypesList() string {
 	return strings.Join(PrimaryResourceTypeNames(), ", ")
 }
 
+// WorkflowResourceTypesList lists the primary types a workflow resource can
+// use: the types that a shipped component does not replace. A component.yaml
+// may still use the others.
+func WorkflowResourceTypesList() string {
+	var names []string
+	for _, name := range PrimaryResourceTypeNames() {
+		backed := false
+		for _, action := range componentBackedActions {
+			if action.Name == name {
+				backed = true
+				break
+			}
+		}
+		if !backed {
+			names = append(names, name)
+		}
+	}
+	return strings.Join(names, ", ")
+}
+
 // IsPrimaryResourceTypeName reports whether name is a canonical primary execution YAML key.
 func IsPrimaryResourceTypeName(name string) bool {
 	for _, entry := range PrimaryResourceTypes() {
