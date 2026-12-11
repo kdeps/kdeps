@@ -33,6 +33,7 @@ chat:
 - PyBot reads only the user turns. It ignores system prompts.
 - PyBot does not call tools. A chat with `loop:` on PyBot only answers, and kdeps logs a warning. Set `model:` (for example `ministral3`) for an agent.
 - An image built for such a workflow contains PyBot, so it answers offline.
+- To switch each chat step of a project to a language model, run `kdeps model llama3.2`. See [`kdeps model`](/reference/cli-dev#kdeps-model).
 
 ## Pick a llamafile
 

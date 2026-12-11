@@ -19,13 +19,15 @@ Try it:
 
 The body holds each field that `validations.required` names on the route. A field with an `enum` rule gets its first value. The command works as printed.
 
-The template answers with `pybot`, a rule-based chatbot (14 MB). For a language model, change one line in `resources/llm.yaml`:
+The template answers with `pybot`, a rule-based chatbot (14 MB). For a language model, run one command in the project folder:
 
-```yaml
-chat:
-  model:
-    name: llama3.2   # 1B llamafile, 1.1 GB, offline; ministral3 (3.2 GB) gives better answers
+```bash
+kdeps model llama3.2            # 1B llamafile, 1.1 GB, offline
+kdeps model ministral3          # 3B llamafile, 3.2 GB: better answers and tool calls
+kdeps model claude-sonnet-4-6   # a cloud model: kdeps validate names the missing key
 ```
+
+`kdeps model` changes the `name:` line of each chat step in `resources/` and keeps the comments.
 
 ## Read next
 

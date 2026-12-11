@@ -36,6 +36,7 @@ const shortHelp = `Example usage:
 
 Build and run:
   kdeps new DIR
+  kdeps model [NAME]
   kdeps run [workflow.yaml]
   kdeps validate | test
   kdeps bundle build|package|prepackage

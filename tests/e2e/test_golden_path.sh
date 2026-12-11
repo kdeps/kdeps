@@ -134,7 +134,8 @@ gp_real_pybot() {
     start=$(grep -n "Starting pybot" "$GP_DIR/pybot.log" | head -1 | cut -d: -f1)
     ready=$(grep -n "Server ready!" "$GP_DIR/pybot.log" | head -1 | cut -d: -f1)
     if [ -n "$start" ] && [ -n "$ready" ] && [ "$start" -lt "$ready" ] &&
-        grep -q "pybot is running" "$GP_DIR/pybot.log"; then
+        grep -q "pybot is running" "$GP_DIR/pybot.log" &&
+        grep -qF "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2" "$GP_DIR/pybot.log"; then
         test_passed "golden path - PyBot starts before Server ready ($(($(gp_now) - t0))s)"
     else
         test_failed "golden path - PyBot starts before Server ready" \
@@ -346,8 +347,46 @@ gp_cleanup_server() {
     fi
 }
 
+# The step from PyBot to a real model: kdeps model switches each chat step
+# in place, keeps the comments, and kdeps validate reports a missing cloud key.
+gp_model_switch() {
+    local out val
+    mkdir -p "$GP_DIR/ms" && cd "$GP_DIR/ms" || return 0
+    if ! "$KDEPS_BIN" new my-agent </dev/null >"$GP_DIR/ms-new.log" 2>&1; then
+        test_failed "golden path - kdeps model" "kdeps new: $(tail -3 "$GP_DIR/ms-new.log")"
+        return 0
+    fi
+    cd my-agent || return 0
+    out=$("$KDEPS_BIN" model </dev/null 2>&1)
+    if grep -qF "resources/llm.yaml: pybot" <<<"$out" && grep -qF "kdeps model llama3.2" <<<"$out"; then
+        test_passed "golden path - kdeps model shows pybot and the choices"
+    else
+        test_failed "golden path - kdeps model shows pybot and the choices" "$out"
+    fi
+    out=$("$KDEPS_BIN" model llama3.2 </dev/null 2>&1)
+    if grep -qF "Model: llama3.2, a local llamafile, 1.1 GB" <<<"$out" &&
+        grep -qF "resources/llm.yaml: pybot -> llama3.2" <<<"$out" &&
+        grep -q "^    name: llama3.2$" resources/llm.yaml && grep -qF "# PyBot: a rule-based chatbot" resources/llm.yaml &&
+        KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" validate workflow.yaml </dev/null >/dev/null 2>&1; then
+        test_passed "golden path - kdeps model llama3.2 switches the chat step"
+    else
+        test_failed "golden path - kdeps model llama3.2 switches the chat step" "$out $(grep -n "name:" resources/llm.yaml)"
+    fi
+    out=$(env -u ANTHROPIC_API_KEY "$KDEPS_BIN" model claude-sonnet-4-6 </dev/null 2>&1)
+    # validate fails on purpose here: capture its output, then search it.
+    val=$(env -u ANTHROPIC_API_KEY KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" validate workflow.yaml </dev/null 2>&1)
+    if grep -qF "Set ANTHROPIC_API_KEY before kdeps run" <<<"$out" && grep -q "^    backend: anthropic$" resources/llm.yaml &&
+        grep -qF "missing runtime configuration: anthropic API key" <<<"$val"; then
+        test_passed "golden path - kdeps model with a cloud model names the key"
+    else
+        test_failed "golden path - kdeps model with a cloud model names the key" "$out | $(tail -2 <<<"$val")"
+    fi
+    cd "$GP_DIR" || true
+}
+
 _gp_token="${KDEPS_API_AUTH_TOKEN-__unset__}"
 gp_run
 gp_failed_request
+gp_model_switch
 if [ "$_gp_token" != "__unset__" ]; then export KDEPS_API_AUTH_TOKEN="$_gp_token"; fi
 unset _gp_token

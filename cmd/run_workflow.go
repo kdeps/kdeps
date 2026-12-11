@@ -210,6 +210,10 @@ func warmupLlamafiles(workflow *domain.Workflow) {
 			continue
 		}
 		fmt.Fprintf(os.Stdout, "  ✓ %s is running\n", model)
+		if model == pybotModel {
+			fmt.Fprintln(os.Stdout,
+				"    PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2")
+		}
 	}
 }
 

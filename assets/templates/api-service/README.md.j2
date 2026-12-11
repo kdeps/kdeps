@@ -49,9 +49,14 @@
 
 ## Model
 
-`resources/llm.yaml` uses `pybot`, a rule-based chatbot (14 MB). Change `name:` to use a language model. `kdeps run` downloads it once.
+`resources/llm.yaml` uses `pybot`, a rule-based chatbot (14 MB). To use a language model, run `kdeps model NAME` in this folder. `kdeps run` downloads the model once.
 
-| `name:` | Size | Use |
+```bash
+kdeps model              # show the model of each chat step
+kdeps model llama3.2     # switch each chat step to llama3.2
+```
+
+| NAME | Size | Use |
 |---|---|---|
 | `pybot` | 14 MB | Fixed rules, fast, offline |
 | `llama3.2` | 1.1 GB | A small language model, offline |

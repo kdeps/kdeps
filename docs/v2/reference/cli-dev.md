@@ -205,6 +205,37 @@ Every new project has an `AGENTS.md` for coding agents (Claude Code, Cursor, Cod
 
 ---
 
+## `kdeps model`
+
+Show or switch the model of each chat step in a project. Run it in the project folder.
+
+```bash
+kdeps model                          # show the model of each chat step in resources/
+kdeps model llama3.2                 # local llamafile: 1B, 1.1 GB, offline
+kdeps model ministral3               # local llamafile: 3B, 3.2 GB, calls tools
+kdeps model claude-sonnet-4-6        # cloud model from the catalog: also writes backend: anthropic
+kdeps model my-model --backend groq  # a model that is not in the catalog
+kdeps model pybot                    # back to the default
+```
+
+```text
+Model: llama3.2, a local llamafile, 1.1 GB, kdeps downloads it on the first run
+  resources/llm.yaml: pybot -> llama3.2
+Next: kdeps validate, then kdeps run workflow.yaml
+```
+
+- It changes only the `name:` and `backend:` lines under `chat:` `model:` of each file in `resources/`. Comments and other lines stay.
+- A local model removes a cloud `backend:` line. A local backend (`ollama`, `file`) stays.
+- A cloud model with no key prints the key variable. `kdeps validate` then fails with the missing key.
+- An unknown name with no `--backend` is an error. Run `kdeps llamafile list` for the local names.
+
+| Flag | Description | Default |
+|---|---|---|
+| `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+| `--backend` | Backend for a model that is not in the catalog | |
+
+---
+
 ## `kdeps config`
 
 Print the kdeps setup: version and platform, the config file, the LLM backend and models, the asset, model and registry folders, the asset profile, and each registry with its download time.

@@ -55,6 +55,7 @@ irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex        
 ```bash
 kdeps new my-agent && cd my-agent
 kdeps run workflow.yaml   # asks for an API token (blank generates one), serves :16395, prints a curl command
+kdeps model llama3.2      # optional: switch from PyBot (rule-based) to a 1.1 GB language model
 ```
 
 See the [installation guide](https://kdeps.com/start/installation) and the [quickstart](https://kdeps.com/workflow/quickstart).
