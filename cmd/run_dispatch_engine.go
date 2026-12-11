@@ -46,13 +46,9 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 )
 
-func printRoutes(serverConfig *domain.APIServerConfig) {
-	printRoutesTo(os.Stdout, serverConfig)
-}
-
 // printRoutesTo writes the API routes to w.
 func printRoutesTo(w io.Writer, serverConfig *domain.APIServerConfig) {
-	kdeps_debug.Log("enter: printRoutes")
+	kdeps_debug.Log("enter: printRoutesTo")
 	fmt.Fprintln(w, "\nRoutes:")
 	if serverConfig != nil {
 		for _, route := range serverConfig.Routes {

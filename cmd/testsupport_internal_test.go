@@ -551,8 +551,8 @@ var BuildAgentNameMap = buildAgentNameMap //nolint:gochecknoglobals // test-only
 // IsKagencyFile exposes the unexported isKagencyFile helper for unit testing.
 var IsKagencyFile = isKagencyFile //nolint:gochecknoglobals // test-only export
 
-// PrintRoutes exposes the unexported printRoutes helper for unit testing.
-var PrintRoutes = printRoutes //nolint:gochecknoglobals // test-only export
+// PrintRoutesTo exposes the unexported printRoutesTo helper for unit testing.
+var PrintRoutesTo = printRoutesTo //nolint:gochecknoglobals // test-only export
 
 // ComponentInstallDir exposes the unexported componentInstallDir helper for unit testing.
 var ComponentInstallDir = componentInstallDir //nolint:gochecknoglobals // test-only export
