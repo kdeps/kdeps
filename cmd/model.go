@@ -124,7 +124,7 @@ func chatFiles(dir string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		if chatBlock(strings.Split(string(raw), "\n")) >= 0 {
+		if lines, _ := splitLines(raw); chatBlock(lines) >= 0 {
 			out = append(out, f)
 		}
 	}
@@ -145,7 +145,8 @@ func showModels(w io.Writer, dir string) error {
 		if readErr != nil {
 			return readErr
 		}
-		name, backend := currentModel(strings.Split(string(raw), "\n"))
+		lines, _ := splitLines(raw)
+		name, backend := currentModel(lines)
 		if name == "" {
 			name = "(not set: the machine default)"
 		}
@@ -182,10 +183,10 @@ func switchModel(w io.Writer, dir, name, backend string) error {
 		if readErr != nil {
 			return readErr
 		}
-		lines := strings.Split(string(raw), "\n")
+		lines, eol := splitLines(raw)
 		old, _ := currentModel(lines)
 		lines = setChatModel(lines, name, choice.backend, cloud)
-		if writeErr := os.WriteFile(f, []byte(strings.Join(lines, "\n")), info.Mode().Perm()); writeErr != nil {
+		if writeErr := os.WriteFile(f, []byte(strings.Join(lines, eol)), info.Mode().Perm()); writeErr != nil {
 			return writeErr
 		}
 		if old == "" {
@@ -200,11 +201,22 @@ func switchModel(w io.Writer, dir, name, backend string) error {
 	return nil
 }
 
+// relPath is f relative to dir, with forward slashes on every OS.
 func relPath(dir, f string) string {
 	if r, err := filepath.Rel(dir, f); err == nil {
-		return r
+		return filepath.ToSlash(r)
 	}
-	return f
+	return filepath.ToSlash(f)
+}
+
+// splitLines splits a file into lines and returns the line end it uses, so
+// that a CRLF file (a Windows checkout) stays CRLF.
+func splitLines(raw []byte) ([]string, string) {
+	eol := "\n"
+	if strings.Contains(string(raw), "\r\n") {
+		eol = "\r\n"
+	}
+	return strings.Split(string(raw), eol), eol
 }
 
 // cloudBackends is the set of backends of the cloud model catalog. A local

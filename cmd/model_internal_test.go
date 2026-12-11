@@ -132,3 +132,17 @@ func TestModelCmd_Errors(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "no chat step in")
 }
+
+// A CRLF file (a Windows checkout) stays CRLF, and the added lines too.
+func TestModelCmd_KeepsCRLF(t *testing.T) {
+	dir := modelProject(t)
+	llm := filepath.Join(dir, "resources", "llm.yaml")
+	require.NoError(t, os.WriteFile(llm, []byte("actionId: llm\r\nchat:\r\n  model:\r\n    name: pybot\r\n"), 0o600))
+	var out bytes.Buffer
+	require.NoError(t, switchModel(&out, dir, "claude-sonnet-4-6", ""))
+	raw, err := os.ReadFile(llm)
+	require.NoError(t, err)
+	assert.Equal(t, "actionId: llm\r\nchat:\r\n  model:\r\n    backend: anthropic\r\n    name: claude-sonnet-4-6\r\n",
+		string(raw))
+	assert.Contains(t, out.String(), "  resources/llm.yaml: pybot -> claude-sonnet-4-6\n")
+}
