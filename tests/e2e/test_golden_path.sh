@@ -180,12 +180,13 @@ gp_deploy_binary() {
 }
 
 # Deploy as a Docker image: build it from the package, then run the printed
-# docker run command. Needs a Docker daemon (the Linux CI runner has one).
+# docker run command. Needs a Linux Docker daemon (the Linux CI runner has one).
 GP_CTR=kdeps-golden-path
 gp_deploy_docker() {
     local out cmd status body code url data
-    if ! docker info >/dev/null 2>&1; then
-        test_skipped "golden path deploy - Docker image (no Docker daemon)"
+    # The image is Linux: a Windows runner's daemon runs Windows containers.
+    if [ "$(docker info --format '{{.OSType}}' 2>/dev/null)" != "linux" ]; then
+        test_skipped "golden path deploy - Docker image (no Linux Docker daemon)"
         return 0
     fi
     [ -f "$GP_DIR/dist/my-agent-1.0.0.kdeps" ] || return 0
