@@ -123,6 +123,27 @@ func TestDispatcher_RunQueueStopsOnCtxWithoutRun(t *testing.T) {
 	cancel()
 }
 
+// A webhook source can read a queued event (it got a 202) after ctx ends and
+// before its stop closes. The keyed queue must take it, not drop it.
+func TestDispatcher_EnqueueAfterCancelKeepsEvent(t *testing.T) {
+	var ran atomic.Int32
+	opts := Options{Out: &syncBuf{}, Exec: func(context.Context, string, Event) (any, error) {
+		ran.Add(1)
+		return nil, nil
+	}}
+	opts.runCtx = context.WithoutCancel(t.Context()) // as Run sets them
+	opts.sourcesDone = make(chan struct{})
+	emit, err := newDispatcher(domain.ListenSpec{Key: "{{.event.k}}"}, "d", opts)
+	require.NoError(t, err)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	for i := range 20 {
+		require.NoError(t, emit(ctx, Event{"k": strconv.Itoa(i % 2)}))
+	}
+	close(opts.sourcesDone)
+	require.Eventually(t, func() bool { return ran.Load() == 20 }, 5*time.Second, 5*time.Millisecond)
+}
+
 func TestBoundWebhookAddr(t *testing.T) {
 	t.Setenv(WebhookAddrsEnv, "")
 	assert.Equal(t, ":16396", boundWebhookAddr(":16396"))
