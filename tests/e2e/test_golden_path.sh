@@ -111,7 +111,7 @@ gp_run() {
 # LLM: kdeps downloads it (pinned commit, sha256), starts it before "Server
 # ready!", and the printed curl command gets its answer.
 gp_real_pybot() {
-    local t0 calls body code ready start
+    local t0 t_ready t_answer calls body code ready start limit
     if ! command -v python3 >/dev/null 2>&1; then
         test_skipped "golden path - the real PyBot answers (python3 not on PATH)"
         return 0
@@ -136,7 +136,8 @@ gp_real_pybot() {
     if [ -n "$start" ] && [ -n "$ready" ] && [ "$start" -lt "$ready" ] &&
         grep -q "pybot is running" "$GP_DIR/pybot.log" &&
         grep -qF "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2" "$GP_DIR/pybot.log"; then
-        test_passed "golden path - PyBot starts before Server ready ($(($(gp_now) - t0))s)"
+        t_ready=$(($(gp_now) - t0))
+        test_passed "golden path - PyBot starts before Server ready (${t_ready}s)"
     else
         test_failed "golden path - PyBot starts before Server ready" \
             "$(grep -E "pybot|Server ready" "$GP_DIR/pybot.log" | head -5)"
@@ -146,6 +147,7 @@ gp_real_pybot() {
         -H "Authorization: Bearer golden-token" \
         -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
     code=$(tail -1 <<<"$body")
+    t_answer=$(($(gp_now) - t0))
     # The pinned PyBot greets with "Hi there". The mock LLM got no call.
     if [ "$code" = "200" ] && grep -q '"answer":"Hi there' <<<"$body" &&
         [ "$(wc -l <"${E2E_MOCK_LLM_LOG:-/dev/null}" 2>/dev/null || echo 0)" = "$calls" ]; then
@@ -153,6 +155,27 @@ gp_real_pybot() {
     else
         test_failed "golden path - the real PyBot answers the printed curl command" \
             "HTTP $code: $(head -c 300 <<<"$body")"
+    fi
+
+    # Time to first answer, cold: kdeps run with an empty HOME, so it includes
+    # the PyBot download and start. A slower first answer is a regression.
+    limit="${GP_FIRST_ANSWER_LIMIT:-120}"
+    if [ "$code" = "200" ] && [ "$t_answer" -le "$limit" ]; then
+        test_passed "golden path - time to first answer ${t_answer}s (limit ${limit}s)"
+    else
+        test_failed "golden path - time to first answer ${t_answer}s (limit ${limit}s)" \
+            "Server ready after ${t_ready:-?}s, HTTP $code"
+    fi
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+        {
+            echo "### Time to first answer (${RUNNER_OS:-$(uname -s)})"
+            echo ""
+            echo "| Step | Seconds |"
+            echo "|---|---|"
+            echo "| kdeps run to Server ready (PyBot download and start) | ${t_ready:-?} |"
+            echo "| kdeps run to the first answer | ${t_answer} |"
+            echo "| Limit | ${limit} |"
+        } >>"$GITHUB_STEP_SUMMARY"
     fi
     kill "$GP_PID" 2>/dev/null
     wait "$GP_PID" 2>/dev/null

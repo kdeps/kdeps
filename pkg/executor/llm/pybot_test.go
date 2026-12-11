@@ -128,12 +128,17 @@ func TestServePybot_FakeBot(t *testing.T) {
 		"def turn(text, memory):\n"+
 			"    memory['n'] = memory.get('n', 0) + 1\n"+
 			"    return {'reply': 'turn %d: %s' % (memory['n'], text)}\n"), 0o600))
+	// No import reaches this module: only the parallel compile at the start
+	// writes its bytecode.
+	require.NoError(t, os.WriteFile(filepath.Join(bot, "unused.py"), []byte("X = 1\n"), 0o600))
 	t.Cleanup(ShutdownLocalServers)
 
 	m := &ModelManager{logger: slog.Default()}
 	cfg := &domain.ChatConfig{Model: PybotModel, Backend: BackendFile}
 	require.NoError(t, m.EnsureModel(t.Context(), cfg))
 	require.True(t, strings.HasSuffix(cfg.BaseURL, "/v1"), cfg.BaseURL)
+	compiled, _ := filepath.Glob(filepath.Join(bot, "__pycache__", "unused.*.pyc"))
+	assert.Len(t, compiled, 1, "the start compiles every module of bot/ before the first import")
 
 	ask := func(messages []map[string]string) string {
 		body, _ := json.Marshal(map[string]any{"messages": messages})

@@ -2,7 +2,7 @@
 # (https://github.com/huggingface/pybot, Apache-2.0). A chat that names no
 # model runs on it. It ignores system prompts and does not call tools.
 # Hand-maintained; bump version on change.
-version: 1.0.0
+version: 1.0.1
 pybot:
   alias: pybot
   # A pinned commit: kdeps downloads it on first use, checks sha256, and
@@ -19,8 +19,10 @@ pybot:
     PyBot reads only the user turns. It ignores system prompts and tools.
     """
     import argparse
+    import compileall
     import hashlib
     import json
+    import os
     import sys
     import threading
     import time
@@ -136,7 +138,14 @@ pybot:
         ap.add_argument("--port", type=int, required=True)
         args = ap.parse_args()
         sys.path.insert(0, args.root)
-        from bot import runtime  # the first import compiles every module and takes a while
+        # The first import compiles about 500 modules, one at a time (about 60s).
+        # Compile them on all cores first (about 20s); a later start finds them
+        # compiled and skips this. A failure only makes the import slower.
+        try:
+            compileall.compile_dir(os.path.join(args.root, "bot"), quiet=1, workers=0)
+        except Exception:  # noqa: BLE001
+            pass
+        from bot import runtime
 
         ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(Bot(runtime))).serve_forever()
 
