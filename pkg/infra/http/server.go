@@ -172,7 +172,7 @@ func (s *Server) Start(addr string, devMode bool) error {
 
 // configureRouter wires middleware and routes in execution order.
 func (s *Server) configureRouter(devMode bool) error {
-	s.setupCoreMiddleware()
+	s.setupCoreMiddleware(devMode)
 
 	// CORS must run before auth: browsers never attach credentials to
 	// preflight OPTIONS requests, so auth-first would reject every

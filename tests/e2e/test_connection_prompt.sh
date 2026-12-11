@@ -88,10 +88,10 @@ else
     test_failed "Missing connection - config.yaml was modified without a prompt"
 fi
 
-if output_grep "not found in config.yaml" "$OUT"; then
-    test_passed "Missing connection - original 'not found' error preserved"
+if output_grep "is not set: export KDEPS_SQL_CONNECTIONS_MISSINGDB_CONNECTION" "$OUT"; then
+    test_passed "Missing connection - the error names the env var to set"
 else
-    test_failed "Missing connection - expected 'not found in config.yaml' error" \
+    test_failed "Missing connection - expected the error to name the env var" \
         "$(printf '%s' "$OUT" | tr '\n' ' ')"
 fi
 
@@ -108,7 +108,7 @@ EOF
 OUT2=$(timeout 60 env KDEPS_CONFIG_PATH="$CFG2" KDEPS_SKIP_BOOTSTRAP=1 \
     "$KDEPS_BIN" run "$WORK/agent/workflow.yaml" --file "$NULL_PATH" < /dev/null 2>&1)
 
-if output_grep "not found in config.yaml sql_connections" "$OUT2"; then
+if output_grep "sql connection 'missingdb' is not set" "$OUT2"; then
     test_failed "Present connection - connection unexpectedly reported missing" \
         "$(printf '%s' "$OUT2" | tr '\n' ' ')"
 else
@@ -121,7 +121,7 @@ OUT2B=$(timeout 60 env KDEPS_CONFIG_PATH="$CFG" KDEPS_SKIP_BOOTSTRAP=1 \
     KDEPS_SQL_CONNECTIONS_MISSINGDB_CONNECTION="file::memory:?cache=shared" \
     "$KDEPS_BIN" run "$WORK/agent/workflow.yaml" --file "$NULL_PATH" < /dev/null 2>&1)
 
-if output_grep "not found in config.yaml sql_connections" "$OUT2B"; then
+if output_grep "sql connection 'missingdb' is not set" "$OUT2B"; then
     test_failed "Env connection - not resolved from environment" \
         "$(printf '%s' "$OUT2B" | tr '\n' ' ' | cut -c1-300)"
 else

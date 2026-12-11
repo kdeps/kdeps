@@ -40,8 +40,9 @@ func ErrorHandlerMiddleware(debugMode bool) func(stdhttp.HandlerFunc) stdhttp.Ha
 	}
 }
 
-// DebugModeMiddleware determines and sets debug mode from environment.
-func DebugModeMiddleware() func(stdhttp.HandlerFunc) stdhttp.HandlerFunc {
+// DebugModeMiddleware sets debug mode under --dev (devMode) or DEBUG=1. In
+// debug mode an error response carries its cause.
+func DebugModeMiddleware(devMode bool) func(stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 	debugEnter("DebugModeMiddleware")
-	return ErrorHandlerMiddleware(debugModeFromEnv())
+	return ErrorHandlerMiddleware(devMode || debugModeFromEnv())
 }

@@ -400,7 +400,7 @@ func TestSQLOps_Errors(t *testing.T) {
 	})
 	t.Run("unknown connection", func(t *testing.T) {
 		require.Contains(t, sqlConnectionCall(t, "nope"),
-			"sql connection 'nope' not found in config.yaml sql_connections")
+			"sql connection 'nope' is not set: export KDEPS_SQL_CONNECTIONS_NOPE_CONNECTION")
 	})
 	t.Run("query required", func(t *testing.T) {
 		require.Contains(t, sqlConnectionCall(t, "main"), "sql: query is required")

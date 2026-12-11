@@ -102,7 +102,10 @@ func sqlConnectionDSN(name string) (string, error) {
 		return "", err
 	}
 	if strings.TrimSpace(dsn) == "" {
-		return "", fmt.Errorf("sql connection '%s' not found in config.yaml sql_connections", name)
+		env := config.ConnectionEnvFields(nil, config.ConnKindSQL, name)[0].Name
+		return "", fmt.Errorf(
+			"sql connection '%s' is not set: export %s, or add it to sql_connections in ~/.kdeps/config.yaml",
+			name, env)
 	}
 	return dsn, nil
 }

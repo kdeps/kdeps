@@ -86,6 +86,26 @@ PY
     kill "$TP_PID" 2>/dev/null
     wait "$TP_PID" 2>/dev/null
     TP_PID=""
+
+    # Under --dev, a failed request names its cause, not only "Internal server error".
+    env -u KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION KDEPS_API_AUTH_TOKEN=tpl-token \
+        "$KDEPS_BIN" run workflow.yaml --dev </dev/null >"$TP_DIR/sql-dev.log" 2>&1 &
+    TP_PID=$!
+    if ! wait_for_kdeps_port 16395 30 "$TP_PID" "$TP_DIR/sql-dev.log"; then
+        fail_server_startup "templates - sql-agent: kdeps run --dev ready" "$TP_DIR/sql-dev.log"
+        return 0
+    fi
+    body=$(curl -s -X POST "http://127.0.0.1:16395/api/query" \
+        -H "Authorization: Bearer tpl-token" -H "Content-Type: application/json" \
+        -d '{"status":"active"}' --max-time 30)
+    if grep -q "KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION" <<<"$body"; then
+        test_passed "templates - sql-agent: --dev names the missing connection in the response"
+    else
+        test_failed "templates - sql-agent: --dev names the missing connection in the response" "$(head -c 300 <<<"$body")"
+    fi
+    kill "$TP_PID" 2>/dev/null
+    wait "$TP_PID" 2>/dev/null
+    TP_PID=""
 }
 
 tp_assistant() {
