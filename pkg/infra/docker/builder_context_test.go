@@ -169,6 +169,10 @@ func TestBuildContext_KdepsOutputAndFatalExit(t *testing.T) {
 	assert.Contains(t, kdepsProgram, "stdout_logfile=/dev/stdout\nstdout_logfile_maxbytes=0\n")
 	assert.Contains(t, kdepsProgram, "stderr_logfile=/dev/stderr\nstderr_logfile_maxbytes=0\n")
 	assert.NotContains(t, kdepsProgram, "/var/log/kdeps")
+	// A configuration error fails each start the same way: one retry, so
+	// the container stops in seconds, not after a minute of restarts.
+	kdepsProgram, _, _ = strings.Cut(kdepsProgram, "[eventlistener")
+	assert.Contains(t, kdepsProgram, "\nstartretries=1\n")
 	assert.Contains(t, sv, "[eventlistener:exit_on_fatal]")
 	assert.Contains(t, sv, "events=PROCESS_STATE_FATAL")
 	assert.Contains(t, sv, `touch /tmp/kdeps.fatal; kill -TERM "$PPID"`)

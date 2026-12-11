@@ -965,12 +965,14 @@ func TestMergeConfig_PythonExecSQLDefaults(t *testing.T) {
 }
 
 func TestScaleDefaults_Durations(t *testing.T) {
-	set := &ScaleDefaults{Idle: "2m", StartTimeout: "9s"}
+	set := &ScaleDefaults{Idle: "2m", StartTimeout: "9s", FirstStartTimeout: "4m"}
 	assert.Equal(t, 2*time.Minute, set.IdleDuration())
 	assert.Equal(t, 9*time.Second, set.StartTimeoutDuration())
+	assert.Equal(t, 4*time.Minute, set.FirstStartTimeoutDuration())
 	empty := &ScaleDefaults{}
 	assert.Equal(t, 5*time.Minute, empty.IdleDuration())
 	assert.Equal(t, 60*time.Second, empty.StartTimeoutDuration())
+	assert.Equal(t, 30*time.Minute, empty.FirstStartTimeoutDuration())
 }
 
 func TestScaleDefaults_FromAsset(t *testing.T) {
@@ -980,6 +982,7 @@ func TestScaleDefaults_FromAsset(t *testing.T) {
 	require.NoError(t, yaml.Unmarshal(data, &d))
 	assert.Equal(t, 5*time.Minute, d.Scale.IdleDuration())
 	assert.Equal(t, 60*time.Second, d.Scale.StartTimeoutDuration())
+	assert.Equal(t, 30*time.Minute, d.Scale.FirstStartTimeoutDuration(), "the first start can download the model")
 	assert.Equal(t, 60*time.Second, d.Listen.DrainDuration())
 	assert.Equal(t, 0, d.Models.Slots(), "the asset keeps the server's own slot count")
 }

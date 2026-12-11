@@ -125,8 +125,9 @@ func (l *ListenDefaults) MaxBatch() int {
 
 // ScaleDefaults holds the kdeps run scale-to-zero defaults.
 type ScaleDefaults struct {
-	Idle         string `yaml:"idle"`
-	StartTimeout string `yaml:"start_timeout"`
+	Idle              string `yaml:"idle"`
+	StartTimeout      string `yaml:"start_timeout"`
+	FirstStartTimeout string `yaml:"first_start_timeout"`
 }
 
 // ChatExecutorDefaults holds default values for LLM chat execution.
@@ -256,6 +257,12 @@ func (m *ModelDefaults) IdleDuration() time.Duration {
 // 0 = the server's own default.
 func (m *ModelDefaults) Slots() int {
 	return max(m.Parallel, 0)
+}
+
+// FirstStartTimeoutDuration parses how long kdeps run waits for the first
+// worker: it can download and start a local model before it opens its port.
+func (s *ScaleDefaults) FirstStartTimeoutDuration() time.Duration {
+	return parseDurationOrDefault(s.FirstStartTimeout, 30*time.Minute) //nolint:mnd // fallback
 }
 
 // StartTimeoutDuration parses how long kdeps run waits for a woken worker.

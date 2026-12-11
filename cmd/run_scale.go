@@ -36,6 +36,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -183,10 +184,14 @@ type scaleFront struct {
 	ports        []frontPort
 	idle         time.Duration
 	startTimeout time.Duration
-	stopGrace    time.Duration    // stop to kill: the listener drain time and more
-	stops        *stopHub         // nil: stop the worker with a signal
-	models       string           // the file where idle workers record the model servers they leave up
-	workflow     *domain.Workflow // the routes the front prints a curl command for
+	// firstStart is the start timeout until a worker opens its ports once:
+	// the first start can download and start the model.
+	firstStart time.Duration
+	started    atomic.Bool
+	stopGrace  time.Duration    // stop to kill: the listener drain time and more
+	stops      *stopHub         // nil: stop the worker with a signal
+	models     string           // the file where idle workers record the model servers they leave up
+	workflow   *domain.Workflow // the routes the front prints a curl command for
 
 	mu     sync.Mutex
 	worker *scaleWorker
@@ -226,6 +231,7 @@ func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath s
 		ports:        ports,
 		idle:         idle,
 		startTimeout: defaults.Scale.StartTimeoutDuration(),
+		firstStart:   defaults.Scale.FirstStartTimeoutDuration(),
 		stopGrace:    defaults.Listen.DrainDuration() + scaleStopGrace,
 		workflow:     workflow,
 	}
@@ -440,8 +446,12 @@ func (f *scaleFront) boot(w *scaleWorker) {
 		}
 		f.mu.Unlock()
 	}()
+	timeout := f.startTimeout
+	if !f.started.Load() && f.firstStart > timeout {
+		timeout = f.firstStart
+	}
 	for _, addr := range w.addrs {
-		if waitErr := waitForPort(f.ctx, addr, f.startTimeout, w.done); waitErr != nil {
+		if waitErr := waitForPort(f.ctx, addr, timeout, w.done); waitErr != nil {
 			f.signalWorker(w, false)
 			f.fail(w, waitErr)
 			return
@@ -450,6 +460,7 @@ func (f *scaleFront) boot(w *scaleWorker) {
 		proxy.FlushInterval = -1 // stream each write (SSE, chunked replies)
 		w.proxies = append(w.proxies, proxy)
 	}
+	f.started.Store(true)
 	fmt.Fprintf(os.Stdout, "  ✓ The workflow started in %s\n", time.Since(start).Round(time.Millisecond))
 	close(w.ready)
 }

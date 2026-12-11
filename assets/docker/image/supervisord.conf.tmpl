@@ -27,7 +27,9 @@ command=/usr/local/bin/kdeps run /app/workflow.yaml
 {{- end }}
 autostart=true
 autorestart=true
-startretries=3
+; One retry: a configuration error (no token, no key) fails each start the
+; same way, and each start adds seconds before the container stops.
+startretries=1
 ; docker logs shows the kdeps output: Ready, the Try it command and errors.
 stdout_logfile=/dev/stdout
 stdout_logfile_maxbytes=0
