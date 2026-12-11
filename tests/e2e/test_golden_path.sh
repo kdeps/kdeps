@@ -23,6 +23,7 @@ gp_cleanup() {
         kill "$GP_PID" 2>/dev/null || true
         wait "$GP_PID" 2>/dev/null || true
     fi
+    docker rm -f kdeps-golden-path >/dev/null 2>&1 || true
     rm -rf "$GP_DIR"
 }
 trap gp_cleanup EXIT
@@ -102,6 +103,7 @@ gp_run() {
     GP_PID=""
 
     gp_deploy_binary
+    gp_deploy_docker
 }
 
 # gp_host_arch prints the prepackage --arch value for this machine (GOOS-GOARCH).
@@ -175,6 +177,80 @@ gp_deploy_binary() {
     kill "$GP_PID" 2>/dev/null
     wait "$GP_PID" 2>/dev/null
     GP_PID=""
+}
+
+# Deploy as a Docker image: build it from the package, then run the printed
+# docker run command. Needs a Docker daemon (the Linux CI runner has one).
+GP_CTR=kdeps-golden-path
+gp_deploy_docker() {
+    local out cmd status body code url data
+    if ! docker info >/dev/null 2>&1; then
+        test_skipped "golden path deploy - Docker image (no Docker daemon)"
+        return 0
+    fi
+    [ -f "$GP_DIR/dist/my-agent-1.0.0.kdeps" ] || return 0
+    # A new user has no global components: the E2E test components add OS packages.
+    if ! out=$(env -u KDEPS_COMPONENT_DIR "$KDEPS_BIN" bundle build "$GP_DIR/dist/my-agent-1.0.0.kdeps" \
+        </dev/null 2>&1); then
+        test_failed "golden path deploy - kdeps bundle build" "$(tail -8 <<<"$out")"
+        return 0
+    fi
+    cmd=$(grep -E '^  docker run ' <<<"$out" | head -1 | sed 's/^  //')
+    if [ "$cmd" = "docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN my-agent:1.0.0" ] &&
+        grep -qF "$cmd" README.md; then
+        test_passed "golden path deploy - bundle build prints the README docker run command"
+    else
+        test_failed "golden path deploy - bundle build prints the README docker run command" "printed: ${cmd:-none}"
+        cmd="docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN my-agent:1.0.0"
+    fi
+
+    # No token: kdeps does not start. The container stops with exit 1, and
+    # docker logs names the variable to set.
+    docker rm -f "$GP_CTR" >/dev/null 2>&1
+    (unset KDEPS_API_AUTH_TOKEN; docker run -d --name "$GP_CTR" -p 16395:16395 my-agent:1.0.0 >/dev/null)
+    status=""
+    for _ in $(seq 1 60); do
+        status=$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' "$GP_CTR" 2>/dev/null)
+        [ "${status%% *}" = "exited" ] && break
+        sleep 1
+    done
+    out=$(docker logs "$GP_CTR" 2>&1)
+    if [ "$status" = "exited 1" ] && grep -q "export KDEPS_API_AUTH_TOKEN" <<<"$out"; then
+        test_passed "golden path deploy - no token: the container exits 1 and docker logs names the token"
+    else
+        test_failed "golden path deploy - no token: the container exits 1 and docker logs names the token" \
+            "status ${status:-none}: $(tail -5 <<<"$out")"
+    fi
+    docker rm -f "$GP_CTR" >/dev/null 2>&1
+
+    # The printed command, with a token: the Try it command in docker logs answers.
+    (export KDEPS_API_AUTH_TOKEN=deploy-token; eval "${cmd/docker run/docker run -d --name $GP_CTR}" >/dev/null)
+    for _ in $(seq 1 90); do
+        docker logs "$GP_CTR" 2>&1 | grep -q "Server ready" && break
+        sleep 1
+    done
+    out=$(docker logs "$GP_CTR" 2>&1)
+    url=$(grep -oE 'curl -X POST http://[^ ]+' <<<"$out" | head -1 | sed 's/^curl -X POST //')
+    data=$(grep -oE "\-d '[^']*'" <<<"$out" | head -1 | sed "s/^-d '//; s/'\$//")
+    body=$(curl -s -w '\n%{http_code}' -X POST "${url:-http://127.0.0.1:16395/api/v1/chat}" \
+        -H "Authorization: Bearer deploy-token" \
+        -H "Content-Type: application/json" -d "${data:-{\}}" --max-time 60)
+    code=$(tail -1 <<<"$body")
+    if [ -n "$url" ] && [ "$code" = "200" ] && grep -q '"answer":"' <<<"$body"; then
+        test_passed "golden path deploy - the container answers the Try it command in docker logs"
+    else
+        test_failed "golden path deploy - the container answers the Try it command in docker logs" \
+            "url ${url:-none}: HTTP $code $(head -c 200 <<<"$body") | $(tail -5 <<<"$out")"
+    fi
+    docker stop "$GP_CTR" >/dev/null 2>&1
+    status=$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' "$GP_CTR" 2>/dev/null)
+    if [ "$status" = "exited 0" ]; then
+        test_passed "golden path deploy - docker stop stops the container with exit 0"
+    else
+        test_failed "golden path deploy - docker stop stops the container with exit 0" "status ${status:-none}"
+    fi
+    docker rm -f "$GP_CTR" >/dev/null 2>&1
+    docker rmi my-agent:1.0.0 >/dev/null 2>&1
 }
 
 # Without --dev, a failed request answers 500 with a requestID only. The run

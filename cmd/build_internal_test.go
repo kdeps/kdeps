@@ -497,3 +497,30 @@ func TestCreatePrepackagedBinariesForDocker_CreateTempError(t *testing.T) {
 	defer cleanup()
 	assert.Empty(t, binaries)
 }
+
+// The printed docker run passes the token to a workflow with an apiServer:
+// without it, kdeps in the container does not start.
+func TestPerformDockerBuild_RunWithPassesTheToken(t *testing.T) {
+	orig := dockerBuildImageFunc
+	t.Cleanup(func() { dockerBuildImageFunc = orig })
+	dockerBuildImageFunc = func(_ context.Context, _ *docker.Builder, _ *domain.Workflow, _ string, _ bool) (string, error) {
+		return "my-agent:1.0.0", nil
+	}
+	builder := &docker.Builder{BaseOS: "alpine"}
+	for name, tc := range map[string]struct {
+		settings domain.WorkflowSettings
+		want     string
+	}{
+		"apiServer": {
+			domain.WorkflowSettings{APIServer: &domain.APIServerConfig{PortNum: 16395}},
+			"  docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN my-agent:1.0.0\n",
+		},
+		"no apiServer": {domain.WorkflowSettings{}, "  docker run -p 16395:16395 my-agent:1.0.0\n"},
+	} {
+		wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "my-agent"}, Settings: tc.settings}
+		out := captureStdout(t, func() {
+			require.NoError(t, performDockerBuild(t.Context(), builder, wf, "/tmp/pkg", &BuildFlags{}))
+		})
+		assert.Contains(t, out, "Run with:\n"+tc.want, name)
+	}
+}
