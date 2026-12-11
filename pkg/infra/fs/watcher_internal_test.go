@@ -166,13 +166,15 @@ func TestWatcher_HandleEvent_Debounces(t *testing.T) {
 	var calls atomic.Int32
 	w := &Watcher{callbacks: map[string][]func(){dir: {func() { calls.Add(1) }}}}
 	file := filepath.Join(dir, "response.yaml")
+	// The events of one save come some milliseconds apart, not at once.
 	for _, op := range []fsnotify.Op{fsnotify.Create, fsnotify.Write, fsnotify.Chmod, fsnotify.Rename} {
 		w.handleEvent(fsnotify.Event{Name: file, Op: op})
+		time.Sleep(20 * time.Millisecond)
 	}
 	w.handleEvent(fsnotify.Event{Name: filepath.Join(t.TempDir(), "other.yaml"), Op: fsnotify.Write})
 	assert.Eventually(t, func() bool { return calls.Load() == 1 }, time.Second, 10*time.Millisecond)
-	time.Sleep(3 * watchDebounce)
-	assert.Equal(t, int32(1), calls.Load())
+	time.Sleep(300 * time.Millisecond)
+	assert.Equal(t, int32(1), calls.Load(), "one save runs the callbacks once")
 
 	// A later save runs them again.
 	w.handleEvent(fsnotify.Event{Name: file, Op: fsnotify.Write})
