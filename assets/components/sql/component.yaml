@@ -36,8 +36,9 @@ interface:
       type: integer
       default: 0
       description: SELECT rows to return at most (default KDEPS_SQL_MAX_ROWS, else 1000)
-  # The tool returns the value itself: a row, {rowsAffected, data, columns}, a
-  # JSON or CSV string, a DML summary, or a transaction's list of results.
+  # The tool returns the value itself: {rowsAffected, data, columns} for every
+  # SELECT (also 0 or 1 row), a JSON or CSV string, a DML summary, or a
+  # transaction's list of results.
   output: "{{ fromJSON(output('sqlOperation').body) }}"
 resources:
   # One call to the kdeps API's sql_ops tool: the component holds no SQL code

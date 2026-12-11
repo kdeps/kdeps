@@ -1,4 +1,4 @@
-version: 1.0.4
+version: 1.0.5
 kdeps: ">=3.10.0"
 # kdeps installs these with this component: its schema and the kdeps
 # API tool it calls (array/object inputs)

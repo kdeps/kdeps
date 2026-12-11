@@ -75,8 +75,9 @@ func TestSQLComponent_SQLite(t *testing.T) {
 	assert.EqualValues(t, 4, count[0].(map[string]interface{})["n"])
 
 	one, ok := run("    query: \"SELECT name FROM users WHERE status = $1 AND id = $2\"\n    params: [active, 1]\n").(map[string]interface{})
-	require.True(t, ok, "one row is the row itself")
-	assert.Equal(t, "ann", one["name"])
+	require.True(t, ok, "one row comes back in the envelope")
+	assert.EqualValues(t, 1, one["rowsAffected"])
+	assert.Equal(t, "ann", one["data"].([]interface{})[0].(map[string]interface{})["name"])
 
 	many, ok := run("    query: \"SELECT id, name FROM users WHERE status = 'active' ORDER BY id\"\n    maxRows: 2\n").(map[string]interface{})
 	require.True(t, ok)
@@ -90,7 +91,8 @@ func TestSQLComponent_SQLite(t *testing.T) {
 
 	mem, err := runComponentValue(t, "sql", "    connectionName: mem\n    query: \"SELECT 1 AS one\"\n")
 	require.NoError(t, err)
-	assert.EqualValues(t, 1, mem.(map[string]interface{})["one"], "file: URIs are SQLite URIs, not file names")
+	memRows := mem.(map[string]interface{})["data"].([]interface{})
+	assert.EqualValues(t, 1, memRows[0].(map[string]interface{})["one"], "file: URIs are SQLite URIs, not file names")
 
 	_, err = call("    query: \"SELECT * FROM missing\"\n")
 	require.ErrorContains(t, err, "query execution failed")

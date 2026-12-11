@@ -221,7 +221,7 @@ func TestSQLOps_SQLiteQuery(t *testing.T) {
 			"query":          "SELECT id, name FROM people WHERE id = $1",
 			"params":         []any{float64(1)},
 		})
-		require.Equal(t, map[string]any{"id": float64(1), "name": "Ann"}, v)
+		require.Equal(t, map[string]any{"id": float64(1), "name": "Ann"}, sqlFirstRow(t, v))
 	})
 
 	t.Run("several rows", func(t *testing.T) {
@@ -271,7 +271,7 @@ func TestSQLOps_SQLiteQuery(t *testing.T) {
 			"query":          "SELECT name FROM people WHERE id = ?",
 			"params":         []any{"2"},
 		})
-		require.Equal(t, "Bob", v.(map[string]any)["name"])
+		require.Equal(t, "Bob", sqlFirstRow(t, v)["name"])
 	})
 
 	t.Run("params as a json string", func(t *testing.T) {
@@ -280,7 +280,7 @@ func TestSQLOps_SQLiteQuery(t *testing.T) {
 			"query":          "SELECT name FROM people WHERE id = ?",
 			"params":         `["3"]`,
 		})
-		require.Equal(t, "Cy", v.(map[string]any)["name"])
+		require.Equal(t, "Cy", sqlFirstRow(t, v)["name"])
 	})
 }
 
@@ -357,7 +357,7 @@ func TestSQLOps_TransactionRollsBack(t *testing.T) {
 		"connectionName": "main",
 		"query":          "SELECT COUNT(*) AS n FROM people WHERE name = 'Hal'",
 	})
-	require.Equal(t, float64(0), v.(map[string]any)["n"])
+	require.Equal(t, float64(0), sqlFirstRow(t, v)["n"])
 }
 
 func TestSQLOps_ParamsBatch(t *testing.T) {
@@ -383,7 +383,7 @@ func TestSQLOps_ParamsBatch(t *testing.T) {
 		"connectionName": "main",
 		"query":          "SELECT COUNT(*) AS n FROM people WHERE name IN ('Eve', 'Fay')",
 	})
-	require.Equal(t, float64(2), v.(map[string]any)["n"])
+	require.Equal(t, float64(2), sqlFirstRow(t, v)["n"])
 }
 
 func TestSQLOps_Errors(t *testing.T) {
@@ -434,7 +434,7 @@ func TestSQLOps_JSONDecodesNumbersAndNil(t *testing.T) {
 		"connectionName": "main",
 		"query":          "SELECT age, NULL AS note FROM people WHERE id = 1",
 	})
-	require.Equal(t, map[string]any{"age": float64(31), "note": nil}, v)
+	require.Equal(t, map[string]any{"age": float64(31), "note": nil}, sqlFirstRow(t, v))
 }
 
 func TestSQLWaitAndLimit(t *testing.T) {
@@ -460,4 +460,19 @@ func mustParams(t *testing.T, raw string) []any {
 	params, err := sqlParams(raw)
 	require.NoError(t, err)
 	return params
+}
+
+// sqlFirstRow is the first row of a SELECT envelope. One row comes back in
+// the envelope too, never as a bare row.
+func sqlFirstRow(t *testing.T, v any) map[string]any {
+	t.Helper()
+	env, ok := v.(map[string]any)
+	require.True(t, ok, "envelope: %v", v)
+	require.Equal(t, float64(1), env["rowsAffected"])
+	data, ok := env["data"].([]any)
+	require.True(t, ok, "data: %v", env["data"])
+	require.Len(t, data, 1)
+	row, ok := data[0].(map[string]any)
+	require.True(t, ok)
+	return row
 }

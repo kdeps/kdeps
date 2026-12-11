@@ -307,8 +307,8 @@ func sqlPlain(v any) any {
 	}
 }
 
-// sqlShape renders rows as a local row, the rows envelope, JSON text or CSV
-// text.
+// sqlShape renders rows as the rows envelope, JSON text or CSV text. The
+// envelope has the same shape for 0, 1 or many rows.
 func sqlShape(rows []map[string]any, format string) any {
 	switch strings.ToLower(strings.TrimSpace(format)) {
 	case "json":
@@ -316,9 +316,6 @@ func sqlShape(rows []map[string]any, format string) any {
 		return string(out)
 	case "csv":
 		return sqlCSV(rows)
-	}
-	if len(rows) == 1 {
-		return rows[0]
 	}
 	columns := []string{}
 	if len(rows) > 0 {
