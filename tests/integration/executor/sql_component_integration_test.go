@@ -97,5 +97,5 @@ func TestSQLComponent_SQLite(t *testing.T) {
 	_, err = call("    query: \"SELECT * FROM missing\"\n")
 	require.ErrorContains(t, err, "query execution failed")
 	_, err = runComponentValue(t, "sql", "    connectionName: nope\n    query: SELECT 1\n")
-	require.ErrorContains(t, err, "sql connection 'nope' not found")
+	require.ErrorContains(t, err, "sql connection 'nope' is not set: export KDEPS_SQL_CONNECTIONS_NOPE_CONNECTION")
 }
