@@ -172,11 +172,11 @@ func TestPackageWorkflowWithFlags_ComposeWarn_To100(t *testing.T) {
 // Every next step that kdeps bundle package prints must name a real command.
 func TestPackageNextSteps_NameRealCommands(t *testing.T) {
 	root := NewRootCmd()
-	for name, print := range map[string]func(string){
+	for name, printFn := range map[string]func(string){
 		"workflow": printWorkflowPackageSuccess,
 		"agency":   printAgencyPackageSuccess,
 	} {
-		out := captureStdout(t, func() { print("a-1.0.0.kdeps") })
+		out := captureStdout(t, func() { printFn("a-1.0.0.kdeps") })
 		assert.Contains(t, out, "kdeps bundle build a-1.0.0.kdeps", name)
 		assert.NotContains(t, out, "  kdeps build ", name)
 		_, steps, found := strings.Cut(out, "Next steps:\n")
