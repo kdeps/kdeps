@@ -567,3 +567,24 @@ func TestListen_WhatsAppTemplate(t *testing.T) {
 	assert.Contains(t, sent[0], `"to":"15551234"`)
 	assert.Contains(t, sent[0], `"body":"pong"`)
 }
+
+// TestListen_WhatsAppMissingValues starts the shipped whatsapp_webhook
+// listener with no credentials: one start names both missing values, and
+// Ready does not run.
+func TestListen_WhatsAppMissingValues(t *testing.T) {
+	t.Setenv("KDEPS_DATA_DIR", t.TempDir())
+	_, file, _, _ := runtime.Caller(0)
+	t.Setenv("KDEPS_ASSETS_SRC", filepath.Join(filepath.Dir(file), "..", "..", "..", "assets"))
+	t.Setenv("WHATSAPP_VERIFY_TOKEN", "")
+	t.Setenv("WHATSAPP_APP_SECRET", "")
+	ready := false
+	err := listen.Run(t.Context(), []domain.ListenSpec{{Listener: "whatsapp_webhook"}}, listen.Options{
+		ProjectDir: t.TempDir(),
+		Out:        io.Discard,
+		Ready:      func() { ready = true },
+		Exec:       func(context.Context, string, listen.Event) (any, error) { return nil, nil },
+	})
+	require.ErrorContains(t, err, "WHATSAPP_VERIFY_TOKEN")
+	require.ErrorContains(t, err, "WHATSAPP_APP_SECRET")
+	assert.False(t, ready)
+}

@@ -82,11 +82,15 @@ func TestStartListenRunner_ErrorAndSignal(t *testing.T) {
 	notifySignalsFunc = func(chan<- os.Signal, ...os.Signal) {}
 	eng := executor.NewEngine(context.Background(), nil)
 
-	stubListenRun(t, func(context.Context, []domain.ListenSpec, listen.Options) error { return errors.New("no pipe") })
+	stubListenRun(t, func(_ context.Context, _ []domain.ListenSpec, opts listen.Options) error {
+		assert.NotNil(t, opts.Ready, "Ready prints only after the listeners are set up")
+		return errors.New("no pipe")
+	})
 	require.ErrorContains(t, startListenRunner(eng, listenWorkflow(), "workflow.yaml", false), "no pipe")
 
 	injectSignalNotify(t)
-	stubListenRun(t, func(ctx context.Context, _ []domain.ListenSpec, _ listen.Options) error {
+	stubListenRun(t, func(ctx context.Context, _ []domain.ListenSpec, opts listen.Options) error {
+		opts.Ready()
 		<-ctx.Done()
 		return nil
 	})

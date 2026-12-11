@@ -27,6 +27,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -71,6 +72,9 @@ type Options struct {
 	// ends. The listeners take no new event in that time. After it, kdeps
 	// cancels the runs that are left. 0: cancel them at once.
 	Drain time.Duration
+	// Ready, when set, runs once every listener is set up, before the first
+	// event. A listener with a missing value stops Run before Ready.
+	Ready func()
 
 	// Set by Run: runs use runCtx, which outlives ctx by Drain. sourcesDone
 	// closes when every source stopped; keyed queues then empty and stop.
@@ -142,12 +146,15 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 	}
 	defer closeStores()
 	useRunStore(ctx, runStore, &opts, hub)
+	srcs, emits, err := setupAll(specs, resolved, hub, store, opts)
+	if err != nil {
+		return err
+	}
+	if opts.Ready != nil {
+		opts.Ready()
+	}
 	for i, spec := range specs {
-		id := ID(spec, i)
-		src, emit, setupErr := setupListener(spec, resolved[i], id, hub, store, opts)
-		if setupErr != nil {
-			return setupErr
-		}
+		id, src, emit := ID(spec, i), srcs[i], emits[i]
 		if opts.approvals != nil {
 			opts.approvals.register(id, emit)
 		}
@@ -213,6 +220,23 @@ func openStores(
 			_ = runStore.Close()
 		}
 	}, nil
+}
+
+// setupAll sets up every listener before any starts, so one start reports
+// every setup error.
+func setupAll(
+	specs, resolved []domain.ListenSpec,
+	hub *webhookHub,
+	store *idempotency.Store,
+	opts Options,
+) ([]source, []emitFunc, error) {
+	srcs := make([]source, len(specs))
+	emits := make([]emitFunc, len(specs))
+	errs := make([]error, len(specs))
+	for i, spec := range specs {
+		srcs[i], emits[i], errs[i] = setupListener(spec, resolved[i], ID(spec, i), hub, store, opts)
+	}
+	return srcs, emits, errors.Join(errs...)
 }
 
 // setupListener builds the source and the dispatcher of one listener. With

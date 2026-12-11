@@ -132,6 +132,25 @@ func TestRun_StartErrors(t *testing.T) {
 	}
 }
 
+func TestRun_SetupErrorsTogetherAndReady(t *testing.T) {
+	_, rec, _, opts := setup(t)
+	opts.Exec = rec.exec
+	calls := 0
+	opts.Ready = func() { calls++ }
+	err := Run(t.Context(), []domain.ListenSpec{
+		{Key: "{{", File: &domain.ListenFileSpec{Path: "x"}},
+		{ID: "p", Poll: &domain.ListenPollSpec{Tool: "t", Every: "10ms"}},
+	}, opts)
+	require.ErrorContains(t, err, "key")
+	require.ErrorContains(t, err, "every")
+	assert.Zero(t, calls, "no Ready after a setup error")
+
+	ctx, cancel := context.WithCancel(t.Context())
+	opts.Ready = func() { calls++; cancel() }
+	require.NoError(t, Run(ctx, []domain.ListenSpec{{File: &domain.ListenFileSpec{Path: "x"}}}, opts))
+	assert.Equal(t, 1, calls)
+}
+
 func TestID(t *testing.T) {
 	assert.Equal(t, "listen-2", ID(domain.ListenSpec{}, 2))
 	assert.Equal(t, "inbox", ID(domain.ListenSpec{ID: "inbox"}, 2))

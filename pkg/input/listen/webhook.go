@@ -229,9 +229,11 @@ func newWebhookSource(
 		s.addr = DefaultWebhookAddr
 	}
 	s.addr = boundWebhookAddr(s.addr)
+	// Missing values are reported together, so one start names all of them.
+	var missing []error
 	env, ok := (&api.HTTPToolSpec{Env: spec.Env}).ResolveEnv()
 	if len(spec.Env) > 0 && !ok {
-		return nil, fmt.Errorf("listen %s: webhook.env: %s", id, envHelp(spec.Env))
+		missing = append(missing, fmt.Errorf("listen %s: webhook.env: %s", id, envHelp(spec.Env)))
 	}
 	s.env = env
 	var err error
@@ -247,8 +249,11 @@ func newWebhookSource(
 	}
 	if spec.Verify != nil {
 		if s.verify, err = newVerifier(id, spec.Verify); err != nil {
-			return nil, err
+			missing = append(missing, err)
 		}
+	}
+	if len(missing) > 0 {
+		return nil, errors.Join(missing...)
 	}
 	if s.verify == nil && opts.Logger != nil {
 		opts.Logger.Warn("listen: webhook has no verify: block, so any request that reaches it can start a run",
