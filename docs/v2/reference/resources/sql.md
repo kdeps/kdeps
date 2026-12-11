@@ -67,8 +67,7 @@ Write placeholders the way you know them - `$1`, `?`, `@p1` or `:1` - and pass t
 
 | Statement | Result |
 |---|---|
-| `SELECT` returning one row | That row: `{column: value}` |
-| `SELECT` returning 0 or several rows | `{rowsAffected: n, data: [rows], columns: [sorted names]}` |
+| `SELECT` | `{rowsAffected: n, data: [rows], columns: [sorted names]}`, also for 0 or 1 row. Read one row as `get('x').data[0]`. |
 | `SELECT` with `format: json` | The rows as a JSON string |
 | `SELECT` with `format: csv` | CSV text, header first (columns sorted) |
 | `INSERT` / `UPDATE` / `DELETE` | `{rowsAffected, lastInsertID, success: true}` |
