@@ -19,6 +19,8 @@
 package cmd
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -148,4 +150,30 @@ func TestEnsureLLMBackendStep_OverrideURLStartsNoLocalModel(t *testing.T) {
 		Resources: []*domain.Resource{{ActionID: "c", Chat: &domain.ChatConfig{Model: "llama3.2:1b"}}},
 	}
 	require.NoError(t, ensureLLMBackendStep(wf))
+}
+
+// Step 4 starts each local model before the server is ready, and reports a
+// model that did not start without failing the run.
+func TestWarmupLlamafiles_StartsEachModel(t *testing.T) {
+	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
+	orig := warmLocalModelFunc
+	t.Cleanup(func() { warmLocalModelFunc = orig })
+	var started []string
+	warmLocalModelFunc = func(_ context.Context, model string) error {
+		started = append(started, model)
+		if model == "broken.llamafile" {
+			return errors.New("no python3")
+		}
+		return nil
+	}
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		{Chat: &domain.ChatConfig{Model: "pybot"}},
+		{Chat: &domain.ChatConfig{Model: "broken.llamafile"}},
+		{Chat: &domain.ChatConfig{Backend: "openrouter", Model: "x/y:free"}},
+	}}
+	out := captureStdout(t, func() { warmupLlamafiles(wf) })
+	assert.Equal(t, []string{"pybot", "broken.llamafile"}, started)
+	assert.Contains(t, out, "Starting pybot (the first start downloads it)...")
+	assert.Contains(t, out, "✓ pybot is running")
+	assert.Contains(t, out, "broken.llamafile did not start: no python3. The first chat request tries again.")
 }

@@ -20,6 +20,7 @@ package llm
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"sync/atomic"
@@ -96,6 +97,21 @@ func (m *ModelManager) EnsureModel(ctx context.Context, config *domain.ChatConfi
 
 	m.downloadModelIfOnline(ctx, backend, config.Model)
 	m.serveBackendModel(ctx, backend, config.Model, host, port)
+	return nil
+}
+
+// WarmModel downloads and starts the local server of a file-backend model,
+// so the first chat request does not wait for it. A later chat request in
+// the same process reuses the running server.
+func WarmModel(ctx context.Context, model string) error {
+	kdeps_debug.Log("enter: WarmModel")
+	config := &domain.ChatConfig{Model: model, Backend: BackendFile}
+	if err := NewModelManagerFromService(NewModelService(ctx, nil)).EnsureModel(ctx, config); err != nil {
+		return err
+	}
+	if config.BaseURL == "" {
+		return errors.New("the local model server did not start")
+	}
 	return nil
 }
 

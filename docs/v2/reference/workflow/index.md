@@ -17,7 +17,7 @@ A `chat` with `loop:` in this file is an agent. To run several workflows as one 
 
 ---
 
-If the workflow has no `chat:` resource, kdeps does not download a model or start an LLM server. `/health` binds immediately. Models download on the first chat request.
+If the workflow has no `chat:` resource, kdeps does not download a model or start an LLM server. `/health` binds immediately. If it has one, `kdeps run` downloads and starts each local model before the server is ready, so the first chat request gets a fast reply.
 
 ## How it works
 
