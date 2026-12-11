@@ -51,14 +51,28 @@ apiResponse:
     issues: "{{ output('issues') }}"
 YAML
 
+# validate_with DIR VAR=value...: kdeps validate in DIR with only these values set.
+validate_with() {
+    local d=$1
+    shift
+    (cd "$GH_DIR/$d" && env HOME="$GH_DIR/home" USERPROFILE="$(to_native_path "$GH_DIR/home")" \
+        KDEPS_VAULT_PASSWORD="" "$@" "$KDEPS_BIN" validate workflow.yaml 2>&1)
+}
+
 ghrun() {
     (cd "$GH_DIR/proj" && HOME="$GH_DIR/home" USERPROFILE="$(to_native_path "$GH_DIR/home")" \
         GITHUB_TOKEN="" GH_TOKEN="" KDEPS_VAULT_PASSWORD="" "$KDEPS_BIN" "$@")
 }
 
 OUT=$(ghrun validate workflow.yaml 2>&1)
+if [ $? -ne 0 ] && output_grep "missing runtime configuration" "$OUT" && output_grep "GITHUB_TOKEN" "$OUT"; then
+    test_passed "github connector - validate without credentials fails and names GITHUB_TOKEN"
+else
+    test_failed "github connector - validate without credentials" "$OUT"
+fi
+OUT=$(validate_with proj GITHUB_TOKEN=t)
 if [ $? -eq 0 ]; then
-    test_passed "github connector - a workflow with github_get and github_post validates"
+    test_passed "github connector - a workflow with github_get and github_post validates when the credentials are set"
 else
     test_failed "github connector - validate" "$OUT"
 fi
@@ -110,8 +124,14 @@ slackrun() {
 }
 
 OUT=$(slackrun validate workflow.yaml 2>&1)
+if [ $? -ne 0 ] && output_grep "missing runtime configuration" "$OUT" && output_grep "SLACK_BOT_TOKEN" "$OUT"; then
+    test_passed "slack connector - validate without credentials fails and names SLACK_BOT_TOKEN"
+else
+    test_failed "slack connector - validate without credentials" "$OUT"
+fi
+OUT=$(validate_with slack SLACK_BOT_TOKEN=t)
 if [ $? -eq 0 ]; then
-    test_passed "slack connector - a workflow with slack_get and slack_post validates"
+    test_passed "slack connector - a workflow with slack_get and slack_post validates when the credentials are set"
 else
     test_failed "slack connector - validate" "$OUT"
 fi
@@ -174,8 +194,14 @@ notionrun() {
 }
 
 OUT=$(notionrun validate workflow.yaml 2>&1)
+if [ $? -ne 0 ] && output_grep "missing runtime configuration" "$OUT" && output_grep "NOTION_TOKEN" "$OUT"; then
+    test_passed "notion connector - validate without credentials fails and names NOTION_TOKEN"
+else
+    test_failed "notion connector - validate without credentials" "$OUT"
+fi
+OUT=$(validate_with notion NOTION_TOKEN=t)
 if [ $? -eq 0 ]; then
-    test_passed "notion connector - a workflow with notion_post, notion_get and notion_patch validates"
+    test_passed "notion connector - a workflow with notion_post, notion_get and notion_patch validates when the credentials are set"
 else
     test_failed "notion connector - validate" "$OUT"
 fi
@@ -242,8 +268,14 @@ batchrun() {
 }
 
 OUT=$(batchrun validate workflow.yaml 2>&1)
+if [ $? -ne 0 ] && output_grep "missing runtime configuration" "$OUT" && output_grep "STRIPE_SECRET_KEY" "$OUT"; then
+    test_passed "airtable, stripe and jira connectors - validate without credentials fails and names STRIPE_SECRET_KEY"
+else
+    test_failed "airtable, stripe and jira connectors - validate without credentials" "$OUT"
+fi
+OUT=$(validate_with batch AIRTABLE_TOKEN=t STRIPE_SECRET_KEY=t JIRA_URL=https://example.atlassian.net JIRA_EMAIL=a@example.com JIRA_API_TOKEN=t)
 if [ $? -eq 0 ]; then
-    test_passed "airtable, stripe and jira connectors - a workflow with all three validates"
+    test_passed "airtable, stripe and jira connectors - a workflow with all three validates when the credentials are set"
 else
     test_failed "airtable, stripe and jira connectors - validate" "$OUT"
 fi

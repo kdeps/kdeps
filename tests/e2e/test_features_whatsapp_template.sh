@@ -41,7 +41,8 @@ trap 'for p in $WA_PIDS; do kill "$p" 2>/dev/null; done; rm -rf "$WA_DIR"' EXIT
 cd "$WA_DIR" || exit 1
 
 if "$KDEPS_BIN" new bot --template whatsapp-bot >/dev/null 2>&1 && grep -q "listener: whatsapp_webhook" bot/workflow.yaml \
-    && grep -q "name: whatsapp_post" bot/resources/reply.yaml && "$KDEPS_BIN" validate bot/workflow.yaml >/dev/null 2>&1; then
+    && grep -q "name: whatsapp_post" bot/resources/reply.yaml \
+    && WHATSAPP_ACCESS_TOKEN=t WHATSAPP_PHONE_NUMBER_ID=123 "$KDEPS_BIN" validate bot/workflow.yaml >/dev/null 2>&1; then
     test_passed "whatsapp-bot template - kdeps new generates a valid listener workflow"
 else
     test_failed "whatsapp-bot template - generate" "$(ls -R bot 2>&1)"
