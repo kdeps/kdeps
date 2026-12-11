@@ -72,13 +72,15 @@ func (s *Server) enableHotReloadIfDev(devMode bool) {
 	}
 }
 
-func (s *Server) setupCoreMiddleware() {
+// setupCoreMiddleware wires the base middleware. Under --dev an error
+// response carries its cause, as with DEBUG=1.
+func (s *Server) setupCoreMiddleware(devMode bool) {
 	s.Router.Use(SecurityHeadersMiddleware(true))
 	if serverHasWorkflow(s) {
 		registerTrustedProxiesMiddleware(s.Router, s.Workflow.Settings)
 	}
 	s.Router.Use(RequestIDMiddleware())
-	s.Router.Use(DebugModeMiddleware())
+	s.Router.Use(DebugModeMiddleware(devMode))
 	s.Router.Use(SessionMiddleware())
 }
 

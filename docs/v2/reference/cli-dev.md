@@ -19,7 +19,7 @@ kdeps run [workflow.yaml | directory | package.kdeps] [flags]
 
 | Flag | Description | Default |
 |---|---|---|
-| `--dev` | Enable hot reload mode | `false` |
+| `--dev` | Reload on each save. A failed request answers with its cause, not only `Internal server error`. | `false` |
 | `--port` | API server port number | From workflow config |
 | `--debug` | Enable debug logging | `false` |
 | `--interactive` | Open an interactive prompt alongside the running workflow | `false` |

@@ -72,7 +72,7 @@ kdeps validate workflow.yaml
 # 3. Run the workflow's tests in-process
 kdeps test .
 
-# 4. Run locally with hot reload
+# 4. Run locally with hot reload (an error response names its cause)
 kdeps run workflow.yaml --dev
 
 # 5. Package for deployment

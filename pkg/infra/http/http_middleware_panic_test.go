@@ -77,7 +77,7 @@ func TestErrorHandlerMiddleware(t *testing.T) {
 func TestDebugModeMiddleware(t *testing.T) {
 	t.Run("debug mode from env true", func(t *testing.T) {
 		t.Setenv("DEBUG", "true")
-		middleware := http.DebugModeMiddleware()
+		middleware := http.DebugModeMiddleware(false)
 		handler := middleware(func(_ stdhttp.ResponseWriter, r *stdhttp.Request) {
 			debugMode := http.GetDebugMode(r.Context())
 			assert.True(t, debugMode)
@@ -90,7 +90,7 @@ func TestDebugModeMiddleware(t *testing.T) {
 
 	t.Run("debug mode from env 1", func(t *testing.T) {
 		t.Setenv("DEBUG", "1")
-		middleware := http.DebugModeMiddleware()
+		middleware := http.DebugModeMiddleware(false)
 		handler := middleware(func(_ stdhttp.ResponseWriter, r *stdhttp.Request) {
 			debugMode := http.GetDebugMode(r.Context())
 			assert.True(t, debugMode)
@@ -101,9 +101,17 @@ func TestDebugModeMiddleware(t *testing.T) {
 		handler(w, req)
 	})
 
+	t.Run("dev mode", func(t *testing.T) {
+		t.Setenv("DEBUG", "")
+		handler := http.DebugModeMiddleware(true)(func(_ stdhttp.ResponseWriter, r *stdhttp.Request) {
+			assert.True(t, http.GetDebugMode(r.Context()), "--dev shows the cause of an error")
+		})
+		handler(httptest.NewRecorder(), httptest.NewRequest(stdhttp.MethodGet, "/test", nil))
+	})
+
 	t.Run("debug mode disabled", func(t *testing.T) {
 		t.Setenv("DEBUG", "false")
-		middleware := http.DebugModeMiddleware()
+		middleware := http.DebugModeMiddleware(false)
 		handler := middleware(func(_ stdhttp.ResponseWriter, r *stdhttp.Request) {
 			debugMode := http.GetDebugMode(r.Context())
 			assert.False(t, debugMode)
