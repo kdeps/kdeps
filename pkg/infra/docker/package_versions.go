@@ -51,9 +51,12 @@ func LatestReleaseTagFunc() func(context.Context, string) (string, error) {
 }
 
 // resolvePackageVersions fills empty or "latest" pins with the newest GitHub release.
-// Explicit semver pins are normalized and kept.
+// Explicit semver pins are normalized and kept. Ollama and uv resolve only
+// when the image installs them: an image without them needs no GitHub call
+// (an anonymous call can hit the API rate limit and fail the build).
 func resolvePackageVersions(
 	ctx context.Context,
+	needOllama, needUV bool,
 	pins *domain.PackageVersions,
 ) (*domain.PackageVersions, error) {
 	kdeps_debug.Log("enter: resolvePackageVersions")
@@ -65,13 +68,16 @@ func resolvePackageVersions(
 	if err != nil {
 		return nil, err
 	}
-	ollama, err := resolvePackageVersion(ctx, "ollama", ollamaReleaseRepo, pins.Ollama)
-	if err != nil {
-		return nil, err
+	var ollama, uv string
+	if needOllama {
+		if ollama, err = resolvePackageVersion(ctx, "ollama", ollamaReleaseRepo, pins.Ollama); err != nil {
+			return nil, err
+		}
 	}
-	uv, err := resolvePackageVersion(ctx, "uv", uvReleaseRepo, pins.UV)
-	if err != nil {
-		return nil, err
+	if needUV {
+		if uv, err = resolvePackageVersion(ctx, "uv", uvReleaseRepo, pins.UV); err != nil {
+			return nil, err
+		}
 	}
 
 	return &domain.PackageVersions{
