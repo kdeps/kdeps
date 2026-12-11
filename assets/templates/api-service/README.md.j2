@@ -60,7 +60,8 @@
 ## Deployment
 
 ```bash
-kdeps package .
-kdeps build {{ name }}-{{ version }}.kdeps
-docker run -p {{ port }}:{{ port }} {{ name }}:{{ version }}
+kdeps bundle package .                                   # -> {{ name }}-{{ version }}.kdeps
+kdeps bundle prepackage {{ name }}-{{ version }}.kdeps   # one binary for this machine, no Docker
+kdeps bundle build {{ name }}-{{ version }}.kdeps        # or a Docker image {{ name }}:{{ version }}
+docker run -p {{ port }}:{{ port }} -e KDEPS_API_AUTH_TOKEN {{ name }}:{{ version }}
 ```

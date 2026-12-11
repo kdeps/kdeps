@@ -337,7 +337,7 @@ docker-compose up -d
 
 kdeps uses a simple build process with the official installation script. This gives the smallest possible image and the best compatibility.
 
-kdeps renders the Dockerfile, entrypoint, and supervisord configuration from the `docker/image` asset (`kdeps upgrade docker` refreshes them; `kdeps build --show-dockerfile` prints the result). `kdeps export k8s` renders the `k8s/manifests` asset the same way.
+kdeps renders the Dockerfile, entrypoint, and supervisord configuration from the `docker/image` asset (`kdeps upgrade docker` refreshes them; `kdeps bundle build --show-dockerfile` prints the result). `kdeps export k8s` renders the `k8s/manifests` asset the same way.
 
 ```dockerfile
 # Example of generated Dockerfile logic
@@ -352,7 +352,7 @@ RUN apk upgrade --no-cache && \
 RUN curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/v3.0.0/install.sh | sh -s -- -b /usr/local/bin v3.0.0
 
 # kdeps assets (harness, tool definitions, model registries, ...) from the
-# machine running kdeps build: the binary ships none, so the container needs
+# machine running kdeps bundle build: the binary ships none, so the container needs
 # no download at start
 ENV KDEPS_ASSETS_DIR=/app/.kdeps/assets
 COPY kdeps-assets/ /app/.kdeps/assets/

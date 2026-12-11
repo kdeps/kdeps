@@ -328,3 +328,93 @@ func TestPrepackageIntegration_MagicTrailerConstants(t *testing.T) {
 		"magic should start with KDEPS_PACK",
 	)
 }
+
+// The golden path deploy: kdeps new, kdeps bundle package, then kdeps bundle
+// prepackage. The binary carries the template's own files, so it prints the
+// same "Try it" command as kdeps run in the project folder.
+func TestGoldenPath_DeployBinaryCarriesTheProject(t *testing.T) {
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	require.NoError(t, runRoot(t, "new", "my-agent"))
+	project, err := filepath.Abs("my-agent")
+	require.NoError(t, err)
+
+	// Each kdeps command in the README deployment block is a real command.
+	readme, err := os.ReadFile(filepath.Join(project, "README.md"))
+	require.NoError(t, err)
+	_, deploy, ok := strings.Cut(string(readme), "## Deployment")
+	require.True(t, ok)
+	assert.Contains(t, deploy, "kdeps bundle prepackage my-agent-1.0.0.kdeps")
+	root := cmd.NewRootCmd()
+	var commands int
+	for _, line := range strings.Split(deploy, "\n") {
+		args := strings.Fields(strings.SplitN(line, "#", 2)[0])
+		if len(args) < 2 || args[0] != "kdeps" {
+			continue
+		}
+		commands++
+		found, _, findErr := root.Find(args[1:])
+		require.NoError(t, findErr, line)
+		assert.NotEqual(t, root.Name(), found.Name(), "not a kdeps command: %q", line)
+		assert.NotEqual(t, "bundle", found.Name(), "only the group, not a command: %q", line)
+	}
+	assert.Equal(t, 3, commands)
+	dist := t.TempDir()
+	require.NoError(t, runRoot(t, "bundle", "package", project, "--output", dist))
+	kdepsFile := filepath.Join(dist, "my-agent-1.0.0.kdeps")
+	require.FileExists(t, kdepsFile)
+
+	bin := t.TempDir()
+	require.NoError(t, cmd.PrePackageWithFlags(t.Context(), []string{kdepsFile}, &cmd.PrePackageFlags{
+		Output: bin,
+		Arch:   runtime.GOOS + "-" + runtime.GOARCH,
+	}))
+	entries, err := os.ReadDir(bin)
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	payload, found := cmd.DetectEmbeddedPackage(filepath.Join(bin, entries[0].Name()))
+	require.True(t, found)
+
+	// Every project file is in the binary, byte for byte.
+	files := tarGzFiles(t, payload)
+	out := t.TempDir()
+	for _, rel := range []string{"workflow.yaml", "resources/llm.yaml", "resources/response.yaml"} {
+		want, readErr := os.ReadFile(filepath.Join(project, rel))
+		require.NoError(t, readErr, rel)
+		require.Contains(t, files, rel)
+		assert.Equal(t, string(want), files[rel], rel)
+		require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(out, rel)), 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(out, rel), []byte(files[rel]), 0o600))
+	}
+
+	src, err := cmd.ParseWorkflowFile(filepath.Join(project, "workflow.yaml"))
+	require.NoError(t, err)
+	packed, err := cmd.ParseWorkflowFile(filepath.Join(out, "workflow.yaml"))
+	require.NoError(t, err)
+	want := cmd.TryIt(src, "0.0.0.0:16395")
+	assert.Contains(t, want, `-d '{"q":"Hello!"}'`)
+	assert.Equal(t, want, cmd.TryIt(packed, "0.0.0.0:16395"))
+}
+
+// tarGzFiles returns the regular files of a tar.gz archive by name.
+func tarGzFiles(t *testing.T, data []byte) map[string]string {
+	t.Helper()
+	gz, err := gzip.NewReader(bytes.NewReader(data))
+	require.NoError(t, err)
+	tr := tar.NewReader(gz)
+	files := map[string]string{}
+	for {
+		hdr, nextErr := tr.Next()
+		if nextErr != nil {
+			break
+		}
+		if hdr.Typeflag != tar.TypeReg {
+			continue
+		}
+		b, readErr := io.ReadAll(tr)
+		require.NoError(t, readErr)
+		files[strings.TrimPrefix(hdr.Name, "./")] = string(b)
+	}
+	return files
+}

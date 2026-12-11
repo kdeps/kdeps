@@ -97,6 +97,84 @@ gp_run() {
     else
         test_failed "golden path - first reply 200" "HTTP $code: $(head -c 300 <<<"$body")"
     fi
+    kill "$GP_PID" 2>/dev/null
+    wait "$GP_PID" 2>/dev/null
+    GP_PID=""
+
+    gp_deploy_binary
+}
+
+# gp_host_arch prints the prepackage --arch value for this machine (GOOS-GOARCH).
+gp_host_arch() {
+    local os arch
+    os=$(go env GOOS 2>/dev/null) || os=""
+    arch=$(go env GOARCH 2>/dev/null) || arch=""
+    if [ -z "$os" ]; then
+        case "$(uname -s)" in
+            Darwin) os=darwin ;; Linux) os=linux ;; MINGW* | MSYS* | CYGWIN*) os=windows ;;
+        esac
+    fi
+    if [ -z "$arch" ]; then
+        case "$(uname -m)" in
+            x86_64 | amd64) arch=amd64 ;; arm64 | aarch64) arch=arm64 ;;
+        esac
+    fi
+    echo "$os-$arch"
+}
+
+# Deploy as one binary: package, prepackage for this machine, start it, send
+# the curl command it prints.
+gp_deploy_binary() {
+    local out bin data url body code t0
+    t0=$(gp_now)
+    if ! out=$("$KDEPS_BIN" bundle package . --output "$GP_DIR/dist" </dev/null 2>&1); then
+        test_failed "golden path deploy - kdeps bundle package" "$(tail -5 <<<"$out")"
+        return 0
+    fi
+    if grep -q "kdeps bundle build .*my-agent-1.0.0.kdeps" <<<"$out" &&
+        grep -q "kdeps bundle prepackage .*my-agent-1.0.0.kdeps" <<<"$out" &&
+        ! grep -qE "^  kdeps build " <<<"$out"; then
+        test_passed "golden path deploy - package prints the bundle next steps"
+    else
+        test_failed "golden path deploy - package prints the bundle next steps" "$(tail -4 <<<"$out")"
+    fi
+
+    if ! out=$("$KDEPS_BIN" bundle prepackage "$GP_DIR/dist/my-agent-1.0.0.kdeps" \
+        --arch "$(gp_host_arch)" --output "$GP_DIR/bin" </dev/null 2>&1); then
+        test_failed "golden path deploy - kdeps bundle prepackage" "$(tail -5 <<<"$out")"
+        return 0
+    fi
+    bin=$(find "$GP_DIR/bin" -type f -name 'my-agent-1.0.0-*' | head -1)
+    if [ -z "$bin" ]; then
+        test_failed "golden path deploy - kdeps bundle prepackage" "no binary: $(tail -3 <<<"$out")"
+        return 0
+    fi
+    test_passed "golden path deploy - one binary ($(($(gp_now) - t0))s)"
+
+    # The binary runs from any folder: the workflow is inside it.
+    mkdir -p "$GP_DIR/elsewhere"
+    (cd "$GP_DIR/elsewhere" && KDEPS_API_AUTH_TOKEN=deploy-token exec "$bin" </dev/null >"$GP_DIR/bin.log" 2>&1) &
+    GP_PID=$!
+    if ! wait_for_kdeps_port 16395 60 "$GP_PID" "$GP_DIR/bin.log"; then
+        fail_server_startup "golden path deploy - the binary is ready" "$GP_DIR/bin.log"
+        return 0
+    fi
+    url=$(grep -oE 'curl -X POST http://[^ ]+' "$GP_DIR/bin.log" | head -1 | sed 's/^curl -X POST //')
+    data=$(grep -oE "\-d '[^']*'" "$GP_DIR/bin.log" | head -1 | sed "s/^-d '//; s/'\$//")
+    body=$(curl -s -w '\n%{http_code}' -X POST "${url:-http://127.0.0.1:16395/api/v1/chat}" \
+        -H "Authorization: Bearer deploy-token" \
+        -H "Content-Type: application/json" -d "${data:-{\}}" --max-time 60)
+    code=$(tail -1 <<<"$body")
+    if [ -n "$url" ] && [ "$data" = '{"q":"Hello!"}' ] && [ "$code" = "200" ] &&
+        grep -q '"answer":"' <<<"$body" && grep -q '"success":true' <<<"$body"; then
+        test_passed "golden path deploy - the binary answers its printed curl command"
+    else
+        test_failed "golden path deploy - the binary answers its printed curl command" \
+            "url ${url:-none} body ${data:-none}: HTTP $code $(head -c 300 <<<"$body")"
+    fi
+    kill "$GP_PID" 2>/dev/null
+    wait "$GP_PID" 2>/dev/null
+    GP_PID=""
 }
 
 _gp_token="${KDEPS_API_AUTH_TOKEN-__unset__}"

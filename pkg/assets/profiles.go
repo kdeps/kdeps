@@ -102,7 +102,7 @@ var Profiles = []Profile{
 	},
 	{
 		Name:        "deploy",
-		Description: "workflows, and kdeps build/export: Docker and Kubernetes templates, LLM server recipes",
+		Description: "workflows, and kdeps bundle build and kdeps export: Docker and Kubernetes templates, LLM server recipes",
 		Sets:        append(RunSets(), "templates", "components", "listeners", "docker", "k8s", "recipes"),
 	},
 	{Name: "full", Description: "every asset set", All: true},

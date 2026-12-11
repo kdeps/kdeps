@@ -231,7 +231,7 @@ deploy:
 
 ### In `workflow.yaml`
 
-`deploy.runtime.env` sets default values. kdeps does not expand `${...}` in them, and `kdeps build` rejects a value that contains `$`, `"`, `\` or a backtick.
+`deploy.runtime.env` sets default values. kdeps does not expand `${...}` in them, and `kdeps bundle build` rejects a value that contains `$`, `"`, `\` or a backtick.
 
 ```yaml
 # workflow.yaml

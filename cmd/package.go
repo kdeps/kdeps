@@ -48,14 +48,14 @@ func newPackageCmd() *cobra.Command {
 For a workflow directory (containing workflow.yaml):
   Creates a .kdeps archive (tar.gz) that can be used with:
     kdeps run my-agent.kdeps
-    kdeps build my-agent.kdeps        (Docker image)
+    kdeps bundle build my-agent.kdeps        (Docker image)
     kdeps export iso my-agent.kdeps   (bootable ISO)
 
 For an agency directory (containing agency.yaml):
   Creates a .kagency archive (tar.gz) that bundles the agency manifest
   and all agent sub-directories.  It can be used with:
     kdeps run my-agency.kagency
-    kdeps build my-agency.kagency     (Docker image of entry-point agent)
+    kdeps bundle build my-agency.kagency     (Docker image of entry-point agent)
     kdeps export iso my-agency.kagency
 
 Package contents:
@@ -68,16 +68,16 @@ Package contents:
 
 Examples:
   # Package a workflow
-  kdeps package my-agent/
+  kdeps bundle package my-agent/
 
   # Package an agency
-  kdeps package my-agency/
+  kdeps bundle package my-agency/
 
   # Specify output path
-  kdeps package my-agent/ --output dist/
+  kdeps bundle package my-agent/ --output dist/
 
   # Create with custom name
-  kdeps package my-agent/ --name custom-agent`,
+  kdeps bundle package my-agent/ --name custom-agent`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return PackageAutoWithFlags(cmd, args, flags)
