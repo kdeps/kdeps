@@ -401,6 +401,14 @@ jobs:
       # before Go could, hiding a bbolt flock deadlock in the storage layer).
       timeout-minutes: 35
 
+    # A served workflow gets parallel requests: the concurrency tests (one
+    # engine with overlapping runs, requests during a reload) run with the
+    # race detector. A data race fails here even when the answers look right.
+    - name: Test concurrency (-race)
+      if: matrix.suite == 'go'
+      run: go test -race -count=1 -timeout=10m -run 'Parallel|DevReload' ./pkg/executor_test/ ./pkg/infra/http/ ./tests/integration/cmd/
+      timeout-minutes: 15
+
     - name: Upload unit coverage artifact
       if: matrix.suite == 'go'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
