@@ -185,7 +185,7 @@ deploy:
     idle: 10m
 ```
 
-A cold start takes about 0.7s on a laptop. The model loads once, on the first request after `kdeps run` starts. The log shows each start:
+A cold start takes about 0.7s on a laptop. The model loads once, on the first request after `kdeps run` starts. A woken worker has 60s to open its port (`scale.start_timeout` in the executor defaults), else the request gets `503`. The first start at `kdeps run` has 30m (`scale.first_start_timeout`), because it can download and start the model first. The log shows each start:
 
 ```text
 ✓ No request for 5m0s: stopping the workflow (the model server stays up)

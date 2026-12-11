@@ -262,7 +262,7 @@ gp_deploy_docker() {
     docker rm -f "$GP_CTR" >/dev/null 2>&1
     (unset KDEPS_API_AUTH_TOKEN; docker run -d --name "$GP_CTR" -p 16395:16395 my-agent:1.0.0 >/dev/null)
     status=""
-    for _ in $(seq 1 60); do
+    for _ in $(seq 1 120); do # a slow runner needs about 30s for two starts
         status=$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' "$GP_CTR" 2>/dev/null)
         [ "${status%% *}" = "exited" ] && break
         sleep 1

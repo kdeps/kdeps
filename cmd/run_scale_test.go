@@ -39,6 +39,9 @@ func TestScaleWorkerHelper(_ *testing.T) {
 	if mode == "serve-api-check" && os.Getenv("KDEPS_API_LISTEN") != "" {
 		os.Exit(6)
 	}
+	if mode == "slow" {
+		time.Sleep(1500 * time.Millisecond) // as a first start that downloads the model
+	}
 	for pair := range strings.SplitSeq(os.Getenv(listen.WebhookAddrsEnv), ",") {
 		if _, to, ok := strings.Cut(pair, "="); ok {
 			hook, err := net.Listen("tcp", to)
@@ -455,4 +458,27 @@ func TestProgressOut(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The first start can download and start the model: it gets firstStart, not
+// the short limit of a wake. A later wake keeps the short limit.
+func TestScaleFront_FirstStartGetsTheLongerTimeout(t *testing.T) {
+	t.Setenv("KDEPS_SCALE_HELPER", "slow")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	f := newTestFront(ctx, 300*time.Millisecond)
+	f.startTimeout = 500 * time.Millisecond
+	f.firstStart = 20 * time.Second
+	addr, _ := startTestFront(ctx, t, f)
+
+	assert.Equal(t, "hello", get(t, addr), "the slow first start answers")
+	require.Eventually(t, func() bool { return !f.running() }, 10*time.Second, 50*time.Millisecond,
+		"idle stops the worker")
+
+	req, err := stdhttp.NewRequestWithContext(t.Context(), stdhttp.MethodGet, "http://"+addr+"/", nil)
+	require.NoError(t, err)
+	resp, err := stdhttp.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, stdhttp.StatusServiceUnavailable, resp.StatusCode, "a slow wake still hits start_timeout")
 }
