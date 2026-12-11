@@ -1439,3 +1439,20 @@ func TestWorkflowValidator_ValidateAPIServerSettings_MCP(t *testing.T) {
 		domain.Route{Path: "/q", Methods: []string{"GET"}})), "no route takes POST")
 	assert.Equal(t, "/mcp", (&domain.MCPServerConfig{}).PathOrDefault())
 }
+
+// The error for a resource with no execution type lists only the types a
+// workflow resource can use: python, exec and httpClient are component calls
+// there, and the parser rejects them written directly.
+func TestWorkflowValidator_NoExecutionType_ListsWorkflowTypes(t *testing.T) {
+	sv, err := validator.NewSchemaValidator()
+	require.NoError(t, err)
+	err = validator.NewWorkflowValidator(sv).ValidateResource(&domain.Resource{ActionID: "x", Name: "X"}, nil)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(),
+		"resource must specify at least one execution type (chat, agent, component, apiResponse, before, after)")
+	_, list, found := strings.Cut(err.Error(), "(")
+	require.True(t, found, "the error lists the types in parentheses")
+	for _, gone := range []string{"python", "exec", "httpClient", "embedding", "searchLocal", "loader", "vectorStore"} {
+		assert.NotContains(t, list, gone)
+	}
+}

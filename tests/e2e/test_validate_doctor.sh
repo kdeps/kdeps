@@ -74,6 +74,22 @@ else
   fi
 fi
 
+# A misspelled apiResponse key: validate fails, warns about the unknown key,
+# and lists only the types a workflow resource can use (no python or exec,
+# which the parser rejects in a workflow).
+mkdir -p "$TMP/typo/resources"
+cp "$TMP/workflow.yaml" "$TMP/typo/workflow.yaml"
+sed 's/^apiResponse:/apiResponze:/' "$TMP/resources/respond.yaml" >"$TMP/typo/resources/respond.yaml"
+OUTPUT=$(KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" validate "$TMP/typo/workflow.yaml" 2>&1)
+rc=$?
+if [ "$rc" -ne 0 ] &&
+  echo "$OUTPUT" | grep -qF "unknown key resource.apiResponze" &&
+  echo "$OUTPUT" | grep -qF "at least one execution type (chat, agent, component, apiResponse, before, after)"; then
+  test_passed "validate - a misspelled key lists the workflow step types"
+else
+  test_failed "validate - a misspelled key lists the workflow step types" "rc=$rc Output: $OUTPUT"
+fi
+
 # A required component input with a declared default needs no with: entry;
 # a required input without a default must fail validation naming the input.
 make_component_fixture() {
