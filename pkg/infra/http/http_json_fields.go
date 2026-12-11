@@ -47,6 +47,7 @@ const (
 	logKeyPath              = "path"
 	logKeyError             = "error"
 	logKeyMethod            = "method"
+	logKeyRequestID         = "request_id"
 	logKeySize              = "size"
 	logKeyDataType          = "data_type"
 	logKeyContentType       = "content_type"

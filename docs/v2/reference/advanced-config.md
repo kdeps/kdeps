@@ -13,7 +13,7 @@ The `request` object provides access to HTTP request metadata in expressions.
 | `request.method` | string | HTTP method (GET, POST, etc.) |
 | `request.path` | string | Request path |
 | `request.IP` | string | Client IP address |
-| `request.ID` | string | Unique request ID |
+| `request.ID` | string | Unique request ID. It is the `requestID` of the response and the `X-Request-ID` header. |
 | `sessionId` | string | Session ID (if sessions enabled) |
 
 ### Usage examples
