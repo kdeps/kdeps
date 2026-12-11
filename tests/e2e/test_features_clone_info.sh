@@ -211,11 +211,12 @@ chat:
     prompt: "answer the question"
 YAML
 
-if "$KDEPS_BIN" validate "$TMPDIR_BEFORE/workflow.yaml" &>/dev/null; then
+# gpt-4o needs an OpenAI key; validate fails without one.
+if OPENAI_API_KEY=test-key "$KDEPS_BIN" validate "$TMPDIR_BEFORE/workflow.yaml" &>/dev/null; then
     test_passed "run.component in before: block - workflow validates"
 else
     test_failed "run.component in before: block - workflow validates" \
-        "$("$KDEPS_BIN" validate "$TMPDIR_BEFORE/workflow.yaml" 2>&1 | head -3)"
+        "$(OPENAI_API_KEY=test-key "$KDEPS_BIN" validate "$TMPDIR_BEFORE/workflow.yaml" 2>&1 | head -3)"
 fi
 
 # ── Test 9: kdeps install from a local .komponent archive ────────────

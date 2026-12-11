@@ -37,8 +37,16 @@ fi
 PORT=$(grep -E "portNum:\s*[0-9]+" "$WORKFLOW_PATH" | head -1 | sed 's/.*portNum:[[:space:]]*\([0-9]*\).*/\1/' || echo "16395")
 ENDPOINT="/api/v1/sql-demo"
 
-# Test 1: Validate workflow
-if "$KDEPS_BIN" validate "$WORKFLOW_PATH" &> /dev/null; then
+# Test 1: Validate workflow. Without its connections, validate fails and names them.
+MISSING_OUT=$(env -u KDEPS_SQL_CONNECTIONS_ANALYTICS_CONNECTION HOME="$(mktemp -d)" \
+    "$KDEPS_BIN" validate "$WORKFLOW_PATH" 2>&1 || true)
+if grep -q 'missing runtime configuration: sql connection "analytics"' <<<"$MISSING_OUT"; then
+    test_passed "SQL Advanced - validate names the missing connection"
+else
+    test_failed "SQL Advanced - validate names the missing connection" "$(tail -3 <<<"$MISSING_OUT")"
+fi
+if KDEPS_SQL_CONNECTIONS_ANALYTICS_CONNECTION="sqlite://./sql-advanced.db" \
+    "$KDEPS_BIN" validate "$WORKFLOW_PATH" &> /dev/null; then
     test_passed "SQL Advanced - Workflow validation"
 else
     test_failed "SQL Advanced - Workflow validation" "Validation failed"
