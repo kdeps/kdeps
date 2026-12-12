@@ -20,5 +20,8 @@ input rather than a workflow-generated one.
 - `fake.llamafile` - a shell script that kdeps starts like a llamafile. It
   answers the chat API with "fake model: <text>" (needs python3). Used by
   `test_golden_path.sh` to test a model download and its first answer.
+- `fakellamafile/` - the same fake as a Go program. Windows runs a llamafile
+  as an `.exe`, not through `sh`, so `test_golden_path.sh` builds and serves it
+  on Windows.
 - `model_server.py` - serves those files over HTTP. Its mode file selects a
   full download ("ok") or a download that stops halfway ("cut").

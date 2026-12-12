@@ -411,19 +411,25 @@ gp_model_switch() {
 # download in CI). A download that stops halfway is named on the startup line
 # and in the run log. The next request downloads it again and gets its answer.
 gp_model_download() {
-    local log="$GP_DIR/md.log" mode="$GP_DIR/md.mode" srv=18779 body ready=""
-    case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*)
-        test_skipped "golden path - model download (the fake llamafile is a shell script)"
-        return 0
-        ;;
-    esac
+    local log="$GP_DIR/md.log" mode="$GP_DIR/md.mode" srv=18779 body ready="" files="$SCRIPT_DIR/fixtures"
     if ! command -v python3 >/dev/null 2>&1; then
         test_skipped "golden path - model download (python3 not on PATH)"
         return 0
     fi
+    # Windows runs a llamafile as an .exe, not through sh: serve the Go build
+    # of the fake in place of the shell script.
+    case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*)
+        files="$GP_DIR/md-files"
+        if ! command -v go >/dev/null 2>&1 ||
+            ! (cd "$PROJECT_ROOT" && go build -o "$files/fake.llamafile" ./tests/e2e/fixtures/fakellamafile); then
+            test_failed "golden path - model download" "go build of the Windows fake llamafile failed"
+            return 0
+        fi
+        ;;
+    esac
     gp_cleanup_server
     echo cut >"$mode"
-    python3 "$SCRIPT_DIR/fixtures/model_server.py" "$SCRIPT_DIR/fixtures" "$srv" "$mode" &
+    python3 "$SCRIPT_DIR/fixtures/model_server.py" "$files" "$srv" "$mode" &
     GP_SRV_PID=$!
     mkdir -p "$GP_DIR/md" && cd "$GP_DIR/md" || return 0
     "$KDEPS_BIN" new my-agent </dev/null >/dev/null 2>&1 && cd my-agent || return 0
