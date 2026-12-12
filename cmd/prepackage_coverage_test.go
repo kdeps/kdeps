@@ -159,6 +159,15 @@ resources:
 	_, _, err := augmentPackageWithModels(t.Context(), archive)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "none of the chat models resolved")
+	assert.Contains(t, err.Error(), "Run kdeps model llama3.2")
+}
+
+func TestResolveModelsToFiles_PybotNamesTheFix(t *testing.T) {
+	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
+	_, err := resolveModelsToFiles(t.Context(), []string{"pybot"})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "none of the chat models resolved to a llamafile or GGUF model: [pybot]")
+	assert.Contains(t, err.Error(), "Run kdeps model llama3.2 for a local model, then package again")
 }
 
 func TestCollectPackageChatModels_SkipsUnparseableWorkflow(t *testing.T) {
