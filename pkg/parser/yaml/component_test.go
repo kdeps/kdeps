@@ -124,7 +124,7 @@ metadata:
 	parser := yaml.NewParser(sv, &mockExprParser{})
 	_, err = parser.ParseComponent(compPath)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "component schema validation failed")
+	assert.Contains(t, err.Error(), "component validation failed:")
 }
 
 func TestParseComponent_InvalidKind(t *testing.T) {
@@ -142,7 +142,7 @@ metadata:
 	parser := yaml.NewParser(sv, &mockExprParser{})
 	_, err = parser.ParseComponent(compPath)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "component schema validation failed")
+	assert.Contains(t, err.Error(), "component validation failed:")
 }
 
 func TestParseComponent_InvalidInputType(t *testing.T) {

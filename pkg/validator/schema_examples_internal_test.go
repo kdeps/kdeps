@@ -10,7 +10,7 @@ func TestGetFieldExamples_OnlyKeysInsideTheField(t *testing.T) {
 	if got := sv.getFieldExamples("settings", "object"); got != `{"key": "value"}` {
 		t.Errorf("settings got %s", got)
 	}
-	if got := sv.getRequiredFieldSuggestion("settings"); got != "This field is required" {
+	if got := sv.getRequiredFieldSuggestion("settings"); got != "" {
 		t.Errorf("required settings got %q", got)
 	}
 	if got := sv.getFieldExamples("resources.chat.model.name", "string"); got != `"llama3.2:latest"` {

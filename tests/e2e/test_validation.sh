@@ -776,3 +776,27 @@ check_resource_key "notAResourceKey: true" \
     "validate warns on an unknown resource key"
 
 echo ""
+
+# An invalid workflow: kdeps validate and kdeps run print the same error once,
+# with exit 1, no internal code like "[3]" and no stacked "failed to" prefix.
+check_invalid_workflow() {
+    local name="$1" content="$2" want="$3" want2="${4:-}" dir out rc sub
+    dir=$(mktemp -d)
+    printf '%s' "$content" > "$dir/workflow.yaml"
+    for sub in validate run; do
+        out=$(KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" "$sub" "$dir/workflow.yaml" </dev/null 2>&1)
+        rc=$?
+        if [ "$rc" -eq 1 ] && output_grep_fixed "Error: $want" "$out" &&
+            { [ -z "$want2" ] || output_grep_fixed "$want2" "$out"; } &&
+            ! grep -qE '\[[0-9]\] |schema validation failed|failed to parse workflow|This field is required' <<<"$out"; then
+            test_passed "kdeps $sub: $name"
+        else
+            test_failed "kdeps $sub: $name" "exit $rc: $(tail -4 <<<"$out")"
+        fi
+    done
+    rm -rf "$dir"
+}
+check_invalid_workflow "a missing key is said once" $'apiVersion: kdeps.io/v1\nkind: Workflow\n' \
+    "workflow validation failed:" "  - (root): metadata is required"
+check_invalid_workflow "a YAML syntax error names the line" $'not: [valid\n' \
+    "failed to parse YAML: yaml: line 1: did not find expected ',' or ']'"

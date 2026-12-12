@@ -1781,7 +1781,7 @@ func TestSchemaValidator_GetFieldSuggestion_ErrorTypePatterns(t *testing.T) {
 					},
 				},
 			},
-			expectedMsg: "This field is required",
+			expectedMsg: "is required",
 		},
 	}
 
@@ -1868,7 +1868,7 @@ func TestSchemaValidator_GetRequiredFieldSuggestion_FieldExamples(t *testing.T) 
 	}
 
 	errMsg := err.Error()
-	if !contains(errMsg, "This field is required") {
+	if !contains(errMsg, "is required") || contains(errMsg, "This field is required") {
 		t.Errorf("Expected required field message, got: %s", errMsg)
 	}
 	if !contains(errMsg, "Example:") {
@@ -1957,12 +1957,12 @@ func TestSchemaValidator_GetRequiredFieldSuggestion_Direct(t *testing.T) {
 		{
 			name:     "known field with example",
 			field:    "metadata.actionId",
-			expected: "This field is required. Example: \"my-action\"",
+			expected: "Example: \"my-action\"",
 		},
 		{
 			name:     "unknown field",
 			field:    "unknown.field",
-			expected: "This field is required",
+			expected: "",
 		},
 	}
 
@@ -2047,7 +2047,7 @@ func TestSchemaValidator_GetRequiredFieldSuggestion_FieldExamples_Indirect(t *te
 	}
 
 	errMsg := err.Error()
-	if !contains(errMsg, "This field is required") {
+	if !contains(errMsg, "is required") || contains(errMsg, "This field is required") {
 		t.Errorf("Expected required field message, got: %s", errMsg)
 	}
 	if !contains(errMsg, "Example:") {
@@ -2329,32 +2329,32 @@ func TestSchemaValidator_GetRequiredFieldSuggestion_EdgeCases(t *testing.T) {
 		{
 			name:     "known field with example - metadata.name",
 			field:    "metadata.name",
-			expected: "This field is required. Example: \"My Resource\"",
+			expected: "Example: \"My Resource\"",
 		},
 		{
 			name:     "known field with example - chat.prompt",
 			field:    "chat.context.prompt",
-			expected: "This field is required. Example: \"What is the weather?\"",
+			expected: "Example: \"What is the weather?\"",
 		},
 		{
 			name:     "known field with example - httpClient.url",
 			field:    "httpClient.url",
-			expected: "This field is required. Example: \"https://api.example.com/users\"",
+			expected: "Example: \"https://api.example.com/users\"",
 		},
 		{
 			name:     "field with partial match - chat.model",
 			field:    "chat.model.name",
-			expected: "This field is required. Example: \"llama3.2:latest\"",
+			expected: "Example: \"llama3.2:latest\"",
 		},
 		{
 			name:     "unknown field - falls back to generic example",
 			field:    "completely.unknown.field",
-			expected: "This field is required",
+			expected: "",
 		},
 		{
 			name:     "empty field",
 			field:    "",
-			expected: "This field is required",
+			expected: "",
 		},
 	}
 

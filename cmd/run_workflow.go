@@ -71,7 +71,7 @@ func parseWorkflowStep(workflowPath string) (*domain.Workflow, error) {
 	fmt.Fprintln(progressOut(), "\n[1/5] Parsing workflow...")
 	workflow, err := ParseWorkflowFile(workflowPath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to parse workflow: %w", err)
+		return nil, err // "[1/5] Parsing workflow..." above names the step
 	}
 	fmt.Fprintf(
 		progressOut(),
