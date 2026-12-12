@@ -89,6 +89,34 @@ func TestWriteDownloadToFile_CloseAndRenameErrors(t *testing.T) {
 	assert.Contains(t, err.Error(), "move downloaded file")
 }
 
+// A stopped aria2c download leaves a partial file at dest. The full download
+// must replace it, not land next to it as dest-1.
+func TestWriteDownloadToFile_ReplacesPartialFile(t *testing.T) {
+	origFS := AppFS
+	t.Cleanup(func() { AppFS = origFS })
+	AppFS = afero.NewOsFs()
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "m.llamafile")
+	require.NoError(t, os.WriteFile(dest, []byte("half"), 0o600))
+
+	require.NoError(t, writeDownloadToFile(dest, strings.NewReader("full model")))
+
+	got, err := os.ReadFile(dest)
+	require.NoError(t, err)
+	assert.Equal(t, "full model", string(got))
+	assert.NoFileExists(t, filepath.Join(dir, "m-1.llamafile"))
+}
+
+func TestWriteDownloadToFile_MoveToOtherPathFails(t *testing.T) {
+	origFS, origMove := AppFS, fileflowMoveFunc
+	t.Cleanup(func() { AppFS, fileflowMoveFunc = origFS, origMove })
+	AppFS = afero.NewMemMapFs()
+	fileflowMoveFunc = func(_, _ string) (string, error) { return "/dest-1.bin", nil }
+
+	err := writeDownloadToFile("/dest.bin", strings.NewReader("data"))
+	require.EqualError(t, err, "failed to move downloaded file: /dest.bin exists")
+}
+
 func TestLlamafileServe_FindFreePortError(t *testing.T) {
 	orig := netListenConfigListen
 	t.Cleanup(func() { netListenConfigListen = orig })
