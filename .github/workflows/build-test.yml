@@ -446,6 +446,7 @@ jobs:
       if: matrix.suite == 'e2e'
       env:
         E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 2nd scenario
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # bundle build reads releases/latest; no token hits the rate limit
       run: make test-e2e
       timeout-minutes: 25
 
@@ -578,6 +579,7 @@ jobs:
         env:
           KDEPS_MEMORY_DB_PATH: ":memory:"
           E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 3rd scenario
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # bundle build reads releases/latest; no token hits the rate limit
         run: bash tests/e2e/e2e.sh
 
   windows-go-cache:
