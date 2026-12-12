@@ -103,6 +103,7 @@ gp_run() {
     GP_PID=""
 
     gp_real_pybot
+    gp_real_pybot_warm
     gp_deploy_binary
     gp_deploy_docker
 }
@@ -176,6 +177,51 @@ gp_real_pybot() {
             echo "| kdeps run to the first answer | ${t_answer} |"
             echo "| Limit | ${limit} |"
         } >>"$GITHUB_STEP_SUMMARY"
+    fi
+    kill "$GP_PID" 2>/dev/null
+    wait "$GP_PID" 2>/dev/null
+    GP_PID=""
+    [ "$code" = "200" ] && GP_COLD_ANSWER=$t_answer
+}
+
+# Time to first answer, warm: the second kdeps run reuses the installed PyBot
+# and assets. The network is blocked, so a new download fails the run. The
+# warm answer must come within its limit and not be slower than the cold one.
+gp_real_pybot_warm() {
+    local t0 t_answer body code limit
+    if [ -z "${GP_COLD_ANSWER:-}" ]; then
+        test_skipped "golden path - warm time to first answer (no cold answer)"
+        return 0
+    fi
+    t0=$(gp_now)
+    env -u KDEPS_LLM_OVERRIDE_URL KDEPS_API_AUTH_TOKEN=golden-token \
+        HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY= \
+        "$KDEPS_BIN" run workflow.yaml </dev/null >"$GP_DIR/pybot-warm.log" 2>&1 &
+    GP_PID=$!
+    if ! wait_for_kdeps_port 16395 120 "$GP_PID" "$GP_DIR/pybot-warm.log"; then
+        fail_server_startup "golden path - warm time to first answer" "$GP_DIR/pybot-warm.log"
+        return 0
+    fi
+    body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
+        -H "Authorization: Bearer golden-token" \
+        -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
+    code=$(tail -1 <<<"$body")
+    t_answer=$(($(gp_now) - t0))
+    limit="${GP_WARM_ANSWER_LIMIT:-30}"
+    if [ "$code" = "200" ] && grep -q '"answer":"Hi there' <<<"$body"; then
+        test_passed "golden path - a second run answers with the network blocked"
+    else
+        test_failed "golden path - a second run answers with the network blocked" \
+            "HTTP $code: $(head -c 300 <<<"$body") $(grep -iE "error|download" "$GP_DIR/pybot-warm.log" | head -3)"
+    fi
+    if [ "$code" = "200" ] && [ "$t_answer" -le "$limit" ] && [ "$t_answer" -le "$GP_COLD_ANSWER" ]; then
+        test_passed "golden path - warm time to first answer ${t_answer}s (limit ${limit}s, cold ${GP_COLD_ANSWER}s)"
+    else
+        test_failed "golden path - warm time to first answer ${t_answer}s (limit ${limit}s, cold ${GP_COLD_ANSWER}s)" \
+            "HTTP $code"
+    fi
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+        echo "| Warm: second kdeps run to the first answer | ${t_answer} (limit ${limit}) |" >>"$GITHUB_STEP_SUMMARY"
     fi
     kill "$GP_PID" 2>/dev/null
     wait "$GP_PID" 2>/dev/null

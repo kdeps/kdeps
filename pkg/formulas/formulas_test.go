@@ -152,6 +152,21 @@ func TestFetchErrorsAndUpdate(t *testing.T) {
 	assert.Len(t, all, 1)
 }
 
+// With no network and no local copy, a missing formula says why, and the
+// fetch error names the registry, not the archive URL.
+func TestFindOfflineSaysWhy(t *testing.T) {
+	orig := formulas.ArchiveURL
+	formulas.ArchiveURL = func(string) string { return "http://127.0.0.1:1/x" }
+	t.Cleanup(func() { formulas.ArchiveURL = orig })
+	src := formulas.Source{Root: t.TempDir(), Registries: []string{formulas.DefaultRegistry}}
+
+	_, err := src.Find(t.Context(), "llama3.2")
+	require.ErrorContains(t, err,
+		`no formula named "llama3.2" in kdeps/registry: cannot download registry kdeps/registry (`)
+	require.ErrorContains(t, err, "): connect to the internet and try again")
+	assert.NotContains(t, err.Error(), "127.0.0.1:1/x", "the URL is not repeated")
+}
+
 func TestRefsAndRegistries(t *testing.T) {
 	reg, name := formulas.SplitRef("acme/tools/scraper")
 	assert.Equal(t, "acme/tools", reg)

@@ -30,6 +30,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -168,7 +169,12 @@ func Fetch(ctx context.Context, root, registry string) error {
 	}
 	resp, err := HTTPClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("fetch registry %s: %w", registry, err)
+		// url.Error repeats the method and the URL; keep only the cause.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
+		return fmt.Errorf("cannot download registry %s (%w): connect to the internet and try again", registry, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -342,11 +348,13 @@ func (s Source) Find(ctx context.Context, ref string) (Formula, error) {
 	if reg != "" {
 		regs = []string{reg}
 	}
+	var fetchErr error
 	for _, r := range regs {
 		if err := s.ensure(ctx, r); err != nil {
 			if reg != "" {
 				return Formula{}, err
 			}
+			fetchErr = errors.Join(fetchErr, err)
 			continue
 		}
 		fs, err := Load(s.Root, r)
@@ -358,6 +366,10 @@ func (s Source) Find(ctx context.Context, ref string) (Formula, error) {
 				return f, nil
 			}
 		}
+	}
+	if fetchErr != nil {
+		// Not found may only mean a registry is missing: say why.
+		return Formula{}, fmt.Errorf("no formula named %q in %s: %w", name, strings.Join(regs, ", "), fetchErr)
 	}
 	return Formula{}, fmt.Errorf("no formula named %q in %s", name, strings.Join(regs, ", "))
 }
