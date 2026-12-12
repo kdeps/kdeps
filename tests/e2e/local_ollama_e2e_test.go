@@ -24,6 +24,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -206,10 +207,12 @@ func testDirectOllamaAPI(t *testing.T, model string) {
 	require.NoError(t, err)
 	defer resp.Body.Close()
 
-	require.Equal(t, httpStatusOK, resp.StatusCode)
+	raw, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	require.Equal(t, httpStatusOK, resp.StatusCode, "ollama answered: %s", raw)
 
 	var response map[string]interface{}
-	decodeErr := json.NewDecoder(resp.Body).Decode(&response)
+	decodeErr := json.Unmarshal(raw, &response)
 	require.NoError(t, decodeErr)
 
 	// Check if response contains expected content

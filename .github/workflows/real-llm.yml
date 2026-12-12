@@ -58,7 +58,7 @@ jobs:
 
       - name: Start ollama
         run: |
-          ollama serve &
+          ollama serve >"$RUNNER_TEMP/ollama.log" 2>&1 &
           sleep 5
           ollama pull tinydolphin
 
@@ -79,6 +79,10 @@ jobs:
             done
             echo "passed=$PASSED failed=$FAILED skipped=$SKIPPED"
             [ "$FAILED" -eq 0 ]'
+
+      - name: Show the ollama server log
+        if: failure()
+        run: tail -100 "$RUNNER_TEMP/ollama.log"
 
   offline-appliance:
     # The appliance promise: one workflow.yaml becomes a binary that answers
