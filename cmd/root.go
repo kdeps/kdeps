@@ -123,8 +123,11 @@ kdeps [path] runs the workflow at path, or ./workflow.yaml (help when there is
 none), as kdeps run does.`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		Args:          cobra.MaximumNArgs(1),
+		Args:          rootArgs,
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
+			if cmd.Annotations[groupHelpAnnotation] != "" {
+				return nil // a command group with no subcommand only shows its help
+			}
 			initRootLogging(cmd)
 			// Assets first: config loading reads the providers asset set to
 			// export each provider's API key from config.yaml.
@@ -157,8 +160,74 @@ none), as kdeps run does.`,
 	)
 
 	addSubcommands(rootCmd)
+	rejectUnknownSubcommands(rootCmd)
 
 	return rootCmd
+}
+
+// groupHelpAnnotation marks a command group: with no subcommand it shows its
+// help and needs no assets.
+const groupHelpAnnotation = "kdeps.group-help"
+
+// rootArgs accepts kdeps [path]. A word that is not a file and does not look
+// like a path is a mistyped command. Say so before any asset download.
+func rootArgs(cmd *cobra.Command, args []string) error {
+	if len(args) == 0 {
+		return nil
+	}
+	if _, err := os.Stat(args[0]); err == nil || strings.ContainsAny(args[0], `/\.`) {
+		return cobra.MaximumNArgs(1)(cmd, args)
+	}
+	return unknownCommandError(cmd, args[0])
+}
+
+// rejectUnknownSubcommands makes each command group fail on an unknown
+// subcommand. Cobra shows the group help and exits 0 instead.
+func rejectUnknownSubcommands(parent *cobra.Command) {
+	for _, group := range parent.Commands() {
+		rejectUnknownSubcommands(group)
+		if !group.HasSubCommands() || group.Runnable() {
+			continue
+		}
+		if group.Annotations == nil {
+			group.Annotations = map[string]string{}
+		}
+		group.Annotations[groupHelpAnnotation] = "true"
+		group.Args = func(c *cobra.Command, args []string) error {
+			if len(args) > 0 {
+				return unknownCommandError(c, args[0])
+			}
+			return nil
+		}
+		group.RunE = func(c *cobra.Command, _ []string) error { return c.Help() }
+	}
+}
+
+// unknownCommandError names the mistyped word, the commands close to it, and
+// a subcommand of another group with that exact name (package: bundle package).
+func unknownCommandError(cmd *cobra.Command, word string) error {
+	if cmd.SuggestionsMinimumDistance <= 0 {
+		cmd.SuggestionsMinimumDistance = 2
+	}
+	var near []string
+	for _, name := range cmd.SuggestionsFor(word) {
+		near = append(near, cmd.CommandPath()+" "+name)
+	}
+	for _, group := range cmd.Commands() {
+		for _, sub := range group.Commands() {
+			if sub.Name() == word && sub.IsAvailableCommand() {
+				near = append(near, sub.CommandPath())
+			}
+		}
+	}
+	msg := fmt.Sprintf("%q is not a %s command", word, cmd.CommandPath())
+	if !cmd.HasParent() {
+		msg = fmt.Sprintf("%q is not a kdeps command or a file", word)
+	}
+	if len(near) > 0 {
+		msg += ". Did you mean " + strings.Join(near, " or ") + "?"
+	}
+	return fmt.Errorf("%s\nRun %s --help to see the commands", msg, cmd.CommandPath())
 }
 
 // runRoot is bare kdeps [path]: --upgrade, else the workflow at path or

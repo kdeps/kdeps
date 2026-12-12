@@ -469,10 +469,38 @@ gp_model_download() {
     cd "$GP_DIR" || true
 }
 
+# A first user mistypes a command or a file name. Each one is named, with
+# exit 1, and a command name from another group points to it.
+gp_bad_input() {
+    cd "$GP_DIR" || return 0
+    gp_expect_error "a mistyped command is named" "\"nosuchcommand\" is not a kdeps command or a file" nosuchcommand
+    gp_expect_error "a missing workflow file is named" "nosuch.yaml does not exist: give a workflow.yaml or its folder" \
+        run nosuch.yaml
+    gp_expect_error "kdeps package points to kdeps bundle package" \
+        "\"package\" is not a kdeps command or a file. Did you mean kdeps bundle package?" package my-agent
+    gp_expect_error "an unknown subcommand fails" "\"nosuch\" is not a kdeps llamafile command" llamafile nosuch
+}
+
+# gp_expect_error NAME TEXT ARGS...: kdeps ARGS exits 1 and prints TEXT, and
+# not the old stat or argument-count error.
+gp_expect_error() {
+    local name="golden path - $1" want="$2" out rc
+    shift 2
+    out=$("$KDEPS_BIN" "$@" </dev/null 2>&1)
+    rc=$?
+    if [ "$rc" -eq 1 ] && grep -qF "Error: $want" <<<"$out" &&
+        ! grep -qE "failed to stat path|accepts at most" <<<"$out"; then
+        test_passed "$name"
+    else
+        test_failed "$name" "exit $rc: $(tail -3 <<<"$out")"
+    fi
+}
+
 _gp_token="${KDEPS_API_AUTH_TOKEN-__unset__}"
 gp_run
 gp_failed_request
 gp_model_switch
 gp_model_download
+gp_bad_input
 if [ "$_gp_token" != "__unset__" ]; then export KDEPS_API_AUTH_TOKEN="$_gp_token"; fi
 unset _gp_token
