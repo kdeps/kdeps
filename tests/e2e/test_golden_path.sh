@@ -467,7 +467,8 @@ gp_model_download() {
     if [ "$(tail -1 <<<"$body")" = "200" ] && grep -q '"answer":"fake model: Hello!"' <<<"$body"; then
         test_passed "golden path - the next request downloads the model and answers"
     else
-        test_failed "golden path - the next request downloads the model and answers" "$(head -c 300 <<<"$body")"
+        test_failed "golden path - the next request downloads the model and answers" \
+            "$(head -c 200 <<<"$body") | log: $(grep -E 'error|ERROR|did not start|llamafile' "$log" | tail -6)"
     fi
     gp_cleanup_server
     kill "$GP_SRV_PID" 2>/dev/null
