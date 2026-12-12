@@ -112,9 +112,18 @@ func writeDownloadToFile(dest string, body io.Reader) error {
 		return fmt.Errorf("failed to close downloaded file: %w", closeErr)
 	}
 
-	if _, renameErr := fileflowMoveFunc(tmp, dest); renameErr != nil {
+	// A stopped aria2c download leaves a partial file at dest. fileflow.Move
+	// does not replace a different file: it picks a new name (dest-1). Remove
+	// the partial file first, and fail if the move still names another path.
+	_ = AppFS.Remove(dest)
+	moved, renameErr := fileflowMoveFunc(tmp, dest)
+	if renameErr != nil {
 		_ = AppFS.Remove(tmp)
 		return fmt.Errorf("failed to move downloaded file: %w", renameErr)
+	}
+	if moved != dest {
+		_ = AppFS.Remove(moved)
+		return fmt.Errorf("failed to move downloaded file: %s exists", dest)
 	}
 	return nil
 }
