@@ -125,6 +125,60 @@ component:
 
 </div>
 
+
+## Check an external Chromium browser
+
+Use the `python` component to check a Chromium browser that you have permission to control. Get its browser-level Chrome DevTools Protocol (CDP) WebSocket URL. For example, you can create a CDP link in the settings of a [Cloudbrowser virtual browser](https://cloudbrowser.tv/virtual-browser).
+
+Set `BROWSER_CDP_URL` in the process environment before you run the workflow. Keep the full URL out of the workflow file and logs.
+
+```yaml
+# workflow.yaml
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: external-browser-check
+  targetActionId: inspect
+```
+
+```yaml
+# resources/inspect.yaml
+actionId: inspect
+name: Inspect an external browser
+component:
+  name: python
+  with:
+    pythonVersion: "3.12"
+    packages: ["playwright==1.65.2"]
+    timeout: 30s
+    script: |
+      import json
+      import os
+      from playwright.sync_api import Error, sync_playwright
+
+      endpoint = os.environ.get("BROWSER_CDP_URL", "")
+      if not endpoint.startswith(("ws://", "wss://")):
+          raise SystemExit("Set BROWSER_CDP_URL to your browser WebSocket URL.")
+
+      try:
+          with sync_playwright() as pw:
+              browser = pw.chromium.connect_over_cdp(endpoint, timeout=15000)
+              try:
+                  context = browser.new_context()
+                  try:
+                      page = context.new_page()
+                      page.goto("data:text/html,<title>External browser check</title>")
+                      print(json.dumps({"title": page.title()}))
+                  finally:
+                      context.close()
+              finally:
+                  browser.close()
+      except Error:
+          raise SystemExit("Could not complete the external browser check.") from None
+```
+
+Run `kdeps run workflow.yaml` from the directory with these files. The result contains `"title": "External browser check"`. The script closes its test context and disconnects. The browser and its original tabs stay open.
+
 ## Output
 
 The script's stdout is the resource output. When stdout parses as a JSON object, the resource output is that object. Otherwise it is the raw text.
