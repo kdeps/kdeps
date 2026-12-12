@@ -59,13 +59,16 @@ apiResponse:
 YAML
 
 # --- asset-free commands work offline with nothing installed -----------------
+# OFFLINE blocks every HTTP(S) call: the proxy at 127.0.0.1:9 refuses them.
+# It also removes the mock registry URL from common.sh, so kdeps uses GitHub.
+OFFLINE="-u KDEPS_REGISTRY_ARCHIVE_URL KDEPS_ASSETS_URL=off HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY="
 AF_HOME="$AS_DIR/free"
 mkdir -p "$AF_HOME"
 af_ok=1
 af_out=""
-for args in "help" "completion bash" "list --assets" "install --help" "--version"; do
-    # shellcheck disable=SC2086 # args is a word list
-    if ! OUT=$(as_run "$AF_HOME" env KDEPS_ASSETS_URL=off "$KDEPS_BIN" $args) || output_grep "Installing" "$OUT"; then
+for args in "help" "completion bash" "list --assets" "install --help" "--version" "commands" "config"; do
+    # shellcheck disable=SC2086 # OFFLINE and args are word lists
+    if ! OUT=$(as_run "$AF_HOME" env $OFFLINE "$KDEPS_BIN" $args) || output_grep "Installing" "$OUT"; then
         af_ok=0
         af_out="$af_out [$args] $OUT"
     fi
@@ -75,6 +78,20 @@ if [ "$af_ok" = 1 ] && [ ! -e "$AF_HOME/store/lock.json" ]; then
 else
     test_failed "assets - asset-free commands offline" "$af_out"
 fi
+
+# Registry commands need the network: offline they name the registry and the
+# fix, and kdeps info does not claim that the formula does not exist.
+for args in "info llama3.2" "update" "search llama"; do
+    # shellcheck disable=SC2086 # OFFLINE and args are word lists
+    if OUT=$(as_run "$AF_HOME" env $OFFLINE "$KDEPS_BIN" $args); then
+        test_failed "assets - kdeps $args offline fails" "$OUT"
+    elif output_grep "cannot download registry kdeps/registry \(.*\): connect to the internet and try again" "$OUT" &&
+        ! output_grep "codeload.github.com" "$OUT"; then
+        test_passed "assets - kdeps $args offline names the registry"
+    else
+        test_failed "assets - kdeps $args offline message" "$OUT"
+    fi
+done
 
 # validate checks against the schemas asset set, so it needs the download.
 if OUT=$(as_run "$AF_HOME" env KDEPS_ASSETS_URL=off "$KDEPS_BIN" validate "$PROJECT_ROOT/examples/chatbot"); then

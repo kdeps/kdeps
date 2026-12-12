@@ -29,6 +29,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/cmd"
+	"github.com/kdeps/kdeps/v3/pkg/formulas"
 )
 
 // rootEntryEnv runs from an empty folder with the repo's assets.
@@ -96,4 +97,22 @@ func TestRootEntry_MissingWorkflowIsNamed(t *testing.T) {
 	root.SetErr(&bytes.Buffer{})
 	root.SetArgs([]string{"run", "nosuch.yaml"})
 	require.EqualError(t, root.Execute(), "nosuch.yaml does not exist: give a workflow.yaml or its folder")
+}
+
+// Offline with no registry copy, kdeps info and kdeps update say the
+// registry cannot be downloaded, not that the formula does not exist.
+func TestRootEntry_OfflineRegistryIsNamed(t *testing.T) {
+	orig := formulas.ArchiveURL
+	formulas.ArchiveURL = func(string) string { return "http://127.0.0.1:1/x" }
+	t.Cleanup(func() { formulas.ArchiveURL = orig })
+	for _, args := range [][]string{{"info", "llama3.2"}, {"update"}, {"search", "llama"}} {
+		rootEntryEnv(t)
+		root := cmd.NewRootCmd()
+		root.SetOut(&bytes.Buffer{})
+		root.SetErr(&bytes.Buffer{})
+		root.SetArgs(args)
+		err := root.Execute()
+		require.ErrorContains(t, err, "cannot download registry kdeps/registry (", args)
+		require.ErrorContains(t, err, "): connect to the internet and try again", args)
+	}
 }
