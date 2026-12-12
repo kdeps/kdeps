@@ -42,6 +42,7 @@ func newDoctorCmd() *cobra.Command {
   - Critical environment variables
 
 Exits with code 1 if any check fails.`,
+		Args: cobra.NoArgs,
 		RunE: runDoctor,
 	}
 }

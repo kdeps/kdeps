@@ -152,6 +152,7 @@ func newKnowledgeBuildCmd() *cobra.Command {
 	var limit int
 	c := &cobra.Command{
 		Use:   "build",
+		Args:  cobra.NoArgs,
 		Short: "Build the vault's link graph (only changed notes and code files are re-read)",
 		Long: `Builds the vault's graph from what the notes and code write down (links,
 tags, imports), groups it into communities (deterministic; the knowledge
@@ -303,6 +304,7 @@ func printPendingExtraction(w io.Writer, v knowledge.Vault, dir string) {
 func newKnowledgeCheckCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
+		Args:  cobra.NoArgs,
 		Short: "Report structural one-home violations, dangling links and notes recall cannot use",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			v, _, err := knowledgeTarget(cmd)
@@ -383,6 +385,7 @@ func newKnowledgeRecallCmd() *cobra.Command {
 func newKnowledgeReportCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "report",
+		Args:  cobra.NoArgs,
 		Short: "Print the graph report: god nodes, communities, surprising connections, dangling links",
 		Long: `Prints GRAPH_REPORT.md from the last build: the most connected notes (god
 nodes), the communities the build found, single links between

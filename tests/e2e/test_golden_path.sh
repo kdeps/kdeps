@@ -486,6 +486,9 @@ gp_bad_input() {
     gp_expect_error "kdeps package points to kdeps bundle package" \
         "\"package\" is not a kdeps command or a file. Did you mean kdeps bundle package?" package my-agent
     gp_expect_error "an unknown subcommand fails" "\"nosuch\" is not a kdeps llamafile command" llamafile nosuch
+    gp_expect_error "an unknown help topic fails" "\"nosuch\" is not a kdeps command or a file" help nosuch
+    gp_expect_error "an extra argument is named" "kdeps doctor got the wrong number of arguments (1)" doctor extra
+    gp_expect_error "a bad flag value is named" "--port needs a whole number, not \"abc\"" run --port abc workflow.yaml
 }
 
 # gp_expect_error NAME TEXT ARGS...: kdeps ARGS exits 1 and prints TEXT, and
@@ -496,7 +499,7 @@ gp_expect_error() {
     out=$("$KDEPS_BIN" "$@" </dev/null 2>&1)
     rc=$?
     if [ "$rc" -eq 1 ] && grep -qF "Error: $want" <<<"$out" &&
-        ! grep -qE "failed to stat path|accepts at most" <<<"$out"; then
+        ! grep -qE "failed to stat path|accepts at most|strconv" <<<"$out"; then
         test_passed "$name"
     else
         test_failed "$name" "exit $rc: $(tail -3 <<<"$out")"

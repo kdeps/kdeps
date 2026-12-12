@@ -178,3 +178,74 @@ func TestRejectUnknownSubcommands(t *testing.T) {
 	require.NoError(t, group.RunE(group, nil))
 	assert.Contains(t, out.String(), "kdeps grp [command]")
 }
+
+func newArgErrorsRoot() *cobra.Command {
+	root := &cobra.Command{Use: "kdeps", SilenceUsage: true, SilenceErrors: true, Args: cobra.MaximumNArgs(1),
+		Run: func(*cobra.Command, []string) {}}
+	doctor := &cobra.Command{Use: "doctor", Args: cobra.NoArgs, Run: func(*cobra.Command, []string) {}}
+	validate := &cobra.Command{Use: "validate [path]", Args: cobra.MaximumNArgs(1),
+		Run: func(*cobra.Command, []string) {}}
+	custom := &cobra.Command{Use: "custom", Args: func(*cobra.Command, []string) error {
+		return errors.New("custom check")
+	}, Run: func(*cobra.Command, []string) {}}
+	run := &cobra.Command{Use: "run", Run: func(*cobra.Command, []string) {}}
+	run.Flags().Int("port", 0, "")
+	run.Flags().Bool("debug", false, "")
+	run.Flags().Duration("wait", 0, "")
+	run.Flags().Float64("ratio", 0, "")
+	run.Flags().IP("ip", nil, "")
+	root.AddCommand(doctor, validate, custom, run)
+	explainArgErrors(root)
+	return root
+}
+
+func runArgErrorsRoot(args ...string) (string, error) {
+	root := newArgErrorsRoot()
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(&out)
+	root.SetArgs(args)
+	err := root.Execute()
+	return out.String(), err
+}
+
+func TestExplainArgErrors_Count(t *testing.T) {
+	_, err := runArgErrorsRoot("doctor", "extra")
+	require.EqualError(t, err, "kdeps doctor got the wrong number of arguments (1)\n"+
+		"Usage: kdeps doctor [flags]\nRun kdeps doctor --help for more")
+	_, err = runArgErrorsRoot("validate", "a", "b")
+	require.EqualError(t, err, "kdeps validate got the wrong number of arguments (2)\n"+
+		"Usage: kdeps validate [path] [flags]\nRun kdeps validate --help for more")
+	_, err = runArgErrorsRoot("validate", "a")
+	require.NoError(t, err)
+	_, err = runArgErrorsRoot("a.yaml", "b.yaml")
+	require.EqualError(t, err, "kdeps got the wrong number of arguments (2)\n"+
+		"Usage: kdeps [flags]\nRun kdeps --help for more")
+	_, err = runArgErrorsRoot("custom")
+	require.EqualError(t, err, "custom check", "a command's own check keeps its text")
+}
+
+func TestExplainArgErrors_FlagValue(t *testing.T) {
+	for _, tc := range []struct{ flag, want string }{
+		{"--port=abc", `--port needs a whole number, not "abc"`},
+		{"--debug=maybe", `--debug needs true or false, not "maybe"`},
+		{"--wait=soon", `--wait needs a duration such as 30s, not "soon"`},
+		{"--ratio=x", `--ratio needs a number, not "x"`},
+		{"--ip=x", `--ip needs a value of type ip, not "x"`},
+	} {
+		_, err := runArgErrorsRoot("run", tc.flag)
+		require.EqualError(t, err, tc.want+"\nRun kdeps run --help to see the flags", tc.flag)
+	}
+	_, err := runArgErrorsRoot("run", "--nosuch")
+	require.EqualError(t, err, "unknown flag: --nosuch", "other flag errors keep their text")
+}
+
+func TestExplainArgErrors_HelpTopic(t *testing.T) {
+	_, err := runArgErrorsRoot("help", "nosuch")
+	require.EqualError(t, err, `"nosuch" is not a kdeps command or a file`+"\nRun kdeps --help to see the commands")
+	_, err = runArgErrorsRoot("help", "doctr")
+	require.ErrorContains(t, err, "Did you mean kdeps doctor?")
+	out, err := runArgErrorsRoot("help", "validate")
+	require.NoError(t, err)
+	assert.Contains(t, out, "kdeps validate [path]")
+}

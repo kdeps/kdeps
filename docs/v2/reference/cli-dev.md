@@ -54,6 +54,8 @@ A workflow with `deploy.scale.min: 0` scales to zero. `kdeps run` holds the port
 
 A word that is not a file is a mistyped command. kdeps names it and suggests a close command, for example `"package" is not a kdeps command or a file. Did you mean kdeps bundle package?`. An unknown subcommand of a group, such as `kdeps llamafile nosuch`, also fails with exit 1.
 
+A wrong argument count, a bad flag value and an unknown help topic also fail with exit 1. The message names the problem and the correct usage, for example `--port needs a whole number, not "abc"`.
+
 ```bash
 kdeps                    # runs ./workflow.yaml
 kdeps ./my-agent/        # runs that workflow

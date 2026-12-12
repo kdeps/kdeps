@@ -22,6 +22,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -43,6 +44,7 @@ import (
 	kupgrade "github.com/kdeps/kdeps/v3/pkg/upgrade"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 const (
@@ -161,6 +163,7 @@ none), as kdeps run does.`,
 
 	addSubcommands(rootCmd)
 	rejectUnknownSubcommands(rootCmd)
+	explainArgErrors(rootCmd)
 
 	return rootCmd
 }
@@ -228,6 +231,75 @@ func unknownCommandError(cmd *cobra.Command, word string) error {
 		msg += ". Did you mean " + strings.Join(near, " or ") + "?"
 	}
 	return fmt.Errorf("%s\nRun %s --help to see the commands", msg, cmd.CommandPath())
+}
+
+// explainArgErrors replaces the raw cobra and pflag text for a wrong
+// argument count, a bad flag value and an unknown help topic.
+func explainArgErrors(root *cobra.Command) {
+	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
+		var bad *pflag.InvalidValueError
+		if !errors.As(err, &bad) {
+			return err
+		}
+		return fmt.Errorf("--%s needs %s, not %q\nRun %s --help to see the flags",
+			bad.GetFlag().Name, flagValueKind(bad.GetFlag().Value.Type()), bad.GetValue(), c.CommandPath())
+	})
+	var wrap func(c *cobra.Command)
+	wrap = func(c *cobra.Command) {
+		for _, sub := range c.Commands() {
+			wrap(sub)
+		}
+		if c.Args == nil {
+			return
+		}
+		check := c.Args
+		c.Args = func(c *cobra.Command, args []string) error {
+			err := check(c, args)
+			if err == nil || !isArgCountError(err) {
+				return err
+			}
+			return fmt.Errorf("%s got the wrong number of arguments (%d)\nUsage: %s\nRun %s --help for more",
+				c.CommandPath(), len(args), c.UseLine(), c.CommandPath())
+		}
+	}
+	wrap(root)
+	root.InitDefaultHelpCmd()
+	for _, help := range root.Commands() {
+		if help.Name() != "help" {
+			continue
+		}
+		// Args runs before the root setup, so an unknown topic writes nothing.
+		help.Args = func(c *cobra.Command, args []string) error {
+			// Find returns the root and the unknown words, with no error.
+			if found, rest, err := c.Root().Find(args); found == nil || err != nil || len(rest) > 0 {
+				return unknownCommandError(c.Root(), strings.Join(args, " "))
+			}
+			return nil
+		}
+	}
+}
+
+// isArgCountError reports a cobra argument-count error (cobra.NoArgs,
+// ExactArgs, MinimumNArgs, MaximumNArgs, RangeArgs).
+func isArgCountError(err error) bool {
+	msg := err.Error()
+	return strings.HasPrefix(msg, "accepts ") || strings.HasPrefix(msg, "requires at least ") ||
+		strings.HasPrefix(msg, "unknown command ")
+}
+
+// flagValueKind names the value a flag of a pflag type needs.
+func flagValueKind(typ string) string {
+	switch {
+	case typ == "bool":
+		return "true or false"
+	case typ == "duration":
+		return "a duration such as 30s"
+	case strings.HasPrefix(typ, "float"):
+		return "a number"
+	case strings.HasPrefix(typ, "int") || strings.HasPrefix(typ, "uint"):
+		return "a whole number"
+	}
+	return "a value of type " + typ
 }
 
 // runRoot is bare kdeps [path]: --upgrade, else the workflow at path or
