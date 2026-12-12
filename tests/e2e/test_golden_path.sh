@@ -118,6 +118,14 @@ gp_real_pybot() {
         return 0
     fi
     calls=$(wc -l <"${E2E_MOCK_LLM_LOG:-/dev/null}" 2>/dev/null || echo 0)
+    # A first start stopped during the PyBot extract leaves bot/ in part.
+    # kdeps must replace that folder, not run it.
+    local pybot_dir
+    pybot_dir=$(sed -n 's/^ *dir: *"\(pybot-[0-9a-f]*\)".*/\1/p' "$KDEPS_ASSETS_SRC/models/pybot.yaml" 2>/dev/null)
+    if [ -n "$pybot_dir" ]; then
+        mkdir -p "$GP_HOME/.kdeps/models/$pybot_dir/bot"
+        : >"$GP_HOME/.kdeps/models/$pybot_dir/bot/__init__.py"
+    fi
     t0=$(gp_now)
     env -u KDEPS_LLM_OVERRIDE_URL KDEPS_API_AUTH_TOKEN=golden-token \
         "$KDEPS_BIN" run workflow.yaml </dev/null >"$GP_DIR/pybot.log" 2>&1 &

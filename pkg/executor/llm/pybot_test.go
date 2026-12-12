@@ -28,6 +28,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -110,6 +111,55 @@ func TestEnsurePybot_OfflineWithoutDownload(t *testing.T) {
 	require.ErrorContains(t, err, "offline mode is on")
 }
 
+// A first start stopped during the extract leaves bot/ with no marker. The
+// next start does not use that folder.
+func TestEnsurePybot_FolderWithNoMarkerIsNotInstalled(t *testing.T) {
+	spec, err := loadPybotSpec()
+	require.NoError(t, err)
+	models := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(models, spec.Dir, "bot"), 0o750))
+	_, err = ensurePybot(t.Context(), models, true)
+	require.ErrorContains(t, err, "offline mode is on")
+}
+
+func pybotServer(t *testing.T, body []byte, status int) string {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		_, _ = w.Write(body)
+	}))
+	t.Cleanup(srv.Close)
+	return srv.URL
+}
+
+func TestDownloadPybot_InstallsWithMarker(t *testing.T) {
+	data, err := os.ReadFile(tarGz(t, map[string]string{"top/bot/runtime.py": "x"}))
+	require.NoError(t, err)
+	sum := sha256.Sum256(data)
+	models := t.TempDir()
+	spec := pybotSpec{URL: pybotServer(t, data, http.StatusOK), SHA256: hex.EncodeToString(sum[:]), Dir: "top"}
+	require.NoError(t, downloadPybot(t.Context(), spec, models))
+	assert.FileExists(t, filepath.Join(models, "top", "bot", "runtime.py"))
+	assert.FileExists(t, filepath.Join(models, "top", pybotComplete))
+	left, _ := filepath.Glob(filepath.Join(models, "*.partial*"))
+	assert.Empty(t, left, "no partial files stay")
+}
+
+func TestDownloadPybot_FailureLeavesNoFolder(t *testing.T) {
+	models := t.TempDir()
+	// A partial folder from an earlier stopped start is removed.
+	require.NoError(t, os.MkdirAll(filepath.Join(models, "top.partial", "top", "bot"), 0o750))
+	bad := pybotSpec{
+		URL:    pybotServer(t, []byte("not gzip"), http.StatusOK),
+		SHA256: strings.Repeat("0", 64),
+		Dir:    "top",
+	}
+	require.ErrorContains(t, downloadPybot(t.Context(), bad, models), "sha256")
+	entries, err := os.ReadDir(models)
+	require.NoError(t, err)
+	assert.Empty(t, entries, "no folder and no partial files stay")
+}
+
 // A fake PyBot (bot/runtime.py) served through the asset's script: the
 // file backend gets a base URL, and the API answers from the user turn
 // only, keeping PyBot's memory across turns.
@@ -123,6 +173,7 @@ func TestServePybot_FakeBot(t *testing.T) {
 	t.Setenv("KDEPS_MODELS_DIR", models)
 	bot := filepath.Join(models, spec.Dir, "bot")
 	require.NoError(t, os.MkdirAll(bot, 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(models, spec.Dir, pybotComplete), nil, 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(bot, "__init__.py"), nil, 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(bot, "runtime.py"), []byte(
 		"def turn(text, memory):\n"+
