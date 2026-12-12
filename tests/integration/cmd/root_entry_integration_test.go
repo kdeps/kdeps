@@ -76,6 +76,14 @@ func TestRootEntry_UnknownCommandIsNamed(t *testing.T) {
 			"Did you mean kdeps bundle package?\nRun kdeps --help to see the commands"},
 		{[]string{"llamafile", "nosuch"}, `"nosuch" is not a kdeps llamafile command` +
 			"\nRun kdeps llamafile --help to see the commands"},
+		{[]string{"help", "nosuch"}, `"nosuch" is not a kdeps command or a file` +
+			"\nRun kdeps --help to see the commands"},
+		{[]string{"doctor", "extra"}, "kdeps doctor got the wrong number of arguments (1)" +
+			"\nUsage: kdeps doctor [flags]\nRun kdeps doctor --help for more"},
+		{[]string{"validate", "a", "b"}, "kdeps validate got the wrong number of arguments (2)" +
+			"\nUsage: kdeps validate [path] [flags]\nRun kdeps validate --help for more"},
+		{[]string{"run", "--port", "abc", "workflow.yaml"}, `--port needs a whole number, not "abc"` +
+			"\nRun kdeps run --help to see the flags"},
 	} {
 		rootEntryEnv(t)
 		root := cmd.NewRootCmd()

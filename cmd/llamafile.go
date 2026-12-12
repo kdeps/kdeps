@@ -53,6 +53,7 @@ func newLlamafileListCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "list",
+		Args:  cobra.NoArgs,
 		Short: "List available models (llamafile + GGUF)",
 		Long: `List known llamafile and GGUF models from the registry.
 
