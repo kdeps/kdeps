@@ -278,6 +278,32 @@ test_prepackage_include_models() {
     rm -rf "$workflow_dir" "$tmp_out" "$models_dir"
 }
 
+# Test 7: a new project runs on PyBot; --include-models names kdeps model
+test_prepackage_include_models_pybot() {
+    local test_name="prepackage --include-models on PyBot names kdeps model llama3.2"
+    local tmp out pkg_file goos goarch
+    tmp="$(mktemp -d)"
+    if ! (cd "$tmp" && "$KDEPS_BIN" new app --template api-service &>/dev/null &&
+        "$KDEPS_BIN" bundle package app --output "$tmp/out" &>/dev/null); then
+        test_failed "$test_name" "kdeps new or bundle package failed"
+        rm -rf "$tmp"
+        return 0
+    fi
+    pkg_file="$(find "$tmp/out" -name "*.kdeps" -type f | head -1)"
+    goos="$(go env GOOS 2>/dev/null || uname -s | tr '[:upper:]' '[:lower:]')"
+    goarch="$(go env GOARCH 2>/dev/null || uname -m | sed 's/x86_64/amd64/')"
+    if out=$(KDEPS_MODELS_DIR="$tmp/models" "$KDEPS_BIN" bundle prepackage "$pkg_file" \
+        --arch "$goos-$goarch" --include-models --output "$tmp/dist" 2>&1); then
+        test_failed "$test_name" "prepackage succeeded with no model file"
+    elif grep -qF "PyBot is not a model file, so it is not bundled. For a local model, run: kdeps model llama3.2" <<<"$out" &&
+        grep -qF "Run kdeps model llama3.2 for a local model, then package again" <<<"$out"; then
+        test_passed "$test_name"
+    else
+        test_failed "$test_name" "$(tail -3 <<<"$out")"
+    fi
+    rm -rf "$tmp"
+}
+
 # ─── run ──────────────────────────────────────────────────────────────────────
 
 test_prepackage_help
@@ -286,5 +312,6 @@ test_prepackage_missing_file
 test_prepackage_bad_arch
 test_prepackage_host_arch
 test_prepackage_include_models
+test_prepackage_include_models_pybot
 
 echo ""

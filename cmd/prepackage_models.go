@@ -131,6 +131,11 @@ func resolveModelsToFiles(ctx context.Context, models []string) (map[string]stri
 
 	resolved := make(map[string]string, len(models))
 	for _, model := range models {
+		if llm.IsPybotModel(model) {
+			fmt.Fprintln(os.Stderr, "Warning: PyBot is not a model file, so it is not bundled. "+
+				"For a local model, run: kdeps model llama3.2")
+			continue
+		}
 		if llamaErr == nil {
 			if path, err := llamaMgr.Resolve(ctx, model); err == nil {
 				resolved[filepath.Base(path)] = path
@@ -149,7 +154,9 @@ func resolveModelsToFiles(ctx context.Context, models []string) (map[string]stri
 		if llamaErr != nil && ggufErr != nil {
 			return nil, fmt.Errorf("model cache unavailable: llamafile: %w; gguf: %w", llamaErr, ggufErr)
 		}
-		return nil, fmt.Errorf("none of the chat models resolved to a llamafile or GGUF model: %v", models)
+		return nil, fmt.Errorf(
+			"none of the chat models resolved to a llamafile or GGUF model: %v\n"+
+				"Run kdeps model llama3.2 for a local model, then package again", models)
 	}
 	return resolved, nil
 }

@@ -418,3 +418,27 @@ func tarGzFiles(t *testing.T, data []byte) map[string]string {
 	}
 	return files
 }
+
+// A new project runs on PyBot. --include-models has no model file to bundle,
+// so it fails and names kdeps model llama3.2.
+func TestGoldenPath_IncludeModelsOnPybotNamesTheFix(t *testing.T) {
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
+	require.NoError(t, runRoot(t, "new", "my-agent"))
+	project, err := filepath.Abs("my-agent")
+	require.NoError(t, err)
+	dist := t.TempDir()
+	require.NoError(t, runRoot(t, "bundle", "package", project, "--output", dist))
+
+	err = cmd.PrePackageWithFlags(t.Context(), []string{filepath.Join(dist, "my-agent-1.0.0.kdeps")},
+		&cmd.PrePackageFlags{
+			Output:        t.TempDir(),
+			Arch:          runtime.GOOS + "-" + runtime.GOARCH,
+			IncludeModels: true,
+		})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "[pybot]")
+	assert.Contains(t, err.Error(), "Run kdeps model llama3.2 for a local model, then package again")
+}

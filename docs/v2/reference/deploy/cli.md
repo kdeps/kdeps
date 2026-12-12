@@ -77,6 +77,9 @@ time, the embedded models are the llamafile cache, so aliases like
 `llama3.2:1b` resolve without a network. Each model adds about 1.1 GB to the
 output binary.
 
+PyBot, the default chat model of a new project, is not a model file. kdeps
+does not bundle it. Run `kdeps model llama3.2` first to use a local model.
+
 ```text
 prepackage --include-models          run the binary
         |                                  |
