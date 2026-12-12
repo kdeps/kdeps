@@ -352,6 +352,7 @@ without_llm_override
 PB_DIRNAME=$(sed -n 's/^  dir: "\(.*\)"/\1/p' "$SCRIPT_DIR/../../assets/models/pybot.yaml")
 mkdir -p "$M_DIR/models/$PB_DIRNAME/bot"
 : > "$M_DIR/models/$PB_DIRNAME/bot/__init__.py"
+: > "$M_DIR/models/$PB_DIRNAME/.kdeps-complete" # a full install
 printf "def turn(text, memory):\n    return {'reply': 'PYBOT ' + text}\n" > "$M_DIR/models/$PB_DIRNAME/bot/runtime.py"
 PB_PORTFILE="$M_DIR/models/$PB_DIRNAME.port"
 write_scale_wf "$M_DIR/wf" "  scale:

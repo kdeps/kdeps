@@ -37,6 +37,7 @@ trap 'kill -9 $MG_PID 2>/dev/null; rm -rf "$MG_DIR"' EXIT
 PB_DIRNAME=$(sed -n 's/^  dir: "\(.*\)"/\1/p' "$SCRIPT_DIR/../../assets/models/pybot.yaml")
 mkdir -p "$MG_DIR/models/$PB_DIRNAME/bot" "$MG_DIR/repl/resources" "$MG_DIR/api/resources"
 : > "$MG_DIR/models/$PB_DIRNAME/bot/__init__.py"
+: > "$MG_DIR/models/$PB_DIRNAME/.kdeps-complete" # a full install
 printf "def turn(text, memory):\n    return {'reply': 'PYBOT ' + text}\n" > "$MG_DIR/models/$PB_DIRNAME/bot/runtime.py"
 PB_PORTFILE="$MG_DIR/models/$PB_DIRNAME.port"
 PB_LOG="$MG_DIR/models/$PB_DIRNAME.server.log"

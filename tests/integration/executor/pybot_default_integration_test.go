@@ -49,6 +49,7 @@ func TestPybot_ChatWithoutModel_Integration(t *testing.T) {
 	require.True(t, ok)
 	bot := filepath.Join(models, dir, "bot")
 	require.NoError(t, os.MkdirAll(bot, 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(models, dir, executorLLM.PybotComplete), nil, 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(bot, "__init__.py"), nil, 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(bot, "runtime.py"),
 		[]byte("def turn(text, memory):\n    return {'reply': 'PYBOT ' + text}\n"), 0o600))
@@ -85,6 +86,7 @@ func TestPybot_WarmModelStartsTheServer_Integration(t *testing.T) {
 	require.True(t, ok)
 	bot := filepath.Join(models, dir, "bot")
 	require.NoError(t, os.MkdirAll(bot, 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(models, dir, executorLLM.PybotComplete), nil, 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(bot, "__init__.py"), nil, 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(bot, "runtime.py"),
 		[]byte("def turn(text, memory):\n    return {'reply': 'PYBOT ' + text}\n"), 0o600))

@@ -96,9 +96,13 @@ func ensurePybot(ctx context.Context, modelsDir string, offline bool) (string, e
 	pybotMu.Lock()
 	defer pybotMu.Unlock()
 	dir := filepath.Join(modelsDir, spec.Dir)
-	if _, statErr := os.Stat(filepath.Join(dir, "bot")); statErr != nil {
+	if _, statErr := os.Stat(filepath.Join(dir, PybotComplete)); statErr != nil {
 		if offline {
 			return "", fmt.Errorf("pybot is not in %s and offline mode is on", modelsDir)
+		}
+		// A folder with no marker is from a stopped first start: replace it.
+		if rmErr := os.RemoveAll(dir); rmErr != nil {
+			return "", rmErr
 		}
 		if dlErr := downloadPybot(ctx, spec, modelsDir); dlErr != nil {
 			return "", dlErr
@@ -110,21 +114,32 @@ func ensurePybot(ctx context.Context, modelsDir string, offline bool) (string, e
 	return dir, nil
 }
 
+// PybotComplete is the file that marks a PyBot folder extracted in full.
+const PybotComplete = ".kdeps-complete"
+
+// downloadPybot downloads and extracts PyBot into <dir>.partial, writes the
+// marker, then renames the folder into place. A stopped first start leaves
+// only .partial files, which the next start removes.
 func downloadPybot(ctx context.Context, spec pybotSpec, modelsDir string) error {
-	tmp, err := os.CreateTemp(modelsDir, "pybot-*.tar.gz")
-	if err != nil {
-		return err
-	}
-	tmpPath := tmp.Name()
-	_ = tmp.Close()
-	defer os.Remove(tmpPath)
-	if dlErr := downloadFile(ctx, tmpPath, spec.URL); dlErr != nil {
+	partial := filepath.Join(modelsDir, spec.Dir+".partial")
+	archive := partial + ".tar.gz"
+	_ = os.RemoveAll(partial)
+	defer os.RemoveAll(partial)
+	defer os.Remove(archive)
+	if dlErr := downloadFile(ctx, archive, spec.URL); dlErr != nil {
 		return fmt.Errorf("download pybot: %w", dlErr)
 	}
-	if sumErr := checkSHA256(tmpPath, spec.SHA256); sumErr != nil {
+	if sumErr := checkSHA256(archive, spec.SHA256); sumErr != nil {
 		return sumErr
 	}
-	return extractTarGzTree(tmpPath, modelsDir, spec.Dir)
+	if exErr := extractTarGzTree(archive, partial, spec.Dir); exErr != nil {
+		return exErr
+	}
+	tree := filepath.Join(partial, spec.Dir)
+	if wErr := os.WriteFile(filepath.Join(tree, PybotComplete), nil, 0o600); wErr != nil {
+		return wErr
+	}
+	return os.Rename(tree, filepath.Join(modelsDir, spec.Dir))
 }
 
 func checkSHA256(path, want string) error {
