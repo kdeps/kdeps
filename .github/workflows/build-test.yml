@@ -419,6 +419,8 @@ jobs:
 
     - name: Test Integration
       if: matrix.suite == 'go'
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # the Docker deploy test reads releases/latest; no token hits the rate limit
       run: make test-integration
       timeout-minutes: 15
 
@@ -559,6 +561,7 @@ jobs:
         shell: bash
         env:
           KDEPS_MEMORY_DB_PATH: ":memory:"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # the Docker deploy test reads releases/latest; no token hits the rate limit
         # Same -p 1 -parallel 1 constraint as the unit-test step above (linking
         # several test binaries at once exceeds the runner's page-file commit limit).
         run: go test -p 1 -parallel 1 -count=1 -timeout=20m ./tests/integration/...
