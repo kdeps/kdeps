@@ -853,8 +853,8 @@ func TestResolveRegularPath_NonexistentFile(t *testing.T) {
 	// Test with a path that doesn't exist
 	nonexistentPath := "/this/path/does/not/exist/workflow.yaml"
 	_, _, err := cmd.ResolveRegularPath(nonexistentPath)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to stat path")
+	require.EqualError(t, err,
+		"/this/path/does/not/exist/workflow.yaml does not exist: give a workflow.yaml or its folder")
 }
 
 func TestResolveRegularPath_ValidFile(t *testing.T) {

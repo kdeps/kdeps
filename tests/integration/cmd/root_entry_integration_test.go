@@ -20,6 +20,7 @@ package cmd_test
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -60,4 +61,39 @@ func TestRootEntry_AgentLoopFlagIsUnknown(t *testing.T) {
 	root.SetArgs([]string{"--agent-loop"})
 	err := root.Execute()
 	require.EqualError(t, err, "unknown flag: --agent-loop")
+}
+
+// A mistyped command, or a command name from another group, is named as one,
+// before any asset download.
+func TestRootEntry_UnknownCommandIsNamed(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"nosuchcommand"}, `"nosuchcommand" is not a kdeps command or a file` +
+			"\nRun kdeps --help to see the commands"},
+		{[]string{"package", "my-agent"}, `"package" is not a kdeps command or a file. ` +
+			"Did you mean kdeps bundle package?\nRun kdeps --help to see the commands"},
+		{[]string{"llamafile", "nosuch"}, `"nosuch" is not a kdeps llamafile command` +
+			"\nRun kdeps llamafile --help to see the commands"},
+	} {
+		rootEntryEnv(t)
+		root := cmd.NewRootCmd()
+		root.SetOut(&bytes.Buffer{})
+		root.SetErr(&bytes.Buffer{})
+		root.SetArgs(tc.args)
+		require.EqualError(t, root.Execute(), tc.want, tc.args)
+		// No setup ran: kdeps writes config.yaml before it loads assets.
+		assert.NoDirExists(t, filepath.Join(os.Getenv("HOME"), ".kdeps"), tc.args)
+	}
+}
+
+// kdeps run with a missing file names the file, not a stat call.
+func TestRootEntry_MissingWorkflowIsNamed(t *testing.T) {
+	rootEntryEnv(t)
+	root := cmd.NewRootCmd()
+	root.SetOut(&bytes.Buffer{})
+	root.SetErr(&bytes.Buffer{})
+	root.SetArgs([]string{"run", "nosuch.yaml"})
+	require.EqualError(t, root.Execute(), "nosuch.yaml does not exist: give a workflow.yaml or its folder")
 }

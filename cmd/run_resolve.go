@@ -19,7 +19,9 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -94,6 +96,9 @@ func ResolveRegularPath(inputPath string) (string, func(), error) {
 	}
 
 	info, err := os.Stat(absPath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil, fmt.Errorf("%s does not exist: give a workflow.yaml or its folder", inputPath)
+	}
 	if err != nil {
 		return "", nil, fmt.Errorf("failed to stat path: %w", err)
 	}

@@ -144,3 +144,37 @@ func TestNewRootCmd(t *testing.T) {
 	c := NewRootCmd()
 	assert.Equal(t, "kdeps [path]", c.Use)
 }
+
+func TestRootArgs(t *testing.T) {
+	root := createRootCommand()
+	t.Chdir(t.TempDir())
+	require.NoError(t, os.WriteFile("agent", []byte("x"), 0o600))
+	require.NoError(t, rootArgs(root, nil))
+	require.NoError(t, rootArgs(root, []string{"agent"}), "an existing file")
+	require.NoError(t, rootArgs(root, []string{"missing.yaml"}), "a path: kdeps run names it")
+	require.NoError(t, rootArgs(root, []string{"dir/missing"}), "a path: kdeps run names it")
+	require.EqualError(t, rootArgs(root, []string{"agent", "x"}), "accepts at most 1 arg(s), received 2")
+	require.EqualError(t, rootArgs(root, []string{"vaildate"}),
+		`"vaildate" is not a kdeps command or a file. Did you mean kdeps validate?`+
+			"\nRun kdeps --help to see the commands")
+}
+
+func TestRejectUnknownSubcommands(t *testing.T) {
+	root := &cobra.Command{Use: "kdeps"}
+	group := &cobra.Command{Use: "grp"}
+	group.AddCommand(&cobra.Command{Use: "list", Run: func(*cobra.Command, []string) {}})
+	runnable := &cobra.Command{Use: "run", Run: func(*cobra.Command, []string) {}}
+	runnable.AddCommand(&cobra.Command{Use: "sub", Run: func(*cobra.Command, []string) {}})
+	root.AddCommand(group, runnable)
+	rejectUnknownSubcommands(root)
+
+	assert.Equal(t, "true", group.Annotations[groupHelpAnnotation])
+	assert.Empty(t, runnable.Annotations, "a runnable command keeps its own behavior")
+	require.EqualError(t, group.Args(group, []string{"nosuch"}),
+		`"nosuch" is not a kdeps grp command`+"\nRun kdeps grp --help to see the commands")
+	require.NoError(t, group.Args(group, nil))
+	var out bytes.Buffer
+	group.SetOut(&out)
+	require.NoError(t, group.RunE(group, nil))
+	assert.Contains(t, out.String(), "kdeps grp [command]")
+}
