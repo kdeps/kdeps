@@ -37,6 +37,7 @@ PB_DIRNAME=$(python3 -c 'import sys,yaml; print(yaml.safe_load(open(sys.argv[1])
     || sed -n 's/^  dir: "\(.*\)"/\1/p' "$SCRIPT_DIR/../../assets/models/pybot.yaml")
 mkdir -p "$PB_DIR/models/$PB_DIRNAME/bot" "$PB_DIR/proj/resources"
 : > "$PB_DIR/models/$PB_DIRNAME/bot/__init__.py"
+: > "$PB_DIR/models/$PB_DIRNAME/.kdeps-complete" # a full install
 printf "def turn(text, memory):\n    return {'reply': 'PYBOT ' + text}\n" > "$PB_DIR/models/$PB_DIRNAME/bot/runtime.py"
 
 cat > "$PB_DIR/proj/workflow.yaml" <<'WFEOF'

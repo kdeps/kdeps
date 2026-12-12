@@ -96,7 +96,7 @@ func ensurePybot(ctx context.Context, modelsDir string, offline bool) (string, e
 	pybotMu.Lock()
 	defer pybotMu.Unlock()
 	dir := filepath.Join(modelsDir, spec.Dir)
-	if _, statErr := os.Stat(filepath.Join(dir, pybotComplete)); statErr != nil {
+	if _, statErr := os.Stat(filepath.Join(dir, PybotComplete)); statErr != nil {
 		if offline {
 			return "", fmt.Errorf("pybot is not in %s and offline mode is on", modelsDir)
 		}
@@ -114,8 +114,8 @@ func ensurePybot(ctx context.Context, modelsDir string, offline bool) (string, e
 	return dir, nil
 }
 
-// pybotComplete marks a PyBot folder that was extracted in full.
-const pybotComplete = ".kdeps-complete"
+// PybotComplete is the file that marks a PyBot folder extracted in full.
+const PybotComplete = ".kdeps-complete"
 
 // downloadPybot downloads and extracts PyBot into <dir>.partial, writes the
 // marker, then renames the folder into place. A stopped first start leaves
@@ -136,7 +136,7 @@ func downloadPybot(ctx context.Context, spec pybotSpec, modelsDir string) error 
 		return exErr
 	}
 	tree := filepath.Join(partial, spec.Dir)
-	if wErr := os.WriteFile(filepath.Join(tree, pybotComplete), nil, 0o600); wErr != nil {
+	if wErr := os.WriteFile(filepath.Join(tree, PybotComplete), nil, 0o600); wErr != nil {
 		return wErr
 	}
 	return os.Rename(tree, filepath.Join(modelsDir, spec.Dir))

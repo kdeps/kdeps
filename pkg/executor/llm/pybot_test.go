@@ -140,7 +140,7 @@ func TestDownloadPybot_InstallsWithMarker(t *testing.T) {
 	spec := pybotSpec{URL: pybotServer(t, data, http.StatusOK), SHA256: hex.EncodeToString(sum[:]), Dir: "top"}
 	require.NoError(t, downloadPybot(t.Context(), spec, models))
 	assert.FileExists(t, filepath.Join(models, "top", "bot", "runtime.py"))
-	assert.FileExists(t, filepath.Join(models, "top", pybotComplete))
+	assert.FileExists(t, filepath.Join(models, "top", PybotComplete))
 	left, _ := filepath.Glob(filepath.Join(models, "*.partial*"))
 	assert.Empty(t, left, "no partial files stay")
 }
@@ -173,7 +173,7 @@ func TestServePybot_FakeBot(t *testing.T) {
 	t.Setenv("KDEPS_MODELS_DIR", models)
 	bot := filepath.Join(models, spec.Dir, "bot")
 	require.NoError(t, os.MkdirAll(bot, 0o750))
-	require.NoError(t, os.WriteFile(filepath.Join(models, spec.Dir, pybotComplete), nil, 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(models, spec.Dir, PybotComplete), nil, 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(bot, "__init__.py"), nil, 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(bot, "runtime.py"), []byte(
 		"def turn(text, memory):\n"+
