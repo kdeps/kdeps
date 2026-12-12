@@ -94,21 +94,27 @@ func TestError_Error(t *testing.T) {
 			code:     domain.ErrCodeInvalidWorkflow,
 			message:  "workflow is invalid",
 			cause:    nil,
-			expected: "[0] workflow is invalid",
+			expected: "workflow is invalid",
 		},
 		{
 			name:     "error with cause",
 			code:     domain.ErrCodeValidationFailed,
 			message:  "validation failed",
 			cause:    errors.New("field missing"),
-			expected: "[3] validation failed: field missing",
+			expected: "validation failed: field missing",
 		},
 		{
 			name:     "error with wrapped error",
 			code:     domain.ErrCodeExecutionFailed,
 			message:  "execution failed",
 			cause:    domain.NewError(domain.ErrCodeInvalidResource, "resource invalid", nil),
-			expected: "[4] execution failed: [1] resource invalid",
+			expected: "execution failed: resource invalid",
+		},
+		{
+			name:     "error with cause and no message",
+			code:     domain.ErrCodeValidationFailed,
+			cause:    errors.New("workflow validation failed: metadata is required"),
+			expected: "workflow validation failed: metadata is required",
 		},
 	}
 

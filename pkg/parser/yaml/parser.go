@@ -87,11 +87,8 @@ func parseManifest[T any](
 	if validate != nil {
 		validateFn = func(rawData map[string]interface{}) error {
 			if schemaErr := validate(rawData); schemaErr != nil {
-				return domain.NewError(
-					domain.ErrCodeValidationFailed,
-					kind+" schema validation failed",
-					schemaErr,
-				)
+				// schemaErr already starts "<kind> validation failed:".
+				return domain.NewError(domain.ErrCodeValidationFailed, "", schemaErr)
 			}
 			return nil
 		}

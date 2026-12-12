@@ -103,9 +103,9 @@ func (sv *SchemaValidator) getRequiredFieldSuggestion(field string) string {
 	kdeps_debug.Log("enter: getRequiredFieldSuggestion")
 	examples := sv.getFieldExamples(field, "string")
 	if examples != "" && examples != `"example"` {
-		return fmt.Sprintf("This field is required. Example: %s", examples)
+		return "Example: " + examples
 	}
-	return "This field is required"
+	return "" // the schema text already says the field is required
 }
 
 // getPatternSuggestion provides pattern/format suggestions.

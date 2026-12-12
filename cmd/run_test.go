@@ -2332,7 +2332,7 @@ metadata:
   name: test
 `,
 			expectError: true,
-			errorMsg:    "workflow schema validation failed",
+			errorMsg:    "workflow validation failed:\n  - (root): settings is required",
 		},
 	}
 

@@ -129,7 +129,7 @@ func (p *Parser) parseComponentData(data []byte) (*domain.Component, error) {
 			return nil, err
 		}
 		if err := p.schemaValidator.ValidateComponent(raw); err != nil {
-			return nil, domain.NewError(domain.ErrCodeValidationFailed, "component schema validation failed", err)
+			return nil, domain.NewError(domain.ErrCodeValidationFailed, "", err) // err names the failure
 		}
 	}
 	return decodeComponent(data)

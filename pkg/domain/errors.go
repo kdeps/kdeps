@@ -65,10 +65,14 @@ func NewError(code ErrorCode, message string, cause error) *Error {
 // Error implements the error interface.
 func (e *Error) Error() string {
 	kdeps_debug.Log("enter: Error")
-	if e.Cause != nil {
-		return fmt.Sprintf("[%d] %s: %v", e.Code, e.Message, e.Cause)
+	// The code stays on the struct; the text a user reads holds no number.
+	switch {
+	case e.Cause == nil:
+		return e.Message
+	case e.Message == "":
+		return e.Cause.Error()
 	}
-	return fmt.Sprintf("[%d] %s", e.Code, e.Message)
+	return fmt.Sprintf("%s: %v", e.Message, e.Cause)
 }
 
 // AppErrorCode represents a machine-readable error code for API responses.

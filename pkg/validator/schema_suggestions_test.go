@@ -385,7 +385,7 @@ func TestSchemaValidator_DirectFunctionCoverage(t *testing.T) {
 	t.Run("getRequiredFieldSuggestion with generic example (not included)", func(t *testing.T) {
 		// Test case where getFieldExamples returns generic fallback (not included in message)
 		result := validator.GetRequiredFieldSuggestion("completely.unknown.field")
-		expected := "This field is required"
+		expected := ""
 		if result != expected {
 			t.Errorf("GetRequiredFieldSuggestion() = %q, expected %q", result, expected)
 		}
@@ -394,7 +394,7 @@ func TestSchemaValidator_DirectFunctionCoverage(t *testing.T) {
 	t.Run("getRequiredFieldSuggestion with known field example", func(t *testing.T) {
 		// Test case where getFieldExamples returns a specific field example
 		result := validator.GetRequiredFieldSuggestion("metadata.actionId")
-		expected := "This field is required. Example: \"my-action\""
+		expected := "Example: \"my-action\""
 		if result != expected {
 			t.Errorf("GetRequiredFieldSuggestion() = %q, expected %q", result, expected)
 		}
@@ -403,7 +403,7 @@ func TestSchemaValidator_DirectFunctionCoverage(t *testing.T) {
 	t.Run("getRequiredFieldSuggestion without example", func(t *testing.T) {
 		// Test case where getFieldExamples returns empty (fallback message)
 		result := validator.GetRequiredFieldSuggestion("metadata.name")
-		expected := "This field is required. Example: \"My Resource\""
+		expected := "Example: \"My Resource\""
 		if result != expected {
 			t.Errorf("GetRequiredFieldSuggestion() = %q, expected %q", result, expected)
 		}

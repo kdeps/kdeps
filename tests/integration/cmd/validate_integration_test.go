@@ -172,3 +172,21 @@ agents:
 	err := cmd.RunValidateCmd(nil, []string{agencyPath})
 	assert.NoError(t, err)
 }
+
+// A schema error is one block: what failed and each field, said once. No
+// internal code such as "[3]" and no second "schema validation failed" prefix.
+func TestValidateIntegration_SchemaErrorIsSaidOnce(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"),
+		[]byte("apiVersion: kdeps.io/v1\nkind: Workflow\n"), 0o644))
+	err := cmd.RunValidateCmd(nil, []string{filepath.Join(dir, "workflow.yaml")})
+	require.EqualError(t, err, "workflow validation failed:\n  - (root): metadata is required\n")
+}
+
+// A YAML syntax error names the line, with no internal code.
+func TestValidateIntegration_BadYAMLHasNoCode(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte("not: [valid\n"), 0o644))
+	err := cmd.RunValidateCmd(nil, []string{filepath.Join(dir, "workflow.yaml")})
+	require.EqualError(t, err, "failed to parse YAML: yaml: line 1: did not find expected ',' or ']'")
+}

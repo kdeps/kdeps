@@ -293,7 +293,9 @@ metadata:
 
 	err = cmd.RunValidateCmd(nil, []string{"workflow.yaml"})
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "workflow schema validation failed")
+	assert.Contains(t, err.Error(), "workflow validation failed:\n  - ")
+	assert.NotContains(t, err.Error(), "schema validation failed")
+	assert.NotContains(t, err.Error(), "This field is required")
 }
 
 func TestRunValidateCmd_MissingResources(t *testing.T) {
