@@ -25,9 +25,9 @@ aarch64 | arm64) TARGET=linux-arm64 ;;
 *) echo "offline-smoke: unsupported arch $ARCH" >&2 && exit 1 ;;
 esac
 
-# answered succeeds when a chat response has success and content.
+# answered succeeds when a chat response has success and an answer.
 answered() {
-  echo "$1" | grep -q '"success":true' && echo "$1" | grep -q '"content":"[^"]'
+  echo "$1" | grep -q '"success":true' && echo "$1" | grep -q '"answer":"[^"]'
 }
 
 cd "$WORK"
