@@ -41,11 +41,21 @@ func TestMain(m *testing.M) {
 
 func freePort(t *testing.T) int {
 	t.Helper()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-	port := ln.Addr().(*net.TCPAddr).Port
-	require.NoError(t, ln.Close())
-	return port
+	return freePorts(t, 1)[0]
+}
+
+// freePorts returns n different free ports. It holds every listener open
+// until all ports are known, so two calls cannot get the same port.
+func freePorts(t *testing.T, n int) []int {
+	t.Helper()
+	ports := make([]int, 0, n)
+	for range n {
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		require.NoError(t, err)
+		defer ln.Close()
+		ports = append(ports, ln.Addr().(*net.TCPAddr).Port)
+	}
+	return ports
 }
 
 type running struct {
@@ -57,7 +67,8 @@ type running struct {
 // start runs a guard over the helper server.
 func start(t *testing.T, linger, idle time.Duration, env string) *running {
 	t.Helper()
-	r := &running{port: freePort(t), target: freePort(t), done: make(chan modelguard.Reason, 1)}
+	ports := freePorts(t, 2)
+	r := &running{port: ports[0], target: ports[1], done: make(chan modelguard.Reason, 1)}
 	exe, err := os.Executable()
 	require.NoError(t, err)
 	if env == "" {
