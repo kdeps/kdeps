@@ -208,3 +208,127 @@ func TestRunCmd_Plan(t *testing.T) {
 	assert.Contains(t, out.String(), "Next: kdeps run workflow.yaml without --plan starts it\n")
 	require.Error(t, RunWorkflowWithFlags(c, []string{"no-such.yaml"}, &RunFlags{Plan: true}))
 }
+
+func TestPlanHelpers_EdgeCases(t *testing.T) {
+	assert.Zero(t, countJ2Files(filepath.Join(t.TempDir(), "missing")), "an unreadable folder counts nothing")
+	assert.Equal(t, "system", planOr("", "system"))
+	assert.Equal(t, "m", planOr("m", "system"))
+
+	wf := &domain.Workflow{}
+	wf.Settings.Input = &domain.InputConfig{Sources: []string{domain.InputSourceFile}}
+	assert.Equal(t, "once for each file of the file input source", planMode(wf, &RunFlags{}))
+
+	t.Setenv("KDEPS_BIND_PORT", "")
+	t.Setenv("KDEPS_BIND_HOST", "127.0.0.1")
+	port := mustFreePort(t)
+	assert.Equal(t, fmt.Sprintf("127.0.0.1:%d (free now)", port), planAddress("0.0.0.0", port))
+}
+
+// KDEPS_DEFAULT_BACKEND=file is the local default: the model gets the fit check.
+func TestPlanModels_FileBackend(t *testing.T) {
+	dir := planProject(t, mustFreePort(t), "llama3.2")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+	t.Setenv("KDEPS_DEFAULT_BACKEND", agentBackendFile)
+	fakeMachine(t, machineInfo{totalRAM: 16 * gib, freeDisk: 100 * gib})
+	var out bytes.Buffer
+	require.NoError(t, planWorkflow(&out, filepath.Join(dir, "workflow.yaml"), &RunFlags{}))
+	assert.Contains(t, out.String(), "    llm: llama3.2, a local llamafile")
+	assert.Contains(t, out.String(), "      Memory: 17.2 GB of RAM")
+}
+
+// A config.yaml kdeps cannot read: the token check treats it as empty.
+func TestPlanConfig_BadConfigFile(t *testing.T) {
+	dir := planProject(t, mustFreePort(t), pybotModel)
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	bad := filepath.Join(t.TempDir(), "config.yaml")
+	require.NoError(t, os.WriteFile(bad, []byte("llm: [unclosed\n"), 0o600))
+	t.Setenv("KDEPS_CONFIG_PATH", bad)
+	var out bytes.Buffer
+	require.NoError(t, planWorkflow(&out, filepath.Join(dir, "workflow.yaml"), &RunFlags{}))
+	assert.Contains(t, out.String(), "  API token: not set.")
+}
+
+// kdeps run --plan through the cobra command, with and without --mcp, and
+// the --mcp --a2a refusal.
+func TestNewRunCmd_Plan(t *testing.T) {
+	dir := planProject(t, mustFreePort(t), pybotModel)
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+	wf := filepath.Join(dir, "workflow.yaml")
+	for args, want := range map[string][]string{
+		"server": {wf, "--plan"},
+		"mcp":    {wf, "--plan", "--mcp"},
+	} {
+		c := newRunCmd()
+		var out bytes.Buffer
+		c.SetOut(&out)
+		c.SetArgs(want)
+		require.NoError(t, c.Execute(), args)
+		assert.Contains(t, out.String(), "Plan for plan-test v1.0.0, nothing is started:", args)
+	}
+	c := newRunCmd()
+	c.SetOut(&bytes.Buffer{})
+	c.SetErr(&bytes.Buffer{})
+	c.SetArgs([]string{wf, "--plan", "--mcp", "--a2a"})
+	require.ErrorIs(t, c.Execute(), errRunOneTransport)
+}
+
+// A .kdeps package is extracted to a temp folder, planned and removed; an
+// invalid workflow stops the plan with its error.
+func TestRunPlanCmd_PackageAndInvalid(t *testing.T) {
+	dir := planProject(t, mustFreePort(t), pybotModel)
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+	pkg := filepath.Join(t.TempDir(), "plan-test-1.0.0.kdeps")
+	require.NoError(t, CreatePackageArchive(dir, pkg, nil))
+	c := &cobra.Command{}
+	var out bytes.Buffer
+	c.SetOut(&out)
+	require.NoError(t, runPlanCmd(c, pkg, &RunFlags{}))
+	assert.Contains(t, out.String(), "Plan for plan-test v1.0.0, nothing is started:")
+	assert.Contains(t, out.String(), "Next: kdeps run "+pkg+" without --plan starts it\n")
+
+	bad := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(bad, "workflow.yaml"),
+		[]byte("apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: bad\n  targetActionId: none\n"), 0o600))
+	err := runPlanCmd(c, filepath.Join(bad, "workflow.yaml"), &RunFlags{})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "workflow validation failed")
+}
+
+// backend: file on a chat step is the local default backend.
+func TestPlanModels_ExplicitFileBackend(t *testing.T) {
+	dir := planProject(t, mustFreePort(t), "llama3.2")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "llm.yaml"),
+		[]byte("actionId: llm\nname: LLM\nchat:\n  model:\n    backend: file\n    name: llama3.2\n"+
+			"  context:\n    prompt: hi\n"), 0o600))
+	fakeMachine(t, machineInfo{totalRAM: 16 * gib, freeDisk: 100 * gib})
+	var out bytes.Buffer
+	require.NoError(t, planWorkflow(&out, filepath.Join(dir, "workflow.yaml"), &RunFlags{}))
+	assert.Contains(t, out.String(), "    llm: llama3.2, a local llamafile")
+}
+
+// Without --plan, a path that does not resolve is the run's first error.
+func TestRunWorkflowWithFlags_MissingPath(t *testing.T) {
+	stubDispatchHooks(t)
+	c := &cobra.Command{}
+	c.Flags().Bool("debug", false, "")
+	require.Error(t, RunWorkflowWithFlags(c, []string{filepath.Join(t.TempDir(), "no-such.yaml")}, &RunFlags{}))
+}
+
+// A step that names its backend: the catalog line when the backend is the
+// catalog's, the backend name otherwise.
+func TestPlanModels_ExplicitBackend(t *testing.T) {
+	for model, want := range map[string]string{
+		"anthropic\n    name: claude-sonnet-4-6": "    llm: claude-sonnet-4-6, a cloud model on anthropic\n",
+		"groq\n    name: my-model":               "    llm: my-model, on the groq backend\n",
+	} {
+		dir := planProject(t, mustFreePort(t), pybotModel)
+		t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "llm.yaml"),
+			[]byte("actionId: llm\nname: LLM\nchat:\n  model:\n    backend: "+model+"\n  context:\n    prompt: hi\n"),
+			0o600))
+		var out bytes.Buffer
+		require.NoError(t, planWorkflow(&out, filepath.Join(dir, "workflow.yaml"), &RunFlags{}))
+		assert.Contains(t, out.String(), want)
+	}
+}

@@ -114,8 +114,20 @@ func describeModel(name, backend string) (modelChoice, error) {
 			"or set the backend (kdeps model %s --backend NAME)", name, name)
 }
 
+// chatFile is a resource file with a top-level chat step, read once.
+type chatFile struct {
+	path string
+	raw  []byte
+	perm os.FileMode
+}
+
+// writeModelFile writes a changed resource file. Tests replace it.
+//
+//nolint:gochecknoglobals // test-replaceable hook
+var writeModelFile = os.WriteFile
+
 // chatFiles returns the resource files of dir that have a top-level chat step.
-func chatFiles(dir string) ([]string, error) {
+func chatFiles(dir string) ([]chatFile, error) {
 	var files []string
 	for _, pattern := range []string{"*.yaml", "*.yml"} {
 		matches, err := filepath.Glob(filepath.Join(dir, "resources", pattern))
@@ -125,14 +137,18 @@ func chatFiles(dir string) ([]string, error) {
 		files = append(files, matches...)
 	}
 	sort.Strings(files)
-	var out []string
+	var out []chatFile
 	for _, f := range files {
+		info, err := os.Stat(f)
+		if err != nil {
+			return nil, err
+		}
 		raw, err := os.ReadFile(f)
 		if err != nil {
 			return nil, err
 		}
 		if lines, _ := splitLines(raw); chatBlock(lines) >= 0 {
-			out = append(out, f)
+			out = append(out, chatFile{path: f, raw: raw, perm: info.Mode().Perm()})
 		}
 	}
 	if len(out) == 0 {
@@ -148,11 +164,7 @@ func showModels(w io.Writer, dir string) error {
 		return err
 	}
 	for _, f := range files {
-		raw, readErr := os.ReadFile(f)
-		if readErr != nil {
-			return readErr
-		}
-		lines, _ := splitLines(raw)
+		lines, _ := splitLines(f.raw)
 		name, backend := currentModel(lines)
 		if name == "" {
 			name = "(not set: the machine default)"
@@ -160,7 +172,7 @@ func showModels(w io.Writer, dir string) error {
 		if backend != "" {
 			name += " (backend: " + backend + ")"
 		}
-		fmt.Fprintf(w, "%s: %s\n", relPath(dir, f), name)
+		fmt.Fprintf(w, "%s: %s\n", relPath(dir, f.path), name)
 	}
 	fmt.Fprintln(w, "\nSwitch every chat step with one command:")
 	fmt.Fprintln(w, "  kdeps model llama3.2            # local, 1.1 GB, offline")
@@ -189,26 +201,18 @@ func switchModel(w io.Writer, dir, name, backend string, plan bool) error {
 		fmt.Fprintln(w, "Plan, nothing is written:")
 	}
 	for _, f := range files {
-		info, statErr := os.Stat(f)
-		if statErr != nil {
-			return statErr
-		}
-		raw, readErr := os.ReadFile(f)
-		if readErr != nil {
-			return readErr
-		}
-		lines, eol := splitLines(raw)
+		lines, eol := splitLines(f.raw)
 		old, _ := currentModel(lines)
 		lines = setChatModel(lines, name, choice.backend, cloud)
 		if !plan {
-			if writeErr := os.WriteFile(f, []byte(strings.Join(lines, eol)), info.Mode().Perm()); writeErr != nil {
+			if writeErr := writeModelFile(f.path, []byte(strings.Join(lines, eol)), f.perm); writeErr != nil {
 				return writeErr
 			}
 		}
 		if old == "" {
 			old = "(not set)"
 		}
-		fmt.Fprintf(w, "  %s: %s -> %s\n", relPath(dir, f), old, name)
+		fmt.Fprintf(w, "  %s: %s -> %s\n", relPath(dir, f.path), old, name)
 	}
 	if choice.envVar != "" && os.Getenv(choice.envVar) == "" {
 		fmt.Fprintf(w, "Set %s before kdeps run (kdeps validate reports it).\n", choice.envVar)

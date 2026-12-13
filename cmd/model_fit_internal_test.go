@@ -136,3 +136,18 @@ func TestModelCmd_FitAndPlan(t *testing.T) {
 	require.NoError(t, switchModel(&out, dir, "claude-sonnet-4-6", "", true))
 	assert.NotContains(t, out.String(), "Memory:")
 }
+
+// With no home folder there is no models folder: the RAM check still runs and
+// the disk is not checked.
+func TestModelFit_NoModelsFolder(t *testing.T) {
+	t.Setenv("KDEPS_ASSETS_SRC", filepath.Join("..", "assets"))
+	t.Setenv("KDEPS_MODELS_DIR", "")
+	t.Setenv("HOME", "")
+	t.Setenv("USERPROFILE", "")
+	t.Setenv("home", "") // Plan 9
+	fakeMachine(t, machineInfo{totalRAM: 16 * gib, freeDisk: 100 * gib})
+	notes := modelFit("llama3.2", modelChoice{})
+	require.Len(t, notes, 2)
+	assert.Equal(t, "Disk: not checked (kdeps cannot read the free space of the models folder)", notes[0])
+	assert.Contains(t, notes[1], "Memory: 17.2 GB of RAM")
+}
