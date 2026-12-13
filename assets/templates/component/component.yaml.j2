@@ -1,0 +1,26 @@
+apiVersion: kdeps.io/v1
+kind: Component
+
+metadata:
+  name: {{ name }}
+  description: Answers a question
+  version: "0.1.0"
+  targetActionId: answer
+
+interface:
+  inputs:
+    - name: question
+      type: string
+      required: true
+      description: The question to answer
+
+resources:
+  - actionId: answer
+    name: Answer
+    chat:
+      model:
+        # PyBot: a rule-based chatbot with no model weights (14 MB download, needs python3).
+        # For a language model, set name: llama3.2:1b (1.1 GB llamafile, offline).
+        name: pybot
+      context:
+        prompt: "{% raw %}{{ get('{% endraw %}{{ name }}{% raw %}.question') }}{% endraw %}"

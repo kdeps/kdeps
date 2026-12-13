@@ -26,6 +26,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
 // The kinds of project kdeps new creates.
@@ -138,37 +140,13 @@ func componentDir(name string) string {
 	return name
 }
 
-// generateComponent writes a minimal component: one input and one chat.
+// generateComponent writes the component template from the templates asset set.
 func generateComponent(dir, name string) error {
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		return fmt.Errorf("failed to create directory: %w", err)
+	generator, err := templatesNewGeneratorFunc()
+	if err != nil {
+		return fmt.Errorf("failed to initialize generator: %w", err)
 	}
-	manifest := strings.ReplaceAll(`apiVersion: kdeps.io/v1
-kind: Component
-
-metadata:
-  name: NAME
-  description: Answers a question with a local model
-  version: "0.1.0"
-  targetActionId: answer
-
-interface:
-  inputs:
-    - name: question
-      type: string
-      required: true
-      description: The question to answer
-
-resources:
-  - actionId: answer
-    name: Answer
-    chat:
-      model:
-        name: llama3.2:1b
-      context:
-        prompt: "{{ get('NAME.question') }}"
-`, "NAME", name)
-	return os.WriteFile(filepath.Join(dir, "component.yaml"), []byte(manifest), 0o600)
+	return generator.GenerateProject(componentTemplate, dir, templates.TemplateData{Name: name})
 }
 
 // printCreated prints what kdeps new made and the two ways to build on it.
