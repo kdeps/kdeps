@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -38,6 +39,12 @@ func TestScaleWorkerHelper(_ *testing.T) {
 	}
 	if mode == "serve-api-check" && os.Getenv("KDEPS_API_LISTEN") != "" {
 		os.Exit(6)
+	}
+	if starts := os.Getenv("KDEPS_SCALE_HELPER_STARTS"); starts != "" {
+		if f, err := os.OpenFile(starts, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
+			_, _ = f.WriteString("start\n")
+			_ = f.Close()
+		}
 	}
 	if mode == "slow" {
 		time.Sleep(1500 * time.Millisecond) // as a first start that downloads the model
@@ -149,6 +156,50 @@ func TestScaleFront_WakeIdleWake(t *testing.T) {
 		t.Fatal("the front did not stop")
 	}
 	assert.False(t, f.running())
+}
+
+// Requests that arrive together while the workflow starts again share one
+// worker start, and each gets its answer.
+func TestScaleFront_OverlappingRequestsDuringAWake(t *testing.T) {
+	t.Setenv("KDEPS_SCALE_HELPER", "slow")
+	starts := filepath.Join(t.TempDir(), "starts")
+	t.Setenv("KDEPS_SCALE_HELPER_STARTS", starts)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	f := newTestFront(ctx, 300*time.Millisecond)
+	addr, _ := startTestFront(ctx, t, f)
+	assert.Equal(t, "hello", get(t, addr))
+	require.Eventually(t, func() bool { return !f.running() }, 10*time.Second, 50*time.Millisecond,
+		"idle stops the worker")
+
+	const n = 8
+	answers := make(chan string, n)
+	var wg sync.WaitGroup
+	for range n {
+		wg.Go(func() {
+			req, err := stdhttp.NewRequestWithContext(t.Context(), stdhttp.MethodGet, "http://"+addr+"/", nil)
+			if err != nil {
+				answers <- err.Error()
+				return
+			}
+			resp, err := stdhttp.DefaultClient.Do(req)
+			if err != nil {
+				answers <- err.Error()
+				return
+			}
+			defer resp.Body.Close()
+			body, _ := io.ReadAll(resp.Body)
+			answers <- string(body)
+		})
+	}
+	wg.Wait()
+	close(answers)
+	for a := range answers {
+		assert.Equal(t, "hello", a)
+	}
+	data, err := os.ReadFile(starts)
+	require.NoError(t, err)
+	assert.Equal(t, 2, strings.Count(string(data), "start"), "one start at launch and one for the wake")
 }
 
 func TestScaleFront_InFlightKeepsWorker(t *testing.T) {
