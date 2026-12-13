@@ -125,6 +125,7 @@ component:
 
 </div>
 
+
 ## Output
 
 The script's stdout is the resource output. When stdout parses as a JSON object, the resource output is that object. Otherwise it is the raw text.
@@ -234,6 +235,7 @@ flow:
 ## See also
 
 - [Python examples](/reference/python-examples) - data transformation, ML inference, image processing, error handling, debugging
+- [Check an external Chromium browser](/reference/python-examples#check-an-external-chromium-browser) - connect to a browser that you already control
 - [exec component](/workflow/resources/exec) - shell command execution
 - [Inline resources](/workflow/inline-resources) - `component:` in `before:` / `after:`
 - [LLM resource](/workflow/resources/llm) - combine with AI
