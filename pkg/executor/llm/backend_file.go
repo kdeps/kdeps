@@ -136,6 +136,12 @@ func DownloadedModelAliases() map[string]bool {
 	return out
 }
 
+// ModelsDir returns the folder that local models download to, without
+// creating it: $KDEPS_MODELS_DIR, else ~/.kdeps/models.
+func ModelsDir() (string, error) {
+	return modelsDir()
+}
+
 // modelsDir returns the models directory path without creating it.
 func modelsDir() (string, error) {
 	if d := os.Getenv("KDEPS_MODELS_DIR"); d != "" {

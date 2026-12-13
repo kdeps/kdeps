@@ -110,6 +110,14 @@ func TestGoldenPath_ModelSwitch(t *testing.T) {
 	t.Chdir("my-agent")
 	llm := filepath.Join("resources", "llm.yaml")
 
+	// --plan shows the change and writes nothing.
+	before, err := os.ReadFile(llm)
+	require.NoError(t, err)
+	require.NoError(t, runRoot(t, "model", "llama3.2", "--plan"))
+	after, err := os.ReadFile(llm)
+	require.NoError(t, err)
+	assert.Equal(t, string(before), string(after), "--plan writes nothing")
+
 	require.NoError(t, runRoot(t, "model", "llama3.2"))
 	raw, err := os.ReadFile(llm)
 	require.NoError(t, err)
@@ -136,4 +144,51 @@ func TestGoldenPath_ModelSwitch(t *testing.T) {
 	err = runRoot(t, "model", "no-such-model")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), `unknown model "no-such-model"`)
+}
+
+// kdeps run --plan on a new project: it shows the server and the model,
+// starts nothing and changes no project file.
+func TestGoldenPath_RunPlan(t *testing.T) {
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
+	// An earlier test can leave a default backend or an override URL in the
+	// process environment; kdeps run would follow them, and so does the plan.
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "")
+	t.Setenv("KDEPS_LLM_OVERRIDE_URL", "")
+
+	require.NoError(t, runRoot(t, "new", "my-agent"))
+	t.Chdir("my-agent")
+	before := projectFiles(t)
+
+	root := cmd.NewRootCmd()
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(&out)
+	root.SetArgs([]string{"run", "workflow.yaml", "--plan"})
+	require.NoError(t, root.Execute())
+	assert.Contains(t, out.String(), "Plan for my-agent v1.0.0, nothing is started:")
+	assert.Contains(t, out.String(), "  Runs: a server on ")
+	assert.Contains(t, out.String(), "    llm: pybot, PyBot")
+	assert.Contains(t, out.String(), "  API token: not set.")
+	assert.Contains(t, out.String(), "Next: kdeps run workflow.yaml without --plan starts it")
+	assert.Equal(t, before, projectFiles(t), "--plan changes no project file")
+}
+
+// projectFiles is every file under the current folder with its content.
+func projectFiles(t *testing.T) map[string]string {
+	t.Helper()
+	files := map[string]string{}
+	require.NoError(t, filepath.WalkDir(".", func(p string, d os.DirEntry, err error) error {
+		require.NoError(t, err)
+		if !d.IsDir() {
+			raw, readErr := os.ReadFile(p)
+			require.NoError(t, readErr)
+			files[p] = string(raw)
+		}
+		return nil
+	}))
+	return files
 }

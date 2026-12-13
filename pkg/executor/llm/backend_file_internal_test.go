@@ -58,6 +58,16 @@ func TestModelsDir_EnvSet(t *testing.T) {
 	assert.Equal(t, tmp, got)
 }
 
+// ModelsDir is modelsDir, exported, and does not create the folder.
+func TestModelsDir_Exported(t *testing.T) {
+	want := filepath.Join(t.TempDir(), "not-made")
+	t.Setenv("KDEPS_MODELS_DIR", want)
+	got, err := ModelsDir()
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
+	assert.NoDirExists(t, want)
+}
+
 func TestModelsDir_FallbackHome(t *testing.T) {
 	t.Setenv("KDEPS_MODELS_DIR", "")
 	orig := userHomeDirFunc

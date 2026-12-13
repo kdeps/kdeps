@@ -28,6 +28,7 @@ kdeps run [workflow.yaml | directory | package.kdeps] [flags]
 | `--mcp` | Serve each POST route of `apiServer` as an MCP tool on stdin and stdout, for an MCP client that starts kdeps. Other output goes to stderr. Set one of `--mcp` and `--a2a`. | `false` |
 | `--a2a` | Serve each POST route of `apiServer` as an A2A skill on stdin and stdout, for an A2A client that starts kdeps. Other output goes to stderr. It opens no port and needs no auth token. Set one of `--mcp` and `--a2a`. | `false` |
 | `--memory` | Enable the agent memory store for a workflow. Resources can use `memory_save`, `memory_search`, `memory_list`, and `memory_delete` | `false` |
+| `--plan` | Show what `kdeps run` does, and start nothing. See [Plan a run](#plan-a-run). | `false` |
 
 **Examples:**
 
@@ -40,9 +41,32 @@ kdeps run workflow.yaml --dev              # Hot reload
 kdeps run workflow.yaml --debug            # Debug logging
 kdeps run workflow.yaml --port 16395       # Custom port
 kdeps run workflow.yaml --interactive      # prompt alongside server
+kdeps run workflow.yaml --plan             # show the plan, start nothing
 ```
 
 When you configure `apiServer`, kdeps does not start without `KDEPS_API_AUTH_TOKEN` or `api_auth_token` in `~/.kdeps/config.yaml`. Clients must send `Authorization: Bearer <token>` on workflow routes. See [Security reference](/reference/security).
+
+### Plan a run
+
+`kdeps run --plan` reads and validates the workflow, shows what `kdeps run` does, and stops. It starts no server and no model, downloads nothing, and changes no project file. It does not ask for missing configuration.
+
+```text
+Plan for my-agent v1.0.0, nothing is started:
+  Runs: a server on 0.0.0.0:16395 (free now)
+  Models:
+    llm: ministral3, a local llamafile, 3.2 GB, kdeps downloads it on the first run
+      Disk: 54.0 GB free in /home/me/.kdeps/models, enough for the 3.2 GB download
+      Memory: 16.9 GB of RAM, enough for a 3.2 GB model (estimate: the file plus 2.1 GB)
+  API token: not set. kdeps run asks for one (blank generates one), or set KDEPS_API_AUTH_TOKEN
+  Configuration: complete
+Next: kdeps run workflow.yaml without --plan starts it
+```
+
+- **Runs** is how the workflow takes requests. For a server, it shows the address and whether the port is free now. If the port is in use, `kdeps run` takes the next free port.
+- **Models** lists the model of each chat step. A local model gets the disk and RAM check of [`kdeps model`](#kdeps-model).
+- **Configuration** lists missing connections, cloud API keys and environment variables. `kdeps run` stops on them.
+- If the project has `.j2` templates, the plan counts them and reads the files as they are. `kdeps run` renders the templates first.
+- `--plan` reads a workflow. For an agency, run it on the `workflow.yaml` of each agent.
 
 A workflow with `deploy.scale.min: 0` scales to zero. `kdeps run` holds the port and starts the workflow in a worker process. The worker stops after `deploy.scale.idle` with no request, and the next request starts it again. A cold start with no model takes about 0.7s. `--dev`, `--interactive` and `--file` serve directly. See [Scale](/reference/workflow/configuration#scale).
 
@@ -220,10 +244,13 @@ kdeps model ministral3               # local llamafile: 3B, 3.2 GB, calls tools
 kdeps model claude-sonnet-4-6        # cloud model from the catalog: also writes backend: anthropic
 kdeps model my-model --backend groq  # a model that is not in the catalog
 kdeps model pybot                    # back to the default
+kdeps model llama3.2 --plan          # show the change and the disk and RAM check, write nothing
 ```
 
 ```text
 Model: llama3.2, a local llamafile, 1.1 GB, kdeps downloads it on the first run
+Disk: 212.4 GB free in /home/me/.kdeps/models, enough for the 1.1 GB download
+Memory: 17.2 GB of RAM, enough for a 1.1 GB model (estimate: the file plus 2.1 GB)
   resources/llm.yaml: pybot -> llama3.2
 Next: kdeps validate, then kdeps run workflow.yaml
 ```
@@ -232,11 +259,15 @@ Next: kdeps validate, then kdeps run workflow.yaml
 - A local model removes a cloud `backend:` line. A local backend (`ollama`, `file`) stays.
 - A cloud model with no key prints the key variable. `kdeps validate` then fails with the missing key.
 - An unknown name with no `--backend` is an error. Run `kdeps llamafile list` for the local names.
+- For a local model with a size in the catalog, kdeps checks this computer. If the model needs a download, it compares the free disk of the models folder with the download size plus 1 GiB. It also compares the RAM with the model size plus 2 GiB. The RAM check is an estimate, not a measurement for each model.
+- A model that does not fit gives a warning. kdeps does not refuse the model. If kdeps cannot read a value, the line says "not checked".
+- `--plan` shows the same lines and the change to each file, and writes nothing.
 
 | Flag | Description | Default |
 |---|---|---|
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 | `--backend` | Backend for a model that is not in the catalog | |
+| `--plan` | Show the change and the disk and RAM check, and write nothing | `false` |
 
 ---
 
