@@ -23,6 +23,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/spf13/afero"
 )
 
 func TestDiscoverInstructions_FindsCLAUDEmd(t *testing.T) {
@@ -104,8 +106,17 @@ func TestKdepsDirMarkdown_NoFolder(t *testing.T) {
 	}
 }
 
+// The search walks up to the root, so the test runs on an empty in-memory
+// filesystem: a real temp folder can sit under a checkout with an AGENTS.md
+// (CI puts GOTMPDIR inside the repository).
 func TestDiscoverInstructions_EmptyDir(t *testing.T) {
-	dir := t.TempDir()
+	orig := AppFS
+	t.Cleanup(func() { AppFS = orig })
+	AppFS = afero.NewMemMapFs()
+	dir := filepath.Join(string(filepath.Separator), "project", "sub")
+	if err := AppFS.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	result := discoverInstructions(dir)
 	if result != "" {
 		t.Fatalf("expected empty for dir with no instructions, got %q", result)
