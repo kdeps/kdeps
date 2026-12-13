@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -60,6 +61,44 @@ func TestGoldenPath_TryItAnswers(t *testing.T) {
 			assert.Contains(t, body, want)
 		})
 	}
+}
+
+// tryItPowerShell is the Try it command in PowerShell: the body on stdin.
+var tryItPowerShell = regexp.MustCompile("'([^']*)' \\| curl\\.exe -X (\\w+) http://[^/\\s]+(\\S+) `")
+
+// TestGoldenPath_TryItNoShell: a terminal with no SHELL and no MSYSTEM gets
+// PowerShell on Windows and the POSIX form elsewhere. The command names
+// curl.exe and $env: on Windows, and its request answers on each system.
+func TestGoldenPath_TryItNoShell(t *testing.T) {
+	model := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		_, _ = io.ReadAll(r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"choices":[{"index":0,"message":{"role":"assistant","content":"MOCK REPLY"},`+
+			`"finish_reason":"stop"}]}`)
+	}))
+	defer model.Close()
+	ts, _ := tryItServer(t, "api-service", model.URL)
+	t.Setenv("SHELL", "")
+	wf, err := yaml.NewParser(nil, expression.NewParser()).ParseWorkflow(filepath.Join("p", "workflow.yaml"))
+	require.NoError(t, err)
+	text := cmd.TryIt(wf, "0.0.0.0:16395")
+
+	var m []string
+	if runtime.GOOS == "windows" {
+		assert.Contains(t, text, `-H "Authorization: Bearer $env:KDEPS_API_AUTH_TOKEN" `+"`")
+		p := tryItPowerShell.FindStringSubmatch(text)
+		require.Len(t, p, 4, text)
+		m = []string{p[2], p[3], p[1]}
+	} else {
+		assert.Contains(t, text, `-H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \`)
+		m = tryItCurl.FindStringSubmatch(text)
+		require.Len(t, m, 4, text)
+		m = m[1:]
+	}
+	assert.Equal(t, `{"q":"Hello!"}`, m[2])
+	code, body := tryItSend(t, ts.URL, m, m[2])
+	assert.Equal(t, stdhttp.StatusOK, code, body)
+	assert.Contains(t, body, "MOCK REPLY")
 }
 
 // TestGoldenPath_ParallelTryItKeepsEachAnswer: a served project gets
@@ -132,6 +171,8 @@ func tryItServer(t *testing.T, tpl, modelURL string) (*httptest.Server, []string
 	t.Setenv("KDEPS_ASSETS_URL", "off")
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
 	t.Setenv("KDEPS_LLM_OVERRIDE_URL", modelURL)
+	t.Setenv("SHELL", "/bin/bash") // the POSIX form; TestGoldenPath_TryItNoShell covers the others
+	t.Setenv("MSYSTEM", "")
 	require.NoError(t, runRoot(t, "new", "p", "--template", tpl))
 	dir, err := filepath.Abs("p")
 	require.NoError(t, err)

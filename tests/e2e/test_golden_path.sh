@@ -102,10 +102,54 @@ gp_run() {
     wait "$GP_PID" 2>/dev/null
     GP_PID=""
 
+    gp_tryit_shell
     gp_real_pybot
     gp_real_pybot_warm
     gp_deploy_binary
     gp_deploy_docker
+}
+
+# The Try it command runs as pasted in a terminal that sets no SHELL and no
+# MSYSTEM: PowerShell (curl.exe, $env:) on Windows, the POSIX form elsewhere.
+gp_tryit_shell() {
+    local log="$GP_DIR/shell.log" script="$GP_DIR/tryit" out
+    [ -f workflow.yaml ] || return 0
+    gp_cleanup_server
+    env -u SHELL -u MSYSTEM KDEPS_API_AUTH_TOKEN=golden-token "$KDEPS_BIN" run workflow.yaml </dev/null >"$log" 2>&1 &
+    GP_PID=$!
+    if ! wait_for_kdeps_port 16395 30 "$GP_PID" "$log"; then
+        fail_server_startup "golden path - no SHELL: kdeps run ready" "$log"
+        return 0
+    fi
+    # The command: the indented lines after "Try it:".
+    awk '/^Try it:/ {on=1; next} on && /^  / {sub(/^  /, ""); print; next} on {exit}' "$log" >"$script.cmd"
+    case "$(uname -s)" in
+        MINGW* | MSYS* | CYGWIN*)
+            if grep -qF "' | curl.exe -X POST http://localhost:16395/api/v1/chat \`" "$script.cmd" &&
+                grep -qF 'Bearer $env:KDEPS_API_AUTH_TOKEN' "$script.cmd"; then
+                test_passed "golden path - Windows with no SHELL prints a PowerShell command"
+            else
+                test_failed "golden path - Windows with no SHELL prints a PowerShell command" "$(cat "$script.cmd")"
+            fi
+            { echo '$env:KDEPS_API_AUTH_TOKEN = "golden-token"'; cat "$script.cmd"; } >"$script.ps1"
+            out=$(powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$script.ps1")" 2>&1)
+            ;;
+        *)
+            if grep -qF 'curl -X POST http://localhost:16395/api/v1/chat \' "$script.cmd" &&
+                grep -qF 'Bearer $KDEPS_API_AUTH_TOKEN' "$script.cmd"; then
+                test_passed "golden path - no SHELL prints the POSIX command"
+            else
+                test_failed "golden path - no SHELL prints the POSIX command" "$(cat "$script.cmd")"
+            fi
+            out=$(KDEPS_API_AUTH_TOKEN=golden-token bash "$script.cmd" 2>&1)
+            ;;
+    esac
+    if grep -q '"answer":"' <<<"$out" && grep -q '"success":true' <<<"$out"; then
+        test_passed "golden path - the Try it command answers as pasted"
+    else
+        test_failed "golden path - the Try it command answers as pasted" "$(head -c 300 <<<"$out")"
+    fi
+    gp_cleanup_server
 }
 
 # The first answer of a new project comes from the real PyBot, not the mock
