@@ -94,17 +94,23 @@ func TryIt(workflow *domain.Workflow, addr string) string {
 	if len(route.Methods) > 0 {
 		method = strings.ToUpper(route.Methods[0])
 	}
-	auth := `    -H "Authorization: Bearer ` + tryItToken() + `"`
+	data := shellRequestData{
+		Method: method,
+		URL:    "http://" + net.JoinHostPort(host, port) + route.Path,
+		Token:  tryItToken(),
+	}
+	if method != "GET" && method != "HEAD" && method != "DELETE" {
+		data.Body = tryItBody(workflow.Resources, route.Path)
+	}
+	command := shellRequest(data)
+	if command == "" {
+		return ""
+	}
 	var b strings.Builder
 	b.WriteString("\nTry it:\n")
-	fmt.Fprintf(&b, "  curl -X %s http://%s%s \\\n", method, net.JoinHostPort(host, port), route.Path)
-	if method == "GET" || method == "HEAD" || method == "DELETE" {
-		b.WriteString(auth + "\n")
-		return b.String()
+	for _, line := range strings.Split(command, "\n") {
+		b.WriteString("  " + line + "\n")
 	}
-	b.WriteString(auth + " \\\n")
-	body := tryItBody(workflow.Resources, route.Path)
-	fmt.Fprintf(&b, "    -H \"Content-Type: application/json\" -d '%s'\n", body)
 	return b.String()
 }
 
@@ -159,7 +165,7 @@ func tryItToken() string {
 		os.Getenv("KDEPS_API_AUTH_TOKEN") == cfg.APIAuthToken {
 		return "<api_auth_token in ~/.kdeps/config.yaml>"
 	}
-	return "$KDEPS_API_AUTH_TOKEN"
+	return shellVar("KDEPS_API_AUTH_TOKEN")
 }
 
 func setupEngine(_ *domain.Workflow, debugMode bool) *executor.Engine {

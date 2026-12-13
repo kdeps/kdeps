@@ -392,6 +392,7 @@ func TestGoldenPath_DeployBinaryCarriesTheProject(t *testing.T) {
 	require.NoError(t, err)
 	packed, err := cmd.ParseWorkflowFile(filepath.Join(out, "workflow.yaml"))
 	require.NoError(t, err)
+	t.Setenv("SHELL", "/bin/bash") // the POSIX form of the command
 	want := cmd.TryIt(src, "0.0.0.0:16395")
 	assert.Contains(t, want, `-d '{"q":"Hello!"}'`)
 	assert.Equal(t, want, cmd.TryIt(packed, "0.0.0.0:16395"))

@@ -31,6 +31,9 @@ func TestMain(m *testing.M) {
 		_ = os.Setenv("KDEPS_API_AUTH_TOKEN", "test-auth-token")
 	}
 	_ = os.Unsetenv("KDEPS_COMPONENT_DIR")
+	// The printed shell commands are the POSIX form unless a test picks a shell.
+	_ = os.Setenv("SHELL", "/bin/bash")
+	_ = os.Unsetenv("MSYSTEM")
 	// No model downloads or model servers from tests: step 4 warms local models.
 	warmLocalModelFunc = func(context.Context, string) error { return nil }
 	// No asset downloads from tests: the first-run download would reach the network.
