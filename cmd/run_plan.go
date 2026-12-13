@@ -52,6 +52,9 @@ func planWorkflow(w io.Writer, workflowPath string, flags *RunFlags) error {
 		return err
 	}
 	loadAgentProfile(workflow.Metadata.Name)
+	if portErr := applyPortFlag(workflow, flags.Port); portErr != nil {
+		return portErr
+	}
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
 		return fmt.Errorf("workflow validation failed: %w", validateErr)
 	}

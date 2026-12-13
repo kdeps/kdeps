@@ -82,10 +82,13 @@ const (
 )
 
 // skippedWorkerFlags are run flags the worker never gets: they select a
-// mode that has no front.
+// mode that has no front, or (port) the front holds the port and the worker
+// gets a local one.
 //
 //nolint:gochecknoglobals // fixed set
-var skippedWorkerFlags = map[string]bool{"dev": true, "file": true, "interactive": true}
+var skippedWorkerFlags = map[string]bool{
+	"dev": true, "file": true, "interactive": true, "port": true,
+}
 
 // runScaleFrontFn runs the front (test-replaceable).
 //
