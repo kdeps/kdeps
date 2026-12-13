@@ -95,9 +95,9 @@ func startWS(t *testing.T, script func(n int, c *websocket.Conn, w *wsServer)) (
 
 func fastReconnect(t *testing.T) {
 	t.Helper()
-	oldMin, oldMax := reconnectMin, reconnectMax
-	reconnectMin, reconnectMax = 10*time.Millisecond, 40*time.Millisecond
-	t.Cleanup(func() { reconnectMin, reconnectMax = oldMin, oldMax })
+	oldFirst, oldLongest := reconnectFirstWait, reconnectLongestWait
+	reconnectFirstWait, reconnectLongestWait = 10*time.Millisecond, 40*time.Millisecond
+	t.Cleanup(func() { reconnectFirstWait, reconnectLongestWait = oldFirst, oldLongest })
 }
 
 func gatewaySpec(url string) *domain.ListenWebsocketSpec {

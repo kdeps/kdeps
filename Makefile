@@ -347,6 +347,9 @@ lint: golangci-lint-bin
 	@go run ./tools/assetflow -check
 	@echo "Checking generated registries (make generate rewrites them)..."
 	@go run ./tools/registrygen -check
+	@echo "Running the harvester tests..."
+	@python3 tools/llamafile-harvester/harvest_test.py
+	@python3 tools/openrouter-harvester/harvest_test.py
 	@echo "Running govulncheck..."
 	@set +e; \
 	go tool govulncheck $(GO_PKGS) > /tmp/govuln-lint.txt 2>&1; \

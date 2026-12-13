@@ -40,8 +40,8 @@ import (
 
 //nolint:gochecknoglobals // tests make reconnects fast
 var (
-	reconnectMin = time.Second
-	reconnectMax = time.Minute
+	reconnectFirstWait   = time.Second
+	reconnectLongestWait = time.Minute
 )
 
 const (
@@ -161,19 +161,19 @@ func envHelp(env map[string][]string) string {
 // run connects, reads until the connection fails or a rule asks for a new
 // one, and connects again with a growing wait (1s up to 1m).
 func (s *websocketSource) run(ctx context.Context, emit emitFunc) error {
-	wait := reconnectMin
+	wait := reconnectFirstWait
 	for ctx.Err() == nil {
 		started := time.Now()
 		s.closed(ctx, s.session(ctx, emit), wait)
-		if time.Since(started) > reconnectMax {
-			wait = reconnectMin // the connection was healthy; start the wait again
+		if time.Since(started) > reconnectLongestWait {
+			wait = reconnectFirstWait // the connection was healthy; start the wait again
 		}
 		select {
 		case <-ctx.Done():
 			return nil
 		case <-time.After(wait):
 		}
-		wait = min(wait*backoffFactor, reconnectMax)
+		wait = min(wait*backoffFactor, reconnectLongestWait)
 	}
 	return nil
 }

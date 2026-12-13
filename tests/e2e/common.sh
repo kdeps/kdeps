@@ -117,7 +117,17 @@ export SKIPPED="${SKIPPED:-0}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-if [ -f "$PROJECT_ROOT/kdeps.exe" ]; then
+# A KDEPS_BIN that is set wins, so a scenario can run against another binary
+# (KDEPS_BIN=/path/to/kdeps ./tests/e2e/test_x.sh). It must be a file that can
+# run, or a command on PATH.
+if [ -n "${KDEPS_BIN:-}" ]; then
+    if [ -f "$KDEPS_BIN" ] && [ -x "$KDEPS_BIN" ] || command -v "$KDEPS_BIN" &> /dev/null; then
+        export KDEPS_BIN
+    else
+        echo -e "${RED}Error: KDEPS_BIN=$KDEPS_BIN is not a kdeps binary that can run${NC}"
+        exit 1
+    fi
+elif [ -f "$PROJECT_ROOT/kdeps.exe" ]; then
     export KDEPS_BIN="$PROJECT_ROOT/kdeps.exe"
 elif [ -f "$PROJECT_ROOT/kdeps" ]; then
     export KDEPS_BIN="$PROJECT_ROOT/kdeps"

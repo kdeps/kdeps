@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """sha256 tests for the llamafile and GGUF harvest."""
 
+import io
 import os
 import sys
 import unittest
+from contextlib import redirect_stderr
 from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -51,9 +53,11 @@ class NewHfApiTest(unittest.TestCase):
         saved = harvest.HfApi
         harvest.HfApi = None
         try:
-            with self.assertRaises(SystemExit) as cm:
+            err = io.StringIO()
+            with redirect_stderr(err), self.assertRaises(SystemExit) as cm:
                 harvest.new_hf_api()
             self.assertEqual(cm.exception.code, 1)
+            self.assertIn("huggingface_hub is not installed", err.getvalue())
         finally:
             harvest.HfApi = saved
 
