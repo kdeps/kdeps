@@ -15,6 +15,8 @@ kdeps run [workflow.yaml | directory | package.kdeps] [flags]
 - `directory` - Path to a directory containing `workflow.yaml`
 - `package.kdeps` - Path to packaged workflow file
 
+With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current folder.
+
 **Flags:**
 
 | Flag | Description | Default |

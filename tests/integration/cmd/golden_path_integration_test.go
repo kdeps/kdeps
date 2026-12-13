@@ -46,6 +46,22 @@ func TestGoldenPath_NewValidateRunWithoutToken(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "KDEPS_API_AUTH_TOKEN")
 	assert.NotContains(t, err.Error(), "scale to zero")
+
+	// In the project folder the path is optional: run, validate and test
+	// work on the current folder.
+	require.NoError(t, runRoot(t, "validate"))
+	err = runRoot(t, "run")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "KDEPS_API_AUTH_TOKEN", "a bare kdeps run reaches the same token check")
+	err = runRoot(t, "run", "a", "b")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "wrong number of arguments (2)")
+
+	// Outside a project, the bare command names the folder with no workflow.
+	t.Chdir(t.TempDir())
+	err = runRoot(t, "validate")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "no agency.yaml, component.yaml, or workflow.yaml found in .")
 }
 
 // A template that is not a project scaffold (a report page, resource
