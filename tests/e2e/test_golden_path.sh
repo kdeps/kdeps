@@ -440,6 +440,15 @@ gp_model_switch() {
     else
         test_failed "golden path - kdeps model shows pybot and the choices" "$out"
     fi
+    local sum_before
+    sum_before=$(find . -type f -exec cat {} + | cksum)
+    out=$(env -u KDEPS_API_AUTH_TOKEN -u KDEPS_LLM_OVERRIDE_URL "$KDEPS_BIN" run workflow.yaml --plan </dev/null 2>&1)
+    if grep -qF "Plan for my-agent v1.0.0, nothing is started:" <<<"$out" && grep -qF "  Runs: a server on " <<<"$out" &&
+        grep -qF "    llm: pybot, PyBot" <<<"$out" && [ "$(find . -type f -exec cat {} + | cksum)" = "$sum_before" ]; then
+        test_passed "golden path - kdeps run --plan shows the server and the model, and changes no file"
+    else
+        test_failed "golden path - kdeps run --plan shows the server and the model, and changes no file" "$out"
+    fi
     out=$("$KDEPS_BIN" model llama3.2 --plan </dev/null 2>&1)
     if grep -qF "Plan, nothing is written:" <<<"$out" && grep -qE "^Memory: " <<<"$out" &&
         grep -qF "resources/llm.yaml: pybot -> llama3.2" <<<"$out" && grep -q "^    name: pybot$" resources/llm.yaml; then

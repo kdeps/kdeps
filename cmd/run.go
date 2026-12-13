@@ -54,6 +54,7 @@ type RunFlags struct {
 	A2A         bool   // --a2a: serve the POST routes as A2A skills on stdin/stdout
 	Prompt      string // --prompt: run one task from a prompt template (name, then arguments)
 	Skill       string // --skill: run one task from a skill (name, then arguments)
+	Plan        bool   // --plan: show what kdeps run would do, and start nothing
 }
 
 func newRunCmd() *cobra.Command {
@@ -100,6 +101,10 @@ Examples:
   kdeps run workflow.yaml --prompt "review chapter"
   kdeps run workflow.yaml --skill "ghost-review chapter"
 
+  # Show the server, the models (with a disk and RAM check) and missing
+  # configuration, and start nothing
+  kdeps run workflow.yaml --plan
+
   # Start interactive LLM REPL alongside normal workflow execution
   kdeps run workflow.yaml --interactive
   kdeps run my-agency.kagency --interactive`,
@@ -119,6 +124,9 @@ Examples:
 	runCmd.Flags().
 		IntVar(&flags.Port, "port", 16395, "Port to listen on") //nolint:mnd // default kdeps server port
 	runCmd.Flags().BoolVar(&flags.DevMode, "dev", false, "Enable dev mode (hot reload)")
+	runCmd.Flags().BoolVar(&flags.Plan, "plan", false,
+		"Show what kdeps run would do: the server and its port, Python, each chat model with a disk and RAM "+
+			"check, and missing configuration. Start nothing, download nothing and change no project file.")
 	runCmd.Flags().BoolVar(&flags.MCP, "mcp", false,
 		"Serve each POST route of apiServer as an MCP tool on stdin and stdout, for an MCP client "+
 			"that starts kdeps. Output other than MCP goes to stderr. Set one of --mcp and --a2a.")
@@ -156,6 +164,9 @@ Examples:
 // RunWorkflowWithFlags executes the run command with injected flags.
 func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) error {
 	kdeps_debug.Log("enter: RunWorkflowWithFlags")
+	if flags.Plan {
+		return runPlanCmd(cmd, args[0], flags)
+	}
 	ctx, cancel := context.WithCancel(processParent(cmd.Context()))
 	defer cancel()
 	if err := startControlAPI(ctx); err != nil {
@@ -189,4 +200,20 @@ func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) er
 
 	// Execute workflow steps
 	return ExecuteWorkflowStepsWithFlags(cmd, workflowPath, flags)
+}
+
+// runPlanCmd is kdeps run --plan: no control API, no server, no download.
+func runPlanCmd(cmd *cobra.Command, inputPath string, flags *RunFlags) error {
+	workflowPath, cleanup, err := resolveWorkflowPath(inputPath)
+	if err != nil {
+		return err
+	}
+	if cleanup != nil {
+		defer cleanup()
+	}
+	if planErr := planWorkflow(cmd.OutOrStdout(), workflowPath, flags); planErr != nil {
+		return planErr
+	}
+	fmt.Fprintf(cmd.OutOrStdout(), "Next: kdeps run %s without --plan starts it\n", inputPath)
+	return nil
 }

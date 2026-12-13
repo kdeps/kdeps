@@ -145,3 +145,46 @@ func TestGoldenPath_ModelSwitch(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), `unknown model "no-such-model"`)
 }
+
+// kdeps run --plan on a new project: it shows the server and the model,
+// starts nothing and changes no project file.
+func TestGoldenPath_RunPlan(t *testing.T) {
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
+
+	require.NoError(t, runRoot(t, "new", "my-agent"))
+	t.Chdir("my-agent")
+	before := projectFiles(t, ".")
+
+	root := cmd.NewRootCmd()
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(&out)
+	root.SetArgs([]string{"run", "workflow.yaml", "--plan"})
+	require.NoError(t, root.Execute())
+	assert.Contains(t, out.String(), "Plan for my-agent v1.0.0, nothing is started:")
+	assert.Contains(t, out.String(), "  Runs: a server on ")
+	assert.Contains(t, out.String(), "    llm: pybot, PyBot")
+	assert.Contains(t, out.String(), "  API token: not set.")
+	assert.Contains(t, out.String(), "Next: kdeps run workflow.yaml without --plan starts it")
+	assert.Equal(t, before, projectFiles(t, "."), "--plan changes no project file")
+}
+
+// projectFiles is every file under dir with its content.
+func projectFiles(t *testing.T, dir string) map[string]string {
+	t.Helper()
+	files := map[string]string{}
+	require.NoError(t, filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		require.NoError(t, err)
+		if !d.IsDir() {
+			raw, readErr := os.ReadFile(p)
+			require.NoError(t, readErr)
+			files[p] = string(raw)
+		}
+		return nil
+	}))
+	return files
+}
