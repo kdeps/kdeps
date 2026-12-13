@@ -26,9 +26,9 @@ project's [Apache 2.0 License](LICENSE), and you agree to follow the
 
 Install:
 
-- **Go** 1.24 or later.
-- **golangci-lint v2**:
-  `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest`.
+- **Go**: the version in `go.mod`.
+- **golangci-lint**: `make lint` installs the version in
+  `.golangci-lint-version` into `./bin`. Do not use another version.
 - **uv** (recommended) for Python-backed resources.
 - **Docker** (optional) for container image builds.
 - **A C compiler** on Windows: `go-sqlite3` needs cgo. Without `gcc` on `PATH`,
@@ -56,12 +56,17 @@ binary - it is not updated by `make build`.
 ### Test
 
 ```bash
-make test              # fmt, lint, build, unit tests
+make test              # fmt, lint, build, unit, integration, e2e, govulncheck (stops at the first failure)
+make test FAILFAST=0   # every suite, even after a failure, then a summary of each
+make test-unit         # unit tests only; fails below 90% coverage
 make test-integration  # tests in tests/integration/
 make test-e2e          # tests in tests/e2e/
 ```
 
-Some tests need a running Docker daemon and are skipped with `-short`.
+`make test` also runs CodeQL when `codeql` is installed, and the kdeps-io tests
+when a `kdeps-io` clone is in the repository folder. The summary shows each
+one that it skips. Some tests need a running Docker daemon and are skipped with
+`-short`.
 
 ### Lint
 

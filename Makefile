@@ -20,9 +20,10 @@ build-linux:
 	@echo "✓ Build complete: ./kdeps (Linux AMD64)"
 
 # Run tests (with linting) — unit + integration + e2e + codeql
-# Fail-fast (default on): stop the go test run at the first failing test and
-# skip the remaining suites (integration, e2e, CodeQL, ...). Disable to run
-# everything regardless with: make test FAILFAST=0
+# Fail-fast (default on): stop at a lint or build failure, or at the first
+# failing test, and skip the remaining suites (integration, e2e, CodeQL, ...).
+# Disable to run everything regardless with: make test FAILFAST=0. The summary
+# then lists lint and build with the suites.
 FAILFAST ?= 1
 GOTEST_FAILFAST := $(if $(filter 0,$(FAILFAST)),,-failfast)
 
@@ -31,8 +32,28 @@ GOTEST_FAILFAST := $(if $(filter 0,$(FAILFAST)),,-failfast)
 # run with "no required module provides package" errors.
 GO_PKGS ?= . ./cmd/... ./pkg/... ./tests/... ./tools/...
 
-test: fmt lint build
+test: fmt
 	@rm -f coverage.out coverage-unit.out coverage-integration.out; \
+	LINT_EXIT=0; \
+	$(MAKE) --no-print-directory lint || LINT_EXIT=$$?; \
+	if [ "$$LINT_EXIT" -ne 0 ] && [ "$(FAILFAST)" != "0" ]; then \
+		echo ""; \
+		echo "=========================================="; \
+		echo "✗ Lint FAILED - stopping (fail-fast)."; \
+		echo "  Run 'make test FAILFAST=0' to run every suite regardless."; \
+		echo "=========================================="; \
+		exit 1; \
+	fi; \
+	BUILD_EXIT=0; \
+	$(MAKE) --no-print-directory build || BUILD_EXIT=$$?; \
+	if [ "$$BUILD_EXIT" -ne 0 ] && [ "$(FAILFAST)" != "0" ]; then \
+		echo ""; \
+		echo "=========================================="; \
+		echo "✗ Build FAILED - stopping (fail-fast)."; \
+		echo "  Run 'make test FAILFAST=0' to run every suite regardless."; \
+		echo "=========================================="; \
+		exit 1; \
+	fi; \
 	echo "=========================================="; \
 	echo "Running Unit Tests with Coverage"; \
 	echo "=========================================="; \
@@ -118,13 +139,28 @@ test: fmt lint build
 	echo "=========================================="; \
 	echo "Running kdeps-io Registry Tests"; \
 	echo "=========================================="; \
-	cd kdeps-io && npm run test:coverage 2>&1; \
-	KDEPS_IO_EXIT=$$?; \
-	cd ..; \
+	KDEPS_IO_EXIT=0; \
+	KDEPS_IO_SKIP=0; \
+	if [ -d kdeps-io ]; then \
+		(cd kdeps-io && npm run test:coverage 2>&1); \
+		KDEPS_IO_EXIT=$$?; \
+	else \
+		KDEPS_IO_SKIP=1; \
+	fi; \
 	echo ""; \
 	echo "=========================================="; \
 	echo "Test Summary"; \
 	echo "=========================================="; \
+	if [ "$$LINT_EXIT" -eq 0 ]; then \
+		echo "✓ Lint:              PASSED"; \
+	else \
+		echo "✗ Lint:              FAILED"; \
+	fi; \
+	if [ "$$BUILD_EXIT" -eq 0 ]; then \
+		echo "✓ Build:             PASSED"; \
+	else \
+		echo "✗ Build:             FAILED"; \
+	fi; \
 	if [ "$$UNIT_EXIT" -eq 0 ]; then \
 		if [ -n "$$UNIT_COVERAGE" ]; then \
 			echo "✓ Unit Tests:        PASSED (Coverage: $$UNIT_COVERAGE)"; \
@@ -156,8 +192,10 @@ test: fmt lint build
 	else \
 		echo "✗ E2E Tests:         FAILED"; \
 	fi; \
-	if [ "$$KDEPS_IO_EXIT" -eq 0 ]; then \
-		echo "✓ kdeps-io Tests:    PASSED (Coverage: 100%)"; \
+	if [ "$$KDEPS_IO_SKIP" -eq 1 ]; then \
+		echo "⚠ kdeps-io Tests:    SKIPPED (no kdeps-io folder: clone kdeps/kdeps-io here to run them)"; \
+	elif [ "$$KDEPS_IO_EXIT" -eq 0 ]; then \
+		echo "✓ kdeps-io Tests:    PASSED"; \
 	else \
 		echo "✗ kdeps-io Tests:    FAILED"; \
 	fi; \
@@ -175,7 +213,7 @@ test: fmt lint build
 		echo "✗ govulncheck:       FAILED (new vulnerabilities found)"; \
 	fi; \
 	echo ""; \
-	if [ "$$UNIT_EXIT" -ne 0 ] || [ "$$INT_EXIT" -ne 0 ] || [ "$$E2E_EXIT" -ne 0 ] || [ "$$KDEPS_IO_EXIT" -ne 0 ] || [ "$$CODEQL_EXIT" -ne 0 ] || [ "$$GOVULN_EXIT" -ne 0 ]; then \
+	if [ "$$LINT_EXIT" -ne 0 ] || [ "$$BUILD_EXIT" -ne 0 ] || [ "$$UNIT_EXIT" -ne 0 ] || [ "$$INT_EXIT" -ne 0 ] || [ "$$E2E_EXIT" -ne 0 ] || [ "$$KDEPS_IO_EXIT" -ne 0 ] || [ "$$CODEQL_EXIT" -ne 0 ] || [ "$$GOVULN_EXIT" -ne 0 ]; then \
 		exit 1; \
 	fi
 
