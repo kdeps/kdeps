@@ -147,7 +147,7 @@ none), as kdeps run does.`,
 	rootCmd.PersistentFlags().Bool("debug", false, "Enable debug logging")
 	rootCmd.PersistentFlags().String("instrument", "",
 		"Record this run as a named debugging session in ~/.kdeps/instrument/<name>/ (--instrument=<name>; "+
-			"bare --instrument picks a timestamp): every log line, model call and tool call, for a model to read")
+			"bare --instrument or --instrument=auto picks a timestamp): every log line, model call and tool call, for a model to read")
 	rootCmd.PersistentFlags().Lookup("instrument").NoOptDefVal = instrumentAuto
 
 	rootCmd.Flags().Bool("upgrade", false, "Check for and install the latest kdeps release, then exit")
@@ -446,9 +446,9 @@ func bootstrapRootConfig() {
 	}
 }
 
-// instrumentAuto is --instrument without a name: the session is named by
-// its start time.
-const instrumentAuto = "\x00auto"
+// instrumentAuto is --instrument without a name (or --instrument=auto): the
+// session is named by its start time. Help shows it as [="auto"].
+const instrumentAuto = "auto"
 
 // normalizeInstrumentArgs rewrites `--instrument name` to `--instrument=name`.
 // Bare `--instrument` stays bare (the session is named by its start time).

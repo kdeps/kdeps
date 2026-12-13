@@ -85,11 +85,16 @@ Examples:
 		},
 	}
 
-	newCmd.Flags().StringVarP(&flags.Template, "template", "t", "", "Agent template to use")
+	newCmd.Flags().StringVarP(&flags.Template, "template", "t", "", "Project template: "+newTemplateNames)
 	newCmd.Flags().BoolVar(&flags.Force, "force", false, "Overwrite existing directory")
 
 	return newCmd
 }
+
+// newTemplateNames lists the kdeps new templates for the --template help.
+// Help works offline, so the list is fixed here; a test keeps it equal to
+// the templates asset set.
+const newTemplateNames = "api-service (default), agency, assistant, component, sql-agent, whatsapp-bot"
 
 // RunNewWithFlags executes the new command with injected flags.
 func RunNewWithFlags(cmd *cobra.Command, args []string, flags *NewFlags) error {

@@ -116,10 +116,11 @@ gp_bare_commands() {
     local log="$GP_DIR/bare.log" out body
     [ -f workflow.yaml ] || return 0
     gp_cleanup_server
-    if out=$("$KDEPS_BIN" validate </dev/null 2>&1) && grep -q "Validation successful" <<<"$out"; then
-        test_passed "golden path - kdeps validate with no path checks the current folder"
+    if out=$("$KDEPS_BIN" validate </dev/null 2>&1) && grep -q "Validation successful" <<<"$out" &&
+        grep -qx "Next: kdeps run --dev" <<<"$out"; then
+        test_passed "golden path - kdeps validate with no path checks the current folder and names the next step"
     else
-        test_failed "golden path - kdeps validate with no path checks the current folder" "$(tail -3 <<<"$out")"
+        test_failed "golden path - kdeps validate with no path checks the current folder and names the next step" "$(tail -3 <<<"$out")"
     fi
     KDEPS_API_AUTH_TOKEN=golden-token "$KDEPS_BIN" run </dev/null >"$log" 2>&1 &
     GP_PID=$!
@@ -636,6 +637,20 @@ gp_bad_input() {
 
 # gp_expect_error NAME TEXT ARGS...: kdeps ARGS exits 1 and prints TEXT, and
 # not the old stat or argument-count error.
+# Help is plain ASCII text: the --instrument default reads [="auto"], and
+# kdeps new --help names each template.
+gp_help_text() {
+    local out
+    out=$("$KDEPS_BIN" run --help 2>&1; "$KDEPS_BIN" new --help 2>&1)
+    if ! LC_ALL=C grep -q '[^ -~]' <<<"$out" && grep -qF -- '--instrument string[="auto"]' <<<"$out" &&
+        grep -qF "Project template: api-service (default), agency, assistant, component, sql-agent, whatsapp-bot" <<<"$out"; then
+        test_passed "golden path - help is plain text and names the templates"
+    else
+        test_failed "golden path - help is plain text and names the templates" \
+            "$(LC_ALL=C grep -n '[^ -~]' <<<"$out" | head -3) $(grep -E 'instrument|template' <<<"$out" | head -3)"
+    fi
+}
+
 gp_expect_error() {
     local name="golden path - $1" want="$2" out rc
     shift 2
@@ -655,5 +670,6 @@ gp_failed_request
 gp_model_switch
 gp_model_download
 gp_bad_input
+gp_help_text
 if [ "$_gp_token" != "__unset__" ]; then export KDEPS_API_AUTH_TOKEN="$_gp_token"; fi
 unset _gp_token

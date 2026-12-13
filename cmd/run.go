@@ -88,7 +88,7 @@ Examples:
   # Specify port
   kdeps run workflow.yaml --port 16395
 
-  # Process a file (file input source) — overrides stdin/KDEPS_FILE_PATH/config
+  # Process a file (file input source); it overrides stdin, KDEPS_FILE_PATH and config
   kdeps run workflow.yaml --file /path/to/document.txt
 
   # Serve the POST routes as MCP tools on stdin/stdout (an MCP client starts kdeps)
