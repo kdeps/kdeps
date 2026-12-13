@@ -38,6 +38,11 @@ func requestContentType(r *stdhttp.Request) string {
 	return requestContentTypeHeader(r)
 }
 
+// utf8BOM is the UTF-8 byte order mark.
+//
+//nolint:gochecknoglobals // constant bytes
+var utf8BOM = []byte{0xEF, 0xBB, 0xBF}
+
 // parseRequestBody returns the parsed body and, except for multipart uploads,
 // the raw bytes as received (for signature checks such as HMAC webhooks).
 func parseRequestBody(r *stdhttp.Request) (map[string]interface{}, string) {
@@ -55,7 +60,13 @@ func parseRequestBody(r *stdhttp.Request) (map[string]interface{}, string) {
 	}
 	var body map[string]interface{}
 	if r.Body != nil && !isFormData {
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		src := r.Body
+		if raw != nil {
+			// A UTF-8 byte order mark is not JSON. Windows PowerShell puts one
+			// in front of a body it pipes into curl.exe.
+			src = io.NopCloser(bytes.NewReader(bytes.TrimPrefix(raw, utf8BOM)))
+		}
+		if err := json.NewDecoder(src).Decode(&body); err != nil {
 			body = emptyRequestBodyMap()
 		}
 	}
