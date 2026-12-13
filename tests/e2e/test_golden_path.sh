@@ -115,7 +115,8 @@ gp_tryit_shell() {
     local log="$GP_DIR/shell.log" script="$GP_DIR/tryit" out
     [ -f workflow.yaml ] || return 0
     gp_cleanup_server
-    env -u SHELL -u MSYSTEM KDEPS_API_AUTH_TOKEN=golden-token "$KDEPS_BIN" run workflow.yaml </dev/null >"$log" 2>&1 &
+    # Empty, not unset: Git Bash gives MSYSTEM back to a Windows program it starts.
+    SHELL= MSYSTEM= KDEPS_API_AUTH_TOKEN=golden-token "$KDEPS_BIN" run workflow.yaml </dev/null >"$log" 2>&1 &
     GP_PID=$!
     if ! wait_for_kdeps_port 16395 30 "$GP_PID" "$log"; then
         fail_server_startup "golden path - no SHELL: kdeps run ready" "$log"
