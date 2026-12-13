@@ -43,7 +43,9 @@ var ErrDownloadInterrupted = errors.New("model download interrupted")
 // downloadModelFile downloads rawURL into modelsDir, using fallbackBasename
 // when the URL has no meaningful base name. Returns the local path.
 // Skips the download when the destination already exists in fs.
-// Prints a progress bar to progressOut while downloading.
+// Prints a progress bar to progressOut while downloading. A new download is
+// compared with the catalog sha256 and recorded in the downloads ledger (see
+// checkDownload).
 func downloadModelFile(
 	ctx context.Context,
 	rawURL string,
@@ -83,6 +85,9 @@ func downloadModelFile(
 		// The HTTP fallback wrote a complete file; drop any stale aria2c
 		// control file so the model is no longer considered partial.
 		_ = fs.Remove(dest + ".aria2")
+	}
+	if checkErr := checkDownload(fs, dest, rawURL); checkErr != nil {
+		return "", checkErr
 	}
 
 	logger.InfoContext(ctx, "model downloaded", "path", dest)

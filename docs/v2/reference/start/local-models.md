@@ -20,6 +20,17 @@ Llamafile is a model + server packaged into a single self-contained binary. It r
 
 kdeps uses the file backend by default. It downloads a model on first use and caches it in `~/.kdeps/models/`.
 
+### Download check
+
+After each llamafile or GGUF download, kdeps calculates the sha256 of the file.
+
+- When the catalog entry of the model has a `sha256`, kdeps compares the two. A file that is different is removed, and the chat step fails with `is not the file in the catalog`. Run again to download the file again.
+- kdeps adds one line for each download to `~/.kdeps/models/downloads.jsonl`: the file, the URL, the size, the sha256, `checked` (`true` when kdeps compared it with the catalog) and the time.
+- The catalogs get the `sha256` of each file from HuggingFace. A catalog without a `sha256` for a model gives `"checked": false`.
+- For a model that you register yourself in `~/.kdeps/llamafile_versions.yaml` or `~/.kdeps/gguf_versions.yaml`, add `sha256:` to the entry to check it.
+
+kdeps also checks the `llama-server` archive that it installs for the GGUF backend. It uses the sha256 that GitHub gives for the release asset.
+
 ## PyBot (the model when a chat names none)
 
 A `chat` with no `model:` runs on [PyBot](https://github.com/huggingface/pybot). PyBot is a rule-based chatbot in plain Python, with no model weights. kdeps downloads a pinned copy (14 MB) on first use and runs it on a local port. It needs `python3`.

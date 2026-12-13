@@ -35,6 +35,7 @@ type LlamafileEntry struct {
 	URL          string `yaml:"url"`
 	Quantization string `yaml:"quantization,omitempty"`
 	SizeBytes    int64  `yaml:"size_bytes"`
+	SHA256       string `yaml:"sha256,omitempty"`
 	LlamaVersion string `yaml:"llama_version,omitempty"`
 	Params       string `yaml:"params,omitempty"`
 	Downloads    int    `yaml:"downloads,omitempty"`
