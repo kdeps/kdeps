@@ -14,3 +14,21 @@ deploy:
     routes:
       - path: /api/v1/chat
         methods: [POST]
+
+# kdeps test . runs these cases in-process, with no port bound.
+# They need no model. Add a case for each behavior you want to keep.
+evals:
+  - name: health
+    request:
+      path: /health
+    assert:
+      status: 200
+
+  - name: rejects an empty question
+    request:
+      method: POST
+      path: /api/v1/chat
+      body:
+        q: ""
+    assert:
+      status: 400

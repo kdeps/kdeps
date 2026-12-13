@@ -20,11 +20,14 @@ package cmd
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	stdhttp "net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -55,8 +58,9 @@ func newTestCmd() *cobra.Command {
 
 No port is bound: each case is served in-process through the same router,
 middleware, and executors as kdeps run, so route matching, auth, and response
-formatting are the ones a live client gets. When KDEPS_API_AUTH_TOKEN is set,
-cases that send no credential use it automatically as a bearer token.
+formatting are the ones a live client gets. Cases that send no credential
+use KDEPS_API_AUTH_TOKEN as a bearer token. When it is not set, kdeps test
+makes a random token for this run only.
 
 An eval declares the request, the response it expects, and optional
 judges (graders in-process, criteria reviewed by judgeModel). repeat runs
@@ -144,6 +148,10 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 		return llmErr
 	}
 
+	authToken, err := ensureTestAuthToken()
+	if err != nil {
+		return err
+	}
 	handler, err := buildTestHandler(workflow, workflowPath, debugMode)
 	if err != nil {
 		return err
@@ -153,7 +161,7 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 		len(workflow.Tests), workflow.Metadata.Name)
 
 	results := selftest.Run(cmd.Context(), handler, workflow.Tests, selftest.Options{
-		AuthToken:     os.Getenv(apiAuthTokenEnv),
+		AuthToken:     authToken,
 		StopOnFailure: flags.FailFast,
 		Review:        evalReview(setupEngine(workflow, debugMode)),
 	})
@@ -199,6 +207,33 @@ func evalReview(engine *executor.Engine) func(context.Context, domain.TestCase, 
 
 // apiAuthTokenEnv is the env var the HTTP server reads for bearer auth.
 const apiAuthTokenEnv = "KDEPS_API_AUTH_TOKEN"
+
+// testTokenBytes is the size of the token kdeps test makes when none is set.
+const testTokenBytes = 16
+
+// randRead is crypto/rand.Read; tests replace it.
+//
+//nolint:gochecknoglobals // test-replaceable hook
+var randRead = rand.Read
+
+// ensureTestAuthToken returns the API auth token for the in-process server.
+// kdeps test binds no port, so when KDEPS_API_AUTH_TOKEN is not set it makes a
+// random token for this process only. It does not write config.yaml. A new
+// project then passes kdeps test without a token set first.
+func ensureTestAuthToken() (string, error) {
+	if token := strings.TrimSpace(os.Getenv(apiAuthTokenEnv)); token != "" {
+		return token, nil
+	}
+	b := make([]byte, testTokenBytes)
+	if _, err := randRead(b); err != nil {
+		return "", fmt.Errorf("make a test auth token: %w", err)
+	}
+	token := hex.EncodeToString(b)
+	if err := os.Setenv(apiAuthTokenEnv, token); err != nil {
+		return "", fmt.Errorf("set %s: %w", apiAuthTokenEnv, err)
+	}
+	return token, nil
+}
 
 func buildTestHandler(
 	workflow *domain.Workflow,

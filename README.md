@@ -96,7 +96,7 @@ chat:
     prompt: "{{ get('q') }}"
 ```
 
-`kdeps test .` runs the `evals:` of the workflow.
+`kdeps test .` runs the `evals:` of the workflow. A project from `kdeps new` has two evals that need no model and no API token.
 
 A listener starts one run for each event, and a connector sends the answer. This is a Telegram bot:
 

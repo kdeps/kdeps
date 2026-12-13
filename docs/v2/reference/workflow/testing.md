@@ -146,7 +146,7 @@ The judges and graders are the ones a chat uses as runtime [guardrails](/workflo
 
 ## Auth
 
-If a case sets no `Authorization` or `X-API-Key` header, kdeps sends it with `KDEPS_API_AUTH_TOKEN` as a bearer token. A case that sets its own credential keeps it. `kdeps test` applies the same security gate as `kdeps run`: a workflow with an authenticated `apiServer` refuses to run without a token.
+If a case sets no `Authorization` or `X-API-Key` header, kdeps sends it with `KDEPS_API_AUTH_TOKEN` as a bearer token. A case that sets its own credential keeps it. `kdeps test` applies the same auth middleware as `kdeps run`. It binds no port, so when `KDEPS_API_AUTH_TOKEN` is not set, it makes a random token for that run only. It does not write the token to `config.yaml`. A new project passes `kdeps test` with no token set.
 
 ## What runs before the cases
 

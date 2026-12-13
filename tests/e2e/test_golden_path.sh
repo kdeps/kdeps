@@ -53,6 +53,15 @@ gp_run() {
         return 0
     fi
 
+    # kdeps test needs no token and no model: the template evals pass as is.
+    t0=$(gp_now)
+    if "$KDEPS_BIN" test . </dev/null >"$GP_DIR/test.log" 2>&1 &&
+        grep -q "2 passed, 0 failed" "$GP_DIR/test.log"; then
+        test_passed "golden path - kdeps test ($(($(gp_now) - t0))s)"
+    else
+        test_failed "golden path - kdeps test" "$(tail -5 "$GP_DIR/test.log")"
+    fi
+
     # No token and no terminal: one clear error, no worker started.
     out=$("$KDEPS_BIN" run workflow.yaml </dev/null 2>&1)
     rc=$?
