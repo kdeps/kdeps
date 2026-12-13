@@ -141,29 +141,37 @@ func planModels(w io.Writer, workflow *domain.Workflow) {
 	}
 	defaultBackend := os.Getenv("KDEPS_DEFAULT_BACKEND")
 	for _, r := range workflow.Resources {
-		if r.Chat == nil {
-			continue
+		if r.Chat != nil {
+			planModel(w, r.ActionID, r.Chat.Model, r.Chat.Backend, defaultBackend)
 		}
-		name, backend := r.Chat.Model, r.Chat.Backend
-		if backend == "" && defaultBackend != agentBackendFile {
-			backend = defaultBackend
-		}
-		if backend == agentBackendFile {
-			backend = ""
-		}
-		if name == "" || name == "system" || strings.Contains(name, "router") {
-			fmt.Fprintf(w, "    %s: %s, from the machine config (kdeps config)\n", r.ActionID, planOr(name, "system"))
-			continue
-		}
-		choice, err := describeModel(name, backend)
-		if err != nil {
-			fmt.Fprintf(w, "    %s: %s, not in the catalog\n", r.ActionID, name)
-			continue
-		}
-		fmt.Fprintf(w, "    %s: %s, %s\n", r.ActionID, name, choice.about)
-		for _, note := range modelFit(name, choice) {
-			fmt.Fprintf(w, "      %s\n", note)
-		}
+	}
+}
+
+// planModel shows one chat step's model, as kdeps run resolves its backend.
+func planModel(w io.Writer, actionID, name, backend, defaultBackend string) {
+	if backend == "" {
+		backend = defaultBackend
+	}
+	if backend == agentBackendFile {
+		backend = ""
+	}
+	if name == "" || name == "system" || strings.Contains(name, "router") {
+		fmt.Fprintf(w, "    %s: %s, from the machine config (kdeps config)\n", actionID, planOr(name, "system"))
+		return
+	}
+	// The catalog describes a model better than its backend name does,
+	// when the step's backend is the catalog's one.
+	choice, err := describeModel(name, "")
+	if err != nil || (backend != "" && choice.backend != backend) {
+		choice, err = describeModel(name, backend)
+	}
+	if err != nil {
+		fmt.Fprintf(w, "    %s: %s, not in the catalog\n", actionID, name)
+		return
+	}
+	fmt.Fprintf(w, "    %s: %s, %s\n", actionID, name, choice.about)
+	for _, note := range modelFit(name, choice) {
+		fmt.Fprintf(w, "      %s\n", note)
 	}
 }
 

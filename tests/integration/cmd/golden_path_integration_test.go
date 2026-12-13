@@ -154,10 +154,14 @@ func TestGoldenPath_RunPlan(t *testing.T) {
 	t.Setenv("KDEPS_ASSETS_URL", "off")
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
 	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
+	// An earlier test can leave a default backend or an override URL in the
+	// process environment; kdeps run would follow them, and so does the plan.
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "")
+	t.Setenv("KDEPS_LLM_OVERRIDE_URL", "")
 
 	require.NoError(t, runRoot(t, "new", "my-agent"))
 	t.Chdir("my-agent")
-	before := projectFiles(t, ".")
+	before := projectFiles(t)
 
 	root := cmd.NewRootCmd()
 	var out bytes.Buffer
@@ -170,14 +174,14 @@ func TestGoldenPath_RunPlan(t *testing.T) {
 	assert.Contains(t, out.String(), "    llm: pybot, PyBot")
 	assert.Contains(t, out.String(), "  API token: not set.")
 	assert.Contains(t, out.String(), "Next: kdeps run workflow.yaml without --plan starts it")
-	assert.Equal(t, before, projectFiles(t, "."), "--plan changes no project file")
+	assert.Equal(t, before, projectFiles(t), "--plan changes no project file")
 }
 
-// projectFiles is every file under dir with its content.
-func projectFiles(t *testing.T, dir string) map[string]string {
+// projectFiles is every file under the current folder with its content.
+func projectFiles(t *testing.T) map[string]string {
 	t.Helper()
 	files := map[string]string{}
-	require.NoError(t, filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+	require.NoError(t, filepath.WalkDir(".", func(p string, d os.DirEntry, err error) error {
 		require.NoError(t, err)
 		if !d.IsDir() {
 			raw, readErr := os.ReadFile(p)
