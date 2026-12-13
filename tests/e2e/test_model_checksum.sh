@@ -82,7 +82,9 @@ sum_main() {
     mkdir -p "$SUM_DIR/www" "$SUM_DIR/home/.kdeps" "$SUM_DIR/models"
     printf 'GGUF e2e weights' >"$SUM_DIR/www/e2e-ok.gguf"
     printf 'GGUF e2e weights' >"$SUM_DIR/www/e2e-bad.gguf"
-    python3 -m http.server 0 --bind 127.0.0.1 --directory "$SUM_DIR/www" >"$SUM_DIR/http.log" 2>&1 &
+    # -u: the "Serving HTTP on ... port N" line must reach the log at once (it is
+    # block-buffered on a file without it).
+    python3 -u -m http.server 0 --bind 127.0.0.1 --directory "$SUM_DIR/www" >"$SUM_DIR/http.log" 2>&1 &
     SUM_PID=$!
     port=""
     for _ in $(seq 1 20); do
