@@ -129,6 +129,26 @@ if wait_for_kdeps_port "$SC_PORT" 30 "$Z_PID" "$Z_DIR/log"; then
     else
         test_failed "Run scale - cold start is ${COLD_START_MAX}s or less" "wake=${WAKE_SECS}s log=$(tail -20 "$Z_DIR/log")"
     fi
+    # Requests that arrive together during a wake share one start, and each
+    # gets its reply.
+    if wait_log "$Z_DIR/log" 'No request for 2s: stopping the workflow' 2 20; then
+        BURST=()
+        for i in 1 2 3 4 5 6; do
+            curl -s --max-time 60 "http://127.0.0.1:${PORT}/hi" >"$Z_DIR/burst.$i" 2>&1 &
+            BURST+=("$!")
+        done
+        wait "${BURST[@]}"
+        OK=$(grep -l 'scale-ok' "$Z_DIR"/burst.* | wc -l | tr -d ' ')
+        STARTS=$(grep -c 'Starting the workflow' "$Z_DIR/log")
+        if [ "$OK" = 6 ] && [ "$STARTS" = 3 ]; then
+            test_passed "Run scale - overlapping requests during a wake share one start"
+        else
+            test_failed "Run scale - overlapping requests during a wake share one start" \
+                "replies=$OK starts=$STARTS log=$(tail -20 "$Z_DIR/log")"
+        fi
+    else
+        test_failed "Run scale - overlapping requests during a wake share one start" "no second idle stop: $(tail -20 "$Z_DIR/log")"
+    fi
     kill "$Z_PID" 2>/dev/null
     wait "$Z_PID" 2>/dev/null
     Z_PID=""
