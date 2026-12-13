@@ -165,6 +165,9 @@ func executeAgencyEntryPoint(
 	}
 	fmt.Fprintf(os.Stdout, "  ✓ Agent: %s v%s\n", workflow.Metadata.Name, workflow.Metadata.Version)
 	loadAgentProfile(workflow.Metadata.Name)
+	if portErr := applyPortFlag(workflow, flags.Port); portErr != nil {
+		return portErr
+	}
 
 	// Set up the engine with the full agent map so agent resource calls work.
 	eng := setupEngineWithAgentPaths(workflow, agentNameMap, debugMode)

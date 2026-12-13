@@ -54,7 +54,7 @@ Examples:
 		},
 	}
 
-	cmd.Flags().IntVarP(&flags.Port, "port", "p", 0, "Override the port the agent listens on")
+	cmd.Flags().IntVarP(&flags.Port, "port", "p", 0, "Port of the API server, in place of the port in workflow.yaml")
 	cmd.Flags().BoolVar(&flags.DevMode, "dev", false, "Enable dev/hot-reload mode")
 	cmd.Flags().StringVar(&flags.FileArg, "file", "", "Path to input file (file-source agents only)")
 	cmd.Flags().BoolVar(&flags.Events, "events", false, "Emit structured NDJSON events to stderr")

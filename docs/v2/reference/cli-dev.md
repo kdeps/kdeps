@@ -20,7 +20,7 @@ kdeps run [workflow.yaml | directory | package.kdeps] [flags]
 | Flag | Description | Default |
 |---|---|---|
 | `--dev` | Reload on each save. A save that `kdeps validate` rejects is not served: the log shows the error, and the last good workflow keeps answering. A failed request answers with its cause, not only `Internal server error`. Without `--dev`, find the `requestID` of the response in the run log to see the cause. | `false` |
-| `--port` | API server port number | From workflow config |
+| `--port` | The port of the API server, in place of the port in `workflow.yaml`. With no API server, the web server takes it. A web server on the same port moves with it. A port in use gives the next free port, as for the port in `workflow.yaml`. `KDEPS_BIND_PORT`, when set, takes priority. `kdeps exec` has the same flag. | The port in `workflow.yaml` |
 | `--debug` | Enable debug logging | `false` |
 | `--interactive` | Open an interactive prompt alongside the running workflow | `false` |
 | `--file` | File path to process (file input source only). Takes priority over stdin, `KDEPS_FILE_PATH`, and `input.file.path` config | |
@@ -39,7 +39,7 @@ kdeps run ./my-agent/                      # Run from a directory containing wor
 kdeps run myapp.kdeps                      # Run from package
 kdeps run workflow.yaml --dev              # Hot reload
 kdeps run workflow.yaml --debug            # Debug logging
-kdeps run workflow.yaml --port 16395       # Custom port
+kdeps run workflow.yaml --port 8080        # Serve on port 8080
 kdeps run workflow.yaml --interactive      # prompt alongside server
 kdeps run workflow.yaml --plan             # show the plan, start nothing
 ```

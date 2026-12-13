@@ -38,6 +38,23 @@ plan_kdeps() {
         -u ANTHROPIC_API_KEY KDEPS_MODELS_DIR="$PLAN_MODELS" "$KDEPS_BIN" "$@" </dev/null 2>&1
 }
 
+# plan_port_run starts kdeps run --port and checks that the server answers on
+# that port.
+plan_port_run() {
+    local pid log="$PLAN_DIR/port.log"
+    KDEPS_API_AUTH_TOKEN=plan-token KDEPS_MODELS_DIR="$PLAN_MODELS" \
+        env -u KDEPS_BIND_PORT -u KDEPS_SCALE_DIRECT "$KDEPS_BIN" run workflow.yaml --port 16495 \
+        </dev/null >"$log" 2>&1 &
+    pid=$!
+    if wait_for_kdeps_port 16495 30 "$pid" "$log" && [ "$KDEPS_BOUND_PORT" = "16495" ]; then
+        test_passed "plan - kdeps run --port serves on the port of the flag"
+    else
+        test_failed "plan - kdeps run --port serves on the port of the flag" "$(tail -5 "$log")"
+    fi
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+}
+
 plan_main() {
     local out rc before
     cd "$PLAN_DIR" || return 0
@@ -63,6 +80,24 @@ plan_main() {
         test_failed "plan - kdeps run --plan shows the server, the model and the token, and changes no file" \
             "exit $rc: $out"
     fi
+
+    # --port takes the place of the port in workflow.yaml, in the plan and in
+    # the run.
+    out=$(plan_kdeps run workflow.yaml --plan --port 16495)
+    rc=$?
+    if [ "$rc" -eq 0 ] && grep -qE "^  Runs: a server on [0-9.]+:16495[ ,]" <<<"$out"; then
+        test_passed "plan - kdeps run --plan --port shows the port of the flag"
+    else
+        test_failed "plan - kdeps run --plan --port shows the port of the flag" "exit $rc: $out"
+    fi
+    out=$(plan_kdeps run workflow.yaml --plan --port 70000)
+    rc=$?
+    if [ "$rc" -eq 1 ] && grep -qF -- "--port must be from 1 to 65535, not 70000" <<<"$out"; then
+        test_passed "plan - kdeps run --port refuses a port out of range"
+    else
+        test_failed "plan - kdeps run --port refuses a port out of range" "exit $rc: $out"
+    fi
+    plan_port_run
 
     # kdeps model --plan: the disk and RAM lines, and no change.
     out=$(plan_kdeps model llama3.2 --plan)

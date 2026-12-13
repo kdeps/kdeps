@@ -341,7 +341,7 @@ func TestWorkerArgs(t *testing.T) {
 	c.Flags().String("file", "", "")
 	c.Flags().StringSlice("tag", nil, "")
 	c.Flags().Int("port", 1, "")
-	require.NoError(t, c.Flags().Parse([]string{"--events", "--dev", "--file=x", "--tag=a,b"}))
+	require.NoError(t, c.Flags().Parse([]string{"--events", "--dev", "--file=x", "--tag=a,b", "--port=9000"}))
 	assert.Equal(t, []string{"run", "/w/workflow.yaml", "--events=true", "--tag=a", "--tag=b"},
 		workerArgs(c, "/w/workflow.yaml"))
 }

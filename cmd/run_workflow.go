@@ -281,6 +281,9 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 		return err
 	}
 	loadAgentProfile(workflow.Metadata.Name)
+	if portErr := applyPortFlag(workflow, flags.Port); portErr != nil {
+		return portErr
+	}
 
 	if validateErr := validateWorkflowStep(workflow); validateErr != nil {
 		return validateErr

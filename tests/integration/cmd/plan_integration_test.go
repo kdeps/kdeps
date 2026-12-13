@@ -20,9 +20,11 @@ package cmd_test
 
 import (
 	"bytes"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -106,6 +108,26 @@ func TestPlan_RunPlanPortInUse(t *testing.T) {
 	out, err := runRootOut(t, "run", "workflow.yaml", "--plan")
 	require.NoError(t, err)
 	assert.Contains(t, out, "  Runs: a server on 127.0.0.1:16395, in use now: kdeps run takes the next free port")
+}
+
+// kdeps run --plan --port shows the port of the flag, not the port in
+// workflow.yaml, and refuses a port out of range.
+func TestPlan_RunPlanPortFlag(t *testing.T) {
+	planEnv(t)
+	t.Setenv("KDEPS_BIND_HOST", "127.0.0.1")
+	t.Setenv("KDEPS_BIND_PORT", "")
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	require.NoError(t, err)
+	port := ln.Addr().(*net.TCPAddr).Port
+	require.NoError(t, ln.Close())
+	out, err := runRootOut(t, "run", "workflow.yaml", "--plan", "--port", strconv.Itoa(port))
+	require.NoError(t, err)
+	assert.Contains(t, out, fmt.Sprintf("  Runs: a server on 127.0.0.1:%d (free now)", port))
+
+	_, err = runRootOut(t, "run", "workflow.yaml", "--plan", "--port", "0")
+	require.NoError(t, err, "0 means the port in workflow.yaml")
+	_, err = runRootOut(t, "run", "workflow.yaml", "--plan", "--port", "65536")
+	require.EqualError(t, err, "--port must be from 1 to 65535, not 65536")
 }
 
 // kdeps run --plan reads a package from kdeps bundle package, and refuses an

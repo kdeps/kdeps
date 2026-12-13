@@ -121,8 +121,7 @@ Examples:
 		},
 	}
 
-	runCmd.Flags().
-		IntVar(&flags.Port, "port", 16395, "Port to listen on") //nolint:mnd // default kdeps server port
+	runCmd.Flags().IntVar(&flags.Port, "port", 0, "Port of the API server, in place of the port in workflow.yaml")
 	runCmd.Flags().BoolVar(&flags.DevMode, "dev", false, "Enable dev mode (hot reload)")
 	runCmd.Flags().BoolVar(&flags.Plan, "plan", false,
 		"Show what kdeps run would do: the server and its port, Python, each chat model with a disk and RAM "+
