@@ -98,7 +98,7 @@ func TestModelCmd_ShowAndSwitch(t *testing.T) {
 	assert.Contains(t, out.String(), "kdeps model llama3.2")
 
 	out.Reset()
-	require.NoError(t, switchModel(&out, dir, "llama3.2", ""))
+	require.NoError(t, switchModel(&out, dir, "llama3.2", "", false))
 	assert.Contains(t, out.String(), "Model: llama3.2, a local llamafile, 1.1 GB")
 	assert.Contains(t, out.String(), "resources/llm.yaml: pybot -> llama3.2")
 	assert.Contains(t, out.String(), "Next: kdeps validate, then kdeps run workflow.yaml")
@@ -108,7 +108,7 @@ func TestModelCmd_ShowAndSwitch(t *testing.T) {
 
 	t.Setenv("ANTHROPIC_API_KEY", "")
 	out.Reset()
-	require.NoError(t, switchModel(&out, dir, "claude-sonnet-4-6", ""))
+	require.NoError(t, switchModel(&out, dir, "claude-sonnet-4-6", "", false))
 	assert.Contains(t, out.String(), "a cloud model on anthropic")
 	assert.Contains(t, out.String(), "Set ANTHROPIC_API_KEY before kdeps run")
 	raw, err = os.ReadFile(filepath.Join(dir, "resources", "llm.yaml"))
@@ -118,12 +118,12 @@ func TestModelCmd_ShowAndSwitch(t *testing.T) {
 
 func TestModelCmd_Errors(t *testing.T) {
 	dir := modelProject(t)
-	err := switchModel(&bytes.Buffer{}, dir, "no-such-model", "")
+	err := switchModel(&bytes.Buffer{}, dir, "no-such-model", "", false)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), `unknown model "no-such-model"`)
 	assert.Contains(t, err.Error(), "--backend NAME")
 
-	require.NoError(t, switchModel(&bytes.Buffer{}, dir, "my-model", "groq"))
+	require.NoError(t, switchModel(&bytes.Buffer{}, dir, "my-model", "groq", false))
 	raw, readErr := os.ReadFile(filepath.Join(dir, "resources", "llm.yaml"))
 	require.NoError(t, readErr)
 	assert.Contains(t, string(raw), "    backend: groq\n    name: my-model\n")
@@ -139,7 +139,7 @@ func TestModelCmd_KeepsCRLF(t *testing.T) {
 	llm := filepath.Join(dir, "resources", "llm.yaml")
 	require.NoError(t, os.WriteFile(llm, []byte("actionId: llm\r\nchat:\r\n  model:\r\n    name: pybot\r\n"), 0o600))
 	var out bytes.Buffer
-	require.NoError(t, switchModel(&out, dir, "claude-sonnet-4-6", ""))
+	require.NoError(t, switchModel(&out, dir, "claude-sonnet-4-6", "", false))
 	raw, err := os.ReadFile(llm)
 	require.NoError(t, err)
 	assert.Equal(t, "actionId: llm\r\nchat:\r\n  model:\r\n    backend: anthropic\r\n    name: claude-sonnet-4-6\r\n",

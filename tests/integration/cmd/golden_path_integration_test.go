@@ -110,6 +110,14 @@ func TestGoldenPath_ModelSwitch(t *testing.T) {
 	t.Chdir("my-agent")
 	llm := filepath.Join("resources", "llm.yaml")
 
+	// --plan shows the change and writes nothing.
+	before, err := os.ReadFile(llm)
+	require.NoError(t, err)
+	require.NoError(t, runRoot(t, "model", "llama3.2", "--plan"))
+	after, err := os.ReadFile(llm)
+	require.NoError(t, err)
+	assert.Equal(t, string(before), string(after), "--plan writes nothing")
+
 	require.NoError(t, runRoot(t, "model", "llama3.2"))
 	raw, err := os.ReadFile(llm)
 	require.NoError(t, err)

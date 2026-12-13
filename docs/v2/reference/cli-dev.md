@@ -220,10 +220,13 @@ kdeps model ministral3               # local llamafile: 3B, 3.2 GB, calls tools
 kdeps model claude-sonnet-4-6        # cloud model from the catalog: also writes backend: anthropic
 kdeps model my-model --backend groq  # a model that is not in the catalog
 kdeps model pybot                    # back to the default
+kdeps model llama3.2 --plan          # show the change and the disk and RAM check, write nothing
 ```
 
 ```text
 Model: llama3.2, a local llamafile, 1.1 GB, kdeps downloads it on the first run
+Disk: 212.4 GB free in /home/me/.kdeps/models, enough for the 1.1 GB download
+Memory: 17.2 GB of RAM, enough for a 1.1 GB model (estimate: the file plus 2.1 GB)
   resources/llm.yaml: pybot -> llama3.2
 Next: kdeps validate, then kdeps run workflow.yaml
 ```
@@ -232,11 +235,15 @@ Next: kdeps validate, then kdeps run workflow.yaml
 - A local model removes a cloud `backend:` line. A local backend (`ollama`, `file`) stays.
 - A cloud model with no key prints the key variable. `kdeps validate` then fails with the missing key.
 - An unknown name with no `--backend` is an error. Run `kdeps llamafile list` for the local names.
+- For a local model with a size in the catalog, kdeps checks this computer. If the model needs a download, it compares the free disk of the models folder with the download size plus 1 GiB. It also compares the RAM with the model size plus 2 GiB. The RAM check is an estimate, not a measurement for each model.
+- A model that does not fit gives a warning. kdeps does not refuse the model. If kdeps cannot read a value, the line says "not checked".
+- `--plan` shows the same lines and the change to each file, and writes nothing.
 
 | Flag | Description | Default |
 |---|---|---|
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 | `--backend` | Backend for a model that is not in the catalog | |
+| `--plan` | Show the change and the disk and RAM check, and write nothing | `false` |
 
 ---
 

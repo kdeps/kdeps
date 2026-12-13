@@ -440,6 +440,13 @@ gp_model_switch() {
     else
         test_failed "golden path - kdeps model shows pybot and the choices" "$out"
     fi
+    out=$("$KDEPS_BIN" model llama3.2 --plan </dev/null 2>&1)
+    if grep -qF "Plan, nothing is written:" <<<"$out" && grep -qE "^Memory: " <<<"$out" &&
+        grep -qF "resources/llm.yaml: pybot -> llama3.2" <<<"$out" && grep -q "^    name: pybot$" resources/llm.yaml; then
+        test_passed "golden path - kdeps model --plan shows the change and the RAM check, and writes nothing"
+    else
+        test_failed "golden path - kdeps model --plan shows the change and the RAM check, and writes nothing" "$out"
+    fi
     out=$("$KDEPS_BIN" model llama3.2 </dev/null 2>&1)
     if grep -qF "Model: llama3.2, a local llamafile, 1.1 GB" <<<"$out" &&
         grep -qF "resources/llm.yaml: pybot -> llama3.2" <<<"$out" &&
