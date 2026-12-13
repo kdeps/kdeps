@@ -279,3 +279,9 @@ func TestInstallLlamaServer_DigestMismatch(t *testing.T) {
 	assert.NoFileExists(t, dest+".tar.gz")
 	assert.NoFileExists(t, dest)
 }
+
+func TestResolveLlamaServerRelease_BadRequest(t *testing.T) {
+	var noCtx context.Context // a nil context: the request cannot be built
+	_, err := resolveLlamaServerRelease(noCtx, "ubuntu-x64")
+	require.ErrorContains(t, err, "build release request")
+}
