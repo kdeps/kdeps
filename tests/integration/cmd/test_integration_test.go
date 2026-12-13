@@ -136,10 +136,10 @@ func TestRunTestCmdIntegration_Fails(t *testing.T) {
 	assert.Contains(t, err.Error(), "1 eval(s) failed")
 }
 
-// TestRunTestCmdIntegration_RequiresAuthToken asserts kdeps test applies the
-// same security gate as kdeps run: an authenticated apiServer refuses to wire
-// without KDEPS_API_AUTH_TOKEN.
-func TestRunTestCmdIntegration_RequiresAuthToken(t *testing.T) {
+// TestRunTestCmdIntegration_NoTokenMakesOne asserts kdeps test runs without
+// KDEPS_API_AUTH_TOKEN: it binds no port, so it makes a token for the run and
+// sends it with each case that has no credential.
+func TestRunTestCmdIntegration_NoTokenMakesOne(t *testing.T) {
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
 	t.Chdir(t.TempDir())
 
@@ -152,8 +152,27 @@ func TestRunTestCmdIntegration_RequiresAuthToken(t *testing.T) {
 `)
 
 	err := cmd.RunTestCmd(testCmd(t), []string{path}, &cmd.TestFlags{})
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "KDEPS_API_AUTH_TOKEN")
+	require.NoError(t, err)
+}
+
+// TestRunTestCmdIntegration_AuthStillEnforced asserts the made token does not
+// turn auth off: a case that sends a wrong bearer token gets 401.
+func TestRunTestCmdIntegration_AuthStillEnforced(t *testing.T) {
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	t.Chdir(t.TempDir())
+
+	path := workflowWithTests(t, t.TempDir(), `  - name: wrong-token
+    request:
+      method: POST
+      path: /api/v1/echo
+      headers:
+        Authorization: Bearer wrong
+    assert:
+      status: 401
+`)
+
+	err := cmd.RunTestCmd(testCmd(t), []string{path}, &cmd.TestFlags{})
+	require.NoError(t, err)
 }
 
 // TestRunTestCmdIntegration_EvalJudges scores the body with grader judges,
