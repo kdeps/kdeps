@@ -76,6 +76,13 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 		name := "t-" + tpl
 		require.NoError(t, runRoot(t, "new", name, "--template", tpl), tpl)
 		assert.FileExists(t, filepath.Join(name, "AGENTS.md"), tpl)
+		if tpl == "component" {
+			// Like every template, a new component starts on PyBot: no model download.
+			data, err := os.ReadFile(filepath.Join(name, "component.yaml"))
+			require.NoError(t, err)
+			assert.Contains(t, string(data), "        name: pybot\n")
+			assert.Contains(t, string(data), `prompt: "{{ get('t-component.question') }}"`)
+		}
 		if tpl == "sql-agent" {
 			// A connection that is not set fails validate, and the error names it.
 			err := runRoot(t, "validate", name)

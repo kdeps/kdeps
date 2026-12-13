@@ -3,7 +3,8 @@
 # Licensed under the Apache License, Version 2.0
 #
 # Every kdeps new template does what its next steps say, with the mock LLM.
-# api-service is test_golden_path.sh. whatsapp-bot runs without its Meta
+# api-service is test_golden_path.sh. component is made inside an api-service
+# project and called from a resource. whatsapp-bot runs without its Meta
 # credentials: the start must name each missing value.
 
 set -uo pipefail
@@ -165,6 +166,55 @@ tp_whatsapp_bot() {
     fi
 }
 
+# The component template, used as its next steps say: made inside a project,
+# found in components/<name>/ and called from a resource. It starts on PyBot
+# like every template, so the first call downloads no 1.1 GB model.
+tp_component() {
+    local log="$TP_DIR/component-run.log" out body code
+    tp_new api-service workflow.yaml || return 0
+    out=$("$KDEPS_BIN" new greeter --template component </dev/null 2>&1)
+    if grep -q "kdeps validate components/greeter" <<<"$out" \
+        && "$KDEPS_BIN" validate components/greeter </dev/null >/dev/null 2>&1; then
+        test_passed "templates - component: kdeps new in a project, then its kdeps validate step"
+    else
+        test_failed "templates - component: kdeps new in a project, then its kdeps validate step" "$(tail -8 <<<"$out")"
+        return 0
+    fi
+    if grep -qE '^        name: pybot$' components/greeter/component.yaml \
+        && ! grep -qE '^        name: llama' components/greeter/component.yaml; then
+        test_passed "templates - component: the new component starts on PyBot"
+    else
+        test_failed "templates - component: the new component starts on PyBot" "$(grep -n 'name:' components/greeter/component.yaml)"
+    fi
+
+    printf 'actionId: ask\nname: Ask\ncomponent:\n  name: greeter\n  with:\n    question: "Say hello."\n' >resources/ask.yaml
+    tp_python - <<'PY'
+p = "resources/response.yaml"
+s = open(p).read()
+s = s.replace("    - llm\n", "    - llm\n    - ask\n", 1)
+s = s.rstrip("\n") + "\n    asked: get('ask')\n"
+open(p, "w").write(s)
+PY
+    KDEPS_API_AUTH_TOKEN=tpl-token "$KDEPS_BIN" run workflow.yaml </dev/null >"$log" 2>&1 &
+    TP_PID=$!
+    if ! wait_for_kdeps_port 16395 30 "$TP_PID" "$log"; then
+        fail_server_startup "templates - component: kdeps run ready" "$log"
+        return 0
+    fi
+    body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
+        -H "Authorization: Bearer tpl-token" -H "Content-Type: application/json" \
+        -d '{"q":"hi"}' --max-time 60)
+    code=$(tail -1 <<<"$body")
+    if [ "$code" = "200" ] && grep -q '"asked":' <<<"$body" && grep -q "MOCK REPLY" <<<"$body"; then
+        test_passed "templates - component: a resource that calls it gets its answer"
+    else
+        test_failed "templates - component: a resource that calls it gets its answer" "HTTP $code $(head -c 300 <<<"$body")"
+    fi
+    kill "$TP_PID" 2>/dev/null
+    wait "$TP_PID" 2>/dev/null
+    TP_PID=""
+}
+
 tp_run() {
     export HOME="$TP_HOME" USERPROFILE="$TP_HOME" # source_isolated puts them back
     unset KDEPS_SCALE_DIRECT
@@ -172,6 +222,7 @@ tp_run() {
     tp_assistant
     tp_agency
     tp_whatsapp_bot
+    tp_component
 }
 
 tp_run

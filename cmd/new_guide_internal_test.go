@@ -80,12 +80,26 @@ func TestComponentDir(t *testing.T) {
 	assert.Equal(t, filepath.Join("components", "tool"), componentDir("tool"))
 }
 
+// componentAssets points the asset loader at the repository assets.
+func componentAssets(t *testing.T) {
+	t.Helper()
+	src, err := filepath.Abs(filepath.Join("..", "assets"))
+	require.NoError(t, err)
+	t.Setenv("KDEPS_ASSETS_SRC", src)
+}
+
+// The component comes from the templates asset set and starts on PyBot, as
+// every other template does: no 1.1 GB model download on its first call.
 func TestGenerateComponent_Parses(t *testing.T) {
+	componentAssets(t)
 	dir := filepath.Join(t.TempDir(), "tool")
 	require.NoError(t, generateComponent(dir, "tool"))
 	data, err := os.ReadFile(filepath.Join(dir, "component.yaml"))
 	require.NoError(t, err)
-	assert.Contains(t, string(data), "get('tool.question')")
+	assert.Contains(t, string(data), `prompt: "{{ get('tool.question') }}"`)
+	assert.Contains(t, string(data), "name: pybot")
+	assert.NotContains(t, string(data), "\n        name: llama3.2:1b")
+	assert.NotContains(t, string(data), "{%")
 
 	p := yaml.NewParser(nil, nil)
 	comp, err := p.ParseComponent(filepath.Join(dir, "component.yaml"))
@@ -109,6 +123,7 @@ func TestPrintCreated_Kinds(t *testing.T) {
 }
 
 func TestRunNewWithFlags_Component(t *testing.T) {
+	componentAssets(t)
 	t.Chdir(t.TempDir())
 	flags := &NewFlags{Template: componentTemplate}
 	require.NoError(t, RunNewWithFlags(newNewCmd(), []string{"tool"}, flags))
