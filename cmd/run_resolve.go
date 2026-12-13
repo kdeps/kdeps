@@ -88,6 +88,15 @@ func resolveKdepsPackage(inputPath string) (string, func(), error) {
 	return workflowPath, cleanup, nil
 }
 
+// pathArg is the path that run, validate and test work on: the argument, or
+// the current folder when there is none.
+func pathArg(args []string) []string {
+	if len(args) == 0 {
+		return []string{"."}
+	}
+	return args
+}
+
 func ResolveRegularPath(inputPath string) (string, func(), error) {
 	kdeps_debug.Log("enter: ResolveRegularPath")
 	absPath, err := filepathAbsFunc(inputPath)

@@ -51,7 +51,8 @@ func newTestCmd() *cobra.Command {
 	testCmd := &cobra.Command{
 		Use:   "test [workflow.yaml | directory]",
 		Short: "Run the workflow's evals in-process",
-		Long: `Run every case under evals: in workflow.yaml.
+		Long: `Run every case under evals: in workflow.yaml (the current folder when no
+path is given).
 
 No port is bound: each case is served in-process through the same router,
 middleware, and executors as kdeps run, so route matching, auth, and response
@@ -87,7 +88,7 @@ Examples:
 
   # Run a single workflow file and stop at the first failure
   kdeps test workflow.yaml --fail-fast`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return RunTestCmd(cmd, args, flags)
 		},
@@ -100,7 +101,7 @@ Examples:
 // RunTestCmd is the exported entry point for the test command (used for testing).
 func RunTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	kdeps_debug.Log("enter: RunTestCmd")
-	return runTestCmd(cmd, args, flags)
+	return runTestCmd(cmd, pathArg(args), flags)
 }
 
 func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {

@@ -53,7 +53,7 @@ Validation includes:
   - Circular dependency detection
   - Static analysis (unreachable resources, bad expression refs, missing component inputs)
 
-Accepts:
+Accepts (the current folder when no path is given):
   - Path to workflow.yaml file
   - Directory containing workflow.yaml (agent)
   - Directory containing component.yaml (component)
@@ -71,7 +71,7 @@ Examples:
 
   # Validate agency directory
   kdeps validate examples/my-agency`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: RunValidateCmd,
 	}
 }
@@ -79,7 +79,7 @@ Examples:
 // RunValidateCmd is the exported function for running the validate command (used for testing).
 func RunValidateCmd(cmd *cobra.Command, args []string) error {
 	kdeps_debug.Log("enter: RunValidateCmd")
-	return runValidateCmd(cmd, args)
+	return runValidateCmd(cmd, pathArg(args))
 }
 
 func runValidateCmd(_ *cobra.Command, args []string) error {

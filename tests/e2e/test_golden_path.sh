@@ -102,11 +102,39 @@ gp_run() {
     wait "$GP_PID" 2>/dev/null
     GP_PID=""
 
+    gp_bare_commands
     gp_tryit_shell
     gp_real_pybot
     gp_real_pybot_warm
     gp_deploy_binary
     gp_deploy_docker
+}
+
+# In the project folder the path is optional: kdeps validate and kdeps run
+# work on the current folder, and the run answers its printed command.
+gp_bare_commands() {
+    local log="$GP_DIR/bare.log" out body
+    [ -f workflow.yaml ] || return 0
+    gp_cleanup_server
+    if out=$("$KDEPS_BIN" validate </dev/null 2>&1) && grep -q "Validation successful" <<<"$out"; then
+        test_passed "golden path - kdeps validate with no path checks the current folder"
+    else
+        test_failed "golden path - kdeps validate with no path checks the current folder" "$(tail -3 <<<"$out")"
+    fi
+    KDEPS_API_AUTH_TOKEN=golden-token "$KDEPS_BIN" run </dev/null >"$log" 2>&1 &
+    GP_PID=$!
+    if ! wait_for_kdeps_port 16395 30 "$GP_PID" "$log"; then
+        fail_server_startup "golden path - kdeps run with no path ready" "$log"
+        return 0
+    fi
+    body=$(curl -s -X POST "http://127.0.0.1:16395/api/v1/chat" -H "Authorization: Bearer golden-token" \
+        -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
+    if grep -q "Try it:" "$log" && grep -q '"answer":"' <<<"$body"; then
+        test_passed "golden path - kdeps run with no path serves the current folder"
+    else
+        test_failed "golden path - kdeps run with no path serves the current folder" "$(head -c 300 <<<"$body")"
+    fi
+    gp_cleanup_server
 }
 
 # The Try it command runs as pasted in a terminal that sets no SHELL and no

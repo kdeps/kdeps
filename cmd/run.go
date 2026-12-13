@@ -66,14 +66,14 @@ func newRunCmd() *cobra.Command {
 		Short: "Run workflow locally",
 		Long: `Run kdeps workflow locally (default execution mode)
 
-Local execution features:
-  • Instant startup (< 1 second)
-  • Hot reload in dev mode
-  • Easy debugging
-  • No Docker overhead
+With no path, kdeps run runs the workflow in the current folder.
+The first run downloads the model of each chat step; --dev reloads on save.
 
 Examples:
-  # Run workflow from directory
+  # Run the workflow in the current folder
+  kdeps run
+
+  # Run a workflow file
   kdeps run workflow.yaml
 
   # Run workflow from .kdeps package
@@ -108,7 +108,7 @@ Examples:
   # Start interactive LLM REPL alongside normal workflow execution
   kdeps run workflow.yaml --interactive
   kdeps run my-agency.kagency --interactive`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if flags.MCP && flags.A2A {
 				return errRunOneTransport
@@ -163,6 +163,7 @@ Examples:
 // RunWorkflowWithFlags executes the run command with injected flags.
 func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) error {
 	kdeps_debug.Log("enter: RunWorkflowWithFlags")
+	args = pathArg(args)
 	if flags.Plan {
 		return runPlanCmd(cmd, args[0], flags)
 	}
