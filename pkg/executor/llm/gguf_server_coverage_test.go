@@ -35,7 +35,9 @@ func stubLlamaServerAsset(t *testing.T, url string) {
 	t.Helper()
 	orig := resolveLlamaServerAssetFn
 	t.Cleanup(func() { resolveLlamaServerAssetFn = orig })
-	resolveLlamaServerAssetFn = func(context.Context, string) (string, error) { return url, nil }
+	resolveLlamaServerAssetFn = func(context.Context, string) (llamaServerAsset, error) {
+		return llamaServerAsset{URL: url}, nil
+	}
 }
 
 func TestGGufLlamaServerBinary_EnvVar(t *testing.T) {

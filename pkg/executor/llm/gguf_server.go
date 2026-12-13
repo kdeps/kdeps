@@ -23,6 +23,8 @@ import (
 	"archive/zip"
 	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -334,10 +336,11 @@ func installLlamaServer(ctx context.Context, dest string) error {
 // from the same archive (see the comment on the sibling-extraction call below).
 func installLlamaServerForArch(ctx context.Context, dest, osArch string) error {
 	kdeps_debug.Log("enter: installLlamaServerForArch")
-	assetURL, err := resolveLlamaServerAssetFn(ctx, osArch)
+	asset, err := resolveLlamaServerAssetFn(ctx, osArch)
 	if err != nil {
 		return fmt.Errorf("resolve llama-server release asset: %w", err)
 	}
+	assetURL := asset.URL
 	isZip := strings.HasSuffix(assetURL, ".zip")
 	archivePath := dest + ".tar.gz"
 	if isZip {
@@ -348,7 +351,7 @@ func installLlamaServerForArch(ctx context.Context, dest, osArch string) error {
 	if mkdirErr := os.MkdirAll(filepath.Dir(dest), 0750); mkdirErr != nil {
 		return fmt.Errorf("create llama-server dir: %w", mkdirErr)
 	}
-	if dlErr := downloadFile(ctx, archivePath, assetURL); dlErr != nil {
+	if dlErr := downloadFileChecked(ctx, archivePath, assetURL, asset.SHA256); dlErr != nil {
 		return fmt.Errorf("download llama-server: %w", dlErr)
 	}
 	defer os.Remove(archivePath)
@@ -540,36 +543,66 @@ var githubReleaseHTTPClient = &http.Client{
 type githubReleaseAsset struct {
 	Name               string `json:"name"`
 	BrowserDownloadURL string `json:"browser_download_url"`
+	// Digest is "sha256:<hex>" for the asset. GitHub sets it for release
+	// assets; it is empty for an old release.
+	Digest string `json:"digest"`
 }
+
+// llamaServerAsset is the llama-server archive for one platform: its URL and
+// the sha256 from the release ("" when the release gives none).
+type llamaServerAsset struct {
+	URL    string
+	SHA256 string
+}
+
+// assetSHA256 is the hex sha256 of a release asset digest, or "" when the
+// digest is not a sha256.
+func assetSHA256(digest string) string {
+	sum, ok := strings.CutPrefix(digest, "sha256:")
+	if !ok || len(sum) != sha256HexLen {
+		return ""
+	}
+	return strings.ToLower(sum)
+}
+
+// sha256HexLen is the length of a sha256 in hex.
+const sha256HexLen = 64
 
 type githubRelease struct {
 	Assets []githubReleaseAsset `json:"assets"`
 }
 
 //nolint:gochecknoglobals // test-replaceable hook
-var resolveLlamaServerAssetFn = resolveLlamaServerAsset
+var resolveLlamaServerAssetFn = resolveLlamaServerRelease
 
 // resolveLlamaServerAsset finds the download URL for the current platform's
 // llama-server binary in the pinned ggml-org/llama.cpp release (llamaCppPinnedTag).
 // Assets are matched by OS/arch suffix rather than a hardcoded filename, since
 // the archive extension differs by platform (.zip on Windows, .tar.gz elsewhere).
 func resolveLlamaServerAsset(ctx context.Context, osArch string) (string, error) {
+	asset, err := resolveLlamaServerRelease(ctx, osArch)
+	return asset.URL, err
+}
+
+// resolveLlamaServerRelease is resolveLlamaServerAsset with the sha256 that
+// the release gives for the asset.
+func resolveLlamaServerRelease(ctx context.Context, osArch string) (llamaServerAsset, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, llamaCppReleaseAPI(), nil)
 	if err != nil {
-		return "", fmt.Errorf("build release request: %w", err)
+		return llamaServerAsset{}, fmt.Errorf("build release request: %w", err)
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	resp, err := githubReleaseHTTPClient.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("fetch pinned release: %w", err)
+		return llamaServerAsset{}, fmt.Errorf("fetch pinned release: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("fetch pinned release returned %d", resp.StatusCode)
+		return llamaServerAsset{}, fmt.Errorf("fetch pinned release returned %d", resp.StatusCode)
 	}
 	var release githubRelease
 	if decErr := json.NewDecoder(resp.Body).Decode(&release); decErr != nil {
-		return "", fmt.Errorf("decode release: %w", decErr)
+		return llamaServerAsset{}, fmt.Errorf("decode release: %w", decErr)
 	}
 	suffix := "-bin-" + osArch
 	for _, a := range release.Assets {
@@ -577,10 +610,10 @@ func resolveLlamaServerAsset(ctx context.Context, osArch string) (string, error)
 			continue
 		}
 		if strings.HasSuffix(a.Name, suffix+".tar.gz") || strings.HasSuffix(a.Name, suffix+".zip") {
-			return a.BrowserDownloadURL, nil
+			return llamaServerAsset{URL: a.BrowserDownloadURL, SHA256: assetSHA256(a.Digest)}, nil
 		}
 	}
-	return "", fmt.Errorf("no llama-server asset found for %s in latest release", osArch)
+	return llamaServerAsset{}, fmt.Errorf("no llama-server asset found for %s in latest release", osArch)
 }
 
 //nolint:gochecknoglobals // test-replaceable hooks
@@ -674,6 +707,13 @@ func detectOSArchCPU() string {
 
 func downloadFile(ctx context.Context, dest, url string) error {
 	kdeps_debug.Log("enter: downloadFile")
+	return downloadFileChecked(ctx, dest, url, "")
+}
+
+// downloadFileChecked downloads url to dest. It writes dest.part and moves it
+// to dest only when the download is complete and, when wantSHA256 is set,
+// has that sha256. A failed download leaves no file at dest.
+func downloadFileChecked(ctx context.Context, dest, url, wantSHA256 string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return fmt.Errorf("build download request: %w", err)
@@ -686,16 +726,27 @@ func downloadFile(ctx context.Context, dest, url string) error {
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("download returned %d", resp.StatusCode)
 	}
-	out, err := os.Create(dest)
+	part := dest + ".part"
+	out, err := os.Create(part)
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if closeErr := out.Close(); closeErr != nil {
-			_ = closeErr
+	h := sha256.New()
+	_, err = io.Copy(io.MultiWriter(out, h), resp.Body)
+	if closeErr := out.Close(); err == nil {
+		err = closeErr
+	}
+	if err == nil && wantSHA256 != "" {
+		if got := hex.EncodeToString(h.Sum(nil)); !strings.EqualFold(got, wantSHA256) {
+			err = fmt.Errorf("the download of %s has sha256 %s, want %s", url, got, wantSHA256)
 		}
-	}()
-	_, err = io.Copy(out, resp.Body)
+	}
+	if err == nil {
+		err = os.Rename(part, dest)
+	}
+	if err != nil {
+		_ = os.Remove(part)
+	}
 	return err
 }
 

@@ -45,14 +45,21 @@ MODELS_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "assets", "models")
 
 try:
     from huggingface_hub import HfApi
-except ImportError:
-    print(
-        "error: huggingface_hub is not installed.\n"
-        "  pip install huggingface_hub\n"
-        "  or run from the project root: make harvest-llamafiles",
-        file=sys.stderr,
-    )
-    sys.exit(1)
+except ImportError:  # the harvest needs it; the tests of the helpers do not
+    HfApi = None
+
+
+def new_hf_api():
+    """The HuggingFace client, or exit 1 with the install command."""
+    if HfApi is None:
+        print(
+            "error: huggingface_hub is not installed.\n"
+            "  pip install huggingface_hub\n"
+            "  or run from the project root: make harvest-llamafiles",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    return HfApi()
 
 
 def yaml_line(k, v, indent=4):
@@ -231,6 +238,7 @@ def _harvest_by_extension(candidates, api, args, extension, quant_re, parse_fn, 
                 "version": version,
                 "url": f"https://huggingface.co/{model_id}/resolve/main/{s.rfilename}",
                 "size_bytes": s.size or 0,
+                "sha256": lfs_sha256(s),
                 "downloads": downloads,
                 "pipeline_tag": pipeline_tag,
                 "filename": s.rfilename,
@@ -238,6 +246,22 @@ def _harvest_by_extension(candidates, api, args, extension, quant_re, parse_fn, 
             }
 
     return _build_entries(by_base), by_base
+
+
+def lfs_sha256(sibling):
+    """The sha256 HuggingFace stores for an LFS file, or "" when it has none.
+
+    huggingface_hub gives lfs as an object (BlobLfsInfo) or, in older
+    versions, as a dict. kdeps checks the download against this value.
+    """
+    lfs = getattr(sibling, "lfs", None)
+    if lfs is None:
+        return ""
+    value = lfs.get("sha256") if isinstance(lfs, dict) else getattr(lfs, "sha256", None)
+    value = (value or "").lower()
+    if len(value) != 64 or any(c not in "0123456789abcdef" for c in value):
+        return ""
+    return value
 
 
 class _SeedModel:
@@ -323,6 +347,7 @@ def make_entry(alias, v, note=""):
         ("url", v["url"]),
         ("quantization", v["quant"]),
         ("size_bytes", v["size_bytes"]),
+        ("sha256", v.get("sha256", "")),
         ("llama_version", v["version"]),
         ("params", v["params"]),
         ("downloads", v["downloads"]),
@@ -335,12 +360,15 @@ def make_entry(alias, v, note=""):
 def yaml_entry_lines(entry):
     # No pipeline_tag line when HuggingFace has no tag: an empty value means nothing.
     tag = [f"    pipeline_tag: {yaml_str(entry['pipeline_tag'])}"] if entry["pipeline_tag"] else []
+    # No sha256 line when HuggingFace has no LFS hash for the file.
+    sha = [f"    sha256: {yaml_str(entry['sha256'])}"] if entry.get("sha256") else []
     return [
         f"  - alias: {yaml_str(entry['alias'])}",
         f"    description: {yaml_str(entry['description'])}",
         f"    url: {yaml_str(entry['url'])}",
         f"    quantization: {yaml_str(entry['quantization'])}",
         f"    size_bytes: {entry['size_bytes']}",
+        *sha,
         f"    llama_version: {yaml_str(entry['llama_version'])}",
         f"    params: {yaml_str(entry['params'])}",
         f"    downloads: {entry['downloads']}",
@@ -421,7 +449,7 @@ def main():
     else:
         out_dir = None
 
-    api = HfApi()
+    api = new_hf_api()
     all_models = list(api.list_models(search="llamafile", sort="downloads", limit=200))
     all_models.sort(key=lambda m: m.downloads or 0, reverse=True)
 

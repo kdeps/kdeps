@@ -79,6 +79,7 @@ scenario test_validation.sh
 scenario test_scaffolding.sh
 scenario test_golden_path.sh
 scenario test_plan.sh
+scenario test_model_checksum.sh
 scenario test_templates.sh
 scenario test_dev_reload.sh
 scenario test_packaging.sh
