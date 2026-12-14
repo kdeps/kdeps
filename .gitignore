@@ -223,6 +223,8 @@ dist/
 coverage.html
 pkg/**/**/*.txt
 pkg/**/**/*.yaml
+# Embedded maps are source.
+!pkg/executor/llm/model_errors.yaml
 pkg/**/**/*.cover
 pkg/**/**/*.cov
 *.cov

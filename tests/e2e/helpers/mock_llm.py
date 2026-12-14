@@ -29,6 +29,8 @@ message:
   - "STREAMERROR": HTTP 200 with only an error object (code 503, as OpenRouter
     sends for a busy host): one error data line when the request streams, else
     a JSON body
+  - "HTTPERROR <status>": that HTTP status with a JSON error body
+    ("mock error <status>"), as a provider sends for a failed call
   - anything else: "MOCK REPLY"
 """
 import http.server as h, json, os, re, sys, threading, time
@@ -40,6 +42,10 @@ SUMMARY = ("## Goal\nShip the thing\n\n## Progress\n### Done\n- [x] it\n\n## Key
 
 OVERFLOW = object()  # reply_for result: answer with a context-overflow error
 STREAMERROR = object()  # reply_for result: a 200 stream that carries only an error line
+
+
+class HTTPError(int):
+    """reply_for result: answer with this HTTP status and a JSON error body."""
 
 
 def text(m):
@@ -59,6 +65,9 @@ def reply_for(msgs):
         return "I've created notes.md for you."
     if "STREAMERROR" in everything:
         return STREAMERROR
+    failed = re.search(r"HTTPERROR (\d{3})", everything)
+    if failed:
+        return HTTPError(int(failed.group(1)))
     if "HARNESSCHECK" in last:
         # chat.harness: report which harness sections reached the model.
         tags = [t for t in ("accuracy", "honesty", "output") if "<%s>" % t in everything]
@@ -184,6 +193,14 @@ class H(h.BaseHTTPRequestHandler):
             b = json.dumps({"error": {"message": "This model's maximum context length is 100 tokens",
                                       "type": "invalid_request_error", "code": "context_length_exceeded"}}).encode()
             self.send_response(400)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+            return
+        if isinstance(content, HTTPError):
+            b = json.dumps({"error": {"message": "mock error %d" % content}}).encode()
+            self.send_response(int(content))
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(b)))
             self.end_headers()

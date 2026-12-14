@@ -123,6 +123,6 @@ func (e *Executor) executeLoop(
 	response := map[string]any{jsonFieldMessage: map[string]any{
 		"role": "assistant", jsonFieldContent: reply,
 	}}
-	result, err := e.formatExecuteResult(response, resolved, e.resolveMaxOutputBytes())
+	result, err := e.formatExecuteResult(response, resolved, e.resolveMaxOutputBytes(), nil)
 	return result, chatRun{cfg: resolved, prompt: prompt}, err
 }

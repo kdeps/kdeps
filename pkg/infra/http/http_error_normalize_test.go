@@ -61,3 +61,42 @@ func TestNormalizeToAppError_AppErrorTakesPrecedence(t *testing.T) {
 	appErr := normalizeToAppError(domain.NewAppError(domain.ErrCodeNotFound, "missing"), false)
 	assert.Equal(t, domain.ErrCodeNotFound, appErr.Code)
 }
+
+// fakeModelError mirrors llm.ModelError without importing it.
+type fakeModelError struct{ status int }
+
+func (e *fakeModelError) Error() string { return "API returned unexpected status code: 503: busy" }
+
+func (e *fakeModelError) ModelFailure() (int, string, string, map[string]any) {
+	return e.status, "MODEL_UNAVAILABLE", "Model m failed (provider status 503): busy. Retry later.",
+		map[string]any{"nextStep": "Retry later.", "providerStatus": 503}
+}
+
+func TestNormalizeToAppError_ModelFailure(t *testing.T) {
+	// A resource wrapper around the model failure does not hide it.
+	wrapped := domain.NewAppError(domain.ErrCodeResourceFailed, "resource failed").
+		WithError(fmt.Errorf("LLM call failed: %w", &fakeModelError{status: 503}))
+
+	appErr := normalizeToAppError(fmt.Errorf("run: %w", wrapped), false)
+
+	assert.Equal(t, domain.AppErrorCode("MODEL_UNAVAILABLE"), appErr.Code)
+	assert.Equal(t, stdhttp.StatusServiceUnavailable, appErr.StatusCode)
+	assert.Equal(t, "Model m failed (provider status 503): busy. Retry later.", appErr.Message)
+	assert.Equal(t, "Retry later.", appErr.Details["nextStep"])
+	assert.Equal(t, 503, appErr.Details["providerStatus"])
+	assert.Empty(t, appErr.Stack)
+	assert.NotContains(t, appErr.Message, "Internal server error")
+}
+
+func TestNormalizeToAppError_ModelFailureBadStatusIs502(t *testing.T) {
+	for _, status := range []int{0, 99, 600} {
+		appErr := normalizeToAppError(&fakeModelError{status: status}, false)
+		assert.Equal(t, stdhttp.StatusBadGateway, appErr.StatusCode, "status %d", status)
+	}
+}
+
+func TestNormalizeToAppError_ModelFailureDebugDetails(t *testing.T) {
+	appErr := normalizeToAppError(&fakeModelError{status: 503}, true)
+	assert.NotEmpty(t, appErr.Stack)
+	assert.Equal(t, "API returned unexpected status code: 503: busy", appErr.Details["error"])
+}

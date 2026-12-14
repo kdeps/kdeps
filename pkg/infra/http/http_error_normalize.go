@@ -21,6 +21,7 @@ package http
 import (
 	"errors"
 	"fmt"
+	stdhttp "net/http"
 	"runtime/debug"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -79,7 +80,35 @@ func preflightAppError(preflight preflightStatusError) *domain.AppError {
 	return appErr
 }
 
+// modelFailureError is implemented by llm.ModelError. Declared locally so
+// the infra layer stays decoupled from the executor package.
+type modelFailureError interface {
+	error
+	ModelFailure() (status int, code, message string, details map[string]any)
+}
+
+// modelAppError maps a failed model call to the status, code and next step
+// of model_errors.yaml instead of a generic 500.
+func modelAppError(failure modelFailureError, debugMode bool) *domain.AppError {
+	status, code, message, details := failure.ModelFailure()
+	appErr := domain.NewAppError(domain.AppErrorCode(code), message).WithError(failure)
+	appErr.StatusCode = stdhttp.StatusBadGateway
+	if status >= minHTTPStatus && status <= maxHTTPStatus {
+		appErr.StatusCode = status
+	}
+	for k, v := range details {
+		appErr = appErr.WithDetails(k, v)
+	}
+	return appendDebugAppErrorDetails(appErr, debugMode, failure)
+}
+
 func normalizeToAppError(err error, debugMode bool) *domain.AppError {
+	// A model failure wins over a generic wrapper around it.
+	var failure modelFailureError
+	if errors.As(err, &failure) {
+		return modelAppError(failure, debugMode)
+	}
+
 	var appErr *domain.AppError
 	if errors.As(err, &appErr) {
 		return appErr
