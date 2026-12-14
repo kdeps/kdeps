@@ -111,10 +111,84 @@ gp_run() {
     wait "$GP_PID" 2>/dev/null
     GP_PID=""
 
+    gp_bare_commands
+    gp_tryit_shell
     gp_real_pybot
     gp_real_pybot_warm
     gp_deploy_binary
     gp_deploy_docker
+}
+
+# In the project folder the path is optional: kdeps validate and kdeps run
+# work on the current folder, and the run answers its printed command.
+gp_bare_commands() {
+    local log="$GP_DIR/bare.log" out body
+    [ -f workflow.yaml ] || return 0
+    gp_cleanup_server
+    if out=$("$KDEPS_BIN" validate </dev/null 2>&1) && grep -q "Validation successful" <<<"$out" &&
+        grep -qx "Next: kdeps run --dev" <<<"$out"; then
+        test_passed "golden path - kdeps validate with no path checks the current folder and names the next step"
+    else
+        test_failed "golden path - kdeps validate with no path checks the current folder and names the next step" "$(tail -3 <<<"$out")"
+    fi
+    KDEPS_API_AUTH_TOKEN=golden-token "$KDEPS_BIN" run </dev/null >"$log" 2>&1 &
+    GP_PID=$!
+    if ! wait_for_kdeps_port 16395 30 "$GP_PID" "$log"; then
+        fail_server_startup "golden path - kdeps run with no path ready" "$log"
+        return 0
+    fi
+    body=$(curl -s -X POST "http://127.0.0.1:16395/api/v1/chat" -H "Authorization: Bearer golden-token" \
+        -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
+    if grep -q "Try it:" "$log" && grep -q '"answer":"' <<<"$body"; then
+        test_passed "golden path - kdeps run with no path serves the current folder"
+    else
+        test_failed "golden path - kdeps run with no path serves the current folder" "$(head -c 300 <<<"$body")"
+    fi
+    gp_cleanup_server
+}
+
+# The Try it command runs as pasted in a terminal that sets no SHELL and no
+# MSYSTEM: PowerShell (curl.exe, $env:) on Windows, the POSIX form elsewhere.
+gp_tryit_shell() {
+    local log="$GP_DIR/shell.log" script="$GP_DIR/tryit" out
+    [ -f workflow.yaml ] || return 0
+    gp_cleanup_server
+    # Empty, not unset: on the Windows runner, env -u under Git Bash did not keep them from kdeps.exe.
+    SHELL= MSYSTEM= KDEPS_API_AUTH_TOKEN=golden-token "$KDEPS_BIN" run workflow.yaml </dev/null >"$log" 2>&1 &
+    GP_PID=$!
+    if ! wait_for_kdeps_port 16395 30 "$GP_PID" "$log"; then
+        fail_server_startup "golden path - no SHELL: kdeps run ready" "$log"
+        return 0
+    fi
+    # The command: the indented lines after "Try it:".
+    awk '/^Try it:/ {on=1; next} on && /^  / {sub(/^  /, ""); print; next} on {exit}' "$log" >"$script.cmd"
+    case "$(uname -s)" in
+        MINGW* | MSYS* | CYGWIN*)
+            if grep -qF "' | curl.exe -X POST http://localhost:16395/api/v1/chat \`" "$script.cmd" &&
+                grep -qF 'Bearer $env:KDEPS_API_AUTH_TOKEN' "$script.cmd"; then
+                test_passed "golden path - Windows with no SHELL prints a PowerShell command"
+            else
+                test_failed "golden path - Windows with no SHELL prints a PowerShell command" "$(cat "$script.cmd")"
+            fi
+            { echo '$env:KDEPS_API_AUTH_TOKEN = "golden-token"'; cat "$script.cmd"; } >"$script.ps1"
+            out=$(powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$script.ps1")" 2>&1)
+            ;;
+        *)
+            if grep -qF 'curl -X POST http://localhost:16395/api/v1/chat \' "$script.cmd" &&
+                grep -qF 'Bearer $KDEPS_API_AUTH_TOKEN' "$script.cmd"; then
+                test_passed "golden path - no SHELL prints the POSIX command"
+            else
+                test_failed "golden path - no SHELL prints the POSIX command" "$(cat "$script.cmd")"
+            fi
+            out=$(KDEPS_API_AUTH_TOKEN=golden-token bash "$script.cmd" 2>&1)
+            ;;
+    esac
+    if grep -q '"answer":"' <<<"$out" && grep -q '"success":true' <<<"$out"; then
+        test_passed "golden path - the Try it command answers as pasted"
+    else
+        test_failed "golden path - the Try it command answers as pasted" "$(head -c 300 <<<"$out")"
+    fi
+    gp_cleanup_server
 }
 
 # The first answer of a new project comes from the real PyBot, not the mock
@@ -572,6 +646,20 @@ gp_bad_input() {
 
 # gp_expect_error NAME TEXT ARGS...: kdeps ARGS exits 1 and prints TEXT, and
 # not the old stat or argument-count error.
+# Help is plain ASCII text: the --instrument default reads [="auto"], and
+# kdeps new --help names each template.
+gp_help_text() {
+    local out
+    out=$("$KDEPS_BIN" run --help 2>&1; "$KDEPS_BIN" new --help 2>&1)
+    if ! LC_ALL=C grep -q '[^ -~]' <<<"$out" && grep -qF -- '--instrument string[="auto"]' <<<"$out" &&
+        grep -qF "Project template: api-service (default), agency, assistant, component, sql-agent, whatsapp-bot" <<<"$out"; then
+        test_passed "golden path - help is plain text and names the templates"
+    else
+        test_failed "golden path - help is plain text and names the templates" \
+            "$(LC_ALL=C grep -n '[^ -~]' <<<"$out" | head -3) $(grep -E 'instrument|template' <<<"$out" | head -3)"
+    fi
+}
+
 gp_expect_error() {
     local name="golden path - $1" want="$2" out rc
     shift 2
@@ -591,5 +679,6 @@ gp_failed_request
 gp_model_switch
 gp_model_download
 gp_bad_input
+gp_help_text
 if [ "$_gp_token" != "__unset__" ]; then export KDEPS_API_AUTH_TOKEN="$_gp_token"; fi
 unset _gp_token

@@ -1,0 +1,38 @@
+# How kdeps writes a command for the user to paste into a shell: the "Try it"
+# command of kdeps run, and each line that sets a missing variable.
+version: 1.0.0
+
+# The first rule that matches picks the shell.
+# env: the variable is set. os: the operating system (Go's GOOS).
+# A rule with neither always matches.
+pick:
+  - env: SHELL       # bash and zsh
+    shell: posix
+  - env: MSYSTEM     # Git Bash and MSYS2 on Windows
+    shell: posix
+  - os: windows      # PowerShell, the Windows terminal default
+    shell: powershell
+  - shell: posix
+
+# Each shell has three Go text/template forms.
+#   var: a reference to the variable .Name
+#   set: a line that sets .Name to .Value
+#   request: a curl command with .Method, .URL, .Token and .Body (empty for
+#     GET, HEAD and DELETE). .Body is JSON.
+shells:
+  posix:
+    var: "${{ .Name }}"
+    set: "export {{ .Name }}={{ .Value }}"
+    request: |-
+      curl -X {{ .Method }} {{ .URL }} \
+        -H "Authorization: Bearer {{ .Token }}"{{ if .Body }} \
+        -H "Content-Type: application/json" -d '{{ .Body }}'{{ end }}
+  powershell:
+    var: "$env:{{ .Name }}"
+    set: '$env:{{ .Name }} = "{{ .Value }}"'
+    # curl.exe, not the curl alias. The body goes in on stdin: Windows
+    # PowerShell 5.1 drops the double quotes of a JSON argument.
+    request: |-
+      {{ if .Body }}'{{ .Body }}' | {{ end }}curl.exe -X {{ .Method }} {{ .URL }} `
+        -H "Authorization: Bearer {{ .Token }}"{{ if .Body }} `
+        -H "Content-Type: application/json" --data-binary '@-'{{ end }}

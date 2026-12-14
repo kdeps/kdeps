@@ -15,6 +15,8 @@ kdeps run [workflow.yaml | directory | package.kdeps] [flags]
 - `directory` - Path to a directory containing `workflow.yaml`
 - `package.kdeps` - Path to packaged workflow file
 
+With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current folder.
+
 **Flags:**
 
 | Flag | Description | Default |
@@ -443,7 +445,7 @@ kdeps llamafile list      # all known aliases (LF + GGUF + Ollama) with size, qu
 kdeps upgrade models       # refresh the registries (llamafile + GGUF) from kdeps.io
 ```
 
-`list` shows a TYPE column (LF, GGUF, or model name) for each entry. The registries are the `models/llamafile` and `models/gguf` assets. A job collects them each night from HuggingFace and publishes them as new versions. Install them with `kdeps upgrade models`. Models that you register yourself (HuggingFace search or a custom URL) are in `~/.kdeps/llamafile_versions.yaml` and `~/.kdeps/gguf_versions.yaml`. kdeps adds them on top.
+`list` shows a TYPE column (LF, GGUF, or model name) for each entry. The registries are the `models/llamafile` and `models/gguf` assets. A job collects them each night from HuggingFace and publishes them as new versions. Install them with `kdeps upgrade models`. Models that you register yourself (HuggingFace search or a custom URL) are in `~/.kdeps/llamafile_versions.yaml` and `~/.kdeps/gguf_versions.yaml`. kdeps adds them on top. kdeps compares each download with the `sha256` of its catalog entry, and records it in `~/.kdeps/models/downloads.jsonl`. See [Download check](/reference/start/local-models#download-check).
 
 kdeps finds Ollama models in the local `ollama list` output.
 

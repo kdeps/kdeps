@@ -119,7 +119,7 @@ func checkRuntimeConfig(workflows ...*domain.Workflow) error {
 		fmt.Fprint(os.Stderr, "\n--- Missing runtime configuration ---\n")
 	}
 	for _, e := range missingEnvs {
-		fmt.Fprintf(os.Stderr, "# read with env('%s')\nexport %s=\n\n", e, e)
+		fmt.Fprintf(os.Stderr, "# read with env('%s')\n%s\n\n", e, shellSet(e, ""))
 	}
 	for _, t := range toolErrs {
 		fmt.Fprintf(os.Stderr, "# %s\n\n", t)
@@ -336,9 +336,9 @@ func printMissingConnectionEnvVars(
 		fmt.Fprintf(os.Stderr, "# %s connection %q\n", r.kind, r.name)
 		for _, f := range fields {
 			if f.Secret {
-				fmt.Fprintf(os.Stderr, "export %s=<secret>\n", f.Name)
+				fmt.Fprintln(os.Stderr, shellSet(f.Name, "<secret>"))
 			} else {
-				fmt.Fprintf(os.Stderr, "export %s=%s\n", f.Name, f.Default)
+				fmt.Fprintln(os.Stderr, shellSet(f.Name, f.Default))
 			}
 		}
 		fmt.Fprintln(os.Stderr)
@@ -350,17 +350,17 @@ func printMissingConnectionEnvVars(
 			continue
 		}
 		fmt.Fprintf(os.Stderr, "# %s API key\n", b)
-		fmt.Fprintf(os.Stderr, "export %s=<api-key>\n\n", envVar)
+		fmt.Fprintf(os.Stderr, "%s\n\n", shellSet(envVar, "<api-key>"))
 	}
 
 	if setBackend && len(modelBackends) == 1 {
 		fmt.Fprintf(os.Stderr, "# default model backend\n")
-		fmt.Fprintf(os.Stderr, "export KDEPS_DEFAULT_BACKEND=%s\n\n", modelBackends[0])
+		fmt.Fprintf(os.Stderr, "%s\n\n", shellSet("KDEPS_DEFAULT_BACKEND", modelBackends[0]))
 	}
 
 	if missingToken {
 		fmt.Fprint(os.Stderr, "# api server auth token\n")
-		fmt.Fprint(os.Stderr, "export KDEPS_API_AUTH_TOKEN=<token>\n\n")
+		fmt.Fprintf(os.Stderr, "%s\n\n", shellSet("KDEPS_API_AUTH_TOKEN", "<token>"))
 	}
 
 	fmt.Fprintln(os.Stderr, "---")

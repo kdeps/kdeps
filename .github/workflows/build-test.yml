@@ -230,6 +230,12 @@ jobs:
       # must regenerate it (make generate).
       - name: Asset flows current
         run: go run ./tools/assetflow -check
+      # The model catalog harvesters are Python. Their tests need no network
+      # and no huggingface_hub.
+      - name: Harvester tests
+        run: |
+          python3 tools/llamafile-harvester/harvest_test.py
+          python3 tools/openrouter-harvester/harvest_test.py
       - name: govulncheck
         run: |
           set +e

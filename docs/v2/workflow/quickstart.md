@@ -19,6 +19,8 @@ Try it:
 
 The body holds each field that `validations.required` names on the route. A field with an `enum` rule gets its first value. The command works as printed.
 
+In PowerShell on Windows, the command uses `curl.exe` and sends the body on stdin. bash and zsh, also Git Bash, get the form above. The text for each shell is in the `defaults/shell` asset.
+
 The template answers with `pybot`, a rule-based chatbot (14 MB). For a language model, run one command in the project folder:
 
 ```bash

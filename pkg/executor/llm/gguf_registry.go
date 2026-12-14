@@ -35,6 +35,7 @@ type GGUFEntry struct {
 	URL          string `yaml:"url"`
 	Quantization string `yaml:"quantization,omitempty"`
 	SizeBytes    int64  `yaml:"size_bytes,omitempty"`
+	SHA256       string `yaml:"sha256,omitempty"`
 	Params       string `yaml:"params,omitempty"`
 	Downloads    int    `yaml:"downloads,omitempty"`
 	PipelineTag  string `yaml:"pipeline_tag,omitempty"`

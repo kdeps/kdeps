@@ -53,7 +53,7 @@ Validation includes:
   - Circular dependency detection
   - Static analysis (unreachable resources, bad expression refs, missing component inputs)
 
-Accepts:
+Accepts (the current folder when no path is given):
   - Path to workflow.yaml file
   - Directory containing workflow.yaml (agent)
   - Directory containing component.yaml (component)
@@ -71,7 +71,7 @@ Examples:
 
   # Validate agency directory
   kdeps validate examples/my-agency`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: RunValidateCmd,
 	}
 }
@@ -79,7 +79,7 @@ Examples:
 // RunValidateCmd is the exported function for running the validate command (used for testing).
 func RunValidateCmd(cmd *cobra.Command, args []string) error {
 	kdeps_debug.Log("enter: RunValidateCmd")
-	return runValidateCmd(cmd, args)
+	return runValidateCmd(cmd, pathArg(args))
 }
 
 func runValidateCmd(_ *cobra.Command, args []string) error {
@@ -223,8 +223,25 @@ func validateWorkflowFile(workflowPath string) error {
 		return rcErr
 	}
 	printValidationDone()
+	printValidateNext(workflowPath, " --dev")
 
 	return nil
+}
+
+// printValidateNext prints the command that runs what was validated. The path
+// is left out for the manifest of the current folder.
+func printValidateNext(manifestPath, flags string) {
+	arg := " " + manifestPath
+	abs, absErr := filepath.Abs(manifestPath)
+	if cwd, err := os.Getwd(); err == nil && absErr == nil {
+		if rel, relErr := filepath.Rel(cwd, abs); relErr == nil {
+			arg = " " + rel
+			if rel == manifest.WorkflowYAML {
+				arg = ""
+			}
+		}
+	}
+	fmt.Fprintf(os.Stdout, "Next: kdeps run%s%s\n", arg, flags)
 }
 
 // printWarnings prints non-fatal analysis issues, each on its own line.
@@ -289,8 +306,8 @@ func validateAgencyFile(agencyPath string) error {
 		return rcErr
 	}
 
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "Validation successful!")
+	printValidationDone()
+	printValidateNext(agencyPath, "")
 
 	return nil
 }

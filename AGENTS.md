@@ -78,7 +78,7 @@ make build                   # ./kdeps
 make fmt && make lint        # gofmt and golangci-lint v2
 make test-unit               # unit tests; fails below 90% coverage
 make test                    # fmt, lint, build, unit, integration, e2e (stops at the first failure)
-make test FAILFAST=0         # every suite, even after a failure
+make test FAILFAST=0         # every suite, even after a lint or build failure
 cd docs/v2 && npm run build  # the docs site, after a docs change
 ```
 

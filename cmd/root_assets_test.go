@@ -84,6 +84,30 @@ func TestSetsFor_ChatResourceLoadsRunSets(t *testing.T) {
 	assert.Equal(t, assets.RunSets(), sets)
 }
 
+// A bare kdeps run in a project folder loads the sets of that project.
+func TestSetsFor_BareRunReadsTheCurrentFolder(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte("name: api\n"), 0o644))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "resources"), 0o755))
+	llm := filepath.Join(dir, "resources", "llm.yaml")
+	require.NoError(t, os.WriteFile(llm, []byte("chat:\n  model: pybot\n"), 0o644))
+	t.Chdir(dir)
+
+	root := &cobra.Command{Use: "kdeps"}
+	run := &cobra.Command{Use: "run"}
+	root.AddCommand(run)
+	require.NoError(t, run.ParseFlags(nil))
+
+	sets, ok := setsFor(run)
+	assert.True(t, ok)
+	assert.Equal(t, assets.RunSets(), sets)
+}
+
+func TestPathArg(t *testing.T) {
+	assert.Equal(t, []string{"."}, pathArg(nil))
+	assert.Equal(t, []string{"w.yaml"}, pathArg([]string{"w.yaml"}))
+}
+
 func TestSetsFor_RoutePathIsNotAChat(t *testing.T) {
 	dir := t.TempDir()
 	body := "routes:\n  - path: /api/v1/chat\n    method: POST\n"

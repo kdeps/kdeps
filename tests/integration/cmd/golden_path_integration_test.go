@@ -5,6 +5,7 @@ package cmd_test
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -46,6 +47,22 @@ func TestGoldenPath_NewValidateRunWithoutToken(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "KDEPS_API_AUTH_TOKEN")
 	assert.NotContains(t, err.Error(), "scale to zero")
+
+	// In the project folder the path is optional: run, validate and test
+	// work on the current folder.
+	require.NoError(t, runRoot(t, "validate"))
+	err = runRoot(t, "run")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "KDEPS_API_AUTH_TOKEN", "a bare kdeps run reaches the same token check")
+	err = runRoot(t, "run", "a", "b")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "wrong number of arguments (2)")
+
+	// Outside a project, the bare command names the folder with no workflow.
+	t.Chdir(t.TempDir())
+	err = runRoot(t, "validate")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "no agency.yaml, component.yaml, or workflow.yaml found in .")
 }
 
 // A template that is not a project scaffold (a report page, resource
@@ -198,4 +215,47 @@ func projectFiles(t *testing.T) map[string]string {
 		return nil
 	}))
 	return files
+}
+
+// stdoutOf runs f and returns what it wrote to os.Stdout.
+func stdoutOf(t *testing.T, f func()) string {
+	t.Helper()
+	orig := os.Stdout
+	r, w, err := os.Pipe()
+	require.NoError(t, err)
+	os.Stdout = w
+	done := make(chan string)
+	go func() {
+		data, _ := io.ReadAll(r)
+		done <- string(data)
+	}()
+	f()
+	os.Stdout = orig
+	require.NoError(t, w.Close())
+	return <-done
+}
+
+// After kdeps new, kdeps validate ends with the command that runs the
+// project, and the help screens are plain text the user can read.
+func TestGoldenPath_ValidateNamesTheNextStep(t *testing.T) {
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	require.NoError(t, runRoot(t, "new", "my-agent"))
+	t.Chdir("my-agent")
+
+	var err error
+	out := stdoutOf(t, func() { err = runRoot(t, "validate") })
+	require.NoError(t, err)
+	assert.Contains(t, out, "Validation successful!\nNext: kdeps run --dev\n")
+
+	help, err := runRootOut(t, "run", "--help")
+	require.NoError(t, err)
+	assert.Contains(t, help, `--instrument string[="auto"]`)
+	assert.NotContains(t, help, "\x00")
+	assert.NotContains(t, help, "Instant startup")
+	help, err = runRootOut(t, "new", "--help")
+	require.NoError(t, err)
+	assert.Contains(t, help,
+		"Project template: api-service (default), agency, assistant, component, sql-agent, whatsapp-bot")
 }
