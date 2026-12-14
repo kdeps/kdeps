@@ -117,7 +117,12 @@ func downloadProgress(w io.Writer, tty bool, label string) assets.ProgressFunc {
 			msg += " " + id
 		}
 		if !tty {
-			fmt.Fprintln(w, msg)
+			// A log or a coding agent reads every line: print the first
+			// item, each tenth of the total, and the last, not one line
+			// for each item.
+			if progressStep(done, total) {
+				fmt.Fprintln(w, msg)
+			}
 			return
 		}
 		fmt.Fprintf(w, "\r\033[K%s", msg)
@@ -125,6 +130,19 @@ func downloadProgress(w io.Writer, tty bool, label string) assets.ProgressFunc {
 			fmt.Fprintln(w)
 		}
 	}
+}
+
+// progressSteps is how many lines a download prints without a terminal,
+// plus the first item.
+const progressSteps = 10
+
+// progressStep reports whether item done of total starts a new tenth, or is
+// the first or the last item.
+func progressStep(done, total int) bool {
+	if done <= 1 || done >= total {
+		return true
+	}
+	return done*progressSteps/total != (done-1)*progressSteps/total
 }
 
 func printChanges(w io.Writer, changes []assets.Change, check bool) {
