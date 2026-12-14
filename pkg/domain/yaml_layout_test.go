@@ -127,6 +127,14 @@ func TestYAMLLayout_Errors(t *testing.T) {
 			err := yaml.Unmarshal([]byte(tc.doc), &r)
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tc.err)
+			switch name {
+			case "flat chat key":
+				assert.Contains(t, err.Error(), "Write prompt under context:")
+			case "flat requires":
+				assert.Contains(t, err.Error(), "Write requires under flow:")
+			case "model scalar":
+				assert.Contains(t, err.Error(), "name: m")
+			}
 		})
 	}
 	var wf domain.Workflow

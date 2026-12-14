@@ -26,6 +26,12 @@ import (
 
 // shortHelp is what kdeps, kdeps help and kdeps --help print.
 const shortHelp = `Example usage:
+  kdeps new DIR
+  kdeps run [workflow.yaml]
+  kdeps model [NAME]
+  kdeps validate | test
+
+Registry:
   kdeps search TEXT|/REGEX/
   kdeps info [NAME...]
   kdeps install NAME...
@@ -34,16 +40,10 @@ const shortHelp = `Example usage:
   kdeps uninstall NAME...
   kdeps list [NAME...]
 
-Build and run:
-  kdeps new DIR
-  kdeps model [NAME]
-  kdeps run [workflow.yaml]
-  kdeps validate | test
+Ship and troubleshoot:
   kdeps bundle build|package|prepackage
   kdeps export iso|k8s
   kdeps secret set|list|rm|edit
-
-Troubleshooting:
   kdeps --version | --upgrade
   kdeps config
   kdeps doctor

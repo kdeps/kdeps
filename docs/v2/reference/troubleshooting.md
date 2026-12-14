@@ -55,7 +55,7 @@ Fix: make sure that the actionId in [`targetActionId`](/reference/glossary#targe
 | `preflightCheck` | `validations.check` and `validations.error` |
 | `sql`, `git`, `file` | `component: {name: sql, with: ...}` (and so on) |
 
-A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning: `Error: ... line 5: resource.requires moved to resource.flow.requires`. Write it under `flow:`.
+A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning: `Error: ... line 5: resource.requires moved to resource.flow.requires. Write requires under flow:`. The same error names the group for a flat chat key, such as `prompt` under `context:`.
 
 Fix: move the setting to the key the message names. For an unknown key, check the spelling against the known keys the message lists.
 

@@ -81,7 +81,7 @@ More in [`examples/`](examples) and on the [examples page](https://kdeps.com/exa
 
 ### 1. Workflows
 
-A workflow is a YAML pipeline. Its resources run in `requires:` order, and a check can return 400 before any model call.
+A workflow is a YAML pipeline. Its resources run in `flow.requires` order, and a check can return 400 before any model call.
 
 ```yaml
 # resources/llm.yaml
@@ -130,7 +130,12 @@ A `chat` with `loop:` calls tools over many rounds. It is one step of the workfl
 
 ```yaml
 # resources/assistant.yaml
+actionId: assistant
 chat:
+  model:
+    name: ministral3
+  context:
+    prompt: "{{ get('q') }}"
   loop:
     tools: [read_file, edit_file, bash_exec]   # the tools the agent may call
 ```

@@ -94,11 +94,21 @@ func (l layout) ungroup(node *yaml.Node, where string) (*yaml.Node, error) {
 			return nil, fmt.Errorf("line %d: %s.%s is now %s", k.Line, where, k.Value, to)
 		}
 		if p, moved := l.paths[k.Value]; moved {
-			return nil, fmt.Errorf("line %d: %s.%s moved to %s.%s", k.Line, where, k.Value, where, strings.Join(p, "."))
+			dest := strings.Join(p, ".")
+			return nil, fmt.Errorf("line %d: %s.%s moved to %s.%s%s", k.Line, where, k.Value, where, dest, writeUnder(p))
 		}
 		out.Content = append(out.Content, k, v)
 	}
 	return out, nil
+}
+
+// writeUnder tells the author which group holds a key that used to be flat.
+// path is the new location, such as context.prompt or flow.requires.
+func writeUnder(path []string) string {
+	if len(path) < 2 {
+		return ""
+	}
+	return fmt.Sprintf(". Write %s under %s:", path[len(path)-1], path[0])
 }
 
 func (l layout) collect(out *yaml.Node, path []string, v *yaml.Node, where string) error {
@@ -108,6 +118,9 @@ func (l layout) collect(out *yaml.Node, path []string, v *yaml.Node, where strin
 	}
 	name := where + "." + strings.Join(path, ".")
 	if v.Kind != yaml.MappingNode {
+		if name == "chat.model" && v.Kind == yaml.ScalarNode {
+			return fmt.Errorf("line %d: %s must be a mapping with a name key, for example name: %s", v.Line, name, v.Value)
+		}
 		return fmt.Errorf("line %d: %s must be a mapping", v.Line, name)
 	}
 	for i := 0; i+1 < len(v.Content); i += 2 {
