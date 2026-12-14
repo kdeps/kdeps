@@ -22,6 +22,12 @@
      -d '{"status": "active", "limit": 10}'
    ```
 
+## Evals
+
+`kdeps test .` runs the evals at the end of `workflow.yaml`, in-process.
+They need no database and no API token: they check `/health` and the
+`status` validation. Add a case for each behavior you want to keep.
+
 ## Configuration
 
 ### Database Connection

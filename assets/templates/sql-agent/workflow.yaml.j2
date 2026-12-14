@@ -17,3 +17,32 @@ deploy:
   # The `main` connection string is machine-local, never in this file:
   # ~/.kdeps/config.yaml sql_connections.main.connection
   # or export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="postgres://..."
+
+# kdeps test . runs these cases in-process, with no port bound.
+# They need no database: the checks in resources/query.yaml run first.
+# Add a case for each behavior you want to keep.
+evals:
+  - name: health
+    request:
+      path: /health
+    assert:
+      status: 200
+
+  - name: rejects a missing status
+    request:
+      method: POST
+      path: /api/query
+      body: {}
+    assert:
+      status: 400
+
+  - name: rejects an unknown status
+    request:
+      method: POST
+      path: /api/query
+      body:
+        status: deleted
+    assert:
+      status: 400
+      body:
+        contains: status must be active, inactive, or pending

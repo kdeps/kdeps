@@ -120,6 +120,24 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 	}
 }
 
+// The templates with evals pass kdeps test as created: no model, no database
+// and no API token. The cases check routes and validations only.
+func TestGoldenPath_TemplateEvalsPass(t *testing.T) {
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "")
+	for _, tpl := range []string{"api-service", "sql-agent"} {
+		name := "e-" + tpl
+		require.NoError(t, runRoot(t, "new", name, "--template", tpl), tpl)
+		data, err := os.ReadFile(filepath.Join(name, "workflow.yaml"))
+		require.NoError(t, err, tpl)
+		assert.Contains(t, string(data), "\nevals:\n", tpl)
+		require.NoError(t, runRoot(t, "test", name), tpl)
+	}
+}
+
 // The step from PyBot to a real model: kdeps model switches each chat step
 // of a new project in place, the project still validates, and a cloud
 // model with no key fails kdeps validate with the missing key.
