@@ -21,7 +21,6 @@ package agent
 import (
 	"bytes"
 	"context"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -139,5 +138,6 @@ func TestRunToolRounds_BudgetExhaustedNoticeWhenFinalAnswerEmpty(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, result, "Tool budget of 2 rounds exhausted")
 	assert.Contains(t, buf.String(), "Tool budget of 2 rounds exhausted")
-	assert.True(t, strings.Contains(result, "/model tool set rounds"))
+	assert.Contains(t, result, "maxRounds: ")
+	assert.NotContains(t, result, "/model")
 }

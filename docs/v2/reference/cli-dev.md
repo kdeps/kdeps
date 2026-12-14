@@ -39,7 +39,7 @@ export KDEPS_API_AUTH_TOKEN=dev-token      # Required when apiServer is configur
 kdeps run workflow.yaml                    # Run from file
 kdeps run ./my-agent/                      # Run from a directory containing workflow.yaml
 kdeps run myapp.kdeps                      # Run from package
-kdeps run workflow.yaml --dev              # Hot reload
+kdeps run --dev                            # Hot reload
 kdeps run workflow.yaml --debug            # Debug logging
 kdeps run workflow.yaml --port 8080        # Serve on port 8080
 kdeps run workflow.yaml --interactive      # prompt alongside server
@@ -254,7 +254,7 @@ Model: llama3.2, a local llamafile, 1.1 GB, kdeps downloads it on the first run
 Disk: 212.4 GB free in /home/me/.kdeps/models, enough for the 1.1 GB download
 Memory: 17.2 GB of RAM, enough for a 1.1 GB model (estimate: the file plus 2.1 GB)
   resources/llm.yaml: pybot -> llama3.2
-Next: kdeps validate, then kdeps run workflow.yaml
+Next: kdeps validate, then kdeps run --dev
 ```
 
 - It changes only the `name:` and `backend:` lines under `chat:` `model:` of each file in `resources/`. Comments and other lines stay.

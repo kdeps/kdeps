@@ -155,8 +155,7 @@ type Config struct {
 	Streamer Streamer
 	// MaxToolRounds caps how many tool-call/result round trips RunStreaming
 	// will perform in a single turn. At construction, 0 applies the default
-	// (50) via applyConfigDefaults. Set to 0 at runtime (e.g. via
-	// "/model tool set rounds 0") for unlimited rounds - the turn then runs
+	// (50) via applyConfigDefaults. Set to 0 at runtime for unlimited rounds - the turn then runs
 	// until the model stops calling tools or is interrupted with Ctrl+C.
 	MaxToolRounds int
 	// AutoToolAllocation, when true, automatically increases MaxToolRounds
@@ -168,7 +167,7 @@ type Config struct {
 	// auto-tool-allocation triggers. Default: 100.
 	AutoToolAllocationIncrement int
 	// ModelService is used by the REPL to auto-start local model servers
-	// (file/gguf backends) when the user switches to a local model via /model.
+	// (file/gguf backends) when the user switches to a local model.
 	// May be nil — auto-start is skipped if not set.
 	ModelService executorLLM.ModelServiceInterface
 	// StreamFinalOnly suppresses streaming output for intermediate tool-call
@@ -1509,7 +1508,7 @@ func nudgeSelfLimitConfig(cfg *domain.ChatConfig, repeat bool) *domain.ChatConfi
 // content would drop the user back at the prompt with no sign of what happened.
 func (l *Loop) silentTurnNotice(w io.Writer) string {
 	notice := "\nThe model ended the turn without answering or calling a tool - " +
-		"its response was reasoning only. Try rephrasing, or switch models with /model.\n\n"
+		"its response was reasoning only. Try rephrasing, or switch models with: kdeps model <name>\n\n"
 	_, _ = io.WriteString(w, notice)
 	return notice
 }
@@ -1531,7 +1530,7 @@ func (l *Loop) stuckLoopNotice(w io.Writer, toolName string) string {
 	notice := fmt.Sprintf(
 		"\nThe model repeated the same %q tool call %d times without making "+
 			"progress - ending the turn. The tool was likely blocked or kept "+
-			"failing. Try rephrasing, or switch models with /model.\n\n",
+			"failing. Try rephrasing, or switch models with: kdeps model <name>\n\n",
 		toolName, effectiveRounds(eventIdenticalToolCalls))
 	_, _ = io.WriteString(w, notice)
 	return notice
@@ -1650,7 +1649,7 @@ func truncateAtRune(s string, maxBytes int) string {
 func (l *Loop) budgetExhaustedNotice(w io.Writer) string {
 	notice := fmt.Sprintf(
 		"\nTool budget of %d rounds exhausted before the task finished. "+
-			"Partial work may be in place. Raise it with: /model tool set rounds %d\n\n",
+			"Partial work may be in place. Raise it with maxRounds: %d in the chat's loop: block.\n\n",
 		l.config.MaxToolRounds, l.config.MaxToolRounds+defaultAutoToolAllocationIncrement)
 	_, _ = io.WriteString(w, notice)
 	l.promptBudgetOptions(w, 0)
@@ -1702,7 +1701,7 @@ func (l *Loop) promptBudgetOptions(w io.Writer, remaining int) {
 		// terminal — a background read gets the process group stopped (SIGTTIN),
 		// which is why `make test` was suspending. Print the override and continue.
 		const toolRoundBuffer = 20
-		fmt.Fprintf(w, "\n(Non-interactive: use /model tool set rounds %d to raise the budget.)\n",
+		fmt.Fprintf(w, "\n(Non-interactive: set maxRounds: %d in the chat's loop: block to raise the budget.)\n",
 			l.config.MaxToolRounds+toolRoundBuffer)
 		return
 	}
@@ -1713,7 +1712,7 @@ func (l *Loop) promptBudgetOptions(w io.Writer, remaining int) {
 		const toolRoundBuffer = 20
 		suggested := l.config.MaxToolRounds + toolRoundBuffer
 		fmt.Fprintf(w, "\n(Can't read interactive input. "+
-			"Use: /model tool set rounds %d)\n", suggested)
+			"Set maxRounds: %d in the chat's loop: block.)\n", suggested)
 		return
 	}
 	defer func() { _ = term.Restore(int(os.Stdin.Fd()), oldState) }()
@@ -2906,8 +2905,7 @@ func (l *Loop) dispatchToTerminal(
 		fmt.Fprintf(termW, "  Investigate the log to fix the issue, then retry the command.\n")
 		return toolErrorJSON(fmt.Errorf(
 			"tool killed after %s: no output for stall timeout %s (command appears hung). "+
-				"Partial output saved to %s. Investigate and fix any issues before retrying. "+
-				"Use /model tool set stall-timeout to adjust the timeout if needed",
+				"Partial output saved to %s. Investigate and fix any issues before retrying",
 			elapsedTotal, l.config.ToolStallTimeout, toolLogPath))
 	}
 
