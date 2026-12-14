@@ -109,7 +109,7 @@ func TestGenerateComponent_Parses(t *testing.T) {
 
 func TestPrintCreated_Kinds(t *testing.T) {
 	for kind, want := range map[string]string{
-		kindWorkflow:  "kdeps run workflow.yaml --dev",
+		kindWorkflow:  "kdeps run --dev",
 		kindAgency:    "kdeps run agency.yaml",
 		kindComponent: "kdeps validate d",
 	} {

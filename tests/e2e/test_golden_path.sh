@@ -133,6 +133,7 @@ gp_run() {
     GP_PID=""
 
     gp_bare_commands
+    gp_printed_next_step
     gp_tryit_shell
     gp_real_pybot
     gp_real_pybot_warm
@@ -164,6 +165,42 @@ gp_bare_commands() {
         test_passed "golden path - kdeps run with no path serves the current folder"
     else
         test_failed "golden path - kdeps run with no path serves the current folder" "$(head -c 300 <<<"$body")"
+    fi
+    gp_cleanup_server
+}
+
+# kdeps new prints the command that runs the project. Typed as printed in the
+# project folder, it starts the server and the server answers.
+gp_printed_next_step() {
+    local log="$GP_DIR/next.log" line body
+    [ -f workflow.yaml ] || return 0
+    gp_cleanup_server
+    line=$(sed -n 's/^  kdeps \(run.*\)$/\1/p' "$GP_DIR/new.log" | head -1)
+    if [ "$line" = "run --dev" ] && ! grep -q "workflow.yaml --dev" "$GP_DIR/new.log"; then
+        test_passed "golden path - kdeps new prints the next step: kdeps run --dev"
+    else
+        test_failed "golden path - kdeps new prints the next step: kdeps run --dev" "$(grep -A3 "Next steps" "$GP_DIR/new.log")"
+        [ -n "$line" ] || return 0
+    fi
+    # shellcheck disable=SC2086 # the printed line splits into its arguments
+    KDEPS_API_AUTH_TOKEN=golden-token "$KDEPS_BIN" $line </dev/null >"$log" 2>&1 &
+    GP_PID=$!
+    if ! wait_for_kdeps_port 16395 30 "$GP_PID" "$log"; then
+        fail_server_startup "golden path - the printed next step starts the server" "$log"
+        return 0
+    fi
+    for _ in $(seq 60); do
+        grep -q "Server ready!" "$log" && break
+        kill -0 "$GP_PID" 2>/dev/null || break
+        sleep 0.5
+    done
+    body=$(curl -s -X POST "http://127.0.0.1:16395/api/v1/chat" -H "Authorization: Bearer golden-token" \
+        -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
+    if grep -q "Server ready!" "$log" && grep -q '"answer":"' <<<"$body"; then
+        test_passed "golden path - the printed next step starts the server and it answers"
+    else
+        test_failed "golden path - the printed next step starts the server and it answers" \
+            "$(tail -3 "$log") | $(head -c 300 <<<"$body")"
     fi
     gp_cleanup_server
 }
@@ -563,6 +600,7 @@ gp_model_switch() {
     out=$("$KDEPS_BIN" model llama3.2 </dev/null 2>&1)
     if grep -qF "Model: llama3.2, a local llamafile, 1.1 GB" <<<"$out" &&
         grep -qF "resources/llm.yaml: pybot -> llama3.2" <<<"$out" &&
+        grep -qx "Next: kdeps validate, then kdeps run --dev" <<<"$out" &&
         grep -q "^    name: llama3.2$" resources/llm.yaml && grep -qF "# PyBot: a rule-based chatbot" resources/llm.yaml &&
         KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" validate workflow.yaml </dev/null >/dev/null 2>&1; then
         test_passed "golden path - kdeps model llama3.2 switches the chat step"

@@ -124,7 +124,7 @@ func guideRules(kind string) []string {
 			"  with `output('actionId')`.",
 			"- A `chat` makes one model call. `loop: true` runs it as the agent loop,",
 			"  and a `loop:` mapping sets its rules (`tools`, `maxRounds`, `session`).",
-			"- Run it: `kdeps run workflow.yaml --dev`",
+			"- Run it: `kdeps run --dev`",
 			"",
 			"Docs: https://kdeps.com/workflow/",
 		}
@@ -175,7 +175,7 @@ func printCreated(w io.Writer, dir, kind string) {
 		fmt.Fprintf(w, "  kdeps validate %s\n", dir)
 	default:
 		fmt.Fprintf(w, "  cd %s\n", dir)
-		fmt.Fprintln(w, "  kdeps run workflow.yaml --dev")
+		fmt.Fprintln(w, "  kdeps run --dev")
 	}
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Build on it with a coding agent (Claude Code, Cursor, Codex, ...):")

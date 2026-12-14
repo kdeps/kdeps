@@ -59,7 +59,7 @@ func newLlamafileListCmd() *cobra.Command {
 
 Each row shows the alias, parameters, quantization, download URL,
 and approximate file size. Use the alias in workflow chat resource
-model: fields or /model in the agent loop.`,
+model: fields or with kdeps model <alias>.`,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			return runLlamafileList()
 		},
