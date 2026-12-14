@@ -29,6 +29,7 @@ import (
 	"github.com/spf13/cobra"
 
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 const (
@@ -218,7 +219,7 @@ func switchModel(w io.Writer, dir, name, backend string, plan bool) error {
 		fmt.Fprintf(w, "Set %s before kdeps run (kdeps validate reports it).\n", choice.envVar)
 	}
 	if plan {
-		fmt.Fprintf(w, "Next: kdeps model %s without --plan makes the change\n", name)
+		fmt.Fprintln(w, notices.Text("model.plan_next", "model", name))
 		return nil
 	}
 	fmt.Fprintln(w, modelNextLine(dir))
@@ -233,7 +234,7 @@ func modelNextLine(dir string) string {
 	if dir != "" && filepath.Clean(dir) != "." {
 		arg = " " + dir
 	}
-	return fmt.Sprintf("Next: kdeps validate%s, then kdeps run%s --dev", arg, arg)
+	return notices.Text("model.next", "arg", arg)
 }
 
 // relPath is f relative to dir, with forward slashes on every OS.

@@ -40,6 +40,7 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -55,6 +56,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/harness"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/nudge"
 	"github.com/kdeps/kdeps/v3/pkg/overflow"
 	"github.com/kdeps/kdeps/v3/pkg/reply"
@@ -1507,8 +1509,7 @@ func nudgeSelfLimitConfig(cfg *domain.ChatConfig, repeat bool) *domain.ChatConfi
 // turn with no answer and no tool call even after being nudged. Returning empty
 // content would drop the user back at the prompt with no sign of what happened.
 func (l *Loop) silentTurnNotice(w io.Writer) string {
-	notice := "\nThe model ended the turn without answering or calling a tool - " +
-		"its response was reasoning only. Try rephrasing, or switch models with: kdeps model <name>\n\n"
+	notice := "\n" + notices.Text("agent.silent_turn") + "\n\n"
 	_, _ = io.WriteString(w, notice)
 	return notice
 }
@@ -1519,19 +1520,17 @@ func (l *Loop) silentTurnNotice(w io.Writer) string {
 // prior answer with the notice.
 func isTurnFailureNotice(s string) bool {
 	t := strings.TrimSpace(s)
-	return strings.HasPrefix(t, "The model ended the turn without answering") ||
-		strings.HasPrefix(t, "The model repeated the same")
+	return strings.HasPrefix(t, notices.Prefix("agent.silent_turn")) ||
+		strings.HasPrefix(t, notices.Prefix("agent.stuck_loop"))
 }
 
 // stuckLoopNotice writes and returns the message shown when force_answer
 // already ran and the model issued the same tool call again. Ending the turn
 // beats spinning on the same call.
 func (l *Loop) stuckLoopNotice(w io.Writer, toolName string) string {
-	notice := fmt.Sprintf(
-		"\nThe model repeated the same %q tool call %d times without making "+
-			"progress - ending the turn. The tool was likely blocked or kept "+
-			"failing. Try rephrasing, or switch models with: kdeps model <name>\n\n",
-		toolName, effectiveRounds(eventIdenticalToolCalls))
+	notice := "\n" + notices.Text("agent.stuck_loop",
+		"tool", strconv.Quote(toolName),
+		"count", strconv.Itoa(effectiveRounds(eventIdenticalToolCalls))) + "\n\n"
 	_, _ = io.WriteString(w, notice)
 	return notice
 }
@@ -1647,10 +1646,9 @@ func truncateAtRune(s string, maxBytes int) string {
 // the tool round cap without producing any visible answer. Presents interactive
 // options to increase the budget, set a new number, or do nothing.
 func (l *Loop) budgetExhaustedNotice(w io.Writer) string {
-	notice := fmt.Sprintf(
-		"\nTool budget of %d rounds exhausted before the task finished. "+
-			"Partial work may be in place. Raise it with maxRounds: %d in the chat's loop: block.\n\n",
-		l.config.MaxToolRounds, l.config.MaxToolRounds+defaultAutoToolAllocationIncrement)
+	notice := "\n" + notices.Text("agent.budget_exhausted", "rounds", strconv.Itoa(l.config.MaxToolRounds)) +
+		" " + notices.Text("agent.budget_raise",
+		"suggested", strconv.Itoa(l.config.MaxToolRounds+defaultAutoToolAllocationIncrement)) + "\n\n"
 	_, _ = io.WriteString(w, notice)
 	l.promptBudgetOptions(w, 0)
 	return notice
@@ -1701,8 +1699,8 @@ func (l *Loop) promptBudgetOptions(w io.Writer, remaining int) {
 		// terminal — a background read gets the process group stopped (SIGTTIN),
 		// which is why `make test` was suspending. Print the override and continue.
 		const toolRoundBuffer = 20
-		fmt.Fprintf(w, "\n(Non-interactive: set maxRounds: %d in the chat's loop: block to raise the budget.)\n",
-			l.config.MaxToolRounds+toolRoundBuffer)
+		fmt.Fprintf(w, "\n(Non-interactive. %s)\n", notices.Text("agent.budget_raise",
+			"suggested", strconv.Itoa(l.config.MaxToolRounds+toolRoundBuffer)))
 		return
 	}
 
@@ -1711,8 +1709,8 @@ func (l *Loop) promptBudgetOptions(w io.Writer, remaining int) {
 		// Can't read raw input; fall back to printing the suggestion.
 		const toolRoundBuffer = 20
 		suggested := l.config.MaxToolRounds + toolRoundBuffer
-		fmt.Fprintf(w, "\n(Can't read interactive input. "+
-			"Set maxRounds: %d in the chat's loop: block.)\n", suggested)
+		fmt.Fprintf(w, "\n(Can't read interactive input. %s)\n",
+			notices.Text("agent.budget_raise", "suggested", strconv.Itoa(suggested)))
 		return
 	}
 	defer func() { _ = term.Restore(int(os.Stdin.Fd()), oldState) }()

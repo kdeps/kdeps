@@ -28,6 +28,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // healthyProbe is a computer where every system check passes.
@@ -203,7 +204,7 @@ func TestWithDoctorHint(t *testing.T) {
 	base := errors.New("ollama not found in PATH")
 	err := withDoctorHint(base)
 	require.ErrorIs(t, err, base)
-	assert.Equal(t, "ollama not found in PATH\n\n"+doctorHint, err.Error())
+	assert.Equal(t, "ollama not found in PATH\n\n"+notices.Text("run.doctor_hint"), err.Error())
 	// Wrapping twice adds one hint.
 	assert.Equal(t, err, withDoctorHint(err))
 	assert.Equal(t, 1, strings.Count(withDoctorHint(err).Error(), "kdeps doctor"))

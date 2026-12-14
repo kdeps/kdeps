@@ -94,6 +94,9 @@ changed. A change to a default, a flag or a resource field can break tests in
 - Add tests with every code change. A new CLI flag, resource or scanner needs a
   unit test, an integration test and an end-to-end test.
 - Fix every lint issue in the files you touch, including old ones.
+- Next steps, hints and turn notices that kdeps prints are in
+  `pkg/notices/notices.yaml`. Read them with `notices.Text`; a test fails on
+  a copy of a notice in Go.
 - Update `README.md` and every affected page under `docs/v2/` in the same pull
   request. Docs follow [the style guide](docs/v2/reference/style-guide.md)
   (ASD-STE100 Simplified Technical English).
