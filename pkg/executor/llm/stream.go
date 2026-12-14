@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -215,18 +216,22 @@ func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, e
 		lcopenai.WithBaseURL(baseURL),
 	}
 
+	// An error inside a stream is a call error, not an empty answer.
+	streamErrors := &streamErrorTransport{base: http.DefaultTransport}
+	client := &http.Client{Transport: streamErrors}
 	// Backends that require reasoning_content to be replayed get a transport
 	// that injects it into the outgoing request, since langchaingo cannot carry
 	// the field on a message.
 	if backendRequiresReasoningEcho(backend) {
-		opts = append(opts, lcopenai.WithHTTPClient(newReasoningEchoClient(nil)))
+		client = newReasoningEchoClient(streamErrors)
 	}
 
 	// OpenRouter free ids share one per-minute cap, so every request to them
 	// waits its turn in the process-wide queue.
 	if isOpenRouterFree(backend, cfg.Model) {
-		opts = append(opts, lcopenai.WithHTTPClient(newFreeQueueClient(nil)))
+		client = newFreeQueueClient(streamErrors)
 	}
+	opts = append(opts, lcopenai.WithHTTPClient(client))
 
 	if rf := buildOpenAIResponseFormat(cfg); rf != nil {
 		opts = append(opts, lcopenai.WithResponseFormat(rf))

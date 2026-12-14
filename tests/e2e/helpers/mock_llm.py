@@ -36,6 +36,7 @@ SUMMARY = ("## Goal\nShip the thing\n\n## Progress\n### Done\n- [x] it\n\n## Key
 
 
 OVERFLOW = object()  # reply_for result: answer with a context-overflow error
+STREAMERROR = object()  # reply_for result: HTTP 200, then an error inside the stream
 
 
 def text(m):
@@ -48,6 +49,9 @@ def text(m):
 def reply_for(msgs):
     everything = "\n".join(text(m) for m in msgs)
     last = text(msgs[-1]) if msgs else ""
+    if "STREAMERROR" in last:
+        # A busy model host: OpenRouter sends HTTP 200, then the error as a data line.
+        return STREAMERROR
     if "CLAIMNUDGE" in everything:
         # workflow nudges: claim an action with no tool call until nudged.
         if "You made no tool call" in last:
@@ -182,6 +186,15 @@ class H(h.BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(b)))
             self.end_headers()
             self.wfile.write(b)
+            return
+        if content is STREAMERROR:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            err = {"error": {"message": "Provider returned error", "code": 503, "metadata": {
+                "raw": json.dumps({"error": {"code": 503, "message": "This model is currently experiencing high demand."}})}},
+                "choices": [{"index": 0, "delta": {}, "finish_reason": "error"}]}
+            self.wfile.write(b": OPENROUTER PROCESSING\n\ndata: " + json.dumps(err).encode() + b"\n\ndata: [DONE]\n\n")
             return
         msg = {"role": "assistant", "content": content}
         usage = {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
