@@ -110,7 +110,7 @@ func PromptAndSaveLLMKey(backend string, out io.StringWriter, in *bufio.Reader) 
 		return false, saveErr
 	}
 	_ = os.Setenv(p.envVar, key)
-	w.printf("  ✓ Saved %s to %s\n", p.yamlKey, path)
+	w.printf("  Saved %s to %s\n", p.yamlKey, path)
 	return true, nil
 }
 
@@ -165,7 +165,7 @@ func PromptAndSaveAPIToken(out io.StringWriter, in *bufio.Reader) (string, error
 		return "", saveErr
 	}
 	_ = os.Setenv("KDEPS_API_AUTH_TOKEN", token)
-	w.printf("  ✓ Saved api_auth_token to %s\n", path)
+	w.printf("  Saved api_auth_token to %s\n", path)
 	return token, nil
 }
 

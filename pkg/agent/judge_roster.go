@@ -162,7 +162,7 @@ func (l *Loop) reportJudgeRoster(w io.Writer, roster []domain.Judge) {
 	if pw == nil {
 		return
 	}
-	fmt.Fprintf(pw, "\n[judges] panel generated — %d reviewer(s)\n", len(roster))
+	fmt.Fprintf(pw, "\n[judges] panel generated: %d reviewer(s)\n", len(roster))
 	for _, j := range roster {
 		fmt.Fprintf(pw, "  - %s: %s\n", j.Name, j.Criteria)
 	}

@@ -87,7 +87,7 @@ func (l *Loop) promptToolApproval(w io.Writer, toolName, rawArgs string) approva
 	oldState, err := term.MakeRaw(int(os.Stdin.Fd()))
 	if err != nil {
 		// Can't read raw input; deny rather than silently run the tool.
-		fmt.Fprint(w, "\n(Can't read interactive input — denying.)\n")
+		fmt.Fprint(w, "\n(Can't read interactive input; denying.)\n")
 		return approveDeny
 	}
 	defer func() { _ = term.Restore(int(os.Stdin.Fd()), oldState) }()
@@ -215,7 +215,7 @@ func (l *Loop) promptPathApproval(w io.Writer, path, root string) approvalDecisi
 
 	oldState, err := term.MakeRaw(int(os.Stdin.Fd()))
 	if err != nil {
-		fmt.Fprint(w, "\n(Can't read interactive input — denying.)\n")
+		fmt.Fprint(w, "\n(Can't read interactive input; denying.)\n")
 		return approveDeny
 	}
 	defer func() { _ = term.Restore(int(os.Stdin.Fd()), oldState) }()

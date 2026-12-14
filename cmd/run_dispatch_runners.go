@@ -84,13 +84,13 @@ func startInteractiveMode(
 				kdepslog.Error("workflow execution failed", "error", dispErr)
 			}
 		}()
-		fmt.Fprintf(os.Stdout, "  ✓ Workflow '%s' running in background\n", workflow.Metadata.Name)
+		fmt.Fprintf(os.Stdout, "  Workflow '%s' running in background\n", workflow.Metadata.Name)
 	}
 	fmt.Fprintln(
 		os.Stdout,
-		"  ✓ Interactive prompt active — invoke workflows, tools, and components",
+		"  Interactive prompt active - invoke workflows, tools, and components",
 	)
-	fmt.Fprintln(os.Stdout, "  ✓ Type /quit or /exit to stop, Ctrl+D for EOF")
+	fmt.Fprintln(os.Stdout, "  Type /quit or /exit to stop, Ctrl+D for EOF")
 	fmt.Fprintln(os.Stdout, "")
 
 	ctx := processRoot()

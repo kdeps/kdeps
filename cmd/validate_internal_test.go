@@ -202,7 +202,7 @@ func TestValidateWorkflowStep_PrintsKeyWarnings(t *testing.T) {
 	workflow, err := ParseWorkflowFile(filepath.Join(tmp, "workflow.yaml"))
 	require.NoError(t, err)
 	out := captureStdout(t, func() { require.NoError(t, validateWorkflowStep(workflow)) })
-	assert.Contains(t, out, "⚠ act: line")
+	assert.Contains(t, out, "Warning: act: line")
 	assert.Contains(t, out, "resource.restrictToRoutes moved to resource.validations.routes")
 }
 
@@ -222,6 +222,6 @@ func TestKeyWarningsPrintedOnValidationError(t *testing.T) {
 	workflow, err := ParseWorkflowFile(path)
 	require.NoError(t, err)
 	out = captureStdout(t, func() { require.Error(t, validateWorkflowStep(workflow)) })
-	assert.Contains(t, out, "⚠ act: line")
+	assert.Contains(t, out, "Warning: act: line")
 	assert.Contains(t, out, want)
 }

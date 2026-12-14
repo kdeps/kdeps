@@ -39,8 +39,8 @@ func startFileRunnerWithEngine(
 	kdeps_debug.Log("enter: startFileRunnerWithEngine")
 	logger := logging.NewLogger(debugMode)
 
-	fmt.Fprintln(os.Stdout, "  ✓ Starting file input runner (stateless mode)")
-	fmt.Fprintln(os.Stdout, "\n✓ Running workflow with file input...")
+	fmt.Fprintln(os.Stdout, "  Starting file input runner (stateless mode)")
+	fmt.Fprintln(os.Stdout, "\nRunning workflow with file input...")
 
 	ctx := processRoot()
 	return fileinput.RunWithArg(ctx, workflow, eng, logger, fileArg)

@@ -151,20 +151,20 @@ func generateComponent(dir, name string) error {
 
 // printCreated prints what kdeps new made and the two ways to build on it.
 func printCreated(w io.Writer, dir, kind string) {
-	fmt.Fprintln(w, "✓ Created", dir+"/")
+	fmt.Fprintln(w, "Created", dir+"/")
 	switch kind {
 	case kindAgency:
-		fmt.Fprintln(w, "  ✓ agency.yaml")
-		fmt.Fprintln(w, "  ✓ agents/")
-		fmt.Fprintln(w, "  ✓ README.md")
+		fmt.Fprintln(w, "  agency.yaml")
+		fmt.Fprintln(w, "  agents/")
+		fmt.Fprintln(w, "  README.md")
 	case kindComponent:
-		fmt.Fprintln(w, "  ✓ component.yaml")
+		fmt.Fprintln(w, "  component.yaml")
 	default:
-		fmt.Fprintln(w, "  ✓ workflow.yaml")
-		fmt.Fprintln(w, "  ✓ resources/")
-		fmt.Fprintln(w, "  ✓ README.md")
+		fmt.Fprintln(w, "  workflow.yaml")
+		fmt.Fprintln(w, "  resources/")
+		fmt.Fprintln(w, "  README.md")
 	}
-	fmt.Fprintln(w, "  ✓", agentGuideFile)
+	fmt.Fprintln(w, "  "+agentGuideFile)
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Next steps:")
 	switch kind {

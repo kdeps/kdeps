@@ -1745,7 +1745,7 @@ func (l *Loop) promptBudgetOptions(w io.Writer, remaining int) {
 func (l *Loop) promptStallOptions(w io.Writer, toolName string, elapsed time.Duration) bool {
 	fmt.Fprintf(w, "\n[Tool %q had no output for %s (stall timeout: %s).\n",
 		toolName, elapsed.Round(time.Second), l.config.ToolStallTimeout)
-	fmt.Fprintf(w, " Press 'k' to kill the tool (non-blocking — tool continues running).]\n")
+	fmt.Fprintf(w, " Press 'k' to kill the tool (non-blocking; the tool continues running).]\n")
 	return false
 }
 
@@ -2442,7 +2442,7 @@ func (l *Loop) displayToolCall(tc domain.StreamedToolCall, w io.Writer) {
 		_ = l.config.ToolCallDisplay(tc.Name, argSummary)
 		return
 	}
-	fmt.Fprintf(w, "\n[%s → %s]\n", tc.Name, argSummary)
+	fmt.Fprintf(w, "\n[%s -> %s]\n", tc.Name, argSummary)
 }
 
 // closeToolCallLine finishes an open tool-call line with msg on the same line

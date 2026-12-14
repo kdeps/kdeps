@@ -191,7 +191,7 @@ kdeps run workflow.yaml --file /path/to/document.txt
 The workflow runs one time and prints its result (the target resource's output) as JSON on stdout, after the progress lines:
 
 ```text
-✓ Running workflow with file input...
+Running workflow with file input...
 {
   "data": {
     "summary": "..."

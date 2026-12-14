@@ -97,7 +97,7 @@ func PromptAndSaveConnection(kind, name string, out io.StringWriter, in *bufio.R
 	if injectErr := injectConnection(path, topKey, name, value); injectErr != nil {
 		return injectErr
 	}
-	w.printf("  ✓ Saved %s connection %q to %s\n", kind, name, path)
+	w.printf("  Saved %s connection %q to %s\n", kind, name, path)
 	return nil
 }
 

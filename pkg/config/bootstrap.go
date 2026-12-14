@@ -140,7 +140,7 @@ func finishBootstrap(w *fmtWriter, path string, cfg Config, setup bool) error {
 		return writeErr
 	}
 	w.println("")
-	w.printf("  ✓ Configuration written to %s\n", path)
+	w.printf("  Configuration written to %s\n", path)
 	if setup {
 		w.println("  You can edit it at any time to change models or backends.")
 	} else {
@@ -334,7 +334,7 @@ func writeConfig(path string, cfg Config) error {
 // buildUserFields builds the YAML for fields the user set during bootstrap.
 func buildUserFields(cfg Config) string {
 	var lines []string
-	lines = append(lines, "# kdeps global configuration — ~/.kdeps/config.yaml")
+	lines = append(lines, "# kdeps global configuration - ~/.kdeps/config.yaml")
 	lines = append(lines, "# Edit at any time. Explicit env vars always take precedence.")
 	lines = append(lines, "")
 	lines = append(lines, "llm:")

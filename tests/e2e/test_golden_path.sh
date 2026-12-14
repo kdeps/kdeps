@@ -30,6 +30,18 @@ trap gp_cleanup EXIT
 
 gp_now() { date +%s; }
 
+# gp_ascii_output LOG LABEL: the output has only ASCII text. A rocket or a
+# check mark prints as boxes or mojibake on Windows consoles and in CI logs.
+gp_ascii_output() {
+    local bad
+    bad=$(LC_ALL=C grep -n $'[\x80-\xff]' "$1" | head -3)
+    if [ -z "$bad" ]; then
+        test_passed "golden path - $2 prints only ASCII"
+    else
+        test_failed "golden path - $2 prints only ASCII" "$bad"
+    fi
+}
+
 gp_run() {
     local t0 out rc url body code
     cd "$GP_DIR" || return 0
@@ -131,6 +143,8 @@ gp_run() {
     kill "$GP_PID" 2>/dev/null
     wait "$GP_PID" 2>/dev/null
     GP_PID=""
+    gp_ascii_output "$GP_DIR/new.log" "kdeps new"
+    gp_ascii_output "$GP_LOG" "kdeps run"
 
     gp_bare_commands
     gp_printed_next_step

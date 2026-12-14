@@ -202,7 +202,7 @@ func setupEngineWithMemory(eng *executor.Engine, _ *domain.Workflow, debugMode b
 	ms := agentMemory.GetOrCreateMemoryStore()
 	eng.SetAgentMemoryStore(NewMemoryStoreAdapter(ms))
 	if debugMode {
-		fmt.Fprintln(os.Stdout, "  ✓ Agent memory store enabled")
+		fmt.Fprintln(os.Stdout, "  Agent memory store enabled")
 	}
 	return eng
 }

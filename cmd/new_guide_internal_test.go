@@ -119,6 +119,8 @@ func TestPrintCreated_Kinds(t *testing.T) {
 		assert.Contains(t, out, want, kind)
 		assert.Contains(t, out, skillInstallCmd, kind)
 		assert.Contains(t, out, "d/AGENTS.md has the rules", kind)
+		assert.Contains(t, out, "Created d/\n", kind)
+		assert.Contains(t, out, "\n  "+agentGuideFile+"\n", kind)
 	}
 }
 

@@ -245,9 +245,9 @@ func monitorStatus(
 		return " · stalled — press ^C to cancel turn"
 	case silence >= toolStallWarnAfter:
 		if isHeadless() {
-			return fmt.Sprintf(" · no output for %s", silence.Round(time.Second))
+			return fmt.Sprintf(" - no output for %s", silence.Round(time.Second))
 		}
-		return fmt.Sprintf(" · no output for %s · press ^C to cancel turn", silence.Round(time.Second))
+		return fmt.Sprintf(" - no output for %s - press ^C to cancel turn", silence.Round(time.Second))
 	case tracker.Last() != "":
 		return " · " + truncateEllipsis(tracker.Last(), toolMonitorTailLen)
 	default:

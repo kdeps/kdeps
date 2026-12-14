@@ -116,13 +116,13 @@ func ensureOllamaRunning(ollamaURL string) error {
 
 	// Check if already running
 	if isOllamaRunningFunc(host, port) {
-		fmt.Fprintf(os.Stdout, "  ✓ Ollama already running on %s:%d\n", host, port)
+		fmt.Fprintf(os.Stdout, "  Ollama already running on %s:%d\n", host, port)
 		executorLLM.LeaseOllama(processRoot(), port) // kdeps started it: keep it up while this run lives
 		return nil
 	}
 
 	// Start Ollama
-	fmt.Fprintf(os.Stdout, "  ⏳ Starting Ollama server...\n")
+	fmt.Fprintf(os.Stdout, "  Starting Ollama server...\n")
 	if err := startOllamaServerFunc(host, port); err != nil {
 		return fmt.Errorf("failed to start ollama: %w", err)
 	}
@@ -132,6 +132,6 @@ func ensureOllamaRunning(ollamaURL string) error {
 		return err
 	}
 
-	fmt.Fprintf(os.Stdout, "  ✓ Ollama started on %s:%d\n", host, port)
+	fmt.Fprintf(os.Stdout, "  Ollama started on %s:%d\n", host, port)
 	return nil
 }
