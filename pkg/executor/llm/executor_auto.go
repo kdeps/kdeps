@@ -81,8 +81,10 @@ func retriesFor(cfg *domain.ChatConfig) int {
 }
 
 // withRetry retries call after a transient failure, up to retries times,
-// doubling the wait each time. ctx cancels the wait.
-func withRetry(ctx context.Context, call chatCall, retries int) chatCall {
+// doubling the wait each time. ctx cancels the wait. transportGaveUp reports
+// that the retry transport already used up the retries on a busy model
+// (WithRetryBudget): that call is not retried again. It may be nil.
+func withRetry(ctx context.Context, call chatCall, retries int, transportGaveUp func() bool) chatCall {
 	if retries <= 0 {
 		return call
 	}
@@ -90,7 +92,8 @@ func withRetry(ctx context.Context, call chatCall, retries int) chatCall {
 		delay := chatRetryBaseDelay
 		for attempt := 0; ; attempt++ {
 			resp, err := call(messages, rc)
-			if err == nil || attempt == retries || !IsTransientError(err) || overflow.Is(err) {
+			spent := transportGaveUp != nil && transportGaveUp()
+			if err == nil || spent || attempt == retries || !IsTransientError(err) || overflow.Is(err) {
 				return resp, err
 			}
 			select {

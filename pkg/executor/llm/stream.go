@@ -232,7 +232,13 @@ func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, e
 	}
 	// A provider error sent inside the stream fails the call instead of
 	// ending it with an empty answer.
-	opts = append(opts, lcopenai.WithHTTPClient(&http.Client{Transport: withStreamErrors(transport)}))
+	client := withStreamErrors(transport)
+	// A busy model is sent the request again before the first data line.
+	// Free ids have their own policy: the queue and the move to the next id.
+	if !isOpenRouterFree(backend, cfg.Model) {
+		client = withRetries(client)
+	}
+	opts = append(opts, lcopenai.WithHTTPClient(&http.Client{Transport: client}))
 
 	if rf := buildOpenAIResponseFormat(cfg); rf != nil {
 		opts = append(opts, lcopenai.WithResponseFormat(rf))

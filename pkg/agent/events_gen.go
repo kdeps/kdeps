@@ -44,6 +44,7 @@ const (
 	eventMemoryToolLineChars        = "memory-tool-line-chars"
 	eventMemoryToolResultsLimit     = "memory-tool-results-limit"
 	eventMemoryValueLimit           = "memory-value-limit"
+	eventModelBusyFallback          = "model-busy-fallback"
 	eventModelRecordLimit           = "model-record-limit"
 	eventOpenrouterFreePerMinute    = "openrouter-free-per-minute"
 	eventOpenrouterNoise            = "openrouter-noise"

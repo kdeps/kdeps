@@ -57,13 +57,13 @@ func TestWithRetry_RetriesOnlyTransientFailures(t *testing.T) {
 		}
 		return map[string]any{"ok": true}, nil
 	}
-	resp, err := withRetry(t.Context(), flaky, 3)(nil, ChatRequestConfig{})
+	resp, err := withRetry(t.Context(), flaky, 3, nil)(nil, ChatRequestConfig{})
 	require.NoError(t, err)
 	assert.Equal(t, true, resp["ok"])
 	assert.Equal(t, 3, calls)
 
 	calls = 0
-	_, err = withRetry(t.Context(), flaky, 1)(nil, ChatRequestConfig{})
+	_, err = withRetry(t.Context(), flaky, 1, nil)(nil, ChatRequestConfig{})
 	require.Error(t, err, "out of retries")
 	assert.Equal(t, 2, calls)
 
@@ -72,14 +72,14 @@ func TestWithRetry_RetriesOnlyTransientFailures(t *testing.T) {
 		calls++
 		return nil, errors.New("invalid api key")
 	}
-	_, err = withRetry(t.Context(), bad, 3)(nil, ChatRequestConfig{})
+	_, err = withRetry(t.Context(), bad, 3, nil)(nil, ChatRequestConfig{})
 	require.Error(t, err)
 	assert.Equal(t, 1, calls, "a permanent failure is not retried")
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	calls = 0
-	_, err = withRetry(ctx, flaky, 3)(nil, ChatRequestConfig{})
+	_, err = withRetry(ctx, flaky, 3, nil)(nil, ChatRequestConfig{})
 	require.Error(t, err)
 	assert.Equal(t, 1, calls, "a canceled run stops waiting")
 }

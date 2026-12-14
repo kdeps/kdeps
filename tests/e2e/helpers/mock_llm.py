@@ -31,6 +31,11 @@ message:
     a JSON body
   - "HTTPERROR <status>": that HTTP status with a JSON error body
     ("mock error <status>"), as a provider sends for a failed call
+  - "BUSYTWICE <tag>": the first two requests with that tag are busy (a 503
+    JSON body, or a stream whose first data line is a 503 error), then
+    "MOCK REPLY"
+  - "BUSYALWAYS": busy on every request, except a request for model "pybot"
+    (the busy-model fallback), which gets "PYBOT REPLY"
   - anything else: "MOCK REPLY"
 """
 import http.server as h, json, os, re, sys, threading, time
@@ -44,6 +49,11 @@ OVERFLOW = object()  # reply_for result: answer with a context-overflow error
 STREAMERROR = object()  # reply_for result: a 200 stream that carries only an error line
 
 
+BUSY = object()  # reply_for result: the model host is busy (503)
+BUSY_SEEN = {}  # BUSYTWICE tag -> requests seen
+BUSY_LOCK = threading.Lock()
+
+
 class HTTPError(int):
     """reply_for result: answer with this HTTP status and a JSON error body."""
 
@@ -55,9 +65,18 @@ def text(m):
     return c or ""
 
 
-def reply_for(msgs):
+def reply_for(msgs, model=""):
     everything = "\n".join(text(m) for m in msgs)
     last = text(msgs[-1]) if msgs else ""
+    if "BUSYALWAYS" in everything:
+        return "PYBOT REPLY" if model == "pybot" else BUSY
+    twice = re.search(r"BUSYTWICE (\w+)", everything)
+    if twice:
+        with BUSY_LOCK:
+            seen = BUSY_SEEN[twice.group(1)] = BUSY_SEEN.get(twice.group(1), 0) + 1
+        if seen <= 2:
+            return BUSY
+        return "MOCK REPLY"
     if "CLAIMNUDGE" in everything:
         # workflow nudges: claim an action with no tool call until nudged.
         if "You made no tool call" in last:
@@ -188,7 +207,7 @@ class H(h.BaseHTTPRequestHandler):
         with open(LOG, "a", encoding="utf-8") as f:
             f.write(raw.decode("utf-8") + "\n")
         body = json.loads(raw)
-        content = reply_for(body.get("messages", []))
+        content = reply_for(body.get("messages", []), body.get("model", ""))
         if content is OVERFLOW:
             b = json.dumps({"error": {"message": "This model's maximum context length is 100 tokens",
                                       "type": "invalid_request_error", "code": "context_length_exceeded"}}).encode()
@@ -205,6 +224,20 @@ class H(h.BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(b)))
             self.end_headers()
             self.wfile.write(b)
+            return
+        if content is BUSY:
+            err = json.dumps({"error": {"code": 503, "message": "mock host is busy"}}).encode()
+            if body.get("stream"):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                self.wfile.write(b": OPENROUTER PROCESSING\n\ndata: " + err + b"\n\n")
+                return
+            self.send_response(503)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(err)))
+            self.end_headers()
+            self.wfile.write(err)
             return
         if content is STREAMERROR:
             err = json.dumps({"error": {"code": 503, "message": "Provider returned error",

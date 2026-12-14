@@ -1111,6 +1111,9 @@ func (l *Loop) streamChatWithRetry(
 	var lastErr error
 	rateLimited := map[string]struct{}{}
 	accountWaited := false
+	// The retry transport retries a busy model before the first byte with
+	// the same count. Once it gives up, this loop does not retry it again.
+	callCtx, transportGaveUp := executorLLM.WithRetryBudget(ctx, attempts-1)
 	for attempt := 0; attempt < attempts; {
 		if err := l.pauseFreeModel(ctx, chatCfg.Model); err != nil {
 			return "", nil, err
@@ -1118,11 +1121,12 @@ func (l *Loop) streamChatWithRetry(
 		buf.Reset() // discard partial output from a failed attempt
 		recordModelRequest(chatCfg, attempt)
 		started := time.Now()
-		content, toolCalls, err := l.streamer.StreamChat(ctx, chatCfg, buf)
+		content, toolCalls, err := l.streamer.StreamChat(callCtx, chatCfg, buf)
 		recordModelResponse(chatCfg, content, toolCalls, err, time.Since(started))
 		if err == nil {
 			return content, toolCalls, nil
 		}
+		spent := transportGaveUp()
 		again, stop := l.onFreeModelLimit(ctx, chatCfg, err, rateLimited, &accountWaited)
 		if stop != nil {
 			return "", nil, stop
@@ -1131,10 +1135,10 @@ func (l *Loop) streamChatWithRetry(
 			continue
 		}
 		if !isTransientError(err) || overflow.Is(err) {
-			return "", nil, err
+			return l.pybotForBusyModel(ctx, chatCfg, buf, err)
 		}
 		lastErr = err
-		if attempt == attempts-1 {
+		if spent || attempt == attempts-1 {
 			break
 		}
 		l.reconnectLocalModel(ctx, chatCfg)
@@ -1146,7 +1150,34 @@ func (l *Loop) streamChatWithRetry(
 		case <-time.After(delay):
 		}
 	}
-	return "", nil, lastErr
+	return l.pybotForBusyModel(ctx, chatCfg, buf, lastErr)
+}
+
+// pybotForBusyModel lets PyBot answer the round when the model is still busy
+// after the retries and the model-busy-fallback event says so. Otherwise, or
+// when PyBot cannot answer, it returns busyErr.
+func (l *Loop) pybotForBusyModel(
+	ctx context.Context,
+	chatCfg *domain.ChatConfig,
+	buf *strings.Builder,
+	busyErr error,
+) (string, []domain.StreamedToolCall, error) {
+	fb, ok := executorLLM.PybotFallbackFor(chatCfg.Model, busyErr)
+	if !ok {
+		return "", nil, busyErr
+	}
+	pcfg, err := executorLLM.PybotFallbackConfig(ctx, chatCfg)
+	if err != nil {
+		executorLLM.PybotFallbackFailed(ctx, chatCfg.Model, err)
+		return "", nil, busyErr
+	}
+	buf.Reset()
+	content, _, err := l.streamer.StreamChat(ctx, pcfg, buf)
+	if err != nil {
+		executorLLM.PybotFallbackFailed(ctx, chatCfg.Model, err)
+		return "", nil, busyErr
+	}
+	return fb.Answered(ctx, chatCfg.Model, busyErr, content), nil, nil
 }
 
 // reconnectLocalModel attempts to restart a local model server (file/gguf
