@@ -653,7 +653,7 @@ gp_bad_input() {
         "\"package\" is not a kdeps command or a file. Did you mean kdeps bundle package?" package my-agent
     gp_expect_error "an unknown subcommand fails" "\"nosuch\" is not a kdeps llamafile command" llamafile nosuch
     gp_expect_error "an unknown help topic fails" "\"nosuch\" is not a kdeps command or a file" help nosuch
-    gp_expect_error "an extra argument is named" "kdeps doctor got the wrong number of arguments (1)" doctor extra
+    gp_expect_error "an extra argument is named" "kdeps doctor got the wrong number of arguments (2)" doctor a b
     gp_expect_error "a bad flag value is named" "--port needs a whole number, not \"abc\"" run --port abc workflow.yaml
 }
 
