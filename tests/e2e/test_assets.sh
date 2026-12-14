@@ -26,10 +26,12 @@ AS_SRV=""
 trap '[ -n "$AS_SRV" ] && kill "$AS_SRV" 2>/dev/null; rm -rf "$AS_DIR"' EXIT
 
 # as_run runs kdeps like a release binary: no source dir, its own HOME and store.
+# USERPROFILE too: on Windows the home folder comes from it, not from HOME, so
+# without it kdeps reads a registry that an earlier scenario left there.
 as_run() {
     local home="$1"
     shift
-    HOME="$home" KDEPS_ASSETS_SRC='' KDEPS_ASSETS_DIR="$home/store" "$@" 2>&1 </dev/null
+    HOME="$home" USERPROFILE="$home" KDEPS_ASSETS_SRC='' KDEPS_ASSETS_DIR="$home/store" "$@" 2>&1 </dev/null
 }
 
 # A workflow with pinned package versions: --show-dockerfile then makes no
