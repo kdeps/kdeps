@@ -26,6 +26,7 @@ import (
 	"github.com/spf13/cobra"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 const (
@@ -214,6 +215,6 @@ func runPlanCmd(cmd *cobra.Command, inputPath string, flags *RunFlags) error {
 	if planErr := planWorkflow(cmd.OutOrStdout(), workflowPath, flags); planErr != nil {
 		return planErr
 	}
-	fmt.Fprintf(cmd.OutOrStdout(), "Next: kdeps run %s without --plan starts it\n", inputPath)
+	fmt.Fprintln(cmd.OutOrStdout(), notices.Text("run.plan_next", "path", inputPath))
 	return nil
 }

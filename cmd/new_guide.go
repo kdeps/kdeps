@@ -27,6 +27,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
@@ -167,15 +168,15 @@ func printCreated(w io.Writer, dir, kind string) {
 	fmt.Fprintln(w, "  "+agentGuideFile)
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Next steps:")
+	key := "new.next.workflow"
 	switch kind {
 	case kindAgency:
-		fmt.Fprintf(w, "  cd %s\n", dir)
-		fmt.Fprintln(w, "  kdeps run agency.yaml")
+		key = "new.next.agency"
 	case kindComponent:
-		fmt.Fprintf(w, "  kdeps validate %s\n", dir)
-	default:
-		fmt.Fprintf(w, "  cd %s\n", dir)
-		fmt.Fprintln(w, "  kdeps run --dev")
+		key = "new.next.component"
+	}
+	for _, line := range strings.Split(notices.Text(key, "dir", dir), "\n") {
+		fmt.Fprintln(w, "  "+line)
 	}
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Build on it with a coding agent (Claude Code, Cursor, Codex, ...):")

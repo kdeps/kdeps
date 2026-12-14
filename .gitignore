@@ -225,6 +225,7 @@ pkg/**/**/*.txt
 pkg/**/**/*.yaml
 # Embedded maps are source.
 !pkg/executor/llm/model_errors.yaml
+!pkg/notices/notices.yaml
 pkg/**/**/*.cover
 pkg/**/**/*.cov
 *.cov

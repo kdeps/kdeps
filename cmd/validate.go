@@ -30,6 +30,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
@@ -241,7 +242,7 @@ func printValidateNext(manifestPath, flags string) {
 			}
 		}
 	}
-	fmt.Fprintf(os.Stdout, "Next: kdeps run%s%s\n", arg, flags)
+	fmt.Fprintln(os.Stdout, notices.Text("validate.next", "arg", arg, "flags", flags))
 }
 
 // printWarnings prints non-fatal analysis issues, each on its own line.

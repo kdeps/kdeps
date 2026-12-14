@@ -34,6 +34,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
@@ -207,13 +208,12 @@ func warmupLlamafiles(workflow *domain.Workflow) {
 		}
 		if err := warmLocalModelFunc(processRoot(), model); err != nil {
 			fmt.Fprintf(os.Stdout, "  - %s did not start: %v. The first chat request tries again.\n", model, err)
-			fmt.Fprintln(os.Stdout, "    "+doctorHint)
+			fmt.Fprintln(os.Stdout, "    "+notices.Text("run.doctor_hint"))
 			continue
 		}
 		fmt.Fprintf(os.Stdout, "  %s is running\n", model)
 		if model == pybotModel {
-			fmt.Fprintln(os.Stdout,
-				"    PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2")
+			fmt.Fprintln(os.Stdout, "    "+notices.Text("run.pybot_hint"))
 		}
 	}
 }
@@ -333,13 +333,12 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 
 // parseAgencyStep parses the agency file and prints step [1/3] progress.
 
-// doctorHint is the line a failed start of kdeps run ends with.
-const doctorHint = "To check this computer and get a fix command for each problem, run: kdeps doctor"
-
 // doctorHintError is a start-up error of kdeps run that points to kdeps doctor.
 type doctorHintError struct{ err error }
 
-func (e *doctorHintError) Error() string { return e.err.Error() + "\n\n" + doctorHint }
+func (e *doctorHintError) Error() string {
+	return e.err.Error() + "\n\n" + notices.Text("run.doctor_hint")
+}
 
 func (e *doctorHintError) Unwrap() error { return e.err }
 

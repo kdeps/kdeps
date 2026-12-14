@@ -1,0 +1,39 @@
+# User-facing notices: next steps, hints and turn notices that kdeps prints.
+#
+# Code reads a text with notices.Text(key, name, value, ...). In a text,
+# {name} is replaced with the value given for name. Every command a text
+# names must exist: cmd/printed_commands_internal_test.go resolves the
+# printed lines against the CLI. Keep the texts ASCII.
+#
+# Edit a text here, not in Go: a test fails when a Go file has a copy of
+# one of these texts.
+
+# kdeps new: the next steps after a project is created ({dir} is its folder).
+new.next.workflow: |-
+  cd {dir}
+  kdeps run --dev
+new.next.agency: |-
+  cd {dir}
+  kdeps run agency.yaml
+new.next.component: "kdeps validate {dir}"
+
+# kdeps model: the next step after a change ({arg} is " <dir>" or empty),
+# and after a --plan run ({model} is the model id).
+model.next: "Next: kdeps validate{arg}, then kdeps run{arg} --dev"
+model.plan_next: "Next: kdeps model {model} without --plan makes the change"
+
+# kdeps validate: the command that runs what was validated.
+validate.next: "Next: kdeps run{arg}{flags}"
+
+# kdeps run --plan.
+run.plan_next: "Next: kdeps run {path} without --plan starts it"
+
+# kdeps run: hints after a model start.
+run.pybot_hint: "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2"
+run.doctor_hint: "To check this computer and get a fix command for each problem, run: kdeps doctor"
+
+# Agent loop (chat with loop:): a turn that ends with no usable answer.
+agent.silent_turn: "The model ended the turn without answering or calling a tool - its response was reasoning only. Try rephrasing, or switch models with: kdeps model <name>"
+agent.stuck_loop: "The model repeated the same {tool} tool call {count} times without making progress - ending the turn. The tool was likely blocked or kept failing. Try rephrasing, or switch models with: kdeps model <name>"
+agent.budget_exhausted: "Tool budget of {rounds} rounds exhausted before the task finished. Partial work may be in place."
+agent.budget_raise: "To raise the budget, set maxRounds: {suggested} in the chat's loop: block."
