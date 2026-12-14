@@ -141,7 +141,7 @@ const term = [
   { cls: '', html: '&nbsp;' },
   { cls: 'dim', html: '1 passed, 0 failed' },
   { cls: '', html: '<span class="p">$</span><span class="c">kdeps run .</span>' },
-  { cls: 'dim', html: '✓ Server ready!' },
+  { cls: 'dim', html: 'Server ready!' },
   { cls: 'dim', html: 'Try it: curl -X POST http://localhost:16395/api/v1/chat' },
   { cls: '', html: '<span class="p">$</span>' },
 ]

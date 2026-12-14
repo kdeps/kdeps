@@ -32,7 +32,7 @@ import (
 
 func printSingleRunOutput(output interface{}) {
 	kdeps_debug.Log("enter: printSingleRunOutput")
-	fmt.Fprintln(os.Stdout, "\n✓ Execution complete!")
+	fmt.Fprintln(os.Stdout, "\nExecution complete!")
 	fmt.Fprintln(os.Stdout, "\nOutput:")
 	fmt.Fprintln(os.Stdout, formatRunOutput(output))
 }

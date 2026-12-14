@@ -65,6 +65,6 @@ func SetupEnvironment(ctx context.Context, workflow *domain.Workflow) error {
 		return fmt.Errorf("failed to setup Python environment: %w", err)
 	}
 
-	fmt.Fprintf(os.Stdout, "  ✓ Python venv: %s\n", venvPath)
+	fmt.Fprintf(os.Stdout, "  Python venv: %s\n", venvPath)
 	return nil
 }

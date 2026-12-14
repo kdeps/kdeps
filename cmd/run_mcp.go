@@ -82,7 +82,7 @@ func serveRoutesOnStdio(
 		return llmErr
 	}
 	eng := setupEngine(workflow, debugMode)
-	fmt.Fprintf(os.Stderr, "  ✓ %s on stdin and stdout: one %s per POST route\n", label, noun)
+	fmt.Fprintf(os.Stderr, "  %s on stdin and stdout: one %s per POST route\n", label, noun)
 	return serve(processParent(cmd.Context()), workflow, &RequestContextAdapter{Engine: eng}, os.Stdin, mcpOut)
 }
 

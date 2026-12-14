@@ -121,7 +121,7 @@ When you configure `apiServer`, kdeps needs an API auth token before it starts. 
 kdeps run workflow.yaml
 #   API auth token (blank to auto-generate):
 #   Generated token: 3f9c...
-#   ✓ Saved api_auth_token to ~/.kdeps/config.yaml
+#   Saved api_auth_token to ~/.kdeps/config.yaml
 ```
 
 Leave the answer blank to generate a token. kdeps saves it as `api_auth_token` in `~/.kdeps/config.yaml`. Without a terminal (CI, a container), set `KDEPS_API_AUTH_TOKEN` instead. Never put the token in `workflow.yaml`. See [Security reference](/reference/security).

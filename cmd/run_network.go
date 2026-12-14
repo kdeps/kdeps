@@ -97,7 +97,7 @@ func FindAvailablePort(host string, port int) (int, error) {
 			if offset > 0 {
 				fmt.Fprintf(
 					os.Stdout,
-					"  ⚠ Port %d in use, using port %d instead\n",
+					"  Warning: port %d in use, using port %d instead\n",
 					port,
 					candidate,
 				)

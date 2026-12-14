@@ -90,7 +90,7 @@ func printResources(w io.Writer, workflow *domain.Workflow) {
 			if idx := strings.IndexByte(desc, '\n'); idx >= 0 {
 				desc = strings.TrimSpace(desc[:idx])
 			}
-			fmt.Fprintf(w, "  %-24s v%s — %s\n", name, ver, desc)
+			fmt.Fprintf(w, "  %-24s v%s - %s\n", name, ver, desc)
 		}
 	}
 	fmt.Fprintln(w, "")

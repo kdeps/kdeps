@@ -43,8 +43,8 @@ type signalServeConfig struct {
 }
 
 func printGracefulShutdownMessage(sig os.Signal, stoppedLabel string) {
-	fmt.Fprintf(os.Stdout, "\n\n🛑 Received signal %v, shutting down gracefully...\n", sig)
-	fmt.Fprintf(os.Stdout, "✓ %s stopped\n", stoppedLabel)
+	fmt.Fprintf(os.Stdout, "\n\nReceived signal %v, shutting down gracefully...\n", sig)
+	fmt.Fprintf(os.Stdout, "%s stopped\n", stoppedLabel)
 }
 
 func httpServerSignalServeConfig(

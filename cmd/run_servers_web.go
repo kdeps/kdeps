@@ -58,7 +58,7 @@ func StartWebServer(workflow *domain.Workflow, workflowPath string, _ bool) erro
 		return fmt.Errorf("web server cannot start: %w", err)
 	}
 
-	fmt.Fprintf(os.Stdout, "  ✓ Starting web server on %s\n", addr)
+	fmt.Fprintf(os.Stdout, "  Starting web server on %s\n", addr)
 	fmt.Fprintln(os.Stdout, "\nRoutes:")
 	for _, route := range serverConfig.Routes {
 		fmt.Fprintf(os.Stdout, "  %s %s -> %s\n", route.ServerType, route.Path, route.PublicPath)
@@ -66,7 +66,7 @@ func StartWebServer(workflow *domain.Workflow, workflowPath string, _ bool) erro
 			fmt.Fprintf(os.Stdout, "    (proxying to port %d)\n", route.AppPort)
 		}
 	}
-	fmt.Fprintln(os.Stdout, "\n✓ Server ready!")
+	fmt.Fprintln(os.Stdout, "\nServer ready!")
 
 	// Create web server with pretty logging
 	logger := logging.NewLogger(false)

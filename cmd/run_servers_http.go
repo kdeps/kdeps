@@ -45,9 +45,9 @@ func startHTTPServerWithEngine(
 		return fmt.Errorf("API server cannot start: %w", err)
 	}
 
-	fmt.Fprintf(progressOut(), "  ✓ Starting HTTP server on %s\n", addr)
+	fmt.Fprintf(progressOut(), "  Starting HTTP server on %s\n", addr)
 	printRoutesTo(progressOut(), workflow.Settings.APIServer)
-	fmt.Fprintln(progressOut(), "\n✓ Server ready!")
+	fmt.Fprintln(progressOut(), "\nServer ready!")
 	if os.Getenv(scaleDirectEnv) == "" { // a worker or a pod: the front or the cluster owns the address
 		printTryIt(workflow, addr)
 	}
@@ -118,8 +118,8 @@ func startBothServersWithEngine(
 	if err != nil {
 		return fmt.Errorf("server cannot start: %w", err)
 	}
-	fmt.Fprintf(progressOut(), "  ✓ Starting server on %s (API + Web)\n", addr)
-	fmt.Fprintln(progressOut(), "\n✓ Server ready!")
+	fmt.Fprintf(progressOut(), "  Starting server on %s (API + Web)\n", addr)
+	fmt.Fprintln(progressOut(), "\nServer ready!")
 	if os.Getenv(scaleDirectEnv) == "" {
 		printTryIt(workflow, addr)
 	}
@@ -155,9 +155,9 @@ func startSplitServers(
 		return fmt.Errorf("server cannot start: %w", err)
 	}
 
-	fmt.Fprintf(progressOut(), "  ✓ Starting API server on %s and web server on port %d\n",
+	fmt.Fprintf(progressOut(), "  Starting API server on %s and web server on port %d\n",
 		apiAddr, workflow.Settings.GetWebPortNum())
-	fmt.Fprintln(progressOut(), "\n✓ Server ready!")
+	fmt.Fprintln(progressOut(), "\nServer ready!")
 	if os.Getenv(scaleDirectEnv) == "" {
 		printTryIt(workflow, apiAddr)
 	}

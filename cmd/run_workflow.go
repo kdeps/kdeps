@@ -75,11 +75,11 @@ func parseWorkflowStep(workflowPath string) (*domain.Workflow, error) {
 	}
 	fmt.Fprintf(
 		progressOut(),
-		"  ✓ Loaded: %s v%s\n",
+		"  Loaded: %s v%s\n",
 		workflow.Metadata.Name,
 		workflow.Metadata.Version,
 	)
-	fmt.Fprintf(progressOut(), "  ✓ Resources: %d\n", len(workflow.Resources))
+	fmt.Fprintf(progressOut(), "  Resources: %d\n", len(workflow.Resources))
 	return workflow, nil
 }
 
@@ -89,14 +89,14 @@ func validateWorkflowStep(workflow *domain.Workflow) error {
 	fmt.Fprintln(progressOut(), "\n[2/5] Validating workflow...")
 	// Warn first: an ignored key often explains a validation error.
 	for _, w := range validator.Deprecations(workflow) {
-		fmt.Fprintf(progressOut(), "  ⚠ %s\n", warningText(w))
+		fmt.Fprintf(progressOut(), "  Warning: %s\n", warningText(w))
 	}
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
 		return fmt.Errorf("workflow validation failed: %w", validateErr)
 	}
-	fmt.Fprintln(progressOut(), "  ✓ Schema valid")
-	fmt.Fprintln(progressOut(), "  ✓ Dependencies resolved")
-	fmt.Fprintf(progressOut(), "  ✓ Target: %s\n", workflow.Metadata.TargetActionID)
+	fmt.Fprintln(progressOut(), "  Schema valid")
+	fmt.Fprintln(progressOut(), "  Dependencies resolved")
+	fmt.Fprintf(progressOut(), "  Target: %s\n", workflow.Metadata.TargetActionID)
 	return nil
 }
 
@@ -110,19 +110,19 @@ func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error 
 	if workflow.Settings.AgentSettings.PythonVersion != "" {
 		fmt.Fprintf(
 			os.Stdout,
-			"  ✓ Python: %s (uv)\n",
+			"  Python: %s (uv)\n",
 			workflow.Settings.AgentSettings.PythonVersion,
 		)
 		if len(workflow.Settings.AgentSettings.PythonPackages) > 0 {
 			fmt.Fprintf(
 				os.Stdout,
-				"  ✓ Packages: %d\n",
+				"  Packages: %d\n",
 				len(workflow.Settings.AgentSettings.PythonPackages),
 			)
 		}
 		return nil
 	}
-	fmt.Fprintln(os.Stdout, "  ✓ No Python packages required")
+	fmt.Fprintln(os.Stdout, "  No Python packages required")
 	return nil
 }
 
@@ -136,13 +136,13 @@ func ensureLLMBackendStep(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: ensureLLMBackendStep")
 	fmt.Fprintln(os.Stdout, "\n[4/5] Checking LLM backend...")
 	if !domain.HasChatResources(workflow) {
-		fmt.Fprintln(os.Stdout, "  ✓ No local LLM backend required")
+		fmt.Fprintln(os.Stdout, "  No local LLM backend required")
 		return nil
 	}
 	if u := llm.OverrideURL(); u != "" {
 		fmt.Fprintf(
 			os.Stdout,
-			"  ✓ Every chat call goes to %s (%s); no local model is started\n",
+			"  Every chat call goes to %s (%s); no local model is started\n",
 			u,
 			llm.OverrideURLEnv,
 		)
@@ -155,7 +155,7 @@ func ensureLLMBackendStep(workflow *domain.Workflow) error {
 		warmupLlamafiles(workflow)
 		return nil
 	}
-	fmt.Fprintln(os.Stdout, "  ✓ No local LLM backend required")
+	fmt.Fprintln(os.Stdout, "  No local LLM backend required")
 	return nil
 }
 
@@ -201,16 +201,16 @@ var warmLocalModelFunc = llm.WarmModel
 func warmupLlamafiles(workflow *domain.Workflow) {
 	for _, model := range fileBackendModels(workflow) {
 		if localModelAlreadyCached(agentBackendFile, model) {
-			fmt.Fprintf(os.Stdout, "  • Starting %s...\n", model)
+			fmt.Fprintf(os.Stdout, "  - Starting %s...\n", model)
 		} else {
-			fmt.Fprintf(os.Stdout, "  • Starting %s (the first start downloads it)...\n", model)
+			fmt.Fprintf(os.Stdout, "  - Starting %s (the first start downloads it)...\n", model)
 		}
 		if err := warmLocalModelFunc(processRoot(), model); err != nil {
-			fmt.Fprintf(os.Stdout, "  • %s did not start: %v. The first chat request tries again.\n", model, err)
+			fmt.Fprintf(os.Stdout, "  - %s did not start: %v. The first chat request tries again.\n", model, err)
 			fmt.Fprintln(os.Stdout, "    "+doctorHint)
 			continue
 		}
-		fmt.Fprintf(os.Stdout, "  ✓ %s is running\n", model)
+		fmt.Fprintf(os.Stdout, "  %s is running\n", model)
 		if model == pybotModel {
 			fmt.Fprintln(os.Stdout,
 				"    PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2")

@@ -87,8 +87,8 @@ func startListenRunner(eng *executor.Engine, workflow *domain.Workflow, workflow
 	notifySignalsFunc(sigChan, syscall.SIGINT, syscall.SIGTERM)
 	opts := listenOptions(eng, workflow, workflowPath, debugMode)
 	opts.Ready = func() {
-		fmt.Fprintf(os.Stdout, "  ✓ Listening: %d listener(s)\n", len(specs))
-		fmt.Fprintln(os.Stdout, "\n✓ Ready! Each event starts one run...")
+		fmt.Fprintf(os.Stdout, "  Listening: %d listener(s)\n", len(specs))
+		fmt.Fprintln(os.Stdout, "\nReady! Each event starts one run...")
 	}
 	errChan := make(chan error, 1)
 	run := listenRunFunc // read once: the run outlives this function after a second signal
@@ -107,11 +107,11 @@ func startListenRunner(eng *executor.Engine, workflow *domain.Workflow, workflow
 // awaitDrain waits for the listeners to finish their events, or for a second
 // signal.
 func awaitDrain(done <-chan error, sigChan <-chan os.Signal, drain time.Duration) {
-	fmt.Fprintf(os.Stdout, "\n✓ Listeners stopped. Finishing the events in progress (max %s)...\n", drain)
+	fmt.Fprintf(os.Stdout, "\nListeners stopped. Finishing the events in progress (max %s)...\n", drain)
 	select {
 	case <-done:
 	case <-sigChan:
-		fmt.Fprintln(os.Stdout, "✓ Second signal: stopping now")
+		fmt.Fprintln(os.Stdout, "Second signal: stopping now")
 	}
 }
 

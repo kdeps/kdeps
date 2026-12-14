@@ -39,8 +39,8 @@ func parseAgencyStep(agencyPath string) (*domain.Agency, []string, *yaml.Parser,
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to parse agency: %w", err)
 	}
-	fmt.Fprintf(os.Stdout, "  ✓ Loaded: %s v%s\n", agency.Metadata.Name, agency.Metadata.Version)
-	fmt.Fprintf(os.Stdout, "  ✓ Agents: %d\n", len(agentPaths))
+	fmt.Fprintf(os.Stdout, "  Loaded: %s v%s\n", agency.Metadata.Name, agency.Metadata.Version)
+	fmt.Fprintf(os.Stdout, "  Agents: %d\n", len(agentPaths))
 	return agency, agentPaths, yamlParser, nil
 }
 
@@ -61,7 +61,7 @@ func printAgencyAgentIndex(
 		if name == agency.Metadata.TargetAgentID {
 			marker = " (entry point)"
 		}
-		fmt.Fprintf(os.Stdout, "  ✓ %s → %s%s\n", name, rel, marker)
+		fmt.Fprintf(os.Stdout, "  %s -> %s%s\n", name, rel, marker)
 	}
 }
 
@@ -163,7 +163,7 @@ func executeAgencyEntryPoint(
 	if err != nil {
 		return fmt.Errorf("failed to parse entry-point workflow: %w", err)
 	}
-	fmt.Fprintf(os.Stdout, "  ✓ Agent: %s v%s\n", workflow.Metadata.Name, workflow.Metadata.Version)
+	fmt.Fprintf(os.Stdout, "  Agent: %s v%s\n", workflow.Metadata.Name, workflow.Metadata.Version)
 	loadAgentProfile(workflow.Metadata.Name)
 	if portErr := applyPortFlag(workflow, flags.Port); portErr != nil {
 		return portErr

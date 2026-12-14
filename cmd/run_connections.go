@@ -209,7 +209,7 @@ func resolveConnections(cfg *config.Config, refs []connRef) []connRef {
 		}
 		if config.ConnectionInEnv(r.kind, r.name) {
 			fmt.Fprintf(progressOut(),
-				"  ✓ %s connection %q detected in environment — using it, not saving to config.yaml\n",
+				"  %s connection %q detected in environment - using it, not saving to config.yaml\n",
 				r.kind, r.name)
 		}
 	}
@@ -225,7 +225,7 @@ func resolveLLMKeys(cfg *config.Config, backends []string) []string {
 		switch src, envVar := config.LLMKeySource(cfg, b); src {
 		case config.SourceEnv:
 			fmt.Fprintf(progressOut(),
-				"  ✓ %s API key detected in environment (%s) — using it, not saving to config.yaml\n",
+				"  %s API key detected in environment (%s) - using it, not saving to config.yaml\n",
 				b, envVar)
 		case config.SourceMissing:
 			missing = append(missing, b)
@@ -245,7 +245,7 @@ func resolveAPIToken(cfg *config.Config, needsToken bool) bool {
 	switch config.APITokenSource(cfg) {
 	case config.SourceEnv:
 		fmt.Fprintln(progressOut(),
-			"  ✓ api auth token detected in environment (KDEPS_API_AUTH_TOKEN) — using it, not saving to config.yaml")
+			"  api auth token detected in environment (KDEPS_API_AUTH_TOKEN) - using it, not saving to config.yaml")
 		return false
 	case config.SourceMissing:
 		return true

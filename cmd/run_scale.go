@@ -287,9 +287,9 @@ func (f *scaleFront) serve(ctx context.Context) error {
 	if len(names) > 0 {
 		where = " on " + strings.Join(names, ", ")
 	}
-	fmt.Fprintf(os.Stdout, "  ✓ Scale to zero%s: the workflow stops after %s with no request\n", where, f.idle)
-	fmt.Fprintln(os.Stdout, "  ✓ The next request or schedule tick after that starts it again")
-	fmt.Fprintln(os.Stdout, "\n✓ Server ready!")
+	fmt.Fprintf(os.Stdout, "  Scale to zero%s: the workflow stops after %s with no request\n", where, f.idle)
+	fmt.Fprintln(os.Stdout, "  The next request or schedule tick after that starts it again")
+	fmt.Fprintln(os.Stdout, "\nServer ready!")
 	if len(lns) > 0 {
 		printTryIt(f.workflow, lns[0].Addr().String())
 	}
@@ -421,7 +421,7 @@ func (f *scaleFront) boot(w *scaleWorker) {
 	}
 	env = workerEnv(os.Environ(), env...)
 	start := time.Now()
-	fmt.Fprintln(os.Stdout, "  ✓ Starting the workflow")
+	fmt.Fprintln(os.Stdout, "  Starting the workflow")
 	// os.StartProcess, not os/exec: on Windows os/exec wants a file
 	// extension, and the kdeps binary can have none. The front stops the
 	// worker itself (stopWorker), so it needs no command context.
@@ -464,7 +464,7 @@ func (f *scaleFront) boot(w *scaleWorker) {
 		w.proxies = append(w.proxies, proxy)
 	}
 	f.started.Store(true)
-	fmt.Fprintf(os.Stdout, "  ✓ The workflow started in %s\n", time.Since(start).Round(time.Millisecond))
+	fmt.Fprintf(os.Stdout, "  The workflow started in %s\n", time.Since(start).Round(time.Millisecond))
 	close(w.ready)
 }
 
@@ -552,7 +552,7 @@ func (f *scaleFront) reap(now time.Time) {
 	}
 	f.worker = nil
 	f.mu.Unlock()
-	fmt.Fprintf(os.Stdout, "  ✓ No request for %s: stopping the workflow (the model server stays up)\n", f.idle)
+	fmt.Fprintf(os.Stdout, "  No request for %s: stopping the workflow (the model server stays up)\n", f.idle)
 	f.waitWorker(w, f.stopGrace, true)
 	// The worker's lease ended with it: the front keeps the model up now.
 	llm.LeaseKeptServers(f.ctx, f.models)
