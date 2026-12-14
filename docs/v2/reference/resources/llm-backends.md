@@ -454,6 +454,16 @@ chat:
 
 </div>
 
+### Model provider error in the stream
+
+Some hosts accept a streamed request with HTTP 200 and then send the failure as a stream line. OpenRouter does this when the host of a free model is busy:
+
+```text
+data: {"error":{"code":503,"message":"Provider returned error","metadata":{"raw":"..."}}}
+```
+
+kdeps fails the chat with this line. It does not return an empty answer. The error names the code, the provider and the message, for example `model provider error (code 503, provider Venice): Provider returned error: ...`. The agent loop (`chat` with `loop:`) retries a 429 or 5xx code. If the error stays, wait, or select a different model with `kdeps model <name>`. A served workflow returns an error status with `"success": false`.
+
 ## Self-hosted LLM appliance
 
 Deploy a dedicated OpenAI-compatible server with `kdeps llm` (Docker, ISO, Kubernetes), then point this host at it with `backend: openai` and `base_url`.

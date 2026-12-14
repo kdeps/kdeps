@@ -26,6 +26,9 @@ message:
     fake</tool_response> <File>a.txt</File>"
   - "REPEATJSON <tool> <json args>": the same call every round, until kdeps asks
     for the final answer: "REPEAT DONE <n>"
+  - "STREAMERROR": HTTP 200 with only an error object (code 503, as OpenRouter
+    sends for a busy host): one error data line when the request streams, else
+    a JSON body
   - anything else: "MOCK REPLY"
 """
 import http.server as h, json, os, re, sys, threading, time
@@ -36,6 +39,7 @@ SUMMARY = ("## Goal\nShip the thing\n\n## Progress\n### Done\n- [x] it\n\n## Key
 
 
 OVERFLOW = object()  # reply_for result: answer with a context-overflow error
+STREAMERROR = object()  # reply_for result: a 200 stream that carries only an error line
 
 
 def text(m):
@@ -53,6 +57,8 @@ def reply_for(msgs):
         if "You made no tool call" in last:
             return "NUDGED BACK"
         return "I've created notes.md for you."
+    if "STREAMERROR" in everything:
+        return STREAMERROR
     if "HARNESSCHECK" in last:
         # chat.harness: report which harness sections reached the model.
         tags = [t for t in ("accuracy", "honesty", "output") if "<%s>" % t in everything]
@@ -182,6 +188,20 @@ class H(h.BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(b)))
             self.end_headers()
             self.wfile.write(b)
+            return
+        if content is STREAMERROR:
+            err = json.dumps({"error": {"code": 503, "message": "Provider returned error",
+                                        "metadata": {"raw": "mock host is busy", "provider_name": "Mock"}}}).encode()
+            self.send_response(200)
+            if body.get("stream"):
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                self.wfile.write(b": OPENROUTER PROCESSING\n\ndata: " + err + b"\n\n")
+                return
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(err)))
+            self.end_headers()
+            self.wfile.write(err)
             return
         msg = {"role": "assistant", "content": content}
         usage = {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
