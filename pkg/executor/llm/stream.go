@@ -1545,7 +1545,9 @@ func generateAccounted(
 	if err != nil {
 		addLive(&liveInputs, -liveIn)
 		addLive(&liveOutputs, -streamedOut)
-		return nil, err
+		// The provider status and the model travel with the error, so a
+		// served API can answer with them.
+		return nil, asModelError(err, cfg.Backend, cfg.Model)
 	}
 	recIn, recOut := recordTokenUsage(resp)
 	if cfg.TurnMeter && recIn > liveIn {

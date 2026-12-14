@@ -116,7 +116,8 @@ func (e *Executor) executeChat(
 	call := compactOnOverflow(raw, promptStr)
 	recordWorkflowRequest(resolvedConfig, backendName, modelStr, messages, allTools)
 	started := time.Now()
-	response := e.callWithFallback(ctx.Ctx, call, fallbackRoutes, resolvedConfig, messages, requestConfig, timeout)
+	response, callErr := e.callWithFallback(
+		ctx.Ctx, call, fallbackRoutes, resolvedConfig, messages, requestConfig, timeout)
 	recordWorkflowResponse(backendName, modelStr, response, nil, time.Since(started))
 
 	// Run the tool dispatch loop when tools are present AND the executor can handle them.
@@ -140,7 +141,7 @@ func (e *Executor) executeChat(
 		}
 	}
 
-	result, err := e.formatExecuteResult(response, resolvedConfig, maxOutputBytes)
+	result, err := e.formatExecuteResult(response, resolvedConfig, maxOutputBytes, callErr)
 	if err == nil {
 		logWorkflowRun(ctx, resolvedConfig, promptStr, result)
 	}

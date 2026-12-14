@@ -755,7 +755,7 @@ func TestFormatExecuteResult_JSONParseFallbackContent(t *testing.T) {
 	e := NewExecutor("")
 	out, err := e.formatExecuteResult(map[string]interface{}{
 		"message": map[string]interface{}{"content": "not-json"},
-	}, &domain.ChatConfig{JSONResponse: true}, 0)
+	}, &domain.ChatConfig{JSONResponse: true}, 0, nil)
 	require.NoError(t, err)
 	m := out.(map[string]interface{})
 	assert.Contains(t, m, "error")
@@ -763,7 +763,7 @@ func TestFormatExecuteResult_JSONParseFallbackContent(t *testing.T) {
 
 func TestFormatExecuteResult_JSONParseHardFail(t *testing.T) {
 	e := NewExecutor("")
-	_, err := e.formatExecuteResult(map[string]interface{}{"raw": true}, &domain.ChatConfig{JSONResponse: true}, 0)
+	_, err := e.formatExecuteResult(map[string]interface{}{"raw": true}, &domain.ChatConfig{JSONResponse: true}, 0, nil)
 	require.Error(t, err)
 }
 

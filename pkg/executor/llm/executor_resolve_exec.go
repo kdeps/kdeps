@@ -165,13 +165,31 @@ func (e *Executor) callWithFallback(
 	messages []map[string]any,
 	requestConfig ChatRequestConfig,
 	timeout time.Duration,
-) map[string]any {
+) (map[string]any, error) {
 	response, err := call(messages, requestConfig)
 	if err != nil {
 		response = map[string]any{fieldError: err.Error()}
 	}
-	response, _ = e.retryFallbackRoutes(ctx, fallbackRoutes, cfg, messages, requestConfig, response, timeout)
-	return response
+	if len(fallbackRoutes) > 1 {
+		var fbErr error
+		response, fbErr = e.retryFallbackRoutes(ctx, fallbackRoutes, cfg, messages, requestConfig, response, timeout)
+		if _, failed := response[fieldError]; failed && fbErr != nil {
+			err = fbErr
+		}
+	}
+	// The error of the call whose {error: ...} the response holds, so the
+	// resource fails with the typed error (provider status) and not text only.
+	return response, err
+}
+
+// llmCallFailed fails a resource whose model call returned {error: errMsg}.
+// It wraps cause when cause produced that text, so the provider status of a
+// model failure reaches the served API.
+func llmCallFailed(errMsg string, cause error) error {
+	if cause != nil && cause.Error() == errMsg {
+		return fmt.Errorf("LLM call failed: %w", cause)
+	}
+	return fmt.Errorf("LLM call failed: %s", errMsg)
 }
 
 // formatExecuteResult applies output caps and optional JSON response parsing.
@@ -179,6 +197,7 @@ func (e *Executor) formatExecuteResult(
 	response map[string]any,
 	config *domain.ChatConfig,
 	maxOutputBytes int64,
+	cause error,
 ) (any, error) {
 	// callBackendWithFallback turns a failed call (HTTP error, CORS, timeout,
 	// no usable message) into {error: ...}. Returning that object as a
@@ -186,7 +205,7 @@ func (e *Executor) formatExecuteResult(
 	// to <nil> with a cryptic message. Fail the resource with the real cause.
 	if errMsg, ok := response[fieldError].(string); ok && errMsg != "" {
 		if _, hasMsg := response[jsonFieldMessage]; !hasMsg {
-			return nil, fmt.Errorf("LLM call failed: %s", errMsg)
+			return nil, llmCallFailed(errMsg, cause)
 		}
 	}
 

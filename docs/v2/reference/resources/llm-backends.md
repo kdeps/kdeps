@@ -462,7 +462,41 @@ Some hosts accept a streamed request with HTTP 200 and then send the failure as 
 data: {"error":{"code":503,"message":"Provider returned error","metadata":{"raw":"..."}}}
 ```
 
-kdeps fails the chat with this line. It does not return an empty answer. The error names the code, the provider and the message, for example `model provider error (code 503, provider Venice): Provider returned error: ...`. The agent loop (`chat` with `loop:`) retries a 429 or 5xx code. If the error stays, wait, or select a different model with `kdeps model <name>`. A served workflow returns an error status with `"success": false`.
+kdeps fails the chat with this line. It does not return an empty answer. The error names the code, the provider and the message, for example `model provider error (code 503, provider Venice): Provider returned error: ...`. The agent loop (`chat` with `loop:`) retries a 429 or 5xx code. If the error stays, wait, or select a different model with `kdeps model <name>`. A non-streamed answer of HTTP 200 whose body is only an error object fails the same way.
+
+### Served API: model errors
+
+When the model call fails, a served workflow does not answer `500 Internal server error`. It answers with the status, the code and a next step below, and `error.details` names the provider status, the model and the backend:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "MODEL_UNAVAILABLE",
+    "message": "Model x/y:free failed (provider status 503): provider Venice: Provider returned error: upstream is busy. The model host is busy or down. Retry later, or pick another model with: kdeps model OTHER_MODEL_ID",
+    "details": {
+      "providerStatus": 503,
+      "model": "x/y:free",
+      "backend": "openrouter",
+      "nextStep": "The model host is busy or down. Retry later, or pick another model with: kdeps model OTHER_MODEL_ID"
+    }
+  }
+}
+```
+
+| Provider status | Served status | `error.code` |
+|---|---|---|
+| 429 | 503 | `MODEL_RATE_LIMITED` |
+| 500, 502, 503, 504, 520-524, 529 | 503 | `MODEL_UNAVAILABLE` |
+| 401, 403 | 502 | `MODEL_AUTH_FAILED` |
+| 402 | 502 | `MODEL_QUOTA_EXCEEDED` |
+| 404 | 502 | `MODEL_NOT_FOUND` |
+| 400, 413, 422 | 502 | `MODEL_REQUEST_REJECTED` |
+| host not reachable | 503 | `MODEL_UNREACHABLE` |
+| time limit reached | 504 | `MODEL_TIMEOUT` |
+| any other | 502 | `MODEL_ERROR` |
+
+`error.message` keeps at most 300 characters of the provider message and removes values that look like keys or tokens. The map is `pkg/executor/llm/model_errors.yaml`.
 
 ## Self-hosted LLM appliance
 

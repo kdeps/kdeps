@@ -1,0 +1,49 @@
+# How a served API answers when a model call fails.
+#
+# A rule matches the provider's HTTP status, or the status code a provider
+# sends inside a stream. The first rule that lists the status wins. "status"
+# is what the served API returns, "code" goes to error.code, and "next_step"
+# is the one thing the caller can do. In next_step, {model} is the model id,
+# {backend} the backend and {key_env} the API key variable of the backend.
+rules:
+  - provider_status: [429]
+    status: 503
+    code: MODEL_RATE_LIMITED
+    next_step: "Wait a minute and retry, or pick another model with: kdeps model OTHER_MODEL_ID"
+  - provider_status: [500, 502, 503, 504, 520, 521, 522, 523, 524, 529]
+    status: 503
+    code: MODEL_UNAVAILABLE
+    next_step: "The model host is busy or down. Retry later, or pick another model with: kdeps model OTHER_MODEL_ID"
+  - provider_status: [401, 403]
+    status: 502
+    code: MODEL_AUTH_FAILED
+    next_step: "Check the API key in {key_env}, then run: kdeps doctor"
+  - provider_status: [402]
+    status: 502
+    code: MODEL_QUOTA_EXCEEDED
+    next_step: "Add credit to the {backend} account, or pick another model with: kdeps model OTHER_MODEL_ID"
+  - provider_status: [404]
+    status: 502
+    code: MODEL_NOT_FOUND
+    next_step: "Check the model id {model}, or pick another model with: kdeps model OTHER_MODEL_ID"
+  - provider_status: [400, 413, 422]
+    status: 502
+    code: MODEL_REQUEST_REJECTED
+    next_step: "The model host refused the request. Check the chat settings of the resource, or pick another model with: kdeps model OTHER_MODEL_ID"
+# The model host could not be reached.
+unreachable:
+  status: 503
+  code: MODEL_UNREACHABLE
+  next_step: "Check the network and the base URL of the {backend} backend, then run: kdeps doctor"
+# The model call ran past its time limit.
+timeout:
+  status: 504
+  code: MODEL_TIMEOUT
+  next_step: "Retry, raise the chat timeout of the resource, or pick a faster model with: kdeps model OTHER_MODEL_ID"
+# Any other provider status.
+default:
+  status: 502
+  code: MODEL_ERROR
+  next_step: "Retry, or pick another model with: kdeps model OTHER_MODEL_ID"
+# error.message keeps at most this many characters of the provider message.
+max_message_chars: 300

@@ -252,9 +252,10 @@ else
                     test_failed "Chatbot LLM - Response indicates failure" "$BODY"
                 fi
             fi
-        elif [ "$STATUS_CODE" = "500" ]; then
-            # Check if it's a connection error or actual LLM error
-            if output_grep "connection refused|dial tcp" "$BODY"; then
+        elif [[ "$STATUS_CODE" =~ ^50[0234]$ ]]; then
+            # A model failure is a 502, 503 or 504 (model_errors.yaml); other
+            # failures are a 500. Check if it's a connection error or actual LLM error
+            if output_grep "connection refused|dial tcp|MODEL_UNREACHABLE" "$BODY"; then
                 test_skipped "Chatbot LLM - Ollama connection issue during request"
             else
                 ERROR_MSG=""
@@ -269,7 +270,7 @@ else
                     CRASH_CTX="$BODY
 $(tail -n 50 "$SERVER_LOG")"
                 fi
-                skip_or_fail_llm "Chatbot LLM - Server error (500)" "$CRASH_CTX" "$ERROR_MSG"
+                skip_or_fail_llm "Chatbot LLM - Server error ($STATUS_CODE)" "$CRASH_CTX" "$ERROR_MSG"
             fi
         else
             test_failed "Chatbot LLM - Unexpected status" "Status: $STATUS_CODE"

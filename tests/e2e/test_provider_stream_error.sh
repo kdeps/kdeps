@@ -25,7 +25,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
-echo "Testing a provider error inside the model stream..."
+echo "Testing a provider error inside the model stream and a failed model call..."
 
 if ! command -v python3 &> /dev/null; then
     test_skipped "Provider stream error - python3 not available"
@@ -71,8 +71,9 @@ validations:
 chat:
   model:
     name: fake
+    retries: 0
   context:
-    prompt: "STREAMERROR hello"
+    prompt: "${3:-STREAMERROR} hello"
 $2
 YAML
     "$KDEPS_BIN" run "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
@@ -101,12 +102,22 @@ apiResponse:
     answer: "{{ output('ask') }}"
 YAML
 
-# check <label>: the reply is an error with success:false and no answer text.
+# check <label> <status> <code> <provider status>: the reply is the typed
+# model error: the served status, error.code, a message that names the
+# provider status and a next step, and no answer text.
 check() {
-    if [ "$STATUS" -ge 500 ] 2>/dev/null && echo "$BODY" | grep -q '"success":false'; then
-        test_passed "Provider stream error - $1: the request fails (HTTP $STATUS, success:false)"
+    if [ "$STATUS" = "$2" ] && echo "$BODY" | grep -q '"success":false'; then
+        test_passed "Provider stream error - $1: HTTP $2, success:false"
     else
-        test_failed "Provider stream error - $1: the request fails (HTTP $STATUS, success:false)" "status=$STATUS body=$BODY"
+        test_failed "Provider stream error - $1: HTTP $2, success:false" "status=$STATUS body=$BODY"
+    fi
+    if echo "$BODY" | grep -q "\"code\":\"$3\"" &&
+        echo "$BODY" | grep -q "provider status $4" &&
+        echo "$BODY" | grep -q '"nextStep":"[^"]*kdeps ' &&
+        ! echo "$BODY" | grep -q "Internal server error"; then
+        test_passed "Provider stream error - $1: error.code $3 names provider status $4 and a next step"
+    else
+        test_failed "Provider stream error - $1: error.code $3 names provider status $4 and a next step" "body=$BODY"
     fi
     if echo "$BODY" | grep -q "MOCK REPLY" || echo "$BODY" | grep -qi "reasoning only"; then
         test_failed "Provider stream error - $1: no invented answer" "body=$BODY"
@@ -117,7 +128,7 @@ check() {
 
 serve "streamed (chat loop)" "  loop:
     maxRounds: 3"
-check "streamed (chat loop)"
+check "streamed (chat loop)" 503 MODEL_UNAVAILABLE 503
 if grep -q "model provider error (code 503, provider Mock): Provider returned error: mock host is busy" "$LOG_FILE"; then
     test_passed "Provider stream error - streamed (chat loop): the log names the provider code and message"
 else
@@ -125,4 +136,10 @@ else
 fi
 
 serve "plain chat" ""
-check "plain chat"
+check "plain chat" 503 MODEL_UNAVAILABLE 503
+
+serve "HTTP 429" "" "HTTPERROR 429"
+check "HTTP 429" 503 MODEL_RATE_LIMITED 429
+
+serve "HTTP 401" "" "HTTPERROR 401"
+check "HTTP 401" 502 MODEL_AUTH_FAILED 401
