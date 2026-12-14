@@ -366,3 +366,11 @@ func TestRunTestCmd_TokenError(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "test auth token")
 }
+
+func TestTestLogLevel(t *testing.T) {
+	assert.Equal(t, slog.LevelDebug, testLogLevel(true, true))
+	assert.Equal(t, slog.LevelDebug, testLogLevel(true, false))
+	assert.Equal(t, slog.LevelInfo, testLogLevel(false, true))
+	assert.Equal(t, testQuietLevel, testLogLevel(false, false))
+	assert.Greater(t, testQuietLevel, slog.LevelError)
+}

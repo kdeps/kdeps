@@ -5898,3 +5898,22 @@ func TestNewServer(t *testing.T) {
 	server := &httppkg.Server{}
 	assert.NotNil(t, server)
 }
+
+func TestServer_SetLogger(t *testing.T) {
+	executor := &MockWorkflowExecutor{
+		executeFunc: func(_ *domain.Workflow, _ interface{}) (interface{}, error) {
+			return nil, errors.New("llm call failed")
+		},
+	}
+	var first, second strings.Builder
+	server, err := httppkg.NewServer(&domain.Workflow{}, executor, slog.New(slog.NewTextHandler(&first, nil)))
+	require.NoError(t, err)
+	server.SetLogger(slog.New(slog.NewTextHandler(&second, nil)))
+	server.SetLogger(nil) // keeps the second logger
+	handler := httppkg.RequestIDMiddleware()(httppkg.DebugModeMiddleware(false)(server.HandleRequest))
+
+	handler(httptest.NewRecorder(), httptest.NewRequest(stdhttp.MethodPost, "/api/test", nil))
+
+	assert.Empty(t, first.String())
+	assert.Contains(t, second.String(), "workflow execution failed")
+}

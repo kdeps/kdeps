@@ -24,6 +24,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	stdhttp "net/http"
 	"os"
 	"path/filepath"
@@ -36,6 +37,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 	"github.com/kdeps/kdeps/v3/pkg/judge"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 	"github.com/kdeps/kdeps/v3/pkg/selftest"
@@ -111,6 +113,8 @@ func RunTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	kdeps_debug.Log("enter: runTestCmd")
 	debugMode, _ := cmd.Flags().GetBool("debug")
+	verbose, _ := cmd.Flags().GetBool("verbose")
+	logLevel := testLogLevel(debugMode, verbose)
 
 	workflowPath, cleanup, err := resolveWorkflowPath(args[0])
 	if err != nil {
@@ -153,7 +157,7 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	if err != nil {
 		return err
 	}
-	handler, err := buildTestHandler(workflow, workflowPath, debugMode)
+	handler, err := buildTestHandler(workflow, workflowPath, logLevel, debugMode)
 	if err != nil {
 		return err
 	}
@@ -164,7 +168,7 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	results := selftest.Run(cmd.Context(), handler, workflow.Tests, selftest.Options{
 		AuthToken:     authToken,
 		StopOnFailure: flags.FailFast,
-		Review:        evalReview(setupEngine(workflow, debugMode)),
+		Review:        evalReview(setupEngineAt(logLevel, debugMode)),
 	})
 	return reportTestResults(results)
 }
@@ -236,17 +240,37 @@ func ensureTestAuthToken() (string, error) {
 	return token, nil
 }
 
+// testQuietLevel is above every slog level: the engine logs nothing.
+const testQuietLevel = slog.LevelError + 4
+
+// testLogLevel is the engine log level for kdeps test. Each case prints its
+// own result line with the status and body, so the engine log is off unless
+// --verbose (info) or --debug (debug) asks for it. A case that expects an
+// error status then does not print an ERROR line in a passing run.
+func testLogLevel(debugMode, verbose bool) slog.Level {
+	switch {
+	case debugMode:
+		return slog.LevelDebug
+	case verbose:
+		return slog.LevelInfo
+	default:
+		return testQuietLevel
+	}
+}
+
 func buildTestHandler(
 	workflow *domain.Workflow,
 	workflowPath string,
+	logLevel slog.Level,
 	debugMode bool,
 ) (stdhttp.Handler, error) {
 	kdeps_debug.Log("enter: buildTestHandler")
-	engine := setupEngine(workflow, debugMode)
+	engine := setupEngineAt(logLevel, debugMode)
 	httpServer, err := createHTTPServerWithEngineFunc(engine, workflow, workflowPath, false, debugMode)
 	if err != nil {
 		return nil, err
 	}
+	httpServer.SetLogger(logging.NewLoggerAt(logLevel, debugMode))
 	return httpServer.Handler(false)
 }
 

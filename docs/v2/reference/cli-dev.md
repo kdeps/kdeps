@@ -166,6 +166,7 @@ kdeps test ./my-agent/                   # Every case in workflow.yaml
 kdeps test workflow.yaml                 # Single file
 kdeps test myapp.kdeps                   # Packaged workflow
 kdeps test . --fail-fast                 # Stop at the first failure
+kdeps test . --verbose                   # Also show the engine log
 ```
 
 The request path is the same one a live client gets: middleware, bearer auth, route matching, executors, and `apiResponse` formatting. If a case sends no `Authorization` or `X-API-Key` header, kdeps sends it with `KDEPS_API_AUTH_TOKEN` as a bearer token. When that variable is not set, `kdeps test` makes a random token for the run. No port is bound, so the token does not leave the process. Setup matches `kdeps run`: `.j2` rendering, schema validation, environment setup, and the LLM backend when a chat resource needs one.

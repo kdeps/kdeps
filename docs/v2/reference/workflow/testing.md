@@ -87,7 +87,7 @@ Running 2 eval(s) for echo
 2 passed, 0 failed
 ```
 
-`kdeps test --fail-fast` stops at the first failing case and exits non-zero. A case that fails prints its status and the first 400 bytes of the response body.
+`kdeps test --fail-fast` stops at the first failing case and exits non-zero. A case that fails prints its status and the first 400 bytes of the response body. The output shows only the case results. To see the engine log, add `--verbose` (info) or `--debug` (debug).
 
 ## Assertions
 
