@@ -51,7 +51,13 @@ E2E_SHARD=1/3 ./tests/e2e/e2e.sh  # every 3rd scenario, starting with the 1st
 
 ### Run individual test scenarios
 
-Each test script can be run independently:
+Each test script can be run independently. The scripts use `./kdeps` (or
+`kdeps.exe`, or `kdeps` on `PATH`). Set `KDEPS_BIN` to run them against another
+binary, for example a build of `main`:
+
+```bash
+KDEPS_BIN=/tmp/kdeps-main ./tests/e2e/test_plan.sh
+```
 
 ```bash
 ./tests/e2e/test_validation.sh

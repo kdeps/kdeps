@@ -95,9 +95,9 @@ func startWS(t *testing.T, script func(n int, c *websocket.Conn, w *wsServer)) (
 
 func fastReconnect(t *testing.T) {
 	t.Helper()
-	oldMin, oldMax := reconnectMin, reconnectMax
-	reconnectMin, reconnectMax = 10*time.Millisecond, 40*time.Millisecond
-	t.Cleanup(func() { reconnectMin, reconnectMax = oldMin, oldMax })
+	oldFirst, oldLongest := reconnectFirstWait, reconnectLongestWait
+	reconnectFirstWait, reconnectLongestWait = 10*time.Millisecond, 40*time.Millisecond
+	t.Cleanup(func() { reconnectFirstWait, reconnectLongestWait = oldFirst, oldLongest })
 }
 
 func gatewaySpec(url string) *domain.ListenWebsocketSpec {
@@ -279,6 +279,31 @@ func TestWebsocket_RunReconnectsAndStops(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 	defer cancel()
 	require.NoError(t, s.run(ctx, func(context.Context, Event) error { return nil }), "a failing service only logs")
+}
+
+// A connection that stayed up longer than the longest wait was healthy: run
+// starts the wait again from the first wait and connects again.
+func TestWebsocket_RunAfterAHealthyConnection(t *testing.T) {
+	_, _, _, opts := setup(t)
+	fastReconnect(t)
+	healthy := 4 * reconnectLongestWait // read once: the handler runs after the test resets it
+	w, url := startWS(t, func(n int, _ *websocket.Conn, _ *wsServer) {
+		if n == 1 {
+			time.Sleep(healthy) // longer than the longest wait, then the server closes it
+		}
+	})
+	s, err := newWebsocketSource(&domain.ListenWebsocketSpec{URL: url}, "r", opts.Logger)
+	require.NoError(t, err)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() { done <- s.run(ctx, func(context.Context, Event) error { return nil }) }()
+	require.Eventually(t, func() bool {
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		return w.conns >= 2
+	}, 5*time.Second, 5*time.Millisecond, "run connects again after the healthy connection closes")
+	cancel()
+	require.NoError(t, <-done)
 }
 
 func TestWebsocket_HelpersAndHeartbeat(t *testing.T) {
