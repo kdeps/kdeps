@@ -19,6 +19,7 @@
 package llm
 
 import (
+	"context"
 	"encoding/json"
 	"time"
 
@@ -110,20 +111,30 @@ func (e *Executor) executeChat(
 	timeout := e.resolveTimeout(resolvedConfig)
 	maxOutputBytes := e.resolveMaxOutputBytes()
 
+	// The retry transport retries a busy model before the first byte with
+	// the same count; withRetry retries other transient failures.
+	retries := retriesFor(resolvedConfig)
+	callCtx, transportGaveUp := WithRetryBudget(ctx.Ctx, retries)
 	raw := withRetry(ctx.Ctx, limitBody(backendName, freeModelCall(backendName, modelStr, func(model string) chatCall {
-		return langchainChatCall(ctx.Ctx, resolvedConfig, backendName, baseURL, model, timeout)
-	})), retriesFor(resolvedConfig))
+		return langchainChatCall(callCtx, resolvedConfig, backendName, baseURL, model, timeout)
+	})), retries, transportGaveUp)
 	call := compactOnOverflow(raw, promptStr)
 	recordWorkflowRequest(resolvedConfig, backendName, modelStr, messages, allTools)
 	started := time.Now()
 	response, callErr := e.callWithFallback(
 		ctx.Ctx, call, fallbackRoutes, resolvedConfig, messages, requestConfig, timeout)
+	pybotAnswered := false
+	if callErr != nil {
+		response, pybotAnswered, callErr = pybotForBusyModel(
+			ctx.Ctx, resolvedConfig, modelStr, messages, requestConfig, timeout, response, callErr)
+	}
 	recordWorkflowResponse(backendName, modelStr, response, nil, time.Since(started))
 
 	// Run the tool dispatch loop when tools are present AND the executor can handle them.
 	// toolExecutor is needed for resource-based tools (workflow mode); Execute,
 	// MCP and A2A tools are self-contained. Either path suffices to enable the loop.
-	if len(allTools) > 0 && (e.tools() != nil || hasDirectlyExecutableTools(allTools)) {
+	// PyBot calls no tools, so its answer for a busy model is final.
+	if !pybotAnswered && len(allTools) > 0 && (e.tools() != nil || hasDirectlyExecutableTools(allTools)) {
 		response, err = e.handleToolCalls(
 			ctx,
 			resolvedConfig,
@@ -162,4 +173,41 @@ func limitBody(backend string, call chatCall) chatCall {
 		}
 		return call(messages, requestConfig)
 	}
+}
+
+// pybotForBusyModel lets PyBot answer when the model call failed because the
+// model is busy and the model-busy-fallback event says so. It returns the
+// response and error to use, and whether PyBot answered. When PyBot cannot
+// answer, the busy model's response and error stay.
+func pybotForBusyModel(
+	ctx context.Context,
+	cfg *domain.ChatConfig,
+	model string,
+	messages []map[string]any,
+	requestConfig ChatRequestConfig,
+	timeout time.Duration,
+	response map[string]any,
+	callErr error,
+) (map[string]any, bool, error) {
+	fb, ok := PybotFallbackFor(model, callErr)
+	if !ok {
+		return response, false, callErr
+	}
+	pcfg, err := PybotFallbackConfig(ctx, cfg)
+	if err != nil {
+		PybotFallbackFailed(ctx, model, err)
+		return response, false, callErr
+	}
+	rc := requestConfig
+	rc.Tools = nil
+	reply, err := langchainChatCall(ctx, pcfg, pcfg.Backend, pcfg.BaseURL, pcfg.Model, timeout)(messages, rc)
+	if err != nil {
+		PybotFallbackFailed(ctx, model, err)
+		return response, false, callErr
+	}
+	if msg, isMap := reply[jsonFieldMessage].(map[string]any); isMap {
+		content, _ := msg[jsonFieldContent].(string)
+		msg[jsonFieldContent] = fb.Answered(ctx, model, callErr, content)
+	}
+	return reply, true, nil
 }

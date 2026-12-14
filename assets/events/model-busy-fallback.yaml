@@ -1,0 +1,14 @@
+version: 1.0.0
+kdeps: ">=3.10.0"
+name: model-busy-fallback
+# What a chat does when its model is still busy or rate-limited after the
+# chat-retries retries:
+#   error       - the chat fails with MODEL_UNAVAILABLE or MODEL_RATE_LIMITED
+#                 (HTTP 503 from a served API) and a next step. The default.
+#   pybot       - PyBot (the built-in rule-based bot) answers. The reply
+#                 starts with the notice below, and the log says so.
+#   pybot-quiet - PyBot answers, with no notice in the reply.
+# Turning the event off is the same as error. In the notice, {model} is the
+# busy model and {status} the provider status.
+fallback: error
+notice: "Model {model} is busy (provider status {status}), so PyBot answered instead."

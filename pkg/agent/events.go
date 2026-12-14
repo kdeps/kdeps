@@ -136,6 +136,23 @@ type Event struct {
 	// enable|disable <name>" (persisted to ~/.kdeps/events/<name>.yaml) or by
 	// hand-editing the YAML directly. See EventEnabled.
 	Disabled bool `yaml:"disabled,omitempty"`
+	// Retry is how a busy model is retried ("chat-retries"): the provider
+	// statuses that mean busy, the backoff and the longest Retry-After.
+	Retry *EventRetry `yaml:"retry,omitempty"`
+	// Fallback is what a chat does when its model is still busy after the
+	// retries ("model-busy-fallback"): error, pybot or pybot-quiet.
+	Fallback string `yaml:"fallback,omitempty"`
+	// Notice is a user-facing text of the event ("model-busy-fallback": the
+	// line in front of PyBot's answer).
+	Notice string `yaml:"notice,omitempty"`
+}
+
+// EventRetry is the retry block of the chat-retries event.
+type EventRetry struct {
+	Statuses             []int `yaml:"statuses,omitempty"`
+	BackoffMs            int   `yaml:"backoffMs,omitempty"`
+	MaxBackoffMs         int   `yaml:"maxBackoffMs,omitempty"`
+	RetryAfterMaxSeconds int   `yaml:"retryAfterMaxSeconds,omitempty"`
 }
 
 //nolint:gochecknoglobals // built-in + user-merged registry, mirrors harnessRegistry
@@ -221,6 +238,9 @@ func parseYAMLEvent(data []byte, source string) (Event, error) {
 		return Event{}, fmt.Errorf("%s: missing name", source)
 	}
 	if err := validateToolBudget(ev); err != nil {
+		return Event{}, fmt.Errorf("%s: %w", source, err)
+	}
+	if err := validateModelRetryEvent(ev); err != nil {
 		return Event{}, fmt.Errorf("%s: %w", source, err)
 	}
 	return ev, nil
@@ -323,6 +343,7 @@ func initEvents() {
 	setFreeModelQueueCap()
 	configureFailureBrief()
 	configureCompaction()
+	configureModelRetry()
 }
 
 // applyParallel sets the one cap on concurrent work for both modes from the

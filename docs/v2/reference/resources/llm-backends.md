@@ -437,7 +437,7 @@ If the model is not available:
 
 ### Rate limiting
 
-To handle rate limits, configure retries with `onError`:
+kdeps retries a rate-limited model by itself (see [Busy model](#busy-model-retries-and-fallback)). To repeat the whole resource after that, configure `onError`:
 
 <div v-pre>
 
@@ -462,7 +462,47 @@ Some hosts accept a streamed request with HTTP 200 and then send the failure as 
 data: {"error":{"code":503,"message":"Provider returned error","metadata":{"raw":"..."}}}
 ```
 
-kdeps fails the chat with this line. It does not return an empty answer. The error names the code, the provider and the message, for example `model provider error (code 503, provider Venice): Provider returned error: ...`. The agent loop (`chat` with `loop:`) retries a 429 or 5xx code. If the error stays, wait, or select a different model with `kdeps model <name>`. A non-streamed answer of HTTP 200 whose body is only an error object fails the same way.
+kdeps fails the chat with this line. It does not return an empty answer. The error names the code, the provider and the message, for example `model provider error (code 503, provider Venice): Provider returned error: ...`. If this line is the first data line, kdeps sends the request again (see [Busy model](#busy-model-retries-and-fallback)). If the error stays, wait, or select a different model with `kdeps model <name>`. A non-streamed answer of HTTP 200 whose body is only an error object fails the same way.
+
+### Busy model: retries and fallback
+
+A model is busy or rate-limited when the provider answers with a status in the `chat-retries` event (429, 500, 502, 503, 504, 520-524, 529), or when the first data line of a stream is an error with such a code. kdeps then sends the same request again before any answer text reaches the chat, so streamed text is never doubled. An error after some answer text is not retried this way.
+
+- The number of retries is `model.retries`, else the `chat-retries` event (3).
+- The first wait is 2 seconds. Each retry doubles it, up to 30 seconds.
+- A `Retry-After` header from the provider replaces the wait. If it is longer than 60 seconds, kdeps stops the retries at once.
+- OpenRouter free models keep their own rule: a provider 429 moves the call to the next free model.
+
+The retry block of `~/.kdeps/events/chat-retries.yaml` changes these values:
+
+```yaml
+# ~/.kdeps/events/chat-retries.yaml
+name: chat-retries
+items: 3                      # retries
+run: cap
+retry:
+  statuses: [429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 529]
+  backoffMs: 2000             # first wait; each retry doubles it
+  maxBackoffMs: 30000         # longest wait
+  retryAfterMaxSeconds: 60    # a longer Retry-After stops the retries
+```
+
+When the retries run out, the `model-busy-fallback` event selects what the chat does:
+
+| `fallback` | Result |
+|---|---|
+| `error` (default) | The chat fails with `MODEL_UNAVAILABLE` or `MODEL_RATE_LIMITED` and a next step. A served API answers 503. |
+| `pybot` | PyBot (the built-in rule-based bot) answers. The reply starts with the notice, and the log shows it. |
+| `pybot-quiet` | PyBot answers. The reply has no notice. The log shows it at info level. |
+
+```yaml
+# ~/.kdeps/events/model-busy-fallback.yaml
+name: model-busy-fallback
+fallback: pybot
+notice: "Model {model} is busy (provider status {status}), so PyBot answered instead."
+```
+
+PyBot answers only the busy request. The next request goes to the model again. PyBot calls no tools, so its answer ends the chat's tool rounds. A chat on PyBot does not fall back. Only a busy model falls back: a bad key, an unknown model or a timeout fails with its own error. If PyBot cannot start (for example, offline and not downloaded), the chat fails with the busy model's error.
 
 ### Served API: model errors
 
