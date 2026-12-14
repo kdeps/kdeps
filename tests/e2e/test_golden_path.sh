@@ -525,8 +525,9 @@ gp_deploy_docker() {
     docker rmi my-agent:1.0.0 >/dev/null 2>&1
 }
 
-# Without --dev, a failed request answers 500 with a requestID only. The run
-# log line for the failure must name the same ID.
+# Without --dev, a request whose model host is down answers 503
+# MODEL_UNREACHABLE with a requestID and a next step, and names no host or
+# port. The run log line for the failure must name the same ID.
 gp_failed_request() {
     local body id log="$GP_DIR/fail.log"
     [ -f workflow.yaml ] || return 0
@@ -542,11 +543,12 @@ gp_failed_request() {
         -H "Authorization: Bearer golden-token" \
         -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 90)
     id=$(grep -oE '"requestID":"[^"]+"' <<<"$body" | head -1 | cut -d'"' -f4)
-    if [ "$(tail -1 <<<"$body")" = "500" ] && grep -q '"message":"Internal server error"' <<<"$body" &&
+    if [ "$(tail -1 <<<"$body")" = "503" ] && grep -q '"code":"MODEL_UNREACHABLE"' <<<"$body" &&
+        grep -q '"nextStep":"[^"]*kdeps doctor' <<<"$body" && ! grep -q '127.0.0.1:9' <<<"$body" &&
         [ -n "$id" ]; then
-        test_passed "golden path - a failed request is a 500 with a requestID"
+        test_passed "golden path - a failed model call is a 503 MODEL_UNREACHABLE with a requestID"
     else
-        test_failed "golden path - a failed request is a 500 with a requestID" "$(head -c 300 <<<"$body")"
+        test_failed "golden path - a failed model call is a 503 MODEL_UNREACHABLE with a requestID" "$(head -c 300 <<<"$body")"
         return 0
     fi
     sleep 1
