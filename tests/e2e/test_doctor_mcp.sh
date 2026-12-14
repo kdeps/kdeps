@@ -34,7 +34,7 @@ HTTP_PID=""
 trap 'kill $HTTP_PID 2>/dev/null; rm -rf "$DM_DIR"' EXIT
 HTTP_PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
 MOCK="$(to_native_path "$SCRIPT_DIR/helpers/mock_mcp.py")"
-PY=$(command -v python3)
+PY="$(to_native_path "$(command -v python3)")"
 
 python3 "$SCRIPT_DIR/helpers/mock_mcp.py" --http "$HTTP_PORT" > /dev/null 2>&1 &
 HTTP_PID=$!
