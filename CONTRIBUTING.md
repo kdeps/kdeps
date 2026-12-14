@@ -116,6 +116,14 @@ in files you touched.
   `scripts/release.sh vX.Y.Z`: it never tags a commit whose message carries a
   skip-CI marker (the coverage-badge commits on main do), because GitHub
   starts no workflow for such a tag push.
+- **The release gate** runs first. Each `kdeps new` template (api-service,
+  agency, assistant, component, sql-agent, whatsapp-bot) runs on Linux, macOS
+  and Windows PowerShell, plain and with `--dev`, with overlapping requests,
+  and the printed-command test runs. A red cell stops the release before
+  anything is published. The gate is `.github/workflows/release-gate.yml`.
+  Run one OS locally with `KDEPS_BIN=./kdeps bash tests/e2e/release_matrix.sh`
+  (`RM_TEMPLATES` and `RM_MODES` pick cells). Fix a red cell, then tag again
+  or run Actions > Release by hand with the tag.
 - **A release without binaries**: the Release check workflow fails when a
   published release has no binaries after 80 minutes. Release the tag by
   hand: Actions > Release > Run workflow, branch `main`, the tag as input.

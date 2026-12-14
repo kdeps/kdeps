@@ -7,6 +7,7 @@ End-to-end tests for KDeps that run the actual `kdeps` binary to verify function
 The E2E tests are modularized into separate shell scripts for each test scenario:
 
 - **`e2e.sh`** - Main test runner that orchestrates all test scenarios
+- **`release_matrix.sh`** - The release gate matrix (not run by `e2e.sh`): each `kdeps new` template, plain and `--dev`, with overlapping requests. `.github/workflows/release-gate.yml` runs it on Linux, macOS and Windows before a release
 - **`common.sh`** - Common functions and setup (binary detection, test helpers, counters)
 - **`test_validation.sh`** - Tests workflow validation
 - **`test_scaffolding.sh`** - Tests scaffolding commands (`new`, `scaffold`)
