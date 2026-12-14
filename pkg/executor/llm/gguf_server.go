@@ -714,6 +714,12 @@ func downloadFile(ctx context.Context, dest, url string) error {
 // to dest only when the download is complete and, when wantSHA256 is set,
 // has that sha256. A failed download leaves no file at dest.
 func downloadFileChecked(ctx context.Context, dest, url, wantSHA256 string) error {
+	return downloadFileShown(ctx, dest, url, wantSHA256, "")
+}
+
+// downloadFileShown is downloadFileChecked that, when name is set, prints
+// the progress of the download as name (see progressReader).
+func downloadFileShown(ctx context.Context, dest, url, wantSHA256, name string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return fmt.Errorf("build download request: %w", err)
@@ -732,7 +738,11 @@ func downloadFileChecked(ctx context.Context, dest, url, wantSHA256 string) erro
 		return err
 	}
 	h := sha256.New()
-	_, err = io.Copy(io.MultiWriter(out, h), resp.Body)
+	var body io.Reader = resp.Body
+	if name != "" {
+		body = newProgressReader(resp.Body, resp.ContentLength, name)
+	}
+	_, err = io.Copy(io.MultiWriter(out, h), body)
 	if closeErr := out.Close(); err == nil {
 		err = closeErr
 	}

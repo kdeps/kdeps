@@ -126,12 +126,13 @@ func downloadPybot(ctx context.Context, spec pybotSpec, modelsDir string) error 
 	_ = os.RemoveAll(partial)
 	defer os.RemoveAll(partial)
 	defer os.Remove(archive)
-	if dlErr := downloadFile(ctx, archive, spec.URL); dlErr != nil {
+	if dlErr := downloadFileShown(ctx, archive, spec.URL, "", "PyBot"); dlErr != nil {
 		return fmt.Errorf("download pybot: %w", dlErr)
 	}
 	if sumErr := checkSHA256(archive, spec.SHA256); sumErr != nil {
 		return sumErr
 	}
+	fmt.Fprintln(progressOut, "  Extracting PyBot...")
 	if exErr := extractTarGzTree(archive, partial, spec.Dir); exErr != nil {
 		return exErr
 	}

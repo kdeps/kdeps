@@ -1,0 +1,242 @@
+// Copyright 2026 Kdeps, KvK 94834768
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package cmd
+
+import (
+	"context"
+	_ "embed"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"time"
+
+	"gopkg.in/yaml.v3"
+
+	"github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
+)
+
+//go:embed doctor_checks.yaml
+var doctorChecksYAML []byte
+
+// doctorSystemSpec is doctor_checks.yaml: the limits of the system checks.
+type doctorSystemSpec struct {
+	Disk struct {
+		MinFreeMB uint64 `yaml:"min_free_mb"`
+	} `yaml:"disk"`
+	Port struct {
+		Port        int `yaml:"port"`
+		Alternative int `yaml:"alternative"`
+	} `yaml:"port"`
+	RAM struct {
+		MinTotalMB uint64 `yaml:"min_total_mb"`
+	} `yaml:"ram"`
+	Network struct {
+		Host    string `yaml:"host"`
+		Timeout string `yaml:"timeout"`
+	} `yaml:"network"`
+}
+
+func parseDoctorSystemSpec(data []byte) (doctorSystemSpec, error) {
+	var s doctorSystemSpec
+	if err := yaml.Unmarshal(data, &s); err != nil {
+		return s, fmt.Errorf("doctor checks: %w", err)
+	}
+	if s.Disk.MinFreeMB == 0 || s.Port.Port == 0 || s.Port.Alternative == 0 ||
+		s.RAM.MinTotalMB == 0 || s.Network.Host == "" {
+		return s, errors.New("doctor checks: disk, port, ram and network need a value")
+	}
+	return s, nil
+}
+
+// doctorProbe is what the system checks read from this computer. Tests
+// replace its functions.
+type doctorProbe struct {
+	home       func() (string, error)
+	freeDisk   func(dir string) uint64
+	totalRAM   func() uint64
+	portFree   func(port int) bool
+	lookPython func() bool
+	dial       func(ctx context.Context, host string, timeout time.Duration) error
+	getenv     func(string) string
+	goos       string
+}
+
+//nolint:gochecknoglobals // test-replaceable hook
+var newDoctorProbe = func() doctorProbe {
+	return doctorProbe{
+		home:     os.UserHomeDir,
+		freeDisk: freeDiskBytes,
+		totalRAM: totalMemoryBytes,
+		portFree: func(port int) bool {
+			ln, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+			if err != nil {
+				return false
+			}
+			_ = ln.Close()
+			return true
+		},
+		lookPython: func() bool {
+			_, ok := firstOnPath("python3", "python")
+			return ok
+		},
+		dial: func(ctx context.Context, host string, timeout time.Duration) error {
+			d := &net.Dialer{Timeout: timeout}
+			conn, err := d.DialContext(ctx, "tcp", host)
+			if err != nil {
+				return err
+			}
+			return conn.Close()
+		},
+		getenv: os.Getenv,
+		goos:   runtime.GOOS,
+	}
+}
+
+func firstOnPath(names ...string) (string, bool) {
+	for _, n := range names {
+		if p, err := exec.LookPath(n); err == nil {
+			return p, true
+		}
+	}
+	return "", false
+}
+
+// doctorSystemChecks runs the disk, RAM, port, PyBot and network checks.
+func doctorSystemChecks(ctx context.Context, p doctorProbe) []config.HealthCheck {
+	spec, err := parseDoctorSystemSpec(doctorChecksYAML)
+	if err != nil {
+		return []config.HealthCheck{{Name: "System checks", Status: config.HealthWarn, Message: err.Error()}}
+	}
+	home, _ := p.home()
+	kdepsDir := filepath.Join(home, ".kdeps")
+	modelsDir := filepath.Join(kdepsDir, "models")
+	if d := p.getenv("KDEPS_MODELS_DIR"); d != "" {
+		modelsDir = d
+	}
+	pybotReady := pybotDownloaded(modelsDir)
+	return []config.HealthCheck{
+		diskCheck(spec, p, modelsDir),
+		ramCheck(spec, p),
+		portCheck(spec, p),
+		pybotCheck(p, modelsDir, pybotReady),
+		networkCheck(ctx, spec, p, pybotReady),
+	}
+}
+
+func diskCheck(spec doctorSystemSpec, p doctorProbe, modelsDir string) config.HealthCheck {
+	free := p.freeDisk(existingParent(modelsDir))
+	c := config.HealthCheck{Name: "Disk"}
+	switch {
+	case free == 0:
+		c.Status, c.Message = config.HealthPass, "free space not checked on this OS"
+	case free < spec.Disk.MinFreeMB<<20:
+		c.Status = config.HealthWarn
+		c.Message = fmt.Sprintf("%s free at %s, want %d MB or more", gb(free), modelsDir, spec.Disk.MinFreeMB)
+		c.Fix = diskUsageCommand(p.goos, modelsDir)
+	default:
+		c.Status, c.Message = config.HealthPass, fmt.Sprintf("%s free at %s", gb(free), modelsDir)
+	}
+	return c
+}
+
+// diskUsageCommand lists the size of each model in modelsDir, the largest
+// files kdeps keeps, so the user can delete the ones they do not use.
+func diskUsageCommand(goos, modelsDir string) string {
+	if goos == goosWindows {
+		return fmt.Sprintf("Get-ChildItem %q | Sort-Object Length -Descending", modelsDir)
+	}
+	return fmt.Sprintf("du -sh %q/*", modelsDir)
+}
+
+func ramCheck(spec doctorSystemSpec, p doctorProbe) config.HealthCheck {
+	total := p.totalRAM()
+	c := config.HealthCheck{Name: "RAM"}
+	switch {
+	case total == 0:
+		c.Status, c.Message = config.HealthPass, "not checked on this OS"
+	case total < spec.RAM.MinTotalMB<<20:
+		c.Status = config.HealthWarn
+		c.Message = fmt.Sprintf("%s total, a local language model wants %d MB or more", gb(total), spec.RAM.MinTotalMB)
+		c.Fix = "kdeps model pybot"
+	default:
+		c.Status, c.Message = config.HealthPass, gb(total)+" total"
+	}
+	return c
+}
+
+func portCheck(spec doctorSystemSpec, p doctorProbe) config.HealthCheck {
+	port := spec.Port.Port
+	if p.portFree(port) {
+		return config.HealthCheck{Name: "Port", Status: config.HealthPass, Message: fmt.Sprintf("%d is free", port)}
+	}
+	return config.HealthCheck{
+		Name:    "Port",
+		Status:  config.HealthWarn,
+		Message: fmt.Sprintf("%d is in use: kdeps run cannot serve on it", port),
+		Fix:     fmt.Sprintf("kdeps run --port %d", spec.Port.Alternative),
+	}
+}
+
+func pybotCheck(p doctorProbe, modelsDir string, ready bool) config.HealthCheck {
+	c := config.HealthCheck{Name: "PyBot"}
+	switch {
+	case !p.lookPython():
+		c.Status = config.HealthFail
+		c.Message = "needs python3 on PATH: a new project runs on PyBot"
+		c.Fix = config.PythonInstallCommand(p.goos)
+	case ready:
+		c.Status, c.Message = config.HealthPass, "downloaded to "+modelsDir
+	default:
+		c.Status, c.Message = config.HealthPass, "not downloaded yet: the first kdeps run downloads it"
+	}
+	return c
+}
+
+func networkCheck(ctx context.Context, spec doctorSystemSpec, p doctorProbe, pybotReady bool) config.HealthCheck {
+	c := config.HealthCheck{Name: "Network"}
+	if p.getenv("KDEPS_OFFLINE_MODE") == "true" {
+		c.Status, c.Message = config.HealthPass, "skipped: KDEPS_OFFLINE_MODE is true"
+		return c
+	}
+	timeout, err := time.ParseDuration(spec.Network.Timeout)
+	if err != nil || timeout <= 0 {
+		timeout = 3 * time.Second //nolint:mnd // fallback
+	}
+	if dialErr := p.dial(ctx, spec.Network.Host, timeout); dialErr != nil {
+		c.Status = config.HealthWarn
+		c.Message = fmt.Sprintf("cannot reach %s: %v", spec.Network.Host, dialErr)
+		if pybotReady {
+			c.Fix = config.SetEnvCommand(p.goos, "KDEPS_OFFLINE_MODE", "true")
+		} else {
+			c.Fix = config.SetEnvCommand(p.goos, "HTTPS_PROXY", "http://<proxy host>:<port>")
+		}
+		return c
+	}
+	c.Status, c.Message = config.HealthPass, "reached "+spec.Network.Host
+	return c
+}
+
+// pybotDownloaded reports whether a PyBot folder in modelsDir was extracted
+// in full. It reads only the folder, not the models asset.
+func pybotDownloaded(modelsDir string) bool {
+	matches, _ := filepath.Glob(filepath.Join(modelsDir, "pybot-*", llm.PybotComplete))
+	return len(matches) > 0
+}

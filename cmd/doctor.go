@@ -15,6 +15,7 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -31,7 +32,7 @@ func newDoctorCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newDoctorCmd")
 	return &cobra.Command{
 		Use:   "doctor [workflow.yaml | folder | package.kdeps | agency.yaml]",
-		Short: "Run system health checks (config, Ollama, Python, agents, MCP servers)",
+		Short: "Check this computer and print a fix command for each problem",
 		Long: `Run diagnostic health checks for kdeps:
 
   - Config file existence and validity
@@ -41,6 +42,11 @@ func newDoctorCmd() *cobra.Command {
   - Backend / API key alignment
   - Installed agents
   - Critical environment variables
+  - Free disk space for models, total RAM, and the default port (16395)
+  - PyBot (python3 on PATH, downloaded or not) and the network
+
+Each check that does not pass prints one fix command. The disk, RAM, port
+and network limits are in doctor_checks.yaml in the kdeps source.
 
 Give a workflow, its folder, a .kdeps package or an agency to also check its
 MCP servers: kdeps connects to each MCP server that a chat tool names, lists
@@ -70,6 +76,12 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 		out = cmd.OutOrStdout()
 	}
 	report := runDoctorCheckFunc(ctx, cfg)
+	for _, c := range doctorSystemChecksFunc(ctx) {
+		report.Checks = append(report.Checks, c)
+		if c.Status == config.HealthFail {
+			report.Healthy = false
+		}
+	}
 	if len(args) == 1 {
 		checks, err := doctorWorkflowChecks(ctx, args[0])
 		if err != nil {
@@ -94,6 +106,14 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 //
 //nolint:gochecknoglobals // test-replaceable hook
 var runDoctorCheckFunc = config.RunDoctor
+
+// doctorSystemChecksFunc runs the disk, RAM, port, PyBot and network checks
+// (overridable in tests).
+//
+//nolint:gochecknoglobals // test-replaceable hook
+var doctorSystemChecksFunc = func(ctx context.Context) []config.HealthCheck {
+	return doctorSystemChecks(ctx, newDoctorProbe())
+}
 
 // loadDoctorConfigFunc loads config for doctor (overridable in tests).
 //

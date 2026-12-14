@@ -89,7 +89,10 @@ set +e
 "$@" &
 child=$!
 trap 'kill -TERM "$child" 2>/dev/null' TERM INT
-rc=0
+# Wait once before the loop: a command that exits before the loop starts
+# still gives its exit code (a loop alone would see no child and exit 0).
+wait "$child"
+rc=$?
 while kill -0 "$child" 2>/dev/null; do
     wait "$child"
     rc=$?

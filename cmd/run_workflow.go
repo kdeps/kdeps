@@ -207,6 +207,7 @@ func warmupLlamafiles(workflow *domain.Workflow) {
 		}
 		if err := warmLocalModelFunc(processRoot(), model); err != nil {
 			fmt.Fprintf(os.Stdout, "  • %s did not start: %v. The first chat request tries again.\n", model, err)
+			fmt.Fprintln(os.Stdout, "    "+doctorHint)
 			continue
 		}
 		fmt.Fprintf(os.Stdout, "  ✓ %s is running\n", model)
@@ -289,7 +290,7 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 		return validateErr
 	}
 	if connErr := ensureWorkflowRuntimeConfig(workflow); connErr != nil {
-		return connErr
+		return withDoctorHint(connErr)
 	}
 	if handled, modeErr := runChosenInput(cmd, workflow, flags, debugMode); handled {
 		return modeErr
@@ -309,10 +310,10 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 	}
 	startScaleStopWatch(processParent(cmd.Context())) // a worker: the front stops it
 	if setupErr := setupEnvironmentStep(cmd.Context(), workflow); setupErr != nil {
-		return setupErr
+		return withDoctorHint(setupErr)
 	}
 	if llmErr := ensureLLMBackendStep(workflow); llmErr != nil {
-		return llmErr
+		return withDoctorHint(llmErr)
 	}
 
 	fmt.Fprintln(os.Stdout, "\n[5/5] Starting execution...")
@@ -331,3 +332,26 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 }
 
 // parseAgencyStep parses the agency file and prints step [1/3] progress.
+
+// doctorHint is the line a failed start of kdeps run ends with.
+const doctorHint = "To check this computer and get a fix command for each problem, run: kdeps doctor"
+
+// doctorHintError is a start-up error of kdeps run that points to kdeps doctor.
+type doctorHintError struct{ err error }
+
+func (e *doctorHintError) Error() string { return e.err.Error() + "\n\n" + doctorHint }
+
+func (e *doctorHintError) Unwrap() error { return e.err }
+
+// withDoctorHint adds the kdeps doctor line to err, a failure before the
+// server is ready: a backend that does not start, a missing key or tool.
+// A workflow that does not parse or validate gets no hint: doctor checks the
+// computer, not the workflow.
+func withDoctorHint(err error) error {
+	var h *doctorHintError
+	// A scale-to-zero worker leaves the hint to the front that started it.
+	if err == nil || errors.As(err, &h) || isScaleWorker() {
+		return err
+	}
+	return &doctorHintError{err: err}
+}

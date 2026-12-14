@@ -1,0 +1,230 @@
+// Copyright 2026 Kdeps, KvK 94834768
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package cmd
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
+)
+
+// healthyProbe is a computer where every system check passes.
+func healthyProbe(t *testing.T) doctorProbe {
+	t.Helper()
+	home := t.TempDir()
+	return doctorProbe{
+		home:       func() (string, error) { return home, nil },
+		freeDisk:   func(string) uint64 { return 100 << 30 },
+		totalRAM:   func() uint64 { return 16 << 30 },
+		portFree:   func(int) bool { return true },
+		lookPython: func() bool { return true },
+		dial:       func(context.Context, string, time.Duration) error { return nil },
+		getenv:     func(string) string { return "" },
+		goos:       "linux",
+	}
+}
+
+func checkNamed(t *testing.T, checks []config.HealthCheck, name string) config.HealthCheck {
+	t.Helper()
+	for _, c := range checks {
+		if c.Name == name {
+			return c
+		}
+	}
+	t.Fatalf("no %s check in %+v", name, checks)
+	return config.HealthCheck{}
+}
+
+func TestDoctorSystemChecks_AllPass(t *testing.T) {
+	checks := doctorSystemChecks(context.Background(), healthyProbe(t))
+	require.Len(t, checks, 5)
+	for _, c := range checks {
+		assert.Equal(t, config.HealthPass, c.Status, c.Name)
+		assert.Empty(t, c.Fix, c.Name)
+	}
+	assert.Contains(t, checkNamed(t, checks, "PyBot").Message, "the first kdeps run downloads it")
+}
+
+func TestDoctorSystemChecks_EachFailurePrintsOneFix(t *testing.T) {
+	tests := []struct {
+		name   string
+		check  string
+		status config.HealthStatus
+		change func(*doctorProbe)
+		fix    string
+	}{
+		{"low disk", "Disk", config.HealthWarn,
+			func(p *doctorProbe) { p.freeDisk = func(string) uint64 { return 100 << 20 } }, "du -sh "},
+		{"low RAM", "RAM", config.HealthWarn,
+			func(p *doctorProbe) { p.totalRAM = func() uint64 { return 2 << 30 } }, "kdeps model pybot"},
+		{"busy port", "Port", config.HealthWarn,
+			func(p *doctorProbe) { p.portFree = func(int) bool { return false } }, "kdeps run --port 16396"},
+		{"no python", "PyBot", config.HealthFail,
+			func(p *doctorProbe) { p.lookPython = func() bool { return false } }, "sudo apt-get install -y python3"},
+		{"no network", "Network", config.HealthWarn,
+			func(p *doctorProbe) {
+				p.dial = func(context.Context, string, time.Duration) error { return errors.New("refused") }
+			}, `export HTTPS_PROXY=`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := healthyProbe(t)
+			tt.change(&p)
+			c := checkNamed(t, doctorSystemChecks(context.Background(), p), tt.check)
+			assert.Equal(t, tt.status, c.Status)
+			assert.True(t, strings.HasPrefix(c.Fix, tt.fix), "fix %q, want prefix %q", c.Fix, tt.fix)
+			assert.NotContains(t, c.Fix, "\n", "one fix command")
+		})
+	}
+}
+
+func TestDoctorSystemChecks_WindowsFixes(t *testing.T) {
+	p := healthyProbe(t)
+	p.goos = "windows"
+	p.lookPython = func() bool { return false }
+	p.freeDisk = func(string) uint64 { return 1 }
+	p.dial = func(context.Context, string, time.Duration) error { return errors.New("refused") }
+	checks := doctorSystemChecks(context.Background(), p)
+	assert.Equal(t, "winget install Python.Python.3.12", checkNamed(t, checks, "PyBot").Fix)
+	assert.Contains(t, checkNamed(t, checks, "Disk").Fix, "Get-ChildItem")
+	assert.True(t, strings.HasPrefix(checkNamed(t, checks, "Network").Fix, "$env:HTTPS_PROXY = "))
+}
+
+func TestDoctorSystemChecks_PybotDownloadedAndOffline(t *testing.T) {
+	p := healthyProbe(t)
+	home, _ := p.home()
+	dir := filepath.Join(home, ".kdeps", "models", "pybot-abc")
+	require.NoError(t, os.MkdirAll(dir, 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, llm.PybotComplete), nil, 0o600))
+	p.dial = func(context.Context, string, time.Duration) error { return errors.New("refused") }
+
+	checks := doctorSystemChecks(context.Background(), p)
+	assert.Contains(t, checkNamed(t, checks, "PyBot").Message, "downloaded to")
+	// PyBot is here, so the fix is to run offline, not to find a proxy.
+	assert.Equal(t, `export KDEPS_OFFLINE_MODE="true"`, checkNamed(t, checks, "Network").Fix)
+
+	p.getenv = func(k string) string {
+		if k == "KDEPS_OFFLINE_MODE" {
+			return "true"
+		}
+		return ""
+	}
+	net := checkNamed(t, doctorSystemChecks(context.Background(), p), "Network")
+	assert.Equal(t, config.HealthPass, net.Status)
+	assert.Contains(t, net.Message, "skipped")
+}
+
+func TestDoctorSystemChecks_ModelsDirEnv(t *testing.T) {
+	p := healthyProbe(t)
+	models := t.TempDir()
+	p.getenv = func(k string) string {
+		if k == "KDEPS_MODELS_DIR" {
+			return models
+		}
+		return ""
+	}
+	assert.Contains(t, checkNamed(t, doctorSystemChecks(context.Background(), p), "Disk").Message, models)
+}
+
+func TestDoctorSystemChecks_UnknownOSValues(t *testing.T) {
+	p := healthyProbe(t)
+	p.freeDisk = func(string) uint64 { return 0 }
+	p.totalRAM = func() uint64 { return 0 }
+	checks := doctorSystemChecks(context.Background(), p)
+	assert.Equal(t, config.HealthPass, checkNamed(t, checks, "Disk").Status)
+	assert.Equal(t, config.HealthPass, checkNamed(t, checks, "RAM").Status)
+}
+
+func TestParseDoctorSystemSpec(t *testing.T) {
+	spec, err := parseDoctorSystemSpec(doctorChecksYAML)
+	require.NoError(t, err)
+	assert.Equal(t, 16395, spec.Port.Port)
+
+	_, err = parseDoctorSystemSpec([]byte("disk: ["))
+	require.Error(t, err)
+	_, err = parseDoctorSystemSpec([]byte("disk:\n  min_free_mb: 1\n"))
+	require.ErrorContains(t, err, "need a value")
+}
+
+// TestDoctorFixCommandsResolve runs every kdeps fix command that doctor can
+// print through the real command tree: the command and each flag must exist.
+func TestDoctorFixCommandsResolve(t *testing.T) {
+	p := healthyProbe(t)
+	p.freeDisk = func(string) uint64 { return 1 }
+	p.totalRAM = func() uint64 { return 1 }
+	p.portFree = func(int) bool { return false }
+	p.lookPython = func() bool { return false }
+	p.dial = func(context.Context, string, time.Duration) error { return errors.New("refused") }
+	fixes := []string{"kdeps edit", "kdeps doctor"} // config.RunDoctor's fix and the run hint
+	for _, c := range doctorSystemChecks(context.Background(), p) {
+		require.NotEmpty(t, c.Fix, c.Name)
+		fixes = append(fixes, c.Fix)
+	}
+	kdepsFixes := 0
+	for _, fix := range fixes {
+		words := strings.Fields(fix)
+		if words[0] != "kdeps" {
+			continue
+		}
+		kdepsFixes++
+		root := NewRootCmd()
+		sub, rest, err := root.Find(words[1:])
+		require.NoError(t, err, fix)
+		require.NotEqual(t, root, sub, "%q names no command", fix)
+		require.NoError(t, sub.ParseFlags(rest), fix)
+	}
+	assert.GreaterOrEqual(t, kdepsFixes, 4)
+}
+
+func TestWithDoctorHint(t *testing.T) {
+	assert.NoError(t, withDoctorHint(nil))
+	base := errors.New("ollama not found in PATH")
+	err := withDoctorHint(base)
+	require.ErrorIs(t, err, base)
+	assert.Equal(t, "ollama not found in PATH\n\n"+doctorHint, err.Error())
+	// Wrapping twice adds one hint.
+	assert.Equal(t, err, withDoctorHint(err))
+	assert.Equal(t, 1, strings.Count(withDoctorHint(err).Error(), "kdeps doctor"))
+}
+
+func TestRunDoctor_AddsSystemChecks(t *testing.T) {
+	orig := doctorSystemChecksFunc
+	origCheck := runDoctorCheckFunc
+	t.Cleanup(func() { doctorSystemChecksFunc, runDoctorCheckFunc = orig, origCheck })
+	runDoctorCheckFunc = func(context.Context, *config.Config) *config.DoctorReport {
+		return &config.DoctorReport{Healthy: true}
+	}
+	doctorSystemChecksFunc = func(context.Context) []config.HealthCheck {
+		return []config.HealthCheck{{
+			Name: "PyBot", Status: config.HealthFail, Message: "needs python3", Fix: "brew install python",
+		}}
+	}
+	var err error
+	out := captureStdout(t, func() { err = runDoctor(nil, nil) })
+	require.Error(t, err)
+	assert.Contains(t, out, "[FAIL] PyBot: needs python3")
+	assert.Contains(t, out, "fix: brew install python")
+	assert.Contains(t, out, "Run each fix line above, then run kdeps doctor again.")
+}

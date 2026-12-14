@@ -352,9 +352,33 @@ kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 | Backend/API key | Cloud backend configured without its API key |
 | Agents | Installed agent count |
 | Env vars | Critical environment variables set |
+| Disk | Free space where kdeps keeps models (`~/.kdeps/models`), 2048 MB or more |
+| RAM | Total RAM, 4096 MB or more for a local language model |
+| Port | The default port 16395 is free |
+| PyBot | `python3` is on PATH, and PyBot is downloaded or not yet |
+| Network | kdeps can reach `codeload.github.com:443`. Skipped when `KDEPS_OFFLINE_MODE` is `true` |
 | MCP server | Only with a workflow: kdeps connects to the server and finds each tool that the workflow calls |
 
 Exits with code 1 when any check has FAIL status.
+
+A check that does not pass prints one command that fixes it:
+
+```text
+  [FAIL] PyBot: needs python3 on PATH: a new project runs on PyBot
+         fix: brew install python
+  [WARN] Port: 16395 is in use: kdeps run cannot serve on it
+         fix: kdeps run --port 16396
+
+Run each fix line above, then run kdeps doctor again.
+```
+
+On Windows, a fix command is for PowerShell (for example
+`$env:OPENROUTER_API_KEY = "<your key>"`). The disk, RAM, port and network
+limits are in `cmd/doctor_checks.yaml`. kdeps reads them from its own binary,
+so `kdeps doctor` loads no asset and downloads nothing.
+
+When `kdeps run` cannot start a model or a backend, it ends with the line
+`To check this computer and get a fix command for each problem, run: kdeps doctor`.
 
 ### Check the MCP servers of a workflow
 

@@ -1,0 +1,20 @@
+# The system checks of `kdeps doctor`. kdeps reads this file from its own
+# binary: doctor loads no asset and makes no download, so it also works
+# offline. Each check that does not pass prints one fix command.
+disk:
+  # Free space where kdeps keeps models (~/.kdeps). PyBot needs little; a
+  # local language model needs 1 GB or more.
+  min_free_mb: 2048
+port:
+  # The port that `kdeps run` serves on when workflow.yaml sets none.
+  port: 16395
+  # The port that the fix command suggests in its place.
+  alternative: 16396
+ram:
+  # Below this, a local language model is slow or does not start.
+  min_total_mb: 4096
+network:
+  # The host PyBot and local models download from. Skipped when
+  # KDEPS_OFFLINE_MODE is true.
+  host: codeload.github.com:443
+  timeout: 3s
