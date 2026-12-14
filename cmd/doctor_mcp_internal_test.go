@@ -324,3 +324,31 @@ func (r rewriteTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	target.Header = req.Header
 	return r.base.RoundTrip(target)
 }
+
+// The check sends the values with env() and secret() evaluated, as the chat
+// step does, and shows the values as written.
+func TestCheckMCPServer_Expressions(t *testing.T) {
+	t.Setenv("DOCTOR_MCP_TOKEN", "sekret")
+	orig := mcpListTools
+	t.Cleanup(func() { mcpListTools = orig })
+	var sent *domain.MCPConfig
+	mcpListTools = func(_ context.Context, cfg *domain.MCPConfig) ([]string, error) {
+		sent = cfg
+		return []string{"search"}, nil
+	}
+	headers := map[string]string{"Authorization": "Bearer {{ env('DOCTOR_MCP_TOKEN') }}"}
+	u := &mcpServerUse{workflow: &domain.Workflow{}, tools: []string{"search"}, cfg: &domain.MCPConfig{
+		URL: "https://mcp.example.com/mcp", Headers: headers,
+	}}
+	got := checkMCPServer(context.Background(), u)
+	assert.Equal(t, config.HealthPass, got.Status)
+	assert.Equal(t, "Bearer sekret", sent.Headers["Authorization"])
+	assert.NotContains(t, got.Name+got.Message, "sekret", "the report never shows an evaluated value")
+
+	u.cfg = &domain.MCPConfig{
+		URL: "https://mcp.example.com/mcp", Headers: map[string]string{"X-User": "{{ input('user') }}"},
+	}
+	got = checkMCPServer(context.Background(), u)
+	assert.Equal(t, config.HealthWarn, got.Status, "a value that needs a request is not checked")
+	assert.Contains(t, got.Message, "not checked: headers.X-User:")
+}

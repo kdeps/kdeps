@@ -22,6 +22,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -29,15 +30,25 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/executor"
+	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
 
 // mcpServerUse is one MCP server of a workflow and the tools the workflow
 // calls on it.
 type mcpServerUse struct {
-	agent string // the workflow name, for an agency with more than one agent
-	cfg   *domain.MCPConfig
-	tools []string
+	agent    string // the workflow name, for an agency with more than one agent
+	workflow *domain.Workflow
+	cfg      *domain.MCPConfig // as written: the label never shows an evaluated secret
+	tools    []string
 }
+
+// resolveMCP evaluates env() and secret() in an mcp: block, as the chat step
+// does before it calls the server (overridable in tests).
+//
+//nolint:gochecknoglobals // test-replaceable hook
+var resolveMCP = executorLLM.ResolveMCP
 
 // label names the server in a doctor line: its URL, or its command line.
 func (u *mcpServerUse) label() string {
@@ -110,6 +121,7 @@ func doctorWorkflowChecks(ctx context.Context, inputPath string) ([]config.Healt
 		defer parser.Cleanup()
 		paths, multi = agentPaths, true
 	}
+	secrets.UseProject(filepath.Dir(path)) // the vault that kdeps run reads secret() from
 	var uses []*mcpServerUse
 	for _, p := range paths {
 		workflow, parseErr := ParseWorkflowFile(p)
@@ -120,7 +132,10 @@ func doctorWorkflowChecks(ctx context.Context, inputPath string) ([]config.Healt
 		if multi {
 			agent = workflow.Metadata.Name
 		}
-		uses = append(uses, collectMCPServers(workflow, agent)...)
+		for _, u := range collectMCPServers(workflow, agent) {
+			u.workflow = workflow
+			uses = append(uses, u)
+		}
 	}
 	if len(uses) == 0 {
 		return []config.HealthCheck{{
@@ -178,7 +193,11 @@ func collectMCPServers(workflow *domain.Workflow, agent string) []*mcpServerUse 
 // checkMCPServer lists the tools of one server and finds the missing ones.
 func checkMCPServer(ctx context.Context, u *mcpServerUse) config.HealthCheck {
 	name := "MCP server " + u.label()
-	have, err := mcpListTools(ctx, u.cfg)
+	cfg, err := resolveMCP(executor.NewCheckContext(ctx, u.workflow), u.cfg)
+	if err != nil {
+		return config.HealthCheck{Name: name, Status: config.HealthWarn, Message: "not checked: " + err.Error()}
+	}
+	have, err := mcpListTools(ctx, cfg)
 	if err != nil {
 		return config.HealthCheck{Name: name, Status: config.HealthFail, Message: "cannot connect: " + err.Error()}
 	}
