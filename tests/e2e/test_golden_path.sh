@@ -53,6 +53,14 @@ gp_run() {
         test_failed "golden path - kdeps new" "$(tail -5 "$GP_DIR/new.log")"
         return 0
     fi
+    # No terminal: the asset download prints the first item, each tenth and
+    # the last, not one line for each item.
+    gp_lines=$(grep -c "downloaded [0-9]*/[0-9]*" "$GP_DIR/new.log" || true)
+    if [ "$gp_lines" -le 12 ]; then
+        test_passed "golden path - kdeps new prints at most 12 download lines ($gp_lines)"
+    else
+        test_failed "golden path - kdeps new prints at most 12 download lines" "$gp_lines lines"
+    fi
     cd my-agent || return 0
 
     t0=$(gp_now)
