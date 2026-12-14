@@ -43,6 +43,8 @@ def watch_parent(pid):
 srv = h.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 with open(sys.argv[2], "w") as f:
     f.write(str(srv.server_address[1]))
-if len(sys.argv) > 4 and hasattr(os, "kill"):
+# On Windows, a Git Bash pid is not a Windows pid: os.kill would not find
+# it and the server would stop at once.
+if len(sys.argv) > 4 and os.name != "nt":
     threading.Thread(target=watch_parent, args=(int(sys.argv[4]),), daemon=True).start()
 srv.serve_forever()
