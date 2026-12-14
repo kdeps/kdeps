@@ -382,6 +382,11 @@ server does not have, are FAIL. For an agency, each line starts with the
 agent name. A workflow with no MCP tool gives one PASS line. The check needs
 `python3`, as `kdeps run` does for MCP tools.
 
+kdeps evaluates `env()` and `secret()` in the `mcp:` values before the check,
+as the chat step does. The line shows the values as written, so a token does
+not show. A value that needs a request, such as `input()` or `get()`, cannot
+be evaluated without one: that server is WARN, "not checked".
+
 ---
 
 ## `kdeps instrument`

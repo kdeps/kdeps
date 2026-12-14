@@ -105,6 +105,12 @@ func (e *Executor) resolveConfig(
 		resolvedConfig.JSONResponseKeys = resolvedKeys
 	}
 
+	tools, err := e.resolveRemoteTools(evaluator, ctx, config.Tools)
+	if err != nil {
+		return nil, err
+	}
+	resolvedConfig.Tools = tools
+
 	return &resolvedConfig, nil
 }
 

@@ -135,6 +135,8 @@ Set exactly one of `server` and `url`. To check that each server starts and has 
 
 `mcp:` and `script:` are mutually exclusive. kdeps starts a new subprocess for each tool call.
 
+kdeps evaluates the <span v-pre>`{{ }}`</span> expressions in each `mcp:` value (`server`, `args`, `env`, `url` and `headers`) before it starts or calls the server, for each run of the chat step. Use `secret()` for a token, as in the `headers` example above, and `env()` for a value from the environment.
+
 **Example - filesystem access with npx:**
 
 <div v-pre>
@@ -194,7 +196,7 @@ tools:
 | `url` | string | A remote A2A agent (JSON-RPC), in place of `server` |
 | `headers` | map | HTTP headers for a remote agent, such as `Authorization` |
 
-Set exactly one of `server` and `url`. A tool sets `mcp` or `a2a`. To call an A2A skill as a fixed step, with no model, use the [`a2a` component](/reference/resources/connectors#a2a).
+Set exactly one of `server` and `url`. kdeps evaluates the <span v-pre>`{{ }}`</span> expressions in each `a2a:` value before it calls the agent, as for `mcp:`. A tool sets `mcp` or `a2a`. To call an A2A skill as a fixed step, with no model, use the [`a2a` component](/reference/resources/connectors#a2a).
 
 ## Multiple tools
 

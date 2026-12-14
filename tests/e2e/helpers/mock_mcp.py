@@ -4,7 +4,9 @@
     python3 mock_mcp.py --http PORT   # Streamable HTTP on 127.0.0.1:PORT/mcp
 
 Tools: echo (returns text), getenv (returns the named environment variable).
-The HTTP mode hands out a session id at initialize and wants it after.
+The HTTP mode hands out a session id at initialize and wants it after. With
+MOCK_MCP_TOKEN set, it answers 401 to a request without "Authorization: Bearer
+<token>".
 """
 import http.server as h, json, os, sys
 
@@ -50,6 +52,11 @@ class H(h.BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self):
+        token = os.environ.get("MOCK_MCP_TOKEN")
+        if token and self.headers.get("Authorization") != "Bearer " + token:
+            self.send_response(401)
+            self.end_headers()
+            return
         req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         if req.get("method") != "initialize" and self.headers.get("Mcp-Session-Id") != SESSION:
             self.send_response(400)

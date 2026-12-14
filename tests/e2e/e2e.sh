@@ -171,6 +171,7 @@ scenario test_connectors.sh
 scenario test_listen.sh
 scenario test_idempotency.sh
 scenario test_mcp_connector.sh
+scenario test_mcp_expressions.sh
 scenario test_mcp_server.sh
 scenario test_ai_discovery.sh
 scenario test_a2a_stdio.sh
