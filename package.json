@@ -1,6 +1,6 @@
 {
   "devDependencies": {
-    "puppeteer": "^26.0.0"
+    "puppeteer": "^26.1.0"
   },
   "scripts": {
     "test:browser": "node tests/e2e/browser/chatgpt-clone.test.js"
