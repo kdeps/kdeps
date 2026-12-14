@@ -20,8 +20,12 @@ case "$TAG" in
 esac
 case "$TAG" in *-nightly*) die "nightly tags come from the nightly workflow" ;; esac
 
-git fetch -q origin main --tags
-if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+# Fetch main only: a fetch with --tags fails when an old local tag differs
+# from origin ("would clobber existing tag"), and set -e then stops here
+# with no message.
+git fetch -q origin main || die "cannot fetch origin main"
+if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null ||
+  git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
   die "$TAG already exists"
 fi
 
