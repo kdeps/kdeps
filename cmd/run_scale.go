@@ -276,7 +276,7 @@ func (f *scaleFront) serve(ctx context.Context) error {
 	// on the first request. Idle then stops it.
 	if _, startErr := f.acquire(ctx); startErr != nil {
 		closeAll()
-		return fmt.Errorf("scale to zero: %w", startErr)
+		return withDoctorHint(fmt.Errorf("scale to zero: %w", startErr))
 	}
 	f.release()
 	names := make([]string, len(lns))

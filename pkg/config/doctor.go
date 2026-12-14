@@ -6,6 +6,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 	"time"
 
@@ -30,6 +31,30 @@ var osGetenv = os.Getenv
 //nolint:gochecknoglobals // test-replaceable
 var execLookPath = exec.LookPath
 
+//nolint:gochecknoglobals // test-replaceable: the OS the fix commands are for
+var runtimeGOOS = runtime.GOOS
+
+// SetEnvCommand is the shell line that sets the environment variable name to
+// value: PowerShell on Windows, POSIX sh elsewhere.
+func SetEnvCommand(goos, name, value string) string {
+	if goos == "windows" {
+		return fmt.Sprintf("$env:%s = %q", name, value)
+	}
+	return fmt.Sprintf("export %s=%q", name, value)
+}
+
+// PythonInstallCommand is one command that installs Python 3 on goos.
+func PythonInstallCommand(goos string) string {
+	switch goos {
+	case "windows":
+		return "winget install Python.Python.3.12"
+	case "darwin":
+		return "brew install python"
+	default:
+		return "sudo apt-get install -y python3"
+	}
+}
+
 const (
 	ollamaDialTimeout = 2 * time.Second
 	defaultOllamaPort = "11434"
@@ -42,6 +67,9 @@ type HealthCheck struct {
 	Name    string
 	Status  HealthStatus
 	Message string
+	// Fix is one command that fixes a check that did not pass. Empty when
+	// the check passed or kdeps knows no single command for it.
+	Fix string
 }
 
 // DoctorReport holds the results of all health checks.
@@ -56,7 +84,12 @@ type doctorRunner struct {
 }
 
 func (r *doctorRunner) add(name string, status HealthStatus, msg string) {
-	r.checks = append(r.checks, HealthCheck{Name: name, Status: status, Message: msg})
+	r.addFix(name, status, msg, "")
+}
+
+// addFix adds a check with the one command that fixes it.
+func (r *doctorRunner) addFix(name string, status HealthStatus, msg, fix string) {
+	r.checks = append(r.checks, HealthCheck{Name: name, Status: status, Message: msg, Fix: fix})
 	if status == HealthFail {
 		r.healthy = false
 	}
@@ -81,8 +114,13 @@ func (r *DoctorReport) FormatReport() string {
 	b.WriteString("kdeps doctor\n")
 	b.WriteString("=============\n\n")
 
+	fixes := 0
 	for _, c := range r.Checks {
 		fmt.Fprintf(&b, "  [%s] %s: %s\n", c.Status, c.Name, c.Message)
+		if c.Fix != "" && c.Status != HealthPass {
+			fmt.Fprintf(&b, "         fix: %s\n", c.Fix)
+			fixes++
+		}
 	}
 
 	b.WriteString("\n")
@@ -90,6 +128,9 @@ func (r *DoctorReport) FormatReport() string {
 		b.WriteString("Overall: healthy\n")
 	} else {
 		b.WriteString("Overall: issues found — review warnings above\n")
+	}
+	if fixes > 0 {
+		b.WriteString("Run each fix line above, then run kdeps doctor again.\n")
 	}
 	return b.String()
 }
@@ -101,8 +142,7 @@ func (r *doctorRunner) configFile() {
 		return
 	}
 	if _, err := AppFS.Stat(path); os.IsNotExist(err) {
-		r.add("Config file", HealthWarn,
-			fmt.Sprintf("%s not found — run 'kdeps edit' to create", path))
+		r.addFix("Config file", HealthWarn, path+" not found", "kdeps edit")
 		return
 	}
 	r.add("Config file", HealthPass, path)
@@ -124,7 +164,9 @@ func (r *doctorRunner) configValidation(cfg *Config) {
 
 func (r *doctorRunner) ollama(ctx context.Context, cfg *Config) {
 	backend := effectiveBackend(cfg)
-	if backend == fileBackendStr {
+	// No backend set means the file backend: a new project runs on PyBot,
+	// so an Ollama that is not running is no problem.
+	if backendOrDefault(backend) == fileBackendStr {
 		r.add("Ollama", HealthPass, "skipped — default backend is file (llamafile, self-serving)")
 		r.modelsDir(cfg)
 		return
@@ -138,7 +180,7 @@ func (r *doctorRunner) ollama(ctx context.Context, cfg *Config) {
 	dialer := &net.Dialer{Timeout: ollamaDialTimeout}
 	conn, err := dialer.DialContext(ctx, "tcp", addr)
 	if err != nil {
-		r.add("Ollama", HealthWarn, fmt.Sprintf("not reachable at %s — %v", addr, err))
+		r.addFix("Ollama", HealthWarn, fmt.Sprintf("not reachable at %s — %v", addr, err), "ollama serve")
 		return
 	}
 	_ = conn.Close()
@@ -166,7 +208,8 @@ func (r *doctorRunner) python() {
 		r.add("Python", HealthPass, name+" available")
 		return
 	}
-	r.add("Python", HealthWarn, "python not found in PATH — python resources will fail")
+	r.addFix("Python", HealthWarn, "python not found in PATH — python resources and PyBot will fail",
+		PythonInstallCommand(runtimeGOOS))
 }
 
 func (r *doctorRunner) backendKey(cfg *Config) {
@@ -192,9 +235,13 @@ func (r *doctorRunner) backendKey(cfg *Config) {
 			fmt.Sprintf("backend=%s, key=%s", backend, maskAPIKey(key)))
 		return
 	}
-	r.add("Backend/API key", HealthWarn,
+	fix := ""
+	if p, ok := providerByName(backend); ok && p.envVar != "" {
+		fix = SetEnvCommand(runtimeGOOS, p.envVar, "<your key>")
+	}
+	r.addFix("Backend/API key", HealthWarn,
 		fmt.Sprintf("backend=%s but no API key set for %s",
-			backend, providerYAMLKey(backend)))
+			backend, providerYAMLKey(backend)), fix)
 }
 
 func countSubdirs(entries []os.FileInfo) int {

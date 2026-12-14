@@ -23,6 +23,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
 )
 
@@ -36,6 +37,9 @@ func TestMain(m *testing.M) {
 	_ = os.Unsetenv("MSYSTEM")
 	// No model downloads or model servers from tests: step 4 warms local models.
 	warmLocalModelFunc = func(context.Context, string) error { return nil }
+	// No network dial or port probe from kdeps doctor: doctor_system_internal_test.go
+	// runs the system checks with a fake probe.
+	doctorSystemChecksFunc = func(context.Context) []config.HealthCheck { return nil }
 	// No asset downloads from tests: the first-run download would reach the network.
 	_ = os.Setenv("KDEPS_ASSETS_URL", "off")
 	_ = os.Unsetenv("KDEPS_SKIP_BOOTSTRAP")

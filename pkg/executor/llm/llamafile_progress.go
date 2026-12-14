@@ -24,6 +24,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"golang.org/x/term"
 )
 
 //nolint:gochecknoglobals // test-replaceable
@@ -35,42 +37,108 @@ const (
 )
 
 // progressReader wraps an io.Reader and prints download progress to progressOut.
-// It throttles terminal updates to 250 ms and emits a final newline on EOF.
+// On a terminal it redraws one line at most every 250 ms. Without a terminal
+// (a log, a pipe, a coding agent) it prints a new line at most every
+// progressLogEvery, so a slow first start shows that it is still working
+// without flooding the log. Each line has the percent and an ETA when the
+// size is known. It emits a final newline on EOF.
 type progressReader struct {
-	r     io.Reader
-	total int64
-	read  int64
-	name  string
-	last  time.Time
-	out   io.Writer
+	r       io.Reader
+	total   int64
+	read    int64
+	name    string
+	start   time.Time
+	last    time.Time
+	out     io.Writer
+	ttySet  bool
+	tty     bool
+	printed bool
 }
 
+// progressLogEvery is how often a download prints a line without a terminal.
+const progressLogEvery = 5 * time.Second
+
+// progressTTYEvery is how often a download redraws its line on a terminal.
+const progressTTYEvery = 250 * time.Millisecond
+
+//nolint:gochecknoglobals // test-replaceable
+var progressNow = time.Now
+
 func newProgressReader(r io.Reader, total int64, name string) *progressReader {
-	return &progressReader{r: r, total: total, name: name, out: progressOut}
+	return &progressReader{r: r, total: total, name: name, out: progressOut, start: progressNow()}
+}
+
+func (p *progressReader) isTTY() bool {
+	if !p.ttySet {
+		f, ok := p.out.(*os.File)
+		p.tty = ok && term.IsTerminal(int(f.Fd()))
+		p.ttySet = true
+	}
+	return p.tty
 }
 
 func (p *progressReader) Read(buf []byte) (int, error) {
 	n, err := p.r.Read(buf)
 	p.read += int64(n)
-	now := time.Now()
-	if now.Sub(p.last) >= 250*time.Millisecond || err != nil {
-		p.printLine()
-		p.last = now
+	now := progressNow()
+	every := progressLogEvery
+	if p.isTTY() {
+		every = progressTTYEvery
 	}
-	if err == io.EOF {
+	if !p.printed || now.Sub(p.last) >= every || err != nil {
+		p.printLine(now, err == io.EOF)
+		p.last = now
+		p.printed = true
+	}
+	if err == io.EOF && p.isTTY() {
 		fmt.Fprintln(p.out)
 	}
 	return n, err
 }
 
-func (p *progressReader) printLine() {
+func (p *progressReader) printLine(now time.Time, done bool) {
+	line := "  Downloading " + p.name + "  " + fmtBytes(p.read)
+	if secs := now.Sub(p.start).Seconds(); secs >= 1 && !done {
+		// The server sent no size: show the rate instead of the percent.
+		line += fmt.Sprintf(" (%s/s)", fmtBytes(int64(float64(p.read)/secs)))
+	}
 	if p.total > 0 {
 		pct := float64(p.read) / float64(p.total) * progressPct100
-		bar := makeProgressBar(pct, progressBarWidth)
-		fmt.Fprintf(p.out, "\r  Downloading %s  [%s] %s / %s (%.0f%%)",
-			p.name, bar, fmtBytes(p.read), fmtBytes(p.total), pct)
-	} else {
-		fmt.Fprintf(p.out, "\r  Downloading %s  %s", p.name, fmtBytes(p.read))
+		line = fmt.Sprintf("  Downloading %s  [%s] %s / %s (%.0f%%)",
+			p.name, makeProgressBar(pct, progressBarWidth), fmtBytes(p.read), fmtBytes(p.total), pct)
+		if !done {
+			if eta, ok := progressETA(p.read, p.total, now.Sub(p.start)); ok {
+				line += ", about " + eta + " left"
+			}
+		}
+	}
+	if p.isTTY() {
+		fmt.Fprint(p.out, "\r\033[K"+line)
+		return
+	}
+	fmt.Fprintln(p.out, line)
+}
+
+// progressETA estimates the time left from the average rate so far. ok is
+// false until some bytes arrived and some time passed.
+func progressETA(read, total int64, elapsed time.Duration) (string, bool) {
+	if read <= 0 || elapsed <= 0 || read >= total {
+		return "", false
+	}
+	left := time.Duration(float64(elapsed) * float64(total-read) / float64(read))
+	return fmtETA(left), true
+}
+
+// fmtETA formats d as "45s", "3m10s" or "1h05m".
+func fmtETA(d time.Duration) string {
+	d = d.Round(time.Second)
+	switch {
+	case d < time.Minute:
+		return fmt.Sprintf("%ds", int(d/time.Second))
+	case d < time.Hour:
+		return fmt.Sprintf("%dm%02ds", int(d/time.Minute), int(d%time.Minute/time.Second))
+	default:
+		return fmt.Sprintf("%dh%02dm", int(d/time.Hour), int(d%time.Hour/time.Minute))
 	}
 }
 
