@@ -180,7 +180,8 @@ tp_component() {
     local log="$TP_DIR/component-run.log" out body code
     tp_new api-service workflow.yaml || return 0
     out=$("$KDEPS_BIN" new greeter --template component </dev/null 2>&1)
-    if grep -q "kdeps validate components/greeter" <<<"$out" \
+    # Windows prints the native separator: components\greeter.
+    if grep -qE 'kdeps validate components[/\\]greeter' <<<"$out" \
         && "$KDEPS_BIN" validate components/greeter </dev/null >/dev/null 2>&1; then
         test_passed "templates - component: kdeps new in a project, then its kdeps validate step"
     else

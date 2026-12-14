@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -215,18 +216,23 @@ func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, e
 		lcopenai.WithBaseURL(baseURL),
 	}
 
+	// One client carries every transport: an option per client would keep
+	// only the last one.
+	transport := http.DefaultTransport
 	// Backends that require reasoning_content to be replayed get a transport
 	// that injects it into the outgoing request, since langchaingo cannot carry
 	// the field on a message.
 	if backendRequiresReasoningEcho(backend) {
-		opts = append(opts, lcopenai.WithHTTPClient(newReasoningEchoClient(nil)))
+		transport = newReasoningEchoClient(transport).Transport
 	}
-
 	// OpenRouter free ids share one per-minute cap, so every request to them
 	// waits its turn in the process-wide queue.
 	if isOpenRouterFree(backend, cfg.Model) {
-		opts = append(opts, lcopenai.WithHTTPClient(newFreeQueueClient(nil)))
+		transport = newFreeQueueClient(transport).Transport
 	}
+	// A provider error sent inside the stream fails the call instead of
+	// ending it with an empty answer.
+	opts = append(opts, lcopenai.WithHTTPClient(&http.Client{Transport: withStreamErrors(transport)}))
 
 	if rf := buildOpenAIResponseFormat(cfg); rf != nil {
 		opts = append(opts, lcopenai.WithResponseFormat(rf))
