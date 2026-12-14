@@ -211,3 +211,49 @@ func TestMissingToolsAndEnv_EnvCalls(t *testing.T) {
 	t.Setenv("KDEPS_T_REQUIRED", "x")
 	require.NoError(t, checkRuntimeConfig(wf))
 }
+
+// chatWithoutBackend is true only when a chat has no backend: of its own.
+func TestChatWithoutBackend(t *testing.T) {
+	set := &domain.Workflow{Resources: []*domain.Resource{
+		{ActionID: "c", Chat: &domain.ChatConfig{Model: "openai/gpt-4o-mini", Backend: "openrouter"}},
+	}}
+	unset := &domain.Workflow{Resources: []*domain.Resource{
+		{ActionID: "c", Chat: &domain.ChatConfig{Model: "openai/gpt-4o-mini", Backend: "openrouter"}},
+		{ActionID: "d", Chat: &domain.ChatConfig{Model: "deepseek-v4-flash"}},
+	}}
+	assert.False(t, chatWithoutBackend([]*domain.Workflow{set}))
+	assert.True(t, chatWithoutBackend([]*domain.Workflow{unset}))
+	assert.False(t, chatWithoutBackend([]*domain.Workflow{nil, {}}))
+}
+
+// runtimeConfigStderr runs ensureWorkflowRuntimeConfig on wf with no terminal
+// and returns what it printed to stderr.
+func runtimeConfigStderr(t *testing.T, wf *domain.Workflow) string {
+	t.Helper()
+	oldErr := os.Stderr
+	r, w, err := os.Pipe()
+	require.NoError(t, err)
+	os.Stderr = w
+	runErr := ensureWorkflowRuntimeConfig(wf)
+	os.Stderr = oldErr
+	require.NoError(t, w.Close())
+	require.NoError(t, runErr)
+	out, err := io.ReadAll(r)
+	require.NoError(t, err)
+	return string(out)
+}
+
+// The KDEPS_DEFAULT_BACKEND hint shows only when a chat has no backend:, since
+// a chat with its own backend: never reads the default.
+func TestEnsureWorkflowRuntimeConfig_BackendHintOnlyWithoutBackend(t *testing.T) {
+	t.Setenv("KDEPS_CONFIG_PATH", t.TempDir()+"/config.yaml")
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "")
+	t.Setenv("DEEPSEEK_API_KEY", "set")
+	chat := func(backend string) *domain.Workflow {
+		return &domain.Workflow{Resources: []*domain.Resource{
+			{ActionID: "c", Chat: &domain.ChatConfig{Model: "deepseek-v4-flash", Backend: backend}},
+		}}
+	}
+	assert.Contains(t, runtimeConfigStderr(t, chat("")), "KDEPS_DEFAULT_BACKEND=deepseek")
+	assert.NotContains(t, runtimeConfigStderr(t, chat("deepseek")), "KDEPS_DEFAULT_BACKEND")
+}

@@ -103,7 +103,7 @@ func TestModelCmd_ShowAndSwitch(t *testing.T) {
 	require.NoError(t, switchModel(&out, dir, "llama3.2", "", false))
 	assert.Contains(t, out.String(), "Model: llama3.2, a local llamafile, 1.1 GB")
 	assert.Contains(t, out.String(), "resources/llm.yaml: pybot -> llama3.2")
-	assert.Contains(t, out.String(), "Next: kdeps validate, then kdeps run workflow.yaml")
+	assert.Contains(t, out.String(), "Next: kdeps validate "+dir+", then kdeps run "+dir+" --dev")
 	raw, err := os.ReadFile(filepath.Join(dir, "resources", "llm.yaml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(raw), "    name: llama3.2\n")
@@ -255,4 +255,13 @@ func TestSwitchModel_NoOldModel(t *testing.T) {
 	var out bytes.Buffer
 	require.NoError(t, switchModel(&out, dir, "claude-sonnet-4-6", "", true))
 	assert.Contains(t, out.String(), "  resources/llm.yaml: (not set) -> claude-sonnet-4-6\n")
+}
+
+// TestModelNextLine names the folder only when it is not the current one, and
+// prints the same run --dev form as kdeps new and kdeps validate.
+func TestModelNextLine(t *testing.T) {
+	assert.Equal(t, "Next: kdeps validate, then kdeps run --dev", modelNextLine("."))
+	assert.Equal(t, "Next: kdeps validate, then kdeps run --dev", modelNextLine("./"))
+	assert.Equal(t, "Next: kdeps validate, then kdeps run --dev", modelNextLine(""))
+	assert.Equal(t, "Next: kdeps validate app, then kdeps run app --dev", modelNextLine("app"))
 }

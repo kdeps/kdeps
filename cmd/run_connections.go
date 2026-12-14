@@ -48,6 +48,7 @@ type connRef struct {
 // before.
 func ensureWorkflowRuntimeConfig(workflows ...*domain.Workflow) error {
 	refs, modelBackends, needsToken := scanWorkflows(workflows)
+	unsetBackend := chatWithoutBackend(workflows)
 	if len(refs) == 0 && len(modelBackends) == 0 && !needsToken {
 		return nil
 	}
@@ -59,7 +60,8 @@ func ensureWorkflowRuntimeConfig(workflows ...*domain.Workflow) error {
 
 	missingConns := resolveConnections(cfg, refs)
 	missingKeys := resolveLLMKeys(cfg, modelBackends)
-	setBackend := !config.DefaultBackendConfigured(cfg) && len(modelBackends) == 1
+	// The default backend only matters to a chat with no backend: of its own.
+	setBackend := unsetBackend && !config.DefaultBackendConfigured(cfg) && len(modelBackends) == 1
 	missingToken := resolveAPIToken(cfg, needsToken)
 
 	if len(missingConns) == 0 && len(missingKeys) == 0 && !setBackend && !missingToken {
@@ -182,6 +184,17 @@ func scanWorkflows(workflows []*domain.Workflow) ([]connRef, []string, bool) {
 		}
 	}
 	return refs, modelBackends, needsToken
+}
+
+// chatWithoutBackend reports whether a chat in the workflows, or in a component
+// they call, has no backend: and so uses the default backend.
+func chatWithoutBackend(workflows []*domain.Workflow) bool {
+	for _, wf := range workflows {
+		if wf != nil && collectRuntimeRefs(wf).unsetBackend {
+			return true
+		}
+	}
+	return false
 }
 
 // resolveConnections returns the referenced connections that still need a
@@ -377,6 +390,8 @@ type connCollector struct {
 	refs        []connRef
 	backends    []string
 	tools       []string // in-process tool assets called by an httpClient
+	// unsetBackend is true when a scanned chat has no backend: of its own.
+	unsetBackend bool
 }
 
 func (c *connCollector) add(kind, name string) {
@@ -426,6 +441,9 @@ func (c *connCollector) scanAction(
 ) {
 	if chat != nil {
 		c.addModel(chat.Model)
+		if strings.TrimSpace(chat.Backend) == "" {
+			c.unsetBackend = true
+		}
 	}
 	if http != nil {
 		c.add(config.ConnKindHTTP, http.ConnectionName)

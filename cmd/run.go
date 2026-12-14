@@ -80,7 +80,7 @@ Examples:
   kdeps run myapp.kdeps
 
   # Run with hot reload
-  kdeps run workflow.yaml --dev
+  kdeps run --dev
 
   # Run with debug logging
   kdeps run workflow.yaml --debug

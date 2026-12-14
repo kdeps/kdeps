@@ -221,8 +221,19 @@ func switchModel(w io.Writer, dir, name, backend string, plan bool) error {
 		fmt.Fprintf(w, "Next: kdeps model %s without --plan makes the change\n", name)
 		return nil
 	}
-	fmt.Fprintln(w, "Next: kdeps validate, then kdeps run workflow.yaml")
+	fmt.Fprintln(w, modelNextLine(dir))
 	return nil
+}
+
+// modelNextLine is the next step after kdeps model changes a project: the same
+// validate and run --dev commands that kdeps new and kdeps validate print. The
+// folder is named only when it is not the current one.
+func modelNextLine(dir string) string {
+	arg := ""
+	if dir != "" && filepath.Clean(dir) != "." {
+		arg = " " + dir
+	}
+	return fmt.Sprintf("Next: kdeps validate%s, then kdeps run%s --dev", arg, arg)
 }
 
 // relPath is f relative to dir, with forward slashes on every OS.
