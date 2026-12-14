@@ -20,11 +20,15 @@ package cmd
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	stdhttp "net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -33,6 +37,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 	"github.com/kdeps/kdeps/v3/pkg/judge"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 	"github.com/kdeps/kdeps/v3/pkg/selftest"
@@ -56,8 +61,9 @@ path is given).
 
 No port is bound: each case is served in-process through the same router,
 middleware, and executors as kdeps run, so route matching, auth, and response
-formatting are the ones a live client gets. When KDEPS_API_AUTH_TOKEN is set,
-cases that send no credential use it automatically as a bearer token.
+formatting are the ones a live client gets. Cases that send no credential
+use KDEPS_API_AUTH_TOKEN as a bearer token. When it is not set, kdeps test
+makes a random token for this run only.
 
 An eval declares the request, the response it expects, and optional
 judges (graders in-process, criteria reviewed by judgeModel). repeat runs
@@ -107,6 +113,8 @@ func RunTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	kdeps_debug.Log("enter: runTestCmd")
 	debugMode, _ := cmd.Flags().GetBool("debug")
+	verbose, _ := cmd.Flags().GetBool("verbose")
+	logLevel := testLogLevel(debugMode, verbose)
 
 	workflowPath, cleanup, err := resolveWorkflowPath(args[0])
 	if err != nil {
@@ -145,7 +153,11 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 		return llmErr
 	}
 
-	handler, err := buildTestHandler(workflow, workflowPath, debugMode)
+	authToken, err := ensureTestAuthToken()
+	if err != nil {
+		return err
+	}
+	handler, err := buildTestHandler(workflow, workflowPath, logLevel, debugMode)
 	if err != nil {
 		return err
 	}
@@ -154,9 +166,9 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 		len(workflow.Tests), workflow.Metadata.Name)
 
 	results := selftest.Run(cmd.Context(), handler, workflow.Tests, selftest.Options{
-		AuthToken:     os.Getenv(apiAuthTokenEnv),
+		AuthToken:     authToken,
 		StopOnFailure: flags.FailFast,
-		Review:        evalReview(setupEngine(workflow, debugMode)),
+		Review:        evalReview(setupEngineAt(logLevel, debugMode)),
 	})
 	return reportTestResults(results)
 }
@@ -201,17 +213,64 @@ func evalReview(engine *executor.Engine) func(context.Context, domain.TestCase, 
 // apiAuthTokenEnv is the env var the HTTP server reads for bearer auth.
 const apiAuthTokenEnv = "KDEPS_API_AUTH_TOKEN"
 
+// testTokenBytes is the size of the token kdeps test makes when none is set.
+const testTokenBytes = 16
+
+// randRead is crypto/rand.Read; tests replace it.
+//
+//nolint:gochecknoglobals // test-replaceable hook
+var randRead = rand.Read
+
+// ensureTestAuthToken returns the API auth token for the in-process server.
+// kdeps test binds no port, so when KDEPS_API_AUTH_TOKEN is not set it makes a
+// random token for this process only. It does not write config.yaml. A new
+// project then passes kdeps test without a token set first.
+func ensureTestAuthToken() (string, error) {
+	if token := strings.TrimSpace(os.Getenv(apiAuthTokenEnv)); token != "" {
+		return token, nil
+	}
+	b := make([]byte, testTokenBytes)
+	if _, err := randRead(b); err != nil {
+		return "", fmt.Errorf("make a test auth token: %w", err)
+	}
+	token := hex.EncodeToString(b)
+	if err := os.Setenv(apiAuthTokenEnv, token); err != nil {
+		return "", fmt.Errorf("set %s: %w", apiAuthTokenEnv, err)
+	}
+	return token, nil
+}
+
+// testQuietLevel is above every slog level: the engine logs nothing.
+const testQuietLevel = slog.LevelError + 4
+
+// testLogLevel is the engine log level for kdeps test. Each case prints its
+// own result line with the status and body, so the engine log is off unless
+// --verbose (info) or --debug (debug) asks for it. A case that expects an
+// error status then does not print an ERROR line in a passing run.
+func testLogLevel(debugMode, verbose bool) slog.Level {
+	switch {
+	case debugMode:
+		return slog.LevelDebug
+	case verbose:
+		return slog.LevelInfo
+	default:
+		return testQuietLevel
+	}
+}
+
 func buildTestHandler(
 	workflow *domain.Workflow,
 	workflowPath string,
+	logLevel slog.Level,
 	debugMode bool,
 ) (stdhttp.Handler, error) {
 	kdeps_debug.Log("enter: buildTestHandler")
-	engine := setupEngine(workflow, debugMode)
+	engine := setupEngineAt(logLevel, debugMode)
 	httpServer, err := createHTTPServerWithEngineFunc(engine, workflow, workflowPath, false, debugMode)
 	if err != nil {
 		return nil, err
 	}
+	httpServer.SetLogger(logging.NewLoggerAt(logLevel, debugMode))
 	return httpServer.Handler(false)
 }
 

@@ -64,6 +64,13 @@ tp_sql_agent() {
         test_failed "templates - sql-agent: validate names the missing connection" \
             "$(tail -5 "$TP_DIR/sql-validate-missing.log")"
     fi
+    # The template evals need no database and no API token.
+    if env -u KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION -u KDEPS_API_AUTH_TOKEN "$KDEPS_BIN" test . \
+        </dev/null >"$TP_DIR/sql-test.log" 2>&1 && grep -q "3 passed, 0 failed" "$TP_DIR/sql-test.log"; then
+        test_passed "templates - sql-agent: kdeps test passes with no database"
+    else
+        test_failed "templates - sql-agent: kdeps test passes with no database" "$(tail -5 "$TP_DIR/sql-test.log")"
+    fi
     tp_python - <<'PY'
 import sqlite3
 c = sqlite3.connect("app.db")

@@ -36,6 +36,16 @@ gp_run() {
     export HOME="$GP_HOME" USERPROFILE="$GP_HOME" # source_isolated puts them back
     unset KDEPS_API_AUTH_TOKEN KDEPS_SCALE_DIRECT
 
+    # No name: say what to type, not only the argument count.
+    out=$("$KDEPS_BIN" new </dev/null 2>&1)
+    rc=$?
+    if [ "$rc" -ne 0 ] && grep -q "needs a project name" <<<"$out" &&
+        grep -q "kdeps new my-agent" <<<"$out"; then
+        test_passed "golden path - kdeps new with no name says what to type"
+    else
+        test_failed "golden path - kdeps new with no name says what to type" "exit $rc: $(tail -3 <<<"$out")"
+    fi
+
     t0=$(gp_now)
     if "$KDEPS_BIN" new my-agent </dev/null >"$GP_DIR/new.log" 2>&1; then
         test_passed "golden path - kdeps new ($(($(gp_now) - t0))s)"
@@ -51,6 +61,18 @@ gp_run() {
     else
         test_failed "golden path - kdeps validate" "$(tail -5 "$GP_DIR/validate.log")"
         return 0
+    fi
+
+    # kdeps test needs no token and no model: the template evals pass as is.
+    # The engine log is off by default, so the expected 400 case prints no
+    # ERROR line.
+    t0=$(gp_now)
+    if "$KDEPS_BIN" test . </dev/null >"$GP_DIR/test.log" 2>&1 &&
+        grep -q "2 passed, 0 failed" "$GP_DIR/test.log" &&
+        ! grep -q "\[ERROR\]" "$GP_DIR/test.log"; then
+        test_passed "golden path - kdeps test ($(($(gp_now) - t0))s)"
+    else
+        test_failed "golden path - kdeps test" "$(tail -5 "$GP_DIR/test.log")"
     fi
 
     # No token and no terminal: one clear error, no worker started.

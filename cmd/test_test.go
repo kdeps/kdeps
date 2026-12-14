@@ -316,3 +316,61 @@ func TestTruncateTestBody(t *testing.T) {
 	assert.Len(t, out, 403)
 	assert.True(t, len(out) > 400)
 }
+
+func TestEnsureTestAuthToken_UsesEnv(t *testing.T) {
+	t.Setenv("KDEPS_API_AUTH_TOKEN", " tok ")
+	token, err := ensureTestAuthToken()
+	require.NoError(t, err)
+	assert.Equal(t, "tok", token)
+}
+
+func TestEnsureTestAuthToken_MakesTokenWhenUnset(t *testing.T) {
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	token, err := ensureTestAuthToken()
+	require.NoError(t, err)
+	assert.Len(t, token, 2*testTokenBytes)
+	assert.Equal(t, token, os.Getenv("KDEPS_API_AUTH_TOKEN"))
+}
+
+func TestEnsureTestAuthToken_RandError(t *testing.T) {
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	orig := randRead
+	t.Cleanup(func() { randRead = orig })
+	randRead = func([]byte) (int, error) { return 0, errors.New("no entropy") }
+	_, err := ensureTestAuthToken()
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "no entropy")
+}
+
+func TestRunTestCmd_PassesWithoutAuthToken(t *testing.T) {
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	stubTestHooks(t, &fixedExecutor{result: map[string]interface{}{
+		"success": true,
+		"data":    map[string]interface{}{"answer": "hi"},
+	}})
+
+	path := writeTestWorkflow(t, passingTestWorkflow)
+	err := RunTestCmd(testCobraCommand(t), []string{path}, &TestFlags{})
+	require.NoError(t, err)
+}
+
+func TestRunTestCmd_TokenError(t *testing.T) {
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	stubTestHooks(t, &fixedExecutor{result: map[string]interface{}{"success": true}})
+	orig := randRead
+	t.Cleanup(func() { randRead = orig })
+	randRead = func([]byte) (int, error) { return 0, errors.New("no entropy") }
+
+	path := writeTestWorkflow(t, passingTestWorkflow)
+	err := RunTestCmd(testCobraCommand(t), []string{path}, &TestFlags{})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "test auth token")
+}
+
+func TestTestLogLevel(t *testing.T) {
+	assert.Equal(t, slog.LevelDebug, testLogLevel(true, true))
+	assert.Equal(t, slog.LevelDebug, testLogLevel(true, false))
+	assert.Equal(t, slog.LevelInfo, testLogLevel(false, true))
+	assert.Equal(t, testQuietLevel, testLogLevel(false, false))
+	assert.Greater(t, testQuietLevel, slog.LevelError)
+}

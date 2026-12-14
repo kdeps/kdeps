@@ -254,3 +254,15 @@ func TestNewCmd_RunEStopsWhenInstallFails(t *testing.T) {
 	_, statErr := os.Stat(dir)
 	assert.ErrorIs(t, statErr, os.ErrNotExist)
 }
+
+func TestNewArgs(t *testing.T) {
+	c := newNewCmd()
+	err := newArgs(c, nil)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "needs a project name")
+	assert.Contains(t, err.Error(), "kdeps new my-agent")
+	assert.Contains(t, err.Error(), newTemplateNames)
+
+	require.NoError(t, newArgs(c, []string{"a"}))
+	require.Error(t, newArgs(c, []string{"a", "b"}))
+}

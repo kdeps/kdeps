@@ -142,6 +142,15 @@ func (s *Server) SetWorkflowPath(path string) {
 	s.workflowPath = path
 }
 
+// SetLogger replaces the server logger. A nil logger keeps the current one.
+// kdeps test sets a quiet logger: each eval prints its own result line.
+func (s *Server) SetLogger(logger *slog.Logger) {
+	debugEnter("SetLogger")
+	if logger != nil {
+		s.logger = logger
+	}
+}
+
 // SetParser sets the YAML parser for hot reload.
 func (s *Server) SetParser(parser *yaml.Parser) {
 	debugEnter("SetParser")

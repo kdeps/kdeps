@@ -76,7 +76,7 @@ Examples:
   kdeps new my-agent --template api-service
   kdeps new my-agency --template agency
   kdeps new my-tool --template component   # under components/ inside a workflow`,
-		Args: cobra.ExactArgs(1),
+		Args: newArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := ensureProjectTemplates(cmd); err != nil {
 				return err
@@ -89,6 +89,17 @@ Examples:
 	newCmd.Flags().BoolVar(&flags.Force, "force", false, "Overwrite existing directory")
 
 	return newCmd
+}
+
+// newArgs checks the kdeps new arguments. With no name it says what to type,
+// not only the argument count.
+func newArgs(cmd *cobra.Command, args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("kdeps new needs a project name, for example:\n"+
+			"  kdeps new my-agent\n"+
+			"  kdeps new my-agent --template NAME   # %s", newTemplateNames)
+	}
+	return cobra.ExactArgs(1)(cmd, args)
 }
 
 // newTemplateNames lists the kdeps new templates for the --template help.

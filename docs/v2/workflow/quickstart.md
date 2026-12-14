@@ -31,6 +31,23 @@ kdeps model claude-sonnet-4-6   # a cloud model: kdeps validate names the missin
 
 `kdeps model` changes the `name:` line of each chat step in `resources/` and keeps the comments.
 
+## Test it
+
+The template has two evals in `workflow.yaml`. They need no model and no API token:
+
+```bash
+kdeps test .
+```
+
+```text
+  PASS  health (200, 1ms)
+  PASS  rejects an empty question (400, 4ms)
+
+2 passed, 0 failed
+```
+
+Add a case for each behavior that you want to keep. See [Evals: test a workflow](/workflow/testing).
+
 ## Read next
 
 - [Full walkthrough](/reference/workflow/quickstart) - every step, file and command
