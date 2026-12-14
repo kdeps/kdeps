@@ -17,6 +17,7 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -29,8 +30,8 @@ import (
 func newDoctorCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newDoctorCmd")
 	return &cobra.Command{
-		Use:   "doctor",
-		Short: "Run system health checks (config, Ollama, Python, agents)",
+		Use:   "doctor [workflow.yaml | folder | package.kdeps | agency.yaml]",
+		Short: "Run system health checks (config, Ollama, Python, agents, MCP servers)",
 		Long: `Run diagnostic health checks for kdeps:
 
   - Config file existence and validity
@@ -41,22 +42,47 @@ func newDoctorCmd() *cobra.Command {
   - Installed agents
   - Critical environment variables
 
+Give a workflow, its folder, a .kdeps package or an agency to also check its
+MCP servers: kdeps connects to each MCP server that a chat tool names, lists
+its tools, and checks that each tool the workflow calls is there. A stdio
+server is started for the check and stopped after it.
+
 Exits with code 1 if any check fails.`,
-		Args: cobra.NoArgs,
+		Example: `  # Check this computer
+  kdeps doctor
+
+  # Also check the MCP servers of the project in this folder
+  kdeps doctor .
+  kdeps doctor workflow.yaml`,
+		Args: cobra.MaximumNArgs(1),
 		RunE: runDoctor,
 	}
 }
 
-func runDoctor(cmd *cobra.Command, _ []string) error {
+func runDoctor(cmd *cobra.Command, args []string) error {
 	kdeps_debug.Log("enter: runDoctor")
 
 	cfg := loadDoctorConfigFunc()
 	ctx := processRoot()
+	var out io.Writer = os.Stdout
 	if cmd != nil {
 		ctx = processParent(cmd.Context())
+		out = cmd.OutOrStdout()
 	}
 	report := runDoctorCheckFunc(ctx, cfg)
-	fmt.Fprint(os.Stdout, report.FormatReport())
+	if len(args) == 1 {
+		checks, err := doctorWorkflowChecks(ctx, args[0])
+		if err != nil {
+			return err
+		}
+		report.Checks = append(report.Checks, checks...)
+		for _, c := range checks {
+			if c.Status == config.HealthFail {
+				report.Healthy = false
+			}
+		}
+	}
+	fmt.Fprint(out, report.FormatReport())
 
 	if report.Healthy {
 		return nil

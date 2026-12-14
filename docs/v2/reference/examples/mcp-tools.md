@@ -106,6 +106,7 @@ server will touch - the model cannot read outside it.
 
 ```bash
 kdeps validate .
+kdeps doctor .     # starts the MCP server and finds read_file and list_directory
 export KDEPS_API_AUTH_TOKEN=dev-token
 echo "hello from mcp" > /tmp/note.txt
 kdeps run .

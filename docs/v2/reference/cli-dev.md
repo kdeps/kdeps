@@ -338,7 +338,7 @@ kdeps commands
 Run system health checks to diagnose common configuration and environment issues.
 
 ```bash
-kdeps doctor [flags]
+kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 ```
 
 **Checks:**
@@ -352,8 +352,35 @@ kdeps doctor [flags]
 | Backend/API key | Cloud backend configured without its API key |
 | Agents | Installed agent count |
 | Env vars | Critical environment variables set |
+| MCP server | Only with a workflow: kdeps connects to the server and finds each tool that the workflow calls |
 
 Exits with code 1 when any check has FAIL status.
+
+### Check the MCP servers of a workflow
+
+Give a workflow, its folder, a `.kdeps` package or an agency. kdeps then also
+checks each [MCP server](/reference/workflow/tools#external-mcp-tools) that a chat tool
+names:
+
+```bash
+kdeps doctor .
+kdeps doctor workflow.yaml
+```
+
+For each server, kdeps lists the tools with the `mcp_call` kdeps API tool, the
+same tool that `kdeps run` uses. kdeps starts a `server:` command for the check
+and stops it after. Each server gets one line:
+
+```text
+  [PASS] MCP server npx -y @modelcontextprotocol/server-filesystem /tmp: connected, has read_file, list_directory (14 tool(s) in all)
+  [FAIL] MCP server https://mcp.example.com/mcp: cannot connect: mcp_call: https://mcp.example.com/mcp answered 401: ...
+  [FAIL] MCP server uvx my-server: connected, but it has no tool search (it has: fetch, read)
+```
+
+A server that does not start or does not answer, and a tool name that the
+server does not have, are FAIL. For an agency, each line starts with the
+agent name. A workflow with no MCP tool gives one PASS line. The check needs
+`python3`, as `kdeps run` does for MCP tools.
 
 ---
 
