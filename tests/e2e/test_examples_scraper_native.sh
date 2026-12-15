@@ -49,11 +49,11 @@ else
     test_failed "scraper-native - README.md exists" "File not found"
 fi
 
-# fetch calls the scraper component
-if grep -q "name: scraper" "$EXAMPLE_DIR/resources/fetch.yaml" 2>/dev/null; then
-    test_passed "scraper-native - fetch.yaml calls the scraper component"
+# fetch calls the web_scraper component
+if grep -q "name: web_scraper" "$EXAMPLE_DIR/resources/fetch.yaml" 2>/dev/null; then
+    test_passed "scraper-native - fetch.yaml calls the web_scraper component"
 else
-    test_failed "scraper-native - fetch.yaml calls the scraper component" "component name: scraper not found in fetch.yaml"
+    test_failed "scraper-native - fetch.yaml calls the web_scraper component" "component name: web_scraper not found in fetch.yaml"
 fi
 
 # fetch resource reads URL from get()
