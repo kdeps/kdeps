@@ -574,6 +574,11 @@ func readLine(w io.Writer, r *bufio.Reader, prompt string) string {
 // profile [name].
 func SelectProfile(ctx context.Context, w io.Writer, in io.Reader, name string) error {
 	root, c := assets.Root(), assets.NewClient()
+	if name == "" {
+		if lock, lockErr := assets.ReadLock(root); lockErr == nil && lock.Profile != "" {
+			fmt.Fprintf(w, "Current profile: %s. To change it, name one: kdeps profile <name>\n", lock.Profile)
+		}
+	}
 	idx, err := c.Index(ctx)
 	if err != nil {
 		return err
