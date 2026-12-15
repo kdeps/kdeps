@@ -180,6 +180,14 @@ gp_bare_commands() {
     else
         test_failed "golden path - kdeps run with no path serves the current folder" "$(head -c 300 <<<"$body")"
     fi
+    # curl -d with no Content-Type header sends the JSON as a form: kdeps reads it as JSON.
+    body=$(curl -s -X POST "http://127.0.0.1:16395/api/v1/chat" -H "Authorization: Bearer golden-token" \
+        -d '{"q":"Hello!"}' --max-time 60)
+    if grep -q '"answer":"' <<<"$body"; then
+        test_passed "golden path - a JSON body sent with no Content-Type header is read as JSON"
+    else
+        test_failed "golden path - a JSON body sent with no Content-Type header is read as JSON" "$(head -c 300 <<<"$body")"
+    fi
     gp_cleanup_server
 }
 
