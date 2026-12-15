@@ -93,6 +93,9 @@ func modelProject(t *testing.T) string {
 
 func TestModelCmd_ShowAndSwitch(t *testing.T) {
 	dir := modelProject(t)
+	// Empty models folder: the notice is for a download that has not happened.
+	// The real ~/.kdeps/models must not decide this.
+	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
 	var out bytes.Buffer
 	require.NoError(t, showModels(&out, dir))
 	assert.Contains(t, out.String(), "resources/llm.yaml: pybot\n")
