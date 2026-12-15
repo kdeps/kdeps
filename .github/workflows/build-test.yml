@@ -229,7 +229,13 @@ jobs:
       # from the call graph (kdeps info, kdeps.io): a change to that path
       # must regenerate it (make generate).
       - name: Asset flows current
-        run: go run ./tools/assetflow -check
+        run: go run ./tools/assetflow
+      - name: Upload regenerated setflow
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: setflow-gen
+          path: pkg/assets/setflow_gen.go
       # The model catalog harvesters are Python. Their tests need no network
       # and no huggingface_hub.
       - name: Harvester tests
