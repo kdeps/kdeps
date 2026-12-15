@@ -58,7 +58,7 @@ With --plan, it shows the change and the check, and writes nothing.`,
   kdeps model llama3.2              # local 1B llamafile (1.1 GB, offline)
   kdeps model llama3.2 --plan       # show the change and the disk and RAM check only
   kdeps model ministral3            # local 3B llamafile that calls tools
-  kdeps model claude-sonnet-4-6     # a cloud model from the catalog
+  kdeps model claude-sonnet-5-5     # a cloud model from the catalog
   kdeps model my-model --backend groq`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -178,7 +178,10 @@ func showModels(w io.Writer, dir string) error {
 	fmt.Fprintln(w, "\nSwitch every chat step with one command:")
 	fmt.Fprintln(w, "  kdeps model llama3.2            # local, 1.1 GB, offline")
 	fmt.Fprintln(w, "  kdeps model ministral3          # local, 3.2 GB, calls tools")
-	fmt.Fprintln(w, "  kdeps model claude-sonnet-4-6   # cloud, needs ANTHROPIC_API_KEY")
+	fmt.Fprintln(w, "  kdeps model claude-sonnet-5-5   # cloud, needs ANTHROPIC_API_KEY")
+	if free := executorLLM.OpenRouterFreeModelIDs(); len(free) > 0 {
+		fmt.Fprintf(w, "  kdeps model %s   # cloud, free on OpenRouter, needs OPENROUTER_API_KEY\n", free[0])
+	}
 	fmt.Fprintln(w, "  kdeps model pybot               # the default, no model weights")
 	return nil
 }

@@ -246,7 +246,8 @@ Show or switch the model of each chat step in a project. Run it in the project f
 kdeps model                          # show the model of each chat step in resources/
 kdeps model llama3.2                 # local llamafile: 1B, 1.1 GB, offline
 kdeps model ministral3               # local llamafile: 3B, 3.2 GB, calls tools
-kdeps model claude-sonnet-4-6        # cloud model from the catalog: also writes backend: anthropic
+kdeps model claude-sonnet-5-5        # cloud model from the catalog: also writes backend: anthropic
+kdeps model google/gemma-4-26b-a4b-it:free  # a free OpenRouter model (kdeps model with no name prints one from the daily catalog)
 kdeps model my-model --backend groq  # a model that is not in the catalog
 kdeps model pybot                    # back to the default
 kdeps model llama3.2 --plan          # show the change and the disk and RAM check, write nothing

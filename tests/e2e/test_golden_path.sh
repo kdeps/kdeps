@@ -643,6 +643,15 @@ gp_model_switch() {
     else
         test_failed "golden path - kdeps model shows pybot and the choices" "$out"
     fi
+    # The free OpenRouter choice it prints is a model kdeps model accepts as is.
+    local free plan
+    free=$(sed -n 's/^  kdeps model \([^ ]*\) .*free on OpenRouter.*/\1/p' <<<"$out")
+    plan=$("$KDEPS_BIN" model "$free" --plan </dev/null 2>&1)
+    if [ -n "$free" ] && grep -q "a cloud model on openrouter" <<<"$plan"; then
+        test_passed "golden path - kdeps model names a free OpenRouter model it accepts ($free)"
+    else
+        test_failed "golden path - kdeps model names a free OpenRouter model it accepts" "${free:-none}: $out"
+    fi
     local sum_before
     sum_before=$(find . -type f -exec cat {} + | cksum)
     out=$(env -u KDEPS_API_AUTH_TOKEN -u KDEPS_LLM_OVERRIDE_URL "$KDEPS_BIN" run workflow.yaml --plan </dev/null 2>&1)
