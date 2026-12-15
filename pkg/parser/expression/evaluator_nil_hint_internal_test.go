@@ -36,9 +36,9 @@ func TestExplainNilFetch(t *testing.T) {
 	}
 	nilErr := errors.New("cannot fetch message from <nil> (1:13)")
 	assert.Equal(t,
-		" (get('llmm') is empty: no step with that actionId has run and the request has no field llmm)",
+		" (get(\"llmm\") is empty: no step with that actionId has run and the request has no field llmm)",
 		explainNilFetch(nilErr, "get('llmm').message.content", env))
-	assert.Equal(t, " (get('llm') has the keys message, model)",
+	assert.Equal(t, " (get(\"llm\") has the keys message, model)",
 		explainNilFetch(nilErr, "get('llm').mesage.content", env))
 	assert.Empty(t, explainNilFetch(errors.New("division by zero"), "get('llmm').x", env))
 	assert.Empty(t, explainNilFetch(nilErr, "x.y", env))

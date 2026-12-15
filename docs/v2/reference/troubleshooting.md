@@ -103,7 +103,7 @@ Common causes:
 ```
 expression execution failed: cannot fetch message from <nil> (1:13)
  | get('llmm').message.content
- | ............^ (get('llmm') is empty: no step with that actionId has run and the request has no field llmm)
+ | ............^ (get("llmm") is empty: no step with that actionId has run and the request has no field llmm)
 ```
 
 The expression reads a field of a value that is not there. The note in parentheses says what each `get('name')` of the expression returned:

@@ -241,11 +241,11 @@ func explainNilFetch(err error, exprStr string, env map[string]any) string {
 			continue
 		case v == nil:
 			notes = append(notes, fmt.Sprintf(
-				"get('%s') is empty: no step with that actionId has run and the request has no field %s",
+				"get(%q) is empty: no step with that actionId has run and the request has no field %s",
 				name, name))
 		default:
 			if keys := mapKeys(v); len(keys) > 0 {
-				notes = append(notes, fmt.Sprintf("get('%s') has the keys %s", name, strings.Join(keys, ", ")))
+				notes = append(notes, fmt.Sprintf("get(%q) has the keys %s", name, strings.Join(keys, ", ")))
 			}
 		}
 	}
