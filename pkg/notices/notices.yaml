@@ -25,6 +25,9 @@ new.next.setup: "# Set these first (kdeps validate names any that are missing):"
 # and after a --plan run ({model} is the model id).
 model.next: "Next: kdeps validate{arg}, then kdeps run{arg} --dev"
 model.plan_next: "Next: kdeps model {model} without --plan makes the change"
+# After kdeps model switches to a local model that is not yet downloaded.
+# {size} is the size string (for example "1.1 GB").
+model.download_next: "The first kdeps run will download {size} (progress shows the percent)."
 
 # kdeps validate: the command that runs what was validated.
 validate.next: "Next: kdeps run{arg}{flags}"
@@ -43,8 +46,8 @@ run.pybot_hint: "PyBot is a rule-based chatbot. For a language model, run: kdeps
 run.doctor_hint: "To check this computer and get a fix command for each problem, run: kdeps doctor"
 
 # Agent loop (chat with loop:): a turn that ends with no usable answer.
-agent.silent_turn: "The model ended the turn without answering or calling a tool - its response was reasoning only. Try rephrasing, or switch models with: kdeps model <name>"
-agent.stuck_loop: "The model repeated the same {tool} tool call {count} times without making progress - ending the turn. The tool was likely blocked or kept failing. Try rephrasing, or switch models with: kdeps model <name>"
+agent.silent_turn: "The model ended the turn without answering or calling a tool - its response was reasoning only. Try rephrasing, or switch models with: kdeps model llama3.2"
+agent.stuck_loop: "The model repeated the same {tool} tool call {count} times without making progress - ending the turn. The tool was likely blocked or kept failing. Try rephrasing, or switch models with: kdeps model llama3.2"
 agent.budget_exhausted: "Tool budget of {rounds} rounds exhausted before the task finished. Partial work may be in place."
 agent.budget_raise: "To raise the budget, set maxRounds: {suggested} in the chat's loop: block."
 

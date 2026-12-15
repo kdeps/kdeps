@@ -156,8 +156,8 @@ func TestTurnNoticesNameRealCommands(t *testing.T) {
 // TestTurnNotices_ModelSwitchHint: a failed turn tells how to switch models.
 func TestTurnNotices_ModelSwitchHint(t *testing.T) {
 	notices := turnNotices(t)
-	assert.Contains(t, notices["silent turn"], "kdeps model <name>")
-	assert.Contains(t, notices["stuck loop"], "kdeps model <name>")
+	assert.Contains(t, notices["silent turn"], "kdeps model llama3.2")
+	assert.Contains(t, notices["stuck loop"], "kdeps model llama3.2")
 	assert.Contains(t, notices["budget"], "maxRounds: ")
 	assert.True(t, isTurnFailureNotice(notices["silent turn"]))
 	assert.True(t, isTurnFailureNotice(notices["stuck loop"]))

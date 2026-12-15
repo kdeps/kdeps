@@ -201,6 +201,9 @@ func switchModel(w io.Writer, dir, name, backend string, plan bool) error {
 	for _, note := range modelFit(name, choice) {
 		fmt.Fprintln(w, note)
 	}
+	if size, download := localModelSize(name, choice); download && size > 0 {
+		fmt.Fprintln(w, notices.Text("model.download_next", "size", gb(uint64(size))))
+	}
 	if plan {
 		fmt.Fprintln(w, "Plan, nothing is written:")
 	}
