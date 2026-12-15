@@ -52,6 +52,10 @@ type pybotSpec struct {
 	SHA256 string `yaml:"sha256"`
 	Dir    string `yaml:"dir"`
 	Python string `yaml:"python"`
+	// Size is the tarball size in bytes. codeload makes the tarball as it
+	// sends it, with no Content-Length; Size gives the progress its percent
+	// and time left.
+	Size int64 `yaml:"size"`
 }
 
 func parsePybotSpec(data []byte) (pybotSpec, error) {
@@ -64,6 +68,9 @@ func parsePybotSpec(data []byte) (pybotSpec, error) {
 	p := doc.Pybot
 	if p.Alias == "" || p.URL == "" || p.SHA256 == "" || p.Dir == "" || p.Python == "" {
 		return p, errors.New("pybot needs alias, url, sha256, dir and python")
+	}
+	if p.Size < 0 {
+		return p, errors.New("pybot size must not be negative")
 	}
 	if strings.ContainsAny(p.Dir, `/\`) || p.Dir == "." || p.Dir == ".." {
 		return p, fmt.Errorf("pybot dir %q must be one folder name", p.Dir)
@@ -126,7 +133,7 @@ func downloadPybot(ctx context.Context, spec pybotSpec, modelsDir string) error 
 	_ = os.RemoveAll(partial)
 	defer os.RemoveAll(partial)
 	defer os.Remove(archive)
-	if dlErr := downloadFileShown(ctx, archive, spec.URL, "", "PyBot"); dlErr != nil {
+	if dlErr := downloadFileShown(ctx, archive, spec.URL, "", "PyBot", spec.Size); dlErr != nil {
 		return fmt.Errorf("download pybot: %w", dlErr)
 	}
 	if sumErr := checkSHA256(archive, spec.SHA256); sumErr != nil {

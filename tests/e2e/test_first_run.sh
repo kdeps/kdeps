@@ -72,6 +72,10 @@ fr_run_until_ready() {
         kill -0 "$pid" 2>/dev/null || break
         sleep 1
     done
+    # FR_PROBE, when set, runs while the server is still up.
+    if [ -n "${FR_PROBE:-}" ] && kill -0 "$pid" 2>/dev/null; then
+        "$FR_PROBE" "$log"
+    fi
     kill "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
 }
@@ -137,15 +141,33 @@ fi
 # ── 2. A model that does not start points to kdeps doctor ───────────────────
 
 H2="$FR_DIR/home2"
+# fr_probe_not_started: the printed curl command answers 503
+# MODEL_NOT_STARTED with kdeps doctor, not a plain 500.
+fr_probe_not_started() {
+    local log="$1" url data
+    url=$(grep -oE 'curl -X POST http://[^ ]+' "$log" | head -1 | sed 's/^curl -X POST //')
+    data=$(grep -oE "\-d '[^']*'" "$log" | head -1 | sed "s/^-d '//; s/'\$//")
+    [ -n "$data" ] || data='{"q":"Hello"}'
+    FR_BODY=$(curl -s -w '\n%{http_code}' -X POST "$url" -H "Authorization: Bearer first-run" \
+        -H "Content-Type: application/json" -d "$data" --max-time 30)
+}
+FR_BODY=""
 if (cd "$FR_DIR" && mkdir -p p2 && cd p2 && fr_env "$H2" "$KDEPS_BIN_ABS" new agent >"$FR_DIR/new2.log" 2>&1); then
     # Offline with no PyBot download: PyBot cannot start.
-    fr_run_until_ready "$FR_DIR/p2/agent" "$FR_DIR/run2.log" \
+    FR_PROBE=fr_probe_not_started fr_run_until_ready "$FR_DIR/p2/agent" "$FR_DIR/run2.log" \
         HOME="$H2" USERPROFILE="$H2" KDEPS_SKIP_BOOTSTRAP=1 KDEPS_OFFLINE_MODE=true \
         KDEPS_CONFIG_PATH="$H2/.kdeps/config.yaml" KDEPS_MODELS_DIR="$H2/.kdeps/models"
     if grep -q "pybot did not start" "$FR_DIR/run2.log" && grep -qF "run: kdeps doctor" "$FR_DIR/run2.log"; then
         test_passed "first run - a model that does not start points to kdeps doctor"
     else
         test_failed "first run - a model that does not start points to kdeps doctor" "$(tail -15 "$FR_DIR/run2.log")"
+    fi
+    if [ "$(tail -1 <<<"$FR_BODY")" = "503" ] && grep -q '"MODEL_NOT_STARTED"' <<<"$FR_BODY" &&
+        grep -qF "Run: kdeps doctor" <<<"$FR_BODY"; then
+        test_passed "first run - a served chat on a model that did not start answers 503 MODEL_NOT_STARTED"
+    else
+        test_failed "first run - a served chat on a model that did not start answers 503 MODEL_NOT_STARTED" \
+            "$(head -c 400 <<<"$FR_BODY")"
     fi
 else
     test_failed "first run - kdeps new (offline part)" "$(tail -5 "$FR_DIR/new2.log")"

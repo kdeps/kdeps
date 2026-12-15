@@ -55,7 +55,10 @@ type ModelError struct {
 	Unreachable bool
 	// Timeout is set when the call ran past its time limit.
 	Timeout bool
-	Err     error
+	// NotStarted is set when kdeps could not download or start the local
+	// server of the model (PyBot, a llamafile or a GGUF model).
+	NotStarted bool
+	Err        error
 }
 
 // Error returns the error text unchanged, so matches on it still work.
@@ -78,6 +81,7 @@ type modelErrorSpec struct {
 	Rules           []modelErrorRule `yaml:"rules"`
 	Unreachable     modelErrorRule   `yaml:"unreachable"`
 	Timeout         modelErrorRule   `yaml:"timeout"`
+	NotStarted      modelErrorRule   `yaml:"not_started"`
 	Default         modelErrorRule   `yaml:"default"`
 	MaxMessageChars int              `yaml:"max_message_chars"`
 }
@@ -87,7 +91,7 @@ func parseModelErrorSpec(data []byte) (modelErrorSpec, error) {
 	if err := yaml.Unmarshal(data, &s); err != nil {
 		return s, fmt.Errorf("model errors: %w", err)
 	}
-	all := append([]modelErrorRule{s.Unreachable, s.Timeout, s.Default}, s.Rules...)
+	all := append([]modelErrorRule{s.Unreachable, s.Timeout, s.NotStarted, s.Default}, s.Rules...)
 	for _, r := range all {
 		if r.Status < 400 || r.Status > 599 || r.Code == "" || r.NextStep == "" {
 			return s, fmt.Errorf("model errors: rule %q needs a 4xx or 5xx status, a code and a next step", r.Code)
@@ -111,6 +115,8 @@ func modelErrors() modelErrorSpec {
 
 func (s *modelErrorSpec) rule(e *ModelError) modelErrorRule {
 	switch {
+	case e.NotStarted:
+		return s.NotStarted
 	case e.Timeout:
 		return s.Timeout
 	case e.Unreachable:
@@ -143,6 +149,8 @@ func (e *ModelError) ModelFailure() (int, string, string, map[string]any) {
 		what = fmt.Sprintf("Model %s failed", e.Model)
 	}
 	switch {
+	case e.NotStarted:
+		what += " (did not start)"
 	case e.Timeout:
 		what += " (timed out)"
 	case e.Unreachable:

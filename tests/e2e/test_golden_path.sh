@@ -307,6 +307,17 @@ gp_real_pybot() {
             "$(grep -E "pybot|Server ready" "$GP_DIR/pybot.log" | head -5)"
     fi
 
+    # The real download (codeload) sends no Content-Length: the size in
+    # models/pybot gives the percent. The lines go to the CI log, so a wrong
+    # size shows there.
+    grep "Downloading PyBot" "$GP_DIR/pybot.log" | tail -3
+    if grep -q "Downloading PyBot.*(100%)" "$GP_DIR/pybot.log"; then
+        test_passed "golden path - the real PyBot download shows the percent"
+    else
+        test_failed "golden path - the real PyBot download shows the percent" \
+            "$(grep "PyBot" "$GP_DIR/pybot.log" | tail -3)"
+    fi
+
     body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
         -H "Authorization: Bearer golden-token" \
         -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
@@ -680,13 +691,15 @@ gp_model_download() {
         -H "Authorization: Bearer golden-token" \
         -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 90)
     sleep 1
-    if [ "$(tail -1 <<<"$body")" = "500" ] &&
+    # A local model that could not be downloaded answers 503
+    # MODEL_NOT_STARTED, not a plain 500.
+    if [ "$(tail -1 <<<"$body")" = "503" ] && grep -q '"MODEL_NOT_STARTED"' <<<"$body" &&
         grep -q 'error: "resource execution failed for llm: model http://127.0.0.1:[0-9]*/fake.llamafile: .*the download stopped' "$log" &&
         ! grep -q "failed to reach API server" "$log"; then
         test_passed "golden path - the run log names the stopped download of a failed request"
     else
         test_failed "golden path - the run log names the stopped download of a failed request" \
-            "$(tail -1 <<<"$body"): $(grep -E 'error: ' "$log" | tail -2)"
+            "$(head -c 300 <<<"$body") | $(grep -E 'error: ' "$log" | tail -2)"
     fi
     echo ok >"$mode"
     body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
