@@ -35,7 +35,7 @@ require (
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/fileflow v0.3.0
 	github.com/spf13/pathologize v1.1.0
-	github.com/spf13/pflag v1.0.10
+	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.12.1
 	github.com/tmc/langchaingo v0.1.15
 	github.com/xeipuuv/gojsonschema v1.2.0
