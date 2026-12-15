@@ -116,6 +116,12 @@ func TestGGUFManager_Resolve_Alias(t *testing.T) {
 	t.Cleanup(func() { downloadWithResumeFunc = origResume })
 	downloadWithResumeFunc = func(_ context.Context, _, _ string) error { return errors.New("no aria2c in test") }
 
+	// The fake body is not the catalog file: this test is about the alias,
+	// not the sha256 check (model_checksum_internal_test.go covers that).
+	origSum := catalogSHA256Func
+	t.Cleanup(func() { catalogSHA256Func = origSum })
+	catalogSHA256Func = func(string) string { return "" }
+
 	origGet := httpGet
 	t.Cleanup(func() { httpGet = origGet })
 	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
