@@ -5,7 +5,7 @@ Build a two-resource LLM API from one `workflow.yaml`. With `loop:` on the chat,
 ```bash
 kdeps new my-agent        # create the project
 cd my-agent
-kdeps run workflow.yaml   # asks for an API token (blank generates one), serves :16395
+kdeps run --dev           # makes an API token on the first run, serves :16395
 ```
 
 When the server is ready, `kdeps run` prints a `curl` command for the first route:
@@ -13,7 +13,7 @@ When the server is ready, `kdeps run` prints a `curl` command for the first rout
 ```text
 Try it:
   curl -X POST http://localhost:16395/api/v1/chat \
-    -H "Authorization: Bearer <api_auth_token in ~/.kdeps/config.yaml>" \
+    -H "Authorization: Bearer $(kdeps config --token)" \
     -H "Content-Type: application/json" -d '{"q":"Hello!"}'
 ```
 
