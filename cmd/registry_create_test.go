@@ -73,6 +73,36 @@ func TestCreateFormula_FetchesAndReadsManifest(t *testing.T) {
 	assert.Contains(t, out.String(), "sha256: "+f.SHA256)
 }
 
+func TestCreateFormula_IgnoresAppleDouble(t *testing.T) {
+	manifestYAML := "name: invoice-bot\nversion: 1.2.0\ntype: workflow\ndescription: Reads invoices\n"
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	for name, body := range map[string]string{
+		"._invoice-bot-1.2.0":                "junk",
+		"invoice-bot-1.2.0/kdeps.pkg.yaml":   manifestYAML,
+		"invoice-bot-1.2.0/._kdeps.pkg.yaml": "junk",
+	} {
+		require.NoError(t, tw.WriteHeader(&tar.Header{
+			Name: name, Mode: 0o644, Size: int64(len(body)), Typeflag: tar.TypeReg,
+		}))
+		_, err := tw.Write([]byte(body))
+		require.NoError(t, err)
+	}
+	require.NoError(t, tw.Close())
+	require.NoError(t, gz.Close())
+
+	srv := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+		_, _ = w.Write(buf.Bytes())
+	}))
+	defer srv.Close()
+
+	f, err := createFormula(srv.URL+"/invoice-bot-1.2.0.tar.gz", false)
+	require.NoError(t, err)
+	assert.Equal(t, "invoice-bot", f.Name)
+	assert.Equal(t, "1.2.0", f.Version)
+}
+
 func TestCreateFormula_NoFetchGitHubRelease(t *testing.T) {
 	f, err := createFormula("https://github.com/acme/invoice-bot/archive/refs/tags/v1.2.0.tar.gz", true)
 	require.NoError(t, err)
