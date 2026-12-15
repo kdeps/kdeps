@@ -83,7 +83,7 @@ func (v *WorkflowValidator) Validate(workflow *domain.Workflow) error {
 	// 7. Validate resources
 	for _, resource := range workflow.Resources {
 		if err := v.ValidateResource(resource, workflow); err != nil {
-			return fmt.Errorf("invalid resource '%s': %w", resource.ActionID, err)
+			return fmt.Errorf("invalid resource %s: %w", resource.Label(), err)
 		}
 	}
 

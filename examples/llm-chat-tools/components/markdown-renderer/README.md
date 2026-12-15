@@ -15,9 +15,3 @@ component:
     text: "" # Markdown source text to render.  # required
     output_format: "" # Output format: 'plain' (default) or 'html'.
 ```
-
-## Install
-
-```bash
-kdeps component install markdown-renderer
-```

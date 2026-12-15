@@ -163,6 +163,28 @@ else
     test_failed "kdeps new - generated workflow.yaml passes validate" "validation failed for $WF"
 fi
 
+# --- kdeps add writes a step, wires it into response, and the project validates ---
+ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_request fetch 2>&1)
+if echo "$ADD_OUT" | grep -q "Created resources/fetch.yaml (calls the http_request component)" \
+    && grep -q "    - fetch" "$RESP_RES" \
+    && grep -q 'url: ""  # required' "$AGENT/resources/fetch.yaml"; then
+    test_passed "kdeps add - writes resources/fetch.yaml and adds it to response's requires"
+else
+    test_failed "kdeps add - writes resources/fetch.yaml and adds it to response's requires" "$ADD_OUT"
+fi
+sed -i.bak 's|url: ""|url: "https://example.com"|' "$AGENT/resources/fetch.yaml" && rm -f "$AGENT/resources/fetch.yaml.bak"
+if "$KDEPS_BIN" validate "$WF" &>/dev/null; then
+    test_passed "kdeps add - the project validates once url is set"
+else
+    test_failed "kdeps add - the project validates once url is set" "$("$KDEPS_BIN" validate "$WF" 2>&1 | tail -3)"
+fi
+ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_requst 2>&1)
+if [ $? -ne 0 ] && echo "$ADD_OUT" | grep -q 'did you mean "http_request"'; then
+    test_passed "kdeps add - a misspelled component names the closest one"
+else
+    test_failed "kdeps add - a misspelled component names the closest one" "$ADD_OUT"
+fi
+
 # --- every template generates a project that validates ---
 TPL_DIR=$(mktemp -d)
 for tpl in api-service sql-agent agency assistant whatsapp-bot component; do

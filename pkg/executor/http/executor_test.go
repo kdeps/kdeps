@@ -401,13 +401,11 @@ func TestExecutor_Execute_Timeout(t *testing.T) {
 		Timeout: "50ms", // Very short timeout
 	}
 
+	// A timeout means no response: the resource fails, so onError can act.
 	result, err := exec.Execute(ctx, config)
-	require.NoError(t, err) // Executor handles timeout gracefully
-
-	resultMap, ok := result.(map[string]interface{})
-	require.True(t, ok)
-	// Should have timeout error in response
-	assert.Contains(t, resultMap, "error")
+	require.Error(t, err)
+	assert.Nil(t, result)
+	assert.Contains(t, err.Error(), "Client.Timeout exceeded")
 }
 
 func TestExecutor_Execute_BearerAuth(t *testing.T) {
@@ -594,16 +592,11 @@ func TestExecutor_Execute_InvalidURL(t *testing.T) {
 		URL:    "http://this-domain-will-never-resolve.invalid/api/test",
 	}
 
+	// No response: the resource fails with the DNS or dial error.
 	result, err := exec.Execute(ctx, config)
-	require.NoError(t, err) // Executor returns HTTP responses as results
-
-	resultMap, ok := result.(map[string]interface{})
-	require.True(t, ok)
-	// Should get error for invalid URL
-	assert.Contains(t, resultMap, "error")
-	errorMsg, ok := resultMap["error"].(string)
-	require.True(t, ok)
-	// Error message should indicate connection or DNS failure
+	require.Error(t, err)
+	assert.Nil(t, result)
+	errorMsg := err.Error()
 	assert.True(
 		t,
 		strings.Contains(errorMsg, "dial") || strings.Contains(errorMsg, "no such host") ||
@@ -1850,16 +1843,11 @@ func TestExecutor_Execute_Proxy(t *testing.T) {
 		ConnectionName: "test",
 	}
 
+	// The proxy refuses the connection: no response, so the resource fails.
 	result, err := exec.Execute(ctx, config)
-	require.NoError(t, err) // Execute doesn't return error for network issues
-	require.NotNil(t, result)
-
-	resultMap, ok := result.(map[string]interface{})
-	require.True(t, ok, "Expected result to be map[string]interface{}, got %T", result)
-
-	// Should get an error response due to proxy connection failure
-	assert.Contains(t, resultMap, "error")
-	assert.Contains(t, resultMap["error"].(string), "proxyconnect")
+	require.Error(t, err)
+	assert.Nil(t, result)
+	assert.Contains(t, err.Error(), "proxyconnect")
 }
 
 // TestExecutor_Execute_TLSWithCerts tests TLS configuration with certificate files.

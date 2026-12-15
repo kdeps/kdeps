@@ -40,11 +40,11 @@ The workflow Docker image runs as a container inside a minimal LinuxKit VM
 with automatic networking (DHCP) and service management (containerd).
 
 Supported output formats:
-  iso      — EFI-bootable ISO image (default)
-  raw      — EFI-bootable raw disk image (GPT)
-  raw-bios — BIOS-bootable raw disk image (MBR)
-  raw-efi  — EFI-bootable raw disk image (GPT)
-  qcow2    — QEMU/KVM disk image
+  iso      - EFI-bootable ISO image (default)
+  raw      - EFI-bootable raw disk image (GPT)
+  raw-bios - BIOS-bootable raw disk image (MBR)
+  raw-efi  - EFI-bootable raw disk image (GPT)
+  qcow2    - QEMU/KVM disk image
 
 Accepts:
   Directory containing workflow.yaml

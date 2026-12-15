@@ -8,8 +8,8 @@ This page tells you what a workflow does when an upstream API, the model server,
 |---|---|---|
 | A 503 (or another status in `retryOn`) | Retries with backoff, then returns the last response | `retry: {maxAttempts, backoff, retryOn}` |
 | A 503 on a `POST`, `PUT`, or `PATCH` | Retries and sends the full body again | `retry:` |
-| The connection is refused or reset | With `failOnError: true`, the resource fails and `onError` runs. Without it, the result is `{error: "..."}` | `failOnError: true` and `onError:` |
-| No answer before `timeout` | The same as a refused connection, after `timeout` | `timeout:`, `failOnError: true`, `onError:` |
+| The connection is refused or reset | The resource fails and `onError` runs | `onError:` |
+| No answer before `timeout` | The same as a refused connection, after `timeout` | `timeout:`, `onError:` |
 | A non-2xx status | With `failOnError: true`, the resource fails. Without it, the status is in the result | `failOnError: true` |
 
 ```yaml

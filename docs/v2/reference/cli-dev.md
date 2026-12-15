@@ -59,7 +59,7 @@ Plan for my-agent v1.0.0, nothing is started:
     llm: ministral3, a local llamafile, 3.2 GB, kdeps downloads it on the first run
       Disk: 54.0 GB free in /home/me/.kdeps/models, enough for the 3.2 GB download
       Memory: 16.9 GB of RAM, enough for a 3.2 GB model (estimate: the file plus 2.1 GB)
-  API token: not set. kdeps run asks for one (blank generates one), or set KDEPS_API_AUTH_TOKEN
+  API token: not set. kdeps run asks for one (blank generates one), kdeps run --dev makes one, or set KDEPS_API_AUTH_TOKEN
   Configuration: complete
 Next: kdeps run workflow.yaml without --plan starts it
 ```
@@ -167,9 +167,12 @@ kdeps test workflow.yaml                 # Single file
 kdeps test myapp.kdeps                   # Packaged workflow
 kdeps test . --fail-fast                 # Stop at the first failure
 kdeps test . --verbose                   # Also show the engine log
+kdeps test agency.yaml                   # The evals of each agent
 ```
 
-The request path is the same one a live client gets: middleware, bearer auth, route matching, executors, and `apiResponse` formatting. If a case sends no `Authorization` or `X-API-Key` header, kdeps sends it with `KDEPS_API_AUTH_TOKEN` as a bearer token. When that variable is not set, `kdeps test` makes a random token for the run. No port is bound, so the token does not leave the process. Setup matches `kdeps run`: `.j2` rendering, schema validation, environment setup, and the LLM backend when a chat resource needs one.
+The request path is the same one a live client gets: middleware, bearer auth, route matching, executors, and `apiResponse` formatting. If a case sends no `Authorization` or `X-API-Key` header, kdeps sends it with `KDEPS_API_AUTH_TOKEN` as a bearer token. When that variable is not set, `kdeps test` makes a random token for the run. No port is bound, so the token does not leave the process. Setup matches `kdeps run`: `.j2` rendering, schema validation and environment setup. The model starts only when an eval can reach a chat step: an eval of `/health`, or one that expects a 4xx or 5xx status, needs no model.
+
+A workflow with no `apiServer` (an interactive prompt or a listener) and no evals has no route to send a case to: `kdeps test` prints `nothing to test` and exits 0. A workflow with `apiServer` and no evals fails and names the `evals:` list to add. On an `agency.yaml`, `kdeps test` runs the evals of each agent and names the agents whose evals fail.
 
 **Output:**
 
@@ -235,6 +238,39 @@ Every new project has an `AGENTS.md` for coding agents (Claude Code, Cursor, Cod
 
 ---
 
+## `kdeps add`
+
+Add a step to a project. Run it in the project folder.
+
+```bash
+kdeps add http_request fetch     # call an HTTP API
+kdeps add web_search search      # search the web (DuckDuckGo, no key)
+kdeps add python transform       # run a Python script
+kdeps add chat summarize         # another model step
+```
+
+```text
+Created resources/fetch.yaml (calls the http_request component)
+Added fetch to the requires: of response (resources/response.yaml), so it runs first.
+
+Next:
+  fill in the required inputs in resources/fetch.yaml: url
+  read its output in response: get('fetch')
+  kdeps validate
+```
+
+- The first argument is a component (one in `components/`, or a kdeps component) or `chat`. `kdeps info components` lists the kdeps components, and `kdeps info components/NAME` shows the inputs of one.
+- The file calls the component with each required input set to an empty value to fill in. Each optional input is a comment with its description. When no input is required, the first one is written.
+- The second argument is the step's `actionId` and file name. It defaults to the component name (`chat`, `chat2`, ... for chat steps).
+- kdeps adds the step to the `requires:` of the workflow's `targetActionId` step, in that list's own style, and keeps the other lines of that file.
+- A name that is not a component is an error that names the closest one.
+
+| Flag | Description | Default |
+|---|---|---|
+| `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+
+---
+
 ## `kdeps model`
 
 Show or switch the model of each chat step in a project. Run it in the project folder.
@@ -243,7 +279,8 @@ Show or switch the model of each chat step in a project. Run it in the project f
 kdeps model                          # show the model of each chat step in resources/
 kdeps model llama3.2                 # local llamafile: 1B, 1.1 GB, offline
 kdeps model ministral3               # local llamafile: 3B, 3.2 GB, calls tools
-kdeps model claude-sonnet-4-6        # cloud model from the catalog: also writes backend: anthropic
+kdeps model claude-sonnet-5-5        # cloud model from the catalog: also writes backend: anthropic
+kdeps model google/gemma-4-26b-a4b-it:free  # a free OpenRouter model (kdeps model with no name prints one from the daily catalog)
 kdeps model my-model --backend groq  # a model that is not in the catalog
 kdeps model pybot                    # back to the default
 kdeps model llama3.2 --plan          # show the change and the disk and RAM check, write nothing
@@ -280,6 +317,7 @@ Print the kdeps setup: version and platform, the config file, the LLM backend an
 ```bash
 kdeps config          # print the setup
 kdeps config --edit   # open ~/.kdeps/config.yaml in your editor (created when missing)
+kdeps config --token  # print the apiServer auth token only (KDEPS_API_AUTH_TOKEN, else api_auth_token)
 ```
 
 ```text

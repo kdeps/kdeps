@@ -24,6 +24,7 @@ import (
 	"encoding/hex"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -127,4 +128,61 @@ func TestDownloadPybot_ShowsProgress(t *testing.T) {
 	assert.Contains(t, out, "Downloading PyBot")
 	assert.Contains(t, out, "(100%)")
 	assert.Less(t, strings.Index(out, "Downloading PyBot"), strings.Index(out, "Extracting PyBot"))
+}
+
+// A server that sends no size (codeload makes the tarball as it sends it):
+// the expected size gives the percent and the time left, says "about", and
+// stays below 100% until the download ends, even when the guess is low.
+func TestProgressReader_ExpectedSizeWhenServerSendsNone(t *testing.T) {
+	now := fakeClock(t)
+	chunks := make([][]byte, 12)
+	for i := range chunks {
+		chunks[i] = bytes.Repeat([]byte("x"), 1024)
+	}
+	// The guess is 10 KB; the download is 12 KB.
+	pr := newExpectedProgressReader(&stepReader{chunks: chunks, now: now, step: time.Second}, -1, 10*1024, "PyBot")
+	buf := &bytes.Buffer{}
+	pr.out = buf
+	_, err := io.CopyBuffer(io.Discard, struct{ io.Reader }{pr}, make([]byte, 1024))
+	require.NoError(t, err)
+	lines := strings.Split(strings.TrimSuffix(buf.String(), "\n"), "\n")
+	assert.Contains(t, lines[0], "1.00 KB / about 10.00 KB (10%), about 9s left")
+	for _, l := range lines[:len(lines)-1] {
+		assert.NotContains(t, l, "(100%)", "no 100%% before the end: %s", l)
+	}
+	assert.Contains(t, lines[len(lines)-2], "(99%)")
+	assert.Contains(t, lines[len(lines)-1], "12.00 KB / 12.00 KB (100%)")
+	assert.NotContains(t, lines[len(lines)-1], "about")
+}
+
+// The server's size wins over the expected size.
+func TestProgressReader_ServerSizeWinsOverExpected(t *testing.T) {
+	pr := newExpectedProgressReader(strings.NewReader("x"), 4096, 1024, "PyBot")
+	assert.Equal(t, int64(4096), pr.total)
+	assert.False(t, pr.estimated)
+	pr = newExpectedProgressReader(strings.NewReader("x"), -1, 0, "PyBot")
+	assert.Equal(t, int64(-1), pr.total)
+	assert.False(t, pr.estimated)
+}
+
+// A chunked PyBot download (no Content-Length) shows the percent from the
+// size in models/pybot.
+func TestDownloadPybot_ChunkedShowsPercentFromSize(t *testing.T) {
+	data, err := os.ReadFile(tarGz(t, map[string]string{"top/bot/runtime.py": "x"}))
+	require.NoError(t, err)
+	sum := sha256.Sum256(data)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.(http.Flusher).Flush() // headers go out before the body: chunked, no length
+		_, _ = w.Write(data)
+	}))
+	t.Cleanup(srv.Close)
+	buf := &bytes.Buffer{}
+	orig := progressOut
+	progressOut = buf
+	t.Cleanup(func() { progressOut = orig })
+
+	spec := pybotSpec{URL: srv.URL, SHA256: hex.EncodeToString(sum[:]), Dir: "top", Size: int64(len(data))}
+	require.NoError(t, downloadPybot(t.Context(), spec, t.TempDir()))
+	assert.Contains(t, buf.String(), "(100%)")
 }

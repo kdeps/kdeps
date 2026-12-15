@@ -265,3 +265,22 @@ func TestModelNextLine(t *testing.T) {
 	assert.Equal(t, "Next: kdeps validate, then kdeps run --dev", modelNextLine(""))
 	assert.Equal(t, "Next: kdeps validate app, then kdeps run app --dev", modelNextLine("app"))
 }
+
+// kdeps model names a current Claude model and a free OpenRouter model from
+// the catalog; each named model switches with no --backend.
+func TestShowModels_NamesCurrentAndFreeCloudModels(t *testing.T) {
+	t.Setenv("KDEPS_ASSETS_SRC", filepath.Join(repoRoot(t), "assets"))
+	t.Cleanup(executorLLM.ReloadCloudModels)
+	executorLLM.ReloadCloudModels()
+	free := executorLLM.OpenRouterFreeModelIDs()
+	require.NotEmpty(t, free, "the OpenRouter catalog lists free models")
+	var out bytes.Buffer
+	require.NoError(t, showModels(&out, modelProject(t)))
+	assert.Contains(t, out.String(), "kdeps model claude-sonnet-5-5 ")
+	assert.Contains(t, out.String(), "kdeps model "+free[0]+" ")
+	assert.Contains(t, out.String(), "free on OpenRouter, needs OPENROUTER_API_KEY")
+	for _, id := range []string{"claude-sonnet-5-5", free[0]} {
+		_, err := describeModel(id, "")
+		require.NoError(t, err, id)
+	}
+}

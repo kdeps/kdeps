@@ -26,6 +26,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -177,7 +178,9 @@ func TestRunTestCmd_FailFastStopsAtFirstFailure(t *testing.T) {
 	assert.Contains(t, err.Error(), "1 eval(s) failed")
 }
 
-func TestRunTestCmd_NoTests(t *testing.T) {
+// A workflow with no apiServer and no evals has no route to test: kdeps test
+// says so and passes.
+func TestRunTestCmd_NoRoutesNothingToTest(t *testing.T) {
 	path := writeTestWorkflow(t, `
 apiVersion: kdeps.io/v1
 kind: Workflow
@@ -196,26 +199,104 @@ resources:
       response:
         answer: hi
 `)
+	var err error
+	out := captureStdout(t, func() { err = RunTestCmd(testCobraCommand(t), []string{path}, &TestFlags{}) })
+	require.NoError(t, err)
+	assert.Contains(t, out, "untested: nothing to test")
+	assert.Contains(t, out, "kdeps run")
+}
+
+// A workflow that serves routes but has no evals still fails, naming the fix.
+func TestRunTestCmd_NoTests(t *testing.T) {
+	path := writeTestWorkflow(t, `
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: untested
+  version: "1.0.0"
+  targetActionId: response
+deploy:
+  apiServer:
+    portNum: 16395
+    routes:
+      - path: /a
+        methods: [GET]
+resources:
+  - actionId: response
+    name: Response
+    apiResponse:
+      success: true
+      response:
+        answer: hi
+`)
 	err := RunTestCmd(testCobraCommand(t), []string{path}, &TestFlags{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "no evals defined")
 }
 
-func TestRunTestCmd_AgencyRejected(t *testing.T) {
+// writeTestAgency writes an agency whose agents are the given workflows,
+// each in agents/<name>/workflow.yaml.
+func writeTestAgency(t *testing.T, agents map[string]string) string {
+	t.Helper()
 	dir := t.TempDir()
+	var list strings.Builder
+	for name, wf := range agents {
+		agentDir := filepath.Join(dir, "agents", name)
+		require.NoError(t, os.MkdirAll(agentDir, 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(agentDir, "workflow.yaml"), []byte(wf), 0o600))
+		list.WriteString("  - agents/" + name + "\n")
+	}
 	path := filepath.Join(dir, "agency.yaml")
-	require.NoError(t, os.WriteFile(path, []byte(`
-apiVersion: kdeps.io/v1
+	require.NoError(t, os.WriteFile(path, []byte(`apiVersion: kdeps.io/v1
 kind: Agency
 metadata:
   name: crew
-  agencyVersion: "1.0.0"
-agents: [a, b]
-`), 0o600))
+  version: "1.0.0"
+  targetAgentId: tested
+agents:
+`+list.String()), 0o600))
+	return path
+}
 
-	err := RunTestCmd(testCobraCommand(t), []string{path}, &TestFlags{})
+// kdeps test on an agency runs the evals of each agent.
+func TestRunTestCmd_AgencyRunsEachAgent(t *testing.T) {
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+	stubTestHooks(t, &fixedExecutor{result: map[string]interface{}{
+		"success": true,
+		"data":    map[string]interface{}{"answer": "hi"},
+	}})
+	path := writeTestAgency(t, map[string]string{"tested": passingTestWorkflow})
+	var err error
+	out := captureStdout(t, func() { err = RunTestCmd(testCobraCommand(t), []string{path}, &TestFlags{}) })
+	require.NoError(t, err)
+	assert.Contains(t, out, "Testing agency crew: 1 agent(s)")
+	assert.Contains(t, out, "PASS  health")
+}
+
+// An agent whose evals fail fails the agency run and is named.
+func TestRunTestCmd_AgencyNamesFailingAgent(t *testing.T) {
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+	stubTestHooks(t, &fixedExecutor{err: errors.New("boom")})
+	path := writeTestAgency(t, map[string]string{"tested": passingTestWorkflow})
+	var err error
+	_ = captureStdout(t, func() { err = RunTestCmd(testCobraCommand(t), []string{path}, &TestFlags{}) })
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "is an agency")
+	assert.Contains(t, err.Error(), "evals failed in agent(s): tested")
+}
+
+// The model is started only when an eval can reach a chat step.
+func TestEvalsNeedModel(t *testing.T) {
+	health := domain.TestCase{Request: domain.TestRequest{Path: "/health"}, Assert: domain.TestAssert{Status: 200}}
+	rejected := domain.TestCase{
+		Request: domain.TestRequest{Path: "/api/v1/chat"},
+		Assert:  domain.TestAssert{Status: 400},
+	}
+	answer := domain.TestCase{Request: domain.TestRequest{Path: "/api/v1/chat"}, Assert: domain.TestAssert{Status: 200}}
+	unchecked := domain.TestCase{Request: domain.TestRequest{Path: "/api/v1/chat"}}
+	assert.False(t, evalsNeedModel(nil))
+	assert.False(t, evalsNeedModel([]domain.TestCase{health, rejected}), "the template evals")
+	assert.True(t, evalsNeedModel([]domain.TestCase{health, answer}))
+	assert.True(t, evalsNeedModel([]domain.TestCase{unchecked}))
 }
 
 func TestRunTestCmd_InvalidPath(t *testing.T) {

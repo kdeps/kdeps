@@ -180,13 +180,23 @@ gp_bare_commands() {
     else
         test_failed "golden path - kdeps run with no path serves the current folder" "$(head -c 300 <<<"$body")"
     fi
+    # curl -d with no Content-Type header sends the JSON as a form: kdeps reads it as JSON.
+    body=$(curl -s -X POST "http://127.0.0.1:16395/api/v1/chat" -H "Authorization: Bearer golden-token" \
+        -d '{"q":"Hello!"}' --max-time 60)
+    if grep -q '"answer":"' <<<"$body"; then
+        test_passed "golden path - a JSON body sent with no Content-Type header is read as JSON"
+    else
+        test_failed "golden path - a JSON body sent with no Content-Type header is read as JSON" "$(head -c 300 <<<"$body")"
+    fi
     gp_cleanup_server
 }
 
 # kdeps new prints the command that runs the project. Typed as printed in the
-# project folder, it starts the server and the server answers.
+# project folder, with no token and no terminal (a new user, or a coding
+# agent), it makes a token, starts the server, and the printed Try it
+# command answers as pasted: it reads the token with kdeps config --token.
 gp_printed_next_step() {
-    local log="$GP_DIR/next.log" line body
+    local log="$GP_DIR/next.log" script="$GP_DIR/next-tryit" line out bin_dir cfg tok
     [ -f workflow.yaml ] || return 0
     gp_cleanup_server
     line=$(sed -n 's/^  kdeps \(run.*\)$/\1/p' "$GP_DIR/new.log" | head -1)
@@ -196,11 +206,15 @@ gp_printed_next_step() {
         test_failed "golden path - kdeps new prints the next step: kdeps run --dev" "$(grep -A3 "Next steps" "$GP_DIR/new.log")"
         [ -n "$line" ] || return 0
     fi
+    # A config.yaml with no token, so the run must make one.
+    cfg="$GP_DIR/next-config.yaml"
+    : >"$cfg"
     # shellcheck disable=SC2086 # the printed line splits into its arguments
-    KDEPS_API_AUTH_TOKEN=golden-token "$KDEPS_BIN" $line </dev/null >"$log" 2>&1 &
+    env -u KDEPS_API_AUTH_TOKEN KDEPS_CONFIG_PATH="$cfg" SHELL= MSYSTEM= \
+        "$KDEPS_BIN" $line </dev/null >"$log" 2>&1 &
     GP_PID=$!
     if ! wait_for_kdeps_port 16395 30 "$GP_PID" "$log"; then
-        fail_server_startup "golden path - the printed next step starts the server" "$log"
+        fail_server_startup "golden path - the printed next step starts with no token" "$log"
         return 0
     fi
     for _ in $(seq 60); do
@@ -208,13 +222,42 @@ gp_printed_next_step() {
         kill -0 "$GP_PID" 2>/dev/null || break
         sleep 0.5
     done
-    body=$(curl -s -X POST "http://127.0.0.1:16395/api/v1/chat" -H "Authorization: Bearer golden-token" \
-        -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
-    if grep -q "Server ready!" "$log" && grep -q '"answer":"' <<<"$body"; then
-        test_passed "golden path - the printed next step starts the server and it answers"
+    tok=$(sed -n 's/^api_auth_token: *"\{0,1\}\([0-9a-f]*\).*/\1/p' "$cfg")
+    if grep -q "Server ready!" "$log" && grep -q "Made an API auth token" "$log" &&
+        [ "${#tok}" -eq 32 ] && ! grep -q "API auth token (blank" "$log"; then
+        test_passed "golden path - the printed next step makes a token with no question and starts"
     else
-        test_failed "golden path - the printed next step starts the server and it answers" \
-            "$(tail -3 "$log") | $(head -c 300 <<<"$body")"
+        test_failed "golden path - the printed next step makes a token with no question and starts" "$(tail -5 "$log")"
+        gp_cleanup_server
+        return 0
+    fi
+    if grep -qF "$tok" "$log"; then
+        test_failed "golden path - the run output never shows the token" "token found in the log"
+    else
+        test_passed "golden path - the run output never shows the token"
+    fi
+    awk '/^Try it:/ {on=1; next} on && /^  / {sub(/^  /, ""); print; next} on {exit}' "$log" >"$script.cmd"
+    if grep -qF 'Bearer $(kdeps config --token)' "$script.cmd"; then
+        test_passed "golden path - Try it reads the saved token with kdeps config --token"
+    else
+        test_failed "golden path - Try it reads the saved token with kdeps config --token" "$(cat "$script.cmd")"
+    fi
+    # Paste it with kdeps on PATH and no token in the shell.
+    bin_dir=$(cd "$(dirname "$KDEPS_BIN")" && pwd)
+    case "$(uname -s)" in
+        MINGW* | MSYS* | CYGWIN*)
+            cp "$script.cmd" "$script.ps1"
+            out=$(env -u KDEPS_API_AUTH_TOKEN KDEPS_CONFIG_PATH="$(cygpath -w "$cfg")" PATH="$bin_dir:$PATH" \
+                powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$script.ps1")" 2>&1)
+            ;;
+        *)
+            out=$(env -u KDEPS_API_AUTH_TOKEN KDEPS_CONFIG_PATH="$cfg" PATH="$bin_dir:$PATH" bash "$script.cmd" 2>&1)
+            ;;
+    esac
+    if grep -q '"answer":"' <<<"$out" && grep -q '"success":true' <<<"$out"; then
+        test_passed "golden path - the printed next step answers its Try it command as pasted"
+    else
+        test_failed "golden path - the printed next step answers its Try it command as pasted" "$(head -c 300 <<<"$out")"
     fi
     gp_cleanup_server
 }
@@ -305,6 +348,17 @@ gp_real_pybot() {
     else
         test_failed "golden path - PyBot starts before Server ready" \
             "$(grep -E "pybot|Server ready" "$GP_DIR/pybot.log" | head -5)"
+    fi
+
+    # The real download (codeload) sends no Content-Length: the size in
+    # models/pybot gives the percent. The lines go to the CI log, so a wrong
+    # size shows there.
+    grep "Downloading PyBot" "$GP_DIR/pybot.log" | tail -3
+    if grep -q "Downloading PyBot.*(100%)" "$GP_DIR/pybot.log"; then
+        test_passed "golden path - the real PyBot download shows the percent"
+    else
+        test_failed "golden path - the real PyBot download shows the percent" \
+            "$(grep "PyBot" "$GP_DIR/pybot.log" | tail -3)"
     fi
 
     body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
@@ -597,6 +651,15 @@ gp_model_switch() {
     else
         test_failed "golden path - kdeps model shows pybot and the choices" "$out"
     fi
+    # The free OpenRouter choice it prints is a model kdeps model accepts as is.
+    local free plan
+    free=$(sed -n 's/^  kdeps model \([^ ]*\) .*free on OpenRouter.*/\1/p' <<<"$out")
+    plan=$("$KDEPS_BIN" model "$free" --plan </dev/null 2>&1)
+    if [ -n "$free" ] && grep -q "a cloud model on openrouter" <<<"$plan"; then
+        test_passed "golden path - kdeps model names a free OpenRouter model it accepts ($free)"
+    else
+        test_failed "golden path - kdeps model names a free OpenRouter model it accepts" "${free:-none}: $out"
+    fi
     local sum_before
     sum_before=$(find . -type f -exec cat {} + | cksum)
     out=$(env -u KDEPS_API_AUTH_TOKEN -u KDEPS_LLM_OVERRIDE_URL "$KDEPS_BIN" run workflow.yaml --plan </dev/null 2>&1)
@@ -680,13 +743,15 @@ gp_model_download() {
         -H "Authorization: Bearer golden-token" \
         -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 90)
     sleep 1
-    if [ "$(tail -1 <<<"$body")" = "500" ] &&
+    # A local model that could not be downloaded answers 503
+    # MODEL_NOT_STARTED, not a plain 500.
+    if [ "$(tail -1 <<<"$body")" = "503" ] && grep -q '"MODEL_NOT_STARTED"' <<<"$body" &&
         grep -q 'error: "resource execution failed for llm: model http://127.0.0.1:[0-9]*/fake.llamafile: .*the download stopped' "$log" &&
         ! grep -q "failed to reach API server" "$log"; then
         test_passed "golden path - the run log names the stopped download of a failed request"
     else
         test_failed "golden path - the run log names the stopped download of a failed request" \
-            "$(tail -1 <<<"$body"): $(grep -E 'error: ' "$log" | tail -2)"
+            "$(head -c 300 <<<"$body") | $(grep -E 'error: ' "$log" | tail -2)"
     fi
     echo ok >"$mode"
     body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \

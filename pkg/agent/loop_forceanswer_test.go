@@ -225,3 +225,37 @@ func TestRunStreaming_IdenticalToolCallsAskForAnAnswer(t *testing.T) {
 	assert.Contains(t, last.Prompt, "Do not call it again")
 	assert.Contains(t, last.Prompt, "noop ok")
 }
+
+// On the first round the user's question still rides in Prompt. Forcing an
+// answer there (maxRounds: 1) must keep it, or the model only sees the
+// "Tool budget exhausted" directive and answers nothing.
+func TestForceAnswerConfig_KeepsPendingUserPrompt(t *testing.T) {
+	cfg := &domain.ChatConfig{
+		Tools:  []domain.Tool{{Name: "web_search"}},
+		Prompt: "what is the capital of France?",
+	}
+	got := forceAnswerConfig(t.Context(), cfg)
+
+	assert.Empty(t, got.Tools)
+	require.True(t, strings.HasPrefix(got.Prompt, "what is the capital of France?"),
+		"forced prompt must lead with the user's question:\n%s", got.Prompt)
+	assert.Contains(t, got.Prompt, "Tool budget exhausted")
+	assert.Equal(t, "what is the capital of France?", cfg.Prompt, "input config must not change")
+}
+
+func TestRunStreaming_MaxRoundsOneSendsUserPrompt(t *testing.T) {
+	isolateEventsAndPresetsHome(t)
+	ms := &cfgRecordingStreamer{inner: mockStreamer{responses: []mockStreamResponse{
+		{content: "Paris"},
+	}}}
+	loop := newStreamingLoop(ms, 1)
+	var buf bytes.Buffer
+	got, err := loop.RunStreaming(t.Context(), "what is the capital of France?", &buf)
+	require.NoError(t, err)
+	assert.Contains(t, got, "Paris")
+	require.Len(t, ms.cfgs, 1)
+	first := ms.cfgs[0]
+	assert.Empty(t, first.Tools, "the only round is the forced final round")
+	assert.Contains(t, first.Prompt, "what is the capital of France?")
+	assert.Contains(t, first.Prompt, "Tool budget exhausted")
+}

@@ -96,14 +96,14 @@ func TestExecute_FailOnErrorConnectionRefused(t *testing.T) {
 	assert.Contains(t, err.Error(), "HTTP request failed")
 }
 
-// Without failOnError, the failure stays a result with an error key.
-func TestExecute_ConnectionRefusedIsResult(t *testing.T) {
+// Without failOnError, no response at all still fails the resource: there
+// is no status or body to return.
+func TestExecute_ConnectionRefusedFailsWithoutFailOnError(t *testing.T) {
 	result, err := httpexecutor.NewExecutor().Execute(faultContext(t), &domain.HTTPClientConfig{
 		Method: http.MethodGet,
 		URL:    closedURL(t),
 	})
-	require.NoError(t, err)
-	m, ok := result.(map[string]interface{})
-	require.True(t, ok)
-	assert.Contains(t, m["error"], "HTTP request failed")
+	require.Error(t, err)
+	assert.Nil(t, result)
+	assert.Contains(t, err.Error(), "HTTP request failed")
 }

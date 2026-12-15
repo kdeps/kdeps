@@ -33,6 +33,11 @@ func runtimeOutputSources() []string {
 	return []string{
 		"new*.go",
 		"run*.go",
+		"package*.go",
+		"build*.go",
+		"bundle*.go",
+		"prepackage*.go",
+		"export*.go",
 		"../pkg/config/bootstrap.go",
 		"../pkg/config/credential_prompt.go",
 		"../pkg/config/connection_prompt.go",

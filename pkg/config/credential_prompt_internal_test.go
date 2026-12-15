@@ -184,6 +184,26 @@ func TestPromptAndSaveAPIToken_Generated(t *testing.T) {
 	assert.Equal(t, token, cfg.APIAuthToken)
 }
 
+func TestGenerateAndSaveAPIToken(t *testing.T) {
+	origFS := AppFS
+	t.Cleanup(func() { AppFS = origFS })
+	AppFS = afero.NewMemMapFs()
+	path := "/cfg/config.yaml"
+	t.Setenv("KDEPS_CONFIG_PATH", path)
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+
+	var out testWriter
+	token, err := GenerateAndSaveAPIToken(&out)
+	require.NoError(t, err)
+	assert.Len(t, token, 32, "generated token is 32 hex chars")
+
+	cfg := readConfigFile(t, path)
+	assert.Equal(t, token, cfg.APIAuthToken)
+	assert.Equal(t, token, os.Getenv("KDEPS_API_AUTH_TOKEN"))
+	assert.Contains(t, out.String(), "kdeps config --token")
+	assert.NotContains(t, out.String(), token, "the token is never printed")
+}
+
 func TestInjectScalars_PreserveExisting(t *testing.T) {
 	origFS := AppFS
 	t.Cleanup(func() { AppFS = origFS })

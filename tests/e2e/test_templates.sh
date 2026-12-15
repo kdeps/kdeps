@@ -223,9 +223,67 @@ PY
     TP_PID=""
 }
 
+# kdeps test works in every new project with no token, no model start and
+# no setup: api-service runs its evals, the others have no route and say so.
+# No mock LLM: a model start would show as "Starting pybot".
+tp_test_every_template() {
+    local tpl dir log want
+    for tpl in api-service agency assistant whatsapp-bot; do
+        dir="$TP_DIR/kt-$tpl"
+        log="$TP_DIR/kt-$tpl.log"
+        (cd "$TP_DIR" && "$KDEPS_BIN" new "kt-$tpl" --template "$tpl" </dev/null >/dev/null 2>&1) || {
+            test_failed "templates - $tpl: kdeps test" "kdeps new failed"
+            continue
+        }
+        case "$tpl" in
+            api-service) want="2 passed, 0 failed" ;;
+            *) want="nothing to test" ;;
+        esac
+        if (cd "$dir" && env -u KDEPS_API_AUTH_TOKEN -u KDEPS_LLM_OVERRIDE_URL -u WHATSAPP_ACCESS_TOKEN -u WHATSAPP_PHONE_NUMBER_ID \
+            "$KDEPS_BIN" test </dev/null >"$log" 2>&1) && grep -q "$want" "$log" &&
+            ! grep -q "Starting pybot" "$log"; then
+            test_passed "templates - $tpl: kdeps test exits 0 ($want) and starts no model"
+        else
+            test_failed "templates - $tpl: kdeps test exits 0 ($want) and starts no model" "$(tail -5 "$log")"
+        fi
+    done
+}
+
+# A template that needs setup prints a line for each variable between "cd"
+# and "kdeps run --dev". Set to any value, exactly those variables make
+# kdeps validate pass.
+tp_setup_lines() {
+    local tpl dir log vars v envs
+    for tpl in sql-agent whatsapp-bot; do
+        dir="$TP_DIR/ks-$tpl"
+        log="$TP_DIR/ks-$tpl-new.log"
+        (cd "$TP_DIR" && SHELL=/bin/bash "$KDEPS_BIN" new "ks-$tpl" --template "$tpl" </dev/null >"$log" 2>&1) || {
+            test_failed "templates - $tpl: kdeps new prints the setup lines" "kdeps new failed"
+            continue
+        }
+        vars=$(awk '/^Next steps:/ {on=1; next} on && /^  export / {sub(/^  export /, ""); sub(/=.*/, ""); print} on && /^$/ {exit}' "$log")
+        if [ -n "$vars" ] && awk '/^  cd /{c=NR} /^  export /{if(!e)e=NR} /^  kdeps run --dev/{r=NR} END{exit !(c && e>c && r>e)}' "$log"; then
+            test_passed "templates - $tpl: kdeps new prints the setup lines before the run line ($(echo $vars))"
+        else
+            test_failed "templates - $tpl: kdeps new prints the setup lines before the run line" "$(grep -A8 'Next steps' "$log")"
+            continue
+        fi
+        envs=()
+        for v in $vars; do envs+=("$v=e2e-value"); done
+        if (cd "$dir" && env -u KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION -u WHATSAPP_ACCESS_TOKEN -u WHATSAPP_PHONE_NUMBER_ID \
+            "${envs[@]}" "$KDEPS_BIN" validate </dev/null >"$TP_DIR/ks-$tpl-validate.log" 2>&1); then
+            test_passed "templates - $tpl: the printed variables are all kdeps validate needs"
+        else
+            test_failed "templates - $tpl: the printed variables are all kdeps validate needs" "$(tail -5 "$TP_DIR/ks-$tpl-validate.log")"
+        fi
+    done
+}
+
 tp_run() {
     export HOME="$TP_HOME" USERPROFILE="$TP_HOME" # source_isolated puts them back
     unset KDEPS_SCALE_DIRECT
+    tp_test_every_template
+    tp_setup_lines
     tp_sql_agent
     tp_assistant
     tp_agency

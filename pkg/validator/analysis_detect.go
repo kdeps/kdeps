@@ -21,12 +21,20 @@ package validator
 import (
 	"fmt"
 	"math"
+	"slices"
+	"sort"
+	"strings"
 
 	"github.com/kdeps/kartographer/graph"
 
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
+
+// componentsAssetSet is the asset set of the kdeps components.
+const componentsAssetSet = "components"
 
 // buildActionIDIndex returns a set of all resource actionIds in the workflow.
 func buildActionIDIndex(workflow *domain.Workflow) map[string]bool {
@@ -68,6 +76,19 @@ func detectUnreachable(workflow *domain.Workflow) []AnalysisIssue {
 		return requires[id], true
 	}) {
 		visited[id] = true
+	}
+
+	// A component's resources run when a resource calls the component, not
+	// through requires: edges.
+	for _, comp := range workflow.Components {
+		if comp == nil {
+			continue
+		}
+		for _, r := range comp.Resources {
+			if r != nil {
+				visited[r.ActionID] = true
+			}
+		}
 	}
 
 	var issues []AnalysisIssue
@@ -123,41 +144,116 @@ func detectBadExpressionRefs(workflow *domain.Workflow, actionIDs, componentName
 	return issues
 }
 
-// detectMissingComponentInputs checks that component invocations supply all
-// required inputs declared in the component's interface.
+// detectMissingComponentInputs checks each component call: the component
+// exists (an error naming the closest one; skipped when the parser did not
+// load components), every required input is in
+// 'with', and every 'with' key is an input (a warning naming the closest).
 func detectMissingComponentInputs(workflow *domain.Workflow) []AnalysisIssue {
 	kdeps_debug.Log("enter: detectMissingComponentInputs")
-	if len(workflow.Components) == 0 {
-		return nil
-	}
-
 	var issues []AnalysisIssue
 	for _, r := range workflow.Resources {
 		cc := r.Component
-		if cc == nil {
+		if cc == nil || cc.Name == "" {
 			continue
 		}
 		comp, ok := workflow.Components[cc.Name]
+		if !ok && workflow.Components != nil { // nil: components were not loaded
+			issues = append(issues, AnalysisIssue{
+				ActionID: r.ActionID,
+				Severity: severityError,
+				Message:  unknownComponentMessage(cc.Name, componentCandidates(workflow)),
+			})
+			continue
+		}
 		if !ok || comp.Interface == nil {
 			continue
 		}
-		for _, input := range comp.Interface.Inputs {
-			if !input.Required || input.Default != nil {
-				continue
-			}
-			if _, provided := cc.With[input.Name]; !provided {
-				issues = append(issues, AnalysisIssue{
-					ActionID: r.ActionID,
-					Severity: severityError,
-					Message: fmt.Sprintf(
-						"component %q requires input %q but it is not provided in 'with'",
-						cc.Name, input.Name,
-					),
-				})
+		issues = append(issues, componentInputIssues(r.ActionID, cc, comp.Interface.Inputs)...)
+	}
+	return issues
+}
+
+// componentInputIssues reports the required inputs a call leaves out and the
+// 'with' keys the component does not take.
+func componentInputIssues(
+	actionID string,
+	cc *domain.ComponentCallConfig,
+	inputs []domain.ComponentInput,
+) []AnalysisIssue {
+	var issues []AnalysisIssue
+	names := make([]string, 0, len(inputs))
+	for _, input := range inputs {
+		names = append(names, input.Name)
+		if !input.Required || input.Default != nil {
+			continue
+		}
+		if _, provided := cc.With[input.Name]; !provided {
+			issues = append(issues, AnalysisIssue{
+				ActionID: actionID,
+				Severity: severityError,
+				Message: fmt.Sprintf(
+					"component %q requires input %q but it is not provided in 'with'",
+					cc.Name, input.Name,
+				),
+			})
+		}
+	}
+	if len(names) == 0 {
+		return issues
+	}
+	keys := make([]string, 0, len(cc.With))
+	for k := range cc.With {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		if slices.Contains(names, k) {
+			continue
+		}
+		issues = append(issues, AnalysisIssue{
+			ActionID: actionID,
+			Severity: severityWarning,
+			Message: fmt.Sprintf("component %q has no input %q%s (inputs: %s); kdeps ignores it",
+				cc.Name, k, suggest.Hint(k, names), strings.Join(names, ", ")),
+		})
+	}
+	return issues
+}
+
+// unknownComponentMessage says a component call names no component, with the
+// closest name when there is one.
+func unknownComponentMessage(name string, candidates []string) string {
+	if hint := suggest.Hint(name, candidates); hint != "" {
+		return fmt.Sprintf("component %q not found%s", name, hint)
+	}
+	return fmt.Sprintf(
+		"component %q not found: it is not in components/ and not a kdeps component"+
+			" (install a registry one with: kdeps install %s)", name, name)
+}
+
+// componentCandidates lists the component names a call could have meant: the
+// loaded ones and the kdeps components on this computer.
+func componentCandidates(workflow *domain.Workflow) []string {
+	seen := map[string]bool{}
+	var out []string
+	add := func(n string) {
+		if n != "" && !seen[n] {
+			seen[n] = true
+			out = append(out, n)
+		}
+	}
+	for n := range workflow.Components {
+		add(n)
+	}
+	if items, err := assets.Items(componentsAssetSet, assets.Root()); err == nil {
+		for _, it := range items {
+			if !it.Removed {
+				add(it.Name)
 			}
 		}
 	}
-	return issues
+	sort.Strings(out)
+	return out
 }
 
 // builtinTemplateVars are Jinja2/kdeps system objects that are not actionId references.

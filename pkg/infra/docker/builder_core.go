@@ -131,9 +131,7 @@ func (b *Builder) Build(ctx context.Context, workflow *domain.Workflow, _ string
 		return "", fmt.Errorf("failed to create build context: %w", err)
 	}
 
-	// Build image (Docker requires lowercase repository names, no spaces)
-	sanitizedName := strings.ToLower(strings.ReplaceAll(workflow.Metadata.Name, " ", "-"))
-	imageName := fmt.Sprintf("%s:%s", sanitizedName, workflow.Metadata.Version)
+	imageName := ImageName(workflow)
 
 	if buildErr := b.Client.BuildImage(ctx, "Dockerfile", imageName, buildContext, noCache); buildErr != nil {
 		return "", fmt.Errorf("failed to build image: %w", buildErr)
@@ -155,4 +153,11 @@ type PybotArchive struct {
 	URL    string
 	SHA256 string
 	Dir    string
+}
+
+// ImageName is the image kdeps bundle build tags for workflow: its name in
+// lowercase with no spaces (Docker requires that), and its version.
+func ImageName(workflow *domain.Workflow) string {
+	name := strings.ToLower(strings.ReplaceAll(workflow.Metadata.Name, " ", "-"))
+	return fmt.Sprintf("%s:%s", name, workflow.Metadata.Version)
 }

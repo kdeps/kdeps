@@ -29,6 +29,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
 )
 
 func CreatePackageArchive(sourceDir, archivePath string, _ *domain.Workflow) error {
@@ -68,35 +69,37 @@ func CreatePackageArchive(sourceDir, archivePath string, _ *domain.Workflow) err
 	})
 }
 
-// GenerateDockerCompose generates a docker-compose.yml for the package.
-func GenerateDockerCompose(_ string, outputDir, pkgName string, workflow *domain.Workflow) error {
+// GenerateDockerCompose writes a docker-compose.yml that runs the image
+// kdeps bundle build makes for the workflow. With an API server, it passes
+// KDEPS_API_AUTH_TOKEN from the shell or .env, and docker compose stops with
+// a message when it is not set (the server does not start without it).
+func GenerateDockerCompose(_ string, outputDir, _ string, workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: GenerateDockerCompose")
 	composePath := filepath.Join(outputDir, "docker-compose.yml")
+	image := docker.ImageName(workflow)
+	service, _, _ := strings.Cut(image, ":")
+	if service == "" {
+		service = "agent"
+	}
+	port := workflow.Settings.GetPortNum()
 
-	composeContent := fmt.Sprintf(`version: '3.8'
-
-services:
-  %s:
-    image: %s:latest
-    ports:
-      - "%d:%d"
-    environment:
-      - NODE_ENV=production
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:%d/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-`,
-		strings.ReplaceAll(workflow.Metadata.Name, "-", ""),
-		pkgName,
-		workflow.Settings.GetPortNum(),
-		workflow.Settings.GetPortNum(),
-		workflow.Settings.GetPortNum(),
-	)
-
-	return os.WriteFile(composePath, []byte(composeContent), 0600)
+	var b strings.Builder
+	b.WriteString("# docker compose up -d runs the image that kdeps bundle build makes.\n")
+	fmt.Fprintf(&b, "services:\n  %s:\n    image: %s\n", service, image)
+	fmt.Fprintf(&b, "    ports:\n      - \"%d:%d\"\n", port, port)
+	if workflow.Settings.APIServer != nil {
+		b.WriteString("    environment:\n")
+		b.WriteString("      # The Bearer token of every route except /health: set it in the shell or in .env.\n")
+		b.WriteString("      - \"KDEPS_API_AUTH_TOKEN=${KDEPS_API_AUTH_TOKEN:?" +
+			"set KDEPS_API_AUTH_TOKEN (openssl rand -hex 32 makes one)}\"\n")
+	}
+	b.WriteString("    restart: unless-stopped\n")
+	if workflow.Settings.APIServer != nil {
+		fmt.Fprintf(&b, "    healthcheck:\n"+
+			"      test: [\"CMD\", \"curl\", \"-f\", \"http://localhost:%d/health\"]\n"+
+			"      interval: 30s\n      timeout: 10s\n      retries: 3\n", port)
+	}
+	return os.WriteFile(composePath, []byte(b.String()), 0600)
 }
 
 // CreateArchiveWalkFunc returns a walk function for creating the archive.

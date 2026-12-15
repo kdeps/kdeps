@@ -39,6 +39,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 	"github.com/kdeps/kdeps/v3/pkg/judge"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 	"github.com/kdeps/kdeps/v3/pkg/selftest"
 )
@@ -124,8 +125,15 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 		defer cleanup()
 	}
 	if isAgencyFile(workflowPath) {
-		return fmt.Errorf("kdeps test runs workflow tests: %s is an agency", workflowPath)
+		return runAgencyTests(cmd, workflowPath, flags, logLevel, debugMode)
 	}
+	return runWorkflowTests(cmd, workflowPath, flags, logLevel, debugMode)
+}
+
+// runWorkflowTests runs the evals of one workflow file.
+func runWorkflowTests(
+	cmd *cobra.Command, workflowPath string, flags *TestFlags, logLevel slog.Level, debugMode bool,
+) error {
 	if prepErr := preprocessProjectDir(filepath.Dir(workflowPath)); prepErr != nil {
 		return prepErr
 	}
@@ -141,6 +149,12 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	loadAgentProfile(workflow.Metadata.Name)
 
 	if len(workflow.Tests) == 0 {
+		if workflow.Settings.APIServer == nil {
+			// An interactive or listener workflow has no route to send an
+			// eval to: nothing to test is not a failure.
+			fmt.Fprintf(os.Stdout, "\n%s: %s\n", workflow.Metadata.Name, notices.Text("test.no_routes"))
+			return nil
+		}
 		return fmt.Errorf("no evals defined: add an evals: list to %s", workflowPath)
 	}
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
@@ -149,8 +163,12 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	if setupErr := setupEnvironmentFunc(cmd.Context(), workflow); setupErr != nil {
 		return fmt.Errorf("environment setup failed: %w", setupErr)
 	}
-	if llmErr := prepareLLMBackend(workflow); llmErr != nil {
-		return llmErr
+	// The model starts only when an eval can reach it: the template evals
+	// check /health and rejected requests, and need no model download.
+	if evalsNeedModel(workflow.Tests) {
+		if llmErr := prepareLLMBackend(workflow); llmErr != nil {
+			return llmErr
+		}
 	}
 
 	authToken, err := ensureTestAuthToken()
@@ -171,6 +189,50 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 		Review:        evalReview(setupEngineAt(logLevel, debugMode)),
 	})
 	return reportTestResults(results)
+}
+
+// evalsNeedModel reports whether an eval may reach a chat step: one that is
+// not a /health check and does not expect an error status (a request that
+// validations reject never reaches a chat).
+func evalsNeedModel(tests []domain.TestCase) bool {
+	for _, tc := range tests {
+		if tc.Request.Path == "/health" {
+			continue
+		}
+		if tc.Assert.Status >= stdhttp.StatusBadRequest {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+// runAgencyTests runs the evals of each agent of an agency, in order, and
+// fails when any agent's evals fail.
+func runAgencyTests(
+	cmd *cobra.Command, agencyPath string, flags *TestFlags, logLevel slog.Level, debugMode bool,
+) error {
+	agency, agentPaths, yamlParser, err := ParseAgencyFileWithParser(agencyPath)
+	if err != nil {
+		return fmt.Errorf("failed to parse agency: %w", err)
+	}
+	defer yamlParser.Cleanup()
+	fmt.Fprintf(os.Stdout, "Testing agency %s: %d agent(s)\n", agency.Metadata.Name, len(agentPaths))
+	var failed []string
+	for _, p := range agentPaths {
+		fmt.Fprintf(os.Stdout, "\nAgent: %s\n", p)
+		if runErr := runWorkflowTests(cmd, p, flags, logLevel, debugMode); runErr != nil {
+			fmt.Fprintf(os.Stdout, "  %v\n", runErr)
+			failed = append(failed, filepath.Base(filepath.Dir(p)))
+			if flags.FailFast {
+				break
+			}
+		}
+	}
+	if len(failed) > 0 {
+		return fmt.Errorf("evals failed in agent(s): %s", strings.Join(failed, ", "))
+	}
+	return nil
 }
 
 // evalReview asks an eval's judgeModel for a JSON verdict on a response

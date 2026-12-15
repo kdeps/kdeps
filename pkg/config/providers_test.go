@@ -27,7 +27,7 @@ func TestCloudLLMProviders_DefaultModel(t *testing.T) {
 	// Populated for providers pkg/agent's KnownCloudModels also represents.
 	populated := map[string]string{
 		"openai":     "gpt-4o",
-		"anthropic":  "claude-sonnet-4-6",
+		"anthropic":  "claude-sonnet-5-5",
 		"google":     "gemini-2.5-flash",
 		"xai":        "grok-3",
 		"deepseek":   "deepseek-v4-flash",

@@ -20,6 +20,7 @@ package llm
 
 import (
 	"context"
+	"errors"
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -56,7 +57,7 @@ func (e *Executor) ensureModelAvailable(
 		ensureErr = e.modelManager.EnsureModel(ctx, &configCopy)
 	}
 	if ensureErr != nil {
-		return ensureErr
+		return localModelNotStarted(ensureErr, &configCopy)
 	}
 	// EnsureModel resolves the actual serve URL for self-served backends
 	// (file backend picks a free port); propagate it so the request targets
@@ -68,3 +69,15 @@ func (e *Executor) ensureModelAvailable(
 }
 
 // resolveModelForExecution evaluates model and prompt, applies router/allowlist, and ensures model availability.
+
+// localModelNotStarted marks err, a failed download or start of the local
+// server of cfg's model, as a model error, so a served API answers 503
+// MODEL_NOT_STARTED and points to kdeps doctor instead of a plain 500. A
+// cancelled request stays as it is.
+func localModelNotStarted(err error, cfg *domain.ChatConfig) error {
+	var me *ModelError
+	if errors.As(err, &me) || errors.Is(err, context.Canceled) {
+		return err
+	}
+	return &ModelError{Backend: resolveBackend(cfg), Model: cfg.Model, NotStarted: true, Err: err}
+}

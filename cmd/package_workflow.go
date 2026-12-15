@@ -55,10 +55,10 @@ func resolvePackageOutputDir(flags *PackageFlags, defaultName string) (string, s
 
 // printWorkflowPackageSuccess prints the post-package summary for workflows.
 func printWorkflowPackageSuccess(archivePath string) {
-	fmt.Fprintln(os.Stdout, "✓ Workflow validated")
-	fmt.Fprintln(os.Stdout, "✓ Resources collected")
-	fmt.Fprintln(os.Stdout, "✓ Dependencies resolved")
-	fmt.Fprintln(os.Stdout, "✓ Package created")
+	fmt.Fprintln(os.Stdout, "Workflow validated")
+	fmt.Fprintln(os.Stdout, "Resources collected")
+	fmt.Fprintln(os.Stdout, "Dependencies resolved")
+	fmt.Fprintln(os.Stdout, "Package created")
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintf(os.Stdout, "Created: %s\n", archivePath)
 	fmt.Fprintln(os.Stdout)

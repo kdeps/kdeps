@@ -95,6 +95,10 @@ func printedArgs(rest string) []string {
 		case r == '`' && !inQuote:
 			flush()
 			return args
+		case r == ')' && !inQuote:
+			// The end of a $(kdeps ...) substitution.
+			flush()
+			return args
 		case (r == ' ' || r == '\t') && !inQuote:
 			flush()
 		default:
@@ -131,7 +135,7 @@ func printedTexts(t *testing.T) map[string]string {
 	texts := map[string]string{}
 	for _, kind := range []string{kindWorkflow, kindAgency, kindComponent} {
 		var buf bytes.Buffer
-		printCreated(&buf, "app", kind)
+		printCreated(&buf, "app", kind, nil)
 		texts["new "+kind] = buf.String()
 		texts["AGENTS.md "+kind] = agentGuide(kind, "app")
 	}
@@ -248,4 +252,6 @@ func TestPrintedCommands_Extract(t *testing.T) {
 	assert.Equal(t, [][]string{{"run", "--port", "VALUE"}},
 		printedCommands("   kdeps run --port {{ port }}   # note"))
 	assert.Empty(t, printedCommands("see ~/.kdeps/models and github.com/kdeps/kdeps"))
+	assert.Equal(t, [][]string{{"config", "--token"}},
+		printedCommands(`-H "Authorization: Bearer $(kdeps config --token)" \`))
 }

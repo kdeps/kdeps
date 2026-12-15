@@ -1,5 +1,5 @@
 actionId: collectInputs
-name: Collect Inputs via Built-in Input Component
+name: Collect Inputs via the Input Component
 
 component:
   name: input

@@ -9,8 +9,8 @@ chat:
     name: llama3.2:1b
   context:
     prompt: |
-      Context: {{ output('collectInputs') | json_decode | get('text') }}
+      Context: {{ output('collectInputs').text }}
 
-      Question: {{ output('collectInputs') | json_decode | get('query') }}
+      Question: {{ output('collectInputs').query }}
 
       Answer the question concisely based on the provided context.
