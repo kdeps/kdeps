@@ -134,3 +134,38 @@ apiResponse:
 		t.Fatal("expected error for missing path")
 	}
 }
+
+// With no path, kdeps env reads the current folder, and stdout is only the
+// script: eval "$(kdeps env)" runs no "Workflow:" line.
+func TestEnvCmd_CurrentFolderAndPureStdout(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(dir, "config.yaml"))
+	if err := os.MkdirAll(filepath.Join(dir, "resources"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	wf := "apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: e\n  version: \"1.0.0\"\n  targetActionId: q\n"
+	res := "actionId: q\nname: q\ncomponent:\n  name: sql\n  with:\n    connectionName: envtestdb\n    query: select 1\n"
+	if err := os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte(wf), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "resources", "q.yaml"), []byte(res), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	c := newEnvCmd()
+	c.SetArgs(nil)
+	var runErr error
+	out := captureStdout(t, func() { runErr = c.Execute() })
+	if runErr != nil {
+		t.Fatalf("kdeps env with no path: %v", runErr)
+	}
+	if !strings.Contains(out, "KDEPS_SQL_CONNECTIONS_ENVTESTDB_CONNECTION") {
+		t.Fatalf("no export line in %q", out)
+	}
+	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+		if line != "" && !strings.HasPrefix(line, "#") && !strings.HasPrefix(line, "export ") &&
+			!strings.HasPrefix(line, "$env:") {
+			t.Fatalf("stdout has a non-script line: %q", line)
+		}
+	}
+}

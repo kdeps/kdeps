@@ -249,10 +249,41 @@ tp_test_every_template() {
     done
 }
 
+# A template that needs setup prints a line for each variable between "cd"
+# and "kdeps run --dev". Set to any value, exactly those variables make
+# kdeps validate pass.
+tp_setup_lines() {
+    local tpl dir log vars v envs
+    for tpl in sql-agent whatsapp-bot; do
+        dir="$TP_DIR/ks-$tpl"
+        log="$TP_DIR/ks-$tpl-new.log"
+        (cd "$TP_DIR" && SHELL=/bin/bash "$KDEPS_BIN" new "ks-$tpl" --template "$tpl" </dev/null >"$log" 2>&1) || {
+            test_failed "templates - $tpl: kdeps new prints the setup lines" "kdeps new failed"
+            continue
+        }
+        vars=$(awk '/^Next steps:/ {on=1; next} on && /^  export / {sub(/^  export /, ""); sub(/=.*/, ""); print} on && /^$/ {exit}' "$log")
+        if [ -n "$vars" ] && awk '/^  cd /{c=NR} /^  export /{if(!e)e=NR} /^  kdeps run --dev/{r=NR} END{exit !(c && e>c && r>e)}' "$log"; then
+            test_passed "templates - $tpl: kdeps new prints the setup lines before the run line ($(echo $vars))"
+        else
+            test_failed "templates - $tpl: kdeps new prints the setup lines before the run line" "$(grep -A8 'Next steps' "$log")"
+            continue
+        fi
+        envs=()
+        for v in $vars; do envs+=("$v=e2e-value"); done
+        if (cd "$dir" && env -u KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION -u WHATSAPP_ACCESS_TOKEN -u WHATSAPP_PHONE_NUMBER_ID \
+            "${envs[@]}" "$KDEPS_BIN" validate </dev/null >"$TP_DIR/ks-$tpl-validate.log" 2>&1); then
+            test_passed "templates - $tpl: the printed variables are all kdeps validate needs"
+        else
+            test_failed "templates - $tpl: the printed variables are all kdeps validate needs" "$(tail -5 "$TP_DIR/ks-$tpl-validate.log")"
+        fi
+    done
+}
+
 tp_run() {
     export HOME="$TP_HOME" USERPROFILE="$TP_HOME" # source_isolated puts them back
     unset KDEPS_SCALE_DIRECT
     tp_test_every_template
+    tp_setup_lines
     tp_sql_agent
     tp_assistant
     tp_agency

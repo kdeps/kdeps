@@ -16,6 +16,8 @@ new.next.agency: |-
   cd {dir}
   kdeps run agency.yaml
 new.next.component: "kdeps validate {dir}"
+# Before the variables a template needs (its template.yaml setup: list).
+new.next.setup: "# Set these first (kdeps validate names any that are missing):"
 
 # kdeps model: the next step after a change ({arg} is " <dir>" or empty),
 # and after a --plan run ({model} is the model id).
