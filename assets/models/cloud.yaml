@@ -1,8 +1,41 @@
 # Cloud model catalog: model IDs kdeps knows per provider, with their
 # context window and output limits. Hand-maintained; bump version on change.
-version: 1.0.1
+version: 1.1.0
 models:
   # anthropic
+  - id: "claude-fable-5-2"
+    backend: anthropic
+    desc: "most capable, for the hardest reasoning and long agentic work"
+    envVar: ANTHROPIC_API_KEY
+    thinking: true
+    images: true
+    contextWindow: 1000000
+    maxOutputTokens: 128000
+  - id: "claude-opus-5-5"
+    backend: anthropic
+    desc: "capable and fast, the default Claude choice"
+    envVar: ANTHROPIC_API_KEY
+    thinking: true
+    images: true
+    contextWindow: 1000000
+    maxOutputTokens: 128000
+  - id: "claude-sonnet-5-5"
+    backend: anthropic
+    desc: "balanced speed/intelligence"
+    envVar: ANTHROPIC_API_KEY
+    thinking: true
+    images: true
+    contextWindow: 1000000
+    maxOutputTokens: 128000
+  - id: "claude-haiku-5-5"
+    backend: anthropic
+    desc: "fast and lightweight"
+    envVar: ANTHROPIC_API_KEY
+    thinking: true
+    images: true
+    contextWindow: 1000000
+    maxOutputTokens: 128000
+  # earlier Claude models, still served
   - id: "claude-opus-4-8"
     backend: anthropic
     desc: "most capable"

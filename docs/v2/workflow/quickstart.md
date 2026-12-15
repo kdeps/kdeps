@@ -26,7 +26,7 @@ The template answers with `pybot`, a rule-based chatbot (14 MB). For a language 
 ```bash
 kdeps model llama3.2            # 1B llamafile, 1.1 GB, offline
 kdeps model ministral3          # 3B llamafile, 3.2 GB: better answers and tool calls
-kdeps model claude-sonnet-4-6   # a cloud model: kdeps validate names the missing key
+kdeps model claude-sonnet-5-5   # a cloud model: kdeps validate names the missing key
 ```
 
 `kdeps model` changes the `name:` line of each chat step in `resources/` and keeps the comments.

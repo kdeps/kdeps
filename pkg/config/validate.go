@@ -82,7 +82,7 @@ var (
 	builtinProviders = []cloudProvider{
 		{
 			name: "anthropic", yamlKey: "anthropic_api_key", envVar: "ANTHROPIC_API_KEY",
-			doctorSpotCheck: true, defaultModel: "claude-sonnet-4-6", order: 20,
+			doctorSpotCheck: true, defaultModel: "claude-sonnet-5-5", order: 20,
 		},
 		{
 			name: "google", yamlKey: "google_api_key", envVar: "GOOGLE_API_KEY",
