@@ -534,6 +534,7 @@ When the model call fails, a served workflow does not answer `500 Internal serve
 | 400, 413, 422 | 502 | `MODEL_REQUEST_REJECTED` |
 | host not reachable | 503 | `MODEL_UNREACHABLE` |
 | time limit reached | 504 | `MODEL_TIMEOUT` |
+| local model (PyBot, llamafile, GGUF) could not be downloaded or started | 503 | `MODEL_NOT_STARTED` |
 | any other | 502 | `MODEL_ERROR` |
 
 `error.message` keeps at most 300 characters of the provider message and removes values that look like keys or tokens. The map is `pkg/executor/llm/model_errors.yaml`.
