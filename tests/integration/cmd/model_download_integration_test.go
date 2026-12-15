@@ -43,7 +43,12 @@ func TestModelIntegration_DownloadNext(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, "resources"), 0o755))
 	require.NoError(t, os.WriteFile(
 		filepath.Join(dir, "workflow.yaml"),
-		[]byte("apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: m\n  version: \"1.0.0\"\n  targetActionId: response\n"),
+		[]byte("apiVersion: kdeps.io/v1\n"+
+			"kind: Workflow\n"+
+			"metadata:\n"+
+			"  name: m\n"+
+			"  version: \"1.0.0\"\n"+
+			"  targetActionId: response\n"),
 		0o600,
 	))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "llm.yaml"),
