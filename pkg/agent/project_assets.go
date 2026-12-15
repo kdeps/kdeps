@@ -81,8 +81,18 @@ func ProjectAssetErrors(dir string) []error {
 	collect := func(e []error) { errs = append(errs, e...) }
 	_, e := loadHarnessDir(filepath.Join(dir, userHarnessDirName))
 	collect(e)
-	_, e = loadEventsDir(filepath.Join(dir, userEventsDirName))
+	events, e := loadEventsDir(filepath.Join(dir, userEventsDirName))
 	collect(e)
+	for name, ev := range events {
+		if ev == nil || ev.Run == "" {
+			continue
+		}
+		if _, ok := ActionByName(ev.Run); !ok {
+			errs = append(errs, fmt.Errorf(
+				"events: %q declares run: %q, which is not a registered action (see actions/*.yaml)",
+				name, ev.Run))
+		}
+	}
 	_, e = loadActionsDir(filepath.Join(dir, userActionsDirName))
 	collect(e)
 	_, e = loadPresetsDir(filepath.Join(dir, userPresetsDirName))

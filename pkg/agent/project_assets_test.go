@@ -88,3 +88,14 @@ func TestLayered_NoHome(t *testing.T) {
 	assert.Nil(t, out)
 	assert.Len(t, errs, 1)
 }
+
+func TestProjectAssets_MisspelledRunAction(t *testing.T) {
+	isolateEventsAndPresetsHome(t)
+	project := t.TempDir()
+	writeAsset(t, project, "events", "stuck",
+		"name: stuck\non:\n  rounds: 3\nrun: force_anwser\n")
+	errs := ProjectAssetErrors(project)
+	require.NotEmpty(t, errs)
+	assert.Contains(t, errs[0].Error(), "force_anwser")
+	assert.Contains(t, errs[0].Error(), "not a registered action")
+}

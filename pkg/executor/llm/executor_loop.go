@@ -100,6 +100,12 @@ func (e *Executor) executeLoop(
 		if session, err = e.evaluateStringOrLiteral(evaluator, ctx, resolved.Loop.Session); err != nil {
 			return nil, chatRun{}, fmt.Errorf("chat loop: session: %w", err)
 		}
+		// get('session') with no session evaluates to nil, which fmt.Sprintf
+		// turns into the string "<nil>". Every such request then shares one
+		// conversation. An empty or nil result means a fresh conversation.
+		if session == "" || session == "<nil>" {
+			session = ""
+		}
 	}
 	applyThinkingDefault(resolved, model)
 	reply, err := run(LoopRequest{
