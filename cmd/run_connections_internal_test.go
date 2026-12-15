@@ -65,7 +65,35 @@ func TestEnsureWorkflowRuntimeConfig_CloudNoTerminal(t *testing.T) {
 		Settings:  domain.WorkflowSettings{APIServer: &domain.APIServerConfig{}},
 		Resources: []*domain.Resource{{ActionID: "c", Chat: &domain.ChatConfig{Model: "deepseek-v4-flash"}}},
 	}
-	require.NoError(t, ensureWorkflowRuntimeConfig(wf))
+	require.NoError(t, ensureWorkflowRuntimeConfig(false, wf))
+}
+
+// kdeps run --dev with no token and no terminal makes one and saves it, with
+// no question, and lists no token line. Without --dev nothing is saved.
+func TestEnsureWorkflowRuntimeConfig_DevMakesToken(t *testing.T) {
+	path := t.TempDir() + "/config.yaml"
+	t.Setenv("KDEPS_CONFIG_PATH", path)
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	wf := &domain.Workflow{Settings: domain.WorkflowSettings{APIServer: &domain.APIServerConfig{}}}
+
+	require.NoError(t, ensureWorkflowRuntimeConfig(false, wf))
+	assert.Empty(t, os.Getenv("KDEPS_API_AUTH_TOKEN"), "plain run: no token made")
+	_, statErr := os.Stat(path)
+	assert.True(t, os.IsNotExist(statErr), "plain run: config.yaml not written")
+
+	require.NoError(t, ensureWorkflowRuntimeConfig(true, wf))
+	tok := os.Getenv("KDEPS_API_AUTH_TOKEN")
+	require.Len(t, tok, 32)
+	saved, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Contains(t, string(saved), tok)
+
+	// The next --dev run uses the saved token and makes no other.
+	t.Setenv("KDEPS_API_AUTH_TOKEN", tok)
+	require.NoError(t, ensureWorkflowRuntimeConfig(true, wf))
+	again, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, string(saved), string(again))
 }
 
 // ensureWorkflowRuntimeConfig must be a safe no-op when there is nothing missing
@@ -78,11 +106,11 @@ func TestEnsureWorkflowConnections_NoTerminalNoPrompt(t *testing.T) {
 			{ActionID: "q", HTTPClient: &domain.HTTPClientConfig{ConnectionName: "missing-api"}},
 		},
 	}
-	require.NoError(t, ensureWorkflowRuntimeConfig(wf))
+	require.NoError(t, ensureWorkflowRuntimeConfig(false, wf))
 }
 
 func TestEnsureWorkflowConnections_NoRefs(t *testing.T) {
-	require.NoError(t, ensureWorkflowRuntimeConfig(&domain.Workflow{}))
+	require.NoError(t, ensureWorkflowRuntimeConfig(false, &domain.Workflow{}))
 }
 
 // An LLM key present via env var must not be reported as missing (no prompt).
@@ -234,7 +262,7 @@ func runtimeConfigStderr(t *testing.T, wf *domain.Workflow) string {
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
 	os.Stderr = w
-	runErr := ensureWorkflowRuntimeConfig(wf)
+	runErr := ensureWorkflowRuntimeConfig(false, wf)
 	os.Stderr = oldErr
 	require.NoError(t, w.Close())
 	require.NoError(t, runErr)

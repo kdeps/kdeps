@@ -28,6 +28,9 @@ validate.next: "Next: kdeps run{arg}{flags}"
 # kdeps run --plan.
 run.plan_next: "Next: kdeps run {path} without --plan starts it"
 
+# First run of any command that needs assets: no profile question is asked.
+assets.first_run: "Installed what this command needs; the rest installs the first time it is used. To install a profile now: kdeps profile"
+
 # kdeps run: hints after a model start.
 run.pybot_hint: "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2"
 run.doctor_hint: "To check this computer and get a fix command for each problem, run: kdeps doctor"

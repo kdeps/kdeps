@@ -59,7 +59,7 @@ Plan for my-agent v1.0.0, nothing is started:
     llm: ministral3, a local llamafile, 3.2 GB, kdeps downloads it on the first run
       Disk: 54.0 GB free in /home/me/.kdeps/models, enough for the 3.2 GB download
       Memory: 16.9 GB of RAM, enough for a 3.2 GB model (estimate: the file plus 2.1 GB)
-  API token: not set. kdeps run asks for one (blank generates one), or set KDEPS_API_AUTH_TOKEN
+  API token: not set. kdeps run asks for one (blank generates one), kdeps run --dev makes one, or set KDEPS_API_AUTH_TOKEN
   Configuration: complete
 Next: kdeps run workflow.yaml without --plan starts it
 ```
@@ -280,6 +280,7 @@ Print the kdeps setup: version and platform, the config file, the LLM backend an
 ```bash
 kdeps config          # print the setup
 kdeps config --edit   # open ~/.kdeps/config.yaml in your editor (created when missing)
+kdeps config --token  # print the apiServer auth token only (KDEPS_API_AUTH_TOKEN, else api_auth_token)
 ```
 
 ```text

@@ -158,11 +158,15 @@ func tryItFields(v *domain.ValidationsConfig, fields []string, samples map[strin
 }
 
 // tryItToken is the token text of the printed curl command. A token from
-// config.yaml is not in the user's shell, so the command names the file.
-// The command never shows the token itself.
+// config.yaml is not in the user's shell, so the command reads it with
+// kdeps config --token and can be pasted as it is. The command never shows
+// the token itself.
 func tryItToken() string {
 	if cfg, err := config.LoadStruct(); err == nil && cfg.APIAuthToken != "" &&
 		os.Getenv("KDEPS_API_AUTH_TOKEN") == cfg.APIAuthToken {
+		if out := shellOutput("kdeps config --token"); out != "" {
+			return out
+		}
 		return "<api_auth_token in ~/.kdeps/config.yaml>"
 	}
 	return shellVar("KDEPS_API_AUTH_TOKEN")

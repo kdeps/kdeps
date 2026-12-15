@@ -15,6 +15,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -34,7 +35,7 @@ import (
 // newConfigCmd is "kdeps config": where kdeps keeps things and what it uses.
 func newConfigCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newConfigCmd")
-	var edit bool
+	var edit, token bool
 	c := &cobra.Command{
 		Use:   "config",
 		Short: "Show the kdeps setup: version, backend, model, folders and registries",
@@ -43,17 +44,46 @@ from ~/.kdeps/config.yaml, the folders it keeps assets, models and registries
 in, the asset profile, and each registry with when it was last downloaded.
 
 --edit opens ~/.kdeps/config.yaml in your editor ($KDEPS_EDITOR, $VISUAL,
-$EDITOR, then vi).`,
+$EDITOR, then vi).
+
+--token prints the apiServer auth token (KDEPS_API_AUTH_TOKEN, else
+api_auth_token in config.yaml) and nothing else, so a command can use it:
+  curl -H "Authorization: Bearer $(kdeps config --token)" ...`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if edit {
 				return editConfig()
 			}
+			if token {
+				return printAPIToken(cmd.OutOrStdout())
+			}
 			return printConfig(cmd.OutOrStdout())
 		},
 	}
 	c.Flags().BoolVar(&edit, "edit", false, "open ~/.kdeps/config.yaml in your editor")
+	c.Flags().BoolVar(&token, "token", false, "print the apiServer auth token only")
+	c.MarkFlagsMutuallyExclusive("edit", "token")
 	return c
+}
+
+// printAPIToken writes the apiServer auth token kdeps run uses, with no
+// other text, or fails when none is set.
+func printAPIToken(w io.Writer) error {
+	cfg, err := config.LoadStruct()
+	if err != nil {
+		return err
+	}
+	// The server reads the variable first (config.yaml only fills it when
+	// unset), so this does too.
+	tok := os.Getenv("KDEPS_API_AUTH_TOKEN")
+	if tok == "" {
+		tok = cfg.APIAuthToken
+	}
+	if tok == "" {
+		return errors.New("no api auth token yet: kdeps run makes one the first time it serves an API")
+	}
+	fmt.Fprintln(w, tok)
+	return nil
 }
 
 // printConfig writes the setup, one "Name: value" line each.
