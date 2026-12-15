@@ -131,7 +131,7 @@ func printedTexts(t *testing.T) map[string]string {
 	texts := map[string]string{}
 	for _, kind := range []string{kindWorkflow, kindAgency, kindComponent} {
 		var buf bytes.Buffer
-		printCreated(&buf, "app", kind)
+		printCreated(&buf, "app", kind, nil)
 		texts["new "+kind] = buf.String()
 		texts["AGENTS.md "+kind] = agentGuide(kind, "app")
 	}

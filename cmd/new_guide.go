@@ -24,9 +24,13 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
+	"gopkg.in/yaml.v3"
+
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
@@ -151,7 +155,9 @@ func generateComponent(dir, name string) error {
 }
 
 // printCreated prints what kdeps new made and the two ways to build on it.
-func printCreated(w io.Writer, dir, kind string) {
+// setup are the variables the template needs before its first run: they
+// print between "cd" and the run line, in the user's shell.
+func printCreated(w io.Writer, dir, kind string, setup []templateSetup) {
 	fmt.Fprintln(w, "Created", dir+"/")
 	switch kind {
 	case kindAgency:
@@ -175,8 +181,11 @@ func printCreated(w io.Writer, dir, kind string) {
 	case kindComponent:
 		key = "new.next.component"
 	}
-	for _, line := range strings.Split(notices.Text(key, "dir", dir), "\n") {
+	for i, line := range strings.Split(notices.Text(key, "dir", dir), "\n") {
 		fmt.Fprintln(w, "  "+line)
+		if i == 0 && len(setup) > 0 {
+			printTemplateSetup(w, setup)
+		}
 	}
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Build on it with a coding agent (Claude Code, Cursor, Codex, ...):")
@@ -186,5 +195,48 @@ func printCreated(w io.Writer, dir, kind string) {
 	if kind != kindComponent {
 		fmt.Fprintln(w)
 		fmt.Fprintf(w, "Documentation: %s/README.md\n", dir)
+	}
+}
+
+// templateSetup is one variable a project template needs before its first
+// run, from the setup: list of its template.yaml.
+type templateSetup struct {
+	Env   string `yaml:"env"`
+	Value string `yaml:"value"`
+	Note  string `yaml:"note"`
+}
+
+// readTemplateManifest is the template.yaml of a project template
+// (test-replaceable).
+//
+//nolint:gochecknoglobals // test-replaceable
+var readTemplateManifest = func(name string) ([]byte, error) {
+	return assets.Open("templates").ReadFile(path.Join("templates", name, assets.ManifestFile))
+}
+
+// templateSetupFor is the setup: list of a project template, or nil.
+func templateSetupFor(name string) []templateSetup {
+	data, err := readTemplateManifest(name)
+	if err != nil {
+		return nil
+	}
+	var m struct {
+		Setup []templateSetup `yaml:"setup"`
+	}
+	if yaml.Unmarshal(data, &m) != nil {
+		return nil
+	}
+	return m.Setup
+}
+
+// printTemplateSetup prints each variable as a comment and a line that sets
+// it in the user's shell.
+func printTemplateSetup(w io.Writer, setup []templateSetup) {
+	fmt.Fprintln(w, "  "+notices.Text("new.next.setup"))
+	for _, s := range setup {
+		if s.Note != "" {
+			fmt.Fprintln(w, "  # "+s.Note)
+		}
+		fmt.Fprintln(w, "  "+shellSet(s.Env, s.Value))
 	}
 }
