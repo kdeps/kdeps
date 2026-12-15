@@ -192,6 +192,9 @@ func printCreated(w io.Writer, dir, kind string, setup []templateSetup) {
 	fmt.Fprintf(w, "  %s\n", skillInstallCmd)
 	fmt.Fprintln(w, "  then ask it, for example: \"add a resource that summarizes the request\"")
 	fmt.Fprintf(w, "Or by hand: %s/%s has the rules.\n", dir, agentGuideFile)
+	if kind == kindWorkflow {
+		fmt.Fprintln(w, notices.Text("new.next.add"))
+	}
 	if kind != kindComponent {
 		fmt.Fprintln(w)
 		fmt.Fprintf(w, "Documentation: %s/README.md\n", dir)

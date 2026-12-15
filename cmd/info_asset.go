@@ -24,7 +24,12 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
+	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 )
+
+// componentsAssetSet is the asset set of the kdeps components.
+const componentsAssetSet = "components"
 
 // assetModes names where a set is used, for kdeps info.
 //
@@ -73,6 +78,10 @@ func assetInfo(ref string) (string, bool) {
 	if readErr == nil {
 		purpose = assets.ItemDescription(data)
 	}
+	comp := infoComponent(set, name)
+	if comp != nil && comp.Metadata.Description != "" {
+		purpose = comp.Metadata.Description
+	}
 	if purpose == "" {
 		purpose = info.Purpose
 	}
@@ -93,8 +102,35 @@ func assetInfo(ref string) (string, bool) {
 			b.WriteString("- LLM context: none - kdeps uses it without sending it to the model\n")
 		}
 	}
+	if comp != nil {
+		writeComponentUsage(&b, comp)
+	}
 	writeAssetFlow(&b, info, title)
 	return b.String(), true
+}
+
+// infoComponent is the kdeps component set/name when set is the components
+// set and the component is on this computer, else nil.
+func infoComponent(set, name string) *domain.Component {
+	if set != componentsAssetSet {
+		return nil
+	}
+	comp, err := yamlparser.InstalledAssetComponent(name)
+	if err != nil {
+		return nil
+	}
+	return comp
+}
+
+// writeComponentUsage shows how a resource calls the component: its inputs,
+// and the command that adds the call to a project.
+func writeComponentUsage(b *strings.Builder, comp *domain.Component) {
+	name := comp.Metadata.Name
+	b.WriteString("\n## Usage\n\n")
+	fmt.Fprintf(b, "Add it to a project: `kdeps add %s [ID]` writes this to resources/ID.yaml.\n\n", name)
+	b.WriteString("```yaml\n")
+	b.WriteString(comp.CallYAML(name))
+	b.WriteString("```\n")
 }
 
 func writeAssetDetails(b *strings.Builder, set string, info assets.SetInfo) {

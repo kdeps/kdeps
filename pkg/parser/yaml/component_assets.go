@@ -134,3 +134,42 @@ func (p *Parser) parseComponentData(data []byte) (*domain.Component, error) {
 	}
 	return decodeComponent(data)
 }
+
+// AssetComponent reads the kdeps component name from the components asset
+// set, downloading it first when it is not on this computer.
+func AssetComponent(name string) (*domain.Component, error) {
+	file := path.Join(componentsSet, name, componentsFile)
+	data, err := assets.Open(componentsSet).ReadFile(file)
+	if err != nil && assets.InstallOnDemand(assets.ID(componentsSet, name)) {
+		data, err = assets.Open(componentsSet).ReadFile(file)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("no kdeps component named %q", name)
+	}
+	return decodeComponent(data)
+}
+
+// InstalledAssetComponent reads the kdeps component name when it is on this
+// computer, and downloads nothing.
+func InstalledAssetComponent(name string) (*domain.Component, error) {
+	data, err := assets.Open(componentsSet).ReadFile(path.Join(componentsSet, name, componentsFile))
+	if err != nil {
+		return nil, err
+	}
+	return decodeComponent(data)
+}
+
+// AssetComponentNames lists the kdeps components on this computer.
+func AssetComponentNames() []string {
+	items, err := assets.Items(componentsSet, assets.Root())
+	if err != nil {
+		return nil
+	}
+	out := make([]string, 0, len(items))
+	for _, it := range items {
+		if !it.Removed {
+			out = append(out, it.Name)
+		}
+	}
+	return out
+}

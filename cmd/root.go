@@ -357,6 +357,7 @@ var assetFreeCommands = []string{
 //nolint:gochecknoglobals // fixed table
 var commandSets = map[string][]string{
 	"validate":  assets.BaseSets,
+	"add":       assets.BaseSets,
 	"env":       assets.BaseSets,
 	"doctor":    nil,
 	"edit":      nil,
@@ -531,6 +532,7 @@ func addCommandToGroup(rootCmd *cobra.Command, groupID string, cmd *cobra.Comman
 
 func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newNewCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newAddCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newModelCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newEditCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newConfigCmd())
