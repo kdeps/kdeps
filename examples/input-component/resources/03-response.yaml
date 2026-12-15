@@ -8,4 +8,4 @@ apiResponse:
   success: true
   response:
     inputs: "{{ output('collectInputs') }}"
-    answer: "{{ get('answer') }}"
+    answer: "{{ get('answer').message.content }}"

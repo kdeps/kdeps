@@ -38,16 +38,17 @@ func newEnvCmd() *cobra.Command {
 		Use:   "env [workflow.yaml | package.kdeps | agency.kagency]",
 		Short: "Print shell env exports for referenced connections without running",
 		Long: `Print a shell script with environment variable exports for every
-connection referenced by the workflow or agency. Does NOT run the workflow.
+connection referenced by the workflow or agency (the current folder when no
+path is given). Does NOT run the workflow.
 
 Use this to set up environment variables before running:
 
-  eval "$(kdeps env workflow.yaml)"
+  eval "$(kdeps env)"
   kdeps env workflow.yaml > env.sh && source env.sh
   kdeps env my-agency.kagency`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return RunEnvWithFlags(cmd, args, flags)
+			return RunEnvWithFlags(cmd, pathArg(args), flags)
 		},
 	}
 
@@ -78,6 +79,9 @@ Use this to set up environment variables before running:
 func RunEnvWithFlags(_ *cobra.Command, args []string, _ *RunFlags) error {
 	kdeps_debug.Log("enter: RunEnvWithFlags")
 	inputPath := args[0]
+	// stdout is the script that eval runs: the progress lines go to stderr.
+	progressToStderr = true
+	defer func() { progressToStderr = false }()
 
 	// Resolve workflow path
 	workflowPath, cleanup, err := resolveWorkflowPath(inputPath)
@@ -117,7 +121,7 @@ func printEnvExports(wf *domain.Workflow) {
 
 	fmt.Fprint(os.Stderr, "\n# --- kdeps env exports ---\n")
 	fmt.Fprint(os.Stderr, "# Source this output to set environment variables:\n")
-	fmt.Fprint(os.Stderr, "#   eval \"$(kdeps env workflow.yaml)\"\n#\n")
+	fmt.Fprint(os.Stderr, "#   eval \"$(kdeps env)\"\n#\n")
 
 	printConnectionEnvExports(cfg, refs)
 	printLLMKeyEnvExports(cfg, modelBackends)

@@ -22,7 +22,6 @@ import (
 	"errors"
 	"fmt"
 	stdhttp "net/http"
-	"runtime/debug"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -49,7 +48,8 @@ func appendDebugAppErrorDetails(
 	if !debugMode {
 		return appErr
 	}
-	appErr = appErr.WithStack(string(debug.Stack()))
+	// No stack: here it would be the error handler's own, not where the
+	// error happened. A panic still carries its stack (http_session.go).
 	if err != nil {
 		appErr = appErr.WithDetails("error", err.Error())
 	}

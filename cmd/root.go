@@ -351,12 +351,13 @@ var assetFreeCommands = []string{
 }
 
 // commandSets are the asset sets each top-level command loads; a command
-// not listed loads every set. run, exec, bundle, and bare kdeps choose
+// not listed loads every set. run, exec, bundle, test, and bare kdeps choose
 // in runAssetSets: BaseSets, or RunSets when the workflow has a chat.
 //
 //nolint:gochecknoglobals // fixed table
 var commandSets = map[string][]string{
 	"validate":  assets.BaseSets,
+	"add":       assets.BaseSets,
 	"env":       assets.BaseSets,
 	"doctor":    nil,
 	"edit":      nil,
@@ -387,7 +388,7 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 		return nil, false
 	}
 	switch top.Name() {
-	case "run", "exec", "bundle":
+	case "run", "exec", "bundle", "test":
 		return runAssetSets(workflowPathFor(cmd)), true
 	}
 	if sets, ok := commandSets[top.Name()]; ok {
@@ -396,8 +397,8 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 	return assets.Registered(), true
 }
 
-// ensureAssets installs the asset sets cmd loads that are missing: on first
-// run the profile picker (on a terminal), else only those sets. A component
+// ensureAssets installs the asset sets cmd loads that are missing, with no
+// question. A component
 // a workflow calls is installed the first time it is needed.
 func ensureAssets(cmd *cobra.Command) error {
 	if up, _ := cmd.Flags().GetBool("upgrade"); up {
@@ -407,11 +408,9 @@ func ensureAssets(cmd *cobra.Command) error {
 	if !ok {
 		return nil
 	}
-	var in io.Reader
-	if config.CanPromptForConnections() {
-		in = cmd.InOrStdin()
-	}
-	if err := assetsetup.EnsureSets(cmd.Context(), cmd.ErrOrStderr(), in, sets); err != nil {
+	// No profile question on first run: it installs what the command needs,
+	// and the rest the first time it is used. kdeps profile picks a profile.
+	if err := assetsetup.EnsureSets(cmd.Context(), cmd.ErrOrStderr(), nil, sets); err != nil {
 		return err
 	}
 	// Set after the batch install, so it only fetches what is still missing:
@@ -533,6 +532,7 @@ func addCommandToGroup(rootCmd *cobra.Command, groupID string, cmd *cobra.Comman
 
 func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newNewCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newAddCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newModelCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newEditCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newConfigCmd())

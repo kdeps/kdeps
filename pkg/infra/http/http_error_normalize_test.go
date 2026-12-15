@@ -97,6 +97,6 @@ func TestNormalizeToAppError_ModelFailureBadStatusIs502(t *testing.T) {
 
 func TestNormalizeToAppError_ModelFailureDebugDetails(t *testing.T) {
 	appErr := normalizeToAppError(&fakeModelError{status: 503}, true)
-	assert.NotEmpty(t, appErr.Stack)
+	assert.Empty(t, appErr.Stack, "the handler's stack says nothing about the error")
 	assert.Equal(t, "API returned unexpected status code: 503: busy", appErr.Details["error"])
 }

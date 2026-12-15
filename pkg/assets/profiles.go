@@ -34,12 +34,12 @@ import (
 //nolint:gochecknoglobals // fixed list
 var BaseSets = []string{"schemas", "defaults", "models", "providers"}
 
-// ChatSets are the harness prompts, the events that hold their limits, and
-// the actions those events name. kdeps run loads them only when the workflow
-// has a chat resource.
+// ChatSets are the harness prompts, the events that hold their limits, the
+// actions those events name, and the tool permission policy a chat reads.
+// kdeps run loads them only when the workflow has a chat resource.
 //
 //nolint:gochecknoglobals // fixed list
-var ChatSets = []string{"harness", "events", "actions"}
+var ChatSets = []string{"harness", "events", "actions", "policy"}
 
 // ProjectSets are the asset sets a workflow project can ship as folders next
 // to resources/ (events/, harness/, actions/, presets/). They layer over

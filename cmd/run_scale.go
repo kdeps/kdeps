@@ -62,8 +62,17 @@ func progressOut() io.Writer {
 	if isScaleWorker() {
 		return io.Discard
 	}
+	if progressToStderr {
+		return os.Stderr
+	}
 	return os.Stdout
 }
+
+// progressToStderr sends the progress lines to stderr, for a command whose
+// stdout is a script (kdeps env).
+//
+//nolint:gochecknoglobals // set once by the command
+var progressToStderr bool
 
 // isScaleWorker reports whether this process is a worker that the
 // scale-to-zero front started. The front already printed the startup

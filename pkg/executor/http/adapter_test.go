@@ -43,14 +43,15 @@ func TestAdapter_Execute_ValidConfig(t *testing.T) {
 	require.NoError(t, err)
 
 	config := &domain.HTTPClientConfig{
-		URL:    "https://httpbin.org/get",
+		URL:    closedURL(t),
 		Method: "GET",
 	}
 
-	result, _ := adapter.Execute(ctx, config)
-	// This will likely fail due to network issues in test environment
-	// but we can test that the method is callable
-	assert.NotNil(t, result) // Should return error data even on failure
+	// No server answers: the adapter passes the executor's error through.
+	result, err := adapter.Execute(ctx, config)
+	require.Error(t, err)
+	assert.Nil(t, result)
+	assert.Contains(t, err.Error(), "HTTP request failed")
 }
 
 func TestAdapter_Execute_InvalidConfig(t *testing.T) {

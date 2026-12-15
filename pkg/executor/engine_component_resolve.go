@@ -43,7 +43,7 @@ func (e *Engine) resolveComponent(
 	comp, ok := ctx.Workflow.Components[cfg.Name]
 	if !ok {
 		return nil, fmt.Errorf(
-			"component %q not found; install it with 'kdeps component install %s'",
+			"component %q not found: put it in components/ or install it with: kdeps install %s",
 			cfg.Name,
 			cfg.Name,
 		)

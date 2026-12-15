@@ -22,6 +22,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"testing"
@@ -30,6 +31,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
 
 func TestCreateRequest_KdepsAPIHost(t *testing.T) {
@@ -77,4 +79,38 @@ func TestCreateRequest_KdepsAPIHost(t *testing.T) {
 	)
 	require.NoError(t, err)
 	require.Nil(t, other.Transport)
+}
+
+// A failed tool call through the in-process host reports the tool's own
+// message, not the POST to kdeps.api and its status JSON.
+func TestExecute_KdepsAPIFailureShowsToolMessage(t *testing.T) {
+	t.Setenv("KDEPS_HTTP_PROXY", "")
+	api.RegisterTool(api.ToolSpec{
+		Name: "http_test_fail",
+		Call: func(_ context.Context, _ map[string]any) (string, error) {
+			return "", errors.New("HTTP request failed: connection refused")
+		},
+	})
+	ctx, err := executor.NewExecutionContext(
+		t.Context(),
+		&domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "api-fail"}},
+	)
+	require.NoError(t, err)
+	_, err = NewExecutor().Execute(ctx, &domain.HTTPClientConfig{
+		Method:      http.MethodPost,
+		URL:         "http://kdeps.api/apis/tools.kdeps.io/v1/tools/http_test_fail/call",
+		FailOnError: true,
+	})
+	require.EqualError(t, err, "HTTP request failed: connection refused")
+}
+
+// Any other host keeps the status, method, URL and body in the error.
+func TestInProcessFailure_OtherHost(t *testing.T) {
+	req, err := http.NewRequest(http.MethodGet, "http://example.com/", nil)
+	require.NoError(t, err)
+	resp := &http.Response{Request: req}
+	require.Empty(t, inProcessFailure(resp, []byte(`{"kind":"Status","message":"x"}`)))
+	req.URL.Host = api.InProcessHost
+	require.Empty(t, inProcessFailure(resp, []byte(`not json`)))
+	require.Equal(t, "x", inProcessFailure(resp, []byte(`{"kind":"Status","message":"x"}`)))
 }

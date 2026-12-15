@@ -29,6 +29,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -95,6 +96,9 @@ func (e *Executor) processResponse(
 
 	response := e.formatHTTPResponse(resp, respBody)
 	if config.FailOnError && (resp.StatusCode < 200 || resp.StatusCode > 299) {
+		if msg := inProcessFailure(resp, respBody); msg != "" {
+			return response, errors.New(msg)
+		}
 		return response, fmt.Errorf(
 			"HTTP %s from %s %s: %s",
 			resp.Status,
@@ -140,3 +144,22 @@ func (e *Executor) saveResponse(resp *http.Response, path string) (interface{}, 
 }
 
 const saveDirPerm = 0o750
+
+// inProcessFailure returns the message of a failed call to the in-process
+// kdeps API (a component's tool call), or "" for any other response. The
+// user wrote http_request, not a POST to kdeps.api, so the error is the
+// tool's own: "HTTP request failed: ... connection refused".
+func inProcessFailure(resp *http.Response, body []byte) string {
+	if resp.Request == nil || resp.Request.URL == nil ||
+		!strings.EqualFold(resp.Request.URL.Hostname(), api.InProcessHost) {
+		return ""
+	}
+	var doc struct {
+		Kind    string `json:"kind"`
+		Message string `json:"message"`
+	}
+	if json.Unmarshal(body, &doc) != nil || doc.Kind != "Status" {
+		return ""
+	}
+	return doc.Message
+}

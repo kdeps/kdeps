@@ -2,7 +2,7 @@
 # (https://github.com/huggingface/pybot, Apache-2.0). A chat that names no
 # model runs on it. It ignores system prompts and does not call tools.
 # Hand-maintained; bump version on change.
-version: 1.0.1
+version: 1.0.2
 pybot:
   alias: pybot
   # A pinned commit: kdeps downloads it on first use, checks sha256, and
@@ -10,6 +10,9 @@ pybot:
   url: "https://codeload.github.com/huggingface/pybot/tar.gz/7d63c7fbebb44c7e466e5c8b5c1f341ab767929e"
   sha256: "dd64eb19e7e4c89fe11155aa9d71cfa6fd2633637433ade526eeac352035d287"
   dir: "pybot-7d63c7fbebb44c7e466e5c8b5c1f341ab767929e"
+  # About the tarball size in bytes (13.66 MB). codeload sends it with no
+  # Content-Length, so this gives the download its percent and time left.
+  size: 14323548
   # The local server kdeps starts: python3 <this script> --root <dir> --port <port>.
   # It serves PyBot as an OpenAI-compatible chat API, like a llamafile.
   python: |

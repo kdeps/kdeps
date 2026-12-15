@@ -76,18 +76,17 @@ func TestRegisterHTTPTool_Execute_WithAllOptionalArgs(t *testing.T) {
 	registerHTTPTool(context.Background(), reg)
 	tool := reg.Get("http_request")
 	require.NotNil(t, tool)
-	// All optional args reach the arg-mapping code; the executor wraps
-	// connection errors in a JSON body (not a Go error), so we expect success
-	// with an "error" field in the result.
-	out, err := tool.Execute(map[string]any{
+	// All optional args reach the arg-mapping code. No server answers, and
+	// no response is an error, so the tool returns it to the model.
+	_, err := tool.Execute(map[string]any{
 		"url":         "http://127.0.0.1:0/unreachable",
 		"method":      "POST",
 		"headers":     map[string]any{"X-Test": "1"},
 		toolParamData: map[string]any{"key": "val"},
 		"timeout":     "1s",
 	})
-	require.NoError(t, err)
-	assert.Contains(t, out, "error")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "HTTP request failed")
 }
 
 // --- registerSearchLocalTool ---

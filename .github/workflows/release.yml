@@ -20,7 +20,20 @@ permissions:
   id-token: write # keyless cosign signing (Sigstore OIDC)
 
 jobs:
+  # The release gate matrix (release-gate.yml): each kdeps new template on
+  # Linux, macOS and Windows PowerShell, plain and --dev, with overlapping
+  # requests, plus the printed-command test. A red cell stops the release
+  # here, before GoReleaser publishes anything.
+  gate:
+    if: "!contains(inputs.tag || github.ref_name, '-nightly')"
+    uses: ./.github/workflows/release-gate.yml
+    permissions:
+      contents: read
+    with:
+      ref: ${{ inputs.tag || github.ref }}
+
   release:
+    needs: gate
     if: "!contains(inputs.tag || github.ref_name, '-nightly')"
     runs-on: macos-latest
     steps:

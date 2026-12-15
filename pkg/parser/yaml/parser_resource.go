@@ -21,6 +21,7 @@ package yaml
 import (
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 
 	"github.com/spf13/afero"
@@ -127,7 +128,7 @@ func (p *Parser) loadResources(workflow *domain.Workflow, workflowPath string) e
 			)
 		}
 
-		// Add resource to workflow
+		resource.SourceFile = path.Join("resources", name)
 		workflow.Resources = append(workflow.Resources, resource)
 	}
 

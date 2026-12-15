@@ -40,6 +40,12 @@ timeout:
   status: 504
   code: MODEL_TIMEOUT
   next_step: "Retry, raise the chat timeout of the resource, or pick a faster model with: kdeps model OTHER_MODEL_ID"
+# kdeps could not download or start the local server of the model (PyBot,
+# a llamafile or a GGUF model), for example offline with no download yet.
+not_started:
+  status: 503
+  code: MODEL_NOT_STARTED
+  next_step: "kdeps could not download or start {model} on this machine. Run: kdeps doctor"
 # Any other provider status.
 default:
   status: 502

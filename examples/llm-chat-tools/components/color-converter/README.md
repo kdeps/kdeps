@@ -17,9 +17,3 @@ component:
     from_format: "" # Source format: 'hex', 'rgb', 'hsl', 'hsv', or 'auto' (default).
     to_format: "" # Target format: 'all' (default), 'hex', 'rgb', 'hsl', 'hsv'.
 ```
-
-## Install
-
-```bash
-kdeps component install color-converter
-```

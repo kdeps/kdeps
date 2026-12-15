@@ -77,3 +77,36 @@ func TestConfigCmd_Edit(t *testing.T) {
 	require.NoError(t, c.Execute())
 	assert.NotEmpty(t, opened)
 }
+
+func TestConfigCmd_Token(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	cfgPath := filepath.Join(home, ".kdeps", "config.yaml")
+	t.Setenv("KDEPS_CONFIG_PATH", cfgPath)
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+
+	run := func() (string, error) {
+		c := newConfigCmd()
+		var out bytes.Buffer
+		c.SetOut(&out)
+		c.SetErr(&out)
+		c.SetArgs([]string{"--token"})
+		err := c.Execute()
+		return out.String(), err
+	}
+
+	_, err := run()
+	require.ErrorContains(t, err, "kdeps run makes one")
+
+	require.NoError(t, os.MkdirAll(filepath.Dir(cfgPath), 0o755))
+	require.NoError(t, os.WriteFile(cfgPath, []byte("api_auth_token: from-config\n"), 0o600))
+	out, err := run()
+	require.NoError(t, err)
+	assert.Equal(t, "from-config\n", out, "the token and nothing else")
+
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "from-env")
+	out, err = run()
+	require.NoError(t, err)
+	assert.Equal(t, "from-env\n", out, "the variable wins, as in the server")
+}

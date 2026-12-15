@@ -6,13 +6,13 @@
 
 1. Run in development mode:
    ```bash
-   kdeps run --dev   # the first run asks for an API token: leave it blank to generate one
+   kdeps run --dev   # the first run makes an API token (print it: kdeps config --token)
    ```
 
 2. Test the API:
    ```bash
    curl -X POST http://localhost:{{ port }}/api/v1/chat \
-     -H "Authorization: Bearer <token>" \
+     -H "Authorization: Bearer $(kdeps config --token)" \
      -H "Content-Type: application/json" \
      -d '{"q": "Hello!"}'
    ```
@@ -22,6 +22,16 @@
 `kdeps test .` runs the evals at the end of `workflow.yaml`, in-process.
 They need no model and no API token: they check `/health` and the `q`
 validation. Add a case for each behavior you want to keep.
+
+## Add a step
+
+```bash
+kdeps add http_request fetch   # writes resources/fetch.yaml; set its url:
+```
+
+The command makes `response` require the new step; read its output there
+with `get('fetch')`. `kdeps info components` lists the other components,
+and `kdeps add chat NAME` adds another model step.
 
 ## Project Structure
 
@@ -72,7 +82,7 @@ kdeps model llama3.2     # switch each chat step to llama3.2
 
 ```bash
 kdeps bundle package .                                   # -> {{ name }}-{{ version }}.kdeps
-kdeps bundle prepackage {{ name }}-{{ version }}.kdeps   # one binary for this machine, no Docker
+kdeps bundle prepackage {{ name }}-{{ version }}.kdeps   # one binary per OS, no Docker (--arch linux-amd64 for one)
 kdeps bundle build {{ name }}-{{ version }}.kdeps        # or a Docker image {{ name }}:{{ version }}
 docker run -p {{ port }}:{{ port }} -e KDEPS_API_AUTH_TOKEN {{ name }}:{{ version }}
 ```

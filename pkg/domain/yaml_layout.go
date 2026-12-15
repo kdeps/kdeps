@@ -25,6 +25,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
 // layout places a struct's flat YAML keys under named groups in the file:
@@ -525,8 +527,13 @@ func resourceKeyWarning(k *yaml.Node) string {
 		return fmt.Sprintf("line %d: resource.%s moved to resource.component: {name: %s, with: ...}",
 			k.Line, k.Value, comp)
 	}
-	return fmt.Sprintf("line %d: unknown key resource.%s (known keys: %s)",
-		k.Line, k.Value, strings.Join(sortedKeys(resourceKnownKeys), ", "))
+	known := sortedKeys(resourceKnownKeys)
+	hint := ""
+	if c := suggest.Closest(k.Value, known); c != "" {
+		hint = " (did you mean resource." + c + "?)"
+	}
+	return fmt.Sprintf("line %d: unknown key resource.%s%s (known keys: %s)",
+		k.Line, k.Value, hint, strings.Join(known, ", "))
 }
 
 // yamlKeys returns the YAML key of each field of a struct type.

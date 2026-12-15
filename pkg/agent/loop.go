@@ -1589,12 +1589,20 @@ func forceAnswerConfig(_ context.Context, cfg *domain.ChatConfig) *domain.ChatCo
 // forceAnswerWith returns a copy of cfg with tools removed and prompt as the
 // next user turn. No-op when cfg has no tools. Tool results are inlined so a
 // provider that drops tool-role history still has them.
+//
+// On the first round the user's question still rides in cfg.Prompt
+// (appendToolRoundTrip only moves it into history once a tool call happens),
+// so it is kept ahead of the directive. Replacing it would send the model only
+// "Tool budget exhausted" when the cap is one round (maxRounds: 1).
 func forceAnswerWith(cfg *domain.ChatConfig, prompt string) *domain.ChatConfig {
 	if len(cfg.Tools) == 0 {
 		return cfg
 	}
 	capCfg := *cfg
 	capCfg.Tools = nil
+	if pending := strings.TrimSpace(cfg.Prompt); pending != "" {
+		prompt = pending + "\n\n" + prompt
+	}
 	const forceAnswerDigestFallback = 12 * 1024 // used only if the event registry is unavailable
 	if digest := gatheredToolDigest(
 		cfg.Messages, effectiveBytes(eventForceAnswerDigest, forceAnswerDigestFallback),

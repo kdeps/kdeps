@@ -11,13 +11,13 @@
 
 2. Run in development mode:
    ```bash
-   kdeps run --dev   # the first run asks for an API token: leave it blank to generate one
+   kdeps run --dev   # the first run makes an API token (print it: kdeps config --token)
    ```
 
 3. Test the API:
    ```bash
    curl -X POST http://localhost:{{ port }}/api/query \
-     -H "Authorization: Bearer <token>" \
+     -H "Authorization: Bearer $(kdeps config --token)" \
      -H "Content-Type: application/json" \
      -d '{"status": "active", "limit": 10}'
    ```

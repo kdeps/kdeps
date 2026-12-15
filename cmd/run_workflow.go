@@ -289,7 +289,7 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 	if validateErr := validateWorkflowStep(workflow); validateErr != nil {
 		return validateErr
 	}
-	if connErr := ensureWorkflowRuntimeConfig(workflow); connErr != nil {
+	if connErr := ensureWorkflowRuntimeConfig(flags.DevMode, workflow); connErr != nil {
 		return withDoctorHint(connErr)
 	}
 	if handled, modeErr := runChosenInput(cmd, workflow, flags, debugMode); handled {

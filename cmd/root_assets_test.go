@@ -225,3 +225,23 @@ func TestSetsFor_BareKdepsUsesWorkflowInDir(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, assets.BaseSets, sets)
 }
+
+// kdeps test loads the sets of the workflow it tests, like kdeps run, not
+// every set (that downloaded every component on a first kdeps test).
+func TestSetsFor_TestLoadsTheWorkflowSets(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte("name: api\n"), 0o644))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "resources"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "llm.yaml"),
+		[]byte("chat:\n  model: pybot\n"), 0o644))
+
+	root := &cobra.Command{Use: "kdeps"}
+	test := &cobra.Command{Use: "test"}
+	root.AddCommand(test)
+	require.NoError(t, test.ParseFlags([]string{dir}))
+
+	sets, ok := setsFor(test)
+	assert.True(t, ok)
+	assert.Equal(t, assets.RunSets(), sets)
+	assert.NotContains(t, sets, "components")
+}

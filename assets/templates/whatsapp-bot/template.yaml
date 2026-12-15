@@ -1,2 +1,16 @@
-version: 4.0.0
+version: 4.1.0
 kdeps: ">=3.6.0"
+# kdeps new prints each setup entry as a line that sets it, before the run line.
+setup:
+  - env: WHATSAPP_ACCESS_TOKEN
+    value: "<access token>"
+    note: "from Meta's WhatsApp Cloud API app (or the vault secret whatsapp_access_token)"
+  - env: WHATSAPP_PHONE_NUMBER_ID
+    value: "<phone number id>"
+    note: "the sender number's id in the same app"
+  - env: WHATSAPP_VERIFY_TOKEN
+    value: "<any string>"
+    note: "the verify token you also enter in Meta's webhook settings"
+  - env: WHATSAPP_APP_SECRET
+    value: "<app secret>"
+    note: "App settings > Basic; checks the signature of each POST"

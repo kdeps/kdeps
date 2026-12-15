@@ -196,7 +196,7 @@ func planConfig(w io.Writer, workflow *domain.Workflow) {
 		}
 		if config.APITokenSource(cfg) == config.SourceMissing {
 			fmt.Fprintln(w, "  API token: not set. kdeps run asks for one (blank generates one), "+
-				"or set KDEPS_API_AUTH_TOKEN")
+				"kdeps run --dev makes one, or set KDEPS_API_AUTH_TOKEN")
 		}
 	}
 	if err := checkRuntimeConfig(workflow); err != nil {

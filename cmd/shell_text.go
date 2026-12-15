@@ -44,6 +44,7 @@ type shellAsset struct {
 type shellForms struct {
 	Var     string `yaml:"var"`
 	Set     string `yaml:"set"`
+	Output  string `yaml:"output"`
 	Request string `yaml:"request"`
 }
 
@@ -115,6 +116,12 @@ func shellSet(name, value string) string {
 		return out
 	}
 	return name + "=" + value
+}
+
+// shellOutput is the output of command in the user's shell, for use inside
+// a double-quoted string, or "" when the asset has no such form.
+func shellOutput(command string) string {
+	return renderShell(userShell().Output, map[string]string{"Command": command})
 }
 
 // shellRequest is a curl command for the user's shell, or "" when the asset

@@ -308,42 +308,36 @@ docker run -e LOG_LEVEL=debug myregistry/myagent:latest
 
 ## Docker compose
 
-kdeps generates a `docker-compose.yml`:
+`kdeps bundle package` also writes a `docker-compose.yml` next to the package. It runs the image that `kdeps bundle build` makes (`NAME:VERSION`):
 
 ```yaml
-# docker-compose.yml
-version: '3.8'
-
+# docker compose up -d runs the image that kdeps bundle build makes.
 services:
   myagent:
-    image: kdeps-myagent:1.0.0
+    image: myagent:1.0.0
     ports:
-      - "16395:16395"      # API server
-      - "16395:16395"      # Web server (if enabled)
+      - "16395:16395"
     environment:
-      - LOG_LEVEL=info
-    volumes:
-      - ollama:/root/.ollama
-      - kdeps_data:/agent/volume
-    restart: on-failure
-    # For GPU:
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: 1
-    #           capabilities: [gpu]
-
-volumes:
-  ollama:
-  kdeps_data:
+      # The Bearer token of every route except /health: set it in the shell or in .env.
+      - "KDEPS_API_AUTH_TOKEN=${KDEPS_API_AUTH_TOKEN:?set KDEPS_API_AUTH_TOKEN (openssl rand -hex 32 makes one)}"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:16395/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 ```
 
 Run with:
 ```bash
-docker-compose up -d
+kdeps bundle build myagent-1.0.0.kdeps
+export KDEPS_API_AUTH_TOKEN=$(openssl rand -hex 32)   # or put it in .env
+docker compose up -d
 ```
+
+- A workflow with an `apiServer` does not start without `KDEPS_API_AUTH_TOKEN`. When it is not set, `docker compose up` stops and prints the message after `:?`.
+- A workflow with no `apiServer` gets no token line and no health check.
+- With `kdeps bundle build --tag`, change `image:` to that tag.
 
 ## Optimized build process
 

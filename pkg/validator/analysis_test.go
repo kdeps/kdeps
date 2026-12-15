@@ -433,14 +433,67 @@ func TestAnalyzeWorkflow_ComponentAllRequiredInputsProvided(t *testing.T) {
 }
 
 func TestAnalyzeWorkflow_ComponentNotFound(t *testing.T) {
-	// Component referenced but not in workflow.Components - should not error.
+	// The parser loaded components and none has this name: an error, with
+	// the install command when no name is close.
 	r := mkResource("target")
-	r.Component = &domain.ComponentCallConfig{Name: "unknown"}
+	r.Component = &domain.ComponentCallConfig{Name: "weather_lookup"}
 	w := mkWorkflow("target", r)
 	w.Components = map[string]*domain.Component{}
 
+	errs := validator.AnalyzeWorkflow(w).Errors()
+	require.Len(t, errs, 1)
+	assert.Contains(t, errs[0].Message, `component "weather_lookup" not found`)
+	assert.Contains(t, errs[0].Message, "kdeps install weather_lookup")
+}
+
+func TestAnalyzeWorkflow_ComponentTypoNamesClosest(t *testing.T) {
+	r := mkResource("target")
+	r.Component = &domain.ComponentCallConfig{Name: "scrapr", With: map[string]interface{}{"url": "x"}}
+	w := mkWorkflow("target", r)
+	w.Components = map[string]*domain.Component{"scraper": {}}
+
+	errs := validator.AnalyzeWorkflow(w).Errors()
+	require.Len(t, errs, 1)
+	assert.Contains(t, errs[0].Message, `component "scrapr" not found; did you mean "scraper"?`)
+}
+
+func TestAnalyzeWorkflow_ComponentsNotLoadedSkipsUnknownCheck(t *testing.T) {
+	// A workflow the parser did not fill (nil Components) is not checked.
+	r := mkResource("target")
+	r.Component = &domain.ComponentCallConfig{Name: "unknown"}
+	assert.Empty(t, validator.AnalyzeWorkflow(mkWorkflow("target", r)).Errors())
+}
+
+func TestAnalyzeWorkflow_ComponentUnknownInputWarns(t *testing.T) {
+	comp := &domain.Component{Interface: &domain.ComponentInterface{Inputs: []domain.ComponentInput{
+		{Name: "url", Required: true}, {Name: "method"},
+	}}}
+	r := mkResource("target")
+	r.SourceFile = "resources/target.yaml"
+	r.Component = &domain.ComponentCallConfig{
+		Name: "http_request", With: map[string]interface{}{"url": "x", "metod": "GET"},
+	}
+	w := mkWorkflow("target", r)
+	w.Components = map[string]*domain.Component{"http_request": comp}
+
 	wa := validator.AnalyzeWorkflow(w)
 	assert.Empty(t, wa.Errors())
+	require.Len(t, wa.Warnings(), 1)
+	assert.Contains(t, wa.Warnings()[0].Message, `has no input "metod"; did you mean "method"?`)
+	assert.Equal(t, "resources/target.yaml", wa.Warnings()[0].File)
+	assert.Contains(t, wa.Warnings()[0].String(), "target (resources/target.yaml): ")
+}
+
+func TestAnalyzeWorkflow_GetTypoWarns(t *testing.T) {
+	llm := mkResource("llm")
+	resp := mkResource("target", "llm")
+	resp.APIResponse = &domain.APIResponseConfig{Response: map[string]interface{}{
+		"answer": "get('llmm').message.content",
+		"q":      "get('q')",
+	}}
+	wa := validator.AnalyzeWorkflow(mkWorkflow("target", llm, resp))
+	require.Len(t, wa.Warnings(), 1)
+	assert.Contains(t, wa.Warnings()[0].Message, "get('llmm') names no resource; did you mean get('llm')?")
 }
 
 func TestAnalyzeWorkflow_ComponentNoInterface(t *testing.T) {
@@ -676,4 +729,16 @@ func TestAnalyzeWorkflow_ExpressionInInlineHTTPData(t *testing.T) {
 	errs := wa.Errors()
 	require.Len(t, errs, 1)
 	assert.Contains(t, errs[0].Message, `"ghost"`)
+}
+
+func TestAnalyzeWorkflow_ComponentResourceIsReachable(t *testing.T) {
+	// A local component's resources are merged into the workflow; they run
+	// when a resource calls the component, so they are not unreachable.
+	collect := mkResource("collect")
+	r := mkResource("target")
+	r.Component = &domain.ComponentCallConfig{Name: "input"}
+	w := mkWorkflow("target", collect, r)
+	w.Components = map[string]*domain.Component{"input": {Resources: []*domain.Resource{collect}}}
+
+	assert.Empty(t, validator.AnalyzeWorkflow(w).Warnings())
 }
