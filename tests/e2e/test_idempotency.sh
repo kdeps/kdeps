@@ -25,7 +25,7 @@ echo "Testing apiServer.idempotency..."
 
 if ! command -v python3 > /dev/null 2>&1; then
     test_skipped "idempotency - python3 not on PATH"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 ID_DIR=$(mktemp -d)
@@ -71,11 +71,12 @@ start_kdeps() {
     (cd "$ID_DIR/proj" && HOME="$ID_DIR/home" USERPROFILE="$(to_native_path "$ID_DIR/home")" \
         KDEPS_DATA_DIR="$(to_native_path "$ID_DIR/data")" "$KDEPS_BIN" run workflow.yaml > "$ID_DIR/run.log" 2>&1) &
     KPID=$!
-    for _ in $(seq 1 100); do
-        curl -s -o /dev/null --max-time 1 "http://127.0.0.1:${PORT}/health" && return 0
-        sleep 0.2
-    done
-    return 1
+    # kdeps moves to the next port when the chosen one is busy. Follow that port.
+    if ! wait_for_kdeps_port "$PORT" 30 "$KPID" "$ID_DIR/run.log"; then
+        return 1
+    fi
+    PORT="$KDEPS_BOUND_PORT"
+    return 0
 }
 stop_kdeps() {
     pkill -P "$KPID" 2>/dev/null || true
@@ -91,7 +92,7 @@ runs() { grep -c run "$COUNT" 2>/dev/null || echo 0; }
 
 if ! start_kdeps; then
     test_failed "idempotency - kdeps run starts" "$(tail -20 "$ID_DIR/run.log")"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 C1=$(charge order-1 '{"amount":5}'); B1=$(cat "$ID_DIR/b.txt")
