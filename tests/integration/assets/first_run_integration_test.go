@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -203,4 +204,31 @@ func TestFirstRun_FullProfileInstallsEveryAsset(t *testing.T) {
 // project templates.
 func allStartSets() []string {
 	return append(append(slices.Clone(assets.BaseSets), assets.AgentSets...), "templates")
+}
+
+// A first run with no profile asks nothing (kdeps passes no reader): it
+// installs only the sets the command needs and names kdeps profile once.
+func TestFirstRun_NoProfileQuestionNamesKdepsProfile(t *testing.T) {
+	published := t.TempDir()
+	_, err := assets.Publish(assets.Source(), published, "test", time.Now())
+	require.NoError(t, err)
+	srv := httptest.NewServer(http.FileServer(http.Dir(published)))
+	t.Cleanup(srv.Close)
+	t.Setenv(assets.SourceEnv, t.TempDir())
+	t.Setenv("KDEPS_ASSETS_URL", srv.URL)
+	root := t.TempDir()
+	t.Setenv("KDEPS_ASSETS_DIR", root)
+	t.Setenv(assetsetup.ProfileEnv, "")
+	t.Cleanup(agent.ReloadAssets)
+
+	var out strings.Builder
+	require.NoError(t, assetsetup.EnsureSets(t.Context(), &out, nil, []string{"schemas"}))
+	assert.Empty(t, assets.MissingOf([]string{"schemas"}))
+	assert.NotEmpty(t, assets.MissingOf([]string{"docker"}), "only the needed sets")
+	assert.NotContains(t, out.String(), "What will you use kdeps for")
+	assert.Equal(t, 1, strings.Count(out.String(), "To install a profile now: kdeps profile"))
+
+	out.Reset()
+	require.NoError(t, assetsetup.EnsureSets(t.Context(), &out, nil, []string{"docker"}))
+	assert.NotContains(t, out.String(), "kdeps profile", "named on the first run only")
 }

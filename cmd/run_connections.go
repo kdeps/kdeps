@@ -21,6 +21,7 @@ package cmd
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"regexp"
 	"slices"
@@ -43,10 +44,11 @@ type connRef struct {
 // ensureWorkflowRuntimeConfig prompts for and persists any runtime configuration
 // a workflow needs but that is missing from config.yaml: named connections
 // (sql/http/search/bot), cloud LLM API keys implied by the chat models,
-// and the apiServer auth token. It is a no-op when stdin is not a terminal —
-// the usual "not found" errors then surface at execution time, exactly as
-// before.
-func ensureWorkflowRuntimeConfig(workflows ...*domain.Workflow) error {
+// and the apiServer auth token. With dev (kdeps run --dev), a missing token
+// is made and saved with no question, terminal or not, so the printed next
+// step starts as it is. Otherwise it is a no-op when stdin is not a
+// terminal: the usual "not found" errors then surface at execution time.
+func ensureWorkflowRuntimeConfig(dev bool, workflows ...*domain.Workflow) error {
 	refs, modelBackends, needsToken := scanWorkflows(workflows)
 	unsetBackend := chatWithoutBackend(workflows)
 	if len(refs) == 0 && len(modelBackends) == 0 && !needsToken {
@@ -62,7 +64,10 @@ func ensureWorkflowRuntimeConfig(workflows ...*domain.Workflow) error {
 	missingKeys := resolveLLMKeys(cfg, modelBackends)
 	// The default backend only matters to a chat with no backend: of its own.
 	setBackend := unsetBackend && !config.DefaultBackendConfigured(cfg) && len(modelBackends) == 1
-	missingToken := resolveAPIToken(cfg, needsToken)
+	missingToken, err := devAPIToken(resolveAPIToken(cfg, needsToken), dev)
+	if err != nil {
+		return err
+	}
 
 	if len(missingConns) == 0 && len(missingKeys) == 0 && !setBackend && !missingToken {
 		return nil
@@ -142,7 +147,7 @@ func checkRuntimeConfig(workflows ...*domain.Workflow) error {
 
 // ensureAgencyRuntimeConfig scans every agent workflow in an agency and prompts
 // for any missing runtime configuration before execution.
-func ensureAgencyRuntimeConfig(agentNameMap map[string]string) error {
+func ensureAgencyRuntimeConfig(dev bool, agentNameMap map[string]string) error {
 	var wfs []*domain.Workflow
 	for _, path := range agentNameMap {
 		wf, err := ParseWorkflowFile(path)
@@ -151,7 +156,7 @@ func ensureAgencyRuntimeConfig(agentNameMap map[string]string) error {
 		}
 		wfs = append(wfs, wf)
 	}
-	return ensureWorkflowRuntimeConfig(wfs...)
+	return ensureWorkflowRuntimeConfig(dev, wfs...)
 }
 
 // scanWorkflows aggregates the connections, cloud LLM backends, and apiServer
@@ -475,3 +480,20 @@ func (c *connCollector) scanComponentConnections(wf *domain.Workflow) {
 		}
 	}
 }
+
+// devAPIToken makes and saves the missing token of a kdeps run --dev, and
+// reports whether the token is still missing.
+func devAPIToken(missing, dev bool) (bool, error) {
+	if !missing || !dev || isScaleWorker() {
+		return missing, nil
+	}
+	if _, err := config.GenerateAndSaveAPIToken(stringWriter{progressOut()}); err != nil {
+		return true, fmt.Errorf("make api auth token: %w", err)
+	}
+	return false, nil
+}
+
+// stringWriter adds WriteString to an io.Writer.
+type stringWriter struct{ io.Writer }
+
+func (w stringWriter) WriteString(s string) (int, error) { return w.Write([]byte(s)) }

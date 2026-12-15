@@ -184,9 +184,11 @@ gp_bare_commands() {
 }
 
 # kdeps new prints the command that runs the project. Typed as printed in the
-# project folder, it starts the server and the server answers.
+# project folder, with no token and no terminal (a new user, or a coding
+# agent), it makes a token, starts the server, and the printed Try it
+# command answers as pasted: it reads the token with kdeps config --token.
 gp_printed_next_step() {
-    local log="$GP_DIR/next.log" line body
+    local log="$GP_DIR/next.log" script="$GP_DIR/next-tryit" line out bin_dir cfg tok
     [ -f workflow.yaml ] || return 0
     gp_cleanup_server
     line=$(sed -n 's/^  kdeps \(run.*\)$/\1/p' "$GP_DIR/new.log" | head -1)
@@ -196,11 +198,15 @@ gp_printed_next_step() {
         test_failed "golden path - kdeps new prints the next step: kdeps run --dev" "$(grep -A3 "Next steps" "$GP_DIR/new.log")"
         [ -n "$line" ] || return 0
     fi
+    # A config.yaml with no token, so the run must make one.
+    cfg="$GP_DIR/next-config.yaml"
+    : >"$cfg"
     # shellcheck disable=SC2086 # the printed line splits into its arguments
-    KDEPS_API_AUTH_TOKEN=golden-token "$KDEPS_BIN" $line </dev/null >"$log" 2>&1 &
+    env -u KDEPS_API_AUTH_TOKEN KDEPS_CONFIG_PATH="$cfg" SHELL= MSYSTEM= \
+        "$KDEPS_BIN" $line </dev/null >"$log" 2>&1 &
     GP_PID=$!
     if ! wait_for_kdeps_port 16395 30 "$GP_PID" "$log"; then
-        fail_server_startup "golden path - the printed next step starts the server" "$log"
+        fail_server_startup "golden path - the printed next step starts with no token" "$log"
         return 0
     fi
     for _ in $(seq 60); do
@@ -208,13 +214,42 @@ gp_printed_next_step() {
         kill -0 "$GP_PID" 2>/dev/null || break
         sleep 0.5
     done
-    body=$(curl -s -X POST "http://127.0.0.1:16395/api/v1/chat" -H "Authorization: Bearer golden-token" \
-        -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
-    if grep -q "Server ready!" "$log" && grep -q '"answer":"' <<<"$body"; then
-        test_passed "golden path - the printed next step starts the server and it answers"
+    tok=$(sed -n 's/^api_auth_token: *"\{0,1\}\([0-9a-f]*\).*/\1/p' "$cfg")
+    if grep -q "Server ready!" "$log" && grep -q "Made an API auth token" "$log" &&
+        [ "${#tok}" -eq 32 ] && ! grep -q "API auth token (blank" "$log"; then
+        test_passed "golden path - the printed next step makes a token with no question and starts"
     else
-        test_failed "golden path - the printed next step starts the server and it answers" \
-            "$(tail -3 "$log") | $(head -c 300 <<<"$body")"
+        test_failed "golden path - the printed next step makes a token with no question and starts" "$(tail -5 "$log")"
+        gp_cleanup_server
+        return 0
+    fi
+    if grep -qF "$tok" "$log"; then
+        test_failed "golden path - the run output never shows the token" "token found in the log"
+    else
+        test_passed "golden path - the run output never shows the token"
+    fi
+    awk '/^Try it:/ {on=1; next} on && /^  / {sub(/^  /, ""); print; next} on {exit}' "$log" >"$script.cmd"
+    if grep -qF 'Bearer $(kdeps config --token)' "$script.cmd"; then
+        test_passed "golden path - Try it reads the saved token with kdeps config --token"
+    else
+        test_failed "golden path - Try it reads the saved token with kdeps config --token" "$(cat "$script.cmd")"
+    fi
+    # Paste it with kdeps on PATH and no token in the shell.
+    bin_dir=$(cd "$(dirname "$KDEPS_BIN")" && pwd)
+    case "$(uname -s)" in
+        MINGW* | MSYS* | CYGWIN*)
+            cp "$script.cmd" "$script.ps1"
+            out=$(env -u KDEPS_API_AUTH_TOKEN KDEPS_CONFIG_PATH="$(cygpath -w "$cfg")" PATH="$bin_dir:$PATH" \
+                powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$script.ps1")" 2>&1)
+            ;;
+        *)
+            out=$(env -u KDEPS_API_AUTH_TOKEN KDEPS_CONFIG_PATH="$cfg" PATH="$bin_dir:$PATH" bash "$script.cmd" 2>&1)
+            ;;
+    esac
+    if grep -q '"answer":"' <<<"$out" && grep -q '"success":true' <<<"$out"; then
+        test_passed "golden path - the printed next step answers its Try it command as pasted"
+    else
+        test_failed "golden path - the printed next step answers its Try it command as pasted" "$(head -c 300 <<<"$out")"
     fi
     gp_cleanup_server
 }

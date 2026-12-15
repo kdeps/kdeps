@@ -396,8 +396,8 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 	return assets.Registered(), true
 }
 
-// ensureAssets installs the asset sets cmd loads that are missing: on first
-// run the profile picker (on a terminal), else only those sets. A component
+// ensureAssets installs the asset sets cmd loads that are missing, with no
+// question. A component
 // a workflow calls is installed the first time it is needed.
 func ensureAssets(cmd *cobra.Command) error {
 	if up, _ := cmd.Flags().GetBool("upgrade"); up {
@@ -407,11 +407,9 @@ func ensureAssets(cmd *cobra.Command) error {
 	if !ok {
 		return nil
 	}
-	var in io.Reader
-	if config.CanPromptForConnections() {
-		in = cmd.InOrStdin()
-	}
-	if err := assetsetup.EnsureSets(cmd.Context(), cmd.ErrOrStderr(), in, sets); err != nil {
+	// No profile question on first run: it installs what the command needs,
+	// and the rest the first time it is used. kdeps profile picks a profile.
+	if err := assetsetup.EnsureSets(cmd.Context(), cmd.ErrOrStderr(), nil, sets); err != nil {
 		return err
 	}
 	// Set after the batch install, so it only fetches what is still missing:

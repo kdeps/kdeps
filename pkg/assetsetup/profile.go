@@ -30,6 +30,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // ProfileEnv picks the install profile without asking (first run, or a
@@ -60,7 +61,8 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 	}
 	ctx, cancel := context.WithTimeout(ctx, firstRunAssetTimeout*5) //nolint:mnd // picker + download
 	defer cancel()
-	if ask || (!assets.Initialized(root) && len(unmet(need)) > 0) {
+	firstRun := !assets.Initialized(root)
+	if ask || (firstRun && len(unmet(need)) > 0) {
 		if err := firstRunSelect(ctx, w, in, root, c); err != nil {
 			return err
 		}
@@ -78,6 +80,9 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 	}
 	if err = recordEmpty(root, empty); err != nil {
 		return err
+	}
+	if firstRun && !profileChosen(root) {
+		fmt.Fprintln(w, notices.Text("assets.first_run"))
 	}
 	_ = assets.MarkInitialized(root)
 	onChange()

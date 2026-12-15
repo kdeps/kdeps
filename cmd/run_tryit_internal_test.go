@@ -107,14 +107,26 @@ func TestPrintTryIt_EnumSample(t *testing.T) {
 	assert.Contains(t, out, `-d '{"q":"Hello!","status":"active"}'`)
 }
 
-// A token saved in config.yaml is not in the user's shell: the command names
-// the file and never prints the token.
+// A token saved in config.yaml is not in the user's shell: the command reads
+// it with kdeps config --token, so it can be pasted, and never prints it.
 func TestTryItToken_FromConfig(t *testing.T) {
 	tryItHome(t, "api_auth_token: saved-secret\n")
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "saved-secret") // config.yaml values are exported at load
 	got := tryItToken()
-	assert.Equal(t, "<api_auth_token in ~/.kdeps/config.yaml>", got)
+	assert.Equal(t, "$(kdeps config --token)", got)
 	assert.NotContains(t, got, "saved-secret")
+}
+
+// An installed shell asset older than the output form still names the file.
+func TestTryItToken_FromConfigOldShellAsset(t *testing.T) {
+	tryItHome(t, "api_auth_token: saved-secret\n")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "saved-secret")
+	orig := readShellAsset
+	t.Cleanup(func() { readShellAsset = orig })
+	readShellAsset = func() ([]byte, error) {
+		return []byte("pick:\n  - shell: posix\nshells:\n  posix:\n    var: \"${{ .Name }}\"\n"), nil
+	}
+	assert.Equal(t, "<api_auth_token in ~/.kdeps/config.yaml>", tryItToken())
 }
 
 func TestTryItToken_ShellOverridesConfig(t *testing.T) {
