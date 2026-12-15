@@ -102,6 +102,7 @@ func TestModelCmd_ShowAndSwitch(t *testing.T) {
 	out.Reset()
 	require.NoError(t, switchModel(&out, dir, "llama3.2", "", false))
 	assert.Contains(t, out.String(), "Model: llama3.2, a local llamafile, 1.1 GB")
+	assert.Contains(t, out.String(), "The first kdeps run will download 1.1 GB (progress shows the percent).")
 	assert.Contains(t, out.String(), "resources/llm.yaml: pybot -> llama3.2")
 	assert.Contains(t, out.String(), "Next: kdeps validate "+dir+", then kdeps run "+dir+" --dev")
 	raw, err := os.ReadFile(filepath.Join(dir, "resources", "llm.yaml"))
