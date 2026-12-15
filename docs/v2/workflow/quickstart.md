@@ -48,6 +48,16 @@ kdeps test .
 
 Add a case for each behavior that you want to keep. See [Evals: test a workflow](/workflow/testing).
 
+## Add a step
+
+`kdeps add` writes a new step to `resources/` and makes the response step require it:
+
+```bash
+kdeps add http_request fetch    # then set url: in resources/fetch.yaml
+```
+
+Read the step's output in `resources/response.yaml` with `get('fetch')`. `kdeps info components` lists the components you can add, and `kdeps add chat NAME` adds another model step. See [`kdeps add`](/reference/cli-dev#kdeps-add).
+
 ## Read next
 
 - [Full walkthrough](/reference/workflow/quickstart) - every step, file and command

@@ -16,6 +16,8 @@ new.next.agency: |-
   cd {dir}
   kdeps run agency.yaml
 new.next.component: "kdeps validate {dir}"
+# After the coding-agent lines of a new workflow.
+new.next.add: "Add a step: kdeps add http_request fetch (list the components: kdeps info components)"
 # Before the variables a template needs (its template.yaml setup: list).
 new.next.setup: "# Set these first (kdeps validate names any that are missing):"
 
@@ -45,3 +47,11 @@ agent.silent_turn: "The model ended the turn without answering or calling a tool
 agent.stuck_loop: "The model repeated the same {tool} tool call {count} times without making progress - ending the turn. The tool was likely blocked or kept failing. Try rephrasing, or switch models with: kdeps model <name>"
 agent.budget_exhausted: "Tool budget of {rounds} rounds exhausted before the task finished. Partial work may be in place."
 agent.budget_raise: "To raise the budget, set maxRounds: {suggested} in the chat's loop: block."
+
+# kdeps add: what was written and the next steps ({id} is the new step's
+# actionId, {file} its file, {target} the step that now requires it).
+add.wired: "Added {id} to the requires: of {target} ({file}), so it runs first."
+add.next_title: "Next:"
+add.fill: "  fill in the required inputs in {file}: {inputs}"
+add.edit: "  edit {file}"
+add.next: "  read its output in {target}: get('{id}')\n  kdeps validate"
