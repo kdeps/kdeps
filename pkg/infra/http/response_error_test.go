@@ -22,8 +22,7 @@ import (
 )
 
 // TestRespondWithError_DebugModeNonAppError exercises the debugMode path with a plain
-// (non-AppError) error, covering the error message injection (line 90-91), WithStack
-// (line 99-100), and WithDetails (line 104-105) branches.
+// (non-AppError) error, covering the error message injection and WithDetails branches.
 func TestRespondWithError_DebugModeNonAppError(t *testing.T) {
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(stdhttp.MethodGet, "/test", nil)
@@ -40,8 +39,9 @@ func TestRespondWithError_DebugModeNonAppError(t *testing.T) {
 	errorData := response["error"].(map[string]interface{})
 	// Debug mode should include the original error message
 	assert.Contains(t, errorData["message"].(string), assert.AnError.Error())
-	// Debug mode should include a stack trace
-	stack, hasStack := errorData["stack"]
-	assert.True(t, hasStack, "stack should be present in debug mode")
-	assert.NotEmpty(t, stack, "stack should not be empty")
+	// No stack: it would be the error handler's own stack, not where the
+	// error happened. The error text is in details instead.
+	assert.NotContains(t, errorData, "stack")
+	details := errorData["details"].(map[string]interface{})
+	assert.Equal(t, assert.AnError.Error(), details["error"])
 }

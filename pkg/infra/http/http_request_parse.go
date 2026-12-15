@@ -58,6 +58,11 @@ func parseRequestBody(r *stdhttp.Request) (map[string]interface{}, string) {
 		}
 		r.Body = io.NopCloser(bytes.NewReader(raw))
 	}
+	if isFormData && isJSONObject(raw) {
+		// curl -d '{"q":"hi"}' with no -H "Content-Type: application/json"
+		// sends a JSON object as a form. A form body never starts with "{".
+		isFormData = false
+	}
 	var body map[string]interface{}
 	if r.Body != nil && !isFormData {
 		src := r.Body
@@ -118,4 +123,11 @@ func parseFormData(r *stdhttp.Request, body map[string]interface{}) map[string]i
 	}
 
 	return body
+}
+
+// isJSONObject reports whether raw (after a UTF-8 byte order mark and
+// spaces) is one JSON object.
+func isJSONObject(raw []byte) bool {
+	t := bytes.TrimSpace(bytes.TrimPrefix(raw, utf8BOM))
+	return len(t) > 0 && t[0] == '{' && json.Valid(t)
 }
