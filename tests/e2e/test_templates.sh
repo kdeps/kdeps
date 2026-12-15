@@ -223,9 +223,36 @@ PY
     TP_PID=""
 }
 
+# kdeps test works in every new project with no token, no model start and
+# no setup: api-service runs its evals, the others have no route and say so.
+# No mock LLM: a model start would show as "Starting pybot".
+tp_test_every_template() {
+    local tpl dir log want
+    for tpl in api-service agency assistant whatsapp-bot; do
+        dir="$TP_DIR/kt-$tpl"
+        log="$TP_DIR/kt-$tpl.log"
+        (cd "$TP_DIR" && "$KDEPS_BIN" new "kt-$tpl" --template "$tpl" </dev/null >/dev/null 2>&1) || {
+            test_failed "templates - $tpl: kdeps test" "kdeps new failed"
+            continue
+        }
+        case "$tpl" in
+            api-service) want="2 passed, 0 failed" ;;
+            *) want="nothing to test" ;;
+        esac
+        if (cd "$dir" && env -u KDEPS_API_AUTH_TOKEN -u KDEPS_LLM_OVERRIDE_URL -u WHATSAPP_ACCESS_TOKEN -u WHATSAPP_PHONE_NUMBER_ID \
+            "$KDEPS_BIN" test </dev/null >"$log" 2>&1) && grep -q "$want" "$log" &&
+            ! grep -q "Starting pybot" "$log"; then
+            test_passed "templates - $tpl: kdeps test exits 0 ($want) and starts no model"
+        else
+            test_failed "templates - $tpl: kdeps test exits 0 ($want) and starts no model" "$(tail -5 "$log")"
+        fi
+    done
+}
+
 tp_run() {
     export HOME="$TP_HOME" USERPROFILE="$TP_HOME" # source_isolated puts them back
     unset KDEPS_SCALE_DIRECT
+    tp_test_every_template
     tp_sql_agent
     tp_assistant
     tp_agency

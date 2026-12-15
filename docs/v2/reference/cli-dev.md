@@ -167,9 +167,12 @@ kdeps test workflow.yaml                 # Single file
 kdeps test myapp.kdeps                   # Packaged workflow
 kdeps test . --fail-fast                 # Stop at the first failure
 kdeps test . --verbose                   # Also show the engine log
+kdeps test agency.yaml                   # The evals of each agent
 ```
 
-The request path is the same one a live client gets: middleware, bearer auth, route matching, executors, and `apiResponse` formatting. If a case sends no `Authorization` or `X-API-Key` header, kdeps sends it with `KDEPS_API_AUTH_TOKEN` as a bearer token. When that variable is not set, `kdeps test` makes a random token for the run. No port is bound, so the token does not leave the process. Setup matches `kdeps run`: `.j2` rendering, schema validation, environment setup, and the LLM backend when a chat resource needs one.
+The request path is the same one a live client gets: middleware, bearer auth, route matching, executors, and `apiResponse` formatting. If a case sends no `Authorization` or `X-API-Key` header, kdeps sends it with `KDEPS_API_AUTH_TOKEN` as a bearer token. When that variable is not set, `kdeps test` makes a random token for the run. No port is bound, so the token does not leave the process. Setup matches `kdeps run`: `.j2` rendering, schema validation and environment setup. The model starts only when an eval can reach a chat step: an eval of `/health`, or one that expects a 4xx or 5xx status, needs no model.
+
+A workflow with no `apiServer` (an interactive prompt or a listener) and no evals has no route to send a case to: `kdeps test` prints `nothing to test` and exits 0. A workflow with `apiServer` and no evals fails and names the `evals:` list to add. On an `agency.yaml`, `kdeps test` runs the evals of each agent and names the agents whose evals fail.
 
 **Output:**
 
