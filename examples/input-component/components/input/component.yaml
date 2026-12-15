@@ -1,0 +1,24 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: input
+  description: Collects named input slots and returns them as one JSON object
+  version: "1.0.0"
+  targetActionId: collect
+interface:
+  inputs:
+    - name: query
+      type: string
+      description: A query string
+    - name: text
+      type: string
+      description: Plain text
+    - name: key
+      type: string
+      description: A key name
+  output: "{{ get('input_slots') }}"
+resources:
+  - actionId: collect
+    name: Collect the slots
+    after:
+      - "set('input_slots', {'query': get('input.query', ''), 'text': get('input.text', ''), 'key': get('input.key', '')})"

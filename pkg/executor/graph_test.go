@@ -21,6 +21,9 @@ package executor_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
@@ -522,4 +525,13 @@ func TestGraph_ComplexDependencyGraph(t *testing.T) {
 	if len(execOrder) != 6 {
 		t.Errorf("Expected 6 resources for 'f', got %d", len(execOrder))
 	}
+}
+
+func TestGraph_UnknownDependencyNamesClosest(t *testing.T) {
+	g := executor.NewGraph()
+	require.NoError(t, g.AddResource(&domain.Resource{ActionID: "fetch"}))
+	require.NoError(t, g.AddResource(&domain.Resource{ActionID: "response", Requires: []string{"fetchh"}}))
+	err := g.Build()
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `depends on unknown resource 'fetchh'; did you mean "fetch"?`)
 }

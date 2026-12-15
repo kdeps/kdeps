@@ -1,18 +1,20 @@
 # input-component
 
-Demonstrates the **built-in `input` component** — a pre-installed component that collects named input slots and returns them as structured JSON.
-
-No `kdeps component install` needed. The `input` component ships with kdeps.
+Shows a **local component**: `components/input/component.yaml` collects
+named input slots and returns them as one object. kdeps loads every
+component under `components/` with the workflow, so nothing is installed.
 
 ## Structure
 
 ```
 input-component/
 ├── workflow.yaml
+├── components/
+│   └── input/component.yaml   # the input component: slots in, one object out
 └── resources/
-    ├── 01-collect.yaml   # calls built-in input component
-    ├── 02-answer.yaml    # passes collected inputs to LLM
-    └── 03-response.yaml  # returns inputs + LLM answer
+    ├── 01-collect.yaml   # calls the input component
+    ├── 02-answer.yaml    # passes the collected inputs to the model
+    └── 03-response.yaml  # returns the inputs and the answer
 ```
 
 ## Usage
@@ -27,26 +29,22 @@ None - the `llama3.2` model runs as a local llamafile (default `file` backend),
 auto-downloaded to `~/.kdeps/models/` on first run (~1.1 GB).
 To use ollama instead, set `KDEPS_DEFAULT_BACKEND=ollama` and run `ollama pull llama3.2`.
 
-## The Built-in `input` Component
+## The `input` component
 
-The `input` component accepts up to 14 named slots:
+It takes three slots, each optional:
 
 | Slot | Purpose |
 |------|---------|
 | `query` | A query string |
-| `prompt` | An LLM prompt |
 | `text` | Plain text |
-| `data` | Arbitrary data |
 | `key` | A key name |
-| `value` | A value |
-| `a` – `h` | Eight generic slots |
 
-Only non-empty slots are included in the JSON output.
+An empty slot is returned as `""`.
 
-## How It Works
+## How it works
 
 ```yaml
-# 1. Collect inputs
+# resources/01-collect.yaml
 component:
   name: input
   with:
@@ -55,22 +53,20 @@ component:
     key: "location"
 ```
 
-The output is a JSON object with only the provided slots:
+The component stores the slots with `set()` and returns them as its output:
+
 ```json
-{"query":"What is the capital of France?","text":"The Eiffel Tower is in Paris.","key":"location"}
+{"query": "What is the capital of France?", "text": "The Eiffel Tower is in Paris.", "key": "location"}
 ```
 
-Access individual fields from the output:
+Read one field of the output:
+
 ```yaml
-# Using json_decode filter
-"{{ output('collectInputs') | json_decode | get('query') }}"
+"{{ output('collectInputs').query }}"
 ```
 
-## When to Use the `input` Component
-
-The `input` component is most useful in sub-workflows designed to be called by a parent. The parent passes inputs via the `component:` resource's `with:` map, the sub-workflow uses the `input` component to collect and normalize them, then proceeds with its logic.
-
-See the `component-input-source` example for a complete sub-workflow.
+`kdeps validate` checks each call against the component's `interface.inputs`:
+a misspelled slot (`qeury:`) gets a warning that names `query`.
 
 ## Validate
 

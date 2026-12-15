@@ -13,7 +13,7 @@ chat:
 
       URL: {{ get('url') }}
       Content:
-      {{ output('fetch').content }}
+      {{ output('fetch') }}
   harness:
     output:
       json: true

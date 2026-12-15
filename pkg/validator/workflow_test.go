@@ -1456,3 +1456,24 @@ func TestWorkflowValidator_NoExecutionType_ListsWorkflowTypes(t *testing.T) {
 		assert.NotContains(t, list, gone)
 	}
 }
+
+func TestWorkflowValidator_TypoHints(t *testing.T) {
+	v := validator.NewWorkflowValidator(nil)
+	wf := &domain.Workflow{
+		Metadata: domain.WorkflowMetadata{TargetActionID: "respons"},
+		Resources: []*domain.Resource{
+			{ActionID: "fetch"},
+			{ActionID: "response", Requires: []string{"fetchh"}, SourceFile: "resources/response.yaml"},
+		},
+	}
+	err := v.ValidateDependencies(wf)
+	if err == nil || !strings.Contains(err.Error(),
+		`resource 'response' (resources/response.yaml) depends on unknown resource 'fetchh'; did you mean "fetch"?`) {
+		t.Errorf("ValidateDependencies() = %v", err)
+	}
+	err = v.ValidateTargetAction(wf)
+	want := `target action 'respons' not found in resources; did you mean "response"?`
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("ValidateTargetAction() = %v", err)
+	}
+}

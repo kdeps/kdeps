@@ -9,5 +9,5 @@ chat:
     prompt: |
       Based on these search results, answer the question: {{ get('query') }}
 
-      Search results (JSON):
-      {{ json(output('search').results) }}
+      Search results:
+      {{ output('search') }}

@@ -45,6 +45,10 @@ type Resource struct {
 	// KeyWarnings are the unknown or moved top-level keys found when the
 	// resource was read. kdeps ignores those keys; kdeps validate reports them.
 	KeyWarnings []string `yaml:"-" json:"-"`
+	// SourceFile is the file the resource was read from, relative to the
+	// workflow folder (resources/fetch.yaml), for error messages. Empty for
+	// a resource that is not in a file of its own.
+	SourceFile string `yaml:"-" json:"-"`
 
 	// Action types (set exactly one):
 	Chat        *ChatConfig          `yaml:"chat,omitempty"`
@@ -111,3 +115,15 @@ type RunConfig = Resource
 // InlineResource is an action config used in before/after lists.
 // Only one action type should be set per entry.
 type InlineResource = ActionConfig
+
+// Label names the resource in a message: 'fetch' (resources/fetch.yaml), or
+// 'fetch' when the file is not known.
+func (r *Resource) Label() string {
+	if r == nil {
+		return "''"
+	}
+	if r.SourceFile == "" {
+		return "'" + r.ActionID + "'"
+	}
+	return "'" + r.ActionID + "' (" + r.SourceFile + ")"
+}

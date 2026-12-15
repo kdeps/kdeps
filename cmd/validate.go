@@ -255,8 +255,8 @@ func printWarnings(indent string, issues []validator.AnalysisIssue) {
 // warningText is an issue without its severity tag, for lines that
 // already say they are warnings.
 func warningText(w validator.AnalysisIssue) string {
-	if w.ActionID != "" {
-		return w.ActionID + ": " + w.Message
+	if where := w.Where(); where != "" {
+		return where + ": " + w.Message
 	}
 	return w.Message
 }

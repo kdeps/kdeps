@@ -1,6 +1,6 @@
 # search-web-native
 
-Web search with the **searchWeb component** (`component: searchWeb`) -- DuckDuckGo by default, no API key needed. Brave, Bing and Tavily read their key from `search_connections` in `~/.kdeps/config.yaml`.
+Web search with the **web_search component** (`component: web_search`): DuckDuckGo, no API key needed.
 
 ## Usage
 
@@ -15,24 +15,11 @@ curl -X POST http://localhost:16398/search \
   -d '{"query": "What is the Go programming language?"}'
 ```
 
-With Brave Search (requires API key):
-```bash
-curl -X POST http://localhost:16398/search \
-  -H "Content-Type: application/json" \
-  -d '{"query": "latest Go release", "provider": "brave", "connection": "brave"}'
-```
-
 ## How it works
 
-1. **search** -- `component: searchWeb` queries DuckDuckGo (or Brave/Bing/Tavily) and returns structured results
+1. **search** -- `component: web_search` queries DuckDuckGo and returns up to 5 results as text (title, description and URL of each)
 2. **answer** -- LLM uses the results to answer the question
 3. **response** -- returns the AI answer as an API response
 
-## Providers
-
-| Provider | `provider` value | API Key Required |
-|----------|-----------------|------------------|
-| DuckDuckGo | `ddg` (default) | No |
-| Brave Search | `brave` | Yes |
-| Bing | `bing` | Yes |
-| Tavily | `tavily` | Yes |
+`KDEPS_WEB_SEARCH_URL` points the search at another DuckDuckGo-compatible HTML endpoint.
+For a search API with a key, call the `exa_search` component instead.

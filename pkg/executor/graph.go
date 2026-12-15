@@ -20,10 +20,12 @@ package executor
 
 import (
 	"fmt"
+	"sort"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
 // Graph represents a dependency graph of resources.
@@ -90,7 +92,13 @@ func (g *Graph) validateDependencies() error {
 	for actionID, deps := range g.Edges {
 		for _, dep := range deps {
 			if _, exists := g.Nodes[dep]; !exists {
-				return fmt.Errorf("resource '%s' depends on unknown resource '%s'", actionID, dep)
+				ids := make([]string, 0, len(g.Nodes))
+				for id := range g.Nodes {
+					ids = append(ids, id)
+				}
+				sort.Strings(ids)
+				return fmt.Errorf("resource '%s' depends on unknown resource '%s'%s",
+					actionID, dep, suggest.Hint(dep, ids))
 			}
 		}
 	}

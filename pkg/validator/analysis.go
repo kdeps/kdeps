@@ -30,16 +30,43 @@ import (
 // AnalysisIssue is a single finding from workflow static analysis.
 type AnalysisIssue struct {
 	ActionID string
+	// File is the resource's file (resources/fetch.yaml), when known.
+	File     string
 	Severity string // "error" or "warning"
 	Message  string
 }
 
+// Where names the resource of the issue: "fetch (resources/fetch.yaml)",
+// "fetch" when the file is not known, or "" for a workflow-wide issue.
+func (a AnalysisIssue) Where() string {
+	if a.ActionID != "" && a.File != "" {
+		return a.ActionID + " (" + a.File + ")"
+	}
+	return a.ActionID
+}
+
 // String returns a human-readable representation of the issue.
 func (a AnalysisIssue) String() string {
-	if a.ActionID != "" {
-		return fmt.Sprintf("[%s] %s: %s", a.Severity, a.ActionID, a.Message)
+	if w := a.Where(); w != "" {
+		return fmt.Sprintf("[%s] %s: %s", a.Severity, w, a.Message)
 	}
 	return fmt.Sprintf("[%s] %s", a.Severity, a.Message)
+}
+
+// withFiles sets the File of each issue that names a resource of workflow.
+func withFiles(workflow *domain.Workflow, issues []AnalysisIssue) []AnalysisIssue {
+	files := make(map[string]string, len(workflow.Resources))
+	for _, r := range workflow.Resources {
+		if r != nil && r.SourceFile != "" {
+			files[r.ActionID] = r.SourceFile
+		}
+	}
+	for i := range issues {
+		if issues[i].File == "" {
+			issues[i].File = files[issues[i].ActionID]
+		}
+	}
+	return issues
 }
 
 // WorkflowAnalysis holds all static analysis findings.
@@ -108,6 +135,7 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	wa.Issues = append(wa.Issues, detectDeprecations(workflow)...)
 
 	if len(workflow.Resources) == 0 {
+		wa.Issues = withFiles(workflow, wa.Issues)
 		return wa
 	}
 
@@ -123,11 +151,15 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// 2. Expression references to non-existent actionIds.
 	wa.Issues = append(wa.Issues, detectBadExpressionRefs(workflow, actionIDs, componentNames)...)
 
-	// 3. Missing required component inputs.
+	// 3. Unknown components, missing required inputs and unknown input names.
 	wa.Issues = append(wa.Issues, detectMissingComponentInputs(workflow)...)
 
 	// 4. SQL query text built with a template instead of params.
 	wa.Issues = append(wa.Issues, detectSQLTemplateInQuery(workflow)...)
 
+	// 5. get('id').field where id is a near miss of an actionId.
+	wa.Issues = append(wa.Issues, detectGetTypos(workflow, actionIDs, componentNames)...)
+
+	wa.Issues = withFiles(workflow, wa.Issues)
 	return wa
 }
