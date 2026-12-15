@@ -307,6 +307,17 @@ gp_real_pybot() {
             "$(grep -E "pybot|Server ready" "$GP_DIR/pybot.log" | head -5)"
     fi
 
+    # The real download (codeload) sends no Content-Length: the size in
+    # models/pybot gives the percent. The lines go to the CI log, so a wrong
+    # size shows there.
+    grep "Downloading PyBot" "$GP_DIR/pybot.log" | tail -3
+    if grep -q "Downloading PyBot.*(100%)" "$GP_DIR/pybot.log"; then
+        test_passed "golden path - the real PyBot download shows the percent"
+    else
+        test_failed "golden path - the real PyBot download shows the percent" \
+            "$(grep "PyBot" "$GP_DIR/pybot.log" | tail -3)"
+    fi
+
     body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
         -H "Authorization: Bearer golden-token" \
         -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)

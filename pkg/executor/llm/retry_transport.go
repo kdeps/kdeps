@@ -149,7 +149,7 @@ func currentRetryPolicy() RetryPolicy {
 // model is busy or rate-limited (a status of the retry policy).
 func IsModelBusy(err error) bool {
 	var me *ModelError
-	if !errors.As(err, &me) || me.Timeout || me.Unreachable {
+	if !errors.As(err, &me) || me.Timeout || me.Unreachable || me.NotStarted {
 		return false
 	}
 	return currentRetryPolicy().busy(me.Status)
