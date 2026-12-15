@@ -28,14 +28,14 @@ import (
 
 func TestDownloadProgress_NoTerminalPrintsTenSteps(t *testing.T) {
 	var buf bytes.Buffer
-	progress := downloadProgress(&buf, false, "needed by this command")
+	progress := downloadProgress(&buf, false, assetsLabel)
 	for done := 1; done <= 322; done++ {
 		progress(done, 322, "item")
 	}
 	lines := strings.Split(strings.TrimSpace(buf.String()), "\n")
 	assert.Len(t, lines, 1+progressSteps)
-	assert.Equal(t, "needed by this command  downloaded 1/322 item", lines[0])
-	assert.Equal(t, "needed by this command  downloaded 322/322 item", lines[len(lines)-1])
+	assert.Equal(t, "assets  downloaded 1/322 item", lines[0])
+	assert.Equal(t, "assets  downloaded 322/322 item", lines[len(lines)-1])
 }
 
 func TestDownloadProgress_NoTerminalSmallTotal(t *testing.T) {

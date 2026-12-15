@@ -73,7 +73,7 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 	}
 	if len(targets) > 0 {
 		fmt.Fprintf(w, "Installing %s (needed by this command)...\n", strings.Join(targets, ", "))
-		watchDownloads(w, c, "needed by this command")
+		watchDownloads(w, c, assetsLabel)
 		if _, err = assets.Update(ctx, root, c, targets, false); err != nil {
 			return notInstalled(need, err)
 		}
@@ -626,3 +626,7 @@ func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) 
 		return false
 	}
 }
+
+// assetsLabel starts each download line of the sets a command needs:
+// "assets  downloaded 3/29 defaults/shell".
+const assetsLabel = "assets"
