@@ -83,6 +83,7 @@ scenario test_plan.sh
 scenario test_doctor_mcp.sh
 scenario test_model_checksum.sh
 scenario test_model_download_next.sh
+scenario test_profile_status.sh
 scenario test_templates.sh
 scenario test_dev_reload.sh
 scenario test_packaging.sh
