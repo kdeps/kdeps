@@ -351,7 +351,7 @@ var assetFreeCommands = []string{
 }
 
 // commandSets are the asset sets each top-level command loads; a command
-// not listed loads every set. run, exec, bundle, and bare kdeps choose
+// not listed loads every set. run, exec, bundle, test, and bare kdeps choose
 // in runAssetSets: BaseSets, or RunSets when the workflow has a chat.
 //
 //nolint:gochecknoglobals // fixed table
@@ -387,7 +387,7 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 		return nil, false
 	}
 	switch top.Name() {
-	case "run", "exec", "bundle":
+	case "run", "exec", "bundle", "test":
 		return runAssetSets(workflowPathFor(cmd)), true
 	}
 	if sets, ok := commandSets[top.Name()]; ok {

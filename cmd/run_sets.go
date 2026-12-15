@@ -68,7 +68,7 @@ func workflowPathFor(cmd *cobra.Command) string {
 			return p
 		}
 		return ""
-	case top.Name() == "run":
+	case top.Name() == "run", top.Name() == "test":
 		return pathArg(args)[0]
 	case top.Name() == "exec":
 		if len(args) == 0 {
