@@ -158,6 +158,10 @@ def reply_for(msgs, model=""):
         if end == "open":
             return "Still working in prose."
         return "Disk is 40% full."
+    if "MAXROUNDS1" in last:
+        # A one-round loop cap: the forced final request must carry the
+        # user's question, not only the budget directive.
+        return "MAXROUNDS1 ANSWER" if "Tool budget exhausted" in last else "MAXROUNDS1 NO DIRECTIVE"
     loop = re.search(r"LOOPJSON (\w+)", everything)
     if loop:
         n = sum(1 for m in msgs if m.get("role") == "tool")
