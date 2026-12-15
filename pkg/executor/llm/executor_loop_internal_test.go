@@ -105,3 +105,20 @@ func TestExecuteLoop_NoRunnerInstalled(t *testing.T) {
 	})
 	require.EqualError(t, err, "chat loop: no agent loop runner is installed")
 }
+
+func TestExecuteLoop_NilSessionIsFresh(t *testing.T) {
+	var sessions []string
+	withLoopRunner(t, func(req LoopRequest) (string, error) {
+		sessions = append(sessions, req.Session)
+		return "ok", nil
+	})
+	// The docs example uses session: "{{ get('session') }}". With no session
+	// the expression evaluates to nil, which fmt.Sprintf turns into "<nil>".
+	// That must not become a shared conversation key.
+	_, err := NewExecutor("").Execute(loopExecCtx(t), &domain.ChatConfig{
+		Model: "m", Prompt: "p", Loop: &domain.ChatLoopConfig{Session: "{{ get('session') }}"},
+	})
+	require.NoError(t, err)
+	require.NotEqual(t, "<nil>", sessions[0])
+	assert.Equal(t, "", sessions[0])
+}
