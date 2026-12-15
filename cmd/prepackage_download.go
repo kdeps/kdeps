@@ -63,7 +63,7 @@ func downloadKdepsBinaryToTemp(ctx context.Context, ver, goos, goarch string) (s
 	kdeps_debug.Log("enter: downloadKdepsBinaryToTemp")
 	if strings.HasSuffix(ver, "-dev") || ver == "dev" {
 		return "", fmt.Errorf(
-			"cannot download release binary for dev version %q — use --kdeps-version to specify a published release",
+			"cannot download release binary for dev version %q - use --kdeps-version to specify a published release",
 			ver,
 		)
 	}

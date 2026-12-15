@@ -38,9 +38,9 @@ func performDockerBuild(
 	flags *BuildFlags,
 ) error {
 	kdeps_debug.Log("enter: performDockerBuild")
-	fmt.Fprintln(os.Stdout, "✓ Package extracted")
-	fmt.Fprintln(os.Stdout, "✓ Dockerfile generated")
-	fmt.Fprintln(os.Stdout, "✓ Building image...")
+	fmt.Fprintln(os.Stdout, "Package extracted")
+	fmt.Fprintln(os.Stdout, "Dockerfile generated")
+	fmt.Fprintln(os.Stdout, "Building image...")
 
 	imageName, err := dockerBuildImageFunc(ctx, builder, workflow, packagePath, flags.NoCache)
 	if err != nil {
@@ -53,12 +53,12 @@ func performDockerBuild(
 		if tagErr := builder.Client.TagImage(tagCtx, imageName, flags.Tag); tagErr != nil {
 			return fmt.Errorf("failed to tag image: %w", tagErr)
 		}
-		fmt.Fprintf(os.Stdout, "✓ Image tagged: %s\n", flags.Tag)
+		fmt.Fprintf(os.Stdout, "Image tagged: %s\n", flags.Tag)
 		imageName = flags.Tag
 	}
 
 	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "✅ Image built successfully!")
+	fmt.Fprintln(os.Stdout, "Image built successfully!")
 	fmt.Fprintf(os.Stdout, "  Image: %s\n", imageName)
 	fmt.Fprintln(os.Stdout)
 

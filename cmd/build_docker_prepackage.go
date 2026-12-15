@@ -61,7 +61,7 @@ func ensureKdepsFile(
 
 // createPrepackagedBinariesForDocker produces self-contained kdeps executables
 // for linux/amd64 and linux/arm64 by appending kdepsFile to each base binary.
-// It returns a map of goarch → temp-file-path and a cleanup function that the
+// It returns a map of goarch -> temp-file-path and a cleanup function that the
 // caller must defer.
 func createPrepackagedBinaryForTarget(
 	ctx context.Context,
