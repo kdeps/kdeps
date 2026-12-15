@@ -18,6 +18,7 @@ Runs on every push to main and on pull requests. This workflow:
 **Trigger**: Version tags (v*)
 
 Creates official releases when version tags are pushed. This workflow:
+- Runs the release gate (release-gate.yml) first; a red cell stops the release
 - Builds binaries for all supported platforms (macOS, Linux, Windows)
 - Uses GoReleaser for cross-platform compilation with Zig
 - Publishes releases to GitHub
@@ -29,6 +30,11 @@ Creates official releases when version tags are pushed. This workflow:
 git tag v2.1.0
 git push origin v2.1.0
 ```
+
+### release-gate.yml
+**Trigger**: Called by release.yml, manual via workflow_dispatch (a ref), pull requests that change a template, `kdeps new`/`kdeps run` output or the gate
+
+The release gate matrix: the six `kdeps new` templates x Linux, macOS and Windows PowerShell x plain and `--dev` x overlapping requests (`tests/e2e/release_matrix.sh`, with the mock LLM), plus the printed-command test. On Windows the printed Try it command runs in PowerShell as pasted. Each OS job writes its cells as a table to the job summary. A red cell fails the gate, and release.yml does not publish.
 
 ### nightly-release.yml
 **Trigger**: Daily at 2 AM UTC, Manual via workflow_dispatch
