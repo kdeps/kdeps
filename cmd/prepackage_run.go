@@ -37,7 +37,7 @@ func buildPrepackageTarget(
 ) (string, error) {
 	outName := prepackageOutputName(pkgName, target)
 	outPath := filepath.Join(outputDir, outName)
-	fmt.Fprintf(os.Stdout, "  [%s/%s] → %s\n", target.GOOS, target.GOARCH, outName)
+	fmt.Fprintf(os.Stdout, "  [%s/%s] -> %s\n", target.GOOS, target.GOARCH, outName)
 
 	basePath, tempCreated, buildErr := resolveBaseBinary(ctx, ver, target, currentExec)
 	if buildErr != nil {
@@ -53,7 +53,7 @@ func buildPrepackageTarget(
 		return "", embedErr
 	}
 
-	fmt.Fprintf(os.Stdout, "    ✓ Created: %s\n", outPath)
+	fmt.Fprintf(os.Stdout, "    Created: %s\n", outPath)
 	return outPath, nil
 }
 
@@ -124,7 +124,7 @@ func printPrepackageSummary(produced, skipped []string) error {
 	kdeps_debug.Log("enter: printPrepackageSummary")
 	fmt.Fprintln(os.Stdout)
 	if len(produced) > 0 {
-		fmt.Fprintf(os.Stdout, "✅ %d executable(s) created:\n", len(produced))
+		fmt.Fprintf(os.Stdout, "%d executable(s) created:\n", len(produced))
 		for _, p := range produced {
 			fmt.Fprintf(os.Stdout, "  %s\n", p)
 		}
@@ -132,7 +132,7 @@ func printPrepackageSummary(produced, skipped []string) error {
 	if len(skipped) > 0 {
 		fmt.Fprintf(
 			os.Stdout,
-			"\n⚠ %d architecture(s) skipped (specify --kdeps-version with a published release to download base binaries):\n",
+			"\nwarning: %d architecture(s) skipped (specify --kdeps-version with a published release to download base binaries):\n",
 			len(skipped),
 		)
 		for _, s := range skipped {

@@ -32,9 +32,9 @@ import (
 
 // printComponentPackageSuccess prints the post-package summary for components.
 func printComponentPackageSuccess(archivePath string) {
-	fmt.Fprintln(os.Stdout, "✓ Component manifest validated")
-	fmt.Fprintln(os.Stdout, "✓ Resources collected")
-	fmt.Fprintln(os.Stdout, "✓ Package created")
+	fmt.Fprintln(os.Stdout, "Component manifest validated")
+	fmt.Fprintln(os.Stdout, "Resources collected")
+	fmt.Fprintln(os.Stdout, "Package created")
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintf(os.Stdout, "Created: %s\n", archivePath)
 }

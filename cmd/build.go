@@ -60,22 +60,22 @@ This is optional - kdeps runs locally by default.
 Use this only for deployment/distribution.
 
 Accepts:
-  • Directory containing workflow.yaml
-  • Direct path to workflow.yaml file
-  • Package file (.kdeps)
-  • Agency directory containing agency.yaml
-  • Direct path to agency.yaml file
-  • Agency package file (.kagency)
+  - Directory containing workflow.yaml
+  - Direct path to workflow.yaml file
+  - Package file (.kdeps)
+  - Agency directory containing agency.yaml
+  - Direct path to agency.yaml file
+  - Agency package file (.kagency)
 
 When given an agency, the Docker image is built from the entry-point agent
 (specified via targetAgentId in agency.yaml).
 
 Features:
-  • Multi-stage Docker build
-  • Optimized image size
-  • uv for Python (97% smaller than Anaconda)
-  • Offline mode support
-  • Build cache control
+  - Multi-stage Docker build
+  - Optimized image size
+  - uv for Python (97% smaller than Anaconda)
+  - Offline mode support
+  - Build cache control
 
 Examples:
   # Build from directory (CPU-only on Alpine)

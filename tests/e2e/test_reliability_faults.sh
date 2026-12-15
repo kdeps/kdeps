@@ -21,7 +21,7 @@
 # dropped connections, bodies that are not JSON, responses that never come)
 # and these checks show what a workflow does then:
 #   - http_request retries a 503 and a POST sends its body again
-#   - a refused connection and a timeout reach onError (failOnError: true)
+#   - a refused connection and a timeout reach onError (with or without failOnError)
 #   - the API server keeps serving through failed requests, in parallel
 #   - SIGTERM lets a request in flight finish (POSIX only)
 #   - a chat retries a 503, a dropped connection and a body that is not JSON
@@ -102,6 +102,14 @@ resources:
         failOnError: true
     flow:
       onError: {action: continue, fallback: {status: degraded}}
+  - actionId: refusedPlain
+    name: A port that refuses, without failOnError
+    component:
+      name: http_request
+      with:
+        url: "http://127.0.0.1:1/x"
+    flow:
+      onError: {action: continue, fallback: {status: degraded}}
   - actionId: stalled
     name: An answer that never comes
     component:
@@ -115,7 +123,7 @@ resources:
   - actionId: done
     name: Report
     flow:
-      requires: [flakyGet, flakyPost, refused, stalled]
+      requires: [flakyGet, flakyPost, refused, refusedPlain, stalled]
     component:
       name: exec
       with:
@@ -123,6 +131,7 @@ resources:
           echo "GET={{ output('flakyGet').statusCode }}
           POST={{ output('flakyPost').statusCode }}
           REFUSED={{ output('refused').status }}
+          REFUSED_PLAIN={{ output('refusedPlain').status }}
           STALLED={{ output('stalled').status }}"
 YAML
 
@@ -146,6 +155,12 @@ if echo "$RF_LOG" | grep -q "REFUSED=degraded"; then
     test_passed "reliability faults - a refused connection reaches onError and falls back"
 else
     test_failed "reliability faults - refused connection" "$(echo "$RF_LOG" | tail -8)"
+fi
+# No response is a failure even without failOnError (that flag is for 4xx/5xx).
+if echo "$RF_LOG" | grep -q "REFUSED_PLAIN=degraded"; then
+    test_passed "reliability faults - a refused connection fails the step without failOnError"
+else
+    test_failed "reliability faults - refused connection without failOnError" "$(echo "$RF_LOG" | tail -8)"
 fi
 if echo "$RF_LOG" | grep -q "STALLED=timeout" && python3 -c "import sys;sys.exit(0 if $RF_TOOK < 30 else 1)"; then
     test_passed "reliability faults - a stalled upstream stops at its timeout and falls back (${RF_TOOK}s)"

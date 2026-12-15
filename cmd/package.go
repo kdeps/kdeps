@@ -59,12 +59,12 @@ For an agency directory (containing agency.yaml):
     kdeps export iso my-agency.kagency
 
 Package contents:
-  • workflow.yaml / agency.yaml (and all supporting .j2 templates)
-  • agents/  (for agencies — full sub-tree of each agent)
-  • resources/
-  • Python requirements
-  • Data files
-  • Scripts
+  - workflow.yaml / agency.yaml (and all supporting .j2 templates)
+  - agents/  (for agencies - full sub-tree of each agent)
+  - resources/
+  - Python requirements
+  - Data files
+  - Scripts
 
 Examples:
   # Package a workflow
