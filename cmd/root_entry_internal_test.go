@@ -21,6 +21,7 @@ package cmd
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -65,4 +66,14 @@ func TestRoot_NothingToRunPrintsHelp(t *testing.T) {
 	data, err := os.ReadFile(out)
 	require.NoError(t, err)
 	assert.Contains(t, string(data), "Example usage:")
+}
+
+// The short help starts with what a new user runs, not the package commands.
+func TestShortHelp_StartsWithAProject(t *testing.T) {
+	start := strings.Index(shortHelp, "Start a project:")
+	pkgs := strings.Index(shortHelp, "Packages:")
+	require.True(t, start > 0 && pkgs > start, shortHelp)
+	for _, line := range []string{"kdeps new DIR", "kdeps run --dev", "kdeps test", "kdeps model [NAME]"} {
+		assert.Less(t, strings.Index(shortHelp, line), pkgs, line)
+	}
 }
