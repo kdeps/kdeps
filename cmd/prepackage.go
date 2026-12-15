@@ -109,7 +109,7 @@ func newPrePackageCmd() *cobra.Command {
 		Short: "Bundle a .kdeps package into standalone executables",
 		Long: `Bundle a .kdeps package with the entire kdeps runtime into a single executable per architecture.
 
-The produced binaries are fully self-contained — no separate kdeps installation is required.
+The produced binaries are fully self-contained - no separate kdeps installation is required.
 When executed they automatically detect the embedded .kdeps package and run it.
 
 One binary is created for each supported target (linux-amd64, linux-arm64,

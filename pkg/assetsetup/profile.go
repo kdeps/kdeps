@@ -30,6 +30,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // ProfileEnv picks the install profile without asking (first run, or a
@@ -60,7 +61,8 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 	}
 	ctx, cancel := context.WithTimeout(ctx, firstRunAssetTimeout*5) //nolint:mnd // picker + download
 	defer cancel()
-	if ask || (!assets.Initialized(root) && len(unmet(need)) > 0) {
+	firstRun := !assets.Initialized(root)
+	if ask || (firstRun && len(unmet(need)) > 0) {
 		if err := firstRunSelect(ctx, w, in, root, c); err != nil {
 			return err
 		}
@@ -71,13 +73,16 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 	}
 	if len(targets) > 0 {
 		fmt.Fprintf(w, "Installing %s (needed by this command)...\n", strings.Join(targets, ", "))
-		watchDownloads(w, c, "needed by this command")
+		watchDownloads(w, c, assetsLabel)
 		if _, err = assets.Update(ctx, root, c, targets, false); err != nil {
 			return notInstalled(need, err)
 		}
 	}
 	if err = recordEmpty(root, empty); err != nil {
 		return err
+	}
+	if firstRun && !profileChosen(root) {
+		fmt.Fprintln(w, notices.Text("assets.first_run"))
 	}
 	_ = assets.MarkInitialized(root)
 	onChange()
@@ -621,3 +626,7 @@ func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) 
 		return false
 	}
 }
+
+// assetsLabel starts each download line of the sets a command needs:
+// "assets  downloaded 3/29 defaults/shell".
+const assetsLabel = "assets"

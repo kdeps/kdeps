@@ -42,7 +42,7 @@ func detectDeprecations(workflow *domain.Workflow) []AnalysisIssue {
 // Deprecations returns the deprecation warnings of a workflow alone, for
 // kdeps run, which does not print the other analysis warnings.
 func Deprecations(workflow *domain.Workflow) []AnalysisIssue {
-	return detectDeprecations(workflow)
+	return withFiles(workflow, detectDeprecations(workflow))
 }
 
 // ResourceDeprecations warns about each unknown or moved top-level key a
@@ -53,7 +53,9 @@ func ResourceDeprecations(r *domain.Resource) []AnalysisIssue {
 	}
 	issues := make([]AnalysisIssue, 0, len(r.KeyWarnings))
 	for _, w := range r.KeyWarnings {
-		issues = append(issues, AnalysisIssue{ActionID: r.ActionID, Severity: severityWarning, Message: w})
+		issues = append(issues, AnalysisIssue{
+			ActionID: r.ActionID, File: r.SourceFile, Severity: severityWarning, Message: w,
+		})
 	}
 	return issues
 }

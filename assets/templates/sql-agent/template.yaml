@@ -1,1 +1,6 @@
-version: 3.0.4
+version: 3.1.1
+# kdeps new prints each setup entry as a line that sets it, before the run line.
+setup:
+  - env: KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION
+    value: "postgres://user:password@localhost/dbname?sslmode=disable"
+    note: "the database (mysql://..., sqlite://./app.db, ...); or sql_connections.main in ~/.kdeps/config.yaml"

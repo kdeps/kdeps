@@ -82,6 +82,17 @@ if (cd "$DOT_DIR" && "$KDEPS_BIN" bundle package . > /dev/null 2>&1); then
 else
     test_failed "Package from inside the project (bundle package .)" "Packaging failed"
 fi
+
+# docker-compose.yml runs the image that kdeps bundle build tags (NAME:VERSION)
+# and passes KDEPS_API_AUTH_TOKEN, which the API server needs to start.
+COMPOSE="$DOT_DIR/docker-compose.yml"
+if [ -f "$COMPOSE" ] && grep -q 'image: chatbot:1.0.0$' "$COMPOSE" \
+    && grep -q 'KDEPS_API_AUTH_TOKEN=${KDEPS_API_AUTH_TOKEN:?' "$COMPOSE" \
+    && ! grep -q 'NODE_ENV' "$COMPOSE"; then
+    test_passed "bundle package writes a docker-compose.yml for the built image"
+else
+    test_failed "bundle package writes a docker-compose.yml for the built image" "$(cat "$COMPOSE" 2>/dev/null)"
+fi
 rm -rf "$DOT_DIR"
 
 echo ""

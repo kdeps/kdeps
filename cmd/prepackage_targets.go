@@ -93,7 +93,7 @@ func getPackageName(kdepsFile string) (string, error) {
 }
 
 // goosToReleaseOS maps a GOOS value to the title-cased OS name used in
-// goreleaser archive filenames (e.g. "linux" → "Linux").
+// goreleaser archive filenames (e.g. "linux" -> "Linux").
 func goosToReleaseOS(goos string) string {
 	kdeps_debug.Log("enter: goosToReleaseOS")
 	switch goos {
@@ -109,7 +109,7 @@ func goosToReleaseOS(goos string) string {
 }
 
 // goarchToReleaseArch maps a GOARCH value to the arch name used in goreleaser
-// archive filenames (e.g. "amd64" → "x86_64").
+// archive filenames (e.g. "amd64" -> "x86_64").
 func goarchToReleaseArch(goarch string) string {
 	kdeps_debug.Log("enter: goarchToReleaseArch")
 	if goarch == goarchAmd64 {

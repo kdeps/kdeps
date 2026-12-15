@@ -169,6 +169,29 @@ func PromptAndSaveAPIToken(out io.StringWriter, in *bufio.Reader) (string, error
 	return token, nil
 }
 
+// GenerateAndSaveAPIToken makes a random apiServer auth token, saves it as
+// api_auth_token in config.yaml, and exports KDEPS_API_AUTH_TOKEN for the
+// current run. It asks nothing, so kdeps run --dev with no terminal (a coding
+// agent, a script) starts the same way as one in a terminal. It writes one line that
+// names the file and how to read the token, never the token itself.
+func GenerateAndSaveAPIToken(out io.StringWriter) (string, error) {
+	token, err := randomToken()
+	if err != nil {
+		return "", err
+	}
+	path, err := Path()
+	if err != nil {
+		return "", err
+	}
+	if err = injectTopLevelScalar(path, "api_auth_token", token); err != nil {
+		return "", err
+	}
+	_ = os.Setenv("KDEPS_API_AUTH_TOKEN", token)
+	w := &fmtWriter{out}
+	w.printf("  Made an API auth token and saved it as api_auth_token in %s (print it: kdeps config --token)\n", path)
+	return token, nil
+}
+
 // randomToken returns a 32-hex-character (16-byte) random token.
 func randomToken() (string, error) {
 	b := make([]byte, 16) //nolint:mnd // 128-bit token

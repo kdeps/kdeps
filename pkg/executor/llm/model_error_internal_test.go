@@ -30,6 +30,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 func TestModelErrorSpec_EmbeddedParses(t *testing.T) {
@@ -233,4 +235,27 @@ func TestErrorBodyAsStatus(t *testing.T) {
 		assert.Equal(t, http.StatusTooManyRequests, resp.StatusCode)
 		assert.Equal(t, body, got)
 	})
+}
+
+// A local model that kdeps could not download or start answers 503
+// MODEL_NOT_STARTED with kdeps doctor, not a plain 500.
+func TestLocalModelNotStarted(t *testing.T) {
+	cfg := &domain.ChatConfig{Model: PybotModel, Backend: BackendFile}
+	err := localModelNotStarted(errors.New("pybot: pybot is not in /x and offline mode is on"), cfg)
+	var me *ModelError
+	require.True(t, errors.As(err, &me))
+	assert.True(t, me.NotStarted)
+	assert.False(t, IsModelBusy(err), "a model that did not start is not busy")
+	status, code, msg, details := me.ModelFailure()
+	assert.Equal(t, http.StatusServiceUnavailable, status)
+	assert.Equal(t, "MODEL_NOT_STARTED", code)
+	assert.Contains(t, msg, "Model pybot failed (did not start): pybot: pybot is not in /x and offline mode is on")
+	assert.Contains(t, msg, "Run: kdeps doctor")
+	assert.Equal(t, PybotModel, details["model"])
+
+	// A cancelled request and an error that is already a model error stay.
+	cancelled := fmt.Errorf("pybot: %w", context.Canceled)
+	assert.Same(t, cancelled, localModelNotStarted(cancelled, cfg))
+	typed := &ModelError{Status: 503, Err: errors.New("busy")}
+	assert.Same(t, error(typed), localModelNotStarted(typed, cfg))
 }

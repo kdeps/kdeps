@@ -20,9 +20,11 @@ package validator
 
 import (
 	"fmt"
+	"sort"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
 // ValidateTargetAction validates that target action exists.
@@ -30,15 +32,18 @@ func (v *WorkflowValidator) ValidateTargetAction(workflow *domain.Workflow) erro
 	kdeps_debug.Log("enter: ValidateTargetAction")
 	targetID := workflow.Metadata.TargetActionID
 
+	ids := make(map[string]bool, len(workflow.Resources))
 	for _, resource := range workflow.Resources {
 		if resource.ActionID == targetID {
 			return nil
 		}
+		ids[resource.ActionID] = true
 	}
 
 	return domain.NewError(
 		domain.ErrCodeInvalidWorkflow,
-		fmt.Sprintf("target action '%s' not found in resources", targetID),
+		fmt.Sprintf("target action '%s' not found in resources%s",
+			targetID, suggest.Hint(targetID, sortedActionIDs(ids))),
 		nil,
 	)
 }
@@ -79,9 +84,10 @@ func (v *WorkflowValidator) ValidateDependencies(workflow *domain.Workflow) erro
 				return domain.NewError(
 					domain.ErrCodeInvalidWorkflow,
 					fmt.Sprintf(
-						"resource '%s' depends on unknown resource '%s'",
-						resource.ActionID,
+						"resource %s depends on unknown resource '%s'%s",
+						resource.Label(),
 						dep,
+						suggest.Hint(dep, sortedActionIDs(actionIDs)),
 					),
 					nil,
 				)
@@ -166,4 +172,14 @@ func (v *WorkflowValidator) ValidateResource(
 	}
 
 	return v.validateResourceExecutionTypes(resource, workflow)
+}
+
+// sortedActionIDs returns the keys of an actionId set, sorted.
+func sortedActionIDs(ids map[string]bool) []string {
+	out := make([]string, 0, len(ids))
+	for id := range ids {
+		out = append(out, id)
+	}
+	sort.Strings(out)
+	return out
 }

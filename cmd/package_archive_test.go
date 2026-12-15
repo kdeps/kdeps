@@ -30,6 +30,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/cmd"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -205,7 +206,8 @@ func TestGenerateDockerCompose(t *testing.T) {
 			pkgName:   "test-agent-1.0.0",
 			workflow: &domain.Workflow{
 				Metadata: domain.WorkflowMetadata{
-					Name: "test-agent",
+					Name:    "test-agent",
+					Version: "1.0.0",
 				},
 				Settings: domain.WorkflowSettings{
 					APIServer: &domain.APIServerConfig{},
@@ -217,11 +219,23 @@ func TestGenerateDockerCompose(t *testing.T) {
 				require.NoError(t, err)
 
 				contentStr := string(content)
-				assert.Contains(t, contentStr, "version: '3.8'")
-				assert.Contains(t, contentStr, "testagent:")
-				assert.Contains(t, contentStr, "image: test-agent-1.0.0:latest")
+				assert.NotContains(t, contentStr, "version:", "compose v2 warns that version is obsolete")
+				assert.NotContains(t, contentStr, "NODE_ENV")
+				assert.Contains(t, contentStr, "  test-agent:\n")
+				// the tag kdeps bundle build gives the image
+				assert.Contains(t, contentStr, "image: test-agent:1.0.0\n")
 				assert.Contains(t, contentStr, "16395:16395")
+				assert.Contains(t, contentStr,
+					"- \"KDEPS_API_AUTH_TOKEN=${KDEPS_API_AUTH_TOKEN:?set KDEPS_API_AUTH_TOKEN")
 				assert.Contains(t, contentStr, "healthcheck:")
+				var parsed struct {
+					Services map[string]struct {
+						Environment []string `yaml:"environment"`
+					} `yaml:"services"`
+				}
+				require.NoError(t, yaml.Unmarshal(content, &parsed))
+				// each environment entry is one string (a ": " in it would make a map)
+				require.Len(t, parsed.Services["test-agent"].Environment, 1)
 			},
 		},
 		{
@@ -259,6 +273,17 @@ func TestGenerateDockerCompose(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestGenerateDockerCompose_NoAPIServer(t *testing.T) {
+	dir := t.TempDir()
+	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "My Bot", Version: "2.0.0"}}
+	require.NoError(t, cmd.GenerateDockerCompose("", dir, "", wf))
+	content, err := os.ReadFile(filepath.Join(dir, "docker-compose.yml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(content), "  my-bot:\n    image: my-bot:2.0.0\n")
+	assert.NotContains(t, string(content), "KDEPS_API_AUTH_TOKEN")
+	assert.NotContains(t, string(content), "healthcheck:")
 }
 
 func TestShouldSkipFile(t *testing.T) {

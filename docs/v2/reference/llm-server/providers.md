@@ -52,7 +52,7 @@ llm:
 | `claude-opus-5-5` | Most capable |
 | `claude-sonnet-5-5` | Balanced speed and capability |
 | `claude-haiku-4-5-20251001` | Fastest, lowest cost |
-| `claude-sonnet-4-6` | The auto-router's Anthropic fallback |
+| `claude-sonnet-5-5` | The auto-router's Anthropic fallback |
 
 Prompt caching, extended 128K output, and custom beta headers: see
 [LLM Backends - Anthropic](/reference/resources/llm-backends#anthropic-prompt-caching-and-extended-output).

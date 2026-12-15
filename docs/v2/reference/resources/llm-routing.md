@@ -134,7 +134,7 @@ chat:
 Resolution order, with no config required:
 
 1. **Best-fit installed local model** - `llmfit` gives a score to each cached llamafile, loadable GGUF, and pulled Ollama tag, as in the local tier of `auto`. This step needs `llmfit` on `PATH`. If `llmfit` is not installed, kdeps skips this step (no cost).
-2. **Cloud fallback** - the first provider that has an API key env var (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...) and a known representative model (`gpt-4o` for OpenAI, `claude-sonnet-4-6` for Anthropic, ...). kdeps does not use providers with no single default model (OpenRouter, Hugging Face, Bedrock, Watsonx, ...). The list includes the free models of OpenRouter, from `models/openrouter`.
+2. **Cloud fallback** - the first provider that has an API key env var (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...) and a known representative model (`gpt-4o` for OpenAI, `claude-sonnet-5-5` for Anthropic, ...). kdeps does not use providers with no single default model (OpenRouter, Hugging Face, Bedrock, Watsonx, ...). The list includes the free models of OpenRouter, from `models/openrouter`.
 3. **Built-in default** - if the two steps above find nothing, kdeps uses the zero-config built-in llamafile (`llama3.2:1b`). This is the same model that kdeps uses when you do not set `model:`.
 
 ## See also

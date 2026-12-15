@@ -17,10 +17,10 @@ Fix: remove one of the `requires` edges to break the cycle. If both resources ge
 ### Resource 'x' depends on unknown resource 'y'
 
 ```
-Error: resource 'fetchData' depends on unknown resource 'missingResource'
+Error: resource 'response' (resources/response.yaml) depends on unknown resource 'fetchh'; did you mean "fetch"?
 ```
 
-A `requires` field references an actionId that does not exist in the workflow.
+A `requires` field references an actionId that does not exist in the workflow. The error names the file of the resource, and the closest actionId when one is close.
 
 Fix: check for typos in the `requires` list, or add the missing resource. ActionIds are case-sensitive.
 
@@ -97,6 +97,21 @@ Common causes:
 - **Type mismatch**: `get('age') > 'old'` (comparing number to string)
 - **Nil access**: `lower(get('name'))` when name is nil - use `lower(get('name') ?? '')` instead
 - **Undefined function**: using a function that does not exist in expr-lang
+
+### cannot fetch X from &lt;nil&gt;
+
+```
+expression execution failed: cannot fetch message from <nil> (1:13)
+ | get('llmm').message.content
+ | ............^ (get("llmm") is empty: no step with that actionId has run and the request has no field llmm)
+```
+
+The expression reads a field of a value that is not there. The note in parentheses says what each `get('name')` of the expression returned:
+
+- **is empty**: no step with that actionId ran and the request has no such field. Check the name (`kdeps validate` warns about a `get('name')` that is close to an actionId) and that the step is in `requires:`.
+- **has the keys ...**: the value is there, and the field name after it is wrong. Use one of the keys that the note lists.
+
+With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Internal server error` and the log has the message.
 
 ### Missing value in string interpolation
 

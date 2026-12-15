@@ -41,18 +41,23 @@ const (
 // (a log, a pipe, a coding agent) it prints a new line at most every
 // progressLogEvery, so a slow first start shows that it is still working
 // without flooding the log. Each line has the percent and an ETA when the
-// size is known. It emits a final newline on EOF.
+// size is known. When the server sends no size, an expected size from the
+// caller stands in for it: the line then says "about" and stays below 100%
+// until the download ends. It emits a final newline on EOF.
 type progressReader struct {
-	r       io.Reader
-	total   int64
-	read    int64
-	name    string
-	start   time.Time
-	last    time.Time
-	out     io.Writer
-	ttySet  bool
-	tty     bool
-	printed bool
+	r     io.Reader
+	total int64
+	// estimated is set when total is the caller's expected size, not the
+	// server's Content-Length.
+	estimated bool
+	read      int64
+	name      string
+	start     time.Time
+	last      time.Time
+	out       io.Writer
+	ttySet    bool
+	tty       bool
+	printed   bool
 }
 
 // progressLogEvery is how often a download prints a line without a terminal.
@@ -67,6 +72,21 @@ var progressNow = time.Now
 func newProgressReader(r io.Reader, total int64, name string) *progressReader {
 	return &progressReader{r: r, total: total, name: name, out: progressOut, start: progressNow()}
 }
+
+// newExpectedProgressReader is newProgressReader for a server that may send
+// no size: when total is unknown (zero or less), expected stands in for it.
+func newExpectedProgressReader(r io.Reader, total, expected int64, name string) *progressReader {
+	p := newProgressReader(r, total, name)
+	if total <= 0 && expected > 0 {
+		p.total = expected
+		p.estimated = true
+	}
+	return p
+}
+
+// progressEstimateCap is the highest percent an expected size shows before
+// the download ends, so a low guess never shows 100% early.
+const progressEstimateCap = 99.0
 
 func (p *progressReader) isTTY() bool {
 	if !p.ttySet {
@@ -103,20 +123,37 @@ func (p *progressReader) printLine(now time.Time, done bool) {
 		line += fmt.Sprintf(" (%s/s)", fmtBytes(int64(float64(p.read)/secs)))
 	}
 	if p.total > 0 {
-		pct := float64(p.read) / float64(p.total) * progressPct100
-		line = fmt.Sprintf("  Downloading %s  [%s] %s / %s (%.0f%%)",
-			p.name, makeProgressBar(pct, progressBarWidth), fmtBytes(p.read), fmtBytes(p.total), pct)
-		if !done {
-			if eta, ok := progressETA(p.read, p.total, now.Sub(p.start)); ok {
-				line += ", about " + eta + " left"
-			}
-		}
+		line = p.sizedLine(now, done)
 	}
 	if p.isTTY() {
 		fmt.Fprint(p.out, "\r\033[K"+line)
 		return
 	}
 	fmt.Fprintln(p.out, line)
+}
+
+// sizedLine is the progress line with a bar, the percent and the time left.
+func (p *progressReader) sizedLine(now time.Time, done bool) string {
+	total, of := p.total, fmtBytes(p.total)
+	if p.estimated {
+		if done {
+			total, of = p.read, fmtBytes(p.read)
+		} else {
+			of = "about " + of
+		}
+	}
+	pct := float64(p.read) / float64(total) * progressPct100
+	if p.estimated && !done {
+		pct = min(pct, progressEstimateCap)
+	}
+	line := fmt.Sprintf("  Downloading %s  [%s] %s / %s (%.0f%%)",
+		p.name, makeProgressBar(pct, progressBarWidth), fmtBytes(p.read), of, pct)
+	if !done {
+		if eta, ok := progressETA(p.read, total, now.Sub(p.start)); ok {
+			line += ", about " + eta + " left"
+		}
+	}
+	return line
 }
 
 // progressETA estimates the time left from the average rate so far. ok is

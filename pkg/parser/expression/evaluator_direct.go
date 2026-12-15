@@ -23,6 +23,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/expr-lang/expr"
@@ -48,7 +50,7 @@ func (e *Evaluator) evaluateDirect(
 
 	result, err := expr.Run(program, evalEnv)
 	if err != nil {
-		return nil, fmt.Errorf("expression execution failed: %w", err)
+		return nil, fmt.Errorf("expression execution failed: %w%s", err, explainNilFetch(err, exprStr, evalEnv))
 	}
 
 	// Debug: Print expression evaluation
@@ -209,4 +211,65 @@ func (emptyStringCompare) Visit(node *ast.Node) {
 func isEmptyString(n ast.Node) bool {
 	s, ok := n.(*ast.StringNode)
 	return ok && s.Value == ""
+}
+
+// reGetCall matches get('name') with a literal name.
+var reGetCall = regexp.MustCompile(`get\(\s*['"]([^'"]+)['"]\s*\)`)
+
+// explainNilFetch says, for an error that read a field of nil ("cannot fetch
+// message from <nil>"), what each get('name') of the expression returned: no
+// value, or a map and its keys. Other errors get "".
+func explainNilFetch(err error, exprStr string, env map[string]any) string {
+	if !strings.Contains(err.Error(), "from <nil>") {
+		return ""
+	}
+	var notes []string
+	seen := map[string]bool{}
+	for _, m := range reGetCall.FindAllStringSubmatch(exprStr, -1) {
+		name := m[1]
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		program, compileErr := expr.Compile(m[0], expr.Env(env))
+		if compileErr != nil {
+			continue
+		}
+		v, runErr := expr.Run(program, env)
+		switch {
+		case runErr != nil:
+			continue
+		case v == nil:
+			notes = append(notes, fmt.Sprintf(
+				"get(%q) is empty: no step with that actionId has run and the request has no field %s",
+				name, name))
+		default:
+			if keys := mapKeys(v); len(keys) > 0 {
+				notes = append(notes, fmt.Sprintf("get(%q) has the keys %s", name, strings.Join(keys, ", ")))
+			}
+		}
+	}
+	if len(notes) == 0 {
+		return ""
+	}
+	return " (" + strings.Join(notes, "; ") + ")"
+}
+
+// mapKeys returns the sorted keys of a map value, or nil.
+func mapKeys(v any) []string {
+	var keys []string
+	switch m := v.(type) {
+	case map[string]any:
+		for k := range m {
+			keys = append(keys, k)
+		}
+	case map[string]string:
+		for k := range m {
+			keys = append(keys, k)
+		}
+	default:
+		return nil
+	}
+	sort.Strings(keys)
+	return keys
 }

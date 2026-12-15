@@ -100,21 +100,15 @@ The output is similar to this:
 kdeps version 2.21.0
 ```
 
-## First run: pick a profile
+## First run: assets
 
-The binary ships no prompts, schemas, templates or tool definitions. The first command downloads them from kdeps.io (about 1.5 MB for everything). It asks how much:
+The binary ships no prompts, schemas, templates or tool definitions. The first command downloads only the parts it needs from kdeps.io, with no question, and prints one line:
 
 ```text
-What will you use kdeps for? (change it later with kdeps profile)
-  1) minimum                kdeps run and validate: chat, httpClient, python, exec, apiResponse
-  2) workflows  ~3.0k tok    minimum, kdeps new templates and the components (sql, ...)
-  3) agent      ~11.1k tok   minimum and the agent loop tools: prompts, presets, file, shell and web tools
-  4) deploy     ~3.0k tok    workflows, and kdeps bundle build and kdeps export: Docker and Kubernetes templates, LLM server recipes
-  5) full       ~19.4k tok   every asset set
-  6) custom                 tick the asset sets, or single items, yourself
-  (~tok: what the profile adds to the LLM context - prompts and tool definitions)
-Choice [5]:
+Installed what this command needs; the rest installs the first time it is used. To install a profile now: kdeps profile
 ```
+
+To install more at once, run `kdeps profile` (a picker in the terminal) or `kdeps profile <name>`. The profiles are `minimum`, `workflows`, `agent`, `deploy` and `full`. `KDEPS_PROFILE=<name>` installs one on the first run.
 
 `kdeps run` installs the harness, the events, and the actions only when the workflow has a chat resource. A chat with `loop:` also installs the tools, presets, memory, and policy sets. A workflow with no chat loads the schemas, the defaults, and the model lists.
 
@@ -126,7 +120,7 @@ If a later command needs more, kdeps installs only the parts that its loader nee
 
 - Web and search tools: `kdeps install tools`, or one at a time (`kdeps install tools/web_search`).
 - `kdeps install <set>` adds a set. `kdeps profile <name>` switches profile and prunes the rest.
-- CI or Docker: no prompt. Set `KDEPS_PROFILE=agent` (or another profile), or leave it unset to install only what each command loads.
+- CI or Docker: the same, with no prompt. Set `KDEPS_PROFILE=agent` (or another profile) to install one up front.
 - A [shelf](/reference/glossary#shelf) files the same items by category: `kdeps list rag` shows one. The id stays `set/name`.
 
 ## Docker (optional)

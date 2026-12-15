@@ -5,7 +5,7 @@ Build a two-resource LLM API from one `workflow.yaml`. With `loop:` on the chat,
 ```bash
 kdeps new my-agent        # create the project
 cd my-agent
-kdeps run workflow.yaml   # asks for an API token (blank generates one), serves :16395
+kdeps run --dev           # makes an API token on the first run, serves :16395
 ```
 
 When the server is ready, `kdeps run` prints a `curl` command for the first route:
@@ -13,7 +13,7 @@ When the server is ready, `kdeps run` prints a `curl` command for the first rout
 ```text
 Try it:
   curl -X POST http://localhost:16395/api/v1/chat \
-    -H "Authorization: Bearer <api_auth_token in ~/.kdeps/config.yaml>" \
+    -H "Authorization: Bearer $(kdeps config --token)" \
     -H "Content-Type: application/json" -d '{"q":"Hello!"}'
 ```
 
@@ -26,7 +26,7 @@ The template answers with `pybot`, a rule-based chatbot (14 MB). For a language 
 ```bash
 kdeps model llama3.2            # 1B llamafile, 1.1 GB, offline
 kdeps model ministral3          # 3B llamafile, 3.2 GB: better answers and tool calls
-kdeps model claude-sonnet-4-6   # a cloud model: kdeps validate names the missing key
+kdeps model claude-sonnet-5-5   # a cloud model: kdeps validate names the missing key
 ```
 
 `kdeps model` changes the `name:` line of each chat step in `resources/` and keeps the comments.
@@ -47,6 +47,16 @@ kdeps test .
 ```
 
 Add a case for each behavior that you want to keep. See [Evals: test a workflow](/workflow/testing).
+
+## Add a step
+
+`kdeps add` writes a new step to `resources/` and makes the response step require it:
+
+```bash
+kdeps add http_request fetch    # then set url: in resources/fetch.yaml
+```
+
+Read the step's output in `resources/response.yaml` with `get('fetch')`. `kdeps info components` lists the components you can add, and `kdeps add chat NAME` adds another model step. See [`kdeps add`](/reference/cli-dev#kdeps-add).
 
 ## Read next
 

@@ -9,8 +9,6 @@ validations:
     code: 400
     message: "url is required"
 component:
-  name: scraper                          # YAML component from the components asset set
+  name: web_scraper                      # kdeps component: the page's title, headings, paragraphs and links as text
   with:
     url: "{{ get('url') }}"
-    selector: "{{ get('selector', '') }}"  # empty: the whole body
-    timeout: 30s

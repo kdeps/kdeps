@@ -115,24 +115,21 @@ apiResponse:
 
 ## Run it
 
-When you configure `apiServer`, kdeps needs an API auth token before it starts. On the first run, `kdeps run` asks for one in the terminal:
+When you configure `apiServer`, kdeps needs an API auth token. `kdeps run --dev` makes one on the first run, with no question, terminal or not:
 
 ```bash
-kdeps run workflow.yaml
-#   API auth token (blank to auto-generate):
-#   Generated token: 3f9c...
-#   Saved api_auth_token to ~/.kdeps/config.yaml
+kdeps run --dev
+#   Made an API auth token and saved it as api_auth_token in ~/.kdeps/config.yaml (print it: kdeps config --token)
 ```
 
-Leave the answer blank to generate a token. kdeps saves it as `api_auth_token` in `~/.kdeps/config.yaml`. Without a terminal (CI, a container), set `KDEPS_API_AUTH_TOKEN` instead. Never put the token in `workflow.yaml`. See [Security reference](/reference/security).
+kdeps saves it as `api_auth_token` in `~/.kdeps/config.yaml` and never prints it. Plain `kdeps run` asks for one in a terminal (blank generates one). Without a terminal (CI, a container), set `KDEPS_API_AUTH_TOKEN`. Never put the token in `workflow.yaml`. See [Security reference](/reference/security).
 
-When the server is ready, `kdeps run` prints a `curl` command for the first route. Test the API with your token:
+When the server is ready, `kdeps run` prints a `curl` command for the first route. Paste it as it is: it reads the saved token with `kdeps config --token`.
 
 ```bash
 curl -X POST http://localhost:16395/api/v1/chat \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{"q": "Hello!"}'
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" -d '{"q":"Hello!"}'
 ```
 
 Expected response (PyBot; a language model gives a different text):

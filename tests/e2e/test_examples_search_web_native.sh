@@ -49,11 +49,11 @@ else
     test_failed "search-web-native - README.md exists" "File not found"
 fi
 
-# search.yaml calls the searchWeb component
-if grep -q "name: searchWeb" "$EXAMPLE_DIR/resources/search.yaml" 2>/dev/null; then
-    test_passed "search-web-native - search.yaml calls the searchWeb component"
+# search.yaml calls the web_search component
+if grep -q "name: web_search" "$EXAMPLE_DIR/resources/search.yaml" 2>/dev/null; then
+    test_passed "search-web-native - search.yaml calls the web_search component"
 else
-    test_failed "search-web-native - search.yaml calls the searchWeb component" "component name: searchWeb not found"
+    test_failed "search-web-native - search.yaml calls the web_search component" "component name: web_search not found"
 fi
 
 # search.yaml reads query via get()
@@ -148,20 +148,18 @@ sed "s/portNum: ${PORT}/portNum: ${API_PORT}/" "$WF" > "$WORK_DIR/workflow.yaml"
 cp "$EXAMPLE_DIR/resources/answer.yaml" "$WORK_DIR/resources/"
 cp "$EXAMPLE_DIR/resources/response.yaml" "$WORK_DIR/resources/"
 
-# search resource using mock DDG via KDEPS_DDG_URL env
+# search resource using the mock DDG server (KDEPS_WEB_SEARCH_URL)
 cat > "$WORK_DIR/resources/search.yaml" <<EOF
 actionId: search
 name: Web Search
 component:
-  name: searchWeb
+  name: web_search
   with:
     query: "{{ get('query', 'Go language') }}"
-    provider: ddg
-    maxResults: 3
 EOF
 
-# Run kdeps with KDEPS_DDG_URL pointing to mock server
-KDEPS_DDG_URL="http://127.0.0.1:${DDG_PORT}" \
+# Run kdeps with KDEPS_WEB_SEARCH_URL pointing to mock server
+KDEPS_WEB_SEARCH_URL="http://127.0.0.1:${DDG_PORT}" \
     "$KDEPS_BIN" run "$WORK_DIR/workflow.yaml" >"$LOG_FILE" 2>&1 &
 KDEPS_PID=$!
 

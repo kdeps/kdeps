@@ -41,40 +41,14 @@ func buildReadmeContent(comp *domain.Component) string {
 		sb.WriteString("\n\n")
 	}
 	sb.WriteString("## Usage\n\n")
-	sb.WriteString("```yaml\ncomponent:\n    name: ")
+	sb.WriteString("Add a call to a project with `kdeps add ")
 	sb.WriteString(name)
-	sb.WriteString("\n    with:\n")
-	writeReadmeInputs(&sb, comp)
+	sb.WriteString(" [ID]`, which writes this to resources/ID.yaml:\n\n")
+	sb.WriteString("```yaml\n")
+	sb.WriteString(comp.CallYAML(name))
 	sb.WriteString("```\n\n")
 	writeReadmeEnvVars(&sb, comp, name)
-	sb.WriteString("## Install\n\n```bash\nkdeps component install ")
-	sb.WriteString(name)
-	sb.WriteString("\n```\n")
 	return sb.String()
-}
-
-// writeReadmeInputs appends the component input parameter docs to sb.
-func writeReadmeInputs(sb *strings.Builder, comp *domain.Component) {
-	if comp.Interface == nil {
-		return
-	}
-	for _, inp := range comp.Interface.Inputs {
-		req := ""
-		if inp.Required {
-			req = "  # required"
-		}
-		sb.WriteString("      ")
-		sb.WriteString(inp.Name)
-		sb.WriteString(": \"\"")
-		if inp.Description != "" || req != "" {
-			sb.WriteString(" # ")
-			if inp.Description != "" {
-				sb.WriteString(inp.Description)
-			}
-			sb.WriteString(req)
-		}
-		sb.WriteString("\n")
-	}
 }
 
 // writeReadmeEnvVars appends the environment variables section to sb.

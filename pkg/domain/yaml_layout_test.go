@@ -194,6 +194,10 @@ func TestYAMLLayout_KeyWarnings(t *testing.T) {
 		},
 		"git executor":          {"git:\n  operation: status\n", "resource.git moved to resource.component: {name: git, with: ...}"},
 		"unknown top-level key": {"actionId: a\nbogusKey: 1\n", "line 2: unknown key resource.bogusKey (known keys: "},
+		"misspelled key": {
+			"actionId: a\ncomponnet: {}\n",
+			"line 2: unknown key resource.componnet (did you mean resource.component?) (known keys: ",
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var r domain.Resource

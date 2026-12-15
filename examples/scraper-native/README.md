@@ -1,6 +1,6 @@
 # scraper-native
 
-Web scraping + AI summarization with the **scraper component** (`component: scraper`) - an `httpClient` GET plus `htmlText()` CSS-selector extraction, no Python dependencies.
+Web scraping + AI summarization with the **web_scraper component** (`component: web_scraper`): it fetches the page and keeps its title, description, headings, paragraphs and links as text.
 
 ## Usage
 
@@ -15,18 +15,14 @@ curl -X POST http://localhost:16402/summarize \
   -d '{"url": "https://go.dev/doc/"}'
 ```
 
-With CSS selector to extract specific content:
-```bash
-curl -X POST http://localhost:16402/summarize \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://go.dev/doc/", "selector": "p"}'
-```
-
 ## How it works
 
-1. **fetch** -- `component: scraper` fetches the URL and extracts text (optionally filtered by CSS selector)
+1. **fetch** -- `component: web_scraper` fetches the URL and extracts its readable text
 2. **summarize** -- LLM condenses the scraped content into 3-5 sentences
 3. **response** -- returns the URL and summary as a JSON API response
+
+To pick parts of a page with a CSS selector, fetch it with the `http_request`
+component and pass the body to `htmlText()`.
 
 ## Structure
 
@@ -34,7 +30,7 @@ curl -X POST http://localhost:16402/summarize \
 scraper-native/
 ├── workflow.yaml
 └── resources/
-    ├── fetch.yaml      # component: scraper - httpClient + htmlText()
+    ├── fetch.yaml      # component: web_scraper
     ├── summarize.yaml  # LLM summarization
     └── response.yaml   # API response
 ```

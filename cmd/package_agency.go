@@ -39,9 +39,9 @@ const komponentExtension = ".komponent"
 
 // printAgencyPackageSuccess prints the post-package summary for agencies.
 func printAgencyPackageSuccess(archivePath string) {
-	fmt.Fprintln(os.Stdout, "✓ Agency manifest validated")
-	fmt.Fprintln(os.Stdout, "✓ Agent sub-directories collected")
-	fmt.Fprintln(os.Stdout, "✓ Package created")
+	fmt.Fprintln(os.Stdout, "Agency manifest validated")
+	fmt.Fprintln(os.Stdout, "Agent sub-directories collected")
+	fmt.Fprintln(os.Stdout, "Package created")
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintf(os.Stdout, "Created: %s\n", archivePath)
 	fmt.Fprintln(os.Stdout)
@@ -90,7 +90,7 @@ func PackageAgencyWithFlags(_ *cobra.Command, args []string, flags *PackageFlags
 // It includes:
 //   - agency.yaml (or agency.yml)
 //   - agents/   (full sub-tree)
-//   - Any other top-level supporting files (*.j2, data/, etc.) — excluding hidden entries.
+//   - Any other top-level supporting files (*.j2, data/, etc.) - excluding hidden entries.
 func CreateAgencyPackageArchive(agencyDir, archivePath string) error {
 	kdeps_debug.Log("enter: CreateAgencyPackageArchive")
 	if err := os.MkdirAll(filepath.Dir(archivePath), 0o750); err != nil {

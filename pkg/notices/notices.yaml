@@ -16,6 +16,10 @@ new.next.agency: |-
   cd {dir}
   kdeps run agency.yaml
 new.next.component: "kdeps validate {dir}"
+# After the coding-agent lines of a new workflow.
+new.next.add: "Add a step: kdeps add http_request fetch (list the components: kdeps info components)"
+# Before the variables a template needs (its template.yaml setup: list).
+new.next.setup: "# Set these first (kdeps validate names any that are missing):"
 
 # kdeps model: the next step after a change ({arg} is " <dir>" or empty),
 # and after a --plan run ({model} is the model id).
@@ -28,6 +32,12 @@ validate.next: "Next: kdeps run{arg}{flags}"
 # kdeps run --plan.
 run.plan_next: "Next: kdeps run {path} without --plan starts it"
 
+# First run of any command that needs assets: no profile question is asked.
+assets.first_run: "Installed what this command needs; the rest installs the first time it is used. To install a profile now: kdeps profile"
+
+# kdeps test: a workflow with no apiServer and no evals.
+test.no_routes: "nothing to test. kdeps test sends evals to apiServer routes, and this workflow has none (it reads a prompt or a listener). Try it with: kdeps run"
+
 # kdeps run: hints after a model start.
 run.pybot_hint: "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2"
 run.doctor_hint: "To check this computer and get a fix command for each problem, run: kdeps doctor"
@@ -37,3 +47,11 @@ agent.silent_turn: "The model ended the turn without answering or calling a tool
 agent.stuck_loop: "The model repeated the same {tool} tool call {count} times without making progress - ending the turn. The tool was likely blocked or kept failing. Try rephrasing, or switch models with: kdeps model <name>"
 agent.budget_exhausted: "Tool budget of {rounds} rounds exhausted before the task finished. Partial work may be in place."
 agent.budget_raise: "To raise the budget, set maxRounds: {suggested} in the chat's loop: block."
+
+# kdeps add: what was written and the next steps ({id} is the new step's
+# actionId, {file} its file, {target} the step that now requires it).
+add.wired: "Added {id} to the requires: of {target} ({file}), so it runs first."
+add.next_title: "Next:"
+add.fill: "  fill in the required inputs in {file}: {inputs}"
+add.edit: "  edit {file}"
+add.next: "  read its output in {target}: get('{id}')\n  kdeps validate"

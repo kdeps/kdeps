@@ -22,6 +22,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -114,7 +115,7 @@ func TestPrintCreated_Kinds(t *testing.T) {
 		kindComponent: "kdeps validate d",
 	} {
 		var buf bytes.Buffer
-		printCreated(&buf, "d", kind)
+		printCreated(&buf, "d", kind, nil)
 		out := buf.String()
 		assert.Contains(t, out, want, kind)
 		assert.Contains(t, out, skillInstallCmd, kind)
@@ -145,6 +146,41 @@ func TestRunNewWithFlags_Component(t *testing.T) {
 }
 
 func TestFinishNew_GuideWriteError(t *testing.T) {
-	err := finishNew(filepath.Join(t.TempDir(), "missing"), kindWorkflow, "x")
+	err := finishNew(filepath.Join(t.TempDir(), "missing"), kindWorkflow, "x", nil)
 	require.ErrorContains(t, err, "failed to write AGENTS.md")
+}
+
+// A template's setup: list prints between "cd" and the run line, as lines
+// that set each variable in the user's shell.
+func TestPrintCreated_TemplateSetup(t *testing.T) {
+	t.Setenv("SHELL", "/bin/bash")
+	var buf bytes.Buffer
+	printCreated(&buf, "d", kindWorkflow, []templateSetup{
+		{Env: "KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", Value: "postgres://x", Note: "the database"},
+	})
+	out := buf.String()
+	cd := strings.Index(out, "  cd d\n")
+	set := strings.Index(out, "  export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION=postgres://x\n")
+	run := strings.Index(out, "  kdeps run --dev\n")
+	require.True(t, cd >= 0 && set > cd && run > set, out)
+	assert.Contains(t, out, "  # the database\n")
+	assert.Contains(t, out, "# Set these first")
+}
+
+// Every project template that needs setup lists it, and the list parses.
+func TestTemplateSetupFor_Templates(t *testing.T) {
+	t.Setenv("KDEPS_ASSETS_SRC", filepath.Join(repoRoot(t), "assets"))
+	names := func(s []templateSetup) []string {
+		var out []string
+		for _, e := range s {
+			out = append(out, e.Env)
+		}
+		return out
+	}
+	assert.Equal(t, []string{"KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION"}, names(templateSetupFor("sql-agent")))
+	assert.Equal(t, []string{
+		"WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_APP_SECRET",
+	}, names(templateSetupFor("whatsapp-bot")))
+	assert.Empty(t, templateSetupFor("api-service"))
+	assert.Empty(t, templateSetupFor("no-such-template"))
 }

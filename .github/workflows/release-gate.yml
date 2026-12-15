@@ -1,0 +1,125 @@
+name: Release gate
+
+# The release gate matrix: the six kdeps new templates x Linux, macOS and
+# Windows PowerShell x plain and --dev x overlapping requests, plus the
+# printed-command test. A red cell blocks the release: release.yml calls this
+# workflow and publishes only when it passes.
+#
+# It also runs on a pull request that changes a template, the run and new
+# output, or the gate itself, so a red cell shows before the release.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The tag or commit to check
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The tag, branch or commit to check
+        type: string
+        required: true
+        default: main
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - 'assets/templates/**'
+      - 'pkg/notices/**'
+      - 'cmd/new*.go'
+      - 'cmd/run*.go'
+      - 'tests/e2e/release_matrix.sh'
+      - 'tests/e2e/common.sh'
+      - 'tests/e2e/helpers/mock_llm.py'
+      - '.github/workflows/release-gate.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-gate-${{ inputs.ref || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  printed-commands:
+    name: printed commands
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # Each command line that kdeps new, validate, model and run print
+      # resolves against the Cobra tree (the command and its flags exist).
+      - name: Printed-command test
+        run: go test -count=1 -run 'TestPrinted|TestResolvePrintedCommand' ./cmd/
+
+  matrix:
+    name: matrix ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: linux, runner: ubuntu-latest, bin: kdeps}
+          - {os: macos, runner: macos-latest, bin: kdeps}
+          - {os: windows, runner: windows-latest, bin: kdeps.exe}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      # github.com/mattn/go-sqlite3 needs cgo (the sql-agent template).
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Add MSYS2 mingw64 (gcc) to PATH
+        if: matrix.os == 'windows'
+        shell: bash
+        run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
+
+      # The template runs start PyBot and the component venv with uv.
+      - name: Install uv (Linux, macOS)
+        if: matrix.os != 'windows'
+        run: curl -LsSf https://astral.sh/uv/0.11.20/install.sh | sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install uv (Windows)
+        if: matrix.os == 'windows'
+        shell: pwsh
+        env:
+          UV_INSTALL_DIR: ${{ github.workspace }}\..\uv-bin
+        run: |
+          irm https://astral.sh/uv/0.11.20/install.ps1 | iex
+          "$env:UV_INSTALL_DIR" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      # kdeps.exe on Windows: Go does not start a file with no extension.
+      - name: Build kdeps
+        shell: bash
+        run: go build -o ${{ matrix.bin }} .
+
+      # Every chat call goes to the mock LLM (tests/e2e/helpers/mock_llm.py).
+      # On Windows, the Try it command runs in PowerShell as pasted.
+      - name: Release matrix
+        shell: bash
+        env:
+          KDEPS_BIN: ${{ github.workspace }}/${{ matrix.bin }}
+          KDEPS_ASSETS_SRC: ${{ github.workspace }}/assets
+          RM_RESULTS: ${{ runner.temp }}/release-matrix-${{ matrix.os }}.tsv
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rc=0
+          bash tests/e2e/release_matrix.sh || rc=$?
+          {
+            echo "### Release matrix: ${{ matrix.os }}"
+            echo ""
+            echo "| Template | Mode | Result | Detail |"
+            echo "| --- | --- | --- | --- |"
+            awk -F'\t' '{ printf "| %s | %s | %s | %s |\n", $2, $3, toupper($4), $5 }' "$RM_RESULTS" 2>/dev/null
+          } >>"$GITHUB_STEP_SUMMARY"
+          exit "$rc"
