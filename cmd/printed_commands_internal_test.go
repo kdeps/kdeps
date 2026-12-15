@@ -95,6 +95,10 @@ func printedArgs(rest string) []string {
 		case r == '`' && !inQuote:
 			flush()
 			return args
+		case r == ')' && !inQuote:
+			// The end of a $(kdeps ...) substitution.
+			flush()
+			return args
 		case (r == ' ' || r == '\t') && !inQuote:
 			flush()
 		default:
@@ -248,4 +252,6 @@ func TestPrintedCommands_Extract(t *testing.T) {
 	assert.Equal(t, [][]string{{"run", "--port", "VALUE"}},
 		printedCommands("   kdeps run --port {{ port }}   # note"))
 	assert.Empty(t, printedCommands("see ~/.kdeps/models and github.com/kdeps/kdeps"))
+	assert.Equal(t, [][]string{{"config", "--token"}},
+		printedCommands(`-H "Authorization: Bearer $(kdeps config --token)" \`))
 }
