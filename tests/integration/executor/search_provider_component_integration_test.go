@@ -49,7 +49,9 @@ func TestGoogleCacheCreateComponent_EmptyModelMatchesTool(t *testing.T) {
 	_, toolErr := tool.Execute(map[string]any{"model": "", "content": "x"})
 	require.EqualError(t, toolErr, "google_cache_create: model is required")
 
+	// The component refuses the same empty model, before the tool runs: it
+	// names the input to set.
 	_, compErr := runComponentValue(t, "google_cache_create", "    model: \"\"\n    content: \"x\"\n")
 	require.Error(t, compErr)
-	require.Contains(t, compErr.Error(), toolErr.Error())
+	require.Contains(t, compErr.Error(), `component "google_cache_create" requires input "model" but it is empty`)
 }
