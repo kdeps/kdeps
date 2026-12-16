@@ -46,7 +46,7 @@ const (
 func newAddCmd() *cobra.Command {
 	var dir string
 	c := &cobra.Command{
-		Use:   "add COMPONENT|chat [ID]",
+		Use:   "add COMPONENT|chat|agent [ID]",
 		Short: "Add a step to a project: a component call or a chat",
 		Long: `Add a step to a project.
 
@@ -61,17 +61,25 @@ defaults to the component's name.
 
 COMPONENT can also be the folder of a component you wrote (kdeps new NAME
 --template component): kdeps add copies it into components/NAME/ first.
-Edit that copy afterwards, or delete it and run kdeps add again.`,
+Edit that copy afterwards, or delete it and run kdeps add again.
+
+In an agency folder (it has agency.yaml), kdeps add agent NAME writes
+agents/NAME/workflow.yaml and lists it in agency.yaml. Add steps to an
+agent with --dir agents/NAME.`,
 		Example: `  kdeps add http_request fetch     # call an HTTP API
   kdeps add web_search search      # search the web (DuckDuckGo, no key)
   kdeps add python transform       # run a Python script
   kdeps add chat summarize         # another model step
-  kdeps add ../mycomp ask          # a component you wrote`,
+  kdeps add ../mycomp ask          # a component you wrote
+  kdeps add agent helper           # in an agency: a new agent`,
 		Args: cobra.RangeArgs(1, addMaxArgs),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := ""
 			if len(args) > 1 {
 				id = args[1]
+			}
+			if args[0] == agentKind && isAgencyDir(dir) {
+				return addAgent(cmd.OutOrStdout(), dir, id)
 			}
 			return addStep(cmd.OutOrStdout(), dir, args[0], id)
 		},
@@ -85,7 +93,7 @@ func addStep(w io.Writer, dir, kind, id string) error {
 	wfPath := filepath.Join(dir, "workflow.yaml")
 	wf, err := os.ReadFile(wfPath)
 	if err != nil {
-		return fmt.Errorf("no workflow.yaml in %s: run kdeps add in a project folder (kdeps new NAME makes one)", dir)
+		return noWorkflowError(dir)
 	}
 	resDir := filepath.Join(dir, "resources")
 	steps, err := projectSteps(resDir)
@@ -126,11 +134,9 @@ func addStep(w io.Writer, dir, kind, id string) error {
 	fmt.Fprintf(w, "Created %s (%s)\n", relPath(dir, file), what)
 
 	target := yamlTopValue(string(wf), "targetActionId")
-	targetFile, wired := steps[target], false
-	if target != "" && targetFile != "" {
-		if wired, err = addRequires(targetFile, id); err != nil {
-			return err
-		}
+	targetFile, wired, err := wireIntoTarget(wfPath, steps, target, id)
+	if err != nil {
+		return err
 	}
 	if wired {
 		fmt.Fprintln(w, notices.Text("add.wired", "id", id, "target", target, "file", relPath(dir, targetFile)))

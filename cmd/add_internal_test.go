@@ -222,3 +222,81 @@ func TestInstallFolderError(t *testing.T) {
 	err = installFolderError(dir)
 	assert.Contains(t, err.Error(), "is a folder: kdeps install takes a .kdeps")
 }
+
+func TestInsertInlineRequires(t *testing.T) {
+	in := "resources:\n  # comment\n  - actionId: other\n    name: O\n  - actionId: response\n    name: R\n" +
+		"    apiResponse:\n      success: true\n\nsettings: {}\n"
+	out, ok := insertInlineRequires(strings.Split(in, "\n"), "response", "think")
+	require.True(t, ok)
+	assert.Equal(t, "resources:\n  # comment\n  - actionId: other\n    name: O\n  - actionId: response\n    name: R\n"+
+		"    flow:\n      requires:\n        - think\n    apiResponse:\n      success: true\n\nsettings: {}\n",
+		strings.Join(out, "\n"))
+
+	again, ok := insertInlineRequires(out, "response", "think")
+	assert.False(t, ok)
+	assert.Equal(t, out, again)
+	_, ok = insertInlineRequires(strings.Split(in, "\n"), "missing", "think")
+	assert.False(t, ok)
+}
+
+func agencyProject(t *testing.T, agents string) string {
+	t.Helper()
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "agency.yaml"),
+		[]byte("apiVersion: kdeps.io/v1\nkind: Agency\nmetadata:\n  name: ag\n"+agents), 0o600))
+	a := filepath.Join(dir, "agents", "first")
+	require.NoError(t, os.MkdirAll(a, 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(a, "workflow.yaml"), []byte("apiVersion: kdeps.io/v1\n"+
+		"kind: Workflow\nmetadata:\n  name: first\n  targetActionId: response\nresources:\n"+
+		"  - actionId: response\n    apiResponse:\n      success: true\n"), 0o600))
+	return dir
+}
+
+func TestAddAgent(t *testing.T) {
+	dir := agencyProject(t, "agents:\n  - agents/first\n")
+	var out bytes.Buffer
+	require.NoError(t, addAgent(&out, dir, "helper"))
+	assert.FileExists(t, filepath.Join(dir, "agents", "helper", "workflow.yaml"))
+	ag, _ := os.ReadFile(filepath.Join(dir, "agency.yaml"))
+	assert.Contains(t, string(ag), "  - agents/first\n  - agents/helper\n")
+	assert.Contains(t, out.String(), "Added agents/helper to the agents: of agency.yaml")
+	assert.Contains(t, out.String(), "        name: helper\n")
+	require.Error(t, addAgent(&out, dir, "helper"))
+	require.Error(t, addAgent(&out, dir, "bad name"))
+
+	// A step in the new agent goes into its inline response.
+	out.Reset()
+	require.NoError(t, addStep(&out, filepath.Join(dir, "agents", "helper"), "chat", "ask"))
+	wf, _ := os.ReadFile(filepath.Join(dir, "agents", "helper", "workflow.yaml"))
+	assert.Contains(t, string(wf), "    flow:\n      requires:\n        - ask\n")
+	assert.Contains(t, out.String(), "Added ask to the requires: of response (workflow.yaml)")
+}
+
+func TestListAgent_Forms(t *testing.T) {
+	for name, tc := range map[string]struct {
+		agents, want string
+		listed       bool
+	}{
+		"flow list":  {"agents: [agents/first]\n", "agents: [agents/first, agents/helper]\n", true},
+		"empty flow": {"agents: []\n", "agents: []\n", false},
+		"no list":    {"", "", false},
+		"empty key":  {"agents:\n", "agents:\n", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := agencyProject(t, tc.agents)
+			listed, err := listAgent(filepath.Join(dir, "agency.yaml"), "agents/helper")
+			require.NoError(t, err)
+			assert.Equal(t, tc.listed, listed)
+			ag, _ := os.ReadFile(filepath.Join(dir, "agency.yaml"))
+			assert.True(t, strings.HasSuffix(string(ag), "name: ag\n"+tc.want), string(ag))
+		})
+	}
+}
+
+func TestAddStep_InAgencyRoot(t *testing.T) {
+	dir := agencyProject(t, "")
+	err := addStep(&bytes.Buffer{}, dir, "chat", "x")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "this folder is an agency")
+	assert.Contains(t, err.Error(), "kdeps add chat ask --dir agents/first")
+}
