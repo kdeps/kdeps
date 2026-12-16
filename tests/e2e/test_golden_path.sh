@@ -689,7 +689,7 @@ gp_model_switch() {
     out=$(env -u ANTHROPIC_API_KEY "$KDEPS_BIN" model claude-sonnet-4-6 </dev/null 2>&1)
     # validate fails on purpose here: capture its output, then search it.
     val=$(env -u ANTHROPIC_API_KEY KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" validate workflow.yaml </dev/null 2>&1)
-    if grep -qF "Set ANTHROPIC_API_KEY before kdeps run" <<<"$out" && grep -q "^    backend: anthropic$" resources/llm.yaml &&
+    if grep -qF "Set ANTHROPIC_API_KEY in the shell or in .env next to workflow.yaml before kdeps run" <<<"$out" && grep -q "^    backend: anthropic$" resources/llm.yaml &&
         grep -qF "missing runtime configuration: anthropic API key" <<<"$val"; then
         test_passed "golden path - kdeps model with a cloud model names the key"
     else

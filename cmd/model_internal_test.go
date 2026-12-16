@@ -116,7 +116,8 @@ func TestModelCmd_ShowAndSwitch(t *testing.T) {
 	out.Reset()
 	require.NoError(t, switchModel(&out, dir, "claude-sonnet-4-6", "", false))
 	assert.Contains(t, out.String(), "a cloud model on anthropic")
-	assert.Contains(t, out.String(), "Set ANTHROPIC_API_KEY before kdeps run")
+	assert.Contains(t, out.String(),
+		"Set ANTHROPIC_API_KEY in the shell or in .env next to workflow.yaml before kdeps run")
 	raw, err = os.ReadFile(filepath.Join(dir, "resources", "llm.yaml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(raw), "    backend: anthropic\n")

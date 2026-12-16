@@ -202,14 +202,14 @@ func injectConnection(path, topKey, name string, value any) error {
 
 // injectNestedScalar sets config.yaml's <topKey>.<key> to a string scalar.
 func injectNestedScalar(path, topKey, key, value string) error {
-	return editConfigFile(path, func(doc *yaml.Node) {
+	return editScalar(path, topKey, key, value, func(doc *yaml.Node) {
 		setMapEntry(findOrCreateMapEntry(doc, topKey), key, scalarNode(value))
 	})
 }
 
 // injectTopLevelScalar sets config.yaml's top-level <key> to a string scalar.
 func injectTopLevelScalar(path, key, value string) error {
-	return editConfigFile(path, func(doc *yaml.Node) {
+	return editScalar(path, "", key, value, func(doc *yaml.Node) {
 		setMapEntry(doc, key, scalarNode(value))
 	})
 }
