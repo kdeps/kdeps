@@ -136,5 +136,14 @@ func exportK8sInternal(cmd *cobra.Command, args []string, flags *K8sFlags) error
 		return fmt.Errorf("failed to generate Kubernetes manifests: %w", err)
 	}
 
-	return writeK8sManifests(cmd, flags, manifests)
+	if writeErr := writeK8sManifests(cmd, flags, manifests); writeErr != nil {
+		return writeErr
+	}
+	// The manifests may be on stdout: the next steps go to stderr.
+	next := io.Writer(os.Stderr)
+	if cmd != nil {
+		next = cmd.ErrOrStderr()
+	}
+	printK8sNext(next, workflow, packagePath, imageName, flags.Output, manifests)
+	return nil
 }

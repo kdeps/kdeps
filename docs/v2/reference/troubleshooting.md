@@ -150,15 +150,31 @@ Fix:
 ### Missing API key
 
 ```
-Error: authentication required
+Error: missing runtime configuration: anthropic API key
 ```
 
-The LLM backend needs an API key, but you did not give one.
+A chat step uses a cloud model, and its provider's API key is not set.
+`kdeps validate` and `kdeps run` print the variable to set.
 
-Fix: set the appropriate environment variable:
-- OpenAI: `OPENAI_API_KEY`
-- Anthropic: `ANTHROPIC_API_KEY`
-- Or give it with `KDEPS_AGENT_BASE_URL` headers
+Fix: set it in one of these places (the first one set wins):
+- the shell: `export ANTHROPIC_API_KEY=...`
+- `.env` next to `workflow.yaml`: `ANTHROPIC_API_KEY=...`
+- `~/.kdeps/config.yaml`, under `llm:` (`kdeps config --edit`): `anthropic_api_key: "..."`
+
+### API answers 401 "authentication required"
+
+```json
+{"success":false,"error":{"code":"UNAUTHORIZED","message":"authentication required: send the header Authorization: Bearer TOKEN ..."}}
+```
+
+Every route of `apiServer` except `/health` needs the server's token.
+
+Fix: send it as a Bearer token. On the machine that runs the server,
+`kdeps config --token` prints it:
+
+```bash
+curl -H "Authorization: Bearer $(kdeps config --token)" ...
+```
 
 ## HTTP client errors
 
