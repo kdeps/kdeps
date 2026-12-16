@@ -172,6 +172,14 @@ if echo "$ADD_OUT" | grep -q "Created resources/fetch.yaml (calls the http_reque
 else
     test_failed "kdeps add - writes resources/fetch.yaml and adds it to response's requires" "$ADD_OUT"
 fi
+# The blank url: kdeps add writes fails validate, naming the file and the input.
+BLANK_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
+if ! "$KDEPS_BIN" validate "$WF" &>/dev/null \
+    && echo "$BLANK_OUT" | grep -q 'fetch (resources/fetch.yaml): component "http_request" requires input "url" but it is empty'; then
+    test_passed "kdeps add - validate fails on the blank url until it is set"
+else
+    test_failed "kdeps add - validate fails on the blank url until it is set" "$(echo "$BLANK_OUT" | tail -3)"
+fi
 sed -i.bak 's|url: ""|url: "https://example.com"|' "$AGENT/resources/fetch.yaml" && rm -f "$AGENT/resources/fetch.yaml.bak"
 if "$KDEPS_BIN" validate "$WF" &>/dev/null; then
     test_passed "kdeps add - the project validates once url is set"

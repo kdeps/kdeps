@@ -41,12 +41,17 @@ func (e *Engine) validateComponentInputs(
 		if !inp.Required {
 			continue
 		}
-		if _, provided := cfg.With[inp.Name]; !provided && inp.Default == nil {
+		v, provided := cfg.With[inp.Name]
+		if !provided && inp.Default == nil {
 			return fmt.Errorf(
 				"component %q requires input %q but it was not provided in with",
 				cfg.Name,
 				inp.Name,
 			)
+		}
+		if provided && inp.Default == nil && domain.EmptyInputValue(v) {
+			return fmt.Errorf("component %q requires input %q but it is empty: set it under with",
+				cfg.Name, inp.Name)
 		}
 	}
 

@@ -98,3 +98,10 @@ func yamlScalar(s string) string {
 	}
 	return s
 }
+
+// EmptyInputValue reports whether a with: value is an empty or blank string,
+// as kdeps add writes for a required input to fill in.
+func EmptyInputValue(v any) bool {
+	str, ok := v.(string)
+	return ok && strings.TrimSpace(str) == ""
+}

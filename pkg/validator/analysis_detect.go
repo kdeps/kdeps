@@ -187,15 +187,8 @@ func componentInputIssues(
 		if !input.Required || input.Default != nil {
 			continue
 		}
-		if _, provided := cc.With[input.Name]; !provided {
-			issues = append(issues, AnalysisIssue{
-				ActionID: actionID,
-				Severity: severityError,
-				Message: fmt.Sprintf(
-					"component %q requires input %q but it is not provided in 'with'",
-					cc.Name, input.Name,
-				),
-			})
+		if msg := requiredInputProblem(cc, input.Name); msg != "" {
+			issues = append(issues, AnalysisIssue{ActionID: actionID, Severity: severityError, Message: msg})
 		}
 	}
 	if len(names) == 0 {
@@ -218,6 +211,20 @@ func componentInputIssues(
 		})
 	}
 	return issues
+}
+
+// requiredInputProblem says what is wrong with a required input of a call:
+// it is not in 'with', or it is an empty string (the blank kdeps add writes
+// for each required input). "" when it is set.
+func requiredInputProblem(cc *domain.ComponentCallConfig, name string) string {
+	v, provided := cc.With[name]
+	if !provided {
+		return fmt.Sprintf("component %q requires input %q but it is not provided in 'with'", cc.Name, name)
+	}
+	if domain.EmptyInputValue(v) {
+		return fmt.Sprintf("component %q requires input %q but it is empty: set it under with", cc.Name, name)
+	}
+	return ""
 }
 
 // unknownComponentMessage says a component call names no component, with the
