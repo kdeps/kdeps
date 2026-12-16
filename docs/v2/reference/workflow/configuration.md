@@ -255,7 +255,25 @@ On local runs an already-set process variable always wins, so you can override
 per invocation: `API_KEY=other kdeps run workflow.yaml`. This is also how an
 example pins a backend, e.g. `KDEPS_DEFAULT_BACKEND: ollama`.
 
-Model selection goes in `model:` under each resource's `chat:`. Backend and API keys go in `~/.kdeps/config.yaml`. See [LLM backends](/workflow/resources/llm-backends) for routing.
+Model selection goes in `model:` under each resource's `chat:`. Backend and API keys go in `~/.kdeps/config.yaml`.
+
+### The project `.env` file
+
+`kdeps run`, `validate`, `test`, `env` and `model` read `.env` from the project
+folder (next to `workflow.yaml` or `agency.yaml`, or the folder of the path you
+pass). Put API keys and other per-project values there:
+
+```bash
+# .env
+ANTHROPIC_API_KEY=sk-ant-...
+export SEARCH_URL="https://example.com"   # export and quotes are fine
+```
+
+A variable set in the shell wins over `.env`, and `.env` wins over
+`~/.kdeps/config.yaml`. `kdeps run` lists the names it took from `.env` (never
+the values) under `[3/5] Setting up environment`. `kdeps bundle package`
+leaves `.env` (and every other dot file) out of the package, so a deployed
+agent gets its values from its own environment. See [LLM backends](/workflow/resources/llm-backends) for routing.
 
 ## SQL connections
 

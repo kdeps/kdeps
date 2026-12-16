@@ -25,8 +25,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
 
@@ -64,27 +64,5 @@ func loadComponentDotEnv(compDir string) (map[string]string, error) {
 // parseDotEnvLine parses a single .env line into key and value.
 // Returns ok=false for blank lines, comments, and malformed lines.
 func parseDotEnvLine(line string) (string, string, bool) {
-	line = strings.TrimSpace(line)
-	if line == "" || strings.HasPrefix(line, "#") {
-		return "", "", false
-	}
-	idx := strings.IndexByte(line, '=')
-	if idx < 0 {
-		return "", "", false
-	}
-	key := strings.TrimSpace(line[:idx])
-	val := stripDotEnvQuotes(strings.TrimSpace(line[idx+1:]))
-	if key == "" {
-		return "", "", false
-	}
-	return key, val, true
-}
-
-// stripDotEnvQuotes removes surrounding single or double quotes from a value.
-func stripDotEnvQuotes(val string) string {
-	if len(val) >= 2 && ((val[0] == '"' && val[len(val)-1] == '"') ||
-		(val[0] == '\'' && val[len(val)-1] == '\'')) {
-		return val[1 : len(val)-1]
-	}
-	return val
+	return config.ParseDotEnvLine(line)
 }

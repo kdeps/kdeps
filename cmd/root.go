@@ -126,7 +126,7 @@ none), as kdeps run does.`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Args:          rootArgs,
-		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
+		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Annotations[groupHelpAnnotation] != "" {
 				return nil // a command group with no subcommand only shows its help
 			}
@@ -136,6 +136,8 @@ none), as kdeps run does.`,
 			if err := ensureAssets(cmd); err != nil {
 				return err
 			}
+			// Before config.yaml is applied, so .env wins over it.
+			loadProjectDotEnv(cmd, args)
 			runRootPersistentPreRun(cmd)
 			return nil
 		},
