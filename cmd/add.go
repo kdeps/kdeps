@@ -57,11 +57,16 @@ step, so the new step runs before it.
 
 COMPONENT is a component in components/ or a kdeps component (kdeps info
 components lists them; kdeps info components/NAME shows one's inputs). ID
-defaults to the component's name.`,
+defaults to the component's name.
+
+COMPONENT can also be the folder of a component you wrote (kdeps new NAME
+--template component): kdeps add copies it into components/NAME/ first.
+Edit that copy afterwards, or delete it and run kdeps add again.`,
 		Example: `  kdeps add http_request fetch     # call an HTTP API
   kdeps add web_search search      # search the web (DuckDuckGo, no key)
   kdeps add python transform       # run a Python script
-  kdeps add chat summarize         # another model step`,
+  kdeps add chat summarize         # another model step
+  kdeps add ../mycomp ask          # a component you wrote`,
 		Args: cobra.RangeArgs(1, addMaxArgs),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := ""
@@ -84,6 +89,10 @@ func addStep(w io.Writer, dir, kind, id string) error {
 	}
 	resDir := filepath.Join(dir, "resources")
 	steps, err := projectSteps(resDir)
+	if err != nil {
+		return err
+	}
+	kind, err = resolveAddKind(w, dir, kind)
 	if err != nil {
 		return err
 	}

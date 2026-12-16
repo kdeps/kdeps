@@ -193,6 +193,25 @@ else
     test_failed "kdeps add - a misspelled component names the closest one" "$ADD_OUT"
 fi
 
+# --- a component written with kdeps new: kdeps add FOLDER copies it in and calls it ---
+COMP_SRC=$(mktemp -d)
+( cd "$COMP_SRC" && "$KDEPS_BIN" new asker --template component >/dev/null 2>&1 )
+ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add "$COMP_SRC/asker" ask 2>&1)
+sed -i.bak "s|question: \"\"|question: \"{{ get('q') }}\"|" "$AGENT/resources/ask.yaml" 2>/dev/null && rm -f "$AGENT/resources/ask.yaml.bak"
+if echo "$ADD_OUT" | grep -q "to components/asker" && [ -f "$AGENT/components/asker/component.yaml" ] \
+    && grep -q "name: asker" "$AGENT/resources/ask.yaml" && "$KDEPS_BIN" validate "$WF" &>/dev/null; then
+    test_passed "kdeps add FOLDER - copies a component you wrote into components/ and calls it"
+else
+    test_failed "kdeps add FOLDER - copies a component you wrote into components/ and calls it" "$ADD_OUT $("$KDEPS_BIN" validate "$WF" 2>&1 | tail -3)"
+fi
+INSTALL_OUT=$("$KDEPS_BIN" install "$COMP_SRC/asker" 2>&1)
+if echo "$INSTALL_OUT" | grep -q "is a component folder: to use it in a project, run kdeps add"; then
+    test_passed "kdeps install FOLDER - points a component folder at kdeps add"
+else
+    test_failed "kdeps install FOLDER - points a component folder at kdeps add" "$INSTALL_OUT"
+fi
+rm -rf "$COMP_SRC"
+
 # --- every template generates a project that validates ---
 TPL_DIR=$(mktemp -d)
 for tpl in api-service sql-agent agency assistant whatsapp-bot component; do

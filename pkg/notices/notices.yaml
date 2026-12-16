@@ -15,7 +15,10 @@ new.next.workflow: |-
 new.next.agency: |-
   cd {dir}
   kdeps run agency.yaml
-new.next.component: "kdeps validate {dir}"
+new.next.component: |-
+  kdeps validate {dir}
+  To use it, run this in a project folder (it copies the component into components/):
+    kdeps add {path}
 # After the coding-agent lines of a new workflow.
 new.next.add: "Add a step: kdeps add http_request fetch (list the components: kdeps info components)"
 # Before the variables a template needs (its template.yaml setup: list).
@@ -65,6 +68,13 @@ agent.budget_raise: "To raise the budget, set maxRounds: {suggested} in the chat
 # actionId, {file} its file, {target} the step that now requires it).
 add.wired: "Added {id} to the requires: of {target} ({file}), so it runs first."
 add.next_title: "Next:"
+# kdeps add FOLDER: the component folder was copied into the project, or a
+# copy was already there ({src} the folder, {dest} components/NAME).
+add.component_copied: "Copied {src} to {dest}"
+# kdeps install FOLDER: it takes an archive ({path} is the folder).
+install.component_folder: "{path} is a component folder: to use it in a project, run kdeps add {path} in the project folder (it copies it into components/)"
+install.folder: "{path} is a folder: kdeps install takes a .kdeps, .kagency or .komponent archive (make one with kdeps bundle package {path})"
+add.component_kept: "Using {dest}, already in the project (delete it to copy {src} again)"
 add.fill: "  fill in the required inputs in {file}: {inputs}"
 add.edit: "  edit {file}"
 add.next: "  read its output in {target}: get('{id}')\n  kdeps validate"
