@@ -32,6 +32,16 @@ model.download_next: "The first kdeps run will download {size} (progress shows t
 # kdeps validate: the command that runs what was validated.
 validate.next: "Next: kdeps run{arg}{flags}"
 
+# Under a missing cloud API key in the missing-configuration block, after the
+# shell line. {env} is the variable, {key} its llm: field in config.yaml.
+run.missing_key.where: |-
+  #   or put {env}=<api-key> in .env next to workflow.yaml,
+  #   or set {key} under llm: in ~/.kdeps/config.yaml (kdeps config --edit)
+# When config.yaml has that field at the top level, where kdeps does not read it.
+run.missing_key.misplaced: "#   ~/.kdeps/config.yaml has {key} at the top level: indent it under llm:"
+# kdeps model: a cloud model whose API key is not set ({env} is the variable).
+model.key_next: "Set {env} in the shell or in .env next to workflow.yaml before kdeps run (kdeps validate reports it)."
+
 # kdeps run --plan.
 run.plan_next: "Next: kdeps run {path} without --plan starts it"
 

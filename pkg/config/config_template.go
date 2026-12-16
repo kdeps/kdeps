@@ -329,7 +329,7 @@ func buildConfigTemplateHeader() string {
 # Values set here are applied as defaults. Explicit environment variables and
 # local .env files always take precedence.
 #
-# Edit at any time with:  kdeps edit
+# Edit at any time with:  kdeps config --edit
 # Check system health with:  kdeps doctor
 
 llm:

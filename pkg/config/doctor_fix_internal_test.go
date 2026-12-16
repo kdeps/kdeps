@@ -76,7 +76,7 @@ func TestDoctorFixes_ExistingChecks(t *testing.T) {
 	for _, c := range r.checks {
 		fixes[c.Name] = c.Fix
 	}
-	assert.Equal(t, "kdeps edit", fixes["Config file"])
+	assert.Equal(t, "kdeps config --edit", fixes["Config file"])
 	assert.Equal(t, "winget install Python.Python.3.12", fixes["Python"])
 	require.Contains(t, fixes, "Backend/API key")
 	assert.Equal(t, `$env:OPENROUTER_API_KEY = "<your key>"`, fixes["Backend/API key"])

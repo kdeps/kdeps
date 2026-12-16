@@ -33,6 +33,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // connRef identifies a named connection referenced by a workflow resource.
@@ -367,8 +368,7 @@ func printMissingConnectionEnvVars(
 		if envVar == "" {
 			continue
 		}
-		fmt.Fprintf(os.Stderr, "# %s API key\n", b)
-		fmt.Fprintf(os.Stderr, "%s\n\n", shellSet(envVar, "<api-key>"))
+		printMissingKey(b, envVar)
 	}
 
 	if setBackend && len(modelBackends) == 1 {
@@ -382,6 +382,20 @@ func printMissingConnectionEnvVars(
 	}
 
 	fmt.Fprintln(os.Stderr, "---")
+}
+
+// printMissingKey prints the ways to set a cloud API key: the shell, .env,
+// and config.yaml, and says so when config.yaml has the key at the wrong level.
+func printMissingKey(backend, envVar string) {
+	fmt.Fprintf(os.Stderr, "# %s API key\n", backend)
+	fmt.Fprintf(os.Stderr, "%s\n", shellSet(envVar, "<api-key>"))
+	if p, ok := config.LookupProvider(backend); ok && p.YAMLKey != "" {
+		fmt.Fprintln(os.Stderr, notices.Text("run.missing_key.where", "env", envVar, "key", p.YAMLKey))
+		if config.MisplacedLLMKey(p.YAMLKey) {
+			fmt.Fprintln(os.Stderr, notices.Text("run.missing_key.misplaced", "key", p.YAMLKey))
+		}
+	}
+	fmt.Fprintln(os.Stderr)
 }
 
 // connCollector accumulates deduplicated connection references, cloud LLM

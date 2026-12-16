@@ -142,7 +142,7 @@ func (r *doctorRunner) configFile() {
 		return
 	}
 	if _, err := AppFS.Stat(path); os.IsNotExist(err) {
-		r.addFix("Config file", HealthWarn, path+" not found", "kdeps edit")
+		r.addFix("Config file", HealthWarn, path+" not found", "kdeps config --edit")
 		return
 	}
 	r.add("Config file", HealthPass, path)

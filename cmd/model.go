@@ -222,7 +222,7 @@ func switchModel(w io.Writer, dir, name, backend string, plan bool) error {
 		fmt.Fprintf(w, "  %s: %s -> %s\n", relPath(dir, f.path), old, name)
 	}
 	if choice.envVar != "" && os.Getenv(choice.envVar) == "" {
-		fmt.Fprintf(w, "Set %s before kdeps run (kdeps validate reports it).\n", choice.envVar)
+		fmt.Fprintln(w, notices.Text("model.key_next", "env", choice.envVar))
 	}
 	if plan {
 		fmt.Fprintln(w, notices.Text("model.plan_next", "model", name))
