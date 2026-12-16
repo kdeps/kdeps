@@ -174,3 +174,51 @@ func TestAddStep_UnknownComponentNamesClosest(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), `no component named "gret" (did you mean "greet"?)`)
 }
+
+func TestAddStep_ComponentFolder(t *testing.T) {
+	dir := addProject(t)
+	// A component written outside the project: the greet manifest, renamed.
+	src := filepath.Join(t.TempDir(), "hello")
+	raw, err := os.ReadFile(filepath.Join(dir, "components", "greet", "component.yaml"))
+	require.NoError(t, err)
+	require.NoError(t, os.MkdirAll(filepath.Join(src, ".git"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(src, ".git", "HEAD"), []byte("x"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(src, "component.yaml"),
+		[]byte(strings.Replace(string(raw), "name: greet", "name: hello", 1)), 0o600))
+
+	var out bytes.Buffer
+	require.NoError(t, addStep(&out, dir, src, "hi"))
+	assert.Contains(t, out.String(), "Copied "+src+" to components/hello")
+	assert.Contains(t, out.String(), "Created resources/hi.yaml (calls the hello component)")
+	assert.FileExists(t, filepath.Join(dir, "components", "hello", "component.yaml"))
+	assert.NoDirExists(t, filepath.Join(dir, "components", "hello", ".git"))
+
+	out.Reset()
+	require.NoError(t, addStep(&out, dir, src, "hi2"))
+	assert.Contains(t, out.String(), "Using components/hello, already in the project")
+
+	err = addStep(&out, dir, filepath.Join(t.TempDir(), "empty")+string(filepath.Separator), "x")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "no component folder")
+	empty := t.TempDir()
+	err = addStep(&out, dir, empty, "x")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "has no component.yaml")
+}
+
+func TestComponentFolderArg(t *testing.T) {
+	assert.False(t, componentFolderArg("http_request"))
+	assert.False(t, componentFolderArg("chat"))
+	assert.True(t, componentFolderArg("../mycomp"))
+	assert.True(t, componentFolderArg("./mycomp"))
+	assert.True(t, componentFolderArg("~/mycomp"))
+	assert.True(t, componentFolderArg(t.TempDir()))
+}
+
+func TestInstallFolderError(t *testing.T) {
+	dir := addProject(t)
+	err := installFolderError(filepath.Join(dir, "components", "greet"))
+	assert.Contains(t, err.Error(), "is a component folder: to use it in a project, run kdeps add")
+	err = installFolderError(dir)
+	assert.Contains(t, err.Error(), "is a folder: kdeps install takes a .kdeps")
+}

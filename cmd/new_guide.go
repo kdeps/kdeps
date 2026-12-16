@@ -181,7 +181,11 @@ func printCreated(w io.Writer, dir, kind string, setup []templateSetup) {
 	case kindComponent:
 		key = "new.next.component"
 	}
-	for i, line := range strings.Split(notices.Text(key, "dir", dir), "\n") {
+	abs, absErr := filepath.Abs(dir)
+	if absErr != nil {
+		abs = dir
+	}
+	for i, line := range strings.Split(notices.Text(key, "dir", dir, "path", abs), "\n") {
 		fmt.Fprintln(w, "  "+line)
 		if i == 0 && len(setup) > 0 {
 			printTemplateSetup(w, setup)

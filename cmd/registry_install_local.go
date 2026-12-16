@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -30,6 +31,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
+	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
@@ -43,8 +46,12 @@ func installLocalFile(cmd *cobra.Command, path string) error {
 		return err
 	}
 
-	if _, err = os.Stat(path); err != nil {
+	info, err := os.Stat(path)
+	if err != nil {
 		return fmt.Errorf("local file %q: %w", path, err)
+	}
+	if info.IsDir() {
+		return installFolderError(path)
 	}
 
 	tmpDir, cleanup, err := extractToTempDir(path)
@@ -63,6 +70,15 @@ func installLocalFile(cmd *cobra.Command, path string) error {
 
 	fmt.Fprintf(cmd.OutOrStdout(), "Installing from local file: %s\n", path)
 	return installByManifestType(cmd, manifest, srcDir, manifest.Version)
+}
+
+// installFolderError says what to run for a folder: kdeps install takes an
+// archive. A component folder goes into a project with kdeps add.
+func installFolderError(path string) error {
+	if yamlparser.FindComponentFile(path) != "" {
+		return errors.New(notices.Text("install.component_folder", "path", path))
+	}
+	return errors.New(notices.Text("install.folder", "path", path))
 }
 
 // parseRegistryPackageRef splits a package@version reference into name and version.

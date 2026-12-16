@@ -247,6 +247,7 @@ kdeps add http_request fetch     # call an HTTP API
 kdeps add web_search search      # search the web (DuckDuckGo, no key)
 kdeps add python transform       # run a Python script
 kdeps add chat summarize         # another model step
+kdeps add ../mycomp ask          # a component you wrote, from its folder
 ```
 
 ```text
@@ -260,7 +261,8 @@ Next:
 ```
 
 - The first argument is a component (one in `components/`, or a kdeps component) or `chat`. `kdeps info components` lists the kdeps components, and `kdeps info components/NAME` shows the inputs of one.
-- The file calls the component with each required input set to an empty value to fill in. Each optional input is a comment with its description. When no input is required, the first one is written.
+- The first argument can also be the folder of a component you wrote (`kdeps new NAME --template component`): a path with a `/`, or starting with `.` or `~`. kdeps copies it into `components/NAME/` (leaving out `.git`) and adds a step that calls it. When `components/NAME/` is already there, kdeps uses it as it is: delete it to copy the folder again.
+- The file calls the component with each required input set to an empty value to fill in. `kdeps validate` fails until each one is set. Each optional input is a comment with its description. When no input is required, the first one is written.
 - The second argument is the step's `actionId` and file name. It defaults to the component name (`chat`, `chat2`, ... for chat steps).
 - kdeps adds the step to the `requires:` of the workflow's `targetActionId` step, in that list's own style, and keeps the other lines of that file.
 - A name that is not a component is an error that names the closest one.
