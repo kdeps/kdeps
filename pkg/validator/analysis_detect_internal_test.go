@@ -81,6 +81,16 @@ func TestIsKnownActionOrComponent(t *testing.T) {
 	assert.False(t, isKnownActionOrComponent("unknown", actions, comps))
 }
 
+func TestRequiredInputProblem(t *testing.T) {
+	t.Parallel()
+	cc := &domain.ComponentCallConfig{Name: "http_request", With: map[string]any{"url": "", "n": 0, "ok": "x"}}
+	assert.Contains(t, requiredInputProblem(cc, "missing"), "not provided")
+	assert.Equal(t, `component "http_request" requires input "url" but it is empty: set it under with`,
+		requiredInputProblem(cc, "url"))
+	assert.Empty(t, requiredInputProblem(cc, "n"))
+	assert.Empty(t, requiredInputProblem(cc, "ok"))
+}
+
 func TestDetectMissingComponentInputs_None(t *testing.T) {
 	t.Parallel()
 	wf := &domain.Workflow{}

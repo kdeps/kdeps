@@ -38,7 +38,8 @@ func TestHTTPRequestComponent_RequiresURL(t *testing.T) {
 
 	_, err := runComponentValue(t, "http_request", "    url: \"\"\n")
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "URL is required")
+	// The blank url: kdeps add writes is caught before the component runs.
+	require.Contains(t, err.Error(), `component "http_request" requires input "url" but it is empty`)
 }
 
 func TestSearchLocalComponent_RequiresQuery(t *testing.T) {

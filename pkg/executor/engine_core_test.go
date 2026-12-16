@@ -2531,6 +2531,31 @@ func TestEngine_validateComponentInputs_UnknownKey(t *testing.T) {
 	assert.Equal(t, "expressions_executed", resultMap["status"])
 }
 
+func TestEngine_validateComponentInputs_EmptyRequired(t *testing.T) {
+	engine := executor.NewEngine(context.Background(), nil)
+	engine.SetRegistry(executor.NewRegistry())
+	workflow := &domain.Workflow{
+		APIVersion: "kdeps.io/v1",
+		Kind:       "Workflow",
+		Metadata:   domain.WorkflowMetadata{Name: "comp-wf", Version: "1.0.0", TargetActionID: "res"},
+		Components: map[string]*domain.Component{
+			"my-comp": {
+				Interface: &domain.ComponentInterface{
+					Inputs: []domain.ComponentInput{{Name: "url", Required: true}},
+				},
+				Resources: []*domain.Resource{{ActionID: "comp-res", Before: []domain.ActionConfig{{Expr: "1+1"}}}},
+			},
+		},
+		Resources: []*domain.Resource{{
+			ActionID:  "res",
+			Component: &domain.ComponentCallConfig{Name: "my-comp", With: map[string]interface{}{"url": " "}},
+		}},
+	}
+	_, err := engine.Execute(workflow, nil)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `component "my-comp" requires input "url" but it is empty`)
+}
+
 func TestEngine_runComponentResources_NilResult(t *testing.T) {
 	engine := executor.NewEngine(context.Background(), nil)
 	registry := executor.NewRegistry()
