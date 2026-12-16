@@ -437,9 +437,10 @@ else
 fi
 restore_llm_override
 
-# A schedule wakes the workflow from zero. Ticks come every 4s and idle is
-# 1s, so the worker stops between ticks: the front keeps the timer and each
-# tick starts the worker again.
+# A schedule wakes the workflow from zero. The front keeps the timer.
+# The interval is 12s and idle is 1s, so a slow tick still ends more than
+# one idle period before the next tick. The worker stops, and the next tick
+# starts it again.
 mkdir -p "$S_DIR/resources"
 cat > "$S_DIR/workflow.yaml" <<'EOF'
 apiVersion: kdeps.io/v1
@@ -453,7 +454,7 @@ deploy:
     listen:
       - id: tick
         schedule:
-          every: 4s
+          every: 12s
           event: {task: scan}
   scale:
     min: 0
@@ -471,9 +472,9 @@ EOF
 "$KDEPS_BIN" run "$S_DIR/workflow.yaml" > "$S_DIR/log" 2>&1 &
 S_PID=$!
 if wait_log "$S_DIR/log" 'Scale to zero:' 1 30; then
-    if wait_log "$S_DIR/log" '\[listen tick\] {"task":"scan"}' 2 30 \
+    if wait_log "$S_DIR/log" '\[listen tick\] {"task":"scan"}' 2 45 \
         && [ "$(grep -c 'Starting the workflow' "$S_DIR/log")" -ge 3 ] \
-        && wait_log "$S_DIR/log" 'No request for 1s: stopping the workflow' 2 5; then
+        && wait_log "$S_DIR/log" 'No request for 1s: stopping the workflow' 2 10; then
         test_passed "Run scale - a schedule wakes the stopped workflow at each tick"
     else
         test_failed "Run scale - a schedule wakes the stopped workflow at each tick" "$(tail -30 "$S_DIR/log")"

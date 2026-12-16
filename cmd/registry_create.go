@@ -124,15 +124,23 @@ func fetchFormula(f formulas.Formula) (formulas.Formula, error) {
 }
 
 // loadArchiveManifest reads kdeps.pkg.yaml at the archive root, or in its
-// single top folder (a GitHub archive has one).
+// single top folder (a GitHub archive has one). macOS tar also writes
+// AppleDouble files (._name); those are not part of the package.
 func loadArchiveManifest(root string) (*manifest.Manifest, error) {
 	dir := root
 	if _, err := os.Stat(filepath.Join(dir, manifest.ManifestFile)); err != nil {
 		entries, _ := os.ReadDir(root)
-		if len(entries) != 1 || !entries[0].IsDir() {
+		var dirs []os.DirEntry
+		for _, e := range entries {
+			if archiveMeta(e.Name()) {
+				continue
+			}
+			dirs = append(dirs, e)
+		}
+		if len(dirs) != 1 || !dirs[0].IsDir() {
 			return nil, fmt.Errorf("the archive has no %s", manifest.ManifestFile)
 		}
-		dir = filepath.Join(root, entries[0].Name())
+		dir = filepath.Join(root, dirs[0].Name())
 	}
 	m, err := manifest.Load(dir)
 	if err != nil {
@@ -142,6 +150,12 @@ func loadArchiveManifest(root string) (*manifest.Manifest, error) {
 		return nil, err
 	}
 	return m, nil
+}
+
+// archiveMeta is a macOS tar extra, not a package file.
+func archiveMeta(name string) bool {
+	base := filepath.Base(name)
+	return base == "__MACOSX" || base == ".DS_Store" || strings.HasPrefix(base, "._")
 }
 
 func fileSHA256(path string) (string, error) {
