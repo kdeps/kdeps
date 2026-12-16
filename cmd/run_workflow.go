@@ -108,6 +108,7 @@ func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error 
 	if setupErr := setupEnvironmentFunc(ctx, workflow); setupErr != nil {
 		return fmt.Errorf("environment setup failed: %w", setupErr)
 	}
+	printDotEnvLine(os.Stdout)
 	if workflow.Settings.AgentSettings.PythonVersion != "" {
 		fmt.Fprintf(
 			os.Stdout,
