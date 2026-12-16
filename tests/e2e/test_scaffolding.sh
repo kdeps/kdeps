@@ -212,6 +212,24 @@ else
 fi
 rm -rf "$COMP_SRC"
 
+# --- agency: kdeps add agent, and kdeps add in an agent wires its inline target ---
+AG_DIR=$(mktemp -d)
+( cd "$AG_DIR" && "$KDEPS_BIN" new crew --template agency >/dev/null 2>&1 )
+ROOT_OUT=$(cd "$AG_DIR/crew" && "$KDEPS_BIN" add chat ask 2>&1)
+AGENT_OUT=$(cd "$AG_DIR/crew" && "$KDEPS_BIN" add agent helper 2>&1)
+STEP_OUT=$(cd "$AG_DIR/crew" && "$KDEPS_BIN" add chat think --dir agents/example-agent 2>&1)
+if echo "$ROOT_OUT" | grep -q "this folder is an agency" \
+    && [ -f "$AG_DIR/crew/agents/helper/workflow.yaml" ] && grep -q "agents/helper" "$AG_DIR/crew/agency.yaml" \
+    && echo "$STEP_OUT" | grep -q "Added think to the requires: of response (workflow.yaml)" \
+    && grep -q "        - think" "$AG_DIR/crew/agents/example-agent/workflow.yaml" \
+    && "$KDEPS_BIN" validate "$AG_DIR/crew/agency.yaml" &>/dev/null; then
+    test_passed "kdeps add agent / kdeps add --dir agents/NAME - the agency grows and validates"
+else
+    test_failed "kdeps add agent / kdeps add --dir agents/NAME - the agency grows and validates" \
+        "$ROOT_OUT | $AGENT_OUT | $STEP_OUT | $("$KDEPS_BIN" validate "$AG_DIR/crew/agency.yaml" 2>&1 | tail -3)"
+fi
+rm -rf "$AG_DIR"
+
 # --- every template generates a project that validates ---
 TPL_DIR=$(mktemp -d)
 for tpl in api-service sql-agent agency assistant whatsapp-bot component; do

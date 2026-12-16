@@ -9,8 +9,8 @@
 ├── agency.yaml            # Agency configuration
 └── agents/
     └── example-agent/     # Individual agent
-        ├── workflow.yaml  # Agent workflow
-        └── resources/     # Agent resources
+        ├── workflow.yaml  # Agent workflow (its first steps are inline, under resources:)
+        └── resources/     # Steps kdeps add writes (one file each)
 ```
 
 ## Usage
@@ -23,8 +23,13 @@ kdeps run agency.yaml
 kdeps run agents/example-agent/workflow.yaml
 ```
 
-## Adding Agents
+## Adding agents and steps
 
-1. Create a new directory under `agents/`
-2. Add a `workflow.yaml` to it
-3. List the path in `agency.yaml` under `agents:`
+```bash
+kdeps add agent helper                           # agents/helper/workflow.yaml, listed in agency.yaml
+kdeps add chat ask --dir agents/helper           # a model step in that agent
+kdeps add http_request fetch --dir agents/example-agent
+```
+
+`kdeps add agent` prints the `agent:` resource that calls the new agent from
+another one. `kdeps validate` checks the whole agency.

@@ -30,7 +30,7 @@ const shortHelp = `Example usage:
 Start a project:
   kdeps new DIR [--template NAME]
   kdeps run --dev
-  kdeps add COMPONENT|chat [ID]
+  kdeps add COMPONENT|chat|agent [ID]
   kdeps test
   kdeps model [NAME]
 
