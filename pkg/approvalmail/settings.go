@@ -55,6 +55,7 @@ type Settings struct {
 	Port     int
 	Username string
 	Password string
+	Machine  string // this machine's hostname, named in the email
 }
 
 // Load reads the settings from the environment. ok is false when no SMTP
@@ -79,8 +80,9 @@ func Load() (Settings, bool) {
 	if s.From == "" && strings.Contains(s.Username, "@") {
 		s.From = s.Username
 	}
+	s.Machine, _ = os.Hostname()
 	if s.From == "" {
-		host, _ := os.Hostname()
+		host := s.Machine
 		if host == "" {
 			host = "localhost"
 		}

@@ -46,6 +46,12 @@ func SetServer(workflow string, port int) {
 	server.workflow, server.port = workflow, port
 }
 
+func serverWorkflow() string {
+	server.Lock()
+	defer server.Unlock()
+	return server.workflow
+}
+
 func serverPort() int {
 	server.Lock()
 	defer server.Unlock()

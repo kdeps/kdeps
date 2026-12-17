@@ -125,8 +125,16 @@ func Compose(s Settings, n Notice) []byte {
 	if name == "" {
 		name = n.TokenID
 	}
+	workflow := oneLine(serverWorkflow())
+	host := oneLine(s.Machine)
 	var body strings.Builder
 	body.WriteString("kdeps waits for your approval.\n\n")
+	if workflow != "" {
+		fmt.Fprintf(&body, "Workflow: %s\n", workflow)
+	}
+	if host != "" {
+		fmt.Fprintf(&body, "Machine: %s\n", host)
+	}
 	fmt.Fprintf(&body, "Approval: %s\n", name)
 	if n.Timeout > 0 {
 		fmt.Fprintf(&body, "Waits until: %s (%s)\n",
@@ -144,7 +152,11 @@ func Compose(s Settings, n Notice) []byte {
 	header := func(k, v string) { fmt.Fprintf(&msg, "%s: %s\r\n", k, v) }
 	header("From", oneLine(s.From))
 	header("To", oneLine(strings.Join(s.To, ", ")))
-	header("Subject", mime.QEncoding.Encode("utf-8", "kdeps: approve "+name+"?"))
+	subject := "kdeps: approve " + name + "?"
+	if workflow != "" {
+		subject = "kdeps " + workflow + ": approve " + name + "?"
+	}
+	header("Subject", mime.QEncoding.Encode("utf-8", subject))
 	header("Date", n.Asked.Format(time.RFC1123Z))
 	header("Message-ID", "<"+randomHex(messageIDBytes)+"."+oneLine(n.TokenID)+"@kdeps>")
 	header("MIME-Version", "1.0")
