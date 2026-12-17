@@ -110,6 +110,18 @@ else
     test_failed "secret() from config.yaml" "$OUT"
 fi
 
+# The same config with SEC_CFG_ENV unset: cfg_key is left out with a warning
+# and kdeps run stops before it starts (here at the locked machine vault, the
+# next place that could hold it), instead of passing an empty secret.
+OUT=$(cd "$SEC_PROJ2" && HOME="$SEC_HOME" USERPROFILE="$(to_native_path "$SEC_HOME")" \
+    KDEPS_CONFIG_PATH="$(to_native_path "$SEC_DIR/config.yaml")" KDEPS_VAULT_PASSWORD="" SEC_CFG_ENV="" "$KDEPS_BIN" run workflow.yaml </dev/null 2>&1)
+if output_grep_fixed '${SEC_CFG_ENV} is not set in the environment' "$OUT" \
+    && output_grep_fixed "secret('cfg_key')" "$OUT" && ! output_grep_fixed '"cfg":' "$OUT"; then
+    test_passed "secret() from config.yaml with an unset \${VAR} stops kdeps run"
+else
+    test_failed "secret() from config.yaml with an unset \${VAR}" "$OUT"
+fi
+
 # A misspelled name is found before anything runs, with a did-you-mean:
 # kdeps validate and kdeps run both fail on it. With no password, validate
 # warns that it could not check the names, and run stops before it starts.

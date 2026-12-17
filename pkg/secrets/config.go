@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 
@@ -48,8 +49,10 @@ func ConfigPath() (string, error) {
 // ReadConfig returns the secrets: map of the config.yaml at path, as plain
 // text. A missing file, or one without secrets:, holds none. A value may
 // hold ${NAME} (an environment variable) or ${secret:NAME} (a secret in
-// ~/.kdeps/secrets.age); a value whose reference cannot be read is left
-// out, with a warning.
+// ~/.kdeps/secrets.age). A value whose reference cannot be read, that names
+// an environment variable that is unset or empty, or that is empty, is left
+// out, with a warning: the name then counts as missing, so kdeps run stops
+// on it before it starts instead of passing an empty secret.
 func ReadConfig(path string) (map[string]string, error) {
 	kdeps_debug.Log("enter: secrets.ReadConfig")
 	data, err := os.ReadFile(path)
@@ -67,9 +70,18 @@ func ReadConfig(path string) (map[string]string, error) {
 	}
 	out := make(map[string]string, len(doc.Secrets))
 	for name, v := range doc.Secrets {
+		if unset := UnsetEnvRefs(v); len(unset) > 0 {
+			fmt.Fprintf(promptOut, "Warning: %s secrets.%s: ${%s} is not set in the environment; "+
+				"secret('%s') is left out\n", path, name, strings.Join(unset, "}, ${"), name)
+			continue
+		}
 		val, expandErr := Expand(v, Global().Lookup)
 		if expandErr != nil {
 			fmt.Fprintf(promptOut, "Warning: %s secrets.%s: %v\n", path, name, expandErr)
+			continue
+		}
+		if val == "" {
+			fmt.Fprintf(promptOut, "Warning: %s secrets.%s is empty; secret('%s') is left out\n", path, name, name)
 			continue
 		}
 		out[name] = val
