@@ -161,6 +161,7 @@ approval:
   name: deploy-prod                            # shown to the approver; approval_list shows it as step:deploy-prod
   message: "Deploy {{ input('version') }}?"    # expressions are allowed
   timeout: 2h                                  # default 24h (approval.timeout in the executor defaults)
+  when: "{{ input('env') == 'prod' }}"         # optional: ask only when this is true
 exec:
   command: ./deploy.sh
 ```
@@ -195,6 +196,26 @@ component:
 A webhook run that waits is saved on disk: the event, the outputs of the finished steps, and the step that waits. The worker can stop while the run waits, and the run survives a restart. An approve runs only the steps that did not run, with the saved outputs. A deadline that passes while kdeps is stopped fails the run at the next start. A run resumes only on the workflow it started on: when a workflow file changes while the run waits, the approve fails the run, because its saved outputs came from other steps.
 
 Any other run (an API route, a file, a prompt) waits in the kdeps process; a restart fails it.
+
+### Ask only when needed
+
+`when:` is a condition. When it is false, the step runs with no wait. When it is true, or when `when:` is left out, the step asks. A condition that does not evaluate fails the step, so a typo never lets a step run without asking. An earlier step usually decides it: a score, a policy check, or a model's answer with its confidence.
+
+<div v-pre>
+
+```yaml
+# resources/refund.yaml - ask a person only for large refunds
+actionId: refund
+name: Refund
+approval:
+  name: refund
+  message: "Refund {{ input('amount') }} to {{ input('customer') }}?"
+  when: "{{ float(input('amount')) > 100 }}"
+exec:
+  command: ./refund.sh
+```
+
+</div>
 
 ## Execution flow
 
