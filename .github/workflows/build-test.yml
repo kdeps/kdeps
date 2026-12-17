@@ -225,6 +225,16 @@ jobs:
           exit 1
       - name: golangci-lint
         run: golangci-lint run --timeout=10m --config=.golangci.yml ./cmd/... ./pkg/... ./tests/...
+      # Every //nolint weakens the lint config above. The budget only goes
+      # down: adding one fails, and removing one asks for a lower budget.
+      - name: nolint budget
+        run: scripts/check-nolint-budget.sh
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha || 'HEAD~1' }}
+      # Parsers take user YAML and LLM output. A short fuzz run per target
+      # catches panics on malformed input before release.
+      - name: Fuzz smoke
+        run: make fuzz FUZZTIME=20s
       # pkg/assets/setflow_gen.go is where kdeps uses each asset set, read
       # from the call graph (kdeps info, kdeps.io): a change to that path
       # must regenerate it (make generate).
@@ -253,6 +263,44 @@ jobs:
   # matrix jobs: a skipped matrix job reports its unevaluated name, so a
   # required name on it would never report on a docs-only PR. A gate passes
   # when its suites passed or were skipped because nothing to test changed.
+  # Benchmarks the hot paths on the PR base and head and reports the
+  # difference with benchstat in the job summary. Advisory for now: shared
+  # runners are noisy, so this reports instead of failing until a baseline
+  # shows how much run-to-run variance to allow.
+  bench:
+    needs: changes
+    if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: 'go.mod'
+      - name: Benchmark head
+        run: make bench > /tmp/head.txt
+      - name: Benchmark base
+        run: |
+          # The base may predate the benchmarks: then there is nothing to compare.
+          tested=$(git rev-parse HEAD)
+          git checkout --quiet "${{ github.event.pull_request.base.sha }}"
+          make bench > /tmp/base.txt 2>/dev/null || : > /tmp/base.txt
+          git checkout --quiet "$tested"
+      - name: Compare
+        run: |
+          go run golang.org/x/perf/cmd/benchstat@v0.0.0-20261209194708-331cfee220ce \
+            base=/tmp/base.txt head=/tmp/head.txt | tee /tmp/benchstat.txt
+          {
+            echo '### Benchmarks (base vs head)'
+            echo '```'
+            cat /tmp/benchstat.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   test:
     needs: [changes, test-linux]
     if: always()

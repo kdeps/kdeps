@@ -1,4 +1,4 @@
-.PHONY: build test lint clean install run codeql codeql-db install-hooks harvest-llamafiles harvest-openrouter test-integration-tagged test-integration-mcp test-integration-browser test-integration-llm
+.PHONY: build test lint fuzz bench clean install run codeql codeql-db install-hooks harvest-llamafiles harvest-openrouter test-integration-tagged test-integration-mcp test-integration-browser test-integration-llm
 
 # Build variables
 VERSION ?= 2.0.0-dev
@@ -343,6 +343,7 @@ generate:
 lint: golangci-lint-bin
 	@echo "Running linter (golangci-lint $(GOLANGCI_VERSION))..."
 	@'$(GOLANGCI_BIN)' run --timeout=10m --config=.golangci.yml ./cmd/... ./pkg/... ./tests/...
+	@scripts/check-nolint-budget.sh
 	@echo "Checking asset flows (make generate rewrites them)..."
 	@go run ./tools/assetflow -check
 	@echo "Checking generated registries (make generate rewrites them)..."
@@ -412,6 +413,28 @@ harvest-openrouter:
 	@echo "Harvesting OpenRouter free models..."
 	@python3 tools/openrouter-harvester/harvest.py --write && \
 	echo "openrouter registry updated"
+# Fuzz targets: "<FuzzName> <package>". Each runs for FUZZTIME and fails on
+# any panic or broken invariant. Add a target here when you add a Fuzz func.
+FUZZTIME ?= 30s
+FUZZ_TARGETS := \
+	FuzzScanBalancedObject:./pkg/jsonutil \
+	FuzzParse:./pkg/parser/expression \
+	FuzzParseWorkflow:./pkg/parser/yaml
+
+fuzz:
+	@set -e; for t in $(FUZZ_TARGETS); do \
+		name=$${t%%:*}; pkg=$${t#*:}; \
+		echo "Fuzzing $$name in $$pkg for $(FUZZTIME)"; \
+		go test -run '^$$' -fuzz "^$$name$$" -fuzztime $(FUZZTIME) $$pkg; \
+	done
+
+# Benchmarks for hot paths. Compare runs with benchstat (see build-test.yml).
+BENCH_PKGS := ./pkg/parser/expression ./pkg/parser/yaml
+BENCHCOUNT ?= 6
+
+bench:
+	@go test -run '^$$' -bench . -benchmem -count $(BENCHCOUNT) $(BENCH_PKGS)
+
 help:
 	@echo "KDeps v2 - Makefile commands"
 	@echo ""
@@ -429,6 +452,8 @@ help:
 	@echo "  make test-e2e        Run E2E tests only"
 	@echo "  make test-all        Alias for make test"
 	@echo "  make lint            Run linter"
+	@echo "  make fuzz            Run each fuzz target for FUZZTIME (default 30s)"
+	@echo "  make bench           Run hot-path benchmarks"
 	@echo "  make clean           Clean build artifacts"
 	@echo "  make install         Install locally"
 	@echo "  make run-example     Run chatbot example"
