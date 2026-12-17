@@ -219,6 +219,13 @@ func validateWorkflowFile(workflowPath string) error {
 
 	// Print analysis warnings (non-fatal).
 	printWarnings("", validator.AnalyzeWorkflow(workflow).Warnings())
+	secretWarning, secretErr := checkWorkflowSecrets(workflowPath, false)
+	if secretErr != nil {
+		return secretErr
+	}
+	if secretWarning != "" {
+		fmt.Fprintf(os.Stdout, "  warning: %s\n", secretWarning)
+	}
 
 	if rcErr := checkRuntimeConfig(workflow); rcErr != nil {
 		return rcErr

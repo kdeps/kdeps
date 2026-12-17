@@ -82,6 +82,28 @@ else
     test_failed "secret() locked vault" "$OUT"
 fi
 
+# A misspelled name is found before anything runs, with a did-you-mean:
+# kdeps validate and kdeps run both fail on it. With no password, validate
+# warns that it could not check the names, and run stops before it starts.
+cp "$SEC_PROJ/resources/response.yaml" "$SEC_DIR/response.good"
+sed "s/secret('db.pass')/secret('db.pas')/" "$SEC_DIR/response.good" > "$SEC_PROJ/resources/response.yaml"
+OUT=$(sec validate workflow.yaml 2>&1)
+OUT2=$(sec run workflow.yaml </dev/null 2>&1)
+if output_grep_fixed "no vault holds secret('db.pas'); did you mean \"db.pass\"?" "$OUT" \
+    && output_grep_fixed "kdeps secret set db.pas" "$OUT" \
+    && output_grep_fixed "no vault holds secret('db.pas')" "$OUT2" && ! output_grep_fixed '"shared":' "$OUT2"; then
+    test_passed "secret() with a misspelled name fails validate and run, with a did-you-mean"
+else
+    test_failed "secret() misspelled name" "$OUT $OUT2"
+fi
+OUT=$(SEC_PW="" sec validate workflow.yaml </dev/null 2>&1)
+if output_grep_fixed "the vault is locked, so the names were not checked" "$OUT" && output_grep "Validation successful" "$OUT"; then
+    test_passed "secret() with no password: validate warns that it did not check the names"
+else
+    test_failed "secret() validate locked" "$OUT"
+fi
+cp "$SEC_DIR/response.good" "$SEC_PROJ/resources/response.yaml"
+
 OUT=$(SEC_PW="wrong" sec secret list 2>&1)
 if output_grep "wrong password" "$OUT"; then
     test_passed "secret list with a wrong password fails"
