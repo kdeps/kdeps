@@ -67,7 +67,22 @@ func staticSettingMeta() map[string]settingMeta {
 			suggestions: []string{"https://api.openai.com/v1", "http://localhost:1234/v1", "http://localhost:8080/v1"},
 			help:        "Override the API endpoint (OpenAI-compatible servers, proxies).",
 		},
-		"llm.ctx_size": {suggestions: ctxSuggestions(), help: "Context window in tokens for local models."},
+		"llm.ctx_size":        {suggestions: ctxSuggestions(), help: "Context window in tokens for local models."},
+		"approval_email.to":   {help: "Who gets an email when a step waits for approval (comma-separated)."},
+		"approval_email.from": {help: "Sender address. Default: smtp_username."},
+		"approval_email.link_url": {
+			suggestions: []string{"http://localhost:16395"},
+			help:        "Public URL of this kdeps server; the email then links to an Approve/Reject page.",
+		},
+		"approval_email.smtp_host": {
+			suggestions: []string{"smtp.gmail.com", "smtp.office365.com", "email-smtp.us-east-1.amazonaws.com"},
+			help:        "SMTP server. Approval email is off until smtp_host and to are set.",
+		},
+		"approval_email.smtp_port": {
+			suggestions: []string{"587", "465", "25"},
+			help:        "587 uses STARTTLS, 465 uses TLS. Default 587.",
+		},
+		"approval_email.smtp_username": {help: "SMTP login. Empty sends without logging in."},
 		"defaults.timezone": {
 			suggestions: []string{"UTC"},
 			help:        "IANA timezone, e.g. Europe/Amsterdam.",

@@ -164,4 +164,16 @@ func applyEnv(cfg Config) {
 	applyLLMEnv(cfg.LLM)
 	applyResourceDefaults(cfg.ResourceDefaults)
 	setIfUnset("KDEPS_API_AUTH_TOKEN", cfg.APIAuthToken)
+	applyApprovalEmailEnv(cfg.ApprovalEmail)
+}
+
+// applyApprovalEmailEnv maps approval_email to the variables pkg/approvalmail reads.
+func applyApprovalEmailEnv(a ApprovalEmailConfig) {
+	setIfUnset("KDEPS_APPROVAL_EMAIL_TO", a.To)
+	setIfUnset("KDEPS_APPROVAL_EMAIL_FROM", a.From)
+	setIfUnset("KDEPS_APPROVAL_EMAIL_LINK_URL", a.LinkURL)
+	setIfUnset("KDEPS_SMTP_HOST", a.SMTPHost)
+	setIntIfPos("KDEPS_SMTP_PORT", a.SMTPPort)
+	setIfUnset("KDEPS_SMTP_USERNAME", a.SMTPUsername)
+	setIfUnset("KDEPS_SMTP_PASSWORD", a.SMTPPassword)
 }

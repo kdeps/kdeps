@@ -399,6 +399,8 @@ Before kdeps asks you, it sends JEV the whole conversation and the pending call,
 
 JEV never refuses a call. A tool on the `ask` tier (T2) always asks you. When no one can be asked (no terminal and no approver), kdeps does not call JEV.
 
+A served workflow can also email the question, with Approve and Reject links: see [Ask by email](../workflow/resources.md#ask-by-email).
+
 `KDEPS_ASK_JUDGE_MIN_CONFIDENCE=0.8` changes the threshold. The question, the choices, and the defaults are in the `askJudge` block of `policy/permission.yaml`.
 
 To change the policy without a change to the built-in file, put the same YAML at `~/.kdeps/policy/permission.yaml`. That file replaces the built-in policy. If kdeps cannot parse a user file, it uses `default: deny`. kdeps rejects an unknown tier or mode in the file. If a listed tool has no tier, kdeps uses `danger-full-access` for it.

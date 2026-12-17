@@ -21,6 +21,8 @@ package http
 import (
 	stdhttp "net/http"
 	"strings"
+
+	"github.com/kdeps/kdeps/v3/pkg/approvalmail"
 )
 
 // SetupRoutes sets up all API routes.
@@ -29,8 +31,21 @@ func (s *Server) SetupRoutes() {
 	s.Router.GET("/health", s.HandleHealth)
 
 	s.SetupManagementRoutes()
+	s.setupApprovalEmailRoutes()
 
 	s.registerWorkflowAPIRoutes()
+}
+
+// setupApprovalEmailRoutes serves the page approval emails link to, when
+// approval email is set. The link's signature is its credential, so the
+// API auth token does not apply (/_kdeps/ is outside it).
+func (s *Server) setupApprovalEmailRoutes() {
+	if !approvalmail.Enabled() {
+		return
+	}
+	h := approvalmail.Handler().ServeHTTP
+	s.Router.GET(approvalmail.Path+"*", h)
+	s.Router.POST(approvalmail.Path+"*", h)
 }
 
 // HandleHealth handles health check requests.

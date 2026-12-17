@@ -23,9 +23,11 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
+	"github.com/kdeps/kdeps/v3/pkg/approvalmail"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	kdepstools "github.com/kdeps/kdeps/v3/pkg/tools"
 )
@@ -37,6 +39,7 @@ import (
 func init() {
 	api.SetApprovalBackend(approvalAPIBackend{})
 	executor.SetStepApprover(waitStepApproval)
+	approvalmail.SetDecider(decideFromEmail)
 	// Workflow mode has no agent registry; the agent loop replaces this with
 	// a renderer backed by the live tool catalog.
 	api.SetInstructBackend(instructAPIBackend{})
@@ -73,6 +76,27 @@ func (approvalAPIBackend) ListApprovals() []api.ApprovalView {
 		out = append(out, approvalView(token))
 	}
 	return out
+}
+
+// errNotPending is the answer to a token that no longer waits.
+var errNotPending = errors.New("it no longer waits (answered, timed out, or kdeps restarted)")
+
+// decideFromEmail answers a pending token from the approval email page.
+func decideFromEmail(tokenID string, approve bool) error {
+	reg := GlobalApprovalTokenRegistry
+	if reg.status(tokenID) != TokenPending {
+		return errNotPending
+	}
+	var ok bool
+	if approve {
+		ok = reg.Grant(tokenID, "email", "", "approved from the approval email")
+	} else {
+		ok = reg.Revoke(tokenID)
+	}
+	if !ok {
+		return errNotPending
+	}
+	return nil
 }
 
 func (approvalAPIBackend) RevokeApproval(tokenID string) bool {

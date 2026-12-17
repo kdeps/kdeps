@@ -33,6 +33,9 @@ func mergeConfig(dst *Config, src *Config) {
 	if src.Knowledge != nil {
 		dst.Knowledge = src.Knowledge
 	}
+	if src.ApprovalEmail != (ApprovalEmailConfig{}) {
+		dst.ApprovalEmail = src.ApprovalEmail
+	}
 }
 
 // setStrIfNotEmpty copies src to *dst when src is non-empty.

@@ -40,10 +40,16 @@ var (
 		"api_auth_token":     true,
 		"identity":           true,
 		"knowledge":          true,
+		"approval_email":     true,
 		"registries":         true,
 		"registry_keys":      true,
 		"require_signed":     true,
 		"agents":             true,
+	}
+
+	knownApprovalEmailKeys = map[string]bool{
+		"to": true, "from": true, "link_url": true,
+		"smtp_host": true, "smtp_port": true, "smtp_username": true, "smtp_password": true,
 	}
 
 	knownKnowledgeKeys = map[string]bool{

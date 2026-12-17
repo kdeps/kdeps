@@ -71,3 +71,14 @@ func TestWaitStepApproval_RunEnds(t *testing.T) {
 		"an unknown token reads as expired",
 	)
 }
+
+func TestDecideFromEmail(t *testing.T) {
+	err := decideStep(t, time.Minute, func(id string) {
+		require.NoError(t, decideFromEmail(id, true))
+		require.ErrorIs(t, decideFromEmail(id, false), errNotPending, "a granted token is not answered twice")
+	})
+	require.NoError(t, err)
+	err = decideStep(t, time.Minute, func(id string) { require.NoError(t, decideFromEmail(id, false)) })
+	require.ErrorIs(t, err, errStepRejected)
+	require.ErrorIs(t, decideFromEmail("no-such-token", true), errNotPending)
+}

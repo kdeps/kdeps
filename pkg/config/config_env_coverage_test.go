@@ -83,3 +83,35 @@ func TestApplyLLMEnv_KeyFallback(t *testing.T) {
 		})
 	}
 }
+
+// TestApplyApprovalEmailEnv: approval_email exports the variables
+// pkg/approvalmail reads, and an env var already set wins.
+func TestApplyApprovalEmailEnv(t *testing.T) {
+	keys := []string{
+		"KDEPS_APPROVAL_EMAIL_TO", "KDEPS_APPROVAL_EMAIL_FROM", "KDEPS_APPROVAL_EMAIL_LINK_URL",
+		"KDEPS_SMTP_HOST", "KDEPS_SMTP_PORT", "KDEPS_SMTP_USERNAME", "KDEPS_SMTP_PASSWORD",
+	}
+	for _, k := range keys {
+		t.Setenv(k, "")
+		require.NoError(t, os.Unsetenv(k))
+	}
+	t.Setenv("KDEPS_SMTP_HOST", "smtp.env.example.com")
+	applyApprovalEmailEnv(ApprovalEmailConfig{
+		To: "ops@example.com", From: "kdeps@example.com", LinkURL: "https://agent.example.com",
+		SMTPHost: "smtp.example.com", SMTPPort: 465, SMTPUsername: "u", SMTPPassword: "p",
+	})
+	assert.Equal(t, "ops@example.com", os.Getenv("KDEPS_APPROVAL_EMAIL_TO"))
+	assert.Equal(t, "kdeps@example.com", os.Getenv("KDEPS_APPROVAL_EMAIL_FROM"))
+	assert.Equal(t, "https://agent.example.com", os.Getenv("KDEPS_APPROVAL_EMAIL_LINK_URL"))
+	assert.Equal(t, "smtp.env.example.com", os.Getenv("KDEPS_SMTP_HOST"))
+	assert.Equal(t, "465", os.Getenv("KDEPS_SMTP_PORT"))
+	assert.Equal(t, "u", os.Getenv("KDEPS_SMTP_USERNAME"))
+	assert.Equal(t, "p", os.Getenv("KDEPS_SMTP_PASSWORD"))
+}
+
+// TestValidateUnknownKeys_ApprovalEmail: approval_email is known, a typo in it is not.
+func TestValidateUnknownKeys_ApprovalEmail(t *testing.T) {
+	w := validateUnknownKeys([]byte("approval_email:\n  to: a@b.c\n  smtp_hots: x\n"))
+	require.Len(t, w, 1)
+	assert.Contains(t, w[0], `"smtp_hots"`)
+}
