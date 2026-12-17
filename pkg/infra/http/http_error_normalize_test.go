@@ -100,3 +100,21 @@ func TestNormalizeToAppError_ModelFailureDebugDetails(t *testing.T) {
 	assert.Empty(t, appErr.Stack, "the handler's stack says nothing about the error")
 	assert.Equal(t, "API returned unexpected status code: 503: busy", appErr.Details["error"])
 }
+
+// A rejected or unanswered approval is its own error, not a 500, and the
+// message names the approval.
+func TestNormalizeToAppError_Approval(t *testing.T) {
+	rejected := fmt.Errorf("resource llm: %w", fmt.Errorf("approval answer: %w", domain.ErrApprovalRejected))
+	got := normalizeToAppError(rejected, false)
+	assert.Equal(t, domain.ErrCodeApprovalRejected, got.Code)
+	assert.Equal(t, 403, got.StatusCode)
+	assert.Equal(t, "approval answer: rejected", got.Message)
+
+	timedOut := fmt.Errorf("approval deploy: %w", domain.ErrApprovalTimedOut)
+	got = normalizeToAppError(timedOut, false)
+	assert.Equal(t, domain.ErrCodeApprovalTimeout, got.Code)
+	assert.Equal(t, 408, got.StatusCode)
+	assert.Equal(t, "approval deploy: timed out with no answer", got.Message)
+
+	assert.Equal(t, "rejected", approvalMessage(domain.ErrApprovalRejected))
+}

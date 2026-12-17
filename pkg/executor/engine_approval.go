@@ -128,7 +128,7 @@ func RequestApproval(
 }
 
 // ErrApprovalRejected is the error of a step whose approval was answered no.
-var ErrApprovalRejected = errors.New("rejected")
+var ErrApprovalRejected = domain.ErrApprovalRejected
 
 // errNoApprover is the error of a step with approval: when no approver is installed.
 var errNoApprover = errors.New("approval: no approval registry in this process")

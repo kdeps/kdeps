@@ -19,6 +19,7 @@
 package domain
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -115,6 +116,18 @@ const (
 	ErrCodePreflightFailed AppErrorCode = "PREFLIGHT_FAILED"
 	// ErrCodeExpressionErr indicates an expression evaluation error.
 	ErrCodeExpressionErr AppErrorCode = "EXPRESSION_ERROR"
+	// ErrCodeApprovalRejected means a person rejected a step with approval:.
+	ErrCodeApprovalRejected AppErrorCode = "APPROVAL_REJECTED"
+	// ErrCodeApprovalTimeout means nobody answered a step's approval in time.
+	ErrCodeApprovalTimeout AppErrorCode = "APPROVAL_TIMEOUT"
+)
+
+// The answers to a step's approval that end the run.
+var (
+	// ErrApprovalRejected is a no to a step's approval.
+	ErrApprovalRejected = errors.New("rejected")
+	// ErrApprovalTimedOut is a step's approval that nobody answered in time.
+	ErrApprovalTimedOut = errors.New("timed out with no answer")
 )
 
 // AppError represents an application error with context for API responses.
@@ -220,6 +233,8 @@ var appErrorHTTPStatus = map[AppErrorCode]int{ //nolint:gochecknoglobals // look
 	ErrCodeResourceFailed:      http.StatusInternalServerError,
 	ErrCodePreflightFailed:     http.StatusBadRequest,
 	ErrCodeExpressionErr:       http.StatusInternalServerError,
+	ErrCodeApprovalRejected:    http.StatusForbidden,
+	ErrCodeApprovalTimeout:     http.StatusRequestTimeout,
 }
 
 // GetHTTPStatus maps error code to HTTP status.

@@ -20,8 +20,9 @@ package agent
 
 import (
 	"context"
-	"errors"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // stepApprovalPoll is how often a waiting step reads its token.
@@ -32,8 +33,8 @@ const stepApprovalPoll = 200 * time.Millisecond
 const stepApprovalPrefix = "step:"
 
 var (
-	errStepRejected = errors.New("rejected")
-	errStepTimedOut = errors.New("timed out with no answer")
+	errStepRejected = domain.ErrApprovalRejected
+	errStepTimedOut = domain.ErrApprovalTimedOut
 )
 
 // waitStepApproval asks for an approval token for one step and waits until a
