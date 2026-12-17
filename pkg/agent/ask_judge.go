@@ -111,11 +111,10 @@ func (l *Loop) askJudgeAllows(canonical, rawArgs string) (bool, string) {
 	if err != nil {
 		return false, fmt.Sprintf("JEV: bad choices in the policy (%v); asking you", err)
 	}
-	parent := l.ctx
-	if parent == nil {
-		parent = context.Background()
+	if l.ctx == nil {
+		return false, "JEV: no run context; asking you"
 	}
-	ctx, cancel := context.WithTimeout(parent, askJudgeTimeout)
+	ctx, cancel := context.WithTimeout(l.ctx, askJudgeTimeout)
 	defer cancel()
 	out, err := askJudgeCall(ctx, map[string]any{
 		"state":        string(state),
