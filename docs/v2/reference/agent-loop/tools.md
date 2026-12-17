@@ -384,7 +384,7 @@ A tier can also name `ask` (T2 in the built-in file, unused by default): a tool 
 
 ### Ask mode with a judge
 
-`KDEPS_PERMISSION_MODE=ask` asks you before each call that can change state (T1). Reads (T0) never ask. In the chat prompt of a project (`kdeps` in its folder), the question is a `[y/N]` line. A served workflow waits, as a step with `approval:` does: `kdeps approve` lists the call, and `kdeps approve ID` or `kdeps reject ID` answers it. A tool on the `ask` tier (T2) asks the same way in every mode. To be asked less often, let TypeSafe's JEV judge each call first:
+`KDEPS_PERMISSION_MODE=ask` asks you before each call that can change state (T1). Reads (T0) never ask. In the chat prompt of a project (`kdeps` in its folder), the question is a `[y/N]` line. A served workflow waits, as a step with `approval:` does: `kdeps approve` lists the call, and `kdeps approve ID` or `kdeps reject ID` answers it. A workflow chat asks the same way, with `loop:` or with only `tools:`, and a rejected call tells the model `permission denied by user`. A tool on the `ask` tier (T2) asks the same way in every mode. To be asked less often, let TypeSafe's JEV judge each call first:
 
 ```bash
 export TYPESAFE_API_KEY=...            # or: kdeps secret set typesafe_api_key

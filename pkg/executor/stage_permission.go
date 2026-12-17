@@ -19,6 +19,7 @@
 package executor
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -80,4 +81,30 @@ func ToolPermission(tool string) error {
 		return nil
 	}
 	return toolPermission(tool)
+}
+
+// toolAsk decides a workflow chat's kdeps tool call in ask mode
+// (KDEPS_PERMISSION_MODE=ask): a judge may let it run, else ask asks a person.
+// In any other mode it is the tool check. The agent package installs it.
+//
+//nolint:gochecknoglobals // set once at startup by the agent package
+var toolAsk func(ctx context.Context, tool string, args map[string]any, conversation any,
+	ask func(name, message string) (bool, error)) error
+
+// SetToolAsk installs the ask-mode check for workflow chat tool calls.
+func SetToolAsk(check func(ctx context.Context, tool string, args map[string]any, conversation any,
+	ask func(name, message string) (bool, error)) error) {
+	toolAsk = check
+}
+
+// ToolAsk decides one workflow chat tool call: in ask mode the installed
+// check asks a person (through ask), with the call's arguments and the chat's
+// conversation for the judge; otherwise, or with no check installed, it is
+// ToolPermission's verdict.
+func ToolAsk(ctx context.Context, tool string, args map[string]any, conversation any,
+	ask func(name, message string) (bool, error)) error {
+	if toolAsk == nil {
+		return ToolPermission(tool)
+	}
+	return toolAsk(ctx, tool, args, conversation, ask)
 }

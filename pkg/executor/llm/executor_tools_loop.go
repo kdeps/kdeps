@@ -59,6 +59,7 @@ const finalAnswerInstruction = "Answer the original request now in plain text, u
 
 func (e *Executor) handleToolCalls(
 	ctx *executor.ExecutionContext,
+	conv *toolConversation,
 	cfg *domain.ChatConfig,
 	tools []domain.Tool,
 	messages []map[string]interface{},
@@ -73,7 +74,7 @@ func (e *Executor) handleToolCalls(
 	}
 	loop := &toolLoop{
 		ctx: ctx, cfg: cfg, tools: tools, rc: requestConfig, call: call,
-		guard: newCallGuard(), messages: messages,
+		guard: newCallGuard(), messages: messages, conv: conv,
 	}
 	current := response
 	for range maxIterations {
@@ -100,6 +101,7 @@ type toolLoop struct {
 	call     chatCall
 	guard    *callGuard
 	messages []map[string]interface{}
+	conv     *toolConversation
 }
 
 // toolStep handles one response of the tool loop and returns the next one.
@@ -113,6 +115,7 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 			r, err := e.finalAnswer(l.call, l.messages, l.rc)
 			return r, true, err
 		}
+		l.conv.set(l.messages)
 		msgs, err := e.runRound(l.ctx, l.messages, calls, l.tools, l.guard)
 		if err != nil {
 			return nil, true, err
