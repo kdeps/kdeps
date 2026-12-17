@@ -29,6 +29,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
@@ -173,7 +174,7 @@ func TestPackageWorkflowWithFlags_ComposeWarn_To100(t *testing.T) {
 func TestPackageNextSteps_NameRealCommands(t *testing.T) {
 	root := NewRootCmd()
 	for name, printFn := range map[string]func(string){
-		"workflow": printWorkflowPackageSuccess,
+		"workflow": func(a string) { printWorkflowPackageSuccess(a, "") },
 		"agency":   printAgencyPackageSuccess,
 	} {
 		out := captureStdout(t, func() { printFn("a-1.0.0.kdeps") })
@@ -189,6 +190,46 @@ func TestPackageNextSteps_NameRealCommands(t *testing.T) {
 			assert.NotEqual(t, root.Name(), cmd.Name(), "%s: %q is not a command", name, line)
 		}
 	}
-	out := captureStdout(t, func() { printWorkflowPackageSuccess("a-1.0.0.kdeps") })
+	out := captureStdout(t, func() { printWorkflowPackageSuccess("a-1.0.0.kdeps", "") })
 	assert.Contains(t, out, "kdeps bundle prepackage a-1.0.0.kdeps")
+}
+
+func TestWriteDockerCompose_KeepsAnEditedFile(t *testing.T) {
+	dir := t.TempDir()
+	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "shop", Version: "1.0.0"}}
+	path := filepath.Join(dir, "docker-compose.yml")
+
+	note, err := writeDockerCompose("", dir, wf)
+	require.NoError(t, err)
+	assert.Contains(t, note, "Wrote "+path)
+	first, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Contains(t, string(first), "# kdeps:sha256=")
+
+	// Unedited: written again (it may change with the workflow).
+	wf.Metadata.Version = "1.1.0"
+	_, err = writeDockerCompose("", dir, wf)
+	require.NoError(t, err)
+	second, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Contains(t, string(second), "image: shop:1.1.0")
+
+	// Edited: kept, and the note says so.
+	edited := strings.Replace(string(second), "restart: unless-stopped", "restart: always", 1)
+	require.NoError(t, os.WriteFile(path, []byte(edited), 0o600))
+	note, err = writeDockerCompose("", dir, wf)
+	require.NoError(t, err)
+	assert.Contains(t, note, "kept (edited")
+	kept, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, edited, string(kept))
+
+	// A file kdeps did not write is kept too.
+	require.NoError(t, os.WriteFile(path, []byte("services: {}\n"), 0o600))
+	note, err = writeDockerCompose("", dir, wf)
+	require.NoError(t, err)
+	assert.Contains(t, note, "kept")
+	mine, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, "services: {}\n", string(mine))
 }

@@ -328,6 +328,8 @@ services:
       retries: 3
 ```
 
+The last line, `# kdeps:sha256=...`, marks the file as written by kdeps. The next `kdeps bundle package` writes it again only while it is unchanged. Once you edit it, kdeps keeps your copy and says `docker-compose.yml: kept`. Delete the file to get a new one, for example after adding a `secret('NAME')`, which adds a `KDEPS_SECRET_<NAME>` line.
+
 Run with:
 ```bash
 kdeps bundle build myagent-1.0.0.kdeps

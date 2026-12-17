@@ -54,13 +54,16 @@ func resolvePackageOutputDir(flags *PackageFlags, defaultName string) (string, s
 }
 
 // printWorkflowPackageSuccess prints the post-package summary for workflows.
-func printWorkflowPackageSuccess(archivePath string) {
+func printWorkflowPackageSuccess(archivePath, composeNote string) {
 	fmt.Fprintln(os.Stdout, "Workflow validated")
 	fmt.Fprintln(os.Stdout, "Resources collected")
 	fmt.Fprintln(os.Stdout, "Dependencies resolved")
 	fmt.Fprintln(os.Stdout, "Package created")
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintf(os.Stdout, "Created: %s\n", archivePath)
+	if composeNote != "" {
+		fmt.Fprintln(os.Stdout, composeNote)
+	}
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintln(os.Stdout, "Next steps:")
 	fmt.Fprintf(os.Stdout, "  kdeps bundle build %s        # Docker image\n", archivePath)
@@ -105,11 +108,12 @@ func PackageWorkflowWithFlags(_ *cobra.Command, args []string, flags *PackageFla
 		return fmt.Errorf("failed to create package archive: %w", archiveErr)
 	}
 
-	if composeErr := GenerateDockerCompose(workflowDir, outputDir, pkgName, workflow); composeErr != nil {
+	composeNote, composeErr := writeDockerCompose(workflowDir, outputDir, workflow)
+	if composeErr != nil {
 		kdepslog.Warn("failed to generate docker-compose.yml", "error", composeErr)
 	}
 
-	printWorkflowPackageSuccess(archivePath)
+	printWorkflowPackageSuccess(archivePath, composeNote)
 	return nil
 }
 
