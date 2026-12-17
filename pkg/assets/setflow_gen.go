@@ -147,8 +147,8 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its tool tier names a mode, or the default applies", Here: true},
 			{Label: "the call runs or is refused"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps exec", "kdeps test"},
-		Code:   []string{"kdeps (agent loop)", "executor.(*Engine).Execute", "agent.InstallStagePermission", "agent.loadPermissionPolicy"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run", "kdeps exec"},
+		Code:   []string{"kdeps (agent loop)", "agent.PermissionSettings", "agent.loadPermissionPolicy"},
 	},
 	"presets": {
 		Mode: "both",
