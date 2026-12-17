@@ -89,7 +89,7 @@ func (e *Executor) Execute(
 	args := e.evaluateArgs(resolvedConfig, evaluator, ctx, commandStr)
 	timeout, maxOutputBytes := e.resolveExecutionLimits(resolvedConfig)
 
-	runCtx, cancel := context.WithTimeout(runParent(ctx.Ctx), timeout)
+	runCtx, cancel := context.WithTimeout(ctx.Ctx, timeout)
 	defer cancel()
 	cmd, stdout, stderr := e.buildCommand(runCtx, ctx, resolvedConfig, commandStr, args)
 	fullCommand := e.formatFullCommand(commandStr, args)
@@ -108,7 +108,7 @@ func (e *Executor) Run(parent context.Context, config *domain.ExecConfig) (inter
 
 	timeout, maxOutputBytes := e.resolveExecutionLimits(config)
 	ctx := &executor.ExecutionContext{Ctx: parent}
-	runCtx, cancel := context.WithTimeout(runParent(parent), timeout)
+	runCtx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 	cmd, stdout, stderr := e.buildCommand(runCtx, ctx, config, config.Command, config.Args)
 	fullCommand := e.formatFullCommand(config.Command, config.Args)

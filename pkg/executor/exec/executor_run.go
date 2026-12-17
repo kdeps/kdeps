@@ -94,12 +94,4 @@ func exitCode(cmd *exec.Cmd) int {
 // process is killed.
 const commandWaitDelay = 2 * time.Second
 
-// runParent is the context a command run derives its timeout from.
-func runParent(parent context.Context) context.Context {
-	if parent == nil {
-		return context.Background()
-	}
-	return parent
-}
-
 // containsExpressionSyntax checks if a string contains expression syntax.
