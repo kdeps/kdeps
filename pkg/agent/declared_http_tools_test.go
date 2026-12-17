@@ -114,7 +114,7 @@ func declaredTool(t *testing.T, name string, env map[string]string) *kdepstools.
 func TestDeclaredHTTPTools_AssetsDeclareThem(t *testing.T) {
 	for _, id := range []string{
 		"exa_search", "wolfram_alpha", "zapier_list_actions", "zapier_run_action",
-		"cohere_rerank", "voyageai_rerank", "jina_rerank", "retrieve_context",
+		"cohere_rerank", "voyageai_rerank", "jina_rerank", "retrieve_context", "jev_decide",
 	} {
 		d, ok := toolDefinitions[id]
 		require.True(t, ok, id)
@@ -244,6 +244,52 @@ func TestCohereFormatRerankers_Declared(t *testing.T) {
 			require.ErrorContains(t, err, "not valid JSON")
 		})
 	}
+}
+
+func TestJEVDecide_Declared(t *testing.T) {
+	api := newFakeAPI(t, http.StatusOK, `{"model":"jev-1.14.0","answers":{"decision":{"type":"choice",
+		"choice":"ask","confidence":0.42,"probabilities":{"approve":0.45,"ask":0.55}}},
+		"usage":{"input_tokens":120,"output_tokens":3}}`)
+	tool := declaredTool(t, "jev_decide", map[string]string{"TYPESAFE_API_KEY": "tk"})
+
+	state := `{"request":{"amount":250},"messages":[{"role":"user","text":"refund please"}]}`
+	out, err := tool.Execute(map[string]any{
+		"state":    state,
+		"question": "Can this refund run without a person?",
+		"choices":  `{"approve":"within policy","ask":null}`,
+	})
+	require.NoError(t, err)
+	assert.JSONEq(t,
+		`{"choice":"ask","confidence":0.42,"probabilities":{"approve":0.45,"ask":0.55},"model":"jev-1.14.0"}`, out)
+	req := api.last(t)
+	assert.Equal(t, http.MethodPost, req.Method)
+	assert.Equal(t, "api.typesafe.ai", req.Host)
+	assert.Equal(t, "/v1/systemone", req.Path)
+	assert.Equal(t, "Bearer tk", req.Header.Get("Authorization"))
+	assert.Empty(t, req.Header.Get("Typesafe-Danger-Zone-Long-Context"), "64k context by default")
+	assert.JSONEq(t, `{"model":"jev-latest","state":`+state+`,
+		"questions":{"decision":{"type":"choice","instructions":"Can this refund run without a person?",
+		"criteria":{"approve":"within policy","ask":null}}}}`, req.Body, "JSON state keeps its structure")
+
+	// Plain-text state, object state and choices (as a component sends them), and long context.
+	_, err = tool.Execute(map[string]any{
+		"state": "refund 250", "question": "q", "choices": map[string]any{"yes": nil}, "long_context": true,
+	})
+	require.NoError(t, err)
+	req = api.last(t)
+	assert.Equal(t, "true", req.Header.Get("Typesafe-Danger-Zone-Long-Context"))
+	assert.JSONEq(t, `{"model":"jev-latest","state":"refund 250",
+		"questions":{"decision":{"type":"choice","instructions":"q","criteria":{"yes":null}}}}`, req.Body)
+	_, err = tool.Execute(map[string]any{
+		"state": map[string]any{"a": 1.0}, "question": "q", "choices": `{"yes":null}`, "long_context": "false",
+	})
+	require.NoError(t, err)
+	req = api.last(t)
+	assert.Empty(t, req.Header.Get("Typesafe-Danger-Zone-Long-Context"), `"false" is not long context`)
+	assert.Contains(t, req.Body, `"state": {"a":1}`, "an object state is sent as is")
+
+	_, err = tool.Execute(map[string]any{"state": "s", "question": "q"})
+	require.ErrorContains(t, err, "jev_decide: choices is required")
 }
 
 func TestVoyageRerank_Declared(t *testing.T) {

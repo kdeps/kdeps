@@ -14,7 +14,8 @@
 # limitations under the License.
 # E2E: a step with approval: waits for a person. A webhook run waits with
 # state waiting; POST /_kdeps/runs/<id>/approve (with the API token) lets it
-# run, /reject fails it, and no answer in time fails it. info('ID') is the run id.
+# run, /reject fails it, and no answer in time fails it. With when: false,
+# the step runs with no wait. info('ID') is the run id.
 # The waiting run is saved: it survives a kill of kdeps, and an approve after
 # the restart runs only the steps that did not run. A changed workflow cannot
 # resume it.
@@ -66,6 +67,7 @@ flow: {requires: [prep]}
 approval:
   name: deploy-prod
   message: "Deploy {{ input('version') }}?"
+  when: "{{ input('version') != 'auto' }}"
   timeout: 8s
 apiResponse:
   success: true
@@ -185,6 +187,14 @@ if [ "$CX" = "200" ] && wait_state "$X" cancelled \
     test_passed "step approval - cancel ends a waiting run; it cannot be approved or cancelled again"
 else
     test_failed "step approval - cancel" "code=$CX $(command curl -s "$B/_kdeps/runs/$X")"
+fi
+
+# when: false runs the step with no wait.
+W=$(start_run auto)
+if wait_state "$W" "done" && [ "$(field "$W" 'd["result"]["deployed"]')" = "auto" ]; then
+    test_passed "step approval - when: false runs the step with no wait"
+else
+    test_failed "step approval - when: false" "$(command curl -s "$B/_kdeps/runs/$W") $(tail -10 "$SA_DIR/run.log")"
 fi
 
 # A workflow that changed while the run waited cannot resume it: the saved

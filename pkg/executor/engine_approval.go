@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
@@ -144,6 +145,14 @@ func (e *Engine) awaitApproval(workflow *domain.Workflow, resource *domain.Resou
 		defaults, _ := kdepsconfig.GetDefaults()
 		timeout = defaults.Approval.TimeoutDuration()
 	}
+	ask, err := e.approvalNeeded(a.When, ctx)
+	if err != nil {
+		return fmt.Errorf("approval %s: when: %w", a.Name, err)
+	}
+	if !ask {
+		e.logger.Info("No approval needed: when: is false", "actionID", resource.ActionID, "approval", a.Name)
+		return nil
+	}
 	message := e.approvalMessage(a.Message, ctx)
 	if r, ok := resumeFrom(ctx.Ctx); ok && r.approved == resource.ActionID {
 		return nil // the saved run was approved
@@ -160,6 +169,23 @@ func (e *Engine) awaitApproval(workflow *domain.Workflow, resource *domain.Resou
 		return fmt.Errorf("approval %s: %w", a.Name, err)
 	}
 	return nil
+}
+
+// approvalNeeded evaluates when:. Empty is true: the step always asks. An
+// expression that does not evaluate is an error, so a typo cannot let a step
+// run without the person it was meant to ask.
+func (e *Engine) approvalNeeded(when string, ctx *ExecutionContext) (bool, error) {
+	cond := strings.TrimSpace(when)
+	if cond == "" {
+		return true, nil
+	}
+	if strings.HasPrefix(cond, "{{") && strings.HasSuffix(cond, "}}") {
+		cond = strings.TrimSpace(cond[2 : len(cond)-2])
+	}
+	if e.evaluator == nil {
+		e.evaluator = expression.NewEvaluator(ctx.API)
+	}
+	return e.evaluator.EvaluateCondition(cond, e.buildEvaluationEnvironment(ctx))
 }
 
 // approvalMessage evaluates the message expression; a message that does not

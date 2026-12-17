@@ -103,6 +103,7 @@ items:
   "tools/approval_list": guardrails
   "tools/approval_request": guardrails
   "tools/approval_revoke": guardrails
+  "tools/jev_decide": guardrails
   "harness/judge-roster-system": evals
   "harness/judge-system": evals
   "tools/judge_verdict": evals

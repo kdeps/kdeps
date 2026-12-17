@@ -178,3 +178,14 @@ func TestDeclaredHTTPTool_OAuth2RefreshesAfter401(t *testing.T) {
 	bad := &HTTPToolSpec{Method: "GET", URL: "http://x", OAuth2: &HTTPToolOAuth2{TokenURL: "http://t"}}
 	require.ErrorContains(t, bad.Validate(), "oauth2 needs tokenUrl and clientId")
 }
+
+func TestDeclaredToolFuncs_JSONValue(t *testing.T) {
+	f, ok := declaredToolFuncs["jsonValue"].(func(any) any)
+	require.True(t, ok)
+	assert.Equal(t, map[string]any{"a": 1.0}, f(`{"a":1}`), "JSON text is parsed")
+	assert.Equal(t, []any{"x"}, f(`["x"]`))
+	assert.Equal(t, "refund 250", f("refund 250"), "plain text stays text")
+	obj := map[string]any{"b": true}
+	assert.Equal(t, obj, f(obj), "a non-string is returned as is")
+	assert.Nil(t, f(nil))
+}

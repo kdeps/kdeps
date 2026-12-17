@@ -27,12 +27,16 @@ import (
 // StepApprovalConfig makes a step wait for a person before it runs. The wait
 // is an approval token: approval_grant (or POST /_kdeps/runs/<id>/approve)
 // lets the step run; approval_revoke (or /reject) fails the run, and so does
-// no answer within Timeout.
+// no answer within Timeout. With When, the step asks only when When is true.
 type StepApprovalConfig struct {
 	// Name names the approval for the approver ("deploy-prod").
 	Name string `yaml:"name" json:"name"`
 	// Message tells the approver what the step does. Expressions are allowed.
 	Message string `yaml:"message,omitempty" json:"message,omitempty"`
+	// When is a condition: the step asks for approval only when it is true,
+	// and runs with no wait when it is false. Empty always asks. An earlier
+	// step's output (a JEV decision, a score) usually decides it.
+	When string `yaml:"when,omitempty" json:"when,omitempty"`
 	// Timeout is how long the step waits (a Go duration). Default:
 	// approval.timeout in the executor defaults.
 	Timeout string `yaml:"timeout,omitempty" json:"timeout,omitempty"`

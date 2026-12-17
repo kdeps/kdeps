@@ -1,0 +1,49 @@
+version: 1.0.0
+description: >-
+  Make one typed decision with TypeSafe's JEV model: give it the whole context (the request, earlier step outputs, the
+  conversation, the action about to run) and a question with fixed choices, and get back the chosen label, the
+  probability of every choice and a confidence from 0 to 1. JEV writes no text, so it cannot invent an answer outside
+  the choices. Use it to route, triage, or decide whether a person must approve a step. Requires TYPESAFE_API_KEY.
+parameters:
+  state:
+    type: string
+    description: >-
+      Everything JEV should judge from. JSON keeps its structure (put a conversation in a list of messages); plain text
+      is sent as text. Up to 64k tokens, or 262k with long_context.
+    required: true
+  question:
+    type: string
+    description: The decision to make, e.g. "Can this refund run without a person?"
+    required: true
+  choices:
+    type: string
+    description: >-
+      JSON object of choice label to what it means, e.g. {"approve": "within policy, safe to run", "ask": "unclear or
+      risky: a person decides"}. A description may be null when the label says it all. Up to 255 choices.
+    required: true
+  model:
+    type: string
+    description: 'JEV model (default: jev-latest)'
+    default: jev-latest
+  long_context:
+    type: boolean
+    description: 'true raises the context limit from 64k to 262k tokens (default: false)'
+    default: false
+http:
+  env:
+    API_KEY: [TYPESAFE_API_KEY, "secret:typesafe_api_key"]
+  method: POST
+  # The host is fixed.
+  url: https://api.typesafe.ai/v1/systemone
+  timeout: 30s
+  headers:
+    Content-Type: application/json
+    Authorization: "Bearer {{.env.API_KEY}}"
+    TypeSafe-Danger-Zone-Long-Context: '{{if eq (print .args.long_context) "true"}}true{{end}}'
+  body: >-
+    {"model": {{json .args.model}}, "state": {{json (jsonValue .args.state)}},
+    "questions": {"decision": {"type": "choice", "instructions": {{json .args.question}},
+    "criteria": {{json (jsonValue .args.choices)}}}}}
+  result: |-
+    {{- $a := .response.answers.decision -}}
+    {"choice": {{json $a.choice}}, "confidence": {{json $a.confidence}}, "probabilities": {{json $a.probabilities}}, "model": {{json .response.model}}}

@@ -516,6 +516,43 @@ func TestApproval_StepWaitsForTheApprover(t *testing.T) {
 	require.ErrorContains(t, err, "no approval registry")
 }
 
+// TestApproval_WhenAsksOnlyWhenTrue verifies approval.when: a false
+// condition runs the step with no wait and no approval.waiting event, a true
+// one asks the approver, and a condition that does not evaluate fails the
+// step instead of running it unasked.
+func TestApproval_WhenAsksOnlyWhenTrue(t *testing.T) {
+	eng, _ := newEventEngine(t)
+	asked := 0
+	executor.SetStepApprover(func(context.Context, string, string, time.Duration, func(string)) error {
+		asked++
+		return nil
+	})
+	t.Cleanup(func() { executor.SetStepApprover(nil) })
+
+	wf := singleLLMWorkflow()
+	wf.Resources[0].Approval = &domain.StepApprovalConfig{Name: "refund", When: "{{ 1 > 2 }}"}
+	run := events.NewChanEmitter(16)
+	_, err := eng.Execute(
+		wf,
+		&executor.RequestContext{Ctx: events.WithRunEmitter(t.Context(), run), Method: "POST", Path: "/"},
+	)
+	require.NoError(t, err)
+	assert.Zero(t, asked, "a false when: does not ask")
+	evts := collectEvents(run)
+	assert.Empty(t, findEvents(evts, events.EventApprovalWaiting))
+	assert.Len(t, findEvents(evts, events.EventResourceCompleted), 1, "the step ran")
+
+	wf.Resources[0].Approval.When = "2 > 1"
+	_, err = eng.Execute(wf, nil)
+	require.NoError(t, err)
+	assert.Equal(t, 1, asked, "a true when: asks")
+
+	wf.Resources[0].Approval.When = "{{ nosuchfunc( }}"
+	_, err = eng.Execute(wf, nil)
+	require.ErrorContains(t, err, "approval refund: when:")
+	assert.Equal(t, 1, asked, "a broken when: neither asks nor runs the step")
+}
+
 // TestApproval_SuspendAndResume verifies that with WithSuspend a step with
 // approval: ends the run with a SuspendedError holding the finished outputs,
 // and that WithResume skips the finished steps and the approved wait.
