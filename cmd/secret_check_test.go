@@ -60,7 +60,8 @@ func TestCheckWorkflowSecrets(t *testing.T) {
 	secretEnv(t)
 	project := func(ref string) string {
 		dir := t.TempDir()
-		require.NoError(t, secrets.Write(filepath.Join(dir, secrets.FileName), "pw", map[string]string{"MY_TOKEN": "t"}))
+		vault := filepath.Join(dir, secrets.FileName)
+		require.NoError(t, secrets.Write(vault, "pw", map[string]string{"MY_TOKEN": "t"}))
 		wf := filepath.Join(dir, "workflow.yaml")
 		require.NoError(t, os.WriteFile(wf, []byte(`x: "{{ secret('`+ref+`') }}"`), 0o600))
 		return wf
