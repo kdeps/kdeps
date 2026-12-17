@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # E2E: kdeps secret keeps secrets in an age vault; a workflow reads them
-# with secret('NAME'), the project vault before ~/.kdeps/secrets.age.
+# with secret('NAME'): the project vault, then secrets: in
+# ~/.kdeps/config.yaml, then ~/.kdeps/secrets.age.
 
 set -uo pipefail
 
@@ -82,6 +83,33 @@ else
     test_failed "secret() locked vault" "$OUT"
 fi
 
+# secrets: in config.yaml (here the file KDEPS_CONFIG_PATH names) answer
+# secret('NAME') with no vault password; a locked machine vault is passed over.
+SEC_PROJ2="$SEC_DIR/proj2"
+mkdir -p "$SEC_PROJ2/resources"
+sed 's/secret-e2e/secret-cfg-e2e/' "$SEC_PROJ/workflow.yaml" > "$SEC_PROJ2/workflow.yaml"
+cat > "$SEC_PROJ2/resources/response.yaml" <<'YAML'
+actionId: response
+name: Response
+apiResponse:
+  success: true
+  response:
+    shared: "{{ secret('shared') }}"
+    cfg: "{{ secret('cfg_key') }}"
+YAML
+cat > "$SEC_DIR/config.yaml" <<'YAML'
+secrets:
+  shared: from-config
+  cfg_key: ${SEC_CFG_ENV}
+YAML
+OUT=$(cd "$SEC_PROJ2" && HOME="$SEC_HOME" USERPROFILE="$(to_native_path "$SEC_HOME")" \
+    KDEPS_CONFIG_PATH="$(to_native_path "$SEC_DIR/config.yaml")" KDEPS_VAULT_PASSWORD="" SEC_CFG_ENV="cfg-from-env" "$KDEPS_BIN" run workflow.yaml </dev/null 2>&1)
+if output_grep '"shared": "from-config"' "$OUT" && output_grep '"cfg": "cfg-from-env"' "$OUT"; then
+    test_passed "secret() reads secrets: in ~/.kdeps/config.yaml with no vault password"
+else
+    test_failed "secret() from config.yaml" "$OUT"
+fi
+
 # A misspelled name is found before anything runs, with a did-you-mean:
 # kdeps validate and kdeps run both fail on it. With no password, validate
 # warns that it could not check the names, and run stops before it starts.
@@ -89,9 +117,9 @@ cp "$SEC_PROJ/resources/response.yaml" "$SEC_DIR/response.good"
 sed "s/secret('db.pass')/secret('db.pas')/" "$SEC_DIR/response.good" > "$SEC_PROJ/resources/response.yaml"
 OUT=$(sec validate workflow.yaml 2>&1)
 OUT2=$(sec run workflow.yaml </dev/null 2>&1)
-if output_grep_fixed "no vault holds secret('db.pas'); did you mean \"db.pass\"?" "$OUT" \
+if output_grep_fixed "nothing holds secret('db.pas'); did you mean \"db.pass\"?" "$OUT" \
     && output_grep_fixed "kdeps secret set db.pas" "$OUT" \
-    && output_grep_fixed "no vault holds secret('db.pas')" "$OUT2" && ! output_grep_fixed '"shared":' "$OUT2"; then
+    && output_grep_fixed "nothing holds secret('db.pas')" "$OUT2" && ! output_grep_fixed '"shared":' "$OUT2"; then
     test_passed "secret() with a misspelled name fails validate and run, with a did-you-mean"
 else
     test_failed "secret() misspelled name" "$OUT $OUT2"

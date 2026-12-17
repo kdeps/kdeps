@@ -245,7 +245,7 @@ A variable that is already set wins: the shell for `kdeps run`, `docker run -e L
 
 ### In `~/.kdeps/config.yaml`
 
-kdeps expands `${NAME}` from the environment and `${secret:NAME}` from `~/.kdeps/secrets.age` when it reads the file. `${NAME:-default}` is not supported here. See [Secrets](/reference/workflow/secrets).
+kdeps expands `${NAME}` from the environment and `${secret:NAME}` from `~/.kdeps/secrets.age` when it reads the file. `${NAME:-default}` is not supported here. A top-level `secrets:` map holds values for `secret('NAME')` that need no vault password; `secret('NAME')` looks in the project vault, then this map, then `~/.kdeps/secrets.age`. See [Secrets](/reference/workflow/secrets#where-secret-name-looks).
 
 ```yaml
 # ~/.kdeps/config.yaml

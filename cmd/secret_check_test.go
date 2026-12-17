@@ -73,7 +73,7 @@ func TestCheckWorkflowSecrets(t *testing.T) {
 
 	_, err = checkWorkflowSecrets(project("MY_TOKN"), false)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "no vault holds secret('MY_TOKN')")
+	assert.Contains(t, err.Error(), "nothing holds secret('MY_TOKN')")
 	assert.Contains(t, err.Error(), `"MY_TOKEN"`)
 	assert.Contains(t, err.Error(), "kdeps secret set MY_TOKN")
 
