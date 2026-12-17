@@ -315,6 +315,14 @@ func TestShouldSkipFile(t *testing.T) {
 		{"dot directory", ".git", true, true},
 		{"hidden file", ".env", false, true},
 		{"normal directory", "resources", true, false},
+		{"older package", "shop-1.0.0.kdeps", false, true},
+		{"agency package", "team-1.0.0.kagency", false, true},
+		{"component package", "ocr-1.0.0.komponent", false, true},
+		{"prepackaged linux binary", "shop-1.0.0-linux-amd64", false, true},
+		{"prepackaged mac binary", "shop-1.0.0-darwin-arm64", false, true},
+		{"prepackaged windows binary", "shop-1.0.0-windows-amd64.exe", false, true},
+		{"a folder named like a target stays", "build-linux-amd64", true, false},
+		{"a script that only mentions linux stays", "setup-linux.sh", false, false},
 	}
 
 	for _, tt := range tests {
@@ -637,6 +645,9 @@ func TestCreatePackageArchive_DotSource(t *testing.T) {
 	require.NoError(t, os.Mkdir(filepath.Join(src, "resources"), 0o750))
 	require.NoError(t, os.WriteFile(filepath.Join(src, "resources", "llm.yaml"), []byte("actionId: llm\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(src, ".env"), []byte("SECRET=1\n"), 0o600))
+	// What an earlier kdeps bundle package and prepackage left in the folder.
+	require.NoError(t, os.WriteFile(filepath.Join(src, "a-0.9.0.kdeps"), []byte("old"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(src, "a-0.9.0-linux-amd64"), []byte("bin"), 0o600))
 	t.Chdir(src)
 	archive := "a.kdeps" // written inside the folder being archived
 	require.NoError(t, cmd.CreatePackageArchive(".", archive, nil))
@@ -660,4 +671,6 @@ func TestCreatePackageArchive_DotSource(t *testing.T) {
 	assert.Contains(t, names, "resources/llm.yaml")
 	assert.NotContains(t, names, ".env", "hidden files stay out")
 	assert.NotContains(t, names, "a.kdeps", "the archive does not contain itself")
+	assert.NotContains(t, names, "a-0.9.0.kdeps", "an older package stays out")
+	assert.NotContains(t, names, "a-0.9.0-linux-amd64", "a prepackaged binary stays out")
 }

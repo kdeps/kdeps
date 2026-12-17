@@ -146,10 +146,35 @@ func CreateArchiveWalkFunc(
 	}
 }
 
-// ShouldSkipFile determines if a file should be skipped.
+// ShouldSkipFile determines if a file should be skipped: hidden entries,
+// and what kdeps bundle writes into the project folder (packages and
+// prepackaged binaries), so a second package does not carry the first.
 func ShouldSkipFile(info os.FileInfo) bool {
 	kdeps_debug.Log("enter: ShouldSkipFile")
-	return strings.HasPrefix(info.Name(), ".")
+	if strings.HasPrefix(info.Name(), ".") {
+		return true
+	}
+	return !info.IsDir() && IsBundleOutput(info.Name())
+}
+
+// IsBundleOutput reports whether name is a file kdeps bundle writes: a
+// .kdeps, .kagency or .komponent package, or a prepackaged binary
+// (NAME-VERSION-os-arch, .exe on Windows).
+func IsBundleOutput(name string) bool {
+	switch filepath.Ext(name) {
+	case ".kdeps", ".kagency", ".komponent":
+		return true
+	}
+	for _, t := range allArchTargets {
+		suffix := "-" + t.GOOS + "-" + t.GOARCH
+		if t.GOOS == goosWindows {
+			suffix += ".exe"
+		}
+		if strings.HasSuffix(name, suffix) {
+			return true
+		}
+	}
+	return false
 }
 
 // AddFileToArchive adds a file to the tar archive.
