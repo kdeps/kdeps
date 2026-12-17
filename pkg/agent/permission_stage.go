@@ -21,6 +21,7 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"time"
@@ -101,11 +102,11 @@ func toolAskGate(ctx context.Context, tool string, args map[string]any, conversa
 		return toolGate(tool)
 	}
 	required := requiredPermission(tool)
-	switch required {
-	case PermissionReadOnly:
+	if required == PermissionReadOnly {
 		recordPermissionDecision(tool, required, PermissionAsk, "", false)
 		return nil
-	case PermissionToken:
+	}
+	if required == PermissionToken {
 		return toolGate(tool)
 	}
 	if tok := GlobalApprovalTokenRegistry.FindMatchingGranted(tool, "", time.Now()); tok != nil {
@@ -136,7 +137,7 @@ func toolAskGate(ctx context.Context, tool string, args map[string]any, conversa
 	}
 	if !ok {
 		recordPermissionDecision(tool, required, PermissionAsk, "permission denied by user", true)
-		return fmt.Errorf("permission denied by user")
+		return errors.New("permission denied by user")
 	}
 	recordPermissionDecision(tool, required, PermissionAsk, "approved by user", false)
 	return nil
