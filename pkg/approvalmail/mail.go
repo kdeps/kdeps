@@ -126,8 +126,7 @@ func Compose(s Settings, n Notice) []byte {
 		name = n.TokenID
 	}
 	workflow := oneLine(serverWorkflow())
-	host, _ := hostname()
-	host = oneLine(host)
+	host := oneLine(s.Machine)
 	var body strings.Builder
 	body.WriteString("kdeps waits for your approval.\n\n")
 	if workflow != "" {

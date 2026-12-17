@@ -19,6 +19,7 @@
 package approvalmail
 
 import (
+	"os"
 	"testing"
 	"time"
 
@@ -73,10 +74,7 @@ func TestLinkWarning(t *testing.T) {
 
 func TestCompose_NamesWorkflowAndMachine(t *testing.T) {
 	withServer(t, "deploy\r\nBcc: x@y.z", 16395)
-	old := hostname
-	hostname = func() (string, error) { return "build-01", nil }
-	t.Cleanup(func() { hostname = old })
-	head, body := decodeBody(t, Compose(Settings{To: []string{"a@b.c"}, From: "k@b.c"},
+	head, body := decodeBody(t, Compose(Settings{To: []string{"a@b.c"}, From: "k@b.c", Machine: "build-01"},
 		Notice{TokenID: "apt-1", Name: "write_file", Asked: time.Now()}))
 	assert.Contains(t, head, "Subject: kdeps deploy Bcc: x@y.z: approve write_file?")
 	assert.NotContains(t, head, "\r\nBcc:")
@@ -91,4 +89,13 @@ func TestCompose_NoWorkflowKeepsSubject(t *testing.T) {
 		Notice{TokenID: "apt-1", Name: "x", Asked: time.Now()}))
 	assert.Contains(t, head, "Subject: kdeps: approve x?")
 	assert.NotContains(t, body, "Workflow:")
+}
+
+func TestLoad_NamesThisMachine(t *testing.T) {
+	t.Setenv(EnvHost, "smtp.example.com")
+	t.Setenv(EnvTo, "a@b.c")
+	host, _ := os.Hostname()
+	s, ok := Load()
+	assert.True(t, ok)
+	assert.Equal(t, host, s.Machine)
 }
