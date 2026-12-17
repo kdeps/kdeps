@@ -20,8 +20,25 @@
 
 package exec
 
-import "os/exec"
+import (
+	"errors"
+	"os"
+	"os/exec"
+	"strconv"
+)
 
-// killGroupOnCancel keeps the default cancel on Windows, which kills the
-// process itself.
-func killGroupOnCancel(_ *exec.Cmd) {}
+// killGroupOnCancel kills the whole process tree when the command's context
+// ends. Killing only the shell would leave a child such as `sleep` running
+// and holding the output pipes open until WaitDelay.
+func killGroupOnCancel(cmd *exec.Cmd) {
+	cmd.Cancel = func() error {
+		pid := strconv.Itoa(cmd.Process.Pid)
+		//nolint:noctx // runs after the command's context ended, so there is no live context to pass
+		if err := exec.Command("taskkill", "/T", "/F", "/PID", pid).Run(); err != nil {
+			if killErr := cmd.Process.Kill(); killErr != nil && !errors.Is(killErr, os.ErrProcessDone) {
+				return killErr
+			}
+		}
+		return nil
+	}
+}
