@@ -348,7 +348,7 @@ Keep API keys and passwords in an encrypted vault (age, scrypt password). Detail
 
 ```bash
 kdeps secret set NAME        # value from a hidden prompt, or from stdin
-kdeps secret list            # names only
+kdeps secret list            # names only: the vault, secrets: in config.yaml, and the lookup order
 kdeps secret rm NAME
 kdeps secret edit            # decrypt into your editor, encrypt again on exit
 ```

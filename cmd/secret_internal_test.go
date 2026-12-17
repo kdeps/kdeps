@@ -291,3 +291,25 @@ func TestSecretCmd_StdinAndTempErrors(t *testing.T) {
 	_, err := runSecret(t, "", "edit")
 	require.ErrorContains(t, err, "temporary file")
 }
+
+func TestSecretCmd_ListShowsConfigSecretsAndOrder(t *testing.T) {
+	global := secretEnv(t)
+	cfg := filepath.Join(t.TempDir(), "config.yaml")
+	t.Setenv(secrets.EnvConfigPath, cfg)
+	require.NoError(t, os.WriteFile(cfg, []byte("secrets:\n  typesafe_api_key: tsk_x\n  telegram_token: t\n"), 0o600))
+	require.NoError(t, os.WriteFile("workflow.yaml", []byte("kind: Workflow\n"), 0o600))
+
+	out, err := runSecret(t, "", "list")
+	require.NoError(t, err)
+	assert.Contains(t, out, "No vault at secrets.age")
+	assert.Contains(t, out, cfg+" (secrets:, plain text):\n  telegram_token\n  typesafe_api_key\n")
+	assert.NotContains(t, out, "tsk_x", "never the values")
+	assert.Contains(t, out, "secret('NAME') takes the first of: secrets.age, "+cfg+", "+global)
+	assert.Contains(t, out, "kdeps secret list --global")
+
+	out, err = runSecret(t, "", "list", "--global")
+	require.NoError(t, err)
+	assert.Contains(t, out, "No vault at "+global)
+	assert.Contains(t, out, "typesafe_api_key")
+	assert.NotContains(t, out, "kdeps secret list --global")
+}

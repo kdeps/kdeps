@@ -64,6 +64,8 @@ kdeps secret set --global db.pass      # always ~/.kdeps/secrets.age
 
 A command works on `./secrets.age` when the current folder holds `workflow.yaml` or `agency.yaml`, and on `~/.kdeps/secrets.age` otherwise. A name uses letters, digits, `_`, `.` and `-`. The first `set` or `edit` on a new vault asks for the password two times.
 
+`kdeps secret list` shows the names in the vault, then the names under `secrets:` in `config.yaml`, then the order `secret('NAME')` reads the places in. It never shows a value. In a project folder, `kdeps secret list --global` lists `~/.kdeps/secrets.age`.
+
 `kdeps secret edit` writes the decrypted map to a temporary file (mode `0600`), opens it in `$KDEPS_EDITOR`, `$VISUAL`, `$EDITOR`, then `vi`, and removes the file after the edit.
 
 ## Password
