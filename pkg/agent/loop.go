@@ -47,6 +47,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/kdeps/kdeps/v3/pkg/failbrief"
+
 	"golang.org/x/term"
 
 	"github.com/spf13/afero"
@@ -2425,6 +2427,10 @@ func (l *Loop) buildToolResultMessage(
 ) string {
 	recordContextSegment("tool: "+tc.Name, result)
 	switch {
+	case isToolErrorResult(result) && failbrief.IsRefused(result):
+		// A person said no: the model must not retry or work around it.
+		l.lastWorkFailure = &toolFailure{tool: tc.Name, msg: shortToolError(result)}
+		return capToolResult(result) + "\n\n[TOOL REFUSED] " + tc.Name + " did not run. " + failbrief.Refused
 	case isToolErrorResult(result) && !isConvergenceBlocked(result):
 		l.lastWorkFailure = &toolFailure{tool: tc.Name, msg: shortToolError(result)}
 		return capToolResult(result) + "\n\n[TOOL FAILED] " + tc.Name +
@@ -2628,11 +2634,11 @@ func (l *Loop) resolveAskPermission(canonical, rawArgs string) (string, bool, bo
 		GlobalApprovalTokenRegistry.Grant(t.TokenID, "user", "", "interactive allow-always")
 		return "", false, true
 	case approveDeny:
-		return "permission denied by user", true, true
+		return failbrief.RefusedMessage, true, true
 	}
 	// Unreachable: promptToolApproval only yields the three decisions above.
 	// Fail closed if that ever changes.
-	return "permission denied by user", true, true
+	return failbrief.RefusedMessage, true, true
 }
 
 // dispatchStreamToolCall executes a tool call from the streaming path,

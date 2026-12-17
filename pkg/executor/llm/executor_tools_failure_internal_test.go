@@ -20,6 +20,7 @@ package llm
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -53,6 +54,16 @@ func TestCallGuardFailed(t *testing.T) {
 
 	var none *callGuard
 	assert.NotContains(t, none.failed("x", `{}`, "c4", boom), fieldBrief)
+}
+
+func TestCallGuardFailed_Refused(t *testing.T) {
+	t.Cleanup(func() { failbrief.Configure(failbrief.Settings{}) })
+	dir := t.TempDir()
+	args := `{"file_path": "` + filepath.ToSlash(filepath.Join(dir, "x.txt")) + `"}`
+	g := newCallGuard()
+	got := g.failed("write_file", args, "c1", fmt.Errorf("tool execute failed: %w", failbrief.ErrRefused))
+	assert.Equal(t, failbrief.Refused, got[fieldBrief], "a person said no: no retry hint, no folder listing")
+	assert.NotContains(t, got[fieldBrief], "call again")
 }
 
 func TestFormatToolResultContent_Brief(t *testing.T) {

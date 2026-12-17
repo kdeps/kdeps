@@ -100,3 +100,10 @@ func TestSettings(t *testing.T) {
 		FileContext(fs, "read_file", map[string]any{"path": "/w/c"}))
 	assert.Equal(t, "Current content of f, lines 1-3 of 3:\n1\taaaa\n...", fileExcerpt("f", "aaaa\nb\nc\n", 1))
 }
+
+func TestRefused(t *testing.T) {
+	assert.Equal(t, RefusedMessage, ErrRefused.Error())
+	assert.True(t, IsRefused("Error: tool execute failed: permission denied by user"))
+	assert.False(t, IsRefused("Error: permission denied: tool needs workspace-write"))
+	assert.NotContains(t, Refused, "call again")
+}

@@ -127,3 +127,35 @@ if echo "$CFG_OUT" | grep -qF 'Tool permissions: read-only'; then
 else
     test_failed "Workflow chat tool permission - config.yaml defaults.permission_mode sets the mode" "$CFG_OUT"
 fi
+
+# Ask mode: a person rejects the call (kdeps reject). The model is told not to
+# retry it or work around it, and the file is not written.
+KDEPS_PERMISSION_MODE=ask KDEPS_ASK_JUDGE= "$KDEPS_BIN" run "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
+KDEPS_PID=$!
+if ! wait_for_kdeps_port "$PORT" 20 "" "$LOG_FILE"; then
+    fail_server_startup "Workflow chat tool permission: ask-mode server failed to start" "$LOG_FILE"
+    return 1 2>/dev/null || exit 1
+fi
+ASK_OUT=$(mktemp)
+curl -s --max-time 60 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" > "$ASK_OUT" 2>&1 &
+CURL_PID=$!
+REJECTED=""
+for _ in $(seq 1 40); do
+    ID=$("$KDEPS_BIN" approve 2>/dev/null | awk '/^  apt-/ {print $1; exit}')
+    if [ -n "$ID" ]; then
+        "$KDEPS_BIN" reject "$ID" > /dev/null 2>&1 && REJECTED=yes
+        break
+    fi
+    sleep 0.5
+done
+wait "$CURL_PID" 2>/dev/null
+RESP=$(cat "$ASK_OUT")
+rm -f "$ASK_OUT"
+kill "$KDEPS_PID" 2>/dev/null
+wait "$KDEPS_PID" 2>/dev/null
+if [ -n "$REJECTED" ] && echo "$RESP" | grep -qF 'A person refused this call' \
+    && ! echo "$RESP" | grep -qF 'call again now' && [ ! -e "$TARGET" ]; then
+    test_passed "Workflow chat tool permission - a rejected call tells the model not to retry it"
+else
+    test_failed "Workflow chat tool permission - a rejected call tells the model not to retry it" "rejected=$REJECTED resp=$RESP"
+fi
