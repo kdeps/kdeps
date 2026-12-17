@@ -48,6 +48,7 @@ resources:
 | `interface.inputs[].required` | bool | no | Whether input is required (default: false) |
 | `interface.inputs[].description` | string | no | Human-readable description |
 | `interface.inputs[].default` | any | no | Value used when the caller omits the input; a declared default satisfies `required: true` |
+| `interface.requireOneOf` | `[][]string` | no | Groups of inputs. A call must set one input of each group, for example `- [script, scriptFile]`. `kdeps add` writes the first input of the group |
 | `resources` | array | no | Inline resource definitions (same as workflow resources) |
 
 ## Dependency lifecycle: `setup` and `teardown`
@@ -126,6 +127,7 @@ When a resource calls a component, kdeps validates `with:` against the interface
 | Condition | Behaviour |
 |---|---|
 | Required input omitted, no default | Error - validation fails |
+| No input of a `requireOneOf` group set (an empty string is not set) | Error - validation fails and names the group |
 | Input omitted, default declared | The declared default is applied |
 | Unknown key in `with:` | Warning logged; key is ignored |
 | Scalar declared `integer`, `number` or `boolean` | Converted to that type before the component runs |

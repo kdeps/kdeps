@@ -491,3 +491,9 @@ func TestIsInRawBlock_OutsideRange(t *testing.T) {
 	assert.False(t, isInRawBlock([][]int{{0, 10}}, 12, 20))
 	assert.True(t, isInRawBlock([][]int{{0, 30}}, 5, 10))
 }
+
+func TestEndWithNewline(t *testing.T) {
+	assert.Equal(t, "", endWithNewline(""))
+	assert.Equal(t, "a: 1\n", endWithNewline("a: 1"))
+	assert.Equal(t, "a: 1\n", endWithNewline("a: 1\n"))
+}

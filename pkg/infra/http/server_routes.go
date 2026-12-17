@@ -53,6 +53,11 @@ func (s *Server) HandleRequest(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		return
 	}
 
+	if appErr := invalidJSONBodyError(r); appErr != nil {
+		s.respondWithRequestError(w, r, appErr)
+		return
+	}
+
 	reqCtx := s.ParseRequest(r, uploadedFiles)
 	applyInboundSessionID(r, reqCtx)
 

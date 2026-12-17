@@ -100,6 +100,9 @@ type ComponentMetadata struct {
 // ComponentInterface declares the named inputs that the parent workflow must supply.
 type ComponentInterface struct {
 	Inputs []ComponentInput `yaml:"inputs,omitempty"`
+	// RequireOneOf lists groups of inputs where a call must set at least one
+	// of each group, such as [script, scriptFile].
+	RequireOneOf [][]string `yaml:"requireOneOf,omitempty"`
 	// Output is the component's result, evaluated after its resources run
 	// (strings are expressions; maps and lists are walked). Nil keeps the
 	// last resource's output.

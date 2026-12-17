@@ -39,11 +39,6 @@ func respondBadGateway(w stdhttp.ResponseWriter, message string) {
 	respondPlainHTTPError(w, message, stdhttp.StatusBadGateway)
 }
 
-func respondMethodNotAllowed(w stdhttp.ResponseWriter, allowed []string) {
-	setAllowHeader(w, allowed)
-	respondPlainHTTPError(w, methodNotAllowedMessage, stdhttp.StatusMethodNotAllowed)
-}
-
 func writePreflightOK(w stdhttp.ResponseWriter) {
 	writeStatusOK(w)
 }

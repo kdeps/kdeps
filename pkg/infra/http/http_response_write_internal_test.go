@@ -36,12 +36,30 @@ func TestRespondBadGateway(t *testing.T) {
 	assert.Equal(t, stdhttp.StatusBadGateway, w.Code)
 }
 
-func TestRespondMethodNotAllowed(t *testing.T) {
+func TestRespondRouterMethodNotAllowed(t *testing.T) {
 	t.Parallel()
 	w := httptest.NewRecorder()
-	respondMethodNotAllowed(w, []string{stdhttp.MethodGet, stdhttp.MethodPost})
+	req := httptest.NewRequest(stdhttp.MethodDelete, "/api/v1/chat", nil)
+	respondRouterMethodNotAllowed(w, req, []string{stdhttp.MethodPost, stdhttp.MethodGet})
 	assert.Equal(t, stdhttp.StatusMethodNotAllowed, w.Code)
-	assert.Contains(t, w.Header().Get("Allow"), "GET")
+	assert.Equal(t, "GET, POST", w.Header().Get("Allow"))
+	assert.Contains(t, w.Header().Get("Content-Type"), "application/json")
+	assert.Contains(t, w.Body.String(), `"code":"METHOD_NOT_ALLOWED"`)
+	assert.Contains(t, w.Body.String(), "/api/v1/chat takes GET, POST, not DELETE")
+}
+
+func TestRespondRouterNotFound(t *testing.T) {
+	t.Parallel()
+	r := NewRouter()
+	r.POST("/api/v1/chat", func(stdhttp.ResponseWriter, *stdhttp.Request) {})
+	r.GET("/health", func(stdhttp.ResponseWriter, *stdhttp.Request) {})
+	r.POST("/_kdeps/reload", func(stdhttp.ResponseWriter, *stdhttp.Request) {})
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(stdhttp.MethodPost, "/api/v1/chta", nil))
+	assert.Equal(t, stdhttp.StatusNotFound, w.Code)
+	assert.Contains(t, w.Body.String(), `"code":"NOT_FOUND"`)
+	assert.Contains(t, w.Body.String(),
+		"no route POST /api/v1/chta; this server's routes: POST /api/v1/chat, GET /health\"")
 }
 
 func TestWritePreflightOK(t *testing.T) {

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -96,4 +97,27 @@ func TestDetectMissingComponentInputs_None(t *testing.T) {
 	wf := &domain.Workflow{}
 	issues := detectMissingComponentInputs(wf)
 	assert.Empty(t, issues)
+}
+
+func TestDetectMissingComponentInputs_RequireOneOf(t *testing.T) {
+	t.Parallel()
+	py := &domain.Component{Interface: &domain.ComponentInterface{
+		Inputs: []domain.ComponentInput{
+			{Name: "script", Type: "string"},
+			{Name: "scriptFile", Type: "string"},
+		},
+		RequireOneOf: [][]string{{"script", "scriptFile"}},
+	}}
+	call := func(with map[string]interface{}) *domain.Workflow {
+		return &domain.Workflow{
+			Components: map[string]*domain.Component{"python": py},
+			Resources: []*domain.Resource{{ActionID: "run",
+				Component: &domain.ComponentCallConfig{Name: "python", With: with}}},
+		}
+	}
+	issues := detectMissingComponentInputs(call(map[string]interface{}{"script": ""}))
+	require.Len(t, issues, 1)
+	assert.Equal(t, severityError, issues[0].Severity)
+	assert.Equal(t, `component "python" needs script or scriptFile: set one under with`, issues[0].Message)
+	assert.Empty(t, detectMissingComponentInputs(call(map[string]interface{}{"scriptFile": "a.py"})))
 }

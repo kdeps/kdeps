@@ -129,6 +129,10 @@ func TestSecretCmd_SetErrors(t *testing.T) {
 	_, err := runSecret(t, "v", "set", "bad name")
 	require.ErrorContains(t, err, "secret name")
 
+	_, err = runSecret(t, "", "set", "API_KEY", "sk-123")
+	require.ErrorContains(t, err, "takes no value on the command line")
+	require.ErrorContains(t, err, `printf %s "$VALUE" | kdeps secret set API_KEY`)
+
 	_, err = runSecret(t, "\n", "set", "empty")
 	require.ErrorContains(t, err, "the value is empty")
 

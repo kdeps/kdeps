@@ -66,6 +66,15 @@
             "additionalProperties": false
           }
         },
+        "requireOneOf": {
+          "type": "array",
+          "description": "Groups of inputs; a call sets at least one input of each group, such as [script, scriptFile].",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "items": {"type": "string", "minLength": 1}
+          }
+        },
         "output": {
           "description": "The component's result, evaluated after its resources run (expressions resolved, maps and lists walked). Without it the result is the last resource's output."
         }

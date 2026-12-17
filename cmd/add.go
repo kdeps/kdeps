@@ -142,12 +142,18 @@ func addStep(w io.Writer, dir, kind, id string) error {
 	if wired {
 		fmt.Fprintln(w, notices.Text("add.wired", "id", id, "target", target, "file", relPath(dir, targetFile)))
 	}
+	printAddNext(w, comp, relPath(dir, file), target, id)
+	return nil
+}
+
+// printAddNext prints the next steps after kdeps add wrote file.
+func printAddNext(w io.Writer, comp *domain.Component, file, target, id string) {
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, notices.Text("add.next_title"))
 	if missing := requiredInputs(comp); len(missing) > 0 {
-		fmt.Fprintln(w, notices.Text("add.fill", "file", relPath(dir, file), "inputs", strings.Join(missing, ", ")))
+		fmt.Fprintln(w, notices.Text("add.fill", "file", file, "inputs", strings.Join(missing, ", ")))
 	} else {
-		fmt.Fprintln(w, notices.Text("add.edit", "file", relPath(dir, file)))
+		fmt.Fprintln(w, notices.Text("add.edit", "file", file))
 	}
 	if target == "" {
 		target = "another step"
@@ -157,8 +163,11 @@ func addStep(w io.Writer, dir, kind, id string) error {
 			fmt.Fprintln(w, notices.Text("add.code_input", "input", ci.Input, "read", ci.Read))
 		}
 	}
-	fmt.Fprintln(w, notices.Text("add.next", "id", id, "target", target))
-	return nil
+	next := "add.next"
+	if comp == nil {
+		next = "add.next_chat" // a chat step's text is in .message.content
+	}
+	fmt.Fprintln(w, notices.Text(next, "id", id, "target", target))
 }
 
 // actionIDPattern is what kdeps add accepts as an actionId.
@@ -234,7 +243,7 @@ func requiredInputs(comp *domain.Component) []string {
 			out = append(out, in.Name)
 		}
 	}
-	return out
+	return append(out, comp.Interface.UnmetOneOf(nil)...)
 }
 
 // freeActionID is kind, or kind2, kind3... when a step has that name.

@@ -33,6 +33,8 @@ interface:
     - name: timeout
       type: number
       description: Seconds to wait for the server (default 60)
+  requireOneOf:
+    - [server, url]  # a call sets one of these
   # call: {"text": "...", "structured": {...}}; list: {"tools": [...]}
   output: "{{ fromJSON(output('call').body) }}"
 resources:

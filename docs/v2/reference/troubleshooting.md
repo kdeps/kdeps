@@ -176,6 +176,25 @@ Fix: send it as a Bearer token. On the machine that runs the server,
 curl -H "Authorization: Bearer $(kdeps config --token)" ...
 ```
 
+### API answers 400 "the request body is not valid JSON"
+
+The body has a JSON content type, or starts with `{` or `[`, but it does not
+parse. The message gives the parse error.
+
+Fix: send a JSON object, for example `-d '{"q":"Hello!"}'`. In a shell, put the
+body in single quotes so that the shell keeps the double quotes.
+
+### API answers 404 NOT_FOUND or 405 METHOD_NOT_ALLOWED
+
+```json
+{"success":false,"error":{"code":"NOT_FOUND","message":"no route POST /api/v1/chta; this server's routes: POST /api/v1/chat, GET /health"}}
+{"success":false,"error":{"code":"METHOD_NOT_ALLOWED","message":"/api/v1/chat takes POST, not GET"}}
+```
+
+A 404 lists the routes of the server. A 405 names the methods of the path and
+sets the `Allow` header. Fix the path or the method, or add the route under
+`apiServer.routes` in `workflow.yaml`.
+
 ## HTTP client errors
 
 ### Resource execution timed out

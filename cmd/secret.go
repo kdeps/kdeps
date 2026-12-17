@@ -31,6 +31,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
 
@@ -71,7 +72,7 @@ func newSecretSetCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "set NAME",
 		Short: "Add or replace a secret; the value comes from a prompt or stdin",
-		Args:  cobra.ExactArgs(1),
+		Args:  secretSetArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: secretSetCmd.RunE")
 			name := args[0]
@@ -98,6 +99,15 @@ func newSecretSetCmd() *cobra.Command {
 			return nil
 		},
 	}
+}
+
+// secretSetArgs takes NAME. A value after it gets the prompt and stdin
+// forms: on the command line it would stay in the shell history.
+func secretSetArgs(cmd *cobra.Command, args []string) error {
+	if len(args) == 2 { //nolint:mnd // NAME VALUE
+		return errors.New(notices.Text("secrets.set_value_arg", "name", args[0]))
+	}
+	return cobra.ExactArgs(1)(cmd, args)
 }
 
 func newSecretListCmd() *cobra.Command {
