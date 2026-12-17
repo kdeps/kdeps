@@ -95,6 +95,7 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		return nil, err
 	}
 	kdepsRef := kdepsInstallerRef(resolved.Kdeps)
+	b.InstalledKdeps = resolved.Kdeps
 	ollamaTag := ResolveOllamaImageTag(b.GPUType, resolved.Ollama)
 	uvTag := resolved.UV
 

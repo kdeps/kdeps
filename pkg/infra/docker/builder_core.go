@@ -78,6 +78,9 @@ type Builder struct {
 	PrepackagedBinaries map[string]string      // goarch → temp file path (e.g., "amd64" → "/tmp/kdeps-amd64-xxx")
 	ExecutableFunc      func() (string, error) // For testing: override os.Executable
 	Compiler            Compiler               // For testing: override cross-compilation
+	// InstalledKdeps is the kdeps version install.sh puts in the image for
+	// an arch with no prepackaged binary; set when the Dockerfile is made.
+	InstalledKdeps string
 }
 
 const (

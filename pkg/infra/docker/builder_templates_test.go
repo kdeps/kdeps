@@ -226,6 +226,7 @@ func TestBuilderTemplates_installerRefPinned(t *testing.T) {
 	assert.Contains(t, dockerfile, "kdeps/kdeps/v9.9.9/install.sh")
 	assert.Contains(t, dockerfile, "-b /usr/local/bin v9.9.9")
 	assert.NotContains(t, dockerfile, "kdeps/kdeps/main/install.sh")
+	assert.Equal(t, "9.9.9", builder.InstalledKdeps, "the build output names it")
 }
 
 func TestBuilderTemplates_generateEntrypoint(t *testing.T) {
