@@ -98,7 +98,8 @@ func (e *Executor) executeChat(
 	}
 	applyThinkingDefault(resolvedConfig, modelStr)
 	withAutoTools(resolvedConfig)
-	chatTools, toolsErr := kdepsTools(withMemory(ctx), resolvedConfig.Tools)
+	conv := &toolConversation{msgs: messages}
+	chatTools, toolsErr := kdepsTools(withMemory(ctx), resolvedConfig.Tools, e.loopApprover(ctx), conv)
 	if toolsErr != nil {
 		return nil, chatRun{}, toolsErr
 	}
@@ -140,6 +141,7 @@ func (e *Executor) executeChat(
 	if !pybotAnswered && len(allTools) > 0 && (e.tools() != nil || hasDirectlyExecutableTools(allTools)) {
 		response, err = e.handleToolCalls(
 			ctx,
+			conv,
 			resolvedConfig,
 			allTools,
 			messages,

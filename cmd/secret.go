@@ -59,7 +59,10 @@ or agency.yaml, and ~/.kdeps/secrets.age otherwise. --global always picks
 
 Use a secret in a workflow as {{ secret('NAME') }} and in
 ~/.kdeps/config.yaml as "${secret:NAME}". The password comes from
-KDEPS_VAULT_PASSWORD, the file KDEPS_VAULT_PASSWORD_FILE names, or a prompt.`,
+KDEPS_VAULT_PASSWORD, the file KDEPS_VAULT_PASSWORD_FILE names, or a prompt.
+
+secret('NAME') looks in the project vault, then the secrets: map of
+~/.kdeps/config.yaml (plain text, no password), then ~/.kdeps/secrets.age.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 	}

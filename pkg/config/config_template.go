@@ -186,6 +186,14 @@ defaults:
 #     - ssh-ed25519 AAAAC3Nza... alice
 # require_signed: false          # true: install only formulas with a trusted signature
 
+# ── Secrets — values for {{ secret('NAME') }} without a vault password ──
+# secret('NAME') looks in the project's secrets.age, then here, then
+# ~/.kdeps/secrets.age; the first that holds NAME wins. This file is plain
+# text (mode 0600): keep it off shared disks, or use kdeps secret set.
+# secrets:
+#   typesafe_api_key: tsk_...
+#   telegram_token: ${TELEGRAM_TOKEN}   # ${NAME} reads the environment
+
 # ── Agent identity — who the agent is, for attribution and authenticated tools ──
 # Used for git commit trailers, outbound email "from", and the identity_get
 # tool in agent-loop mode (name/email/address only — accounts are never

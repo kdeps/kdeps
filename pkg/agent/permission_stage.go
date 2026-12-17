@@ -19,6 +19,9 @@
 package agent
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -36,6 +39,7 @@ import (
 func InstallStagePermission() {
 	executor.SetStagePermission(stageGate)
 	executor.SetToolPermission(toolGate)
+	executor.SetToolAsk(toolAskGate)
 	executor.SetReadOnlyTool(func(name string) bool {
 		return requiredPermission(name) == PermissionReadOnly
 	})
@@ -53,8 +57,8 @@ func stageGate(kind string) error {
 
 // toolGate decides one kdeps tool a workflow chat calls by name, against the
 // policy's tools table and the run's permission mode, as the agent loop
-// decides its own calls. A workflow run has no one to ask, so an ask-tier
-// tool is refused.
+// decides its own calls. With no one to ask, an ask-tier tool is refused;
+// toolAskGate asks a person in ask mode.
 func toolGate(tool string) error {
 	return runGate("tool", tool, tool, requiredPermission(tool))
 }
@@ -105,4 +109,57 @@ func warnUnrestrictedDefault(required PermissionMode) {
 	unrestrictedDefaultWarning.Do(func() {
 		slog.Warn(notices.Text("permission.unrestricted_default"))
 	})
+}
+
+// toolAskGate decides a workflow chat's kdeps tool call (a chat: with tools:
+// and no loop:) as the agent loop decides its own in ask mode: a read-only
+// tool runs, a granted token lets it run, the judge (KDEPS_ASK_JUDGE) may
+// spare the question for a tool below the ask tier, and otherwise ask asks a
+// person (the chat prompt's y/N, or kdeps approve on a server). Outside ask
+// mode it is toolGate.
+func toolAskGate(ctx context.Context, tool string, args map[string]any, conversation any,
+	ask func(name, message string) (bool, error)) error {
+	if resolvePermissionMode() != PermissionAsk || ask == nil {
+		return toolGate(tool)
+	}
+	required := requiredPermission(tool)
+	if required == PermissionReadOnly {
+		recordPermissionDecision(tool, required, PermissionAsk, "", false)
+		return nil
+	}
+	if required == PermissionToken {
+		return toolGate(tool)
+	}
+	if tok := GlobalApprovalTokenRegistry.FindMatchingGranted(tool, "", time.Now()); tok != nil {
+		recordPermissionDecision(tool, required, PermissionAsk, "approval token "+tok.TokenID, false)
+		return nil
+	}
+	if required != PermissionAsk {
+		allowed, note := askJudgeDecide(ctx, tool, args, conversation)
+		if note != "" {
+			fmt.Fprintln(os.Stderr, "kdeps: "+note)
+		}
+		if allowed {
+			recordPermissionDecision(tool, required, PermissionAsk, note, false)
+			return nil
+		}
+	}
+	message := "Run " + tool
+	if raw, err := json.Marshal(args); err == nil {
+		if summary := summarizeToolArgs(string(raw)); summary != "" {
+			message += " " + summary
+		}
+	}
+	ok, err := ask(tool, message+"?")
+	if err != nil {
+		reason := fmt.Sprintf("tool %q needs a person's approval in ask mode: %v", tool, err)
+		recordPermissionDecision(tool, required, PermissionAsk, reason, true)
+		return fmt.Errorf("%s", reason)
+	}
+	if !ok {
+		recordPermissionDecision(tool, required, PermissionAsk, "permission denied by user", true)
+		return errors.New("permission denied by user")
+	}
+	recordPermissionDecision(tool, required, PermissionAsk, "approved by user", false)
+	return nil
 }

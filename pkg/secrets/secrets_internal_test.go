@@ -39,6 +39,7 @@ func setup(t *testing.T) string {
 	t.Setenv("USERPROFILE", home)
 	t.Setenv(EnvPassword, "")
 	t.Setenv(EnvPasswordFile, "")
+	t.Setenv(EnvConfigPath, "")
 	oldWF, oldTerm, oldRead, oldOut := workFactor, isTerminal, readPassword, promptOut
 	workFactor = 10
 	isTerminal = func() bool { return false }
@@ -394,4 +395,99 @@ func TestResolverMissing(t *testing.T) {
 	assert.Equal(t, []string{"B"}, missing)
 	assert.Equal(t, []string{"A", "AB"}, r.Known())
 	assert.Len(t, r.Paths(), 2)
+}
+
+// writeConfig writes a config.yaml with body at home/.kdeps and returns its path.
+func writeConfig(t *testing.T, home, body string) string {
+	t.Helper()
+	p := filepath.Join(home, ".kdeps", "config.yaml")
+	require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o700))
+	require.NoError(t, os.WriteFile(p, []byte(body), 0o600))
+	return p
+}
+
+func TestConfigPath(t *testing.T) {
+	home := setup(t)
+	p, err := ConfigPath()
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(home, ".kdeps", "config.yaml"), p)
+	t.Setenv(EnvConfigPath, "/x/cfg.yaml")
+	p, err = ConfigPath()
+	require.NoError(t, err)
+	assert.Equal(t, "/x/cfg.yaml", p)
+}
+
+func TestReadConfig(t *testing.T) {
+	home := setup(t)
+	t.Setenv("MY_TOKEN", "from-env")
+	p := writeConfig(t, home,
+		"llm:\n  backend: ollama\nsecrets:\n  a: plain\n  b: ${MY_TOKEN}\n  c: ${secret:absent}\n")
+	m, err := ReadConfig(p)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"a": "plain", "b": "from-env"}, m, "an unreadable reference is left out")
+	assert.Contains(t, promptOut.(*bytes.Buffer).String(), "secrets.c")
+
+	m, err = ReadConfig(filepath.Join(home, "none.yaml"))
+	require.NoError(t, err)
+	assert.Empty(t, m)
+
+	require.NoError(t, os.WriteFile(p, []byte("secrets: [1, 2]\n"), 0o600))
+	_, err = ReadConfig(p)
+	require.ErrorContains(t, err, "parse")
+
+	_, err = ReadConfig(home) // a folder
+	require.ErrorContains(t, err, "read")
+}
+
+func TestProjectReadsConfigSecrets(t *testing.T) {
+	home := setup(t)
+	writeConfig(t, home, "secrets:\n  s: from-config\n  c: only-config\n  g: from-config\n")
+	gp, err := GlobalPath()
+	require.NoError(t, err)
+	require.NoError(t, Write(gp, "pw", map[string]string{"g": "from-global", "only_g": "global"}))
+	proj := t.TempDir()
+	require.NoError(t, Write(ProjectPath(proj), "pw", map[string]string{"s": "from-project"}))
+
+	// Locked vaults: config.yaml still answers, the rest is the lock error.
+	r := ForProject(proj)
+	v, err := r.Lookup("c")
+	require.NoError(t, err)
+	assert.Equal(t, "only-config", v)
+	_, err = r.Lookup("s")
+	require.NoError(t, err, "a locked project vault is passed over")
+	_, err = r.Lookup("only_g")
+	require.ErrorIs(t, err, ErrNoPassword)
+	missing, err := r.Missing([]string{"c", "g"}, false)
+	require.NoError(t, err, "config.yaml holds every name: no password needed")
+	assert.Empty(t, missing)
+	_, err = r.Missing([]string{"c", "only_g"}, false)
+	require.ErrorIs(t, err, ErrNoPassword)
+
+	// Unlocked: project vault, then config.yaml, then the machine vault.
+	resetForTest()
+	t.Setenv(EnvPassword, "pw")
+	r = ForProject(proj)
+	for name, want := range map[string]string{"s": "from-project", "g": "from-config", "only_g": "global", "c": "only-config"} {
+		v, err = r.Lookup(name)
+		require.NoError(t, err)
+		assert.Equal(t, want, v, name)
+	}
+	_, err = r.Lookup("nope")
+	require.ErrorIs(t, err, ErrNotFound)
+	assert.Contains(t, err.Error(), "config.yaml")
+	missing, err = r.Missing([]string{"c", "only_g", "nope"}, false)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"nope"}, missing)
+	assert.Contains(t, r.Known(), "c")
+	assert.Len(t, r.Paths(), 3)
+}
+
+func TestProjectConfigParseError(t *testing.T) {
+	home := setup(t)
+	writeConfig(t, home, "secrets: [\n")
+	r := ForProject("")
+	_, err := r.Lookup("a")
+	require.ErrorContains(t, err, "parse")
+	_, err = r.Missing([]string{"a"}, false)
+	require.ErrorContains(t, err, "parse")
 }

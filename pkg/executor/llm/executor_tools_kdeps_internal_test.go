@@ -63,7 +63,7 @@ func TestKdepsTools_ResolvesAPITool(t *testing.T) {
 		{Name: "own", Script: "res"},
 		{Name: "kt_echo", Description: "Mine."},
 	}
-	out, err := kdepsTools(t.Context(), in)
+	out, err := kdepsTools(t.Context(), in, nil, nil)
 	require.NoError(t, err)
 	require.Len(t, out, 3)
 
@@ -86,10 +86,10 @@ func TestKdepsTools_ResolvesAPITool(t *testing.T) {
 
 func TestKdepsTools_Errors(t *testing.T) {
 	registerEchoTool(t)
-	_, err := kdepsTools(t.Context(), []domain.Tool{{Name: "kt_missing"}})
+	_, err := kdepsTools(t.Context(), []domain.Tool{{Name: "kt_missing"}}, nil, nil)
 	require.ErrorContains(t, err, `chat tool "kt_missing": no script, mcp or kdeps tool`)
 
-	_, err = kdepsTools(t.Context(), []domain.Tool{{Name: "kt_session"}})
+	_, err = kdepsTools(t.Context(), []domain.Tool{{Name: "kt_session"}}, nil, nil)
 	require.ErrorContains(t, err, "works only in an agent session")
 }
 
