@@ -158,23 +158,23 @@ func countJSONPathChecks(check domain.TestJSONPath) int {
 	return count
 }
 
-// ValidateEvalMocks checks that each mock: of an eval names a chat step of
+// ValidateEvalMocks checks that each mock: of an eval names a step of
 // workflow, with a did-you-mean for a near miss.
 func ValidateEvalMocks(workflow *domain.Workflow) error {
-	chats := ChatStepIDs(workflow)
+	steps := StepIDs(workflow)
 	for _, tc := range workflow.Tests {
 		for _, id := range slices.Sorted(maps.Keys(tc.Mock)) {
-			if slices.Contains(chats, id) {
+			if slices.Contains(steps, id) {
 				continue
 			}
-			steps := "this workflow has no chat step"
-			if len(chats) > 0 {
-				steps = "chat steps: " + strings.Join(chats, ", ")
+			list := "this workflow has no step"
+			if len(steps) > 0 {
+				list = "steps: " + strings.Join(steps, ", ")
 			}
 			return domain.NewError(
 				domain.ErrCodeInvalidWorkflow,
-				fmt.Sprintf("eval %q: mock: %s is not a chat step%s (%s)",
-					tc.Name, id, suggest.Hint(id, chats), steps),
+				fmt.Sprintf("eval %q: mock: %s is not a step%s (%s)",
+					tc.Name, id, suggest.Hint(id, steps), list),
 				nil,
 			)
 		}
@@ -182,11 +182,11 @@ func ValidateEvalMocks(workflow *domain.Workflow) error {
 	return nil
 }
 
-// ChatStepIDs lists the actionIds of the workflow's chat steps, sorted.
-func ChatStepIDs(workflow *domain.Workflow) []string {
+// StepIDs lists the actionIds of the workflow's steps, sorted.
+func StepIDs(workflow *domain.Workflow) []string {
 	var ids []string
 	for _, r := range workflow.Resources {
-		if r != nil && r.Chat != nil {
+		if r != nil && r.ActionID != "" {
 			ids = append(ids, r.ActionID)
 		}
 	}

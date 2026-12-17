@@ -24,11 +24,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	stdhttp "net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -134,7 +137,8 @@ func runOne(
 	if err != nil {
 		return Result{Name: tc.Name, Err: err, Duration: time.Since(started)}
 	}
-	req, err := newRequest(ctx, tc, opts.AuthToken)
+	asked := &askedApprovals{answer: tc.Approve}
+	req, err := newRequest(domain.WithApprover(ctx, asked.approve), tc, opts.AuthToken)
 	if err != nil {
 		return Result{Name: tc.Name, Err: err, Duration: time.Since(started)}
 	}
@@ -143,7 +147,10 @@ func runOne(
 		return Result{Name: tc.Name, Err: err, Duration: time.Since(started)}
 	}
 	body := rec.Body.String()
-	err = checkAssertions(rec, body, tc.Assert)
+	err = asked.check(tc.Assert.Approvals)
+	if err == nil {
+		err = checkAssertions(rec, body, tc.Assert)
+	}
 	if err == nil {
 		err = checkJudges(ctx, tc, body, opts.Review)
 	}
@@ -320,4 +327,47 @@ func checkJSONPathValue(check domain.TestJSONPath, value interface{}, found bool
 		return fmt.Errorf("jsonPath %q: %v does not contain %q", check.Path, value, check.Contains)
 	}
 	return nil
+}
+
+// askedApprovals answers the approvals of one eval run with the case's
+// approve: and records the names asked, in order.
+type askedApprovals struct {
+	answer *bool
+	mu     sync.Mutex
+	names  []string
+}
+
+func (a *askedApprovals) approve(name, _ string) (bool, error) {
+	a.mu.Lock()
+	a.names = append(a.names, name)
+	a.mu.Unlock()
+	if a.answer == nil {
+		return false, errors.New("the eval case does not answer it (approve:)")
+	}
+	return *a.answer, nil
+}
+
+// check fails a case that met an approval it does not answer, then
+// compares the approvals asked with assert.approvals (nil is no check).
+func (a *askedApprovals) check(want *[]string) error {
+	a.mu.Lock()
+	got := append([]string{}, a.names...)
+	a.mu.Unlock()
+	if a.answer == nil && len(got) > 0 {
+		return fmt.Errorf("approval %s asked for a person: give the case approve: true (run the step) or false", got[0])
+	}
+	if want == nil {
+		return nil
+	}
+	if slices.Equal(got, *want) {
+		return nil
+	}
+	return fmt.Errorf("approvals: expected %s, got %s", approvalList(*want), approvalList(got))
+}
+
+func approvalList(names []string) string {
+	if len(names) == 0 {
+		return "none"
+	}
+	return "[" + strings.Join(names, ", ") + "]"
 }

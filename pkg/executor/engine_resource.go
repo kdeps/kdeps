@@ -104,7 +104,7 @@ func (e *Engine) runWorkflowResource(
 		return approvalErr
 	}
 
-	output, execErr := e.executeResourceWithErrorHandling(resource, ctx)
+	output, execErr := e.runOrMock(resource, ctx)
 	if execErr != nil {
 		e.emitRun(ctx, events.ResourceFailed(
 			workflow.Metadata.Name,
@@ -140,4 +140,23 @@ func (e *Engine) emitRun(ctx *ExecutionContext, ev events.Event) {
 	if run := events.RunEmitter(ctx.Ctx); run != nil {
 		run.Emit(ev)
 	}
+}
+
+// runOrMock runs the step, or gives it its eval mock: as output.
+func (e *Engine) runOrMock(resource *domain.Resource, ctx *ExecutionContext) (interface{}, error) {
+	if output, mocked := mockedOutput(resource, ctx); mocked {
+		return output, nil
+	}
+	return e.executeResourceWithErrorHandling(resource, ctx)
+}
+
+// mockedOutput is the output a kdeps test eval case's mock: gives a step
+// that is not a chat: the step does not run. A chat step answers with its
+// mock in executeLLM, so its output keeps the shape of a reply.
+func mockedOutput(resource *domain.Resource, ctx *ExecutionContext) (interface{}, bool) {
+	if resource.Chat != nil || ctx == nil {
+		return nil, false
+	}
+	v, ok := domain.MockReplies(ctx.Ctx)[resource.ActionID]
+	return v, ok
 }

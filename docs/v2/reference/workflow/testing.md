@@ -89,9 +89,9 @@ Running 2 eval(s) for echo
 
 `kdeps test --fail-fast` stops at the first failing case and exits non-zero. A case that fails prints its status and the first 400 bytes of the response body. The output shows only the case results. To see the engine log, add `--verbose` (info) or `--debug` (debug).
 
-## Mock a chat step
+## Mock a step
 
-A case can give chat steps a fixed reply with `mock:` (actionId -> reply). The step calls no model and returns the reply as its `message.content`, so the case tests the rest of the workflow with no model download. An object reply is sent as JSON, for a chat with `jsonResponse`. A name that is not a chat step fails validation.
+A case can give steps a fixed output with `mock:` (actionId -> value). A chat step calls no model and returns the reply as its `message.content`, so the case tests the rest of the workflow with no model download. An object reply is sent as JSON, for a chat with `jsonResponse`. Any other step (a component, an HTTP call, a script) does not run, and its output is the value: `get('decide').choice` reads a mocked `{choice: ask}`. A name that is not a step fails validation.
 
 <div v-pre>
 
@@ -117,6 +117,36 @@ evals:
 
 `kdeps test` starts no model when every case that reaches a chat step mocks each chat step of the project.
 
+## Test an approval
+
+A step with [`approval:`](/reference/workflow/resources#approval) asks a person. In a case, `approve: true` answers yes (the step runs) and `approve: false` answers no (the run fails). A case without `approve:` that meets an approval fails at once and says so. `assert.approvals` lists the approval names the case asks, in order; `[]` checks that nobody is asked.
+
+<div v-pre>
+
+```yaml
+evals:
+  - name: JEV is sure, nobody is asked
+    request: {method: POST, path: /api/v1/chat, body: {q: "What time is it?"}}
+    mock:
+      decide: {choice: approve, confidence: 0.97}   # the jev_decide step does not run
+      llm: "Noon."
+    assert:
+      status: 200
+      approvals: []
+
+  - name: JEV is unsure, a person approves
+    request: {method: POST, path: /api/v1/chat, body: {q: "Delete my account"}}
+    mock:
+      decide: {choice: ask, confidence: 0.55}
+      llm: "Done."
+    approve: true
+    assert:
+      status: 200
+      approvals: [answer]
+```
+
+</div>
+
 ## Assertions
 
 Every field under `assert:` is optional. A case with no `assert:` only checks that the run completes.
@@ -124,6 +154,7 @@ Every field under `assert:` is optional. A case with no `assert:` only checks th
 | Field | Passes when |
 |---|---|
 | `status` | The response status equals the value |
+| `approvals` | The approvals asked, in order, equal the list (`[]`: none) |
 | `headers` | Each named header contains the expected substring |
 | `body.contains` | The raw body contains the string |
 | `body.equals` | The raw body equals the string exactly |

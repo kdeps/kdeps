@@ -70,6 +70,8 @@ type RequestContext struct {
 	SessionID string // Session ID from cookie (if available)
 	// Mocks are the fixed chat replies of a kdeps test eval case, or nil.
 	Mocks map[string]interface{}
+	// Approve answers approvals for a kdeps test eval case, or nil.
+	Approve func(name, message string) (bool, error)
 }
 
 // FileUpload matches executor.FileUpload.
