@@ -78,9 +78,9 @@ Examples:
 
   # Create with custom name
   kdeps bundle package my-agent/ --name custom-agent`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return PackageAutoWithFlags(cmd, args, flags)
+			return PackageAutoWithFlags(cmd, orCurrentDir(args), flags)
 		},
 	}
 

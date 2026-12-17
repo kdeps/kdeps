@@ -89,9 +89,9 @@ Examples:
 
   # Build for ARM64 (e.g., Raspberry Pi, AWS Graviton)
   kdeps export iso examples/chatbot --arch arm64`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return exportISOInternal(cmd, args, flags)
+			return exportISOInternal(cmd, orCurrentDir(args), flags)
 		},
 	}
 

@@ -136,8 +136,12 @@ Examples:
 
   # Agencies work the same way
   kdeps bundle prepackage my-agency-1.0.0.kagency --include-models`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cobraCmd *cobra.Command, args []string) error {
+			args, err := orCurrentPackage(args)
+			if err != nil {
+				return err
+			}
 			return PrePackageWithFlags(cobraCmd.Context(), args, flags)
 		},
 	}
