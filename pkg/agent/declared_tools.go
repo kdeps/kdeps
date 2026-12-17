@@ -58,6 +58,16 @@ func DeclaredToolMissingEnv(id string) error {
 	return d.MissingEnv(id)
 }
 
+// DeclaredToolUnsetEnv lists the environment variables that would set the
+// values tool id needs and lacks; nil for a tool with none or not declared.
+func DeclaredToolUnsetEnv(id string) []string {
+	d, ok := toolDefinitions[id]
+	if !ok {
+		return nil
+	}
+	return d.UnsetEnv()
+}
+
 // declaredReady reports whether a declared block can run: its required
 // environment variables (or, for sql:, its DSN) are set.
 func declaredReady(s api.DeclaredSpec) bool {

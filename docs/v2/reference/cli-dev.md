@@ -122,6 +122,8 @@ Error: missing runtime configuration: sql connection "main"
 
 `kdeps validate` does not test the API token. `kdeps run` makes one when it is not set.
 
+`kdeps run` stops before it starts, with the same lines, when a tool that the workflow calls lacks its value (for example `TYPESAFE_API_KEY` for `jev_decide`), so the first request does not fail. `kdeps env` exports those variables too.
+
 **Examples:**
 
 ```bash

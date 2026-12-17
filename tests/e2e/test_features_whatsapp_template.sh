@@ -49,9 +49,20 @@ else
     cd - >/dev/null; return 0 2>/dev/null || exit 0
 fi
 
-# No access token: the reply step fails offline with an error that names its
-# sources, which shows the run got through llm to whatsapp_post.
-WHATSAPP_ACCESS_TOKEN="" WHATSAPP_PHONE_NUMBER_ID=123 WHATSAPP_VERIFY_TOKEN=vt WHATSAPP_APP_SECRET=shh \
+# No access token: kdeps run stops before it starts and names the token.
+NOTOKEN=$(WHATSAPP_ACCESS_TOKEN="" WHATSAPP_PHONE_NUMBER_ID=123 WHATSAPP_VERIFY_TOKEN=vt WHATSAPP_APP_SECRET=shh \
+    "$KDEPS_BIN" run bot/workflow.yaml </dev/null 2>&1)
+if [ $? -ne 0 ] && echo "$NOTOKEN" | grep -q "missing runtime configuration" \
+    && echo "$NOTOKEN" | grep -q "WHATSAPP_ACCESS_TOKEN"; then
+    test_passed "whatsapp-bot template - no access token: kdeps run stops before it starts and names it"
+else
+    test_failed "whatsapp-bot template - no access token" "$(echo "$NOTOKEN" | tail -10)"
+fi
+
+# A token and a proxy that refuses: the reply step fails offline with the
+# Graph API URL, which shows the run got through llm to whatsapp_post.
+WHATSAPP_ACCESS_TOKEN=t WHATSAPP_PHONE_NUMBER_ID=123 WHATSAPP_VERIFY_TOKEN=vt WHATSAPP_APP_SECRET=shh \
+    HTTPS_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 \
     "$KDEPS_BIN" run bot/workflow.yaml > run.log 2>&1 & WA_PIDS="$WA_PIDS $!"
 URL="http://127.0.0.1:16396/whatsapp"
 GET=""
@@ -79,10 +90,10 @@ else
 fi
 
 CODE=$(post "$BODY" "$(sig "$BODY")")
-for _ in $(seq 1 60); do grep -q "WHATSAPP_ACCESS_TOKEN" run.log && break; sleep 0.5; done
-if [ "$CODE" = "202" ] && grep -q "WHATSAPP_ACCESS_TOKEN" run.log && grep -q "WA-E2E-PING" "${E2E_MOCK_LLM_LOG:-/dev/null}" 2>/dev/null; then
+for _ in $(seq 1 60); do grep -q "graph.facebook.com" run.log && break; sleep 0.5; done
+if [ "$CODE" = "202" ] && grep -q "graph.facebook.com" run.log && grep -q "WA-E2E-PING" "${E2E_MOCK_LLM_LOG:-/dev/null}" 2>/dev/null; then
     test_passed "whatsapp-bot template - a signed message runs llm and reaches whatsapp_post"
-elif [ "$CODE" = "202" ] && grep -q "WHATSAPP_ACCESS_TOKEN" run.log; then
+elif [ "$CODE" = "202" ] && grep -q "graph.facebook.com" run.log; then
     test_passed "whatsapp-bot template - a signed message reaches whatsapp_post"
 else
     test_failed "whatsapp-bot template - signed POST" "code=$CODE $(tail -20 run.log)"

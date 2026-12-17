@@ -144,3 +144,22 @@ func TestAdvertise_Errors(t *testing.T) {
 	require.NoError(t, err)
 	require.Error(t, Advertise(ctx, s, ""))
 }
+
+// UnsetEnv names the first variable of each required value that is unset;
+// an optional value ("" last) and a set one are left out.
+func TestDeclaredSpec_UnsetEnv(t *testing.T) {
+	t.Setenv("KDEPS_T_SET", "x")
+	t.Setenv("KDEPS_T_A", "")
+	t.Setenv("KDEPS_T_B", "")
+	t.Setenv("KDEPS_T_OPT", "")
+	spec := DeclaredSpec{HTTP: &HTTPToolSpec{Env: map[string][]string{
+		"KEY":  {"KDEPS_T_A", "KDEPS_T_B", "secret:kdeps_t_key"},
+		"SET":  {"KDEPS_T_SET"},
+		"OPT":  {"KDEPS_T_OPT", ""},
+		"ONLY": {"secret:kdeps_t_only"},
+	}}}
+	assert.Equal(t, []string{"KDEPS_T_A"}, spec.UnsetEnv())
+	assert.Nil(t, DeclaredSpec{}.UnsetEnv())
+	assert.Nil(t, DeclaredSpec{Exec: &ExecToolSpec{}}.UnsetEnv())
+	assert.Nil(t, DeclaredSpec{Python: &PythonToolSpec{}}.UnsetEnv())
+}

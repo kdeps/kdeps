@@ -24,6 +24,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 
@@ -126,6 +127,7 @@ func printEnvExports(wf *domain.Workflow) {
 	printConnectionEnvExports(cfg, refs)
 	printLLMKeyEnvExports(cfg, modelBackends)
 	printAuthTokenEnvExport(needsToken)
+	printToolEnvExports(wf)
 
 	fmt.Fprint(os.Stderr, "\n# --- end kdeps env exports ---\n\n")
 }
@@ -175,4 +177,25 @@ func printAuthTokenEnvExport(needsToken bool) {
 	}
 	fmt.Fprint(os.Stderr, "\n# api server auth token\n")
 	fmt.Fprint(os.Stdout, "export KDEPS_API_AUTH_TOKEN=\n")
+}
+
+// printToolEnvExports exports each unset variable that a tool the workflow
+// calls (a component such as jev_decide) needs.
+func printToolEnvExports(wf *domain.Workflow) {
+	seen := map[string]bool{}
+	for _, t := range collectRuntimeRefs(wf).tools {
+		names := agent.DeclaredToolUnsetEnv(t)
+		if len(names) == 0 {
+			continue
+		}
+		if err := agent.DeclaredToolMissingEnv(t); err != nil {
+			fmt.Fprintf(os.Stderr, "\n# %s\n", err)
+		}
+		for _, n := range names {
+			if !seen[n] {
+				seen[n] = true
+				fmt.Fprintf(os.Stdout, "export %s=\n", n)
+			}
+		}
+	}
 }

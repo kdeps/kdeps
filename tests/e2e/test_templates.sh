@@ -206,7 +206,8 @@ tp_whatsapp_bot() {
     else
         test_failed "templates - whatsapp-bot: validate names the missing reply values" "$(tail -8 <<<"$out")"
     fi
-    out=$(env -u WHATSAPP_VERIFY_TOKEN -u WHATSAPP_APP_SECRET "$KDEPS_BIN" run workflow.yaml </dev/null 2>&1)
+    out=$(env -u WHATSAPP_VERIFY_TOKEN -u WHATSAPP_APP_SECRET WHATSAPP_ACCESS_TOKEN=t WHATSAPP_PHONE_NUMBER_ID=123 \
+        "$KDEPS_BIN" run workflow.yaml </dev/null 2>&1)
     if grep -q "WHATSAPP_VERIFY_TOKEN" <<<"$out" && grep -q "WHATSAPP_APP_SECRET" <<<"$out" \
         && ! grep -q "Ready!" <<<"$out"; then
         test_passed "templates - whatsapp-bot: no credentials names both values and prints no Ready"
