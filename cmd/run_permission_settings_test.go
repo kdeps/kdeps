@@ -27,7 +27,9 @@ import (
 )
 
 func TestPrintPermissionSettings(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	t.Setenv("KDEPS_ASK_JUDGE", "")
 	t.Setenv("KDEPS_ASK_JUDGE_MIN_CONFIDENCE", "")
 

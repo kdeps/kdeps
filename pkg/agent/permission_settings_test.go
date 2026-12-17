@@ -32,7 +32,9 @@ import (
 // permissionEnv sets the three permission variables and the built-in policy.
 func permissionEnv(t *testing.T, mode, judge, minConf string) {
 	t.Helper()
-	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
 	t.Setenv(PermissionModeEnv, mode)
 	t.Setenv(AskJudgeEnv, judge)
 	t.Setenv(AskJudgeMinConfidenceEnv, minConf)
