@@ -37,11 +37,11 @@ resources:
         packages:
           - tabulate
         script: |
-          import json, csv, io, statistics
+          import json, csv, io, statistics, os
 
-          raw        = """{{ input('data') }}"""
-          fmt        = """{{ input('table_format') }}""".strip() or "simple"
-          max_rows_s = """{{ input('max_rows') }}""".strip() or "10"
+          raw        = os.environ.get("DATA", "")
+          fmt        = os.environ.get("TABLE_FORMAT", "").strip() or "simple"
+          max_rows_s = os.environ.get("MAX_ROWS", "").strip() or "10"
 
           try:
               max_rows = int(max_rows_s)
@@ -100,3 +100,7 @@ resources:
               }))
           except Exception as exc:
               print(json.dumps({"error": str(exc)}))
+        env:
+          DATA: "{{ input('data') }}"
+          TABLE_FORMAT: "{{ input('table_format') }}"
+          MAX_ROWS: "{{ input('max_rows') }}"

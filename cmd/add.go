@@ -34,6 +34,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
+	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
 const (
@@ -150,6 +151,11 @@ func addStep(w io.Writer, dir, kind, id string) error {
 	}
 	if target == "" {
 		target = "another step"
+	}
+	if comp != nil {
+		if ci, ok := validator.CodeInputOf(comp.Metadata.Name); ok {
+			fmt.Fprintln(w, notices.Text("add.code_input", "input", ci.Input, "read", ci.Read))
+		}
 	}
 	fmt.Fprintln(w, notices.Text("add.next", "id", id, "target", target))
 	return nil

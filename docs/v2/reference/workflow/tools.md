@@ -73,11 +73,13 @@ component:
   name: python
   with:
     script: |
-      import json
+      import json, os
       import math
-      expr = """{{ get('expression') }}"""
+      expr = os.environ.get("EXPRESSION", "")
       result = eval(expr, {"__builtins__": {}, "math": math})
       print(json.dumps({"result": result}))
+    env:
+      EXPRESSION: "{{ get('expression') }}"
 
 ---
 # The LLM that uses the tool

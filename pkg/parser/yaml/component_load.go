@@ -104,6 +104,9 @@ func (p *Parser) loadComponents(workflow *domain.Workflow, workflowPath string) 
 		if globalErr != nil {
 			return globalErr
 		}
+		for _, r := range global {
+			r.Installed = true
+		}
 		allComponentResources = append(allComponentResources, global...)
 		for _, name := range slices.Sorted(maps.Keys(globalComponents)) { // a stable package order
 			comp := globalComponents[name]

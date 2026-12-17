@@ -64,8 +64,8 @@ component:
   name: python
   with:
     script: |
-      import json, math
-      expression = "{{ get('expression', 'memory') }}"   # the tool argument
+      import json, math, os
+      expression = os.environ.get("EXPRESSION", "")   # the tool argument
       allowed = {
           "__builtins__": {},
           "sqrt": math.sqrt, "sin": math.sin, "cos": math.cos, "log": math.log,
@@ -75,6 +75,8 @@ component:
           print(json.dumps({"result": eval(expression, allowed, {})}))
       except Exception as exc:
           print(json.dumps({"error": str(exc)}))
+    env:
+      EXPRESSION: "{{ get('expression', 'memory') }}"
 ```
 
 </div>

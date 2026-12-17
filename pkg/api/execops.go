@@ -20,6 +20,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -85,7 +86,25 @@ func execEnv(args map[string]any) map[string]string {
 	}
 	out := make(map[string]string, len(items))
 	for key, value := range items {
-		out[key] = fmt.Sprint(value)
+		out[key] = envValue(value)
 	}
 	return out
+}
+
+// envValue is value as an environment variable, the way {{ }} writes it
+// into text: nothing for a missing value, JSON for an object or a list.
+// env: {Q: "{{ get('q') }}"} then reads the same as "{{ get('q') }}" did
+// inside the code.
+func envValue(value any) string {
+	switch v := value.(type) {
+	case nil:
+		return ""
+	case string:
+		return v
+	case map[string]any, []any:
+		if b, err := json.Marshal(v); err == nil {
+			return string(b)
+		}
+	}
+	return fmt.Sprint(value)
 }

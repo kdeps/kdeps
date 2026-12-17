@@ -63,6 +63,24 @@ if command -v curl &> /dev/null; then
         test_failed "Session Auth - POST /api/v1/login (status $STATUS)"
     fi
 
+    # The script reads the request in env:, not pasted into the code with
+    # {{ }}: the demo login works, and a password that closes the quote and
+    # adds Python does not log in.
+    RESP=$(curl -s -X POST -H "Content-Type: application/json" \
+        -d '{"username":"admin","password":"secret"}' "http://127.0.0.1:$PORT/api/v1/login" 2>/dev/null)
+    if grep -q '"Login successful"' <<<"$RESP"; then
+        test_passed "Session Auth - admin/secret logs in"
+    else
+        test_failed "Session Auth - admin/secret logs in" "$(head -c 300 <<<"$RESP")"
+    fi
+    RESP=$(curl -s -X POST -H "Content-Type: application/json" \
+        -d '{"username":"admin","password":"x\" if 0 else \"secret"}' "http://127.0.0.1:$PORT/api/v1/login" 2>/dev/null)
+    if grep -q '"Login successful"' <<<"$RESP"; then
+        test_failed "Session Auth - a password with Python in it does not log in" "$(head -c 300 <<<"$RESP")"
+    else
+        test_passed "Session Auth - a password with Python in it does not log in"
+    fi
+
     # Test session endpoint
     RESP2=$(curl -s -w "\n%{http_code}" -X GET \
         "http://127.0.0.1:$PORT/api/v1/session" 2>/dev/null || echo -e "\n000")

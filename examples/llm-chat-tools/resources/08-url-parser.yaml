@@ -5,11 +5,11 @@ component:
   name: python
   with:
     script: |
-      import json
+      import json, os
       from urllib.parse import urlparse, parse_qs, urlunparse, urlencode, quote, unquote
 
-      url = "{{ get('url', 'memory') }}"
-      action = "{{ get('action', 'memory') }}".lower().strip() or "parse"
+      url = os.environ.get("URL", "")
+      action = os.environ.get("ACTION", "").lower().strip() or "parse"
 
       try:
           if action == "parse":
@@ -38,3 +38,6 @@ component:
               print(json.dumps({"error": f"Unknown action {action!r}. Use 'parse', 'encode', or 'decode'."}))
       except Exception as exc:
           print(json.dumps({"error": str(exc)}))
+    env:
+      URL: "{{ get('url', 'memory') }}"
+      ACTION: "{{ get('action', 'memory') }}"

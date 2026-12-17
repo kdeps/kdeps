@@ -193,6 +193,44 @@ else
     test_failed "kdeps add - a misspelled component names the closest one" "$ADD_OUT"
 fi
 
+# --- kdeps add python: request data goes in env:, and {{ }} inside the code warns ---
+ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add python transform 2>&1)
+if echo "$ADD_OUT" | grep -qF "pass request data in env: (Q: \"{{ get('q') }}\") and read os.environ['Q']"; then
+    test_passed "kdeps add python - next steps say to pass request data in env:"
+else
+    test_failed "kdeps add python - next steps say to pass request data in env:" "$ADD_OUT"
+fi
+cat > "$AGENT/resources/transform.yaml" <<'PYEOF'
+actionId: transform
+name: Transform
+component:
+  name: python
+  with:
+    script: print('{{ get("q") }}')
+PYEOF
+WARN_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
+if echo "$WARN_OUT" | grep -q "warning: transform (resources/transform.yaml): script: (python component) puts request data into the code"; then
+    test_passed "kdeps validate - warns when request data is pasted into a python script"
+else
+    test_failed "kdeps validate - warns when request data is pasted into a python script" "$(echo "$WARN_OUT" | tail -4)"
+fi
+cat > "$AGENT/resources/transform.yaml" <<'PYEOF'
+actionId: transform
+name: Transform
+component:
+  name: python
+  with:
+    script: import os; print(os.environ['Q'])
+    env:
+      Q: "{{ get('q') }}"
+PYEOF
+WARN_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
+if [ $? -eq 0 ] && ! echo "$WARN_OUT" | grep -q "puts request data"; then
+    test_passed "kdeps validate - no warning once the script reads env:"
+else
+    test_failed "kdeps validate - no warning once the script reads env:" "$(echo "$WARN_OUT" | tail -4)"
+fi
+
 # --- a component written with kdeps new: kdeps add FOLDER copies it in and calls it ---
 COMP_SRC=$(mktemp -d)
 ( cd "$COMP_SRC" && "$KDEPS_BIN" new asker --template component >/dev/null 2>&1 )

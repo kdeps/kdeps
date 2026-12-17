@@ -8,10 +8,10 @@ component:
   with:
     command: |
       python3 - <<'PYEOF'
-      import sys, json
+      import sys, json, os
 
-      text  = """{{ input('text') }}"""
-      style = """{{ input('style') }}"""
+      text  = os.environ.get("TEXT", "")
+      style = os.environ.get("STYLE", "")
 
       if not text:
           print(json.dumps({"error": "input 'text' is required"}))
@@ -30,3 +30,6 @@ component:
 
       print(json.dumps({"original": text, "style": style, "result": result}))
       PYEOF
+    env:
+      TEXT: "{{ input('text') }}"
+      STYLE: "{{ input('style') }}"

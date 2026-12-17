@@ -5,10 +5,10 @@ component:
   name: python
   with:
     script: |
-      import json, random, datetime
+      import json, random, datetime, os
 
-      location = "{{ get('location', 'memory') }}"
-      unit = "{{ get('unit', 'memory') }}" or "celsius"
+      location = os.environ.get("LOCATION", "")
+      unit = os.environ.get("UNIT", "") or "celsius"
 
       # Mock weather data — replace with a real API call (e.g. OpenWeatherMap) in production.
       conditions = ["sunny", "partly cloudy", "overcast", "light rain", "thunderstorm", "foggy", "snowy"]
@@ -31,3 +31,6 @@ component:
           "retrieved_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
           "note": "Mock data — connect to a real weather API for production use.",
       }))
+    env:
+      LOCATION: "{{ get('location', 'memory') }}"
+      UNIT: "{{ get('unit', 'memory') }}"

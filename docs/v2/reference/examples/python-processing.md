@@ -64,11 +64,11 @@ component:
     packages:
       - pyyaml                      # installed into the script's environment
     script: |
-      import json, sys
+      import json, sys, os
 
-      data      = """{{ input('data') }}"""
-      fmt       = "{{ input('format', 'json') }}".lower()
-      operation = "{{ input('operation', 'validate') }}".lower()
+      data      = os.environ.get("DATA", "")
+      fmt       = os.environ.get("FORMAT", "").lower()
+      operation = os.environ.get("OPERATION", "").lower()
 
       def run():
           if operation == "validate":
@@ -92,6 +92,10 @@ component:
           result = {"valid": False, "error": str(exc)}
 
       print(json.dumps(result))       # stdout becomes the resource output
+    env:
+      DATA: "{{ input('data') }}"
+      FORMAT: "{{ input('format', 'json') }}"
+      OPERATION: "{{ input('operation', 'validate') }}"
 apiResponse:
   success: true
   response:

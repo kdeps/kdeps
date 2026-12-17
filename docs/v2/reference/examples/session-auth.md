@@ -70,15 +70,18 @@ component:
   name: python
   with:
     script: |
-      import json, sys
-      username = "{{ get('username') }}"
-      password = "{{ get('password') }}"
+      import json, sys, os
+      username = os.environ.get("USERNAME", "")
+      password = os.environ.get("PASSWORD", "")
       # Demo credentials: admin / secret
       if username == "admin" and password == "secret":
           print(json.dumps({"success": True, "user": username}))
       else:
           print(json.dumps({"success": False, "error": "invalid credentials"}), file=sys.stderr)
           sys.exit(1)              # non-zero exit fails the call, no session set
+    env:
+      USERNAME: "{{ get('username') }}"
+      PASSWORD: "{{ get('password') }}"
     timeout: 10s
 after:
   - "set('user_id', get('username'), 'session')"

@@ -16,8 +16,10 @@ component:
     packages:
       - pyyaml                      # installed into the script's environment
     script: |
-      import json
-      data = """{{ input('data') }}"""
+      import json, os
+      data = os.environ.get("DATA", "")
+    env:
+      DATA: "{{ input('data') }}"
 ```
 
 </div>

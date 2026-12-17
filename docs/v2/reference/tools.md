@@ -15,10 +15,10 @@ component:
   name: python
   with:
     script: |
-      import json
+      import json, os
       import math
 
-      expression = """{{ get('expression') }}"""
+      expression = os.environ.get("EXPRESSION", "")
 
       # Safe evaluation with math functions
       safe_dict = {
@@ -36,6 +36,8 @@ component:
           print(json.dumps({"result": result, "expression": expression}))
       except Exception as e:
           print(json.dumps({"error": str(e)}))
+    env:
+      EXPRESSION: "{{ get('expression') }}"
     timeout: 30s
 
 ---

@@ -7,10 +7,10 @@ component:
     script: |
       import json, hashlib, hmac, os
 
-      data = "{{ get('data', 'memory') }}"
-      algorithm = "{{ get('algorithm', 'memory') }}".lower().strip() or "sha256"
-      secret = "{{ get('secret', 'memory') }}"
-      encoding = "{{ get('encoding', 'memory') }}".lower().strip() or "hex"
+      data = os.environ.get("DATA", "")
+      algorithm = os.environ.get("ALGORITHM", "").lower().strip() or "sha256"
+      secret = os.environ.get("SECRET", "")
+      encoding = os.environ.get("ENCODING", "").lower().strip() or "hex"
 
       SUPPORTED = {"md5", "sha1", "sha256", "sha512", "sha224", "sha384",
                    "sha3_256", "sha3_512", "blake2b", "blake2s"}
@@ -48,3 +48,8 @@ component:
           }))
       except Exception as exc:
           print(json.dumps({"error": str(exc)}))
+    env:
+      DATA: "{{ get('data', 'memory') }}"
+      ALGORITHM: "{{ get('algorithm', 'memory') }}"
+      SECRET: "{{ get('secret', 'memory') }}"
+      ENCODING: "{{ get('encoding', 'memory') }}"

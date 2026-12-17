@@ -9,12 +9,12 @@ component:
   name: python
   with:
     script: |
-      import json, sys
+      import json, sys, os
 
-      data      = """{{ input('data') }}"""
-      fmt       = "{{ input('format', 'json') }}".lower()
-      operation = "{{ input('operation', 'validate') }}".lower()
-      to_fmt    = "{{ input('to', '') }}".lower()
+      data      = os.environ.get("DATA", "")
+      fmt       = os.environ.get("FORMAT", "").lower()
+      operation = os.environ.get("OPERATION", "").lower()
+      to_fmt    = os.environ.get("TO", "").lower()
 
       # ── validators ────────────────────────────────────────────────────────────
 
@@ -112,6 +112,11 @@ component:
           result = {"error": str(e)}
 
       print(json.dumps(result))
+    env:
+      DATA: "{{ input('data') }}"
+      FORMAT: "{{ input('format', 'json') }}"
+      OPERATION: "{{ input('operation', 'validate') }}"
+      TO: "{{ input('to', '') }}"
 
 apiResponse:
   success: true
