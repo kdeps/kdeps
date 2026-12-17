@@ -224,7 +224,8 @@ PY
 }
 
 # kdeps test works in every new project with no token, no model start and
-# no setup: api-service runs its evals, the others have no route and say so.
+# no setup: api-service runs its evals (mock: answers its chat step), the
+# others have no route and say so.
 # No mock LLM: a model start would show as "Starting pybot".
 tp_test_every_template() {
     local tpl dir log want
@@ -236,7 +237,7 @@ tp_test_every_template() {
             continue
         }
         case "$tpl" in
-            api-service) want="2 passed, 0 failed" ;;
+            api-service) want="3 passed, 0 failed" ;; # the answer case is mocked: no model
             *) want="nothing to test" ;;
         esac
         if (cd "$dir" && env -u KDEPS_API_AUTH_TOKEN -u KDEPS_LLM_OVERRIDE_URL -u WHATSAPP_ACCESS_TOKEN -u WHATSAPP_PHONE_NUMBER_ID \

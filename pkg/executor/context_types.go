@@ -134,7 +134,9 @@ type LLMMetadata struct {
 type RequestContext struct {
 	// Ctx is the request's own context (an API request's); nil runs the
 	// workflow under the engine's context.
-	Ctx       context.Context
+	Ctx context.Context
+	// Mocks are the fixed chat replies of a kdeps test eval case, or nil.
+	Mocks     map[string]interface{}
 	Method    string
 	Path      string
 	Headers   map[string]string

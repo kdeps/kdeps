@@ -293,10 +293,30 @@ func TestEvalsNeedModel(t *testing.T) {
 	}
 	answer := domain.TestCase{Request: domain.TestRequest{Path: "/api/v1/chat"}, Assert: domain.TestAssert{Status: 200}}
 	unchecked := domain.TestCase{Request: domain.TestRequest{Path: "/api/v1/chat"}}
-	assert.False(t, evalsNeedModel(nil))
-	assert.False(t, evalsNeedModel([]domain.TestCase{health, rejected}), "the template evals")
-	assert.True(t, evalsNeedModel([]domain.TestCase{health, answer}))
-	assert.True(t, evalsNeedModel([]domain.TestCase{unchecked}))
+	wf := func(tests ...domain.TestCase) *domain.Workflow {
+		return &domain.Workflow{
+			Resources: []*domain.Resource{{ActionID: "llm", Chat: &domain.ChatConfig{}}},
+			Tests:     tests,
+		}
+	}
+	assert.False(t, evalsNeedModel(wf()))
+	assert.False(t, evalsNeedModel(wf(health, rejected)), "the template evals")
+	assert.True(t, evalsNeedModel(wf(health, answer)))
+	assert.True(t, evalsNeedModel(wf(unchecked)))
+
+	// A case whose mock: answers every chat step needs no model.
+	mocked := answer
+	mocked.Mock = map[string]interface{}{"llm": "Hi"}
+	assert.False(t, evalsNeedModel(wf(health, mocked)))
+	other := answer
+	other.Mock = map[string]interface{}{"other": "Hi"}
+	assert.True(t, evalsNeedModel(wf(other)))
+
+	// A chat of an installed component starts its model on first use.
+	withInstalled := wf(health, mocked)
+	withInstalled.Resources = append(withInstalled.Resources,
+		&domain.Resource{ActionID: "vendor", Chat: &domain.ChatConfig{}, Installed: true})
+	assert.False(t, evalsNeedModel(withInstalled))
 }
 
 func TestRunTestCmd_InvalidPath(t *testing.T) {

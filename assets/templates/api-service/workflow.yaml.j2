@@ -32,3 +32,19 @@ evals:
         q: ""
     assert:
       status: 400
+
+  # mock: gives the chat step llm a fixed reply, so this case needs no model.
+  - name: answers a question
+    request:
+      method: POST
+      path: /api/v1/chat
+      body:
+        q: "Hello!"
+    mock:
+      llm: "Hi there!"
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - path: $.data.answer
+            equals: "Hi there!"

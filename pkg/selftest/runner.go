@@ -220,7 +220,7 @@ func newRequest(ctx context.Context, tc domain.TestCase, authToken string) (*std
 		body = bytes.NewReader(nil)
 	}
 
-	req := httptest.NewRequestWithContext(ctx, method, target, body)
+	req := httptest.NewRequestWithContext(domain.WithMockReplies(ctx, tc.Mock), method, target, body)
 	if tc.Request.Body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

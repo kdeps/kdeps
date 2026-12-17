@@ -76,6 +76,9 @@ type ChatConfig struct {
 	Backend string `yaml:"backend,omitempty"`
 	// BaseURL is a runtime field set by the LLM router or env vars.
 	BaseURL string `yaml:"-"`
+	// MockReply, when set, is the reply of this call: an eval case's mock:
+	// (kdeps test). No model is called. Runtime-only.
+	MockReply *string `yaml:"-" json:"-"`
 	// ReasoningOut, when non-nil, receives the assistant turn's
 	// reasoning_content after the call. Runtime-only output field.
 	//

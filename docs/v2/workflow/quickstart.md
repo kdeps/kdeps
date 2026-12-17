@@ -33,7 +33,7 @@ kdeps model claude-sonnet-5-5   # a cloud model: kdeps validate names the missin
 
 ## Test it
 
-The template has two evals in `workflow.yaml`. They need no model and no API token:
+The template has three evals in `workflow.yaml`. They need no model and no API token: the third gives the chat step a fixed reply with `mock:`.
 
 ```bash
 kdeps test .
@@ -42,8 +42,9 @@ kdeps test .
 ```text
   PASS  health (200, 1ms)
   PASS  rejects an empty question (400, 4ms)
+  PASS  answers a question (200, 3ms)
 
-2 passed, 0 failed
+3 passed, 0 failed
 ```
 
 Add a case for each behavior that you want to keep. See [Evals: test a workflow](/workflow/testing).

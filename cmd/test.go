@@ -165,7 +165,7 @@ func runWorkflowTests(
 	}
 	// The model starts only when an eval can reach it: the template evals
 	// check /health and rejected requests, and need no model download.
-	if evalsNeedModel(workflow.Tests) {
+	if evalsNeedModel(workflow) {
 		if llmErr := prepareLLMBackend(workflow); llmErr != nil {
 			return llmErr
 		}
@@ -191,20 +191,44 @@ func runWorkflowTests(
 	return reportTestResults(results)
 }
 
-// evalsNeedModel reports whether an eval may reach a chat step: one that is
-// not a /health check and does not expect an error status (a request that
-// validations reject never reaches a chat).
-func evalsNeedModel(tests []domain.TestCase) bool {
-	for _, tc := range tests {
+// evalsNeedModel reports whether an eval may reach a chat step of the
+// project that it does not mock: one that is not a /health check and does
+// not expect an error status (a request that validations reject never
+// reaches a chat). A chat of an installed component starts its model on
+// first use, as in kdeps run.
+func evalsNeedModel(workflow *domain.Workflow) bool {
+	var chats []string
+	for _, r := range workflow.Resources {
+		if r != nil && r.Chat != nil && !r.Installed {
+			chats = append(chats, r.ActionID)
+		}
+	}
+	for _, tc := range workflow.Tests {
 		if tc.Request.Path == "/health" {
 			continue
 		}
 		if tc.Assert.Status >= stdhttp.StatusBadRequest {
 			continue
 		}
+		if mocksEvery(tc, chats) {
+			continue
+		}
 		return true
 	}
 	return false
+}
+
+// mocksEvery reports whether tc's mock: answers every chat step.
+func mocksEvery(tc domain.TestCase, chats []string) bool {
+	if len(tc.Mock) == 0 {
+		return false
+	}
+	for _, id := range chats {
+		if _, ok := tc.Mock[id]; !ok {
+			return false
+		}
+	}
+	return true
 }
 
 // runAgencyTests runs the evals of each agent of an agency, in order, and

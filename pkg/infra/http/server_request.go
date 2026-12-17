@@ -56,6 +56,7 @@ func (s *Server) ParseRequest(
 		IP:        clientIP,
 		ID:        requestID,
 		SessionID: "",
+		Mocks:     domain.MockReplies(r.Context()),
 	}
 }
 
