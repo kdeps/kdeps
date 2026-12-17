@@ -23,8 +23,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 const k8sSample = `apiVersion: serving.knative.dev/v1
@@ -53,18 +51,18 @@ func TestK8sSecretKeys(t *testing.T) {
 }
 
 func TestPrintK8sNext(t *testing.T) {
-	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "app", Version: "1.2.0"}}
 	var out bytes.Buffer
-	printK8sNext(&out, wf, "./app", "app:1.2.0", "k8s.yaml", k8sSample)
+	printK8sNext(&out, "./app", "app:1.2.0", "k8s.yaml", k8sSample)
 	got := out.String()
-	assert.Contains(t, got, "kdeps bundle package ./app && kdeps bundle build app-1.2.0.kdeps")
+	assert.Contains(t, got, "  kdeps bundle build ./app   # builds app:1.2.0")
+	assert.NotContains(t, got, "bundle package", "bundle build takes the folder")
 	assert.Contains(t, got, "kubectl create secret generic app-auth --from-literal=api-token=")
 	assert.Contains(t, got, "kdeps config --token")
 	assert.Contains(t, got, "kubectl create secret generic app-env --from-literal=SEARCH_API_KEY=VALUE")
 	assert.Contains(t, got, "kubectl apply -f k8s.yaml   # a Knative Service")
 
 	out.Reset()
-	printK8sNext(&out, wf, ".", "app:1.2.0", "", "apiVersion: apps/v1\nkind: Deployment\n")
-	assert.Contains(t, out.String(), "  kubectl apply -f FILE\n")
+	printK8sNext(&out, ".", "app:1.2.0", "", "apiVersion: apps/v1\nkind: Deployment\n")
+	assert.Contains(t, out.String(), "  kdeps export k8s . 2>/dev/null | kubectl apply -f -\n", "stdout: pipe it")
 	assert.NotContains(t, out.String(), "kubectl create secret")
 }

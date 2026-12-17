@@ -150,6 +150,6 @@ func exportK8sInternal(cmd *cobra.Command, args []string, flags *K8sFlags) error
 	if cmd != nil {
 		next = cmd.ErrOrStderr()
 	}
-	printK8sNext(next, workflow, packagePath, imageName, flags.Output, manifests)
+	printK8sNext(next, packagePath, imageName, flags.Output, manifests)
 	return nil
 }
