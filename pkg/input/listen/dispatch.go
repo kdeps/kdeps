@@ -236,7 +236,8 @@ func (d *dispatcher) save(item queued, s *executor.SuspendedError) bool {
 	}
 	d.opts.feeds.finish(item.run)
 	d.opts.approvals.watch(item.run, s.Name, s.Message)
-	_, _ = fmt.Fprintf(d.opts.Out, "[listen %s] run %s waits for approval %s\n", d.id, item.run, s.Name)
+	_, _ = fmt.Fprintf(d.opts.Out, "[listen %s] run %s waits for approval %s (answer it: kdeps approve)\n",
+		d.id, item.run, s.Name)
 	return true
 }
 

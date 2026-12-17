@@ -45,6 +45,7 @@ kdeps run workflow.yaml
 | `kdeps config` | [Dev commands](/reference/cli-dev#kdeps-config) | Print the setup: version, backend, models, folders, registries |
 | `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open a formula in the local registry copy |
 | `kdeps secret` | [Dev commands](/reference/cli-dev#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
+| `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |
 | `kdeps commands` | [Dev commands](/reference/cli-dev#kdeps-commands) | List every command with its summary |
 | `kdeps doctor` | [Dev commands](/reference/cli-dev#kdeps-doctor) | System health checks |
 | `kdeps instrument` | [Dev commands](/reference/cli-dev#kdeps-instrument) | List, show and remove sessions recorded with `--instrument` |

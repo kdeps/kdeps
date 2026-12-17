@@ -32,6 +32,7 @@ Start a project:
   kdeps run --dev
   kdeps add COMPONENT|chat|agent [ID]
   kdeps test
+  kdeps approve|reject [ID]
   kdeps model [NAME]
 
 Build and deploy:

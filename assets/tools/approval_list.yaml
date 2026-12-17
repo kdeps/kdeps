@@ -1,3 +1,7 @@
-version: 1.0.0
+version: 1.1.0
 description: List all approval tokens, their statuses, and scopes.
-parameters: {}
+parameters:
+  format:
+    type: string
+    description: 'text (default): one line per token. json: a JSON list of {id, status, tool, action, created, expires}'
+    default: text

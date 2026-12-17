@@ -357,6 +357,18 @@ kdeps secret edit            # decrypt into your editor, encrypt again on exit
 |---|---|
 | `--global` | Use `~/.kdeps/secrets.age`. Without it, the vault is `./secrets.age` when the folder holds `workflow.yaml` or `agency.yaml`. |
 
+## `kdeps approve`
+
+Answer a step with [`approval:`](/reference/workflow/resources#approval) that waits for a person in a running `kdeps run` on this machine.
+
+```bash
+kdeps approve            # list what waits: ID, step, message, folder
+kdeps approve apt-3      # the step runs
+kdeps reject apt-3       # the run fails: "approval NAME: rejected"
+```
+
+When a step starts to wait, `kdeps run` prints a `Waiting for approval` line with the step and the two commands; `kdeps approve` shows the message (the log leaves it out: it can hold request data). Each `kdeps run` writes the address and token of its kdeps API to `~/.kdeps/run/api-<pid>.json` (readable only by you) and removes it when it stops; `kdeps approve` reads those files. When two runs use the same ID, the list names them `PID/ID`. In the interactive prompt, kdeps asks `Approve ...? [y/N]` in the terminal instead.
+
 ## `kdeps edit`
 
 Open a formula in the local copy of its registry (`~/.kdeps/registries/<owner>/<repo>/formulas/<name>.yaml`). `kdeps install` reads the changed file at once, so you can test the change. `kdeps update` replaces the copy, so publish the change on GitHub: kdeps prints the link.

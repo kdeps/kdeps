@@ -119,6 +119,8 @@ func (m *memApprovals) RequestApproval(toolName, action string) ApprovalView {
 		ID:        fmt.Sprintf("token-%d", m.next),
 		Status:    "pending",
 		Scope:     fmt.Sprintf("tool=%q", toolName),
+		Tool:      toolName,
+		Action:    action,
 		CreatedAt: time.Date(2026, 10, 20, 1, 2, 3, 0, time.UTC),
 	}
 	if action != "" {

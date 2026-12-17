@@ -3,10 +3,14 @@ kind: Component
 metadata:
   name: approval_list
   description: List approval tokens through the kdeps API
-  version: "1.0.1"
+  version: "1.0.2"
 interface:
-  inputs: []
-  # body is one line per token, or No approval tokens. The HTTP envelope stays inside the call.
+  inputs:
+    - name: format
+      type: string
+      default: text
+      description: 'text: one line per token. json: a JSON list of {id, status, tool, action, created, expires}'
+  # body is one line per token (or No approval tokens), or the JSON list. The HTTP envelope stays inside the call.
   output: "{{ output('call').body }}"
 resources:
   - actionId: call
@@ -19,4 +23,5 @@ resources:
         Content-Type: application/json
       failOnError: true
       timeout: 30s
-      data: {}
+      data:
+        format: "{{ get('approval_list.format') }}"
