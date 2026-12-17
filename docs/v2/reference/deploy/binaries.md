@@ -158,6 +158,8 @@ curl -X POST http://localhost:16395/api/chat \
   -d '{"message":"Hello"}'
 ```
 
+It takes the flags of `kdeps run`, such as `--port 8080` or `--plan`. `--help` lists them and the environment it reads, and `--version` prints the kdeps version built in. A command or a path (`./my-agent secret list`) is an error, since the binary runs only its own package. Give each `secret('NAME')` as `KDEPS_SECRET_<NAME>` in the environment (see [Secrets](/reference/workflow/secrets#where-secret-name-looks)).
+
 ## See also
 
 - [Package command](/workflow/quickstart) - Creating `.kdeps` archives

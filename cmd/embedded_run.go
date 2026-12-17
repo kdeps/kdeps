@@ -21,6 +21,7 @@ package cmd
 import (
 	"archive/tar"
 	"compress/gzip"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -35,6 +36,18 @@ import (
 // Returns the exit code.
 func RunEmbeddedPackage(ver, commit, execPath string) int {
 	kdeps_debug.Log("enter: RunEmbeddedPackage")
+	mode, runArgs, argErr := parseEmbeddedArgs(os.Args[1:])
+	switch {
+	case argErr != nil:
+		fmt.Fprintf(os.Stderr, "Error: %v\n", argErr)
+		return embeddedUsageExit
+	case mode == embeddedHelp:
+		printEmbeddedHelp(os.Stdout, execPath, ver)
+		return 0
+	case mode == embeddedVersion:
+		fmt.Fprintf(os.Stdout, "kdeps %s (commit: %s), with a packaged workflow\n", ver, commit)
+		return 0
+	}
 	f, info, err := openExecutableWithError(execPath)
 	if err != nil {
 		kdepslog.Error("failed to open executable", "path", execPath, "error", err)
@@ -80,12 +93,8 @@ func RunEmbeddedPackage(ver, commit, execPath string) int {
 
 	// Inject "run <tmpPath>" into os.Args so the cobra root command picks it up.
 	origArgs := os.Args
-	os.Args = []string{ //nolint:reassign // intentional override for command dispatch
-		origArgs[0],
-		"run",
-		tmpPath,
-	} // inject args for embedded package dispatch
-	defer func() { os.Args = origArgs }() //nolint:reassign // restore original args on exit; intentional restore
+	os.Args = append([]string{origArgs[0], "run", tmpPath}, runArgs...) //nolint:reassign // command dispatch
+	defer func() { os.Args = origArgs }()                               //nolint:reassign // restore original args on exit; intentional restore
 
 	if execErr := executeEmbeddedFunc(ver, commit); execErr != nil {
 		kdepslog.Error("embedded execution failed", "error", execErr)

@@ -162,6 +162,21 @@ test_prepackage_host_arch() {
             else
                 test_failed "$test_name" "Binary ($bin_size bytes) not larger than source .kdeps ($pkg_size bytes)"
             fi
+            # The binary answers --help and --version, and refuses a command,
+            # instead of starting the server for any argument.
+            if [ "$goos" != "windows" ]; then
+                local help_out ver_out cmd_out cmd_rc
+                help_out="$(timeout 10 "$binary" --help 2>&1)"
+                ver_out="$(timeout 10 "$binary" --version 2>&1)"
+                cmd_out="$(timeout 10 "$binary" secret list 2>&1)"; cmd_rc=$?
+                if printf '%s' "$help_out" | grep -q 'runs the workflow packaged in it' \
+                    && printf '%s' "$ver_out" | grep -q 'with a packaged workflow' \
+                    && [ "$cmd_rc" = "2" ] && printf '%s' "$cmd_out" | grep -q 'takes no command or path'; then
+                    test_passed "prepackaged binary answers --help and --version, and refuses a command"
+                else
+                    test_failed "prepackaged binary arguments" "help=$help_out ver=$ver_out cmd($cmd_rc)=$cmd_out"
+                fi
+            fi
         else
             test_failed "$test_name" "No binary produced in output directory"
         fi
