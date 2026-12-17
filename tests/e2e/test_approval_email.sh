@@ -287,6 +287,11 @@ if grep -qF "serves on port ${AP}" "$AE_DIR/warn.log" && grep -qF '{port}' "$AE_
 else
     test_failed "approval email - link_url port warning" "$(head -30 "$AE_DIR/warn.log")"
 fi
+if grep -qF 'has no from address' "$AE_DIR/warn.log" && grep -qF 'approval_email.from' "$AE_DIR/warn.log"; then
+    test_passed "approval email - no from address warns at start"
+else
+    test_failed "approval email - from warning" "$(head -30 "$AE_DIR/warn.log")"
+fi
 kill "$AE_PID" 2>/dev/null
 pkill -P "$AE_PID" 2>/dev/null || true
 wait "$AE_PID" 2>/dev/null || true
@@ -294,6 +299,10 @@ wait "$AE_PID" 2>/dev/null || true
 # kdeps doctor connects to the SMTP server and sends nothing; a server that
 # is not there fails the check with the fix.
 DOC_OK=$(HOME="$AE_DIR/home" USERPROFILE="$(to_native_path "$AE_DIR/home")" \
+    KDEPS_CONFIG_PATH="$(to_native_path "$AE_DIR/none.yaml")" \
+    KDEPS_SMTP_HOST=127.0.0.1 KDEPS_SMTP_PORT="$SP" KDEPS_APPROVAL_EMAIL_TO=ops@example.com \
+    KDEPS_APPROVAL_EMAIL_FROM=kdeps@example.com "$KDEPS_BIN" doctor 2>&1)
+DOC_WARN=$(HOME="$AE_DIR/home" USERPROFILE="$(to_native_path "$AE_DIR/home")" \
     KDEPS_CONFIG_PATH="$(to_native_path "$AE_DIR/none.yaml")" \
     KDEPS_SMTP_HOST=127.0.0.1 KDEPS_SMTP_PORT="$SP" KDEPS_APPROVAL_EMAIL_TO=ops@example.com \
     "$KDEPS_BIN" doctor 2>&1)
@@ -308,6 +317,12 @@ if echo "$DOC_OK" | grep -q 'PASS.*Approval email.*no mail sent' && echo "$DOC_B
     test_passed "approval email - kdeps doctor checks the SMTP server and sends no mail ($MAILS mails)"
 else
     test_failed "approval email - kdeps doctor" "ok=$(echo "$DOC_OK" | grep -i approval) bad=$(echo "$DOC_BAD" | grep -i -A1 approval)"
+fi
+if echo "$DOC_WARN" | grep -q 'WARN.*Approval email.*no from address' \
+    && echo "$DOC_WARN" | grep -qF 'approval_email: from'; then
+    test_passed "approval email - kdeps doctor warns when there is no from address"
+else
+    test_failed "approval email - kdeps doctor from warning" "$(echo "$DOC_WARN" | grep -i -A1 approval)"
 fi
 
 echo ""

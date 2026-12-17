@@ -124,6 +124,13 @@ func approvalEmailChecks(
 			Fix:     "kdeps config --edit (approval_email: smtp_host, smtp_port, smtp_username, smtp_password)",
 		}}
 	}
+	if warn := approvalmail.FromWarning(s); warn != "" {
+		return []config.HealthCheck{{
+			Name: "Approval email", Status: config.HealthWarn,
+			Message: warn,
+			Fix:     "kdeps config --edit (approval_email: from)",
+		}}
+	}
 	return []config.HealthCheck{{
 		Name: "Approval email", Status: config.HealthPass,
 		Message: approvalmail.Summary(s) + " (connected and logged in; no mail sent)",

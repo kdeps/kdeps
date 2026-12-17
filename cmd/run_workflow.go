@@ -142,8 +142,10 @@ func printApprovalEmail(w io.Writer, workflow *domain.Workflow) {
 		return
 	}
 	fmt.Fprintf(w, "  Approval email: %s (kdeps doctor checks the server)\n", approvalmail.Summary(s))
-	if warn := approvalmail.LinkWarning(s); warn != "" {
-		fmt.Fprintf(w, "  Warning: %s\n", warn)
+	for _, warn := range []string{approvalmail.FromWarning(s), approvalmail.LinkWarning(s)} {
+		if warn != "" {
+			fmt.Fprintf(w, "  Warning: %s\n", warn)
+		}
 	}
 }
 

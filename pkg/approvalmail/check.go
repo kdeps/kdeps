@@ -35,6 +35,17 @@ func Summary(s Settings) string {
 	return line
 }
 
+// FromWarning says when the sender address is made up (kdeps@<hostname>):
+// most mail servers refuse or junk such mail. "" when from is set.
+func FromWarning(s Settings) string {
+	if !s.FromDefaulted {
+		return ""
+	}
+	return fmt.Sprintf("approval email has no from address, so it is sent from %s, which most mail servers "+
+		"refuse or mark as spam: set approval_email.from (or %s) to an address your SMTP server sends as",
+		s.From, EnvFrom)
+}
+
 // Check connects to the SMTP server of s, starts TLS when it can, logs in
 // when a username is set, and quits: it sends no mail. kdeps doctor uses
 // it, so a wrong setting shows before a real approval waits.

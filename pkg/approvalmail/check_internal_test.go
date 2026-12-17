@@ -55,3 +55,22 @@ func TestSummary(t *testing.T) {
 		LinkURL: "http://localhost:{port}"})
 	assert.Equal(t, "to a@b.c, d@e.f from k@b.c via smtp.x:587, links to http://localhost:16396", got)
 }
+
+func TestFromWarning(t *testing.T) {
+	setEnv(t, "smtp.x", "a@b.c")
+	s, on := Load()
+	require.True(t, on)
+	assert.True(t, s.FromDefaulted)
+	assert.Contains(t, FromWarning(s), "set approval_email.from")
+	assert.Contains(t, FromWarning(s), s.From)
+
+	t.Setenv(EnvUsername, "bot@example.com")
+	s, _ = Load()
+	assert.False(t, s.FromDefaulted, "an email-shaped username is the sender")
+	assert.Empty(t, FromWarning(s))
+
+	t.Setenv(EnvUsername, "")
+	t.Setenv(EnvFrom, "kdeps@example.com")
+	s, _ = Load()
+	assert.Empty(t, FromWarning(s))
+}
