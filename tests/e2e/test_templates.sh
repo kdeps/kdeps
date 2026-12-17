@@ -143,14 +143,32 @@ tp_assistant() {
 }
 
 tp_agency() {
-    local out
+    local log="$TP_DIR/agency-run.log" body code
     tp_new agency agency.yaml || return 0
-    out=$("$KDEPS_BIN" run agency.yaml </dev/null 2>&1)
-    if grep -q "Hello from example-agent!" <<<"$out"; then
-        test_passed "templates - agency: kdeps run agency.yaml runs the entry agent"
-    else
-        test_failed "templates - agency: kdeps run agency.yaml runs the entry agent" "$(tail -8 <<<"$out")"
+    KDEPS_API_AUTH_TOKEN=tpl-token "$KDEPS_BIN" run agency.yaml </dev/null >"$log" 2>&1 &
+    TP_PID=$!
+    if ! wait_for_kdeps_port 16395 30 "$TP_PID" "$log"; then
+        fail_server_startup "templates - agency: kdeps run agency.yaml ready" "$log"
+        return 0
     fi
+    # The entry agent asks the helper agent (agent: step); the helper's chat answers.
+    body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
+        -H "Authorization: Bearer tpl-token" -H "Content-Type: application/json" \
+        -d '{"q":"Hello!"}' --max-time 30)
+    code=$(tail -1 <<<"$body")
+    if [ "$code" = "200" ] && grep -q '"answer":"MOCK REPLY"' <<<"$body" && grep -q '"from":"helper"' <<<"$body"; then
+        test_passed "templates - agency: the entry agent returns the helper agent's answer"
+    else
+        test_failed "templates - agency: the entry agent returns the helper agent's answer" "HTTP $code $(head -c 300 <<<"$body")"
+    fi
+    if grep -q '/api/v1/chat' "$log" && grep -q "d '{\"q\":\"Hello!\"}'" "$log"; then
+        test_passed "templates - agency: kdeps run prints a Try it command for the entry agent"
+    else
+        test_failed "templates - agency: kdeps run prints a Try it command for the entry agent" "$(tail -8 "$log")"
+    fi
+    kill "$TP_PID" 2>/dev/null
+    wait "$TP_PID" 2>/dev/null
+    TP_PID=""
 }
 
 tp_whatsapp_bot() {
@@ -224,8 +242,8 @@ PY
 }
 
 # kdeps test works in every new project with no token, no model start and
-# no setup: api-service runs its evals (mock: answers its chat step), the
-# others have no route and say so.
+# no setup: api-service runs its evals (mock: answers its chat step), agency
+# runs example-agent's, the others have no route and say so.
 # No mock LLM: a model start would show as "Starting pybot".
 tp_test_every_template() {
     local tpl dir log want
@@ -238,6 +256,7 @@ tp_test_every_template() {
         }
         case "$tpl" in
             api-service) want="3 passed, 0 failed" ;; # the answer case is mocked: no model
+            agency) want="2 passed, 0 failed" ;;      # example-agent's evals
             *) want="nothing to test" ;;
         esac
         if (cd "$dir" && env -u KDEPS_API_AUTH_TOKEN -u KDEPS_LLM_OVERRIDE_URL -u WHATSAPP_ACCESS_TOKEN -u WHATSAPP_PHONE_NUMBER_ID \

@@ -27,6 +27,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 )
 
 func TestInsertRequires(t *testing.T) {
@@ -261,6 +262,7 @@ func TestAddAgent(t *testing.T) {
 	assert.Contains(t, string(ag), "  - agents/first\n  - agents/helper\n")
 	assert.Contains(t, out.String(), "Added agents/helper to the agents: of agency.yaml")
 	assert.Contains(t, out.String(), "        name: helper\n")
+	assertAgentSnippetComplete(t, out.String())
 	require.Error(t, addAgent(&out, dir, "helper"))
 	require.Error(t, addAgent(&out, dir, "bad name"))
 
@@ -270,6 +272,24 @@ func TestAddAgent(t *testing.T) {
 	wf, _ := os.ReadFile(filepath.Join(dir, "agents", "helper", "workflow.yaml"))
 	assert.Contains(t, string(wf), "    flow:\n      requires:\n        - ask\n")
 	assert.Contains(t, out.String(), "Added ask to the requires: of response (workflow.yaml)")
+}
+
+// assertAgentSnippetComplete: the printed agent: resource has the fields a
+// resource needs, so pasting it under resources: validates.
+func assertAgentSnippetComplete(t *testing.T, out string) {
+	t.Helper()
+	var lines []string
+	for _, l := range strings.Split(out, "\n") {
+		if strings.HasPrefix(l, "    ") {
+			lines = append(lines, strings.TrimPrefix(l, "    "))
+		}
+	}
+	var res []map[string]interface{}
+	require.NoError(t, yaml.Unmarshal([]byte(strings.Join(lines, "\n")), &res))
+	require.Len(t, res, 1)
+	assert.Equal(t, "askhelper", res[0]["actionId"])
+	assert.Equal(t, "Ask helper", res[0]["name"])
+	assert.Contains(t, res[0], "agent")
 }
 
 func TestListAgent_Forms(t *testing.T) {

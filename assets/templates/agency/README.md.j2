@@ -2,32 +2,51 @@
 
 {{ description }}
 
+An agency is a group of agents. `example-agent` is the entry point: it serves
+the API, and each request asks the `helper` agent (an `agent:` step). `helper`
+answers with a chat step.
+
 ## Structure
 
 ```
 {{ name }}/
-├── agency.yaml            # Agency configuration
+├── agency.yaml            # Agency configuration: its agents and the entry point
 └── agents/
-    └── example-agent/     # Individual agent
-        ├── workflow.yaml  # Agent workflow (its first steps are inline, under resources:)
-        └── resources/     # Steps kdeps add writes (one file each)
+    ├── example-agent/     # Entry agent: POST /api/v1/chat
+    │   ├── workflow.yaml  # Its first steps are inline, under resources:
+    │   └── resources/     # Steps kdeps add writes (one file each)
+    └── helper/            # Asked by example-agent; answers with a chat step
+        └── workflow.yaml
 ```
 
 ## Usage
 
 ```bash
-# Run the agency
 kdeps run agency.yaml
+```
 
-# Run a specific agent
-kdeps run agents/example-agent/workflow.yaml
+The run prints a `Try it:` command. It looks like this:
+
+```bash
+curl -X POST http://localhost:16395/api/v1/chat \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" -d '{"q":"Hello!"}'
+```
+
+The answer is `{"data":{"answer":"...","from":"helper"},"success":true,...}`.
+
+The helper uses PyBot, a small rule-based chatbot. For a language model, run
+`kdeps model llama3.2` in `agents/helper`.
+
+```bash
+kdeps test .            # runs the evals of every agent
 ```
 
 ## Adding agents and steps
 
 ```bash
-kdeps add agent helper                           # agents/helper/workflow.yaml, listed in agency.yaml
-kdeps add chat ask --dir agents/helper           # a model step in that agent
+kdeps add agent writer                           # agents/writer/workflow.yaml, listed in agency.yaml
+kdeps add chat ask --dir agents/writer           # a model step in that agent
 kdeps add http_request fetch --dir agents/example-agent
 ```
 

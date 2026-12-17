@@ -254,12 +254,13 @@ rm -rf "$COMP_SRC"
 AG_DIR=$(mktemp -d)
 ( cd "$AG_DIR" && "$KDEPS_BIN" new crew --template agency >/dev/null 2>&1 )
 ROOT_OUT=$(cd "$AG_DIR/crew" && "$KDEPS_BIN" add chat ask 2>&1)
-AGENT_OUT=$(cd "$AG_DIR/crew" && "$KDEPS_BIN" add agent helper 2>&1)
+AGENT_OUT=$(cd "$AG_DIR/crew" && "$KDEPS_BIN" add agent writer 2>&1)
 STEP_OUT=$(cd "$AG_DIR/crew" && "$KDEPS_BIN" add chat think --dir agents/example-agent 2>&1)
 if echo "$ROOT_OUT" | grep -q "this folder is an agency" \
-    && [ -f "$AG_DIR/crew/agents/helper/workflow.yaml" ] && grep -q "agents/helper" "$AG_DIR/crew/agency.yaml" \
+    && [ -f "$AG_DIR/crew/agents/writer/workflow.yaml" ] && grep -q "agents/writer" "$AG_DIR/crew/agency.yaml" \
+    && echo "$AGENT_OUT" | grep -q "name: Ask writer" \
     && echo "$STEP_OUT" | grep -q "Added think to the requires: of response (workflow.yaml)" \
-    && grep -q "        - think" "$AG_DIR/crew/agents/example-agent/workflow.yaml" \
+    && grep -q "requires: \[askHelper, think\]" "$AG_DIR/crew/agents/example-agent/workflow.yaml" \
     && "$KDEPS_BIN" validate "$AG_DIR/crew/agency.yaml" &>/dev/null; then
     test_passed "kdeps add agent / kdeps add --dir agents/NAME - the agency grows and validates"
 else
