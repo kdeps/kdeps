@@ -217,7 +217,7 @@ kdeps new my-agent                           # Uses api-service template
 kdeps new my-agent --template sql-agent      # SQL agent template
 kdeps new my-bot --template whatsapp-bot     # WhatsApp bot (whatsapp_webhook listener + whatsapp_post)
 kdeps new my-helper --template assistant     # coding assistant; then cd my-helper && kdeps
-kdeps new my-agency --template agency        # agency with one example agent
+kdeps new my-agency --template agency        # agency: an entry agent (POST /api/v1/chat) that asks a helper agent
 kdeps new my-tool --template component       # component; in a workflow: components/my-tool/
 kdeps new my-agent --force                   # Overwrite existing
 ```

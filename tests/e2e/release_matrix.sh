@@ -287,7 +287,6 @@ cell_whatsapp_bot() {
 }
 
 rm_assistant_once() { printf 'Say hello %s.\n' "$RM_I" | "$KDEPS_BIN" $RM_ARGS; }
-rm_agency_once() { "$KDEPS_BIN" $RM_ARGS </dev/null; }
 
 cell_assistant() {
     local cell=$1 mode=$2
@@ -303,17 +302,15 @@ cell_assistant() {
     rm_no_crash "$cell"
 }
 
+# The entry agent serves the API and asks the helper agent.
 cell_agency() {
-    local cell=$1 mode=$2
+    local cell=$1 mode=$2 args
     rm_new agency "$cell" || return 0
-    RM_ARGS=$(rm_run_args "$mode" "$RM_DIR/$cell/new.log")
-    RM_I=0 rm_agency_once >"$RM_DIR/$cell/run.log" 2>&1
-    if grep -q "Hello from example-agent!" "$RM_DIR/$cell/run.log"; then
-        test_passed "$cell: kdeps $RM_ARGS runs the entry agent"
-    else
-        test_failed "$cell: kdeps $RM_ARGS runs the entry agent" "$(tail -5 "$RM_DIR/$cell/run.log")"
-    fi
-    rm_overlap "$cell" "Hello from example-agent!" rm_agency_once
+    args=$(rm_run_args "$mode" "$RM_DIR/$cell/new.log")
+    rm_serve "$cell" 16395 KDEPS_API_AUTH_TOKEN=$RM_TOKEN SHELL= MSYSTEM= -- $args || return 0
+    rm_tryit "$cell" '"from":"helper"'
+    rm_overlap "$cell" '"from":"helper"' rm_post_chat
+    rm_stop_server
     rm_no_crash "$cell"
 }
 

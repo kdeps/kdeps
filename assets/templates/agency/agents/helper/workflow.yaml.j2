@@ -1,0 +1,31 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: helper
+  description: "Helper agent of {{ name }}, asked by the entry agent"
+  version: "{{ version }}"
+  targetActionId: response
+
+resources:
+  # get('q') is the q param of the agent: step that called this agent.
+  - actionId: llm
+    name: Answer
+    chat:
+      model:
+        # PyBot: a rule-based chatbot with no model weights (14 MB download, needs python3).
+        # For a language model, run in this folder: kdeps model llama3.2
+        name: pybot
+        timeout: 60s
+      context:
+        role: user
+        prompt: "{% raw %}{{ get('q') }}{% endraw %}"
+
+  - actionId: response
+    name: Response
+    flow:
+      requires: [llm]
+    apiResponse:
+      success: true
+      response:
+        answer: get('llm').message.content
