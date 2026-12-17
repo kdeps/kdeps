@@ -65,6 +65,13 @@ test.no_routes: "nothing to test. kdeps test sends evals to apiServer routes, an
 run.pybot_hint: "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2"
 run.doctor_hint: "To check this computer and get a fix command for each problem, run: kdeps doctor"
 
+# kdeps run --dev: a save that does not load, and the save that fixes it.
+run.reload_failed: |2-
+
+    Reload failed: {error}
+    Still serving the last version that loaded. Fix the file and save; kdeps reloads it.
+run.reload_fixed: "  Reloaded: the last save loads again."
+
 # kdeps run with the prompt (interactive input): step logs are off.
 run.repl_quiet: "  Step logs are off while you chat; kdeps run --verbose shows them"
 

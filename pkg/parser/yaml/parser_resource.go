@@ -19,7 +19,6 @@
 package yaml
 
 import (
-	"fmt"
 	"os"
 	"path"
 	"path/filepath"
@@ -123,7 +122,7 @@ func (p *Parser) loadResources(workflow *domain.Workflow, workflowPath string) e
 			// Return error only if all resources fail to load
 			return domain.NewError(
 				domain.ErrCodeParseError,
-				fmt.Sprintf("failed to parse resource file %s: %v", name, parseErr),
+				"failed to parse resource file "+path.Join("resources", name),
 				parseErr,
 			)
 		}

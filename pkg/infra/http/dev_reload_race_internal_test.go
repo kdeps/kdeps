@@ -166,3 +166,46 @@ func TestDevReload_InvalidEditKeepsTheLastGoodWorkflow(t *testing.T) {
 	require.NoError(t, os.WriteFile(resource, []byte(good), 0o644))
 	require.NoError(t, s.reloadWorkflow(), "the fixed file reloads")
 }
+
+// Under --dev, a save that does not load prints a notice where kdeps run
+// prints, each answer from the last good workflow carries the error in a
+// header, and the save that fixes it says so and drops the header.
+func TestDevReload_FailedSaveNoticeAndHeader(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "workflow.yaml")
+	require.NoError(t, os.WriteFile(path, []byte(devWorkflowYAML("/a")), 0o644))
+	s, h := devServer(t, path)
+	var out strings.Builder
+	s.noticeOut = &out
+
+	resource := filepath.Join(filepath.Dir(path), "resources", "main.yaml")
+	good, err := os.ReadFile(resource)
+	require.NoError(t, err)
+	bad := "actionId: main\nname: Main\nflow:\n  requirse: [x]\n" +
+		"apiResponse:\n  success: true\n  response:\n    ok: true\n"
+	require.NoError(t, os.WriteFile(resource, []byte(bad), 0o644))
+	s.runHotReload("resources changed")
+	assert.Contains(t, out.String(), "  Reload failed: failed to parse resource file resources/main.yaml")
+	assert.Contains(t, out.String(), `did you mean "requires"?`)
+	assert.Contains(t, out.String(), "Still serving the last version that loaded")
+
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(stdhttp.MethodPost, "/a", strings.NewReader(`{}`))
+	r.Header.Set("Authorization", "Bearer tok")
+	r.Header.Set("Content-Type", "application/json")
+	h.ServeHTTP(w, r)
+	assert.Equal(t, stdhttp.StatusOK, w.Code, "the last good workflow answers")
+	header := w.Header().Get(reloadErrorHeader)
+	assert.Contains(t, header, "resources/main.yaml")
+	assert.NotContains(t, header, "\n")
+
+	require.NoError(t, os.WriteFile(resource, good, 0o644))
+	out.Reset()
+	s.runHotReload("resources changed")
+	assert.Contains(t, out.String(), "Reloaded: the last save loads again.")
+	w = httptest.NewRecorder()
+	r = httptest.NewRequest(stdhttp.MethodPost, "/a", strings.NewReader(`{}`))
+	r.Header.Set("Authorization", "Bearer tok")
+	r.Header.Set("Content-Type", "application/json")
+	h.ServeHTTP(w, r)
+	assert.Empty(t, w.Header().Get(reloadErrorHeader))
+}

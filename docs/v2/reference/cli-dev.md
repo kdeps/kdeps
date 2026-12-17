@@ -21,7 +21,7 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 
 | Flag | Description | Default |
 |---|---|---|
-| `--dev` | Reload on each save. A save that `kdeps validate` rejects is not served: the log shows the error, and the last good workflow keeps answering. A failed request answers with its cause, not only `Internal server error`. Without `--dev`, find the `requestID` of the response in the run log to see the cause. | `false` |
+| `--dev` | Reload on each save. A save that `kdeps validate` rejects is not served: kdeps run prints `Reload failed:` with the file and the error (a mistyped key gets a did-you-mean), the last good workflow keeps answering, and each answer carries the error in a `Kdeps-Reload-Error` header until a save loads again. A failed request answers with its cause, not only `Internal server error`. Without `--dev`, find the `requestID` of the response in the run log to see the cause. | `false` |
 | `--port` | The port of the API server, in place of the port in `workflow.yaml`. With no API server, the web server takes it. A web server on the same port moves with it. A port in use gives the next free port, as for the port in `workflow.yaml`. `KDEPS_BIND_PORT`, when set, takes priority. `kdeps exec` has the same flag. | The port in `workflow.yaml` |
 | `--debug` | Enable debug logging | `false` |
 | `--interactive` | Open an interactive prompt alongside the running workflow | `false` |

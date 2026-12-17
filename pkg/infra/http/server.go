@@ -19,15 +19,15 @@
 package http
 
 import (
-	"github.com/kdeps/kdeps/v3/pkg/idempotency"
-
 	"context"
+	"io"
 	"log/slog"
 	stdhttp "net/http"
 	"sync"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/idempotency"
 	"github.com/kdeps/kdeps/v3/pkg/infra/fs"
 	"github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 )
@@ -93,6 +93,11 @@ type Server struct {
 	workflowPath string
 	parser       *yaml.Parser
 	mu           sync.RWMutex // Protects workflow and router updates during reload
+	// reloadErr is the error of the last save that did not load, until a
+	// save loads again (guarded by mu). Requests carry it in a header.
+	reloadErr error
+	// noticeOut gets the reload notices (os.Stdout when nil).
+	noticeOut io.Writer
 
 	// HTTP server for graceful shutdown. srvMu guards it: Start and
 	// Shutdown run in different goroutines.

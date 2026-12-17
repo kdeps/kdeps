@@ -95,6 +95,9 @@ type SchemaValidator struct {
 	resourceSchema  *gojsonschema.Schema
 	agencySchema    *gojsonschema.Schema
 	componentSchema *gojsonschema.Schema
+	// docs holds each schema as parsed JSON, by schema type ("resource",
+	// ...), for the keys an unknown key is checked against.
+	docs map[string]map[string]interface{}
 }
 
 // NewSchemaValidator creates a new schema validator.
@@ -167,8 +170,16 @@ func loadSchemaFromFS(fsys fs.FS, filename, label string) (*gojsonschema.Schema,
 
 // newSchemaValidatorFromFS creates a schema validator reading schema files from fsys.
 func newSchemaValidatorFromFS(fsys fs.FS) (*SchemaValidator, error) {
-	sv := &SchemaValidator{}
+	sv := &SchemaValidator{docs: map[string]map[string]interface{}{}}
 	var err error
+	for _, name := range []string{"workflow", "resource", "agency", "component"} {
+		if raw, readErr := fs.ReadFile(fsys, name+".json"); readErr == nil {
+			var doc map[string]interface{}
+			if json.Unmarshal(raw, &doc) == nil {
+				sv.docs[name] = doc
+			}
+		}
+	}
 
 	if sv.workflowSchema, err = loadSchemaFromFS(fsys, "workflow.json", "workflow"); err != nil {
 		return nil, err
