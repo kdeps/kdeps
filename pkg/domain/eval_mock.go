@@ -64,3 +64,27 @@ func MockReply(ctx context.Context, actionID string) (string, bool) {
 	}
 	return fmt.Sprint(v), true
 }
+
+// approverKey is the context key of an eval case's approval answer.
+type approverKey struct{}
+
+// Approver answers a step's approval in place of a person: true runs the
+// step. kdeps test sets one on each eval request.
+type Approver func(name, message string) (bool, error)
+
+// WithApprover returns ctx carrying approve. A nil approve returns ctx.
+func WithApprover(ctx context.Context, approve Approver) context.Context {
+	if approve == nil {
+		return ctx
+	}
+	return context.WithValue(ctx, approverKey{}, approve)
+}
+
+// ApproverFrom returns the Approver that ctx carries, or nil.
+func ApproverFrom(ctx context.Context) Approver {
+	if ctx == nil {
+		return nil
+	}
+	a, _ := ctx.Value(approverKey{}).(Approver)
+	return a
+}

@@ -612,8 +612,12 @@
           },
           "mock": {
             "type": "object",
-            "description": "Fixed replies for chat steps in this case: actionId -> reply. The step calls no model. An object reply is sent as JSON.",
+            "description": "Fixed outputs for steps in this case: actionId -> value. A chat step answers with it and calls no model (an object reply is sent as JSON); any other step does not run and its output is the value.",
             "additionalProperties": true
+          },
+          "approve": {
+            "type": "boolean",
+            "description": "Answers every approval this case meets: true runs the step, false rejects it. Left out, a case that meets an approval fails at once."
           },
           "timeout": {
             "type": "string",
@@ -654,6 +658,13 @@
           "assert": {
             "type": "object",
             "properties": {
+              "approvals": {
+                "type": "array",
+                "description": "The approval names this case asks, in order; [] means none.",
+                "items": {
+                  "type": "string"
+                }
+              },
               "status": {
                 "type": "integer",
                 "minimum": 100,

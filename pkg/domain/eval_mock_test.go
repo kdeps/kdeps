@@ -23,6 +23,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestMockReply(t *testing.T) {
@@ -46,4 +47,17 @@ func TestMockReply(t *testing.T) {
 	_, ok = MockReply(nil, "llm")
 	assert.False(t, ok)
 	assert.Equal(t, context.Background(), WithMockReplies(context.Background(), nil))
+}
+
+func TestWithApprover(t *testing.T) {
+	ctx := context.Background()
+	assert.Nil(t, ApproverFrom(ctx))
+	assert.Nil(t, ApproverFrom(nil)) //nolint:staticcheck // a nil context has no approver
+	assert.Equal(t, ctx, WithApprover(ctx, nil))
+	ctx = WithApprover(ctx, func(name, _ string) (bool, error) { return name == "ok", nil })
+	a := ApproverFrom(ctx)
+	require.NotNil(t, a)
+	got, err := a("ok", "")
+	require.NoError(t, err)
+	assert.True(t, got)
 }

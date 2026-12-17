@@ -40,13 +40,13 @@ func TestValidateEvalMocks(t *testing.T) {
 	wf.Tests = []domain.TestCase{{Name: "typo", Mock: map[string]interface{}{"lm": "Hi"}}}
 	err := ValidateEvalMocks(wf)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), `eval "typo": mock: lm is not a chat step; did you mean "llm"? (chat steps: llm)`)
+	assert.Contains(t, err.Error(), `eval "typo": mock: lm is not a step; did you mean "llm"? (steps: llm, response)`)
 
-	wf.Tests = []domain.TestCase{{Name: "notchat", Mock: map[string]interface{}{"response": "Hi"}}}
-	require.Error(t, ValidateEvalMocks(wf))
+	wf.Tests = []domain.TestCase{{Name: "notchat", Mock: map[string]interface{}{"response": map[string]any{"a": 1}}}}
+	require.NoError(t, ValidateEvalMocks(wf), "any step can be mocked")
 
-	wf.Resources = wf.Resources[1:]
+	wf.Resources = nil
 	err = ValidateEvalMocks(wf)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "this workflow has no chat step")
+	assert.Contains(t, err.Error(), "this workflow has no step")
 }

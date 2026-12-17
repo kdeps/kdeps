@@ -217,19 +217,39 @@ else
     test_failed "test - evals run judges, repeat and threshold" "exit=$STATUS output: $(echo "$OUTPUT" | tail -10)"
 fi
 
-# mock: names a chat step; a step that is not one fails validation with
-# the chat steps (this workflow has none).
+# mock: gives any step a fixed output: shout (an exec step) does not run and
+# its output is the mock. A name that is no step fails validation.
 MOCK_TESTS='  - name: mocked
     request:
       method: POST
       path: /api/v1/echo
     mock:
-      shout: "hi"'
+      shout: "mocked shout"
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - path: $.data.text
+            equals: "mocked shout"'
 write_workflow "$TMP/mocked" "$HELD_PORT" "$MOCK_TESTS"
 OUTPUT=$("$KDEPS_BIN" test "$TMP/mocked" 2>&1)
 STATUS=$?
-if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -q 'eval "mocked": mock: shout is not a chat step'; then
-    test_passed "test - mock: of a step that is not a chat fails validation"
+if [ "$STATUS" -eq 0 ] && echo "$OUTPUT" | grep -q 'PASS  mocked'; then
+    test_passed "test - mock: gives a step that is not a chat a fixed output"
 else
-    test_failed "test - mock: of a step that is not a chat fails validation" "exit=$STATUS output: $(echo "$OUTPUT" | tail -5)"
+    test_failed "test - mock: of a step that is not a chat" "exit=$STATUS output: $(echo "$OUTPUT" | tail -5)"
+fi
+MOCK_TESTS='  - name: typo
+    request:
+      method: POST
+      path: /api/v1/echo
+    mock:
+      shuot: "hi"'
+write_workflow "$TMP/mocktypo" "$HELD_PORT" "$MOCK_TESTS"
+OUTPUT=$("$KDEPS_BIN" test "$TMP/mocktypo" 2>&1)
+STATUS=$?
+if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -q 'eval "typo": mock: shuot is not a step; did you mean "shout"?'; then
+    test_passed "test - mock: of a name that is no step fails validation"
+else
+    test_failed "test - mock: of a name that is no step fails validation" "exit=$STATUS output: $(echo "$OUTPUT" | tail -5)"
 fi

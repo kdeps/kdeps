@@ -68,9 +68,13 @@ type TestCase struct {
 	Repeat int `yaml:"repeat,omitempty"`
 	// Threshold is the pass rate the runs need, 0-1 (default 1: every run).
 	Threshold float64 `yaml:"threshold,omitempty"`
-	// Mock gives chat steps a fixed reply for this case (actionId -> reply),
-	// so the case calls no model. An object reply is sent as JSON.
+	// Mock gives steps a fixed output for this case (actionId -> value). A
+	// chat step answers with it and calls no model (an object reply is sent
+	// as JSON); any other step does not run and its output is the value.
 	Mock map[string]interface{} `yaml:"mock,omitempty"`
+	// Approve answers every approval the case meets: true runs the step,
+	// false rejects it. Nil fails the case as soon as a step asks.
+	Approve *bool `yaml:"approve,omitempty"`
 }
 
 // EvalModel names the model that reviews an eval's criteria judges.
@@ -97,6 +101,9 @@ type TestRequest struct {
 type TestAssert struct {
 	// Status is the expected HTTP status code (e.g. 200, 400). Zero means no check.
 	Status int `yaml:"status,omitempty"`
+	// Approvals are the approval names the case asks, in order. Nil means no
+	// check; an empty list means no step asks.
+	Approvals *[]string `yaml:"approvals,omitempty"`
 	// Headers are expected response header values (substring match per header).
 	Headers map[string]string `yaml:"headers,omitempty"`
 	// Body describes response body assertions.
