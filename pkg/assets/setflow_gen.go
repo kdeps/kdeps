@@ -211,7 +211,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "kdeps runs it"},
 			{Label: "the result goes back to the model"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps env", "kdeps install", "kdeps list", "kdeps uninstall"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps add", "kdeps env", "kdeps install", "kdeps list"},
 		Code:   []string{"kdeps (agent loop)", "executor.(*Engine).Execute", "parallel.Run", "judge.Panel", "agent.runJudgePanel", "agent.definedAs"},
 	},
 }

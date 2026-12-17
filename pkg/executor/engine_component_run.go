@@ -49,7 +49,8 @@ func (e *Engine) runComponentResources(
 		if checkErr := e.RunPreflightCheck(compRes, ctx); checkErr != nil {
 			return nil, fmt.Errorf("component %q resource %q: %w", componentName, compRes.ActionID, checkErr)
 		}
-		result, execErr := e.ExecuteResource(compRes, ctx)
+		// flow.onError works here as it does on a workflow resource.
+		result, execErr := e.executeResourceWithErrorHandling(compRes, ctx)
 		if execErr != nil {
 			return nil, fmt.Errorf("component %q resource %q failed: %w",
 				componentName, compRes.ActionID, execErr)

@@ -20,6 +20,7 @@ package executor_test
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -517,4 +518,52 @@ func TestExecuteComponentCall_ResourcesHonorSkip(t *testing.T) {
 		require.True(t, ok, "%T", result)
 		assert.Contains(t, m["stdout"], want, mode)
 	}
+}
+
+// A component resource's flow.onError works as a workflow resource's does:
+// continue returns its fallback, and a when: that matches nothing leaves the
+// error alone.
+func TestExecuteComponentCall_ResourceOnError(t *testing.T) {
+	run := func(t *testing.T, when string) (interface{}, error) {
+		t.Helper()
+		onErr := &domain.OnErrorConfig{
+			Action:   "continue",
+			Fallback: map[string]interface{}{"choice": nil, "confidence": 0},
+		}
+		if when != "" {
+			onErr.When = []domain.Expression{{Raw: when}}
+		}
+		comp := &domain.Component{
+			Metadata:  domain.ComponentMetadata{Name: "remote"},
+			Interface: &domain.ComponentInterface{},
+			Resources: []*domain.Resource{{
+				APIVersion: "kdeps.io/v1",
+				Kind:       "Resource",
+				ActionID:   "call",
+				HTTPClient: &domain.HTTPClientConfig{Method: "POST", URL: "https://example.invalid"},
+				OnError:    onErr,
+			}},
+		}
+		callerRes := &domain.Resource{
+			ActionID:  "caller",
+			Component: &domain.ComponentCallConfig{Name: "remote", With: map[string]interface{}{}},
+		}
+		wf := makeComponentTestWorkflow("remote", comp, callerRes)
+		eng := executor.NewEngine(context.Background(), slog.Default())
+		eng.GetRegistryForTesting().SetHTTPExecutor(&mockHTTPExecutor{err: errors.New("host unreachable")})
+		return eng.Execute(wf, nil)
+	}
+
+	t.Run("continue returns the fallback", func(t *testing.T) {
+		result, err := run(t, "")
+		require.NoError(t, err)
+		m, ok := result.(map[string]interface{})
+		require.True(t, ok, "result %#v", result)
+		assert.Nil(t, m["choice"])
+	})
+	t.Run("when matching nothing keeps the error", func(t *testing.T) {
+		_, err := run(t, "1 == 2")
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "host unreachable")
+	})
 }

@@ -321,3 +321,16 @@ func TestAddStep_InAgencyRoot(t *testing.T) {
 	assert.Contains(t, err.Error(), "this folder is an agency")
 	assert.Contains(t, err.Error(), "kdeps add chat ask --dir agents/first")
 }
+
+// kdeps add jev_decide says which key it needs and how to ask a person when
+// JEV is unsure.
+func TestAddStep_JEVDecideHints(t *testing.T) {
+	t.Setenv("TYPESAFE_API_KEY", "")
+	t.Setenv("KDEPS_VAULT_PASSWORD", "")
+	dir := addProject(t)
+	var out bytes.Buffer
+	require.NoError(t, addStep(&out, dir, "jev_decide", "decide"))
+	assert.Contains(t, out.String(), "before kdeps run: jev_decide:")
+	assert.Contains(t, out.String(), "TYPESAFE_API_KEY")
+	assert.Contains(t, out.String(), "when: \"{{ output('decide').choice != 'approve'")
+}

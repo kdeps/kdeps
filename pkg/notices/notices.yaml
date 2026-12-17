@@ -129,3 +129,13 @@ add.edit: "  edit {file}"
 add.code_input: "  pass request data in env: (Q: \"{{ get('q') }}\") and read {read}, not with {{ }} inside {input}:"
 add.next: "  read its output in {target}: get('{id}')\n  kdeps validate"
 add.next_chat: "  read its answer in {target}: get('{id}').message.content\n  kdeps validate"
+# kdeps add of a component whose tool needs a key that is not set ({need}:
+# the tool's own message, naming the variable and the vault secret).
+add.tool_env: "  before kdeps run: {need}"
+# kdeps add: what to do with one component's answer (add.after.COMPONENT).
+add.after.jev_decide: |2-
+    ask a person when JEV is unsure, in the step it guards:
+      approval:
+        name: check
+        message: "JEV: {{ output('{id}').choice }} ({{ output('{id}').confidence }})"
+        when: "{{ output('{id}').choice != 'approve' || output('{id}').confidence < 0.9 }}"

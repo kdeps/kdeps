@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: jev_decide
   description: Make one typed decision with confidence from the whole context, with TypeSafe's JEV model
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: state
@@ -26,8 +26,13 @@ interface:
       type: boolean
       default: false
       description: true raises the context limit from 64k to 262k tokens
+    - name: on_error
+      type: string
+      default: ask
+      description: 'JEV did not answer: ask (choice null, confidence 0, so approval.when asks a person) or fail (the run stops)'
   # {"choice": "approve", "confidence": 0.97, "probabilities": {...}, "model": "jev-..."}.
-  # A missing TYPESAFE_API_KEY is an error.
+  # When JEV does not answer: {"choice": null, "confidence": 0, "error": "..."}, or
+  # the run fails with on_error: fail. A missing TYPESAFE_API_KEY stops kdeps run before it starts.
   output: "{{ fromJSON(output('call').body) }}"
 resources:
   - actionId: call
@@ -46,3 +51,12 @@ resources:
         choices: "{{ get('jev_decide.choices') }}"
         model: "{{ get('jev_decide.model') }}"
         long_context: "{{ get('jev_decide.long_context') }}"
+    # JEV down, slow or refusing: answer "nobody decided", so a step whose
+    # approval.when reads this asks a person instead of failing the run.
+    flow:
+      onError:
+        action: continue
+        when:
+          - "get('jev_decide.on_error') != 'fail'"
+        fallback:
+          body: '{"choice": null, "confidence": 0, "probabilities": {}, "error": "JEV did not answer: a person decides"}'
