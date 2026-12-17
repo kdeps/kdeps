@@ -20,9 +20,13 @@ package agent
 
 import (
 	"fmt"
+	"log/slog"
+	"os"
+	"sync"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // InstallStagePermission makes every resource run pass the policy's resources
@@ -77,10 +81,28 @@ func runGate(label, what, name string, required PermissionMode) error {
 	}
 	if permissionLevel(mode) >= permissionLevel(required) {
 		recordPermissionDecision(name, required, mode, "", false)
+		warnUnrestrictedDefault(required)
 		return nil
 	}
 	reason := fmt.Sprintf("%s %q requires permission %q but run mode is %q (set KDEPS_PERMISSION_MODE)",
 		label, what, required, mode)
 	recordPermissionDecision(name, required, mode, reason, true)
 	return fmt.Errorf("permission denied: %s", reason)
+}
+
+//nolint:gochecknoglobals // one warning per process
+var unrestrictedDefaultWarning sync.Once
+
+// warnUnrestrictedDefault warns once per process, the first time a stage or
+// tool that can change state runs only because no permission mode was set.
+// The default stays danger-full-access; this makes it visible (ISO/IEC 25010
+// safety: hazard warning). A mode set on purpose, danger-full-access too,
+// prints nothing.
+func warnUnrestrictedDefault(required PermissionMode) {
+	if required == PermissionReadOnly || os.Getenv("KDEPS_PERMISSION_MODE") != "" {
+		return
+	}
+	unrestrictedDefaultWarning.Do(func() {
+		slog.Warn(notices.Text("permission.unrestricted_default"))
+	})
 }
