@@ -124,19 +124,20 @@ func newSecretListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			w := cmd.OutOrStdout()
 			if _, statErr := os.Stat(path); statErr != nil {
-				fmt.Fprintf(cmd.OutOrStdout(), "No vault at %s\n", path)
-				return nil //nolint:nilerr // a missing vault is an empty list
+				fmt.Fprintf(w, "No vault at %s\n", path)
+			} else {
+				vault, _, openErr := openVault(path, false)
+				if openErr != nil {
+					return openErr
+				}
+				fmt.Fprintf(w, "%s:\n", path)
+				for _, n := range secrets.Names(vault) {
+					fmt.Fprintf(w, "  %s\n", n)
+				}
 			}
-			vault, _, err := openVault(path, false)
-			if err != nil {
-				return err
-			}
-			fmt.Fprintf(cmd.OutOrStdout(), "%s:\n", path)
-			for _, n := range secrets.Names(vault) {
-				fmt.Fprintf(cmd.OutOrStdout(), "  %s\n", n)
-			}
-			return nil
+			return printConfigSecrets(w, path)
 		},
 	}
 }
@@ -204,14 +205,47 @@ The temporary file is removed after the edit.`,
 }
 
 // secretVaultPath returns the vault the command works on.
+// printConfigSecrets lists the names under secrets: in config.yaml, and
+// the order secret('NAME') reads its places in. listed is the vault that
+// was listed above.
+func printConfigSecrets(w io.Writer, listed string) error {
+	cfgPath, err := secrets.ConfigPath()
+	if err != nil {
+		return err
+	}
+	cfg, err := secrets.ReadConfig(cfgPath)
+	if err != nil {
+		return err
+	}
+	if len(cfg) > 0 {
+		fmt.Fprintf(w, "%s (secrets:, plain text):\n", cfgPath)
+		for _, n := range secrets.Names(cfg) {
+			fmt.Fprintf(w, "  %s\n", n)
+		}
+	}
+	order := secrets.ForProject(secretProjectDir()).Paths()
+	fmt.Fprintf(w, "secret('NAME') takes the first of: %s\n", strings.Join(order, ", "))
+	if global, gErr := secrets.GlobalPath(); gErr == nil && listed != global {
+		fmt.Fprintln(w, "To list "+global+": kdeps secret list --global")
+	}
+	return nil
+}
+
+// secretProjectDir is "." when the current folder holds a workflow or an
+// agency, else "".
+func secretProjectDir() string {
+	for _, f := range []string{"workflow.yaml", "agency.yaml"} {
+		if _, err := os.Stat(f); err == nil {
+			return "."
+		}
+	}
+	return ""
+}
+
 func secretVaultPath(cmd *cobra.Command) (string, error) {
 	global, _ := cmd.Flags().GetBool("global")
-	if !global {
-		for _, f := range []string{"workflow.yaml", "agency.yaml"} {
-			if _, err := os.Stat(f); err == nil {
-				return secrets.ProjectPath("."), nil
-			}
-		}
+	if !global && secretProjectDir() != "" {
+		return secrets.ProjectPath("."), nil
 	}
 	return secrets.GlobalPath()
 }

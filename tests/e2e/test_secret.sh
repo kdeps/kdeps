@@ -122,6 +122,17 @@ else
     test_failed "secret() from config.yaml with an unset \${VAR}" "$OUT"
 fi
 
+# kdeps secret list shows the names under secrets: in config.yaml (never the
+# values) and the order secret('NAME') reads its places in.
+OUT=$(cd "$SEC_PROJ2" && HOME="$SEC_HOME" USERPROFILE="$(to_native_path "$SEC_HOME")" \
+    KDEPS_CONFIG_PATH="$(to_native_path "$SEC_DIR/config.yaml")" KDEPS_VAULT_PASSWORD="" SEC_CFG_ENV="x" "$KDEPS_BIN" secret list 2>&1)
+if output_grep_fixed "(secrets:, plain text):" "$OUT" && output_grep_fixed "  shared" "$OUT" \
+    && output_grep_fixed "secret('NAME') takes the first of:" "$OUT" && ! output_grep_fixed "from-config" "$OUT"; then
+    test_passed "secret list shows config.yaml secret names and the lookup order"
+else
+    test_failed "secret list with config.yaml secrets" "$OUT"
+fi
+
 # A misspelled name is found before anything runs, with a did-you-mean:
 # kdeps validate and kdeps run both fail on it. With no password, validate
 # warns that it could not check the names, and run stops before it starts.
