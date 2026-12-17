@@ -5,9 +5,9 @@ component:
   name: python
   with:
     script: |
-      import json, datetime
+      import json, datetime, os
 
-      timezone = "{{ get('timezone', 'memory') }}" or "UTC"
+      timezone = os.environ.get("TIMEZONE", "") or "UTC"
 
       # Offset table for common timezones (no external dependency required).
       TZ_OFFSETS = {
@@ -40,3 +40,5 @@ component:
           "week_number": local.strftime("%V"),
           "unix_timestamp": int(now_utc.timestamp()),
       }))
+    env:
+      TIMEZONE: "{{ get('timezone', 'memory') }}"

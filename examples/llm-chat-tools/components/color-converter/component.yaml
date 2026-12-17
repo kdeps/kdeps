@@ -32,11 +32,11 @@ resources:
       name: python
       with:
         script: |
-          import json, colorsys, re
+          import json, colorsys, re, os
 
-          color  = """{{ input('color') }}""".strip()
-          from_f = """{{ input('from_format') }}""".lower().strip() or "auto"
-          to_f   = """{{ input('to_format') }}""".lower().strip() or "all"
+          color  = os.environ.get("COLOR", "").strip()
+          from_f = os.environ.get("FROM_FORMAT", "").lower().strip() or "auto"
+          to_f   = os.environ.get("TO_FORMAT", "").lower().strip() or "all"
 
           # Named CSS colors (common subset)
           NAMED = {
@@ -119,3 +119,7 @@ resources:
               print(json.dumps(output))
           except Exception as exc:
               print(json.dumps({"error": str(exc)}))
+        env:
+          COLOR: "{{ input('color') }}"
+          FROM_FORMAT: "{{ input('from_format') }}"
+          TO_FORMAT: "{{ input('to_format') }}"

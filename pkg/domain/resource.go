@@ -49,6 +49,10 @@ type Resource struct {
 	// workflow folder (resources/fetch.yaml), for error messages. Empty for
 	// a resource that is not in a file of its own.
 	SourceFile string `yaml:"-" json:"-"`
+	// Installed is set on a step of an installed component (~/.kdeps/components
+	// or KDEPS_COMPONENT_DIR), not one of the project: warnings about how a step
+	// is written skip it, since the project cannot change it.
+	Installed bool `yaml:"-" json:"-"`
 
 	// Action types (set exactly one):
 	Chat        *ChatConfig          `yaml:"chat,omitempty"`

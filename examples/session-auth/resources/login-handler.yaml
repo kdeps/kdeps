@@ -14,11 +14,11 @@ component:
   name: python
   with:
     script: |
-      import json
+      import json, os
       import sys
 
-      username = "{{ get('username') }}"
-      password = "{{ get('password') }}"
+      username = os.environ.get("USERNAME", "")
+      password = os.environ.get("PASSWORD", "")
 
       # Demo credentials: admin/secret
       if username == "admin" and password == "secret":
@@ -27,6 +27,9 @@ component:
           # Exit with error to prevent session from being set
           print(json.dumps({"success": False, "error": "Invalid credentials"}), file=sys.stderr)
           sys.exit(1)
+    env:
+      USERNAME: "{{ get('username') }}"
+      PASSWORD: "{{ get('password') }}"
     timeout: 10s
 
 after:

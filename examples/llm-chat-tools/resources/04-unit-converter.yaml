@@ -5,11 +5,11 @@ component:
   name: python
   with:
     script: |
-      import json
+      import json, os
 
-      value_str = "{{ get('value', 'memory') }}"
-      from_unit = "{{ get('from_unit', 'memory') }}".lower().strip()
-      to_unit = "{{ get('to_unit', 'memory') }}".lower().strip()
+      value_str = os.environ.get("VALUE", "")
+      from_unit = os.environ.get("FROM_UNIT", "").lower().strip()
+      to_unit = os.environ.get("TO_UNIT", "").lower().strip()
 
       try:
           value = float(value_str)
@@ -82,3 +82,7 @@ component:
           }))
       except Exception as exc:
           print(json.dumps({"error": str(exc)}))
+    env:
+      VALUE: "{{ get('value', 'memory') }}"
+      FROM_UNIT: "{{ get('from_unit', 'memory') }}"
+      TO_UNIT: "{{ get('to_unit', 'memory') }}"

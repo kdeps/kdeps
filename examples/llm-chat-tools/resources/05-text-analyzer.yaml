@@ -5,9 +5,9 @@ component:
   name: python
   with:
     script: |
-      import json, re, collections
+      import json, re, collections, os
 
-      text = "{{ get('text', 'memory') }}"
+      text = os.environ.get("TEXT", "")
 
       if not text:
           print(json.dumps({"error": "No text provided"}))
@@ -46,3 +46,5 @@ component:
           "flesch_reading_ease": flesch,
           "readability": readability,
       }))
+    env:
+      TEXT: "{{ get('text', 'memory') }}"

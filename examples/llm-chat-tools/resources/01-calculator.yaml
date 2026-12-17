@@ -5,9 +5,9 @@ component:
   name: python
   with:
     script: |
-      import json, math
+      import json, math, os
 
-      expression = "{{ get('expression', 'memory') }}"
+      expression = os.environ.get("EXPRESSION", "")
 
       allowed = {
           "__builtins__": {},
@@ -28,3 +28,5 @@ component:
           print(json.dumps({"result": result, "expression": expression, "status": "ok"}))
       except Exception as exc:
           print(json.dumps({"error": str(exc), "expression": expression, "status": "error"}))
+    env:
+      EXPRESSION: "{{ get('expression', 'memory') }}"

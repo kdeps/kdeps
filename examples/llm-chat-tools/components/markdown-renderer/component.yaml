@@ -39,11 +39,11 @@ resources:
         script: |
           import json, re, html as html_mod
 
-          text = """{{ input('text') }}"""
-          fmt  = """{{ input('output_format') }}""".lower().strip() or "plain"
+          text = os.environ.get("TEXT", "")
+          fmt  = os.environ.get("OUTPUT_FORMAT", "").lower().strip() or "plain"
 
           try:
-              import mistune
+              import mistune, os
               if fmt == "html":
                   rendered = mistune.html(text)
                   print(json.dumps({"format": "html", "output": rendered, "length": len(rendered)}))
@@ -68,3 +68,6 @@ resources:
               print(json.dumps({"format": "plain", "output": plain, "note": "mistune not available; minimal strip applied"}))
           except Exception as exc:
               print(json.dumps({"error": str(exc)}))
+        env:
+          TEXT: "{{ input('text') }}"
+          OUTPUT_FORMAT: "{{ input('output_format') }}"

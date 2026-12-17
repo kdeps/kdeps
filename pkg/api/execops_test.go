@@ -114,3 +114,16 @@ func TestExecOps_NilContext(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "nil context")
 }
+
+// env: values read like {{ }} writes them into text: nothing for a missing
+// value and JSON for an object, not "<nil>" or "map[a:1]".
+func TestExecEnv_ValuesAsText(t *testing.T) {
+	env := execEnv(map[string]any{argEnv: map[string]any{
+		"S": "x", "N": float64(5), "B": true, "MISSING": nil,
+		"OBJ": map[string]any{"a": float64(1)}, "LIST": []any{"a", "b"},
+	}})
+	assert.Equal(t, map[string]string{
+		"S": "x", "N": "5", "B": "true", "MISSING": "",
+		"OBJ": `{"a":1}`, "LIST": `["a","b"]`,
+	}, env)
+}

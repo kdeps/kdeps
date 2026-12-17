@@ -109,4 +109,6 @@ install.folder: "{path} is a folder: kdeps install takes a .kdeps, .kagency or .
 add.component_kept: "Using {dest}, already in the project (delete it to copy {src} again)"
 add.fill: "  fill in the required inputs in {file}: {inputs}"
 add.edit: "  edit {file}"
+# kdeps add of a component that runs code (python, exec): request data goes in env:.
+add.code_input: "  pass request data in env: (Q: \"{{ get('q') }}\") and read {read}, not with {{ }} inside {input}:"
 add.next: "  read its output in {target}: get('{id}')\n  kdeps validate"

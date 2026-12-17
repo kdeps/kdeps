@@ -2,6 +2,8 @@
 
 Examples, error handling, and debugging guidance for the [`python` component](/workflow/resources/python).
 
+Each example passes request data and other steps' output to the script in `env:` and reads it with `os.environ`. Pasted into the code with <span v-pre>`{{ }}`</span>, a quote in the data breaks the script and a caller can send code that runs; `kdeps validate` warns about it.
+
 ## Examples
 
 ## Data transformation
@@ -18,10 +20,10 @@ component:
   with:
     packages: ["pandas"]
     script: |
-      import json
+      import json, os
       import pandas as pd
 
-      raw_data = {{ get('fetchData') }}
+      raw_data = json.loads(os.environ["RAW_DATA"])   # env: passes it as JSON text
       df = pd.DataFrame(raw_data)
       df['processed_at'] = pd.Timestamp.now().isoformat()
       df['value_normalized'] = df['value'] / df['value'].max()
@@ -37,6 +39,8 @@ component:
           "summary": summary.to_dict(orient='records')
       }
       print(json.dumps(result))
+    env:
+      RAW_DATA: "{{ get('fetchData') }}"
     timeout: 60s
 ```
 
@@ -61,13 +65,13 @@ component:
   with:
     packages: ["numpy", "scikit-learn", "joblib"]
     script: |
-      import json
+      import json, os
       import numpy as np
       from sklearn.ensemble import RandomForestClassifier
       import joblib
 
       model = joblib.load('/models/classifier.pkl')
-      features = {{ get('features') }}
+      features = json.loads(os.environ["FEATURES"])
       X = np.array(features).reshape(1, -1)
 
       prediction = model.predict(X)[0]
@@ -79,6 +83,8 @@ component:
           "model_version": "1.0.0"
       }
       print(json.dumps(result))
+    env:
+      FEATURES: "{{ get('features') }}"
     timeout: 30s
 ```
 
@@ -95,11 +101,11 @@ component:
   name: python
   with:
     script: |
-      import json
+      import json, os
       import re
       from collections import Counter
 
-      text = """{{ get('text') }}"""
+      text = os.environ.get("TEXT", "")
       words = re.findall(r'\b\w+\b', text.lower())
       word_count = len(words)
       unique_words = len(set(words))
@@ -115,6 +121,8 @@ component:
           "top_words": [{"word": w, "count": c} for w, c in word_freq]
       }
       print(json.dumps(result))
+    env:
+      TEXT: "{{ get('text') }}"
     timeout: 30s
 ```
 
@@ -132,12 +140,12 @@ component:
   with:
     packages: ["pillow"]
     script: |
-      import json
+      import json, os
       from PIL import Image
       import base64
       from io import BytesIO
 
-      image_path = "{{ get('file', 'filepath') }}"
+      image_path = os.environ["IMAGE_PATH"]
       img = Image.open(image_path)
       width, height = img.size
       fmt = img.format
@@ -152,6 +160,8 @@ component:
           "thumbnail": f"data:image/png;base64,{thumbnail_b64}"
       }
       print(json.dumps(result))
+    env:
+      IMAGE_PATH: "{{ get('file', 'filepath') }}"
     timeout: 60s
 ```
 
@@ -174,7 +184,7 @@ component:
       import os
 
       api_key = os.environ.get('EXTERNAL_API_KEY')
-      query = """{{ get('q') }}"""
+      query = os.environ.get('QUERY', '')
 
       response = requests.post(
           'https://api.example.com/analyze',
@@ -184,6 +194,8 @@ component:
       )
       response.raise_for_status()
       print(json.dumps(response.json()))
+    env:
+      QUERY: "{{ get('q') }}"
     timeout: 60s
 ```
 

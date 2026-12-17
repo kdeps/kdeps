@@ -5,11 +5,11 @@ component:
   name: python
   with:
     script: |
-      import json
+      import json, os
 
-      raw = "{{ get('input', 'memory') }}"
-      indent_str = "{{ get('indent', 'memory') }}" or "2"
-      sort_keys_str = "{{ get('sort_keys', 'memory') }}" or "false"
+      raw = os.environ.get("INPUT", "")
+      indent_str = os.environ.get("INDENT", "") or "2"
+      sort_keys_str = os.environ.get("SORT_KEYS", "") or "false"
 
       try:
           indent = int(indent_str)
@@ -52,3 +52,7 @@ component:
               "line": exc.lineno,
               "column": exc.colno,
           }))
+    env:
+      INPUT: "{{ get('input', 'memory') }}"
+      INDENT: "{{ get('indent', 'memory') }}"
+      SORT_KEYS: "{{ get('sort_keys', 'memory') }}"
