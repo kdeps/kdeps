@@ -50,6 +50,34 @@ type connRef struct {
 // step starts as it is. Otherwise it is a no-op when stdin is not a
 // terminal: the usual "not found" errors then surface at execution time.
 func ensureWorkflowRuntimeConfig(dev bool, workflows ...*domain.Workflow) error {
+	if err := ensureConnectionsAndKeys(dev, workflows); err != nil {
+		return err
+	}
+	return checkToolEnv(workflows)
+}
+
+// checkToolEnv fails when a tool that the workflows call (a component such as
+// jev_decide) needs an API key that is not set, so kdeps run stops before it
+// starts instead of failing the first request. kdeps validate reports the
+// same.
+func checkToolEnv(workflows []*domain.Workflow) error {
+	_, toolErrs := missingToolsAndEnv(workflows)
+	if len(toolErrs) == 0 {
+		return nil
+	}
+	if !isScaleWorker() {
+		fmt.Fprint(os.Stderr, "\n--- Missing runtime configuration ---\n")
+		for _, t := range toolErrs {
+			fmt.Fprintf(os.Stderr, "# %s\n", t)
+		}
+		fmt.Fprint(os.Stderr, "Set it in the shell or .env, or keep a vault secret: kdeps secret set NAME\n\n")
+	}
+	return fmt.Errorf("missing runtime configuration: %s", strings.Join(toolErrs, "; "))
+}
+
+// ensureConnectionsAndKeys asks for (or prints) each missing connection, LLM
+// key and API token.
+func ensureConnectionsAndKeys(dev bool, workflows []*domain.Workflow) error {
 	refs, modelBackends, needsToken := scanWorkflows(workflows)
 	unsetBackend := chatWithoutBackend(workflows)
 	if len(refs) == 0 && len(modelBackends) == 0 && !needsToken {

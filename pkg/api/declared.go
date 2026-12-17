@@ -70,6 +70,34 @@ func (s DeclaredSpec) MissingEnv(name string) error {
 	return envUnsetError(name, env)
 }
 
+// UnsetEnv lists, for each required value that is not set, the first
+// environment variable that would set it (kdeps env exports it).
+func (s DeclaredSpec) UnsetEnv() []string {
+	var env map[string][]string
+	switch {
+	case s.HTTP != nil:
+		env = s.HTTP.Env
+	case s.Exec != nil:
+		env = s.Exec.Env
+	case s.Python != nil:
+		env = s.Python.Env
+	}
+	var out []string
+	for _, name := range slices.Sorted(maps.Keys(env)) {
+		vars := env[name]
+		if _, ok := (&HTTPToolSpec{Env: map[string][]string{name: vars}}).ResolveEnv(); ok {
+			continue
+		}
+		for _, v := range vars {
+			if v != "" && !strings.HasPrefix(v, "secret:") {
+				out = append(out, v)
+				break
+			}
+		}
+	}
+	return out
+}
+
 // run executes the spec's block with args.
 func (s DeclaredSpec) run(ctx context.Context, name string, args map[string]any) (string, error) {
 	switch {

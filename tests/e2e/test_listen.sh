@@ -286,24 +286,15 @@ if [ $? -eq 0 ]; then
 else
     test_failed "listen - telegram validate" "$OUT"
 fi
-trun run workflow.yaml > "$TDIR/out.log" 2>&1 &
-TPID=$!
-FOUND=false
-for _ in $(seq 1 75); do
-    if grep -qF "TELEGRAM_BOT_TOKEN or TELEGRAM_TOKEN or the vault secret telegram_bot_token" "$TDIR/out.log" 2>/dev/null; then
-        FOUND=true
-        break
-    fi
-    sleep 0.2
-done
-if [ "$FOUND" = true ] && kill -0 "$TPID" 2>/dev/null; then
-    test_passed "listen - telegram_updates without a token names its sources and keeps running"
+# No token: kdeps run stops before it starts (the reply tool needs it) and
+# names its sources, as validate does.
+OUT=$(trun run workflow.yaml </dev/null 2>&1)
+if [ $? -ne 0 ] && output_grep "missing runtime configuration" "$OUT" \
+    && output_grep "TELEGRAM_BOT_TOKEN or TELEGRAM_TOKEN or the vault secret telegram_bot_token" "$OUT"; then
+    test_passed "listen - telegram without a token: kdeps run stops before it starts and names its sources"
 else
-    test_failed "listen - telegram no token" "$(tail -20 "$TDIR/out.log")"
+    test_failed "listen - telegram no token" "$(echo "$OUT" | tail -20)"
 fi
-pkill -P "$TPID" 2>/dev/null || true
-kill "$TPID" 2>/dev/null || true
-wait "$TPID" 2>/dev/null || true
 rm -rf "$TDIR"
 
 # Schedule: every: 2s starts a run at each tick; a bad cron fails validate.

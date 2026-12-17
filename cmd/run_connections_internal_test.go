@@ -285,3 +285,11 @@ func TestEnsureWorkflowRuntimeConfig_BackendHintOnlyWithoutBackend(t *testing.T)
 	assert.Contains(t, runtimeConfigStderr(t, chat("")), "KDEPS_DEFAULT_BACKEND=deepseek")
 	assert.NotContains(t, runtimeConfigStderr(t, chat("deepseek")), "KDEPS_DEFAULT_BACKEND")
 }
+
+// checkToolEnv passes when no called tool needs a key; ensureWorkflowRuntimeConfig
+// runs it after the connection and key checks.
+func TestCheckToolEnv_NoTools(t *testing.T) {
+	wf := &domain.Workflow{Resources: []*domain.Resource{{ActionID: "r", APIResponse: &domain.APIResponseConfig{}}}}
+	require.NoError(t, checkToolEnv([]*domain.Workflow{wf}))
+	require.NoError(t, ensureWorkflowRuntimeConfig(false, wf))
+}
