@@ -25,6 +25,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
 
 // The secret('NAME') names a workflow reads, from workflow.yaml, resources/
@@ -48,4 +50,42 @@ func TestWorkflowSecretNames(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, warning)
 	assert.Equal(t, "secret('A'), secret('B')", secretRefs([]string{"A", "B"}))
+}
+
+// checkWorkflowSecrets: every name in a vault passes; a missing name is an
+// error with a did-you-mean and the command that adds it; a locked vault is
+// an error for kdeps run and a warning for kdeps validate. Each case has its
+// own folder: kdeps opens a vault once per process.
+func TestCheckWorkflowSecrets(t *testing.T) {
+	secretEnv(t)
+	project := func(ref string) string {
+		dir := t.TempDir()
+		require.NoError(t, secrets.Write(filepath.Join(dir, secrets.FileName), "pw", map[string]string{"MY_TOKEN": "t"}))
+		wf := filepath.Join(dir, "workflow.yaml")
+		require.NoError(t, os.WriteFile(wf, []byte(`x: "{{ secret('`+ref+`') }}"`), 0o600))
+		return wf
+	}
+
+	warning, err := checkWorkflowSecrets(project("MY_TOKEN"), false)
+	require.NoError(t, err)
+	assert.Empty(t, warning)
+
+	_, err = checkWorkflowSecrets(project("MY_TOKN"), false)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "no vault holds secret('MY_TOKN')")
+	assert.Contains(t, err.Error(), `"MY_TOKEN"`)
+	assert.Contains(t, err.Error(), "kdeps secret set MY_TOKN")
+
+	t.Setenv(secrets.EnvPassword, "")
+	warning, err = checkWorkflowSecrets(project("MY_TOKEN"), false)
+	require.NoError(t, err)
+	assert.Contains(t, warning, "the names were not checked")
+	_, err = checkWorkflowSecrets(project("MY_TOKEN"), true)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "the vault is locked")
+
+	t.Setenv(secrets.EnvPassword, "wrong")
+	_, err = checkWorkflowSecrets(project("MY_TOKEN"), false)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "secret('MY_TOKEN'): ")
 }
