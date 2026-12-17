@@ -23,6 +23,7 @@
 package failbrief
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -33,6 +34,22 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 )
+
+// RefusedMessage is the error of a tool call that a person refused (ask mode,
+// or a tool on the ask tier).
+const RefusedMessage = "permission denied by user"
+
+// ErrRefused is the error of a tool call that a person refused.
+var ErrRefused = errors.New(RefusedMessage)
+
+// Refused is the instruction after a refused call, in place of Needed: a
+// person said no, so the model must not retry it or work around it.
+const Refused = "A person refused this call. Do not call it again, and do not reach the same result " +
+	"another way (another tool, path or command). Say in your answer that it was refused, " +
+	"and ask what to do instead."
+
+// IsRefused reports whether a tool error text is a person's refusal.
+func IsRefused(text string) bool { return strings.Contains(text, RefusedMessage) }
 
 // Needed is the instruction that closes a failure brief.
 const Needed = "Needed: use this to fix the cause and call again now - correct the arguments, " +

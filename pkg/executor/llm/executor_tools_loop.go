@@ -20,6 +20,7 @@ package llm
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"sync/atomic"
@@ -270,6 +271,10 @@ func (g *callGuard) failed(name, args string, id interface{}, err error) map[str
 		return result
 	}
 	g.failures++
+	if errors.Is(err, failbrief.ErrRefused) {
+		result[fieldBrief] = failbrief.Refused
+		return result
+	}
 	parsed := map[string]any{}
 	_ = json.Unmarshal([]byte(args), &parsed)
 	brief := failbrief.Needed

@@ -21,10 +21,11 @@ package agent
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/failbrief"
 
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
@@ -136,8 +137,8 @@ func toolAskGate(ctx context.Context, tool string, args map[string]any, conversa
 		return fmt.Errorf("%s", reason)
 	}
 	if !ok {
-		recordPermissionDecision(tool, required, PermissionAsk, "permission denied by user", true)
-		return errors.New("permission denied by user")
+		recordPermissionDecision(tool, required, PermissionAsk, failbrief.RefusedMessage, true)
+		return failbrief.ErrRefused
 	}
 	recordPermissionDecision(tool, required, PermissionAsk, "approved by user", false)
 	return nil
