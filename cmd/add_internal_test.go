@@ -150,6 +150,7 @@ func TestAddStep_ChatNamesAFreeID(t *testing.T) {
 		assert.Contains(t, string(got), "name: pybot")
 	}
 	assert.Contains(t, out.String(), "edit resources/chat.yaml")
+	assert.Contains(t, out.String(), "read its answer in response: get('chat').message.content")
 }
 
 func TestAddStep_Refusals(t *testing.T) {

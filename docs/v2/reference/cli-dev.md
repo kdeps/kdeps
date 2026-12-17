@@ -260,6 +260,7 @@ Next:
   kdeps validate
 ```
 
+- For `chat`, the next steps say `get('NAME').message.content`: the text of the answer is in `message.content`.
 - The first argument is a component (one in `components/`, or a kdeps component) or `chat`. `kdeps info components` lists the kdeps components, and `kdeps info components/NAME` shows the inputs of one.
 - The first argument can also be the folder of a component you wrote (`kdeps new NAME --template component`): a path with a `/`, or starting with `.` or `~`. kdeps copies it into `components/NAME/` (leaving out `.git`) and adds a step that calls it. When `components/NAME/` is already there, kdeps uses it as it is: delete it to copy the folder again.
 - The file calls the component with each required input set to an empty value to fill in. `kdeps validate` fails until each one is set. Each optional input is a comment with its description. When no input is required, the first one is written.
@@ -349,6 +350,8 @@ kdeps secret list            # names only
 kdeps secret rm NAME
 kdeps secret edit            # decrypt into your editor, encrypt again on exit
 ```
+
+`kdeps secret set NAME VALUE` fails: a value on the command line stays in the shell history. The error shows the two forms to use: the prompt, or `printf %s "$VALUE" | kdeps secret set NAME`.
 
 | Flag | Description |
 |---|---|

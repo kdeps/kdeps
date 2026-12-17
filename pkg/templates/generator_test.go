@@ -1347,6 +1347,10 @@ func TestGenerator_GenerateProject_Agency(t *testing.T) {
 	agentContent, err := os.ReadFile(agentWorkflowPath)
 	require.NoError(t, err, "agent workflow.yaml should be created in subdirectory")
 	assert.Contains(t, string(agentContent), "example-agent")
+	// Generated files end with a newline, so cat >> starts a new line.
+	assert.True(t, strings.HasSuffix(string(agentContent), "\n"))
+	assert.True(t, strings.HasSuffix(string(content), "\n"))
+	assert.FileExists(t, filepath.Join(outputDir, "agents", "helper", "workflow.yaml"))
 }
 
 func TestGenerator_WalkTemplate_WithSubdirectories(t *testing.T) {

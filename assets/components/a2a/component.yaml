@@ -36,6 +36,8 @@ interface:
     - name: timeout
       type: number
       description: Seconds to wait for the agent (default 60)
+  requireOneOf:
+    - [server, url]  # a call sets one of these
   # call: {"text": "...", "structured": {...}}; list: {"skills": [...]}
   output: "{{ fromJSON(output('call').body) }}"
 resources:

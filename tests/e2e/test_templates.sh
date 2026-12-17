@@ -166,6 +166,30 @@ tp_agency() {
     else
         test_failed "templates - agency: kdeps run prints a Try it command for the entry agent" "$(tail -8 "$log")"
     fi
+    # A broken body, a wrong method and a wrong path get a JSON error that says what is wrong.
+    body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
+        -H "Authorization: Bearer tpl-token" -d '{"q": Hello}' --max-time 30)
+    if [ "$(tail -1 <<<"$body")" = "400" ] && grep -q '"code":"BAD_REQUEST"' <<<"$body" \
+        && grep -q 'the request body is not valid JSON' <<<"$body"; then
+        test_passed "templates - agency: a broken JSON body gets 400 'not valid JSON'"
+    else
+        test_failed "templates - agency: a broken JSON body gets 400 'not valid JSON'" "$(head -c 300 <<<"$body")"
+    fi
+    body=$(curl -s -w '\n%{http_code}' "http://127.0.0.1:16395/api/v1/chat" -H "Authorization: Bearer tpl-token" --max-time 30)
+    if [ "$(tail -1 <<<"$body")" = "405" ] && grep -q '"code":"METHOD_NOT_ALLOWED"' <<<"$body" \
+        && grep -q '/api/v1/chat takes POST, not GET' <<<"$body"; then
+        test_passed "templates - agency: a wrong method gets a JSON 405 that names the method"
+    else
+        test_failed "templates - agency: a wrong method gets a JSON 405 that names the method" "$(head -c 300 <<<"$body")"
+    fi
+    body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chta" \
+        -H "Authorization: Bearer tpl-token" --max-time 30)
+    if [ "$(tail -1 <<<"$body")" = "404" ] && grep -q '"code":"NOT_FOUND"' <<<"$body" \
+        && grep -q "routes: POST /api/v1/chat, GET /health" <<<"$body" && ! grep -q '_kdeps' <<<"$body"; then
+        test_passed "templates - agency: a wrong path gets a JSON 404 that lists the routes"
+    else
+        test_failed "templates - agency: a wrong path gets a JSON 404 that lists the routes" "$(head -c 300 <<<"$body")"
+    fi
     kill "$TP_PID" 2>/dev/null
     wait "$TP_PID" 2>/dev/null
     TP_PID=""

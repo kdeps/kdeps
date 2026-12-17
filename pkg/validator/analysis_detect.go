@@ -169,6 +169,13 @@ func detectMissingComponentInputs(workflow *domain.Workflow) []AnalysisIssue {
 			continue
 		}
 		issues = append(issues, componentInputIssues(r.ActionID, cc, comp.Interface.Inputs)...)
+		for _, group := range comp.Interface.UnmetOneOf(cc.With) {
+			issues = append(issues, AnalysisIssue{
+				ActionID: r.ActionID,
+				Severity: severityError,
+				Message:  fmt.Sprintf("component %q needs %s: set one under with", cc.Name, group),
+			})
+		}
 	}
 	return issues
 }

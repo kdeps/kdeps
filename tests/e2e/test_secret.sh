@@ -119,5 +119,12 @@ else
     test_failed "secret rm" "$OUT $OUT2"
 fi
 
+OUT=$(sec secret set shared value-on-the-line 2>&1)
+if grep -qF 'printf %s "$VALUE" | kdeps secret set shared' <<<"$OUT" && ! output_grep "value-on-the-line" "$OUT"; then
+    test_passed "secret set NAME VALUE refuses the value and shows the prompt and stdin forms"
+else
+    test_failed "secret set NAME VALUE hint" "$OUT"
+fi
+
 rm -rf "$SEC_DIR"
 echo ""

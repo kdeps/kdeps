@@ -30,6 +30,8 @@ interface:
     - name: packages
       type: array
       description: Python packages installed into the venv before the script runs
+  requireOneOf:
+    - [script, scriptFile]  # a call sets one of these
   # Each call posts to the kdeps API tool, which runs the python executor; the
   # component output is stdout parsed as JSON when possible, otherwise text.
   output: "{{ fromJSON(output('call').body) }}"

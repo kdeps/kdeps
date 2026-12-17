@@ -89,6 +89,8 @@ const (
 	ErrCodeForbidden AppErrorCode = "FORBIDDEN"
 	// ErrCodeBadRequest indicates a malformed request.
 	ErrCodeBadRequest AppErrorCode = "BAD_REQUEST"
+	// ErrCodeMethodNotAllowed means the path is a route, but not for this method.
+	ErrCodeMethodNotAllowed AppErrorCode = "METHOD_NOT_ALLOWED"
 	// ErrCodeConflict indicates a resource conflict.
 	ErrCodeConflict AppErrorCode = "CONFLICT"
 	// ErrCodeIdempotencyMismatch means an idempotency key came with another body.
@@ -206,6 +208,7 @@ var appErrorHTTPStatus = map[AppErrorCode]int{ //nolint:gochecknoglobals // look
 	ErrCodeNotFound:            http.StatusNotFound,
 	ErrCodeUnauthorized:        http.StatusUnauthorized,
 	ErrCodeForbidden:           http.StatusForbidden,
+	ErrCodeMethodNotAllowed:    http.StatusMethodNotAllowed,
 	ErrCodeConflict:            http.StatusConflict,
 	ErrCodeIdempotencyMismatch: http.StatusUnprocessableEntity,
 	ErrCodeRateLimited:         http.StatusTooManyRequests,

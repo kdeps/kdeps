@@ -40,7 +40,7 @@ func (c *Component) CallYAML(actionID string) string {
 		return b.String()
 	}
 	b.WriteString("  with:\n")
-	anyRequired := false
+	anyRequired := len(c.Interface.RequireOneOf) > 0
 	for _, in := range c.Interface.Inputs {
 		anyRequired = anyRequired || (in.Required && in.Default == nil)
 	}
@@ -48,9 +48,13 @@ func (c *Component) CallYAML(actionID string) string {
 		required := in.Required && in.Default == nil
 		line := in.Name + ": " + inputPlaceholder(in)
 		note := in.Description
+		group := c.Interface.oneOfGroupLedBy(in.Name)
 		switch {
 		case required:
 			note = "required: " + note
+			b.WriteString("    " + line)
+		case group != nil:
+			note = "required (or " + strings.Join(group[1:], " or ") + "): " + note
 			b.WriteString("    " + line)
 		case !anyRequired && i == 0:
 			b.WriteString("    " + line)
@@ -63,6 +67,35 @@ func (c *Component) CallYAML(actionID string) string {
 		b.WriteString("\n")
 	}
 	return b.String()
+}
+
+// oneOfGroupLedBy is the RequireOneOf group whose first input is name.
+func (i *ComponentInterface) oneOfGroupLedBy(name string) []string {
+	for _, g := range i.RequireOneOf {
+		if len(g) > 1 && g[0] == name {
+			return g
+		}
+	}
+	return nil
+}
+
+// UnmetOneOf lists each RequireOneOf group that with sets none of (a blank
+// string is not set), as "a or b".
+func (i *ComponentInterface) UnmetOneOf(with map[string]interface{}) []string {
+	var out []string
+	for _, g := range i.RequireOneOf {
+		set := false
+		for _, name := range g {
+			if v, ok := with[name]; ok && v != nil && !EmptyInputValue(v) {
+				set = true
+				break
+			}
+		}
+		if !set && len(g) > 0 {
+			out = append(out, strings.Join(g, " or "))
+		}
+	}
+	return out
 }
 
 // inputPlaceholder is the value CallYAML writes for an input: its default,

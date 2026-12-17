@@ -63,3 +63,22 @@ func TestComponentCallYAML_NoInputs(t *testing.T) {
 	c := &domain.Component{Metadata: domain.ComponentMetadata{Name: "x", Description: "a: b"}}
 	assert.Equal(t, "actionId: x\nname: \"a: b\"\ncomponent:\n  name: x\n", c.CallYAML("x"))
 }
+
+func TestComponentRequireOneOf(t *testing.T) {
+	c := &domain.Component{
+		Metadata: domain.ComponentMetadata{Name: "py", Description: "Run Python"},
+		Interface: &domain.ComponentInterface{
+			Inputs: []domain.ComponentInput{
+				{Name: "script", Type: "string", Description: "Source"},
+				{Name: "scriptFile", Type: "string", Description: "A file"},
+			},
+			RequireOneOf: [][]string{{"script", "scriptFile"}},
+		},
+	}
+	assert.Equal(t, "actionId: run\nname: Run Python\ncomponent:\n  name: py\n  with:\n"+
+		"    script: \"\"  # required (or scriptFile): Source\n    # scriptFile: \"\"  # A file\n",
+		c.CallYAML("run"))
+	assert.Equal(t, []string{"script or scriptFile"}, c.Interface.UnmetOneOf(nil))
+	assert.Equal(t, []string{"script or scriptFile"}, c.Interface.UnmetOneOf(map[string]interface{}{"script": " "}))
+	assert.Empty(t, c.Interface.UnmetOneOf(map[string]interface{}{"scriptFile": "a.py"}))
+}

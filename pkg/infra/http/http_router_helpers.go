@@ -20,8 +20,11 @@ package http
 
 import (
 	stdhttp "net/http"
+	"sort"
+	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 func supportedHTTPMethods() []string {
@@ -46,8 +49,43 @@ func exactRouteHandler(
 	return handler, found
 }
 
-func respondRouterNotFound(w stdhttp.ResponseWriter, req *stdhttp.Request) {
-	stdhttp.NotFound(w, req)
+// respondRouterNotFound is a JSON 404 that names the routes of this server.
+func respondRouterNotFound(r *Router, w stdhttp.ResponseWriter, req *stdhttp.Request) {
+	respondMiddlewareError(w, req, domain.ErrCodeNotFound, notices.Text("http.no_route",
+		"method", req.Method, "path", requestPath(req), "routes", routerRouteList(r)))
+}
+
+// respondRouterMethodNotAllowed is a JSON 405 that names the methods of the path.
+func respondRouterMethodNotAllowed(w stdhttp.ResponseWriter, req *stdhttp.Request, allowed []string) {
+	sort.Strings(allowed)
+	setAllowHeader(w, allowed)
+	respondMiddlewareError(w, req, domain.ErrCodeMethodNotAllowed, notices.Text("http.wrong_method",
+		"method", req.Method, "path", requestPath(req), "allowed", strings.Join(allowed, ", ")))
+}
+
+// routerRouteList is "METHOD PATH, ..." for every route but the /_kdeps/
+// management ones, sorted by path.
+func routerRouteList(r *Router) string {
+	var routes []string
+	for method, paths := range r.Routes {
+		if method == methodOptions {
+			continue
+		}
+		for path := range paths {
+			if strings.HasPrefix(path, "/_kdeps/") {
+				continue
+			}
+			routes = append(routes, method+" "+path)
+		}
+	}
+	sort.Slice(routes, func(i, j int) bool {
+		pi, pj := routes[i][strings.IndexByte(routes[i], ' ')+1:], routes[j][strings.IndexByte(routes[j], ' ')+1:]
+		if pi != pj {
+			return pi < pj
+		}
+		return routes[i] < routes[j]
+	})
+	return strings.Join(routes, ", ")
 }
 
 func copyRouterMiddleware(
@@ -122,9 +160,9 @@ func dispatchRouter(r *Router, w stdhttp.ResponseWriter, req *stdhttp.Request) {
 	}
 
 	if allowed := routerAllowedMethods(r, requestPath(req)); len(allowed) > 0 {
-		respondMethodNotAllowed(w, allowed)
+		respondRouterMethodNotAllowed(w, req, allowed)
 		return
 	}
 
-	respondRouterNotFound(w, req)
+	respondRouterNotFound(r, w, req)
 }

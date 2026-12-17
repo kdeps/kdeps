@@ -66,6 +66,11 @@ run.pybot_hint: "PyBot is a rule-based chatbot. For a language model, run: kdeps
 run.doctor_hint: "To check this computer and get a fix command for each problem, run: kdeps doctor"
 
 # kdeps validate / kdeps run: the secret('NAME') a workflow reads.
+# kdeps secret set NAME VALUE: the value does not go on the command line.
+secrets.set_value_arg: |-
+  kdeps secret set takes no value on the command line (the shell history would keep it). Give it one of these ways:
+    kdeps secret set {name}                          # type it at the prompt (not shown)
+    printf %s "$VALUE" | kdeps secret set {name}     # from stdin
 secrets.locked_unchecked: "the workflow reads {refs}, and the vault is locked, so the names were not checked: set KDEPS_VAULT_PASSWORD (or KDEPS_VAULT_PASSWORD_FILE) to check them"
 secrets.locked: "the workflow reads {refs}, and the vault is locked: set KDEPS_VAULT_PASSWORD or KDEPS_VAULT_PASSWORD_FILE, or run kdeps in a terminal to type the password"
 secrets.missing: "no vault holds {refs} (vaults: {vaults}). Add it: kdeps secret set {name}"
@@ -75,6 +80,11 @@ run.reload_failed: |2-
 
     Reload failed: {error}
     Still serving the last version that loaded. Fix the file and save; kdeps reloads it.
+# A request body that is meant as JSON and does not parse (400 BAD_REQUEST).
+http.invalid_json: "the request body is not valid JSON ({error}); send an object such as {\"q\":\"Hello!\"}"
+# The API server has no route for the request (404 NOT_FOUND, 405 METHOD_NOT_ALLOWED).
+http.no_route: "no route {method} {path}; this server's routes: {routes}"
+http.wrong_method: "{path} takes {allowed}, not {method}"
 run.reload_fixed: "  Reloaded: the last save loads again."
 
 # kdeps run with the prompt (interactive input): step logs are off.
@@ -118,3 +128,4 @@ add.edit: "  edit {file}"
 # kdeps add of a component that runs code (python, exec): request data goes in env:.
 add.code_input: "  pass request data in env: (Q: \"{{ get('q') }}\") and read {read}, not with {{ }} inside {input}:"
 add.next: "  read its output in {target}: get('{id}')\n  kdeps validate"
+add.next_chat: "  read its answer in {target}: get('{id}').message.content\n  kdeps validate"

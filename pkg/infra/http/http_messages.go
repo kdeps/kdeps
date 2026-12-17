@@ -31,7 +31,6 @@ const (
 
 	notFoundMessage                      = "Not Found"
 	internalServerErrorMessage           = "Internal Server Error"
-	methodNotAllowedMessage              = "Method Not Allowed"
 	managementEmptyBodyMessage           = "request body is empty"
 	managementWorkflowReloadFailedPrefix = "workflow written but failed to reload"
 	managementPackageReloadFailedPrefix  = "package extracted but failed to reload"

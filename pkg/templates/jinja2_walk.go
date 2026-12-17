@@ -23,6 +23,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
@@ -127,9 +128,18 @@ func (g *Generator) generateJinja2File(
 		return err
 	}
 
-	if writeErr := afero.WriteFile(AppFS, targetPath, []byte(rendered), 0644); writeErr != nil {
+	if writeErr := afero.WriteFile(AppFS, targetPath, []byte(endWithNewline(rendered)), 0644); writeErr != nil {
 		return fmt.Errorf("failed to write file: %w", writeErr)
 	}
 
 	return nil
+}
+
+// endWithNewline adds the final newline that Jinja2 rendering drops, so that
+// cat >> on a generated file starts a new line.
+func endWithNewline(s string) string {
+	if s == "" || strings.HasSuffix(s, "\n") {
+		return s
+	}
+	return s + "\n"
 }
