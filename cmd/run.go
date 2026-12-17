@@ -56,6 +56,7 @@ type RunFlags struct {
 	Prompt      string // --prompt: run one task from a prompt template (name, then arguments)
 	Skill       string // --skill: run one task from a skill (name, then arguments)
 	Plan        bool   // --plan: show what kdeps run would do, and start nothing
+	Verbose     bool   // --verbose: the prompt (interactive input) shows each step's log lines
 }
 
 func newRunCmd() *cobra.Command {
@@ -164,6 +165,7 @@ Examples:
 // RunWorkflowWithFlags executes the run command with injected flags.
 func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) error {
 	kdeps_debug.Log("enter: RunWorkflowWithFlags")
+	flags.Verbose, _ = cmd.Flags().GetBool("verbose")
 	args = pathArg(args)
 	if flags.Plan {
 		return runPlanCmd(cmd, args[0], flags)

@@ -170,11 +170,12 @@ func executeAgencyEntryPoint(
 	}
 
 	// Set up the engine with the full agent map so agent resource calls work.
-	eng := setupEngineWithAgentPaths(workflow, agentNameMap, debugMode)
-
 	if flags.Interactive || wantsStdinREPL(workflow) {
+		eng := setupEngineAt(replLogLevel(flags), debugMode)
+		eng.SetNewExecutionContextForAgency(agentNameMap)
 		return startInteractiveMode(eng, workflow, workflowPath, flags, debugMode)
 	}
+	eng := setupEngineWithAgentPaths(workflow, agentNameMap, debugMode)
 	return dispatchExecutionWithEngine(
 		eng,
 		workflow,
