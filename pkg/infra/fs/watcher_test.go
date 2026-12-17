@@ -23,6 +23,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -61,9 +62,9 @@ func TestWatcher_Watch_SingleFile(t *testing.T) {
 	require.NoError(t, err)
 
 	// Watch for changes
-	var callbackCalled bool
+	var callbackCalled atomic.Bool
 	err = watcher.Watch(testFile, func() {
-		callbackCalled = true
+		callbackCalled.Store(true)
 	})
 	require.NoError(t, err)
 
@@ -75,7 +76,7 @@ func TestWatcher_Watch_SingleFile(t *testing.T) {
 	time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
 	// Check if callback was called
-	assert.True(t, callbackCalled)
+	assert.True(t, callbackCalled.Load())
 }
 
 func TestWatcher_Watch_Directory(t *testing.T) {
@@ -87,9 +88,9 @@ func TestWatcher_Watch_Directory(t *testing.T) {
 	tmpDir := t.TempDir()
 
 	// Watch for changes in directory
-	var callbackCalled bool
+	var callbackCalled atomic.Bool
 	err = watcher.Watch(tmpDir, func() {
-		callbackCalled = true
+		callbackCalled.Store(true)
 	})
 	require.NoError(t, err)
 
@@ -102,7 +103,7 @@ func TestWatcher_Watch_Directory(t *testing.T) {
 	time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
 	// Check if callback was called
-	assert.True(t, callbackCalled)
+	assert.True(t, callbackCalled.Load())
 }
 
 func TestWatcher_Watch_MultipleCallbacks(t *testing.T) {
@@ -117,14 +118,14 @@ func TestWatcher_Watch_MultipleCallbacks(t *testing.T) {
 	require.NoError(t, err)
 
 	// Add multiple callbacks
-	var callCount int
+	var callCount atomic.Int32
 	err = watcher.Watch(testFile, func() {
-		callCount++
+		callCount.Add(1)
 	})
 	require.NoError(t, err)
 
 	err = watcher.Watch(testFile, func() {
-		callCount += 2
+		callCount.Add(2)
 	})
 	require.NoError(t, err)
 
@@ -137,7 +138,7 @@ func TestWatcher_Watch_MultipleCallbacks(t *testing.T) {
 
 	// Check if both callbacks were called
 	// The exact count may vary due to fsnotify behavior
-	assert.GreaterOrEqual(t, callCount, 1, "At least one callback should have been called")
+	assert.GreaterOrEqual(t, callCount.Load(), int32(1), "At least one callback should have been called")
 }
 
 func TestWatcher_Watch_NonExistentPath(t *testing.T) {
@@ -209,9 +210,9 @@ func TestWatcher_WatchFileTypes(t *testing.T) {
 			require.NoError(t, writeErr)
 
 			// Watch file
-			var callbackCalled bool
+			var callbackCalled atomic.Bool
 			watchErr := watcher.Watch(testFile, func() {
-				callbackCalled = true
+				callbackCalled.Store(true)
 			})
 			require.NoError(t, watchErr)
 
@@ -223,7 +224,7 @@ func TestWatcher_WatchFileTypes(t *testing.T) {
 			time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
 			// Check callback
-			assert.True(t, callbackCalled, "Callback not called for %s", tc.filename)
+			assert.True(t, callbackCalled.Load(), "Callback not called for %s", tc.filename)
 		})
 	}
 }
@@ -250,9 +251,9 @@ func TestWatcher_Watch_Symlinks(t *testing.T) {
 	require.NoError(t, err)
 
 	// Watch the symlink
-	var callbackCalled bool
+	var callbackCalled atomic.Bool
 	err = watcher.Watch(linkFile, func() {
-		callbackCalled = true
+		callbackCalled.Store(true)
 	})
 	require.NoError(t, err)
 
@@ -264,10 +265,10 @@ func TestWatcher_Watch_Symlinks(t *testing.T) {
 	time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
 	// Symlink watching may not work reliably on all systems
-	if !callbackCalled {
+	if !callbackCalled.Load() {
 		t.Skip("Symlink watching not supported or not working on this system")
 	}
-	assert.True(t, callbackCalled)
+	assert.True(t, callbackCalled.Load())
 }
 
 func TestWatcher_ConcurrentOperations(t *testing.T) {
@@ -323,9 +324,9 @@ func TestWatcher_Watch_LargeDirectory(t *testing.T) {
 	}
 
 	// Watch directory
-	var callbackCalled bool
+	var callbackCalled atomic.Bool
 	err = watcher.Watch(tmpDir, func() {
-		callbackCalled = true
+		callbackCalled.Store(true)
 	})
 	require.NoError(t, err)
 
@@ -337,7 +338,7 @@ func TestWatcher_Watch_LargeDirectory(t *testing.T) {
 	// Wait for event
 	time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
-	assert.True(t, callbackCalled)
+	assert.True(t, callbackCalled.Load())
 }
 
 func TestWatcher_ErrorHandling(t *testing.T) {
@@ -402,12 +403,12 @@ func TestWatcher_CallbackExecution(t *testing.T) {
 	require.NoError(t, err)
 
 	// Test callback execution
-	var callbackExecuted bool
-	var callbackData string
+	var callbackExecuted atomic.Bool
+	var callbackData atomic.Value
 
 	err = watcher.Watch(testFile, func() {
-		callbackExecuted = true
-		callbackData = "executed"
+		callbackExecuted.Store(true)
+		callbackData.Store("executed")
 	})
 	require.NoError(t, err)
 
@@ -418,8 +419,8 @@ func TestWatcher_CallbackExecution(t *testing.T) {
 	// Wait for event processing
 	time.Sleep(400 * time.Millisecond) // past the 100ms debounce
 
-	assert.True(t, callbackExecuted)
-	assert.Equal(t, "executed", callbackData)
+	assert.True(t, callbackExecuted.Load())
+	assert.Equal(t, "executed", callbackData.Load())
 }
 
 func TestWatcher_MultipleFiles(t *testing.T) {
@@ -431,7 +432,7 @@ func TestWatcher_MultipleFiles(t *testing.T) {
 
 	// Create multiple files
 	files := make([]string, 3)
-	callbacks := make([]bool, 3)
+	callbacks := make([]atomic.Bool, 3)
 
 	for i := range files {
 		files[i] = filepath.Join(tmpDir, fmt.Sprintf("file%d.txt", i))
@@ -441,7 +442,7 @@ func TestWatcher_MultipleFiles(t *testing.T) {
 		// Watch each file
 		fileIndex := i
 		err = watcher.Watch(files[i], func() {
-			callbacks[fileIndex] = true
+			callbacks[fileIndex].Store(true)
 		})
 		require.NoError(t, err)
 	}
@@ -459,7 +460,7 @@ func TestWatcher_MultipleFiles(t *testing.T) {
 
 	// At least the second file's callback should be triggered
 	// fsnotify behavior can sometimes trigger multiple callbacks
-	assert.True(t, callbacks[1], "Second file callback should be triggered")
+	assert.True(t, callbacks[1].Load(), "Second file callback should be triggered")
 }
 
 func TestWatcher_Watch_CompleteCoverage(t *testing.T) {

@@ -24,6 +24,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -143,7 +144,7 @@ func TestWatcher_watch_ErrorChannelClosed(t *testing.T) {
 }
 
 func TestWatcher_watch_ErrorChannel(t *testing.T) {
-	var buf bytes.Buffer
+	var buf lockedBuffer
 	logger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{}))
 
 	watcher, err := NewWatcherWithLogger(logger)
@@ -192,4 +193,23 @@ func TestWatcher_Close_StopsPending(t *testing.T) {
 	require.NoError(t, w.Close())
 	time.Sleep(3 * watchDebounce)
 	assert.Equal(t, int32(0), calls.Load())
+}
+
+// lockedBuffer is a bytes.Buffer safe to write from the watcher goroutine
+// while the test reads it.
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
 }
