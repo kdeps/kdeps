@@ -92,13 +92,21 @@ func activeAskJudge() (askJudgePolicy, bool) {
 // when the call may run without asking a person, and a line for the user
 // saying what the judge decided ("" when no judge is on).
 func (l *Loop) askJudgeAllows(canonical, rawArgs string) (bool, string) {
+	return askJudgeDecide(l.ctx, canonical, jsonOrText(rawArgs), l.judgeHistory)
+}
+
+// askJudgeDecide asks the judge whether a call (tool with its arguments) may
+// run without asking a person, given the whole conversation. It returns the
+// verdict and a line for the user ("" when no judge is on). Any doubt or
+// failure is false: the person is asked.
+func askJudgeDecide(runCtx context.Context, canonical string, args, conversation any) (bool, string) {
 	p, on := activeAskJudge()
 	if !on {
 		return false, ""
 	}
 	state, err := json.Marshal(map[string]any{
-		"pending_tool_call": map[string]any{"tool": canonical, "arguments": jsonOrText(rawArgs)},
-		"conversation":      l.judgeHistory,
+		"pending_tool_call": map[string]any{"tool": canonical, "arguments": args},
+		"conversation":      conversation,
 	})
 	if err != nil {
 		return false, fmt.Sprintf("JEV: could not encode the conversation (%v); asking you", err)
@@ -111,10 +119,10 @@ func (l *Loop) askJudgeAllows(canonical, rawArgs string) (bool, string) {
 	if err != nil {
 		return false, fmt.Sprintf("JEV: bad choices in the policy (%v); asking you", err)
 	}
-	if l.ctx == nil {
+	if runCtx == nil {
 		return false, "JEV: no run context; asking you"
 	}
-	ctx, cancel := context.WithTimeout(l.ctx, askJudgeTimeout)
+	ctx, cancel := context.WithTimeout(runCtx, askJudgeTimeout)
 	defer cancel()
 	out, err := askJudgeCall(ctx, map[string]any{
 		"state":        string(state),
