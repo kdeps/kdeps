@@ -29,6 +29,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/approvalmail"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
@@ -128,7 +129,21 @@ func validateWorkflowAndSecrets(workflow *domain.Workflow, workflowPath string) 
 	if _, err := checkWorkflowSecrets(workflowPath, true); err != nil {
 		return fmt.Errorf("workflow validation failed: %w", err)
 	}
+	printApprovalEmail(progressOut(), workflow)
 	return nil
+}
+
+// printApprovalEmail records the served workflow for approval emails and
+// warns when their links would not reach it.
+func printApprovalEmail(w io.Writer, workflow *domain.Workflow) {
+	approvalmail.SetServer(workflow.Metadata.Name, workflow.Settings.GetPortNum())
+	s, on := approvalmail.Load()
+	if !on {
+		return
+	}
+	if warn := approvalmail.LinkWarning(s); warn != "" {
+		fmt.Fprintf(w, "  Warning: %s\n", warn)
+	}
 }
 
 // setupEnvironmentStep sets up the execution environment and prints step [3/5] progress.

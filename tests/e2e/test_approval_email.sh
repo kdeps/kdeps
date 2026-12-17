@@ -193,6 +193,7 @@ wait "$AE_PID" 2>/dev/null || true
 
 # The same on an API route (deploy.apiServer), with the settings from env
 # vars only: the API router must serve the page as HTML, not escaped text.
+# link_url holds {port}: the email links to the port this workflow serves.
 AP=$(free_port)
 mkdir -p "$AE_DIR/api/resources"
 cat > "$AE_DIR/api/workflow.yaml" <<YAML
@@ -225,7 +226,7 @@ A="http://127.0.0.1:${AP}"
 (cd "$AE_DIR/api" && HOME="$AE_DIR/home" USERPROFILE="$(to_native_path "$AE_DIR/home")" \
     KDEPS_CONFIG_PATH="$(to_native_path "$AE_DIR/none.yaml")" \
     KDEPS_SMTP_HOST=127.0.0.1 KDEPS_SMTP_PORT="$SP" KDEPS_APPROVAL_EMAIL_TO=ops@example.com \
-    KDEPS_APPROVAL_EMAIL_LINK_URL="$A" \
+    KDEPS_APPROVAL_EMAIL_LINK_URL="http://127.0.0.1:{port}" \
     KDEPS_DATA_DIR="$(to_native_path "$AE_DIR/data")" "$KDEPS_BIN" run workflow.yaml >> "$AE_DIR/api.log" 2>&1) &
 AE_PID=$!
 up=""
@@ -252,6 +253,27 @@ if [ "$AOK" = "200" ] && grep -q '"shipped":true' "$AE_DIR/ship.json"; then
     test_passed "approval email - Approve on the page answers the waiting API call"
 else
     test_failed "approval email - API route approve" "ok=$AOK resp=$(cat "$AE_DIR/ship.json")"
+fi
+kill "$AE_PID" 2>/dev/null
+pkill -P "$AE_PID" 2>/dev/null || true
+wait "$AE_PID" 2>/dev/null || true
+
+# A link_url on this machine with another port warns at start: the links
+# would reach another kdeps, or nothing.
+(cd "$AE_DIR/api" && HOME="$AE_DIR/home" USERPROFILE="$(to_native_path "$AE_DIR/home")" \
+    KDEPS_CONFIG_PATH="$(to_native_path "$AE_DIR/none.yaml")" \
+    KDEPS_SMTP_HOST=127.0.0.1 KDEPS_SMTP_PORT="$SP" KDEPS_APPROVAL_EMAIL_TO=ops@example.com \
+    KDEPS_APPROVAL_EMAIL_LINK_URL="http://localhost:1" \
+    KDEPS_DATA_DIR="$(to_native_path "$AE_DIR/data")" timeout 15 "$KDEPS_BIN" run workflow.yaml > "$AE_DIR/warn.log" 2>&1) &
+AE_PID=$!
+for _ in $(seq 1 60); do
+    grep -q 'Server ready\|serves on port' "$AE_DIR/warn.log" 2>/dev/null && break
+    sleep 0.2
+done
+if grep -qF "serves on port ${AP}" "$AE_DIR/warn.log" && grep -qF '{port}' "$AE_DIR/warn.log"; then
+    test_passed "approval email - a link_url with another local port warns at start"
+else
+    test_failed "approval email - link_url port warning" "$(head -30 "$AE_DIR/warn.log")"
 fi
 kill "$AE_PID" 2>/dev/null
 pkill -P "$AE_PID" 2>/dev/null || true

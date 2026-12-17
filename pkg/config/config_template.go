@@ -171,7 +171,7 @@ defaults:
 # approval_email:
 #   to: ops@example.com                 # comma-separated
 #   from: kdeps@example.com             # default: smtp_username
-#   link_url: https://agent.example.com # optional
+#   link_url: http://localhost:{port}   # optional; {port}: the served workflow's port
 #   smtp_host: smtp.example.com
 #   smtp_port: 587                      # 587 STARTTLS (default), 465 TLS
 #   smtp_username: kdeps@example.com
