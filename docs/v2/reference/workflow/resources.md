@@ -149,7 +149,7 @@ See the [Components guide](/agencies/components) for installation and usage deta
 
 ## Approval
 
-`approval:` makes a step wait for a person before it runs. The step requests an approval token and waits. A grant runs the step. A reject, or no answer within `timeout`, fails the run.
+`approval:` makes a step wait for a person before it runs. The step requests an approval token and waits. A grant runs the step. A reject, or no answer within `timeout`, fails the run. An API caller then gets `403` with `APPROVAL_REJECTED`, or `408` with `APPROVAL_TIMEOUT`, and the message names the approval (`approval deploy-prod: rejected`).
 
 <div v-pre>
 

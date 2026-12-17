@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	stdhttp "net/http"
+	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -119,9 +120,26 @@ func normalizeToAppError(err error, debugMode bool) *domain.AppError {
 		return preflightAppError(preflight)
 	}
 
+	// A person's no, or no answer in time: the caller sees which, not a 500.
+	switch {
+	case errors.Is(err, domain.ErrApprovalRejected):
+		return domain.NewAppError(domain.ErrCodeApprovalRejected, approvalMessage(err)).WithError(err)
+	case errors.Is(err, domain.ErrApprovalTimedOut):
+		return domain.NewAppError(domain.ErrCodeApprovalTimeout, approvalMessage(err)).WithError(err)
+	}
+
 	appErr = domain.NewAppError(
 		domain.ErrCodeInternal,
 		internalErrorMessage(debugMode, errorDetailString(err)),
 	).WithError(err)
 	return appendDebugAppErrorDetails(appErr, debugMode, err)
+}
+
+// approvalMessage is "approval NAME: rejected" from a run error that wraps it.
+func approvalMessage(err error) string {
+	msg := err.Error()
+	if i := strings.LastIndex(msg, "approval "); i >= 0 {
+		return msg[i:]
+	}
+	return msg
 }
