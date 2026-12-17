@@ -3,7 +3,7 @@
 # run: each stdin line runs the target with it as the message and the repl
 # session id as get('session'), the result prints as JSON (not a Go map
 # dump), and the workflow is not also run once in the background with no
-# message. The removed repl.executionType fails validation.
+# message. Step logs are off at the prompt (--verbose shows them). The removed repl.executionType fails validation.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -57,6 +57,23 @@ if output_grep '"stdout": "\\?"?got \\?"?(\\r)?\\n"' "$OUT" || output_grep_fixed
     test_failed "stdin REPL - no background run, no map dump" "$(printf '%s' "$OUT" | tail -c 800)"
 else
     test_passed "stdin REPL - no empty background run and no Go map dump"
+fi
+
+# Step logs (INFO lines) print over the conversation before each answer:
+# off at the prompt, back with --verbose.
+if output_grep_fixed "Building execution graph" "$OUT" || output_grep_fixed "Executing resource" "$OUT"; then
+    test_failed "stdin REPL - no step logs between answers" "$(printf '%s' "$OUT" | tail -c 800)"
+elif output_grep_fixed "kdeps run --verbose shows them" "$OUT"; then
+    test_passed "stdin REPL - no step logs between answers, and the hint names --verbose"
+else
+    test_failed "stdin REPL - the prompt names --verbose" "$(printf '%s' "$OUT" | tail -c 800)"
+fi
+
+VOUT=$(cd "$SR_DIR" && printf 'first line\n/quit\n' | timeout 120 "$KDEPS_BIN" run workflow.yaml --verbose 2>&1 || true)
+if output_grep_fixed "Executing resource" "$VOUT"; then
+    test_passed "stdin REPL - --verbose shows the step logs"
+else
+    test_failed "stdin REPL - --verbose shows the step logs" "$(printf '%s' "$VOUT" | tail -c 800)"
 fi
 
 sed -i.bak 's/^  sessionId: e2e-sess$/  executionType: stdin/' "$SR_DIR/workflow.yaml"

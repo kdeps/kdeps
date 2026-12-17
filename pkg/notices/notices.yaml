@@ -65,6 +65,9 @@ test.no_routes: "nothing to test. kdeps test sends evals to apiServer routes, an
 run.pybot_hint: "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2"
 run.doctor_hint: "To check this computer and get a fix command for each problem, run: kdeps doctor"
 
+# kdeps run with the prompt (interactive input): step logs are off.
+run.repl_quiet: "  Step logs are off while you chat; kdeps run --verbose shows them"
+
 # Agent loop (chat with loop:): a turn that ends with no usable answer.
 agent.silent_turn: "The model ended the turn without answering or calling a tool - its response was reasoning only. Try rephrasing, or switch models with: kdeps model llama3.2"
 agent.stuck_loop: "The model repeated the same {tool} tool call {count} times without making progress - ending the turn. The tool was likely blocked or kept failing. Try rephrasing, or switch models with: kdeps model llama3.2"

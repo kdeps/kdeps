@@ -17,3 +17,22 @@
 // license notices and attribution when redistributing derived code.
 
 package cmd
+
+import (
+	"log/slog"
+	"testing"
+)
+
+// The prompt hides a step's INFO lines, which printed over the conversation
+// before each answer; --verbose shows them.
+func TestReplLogLevel(t *testing.T) {
+	if got := replLogLevel(&RunFlags{}); got != slog.LevelWarn {
+		t.Fatalf("replLogLevel() = %v, want Warn", got)
+	}
+	if got := replLogLevel(nil); got != slog.LevelWarn {
+		t.Fatalf("replLogLevel(nil) = %v, want Warn", got)
+	}
+	if got := replLogLevel(&RunFlags{Verbose: true}); got != slog.LevelInfo {
+		t.Fatalf("replLogLevel(verbose) = %v, want Info", got)
+	}
+}

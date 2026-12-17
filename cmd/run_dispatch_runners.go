@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"fmt"
+	"log/slog"
 	"os"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -29,6 +30,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 	llminput "github.com/kdeps/kdeps/v3/pkg/input/llm"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // StartFileRunner reads file content from fileArg (if non-empty), stdin
@@ -62,6 +64,17 @@ func wantsStdinREPL(workflow *domain.Workflow) bool {
 		workflow.Settings.Input.HasInteractiveSource()
 }
 
+// replLogLevel is the engine's log level when kdeps run opens the prompt:
+// warnings and errors only, so a step's INFO lines do not print over the
+// conversation before each answer. --verbose shows them again, and --debug
+// shows everything.
+func replLogLevel(flags *RunFlags) slog.Level {
+	if flags != nil && flags.Verbose {
+		return slog.LevelInfo
+	}
+	return slog.LevelWarn
+}
+
 func startInteractiveMode(
 	eng *executor.Engine,
 	workflow *domain.Workflow,
@@ -91,6 +104,9 @@ func startInteractiveMode(
 		"  Interactive prompt active - invoke workflows, tools, and components",
 	)
 	fmt.Fprintln(os.Stdout, "  Type /quit or /exit to stop, Ctrl+D for EOF")
+	if !debugMode && (flags == nil || !flags.Verbose) {
+		fmt.Fprintln(os.Stdout, notices.Text("run.repl_quiet"))
+	}
 	fmt.Fprintln(os.Stdout, "")
 
 	ctx := processRoot()
