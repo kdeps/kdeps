@@ -20,6 +20,8 @@ package exec
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"time"
@@ -28,6 +30,7 @@ import (
 )
 
 func (e *Executor) runCommandWithTimeout(
+	runCtx context.Context,
 	cmd *exec.Cmd,
 	timeout time.Duration,
 	maxOutputBytes int64,
@@ -35,43 +38,14 @@ func (e *Executor) runCommandWithTimeout(
 	stdout, stderr *bytes.Buffer,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: runCommandWithTimeout")
-	done := make(chan error, 1)
-	go func() {
-		done <- e.commandRunner.Run(cmd)
-	}()
+	// Run returns only after the process has exited and its output is
+	// copied, so the buffers and ProcessState are safe to read here. The
+	// timeout is enforced by runCtx (exec.CommandContext kills the process);
+	// reading cmd.Process or the buffers while Run is still going is a data
+	// race.
+	err := e.commandRunner.Run(cmd)
 
-	select {
-	case err := <-done:
-		if maxOutputBytes > 0 && int64(stdout.Len()) > maxOutputBytes {
-			return nil, fmt.Errorf("exec stdout exceeds output limit of %d bytes", maxOutputBytes)
-		}
-		if err != nil {
-			return map[string]interface{}{
-				"success":  false,
-				"exitCode": cmd.ProcessState.ExitCode(),
-				"stdout":   stdout.String(),
-				"stderr":   stderr.String(),
-				"command":  fullCommand,
-				"error":    err.Error(),
-				"timedOut": false,
-			}, fmt.Errorf("command failed: %w", err)
-		}
-
-		// Return result
-		return map[string]interface{}{
-			"success":  true,
-			"exitCode": cmd.ProcessState.ExitCode(),
-			"stdout":   stdout.String(),
-			"stderr":   stderr.String(),
-			"command":  fullCommand,
-			"result":   stdout.String(),
-			"timedOut": false,
-		}, nil
-
-	case <-time.After(timeout):
-		if cmd.Process != nil {
-			_ = cmd.Process.Kill()
-		}
+	if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
 		return map[string]interface{}{
 			"success":  false,
 			"exitCode": -1,
@@ -82,6 +56,50 @@ func (e *Executor) runCommandWithTimeout(
 			"timedOut": true,
 		}, fmt.Errorf("command timed out after %v", timeout)
 	}
+	if maxOutputBytes > 0 && int64(stdout.Len()) > maxOutputBytes {
+		return nil, fmt.Errorf("exec stdout exceeds output limit of %d bytes", maxOutputBytes)
+	}
+	if err != nil {
+		return map[string]interface{}{
+			"success":  false,
+			"exitCode": exitCode(cmd),
+			"stdout":   stdout.String(),
+			"stderr":   stderr.String(),
+			"command":  fullCommand,
+			"error":    err.Error(),
+			"timedOut": false,
+		}, fmt.Errorf("command failed: %w", err)
+	}
+
+	return map[string]interface{}{
+		"success":  true,
+		"exitCode": exitCode(cmd),
+		"stdout":   stdout.String(),
+		"stderr":   stderr.String(),
+		"command":  fullCommand,
+		"result":   stdout.String(),
+		"timedOut": false,
+	}, nil
+}
+
+// exitCode is the process's exit code, or -1 when it never started.
+func exitCode(cmd *exec.Cmd) int {
+	if cmd.ProcessState == nil {
+		return -1
+	}
+	return cmd.ProcessState.ExitCode()
+}
+
+// commandWaitDelay bounds how long Run waits for output pipes after the
+// process is killed.
+const commandWaitDelay = 2 * time.Second
+
+// runParent is the context a command run derives its timeout from.
+func runParent(parent context.Context) context.Context {
+	if parent == nil {
+		return context.Background()
+	}
+	return parent
 }
 
 // containsExpressionSyntax checks if a string contains expression syntax.

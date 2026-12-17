@@ -462,6 +462,20 @@ jobs:
       if: matrix.suite == 'go'
       run: go test -race -count=1 -timeout=10m -run 'Parallel|DevReload' ./pkg/executor_test/ ./pkg/infra/http/ ./tests/integration/cmd/
       timeout-minutes: 15
+    # Every test of the packages that start goroutines or share state and
+    # are race-free today. Add a package here once its races are fixed
+    # (pkg/agent, pkg/api and pkg/infra/fs still report races).
+    - name: Test packages (-race)
+      if: matrix.suite == 'go'
+      run: >-
+        go test -race -short -count=1 -timeout=10m
+        ./pkg/assets/ ./pkg/bodylimit/ ./pkg/config/ ./pkg/debug/ ./pkg/events/
+        ./pkg/executor/exec/ ./pkg/executor/llm/modelguard/ ./pkg/harness/
+        ./pkg/idempotency/ ./pkg/input/listen/ ./pkg/instrument/ ./pkg/judge/
+        ./pkg/knowledge/ ./pkg/nudge/ ./pkg/oauth/ ./pkg/overflow/ ./pkg/runstate/
+        ./pkg/secrets/ ./pkg/selftest/ ./pkg/skills/ ./pkg/subagent/
+        ./pkg/telemetry/ ./pkg/toolbudget/
+      timeout-minutes: 15
 
     - name: Upload unit coverage artifact
       if: matrix.suite == 'go'
