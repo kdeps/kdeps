@@ -21,6 +21,7 @@ package agent
 import (
 	"fmt"
 	"strings"
+	"sync/atomic"
 )
 
 // instructTopic is one section of the /instruct briefing. body is static prose;
@@ -108,19 +109,25 @@ make calls.`
 
 // instructModelBackend is the backend of the loop that is running.
 // An empty value is a local model. The instruct tool is process-wide.
+// Subagents and judge panels start loops in parallel, so it is atomic.
 //
 //nolint:gochecknoglobals // the active loop sets it
-var instructModelBackend string
+var instructModelBackend atomic.Value
 
 func setInstructModelBackend(backend string) {
-	instructModelBackend = backend
+	instructModelBackend.Store(backend)
+}
+
+func currentInstructModelBackend() string {
+	backend, _ := instructModelBackend.Load().(string)
+	return backend
 }
 
 func instructBackendOf(l *Loop) string {
 	if l != nil {
 		return l.config.Backend
 	}
-	return instructModelBackend
+	return currentInstructModelBackend()
 }
 
 func instructOverviewText(backend string) string {
