@@ -21,6 +21,7 @@ package llm
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -31,8 +32,11 @@ import (
 // kdeps API tool of the same name (web_search, read_file, ...): its
 // description and parameters fill what the YAML left out, and a call goes
 // through the API's call route; subagent is left to withSubagent. It returns
-// a new slice, so the workflow's config is never changed.
-func kdepsTools(ctx context.Context, tools []domain.Tool) ([]domain.Tool, error) {
+// a new slice, so the workflow's config is never changed. In ask mode a call
+// asks a person through ask (nil: no one to ask), and the judge sees conv.
+func kdepsTools(
+	ctx context.Context, tools []domain.Tool, ask func(name, message string) (bool, error), conv *toolConversation,
+) ([]domain.Tool, error) {
 	out := make([]domain.Tool, len(tools))
 	for i, t := range tools {
 		out[i] = t
@@ -54,13 +58,43 @@ func kdepsTools(ctx context.Context, tools []domain.Tool) ([]domain.Tool, error)
 		}
 		name := t.Name
 		out[i].Execute = func(args map[string]any) (string, error) {
-			if err := executor.ToolPermission(name); err != nil {
+			if err := executor.ToolAsk(ctx, name, args, conv.get(), ask); err != nil {
 				return "", err
 			}
 			return api.CallTool(ctx, name, args)
 		}
 	}
 	return out, nil
+}
+
+// toolConversation is a chat call's messages as its tool loop grows them, so
+// ask mode's judge sees the whole conversation, not only the pending call.
+type toolConversation struct {
+	mu   sync.Mutex
+	msgs []map[string]interface{}
+}
+
+// set records the messages before a round's calls run. Nil does nothing.
+func (c *toolConversation) set(msgs []map[string]interface{}) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.msgs = msgs
+}
+
+// get returns the recorded messages, or nil.
+func (c *toolConversation) get() any {
+	if c == nil {
+		return nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.msgs == nil {
+		return nil
+	}
+	return c.msgs
 }
 
 // withMemory is the run's context carrying its memory store (kdeps run
