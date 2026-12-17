@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -45,6 +46,17 @@ func SetServer(workflow string, port int) {
 	defer server.Unlock()
 	server.workflow, server.port = workflow, port
 }
+
+func serverWorkflow() string {
+	server.Lock()
+	defer server.Unlock()
+	return server.workflow
+}
+
+// hostname is the name of this machine, for the email. Tests replace it.
+//
+//nolint:gochecknoglobals // test seam
+var hostname = os.Hostname
 
 func serverPort() int {
 	server.Lock()

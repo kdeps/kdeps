@@ -151,7 +151,7 @@ A=$(start_run v1)
 wait_state "$A" waiting
 MAIL=$(mail_text 1)
 LINK=$(echo "$MAIL" | grep -o "http://127.0.0.1:${HP}/_kdeps/approvals/[^ ]*" | head -1)
-if echo "$MAIL" | grep -q "Subject: kdeps: approve deploy-prod?" && ! echo "$MAIL" | grep -q "Deploy v1?" \
+if echo "$MAIL" | grep -q "Subject: kdeps deploy: approve deploy-prod?" && ! echo "$MAIL" | grep -q "Deploy v1?" \
     && echo "$MAIL" | grep -q "kdeps approve " && [ -n "$LINK" ]; then
     test_passed "approval email - the waiting step emails the approval, the commands and a link (not the request data)"
 else
@@ -245,6 +245,12 @@ if [ -n "$up" ] && echo "$APAGE" | grep -q '<!DOCTYPE html>' && echo "$APAGE" | 
     test_passed "approval email - on an API route the page is HTML that the browser can post"
 else
     test_failed "approval email - API route page" "up=$up link=$ALINK page=$(echo "$APAGE" | head -5) $(tail -10 "$AE_DIR/api.log")"
+fi
+if mail_text 3 | grep -q '^Workflow: ship' && mail_text 3 | grep -q '^Machine: ' \
+    && mail_text 3 | grep -q '^Subject: kdeps ship: approve ship-it?'; then
+    test_passed "approval email - the email names the workflow and the machine"
+else
+    test_failed "approval email - workflow and machine" "$(mail_text 3 | head -20)"
 fi
 ASIG=${ALINK##*sig=}
 AOK=$(command curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST -d "sig=${ASIG}&decision=approve" "$ALINK")
