@@ -26,6 +26,13 @@ type Defaults struct {
 	Timezone      string `yaml:"timezone"`       // e.g. "UTC" or "America/New_York" — sets TZ env var
 	PythonVersion string `yaml:"python_version"` // e.g. "3.12" — sets KDEPS_PYTHON_VERSION
 	OfflineMode   bool   `yaml:"offline_mode"`   // sets KDEPS_OFFLINE_MODE=true when enabled
+	// PermissionMode sets KDEPS_PERMISSION_MODE: read-only, workspace-write,
+	// danger-full-access or ask.
+	PermissionMode string `yaml:"permission_mode,omitempty"`
+	// AskJudge sets KDEPS_ASK_JUDGE: jev, or off.
+	AskJudge string `yaml:"ask_judge,omitempty"`
+	// AskJudgeMinConfidence sets KDEPS_ASK_JUDGE_MIN_CONFIDENCE (0 to 1).
+	AskJudgeMinConfidence *float64 `yaml:"ask_judge_min_confidence,omitempty"`
 }
 
 // ChatDefaults holds global default values for chat (LLM) resources.

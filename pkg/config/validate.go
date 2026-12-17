@@ -53,9 +53,12 @@ var (
 	}
 
 	knownDefaultsKeys = map[string]bool{
-		"timezone":       true,
-		"python_version": true,
-		"offline_mode":   true,
+		"timezone":                 true,
+		"python_version":           true,
+		"offline_mode":             true,
+		"permission_mode":          true,
+		"ask_judge":                true,
+		"ask_judge_min_confidence": true,
 	}
 
 	knownResourceDefaultsKeys = map[string]bool{

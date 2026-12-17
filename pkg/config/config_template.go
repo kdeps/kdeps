@@ -83,6 +83,9 @@ defaults:
   # timezone: UTC                  # IANA timezone name (sets TZ env var)
   # python_version: "3.12"        # Python version for python resources
   # offline_mode: false           # if true, skip all network operations
+  # permission_mode: ask           # tool calls: read-only | workspace-write | danger-full-access (default) | ask
+  # ask_judge: jev                 # in ask mode, JEV answers first (needs typesafe_api_key)
+  # ask_judge_min_confidence: 0.9  # the JEV confidence that runs a call without asking
 
 # ── Per-resource global defaults — applied when a resource omits the field ──
 # resource_defaults:

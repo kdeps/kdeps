@@ -366,6 +366,17 @@ KDEPS_PERMISSION_MODE=workspace-write ./kdeps    # adds file writes and bash_exe
 KDEPS_PERMISSION_MODE=danger-full-access ./kdeps # no restrictions (default)
 ```
 
+Set the mode for one project in its `.env` file (`kdeps new` writes the lines, commented out, in `.env.example`), or for every project in `~/.kdeps/config.yaml`:
+
+```yaml
+defaults:
+  permission_mode: ask            # KDEPS_PERMISSION_MODE
+  ask_judge: jev                  # KDEPS_ASK_JUDGE
+  ask_judge_min_confidence: 0.9   # KDEPS_ASK_JUDGE_MIN_CONFIDENCE
+```
+
+A variable in the shell wins over `.env`, and `.env` wins over `config.yaml`.
+
 `kdeps run` and `kdeps validate` show the mode when you set one, for example `Tool permissions: read-only (calls that need more are refused)`. A value that kdeps does not know, such as `readonly`, stops them with the closest name (`did you mean "read-only"?`). An unknown `KDEPS_ASK_JUDGE` or a `KDEPS_ASK_JUDGE_MIN_CONFIDENCE` that is not a number from 0 to 1 also stops them. Where kdeps reads the mode without this check, an unknown value means `read-only`, not `danger-full-access`.
 
 A blocked call does not run. It returns a `permission denied` tool error to the model, and the model explains the limit. Tools that are not in the built-in policy need `workspace-write`. These include workflow, component, and agency tools. As a result, `read-only` blocks all tools that can change state.
