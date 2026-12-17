@@ -125,9 +125,6 @@ func (e *Engine) runWorkflow(
 		return nil, err
 	}
 
-	if checkErr := e.checkRequestFirst(resources, ctx, reqCtx); checkErr != nil {
-		return nil, checkErr
-	}
 	if runErr := e.runResources(workflow, resources, ctx, reqCtx); runErr != nil {
 		return nil, suspendedRun(runErr, ctx, hash)
 	}
