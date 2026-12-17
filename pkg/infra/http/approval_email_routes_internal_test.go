@@ -50,4 +50,12 @@ func TestSetupApprovalEmailRoutes(t *testing.T) {
 		}
 	}
 	assert.True(t, isPublicAPIPath(approvalmail.Path+"apt-1"))
+
+	// Behind the API router's ResponseWriterWrapper the page stays HTML.
+	rec := httptest.NewRecorder()
+	h := findRouterHandler(on.Router, stdhttp.MethodGet, approvalmail.Path+"apt-1")
+	link := approvalmail.Link("", "apt-1")
+	h(&ResponseWriterWrapper{ResponseWriter: rec}, httptest.NewRequest(stdhttp.MethodGet, link, nil))
+	assert.Equal(t, stdhttp.StatusGone, rec.Code)
+	assert.Contains(t, rec.Body.String(), "<!DOCTYPE html>", "the wrapper does not HTML-escape the page")
 }

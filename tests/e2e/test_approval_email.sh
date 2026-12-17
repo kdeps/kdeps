@@ -191,5 +191,71 @@ kill "$AE_PID" 2>/dev/null
 pkill -P "$AE_PID" 2>/dev/null || true
 wait "$AE_PID" 2>/dev/null || true
 
+# The same on an API route (deploy.apiServer), with the settings from env
+# vars only: the API router must serve the page as HTML, not escaped text.
+AP=$(free_port)
+mkdir -p "$AE_DIR/api/resources"
+cat > "$AE_DIR/api/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: ship
+  version: "1.0.0"
+  targetActionId: ship
+deploy:
+  apiServer:
+    hostIp: 127.0.0.1
+    portNum: ${AP}
+    routes:
+      - {path: /ship, methods: [POST]}
+YAML
+cat > "$AE_DIR/api/resources/ship.yaml" <<'YAML'
+actionId: ship
+name: Ship
+approval:
+  name: ship-it
+  message: "Ship 2+2 <now>?"
+  timeout: 30s
+apiResponse:
+  success: true
+  response:
+    shipped: true
+YAML
+A="http://127.0.0.1:${AP}"
+(cd "$AE_DIR/api" && HOME="$AE_DIR/home" USERPROFILE="$(to_native_path "$AE_DIR/home")" \
+    KDEPS_CONFIG_PATH="$(to_native_path "$AE_DIR/none.yaml")" \
+    KDEPS_SMTP_HOST=127.0.0.1 KDEPS_SMTP_PORT="$SP" KDEPS_APPROVAL_EMAIL_TO=ops@example.com \
+    KDEPS_APPROVAL_EMAIL_LINK_URL="$A" \
+    KDEPS_DATA_DIR="$(to_native_path "$AE_DIR/data")" "$KDEPS_BIN" run workflow.yaml >> "$AE_DIR/api.log" 2>&1) &
+AE_PID=$!
+up=""
+for _ in $(seq 1 100); do
+    [ "$(command curl -s -o /dev/null -w '%{http_code}' --max-time 1 "$A/health")" = "200" ] && up=1 && break
+    sleep 0.2
+done
+command curl -s --max-time 30 -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN:-}" -H 'Content-Type: application/json' \
+    -X POST -d '{}' "$A/ship" > "$AE_DIR/ship.json" 2>/dev/null &
+SHIP=$!
+ALINK=$(mail_text 3 | grep -o "http://127.0.0.1:${AP}/_kdeps/approvals/[^ ]*" | head -1)
+APAGE=$(command curl -s --max-time 10 -D "$AE_DIR/page.h" "$ALINK")
+if [ -n "$up" ] && echo "$APAGE" | grep -q '<!DOCTYPE html>' && echo "$APAGE" | grep -q 'Ship 2&#43;2 &lt;now&gt;?' \
+    && ! echo "$APAGE" | grep -q '&amp;' \
+    && grep -qi "form-action 'self'" "$AE_DIR/page.h"; then
+    test_passed "approval email - on an API route the page is HTML that the browser can post"
+else
+    test_failed "approval email - API route page" "up=$up link=$ALINK page=$(echo "$APAGE" | head -5) $(tail -10 "$AE_DIR/api.log")"
+fi
+ASIG=${ALINK##*sig=}
+AOK=$(command curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST -d "sig=${ASIG}&decision=approve" "$ALINK")
+wait "$SHIP" 2>/dev/null
+if [ "$AOK" = "200" ] && grep -q '"shipped":true' "$AE_DIR/ship.json"; then
+    test_passed "approval email - Approve on the page answers the waiting API call"
+else
+    test_failed "approval email - API route approve" "ok=$AOK resp=$(cat "$AE_DIR/ship.json")"
+fi
+kill "$AE_PID" 2>/dev/null
+pkill -P "$AE_PID" 2>/dev/null || true
+wait "$AE_PID" 2>/dev/null || true
+
 echo ""
 echo "approval email E2E tests complete."

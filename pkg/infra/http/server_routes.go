@@ -43,7 +43,15 @@ func (s *Server) setupApprovalEmailRoutes() {
 	if !approvalmail.Enabled() {
 		return
 	}
-	h := approvalmail.Handler().ServeHTTP
+	page := approvalmail.Handler()
+	h := func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		// The API router's ResponseWriterWrapper HTML-escapes browser
+		// bodies; the page is real HTML that escapes its own values.
+		if wrapper, ok := w.(*ResponseWriterWrapper); ok {
+			wrapper.DisableHTMLEscape()
+		}
+		page.ServeHTTP(w, r)
+	}
 	s.Router.GET(approvalmail.Path+"*", h)
 	s.Router.POST(approvalmail.Path+"*", h)
 }
