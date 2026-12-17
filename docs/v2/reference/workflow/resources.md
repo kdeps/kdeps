@@ -177,6 +177,7 @@ Approve or reject the step in one of these ways:
 | The terminal | `kdeps approve` lists what waits; `kdeps approve ID` or `kdeps reject ID` answers it. `kdeps run` prints both commands when the step starts to wait. In the interactive prompt, kdeps asks `[y/N]` in the terminal. |
 | The run URL | A webhook run that got `202`: `POST /_kdeps/runs/<id>/approve` or `/reject`, with `Authorization: Bearer $KDEPS_API_AUTH_TOKEN`. `GET /_kdeps/runs/<id>` shows `state: waiting` and the approval. |
 | The kdeps API | `approval_grant` or `approval_revoke` with the token id. `approval_list` shows the waiting steps. |
+| Email | With approval email set up, kdeps emails the question to a person when the step starts to wait. See [Ask by email](#ask-by-email). |
 | A chat message | A step before the approval sends the run link with a connector. `info('ID')` is the run id. |
 
 <div v-pre>
@@ -197,6 +198,28 @@ component:
 </div>
 
 A webhook run that waits is saved on disk: the event, the outputs of the finished steps, and the step that waits. The worker can stop while the run waits, and the run survives a restart. An approve runs only the steps that did not run, with the saved outputs. A deadline that passes while kdeps is stopped fails the run at the next start. A run resumes only on the workflow it started on: when a workflow file changes while the run waits, the approve fails the run, because its saved outputs came from other steps.
+
+### Ask by email
+
+kdeps can email a person each time a step waits for approval. It is off until you set an SMTP server and a recipient, in `~/.kdeps/config.yaml`:
+
+```yaml
+approval_email:
+  to: ops@example.com, lead@example.com   # who gets the question (comma-separated)
+  from: kdeps@example.com                 # default: smtp_username
+  link_url: https://agent.example.com     # optional: the public URL of this kdeps server
+  smtp_host: smtp.example.com
+  smtp_port: 587                          # 587 uses STARTTLS (default), 465 uses TLS
+  smtp_username: kdeps@example.com        # empty: send without logging in
+  smtp_password: "${SMTP_PASSWORD}"
+```
+
+Or with environment variables, which win over the file: `KDEPS_APPROVAL_EMAIL_TO`, `KDEPS_APPROVAL_EMAIL_FROM`, `KDEPS_APPROVAL_EMAIL_LINK_URL`, `KDEPS_SMTP_HOST`, `KDEPS_SMTP_PORT`, `KDEPS_SMTP_USERNAME` and `KDEPS_SMTP_PASSWORD`.
+
+The email names the approval and when it stops waiting. It leaves out the approval's `message`, which can hold request data, so a caller cannot put their own text in mail from your server: the page behind the link and `kdeps approve` show the message. It always gives the `kdeps approve ID` and `kdeps reject ID` commands. With `link_url`, it also links to a page on this kdeps server with **Approve** and **Reject** buttons. Opening the link only shows the question, so a mail scanner that opens links answers nothing. The link is signed for one question of this kdeps process: it stops working once the question is answered, times out, or kdeps restarts (a saved webhook run that still waits after a restart sends a new email). `link_url` must reach the server that serves the workflow: the API server, or the webhook listener's address.
+
+The same email goes out for every question that waits for a person: steps with `approval:` (also when `when:` is true), and tool calls of an agent loop in `KDEPS_PERMISSION_MODE=ask` that JEV did not answer. A question asked as `[y/N]` in the terminal sends no email. When an email cannot be sent, kdeps logs `Approval email not sent` and the question still waits for the other ways.
+
 
 Any other run (an API route, a file, a prompt) waits in the kdeps process; a restart fails it.
 

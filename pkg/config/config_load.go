@@ -153,6 +153,8 @@ func knownConfigEnvVars() []string {
 		"KDEPS_ON_ERROR_RETRY_DELAY",
 		"KDEPS_LLM_ROUTER",
 		"KDEPS_API_AUTH_TOKEN",
+		"KDEPS_APPROVAL_EMAIL_TO", "KDEPS_APPROVAL_EMAIL_FROM", "KDEPS_APPROVAL_EMAIL_LINK_URL",
+		"KDEPS_SMTP_HOST", "KDEPS_SMTP_PORT", "KDEPS_SMTP_USERNAME", "KDEPS_SMTP_PASSWORD",
 	}
 	for _, p := range cloudProviderList() {
 		vars = append(vars, p.envVar)

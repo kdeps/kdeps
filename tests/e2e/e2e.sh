@@ -236,6 +236,9 @@ scenario test_llamafile_e2e.sh
 scenario test_ollama_e2e.sh
 scenario test_local_ollama_e2e.sh
 
+# Approval email (last, so the shards of the scenarios above stay the same)
+scenario test_approval_email.sh
+
 # On Windows, list the kdeps and python processes still running once every
 # scenario has cleaned up (the mock servers are expected; anything else is a
 # leak the CI runner would kill at the end of the job).

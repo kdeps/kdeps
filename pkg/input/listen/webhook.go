@@ -40,6 +40,7 @@ import (
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
+	"github.com/kdeps/kdeps/v3/pkg/approvalmail"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/runs"
 )
@@ -136,6 +137,9 @@ func (h *webhookHub) handle(addr, path string, handler http.Handler) error {
 		if h.runs != nil {
 			m.Handle(RunsPath, runStatus(h))
 			m.Handle(BatchesPath, batchStatus(h.runs))
+		}
+		if approvalmail.Enabled() {
+			m.Handle(approvalmail.Path, approvalmail.Handler())
 		}
 	}
 	m.Handle(path, handler)

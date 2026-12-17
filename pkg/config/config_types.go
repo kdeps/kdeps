@@ -290,6 +290,18 @@ type KnowledgeRecallConfig struct {
 	BudgetTokens int `yaml:"budget_tokens,omitempty"`
 }
 
+// ApprovalEmailConfig emails a person when a step waits for their approval.
+// Email is off until smtp_host and to are set.
+type ApprovalEmailConfig struct {
+	To           string `yaml:"to,omitempty"`            // comma-separated — KDEPS_APPROVAL_EMAIL_TO
+	From         string `yaml:"from,omitempty"`          // default smtp_username — KDEPS_APPROVAL_EMAIL_FROM
+	LinkURL      string `yaml:"link_url,omitempty"`      // public URL of this kdeps — KDEPS_APPROVAL_EMAIL_LINK_URL
+	SMTPHost     string `yaml:"smtp_host,omitempty"`     // KDEPS_SMTP_HOST
+	SMTPPort     int    `yaml:"smtp_port,omitempty"`     // default 587 — KDEPS_SMTP_PORT
+	SMTPUsername string `yaml:"smtp_username,omitempty"` // KDEPS_SMTP_USERNAME
+	SMTPPassword string `yaml:"smtp_password,omitempty"` // KDEPS_SMTP_PASSWORD
+}
+
 // Config is the top-level structure of ~/.kdeps/config.yaml.
 type Config struct {
 	LLM               LLMKeys                           `yaml:"llm"`
@@ -301,6 +313,7 @@ type Config struct {
 	APIAuthToken      string                            `yaml:"api_auth_token,omitempty"`
 	Identity          *IdentityConfig                   `yaml:"identity,omitempty"`
 	Knowledge         *KnowledgeConfig                  `yaml:"knowledge,omitempty"`
+	ApprovalEmail     ApprovalEmailConfig               `yaml:"approval_email,omitempty"`
 	// Registries are GitHub repositories (owner/repo) of formulas that
 	// search, info and install read after kdeps/registry.
 	Registries []string `yaml:"registries,omitempty"`

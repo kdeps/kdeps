@@ -25,9 +25,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/approvalmail"
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
@@ -124,7 +126,16 @@ func RequestApproval(
 	if stepApprover == nil {
 		return errNoApprover
 	}
-	return stepApprover(ctx, name, message, timeout, waiting)
+	return stepApprover(ctx, name, message, timeout, func(tokenID string) {
+		waiting(tokenID)
+		// Opt-in: with approval email set, the person gets the question
+		// and a link to answer it. A mail that fails leaves kdeps approve.
+		approvalmail.Notify(ctx, approvalmail.Notice{
+			TokenID: tokenID, Name: name, Message: message, Timeout: timeout,
+		}, func(err error) {
+			slog.Default().Warn("Approval email not sent", "approval", name, "error", err)
+		})
+	})
 }
 
 // ErrApprovalRejected is the error of a step whose approval was answered no.

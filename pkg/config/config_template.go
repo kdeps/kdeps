@@ -164,6 +164,19 @@ defaults:
 # Required when apiServer is enabled. Set here or via KDEPS_API_AUTH_TOKEN env var.
 # api_auth_token: "${API_AUTH_TOKEN}"
 
+# ── Approval email — ask a person by email when a step waits for approval ────
+# Off until smtp_host and to are set. The email says what waits and how to
+# answer: kdeps approve/reject on this machine, and with link_url, a page
+# with Approve and Reject buttons (link_url must reach this kdeps server).
+# approval_email:
+#   to: ops@example.com                 # comma-separated
+#   from: kdeps@example.com             # default: smtp_username
+#   link_url: https://agent.example.com # optional
+#   smtp_host: smtp.example.com
+#   smtp_port: 587                      # 587 STARTTLS (default), 465 TLS
+#   smtp_username: kdeps@example.com
+#   smtp_password: "${SMTP_PASSWORD}"
+
 # ── Knowledge vault — long-term memory the agent recalls without reading it ──
 # On by default for agent sessions, in ~/.kdeps/notes (created on first use).
 # Each turn, kdeps walks the vault's link graph from the words of the request
