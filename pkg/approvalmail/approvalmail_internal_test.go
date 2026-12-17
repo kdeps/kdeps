@@ -95,7 +95,7 @@ func TestCompose_SaysWhatWaitsAndHowToAnswer(t *testing.T) {
 	assert.NotContains(t, head, "\r\nBcc:")
 	assert.Contains(t, head, "To: ops@example.com")
 	assert.Contains(t, body, "Approval: deploy-prod")
-	assert.Contains(t, body, "Question: Deploy v1.2 to production?")
+	assert.NotContains(t, body, "Deploy v1.2", "the message can hold request data: only the page shows it")
 	assert.Contains(t, body, "Waits until: 2026-12-17 12:00:00 UTC (2h)")
 	assert.Contains(t, body, "kdeps approve apt-3")
 	assert.Contains(t, body, "kdeps reject apt-3")

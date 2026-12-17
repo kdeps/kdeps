@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # E2E: with approval email set (SMTP host and a recipient), a step that waits
-# for approval emails the person: what waits, kdeps approve/reject, and with
+# for approval emails the person: the approval name, kdeps approve/reject, and with
 # link_url, a link to a page with Approve and Reject buttons. GET shows the
 # question and answers nothing; the POST of a button answers it. A fake SMTP
 # server on localhost receives the mail.
@@ -151,9 +151,9 @@ A=$(start_run v1)
 wait_state "$A" waiting
 MAIL=$(mail_text 1)
 LINK=$(echo "$MAIL" | grep -o "http://127.0.0.1:${HP}/_kdeps/approvals/[^ ]*" | head -1)
-if echo "$MAIL" | grep -q "Subject: kdeps: approve deploy-prod?" && echo "$MAIL" | grep -q "Question: Deploy v1?" \
+if echo "$MAIL" | grep -q "Subject: kdeps: approve deploy-prod?" && ! echo "$MAIL" | grep -q "Deploy v1?" \
     && echo "$MAIL" | grep -q "kdeps approve " && [ -n "$LINK" ]; then
-    test_passed "approval email - the waiting step emails what waits, the commands and a link"
+    test_passed "approval email - the waiting step emails the approval, the commands and a link (not the request data)"
 else
     test_failed "approval email - email" "mail=$MAIL $(tail -10 "$AE_DIR/run.log")"
 fi

@@ -116,7 +116,10 @@ func Notify(ctx context.Context, n Notice, failed func(error)) {
 	}()
 }
 
-// Compose is the whole email for n: headers and a plain-text body.
+// Compose is the whole email for n: headers and a plain-text body. The
+// approval's message stays out of the email: it can hold request data, so a
+// caller could put any text in mail sent from your server. The page behind
+// the link and kdeps approve show it.
 func Compose(s Settings, n Notice) []byte {
 	name := oneLine(n.Name)
 	if name == "" {
@@ -125,19 +128,16 @@ func Compose(s Settings, n Notice) []byte {
 	var body strings.Builder
 	body.WriteString("kdeps waits for your approval.\n\n")
 	fmt.Fprintf(&body, "Approval: %s\n", name)
-	if msg := strings.TrimSpace(n.Message); msg != "" {
-		fmt.Fprintf(&body, "Question: %s\n", msg)
-	}
 	if n.Timeout > 0 {
 		fmt.Fprintf(&body, "Waits until: %s (%s)\n",
 			n.Deadline().UTC().Format("2006-01-02 15:04:05 MST"), shortDuration(n.Timeout))
 	}
 	body.WriteString("\nApprove lets it run. Reject, or no answer in time, stops it.\n")
 	if s.LinkURL != "" {
-		fmt.Fprintf(&body, "\nAnswer in the browser:\n  %s\n", Link(s.LinkURL, n.TokenID))
+		fmt.Fprintf(&body, "\nSee the question and answer it in the browser:\n  %s\n", Link(s.LinkURL, n.TokenID))
 	}
-	fmt.Fprintf(&body, "\nOr on the machine that runs kdeps:\n  kdeps approve %s\n  kdeps reject %s\n",
-		n.TokenID, n.TokenID)
+	fmt.Fprintf(&body, "\nOr on the machine that runs kdeps (kdeps approve lists the question):\n"+
+		"  kdeps approve %s\n  kdeps reject %s\n", n.TokenID, n.TokenID)
 
 	var msg bytes.Buffer
 	header := func(k, v string) { fmt.Fprintf(&msg, "%s: %s\r\n", k, v) }
