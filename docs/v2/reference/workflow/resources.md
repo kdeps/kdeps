@@ -162,8 +162,10 @@ approval:
   message: "Deploy {{ input('version') }}?"    # expressions are allowed
   timeout: 2h                                  # default 24h (approval.timeout in the executor defaults)
   when: "{{ input('env') == 'prod' }}"         # optional: ask only when this is true
-exec:
-  command: ./deploy.sh
+component:
+  name: exec
+  with:
+    command: ./deploy.sh
 ```
 
 </div>
@@ -212,8 +214,10 @@ approval:
   name: refund
   message: "Refund {{ input('amount') }} to {{ input('customer') }}?"
   when: "{{ float(input('amount')) > 100 }}"
-exec:
-  command: ./refund.sh
+component:
+  name: exec
+  with:
+    command: ./refund.sh
 ```
 
 </div>
@@ -230,7 +234,7 @@ component:
   name: jev_decide
   with:
     state:
-      request: "{{ input('body') }}"
+      request: "{{ request.body }}"                # the whole request body
       order: "{{ output('lookup-order') }}"
       messages: "{{ input('messages') }}"
     question: Can this refund run without a person?
@@ -246,8 +250,10 @@ approval:
   name: refund
   message: "Refund {{ input('amount') }}? JEV: {{ output('decide').choice }} ({{ output('decide').confidence }})"
   when: "{{ output('decide').choice != 'approve' || output('decide').confidence < 0.9 }}"
-exec:
-  command: ./refund.sh
+component:
+  name: exec
+  with:
+    command: ./refund.sh
 ```
 
 </div>
