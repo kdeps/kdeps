@@ -134,7 +134,8 @@ func Compose(s Settings, n Notice) []byte {
 	}
 	body.WriteString("\nApprove lets it run. Reject, or no answer in time, stops it.\n")
 	if s.LinkURL != "" {
-		fmt.Fprintf(&body, "\nSee the question and answer it in the browser:\n  %s\n", Link(s.LinkURL, n.TokenID))
+		fmt.Fprintf(&body, "\nSee the question and answer it in the browser:\n  %s\n",
+			Link(linkBase(s.LinkURL), n.TokenID))
 	}
 	fmt.Fprintf(&body, "\nOr on the machine that runs kdeps (kdeps approve lists the question):\n"+
 		"  kdeps approve %s\n  kdeps reject %s\n", n.TokenID, n.TokenID)
