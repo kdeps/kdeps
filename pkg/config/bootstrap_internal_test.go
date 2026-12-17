@@ -288,6 +288,35 @@ func TestApplyEnv_PythonVersion(t *testing.T) {
 	require.NoError(t, os.Unsetenv("KDEPS_PYTHON_VERSION"))
 }
 
+func TestApplyEnv_PermissionSettings(t *testing.T) {
+	t.Setenv("KDEPS_PERMISSION_MODE", "")
+	t.Setenv("KDEPS_ASK_JUDGE", "")
+	t.Setenv("KDEPS_ASK_JUDGE_MIN_CONFIDENCE", "")
+	require.NoError(t, os.Unsetenv("KDEPS_PERMISSION_MODE"))
+	require.NoError(t, os.Unsetenv("KDEPS_ASK_JUDGE"))
+	require.NoError(t, os.Unsetenv("KDEPS_ASK_JUDGE_MIN_CONFIDENCE"))
+	minConf := 0.8
+	applyEnv(Config{Defaults: Defaults{PermissionMode: "ask", AskJudge: "jev", AskJudgeMinConfidence: &minConf}})
+	assert.Equal(t, "ask", os.Getenv("KDEPS_PERMISSION_MODE"))
+	assert.Equal(t, "jev", os.Getenv("KDEPS_ASK_JUDGE"))
+	assert.Equal(t, "0.8", os.Getenv("KDEPS_ASK_JUDGE_MIN_CONFIDENCE"))
+}
+
+func TestApplyEnv_PermissionSettingsEnvWins(t *testing.T) {
+	t.Setenv("KDEPS_PERMISSION_MODE", "read-only")
+	applyEnv(Config{Defaults: Defaults{PermissionMode: "ask"}})
+	assert.Equal(t, "read-only", os.Getenv("KDEPS_PERMISSION_MODE"))
+}
+
+func TestValidateConfigKeys_PermissionDefaultsKnown(t *testing.T) {
+	data := []byte("defaults:\n  permission_mode: ask\n  ask_judge: jev\n" +
+		"  ask_judge_min_confidence: 0.9\n  permision_mode: ask\n")
+	warnings := validateUnknownKeys(data)
+	require.Len(t, warnings, 1)
+	assert.Contains(t, warnings[0], "permision_mode")
+	assert.Contains(t, warnings[0], "permission_mode, ask_judge")
+}
+
 // --- writeConfig with defaults ---
 
 func TestWriteConfig_WithDefaults(t *testing.T) {

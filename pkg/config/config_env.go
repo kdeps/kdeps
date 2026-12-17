@@ -156,6 +156,9 @@ func applyDefaultsEnv(d Defaults) {
 	if d.OfflineMode {
 		setIfUnset("KDEPS_OFFLINE_MODE", "true")
 	}
+	setIfUnset("KDEPS_PERMISSION_MODE", d.PermissionMode)
+	setIfUnset("KDEPS_ASK_JUDGE", d.AskJudge)
+	setFloatIfNonNil("KDEPS_ASK_JUDGE_MIN_CONFIDENCE", d.AskJudgeMinConfidence)
 }
 
 // applyEnv maps config fields to environment variables.

@@ -115,14 +115,14 @@ func checkRunMode(mode string) error {
 			return nil
 		}
 	}
-	return unknownValueError(PermissionModeEnv, mode, runModes)
+	return unknownValueError(PermissionModeEnv, "permission_mode", mode, runModes)
 }
 
 func checkJudgeName(judge string) error {
 	if judge == "" || judge == askJudgeJEV || isJudgeOff(judge) {
 		return nil
 	}
-	return unknownValueError(AskJudgeEnv, judge, append([]string{askJudgeJEV}, askJudgeOff...))
+	return unknownValueError(AskJudgeEnv, "ask_judge", judge, append([]string{askJudgeJEV}, askJudgeOff...))
 }
 
 func checkMinConfidence(raw string) error {
@@ -131,7 +131,8 @@ func checkMinConfidence(raw string) error {
 	}
 	f, err := strconv.ParseFloat(raw, 64)
 	if err != nil || f < 0 || f > 1 {
-		return fmt.Errorf("%s=%q is not a number from 0 to 1, such as 0.9", AskJudgeMinConfidenceEnv, raw)
+		return fmt.Errorf("%s=%q is not a number from 0 to 1, such as 0.9 (%s)",
+			AskJudgeMinConfidenceEnv, raw, setWhere("ask_judge_min_confidence"))
 	}
 	return nil
 }
@@ -145,10 +146,15 @@ func isJudgeOff(judge string) bool {
 	return false
 }
 
-func unknownValueError(env, value string, valid []string) error {
+func unknownValueError(env, configKey, value string, valid []string) error {
 	msg := fmt.Sprintf("%s=%q is not a value kdeps knows", env, value)
 	if c := suggest.Closest(value, valid); c != "" {
 		msg += fmt.Sprintf("; did you mean %q?", c)
 	}
-	return fmt.Errorf("%s (use one of: %s)", msg, strings.Join(valid, ", "))
+	return fmt.Errorf("%s (use one of: %s; %s)", msg, strings.Join(valid, ", "), setWhere(configKey))
+}
+
+// setWhere names the places a permission setting comes from.
+func setWhere(configKey string) string {
+	return "set in the environment, .env, or defaults." + configKey + " in ~/.kdeps/config.yaml"
 }

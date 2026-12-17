@@ -118,3 +118,12 @@ if [ "$RUN_RC" -ne 0 ] && [ "$RUN_RC" -ne 124 ] && grep -qF 'did you mean "jev"?
 else
     test_failed "Workflow chat tool permission - an unknown judge stops kdeps run" "rc=$RUN_RC $(tail -5 "$LOG_FILE")"
 fi
+
+# The mode can also come from defaults.permission_mode in config.yaml.
+printf 'defaults:\n  permission_mode: read-only\n' > "$TEST_DIR/config.yaml"
+CFG_OUT=$(env -u KDEPS_PERMISSION_MODE KDEPS_CONFIG_PATH="$TEST_DIR/config.yaml" "$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1)
+if echo "$CFG_OUT" | grep -qF 'Tool permissions: read-only'; then
+    test_passed "Workflow chat tool permission - config.yaml defaults.permission_mode sets the mode"
+else
+    test_failed "Workflow chat tool permission - config.yaml defaults.permission_mode sets the mode" "$CFG_OUT"
+fi
