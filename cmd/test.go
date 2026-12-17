@@ -357,6 +357,7 @@ func buildTestHandler(
 		return nil, err
 	}
 	httpServer.SetLogger(logging.NewLoggerAt(logLevel, debugMode))
+	httpServer.ShowErrorDetails() // a failed case shows the step's error, not "Internal server error"
 	return httpServer.Handler(false)
 }
 
@@ -378,6 +379,9 @@ func reportTestResults(results []selftest.Result) error {
 		if res.Status != 0 {
 			fmt.Fprintf(os.Stdout, "        status: %d\n", res.Status)
 		}
+		if cause := responseErrorCause(res.Body); cause != "" {
+			fmt.Fprintf(os.Stdout, "        error: %s\n", cause)
+		}
 		if res.Body != "" {
 			fmt.Fprintf(os.Stdout, "        body: %s\n", truncateTestBody(res.Body))
 		}
@@ -387,6 +391,24 @@ func reportTestResults(results []selftest.Result) error {
 		return fmt.Errorf("%d eval(s) failed", failed)
 	}
 	return nil
+}
+
+// responseErrorCause is the cause of a kdeps error response: error.details.error,
+// or else error.message; "" for any other body.
+func responseErrorCause(body string) string {
+	var doc struct {
+		Error *struct {
+			Message string         `json:"message"`
+			Details map[string]any `json:"details"`
+		} `json:"error"`
+	}
+	if json.Unmarshal([]byte(body), &doc) != nil || doc.Error == nil {
+		return ""
+	}
+	if cause, ok := doc.Error.Details["error"].(string); ok && cause != "" {
+		return cause
+	}
+	return doc.Error.Message
 }
 
 // truncateTestBody keeps failure output readable for long responses.
