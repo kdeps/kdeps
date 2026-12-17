@@ -45,6 +45,13 @@ run.missing_key.misplaced: "#   ~/.kdeps/config.yaml has {key} at the top level:
 # kdeps model: a cloud model whose API key is not set ({env} is the variable).
 model.key_next: "Set {env} in the shell or in .env next to workflow.yaml before kdeps run (kdeps validate reports it)."
 
+# kdeps export k8s: the next steps, on stderr ({pkg} the package file,
+# {image} the image the manifests run, {file} the manifest file).
+export.k8s.next_title: "Next:"
+export.k8s.image: "  kdeps bundle package {src} && kdeps bundle build {pkg}   # builds {image}: push it to your registry (--image names it)"
+export.k8s.apply: "  kubectl apply -f {file}"
+export.k8s.apply_knative: "  kubectl apply -f {file}   # a Knative Service: the cluster needs Knative Serving"
+
 # kdeps run --plan.
 run.plan_next: "Next: kdeps run {path} without --plan starts it"
 
