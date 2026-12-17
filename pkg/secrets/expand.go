@@ -33,6 +33,25 @@ func HasRefs(s string) bool {
 	return strings.Contains(s, "${") && refPattern.MatchString(s)
 }
 
+// UnsetEnvRefs returns the ${NAME} environment references in s whose
+// variable is unset or empty, in order. ${secret:NAME} references are not
+// counted.
+func UnsetEnvRefs(s string) []string {
+	if !HasRefs(s) {
+		return nil
+	}
+	var out []string
+	for _, m := range refPattern.FindAllStringSubmatch(s, -1) {
+		if strings.HasPrefix(m[1], "secret:") {
+			continue
+		}
+		if os.Getenv(m[1]) == "" {
+			out = append(out, m[1])
+		}
+	}
+	return out
+}
+
 // Expand replaces each ${NAME} in s with the environment variable NAME
 // (empty when unset) and each ${secret:NAME} with lookup(NAME). It returns
 // the first lookup error.

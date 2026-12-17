@@ -439,6 +439,32 @@ func TestReadConfig(t *testing.T) {
 	require.ErrorContains(t, err, "read")
 }
 
+func TestReadConfig_UnsetEnvAndEmptyAreLeftOut(t *testing.T) {
+	home := setup(t)
+	t.Setenv("SET_TOKEN", "v")
+	t.Setenv("EMPTY_TOKEN", "")
+	p := writeConfig(t, home, "secrets:\n  ok: ${SET_TOKEN}\n  unset: ${NOT_SET_TOKEN}\n"+
+		"  empty_env: x-${EMPTY_TOKEN}\n  blank: \"\"\n")
+	m, err := ReadConfig(p)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"ok": "v"}, m)
+	out := promptOut.(*bytes.Buffer).String()
+	assert.Contains(t, out, "secrets.unset: ${NOT_SET_TOKEN} is not set in the environment")
+	assert.Contains(t, out, "secrets.empty_env: ${EMPTY_TOKEN} is not set")
+	assert.Contains(t, out, "secrets.blank is empty")
+
+	missing, err := ForProject("").Missing([]string{"ok", "unset"}, false)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"unset"}, missing, "kdeps run stops on it before it starts")
+}
+
+func TestUnsetEnvRefs(t *testing.T) {
+	t.Setenv("A_SET", "1")
+	t.Setenv("B_EMPTY", "")
+	assert.Equal(t, []string{"B_EMPTY", "C_UNSET"}, UnsetEnvRefs("${A_SET}${B_EMPTY}${C_UNSET}${secret:x}"))
+	assert.Nil(t, UnsetEnvRefs("plain"))
+}
+
 func TestProjectReadsConfigSecrets(t *testing.T) {
 	home := setup(t)
 	writeConfig(t, home, "secrets:\n  s: from-config\n  c: only-config\n  g: from-config\n")

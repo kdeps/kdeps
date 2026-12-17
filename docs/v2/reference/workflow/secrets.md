@@ -47,6 +47,8 @@ secrets:
   db_pass: ${secret:db_pass}            # from ~/.kdeps/secrets.age
 ```
 
+A value that names an environment variable that is not set (or is empty), or that is empty itself, is left out with a warning (`${TELEGRAM_TOKEN} is not set in the environment`). The name then counts as missing, so `kdeps run` stops before it starts and does not pass an empty secret.
+
 Use it on a machine of your own where a password prompt is in the way. `config.yaml` is plain text: kdeps writes it with mode `0600`, `kdeps bundle` leaves it out, and it should not go in a repository. For a project you share, keep the secret in the project vault.
 
 ## Commands
