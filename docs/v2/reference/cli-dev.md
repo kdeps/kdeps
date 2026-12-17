@@ -436,6 +436,10 @@ On Windows, a fix command is for PowerShell (for example
 limits are in `cmd/doctor_checks.yaml`. kdeps reads them from its own binary,
 so `kdeps doctor` loads no asset and downloads nothing.
 
+With [approval email](/reference/workflow/resources#ask-by-email) set up,
+`kdeps doctor` also checks the SMTP server: it connects, starts TLS, logs in
+and quits, and sends no mail.
+
 When `kdeps run` cannot start a model or a backend, it ends with the line
 `To check this computer and get a fix command for each problem, run: kdeps doctor`.
 

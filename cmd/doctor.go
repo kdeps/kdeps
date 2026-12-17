@@ -20,7 +20,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/approvalmail"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
 	"github.com/spf13/cobra"
@@ -76,7 +78,7 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 		out = cmd.OutOrStdout()
 	}
 	report := runDoctorCheckFunc(ctx, cfg)
-	for _, c := range doctorSystemChecksFunc(ctx) {
+	for _, c := range append(doctorSystemChecksFunc(ctx), approvalEmailChecks(ctx, approvalmail.Check)...) {
 		report.Checks = append(report.Checks, c)
 		if c.Status == config.HealthFail {
 			report.Healthy = false
@@ -101,6 +103,35 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 	}
 	return errors.New("health check failed — review warnings above")
 }
+
+// approvalEmailChecks checks the approval email settings when they are on:
+// kdeps connects and logs in to the SMTP server, and sends nothing.
+func approvalEmailChecks(
+	ctx context.Context,
+	check func(context.Context, approvalmail.Settings) error,
+) []config.HealthCheck {
+	s, on := approvalmail.Load()
+	if !on {
+		return nil
+	}
+	checkCtx, cancel := context.WithTimeout(ctx, approvalEmailCheckTimeout)
+	defer cancel()
+	if err := check(checkCtx, s); err != nil {
+		return []config.HealthCheck{{
+			Name:    "Approval email",
+			Status:  config.HealthFail,
+			Message: fmt.Sprintf("%s: %v", approvalmail.Summary(s), err),
+			Fix:     "kdeps config --edit (approval_email: smtp_host, smtp_port, smtp_username, smtp_password)",
+		}}
+	}
+	return []config.HealthCheck{{
+		Name: "Approval email", Status: config.HealthPass,
+		Message: approvalmail.Summary(s) + " (connected and logged in; no mail sent)",
+	}}
+}
+
+// approvalEmailCheckTimeout bounds the SMTP check.
+const approvalEmailCheckTimeout = 15 * time.Second
 
 // runDoctorCheckFunc runs health checks (overridable in tests).
 //
