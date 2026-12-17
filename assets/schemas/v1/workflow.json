@@ -610,6 +610,11 @@
             "type": "string",
             "minLength": 1
           },
+          "mock": {
+            "type": "object",
+            "description": "Fixed replies for chat steps in this case: actionId -> reply. The step calls no model. An object reply is sent as JSON.",
+            "additionalProperties": true
+          },
           "timeout": {
             "type": "string",
             "description": "Per-case timeout (e.g. 30s). Defaults to 30s."

@@ -89,6 +89,34 @@ Running 2 eval(s) for echo
 
 `kdeps test --fail-fast` stops at the first failing case and exits non-zero. A case that fails prints its status and the first 400 bytes of the response body. The output shows only the case results. To see the engine log, add `--verbose` (info) or `--debug` (debug).
 
+## Mock a chat step
+
+A case can give chat steps a fixed reply with `mock:` (actionId -> reply). The step calls no model and returns the reply as its `message.content`, so the case tests the rest of the workflow with no model download. An object reply is sent as JSON, for a chat with `jsonResponse`. A name that is not a chat step fails validation.
+
+<div v-pre>
+
+```yaml
+evals:
+  - name: answers a question
+    request:
+      method: POST
+      path: /api/v1/chat
+      body:
+        q: "Hello!"
+    mock:
+      llm: "Hi there!"          # resources/llm.yaml answers this
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - path: $.data.answer
+            equals: "Hi there!"
+```
+
+</div>
+
+`kdeps test` starts no model when every case that reaches a chat step mocks each chat step of the project.
+
 ## Assertions
 
 Every field under `assert:` is optional. A case with no `assert:` only checks that the run completes.

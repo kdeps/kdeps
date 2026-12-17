@@ -216,3 +216,20 @@ if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -q "PASS  scored (200, .*3/3 run
 else
     test_failed "test - evals run judges, repeat and threshold" "exit=$STATUS output: $(echo "$OUTPUT" | tail -10)"
 fi
+
+# mock: names a chat step; a step that is not one fails validation with
+# the chat steps (this workflow has none).
+MOCK_TESTS='  - name: mocked
+    request:
+      method: POST
+      path: /api/v1/echo
+    mock:
+      shout: "hi"'
+write_workflow "$TMP/mocked" "$HELD_PORT" "$MOCK_TESTS"
+OUTPUT=$("$KDEPS_BIN" test "$TMP/mocked" 2>&1)
+STATUS=$?
+if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -q 'eval "mocked": mock: shout is not a chat step'; then
+    test_passed "test - mock: of a step that is not a chat fails validation"
+else
+    test_failed "test - mock: of a step that is not a chat fails validation" "exit=$STATUS output: $(echo "$OUTPUT" | tail -5)"
+fi

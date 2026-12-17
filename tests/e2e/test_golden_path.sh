@@ -88,7 +88,7 @@ gp_run() {
     # ERROR line.
     t0=$(gp_now)
     if "$KDEPS_BIN" test . </dev/null >"$GP_DIR/test.log" 2>&1 &&
-        grep -q "2 passed, 0 failed" "$GP_DIR/test.log" &&
+        grep -q "3 passed, 0 failed" "$GP_DIR/test.log" &&
         ! grep -q "\[ERROR\]" "$GP_DIR/test.log"; then
         test_passed "golden path - kdeps test ($(($(gp_now) - t0))s)"
     else

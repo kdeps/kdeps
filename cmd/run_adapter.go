@@ -58,6 +58,7 @@ func toExecutorRequestContext(httpReq *http.RequestContext) *executor.RequestCon
 		IP:        httpReq.IP,
 		ID:        httpReq.ID,
 		SessionID: httpReq.SessionID,
+		Mocks:     httpReq.Mocks,
 	}
 }
 

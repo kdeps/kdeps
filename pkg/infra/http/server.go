@@ -68,6 +68,8 @@ type RequestContext struct {
 	IP        string // Client IP address
 	ID        string // Request ID
 	SessionID string // Session ID from cookie (if available)
+	// Mocks are the fixed chat replies of a kdeps test eval case, or nil.
+	Mocks map[string]interface{}
 }
 
 // FileUpload matches executor.FileUpload.

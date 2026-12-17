@@ -142,10 +142,14 @@ func (e *Engine) runWorkflow(
 // runContext is the context an execution runs under: the request's own when it
 // carries one (an API request), else the engine's.
 func (e *Engine) runContext(reqCtx *RequestContext) context.Context {
+	ctx := e.ctx
 	if reqCtx != nil && reqCtx.Ctx != nil {
-		return reqCtx.Ctx
+		ctx = reqCtx.Ctx
 	}
-	return e.ctx
+	if reqCtx != nil {
+		ctx = domain.WithMockReplies(ctx, reqCtx.Mocks)
+	}
+	return ctx
 }
 
 // traceRun starts the trace of the run in ctx: the root span, and a run

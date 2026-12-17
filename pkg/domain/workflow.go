@@ -68,6 +68,9 @@ type TestCase struct {
 	Repeat int `yaml:"repeat,omitempty"`
 	// Threshold is the pass rate the runs need, 0-1 (default 1: every run).
 	Threshold float64 `yaml:"threshold,omitempty"`
+	// Mock gives chat steps a fixed reply for this case (actionId -> reply),
+	// so the case calls no model. An object reply is sent as JSON.
+	Mock map[string]interface{} `yaml:"mock,omitempty"`
 }
 
 // EvalModel names the model that reviews an eval's criteria judges.

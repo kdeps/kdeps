@@ -36,6 +36,9 @@ func (e *Executor) Execute(
 	config *domain.ChatConfig,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: Execute")
+	if config.MockReply != nil {
+		return e.mockResult(config)
+	}
 	roster := config.Judges
 	if config.JudgePreset != "" {
 		judges, err := judge.PresetJudges(config.JudgePreset)
@@ -210,4 +213,18 @@ func pybotForBusyModel(
 		msg[jsonFieldContent] = fb.Answered(ctx, model, callErr, content)
 	}
 	return reply, true, nil
+}
+
+// mockResult is the result of a chat that an eval case's mock: answers: the
+// shape of a model reply, parsed like one when the chat has jsonResponse.
+func (e *Executor) mockResult(config *domain.ChatConfig) (interface{}, error) {
+	response := map[string]any{
+		jsonFieldModel: config.Model,
+		"done":         true,
+		"mock":         true,
+		jsonFieldMessage: map[string]any{
+			"role": "assistant", jsonFieldContent: *config.MockReply,
+		},
+	}
+	return e.formatExecuteResult(response, config, 0, nil)
 }

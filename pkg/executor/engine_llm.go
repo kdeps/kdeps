@@ -37,6 +37,12 @@ func (e *Engine) executeLLM(resource *domain.Resource, ctx *ExecutionContext) (i
 	if llmExecutor == nil {
 		return nil, errors.New("LLM executor not available")
 	}
+	if reply, mocked := domain.MockReply(ctx.Ctx, resource.ActionID); mocked {
+		// kdeps test: the eval case's mock: answers this step.
+		chat := *resource.Chat
+		chat.MockReply = &reply
+		return llmExecutor.Execute(ctx, &chat)
+	}
 
 	_, timeoutDurationStr := e.resolveLLMTimeout(resource.Chat)
 	backendName := e.resolveLLMBackend(resource.Chat)

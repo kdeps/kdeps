@@ -20,6 +20,8 @@ package validator
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -27,6 +29,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/judge"
 	"github.com/kdeps/kdeps/v3/pkg/selftest"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
 // ValidateTestCases validates test case definitions.
@@ -153,4 +156,40 @@ func countJSONPathChecks(check domain.TestJSONPath) int {
 		count++
 	}
 	return count
+}
+
+// ValidateEvalMocks checks that each mock: of an eval names a chat step of
+// workflow, with a did-you-mean for a near miss.
+func ValidateEvalMocks(workflow *domain.Workflow) error {
+	chats := ChatStepIDs(workflow)
+	for _, tc := range workflow.Tests {
+		for _, id := range slices.Sorted(maps.Keys(tc.Mock)) {
+			if slices.Contains(chats, id) {
+				continue
+			}
+			steps := "this workflow has no chat step"
+			if len(chats) > 0 {
+				steps = "chat steps: " + strings.Join(chats, ", ")
+			}
+			return domain.NewError(
+				domain.ErrCodeInvalidWorkflow,
+				fmt.Sprintf("eval %q: mock: %s is not a chat step%s (%s)",
+					tc.Name, id, suggest.Hint(id, chats), steps),
+				nil,
+			)
+		}
+	}
+	return nil
+}
+
+// ChatStepIDs lists the actionIds of the workflow's chat steps, sorted.
+func ChatStepIDs(workflow *domain.Workflow) []string {
+	var ids []string
+	for _, r := range workflow.Resources {
+		if r != nil && r.Chat != nil {
+			ids = append(ids, r.ActionID)
+		}
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids)
 }
