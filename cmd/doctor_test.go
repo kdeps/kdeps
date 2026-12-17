@@ -27,6 +27,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/approvalmail"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 )
 
@@ -69,4 +70,34 @@ func TestRunDoctor_ProducesOutput(t *testing.T) {
 	out := captureStdout(t, func() { _ = runDoctor(nil, nil) })
 	// Doctor should always produce a report.
 	assert.NotEmpty(t, out)
+}
+
+func approvalEmailEnv(t *testing.T, host, to string) {
+	t.Helper()
+	for _, k := range []string{"KDEPS_APPROVAL_EMAIL_TO", "KDEPS_APPROVAL_EMAIL_FROM", "KDEPS_APPROVAL_EMAIL_LINK_URL",
+		"KDEPS_SMTP_HOST", "KDEPS_SMTP_PORT", "KDEPS_SMTP_USERNAME", "KDEPS_SMTP_PASSWORD"} {
+		t.Setenv(k, "")
+	}
+	t.Setenv("KDEPS_SMTP_HOST", host)
+	t.Setenv("KDEPS_APPROVAL_EMAIL_TO", to)
+}
+
+func TestApprovalEmailChecks(t *testing.T) {
+	approvalEmailEnv(t, "", "")
+	assert.Empty(t, approvalEmailChecks(context.Background(), approvalmail.Check), "off: no check")
+
+	approvalEmailEnv(t, "smtp.example.com", "ops@example.com")
+	ok := func(context.Context, approvalmail.Settings) error { return nil }
+	got := approvalEmailChecks(context.Background(), ok)
+	require.Len(t, got, 1)
+	assert.Equal(t, config.HealthPass, got[0].Status)
+	assert.Contains(t, got[0].Message, "via smtp.example.com:587")
+	assert.Contains(t, got[0].Message, "no mail sent")
+
+	bad := func(context.Context, approvalmail.Settings) error { return errors.New("535 bad login") }
+	got = approvalEmailChecks(context.Background(), bad)
+	require.Len(t, got, 1)
+	assert.Equal(t, config.HealthFail, got[0].Status)
+	assert.Contains(t, got[0].Message, "535 bad login")
+	assert.Contains(t, got[0].Fix, "approval_email")
 }

@@ -252,6 +252,12 @@ if mail_text 3 | grep -q '^Workflow: ship' && mail_text 3 | grep -q '^Machine: '
 else
     test_failed "approval email - workflow and machine" "$(mail_text 3 | head -20)"
 fi
+if grep -qF "Approval email: to ops@example.com" "$AE_DIR/api.log" \
+    && grep -qF "links to http://127.0.0.1:${AP}" "$AE_DIR/api.log"; then
+    test_passed "approval email - kdeps run says where approval emails go"
+else
+    test_failed "approval email - kdeps run line" "$(head -30 "$AE_DIR/api.log")"
+fi
 ASIG=${ALINK##*sig=}
 AOK=$(command curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST -d "sig=${ASIG}&decision=approve" "$ALINK")
 wait "$SHIP" 2>/dev/null
@@ -284,6 +290,25 @@ fi
 kill "$AE_PID" 2>/dev/null
 pkill -P "$AE_PID" 2>/dev/null || true
 wait "$AE_PID" 2>/dev/null || true
+
+# kdeps doctor connects to the SMTP server and sends nothing; a server that
+# is not there fails the check with the fix.
+DOC_OK=$(HOME="$AE_DIR/home" USERPROFILE="$(to_native_path "$AE_DIR/home")" \
+    KDEPS_CONFIG_PATH="$(to_native_path "$AE_DIR/none.yaml")" \
+    KDEPS_SMTP_HOST=127.0.0.1 KDEPS_SMTP_PORT="$SP" KDEPS_APPROVAL_EMAIL_TO=ops@example.com \
+    "$KDEPS_BIN" doctor 2>&1)
+BADP=$(free_port)
+DOC_BAD=$(HOME="$AE_DIR/home" USERPROFILE="$(to_native_path "$AE_DIR/home")" \
+    KDEPS_CONFIG_PATH="$(to_native_path "$AE_DIR/none.yaml")" \
+    KDEPS_SMTP_HOST=127.0.0.1 KDEPS_SMTP_PORT="$BADP" KDEPS_APPROVAL_EMAIL_TO=ops@example.com \
+    "$KDEPS_BIN" doctor 2>&1)
+MAILS=$(ls "$AE_DIR/mail" | wc -l)
+if echo "$DOC_OK" | grep -q 'PASS.*Approval email.*no mail sent' && echo "$DOC_BAD" | grep -q 'FAIL.*Approval email' \
+    && echo "$DOC_BAD" | grep -qF 'approval_email'; then
+    test_passed "approval email - kdeps doctor checks the SMTP server and sends no mail ($MAILS mails)"
+else
+    test_failed "approval email - kdeps doctor" "ok=$(echo "$DOC_OK" | grep -i approval) bad=$(echo "$DOC_BAD" | grep -i -A1 approval)"
+fi
 
 echo ""
 echo "approval email E2E tests complete."

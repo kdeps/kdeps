@@ -25,9 +25,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"strings"
 	"time"
+
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 
 	"github.com/kdeps/kdeps/v3/pkg/approvalmail"
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
@@ -133,7 +134,8 @@ func RequestApproval(
 		approvalmail.Notify(ctx, approvalmail.Notice{
 			TokenID: tokenID, Name: name, Message: message, Timeout: timeout,
 		}, func(err error) {
-			slog.Default().Warn("Approval email not sent", "approval", name, "error", err)
+			kdepslog.Warn("Approval email not sent: kdeps approve still answers it; kdeps doctor checks the settings",
+				"approval", name, "error", err)
 		})
 	})
 }
