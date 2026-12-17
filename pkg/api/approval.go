@@ -20,6 +20,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -34,6 +35,7 @@ const (
 	argToolName = "tool_name"
 	argAction   = "action"
 	argTokenID  = "token_id"
+	formatJSON  = "json"
 
 	msgNoTokens         = "No approval tokens."
 	msgApprovalRegistry = "approval token registry is not configured"
@@ -41,10 +43,13 @@ const (
 
 // ApprovalView is the approval-token text the call route prints.
 type ApprovalView struct {
-	ID        string
-	Status    string
-	Scope     string
-	CreatedAt time.Time
+	ID        string    `json:"id"`
+	Status    string    `json:"status"`
+	Scope     string    `json:"scope"`
+	Tool      string    `json:"tool"`
+	Action    string    `json:"action,omitempty"`
+	CreatedAt time.Time `json:"created"`
+	ExpiresAt time.Time `json:"expires,omitzero"`
 }
 
 // ApprovalBackend is the process approval token registry. The agent installs it.
@@ -108,11 +113,21 @@ func ApprovalGrant(ctx context.Context, args map[string]any) (string, error) {
 }
 
 // ApprovalList returns every token, one line each, or `No approval tokens.`.
-func ApprovalList(ctx context.Context, _ map[string]any) (string, error) {
+func ApprovalList(ctx context.Context, args map[string]any) (string, error) {
 	if err := approvalReady(ctx, toolApprovalList); err != nil {
 		return "", err
 	}
 	tokens := approvalBackend.ListApprovals()
+	if stringArg(args, argFormat) == formatJSON {
+		if tokens == nil {
+			tokens = []ApprovalView{}
+		}
+		data, err := json.Marshal(tokens)
+		if err != nil {
+			return "", fmt.Errorf("%s: %w", toolApprovalList, err)
+		}
+		return string(data), nil
+	}
 	if len(tokens) == 0 {
 		return msgNoTokens, nil
 	}

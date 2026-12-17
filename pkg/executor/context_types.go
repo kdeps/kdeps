@@ -136,7 +136,10 @@ type RequestContext struct {
 	// workflow under the engine's context.
 	Ctx context.Context
 	// Mocks are the fixed chat replies of a kdeps test eval case, or nil.
-	Mocks     map[string]interface{}
+	Mocks map[string]interface{}
+	// Approve answers a step's approval: in place of waiting for kdeps
+	// approve (the interactive prompt asks in the terminal). Nil waits.
+	Approve   func(name, message string) (bool, error)
 	Method    string
 	Path      string
 	Headers   map[string]string

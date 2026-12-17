@@ -39,6 +39,7 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"strings"
 
 	"github.com/chzyer/readline"
 	"golang.org/x/term"
@@ -62,6 +63,35 @@ var readlineNewEx = readline.NewEx
 
 //nolint:gochecknoglobals // test-replaceable
 var processREPLLineFunc = processREPLLine
+
+// replApprover asks in the terminal when a step waits for approval; nil
+// outside the readline prompt (the step then waits for kdeps approve).
+//
+//nolint:gochecknoglobals // set while the readline prompt runs
+var replApprover func(name, message string) (bool, error)
+
+// promptReader is the part of readline askApproval uses.
+type promptReader interface {
+	Readline() (string, error)
+	SetPrompt(prompt string)
+}
+
+// askApproval asks y/N on the prompt's own line reader: the REPL is not
+// reading while the workflow runs. Anything but y or yes is a no.
+func askApproval(rl promptReader, prompt, name, message string) (bool, error) {
+	defer rl.SetPrompt(prompt)
+	q := name
+	if message != "" {
+		q = message
+	}
+	rl.SetPrompt("Approve " + q + " [y/N] ")
+	line, err := rl.Readline()
+	if err != nil {
+		return false, nil // Ctrl+C or Ctrl+D is a no
+	}
+	answer := strings.ToLower(strings.TrimSpace(line))
+	return answer == "y" || answer == "yes", nil
+}
 
 //nolint:gochecknoglobals // test-replaceable
 var readlineStepFunc = readlineStep
@@ -102,6 +132,8 @@ func Run(
 		return RunWithIO(ctx, workflow, engine, logger, os.Stdin, os.Stdout)
 	}
 	defer rl.Close()
+	replApprover = func(name, message string) (bool, error) { return askApproval(rl, settings.prompt, name, message) }
+	defer func() { replApprover = nil }()
 
 	var done bool
 	var stepErr error

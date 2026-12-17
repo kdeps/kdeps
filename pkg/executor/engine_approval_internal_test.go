@@ -76,3 +76,39 @@ func TestAwaitApproval_When(t *testing.T) {
 	require.ErrorContains(t, e.awaitApproval(wf, res, ctx), "approval refund: when:")
 	assert.Equal(t, before, asked, "a broken when: does not ask")
 }
+
+// Request.Approve answers in place of the approval registry: yes runs the
+// step, no fails it, and the waiting approver is not asked.
+func TestAwaitApproval_RequestApprove(t *testing.T) {
+	e := NewEngine(context.Background(), slog.Default())
+	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t"}}
+	ctx, err := NewExecutionContext(t.Context(), wf)
+	require.NoError(t, err)
+	SetStepApprover(func(context.Context, string, string, time.Duration, func(string)) error {
+		t.Fatal("the registry is not asked when the request answers")
+		return nil
+	})
+	t.Cleanup(func() { SetStepApprover(nil) })
+	res := &domain.Resource{
+		ActionID: "deploy",
+		Approval: &domain.StepApprovalConfig{Name: "deploy", Message: "Deploy?"},
+	}
+
+	var gotName, gotMessage string
+	answer := true
+	ctx.Request = &RequestContext{Approve: func(name, message string) (bool, error) {
+		gotName, gotMessage = name, message
+		return answer, nil
+	}}
+	require.NoError(t, e.awaitApproval(wf, res, ctx))
+	assert.Equal(t, "deploy", gotName)
+	assert.Equal(t, "Deploy?", gotMessage)
+
+	answer = false
+	err = e.awaitApproval(wf, res, ctx)
+	require.ErrorIs(t, err, ErrApprovalRejected)
+	require.ErrorContains(t, err, "approval deploy: rejected")
+
+	ctx.Request.Approve = func(string, string) (bool, error) { return false, errors.New("no terminal") }
+	require.ErrorContains(t, e.awaitApproval(wf, res, ctx), "approval deploy: no terminal")
+}

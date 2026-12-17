@@ -209,6 +209,38 @@ if start_kdeps && [ "$(decide -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN}"
 else
     test_failed "step approval - changed workflow" "$(command curl -s "$B/_kdeps/runs/$C")"
 fi
+
+# kdeps approve: lists what waits and answers it, with no token or URL to
+# find. The killed kdeps above left a stale file in ~/.kdeps/run: it is skipped.
+K=$(start_run v8)
+wait_state "$K" waiting
+kapprove() { (cd "$SA_DIR" && HOME="$SA_DIR/home" USERPROFILE="$(to_native_path "$SA_DIR/home")" "$KDEPS_BIN" "$@" 2>&1); }
+LIST=""
+for _ in $(seq 1 25); do
+    LIST=$(kapprove approve)
+    echo "$LIST" | grep -q "deploy-prod: Deploy v8?" && break
+    sleep 0.2
+done
+KID=$(echo "$LIST" | awk '$2 == "deploy-prod:" {print $1; exit}')
+if [ -n "$KID" ] && kapprove approve "$KID" | grep -q "Approved $KID" && wait_state "$K" "done" \
+    && echo "$(kapprove approve)" | grep -q "Nothing waits"; then
+    test_passed "step approval - kdeps approve lists the waiting step and approves it"
+else
+    test_failed "step approval - kdeps approve" "list=$LIST id=$KID $(command curl -s "$B/_kdeps/runs/$K")"
+fi
+J=$(start_run v9)
+wait_state "$J" waiting
+JID=""
+for _ in $(seq 1 25); do
+    JID=$(kapprove reject | awk '$2 == "deploy-prod:" {print $1; exit}')
+    [ -n "$JID" ] && break
+    sleep 0.2
+done
+if [ -n "$JID" ] && kapprove reject "$JID" | grep -q "Rejected $JID" && wait_state "$J" failed; then
+    test_passed "step approval - kdeps reject fails the waiting run"
+else
+    test_failed "step approval - kdeps reject" "id=$JID $(command curl -s "$B/_kdeps/runs/$J")"
+fi
 stop_kdeps
 
 echo ""

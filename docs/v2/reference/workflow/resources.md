@@ -172,6 +172,7 @@ Approve or reject the step in one of these ways:
 
 | Way | How |
 |---|---|
+| The terminal | `kdeps approve` lists what waits; `kdeps approve ID` or `kdeps reject ID` answers it. `kdeps run` prints both commands when the step starts to wait. In the interactive prompt, kdeps asks `[y/N]` in the terminal. |
 | The run URL | A webhook run that got `202`: `POST /_kdeps/runs/<id>/approve` or `/reject`, with `Authorization: Bearer $KDEPS_API_AUTH_TOKEN`. `GET /_kdeps/runs/<id>` shows `state: waiting` and the approval. |
 | The kdeps API | `approval_grant` or `approval_revoke` with the token id. `approval_list` shows the waiting steps. |
 | A chat message | A step before the approval sends the run link with a connector. `info('ID')` is the run id. |

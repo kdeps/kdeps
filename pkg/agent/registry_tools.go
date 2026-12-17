@@ -84,6 +84,9 @@ func approvalView(token *ApprovalToken) api.ApprovalView {
 		ID:        token.TokenID,
 		Status:    token.Status.String(),
 		Scope:     token.Scope.String(),
+		Tool:      token.Scope.ToolName,
+		Action:    token.Scope.Action,
 		CreatedAt: token.CreatedAt,
+		ExpiresAt: token.ExpiresAt,
 	}
 }

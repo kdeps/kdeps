@@ -127,6 +127,9 @@ func RequestApproval(
 	return stepApprover(ctx, name, message, timeout, waiting)
 }
 
+// ErrApprovalRejected is the error of a step whose approval was answered no.
+var ErrApprovalRejected = errors.New("rejected")
+
 // errNoApprover is the error of a step with approval: when no approver is installed.
 var errNoApprover = errors.New("approval: no approval registry in this process")
 
@@ -157,12 +160,25 @@ func (e *Engine) awaitApproval(workflow *domain.Workflow, resource *domain.Resou
 	if r, ok := resumeFrom(ctx.Ctx); ok && r.approved == resource.ActionID {
 		return nil // the saved run was approved
 	}
+	if ctx.Request != nil && ctx.Request.Approve != nil {
+		ok, aErr := ctx.Request.Approve(a.Name, message)
+		if aErr != nil {
+			return fmt.Errorf("approval %s: %w", a.Name, aErr)
+		}
+		if !ok {
+			return fmt.Errorf("approval %s: %w", a.Name, ErrApprovalRejected)
+		}
+		return nil
+	}
 	if suspend, _ := ctx.Ctx.Value(suspendKey{}).(bool); suspend {
 		e.logger.Info("Saving the run: it waits for approval", "actionID", resource.ActionID, "approval", a.Name)
 		return &SuspendedError{ActionID: resource.ActionID, Name: a.Name, Message: message, Timeout: timeout}
 	}
-	e.logger.Info("Waiting for approval", "actionID", resource.ActionID, "approval", a.Name)
 	err = RequestApproval(ctx.Ctx, a.Name, message, timeout, func(tokenID string) {
+		// Warn: a person has to act, also when info lines are quiet.
+		e.logger.Warn("Waiting for approval", "actionID", resource.ActionID, "approval", a.Name,
+			"message", message, "approve", "kdeps approve "+tokenID, "reject", "kdeps reject "+tokenID,
+			"timeout", timeout.String())
 		e.emitRun(ctx, events.ApprovalWaiting(workflow.Metadata.Name, resource.ActionID, tokenID, a.Name, message))
 	})
 	if err != nil {

@@ -21,15 +21,23 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 )
 
 // startControlAPI starts the process control API for this command.
-// The listener shuts down when ctx is cancelled.
+// The listener shuts down when ctx is cancelled. The API is advertised in
+// ~/.kdeps/run, so kdeps approve can answer a step that waits for a person.
 func startControlAPI(ctx context.Context) error {
-	if _, err := api.StartFromProcess(ctx); err != nil {
+	s, err := api.StartFromProcess(ctx)
+	if err != nil {
 		return fmt.Errorf("start kdeps api: %w", err)
+	}
+	dir, _ := os.Getwd()
+	if aErr := api.Advertise(ctx, s, dir); aErr != nil {
+		kdepslog.Warn("kdeps approve cannot reach this run", "error", aErr)
 	}
 	return nil
 }

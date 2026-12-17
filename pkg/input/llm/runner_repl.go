@@ -133,6 +133,7 @@ func executeLLMMessage(
 			"message": line,
 			"session": sessionID,
 		},
+		Approve: replApprover,
 	}
 
 	result, execErr := engine.Execute(workflow, req)
