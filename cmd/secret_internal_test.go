@@ -304,8 +304,15 @@ func TestSecretCmd_ListShowsConfigSecretsAndOrder(t *testing.T) {
 	assert.Contains(t, out, "No vault at secrets.age")
 	assert.Contains(t, out, cfg+" (secrets:, plain text):\n  telegram_token\n  typesafe_api_key\n")
 	assert.NotContains(t, out, "tsk_x", "never the values")
-	assert.Contains(t, out, "secret('NAME') takes the first of: secrets.age, "+cfg+", "+global)
+	assert.Contains(t, out, "secret('NAME') takes the first of: env KDEPS_SECRET_<NAME>, secrets.age, "+cfg+", "+global)
 	assert.Contains(t, out, "kdeps secret list --global")
+	assert.NotContains(t, out, "Environment (")
+
+	t.Setenv("KDEPS_SECRET_SHOP_KEY", "sk-hidden")
+	out, err = runSecret(t, "", "list")
+	require.NoError(t, err)
+	assert.Contains(t, out, "Environment (KDEPS_SECRET_<NAME>):\n  KDEPS_SECRET_SHOP_KEY\n")
+	assert.NotContains(t, out, "sk-hidden", "never the values")
 
 	out, err = runSecret(t, "", "list", "--global")
 	require.NoError(t, err)

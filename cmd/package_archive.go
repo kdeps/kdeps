@@ -30,6 +30,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
+	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
 
 func CreatePackageArchive(sourceDir, archivePath string, _ *domain.Workflow) error {
@@ -73,7 +74,7 @@ func CreatePackageArchive(sourceDir, archivePath string, _ *domain.Workflow) err
 // kdeps bundle build makes for the workflow. With an API server, it passes
 // KDEPS_API_AUTH_TOKEN from the shell or .env, and docker compose stops with
 // a message when it is not set (the server does not start without it).
-func GenerateDockerCompose(_ string, outputDir, _ string, workflow *domain.Workflow) error {
+func GenerateDockerCompose(workflowDir, outputDir, _ string, workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: GenerateDockerCompose")
 	composePath := filepath.Join(outputDir, "docker-compose.yml")
 	image := docker.ImageName(workflow)
@@ -87,11 +88,21 @@ func GenerateDockerCompose(_ string, outputDir, _ string, workflow *domain.Workf
 	b.WriteString("# docker compose up -d runs the image that kdeps bundle build makes.\n")
 	fmt.Fprintf(&b, "services:\n  %s:\n    image: %s\n", service, image)
 	fmt.Fprintf(&b, "    ports:\n      - \"%d:%d\"\n", port, port)
-	if workflow.Settings.APIServer != nil {
+	secretNames := workflowSecretNames(filepath.Join(workflowDir, "workflow.yaml"))
+	if workflow.Settings.APIServer != nil || len(secretNames) > 0 {
 		b.WriteString("    environment:\n")
+	}
+	if workflow.Settings.APIServer != nil {
 		b.WriteString("      # The Bearer token of every route except /health: set it in the shell or in .env.\n")
 		b.WriteString("      - \"KDEPS_API_AUTH_TOKEN=${KDEPS_API_AUTH_TOKEN:?" +
 			"set KDEPS_API_AUTH_TOKEN (openssl rand -hex 32 makes one)}\"\n")
+	}
+	if len(secretNames) > 0 {
+		b.WriteString("      # secret('NAME') reads KDEPS_SECRET_<NAME>: set each in the shell or in .env.\n")
+		for _, n := range secretNames {
+			env := secrets.EnvName(n)
+			fmt.Fprintf(&b, "      - \"%s=${%s:?set %s, for secret('%s')}\"\n", env, env, env, n)
+		}
 	}
 	b.WriteString("    restart: unless-stopped\n")
 	if workflow.Settings.APIServer != nil {

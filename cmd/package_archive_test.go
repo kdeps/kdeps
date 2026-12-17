@@ -286,6 +286,23 @@ func TestGenerateDockerCompose_NoAPIServer(t *testing.T) {
 	assert.NotContains(t, string(content), "healthcheck:")
 }
 
+func TestGenerateDockerCompose_PassesSecrets(t *testing.T) {
+	src := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(src, "resources"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(src, "workflow.yaml"), []byte("kind: Workflow\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(src, "resources", "a.yaml"),
+		[]byte("x: \"{{ secret('shop_key') }}\"\n# y: \"{{ secret('commented') }}\"\n"), 0o600))
+	dir := t.TempDir()
+	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "shop", Version: "1.0.0"}}
+	require.NoError(t, cmd.GenerateDockerCompose(src, dir, "", wf))
+	content, err := os.ReadFile(filepath.Join(dir, "docker-compose.yml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(content), "    environment:\n")
+	assert.Contains(t, string(content),
+		`- "KDEPS_SECRET_SHOP_KEY=${KDEPS_SECRET_SHOP_KEY:?set KDEPS_SECRET_SHOP_KEY, for secret('shop_key')}"`)
+	assert.NotContains(t, string(content), "COMMENTED")
+}
+
 func TestShouldSkipFile(t *testing.T) {
 	tests := []struct {
 		name     string

@@ -505,7 +505,43 @@ func TestProjectReadsConfigSecrets(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"nope"}, missing)
 	assert.Contains(t, r.Known(), "c")
-	assert.Len(t, r.Paths(), 3)
+	assert.Len(t, r.Paths(), 4)
+	assert.Equal(t, "env KDEPS_SECRET_<NAME>", r.Paths()[0])
+}
+
+func TestEnvName(t *testing.T) {
+	assert.Equal(t, "KDEPS_SECRET_SHOP_KEY", EnvName("shop_key"))
+	assert.Equal(t, "KDEPS_SECRET_OPENAI_API_KEY", EnvName("openai-api.key"))
+	assert.Equal(t, "KDEPS_SECRET_A1", EnvName("a1"))
+}
+
+func TestProjectReadsEnvFirst(t *testing.T) {
+	home := setup(t)
+	writeConfig(t, home, "secrets:\n  s: from-config\n")
+	proj := t.TempDir()
+	require.NoError(t, Write(ProjectPath(proj), "pw", map[string]string{"locked": "x"}))
+
+	// A locked vault is not asked when the environment holds the names.
+	t.Setenv("KDEPS_SECRET_S", "from-env")
+	t.Setenv("KDEPS_SECRET_ONLY_ENV", "env")
+	t.Setenv("KDEPS_SECRET_EMPTY", "")
+	r := ForProject(proj)
+	missing, err := r.Missing([]string{"s", "only_env"}, false)
+	require.NoError(t, err, "the environment holds every name: no password needed")
+	assert.Empty(t, missing)
+	v, err := r.Lookup("s")
+	require.NoError(t, err)
+	assert.Equal(t, "from-env", v, "the environment wins over config.yaml")
+	v, err = r.Lookup("only_env")
+	require.NoError(t, err)
+	assert.Equal(t, "env", v)
+
+	_, err = r.Lookup("empty")
+	require.ErrorIs(t, err, ErrNoPassword, "an empty variable counts as unset")
+
+	// NewResolver (kdeps secret on one vault) does not read the environment.
+	_, err = NewResolver(filepath.Join(home, "none.age")).Lookup("only_env")
+	require.ErrorIs(t, err, ErrNotFound)
 }
 
 func TestProjectConfigParseError(t *testing.T) {

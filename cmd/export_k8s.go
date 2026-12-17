@@ -27,6 +27,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
 
 // K8sFlags holds the flags for the export k8s command.
@@ -129,6 +130,11 @@ func exportK8sInternal(cmd *cobra.Command, args []string, flags *K8sFlags) error
 	}
 
 	injectConfigEnv(workflow)
+	// secret('NAME') reads KDEPS_SECRET_<NAME>: the pod gets each from the
+	// <name>-env Secret, and the next steps say how to create it.
+	for _, n := range workflowSecretNames(pkg.WorkflowPath) {
+		workflow.Settings.AgentSettings.Env[secrets.EnvName(n)] = ""
+	}
 
 	imageName := resolveK8sImageName(flags, workflow)
 	manifests, err := k8sGenerateManifestsFunc(imageName, workflow)

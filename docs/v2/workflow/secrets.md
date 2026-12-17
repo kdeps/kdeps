@@ -18,4 +18,4 @@ headers:
 
 - [Secrets reference](/reference/workflow/secrets) - vault files, commands, password sources, `config.yaml`
 - [Data access](/workflow/data-access) - `get()`, `env()` and the other accessors
-- [Docker](/deploy/docker) - give the appliance its vault password
+- [Docker](/deploy/docker) - give the appliance its vault password, or each secret as `KDEPS_SECRET_<NAME>`

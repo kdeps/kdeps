@@ -47,6 +47,10 @@ const (
 	EnvPassword = "KDEPS_VAULT_PASSWORD"
 	// EnvPasswordFile names a file whose first line is the vault password.
 	EnvPasswordFile = "KDEPS_VAULT_PASSWORD_FILE"
+	// EnvPrefix starts the environment variable that holds one secret:
+	// secret('shop_key') reads KDEPS_SECRET_SHOP_KEY. A container or a
+	// Kubernetes pod passes secrets this way.
+	EnvPrefix = "KDEPS_SECRET_"
 
 	filePerm = 0o600
 	dirPerm  = 0o700
@@ -68,6 +72,29 @@ var (
 	promptOut    io.Writer = os.Stderr
 	workFactor             = 18 // age's default scrypt cost; tests lower it
 )
+
+// EnvName is the environment variable that holds the named secret:
+// KDEPS_SECRET_ and the name in upper case, with each character that is not
+// a letter or a digit as _.
+func EnvName(name string) string {
+	var b strings.Builder
+	b.WriteString(EnvPrefix)
+	for _, r := range strings.ToUpper(name) {
+		if (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r)
+		} else {
+			b.WriteByte('_')
+		}
+	}
+	return b.String()
+}
+
+// fromEnv returns the named secret from its environment variable; an empty
+// value counts as unset.
+func fromEnv(name string) (string, bool) {
+	v := os.Getenv(EnvName(name))
+	return v, v != ""
+}
 
 // GlobalPath returns ~/.kdeps/secrets.age.
 func GlobalPath() (string, error) {
@@ -228,10 +255,12 @@ type Resolver struct {
 	vaults   map[string]map[string]string
 }
 
-// source is one place a resolver looks: a vault, or a config.yaml.
+// source is one place a resolver looks: a vault, a config.yaml, or the
+// KDEPS_SECRET_<NAME> environment variables.
 type source struct {
 	path   string
 	config bool
+	env    bool
 }
 
 // NewResolver returns a resolver over the vaults at paths, in priority order.
@@ -252,6 +281,12 @@ func (r *Resolver) Lookup(name string) (string, error) {
 	defer r.mu.Unlock()
 	var locked error
 	for _, s := range r.sources {
+		if s.env {
+			if v, ok := fromEnv(name); ok {
+				return v, nil
+			}
+			continue
+		}
 		if _, err := os.Stat(s.path); err != nil {
 			continue
 		}
@@ -281,10 +316,10 @@ func (r *Resolver) Missing(names []string, prompt bool) ([]string, error) {
 	kdeps_debug.Log("enter: Resolver.Missing")
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	found := map[string]bool{}
+	found := r.foundInEnv(names)
 	for _, configPass := range []bool{true, false} {
 		for _, s := range r.sources {
-			if s.config != configPass || (!configPass && allFound(names, found)) {
+			if s.env || s.config != configPass || (!configPass && allFound(names, found)) {
 				continue
 			}
 			if err := r.collect(s, prompt, found); err != nil {
@@ -299,6 +334,21 @@ func (r *Resolver) Missing(names []string, prompt bool) ([]string, error) {
 		}
 	}
 	return missing, nil
+}
+
+// foundInEnv returns the names whose KDEPS_SECRET_<NAME> is set, when the
+// resolver reads the environment.
+func (r *Resolver) foundInEnv(names []string) map[string]bool {
+	found := map[string]bool{}
+	if len(r.sources) == 0 || !r.sources[0].env {
+		return found
+	}
+	for _, n := range names {
+		if _, ok := fromEnv(n); ok {
+			found[n] = true
+		}
+	}
+	return found
 }
 
 // collect adds the names that s holds to found. A file that does not exist
@@ -346,10 +396,15 @@ func (r *Resolver) Known() []string {
 	return Names(seen)
 }
 
-// Paths returns the files the resolver reads, in priority order.
+// Paths returns the places the resolver reads, in priority order: files,
+// and "env KDEPS_SECRET_<NAME>" for the environment.
 func (r *Resolver) Paths() []string {
 	out := make([]string, 0, len(r.sources))
 	for _, s := range r.sources {
+		if s.env {
+			out = append(out, "env "+EnvPrefix+"<NAME>")
+			continue
+		}
 		out = append(out, s.path)
 	}
 	return out
@@ -409,7 +464,10 @@ func cached(sources ...source) *Resolver {
 	keys := make([]string, len(sources))
 	for i, s := range sources {
 		keys[i] = s.path
-		if s.config {
+		switch {
+		case s.env:
+			keys[i] = "env:"
+		case s.config:
 			keys[i] = "config:" + s.path
 		}
 	}
@@ -452,14 +510,17 @@ func Project() *Resolver {
 // ForProject returns the resolver for a workflow in dir. The first source
 // that holds a name wins:
 //
-//  1. dir/secrets.age, the project vault
-//  2. the secrets: map of ~/.kdeps/config.yaml (or $KDEPS_CONFIG_PATH)
-//  3. ~/.kdeps/secrets.age, the machine vault
+//  1. the environment variable KDEPS_SECRET_<NAME> (see EnvName)
+//  2. dir/secrets.age, the project vault
+//  3. the secrets: map of ~/.kdeps/config.yaml (or $KDEPS_CONFIG_PATH)
+//  4. ~/.kdeps/secrets.age, the machine vault
 //
+// The environment comes first so that a container, a Kubernetes pod or a
+// shipped binary passes its secrets the usual way and no file is needed.
 // config.yaml comes before the machine vault so that a name kept there
 // never asks for the vault password.
 func ForProject(dir string) *Resolver {
-	var sources []source
+	sources := []source{{env: true}}
 	if dir != "" {
 		sources = append(sources, source{path: ProjectPath(dir)})
 	}

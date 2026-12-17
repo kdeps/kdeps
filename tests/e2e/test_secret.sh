@@ -110,6 +110,24 @@ else
     test_failed "secret() from config.yaml" "$OUT"
 fi
 
+# KDEPS_SECRET_<NAME> in the environment answers secret('NAME') first, with
+# no vault or config.yaml: how a container or a shipped binary gets secrets.
+OUT=$(cd "$SEC_PROJ2" && HOME="$SEC_DIR/empty-home" USERPROFILE="$(to_native_path "$SEC_DIR/empty-home")" \
+    KDEPS_CONFIG_PATH="$(to_native_path "$SEC_DIR/none.yaml")" KDEPS_VAULT_PASSWORD="" \
+    KDEPS_SECRET_SHARED="from-env" KDEPS_SECRET_CFG_KEY="cfg-env" "$KDEPS_BIN" run workflow.yaml </dev/null 2>&1)
+if output_grep '"shared": "from-env"' "$OUT" && output_grep '"cfg": "cfg-env"' "$OUT"; then
+    test_passed "secret() reads KDEPS_SECRET_<NAME> from the environment"
+else
+    test_failed "secret() from KDEPS_SECRET_<NAME>" "$OUT"
+fi
+OUT=$(cd "$SEC_PROJ2" && HOME="$SEC_DIR/empty-home" USERPROFILE="$(to_native_path "$SEC_DIR/empty-home")" \
+    KDEPS_CONFIG_PATH="$(to_native_path "$SEC_DIR/none.yaml")" KDEPS_VAULT_PASSWORD="" "$KDEPS_BIN" run workflow.yaml </dev/null 2>&1)
+if output_grep_fixed "in the environment as KDEPS_SECRET_CFG_KEY" "$OUT"; then
+    test_passed "a missing secret names its KDEPS_SECRET_<NAME> variable"
+else
+    test_failed "missing secret names the env variable" "$OUT"
+fi
+
 # The same config with SEC_CFG_ENV unset: cfg_key is left out with a warning
 # and kdeps run stops before it starts (here at the locked machine vault, the
 # next place that could hold it), instead of passing an empty secret.

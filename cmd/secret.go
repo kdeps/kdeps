@@ -24,6 +24,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -220,6 +221,19 @@ func printConfigSecrets(w io.Writer, listed string) error {
 	if len(cfg) > 0 {
 		fmt.Fprintf(w, "%s (secrets:, plain text):\n", cfgPath)
 		for _, n := range secrets.Names(cfg) {
+			fmt.Fprintf(w, "  %s\n", n)
+		}
+	}
+	var envNames []string
+	for _, kv := range os.Environ() {
+		if k, v, _ := strings.Cut(kv, "="); strings.HasPrefix(k, secrets.EnvPrefix) && v != "" {
+			envNames = append(envNames, k)
+		}
+	}
+	if len(envNames) > 0 {
+		sort.Strings(envNames)
+		fmt.Fprintln(w, "Environment ("+secrets.EnvPrefix+"<NAME>):")
+		for _, n := range envNames {
 			fmt.Fprintf(w, "  %s\n", n)
 		}
 	}

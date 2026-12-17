@@ -94,7 +94,8 @@ func checkWorkflowSecrets(workflowPath string, prompt bool) (string, error) {
 	return "", errors.New(notices.Text("secrets.missing",
 		"refs", strings.Join(lines, ", "),
 		"vaults", strings.Join(resolver.Paths(), ", "),
-		"name", missing[0]))
+		"name", missing[0],
+		"env", secrets.EnvName(missing[0])))
 }
 
 // secretRefs is "secret('A'), secret('B')".
