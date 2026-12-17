@@ -130,9 +130,7 @@ func newRejectCmd() *cobra.Command {
 }
 
 func runApprove(ctx context.Context, w io.Writer, args []string, approve bool) error {
-	if ctx == nil {
-		ctx = context.Background()
-	}
+	ctx = processParent(ctx)
 	waiting, err := listWaitingApprovals(ctx)
 	if err != nil {
 		return err
