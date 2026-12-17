@@ -89,10 +89,12 @@ func (e *Executor) Execute(
 	args := e.evaluateArgs(resolvedConfig, evaluator, ctx, commandStr)
 	timeout, maxOutputBytes := e.resolveExecutionLimits(resolvedConfig)
 
-	cmd, stdout, stderr := e.buildCommand(ctx, resolvedConfig, commandStr, args)
+	runCtx, cancel := context.WithTimeout(ctx.Ctx, timeout)
+	defer cancel()
+	cmd, stdout, stderr := e.buildCommand(runCtx, ctx, resolvedConfig, commandStr, args)
 	fullCommand := e.formatFullCommand(commandStr, args)
 
-	return e.runCommandWithTimeout(cmd, timeout, maxOutputBytes, fullCommand, stdout, stderr)
+	return e.runCommandWithTimeout(runCtx, cmd, timeout, maxOutputBytes, fullCommand, stdout, stderr)
 }
 
 // Run executes an already-resolved config. The kdeps API calls it for the
@@ -106,8 +108,10 @@ func (e *Executor) Run(parent context.Context, config *domain.ExecConfig) (inter
 
 	timeout, maxOutputBytes := e.resolveExecutionLimits(config)
 	ctx := &executor.ExecutionContext{Ctx: parent}
-	cmd, stdout, stderr := e.buildCommand(ctx, config, config.Command, config.Args)
+	runCtx, cancel := context.WithTimeout(parent, timeout)
+	defer cancel()
+	cmd, stdout, stderr := e.buildCommand(runCtx, ctx, config, config.Command, config.Args)
 	fullCommand := e.formatFullCommand(config.Command, config.Args)
 
-	return e.runCommandWithTimeout(cmd, timeout, maxOutputBytes, fullCommand, stdout, stderr)
+	return e.runCommandWithTimeout(runCtx, cmd, timeout, maxOutputBytes, fullCommand, stdout, stderr)
 }

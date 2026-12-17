@@ -20,6 +20,7 @@ package exec
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -80,8 +81,11 @@ func (e *Executor) resolveExecutionLimits(config *domain.ExecConfig) (time.Durat
 	return timeout, maxOutputBytes
 }
 
-// buildCommand constructs the exec.Cmd with stdout/stderr buffers, working directory, and env.
+// buildCommand constructs the exec.Cmd with stdout/stderr buffers, working
+// directory, and env. runCtx bounds the process: when it ends (the timeout or
+// the caller's cancel), os/exec kills the process.
 func (e *Executor) buildCommand(
+	runCtx context.Context,
 	ctx *executor.ExecutionContext,
 	config *domain.ExecConfig,
 	commandStr string,
@@ -91,12 +95,17 @@ func (e *Executor) buildCommand(
 	var cmd *exec.Cmd
 	switch {
 	case len(args) > 0:
-		cmd = exec.CommandContext(ctx.Ctx, commandStr, args...)
+		cmd = exec.CommandContext(runCtx, commandStr, args...)
 	case RuntimeOS == "windows":
-		cmd = exec.CommandContext(ctx.Ctx, "cmd", "/C", commandStr)
+		cmd = exec.CommandContext(runCtx, "cmd", "/C", commandStr)
 	default:
-		cmd = exec.CommandContext(ctx.Ctx, "sh", "-c", commandStr)
+		cmd = exec.CommandContext(runCtx, "sh", "-c", commandStr)
 	}
+
+	// A child that keeps stdout open after the kill (sh -c starting
+	// background work) must not hold Run forever.
+	cmd.WaitDelay = commandWaitDelay
+	killGroupOnCancel(cmd)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout

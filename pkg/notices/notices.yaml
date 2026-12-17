@@ -139,3 +139,7 @@ add.after.jev_decide: |2-
         name: check
         message: "JEV: {{ output('{id}').choice }} ({{ output('{id}').confidence }})"
         when: "{{ output('{id}').choice != 'approve' || output('{id}').confidence < 0.9 }}"
+
+# Once per process, when a step or tool that can change state runs because
+# KDEPS_PERMISSION_MODE is unset (the default is danger-full-access).
+permission.unrestricted_default: "Running with full access: steps and tools can write files and run commands without asking. Set KDEPS_PERMISSION_MODE=workspace-write or ask to limit them (https://kdeps.com/reference/safety)."
