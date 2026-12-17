@@ -99,6 +99,8 @@ type permissionPolicy struct {
 	Tiers     map[string]string `yaml:"tiers"`
 	Tools     map[string]string `yaml:"tools"`
 	Resources map[string]string `yaml:"resources"`
+	// AskJudge is who ask mode asks before a person (see ask_judge.go).
+	AskJudge askJudgePolicy `yaml:"askJudge"`
 }
 
 // parsePermissionPolicy reads the policy file. An unknown default is an error,

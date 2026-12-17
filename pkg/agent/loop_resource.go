@@ -63,6 +63,8 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			Thinking:   req.Thinking,
 			// harness.promptMode defaults to full.
 			PromptMode: loopPromptMode(req.PromptMode),
+			// Ask mode asks a person as a step's approval: does.
+			Approver: loopApprover(req.Approve),
 		}
 		key := ""
 		if req.Session != "" {
@@ -158,4 +160,26 @@ func warnPybotLoop(ctx context.Context, model string) {
 			"It does not call tools, so the loop only answers. "+
 			"Set model: in the chat for an agent that uses tools.")
 	})
+}
+
+// loopApprover turns the workflow's way of asking a person into the loop's
+// Approver: yes allows the one call, and no or a failure denies it. Nil when
+// the request has no way to ask.
+func loopApprover(approve func(name, message string) (bool, error)) func(ApprovalRequest) ApprovalChoice {
+	if approve == nil {
+		return nil
+	}
+	return func(r ApprovalRequest) ApprovalChoice {
+		name, message := r.Tool, "Run "+r.Tool
+		if r.Summary != "" {
+			message += " " + r.Summary
+		}
+		if r.Kind == "path" {
+			name, message = "path", "Use "+r.Path+", outside "+r.Root
+		}
+		if ok, err := approve(name, message+"?"); err != nil || !ok {
+			return ApproveDeny
+		}
+		return ApproveOnce
+	}
 }

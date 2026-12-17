@@ -47,6 +47,9 @@ type LoopRequest struct {
 	PromptMode string
 	// Thinking is the chat's thinking setting, after its default.
 	Thinking *domain.ThinkingConfig
+	// Approve asks a person about one tool call in ask mode (the chat
+	// prompt's y/N, or kdeps approve); false is a no.
+	Approve func(name, message string) (bool, error)
 }
 
 // LoopRunner runs a LoopRequest through the agent loop and returns its reply.
@@ -122,6 +125,7 @@ func (e *Executor) executeLoop(
 		Judges:     resolved.JudgesAuto && len(resolved.Judges) == 0 && resolved.JudgePreset == "",
 		PromptMode: resolved.PromptMode,
 		Thinking:   resolved.Thinking,
+		Approve:    e.loopApprover(ctx),
 	})
 	if err != nil {
 		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
@@ -131,4 +135,16 @@ func (e *Executor) executeLoop(
 	}}
 	result, err := e.formatExecuteResult(response, resolved, e.resolveMaxOutputBytes(), nil)
 	return result, chatRun{cfg: resolved, prompt: prompt}, err
+}
+
+// loopApprover asks a person about the agent loop's tool calls in ask mode,
+// as a step with approval: asks.
+func (e *Executor) loopApprover(ctx *executor.ExecutionContext) func(name, message string) (bool, error) {
+	return func(name, message string) (bool, error) {
+		return executor.AskPerson(ctx, name, message, func(tokenID string) {
+			// The message holds the call's arguments: kdeps approve shows it.
+			e.logger.Warn("Waiting for approval", "approval", name, "see", "kdeps approve",
+				"approve", "kdeps approve "+tokenID, "reject", "kdeps reject "+tokenID)
+		})
+	}
 }

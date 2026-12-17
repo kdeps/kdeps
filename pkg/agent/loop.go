@@ -375,8 +375,11 @@ type Loop struct {
 	// ledger (tool_status.go): files edited with their kdeps-recorded md5,
 	// and the memory keys of the status entries written for tool calls.
 	editedFiles []editedFile
-	statusKeys  []string
-	statusSeq   int64
+	// judgeHistory is the conversation while a round's tool calls run, for
+	// an ask-mode judge (ask_judge.go).
+	judgeHistory []map[string]any
+	statusKeys   []string
+	statusSeq    int64
 	// successfulWorkToolCalls counts every successful (non-error, non-task-
 	// state) work tool result for the life of the session. Never reset --
 	// drives harness "tool-call-early-praise"'s maxOccurrences: the first few real tool calls a
@@ -2293,8 +2296,11 @@ func (l *Loop) appendToolRoundTrip(
 	}
 	history = append(history, assistant)
 
-	// Execute each tool and add tool result messages.
+	// Execute each tool and add tool result messages. An ask-mode judge sees
+	// the conversation up to these calls.
+	l.judgeHistory = history
 	toolMsgs, outcome := l.executeToolCalls(ctx, toolCalls, w)
+	l.judgeHistory = nil
 	history = append(history, toolMsgs...)
 	history = l.noteIterations(toolCalls, toolMsgs, history)
 
@@ -2590,6 +2596,16 @@ func (l *Loop) resolveAskPermission(canonical, rawArgs string) (string, bool, bo
 	// FindMatchingGranted does not consume, so one grant is reusable all session.
 	if tok := GlobalApprovalTokenRegistry.FindMatchingGranted(canonical, "", time.Now()); tok != nil {
 		return "", false, true
+	}
+	// A judge may spare the person the question, but never for a tool whose
+	// tier itself needs a person. With no one to ask it is not consulted.
+	canAsk := l.config.Approver != nil || l.config.InteractiveTTY
+	if canAsk && requiredPermission(canonical) != PermissionAsk {
+		allowed, note := l.askJudgeAllows(canonical, rawArgs)
+		l.noteAskJudge(note)
+		if allowed {
+			return "", false, true
+		}
 	}
 	decision, viaApprover := l.approverDecision(ApprovalRequest{
 		Kind: "tool", Tool: canonical, Args: rawArgs, Summary: summarizeToolArgs(rawArgs),
