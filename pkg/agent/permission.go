@@ -101,6 +101,8 @@ type permissionPolicy struct {
 	Resources map[string]string `yaml:"resources"`
 	// AskJudge is who ask mode asks before a person (see ask_judge.go).
 	AskJudge askJudgePolicy `yaml:"askJudge"`
+	// loadErr says why the built-in policy could not be read ("" when it was).
+	loadErr string
 }
 
 // parsePermissionPolicy reads the policy file. An unknown default is an error,
@@ -140,8 +142,7 @@ func initPermissionPolicy() {
 }
 
 // loadPermissionPolicy returns the policy from the policy asset set, read once
-// and cached. A missing or invalid file falls back to allow with
-// workspace-write, the behaviour before the file existed.
+// and cached. A missing or invalid file fails closed (see unavailablePolicy).
 //
 //kdeps:flow policy: a tool call is about to run > the agent loop reads the permission policy > [its tool tier names a mode, or the default applies] > the call runs or is refused
 func loadPermissionPolicy() permissionPolicy {
@@ -173,23 +174,31 @@ func readPermissionPolicy() permissionPolicy {
 		if data, readErr := os.ReadFile(path); readErr == nil {
 			p, parseErr := parsePermissionPolicy(data)
 			if parseErr != nil {
-				warnAsset(parseErr)
-				return permissionPolicy{Default: "deny"}
+				return unavailablePolicy(fmt.Errorf("%s: %w", path, parseErr))
 			}
 			return p
 		}
 	}
 	data, err := fs.ReadFile(assets.Open("policy"), "policy/permission.yaml")
 	if err != nil {
-		warnAsset(err)
-		return permissionPolicy{Default: "allow"}
+		return unavailablePolicy(err)
 	}
 	p, err := parsePermissionPolicy(data)
 	if err != nil {
-		warnAsset(err)
-		return permissionPolicy{Default: "allow"}
+		return unavailablePolicy(err)
 	}
 	return p
+}
+
+// unavailablePolicy is the policy when the built-in file cannot be read. It
+// fails closed: every tool needs danger-full-access, so a restricted mode
+// refuses calls (ask mode asks about each one) and the ask judge is off.
+// danger-full-access, the default mode, runs as before.
+func unavailablePolicy(err error) permissionPolicy {
+	fmt.Fprintf(os.Stderr,
+		"kdeps: the tool policy (policy/permission.yaml) could not be loaded: %v; "+
+			"read-only and workspace-write refuse tool calls, ask mode asks a person about each call, and the ask judge is off\n", err)
+	return permissionPolicy{Default: "deny", loadErr: err.Error()}
 }
 
 // requiredPermissionIn returns the minimum mode a tool needs under policy.
@@ -235,25 +244,28 @@ func NewPermissionEnforcer(mode PermissionMode) *PermissionEnforcer {
 	return &PermissionEnforcer{mode: mode}
 }
 
-// resolvePermissionMode reads KDEPS_PERMISSION_MODE from the environment,
-// falling back to danger-full-access (unrestricted).
+// resolvePermissionMode reads KDEPS_PERMISSION_MODE from the environment.
+// Unset is danger-full-access (unrestricted). A value kdeps does not know is
+// read-only: a typo such as "readonly" must not give full access. kdeps run
+// stops on such a value before it starts (PermissionSettings).
 func resolvePermissionMode() PermissionMode {
-	raw := PermissionMode(strings.ToLower(strings.TrimSpace(os.Getenv("KDEPS_PERMISSION_MODE"))))
+	raw := PermissionMode(strings.ToLower(strings.TrimSpace(os.Getenv(PermissionModeEnv))))
 	switch raw {
 	case PermissionReadOnly, PermissionWorkspaceWrite, PermissionDangerFullAccess, PermissionAsk:
 		return raw
-	case PermissionToken:
+	case "", PermissionToken:
 		// token is a policy tier, not a run mode: a run with it is unrestricted.
 		return PermissionDangerFullAccess
 	default:
-		return PermissionDangerFullAccess
+		return PermissionReadOnly
 	}
 }
 
 // resolveStaticFallbackMode resolves the static mode to use when ask mode is
 // active but no interactive terminal is available to prompt. It reads
-// KDEPS_PERMISSION_MODE like resolvePermissionMode, but maps ask (and any
-// empty/unknown value) to danger-full-access so headless runs never block.
+// KDEPS_PERMISSION_MODE like resolvePermissionMode (unset is
+// danger-full-access, unknown is read-only), but maps ask to
+// danger-full-access so headless runs never block.
 func resolveStaticFallbackMode() PermissionMode {
 	if m := resolvePermissionMode(); m != PermissionAsk {
 		return m

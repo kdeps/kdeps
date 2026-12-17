@@ -22,6 +22,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -101,6 +102,19 @@ func validateWorkflowStep(workflow *domain.Workflow) error {
 	}
 	fmt.Fprintln(progressOut(), "  Dependencies resolved")
 	fmt.Fprintf(progressOut(), "  Target: %s\n", workflow.Metadata.TargetActionID)
+	return printPermissionSettings(progressOut(), "  ")
+}
+
+// printPermissionSettings stops on a tool permission setting kdeps does not
+// know, and prints what is on (nothing at the defaults).
+func printPermissionSettings(w io.Writer, indent string) error {
+	lines, err := agent.PermissionSettings()
+	if err != nil {
+		return err
+	}
+	for _, l := range lines {
+		fmt.Fprintf(w, "%s%s\n", indent, l)
+	}
 	return nil
 }
 

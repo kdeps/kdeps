@@ -366,6 +366,8 @@ KDEPS_PERMISSION_MODE=workspace-write ./kdeps    # adds file writes and bash_exe
 KDEPS_PERMISSION_MODE=danger-full-access ./kdeps # no restrictions (default)
 ```
 
+`kdeps run` and `kdeps validate` show the mode when you set one, for example `Tool permissions: read-only (calls that need more are refused)`. A value that kdeps does not know, such as `readonly`, stops them with the closest name (`did you mean "read-only"?`). An unknown `KDEPS_ASK_JUDGE` or a `KDEPS_ASK_JUDGE_MIN_CONFIDENCE` that is not a number from 0 to 1 also stops them. Where kdeps reads the mode without this check, an unknown value means `read-only`, not `danger-full-access`.
+
 A blocked call does not run. It returns a `permission denied` tool error to the model, and the model explains the limit. Tools that are not in the built-in policy need `workspace-write`. These include workflow, component, and agency tools. As a result, `read-only` blocks all tools that can change state.
 
 The tool-to-mode mapping is one YAML file, `policy/permission.yaml` in the policy asset set. Each tool names a tier, and each tier names the mode it needs:
@@ -379,6 +381,8 @@ tools:
   read_file: T0
   bash_exec: T1
 ```
+
+If kdeps cannot load the built-in policy (for example, the asset download is blocked) or cannot parse `~/.kdeps/policy/permission.yaml`, it says so on stderr and fails closed: each tool needs `danger-full-access`, so `read-only` and `workspace-write` refuse tool calls, ask mode asks a person about each call, and the JEV judge is off. In `danger-full-access`, the default, tools run as before.
 
 A tier can also name `ask` (T2 in the built-in file, unused by default): a tool on that tier needs a person to approve each call, in every permission mode. With no terminal and no approver, kdeps refuses the call. Set `default: deny` to run tools that are not listed only in `danger-full-access`. These include workflow, component, and agency tools.
 

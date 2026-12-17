@@ -94,3 +94,27 @@ if echo "$RESP" | grep -qF 'requires permission' && [ ! -e "$TARGET" ]; then
 else
     test_failed "Workflow chat tool permission - a read-only run refuses write_file" "resp=$RESP exists=$([ -e "$TARGET" ] && echo yes || echo no)"
 fi
+
+if grep -qF 'Tool permissions: read-only' "$LOG_FILE"; then
+    test_passed "Workflow chat tool permission - kdeps run says which mode is on"
+else
+    test_failed "Workflow chat tool permission - kdeps run says which mode is on" "$(head -30 "$LOG_FILE")"
+fi
+
+# A mode kdeps does not know stops the run before it starts: a typo must not
+# give full access without a word.
+TYPO_OUT=$(KDEPS_PERMISSION_MODE=readonly "$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1)
+TYPO_RC=$?
+if [ "$TYPO_RC" -ne 0 ] && echo "$TYPO_OUT" | grep -qF 'did you mean "read-only"?'; then
+    test_passed "Workflow chat tool permission - an unknown mode stops validate"
+else
+    test_failed "Workflow chat tool permission - an unknown mode stops validate" "rc=$TYPO_RC out=$TYPO_OUT"
+fi
+
+KDEPS_PERMISSION_MODE=ask KDEPS_ASK_JUDGE=jve timeout 20 "$KDEPS_BIN" run "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1
+RUN_RC=$?
+if [ "$RUN_RC" -ne 0 ] && [ "$RUN_RC" -ne 124 ] && grep -qF 'did you mean "jev"?' "$LOG_FILE"; then
+    test_passed "Workflow chat tool permission - an unknown judge stops kdeps run"
+else
+    test_failed "Workflow chat tool permission - an unknown judge stops kdeps run" "rc=$RUN_RC $(tail -5 "$LOG_FILE")"
+fi

@@ -216,6 +216,9 @@ func validateWorkflowFile(workflowPath string) error {
 	fmt.Fprintln(os.Stdout, "- Dependencies resolved")
 	fmt.Fprintln(os.Stdout, "- Expressions valid")
 	fmt.Fprintln(os.Stdout, "- Static analysis passed")
+	if err = printPermissionSettings(os.Stdout, "- "); err != nil {
+		return err
+	}
 
 	// Print analysis warnings (non-fatal).
 	printWarnings("", validator.AnalyzeWorkflow(workflow).Warnings())
