@@ -116,7 +116,8 @@ Accesses input data (similar to `get` but strictly for inputs).
 **Examples:**
 ```yaml
 input('q')                   # Get query param
-input('body')                # Get request body
+input('amount')              # Get the amount field (query, header or body)
+request.body                 # The whole request body
 ```
 
 ### Output(resourceId)
