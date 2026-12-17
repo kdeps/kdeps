@@ -475,3 +475,12 @@ func TestTestLogLevel(t *testing.T) {
 	assert.Equal(t, testQuietLevel, testLogLevel(false, false))
 	assert.Greater(t, testQuietLevel, slog.LevelError)
 }
+
+func TestResponseErrorCause(t *testing.T) {
+	assert.Equal(t, "step x failed: boom", responseErrorCause(
+		`{"success":false,"error":{"code":"INTERNAL_ERROR","message":"Internal server error: step x failed: boom",`+
+			`"details":{"error":"step x failed: boom"}}}`))
+	assert.Equal(t, "'q' is required", responseErrorCause(`{"success":false,"error":{"message":"'q' is required"}}`))
+	assert.Empty(t, responseErrorCause(`{"success":true,"data":{}}`))
+	assert.Empty(t, responseErrorCause("not json"))
+}

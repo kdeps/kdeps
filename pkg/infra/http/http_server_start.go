@@ -80,7 +80,7 @@ func (s *Server) setupCoreMiddleware(devMode bool) {
 		registerTrustedProxiesMiddleware(s.Router, s.Workflow.Settings)
 	}
 	s.Router.Use(RequestIDMiddleware())
-	s.Router.Use(DebugModeMiddleware(devMode))
+	s.Router.Use(DebugModeMiddleware(devMode || s.errorDetails))
 	s.Router.Use(SessionMiddleware())
 }
 

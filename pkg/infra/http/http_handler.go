@@ -34,3 +34,7 @@ func (s *Server) Handler(devMode bool) (stdhttp.Handler, error) {
 	}
 	return s.liveHandler(), nil
 }
+
+// ShowErrorDetails makes an error response carry its cause, as under --dev,
+// with no file watching. kdeps test sets it, so a failed case shows why.
+func (s *Server) ShowErrorDetails() { s.errorDetails = true }
