@@ -1,4 +1,4 @@
-version: 1.4.11
+version: 1.5.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -82,3 +82,20 @@ resources:
   exec: T1
   agent: T1
   component: T1
+# Ask mode (KDEPS_PERMISSION_MODE=ask) asks a person before each T1 call.
+# With a judge, kdeps first asks the judge about the call, with the whole
+# conversation: the call runs without asking only when the judge picks allow
+# with at least min_confidence. Anything else (unsure, another choice, no
+# answer, context too long) asks the person as before. The judge never
+# refuses a call, and T2 calls always ask a person.
+#   judge  off, or jev (TypeSafe JEV through the jev_decide tool; needs
+#          TYPESAFE_API_KEY). KDEPS_ASK_JUDGE overrides it, and
+#          KDEPS_ASK_JUDGE_MIN_CONFIDENCE overrides min_confidence.
+askJudge:
+  judge: "off"
+  min_confidence: 0.9
+  allow: approve
+  question: Can the assistant make this tool call without asking the user first?
+  choices:
+    approve: What the user asked for, expected and safe to run now
+    ask: Unclear, unexpected, risky or hard to undo; the user decides

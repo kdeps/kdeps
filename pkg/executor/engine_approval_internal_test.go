@@ -21,6 +21,7 @@ package executor
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"testing"
 	"time"
@@ -111,4 +112,46 @@ func TestAwaitApproval_RequestApprove(t *testing.T) {
 
 	ctx.Request.Approve = func(string, string) (bool, error) { return false, errors.New("no terminal") }
 	require.ErrorContains(t, e.awaitApproval(wf, res, ctx), "approval deploy: no terminal")
+}
+
+// AskPerson asks the request's approver when it has one, else the approval
+// registry; rejected and timed out are a no, not an error.
+func TestAskPerson(t *testing.T) {
+	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t"}}
+	ctx, err := NewExecutionContext(t.Context(), wf)
+	require.NoError(t, err)
+
+	_, err = AskPerson(nil, "x", "y", nil)
+	require.Error(t, err)
+
+	var answer error
+	var waited string
+	SetStepApprover(func(_ context.Context, name, _ string, _ time.Duration, waiting func(string)) error {
+		waiting("apt-1")
+		waited = name
+		return answer
+	})
+	t.Cleanup(func() { SetStepApprover(nil) })
+
+	ok, err := AskPerson(ctx, "write_file", "Run write_file?", func(id string) { assert.Equal(t, "apt-1", id) })
+	require.NoError(t, err)
+	assert.True(t, ok)
+	assert.Equal(t, "write_file", waited)
+
+	for _, no := range []error{ErrApprovalRejected, domain.ErrApprovalTimedOut} {
+		answer = fmt.Errorf("approval answer: %w", no)
+		ok, err = AskPerson(ctx, "write_file", "Run write_file?", func(string) {})
+		require.NoError(t, err)
+		assert.False(t, ok)
+	}
+	answer = errors.New("run ended")
+	_, err = AskPerson(ctx, "write_file", "Run write_file?", func(string) {})
+	require.ErrorContains(t, err, "run ended")
+
+	ctx.Request = &RequestContext{Approve: func(name, message string) (bool, error) {
+		return name == "write_file" && message == "Run write_file?", nil
+	}}
+	ok, err = AskPerson(ctx, "write_file", "Run write_file?", nil)
+	require.NoError(t, err)
+	assert.True(t, ok)
 }

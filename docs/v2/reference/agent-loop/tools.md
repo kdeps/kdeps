@@ -382,6 +382,25 @@ tools:
 
 A tier can also name `ask` (T2 in the built-in file, unused by default): a tool on that tier needs a person to approve each call, in every permission mode. With no terminal and no approver, kdeps refuses the call. Set `default: deny` to run tools that are not listed only in `danger-full-access`. These include workflow, component, and agency tools.
 
+### Ask mode with a judge
+
+`KDEPS_PERMISSION_MODE=ask` asks you before each call that can change state (T1). Reads (T0) never ask. In the chat prompt of a project (`kdeps` in its folder), the question is a `[y/N]` line. A served workflow waits, as a step with `approval:` does: `kdeps approve` lists the call, and `kdeps approve ID` or `kdeps reject ID` answers it. A tool on the `ask` tier (T2) asks the same way in every mode. To be asked less often, let TypeSafe's JEV judge each call first:
+
+```bash
+export TYPESAFE_API_KEY=...            # or: kdeps secret set typesafe_api_key
+KDEPS_PERMISSION_MODE=ask KDEPS_ASK_JUDGE=jev ./kdeps
+```
+
+Before kdeps asks you, it sends JEV the whole conversation and the pending call, and asks whether the call can run without you. If JEV picks `approve` with at least 0.9 confidence, the call runs and the terminal shows `JEV: approve (0.97), runs without asking`. In every other case, kdeps asks you as before, and the line before the question shows why:
+
+- JEV is unsure, or picks `ask`.
+- JEV does not answer, or the key is missing.
+- The conversation is too long to send whole (over about 262k tokens).
+
+JEV never refuses a call. A tool on the `ask` tier (T2) always asks you. When no one can be asked (no terminal and no approver), kdeps does not call JEV.
+
+`KDEPS_ASK_JUDGE_MIN_CONFIDENCE=0.8` changes the threshold. The question, the choices, and the defaults are in the `askJudge` block of `policy/permission.yaml`.
+
 To change the policy without a change to the built-in file, put the same YAML at `~/.kdeps/policy/permission.yaml`. That file replaces the built-in policy. If kdeps cannot parse a user file, it uses `default: deny`. kdeps rejects an unknown tier or mode in the file. If a listed tool has no tier, kdeps uses `danger-full-access` for it.
 
 A tier can name `token` (T3 in the built-in file, unused by default). A tool or stage on that tier runs only when a valid capability token exists for its scope:

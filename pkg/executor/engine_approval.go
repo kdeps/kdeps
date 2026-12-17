@@ -188,6 +188,29 @@ func (e *Engine) awaitApproval(workflow *domain.Workflow, resource *domain.Resou
 	return nil
 }
 
+// AskPerson asks a person to approve name outside a step (an agent loop's
+// tool call in ask mode): the request's own approver when it has one (the
+// chat prompt's y/N), else a token that kdeps approve answers, with the
+// default approval timeout. A rejected or timed-out question is false.
+func AskPerson(ctx *ExecutionContext, name, message string, waiting func(tokenID string)) (bool, error) {
+	if ctx == nil {
+		return false, errNoApprover
+	}
+	if ctx.Request != nil && ctx.Request.Approve != nil {
+		return ctx.Request.Approve(name, message)
+	}
+	defaults, _ := kdepsconfig.GetDefaults()
+	err := RequestApproval(ctx.Ctx, name, message, defaults.Approval.TimeoutDuration(), waiting)
+	switch {
+	case err == nil:
+		return true, nil
+	case errors.Is(err, domain.ErrApprovalRejected), errors.Is(err, domain.ErrApprovalTimedOut):
+		return false, nil
+	default:
+		return false, err
+	}
+}
+
 // approvalNeeded evaluates when:. Empty is true: the step always asks. An
 // expression that does not evaluate is an error, so a typo cannot let a step
 // run without the person it was meant to ask.
