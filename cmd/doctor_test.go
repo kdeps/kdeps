@@ -90,6 +90,12 @@ func TestApprovalEmailChecks(t *testing.T) {
 	ok := func(context.Context, approvalmail.Settings) error { return nil }
 	got := approvalEmailChecks(context.Background(), ok)
 	require.Len(t, got, 1)
+	assert.Equal(t, config.HealthWarn, got[0].Status, "no from: the made-up sender is a warning")
+	assert.Contains(t, got[0].Fix, "from")
+
+	t.Setenv("KDEPS_APPROVAL_EMAIL_FROM", "kdeps@example.com")
+	got = approvalEmailChecks(context.Background(), ok)
+	require.Len(t, got, 1)
 	assert.Equal(t, config.HealthPass, got[0].Status)
 	assert.Contains(t, got[0].Message, "via smtp.example.com:587")
 	assert.Contains(t, got[0].Message, "no mail sent")

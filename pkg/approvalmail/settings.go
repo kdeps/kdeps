@@ -56,6 +56,9 @@ type Settings struct {
 	Username string
 	Password string
 	Machine  string // this machine's hostname, named in the email
+	// FromDefaulted is true when neither from nor an email-shaped username
+	// is set, so From is kdeps@<hostname>, which most mail servers refuse.
+	FromDefaulted bool
 }
 
 // Load reads the settings from the environment. ok is false when no SMTP
@@ -87,6 +90,7 @@ func Load() (Settings, bool) {
 			host = "localhost"
 		}
 		s.From = "kdeps@" + host
+		s.FromDefaulted = true
 	}
 	return s, s.Host != "" && len(s.To) > 0
 }
