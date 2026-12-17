@@ -39,9 +39,13 @@ func (e *Engine) executeResourceWithErrorHandling(
 	}
 
 	maxRetries, retryDelay := e.resolveOnErrorRetryConfig(onError, ctx)
-	output, lastErr := e.runResourceWithRetries(resource, ctx, onError, maxRetries, retryDelay)
+	output, handled, lastErr := e.runResourceWithRetries(resource, ctx, onError, maxRetries, retryDelay)
 	if lastErr == nil {
 		return output, nil
+	}
+	if !handled {
+		// onError.when matched none: the error is not this block's to handle.
+		return nil, lastErr
 	}
 
 	if len(onError.Expr) > 0 {
@@ -82,13 +86,14 @@ func (e *Engine) resolveOnErrorRetryConfig(
 }
 
 // runResourceWithRetries executes a resource with configured retry behavior.
+// handled is false when onError.when matched none of the error.
 func (e *Engine) runResourceWithRetries(
 	resource *domain.Resource,
 	ctx *ExecutionContext,
 	onError *domain.OnErrorConfig,
 	maxRetries int,
 	retryDelay time.Duration,
-) (interface{}, error) {
+) (interface{}, bool, error) {
 	var lastErr error
 	var output interface{}
 
@@ -96,10 +101,10 @@ func (e *Engine) runResourceWithRetries(
 	for attempt := 1; attempt <= maxRetries; attempt++ {
 		output, lastErr = e.ExecuteResource(resource, ctx)
 		if lastErr == nil {
-			return output, nil
+			return output, true, nil
 		}
 		if !e.shouldHandleError(onError, lastErr, ctx) {
-			return nil, lastErr
+			return nil, false, lastErr
 		}
 
 		e.logger.Warn("Resource execution error",
@@ -112,12 +117,12 @@ func (e *Engine) runResourceWithRetries(
 			break
 		}
 		if delay > 0 && !waitRetry(ctx, jitterDelay(delay, onError.Jitter)) {
-			return output, lastErr // the run ended while it waited
+			return output, true, lastErr // the run ended while it waited
 		}
 		delay = nextRetryDelay(delay, onError)
 	}
 
-	return output, lastErr
+	return output, true, lastErr
 }
 
 // nextRetryDelay grows delay by onError.backoff, up to onError.maxDelay.

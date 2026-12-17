@@ -252,7 +252,7 @@ exec:
 
 </div>
 
-If JEV is unreachable, the decide step fails and the refund does not run. State over 64k tokens needs `long_context: true` (262k); trim it rather than let JEV judge part of the story.
+If JEV does not answer (down, slow, refused or no network), the decide step returns `choice: null` and `confidence: 0` with an `error`, so the `when:` above asks a person. Set `on_error: fail` to stop the run instead. Without `TYPESAFE_API_KEY` (or `kdeps secret set typesafe_api_key`), `kdeps run` stops before it starts. State over 64k tokens needs `long_context: true` (262k); trim it rather than let JEV judge part of the story.
 
 ## Execution flow
 

@@ -30,6 +30,8 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
@@ -162,12 +164,39 @@ func printAddNext(w io.Writer, comp *domain.Component, file, target, id string) 
 		if ci, ok := validator.CodeInputOf(comp.Metadata.Name); ok {
 			fmt.Fprintln(w, notices.Text("add.code_input", "input", ci.Input, "read", ci.Read))
 		}
+		for _, need := range componentToolNeeds(comp) {
+			fmt.Fprintln(w, notices.Text("add.tool_env", "need", need))
+		}
 	}
 	next := "add.next"
 	if comp == nil {
 		next = "add.next_chat" // a chat step's text is in .message.content
 	}
 	fmt.Fprintln(w, notices.Text(next, "id", id, "target", target))
+	if comp != nil {
+		if _, texts := notices.All(); texts["add.after."+comp.Metadata.Name] != "" {
+			fmt.Fprintln(w, notices.Text("add.after."+comp.Metadata.Name, "id", id))
+		}
+	}
+}
+
+// componentToolNeeds returns, for each kdeps tool that comp's resources call
+// and that lacks a key, the tool's message naming the variable and secret.
+func componentToolNeeds(comp *domain.Component) []string {
+	var needs []string
+	for _, res := range comp.Resources {
+		if res == nil || res.HTTPClient == nil {
+			continue
+		}
+		tool, ok := api.ToolFromCallURL(res.HTTPClient.URL)
+		if !ok {
+			continue
+		}
+		if err := agent.DeclaredToolMissingEnv(tool); err != nil {
+			needs = append(needs, err.Error())
+		}
+	}
+	return needs
 }
 
 // actionIDPattern is what kdeps add accepts as an actionId.
