@@ -4,7 +4,8 @@
 #
 # kdeps run --dev: one save of a resource reloads the workflow once, and the
 # next request uses the change. A route added to workflow.yaml is served
-# after the reload.
+# after the reload. A save that does not load prints a notice (with a
+# did-you-mean for a mistyped key) and answers carry a Kdeps-Reload-Error header.
 
 set -uo pipefail
 
@@ -131,6 +132,40 @@ dr_run() {
         test_passed "dev reload - the fixed save reloads"
     else
         test_failed "dev reload - the fixed save reloads" "$(grep -iE "reload|error" "$DR_LOG" | tail -3)"
+    fi
+
+    # The error log line is easy to miss among request logs: kdeps run also
+    # prints a notice, each answer from the old version carries the error in
+    # a header, a mistyped key gets a did-you-mean, and the fix says so.
+    sed 's/^    prompt:/    promt:/' resources/llm.yaml | dr_save resources/llm.yaml
+    for _ in $(seq 40); do
+        sleep 0.25
+        grep -q "Reload failed:" "$DR_LOG" && break
+    done
+    local headers
+    headers=$(curl -s -D - -o /dev/null -X POST "http://127.0.0.1:16395/api/v1/chat" \
+        -H "Authorization: Bearer dev-token" -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
+    if grep -q "^  Reload failed: failed to parse resource file resources/llm.yaml" "$DR_LOG" &&
+        grep -qF 'promt is not allowed; did you mean "prompt"?' "$DR_LOG" &&
+        grep -q "Still serving the last version that loaded" "$DR_LOG" &&
+        grep -qi '^Kdeps-Reload-Error: .*resources/llm.yaml.*did you mean "prompt"' <<<"$headers"; then
+        test_passed "dev reload - a bad save prints a notice with did-you-mean, and answers carry it in a header"
+    else
+        test_failed "dev reload - a bad save prints a notice with did-you-mean, and answers carry it in a header" \
+            "$(grep -iE -A2 "reload failed|error" "$DR_LOG" | tail -4) headers: $(grep -i reload <<<"$headers")"
+    fi
+    sed 's/^    promt:/    prompt:/' resources/llm.yaml | dr_save resources/llm.yaml
+    for _ in $(seq 40); do
+        sleep 0.25
+        grep -q "Reloaded: the last save loads again" "$DR_LOG" && break
+    done
+    headers=$(curl -s -D - -o /dev/null -X POST "http://127.0.0.1:16395/api/v1/chat" \
+        -H "Authorization: Bearer dev-token" -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
+    if grep -q "Reloaded: the last save loads again" "$DR_LOG" && ! grep -qi '^Kdeps-Reload-Error' <<<"$headers"; then
+        test_passed "dev reload - the fix prints that it loads again and the header is gone"
+    else
+        test_failed "dev reload - the fix prints that it loads again and the header is gone" \
+            "$(grep -iE "reload" "$DR_LOG" | tail -3) headers: $(grep -i reload <<<"$headers")"
     fi
 }
 

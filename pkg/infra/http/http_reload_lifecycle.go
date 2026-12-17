@@ -20,9 +20,13 @@ package http
 
 import (
 	"errors"
+	"fmt"
+	"io"
 	"log/slog"
 	"os"
+	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
@@ -63,11 +67,43 @@ func (s *Server) logHotReloadChange(changeMsg string) {
 
 func (s *Server) runHotReload(changeMsg string) {
 	s.logHotReloadChange(changeMsg)
-	if reloadErr := s.reloadWorkflow(); reloadErr != nil {
+	reloadErr := s.reloadWorkflow()
+	s.mu.Lock()
+	wasBroken := s.reloadErr != nil
+	s.reloadErr = reloadErr
+	s.mu.Unlock()
+	if reloadErr != nil {
 		s.logHotReloadFailure(reloadErr)
+		// The log line is easy to miss among the request logs, and the last
+		// good workflow keeps answering: say so where kdeps run prints.
+		fmt.Fprintln(s.noticeWriter(), notices.Text("run.reload_failed", "error", reloadErrorText(reloadErr)))
 		return
 	}
 	s.logHotReloadSuccess()
+	if wasBroken {
+		fmt.Fprintln(s.noticeWriter(), notices.Text("run.reload_fixed"))
+	}
+}
+
+func (s *Server) noticeWriter() io.Writer {
+	if s.noticeOut != nil {
+		return s.noticeOut
+	}
+	return os.Stdout
+}
+
+// reloadErrorText is the reload error without the generic prefix, which
+// names no file.
+func reloadErrorText(err error) string {
+	text := strings.TrimPrefix(err.Error(), "failed to parse workflow: ")
+	return strings.TrimRight(text, "\n")
+}
+
+// currentReloadError is the error of the last save that did not load, or nil.
+func (s *Server) currentReloadError() error {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.reloadErr
 }
 
 func (s *Server) hotReloadCallback() func(string) func() {

@@ -18,7 +18,10 @@
 
 package http
 
-import stdhttp "net/http"
+import (
+	stdhttp "net/http"
+	"strings"
+)
 
 // SetupRoutes sets up all API routes.
 func (s *Server) SetupRoutes() {
@@ -39,6 +42,11 @@ func (s *Server) HandleHealth(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
 // HandleRequest handles API requests.
 func (s *Server) HandleRequest(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	debugEnter("HandleRequest")
+	if reloadErr := s.currentReloadError(); reloadErr != nil {
+		// kdeps run --dev: the last save did not load, so this answer comes
+		// from the version before it.
+		w.Header().Set(reloadErrorHeader, oneLine(reloadErrorText(reloadErr)))
+	}
 
 	uploadedFiles, ok := s.processRequestUploads(w, r)
 	if !ok {
@@ -49,4 +57,12 @@ func (s *Server) HandleRequest(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	applyInboundSessionID(r, reqCtx)
 
 	s.executeAndRespond(w, r, reqCtx, uploadedFiles)
+}
+
+// reloadErrorHeader carries the error of the last save that did not load.
+const reloadErrorHeader = "Kdeps-Reload-Error"
+
+// oneLine joins the lines of s with single spaces: a header holds one line.
+func oneLine(s string) string {
+	return strings.Join(strings.Fields(s), " ")
 }
