@@ -132,6 +132,20 @@ var declaredToolFuncs = template.FuncMap{
 		}
 		return v, nil
 	},
+	// jsonValue is the value a string holds as JSON, or the string itself
+	// when it is not JSON; any other value is returned as is. For a
+	// parameter that takes structured data or plain text.
+	"jsonValue": func(v any) any {
+		s, ok := v.(string)
+		if !ok {
+			return v
+		}
+		var parsed any
+		if err := json.Unmarshal([]byte(s), &parsed); err != nil {
+			return s
+		}
+		return parsed
+	},
 	"urlquery":   url.QueryEscape,
 	"urlpath":    url.PathEscape,
 	"trimSuffix": strings.TrimSuffix,

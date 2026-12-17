@@ -1,4 +1,4 @@
-version: 1.4.10
+version: 1.4.11
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -30,6 +30,7 @@ tools:
   cohere_rerank: T0
   voyageai_rerank: T0
   jina_rerank: T0
+  jev_decide: T0         # reads only; sends its state to TypeSafe
   zapier_list_actions: T0
   github_get: T0
   slack_get: T0

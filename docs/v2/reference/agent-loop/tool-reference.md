@@ -175,7 +175,7 @@ Always available. `identity_get` returns the agent's configured name, email, and
 
 ## Data tools
 
-`calculator`, the SQLite tools, and the local embedding store are always on. The SQLite tools use `db_path`. If `db_path` is not set, they use `KDEPS_SQL_DB_PATH`. Wolfram, remote RAG, and the rerankers register only when you set their key or URL. They are [declared HTTP tools](/reference/agent-loop/tools#declared-http-tools), and their tool asset fully defines them. Before `sql_query` text runs, kdeps removes its HTML escapes, as for [`bash_exec`](/reference/agent-loop/tool-reference#shell-execution).
+`calculator`, the SQLite tools, and the local embedding store are always on. The SQLite tools use `db_path`. If `db_path` is not set, they use `KDEPS_SQL_DB_PATH`. Wolfram, remote RAG, the rerankers and `jev_decide` register only when you set their key or URL. They are [declared HTTP tools](/reference/agent-loop/tools#declared-http-tools), and their tool asset fully defines them. Before `sql_query` text runs, kdeps removes its HTML escapes, as for [`bash_exec`](/reference/agent-loop/tool-reference#shell-execution).
 
 Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
@@ -206,6 +206,12 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 | `cohere_rerank` | `COHERE_API_KEY` | Rerank results using Cohere |
 | `voyageai_rerank` | `VOYAGEAI_API_KEY` | Rerank results using VoyageAI |
 | `jina_rerank` | `JINA_API_KEY` | Rerank results using Jina |
+
+### Typed decisions
+
+| Tool | Required env var | Description |
+|------|-----------------|-------------|
+| `jev_decide` | `TYPESAFE_API_KEY` | One typed decision from TypeSafe's JEV model: give it the whole context (`state`), a `question` and fixed `choices`. It returns `choice`, `confidence` (0 to 1) and `probabilities`. JEV writes no text, so the answer is always one of the choices. Up to 64k tokens of state, or 262k with `long_context: true`. The state goes to TypeSafe |
 
 ## Action tools
 

@@ -124,6 +124,7 @@ var itemShelf = map[string]string{
 	"tools/embedding_vectorize":        ShelfRag,
 	"tools/identity_get":               ShelfAgent,
 	"tools/instruct":                   ShelfAgent,
+	"tools/jev_decide":                 ShelfGuardrails,
 	"tools/jina_rerank":                ShelfRag,
 	"tools/judge_verdict":              ShelfEvals,
 	"tools/knowledge_recall":           ShelfMemory,

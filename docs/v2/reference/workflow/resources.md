@@ -217,6 +217,42 @@ exec:
 
 </div>
 
+A model can decide it too. The `jev_decide` component sends the whole context to TypeSafe's JEV model and returns a typed choice with a confidence from 0 to 1 (needs `TYPESAFE_API_KEY`). Send everything a person would look at: the request, earlier step outputs, the conversation. Here a person is asked unless JEV is sure the refund is within policy:
+
+<div v-pre>
+
+```yaml
+# resources/decide.yaml
+actionId: decide
+name: Decide
+component:
+  name: jev_decide
+  with:
+    state:
+      request: "{{ input('body') }}"
+      order: "{{ output('lookup-order') }}"
+      messages: "{{ input('messages') }}"
+    question: Can this refund run without a person?
+    choices:
+      approve: Within the refund policy and safe to run
+      ask: Unclear, unusual or risky; a person decides
+
+# resources/refund.yaml
+actionId: refund
+name: Refund
+flow: {requires: [decide]}
+approval:
+  name: refund
+  message: "Refund {{ input('amount') }}? JEV: {{ output('decide').choice }} ({{ output('decide').confidence }})"
+  when: "{{ output('decide').choice != 'approve' || output('decide').confidence < 0.9 }}"
+exec:
+  command: ./refund.sh
+```
+
+</div>
+
+If JEV is unreachable, the decide step fails and the refund does not run. State over 64k tokens needs `long_context: true` (262k); trim it rather than let JEV judge part of the story.
+
 ## Execution flow
 
 ```d2
