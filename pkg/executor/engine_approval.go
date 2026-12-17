@@ -175,9 +175,10 @@ func (e *Engine) awaitApproval(workflow *domain.Workflow, resource *domain.Resou
 		return &SuspendedError{ActionID: resource.ActionID, Name: a.Name, Message: message, Timeout: timeout}
 	}
 	err = RequestApproval(ctx.Ctx, a.Name, message, timeout, func(tokenID string) {
-		// Warn: a person has to act, also when info lines are quiet.
+		// Warn: a person has to act, also when info lines are quiet. The
+		// message can hold request data, so the log leaves it to kdeps approve.
 		e.logger.Warn("Waiting for approval", "actionID", resource.ActionID, "approval", a.Name,
-			"message", message, "approve", "kdeps approve "+tokenID, "reject", "kdeps reject "+tokenID,
+			"see", "kdeps approve", "approve", "kdeps approve "+tokenID, "reject", "kdeps reject "+tokenID,
 			"timeout", timeout.String())
 		e.emitRun(ctx, events.ApprovalWaiting(workflow.Metadata.Name, resource.ActionID, tokenID, a.Name, message))
 	})
