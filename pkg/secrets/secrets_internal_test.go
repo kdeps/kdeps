@@ -368,3 +368,30 @@ func TestSetWorkFactorForTesting(t *testing.T) {
 	restore()
 	assert.NotEqual(t, 11, workFactor)
 }
+
+// Missing opens each vault once and lists the names none holds; without
+// prompt a locked vault is ErrNoPassword, and with no vault every name is
+// missing.
+func TestResolverMissing(t *testing.T) {
+	home := setup(t)
+	project := t.TempDir()
+	r := NewResolver(ProjectPath(project), filepath.Join(home, ".kdeps", FileName))
+
+	missing, err := r.Missing([]string{"A", "B"}, false)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"A", "B"}, missing, "no vault: every name is missing")
+
+	require.NoError(t, Write(ProjectPath(project), "pw", map[string]string{"A": "1", "AB": "2"}))
+	_, err = r.Missing([]string{"A"}, false)
+	require.ErrorIs(t, err, ErrNoPassword)
+	_, err = r.Missing([]string{"A"}, true)
+	require.ErrorIs(t, err, ErrNoPassword, "no terminal to ask")
+
+	t.Setenv(EnvPassword, "pw")
+	r = NewResolver(r.Paths()...) // a resolver asks for the password once
+	missing, err = r.Missing([]string{"A", "B"}, false)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"B"}, missing)
+	assert.Equal(t, []string{"A", "AB"}, r.Known())
+	assert.Len(t, r.Paths(), 2)
+}

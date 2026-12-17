@@ -104,6 +104,19 @@ func validateWorkflowStep(workflow *domain.Workflow) error {
 	return nil
 }
 
+// validateWorkflowAndSecrets is step [2/5], then the check that a vault
+// holds each secret('NAME') the workflow reads (a terminal asks for the
+// password once), so a misspelled name stops the run before it starts.
+func validateWorkflowAndSecrets(workflow *domain.Workflow, workflowPath string) error {
+	if err := validateWorkflowStep(workflow); err != nil {
+		return err
+	}
+	if _, err := checkWorkflowSecrets(workflowPath, true); err != nil {
+		return fmt.Errorf("workflow validation failed: %w", err)
+	}
+	return nil
+}
+
 // setupEnvironmentStep sets up the execution environment and prints step [3/5] progress.
 func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: setupEnvironmentStep")
@@ -290,7 +303,7 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 		return portErr
 	}
 
-	if validateErr := validateWorkflowStep(workflow); validateErr != nil {
+	if validateErr := validateWorkflowAndSecrets(workflow, workflowPath); validateErr != nil {
 		return validateErr
 	}
 	if connErr := ensureWorkflowRuntimeConfig(flags.DevMode, workflow); connErr != nil {

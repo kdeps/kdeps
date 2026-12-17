@@ -251,6 +251,58 @@ func (r *Resolver) Lookup(name string) (string, error) {
 	return "", fmt.Errorf("%w: %s (vaults: %s)", ErrNotFound, name, strings.Join(r.paths, ", "))
 }
 
+// Missing returns the names that no vault holds. It opens each vault that
+// exists, asking for the password at most once; with prompt false it does
+// not ask, and a locked vault returns ErrNoPassword. With no vault file,
+// every name is missing.
+func (r *Resolver) Missing(names []string, prompt bool) ([]string, error) {
+	kdeps_debug.Log("enter: Resolver.Missing")
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	found := map[string]bool{}
+	for _, p := range r.paths {
+		if _, err := os.Stat(p); err != nil {
+			continue
+		}
+		if !prompt && r.password == "" && os.Getenv(EnvPassword) == "" && os.Getenv(EnvPasswordFile) == "" {
+			return nil, ErrNoPassword
+		}
+		v, err := r.vault(p)
+		if err != nil {
+			return nil, err
+		}
+		for k := range v {
+			found[k] = true
+		}
+	}
+	var missing []string
+	for _, n := range names {
+		if !found[n] {
+			missing = append(missing, n)
+		}
+	}
+	return missing, nil
+}
+
+// Known returns every name the open vaults hold, sorted; empty until
+// Missing or Lookup opened them.
+func (r *Resolver) Known() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	seen := map[string]string{}
+	for _, v := range r.vaults {
+		for k := range v {
+			seen[k] = ""
+		}
+	}
+	return Names(seen)
+}
+
+// Paths returns the vaults the resolver reads, in priority order.
+func (r *Resolver) Paths() []string {
+	return append([]string(nil), r.paths...)
+}
+
 // vault returns the decrypted vault at p, reading it on first use.
 func (r *Resolver) vault(p string) (map[string]string, error) {
 	if v, ok := r.vaults[p]; ok {

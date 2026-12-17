@@ -52,6 +52,8 @@ kdeps reads the vault password from the first source that is set:
 
 With no source, a `secret()` call fails with `the vault is locked`. A wrong password fails with `wrong password or not a kdeps vault`.
 
+kdeps checks the names before anything runs. `kdeps run` reads each `secret('NAME')` in `workflow.yaml`, `resources/` and `components/`, opens the vaults (a terminal asks for the password once), and stops when one is locked or no vault holds a name, with the closest name and the `kdeps secret set NAME` that adds it. `kdeps validate` does the same check when the password is set in the environment, and otherwise warns that it did not check the names.
+
 ## In a workflow
 
 `secret('NAME')` returns the value. It works in every expression, like `env('NAME')`.

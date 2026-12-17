@@ -65,6 +65,11 @@ test.no_routes: "nothing to test. kdeps test sends evals to apiServer routes, an
 run.pybot_hint: "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2"
 run.doctor_hint: "To check this computer and get a fix command for each problem, run: kdeps doctor"
 
+# kdeps validate / kdeps run: the secret('NAME') a workflow reads.
+secrets.locked_unchecked: "the workflow reads {refs}, and the vault is locked, so the names were not checked: set KDEPS_VAULT_PASSWORD (or KDEPS_VAULT_PASSWORD_FILE) to check them"
+secrets.locked: "the workflow reads {refs}, and the vault is locked: set KDEPS_VAULT_PASSWORD or KDEPS_VAULT_PASSWORD_FILE, or run kdeps in a terminal to type the password"
+secrets.missing: "no vault holds {refs} (vaults: {vaults}). Add it: kdeps secret set {name}"
+
 # kdeps run --dev: a save that does not load, and the save that fixes it.
 run.reload_failed: |2-
 
