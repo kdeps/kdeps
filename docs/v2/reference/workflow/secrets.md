@@ -7,12 +7,14 @@ direction: right
 set: "kdeps secret set NAME" {shape: oval}
 project: "secrets.age\nnext to workflow.yaml"
 global: "~/.kdeps/secrets.age"
+plain: "secrets: map\nin ~/.kdeps/config.yaml"
 wf: "secret('NAME')\nin a workflow"
 cfg: "secret:NAME reference\nin ~/.kdeps/config.yaml"
 set -> project: "folder holds workflow.yaml"
 set -> global: "other folders, or --global"
 project -> wf: "1st"
-global -> wf: "2nd"
+plain -> wf: "2nd"
+global -> wf: "3rd"
 global -> cfg
 ```
 
@@ -21,9 +23,31 @@ global -> cfg
 | File | Used by | Commit it? |
 |---|---|---|
 | `secrets.age` next to `workflow.yaml` or `agency.yaml` | `secret('NAME')` in that workflow | Yes. It is encrypted, and `kdeps bundle` puts it in the appliance. |
-| `~/.kdeps/secrets.age` | `secret('NAME')` when the project vault does not have `NAME`, and `${secret:NAME}` in `~/.kdeps/config.yaml` | No. It holds the secrets of this machine. |
+| `~/.kdeps/secrets.age` | `secret('NAME')` when neither the project vault nor `config.yaml` has `NAME`, and `${secret:NAME}` in `~/.kdeps/config.yaml` | No. It holds the secrets of this machine. |
 
 Both files are written with mode `0600`. Use the same password for both: kdeps asks for it one time per run.
+
+## Where `secret('NAME')` looks
+
+The first place that holds `NAME` wins:
+
+1. `secrets.age` next to `workflow.yaml` (the project vault)
+2. the `secrets:` map in `~/.kdeps/config.yaml` (or the file `KDEPS_CONFIG_PATH` names), plain text, no password
+3. `~/.kdeps/secrets.age` (the machine vault)
+
+The same order serves a tool key such as `secret:typesafe_api_key`, and the check `kdeps run` and `kdeps validate` do before anything starts. Environment variables are not secrets: use `env('NAME')` for those, or point a `config.yaml` secret at one with `${NAME}`.
+
+`config.yaml` comes before the machine vault so that a name kept there never asks for the vault password. A vault that is locked is passed over when a later place holds the name.
+
+```yaml
+# ~/.kdeps/config.yaml
+secrets:
+  typesafe_api_key: tsk_live_...
+  telegram_token: ${TELEGRAM_TOKEN}     # from the environment
+  db_pass: ${secret:db_pass}            # from ~/.kdeps/secrets.age
+```
+
+Use it on a machine of your own where a password prompt is in the way. `config.yaml` is plain text: kdeps writes it with mode `0600`, `kdeps bundle` leaves it out, and it should not go in a repository. For a project you share, keep the secret in the project vault.
 
 ## Commands
 
@@ -52,7 +76,7 @@ kdeps reads the vault password from the first source that is set:
 
 With no source, a `secret()` call fails with `the vault is locked`. A wrong password fails with `wrong password or not a kdeps vault`.
 
-kdeps checks the names before anything runs. `kdeps run` reads each `secret('NAME')` in `workflow.yaml`, `resources/` and `components/`, opens the vaults (a terminal asks for the password once), and stops when one is locked or no vault holds a name, with the closest name and the `kdeps secret set NAME` that adds it. `kdeps validate` does the same check when the password is set in the environment, and otherwise warns that it did not check the names.
+kdeps checks the names before anything runs. `kdeps run` reads each `secret('NAME')` in `workflow.yaml`, `resources/` and `components/`, looks in `config.yaml` first, opens the vaults only for names still missing (a terminal asks for the password once), and stops when one is locked or nothing holds a name, with the closest name and the `kdeps secret set NAME` that adds it. `kdeps validate` does the same check when the password is set in the environment, and otherwise warns that it did not check the names.
 
 ## In a workflow
 
@@ -69,12 +93,12 @@ component:
   with:
     url: https://api.github.com/user/issues
     headers:
-      Authorization: "Bearer {{ secret('github_token') }}"   # project vault, then ~/.kdeps/secrets.age
+      Authorization: "Bearer {{ secret('github_token') }}"   # project vault, config.yaml secrets:, then ~/.kdeps/secrets.age
 ```
 
 </div>
 
-An unknown name fails the resource with `secret not found: NAME` and the vault files it read. kdeps never prints a value in an error.
+An unknown name fails the resource with `secret not found: NAME` and the files it read. kdeps never prints a value in an error.
 
 A secret in a chat prompt goes to the model. Pass secrets to tools and HTTP headers, not to prompts.
 

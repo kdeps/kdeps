@@ -73,7 +73,7 @@ secrets.set_value_arg: |-
     printf %s "$VALUE" | kdeps secret set {name}     # from stdin
 secrets.locked_unchecked: "the workflow reads {refs}, and the vault is locked, so the names were not checked: set KDEPS_VAULT_PASSWORD (or KDEPS_VAULT_PASSWORD_FILE) to check them"
 secrets.locked: "the workflow reads {refs}, and the vault is locked: set KDEPS_VAULT_PASSWORD or KDEPS_VAULT_PASSWORD_FILE, or run kdeps in a terminal to type the password"
-secrets.missing: "no vault holds {refs} (vaults: {vaults}). Add it: kdeps secret set {name}"
+secrets.missing: "nothing holds {refs} (looked in: {vaults}). Add it: kdeps secret set {name}, or under secrets: in ~/.kdeps/config.yaml"
 
 # kdeps run --dev: a save that does not load, and the save that fixes it.
 run.reload_failed: |2-

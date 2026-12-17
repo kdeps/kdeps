@@ -56,7 +56,7 @@ const (
 var ErrNoPassword = errors.New(
 	"the vault is locked: set " + EnvPassword + " or " + EnvPasswordFile + ", or run kdeps in a terminal")
 
-// ErrNotFound is returned when no vault holds the named secret.
+// ErrNotFound is returned when no source holds the named secret.
 var ErrNotFound = errors.New("secret not found")
 
 // Test hooks.
@@ -215,10 +215,12 @@ func Names(m map[string]string) []string {
 	return names
 }
 
-// Resolver looks a secret up in a list of vaults, first match wins. It
-// asks for the password once and decrypts each vault once, on first use.
+// Resolver looks a secret up in a list of sources, first match wins. A
+// source is a vault (secrets.age) or the secrets: map of a config.yaml. It
+// asks for the password once and decrypts each vault once, on first use; a
+// config.yaml needs no password and is read once.
 type Resolver struct {
-	paths []string
+	sources []source
 
 	mu       sync.Mutex
 	password string
@@ -226,21 +228,38 @@ type Resolver struct {
 	vaults   map[string]map[string]string
 }
 
-// NewResolver returns a resolver over paths, in priority order.
-func NewResolver(paths ...string) *Resolver {
-	return &Resolver{paths: paths, vaults: map[string]map[string]string{}}
+// source is one place a resolver looks: a vault, or a config.yaml.
+type source struct {
+	path   string
+	config bool
 }
 
-// Lookup returns the named secret.
+// NewResolver returns a resolver over the vaults at paths, in priority order.
+func NewResolver(paths ...string) *Resolver {
+	r := &Resolver{vaults: map[string]map[string]string{}}
+	for _, p := range paths {
+		r.sources = append(r.sources, source{path: p})
+	}
+	return r
+}
+
+// Lookup returns the named secret from the first source that holds it. A
+// vault that is locked (no password source) is passed over when a later
+// source holds the name; when none does, the lock is the error.
 func (r *Resolver) Lookup(name string) (string, error) {
 	kdeps_debug.Log("enter: Resolver.Lookup")
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	for _, p := range r.paths {
-		if _, err := os.Stat(p); err != nil {
+	var locked error
+	for _, s := range r.sources {
+		if _, err := os.Stat(s.path); err != nil {
 			continue
 		}
-		v, err := r.vault(p)
+		v, err := r.open(s)
+		if errors.Is(err, ErrNoPassword) {
+			locked = err
+			continue
+		}
 		if err != nil {
 			return "", err
 		}
@@ -248,31 +267,29 @@ func (r *Resolver) Lookup(name string) (string, error) {
 			return val, nil
 		}
 	}
-	return "", fmt.Errorf("%w: %s (vaults: %s)", ErrNotFound, name, strings.Join(r.paths, ", "))
+	if locked != nil {
+		return "", locked
+	}
+	return "", fmt.Errorf("%w: %s (looked in: %s)", ErrNotFound, name, strings.Join(r.Paths(), ", "))
 }
 
-// Missing returns the names that no vault holds. It opens each vault that
-// exists, asking for the password at most once; with prompt false it does
-// not ask, and a locked vault returns ErrNoPassword. With no vault file,
-// every name is missing.
+// Missing returns the names that no source holds. It reads config.yaml
+// first; it opens the vaults only for names still missing, asking for the
+// password at most once. With prompt false it does not ask, and a locked
+// vault returns ErrNoPassword. With no source file, every name is missing.
 func (r *Resolver) Missing(names []string, prompt bool) ([]string, error) {
 	kdeps_debug.Log("enter: Resolver.Missing")
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	found := map[string]bool{}
-	for _, p := range r.paths {
-		if _, err := os.Stat(p); err != nil {
-			continue
-		}
-		if !prompt && r.password == "" && os.Getenv(EnvPassword) == "" && os.Getenv(EnvPasswordFile) == "" {
-			return nil, ErrNoPassword
-		}
-		v, err := r.vault(p)
-		if err != nil {
-			return nil, err
-		}
-		for k := range v {
-			found[k] = true
+	for _, configPass := range []bool{true, false} {
+		for _, s := range r.sources {
+			if s.config != configPass || (!configPass && allFound(names, found)) {
+				continue
+			}
+			if err := r.collect(s, prompt, found); err != nil {
+				return nil, err
+			}
 		}
 	}
 	var missing []string
@@ -284,7 +301,38 @@ func (r *Resolver) Missing(names []string, prompt bool) ([]string, error) {
 	return missing, nil
 }
 
-// Known returns every name the open vaults hold, sorted; empty until
+// collect adds the names that s holds to found. A file that does not exist
+// holds none; with prompt false, a vault with no password set in the
+// environment returns ErrNoPassword.
+func (r *Resolver) collect(s source, prompt bool, found map[string]bool) error {
+	if _, err := os.Stat(s.path); err != nil {
+		return nil //nolint:nilerr // no file holds no names
+	}
+	if !s.config && !prompt && r.password == "" &&
+		os.Getenv(EnvPassword) == "" && os.Getenv(EnvPasswordFile) == "" {
+		return ErrNoPassword
+	}
+	v, err := r.open(s)
+	if err != nil {
+		return err
+	}
+	for k := range v {
+		found[k] = true
+	}
+	return nil
+}
+
+// allFound reports whether found holds every name.
+func allFound(names []string, found map[string]bool) bool {
+	for _, n := range names {
+		if !found[n] {
+			return false
+		}
+	}
+	return true
+}
+
+// Known returns every name the opened sources hold, sorted; empty until
 // Missing or Lookup opened them.
 func (r *Resolver) Known() []string {
 	r.mu.Lock()
@@ -298,25 +346,37 @@ func (r *Resolver) Known() []string {
 	return Names(seen)
 }
 
-// Paths returns the vaults the resolver reads, in priority order.
+// Paths returns the files the resolver reads, in priority order.
 func (r *Resolver) Paths() []string {
-	return append([]string(nil), r.paths...)
+	out := make([]string, 0, len(r.sources))
+	for _, s := range r.sources {
+		out = append(out, s.path)
+	}
+	return out
 }
 
-// vault returns the decrypted vault at p, reading it on first use.
-func (r *Resolver) vault(p string) (map[string]string, error) {
-	if v, ok := r.vaults[p]; ok {
+// open returns the secrets of s, reading it on first use.
+func (r *Resolver) open(s source) (map[string]string, error) {
+	if v, ok := r.vaults[s.path]; ok {
+		return v, nil
+	}
+	if s.config {
+		v, err := ReadConfig(s.path)
+		if err != nil {
+			return nil, err
+		}
+		r.vaults[s.path] = v
 		return v, nil
 	}
 	pw, err := r.unlock()
 	if err != nil {
 		return nil, err
 	}
-	v, err := Read(p, pw)
+	v, err := Read(s.path, pw)
 	if err != nil {
 		return nil, err
 	}
-	r.vaults[p] = v
+	r.vaults[s.path] = v
 	return v, nil
 }
 
@@ -344,15 +404,22 @@ var (
 	resolvers  = map[string]*Resolver{}
 )
 
-// cached returns the resolver over paths, made once per process.
-func cached(paths ...string) *Resolver {
-	key := strings.Join(paths, "\x00")
+// cached returns the resolver over sources, made once per process.
+func cached(sources ...source) *Resolver {
+	keys := make([]string, len(sources))
+	for i, s := range sources {
+		keys[i] = s.path
+		if s.config {
+			keys[i] = "config:" + s.path
+		}
+	}
+	key := strings.Join(keys, "\x00")
 	cacheMu.Lock()
 	defer cacheMu.Unlock()
 	if r, ok := resolvers[key]; ok {
 		return r
 	}
-	r := NewResolver(paths...)
+	r := &Resolver{sources: sources, vaults: map[string]map[string]string{}}
 	resolvers[key] = r
 	return r
 }
@@ -363,11 +430,11 @@ func Global() *Resolver {
 	if err != nil {
 		return cached()
 	}
-	return cached(p)
+	return cached(source{path: p})
 }
 
 // UseProject sets the folder of the workflow this process runs. Project
-// then reads dir/secrets.age before ~/.kdeps/secrets.age.
+// then reads dir/secrets.age first.
 func UseProject(dir string) {
 	cacheMu.Lock()
 	projectDir = dir
@@ -382,17 +449,27 @@ func Project() *Resolver {
 	return ForProject(dir)
 }
 
-// ForProject returns the resolver for a workflow in dir: dir/secrets.age,
-// then ~/.kdeps/secrets.age.
+// ForProject returns the resolver for a workflow in dir. The first source
+// that holds a name wins:
+//
+//  1. dir/secrets.age, the project vault
+//  2. the secrets: map of ~/.kdeps/config.yaml (or $KDEPS_CONFIG_PATH)
+//  3. ~/.kdeps/secrets.age, the machine vault
+//
+// config.yaml comes before the machine vault so that a name kept there
+// never asks for the vault password.
 func ForProject(dir string) *Resolver {
-	var paths []string
+	var sources []source
 	if dir != "" {
-		paths = append(paths, ProjectPath(dir))
+		sources = append(sources, source{path: ProjectPath(dir)})
+	}
+	if p, err := ConfigPath(); err == nil {
+		sources = append(sources, source{path: p, config: true})
 	}
 	if p, err := GlobalPath(); err == nil {
-		paths = append(paths, p)
+		sources = append(sources, source{path: p})
 	}
-	return cached(paths...)
+	return cached(sources...)
 }
 
 // SetWorkFactorForTesting lowers the scrypt cost of new vaults so tests
