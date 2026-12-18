@@ -13,6 +13,8 @@ Package workflow or component into an archive for distribution.
 kdeps bundle package [directory] [flags]
 ```
 
+With no directory, it packages the current folder, like `kdeps run`. `kdeps bundle build`, `kdeps export iso` and `kdeps export k8s` do the same.
+
 **Output by detected manifest:**
 
 | Detected file | Output format | Extension |
@@ -57,8 +59,10 @@ assets (harness, tool definitions, model registries, ...) of the machine that
 packaged it.
 
 ```bash
-kdeps bundle prepackage <package.kdeps|package.kagency> [flags]
+kdeps bundle prepackage [package.kdeps|package.kagency] [flags]
 ```
+
+With no package, in a project folder it uses the one `kdeps bundle package` wrote there (`NAME-VERSION.kdeps` from `workflow.yaml`), and elsewhere the only `.kdeps` or `.kagency` file in the folder.
 
 **Flags:**
 

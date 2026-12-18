@@ -104,9 +104,9 @@ Examples:
 
   # Build without cache
   kdeps bundle build examples/chatbot --no-cache`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return BuildImageWithFlagsInternal(cmd, args, flags)
+			return BuildImageWithFlagsInternal(cmd, orCurrentDir(args), flags)
 		},
 	}
 

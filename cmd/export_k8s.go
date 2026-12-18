@@ -64,7 +64,7 @@ Examples:
 
   # Include a NetworkPolicy restricting ingress to the configured ports
   kdeps export k8s examples/chatbot --network-policy`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: RunExportK8sCmd,
 	}
 
@@ -85,7 +85,7 @@ func RunExportK8sCmd(cmd *cobra.Command, args []string) error {
 		flags.Output, _ = cmd.Flags().GetString("output")
 		flags.NetworkPolicy, _ = cmd.Flags().GetBool("network-policy")
 	}
-	return exportK8sInternal(cmd, args, flags)
+	return exportK8sInternal(cmd, orCurrentDir(args), flags)
 }
 
 // resolveK8sImageName returns the image name for k8s export.

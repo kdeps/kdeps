@@ -112,7 +112,7 @@ fi
 
 # An edited docker-compose.yml is kept on the next package, and kdeps says so.
 sed -i.bak 's/restart: unless-stopped/restart: always/' "$COMPOSE" && rm -f "$COMPOSE.bak"
-KEEP_OUT=$(cd "$DOT_DIR" && "$KDEPS_BIN" bundle package . 2>&1)
+KEEP_OUT=$(cd "$DOT_DIR" && "$KDEPS_BIN" bundle package 2>&1)  # no path: the current folder
 if grep -q 'restart: always' "$COMPOSE" && printf '%s' "$KEEP_OUT" | grep -q 'docker-compose.yml: kept'; then
     test_passed "bundle package keeps an edited docker-compose.yml"
 else
