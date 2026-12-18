@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/instrument"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
 
@@ -156,6 +157,7 @@ func (e *Engine) injectComponentInputs(
 		resolved[key] = e.resolveComponentValue(val, env)
 	}
 	resolved = coerceDeclaredInputs(resolved, iface)
+	instrument.StepInput(callerID, componentName, resolved)
 	for key, val := range resolved {
 		_ = ctx.Set(callerID+"."+key, val)
 		call.componentInputs[componentName+"."+key] = asStored(val)

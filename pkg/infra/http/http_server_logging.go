@@ -23,6 +23,8 @@ import (
 	"log/slog"
 	stdhttp "net/http"
 	"strings"
+
+	"github.com/kdeps/kdeps/v3/pkg/instrument"
 )
 
 func (s *Server) logMarshalFailure(r *stdhttp.Request, label string, err error) {
@@ -88,8 +90,7 @@ func (s *Server) logRegularResult(r *stdhttp.Request) {
 }
 
 func (s *Server) logWorkflowExecutionFailure(r *stdhttp.Request, err error) {
-	s.logger.ErrorContext(r.Context(),
-		"workflow execution failed",
+	args := []any{
 		logKeyError,
 		redactCredentials(err.Error(), r.Header),
 		logKeyPath,
@@ -98,7 +99,18 @@ func (s *Server) logWorkflowExecutionFailure(r *stdhttp.Request, err error) {
 		r.Method,
 		logKeyRequestID,
 		GetRequestID(r.Context()),
-	)
+	}
+	if instrument.Active() == nil {
+		args = append(args, logKeyNext, stepDetailHint())
+	}
+	s.logger.ErrorContext(r.Context(), "workflow execution failed", args...)
+}
+
+// stepDetailHint tells how to see what each step got and returned: the log
+// shows only their shape, an instrumented session records the values.
+func stepDetailHint() string {
+	return "to see what each step got and returned, run again with --instrument " +
+		"(kdeps run --instrument=NAME writes ~/.kdeps/instrument/NAME/events.ndjson)"
 }
 
 func logFlushUnsupported(logger *slog.Logger, path string) {
