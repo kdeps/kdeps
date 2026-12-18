@@ -64,7 +64,7 @@ func init() {
 		_, err := parseYAMLPreset(data, name)
 		return err
 	}})
-	assets.Register("tools", assets.Spec{
+	assets.Register(toolsSet, assets.Spec{
 		Validate: validateToolDefinition,
 		Required: requiredTools,
 		Context:  toolContext,
@@ -154,3 +154,6 @@ func validateToolDefinition(data []byte, _ string) error {
 	}
 	return nil
 }
+
+// toolsSet is the asset set of tool definitions (tools/<name>.yaml).
+const toolsSet = "tools"
