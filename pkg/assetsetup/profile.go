@@ -613,7 +613,10 @@ func SelectProfile(ctx context.Context, w io.Writer, in io.Reader, name string) 
 
 // InstallComponentOnDemand returns the on-demand installer kdeps sets for
 // the run: a missing item (a component a workflow calls) is installed from
-// kdeps.io the first time it is needed, unless downloads are off.
+// kdeps.io the first time it is needed, unless downloads are off. After an
+// install the asset sets are read again, so the tools the item brought (a
+// component's tools/<name>) count in the same run: kdeps validate and run
+// check their keys on the first run as on every later one.
 func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) bool {
 	return func(id string) bool {
 		root, c := assets.Root(), assets.NewClient()
@@ -625,6 +628,7 @@ func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) 
 		for _, ch := range changes {
 			if ch.ID == id && ch.Action == assets.ActionInstall {
 				fmt.Fprintf(w, "Installed %s %s (first use).\n", id, ch.To)
+				onChange()
 				return true
 			}
 		}
