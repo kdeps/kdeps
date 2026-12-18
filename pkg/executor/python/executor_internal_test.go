@@ -29,3 +29,12 @@ func TestMaxOutputBytesFromEnv_NonPositive(t *testing.T) {
 	t.Setenv("KDEPS_PYTHON_MAX_OUTPUT_BYTES", "-5")
 	assert.Equal(t, int64(0), maxOutputBytesFromEnv())
 }
+
+// A traceback of an inline script points at script:, not python's <string>.
+func TestInlineScriptLines(t *testing.T) {
+	in := "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\nKeyError: 'items'\n"
+	got := inlineScriptLines(in)
+	assert.Equal(t, "Traceback (most recent call last):\n  script: line 3, in <module>\nKeyError: 'items'\n", got)
+	assert.Equal(t, "  File \"/app/calc.py\", line 3", inlineScriptLines("  File \"/app/calc.py\", line 3"),
+		"a scriptFile traceback names its file and stays")
+}

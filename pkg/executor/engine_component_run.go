@@ -52,8 +52,7 @@ func (e *Engine) runComponentResources(
 		// flow.onError works here as it does on a workflow resource.
 		result, execErr := e.executeResourceWithErrorHandling(compRes, ctx)
 		if execErr != nil {
-			return nil, fmt.Errorf("component %q resource %q failed: %w",
-				componentName, compRes.ActionID, execErr)
+			return nil, componentResourceError(componentName, compRes.ActionID, execErr)
 		}
 		if result != nil {
 			lastResult = result
@@ -79,4 +78,18 @@ func (e *Engine) evaluateComponentOutput(output any, ctx *ExecutionContext) (int
 		return nil, err
 	}
 	return e.evaluateResponseValue(output, e.buildEvaluationEnvironment(ctx))
+}
+
+// internalCallActionID is the actionId of the one resource of the built-in
+// components (python, http_request and the rest) that calls the kdeps API.
+const internalCallActionID = "call"
+
+// componentResourceError says which component failed. The internal "call"
+// resource of a built-in component is left out: the step's author wrote
+// component: python, not a resource named call.
+func componentResourceError(componentName, actionID string, err error) error {
+	if actionID == internalCallActionID {
+		return fmt.Errorf("%s component: %w", componentName, err)
+	}
+	return fmt.Errorf("component %q resource %q failed: %w", componentName, actionID, err)
 }
