@@ -28,6 +28,7 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -300,4 +301,28 @@ func TestBuildImageInternal_TagErr(t *testing.T) {
 	cmd.SetContext(context.Background())
 	err := buildImageInternal(cmd, []string{tmp}, &BuildFlags{Tag: "repo/img:v1"})
 	require.Error(t, err)
+}
+
+func TestKdepsInImageLine(t *testing.T) {
+	both := &docker.Builder{
+		PrepackagedBinaries: map[string]string{"amd64": "a", "arm64": "b"},
+		InstalledKdeps:      "3.32.0",
+	}
+	assert.Equal(t, "kdeps: this kdeps (3.33.0)", kdepsInImageLine(both, nil, "3.33.0"))
+
+	none := &docker.Builder{InstalledKdeps: "3.32.0-nightly202612170826"}
+	line := kdepsInImageLine(none, nil, "3.33.0")
+	assert.Contains(t, line,
+		"kdeps on linux/amd64 and linux/arm64: 3.32.0-nightly202612170826, the newest GitHub release")
+	assert.Contains(t, line, "not this kdeps (3.33.0)")
+	assert.Contains(t, line, "deploy.runtime.versions.kdeps")
+
+	armOnly := &docker.Builder{PrepackagedBinaries: map[string]string{"amd64": "a"}, InstalledKdeps: "3.33.0"}
+	line = kdepsInImageLine(armOnly, nil, "3.33.0")
+	assert.Equal(t, "kdeps on linux/arm64: 3.33.0, the newest GitHub release", line, "same version: no warning")
+
+	wf := &domain.Workflow{}
+	wf.Settings.AgentSettings.Versions = &domain.PackageVersions{Kdeps: "v3.30.0"}
+	line = kdepsInImageLine(&docker.Builder{InstalledKdeps: "3.30.0"}, wf, "3.33.0")
+	assert.Equal(t, "kdeps on linux/amd64 and linux/arm64: 3.30.0, pinned in deploy.runtime.versions.kdeps", line)
 }

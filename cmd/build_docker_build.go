@@ -28,6 +28,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
+	"github.com/kdeps/kdeps/v3/pkg/version"
 )
 
 func performDockerBuild(
@@ -60,6 +61,7 @@ func performDockerBuild(
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintln(os.Stdout, "Image built successfully!")
 	fmt.Fprintf(os.Stdout, "  Image: %s\n", imageName)
+	fmt.Fprintf(os.Stdout, "  %s\n", kdepsInImageLine(builder, workflow, version.Version))
 	fmt.Fprintln(os.Stdout)
 
 	ports := getWorkflowPorts(workflow)
@@ -119,3 +121,31 @@ func chdirToPackageDirImpl(absPackageDir string) (func(), error) {
 }
 
 // attachPrepackagedBinaries prepares embedded kdeps binaries for the Docker builder.
+
+// kdepsInImageLine says which kdeps the image runs: this kdeps where its
+// linux binary was prepackaged, else the version install.sh put in, and
+// why it is not this one.
+func kdepsInImageLine(builder *docker.Builder, workflow *domain.Workflow, current string) string {
+	var missing []string
+	for _, arch := range []string{"amd64", "arm64"} {
+		if builder == nil || builder.PrepackagedBinaries[arch] == "" {
+			missing = append(missing, "linux/"+arch)
+		}
+	}
+	if len(missing) == 0 || builder == nil || builder.InstalledKdeps == "" {
+		return "kdeps: this kdeps (" + current + ")"
+	}
+	installed := strings.TrimPrefix(builder.InstalledKdeps, "v")
+	where := strings.Join(missing, " and ")
+	if workflow != nil && workflow.Settings.AgentSettings.Versions != nil {
+		if pin := strings.TrimSpace(workflow.Settings.AgentSettings.Versions.Kdeps); pin != "" && pin != "latest" {
+			return fmt.Sprintf("kdeps on %s: %s, pinned in deploy.runtime.versions.kdeps", where, installed)
+		}
+	}
+	line := fmt.Sprintf("kdeps on %s: %s, the newest GitHub release", where, installed)
+	if strings.TrimPrefix(current, "v") != installed {
+		line += fmt.Sprintf(", not this kdeps (%s), which has no release binary to put in. "+
+			"Pin one with deploy.runtime.versions.kdeps", current)
+	}
+	return line
+}

@@ -249,7 +249,7 @@ deploy:
 
 On every `bundle build`, kdeps resolves package versions before it generates the Dockerfile:
 
-- **kdeps** - latest [GitHub release](https://github.com/kdeps/kdeps/releases). kdeps gets `install.sh` from that tag and gives the same tag to the installer (never `main` + floating latest)
+- **kdeps** - the image runs the kdeps that builds it: `bundle build` puts this kdeps, with the package, in the image for linux/amd64 and linux/arm64 (the release binary of the same version when this one is a source build). Only for an arch where that fails (for example a version with no release yet) does the image install the latest [GitHub release](https://github.com/kdeps/kdeps/releases) with `install.sh` from that tag (never `main` + floating latest). The build output says which: `kdeps: this kdeps (3.33.0)`, or `kdeps on linux/arm64: 3.32.0, the newest GitHub release, not this kdeps (3.33.0)...`
 - **ollama** - latest [ollama/ollama](https://github.com/ollama/ollama/releases) release as the Docker image tag for `ollama/ollama` and `alpine/ollama` (never `:latest`). `--gpu rocm` uses the fixed `ollama/ollama:rocm` tag instead.
 - **uv** - latest [astral-sh/uv](https://github.com/astral-sh/uv/releases) release as the `ghcr.io/astral-sh/uv` tag
 
