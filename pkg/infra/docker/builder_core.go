@@ -136,8 +136,9 @@ func (b *Builder) Build(ctx context.Context, workflow *domain.Workflow, _ string
 
 	imageName := ImageName(workflow)
 
+	// The caller says "failed to build image"; BuildImage says what failed.
 	if buildErr := b.Client.BuildImage(ctx, "Dockerfile", imageName, buildContext, noCache); buildErr != nil {
-		return "", fmt.Errorf("failed to build image: %w", buildErr)
+		return "", buildErr
 	}
 
 	// Clean up dangling images after successful build

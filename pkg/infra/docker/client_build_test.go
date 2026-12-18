@@ -67,7 +67,8 @@ func TestBuildImage_Mock_DaemonError(t *testing.T) {
 	})
 	err := c.BuildImage(t.Context(), "Dockerfile", "test:latest", strings.NewReader("FROM alpine"), false)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to build image")
+	assert.Contains(t, err.Error(), "start docker build: ")
+	assert.NotContains(t, err.Error(), "failed to build image", "the caller says that once")
 }
 
 func TestBuildImage_Mock_BuildError(t *testing.T) {

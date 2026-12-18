@@ -99,7 +99,7 @@ func TestClient_BuildImage_Mock_APIError(t *testing.T) {
 	ctx := t.Context()
 	err := c.BuildImage(ctx, "Dockerfile", "test-img", strings.NewReader("FROM alpine\n"), false)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "build image")
+	assert.Contains(t, err.Error(), "start docker build")
 }
 
 func TestClient_BuildImage_Mock_BuildErrorLine(t *testing.T) {

@@ -17,14 +17,14 @@ kubectl apply -f k8s.yaml
 ```
 
 After the manifests, `kdeps export k8s` prints the rest on stderr: the
-`kdeps bundle package` and `kdeps bundle build` line that makes the image,
+`kdeps bundle build` line that makes the image (it takes the project directory),
 a `kubectl create secret generic` line for each secret the manifests read
 (the API token comes from `kdeps config --token`), and the `kubectl apply`
 line.
 
 ```text
 Next:
-  kdeps bundle package examples/chatbot && kdeps bundle build chatbot-1.0.0.kdeps   # builds chatbot:1.0.0: push it to your registry (--image names it)
+  kdeps bundle build examples/chatbot   # builds chatbot:1.0.0: push it to your registry (--image names it)
   kubectl create secret generic chatbot-auth --from-literal=api-token="$(kdeps config --token)"
   kubectl apply -f k8s.yaml   # a Knative Service: the cluster needs Knative Serving
 ```

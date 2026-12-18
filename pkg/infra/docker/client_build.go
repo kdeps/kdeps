@@ -60,7 +60,7 @@ func (c *Client) BuildImage(
 
 	resp, err := c.Cli.ImageBuild(ctx, buildContext, buildOptions)
 	if err != nil {
-		return fmt.Errorf("failed to build image: %w", err)
+		return fmt.Errorf("start docker build: %w", err)
 	}
 	defer func() {
 		_ = resp.Body.Close()

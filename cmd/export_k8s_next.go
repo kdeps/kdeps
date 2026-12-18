@@ -24,7 +24,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
@@ -61,10 +60,9 @@ func k8sSecretKeys(manifests string) map[string][]string {
 
 // printK8sNext prints what to do with the manifests: build and push the
 // image, create the secrets they read, and apply them.
-func printK8sNext(w io.Writer, workflow *domain.Workflow, src, image, file, manifests string) {
+func printK8sNext(w io.Writer, src, image, file, manifests string) {
 	fmt.Fprintln(w, notices.Text("export.k8s.next_title"))
-	pkg := workflow.Metadata.Name + "-" + workflow.Metadata.Version + ".kdeps"
-	fmt.Fprintln(w, notices.Text("export.k8s.image", "src", src, "pkg", pkg, "image", image))
+	fmt.Fprintln(w, notices.Text("export.k8s.image", "src", src, "image", image))
 	secrets := k8sSecretKeys(manifests)
 	names := make([]string, 0, len(secrets))
 	for n := range secrets {
@@ -82,14 +80,16 @@ func printK8sNext(w io.Writer, workflow *domain.Workflow, src, image, file, mani
 		}
 		fmt.Fprintf(w, "  kubectl create secret generic %s %s\n", n, strings.Join(lits, " "))
 	}
+	// With no --output the manifests went to stdout: pipe them.
+	apply := "kubectl apply -f " + file
 	if file == "" {
-		file = "FILE"
+		apply = "kdeps export k8s " + src + " 2>/dev/null | kubectl apply -f -"
 	}
 	key := "export.k8s.apply"
 	if strings.Contains(manifests, "serving.knative.dev") {
 		key = "export.k8s.apply_knative"
 	}
-	fmt.Fprintln(w, notices.Text(key, "file", file))
+	fmt.Fprintln(w, notices.Text(key, "apply", apply))
 }
 
 // tokenShellOutput is the API token as a shell substitution of kdeps config
