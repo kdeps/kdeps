@@ -34,20 +34,20 @@ func (e *Engine) finalizeWorkflowOutput(
 	output, ok := ctx.GetOutput(targetActionID)
 	if !ok || output == nil {
 		noOutputErr := fmt.Errorf("target resource '%s' produced no output", targetActionID)
-		e.emitter.Emit(events.WorkflowFailed(workflow.Metadata.Name, noOutputErr))
+		e.emitWorkflow(ctx, events.WorkflowFailed(workflow.Metadata.Name, noOutputErr))
 		return nil, noOutputErr
 	}
 
 	if resultMap, okMap := output.(map[string]interface{}); okMap {
 		if _, hasSuccess := resultMap["success"]; hasSuccess && !hasResponseHeaders(resultMap) {
 			if data, hasData := resultMap[contextFieldData]; hasData {
-				e.emitter.Emit(events.WorkflowCompleted(workflow.Metadata.Name))
+				e.emitWorkflow(ctx, events.WorkflowCompleted(workflow.Metadata.Name))
 				return data, nil
 			}
 		}
 	}
 
-	e.emitter.Emit(events.WorkflowCompleted(workflow.Metadata.Name))
+	e.emitWorkflow(ctx, events.WorkflowCompleted(workflow.Metadata.Name))
 	return output, nil
 }
 

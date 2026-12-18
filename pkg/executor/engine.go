@@ -120,7 +120,7 @@ func (e *Engine) runWorkflow(
 		return nil, initErr
 	}
 
-	resources, targetActionID, err := e.prepareWorkflowExecution(workflow)
+	resources, targetActionID, err := e.prepareWorkflowExecution(workflow, ctx)
 	if err != nil {
 		return nil, err
 	}

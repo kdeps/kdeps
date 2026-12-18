@@ -124,6 +124,7 @@ func (e *Engine) initWorkflowEvaluator(ctx *ExecutionContext) error {
 // prepareWorkflowExecution builds the graph, emits workflow.started, and resolves execution order.
 func (e *Engine) prepareWorkflowExecution(
 	workflow *domain.Workflow,
+	ctx *ExecutionContext,
 ) ([]*domain.Resource, string, error) {
 	if buildErr := e.BuildGraph(workflow); buildErr != nil {
 		return nil, "", domain.NewError(
@@ -133,7 +134,7 @@ func (e *Engine) prepareWorkflowExecution(
 		)
 	}
 
-	e.emitter.Emit(events.WorkflowStarted(workflow.Metadata.Name))
+	e.emitWorkflow(ctx, events.WorkflowStarted(workflow.Metadata.Name))
 	targetActionID := workflow.Metadata.TargetActionID
 
 	for _, res := range workflow.Resources {
@@ -154,9 +155,9 @@ func (e *Engine) prepareWorkflowExecution(
 		)
 	}
 
-	e.logger.Info("Building execution graph",
+	e.logger.Info("Building execution graph", withRequestID(ctx,
 		"total_resources", len(workflow.Resources),
 		"target_action_id", targetActionID,
-		"resources_to_execute", len(resources))
+		"resources_to_execute", len(resources))...)
 	return resources, targetActionID, nil
 }
