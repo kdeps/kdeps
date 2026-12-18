@@ -21,6 +21,8 @@ package cmd
 import (
 	"archive/tar"
 	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
@@ -75,8 +77,49 @@ func CreatePackageArchive(sourceDir, archivePath string, _ *domain.Workflow) err
 // KDEPS_API_AUTH_TOKEN from the shell or .env, and docker compose stops with
 // a message when it is not set (the server does not start without it).
 func GenerateDockerCompose(workflowDir, outputDir, _ string, workflow *domain.Workflow) error {
-	kdeps_debug.Log("enter: GenerateDockerCompose")
+	_, err := writeDockerCompose(workflowDir, outputDir, workflow)
+	return err
+}
+
+// composeMarker starts the last line of a docker-compose.yml that kdeps
+// wrote: the sha256 of the lines above it. A file whose lines no longer
+// match was edited, and kdeps keeps it.
+const composeMarker = "# kdeps:sha256="
+
+// writeDockerCompose writes docker-compose.yml unless the one there was
+// edited or not written by kdeps; it returns a line that says which.
+func writeDockerCompose(workflowDir, outputDir string, workflow *domain.Workflow) (string, error) {
+	kdeps_debug.Log("enter: writeDockerCompose")
 	composePath := filepath.Join(outputDir, "docker-compose.yml")
+	body := dockerComposeBody(workflowDir, workflow)
+	if old, err := os.ReadFile(composePath); err == nil && !composeUnedited(string(old)) {
+		return composePath + ": kept (edited, or not written by kdeps). Delete it to get a new one.", nil
+	}
+	if err := os.WriteFile(composePath, []byte(body+composeSum(body)), 0o600); err != nil {
+		return "", err
+	}
+	return "Wrote " + composePath + " (docker compose up -d runs the built image)", nil
+}
+
+// composeSum is the marker line for body.
+func composeSum(body string) string {
+	sum := sha256.Sum256([]byte(body))
+	return composeMarker + hex.EncodeToString(sum[:]) + "\n"
+}
+
+// composeUnedited reports whether content is a docker-compose.yml that
+// kdeps wrote and nobody changed since.
+func composeUnedited(content string) bool {
+	i := strings.LastIndex(content, composeMarker)
+	if i < 0 {
+		return false
+	}
+	return content[i:] == composeSum(content[:i])
+}
+
+// dockerComposeBody is the docker-compose.yml for workflow, without the
+// marker line.
+func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 	image := docker.ImageName(workflow)
 	service, _, _ := strings.Cut(image, ":")
 	if service == "" {
@@ -110,7 +153,7 @@ func GenerateDockerCompose(workflowDir, outputDir, _ string, workflow *domain.Wo
 			"      test: [\"CMD\", \"curl\", \"-f\", \"http://localhost:%d/health\"]\n"+
 			"      interval: 30s\n      timeout: 10s\n      retries: 3\n", port)
 	}
-	return os.WriteFile(composePath, []byte(b.String()), 0600)
+	return b.String()
 }
 
 // CreateArchiveWalkFunc returns a walk function for creating the archive.
