@@ -60,7 +60,7 @@ func TestReplay_RunsTheSavedEventAgain(t *testing.T) {
 	require.Eventually(
 		t,
 		func() bool { return record(first["run"]).State == runs.Done },
-		5*time.Second,
+		listenWait,
 		10*time.Millisecond,
 	)
 
@@ -73,7 +73,7 @@ func TestReplay_RunsTheSavedEventAgain(t *testing.T) {
 	require.Eventually(
 		t,
 		func() bool { return record(again["run"]).State == runs.Done },
-		5*time.Second,
+		listenWait,
 		10*time.Millisecond,
 	)
 	rec := record(again["run"])

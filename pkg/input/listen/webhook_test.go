@@ -71,7 +71,7 @@ func startHooks(t *testing.T, opts Options, specs ...domain.ListenSpec) string {
 		}
 		_ = resp.Body.Close()
 		return true
-	}, 5*time.Second, 10*time.Millisecond)
+	}, listenWait, 10*time.Millisecond)
 	return base
 }
 
@@ -126,7 +126,7 @@ func TestWebhook_BodiesStartRuns(t *testing.T) {
 	code, _ = post(t, base+"/in", "application/json", "{broken")
 	assert.Equal(t, http.StatusAccepted, code)
 
-	require.Eventually(t, func() bool { return rec.count() == 4 }, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return rec.count() == 4 }, listenWait, 10*time.Millisecond)
 	assert.Equal(t, []Event{
 		{"action": "opened"}, {"text": "hi", "user": "u1"}, {"body": "raw text"}, {"body": "{broken"},
 	}, rec.snapshot(), "events run in arrival order")
@@ -187,7 +187,7 @@ func TestWebhook_Handshakes(t *testing.T) {
 
 	code, _ = post(t, base+"/h", "application/json", `{"type":"event_callback"}`)
 	assert.Equal(t, http.StatusAccepted, code)
-	require.Eventually(t, func() bool { return rec.count() == 1 }, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return rec.count() == 1 }, listenWait, 10*time.Millisecond)
 	assert.Equal(t, Event{"type": "event_callback"}, rec.snapshot()[0], "a handshake starts no run")
 }
 
@@ -203,7 +203,7 @@ func TestWebhook_WhenFiltersPosts(t *testing.T) {
 	assert.Equal(t, http.StatusOK, code, "no match: 200, no run")
 	code, _ = post(t, base+"/h", "application/json", `{"kind":"push"}`)
 	assert.Equal(t, http.StatusAccepted, code)
-	require.Eventually(t, func() bool { return rec.count() == 1 }, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return rec.count() == 1 }, listenWait, 10*time.Millisecond)
 	assert.Equal(t, Event{"kind": "push"}, rec.snapshot()[0])
 }
 
@@ -279,7 +279,7 @@ func TestWebhook_VerifiesSignatures(t *testing.T) {
 	code, _ = post(t, base+"/legacy", "application/json", body, "X-Signature", "%%%")
 	assert.Equal(t, http.StatusUnauthorized, code, "not base64")
 
-	require.Eventually(t, func() bool { return rec.count() == 3 }, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return rec.count() == 3 }, listenWait, 10*time.Millisecond)
 }
 
 func TestWebhook_StartErrors(t *testing.T) {
@@ -363,7 +363,7 @@ func TestWebhook_SharedAddrSecondSourceWaits(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	first := make(chan error, 1)
 	go func() { first <- hub.serve(ctx, addr) }()
-	require.Eventually(t, func() bool { return hub.boundAddr(addr) != nil }, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return hub.boundAddr(addr) != nil }, listenWait, 10*time.Millisecond)
 	second := make(chan error, 1)
 	go func() { second <- hub.serve(ctx, addr) }()
 	cancel()

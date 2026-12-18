@@ -63,13 +63,13 @@ func TestCancel_RunningAndQueuedRuns(t *testing.T) {
 
 	slow := run(`{"slow":true}`)
 	queued := run(`{"n":2}`) // waits behind the slow run: no key, one queue
-	require.Eventually(t, func() bool { return state(slow) == runs.Running }, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return state(slow) == runs.Running }, listenWait, 10*time.Millisecond)
 
 	assert.Equal(t, http.StatusUnauthorized, cancel(slow, ""))
 	assert.Equal(t, http.StatusOK, cancel(queued, "Bearer tok"), "a queued run is cancelled before it starts")
 	assert.Equal(t, http.StatusOK, cancel(slow, "Bearer tok"), "a running run stops")
-	require.Eventually(t, func() bool { return state(slow) == runs.Cancelled }, 5*time.Second, 10*time.Millisecond)
-	require.Eventually(t, func() bool { return state(queued) == runs.Cancelled }, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return state(slow) == runs.Cancelled }, listenWait, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return state(queued) == runs.Cancelled }, listenWait, 10*time.Millisecond)
 	time.Sleep(100 * time.Millisecond)
 	assert.Equal(t, int32(1), started.Load(), "the cancelled queued run never started")
 	assert.Equal(t, http.StatusConflict, cancel(slow, "Bearer tok"), "a finished run cannot be cancelled")

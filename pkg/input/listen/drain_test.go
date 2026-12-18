@@ -56,12 +56,12 @@ func drainRun(t *testing.T, g *gatedExec, drain time.Duration, key string, n int
 		}
 		_ = resp.Body.Close()
 		return true
-	}, 5*time.Second, 10*time.Millisecond)
+	}, listenWait, 10*time.Millisecond)
 	for i := range n {
 		code, _ := post(t, "http://"+addr+"/in", "application/json", `{"n":`+strconv.Itoa(i)+`}`)
 		require.Equal(t, http.StatusAccepted, code)
 	}
-	require.Eventually(t, func() bool { return g.started.Load() >= 1 }, 5*time.Second, 5*time.Millisecond)
+	require.Eventually(t, func() bool { return g.started.Load() >= 1 }, listenWait, 5*time.Millisecond)
 	cancel()
 	return done
 }
@@ -119,7 +119,7 @@ func TestDispatcher_RunQueueStopsOnCtxWithoutRun(t *testing.T) {
 		mu.Lock()
 		defer mu.Unlock()
 		return len(got) == 1
-	}, 5*time.Second, 5*time.Millisecond)
+	}, listenWait, 5*time.Millisecond)
 	cancel()
 }
 
@@ -141,7 +141,7 @@ func TestDispatcher_EnqueueAfterCancelKeepsEvent(t *testing.T) {
 		require.NoError(t, emit(ctx, Event{"k": strconv.Itoa(i % 2)}))
 	}
 	close(opts.sourcesDone)
-	require.Eventually(t, func() bool { return ran.Load() == 20 }, 5*time.Second, 5*time.Millisecond)
+	require.Eventually(t, func() bool { return ran.Load() == 20 }, listenWait, 5*time.Millisecond)
 }
 
 func TestBoundWebhookAddr(t *testing.T) {
@@ -224,6 +224,6 @@ func TestWebhook_BindsMappedAddr(t *testing.T) {
 		}
 		_ = resp.Body.Close()
 		return resp.StatusCode == http.StatusAccepted
-	}, 5*time.Second, 10*time.Millisecond)
-	require.Eventually(t, func() bool { return len(rec.snapshot()) == 1 }, 5*time.Second, 10*time.Millisecond)
+	}, listenWait, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return len(rec.snapshot()) == 1 }, listenWait, 10*time.Millisecond)
 }

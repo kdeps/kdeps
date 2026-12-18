@@ -51,7 +51,7 @@ func TestBatch_OneRunPerItem(t *testing.T) {
 	assert.Equal(t, BatchesPath+batch, m["status"])
 
 	require.Eventually(t, func() bool { return getBatch(t, base+BatchesPath+batch).Finished },
-		5*time.Second, 20*time.Millisecond)
+		listenWait, 20*time.Millisecond)
 	v := getBatch(t, base+BatchesPath+batch)
 	assert.Equal(t, 3, v.Total)
 	assert.Equal(t, map[string]int{"done": 2, "failed": 1}, v.Counts)

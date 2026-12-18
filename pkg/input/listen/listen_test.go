@@ -93,13 +93,18 @@ func setup(t *testing.T) (string, *recorder, *syncBuf, Options) {
 	return dir, rec, out, Options{ProjectDir: dir, Exec: rec.exec, Out: out}
 }
 
-// runFor runs the listeners until cond holds or 5s pass, then stops them.
+// listenWait bounds how long a test waits for listeners to start or for an
+// event to land. It returns as soon as the condition holds; slow Windows CI
+// runners took over 5s for the first sqlite open or listener start.
+const listenWait = 30 * time.Second
+
+// runFor runs the listeners until cond holds or listenWait passes, then stops them.
 func runFor(t *testing.T, specs []domain.ListenSpec, opts Options, cond func() bool) error {
 	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 	go func() { done <- Run(ctx, specs, opts) }()
-	require.Eventually(t, cond, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, cond, listenWait, 10*time.Millisecond)
 	cancel()
 	select {
 	case err := <-done:

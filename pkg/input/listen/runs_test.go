@@ -50,11 +50,11 @@ func TestRunStatus_A202NamesTheRunAndGetAnswersIt(t *testing.T) {
 	assert.Equal(t, RunsPath+id, resp.Header.Get("Location"))
 	assert.Equal(t, RunsPath+id, accepted["status"])
 
-	require.Eventually(t, func() bool { return rec.count() == 1 }, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return rec.count() == 1 }, listenWait, 10*time.Millisecond)
 	require.Eventually(t, func() bool {
 		code, r := getRun(t, base+RunsPath+id)
 		return code == http.StatusOK && r.State == runs.Done
-	}, 5*time.Second, 10*time.Millisecond)
+	}, listenWait, 10*time.Millisecond)
 	_, r := getRun(t, base+RunsPath+id)
 	assert.JSONEq(t, `{"ok":true}`, string(r.Result))
 	assert.Equal(t, "hook", r.Listener)
@@ -78,7 +78,7 @@ func TestRunStatus_FailedRun(t *testing.T) {
 	require.Eventually(t, func() bool {
 		_, r := getRun(t, base+RunsPath+accepted["run"])
 		return r.State == runs.Failed
-	}, 5*time.Second, 10*time.Millisecond)
+	}, listenWait, 10*time.Millisecond)
 	_, r := getRun(t, base+RunsPath+accepted["run"])
 	assert.Equal(t, "run failed", r.Error)
 }

@@ -124,8 +124,10 @@ if [ "$KDEPS_STARTED" = false ]; then
     return 0 2>/dev/null || return 0
 fi
 
-# Test 1: Upsert a new document
-UPS_RESP=$(curl -sf --max-time 5 -X POST "http://127.0.0.1:${API_PORT}/embed/upsert" \
+# Test 1: Upsert a new document. The first call starts the embedding
+# component's Python, which took over 5s on a Windows CI runner; each call
+# returns as soon as it answers.
+UPS_RESP=$(curl -sf --max-time 60 -X POST "http://127.0.0.1:${API_PORT}/embed/upsert" \
     -H "Content-Type: application/json" -d '{}' 2>&1)
 
 if output_grep_i "upsert|success|operation" "$UPS_RESP"; then
@@ -135,7 +137,7 @@ else
 fi
 
 # Test 2: Upsert same document again (idempotent)
-UPS2_RESP=$(curl -sf --max-time 5 -X POST "http://127.0.0.1:${API_PORT}/embed/upsert" \
+UPS2_RESP=$(curl -sf --max-time 60 -X POST "http://127.0.0.1:${API_PORT}/embed/upsert" \
     -H "Content-Type: application/json" -d '{}' 2>&1)
 
 UPSERT_SKIPPED=$(echo "$UPS2_RESP" | python3 -c "
@@ -162,7 +164,7 @@ else
 fi
 
 # Test 3: Search returns results
-SRCH_RESP=$(curl -sf --max-time 5 -X POST "http://127.0.0.1:${API_PORT}/embed/search" \
+SRCH_RESP=$(curl -sf --max-time 60 -X POST "http://127.0.0.1:${API_PORT}/embed/search" \
     -H "Content-Type: application/json" -d '{}' 2>&1)
 
 SRCH_COUNT=$(echo "$SRCH_RESP" | python3 -c "
