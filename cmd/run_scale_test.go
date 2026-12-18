@@ -46,6 +46,12 @@ func TestScaleWorkerHelper(_ *testing.T) {
 			_ = f.Close()
 		}
 	}
+	if mark := os.Getenv("KDEPS_SCALE_HELPER_MARK"); mode == "fail-once" && mark != "" {
+		if _, err := os.Stat(mark); err != nil {
+			_ = os.WriteFile(mark, nil, 0o600)
+			os.Exit(4) // as a port another process took first
+		}
+	}
 	if mode == "slow" {
 		time.Sleep(1500 * time.Millisecond) // as a first start that downloads the model
 	}
@@ -228,6 +234,35 @@ func TestScaleFront_StartFails(t *testing.T) {
 	case <-time.After(30 * time.Second):
 		t.Fatal("the front did not report the failed start")
 	}
+}
+
+// A worker that stops before it opens its ports is started again on new
+// ports: a free port the front picked can be taken before the worker binds
+// it. CI saw it on a first start and on a wake after an idle stop.
+func TestScaleFront_RestartsAWorkerThatStopsWhileItStarts(t *testing.T) {
+	for name, started := range map[string]bool{"first start": false, "wake": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("KDEPS_SCALE_HELPER", "fail-once")
+			t.Setenv("KDEPS_SCALE_HELPER_MARK", filepath.Join(t.TempDir(), "failed"))
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			f := newTestFront(ctx, time.Minute)
+			f.started.Store(started)
+			addr, _ := startTestFront(ctx, t, f)
+			assert.Equal(t, "hello", get(t, addr))
+		})
+	}
+}
+
+func TestFreeLocalPorts_Distinct(t *testing.T) {
+	ports, err := freeLocalPorts(t.Context(), 8)
+	require.NoError(t, err)
+	seen := map[int]bool{}
+	for _, p := range ports {
+		assert.False(t, seen[p], "port %d picked twice", p)
+		seen[p] = true
+	}
+	assert.Len(t, seen, 8)
 }
 
 func TestScaleFront_ServeHTTPStartError(t *testing.T) {

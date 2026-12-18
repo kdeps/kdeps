@@ -88,7 +88,16 @@ const (
 	scaleDialInterval    = 50 * time.Millisecond
 	scaleShutdownTimeout = 15 * time.Second
 	scaleHeaderTimeout   = 30 * time.Second
+	// scaleBootAttempts starts a worker again when it stops before it opens
+	// its ports: a port the front picked can be taken before the worker binds
+	// it (by another process, or by a listener of the worker's own on a
+	// random port, such as its kdeps API).
+	scaleBootAttempts = 2
 )
+
+// errWorkerExited is a start that ended because the worker process stopped
+// before it opened its ports.
+var errWorkerExited = errors.New("the worker stopped before it opened its port")
 
 // skippedWorkerFlags are run flags the worker never gets: they select a
 // mode that has no front, or (port) the front holds the port and the worker
@@ -395,11 +404,13 @@ func (f *scaleFront) workerPorts(w *scaleWorker) ([]string, error) {
 		"KDEPS_API_LISTEN=", // the worker's own kdeps API takes a free port
 	}
 	var hooks, ticks []string
-	for _, p := range f.ports {
-		port, err := freeLocalPort(f.ctx)
-		if err != nil {
-			return nil, err
-		}
+	ports, err := freeLocalPorts(f.ctx, len(f.ports))
+	if err != nil {
+		return nil, err
+	}
+	w.addrs = nil
+	for i, p := range f.ports {
+		port := ports[i]
 		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 		w.addrs = append(w.addrs, addr)
 		switch {
@@ -415,12 +426,34 @@ func (f *scaleFront) workerPorts(w *scaleWorker) ([]string, error) {
 		listen.ScheduleAddrsEnv+"="+strings.Join(ticks, ","), scaleStopAddrEnv+"="), nil
 }
 
-// boot starts the worker process and waits for its ports.
+// boot starts the worker process and waits for its ports. A worker that
+// stops before it opens them is started once more on new ports; a workflow
+// that cannot start fails the same way twice and its error is reported.
 func (f *scaleFront) boot(w *scaleWorker) {
-	env, err := f.workerPorts(w)
-	if err != nil {
+	start := time.Now()
+	for attempt := 1; ; attempt++ {
+		err := f.startWorker(w)
+		if err == nil {
+			break
+		}
+		if errors.Is(err, errWorkerExited) && attempt < scaleBootAttempts {
+			fmt.Fprintln(os.Stdout, "  The workflow stopped while it started; starting it again on new ports")
+			continue
+		}
 		f.fail(w, err)
 		return
+	}
+	f.started.Store(true)
+	fmt.Fprintf(os.Stdout, "  The workflow started in %s\n", time.Since(start).Round(time.Millisecond))
+	close(w.ready)
+}
+
+// startWorker starts one worker process and waits for its ports. On an
+// error the process is stopped or has exited.
+func (f *scaleFront) startWorker(w *scaleWorker) error {
+	env, err := f.workerPorts(w)
+	if err != nil {
+		return err
 	}
 	if f.stops != nil {
 		w.token = newStopToken()
@@ -429,15 +462,13 @@ func (f *scaleFront) boot(w *scaleWorker) {
 			scaleModelsEnv+"="+f.models)
 	}
 	env = workerEnv(os.Environ(), env...)
-	start := time.Now()
 	fmt.Fprintln(os.Stdout, "  Starting the workflow")
 	// os.StartProcess, not os/exec: on Windows os/exec wants a file
 	// extension, and the kdeps binary can have none. The front stops the
 	// worker itself (stopWorker), so it needs no command context.
 	null, err := os.Open(os.DevNull) // the worker reads no terminal input
 	if err != nil {
-		f.fail(w, fmt.Errorf("start the worker: %w", err))
-		return
+		return fmt.Errorf("start the worker: %w", err)
 	}
 	defer null.Close()
 	proc, startErr := os.StartProcess(f.exe, append([]string{f.exe}, f.args...), &os.ProcAttr{
@@ -445,36 +476,45 @@ func (f *scaleFront) boot(w *scaleWorker) {
 		Files: []*os.File{null, os.Stdout, os.Stderr},
 	})
 	if startErr != nil {
-		f.fail(w, fmt.Errorf("start the worker: %w", startErr))
-		return
+		return fmt.Errorf("start the worker: %w", startErr)
 	}
-	w.proc = proc
+	done := make(chan struct{})
+	w.proc, w.done, w.proxies = proc, done, nil
 	go func() {
 		_, _ = proc.Wait()
-		close(w.done)
+		// A worker that stops while it starts is boot's to handle; one that
+		// stops after, the next request replaces.
 		f.mu.Lock()
-		if f.worker == w {
+		if f.worker == w && isClosed(w.ready) {
 			f.worker = nil
 		}
 		f.mu.Unlock()
+		close(done)
 	}()
 	timeout := f.startTimeout
 	if !f.started.Load() && f.firstStart > timeout {
 		timeout = f.firstStart
 	}
 	for _, addr := range w.addrs {
-		if waitErr := waitForPort(f.ctx, addr, timeout, w.done); waitErr != nil {
+		if waitErr := waitForPort(f.ctx, addr, timeout, done); waitErr != nil {
 			f.signalWorker(w, false)
-			f.fail(w, waitErr)
-			return
+			return waitErr
 		}
 		proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: addr})
 		proxy.FlushInterval = -1 // stream each write (SSE, chunked replies)
 		w.proxies = append(w.proxies, proxy)
 	}
-	f.started.Store(true)
-	fmt.Fprintf(os.Stdout, "  The workflow started in %s\n", time.Since(start).Round(time.Millisecond))
-	close(w.ready)
+	return nil
+}
+
+// isClosed reports whether ch is closed.
+func isClosed(ch <-chan struct{}) bool {
+	select {
+	case <-ch:
+		return true
+	default:
+		return false
+	}
 }
 
 // runTicks keeps the timer of a schedule. Each tick wakes the worker, when
@@ -653,6 +693,31 @@ func stopProcess(p *os.Process) error {
 	return p.Signal(syscall.SIGTERM)
 }
 
+// freeLocalPorts returns n distinct free local ports. Each listener stays
+// open until all are picked, so two front ports never get the same one.
+func freeLocalPorts(ctx context.Context, n int) ([]int, error) {
+	ports := make([]int, 0, n)
+	lns := make([]net.Listener, 0, n)
+	defer func() {
+		for _, ln := range lns {
+			_ = ln.Close()
+		}
+	}()
+	for range n {
+		ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", "127.0.0.1:0")
+		if err != nil {
+			return nil, fmt.Errorf("find a free port: %w", err)
+		}
+		lns = append(lns, ln)
+		addr, _ := ln.Addr().(*net.TCPAddr)
+		if addr == nil {
+			return nil, errors.New("find a free port: not a TCP address")
+		}
+		ports = append(ports, addr.Port)
+	}
+	return ports, nil
+}
+
 func freeLocalPort(ctx context.Context) (int, error) {
 	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", "127.0.0.1:0")
 	if err != nil {
@@ -682,7 +747,7 @@ func waitForPort(ctx context.Context, addr string, timeout time.Duration, exited
 		}
 		select {
 		case <-exited:
-			return errors.New("the worker stopped before it opened its port")
+			return errWorkerExited
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-time.After(scaleDialInterval):
