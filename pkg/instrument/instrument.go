@@ -246,8 +246,12 @@ const readingGuide = `
   prompt (what you typed), model_request / model_response (what was sent to the model and
   what came back, with backend, model, duration_ms and any error), tool_call (name, args,
   result or error, duration_ms), workflow (event is workflow.started,
-  resource.started, resource.failed and the rest, with actionId and detail), session_end.
-  Start from the first event with an ` + "`error`" + ` field and read back to its prompt.
+  resource.started, resource.failed and the rest, with actionId and detail), step_input
+  (the resolved with: inputs of a component step), step_output (what a step returned: the
+  value get('<actionId>') reads), session_end. Credentials (Authorization, token, secret,
+  password, api key) are recorded as [redacted].
+  Start from the first event with an ` + "`error`" + ` field (or a resource.failed) and read back
+  to its prompt and the step_output events before it.
 - ` + "`trace.log`" + `: every log line and call-chain trace at debug level, in order - the detail
   around an event (timestamps line up with events.ndjson).
 `

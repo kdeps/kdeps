@@ -327,7 +327,7 @@ The terminal looks as usual (the call-chain trace goes to the file, not the scre
 ```text
 ~/.kdeps/instrument/billing-bug/
   session.md     # the command, folder, start and end, event counts, and how to read the other two files
-  events.ndjson  # one JSON object per line: prompt, model_request, model_response, tool_call, workflow, session_start/_end
+  events.ndjson  # one JSON object per line: prompt, model_request, model_response, tool_call, workflow, step_input, step_output, session_start/_end
   trace.log      # every log line (debug level) and call-chain trace, timestamped
 ```
 
@@ -337,6 +337,15 @@ The terminal looks as usual (the call-chain trace goes to the file, not the scre
 {"ts":"2026-10-17T12:18:41Z","kind":"tool_call","name":"read_file","loop":"judge:critic","arguments":"{}","error":"{\"error\":\"tool \\\"read_file\\\" not found; tools offered this turn: judge_verdict\"}","duration_ms":0}
 {"ts":"2026-10-17T12:18:42Z","kind":"workflow","event":"resource.failed","workflowId":"chatbot","actionId":"llm","detail":"connection refused"}
 ```
+
+A workflow step records what it was given and what it returned, so you can see why a later step failed without adding `get('fetch')` to the response:
+
+```json
+{"ts":"2026-10-17T12:18:43Z","kind":"step_input","actionId":"fetch","component":"http_request","inputs":{"url":"http://prices.local/list","headers":{"Authorization":"[redacted]"}}}
+{"ts":"2026-10-17T12:18:43Z","kind":"step_output","actionId":"fetch","output":{"statusCode":200,"data":{"products":[{"price":3}]}}}
+```
+
+`step_input` holds the `with:` inputs of a component step after `{{ }}` and expressions. `step_output` holds the value that `get('<actionId>')` reads. A value whose key names a credential (Authorization, cookie, token, secret, password, api key) is recorded as `[redacted]`. The log shows only each output's shape (`object (5 keys)`). When a request fails, the error line says to run again with `--instrument`.
 
 - A `model_request` has all data that kdeps sends to the model. kdeps records the system prompt and tool list one time. Then it records `{"unchanged_since_request": N}` until they change.
 - kdeps records a workflow `chat` call, and the internal calls of the agent loop (such as compaction), with `"source": "workflow"`. It records the messages and tool names, then the reply or error.

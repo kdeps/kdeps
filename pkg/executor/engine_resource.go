@@ -25,6 +25,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
+	"github.com/kdeps/kdeps/v3/pkg/instrument"
 )
 
 // runWorkflowResource executes a single resource in the workflow pipeline.
@@ -121,6 +122,7 @@ func (e *Engine) runWorkflowResource(
 	}
 
 	ctx.SetOutput(resource.ActionID, output)
+	instrument.StepOutput(resource.ActionID, output)
 	logResource("Resource completed",
 		"actionID", resource.ActionID,
 		"output", redactValue(output))

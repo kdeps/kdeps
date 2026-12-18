@@ -270,6 +270,7 @@ func TestServer_HandleRequest_ErrorLogNamesTheRequestID(t *testing.T) {
 	assert.Equal(t, id, seenID)
 	assert.Contains(t, logs.String(), "workflow execution failed")
 	assert.Contains(t, logs.String(), "request_id="+id)
+	assert.Contains(t, logs.String(), "run again with --instrument", "the log says how to see each step's values")
 }
 
 func TestServer_ParseRequest_GET(t *testing.T) {
