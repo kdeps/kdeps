@@ -84,9 +84,10 @@ trap 'kill $T_PID $C_PID 2>/dev/null; rm -rf "$T_DIR" "$C_DIR"' EXIT
 # Timeout: the run stops after 1s and the error names the limit.
 if start_limits_server "$T_DIR" "    timeout: 1s"; then
     T_PID=$LIM_PID
-    START=$(python3 -c 'import time; print(time.time())')
-    RESP=$(curl -s --max-time 15 "http://127.0.0.1:${LIM_PORT}/lim?id=t" 2>&1)
-    ELAPSED=$(python3 -c "import time; print(round(time.time() - $START, 2))")
+    # curl times the request itself: python3 startups around it cost ~0.3s each on Windows.
+    OUT=$(curl -s --max-time 15 -w '\n%{time_total}' "http://127.0.0.1:${LIM_PORT}/lim?id=t" 2>&1)
+    ELAPSED=$(printf '%s' "$OUT" | tail -n 1)
+    RESP=$(printf '%s' "$OUT" | sed '$d')
     if echo "$RESP$(cat "$T_DIR/log")" | grep -q 'deploy.limits.timeout'; then
         test_passed "Run limits - timeout stops the run and names deploy.limits.timeout"
     else
