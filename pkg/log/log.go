@@ -20,11 +20,24 @@ var logger *slog.Logger
 // Neither set defaults to WARN (only warnings and errors shown).
 func Init(debug, verbose bool) {
 	level := resolveLogLevel(debug, verbose)
-	if os.Getenv("KDEPS_LOG_FORMAT") == "json" {
-		logger = newJSONLogger(level)
-		return
+	logger = newLogger(level, debug)
+	// The engine, model servers and permission notices log through
+	// slog.Default: give it kdeps's format (pretty, or JSON with
+	// KDEPS_LOG_FORMAT=json) in place of Go's "2026/01/02 15:04:05 WARN"
+	// lines, at info level so their progress lines still show.
+	defaultLevel := slog.LevelInfo
+	if debug {
+		defaultLevel = slog.LevelDebug
 	}
-	logger = newPrettyPackageLogger(level, debug)
+	slog.SetDefault(newLogger(defaultLevel, debug))
+}
+
+// newLogger is a logger at level in the format KDEPS_LOG_FORMAT names.
+func newLogger(level slog.Level, debug bool) *slog.Logger {
+	if logging.JSONFormat() {
+		return newJSONLogger(level)
+	}
+	return newPrettyPackageLogger(level, debug)
 }
 
 func resolveLogLevel(debug, verbose bool) slog.Level {

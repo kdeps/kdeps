@@ -21,7 +21,7 @@ kdeps uses structured JSON logs through the Go package `log/slog`. Warnings and 
 | (none) | WARN | Warnings and errors only |
 | `--verbose` | INFO | Informational messages + above |
 | `--debug` or `KDEPS_DEBUG=true` | DEBUG | Debug details + above |
-| `KDEPS_LOG_FORMAT=json` | (any) | Structured JSON output on stderr |
+| `KDEPS_LOG_FORMAT=json` | (any) | Structured JSON output on stderr, one object per line: kdeps's own lines and the run server's (steps, requests, model servers) |
 
 **JSON format:**
 
@@ -29,7 +29,10 @@ kdeps uses structured JSON logs through the Go package `log/slog`. Warnings and 
 export KDEPS_LOG_FORMAT=json
 kdeps run workflow.yaml
 # Output: {"time":"...","level":"WARN","msg":"experimental software",...}
+#         {"time":"...","level":"INFO","msg":"Resource completed","actionID":"fetch","output":"object (5 keys)","duration_ms":3,"request_id":"..."}
 ```
+
+The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain text on stdout; the log lines on stderr are JSON.
 
 ## Commands
 
