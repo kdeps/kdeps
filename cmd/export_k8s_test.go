@@ -228,3 +228,21 @@ func TestExportK8sInternal_ScaleModes(t *testing.T) {
 		})
 	}
 }
+
+func TestExportK8sInternal_SecretsFromEnvSecret(t *testing.T) {
+	tmp := t.TempDir()
+	wfContent := "apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: shop\n  version: \"1.0\"\n  targetActionId: act\ndeploy:\n  scale:\n    min: 1\n    max: 1\n"
+	require.NoError(t, os.WriteFile(filepath.Join(tmp, "workflow.yaml"), []byte(wfContent), 0o644))
+	require.NoError(t, os.MkdirAll(filepath.Join(tmp, "resources"), 0o755))
+	act := "actionId: act\nname: T\napiResponse:\n  response:\n    k: \"{{ secret('shop_key') }}\"\n"
+	require.NoError(t, os.WriteFile(filepath.Join(tmp, "resources", "act.yaml"), []byte(act), 0o644))
+	c := &cobra.Command{}
+	var out, next bytes.Buffer
+	c.SetOut(&out)
+	c.SetErr(&next)
+	require.NoError(t, exportK8sInternal(c, []string{tmp}, &K8sFlags{Image: "img:1"}))
+	assert.Contains(t, out.String(), "- name: KDEPS_SECRET_SHOP_KEY\n")
+	assert.Contains(t, out.String(), "name: shop-env\n")
+	assert.Contains(t, next.String(),
+		"kubectl create secret generic shop-env --from-literal=KDEPS_SECRET_SHOP_KEY=VALUE")
+}

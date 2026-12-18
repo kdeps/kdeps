@@ -31,11 +31,14 @@ Both files are written with mode `0600`. Use the same password for both: kdeps a
 
 The first place that holds `NAME` wins:
 
-1. `secrets.age` next to `workflow.yaml` (the project vault)
-2. the `secrets:` map in `~/.kdeps/config.yaml` (or the file `KDEPS_CONFIG_PATH` names), plain text, no password
-3. `~/.kdeps/secrets.age` (the machine vault)
+1. the environment variable `KDEPS_SECRET_<NAME>`: `KDEPS_SECRET_` and the name in upper case, with each character that is not a letter or a digit as `_` (`secret('shop_key')` reads `KDEPS_SECRET_SHOP_KEY`). An empty value counts as unset.
+2. `secrets.age` next to `workflow.yaml` (the project vault)
+3. the `secrets:` map in `~/.kdeps/config.yaml` (or the file `KDEPS_CONFIG_PATH` names), plain text, no password
+4. `~/.kdeps/secrets.age` (the machine vault)
 
-The same order serves a tool key such as `secret:typesafe_api_key`, and the check `kdeps run` and `kdeps validate` do before anything starts. Environment variables are not secrets: use `env('NAME')` for those, or point a `config.yaml` secret at one with `${NAME}`.
+The same order serves a tool key such as `secret:typesafe_api_key`, and the check `kdeps run` and `kdeps validate` do before anything starts. Other environment variables are not secrets: use `env('NAME')` for those, or point a `config.yaml` secret at one with `${NAME}`.
+
+The environment comes first so that a shipped project gets its secrets the usual way, with no file: a Docker container, a Kubernetes pod, or a binary made by `kdeps bundle prepackage` on another machine. `kdeps bundle package` writes a `docker-compose.yml` that passes each `KDEPS_SECRET_<NAME>` the workflow reads from the shell or `.env`, and `kdeps export k8s` reads each one from the `<name>-env` Secret and prints the `kubectl create secret` line that makes it.
 
 `config.yaml` comes before the machine vault so that a name kept there never asks for the vault password. A vault that is locked is passed over when a later place holds the name.
 
@@ -64,7 +67,7 @@ kdeps secret set --global db.pass      # always ~/.kdeps/secrets.age
 
 A command works on `./secrets.age` when the current folder holds `workflow.yaml` or `agency.yaml`, and on `~/.kdeps/secrets.age` otherwise. A name uses letters, digits, `_`, `.` and `-`. The first `set` or `edit` on a new vault asks for the password two times.
 
-`kdeps secret list` shows the names in the vault, then the names under `secrets:` in `config.yaml`, then the order `secret('NAME')` reads the places in. It never shows a value. In a project folder, `kdeps secret list --global` lists `~/.kdeps/secrets.age`.
+`kdeps secret list` shows the names in the vault, then the names under `secrets:` in `config.yaml`, then the `KDEPS_SECRET_<NAME>` variables that are set, then the order `secret('NAME')` reads the places in. It never shows a value. In a project folder, `kdeps secret list --global` lists `~/.kdeps/secrets.age`.
 
 `kdeps secret edit` writes the decrypted map to a temporary file (mode `0600`), opens it in `$KDEPS_EDITOR`, `$VISUAL`, `$EDITOR`, then `vi`, and removes the file after the edit.
 

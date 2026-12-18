@@ -328,6 +328,12 @@ stringData:
 kubectl apply -f deploy/env-secret.yaml
 ```
 
+Each `secret('NAME')` the workflow reads is passed the same way, as `KDEPS_SECRET_<NAME>` from `{metadata.name}-env` (see [Secrets](/reference/workflow/secrets#where-secret-name-looks)). The next steps print the line that creates it:
+
+```bash
+kubectl create secret generic chatbot-env --from-literal=KDEPS_SECRET_SHOP_KEY=VALUE
+```
+
 ## Pod securityContext
 
 Pod `securityContext` defaults include `runAsNonRoot: true`, `seccompProfile.type: RuntimeDefault`, and `capabilities.drop: ["ALL"]`. The pod also sets `automountServiceAccountToken: false`, because kdeps workloads never call the Kubernetes API.

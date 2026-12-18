@@ -35,6 +35,14 @@ services:
 
 ### Use secrets
 
+`secret('NAME')` reads the environment variable `KDEPS_SECRET_<NAME>` first (see [Secrets](/reference/workflow/secrets#where-secret-name-looks)), so a container needs no vault. The `docker-compose.yml` that `kdeps bundle package` writes passes each one the workflow reads, and stops with a message when one is not set:
+
+```bash
+KDEPS_SECRET_SHOP_KEY=... docker compose up -d
+```
+
+Docker Swarm secrets work too:
+
 ```bash
 # Create secret
 echo "my-api-key" | docker secret create api_key -
