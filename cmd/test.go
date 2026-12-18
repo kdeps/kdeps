@@ -379,10 +379,11 @@ func reportTestResults(results []selftest.Result) error {
 		if res.Status != 0 {
 			fmt.Fprintf(os.Stdout, "        status: %d\n", res.Status)
 		}
+		// An error response shows its cause, indented under "error:" (a
+		// traceback keeps its shape); its body would only say it again.
 		if cause := responseErrorCause(res.Body); cause != "" {
-			fmt.Fprintf(os.Stdout, "        error: %s\n", cause)
-		}
-		if res.Body != "" {
+			fmt.Fprintf(os.Stdout, "        error: %s\n", indentFailureLines(cause))
+		} else if res.Body != "" {
 			fmt.Fprintf(os.Stdout, "        body: %s\n", truncateTestBody(res.Body))
 		}
 	}
@@ -409,6 +410,16 @@ func responseErrorCause(body string) string {
 		return cause
 	}
 	return doc.Error.Message
+}
+
+// failureIndent lines up a multi-line error under the text after "error: ".
+const failureIndent = "               "
+
+// indentFailureLines indents every line of a multi-line error after the
+// first, so it stays under its FAIL line; trailing newlines are dropped.
+func indentFailureLines(text string) string {
+	text = strings.TrimRight(text, "\n")
+	return strings.ReplaceAll(text, "\n", "\n"+failureIndent)
 }
 
 // truncateTestBody keeps failure output readable for long responses.

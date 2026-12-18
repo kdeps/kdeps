@@ -184,12 +184,14 @@ Running 2 eval(s) for my-agent
   PASS  health (200, 0s)
   FAIL  chat: expected status 200, got 500
         status: 500
-        body: {"success":false,"error":{"code":"INTERNAL_ERROR",...}}
+        error: resource execution failed for calc: python component: python execution failed: exit status 1, stderr: Traceback (most recent call last):
+                 script: line 3, in <module>
+               KeyError: 'items'
 
 1 passed, 1 failed
 ```
 
-Exits `0` when every case passes and `1` when any case fails or the workflow defines no `evals:`. A failing case prints its status and the first 400 bytes of the response.
+Exits `0` when every case passes and `1` when any case fails or the workflow defines no `evals:`. A failing case prints its status, then the error of an error response (each line indented under it), or else the first 400 bytes of the response.
 
 See [Test a workflow](/workflow/testing) for the `evals:` format and assertion reference.
 

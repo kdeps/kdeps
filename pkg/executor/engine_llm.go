@@ -21,6 +21,8 @@ package executor
 import (
 	"errors"
 	"fmt"
+	"os"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -48,12 +50,11 @@ func (e *Engine) executeLLM(resource *domain.Resource, ctx *ExecutionContext) (i
 	backendName := e.resolveLLMBackend(resource.Chat)
 	modelStr := e.evaluateLLMModel(resource.Chat.Model, ctx)
 
-	e.logger.Info("LLM resource configuration",
+	e.logger.Info("LLM resource configuration", withLLMEndpoint(withRequestID(ctx,
 		"actionID", resource.ActionID,
 		"model", modelStr,
 		"timeout", timeoutDurationStr,
-		"jsonResponse", resource.Chat.JSONResponse,
-		"backend", backendName)
+		"jsonResponse", resource.Chat.JSONResponse), backendName)...)
 
 	e.updateLLMMetadata(ctx, modelStr, backendName)
 	e.configureLLMExecutor(llmExecutor, ctx)
@@ -74,4 +75,18 @@ func (e *Engine) executeInlineLLM(
 	}
 
 	return executor.Execute(ctx, config)
+}
+
+// llmOverrideURLEnv is llm.OverrideURLEnv (the llm package imports this
+// one, so it cannot be imported here).
+const llmOverrideURLEnv = "KDEPS_LLM_OVERRIDE_URL"
+
+// withLLMEndpoint adds where the chat call goes: the backend, or, when
+// KDEPS_LLM_OVERRIDE_URL sends every chat call elsewhere, that URL (the
+// backend's own server is not used then, so naming it would mislead).
+func withLLMEndpoint(args []any, backendName string) []any {
+	if url := strings.TrimRight(strings.TrimSpace(os.Getenv(llmOverrideURLEnv)), "/"); url != "" {
+		return append(args, "backend", "override", "url", url)
+	}
+	return append(args, "backend", backendName)
 }

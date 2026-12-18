@@ -24,6 +24,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
+
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/judge"
@@ -96,6 +98,10 @@ func withRetry(ctx context.Context, call chatCall, retries int, transportGaveUp 
 			if err == nil || spent || attempt == retries || !IsTransientError(err) || overflow.Is(err) {
 				return resp, err
 			}
+			// Say so: retries with backoff can take many seconds, and the
+			// log was silent until the last attempt failed.
+			kdepslog.Warn("Model call failed, trying again",
+				"retry", attempt+1, "of", retries, "in", delay.String(), "error", err.Error())
 			select {
 			case <-ctx.Done():
 				return resp, err

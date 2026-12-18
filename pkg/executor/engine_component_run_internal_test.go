@@ -35,3 +35,12 @@ func TestComponentResourceError(t *testing.T) {
 	assert.Equal(t, `component "guarded" resource "step" failed: boom`,
 		componentResourceError("guarded", "step", boom).Error())
 }
+
+// The LLM configuration line names the override URL when every chat call
+// goes there, not the backend whose server is not used.
+func TestWithLLMEndpoint(t *testing.T) {
+	t.Setenv(llmOverrideURLEnv, "")
+	assert.Equal(t, []any{"model", "m", "backend", "file"}, withLLMEndpoint([]any{"model", "m"}, "file"))
+	t.Setenv(llmOverrideURLEnv, "http://127.0.0.1:18999/")
+	assert.Equal(t, []any{"backend", "override", "url", "http://127.0.0.1:18999"}, withLLMEndpoint(nil, "file"))
+}
