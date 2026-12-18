@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
@@ -42,9 +43,10 @@ func (e *Engine) runWorkflowResource(
 	if strings.HasPrefix(resource.ActionID, "agent_loop_") {
 		logResource = e.logger.Debug
 	}
-	logResource("Executing resource",
+	started := time.Now()
+	logResource("Executing resource", withRequestID(ctx,
 		"name", resource.Name,
-		"actionID", resource.ActionID)
+		"actionID", resource.ActionID)...)
 	e.emitRun(ctx, events.ResourceStarted(
 		workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
 	))
@@ -107,13 +109,15 @@ func (e *Engine) runWorkflowResource(
 
 	output, execErr := e.runOrMock(resource, ctx)
 	if execErr != nil {
-		e.emitRun(ctx, events.ResourceFailed(
+		failed := events.ResourceFailed(
 			workflow.Metadata.Name,
 			resource.ActionID,
 			resourceTypeName(resource),
 			execErr,
-		))
-		e.emitter.Emit(events.WorkflowFailed(workflow.Metadata.Name, execErr))
+		)
+		failed.DurationMs = time.Since(started).Milliseconds()
+		e.emitRun(ctx, failed)
+		e.emitWorkflow(ctx, events.WorkflowFailed(workflow.Metadata.Name, execErr))
 		return fmt.Errorf(
 			"resource execution failed for %s: %w",
 			resource.ActionID,
@@ -121,20 +125,39 @@ func (e *Engine) runWorkflowResource(
 		)
 	}
 
+	e.finishResource(workflow, resource, ctx, output, time.Since(started), logResource)
+	return nil
+}
+
+// finishResource stores a step's output, records it in an instrumented
+// session, and logs and emits that the step completed and how long it took.
+func (e *Engine) finishResource(
+	workflow *domain.Workflow,
+	resource *domain.Resource,
+	ctx *ExecutionContext,
+	output interface{},
+	took time.Duration,
+	logResource func(string, ...any),
+) {
 	ctx.SetOutput(resource.ActionID, output)
 	instrument.StepOutput(resource.ActionID, output)
-	logResource("Resource completed",
+	logResource("Resource completed", withRequestID(ctx,
 		"actionID", resource.ActionID,
-		"output", redactValue(output))
-	e.emitRun(ctx, events.ResourceCompleted(
+		"output", redactValue(output),
+		"duration_ms", took.Milliseconds())...)
+	completed := events.ResourceCompleted(
 		workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
-	))
-	return nil
+	)
+	completed.DurationMs = took.Milliseconds()
+	e.emitRun(ctx, completed)
 }
 
 // emitRun sends ev to the engine emitter and to the run emitter of the run
 // that ctx belongs to, when it has one (a webhook run that streams).
 func (e *Engine) emitRun(ctx *ExecutionContext, ev events.Event) {
+	if ev.RequestID == "" {
+		ev.RequestID = requestIDOf(ctx)
+	}
 	e.emitter.Emit(ev)
 	if ctx == nil {
 		return
@@ -142,6 +165,33 @@ func (e *Engine) emitRun(ctx *ExecutionContext, ev events.Event) {
 	if run := events.RunEmitter(ctx.Ctx); run != nil {
 		run.Emit(ev)
 	}
+}
+
+// emitWorkflow sends a workflow event to the engine emitter, with the
+// request id of the run that ctx belongs to.
+func (e *Engine) emitWorkflow(ctx *ExecutionContext, ev events.Event) {
+	if ev.RequestID == "" {
+		ev.RequestID = requestIDOf(ctx)
+	}
+	e.emitter.Emit(ev)
+}
+
+// requestIDOf is the id of the API request ctx serves, or "" outside one
+// (kdeps test, a one-shot run).
+func requestIDOf(ctx *ExecutionContext) string {
+	if ctx == nil || ctx.Request == nil {
+		return ""
+	}
+	return ctx.Request.ID
+}
+
+// withRequestID adds request_id to a log line's key-value pairs when ctx
+// serves an API request, so one request's lines can be found among others'.
+func withRequestID(ctx *ExecutionContext, args ...any) []any {
+	if id := requestIDOf(ctx); id != "" {
+		return append(args, "request_id", id)
+	}
+	return args
 }
 
 // runOrMock runs the step, or gives it its eval mock: as output.

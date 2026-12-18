@@ -306,6 +306,19 @@ kdeps run workflow.yaml --debug
 
 Shows detailed execution logs including expression evaluation, dependency resolution, and resource dispatch.
 
+### Follow one request in the log
+
+Every response has `meta.requestID` (and the `X-Request-ID` header). The log lines of that request's steps carry the same `request_id`, and a finished step says how long it took:
+
+```text
+07:05:32.358 [ INFO] Executing resource
+  name: "Fetch the price list"  actionID: "fetch"  request_id: "c1b399e3-..."
+07:05:32.364 [ INFO] Resource completed
+  actionID: "fetch"  output: "object (5 keys)"  duration_ms: 6  request_id: "c1b399e3-..."
+```
+
+So `grep c1b399e3 log` shows one request's steps when several run at once. The `--events` and `--instrument` events of a step carry `requestId`, and `resource.completed` and `resource.failed` carry `durationMs`.
+
 ### Record a session for a model to debug
 
 `--instrument=<name>` records any kdeps run into a folder a model can read and fix from. Bare `--instrument` names it by its start time. Use `=`. With a space, kdeps uses the name as the path argument.

@@ -77,6 +77,12 @@ type Event struct {
 	FailureClass FailureClass `json:"failureClass,omitempty"`
 	Detail       string       `json:"detail,omitempty"`
 	Data         any          `json:"data,omitempty"`
+	// RequestID is the API request the run serves (its meta.requestID), so
+	// the events of one request can be told apart from another's.
+	RequestID string `json:"requestId,omitempty"`
+	// DurationMs is how long the step took (resource.completed and
+	// resource.failed).
+	DurationMs int64 `json:"durationMs,omitempty"`
 }
 
 func workflowEvent(name EventName, workflowID string) Event {
