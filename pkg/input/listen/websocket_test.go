@@ -301,7 +301,7 @@ func TestWebsocket_RunAfterAHealthyConnection(t *testing.T) {
 		w.mu.Lock()
 		defer w.mu.Unlock()
 		return w.conns >= 2
-	}, 5*time.Second, 5*time.Millisecond, "run connects again after the healthy connection closes")
+	}, listenWait, 5*time.Millisecond, "run connects again after the healthy connection closes")
 	cancel()
 	require.NoError(t, <-done)
 }
@@ -333,7 +333,7 @@ func TestWebsocket_HelpersAndHeartbeat(t *testing.T) {
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		return c.closed
-	}, 5*time.Second, 10*time.Millisecond)
+	}, listenWait, 10*time.Millisecond)
 	hb.stop()
 	c.close()
 }

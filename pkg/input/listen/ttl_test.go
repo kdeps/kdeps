@@ -55,12 +55,12 @@ func TestTTL_QueuedRunExpires(t *testing.T) {
 	late := run(`{"n":2}`) // waits behind the slow run longer than the ttl
 	time.Sleep(1500 * time.Millisecond)
 	close(release)
-	require.Eventually(t, func() bool { return state(late) == runs.Expired }, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return state(late) == runs.Expired }, listenWait, 10*time.Millisecond)
 	assert.Equal(t, runs.Done, state(slow), "the slow run started in time")
 	assert.Equal(t, int32(1), started.Load(), "the expired run never started")
 
 	fresh := run(`{"n":3}`)
-	require.Eventually(t, func() bool { return state(fresh) == runs.Done }, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return state(fresh) == runs.Done }, listenWait, 10*time.Millisecond)
 }
 
 func TestTTL_BadValue(t *testing.T) {

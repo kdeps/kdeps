@@ -182,7 +182,7 @@ func TestWhatsAppWebhookListener(t *testing.T) {
 		"X-Hub-Signature-256", "sha256="+sign("app-secret", status, false, false))
 	assert.Equal(t, http.StatusOK, code, "a status callback starts no run")
 
-	require.Eventually(t, func() bool { return rec.count() == 1 }, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool { return rec.count() == 1 }, listenWait, 10*time.Millisecond)
 	entry := rec.snapshot()[0]["entry"].([]any)[0].(map[string]any)
 	value := entry["changes"].([]any)[0].(map[string]any)["value"].(map[string]any)
 	assert.Equal(t, "15551234567", value["messages"].([]any)[0].(map[string]any)["from"])
