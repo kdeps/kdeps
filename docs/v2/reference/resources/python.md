@@ -157,7 +157,7 @@ apiResponse:
     data: get('summarize').data
 ```
 
-A non-zero exit does not return stdout: the call fails with `python execution failed: ..., stderr: ...` and `onError:` on the resource decides what happens next. stderr and the exit code stay in the logs.
+A non-zero exit does not return stdout: the call fails with `python execution failed: ..., stderr: ...` and `onError:` on the resource decides what happens next. stderr and the exit code stay in the logs. In a traceback of an inline `script:`, `script: line 3` is the third line of the `script:` value (python itself calls it `File "<string>"`). A `scriptFile:` traceback names the file.
 
 ## Environment variables
 

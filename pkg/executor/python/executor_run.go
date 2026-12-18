@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -65,6 +66,13 @@ func (e *Executor) buildPythonCommand(
 	return cmd
 }
 
+// inlineScriptLines points a traceback of an inline script: at the script:
+// input. python -c names it File "<string>", which reads like a kdeps
+// internal; its line numbers count from the first line of script:.
+func inlineScriptLines(stderr string) string {
+	return strings.ReplaceAll(stderr, `File "<string>", line`, "script: line")
+}
+
 func parsePythonStdout(stdout string) interface{} {
 	var parsed map[string]interface{}
 	if err := json.Unmarshal([]byte(stdout), &parsed); err == nil {
@@ -85,7 +93,7 @@ func (e *Executor) buildExecutionResult(
 	if err != nil {
 		result["error"] = err.Error()
 		result["exitCode"] = cmd.ProcessState.ExitCode()
-		return result, fmt.Errorf("python execution failed: %w, stderr: %s", err, stderr)
+		return result, fmt.Errorf("python execution failed: %w, stderr: %s", err, inlineScriptLines(stderr))
 	}
 	result["exitCode"] = 0
 	return parsePythonStdout(stdout), nil
