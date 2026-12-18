@@ -60,7 +60,11 @@ kdeps_api_e2e() {
                 kill -0 "$pid" 2>/dev/null || break
                 sleep 0.2
             done
-            kill -9 "$pid" 2>/dev/null || true
+            # Only a process still running: Windows reuses a process id at
+            # once, and kill there is taskkill /T on whatever holds it now.
+            if kill -0 "$pid" 2>/dev/null; then
+                kill -9 "$pid" 2>/dev/null || true
+            fi
             wait "$pid" 2>/dev/null || true
         done
         pids=()

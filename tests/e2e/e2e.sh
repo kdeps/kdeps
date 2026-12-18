@@ -58,7 +58,8 @@ _scenario_idx=0
 _e2e_scenario=""
 # A TERM to this shell ends the suite with no test failure (exit code 3840 on
 # Windows); name the scenario that was running so the log shows where.
-trap 'echo "=== e2e shell got SIGTERM during ${_e2e_scenario:-setup}" >&2; exit 143' TERM
+# The process list shows what was running when it came.
+trap 'echo "=== e2e shell got SIGTERM during ${_e2e_scenario:-setup}" >&2; ps -ef >&2 2>/dev/null || ps >&2; exit 143' TERM
 
 scenario() {
     local i=$_scenario_idx
