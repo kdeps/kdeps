@@ -34,7 +34,7 @@ kdeps bundle package [directory] [flags]
 - Python requirements (`requirements.txt`)
 - Data files and scripts
 - HTML/CSS/JS assets (for components)
-- Respects `.kdepsignore` exclusions
+- Respects `.kdepsignore` exclusions, and leaves out hidden files (`.env`, `.git`), earlier `.kdeps`/`.kagency`/`.komponent` packages and `prepackage` binaries
 
 **Examples:**
 

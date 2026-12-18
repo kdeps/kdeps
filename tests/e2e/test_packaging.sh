@@ -83,6 +83,22 @@ else
     test_failed "Package from inside the project (bundle package .)" "Packaging failed"
 fi
 
+# A second package leaves out what kdeps bundle wrote into the folder: the
+# first package and a prepackaged binary (here a stand-in file).
+printf 'bin' > "$DOT_DIR/chatbot-1.0.0-linux-amd64"
+cp "$DOT_DIR"/*.kdeps "$DOT_DIR/chatbot-0.9.0.kdeps" 2>/dev/null
+if (cd "$DOT_DIR" && "$KDEPS_BIN" bundle package . > /dev/null 2>&1); then
+    DOT_LIST=$(tar -tzf "$DOT_DIR/chatbot-1.0.0.kdeps" 2>/dev/null)
+    if printf '%s\n' "$DOT_LIST" | grep -qx 'workflow.yaml' \
+        && ! printf '%s\n' "$DOT_LIST" | grep -q 'linux-amd64\|\.kdeps$'; then
+        test_passed "Package leaves out older packages and prepackaged binaries"
+    else
+        test_failed "Package leaves out older packages and prepackaged binaries" "archive: $DOT_LIST"
+    fi
+else
+    test_failed "Package leaves out older packages and prepackaged binaries" "Packaging failed"
+fi
+
 # docker-compose.yml runs the image that kdeps bundle build tags (NAME:VERSION)
 # and passes KDEPS_API_AUTH_TOKEN, which the API server needs to start.
 COMPOSE="$DOT_DIR/docker-compose.yml"
