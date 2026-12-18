@@ -659,7 +659,11 @@ jobs:
           KDEPS_MEMORY_DB_PATH: ":memory:"
           E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 3rd scenario
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # bundle build reads releases/latest; no token hits the rate limit
-        run: bash tests/e2e/e2e.sh
+        # exec: the step's own bash becomes the e2e shell. A shard twice died
+        # with exit code 3840 (SIGTERM) and no line from the e2e shell's TERM
+        # trap, so the signal reached the wrapper bash above it. Now the trap
+        # runs and names the scenario and the processes.
+        run: exec bash tests/e2e/e2e.sh
 
   windows-go-cache:
     # Saves the Windows Go build cache that test-windows-suites restores. Runs
