@@ -1,12 +1,20 @@
 package agent
 
 import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 )
 
 func TestPermissionPolicy_EmbeddedKeepsTheOldModes(t *testing.T) {
@@ -91,4 +99,63 @@ func writeUserPolicy(t *testing.T, home, body string) {
 	dir := filepath.Join(home, ".kdeps", "policy")
 	require.NoError(t, os.MkdirAll(dir, 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "permission.yaml"), []byte(body), 0o600))
+}
+
+// A run with no chat does not install the policy set up front, yet every
+// stage is checked against it. A missing policy is installed on first use
+// instead of failing closed (read-only and workspace-write refused every
+// stage, and each run printed "could not be loaded"). The install reloads
+// the asset sets, which clears this cache: that must not deadlock.
+func TestPermissionPolicy_MissingAssetInstalledOnFirstUse(t *testing.T) {
+	body, err := os.ReadFile(filepath.Join("..", "..", "assets", "policy", "permission.yaml"))
+	require.NoError(t, err)
+	m := regexp.MustCompile(`(?m)^version: (\S+)$`).FindSubmatch(body)
+	require.NotNil(t, m)
+	version := string(m[1])
+	dir := t.TempDir()
+	p := filepath.Join(dir, filepath.FromSlash(assets.PublishedPath("policy/permission", version)))
+	require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o750))
+	require.NoError(t, os.WriteFile(p, body, 0o600))
+	require.NoError(t, assets.WriteIndex(dir, assets.Index{Items: map[string]assets.IndexItem{
+		"policy/permission": {
+			Latest:   version,
+			Versions: []assets.IndexVersion{{Version: version, SHA256: assets.Sum(body)}},
+		},
+	}}))
+	srv := httptest.NewServer(http.FileServer(http.Dir(dir)))
+	t.Cleanup(srv.Close)
+	// Before the Setenv calls, so it runs after they are undone: the install
+	// reloads every asset set from the empty test store.
+	t.Cleanup(ReloadAssets)
+
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("KDEPS_ASSETS_URL", srv.URL)
+	t.Setenv("KDEPS_ASSETS_DIR", t.TempDir())
+	t.Setenv(assets.SourceEnv, "")
+	// The real installer: it reloads every asset set after the install.
+	assets.SetOnDemand(assetsetup.InstallComponentOnDemand(context.Background(), io.Discard))
+	t.Cleanup(func() { assets.SetOnDemand(nil) })
+	initPermissionPolicy()
+
+	got := loadPermissionPolicy()
+	assert.Empty(t, got.loadErr)
+	assert.Equal(t, PermissionReadOnly, requiredPermissionIn(got, "read_file"))
+}
+
+func TestPermissionPolicy_MissingAssetNotInstallableFailsClosed(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("KDEPS_ASSETS_DIR", t.TempDir())
+	t.Setenv(assets.SourceEnv, "")
+	assets.SetOnDemand(func(string) bool { return false })
+	t.Cleanup(func() { assets.SetOnDemand(nil) })
+	initPermissionPolicy()
+	t.Cleanup(initPermissionPolicy)
+
+	p := loadPermissionPolicy()
+	assert.NotEmpty(t, p.loadErr)
+	assert.Equal(t, "deny", p.Default)
 }

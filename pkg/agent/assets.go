@@ -52,7 +52,10 @@ func init() {
 		_, err := parseYAMLEvent(data, name)
 		return err
 	}})
-	assets.Register("policy", assets.Spec{Validate: validatePolicyAsset})
+	// permission is required: every run checks its stages against it, so a
+	// run that did not install the policy set gets it on first use, and it
+	// cannot be removed.
+	assets.Register("policy", assets.Spec{Validate: validatePolicyAsset, Required: []string{permissionPolicyItem}})
 	assets.Register("actions", assets.Spec{Validate: func(data []byte, name string) error {
 		_, err := parseYAMLAction(data, name)
 		return err

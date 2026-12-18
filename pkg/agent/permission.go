@@ -125,12 +125,18 @@ func parsePermissionPolicy(data []byte) (permissionPolicy, error) {
 	return p, nil
 }
 
+// permissionPolicyItem is the policy set's item that holds the tool and
+// stage permissions.
+const permissionPolicyItem = "permission"
+
 // permissionPolicyCache holds the loaded policy until the assets are reloaded.
 //
 //nolint:gochecknoglobals // one parsed policy per process, reset by ReloadAssets
 var permissionPolicyCache struct {
 	sync.Mutex
 	policy *permissionPolicy
+	// read lets one caller read the policy files at a time.
+	read sync.Mutex
 }
 
 // initPermissionPolicy drops the cached policy so the next call reads the
@@ -146,14 +152,32 @@ func initPermissionPolicy() {
 //
 //kdeps:flow policy: a tool call is about to run > the agent loop reads the permission policy > [its tool tier names a mode, or the default applies] > the call runs or is refused
 func loadPermissionPolicy() permissionPolicy {
-	permissionPolicyCache.Lock()
-	defer permissionPolicyCache.Unlock()
-	if permissionPolicyCache.policy != nil {
-		return *permissionPolicyCache.policy
+	if p, ok := cachedPermissionPolicy(); ok {
+		return p
+	}
+	// One reader at a time. The cache lock is not held while reading: a
+	// first-use install reloads the asset sets, and that reload clears the
+	// cache under its lock.
+	permissionPolicyCache.read.Lock()
+	defer permissionPolicyCache.read.Unlock()
+	if p, ok := cachedPermissionPolicy(); ok {
+		return p
 	}
 	p := readPermissionPolicy()
+	permissionPolicyCache.Lock()
+	defer permissionPolicyCache.Unlock()
 	permissionPolicyCache.policy = &p
 	return p
+}
+
+// cachedPermissionPolicy returns the cached policy, if one is loaded.
+func cachedPermissionPolicy() (permissionPolicy, bool) {
+	permissionPolicyCache.Lock()
+	defer permissionPolicyCache.Unlock()
+	if permissionPolicyCache.policy == nil {
+		return permissionPolicy{}, false
+	}
+	return *permissionPolicyCache.policy, true
 }
 
 // userPermissionPolicyPath is ~/.kdeps/policy/permission.yaml, the user's
@@ -179,6 +203,9 @@ func readPermissionPolicy() permissionPolicy {
 			return p
 		}
 	}
+	// A missing file is installed on first use: permission is a required
+	// item of the policy set (see assets.go), and every run checks its
+	// stages against it, with a chat or not.
 	data, err := fs.ReadFile(assets.Open("policy"), "policy/permission.yaml")
 	if err != nil {
 		return unavailablePolicy(err)
