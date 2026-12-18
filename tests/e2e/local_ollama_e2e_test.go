@@ -172,6 +172,35 @@ func getAvailableSmallModel() string {
 	return ""
 }
 
+// ollamaCrashAttempts is how many times testDirectOllamaAPI asks ollama when
+// its model server crashes.
+const ollamaCrashAttempts = 3
+
+// ollamaServerCrashed reports whether an ollama reply says its model server
+// process died (a segfault or a kill), not that the request was wrong.
+func ollamaServerCrashed(body []byte) bool {
+	return bytes.Contains(body, []byte("process has terminated"))
+}
+
+// postOllamaChat posts body to ollama's /api/chat and returns the status and
+// the reply.
+func postOllamaChat(t *testing.T, body []byte) (int, []byte) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), ollamaAPITimeoutLong)
+	defer cancel()
+	req, err := http.NewRequestWithContext(
+		ctx, http.MethodPost, "http://localhost:11434/api/chat", bytes.NewReader(body),
+	)
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	return resp.StatusCode, raw
+}
+
 // testDirectOllamaAPI tests basic Ollama API functionality.
 func testDirectOllamaAPI(t *testing.T, model string) {
 	kdeps_debug.Log("enter: testDirectOllamaAPI")
@@ -190,26 +219,23 @@ func testDirectOllamaAPI(t *testing.T, model string) {
 	jsonData, err := json.Marshal(requestBody)
 	require.NoError(t, err)
 
-	ctx, cancel := context.WithTimeout(t.Context(), ollamaAPITimeoutLong)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(
-		ctx,
-		http.MethodPost,
-		"http://localhost:11434/api/chat",
-		bytes.NewBuffer(jsonData),
-	)
-	require.NoError(t, err)
-	req.Header.Set("Content-Type", "application/json")
-
-	client := &http.Client{}
-	resp, err := client.Do(req)
-	require.NoError(t, err)
-	defer resp.Body.Close()
-
-	raw, err := io.ReadAll(resp.Body)
-	require.NoError(t, err)
-	require.Equal(t, httpStatusOK, resp.StatusCode, "ollama answered: %s", raw)
+	// ollama's own model server (llama-server) sometimes segfaults while it
+	// loads the model on a CI runner; ollama starts it again on the next
+	// call. Ask again a few times, and skip when it keeps crashing: this
+	// call does not reach kdeps, so the crash says nothing about kdeps.
+	var status int
+	var raw []byte
+	for attempt := 1; attempt <= ollamaCrashAttempts; attempt++ {
+		status, raw = postOllamaChat(t, jsonData)
+		if status == httpStatusOK || !ollamaServerCrashed(raw) {
+			break
+		}
+		t.Logf("ollama's model server crashed (attempt %d of %d): %s", attempt, ollamaCrashAttempts, raw)
+	}
+	if status != httpStatusOK && ollamaServerCrashed(raw) {
+		t.Skipf("ollama's own model server kept crashing on this runner, not a kdeps failure: %s", raw)
+	}
+	require.Equal(t, httpStatusOK, status, "ollama answered: %s", raw)
 
 	var response map[string]interface{}
 	decodeErr := json.Unmarshal(raw, &response)
