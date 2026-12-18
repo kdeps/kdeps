@@ -58,6 +58,8 @@ jobs:
 
       - name: Start ollama
         run: |
+          # The runner CPU, for when ollama's model server crashes on one.
+          lscpu | grep -E 'Model name|Flags' | cut -c1-300 || true
           ollama serve >"$RUNNER_TEMP/ollama.log" 2>&1 &
           sleep 5
           ollama pull tinydolphin
