@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/events"
 )
 
 func internalErrorMessage(debugMode bool, detail string) string {
@@ -128,11 +129,53 @@ func normalizeToAppError(err error, debugMode bool) *domain.AppError {
 		return domain.NewAppError(domain.ErrCodeApprovalTimeout, approvalMessage(err)).WithError(err)
 	}
 
+	var step stepFailureError
+	if errors.As(err, &step) {
+		return stepAppError(step, err, debugMode)
+	}
+
 	appErr = domain.NewAppError(
 		domain.ErrCodeInternal,
 		internalErrorMessage(debugMode, errorDetailString(err)),
 	).WithError(err)
 	return appendDebugAppErrorDetails(appErr, debugMode, err)
+}
+
+// stepFailureError is implemented by executor.StepError. Declared locally so
+// the infra layer stays decoupled from the executor package.
+type stepFailureError interface {
+	error
+	StepFailure() (string, string, error)
+}
+
+// stepAppError answers a failed step: still a 500 INTERNAL_ERROR (status
+// codes and error codes are a stable part of the API), but the message
+// names the step and what kind of failure it was, and details carry the
+// step's actionId and the failure class (the same classes as --events), so
+// a caller and a log reader can tell a down service from a timeout from a
+// bug in a script. The error text itself stays dev-mode only.
+func stepAppError(step stepFailureError, err error, debugMode bool) *domain.AppError {
+	actionID, _, cause := step.StepFailure()
+	class := events.ClassifyError(cause)
+	message := stepFailureMessage(actionID, class)
+	if debugMode && cause != nil {
+		message += ": " + cause.Error()
+	}
+	appErr := domain.NewAppError(domain.ErrCodeInternal, message).WithError(err).
+		WithDetails("step", actionID).
+		WithDetails("failureClass", string(class))
+	return appendDebugAppErrorDetails(appErr, debugMode, err)
+}
+
+// stepFailureMessage says which step failed and how, in words.
+func stepFailureMessage(actionID string, class events.FailureClass) string {
+	if class == events.FailureClassTimeout {
+		return fmt.Sprintf("Step %s did not finish in time", actionID)
+	}
+	if class == events.FailureClassInfra {
+		return fmt.Sprintf("Step %s could not reach a service it calls", actionID)
+	}
+	return fmt.Sprintf("Step %s failed", actionID)
 }
 
 // approvalMessage is "approval NAME: rejected" from a run error that wraps it.

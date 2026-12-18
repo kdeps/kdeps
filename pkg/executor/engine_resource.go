@@ -118,11 +118,7 @@ func (e *Engine) runWorkflowResource(
 		failed.DurationMs = time.Since(started).Milliseconds()
 		e.emitRun(ctx, failed)
 		e.emitWorkflow(ctx, events.WorkflowFailed(workflow.Metadata.Name, execErr))
-		return fmt.Errorf(
-			"resource execution failed for %s: %w",
-			resource.ActionID,
-			execErr,
-		)
+		return &StepError{ActionID: resource.ActionID, Name: resource.Name, Err: execErr}
 	}
 
 	e.finishResource(workflow, resource, ctx, output, time.Since(started), logResource)
