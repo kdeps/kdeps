@@ -484,3 +484,9 @@ func TestResponseErrorCause(t *testing.T) {
 	assert.Empty(t, responseErrorCause(`{"success":true,"data":{}}`))
 	assert.Empty(t, responseErrorCause("not json"))
 }
+
+func TestIndentFailureLines(t *testing.T) {
+	assert.Equal(t, "one line", indentFailureLines("one line\n"))
+	assert.Equal(t, "Traceback:\n"+failureIndent+"script: line 3\n"+failureIndent+"KeyError: 'items'",
+		indentFailureLines("Traceback:\nscript: line 3\nKeyError: 'items'\n"))
+}
