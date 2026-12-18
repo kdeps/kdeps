@@ -124,6 +124,9 @@ func TestPermissionPolicy_MissingAssetInstalledOnFirstUse(t *testing.T) {
 	}}))
 	srv := httptest.NewServer(http.FileServer(http.Dir(dir)))
 	t.Cleanup(srv.Close)
+	// Before the Setenv calls, so it runs after they are undone: the install
+	// reloads every asset set from the empty test store.
+	t.Cleanup(ReloadAssets)
 
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -134,7 +137,6 @@ func TestPermissionPolicy_MissingAssetInstalledOnFirstUse(t *testing.T) {
 	// The real installer: it reloads every asset set after the install.
 	assets.SetOnDemand(assetsetup.InstallComponentOnDemand(context.Background(), io.Discard))
 	t.Cleanup(func() { assets.SetOnDemand(nil) })
-	t.Cleanup(ReloadAssets)
 	initPermissionPolicy()
 
 	got := loadPermissionPolicy()
