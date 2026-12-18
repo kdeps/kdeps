@@ -507,6 +507,7 @@ export default defineConfig({
             { text: 'Stability policy', link: '/reference/stability' },
             { text: 'Reliability', link: '/reference/reliability' },
             { text: 'Safety', link: '/reference/safety' },
+            { text: 'Traceability', link: '/reference/traceability' },
             { text: 'FAQ', link: '/reference/faq' },
             { text: 'Troubleshooting', link: '/reference/troubleshooting' },
             { text: 'Docs contributing', link: '/reference/contributing-docs' },
