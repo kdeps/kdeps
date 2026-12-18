@@ -263,10 +263,11 @@ jobs:
   # matrix jobs: a skipped matrix job reports its unevaluated name, so a
   # required name on it would never report on a docs-only PR. A gate passes
   # when its suites passed or were skipped because nothing to test changed.
-  # Benchmarks the hot paths on the PR base and head and reports the
-  # difference with benchstat in the job summary. Advisory for now: shared
-  # runners are noisy, so this reports instead of failing until a baseline
-  # shows how much run-to-run variance to allow.
+  # Benchmarks the hot paths on the PR base and head, reports the
+  # difference with benchstat in the job summary, and fails on a
+  # significant regression above the limits in
+  # scripts/check-bench-regression.sh. Base and head run on the same runner,
+  # one after the other, so runner speed cancels out.
   bench:
     needs: changes
     if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.code == 'true' }}
@@ -300,6 +301,8 @@ jobs:
             cat /tmp/benchstat.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail on regression
+        run: scripts/check-bench-regression.sh /tmp/base.txt /tmp/head.txt
 
   test:
     needs: [changes, test-linux]
