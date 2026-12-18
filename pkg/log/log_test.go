@@ -19,6 +19,8 @@
 package log
 
 import (
+	"context"
+	"log/slog"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -62,4 +64,25 @@ func TestWarn(_ *testing.T) {
 func TestError(_ *testing.T) {
 	Init(false, false)
 	Error("test error", "key", "val")
+}
+
+// Init gives slog.Default kdeps's format: KDEPS_LOG_FORMAT=json makes the
+// lines of the engine, model servers and permission notices JSON too, at
+// info level.
+func TestInit_SetsSlogDefault(t *testing.T) {
+	prev := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	t.Setenv("KDEPS_LOG_FORMAT", "json")
+	Init(false, false)
+	_, isJSON := slog.Default().Handler().(*slog.JSONHandler)
+	assert.True(t, isJSON)
+	assert.True(t, slog.Default().Enabled(context.Background(), slog.LevelInfo))
+	assert.False(t, slog.Default().Enabled(context.Background(), slog.LevelDebug))
+
+	t.Setenv("KDEPS_LOG_FORMAT", "")
+	Init(true, false)
+	_, isJSON = slog.Default().Handler().(*slog.JSONHandler)
+	assert.False(t, isJSON)
+	assert.True(t, slog.Default().Enabled(context.Background(), slog.LevelDebug))
 }

@@ -42,7 +42,19 @@ func NewLoggerAt(level slog.Level, debug bool) *slog.Logger {
 	if debug {
 		opts.Level = slog.LevelDebug
 	}
+	if JSONFormat() {
+		return slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: opts.Level, AddSource: debug}))
+	}
 	return newPrettyLogger(opts)
+}
+
+// LogFormatEnv names the log format: json writes one JSON object per line
+// (for a log shipper); anything else is the coloured terminal format.
+const LogFormatEnv = "KDEPS_LOG_FORMAT"
+
+// JSONFormat reports whether KDEPS_LOG_FORMAT asks for JSON logs.
+func JSONFormat() bool {
+	return os.Getenv(LogFormatEnv) == "json"
 }
 
 func resolveDebugEnabled(debug bool) bool {

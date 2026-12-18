@@ -67,3 +67,18 @@ func TestNewLoggerAt_WarnHidesInfoUnlessDebug(t *testing.T) {
 		t.Error("debug turns everything on")
 	}
 }
+
+// KDEPS_LOG_FORMAT=json makes the run server's logger write JSON lines.
+func TestNewLogger_JSONFormat(t *testing.T) {
+	t.Setenv(logging.LogFormatEnv, "json")
+	if !logging.JSONFormat() {
+		t.Fatal("JSONFormat should be true")
+	}
+	if _, ok := logging.NewLogger(false).Handler().(*slog.JSONHandler); !ok {
+		t.Error("NewLogger should write JSON with KDEPS_LOG_FORMAT=json")
+	}
+	t.Setenv(logging.LogFormatEnv, "")
+	if _, ok := logging.NewLogger(false).Handler().(*slog.JSONHandler); ok {
+		t.Error("NewLogger should be pretty by default")
+	}
+}
