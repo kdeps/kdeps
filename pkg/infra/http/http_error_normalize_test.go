@@ -9,6 +9,7 @@
 package http
 
 import (
+	"errors"
 	"fmt"
 	stdhttp "net/http"
 	"testing"
@@ -117,4 +118,46 @@ func TestNormalizeToAppError_Approval(t *testing.T) {
 	assert.Equal(t, "approval deploy: timed out with no answer", got.Message)
 
 	assert.Equal(t, "rejected", approvalMessage(domain.ErrApprovalRejected))
+}
+
+// fakeStepError mirrors executor.StepError without importing it.
+type fakeStepError struct {
+	actionID string
+	cause    error
+}
+
+func (e *fakeStepError) Error() string {
+	return "resource execution failed for " + e.actionID + ": " + e.cause.Error()
+}
+
+func (e *fakeStepError) StepFailure() (string, string, error) { return e.actionID, "", e.cause }
+
+// A failed step stays a 500 INTERNAL_ERROR (status and code are stable),
+// but the message and details name the step and the kind of failure.
+func TestNormalizeToAppError_StepFailureNamesTheStep(t *testing.T) {
+	cases := []struct {
+		cause   string
+		message string
+		class   string
+	}{
+		{`Get "http://prices/": dial tcp 127.0.0.1:18777: connect: connection refused`,
+			"Step fetch could not reach a service it calls", "infra"},
+		{`Get "http://prices/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)`,
+			"Step fetch did not finish in time", "timeout"},
+		{"python execution failed: exit status 1, stderr: KeyError: 'items'", "Step fetch failed", "tool_runtime"},
+	}
+	for _, tc := range cases {
+		err := fmt.Errorf("run: %w", &fakeStepError{actionID: "fetch", cause: errors.New(tc.cause)})
+		appErr := normalizeToAppError(err, false)
+		assert.Equal(t, domain.ErrCodeInternal, appErr.Code)
+		assert.Equal(t, stdhttp.StatusInternalServerError, appErr.StatusCode)
+		assert.Equal(t, tc.message, appErr.Message)
+		assert.Equal(t, "fetch", appErr.Details["step"])
+		assert.Equal(t, tc.class, appErr.Details["failureClass"])
+		assert.NotContains(t, appErr.Details, "error", "the error text stays dev-only")
+	}
+
+	dev := normalizeToAppError(&fakeStepError{actionID: "calc", cause: errors.New("KeyError: 'items'")}, true)
+	assert.Equal(t, "Step calc failed: KeyError: 'items'", dev.Message)
+	assert.Contains(t, dev.Details["error"], "KeyError")
 }

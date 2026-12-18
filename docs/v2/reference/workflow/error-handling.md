@@ -375,6 +375,23 @@ In `onError.expr` and `onError.when` expressions, the `error` object is availabl
 | `UNAUTHORIZED` | Authentication required |
 | `RESOURCE_FAILED` | Resource execution failed |
 
+## When a step fails in a served request
+
+If a step fails and has no `onError` that handles it, the request gets `500` with code `INTERNAL_ERROR`. The message and details name the step and the kind of failure. Outside `--dev`, they don't include the error text:
+
+```json
+{"success":false,"error":{"code":"INTERNAL_ERROR","message":"Step fetch could not reach a service it calls",
+ "details":{"step":"fetch","failureClass":"infra"}},"meta":{"requestID":"c86740ce-..."}}
+```
+
+| `failureClass` | Message | Typical cause |
+|---|---|---|
+| `infra` | Step X could not reach a service it calls | connection refused, unknown host |
+| `timeout` | Step X did not finish in time | an upstream that did not answer, a step timeout |
+| `tool_runtime` and the rest | Step X failed | a script error, a bad response |
+
+These are the same classes as `kdeps run --events`. Under `--dev`, the message adds the error text. The log line for the failure has the full error and the same `request_id` as `meta.requestID`. A failed model call has its own codes instead, such as `MODEL_UNREACHABLE`.
+
 ## Best practices
 
 1. **Use retries for transient failures** - Network issues, rate limits, temporary unavailability
