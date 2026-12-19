@@ -161,6 +161,9 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// 5. get('id').field where id is a near miss of an actionId.
 	wa.Issues = append(wa.Issues, detectGetTypos(workflow, actionIDs, componentNames)...)
 
+	// 6. items entries written as an expression without {{ }}.
+	wa.Issues = append(wa.Issues, detectBareItemExpressions(workflow)...)
+
 	wa.Issues = withFiles(workflow, wa.Issues)
 	return wa
 }

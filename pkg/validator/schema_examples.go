@@ -35,6 +35,9 @@ func (sv *SchemaValidator) getFieldExamples(field, expectedType string) string {
 		"metadata.actionId": `"my-action"`,
 		"metadata.name":     `"My Resource"`,
 
+		// Items: a list, with an expression as one entry.
+		"flow.items": `a list, one entry per line; an expression is one entry: items: ["{{ get('rows') }}"]`,
+
 		// Chat fields
 		"chat.model.name":     `"llama3.2:latest"`,
 		"chat.context.prompt": `"What is the weather?"`,
