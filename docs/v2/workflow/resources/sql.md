@@ -19,6 +19,8 @@ component:
 
 </div>
 
+In a chat loop, give the model `sql_read` to answer questions from the same connection without being able to change it: `loop: {tools: [sql_read]}`. See [Data and SQL tools](/reference/agent-loop/tool-reference#data-and-sql).
+
 ## Read next
 
 - [SQL component reference](/reference/resources/sql) - every key, option and detail

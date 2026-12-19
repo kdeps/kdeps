@@ -1,4 +1,4 @@
-version: 1.5.0
+version: 1.6.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -24,6 +24,7 @@ tools:
   sql_query: T0          # read-only statements are enforced by the tool
   sql_list_tables: T0
   sql_describe_table: T0
+  sql_read: T0           # reads only: statement check, read-only transaction, always rolled back
   wolfram_alpha: T0
   retrieve_context: T0
   exa_search: T0
