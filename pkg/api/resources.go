@@ -493,9 +493,35 @@ func RunEmbedding(ctx context.Context, exec *execEmbedding.Executor, op string, 
 }
 
 func marshalIndent(v any) (string, error) {
-	out, err := json.MarshalIndent(v, "", "  ")
+	out, err := json.MarshalIndent(withoutEchoJSON(v), "", "  ")
 	if err != nil {
 		return "", err
 	}
 	return string(out), nil
+}
+
+// withoutEchoJSON drops the "json" field some executors add to a result map
+// when it only repeats the other fields as a JSON string (embedding, local
+// search): a tool result that carried it sent the model everything twice.
+// A "json" field that holds anything else stays.
+func withoutEchoJSON(v any) any {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return v
+	}
+	echo, ok := m["json"].(string)
+	if !ok {
+		return v
+	}
+	rest := make(map[string]any, len(m)-1)
+	for k, val := range m {
+		if k != "json" {
+			rest[k] = val
+		}
+	}
+	want, err := json.Marshal(rest)
+	if err != nil || string(want) != echo {
+		return v
+	}
+	return rest
 }

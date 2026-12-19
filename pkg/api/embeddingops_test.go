@@ -20,9 +20,13 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestEmbeddingOps_NilContext(t *testing.T) {
@@ -47,8 +51,8 @@ func TestEmbeddingOps_IndexAndSearch(t *testing.T) {
 		argCollection:  "docs",
 		argEmbedDBPath: dbPath,
 	})
-	if err != nil || !strings.Contains(out, `"json"`) {
-		t.Fatalf("index: %v %s", err, out)
+	if err != nil || !strings.Contains(out, `"success": true`) || strings.Contains(out, `"json"`) {
+		t.Fatalf("index: %v %s (the result once, with no json copy of itself)", err, out)
 	}
 	out, err = EmbeddingOps(t.Context(), map[string]any{
 		argOperation:   "search",
@@ -79,4 +83,16 @@ func TestEmbeddingOps_QueryFillsText(t *testing.T) {
 	if err != nil || !strings.Contains(out, "keyword row") {
 		t.Fatalf("search by query: %v %s", err, out)
 	}
+}
+
+func TestWithoutEchoJSON(t *testing.T) {
+	rest := map[string]any{"count": float64(1), "results": []any{"a"}}
+	echo, err := json.Marshal(rest)
+	require.NoError(t, err)
+	withEcho := map[string]any{"count": float64(1), "results": []any{"a"}, "json": string(echo)}
+	assert.Equal(t, rest, withoutEchoJSON(withEcho), "a json field that repeats the rest goes")
+
+	own := map[string]any{"json": `{"other":true}`, "count": 1}
+	assert.Equal(t, own, withoutEchoJSON(own), "a json field with its own content stays")
+	assert.Equal(t, "x", withoutEchoJSON("x"))
 }

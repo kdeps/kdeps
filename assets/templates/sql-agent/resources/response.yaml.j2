@@ -11,4 +11,5 @@ validations:
 apiResponse:
   success: true
   response:
-    results: get('executeQuery')
+    results: "{% raw %}{{ get('executeQuery').data }}{% endraw %}"
+    count: "{% raw %}{{ get('executeQuery').rowsAffected }}{% endraw %}"

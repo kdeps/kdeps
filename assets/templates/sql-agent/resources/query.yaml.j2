@@ -23,4 +23,4 @@ component:
     params:
       - "{% raw %}{{ get('status') }}{% endraw %}"
       - "{% raw %}{{ default(get('limit'), 10) }}{% endraw %}"
-    format: json
+    # The rows come back as {rowsAffected, data: [rows], columns}.
