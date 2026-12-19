@@ -82,6 +82,7 @@ var openToolYAML = func(name string) ([]byte, error) {
 //nolint:gochecknoinits // these tools are served before RegisterBuiltinTools runs
 func init() {
 	RegisterTool(loadToolSpec(toolSQLOps, "Run SQL against a named connection.", SQLOps))
+	RegisterTool(loadToolSpec(toolSQLRead, "Read from a named SQL connection; cannot change data.", SQLRead))
 	RegisterTool(loadToolSpec(toolBashExec, "Execute a bash shell command.", BashExec))
 	RegisterTool(loadToolSpec(toolExec, "Run a shell command with structured output.", ExecOps))
 	RegisterTool(loadToolSpec(toolPython, "Run a Python script with structured output.", PythonOps))

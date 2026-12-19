@@ -83,6 +83,7 @@ func TestTools_ListAndCall(t *testing.T) {
 		toolPython,
 		toolSearchLocal,
 		toolSQLOps,
+		toolSQLRead,
 		testReadTool,
 		toolVectorStore,
 	}

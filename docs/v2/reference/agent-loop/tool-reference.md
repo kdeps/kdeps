@@ -188,10 +188,23 @@ Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Data and SQL
 
+For an agent that answers questions from a database, use `sql_read`. It reads the same named connections as the `sql` component (`sql_connections` in `~/.kdeps/config.yaml`, or `KDEPS_SQL_CONNECTIONS_<NAME>_CONNECTION`), on any database the `sql` component reaches. It runs only statements that read (`SELECT`, `WITH`, `VALUES`, `SHOW`, `EXPLAIN`, `DESCRIBE`), in a transaction that is read-only where the database supports it (PostgreSQL, MySQL; SQLite gets `query_only`) and is always rolled back. It needs only the read-only permission mode. With one connection set, the model can leave `connectionName` out. `sql_ops` runs any statement, writes included, and needs `workspace-write`.
+
+```yaml
+# resources/answer.yaml
+chat:
+  context:
+    prompt: "{{ get('q') }}"
+  loop:
+    tools: [sql_read]     # reads sql_connections; cannot change data
+```
+
 The three SQLite tools are `python:` blocks in their tool assets (Python's built-in `sqlite3`). Each tool opens the file read-only (`mode=ro`), so a query cannot write to it. First, the tool compares `db_path` with `KDEPS_WORKSPACE_ROOT`. Paths under `~/.kdeps` and `/tmp` are also permitted. `sql_ops` (named connections, any driver) stays in Go.
 
 | Tool | Required env var | Description |
 |------|-----------------|-------------|
+| `sql_read` | a `sql_connections` entry | Run one statement that reads against a named connection, any database; it cannot change data |
+| `sql_ops` | a `sql_connections` entry | Run any statement or a transaction against a named connection (writes included) |
 | `sql_list_tables` | `db_path` or `KDEPS_SQL_DB_PATH` | List the tables in a SQLite file |
 | `sql_describe_table` | same | The table's `CREATE TABLE` statement |
 | `sql_query` | same | Run one `SELECT` or `WITH` query; tab-separated rows, column names first |
