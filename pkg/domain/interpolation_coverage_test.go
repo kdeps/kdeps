@@ -73,6 +73,7 @@ var interpolationManifest = map[string]map[string]interpolationFieldStatus{
 		"Inputs":          interpolatable(),
 		"RerankQuery":     interpolatable(),
 		"RerankDocuments": interpolatable(),
+		"Source":          interpolatable(),
 	},
 	"LoaderConfig": {
 		"Type":          interpolatable(),
