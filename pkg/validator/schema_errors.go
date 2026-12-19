@@ -76,7 +76,7 @@ func (sv *SchemaValidator) enhanceErrorMessage(
 
 	// For type errors, add examples if available
 	if sv.isTypeError(errorType, descStr) && suggestion != "" &&
-		strings.HasPrefix(suggestion, "Expected type: ") {
+		strings.HasPrefix(suggestion, "Expected type: ") && !strings.Contains(suggestion, "Example: ") {
 		typePart := strings.TrimPrefix(suggestion, "Expected type: ")
 		// Get field-specific examples
 		example := sv.getFieldExamples(field, strings.ToLower(typePart))

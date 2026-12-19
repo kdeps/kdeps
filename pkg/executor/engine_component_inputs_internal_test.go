@@ -23,6 +23,7 @@ import (
 	"log/slog"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -78,7 +79,7 @@ func TestInjectComponentInputs_CoercedValuesKeepTheirType(t *testing.T) {
 		"dry_run": "{{ get('caller.dry') }}",
 	}
 	call := ctx.forComponent("comp")
-	e.injectComponentInputs(injected, iface, "caller", "comp", ctx, call)
+	require.NoError(t, e.injectComponentInputs(injected, iface, "caller", "comp", ctx, call))
 
 	limit, err := call.Get("comp.limit")
 	require.NoError(t, err)
@@ -98,10 +99,10 @@ func TestInjectComponentInputs_InterpolatesWithValues(t *testing.T) {
 	require.NoError(t, ctx.Set("q", "hello"))
 
 	call := ctx.forComponent("comp")
-	e.injectComponentInputs(map[string]interface{}{
+	require.NoError(t, e.injectComponentInputs(map[string]interface{}{
 		"msg":   "{{ get('q') }}",
 		"plain": "static",
-	}, nil, "caller", "comp", ctx, call)
+	}, nil, "caller", "comp", ctx, call))
 
 	msg, err := call.Get("comp.msg")
 	require.NoError(t, err)
@@ -123,13 +124,13 @@ func TestInjectComponentInputs_KeepsListsAndMaps(t *testing.T) {
 	require.NoError(t, ctx.Set("n", 10))
 
 	call := ctx.forComponent("comp")
-	e.injectComponentInputs(map[string]interface{}{
+	require.NoError(t, e.injectComponentInputs(map[string]interface{}{
 		"params": []interface{}{"{{ get('n') }}", "x {{ get('n') }}"},
 		"to":     []interface{}{"{{ get('who') }}", "ann@example.com", 3},
 		"search": map[string]interface{}{"subject": "{{ get('who') }}", "unseen": true},
 		"limit":  10,
 		"html":   false,
-	}, nil, "caller", "comp", ctx, call)
+	}, nil, "caller", "comp", ctx, call))
 
 	to, err := call.Get("comp.to")
 	require.NoError(t, err)
@@ -146,4 +147,25 @@ func TestInjectComponentInputs_KeepsListsAndMaps(t *testing.T) {
 	html, err := call.Get("comp.html")
 	require.NoError(t, err)
 	require.Equal(t, "false", html)
+}
+
+// An input whose expression fails stops the call: the component must not get
+// the template text in its place (an embedding index stored it as a text).
+func TestInjectComponentInputs_FailedExpressionStopsTheCall(t *testing.T) {
+	e := NewEngine(context.Background(), slog.Default())
+	ctx, err := NewExecutionContext(t.Context(), &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t"}})
+	require.NoError(t, err)
+	require.NoError(t, ctx.Set("current", "fromJSON(output('load')).documents"))
+
+	for name, with := range map[string]interface{}{
+		"text":      "{{ get('current').content }}",
+		"in a list": []interface{}{"x {{ get('current').content }}"},
+	} {
+		call := ctx.forComponent("embedding")
+		err = e.injectComponentInputs(map[string]interface{}{"text": with}, nil, "index", "embedding", ctx, call)
+		require.Error(t, err, name)
+		assert.Contains(t, err.Error(), `component "embedding" input "text"`, name)
+		_, getErr := call.Get("embedding.text")
+		assert.Error(t, getErr, "%s: nothing reaches the component", name)
+	}
 }

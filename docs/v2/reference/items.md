@@ -192,21 +192,53 @@ apiResponse:
 
 ## Dynamic items
 
-Items can come from expressions or previous resources. The `items:` field is always a YAML list. kdeps expands one expression that returns an array into many iterations:
+Items can come from expressions or previous resources. The `items:` field is always a YAML list. Write an expression inside `{{ }}`. kdeps expands one expression that returns an array into many iterations:
+
+<div v-pre>
 
 ```yaml
 # From expression - evaluates to array, each element becomes one iteration
 items:
-  - "split(get('csv_data'), ',')"
+  - "{{ split(get('csv_data'), ',') }}"
 
 # From previous resource output
 items:
-  - "get('fetchItems')"
+  - "{{ get('fetchItems') }}"
+
+# Every Document a load_document step returned
+items:
+  - "{{ fromJSON(output('load')).documents }}"
 
 # Filtered items
 items:
-  - "filter(get('allItems'), .status == 'active')"
+  - "{{ filter(get('allItems'), .status == 'active') }}"
 ```
+
+</div>
+
+An entry without `{{ }}` is plain text: `- "get('fetchItems')"` runs the resource one time, with that text as the item. `kdeps validate` warns about an entry that looks like an expression without `{{ }}`. If an expression in a step's `with:` fails for an item (for example `get('current').content` on an item that is text), the step fails with the error. The component never gets the template text in its place.
+
+### Index every loaded document
+
+<div v-pre>
+
+```yaml
+# resources/index.yaml
+actionId: index
+flow:
+  requires: [load]               # load: a load_document step
+  items:
+    - "{{ fromJSON(output('load')).documents }}"
+component:
+  name: embedding
+  with:
+    operation: upsert
+    text: "{{ get('current').content }}"
+    source: "{{ get('current').metadata.source }}"   # search returns it in sources
+    collection: docs
+```
+
+</div>
 
 ## Performance considerations
 

@@ -21,6 +21,8 @@ package executor
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -143,18 +145,23 @@ func coerceInputValue(val interface{}, typ string) interface{} {
 // rather than the raw template ("{{ get('q') }}"). This does not rely on the
 // interpolator re-scanning substituted output. Declared types are enforced on
 // the resolved value, so a template that yields "10" reaches a number input as
-// a number.
+// a number. An expression that fails stops the call: the component never
+// gets the template text in its place (an index would store it).
 func (e *Engine) injectComponentInputs(
 	injected map[string]interface{},
 	iface *domain.ComponentInterface,
 	callerID, componentName string,
 	ctx, call *ExecutionContext,
-) {
+) error {
 	_ = e.ensureResponseEvaluator(ctx)
 	env := e.buildEvaluationEnvironment(ctx)
 	resolved := make(map[string]interface{}, len(injected))
-	for key, val := range injected {
-		resolved[key] = e.resolveComponentValue(val, env)
+	for _, key := range slices.Sorted(maps.Keys(injected)) {
+		val, err := e.resolveComponentValue(injected[key], env)
+		if err != nil {
+			return fmt.Errorf("component %q input %q: %w", componentName, key, err)
+		}
+		resolved[key] = val
 	}
 	resolved = coerceDeclaredInputs(resolved, iface)
 	instrument.StepInput(callerID, componentName, resolved)
@@ -162,13 +169,14 @@ func (e *Engine) injectComponentInputs(
 		_ = ctx.Set(callerID+"."+key, val)
 		call.componentInputs[componentName+"."+key] = asStored(val)
 	}
+	return nil
 }
 
 // resolveComponentValue resolves a with: value. Lists and maps keep their
 // structure (type: array and type: object inputs): strings inside are
 // interpolated and other values stay as they are. A top-level scalar is
 // resolved to a string.
-func (e *Engine) resolveComponentValue(val interface{}, env map[string]interface{}) interface{} {
+func (e *Engine) resolveComponentValue(val interface{}, env map[string]interface{}) (interface{}, error) {
 	switch v := val.(type) {
 	case []interface{}, map[string]interface{}:
 		return e.resolveNested(v, env)
@@ -179,65 +187,82 @@ func (e *Engine) resolveComponentValue(val interface{}, env map[string]interface
 	}
 }
 
-func (e *Engine) resolveNested(val interface{}, env map[string]interface{}) interface{} {
+func (e *Engine) resolveNested(val interface{}, env map[string]interface{}) (interface{}, error) {
 	switch v := val.(type) {
 	case []interface{}:
 		out := make([]interface{}, len(v))
 		for i, item := range v {
-			out[i] = e.resolveNested(item, env)
+			r, err := e.resolveNested(item, env)
+			if err != nil {
+				return nil, err
+			}
+			out[i] = r
 		}
-		return out
+		return out, nil
 	case map[string]interface{}:
 		out := make(map[string]interface{}, len(v))
 		for k, item := range v {
-			out[k] = e.resolveNested(item, env)
+			r, err := e.resolveNested(item, env)
+			if err != nil {
+				return nil, err
+			}
+			out[k] = r
 		}
-		return out
+		return out, nil
 	case string:
-		if raw, ok := e.resolveSingleExpression(v, env); ok {
-			return raw
+		raw, ok, err := e.resolveSingleExpression(v, env)
+		if err != nil || ok {
+			return raw, err
 		}
 		return e.resolveComponentInput(v, env)
 	default:
-		return v
+		return v, nil
 	}
 }
 
 // resolveSingleExpression evaluates a value that is exactly one {{ expr }}
 // and returns its result with its type (a number stays a number, a list a
 // list), so with: params: ["{{ get('limit') }}"] passes 10, not "10".
-func (e *Engine) resolveSingleExpression(s string, env map[string]interface{}) (interface{}, bool) {
+func (e *Engine) resolveSingleExpression(s string, env map[string]interface{}) (interface{}, bool, error) {
 	t := strings.TrimSpace(s)
 	if e.evaluator == nil || !strings.HasPrefix(t, "{{") || !strings.HasSuffix(t, "}}") ||
 		strings.Count(t, "{{") != 1 {
-		return nil, false
+		return nil, false, nil
 	}
-	expr, err := expression.NewParser().Parse(t)
-	if err != nil {
-		return nil, false
+	expr, ok := parseExpression(t)
+	if !ok {
+		return nil, false, nil
 	}
 	val, evalErr := e.evaluator.Evaluate(expr, env)
 	if evalErr != nil {
-		return nil, false
+		return nil, false, evalErr
 	}
-	return val, true
+	return val, true, nil
 }
 
 // resolveComponentInput evaluates a with: value's {{ }} expressions, returning
-// the original string unchanged when it has no interpolation or fails to parse.
-func (e *Engine) resolveComponentInput(s string, env map[string]interface{}) string {
+// the original string unchanged when it has no interpolation or fails to
+// parse, and the error when an expression fails.
+func (e *Engine) resolveComponentInput(s string, env map[string]interface{}) (string, error) {
 	if e.evaluator == nil || !strings.Contains(s, "{{") {
-		return s
+		return s, nil
 	}
-	expr, err := expression.NewParser().Parse(s)
-	if err != nil {
-		return s
+	expr, ok := parseExpression(s)
+	if !ok {
+		return s, nil
 	}
 	val, evalErr := e.evaluator.Evaluate(expr, env)
 	if evalErr != nil {
-		return s
+		return "", evalErr
 	}
-	return fmt.Sprintf("%v", val)
+	return fmt.Sprintf("%v", val), nil
+}
+
+// parseExpression parses s, reporting false for a value that does not parse:
+// that value is text, not an expression.
+func parseExpression(s string) (*domain.Expression, bool) {
+	expr, err := expression.NewParser().Parse(s)
+	return expr, err == nil
 }
 
 // asStored is val as memory storage returns it (a JSON round trip: numbers
