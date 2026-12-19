@@ -175,7 +175,7 @@ Always available. `identity_get` returns the agent's configured name, email, and
 
 ## Data tools
 
-`calculator`, the SQLite tools, and the local embedding store are always on. The SQLite tools use `db_path`. If `db_path` is not set, they use `KDEPS_SQL_DB_PATH`. Wolfram, remote RAG, the rerankers and `jev_decide` register only when you set their key or URL. They are [declared HTTP tools](/reference/agent-loop/tools#declared-http-tools), and their tool asset fully defines them. Before `sql_query` text runs, kdeps removes its HTML escapes, as for [`bash_exec`](/reference/agent-loop/tool-reference#shell-execution).
+`calculator`, the SQLite tools, and the local embedding store need no key. A tool that `loop.tools` names and that is not on this computer yet is installed the first time `kdeps validate` or `kdeps run` reads the workflow, the way a component is. A name no tool has stops validation, with the nearest tool name. The SQLite tools use `db_path`. If `db_path` is not set, they use `KDEPS_SQL_DB_PATH`. Wolfram, remote RAG, the rerankers and `jev_decide` register only when you set their key or URL. They are [declared HTTP tools](/reference/agent-loop/tools#declared-http-tools), and their tool asset fully defines them. Before `sql_query` text runs, kdeps removes its HTML escapes, as for [`bash_exec`](/reference/agent-loop/tool-reference#shell-execution).
 
 Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 

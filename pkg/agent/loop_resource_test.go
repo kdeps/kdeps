@@ -20,7 +20,14 @@ package agent
 
 import (
 	"bytes"
+	"context"
+	"io"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -28,6 +35,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 )
@@ -53,6 +62,77 @@ func TestLoopResourceTools_UnknownToolListsTheBuiltins(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "unknown loop tool(s) nope")
 	assert.Contains(t, err.Error(), "read_file")
+}
+
+// serveToolAsset starts an asset index that holds only tools/<name>, copied
+// from the repository, and points an empty asset store at it.
+func serveToolAsset(t *testing.T, name string) {
+	t.Helper()
+	body, err := os.ReadFile(filepath.Join("..", "..", "assets", "tools", name+".yaml"))
+	require.NoError(t, err)
+	m := regexp.MustCompile(`(?m)^version: (\S+)$`).FindSubmatch(body)
+	require.NotNil(t, m)
+	version, id := string(m[1]), "tools/"+name
+	dir := t.TempDir()
+	p := filepath.Join(dir, filepath.FromSlash(assets.PublishedPath(id, version)))
+	require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o750))
+	require.NoError(t, os.WriteFile(p, body, 0o600))
+	require.NoError(t, assets.WriteIndex(dir, assets.Index{Items: map[string]assets.IndexItem{
+		id: {Latest: version, Versions: []assets.IndexVersion{{Version: version, SHA256: assets.Sum(body)}}},
+	}}))
+	srv := httptest.NewServer(http.FileServer(http.Dir(dir)))
+	t.Cleanup(srv.Close)
+	// Before the Setenv calls, so it runs after they are undone.
+	t.Cleanup(ReloadAssets)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("KDEPS_ASSETS_URL", srv.URL)
+	t.Setenv("KDEPS_ASSETS_DIR", t.TempDir())
+	t.Setenv(assets.SourceEnv, "")
+	assets.SetOnDemand(assetsetup.InstallComponentOnDemand(context.Background(), io.Discard))
+	t.Cleanup(func() { assets.SetOnDemand(nil) })
+	ReloadAssets()
+}
+
+func TestLoopResourceTools_InstallsANamedToolOnFirstUse(t *testing.T) {
+	serveToolAsset(t, "sql_query")
+	require.Nil(t, builtinToolRegistry(t.Context()).Get("sql_query"), "not installed yet")
+
+	reg, err := loopResourceTools(executorLLM.LoopRequest{Ctx: t.Context(), Tools: []string{"sql_query"}})
+	require.NoError(t, err)
+	assert.NotNil(t, reg.Get("sql_query"))
+}
+
+func TestCheckLoopTools_InstallsAtValidate(t *testing.T) {
+	serveToolAsset(t, "sql_query")
+	wf := &domain.Workflow{Resources: []*domain.Resource{{
+		ActionID: "answer",
+		Chat:     &domain.ChatConfig{Loop: &domain.ChatLoopConfig{Tools: []string{"sql_query"}}},
+	}}}
+	require.NoError(t, CheckLoopTools(t.Context(), wf))
+	assert.NotNil(t, builtinToolRegistry(t.Context()).Get("sql_query"))
+}
+
+func TestCheckLoopTools_TypoNamesTheResourceAndTheNearestTool(t *testing.T) {
+	var tried []string
+	assets.SetOnDemand(func(id string) bool { tried = append(tried, id); return false })
+	t.Cleanup(func() { assets.SetOnDemand(nil) })
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		{ActionID: "plain"},
+		{ActionID: "answer", Chat: &domain.ChatConfig{Loop: &domain.ChatLoopConfig{Tools: []string{"read_flie"}}}},
+	}}
+	err := CheckLoopTools(t.Context(), wf)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "resource answer: chat.loop.tools: unknown loop tool(s) read_flie")
+	assert.Contains(t, err.Error(), "did you mean read_file?")
+	assert.Equal(t, []string{"tools/read_flie"}, tried)
+}
+
+func TestCheckLoopTools_NoLoopToolsIsFine(t *testing.T) {
+	require.NoError(t, CheckLoopTools(t.Context(), nil))
+	wf := &domain.Workflow{Resources: []*domain.Resource{nil, {ActionID: "a"}}}
+	require.NoError(t, CheckLoopTools(t.Context(), wf))
 }
 
 func TestLoopSessionKey_ScopedByWorkflow(t *testing.T) {

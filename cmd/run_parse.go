@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/kdeps/kdeps/v3/pkg/agent"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
@@ -102,6 +103,10 @@ func ValidateWorkflow(workflow *domain.Workflow) error {
 	// Create workflow validator.
 	workflowValidator := validator.NewWorkflowValidator(schemaValidator)
 
-	// Validate.
-	return workflowValidator.Validate(workflow)
+	if err = workflowValidator.Validate(workflow); err != nil {
+		return err
+	}
+	// A chat loop's tools are installed on first use; a name no tool has
+	// stops here, not at the first request.
+	return agent.CheckLoopTools(processRoot(), workflow)
 }

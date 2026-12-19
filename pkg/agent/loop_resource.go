@@ -27,9 +27,11 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 	kdepstools "github.com/kdeps/kdeps/v3/pkg/tools"
 )
 
@@ -107,34 +109,99 @@ func loopSessionKey(wf *domain.Workflow, session string) string {
 // loopResourceTools builds the registry for one loop request: every built-in
 // tool, or only those req.Tools names. An unknown name is an error.
 func loopResourceTools(req executorLLM.LoopRequest) (*kdepstools.Registry, error) {
-	all := kdepstools.NewRegistry()
-	kdepstools.RegisterFFormatTools(all)
-	RegisterBuiltinTools(req.Ctx, all)
+	all := builtinToolRegistry(req.Ctx)
 	if len(req.Tools) == 0 {
 		return all, nil
 	}
+	all, err := installLoopTools(req.Ctx, all, req.Tools)
+	if err != nil {
+		return nil, err
+	}
 	reg := kdepstools.NewRegistry()
-	var unknown []string
 	for _, name := range req.Tools {
 		t := all.Get(name)
-		if t == nil {
-			unknown = append(unknown, name)
-			continue
-		}
 		// A tool the workflow names is offered up front, not behind load_tools.
 		t.OnDemand = false
 		reg.Register(t)
 	}
-	if len(unknown) > 0 {
-		names := make([]string, 0, len(all.List()))
-		for _, t := range all.List() {
-			names = append(names, t.Name)
-		}
-		sort.Strings(names)
-		return nil, fmt.Errorf("unknown loop tool(s) %s; built-in tools: %s",
-			strings.Join(unknown, ", "), strings.Join(names, ", "))
-	}
 	return reg, nil
+}
+
+// builtinToolRegistry is every built-in tool the installed assets declare.
+func builtinToolRegistry(ctx context.Context) *kdepstools.Registry {
+	all := kdepstools.NewRegistry()
+	kdepstools.RegisterFFormatTools(all)
+	RegisterBuiltinTools(ctx, all)
+	return all
+}
+
+// installLoopTools returns all once it holds every name. A tool asset that
+// is not on this computer yet (tools/sql_query) is installed on first use,
+// the way a component is, and the registry is built again. A name that is
+// still unknown is an error that lists the tools there are.
+func installLoopTools(ctx context.Context, all *kdepstools.Registry, names []string) (*kdepstools.Registry, error) {
+	unknown := unknownTools(all, names)
+	if len(unknown) == 0 {
+		return all, nil
+	}
+	installed := false
+	for _, name := range unknown {
+		if assets.InstallOnDemand(assets.ID(toolsSet, name)) {
+			installed = true
+		}
+	}
+	if installed {
+		all = builtinToolRegistry(ctx)
+		unknown = unknownTools(all, names)
+	}
+	if len(unknown) == 0 {
+		return all, nil
+	}
+	have := make([]string, 0, len(all.List()))
+	for _, t := range all.List() {
+		have = append(have, t.Name)
+	}
+	sort.Strings(have)
+	hint := ""
+	if near := suggest.Closest(unknown[0], have); near != "" {
+		hint = fmt.Sprintf(" (did you mean %s?)", near)
+	}
+	return nil, fmt.Errorf("unknown loop tool(s) %s%s; built-in tools: %s",
+		strings.Join(unknown, ", "), hint, strings.Join(have, ", "))
+}
+
+func unknownTools(reg *kdepstools.Registry, names []string) []string {
+	var unknown []string
+	for _, name := range names {
+		if reg.Get(name) == nil {
+			unknown = append(unknown, name)
+		}
+	}
+	return unknown
+}
+
+// CheckLoopTools installs the tools each chat loop of workflow names that
+// are not on this computer yet, and reports a name no tool has. kdeps
+// validate and run call it, so a typo or a tool that cannot be installed
+// stops the run before the first request, not at it.
+func CheckLoopTools(ctx context.Context, workflow *domain.Workflow) error {
+	if workflow == nil {
+		return nil
+	}
+	var all *kdepstools.Registry
+	for _, r := range workflow.Resources {
+		if r == nil || r.Chat == nil || r.Chat.Loop == nil || len(r.Chat.Loop.Tools) == 0 {
+			continue
+		}
+		if all == nil {
+			all = builtinToolRegistry(ctx)
+		}
+		var err error
+		if all, err = installLoopTools(ctx, all, r.Chat.Loop.Tools); err != nil {
+			return fmt.Errorf("resource %s: chat.loop.tools: %w", r.ActionID, err)
+		}
+	}
+	return nil
 }
 
 // loopPromptMode is a workflow loop chat's harness.promptMode. Unset is full,
