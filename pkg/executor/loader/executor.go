@@ -32,6 +32,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/spf13/afero"
 	"github.com/tmc/langchaingo/documentloaders"
@@ -209,6 +210,27 @@ func DetectTypeFromExtension(source string) string {
 }
 
 func loadDocuments(ctx context.Context, cfg *domain.LoaderConfig) ([]Document, error) {
+	docs, err := loadDocumentsOfType(ctx, cfg)
+	if err == nil {
+		nameSource(docs, cfg.Source)
+	}
+	return docs, err
+}
+
+// nameSource sets metadata.source on each document that has none, so an
+// answer built from a chunk can say which file or URL it came from.
+func nameSource(docs []Document, source string) {
+	for i := range docs {
+		if docs[i].Metadata == nil {
+			docs[i].Metadata = map[string]interface{}{}
+		}
+		if _, ok := docs[i].Metadata["source"]; !ok {
+			docs[i].Metadata["source"] = source
+		}
+	}
+}
+
+func loadDocumentsOfType(ctx context.Context, cfg *domain.LoaderConfig) ([]Document, error) {
 	loaderType := strings.ToLower(cfg.Type)
 	if loaderType == "" {
 		loaderType = DetectTypeFromExtension(cfg.Source)
@@ -238,7 +260,7 @@ func loadDocuments(ctx context.Context, cfg *domain.LoaderConfig) ([]Document, e
 	case "textutil":
 		return loadTextutil(ctx, cfg.Source)
 	case "directory":
-		return loadDirectory(cfg.Source)
+		return loadDirectory(ctx, cfg.Source)
 	case "notion":
 		return loadNotionDirectory(cfg.Source)
 	}
@@ -300,7 +322,7 @@ func loadPDF(ctx context.Context, source, password string) ([]Document, error) {
 	return fromSchemaDocuments(docs), nil
 }
 
-func loadDirectory(source string) ([]Document, error) {
+func loadDirectory(ctx context.Context, source string) ([]Document, error) {
 	var docs []Document
 	walkErr := filepath.WalkDir(source, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -315,24 +337,52 @@ func loadDirectory(source string) ([]Document, error) {
 		if sizeErr := checkFileSizeLimit(path); sizeErr != nil {
 			return nil //nolint:nilerr // skip oversized files; continue walk
 		}
-		data, rerr := afero.ReadFile(
-			AppFS,
-			path,
-		)
-		if rerr != nil {
-			return nil //nolint:nilerr // skip unreadable files; continue walk
-		}
 		rel, _ := filepath.Rel(source, path)
-		docs = append(docs, Document{
-			Content:  string(data),
-			Metadata: map[string]interface{}{"source": path, "filename": rel},
-		})
+		for _, doc := range loadDirectoryFile(ctx, path) {
+			doc.Metadata["source"] = path
+			doc.Metadata["filename"] = rel
+			docs = append(docs, doc)
+		}
 		return nil
 	})
 	if walkErr != nil {
 		return nil, fmt.Errorf("loader directory: walk %s: %w", source, walkErr)
 	}
 	return docs, nil
+}
+
+// extractsText reports whether a directory load reads a file of loader type
+// t with its own loader: such files are not text themselves.
+func extractsText(t string) bool {
+	switch t {
+	case "pdf", "docx", "epub", "rtf", "odt":
+		return true
+	}
+	return false
+}
+
+// loadDirectoryFile is the documents of one file of a directory load. A PDF
+// or office document is read by its own loader (a PDF gives one document a
+// page), any other file as text. A file that cannot be read, or holds bytes
+// that are not text (an image), gives none.
+func loadDirectoryFile(ctx context.Context, path string) []Document {
+	if t := DetectTypeFromExtension(path); extractsText(t) {
+		docs, err := loadDocumentsOfType(ctx, &domain.LoaderConfig{Type: t, Source: path})
+		if err != nil {
+			return nil
+		}
+		for i := range docs {
+			if docs[i].Metadata == nil {
+				docs[i].Metadata = map[string]interface{}{}
+			}
+		}
+		return docs
+	}
+	data, err := afero.ReadFile(AppFS, path)
+	if err != nil || !utf8.Valid(data) {
+		return nil
+	}
+	return []Document{{Content: string(data), Metadata: map[string]interface{}{}}}
 }
 
 // loadNotionDirectory loads all Notion-exported .md files from a directory.

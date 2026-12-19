@@ -84,7 +84,7 @@ func TestLoadDirectory_UnreadableFile(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chmod(sub, 0o750) })
 
 	// loadDirectory skips errors (returns nil from callback) so it still succeeds.
-	docs, err := loadDirectory(dir)
+	docs, err := loadDirectory(t.Context(), dir)
 	require.NoError(t, err)
 	// Only the readable file should be returned.
 	assert.Len(t, docs, 1)
@@ -189,7 +189,7 @@ func TestLoadDirectory_UnreadableFileInWalk(t *testing.T) {
 	require.NoError(t, os.Chmod(bad, 0o000))
 	t.Cleanup(func() { _ = os.Chmod(bad, 0o600) })
 
-	docs, err := loadDirectory(dir)
+	docs, err := loadDirectory(t.Context(), dir)
 	require.NoError(t, err)
 	assert.Len(t, docs, 1)
 	assert.Contains(t, docs[0].Content, "good content")

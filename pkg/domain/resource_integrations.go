@@ -28,6 +28,9 @@ type EmbeddingConfig struct {
 	Collection string `yaml:"collection,omitempty"`
 	DBPath     string `yaml:"dbPath,omitempty"`
 	Limit      int    `yaml:"limit,omitempty"`
+	// Source is the file or URL Text came from (index and upsert); search
+	// returns it next to each text, so an answer can name its document.
+	Source string `yaml:"source,omitempty"`
 
 	// Vector embedding fields (operation: vectorize or embed_query).
 	Model   string   `yaml:"model,omitempty"`   // e.g. "text-embedding-3-small"

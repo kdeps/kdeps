@@ -34,13 +34,14 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
 
-func (e *Executor) index(ctx context.Context, db *sql.DB, collection, text string) (interface{}, error) {
+func (e *Executor) index(ctx context.Context, db *sql.DB, collection, text, source string) (interface{}, error) {
 	kdeps_debug.Log("enter: index")
 	if text == "" {
 		return nil, errors.New("embedding: text is required for index operation")
 	}
 	if _, execErr := db.ExecContext(ctx,
-		`INSERT OR IGNORE INTO embeddings (collection, text) VALUES (?, ?)`, collection, text); execErr != nil {
+		`INSERT OR IGNORE INTO embeddings (collection, text, source) VALUES (?, ?, ?)`,
+		collection, text, source); execErr != nil {
 		return nil, fmt.Errorf("embedding: index failed: %w", execErr)
 	}
 	return buildEmbeddingResult(map[string]interface{}{
@@ -51,13 +52,14 @@ func (e *Executor) index(ctx context.Context, db *sql.DB, collection, text strin
 	}), nil
 }
 
-func (e *Executor) upsert(ctx context.Context, db *sql.DB, collection, text string) (interface{}, error) {
+func (e *Executor) upsert(ctx context.Context, db *sql.DB, collection, text, source string) (interface{}, error) {
 	kdeps_debug.Log("enter: upsert")
 	if text == "" {
 		return nil, errors.New("embedding: text is required for upsert operation")
 	}
 	if _, execErr := db.ExecContext(ctx,
-		`INSERT OR REPLACE INTO embeddings (collection, text) VALUES (?, ?)`, collection, text); execErr != nil {
+		`INSERT OR REPLACE INTO embeddings (collection, text, source) VALUES (?, ?, ?)`,
+		collection, text, source); execErr != nil {
 		return nil, fmt.Errorf("embedding: upsert failed: %w", execErr)
 	}
 	return buildEmbeddingResult(map[string]interface{}{
@@ -73,7 +75,7 @@ func (e *Executor) search(ctx context.Context, db *sql.DB, collection, query str
 	if query == "" {
 		return nil, errors.New("embedding: text (query) is required for search operation")
 	}
-	matches, scores, err := searchTexts(ctx, db, collection, query, limit)
+	matches, scores, sources, err := searchTexts(ctx, db, collection, query, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +84,8 @@ func (e *Executor) search(ctx context.Context, db *sql.DB, collection, query str
 		"collection":      collection,
 		embeddingQueryKey: query,
 		"results":         matches,
-		"scores":          scores, // scores[i] is how well results[i] matches, 0 to 1
+		"scores":          scores,  // scores[i] is how well results[i] matches, 0 to 1
+		"sources":         sources, // sources[i] is the file or URL results[i] came from ("" if none was given)
 		"count":           len(matches),
 	}), nil
 }
@@ -118,41 +121,44 @@ func (e *Executor) delete(ctx context.Context, db *sql.DB, collection, text stri
 // weight. A word's weight is its inverse document frequency in the
 // collection, so a word most texts hold ("how", "do") counts for little and
 // a question finds the text that holds its rare words.
-func searchTexts(ctx context.Context, db *sql.DB, collection, query string, limit int) ([]string, []float64, error) {
+func searchTexts(
+	ctx context.Context, db *sql.DB, collection, query string, limit int,
+) ([]string, []float64, []string, error) {
+	matches, scores, sources := []string{}, []float64{}, []string{}
 	tok, err := knowledge.SearchTokenizer()
 	if err != nil {
-		return nil, nil, fmt.Errorf("embedding: search rules: %w", err)
+		return nil, nil, nil, fmt.Errorf("embedding: search rules: %w", err)
 	}
 	want := kgtext.Set(tok.TokenizeToStrings(query))
 	if len(want) == 0 {
-		return []string{}, []float64{}, nil
+		return matches, scores, sources, nil
 	}
 	docs, df, err := readSearchDocs(ctx, db, collection, want, tok.TokenizeToStrings)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	hits := rankSearchHits(docs, df, want)
-	matches, scores := []string{}, []float64{}
-	for _, h := range hits {
+	for _, h := range rankSearchHits(docs, df, want) {
 		if limit > 0 && len(matches) == limit {
 			break
 		}
 		matches = append(matches, h.text)
 		scores = append(scores, math.Round(h.score*scoreScale)/scoreScale)
+		sources = append(sources, h.source)
 	}
-	return matches, scores, nil
+	return matches, scores, sources, nil
 }
 
 // searchDoc is one indexed text and the query words it holds.
 type searchDoc struct {
 	text    string
+	source  string
 	has     map[string]bool // the query words the text holds
 	overlap float64         // Jaccard of the query's and the text's words
 }
 
 // searchHit is a text that holds a query word, and its score.
 type searchHit struct {
-	text           string
+	text, source   string
 	score, overlap float64
 }
 
@@ -168,7 +174,8 @@ const (
 func readSearchDocs(
 	ctx context.Context, db *sql.DB, collection string, want map[string]bool, tokenize func(string) []string,
 ) ([]searchDoc, map[string]int, error) {
-	rows, err := db.QueryContext(ctx, `SELECT text FROM embeddings WHERE collection = ? ORDER BY rowid`, collection)
+	rows, err := db.QueryContext(ctx,
+		`SELECT text, source FROM embeddings WHERE collection = ? ORDER BY rowid`, collection)
 	if err != nil {
 		return nil, nil, fmt.Errorf("embedding: search failed: %w", err)
 	}
@@ -176,12 +183,12 @@ func readSearchDocs(
 	var docs []searchDoc
 	df := map[string]int{}
 	for rows.Next() {
-		var t string
-		if err = rows.Scan(&t); err != nil {
+		var t, src string
+		if err = rows.Scan(&t, &src); err != nil {
 			return nil, nil, fmt.Errorf("embedding: scan failed: %w", err)
 		}
 		have := kgtext.Set(tokenize(t))
-		d := searchDoc{text: t, has: map[string]bool{}, overlap: kgsearch.Jaccard(want, have)}
+		d := searchDoc{text: t, source: src, has: map[string]bool{}, overlap: kgsearch.Jaccard(want, have)}
 		for w := range want {
 			if have[w] {
 				d.has[w] = true
@@ -218,7 +225,7 @@ func rankSearchHits(docs []searchDoc, df map[string]int, want map[string]bool) [
 		for w := range d.has {
 			got += weight(w)
 		}
-		hits = append(hits, searchHit{text: d.text, score: got / total, overlap: d.overlap})
+		hits = append(hits, searchHit{text: d.text, source: d.source, score: got / total, overlap: d.overlap})
 	}
 	sort.SliceStable(hits, func(i, j int) bool {
 		if hits[i].score != hits[j].score {

@@ -19,9 +19,11 @@
 package loader
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -42,7 +44,7 @@ func TestLoadDirectory(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.txt"), []byte("file a"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "b.txt"), []byte("file b"), 0o600))
 
-	docs, err := loadDirectory(dir)
+	docs, err := loadDirectory(t.Context(), dir)
 	require.NoError(t, err)
 	assert.Len(t, docs, 2)
 }
@@ -54,7 +56,7 @@ func TestLoadDirectory_Recursive(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "root.txt"), []byte("root"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(subDir, "nested.txt"), []byte("nested"), 0o600))
 
-	docs, err := loadDirectory(dir)
+	docs, err := loadDirectory(t.Context(), dir)
 	require.NoError(t, err)
 	assert.Len(t, docs, 2)
 
@@ -183,7 +185,7 @@ func TestLoadDirectory_NotFound(t *testing.T) {
 	t.Parallel()
 	// WalkDir on a nonexistent root calls fn with the error; fn returns nil,
 	// so WalkDir returns nil — result is empty docs, no error.
-	docs, err := loadDirectory("/nonexistent/path/to/directory")
+	docs, err := loadDirectory(t.Context(), "/nonexistent/path/to/directory")
 	require.NoError(t, err)
 	assert.Empty(t, docs)
 }
@@ -264,4 +266,62 @@ func TestDetectTypeFromExtension(t *testing.T) {
 	for source, want := range cases {
 		assert.Equal(t, want, DetectTypeFromExtension(source), "source: %q", source)
 	}
+}
+
+// minimalPDF is a one-page PDF whose page shows text.
+func minimalPDF(text string) []byte {
+	stream := "BT /F1 12 Tf 50 700 Td (" + text + ") Tj ET"
+	objs := []string{
+		"<< /Type /Catalog /Pages 2 0 R >>",
+		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
+			"/Resources << /Font << /F1 5 0 R >> >> >>",
+		fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(stream), stream),
+		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+	}
+	var b strings.Builder
+	b.WriteString("%PDF-1.4\n")
+	offsets := make([]int, len(objs))
+	for i, o := range objs {
+		offsets[i] = b.Len()
+		fmt.Fprintf(&b, "%d 0 obj\n%s\nendobj\n", i+1, o)
+	}
+	xref := b.Len()
+	fmt.Fprintf(&b, "xref\n0 %d\n0000000000 65535 f \n", len(objs)+1)
+	for _, off := range offsets {
+		fmt.Fprintf(&b, "%010d 00000 n \n", off)
+	}
+	fmt.Fprintf(&b, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(objs)+1, xref)
+	return []byte(b.String())
+}
+
+func TestLoadDirectory_ReadsAPDFAsTextAndNamesEachFile(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "refunds.md"), []byte("Refunds take 5 days."), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "warranty.pdf"), minimalPDF("Two year warranty"), 0o600))
+	png := []byte{0x89, 'P', 'N', 'G', 0xff, 0xfe, 0x00}
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "logo.png"), png, 0o600))
+
+	docs, err := loadDirectory(t.Context(), dir)
+	require.NoError(t, err)
+	require.Len(t, docs, 2, "the image is not text: it gives no document")
+	byName := map[string]Document{}
+	for _, d := range docs {
+		byName[d.Metadata["filename"].(string)] = d
+		assert.Equal(t, filepath.Join(dir, d.Metadata["filename"].(string)), d.Metadata["source"])
+	}
+	assert.Equal(t, "Refunds take 5 days.", byName["refunds.md"].Content)
+	pdf := byName["warranty.pdf"]
+	assert.Contains(t, pdf.Content, "Two year warranty", "the PDF's text, not its bytes")
+	assert.NotContains(t, pdf.Content, "%PDF")
+	assert.Equal(t, 1, pdf.Metadata["page"])
+}
+
+func TestLoadDocuments_NamesTheSourceOfASingleFile(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "warranty.pdf")
+	require.NoError(t, os.WriteFile(p, minimalPDF("Two year warranty"), 0o600))
+	docs, err := loadDocuments(t.Context(), &domain.LoaderConfig{Source: p})
+	require.NoError(t, err)
+	require.NotEmpty(t, docs)
+	assert.Equal(t, p, docs[0].Metadata["source"])
 }

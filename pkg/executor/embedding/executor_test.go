@@ -19,6 +19,7 @@
 package embedding_test
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -625,4 +626,51 @@ func TestSearch_AQuestionFindsTheTextThatHoldsItsRareWords(t *testing.T) {
 
 	res = search("submarine")
 	assert.Equal(t, 0, res["count"], "a word no text holds finds nothing")
+}
+
+func TestSearch_ReturnsTheSourceOfEachText(t *testing.T) {
+	db := newTestDB(t)
+	e := embeddingexec.NewExecutor()
+	_, err := e.Execute(newEmbeddingCtx(t), &domain.EmbeddingConfig{
+		Operation: "upsert", Text: "Refunds take 5 days.", Source: "docs/refunds.md", DBPath: db,
+	})
+	require.NoError(t, err)
+	_, err = e.Execute(newEmbeddingCtx(t), &domain.EmbeddingConfig{
+		Operation: "index", Text: "Refunds need a receipt.", DBPath: db,
+	})
+	require.NoError(t, err)
+
+	out, err := e.Execute(newEmbeddingCtx(t), &domain.EmbeddingConfig{Operation: "search", Text: "refunds", DBPath: db})
+	require.NoError(t, err)
+	res := out.(map[string]interface{})
+	results, ok := res["results"].([]string)
+	require.True(t, ok)
+	sources, ok := res["sources"].([]string)
+	require.True(t, ok)
+	require.Len(t, sources, len(results))
+	got := map[string]string{}
+	for i, r := range results {
+		got[r] = sources[i]
+	}
+	assert.Equal(t, "docs/refunds.md", got["Refunds take 5 days."])
+	assert.Empty(t, got["Refunds need a receipt."], "no source given")
+}
+
+func TestEnsureSchema_AddsTheSourceColumnToAnOlderDatabase(t *testing.T) {
+	db := newTestDB(t)
+	old, err := sql.Open("sqlite3", db)
+	require.NoError(t, err)
+	_, err = old.Exec(`CREATE TABLE embeddings (id INTEGER PRIMARY KEY AUTOINCREMENT, collection TEXT NOT NULL,
+		text TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE(collection, text))`)
+	require.NoError(t, err)
+	_, err = old.Exec(`INSERT INTO embeddings (collection, text) VALUES ('default', 'Refunds take 5 days.')`)
+	require.NoError(t, err)
+	require.NoError(t, old.Close())
+
+	e := embeddingexec.NewExecutor()
+	out, err := e.Execute(newEmbeddingCtx(t), &domain.EmbeddingConfig{Operation: "search", Text: "refunds", DBPath: db})
+	require.NoError(t, err)
+	res := out.(map[string]interface{})
+	assert.Equal(t, []string{"Refunds take 5 days."}, res["results"])
+	assert.Equal(t, []string{""}, res["sources"])
 }

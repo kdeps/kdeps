@@ -102,6 +102,9 @@ func resolveInterpolatedConfig(
 	if resolved.BaseURL, err = evaluateStringOrLiteral(evaluator, execCtx, config.BaseURL); err != nil {
 		return nil, fmt.Errorf("failed to evaluate baseURL: %w", err)
 	}
+	if resolved.Source, err = evaluateStringOrLiteral(evaluator, execCtx, config.Source); err != nil {
+		return nil, fmt.Errorf("failed to evaluate source: %w", err)
+	}
 	if resolved.RerankQuery, err = evaluateStringOrLiteral(evaluator, execCtx, config.RerankQuery); err != nil {
 		return nil, fmt.Errorf("failed to evaluate rerankQuery: %w", err)
 	}
