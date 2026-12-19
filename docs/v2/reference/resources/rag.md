@@ -21,7 +21,7 @@ load_document (load + chunk)  ->  embedding or vector_store component (index)  -
 | | `component: embedding` | `component: vector_store` |
 | :--- | :--- | :--- |
 | Storage | Local SQLite file | External vector DB service |
-| Matching | Keyword (LIKE) | Vector similarity |
+| Matching | Keyword by stem, rare words count most | Vector similarity |
 | Setup | None | Run and configure the DB |
 | API key | Not needed | Needed for the embedding model |
 | Best for | On-prem, small corpora | Production scale, semantic ranking |

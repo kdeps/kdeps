@@ -81,6 +81,7 @@ component:
   "collection": "docs",
   "query": "compiled language",
   "results": ["Go is a statically typed, compiled programming language."],
+  "scores": [0.82],
   "count": 1,
   "json": "{\"collection\":\"docs\",...}"
 }
@@ -93,7 +94,8 @@ Read fields with `output('store').results`, `output('store').count`, and so on.
 | `operation` | string | The operation that was performed |
 | `collection` | string | The collection used |
 | `success` | bool | `true` on success |
-| `results` | []string | Matching texts (search only) |
+| `results` | []string | Matching texts, best first (search only) |
+| `scores` | []number | How well each text matches, 0 to 1; `scores[i]` belongs to `results[i]` (search only) |
 | `count` | integer | Number of results (search only) |
 | `affected` | integer | Rows deleted (delete only) |
 | `json` | string | Full result as a JSON string |
@@ -199,7 +201,7 @@ component:
 
 ---
 
-> **Note**: `index`, `search`, `upsert`, and `delete` use keyword matching (every query word, by stem), not vector similarity. Use `vectorize` and `embed_query` with a backend for vector embeddings.
+> **Note**: `index`, `search`, `upsert`, and `delete` use keyword matching by stem, not vector similarity. A text matches when it holds any word of the query. Rare words count most: a word most texts hold ("how", "do") counts for little, so a question such as "How long do refunds take?" finds the text about refunds. A word no text holds finds nothing. Use `vectorize` and `embed_query` with a backend for vector embeddings.
 
 ## See also
 

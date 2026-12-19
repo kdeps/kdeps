@@ -588,3 +588,41 @@ func TestSearch_MatchesEveryWordByStemBestFirst(t *testing.T) {
 		"every query word, by stem; the closer overlap first",
 	)
 }
+
+func TestSearch_AQuestionFindsTheTextThatHoldsItsRareWords(t *testing.T) {
+	db := newTestDB(t)
+	e := embeddingexec.NewExecutor()
+	for _, text := range []string{
+		"Refunds go back to the original card within 5 business days. How we handle returns.",
+		"We ship to Canada and the United States. How shipping works.",
+		"All hardware has a two year warranty. How to claim.",
+	} {
+		_, err := e.Execute(newEmbeddingCtx(t), &domain.EmbeddingConfig{Operation: "index", Text: text, DBPath: db})
+		require.NoError(t, err)
+	}
+	search := func(q string) map[string]interface{} {
+		out, err := e.Execute(newEmbeddingCtx(t), &domain.EmbeddingConfig{Operation: "search", Text: q, DBPath: db})
+		require.NoError(t, err)
+		return out.(map[string]interface{})
+	}
+
+	res := search("How long do refunds take?")
+	results, ok := res["results"].([]string)
+	require.True(t, ok)
+	require.NotEmpty(t, results, "a question finds a text without holding every word of it")
+	assert.Contains(t, results[0], "Refunds", "the rare word outranks the word every text holds")
+	scores, ok := res["scores"].([]float64)
+	require.True(t, ok)
+	require.Len(t, scores, len(results))
+	assert.Greater(t, scores[0], 0.0)
+	assert.LessOrEqual(t, scores[0], 1.0)
+
+	res = search("Do you ship to Mexico?")
+	results, ok = res["results"].([]string)
+	require.True(t, ok)
+	require.NotEmpty(t, results)
+	assert.Contains(t, results[0], "ship")
+
+	res = search("submarine")
+	assert.Equal(t, 0, res["count"], "a word no text holds finds nothing")
+}
