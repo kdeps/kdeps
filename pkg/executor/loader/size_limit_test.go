@@ -117,7 +117,7 @@ func TestLoadDirectory_OversizedFileSkippedNotFatal(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "small.txt"), []byte("ok"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "big.txt"), make([]byte, 1024), 0o600))
 
-	docs, err := loadDirectory(dir)
+	docs, err := loadDirectory(t.Context(), dir)
 	require.NoError(t, err, "an oversized file must be skipped, not fail the whole directory load")
 	require.Len(t, docs, 1, "only the small file should have been loaded")
 	assert.Equal(t, "ok", docs[0].Content)

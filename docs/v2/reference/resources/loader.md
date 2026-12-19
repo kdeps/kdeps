@@ -80,7 +80,7 @@ component:
 | `pdf` | PDF file, page text extracted |
 | `html` | A URL - fetches and extracts readable text |
 | `csv` | CSV file, one Document per row (or per `columns` filter) |
-| `directory` | Every file in a directory, one Document per file |
+| `directory` | Every file in a directory and its subfolders. A PDF gives one Document a page, and a `.docx`, `.epub`, `.rtf` or `.odt` file is read by its own loader (`pandoc`). Any other file gives one Document of its text. A file that is not text (an image) is skipped |
 
 ## Output
 
@@ -92,6 +92,8 @@ component:
   "count": 3
 }
 ```
+
+Every Document's `metadata.source` names the file or URL it came from; a `directory` load also sets `metadata.filename`, the path inside the directory. Pass it to the `embedding` component's `source` input, and a search returns it next to each text.
 
 `documents` is directly usable as the `documents:` input to the [`vector_store` component](/workflow/resources/vector-store)'s `add_documents` operation - each `content`/`metadata` pair maps onto a `VectorStoreDocument`. The component returns the tool's body as a string, so read it with `fromJSON`.
 

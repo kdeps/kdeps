@@ -130,7 +130,7 @@ func TestSearch_ScanError(t *testing.T) {
 
 	// Return a row with zero columns; scanning into a string target causes
 	// database/sql to produce "expected 1 destination arguments, not 0".
-	mock.ExpectQuery(`SELECT text FROM embeddings WHERE collection = \? ORDER BY rowid`).
+	mock.ExpectQuery(`SELECT text, source FROM embeddings WHERE collection = \? ORDER BY rowid`).
 		WithArgs("default").
 		WillReturnRows(sqlmock.NewRows([]string{}).AddRow())
 

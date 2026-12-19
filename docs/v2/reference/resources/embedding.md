@@ -50,6 +50,7 @@ component:
 |-------|------|----------|---------|-------------|
 | `operation` | string | yes | - | `index`, `search`, `upsert`, `delete`, `vectorize`, `embed_query`, or `rerank` |
 | `text` | string | see below | - | Text to index, search for, upsert, or delete. Required for `index`, `search`, and `upsert`; empty deletes the whole collection on `delete` |
+| `source` | string | no | - | File or URL the text came from, for `index` and `upsert` (a loaded Document's `metadata.source`). `search` returns it in `sources` |
 | `collection` | string | no | `"default"` | Namespace inside the SQLite database |
 | `dbPath` | string | no | kdeps embedding default | SQLite database file path |
 | `limit` | number | no | kdeps embedding default | Max results for `search` |
@@ -82,6 +83,7 @@ component:
   "query": "compiled language",
   "results": ["Go is a statically typed, compiled programming language."],
   "scores": [0.82],
+  "sources": ["docs/languages.md"],
   "count": 1,
   "json": "{\"collection\":\"docs\",...}"
 }
@@ -95,6 +97,7 @@ Read fields with `output('store').results`, `output('store').count`, and so on.
 | `collection` | string | The collection used |
 | `success` | bool | `true` on success |
 | `results` | []string | Matching texts, best first (search only) |
+| `sources` | []string | The file or URL each text came from; `sources[i]` belongs to `results[i]`, `""` when none was given (search only) |
 | `scores` | []number | How well each text matches, 0 to 1; `scores[i]` belongs to `results[i]` (search only) |
 | `count` | integer | Number of results (search only) |
 | `affected` | integer | Rows deleted (delete only) |

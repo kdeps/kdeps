@@ -13,6 +13,9 @@ interface:
     - name: text
       type: string
       description: Text to index, search for, upsert or delete
+    - name: source
+      type: string
+      description: File or URL the text came from (index, upsert); search returns it in sources
     - name: collection
       type: string
       description: Collection (namespace) inside the local embedding database
@@ -60,6 +63,7 @@ resources:
       data:
         operation: "{{ get('embedding.operation') }}"
         text: "{{ get('embedding.text') }}"
+        source: "{{ get('embedding.source') }}"
         collection: "{{ get('embedding.collection') }}"
         dbPath: "{{ get('embedding.dbPath') }}"
         limit: "{{ get('embedding.limit') }}"

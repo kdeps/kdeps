@@ -141,9 +141,9 @@ func (e *Executor) Execute(
 
 	switch strings.ToLower(config.Operation) {
 	case "index":
-		return e.index(ctx, db, resolved.collection, config.Text)
+		return e.index(ctx, db, resolved.collection, config.Text, config.Source)
 	case "upsert":
-		return e.upsert(ctx, db, resolved.collection, config.Text)
+		return e.upsert(ctx, db, resolved.collection, config.Text, config.Source)
 	case "search":
 		return e.search(ctx, db, resolved.collection, config.Text, resolved.limit)
 	case "delete":
@@ -165,5 +165,32 @@ func (e *Executor) ensureSchema(ctx context.Context, db *sql.DB) error {
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 		UNIQUE(collection, text)
 	)`)
+	if err != nil {
+		return err
+	}
+	return addSourceColumn(ctx, db)
+}
+
+// addSourceColumn adds the source column (the file or URL a text came from)
+// to a database made before it existed.
+func addSourceColumn(ctx context.Context, db *sql.DB) error {
+	rows, err := db.QueryContext(ctx, `SELECT name FROM pragma_table_info('embeddings')`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		if err = rows.Scan(&name); err != nil {
+			return err
+		}
+		if name == "source" {
+			return nil
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	_, err = db.ExecContext(ctx, `ALTER TABLE embeddings ADD COLUMN source TEXT NOT NULL DEFAULT ''`)
 	return err
 }

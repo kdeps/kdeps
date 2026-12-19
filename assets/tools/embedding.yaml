@@ -1,5 +1,5 @@
-version: 1.0.0
-description: 'Run one embedding operation: index, search, upsert or delete in the local SQLite embedding database, vectorize or embed_query through an embedding backend, or rerank documents with Cohere. Call it through the embedding component. Requires: operation. Optional: text, collection, dbPath, limit, inputs, model, backend, baseURL, rerankQuery, rerankDocuments, rerankTopN.'
+version: 1.1.0
+description: 'Run one embedding operation: index, search, upsert or delete in the local SQLite embedding database, vectorize or embed_query through an embedding backend, or rerank documents with Cohere. Call it through the embedding component. Requires: operation. Optional: text, source, collection, dbPath, limit, inputs, model, backend, baseURL, rerankQuery, rerankDocuments, rerankTopN.'
 parameters:
   backend:
     type: string
@@ -35,6 +35,9 @@ parameters:
   rerankTopN:
     type: number
     description: Number of top reranked results to return; 0 returns all.
+  source:
+    type: string
+    description: File or URL the text came from (index, upsert). search returns it in sources, next to each text.
   text:
     type: string
     description: Text to index, search for, upsert or delete.

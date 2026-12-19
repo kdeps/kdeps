@@ -466,6 +466,7 @@ func RunEmbedding(ctx context.Context, exec *execEmbedding.Executor, op string, 
 	config := &domain.EmbeddingConfig{
 		Operation:       op,
 		Text:            text,
+		Source:          stringArg(args, argSource),
 		Collection:      stringArg(args, argCollection),
 		DBPath:          stringArg(args, argEmbedDBPath),
 		Model:           stringArg(args, argModel),
