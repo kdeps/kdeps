@@ -64,9 +64,30 @@ Execute SQL query.
 {
   "success": true,
   "data": {
-    "results": "[{\"id\": 1, \"name\": \"ann\", \"status\": \"active\"}]"
+    "results": [{"id": 1, "name": "ann", "status": "active"}],
+    "count": 1
   }
 }
+```
+
+## Let a model answer questions about the database
+
+This template runs one fixed query. To let a model answer questions in its
+own words from the same `main` connection, add a chat step with the
+`sql_read` tool. It runs only statements that read, in a transaction that is
+always rolled back, so the model cannot change the data:
+
+```yaml
+# resources/ask.yaml
+actionId: ask
+name: Ask the database
+validations:
+  routes: [/api/ask]       # add the route under deploy.apiServer.routes
+chat:
+  context:
+    prompt: "{% raw %}{{ get('question') }}{% endraw %}"
+  loop:
+    tools: [sql_read]      # reads sql_connections.main; cannot change data
 ```
 
 ## License
