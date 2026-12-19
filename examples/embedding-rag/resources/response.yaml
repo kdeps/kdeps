@@ -5,5 +5,9 @@ flow:
 apiResponse:
   success: true
   response:
-    results: "{{ output('searchDocs').results }}"
-    count: "{{ output('searchDocs').count }}"
+    # Only one of indexDoc and searchDocs runs for a request (their routes:
+    # skip the other), so read each with ?. : a step that did not run is empty.
+    indexed: "{{ output('indexDoc')?.success }}"
+    results: "{{ output('searchDocs')?.results }}"
+    scores: "{{ output('searchDocs')?.scores }}"
+    count: "{{ output('searchDocs')?.count }}"

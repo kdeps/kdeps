@@ -121,15 +121,19 @@ flow:
 apiResponse:
   success: true
   response:
-    results: "{{ output('searchDocs').results }}"
-    count: "{{ output('searchDocs').count }}"
+    indexed: "{{ output('indexDoc')?.success }}"
+    results: "{{ output('searchDocs')?.results }}"
+    scores: "{{ output('searchDocs')?.scores }}"
+    count: "{{ output('searchDocs')?.count }}"
 ```
 
 </div>
 
 Only one of `indexDoc` / `searchDocs` runs for each request. The `routes`
-validation of the other resource skips it. `output('searchDocs')` is empty on
-an `/index` call. This is correct.
+validation of the other resource skips it, and the output of a step that did
+not run is empty. `?.` reads a field of a step that may not run: on an
+`/index` call `results` is `null` and `indexed` is `true`. Without `?.`,
+`output('searchDocs').results` fails the `/index` call with a 500.
 
 ## Step 6: validate and run
 
@@ -168,13 +172,20 @@ Response:
 {
   "success": true,
   "data": {
-    "count": 1,
+    "indexed": null,
+    "count": 2,
     "results": [
-      { "text": "Go is a statically typed, compiled language designed at Google.", "score": 0.82 }
-    ]
+      "Go is a statically typed, compiled language designed at Google.",
+      "Rust is a systems language focused on memory safety without a garbage collector."
+    ],
+    "scores": [1, 0.21]
   }
 }
 ```
+
+A text matches when it holds any word of the query; rare words count most, so
+the text that holds both "compiled" and "language" comes first. A question
+works too: `{"query": "Which language is compiled?"}`.
 
 ## Next steps
 

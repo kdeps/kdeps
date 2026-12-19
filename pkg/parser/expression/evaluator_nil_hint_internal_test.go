@@ -43,3 +43,11 @@ func TestExplainNilFetch(t *testing.T) {
 	assert.Empty(t, explainNilFetch(errors.New("division by zero"), "get('llmm').x", env))
 	assert.Empty(t, explainNilFetch(nilErr, "x.y", env))
 }
+
+func TestExplainNilFetch_OutputOfAStepThatDidNotRun(t *testing.T) {
+	env := map[string]any{"output": func(string) any { return nil }}
+	nilErr := errors.New("cannot fetch results from <nil> (1:22)")
+	got := explainNilFetch(nilErr, "output('searchDocs').results", env)
+	assert.Contains(t, got, `output("searchDocs") is empty: step searchDocs did not run for this request`)
+	assert.Contains(t, got, `output("searchDocs")?.field`)
+}
