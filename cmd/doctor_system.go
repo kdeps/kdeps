@@ -175,7 +175,7 @@ func ramCheck(spec doctorSystemSpec, p doctorProbe) config.HealthCheck {
 	case total < spec.RAM.MinTotalMB<<20:
 		c.Status = config.HealthWarn
 		c.Message = fmt.Sprintf("%s total, a local language model wants %d MB or more", gb(total), spec.RAM.MinTotalMB)
-		c.Fix = "kdeps model pybot"
+		c.Fix = "stick with pybot (the default) or a smaller model: kdeps model"
 	default:
 		c.Status, c.Message = config.HealthPass, gb(total)+" total"
 	}

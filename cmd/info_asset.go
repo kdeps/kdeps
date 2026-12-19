@@ -162,7 +162,7 @@ func writeAssetFlow(b *strings.Builder, info assets.SetInfo, label string) {
 func writeSetItems(b *strings.Builder, set string) {
 	items, err := assets.Items(set, assets.Root())
 	if err != nil || len(items) == 0 {
-		fmt.Fprintf(b, "\nNo items installed - `kdeps install %s`\n", set)
+		fmt.Fprintf(b, "\nNo items installed yet. Run `kdeps install %s` to load the catalog.\n", set)
 		return
 	}
 	b.WriteString("\n## Items\n\n")
