@@ -23,6 +23,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
+	"sort"
 
 	kgsearch "github.com/kdeps/kartographer/search"
 	kgtext "github.com/kdeps/kartographer/text"
@@ -71,7 +73,7 @@ func (e *Executor) search(ctx context.Context, db *sql.DB, collection, query str
 	if query == "" {
 		return nil, errors.New("embedding: text (query) is required for search operation")
 	}
-	matches, err := searchTexts(ctx, db, collection, query, limit)
+	matches, scores, err := searchTexts(ctx, db, collection, query, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -80,6 +82,7 @@ func (e *Executor) search(ctx context.Context, db *sql.DB, collection, query str
 		"collection":      collection,
 		embeddingQueryKey: query,
 		"results":         matches,
+		"scores":          scores, // scores[i] is how well results[i] matches, 0 to 1
 		"count":           len(matches),
 	}), nil
 }
@@ -107,54 +110,121 @@ func (e *Executor) delete(ctx context.Context, db *sql.DB, collection, text stri
 	}), nil
 }
 
-// searchTexts is the collection's texts that hold every word of query, best
-// match first (kartographer's search.Rank over search.Jaccard word overlap),
-// at most limit of them. Words are split by search.yaml's tokenizer, so word
-// forms meet by stem the way the local search index matches them.
-func searchTexts(ctx context.Context, db *sql.DB, collection, query string, limit int) ([]string, error) {
+// searchTexts is the collection's texts that hold any word of query, best
+// match first, at most limit of them, with each text's score (0 to 1).
+// Words are split by search.yaml's tokenizer, so word forms meet by stem the
+// way the local search index matches them. A text scores the sum of the
+// weights of the query words it holds over the sum of every query word's
+// weight. A word's weight is its inverse document frequency in the
+// collection, so a word most texts hold ("how", "do") counts for little and
+// a question finds the text that holds its rare words.
+func searchTexts(ctx context.Context, db *sql.DB, collection, query string, limit int) ([]string, []float64, error) {
 	tok, err := knowledge.SearchTokenizer()
 	if err != nil {
-		return nil, fmt.Errorf("embedding: search rules: %w", err)
+		return nil, nil, fmt.Errorf("embedding: search rules: %w", err)
 	}
 	want := kgtext.Set(tok.TokenizeToStrings(query))
-	rows, err := db.QueryContext(ctx, `SELECT text FROM embeddings WHERE collection = ? ORDER BY rowid`, collection)
+	if len(want) == 0 {
+		return []string{}, []float64{}, nil
+	}
+	docs, df, err := readSearchDocs(ctx, db, collection, want, tok.TokenizeToStrings)
 	if err != nil {
-		return nil, fmt.Errorf("embedding: search failed: %w", err)
+		return nil, nil, err
 	}
-	defer rows.Close()
-	var hits []kgsearch.SearchResult
-	for rows.Next() {
-		var t string
-		if err = rows.Scan(&t); err != nil {
-			return nil, fmt.Errorf("embedding: scan failed: %w", err)
-		}
-		have := kgtext.Set(tok.TokenizeToStrings(t))
-		if len(want) == 0 || !containsAll(have, want) {
-			continue
-		}
-		hits = append(hits, kgsearch.SearchResult{
-			Document: &kgsearch.Document{Path: t}, Score: kgsearch.Jaccard(want, have), MatchCount: len(want),
-		})
-	}
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("embedding: rows iteration failed: %w", err)
-	}
-	kgsearch.Rank(hits)
-	matches := []string{}
+	hits := rankSearchHits(docs, df, want)
+	matches, scores := []string{}, []float64{}
 	for _, h := range hits {
 		if limit > 0 && len(matches) == limit {
 			break
 		}
-		matches = append(matches, h.Document.Path)
+		matches = append(matches, h.text)
+		scores = append(scores, math.Round(h.score*scoreScale)/scoreScale)
 	}
-	return matches, nil
+	return matches, scores, nil
 }
 
-func containsAll(have, want map[string]bool) bool {
-	for w := range want {
-		if !have[w] {
-			return false
-		}
+// searchDoc is one indexed text and the query words it holds.
+type searchDoc struct {
+	text    string
+	has     map[string]bool // the query words the text holds
+	overlap float64         // Jaccard of the query's and the text's words
+}
+
+// searchHit is a text that holds a query word, and its score.
+type searchHit struct {
+	text           string
+	score, overlap float64
+}
+
+const (
+	// scoreScale rounds a score to two decimals.
+	scoreScale = 100
+	// idfSmoothing keeps a word every text holds above zero weight.
+	idfSmoothing = 0.5
+)
+
+// readSearchDocs reads the collection's texts, and how many of them hold
+// each query word.
+func readSearchDocs(
+	ctx context.Context, db *sql.DB, collection string, want map[string]bool, tokenize func(string) []string,
+) ([]searchDoc, map[string]int, error) {
+	rows, err := db.QueryContext(ctx, `SELECT text FROM embeddings WHERE collection = ? ORDER BY rowid`, collection)
+	if err != nil {
+		return nil, nil, fmt.Errorf("embedding: search failed: %w", err)
 	}
-	return true
+	defer rows.Close()
+	var docs []searchDoc
+	df := map[string]int{}
+	for rows.Next() {
+		var t string
+		if err = rows.Scan(&t); err != nil {
+			return nil, nil, fmt.Errorf("embedding: scan failed: %w", err)
+		}
+		have := kgtext.Set(tokenize(t))
+		d := searchDoc{text: t, has: map[string]bool{}, overlap: kgsearch.Jaccard(want, have)}
+		for w := range want {
+			if have[w] {
+				d.has[w] = true
+				df[w]++
+			}
+		}
+		docs = append(docs, d)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, nil, fmt.Errorf("embedding: rows iteration failed: %w", err)
+	}
+	return docs, df, nil
+}
+
+// rankSearchHits scores the texts that hold a query word, best first: one
+// rare word outranks two common ones, and between equal scores the text
+// closest to the query (fewest other words) comes first.
+func rankSearchHits(docs []searchDoc, df map[string]int, want map[string]bool) []searchHit {
+	n := float64(len(docs))
+	weight := func(w string) float64 {
+		k := float64(df[w])
+		return math.Log(1 + (n-k+idfSmoothing)/(k+idfSmoothing))
+	}
+	var total float64
+	for w := range want {
+		total += weight(w)
+	}
+	var hits []searchHit
+	for _, d := range docs {
+		if len(d.has) == 0 {
+			continue
+		}
+		var got float64
+		for w := range d.has {
+			got += weight(w)
+		}
+		hits = append(hits, searchHit{text: d.text, score: got / total, overlap: d.overlap})
+	}
+	sort.SliceStable(hits, func(i, j int) bool {
+		if hits[i].score != hits[j].score {
+			return hits[i].score > hits[j].score
+		}
+		return hits[i].overlap > hits[j].overlap
+	})
+	return hits
 }

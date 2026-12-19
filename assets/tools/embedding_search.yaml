@@ -1,5 +1,5 @@
-version: 1.1.0
-description: 'Search for documents semantically similar to a query in the local embedding database. Returns ranked results with similarity scores. Requires: query (natural language search query), collection (name of the document collection). Optional: limit (max results, default 5).'
+version: 1.2.0
+description: 'Search the texts indexed in the local embedding database by keyword. A text matches when it holds any word of the query (by stem); rare words count most. Returns the texts best first, each with a score from 0 to 1. Put the words the answer would contain in the query ("refund days"), not only the question. Requires: query, collection (name of the document collection). Optional: limit (max results, default 5).'
 parameters:
   collection:
     type: string
@@ -11,5 +11,5 @@ parameters:
     default: 5
   query:
     type: string
-    description: Natural language search query
+    description: Words to look for; a question works, its rare words count most
     required: true
