@@ -1,0 +1,45 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: sql_read
+  description: Run one read-only SQL statement against a named connection through the kdeps API
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: connectionName
+      type: string
+      description: Name under sql_connections in ~/.kdeps/config.yaml. Empty uses the only one set
+    - name: query
+      type: string
+      required: true
+      description: One statement that reads (SELECT, WITH, VALUES, SHOW, EXPLAIN, DESCRIBE)
+    - name: params
+      type: array
+      description: Placeholder values, in order
+    - name: format
+      type: string
+      description: "Rows shape: table (default), json or csv"
+    - name: maxRows
+      type: integer
+      description: Rows returned at most
+    - name: timeout
+      type: string
+      description: Statement timeout as a Go duration or seconds
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Read
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/sql_read/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 60s
+      data:
+        connectionName: "{{ get('sql_read.connectionName') }}"
+        query: "{{ get('sql_read.query') }}"
+        params: "{{ get('sql_read.params') }}"
+        format: "{{ get('sql_read.format') }}"
+        maxRows: "{{ get('sql_read.maxRows') }}"
+        timeout: "{{ get('sql_read.timeout') }}"
