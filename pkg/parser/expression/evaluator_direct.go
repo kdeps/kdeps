@@ -213,12 +213,12 @@ func isEmptyString(n ast.Node) bool {
 	return ok && s.Value == ""
 }
 
-// reGetCall matches get('name') with a literal name.
-var reGetCall = regexp.MustCompile(`get\(\s*['"]([^'"]+)['"]\s*\)`)
+// reGetCall matches get('name') or output('name') with a literal name.
+var reGetCall = regexp.MustCompile(`\b(get|output)\(\s*['"]([^'"]+)['"]\s*\)`)
 
 // explainNilFetch says, for an error that read a field of nil ("cannot fetch
-// message from <nil>"), what each get('name') of the expression returned: no
-// value, or a map and its keys. Other errors get "".
+// message from <nil>"), what each get('name') or output('name') of the
+// expression returned: no value, or a map and its keys. Other errors get "".
 func explainNilFetch(err error, exprStr string, env map[string]any) string {
 	if !strings.Contains(err.Error(), "from <nil>") {
 		return ""
@@ -226,11 +226,11 @@ func explainNilFetch(err error, exprStr string, env map[string]any) string {
 	var notes []string
 	seen := map[string]bool{}
 	for _, m := range reGetCall.FindAllStringSubmatch(exprStr, -1) {
-		name := m[1]
-		if seen[name] {
+		fn, name := m[1], m[2]
+		if seen[m[0]] {
 			continue
 		}
-		seen[name] = true
+		seen[m[0]] = true
 		program, compileErr := expr.Compile(m[0], expr.Env(env))
 		if compileErr != nil {
 			continue
@@ -239,13 +239,18 @@ func explainNilFetch(err error, exprStr string, env map[string]any) string {
 		switch {
 		case runErr != nil:
 			continue
+		case v == nil && fn == "output":
+			notes = append(notes, fmt.Sprintf(
+				"output(%q) is empty: step %s did not run for this request (its routes, methods or skip "+
+					"did not match). To read a field of a step that may not run, write output(%q)?.field",
+				name, name, name))
 		case v == nil:
 			notes = append(notes, fmt.Sprintf(
 				"get(%q) is empty: no step with that actionId has run and the request has no field %s",
 				name, name))
 		default:
 			if keys := mapKeys(v); len(keys) > 0 {
-				notes = append(notes, fmt.Sprintf("get(%q) has the keys %s", name, strings.Join(keys, ", ")))
+				notes = append(notes, fmt.Sprintf("%s(%q) has the keys %s", fn, name, strings.Join(keys, ", ")))
 			}
 		}
 	}
