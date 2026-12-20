@@ -79,7 +79,7 @@ func TestDoctorSystemChecks_EachFailurePrintsOneFix(t *testing.T) {
 		{"low disk", "Disk", config.HealthWarn,
 			func(p *doctorProbe) { p.freeDisk = func(string) uint64 { return 100 << 20 } }, "du -sh "},
 		{"low RAM", "RAM", config.HealthWarn,
-			func(p *doctorProbe) { p.totalRAM = func() uint64 { return 2 << 30 } }, "kdeps model pybot"},
+			func(p *doctorProbe) { p.totalRAM = func() uint64 { return 2 << 30 } }, "stick with pybot"},
 		{"busy port", "Port", config.HealthWarn,
 			func(p *doctorProbe) { p.portFree = func(int) bool { return false } }, "kdeps run --port 16396"},
 		{"no python", "PyBot", config.HealthFail,
@@ -196,7 +196,7 @@ func TestDoctorFixCommandsResolve(t *testing.T) {
 		require.NotEqual(t, root, sub, "%q names no command", fix)
 		require.NoError(t, sub.ParseFlags(rest), fix)
 	}
-	assert.GreaterOrEqual(t, kdepsFixes, 4)
+	assert.GreaterOrEqual(t, kdepsFixes, 3)
 }
 
 func TestWithDoctorHint(t *testing.T) {
