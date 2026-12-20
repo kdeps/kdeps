@@ -202,7 +202,6 @@ func printCreated(w io.Writer, dir, kind, templateName string, setup []templateS
 		fmt.Fprintln(w, "  Low RAM or disk? Use a cloud model: kdeps model <id> --backend <provider>")
 	}
 
-
 	if kind == kindWorkflow {
 		fmt.Fprintln(w, notices.Text("new.next.add"))
 	}
