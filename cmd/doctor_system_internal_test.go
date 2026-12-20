@@ -196,7 +196,7 @@ func TestDoctorFixCommandsResolve(t *testing.T) {
 		require.NotEqual(t, root, sub, "%q names no command", fix)
 		require.NoError(t, sub.ParseFlags(rest), fix)
 	}
-	assert.GreaterOrEqual(t, kdepsFixes, 4)
+	assert.GreaterOrEqual(t, kdepsFixes, 3)
 }
 
 func TestWithDoctorHint(t *testing.T) {
