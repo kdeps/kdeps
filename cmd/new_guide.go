@@ -157,7 +157,7 @@ func generateComponent(dir, name string) error {
 // printCreated prints what kdeps new made and the two ways to build on it.
 // setup are the variables the template needs before its first run: they
 // print between "cd" and the run line, in the user's shell.
-func printCreated(w io.Writer, dir, kind string, setup []templateSetup) {
+func printCreated(w io.Writer, dir, kind, templateName string, setup []templateSetup) {
 	fmt.Fprintln(w, "Created", dir+"/")
 	switch kind {
 	case kindAgency:
@@ -196,6 +196,12 @@ func printCreated(w io.Writer, dir, kind string, setup []templateSetup) {
 	fmt.Fprintf(w, "  %s\n", skillInstallCmd)
 	fmt.Fprintln(w, "  then ask it, for example: \"add a resource that summarizes the request\"")
 	fmt.Fprintf(w, "Or by hand: %s/%s has the rules.\n", dir, agentGuideFile)
+	if templateName == "assistant" {
+		fmt.Fprintln(w)
+		fmt.Fprintln(w, "Default model is ministral3 (3.2 GB llamafile, calls tools).")
+		fmt.Fprintln(w, "  Low RAM or disk? Use a cloud model: kdeps model <id> --backend <provider>")
+	}
+
 	if kind == kindWorkflow {
 		fmt.Fprintln(w, notices.Text("new.next.add"))
 	}

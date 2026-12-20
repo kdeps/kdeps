@@ -342,7 +342,7 @@ gp_real_pybot() {
     ready=$(grep -n "Server ready!" "$GP_DIR/pybot.log" | head -1 | cut -d: -f1)
     if [ -n "$start" ] && [ -n "$ready" ] && [ "$start" -lt "$ready" ] &&
         grep -q "pybot is running" "$GP_DIR/pybot.log" &&
-        grep -qF "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2" "$GP_DIR/pybot.log"; then
+        grep -qF "PyBot is a rule-based chatbot. For a language model, run: kdeps model ministral3" "$GP_DIR/pybot.log"; then
         t_ready=$(($(gp_now) - t0))
         test_passed "golden path - PyBot starts before Server ready (${t_ready}s)"
     else
@@ -646,7 +646,7 @@ gp_model_switch() {
     fi
     cd my-agent || return 0
     out=$("$KDEPS_BIN" model </dev/null 2>&1)
-    if grep -qF "resources/llm.yaml: pybot" <<<"$out" && grep -qF "kdeps model llama3.2" <<<"$out"; then
+    if grep -qF "resources/llm.yaml: pybot" <<<"$out" && grep -qF "kdeps model ministral3" <<<"$out"; then
         test_passed "golden path - kdeps model shows pybot and the choices"
     else
         test_failed "golden path - kdeps model shows pybot and the choices" "$out"
@@ -682,9 +682,9 @@ gp_model_switch() {
         grep -qx "Next: kdeps validate, then kdeps run --dev" <<<"$out" &&
         grep -q "^    name: llama3.2$" resources/llm.yaml && grep -qF "# PyBot: a rule-based chatbot" resources/llm.yaml &&
         KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" validate workflow.yaml </dev/null >/dev/null 2>&1; then
-        test_passed "golden path - kdeps model llama3.2 switches the chat step"
+        test_passed "golden path - kdeps model ministral3 switches the chat step"
     else
-        test_failed "golden path - kdeps model llama3.2 switches the chat step" "$out $(grep -n "name:" resources/llm.yaml)"
+        test_failed "golden path - kdeps model ministral3 switches the chat step" "$out $(grep -n "name:" resources/llm.yaml)"
     fi
     out=$(env -u ANTHROPIC_API_KEY "$KDEPS_BIN" model claude-sonnet-4-6 </dev/null 2>&1)
     # validate fails on purpose here: capture its output, then search it.
