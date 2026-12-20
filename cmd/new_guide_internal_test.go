@@ -115,7 +115,7 @@ func TestPrintCreated_Kinds(t *testing.T) {
 		kindComponent: "kdeps validate d",
 	} {
 		var buf bytes.Buffer
-		printCreated(&buf, "d", kind, nil)
+		printCreated(&buf, "d", kind, "", nil)
 		out := buf.String()
 		assert.Contains(t, out, want, kind)
 		assert.Contains(t, out, skillInstallCmd, kind)
@@ -146,7 +146,7 @@ func TestRunNewWithFlags_Component(t *testing.T) {
 }
 
 func TestFinishNew_GuideWriteError(t *testing.T) {
-	err := finishNew(filepath.Join(t.TempDir(), "missing"), kindWorkflow, "x", nil)
+	err := finishNew(filepath.Join(t.TempDir(), "missing"), kindWorkflow, "x", "", nil)
 	require.ErrorContains(t, err, "failed to write AGENTS.md")
 }
 
@@ -155,7 +155,7 @@ func TestFinishNew_GuideWriteError(t *testing.T) {
 func TestPrintCreated_TemplateSetup(t *testing.T) {
 	t.Setenv("SHELL", "/bin/bash")
 	var buf bytes.Buffer
-	printCreated(&buf, "d", kindWorkflow, []templateSetup{
+	printCreated(&buf, "d", kindWorkflow, "", []templateSetup{
 		{Env: "KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", Value: "postgres://x", Note: "the database"},
 	})
 	out := buf.String()

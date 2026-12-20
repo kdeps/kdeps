@@ -138,7 +138,7 @@ func RunNewWithFlags(cmd *cobra.Command, args []string, flags *NewFlags) error {
 		if err := generateComponent(outputDir, agentName); err != nil {
 			return err
 		}
-		return finishNew(outputDir, kindComponent, agentName, nil)
+		return finishNew(outputDir, kindComponent, agentName, componentTemplate, nil)
 	}
 
 	generator, err := templatesNewGeneratorFunc()
@@ -157,15 +157,15 @@ func RunNewWithFlags(cmd *cobra.Command, args []string, flags *NewFlags) error {
 		return fmt.Errorf("failed to generate project: %w", projectErr)
 	}
 
-	return finishNew(outputDir, projectKind(outputDir), agentName, templateSetupFor(templateName))
+	return finishNew(outputDir, projectKind(outputDir), agentName, templateName, templateSetupFor(templateName))
 }
 
 // finishNew writes the coding-agent guide and prints the next steps.
-func finishNew(outputDir, kind, name string, setup []templateSetup) error {
+func finishNew(outputDir, kind, name, templateName string, setup []templateSetup) error {
 	if err := writeAgentGuide(outputDir, kind, name); err != nil {
 		return fmt.Errorf("failed to write %s: %w", agentGuideFile, err)
 	}
-	printCreated(os.Stdout, outputDir, kind, setup)
+	printCreated(os.Stdout, outputDir, kind, templateName, setup)
 	return nil
 }
 
