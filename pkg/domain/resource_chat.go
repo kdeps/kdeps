@@ -336,6 +336,9 @@ type ChatConfig struct {
 	// names go in the system prompt and the model reads one in full with the
 	// load_skill tool, as in agent mode.
 	Skills []string `yaml:"skills,omitempty"`
+	// Repo lists GitHub refs (user/repo, FQDN, or URL, optional @ref) that
+	// supply skills or context for this chat. Fetched and cached on first use.
+	Repo []string `yaml:"repo,omitempty"`
 }
 
 // Judge is one reviewer of a chat answer: a workflow chat's judges: entry, or

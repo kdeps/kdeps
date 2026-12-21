@@ -19,6 +19,7 @@
 package executor
 
 import (
+	"strings"
 	"errors"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -82,7 +83,23 @@ func (e *Engine) setupExecutionContext(
 		ctx.Resources[resource.ActionID] = resource
 	}
 	e.propagateFileInput(ctx, workflow, reqCtx)
+	e.propagatePrefixedInputs(ctx, workflow)
 	ctx.AgentMemoryStore = e.agentMemoryStore
+}
+
+// propagatePrefixedInputs records github: and skill: input sources on the context.
+func (e *Engine) propagatePrefixedInputs(ctx *ExecutionContext, workflow *domain.Workflow) {
+	if workflow == nil || workflow.Settings.Input == nil {
+		return
+	}
+	for _, s := range workflow.Settings.Input.Sources {
+		if strings.HasPrefix(s, domain.InputSourceGitHub+":") {
+			ctx.InputGitHubRefs = append(ctx.InputGitHubRefs, strings.TrimPrefix(s, domain.InputSourceGitHub+":"))
+		}
+		if strings.HasPrefix(s, domain.InputSourceSkill+":") {
+			ctx.InputSkillNames = append(ctx.InputSkillNames, strings.TrimPrefix(s, domain.InputSourceSkill+":"))
+		}
+	}
 }
 
 // propagateFileInput copies file content and path from the request body into context fields.

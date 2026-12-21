@@ -22,13 +22,13 @@ import "strings"
 
 // WorkflowInputSources returns supported input.sources values.
 func WorkflowInputSources() []string {
-	return []string{InputSourceAPI, InputSourceFile, InputSourceInteractive}
+	return []string{InputSourceAPI, InputSourceFile, InputSourceInteractive, InputSourceGitHub, InputSourceSkill}
 }
 
 // IsValidWorkflowInputSource reports whether source is a supported input.sources value.
 func IsValidWorkflowInputSource(source string) bool {
 	for _, allowed := range WorkflowInputSources() {
-		if source == allowed {
+		if source == allowed || strings.HasPrefix(source, allowed+":") {
 			return true
 		}
 	}
