@@ -164,7 +164,7 @@ func TestDescribeModel_DownloadedAndGGUF(t *testing.T) {
 	require.NoError(t, os.WriteFile(p, []byte("weights"), 0o600))
 	choice, err := describeModel("llama3.2", "")
 	require.NoError(t, err)
-	assert.Contains(t, choice.about, ", already downloaded")
+	assert.Contains(t, choice.about, "downloads it on the first run", "tiny file is smaller than the registry size")
 
 	choice, err = describeModel("qwen4", "")
 	require.NoError(t, err)
