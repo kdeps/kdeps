@@ -19,6 +19,7 @@
 package domain
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -33,17 +34,25 @@ type GitHubRef struct {
 }
 
 // ParseGitHubRef accepts:
-//   user/repo
-//   user/repo/path/to/item
-//   user/repo@v1.2.0
-//   github.com/user/repo
-//   github.com/user/repo/path@main
-//   https://github.com/user/repo
-//   https://github.com/user/repo/tree/v1.2.0/path
+//
+//	user/repo
+//	user/repo/path/to/item
+//	user/repo@v1.2.0
+//	github.com/user/repo
+//	github.com/user/repo/path@main
+//	https://github.com/user/repo
+//	https://github.com/user/repo/tree/v1.2.0/path
+const (
+	minOwnerRepoParts = 2
+	treeOrBlobIndex   = 2
+	refIndex          = 3
+	subpathStart      = 4
+)
+
 func ParseGitHubRef(raw string) (GitHubRef, error) {
 	s := strings.TrimSpace(raw)
 	if s == "" {
-		return GitHubRef{}, fmt.Errorf("empty GitHub ref")
+		return GitHubRef{}, errors.New("empty GitHub ref")
 	}
 	if strings.HasPrefix(s, "https://") || strings.HasPrefix(s, "http://") {
 		return parseGitHubURL(s)
@@ -55,7 +64,7 @@ func ParseGitHubRef(raw string) (GitHubRef, error) {
 		s = s[:i]
 	}
 	parts := strings.Split(s, "/")
-	if len(parts) < 2 || parts[0] == "" || parts[1] == "" {
+	if len(parts) < minOwnerRepoParts || parts[0] == "" || parts[1] == "" {
 		return GitHubRef{}, fmt.Errorf("invalid GitHub ref %q: expected user/repo", raw)
 	}
 	return GitHubRef{
@@ -75,18 +84,18 @@ func parseGitHubURL(raw string) (GitHubRef, error) {
 		return GitHubRef{}, fmt.Errorf("not a github.com URL: %s", raw)
 	}
 	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
-	if len(parts) < 2 {
+	if len(parts) < minOwnerRepoParts {
 		return GitHubRef{}, fmt.Errorf("invalid GitHub URL %q: expected /user/repo", raw)
 	}
 	ref := ""
 	sub := ""
-	if len(parts) >= 4 && (parts[2] == "tree" || parts[2] == "blob") {
-		ref = parts[3]
-		if len(parts) > 4 {
-			sub = strings.Join(parts[4:], "/")
+	if len(parts) >= subpathStart && (parts[treeOrBlobIndex] == "tree" || parts[treeOrBlobIndex] == "blob") {
+		ref = parts[refIndex]
+		if len(parts) > subpathStart {
+			sub = strings.Join(parts[subpathStart:], "/")
 		}
-	} else if len(parts) > 2 {
-		sub = strings.Join(parts[2:], "/")
+	} else if len(parts) > minOwnerRepoParts {
+		sub = strings.Join(parts[minOwnerRepoParts:], "/")
 	}
 	return GitHubRef{Owner: parts[0], Repo: parts[1], Subpath: sub, Ref: ref}, nil
 }

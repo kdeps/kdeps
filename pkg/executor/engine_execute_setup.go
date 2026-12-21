@@ -19,8 +19,8 @@
 package executor
 
 import (
-	"strings"
 	"errors"
+	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
