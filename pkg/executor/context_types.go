@@ -88,6 +88,8 @@ type ExecutionContext struct {
 	InputGitHubRefs []string
 	// InputSkillNames are the skill: sources declared on the workflow.
 	InputSkillNames []string
+	// InputSkillBodies are the loaded bodies of skill: input sources.
+	InputSkillBodies map[string]string
 
 	// AgentPaths maps agent name (metadata.name) → workflow file path.
 	// Populated when running in an agency context so that the `agent` resource

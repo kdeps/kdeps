@@ -97,7 +97,18 @@ func (e *Engine) propagatePrefixedInputs(ctx *ExecutionContext, workflow *domain
 			ctx.InputGitHubRefs = append(ctx.InputGitHubRefs, strings.TrimPrefix(s, domain.InputSourceGitHub+":"))
 		}
 		if strings.HasPrefix(s, domain.InputSourceSkill+":") {
-			ctx.InputSkillNames = append(ctx.InputSkillNames, strings.TrimPrefix(s, domain.InputSourceSkill+":"))
+			name := strings.TrimPrefix(s, domain.InputSourceSkill+":")
+			ctx.InputSkillNames = append(ctx.InputSkillNames, name)
+		}
+	}
+	if e.loadSkillBody != nil {
+		for _, name := range ctx.InputSkillNames {
+			if body := e.loadSkillBody(name); body != "" {
+				if ctx.InputSkillBodies == nil {
+					ctx.InputSkillBodies = map[string]string{}
+				}
+				ctx.InputSkillBodies[name] = body
+			}
 		}
 	}
 }

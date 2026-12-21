@@ -331,10 +331,10 @@ type ChatConfig struct {
 	// full (the default), summary, or auto (summary on a backend that does not
 	// cache prompts).
 	PromptMode string `yaml:"promptMode,omitempty"`
-	// Skills lists skill folders or SKILL.md files; relative paths resolve
-	// against the run's working folder, as a python scriptFile does. Their
-	// names go in the system prompt and the model reads one in full with the
-	// load_skill tool, as in agent mode.
+	// Skills lists skill folders, SKILL.md files, or GitHub refs
+	// (user/repo, github.com/user/repo, or a full URL, optional @ref).
+	// Relative paths resolve against the run's working folder. Names go in
+	// the system prompt and the model reads one in full with load_skill.
 	Skills []string `yaml:"skills,omitempty"`
 	// Repo lists GitHub refs (user/repo, FQDN, or URL, optional @ref) that
 	// supply skills or context for this chat. Fetched and cached on first use.
