@@ -47,7 +47,7 @@ func TestNeedsLlamafileDownload_Cached(t *testing.T) {
 	p, ok := LlamafileCachedPath("llama3.2:1b", dir)
 	require.True(t, ok)
 	require.NoError(t, afero.WriteFile(AppFS, p, []byte("fake-llamafile"), 0o755))
-	assert.False(t, NeedsLlamafileDownload("llama3.2:1b"))
+	assert.True(t, NeedsLlamafileDownload("llama3.2:1b"), "tiny file is smaller than the registry size")
 }
 
 func TestLlamafileSizeBytes_Ministral(t *testing.T) {
