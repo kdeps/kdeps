@@ -12,11 +12,46 @@ func TestParseGitHubRef(t *testing.T) {
 		in   string
 		want GitHubRef
 	}{
-		{"user/repo", GitHubRef{Owner: "user", Repo: "repo"}},
-		{"user/repo@v1.2.0", GitHubRef{Owner: "user", Repo: "repo", Ref: "v1.2.0"}},
-		{"user/repo/skills/code-review@main", GitHubRef{Owner: "user", Repo: "repo", Subpath: "skills/code-review", Ref: "main"}},
-		{"github.com/user/repo", GitHubRef{Owner: "user", Repo: "repo"}},
-		{"https://github.com/user/repo/tree/v1.0.0/path", GitHubRef{Owner: "user", Repo: "repo", Subpath: "path", Ref: "v1.0.0"}},
+		{
+			in: "user/repo",
+			want: GitHubRef{
+				Owner: "user",
+				Repo:  "repo",
+			},
+		},
+		{
+			in: "user/repo@v1.2.0",
+			want: GitHubRef{
+				Owner: "user",
+				Repo:  "repo",
+				Ref:   "v1.2.0",
+			},
+		},
+		{
+			in: "user/repo/skills/code-review@main",
+			want: GitHubRef{
+				Owner:   "user",
+				Repo:    "repo",
+				Subpath: "skills/code-review",
+				Ref:     "main",
+			},
+		},
+		{
+			in: "github.com/user/repo",
+			want: GitHubRef{
+				Owner: "user",
+				Repo:  "repo",
+			},
+		},
+		{
+			in: "https://github.com/user/repo/tree/v1.0.0/path",
+			want: GitHubRef{
+				Owner:   "user",
+				Repo:    "repo",
+				Subpath: "path",
+				Ref:     "v1.0.0",
+			},
+		},
 	}
 	for _, c := range cases {
 		got, err := ParseGitHubRef(c.in)
