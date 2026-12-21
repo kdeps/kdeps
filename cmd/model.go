@@ -221,6 +221,10 @@ func switchModel(w io.Writer, dir, name, backend string, plan bool) error {
 		}
 		fmt.Fprintf(w, "  %s: %s -> %s\n", relPath(dir, f.path), old, name)
 	}
+	if hasToolLoop(files) && !modelCallsTools(name) {
+		fmt.Fprintln(w, notices.Text("model.no_tools", "model", name))
+	}
+
 	if choice.envVar != "" && os.Getenv(choice.envVar) == "" {
 		fmt.Fprintln(w, notices.Text("model.key_next", "env", choice.envVar))
 	}
@@ -386,4 +390,25 @@ func insertLine(lines []string, at int, line string) []string {
 	copy(lines[at+1:], lines[at:])
 	lines[at] = line
 	return lines
+}
+
+// hasToolLoop reports whether any chat file has a loop: block (tool-using agent).
+func hasToolLoop(files []chatFile) bool {
+	for _, f := range files {
+		if strings.Contains(string(f.raw), "loop:") {
+			return true
+		}
+	}
+	return false
+}
+
+// modelCallsTools reports whether the named model is known to call tools.
+// pybot and 1B llamafiles do not; ministral3 and larger do.
+func modelCallsTools(name string) bool {
+	switch name {
+	case pybotModel, "llama3.2", "llama3.2:1b", "qwen2.5", "tinyllama1.1":
+		return false
+	default:
+		return true
+	}
 }
