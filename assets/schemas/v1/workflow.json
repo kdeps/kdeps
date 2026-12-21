@@ -111,7 +111,9 @@
                 "enum": [
                   "api",
                   "file",
-                  "interactive"
+                  "interactive",
+                  "github",
+                  "skill"
                 ]
               }
             },
