@@ -206,7 +206,7 @@ func NeedsLlamafileDownload(model string) bool {
 		if statErr != nil || info.IsDir() {
 			return true
 		}
-		return isPartialDownload(AppFS, p)
+		return isPartialDownload(AppFS, p) || fileTooSmall(p, model)
 	}
 	// Bare filename in models dir.
 	cached := filepath.Join(dir, model)
@@ -216,7 +216,7 @@ func NeedsLlamafileDownload(model string) bool {
 		_, known := ResolveLlamafileAlias(model)
 		return known || IsRemoteModel(model)
 	}
-	return isPartialDownload(AppFS, cached)
+	return isPartialDownload(AppFS, cached) || fileTooSmall(cached, model)
 }
 
 // LlamafileSizeBytes returns the registry size for alias, or 0 if unknown.
@@ -227,4 +227,19 @@ func LlamafileSizeBytes(model string) int64 {
 		}
 	}
 	return 0
+}
+
+// fileTooSmall reports whether the cached file is smaller than the registry
+// size. A truncated download (no .aria2 sidecar) is treated as incomplete so
+// the next run re-downloads instead of trying to start a broken model.
+func fileTooSmall(path, model string) bool {
+	expected := LlamafileSizeBytes(model)
+	if expected <= 0 {
+		return false
+	}
+	info, err := AppFS.Stat(path)
+	if err != nil || info.IsDir() {
+		return false
+	}
+	return info.Size() < expected
 }
