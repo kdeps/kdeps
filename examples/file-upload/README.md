@@ -45,16 +45,13 @@ curl -X POST http://localhost:16395/api/v1/upload \
   "success": true,
   "data": {
     "message": "File processed successfully",
-    "file_count": "2",
-    "files": ["file1.txt", "file2.pdf"],
+    "file_count": 2,
+    "files": ["/tmp/kdeps-uploads/d0602b9354bd02a9_file1.txt", "/tmp/kdeps-uploads/144976ad67cb4076_file2.pdf"],
     "file_types": ["text/plain", "application/pdf"],
-    "file_info": [
-      {
-        "filename": "...",
-        "path": "/tmp/kdeps-uploads/...",
-        "type": "text/plain"
-      }
-    ]
+    "first_file": {
+      "path": "/tmp/kdeps-uploads/d0602b9354bd02a9_file1.txt",
+      "type": "text/plain"
+    }
   }
 }
 ```
@@ -88,7 +85,5 @@ Files uploaded with field name `file` or `file[]` are automatically available vi
 
 ### File Field Names
 
-- `file` - Single file
-- `file[]` - Multiple files
-- `files` - Alternative name for multiple files
-- Any field name - Automatically detected
+Any field name works, with one or more files in each field. `file`, `file[]` and
+`files` come first in `info('files')`, and `get('file')` is the first file.

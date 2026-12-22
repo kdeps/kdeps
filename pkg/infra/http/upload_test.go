@@ -419,3 +419,28 @@ func TestUploadHandler_HandleUpload_StoreError(t *testing.T) {
 	assert.Nil(t, files)
 	assert.Contains(t, err.Error(), "failed to store file")
 }
+
+// Every file of the request is kept: more than one in the field file, and
+// files of other fields next to it.
+func TestUploadHandler_HandleUpload_KeepsEveryFile(t *testing.T) {
+	store, err := http.NewTemporaryFileStore(t.TempDir())
+	require.NoError(t, err)
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	for _, f := range [][2]string{{"mask", "m.txt"}, {"file", "b.txt"}, {"file", "a.txt"}, {"cover", "c.txt"}} {
+		part, partErr := writer.CreateFormFile(f[0], f[1])
+		require.NoError(t, partErr)
+		_, _ = part.Write([]byte(f[1]))
+	}
+	require.NoError(t, writer.Close())
+	req := httptest.NewRequest(stdhttp.MethodPost, "/upload", body)
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+
+	files, err := http.NewUploadHandler(store, 1024).HandleUpload(req)
+	require.NoError(t, err)
+	var got []string
+	for _, f := range files {
+		got = append(got, f.FieldName+"="+f.Filename)
+	}
+	assert.Equal(t, []string{"file=b.txt", "file=a.txt", "cover=c.txt", "mask=m.txt"}, got)
+}
