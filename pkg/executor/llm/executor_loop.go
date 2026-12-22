@@ -20,8 +20,11 @@ package llm
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"sync"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -45,6 +48,11 @@ type LoopRequest struct {
 	// opt-in). PromptMode is harness.promptMode.
 	Judges     bool
 	PromptMode string
+	// Chat is what the chat's YAML sets for every model call of the loop:
+	// sampling, provider fields, few-shot examples, files and earlier
+	// messages (see loopChat). System is its own system prompt.
+	Chat   *domain.ChatConfig
+	System string
 	// Thinking is the chat's thinking setting, after its default.
 	Thinking *domain.ThinkingConfig
 	// Approve asks a person about one tool call in ask mode (the chat
@@ -111,13 +119,19 @@ func (e *Executor) executeLoop(
 		}
 	}
 	applyThinkingDefault(resolved, model)
+	chat, system, err := e.loopChat(evaluator, ctx, resolved)
+	if err != nil {
+		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
+	}
 	reply, err := run(LoopRequest{
 		Ctx:       ctx.Ctx,
 		Workflow:  ctx.Workflow,
 		Model:     model,
 		Backend:   backend,
 		BaseURL:   baseURL,
-		Prompt:    prompt,
+		Prompt:    applyTemplate(prompt, resolved.PromptVars, resolved.GoTemplate),
+		Chat:      chat,
+		System:    system,
 		Tools:     resolved.Loop.Tools,
 		MaxRounds: resolved.Loop.MaxRounds,
 		Session:   session,
@@ -130,11 +144,98 @@ func (e *Executor) executeLoop(
 	if err != nil {
 		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
 	}
+	if resolved.OutputParser != "" {
+		if parsed, parseErr := applyOutputParser(resolved.OutputParser, reply); parseErr == nil {
+			reply = parsed
+		}
+	}
 	response := map[string]any{jsonFieldMessage: map[string]any{
 		"role": "assistant", jsonFieldContent: reply,
 	}}
 	result, err := e.formatExecuteResult(response, resolved, e.resolveMaxOutputBytes(), nil)
 	return result, chatRun{cfg: resolved, prompt: prompt}, err
+}
+
+// loopChat splits a loop chat's YAML into what goes on every model call of
+// the loop and its system prompt. The system prompt holds the system items of
+// context.scenario and the answer format; the format is asked for in words,
+// because a JSON response mode would also apply to the tool rounds. Other
+// scenario items and context.messages become the messages before the prompt.
+func (e *Executor) loopChat(
+	evaluator *expression.Evaluator,
+	ctx *executor.ExecutionContext,
+	resolved *domain.ChatConfig,
+) (*domain.ChatConfig, string, error) {
+	history, err := e.buildHistoryMessages(evaluator, ctx, resolved.Messages)
+	if err != nil {
+		return nil, "", err
+	}
+	system, turns, err := e.buildScenarioMessages(evaluator, ctx, resolved.Scenario)
+	if err != nil {
+		return nil, "", err
+	}
+	var parts []string
+	for _, m := range system {
+		text, _ := m[jsonFieldContent].(string)
+		parts = append(parts, applyTemplate(text, resolved.PromptVars, resolved.GoTemplate))
+	}
+	format, err := loopAnswerFormat(resolved)
+	if err != nil {
+		return nil, "", err
+	}
+	parts = append(parts, format, outputParserFormatInstructions(resolved.OutputParser))
+	parts = slices.DeleteFunc(parts, func(p string) bool { return p == "" })
+
+	chat := *resolved
+	// The loop sets these itself.
+	chat.Scenario, chat.Tools, chat.ComponentTools = nil, nil, nil
+	chat.ToolChoice, chat.ChunkSize, chat.Loop = "", 0, nil
+	// Applied above.
+	chat.PromptVars, chat.GoTemplate, chat.OutputParser = nil, false, ""
+	chat.JSONResponse, chat.JSONResponseKeys, chat.JSONSchema = false, nil, nil
+
+	chat.Messages = ""
+	if msgs := slices.Concat(turns, history); len(msgs) > 0 {
+		data, marshalErr := json.Marshal(msgs)
+		if marshalErr != nil {
+			return nil, "", fmt.Errorf("chat messages: %w", marshalErr)
+		}
+		chat.Messages = string(data)
+	}
+	chat.Skills = skillPaths(ctx, resolved.Skills)
+	chat.Files = nil
+	for _, file := range resolved.Files {
+		path, fileErr := e.evaluateStringOrLiteral(evaluator, ctx, file)
+		if fileErr != nil {
+			return nil, "", fmt.Errorf("failed to evaluate file path %s: %w", file, fileErr)
+		}
+		// A data URI keeps the type of an upload whose path has no extension.
+		image, _, fileErr := e.loadImageAsBase64(path, ctx)
+		if fileErr != nil {
+			return nil, "", fmt.Errorf("failed to load image %s: %w", path, fileErr)
+		}
+		chat.Files = append(chat.Files, image)
+	}
+	return &chat, strings.Join(parts, "\n\n"), nil
+}
+
+// loopAnswerFormat tells the model the JSON shape of harness.output.
+func loopAnswerFormat(config *domain.ChatConfig) (string, error) {
+	if !config.JSONResponse && len(config.JSONSchema) == 0 {
+		return "", nil
+	}
+	text := "Give your final answer as one JSON object, with no other text."
+	if len(config.JSONResponseKeys) > 0 {
+		text += " Include `" + strings.Join(config.JSONResponseKeys, "`, `") + "` in its keys."
+	}
+	if len(config.JSONSchema) > 0 {
+		schema, err := json.Marshal(config.JSONSchema)
+		if err != nil {
+			return "", fmt.Errorf("output schema: %w", err)
+		}
+		text += " It must match this JSON schema: " + string(schema)
+	}
+	return text, nil
 }
 
 // loopApprover asks a person about the agent loop's tool calls in ask mode,

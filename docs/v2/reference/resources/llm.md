@@ -527,6 +527,9 @@ request -> chat (loop) -> tool rounds -> reply -> next resource
                  +-- session -----+   stored under the workflow name + session id
 ```
 
+- The loop uses the rest of the chat too: the system prompt in `context.scenario`, `context.messages`, `context.files`, `skills`, the settings under `model`, and `harness.output`. kdeps adds the system prompt to its own instructions for the loop. On each request, `context.messages` goes before the stored conversation of `session`, so set one or the other for history.
+- `model.timeout` limits each model call, not the full turn.
+- The loop does not use `tools.list`, `tools.components`, `tools.choice`, `tools.maxRounds` or `rag.chunk`. `kdeps validate` warns about them. Use `loop.tools` and `loop.maxRounds`.
 - The output has the plain chat shape: the reply is at `get('id').message.content`. Judges under `guardrails` review it as usual.
 - How many tool rounds a turn takes depends on the task. A one-step task ends after that action. A larger task keeps going. Each round adds what happened to the context, and the task at hand stays in front of that context. After 8 tool rounds, the loop waits for a done signal before the next resource runs. The model ends with a line that is exactly `OK: everything is done`, or a line that is only `OK`. kdeps then marks the job and every task finished. A reply without that signal gets `nudge-done-signal` (twice) and then one tool-free request. If the signal is still missing, the reply says the job is not finished.
 - File tools stay inside the workspace: the working directory of `kdeps run`, or `KDEPS_WORKSPACE_ROOT`. A path outside it fails, since a workflow has no terminal to approve it.

@@ -59,8 +59,13 @@ name: Ask
 chat:
   model:
     name: llama3.2:1b
+    temperature: 0.7
   context:
     prompt: "{{ get('q') }}"
+    messages: "{{ get('history') }}"
+    scenario:
+      - role: system
+        prompt: "LOOPE2E-SYSTEM You are a pirate."
   loop:
     tools: [read_file]
     maxRounds: 4
@@ -100,7 +105,7 @@ else
     test_failed "Workflow chat loop - the loop calls read_file and the reply reaches the next resource" "resp=$RESP"
 fi
 
-curl -s --max-time 60 -H "Content-Type: application/json" -d '{"q": "LOOPE2E-SECOND", "s": "one"}' \
+curl -s --max-time 60 -H "Content-Type: application/json" -d '{"q": "LOOPE2E-SECOND", "s": "one", "history": [{"role": "user", "content": "LOOPE2E-HISTORY"}]}' \
     "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" > /dev/null 2>&1
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
@@ -122,4 +127,23 @@ then
     test_passed "Workflow chat loop - the same session id continues the conversation"
 else
     test_failed "Workflow chat loop - the same session id continues the conversation" "no request carried the first turn"
+fi
+
+# The chat's own system prompt, messages and temperature reach the model.
+if python3 - "$E2E_MOCK_LLM_LOG" <<'PY'
+import json, sys
+for line in open(sys.argv[1], encoding="utf-8"):
+    try:
+        req = json.loads(line)
+    except ValueError:
+        continue
+    body = json.dumps(req.get("messages", []))
+    if all(t in body for t in ("LOOPE2E-SECOND", "LOOPE2E-SYSTEM", "LOOPE2E-HISTORY")) and req.get("temperature") == 0.7:
+        sys.exit(0)
+sys.exit(1)
+PY
+then
+    test_passed "Workflow chat loop - system prompt, messages and temperature reach the model"
+else
+    test_failed "Workflow chat loop - system prompt, messages and temperature reach the model" "no request carried them"
 fi

@@ -164,6 +164,9 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// 6. items entries written as an expression without {{ }}.
 	wa.Issues = append(wa.Issues, detectBareItemExpressions(workflow)...)
 
+	// 7. chat keys that a chat with loop: does not use.
+	wa.Issues = append(wa.Issues, detectLoopIgnoredKeys(workflow)...)
+
 	wa.Issues = withFiles(workflow, wa.Issues)
 	return wa
 }

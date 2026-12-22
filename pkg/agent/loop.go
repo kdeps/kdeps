@@ -88,6 +88,10 @@ type Config struct {
 	BaseURL string
 	// SystemPrompt is injected as the first system message in every conversation.
 	SystemPrompt string
+	// Chat is what a workflow chat sets for every model call of the main loop
+	// (sampling, provider fields, few-shot examples, files, and messages that
+	// go before the session's). Nil outside a workflow chat.
+	Chat *domain.ChatConfig
 	// Role is the chat role field (default: RoleUser).
 	Role string
 	// MaxTurns caps conversation history retained in the session (0 = unlimited).
@@ -1126,7 +1130,7 @@ func (l *Loop) streamChatWithRetry(
 		buf.Reset() // discard partial output from a failed attempt
 		recordModelRequest(chatCfg, attempt)
 		started := time.Now()
-		content, toolCalls, err := l.streamer.StreamChat(callCtx, chatCfg, buf)
+		content, toolCalls, err := l.streamOnce(callCtx, chatCfg, buf)
 		recordModelResponse(chatCfg, content, toolCalls, err, time.Since(started))
 		if err == nil {
 			return content, toolCalls, nil
@@ -1213,6 +1217,26 @@ func isTransientError(err error) bool {
 		return false
 	}
 	return executorLLM.IsTransientError(err)
+}
+
+// streamOnce makes one model call, within the chat's model.timeout when a
+// workflow chat sets one.
+func (l *Loop) streamOnce(
+	ctx context.Context,
+	chatCfg *domain.ChatConfig,
+	w io.Writer,
+) (string, []domain.StreamedToolCall, error) {
+	limit, err := time.ParseDuration(chatCfg.Timeout)
+	if err != nil || limit <= 0 {
+		return l.streamer.StreamChat(ctx, chatCfg, w)
+	}
+	callCtx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	content, calls, err := l.streamer.StreamChat(callCtx, chatCfg, w)
+	if err != nil && ctx.Err() == nil && callCtx.Err() != nil {
+		err = fmt.Errorf("the model call timed out after %s (model.timeout): %w", limit, err)
+	}
+	return content, calls, err
 }
 
 // compactAndRetry compacts session history and retries the streaming call once.
@@ -3403,27 +3427,31 @@ func (l *Loop) buildChatConfig(
 	tools := l.requestTools()
 	files := l.pendingFiles
 	l.pendingFiles = nil // consume; clear for next turn
-	chatCfg := &domain.ChatConfig{
-		Model:     l.config.Model,
-		Backend:   l.config.Backend,
-		BaseURL:   l.config.BaseURL,
-		Role:      l.config.Role,
-		Prompt:    input,
-		Files:     files,
-		Tools:     tools,
-		Thinking:  l.config.Thinking,
-		TurnMeter: true,
+	chatCfg := &domain.ChatConfig{}
+	if l.config.Chat != nil {
+		*chatCfg = *l.config.Chat
+		files = append(slices.Clone(chatCfg.Files), files...)
 	}
-
-	chatCfg.MaxTokens = l.callMaxTokens()
+	chatCfg.Model = l.config.Model
+	chatCfg.Backend = l.config.Backend
+	chatCfg.BaseURL = l.config.BaseURL
+	chatCfg.Role = l.config.Role
+	chatCfg.Prompt = input
+	chatCfg.Files = files
+	chatCfg.Tools = tools
+	chatCfg.Thinking = l.config.Thinking
+	chatCfg.TurnMeter = true
+	if chatCfg.MaxTokens == nil {
+		chatCfg.MaxTokens = l.callMaxTokens()
+	}
 
 	// Inject conversation history as the messages field. When turo is active,
 	// route each message's content through it (cached, so only new messages
 	// spawn turo) so history reaches the LLM in the same reduced form as the
 	// system preamble, input, and tool results.
 	if history := l.historyMessages(ctx); history != "" {
-		chatCfg.Messages = history
-		recordContextSegment("history", history)
+		chatCfg.Messages = joinMessagesJSON(chatCfg.Messages, history)
+		recordContextSegment("history", chatCfg.Messages)
 	}
 
 	// Inject system preamble as scenario (prepended before history). The preamble
@@ -3479,6 +3507,15 @@ func (l *Loop) buildChatConfig(
 	}
 
 	return chatCfg
+}
+
+// joinMessagesJSON is one JSON array of the messages of a and then of b.
+// Each is a JSON array, or empty.
+func joinMessagesJSON(a, b string) string {
+	if a == "" {
+		return b
+	}
+	return strings.TrimSuffix(a, "]") + "," + strings.TrimPrefix(b, "[")
 }
 
 // historyMessages returns the conversation history JSON.
