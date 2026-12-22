@@ -260,6 +260,30 @@ if [ -n "${E2E_MOCK_LLM_LOG:-}" ]; then
         test_failed "Items Iteration - {{ item }} is the list entry in a prompt" "$(grep -F e2e-item "$E2E_MOCK_LLM_LOG" | tail -1)"
     fi
 fi
+# onError applies to each item: one failed item keeps the results of the rest.
+rm -f "$ITEM_DIR/resources/describe.yaml"
+cat > "$ITEM_DIR/resources/shout.yaml" <<'EOF'
+actionId: shout
+name: Shout
+flow:
+  items: ["1", "x", "3"]
+  onError:
+    action: continue
+    fallback:
+      stdout: "fallback for {{ item }}"
+component:
+  name: exec
+  with:
+    command: echo
+    args: ["number", "{{ int(item) }}"]
+EOF
+sed -i.bak 's/requires: .*/requires: [shout]/' "$ITEM_DIR/resources/out.yaml" && rm -f "$ITEM_DIR/resources/out.yaml.bak"
+ITEM_OUT=$(timeout 90 "$KDEPS_BIN" run "$ITEM_DIR/workflow.yaml" 2>&1)
+if output_grep_fixed "number 1" "$ITEM_OUT" && output_grep_fixed "fallback for x" "$ITEM_OUT" && output_grep_fixed "number 3" "$ITEM_OUT"; then
+    test_passed "Items Iteration - onError applies to the failed item only"
+else
+    test_failed "Items Iteration - onError applies to the failed item only" "$(echo "$ITEM_OUT" | tail -12)"
+fi
 rm -rf "$ITEM_DIR"
 
 echo ""

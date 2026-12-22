@@ -98,6 +98,24 @@ pkill -P "$PID" 2>/dev/null || true
 kill "$PID" 2>/dev/null || true
 wait "$PID" 2>/dev/null || true
 
+# A line whose run fails is kept in a file, so it can go back.
+cp "$LDIR/proj/resources/echo.yaml" "$LDIR/echo.bak"
+sed -i.bak "s/{{ input('line') }}/{{ int(input('line')) }}/" "$LDIR/proj/resources/echo.yaml"
+printf 'broken\n42\n' >> "$LDIR/inbox.txt"
+lrun run workflow.yaml > "$LDIR/out.log" 2>&1 &
+PID=$!
+if wait_for_line '"got":42' && wait_for_line 'the line of the failed run is kept in' &&
+    [ "$(find "$LDIR" -name inbox.failed -exec cat {} +)" = "broken" ]; then
+    test_passed "listen - the line of a failed run is kept"
+else
+    test_failed "listen - the line of a failed run is kept" "$(tail -20 "$LDIR/out.log")"
+fi
+pkill -P "$PID" 2>/dev/null || true
+kill "$PID" 2>/dev/null || true
+wait "$PID" 2>/dev/null || true
+cp "$LDIR/echo.bak" "$LDIR/proj/resources/echo.yaml"
+rm -f "$LDIR/proj/resources/echo.yaml.bak"
+
 # A restart does not run old lines again: the read position was saved.
 printf 'third\n' >> "$LDIR/inbox.txt"
 lrun run workflow.yaml > "$LDIR/out.log" 2>&1 &
