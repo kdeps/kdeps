@@ -19,6 +19,7 @@
 package storage
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -48,7 +49,7 @@ func normalizeSessionID(sessionID string) string {
 
 func sessionDBPath(dbPath string) (string, error) {
 	if dbPath == sqliteMemoryDSN || dbPath == "" {
-		f, err := os.CreateTemp("", "kdeps-session-*.db")
+		f, err := os.CreateTemp("", processSessionDBPrefix+"*.db")
 		if err != nil {
 			return "", fmt.Errorf("failed to create temp file: %w", err)
 		}
@@ -61,6 +62,9 @@ func sessionDBPath(dbPath string) (string, error) {
 	}
 	return dbPath, nil
 }
+
+// unexpiringSessionAge is how long an entry with no expiry stays.
+const unexpiringSessionAge = 24 * time.Hour
 
 type sessionEntry struct {
 	Value      string `json:"value"`
@@ -101,6 +105,33 @@ func NewSessionStorageWithClock(
 	now func() time.Time,
 ) (*SessionStorage, error) {
 	kdeps_debug.Log("enter: NewSessionStorageWithClock")
+	return newSessionStorage(ctx, dbPath, sessionID, defaultTTL, defaultCleanupInterval, now)
+}
+
+// NewSessionStorageWithCleanup is NewSessionStorageWithTTL with the time
+// between two removals of expired entries. 0 keeps the default.
+func NewSessionStorageWithCleanup(
+	ctx context.Context,
+	dbPath string,
+	sessionID string,
+	defaultTTL time.Duration,
+	interval time.Duration,
+) (*SessionStorage, error) {
+	kdeps_debug.Log("enter: NewSessionStorageWithCleanup")
+	if interval <= 0 {
+		interval = defaultCleanupInterval
+	}
+	return newSessionStorage(ctx, dbPath, sessionID, defaultTTL, interval, time.Now)
+}
+
+func newSessionStorage(
+	ctx context.Context,
+	dbPath string,
+	sessionID string,
+	defaultTTL time.Duration,
+	interval time.Duration,
+	now func() time.Time,
+) (*SessionStorage, error) {
 	dbPath = normalizeSessionDBPath(dbPath)
 	sessionID = normalizeSessionID(sessionID)
 
@@ -113,60 +144,68 @@ func NewSessionStorageWithClock(
 	// the same path (different session IDs) must not open the file twice, which
 	// bbolt's exclusive flock would deadlock on. acquireSessionDB also bounds
 	// the flock wait so a stale lock fails fast instead of hanging.
-	db, err := acquireSessionDB(effectivePath)
+	db, err := acquireSessionDB(effectivePath, interval, now)
 	if err != nil {
 		return nil, err
 	}
 
-	storage := &SessionStorage{
-		DB:              db,
-		path:            dbPath,
-		dbFile:          effectivePath,
-		SessionID:       sessionID,
-		DefaultTTL:      defaultTTL,
-		cleanupInterval: defaultCleanupInterval,
-		clock:           now,
-		ctx:             ctx,
-		stopCh:          make(chan struct{}),
-	}
-
-	go storage.cleanup()
-
-	return storage, nil
+	return &SessionStorage{
+		DB:         db,
+		path:       dbPath,
+		dbFile:     effectivePath,
+		SessionID:  sessionID,
+		DefaultTTL: defaultTTL,
+		clock:      now,
+		ctx:        ctx,
+	}, nil
 }
 
-// cleanup removes expired sessions.
-func (s *SessionStorage) cleanup() {
-	kdeps_debug.Log("enter: cleanup")
-	ticker := time.NewTicker(s.cleanupInterval)
+// cleanSessionDB removes expired entries of db at each interval until stop
+// closes.
+func cleanSessionDB(db *bolt.DB, interval time.Duration, clock func() time.Time, stop <-chan struct{}) {
+	kdeps_debug.Log("enter: cleanSessionDB")
+	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
 	for {
 		select {
-		case <-s.stopCh:
+		case <-stop:
 			return
 		case <-ticker.C:
-			s.mu.Lock()
-			now := s.clock().UnixMilli()
-			cutoff := s.clock().Add(-24 * time.Hour).UnixMilli()
-			_ = s.DB.Update(func(tx *bolt.Tx) error {
-				b := tx.Bucket(SessionsBucket)
-				c := b.Cursor()
-				for k, v := c.First(); k != nil; k, v = c.Next() {
-					var entry sessionEntry
-					if json.Unmarshal(v, &entry) != nil {
-						continue
-					}
-					if (entry.ExpiresAt > 0 && now > entry.ExpiresAt) ||
-						(entry.ExpiresAt == 0 && entry.CreatedAt < cutoff) {
-						_ = b.Delete(k)
-					}
-				}
-				return nil
-			})
-			s.mu.Unlock()
+			_ = removeExpiredSessions(db, clock())
 		}
 	}
+}
+
+// removeExpiredSessions deletes the entries of db that expired before now. An
+// entry with no expiry stays for unexpiringSessionAge.
+func removeExpiredSessions(db *bolt.DB, now time.Time) error {
+	cutoff := now.Add(-unexpiringSessionAge).UnixMilli()
+	return db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(SessionsBucket)
+		var expired [][]byte
+		err := b.ForEach(func(k, v []byte) error {
+			var entry sessionEntry
+			// An entry that is not valid JSON stays.
+			if valid := json.Unmarshal(v, &entry) == nil; !valid {
+				return nil
+			}
+			if (entry.ExpiresAt > 0 && now.UnixMilli() > entry.ExpiresAt) ||
+				(entry.ExpiresAt == 0 && entry.CreatedAt < cutoff) {
+				expired = append(expired, bytes.Clone(k))
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+		for _, k := range expired {
+			if err = b.Delete(k); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // Get retrieves a value from session storage.
@@ -379,16 +418,9 @@ func (s *SessionStorage) GetAll() (map[string]interface{}, error) {
 	return result, nil
 }
 
-// Close stops the cleanup goroutine and closes the database.
+// Close releases the shared handle. The last holder closes the database and
+// ends its cleanup.
 func (s *SessionStorage) Close() error {
 	kdeps_debug.Log("enter: Close")
-	if s.stopCh != nil {
-		select {
-		case <-s.stopCh:
-		default:
-			close(s.stopCh)
-		}
-	}
-	// Release the shared handle; it closes only when the last holder does.
 	return releaseSessionDB(s.dbFile, s.DB)
 }

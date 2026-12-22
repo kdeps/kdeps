@@ -38,9 +38,6 @@ const (
 	loopKeyCount   = "loop.count"
 	loopKeyResults = "loop.results"
 
-	// Default TTL values.
-	defaultSessionTTLMinutes = 30
-
 	// String splitting constants.
 	agentPathParts = 2
 	agentSpecParts = 2

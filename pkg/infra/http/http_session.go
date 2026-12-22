@@ -20,15 +20,18 @@ package http
 
 import (
 	"fmt"
+	"math"
 	stdhttp "net/http"
 	"runtime/debug"
+	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-const sessionCookieMaxAge = 3600
-
-func newSessionCookie(sessionID string, secure bool) *stdhttp.Cookie {
+// newSessionCookie lives as long as the session's values: each reply sends it
+// again and so moves its end. A ttl of 0 (no expiry) makes a cookie that the
+// browser drops when it closes.
+func newSessionCookie(sessionID string, secure bool, ttl time.Duration) *stdhttp.Cookie {
 	return &stdhttp.Cookie{
 		Name:     SessionCookieName,
 		Value:    sessionID,
@@ -36,7 +39,7 @@ func newSessionCookie(sessionID string, secure bool) *stdhttp.Cookie {
 		HttpOnly: true,
 		Secure:   secure,
 		SameSite: stdhttp.SameSiteLaxMode,
-		MaxAge:   sessionCookieMaxAge,
+		MaxAge:   int(math.Ceil(ttl.Seconds())),
 	}
 }
 
@@ -53,7 +56,7 @@ func isSecureRequest(r *stdhttp.Request) bool {
 
 func SetSessionCookie(w stdhttp.ResponseWriter, r *stdhttp.Request, sessionID string) {
 	debugEnter("SetSessionCookie")
-	stdhttp.SetCookie(w, newSessionCookie(sessionID, isSecureRequest(r)))
+	stdhttp.SetCookie(w, newSessionCookie(sessionID, isSecureRequest(r), sessionTTLFromContext(r.Context())))
 }
 
 type headersWrittenChecker interface {

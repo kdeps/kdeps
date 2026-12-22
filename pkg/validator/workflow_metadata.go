@@ -84,13 +84,16 @@ func (v *WorkflowValidator) ValidateSettings(workflow *domain.Workflow) error {
 	return nil
 }
 
-// validateRunBounds checks deploy.limits and deploy.scale. scale.min 0 needs
+// validateRunBounds checks deploy.limits, session and deploy.scale. scale.min 0 needs
 // a port that a request can wake the workflow on.
 func validateRunBounds(settings *domain.WorkflowSettings) error {
 	if limits := settings.Limits; limits != nil {
 		if err := limits.Check(); err != nil {
 			return err
 		}
+	}
+	if err := settings.Session.Check(); err != nil {
+		return err
 	}
 	scale := settings.Scale
 	if scale == nil {

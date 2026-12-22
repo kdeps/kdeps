@@ -46,7 +46,7 @@ deploy:
     pythonVersion: "3.12"
 session:
   type: sqlite                 # persist to a file
-  # no path: the db is ~/.kdeps/sessions.db, outside the project and its git history
+  # no path: the db is ~/.kdeps/http-sessions/session-auth.db, outside the project and its git history
   ttl: 30m                     # session expires 30 minutes after last use
   cleanupInterval: 5m          # sweep expired sessions every 5 minutes
 ```

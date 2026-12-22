@@ -405,6 +405,11 @@ for _ in $(seq 1 75); do
     [ "$FINISHED" = "True" ] && break
     sleep 0.2
 done
+# A run is counted in the batch a moment before its line is printed.
+for _ in $(seq 1 25); do
+    [ "$(grep -c '\[listen jobs\] {"job":' "$FDIR/out.log")" -ge 3 ] && break
+    sleep 0.2
+done
 if [ -n "$BATCH" ] && [ "$FINISHED" = "True" ] && [ "$(grep -c '\[listen jobs\] {"job":' "$FDIR/out.log")" = "3" ]; then
     test_passed "listen - webhook.items starts one run per item; the batch URL counts them"
 else

@@ -22,8 +22,10 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"time"
+	"unicode"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
@@ -50,21 +52,36 @@ func resolveSessionID(provided string) string {
 }
 
 func parseSessionTTL(ttlStr string) time.Duration {
-	defaultTTL := defaultSessionTTLMinutes * time.Minute
-	if ttlStr == "" {
-		return defaultTTL
+	ttl, err := (&domain.SessionConfig{TTL: ttlStr}).TTLDuration()
+	if err != nil {
+		// validate refuses such a value; code that builds a workflow itself
+		// gets the default.
+		return domain.DefaultSessionTTL
 	}
-	if parsedTTL, err := time.ParseDuration(ttlStr); err == nil {
-		return parsedTTL
-	}
-	return defaultTTL
+	return ttl
 }
-func defaultSessionDBPath() string {
+
+// inMemorySessionPath is the SQLite name of a database with no file.
+const inMemorySessionPath = ":memory:"
+
+// defaultSessionDBPath is the session file of a workflow that names none. Each
+// workflow has its own, because one process at a time can hold a file: two
+// workflows on one file could not run at once.
+func defaultSessionDBPath(workflowName string) string {
 	homeDir, err := userHomeDirFunc()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(homeDir, ".kdeps", "sessions.db")
+	name := strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-' || r == '_' {
+			return r
+		}
+		return '_'
+	}, workflowName)
+	if name == "" {
+		name = "workflow"
+	}
+	return filepath.Join(homeDir, ".kdeps", "http-sessions", name+".db")
 }
 
 func createSessionStorage(
@@ -74,21 +91,31 @@ func createSessionStorage(
 ) (*storage.SessionStorage, error) {
 	useSessionID := resolveSessionID(providedSessionID)
 
-	ttl := defaultSessionTTLMinutes * time.Minute
+	ttl := domain.DefaultSessionTTL
+	var interval time.Duration
 	dbPath := ""
 
 	if sessionCfg := workflow.Settings.Session; sessionCfg != nil {
 		ttl = parseSessionTTL(sessionCfg.TTL)
+		interval, _ = sessionCfg.CleanupDuration()
 		dbPath = sessionCfg.GetPath()
 		if dbPath == "" {
-			dbPath = defaultSessionDBPath()
+			dbPath = defaultSessionDBPath(workflow.Metadata.Name)
 		}
-		if sessionCfg.GetType() == storageTypeMemory {
+		if sessionCfg.GetType() == storageTypeMemory || dbPath == inMemorySessionPath {
 			dbPath = ""
 		}
 	}
+	if dbPath == "" {
+		// One store for all requests: a store of its own would start each
+		// request with an empty session.
+		var err error
+		if dbPath, err = storage.ProcessSessionDBPath(); err != nil {
+			return nil, fmt.Errorf("failed to create session storage: %w", err)
+		}
+	}
 
-	sessionStorage, err := storage.NewSessionStorageWithTTL(ctx, dbPath, useSessionID, ttl)
+	sessionStorage, err := storage.NewSessionStorageWithCleanup(ctx, dbPath, useSessionID, ttl, interval)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create session storage: %w", err)
 	}

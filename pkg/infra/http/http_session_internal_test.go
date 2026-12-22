@@ -13,6 +13,7 @@ import (
 	stdhttp "net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -61,13 +62,13 @@ func TestHeadersAlreadyWritten_Wrapper(t *testing.T) {
 
 func TestNewSessionCookie_Fields(t *testing.T) {
 	t.Parallel()
-	c := newSessionCookie("abc123", true)
+	c := newSessionCookie("abc123", true, 7*24*time.Hour)
 	assert.Equal(t, SessionCookieName, c.Name)
 	assert.Equal(t, "abc123", c.Value)
 	assert.Equal(t, "/", c.Path)
 	assert.True(t, c.HttpOnly)
 	assert.True(t, c.Secure)
-	assert.Equal(t, sessionCookieMaxAge, c.MaxAge)
+	assert.Equal(t, 7*24*3600, c.MaxAge)
 }
 
 func TestAppErrorFromPanic_NonDebug(t *testing.T) {
