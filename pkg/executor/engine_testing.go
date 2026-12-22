@@ -102,8 +102,3 @@ func (e *Engine) ExecuteInlineLLMForTesting(
 	kdeps_debug.Log("enter: ExecuteInlineLLMForTesting")
 	return e.executeInlineLLM(config, ctx)
 }
-
-// SetLoadSkillBody sets the hook that loads a skill body for skill: input sources.
-func (e *Engine) SetLoadSkillBody(fn func(string) string) {
-	e.loadSkillBody = fn
-}

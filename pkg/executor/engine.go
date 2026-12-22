@@ -61,6 +61,11 @@ func (e *Engine) Execute(workflow *domain.Workflow, req interface{}) (interface{
 	}
 	defer release()
 
+	reqCtx, err = e.withSourceMessage(runCtx, workflow, reqCtx)
+	if err != nil {
+		return nil, err
+	}
+
 	out, err := e.forRun().executeRun(runCtx, workflow, reqCtx, sessionID)
 	return out, runLimitError(runCtx, workflow, err)
 }

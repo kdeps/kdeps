@@ -85,6 +85,13 @@ func TaskText(promptFlag, skillFlag string) (string, error) {
 	return text, nil
 }
 
+// SkillText renders the skill a skill: input source names, with the prompt its
+// frontmatter names.
+func SkillText(name string) (string, error) {
+	text, _, err := renderTask("", name, nil, true)
+	return text, err
+}
+
 func renderTask(promptName, skillName string, args []string, strict bool) (string, bool, error) {
 	if promptName == "" && skillName == "" {
 		if strict {
@@ -92,7 +99,7 @@ func renderTask(promptName, skillName string, args []string, strict bool) (strin
 		}
 		return "", false, nil
 	}
-	sk, haveSkill, err := LoadNamedSkill(skillName, strict)
+	sk, haveSkill, err := loadNamedSkill(skillName, strict)
 	if err != nil {
 		return "", false, err
 	}
@@ -106,7 +113,7 @@ func renderTask(promptName, skillName string, args []string, strict bool) (strin
 	return composeTask(sk, haveSkill, tpl, haveTpl, args), true, nil
 }
 
-func LoadNamedSkill(name string, strict bool) (Skill, bool, error) {
+func loadNamedSkill(name string, strict bool) (Skill, bool, error) {
 	if name == "" {
 		return Skill{}, false, nil
 	}

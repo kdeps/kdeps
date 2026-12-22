@@ -802,6 +802,14 @@
               "description": "Conversation id, usually an expression such as {{ get('session') }}. Requests with the same id continue one stored conversation."
             }
           }
+        },
+        "repo": {
+          "type": "array",
+          "description": "GitHub repositories for this chat: user/repo, user/repo/path, a github.com URL, each with an optional @branch, @tag or @commit. Their skills join tools.skills; one without skills adds its README.md to the system prompt.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       },
       "additionalProperties": false

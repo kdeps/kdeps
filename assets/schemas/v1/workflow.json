@@ -108,12 +108,17 @@
               "uniqueItems": true,
               "items": {
                 "type": "string",
-                "enum": [
-                  "api",
-                  "file",
-                  "interactive",
-                  "github",
-                  "skill"
+                "anyOf": [
+                  {
+                    "enum": [
+                      "api",
+                      "file",
+                      "interactive"
+                    ]
+                  },
+                  {
+                    "pattern": "^(skill|github):\\s*\\S"
+                  }
                 ]
               }
             },

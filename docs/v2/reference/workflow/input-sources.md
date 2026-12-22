@@ -5,7 +5,7 @@ This page lists every field and option. The [overview](/workflow/input-sources) 
 
 A workflow gets input from an HTTP server (`apiServer:` under `deploy:`), one file, a terminal prompt, or listeners. You set the file and interactive sources and `listen:` under `input:` in `deploy:`. A chat bot is a listener in and a connector out: see [Ready-made listeners](#ready-made-listeners).
 
-This sets how a run gets its input. `interactive` is one of the three sources.
+This sets how a run gets its input. `interactive` is one of the sources.
 
 ## Overview
 
@@ -14,6 +14,8 @@ This sets how a run gets its input. `interactive` is one of the three sources.
 | `api` | Valid source name. Does not open a port. |
 | `file` | File content from stdin, env var, or configured path (single-shot) |
 | `interactive` | A terminal prompt: each line you type runs the workflow |
+| `skill:<name>` | The skill is the message of a run that has none |
+| `github:<user/repo>` | The text of a GitHub file or folder is the message of a run that has none |
 | `apiServer.mcp`, `kdeps run --mcp` | MCP server: each POST route is a tool that an MCP client calls, over HTTP or stdin and stdout |
 | `apiServer.a2a`, `kdeps run --a2a` | A2A agent: each POST route is a skill that another agent calls with `message/send`, over HTTP or stdin and stdout |
 | prompt, `kdeps run --prompt` | A prompt template. The rendered text is `input('message')` |
@@ -168,6 +170,35 @@ kdeps sets `message` to the rendered text and leaves `prompt` and `skill` in pla
 ```
 
 An A2A data part uses these fields too. Send `prompt` or `skill` in the data part. A text part becomes `message`, and a message that is already text stays as written.
+
+## Skill and GitHub sources
+
+A workflow can name its own message. `skill:<name>` takes a skill from the skill folders, and `github:<ref>` takes text from a public GitHub repository:
+
+```yaml
+# workflow.yaml
+deploy:
+  input:
+    sources:
+      - skill:code-review
+      - github:acme/handbook/review/checklist.md@v1.2.0
+```
+
+`input('message')` is then the text of each source in the order of the list, with a blank line between them. The source is a default: a request with its own `message` keeps it, and kdeps does not load the sources. A skill that names a prompt in its frontmatter is rendered with that prompt. A skill or a repository that kdeps cannot find stops the run with an error.
+
+A GitHub ref has these forms, each with an optional `@branch`, `@tag` or `@commit`:
+
+| Ref | Text |
+|-----|------|
+| `user/repo` | `SKILL.md` in the top folder, else `README.md` |
+| `user/repo/path/to/folder` | `SKILL.md` in that folder, else `README.md` |
+| `user/repo/path/to/file.md` | that file |
+| `github.com/user/repo`, `https://github.com/user/repo` | the same as `user/repo` |
+| `https://github.com/user/repo/tree/v1.2.0/path` | the path at that branch or tag |
+
+kdeps downloads a repository on first use and keeps it in `~/.kdeps/cache/github`. A copy of a branch or tag is used for 24 hours. When the next download fails, the run uses the old copy. A copy of a full commit id stays. With `KDEPS_OFFLINE_MODE=true` kdeps only uses copies it has. `KDEPS_REGISTRY_ARCHIVE_URL` replaces `https://codeload.github.com` as the download address, as it does for registries.
+
+The text goes to the model as instructions, so name only repositories you trust. Pin a full commit id to be sure that the text does not change.
 
 ## File source
 

@@ -113,14 +113,18 @@ func schemaInputSources(t *testing.T) []string {
 
 	node := doc
 	for _, key := range []string{"properties", "deploy", "properties", "input",
-		"properties", "sources", "items", "enum"} {
+		"properties", "sources", "items", "anyOf"} {
 		obj, ok := node.(map[string]interface{})
 		require.True(t, ok, "workflow.json: %s has no parent object", key)
 		node, ok = obj[key]
 		require.True(t, ok, "workflow.json: missing %s", key)
 	}
 
-	values, ok := node.([]interface{})
+	branches, ok := node.([]interface{})
+	require.True(t, ok, "workflow.json: sources anyOf is not a list")
+	named, ok := branches[0].(map[string]interface{})
+	require.True(t, ok, "workflow.json: the first sources branch is not an object")
+	values, ok := named["enum"].([]interface{})
 	require.True(t, ok, "workflow.json: sources enum is not a list")
 	out := make([]string, 0, len(values))
 	for _, v := range values {
@@ -150,6 +154,25 @@ func TestInputSourcesIntegration_SchemaRejectsRemovedSources(t *testing.T) {
 			require.Error(t, vErr, "sources: [%s] must be rejected", source)
 			assert.Contains(t, vErr.Error(), "sources")
 		})
+	}
+}
+
+// TestInputSourcesIntegration_SourcesThatNameTheirContent verifies skill:<name>
+// and github:<ref> pass the schema and the bare words do not.
+func TestInputSourcesIntegration_SourcesThatNameTheirContent(t *testing.T) {
+	schemaValidator, err := validator.NewSchemaValidator()
+	require.NoError(t, err)
+	for source, ok := range map[string]bool{
+		"skill:code-review": true, "github:user/repo@main": true,
+		"github:https://github.com/user/repo": true,
+		"skill":                               false, "github": false, "skill:": false, "github:": false,
+	} {
+		vErr := schemaValidator.ValidateWorkflow(workflowWithInput(map[string]interface{}{"sources": []string{source}}))
+		if ok {
+			require.NoError(t, vErr, source)
+		} else {
+			require.Error(t, vErr, source)
+		}
 	}
 }
 

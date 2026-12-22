@@ -85,4 +85,26 @@ else
     fi
 fi
 
+# skill: and github: under input.sources are the message of a run that has none.
+mkdir -p "$DIR/hub/acme/handbook/tar.gz" "$DIR/src/handbook-main/review"
+echo "Check the tests." > "$DIR/src/handbook-main/review/list.md"
+tar -czf "$DIR/hub/acme/handbook/tar.gz/HEAD" -C "$DIR/src" handbook-main
+HUB="$(to_native_path "$DIR/hub")"
+HUB="file:///${HUB#/}"
+sed 's|^resources:|deploy:\n  input:\n    sources: ["skill:ghost-review", "github:acme/handbook/review/list.md"]\nresources:|' \
+    workflow.yaml > sources.yaml
+sources_out=$(KDEPS_REGISTRY_ARCHIVE_URL="$HUB" "$KDEPS_BIN" run sources.yaml 2>&1) || true
+if [[ "$sources_out" == *"Follow the skill."* && "$sources_out" == *"Check the tests."* ]]; then
+    test_passed "skill: and github: sources are the message"
+else
+    test_failed "skill: and github: sources are the message" "$sources_out"
+fi
+
+own_out=$(KDEPS_REGISTRY_ARCHIVE_URL="$HUB" "$KDEPS_BIN" run sources.yaml --prompt "review chapter" 2>&1) || true
+if [[ "$own_out" == *"Review chapter now."* && "$own_out" != *"Check the tests."* ]]; then
+    test_passed "a run's own message wins over the sources"
+else
+    test_failed "a run's own message wins over the sources" "$own_out"
+fi
+
 return 0 2>/dev/null || exit 0

@@ -81,7 +81,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the loop runs tools or replies"},
 		},
 		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps knowledge build", "kdeps install", "kdeps list", "kdeps uninstall"},
-		Code:   []string{"kdeps (agent loop)", "executor.(*Engine).Execute", "agent.(*Skill).Body", "agent.harnessText"},
+		Code:   []string{"kdeps (agent loop)", "executor.(*Engine).Execute", "parallel.Run", "agent.(*Loop).startSubagents", "agent.harnessText"},
 	},
 	"k8s": {
 		Mode: "cli",

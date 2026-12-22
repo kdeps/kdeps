@@ -44,9 +44,8 @@ type Engine struct {
 	// from it unless the request carries its own (RequestContext.Ctx).
 	ctx                context.Context
 	afterEvaluatorInit func(*Engine, *ExecutionContext)
-	// loadSkillBody loads a skill body by name for skill: input sources.
-	// cmd installs agent.LoadNamedSkill.
-	loadSkillBody func(string) string
+	// skillText renders a skill by name for a skill: input source.
+	skillText func(name string) (string, error)
 	// executeFunc, when set via SetExecuteFunc, replaces the full Execute body.
 	// Used by tests (e.g. pkg/input/llm) to inject a stub engine without the
 	// full executor stack.

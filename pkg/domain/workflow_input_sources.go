@@ -20,15 +20,32 @@ package domain
 
 import "strings"
 
-// WorkflowInputSources returns supported input.sources values.
+// WorkflowInputSources returns the input.sources values that are plain names.
 func WorkflowInputSources() []string {
-	return []string{InputSourceAPI, InputSourceFile, InputSourceInteractive, InputSourceGitHub, InputSourceSkill}
+	return []string{InputSourceAPI, InputSourceFile, InputSourceInteractive}
+}
+
+// SplitInputSource splits a source that names its content, "skill:<name>" or
+// "github:<ref>", into kind and value. ok is false for every other source.
+func SplitInputSource(source string) (string, string, bool) {
+	kind, value, found := strings.Cut(source, ":")
+	if !found || (kind != InputSourceSkill && kind != InputSourceGitHub) {
+		return "", "", false
+	}
+	return kind, strings.TrimSpace(value), true
 }
 
 // IsValidWorkflowInputSource reports whether source is a supported input.sources value.
 func IsValidWorkflowInputSource(source string) bool {
+	if kind, value, ok := SplitInputSource(source); ok {
+		if kind == InputSourceGitHub {
+			_, err := ParseGitHubRef(value)
+			return err == nil
+		}
+		return value != ""
+	}
 	for _, allowed := range WorkflowInputSources() {
-		if source == allowed || strings.HasPrefix(source, allowed+":") {
+		if source == allowed {
 			return true
 		}
 	}
@@ -37,5 +54,5 @@ func IsValidWorkflowInputSource(source string) bool {
 
 // WorkflowInputSourcesDisplay returns a comma-separated list for error messages.
 func WorkflowInputSourcesDisplay() string {
-	return strings.Join(WorkflowInputSources(), ", ")
+	return strings.Join(WorkflowInputSources(), ", ") + ", skill:<name>, github:<user/repo>"
 }

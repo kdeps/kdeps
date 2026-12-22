@@ -33,6 +33,7 @@ TEST_DIR=$(mktemp -d)
 mkdir -p "$TEST_DIR/resources" "$TEST_DIR/skills/deploy"
 LOG_FILE=$(mktemp)
 KDEPS_PID=""
+mkdir -p "$TEST_DIR/home"
 trap 'kill $KDEPS_PID 2>/dev/null; rm -rf "$TEST_DIR" "$LOG_FILE"' EXIT
 
 cat > "$TEST_DIR/skills/deploy/SKILL.md" <<'MD'
@@ -59,6 +60,8 @@ deploy:
     routes:
       - path: /ask
         methods: [GET]
+      - path: /repo
+        methods: [GET]
 YAML
 
 cat > "$TEST_DIR/resources/ask.yaml" <<'YAML'
@@ -75,24 +78,48 @@ chat:
     skills: [skills]
 YAML
 
+# chat.repo: a repository's skills join the chat. The archive comes from a
+# folder laid out like codeload.github.com.
+mkdir -p "$TEST_DIR/hub/acme/skills/tar.gz" "$TEST_DIR/src/skills-main/publish"
+printf -- '---\nname: publish\ndescription: How to publish\n---\n\nREPOBODY push the tag.\n' \
+    > "$TEST_DIR/src/skills-main/publish/SKILL.md"
+tar -czf "$TEST_DIR/hub/acme/skills/tar.gz/HEAD" -C "$TEST_DIR/src" skills-main
+HUB="$(to_native_path "$TEST_DIR/hub")"
+HUB="file:///${HUB#/}"
+cat > "$TEST_DIR/resources/repo.yaml" <<'YAML'
+actionId: askRepo
+name: Ask with a repository
+validations:
+  routes: [/repo]
+chat:
+  model:
+    name: fake
+  context:
+    prompt: "SKILLJSON publish"
+  repo: [acme/skills]
+YAML
+
 cat > "$TEST_DIR/resources/response.yaml" <<'YAML'
 actionId: response
 name: Response
 flow:
-  requires: [ask]
+  requires: [ask, askRepo]
 apiResponse:
   success: true
   response:
     answer: "{{ output('ask') }}"
+    repo: "{{ output('askRepo') }}"
 YAML
 
-(cd "$TEST_DIR" && exec "$KDEPS_BIN" run workflow.yaml) > "$LOG_FILE" 2>&1 &
+(cd "$TEST_DIR" && HOME="$TEST_DIR/home" USERPROFILE="$TEST_DIR/home" KDEPS_REGISTRY_ARCHIVE_URL="$HUB" \
+    exec "$KDEPS_BIN" run workflow.yaml) > "$LOG_FILE" 2>&1 &
 KDEPS_PID=$!
 if ! wait_for_kdeps_port "$PORT" 20 "" "$LOG_FILE"; then
     fail_server_startup "Workflow chat skills: server failed to start" "$LOG_FILE"
     return 1 2>/dev/null || exit 1
 fi
 RESP=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1)
+REPO_RESP=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/repo" 2>&1)
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
 
@@ -100,4 +127,10 @@ if echo "$RESP" | grep -q "USED .*SKILLBODY build, tag, then ship"; then
     test_passed "Workflow chat skills - the chat loads a workflow skill with load_skill"
 else
     test_failed "Workflow chat skills - the chat loads a workflow skill with load_skill" "resp=$RESP"
+fi
+
+if echo "$REPO_RESP" | grep -q "USED .*REPOBODY push the tag"; then
+    test_passed "Workflow chat skills - chat.repo loads a repository's skill"
+else
+    test_failed "Workflow chat skills - chat.repo loads a repository's skill" "resp=$REPO_RESP log=$(tail -20 "$LOG_FILE")"
 fi
