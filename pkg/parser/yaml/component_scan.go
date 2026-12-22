@@ -124,9 +124,11 @@ func (p *Parser) processComponentEntry(
 	if loadErr != nil {
 		return nil, nil, loadErr
 	}
+	// A call runs component.Resources, so it must hold the files too.
+	component.Resources = requiresFirst(componentResources)
 
 	var resources []*domain.Resource
-	for _, r := range componentResources {
+	for _, r := range component.Resources {
 		if _, ok := existing[r.ActionID]; !ok {
 			resources = append(resources, r)
 			existing[r.ActionID] = struct{}{}
