@@ -76,7 +76,7 @@ The default is `30m`. Each read or write of a value starts its `ttl` again. `kde
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   # Store user ID
   - set('user_id', '123', 'session')
 
@@ -84,7 +84,7 @@ after:
   - set('theme', 'dark', 'session')
 
   # Increment counter
-  - set('visits', get('visits', 'session') + 1, 'session')
+  - set('visits', default(get('visits', 'session'), 0) + 1, 'session')
 ```
 
 ### Retrieve data
@@ -120,7 +120,7 @@ validations:
     code: 400
     message: Username and password required
 
-after:
+before:
   # Validate credentials (simplified)
   - set('authenticated', get('username') == 'admin', 'session')
   - set('user', get('username'), 'session')
@@ -162,7 +162,7 @@ chat:
 # Add to cart
 actionId: addToCart
 
-after:
+before:
   - set('cart', get('cart', 'session') + [get('item')], 'session')
 
 apiResponse:
@@ -182,6 +182,8 @@ apiResponse:
     total: sum(map(get('cart', 'session'), .price))
 ```
 
+`+` joins two lists. A cart that is not there yet counts as an empty list, so the first item needs no special case.
+
 ### User preferences
 
 <div v-pre>
@@ -190,7 +192,7 @@ apiResponse:
 # Save preferences
 actionId: savePrefs
 
-after:
+before:
   - set('language', get('language', 'en'), 'session')
   - set('timezone', get('timezone', 'UTC'), 'session')
   - set('theme', get('theme', 'light'), 'session')

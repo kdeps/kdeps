@@ -225,7 +225,7 @@ Filters an array by a predicate expression. Use `.` to reference the current ele
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('activeUsers', filter(get('users'), .status == 'active'))
   - set('premiumActive', filter(get('users'), .status == 'active' && .tier == 'premium'))
   - set('expensiveItems', filter(get('products'), .price > 100))
@@ -236,7 +236,7 @@ Transforms each element in an array.
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('userNames', map(get('users'), .name))
   - set('emails', map(get('users'), .email))
   - set('pricesWithTax', map(get('items'), .price * 1.1))
@@ -246,7 +246,7 @@ after:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('total', sum(get('prices')))
   - set('minPrice', min(get('prices')))
   - set('maxPrice', max(get('prices')))
@@ -258,7 +258,7 @@ Returns the first or last element of an array.
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('firstItem', first(get('items')))
   - set('lastItem', last(get('items')))
 ```
@@ -268,7 +268,7 @@ Returns the length of an array or string.
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('itemCount', len(get('items')))
   - set('textLength', len(get('text')))
 ```
@@ -279,7 +279,7 @@ after:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('lowercase', lower(get('text')))
   - set('uppercase', upper(get('text')))
   - set('trimmed', trim(get('text')))
@@ -289,7 +289,7 @@ after:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('words', split(get('csv'), ','))
   - set('lines', split(get('text'), '\n'))
   - set('commaSeparated', join(get('items'), ', '))
@@ -299,7 +299,7 @@ after:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('replaced', replace(get('text'), 'old', 'new'))
 ```
 
@@ -309,7 +309,7 @@ after:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('hasKeyword', get('text') contains 'important')
   - set('isUrl', get('url') startsWith 'https://')
   - set('isImage', get('filename') endsWith '.jpg')
@@ -323,7 +323,7 @@ Returns the type as a string: `"string"`, `"int"`, `"float"`, `"bool"`, `"array"
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('valueType', type(get('value')))
 ```
 
@@ -331,7 +331,7 @@ after:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('age', int(get('ageString')))       # "123" -> 123
   - set('price', float(get('priceString'))) # "3.14" -> 3.14
   - set('idString', string(get('id')))      # 42 -> "42"
@@ -344,7 +344,7 @@ Returns the current time as an RFC3339 string (e.g. `2024-12-25T14:30:00Z`). Use
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('ts', info('timestamp'))
 ```
 
@@ -353,7 +353,7 @@ Returns the current time as a `time.Time` value. Useful with comparison operator
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('currentTime', now())
 ```
 
@@ -363,7 +363,7 @@ after:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('status', get('score') >= 70 ? 'pass' : 'fail')
   - set('discount', get('isPremium') ? 0.2 : 0.1)
 ```
@@ -374,7 +374,7 @@ The `??` operator returns the right-hand value when the left-hand is nil or empt
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('name', get('name') ?? 'Anonymous')
   - set('limit', get('limit') ?? 10)
 ```
