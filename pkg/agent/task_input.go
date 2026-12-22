@@ -92,7 +92,7 @@ func renderTask(promptName, skillName string, args []string, strict bool) (strin
 		}
 		return "", false, nil
 	}
-	sk, haveSkill, err := loadNamedSkill(skillName, strict)
+	sk, haveSkill, err := LoadNamedSkill(skillName, strict)
 	if err != nil {
 		return "", false, err
 	}
@@ -106,7 +106,7 @@ func renderTask(promptName, skillName string, args []string, strict bool) (strin
 	return composeTask(sk, haveSkill, tpl, haveTpl, args), true, nil
 }
 
-func loadNamedSkill(name string, strict bool) (Skill, bool, error) {
+func LoadNamedSkill(name string, strict bool) (Skill, bool, error) {
 	if name == "" {
 		return Skill{}, false, nil
 	}

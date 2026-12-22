@@ -30,5 +30,7 @@ func TestWorkflowInputSources(t *testing.T) {
 	assert.False(t, IsValidWorkflowInputSource("stdin"))
 	assert.True(t, IsValidWorkflowInputSource(InputSourceInteractive))
 	assert.False(t, IsValidWorkflowInputSource("bot"))
-	assert.Equal(t, "api, file, interactive", WorkflowInputSourcesDisplay())
+	assert.Equal(t, "api, file, interactive, github, skill", WorkflowInputSourcesDisplay())
+	assert.True(t, IsValidWorkflowInputSource("github:user/repo@main"))
+	assert.True(t, IsValidWorkflowInputSource("skill:code-review"))
 }

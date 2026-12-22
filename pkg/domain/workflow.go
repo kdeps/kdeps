@@ -33,6 +33,10 @@ const (
 	InputSourceFile = "file"
 	// InputSourceInteractive is the terminal prompt: each line runs the workflow.
 	InputSourceInteractive = "interactive"
+	// InputSourceGitHub is a GitHub ref (user/repo, FQDN, or URL) that supplies the input.
+	InputSourceGitHub = "github"
+	// InputSourceSkill is a skill name whose body supplies the input.
+	InputSourceSkill = "skill"
 )
 
 // Workflow represents a KDeps workflow configuration.
