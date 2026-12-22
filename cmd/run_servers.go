@@ -30,11 +30,12 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 )
 
+// printSingleRunOutput prints the result of a run that ends by itself.
 func printSingleRunOutput(output interface{}) {
 	kdeps_debug.Log("enter: printSingleRunOutput")
 	fmt.Fprintln(os.Stdout, "\nExecution complete!")
 	fmt.Fprintln(os.Stdout, "\nOutput:")
-	fmt.Fprintln(os.Stdout, formatRunOutput(output))
+	fmt.Fprintln(resultOut(), formatRunOutput(output))
 }
 
 // formatRunOutput is a run's output as the user reads it: text as is, any

@@ -15,9 +15,9 @@ import (
 
 func TestReserveStdoutForMCP(t *testing.T) {
 	orig := os.Stdout
-	restore := reserveStdoutForMCP()
+	restore := reserveStdout()
 	assert.Equal(t, os.Stderr, os.Stdout, "other output goes to stderr")
-	assert.Equal(t, orig, mcpOut, "MCP keeps the real stdout")
+	assert.Equal(t, orig, reservedOut, "MCP keeps the real stdout")
 	restore()
 	assert.Equal(t, orig, os.Stdout)
 }
