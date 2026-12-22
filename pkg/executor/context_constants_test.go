@@ -20,7 +20,6 @@ package executor
 
 import (
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -30,7 +29,7 @@ import (
 
 func TestParseSessionTTL_InvalidFallsBack(t *testing.T) {
 	got := parseSessionTTL("not-a-duration")
-	assert.Equal(t, defaultSessionTTLMinutes*time.Minute, got)
+	assert.Equal(t, domain.DefaultSessionTTL, got)
 }
 
 func TestCreateSessionStorage_MemoryType(t *testing.T) {

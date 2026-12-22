@@ -41,5 +41,5 @@ func TestDefaultSessionDBPath_UserHomeError(t *testing.T) {
 	userHomeDirFunc = func() (string, error) {
 		return "", errors.New("no home")
 	}
-	assert.Empty(t, defaultSessionDBPath())
+	assert.Empty(t, defaultSessionDBPath("x"))
 }

@@ -20,8 +20,11 @@ package http
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 func withDebugMode(ctx context.Context, debugMode bool) context.Context {
@@ -38,6 +41,19 @@ func withRequestID(ctx context.Context, requestID string) context.Context {
 
 func withSessionIDContext(ctx context.Context, sessionID string) context.Context {
 	return context.WithValue(ctx, SessionIDKey, sessionID)
+}
+
+func withSessionTTL(ctx context.Context, ttl time.Duration) context.Context {
+	return context.WithValue(ctx, SessionTTLKey, ttl)
+}
+
+// sessionTTLFromContext is the session: ttl of the workflow that serves this
+// request.
+func sessionTTLFromContext(ctx context.Context) time.Duration {
+	if ttl, ok := ctx.Value(SessionTTLKey).(time.Duration); ok {
+		return ttl
+	}
+	return domain.DefaultSessionTTL
 }
 
 func contextStringValue(ctx context.Context, key RequestContextKey) string {

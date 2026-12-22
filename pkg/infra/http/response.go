@@ -65,6 +65,9 @@ const (
 	DebugModeKey RequestContextKey = "debugMode"
 	// SessionIDKey is the context key for session ID.
 	SessionIDKey RequestContextKey = "sessionID"
+	// SessionTTLKey is the context key for how long a session lives without a
+	// request.
+	SessionTTLKey RequestContextKey = "sessionTTL"
 	// TrustedProxiesKey is the context key for trusted proxy CIDRs/IPs.
 	TrustedProxiesKey RequestContextKey = "trustedProxies"
 	// SessionCookieName is the name of the session cookie.

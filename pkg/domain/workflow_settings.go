@@ -21,6 +21,8 @@ package domain
 import (
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -152,11 +154,12 @@ type SessionConfig struct {
 	// Can be specified directly or in nested Storage struct
 	Type string `yaml:"type,omitempty" json:"type,omitempty"`
 
-	// Path for SQLite database (default: ~/.kdeps/sessions.db)
+	// Path for SQLite database (default: ~/.kdeps/http-sessions/NAME.db, NAME
+	// is metadata.name)
 	// Can be specified directly or in nested Storage struct
 	Path string `yaml:"path,omitempty" json:"path,omitempty"`
 
-	// TTL for sessions (e.g., "30m", "1h") - default: 30m
+	// TTL for sessions (e.g., "30m", "1h", "7d") - default: 30m
 	TTL string `yaml:"ttl,omitempty" json:"ttl,omitempty"`
 
 	// Cleanup interval (e.g., "5m") - default: 5m
@@ -176,6 +179,66 @@ func (s *SessionConfig) GetType() string {
 func (s *SessionConfig) GetPath() string {
 	kdeps_debug.Log("enter: GetPath")
 	return s.Path
+}
+
+// DefaultSessionTTL is how long a session value lives without a ttl.
+const DefaultSessionTTL = 30 * time.Minute
+
+// TTLDuration parses TTL. Empty is DefaultSessionTTL.
+func (s *SessionConfig) TTLDuration() (time.Duration, error) {
+	if s == nil || s.TTL == "" {
+		return DefaultSessionTTL, nil
+	}
+	d, err := parseDayDuration(s.TTL)
+	if err != nil || d < 0 {
+		return 0, fmt.Errorf("session.ttl: %q is not a duration such as 30m, 24h or 7d", s.TTL)
+	}
+	return d, nil
+}
+
+// CleanupDuration parses CleanupInterval. Empty is 0: the default interval.
+func (s *SessionConfig) CleanupDuration() (time.Duration, error) {
+	if s == nil || s.CleanupInterval == "" {
+		return 0, nil
+	}
+	d, err := parseDayDuration(s.CleanupInterval)
+	if err != nil || d <= 0 {
+		return 0, fmt.Errorf(
+			"session.cleanupInterval: %q is not a positive duration such as 5m, 1h or 1d", s.CleanupInterval)
+	}
+	return d, nil
+}
+
+// Check reports the first invalid session value.
+func (s *SessionConfig) Check() error {
+	if _, err := s.TTLDuration(); err != nil {
+		return err
+	}
+	_, err := s.CleanupDuration()
+	return err
+}
+
+// parseDayDuration is time.ParseDuration plus a leading count of days: "7d",
+// "1d12h".
+func parseDayDuration(text string) (time.Duration, error) {
+	const day = 24 * time.Hour
+	count, rest, hasDays := strings.Cut(text, "d")
+	if !hasDays {
+		return time.ParseDuration(text)
+	}
+	days, err := strconv.ParseUint(count, 10, 16)
+	if err != nil {
+		return 0, fmt.Errorf("invalid count of days in %q", text)
+	}
+	total := time.Duration(days) * day
+	if rest == "" {
+		return total, nil
+	}
+	more, err := time.ParseDuration(rest)
+	if err != nil {
+		return 0, err
+	}
+	return total + more, nil
 }
 
 // LimitsConfig bounds each workflow run, for every input (deploy.limits): an
