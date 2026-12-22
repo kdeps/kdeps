@@ -99,6 +99,10 @@ def reply_for(msgs, model=""):
     if slow:
         time.sleep(2)  # a slow model call: parallel workflow resources overlap these
         return "SLOW-DONE " + slow.group(1)
+    if "You are a document analyst" in last:
+        # file-processor example: a summary that names the document's last word.
+        doc = last.split("Document:", 1)[1].split("Return only", 1)[0].split()
+        return json.dumps({"title": doc[-1], "summary": "A test.", "key_points": ["one"]})
     if "Design document:" in last:
         # design-review example: a doc marked TBD fails every reviewer.
         ok = "TBD" not in last.split("Design document:", 1)[1]

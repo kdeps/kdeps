@@ -170,6 +170,9 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// 8. A public route to an agent loop with every built-in tool.
 	wa.Issues = append(wa.Issues, detectOpenLoopTools(workflow)...)
 
+	// 9. Expressions that call a function kdeps does not have.
+	wa.Issues = append(wa.Issues, detectUnknownFunctions(workflow)...)
+
 	wa.Issues = withFiles(workflow, wa.Issues)
 	return wa
 }
