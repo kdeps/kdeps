@@ -461,6 +461,17 @@ verify:                                                                         
 
 A `schedule` tick that comes while a run is busy waits in the queue, and runs after it. kdeps does not run the ticks it missed while it was stopped. With `deploy.scale.min: 0`, `kdeps run` keeps the timer and each tick starts the stopped workflow.
 
+### Try a schedule
+
+To run a schedule now, give its name to `--tick`. kdeps runs the workflow one time, with the same input as a real tick, prints the result, and stops. `input('time')` is the current time.
+
+```bash
+kdeps run workflow.yaml --plan               # shows each listener and the next tick
+kdeps run workflow.yaml --tick weekly-scan   # runs one tick now
+```
+
+The run is real: the steps send their messages and write their files. The timer of a `kdeps run` that is already in progress does not change. `--tick` does not use the `idempotency` keys of the listener.
+
 ### Run status
 
 A webhook that answers `202` names the run, so the sender can ask for its result later:

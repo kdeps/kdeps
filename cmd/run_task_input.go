@@ -28,7 +28,9 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 )
 
 // runPromptOrSkill runs the workflow once with --prompt or --skill as the message.
@@ -47,22 +49,74 @@ func runPromptOrSkill(
 	if err != nil {
 		return err
 	}
-	if setupErr := setupEnvironmentStep(cmd.Context(), workflow); setupErr != nil {
-		return setupErr
-	}
-	if llmErr := ensureLLMBackendStep(workflow); llmErr != nil {
-		return llmErr
-	}
-	fmt.Fprintln(os.Stdout, "\n[5/5] Starting execution...")
-	eng := setupEngine(workflow, debugMode)
-	if flags.Memory {
-		eng = setupEngineWithMemory(eng, workflow, debugMode)
+	eng, err := taskEngine(cmd, workflow, flags, debugMode)
+	if err != nil {
+		return err
 	}
 	output, err := eng.Execute(workflow, &executor.RequestContext{
 		Method: "POST",
 		Path:   "/",
 		Body:   map[string]any{"message": text},
 	})
+	if err != nil {
+		return err
+	}
+	printSingleRunOutput(output)
+	return nil
+}
+
+// oneTask reports whether a flag gives the workflow its one task.
+func (f *RunFlags) oneTask() bool {
+	return f.Prompt != "" || f.Skill != "" || f.Tick != ""
+}
+
+// taskEngine prepares the environment and the models for a run of one task.
+func taskEngine(
+	cmd *cobra.Command,
+	workflow *domain.Workflow,
+	flags *RunFlags,
+	debugMode bool,
+) (*executor.Engine, error) {
+	if err := setupEnvironmentStep(cmd.Context(), workflow); err != nil {
+		return nil, err
+	}
+	if err := ensureLLMBackendStep(workflow); err != nil {
+		return nil, err
+	}
+	fmt.Fprintln(os.Stdout, "\n[5/5] Starting execution...")
+	eng := setupEngine(workflow, debugMode)
+	if flags.Memory {
+		eng = setupEngineWithMemory(eng, workflow, debugMode)
+	}
+	if flags.Events {
+		eng.SetEmitter(events.NewNDJSONEmitter(os.Stderr))
+	}
+	return eng, nil
+}
+
+// runTick is kdeps run --tick: the run that the schedule listener starts at
+// a tick, now and one time. It does not count for the listener's idempotency.
+func runTick(
+	cmd *cobra.Command,
+	workflow *domain.Workflow,
+	workflowPath string,
+	flags *RunFlags,
+	debugMode bool,
+) error {
+	kdeps_debug.Log("enter: runTick")
+	if flags.Prompt != "" || flags.Skill != "" || flags.MCP || flags.A2A || flags.Interactive {
+		return errors.New("kdeps run: --tick runs one tick and must not be set with " +
+			"--prompt, --skill, --mcp, --a2a or --interactive")
+	}
+	event, err := listen.TickNow(listenSpecs(workflow), flags.Tick)
+	if err != nil {
+		return fmt.Errorf("kdeps run --tick: %w", err)
+	}
+	eng, err := taskEngine(cmd, workflow, flags, debugMode)
+	if err != nil {
+		return err
+	}
+	output, err := listenOptions(eng, workflow, workflowPath, debugMode).Exec(cmd.Context(), flags.Tick, event)
 	if err != nil {
 		return err
 	}

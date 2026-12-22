@@ -350,7 +350,27 @@ fi
 pkill -P "$SPID" 2>/dev/null || true
 kill "$SPID" 2>/dev/null || true
 wait "$SPID" 2>/dev/null || true
-sed -i.bak 's/every: 2s/cron: "61 * * * *"/' "$SDIR/proj/workflow.yaml"
+# --tick runs one tick now, prints only the result on stdout and stops.
+sed -i.bak 's/every: 2s/cron: "0 9 1 1 *"/' "$SDIR/proj/workflow.yaml"
+OUT=$(srun run workflow.yaml --tick tick 2> "$SDIR/tick.err")
+if [ $? -eq 0 ] && python3 -c 'import json,sys; d=json.loads(sys.argv[1]); sys.exit(d["task"]!="scan" or d["tick"][:2]!="20")' "$OUT"; then
+    test_passed "listen - kdeps run --tick runs a schedule now and prints its result"
+else
+    test_failed "listen - kdeps run --tick runs a schedule now and prints its result" "$OUT $(tail -5 "$SDIR/tick.err")"
+fi
+OUT=$(srun run workflow.yaml --tick nosuch 2>&1)
+if [ $? -ne 0 ] && output_grep_fixed 'no schedule listener "nosuch"; the workflow has: tick' "$OUT"; then
+    test_passed "listen - kdeps run --tick names the schedules for a wrong name"
+else
+    test_failed "listen - kdeps run --tick names the schedules for a wrong name" "$OUT"
+fi
+OUT=$(srun run workflow.yaml --plan 2>&1)
+if [ $? -eq 0 ] && output_grep_fixed "    tick: schedule, next tick " "$OUT"; then
+    test_passed "listen - kdeps run --plan shows each listener and the next tick"
+else
+    test_failed "listen - kdeps run --plan shows each listener and the next tick" "$OUT"
+fi
+sed -i.bak 's/cron: "0 9 1 1 \*"/cron: "61 * * * *"/' "$SDIR/proj/workflow.yaml"
 OUT=$(srun validate workflow.yaml 2>&1)
 if [ $? -ne 0 ] && echo "$OUT" | grep -qF 'schedule.cron "61 * * * *"'; then
     test_passed "listen - a bad schedule.cron fails validate"

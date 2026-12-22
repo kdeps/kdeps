@@ -22,7 +22,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"maps"
 	"os"
 	"strings"
 	"time"
@@ -131,10 +130,7 @@ func (s *scheduleSource) run(ctx context.Context, emit emitFunc) error {
 			return nil
 		case <-scheduleAfter(next.Sub(now)):
 		}
-		ev := Event{}
-		maps.Copy(ev, s.event)
-		ev["time"] = next.Format(time.RFC3339)
-		if err := emit(ctx, ev); err != nil && ctx.Err() == nil {
+		if err := emit(ctx, tickEvent(s.event, next)); err != nil && ctx.Err() == nil {
 			s.logger.WarnContext(ctx, "listen: tick not queued", "listener", s.id, "err", err)
 		}
 	}

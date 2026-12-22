@@ -193,7 +193,7 @@ func TestPlanMode(t *testing.T) {
 	assert.Equal(t, "an MCP server on stdin and stdout", planMode(wf, &RunFlags{MCP: true}))
 	assert.Equal(t, "an A2A server on stdin and stdout", planMode(wf, &RunFlags{A2A: true}))
 	wf.Settings.Input = &domain.InputConfig{Listen: []domain.ListenSpec{{Listener: "telegram_updates"}}}
-	assert.Equal(t, "one run for each event of the listeners: telegram_updates", planMode(wf, &RunFlags{}))
+	assert.Equal(t, "one run for each event of a listener", planMode(wf, &RunFlags{}))
 }
 
 // kdeps run --plan through the command: the Next line names the path as typed.
@@ -216,7 +216,7 @@ func TestPlanHelpers_EdgeCases(t *testing.T) {
 
 	wf := &domain.Workflow{}
 	wf.Settings.Input = &domain.InputConfig{Sources: []string{domain.InputSourceFile}}
-	assert.Equal(t, "once for each file of the file input source", planMode(wf, &RunFlags{}))
+	assert.Contains(t, planMode(wf, &RunFlags{}), "once, on the file from --file, stdin")
 
 	t.Setenv("KDEPS_BIND_PORT", "")
 	t.Setenv("KDEPS_BIND_HOST", "127.0.0.1")

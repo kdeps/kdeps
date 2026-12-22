@@ -30,6 +30,7 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 | `--mcp` | Serve each POST route of `apiServer` as an MCP tool on stdin and stdout, for an MCP client that starts kdeps. Other output goes to stderr. Set one of `--mcp` and `--a2a`. | `false` |
 | `--a2a` | Serve each POST route of `apiServer` as an A2A skill on stdin and stdout, for an A2A client that starts kdeps. Other output goes to stderr. It opens no port and needs no auth token. Set one of `--mcp` and `--a2a`. | `false` |
 | `--memory` | Enable the agent memory store for a workflow. Resources can use `memory_save`, `memory_search`, `memory_list`, and `memory_delete` | `false` |
+| `--tick` | Run one tick of this [schedule listener](/reference/workflow/input-sources#try-a-schedule) now, print the result, and stop. `--plan` shows the listener names. | |
 | `--plan` | Show what `kdeps run` does, and start nothing. See [Plan a run](#plan-a-run). | `false` |
 
 **Examples:**
@@ -44,6 +45,7 @@ kdeps run workflow.yaml --debug            # Debug logging
 kdeps run workflow.yaml --port 8080        # Serve on port 8080
 kdeps run workflow.yaml --interactive      # prompt alongside server
 kdeps run workflow.yaml --plan             # show the plan, start nothing
+kdeps run workflow.yaml --tick daily       # run the schedule listener `daily` once, now
 ```
 
 When you configure `apiServer`, kdeps does not start without `KDEPS_API_AUTH_TOKEN` or `api_auth_token` in `~/.kdeps/config.yaml`. Clients must send `Authorization: Bearer <token>` on workflow routes. See [Security reference](/reference/security).
@@ -65,6 +67,7 @@ Next: kdeps run workflow.yaml without --plan starts it
 ```
 
 - **Runs** is how the workflow takes requests. For a server, it shows the address and whether the port is free now. If the port is in use, `kdeps run` takes the next free port.
+- **Listeners** shows the name and the kind of each listener. For a schedule, it shows the next tick in the time zone of the schedule.
 - **Models** lists the model of each chat step. A local model gets the disk and RAM check of [`kdeps model`](#kdeps-model).
 - **Configuration** lists missing connections, cloud API keys and environment variables. `kdeps run` stops on them.
 - If the project has `.j2` templates, the plan counts them and reads the files as they are. `kdeps run` renders the templates first.
