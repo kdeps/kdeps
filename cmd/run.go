@@ -55,6 +55,7 @@ type RunFlags struct {
 	A2A         bool   // --a2a: serve the POST routes as A2A skills on stdin/stdout
 	Prompt      string // --prompt: run one task from a prompt template (name, then arguments)
 	Skill       string // --skill: run one task from a skill (name, then arguments)
+	Tick        string // --tick: run one tick of this schedule listener now, then stop
 	Plan        bool   // --plan: show what kdeps run would do, and start nothing
 	Verbose     bool   // --verbose: the prompt (interactive input) shows each step's log lines
 }
@@ -103,6 +104,9 @@ Examples:
   kdeps run workflow.yaml --prompt "review chapter"
   kdeps run workflow.yaml --skill "ghost-review chapter"
 
+  # Run one tick of a schedule listener now, then stop (--plan shows the names)
+  kdeps run workflow.yaml --tick daily-report
+
   # Show the server, the models (with a disk and RAM check) and missing
   # configuration, and start nothing
   kdeps run workflow.yaml --plan
@@ -139,6 +143,8 @@ Examples:
 	runCmd.Flags().StringVar(&flags.Skill, "skill", "",
 		"Run one task from a skill. The first word is the skill name and the rest are arguments. "+
 			"A skill can name a prompt template in its frontmatter.")
+	runCmd.Flags().StringVar(&flags.Tick, "tick", "",
+		"Run one tick of this schedule listener now, print the result and stop. --plan shows the listener names.")
 	runCmd.Flags().StringVar(
 		&flags.FileArg, "file", "",
 		"File path to process (file input source only). Takes priority over stdin, KDEPS_FILE_PATH, and input.file.path config.",

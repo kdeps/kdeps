@@ -283,15 +283,19 @@ func fileBackendModels(workflow *domain.Workflow) []string {
 	return models
 }
 
-// runChosenInput runs one prompt or skill task, or serves MCP or A2A on stdin.
+// runChosenInput runs one prompt or skill task or one schedule tick, or serves MCP or A2A on stdin.
 // handled is false when none of those flags is set.
 func runChosenInput(
 	cmd *cobra.Command,
 	workflow *domain.Workflow,
+	workflowPath string,
 	flags *RunFlags,
 	debugMode bool,
 ) (bool, error) {
-	if flags.Prompt != "" || flags.Skill != "" {
+	if flags.Tick != "" {
+		return true, runTick(cmd, workflow, workflowPath, flags, debugMode)
+	}
+	if flags.oneTask() {
 		return true, runPromptOrSkill(cmd, workflow, flags, debugMode)
 	}
 	if flags.MCP && flags.A2A {
@@ -310,8 +314,8 @@ func runChosenInput(
 func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flags *RunFlags) error {
 	kdeps_debug.Log("enter: ExecuteWorkflowStepsWithFlags")
 	if isAgencyFile(workflowPath) {
-		if flags.Prompt != "" || flags.Skill != "" {
-			return errors.New("kdeps run: --prompt and --skill run a workflow")
+		if flags.oneTask() {
+			return errors.New("kdeps run: --prompt, --skill and --tick run a workflow")
 		}
 		return ExecuteAgencyStepsWithFlags(cmd, workflowPath, flags)
 	}
@@ -341,7 +345,7 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 	if connErr := ensureWorkflowRuntimeConfig(flags.DevMode, workflow); connErr != nil {
 		return withDoctorHint(connErr)
 	}
-	if handled, modeErr := runChosenInput(cmd, workflow, flags, debugMode); handled {
+	if handled, modeErr := runChosenInput(cmd, workflow, workflowPath, flags, debugMode); handled {
 		return modeErr
 	}
 	// Before the front holds the port: a missing token is one error now,

@@ -79,7 +79,7 @@ func runsOnce(path string, flags *RunFlags) bool {
 	if isAgencyFile(path) {
 		path = agencyEntryPoint(path)
 	}
-	if flags.Prompt != "" || flags.Skill != "" {
+	if flags.oneTask() {
 		return true
 	}
 	workflow := readManifest(path)
