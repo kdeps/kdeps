@@ -138,13 +138,7 @@ Examples:
 	runCmd.Flags().BoolVar(&flags.A2A, "a2a", false,
 		"Serve each POST route of apiServer as an A2A skill on stdin and stdout, for an A2A client "+
 			"that starts kdeps. Output other than A2A goes to stderr. Set one of --mcp and --a2a.")
-	runCmd.Flags().StringVar(&flags.Prompt, "prompt", "",
-		"Run one task from a prompt template. The first word is the template name and the rest are arguments.")
-	runCmd.Flags().StringVar(&flags.Skill, "skill", "",
-		"Run one task from a skill. The first word is the skill name and the rest are arguments. "+
-			"A skill can name a prompt template in its frontmatter.")
-	runCmd.Flags().StringVar(&flags.Tick, "tick", "",
-		"Run one tick of this schedule listener now, print the result and stop. --plan shows the listener names.")
+	addTaskFlags(runCmd, flags)
 	runCmd.Flags().StringVar(
 		&flags.FileArg, "file", "",
 		"File path to process (file input source only). Takes priority over stdin, KDEPS_FILE_PATH, and input.file.path config.",
@@ -166,6 +160,17 @@ Examples:
 	)
 
 	return runCmd
+}
+
+// addTaskFlags adds the flags that give the workflow one task.
+func addTaskFlags(runCmd *cobra.Command, flags *RunFlags) {
+	runCmd.Flags().StringVar(&flags.Prompt, "prompt", "",
+		"Run one task from a prompt template. The first word is the template name and the rest are arguments.")
+	runCmd.Flags().StringVar(&flags.Skill, "skill", "",
+		"Run one task from a skill. The first word is the skill name and the rest are arguments. "+
+			"A skill can name a prompt template in its frontmatter.")
+	runCmd.Flags().StringVar(&flags.Tick, "tick", "",
+		"Run one tick of this schedule listener now, print the result and stop. --plan shows the listener names.")
 }
 
 // RunWorkflowWithFlags executes the run command with injected flags.
