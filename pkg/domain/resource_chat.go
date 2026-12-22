@@ -340,8 +340,10 @@ type ChatConfig struct {
 	// Relative paths resolve against the run's working folder. Names go in
 	// the system prompt and the model reads one in full with load_skill.
 	Skills []string `yaml:"skills,omitempty"`
-	// Repo lists GitHub refs (user/repo, FQDN, or URL, optional @ref) that
-	// supply skills or context for this chat. Fetched and cached on first use.
+	// Repo lists GitHub refs (user/repo, github.com/user/repo, or a full URL,
+	// optional @ref). The skills in a repository join Skills; one without
+	// skills adds its text (README.md, or the file the ref names) to the
+	// system prompt.
 	Repo []string `yaml:"repo,omitempty"`
 }
 

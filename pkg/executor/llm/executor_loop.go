@@ -187,7 +187,11 @@ func (e *Executor) loopChat(
 	if err != nil {
 		return nil, "", err
 	}
-	parts = append(parts, format, outputParserFormatInstructions(resolved.OutputParser))
+	paths, repoText, err := chatSources(ctx, resolved)
+	if err != nil {
+		return nil, "", err
+	}
+	parts = append(parts, format, outputParserFormatInstructions(resolved.OutputParser), repoText)
 	parts = slices.DeleteFunc(parts, func(p string) bool { return p == "" })
 
 	chat := *resolved
@@ -206,7 +210,7 @@ func (e *Executor) loopChat(
 		}
 		chat.Messages = string(data)
 	}
-	chat.Skills = skillPaths(ctx, resolved.Skills)
+	chat.Skills, chat.Repo = paths, nil
 	chat.Files = nil
 	for _, file := range resolved.Files {
 		path, fileErr := e.evaluateStringOrLiteral(evaluator, ctx, file)

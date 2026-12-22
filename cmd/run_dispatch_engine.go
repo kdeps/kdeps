@@ -194,12 +194,7 @@ func setupEngineAt(level slog.Level, debugMode bool) *executor.Engine {
 	// A request may name a prompt or a skill. The rendered text becomes message.
 	// API, MCP, and A2A all call Execute, so this one hook covers them.
 	executor.SetTaskExpander(agentMemory.ExpandTaskBody)
-	engine.SetLoadSkillBody(func(name string) string {
-		if sk, ok, err := agentMemory.LoadNamedSkill(name, false); err == nil && ok {
-			return sk.Body()
-		}
-		return ""
-	})
+	engine.SetSkillText(agentMemory.SkillText)
 	return engine
 }
 

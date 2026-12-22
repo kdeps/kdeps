@@ -33,9 +33,11 @@ const (
 	InputSourceFile = "file"
 	// InputSourceInteractive is the terminal prompt: each line runs the workflow.
 	InputSourceInteractive = "interactive"
-	// InputSourceGitHub is a GitHub ref (user/repo, FQDN, or URL) that supplies the input.
+	// InputSourceGitHub starts a github:<ref> source: the text it names is the
+	// message of a run that has none.
 	InputSourceGitHub = "github"
-	// InputSourceSkill is a skill name whose body supplies the input.
+	// InputSourceSkill starts a skill:<name> source: the skill is the message of
+	// a run that has none.
 	InputSourceSkill = "skill"
 )
 

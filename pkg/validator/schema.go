@@ -129,7 +129,7 @@ func WorkflowInputSources() ([]string, error) {
 	node := doc
 	for _, key := range []string{
 		"properties", "deploy", "properties", "input",
-		"properties", "sources", "items", "enum",
+		"properties", "sources", "items",
 	} {
 		obj, ok := node.(map[string]interface{})
 		if !ok {
@@ -140,7 +140,7 @@ func WorkflowInputSources() ([]string, error) {
 			return nil, fmt.Errorf("workflow schema: missing %s", key)
 		}
 	}
-	values, ok := node.([]interface{})
+	values, ok := sourcesEnum(node).([]interface{})
 	if !ok {
 		return nil, errors.New("workflow schema: sources enum is not a list")
 	}
@@ -153,6 +153,23 @@ func WorkflowInputSources() ([]string, error) {
 		out = append(out, s)
 	}
 	return out, nil
+}
+
+// sourcesEnum returns the enum of the sources items: on the items node, or on
+// the anyOf branch that lists the plain names (the other one matches
+// skill:<name> and github:<ref>).
+func sourcesEnum(items interface{}) interface{} {
+	obj, _ := items.(map[string]interface{})
+	if enum, ok := obj["enum"]; ok {
+		return enum
+	}
+	branches, _ := obj["anyOf"].([]interface{})
+	for _, b := range branches {
+		if branch, ok := b.(map[string]interface{}); ok && branch["enum"] != nil {
+			return branch["enum"]
+		}
+	}
+	return nil
 }
 
 // loadSchemaFromFS reads and compiles a JSON schema from fsys.

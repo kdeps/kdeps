@@ -22,7 +22,7 @@ A chat's keys sit in six groups:
 | `rag` | `knowledge`, `retriever` (`passages`, `topK`, `maxTokens`), `chunk` |
 | `guardrails` | `judges`, `judgePreset` |
 
-`loop` sits beside the groups: it runs the chat as the agent loop (see [Agent loop](#agent-loop)).
+`repo` sits beside the groups: it lists GitHub repositories for the chat (see [Skills](#skills)). So does `loop`: it runs the chat as the agent loop (see [Agent loop](#agent-loop)).
 
 ## Defaults and auto values
 
@@ -480,6 +480,21 @@ chat:
 ```
 
 A path with no skills fails the resource. A skill marked `hidden: true` is not offered.
+
+An entry can also be a [GitHub ref](/reference/workflow/input-sources#skill-and-github-sources), such as `acme/skills/deploy@v1.2.0`. A local path with the same name wins.
+
+`repo` gives the chat whole GitHub repositories:
+
+```yaml
+chat:
+  context:
+    prompt: "{{ get('q') }}"
+  repo:
+    - acme/skills            # has SKILL.md files: they join tools.skills
+    - acme/handbook@main     # has none: its README.md joins the system prompt
+```
+
+The skills and the text of a repository go to the model as instructions. Name only repositories you trust, and pin a commit when the text must not change.
 
 ## Agent loop
 

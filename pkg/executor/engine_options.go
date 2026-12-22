@@ -108,3 +108,8 @@ func (e *Engine) SetAgentMemoryStore(ms AgentMemoryStore) {
 	kdeps_debug.Log("enter: SetAgentMemoryStore")
 	e.agentMemoryStore = ms
 }
+
+// SetSkillText installs the skill renderer for skill: input sources.
+func (e *Engine) SetSkillText(fn func(name string) (string, error)) {
+	e.skillText = fn
+}

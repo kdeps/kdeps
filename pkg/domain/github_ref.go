@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 )
 
@@ -30,72 +31,100 @@ type GitHubRef struct {
 	Owner   string
 	Repo    string
 	Subpath string
-	Ref     string // branch, tag, or commit; empty means default
+	Ref     string // branch, tag, or commit; empty means the default branch
 }
 
-// ParseGitHubRef accepts:
-//
-//	user/repo
-//	user/repo/path/to/item
-//	user/repo@v1.2.0
-//	github.com/user/repo
-//	github.com/user/repo/path@main
-//	https://github.com/user/repo
-//	https://github.com/user/repo/tree/v1.2.0/path
 const (
+	gitHubHost        = "github.com"
 	minOwnerRepoParts = 2
 	treeOrBlobIndex   = 2
 	refIndex          = 3
 	subpathStart      = 4
 )
 
+// gitHubPart is one owner, repo or folder name; gitHubRefName is a branch, tag
+// or commit, which may hold slashes. Both also keep the parts safe as paths.
+var (
+	gitHubPart    = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
+	gitHubRefName = regexp.MustCompile(`^[A-Za-z0-9_.+-]+(/[A-Za-z0-9_.+-]+)*$`)
+)
+
+// ParseGitHubRef accepts:
+//
+//	user/repo
+//	user/repo/path/to/item
+//	user/repo@v1.2.0
+//	github.com/user/repo/path@main
+//	https://github.com/user/repo
+//	https://github.com/user/repo@v1.2.0
+//	https://github.com/user/repo/tree/v1.2.0/path
 func ParseGitHubRef(raw string) (GitHubRef, error) {
 	s := strings.TrimSpace(raw)
 	if s == "" {
 		return GitHubRef{}, errors.New("empty GitHub ref")
 	}
-	if strings.HasPrefix(s, "https://") || strings.HasPrefix(s, "http://") {
-		return parseGitHubURL(s)
+	s, isURL, err := gitHubPath(s)
+	if err != nil {
+		return GitHubRef{}, err
 	}
-	s = strings.TrimPrefix(s, "github.com/")
 	ref := ""
-	if i := strings.LastIndex(s, "@"); i > 0 {
+	if i := strings.Index(s, "@"); i > 0 {
 		ref = s[i+1:]
 		s = s[:i]
+		if ref == "" {
+			return GitHubRef{}, fmt.Errorf("invalid GitHub ref %q: nothing after @", raw)
+		}
 	}
-	parts := strings.Split(s, "/")
-	if len(parts) < minOwnerRepoParts || parts[0] == "" || parts[1] == "" {
+	parts := strings.Split(strings.Trim(s, "/"), "/")
+	if isURL && ref == "" && len(parts) >= subpathStart &&
+		(parts[treeOrBlobIndex] == "tree" || parts[treeOrBlobIndex] == "blob") {
+		ref = parts[refIndex]
+		parts = append(parts[:minOwnerRepoParts:minOwnerRepoParts], parts[subpathStart:]...)
+	}
+	if len(parts) < minOwnerRepoParts {
 		return GitHubRef{}, fmt.Errorf("invalid GitHub ref %q: expected user/repo", raw)
+	}
+	parts[1] = strings.TrimSuffix(parts[1], ".git")
+	for _, p := range parts {
+		if !gitHubPart.MatchString(p) || p == "." || p == ".." {
+			return GitHubRef{}, fmt.Errorf("invalid GitHub ref %q: expected user/repo", raw)
+		}
+	}
+	if ref != "" && (!gitHubRefName.MatchString(ref) || strings.Contains(ref, "..")) {
+		return GitHubRef{}, fmt.Errorf("invalid GitHub ref %q: %q is not a branch, tag or commit", raw, ref)
 	}
 	return GitHubRef{
 		Owner:   parts[0],
 		Repo:    parts[1],
-		Subpath: strings.Join(parts[2:], "/"),
+		Subpath: strings.Join(parts[minOwnerRepoParts:], "/"),
 		Ref:     ref,
 	}, nil
 }
 
-func parseGitHubURL(raw string) (GitHubRef, error) {
-	u, err := url.Parse(raw)
+// gitHubPath cuts the scheme and the host off a ref and reports whether it was
+// a URL.
+func gitHubPath(s string) (string, bool, error) {
+	if !strings.HasPrefix(s, "https://") && !strings.HasPrefix(s, "http://") {
+		return strings.TrimPrefix(s, gitHubHost+"/"), false, nil
+	}
+	u, err := url.Parse(s)
 	if err != nil {
-		return GitHubRef{}, fmt.Errorf("invalid GitHub URL %q: %w", raw, err)
+		return "", true, fmt.Errorf("invalid GitHub URL %q: %w", s, err)
 	}
-	if u.Host != "github.com" {
-		return GitHubRef{}, fmt.Errorf("not a github.com URL: %s", raw)
+	if u.Host != gitHubHost {
+		return "", true, fmt.Errorf("not a %s URL: %s", gitHubHost, s)
 	}
-	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
-	if len(parts) < minOwnerRepoParts {
-		return GitHubRef{}, fmt.Errorf("invalid GitHub URL %q: expected /user/repo", raw)
+	return u.Path, true, nil
+}
+
+// String is the short form: owner/repo/path@ref.
+func (r GitHubRef) String() string {
+	s := r.Owner + "/" + r.Repo
+	if r.Subpath != "" {
+		s += "/" + r.Subpath
 	}
-	ref := ""
-	sub := ""
-	if len(parts) >= subpathStart && (parts[treeOrBlobIndex] == "tree" || parts[treeOrBlobIndex] == "blob") {
-		ref = parts[refIndex]
-		if len(parts) > subpathStart {
-			sub = strings.Join(parts[subpathStart:], "/")
-		}
-	} else if len(parts) > minOwnerRepoParts {
-		sub = strings.Join(parts[minOwnerRepoParts:], "/")
+	if r.Ref != "" {
+		s += "@" + r.Ref
 	}
-	return GitHubRef{Owner: parts[0], Repo: parts[1], Subpath: sub, Ref: ref}, nil
+	return s
 }

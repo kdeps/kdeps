@@ -53,6 +53,7 @@ func schemaEnumMap() map[string][]interface{} {
 		},
 		"validations.methods":             httpMethods,
 		"deploy.apiServer.routes.methods": httpMethods,
+		"deploy.input.sources":            {domain.WorkflowInputSourcesDisplay()},
 		"routes.methods":                  httpMethods,
 		"apiVersion":                      {"kdeps.io/v1"},
 		"kind":                            {"Workflow", "Resource"},

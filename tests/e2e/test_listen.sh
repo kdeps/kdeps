@@ -132,7 +132,8 @@ wait "$PID" 2>/dev/null || true
 # Webhook: a signed POST runs the workflow and gets the result back (wait: true).
 HDIR=$(mktemp -d)
 mkdir -p "$HDIR/home" "$HDIR/data" "$HDIR/proj/resources"
-HPORT=$((20000 + RANDOM % 20000))
+# Below 32768, where Linux starts to hand ports to outgoing connections.
+HPORT=$((20000 + RANDOM % 12000))
 cat > "$HDIR/proj/workflow.yaml" <<YAML
 apiVersion: kdeps.io/v1
 kind: Workflow
@@ -194,7 +195,7 @@ rm -rf "$HDIR"
 if command -v python3 >/dev/null 2>&1; then
     WDIR=$(mktemp -d)
     mkdir -p "$WDIR/home" "$WDIR/data" "$WDIR/proj/resources"
-    WPORT=$((20000 + RANDOM % 20000))
+    WPORT=$((20000 + RANDOM % 12000))
     python3 "$SCRIPT_DIR/helpers/ws_gateway.py" "$WPORT" "$WDIR/gw.log" &
     GWPID=$!
     cat > "$WDIR/proj/workflow.yaml" <<YAML

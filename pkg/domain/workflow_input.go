@@ -18,11 +18,7 @@
 
 package domain
 
-import (
-	"strings"
-
-	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
-)
+import kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
 // HasSource reports whether the given source is in the Sources list.
 func (c *InputConfig) HasSource(source string) bool {
@@ -44,29 +40,6 @@ func (c *InputConfig) HasFileSource() bool {
 // HasInteractiveSource reports whether "interactive" is in the Sources list.
 func (c *InputConfig) HasInteractiveSource() bool {
 	return c.HasSource(InputSourceInteractive)
-}
-
-// HasGitHubSource reports whether a github: ref is in the Sources list.
-func (c *InputConfig) HasGitHubSource() bool {
-	return c.HasPrefixedSource(InputSourceGitHub)
-}
-
-// HasSkillSource reports whether a skill: name is in the Sources list.
-func (c *InputConfig) HasSkillSource() bool {
-	return c.HasPrefixedSource(InputSourceSkill)
-}
-
-// HasPrefixedSource reports whether any source equals prefix or starts with prefix:.
-func (c *InputConfig) HasPrefixedSource(prefix string) bool {
-	if c == nil {
-		return false
-	}
-	for _, s := range c.Sources {
-		if s == prefix || strings.HasPrefix(s, prefix+":") {
-			return true
-		}
-	}
-	return false
 }
 
 // LLMInputConfig holds the look of the interactive prompt (repl:). The

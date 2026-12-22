@@ -19,13 +19,19 @@
 package executor
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
+	"github.com/kdeps/kdeps/v3/pkg/githubref"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
+
+// bodyMessage is the request field that holds a run's task.
+const bodyMessage = "message"
 
 // taskExpander rewrites a request body when it names a prompt or a skill.
 // Nil leaves every body unchanged. cmd installs agent.ExpandTaskBody.
@@ -37,6 +43,61 @@ var taskExpander func(map[string]any) error
 // API, MCP, and A2A all reach Execute, so one hook covers those transports.
 func SetTaskExpander(fn func(map[string]any) error) {
 	taskExpander = fn
+}
+
+// withSourceMessage gives a request without a message the text of the
+// workflow's skill: and github: input sources, in the order they are listed.
+// A run without a request gets one.
+func (e *Engine) withSourceMessage(
+	ctx context.Context, workflow *domain.Workflow, reqCtx *RequestContext,
+) (*RequestContext, error) {
+	if workflow == nil || workflow.Settings.Input == nil || hasMessage(reqCtx) {
+		return reqCtx, nil
+	}
+	var parts []string
+	for _, source := range workflow.Settings.Input.Sources {
+		kind, value, ok := domain.SplitInputSource(source)
+		if !ok {
+			continue
+		}
+		text, err := e.sourceText(ctx, kind, value)
+		if err != nil {
+			return nil, fmt.Errorf("deploy.input.sources: %w", err)
+		}
+		parts = append(parts, strings.TrimSpace(text))
+	}
+	if len(parts) == 0 {
+		return reqCtx, nil
+	}
+	if reqCtx == nil {
+		reqCtx = &RequestContext{}
+	}
+	if reqCtx.Body == nil {
+		reqCtx.Body = map[string]interface{}{}
+	}
+	reqCtx.Body[bodyMessage] = strings.Join(parts, "\n\n")
+	return reqCtx, nil
+}
+
+func hasMessage(reqCtx *RequestContext) bool {
+	if reqCtx == nil {
+		return false
+	}
+	if _, ok := reqCtx.Body[bodyMessage]; ok {
+		return true
+	}
+	_, ok := reqCtx.Query[bodyMessage]
+	return ok
+}
+
+func (e *Engine) sourceText(ctx context.Context, kind, value string) (string, error) {
+	if kind == domain.InputSourceGitHub {
+		return githubref.Text(ctx, value)
+	}
+	if e.skillText == nil {
+		return "", errors.New("no skill loader is installed")
+	}
+	return e.skillText(value)
 }
 
 // resolveExecuteRequest extracts the request context and session ID from the Execute argument.
@@ -83,34 +144,7 @@ func (e *Engine) setupExecutionContext(
 		ctx.Resources[resource.ActionID] = resource
 	}
 	e.propagateFileInput(ctx, workflow, reqCtx)
-	e.propagatePrefixedInputs(ctx, workflow)
 	ctx.AgentMemoryStore = e.agentMemoryStore
-}
-
-// propagatePrefixedInputs records github: and skill: input sources on the context.
-func (e *Engine) propagatePrefixedInputs(ctx *ExecutionContext, workflow *domain.Workflow) {
-	if workflow == nil || workflow.Settings.Input == nil {
-		return
-	}
-	for _, s := range workflow.Settings.Input.Sources {
-		if strings.HasPrefix(s, domain.InputSourceGitHub+":") {
-			ctx.InputGitHubRefs = append(ctx.InputGitHubRefs, strings.TrimPrefix(s, domain.InputSourceGitHub+":"))
-		}
-		if strings.HasPrefix(s, domain.InputSourceSkill+":") {
-			name := strings.TrimPrefix(s, domain.InputSourceSkill+":")
-			ctx.InputSkillNames = append(ctx.InputSkillNames, name)
-		}
-	}
-	if e.loadSkillBody != nil {
-		for _, name := range ctx.InputSkillNames {
-			if body := e.loadSkillBody(name); body != "" {
-				if ctx.InputSkillBodies == nil {
-					ctx.InputSkillBodies = map[string]string{}
-				}
-				ctx.InputSkillBodies[name] = body
-			}
-		}
-	}
 }
 
 // propagateFileInput copies file content and path from the request body into context fields.
