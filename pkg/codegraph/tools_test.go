@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdepstools "github.com/kdeps/kdeps/v3/pkg/tools"
 )
 
@@ -90,4 +91,29 @@ func TestRegisteredToolIgnoresTheLoopsOwnArguments(t *testing.T) {
 	if err != nil {
 		assert.NotContains(t, err.Error(), "unsupported type", "the loop's _ctx and _bg_ch are not sent to the tool")
 	}
+}
+
+// A first run installs what it reads. The rules were read once at start-up,
+// before anything could install them, so every code tool failed until
+// `kdeps install codegraph`.
+func TestFirstToolCallInstallsTheRules(t *testing.T) {
+	reg := kdepstools.NewRegistry()
+	dir := t.TempDir()
+	require.NoError(t, Register(reg, dir))
+
+	src := t.TempDir()
+	t.Setenv(assets.SourceEnv, "")
+	t.Setenv("KDEPS_ASSETS_DIR", src)
+	assets.SetOnDemand(nil)
+	require.Error(t, Configure(), "the start-up read finds nothing")
+
+	var asked []string
+	assets.SetOnDemand(func(id string) bool {
+		asked = append(asked, id)
+		return false
+	})
+	t.Cleanup(func() { assets.SetOnDemand(nil) })
+	_, err := reg.Get(ToolPrefix + "stats").Execute(map[string]any{})
+	require.ErrorContains(t, err, "kdeps install codegraph")
+	assert.Equal(t, []string{"codegraph/rules"}, asked)
 }
