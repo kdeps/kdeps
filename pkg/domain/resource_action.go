@@ -64,6 +64,15 @@ func (a *ActionConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	return nil
 }
 
+// MarshalYAML implements yaml.Marshaler for ActionConfig, the inverse of
+// UnmarshalYAML: an expression step is a bare scalar.
+func (a ActionConfig) MarshalYAML() (interface{}, error) {
+	if a.Expr != "" {
+		return a.Expr, nil
+	}
+	return actionConfigAlias(a), nil
+}
+
 // ComponentCallConfig configures a call to a named component.
 // The With map supplies typed inputs to the component, scoped to the calling resource's actionId.
 // Each key in With is injected as set("<callerActionId>.<key>", value) before executing

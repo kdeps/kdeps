@@ -96,3 +96,32 @@ func TestEngine_StepChecksWaitForTheirStep(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, httpExec.executed)
 }
+
+// A check that reads a key an earlier step writes with set() waits for that
+// step. It used to run first, when the key was still nil.
+func TestEngine_ChecksOfSetKeysWaitForTheirStep(t *testing.T) {
+	for _, component := range []bool{false, true} {
+		engine := executor.NewEngine(context.Background(), nil)
+		registry := executor.NewRegistry()
+		httpExec := &mockHTTPExecutor{result: map[string]interface{}{"ok": true}}
+		registry.SetHTTPExecutor(httpExec)
+		engine.SetRegistry(registry)
+
+		wf := precheckWorkflow("len(get('found')) == 2")
+		first := wf.Resources[0]
+		first.After = []domain.ActionConfig{{Expr: "set('found', [1, 2])"}}
+		if component { // the usual shape: a component call with after:
+			wf.Components = map[string]*domain.Component{"fetch": {
+				Metadata:  domain.ComponentMetadata{Name: "fetch"},
+				Resources: []*domain.Resource{{ActionID: "call", Name: "Call", HTTPClient: first.HTTPClient}},
+			}}
+			first.HTTPClient = nil
+			first.Component = &domain.ComponentCallConfig{Name: "fetch"}
+		}
+		_, err := engine.Execute(wf, &executor.RequestContext{
+			Method: "POST", Path: "/x", Body: map[string]interface{}{},
+		})
+		require.NoError(t, err)
+		assert.True(t, httpExec.executed)
+	}
+}

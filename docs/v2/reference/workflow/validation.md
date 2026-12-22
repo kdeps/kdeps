@@ -106,7 +106,7 @@ chat:
 
 All `check` conditions must pass (AND logic). If one fails, execution stops and the caller gets the configured `error`, before any LLM call or HTTP request.
 
-The checks that read only the request (`required`, `rules`, and each `check` or `expr` line that names no step) run before any step of the run, not only before their own step. So a step that runs earlier, such as a `jev_decide` step that `kdeps add` puts in front, never runs on a request that the later step would refuse. A check that reads a step's output (`get('decide')`) waits for its step, as does every check of a step with `skip:`, `items:` or `loop:`.
+The checks that read only the request (`required`, `rules`, and each `check` or `expr` line that names no step and no key that an earlier step writes with `set()`) run before any step of the run, not only before their own step. So a step that runs earlier, such as a `jev_decide` step that `kdeps add` puts in front, never runs on a request that the later step would refuse. A check that reads a step's output (`get('decide')`), or a key that an earlier step writes with `set('urls', ...)`, waits for its step, as does every check of a step with `skip:`, `items:` or `loop:`.
 
 ### Check expressions
 
