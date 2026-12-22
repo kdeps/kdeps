@@ -112,8 +112,8 @@ func (e *Executor) executeChat(
 	}
 	allTools := mergeComponentTools(chatTools, resolvedConfig.ComponentTools, ctx.Workflow)
 	requestConfig := e.resolveChatRequestConfig(resolvedConfig, allTools, backendName)
+	requestConfig.Live = newLiveReply(ctx, resolvedConfig)
 	timeout := e.resolveTimeout(resolvedConfig)
-	maxOutputBytes := e.resolveMaxOutputBytes()
 
 	// The retry transport retries a busy model before the first byte with
 	// the same count; withRetry retries other transient failures.
@@ -157,7 +157,7 @@ func (e *Executor) executeChat(
 		}
 	}
 
-	result, err := e.formatExecuteResult(response, resolvedConfig, maxOutputBytes, callErr)
+	result, err := e.formatExecuteResult(response, resolvedConfig, e.resolveMaxOutputBytes(), callErr)
 	if err == nil {
 		logWorkflowRun(ctx, resolvedConfig, promptStr, result)
 	}

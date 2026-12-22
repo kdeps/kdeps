@@ -92,6 +92,9 @@ type Config struct {
 	// (sampling, provider fields, few-shot examples, files, and messages that
 	// go before the session's). Nil outside a workflow chat.
 	Chat *domain.ChatConfig
+	// Live gets the text of each model call of the main loop while the model
+	// writes it, for the caller of a workflow chat. Nil: nobody reads it.
+	Live *executorLLM.LiveReply
 	// Role is the chat role field (default: RoleUser).
 	Role string
 	// MaxTurns caps conversation history retained in the session (0 = unlimited).
@@ -1226,6 +1229,9 @@ func (l *Loop) streamOnce(
 	chatCfg *domain.ChatConfig,
 	w io.Writer,
 ) (string, []domain.StreamedToolCall, error) {
+	if l.config.Live != nil {
+		w = io.MultiWriter(w, l.config.Live.Attempt(len(chatCfg.Tools) > 0))
+	}
 	limit, err := time.ParseDuration(chatCfg.Timeout)
 	if err != nil || limit <= 0 {
 		return l.streamer.StreamChat(ctx, chatCfg, w)

@@ -50,4 +50,6 @@ type ChatRequestConfig struct {
 	JSONResponse  bool
 	Streaming     bool
 	Tools         []map[string]interface{}
+	// Live gets the reply's text while the model writes it. Nil: nobody reads it.
+	Live *LiveReply
 }

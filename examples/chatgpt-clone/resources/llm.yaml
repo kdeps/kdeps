@@ -35,6 +35,7 @@ chat:
   model:
     name: "{{ get('selectedModel') }}"
     timeout: 300s
+    streaming: true   # the page shows the reply while the model writes it
 
   context:
     role: user

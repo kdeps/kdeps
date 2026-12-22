@@ -200,6 +200,7 @@ The reply text comes from the model and varies. `success: true` with a `reply` s
 ## Next steps
 
 - [Static site tutorial](/examples/static-site) - web server mode on its own
-- [LLM resource](/workflow/resources/llm) - `scenario:`, streaming, JSON mode
+- [Stream the reply](/reference/resources/llm#stream-the-reply) - show the text while the model writes it
+- [LLM resource](/workflow/resources/llm) - `scenario:`, JSON mode
 - [CORS configuration](/workflow/cors) - locking down origins
 - [Error handling (onError)](/workflow/error-handling) - retry, fallback, `when`

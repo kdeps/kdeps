@@ -68,6 +68,7 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			// The chat's own system prompt and call settings.
 			SystemPrompt: req.System,
 			Chat:         req.Chat,
+			Live:         req.Live,
 			AutoRetryMax: loopRetries(req.Chat),
 			// Ask mode asks a person as a step's approval: does.
 			Approver: loopApprover(req.Approve),
