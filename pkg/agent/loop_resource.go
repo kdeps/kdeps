@@ -72,7 +72,7 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			// Ask mode asks a person as a step's approval: does.
 			Approver: loopApprover(req.Approve),
 		}
-		if req.Chat != nil {
+		if req.Chat != nil && reg != nil {
 			cfg.SkillPaths = req.Chat.Skills
 		}
 		key := ""
@@ -123,8 +123,15 @@ func loopSessionKey(wf *domain.Workflow, session string) string {
 }
 
 // loopResourceTools builds the registry for one loop request: every built-in
-// tool, or only those req.Tools names. An unknown name is an error.
+// tool, or only those req.Tools names. An unknown name is an error. For
+// tools: none it is nil: a loop with no registry offers no tools, not even
+// its own (subagent, ask_question), and sends no tool instructions.
 func loopResourceTools(req executorLLM.LoopRequest) (*kdepstools.Registry, error) {
+	loop := domain.ChatLoopConfig{Tools: req.Tools}
+	if loop.NoTools() {
+		var none *kdepstools.Registry
+		return none, nil
+	}
 	all := builtinToolRegistry(req.Ctx)
 	if len(req.Tools) == 0 {
 		return all, nil
@@ -206,7 +213,8 @@ func CheckLoopTools(ctx context.Context, workflow *domain.Workflow) error {
 	}
 	var all *kdepstools.Registry
 	for _, r := range workflow.Resources {
-		if r == nil || r.Chat == nil || r.Chat.Loop == nil || len(r.Chat.Loop.Tools) == 0 {
+		if r == nil || r.Chat == nil || r.Chat.Loop == nil || len(r.Chat.Loop.Tools) == 0 ||
+			r.Chat.Loop.NoTools() {
 			continue
 		}
 		if all == nil {

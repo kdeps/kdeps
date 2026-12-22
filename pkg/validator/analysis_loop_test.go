@@ -50,3 +50,26 @@ func TestAnalyzeWorkflow_WarnsAboutKeysALoopChatIgnores(t *testing.T) {
 	assert.Contains(t, msgs[0], "agent: chat with loop: does not use "+
 		"tools.list, tools.components, tools.choice, tools.maxRounds, rag.chunk.")
 }
+
+func TestLoopWarnings_PublicRouteToEveryTool(t *testing.T) {
+	loop := func(tools ...string) *domain.ChatConfig {
+		return &domain.ChatConfig{Loop: &domain.ChatLoopConfig{Tools: tools}}
+	}
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		nil,
+		{ActionID: "open", Chat: loop()},
+		{ActionID: "listed", Chat: loop("calculator")},
+		{ActionID: "none", Chat: loop(domain.LoopToolsNone)},
+		{ActionID: "private", Chat: loop(), Validations: &domain.ValidationsConfig{Routes: []string{"/admin"}}},
+	}}
+	assert.Empty(t, validator.LoopWarnings(wf), "no API server")
+
+	wf.Settings.APIServer = &domain.APIServerConfig{Routes: []domain.Route{
+		{Path: "/admin"}, {Path: "/chat", Public: true},
+	}}
+	got := validator.LoopWarnings(wf)
+	require.Len(t, got, 1)
+	assert.Equal(t, "open", got[0].ActionID)
+	assert.Contains(t, got[0].Message, "route /chat is public")
+	assert.Contains(t, got[0].Message, "loop.tools: none")
+}

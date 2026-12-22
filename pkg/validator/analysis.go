@@ -167,6 +167,9 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// 7. chat keys that a chat with loop: does not use.
 	wa.Issues = append(wa.Issues, detectLoopIgnoredKeys(workflow)...)
 
+	// 8. A public route to an agent loop with every built-in tool.
+	wa.Issues = append(wa.Issues, detectOpenLoopTools(workflow)...)
+
 	wa.Issues = withFiles(workflow, wa.Issues)
 	return wa
 }

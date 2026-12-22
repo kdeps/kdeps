@@ -98,7 +98,7 @@ func validateWorkflowStep(workflow *domain.Workflow) error {
 		return fmt.Errorf("workflow validation failed: %w", validateErr)
 	}
 	fmt.Fprintln(progressOut(), "  Schema valid")
-	for _, w := range validator.DataInCodeWarnings(workflow) {
+	for _, w := range append(validator.DataInCodeWarnings(workflow), validator.LoopWarnings(workflow)...) {
 		fmt.Fprintf(progressOut(), "  Warning: %s\n", warningText(w))
 	}
 	fmt.Fprintln(progressOut(), "  Dependencies resolved")

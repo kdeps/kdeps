@@ -213,3 +213,21 @@ func TestStreamOnce_ModelTimeout(t *testing.T) {
 	assert.True(t, isTransientError(err), "a timeout is retried")
 	assert.Less(t, time.Since(started), 10*time.Second)
 }
+
+func TestLoopResourceTools_None(t *testing.T) {
+	reg, err := loopResourceTools(executorLLM.LoopRequest{Ctx: t.Context(), Tools: []string{domain.LoopToolsNone}})
+	require.NoError(t, err)
+	require.Nil(t, reg)
+
+	l := New(t.Context(), nil, &domain.Workflow{}, reg,
+		Config{Model: "m", Backend: "openai", SystemPrompt: "Be brief."})
+	cfg := l.buildChatConfig(t.Context(), "hi", l.cachedSystemPreamble())
+	assert.Empty(t, cfg.Tools)
+	require.Len(t, cfg.Scenario, 1)
+	assert.Regexp(t, `^Today's date is [^\n]+\n\nBe brief\.$`, cfg.Scenario[0].Prompt)
+
+	wf := &domain.Workflow{Resources: []*domain.Resource{{
+		Chat: &domain.ChatConfig{Loop: &domain.ChatLoopConfig{Tools: []string{domain.LoopToolsNone}}},
+	}}}
+	require.NoError(t, CheckLoopTools(t.Context(), wf))
+}

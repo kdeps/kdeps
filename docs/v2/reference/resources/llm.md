@@ -519,7 +519,27 @@ chat:
   loop: true
 ```
 
-The loop is off unless you ask for it: with `loop: true` and no `tools:` list, the model can call every built-in tool, including `bash_exec` and `edit_file`. List the tools a chat needs when its prompt carries text you do not control.
+`tools: none` offers the model no tools. The loop then only keeps the conversation, and kdeps sends none of its tool instructions. Use it for a chat with memory:
+
+<div v-pre>
+
+```yaml
+chat:
+  model:
+    name: llama3.2:1b
+  context:
+    prompt: "{{ get('message') }}"
+    scenario:
+      - role: system
+        prompt: You are a helpful assistant.
+  loop:
+    tools: none
+    session: "{{ info('sessionId') }}"   # one conversation for each browser (session cookie)
+```
+
+</div>
+
+The loop is off unless you ask for it: with `loop: true` and no `tools:` list, the model can call every built-in tool, including `bash_exec` and `edit_file`. List the tools a chat needs when its prompt carries text you do not control. `kdeps validate` and `kdeps run` warn when a `public: true` route reaches a loop with no `tools:` list.
 
 ```text
 request -> chat (loop) -> tool rounds -> reply -> next resource
