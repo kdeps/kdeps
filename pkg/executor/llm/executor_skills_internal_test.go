@@ -113,7 +113,7 @@ func TestChatSources(t *testing.T) {
 		return out
 	}})
 	t.Cleanup(func() { skills.Configure(skills.Settings{}) })
-	ctx := &executor.ExecutionContext{FSRoot: t.TempDir()}
+	ctx := &executor.ExecutionContext{Ctx: context.Background(), FSRoot: t.TempDir()}
 	user := map[string]any{jsonFieldRole: roleUser, jsonFieldContent: "go"}
 
 	cfg := &domain.ChatConfig{Repo: []string{"u/with" + at, "u/plain" + at}}

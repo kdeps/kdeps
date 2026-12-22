@@ -19,7 +19,6 @@
 package llm
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -43,7 +42,7 @@ func skillPaths(ctx *executor.ExecutionContext, list []string) ([]string, error)
 			p = filepath.Join(ctx.FSRoot, p)
 		}
 		if _, statErr := os.Stat(p); statErr != nil && isGitHubRef(entry) {
-			fetched, err := githubref.Path(runContext(ctx), entry)
+			fetched, err := githubref.Path(ctx.Ctx, entry)
 			if err != nil {
 				return nil, fmt.Errorf("chat.tools.skills: %s is no local path: %w", entry, err)
 			}
@@ -63,13 +62,6 @@ func isGitHubRef(entry string) bool {
 	return err == nil
 }
 
-func runContext(ctx *executor.ExecutionContext) context.Context {
-	if ctx == nil || ctx.Ctx == nil {
-		return context.Background()
-	}
-	return ctx.Ctx
-}
-
 // chatSources resolves the skills: and repo: of a chat to local skill paths and
 // the text for the system prompt. A repository with skills adds its folder to
 // the paths. One without skills adds its text.
@@ -80,7 +72,7 @@ func chatSources(ctx *executor.ExecutionContext, cfg *domain.ChatConfig) ([]stri
 	}
 	var texts []string
 	for _, repo := range cfg.Repo {
-		dir, pathErr := githubref.Path(runContext(ctx), repo)
+		dir, pathErr := githubref.Path(ctx.Ctx, repo)
 		if pathErr != nil {
 			return nil, "", fmt.Errorf("chat.repo: %w", pathErr)
 		}
@@ -90,7 +82,7 @@ func chatSources(ctx *executor.ExecutionContext, cfg *domain.ChatConfig) ([]stri
 				continue
 			}
 		}
-		text, textErr := githubref.Text(runContext(ctx), repo)
+		text, textErr := githubref.Text(ctx.Ctx, repo)
 		if textErr != nil {
 			return nil, "", fmt.Errorf("chat.repo: %w", textErr)
 		}
