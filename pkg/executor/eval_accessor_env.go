@@ -18,6 +18,8 @@
 
 package executor
 
+import "maps"
+
 func itemValuesAccessor(ctx *ExecutionContext) func(actionID string) interface{} {
 	return func(actionID string) interface{} {
 		val, _ := ctx.GetItemValues(actionID)
@@ -39,10 +41,8 @@ func buildCoreResourceAccessorEnv(ctx *ExecutionContext) map[string]interface{} 
 // as JSON.
 func buildItemAccessorEnv(ctx *ExecutionContext) map[string]interface{} {
 	itemValue, _ := ctx.Items["item"].(map[string]interface{})
-	env := make(map[string]interface{}, len(itemValue)+1)
-	for k, v := range itemValue {
-		env[k] = v
-	}
+	env := map[string]interface{}{}
+	maps.Copy(env, itemValue)
 	env["values"] = itemValuesAccessor(ctx)
 	return env
 }
