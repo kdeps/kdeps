@@ -184,9 +184,12 @@ fi
 sed -i.bak -e '/tools: none/d' "$TEST_DIR/resources/ask.yaml"
 sed -i.bak -e 's/methods: \[POST\]/methods: [POST]\
         public: true/' "$TEST_DIR/workflow.yaml"
-if "$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1 | grep -q "route /ask is public"; then
+# Keep the output first: with pipefail, grep -q can end the pipe while kdeps
+# still writes, and the check then fails although the warning is there.
+OUTPUT=$("$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1)
+if grep -q "route /ask is public" <<<"$OUTPUT"; then
     test_passed "Workflow chat loop - validate warns about every tool on a public route"
 else
     test_failed "Workflow chat loop - validate warns about every tool on a public route" \
-        "$("$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1 | tail -5)"
+        "$(tail -5 <<<"$OUTPUT")"
 fi
