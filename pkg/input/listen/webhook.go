@@ -19,6 +19,7 @@
 package listen
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/sha1" //nolint:gosec // some services still sign webhooks with HMAC-SHA1
@@ -336,7 +337,12 @@ func (s *webhookSource) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "signature does not match", http.StatusUnauthorized)
 		return
 	}
-	ev := parseBody(r.Header.Get("Content-Type"), body)
+	ev, bodyErr := parseBody(r.Header.Get("Content-Type"), body)
+	if bodyErr != nil && r.Method == http.MethodPost {
+		s.opts.Logger.WarnContext(r.Context(), "listen: request refused", "listener", s.id, "err", bodyErr)
+		http.Error(w, bodyErr.Error(), http.StatusBadRequest)
+		return
+	}
 	data["event"] = ev
 	if s.handshake != nil {
 		text, hErr := render(s.handshake, data)
@@ -433,25 +439,32 @@ func (s *webhookSource) answer(ctx context.Context, w http.ResponseWriter, ev Ev
 	_ = json.NewEncoder(w).Encode(result)
 }
 
-// parseBody turns a request body into an event.
-func parseBody(contentType string, body []byte) Event {
+// parseBody turns a request body into an event. A body that says it is JSON
+// and is not is an error: a run for it would have none of its fields. A JSON
+// body sent as a form is read as JSON, since curl -d sends that type unless
+// the caller sets another.
+func parseBody(contentType string, body []byte) (Event, error) {
 	ct := strings.ToLower(contentType)
-	switch {
-	case strings.Contains(ct, "json"):
+	text := bytes.TrimSpace(body)
+	form := strings.Contains(ct, "x-www-form-urlencoded")
+	looksJSON := bytes.HasPrefix(text, []byte("{")) || bytes.HasPrefix(text, []byte("["))
+	if len(text) > 0 && (strings.Contains(ct, "json") || (form && looksJSON)) {
 		var v any
-		if json.Unmarshal(body, &v) == nil {
-			return asEvent(v)
+		if err := json.Unmarshal(text, &v); err != nil {
+			return nil, fmt.Errorf("the body is not valid JSON: %w", err)
 		}
-	case strings.Contains(ct, "x-www-form-urlencoded"):
+		return asEvent(v), nil
+	}
+	if form {
 		if vals, err := url.ParseQuery(string(body)); err == nil {
 			ev := Event{}
 			for k := range vals {
 				ev[k] = vals.Get(k)
 			}
-			return ev
+			return ev, nil
 		}
 	}
-	return Event{"body": string(body)}
+	return Event{"body": string(body)}, nil
 }
 
 // verifier checks an HMAC signature.

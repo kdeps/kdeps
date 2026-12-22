@@ -344,7 +344,7 @@ deploy:
 | `schedule.cron` | A five-field cron expression, or `@daily`, `@hourly`, `@weekly`. |
 | `schedule.every` | A fixed interval instead of `cron`: a Go duration of 1s or more (`15m`). |
 | `schedule.timezone`, `schedule.event` | The zone for `cron`, and fields to merge into each run input. The run input always has `time`, the tick time in RFC 3339. |
-| `webhook.path`, `webhook.addr` | The URL path and the listen address. A JSON body is the event; a form body is its fields; another body is `{"body": "..."}`. |
+| `webhook.path`, `webhook.addr` | The URL path and the listen address. A JSON body is the event; a form body is its fields; another body is `{"body": "..."}`. JSON sent as a form (`curl -d` with no `Content-Type` header) is read as JSON. JSON that kdeps cannot read gets `400` and starts no run. |
 | `webhook.items` | A dotted path to a list in the body: one run per item ([Fan-out](#fan-out)). |
 | `webhook.wait` | `false` (default): answer `202` at once and run after; the answer names the run (see [Run status](#run-status)). `true`: run, then answer with the result, or `500` and the error. |
 | `webhook.env` | Names for `.env`: each lists environment variables and `secret:NAME` vault entries. The listener does not start without them. `kdeps run` names every missing value in one error, before `Ready!`. |
@@ -515,7 +515,7 @@ $ curl -s localhost:16396/_kdeps/batches/9c1e...
 {"id":"9c1e...","total":2,"finished":true,"counts":{"done":2},"runs":[{"id":"41f0...","state":"done"},...]}
 ```
 
-Each run has its own [run status](#run-status). The items run in order, unless `key:` puts them in different queues. A list larger than `listen.batch_max` (1000 in the executor defaults) gets `413`. `items` cannot go with `wait: true`.
+Each run has its own [run status](#run-status). The items run in order, unless `key:` puts them in different queues. A body with no value at `items` gets `400`. An empty list gets `202` and starts no run. A list larger than `listen.batch_max` (1000 in the executor defaults) gets `413`. `items` cannot go with `wait: true`.
 
 kdeps saves the read position of a `file` listener and the cursor of a `poll` listener under `~/.kdeps/projects/`, never in the project. A restart goes on after the last event that ran. Each finished run prints `[listen ID] RESULT`; a failed run prints the error, and the listener goes on.
 

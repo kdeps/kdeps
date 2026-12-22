@@ -395,7 +395,14 @@ for _ in $(seq 1 100); do
     [ "$(command curl -s -o /dev/null -w '%{http_code}' --max-time 1 "$FB/_kdeps/batches/none")" = "404" ] && break
     sleep 0.2
 done
-BATCH=$(command curl -s --max-time 10 -H 'Content-Type: application/json' \
+REFUSED=$(command curl -s -w ' %{http_code}' --max-time 10 -H 'Content-Type: application/json' -d '{"jobs":[' "$FB/jobs")
+if output_grep_fixed "not valid JSON" "$REFUSED" && output_grep_fixed " 400" "$REFUSED"; then
+    test_passed "listen - a webhook refuses JSON it cannot read"
+else
+    test_failed "listen - a webhook refuses JSON it cannot read" "$REFUSED"
+fi
+# No Content-Type header: curl -d sends JSON as a form, as in the docs.
+BATCH=$(command curl -s --max-time 10 \
     -d '{"jobs":[{"id":"a"},{"id":"b"},{"id":"c"}]}' "$FB/jobs" \
     | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["batch"] if len(d["runs"])==3 else "")' 2>/dev/null)
 FINISHED=""
