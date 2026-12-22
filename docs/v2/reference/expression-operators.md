@@ -30,6 +30,7 @@ All comparison and logical operators available in `validations.check`, `validati
 | `notIn` | Value is not in array | `get('role') notIn ['banned']` |
 | `contains` | Array contains value | `get('tags') contains 'featured'` |
 | `len` | Array or string length | `len(get('items')) > 0` |
+| `+` | Join two lists. One side is written as a list; a missing value counts as an empty list | `get('cart', 'session') + [get('item')]` |
 
 ## Logical operators
 
@@ -93,7 +94,7 @@ validations:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('isAdmin', get('role') in ['admin', 'superadmin'])
   - set('needsReview', get('amount') > 1000 || get('isNewUser'))
   - set('displayName', get('name') ?? 'Guest')

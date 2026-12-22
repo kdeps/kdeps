@@ -255,6 +255,9 @@ func setupListener(
 		}
 		opts.Exec = exec
 	}
+	if full.File != nil {
+		opts.Exec = keepFailedLines(opts.Exec, full.File.Framing, statePath(opts.ProjectDir, id, "failed"), opts)
+	}
 	src, err := newSource(full, id, hub, opts)
 	if err != nil {
 		return nil, nil, err

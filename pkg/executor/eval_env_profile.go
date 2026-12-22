@@ -70,7 +70,7 @@ func buildSubExecutorEvalEnv(ctx *ExecutionContext, profile EvalEnvProfile) map[
 func buildResourceEvalEnv(ctx *ExecutionContext) map[string]interface{} {
 	env := make(map[string]interface{})
 	addCoreResourceAccessors(env, ctx)
-	env["item"] = buildItemAccessorEnv(ctx, true)
+	env["item"] = buildItemAccessorEnv(ctx)
 	return env
 }
 
@@ -89,7 +89,7 @@ func buildEngineEvalEnv(ctx *ExecutionContext) map[string]interface{} {
 	addExtendedResourceAccessors(env, ctx)
 	addEngineInputEnv(env, ctx)
 	addRichRequestEnv(env, ctx)
-	env["item"] = buildItemAccessorEnv(ctx, false)
+	env["item"] = buildItemAccessorEnv(ctx)
 	addProcessorInputEnv(env, ctx)
 	addMemoryFunctions(env, ctx)
 	return env

@@ -146,17 +146,20 @@ type RequestContext struct {
 	Mocks map[string]interface{}
 	// Approve answers a step's approval: in place of waiting for kdeps
 	// approve (the interactive prompt asks in the terminal). Nil waits.
-	Approve   func(name, message string) (bool, error)
-	Method    string
-	Path      string
-	Headers   map[string]string
-	Query     map[string]string
-	Body      map[string]interface{}
-	RawBody   string       // the body as received; request.rawBody in expressions
-	Files     []FileUpload // Uploaded files
-	IP        string       // Client IP address
-	ID        string       // Request ID
-	SessionID string       // Session ID from cookie (if available)
+	Approve func(name, message string) (bool, error)
+	// TextStream gets chat replies while the model writes them. Nil: the
+	// caller waits for the whole answer.
+	TextStream domain.TextStream
+	Method     string
+	Path       string
+	Headers    map[string]string
+	Query      map[string]string
+	Body       map[string]interface{}
+	RawBody    string       // the body as received; request.rawBody in expressions
+	Files      []FileUpload // Uploaded files
+	IP         string       // Client IP address
+	ID         string       // Request ID
+	SessionID  string       // Session ID from cookie (if available)
 }
 
 // FileUpload represents an uploaded file.

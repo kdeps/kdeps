@@ -59,6 +59,9 @@ func langchainChatCall(
 		if tools := langchainToolsFromRequest(requestConfig.Tools); len(tools) > 0 {
 			opts = append(opts, llms.WithTools(tools))
 		}
+		if requestConfig.Live != nil {
+			opts = append(opts, streamingTo(backend, requestConfig.Live.Attempt(len(requestConfig.Tools) > 0)))
+		}
 		resp, err := generateAccounted(&call, llmMessages, func() (*llms.ContentResponse, error) {
 			return model.GenerateContent(reqCtx, llmMessages, opts...)
 		})

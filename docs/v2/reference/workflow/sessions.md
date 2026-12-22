@@ -9,8 +9,10 @@ This page is HTTP session storage. The conversation of a chat with `loop:` is a 
 
 | Type | Persistence | Use Case |
 |------|-------------|----------|
-| `sqlite` | File-based, survives restart | Production, multi-container |
-| `memory` | In-memory only, lost on restart | Development, single instance |
+| `sqlite` | File-based, survives restart | Production |
+| `memory` | Not saved, lost when the workflow stops | Development, short sessions |
+
+A workflow with no `session:` block uses `memory` with a `ttl` of 30 minutes.
 
 ## Configuration
 
@@ -18,7 +20,7 @@ This page is HTTP session storage. The conversation of a chat with `loop:` is a 
 # workflow.yaml
 session:
   type: sqlite                    # "sqlite" or "memory"
-  path: "/var/lib/kdeps/sessions.db"  # optional; default ~/.kdeps/sessions.db. Keep it outside the project folder
+  path: "/var/lib/kdeps/sessions.db"  # optional; default ~/.kdeps/http-sessions/NAME.db (NAME is metadata.name). Keep it outside the project folder
   ttl: "30m"                      # Session expiration
   cleanupInterval: "5m"           # Cleanup frequency
 ```
@@ -40,7 +42,9 @@ session:
 
 ### Memory
 
-Fast (no disk I/O) but lost on restart. Use for development or single-instance setups.
+The values last from one request to the next, until the `ttl` ends or the workflow stops.
+
+`kdeps run` stops an idle workflow after 5 minutes and starts it again at the next request. That stop clears memory sessions. To keep them longer, use `type: sqlite`, or set `deploy.scale.min: 1` so that the workflow does not stop. See [`deploy.scale`](/reference/workflow/configuration).
 
 ```yaml
 # workflow.yaml
@@ -61,7 +65,10 @@ ttl: "5m"     # 5 minutes
 ttl: "1h"     # 1 hour
 ttl: "24h"    # 24 hours
 ttl: "7d"     # 7 days (168h)
+ttl: "1d12h"  # 36 hours
 ```
+
+The default is `30m`. Each read or write of a value starts its `ttl` again. `kdeps validate` refuses a `ttl` or a `cleanupInterval` that is not a duration.
 
 ## Using sessions
 
@@ -69,7 +76,7 @@ ttl: "7d"     # 7 days (168h)
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   # Store user ID
   - set('user_id', '123', 'session')
 
@@ -77,7 +84,7 @@ after:
   - set('theme', 'dark', 'session')
 
   # Increment counter
-  - set('visits', get('visits', 'session') + 1, 'session')
+  - set('visits', default(get('visits', 'session'), 0) + 1, 'session')
 ```
 
 ### Retrieve data
@@ -113,7 +120,7 @@ validations:
     code: 400
     message: Username and password required
 
-after:
+before:
   # Validate credentials (simplified)
   - set('authenticated', get('username') == 'admin', 'session')
   - set('user', get('username'), 'session')
@@ -155,7 +162,7 @@ chat:
 # Add to cart
 actionId: addToCart
 
-after:
+before:
   - set('cart', get('cart', 'session') + [get('item')], 'session')
 
 apiResponse:
@@ -175,6 +182,8 @@ apiResponse:
     total: sum(map(get('cart', 'session'), .price))
 ```
 
+`+` joins two lists. A cart that is not there yet counts as an empty list, so the first item needs no special case.
+
 ### User preferences
 
 <div v-pre>
@@ -183,7 +192,7 @@ apiResponse:
 # Save preferences
 actionId: savePrefs
 
-after:
+before:
   - set('language', get('language', 'en'), 'session')
   - set('timezone', get('timezone', 'UTC'), 'session')
   - set('theme', get('theme', 'light'), 'session')
@@ -219,7 +228,7 @@ Each session has a unique ID. Get it with:
 session_id: info('sessionId')
 ```
 
-Usually, a cookie or a header holds the session ID.
+The cookie `kdeps_session_id` holds the session ID. Each reply sends it again with a lifetime equal to the `ttl`, so a caller who comes back in time keeps the session.
 
 ## Cleanup
 
@@ -258,10 +267,7 @@ session:
 
 ### Shared sessions
 
-For multiple containers sharing sessions:
-
-1. Use a shared volume for SQLite
-2. Or use an external session store (Redis, PostgreSQL)
+One process at a time can open a session file, so two containers, or two workflows with the same `path`, cannot share it. With more than one container, send each caller to the same container (sticky sessions), or keep the shared values in a database with the [`sql` component](/workflow/resources/sql).
 
 ## Best practices
 

@@ -21,6 +21,7 @@ package llm
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -848,8 +849,14 @@ func buildUserMessage(msgType llms.ChatMessageType, prompt string, files []strin
 }
 
 // fileContentPart converts a file path or URL into a langchaingo ContentPart.
-// URLs become ImageURLPart; local files are read and sent as BinaryPart.
+// URLs become ImageURLPart; local files are read and sent as BinaryPart, and
+// so is the content of a base64 data URI.
 func fileContentPart(f string) (llms.ContentPart, bool) {
+	if rest, ok := strings.CutPrefix(f, "data:"); ok {
+		mimeType, encoded, found := strings.Cut(rest, ";base64,")
+		data, err := base64.StdEncoding.DecodeString(encoded)
+		return llms.BinaryPart(mimeType, data), found && err == nil
+	}
 	if strings.HasPrefix(f, "http://") || strings.HasPrefix(f, "https://") {
 		return llms.ImageURLPart(f), true
 	}
@@ -1030,20 +1037,7 @@ func convertTools(tools []domain.Tool) []llms.Tool {
 
 // buildStreamOpts assembles the langchaingo CallOption slice for a streaming call.
 func buildStreamOpts(cfg *domain.ChatConfig, backend string, w io.Writer) []llms.CallOption {
-	// Local servers stream the chat template's stop token as ordinary text.
-	// Filter it out of the live output; the returned content is stripped
-	// separately in streamChatOnce.
-	chunkOut := w
-	if backend == BackendFile || backend == BackendGGUF {
-		chunkOut = &stopTokenFilterWriter{w: w}
-	}
-	opts := []llms.CallOption{
-		llms.WithStreamingFunc(func(_ context.Context, chunk []byte) error {
-			addLive(&liveOutputs, streamChunkTokens(chunk))
-			_, _ = chunkOut.Write(chunk)
-			return nil
-		}),
-	}
+	opts := []llms.CallOption{streamingTo(backend, w)}
 
 	if len(cfg.Tools) > 0 {
 		toolChoice := cfg.ToolChoice

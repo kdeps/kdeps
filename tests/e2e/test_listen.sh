@@ -98,6 +98,24 @@ pkill -P "$PID" 2>/dev/null || true
 kill "$PID" 2>/dev/null || true
 wait "$PID" 2>/dev/null || true
 
+# A line whose run fails is kept in a file, so it can go back.
+cp "$LDIR/proj/resources/echo.yaml" "$LDIR/echo.bak"
+sed -i.bak "s/{{ input('line') }}/{{ int(input('line')) }}/" "$LDIR/proj/resources/echo.yaml"
+printf 'broken\n42\n' >> "$LDIR/inbox.txt"
+lrun run workflow.yaml > "$LDIR/out.log" 2>&1 &
+PID=$!
+if wait_for_line '"got":42' && wait_for_line 'the line of the failed run is kept in' &&
+    [ "$(find "$LDIR" -name inbox.failed -exec cat {} +)" = "broken" ]; then
+    test_passed "listen - the line of a failed run is kept"
+else
+    test_failed "listen - the line of a failed run is kept" "$(tail -20 "$LDIR/out.log")"
+fi
+pkill -P "$PID" 2>/dev/null || true
+kill "$PID" 2>/dev/null || true
+wait "$PID" 2>/dev/null || true
+cp "$LDIR/echo.bak" "$LDIR/proj/resources/echo.yaml"
+rm -f "$LDIR/proj/resources/echo.yaml.bak"
+
 # A restart does not run old lines again: the read position was saved.
 printf 'third\n' >> "$LDIR/inbox.txt"
 lrun run workflow.yaml > "$LDIR/out.log" 2>&1 &
@@ -350,7 +368,27 @@ fi
 pkill -P "$SPID" 2>/dev/null || true
 kill "$SPID" 2>/dev/null || true
 wait "$SPID" 2>/dev/null || true
-sed -i.bak 's/every: 2s/cron: "61 * * * *"/' "$SDIR/proj/workflow.yaml"
+# --tick runs one tick now, prints only the result on stdout and stops.
+sed -i.bak 's/every: 2s/cron: "0 9 1 1 *"/' "$SDIR/proj/workflow.yaml"
+OUT=$(srun run workflow.yaml --tick tick 2> "$SDIR/tick.err")
+if [ $? -eq 0 ] && python3 -c 'import json,sys; d=json.loads(sys.argv[1]); sys.exit(d["task"]!="scan" or d["tick"][:2]!="20")' "$OUT"; then
+    test_passed "listen - kdeps run --tick runs a schedule now and prints its result"
+else
+    test_failed "listen - kdeps run --tick runs a schedule now and prints its result" "$OUT $(tail -5 "$SDIR/tick.err")"
+fi
+OUT=$(srun run workflow.yaml --tick nosuch 2>&1)
+if [ $? -ne 0 ] && output_grep_fixed 'no schedule listener "nosuch"; the workflow has: tick' "$OUT"; then
+    test_passed "listen - kdeps run --tick names the schedules for a wrong name"
+else
+    test_failed "listen - kdeps run --tick names the schedules for a wrong name" "$OUT"
+fi
+OUT=$(srun run workflow.yaml --plan 2>&1)
+if [ $? -eq 0 ] && output_grep_fixed "    tick: schedule, next tick " "$OUT"; then
+    test_passed "listen - kdeps run --plan shows each listener and the next tick"
+else
+    test_failed "listen - kdeps run --plan shows each listener and the next tick" "$OUT"
+fi
+sed -i.bak 's/cron: "0 9 1 1 \*"/cron: "61 * * * *"/' "$SDIR/proj/workflow.yaml"
 OUT=$(srun validate workflow.yaml 2>&1)
 if [ $? -ne 0 ] && echo "$OUT" | grep -qF 'schedule.cron "61 * * * *"'; then
     test_passed "listen - a bad schedule.cron fails validate"
@@ -395,7 +433,14 @@ for _ in $(seq 1 100); do
     [ "$(command curl -s -o /dev/null -w '%{http_code}' --max-time 1 "$FB/_kdeps/batches/none")" = "404" ] && break
     sleep 0.2
 done
-BATCH=$(command curl -s --max-time 10 -H 'Content-Type: application/json' \
+REFUSED=$(command curl -s -w ' %{http_code}' --max-time 10 -H 'Content-Type: application/json' -d '{"jobs":[' "$FB/jobs")
+if output_grep_fixed "not valid JSON" "$REFUSED" && output_grep_fixed " 400" "$REFUSED"; then
+    test_passed "listen - a webhook refuses JSON it cannot read"
+else
+    test_failed "listen - a webhook refuses JSON it cannot read" "$REFUSED"
+fi
+# No Content-Type header: curl -d sends JSON as a form, as in the docs.
+BATCH=$(command curl -s --max-time 10 \
     -d '{"jobs":[{"id":"a"},{"id":"b"},{"id":"c"}]}' "$FB/jobs" \
     | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["batch"] if len(d["runs"])==3 else "")' 2>/dev/null)
 FINISHED=""
@@ -403,6 +448,11 @@ for _ in $(seq 1 75); do
     FINISHED=$(command curl -s --max-time 5 "$FB/_kdeps/batches/$BATCH" \
         | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["finished"] and d["counts"]=={"done":3})' 2>/dev/null)
     [ "$FINISHED" = "True" ] && break
+    sleep 0.2
+done
+# A run is counted in the batch a moment before its line is printed.
+for _ in $(seq 1 25); do
+    [ "$(grep -c '\[listen jobs\] {"job":' "$FDIR/out.log")" -ge 3 ] && break
     sleep 0.2
 done
 if [ -n "$BATCH" ] && [ "$FINISHED" = "True" ] && [ "$(grep -c '\[listen jobs\] {"job":' "$FDIR/out.log")" = "3" ]; then

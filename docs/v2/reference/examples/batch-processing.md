@@ -120,12 +120,17 @@ apiResponse:
     summary:
       totalItems: "{{ len(get('transform')) }}"
       message: "Processed {{ len(get('transform')) }} repositories"
-    results: "{{ get('transform') }}"
+    results: "{{ map(get('transform'), trim(.stdout)) }}"
 ```
 
 </div>
 
-`get('transform')` is the full list of per-item outputs. `len()` counts them.
+`get('transform')` is the full list of per-item outputs. `len()` counts them. Each
+output of the `exec` component is an object, and `map(..., trim(.stdout))` keeps
+only the text that each command printed.
+
+A request with no `items` field, or with an empty list, runs no step for it:
+`totalItems` is 0.
 
 ## Step 6: validate and run
 
@@ -156,7 +161,7 @@ Response:
 {
   "success": true,
   "data": {
-    "summary": { "totalItems": "3", "message": "Processed 3 repositories" },
+    "summary": { "totalItems": 3, "message": "Processed 3 repositories" },
     "results": [
       "kubernetes has 109000 stars",
       "go has 123000 stars",

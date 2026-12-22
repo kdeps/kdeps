@@ -62,9 +62,12 @@ func TestBatch_OneRunPerItem(t *testing.T) {
 	code, m = postJSON(t, base+"/in", `{"orders":{"n":9}}`)
 	require.Equal(t, http.StatusAccepted, code)
 	assert.Len(t, m["runs"], 1, "one object is one item")
-	code, m = postJSON(t, base+"/in", `{"other":1}`)
+	code, m = postJSON(t, base+"/in", `{"orders":[]}`)
 	require.Equal(t, http.StatusAccepted, code)
-	assert.Empty(t, m["runs"], "no list: no run")
+	assert.Equal(t, []any{}, m["runs"], "an empty list: no run")
+	code, text := post(t, base+"/in", "application/json", `{"other":1}`)
+	assert.Equal(t, http.StatusBadRequest, code)
+	assert.Contains(t, text, "the body has no list at orders (webhook.items)")
 
 	resp, err := http.Get(base + BatchesPath + "nope") //nolint:noctx // test
 	require.NoError(t, err)

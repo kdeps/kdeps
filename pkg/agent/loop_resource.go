@@ -65,8 +65,16 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			Thinking:   req.Thinking,
 			// harness.promptMode defaults to full.
 			PromptMode: loopPromptMode(req.PromptMode),
+			// The chat's own system prompt and call settings.
+			SystemPrompt: req.System,
+			Chat:         req.Chat,
+			Live:         req.Live,
+			AutoRetryMax: loopRetries(req.Chat),
 			// Ask mode asks a person as a step's approval: does.
 			Approver: loopApprover(req.Approve),
+		}
+		if req.Chat != nil && reg != nil {
+			cfg.SkillPaths = req.Chat.Skills
 		}
 		key := ""
 		if req.Session != "" {
@@ -96,6 +104,15 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 	}
 }
 
+// loopRetries is the loop's call attempts for a chat's model.retries: the
+// call and its retries. 0 (no setting) is the loop's own default.
+func loopRetries(chat *domain.ChatConfig) int {
+	if chat == nil || chat.Retries == nil {
+		return 0
+	}
+	return max(*chat.Retries, 0) + 1
+}
+
 // loopSessionKey scopes a conversation id to its workflow, so two workflows
 // that both use session "1" do not share a conversation.
 func loopSessionKey(wf *domain.Workflow, session string) string {
@@ -107,8 +124,15 @@ func loopSessionKey(wf *domain.Workflow, session string) string {
 }
 
 // loopResourceTools builds the registry for one loop request: every built-in
-// tool, or only those req.Tools names. An unknown name is an error.
+// tool, or only those req.Tools names. An unknown name is an error. For
+// tools: none it is nil: a loop with no registry offers no tools, not even
+// its own (subagent, ask_question), and sends no tool instructions.
 func loopResourceTools(req executorLLM.LoopRequest) (*kdepstools.Registry, error) {
+	loop := domain.ChatLoopConfig{Tools: req.Tools}
+	if loop.NoTools() {
+		var none *kdepstools.Registry
+		return none, nil
+	}
 	all := builtinToolRegistry(req.Ctx)
 	if len(req.Tools) == 0 {
 		return all, nil
@@ -190,7 +214,8 @@ func CheckLoopTools(ctx context.Context, workflow *domain.Workflow) error {
 	}
 	var all *kdepstools.Registry
 	for _, r := range workflow.Resources {
-		if r == nil || r.Chat == nil || r.Chat.Loop == nil || len(r.Chat.Loop.Tools) == 0 {
+		if r == nil || r.Chat == nil || r.Chat.Loop == nil || len(r.Chat.Loop.Tools) == 0 ||
+			r.Chat.Loop.NoTools() {
 			continue
 		}
 		if all == nil {

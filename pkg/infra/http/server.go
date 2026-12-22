@@ -72,6 +72,9 @@ type RequestContext struct {
 	Mocks map[string]interface{}
 	// Approve answers approvals for a kdeps test eval case, or nil.
 	Approve func(name, message string) (bool, error)
+	// TextStream gets chat replies while the model writes them, when the
+	// caller accepts text/event-stream. Nil otherwise.
+	TextStream domain.TextStream
 }
 
 // FileUpload matches executor.FileUpload.

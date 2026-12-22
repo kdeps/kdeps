@@ -36,6 +36,8 @@ message:
     "MOCK REPLY"
   - "BUSYALWAYS": busy on every request, except a request for model "pybot"
     (the busy-model fallback), which gets "PYBOT REPLY"
+  - "STREAMWORDS": "WORDS come one by one"; a streamed request gets one word
+    every 0.3s
   - anything else: "MOCK REPLY"
 """
 import http.server as h, json, os, re, sys, threading, time
@@ -91,10 +93,16 @@ def reply_for(msgs, model=""):
         # chat.harness: report which harness sections reached the model.
         tags = [t for t in ("accuracy", "honesty", "output") if "<%s>" % t in everything]
         return "HARNESS " + (",".join(tags) or "none")
+    if "STREAMWORDS" in last:
+        return "WORDS come one by one"  # streamed word by word
     slow = re.search(r"SLOW (\w+)", last)
     if slow:
         time.sleep(2)  # a slow model call: parallel workflow resources overlap these
         return "SLOW-DONE " + slow.group(1)
+    if "You are a document analyst" in last:
+        # file-processor example: a summary that names the document's last word.
+        doc = last.split("Document:", 1)[1].split("Return only", 1)[0].split()
+        return json.dumps({"title": doc[-1], "summary": "A test.", "key_points": ["one"]})
     if "Design document:" in last:
         # design-review example: a doc marked TBD fails every reviewer.
         ok = "TBD" not in last.split("Design document:", 1)[1]
@@ -263,9 +271,15 @@ class H(h.BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
-            ch = {"id": "x", "object": "chat.completion.chunk", "created": int(time.time()), "model": "fake",
-                  "choices": [{"index": 0, "delta": msg, "finish_reason": None}]}
-            self.wfile.write(b"data: " + json.dumps(ch).encode() + b"\n\n")
+            ch = {"id": "x", "object": "chat.completion.chunk", "created": int(time.time()), "model": "fake"}
+            parts = [content]
+            if content.startswith("WORDS "):
+                parts = re.findall(r"\S+\s*", content)  # one chunk per word, 0.3s apart
+            for i, part in enumerate(parts):
+                time.sleep(0.3 if i else 0)
+                ch["choices"] = [{"index": 0, "delta": {"role": "assistant", "content": part}, "finish_reason": None}]
+                self.wfile.write(b"data: " + json.dumps(ch).encode() + b"\n\n")
+                self.wfile.flush()
             ch["choices"] = [{"index": 0, "delta": {}, "finish_reason": "stop"}]
             ch["usage"] = usage
             self.wfile.write(b"data: " + json.dumps(ch).encode() + b"\n\ndata: [DONE]\n\n")

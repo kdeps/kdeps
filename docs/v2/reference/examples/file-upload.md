@@ -4,8 +4,7 @@ This page has every step and detail. The [overview](/examples/file-upload) is th
 
 
 Build an endpoint that accepts one or more file
-uploads and returns their metadata: count, names, MIME types, and the path of
-the first file on disk.
+uploads and returns their metadata: count, paths on disk and MIME types.
 
 When a request is `multipart/form-data`, kdeps writes each uploaded file to a
 temporary path and exposes it. A resource can then read the file, pass its path
@@ -95,15 +94,31 @@ Response:
   "data": {
     "message": "file processed",
     "file_count": 2,
-    "files": ["report.pdf", "notes.txt"],
+    "files": [
+      "/tmp/kdeps-uploads/d0602b9354bd02a9_report.pdf",
+      "/tmp/kdeps-uploads/144976ad67cb4076_notes.txt"
+    ],
     "file_types": ["application/pdf", "text/plain"],
     "first_file": {
-      "path": "/tmp/kdeps-uploads/abc123/report.pdf",
+      "path": "/tmp/kdeps-uploads/d0602b9354bd02a9_report.pdf",
       "type": "application/pdf"
     }
   }
 }
 ```
+
+kdeps keeps every file of the request: the files of the fields `file[]`, `files`
+and `file` come first, then the files of the other fields by field name. To run a
+step one time for each file, iterate over the paths:
+
+<div v-pre>
+
+```yaml
+flow:
+  items: ["{{ request.files() }}"]   # {{ item }} is the path of one file
+```
+
+</div>
 
 ## Next steps
 

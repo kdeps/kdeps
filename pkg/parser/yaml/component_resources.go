@@ -90,6 +90,33 @@ func (p *Parser) loadComponentResources(
 	return resources, nil
 }
 
+// requiresFirst orders a component's resources so that each one comes after the
+// ones it requires. A call runs them in list order, and files in resources/ are
+// read by name. Resources with no such link keep their order.
+func requiresFirst(resources []*domain.Resource) []*domain.Resource {
+	byID := make(map[string]*domain.Resource, len(resources))
+	for _, r := range resources {
+		byID[r.ActionID] = r
+	}
+	ordered := make([]*domain.Resource, 0, len(resources))
+	seen := make(map[*domain.Resource]bool, len(resources))
+	var add func(r *domain.Resource)
+	add = func(r *domain.Resource) {
+		if r == nil || seen[r] {
+			return
+		}
+		seen[r] = true
+		for _, id := range r.Requires {
+			add(byID[id])
+		}
+		ordered = append(ordered, r)
+	}
+	for _, r := range resources {
+		add(r)
+	}
+	return ordered
+}
+
 // hasJ2Suffix reports whether name ends with ".j2".
 func hasJ2Suffix(name string) bool {
 	kdeps_debug.Log("enter: hasJ2Suffix")

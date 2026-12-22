@@ -368,6 +368,9 @@ func takeChatLoopSwitch(flat *yaml.Node) error {
 	}
 	for i := 0; i+1 < len(flat.Content); i += 2 {
 		k, v := flat.Content[i], flat.Content[i+1]
+		if k.Value == "loop" && v.Kind == yaml.MappingNode {
+			return takeLoopToolsNone(v)
+		}
 		if k.Value != "loop" || v.Kind != yaml.ScalarNode {
 			continue
 		}
@@ -381,6 +384,21 @@ func takeChatLoopSwitch(flat *yaml.Node) error {
 		}
 		flat.Content[i+1] = &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
 		return nil
+	}
+	return nil
+}
+
+// takeLoopToolsNone reads loop.tools: none, the list of no tools.
+func takeLoopToolsNone(loop *yaml.Node) error {
+	for i := 0; i+1 < len(loop.Content); i += 2 {
+		k, v := loop.Content[i], loop.Content[i+1]
+		if k.Value != "tools" || v.Kind != yaml.ScalarNode || v.Tag == "!!null" {
+			continue
+		}
+		if v.Value != LoopToolsNone {
+			return fmt.Errorf("chat loop.tools: want a list of tool names or none, got %q", v.Value)
+		}
+		loop.Content[i+1] = &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: []*yaml.Node{v}}
 	}
 	return nil
 }

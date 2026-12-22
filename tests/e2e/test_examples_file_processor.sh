@@ -93,6 +93,25 @@ else
     else
         test_failed "file-processor - workflow validates" "Validation failed for $FP_WF"
     fi
+
+    # Test 10: the example runs and returns the summary of the file
+    if [ -n "${E2E_MOCK_LLM_LOG:-}" ]; then
+        FP_TMP=$(mktemp -d)
+        { printf 'word %.0s' $(seq 1 100); echo "e2e-last-word"; } > "$FP_TMP/notes.txt"
+        FP_OUT=$(timeout 90 "$KDEPS_BIN" run "$FP_WF" --file "$FP_TMP/notes.txt" </dev/null 2>"$FP_TMP/err")
+        if output_grep_fixed '"title": "e2e-last-word"' "$FP_OUT"; then
+            test_passed "file-processor - returns the summary of the file"
+        else
+            test_failed "file-processor - returns the summary of the file" "$(echo "$FP_OUT"; tail -5 "$FP_TMP/err")"
+        fi
+        # Test 11: stdout holds only the result, so it can be piped
+        if python3 -c 'import json, sys; json.load(sys.stdin)' <<< "$FP_OUT" 2>/dev/null; then
+            test_passed "file-processor - stdout is only the result"
+        else
+            test_failed "file-processor - stdout is only the result" "$(echo "$FP_OUT" | head -5)"
+        fi
+        rm -rf "$FP_TMP"
+    fi
 fi
 
 echo ""

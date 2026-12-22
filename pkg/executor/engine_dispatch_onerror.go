@@ -68,12 +68,14 @@ func (e *Engine) handleOnErrorContinue(
 
 	e.logger.Info("Continuing after error",
 		"actionID", resource.ActionID)
-	return map[string]interface{}{
-		"_error": map[string]interface{}{
-			engineFieldMessage: lastErr.Error(),
-			"handled":          true,
-		},
-	}, nil
+	info := map[string]interface{}{
+		engineFieldMessage: lastErr.Error(),
+		"handled":          true,
+	}
+	if item, inItems := ctx.Items["item"]; inItems && len(resource.Items) > 0 {
+		info["item"] = item // which entry of the list failed
+	}
+	return map[string]interface{}{"_error": info}, nil
 }
 
 // shouldHandleError checks if the error matches the onError "when" conditions.

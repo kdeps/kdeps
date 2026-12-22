@@ -93,7 +93,7 @@ Yes. The `kdeps run` command is for one-shot runs. Send input through stdin, giv
 
 ## Does kdeps support streaming?
 
-Yes. Set `streaming: true` on a `chat:` resource to stream LLM responses token-by-token.
+Yes. Set `model.streaming: true` on a `chat:` resource, and send the request with `Accept: text/event-stream`. The caller then gets the reply while the model writes it. See [Stream the reply](/reference/resources/llm#stream-the-reply).
 
 ## Where does kdeps store session data?
 
@@ -111,7 +111,7 @@ No. Everything kdeps generates lives under `~/.kdeps`, so nothing it writes can 
 | Agent memory | `<vault>/projects/<project>/memory/` (markdown notes; default vault `~/.kdeps/notes`) |
 | Knowledge graph, caches, report, explorer | `~/.kdeps/knowledge/<vault-id>/` |
 | `search_local` index and graph | `~/.kdeps/projects/<folder name>-<hash>/index.db`, `graph.db` |
-| HTTP sessions (`session:` under `settings:`) | `~/.kdeps/sessions.db` unless you set `path` |
+| HTTP sessions (`session:` under `settings:`) | `~/.kdeps/http-sessions/NAME.db` (`NAME` is `metadata.name`) unless you set `path` |
 | Models, config, API keys, connections | `~/.kdeps/models/`, `~/.kdeps/config.yaml` |
 
 kdeps only reads files you write: `KDEPS.md` (or `AGENTS.md`, `CLAUDE.md`, ...), a `.kdeps/` folder of instructions, skills and prompt templates, workflow files, the project's `.env` file (`kdeps run`, `validate`, `test`, `env` and `model` read it), and a component `.env` file. It never writes into a project's `.kdeps/`, so that folder is safe to commit.

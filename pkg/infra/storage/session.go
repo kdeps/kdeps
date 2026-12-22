@@ -21,17 +21,26 @@ package storage
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	bolt "go.etcd.io/bbolt"
+	bolterrors "go.etcd.io/bbolt/errors"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
 
-const sqliteMemoryDSN = ":memory:"
+const (
+	sqliteMemoryDSN = ":memory:"
+	// processSessionDBPrefix starts the file name of a store with no path.
+	processSessionDBPrefix = "kdeps-session-"
+)
 
 //nolint:gochecknoglobals // overridden in tests for fast cleanup
 var defaultCleanupInterval = 5 * time.Minute
@@ -61,16 +70,37 @@ const sessionOpenTimeout = 10 * time.Second
 var (
 	sessionStoresMu sync.Mutex
 	sessionStores   = map[string]*sharedSessionDB{}
+	// processSessionDBPath is the store behind ProcessSessionDBPath, made on
+	// first use.
+	processSessionDBPath = sync.OnceValues(func() (string, error) {
+		return sessionDBPath(sqliteMemoryDSN)
+	})
 )
 
 type sharedSessionDB struct {
 	db   *bolt.DB
 	refs int
+	stop chan struct{} // closed with the last reference; ends the cleanup
+}
+
+// ProcessSessionDBPath is the path of the one session store that every request
+// of this process shares and that a restart starts empty: "session: type:
+// memory", and a workflow with no session: block.
+func ProcessSessionDBPath() (string, error) {
+	return processSessionDBPath()
+}
+
+// isProcessSessionDB reports whether path is a store that must not outlive the
+// process.
+func isProcessSessionDB(path string) bool {
+	return strings.HasPrefix(filepath.Base(path), processSessionDBPrefix) &&
+		filepath.Dir(path) == filepath.Clean(os.TempDir())
 }
 
 // acquireSessionDB returns the shared *bolt.DB for path, opening it (and its
-// bucket) on first use and taking a reference otherwise.
-func acquireSessionDB(path string) (*bolt.DB, error) {
+// bucket) on first use and taking a reference otherwise. One cleanup runs per
+// file, at the interval and on the clock of its first holder.
+func acquireSessionDB(path string, interval time.Duration, clock func() time.Time) (*bolt.DB, error) {
 	sessionStoresMu.Lock()
 	defer sessionStoresMu.Unlock()
 
@@ -80,6 +110,10 @@ func acquireSessionDB(path string) (*bolt.DB, error) {
 	}
 
 	db, err := boltOpen(path, 0600, &bolt.Options{Timeout: sessionOpenTimeout}) //nolint:mnd // DB file permissions
+	if errors.Is(err, bolterrors.ErrTimeout) {
+		return nil, fmt.Errorf(
+			"another process holds the session file %s: stop it, or set session.path to another file: %w", path, err)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
@@ -90,7 +124,16 @@ func acquireSessionDB(path string) (*bolt.DB, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("failed to initialize schema: %w", bucketErr)
 	}
-	sessionStores[path] = &sharedSessionDB{db: db, refs: 1}
+	if isProcessSessionDB(path) {
+		// Nothing reads this file after the process: skip the disk syncs, and
+		// drop its name now so that no exit leaves it behind (Windows refuses
+		// to remove an open file and keeps it).
+		db.NoSync = true
+		_ = os.Remove(path)
+	}
+	shared := &sharedSessionDB{db: db, refs: 1, stop: make(chan struct{})}
+	sessionStores[path] = shared
+	go cleanSessionDB(db, interval, clock, shared.stop)
 	return db, nil
 }
 
@@ -109,6 +152,7 @@ func releaseSessionDB(path string, db *bolt.DB) error {
 		return nil
 	}
 	delete(sessionStores, path)
+	close(shared.stop)
 	sessionStoresMu.Unlock()
 	// Close outside the lock: bbolt Close blocks until in-flight transactions
 	// finish, and holding the lock across it would freeze other open/close.
@@ -120,16 +164,14 @@ var SessionsBucket = []byte("sessions")
 
 // SessionStorage provides per-session key-value storage using bbolt.
 type SessionStorage struct {
-	DB              *bolt.DB
-	mu              sync.RWMutex
-	path            string
-	dbFile          string // resolved bolt file path; the shared-handle cache key
-	SessionID       string
-	DefaultTTL      time.Duration
-	cleanupInterval time.Duration
-	clock           func() time.Time // source of "now" for every expiry check
-	ctx             context.Context
-	stopCh          chan struct{}
+	DB         *bolt.DB
+	mu         sync.RWMutex
+	path       string
+	dbFile     string // resolved bolt file path; the shared-handle cache key
+	SessionID  string
+	DefaultTTL time.Duration
+	clock      func() time.Time // source of "now" for every expiry check
+	ctx        context.Context
 }
 
 // NewSessionStorage creates a new session storage.

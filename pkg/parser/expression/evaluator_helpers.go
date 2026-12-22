@@ -157,6 +157,7 @@ func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
 
 // addUtilityHelpers registers where/ternary/default expression helpers.
 func (e *Evaluator) addUtilityHelpers(evalEnv map[string]interface{}) {
+	evalEnv["truncate"] = truncateText
 	evalEnv["where"] = func(arr interface{}, key string, minVal interface{}) interface{} {
 		items, ok := arr.([]interface{})
 		if !ok {
@@ -183,6 +184,20 @@ func (e *Evaluator) addUtilityHelpers(evalEnv map[string]interface{}) {
 		}
 		return value
 	}
+}
+
+// truncateText returns the first limit characters of text, then "..." when it
+// cut something off: input('fileContent') | truncate(200).
+func truncateText(text interface{}, limit int) string {
+	if text == nil {
+		return ""
+	}
+	s := fmt.Sprintf("%v", text)
+	runes := []rune(s)
+	if limit < 0 || len(runes) <= limit {
+		return s
+	}
+	return string(runes[:limit]) + "..."
 }
 
 // mergeEnvObject merges key from src into evalEnv, combining map values when both exist.
@@ -219,6 +234,7 @@ func (e *Evaluator) buildEnvironment(env map[string]interface{}) map[string]inte
 	}
 	mergeEnvObject(evalEnv, env, "item")
 	mergeEnvObject(evalEnv, env, "loop")
+	evalEnv[currentItemVar] = e.currentItem(env)
 	return evalEnv
 }
 

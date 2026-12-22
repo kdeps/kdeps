@@ -21,6 +21,7 @@ apiResponse:
   response:
     # Chat endpoint: the LLM reply (or the onError fallback message).
     message: "{{ default(get('isChatEndpoint'), false) ? (default(get('hasLLMError'), false) ? safe(get('llmResult'), 'message') : default(get('messageContent'), '')) : '' }}"
+    model: "{{ default(get('isChatEndpoint'), false) ? default(get('selectedModel'), '') : '' }}"
     query: "{{ default(get('isChatEndpoint'), false) ? default(get('userMessage'), '') : '' }}"
     # Models endpoint: the list assembled by modelsResource.
     models: "{{ default(get('isModelsEndpoint'), false) ? default(get('availableModels'), []) : [] }}"

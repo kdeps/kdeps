@@ -202,7 +202,7 @@ component:
 
 ## Resources
 
-You can define component resources inline in `component.yaml` or in a `resources/` subdirectory. The `actionId` must be unique in the full workflow. Components cannot contain `settings`.
+You can define component resources inline in `component.yaml` or in a `resources/` subdirectory. A call runs the inline ones first, then the files by name. A resource with `requires:` runs after the ones it names. The `actionId` must be unique in the full workflow. Components cannot contain `settings`.
 
 ## Auto-discovery
 

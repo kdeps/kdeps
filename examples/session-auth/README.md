@@ -24,7 +24,7 @@ session:
 ### Configuration Options
 
 - **type**: `"sqlite"` (persistent) or `"memory"` (in-memory, lost on restart)
-- **path**: Path to the SQLite database file (default: `~/.kdeps/sessions.db`). Keep it outside the project folder: session data does not belong in its git history.
+- **path**: Path to the SQLite database file (default: `~/.kdeps/http-sessions/session-auth.db`). Keep it outside the project folder: session data does not belong in its git history.
 - **ttl**: Session expiration time in Go duration format (e.g., `"30m"`, `"1h"`, `"24h"`)
 - **cleanupInterval**: How often to clean up expired sessions (e.g., `"5m"`, `"1h"`)
 

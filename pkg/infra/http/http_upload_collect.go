@@ -24,32 +24,15 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-func (h *UploadHandler) collectPreferredUploadFiles(
+// collectUploadFiles stores every file of the form: the fields file[], files
+// and file first, then the other fields by name. Files of one field keep the
+// order of the request.
+func (h *UploadHandler) collectUploadFiles(
 	formFiles map[string][]*multipart.FileHeader,
 ) ([]*domain.UploadedFile, error) {
-	for _, fieldName := range uploadPreferredFieldNames() {
-		files, ok := formFiles[fieldName]
-		if !ok || isEmptyFileList(files) {
-			continue
-		}
-
-		if fieldName == uploadFieldFile {
-			return h.processFileHeaders(fieldName, singleFileSlice(files))
-		}
-		return h.processFileHeaders(fieldName, files)
-	}
-	return nil, nil
-}
-
-func (h *UploadHandler) collectAllUploadFiles(
-	formFiles map[string][]*multipart.FileHeader,
-) ([]*domain.UploadedFile, error) {
-	var uploadedFiles []*domain.UploadedFile
-	for fieldName, files := range formFiles {
-		if isEmptyFileList(files) {
-			continue
-		}
-		uploaded, err := h.processFileHeaders(fieldName, files)
+	uploadedFiles := emptyUploadFiles()
+	for _, fieldName := range uploadFieldOrder(formFiles) {
+		uploaded, err := h.processFileHeaders(fieldName, formFiles[fieldName])
 		if err != nil {
 			return nil, err
 		}

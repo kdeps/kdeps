@@ -101,3 +101,10 @@ func TestEvaluateCondition_SliceAndUnsupported(t *testing.T) {
 		t.Error("expected error for unsupported type (map) in condition")
 	}
 }
+
+func TestTruncateText(t *testing.T) {
+	assert.Equal(t, "hé...", truncateText("héllo", 2))
+	assert.Equal(t, "héllo", truncateText("héllo", 5))
+	assert.Equal(t, "", truncateText(nil, 5))
+	assert.Equal(t, "12...", truncateText(1234, 2))
+}

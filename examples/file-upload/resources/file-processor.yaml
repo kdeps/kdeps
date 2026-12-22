@@ -12,6 +12,5 @@ apiResponse:
     files: "{{ info('files') }}"
     file_types: "{{ info('filetypes') }}"
     first_file:
-      filename: "{{ get('file', 'filepath') }}"
       path: "{{ get('file', 'filepath') }}"
       type: "{{ get('file', 'filetype') }}"

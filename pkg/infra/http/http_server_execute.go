@@ -57,10 +57,25 @@ func (s *Server) executeAndRespond(
 	reqCtx *RequestContext,
 	uploadedFiles []*domain.UploadedFile,
 ) {
+	events := newEventStream(w, r)
+	if events != nil {
+		reqCtx.TextStream = events
+		defer events.close()
+	}
 	result, err := s.Executor.Execute(s.lockedWorkflow(), reqCtx)
 	r = s.applySessionFromRequestContext(r, reqCtx)
 	defer s.cleanupUploadedFiles(uploadedFiles)
 
+	if events != nil {
+		answer := newBufferedAnswer()
+		s.respondResult(answer, r, result, err)
+		events.finish(answer)
+		return
+	}
+	s.respondResult(w, r, result, err)
+}
+
+func (s *Server) respondResult(w stdhttp.ResponseWriter, r *stdhttp.Request, result interface{}, err error) {
 	if err != nil {
 		s.respondWorkflowError(w, r, err)
 		return

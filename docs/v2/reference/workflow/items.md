@@ -3,7 +3,9 @@
 This page lists every field and option. The [overview](/workflow/items) shows what it does and a first example.
 
 
-`items:` runs a resource one time for each list entry. Each iteration is a full resource execution with its own output.
+`items:` runs a resource one time for each list entry. Each iteration is a full resource execution with its own output. The entries run in order, one at a time.
+
+An entry can be an expression that returns a list, such as <code v-pre>"{{ input.items }}"</code>: the resource runs one time for each element. When the expression has no value, for example because the request has no `items` field, the resource does not run for it and the log has a warning.
 
 It is a workflow step.
 
@@ -43,13 +45,28 @@ When kdeps processes items, special getters are available:
 
 ## The `item` object
 
-You can also access item context through the `item` object with callable methods:
+`item` alone is the current entry, the same as `get('current')`: a text, a number, a list or an object. When the entry is an object, `item.name` reads its field `name`. An object in a longer text becomes JSON.
+
+<div v-pre>
+
+```yaml
+# resources/describe.yaml
+flow:
+  items: ["apple", "banana"]
+chat:
+  context:
+    prompt: "Describe {{ item }}"       # "Describe apple", then "Describe banana"
+```
+
+</div>
+
+`item` also has methods for the item context:
 
 ### Method syntax
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   # Method-style access
   - set('curr', item.current())
   - set('prev', item.prev())
@@ -84,7 +101,7 @@ flow:
     - "first"
     - "second"
     - "third"
-after:
+before:
   # Using item object methods
   - set('position', "Item " + string(item.index() + 1) + " of " + string(item.count()))
   - set('hasPrevious', item.prev() != nil)
@@ -113,7 +130,7 @@ actionId: collectResults
 flow:
   requires:
     - processItems
-after:
+before:
   # Get all values from processItems resource
   - set('allResults', item.values('processItems'))
   - set('resultCount', len(get('allResults')))

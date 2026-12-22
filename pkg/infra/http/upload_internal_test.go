@@ -82,13 +82,13 @@ func TestUploadHandler_EmptyMultipartForm(t *testing.T) {
 	assert.Empty(t, files)
 }
 
-func TestUploadHandler_CollectAllUploadFiles_SkipEmptyField(t *testing.T) {
+func TestUploadHandler_CollectUploadFiles_SkipEmptyField(t *testing.T) {
 	tmpDir := t.TempDir()
 	store, err := NewTemporaryFileStore(tmpDir)
 	require.NoError(t, err)
 	handler := NewUploadHandler(store, 1024)
 
-	files, err := handler.collectAllUploadFiles(map[string][]*multipart.FileHeader{
+	files, err := handler.collectUploadFiles(map[string][]*multipart.FileHeader{
 		"empty": {},
 	})
 	require.NoError(t, err)
@@ -180,7 +180,7 @@ func TestUploadHandler_ProcessFileHeader_ReadError(t *testing.T) {
 	assert.Contains(t, err.Error(), "failed to read file content")
 }
 
-func TestUploadHandler_CollectAllUploadFiles_SkipEmpty(t *testing.T) {
+func TestUploadHandler_CollectUploadFiles_SkipEmpty(t *testing.T) {
 	tmpDir := t.TempDir()
 	store, err := NewTemporaryFileStore(tmpDir)
 	require.NoError(t, err)

@@ -22,6 +22,8 @@ import (
 	"fmt"
 	"regexp"
 
+	"gopkg.in/yaml.v3"
+
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
@@ -36,7 +38,8 @@ var loopName = regexp.MustCompile(`\b(item|loop)\b`)
 // expr: lines that read only the request. A step added before the one that
 // holds the checks (a jev_decide step, an HTTP call) then never runs on a bad
 // request, and the caller gets the 400 the checks name. A check that reads a
-// step's output, and a step with skip:, items: or loop:, waits for its turn.
+// step's output or a key an earlier step set()s, and a step with skip:, items:
+// or loop:, waits for its turn.
 func (e *Engine) checkRequestFirst(resources []*domain.Resource, ctx *ExecutionContext, reqCtx *RequestContext) error {
 	if reqCtx == nil || len(resources) < 2 {
 		return nil
@@ -45,7 +48,10 @@ func (e *Engine) checkRequestFirst(resources []*domain.Resource, ctx *ExecutionC
 	for _, r := range resources {
 		ids[r.ActionID] = true
 	}
-	for _, r := range resources {
+	for i, r := range resources {
+		if i > 0 {
+			addKeysSetBy(resources[i-1], ids)
+		}
 		v := r.Validations
 		if v == nil || len(v.Skip) > 0 || len(r.Items) > 0 || r.Loop != nil ||
 			finishedBeforeResume(ctx, r.ActionID) || !e.MatchesRestrictions(r, reqCtx) {
@@ -56,6 +62,39 @@ func (e *Engine) checkRequestFirst(resources []*domain.Resource, ctx *ExecutionC
 		}
 	}
 	return nil
+}
+
+// addKeysSetBy adds the keys r writes with set('key', ...) to names.
+func addKeysSetBy(r *domain.Resource, names map[string]bool) {
+	raw, err := yaml.Marshal(r)
+	if err != nil {
+		return
+	}
+	var tree any
+	if err = yaml.Unmarshal(raw, &tree); err != nil {
+		return
+	}
+	eachString(tree, func(s string) {
+		for _, m := range setLiteralRe.FindAllStringSubmatch(s, -1) {
+			names[m[1]] = true
+		}
+	})
+}
+
+// eachString calls f with every string value under v.
+func eachString(v any, f func(string)) {
+	switch t := v.(type) {
+	case string:
+		f(t)
+	case []any:
+		for _, x := range t {
+			eachString(x, f)
+		}
+	case map[string]any:
+		for _, x := range t {
+			eachString(x, f)
+		}
+	}
 }
 
 // checkRequestOf runs the request-only checks of one step.

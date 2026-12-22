@@ -15,6 +15,15 @@ validations:
       type: string
       minLength: 1
       message: "Message cannot be empty"
+    # The route is public: a visitor picks from this list and nothing else.
+    # Keep it the same as resources/models.yaml.
+    - field: model
+      type: string
+      enum: ["llama3.2:1b", "llama3.2:1b-q6", "llama3.2:3b", "llama3.1:8b", "qwen3.5:0.8b", "qwen3.5:2b"]
+      message: "Unknown model"
+    - field: chatId
+      type: string
+      maxLength: 64
 
 # Set default model if not provided
 before:
@@ -24,8 +33,9 @@ before:
 
 chat:
   model:
-    name: llama3.2:1b
+    name: "{{ get('selectedModel') }}"
     timeout: 300s
+    streaming: true   # the page shows the reply while the model writes it
 
   context:
     role: user
@@ -33,6 +43,12 @@ chat:
     scenario:
       - role: system
         prompt: "{{ get('systemPrompt') }}"
+
+  loop:
+    tools: none   # talk only: the model gets no tools
+    # Remembers the conversation: one for each browser (session cookie) and
+    # each "New chat" (chatId).
+    session: "{{ info('sessionId') }}-{{ default(get('chatId'), 'main') }}"
 flow:
   onError:
     action: continue

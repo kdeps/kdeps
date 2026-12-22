@@ -54,6 +54,12 @@ func Register(reg *kdepstools.Registry, dir string) error {
 	byName := map[string]mcp.Tool{}
 	load := func() error {
 		once.Do(func() {
+			// At start-up the rules may not be installed yet. Reading them
+			// here installs them.
+			if loadErr = Configure(); loadErr != nil {
+				loadErr = fmt.Errorf("the code graph's rules are missing; run kdeps install codegraph: %w", loadErr)
+				return
+			}
 			ix, berr := kgraph.BuildCached(dir, mustCacheDir())
 			if berr != nil {
 				loadErr = berr

@@ -356,7 +356,7 @@ Resource-specific accessors read the same result:
 
 ```yaml
 # resources/fetch.yaml runs first; this resource reads it
-after:
+before:
   - set('response_body', http.responseBody('fetch'))            # body only
   - set('content_type', http.responseHeader('fetch', 'Content-Type'))
   - set('is_success', get('fetch').statusCode >= 200 && get('fetch').statusCode < 300)

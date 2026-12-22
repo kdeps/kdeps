@@ -31,6 +31,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
+	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
 
@@ -64,6 +65,7 @@ func planWorkflow(w io.Writer, workflowPath string, flags *RunFlags) error {
 			"  Templates: kdeps run renders %d .j2 file(s) first; this plan reads the files as they are\n", n)
 	}
 	fmt.Fprintf(w, "  Runs: %s\n", planMode(workflow, flags))
+	planListeners(w, workflow)
 	if s := workflow.Settings.AgentSettings; s.PythonVersion != "" {
 		fmt.Fprintf(w, "  Python: %s with %d package(s), installed with uv\n", s.PythonVersion, len(s.PythonPackages))
 	}
@@ -94,6 +96,8 @@ func countJ2Files(dir string) int {
 // address and whether the port is free now.
 func planMode(workflow *domain.Workflow, flags *RunFlags) string {
 	switch {
+	case flags.Tick != "":
+		return "one tick of " + flags.Tick + " now, then it stops"
 	case flags.Prompt != "" || flags.Skill != "":
 		return "one task from --prompt or --skill, then it stops"
 	case flags.MCP:
@@ -106,16 +110,30 @@ func planMode(workflow *domain.Workflow, flags *RunFlags) string {
 	case execModeBothServers, execModeWebServer, execModeAPIServer:
 		return "a server on " + planAddress(s.GetHostIP(), s.GetPortNum())
 	case execModeFile:
-		return "once for each file of the file input source"
+		return "once, on the file from --file, stdin, KDEPS_FILE_PATH or input.file.path, then it stops"
 	case execModeListen:
-		var names []string
-		for _, l := range s.Input.Listen {
-			names = append(names, l.Listener)
-		}
-		return "one run for each event of the listeners: " + strings.Join(names, ", ")
+		return "one run for each event of a listener"
 	case execModeSingleRun:
 	}
 	return "once, then it stops"
+}
+
+// planListeners shows the name and the kind of each listener, and when a
+// schedule ticks next.
+func planListeners(w io.Writer, workflow *domain.Workflow) {
+	infos := listen.Describe(listenSpecs(workflow))
+	if len(infos) == 0 {
+		return
+	}
+	fmt.Fprintln(w, "  Listeners:")
+	for _, l := range infos {
+		about := planOr(l.Kind, "its listener asset is not installed")
+		if !l.Next.IsZero() {
+			about += ", next tick " + l.Next.Format("Mon 2006-01-02 15:04:05 MST") +
+				" (run one now: --tick " + l.ID + ")"
+		}
+		fmt.Fprintf(w, "    %s: %s\n", l.ID, about)
+	}
 }
 
 func planAddress(host string, port int) string {

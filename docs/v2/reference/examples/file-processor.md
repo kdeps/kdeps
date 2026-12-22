@@ -101,6 +101,10 @@ chat:
       {{ input('fileContent') }}
 
       Return only valid JSON. No markdown, no explanation.
+  harness:
+    output:
+      json: true                    # the step's output is the parsed JSON object
+      keys: [title, summary, key_points]
 ```
 
 </div>
@@ -128,7 +132,7 @@ apiResponse:
 </div>
 
 `get('summarize')` reads the output of the `summarize` resource by its
-`actionId`.
+`actionId`. With `json: true`, that output is the parsed JSON object.
 
 ## Step 6: validate and run
 
@@ -143,7 +147,7 @@ Run it three ways - all equivalent:
 kdeps run . --file ./notes.txt
 
 # 2. Pipe content on stdin
-cat notes.txt | kdeps run .
+cat ./notes.txt | kdeps run .
 
 # 3. Use an environment variable
 KDEPS_FILE_PATH=./notes.txt kdeps run .

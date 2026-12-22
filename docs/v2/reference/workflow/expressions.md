@@ -24,7 +24,7 @@ chat:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('normalized', lower(trim(get('q'))))   # stores a value
   - set('is_admin', get('role') == 'admin')    # boolean
   - set('total', get('price') * get('quantity'))

@@ -59,8 +59,13 @@ name: Ask
 chat:
   model:
     name: llama3.2:1b
+    temperature: 0.7
   context:
     prompt: "{{ get('q') }}"
+    messages: "{{ get('history') }}"
+    scenario:
+      - role: system
+        prompt: "LOOPE2E-SYSTEM You are a pirate."
   loop:
     tools: [read_file]
     maxRounds: 4
@@ -100,7 +105,7 @@ else
     test_failed "Workflow chat loop - the loop calls read_file and the reply reaches the next resource" "resp=$RESP"
 fi
 
-curl -s --max-time 60 -H "Content-Type: application/json" -d '{"q": "LOOPE2E-SECOND", "s": "one"}' \
+curl -s --max-time 60 -H "Content-Type: application/json" -d '{"q": "LOOPE2E-SECOND", "s": "one", "history": [{"role": "user", "content": "LOOPE2E-HISTORY"}]}' \
     "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" > /dev/null 2>&1
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
@@ -122,4 +127,69 @@ then
     test_passed "Workflow chat loop - the same session id continues the conversation"
 else
     test_failed "Workflow chat loop - the same session id continues the conversation" "no request carried the first turn"
+fi
+
+# The chat's own system prompt, messages and temperature reach the model.
+if python3 - "$E2E_MOCK_LLM_LOG" <<'PY'
+import json, sys
+for line in open(sys.argv[1], encoding="utf-8"):
+    try:
+        req = json.loads(line)
+    except ValueError:
+        continue
+    body = json.dumps(req.get("messages", []))
+    if all(t in body for t in ("LOOPE2E-SECOND", "LOOPE2E-SYSTEM", "LOOPE2E-HISTORY")) and req.get("temperature") == 0.7:
+        sys.exit(0)
+sys.exit(1)
+PY
+then
+    test_passed "Workflow chat loop - system prompt, messages and temperature reach the model"
+else
+    test_failed "Workflow chat loop - system prompt, messages and temperature reach the model" "no request carried them"
+fi
+
+# loop.tools: none keeps the conversation and offers the model no tools.
+# Without a tools list, a public route gets a warning.
+sed -i.bak -e 's/tools: \[read_file\]/tools: none/' "$TEST_DIR/resources/ask.yaml"
+"$KDEPS_BIN" run "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
+KDEPS_PID=$!
+if ! wait_for_kdeps_port "$PORT" 20 "" "$LOG_FILE"; then
+    fail_server_startup "Workflow chat loop: server with tools: none failed to start" "$LOG_FILE"
+    return 1 2>/dev/null || exit 1
+fi
+for q in LOOPE2E-NONE1 LOOPE2E-NONE2; do
+    curl -s --max-time 60 -H "Content-Type: application/json" -d "{\"q\": \"$q\", \"s\": \"two\"}" \
+        "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" > /dev/null 2>&1
+done
+kill "$KDEPS_PID" 2>/dev/null
+wait "$KDEPS_PID" 2>/dev/null
+if python3 - "$E2E_MOCK_LLM_LOG" <<'PY'
+import json, sys
+for line in open(sys.argv[1], encoding="utf-8"):
+    try:
+        req = json.loads(line)
+    except ValueError:
+        continue
+    body = json.dumps(req.get("messages", []))
+    if "LOOPE2E-NONE1" in body and "LOOPE2E-NONE2" in body:
+        sys.exit(1 if req.get("tools") or "bash_exec" in body else 0)
+sys.exit(1)
+PY
+then
+    test_passed "Workflow chat loop - tools: none keeps the conversation and offers no tools"
+else
+    test_failed "Workflow chat loop - tools: none keeps the conversation and offers no tools" "$(tail -5 "$LOG_FILE")"
+fi
+
+sed -i.bak -e '/tools: none/d' "$TEST_DIR/resources/ask.yaml"
+sed -i.bak -e 's/methods: \[POST\]/methods: [POST]\
+        public: true/' "$TEST_DIR/workflow.yaml"
+# Keep the output first: with pipefail, grep -q can end the pipe while kdeps
+# still writes, and the check then fails although the warning is there.
+OUTPUT=$("$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1)
+if grep -q "route /ask is public" <<<"$OUTPUT"; then
+    test_passed "Workflow chat loop - validate warns about every tool on a public route"
+else
+    test_failed "Workflow chat loop - validate warns about every tool on a public route" \
+        "$(tail -5 <<<"$OUTPUT")"
 fi

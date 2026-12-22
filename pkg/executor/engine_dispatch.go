@@ -62,6 +62,10 @@ func (e *Engine) ExecuteResource(
 	}
 
 	if len(resource.After) > 0 {
+		if primaryResult != nil {
+			// after: reads what this resource returned under its own actionId.
+			ctx.SetOutput(resource.ActionID, primaryResult)
+		}
 		if afterErr := e.executeInlineResources(resource.After, ctx); afterErr != nil {
 			return nil, fmt.Errorf("after resource failed: %w", afterErr)
 		}

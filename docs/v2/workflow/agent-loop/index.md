@@ -15,12 +15,14 @@ chat:
   context:
     prompt: "{{ input('message') }}"
   loop:
-    tools: [read_file, edit_file, bash_exec]   # omit to offer every built-in tool
+    tools: [read_file, edit_file, bash_exec]   # omit to offer every built-in tool; none for no tools
 ```
 
 </div>
 
 `loop: true` turns the loop on with its defaults, and `loop: false` (or no `loop:`) keeps the chat to one model call. See [the three forms](/reference/resources/llm#agent-loop).
+
+A chat that only has to remember the conversation needs no tools: set `loop.tools: none` and a `loop.session`. See [the chat with memory](/reference/resources/llm#agent-loop).
 
 Run `kdeps new my-agent --template assistant` to get a working agent.
 

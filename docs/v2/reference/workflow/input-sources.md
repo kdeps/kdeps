@@ -188,10 +188,16 @@ Override the path at runtime:
 kdeps run workflow.yaml --file /path/to/document.txt
 ```
 
-The workflow runs one time and prints its result (the target resource's output) as JSON on stdout, after the progress lines:
+The workflow runs one time and prints its result (the target resource's output) as JSON on stdout. The progress and log lines go to stderr, so you can pipe the result or write it to a file:
 
-```text
-Running workflow with file input...
+```bash
+kdeps run . --file notes.txt | jq .summary
+kdeps run . --file notes.txt > summary.json
+```
+
+This applies to each run that ends by itself: the file source, a workflow with no server and no listener, `--prompt` and `--skill`. A server, a listener and the interactive prompt print their progress on stdout.
+
+```json
 {
   "data": {
     "summary": "..."
@@ -338,7 +344,7 @@ deploy:
 | `schedule.cron` | A five-field cron expression, or `@daily`, `@hourly`, `@weekly`. |
 | `schedule.every` | A fixed interval instead of `cron`: a Go duration of 1s or more (`15m`). |
 | `schedule.timezone`, `schedule.event` | The zone for `cron`, and fields to merge into each run input. The run input always has `time`, the tick time in RFC 3339. |
-| `webhook.path`, `webhook.addr` | The URL path and the listen address. A JSON body is the event; a form body is its fields; another body is `{"body": "..."}`. |
+| `webhook.path`, `webhook.addr` | The URL path and the listen address. A JSON body is the event; a form body is its fields; another body is `{"body": "..."}`. JSON sent as a form (`curl -d` with no `Content-Type` header) is read as JSON. JSON that kdeps cannot read gets `400` and starts no run. |
 | `webhook.items` | A dotted path to a list in the body: one run per item ([Fan-out](#fan-out)). |
 | `webhook.wait` | `false` (default): answer `202` at once and run after; the answer names the run (see [Run status](#run-status)). `true`: run, then answer with the result, or `500` and the error. |
 | `webhook.env` | Names for `.env`: each lists environment variables and `secret:NAME` vault entries. The listener does not start without them. `kdeps run` names every missing value in one error, before `Ready!`. |
@@ -455,6 +461,17 @@ verify:                                                                         
 
 A `schedule` tick that comes while a run is busy waits in the queue, and runs after it. kdeps does not run the ticks it missed while it was stopped. With `deploy.scale.min: 0`, `kdeps run` keeps the timer and each tick starts the stopped workflow.
 
+### Try a schedule
+
+To run a schedule now, give its name to `--tick`. kdeps runs the workflow one time, with the same input as a real tick, prints the result, and stops. `input('time')` is the current time.
+
+```bash
+kdeps run workflow.yaml --plan               # shows each listener and the next tick
+kdeps run workflow.yaml --tick weekly-scan   # runs one tick now
+```
+
+The run is real: the steps send their messages and write their files. The timer of a `kdeps run` that is already in progress does not change. `--tick` does not use the `idempotency` keys of the listener.
+
 ### Run status
 
 A webhook that answers `202` names the run, so the sender can ask for its result later:
@@ -509,9 +526,16 @@ $ curl -s localhost:16396/_kdeps/batches/9c1e...
 {"id":"9c1e...","total":2,"finished":true,"counts":{"done":2},"runs":[{"id":"41f0...","state":"done"},...]}
 ```
 
-Each run has its own [run status](#run-status). The items run in order, unless `key:` puts them in different queues. A list larger than `listen.batch_max` (1000 in the executor defaults) gets `413`. `items` cannot go with `wait: true`.
+Each run has its own [run status](#run-status). The items run in order, unless `key:` puts them in different queues. A body with no value at `items` gets `400`. An empty list gets `202` and starts no run. A list larger than `listen.batch_max` (1000 in the executor defaults) gets `413`. `items` cannot go with `wait: true`.
 
 kdeps saves the read position of a `file` listener and the cursor of a `poll` listener under `~/.kdeps/projects/`, never in the project. A restart goes on after the last event that ran. Each finished run prints `[listen ID] RESULT`; a failed run prints the error, and the listener goes on.
+
+A `file` listener keeps the line of each failed run in a file, and prints its path. kdeps does not run these lines again by itself, because a part of the run can be done already. To run them again, correct the cause, then put them back in the followed file:
+
+```bash
+mv ~/.kdeps/projects/.../listen/inbox.failed retry.txt   # the path that kdeps printed
+cat retry.txt >> inbox.txt
+```
 
 ## Use cases
 

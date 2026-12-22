@@ -82,6 +82,22 @@ func (s *Server) setupCoreMiddleware(devMode bool) {
 	s.Router.Use(RequestIDMiddleware())
 	s.Router.Use(DebugModeMiddleware(devMode || s.errorDetails))
 	s.Router.Use(SessionMiddleware())
+	s.Router.Use(s.sessionTTLMiddleware())
+}
+
+// sessionTTLMiddleware puts the workflow's session: ttl in the request
+// context, for the lifetime of the session cookie.
+func (s *Server) sessionTTLMiddleware() func(stdhttp.HandlerFunc) stdhttp.HandlerFunc {
+	return func(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
+		return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+			if workflow := s.lockedWorkflow(); workflow != nil {
+				if ttl, err := workflow.Settings.Session.TTLDuration(); err == nil {
+					r = r.WithContext(withSessionTTL(r.Context(), ttl))
+				}
+			}
+			next(w, r)
+		}
+	}
 }
 
 func workflowTLSCertificates(workflow *domain.Workflow) (string, string) {

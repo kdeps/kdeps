@@ -45,6 +45,38 @@ func TestInlineResourceDispatch_MatchesDomainRegistry(t *testing.T) {
 	require.Len(t, entries, len(domain.InlineResourceTypeNames()))
 }
 
+// after: reads what its own resource returned, as get() and output() of the
+// actionId.
+func TestExecuteResource_AfterReadsOwnOutput(t *testing.T) {
+	e := covTestEngine()
+	ctx, err := NewExecutionContext(t.Context(), &domain.Workflow{})
+	require.NoError(t, err)
+	e.SetEvaluatorForTesting(expression.NewEvaluator(ctx.API))
+	registry := NewRegistry()
+	registry.SetLLMExecutor(&fixedExecutor{result: map[string]any{
+		"message": map[string]any{"content": "hello"},
+	}})
+	e.SetRegistry(registry)
+
+	resource := &domain.Resource{ActionID: "chat"}
+	resource.Chat = &domain.ChatConfig{Prompt: "hi"}
+	resource.After = []domain.InlineResource{
+		{Expr: "set('last', get('chat').message.content)"},
+		{Expr: "set('same', output('chat').message.content)"},
+	}
+	_, err = e.ExecuteResource(resource, ctx)
+	require.NoError(t, err)
+	for _, name := range []string{"last", "same"} {
+		got, getErr := ctx.Get(name)
+		require.NoError(t, getErr)
+		assert.Equal(t, "hello", got)
+	}
+}
+
+type fixedExecutor struct{ result any }
+
+func (f *fixedExecutor) Execute(*ExecutionContext, any) (any, error) { return f.result, nil }
+
 func TestExecuteSingleInlineResource_APIResponse(t *testing.T) {
 	e := covTestEngine()
 	ctx, err := NewExecutionContext(t.Context(), &domain.Workflow{})

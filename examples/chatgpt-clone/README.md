@@ -5,9 +5,10 @@ A ChatGPT-like web interface powered by open-source LLMs running locally via KDe
 ## Features
 
 - Modern, dark-themed UI similar to ChatGPT
-- Multiple model selection (Llama, Mistral, Phi, Gemma, Qwen)
-- Persistent chat history (saved in browser localStorage)
-- Real-time loading indicators
+- Model selection (Llama and Qwen)
+- Remembers the conversation: one for each browser, and "New chat" starts a new one
+- The page keeps its history too (browser localStorage)
+- Shows each reply while the model writes it
 - Markdown-like formatting (code blocks, bold, italic)
 - Fully local - your data never leaves your machine
 
@@ -62,9 +63,14 @@ Send a chat message to the LLM.
 ```json
 {
   "message": "What is AI?",
-  "model": "llama3.2:1b"
+  "model": "llama3.2:1b",
+  "chatId": "trip-plans"
 }
 ```
+
+`model` and `chatId` are optional. The server keeps one conversation for each
+session cookie and `chatId`, for 7 days after the last message. With `curl`,
+keep the cookie: `-c cookies.txt -b cookies.txt`.
 
 **Response:**
 ```json
@@ -77,6 +83,10 @@ Send a chat message to the LLM.
   }
 }
 ```
+
+With the header `Accept: text/event-stream`, the reply comes in pieces while the
+model writes it: `text` events, then `done` with the JSON above. `sendMessage`
+in `public/app.js` reads them.
 
 ### GET /api/v1/models
 
@@ -113,25 +123,25 @@ kdeps llamafile list
 kdeps update models
 ```
 
-To add more models, add their alias to `resources/models.yaml` and the model
-selector in `public/index.html`.
+To add a model, add its alias to `resources/models.yaml`, to the `enum` list in
+`resources/llm.yaml` and to the model selector in `public/index.html`. The chat
+route is public, so it refuses a model that is not in the `enum` list.
 
 ## Docker Deployment
 
-Build a Docker image with pre-loaded models:
+Build a Docker image:
 
 ```bash
 kdeps bundle build workflow.yaml
 ```
 
 The resulting image will include:
-- Pre-baked llamafile models (no LLM server install)
 - KDeps runtime
 - Static web interface
 
 Run the container:
 ```bash
-docker run -p 16395:16395 -p 16395:16395 chatgpt-clone:latest
+docker run -p 16395:16395 chatgpt-clone:latest
 ```
 
 ## Customization
@@ -140,16 +150,16 @@ docker run -p 16395:16395 -p 16395:16395 chatgpt-clone:latest
 
 Edit `resources/llm.yaml`:
 ```yaml
-expr:
-  - set('selectedModel', default(get('model'), 'mistral:7b'))
+before:
+  - "set('selectedModel', default(get('model'), 'llama3.2:3b'))"
 ```
 
 ### Add System Prompt
 
 Edit `resources/llm.yaml`:
 ```yaml
-expr:
-  - set('systemPrompt', 'You are a coding assistant. Always provide examples.')
+before:
+  - "set('systemPrompt', 'You are a coding assistant. Always provide examples.')"
 ```
 
 ### Change UI Theme

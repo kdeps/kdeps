@@ -125,8 +125,8 @@ func isSimpleIdentifier(s string) bool {
 // the expression contains function call syntax.
 func (e *Evaluator) trySimpleVariable(exprStr string, env map[string]interface{}) interface{} {
 	kdeps_debug.Log("enter: trySimpleVariable")
-	if isExprLangSyntax(exprStr) {
-		return nil
+	if isExprLangSyntax(exprStr) || strings.TrimSpace(exprStr) == typeHintItem {
+		return nil // item alone is rewritten to the list entry: see iterationItem
 	}
 
 	// Try to look up the value with dot notation
@@ -137,6 +137,9 @@ func (e *Evaluator) trySimpleVariable(exprStr string, env map[string]interface{}
 	// Contains non-identifier characters — fall back to expr-lang
 	if !isSimpleIdentifier(exprStr) {
 		return nil
+	}
+	if value, ok := e.inputPath(strings.TrimSpace(exprStr)); ok {
+		return value
 	}
 
 	// Valid identifier not found in env — try the UnifiedAPI.
