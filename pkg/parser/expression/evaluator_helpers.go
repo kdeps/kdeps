@@ -219,6 +219,7 @@ func (e *Evaluator) buildEnvironment(env map[string]interface{}) map[string]inte
 	}
 	mergeEnvObject(evalEnv, env, "item")
 	mergeEnvObject(evalEnv, env, "loop")
+	evalEnv[currentItemVar] = e.currentItem(env)
 	return evalEnv
 }
 

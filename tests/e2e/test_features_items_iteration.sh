@@ -201,4 +201,65 @@ fi
 
 rm -rf "$WHERE_DIR"
 
+# ---------------------------------------------------------------------------
+# {{ item }} alone is the list entry, in a step and in a prompt
+# ---------------------------------------------------------------------------
+
+ITEM_DIR=$(mktemp -d)
+mkdir -p "$ITEM_DIR/resources"
+cat > "$ITEM_DIR/workflow.yaml" <<'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: items-value-test
+  version: "1.0.0"
+  targetActionId: out
+EOF
+cat > "$ITEM_DIR/resources/shout.yaml" <<'EOF'
+actionId: shout
+name: Shout
+flow:
+  items: ["apple", "banana"]
+component:
+  name: exec
+  with:
+    command: echo
+    args: ["got", "{{ item }}", "{{ item.index() }}"]
+EOF
+cat > "$ITEM_DIR/resources/describe.yaml" <<'EOF'
+actionId: describe
+name: Describe
+flow:
+  items: ["cherry"]
+chat:
+  model:
+    name: llama3.2:1b
+  context:
+    prompt: "Describe e2e-item-{{ item }}"
+EOF
+cat > "$ITEM_DIR/resources/out.yaml" <<'EOF'
+actionId: out
+name: Out
+flow:
+  requires: [shout, describe]
+apiResponse:
+  success: true
+  response:
+    lines: "{{ map(get('shout'), .stdout) }}"
+EOF
+ITEM_OUT=$(timeout 90 "$KDEPS_BIN" run "$ITEM_DIR/workflow.yaml" 2>&1)
+if output_grep_fixed "got apple 0" "$ITEM_OUT" && output_grep_fixed "got banana 1" "$ITEM_OUT"; then
+    test_passed "Items Iteration - {{ item }} is the list entry in a step"
+else
+    test_failed "Items Iteration - {{ item }} is the list entry in a step" "$(echo "$ITEM_OUT" | tail -12)"
+fi
+if [ -n "${E2E_MOCK_LLM_LOG:-}" ]; then
+    if grep -qF "Describe e2e-item-cherry" "$E2E_MOCK_LLM_LOG"; then
+        test_passed "Items Iteration - {{ item }} is the list entry in a prompt"
+    else
+        test_failed "Items Iteration - {{ item }} is the list entry in a prompt" "$(grep -F e2e-item "$E2E_MOCK_LLM_LOG" | tail -1)"
+    fi
+fi
+rm -rf "$ITEM_DIR"
+
 echo ""

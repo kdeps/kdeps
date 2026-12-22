@@ -25,7 +25,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestBuildItemAccessorEnv_CopyItem(t *testing.T) {
+func TestBuildItemAccessorEnv_DoesNotChangeTheItem(t *testing.T) {
 	ctx := &ExecutionContext{
 		Items: map[string]interface{}{
 			"item": map[string]interface{}{
@@ -34,31 +34,13 @@ func TestBuildItemAccessorEnv_CopyItem(t *testing.T) {
 		},
 	}
 
-	itemEnv := buildItemAccessorEnv(ctx, true)
+	itemEnv := buildItemAccessorEnv(ctx)
 	assert.Equal(t, "x", itemEnv["name"])
 	assert.Contains(t, itemEnv, "values")
 
 	original := ctx.Items["item"].(map[string]interface{})
 	_, mutated := original["values"]
-	assert.False(t, mutated, "copyItem=true must not mutate ctx.Items")
-}
-
-func TestBuildItemAccessorEnv_MutateItem(t *testing.T) {
-	ctx := &ExecutionContext{
-		Items: map[string]interface{}{
-			"item": map[string]interface{}{
-				"name": "x",
-			},
-		},
-	}
-
-	itemEnv := buildItemAccessorEnv(ctx, false)
-	assert.Equal(t, "x", itemEnv["name"])
-	assert.Contains(t, itemEnv, "values")
-
-	original := ctx.Items["item"].(map[string]interface{})
-	_, mutated := original["values"]
-	assert.True(t, mutated, "copyItem=false should attach values on ctx.Items item")
+	assert.False(t, mutated, "the item must stay plain data")
 }
 
 func TestBuildCoreResourceAccessorEnv(t *testing.T) {

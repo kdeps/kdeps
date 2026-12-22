@@ -46,6 +46,7 @@ func (e *Evaluator) evaluateDirect(
 	program, err := expr.Compile(exprStr,
 		expr.Env(evalEnv),
 		expr.Patch(emptyStringCompare{}),
+		expr.Patch(iterationItem{}),
 		expr.Patch(listJoin{}),
 		expr.Function(listJoinFunc, joinLists))
 	if err != nil {

@@ -34,24 +34,15 @@ func buildCoreResourceAccessorEnv(ctx *ExecutionContext) map[string]interface{} 
 	}
 }
 
-// buildItemAccessorEnv returns the item iteration env with a values accessor.
-// When copyItem is true, item fields are copied so ctx.Items is not mutated.
-func buildItemAccessorEnv(ctx *ExecutionContext, copyItem bool) map[string]interface{} {
-	valuesFn := itemValuesAccessor(ctx)
-	itemValue, ok := ctx.Items["item"].(map[string]interface{})
-	if !ok {
-		return map[string]interface{}{
-			"values": valuesFn,
-		}
+// buildItemAccessorEnv returns the fields of the current item with a values
+// accessor, in a new map: the item itself stays plain data, which steps send on
+// as JSON.
+func buildItemAccessorEnv(ctx *ExecutionContext) map[string]interface{} {
+	itemValue, _ := ctx.Items["item"].(map[string]interface{})
+	env := make(map[string]interface{}, len(itemValue)+1)
+	for k, v := range itemValue {
+		env[k] = v
 	}
-	if copyItem {
-		itemCopy := make(map[string]interface{}, len(itemValue))
-		for k, v := range itemValue {
-			itemCopy[k] = v
-		}
-		itemCopy["values"] = valuesFn
-		return itemCopy
-	}
-	itemValue["values"] = valuesFn
-	return itemValue
+	env["values"] = itemValuesAccessor(ctx)
+	return env
 }
