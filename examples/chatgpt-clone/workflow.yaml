@@ -40,4 +40,7 @@ deploy:
   # Agent settings for Docker builds
   runtime:
     timezone: Etc/UTC
-    # Pre-load these models when building Docker image
+
+session:
+  type: sqlite   # a visitor keeps the conversation after a restart
+  ttl: 7d

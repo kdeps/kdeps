@@ -5,17 +5,8 @@ const API_URL = '/api/v1/chat';
 // State
 let messages = [];
 let selectedModel = 'llama3.2:1b';
+let chatId = newChatId();
 let isLoading = false;
-
-// Model display names
-const MODEL_NAMES = {
-    'llama3.2:1b': 'Llama 3.2 (1B)',
-    'llama3.2:3b': 'Llama 3.2 (3B)',
-    'mistral:7b': 'Mistral (7B)',
-    'phi3:3.8b': 'Phi-3 (3.8B)',
-    'gemma2:2b': 'Gemma 2 (2B)',
-    'qwen2.5:3b': 'Qwen 2.5 (3B)'
-};
 
 // DOM Elements
 const chatContainer = document.getElementById('chat-container');
@@ -26,6 +17,24 @@ const sendBtn = document.getElementById('send-btn');
 const modelSelect = document.getElementById('model-select');
 const currentModelName = document.getElementById('current-model-name');
 const messageCount = document.getElementById('message-count');
+
+// The server remembers the messages of one chat id. "New chat" takes a new one.
+function newChatId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+
+// The name of a model as the selector shows it
+function modelName(id) {
+    const option = Array.from(modelSelect.options).find(o => o.value === id);
+    return option ? option.textContent : id;
+}
+
+function escapeHTML(text) {
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
@@ -45,10 +54,15 @@ function loadState() {
         const savedMessages = localStorage.getItem('chatMessages');
         const savedModel = localStorage.getItem('selectedModel');
 
-        if (savedMessages) {
+        const savedChatId = localStorage.getItem('chatId');
+
+        // Messages with no chat id come from an older version of this page:
+        // the server does not know them.
+        if (savedMessages && savedChatId) {
             messages = JSON.parse(savedMessages);
+            chatId = savedChatId;
         }
-        if (savedModel) {
+        if (savedModel && Array.from(modelSelect.options).some(o => o.value === savedModel)) {
             selectedModel = savedModel;
             modelSelect.value = selectedModel;
         }
@@ -62,6 +76,7 @@ function saveState() {
     try {
         localStorage.setItem('chatMessages', JSON.stringify(messages));
         localStorage.setItem('selectedModel', selectedModel);
+        localStorage.setItem('chatId', chatId);
     } catch (e) {
         console.error('Error saving state:', e);
     }
@@ -70,7 +85,7 @@ function saveState() {
 // Update UI
 function updateUI() {
     // Update model display
-    currentModelName.textContent = MODEL_NAMES[selectedModel] || selectedModel;
+    currentModelName.textContent = modelName(selectedModel);
     messageCount.textContent = messages.length;
 
     // Show/hide welcome message
@@ -94,7 +109,7 @@ function createMessageHTML(message, index) {
     const isUser = message.role === 'user';
     const avatarText = isUser ? 'You' : 'AI';
     const formattedContent = formatMessage(message.content);
-    const meta = message.model ? `<div class="message-meta">Model: ${MODEL_NAMES[message.model] || message.model}</div>` : '';
+    const meta = message.model ? `<div class="message-meta">Model: ${escapeHTML(modelName(message.model))}</div>` : '';
 
     return `
         <div class="message ${message.role}">
@@ -117,10 +132,7 @@ function formatMessage(content) {
     }
 
     // Escape HTML
-    let formatted = content
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+    let formatted = escapeHTML(content);
 
     // Code blocks
     formatted = formatted.replace(/```(\w*)\n?([\s\S]*?)```/g, (match, lang, code) => {
@@ -165,8 +177,6 @@ async function sendMessage(event) {
     showLoading();
 
     try {
-        console.log('Sending request to:', API_URL);
-        console.log('Request body:', { message: content, model: selectedModel });
 
         const response = await fetch(API_URL, {
             method: 'POST',
@@ -175,15 +185,13 @@ async function sendMessage(event) {
             },
             body: JSON.stringify({
                 message: content,
-                model: selectedModel
+                model: selectedModel,
+                chatId
             })
         });
 
-        console.log('Response status:', response.status);
-        console.log('Response ok:', response.ok);
 
         const data = await response.json();
-        console.log('Response data:', data);
 
         hideLoading();
 
@@ -236,6 +244,8 @@ async function sendMessage(event) {
     }
 
     isLoading = false;
+    // Text typed while the reply was on its way can go now.
+    sendBtn.disabled = messageInput.value.trim() === '';
     saveState();
     updateUI();
 }
@@ -276,6 +286,7 @@ function sendSuggestion(text) {
 // Clear chat
 function clearChat() {
     messages = [];
+    chatId = newChatId();
     saveState();
     updateUI();
 }
@@ -283,7 +294,7 @@ function clearChat() {
 // Update model
 function updateModel() {
     selectedModel = modelSelect.value;
-    currentModelName.textContent = MODEL_NAMES[selectedModel] || selectedModel;
+    currentModelName.textContent = modelName(selectedModel);
     saveState();
 }
 

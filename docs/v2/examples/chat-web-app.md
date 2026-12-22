@@ -2,7 +2,8 @@
 
 Build a single kdeps project that serves both a chat API
 and the static web page that talks to it. The browser posts messages to
-`/api/v1/chat`. kdeps runs an LLM and returns the reply.
+`/api/v1/chat`. kdeps runs an LLM and returns the reply. The bot remembers the
+conversation of each browser.
 
 One workflow serves the API route and the web page:
 
