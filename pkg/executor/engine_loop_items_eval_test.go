@@ -21,6 +21,7 @@ package executor
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -39,4 +40,23 @@ func TestEvaluateResourceItems_Errors(t *testing.T) {
 
 	_, err = e.evaluateResourceItems(&domain.Resource{Items: []string{"{{ unknown() }}"}}, ctx)
 	require.Error(t, err)
+}
+
+// input.list that the request does not have is no entry, not one empty item.
+func TestEvaluateResourceItems_MissingListIsEmpty(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	e := covTestEngine()
+	ctx, err := NewExecutionContext(t.Context(), &domain.Workflow{})
+	require.NoError(t, err)
+	ctx.Request = &RequestContext{Body: map[string]interface{}{"list": []interface{}{"a", "b"}}}
+	e.evaluator = expression.NewEvaluator(ctx.API)
+	e.debugMode = true
+
+	items, err := e.evaluateResourceItems(&domain.Resource{Items: []string{"{{ input.list }}"}}, ctx)
+	require.NoError(t, err)
+	assert.Equal(t, []interface{}{"a", "b"}, items)
+
+	items, err = e.evaluateResourceItems(&domain.Resource{Items: []string{"{{ input.absent }}", "c"}}, ctx)
+	require.NoError(t, err)
+	assert.Equal(t, []interface{}{"c"}, items)
 }

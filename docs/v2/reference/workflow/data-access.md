@@ -95,7 +95,7 @@ before:
 
 ## The input object
 
-`input.field` is a shorthand for a request body field - identical to `get('field')`, but with property syntax:
+`input.field` is a shorthand for `input('field')`, with property syntax:
 
 <div v-pre>
 
@@ -111,13 +111,12 @@ chat:
 
 </div>
 
-| `input`             | equivalent `get()`  |
+| `input.field`       | `input('field')`    |
 |---------------------|---------------------|
-| `input.field`       | `get('field')`      |
-| `input.user.name`   | `get('user').name`  |
-| `input.items[0]`    | `get('items')[0]`   |
+| `input.user.name`   | `input('user').name` |
+| `input.items[0]`    | `input('items')[0]` |
 
-`input` reads body data only - no query params, no headers, no source hints. It returns `nil` for a missing field, so wrap it in `default()` when the field is optional. `input.name` is exactly `request.body.name`. Reach for `get()` when you need any other source or a fallback.
+`input` reads the query parameters, the headers, the body, and the inputs of a component or a listener event. It returns `nil` for a missing field, so wrap it in `default()` when the field is optional. To read the body only, use `request.body.name`.
 
 ## The request object
 
@@ -131,7 +130,7 @@ On that HTTP server, `request` gives direct access to the raw HTTP request.
 | `request.ID`       | string | Unique request identifier. It is the `requestID` of the response. |
 | `request.headers`  | object | All request headers           |
 | `request.query`    | object | Query parameters              |
-| `request.body`     | object | Request body (same as `input`)|
+| `request.body`     | object | Request body                  |
 | `request.rawBody`  | string | The body exactly as received (not for multipart uploads); sign-check webhooks with `hmacSHA256()` |
 
 File and lookup methods:

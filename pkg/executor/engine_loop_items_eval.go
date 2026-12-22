@@ -44,6 +44,13 @@ func (e *Engine) evaluateResourceItems(
 			return nil, fmt.Errorf("failed to evaluate item: %w", err)
 		}
 
+		if itemValue == nil {
+			// A list the request did not send is an empty list, not one empty item.
+			e.logger.Warn("items: an entry has no value, so the step does not run for it",
+				"actionID", resource.ActionID, "item", item)
+			continue
+		}
+
 		e.logItemEvaluation(i, item, itemValue)
 		evaluatedItems = e.expandEvaluatedItem(evaluatedItems, i, itemValue)
 	}

@@ -3,7 +3,9 @@
 This page lists every field and option. The [overview](/workflow/items) shows what it does and a first example.
 
 
-`items:` runs a resource one time for each list entry. Each iteration is a full resource execution with its own output.
+`items:` runs a resource one time for each list entry. Each iteration is a full resource execution with its own output. The entries run in order, one at a time.
+
+An entry can be an expression that returns a list, such as <code v-pre>"{{ input.items }}"</code>: the resource runs one time for each element. When the expression has no value, for example because the request has no `items` field, the resource does not run for it and the log has a warning.
 
 It is a workflow step.
 
