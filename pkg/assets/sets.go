@@ -153,6 +153,10 @@ func (f onDemandFS) ReadFile(name string) ([]byte, error) {
 	if !Required(f.set, item) {
 		return data, err
 	}
+	// A read at start-up, before the installer is set, is not an attempt.
+	if onDemand == nil {
+		return data, err
+	}
 	if _, tried := onDemandTried.LoadOrStore(id, true); tried || !InstallOnDemand(id) {
 		return data, err
 	}
