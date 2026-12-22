@@ -1,8 +1,7 @@
 # Handle a file upload
 
 Build an endpoint that accepts one or more file
-uploads and returns their metadata: count, names, MIME types, and the path of
-the first file on disk.
+uploads and returns their metadata: count, paths on disk and MIME types.
 
 The response reads the upload metadata:
 

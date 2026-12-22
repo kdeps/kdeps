@@ -21,8 +21,10 @@ package http
 import (
 	"fmt"
 	"io"
+	"maps"
 	"mime/multipart"
 	stdhttp "net/http"
+	"slices"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -31,8 +33,22 @@ func emptyUploadFiles() []*domain.UploadedFile {
 	return []*domain.UploadedFile{}
 }
 
-func uploadPreferredFieldNames() []string {
-	return []string{uploadFieldArray, uploadFieldFiles, uploadFieldFile}
+// uploadFieldOrder returns the field names of the form in a fixed order: the
+// standard fields first, so that the first file of the request is theirs.
+func uploadFieldOrder(formFiles map[string][]*multipart.FileHeader) []string {
+	names := slices.Sorted(maps.Keys(formFiles))
+	slices.SortStableFunc(names, func(a, b string) int {
+		return uploadFieldRank(a) - uploadFieldRank(b)
+	})
+	return names
+}
+
+func uploadFieldRank(fieldName string) int {
+	standard := []string{uploadFieldArray, uploadFieldFiles, uploadFieldFile}
+	if i := slices.Index(standard, fieldName); i >= 0 {
+		return i
+	}
+	return len(standard)
 }
 
 func isStandardUploadField(fieldName string) bool {
@@ -43,14 +59,6 @@ func isStandardUploadField(fieldName string) bool {
 
 func isEmptyMultipartForm(form *multipart.Form) bool {
 	return form == nil || form.File == nil
-}
-
-func isEmptyFileList(files []*multipart.FileHeader) bool {
-	return len(files) == 0
-}
-
-func singleFileSlice(files []*multipart.FileHeader) []*multipart.FileHeader {
-	return files[:1]
 }
 
 func uploadFieldSuffix(fieldName string) string {

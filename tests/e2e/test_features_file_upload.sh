@@ -123,6 +123,17 @@ if command -v curl &> /dev/null; then
     else
         test_failed "File Upload - Multiple files (status $STATUS_CODE2)"
     fi
+    # Test 6: two files in the field file, and one in another field
+    BODY3=$(curl -s --max-time 15 -X POST \
+        -F "file=@${TEST_FILE_NATIVE}" \
+        -F "file=@${TEST_FILE2_NATIVE}" \
+        -F "cover=@${TEST_FILE2_NATIVE}" \
+        "http://127.0.0.1:$PORT$ENDPOINT" 2>/dev/null)
+    if output_grep_fixed '"file_count":3,' "$BODY3"; then
+        test_passed "File Upload - every file is kept, in any field"
+    else
+        test_failed "File Upload - every file is kept, in any field" "$BODY3"
+    fi
     rm -f "$TEST_FILE" "$TEST_FILE2"
 else
     test_skipped "File Upload - POST endpoint (curl not available)"

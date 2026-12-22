@@ -53,21 +53,7 @@ func (h *UploadHandler) HandleUpload(r *stdhttp.Request) ([]*domain.UploadedFile
 		return emptyUploadFiles(), nil
 	}
 
-	if files, err := h.collectPreferredUploadFiles(form.File); err != nil {
-		return nil, err
-	} else if len(files) > 0 {
-		return files, nil
-	}
-
-	files, err := h.collectAllUploadFiles(form.File)
-	if err != nil {
-		return nil, err
-	}
-	if len(files) > 0 {
-		return files, nil
-	}
-
-	return emptyUploadFiles(), nil
+	return h.collectUploadFiles(form.File)
 }
 
 func (h *UploadHandler) processFileHeader(
