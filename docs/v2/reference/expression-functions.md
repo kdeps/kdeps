@@ -194,10 +194,12 @@ validations:
 Available inside `items:` blocks to access the state of the current loop iteration.
 
 ### Item object
-Accesses current iteration context. `item` is an object - call its methods to read iteration state.
+`item` alone is the current item value. Its methods read the iteration state.
 
 **Methods:**
 ```yaml
+item             # Current item value
+item.name        # Field of the current item, when it is an object
 item.current()   # Current item value
 item.prev()      # Previous item (nil on first iteration)
 item.next()      # Next item (nil on last iteration)
