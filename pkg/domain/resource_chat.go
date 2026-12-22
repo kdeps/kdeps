@@ -20,6 +20,7 @@ package domain
 
 import (
 	"io"
+	"slices"
 	"strings"
 )
 
@@ -448,10 +449,15 @@ type StreamedToolCall struct {
 
 // HTTPClientConfig represents HTTP client configuration.
 
+// LoopToolsNone in loop.tools offers the model no tools: the loop then only
+// keeps the conversation.
+const LoopToolsNone = "none"
+
 // ChatLoopConfig configures a chat resource that runs as the agent loop.
 type ChatLoopConfig struct {
 	// Tools names the built-in tools the loop may call (read_file, edit_file,
-	// bash_exec, ...). Empty offers every built-in tool.
+	// bash_exec, ...). Empty offers every built-in tool; LoopToolsNone offers
+	// none.
 	Tools []string `yaml:"tools,omitempty"`
 	// MaxRounds caps tool rounds per request. 0 uses the agent default.
 	MaxRounds int `yaml:"maxRounds,omitempty"`
@@ -459,4 +465,9 @@ type ChatLoopConfig struct {
 	// "{{ get('session') }}". Requests with the same id continue one stored
 	// conversation; empty starts a new one every request.
 	Session string `yaml:"session,omitempty"`
+}
+
+// NoTools reports whether the loop offers the model no tools.
+func (c *ChatLoopConfig) NoTools() bool {
+	return c != nil && slices.Equal(c.Tools, []string{LoopToolsNone})
 }

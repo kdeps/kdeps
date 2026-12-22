@@ -253,3 +253,25 @@ func TestYAMLLayout_ChatLoopSwitch(t *testing.T) {
 		assert.Contains(t, string(out), "maxRounds: 3")
 	})
 }
+
+func TestChatLoopToolsNone(t *testing.T) {
+	read := func(tools string) (*domain.ChatLoopConfig, error) {
+		var c domain.ChatConfig
+		err := yaml.Unmarshal([]byte("loop:\n  session: s\n  tools: "+tools+"\n"), &c)
+		return c.Loop, err
+	}
+	for _, none := range []string{"none", "[none]"} {
+		loop, err := read(none)
+		require.NoError(t, err)
+		assert.True(t, loop.NoTools(), none)
+		assert.Equal(t, "s", loop.Session)
+	}
+	for _, some := range []string{"[read_file]", "[]", "null"} {
+		loop, err := read(some)
+		require.NoError(t, err)
+		assert.False(t, loop.NoTools(), some)
+	}
+	_, err := read("read_file")
+	require.ErrorContains(t, err, `chat loop.tools: want a list of tool names or none, got "read_file"`)
+	assert.False(t, (*domain.ChatLoopConfig)(nil).NoTools())
+}

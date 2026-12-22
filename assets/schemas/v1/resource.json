@@ -779,11 +779,18 @@
           "additionalProperties": false,
           "properties": {
             "tools": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
-              "description": "Built-in tools the loop may call (read_file, edit_file, bash_exec, ...). Empty offers every built-in tool."
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "const": "none"
+                }
+              ],
+              "description": "Built-in tools the loop may call (read_file, edit_file, bash_exec, ...). Empty offers every built-in tool. none offers no tools: the loop only keeps the conversation."
             },
             "maxRounds": {
               "type": "integer",

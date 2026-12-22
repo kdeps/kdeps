@@ -147,3 +147,46 @@ then
 else
     test_failed "Workflow chat loop - system prompt, messages and temperature reach the model" "no request carried them"
 fi
+
+# loop.tools: none keeps the conversation and offers the model no tools.
+# Without a tools list, a public route gets a warning.
+sed -i.bak -e 's/tools: \[read_file\]/tools: none/' "$TEST_DIR/resources/ask.yaml"
+"$KDEPS_BIN" run "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
+KDEPS_PID=$!
+if ! wait_for_kdeps_port "$PORT" 20 "" "$LOG_FILE"; then
+    fail_server_startup "Workflow chat loop: server with tools: none failed to start" "$LOG_FILE"
+    return 1 2>/dev/null || exit 1
+fi
+for q in LOOPE2E-NONE1 LOOPE2E-NONE2; do
+    curl -s --max-time 60 -H "Content-Type: application/json" -d "{\"q\": \"$q\", \"s\": \"two\"}" \
+        "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" > /dev/null 2>&1
+done
+kill "$KDEPS_PID" 2>/dev/null
+wait "$KDEPS_PID" 2>/dev/null
+if python3 - "$E2E_MOCK_LLM_LOG" <<'PY'
+import json, sys
+for line in open(sys.argv[1], encoding="utf-8"):
+    try:
+        req = json.loads(line)
+    except ValueError:
+        continue
+    body = json.dumps(req.get("messages", []))
+    if "LOOPE2E-NONE1" in body and "LOOPE2E-NONE2" in body:
+        sys.exit(1 if req.get("tools") or "bash_exec" in body else 0)
+sys.exit(1)
+PY
+then
+    test_passed "Workflow chat loop - tools: none keeps the conversation and offers no tools"
+else
+    test_failed "Workflow chat loop - tools: none keeps the conversation and offers no tools" "$(tail -5 "$LOG_FILE")"
+fi
+
+sed -i.bak -e '/tools: none/d' "$TEST_DIR/resources/ask.yaml"
+sed -i.bak -e 's/methods: \[POST\]/methods: [POST]\
+        public: true/' "$TEST_DIR/workflow.yaml"
+if "$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1 | grep -q "route /ask is public"; then
+    test_passed "Workflow chat loop - validate warns about every tool on a public route"
+else
+    test_failed "Workflow chat loop - validate warns about every tool on a public route" \
+        "$("$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1 | tail -5)"
+fi

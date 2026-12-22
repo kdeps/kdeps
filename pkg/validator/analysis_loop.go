@@ -19,10 +19,18 @@
 package validator
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
+
+// LoopWarnings is what kdeps run says about the agent loops of workflow
+// before it starts; kdeps validate lists them with its other warnings.
+func LoopWarnings(workflow *domain.Workflow) []AnalysisIssue {
+	return withFiles(workflow, append(detectLoopIgnoredKeys(workflow), detectOpenLoopTools(workflow)...))
+}
 
 // detectLoopIgnoredKeys warns about chat keys that have no effect next to
 // loop:, because the agent loop offers its own tools and splits no prompt.
@@ -56,6 +64,43 @@ func detectLoopIgnoredKeys(workflow *domain.Workflow) []AnalysisIssue {
 			Severity: severityWarning,
 			Message: "chat with loop: does not use " + strings.Join(keys, ", ") +
 				". Name the built-in tools under loop.tools and the round limit under loop.maxRounds",
+		})
+	}
+	return issues
+}
+
+// detectOpenLoopTools warns about a chat that lets any visitor of a public
+// route reach every built-in tool: loop: with no tools list.
+func detectOpenLoopTools(workflow *domain.Workflow) []AnalysisIssue {
+	if workflow.Settings.APIServer == nil {
+		return nil
+	}
+	var public []string
+	for _, route := range workflow.Settings.APIServer.Routes {
+		if route.Public {
+			public = append(public, route.Path)
+		}
+	}
+	var issues []AnalysisIssue
+	for _, r := range workflow.Resources {
+		if r == nil || r.Chat == nil || r.Chat.Loop == nil || len(r.Chat.Loop.Tools) > 0 {
+			continue
+		}
+		open := slices.IndexFunc(public, func(path string) bool {
+			return r.Validations == nil || len(r.Validations.Routes) == 0 ||
+				slices.Contains(r.Validations.Routes, path)
+		})
+		if open < 0 {
+			continue
+		}
+		issues = append(issues, AnalysisIssue{
+			ActionID: r.ActionID,
+			Severity: severityWarning,
+			Message: fmt.Sprintf(
+				"route %s is public and this chat's loop: has no tools list, so anyone who can reach the "+
+					"route can have the model run every built-in tool, bash_exec included. "+
+					"List the tools it needs under loop.tools, or set loop.tools: none to only keep the conversation",
+				public[open]),
 		})
 	}
 	return issues
