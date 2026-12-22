@@ -123,12 +123,18 @@ func TestWebhook_BodiesStartRuns(t *testing.T) {
 	assert.Equal(t, http.StatusAccepted, code)
 	code, _ = post(t, base+"/in", "text/plain", "raw text")
 	assert.Equal(t, http.StatusAccepted, code)
-	code, _ = post(t, base+"/in", "application/json", "{broken")
+	code, _ = post(t, base+"/in", "application/x-www-form-urlencoded", `{"from":"curl -d"}`)
 	assert.Equal(t, http.StatusAccepted, code)
+	for _, ctype := range []string{"application/json", "application/x-www-form-urlencoded"} {
+		var text string
+		code, text = post(t, base+"/in", ctype, "{broken")
+		assert.Equal(t, http.StatusBadRequest, code, "no run without its fields")
+		assert.Contains(t, text, "the body is not valid JSON")
+	}
 
 	require.Eventually(t, func() bool { return rec.count() == 4 }, listenWait, 10*time.Millisecond)
 	assert.Equal(t, []Event{
-		{"action": "opened"}, {"text": "hi", "user": "u1"}, {"body": "raw text"}, {"body": "{broken"},
+		{"action": "opened"}, {"text": "hi", "user": "u1"}, {"body": "raw text"}, {"from": "curl -d"},
 	}, rec.snapshot(), "events run in arrival order")
 	assert.Contains(t, out.String(), `[listen hook] {"ok":true}`)
 

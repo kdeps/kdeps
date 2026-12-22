@@ -37,6 +37,15 @@ const BatchesPath = "/_kdeps/batches/"
 
 var errStoppedBeforeStart = errors.New("kdeps stopped before the run started")
 
+// pathText writes a field path the way the workflow does: data.items.
+func pathText(path []any) string {
+	parts := make([]string, 0, len(path))
+	for _, k := range path {
+		parts = append(parts, fmt.Sprint(k))
+	}
+	return strings.Join(parts, ".")
+}
+
 // acceptBatch fans one event out: each item of the list at webhook.items
 // starts one run. The 202 answer names the batch and every run. The items
 // go into the listener queue off the request, in order, so a batch can be
@@ -52,6 +61,10 @@ func (s *webhookSource) acceptBatch(w http.ResponseWriter, ev Event) {
 	case []any:
 		items = v
 	case nil:
+		msg := fmt.Sprintf("the body has no list at %s (webhook.items); no run started", pathText(s.items))
+		s.opts.Logger.Warn("listen: request refused", "listener", s.id, "err", msg)
+		http.Error(w, msg, http.StatusBadRequest)
+		return
 	default:
 		items = []any{v}
 	}
@@ -61,7 +74,7 @@ func (s *webhookSource) acceptBatch(w http.ResponseWriter, ev Event) {
 			http.StatusRequestEntityTooLarge)
 		return
 	}
-	batch := runs.Batch{ID: runs.NewID(), Listener: s.id}
+	batch := runs.Batch{ID: runs.NewID(), Listener: s.id, Runs: []string{}}
 	qs := make([]queuedEvent, 0, len(items))
 	for _, item := range items {
 		q := queuedEvent{ev: asEvent(item), run: runs.NewID()}
