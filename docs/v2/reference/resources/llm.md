@@ -188,7 +188,7 @@ chat:
 chat:
   model:
     timeout: 60s               # limit for each model call; a timeout is a transient failure, so retries repeat the call
-    streaming: true            # Ollama only: stream NDJSON; kdeps accumulates before returning
+    streaming: true            # send the reply to the caller while the model writes it
   harness:
     output:
       json: true         # ask the model to return valid JSON
@@ -555,6 +555,86 @@ request -> chat (loop) -> tool rounds -> reply -> next resource
 - File tools stay inside the workspace: the working directory of `kdeps run`, or `KDEPS_WORKSPACE_ROOT`. A path outside it fails, since a workflow has no terminal to approve it.
 - With the `interactive` input source, each line of the prompt is one request to this chat. See [Input sources](/reference/workflow/input-sources#interactive-source).
 - An unknown tool name fails the resource and lists the built-in tools.
+
+## Stream the reply
+
+With `model.streaming: true`, a caller can read the reply while the model writes it. The caller asks for it with the header `Accept: text/event-stream`. Any other caller gets the usual JSON answer.
+
+<div v-pre>
+
+```yaml
+# resources/chat.yaml
+actionId: chat
+chat:
+  model:
+    name: llama3.2:1b
+    streaming: true
+  context:
+    prompt: "{{ get('message') }}"
+```
+
+</div>
+
+```bash
+curl -N http://localhost:16395/api/v1/chat \
+  -H "Accept: text/event-stream" \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Say hi."}'
+```
+
+```text
+event: text
+data: {"actionId":"chat","text":"Hi"}
+
+event: text
+data: {"actionId":"chat","text":" there."}
+
+event: done
+data: {"success":true,"data":{"reply":"Hi there."},"meta":{...}}
+```
+
+| Event | Data |
+|-------|------|
+| `text` | The next piece of the reply of the step `actionId` |
+| `restart` | Remove the text of this `actionId`: the model answers again, after a tool call or a failed attempt |
+| `done` | The full answer: the same JSON that a caller without a stream gets. The last event |
+| `error` | The full error answer, when the request fails after the first `text`. The last event |
+
+The `text` events are a preview. Show the answer of `done` when it comes.
+
+- A request that fails before the first event gets the usual error status and JSON, not a stream.
+- Every chat with `streaming: true` sends its text, also one that is not the last step. Set it only on the chat whose text the caller may see.
+- kdeps sends no `text` events for a chat with judges, `harness.output` as JSON, an output parser or `streamThinking`: the text is not final or not text. The caller gets `done`.
+- While a chat offers tools, its text stops at the first `{`, `[`, `<` or backtick, because a tool call can start there. `done` has the full reply.
+- A chat in a `before:` or `after:` step sends no text.
+
+In a browser, read the body of `fetch`, because `EventSource` cannot send a `POST`:
+
+```js
+const r = await fetch('/api/v1/chat', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+  body: JSON.stringify({ message }),
+});
+if (!r.headers.get('Content-Type').startsWith('text/event-stream')) {
+  throw new Error((await r.json()).error.message);
+}
+const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+let buffer = '';
+for (;;) {
+  const { value, done } = await reader.read();
+  if (done) break;
+  buffer += value;
+  const events = buffer.split('\n\n');
+  buffer = events.pop();                      // the last part is not complete yet
+  for (const event of events) {
+    const [, name, data] = event.match(/^event: (.*)\ndata: (.*)$/);
+    console.log(name, JSON.parse(data));
+  }
+}
+```
+
+The `chatgpt-clone` example shows each reply this way.
 
 ## Vision (file attachments)
 

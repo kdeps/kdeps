@@ -155,6 +155,40 @@ function formatMessage(content) {
     return `<p>${formatted}</p>`;
 }
 
+// Read a streamed answer: onText gets the reply so far with each piece. Returns
+// the JSON of the whole answer. An answer that is not a stream is that JSON.
+async function readAnswer(response, onText) {
+    if (!(response.headers.get('Content-Type') || '').startsWith('text/event-stream')) {
+        return response.json();
+    }
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    let reply = '';
+    for (;;) {
+        const { value, done } = await reader.read();
+        if (done) throw new Error('The answer stopped before its end.');
+        buffer += value;
+        const events = buffer.split('\n\n');
+        buffer = events.pop(); // the last part is not complete yet
+        for (const event of events) {
+            const [, name, json] = event.match(/^event: (.*)\ndata: (.*)$/);
+            const data = JSON.parse(json);
+            if (name === 'done' || name === 'error') return data;
+            reply = name === 'restart' ? '' : reply + data.text;
+            onText(reply);
+        }
+    }
+}
+
+// Show the reply so far in place of the loading dots
+function showPartialReply(text) {
+    const content = document.querySelector('#loading-message .message-content');
+    if (content && text) {
+        content.innerHTML = formatMessage(text);
+        scrollToBottom();
+    }
+}
+
 // Send message
 async function sendMessage(event) {
     if (event) event.preventDefault();
@@ -181,7 +215,8 @@ async function sendMessage(event) {
         const response = await fetch(API_URL, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'Accept': 'text/event-stream'
             },
             body: JSON.stringify({
                 message: content,
@@ -190,8 +225,7 @@ async function sendMessage(event) {
             })
         });
 
-
-        const data = await response.json();
+        const data = await readAnswer(response, showPartialReply);
 
         hideLoading();
 

@@ -55,6 +55,9 @@ type LoopRequest struct {
 	System string
 	// Thinking is the chat's thinking setting, after its default.
 	Thinking *domain.ThinkingConfig
+	// Live gets the reply's text while the model writes it; nil when nobody
+	// reads it.
+	Live *LiveReply
 	// Approve asks a person about one tool call in ask mode (the chat
 	// prompt's y/N, or kdeps approve); false is a no.
 	Approve func(name, message string) (bool, error)
@@ -139,6 +142,7 @@ func (e *Executor) executeLoop(
 		Judges:     resolved.JudgesAuto && len(resolved.Judges) == 0 && resolved.JudgePreset == "",
 		PromptMode: resolved.PromptMode,
 		Thinking:   resolved.Thinking,
+		Live:       newLiveReply(ctx, resolved),
 		Approve:    e.loopApprover(ctx),
 	})
 	if err != nil {

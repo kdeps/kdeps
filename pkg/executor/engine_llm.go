@@ -59,7 +59,13 @@ func (e *Engine) executeLLM(resource *domain.Resource, ctx *ExecutionContext) (i
 	e.updateLLMMetadata(ctx, modelStr, backendName)
 	e.configureLLMExecutor(llmExecutor, ctx)
 
-	result, execErr := llmExecutor.Execute(ctx, resource.Chat)
+	chat := resource.Chat
+	if ctx.Request != nil && ctx.Request.TextStream != nil {
+		named := *chat
+		named.ActionID = resource.ActionID
+		chat = &named
+	}
+	result, execErr := llmExecutor.Execute(ctx, chat)
 	return result, execErr
 }
 

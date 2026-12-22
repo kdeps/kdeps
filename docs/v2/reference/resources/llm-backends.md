@@ -376,29 +376,9 @@ chat:
 
 `ollamaKeepAlive` accepts Go duration strings: `"0"` unloads immediately. `"-1"` keeps the model loaded indefinitely. `"5m"`, `"1h"`, and other durations set a timed expiry.
 
-## Streaming (Ollama)
+## Streaming
 
-Set `streaming: true` on a `chat:` resource to have Ollama stream the response as NDJSON chunks. kdeps accumulates all chunks internally and returns the same response shape as a non-streaming call.
-
-<div v-pre>
-
-```yaml
-# resources/example.yaml
-chat:
-  model:
-    streaming: true      # Ollama only
-  context:
-    prompt: "{{ get('q') }}"
-```
-
-</div>
-
-| [`streaming`](/reference/glossary#streaming) | What happens |
-|-------------|-------------|
-| `false` (default) | Single JSON response |
-| `true` | Ollama streams NDJSON; kdeps accumulates and returns merged map |
-
-Backends other than Ollama ignore `streaming: true` silently.
+`streaming: true` sends the reply of a chat to the HTTP caller while the model writes it. It works with every backend. See [Stream the reply](/reference/resources/llm#stream-the-reply).
 
 ## Feature support
 

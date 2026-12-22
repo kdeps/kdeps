@@ -93,7 +93,7 @@ Yes. The `kdeps run` command is for one-shot runs. Send input through stdin, giv
 
 ## Does kdeps support streaming?
 
-Yes. Set `streaming: true` on a `chat:` resource to stream LLM responses token-by-token.
+Yes. Set `model.streaming: true` on a `chat:` resource, and send the request with `Accept: text/event-stream`. The caller then gets the reply while the model writes it. See [Stream the reply](/reference/resources/llm#stream-the-reply).
 
 ## Where does kdeps store session data?
 

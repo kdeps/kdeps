@@ -8,7 +8,7 @@ A ChatGPT-like web interface powered by open-source LLMs running locally via KDe
 - Model selection (Llama and Qwen)
 - Remembers the conversation: one for each browser, and "New chat" starts a new one
 - The page keeps its history too (browser localStorage)
-- Real-time loading indicators
+- Shows each reply while the model writes it
 - Markdown-like formatting (code blocks, bold, italic)
 - Fully local - your data never leaves your machine
 
@@ -83,6 +83,10 @@ keep the cookie: `-c cookies.txt -b cookies.txt`.
   }
 }
 ```
+
+With the header `Accept: text/event-stream`, the reply comes in pieces while the
+model writes it: `text` events, then `done` with the JSON above. `sendMessage`
+in `public/app.js` reads them.
 
 ### GET /api/v1/models
 

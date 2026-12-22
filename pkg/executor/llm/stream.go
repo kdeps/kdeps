@@ -1037,20 +1037,7 @@ func convertTools(tools []domain.Tool) []llms.Tool {
 
 // buildStreamOpts assembles the langchaingo CallOption slice for a streaming call.
 func buildStreamOpts(cfg *domain.ChatConfig, backend string, w io.Writer) []llms.CallOption {
-	// Local servers stream the chat template's stop token as ordinary text.
-	// Filter it out of the live output; the returned content is stripped
-	// separately in streamChatOnce.
-	chunkOut := w
-	if backend == BackendFile || backend == BackendGGUF {
-		chunkOut = &stopTokenFilterWriter{w: w}
-	}
-	opts := []llms.CallOption{
-		llms.WithStreamingFunc(func(_ context.Context, chunk []byte) error {
-			addLive(&liveOutputs, streamChunkTokens(chunk))
-			_, _ = chunkOut.Write(chunk)
-			return nil
-		}),
-	}
+	opts := []llms.CallOption{streamingTo(backend, w)}
 
 	if len(cfg.Tools) > 0 {
 		toolChoice := cfg.ToolChoice
