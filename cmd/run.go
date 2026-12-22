@@ -116,7 +116,7 @@ Examples:
 				return errRunOneTransport
 			}
 			if flags.MCP || flags.A2A {
-				restore := reserveStdoutForMCP()
+				restore := reserveStdout()
 				defer restore()
 			}
 			return RunWorkflowWithFlags(cmd, args, flags)
@@ -176,6 +176,8 @@ func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) er
 		return err
 	}
 	inputPath := args[0]
+	stdout := reserveStdoutForResult(inputPath, flags)
+	defer stdout.release()
 
 	// Check if debug flag is set
 	debugMode, _ := cmd.Flags().GetBool("debug")
@@ -200,6 +202,8 @@ func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) er
 	if cleanup != nil {
 		defer cleanup()
 	}
+
+	stdout.resolved(workflowPath, flags)
 
 	// Execute workflow steps
 	return ExecuteWorkflowStepsWithFlags(cmd, workflowPath, flags)

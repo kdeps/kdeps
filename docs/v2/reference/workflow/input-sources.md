@@ -188,10 +188,16 @@ Override the path at runtime:
 kdeps run workflow.yaml --file /path/to/document.txt
 ```
 
-The workflow runs one time and prints its result (the target resource's output) as JSON on stdout, after the progress lines:
+The workflow runs one time and prints its result (the target resource's output) as JSON on stdout. The progress and log lines go to stderr, so you can pipe the result or write it to a file:
 
-```text
-Running workflow with file input...
+```bash
+kdeps run . --file notes.txt | jq .summary
+kdeps run . --file notes.txt > summary.json
+```
+
+This applies to each run that ends by itself: the file source, a workflow with no server and no listener, `--prompt` and `--skill`. A server, a listener and the interactive prompt print their progress on stdout.
+
+```json
 {
   "data": {
     "summary": "..."

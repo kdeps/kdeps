@@ -33,22 +33,23 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 )
 
-// mcpOut is the stdout that --mcp and --a2a keep for protocol messages
+// reservedOut is the stdout kept for protocol messages (--mcp and --a2a) or for
+// the result of a run that ends by itself
 // (test-replaceable).
 //
-//nolint:gochecknoglobals // set once per kdeps run --mcp or --a2a
-var mcpOut = os.Stdout
+//nolint:gochecknoglobals // set once per kdeps run
+var reservedOut = os.Stdout
 
-// reserveStdoutForMCP keeps stdout for protocol messages (--mcp and --a2a):
+// reserveStdout keeps stdout for protocol messages or for a result:
 // everything else kdeps prints to os.Stdout goes to stderr. It returns the
 // func that undoes it.
-func reserveStdoutForMCP() func() {
-	kdeps_debug.Log("enter: reserveStdoutForMCP")
+func reserveStdout() func() {
+	kdeps_debug.Log("enter: reserveStdout")
 	orig := os.Stdout
-	mcpOut = orig
+	reservedOut = orig
 	// kdeps run prints its progress with fmt.Fprintln(os.Stdout, ...) in many
-	// places; moving os.Stdout keeps all of it off the MCP channel.
-	os.Stdout = os.Stderr              //nolint:reassign // stdout carries only MCP messages
+	// places; moving os.Stdout keeps all of it off the reserved stdout.
+	os.Stdout = os.Stderr              //nolint:reassign // stdout carries only what it is reserved for
 	return func() { os.Stdout = orig } //nolint:reassign // restores the stdout above
 }
 
@@ -83,7 +84,7 @@ func serveRoutesOnStdio(
 	}
 	eng := setupEngine(workflow, debugMode)
 	fmt.Fprintf(os.Stderr, "  %s on stdin and stdout: one %s per POST route\n", label, noun)
-	return serve(processParent(cmd.Context()), workflow, &RequestContextAdapter{Engine: eng}, os.Stdin, mcpOut)
+	return serve(processParent(cmd.Context()), workflow, &RequestContextAdapter{Engine: eng}, os.Stdin, reservedOut)
 }
 
 func hasPostRoute(workflow *domain.Workflow) bool {
