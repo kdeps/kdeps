@@ -19,7 +19,9 @@
 package executor
 
 import (
+	"errors"
 	"fmt"
+	"maps"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -39,7 +41,31 @@ func (e *Engine) setupItemsContext(
 	ctx.mu.Unlock()
 }
 
-// executeItemsIteration runs the resource once per evaluated item.
+// itemError is the error of one item that onError did not handle. It stops
+// the step: onError has seen it already, so it does not apply to the list.
+type itemError struct {
+	resource *domain.Resource
+	position int
+	total    int
+	err      error
+}
+
+func (e *itemError) Error() string {
+	return fmt.Sprintf("item execution failed (item %d of %d): %v", e.position, e.total, e.err)
+}
+
+func (e *itemError) Unwrap() error { return e.err }
+
+// failedItemOf reports whether err is the error of an item of resource itself,
+// not of a list inside a component that it calls.
+func failedItemOf(resource *domain.Resource, err error) bool {
+	var failed *itemError
+	return errors.As(err, &failed) && failed.resource == resource
+}
+
+// executeItemsIteration runs the resource once per evaluated item. onError
+// applies to each item, so one failed item does not replace the results of
+// the others.
 func (e *Engine) executeItemsIteration(
 	resource *domain.Resource,
 	ctx *ExecutionContext,
@@ -56,9 +82,16 @@ func (e *Engine) executeItemsIteration(
 				"item", redactValue(ctx.Items["item"]))
 		}
 
-		result, err := e.ExecuteResource(resource, ctx)
+		var result interface{}
+		var err error
+		if i > 0 && ctx.Ctx != nil {
+			err = ctx.Ctx.Err() // a stopped run starts no other item
+		}
+		if err == nil {
+			result, err = e.executeResourceWithErrorHandling(resource, ctx)
+		}
 		if err != nil {
-			return nil, fmt.Errorf("item execution failed: %w", err)
+			return nil, &itemError{resource: resource, position: i + 1, total: totalCount, err: err}
 		}
 		if e.debugMode {
 			e.logger.Debug("Item execution result",
@@ -115,10 +148,9 @@ func mergeLLMItemIntoResult(
 	if !okItem {
 		return result
 	}
-	for k, v := range itemMap {
-		resultMap[k] = v
-	}
-	return resultMap
+	merged := maps.Clone(resultMap) // the result can be the fallback of the workflow
+	maps.Copy(merged, itemMap)
+	return merged
 }
 
 // clearItemsContext removes item iteration keys from the execution context.

@@ -530,6 +530,13 @@ Each run has its own [run status](#run-status). The items run in order, unless `
 
 kdeps saves the read position of a `file` listener and the cursor of a `poll` listener under `~/.kdeps/projects/`, never in the project. A restart goes on after the last event that ran. Each finished run prints `[listen ID] RESULT`; a failed run prints the error, and the listener goes on.
 
+A `file` listener keeps the line of each failed run in a file, and prints its path. kdeps does not run these lines again by itself, because a part of the run can be done already. To run them again, correct the cause, then put them back in the followed file:
+
+```bash
+mv ~/.kdeps/projects/.../listen/inbox.failed retry.txt   # the path that kdeps printed
+cat retry.txt >> inbox.txt
+```
+
 ## Use cases
 
 - Serve a workflow as an HTTP JSON API for a frontend or another service

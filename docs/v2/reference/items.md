@@ -240,6 +240,32 @@ component:
 
 </div>
 
+## When an item fails
+
+[`onError`](/reference/workflow/error-handling) applies to each item. With `action: continue`, a failed item gets the fallback, and the results of the other items stay in the list. With `action: retry`, only the failed item runs again.
+
+<div v-pre>
+
+```yaml
+# resources/fetch.yaml
+actionId: fetch
+flow:
+  items: ["{{ input('urls') }}"]
+  onError:
+    action: continue
+    fallback:
+      failed: "{{ item }}"       # which entry failed
+component:
+  name: http_request
+  with:
+    url: "{{ item }}"
+    method: GET
+```
+
+</div>
+
+With no `fallback`, the entry is `{"_error": {"message": "...", "handled": true, "item": ...}}`. With no `onError`, the first failed item stops the step, and the error names it: `item execution failed (item 2 of 5): ...`.
+
 ## Performance considerations
 
 - Items process sequentially - each waits for the previous to complete

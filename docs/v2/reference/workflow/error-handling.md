@@ -87,6 +87,10 @@ Output:
 }
 ```
 
+### Steps with `items`
+
+In a step with [`items`](/reference/items#when-an-item-fails), `onError` applies to each item. One failed item gets the fallback or the retry. The results of the other items stay.
+
 ### Retry with backoff
 
 Retry failed operations:

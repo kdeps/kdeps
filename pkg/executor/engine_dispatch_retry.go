@@ -86,7 +86,8 @@ func (e *Engine) resolveOnErrorRetryConfig(
 }
 
 // runResourceWithRetries executes a resource with configured retry behavior.
-// handled is false when onError.when matched none of the error.
+// handled is false when onError.when matched none of the error, or when the
+// error comes from an item, where onError applied already.
 func (e *Engine) runResourceWithRetries(
 	resource *domain.Resource,
 	ctx *ExecutionContext,
@@ -103,7 +104,7 @@ func (e *Engine) runResourceWithRetries(
 		if lastErr == nil {
 			return output, true, nil
 		}
-		if !e.shouldHandleError(onError, lastErr, ctx) {
+		if failedItemOf(resource, lastErr) || !e.shouldHandleError(onError, lastErr, ctx) {
 			return nil, false, lastErr
 		}
 
