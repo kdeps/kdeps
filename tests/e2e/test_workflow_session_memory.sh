@@ -15,6 +15,7 @@
 
 # E2E: a session kept in memory lasts from one request to the next, with
 # session: type: memory and with no session: block. Each visitor has their own.
+# A list in the session grows with +, from after: of the step that made the item.
 # Two workflows with type: sqlite and no path run at the same time.
 # The cookie lives as long as the ttl ("7d"), and validate refuses a ttl that
 # is not a duration.
@@ -54,22 +55,36 @@ deploy:
         public: true
 ${session}
 EOF
+    # The step before keeps its own output in after:; the cart starts missing.
+    cat > "$dir/resources/total.yaml" <<'EOF'
+actionId: total
+name: Total
+component:
+  name: python
+  with:
+    script: print("total 7")
+after:
+  - set('cart', get('cart', 'session') + [trim(get('total'))], 'session')
+EOF
     cat > "$dir/resources/visits.yaml" <<'EOF'
 actionId: visits
 name: Visits
+flow:
+  requires: [total]
 before:
   - set('visits', default(get('visits', 'session'), 0) + 1, 'session')
 apiResponse:
   response:
     visits: "{{ get('visits', 'session') }}"
+    cart: "{{ get('cart', 'session') }}"
 EOF
 }
 
 # visits_of JAR: one request of the visitor with this cookie jar; prints the
-# count in the reply.
+# count in the reply, or the whole reply when the cart has another size.
 visits_of() {
     curl -s --max-time 20 -b "$1" -c "$1" -D "$1.headers" "http://127.0.0.1:${SM_PORT}/visits" |
-        python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["visits"])' 2>/dev/null
+        python3 -c 'import json,sys; d=json.load(sys.stdin)["data"]; print(d["visits"] if d["cart"] == ["total 7"] * d["visits"] else d)' 2>/dev/null
 }
 
 # check_visits NAME SESSION MAX_AGE

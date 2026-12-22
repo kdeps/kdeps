@@ -21,7 +21,7 @@ The `request` object provides access to HTTP request metadata in expressions.
 ```yaml
 # resources/log-request.yaml
 actionId: logRequest
-after:
+before:
   # Access request metadata
   - set('method', request.method)
   - set('path', request.path)
@@ -43,13 +43,11 @@ after:
 
 ```yaml
 # resources/example.yaml
-after:
-  # Different behavior based on request method
-  - set('isPost', request.method == 'POST')
-  - set('isGet', request.method == 'GET')
 validations:
   skip:
-    - "!get('isPost')"
+    # Different behavior based on request method. kdeps evaluates skip before
+    # it runs before:, so use the request here, not a value from set().
+    - request.method != 'POST'
 ```
 
 ### Logging and auditing

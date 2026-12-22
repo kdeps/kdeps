@@ -41,7 +41,7 @@ json(data)
 ```yaml
 # resources/example.yaml
 actionId: formatData
-after:
+before:
   - set('user', {"name": "Alice", "age": 30})
   - set('userJson', json(get('user')))
   # Result: '{"name":"Alice","age":30}'
@@ -52,7 +52,7 @@ after:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('payload', json({
       "query": get('q'),
       "timestamp": info('timestamp'),
@@ -71,7 +71,7 @@ component:
 **Logging complex objects:**
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('debugLog', json({
       "request": get('q'),
       "response": get('llmResource'),
@@ -101,7 +101,7 @@ safe(object, path)
 **Basic nested access:**
 ```yaml
 # resources/example.yaml
-after:
+before:
   # If user is {"profile": {"address": {"city": "NYC"}}}
   - set('city', safe(get('user'), 'profile.address.city'))
   # Result: "NYC"
@@ -114,14 +114,14 @@ after:
 **With fallback using default():**
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('city', default(safe(get('user'), 'profile.address.city'), 'Unknown'))
 ```
 
 **Accessing API response data:**
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('errorMessage', safe(get('apiResponse'), 'error.details.message'))
   - set('items', safe(get('apiResponse'), 'data.items'))
 ```
@@ -129,7 +129,7 @@ after:
 **Handling optional configuration:**
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('timeout', default(safe(get('config'), 'http.timeout'), 30))
   - set('retries', default(safe(get('config'), 'http.retries'), 3))
 ```
@@ -155,7 +155,7 @@ debug(data)
 **Debug LLM response:**
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('debugInfo', debug(get('llmResource')))
   # Result (formatted with indentation):
   # {
@@ -168,7 +168,7 @@ after:
 **Debug request context:**
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('requestDebug', debug({
       "query": get('q'),
       "headers": get('Authorization'),
@@ -212,7 +212,7 @@ default(value, fallback)
 **Basic fallback:**
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('name', default(get('userName'), 'Guest'))
   - set('limit', default(get('pageSize'), 10))
 ```
@@ -220,7 +220,7 @@ after:
 **Chained defaults:**
 ```yaml
 # resources/example.yaml
-after:
+before:
   # Try multiple sources in order
   - set('apiKey', default(
       get('API_KEY', 'env'),
@@ -234,14 +234,14 @@ after:
 **With safe() for nested access:**
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('email', default(safe(get('user'), 'contact.email'), 'no-email@example.com'))
 ```
 
 **Configuration defaults:**
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('config', {
       "timeout": default(get('timeout'), 30),
       "retries": default(get('retries'), 3),
@@ -285,7 +285,7 @@ component:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('encoded', urlencode(get('searchTerm')))
   # "hello world" -> "hello+world"
 ```
@@ -324,7 +324,7 @@ component:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('label', ternary(get('isAdmin'), 'Admin', 'User'))
 ```
 
@@ -351,7 +351,7 @@ input.property
 **Function style:**
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('query', input('q'))
   - set('limit', input('limit'))
 ```
@@ -359,7 +359,7 @@ after:
 **Property access style:**
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('items', input.items)
   - set('userId', input.userId)
 ```
@@ -367,7 +367,7 @@ after:
 **Equivalent to get():**
 ```yaml
 # resources/example.yaml
-after:
+before:
   # These are equivalent:
   - set('query1', get('q'))
   - set('query2', input('q'))
@@ -394,7 +394,7 @@ output(resourceId)
 **Basic usage:**
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('llmResult', output('llmResource'))
   - set('sqlData', output('databaseQuery'))
 ```
@@ -402,7 +402,7 @@ after:
 **Equivalent to get():**
 ```yaml
 # resources/example.yaml
-after:
+before:
   # These are equivalent:
   - set('result1', get('llmResource'))
   - set('result2', output('llmResource'))

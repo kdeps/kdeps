@@ -49,7 +49,7 @@ You can also access item context through the `item` object with callable methods
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   # Method-style access
   - set('curr', item.current())
   - set('prev', item.prev())
@@ -84,7 +84,7 @@ flow:
     - "first"
     - "second"
     - "third"
-after:
+before:
   # Using item object methods
   - set('position', "Item " + string(item.index() + 1) + " of " + string(item.count()))
   - set('hasPrevious', item.prev() != nil)
@@ -113,7 +113,7 @@ actionId: collectResults
 flow:
   requires:
     - processItems
-after:
+before:
   # Get all values from processItems resource
   - set('allResults', item.values('processItems'))
   - set('resultCount', len(get('allResults')))

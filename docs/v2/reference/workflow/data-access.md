@@ -49,7 +49,7 @@ apiResponse:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('normalized', lower(trim(get('q'))))   # available to downstream resources
   - set('user_id', get('id'), 'session')        # survives to the next request
 ```
@@ -80,7 +80,7 @@ ts: info('timestamp')    # current timestamp
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   # exec component
   - set('ok',  exec.exitCode('build') == 0)
   - set('err', exec.stderr('build'))
@@ -101,7 +101,7 @@ after:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('query', input.q)
   - set('city', input.user.address.city)   # nested access
 chat:
@@ -138,7 +138,7 @@ File and lookup methods:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('doc',     request.file('document'))       # file content (text) or nil
   - set('path',    request.filepath('image'))      # temp path on disk
   - set('type',    request.filetype('upload'))     # MIME type

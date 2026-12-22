@@ -22,7 +22,7 @@ flow:
   loop:
     while: "loop.index() < 5"
     maxIterations: 1000   # safety cap (default: 1000)
-after:
+before:
   - "{{ set('result', loop.count()) }}"
 apiResponse:
   success: true
@@ -48,7 +48,7 @@ Inside the loop body, special callables are available:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - "{{ set('idx', loop.index()) }}"
   - "{{ set('cnt', loop.count()) }}"
   - "{{ set('prev', loop.results()) }}"
@@ -75,7 +75,7 @@ To keep variables in the loop context, use `'loop'` as a storage type hint. This
 loop:
   while: "default(get('step', 'loop'), 0) < 3"
   maxIterations: 10
-after:
+before:
   - "{{ set('step', loop.count(), 'loop') }}"
 ```
 
@@ -92,7 +92,7 @@ after:
 loop:
   while: "len(loop.results()) < 3"
   maxIterations: 10
-after:
+before:
   - "{{ set('n', loop.count()) }}"
 ```
 
@@ -112,7 +112,7 @@ flow:
   loop:
     while: "loop.index() < 3"
     maxIterations: 10
-after:
+before:
   - "{{ set('tick', loop.count()) }}"
 apiResponse:
   success: true
@@ -154,7 +154,7 @@ flow:
     while: "loop.index() < 10"
     every: "5s"           # wait 5 seconds between each iteration
     maxIterations: 100
-after:
+before:
   - "{{ set('tick', loop.count()) }}"
 apiResponse:
   success: true
@@ -216,7 +216,7 @@ flow:
     at:
       - "2026-03-15T10:00:00Z"   # RFC3339 absolute timestamp
       - "2026-03-15T14:30:00Z"
-after:
+before:
   - "{{ set('tick', loop.count()) }}"
 apiResponse:
   success: true
@@ -309,7 +309,7 @@ flow:
   loop:
     while: "loop.index() < 4"
     maxIterations: 100
-after:
+before:
   - "{{ set('sum', int(default(get('sum'), 0)) + loop.count()) }}"
 apiResponse:
   success: true
@@ -329,7 +329,7 @@ flow:
   loop:
     while: "int(default(get('phase'), 0)) < 3"
     maxIterations: 10
-after:
+before:
   - "{{ set('phase', int(default(get('phase'), 0)) + 1) }}"
 apiResponse:
   success: true
@@ -397,7 +397,7 @@ flow:
   loop:
     while: "loop.index() < 3"
     maxIterations: 10
-after:
+before:
   - "{{ set('computed', loop.count()) }}"
 
 ---

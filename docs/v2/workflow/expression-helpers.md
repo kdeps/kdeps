@@ -4,7 +4,7 @@ Expression helpers add safe nested-property access, null coalescing, JSON serial
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('errorMessage', safe(get('apiResponse'), 'error.details.message'))
   - set('items', safe(get('apiResponse'), 'data.items'))
 ```

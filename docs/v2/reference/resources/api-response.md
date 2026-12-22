@@ -371,7 +371,7 @@ Transform data before you return it:
 actionId: transformedResponse
 flow:
   requires: [rawData]
-after:
+before:
   - set('formatted', filter(get('rawData'), .active == true))
 
 apiResponse:

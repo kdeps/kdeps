@@ -15,8 +15,8 @@ Both accept bare scalar expressions. Each item executes in sequence and can call
 
 actionId: preProcessor
 name: Pre-Processor
-after:
-  - set('normalized_input', lower(get('q')))   # runs after the resource; stored for later resources
+before:
+  - set('normalized_input', lower(get('q')))   # runs before the chat; later resources can read it too
   - set('timestamp', info('timestamp'))
   - set('user_id', get('userId', 'session'))   # second argument: read from session storage
 
@@ -27,6 +27,24 @@ chat:
 
 </div>
 
+`after:` can read what the action returned, with `get()` and the `actionId` of the same resource:
+
+<div v-pre>
+
+```yaml
+# resources/answer.yaml
+actionId: answer
+chat:
+  context:
+    prompt: "{{ get('q') }}"
+after:
+  - set('last_answer', get('answer').message.content, 'session')
+```
+
+</div>
+
+A resource with only an `apiResponse` returns that response, so its `after:` runs once the response is complete. Set the values that the response shows in `before:`.
+
 ## When to use expr blocks
 
 ### 1. Data transformation
@@ -35,7 +53,7 @@ Transform data before you use it:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('cleaned_data', trim(get('rawData')))
   - set('request_time', info('timestamp'))
 
@@ -56,7 +74,7 @@ Store values for later use:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('last_query', get('q'), 'memory')
   - set('query_count', (get('query_count', 'memory') ?? 0) + 1, 'memory')
   - set('user_preferences', get('prefs'), 'session')
@@ -74,7 +92,7 @@ Perform calculations before execution:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('total', get('price') * get('quantity'))
   - set('discount', get('total') * 0.1)
   - set('final_price', get('total') - get('discount'))
@@ -92,7 +110,7 @@ Set values based on conditions:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('mode', get('env') == 'production' ? 'strict' : 'debug')
   - set('cache_ttl', get('mode') == 'strict' ? '1h' : '5m')
 
@@ -126,7 +144,7 @@ A -> B -> C -> D -> E
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('normalized_email', lower(trim(get('email'))))
   - set('normalized_name', trim(get('name')))
 
@@ -147,7 +165,7 @@ component:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('request_id', info('ID'))
   - set('request_count', (get('request_count', 'memory') ?? 0) + 1, 'memory')
   - set('last_request_time', info('timestamp'), 'memory')
@@ -163,7 +181,7 @@ chat:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('items', get('previousResource'))
   - set('total_items', len(get('items')))
   - set('total_value', sum(map(get('items'), .price)))
@@ -179,7 +197,7 @@ apiResponse:
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('fallback_value', get('default', 'memory') ?? 'N/A')
   - set('retry_count', get('retry_count', 'memory') ?? 0)
 
@@ -199,7 +217,7 @@ You can create resources that only execute expressions (no main action):
 
 actionId: setupContext
 name: Setup Context
-after:
+before:
   - set('session_id', info('ID'))
   - set('start_time', info('timestamp'))
   - set('environment', get('ENV', 'env') ?? 'development')   # ?? gives a fallback when ENV is unset
@@ -216,7 +234,7 @@ This resource returns `{"status": "expressions_executed"}`. Other resources can 
 
 ```yaml
 # resources/example.yaml
-after:
+before:
   - set('processed_data', lower(trim(get('raw_data'))))
 
 # Use the processed data
@@ -233,12 +251,12 @@ chat:
 
 ```yaml
 # Good: Simple, clear expressions
-after:
+before:
   - set('normalized', trim(get('input')))
   - set('count', len(get('items')))
 
 # Avoid: Complex logic (use Python resource instead)
-# after:
+# before:
 #   - set('result', get('a') * get('b') / get('c') + get('d') - ...)
 ```
 
@@ -246,7 +264,7 @@ after:
 
 ```yaml
 # Good: Storing state
-after:
+before:
   - set('last_action', get('action'), 'memory')
   - set('timestamp', info('timestamp'), 'session')
 
@@ -259,7 +277,7 @@ Expressions execute in sequence:
 
 ```yaml
 # Correct order
-after:
+before:
   - set('step1', trim(get('input')))
   - set('step2', lower(get('step1')))
   - set('final', replace(get('step2'), ' ', '_'))
@@ -284,7 +302,7 @@ after:
 
 actionId: loggedRequest
 name: Logged Request
-after:
+before:
   - set('request_id', info('ID'))
   - set('request_time', info('timestamp'))
   - set('request_log', {
@@ -308,7 +326,7 @@ chat:
 
 actionId: validatedInput
 name: Validated Input
-after:
+before:
   - set('email', lower(trim(get('email'))))
   - set('age', int(get('age')))
   - set('is_valid', get('email') contains '@' && get('age') >= 18)   # read by the check below
@@ -335,7 +353,7 @@ chat:
 
 actionId: sessionHandler
 name: Session Handler
-after:
+before:
   - set('session_id', get('session_id', 'session') ?? info('sessionId'), 'session')
   - set('visit_count', (get('visit_count', 'session') ?? 0) + 1, 'session')   # persists across requests in the session
   - set('last_visit', info('timestamp'), 'session')
