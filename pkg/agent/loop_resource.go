@@ -65,8 +65,15 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			Thinking:   req.Thinking,
 			// harness.promptMode defaults to full.
 			PromptMode: loopPromptMode(req.PromptMode),
+			// The chat's own system prompt and call settings.
+			SystemPrompt: req.System,
+			Chat:         req.Chat,
+			AutoRetryMax: loopRetries(req.Chat),
 			// Ask mode asks a person as a step's approval: does.
 			Approver: loopApprover(req.Approve),
+		}
+		if req.Chat != nil {
+			cfg.SkillPaths = req.Chat.Skills
 		}
 		key := ""
 		if req.Session != "" {
@@ -94,6 +101,15 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 		}
 		return reply, err
 	}
+}
+
+// loopRetries is the loop's call attempts for a chat's model.retries: the
+// call and its retries. 0 (no setting) is the loop's own default.
+func loopRetries(chat *domain.ChatConfig) int {
+	if chat == nil || chat.Retries == nil {
+		return 0
+	}
+	return max(*chat.Retries, 0) + 1
 }
 
 // loopSessionKey scopes a conversation id to its workflow, so two workflows

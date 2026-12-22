@@ -27,6 +27,18 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/skills"
 )
 
+// skillPaths resolves relative skill paths against the run's working folder.
+func skillPaths(ctx *executor.ExecutionContext, list []string) []string {
+	paths := make([]string, len(list))
+	for i, p := range list {
+		if !filepath.IsAbs(p) && ctx != nil && ctx.FSRoot != "" {
+			p = filepath.Join(ctx.FSRoot, p)
+		}
+		paths[i] = p
+	}
+	return paths
+}
+
 // withSkills gives a chat with skills: agent mode's skill support: the skill
 // list joins the system prompt, and a load_skill tool returns a skill in full.
 // Relative paths resolve against the run's working folder (FSRoot).
@@ -39,14 +51,7 @@ func withSkills(
 	if len(cfg.Skills) == 0 {
 		return messages, tools, nil
 	}
-	paths := make([]string, len(cfg.Skills))
-	for i, p := range cfg.Skills {
-		if !filepath.IsAbs(p) && ctx != nil && ctx.FSRoot != "" {
-			p = filepath.Join(ctx.FSRoot, p)
-		}
-		paths[i] = p
-	}
-	list, err := skills.Load(paths)
+	list, err := skills.Load(skillPaths(ctx, cfg.Skills))
 	if err != nil {
 		return nil, nil, err
 	}

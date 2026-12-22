@@ -21,6 +21,7 @@ package llm
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -848,8 +849,14 @@ func buildUserMessage(msgType llms.ChatMessageType, prompt string, files []strin
 }
 
 // fileContentPart converts a file path or URL into a langchaingo ContentPart.
-// URLs become ImageURLPart; local files are read and sent as BinaryPart.
+// URLs become ImageURLPart; local files are read and sent as BinaryPart, and
+// so is the content of a base64 data URI.
 func fileContentPart(f string) (llms.ContentPart, bool) {
+	if rest, ok := strings.CutPrefix(f, "data:"); ok {
+		mimeType, encoded, found := strings.Cut(rest, ";base64,")
+		data, err := base64.StdEncoding.DecodeString(encoded)
+		return llms.BinaryPart(mimeType, data), found && err == nil
+	}
 	if strings.HasPrefix(f, "http://") || strings.HasPrefix(f, "https://") {
 		return llms.ImageURLPart(f), true
 	}

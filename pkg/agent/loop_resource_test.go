@@ -21,6 +21,7 @@ package agent
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -31,6 +32,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -156,4 +158,58 @@ func TestWarnPybotLoop(t *testing.T) {
 	warnPybotLoop(t.Context(), executorLLM.PybotModel)
 	warnPybotLoop(t.Context(), executorLLM.PybotModel)
 	assert.Equal(t, 1, strings.Count(buf.String(), "does not call tools"))
+}
+
+func TestBuildChatConfig_KeepsTheChatsSettings(t *testing.T) {
+	temp, tokens := 0.7, 50
+	session := NewSession(0)
+	session.Append("one", "two")
+	l := &Loop{ctx: t.Context(), session: session, config: Config{
+		Model: "m", Backend: "openai", Role: RoleUser,
+		Chat: &domain.ChatConfig{
+			Model: "ignored", Temperature: &temp, MaxTokens: &tokens, Timeout: "5s",
+			Files: []string{"a.png"}, Messages: `[{"role":"user","content":"zero"}]`,
+			FewShot: []domain.ScenarioItem{{Role: "user", Prompt: "q"}},
+		},
+	}}
+	cfg := l.buildChatConfig(t.Context(), "now", "PREAMBLE")
+	assert.Equal(t, "m", cfg.Model)
+	assert.Equal(t, "now", cfg.Prompt)
+	assert.InDelta(t, 0.7, *cfg.Temperature, 0)
+	assert.Equal(t, 50, *cfg.MaxTokens)
+	assert.Equal(t, []string{"a.png"}, cfg.Files)
+	assert.Len(t, cfg.FewShot, 1)
+	assert.JSONEq(t, `[{"role":"user","content":"zero"},{"role":"user","content":"one"},`+
+		`{"role":"assistant","content":"two"}]`, cfg.Messages)
+
+	l.session = NewSession(0)
+	assert.JSONEq(t, `[{"role":"user","content":"zero"}]`,
+		l.buildChatConfig(t.Context(), "now", "").Messages, "a new conversation keeps context.messages")
+}
+
+func TestLoopRetries(t *testing.T) {
+	none, two := 0, 2
+	assert.Equal(t, 0, loopRetries(nil))
+	assert.Equal(t, 0, loopRetries(&domain.ChatConfig{}))
+	assert.Equal(t, 1, loopRetries(&domain.ChatConfig{Retries: &none}))
+	assert.Equal(t, 3, loopRetries(&domain.ChatConfig{Retries: &two}))
+}
+
+// hangingStreamer answers only when its context ends.
+type hangingStreamer struct{}
+
+func (hangingStreamer) StreamChat(
+	ctx context.Context, _ *domain.ChatConfig, _ io.Writer,
+) (string, []domain.StreamedToolCall, error) {
+	<-ctx.Done()
+	return "", nil, errors.New("canceled")
+}
+
+func TestStreamOnce_ModelTimeout(t *testing.T) {
+	l := &Loop{streamer: hangingStreamer{}}
+	started := time.Now()
+	_, _, err := l.streamOnce(t.Context(), &domain.ChatConfig{Timeout: "20ms"}, io.Discard)
+	require.ErrorContains(t, err, "the model call timed out after 20ms (model.timeout)")
+	assert.True(t, isTransientError(err), "a timeout is retried")
+	assert.Less(t, time.Since(started), 10*time.Second)
 }

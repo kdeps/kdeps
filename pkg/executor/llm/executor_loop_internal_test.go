@@ -20,10 +20,13 @@ package llm
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/tmc/langchaingo/llms"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -121,4 +124,88 @@ func TestExecuteLoop_NilSessionIsFresh(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEqual(t, "<nil>", sessions[0])
 	assert.Equal(t, "", sessions[0])
+}
+
+func TestExecuteLoop_PassesOnWhatTheChatSets(t *testing.T) {
+	var got LoopRequest
+	withLoopRunner(t, func(req LoopRequest) (string, error) {
+		got = req
+		return `{"answer": "yes"}`, nil
+	})
+	ctx := loopExecCtx(t)
+	ctx.FSRoot = t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(ctx.FSRoot, "pic.png"), []byte("png"), 0o600))
+	temp, tokens := 0.7, 50
+	out, err := NewExecutor("").Execute(ctx, &domain.ChatConfig{
+		Model:  "m",
+		Prompt: "hi",
+		Scenario: []domain.ScenarioItem{
+			{Role: "system", Prompt: "You are {{ 'Ana' }}."},
+			{Role: "assistant", Prompt: "Hello"},
+		},
+		Messages:         `[{"role":"user","content":"earlier"}]`,
+		Files:            []string{"pic.png"},
+		Skills:           []string{"skills"},
+		Temperature:      &temp,
+		MaxTokens:        &tokens,
+		Timeout:          "5s",
+		JSONResponse:     true,
+		JSONResponseKeys: []string{"answer"},
+		JSONSchema:       map[string]any{"type": "object"},
+		Tools:            []domain.Tool{{Name: "ignored"}},
+		ToolChoice:       "required",
+		Loop:             &domain.ChatLoopConfig{},
+	})
+	require.NoError(t, err)
+	assert.Contains(t, got.System, "You are Ana.\n\nGive your final answer as one JSON object")
+	assert.Contains(t, got.System, "Include `answer` in its keys.")
+	assert.Contains(t, got.System, `JSON schema: {"type":"object"}`)
+	assert.JSONEq(t,
+		`[{"role":"assistant","content":"Hello"},{"role":"user","content":"earlier"}]`, got.Chat.Messages)
+	require.Equal(t, []string{"data:image/png;base64,cG5n"}, got.Chat.Files)
+	part, ok := fileContentPart(got.Chat.Files[0])
+	require.True(t, ok)
+	assert.Equal(t, llms.BinaryPart("image/png", []byte("png")), part)
+	_, ok = fileContentPart("data:image/png;base64,***")
+	assert.False(t, ok)
+	assert.Equal(t, []string{filepath.Join(ctx.FSRoot, "skills")}, got.Chat.Skills)
+	assert.InDelta(t, 0.7, *got.Chat.Temperature, 0)
+	assert.Equal(t, 50, *got.Chat.MaxTokens)
+	assert.Equal(t, "5s", got.Chat.Timeout)
+	assert.False(t, got.Chat.JSONResponse, "JSON mode would also apply to the tool rounds")
+	assert.Nil(t, got.Chat.JSONSchema)
+	assert.Empty(t, got.Chat.Tools)
+	assert.Empty(t, got.Chat.ToolChoice)
+	assert.Contains(t, out, "answer")
+}
+
+func TestExecuteLoop_PromptVarsAndOutputParser(t *testing.T) {
+	var got LoopRequest
+	withLoopRunner(t, func(req LoopRequest) (string, error) {
+		got = req
+		return "YES", nil
+	})
+	out, err := NewExecutor("").Execute(loopExecCtx(t), &domain.ChatConfig{
+		Model: "m", Prompt: "p", OutputParser: "boolean",
+		PromptVars: map[string]string{"x": "y"},
+		Loop:       &domain.ChatLoopConfig{},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "true", resultText(out))
+	assert.NotEmpty(t, got.System, "the parser's format goes in the system prompt")
+	assert.Empty(t, got.Chat.OutputParser)
+	assert.Empty(t, got.Chat.PromptVars)
+}
+
+func TestExecuteLoop_BadChatInputFails(t *testing.T) {
+	withLoopRunner(t, func(LoopRequest) (string, error) { return "ok", nil })
+	for name, cfg := range map[string]domain.ChatConfig{
+		"messages": {Messages: `{"not":"a list"}`},
+		"scenario": {Scenario: []domain.ScenarioItem{{Role: "system", Prompt: "{{ nope( }}"}}},
+		"file":     {Files: []string{"missing.png"}},
+	} {
+		cfg.Model, cfg.Prompt, cfg.Loop = "m", "p", &domain.ChatLoopConfig{}
+		_, err := NewExecutor("").Execute(loopExecCtx(t), &cfg)
+		require.ErrorContains(t, err, "chat loop: ", name)
+	}
 }
