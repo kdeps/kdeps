@@ -305,6 +305,17 @@ before:
   - set('replaced', replace(get('text'), 'old', 'new'))
 ```
 
+### Truncate(text, length)
+Returns the first `length` characters, then `...` when the text was longer.
+
+```yaml
+# resources/example.yaml
+before:
+  - set('preview', truncate(input('fileContent'), 200))
+```
+
+A function can also follow a `|`, which passes the value on its left as the first argument: `input('fileContent') | truncate(200)`.
+
 ### String matching
 
 `contains`, `startsWith`, `endsWith`, and `matches` are infix operators, not functions.

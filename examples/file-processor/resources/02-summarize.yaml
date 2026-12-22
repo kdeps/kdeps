@@ -19,3 +19,7 @@ chat:
       {{ input('fileContent') }}
 
       Return only valid JSON. No markdown, no explanation.
+  harness:
+    output:
+      json: true                    # the step's output is the parsed JSON object
+      keys: [title, summary, key_points]
