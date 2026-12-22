@@ -43,12 +43,17 @@ func (e *Evaluator) evaluateDirect(
 	evalEnv := e.buildEnvironment(env)
 
 	// Compile and run expression.
-	program, err := expr.Compile(exprStr,
+	options := []expr.Option{
 		expr.Env(evalEnv),
 		expr.Patch(emptyStringCompare{}),
 		expr.Patch(iterationItem{}),
 		expr.Patch(listJoin{}),
-		expr.Function(listJoinFunc, joinLists))
+		expr.Function(listJoinFunc, joinLists),
+	}
+	if e.api != nil && e.api.Input != nil {
+		options = append(options, expr.Patch(inputField{}))
+	}
+	program, err := expr.Compile(exprStr, options...)
 	if err != nil {
 		return nil, fmt.Errorf("expression compilation failed: %w", err)
 	}

@@ -138,6 +138,9 @@ func (e *Evaluator) trySimpleVariable(exprStr string, env map[string]interface{}
 	if !isSimpleIdentifier(exprStr) {
 		return nil
 	}
+	if value, ok := e.inputPath(strings.TrimSpace(exprStr)); ok {
+		return value
+	}
 
 	// Valid identifier not found in env — try the UnifiedAPI.
 	if e.api != nil && e.api.Get != nil {

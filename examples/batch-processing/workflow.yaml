@@ -19,7 +19,7 @@ deploy:
     timezone: "UTC"
 
 resources:
-  # Process multiple items in parallel
+  # Fetch each item, one after the other
   - actionId: process-items
     name: process-items
     description: "Fetch data for each item"
@@ -51,22 +51,6 @@ resources:
         args:
           - "{{default(safe(item, 'data.name'), 'N/A')}} has {{default(safe(item, 'data.stargazers_count'), 0)}} stars"
 
-  # Aggregate all results (for debugging/logging)
-  - actionId: aggregate-results
-    name: aggregate-results
-    description: "Aggregate all processed items"
-    flow:
-      requires: ["transform-results"]
-    component:
-      name: exec
-      with:
-        command: "sh"
-        args:
-          - "-c"
-          - |
-            echo "Processed {{len(get('transform-results'))}} items:"
-            echo {{json(get('transform-results'))}}
-
   # Format and return API response
   - actionId: api-response
     name: api-response
@@ -79,6 +63,6 @@ resources:
         summary:
           totalItems: "{{len(get('transform-results'))}}"
           message: "Successfully processed {{len(get('transform-results'))}} repositories"
-        results: "{{get('transform-results')}}"
+        results: "{{map(get('transform-results'), trim(.stdout))}}"  # one line of text per item
       headers:
         Content-Type: "application/json"

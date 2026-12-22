@@ -1,173 +1,49 @@
-# Batch Processing Example
+# Batch processing
 
-This example demonstrates KDeps' items iteration feature for processing multiple items in parallel or sequentially.
+One request with a list, one step run for each entry, one answer. The workflow
+gets the star count of each GitHub repository in the request.
 
-## Overview
-
-Items iteration allows you to process arrays of data efficiently:
-- Process multiple API requests
-- Transform collections of data
-- Aggregate results from multiple sources
-- Parallel or sequential execution
-
-## Features Demonstrated
-
-1. **Items Iteration** - Process array elements with `items: "{{...}}"`
-2. **Conditional Skip** - Skip resources based on conditions
-3. **Result Aggregation** - Combine results from multiple iterations
-4. **Context Variables** - Access `{{item}}` in iterations
-
-## Running the Example
+## Run it
 
 ```bash
-# Start the server
 kdeps run examples/batch-processing/workflow.yaml
-
-# In another terminal, send a batch request
-curl -X POST http://localhost:16395/process \
-  -H "Content-Type: application/json" \
-  -d @test-request.json
 ```
 
-## Example Request
+In another terminal:
+
+```bash
+curl -X POST http://localhost:16395/process \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" \
+  -d @examples/batch-processing/test-request.json
+```
+
+The answer has one line for each repository, in the order of the request:
 
 ```json
 {
-  "items": [
-    {"org": "kubernetes", "repo": "kubernetes"},
-    {"org": "docker", "repo": "docker"},
-    {"org": "golang", "repo": "go"}
-  ]
+  "success": true,
+  "data": {
+    "summary": {"totalItems": 5, "message": "Successfully processed 5 repositories"},
+    "results": ["kubernetes has 109000 stars", "..."]
+  }
 }
 ```
 
-The workflow will:
-1. Fetch GitHub repo data for each item (parallel execution)
-2. Transform each result to extract star counts
-3. Aggregate all results into a final summary
+## How it works
 
-## How Items Iteration Works
+| Step | What it does |
+|---|---|
+| `process-items` | `items: ["{{input.items}}"]` runs the step one time for each entry of the `items` list in the request. `{{item.org}}` is a field of the current entry. |
+| `transform-results` | Runs one time for each result of `process-items` and prints a line. |
+| `api-response` | Returns the count and the printed lines. |
 
-### 1. Declare Items Array
+- `{{item}}` is the current entry: a text, a number or an object.
+- `get('process-items')` in a later step is the list of all the results.
+- The entries run in order, one at a time.
+- A request with no `items` list runs no step for it, and `totalItems` is 0.
 
-```yaml
-resources:
-  - id: process-item
-    items: "{{input.items}}"  # Array from request
-    config:
-      # ... configuration that uses {{item}}
-```
+## Next steps
 
-### 2. Access Current Item
-
-Inside an items-iterating resource, use `{{item}}` to access the current element:
-
-```yaml
-url: "https://api.example.com/{{item.id}}"
-```
-
-### 3. Chain Iterations
-
-You can iterate over previous results:
-
-```yaml
-resources:
-  - id: first
-    items: "{{input.data}}"
-    # ... processes each item
-
-  - id: second
-    dependsOn: ["first"]
-    items: "{{first}}"  # Iterate over first's results
-    # ... processes each result from first
-```
-
-## Use Cases
-
-### API Batch Requests
-Process multiple API endpoints in parallel:
-
-```yaml
-items: "{{input.user_ids}}"
-config:
-  url: "https://api.example.com/users/{{item}}"
-```
-
-### File Processing
-Process multiple files:
-
-```yaml
-items: "{{ctx.files}}"
-config:
-  command: "convert"
-  args: ["{{item.path}}", "-resize", "800x600", "{{item.path}}.thumb.jpg"]
-```
-
-### Data Transformation
-Transform array elements:
-
-```yaml
-items: "{{input.records}}"
-config:
-  prompt: "Summarize this record: {{item}}"
-```
-
-### Parallel LLM Calls
-Process multiple prompts in parallel:
-
-```yaml
-items: "{{input.questions}}"
-config:
-  model: "llama3.2"
-  prompt: "Answer this question: {{item}}"
-```
-
-## Advanced Patterns
-
-### Conditional Processing
-
-Skip items based on conditions:
-
-```yaml
-items: "{{input.items}}"
-skip: "{{item.status == 'processed'}}"
-```
-
-### Nested Iterations
-
-Process multidimensional data:
-
-```yaml
-# First level
-- id: process-categories
-  items: "{{input.categories}}"
-
-  # Second level (processes each category's items)
-  - id: process-items-in-category
-    items: "{{item.items}}"
-```
-
-### Result Filtering
-
-Filter results before aggregation:
-
-```yaml
-- id: aggregate
-  dependsOn: ["process-items"]
-  config:
-    # Only aggregate successful results
-    data: "{{filter(process-items, 'success == true')}}"
-```
-
-## Performance Notes
-
-- Items are processed **in parallel** by default
-- Use `dependsOn` to force sequential processing
-- Large arrays are handled efficiently
-- Results are collected automatically
-
-## Next Steps
-
-- See [complex-workflow](../complex-workflow/) for advanced dependencies
-- See [http-advanced](../http-advanced/) for API request patterns
-- Combine with LLM for batch AI processing
+- [Items iteration](https://kdeps.com/reference/workflow/items)
+- [Batch processing tutorial](https://kdeps.com/examples/batch-processing)
