@@ -122,8 +122,13 @@
           "description": "HTTP headers for the response"
         },
         "statusCode": {
-          "type": "integer",
-          "description": "HTTP status code for the response"
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 200,
+          "maximum": 599,
+          "description": "HTTP status of the answer: a number, or an expression such as {{ get('found') ? 200 : 404 }} (default: 200, or 500 with success: false)"
         },
         "meta": {
           "type": "object",

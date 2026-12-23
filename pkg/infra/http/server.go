@@ -73,6 +73,9 @@ type RequestContext struct {
 	// TextStream gets chat replies while the model writes them, when the
 	// caller accepts text/event-stream. Nil otherwise.
 	TextStream domain.TextStream
+	// WholeResponse asks for the success and statusCode of the apiResponse
+	// with its response:. Off, the caller gets only the response:.
+	WholeResponse bool
 }
 
 // FileUpload matches executor.FileUpload.

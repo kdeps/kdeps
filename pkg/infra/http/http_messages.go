@@ -48,7 +48,7 @@ const (
 	rateLimitExceededFormat              = "rate limit exceeded: retry in %d seconds"
 	serverAtCapacityMessage              = "server is at capacity - retry shortly"
 	validationFailedMessage              = "Validation failed"
-	apiResourceFailureMessage            = "API response indicated failure"
+	apiResourceFailureMessage            = "the workflow answered with success: false"
 	authRequiredMessage                  = "authentication required: send the header Authorization: Bearer TOKEN" +
 		" (the server's KDEPS_API_AUTH_TOKEN; on the server's machine kdeps config --token prints it)"
 	uploadFailedPrefix                 = "File upload failed"

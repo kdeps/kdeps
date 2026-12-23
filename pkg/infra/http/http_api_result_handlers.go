@@ -18,7 +18,10 @@
 
 package http
 
-import stdhttp "net/http"
+import (
+	"cmp"
+	stdhttp "net/http"
+)
 
 func (s *Server) respondMarshalError(
 	w stdhttp.ResponseWriter,
@@ -47,21 +50,39 @@ func (s *Server) tryRespondAPIResult(
 	meta := extractAPIMeta(w, apiResultMetaRaw(resultMap))
 	data := apiResultData(resultMap)
 
+	status := takeAPIStatus(meta)
+
 	if success {
-		s.writeAPISuccessResponse(w, r, data, meta)
+		s.writeAPIResponse(w, r, data, meta, cmp.Or(status, stdhttp.StatusOK))
 		return true
 	}
 
 	s.logAPIResultFailure(r)
-	s.respondWithRequestError(w, r, apiResourceFailureError())
+	s.writeAPIFailure(w, r, data, status)
 	return true
 }
 
-func (s *Server) writeAPISuccessResponse(
+// writeAPIFailure answers an apiResponse with success: false: the error it
+// names, with its response: as data. A page or text goes out as written.
+func (s *Server) writeAPIFailure(w stdhttp.ResponseWriter, r *stdhttp.Request, data interface{}, status int) {
+	applySessionCookieIfPresent(w, r)
+	failure := apiFailure(data, status)
+	contentType := responseContentType(w)
+	if contentType != "" && !isJSONAPIContentType(contentType) {
+		s.writeRawAPIResponse(w, r, data, contentType, failure.StatusCode)
+		return
+	}
+	body := buildErrorResponse(failure, r, requestDebugMode(r))
+	body.Data = parseJSONStringPayload(data)
+	writeJSONResponse(w, failure.StatusCode, body)
+}
+
+func (s *Server) writeAPIResponse(
 	w stdhttp.ResponseWriter,
 	r *stdhttp.Request,
 	data interface{},
 	meta map[string]any,
+	status int,
 ) {
 	s.logSendingAPIResponse(r, data)
 
@@ -70,11 +91,11 @@ func (s *Server) writeAPISuccessResponse(
 	respContentType := defaultAPIResponseContentType(w)
 
 	if !isJSONAPIContentType(respContentType) {
-		s.writeRawAPIResponse(w, r, data, respContentType)
+		s.writeRawAPIResponse(w, r, data, respContentType, status)
 		return
 	}
 
-	s.writeJSONAPIResponse(w, r, data, meta)
+	s.writeJSONAPIResponse(w, r, data, meta, status)
 }
 
 func (s *Server) writeRawAPIResponse(
@@ -82,6 +103,7 @@ func (s *Server) writeRawAPIResponse(
 	r *stdhttp.Request,
 	data interface{},
 	respContentType string,
+	status int,
 ) {
 	rawBytes, contentType, marshalErr := marshalAPIRawPayload(data, respContentType)
 	if marshalErr != nil {
@@ -100,7 +122,7 @@ func (s *Server) writeRawAPIResponse(
 	}
 
 	s.logWritingRawAPIResponse(r, len(rawBytes), respContentType)
-	s.writeRawSuccessResponseBytes(w, r, rawBytes, "failed to write raw API response")
+	s.writeRawResponseBytes(w, r, status, rawBytes, "failed to write raw API response")
 }
 
 func (s *Server) writeJSONAPIResponse(
@@ -108,6 +130,7 @@ func (s *Server) writeJSONAPIResponse(
 	r *stdhttp.Request,
 	data interface{},
 	meta map[string]any,
+	status int,
 ) {
 	meta = enrichResponseMeta(r, meta)
 	data = parseJSONStringPayload(data)
@@ -120,7 +143,7 @@ func (s *Server) writeJSONAPIResponse(
 
 	s.logWritingAPIResponse(r, len(responseBytes))
 
-	if !s.writeSuccessResponseBytes(w, r, responseBytes, "failed to write API response", true) {
+	if !s.writeJSONResponseBytes(w, r, status, responseBytes, "failed to write API response", true) {
 		return
 	}
 	s.logAPIResponseWritten(r, len(responseBytes))
@@ -142,36 +165,40 @@ func (s *Server) respondRegularResult(
 		return
 	}
 
-	s.writeSuccessResponseBytes(
+	s.writeJSONResponseBytes(
 		w,
 		r,
+		stdhttp.StatusOK,
 		regularBytes,
 		"failed to write regular resource result",
 		false,
 	)
 }
 
-func (s *Server) writeRawSuccessResponseBytes(
+func (s *Server) writeRawResponseBytes(
 	w stdhttp.ResponseWriter,
 	r *stdhttp.Request,
+	status int,
 	payload []byte,
 	writeErrLabel string,
 ) {
-	if _, writeErr := writeRawOKBytes(w, payload); writeErr != nil {
+	if writeErr := writeResponseBytes(w, status, payload); writeErr != nil {
 		s.logResponseWriteFailure(r.Context(), requestPath(r), writeErrLabel, writeErr)
 		return
 	}
 	flushResponse(w, requestPath(r), s.logger)
 }
 
-func (s *Server) writeSuccessResponseBytes(
+func (s *Server) writeJSONResponseBytes(
 	w stdhttp.ResponseWriter,
 	r *stdhttp.Request,
+	status int,
 	payload []byte,
 	writeErrLabel string,
 	flush bool,
 ) bool {
-	if writeErr := writeOKResponseBytes(w, payload); writeErr != nil {
+	setJSONContentType(w)
+	if writeErr := writeResponseBytes(w, status, payload); writeErr != nil {
 		s.logResponseWriteFailure(r.Context(), requestPath(r), writeErrLabel, writeErr)
 		return false
 	}

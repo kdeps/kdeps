@@ -56,7 +56,15 @@ func (e *Engine) executeAPIResponse(
 		contextFieldData: evaluatedResponse,
 	}
 
-	if metaMap := e.buildAPIResponseMeta(apiResponseConfig, env); len(metaMap) > 0 {
+	status, err := e.resolveAPIResponseStatus(apiResponseConfig, env)
+	if err != nil {
+		return nil, err
+	}
+	metaMap := e.buildAPIResponseMeta(apiResponseConfig, env)
+	if status != 0 {
+		metaMap[responseStatusKey] = status
+	}
+	if len(metaMap) > 0 {
 		apiResponse["_meta"] = metaMap
 	}
 	e.applyLLMMetadataToResponse(apiResponse, ctx)

@@ -21,6 +21,9 @@ package executor
 import (
 	"errors"
 	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
@@ -56,6 +59,28 @@ func (e *Engine) resolveAPIResponseSuccess(
 	}
 	return successBool, nil
 }
+
+// responseStatusKey holds the statusCode of an apiResponse in its _meta.
+const responseStatusKey = "statusCode"
+
+// resolveAPIResponseStatus returns the statusCode: of an apiResponse, a number
+// or an expression, or 0 when it sets none.
+func (e *Engine) resolveAPIResponseStatus(config *domain.APIResponseConfig, env map[string]interface{}) (int, error) {
+	if config.StatusCode == nil {
+		return 0, nil
+	}
+	value, err := e.evaluateResponseValue(config.StatusCode, env)
+	if err != nil {
+		return 0, fmt.Errorf("failed to evaluate apiResponse.statusCode: %w", err)
+	}
+	status, err := strconv.Atoi(strings.TrimSpace(fmt.Sprint(value)))
+	if err != nil || status < http.StatusOK || status > maxResponseStatus {
+		return 0, fmt.Errorf("apiResponse.statusCode is %v: use a number from 200 to 599", value)
+	}
+	return status, nil
+}
+
+const maxResponseStatus = 599
 
 // buildAPIResponseMeta assembles optional _meta fields from the API response config.
 func (e *Engine) buildAPIResponseMeta(

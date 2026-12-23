@@ -160,3 +160,25 @@ func TestLoop_StopsWaitingWhenTheRunEnds(t *testing.T) {
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 	assert.Less(t, time.Since(started), 10*time.Second)
 }
+
+func TestAPIResponse_StatusForAnHTTPCaller(t *testing.T) {
+	run := func(whole bool, status any) (any, error) {
+		return executor.NewEngine(t.Context(), slog.New(slog.DiscardHandler)).Execute(&domain.Workflow{
+			Metadata: domain.WorkflowMetadata{Name: "status", Version: "1.0.0", TargetActionID: "respond"},
+			Resources: []*domain.Resource{{ActionID: "respond", APIResponse: &domain.APIResponseConfig{
+				Success: "{{ get('ok') == 'yes' }}", StatusCode: status, Response: "no",
+			}}},
+		}, &executor.RequestContext{Query: map[string]string{"ok": "no"}, WholeResponse: whole})
+	}
+	out, err := run(true, "{{ get('ok') == 'yes' ? 200 : 401 }}")
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"success":false,"data":"no","_meta":{"statusCode":401}}`, mustJSON(t, out))
+
+	// A caller with no HTTP answer gets the response alone.
+	out, err = run(false, 401)
+	require.NoError(t, err)
+	assert.Equal(t, "no", out)
+
+	_, err = run(true, "{{ 99 }}")
+	require.ErrorContains(t, err, "apiResponse.statusCode is 99: use a number from 200 to 599")
+}
