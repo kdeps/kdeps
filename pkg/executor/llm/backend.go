@@ -50,6 +50,9 @@ type ChatRequestConfig struct {
 	JSONResponse  bool
 	Streaming     bool
 	Tools         []map[string]interface{}
+	// ToolChoice is tools.choice for the first request; the ones after it
+	// carry tool results, so the model may answer.
+	ToolChoice string
 	// Live gets the reply's text while the model writes it. Nil: nobody reads it.
 	Live *LiveReply
 }

@@ -52,12 +52,19 @@ func langchainChatCall(
 		if err != nil {
 			return nil, fmt.Errorf("build llm: %w", err)
 		}
-		llmMessages := nativeMessagesToLangchain(messages)
+		llmMessages := nativeMessagesToLangchain(messages, backend)
+		if (backend == BackendFile || backend == BackendGGUF) && !IsPybotModel(modelStr) {
+			llmMessages = foldSystemLangchainMessages(llmMessages)
+		}
 		opts := buildSamplingOpts(&call)
 		opts = append(opts, buildJSONOpts(&call, backend)...)
 		opts = append(opts, buildThinkingOpts(&call)...)
+		opts = append(opts, buildProviderOpts(&call, backend)...)
 		if tools := langchainToolsFromRequest(requestConfig.Tools); len(tools) > 0 {
 			opts = append(opts, llms.WithTools(tools))
+			if requestConfig.ToolChoice != "" {
+				opts = append(opts, toolChoiceOption(requestConfig.ToolChoice))
+			}
 		}
 		if requestConfig.Live != nil {
 			opts = append(opts, streamingTo(backend, requestConfig.Live.Attempt(len(requestConfig.Tools) > 0)))
@@ -75,7 +82,7 @@ func langchainChatCall(
 // nativeMessagesToLangchain converts OpenAI-shaped chat messages into langchaingo
 // message content. Tool-call requests and tool results keep their IDs so the
 // provider can pair them.
-func nativeMessagesToLangchain(messages []map[string]any) []llms.MessageContent {
+func nativeMessagesToLangchain(messages []map[string]any, backend string) []llms.MessageContent {
 	out := make([]llms.MessageContent, 0, len(messages))
 	for _, m := range messages {
 		role, _ := m["role"].(string)
@@ -85,7 +92,7 @@ func nativeMessagesToLangchain(messages []map[string]any) []llms.MessageContent 
 		switch content := m["content"].(type) {
 		case string:
 			if content != "" {
-				parts = append(parts, llms.TextPart(content))
+				parts = append(parts, textPart(content, m, backend))
 			}
 		case []any:
 			parts = append(parts, contentPartsFromAny(content)...)
@@ -109,6 +116,19 @@ func nativeMessagesToLangchain(messages []map[string]any) []llms.MessageContent 
 	}
 	return out
 }
+
+// textPart is a message's text, marked as a cache boundary when the message has
+// cacheControl. Only Anthropic reads the mark.
+func textPart(content string, message map[string]any, backend string) llms.ContentPart {
+	cache, _ := message[fieldCacheControl].(string)
+	if cache == "" || backend != backendAnthropic {
+		return llms.TextPart(content)
+	}
+	return llms.WithCacheControl(llms.TextPart(content), &llms.CacheControl{Type: cache})
+}
+
+// fieldCacheControl marks a message as a prompt cache boundary.
+const fieldCacheControl = "cacheControl"
 
 func contentPartsFromAny(items []any) []llms.ContentPart {
 	var parts []llms.ContentPart
@@ -188,7 +208,18 @@ func responseMapFromLangchain(resp *llms.ContentResponse, cfg *domain.ChatConfig
 	if len(calls) > 0 {
 		message[fieldToolCalls] = toAnySlice(calls)
 	}
-	return map[string]any{jsonFieldModel: cfg.Model, "done": true, jsonFieldMessage: message}
+	out := map[string]any{jsonFieldModel: cfg.Model, "done": true, jsonFieldMessage: message}
+	if prompt, completion := reportedUsage(resp); prompt+completion > 0 {
+		out[fieldUsage] = usageMap(prompt, completion)
+	}
+	if len(resp.Choices) > 1 {
+		all := make([]any, len(resp.Choices))
+		for i, c := range resp.Choices {
+			all[i] = stripTrailingSpecialTokens(c.Content)
+		}
+		out["candidates"] = all
+	}
+	return out
 }
 
 // mergeToolCallFragments drops parts with no function and merges argument

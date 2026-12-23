@@ -63,7 +63,7 @@ func TestBuildScenarioMessages_SystemAndUser(t *testing.T) {
 		{Role: "user", Prompt: "Hello!"},
 		{Role: "assistant", Name: "bot", Prompt: "Hi there!"},
 	}
-	before, after, err := e.buildScenarioMessages(nil, ctx, scenario)
+	before, after, err := e.buildScenarioMessages(nil, ctx, &domain.ChatConfig{Scenario: scenario})
 	require.NoError(t, err)
 	assert.Len(t, before, 1)
 	assert.Equal(t, "system", before[0]["role"])
@@ -78,7 +78,7 @@ func TestBuildScenarioMessages_Empty(t *testing.T) {
 		&domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "test"}},
 	)
 	require.NoError(t, err)
-	before, after, err := e.buildScenarioMessages(nil, ctx, nil)
+	before, after, err := e.buildScenarioMessages(nil, ctx, &domain.ChatConfig{})
 	require.NoError(t, err)
 	assert.Empty(t, before)
 	assert.Empty(t, after)
@@ -96,7 +96,7 @@ func TestBuildScenarioMessages_PromptEvalError(t *testing.T) {
 	scenario := []domain.ScenarioItem{
 		{Role: "system", Prompt: "{{get('missing')}}"},
 	}
-	_, _, err = e.buildScenarioMessages(nil, ctx, scenario)
+	_, _, err = e.buildScenarioMessages(nil, ctx, &domain.ChatConfig{Scenario: scenario})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "evaluate scenario prompt")
 }
@@ -113,7 +113,7 @@ func TestBuildScenarioMessages_RoleEvalError(t *testing.T) {
 	scenario := []domain.ScenarioItem{
 		{Role: "{{get('r')}}", Prompt: "plain text"},
 	}
-	_, _, err = e.buildScenarioMessages(nil, ctx, scenario)
+	_, _, err = e.buildScenarioMessages(nil, ctx, &domain.ChatConfig{Scenario: scenario})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "evaluate scenario role")
 }
@@ -130,7 +130,7 @@ func TestBuildScenarioMessages_NameEvalError(t *testing.T) {
 	scenario := []domain.ScenarioItem{
 		{Role: "system", Prompt: "plain", Name: "{{get('n')}}"},
 	}
-	_, _, err = e.buildScenarioMessages(nil, ctx, scenario)
+	_, _, err = e.buildScenarioMessages(nil, ctx, &domain.ChatConfig{Scenario: scenario})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "evaluate scenario name")
 }

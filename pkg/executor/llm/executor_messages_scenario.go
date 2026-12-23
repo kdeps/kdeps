@@ -29,11 +29,11 @@ import (
 func (e *Executor) buildScenarioMessages(
 	evaluator *expression.Evaluator,
 	ctx *executor.ExecutionContext,
-	scenario []domain.ScenarioItem,
+	cfg *domain.ChatConfig,
 ) ([]map[string]interface{}, []map[string]interface{}, error) {
 	var beforeUser, afterUser []map[string]interface{}
-	for _, scenarioItem := range scenario {
-		scenarioPrompt, promptErr := e.evaluateStringOrLiteral(evaluator, ctx, scenarioItem.Prompt)
+	for _, scenarioItem := range cfg.Scenario {
+		scenarioPrompt, promptErr := e.evaluateText(evaluator, ctx, cfg, scenarioItem.Prompt)
 		if promptErr != nil {
 			return nil, nil, fmt.Errorf("failed to evaluate scenario prompt: %w", promptErr)
 		}
@@ -51,6 +51,9 @@ func (e *Executor) buildScenarioMessages(
 		msg := map[string]interface{}{
 			jsonFieldRole:    scenarioRole,
 			jsonFieldContent: scenarioPrompt,
+		}
+		if scenarioItem.CacheControl != "" {
+			msg[fieldCacheControl] = scenarioItem.CacheControl
 		}
 		if scenarioName != "" {
 			msg[fieldName] = scenarioName

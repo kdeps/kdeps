@@ -122,7 +122,7 @@ func (e *Executor) resolveModelForExecution(
 
 	promptStr := resolvedConfig.Prompt
 	if !resolvedConfig.LiteralPrompt {
-		promptStr, err = e.evaluateStringOrLiteral(evaluator, ctx, resolvedConfig.Prompt)
+		promptStr, err = e.evaluateText(evaluator, ctx, resolvedConfig, resolvedConfig.Prompt)
 		if err != nil {
 			return "", "", nil, fmt.Errorf("failed to evaluate prompt: %w", err)
 		}

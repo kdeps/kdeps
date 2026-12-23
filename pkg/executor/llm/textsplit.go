@@ -27,7 +27,7 @@ import (
 // SplitText splits text into chunks using the named splitter strategy.
 // splitterType: "recursive" (default), "token", "markdown".
 // chunkSize: max chars (or tokens) per chunk; 0 uses the library default.
-// chunkOverlap: overlap between adjacent chunks; 0 uses the library default.
+// chunkOverlap: overlap between adjacent chunks; 0 is none.
 func SplitText(splitterType, text string, chunkSize, chunkOverlap int) ([]string, error) {
 	opts := buildSplitterOptions(chunkSize, chunkOverlap)
 
@@ -50,7 +50,7 @@ func buildSplitterOptions(chunkSize, chunkOverlap int) []textsplitter.Option {
 	if chunkSize > 0 {
 		opts = append(opts, textsplitter.WithChunkSize(chunkSize))
 	}
-	if chunkOverlap > 0 {
+	if chunkSize > 0 || chunkOverlap > 0 {
 		opts = append(opts, textsplitter.WithChunkOverlap(chunkOverlap))
 	}
 	return opts

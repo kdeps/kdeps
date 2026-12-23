@@ -51,11 +51,7 @@ func (e *Executor) Execute(
 		}
 		roster = judges
 	}
-	execute := e.executeChat
-	if config.Loop != nil {
-		execute = e.executeLoop
-	}
-	result, run, err := execute(ctx, config)
+	result, run, err := e.runnerFor(config)(ctx, config)
 	if err == nil && len(roster) == 0 && config.JudgesAuto && run.call != nil {
 		var noRoster error
 		if roster, noRoster = autoRoster(run.call, run.prompt); noRoster != nil && e.logger != nil {
@@ -66,6 +62,21 @@ func (e *Executor) Execute(
 		return result, err
 	}
 	return e.reviewWithJudges(ctx, run, roster, result), nil
+}
+
+// chatRunner runs a chat resource: no judges.
+type chatRunner func(*executor.ExecutionContext, *domain.ChatConfig) (interface{}, chatRun, error)
+
+// runnerFor is how config runs: the agent loop, one call for each part of the
+// prompt (rag.chunk), or one call.
+func (e *Executor) runnerFor(config *domain.ChatConfig) chatRunner {
+	switch {
+	case config.Loop != nil:
+		return e.executeLoop
+	case config.ChunkSize > 0:
+		return e.executeChunks
+	}
+	return e.executeChat
 }
 
 // chatRun is what one chat call resolved: its config and rendered prompt.
@@ -104,21 +115,13 @@ func (e *Executor) executeChat(
 		return nil, chatRun{}, backendErr
 	}
 	applyThinkingDefault(resolvedConfig, modelStr)
-	withAutoTools(resolvedConfig)
 	conv := &toolConversation{msgs: messages}
-	chatTools, toolsErr := kdepsTools(withMemory(ctx), resolvedConfig.Tools, e.loopApprover(ctx), conv)
-	if toolsErr != nil {
-		return nil, chatRun{}, toolsErr
-	}
-	if subErr := e.withSubagent(ctx, resolvedConfig, chatTools); subErr != nil {
-		return nil, chatRun{}, subErr
-	}
-	messages, chatTools, err = withSkills(ctx, resolvedConfig, messages, chatTools)
+	messages, allTools, err := e.offeredTools(ctx, resolvedConfig, conv)
 	if err != nil {
 		return nil, chatRun{}, err
 	}
-	allTools := mergeComponentTools(chatTools, resolvedConfig.ComponentTools, ctx.Workflow)
 	requestConfig := e.resolveChatRequestConfig(resolvedConfig, allTools, backendName)
+	requestConfig.ToolChoice = resolvedConfig.ToolChoice
 	requestConfig.Live = newLiveReply(ctx, resolvedConfig)
 	timeout := e.resolveTimeout(resolvedConfig)
 
@@ -126,9 +129,11 @@ func (e *Executor) executeChat(
 	// the same count; withRetry retries other transient failures.
 	retries := retriesFor(resolvedConfig)
 	callCtx, transportGaveUp := WithRetryBudget(ctx.Ctx, retries)
-	raw := withRetry(ctx.Ctx, limitBody(backendName, freeModelCall(backendName, modelStr, func(model string) chatCall {
+	var usage usageMeter
+	modelCall := freeModelCall(backendName, modelStr, func(model string) chatCall {
 		return langchainChatCall(callCtx, resolvedConfig, backendName, baseURL, model, timeout)
-	})), retries, transportGaveUp)
+	})
+	raw := usage.count(withRetry(ctx.Ctx, limitBody(backendName, modelCall), retries, transportGaveUp))
 	call := compactOnOverflow(raw, promptStr)
 	recordWorkflowRequest(resolvedConfig, backendName, modelStr, messages, allTools)
 	started := time.Now()
@@ -146,6 +151,7 @@ func (e *Executor) executeChat(
 	// MCP and A2A tools are self-contained. Either path suffices to enable the loop.
 	// PyBot calls no tools, so its answer for a busy model is final.
 	if !pybotAnswered && len(allTools) > 0 && (e.tools() != nil || hasDirectlyExecutableTools(allTools)) {
+		requestConfig.ToolChoice = ""
 		response, err = e.handleToolCalls(
 			ctx,
 			conv,
@@ -163,12 +169,34 @@ func (e *Executor) executeChat(
 			cleanReply(response)
 		}
 	}
+	e.parseReply(resolvedConfig, response)
+	usage.addTo(response)
 
 	result, err := e.formatExecuteResult(response, resolvedConfig, e.resolveMaxOutputBytes(), callErr)
 	if err == nil {
 		logWorkflowRun(ctx, resolvedConfig, promptStr, result)
 	}
 	return result, chatRun{cfg: resolvedConfig, prompt: promptStr, call: raw}, err
+}
+
+// offeredTools is every tool the chat offers the model, and the conversation
+// with the skills it can load.
+func (e *Executor) offeredTools(
+	ctx *executor.ExecutionContext, cfg *domain.ChatConfig, conv *toolConversation,
+) ([]map[string]any, []domain.Tool, error) {
+	withAutoTools(cfg)
+	chatTools, err := kdepsTools(withMemory(ctx), cfg.Tools, e.loopApprover(ctx), conv)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err = e.withSubagent(ctx, cfg, chatTools); err != nil {
+		return nil, nil, err
+	}
+	messages, chatTools, err := withSkills(ctx, cfg, conv.msgs, chatTools)
+	if err != nil {
+		return nil, nil, err
+	}
+	return messages, mergeComponentTools(chatTools, cfg.ComponentTools, ctx.Workflow), nil
 }
 
 // limitBody refuses a model call whose messages exceed backend's request body
