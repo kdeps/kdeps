@@ -21,6 +21,7 @@ package validator
 import (
 	"fmt"
 	"regexp"
+	"unicode/utf8"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -41,14 +42,16 @@ func (v *InputValidator) validateString(
 		}
 	}
 
+	length := utf8.RuneCountInString(str)
+
 	// MinLength
-	if rule.MinLength != nil && len(str) < *rule.MinLength {
+	if rule.MinLength != nil && length < *rule.MinLength {
 		return fieldValidationError(
 			rule, "minLength", fmt.Sprintf("must be at least %d characters", *rule.MinLength), value)
 	}
 
 	// MaxLength
-	if rule.MaxLength != nil && len(str) > *rule.MaxLength {
+	if rule.MaxLength != nil && length > *rule.MaxLength {
 		return fieldValidationError(
 			rule, "maxLength", fmt.Sprintf("must be at most %d characters", *rule.MaxLength), value)
 	}
@@ -62,28 +65,6 @@ func (v *InputValidator) validateString(
 				Type:    "pattern",
 				Message: GetErrorMessage(rule.Message, "does not match required pattern"),
 				Value:   value,
-			}
-		}
-	}
-
-	// Enum
-	if len(rule.Enum) > 0 {
-		found := false
-		for _, enum := range rule.Enum {
-			if str == fmt.Sprintf("%v", enum) {
-				found = true
-				break
-			}
-		}
-		if !found {
-			return &domain.ValidationError{
-				Field: rule.Field,
-				Type:  "enum",
-				Message: GetErrorMessage(
-					rule.Message,
-					fmt.Sprintf("must be one of: %v", rule.Enum),
-				),
-				Value: value,
 			}
 		}
 	}

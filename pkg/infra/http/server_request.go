@@ -47,6 +47,12 @@ func (s *Server) ParseRequest(
 		requestID = newRequestID()
 	}
 
+	values := map[string][]string(maps.Clone(r.PostForm))
+	if values == nil {
+		values = map[string][]string{}
+	}
+	maps.Copy(values, r.URL.Query())
+
 	files := uploadedFilesToFileUploads(uploadedFiles)
 
 	return &RequestContext{
@@ -54,6 +60,7 @@ func (s *Server) ParseRequest(
 		Path:      requestPath(r),
 		Headers:   headers,
 		Query:     query,
+		Values:    values,
 		Body:      body,
 		RawBody:   rawBody,
 		Files:     files,

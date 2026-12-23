@@ -122,7 +122,6 @@ validations:
   check:
     - get('q') != ''
     - get('userId') != null
-    - type(get('age')) == 'int' || type(get('age')) == 'float'
     - get('age') >= 18
     - len(get('email')) > 5
     - get('email') contains '@'
@@ -310,22 +309,40 @@ validations:
 | `required` | array | List of required fields |
 | `properties` / `fields` / `rules` | object/array | Field-specific validation rules |
 | `type` | string | `string`, `number`, `integer`, `boolean`, `object`, `array`, `email`, `url`, `uuid`, `date` |
-| `minLength` | number | Minimum string length |
-| `maxLength` | number | Maximum string length |
+| `minLength` | number | Minimum number of characters |
+| `maxLength` | number | Maximum number of characters |
 | `minimum` / `min` | number | Minimum numeric value |
 | `maximum` / `max` | number | Maximum numeric value |
-| `enum` | array | Allowed values |
+| `enum` | array | Allowed values; for an `array` field, each item must be one of them |
 | `pattern` | string | Regex pattern (for strings) |
 | `minItems` | number | Minimum array items |
 | `maxItems` | number | Maximum array items |
 | `message` | string | Custom error message for this field |
+
+A rule without a `type` takes the type of its limits: text for `minLength`, `maxLength` and
+`pattern`, a number for `min` and `max`, and a list for `minItems` and `maxItems`.
+
+You can use `rules`, `fields` and `properties` together. When a field is in more than one,
+`properties` wins over `fields`, and `fields` over `rules`.
+
+`kdeps validate` finds a pattern that does not compile, a `min` above its `max`, a rule without a
+`field`, an unknown key such as `minLenght`, and an `error.code` that is not from 400 to 599.
 
 ### Numbers and true/false from a URL or a form
 
 A URL and a form hold only text. For a field with the type `integer`, `number` or `boolean`,
 kdeps reads the text: `?age=20` is an integer, and `?active=true` is a boolean. In a JSON body the
 type must match, so `{"age": "20"}` is refused. A whole number such as `20` or `20.0` is an
-`integer`.
+`integer`. To check that a value is a number, use a rule with a `type`: `type(get('age'))` in a
+`check` is `string` for a URL and a form.
+
+- **Checkbox.** `boolean` also reads `on`, `yes` and `1`, and `off`, `no` and `0`. A browser sends
+  `on` for a checked box, and nothing for an unchecked one.
+- **Empty field.** A browser sends `age=` for an input that the user left empty. The field has no
+  value then: `required` refuses it, and the rules of an optional field do not run.
+- **Repeated field.** With `type: array`, `tags=a&tags=b` and `tags[]=a&tags[]=b` are the list
+  `["a", "b"]`, and one `tags=a` is `["a"]`. `get('tags')` returns the list. Without such a rule,
+  `get('tags')` is the first value.
 
 `get('age')` returns the value as it came. Expressions compare it as a number: see
 [Text that holds a number](/reference/expression-operators#text-that-holds-a-number).
@@ -399,7 +416,7 @@ chat:
 
 </div>
 
-`get()` cannot read parameters that are not in this list.
+`get()` cannot read parameters that are not in this list. A name in `headers` can still be read as a header.
 
 ### Combined example
 

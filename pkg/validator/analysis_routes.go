@@ -75,6 +75,6 @@ func targetResource(workflow *domain.Workflow) *domain.Resource {
 // for path. A pattern counts as a match: only a request can tell.
 func stepTakesPath(routes []string, path string) bool {
 	return len(routes) == 0 || slices.ContainsFunc(routes, func(r string) bool {
-		return r == path || strings.Contains(r, "*")
+		return r == path || strings.Contains(r, "*") || strings.Contains(r, "/:")
 	})
 }

@@ -27,6 +27,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
+	"github.com/kdeps/kdeps/v3/pkg/yamlutil"
 )
 
 // layout places a struct's flat YAML keys under named groups in the file:
@@ -302,6 +303,14 @@ var (
 			"settings": "deploy, session and repl", "tests": "evals", "memory": "session", "agent": "repl",
 		}
 		return l
+	}()
+	// validationKeys are the keys of validations:, and fieldRuleKeys of a rule.
+	fieldRuleKeys  = &keyTree{path: "validations.rules", keys: keyNames(yamlKeys(reflect.TypeFor[FieldRule]()))}
+	validationKeys = func() *keyTree {
+		tree := &keyTree{path: "validations", keys: keyNames(yamlKeys(reflect.TypeFor[ValidationsConfig]()))}
+		tree.keys["rules"] = fieldRuleKeys
+		tree.keys["fields"], tree.keys["properties"] = nil, nil
+		return tree
 	}()
 	// agentCallKeys are the keys an agent: step may hold.
 	agentCallKeys = newKeyTree("agent", reflect.TypeFor[AgentCallConfig]())
@@ -604,6 +613,9 @@ func checkResourceKeys(node *yaml.Node) []string {
 		if k.Value == "agent" {
 			warnings = agentCallKeys.check(node.Content[i+1], warnings)
 		}
+		if k.Value == "validations" {
+			warnings = checkValidationKeys(node.Content[i+1], warnings)
+		}
 		if resourceKnownKeys[k.Value] {
 			continue
 		}
@@ -616,6 +628,30 @@ func checkResourceKeys(node *yaml.Node) []string {
 		warnings = append(warnings, resourceKeyWarning(k)+keyIgnoredNote)
 	}
 	return warnings
+}
+
+// checkValidationKeys adds a warning for each unknown key of validations: and
+// of its rules, also of the rules by field name in fields: and properties:.
+func checkValidationKeys(node *yaml.Node, warnings []string) []string {
+	warnings = validationKeys.check(node, warnings)
+	for _, key := range []string{"fields", "properties"} {
+		rules := yamlutil.ChildValue(node, key)
+		if rules == nil || rules.Kind != yaml.MappingNode {
+			continue
+		}
+		for i := 1; i < len(rules.Content); i += 2 {
+			warnings = fieldRuleKeys.check(rules.Content[i], warnings)
+		}
+	}
+	return warnings
+}
+
+func keyNames(names map[string]bool) map[string]*keyTree {
+	keys := make(map[string]*keyTree, len(names))
+	for name := range names {
+		keys[name] = nil
+	}
+	return keys
 }
 
 // resourceKeyWarning names what a key k that a resource does not have became.

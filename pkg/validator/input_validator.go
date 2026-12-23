@@ -21,6 +21,7 @@ package validator
 
 import (
 	"fmt"
+	"slices"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
@@ -85,6 +86,7 @@ func (v *InputValidator) ValidateField(
 ) *domain.ValidationError {
 	kdeps_debug.Log("enter: ValidateField")
 	// Type validation
+	rule.Type = ruleType(rule)
 	if err := v.ValidateType(rule.Type, value); err != nil {
 		return &domain.ValidationError{
 			Field:   rule.Field,
@@ -94,10 +96,17 @@ func (v *InputValidator) ValidateField(
 		}
 	}
 
-	entry, ok := domain.LookupFieldType(rule.Type)
-	if !ok {
-		return nil
+	if err := v.validateConstraints(rule, value); err != nil {
+		return err
 	}
+	if len(rule.Enum) > 0 && !inEnum(rule.Enum, value) {
+		return fieldValidationError(rule, "enum", fmt.Sprintf("must be one of: %v", rule.Enum), value)
+	}
+	return nil
+}
+
+func (v *InputValidator) validateConstraints(rule domain.FieldRule, value interface{}) *domain.ValidationError {
+	entry, _ := domain.LookupFieldType(rule.Type)
 	switch entry.Constraints {
 	case domain.FieldConstraintsString:
 		return v.validateString(rule, value)
@@ -106,9 +115,39 @@ func (v *InputValidator) ValidateField(
 	case domain.FieldConstraintsArray:
 		return v.ValidateArray(rule, value)
 	case domain.FieldConstraintsNone:
-		return nil
 	}
 	return nil
+}
+
+// ruleType is the type of a rule, or for a rule without one the type that its
+// limits are for: minLength is for text, and min for a number.
+func ruleType(rule domain.FieldRule) domain.FieldType {
+	switch {
+	case rule.Type != "":
+		return rule.Type
+	case rule.MinLength != nil || rule.MaxLength != nil || rule.Pattern != nil:
+		return domain.FieldTypeString
+	case rule.Min != nil || rule.Max != nil:
+		return domain.FieldTypeNumber
+	case rule.MinItems != nil || rule.MaxItems != nil:
+		return domain.FieldTypeArray
+	}
+	return ""
+}
+
+// inEnum reports whether value, or each item of a list, is one of allowed.
+func inEnum(allowed []interface{}, value interface{}) bool {
+	if list, ok := value.([]interface{}); ok {
+		return !slices.ContainsFunc(list, func(item interface{}) bool { return !inEnum(allowed, item) })
+	}
+	return slices.ContainsFunc(allowed, func(want interface{}) bool {
+		a, isNumber := toFloat64(want)
+		b, isNumberToo := toFloat64(value)
+		if isNumber && isNumberToo {
+			return a == b
+		}
+		return fmt.Sprint(want) == fmt.Sprint(value)
+	})
 }
 
 // validateIntegerType checks that value is an integer type.

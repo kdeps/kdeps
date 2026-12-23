@@ -136,10 +136,10 @@ func (e *Engine) setupExecutionContext(
 	workflow *domain.Workflow,
 	reqCtx *RequestContext,
 ) {
-	ctx.Request = reqCtx
 	if reqCtx != nil && ctx.Session != nil {
 		reqCtx.SessionID = ctx.Session.SessionID
 	}
+	ctx.Request = readLists(workflow, reqCtx)
 	for _, resource := range workflow.Resources {
 		ctx.Resources[resource.ActionID] = resource
 	}

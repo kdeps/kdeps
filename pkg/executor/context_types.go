@@ -163,6 +163,7 @@ type RequestContext struct {
 	Path      string
 	Headers   map[string]string
 	Query     map[string]string
+	Values    map[string][]string // each value of the fields in the URL and in a form
 	Body      map[string]interface{}
 	RawBody   string       // the body as received; request.rawBody in expressions
 	Files     []FileUpload // Uploaded files

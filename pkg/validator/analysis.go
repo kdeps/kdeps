@@ -184,6 +184,8 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// Models, backends and output settings that no call can use.
 	wa.Issues = append(wa.Issues, detectModelMistakes(workflow)...)
 
+	wa.Issues = append(wa.Issues, detectValidationMistakes(workflow)...)
+
 	// 11. Routes that the target step does not answer.
 	wa.Issues = append(wa.Issues, detectUnansweredRoutes(workflow)...)
 

@@ -19,6 +19,7 @@
 package executor
 
 import (
+	"maps"
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -81,9 +82,10 @@ func (ctx *ExecutionContext) GetRequestData() map[string]interface{} {
 		return data
 	}
 
+	// In the order of get(): a header does not hide a field.
+	mergeFilteredStringMap(data, ctx.Request.Headers, ctx.allowedHeaders)
 	mergeFilteredInterfaceMap(data, ctx.Request.Body, ctx.allowedParams)
 	mergeFilteredStringMap(data, ctx.Request.Query, ctx.allowedParams)
-	mergeFilteredStringMap(data, ctx.Request.Headers, ctx.allowedHeaders)
 
 	return data
 }
@@ -99,11 +101,66 @@ func (ctx *ExecutionContext) requestDataFor(rules []domain.FieldRule) map[string
 	form := isFormRequest(ctx.Request.Headers)
 	for _, rule := range rules {
 		text, isText := data[rule.Field].(string)
-		if _, inURL := ctx.Request.Query[rule.Field]; isText && (inURL || form) {
+		_, inURL := ctx.Request.Query[rule.Field]
+		_, inBody := ctx.Request.Body[rule.Field]
+		switch {
+		case !isText || !inURL && (!form || !inBody):
+		case text == "":
+			// A form sends an input that the user left empty: no value.
+			delete(data, rule.Field)
+		default:
 			data[rule.Field] = validator.ReadText(rule.Type, text)
 		}
 	}
 	return data
+}
+
+// readLists makes a list of each field in the URL or in a form that a step has
+// a rule with type: array for: tags=a&tags=b, tags[]=a, and one tags=a. For
+// every other field, the first value counts. req is not changed.
+func readLists(workflow *domain.Workflow, req *RequestContext) *RequestContext {
+	if req == nil || len(req.Values) == 0 {
+		return req
+	}
+	lists := map[string]interface{}{}
+	for _, res := range workflow.Resources {
+		if res.Validations == nil {
+			continue
+		}
+		for _, rule := range res.Validations.Rules {
+			if list, ok := req.list(rule.Field); ok && rule.Type == domain.FieldTypeArray {
+				lists[rule.Field] = list
+			}
+		}
+	}
+	if len(lists) == 0 {
+		return req
+	}
+	out := *req
+	out.Query, out.Body = maps.Clone(req.Query), maps.Clone(req.Body)
+	if out.Body == nil {
+		out.Body = map[string]interface{}{}
+	}
+	for field, list := range lists {
+		delete(out.Query, field)
+		out.Body[field] = list
+	}
+	return &out
+}
+
+// list is the values of field in the URL or a form, without the empty ones.
+func (r *RequestContext) list(field string) ([]interface{}, bool) {
+	values, ok := r.Values[field]
+	if !ok {
+		values, ok = r.Values[field+"[]"]
+	}
+	list := make([]interface{}, 0, len(values))
+	for _, value := range values {
+		if value != "" {
+			list = append(list, value)
+		}
+	}
+	return list, ok
 }
 
 // isFormRequest reports whether the body of the request came as a form.
