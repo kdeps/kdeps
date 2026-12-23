@@ -246,7 +246,22 @@ func (sv *SchemaValidator) validateAgainstSchema(
 	failurePrefix string,
 	schemaType string,
 ) error {
-	result, err := schema.Validate(gojsonschema.NewGoLoader(data))
+	document, err := gojsonschema.NewGoLoader(data).LoadJSON()
+	if err != nil {
+		return fmt.Errorf("schema validation error: %w", err)
+	}
+	return sv.validateDocument(schema, document, failurePrefix, schemaType)
+}
+
+// validateDocument is validateAgainstSchema for data that is already decoded
+// from JSON, so that several checks can share one conversion.
+func (sv *SchemaValidator) validateDocument(
+	schema *gojsonschema.Schema,
+	document interface{},
+	failurePrefix string,
+	schemaType string,
+) error {
+	result, err := schema.Validate(gojsonschema.NewRawLoader(document))
 	if err != nil {
 		return fmt.Errorf("schema validation error: %w", err)
 	}
@@ -276,11 +291,16 @@ func withoutUmbrellaErrors(all []gojsonschema.ResultError) []gojsonschema.Result
 // the resources written in it against the resource schema, as resource files are.
 func (sv *SchemaValidator) ValidateWorkflow(data map[string]interface{}) error {
 	kdeps_debug.Log("enter: ValidateWorkflow")
-	if err := sv.validateAgainstSchema(
-		sv.workflowSchema, data, "workflow validation failed", "workflow"); err != nil {
+	document, err := gojsonschema.NewGoLoader(data).LoadJSON()
+	if err != nil {
+		return fmt.Errorf("schema validation error: %w", err)
+	}
+	if err = sv.validateDocument(
+		sv.workflowSchema, document, "workflow validation failed", "workflow"); err != nil {
 		return err
 	}
-	resources, _ := data["resources"].([]interface{})
+	workflow, _ := document.(map[string]interface{})
+	resources, _ := workflow["resources"].([]interface{})
 	var problems []error
 	for _, item := range resources {
 		resource, ok := item.(map[string]interface{})
@@ -288,7 +308,7 @@ func (sv *SchemaValidator) ValidateWorkflow(data map[string]interface{}) error {
 			continue
 		}
 		failure := fmt.Sprintf("resource %v validation failed", resource["actionId"])
-		if err := sv.validateAgainstSchema(sv.resourceSchema, resource, failure, "resource"); err != nil {
+		if err = sv.validateDocument(sv.resourceSchema, resource, failure, "resource"); err != nil {
 			problems = append(problems, err)
 		}
 	}
