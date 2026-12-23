@@ -56,6 +56,7 @@ type DockerfileData struct {
 	WebServerPort        int  // Port for the web server
 	HasAPIServer         bool // Whether API server mode is enabled
 	HasWebServer         bool // Whether web server mode is enabled
+	HTTPS                bool // Whether the servers have a certificate
 	Models               []string
 	DefaultModel         string
 	OfflineMode          bool              // Whether offline mode is enabled (download models during build)

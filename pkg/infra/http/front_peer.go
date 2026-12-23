@@ -19,6 +19,7 @@
 package http
 
 import (
+	"crypto/tls"
 	stdhttp "net/http"
 	"net/http/httputil"
 	"net/url"
@@ -35,6 +36,7 @@ const FrontTokenEnv = "KDEPS_SCALE_STOP_TOKEN"
 const (
 	headerFrontToken = "X-Kdeps-Front-Token" // #nosec G101 -- a header name, not a credential
 	headerFrontPeer  = "X-Kdeps-Front-Peer"
+	headerFrontTLS   = "X-Kdeps-Front-Tls" // set when the caller used HTTPS
 )
 
 // NewFrontProxy returns the proxy from the front to a worker at addr. It
@@ -55,7 +57,11 @@ func NewFrontProxy(addr, token string) *httputil.ReverseProxy {
 			}
 			pr.Out.Header.Del(headerFrontPeer)
 			pr.Out.Header.Del(headerFrontToken)
+			pr.Out.Header.Del(headerFrontTLS)
 			if token != "" {
+				if pr.In.TLS != nil {
+					pr.Out.Header.Set(headerFrontTLS, "1")
+				}
 				pr.Out.Header.Set(headerFrontPeer, pr.In.RemoteAddr)
 				pr.Out.Header.Set(headerFrontToken, token)
 			}
@@ -63,7 +69,7 @@ func NewFrontProxy(addr, token string) *httputil.ReverseProxy {
 	}
 }
 
-// restoreFrontPeer gives next the caller's own address when the request came
+// restoreFrontPeer gives next the caller's own address and HTTPS state when the request came
 // through the front.
 func restoreFrontPeer(next stdhttp.Handler) stdhttp.Handler {
 	token := os.Getenv(FrontTokenEnv)
@@ -71,7 +77,13 @@ func restoreFrontPeer(next stdhttp.Handler) stdhttp.Handler {
 		peer := r.Header.Get(headerFrontPeer)
 		if peer != "" && token != "" && constantTimeEqual(r.Header.Get(headerFrontToken), token) {
 			r.RemoteAddr = peer
+			if r.TLS == nil && r.Header.Get(headerFrontTLS) != "" {
+				// The front ended the TLS connection: cookies, HSTS and links
+				// must still see an HTTPS request.
+				r.TLS = &tls.ConnectionState{HandshakeComplete: true}
+			}
 		}
+		r.Header.Del(headerFrontTLS)
 		r.Header.Del(headerFrontPeer)
 		r.Header.Del(headerFrontToken)
 		next.ServeHTTP(w, r)

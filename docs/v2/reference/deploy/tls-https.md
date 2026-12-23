@@ -56,7 +56,19 @@ deploy:
         methods: [POST]
 ```
 
-Paths are top-level under `deploy` (not under `apiServer`). Same certs apply to `webServer` when enabled.
+Paths are top-level under `deploy` (not under `apiServer`). Same certs apply to `webServer` when enabled. A relative path is in the working directory, or in the folder of `workflow.yaml`.
+
+`certFile` and `keyFile` go together: `kdeps validate` refuses one without the other, and a pair that does not match. It warns about a file that is not on this computer, and about a certificate that expired. Restart kdeps after you replace the files.
+
+To try HTTPS on your own computer, make a certificate for `localhost`:
+
+```bash
+openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost \
+  -keyout server.key -out server.crt
+curl -k https://localhost:16395/api/v1/chat   # -k: accept your own certificate
+```
+
+The session cookie is `Secure` over HTTPS, so a browser never sends it over plain HTTP.
 
 ## Let's encrypt (custom domain)
 
@@ -120,7 +132,7 @@ deploy:
 
 When `letsEncrypt` is active (and no static PEM):
 
-- **HTTPS** on the configured API/web listen address (`ListenAndServeTLS` with autocert `GetCertificate`)
+- **HTTPS** on the configured API/web listen address
 - **HTTP on `httpChallengeAddr`** (default `:80`) serving `/.well-known/acme-challenge/...`. Other paths return a short plain-text hint (no open redirect)
 
 Certificates renew automatically when the process runs and the cache directory stays.
@@ -217,7 +229,8 @@ The appliance recipes themselves do not embed ACME today.
 | Rate limited by LE | Use `staging: true` while iterating; then production with clean cache |
 | Permission denied writing certs | `cacheDir` writable by the kdeps user |
 | Wrong certificate host | Hostname in request must match `domain` / `domains` whitelist |
-| Still HTTP | Confirm no static empty cert paths; look for log `starting HTTPS server` / `letsencrypt:` |
+| Still HTTP | `kdeps run` prints `https://` addresses when it has a certificate. If it prints `http://`, set both `certFile` and `keyFile`, or `letsEncrypt` |
+| `is not a host name` | Write `domain: api.example.com`, with no `https://`, port or path |
 
 ## See also
 

@@ -81,23 +81,13 @@ func (s *WebServer) Start(ctx context.Context) error {
 	s.httpServer = srv
 	s.mu.Unlock()
 
-	certFile, keyFile := workflowTLSCertificates(s.Workflow)
-	if hasTLSCertificates(certFile, keyFile) {
-		s.logBackgroundInfo(ctx, "starting web HTTPS server", "addr", addr, "cert", certFile)
-		return srv.ListenAndServeTLS(certFile, keyFile)
+	cert, cleanup, err := setupTLS(srv, s.Workflow, s.logger)
+	if err != nil {
+		return err
 	}
-	if le := workflowLetsEncrypt(s.Workflow); le != nil {
-		cleanup, err := applyLetsEncrypt(srv, le, s.logger)
-		if err != nil {
-			return err
-		}
-		defer cleanup()
-		hosts := le.Hosts()
-		domain := ""
-		if len(hosts) > 0 {
-			domain = hosts[0]
-		}
-		s.logBackgroundInfo(ctx, "starting web HTTPS server", "addr", addr, "cert", "letsencrypt:"+domain)
+	defer cleanup()
+	if cert != "" {
+		s.logBackgroundInfo(ctx, "starting web HTTPS server", "addr", addr, "cert", cert)
 		return srv.ListenAndServeTLS("", "")
 	}
 	return srv.ListenAndServe()

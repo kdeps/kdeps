@@ -123,6 +123,7 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		WebServerPort:        b.getWebServerPort(workflow),
 		HasAPIServer:         workflow.Settings.APIServer != nil,
 		HasWebServer:         workflow.Settings.WebServer != nil,
+		HTTPS:                workflow.Settings.ServesHTTPS(),
 		Models:               models,
 		DefaultModel:         defaultModel,
 		OfflineMode:          offlineMode,

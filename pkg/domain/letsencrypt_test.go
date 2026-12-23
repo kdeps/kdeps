@@ -19,6 +19,7 @@
 package domain_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -52,5 +53,33 @@ func TestLetsEncryptValidate(t *testing.T) {
 	}
 	if onlySANs.Domain != "a.example.com" {
 		t.Fatalf("domain=%s", onlySANs.Domain)
+	}
+}
+
+func TestCheckTLS(t *testing.T) {
+	le := func(host string) *domain.LetsEncryptConfig { return &domain.LetsEncryptConfig{Domain: host} }
+	for name, tt := range map[string]struct {
+		settings domain.WorkflowSettings
+		https    bool
+		wantErr  string
+	}{
+		"none":        {},
+		"pair":        {settings: domain.WorkflowSettings{CertFile: "c", KeyFile: "k"}, https: true},
+		"no key":      {settings: domain.WorkflowSettings{CertFile: "c"}, wantErr: "needs deploy.keyFile"},
+		"no cert":     {settings: domain.WorkflowSettings{KeyFile: "k"}, wantErr: "needs deploy.certFile"},
+		"host":        {settings: domain.WorkflowSettings{LetsEncrypt: le("api.example.com")}, https: true},
+		"no host":     {settings: domain.WorkflowSettings{LetsEncrypt: le("")}, https: true, wantErr: "required"},
+		"url":         {settings: domain.WorkflowSettings{LetsEncrypt: le("https://a.com/")}, https: true, wantErr: "host name"},
+		"single word": {settings: domain.WorkflowSettings{LetsEncrypt: le("localhost")}, https: true, wantErr: "host name"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := tt.settings.ServesHTTPS(); got != tt.https {
+				t.Errorf("ServesHTTPS() = %v, want %v", got, tt.https)
+			}
+			err := tt.settings.CheckTLS()
+			if (err != nil) != (tt.wantErr != "") || err != nil && !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("CheckTLS() = %v, want %q", err, tt.wantErr)
+			}
+		})
 	}
 }
