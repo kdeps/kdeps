@@ -1438,6 +1438,31 @@ func TestServer_CorsMiddleware_DefaultMethods(t *testing.T) {
 	assert.Contains(t, w.Header().Get("Access-Control-Allow-Methods"), "POST")
 }
 
+// TestServer_CorsMiddleware_MaxAgeAndExposed checks cors.maxAge (preflight
+// only) and cors.exposeHeaders, set and by default.
+func TestServer_CorsMiddleware_MaxAgeAndExposed(t *testing.T) {
+	serve := func(cors *domain.CORS, method string) stdhttp.Header {
+		server, err := httppkg.NewServer(&domain.Workflow{
+			Settings: domain.WorkflowSettings{APIServer: &domain.APIServerConfig{CORS: cors}},
+		}, nil, slog.Default())
+		require.NoError(t, err)
+		w := httptest.NewRecorder()
+		server.CorsMiddleware(func(stdhttp.ResponseWriter, *stdhttp.Request) {})(
+			w, httptest.NewRequest(method, "/api/test", nil))
+		return w.Header()
+	}
+	set := &domain.CORS{MaxAge: "24h", ExposeHeaders: []string{"X-One", "X-Two"}}
+	got := serve(set, stdhttp.MethodOptions)
+	assert.Equal(t, "86400", got.Get("Access-Control-Max-Age"))
+	assert.Equal(t, "X-One, X-Two", got.Get("Access-Control-Expose-Headers"))
+	assert.Empty(t, serve(set, stdhttp.MethodPost).Get("Access-Control-Max-Age"))
+
+	got = serve(nil, stdhttp.MethodOptions)
+	assert.Empty(t, got.Get("Access-Control-Max-Age"))
+	assert.Equal(t, "X-Request-Id, Retry-After, Idempotent-Replayed", got.Get("Access-Control-Expose-Headers"))
+	assert.Contains(t, got.Get("Access-Control-Allow-Headers"), "X-Api-Key")
+}
+
 // TestServer_CorsMiddleware_DefaultHeaders tests CorsMiddleware with default headers.
 func TestServer_CorsMiddleware_DefaultHeaders(t *testing.T) {
 	workflow := &domain.Workflow{

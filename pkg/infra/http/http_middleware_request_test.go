@@ -68,6 +68,16 @@ func TestSessionMiddleware(t *testing.T) {
 		handler(w, req)
 	})
 
+	t.Run("the X-Session-Id header wins over the cookie", func(t *testing.T) {
+		handler := http.SessionMiddleware()(func(_ stdhttp.ResponseWriter, r *stdhttp.Request) {
+			assert.Equal(t, "from-header", http.GetSessionID(r.Context()))
+		})
+		req := httptest.NewRequest(stdhttp.MethodGet, "/test", nil)
+		req.Header.Set("X-Session-Id", "from-header")
+		req.AddCookie(&stdhttp.Cookie{Name: http.SessionCookieName, Value: "from-cookie"})
+		handler(httptest.NewRecorder(), req)
+	})
+
 	t.Run("generates new session ID when no cookie present", func(t *testing.T) {
 		middleware := http.SessionMiddleware()
 		handler := middleware(func(_ stdhttp.ResponseWriter, r *stdhttp.Request) {
