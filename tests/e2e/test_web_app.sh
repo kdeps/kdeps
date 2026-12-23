@@ -88,6 +88,56 @@ else
     test_skipped "Web app - HTTPS (openssl not available)"
 fi
 
+# An app route: the request waits for the app, links and redirects hold under
+# the path of the route, and the app stops with kdeps.
+WA_PORT=$(wa_port)
+WA_APP_PORT=$(wa_port)
+mkdir -p "$WA_DIR/app/site"
+cat > "$WA_DIR/app/site/app.py" <<EOF
+import http.server, time
+time.sleep(1)
+class App(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(302 if self.path == "/old" else 200)
+        if self.path == "/old":
+            self.send_header("Location", "/new")
+        self.end_headers()
+        self.wfile.write(("app saw " + self.path + " under " + self.headers["X-Forwarded-Prefix"]).encode())
+http.server.HTTPServer(("127.0.0.1", $WA_APP_PORT), App).serve_forever()
+EOF
+cat > "$WA_DIR/app/workflow.yaml" <<EOF
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: web-app-proxy, version: "1.0.0", targetActionId: none}
+deploy:
+  webServer:
+    hostIp: "127.0.0.1"
+    portNum: $WA_PORT
+    routes:
+      - {path: /app, serverType: app, publicPath: ./site, appPort: $WA_APP_PORT, command: "python3 app.py; echo ended"}
+EOF
+if wa_start "$WA_DIR/app" "$WA_PORT"; then
+    wa_check "the first request waits for the app and gets the slash" "app saw / under /app" \
+        "$(curl -sL -m 60 "http://127.0.0.1:$WA_PORT/app")"
+    wa_check "a redirect of the app stays under its route" "app saw /new under /app" \
+        "$(curl -sL -m 20 "http://127.0.0.1:$WA_PORT/app/old")"
+else
+    fail_server_startup "Web app - app route startup" "$WA_DIR/app.log"
+fi
+wa_stop
+case "$(uname -s 2>/dev/null)" in
+    MINGW* | MSYS* | CYGWIN*) ;; # kill ends kdeps there without a chance to stop the app
+    *)
+        curl -s -m 5 "http://127.0.0.1:$WA_APP_PORT/" > /dev/null
+        wa_check "the app stops with kdeps" "7" "$?"
+        ;;
+esac
+wa_check "run --plan shows the pages" "/app: the app on port $WA_APP_PORT, started with: python3 app.py" \
+    "$("$KDEPS_BIN" run "$WA_DIR/app/workflow.yaml" --plan 2>&1)"
+sed "s/serverType: app, //" "$WA_DIR/app/workflow.yaml" > "$WA_DIR/app/w2" && mv "$WA_DIR/app/w2" "$WA_DIR/app/workflow.yaml"
+wa_check "validate refuses a route with no serverType" "serverType is missing" \
+    "$("$KDEPS_BIN" validate "$WA_DIR/app" 2>&1)"
+
 # --- end of the scenarios ---
 rm -rf "$WA_DIR"
 echo ""

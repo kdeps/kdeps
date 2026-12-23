@@ -44,3 +44,9 @@ func KillProcessGroup(cmd *exec.Cmd) error {
 	}
 	return nil
 }
+
+// TerminateProcessGroup stops cmd and all processes that it started: Windows
+// has no signal that asks them to.
+func TerminateProcessGroup(cmd *exec.Cmd) error {
+	return KillProcessGroup(cmd)
+}

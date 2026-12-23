@@ -42,7 +42,10 @@ func (s *WebServer) HandleWebSocketProxy(
 	targetWSURL := buildWebSocketTargetURL(targetURL, route, r)
 	logWebSocketProxyDial(s.logger, targetWSURL.String())
 
-	targetConn, resp, err := dialTargetWebSocketHook(targetWSURL, r.Header)
+	header := r.Header.Clone()
+	setForwardedHeaders(header, r, route.Path)
+	applyRouteHeaders(header, route.Headers)
+	targetConn, resp, err := dialTargetWebSocketHook(targetWSURL, header)
 	if err != nil {
 		s.logAndRespondWSConnectFailed(r.Context(), w, targetWSURL.String(), err)
 		return
@@ -61,7 +64,7 @@ func (s *WebServer) HandleWebSocketProxy(
 		}
 	}
 
-	clientConn, err := upgradeClientWebSocket(w, r, allowedOrigins)
+	clientConn, err := upgradeClientWebSocket(w, r, allowedOrigins, targetConn.Subprotocol())
 	if err != nil {
 		s.logBackgroundError(r.Context(), webSocketUpgradeFailedLogMessage, logKeyError, err)
 		return

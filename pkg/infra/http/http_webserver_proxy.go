@@ -23,7 +23,10 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"path"
 	"regexp"
+	"strings"
+	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -38,19 +41,109 @@ func newAppReverseProxy(
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(targetURL)
 			pr.Out.URL.Path = buildProxiedPath(route.Path, requestPath(r))
+			pr.Out.URL.RawPath = buildProxiedPath(route.Path, r.URL.EscapedPath())
 			copyQueryString(pr.Out.URL, r.URL)
 			setProxyHost(pr.Out.URL, targetURL)
-			forwardProxyRequestHeaders(pr.Out.Header, r.Header)
+			setForwardedHeaders(pr.Out.Header, r, route.Path)
 			applyRouteHeaders(pr.Out.Header, route.Headers)
 			logProxyRequest(s.logger, pr.Out.URL.String())
 		},
-		Transport: &stdhttp.Transport{
-			ResponseHeaderTimeout: appProxyResponseTimeout(),
+		ModifyResponse: func(resp *stdhttp.Response) error {
+			if location := resp.Header.Get("Location"); location != "" {
+				resp.Header.Set("Location", publicLocation(location, route.Path, targetURL.Port()))
+			}
+			return nil
 		},
+		Transport: s.proxy,
 		ErrorHandler: func(w stdhttp.ResponseWriter, req *stdhttp.Request, err error) {
 			s.logAndRespondProxyError(w, req, err)
 		},
 	}
+}
+
+// newAppTransport is the connection pool to the apps, one for all requests:
+// a pool for each request would leave an open connection behind.
+func newAppTransport() *stdhttp.Transport {
+	return &stdhttp.Transport{
+		MaxIdleConnsPerHost: appProxyIdleConns,
+		IdleConnTimeout:     DefaultHTTPIdleTimeout,
+		// An app that asks a model can take minutes to answer.
+		ResponseHeaderTimeout: appProxyAnswerTimeout,
+	}
+}
+
+const (
+	appProxyIdleConns     = 16
+	appProxyAnswerTimeout = 10 * time.Minute
+)
+
+// setForwardedHeaders tells an app the address that the browser used, which
+// the app needs to write links: kdeps removes the path of the route from the
+// request, and the app sees 127.0.0.1 as its host. What the caller sent in
+// these headers counts only when it is a trusted proxy.
+func setForwardedHeaders(out stdhttp.Header, r *stdhttp.Request, routePath string) {
+	forwardedFor, host, proto := peerIPFromRequest(r), r.Host, "http"
+	prefix := strings.TrimSuffix(routePath, "/")
+	if isSecureRequest(r) {
+		proto = "https"
+	}
+	if isTrustedPeer(forwardedFor, trustedProxiesFromContext(r.Context())) {
+		if before := forwardedForHeader(r); before != "" {
+			forwardedFor = before + ", " + forwardedFor
+		}
+		if h := r.Header.Get(headerForwardedHost); h != "" {
+			host = h
+		}
+		prefix = strings.TrimSuffix(r.Header.Get(headerForwardedPrefix), "/") + prefix
+	}
+	out.Del("Forwarded")
+	out.Set(headerForwardedFor, forwardedFor)
+	out.Set(headerForwardedHost, host)
+	out.Set(headerForwardedProto, proto)
+	out.Del(headerForwardedPrefix)
+	if prefix != "" {
+		out.Set(headerForwardedPrefix, prefix)
+	}
+}
+
+// publicLocation is the redirect of an app as the browser must see it: the app
+// does not know that it is under routePath, so /login means routePath/login.
+// An app that reads X-Forwarded-Prefix writes the full path, which stays.
+func publicLocation(location, routePath, appPort string) string {
+	u, err := url.Parse(location)
+	if err != nil {
+		return location
+	}
+	if u.Host != "" {
+		host := u.Hostname()
+		if u.Port() != appPort || host != localAppProxyHost && host != "localhost" {
+			return location
+		}
+		u.Scheme, u.Host = "", ""
+	}
+	prefix := strings.TrimSuffix(routePath, "/")
+	if strings.HasPrefix(u.Path, "/") && u.Path != prefix && !strings.HasPrefix(u.Path, prefix+"/") {
+		return prefix + u.String()
+	}
+	return u.String()
+}
+
+// redirectToFolder sends a browser from /app to /app/, and reports whether it
+// did. Without the slash, the page would look for its own files next to /app
+// and not in it. The address is relative, so it also holds behind a proxy that
+// adds a path of its own.
+func redirectToFolder(w stdhttp.ResponseWriter, r *stdhttp.Request, routePath string) bool {
+	if requestPath(r) != routePath || strings.HasSuffix(routePath, "/") ||
+		r.Method != stdhttp.MethodGet && r.Method != stdhttp.MethodHead || isWebSocketUpgradeRequest(r) {
+		return false
+	}
+	to := path.Base(routePath) + "/"
+	if r.URL.RawQuery != "" {
+		to += "?" + r.URL.RawQuery
+	}
+	w.Header().Set("Location", to)
+	w.WriteHeader(stdhttp.StatusTemporaryRedirect)
+	return true
 }
 
 func localAppProxyTarget(port int) (*url.URL, error) {

@@ -42,3 +42,8 @@ func KillProcessGroup(cmd *exec.Cmd) error {
 	}
 	return err
 }
+
+// TerminateProcessGroup asks cmd and all processes that it started to stop.
+func TerminateProcessGroup(cmd *exec.Cmd) error {
+	return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+}

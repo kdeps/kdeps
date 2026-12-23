@@ -25,6 +25,7 @@ import (
 	"runtime"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	executorexec "github.com/kdeps/kdeps/v3/pkg/executor/exec"
 )
 
 func appRouteWorkDir(s *WebServer, route *domain.WebRoute) string {
@@ -48,6 +49,8 @@ func newAppShellCommand(ctx context.Context, workDir, command string) *exec.Cmd 
 	cmd.Dir = workDir
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
+	executorexec.SetProcessGroup(cmd)
+	cmd.Cancel = func() error { return executorexec.KillProcessGroup(cmd) }
 	return cmd
 }
 

@@ -62,9 +62,10 @@ func (v *WorkflowValidator) Validate(workflow *domain.Workflow) error {
 		)
 	}
 
-	// 4. Validate target action exists (skip for WebServer mode or when no
-	//    original resources were defined)
-	if len(workflow.Resources) > 0 && workflow.Settings.WebServer == nil {
+	// 4. Validate target action exists (skip when only web pages are served or
+	//    when no original resources were defined)
+	pagesOnly := workflow.Settings.WebServer != nil && workflow.Settings.APIServer == nil
+	if len(workflow.Resources) > 0 && !pagesOnly {
 		if err := v.ValidateTargetAction(workflow); err != nil {
 			return err
 		}

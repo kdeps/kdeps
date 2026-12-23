@@ -47,6 +47,8 @@ const (
 	headerForwardedFor                 = "X-Forwarded-For"
 	headerRealIP                       = "X-Real-IP"
 	headerForwardedProto               = "X-Forwarded-Proto"
+	headerForwardedHost                = "X-Forwarded-Host"
+	headerForwardedPrefix              = "X-Forwarded-Prefix"
 	headerAPIKey                       = "X-Api-Key"
 	defaultHTMLCharsetMediaType        = "text/html; charset=utf-8"
 	strictTransportSecurityHeaderValue = "max-age=31536000; includeSubDomains"

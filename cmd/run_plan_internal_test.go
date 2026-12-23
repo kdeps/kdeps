@@ -332,3 +332,31 @@ func TestPlanModels_ExplicitBackend(t *testing.T) {
 		assert.Contains(t, out.String(), want)
 	}
 }
+
+func TestPlanWebRoutes(t *testing.T) {
+	var out bytes.Buffer
+	wf := &domain.Workflow{}
+	planWebRoutes(&out, wf)
+	assert.Empty(t, out.String())
+
+	wf.Settings.APIServer = &domain.APIServerConfig{PortNum: 9000}
+	wf.Settings.WebServer = &domain.WebServerConfig{PortNum: 9001, Routes: []domain.WebRoute{
+		{Path: "/", ServerType: "static", PublicPath: "./public"},
+		{Path: "/app", ServerType: "app", AppPort: 8501, Command: "python app.py"},
+		{Path: "/other", ServerType: "app", AppPort: 8502},
+	}}
+	planWebRoutes(&out, wf)
+	assert.Equal(t, `  Web pages (on port 9001):
+    /: files in ./public
+    /app: the app on port 8501, started with: python app.py
+    /other: the app on port 8502
+`, out.String())
+}
+
+func TestAppendUnsetEnv_WebRouteHeaders(t *testing.T) {
+	wf := &domain.Workflow{}
+	wf.Settings.WebServer = &domain.WebServerConfig{Routes: []domain.WebRoute{
+		{Headers: map[string]string{"Authorization": "Bearer {{ env('R20_UNSET') }}"}},
+	}}
+	assert.Equal(t, []string{"R20_UNSET"}, appendUnsetEnv(nil, wf))
+}

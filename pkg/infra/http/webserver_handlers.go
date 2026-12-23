@@ -53,9 +53,17 @@ func (s *WebServer) HandleAppRequest(
 		return
 	}
 
+	if redirectToFolder(w, r, route.Path) {
+		return
+	}
+
 	targetURL, err := localAppProxyTarget(appPort)
 	if err != nil {
 		s.logAndRespondInvalidProxyURL(r.Context(), w, appPort, err)
+		return
+	}
+	if err = s.waitForApp(r.Context(), route); err != nil {
+		s.logAndRespondAppNotUp(w, r, route, err)
 		return
 	}
 
