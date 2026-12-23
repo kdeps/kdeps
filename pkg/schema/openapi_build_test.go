@@ -567,3 +567,45 @@ func TestGenerateOpenAPI_OperationIDFallback(t *testing.T) {
 	require.NotNil(t, op)
 	assert.Equal(t, "get_ping", op.OperationID)
 }
+
+func TestGenerateOpenAPI_SecurityFieldsAndAllRouteChecks(t *testing.T) {
+	wf := &domain.Workflow{
+		Settings: domain.WorkflowSettings{APIServer: &domain.APIServerConfig{Routes: []domain.Route{
+			{Path: "/ask", Methods: []string{"GET", "POST"}},
+			{Path: "/open/:id", Methods: []string{"GET"}, Public: true},
+		}}},
+		Resources: []*domain.Resource{
+			{ActionID: "ask", Validations: &domain.ValidationsConfig{
+				Routes: []string{"/ask"}, Required: []string{"q"},
+			}},
+			{ActionID: "other", Validations: &domain.ValidationsConfig{Required: []string{"id", "lang"}}},
+			{ActionID: "onlyPut", Validations: &domain.ValidationsConfig{
+				Methods: []string{"PUT"}, Required: []string{"never"},
+			}},
+		},
+	}
+	spec := schema.GenerateOpenAPI(wf)
+	assert.Equal(t, "bearer", spec.Components.SecuritySchemes["bearer"].Scheme)
+	assert.Equal(t, "X-Api-Key", spec.Components.SecuritySchemes["apiKey"].Name)
+
+	post := spec.Paths["/ask"]["post"]
+	assert.Len(t, post.Security, 2)
+	body := post.RequestBody.Content["application/json"].Schema
+	assert.Equal(t, []string{"id", "lang", "q"}, body.Required)
+	assert.Len(t, body.Properties, 3)
+	for _, code := range []string{"200", "400", "401", "429", "500"} {
+		assert.Contains(t, post.Responses, code)
+	}
+
+	open := spec.Paths["/open/{id}"]["get"]
+	assert.Equal(t, "get_open_id", open.OperationID)
+	assert.Contains(t, open.Security, map[string][]string{}, "a public route needs no token")
+	var params []string
+	for _, p := range open.Parameters {
+		params = append(params, p.In+" "+p.Name)
+	}
+	assert.Equal(t, []string{"path id", "query lang"}, params)
+
+	ids := []string{spec.Paths["/ask"]["get"].OperationID, post.OperationID}
+	assert.Equal(t, []string{"ask", "post_ask"}, ids, "the same ids each time")
+}

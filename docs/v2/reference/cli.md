@@ -61,6 +61,7 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps bundle build` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-build) | Build Docker image |
 | `kdeps export iso` | [Packaging commands](/reference/deploy/cli#kdeps-export-iso) | Export bootable image |
 | `kdeps export k8s` | [Packaging commands](/reference/deploy/cli#kdeps-export-k8s) | Generate Kubernetes manifests |
+| `kdeps export openapi` | [Packaging commands](/reference/deploy/cli#kdeps-export-openapi) | Write an OpenAPI file for the API routes |
 | `kdeps llm` | [LLM commands](/reference/llm-server/cli) | LLM server appliances |
 
 ## Command workflow

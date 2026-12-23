@@ -43,17 +43,19 @@ func (s *Server) writeManagementWorkflowSpec(
 	writeOKJSON(w, generate(s.lockedWorkflow()))
 }
 
-func generateWorkflowOpenAPI(workflow *domain.Workflow) any {
-	return schema.GenerateOpenAPI(workflow)
-}
-
 func generateWorkflowJSONSchema(workflow *domain.Workflow) any {
 	return schema.GenerateJSONSchema(workflow)
 }
 
-func (s *Server) HandleManagementOpenAPI(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+func (s *Server) HandleManagementOpenAPI(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	debugEnter("HandleManagementOpenAPI")
-	s.writeManagementWorkflowSpec(w, generateWorkflowOpenAPI)
+	s.writeManagementWorkflowSpec(w, func(workflow *domain.Workflow) any {
+		spec := schema.GenerateOpenAPI(workflow)
+		if workflow != nil {
+			spec.Servers = []schema.OpenAPIServer{{URL: baseURL(r, workflow.Settings)}}
+		}
+		return spec
+	})
 }
 
 func (s *Server) HandleManagementSchema(w stdhttp.ResponseWriter, _ *stdhttp.Request) {

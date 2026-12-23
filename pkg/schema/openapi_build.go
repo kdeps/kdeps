@@ -19,6 +19,8 @@
 package schema
 
 import (
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -61,7 +63,12 @@ func GenerateOpenAPI(workflow *domain.Workflow) *OpenAPISpec {
 	allPaths := collectAllPaths(workflow, resourcesByRoute)
 	usedOpIDs := map[string]struct{}{}
 
-	for path := range allPaths {
+	if workflow.Settings.APIServer != nil {
+		spec.Components = &OpenAPIComponents{SecuritySchemes: securitySchemes()}
+	}
+
+	// Sorted: the same workflow gives the same operation ids each time.
+	for _, path := range sortedStringSet(allPaths) {
 		spec.Paths[toOpenAPIPath(path)] = buildPathItem(
 			path, workflow, resourcesByRoute, usedOpIDs,
 		)
@@ -73,7 +80,7 @@ func GenerateOpenAPI(workflow *domain.Workflow) *OpenAPISpec {
 func indexResourcesByRoute(workflow *domain.Workflow) map[routeKey][]*domain.Resource {
 	resourcesByRoute := make(map[routeKey][]*domain.Resource)
 	for _, res := range workflow.Resources {
-		if res.Validations == nil {
+		if res == nil || res.Validations == nil {
 			continue
 		}
 		v := res.Validations
@@ -89,6 +96,24 @@ func indexResourcesByRoute(workflow *domain.Workflow) map[routeKey][]*domain.Res
 		}
 	}
 	return resourcesByRoute
+}
+
+// resourcesForAllRoutes returns the resources whose validations name no
+// route, so they apply to each one, and that take method.
+func resourcesForAllRoutes(workflow *domain.Workflow, method string) []*domain.Resource {
+	var out []*domain.Resource
+	for _, res := range workflow.Resources {
+		if res == nil || res.Validations == nil || len(res.Validations.Routes) > 0 {
+			continue
+		}
+		methods := res.Validations.Methods
+		if len(methods) == 0 || slices.ContainsFunc(methods, func(m string) bool {
+			return strings.EqualFold(m, method)
+		}) {
+			out = append(out, res)
+		}
+	}
+	return out
 }
 
 func collectAllPaths(
@@ -119,9 +144,16 @@ func buildPathItem(
 
 	for _, method := range methods {
 		k := routeKey{path: path, method: strings.ToLower(method)}
-		op := buildOperation(method, path, resourcesByRoute[k], implicitPathParams, usedOpIDs)
+		op := buildOperation(method, path, resourcesByRoute[k],
+			resourcesForAllRoutes(workflow, method), implicitPathParams, usedOpIDs)
 		op.Responses["200"] = successResponse()
-		op.Responses["400"] = errorResponse()
+		op.Responses["400"] = errorResponse("Validation or request error")
+		if api := workflow.Settings.APIServer; api != nil {
+			op.Responses["401"] = errorResponse("The API token is missing or wrong")
+			op.Responses["429"] = errorResponse("Too many requests; Retry-After has the seconds to wait")
+			op.Responses["500"] = errorResponse("The workflow failed")
+			op.Security = routeSecurity(api, path)
+		}
 		item[strings.ToLower(method)] = op
 	}
 
@@ -239,11 +271,48 @@ func collectOperationValidations(
 	return result
 }
 
+// fields are the schemas of the fields with a rule and of the required ones.
+// A required field with no rule takes any value.
+func (ov operationValidations) fields() map[string]*OpenAPISchema {
+	fields := maps.Clone(ov.fieldSchemas)
+	for name := range ov.requiredFields {
+		if _, ok := fields[name]; !ok {
+			fields[name] = &OpenAPISchema{}
+		}
+	}
+	return fields
+}
+
+// queryFields are the fields as query parameters, for a method with no body.
+// Path and query parameters that params already has stay out.
+func (ov operationValidations) queryFields(params []*OpenAPIParameter) []*OpenAPIParameter {
+	seen := map[string]bool{}
+	for _, p := range params {
+		if p.In != "header" {
+			seen[p.Name] = true
+		}
+	}
+	fields := ov.fields()
+	var out []*OpenAPIParameter
+	for _, name := range slices.Sorted(maps.Keys(fields)) {
+		if seen[name] {
+			continue
+		}
+		_, required := ov.requiredFields[name]
+		out = append(out, &OpenAPIParameter{Name: name, In: "query", Required: required, Schema: fields[name]})
+	}
+	return out
+}
+
+func hasRequestBody(upperMethod string) bool {
+	return upperMethod == "POST" || upperMethod == "PUT" || upperMethod == "PATCH"
+}
+
 // buildRequestBody constructs the OpenAPIRequestBody for POST/PUT/PATCH methods.
 // Returns nil for other methods or when there are no fields or required fields.
 func buildRequestBody(upperMethod string, ov operationValidations) *OpenAPIRequestBody {
 	kdeps_debug.Log("enter: buildRequestBody")
-	if upperMethod != "POST" && upperMethod != "PUT" && upperMethod != "PATCH" {
+	if !hasRequestBody(upperMethod) {
 		return nil
 	}
 	if len(ov.fieldSchemas) == 0 && len(ov.requiredFields) == 0 {
@@ -252,7 +321,7 @@ func buildRequestBody(upperMethod string, ov operationValidations) *OpenAPIReque
 
 	bodySchema := &OpenAPISchema{
 		Type:       schemaTypeObject,
-		Properties: ov.fieldSchemas,
+		Properties: ov.fields(),
 	}
 	if len(ov.requiredFields) > 0 {
 		bodySchema.Required = sortedStringSet(ov.requiredFields)
