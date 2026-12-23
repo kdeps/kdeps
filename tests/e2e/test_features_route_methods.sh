@@ -184,3 +184,53 @@ rm -f "$SERVER_LOG"
 rm -rf "$TEST_DIR"
 
 echo ""
+
+# The target step leaves out a method that the route allows.
+GAP_DIR=$(mktemp -d)
+cat > "$GAP_DIR/workflow.yaml" <<'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: route-gap-test
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  apiServer:
+    portNum: 3131
+    routes:
+      - path: /api/v1/gap
+        methods: [GET, POST]
+resources:
+  - actionId: answer
+    name: Answer
+    validations:
+      methods: [GET]
+    apiResponse:
+      success: true
+      response: ok
+EOF
+
+OUT=$("$KDEPS_BIN" validate "$GAP_DIR/workflow.yaml" 2>&1)
+if grep -q "route POST /api/v1/gap has no answer" <<<"$OUT"; then
+    test_passed "Route Methods - validate warns about a method the target step leaves out"
+else
+    test_failed "Route Methods - validate warns about a method the target step leaves out" "$OUT"
+fi
+
+GAP_LOG=$(mktemp)
+timeout 30 "$KDEPS_BIN" run "$GAP_DIR/workflow.yaml" > "$GAP_LOG" 2>&1 &
+SERVER_PID=$!
+if wait_for_kdeps_port 3131 20; then
+    GET_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3131/api/v1/gap)
+    POST_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:3131/api/v1/gap)
+    if [ "$GET_STATUS/$POST_STATUS" = "200/405" ]; then
+        test_passed "Route Methods - a method the target step leaves out is a 405"
+    else
+        test_failed "Route Methods - a method the target step leaves out is a 405" "GET $GET_STATUS, POST $POST_STATUS"
+    fi
+else
+    fail_server_startup "Route Methods - server with a method gap" "$GAP_LOG"
+fi
+kill $SERVER_PID 2>/dev/null || true
+wait $SERVER_PID 2>/dev/null || true
+rm -rf "$GAP_DIR" "$GAP_LOG"
