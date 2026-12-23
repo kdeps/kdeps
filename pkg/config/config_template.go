@@ -66,15 +66,14 @@ const configOptionsReferenceBodyPrefix = `# Base URL override for the selected b
 # For file backend (default): leave empty — kdeps auto-serves llamafiles.
 # base_url: http://localhost:11434
 
-# ── Model allowlist (plain model names) ───────────────────────────────────
-# When strategy is absent, models act as a plain allowlist — only listed
-# models are permitted in workflow resources. Unlisted models are overridden
-# with a warning at runtime.
+# ── Models (plain names, or entries with a backend) ───────────────────────
+# Without a strategy, a chat that names a listed model uses the backend and
+# base_url of its entry. A chat that names no model uses the default entry.
 # models:
 #   - llama3.2:1b
 #   - llama3.2:3b
-#   - gpt-4o
-#   - claude-sonnet-4-6
+#   - gpt-6.2-sol
+#   - claude-sonnet-5-5
 
 `
 
@@ -245,12 +244,12 @@ func buildRoutingExamplesSection() string {
 # --- token_threshold: route by prompt token count ---
 # strategy: token_threshold
 # models:
-#   - model: gpt-4o-mini
+#   - model: gpt-6-luna
 `)
 	commentedBackend(&b, commentIndentRoutingBackend, primary.name)
 	b.WriteString(`#     max_tokens: 500
 #     default: true
-#   - model: gpt-4o
+#   - model: gpt-6.2-sol
 `)
 	commentedBackend(&b, commentIndentRoutingBackend, primary.name)
 	b.WriteString(`#     min_tokens: 501
@@ -258,11 +257,11 @@ func buildRoutingExamplesSection() string {
 # --- fallback: try each route in priority order on error ---
 # strategy: fallback
 # models:
-#   - model: claude-opus-4-7
+#   - model: claude-opus-5-6
 `)
 	commentedBackend(&b, commentIndentRoutingBackend, secondary.name)
 	b.WriteString(`#     priority: 1
-#   - model: gpt-4o
+#   - model: gpt-6.2-sol
 `)
 	commentedBackend(&b, commentIndentRoutingBackend, primary.name)
 	b.WriteString(`#     priority: 2
@@ -275,28 +274,28 @@ func buildRoutingExamplesSection() string {
 # --- cost_optimized: pick cheapest model within token range ---
 # strategy: cost_optimized
 # models:
-#   - model: gpt-4o-mini
+#   - model: gpt-6-luna
 `)
 	commentedBackend(&b, commentIndentRoutingBackend, primary.name)
-	b.WriteString(`#     cost_per_input_token: 0.00015
-#     cost_per_output_token: 0.0006
-#   - model: gpt-4o
+	b.WriteString(`#     cost_per_input_token: 0.0001
+#     cost_per_output_token: 0.0005
+#   - model: claude-sonnet-5-5
 `)
-	commentedBackend(&b, commentIndentRoutingBackend, primary.name)
-	b.WriteString(`#     cost_per_input_token: 0.0025
+	commentedBackend(&b, commentIndentRoutingBackend, secondary.name)
+	b.WriteString(`#     cost_per_input_token: 0.002
 #     cost_per_output_token: 0.01
 #     default: true
 #
 # --- round_robin: rotate through models evenly ---
 # strategy: round_robin
 # models:
-#   - model: gpt-4o-mini
+#   - model: gpt-6-luna
 `)
 	commentedBackend(&b, commentIndentRoutingBackend, primary.name)
-	b.WriteString(`#   - model: gpt-4o
+	b.WriteString(`#   - model: gpt-6.2-sol
 `)
 	commentedBackend(&b, commentIndentRoutingBackend, primary.name)
-	b.WriteString(`#   - model: claude-sonnet-4-6
+	b.WriteString(`#   - model: claude-sonnet-5-5
 `)
 	commentedBackend(&b, commentIndentRoutingBackend, secondary.name)
 	b.WriteString(`#   - model: llama3.2
@@ -321,7 +320,7 @@ func buildAgentsExampleSection() string {
 	commentedBackend(&b, commentIndentAgentBackend, primary.name)
 	commentedProviderKey(&b, commentIndentAgentBackend, primary.yamlKey, "sk-agent-specific")
 	b.WriteString(`#       models:
-#         - gpt-4o
+#         - gpt-6.2-sol
 #     defaults:
 #       timezone: America/New_York
 #     resource_defaults:
@@ -339,11 +338,11 @@ func buildAgentsExampleSection() string {
 	commentedProviderKey(&b, commentIndentAgentBackend, secondary.yamlKey, "sk-ant-agent")
 	b.WriteString(`#       strategy: fallback
 #       models:
-#         - model: claude-opus-4-7
+#         - model: claude-opus-5-6
 `)
 	commentedBackend(&b, commentIndentNestedBackend, secondary.name)
 	b.WriteString(`#           priority: 1
-#         - model: claude-sonnet-4-6
+#         - model: claude-sonnet-5-5
 `)
 	commentedBackend(&b, commentIndentNestedBackend, secondary.name)
 	b.WriteString("#           priority: 2\n")

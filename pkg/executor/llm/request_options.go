@@ -90,7 +90,7 @@ func takesExtraSampling(backend string) bool {
 func extraBodyFields(cfg *domain.ChatConfig, backend string) map[string]any {
 	ownServer := cfg.BaseURL != "" && cfg.BaseURL != openAIBaseURL
 	fields := map[string]any{}
-	if cfg.TopP != nil && (backend != backendOpenAI || ownServer || !llms.IsReasoningModel(cfg.Model)) {
+	if cfg.TopP != nil && (backend != backendOpenAI || ownServer || !isOpenAIReasoningModel(cfg.Model)) {
 		fields["top_p"] = *cfg.TopP
 	}
 	if n := candidates(cfg); n > 1 {
@@ -126,10 +126,10 @@ func candidates(cfg *domain.ChatConfig) int {
 	return 0
 }
 
-// bodyFieldsTransport adds fields to the JSON body of each request.
-type bodyFieldsTransport struct {
-	base   http.RoundTripper
-	fields map[string]any
+// bodyEditTransport changes the JSON body of each request.
+type bodyEditTransport struct {
+	base http.RoundTripper
+	edit func(payload map[string]json.RawMessage)
 }
 
 // withBodyFields returns base (http.DefaultTransport when nil) wrapped so that
@@ -138,13 +138,23 @@ func withBodyFields(base http.RoundTripper, fields map[string]any) http.RoundTri
 	if len(fields) == 0 {
 		return base
 	}
+	return withBodyEdit(base, func(payload map[string]json.RawMessage) {
+		for name, value := range fields {
+			if raw, err := json.Marshal(value); err == nil {
+				payload[name] = raw
+			}
+		}
+	})
+}
+
+func withBodyEdit(base http.RoundTripper, edit func(map[string]json.RawMessage)) http.RoundTripper {
 	if base == nil {
 		base = http.DefaultTransport
 	}
-	return &bodyFieldsTransport{base: base, fields: fields}
+	return &bodyEditTransport{base: base, edit: edit}
 }
 
-func (t *bodyFieldsTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+func (t *bodyEditTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if req.Body == nil {
 		return t.base.RoundTrip(req)
 	}
@@ -155,13 +165,9 @@ func (t *bodyFieldsTransport) RoundTrip(req *http.Request) (*http.Response, erro
 	}
 	var payload map[string]json.RawMessage
 	if json.Unmarshal(body, &payload) == nil && payload != nil {
-		for name, value := range t.fields {
-			if raw, marshalErr := json.Marshal(value); marshalErr == nil {
-				payload[name] = raw
-			}
-		}
-		if merged, marshalErr := json.Marshal(payload); marshalErr == nil {
-			body = merged
+		t.edit(payload)
+		if edited, marshalErr := json.Marshal(payload); marshalErr == nil {
+			body = edited
 		}
 	}
 	send := req.Clone(req.Context())

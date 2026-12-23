@@ -26,16 +26,16 @@ func TestCloudLLMProviders_DefaultModel(t *testing.T) {
 
 	// Populated for providers pkg/agent's KnownCloudModels also represents.
 	populated := map[string]string{
-		"openai":     "gpt-4o",
+		"openai":     "gpt-6-luna",
 		"anthropic":  "claude-sonnet-5-5",
-		"google":     "gemini-2.5-flash",
-		"xai":        "grok-3",
-		"deepseek":   "deepseek-v4-flash",
-		"groq":       "llama-3.3-70b-versatile",
+		"google":     "gemini-3.8-flash",
+		"xai":        "grok-4.7",
+		"deepseek":   "deepseek-flash",
+		"groq":       "openai/gpt-oss-120b",
 		"mistral":    "mistral-large-latest",
-		"cohere":     "command-r-plus",
-		"together":   "meta-llama/Llama-3-70b-chat-hf",
-		"perplexity": "llama-3.1-sonar-large-128k-online",
+		"cohere":     "command-a-plus-05-2026",
+		"together":   "deepseek-ai/DeepSeek-V4.1-Flash",
+		"perplexity": "sonar",
 	}
 	for name, want := range populated {
 		p, ok := byName[name]

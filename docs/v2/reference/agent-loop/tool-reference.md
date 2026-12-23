@@ -243,7 +243,7 @@ The model name changes with the location where the model runs:
 | Model | Trailer |
 |-------|---------|
 | Cloud provider | `kdeps (deepseek/deepseek-reasoner) <noreply@kdeps.com>` |
-| Cloud provider | `kdeps (openai/gpt-4o-mini) <noreply@kdeps.com>` |
+| Cloud provider | `kdeps (openai/gpt-6-luna) <noreply@kdeps.com>` |
 | Ollama | `kdeps (ollama/llama3.2) <noreply@kdeps.com>` |
 | llamafile | `kdeps (hfuser/gemma4-2-9b llamafile) <noreply@kdeps.com>` |
 | GGUF | `kdeps (hfuser/gemma4-2-9b gguf) <noreply@kdeps.com>` |

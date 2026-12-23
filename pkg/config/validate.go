@@ -99,7 +99,7 @@ var (
 		},
 		{
 			name: "google", yamlKey: "google_api_key", envVar: "GOOGLE_API_KEY",
-			defaultModel: "gemini-2.5-flash", order: 30,
+			defaultModel: "gemini-3.8-flash", order: 30,
 		},
 		{name: "bedrock", yamlKey: "bedrock_api_key", envVar: "BEDROCK_API_KEY", order: 160},
 		{name: "watsonx", yamlKey: "watsonx_api_key", envVar: "WATSONX_API_KEY", order: 170},

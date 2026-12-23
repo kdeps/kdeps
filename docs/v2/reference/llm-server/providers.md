@@ -20,6 +20,12 @@ model alias tables, and the Docker `installOllama` flag live on one page - see
 
 Any API that implements the OpenAI chat completions API works with kdeps.
 
+The tables show the models that kdeps knows, as of December 2026. Providers add and
+remove models often. You can use each model that your provider has: put its name in
+`name:` below `model:`. If a call fails with "model not found", see the model list of
+the provider. The default is the model that `auto-router` uses when no local model is
+installed.
+
 ## OpenAI
 
 ```yaml
@@ -31,12 +37,16 @@ llm:
 
 | Model | Description |
 |-------|-------------|
-| `gpt-4o` | Latest GPT-4 Omni |
-| `gpt-4o-mini` | Smaller, faster GPT-4 |
-| `gpt-4-turbo` | GPT-4 Turbo |
-| `gpt-3.5-turbo` | Fast, cost-effective |
+| `gpt-6.3-astra` | Most capable |
+| `gpt-6.2-sol` | Balanced capability and cost |
+| `gpt-6-luna` | Fast, lowest cost. The default |
 
 Azure and older-compat servers: see [LLM Backends - legacy token param](/reference/resources/llm-backends#openai-legacy-token-param).
+
+The GPT-5 and GPT-6 models think before they answer. They have these rules:
+
+- They do not accept `temperature` and `topP`. kdeps leaves them out and writes a warning in the log.
+- `gpt-6-luna`, `gpt-6-sol` and `gpt-5.6` call tools only without thinking. When a chat has tools and no `thinking:`, kdeps turns thinking off for the call.
 
 ## Anthropic (claude)
 
@@ -49,13 +59,16 @@ llm:
 
 | Model | Description |
 |-------|-------------|
-| `claude-opus-5-5` | Most capable |
-| `claude-sonnet-5-5` | Balanced speed and capability |
-| `claude-haiku-4-5-20251001` | Fastest, lowest cost |
-| `claude-sonnet-5-5` | The auto-router's Anthropic fallback |
+| `claude-opus-5-6` | Most capable for general work |
+| `claude-sonnet-5-5` | Balanced speed and capability. The default |
+| `claude-haiku-5-5` | Fastest, lowest cost |
 
 Prompt caching, extended 128K output, and custom beta headers: see
 [LLM Backends - Anthropic](/reference/resources/llm-backends#anthropic-prompt-caching-and-extended-output).
+
+Claude Opus 4.7 and later, and the Claude 5 Opus, Sonnet and Fable models, do not
+accept `temperature`, `topP` and `topK`. kdeps leaves them out and writes a warning in
+the log. Without `maxTokens`, an answer can have 16,000 tokens, thinking included.
 
 ## Google (gemini / vertex AI)
 
@@ -68,9 +81,8 @@ llm:
 
 | Model | Description |
 |-------|-------------|
-| `gemini-1.5-pro` | Latest Gemini Pro |
-| `gemini-1.5-flash` | Fast inference |
-| `gemini-pro` | Standard Gemini |
+| `gemini-3.8-flash` | Fast, reads images. The default |
+| `gemini-3.5-flash-lite` | Small, lowest cost |
 
 **Vertex AI:** Set `googleCloudProject` and `googleCloudLocation` on the `chat:` resource to route to Vertex AI instead of AI Studio. See [LLM Backends - Vertex AI](/reference/resources/llm-backends#vertex-ai-google-cloud).
 
@@ -87,11 +99,9 @@ llm:
 
 | Model | Description |
 |-------|-------------|
-| `mistral-large-latest` | Most capable |
-| `mistral-medium-latest` | Balanced |
-| `mistral-small-latest` | Fast, efficient |
-| `open-mistral-7b` | Open-source 7B |
-| `open-mixtral-8x7b` | MoE model |
+| `mistral-large-latest` | Most capable. The default |
+| `mistral-5-flash` | Fast |
+| `mistral-small-latest` | Small, lowest cost |
 
 ## Groq
 
@@ -106,10 +116,8 @@ llm:
 
 | Model | Description |
 |-------|-------------|
-| `llama-3.1-70b-versatile` | Llama 3.1 70B |
-| `llama-3.1-8b-instant` | Llama 3.1 8B (fastest) |
-| `mixtral-8x7b-32768` | Mixtral with 32K context |
-| `gemma2-9b-it` | Google Gemma 2 9B |
+| `openai/gpt-oss-120b` | Most capable open model. The default |
+| `openai/gpt-oss-20b` | Fastest |
 
 ## Together AI
 
@@ -122,10 +130,8 @@ llm:
 
 | Model | Description |
 |-------|-------------|
-| `meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo` | Llama 3.1 70B |
-| `meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo` | Llama 3.1 8B |
-| `mistralai/Mixtral-8x7B-Instruct-v0.1` | Mixtral 8x7B |
-| `Qwen/Qwen2-72B-Instruct` | Qwen2 72B |
+| `deepseek-ai/DeepSeek-V4.1-Flash` | Fast, long context. The default |
+| `Qwen/Qwen3.5-9B` | Small, lowest cost |
 
 ## Perplexity
 
@@ -140,9 +146,11 @@ llm:
 
 | Model | Description |
 |-------|-------------|
-| `llama-3.1-sonar-large-128k-online` | Large with web search |
-| `llama-3.1-sonar-small-128k-online` | Small with web search |
-| `llama-3.1-sonar-large-128k-chat` | Large chat only |
+| `sonar` | Fast, with web search. The default |
+| `sonar-pro` | Deeper web search |
+
+Perplexity ended the support of this API on September 27, 2026. The Sonar models still
+answer, but Perplexity can stop them at any time.
 
 ## Cohere
 
@@ -155,10 +163,9 @@ llm:
 
 | Model | Description |
 |-------|-------------|
-| `command-r-plus` | Most capable |
-| `command-r` | Fast and capable |
-| `command` | Standard |
-| `command-light` | Fast, efficient |
+| `command-a-plus-05-2026` | Most capable. The default |
+| `command-a-03-2025` | Long context |
+| `command-r7b-12-2024` | Fast and small |
 
 ## DeepSeek
 
@@ -171,9 +178,8 @@ llm:
 
 | Model | Description |
 |-------|-------------|
+| `deepseek-flash` | Fast. The default |
 | `deepseek-v4-pro` | Flagship |
-| `deepseek-v4-flash` | Fast |
-| `deepseek-coder` | Code generation |
 
 ## xAI (grok)
 
@@ -186,9 +192,8 @@ llm:
 
 | Model | Description |
 |-------|-------------|
-| `grok-2` | Grok 2 |
-| `grok-beta` | Grok beta |
-| `grok-vision-beta` | Grok with vision |
+| `grok-4.7` | Most capable. The default |
+| `grok-4.6` | Previous generation |
 
 ## OpenRouter
 

@@ -40,7 +40,7 @@ resources:
             sys.exit(0)
 
         payload = json.dumps({
-            "model": "gpt-4o-mini",
+            "model": "gpt-6-luna",
             "messages": [
                 {"role": "system", "content": f"Translate the following text to {lang}. Return only the translation."},
                 {"role": "user",   "content": text}

@@ -154,7 +154,7 @@ The configured LLM model is not available on the backend.
 Fix:
 - For the default file backend: check the alias with `kdeps llamafile list` (e.g. `llama3.2:1b`), or pass a URL/path to a `.llamafile`
 - For Ollama: run `ollama pull llama3.2` to download the model
-- For OpenAI: check the model name (e.g., `gpt-4o`, not `gpt-4`)
+- For OpenAI: check the model name (e.g., `gpt-6.2-sol`, not `gpt-4`)
 - Verify the `--model` flag or `KDEPS_AGENT_MODEL` env var
 
 ### llamafile will not start (exec format / run-detectors errors)
