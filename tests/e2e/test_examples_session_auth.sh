@@ -57,16 +57,17 @@ if command -v curl &> /dev/null; then
         -d '{"username":"test","password":"test"}' \
         "http://127.0.0.1:$PORT/api/v1/login" 2>/dev/null || echo -e "\n000")
     STATUS=$(echo "$RESP" | tail -n 1)
-    if [ "$STATUS" = "200" ] || [ "$STATUS" = "401" ] || [ "$STATUS" = "500" ]; then
-        test_passed "Session Auth - POST /api/v1/login (responded)"
+    if [ "$STATUS" = "401" ] && grep -q "Invalid credentials" <<<"$RESP"; then
+        test_passed "Session Auth - a wrong login is a 401"
     else
-        test_failed "Session Auth - POST /api/v1/login (status $STATUS)"
+        test_failed "Session Auth - a wrong login is a 401" "$(head -c 300 <<<"$RESP")"
     fi
 
     # The script reads the request in env:, not pasted into the code with
     # {{ }}: the demo login works, and a password that closes the quote and
     # adds Python does not log in.
-    RESP=$(curl -s -X POST -H "Content-Type: application/json" \
+    COOKIES=$(mktemp)
+    RESP=$(curl -s -c "$COOKIES" -X POST -H "Content-Type: application/json" \
         -d '{"username":"admin","password":"secret"}' "http://127.0.0.1:$PORT/api/v1/login" 2>/dev/null)
     if grep -q '"Login successful"' <<<"$RESP"; then
         test_passed "Session Auth - admin/secret logs in"
@@ -85,11 +86,18 @@ if command -v curl &> /dev/null; then
     RESP2=$(curl -s -w "\n%{http_code}" -X GET \
         "http://127.0.0.1:$PORT/api/v1/session" 2>/dev/null || echo -e "\n000")
     STATUS2=$(echo "$RESP2" | tail -n 1)
-    if [ "$STATUS2" = "200" ] || [ "$STATUS2" = "401" ] || [ "$STATUS2" = "500" ]; then
-        test_passed "Session Auth - GET /api/v1/session (responded)"
+    if [ "$STATUS2" = "401" ]; then
+        test_passed "Session Auth - GET /api/v1/session without a login is a 401"
     else
-        test_failed "Session Auth - GET /api/v1/session (status $STATUS2)"
+        test_failed "Session Auth - GET /api/v1/session without a login is a 401" "status $STATUS2"
     fi
+    RESP2=$(curl -s -b "$COOKIES" "http://127.0.0.1:$PORT/api/v1/session" 2>/dev/null)
+    if grep -q '"user_id":"admin"' <<<"$RESP2"; then
+        test_passed "Session Auth - GET /api/v1/session with the login cookie"
+    else
+        test_failed "Session Auth - GET /api/v1/session with the login cookie" "$(head -c 300 <<<"$RESP2")"
+    fi
+    rm -f "$COOKIES"
 fi
 
 kill $SERVER_PID 2>/dev/null || true; wait $SERVER_PID 2>/dev/null || true; rm -f "$SERVER_LOG"

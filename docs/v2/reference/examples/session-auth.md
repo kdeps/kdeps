@@ -53,14 +53,15 @@ session:
 
 ## Step 3: handle login
 
-Create `resources/login.yaml`:
+Create `resources/check-login.yaml`. Python checks the credentials and prints
+the answer:
 
 <div v-pre>
 
 ```yaml
-# resources/login.yaml
-actionId: loginHandler
-name: Login handler
+# resources/check-login.yaml
+actionId: checkLogin
+name: Check the username and password
 validations:
   routes: [/api/v1/login]
   required:
@@ -70,20 +71,37 @@ component:
   name: python
   with:
     script: |
-      import json, sys, os
+      import json, os
       username = os.environ.get("USERNAME", "")
       password = os.environ.get("PASSWORD", "")
       # Demo credentials: admin / secret
-      if username == "admin" and password == "secret":
-          print(json.dumps({"success": True, "user": username}))
-      else:
-          print(json.dumps({"success": False, "error": "invalid credentials"}), file=sys.stderr)
-          sys.exit(1)              # non-zero exit fails the call, no session set
+      print(json.dumps({"valid": username == "admin" and password == "secret"}))
     env:
       USERNAME: "{{ get('username') }}"
       PASSWORD: "{{ get('password') }}"
     timeout: 10s
-after:
+```
+
+</div>
+
+Create `resources/login.yaml`. It reads the answer and starts the session:
+
+<div v-pre>
+
+```yaml
+# resources/login.yaml
+actionId: loginHandler
+name: Login handler
+flow:
+  requires: [checkLogin]
+validations:
+  routes: [/api/v1/login]
+  check:
+    - "{{ get('checkLogin').valid }}"   # a wrong login stops here
+  error:
+    code: 401
+    message: "invalid credentials"
+before:
   - "set('user_id', get('username'), 'session')"
   - "set('logged_in', 'true', 'session')"
 apiResponse:
@@ -96,8 +114,8 @@ apiResponse:
 
 </div>
 
-The `after:` block runs only if the Python script exits 0. It writes three
-values into the session.
+The `before:` block runs only if the check passes. It writes two values into
+the session. A wrong username or password gets HTTP 401 and no session.
 
 ## Step 4: guard the session endpoint
 

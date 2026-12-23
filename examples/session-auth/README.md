@@ -65,7 +65,7 @@ curl -X POST http://localhost:16395/api/v1/login \
 }
 ```
 
-**Response (invalid credentials)**:
+**Response (invalid credentials)**, HTTP 401:
 ```bash
 curl -X POST http://localhost:16395/api/v1/login \
   -H "Content-Type: application/json" \
@@ -75,7 +75,7 @@ curl -X POST http://localhost:16395/api/v1/login \
 ```json
 {
   "success": false,
-  "error": {"code": 500, "message": "Invalid credentials"}
+  "error": {"code": "PREFLIGHT_FAILED", "message": "Invalid credentials"}
 }
 ```
 
@@ -111,7 +111,7 @@ curl http://localhost:16395/api/v1/session
 ```json
 {
   "success": false,
-  "error": {"code": 401, "message": "Not logged in. Please login first."}
+  "error": {"code": "PREFLIGHT_FAILED", "message": "Not logged in. Please login first."}
 }
 ```
 
@@ -121,192 +121,50 @@ curl http://localhost:16395/api/v1/session
 session-auth/
 ├── workflow.yaml                    # Workflow with session configuration
 └── resources/
-    ├── login-handler.yaml          # Python validates, sets session on success
+    ├── check-login.yaml            # Python checks the username and password
+    ├── login-handler.yaml          # 401, or sets the session
     ├── session-handler.yaml        # Returns session data (requires login)
     └── session-response.yaml       # API response (target)
 ```
 
 ## Resources
 
+### checkLogin (check-login.yaml)
+
+Python checks the credentials and prints `{"valid": true}` or `{"valid": false}`.
+The username and password reach the script through `env:`, not pasted into the
+code, so a caller cannot send code that runs.
+
 ### loginHandler (login-handler.yaml)
 
-Python validates credentials. If valid, exits with 0 and expr blocks set session data.
-If invalid, exits with error code 1 to prevent session from being set.
+Reads the answer. A wrong login gets HTTP 401. A correct one sets the session:
 
 ```yaml
 validations:
-  routes: [/api/v1/login]
-  required: [username, password]
-python:
-  script: |
-    import json
-    import sys
-    username = "{{ get('username') }}"
-    password = "{{ get('password') }}"
-    if username == "admin" and password == "secret":
-        print(json.dumps({"success": True, "user": username}))
-    else:
-        print(json.dumps({"error": "Invalid credentials"}), file=sys.stderr)
-        sys.exit(1)
-# These only run if Python succeeds (exit 0)
-expr:
-  - "{{ set('user_id', get('username'), 'session') }}"
-  - "{{ set('logged_in', 'true', 'session') }}"
-  - "{{ set('login_time', info('current_time'), 'session') }}"
+  check:
+    - "{{ get('checkLogin').valid }}"
+  error:
+    code: 401
+    message: "Invalid credentials"
+
+before:                            # runs only when the check passes
+  - "set('user_id', get('username'), 'session')"
+  - "set('logged_in', 'true', 'session')"
 ```
 
 ### sessionHandler (session-handler.yaml)
 
-Returns session data. Requires user to be logged in:
+Returns the session data to a caller who is logged in, and HTTP 401 to others:
 
 ```yaml
 validations:
-  routes: [/api/v1/session]
   check:
     - "{{ get('logged_in', 'session') == 'true' }}"
-  error:
-    code: 401
-    message: "Not logged in. Please login first."
-python:
-  script: |
-    import json
-    session_data = {{ session() }}
-    print(json.dumps({"session": session_data}))
 ```
 
 ### sessionResponse (session-response.yaml)
 
-Target resource that combines outputs:
-
-```yaml
-apiResponse:
-  success: true
-  response:
-    endpoint: "{{ get('path') }}"
-    login: "{{ output('loginHandler') }}"
-    session: "{{ output('sessionHandler') }}"
-```
-
-## Key Concepts
-
-### Expression Positioning (before, expr, exprAfter)
-
-Control when expression blocks execute relative to the primary execution type:
-
-```yaml
-# Runs BEFORE the primary execution type
-before:
-  - "{{ set('start_time', info('current_time')) }}"
-
-python:
-  script: |
-    # Your Python code here
-
-# Runs AFTER the primary execution type (default)
-expr:
-  - "{{ set('user_id', get('username'), 'session') }}"
-
-# Also runs AFTER (alias for expr)
-exprAfter:
-  - "{{ set('completed', 'true') }}"
-```
-
-### Combining apiResponse with Primary Types
-
-You can combine `apiResponse` with primary execution types (python, chat, sql, etc.):
-
-```yaml
-python:
-  script: |
-    import json
-    print(json.dumps({"result": "success"}))
-
-# apiResponse runs after the primary type and uses its output
-apiResponse:
-  success: true
-  response:
-    message: "Operation completed"
-    python_output: "{{ output('currentResource') }}"
-```
-
-### Python Credential Validation
-
-Use Python scripts to validate credentials against any backend:
-
-```yaml
-python:
-  script: |
-    import json
-    # Validate against database, LDAP, etc.
-    if validate_user(username, password):
-        print(json.dumps({"success": True}))
-    else:
-        print(json.dumps({"success": False, "error": "Invalid"}))
-```
-
-### Session Function
-
-Access all session data using the `session()` function:
-
-```yaml
-python:
-  script: |
-    session_data = {{ session() }}
-```
-
-### Checking Current Session
-
-There are multiple ways to check the current user's session:
-
-```yaml
-# 1. Get all session data as a map
-session_data: "{{ session() }}"
-# Returns: {"user_id": "admin", "logged_in": "true", "login_time": "..."}
-
-# 2. Get specific session values
-user_id: "{{ get('user_id', 'session') }}"
-logged_in: "{{ get('logged_in', 'session') }}"
-
-# 3. Use guardrails.check to require login
-validations:
-  check:
-    - "{{ get('logged_in', 'session') == 'true' }}"
-  error:
-    code: 401
-    message: "Not logged in"
-
-# 4. Use in Python scripts
-python:
-  script: |
-    import json
-    session = {{ session() }}
-    user_id = session.get('user_id')
-    if user_id:
-        print(json.dumps({"user": user_id, "authenticated": True}))
-
-# 5. Skip resource if not logged in
-validations:
-  skip:
-    - "{{ get('logged_in', 'session') != 'true' }}"
-```
-
-### Route Restrictions
-
-Resources only execute when their route matches:
-
-```yaml
-validations:
-  routes: [/api/v1/login]  # Only runs for this route
-```
-
-### Output Function
-
-Access output from other resources:
-
-```yaml
-response:
-  login: "{{ output('loginHandler') }}"
-```
+The target resource. It puts the outputs of the other resources in one response.
 
 ## Demo Credentials
 

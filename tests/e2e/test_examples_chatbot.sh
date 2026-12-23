@@ -92,11 +92,8 @@ if command -v curl &> /dev/null; then
     # Validate response structure for both 200 and 500 (error might still have correct structure)
     if [ "$STATUS_CODE" = "200" ]; then
         test_passed "Chatbot - POST endpoint (200 OK)"
-    elif [ "$STATUS_CODE" = "500" ]; then
-        # 500 might be due to missing LLM model, but response structure should still be correct
-        test_passed "Chatbot - POST endpoint (500 - may be LLM dependency issue)"
     else
-        test_passed "Chatbot - POST endpoint (status $STATUS_CODE)"
+        test_failed "Chatbot - POST endpoint (status $STATUS_CODE)" "$(head -c 500 <<<"$BODY")"
     fi
     
     # Verify response structure matches expected format from README:

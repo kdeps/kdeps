@@ -25,6 +25,8 @@ resources:
     description: "Fetch GitHub repository information"
     flow:
       requires: []
+    validations:
+      required: [owner, repo]
     component:
       name: http_request
       with:
@@ -156,39 +158,52 @@ resources:
     flow:
       requires: ["analyze-activity", "generate-recommendations"]
     component:
-      name: exec
+      name: python
       with:
-        command: "sh"
-        args:
-          - "-c"
-          - |
-            # Create output directory
-            mkdir -p ./output
+        # Request data and model output come in through env:, never pasted into
+        # the script, so they cannot change what it runs.
+        script: |
+          import datetime, json, os, re
 
-            # Generate filename
-            TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-            REPO_NAME="{{get('owner')}}_{{get('repo')}}"
-            OUTPUT_FILE="./output/${REPO_NAME}_${TIMESTAMP}.json"
+          def value(name):
+              text = os.environ.get(name, "")
+              try:
+                  return json.loads(text)
+              except ValueError:
+                  return text
 
-            # Create JSON report
-            cat > "$OUTPUT_FILE" << 'EOF'
-            {
-              "repository": "{{get('owner') + '/' + get('repo')}}",
-              "analyzed_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+          now = datetime.datetime.now(datetime.timezone.utc)
+          repository = os.environ["OWNER"] + "/" + os.environ["REPO"]
+          report = {
+              "repository": repository,
+              "analyzed_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
               "stats": {
-                "stars": {{safe(get('fetch-repo-data'), 'data.stargazers_count')}},
-                "forks": {{safe(get('fetch-repo-data'), 'data.forks_count')}},
-                "open_issues": {{safe(get('fetch-repo-data'), 'data.open_issues_count')}},
-                "commits_analyzed": {{len(safe(get('fetch-commits'), 'data'))}},
-                "contributors": {{len(safe(get('fetch-contributors'), 'data'))}}
+                  "stars": value("STARS"),
+                  "forks": value("FORKS"),
+                  "open_issues": value("OPEN_ISSUES"),
+                  "commits_analyzed": value("COMMITS"),
+                  "contributors": value("CONTRIBUTORS"),
               },
-              "analysis": {{get('analyze-activity')}},
-              "recommendations": {{get('generate-recommendations')}}
-            }
-            EOF
+              "analysis": value("ANALYSIS"),
+              "recommendations": value("RECOMMENDATIONS"),
+          }
 
-            echo "Analysis saved to: $OUTPUT_FILE"
-            cat "$OUTPUT_FILE"
+          os.makedirs("output", exist_ok=True)
+          name = re.sub(r"[^A-Za-z0-9_-]", "_", repository)
+          path = os.path.join("output", name + now.strftime("_%Y%m%d_%H%M%S.json"))
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(report, f, indent=2)
+          print(json.dumps({"saved_to": path}))
+        env:
+          OWNER: "{{ get('owner') }}"
+          REPO: "{{ get('repo') }}"
+          STARS: "{{ safe(get('fetch-repo-data'), 'data.stargazers_count') }}"
+          FORKS: "{{ safe(get('fetch-repo-data'), 'data.forks_count') }}"
+          OPEN_ISSUES: "{{ safe(get('fetch-repo-data'), 'data.open_issues_count') }}"
+          COMMITS: "{{ len(safe(get('fetch-commits'), 'data')) }}"
+          CONTRIBUTORS: "{{ len(safe(get('fetch-contributors'), 'data')) }}"
+          ANALYSIS: "{{ get('analyze-activity') }}"
+          RECOMMENDATIONS: "{{ get('generate-recommendations') }}"
         timeout: 30s
 
   # Step 8: Final report
@@ -235,6 +250,7 @@ resources:
           contributors: "{{len(safe(get('fetch-contributors'), 'data'))}}"
         analysis: "{{get('analyze-activity')}}"
         recommendations: "{{get('generate-recommendations')}}"
+        saved_to: "{{ get('save-analysis').saved_to }}"
         message: "Repository analysis completed successfully. Results saved to ./output/"
       headers:
         Content-Type: "application/json"

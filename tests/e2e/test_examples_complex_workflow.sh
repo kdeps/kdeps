@@ -40,6 +40,7 @@ SERVER_LOG=$(mktemp)
 # mid-request and the test saw status 000.
 timeout 150 "$KDEPS_BIN" run "$WORKFLOW_PATH" > "$SERVER_LOG" 2>&1 &
 SERVER_PID=$!
+popd >/dev/null
 if ! wait_for_kdeps_port "$PORT" 20; then SERVER_READY=false; else SERVER_READY=true; fi
 
 if [ "$SERVER_READY" = false ]; then
@@ -50,21 +51,28 @@ fi
 test_passed "Complex Workflow - Server startup"
 
 if command -v curl &> /dev/null; then
-    RESP=$(curl -s --max-time 120 -w "\n%{http_code}" -X POST -H "Content-Type: application/json" \
-        -d '{"text":"test input"}' "http://127.0.0.1:$PORT$ENDPOINT" 2>/dev/null || echo -e "\n000")
-    STATUS=$(echo "$RESP" | tail -n 1)
-    if [ "$STATUS" = "200" ] || [ "$STATUS" = "500" ]; then
-        test_passed "Complex Workflow - POST $ENDPOINT (responded)"
-    elif [ "$STATUS" = "000" ]; then
-        # No response in 120s: the LLM / GitHub API chain wedged or crashed on
-        # the runner (GitHub is also rate-limited on shared CI IPs). A
-        # no-response here is a CI-environment flake, not a product bug.
-        tail -n 20 "$SERVER_LOG" 2>/dev/null
-        test_skipped "Complex Workflow - POST $ENDPOINT (no response within 120s - runner flake)"
+    STATUS=$(curl -s -o /dev/null --max-time 60 -w "%{http_code}" -X POST -H "Content-Type: application/json" \
+        -d '{"text":"test input"}' "http://127.0.0.1:$PORT$ENDPOINT" 2>/dev/null || true)
+    if [ "$STATUS" = "400" ]; then
+        test_passed "Complex Workflow - POST $ENDPOINT without owner and repo is a 400"
     else
-        test_failed "Complex Workflow - POST $ENDPOINT (status $STATUS)"
+        test_failed "Complex Workflow - POST $ENDPOINT without owner and repo is a 400" "status $STATUS"
+    fi
+
+    RESP=$(curl -s --max-time 120 -w "\n%{http_code}" -X POST -H "Content-Type: application/json" \
+        -d '{"owner":"kdeps","repo":"kdeps"}' "http://127.0.0.1:$PORT$ENDPOINT" 2>/dev/null || echo -e "\n000")
+    STATUS=$(echo "$RESP" | tail -n 1)
+    if [ "$STATUS" = "200" ] && grep -q '"saved_to":"[^"]*kdeps_kdeps_' <<<"$RESP"; then
+        test_passed "Complex Workflow - POST $ENDPOINT saves the report"
+    elif [ "$STATUS" = "000" ] || grep -q '"step":"fetch-' <<<"$RESP"; then
+        # The GitHub API did not answer: it is rate-limited on shared CI IPs.
+        tail -n 20 "$SERVER_LOG" 2>/dev/null
+        test_skipped "Complex Workflow - POST $ENDPOINT (no answer from the GitHub API)"
+    else
+        test_failed "Complex Workflow - POST $ENDPOINT saves the report" "$(head -c 500 <<<"$RESP")"
     fi
 fi
 
 kill $SERVER_PID 2>/dev/null || true; wait $SERVER_PID 2>/dev/null || true; rm -f "$SERVER_LOG"
+rm -rf "$COMPLEX_RUN_DIR"
 echo ""

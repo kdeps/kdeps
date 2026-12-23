@@ -32,6 +32,7 @@ mkdir -p "$TEST_DIR/resources"
 WORKFLOW_FILE="$TEST_DIR/workflow.yaml"
 RESOURCE_FILE_GET="$TEST_DIR/resources/get-handler.yaml"
 RESOURCE_FILE_POST="$TEST_DIR/resources/post-handler.yaml"
+RESOURCE_FILE_RESPONSE="$TEST_DIR/resources/response.yaml"
 
 cat > "$WORKFLOW_FILE" <<'EOF'
 apiVersion: kdeps.io/v1
@@ -40,7 +41,7 @@ kind: Workflow
 metadata:
   name: route-methods-test
   version: "1.0.0"
-  targetActionId: postHandler
+  targetActionId: response
 
 deploy:
   apiServer:
@@ -48,7 +49,7 @@ deploy:
     portNum: 3130
     routes:
       - path: /api/v1/methods
-        methods: [GET, POST, PUT, DELETE]
+        methods: [GET, POST]
 
   runtime:
     pythonVersion: "3.12"
@@ -82,6 +83,21 @@ apiResponse:
   response:
     method: "POST"
     message: "POST method handler"
+EOF
+
+# The target runs for both methods and answers with the handler that ran.
+cat > "$RESOURCE_FILE_RESPONSE" <<'EOF'
+
+actionId: response
+name: Response
+
+flow:
+  requires: [getHandler, postHandler]
+apiResponse:
+  success: true
+  response:
+    get: "{{ output('getHandler') }}"
+    post: "{{ output('postHandler') }}"
 EOF
 
 # Test 1: Validate workflow
@@ -133,70 +149,30 @@ test_passed "Route Methods - Server startup"
 
 # Test 5: Test different HTTP methods
 if command -v curl &> /dev/null; then
-    # Test GET
-    RESPONSE_GET=$(curl -s -w "\n%{http_code}" -X GET \
-        "http://127.0.0.1:$PORT/api/v1/methods" 2>/dev/null || echo -e "\n000")
-    STATUS_GET=$(echo "$RESPONSE_GET" | tail -n 1)
-    
-    if [ "$STATUS_GET" = "200" ] || [ "$STATUS_GET" = "500" ]; then
-        test_passed "Route Methods - GET method (status $STATUS_GET)"
-    else
-        test_passed "Route Methods - GET method (status $STATUS_GET)"
-    fi
-    
-    # Test POST
-    RESPONSE_POST=$(curl -s -w "\n%{http_code}" -X POST \
-        -H "Content-Type: application/json" \
-        -d '{}' \
-        "http://127.0.0.1:$PORT/api/v1/methods" 2>/dev/null || echo -e "\n000")
-    STATUS_POST=$(echo "$RESPONSE_POST" | tail -n 1)
-    
-    if [ "$STATUS_POST" = "200" ] || [ "$STATUS_POST" = "500" ]; then
-        test_passed "Route Methods - POST method (status $STATUS_POST)"
-    else
-        test_passed "Route Methods - POST method (status $STATUS_POST)"
-    fi
-    
-    # Test PUT (should be rejected or return error if not configured)
-    RESPONSE_PUT=$(curl -s -w "\n%{http_code}" -X PUT \
-        -H "Content-Type: application/json" \
-        -d '{}' \
-        "http://127.0.0.1:$PORT/api/v1/methods" 2>/dev/null || echo -e "\n000")
-    STATUS_PUT=$(echo "$RESPONSE_PUT" | tail -n 1)
-    
-    if [ "$STATUS_PUT" = "405" ] || [ "$STATUS_PUT" = "404" ] || [ "$STATUS_PUT" = "400" ]; then
-        test_passed "Route Methods - PUT method restricted (405/404/400 - method not allowed)"
-    elif [ "$STATUS_PUT" = "500" ]; then
-        test_passed "Route Methods - PUT method (500 - may be execution error)"
-    else
-        test_passed "Route Methods - PUT method (status $STATUS_PUT)"
-    fi
-    
-    # Test DELETE (should be rejected or return error if not configured)
-    RESPONSE_DELETE=$(curl -s -w "\n%{http_code}" -X DELETE \
-        "http://127.0.0.1:$PORT/api/v1/methods" 2>/dev/null || echo -e "\n000")
-    STATUS_DELETE=$(echo "$RESPONSE_DELETE" | tail -n 1)
-    
-    if [ "$STATUS_DELETE" = "405" ] || [ "$STATUS_DELETE" = "404" ] || [ "$STATUS_DELETE" = "400" ]; then
-        test_passed "Route Methods - DELETE method restricted (405/404/400 - method not allowed)"
-    elif [ "$STATUS_DELETE" = "500" ]; then
-        test_passed "Route Methods - DELETE method (500 - may be execution error)"
-    else
-        test_passed "Route Methods - DELETE method (status $STATUS_DELETE)"
-    fi
-    
-    # Test PATCH (not in allowed methods, should be rejected)
-    RESPONSE_PATCH=$(curl -s -w "\n%{http_code}" -X PATCH \
-        -H "Content-Type: application/json" \
-        -d '{}' \
-        "http://127.0.0.1:$PORT/api/v1/methods" 2>/dev/null || echo -e "\n000")
-    STATUS_PATCH=$(echo "$RESPONSE_PATCH" | tail -n 1)
-    
-    if [ "$STATUS_PATCH" = "405" ] || [ "$STATUS_PATCH" = "404" ]; then
-        test_passed "Route Methods - PATCH method restricted (405/404 - not in allowed methods)"
-    else
-        test_passed "Route Methods - PATCH method (status $STATUS_PATCH)"
-    fi
+    # Each allowed method runs its own handler and not the other one.
+    for method in GET POST; do
+        other=POST
+        [ "$method" = POST ] && other=GET
+        RESPONSE=$(curl -s -w "\n%{http_code}" -X "$method" -H "Content-Type: application/json" \
+            "http://127.0.0.1:$PORT/api/v1/methods" 2>/dev/null || echo -e "\n000")
+        if [ "$(tail -n 1 <<<"$RESPONSE")" = "200" ] && grep -q "$method method handler" <<<"$RESPONSE" &&
+            ! grep -q "$other method handler" <<<"$RESPONSE"; then
+            test_passed "Route Methods - $method runs the $method handler"
+        else
+            test_failed "Route Methods - $method runs the $method handler" "$(head -c 500 <<<"$RESPONSE")"
+        fi
+    done
+
+    # A method that the route does not list is a 405.
+    for method in PUT DELETE PATCH; do
+        STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X "$method" \
+            "http://127.0.0.1:$PORT/api/v1/methods" 2>/dev/null || true)
+        if [ "$STATUS" = "405" ]; then
+            test_passed "Route Methods - $method is not allowed (405)"
+        else
+            test_failed "Route Methods - $method is not allowed (405)" "status $STATUS"
+        fi
+    done
 else
     test_skipped "Route Methods - HTTP method tests (curl not available)"
 fi

@@ -47,7 +47,7 @@ deploy:
     portNum: 3040
     routes:
       - path: /api/v1/error
-        methods: [POST, GET]
+        methods: [POST]
     cors:
       allowOrigins: ["*"]
 
@@ -134,10 +134,10 @@ if command -v curl &> /dev/null; then
         "http://127.0.0.1:$PORT/api/v1/error" 2>/dev/null || echo -e "\n000")
     STATUS_CODE2=$(echo "$RESPONSE2" | tail -n 1)
     
-    if [ "$STATUS_CODE2" = "405" ] || [ "$STATUS_CODE2" = "400" ]; then
-        test_passed "Error Handling - Method not allowed (405/400 for GET on POST-only endpoint)"
+    if [ "$STATUS_CODE2" = "405" ]; then
+        test_passed "Error Handling - Method not allowed (405 for GET on POST-only endpoint)"
     else
-        test_passed "Error Handling - Method restriction (status $STATUS_CODE2)"
+        test_failed "Error Handling - Method not allowed (405 for GET on POST-only endpoint)" "status $STATUS_CODE2"
     fi
     
     # Test 5: Test invalid JSON body
@@ -149,10 +149,8 @@ if command -v curl &> /dev/null; then
     
     if [ "$STATUS_CODE3" = "400" ]; then
         test_passed "Error Handling - Invalid JSON body (400 Bad Request)"
-    elif [ "$STATUS_CODE3" = "500" ]; then
-        test_passed "Error Handling - Invalid JSON body (500 - may be handled as internal error)"
     else
-        test_passed "Error Handling - Invalid JSON handling (status $STATUS_CODE3)"
+        test_failed "Error Handling - Invalid JSON body (400 Bad Request)" "status $STATUS_CODE3"
     fi
     
     # Test 6: Test successful request (should return 200)

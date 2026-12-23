@@ -2,6 +2,15 @@
 
 This example demonstrates that `{{ }}` braces are **optional** for direct expressions but **required** for string interpolation.
 
+## Run it
+
+```bash
+kdeps run examples/optional-braces/workflow.yaml --dev
+
+curl "http://localhost:16395/api/demo?q=shoes&count=3" \
+  -H "Authorization: Bearer $(kdeps config --token)"
+```
+
 ## Key Features
 
 ### ✅ Direct Expressions (Braces Optional)
