@@ -258,6 +258,9 @@ func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, e
 		transport = newFreeQueueClient(transport).Transport
 	}
 	transport = withBodyFields(transport, extraBodyFields(cfg, backend))
+	if backend == backendOpenAI && baseURL == openAIBaseURL && isOpenAIReasoningModel(cfg.Model) {
+		transport = withBodyEdit(transport, reasoningModelRules(cfg))
+	}
 	// A provider error sent inside the stream fails the call instead of
 	// ending it with an empty answer.
 	client := withStreamErrors(transport)
@@ -1094,6 +1097,9 @@ func buildStreamOpts(cfg *domain.ChatConfig, backend string, w io.Writer) []llms
 // buildSamplingOpts converts ChatConfig sampling parameters to langchaingo CallOptions.
 // Only non-nil / non-zero fields are included so defaults remain unset.
 func buildSamplingOpts(cfg *domain.ChatConfig) []llms.CallOption {
+	if cfg.Backend == backendAnthropic {
+		cfg = anthropicSampling(cfg)
+	}
 	var opts []llms.CallOption
 	if cfg.Temperature != nil {
 		opts = append(opts, llms.WithTemperature(*cfg.Temperature))

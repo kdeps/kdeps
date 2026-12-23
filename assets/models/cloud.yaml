@@ -1,6 +1,6 @@
 # Cloud model catalog: model IDs kdeps knows per provider, with their
 # context window and output limits. Hand-maintained; bump version on change.
-version: 1.1.0
+version: 1.2.0
 models:
   # anthropic
   - id: "claude-fable-5-2"
@@ -11,7 +11,7 @@ models:
     images: true
     contextWindow: 1000000
     maxOutputTokens: 128000
-  - id: "claude-opus-5-5"
+  - id: "claude-opus-5-6"
     backend: anthropic
     desc: "capable and fast, the default Claude choice"
     envVar: ANTHROPIC_API_KEY
@@ -19,7 +19,7 @@ models:
     images: true
     contextWindow: 1000000
     maxOutputTokens: 128000
-  - id: "claude-sonnet-5-5"
+  - id: "claude-sonnet-5-6"
     backend: anthropic
     desc: "balanced speed/intelligence"
     envVar: ANTHROPIC_API_KEY
@@ -36,6 +36,22 @@ models:
     contextWindow: 1000000
     maxOutputTokens: 128000
   # earlier Claude models, still served
+  - id: "claude-opus-5-5"
+    backend: anthropic
+    desc: "capable and fast"
+    envVar: ANTHROPIC_API_KEY
+    thinking: true
+    images: true
+    contextWindow: 1000000
+    maxOutputTokens: 128000
+  - id: "claude-sonnet-5-5"
+    backend: anthropic
+    desc: "balanced speed/intelligence"
+    envVar: ANTHROPIC_API_KEY
+    thinking: true
+    images: true
+    contextWindow: 1000000
+    maxOutputTokens: 128000
   - id: "claude-opus-4-8"
     backend: anthropic
     desc: "most capable"
@@ -51,7 +67,7 @@ models:
     thinking: true
     images: true
     contextWindow: 1000000
-    maxOutputTokens: 64000
+    maxOutputTokens: 128000
   - id: "claude-haiku-4-5-20251001"
     backend: anthropic
     desc: "fast and lightweight"
@@ -61,6 +77,23 @@ models:
     contextWindow: 200000
     maxOutputTokens: 64000
   # google
+  - id: "gemini-3.8-flash"
+    backend: google
+    desc: "fast multimodal, the default Gemini choice"
+    envVar: GOOGLE_API_KEY
+    thinking: true
+    images: true
+    contextWindow: 1048576
+    maxOutputTokens: 65536
+  - id: "gemini-3.5-flash-lite"
+    backend: google
+    desc: "small and cheap"
+    envVar: GOOGLE_API_KEY
+    thinking: true
+    images: true
+    contextWindow: 1048576
+    maxOutputTokens: 65536
+  # Google serves the 2.5 models only to earlier users of them
   - id: "gemini-2.5-pro"
     backend: google
     desc: "most capable, best reasoning"
@@ -77,21 +110,32 @@ models:
     images: true
     contextWindow: 1048576
     maxOutputTokens: 8192
-  - id: "gemini-2.0-flash"
-    backend: google
-    desc: "balanced"
-    envVar: GOOGLE_API_KEY
-    images: true
-    contextWindow: 1048576
-    maxOutputTokens: 8192
-  - id: "gemini-1.5-pro"
-    backend: google
-    desc: "long context"
-    envVar: GOOGLE_API_KEY
-    images: true
-    contextWindow: 2097152
-    maxOutputTokens: 8192
   # openai
+  - id: "gpt-6.3-astra"
+    backend: openai
+    desc: "flagship for reasoning and code"
+    envVar: OPENAI_API_KEY
+    thinking: true
+    images: true
+    contextWindow: 1050000
+    maxOutputTokens: 128000
+  - id: "gpt-6.2-sol"
+    backend: openai
+    desc: "balanced intelligence/cost"
+    envVar: OPENAI_API_KEY
+    thinking: true
+    images: true
+    contextWindow: 1050000
+    maxOutputTokens: 128000
+  - id: "gpt-6-luna"
+    backend: openai
+    desc: "fast and cheap, the default OpenAI choice"
+    envVar: OPENAI_API_KEY
+    thinking: true
+    images: true
+    contextWindow: 1050000
+    maxOutputTokens: 128000
+  # OpenAI shuts these down on 2027-01-14
   - id: "gpt-4o"
     backend: openai
     desc: "flagship multimodal"
@@ -106,142 +150,122 @@ models:
     images: true
     contextWindow: 128000
     maxOutputTokens: 16384
-  - id: "o4-mini"
-    backend: openai
-    desc: "fast reasoning"
-    envVar: OPENAI_API_KEY
-    thinking: true
-    images: true
-    contextWindow: 200000
-    maxOutputTokens: 16384
-  - id: "o3"
-    backend: openai
-    desc: "advanced reasoning"
-    envVar: OPENAI_API_KEY
-    thinking: true
-    images: true
-    contextWindow: 200000
-    maxOutputTokens: 16384
-  - id: "o1"
-    backend: openai
-    desc: "reasoning"
-    envVar: OPENAI_API_KEY
-    thinking: true
-    contextWindow: 200000
-    maxOutputTokens: 16384
   # xai
-  - id: "grok-3"
+  - id: "grok-4.7"
     backend: xai
     desc: "most capable"
     envVar: XAI_API_KEY
-    contextWindow: 131072
-    maxOutputTokens: 4096
-  - id: "grok-3-fast"
-    backend: xai
-    desc: "fast"
-    envVar: XAI_API_KEY
-    contextWindow: 131072
-    maxOutputTokens: 4096
-  - id: "grok-3-mini"
-    backend: xai
-    desc: "small and cheap"
-    envVar: XAI_API_KEY
     thinking: true
-    contextWindow: 131072
-    maxOutputTokens: 4096
-  - id: "grok-2"
+    images: true
+    contextWindow: 500000
+    maxOutputTokens: 32768
+  - id: "grok-4.6"
     backend: xai
     desc: "previous generation"
     envVar: XAI_API_KEY
-    contextWindow: 131072
-    maxOutputTokens: 4096
+    thinking: true
+    images: true
+    contextWindow: 500000
+    maxOutputTokens: 32768
   # deepseek
+  - id: "deepseek-flash"
+    backend: deepseek
+    desc: "fast"
+    envVar: DEEPSEEK_API_KEY
+    contextWindow: 1000000
+    maxOutputTokens: 65536
+  - id: "deepseek-v4-flash"
+    backend: deepseek
+    desc: "old name of deepseek-flash, still accepted"
+    envVar: DEEPSEEK_API_KEY
+    contextWindow: 1000000
+    maxOutputTokens: 65536
   - id: "deepseek-v4-pro"
     backend: deepseek
     desc: "flagship"
     envVar: DEEPSEEK_API_KEY
-    contextWindow: 64000
-    maxOutputTokens: 8192
-  - id: "deepseek-v4-flash"
-    backend: deepseek
-    desc: "fast"
-    envVar: DEEPSEEK_API_KEY
-    contextWindow: 64000
-    maxOutputTokens: 8192
+    contextWindow: 1000000
+    maxOutputTokens: 65536
   # groq
-  - id: "llama-3.3-70b-versatile"
+  - id: "openai/gpt-oss-120b"
     backend: groq
-    desc: "fast Llama 3.3 70B"
+    desc: "most capable open model on Groq"
     envVar: GROQ_API_KEY
-    contextWindow: 128000
-    maxOutputTokens: 8192
-  - id: "llama-3.1-8b-instant"
+    contextWindow: 131072
+    maxOutputTokens: 65536
+  - id: "openai/gpt-oss-20b"
     backend: groq
     desc: "fastest, smallest"
     envVar: GROQ_API_KEY
-    contextWindow: 128000
-    maxOutputTokens: 8192
-  - id: "gemma2-9b-it"
+    contextWindow: 131072
+    maxOutputTokens: 65536
+  - id: "qwen/qwen3.8-27b"
     backend: groq
-    desc: "Google Gemma 2"
+    desc: "preview model"
     envVar: GROQ_API_KEY
-    contextWindow: 8192
-    maxOutputTokens: 4096
+    contextWindow: 131072
+    maxOutputTokens: 16384
   # mistral
   - id: "mistral-large-latest"
     backend: mistral
     desc: "most capable"
     envVar: MISTRAL_API_KEY
-    contextWindow: 131072
+    contextWindow: 1000000
+    maxOutputTokens: 8192
+  - id: "mistral-5-flash"
+    backend: mistral
+    desc: "fast"
+    envVar: MISTRAL_API_KEY
+    contextWindow: 1000000
     maxOutputTokens: 8192
   - id: "mistral-small-latest"
     backend: mistral
     desc: "fast and cheap"
     envVar: MISTRAL_API_KEY
-    contextWindow: 32768
-    maxOutputTokens: 8192
-  - id: "codestral-latest"
-    backend: mistral
-    desc: "code specialist"
-    envVar: MISTRAL_API_KEY
     contextWindow: 256000
     maxOutputTokens: 8192
   # cohere
-  - id: "command-r-plus"
+  - id: "command-a-plus-05-2026"
     backend: cohere
     desc: "most capable"
     envVar: COHERE_API_KEY
     contextWindow: 128000
-    maxOutputTokens: 4096
-  - id: "command-r"
+    maxOutputTokens: 64000
+  - id: "command-a-03-2025"
     backend: cohere
-    desc: "balanced"
+    desc: "long context"
+    envVar: COHERE_API_KEY
+    contextWindow: 256000
+    maxOutputTokens: 8000
+  - id: "command-r7b-12-2024"
+    backend: cohere
+    desc: "fast and small"
     envVar: COHERE_API_KEY
     contextWindow: 128000
-    maxOutputTokens: 4096
+    maxOutputTokens: 4000
   # together
-  - id: "meta-llama/Llama-3-70b-chat-hf"
+  - id: "deepseek-ai/DeepSeek-V4.1-Flash"
     backend: together
-    desc: "Llama 3 70B"
+    desc: "fast, long context"
     envVar: TOGETHER_API_KEY
-    contextWindow: 8192
-    maxOutputTokens: 4096
-  - id: "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo"
+    contextWindow: 1000000
+    maxOutputTokens: 32768
+  - id: "Qwen/Qwen3.5-9B"
     backend: together
-    desc: "Llama 3.1 8B fast"
+    desc: "small and cheap"
     envVar: TOGETHER_API_KEY
-    contextWindow: 128000
-    maxOutputTokens: 4096
+    contextWindow: 262144
+    maxOutputTokens: 8192
   # perplexity
-  - id: "llama-3.1-sonar-large-128k-online"
-    backend: perplexity
-    desc: "with web search"
-    envVar: PERPLEXITY_API_KEY
-    contextWindow: 128000
-    maxOutputTokens: 4096
-  - id: "llama-3.1-sonar-small-128k-online"
+  - id: "sonar"
     backend: perplexity
     desc: "fast with web search"
     envVar: PERPLEXITY_API_KEY
     contextWindow: 128000
     maxOutputTokens: 4096
+  - id: "sonar-pro"
+    backend: perplexity
+    desc: "deeper web search"
+    envVar: PERPLEXITY_API_KEY
+    contextWindow: 200000
+    maxOutputTokens: 8000

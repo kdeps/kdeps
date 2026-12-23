@@ -17,7 +17,7 @@ metadata:
       {{ get('workflow.metadata.name') }}
 
     And set() can mutate values at runtime:
-      {{ set('config.llm.model', 'gpt-4o') }}
+      {{ set('config.llm.model', 'gpt-6.2-sol') }}
 
     Run:
       kdeps run examples/config-namespace

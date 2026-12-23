@@ -26,11 +26,11 @@ Routes by estimated prompt token count. The first entry where `min_tokens <= tok
 llm:
   strategy: token_threshold
   models:
-    - model: gpt-4o-mini
+    - model: gpt-6-luna
       backend: openai
       max_tokens: 500         # short prompts use this
       default: true
-    - model: gpt-4o
+    - model: gpt-6.2-sol
       backend: openai
       min_tokens: 501         # long prompts use this
 ```
@@ -46,10 +46,10 @@ Tries the routes in priority order. When a call fails, the log shows the error, 
 llm:
   strategy: fallback
   models:
-    - model: claude-sonnet-4-6
+    - model: claude-sonnet-5-5
       backend: anthropic
       priority: 1
-    - model: gpt-4o
+    - model: gpt-6.2-sol
       backend: openai
       priority: 2
     - model: llama3.2:1b
@@ -74,12 +74,12 @@ Selects the cheapest route based on cost per 1K input tokens.
 llm:
   strategy: cost_optimized
   models:
-    - model: gpt-4o-mini
+    - model: gpt-6-luna
       backend: openai
-      cost_per_input_token: 0.00015   # $0.15/1M tokens
-    - model: gpt-4o
-      backend: openai
-      cost_per_input_token: 0.0025    # $2.50/1M tokens
+      cost_per_input_token: 0.0001    # $0.10 for 1M tokens
+    - model: claude-sonnet-5-5
+      backend: anthropic
+      cost_per_input_token: 0.002     # $2 for 1M tokens
       default: true
 ```
 
@@ -94,9 +94,9 @@ Distributes requests evenly across models using an atomic counter.
 llm:
   strategy: round_robin
   models:
-    - model: gpt-4o
+    - model: gpt-6.2-sol
       backend: openai
-    - model: claude-sonnet-4-6
+    - model: claude-sonnet-5-5
       backend: anthropic
 ```
 
@@ -115,7 +115,7 @@ llm:
       backend: file
     - model: qwen2.5:7b
       backend: gguf
-    - model: gpt-4o
+    - model: gpt-6.2-sol
       backend: openai
       default: true          # only ever used as the fallback -- see below
 ```
@@ -147,7 +147,7 @@ chat:
 Resolution order, with no config required:
 
 1. **Best-fit installed local model** - `llmfit` gives a score to each cached llamafile, loadable GGUF, and pulled Ollama tag, as in the local tier of `auto`. This step needs `llmfit` on `PATH`. If `llmfit` is not installed, kdeps skips this step (no cost).
-2. **Cloud fallback** - the first provider that has an API key env var (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...) and a known representative model (`gpt-4o` for OpenAI, `claude-sonnet-5-5` for Anthropic, ...). kdeps does not use providers with no single default model (OpenRouter, Hugging Face, Bedrock, Watsonx, ...). The list includes the free models of OpenRouter, from `models/openrouter`.
+2. **Cloud fallback** - the first provider that has an API key env var (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...) and a known representative model (`gpt-6.2-sol` for OpenAI, `claude-sonnet-5-5` for Anthropic, ...). kdeps does not use providers with no single default model (OpenRouter, Hugging Face, Bedrock, Watsonx, ...). The list includes the free models of OpenRouter, from `models/openrouter`.
 3. **Built-in default** - if the two steps above find nothing, kdeps uses the zero-config built-in llamafile (`llama3.2:1b`). This is the same model that kdeps uses when you do not set `model:`.
 
 ## See also

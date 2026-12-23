@@ -105,7 +105,7 @@ func modelEncoding(model string) string {
 	kdeps_debug.Log("enter: modelEncoding")
 	m := strings.ToLower(model)
 	switch {
-	case strings.HasPrefix(m, "gpt-4o"):
+	case strings.HasPrefix(m, "gpt-4o"), isOpenAIReasoningModel(m):
 		return "o200k_base"
 	case strings.HasPrefix(m, "gpt-4"),
 		strings.HasPrefix(m, "gpt-3.5"),

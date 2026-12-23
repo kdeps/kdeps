@@ -150,13 +150,13 @@ providers/groq.yaml -> backend: groq -> llm.groq_api_key (config.yaml) -> GROQ_A
 
 ```yaml
 # providers/groq.yaml (shipped)
-version: 1.0.0
+version: 1.1.0
 name: groq                         # the backend: value
 label: Groq                        # display name
 order: 80                          # position in provider lists and the setup prompt
 configKey: groq_api_key            # llm.groq_api_key in ~/.kdeps/config.yaml
 envVar: GROQ_API_KEY               # an explicit env var wins over config.yaml
-defaultModel: llama-3.3-70b-versatile   # last-resort pick when nothing local is installed
+defaultModel: openai/gpt-oss-120b   # last-resort pick when nothing local is installed
 url: https://api.groq.com          # default host; llm.base_url overrides it
 chatPath: /openai/v1/chat/completions   # chat completions path under url
 embeddings: true                   # also serves OpenAI-compatible /embeddings
@@ -204,11 +204,11 @@ When you set `strategy`, the models list is the list of router routes:
 llm:
   strategy: token_threshold
   models:
-    - model: gpt-4o-mini
+    - model: gpt-6-luna
       backend: openai
       max_tokens: 500
       default: true
-    - model: gpt-4o
+    - model: gpt-6.2-sol
       backend: openai
       min_tokens: 501
 ```
@@ -222,7 +222,7 @@ llm:
   strategy: fallback
   models:
     - llama3.2:1b          # plain string, uses backend: ollama
-    - model: gpt-4o
+    - model: gpt-6.2-sol
       backend: openai
       priority: 1
 ```
@@ -233,7 +233,7 @@ Each model entry supports these fields:
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `model` | string | yes | Model identifier (e.g. `gpt-4o`, `llama3.2:1b`) |
+| `model` | string | yes | Model identifier (e.g. `gpt-6.2-sol`, `llama3.2:1b`) |
 | `backend` | string | no | Backend for this model (overrides `backend:` under `llm:`) |
 | `base_url` | string | no | Custom API URL for this backend |
 | `priority` | int | no | Fallback order (lower = tried first) |
@@ -268,7 +268,7 @@ llm:
 # resources/example.yaml
 chat:
   model:
-    name: gemini-1.5-pro
+    name: gemini-3.8-flash
     googleCloudProject: my-gcp-project   # GCP project ID
     googleCloudLocation: us-central1     # Vertex AI region
   context:
@@ -285,7 +285,7 @@ Vertex AI uses Application Default Credentials when no `google_api_key` is prese
 # resources/example.yaml
 chat:
   model:
-    name: gemini-1.5-pro
+    name: gemini-3.8-flash
     googleCachedContent: "cachedContents/my-cached-doc"   # CachedContent resource name
     googleHarmThreshold: 1   # 0 provider default, 1 block none, 2 few, 3 some, 4 most
   context:
@@ -333,7 +333,7 @@ You set Anthropic options on each resource, not in `config.yaml`.
 # resources/example.yaml
 chat:
   model:
-    name: claude-sonnet-4-6
+    name: claude-sonnet-5-5
     promptCaching: true
   context:
     scenario:
@@ -352,7 +352,7 @@ chat:
 # resources/example.yaml
 chat:
   model:
-    name: claude-sonnet-4-6
+    name: claude-sonnet-5-5
     anthropicExtendedOutput: true
     maxTokens: 16000
   context:
@@ -367,7 +367,7 @@ Give beta feature strings with `anthropicBetaHeaders`:
 # resources/example.yaml
 chat:
   model:
-    name: claude-sonnet-4-6
+    name: claude-sonnet-5-5
     anthropicBetaHeaders:
       - output-128k-2025-02-19
       - interleaved-thinking-2025-05-14

@@ -575,7 +575,7 @@ func TestAutoRouterPick_CloudFallbackWhenNoLlmfit(t *testing.T) {
 
 	model, backend, ok := AutoRouterPick(context.Background(), afero.NewMemMapFs())
 	require.True(t, ok)
-	assert.Equal(t, "gpt-4o", model)
+	assert.Equal(t, "gpt-6-luna", model)
 	assert.Equal(t, "openai", backend)
 }
 
@@ -590,7 +590,7 @@ func TestAutoRouterPick_CloudFallbackSkipsProvidersWithNoDefaultModel(t *testing
 
 	model, backend, ok := AutoRouterPick(context.Background(), afero.NewMemMapFs())
 	require.True(t, ok)
-	assert.Equal(t, "gpt-4o", model)
+	assert.Equal(t, "gpt-6-luna", model)
 	assert.Equal(t, "openai", backend)
 }
 
@@ -634,6 +634,6 @@ func TestAutoRouterPick_LlmfitPresentButNothingScoresFallsToCloud(t *testing.T) 
 
 	model, backend, ok := AutoRouterPick(context.Background(), afero.NewMemMapFs())
 	require.True(t, ok)
-	assert.Equal(t, "gpt-4o", model)
+	assert.Equal(t, "gpt-6-luna", model)
 	assert.Equal(t, "openai", backend)
 }

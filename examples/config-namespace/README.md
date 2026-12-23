@@ -30,7 +30,7 @@ model: "{{ get('config.llm.model', 'llama3.2') }}"
 component:
   name: exec
   with:
-    command: "echo '{{ set(\"config.llm.model\", \"gpt-4o\") }}'"
+    command: "echo '{{ set(\"config.llm.model\", \"gpt-6.2-sol\") }}'"
 ```
 
 ## Run

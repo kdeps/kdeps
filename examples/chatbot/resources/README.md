@@ -47,7 +47,7 @@ chat:
   apiKey: "{{ get('OPENAI_API_KEY', 'env') }}"
   model:
     backend: openai
-    name: gpt-4o
+    name: gpt-6.2-sol
   context:
     contextLength: 8192  # 8k tokens
 ```
@@ -58,7 +58,7 @@ chat:
   apiKey: "{{ get('ANTHROPIC_API_KEY', 'env') }}"
   model:
     backend: anthropic
-    name: claude-3-5-sonnet-20241022
+    name: claude-sonnet-5-5
   context:
     contextLength: 32768  # 32k tokens
 ```
@@ -69,7 +69,7 @@ chat:
   apiKey: "{{ get('GOOGLE_API_KEY', 'env') }}"
   model:
     backend: google
-    name: gemini-1.5-pro
+    name: gemini-3.8-flash
   context:
     contextLength: 65536  # 64k tokens
 ```
@@ -100,7 +100,7 @@ chat:
   apiKey: "{{ get('COHERE_API_KEY', 'env') }}"
   model:
     backend: cohere
-    name: command-r-plus
+    name: command-a-plus-05-2026
 ```
 
 #### Mistral AI
@@ -118,7 +118,7 @@ chat:
   apiKey: "{{ get('PERPLEXITY_API_KEY', 'env') }}"
   model:
     backend: perplexity
-    name: llama-3.1-sonar-large-128k-online
+    name: sonar
 ```
 
 #### DeepSeek

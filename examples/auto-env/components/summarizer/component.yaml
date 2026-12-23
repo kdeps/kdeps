@@ -44,7 +44,7 @@ resources:
             sys.exit(0)
 
         payload = json.dumps({
-            "model": "gpt-4o-mini",
+            "model": "gpt-6-luna",
             "messages": [
                 {"role": "system", "content": f"Summarize the text in at most {max_sents} sentences."},
                 {"role": "user",   "content": text}

@@ -128,7 +128,7 @@ resources:
   - run:
       chat:
         backend: "openai"
-        model: "gpt-4o"
+        model: "gpt-6.2-sol"
         apiKey: "{{ get('OPENAI_API_KEY', 'env') }}"
 ```
 
@@ -331,7 +331,7 @@ resources:
       actionId: deepAnalysis
     chat:
       backend: "anthropic"
-      model: "claude-3-5-sonnet-20241022"
+      model: "claude-sonnet-5-5"
       apiKey: "{{ get('ANTHROPIC_API_KEY', 'env') }}"
       prompt: "Detailed analysis: {{ get('q') }}"
 ```
