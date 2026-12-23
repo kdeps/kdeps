@@ -176,7 +176,7 @@ The `models:` list under `llm:` in `~/.kdeps/config.yaml` is either a plain list
 Without `strategy:`, `models:` lists the model names that you use:
 
 ```yaml
-# resources/example.yaml
+# ~/.kdeps/config.yaml
 llm:
   backend: ollama
   models:
@@ -187,7 +187,7 @@ llm:
 Each entry is a plain model name. You can give models as strings (as above) or as objects with only the `model` field:
 
 ```yaml
-# resources/example.yaml
+# ~/.kdeps/config.yaml
 llm:
   models:
     - model: llama3.2:1b  # object form (equivalent to "llama3.2:1b")
@@ -200,7 +200,7 @@ A `chat:` without a model uses the first one. The list does not limit the names:
 When you set `strategy`, the models list is the list of router routes:
 
 ```yaml
-# resources/example.yaml
+# ~/.kdeps/config.yaml
 llm:
   strategy: token_threshold
   models:
@@ -216,7 +216,7 @@ llm:
 You can also use plain string entries in routing mode (no `model:` key). They use the default `backend:` under `llm:`:
 
 ```yaml
-# resources/example.yaml
+# ~/.kdeps/config.yaml
 llm:
   backend: ollama
   strategy: fallback

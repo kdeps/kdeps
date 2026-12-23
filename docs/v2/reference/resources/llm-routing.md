@@ -22,7 +22,7 @@ The router in `~/.kdeps/config.yaml` selects which model to use based on the con
 Routes by estimated prompt token count. The first entry where `min_tokens <= tokens <= max_tokens` wins. Falls through to the entry with `default: true` when no range matches.
 
 ```yaml
-# resources/example.yaml
+# ~/.kdeps/config.yaml
 llm:
   strategy: token_threshold
   models:
@@ -42,7 +42,7 @@ kdeps estimates token counts with tiktoken.
 Tries the routes in priority order. When a call fails, the log shows the error, and kdeps calls the next route. The step fails only when all routes fail.
 
 ```yaml
-# resources/example.yaml
+# ~/.kdeps/config.yaml
 llm:
   strategy: fallback
   models:
@@ -70,7 +70,7 @@ kdeps tries lower `priority` values first. A route without `priority` has the va
 Selects the cheapest route based on cost per 1K input tokens.
 
 ```yaml
-# resources/example.yaml
+# ~/.kdeps/config.yaml
 llm:
   strategy: cost_optimized
   models:
@@ -90,7 +90,7 @@ kdeps uses zero for a nil cost. If two routes have the same cost, kdeps uses `de
 Distributes requests evenly across models using an atomic counter.
 
 ```yaml
-# resources/example.yaml
+# ~/.kdeps/config.yaml
 llm:
   strategy: round_robin
   models:
@@ -107,7 +107,7 @@ The key of each counter is a fingerprint of the model list. As a result, differe
 Picks the best hardware-fit model among `models` using [`llmfit`](https://github.com/AlexsJones/llmfit) (`brew install AlexsJones/llmfit/llmfit`), instead of a fixed rule like `token_threshold`/`cost_optimized`/`round_robin`.
 
 ```yaml
-# resources/example.yaml
+# ~/.kdeps/config.yaml
 llm:
   strategy: auto
   models:

@@ -22,7 +22,6 @@ import (
 	"bytes"
 	"cmp"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -132,7 +131,11 @@ func buildLangchainLLM(ctx context.Context, cfg *domain.ChatConfig) (llms.Model,
 	if u := OverrideURL(); u != "" {
 		// KDEPS_LLM_OVERRIDE_URL takes the agent loop's streamed calls too,
 		// not only workflow chat resources.
-		return overrideLLM(cfg, u)
+		model, err := overrideLLM(cfg, u)
+		if err != nil {
+			return nil, err
+		}
+		return withImageForm(model), nil
 	}
 	backend := cfg.Backend
 	if backend == "" {
@@ -196,7 +199,7 @@ func buildLangchainLLM(ctx context.Context, cfg *domain.ChatConfig) (llms.Model,
 	if err != nil || model == nil {
 		return model, err
 	}
-	model = withObservability(model, cfg.Model)
+	model = withObservability(withImageForm(model), cfg.Model)
 	if cfg.UseCache {
 		backend, cacheErr := responseCacheBackend(ctx)
 		if cacheErr != nil {
@@ -889,10 +892,9 @@ func buildUserMessage(msgType llms.ChatMessageType, prompt string, files []strin
 // URLs become ImageURLPart; local files are read and sent as BinaryPart, and
 // so is the content of a base64 data URI.
 func fileContentPart(f string) (llms.ContentPart, bool) {
-	if rest, ok := strings.CutPrefix(f, "data:"); ok {
-		mimeType, encoded, found := strings.Cut(rest, ";base64,")
-		data, err := base64.StdEncoding.DecodeString(encoded)
-		return llms.BinaryPart(mimeType, data), found && err == nil
+	if strings.HasPrefix(f, "data:") {
+		mimeType, data, ok := parseDataURI(f)
+		return llms.BinaryPart(mimeType, data), ok
 	}
 	if strings.HasPrefix(f, "http://") || strings.HasPrefix(f, "https://") {
 		return llms.ImageURLPart(f), true
