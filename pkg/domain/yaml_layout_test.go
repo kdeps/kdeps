@@ -209,6 +209,55 @@ func TestYAMLLayout_KeyWarnings(t *testing.T) {
 	}
 }
 
+// The deploy and session blocks get the same warning as a resource.
+func TestYAMLLayout_WorkflowKeyWarnings(t *testing.T) {
+	const doc = `
+deploy:
+  apiServer:
+    routes:
+      - path: /a
+        methods: [GET]
+        rateLimit: {requestsPerMinute: 1}
+    rateLimit: {requestPerMinute: 1}
+  webServer:
+    routes:
+      - path: /
+        serverType: app
+        headers: {X-Any: "1"}
+  runtime:
+    env: {ANY_NAME: x}
+    pythonPackage: [a]
+session:
+  tll: 1h
+`
+	var w domain.Workflow
+	require.NoError(t, yaml.Unmarshal([]byte(doc), &w))
+	require.Len(t, w.KeyWarnings, 4)
+	for i, want := range []string{
+		"line 7: unknown key deploy.apiServer.routes.rateLimit (known keys: description, methods, path, public)",
+		"line 8: unknown key deploy.apiServer.rateLimit.requestPerMinute (did you mean deploy.apiServer.rateLimit.requestsPerMinute?)",
+		"line 16: unknown key deploy.runtime.pythonPackage (did you mean deploy.runtime.pythonPackages?)",
+		"line 18: unknown key session.tll (did you mean session.ttl?)",
+	} {
+		assert.Contains(t, w.KeyWarnings[i], want)
+		assert.Contains(t, w.KeyWarnings[i], "a later release will reject it")
+	}
+	assert.Equal(t, "/a", w.Settings.APIServer.Routes[0].Path)
+}
+
+func TestYAMLLayout_WorkflowKeyWarnings_Anchors(t *testing.T) {
+	const doc = `
+deploy:
+  apiServer:
+    routes:
+      - &r {path: /a, methods: [GET]}
+      - {<<: *r, path: /b}
+`
+	var w domain.Workflow
+	require.NoError(t, yaml.Unmarshal([]byte(doc), &w))
+	assert.Empty(t, w.KeyWarnings)
+}
+
 func TestYAMLLayout_ChatLoopSwitch(t *testing.T) {
 	decode := func(t *testing.T, loop string) *domain.ChatConfig {
 		t.Helper()

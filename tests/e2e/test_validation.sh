@@ -774,6 +774,33 @@ check_resource_key "notAResourceKey: true" \
     "unknown key resource.notAResourceKey" \
     "validate warns on an unknown resource key"
 
+# An unknown key in the server settings gets the same warning.
+ROUTE_KEY_DIR=$(mktemp -d)
+cat > "$ROUTE_KEY_DIR/workflow.yaml" <<'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: test
+  targetActionId: test
+deploy:
+  apiServer:
+    routes:
+      - path: /api/test
+        methods: [GET]
+        rateLimit: {requestsPerMinute: 1}
+resources:
+  - actionId: test
+    apiResponse:
+      success: true
+EOF
+ROUTE_KEY_OUT=$("$KDEPS_BIN" validate "$ROUTE_KEY_DIR/workflow.yaml" 2>&1)
+if output_grep_fixed "line 11: unknown key deploy.apiServer.routes.rateLimit" "$ROUTE_KEY_OUT"; then
+    test_passed "validate warns on an unknown route key"
+else
+    test_failed "validate warns on an unknown route key" "$ROUTE_KEY_OUT"
+fi
+rm -rf "$ROUTE_KEY_DIR"
+
 echo ""
 
 # An invalid workflow: kdeps validate and kdeps run print the same error once,

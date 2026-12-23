@@ -30,6 +30,9 @@ import (
 // in docs/v2/reference/stability.md: keep the two in step.
 func detectDeprecations(workflow *domain.Workflow) []AnalysisIssue {
 	var issues []AnalysisIssue
+	for _, w := range workflow.KeyWarnings {
+		issues = append(issues, AnalysisIssue{Severity: severityWarning, Message: w})
+	}
 	for _, name := range slices.Sorted(maps.Keys(workflow.Components)) {
 		issues = append(issues, ComponentDeprecations(name, workflow.Components[name])...)
 	}
