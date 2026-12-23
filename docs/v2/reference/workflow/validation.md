@@ -12,8 +12,8 @@ Set per resource.
 validations:
   methods: [POST]          # skip unless method matches
   routes: [/api/v1/data]  # skip unless route matches
-  headers: [Authorization] # skip unless header present
-  params: [q]              # skip unless param present
+  headers: [Authorization] # get() reads only these headers
+  params: [q]              # get() reads only these parameters
   skip:
     - get('mode') == 'dry-run'  # skip silently (no error)
   check:
@@ -28,7 +28,7 @@ Fields summary:
 | Field | Logic | Behavior when condition triggers |
 |-------|-------|--------------------------------|
 | `methods` / `routes` | match | skip silently if no match |
-| `headers` / `params` | match | skip silently if no match |
+| `headers` / `params` | list | `get()` reads only the listed names; nothing is skipped |
 | [`skip`](/reference/glossary#skip) | OR - any true | skip silently |
 | [`check`](/reference/glossary#check) | AND - all must be true | return error to caller |
 
@@ -143,11 +143,20 @@ When a `check` validation fails:
 {
   "success": false,
   "error": {
-    "code": 400,
+    "code": "PREFLIGHT_FAILED",
     "message": "Query parameter 'q' is required and must be at least 3 characters"
   }
 }
 ```
+
+The HTTP status is `error.code` of the step, or 400 when the step has no `error:`.
+
+### Missing values and wrong types
+
+A check that can't use a value fails, and the caller gets the configured `error`. So
+`get('age') >= 18` refuses a request with no `age`, and one with `age=old`. The log has a warning
+that names the check and the value. The same comparison in `skip:` is an error, so test for the
+value first: `get('age') != nil && get('age') < 18`.
 
 ## Route and method restrictions
 
@@ -311,6 +320,16 @@ validations:
 | `maxItems` | number | Maximum array items |
 | `message` | string | Custom error message for this field |
 
+### Numbers and true/false from a URL or a form
+
+A URL and a form hold only text. For a field with the type `integer`, `number` or `boolean`,
+kdeps reads the text: `?age=20` is an integer, and `?active=true` is a boolean. In a JSON body the
+type must match, so `{"age": "20"}` is refused. A whole number such as `20` or `20.0` is an
+`integer`.
+
+`get('age')` returns the value as it came. Expressions compare it as a number: see
+[Text that holds a number](/reference/expression-operators#text-that-holds-a-number).
+
 ### Custom expression rules
 
 <div v-pre>
@@ -411,7 +430,7 @@ Request
   v skip conditions      -> skip if any true
   v methods / routes     -> skip if no match
   v check + error        -> abort with error if any false
-  v required/rules/expr  -> abort with 422 if invalid
+  v required/rules/expr  -> abort with 400 if invalid
   v Execute Resource
 ```
 
@@ -423,7 +442,7 @@ Request
   input, a feature flag off (`skip`).
 - Scope a resource to specific HTTP methods and routes so one workflow serves
   several endpoints (`methods`, `routes`).
-- Enforce an input schema (types, required fields, ranges) with a 422 response
+- Enforce an input schema (types, required fields, ranges) with a 400 response
   on failure (`required`, `rules`, `properties`, `expr`).
 
 ## See also

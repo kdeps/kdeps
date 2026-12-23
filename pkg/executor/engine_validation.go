@@ -73,7 +73,7 @@ func (e *Engine) validateResourceInput(
 		return nil
 	}
 
-	requestData := ctx.GetRequestData()
+	requestData := ctx.requestDataFor(resource.Validations.Rules)
 	if validateErr := e.inputValidator.Validate(requestData, resource.Validations); validateErr != nil {
 		return e.formatInputValidationError(resource.ActionID, validateErr)
 	}

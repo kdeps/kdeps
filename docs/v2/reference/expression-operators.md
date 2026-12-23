@@ -13,6 +13,19 @@ All comparison and logical operators available in `validations.check`, `validati
 | `<` / `lt` | Less than | `get('price') < 100` |
 | `<=` / `lte` | Less than or equal | `get('count') <= 10` |
 
+### Text that holds a number
+
+A URL and a form hold only text, so with `?age=20`, `get('age')` is `"20"`. These rules make it
+work as a number:
+
+| Expression | Result |
+|---|---|
+| `get('age') >= 18`, and `<`, `<=`, `>` | compares as numbers when one side is a number |
+| `get('price') * get('qty')`, and `/`, `-`, `%` | reads each side as a number |
+| `get('age') == 20`, `get('active') == true` | true when the text holds the number, `true` or `false` that you wrote |
+| `get('a') < get('b')`, both text | alphabetical order: `"10"` is less than `"9"`. Use `int()` or `float()` |
+| `get('a') + 1` | an error, because `+` also joins text. Write `int(get('a')) + 1` |
+
 ## String operators
 
 | Operator | Description | Example |

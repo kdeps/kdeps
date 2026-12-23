@@ -250,7 +250,11 @@ func (e *Evaluator) EvaluateCondition(exprStr string, env map[string]interface{}
 	switch v := result.(type) {
 	case bool:
 		return v, nil
-	case int, int64, float64:
+	case int:
+		return v != 0, nil
+	case int64:
+		return v != 0, nil
+	case float64:
 		return v != 0, nil
 	case string:
 		return v != "", nil
