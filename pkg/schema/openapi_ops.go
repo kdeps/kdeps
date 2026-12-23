@@ -19,6 +19,8 @@
 package schema
 
 import (
+	"regexp"
+	"slices"
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -32,7 +34,7 @@ import (
 // usedOpIDs tracks already-assigned operationId values for uniqueness enforcement.
 func buildOperation(
 	method, path string,
-	resources []*domain.Resource,
+	resources, forAllRoutes []*domain.Resource,
 	implicitPathParams []string,
 	usedOpIDs map[string]struct{},
 ) *OpenAPIOperation {
@@ -52,7 +54,16 @@ func buildOperation(
 		})
 	}
 
+	ov := collectOperationValidations(append(slices.Clone(resources), forAllRoutes...), implicitPathParams)
+	op.Parameters = append(op.Parameters, ov.params...)
+	upperMethod := strings.ToUpper(method)
+	op.RequestBody = buildRequestBody(upperMethod, ov)
+	if !hasRequestBody(upperMethod) {
+		op.Parameters = append(op.Parameters, ov.queryFields(op.Parameters)...)
+	}
+
 	if len(resources) == 0 {
+		usedOpIDs[op.OperationID] = struct{}{}
 		return op
 	}
 
@@ -61,27 +72,19 @@ func buildOperation(
 	op.Summary = first.Name
 	op.Description = first.Description
 
-	// Derive a unique operationId.  Prefer the resource's actionId; add the
-	// HTTP method as a suffix if the actionId has already been used (which can
-	// happen when the same resource handles multiple methods).
+	// Derive a unique operationId. Prefer the resource's actionId; use the
+	// method and the path if the actionId has already been used (which can
+	// happen when the same resource handles more than one method or route).
 	baseID := first.ActionID
 	if baseID == "" {
 		baseID = operationID(method, path)
 	}
 	opID := baseID
 	if _, taken := usedOpIDs[opID]; taken {
-		// Prefix with the HTTP method to disambiguate when the same actionId
-		// is shared across multiple methods (e.g. GET and POST on the same route).
-		// actionIds are typically camelCase; the method prefix is lower-case
-		// (e.g. "post_myAction"), making collisions with other actionIds unlikely.
-		opID = strings.ToLower(method) + "_" + baseID
+		opID = operationID(method, path)
 	}
 	usedOpIDs[opID] = struct{}{}
 	op.OperationID = opID
-
-	ov := collectOperationValidations(resources, implicitPathParams)
-	op.Parameters = append(op.Parameters, ov.params...)
-	op.RequestBody = buildRequestBody(strings.ToUpper(method), ov)
 
 	return op
 }
@@ -106,11 +109,15 @@ func fieldRuleToSchema(rule *domain.FieldRule) *OpenAPISchema {
 	return s
 }
 
+// notIdentifier matches the characters a function name cannot have.
+var notIdentifier = regexp.MustCompile(`[^A-Za-z0-9]+`)
+
 // operationID derives a stable operation ID from the HTTP method and path
 // (used when no matching resource is available).
 func operationID(method, path string) string {
 	kdeps_debug.Log("enter: operationID")
-	// e.g. "POST /api/v1/chat" → "post_api_v1_chat"
-	clean := strings.ReplaceAll(strings.Trim(path, "/"), "/", "_")
+	// e.g. "POST /api/v1/chat/:id" → "post_api_v1_chat_id": client generators
+	// make a function name of it.
+	clean := strings.Trim(notIdentifier.ReplaceAllString(toOpenAPIPath(path), "_"), "_")
 	return strings.ToLower(method) + "_" + clean
 }

@@ -43,6 +43,8 @@ var infoFieldHandlers = map[string]infoFieldHandler{
 	"filetypes":            infoFileTypes,
 	"request.IP":           (*ExecutionContext).GetRequestIP,
 	"IP":                   (*ExecutionContext).GetRequestIP,
+	"request.client":       infoClient,
+	"client":               infoClient,
 	"request.ID":           (*ExecutionContext).GetRequestID,
 	"ID":                   (*ExecutionContext).GetRequestID,
 	"request_id":           (*ExecutionContext).GetRequestID,
@@ -61,6 +63,11 @@ var infoFieldHandlers = map[string]infoFieldHandler{
 	"timestamp":            (*ExecutionContext).getCurrentTime,
 	"session_id":           (*ExecutionContext).GetSessionID,
 	"sessionId":            (*ExecutionContext).GetSessionID,
+}
+
+// infoClient is the name under api_clients of the caller's token.
+func infoClient(ctx *ExecutionContext) (interface{}, error) {
+	return infoRequestField(ctx, func(r *RequestContext) string { return r.Client }), nil
 }
 
 func infoShorthandMethod(ctx *ExecutionContext) (interface{}, error) {

@@ -70,6 +70,7 @@ images: file('*.jpg')       # glob pattern -- returns first match
 # resources/example.yaml
 id: info('ID')           # unique ID for this request
 ip: info('IP')           # caller IP address
+client: info('client')   # caller's name under api_clients; empty for the main token
 path: info('path')       # URL path
 ts: info('timestamp')    # current timestamp
 ```

@@ -101,10 +101,10 @@ func successResponse() *OpenAPIResponse {
 // envelope in pkg/infra/http/response.go.
 //
 //	{ "success": bool, "error": { "code": string, "message": string, ... }, "meta": { ... } }
-func errorResponse() *OpenAPIResponse {
+func errorResponse(description string) *OpenAPIResponse {
 	kdeps_debug.Log("enter: errorResponse")
 	return &OpenAPIResponse{
-		Description: "Validation or request error",
+		Description: description,
 		Content: map[string]*OpenAPIMediaType{
 			mediaTypeJSON: {
 				Schema: &OpenAPISchema{

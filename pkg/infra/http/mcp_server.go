@@ -249,6 +249,7 @@ func (s *Server) runRoute(
 		Body:    args,
 		RawBody: string(rawArgs),
 		IP:      extractClientIP(r, trustedProxiesFromSettings(workflow.Settings)),
+		Client:  GetAPIClient(r.Context()),
 		ID:      GetRequestID(r.Context()),
 	}
 	return s.Executor.Execute(workflow, reqCtx)

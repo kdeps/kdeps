@@ -82,6 +82,9 @@ type OpenAPIOperation struct {
 	Parameters  []*OpenAPIParameter         `json:"parameters,omitempty"`
 	RequestBody *OpenAPIRequestBody         `json:"requestBody,omitempty"`
 	Responses   map[string]*OpenAPIResponse `json:"responses"`
+	// Security lists the ways to sign in, any one of them; an empty entry
+	// means that a call with no token passes too.
+	Security []map[string][]string `json:"security,omitempty"`
 }
 
 // OpenAPIPathItem maps HTTP methods to their operations for a single path.
@@ -89,13 +92,29 @@ type OpenAPIPathItem map[string]*OpenAPIOperation
 
 // OpenAPIComponents holds reusable schema definitions.
 type OpenAPIComponents struct {
-	Schemas map[string]*OpenAPISchema `json:"schemas,omitempty"`
+	Schemas         map[string]*OpenAPISchema         `json:"schemas,omitempty"`
+	SecuritySchemes map[string]*OpenAPISecurityScheme `json:"securitySchemes,omitempty"`
+}
+
+// OpenAPISecurityScheme is one way to send the API token.
+type OpenAPISecurityScheme struct {
+	Type        string `json:"type"`
+	Scheme      string `json:"scheme,omitempty"`
+	In          string `json:"in,omitempty"`
+	Name        string `json:"name,omitempty"`
+	Description string `json:"description,omitempty"`
+}
+
+// OpenAPIServer is an address of the API.
+type OpenAPIServer struct {
+	URL string `json:"url"`
 }
 
 // OpenAPISpec is the top-level OpenAPI 3.0 document.
 type OpenAPISpec struct {
 	OpenAPI    string                     `json:"openapi"`
 	Info       OpenAPIInfo                `json:"info"`
+	Servers    []OpenAPIServer            `json:"servers,omitempty"`
 	Paths      map[string]OpenAPIPathItem `json:"paths"`
 	Components *OpenAPIComponents         `json:"components,omitempty"`
 }

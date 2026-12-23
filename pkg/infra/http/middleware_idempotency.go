@@ -78,7 +78,7 @@ func IdempotencyMiddleware(
 				return
 			}
 			r.Body = io.NopCloser(bytes.NewReader(body))
-			scope := r.Method + " " + r.URL.Path
+			scope := clientScope(r, r.Method+" "+r.URL.Path)
 			hash := idempotency.Hash(body)
 			state, value, err := store.Begin(scope, key, hash, 0)
 			if err != nil {

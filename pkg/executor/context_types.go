@@ -158,6 +158,7 @@ type RequestContext struct {
 	RawBody    string       // the body as received; request.rawBody in expressions
 	Files      []FileUpload // Uploaded files
 	IP         string       // Client IP address
+	Client     string       // Name of the API client (api_clients), or ""
 	ID         string       // Request ID
 	SessionID  string       // Session ID from cookie (if available)
 }

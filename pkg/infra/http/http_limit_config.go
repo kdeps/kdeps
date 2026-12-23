@@ -97,20 +97,22 @@ func hasConcurrentLimitConfigured(cfg limitMiddlewareConfig) bool {
 	return cfg.maxConcurrent > 0
 }
 
-// configureRateLimit wires the rate limit per client address.
+// configureRateLimit wires the rate limit: for each named client of tokens,
+// and for each address otherwise.
 func configureRateLimit(
 	router *Router,
 	settings domain.WorkflowSettings,
 	cfg limitMiddlewareConfig,
+	tokens apiTokens,
 	logger *slog.Logger,
 ) {
 	trustedProxies := trustedProxiesFromSettings(settings)
 	warnInvalidTrustedProxies(logger, trustedProxies)
 	if hasRateLimitConfigured(cfg) {
-		router.Use(RateLimitMiddleware(
+		router.Use(rateLimitBy(
 			cfg.rateLimit.RequestsPerMinute,
 			rateLimitBurst(cfg.rateLimit),
-			trustedProxies,
+			tokens.rateLimitKey(trustedProxies),
 		))
 	}
 }

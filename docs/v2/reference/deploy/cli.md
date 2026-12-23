@@ -166,6 +166,29 @@ See `kdeps export iso --help` for the full list of formats and flags.
 
 ---
 
+## `kdeps export openapi`
+
+Write an OpenAPI 3.0 file (JSON) for the API routes of a workflow. Import it in Postman or Insomnia, or make a client in another language from it.
+
+```bash
+kdeps export openapi [path] [flags]
+```
+
+**Flags:**
+
+| Flag | Short | Description | Default |
+|---|---|---|---|
+| `--server` | | The URL that clients call | `http://localhost:PORT`, or the `letsEncrypt` domain |
+| `--output` | `-o` | Output file path | stdout |
+
+```bash
+kdeps export openapi . --server https://agent.example.com --output openapi.json
+```
+
+The file has each path and method of `deploy.apiServer.routes`, the fields from `validations.required`, `validations.rules` and `validations.params`, both token headers, and the answers. A field that a step reads with `get()` but no `validations:` names is not in it.
+
+---
+
 ## `kdeps export k8s`
 
 Generate Kubernetes Deployment and Service manifests from a workflow.

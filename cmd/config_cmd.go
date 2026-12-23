@@ -36,6 +36,7 @@ import (
 func newConfigCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newConfigCmd")
 	var edit, token bool
+	var client string
 	c := &cobra.Command{
 		Use:   "config",
 		Short: "Show the kdeps setup: version, backend, model, folders and registries",
@@ -48,11 +49,24 @@ $EDITOR, then vi).
 
 --token prints the apiServer auth token (KDEPS_API_AUTH_TOKEN, else
 api_auth_token in config.yaml) and nothing else, so a command can use it:
-  curl -H "Authorization: Bearer $(kdeps config --token)" ...`,
+  curl -H "Authorization: Bearer $(kdeps config --token)" ...
+
+--add-client makes a token for one user or program, saves it under api_clients
+in config.yaml, and prints it. Each client has its own rate limit, and steps
+read its name with info('client'). Remove its line to take the token away.
+Restart kdeps run after a change.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if edit {
 				return editConfig()
+			}
+			if cmd.Flags().Changed("add-client") {
+				tok, err := config.AddAPIClient(client)
+				if err != nil {
+					return err
+				}
+				fmt.Fprintln(cmd.OutOrStdout(), tok)
+				return nil
 			}
 			if token {
 				return printAPIToken(cmd.OutOrStdout())
@@ -62,7 +76,8 @@ api_auth_token in config.yaml) and nothing else, so a command can use it:
 	}
 	c.Flags().BoolVar(&edit, "edit", false, "open ~/.kdeps/config.yaml in your editor")
 	c.Flags().BoolVar(&token, "token", false, "print the apiServer auth token only")
-	c.MarkFlagsMutuallyExclusive("edit", "token")
+	c.Flags().StringVar(&client, "add-client", "", "make an API token for the client `NAME`, save it and print it")
+	c.MarkFlagsMutuallyExclusive("edit", "token", "add-client")
 	return c
 }
 

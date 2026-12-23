@@ -311,9 +311,11 @@ type Config struct {
 	SearchConnections map[string]SearchConnectionConfig `yaml:"search_connections,omitempty"`
 	SQLConnections    map[string]SQLConnectionConfig    `yaml:"sql_connections,omitempty"`
 	APIAuthToken      string                            `yaml:"api_auth_token,omitempty"`
-	Identity          *IdentityConfig                   `yaml:"identity,omitempty"`
-	Knowledge         *KnowledgeConfig                  `yaml:"knowledge,omitempty"`
-	ApprovalEmail     ApprovalEmailConfig               `yaml:"approval_email,omitempty"`
+	// APIClients are the API tokens of single users and programs, by name.
+	APIClients    map[string]string   `yaml:"api_clients,omitempty"`
+	Identity      *IdentityConfig     `yaml:"identity,omitempty"`
+	Knowledge     *KnowledgeConfig    `yaml:"knowledge,omitempty"`
+	ApprovalEmail ApprovalEmailConfig `yaml:"approval_email,omitempty"`
 	// Registries are GitHub repositories (owner/repo) of formulas that
 	// search, info and install read after kdeps/registry.
 	Registries []string `yaml:"registries,omitempty"`

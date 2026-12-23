@@ -75,10 +75,20 @@ func RateLimitMiddleware(
 	trustedProxies []string,
 ) func(stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 	debugEnter("RateLimitMiddleware")
+	return rateLimitBy(requestsPerMinute, burst, func(r *stdhttp.Request) string {
+		return extractClientIP(r, trustedProxies)
+	})
+}
+
+// rateLimitBy limits the requests that share a key.
+func rateLimitBy(
+	requestsPerMinute, burst int,
+	key func(*stdhttp.Request) string,
+) func(stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 	store := newIPLimiterStore(requestsPerMinute, burst)
 	return func(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 		return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-			if wait, ok := takeToken(store.get(extractClientIP(r, trustedProxies))); !ok {
+			if wait, ok := takeToken(store.get(key(r))); !ok {
 				respondRateLimitExceeded(w, r, wait)
 				return
 			}

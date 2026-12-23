@@ -9,7 +9,7 @@ These routes belong to a running workflow server.
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | `GET` | `/_kdeps/status` | ✓ | Workflow name, version, description, resource count |
-| `GET` | `/_kdeps/openapi` | ✓ | OpenAPI spec generated from the loaded workflow's routes |
+| `GET` | `/_kdeps/openapi` | ✓ | OpenAPI spec generated from the loaded workflow's routes. [`kdeps export openapi`](/reference/deploy/cli#kdeps-export-openapi) writes the same file with no server |
 | `GET` | `/_kdeps/schema` | ✓ | JSON Schema generated from the loaded workflow |
 | `PUT` | `/_kdeps/workflow` | ✓ | Write a single workflow YAML, clear stale `resources/`, hot-reload |
 | `PUT` | `/_kdeps/package` | ✓ | Extract a full `.kdeps` tar.gz archive (preserves `data/`, `scripts/`, etc.), hot-reload |

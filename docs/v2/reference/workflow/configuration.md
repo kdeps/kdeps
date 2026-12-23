@@ -99,7 +99,7 @@ deploy:
   #   email: ops@example.com
   # See /deploy/tls-https
   apiServer:
-    hostIp: "127.0.0.1"        # bind address (default: 127.0.0.1)
+    hostIp: "127.0.0.1"        # this machine only (default: 0.0.0.0, every network interface)
     portNum: 16395              # port (default: 16395)
     trustedProxies:
       - "10.0.0.0/8"           # IPs/CIDRs whose X-Forwarded-For header is trusted

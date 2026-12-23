@@ -27,6 +27,7 @@ func mergeConfig(dst *Config, src *Config) {
 	mergeMap(&dst.SearchConnections, src.SearchConnections)
 	mergeMap(&dst.SQLConnections, src.SQLConnections)
 	setStrIfNotEmpty(&dst.APIAuthToken, src.APIAuthToken)
+	mergeMap(&dst.APIClients, src.APIClients)
 	if src.Identity != nil {
 		dst.Identity = src.Identity
 	}
