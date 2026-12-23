@@ -55,7 +55,7 @@ func (e *Executor) HandleAuthForTesting(
 // BuildCacheKeyForTesting calls buildCacheKey for testing.
 func (e *Executor) BuildCacheKeyForTesting(config *domain.HTTPClientConfig) string {
 	kdeps_debug.Log("enter: BuildCacheKeyForTesting")
-	return e.buildCacheKey(config.Cache, config.URL, config.Method, nil)
+	return e.buildCacheKey(config.Cache, config.URL, config.Method, nil, "")
 }
 
 // ShouldRetryOnStatusForTesting calls shouldRetryOnStatus for testing.
@@ -96,7 +96,7 @@ func (e *Executor) ExecuteRequestWithRetryForTesting(
 		ctx,
 		req.URL.String(),
 		req.Method,
-		nil,
+		"",
 	)
 }
 
@@ -139,7 +139,7 @@ func (e *Executor) ProcessResponseForTesting(resp *http.Response) interface{} {
 		nil,
 		"http://example.com",
 		"GET",
-		nil,
+		"",
 	)
 	return result
 }

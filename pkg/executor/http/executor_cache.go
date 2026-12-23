@@ -19,7 +19,12 @@
 package http
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"io"
+	"mime"
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -55,17 +60,13 @@ const (
 // checkCache returns the stored response of a request, unless its ttl is over.
 func (e *Executor) checkCache(
 	ctx *executor.ExecutionContext,
-	cache *domain.HTTPCacheConfig,
-	url, method string,
-	headers map[string]string,
+	cacheKey string,
 ) (interface{}, bool) {
 	kdeps_debug.Log("enter: checkCache")
 	store := e.cache(ctx)
 	if store == nil {
 		return nil, false
 	}
-	cacheKey := e.buildCacheKey(cache, url, method, headers)
-
 	stored, _ := store.Get(cacheKey)
 	entry, ok := stored.(map[string]interface{})
 	if !ok {
@@ -83,8 +84,7 @@ func (e *Executor) checkCache(
 func (e *Executor) cacheResponse(
 	ctx *executor.ExecutionContext,
 	cache *domain.HTTPCacheConfig,
-	url, method string,
-	headers map[string]string,
+	cacheKey string,
 	response interface{},
 ) {
 	kdeps_debug.Log("enter: cacheResponse")
@@ -92,7 +92,6 @@ func (e *Executor) cacheResponse(
 	if store == nil {
 		return
 	}
-	cacheKey := e.buildCacheKey(cache, url, method, headers)
 	entry := map[string]interface{}{cacheEntryResponse: response}
 	ttl, expires, err := cache.TTLDuration()
 	if err != nil {
@@ -104,10 +103,31 @@ func (e *Executor) cacheResponse(
 	_ = store.Set(cacheKey, entry)
 }
 
+// digestBody returns a hash of body, "" when there is none, and a reader of
+// the same body. The random boundary of a multipart body is not in the hash.
+func digestBody(body io.Reader, contentType string) (io.Reader, string, error) {
+	if body == nil {
+		return nil, "", nil
+	}
+	data, err := io.ReadAll(body)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to read request body: %w", err)
+	}
+	stable := data
+	if _, params, parseErr := mime.ParseMediaType(contentType); parseErr == nil && params["boundary"] != "" {
+		stable = bytes.ReplaceAll(data, []byte(params["boundary"]), nil)
+	}
+	sum := sha256.Sum256(stable)
+	return bytes.NewReader(data), hex.EncodeToString(sum[:]), nil
+}
+
+// buildCacheKey is cache.key, else the method, URL, Authorization header and
+// body of the request.
 func (e *Executor) buildCacheKey(
 	cache *domain.HTTPCacheConfig,
 	url, method string,
 	headers map[string]string,
+	bodyDigest string,
 ) string {
 	kdeps_debug.Log("enter: buildCacheKey")
 	if cache.Key != "" {
@@ -118,6 +138,9 @@ func (e *Executor) buildCacheKey(
 
 	if auth, exists := headers["Authorization"]; exists {
 		key += "_" + auth
+	}
+	if bodyDigest != "" {
+		key += "_" + bodyDigest
 	}
 
 	return key

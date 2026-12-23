@@ -82,8 +82,7 @@ func (e *Executor) processResponse(
 	resp *http.Response,
 	config *domain.HTTPClientConfig,
 	ctx *executor.ExecutionContext,
-	urlStr, method string,
-	headers map[string]string,
+	urlStr, method, cacheKey string,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: processResponse")
 	if config.SaveTo != "" && resp.StatusCode >= 200 && resp.StatusCode < 300 {
@@ -108,8 +107,9 @@ func (e *Executor) processResponse(
 		)
 	}
 
-	if config.Cache != nil {
-		e.cacheResponse(ctx, config.Cache, urlStr, method, headers, response)
+	// A failed response is not reused: the next call tries again.
+	if config.Cache != nil && resp.StatusCode < http.StatusBadRequest {
+		e.cacheResponse(ctx, config.Cache, cacheKey, response)
 	}
 
 	return response, nil
