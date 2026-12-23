@@ -54,8 +54,7 @@ func TestSplitText_Markdown(t *testing.T) {
 
 func TestSplitText_Token(t *testing.T) {
 	text := strings.Repeat("Hello world. ", 40)
-	// token splitter requires chunkSize > default chunkOverlap (100); use 200 to be safe
-	chunks, err := SplitText("token", text, 200, 0)
+	chunks, err := SplitText("token", text, 50, 0)
 	require.NoError(t, err)
 	assert.Greater(t, len(chunks), 1)
 }

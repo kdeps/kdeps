@@ -53,10 +53,7 @@ func (e *Executor) buildMessages(
 		return nil, err
 	}
 
-	examples := e.fewShotMessages(chatContext(ctx), config, promptStr)
-	messages := make([]map[string]interface{}, 0, len(examples)+len(history))
-	messages = append(messages, examples...)
-	messages = append(messages, history...)
+	messages := slices.Concat(e.fewShotMessages(chatContext(ctx), config, promptStr), history)
 	messages = append(messages, map[string]interface{}{
 		jsonFieldRole:    role,
 		jsonFieldContent: content,
@@ -103,10 +100,10 @@ func (e *Executor) buildMessages(
 	return messages, nil
 }
 
-// chatContext is the request's context, or a background one outside a request.
+// chatContext is the request's context, or nil outside a request.
 func chatContext(ctx *executor.ExecutionContext) context.Context {
-	if ctx == nil || ctx.Ctx == nil {
-		return context.Background()
+	if ctx == nil {
+		return nil
 	}
 	return ctx.Ctx
 }
