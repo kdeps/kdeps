@@ -59,6 +59,30 @@ case "$(uname -s)" in
                 p=$(cat "/proc/$p/ppid" 2>/dev/null)
             done
         }
+        # _e2e_descendants PID prints the processes that PID started, deepest first.
+        _e2e_descendants() {
+            local f child
+            for f in /proc/[0-9]*/ppid; do
+                child=${f#/proc/}
+                child=${child%/ppid}
+                [ "$(cat "$f" 2>/dev/null)" = "$1" ] || continue
+                _e2e_descendants "$child"
+                echo "$child"
+            done
+        }
+        # taskkill /T asks a Windows service for the process tree. That service
+        # sometimes answers only after 5 minutes, so taskkill gets 20 seconds;
+        # after that the tree is read from /proc and killed one by one.
+        _e2e_kill_tree() {
+            local winpid p
+            winpid=$(cat "/proc/$1/winpid" 2>/dev/null) || return 0
+            /usr/bin/timeout -k 5 20 taskkill //F //T //PID "$winpid" >/dev/null 2>&1
+            case $? in 124 | 137) ;; *) return 0 ;; esac
+            echo "=== kill: taskkill did not answer in 20s for pid $1, killing its tree from /proc"
+            for p in $(_e2e_descendants "$1"); do
+                builtin kill -9 "$p" 2>/dev/null
+            done
+        }
         kill() {
             local a check=0 own
             own=" $(_e2e_own_tree | tr '\n' ' ') "
@@ -75,8 +99,7 @@ case "$(uname -s)" in
                     case "$a" in
                         -* | %*) ;;
                         *[!0-9]*) ;;
-                        *) [ -r "/proc/$a/winpid" ] &&
-                            taskkill //F //T //PID "$(cat "/proc/$a/winpid")" >/dev/null 2>&1 ;;
+                        *) _e2e_kill_tree "$a" ;;
                     esac
                 done
             fi
