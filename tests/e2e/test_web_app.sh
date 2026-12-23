@@ -53,8 +53,10 @@ wa_check() {
 if command -v openssl &> /dev/null; then
     WA_PORT=$(wa_port)
     mkdir -p "$WA_DIR/tls"
-    MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost \
-        -keyout "$WA_DIR/tls/key.pem" -out "$WA_DIR/tls/crt.pem" 2>/dev/null
+    # Relative file names: with no path conversion (for -subj), the openssl of
+    # Windows does not know the /tmp of this shell.
+    (cd "$WA_DIR/tls" && MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 2 \
+        -subj /CN=localhost -keyout key.pem -out crt.pem 2>/dev/null)
     cat > "$WA_DIR/tls/workflow.yaml" <<EOF
 apiVersion: kdeps.io/v1
 kind: Workflow
