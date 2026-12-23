@@ -201,7 +201,7 @@ actionId: answer
 name: answer
 before:
   - component:
-      name: search
+      name: web_search
       with:
         query: "my query"
 chat:
