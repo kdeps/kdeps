@@ -133,7 +133,7 @@ tools:
 | `url` | string | A remote MCP server (Streamable HTTP), in place of `server` |
 | `headers` | map | HTTP headers for a remote server, such as `Authorization` |
 
-Set exactly one of `server` and `url`. To check that each server starts and has the tools before you run the workflow, use [`kdeps doctor workflow.yaml`](/reference/cli-dev#check-the-mcp-servers-of-a-workflow). To call an MCP tool as a fixed step, with no model, use the [`mcp` component](/reference/resources/connectors#mcp).
+Set exactly one of `server` and `url`. To check that each server starts and has the tools before you run the workflow, use [`kdeps doctor workflow.yaml`](/reference/cli-dev#check-the-mcp-servers-of-a-workflow). The first `kdeps validate`, `doctor` or `run` of such a workflow installs `mcp_call`. To call an MCP tool as a fixed step, with no model, use the [`mcp` component](/reference/resources/connectors#mcp).
 
 `mcp:` and `script:` are mutually exclusive. kdeps starts a new subprocess for each tool call.
 
@@ -198,7 +198,7 @@ tools:
 | `url` | string | A remote A2A agent (JSON-RPC), in place of `server` |
 | `headers` | map | HTTP headers for a remote agent, such as `Authorization` |
 
-Set exactly one of `server` and `url`. kdeps evaluates the <span v-pre>`{{ }}`</span> expressions in each `a2a:` value before it calls the agent, as for `mcp:`. A tool sets `mcp` or `a2a`. To call an A2A skill as a fixed step, with no model, use the [`a2a` component](/reference/resources/connectors#a2a).
+Set exactly one of `server` and `url`. kdeps evaluates the <span v-pre>`{{ }}`</span> expressions in each `a2a:` value before it calls the agent, as for `mcp:`. A tool sets `mcp` or `a2a`. An agent that answers with data and no text gives the model that data as JSON. `kdeps doctor workflow.yaml` checks that each agent answers and has the skill. To call an A2A skill as a fixed step, with no model, use the [`a2a` component](/reference/resources/connectors#a2a).
 
 ## Multiple tools
 

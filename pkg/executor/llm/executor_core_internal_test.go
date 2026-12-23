@@ -629,6 +629,16 @@ func TestExecuteTool_A2ASuccess(t *testing.T) {
 	assert.Nil(t, got["server"], "a url names a remote agent")
 }
 
+// kdeps run --a2a answers with a data part and no text.
+func TestTextField_StructuredOnly(t *testing.T) {
+	got, err := textField(`{"text": "", "structured": {"priority": "high"}}`, "a2a_call")
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"priority": "high"}`, got)
+	got, err = textField(`{"text": "hi", "structured": {"a": 1}}`, "a2a_call")
+	require.NoError(t, err)
+	assert.Equal(t, "hi", got)
+}
+
 func TestExecuteTool_A2AError(t *testing.T) {
 	orig := a2aCallTool
 	t.Cleanup(func() { a2aCallTool = orig })

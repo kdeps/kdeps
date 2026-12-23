@@ -50,8 +50,6 @@ deploy:
     routes:
       - path: /calc
         methods: [GET]
-      - path: /missing
-        methods: [GET]
 YAML
 
 cat > "$TEST_DIR/resources/calc.yaml" <<'YAML'
@@ -69,26 +67,11 @@ chat:
       - name: calculator
 YAML
 
-cat > "$TEST_DIR/resources/missing.yaml" <<'YAML'
-actionId: missing
-name: Unknown tool chat
-validations:
-  routes: [/missing]
-chat:
-  model:
-    name: fake
-  context:
-    prompt: "hello"
-  tools:
-    list:
-      - name: no_such_tool
-YAML
-
 cat > "$TEST_DIR/resources/response.yaml" <<'YAML'
 actionId: response
 name: Response
 flow:
-  requires: [calc, missing]
+  requires: [calc]
 apiResponse:
   success: true
   response:
@@ -116,9 +99,22 @@ else
     test_failed "Workflow kdeps tools - the model calls calculator and answers with its result" "resp=$RESP"
 fi
 
-RESP=$(curl -s --max-time 20 "http://127.0.0.1:${API_PORT}/missing" 2>&1)
-if echo "$RESP" | grep -q '"success":false' && grep -q "no_such_tool.*no script, mcp or kdeps tool by that name" "$LOG_FILE"; then
-    test_passed "Workflow kdeps tools - an unknown tool name fails the resource"
+cat > "$TEST_DIR/resources/missing.yaml" <<'YAML'
+actionId: missing
+name: Unknown tool chat
+chat:
+  model:
+    name: fake
+  context:
+    prompt: "hello"
+  tools:
+    list:
+      - name: no_such_tool
+YAML
+
+MISSING=$("$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1) && MISSING="validate passed: $MISSING"
+if [[ "$MISSING" == *'chat tool "no_such_tool" has no script, mcp or a2a, and no kdeps tool has that name'* ]]; then
+    test_passed "Workflow kdeps tools - an unknown tool name fails validate"
 else
-    test_failed "Workflow kdeps tools - an unknown tool name fails the resource" "resp=$RESP"
+    test_failed "Workflow kdeps tools - an unknown tool name fails validate" "$MISSING"
 fi

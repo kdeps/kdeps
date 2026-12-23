@@ -392,6 +392,11 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 	switch top.Name() {
 	case "run", "exec", "bundle", "test":
 		return runAssetSets(workflowPathFor(cmd)), true
+	case "doctor":
+		// With a workflow it parses the YAML and calls the chat's servers.
+		if len(cmd.Flags().Args()) > 0 {
+			return assets.BaseSets, true
+		}
 	}
 	if sets, ok := commandSets[top.Name()]; ok {
 		return sets, len(sets) > 0

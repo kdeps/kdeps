@@ -198,6 +198,13 @@ func LookupTool(name string) (ToolSpec, bool) {
 	return spec, ok
 }
 
+// ToolNames lists the registered tools, sorted.
+func ToolNames() []string {
+	toolMu.RLock()
+	defer toolMu.RUnlock()
+	return slices.Sorted(maps.Keys(toolReg))
+}
+
 func listToolItems() []toolItem {
 	toolMu.RLock()
 	defer toolMu.RUnlock()

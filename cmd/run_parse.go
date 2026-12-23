@@ -106,7 +106,7 @@ func ValidateWorkflow(workflow *domain.Workflow) error {
 	if err = workflowValidator.Validate(workflow); err != nil {
 		return err
 	}
-	// A chat loop's tools are installed on first use; a name no tool has
+	// A chat's tools are installed on first use; a name no tool has
 	// stops here, not at the first request.
-	return agent.CheckLoopTools(processRoot(), workflow)
+	return agent.CheckChatTools(processRoot(), workflow)
 }

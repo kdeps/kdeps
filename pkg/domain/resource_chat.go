@@ -430,9 +430,33 @@ type Tool struct {
 	// Strict, when true, tells the provider to enforce the parameter schema strictly.
 	// Provider support varies; typically used for structured output guarantees (OpenAI).
 	Strict bool `yaml:"strict,omitempty"`
+	// Component is the component that runs the tool, for a name under
+	// tools.components. Never serialized.
+	Component string `yaml:"-" json:"-"`
 	// Execute is a runtime-only direct dispatch function set by agent mode.
 	// When non-nil it takes priority over Script, MCP and A2A. Never serialized.
 	Execute func(args map[string]any) (string, error) `yaml:"-" json:"-"`
+}
+
+// Chats lists the chat calls of r: its own and those in before: and after:.
+func (r *Resource) Chats() []*ChatConfig {
+	if r == nil {
+		return nil
+	}
+	var chats []*ChatConfig
+	add := func(c *ChatConfig) {
+		if c != nil {
+			chats = append(chats, c)
+		}
+	}
+	for _, in := range r.Before {
+		add(in.Chat)
+	}
+	add(r.Chat)
+	for _, in := range r.After {
+		add(in.Chat)
+	}
+	return chats
 }
 
 // ToolParam represents a tool parameter.

@@ -205,13 +205,19 @@ func remoteCallArgs(
 	return call
 }
 
-// textField reads the text field of an mcp_call or a2a_call answer.
+// textField reads the text field of an mcp_call or a2a_call answer. An answer
+// with no text is its structured data: an agent can reply with a data part
+// alone, as kdeps run --a2a does.
 func textField(out, label string) (string, error) {
 	var res struct {
-		Text string `json:"text"`
+		Text       string          `json:"text"`
+		Structured json.RawMessage `json:"structured"`
 	}
 	if jsonErr := json.Unmarshal([]byte(out), &res); jsonErr != nil {
 		return "", fmt.Errorf("%s answer: %w", label, jsonErr)
+	}
+	if res.Text == "" && len(res.Structured) > 0 {
+		return string(res.Structured), nil
 	}
 	return res.Text, nil
 }
