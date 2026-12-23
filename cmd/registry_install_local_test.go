@@ -288,3 +288,28 @@ func TestResolveInstalledAgentWorkflow_NoHome(t *testing.T) {
 	_, err := resolveInstalledAgentWorkflow("agent")
 	require.Error(t, err)
 }
+
+func TestFindPackageDir_WithoutPkgManifest(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, body string) {
+		path := filepath.Join(root, filepath.FromSlash(rel))
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o750))
+		require.NoError(t, os.WriteFile(path, []byte(body), 0o600))
+	}
+	write("x/agency.yaml", "metadata: {name: crew, version: 1.0.0, description: Two}\n")
+	write("x/agents/a/workflow.yaml", "metadata: {name: a, version: 1.0.0}\n")
+
+	dir, m, err := findPackageDir(root, "")
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(root, "x"), dir)
+	assert.Equal(t, []string{"crew", "1.0.0", "agency", "Two"}, []string{m.Name, m.Version, m.Type, m.Description})
+
+	write("y/component.yaml", "metadata: {name: greeter, version: 2.0.0}\n")
+	dir, m, err = findPackageDir(root, "greeter")
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(root, "y"), dir)
+	assert.Equal(t, "component", m.Type)
+
+	_, _, err = findPackageDir(root, "a")
+	require.ErrorContains(t, err, "not found", "an agent of an agency is not a package")
+}

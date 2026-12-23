@@ -223,24 +223,34 @@ func checkField(yamlPath, key string, val *yaml.Node, file string, findings *[]F
 				YAMLPath: yamlPath,
 				Severity: SeverityError,
 				Message: fmt.Sprintf(
-					"hardcoded %s detected — use env(\"ENV_VAR\") or leave empty and rely on ~/.kdeps/config.yaml",
+					"hardcoded %s: use env(\"ENV_VAR\"), or leave it empty and set it in ~/.kdeps/config.yaml",
 					desc,
 				),
 			})
 		}
 	}
 
-	if modelFields[keyLower] && val.Value != "" {
+	if isModelName(yamlPath, keyLower) && val.Value != "" && val.Value != defaultModel &&
+		!strings.Contains(val.Value, "{{") {
 		*findings = append(*findings, Finding{
 			File:     file,
 			YAMLPath: yamlPath,
 			Severity: SeverityWarn,
 			Message: fmt.Sprintf(
-				"model %q is hardcoded — consider leaving model empty so the user's config.yaml provider is used",
+				"model %q is fixed: who installs the package needs it. Leave model out to use the model of their config.yaml",
 				val.Value,
 			),
 		})
 	}
+}
+
+// defaultModel needs no key and no large download.
+const defaultModel = "pybot"
+
+// isModelName reports whether the key at yamlPath names a model: model: NAME
+// or, under model:, name: NAME.
+func isModelName(yamlPath, key string) bool {
+	return modelFields[key] || (key == "name" && strings.HasSuffix(strings.ToLower(yamlPath), ".model.name"))
 }
 
 func joinPath(parent, key string) string {
