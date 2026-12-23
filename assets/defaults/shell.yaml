@@ -1,6 +1,6 @@
 # How kdeps writes a command for the user to paste into a shell: the "Try it"
 # command of kdeps run, and each line that sets a missing variable.
-version: 1.1.0
+version: 1.2.0
 
 # The first rule that matches picks the shell.
 # env: the variable is set. os: the operating system (Go's GOOS).
@@ -18,16 +18,16 @@ pick:
 #   var: a reference to the variable .Name
 #   set: a line that sets .Name to .Value
 #   output: the output of the command .Command, inside a double-quoted string
-#   request: a curl command with .Method, .URL, .Token and .Body (empty for
-#     GET, HEAD and DELETE). .Body is JSON.
+#   request: a curl command with .Method, .URL, .Token (empty for a public
+#     route) and .Body (empty for GET, HEAD and DELETE). .Body is JSON.
 shells:
   posix:
     var: "${{ .Name }}"
     set: "export {{ .Name }}={{ .Value }}"
     output: "$({{ .Command }})"
     request: |-
-      curl -X {{ .Method }} {{ .URL }} \
-        -H "Authorization: Bearer {{ .Token }}"{{ if .Body }} \
+      curl -X {{ .Method }} {{ .URL }}{{ if .Token }} \
+        -H "Authorization: Bearer {{ .Token }}"{{ end }}{{ if .Body }} \
         -H "Content-Type: application/json" -d '{{ .Body }}'{{ end }}
   powershell:
     var: "$env:{{ .Name }}"
@@ -36,6 +36,6 @@ shells:
     # curl.exe, not the curl alias. The body goes in on stdin: Windows
     # PowerShell 5.1 drops the double quotes of a JSON argument.
     request: |-
-      {{ if .Body }}'{{ .Body }}' | {{ end }}curl.exe -X {{ .Method }} {{ .URL }} `
-        -H "Authorization: Bearer {{ .Token }}"{{ if .Body }} `
+      {{ if .Body }}'{{ .Body }}' | {{ end }}curl.exe -X {{ .Method }} {{ .URL }}{{ if .Token }} `
+        -H "Authorization: Bearer {{ .Token }}"{{ end }}{{ if .Body }} `
         -H "Content-Type: application/json" --data-binary '@-'{{ end }}

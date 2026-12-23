@@ -67,6 +67,7 @@ func StartWebServer(workflow *domain.Workflow, workflowPath string, _ bool) erro
 		}
 	}
 	fmt.Fprintln(os.Stdout, "\nServer ready!")
+	fmt.Fprint(os.Stdout, webPages(workflow, addr))
 
 	// Create web server with pretty logging
 	logger := logging.NewLogger(false)

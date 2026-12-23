@@ -63,6 +63,35 @@ func TestPrintTryIt(t *testing.T) {
 	assert.Contains(t, out, "curl -X POST http://127.0.0.1:9/x")
 }
 
+// A public route needs no token, so the command has no Authorization header.
+func TestTryIt_PublicRoute(t *testing.T) {
+	tryItHome(t, "")
+	api := &domain.APIServerConfig{Routes: []domain.Route{
+		{Path: "/chat", Methods: []string{"POST"}, Public: true},
+	}}
+	onShell(t, "linux", "/bin/bash")
+	assert.Equal(t, "\nTry it:\n"+
+		"  curl -X POST http://localhost:16395/chat \\\n"+
+		"    -H \"Content-Type: application/json\" -d '{}'\n",
+		TryIt(tryItWorkflow(api), "0.0.0.0:16395"))
+	onShell(t, "windows", "")
+	assert.NotContains(t, TryIt(tryItWorkflow(api), "0.0.0.0:16395"), "Authorization")
+}
+
+// A workflow with a web page says where to open it.
+func TestPrintTryIt_WebPages(t *testing.T) {
+	w := tryItWorkflow(nil)
+	w.Settings.WebServer = &domain.WebServerConfig{Routes: []domain.WebRoute{{Path: "/"}, {Path: "/docs"}}}
+	out := captureStdout(t, func() { printTryIt(w, "0.0.0.0:16395") })
+	assert.Equal(t, "\nOpen in a browser:\n  http://localhost:16395/\n  http://localhost:16395/docs\n", out)
+	assert.Empty(t, webPages(w, "no-port"))
+
+	// webServer.portNum next to an apiServer: the page is on its own port.
+	w.Settings.APIServer = &domain.APIServerConfig{PortNum: 16395}
+	w.Settings.WebServer.PortNum = 8080
+	assert.Contains(t, webPages(w, "0.0.0.0:16395"), "http://localhost:8080/\n")
+}
+
 func TestPrintTryIt_NothingToPrint(t *testing.T) {
 	assert.Empty(t, captureStdout(t, func() { printTryIt(nil, "127.0.0.1:9") }))
 	assert.Empty(t, captureStdout(t, func() { printTryIt(tryItWorkflow(nil), "127.0.0.1:9") }))
