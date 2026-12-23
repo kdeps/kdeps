@@ -244,7 +244,7 @@ Each case then executes the full DAG through the engine, so a test exercises the
 
 ## Scope
 
-`kdeps test` runs workflow `evals:`. Agencies and components do not define `evals:`. Test the entry-point agent's workflow directly.
+`kdeps test` runs workflow `evals:`. For an agency, it runs the `evals:` of each agent, and the agents can call each other. Components do not define `evals:`.
 
 ## See also
 

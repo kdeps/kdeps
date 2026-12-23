@@ -25,6 +25,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/spf13/cobra"
 
@@ -129,8 +130,41 @@ func validateWorkflowAndSecrets(workflow *domain.Workflow, workflowPath string) 
 	if _, err := checkWorkflowSecrets(workflowPath, true); err != nil {
 		return fmt.Errorf("workflow validation failed: %w", err)
 	}
+	if err := validateOtherAgents(workflow); err != nil {
+		return err
+	}
 	printApprovalEmail(progressOut(), workflow)
 	return nil
+}
+
+// validateOtherAgents checks the agents that the workflow can call, so a
+// mistake in one stops the run now and not at the first call.
+func validateOtherAgents(workflow *domain.Workflow) error {
+	for _, m := range otherAgents(workflow) {
+		name := m.workflow.Metadata.Name
+		for _, w := range slices.Concat(validator.Deprecations(m.workflow),
+			validator.DataInCodeWarnings(m.workflow), validator.LoopWarnings(m.workflow)) {
+			fmt.Fprintf(progressOut(), "  Warning: agent %s: %s\n", name, warningText(w))
+		}
+		err := ValidateWorkflow(m.workflow)
+		if err == nil {
+			_, err = checkWorkflowSecrets(m.path, true)
+		}
+		if err != nil {
+			return fmt.Errorf("agent %s: workflow validation failed: %w", name, err)
+		}
+		fmt.Fprintf(progressOut(), "  Agent %s: valid\n", name)
+	}
+	return nil
+}
+
+// startedFrom is the file that kdeps run started from: the agency.yaml when
+// the workflow is the entry agent of an agency.
+func startedFrom(workflowPath string) string {
+	if r := currentAgency.Load(); r != nil && r.entry == workflowPath {
+		return r.file
+	}
+	return workflowPath
 }
 
 // printApprovalEmail records the served workflow for approval emails and
@@ -156,6 +190,9 @@ func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error 
 	if setupErr := setupEnvironmentFunc(ctx, workflow); setupErr != nil {
 		return fmt.Errorf("environment setup failed: %w", setupErr)
 	}
+	if setupErr := setupOtherAgents(ctx, workflow); setupErr != nil {
+		return setupErr
+	}
 	printDotEnvLine(os.Stdout)
 	if workflow.Settings.AgentSettings.PythonVersion != "" {
 		fmt.Fprintf(
@@ -176,6 +213,17 @@ func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error 
 	return nil
 }
 
+// setupOtherAgents prepares the environment of each agent that the workflow
+// can call, such as its Python packages.
+func setupOtherAgents(ctx context.Context, workflow *domain.Workflow) error {
+	for _, m := range otherAgents(workflow) {
+		if err := setupEnvironmentFunc(ctx, m.workflow); err != nil {
+			return fmt.Errorf("environment setup failed for agent %s: %w", m.workflow.Metadata.Name, err)
+		}
+	}
+	return nil
+}
+
 // ensureLLMBackendStep prepares the LLM backend and prints step [4/5] progress.
 // Workflows with no chat resource never download a model or start an LLM
 // server -- E2E and API-only agents must be able to bind /health immediately.
@@ -185,6 +233,7 @@ func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error 
 func ensureLLMBackendStep(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: ensureLLMBackendStep")
 	fmt.Fprintln(os.Stdout, "\n[4/5] Checking LLM backend...")
+	workflow = withAgentChats(workflow)
 	if !domain.HasChatResources(workflow) {
 		fmt.Fprintln(os.Stdout, "  No local LLM backend required")
 		return nil
@@ -213,6 +262,7 @@ func ensureLLMBackendStep(workflow *domain.Workflow) error {
 // already running. kdeps test uses it without the step progress output.
 func prepareLLMBackend(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: prepareLLMBackend")
+	workflow = withAgentChats(workflow)
 	if llm.OverrideURL() != "" {
 		return nil
 	}
@@ -278,7 +328,11 @@ func fileBackendModels(workflow *domain.Workflow) []string {
 		if r.Chat == nil || (r.Chat.Backend != "" && r.Chat.Backend != agentBackendFile) {
 			continue
 		}
-		models = append(models, domain.ChatModels(&domain.Workflow{Resources: []*domain.Resource{r}})...)
+		for _, m := range domain.ChatModels(&domain.Workflow{Resources: []*domain.Resource{r}}) {
+			if !slices.Contains(models, m) {
+				models = append(models, m)
+			}
+		}
 	}
 	return models
 }
@@ -314,26 +368,30 @@ func runChosenInput(
 func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flags *RunFlags) error {
 	kdeps_debug.Log("enter: ExecuteWorkflowStepsWithFlags")
 	if isAgencyFile(workflowPath) {
-		if flags.oneTask() {
-			return errors.New("kdeps run: --prompt, --skill and --tick run a workflow")
-		}
 		return ExecuteAgencyStepsWithFlags(cmd, workflowPath, flags)
 	}
-
-	debugMode, _ := cmd.Flags().GetBool("debug")
 
 	if prepErr := preprocessProjectDir(filepath.Dir(workflowPath)); prepErr != nil {
 		return prepErr
 	}
-	if projErr := agent.UseProjectAssets(filepath.Dir(workflowPath)); projErr != nil {
+	if projErr := agent.UseProjectAssets(projectDirs(workflowPath)...); projErr != nil {
 		return projErr
 	}
 	secrets.UseProject(filepath.Dir(workflowPath))
+	return executeWorkflow(cmd, workflowPath, flags)
+}
+
+// executeWorkflow checks, prepares and runs one workflow: the one kdeps run
+// got, or the entry agent of an agency.
+func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) error {
+	kdeps_debug.Log("enter: executeWorkflow")
+	debugMode, _ := cmd.Flags().GetBool("debug")
 
 	workflow, err := parseWorkflowStep(workflowPath)
 	if err != nil {
 		return err
 	}
+	defer joinAgency(workflow, workflowPath)()
 	loadAgentProfile(workflow.Metadata.Name)
 	if portErr := applyPortFlag(workflow, flags.Port); portErr != nil {
 		return portErr
@@ -342,7 +400,7 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 	if validateErr := validateWorkflowAndSecrets(workflow, workflowPath); validateErr != nil {
 		return validateErr
 	}
-	if connErr := ensureWorkflowRuntimeConfig(flags.DevMode, workflow); connErr != nil {
+	if connErr := ensureWorkflowRuntimeConfig(flags.DevMode, withOtherAgents(workflow)...); connErr != nil {
 		return withDoctorHint(connErr)
 	}
 	if handled, modeErr := runChosenInput(cmd, workflow, workflowPath, flags, debugMode); handled {
@@ -359,7 +417,7 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 	}
 	if len(frontPorts) > 0 {
 		fmt.Fprintln(os.Stdout, "\nHolding the port (deploy.scale.min is 0)...")
-		return runScaleFrontFn(cmd, workflow, workflowPath, frontPorts)
+		return runScaleFrontFn(cmd, workflow, startedFrom(workflowPath), frontPorts)
 	}
 	startScaleStopWatch(processParent(cmd.Context())) // a worker: the front stops it
 	if setupErr := setupEnvironmentStep(cmd.Context(), workflow); setupErr != nil {
@@ -383,8 +441,6 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 		flags.FileArg, flags.Events, flags.Memory,
 	)
 }
-
-// parseAgencyStep parses the agency file and prints step [1/3] progress.
 
 // doctorHintError is a start-up error of kdeps run that points to kdeps doctor.
 type doctorHintError struct{ err error }

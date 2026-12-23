@@ -97,12 +97,45 @@ func workflowHasKey(path string, key string) bool {
 	if err != nil {
 		return false
 	}
-	if info.IsDir() {
-		hit, scanErr := dirHasKey(path, true, key)
-		return scanErr != nil || hit
+	dir := path
+	scan := func() (bool, error) { return dirHasKey(path, true, key) }
+	if !info.IsDir() {
+		dir = filepath.Dir(path)
+		scan = func() (bool, error) { return fileTreeHasKey(path, key) }
 	}
-	hit, scanErr := fileTreeHasKey(path, key)
-	return scanErr != nil || hit
+	if hit, scanErr := scan(); scanErr != nil || hit {
+		return true
+	}
+	return agentsHaveKey(dir, key)
+}
+
+// agentsHaveKey scans the agents of the agency in dir. An agent of an
+// agency can call the others, so for one agent it scans them all.
+func agentsHaveKey(dir string, key string) bool {
+	agencyDir := dir
+	if manifest.Agency(dir) == "" {
+		abs, err := filepath.Abs(dir)
+		if err != nil {
+			return false
+		}
+		up := manifest.AgencyAbove(abs)
+		if up == "" {
+			return false
+		}
+		agencyDir = filepath.Dir(up)
+	}
+	if hit, err := componentsHaveKey(agencyDir, key); err != nil || hit {
+		return true
+	}
+	for _, path := range manifest.AgencyAgents(agencyDir) {
+		if strings.EqualFold(filepath.Ext(path), ".kdeps") {
+			return true // a package file cannot be scanned
+		}
+		if hit, err := dirHasKey(path, false, key); err != nil || hit {
+			return true
+		}
+	}
+	return false
 }
 
 func fileTreeHasKey(path string, key string) (bool, error) {

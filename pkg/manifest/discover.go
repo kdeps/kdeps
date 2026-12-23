@@ -19,9 +19,12 @@
 package manifest
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
+
+	"gopkg.in/yaml.v3"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
@@ -182,3 +185,47 @@ func AgencyAbove(dir string) string {
 	}
 	return ""
 }
+
+// AgencyAgents lists the agents of the agency in dir without a parse of
+// their workflows: the folder of each agent, or its .kdeps file. It follows
+// the agents: list of agency.yaml, or else looks in agents/. It is empty when
+// dir holds no agency.
+func AgencyAgents(dir string) []string {
+	kdeps_debug.Log("enter: AgencyAgents")
+	file := Agency(dir)
+	if file == "" {
+		return nil
+	}
+	var agency struct {
+		Agents []string `yaml:"agents"`
+	}
+	if data, err := os.ReadFile(file); err == nil {
+		_ = yaml.Unmarshal(data, &agency) // a file that does not parse fails later, with its own error
+	}
+	var out []string
+	for _, path := range agency.Agents {
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(dir, path)
+		}
+		if info, err := os.Stat(path); err == nil && !info.IsDir() && filepath.Ext(path) != packedAgentExt {
+			path = filepath.Dir(path) // the entry names the workflow file
+		}
+		out = append(out, path)
+	}
+	if len(out) > 0 {
+		return out
+	}
+	_ = filepath.WalkDir(filepath.Join(dir, "agents"), func(path string, d fs.DirEntry, err error) error {
+		switch {
+		case err != nil:
+			return nil //nolint:nilerr // an unreadable folder holds no agent
+		case d.IsDir() && Workflow(path) != "", !d.IsDir() && filepath.Ext(path) == packedAgentExt:
+			out = append(out, path)
+		}
+		return nil
+	})
+	return out
+}
+
+// packedAgentExt is the extension of an agent packed with kdeps bundle package.
+const packedAgentExt = ".kdeps"

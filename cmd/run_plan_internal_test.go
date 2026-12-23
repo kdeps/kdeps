@@ -174,7 +174,7 @@ func TestPlanWorkflow_SingleRunAndTemplates(t *testing.T) {
 
 func TestPlanWorkflow_Errors(t *testing.T) {
 	err := planWorkflow(&bytes.Buffer{}, filepath.Join(t.TempDir(), "agency.yaml"), &RunFlags{})
-	require.ErrorIs(t, err, errPlanAgency)
+	require.ErrorContains(t, err, "failed to parse agency")
 
 	err = planWorkflow(&bytes.Buffer{}, filepath.Join(t.TempDir(), "workflow.yaml"), &RunFlags{})
 	require.Error(t, err, "a missing file")

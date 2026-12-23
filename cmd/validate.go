@@ -304,7 +304,7 @@ func validateAgencyFile(agencyPath string) error {
 	if len(errs) == 0 { // a missing agent is only certain when every file was read
 		unlisted := unlistedAgents(yamlParser, agency, agencyPath, agentPaths)
 		errs = validator.AgencyErrors(agency, agents, unlisted)
-		for _, w := range validator.AgencyWarnings(agency, agents, unlisted) {
+		for _, w := range agencyWarnings(agency, agencyPath, agents, unlisted) {
 			fmt.Fprintf(os.Stdout, "  warning: %s\n", w)
 		}
 	}
@@ -341,6 +341,9 @@ func validateAgents(agencyPath string, agentPaths []string) ([]validator.AgencyA
 		}
 		if err == nil {
 			secretWarning, err = checkWorkflowSecrets(agentPath, false)
+		}
+		if err == nil {
+			err = errors.Join(agent.ProjectAssetErrors(filepath.Dir(agentPath))...)
 		}
 		if err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", file, err))

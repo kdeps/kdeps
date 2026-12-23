@@ -29,6 +29,7 @@ import (
 	"github.com/spf13/cobra"
 
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
@@ -49,7 +50,8 @@ func newModelCmd() *cobra.Command {
 
 With no NAME, kdeps model shows the model of each chat step in resources/.
 With NAME, it sets that model on each chat step. It changes only the model
-lines of each file and keeps the comments.
+lines of each file and keeps the comments. In an agency folder it does this
+for every agent; --dir agents/NAME selects one.
 
 For a local model, it checks the free disk (for a download) and the RAM of
 this computer, and warns when the model may not fit. It never refuses one.
@@ -127,15 +129,18 @@ type chatFile struct {
 //nolint:gochecknoglobals // test-replaceable hook
 var writeModelFile = os.WriteFile
 
-// chatFiles returns the resource files of dir that have a top-level chat step.
+// chatFiles returns the resource files of dir that have a top-level chat
+// step. For an agency these are the files of every agent.
 func chatFiles(dir string) ([]chatFile, error) {
 	var files []string
-	for _, pattern := range []string{"*.yaml", "*.yml"} {
-		matches, err := filepath.Glob(filepath.Join(dir, "resources", pattern))
-		if err != nil {
-			return nil, err
+	for _, project := range append([]string{dir}, manifest.AgencyAgents(dir)...) {
+		for _, pattern := range []string{"*.yaml", "*.yml"} {
+			matches, err := filepath.Glob(filepath.Join(project, "resources", pattern))
+			if err != nil {
+				return nil, err
+			}
+			files = append(files, matches...)
 		}
-		files = append(files, matches...)
 	}
 	sort.Strings(files)
 	var out []chatFile

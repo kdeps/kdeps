@@ -39,7 +39,7 @@ func newEnvCmd() *cobra.Command {
 		Use:   "env [workflow.yaml | package.kdeps | agency.kagency]",
 		Short: "Print shell env exports for referenced connections without running",
 		Long: `Print a shell script with environment variable exports for every
-connection referenced by the workflow or agency (the current folder when no
+connection referenced by the workflow, or by each agent of the agency (the current folder when no
 path is given). Does NOT run the workflow.
 
 Use this to set up environment variables before running:
@@ -93,6 +93,20 @@ func RunEnvWithFlags(_ *cobra.Command, args []string, _ *RunFlags) error {
 		defer cleanup()
 	}
 
+	if isAgencyFile(workflowPath) {
+		_, run, agencyErr := readAgency(workflowPath)
+		if agencyErr != nil {
+			return agencyErr
+		}
+		defer run.parser.Cleanup()
+		workflows := make([]*domain.Workflow, 0, len(run.agents))
+		for _, m := range run.agents {
+			workflows = append(workflows, m.workflow)
+		}
+		printEnvExports(workflows...)
+		return nil
+	}
+
 	// Parse the workflow to scan for connections
 	workflow, parseErr := ParseWorkflowFile(workflowPath)
 	if parseErr != nil {
@@ -109,12 +123,8 @@ func RunEnvWithFlags(_ *cobra.Command, args []string, _ *RunFlags) error {
 // variables for every connection referenced by the workflow or agency.
 // Export lines go to stdout so the output is a valid shell script suitable
 // for eval; header comments go to stderr so they do not interfere.
-func printEnvExports(wf *domain.Workflow) {
-	if wf == nil {
-		return
-	}
-
-	refs, modelBackends, needsToken := scanWorkflows([]*domain.Workflow{wf})
+func printEnvExports(workflows ...*domain.Workflow) {
+	refs, modelBackends, needsToken := scanWorkflows(workflows)
 	cfg, _ := config.LoadStruct()
 	if cfg == nil {
 		cfg = &config.Config{}
@@ -127,7 +137,7 @@ func printEnvExports(wf *domain.Workflow) {
 	printConnectionEnvExports(cfg, refs)
 	printLLMKeyEnvExports(cfg, modelBackends)
 	printAuthTokenEnvExport(needsToken)
-	printToolEnvExports(wf)
+	printToolEnvExports(workflows)
 
 	fmt.Fprint(os.Stderr, "\n# --- end kdeps env exports ---\n\n")
 }
@@ -181,9 +191,13 @@ func printAuthTokenEnvExport(needsToken bool) {
 
 // printToolEnvExports exports each unset variable that a tool the workflow
 // calls (a component such as jev_decide) needs.
-func printToolEnvExports(wf *domain.Workflow) {
+func printToolEnvExports(workflows []*domain.Workflow) {
 	seen := map[string]bool{}
-	for _, t := range collectRuntimeRefs(wf).tools {
+	var tools []string
+	for _, wf := range workflows {
+		tools = append(tools, collectRuntimeRefs(wf).tools...)
+	}
+	for _, t := range tools {
 		names := agent.DeclaredToolUnsetEnv(t)
 		if len(names) == 0 {
 			continue

@@ -261,7 +261,8 @@ Model selection goes in `model:` under each resource's `chat:`. Backend and API 
 
 `kdeps run`, `validate`, `test`, `env` and `model` read `.env` from the project
 folder (next to `workflow.yaml` or `agency.yaml`, or the folder of the path you
-pass). Put API keys and other per-project values there:
+pass). An agency also reads the `.env` of each agent: see [Running an agency](/reference/agencies/#running-an-agency).
+Put API keys and other per-project values there:
 
 ```bash
 # .env

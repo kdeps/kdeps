@@ -29,6 +29,9 @@ kdeps run ./my-agency/     # run the entry-point agent's pipeline
 ```
 my-agency/
 ├── agency.yaml               # Agency manifest
+├── .env                      # Variables for every agent (optional)
+├── events/                   # Limits for every agent (optional; also harness/, actions/, presets/)
+├── components/               # Components that every agent can call (optional)
 └── agents/
     ├── greeter/
     │   ├── workflow.yaml     # Entry-point agent
@@ -85,6 +88,8 @@ or `.kdeps` archives). kdeps resolves all listed paths relative to the agency di
 | `targetAgentId` is not set, and there is more than one agent | Warning. `kdeps run` starts the first agent |
 | Agents call each other in a circle, and no step in it has a condition | Warning |
 | `metadata` or an `agent:` step has an unknown key | Warning. kdeps ignores the key |
+| Two agents set one variable to different values in their `.env` | Warning. Every agent gets the first value |
+| An agent that is not the entry agent has `events/`, `harness/`, `actions/` or `presets/` | Warning. The agency does not use them |
 
 ## Running an agency
 
@@ -94,7 +99,30 @@ kdeps run my-agency/
 
 # Run from an explicit manifest path
 kdeps run my-agency/agency.yaml
+
+# Show the server, the models and the Python packages of every agent, and start nothing
+kdeps run my-agency/ --plan
 ```
+
+`kdeps run` starts the entry agent as it starts a workflow. All flags of `kdeps run` apply to the entry agent, for example `--port`, `--dev`, `--events`, `--memory`, `--mcp` and `--prompt`. Before the server is ready, `kdeps run` also prepares each other agent: it checks the workflow and its secrets, installs its Python packages and its tools, and starts its local model.
+
+The agents of an agency share one process:
+
+- **Variables**: kdeps reads the `.env` next to `agency.yaml`, then the `.env` of each agent. The shell wins over a file, and an earlier file wins over a later one.
+- **Components**: an agent finds a component in its own `components/`, then in the `components/` next to `agency.yaml`, then in the installed components.
+- **Limits and prompts**: kdeps uses `events/`, `harness/`, `actions/` and `presets/` next to `agency.yaml`. The same folders of the entry agent win over them.
+
+### Work on one agent
+
+```bash
+kdeps run my-agency/agents/summariser    # run one agent
+kdeps test my-agency/agents/summariser   # run the evals of one agent
+kdeps test my-agency/                    # run the evals of every agent
+kdeps model llama3.2                     # in my-agency/: set the model of every agent
+kdeps env my-agency/                     # print the variables that the agents need
+```
+
+An agent that runs by itself can call the other agents of its agency. It also uses the `.env`, the components and the limits of the agency.
 
 ## Inter-agent calls (agent:)
 
@@ -154,7 +182,8 @@ kdeps bundle build my-agency-1.0.0.kagency --tag myregistry/my-agency:latest
 ```
 
 The generated Docker image runs the entry-point agent (`targetAgentId`) inside a
-minimal Alpine/Ubuntu container with all dependencies pre-installed.
+minimal Alpine/Ubuntu container with all dependencies pre-installed. The image has
+the Python packages, the OS packages, the models and the `env:` values of every agent.
 
 ## Exporting as a bootable ISO
 

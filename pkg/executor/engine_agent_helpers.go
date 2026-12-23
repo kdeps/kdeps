@@ -110,6 +110,10 @@ func createAgentSubEngine(e *Engine, ctx *ExecutionContext) *Engine {
 	subEngine.SetRegistry(e.registry)
 	subEngine.SetDebugMode(e.debugMode)
 	subEngine.SetNewExecutionContextForAgency(ctx.AgentPaths)
+	// kdeps run --events and --memory cover the whole agency.
+	subEngine.emitter = e.emitter
+	subEngine.agentMemoryStore = e.agentMemoryStore
+	subEngine.skillText = e.skillText
 	return subEngine
 }
 

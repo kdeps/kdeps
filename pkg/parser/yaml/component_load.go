@@ -26,6 +26,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 )
 
 // checkComponentBackedActions rejects a workflow resource - primary or inline
@@ -75,6 +76,7 @@ func componentBackedActionError(actionID, where, action, component string) error
 // loadComponents scans the ./components/ directory alongside the workflow file,
 // parses each component.yaml it finds, and prepends its resources to the host
 // workflow (local resources win on actionId conflict).
+// An agent of an agency also gets the components/ next to agency.yaml.
 // It also scans the global ~/.kdeps/components/ directory (override with
 // $KDEPS_COMPONENT_DIR) so that globally-installed .komponent packages are
 // available to every workflow without needing a local copy.
@@ -115,17 +117,23 @@ func (p *Parser) loadComponents(workflow *domain.Workflow, workflowPath string) 
 		}
 	}
 
-	// Scan local components dir (higher priority - local wins).
-	localDir := filepath.Join(workflowDir, "components")
-	local, localComponents, localErr := p.scanComponentsDir(localDir, existing)
-	if localErr != nil {
-		return localErr
+	// Then the components that the agents of an agency share, and last the
+	// workflow's own: the later folder wins.
+	localDirs := []string{filepath.Join(workflowDir, "components")}
+	if agency := manifest.AgencyAbove(workflowDir); agency != "" {
+		localDirs = append([]string{filepath.Join(filepath.Dir(agency), "components")}, localDirs...)
 	}
-	allComponentResources = append(allComponentResources, local...)
-	for _, name := range slices.Sorted(maps.Keys(localComponents)) { // a stable package order
-		comp := localComponents[name]
-		workflow.Components[name] = comp
-		mergeComponentPackages(workflow, comp)
+	for _, dir := range localDirs {
+		local, localComponents, localErr := p.scanComponentsDir(dir, existing)
+		if localErr != nil {
+			return localErr
+		}
+		allComponentResources = append(allComponentResources, local...)
+		for _, name := range slices.Sorted(maps.Keys(localComponents)) { // a stable package order
+			comp := localComponents[name]
+			workflow.Components[name] = comp
+			mergeComponentPackages(workflow, comp)
+		}
 	}
 
 	if len(allComponentResources) > 0 {

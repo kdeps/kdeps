@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 
@@ -29,6 +30,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 )
 
 func attachPrepackagedBinaries(
@@ -56,6 +58,11 @@ func attachPrepackagedBinaries(
 	return nil
 }
 
+// errAgencyImage is the error of a build with no kdeps binary for Linux: the
+// other way to build an image copies one workflow, not an agency.
+var errAgencyImage = errors.New("an image of an agency needs the kdeps binary for Linux, and kdeps could not get it: " +
+	"check the network and run the build again")
+
 // buildImageInternal executes the build command with flags parameter.
 func buildImageInternal(cmd *cobra.Command, args []string, flags *BuildFlags) error {
 	kdeps_debug.Log("enter: buildImageInternal")
@@ -65,6 +72,7 @@ func buildImageInternal(cmd *cobra.Command, args []string, flags *BuildFlags) er
 	pkg, err := LoadWorkflowPackage(packagePath, LoadWorkflowPackageOpts{
 		Chdir:           true,
 		ResolveAbsPaths: true,
+		WithAgents:      true,
 	})
 	if err != nil {
 		return err
@@ -89,6 +97,8 @@ func buildImageInternal(cmd *cobra.Command, args []string, flags *BuildFlags) er
 		cmd.Context(), builder, absPackagePath, absPackageDir, workflow,
 	); cleanupPrepackaged != nil {
 		defer cleanupPrepackaged()
+	} else if manifest.Agency(absPackageDir) != "" {
+		return errAgencyImage
 	}
 	return performDockerBuild(cmd.Context(), builder, workflow, packagePath, flags)
 }
