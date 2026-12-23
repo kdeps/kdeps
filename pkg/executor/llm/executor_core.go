@@ -60,9 +60,6 @@ const (
 )
 
 //nolint:gochecknoglobals // test-replaceable
-var storeToolArgumentSet func(ctx *executor.ExecutionContext, key string, value interface{}, storage string) error
-
-//nolint:gochecknoglobals // test-replaceable
 var executeToolCallsErrInjector func() error
 
 //nolint:gochecknoglobals // test-replaceable

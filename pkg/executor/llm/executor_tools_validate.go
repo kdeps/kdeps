@@ -21,8 +21,13 @@ package llm
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"math"
+	"slices"
+	"strconv"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -30,11 +35,112 @@ import (
 
 func (e *Executor) parseToolArguments(argumentsJSON string) (map[string]interface{}, error) {
 	kdeps_debug.Log("enter: parseToolArguments")
-	var args map[string]interface{}
+	args := map[string]interface{}{}
+	// Some models send no text for a call with no arguments.
+	if strings.TrimSpace(argumentsJSON) == "" {
+		return args, nil
+	}
 	if err := json.Unmarshal([]byte(argumentsJSON), &args); err != nil {
 		return nil, fmt.Errorf("failed to parse tool arguments: %w", err)
 	}
 	return args, nil
+}
+
+// checkToolArgs is args as the tool's parameters declare them: defaults filled
+// in and scalars in their declared type. An argument that is missing or cannot
+// be converted is an error that tells the model what to send.
+func checkToolArgs(tool domain.Tool, args map[string]interface{}) (map[string]interface{}, error) {
+	out := maps.Clone(api.WithParamDefaults(args, tool.Parameters))
+	var problems []string
+	for _, name := range slices.Sorted(maps.Keys(tool.Parameters)) {
+		param := tool.Parameters[name]
+		val, given := out[name]
+		if !given || val == nil {
+			if param.Required {
+				problems = append(problems, fmt.Sprintf("%q is required", name))
+			}
+			continue
+		}
+		converted, ok := toolArgValue(val, param.Type)
+		if !ok {
+			problems = append(problems, fmt.Sprintf("%q must be of type %s, not %v", name, param.Type, val))
+			continue
+		}
+		if len(param.Enum) > 0 && !slices.Contains(param.Enum, fmt.Sprint(converted)) {
+			problems = append(problems, fmt.Sprintf("%q must be one of %s", name, strings.Join(param.Enum, ", ")))
+			continue
+		}
+		out[name] = converted
+	}
+	if len(problems) == 0 {
+		return out, nil
+	}
+	given := "no arguments"
+	if len(args) > 0 {
+		given = strings.Join(slices.Sorted(maps.Keys(args)), ", ")
+	}
+	return nil, fmt.Errorf("tool %q did not run: %s (the call has: %s)",
+		tool.Name, strings.Join(problems, "; "), given)
+}
+
+// toolArgValue is val as the JSON schema type typ. Models often quote numbers
+// and booleans, or send a number for a string, so a scalar is converted.
+// An unknown type accepts every value.
+func toolArgValue(val interface{}, typ string) (interface{}, bool) {
+	text, isText := val.(string)
+	switch typ {
+	case jsonFieldTypeString:
+		switch v := val.(type) {
+		case float64, bool:
+			data, _ := json.Marshal(v)
+			return string(data), true
+		default:
+			return val, true
+		}
+	case "integer", "number":
+		n, isNumber := val.(float64)
+		if isText {
+			parsed, err := strconv.ParseFloat(strings.TrimSpace(text), 64)
+			n, isNumber = parsed, err == nil
+		} else if !isNumber {
+			return val, isGoNumber(val)
+		}
+		return n, isNumber && (typ == "number" || n == math.Trunc(n))
+	case "boolean":
+		if b, ok := val.(bool); ok {
+			return b, true
+		}
+		b, err := strconv.ParseBool(strings.TrimSpace(text))
+		return b, err == nil
+	case "array":
+		return jsonArg[[]interface{}](val)
+	case "object":
+		return jsonArg[map[string]interface{}](val)
+	}
+	return val, true
+}
+
+// isGoNumber reports a number that did not come from JSON: a YAML default.
+func isGoNumber(val interface{}) bool {
+	switch val.(type) {
+	case int, int64, uint64:
+		return true
+	}
+	return false
+}
+
+// jsonArg is val as a T, also when the model sent it as JSON text.
+func jsonArg[T any](val interface{}) (interface{}, bool) {
+	if _, ok := val.(T); ok {
+		return val, true
+	}
+	text, ok := val.(string)
+	if !ok {
+		return val, false
+	}
+	var out T
+	err := json.Unmarshal([]byte(text), &out)
+	return out, err == nil
 }
 
 // validateToolScript validates that a tool has a script defined.
@@ -61,31 +167,6 @@ func (e *Executor) lookupToolResource(
 		)
 	}
 	return resource, nil
-}
-
-// storeToolArguments stores tool arguments in the execution context.
-func (e *Executor) storeToolArguments(
-	tool domain.Tool,
-	args map[string]interface{},
-	ctx *executor.ExecutionContext,
-) error {
-	kdeps_debug.Log("enter: storeToolArguments")
-	setArg := func(key string, value interface{}) error {
-		if storeToolArgumentSet != nil {
-			return storeToolArgumentSet(ctx, key, value, "memory")
-		}
-		return ctx.Set(key, value, "memory")
-	}
-	for key, value := range args {
-		argKey := fmt.Sprintf("tool_%s_%s", tool.Name, key)
-		if setErr := setArg(argKey, value); setErr != nil {
-			return fmt.Errorf("failed to store tool argument: %w", setErr)
-		}
-		if setErr := setArg(key, value); setErr != nil {
-			return fmt.Errorf("failed to store tool argument: %w", setErr)
-		}
-	}
-	return nil
 }
 
 // normalizeToolResult normalizes the result from tool execution.

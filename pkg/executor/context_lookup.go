@@ -38,6 +38,10 @@ func (ctx *ExecutionContext) Get(name string, typeHint ...string) (interface{}, 
 		return val, nil
 	}
 
+	if val, handled, err := ctx.getToolArg(name); handled {
+		return val, err
+	}
+
 	// Namespace-prefixed paths are resolved via config structs first.
 	// Fall back to auto-detection if resolution fails (preserves backward compat
 	// for names like "workflow.name" that are also metadata fields).

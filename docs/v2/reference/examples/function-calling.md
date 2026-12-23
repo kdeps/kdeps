@@ -81,8 +81,8 @@ component:
 
 </div>
 
-The LLM's tool arguments land in `memory` scope, so `get('expression',
-'memory')` reads the `expression` argument the model supplied.
+`get('expression', 'memory')` reads the `expression` argument the model
+supplied. The arguments last for this one tool call.
 
 ## Step 4: write a mock database tool
 
