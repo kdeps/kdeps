@@ -216,10 +216,8 @@ func AgencyAgents(dir string) []string {
 		return out
 	}
 	_ = filepath.WalkDir(filepath.Join(dir, "agents"), func(path string, d fs.DirEntry, err error) error {
-		switch {
-		case err != nil:
-			return nil //nolint:nilerr // an unreadable folder holds no agent
-		case d.IsDir() && Workflow(path) != "", !d.IsDir() && filepath.Ext(path) == packedAgentExt:
+		// An unreadable folder holds no agent.
+		if err == nil && ((d.IsDir() && Workflow(path) != "") || (!d.IsDir() && filepath.Ext(path) == packedAgentExt)) {
 			out = append(out, path)
 		}
 		return nil

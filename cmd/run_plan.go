@@ -122,11 +122,9 @@ func countJ2Files(dir string) int {
 	n := 0
 	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		switch {
-		case err != nil:
-			return nil //nolint:nilerr // an unreadable entry is not counted
-		case d.IsDir() && path != dir && strings.HasPrefix(d.Name(), "."):
+		case err == nil && d.IsDir() && path != dir && strings.HasPrefix(d.Name(), "."):
 			return filepath.SkipDir
-		case !d.IsDir() && strings.HasSuffix(d.Name(), ".j2"):
+		case err == nil && !d.IsDir() && strings.HasSuffix(d.Name(), ".j2"): // an unreadable entry is not counted
 			n++
 		}
 		return nil
