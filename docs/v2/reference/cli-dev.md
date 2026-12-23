@@ -107,7 +107,7 @@ kdeps validate [workflow.yaml | directory] [flags]
 - Expression syntax
 - Circular dependency detection
 - Business rules
-- Static analysis (unreachable resources, bad expression refs, missing component inputs)
+- Static analysis (unreachable resources, bad expression refs, missing component inputs, chat tools that no resource runs)
 - Runtime configuration: each named connection (`sql`, `http` and others) and each cloud LLM API key that the workflow uses
 - Environment variables: each `env('NAME')` with no fallback in a workflow resource, and each value that a called tool declares in its `env:` list (for example `WHATSAPP_ACCESS_TOKEN` or the vault secret `whatsapp_access_token`)
 

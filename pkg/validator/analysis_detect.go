@@ -56,9 +56,9 @@ func buildComponentNameIndex(workflow *domain.Workflow) map[string]bool {
 	return m
 }
 
-// detectUnreachable finds resources not reachable from targetActionId via the
-// dependency graph (Requires edges).  A resource is reachable if it is the
-// target or is (transitively) required by the target.
+// detectUnreachable finds resources not reachable from targetActionId.  A
+// resource is reachable if it is the target, or a reachable resource requires
+// it or offers it to the model as a tool.
 func detectUnreachable(workflow *domain.Workflow) []AnalysisIssue {
 	kdeps_debug.Log("enter: detectUnreachable")
 	target := workflow.Metadata.TargetActionID
@@ -68,7 +68,7 @@ func detectUnreachable(workflow *domain.Workflow) []AnalysisIssue {
 
 	requires := make(map[string][]string, len(workflow.Resources))
 	for _, r := range workflow.Resources {
-		requires[r.ActionID] = r.Requires
+		requires[r.ActionID] = append(slices.Clone(r.Requires), toolScripts(r)...)
 	}
 
 	visited := make(map[string]bool)

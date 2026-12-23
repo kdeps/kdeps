@@ -68,3 +68,38 @@ func TestAllowedKeys_FollowsRefsAndItems(t *testing.T) {
 	assert.Nil(t, allowedKeys(doc, "missing.key"))
 	assert.Nil(t, resolveRef(doc, "http://x"))
 }
+
+// A resource written in workflow.yaml is checked as a resource file is, down
+// to the parameters of a chat tool, and only the exact errors are listed.
+func TestValidateWorkflow_InlineResourceKeys(t *testing.T) {
+	sv, err := NewSchemaValidator()
+	require.NoError(t, err)
+	workflow := func(tools interface{}) map[string]interface{} {
+		return map[string]interface{}{
+			"apiVersion": "kdeps.io/v1", "kind": "Workflow",
+			"metadata": map[string]interface{}{"name": "w", "version": "1.0.0", "targetActionId": "ask"},
+			"resources": []interface{}{map[string]interface{}{
+				"actionId": "ask", "name": "Ask",
+				"chat": map[string]interface{}{"tools": map[string]interface{}{"list": tools}},
+			}},
+		}
+	}
+	param := map[string]interface{}{"type": "string", "description": "x", "required": true}
+	tool := map[string]interface{}{
+		"name": "calc", "script": "calcTool", "parameters": map[string]interface{}{"q": param},
+	}
+	require.NoError(t, sv.ValidateWorkflow(workflow("auto")))
+	require.NoError(t, sv.ValidateWorkflow(workflow([]interface{}{tool})))
+
+	delete(param, "required")
+	param["require"], param["type"] = true, "strng"
+	err = sv.ValidateWorkflow(workflow([]interface{}{tool}))
+	require.ErrorContains(t, err, "resource ask validation failed:")
+	require.ErrorContains(t, err,
+		`chat.tools.list.0.parameters.q: Additional property require is not allowed; did you mean "required"?`)
+	require.ErrorContains(t, err, `chat.tools.list.0.parameters.q.type must be one of the following: "string"`)
+	assert.NotContains(t, err.Error(), "one and only one")
+
+	err = sv.ValidateWorkflow(workflow(7))
+	require.ErrorContains(t, err, "one and only one", "the only error stays")
+}
