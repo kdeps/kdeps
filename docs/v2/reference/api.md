@@ -188,7 +188,7 @@ The body is `4`. A missing required argument is a `400`.
 |---|---|---|
 | `bash_exec` | `command` | `{"command":"echo hi"}` returns `hi`. With `KDEPS_ALLOW_BASH=false` it stays listed and returns `bash_exec: disabled (KDEPS_ALLOW_BASH=false)` |
 | `exec` | `command`; optional `args`, `env`, `workingDir`, `timeout` | JSON `{success, exitCode, stdout, stderr, command, result, timedOut}`; non-zero exit is a `400` |
-| `python` | `script` or `scriptFile`; optional `args`, `env`, `timeout`, `venvName`, `pythonVersion`, `packages` | stdout parsed as JSON when possible, else raw text; non-zero exit is a `400` |
+| `python` | `script` or `scriptFile`; optional `args`, `env`, `timeout`, `venvName`, `pythonVersion`, `packages` | a JSON object or list on stdout as data, else raw text; non-zero exit is a `400` |
 | `embedding` | `operation` (`index`, `search`, `upsert`, `delete`, `vectorize`, `embed_query`, `rerank`) plus its fields: `text`, `collection`, `dbPath`, `limit`, `inputs`, `model`, `backend`, `baseURL`, `rerankQuery`, `rerankDocuments`, `rerankTopN` | the embedding executor's result map; unknown operation is a `400` |
 | `embedding_vectorize` | texts | no texts returns `embedding vectorize: no inputs provided` |
 | `vector_store` | `operation` (`add_documents`, `similarity_search`), `collection`, then `documents` (`[{content, metadata}]`), `query`, `topK`; store and embedder: `provider`, `url`, `apiKey`, `embedModel`, `embedBackend`, `embedBaseURL` | `added`/`ids` or `results`/`count`/`json` |

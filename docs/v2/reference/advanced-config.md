@@ -126,12 +126,12 @@ deploy:
 | Field | Description |
 |-------|-------------|
 | `pythonVersion` | Python version (e.g., "3.11", "3.12") |
-| `pythonPackages` | List of pip packages to install into the built image |
+| `pythonPackages` | List of pip packages for the `python` component, also installed into the built image |
 | `requirementsFile` | Path to requirements.txt |
 | `pyprojectFile` | Path to pyproject.toml (for uv) |
 | `lockFile` | Path to uv.lock file |
 
-A script that runs through the [`python` component](/workflow/resources/python) installs its own packages at run time. It gets them from the `packages:` input of the call. `pythonPackages` above prepares the image of the workflow for native tools.
+A script that runs through the [`python` component](/workflow/resources/python) uses `pythonVersion`, `pythonPackages`, and `requirementsFile`. A call that sets its own `packages:` gets only those packages.
 
 #### System packages
 

@@ -1,5 +1,5 @@
-version: 1.0.0
-description: 'Run a shell command and return its structured result: success, exitCode, stdout, stderr, command, result and timedOut. Use through the exec component for pipeline steps that shell out. The command runs with sh -c (cmd /C on Windows) unless args are given. Optional: args, env, workingDir, timeout.'
+version: 1.1.0
+description: 'Run a shell command and return its structured result: success, exitCode, stdout, stderr, command, result and timedOut. Use through the exec component for pipeline steps that shell out. The command runs with sh -c (cmd /C on Windows) unless args are given. Optional: args, env, workingDir, timeout, failOnError.'
 parameters:
   args:
     type: array
@@ -11,6 +11,9 @@ parameters:
   env:
     type: object
     description: Extra environment variables as key-value pairs; the process environment is inherited.
+  failOnError:
+    type: boolean
+    description: 'Default true: a command that exits non-zero or times out is an error. false returns its result instead (success false, exitCode, stdout, stderr).'
   timeout:
     type: string
     description: 'Hard stop for the command, e.g. ''30s''. Default comes from kdeps defaults, then KDEPS_EXEC_TIMEOUT.'

@@ -58,6 +58,27 @@ func WithClient(ctx context.Context, client *http.Client) context.Context {
 	return context.WithValue(ctx, clientCtxKey{}, client)
 }
 
+// Caller is what the tools know about the workflow that calls them in process.
+type Caller struct {
+	// deploy.runtime of the workflow
+	PythonVersion    string
+	PythonPackages   []string
+	RequirementsFile string
+}
+
+type callerKey struct{}
+
+// WithCaller returns a context whose tool calls come from this workflow.
+func WithCaller(ctx context.Context, caller Caller) context.Context {
+	return context.WithValue(ctx, callerKey{}, caller)
+}
+
+// callerFrom is the calling workflow, empty for a call from anywhere else.
+func callerFrom(ctx context.Context) Caller {
+	caller, _ := ctx.Value(callerKey{}).(Caller)
+	return caller
+}
+
 // CurrentClient calls the handler in process. A started server wins. Otherwise
 // a handler that is not listening is created on first use.
 func CurrentClient() *http.Client {

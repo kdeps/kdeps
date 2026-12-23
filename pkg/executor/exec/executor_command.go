@@ -24,6 +24,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -72,13 +73,30 @@ func (e *Executor) resolveExecutionLimits(config *domain.ExecConfig) (time.Durat
 			timeout = parsedTimeout
 		}
 	}
-	if config.Timeout != "" {
-		if parsedTimeout, parseErr := time.ParseDuration(config.Timeout); parseErr == nil {
-			timeout = parsedTimeout
-		}
+	if d, set, parseErr := domain.StepDuration("timeout", config.Timeout); parseErr == nil && set {
+		timeout = d
 	}
 
 	return timeout, maxOutputBytes
+}
+
+// checkConfig reports a setting that would fail later with an error that does
+// not name it.
+func checkConfig(config *domain.ExecConfig) error {
+	if _, _, err := domain.StepDuration("timeout", config.Timeout); err != nil {
+		return err
+	}
+	if config.WorkingDir == "" {
+		return nil
+	}
+	if info, err := os.Stat(config.WorkingDir); err != nil || !info.IsDir() {
+		abs, absErr := filepath.Abs(config.WorkingDir)
+		if absErr != nil {
+			abs = config.WorkingDir
+		}
+		return fmt.Errorf("workingDir: %s is not a folder", abs)
+	}
+	return nil
 }
 
 // buildCommand constructs the exec.Cmd with stdout/stderr buffers, working
@@ -104,8 +122,9 @@ func (e *Executor) buildCommand(
 
 	// A child that keeps stdout open after the kill (sh -c starting
 	// background work) must not hold Run forever.
-	cmd.WaitDelay = commandWaitDelay
-	killGroupOnCancel(cmd)
+	cmd.WaitDelay = WaitDelay
+	SetProcessGroup(cmd)
+	cmd.Cancel = func() error { return KillProcessGroup(cmd) }
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout

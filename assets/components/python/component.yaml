@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: python
   description: Run a Python script through the kdeps API
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: script
@@ -20,16 +20,16 @@ interface:
       description: Extra environment variables as key-value pairs; the process environment is inherited
     - name: timeout
       type: string
-      description: Hard stop for the script, for example 30s
+      description: Hard stop for the script, for example 30s; a bare number is seconds
     - name: venvName
       type: string
       description: Name of a dedicated virtual environment; omit to share the default one
     - name: pythonVersion
       type: string
-      description: Python version for the venv; defaults to KDEPS_PYTHON_VERSION, then 3.12
+      description: Python version for the venv; defaults to deploy.runtime.pythonVersion, KDEPS_PYTHON_VERSION, then 3.12
     - name: packages
       type: array
-      description: Python packages installed into the venv before the script runs
+      description: Python packages installed into the venv before the script runs; defaults to those of deploy.runtime
   requireOneOf:
     - [script, scriptFile]  # a call sets one of these
   # Each call posts to the kdeps API tool, which runs the python executor; the

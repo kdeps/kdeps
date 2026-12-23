@@ -162,3 +162,26 @@ func TestPythonOps_NilContext(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "nil context")
 }
+
+// deploy.runtime of the calling workflow fills in what the call leaves out.
+func TestPythonOps_RuntimeOfTheWorkflow(t *testing.T) {
+	ctx := WithCaller(t.Context(), Caller{PythonVersion: "3.11", PythonPackages: []string{"pyyaml"}})
+	mgr := &fakeUVManager{}
+	usePythonExecutor(t, mgr, "ok")
+
+	_, err := PythonOps(ctx, map[string]any{argScript: "x"})
+	require.NoError(t, err)
+	assert.Equal(t, "3.11", mgr.version)
+	assert.Equal(t, []string{"pyyaml"}, mgr.packages)
+
+	_, err = PythonOps(ctx, map[string]any{
+		argScript: "x", argPythonVer: "3.13", argPackages: []any{"numpy"},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "3.13", mgr.version)
+	assert.Equal(t, []string{"numpy"}, mgr.packages)
+
+	_, err = PythonOps(ctx, map[string]any{argScript: "x", argVenvName: "own"})
+	require.NoError(t, err)
+	assert.Empty(t, mgr.packages)
+}

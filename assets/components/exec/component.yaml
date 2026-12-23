@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: exec
   description: Run a shell command through the kdeps API
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: command
@@ -21,7 +21,11 @@ interface:
       description: "Directory the command runs in. Default: the kdeps process working directory"
     - name: timeout
       type: string
-      description: Hard stop for the command, for example 30s
+      description: Hard stop for the command, for example 30s; a bare number is seconds
+    - name: failOnError
+      type: boolean
+      default: true
+      description: "false: a command that fails or times out returns its result (success, exitCode, stdout, stderr) and the workflow goes on"
   # Each call posts to the kdeps API tool, which runs the exec executor; the
   # component output is the executor's structured result.
   output: "{{ fromJSON(output('call').body) }}"
@@ -42,3 +46,4 @@ resources:
         env: "{{ get('exec.env') }}"
         workingDir: "{{ get('exec.workingDir') }}"
         timeout: "{{ get('exec.timeout') }}"
+        failOnError: "{{ get('exec.failOnError') }}"

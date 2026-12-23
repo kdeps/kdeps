@@ -44,9 +44,10 @@ component:
 |-------|------|----------|---------|-------------|
 | `command` | string | yes | - | The shell command to run. Supports multiline scripts |
 | `args` | array | no | - | Arguments for `command`. When set, `command` runs directly instead of through a shell |
-| `workingDir` | string | no | process working directory | The directory the command runs in |
+| `workingDir` | string | no | process working directory | The directory the command runs in. A folder that does not exist fails the call |
 | `env` | object | no | - | Extra environment variables for this execution; the process environment is inherited |
-| `timeout` | string | no | `KDEPS_EXEC_TIMEOUT`, else the kdeps default | Maximum time allowed (e.g. `30s`, `1m`) |
+| `timeout` | string | no | `KDEPS_EXEC_TIMEOUT`, else the kdeps default | Maximum time allowed (e.g. `30s`, `1m`). A bare number is seconds |
+| `failOnError` | bool | no | `true` | `false`: a command that exits non-zero or times out returns its result, and the workflow goes on |
 
 ## Shell or direct execution
 
@@ -93,8 +94,41 @@ Read fields with `output('systemInfo').stdout`, `output('systemInfo').exitCode`,
 | `command` | string | The full command line that ran, arguments included |
 | `result` | string | Same as `stdout`; kept for compatibility with simple consumers |
 | `timedOut` | bool | `true` when the timeout killed the command |
+| `error` | string | Why the command failed; only there when `success` is `false` |
 
-A non-zero exit does not return this map: the call fails with `command failed: ...` and `onError:` on the resource decides what happens next.
+By default a non-zero exit does not return this map: the call fails with `command failed: ...` and `onError:` on the resource decides what happens next.
+
+### When the exit code is an answer
+
+`grep`, `diff`, and test runners use the exit code to answer a question. Set `failOnError: false` to read it. The call then returns the map with `success: false`, also when the command times out:
+
+<div v-pre>
+
+```yaml
+# resources/run-tests.yaml
+actionId: runTests
+component:
+  name: exec
+  with:
+    command: make test
+    timeout: 5m
+    failOnError: false
+
+---
+actionId: response
+flow:
+  requires: [runTests]
+apiResponse:
+  success: true
+  response:
+    passed: "{{ output('runTests').success }}"
+    exitCode: "{{ output('runTests').exitCode }}"
+    log: "{{ output('runTests').stdout }}"
+```
+
+</div>
+
+A command that cannot start (a program that is not installed, called with `args`) and output over the limit still fail the call.
 
 ## Examples
 
@@ -213,8 +247,9 @@ component:
 | Error | Cause |
 |-------|-------|
 | `exec: command is required` | `command` is missing or whitespace |
-| `command failed: ...` | The command exited non-zero; the call fails, `exitCode` and `stderr` stay in the logs |
-| `command timed out after 30s` | `timeout` expired; the process was killed |
+| `command failed: exit status 3: ...` | The command exited non-zero. The message ends with the last part of stderr, or of stdout when stderr is empty |
+| `command timed out after 30s` | `timeout` expired; the command and the programs it started were killed |
+| `workingDir: /x is not a folder` | `workingDir` does not exist |
 | `exec stdout exceeds output limit of N bytes` | Output crossed `KDEPS_EXEC_MAX_OUTPUT_BYTES` |
 
 To handle a command that fails and not stop the workflow, use `onError:`:

@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"strings"
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -44,6 +45,9 @@ func (e *Executor) runCommandWithTimeout(
 	// reading cmd.Process or the buffers while Run is still going is a data
 	// race.
 	err := e.commandRunner.Run(cmd)
+	if LeftBackground(cmd, err) {
+		err = nil
+	}
 
 	if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
 		return map[string]interface{}{
@@ -54,10 +58,14 @@ func (e *Executor) runCommandWithTimeout(
 			"command":  fullCommand,
 			"error":    "command timed out",
 			"timedOut": true,
-		}, fmt.Errorf("command timed out after %v", timeout)
+			"result":   stdout.String(),
+		}, &ResultError{fmt.Errorf("command timed out after %v%s", timeout, outputNote(stdout, stderr))}
 	}
 	if maxOutputBytes > 0 && int64(stdout.Len()) > maxOutputBytes {
 		return nil, fmt.Errorf("exec stdout exceeds output limit of %d bytes", maxOutputBytes)
+	}
+	if err != nil && cmd.ProcessState == nil {
+		return nil, fmt.Errorf("command failed: %w", err)
 	}
 	if err != nil {
 		return map[string]interface{}{
@@ -68,7 +76,8 @@ func (e *Executor) runCommandWithTimeout(
 			"command":  fullCommand,
 			"error":    err.Error(),
 			"timedOut": false,
-		}, fmt.Errorf("command failed: %w", err)
+			"result":   stdout.String(),
+		}, &ResultError{fmt.Errorf("command failed: %w%s", err, outputNote(stdout, stderr))}
 	}
 
 	return map[string]interface{}{
@@ -90,8 +99,43 @@ func exitCode(cmd *exec.Cmd) int {
 	return cmd.ProcessState.ExitCode()
 }
 
-// commandWaitDelay bounds how long Run waits for output pipes after the
-// process is killed.
-const commandWaitDelay = 2 * time.Second
+// WaitDelay bounds how long a command waits for its output pipes after the
+// process ends.
+const WaitDelay = 2 * time.Second
+
+// LeftBackground reports whether err only says that the command, which ended
+// well, left a program in the background that keeps the output open
+// (`server &`). That is not a failure of the command.
+func LeftBackground(cmd *exec.Cmd, err error) bool {
+	return errors.Is(err, exec.ErrWaitDelay) && cmd.ProcessState != nil && cmd.ProcessState.Success()
+}
+
+// ResultError is the failure of a command that ran: its exit code or its
+// timeout. The result of the command comes with it. A command that did not start
+// has no result, so its failure is another error.
+type ResultError struct{ err error }
+
+func (e *ResultError) Error() string { return e.err.Error() }
+
+func (e *ResultError) Unwrap() error { return e.err }
+
+// maxOutputNote bounds the output that an error quotes.
+const maxOutputNote = 2000
+
+// outputNote is ": " and the end of what the command wrote to stderr, else to
+// stdout: many tools say there why they failed.
+func outputNote(stdout, stderr *bytes.Buffer) string {
+	text := strings.TrimSpace(stderr.String())
+	if text == "" {
+		text = strings.TrimSpace(stdout.String())
+	}
+	if text == "" {
+		return ""
+	}
+	if len(text) > maxOutputNote {
+		text = "..." + strings.ToValidUTF8(text[len(text)-maxOutputNote:], "")
+	}
+	return ": " + text
+}
 
 // containsExpressionSyntax checks if a string contains expression syntax.

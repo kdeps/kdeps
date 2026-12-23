@@ -52,10 +52,21 @@ func ExecOps(ctx context.Context, args map[string]any) (string, error) {
 		return "", errors.New(msgExecNeed)
 	}
 	result, err := execx.NewExecutor().Run(ctx, config)
+	// failOnError: false returns the result of a command that ran and failed,
+	// for a tool whose exit code is an answer (grep, diff, a test run).
+	if ran := new(execx.ResultError); errors.As(err, &ran) && isFalse(args[argFailOnError]) {
+		err = nil
+	}
 	if err != nil {
 		return "", err
 	}
 	return marshalIndent(result)
+}
+
+// isFalse reports whether an argument is set to false. One that is not set is
+// not.
+func isFalse(v any) bool {
+	return strings.EqualFold(strings.TrimSpace(fmt.Sprint(v)), "false")
 }
 
 func execArgs(args map[string]any) []string {

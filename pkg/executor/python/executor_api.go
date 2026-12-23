@@ -29,16 +29,26 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
+// Runtime is the Python that a script runs on.
+type Runtime struct {
+	Version      string   // KDEPS_PYTHON_VERSION, then 3.12, when empty
+	Packages     []string // installed into the venv
+	Requirements string   // path of a requirements.txt, also installed
+}
+
 // Run executes an already-resolved Python config. The kdeps API calls it for
 // the python component: component inputs arrive resolved, and a call route has
 // no workflow ExecutionContext to read settings or expressions from.
 func (e *Executor) Run(
 	ctx context.Context,
 	config *domain.PythonConfig,
-	pythonVersion string,
-	packages []string,
+	runtime Runtime,
 ) (any, error) {
 	kdeps_debug.Log("enter: Run")
+	if _, _, err := domain.StepDuration("timeout", config.Timeout); err != nil {
+		return nil, err
+	}
+	pythonVersion := runtime.Version
 	if pythonVersion == "" {
 		pythonVersion = os.Getenv("KDEPS_PYTHON_VERSION")
 	}
@@ -46,7 +56,7 @@ func (e *Executor) Run(
 		pythonVersion = "3.12"
 	}
 
-	venvPath, err := e.uvManager.EnsureVenv(ctx, pythonVersion, packages, "", config.VenvName)
+	venvPath, err := e.uvManager.EnsureVenv(ctx, pythonVersion, runtime.Packages, runtime.Requirements, config.VenvName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to ensure venv: %w", err)
 	}
