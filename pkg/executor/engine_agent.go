@@ -20,6 +20,7 @@ package executor
 
 import (
 	"errors"
+	"fmt"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -53,7 +54,15 @@ func (e *Engine) executeInlineAgent(
 		return nil, errors.New("agent call configuration is nil")
 	}
 
+	cfg, err := e.evaluateAgentName(cfg, ctx)
+	if err != nil {
+		return nil, err
+	}
 	agentPath, err := resolveAgentPath(cfg, ctx)
+	if err != nil {
+		return nil, err
+	}
+	callCtx, err := withAgentCall(ctx, cfg.Name)
 	if err != nil {
 		return nil, err
 	}
@@ -68,8 +77,9 @@ func (e *Engine) executeInlineAgent(
 		return nil, err
 	}
 
-	reqCtx := buildAgentRequestContext(params)
-	subEngine := createAgentSubEngine(e, ctx)
-
-	return subEngine.Execute(workflow, reqCtx)
+	result, err := createAgentSubEngine(callCtx, e, ctx).Execute(workflow, buildAgentRequestContext(params))
+	if err != nil {
+		return nil, fmt.Errorf("agent %s: %w", cfg.Name, err)
+	}
+	return agentAnswer(workflow, result)
 }

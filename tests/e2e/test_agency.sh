@@ -129,6 +129,34 @@ else
     test_failed "Agency - kdeps run --plan shows the plan" "$out"
 fi
 
+# The front agent selects the next agent at run time, and the client gets the
+# status code of an agent that answers with success: false.
+ROUTER="$AGENCY_TMP/router"
+write_agency "$ROUTER" front
+write_agent "$ROUTER" front '  - actionId: next
+    agent: {name: "{{ get('"'to'"') }}"}
+  - actionId: out
+    flow: {requires: [next]}
+    apiResponse: {response: "{{ get('"'next'"') }}"}
+deploy: {apiServer: {portNum: 17199, routes: [{path: /ask, methods: [POST], public: true}]}}
+evals:
+  - name: writer
+    request: {method: POST, path: /ask, body: {to: writer}}
+    assert: {status: 200, body: {contains: written}}
+  - name: stock
+    request: {method: POST, path: /ask, body: {to: stock}}
+    assert: {status: 409, body: {contains: sold out}}'
+write_agent "$ROUTER" writer '  - actionId: out
+    apiResponse: {response: written}'
+write_agent "$ROUTER" stock '  - actionId: out
+    apiResponse: {success: false, statusCode: 409, response: {message: sold out}}'
+out=$("$KDEPS_BIN" test "$ROUTER" 2>&1)
+if output_grep_fixed "2 passed, 0 failed" "$out"; then
+    test_passed "Agency - an agent selects the next agent, and passes on its status code"
+else
+    test_failed "Agency - an agent selects the next agent, and passes on its status code" "$out"
+fi
+
 rm -rf "$AGENCY_TMP"
 
 echo ""

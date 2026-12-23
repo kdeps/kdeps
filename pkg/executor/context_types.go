@@ -155,6 +155,10 @@ type RequestContext struct {
 	// caller gets only the response:.
 	WholeResponse bool
 
+	// agentCall is the request of an agent: step. It always gets the whole
+	// apiResponse, so agentAnswer can tell the answer from what it says.
+	agentCall bool
+
 	Method    string
 	Path      string
 	Headers   map[string]string

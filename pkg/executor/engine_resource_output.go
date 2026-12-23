@@ -87,6 +87,9 @@ func hasResponseHeaders(resultMap map[string]interface{}) bool {
 // wantsWholeResponse reports whether the caller answers an HTTP request and the
 // apiResponse failed or chose a status, which its data alone does not say.
 func wantsWholeResponse(ctx *ExecutionContext, resultMap map[string]interface{}) bool {
+	if ctx.Request != nil && ctx.Request.agentCall {
+		return true
+	}
 	if ctx.Request == nil || !ctx.Request.WholeResponse {
 		return false
 	}

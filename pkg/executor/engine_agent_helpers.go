@@ -19,6 +19,7 @@
 package executor
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -101,12 +102,104 @@ func buildAgentRequestContext(params map[string]interface{}) *RequestContext {
 	return &RequestContext{
 		Method: httpMethodPost,
 		Body:   params,
+
+		agentCall: true,
 	}
 }
 
-func createAgentSubEngine(e *Engine, ctx *ExecutionContext) *Engine {
+// evaluateAgentName returns cfg with the name evaluated, so an agent can pick
+// the next one: name: "{{ get('agent') }}".
+func (e *Engine) evaluateAgentName(
+	cfg *domain.AgentCallConfig,
+	ctx *ExecutionContext,
+) (*domain.AgentCallConfig, error) {
+	if !strings.Contains(cfg.Name, "{{") {
+		return cfg, nil
+	}
+	value, err := e.evaluateFallback(cfg.Name, ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to evaluate agent.name %s: %w", cfg.Name, err)
+	}
+	name := ""
+	if value != nil {
+		name = strings.TrimSpace(fmt.Sprint(value))
+	}
+	if name == "" {
+		return nil, fmt.Errorf("agent.name %s is empty (agents: %s)",
+			cfg.Name, strings.Join(agentPathKeys(ctx.AgentPaths), ", "))
+	}
+	return &domain.AgentCallConfig{Name: name, Params: cfg.Params}, nil
+}
+
+// maxAgentCalls is how deep agents can call each other. A longer chain is
+// taken as agents that call each other with no end.
+const maxAgentCalls = 16
+
+type agentCallsKey struct{}
+
+// withAgentCall adds name to the agents that wait for each other in ctx. It
+// fails when the chain is too long.
+func withAgentCall(ctx *ExecutionContext, name string) (context.Context, error) {
+	calls, _ := ctx.Ctx.Value(agentCallsKey{}).([]string)
+	if len(calls) == 0 && ctx.Workflow != nil {
+		calls = []string{ctx.Workflow.Metadata.Name}
+	}
+	calls = append(slices.Clone(calls), name)
+	if len(calls) > maxAgentCalls {
+		return nil, fmt.Errorf(
+			"agents call each other with no end: %s, ... (%d calls deep). "+
+				"Give an agent: step in the circle a validations.skip condition",
+			strings.Join(calls[:4], " -> "), maxAgentCalls)
+	}
+	return context.WithValue(ctx.Ctx, agentCallsKey{}, calls), nil
+}
+
+// agentAnswer is what an agent answered: its response:, or an error with its
+// message and statusCode when it answered with success: false.
+func agentAnswer(workflow *domain.Workflow, result interface{}) (interface{}, error) {
+	answer, ok := result.(map[string]interface{})
+	data, hasData := answer[contextFieldData]
+	if !ok || !hasData || !answersWithAPIResponse(workflow) {
+		return unwrapStepAnswer(answer, result), nil
+	}
+	if success, isBool := answer["success"].(bool); isBool && !success {
+		meta, _ := answer["_meta"].(map[string]interface{})
+		status, _ := meta[responseStatusKey].(int)
+		name := workflow.Metadata.Name
+		failure := domain.NewAPIFailure(data, status).WithDetails("agent", name).WithDetails("response", data)
+		return nil, fmt.Errorf("agent %s: %w", name, failure)
+	}
+	if hasResponseHeaders(answer) {
+		return result, nil
+	}
+	return data, nil
+}
+
+// unwrapStepAnswer is the data of a target step that is no apiResponse but
+// answers in the same form, such as a component.
+func unwrapStepAnswer(answer map[string]interface{}, result interface{}) interface{} {
+	_, hasSuccess := answer["success"]
+	data, hasData := answer[contextFieldData]
+	if hasSuccess && hasData && !hasResponseHeaders(answer) {
+		return data
+	}
+	return result
+}
+
+// answersWithAPIResponse reports whether the target step of the workflow is
+// an apiResponse.
+func answersWithAPIResponse(workflow *domain.Workflow) bool {
+	for _, r := range workflow.Resources {
+		if r != nil && r.ActionID == workflow.Metadata.TargetActionID && r.APIResponse != nil {
+			return true
+		}
+	}
+	return false
+}
+
+func createAgentSubEngine(callCtx context.Context, e *Engine, ctx *ExecutionContext) *Engine {
 	kdeps_debug.Log("enter: createAgentSubEngine")
-	subEngine := NewEngine(ctx.Ctx, e.logger)
+	subEngine := NewEngine(callCtx, e.logger)
 	subEngine.SetRegistry(e.registry)
 	subEngine.SetDebugMode(e.debugMode)
 	subEngine.SetNewExecutionContextForAgency(ctx.AgentPaths)

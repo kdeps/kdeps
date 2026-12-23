@@ -62,7 +62,7 @@ func AgencyErrors(agency *domain.Agency, agents []AgencyAgent, unlisted map[stri
 	}
 	for _, a := range agents {
 		for _, call := range agentCalls(a.Workflow) {
-			if files[call.name] == "" {
+			if !call.chosenAtRun() && files[call.name] == "" {
 				errs = append(errs, fmt.Errorf("%s: %s calls the agent %q, which %s",
 					a.File, call.resource.Label(), call.name, unknownAgent(call.name, names, unlisted)))
 			}
@@ -134,6 +134,10 @@ func CallsAgents(workflow *domain.Workflow) bool {
 	return len(agentCalls(workflow)) > 0
 }
 
+// chosenAtRun reports whether the name is an expression: which agent it calls
+// is known only at run time.
+func (c agentCall) chosenAtRun() bool { return strings.Contains(c.name, "{{") }
+
 func agentCalls(workflow *domain.Workflow) []agentCall {
 	var calls []agentCall
 	for _, r := range workflow.Resources {
@@ -153,18 +157,26 @@ func agentCalls(workflow *domain.Workflow) []agentCall {
 	return calls
 }
 
+// certainCalls names the agents that a run of the workflow always calls: a
+// condition can end a circle, and so can a name chosen at run time.
+func certainCalls(workflow *domain.Workflow) []string {
+	var names []string
+	for _, call := range agentCalls(workflow) {
+		v := call.resource.Validations
+		conditional := v != nil && (len(v.Skip) > 0 || len(v.Check) > 0 || len(v.Routes) > 0)
+		if !conditional && !call.chosenAtRun() {
+			names = append(names, call.name)
+		}
+	}
+	return names
+}
+
 // agentCircle is the first circle of agent: steps that always run, as
 // "front -> writer -> front", or "".
 func agentCircle(agents []AgencyAgent) string {
 	next := make(map[string][]string, len(agents))
 	for _, a := range agents {
-		name := a.Workflow.Metadata.Name
-		for _, call := range agentCalls(a.Workflow) {
-			if v := call.resource.Validations; v != nil && (len(v.Skip) > 0 || len(v.Check) > 0 || len(v.Routes) > 0) {
-				continue // a condition can end the circle
-			}
-			next[name] = append(next[name], call.name)
-		}
+		next[a.Workflow.Metadata.Name] = certainCalls(a.Workflow)
 	}
 	done := map[string]bool{}
 	var path []string
