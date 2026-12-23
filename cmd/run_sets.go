@@ -48,7 +48,54 @@ func runAssetSets(path string) []string {
 			}
 		}
 	}
+	if !slices.Contains(sets, "presets") && namesPreset(path) {
+		sets = append(sets, "presets")
+	}
 	return sets
+}
+
+// namesPreset reports whether a chat can name a judgePreset. Its line can
+// also start with guardrails: when the block is on one line.
+func namesPreset(path string) bool {
+	return workflowHasKey(path, "judgePreset") || workflowHasKey(path, "guardrails")
+}
+
+// validateAssetSets is what kdeps validate loads: BaseSets, and the sets
+// whose names the project uses, so that it finds a wrong name.
+func validateAssetSets(path string) []string {
+	sets := slices.Clone(assets.BaseSets)
+	if path == "" {
+		return sets
+	}
+	if namesPreset(path) {
+		sets = append(sets, "presets")
+	}
+	if workflowHasKey(path, "harness") {
+		sets = append(sets, "harness")
+	}
+	dir := path
+	if info, err := os.Stat(path); err == nil && !info.IsDir() {
+		dir = filepath.Dir(path)
+	}
+	folders := []string{dir}
+	if abs, err := filepath.Abs(dir); err == nil {
+		if up := manifest.AgencyAbove(abs); up != "" {
+			folders = append(folders, filepath.Dir(up))
+		}
+	}
+	folders = append(folders, manifest.AgencyAgents(dir)...)
+	for _, f := range folders {
+		for _, set := range assets.ProjectSets {
+			if info, err := os.Stat(filepath.Join(f, set)); err == nil && info.IsDir() {
+				sets = append(sets, set)
+				if set == "events" { // an event names an action
+					sets = append(sets, "actions")
+				}
+			}
+		}
+	}
+	slices.Sort(sets)
+	return slices.Compact(sets)
 }
 
 // workflowPathFor is the workflow path the command will run, before parse.
@@ -68,7 +115,7 @@ func workflowPathFor(cmd *cobra.Command) string {
 			return p
 		}
 		return ""
-	case top.Name() == "run", top.Name() == "test":
+	case top.Name() == "run", top.Name() == "test", top.Name() == "validate":
 		return pathArg(args)[0]
 	case top.Name() == "exec":
 		if len(args) == 0 {

@@ -250,3 +250,23 @@ func TestSetsFor_TestLoadsTheWorkflowSets(t *testing.T) {
 	assert.Equal(t, assets.RunSets(), sets)
 	assert.NotContains(t, sets, "components")
 }
+
+// The sets that hold the names a chat uses load for validate too, or a wrong
+// name could not be told from one that is not installed.
+func TestSetsFor_ChatNames(t *testing.T) {
+	dir := t.TempDir()
+	flow := filepath.Join(dir, "workflow.yaml")
+	require.NoError(t, os.WriteFile(flow, []byte("chat:\n  guardrails: {judgePreset: x}\n"), 0o644))
+	assert.Contains(t, runAssetSets(flow), "presets")
+	assert.Contains(t, validateAssetSets(flow), "presets")
+	assert.NotContains(t, validateAssetSets(flow), "harness")
+
+	require.NoError(t, os.WriteFile(flow, []byte("chat:\n  harness:\n    sections: [x]\n"), 0o644))
+	assert.Contains(t, validateAssetSets(flow), "harness")
+
+	require.NoError(t, os.WriteFile(flow, []byte("name: x\n"), 0o644))
+	assert.ElementsMatch(t, assets.BaseSets, validateAssetSets(flow))
+	assert.ElementsMatch(t, assets.BaseSets, validateAssetSets(""))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "events"), 0o755))
+	assert.Subset(t, validateAssetSets(flow), []string{"events", "actions"})
+}

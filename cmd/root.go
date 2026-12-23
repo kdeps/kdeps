@@ -358,7 +358,6 @@ var assetFreeCommands = []string{
 //
 //nolint:gochecknoglobals // fixed table
 var commandSets = map[string][]string{
-	"validate":  assets.BaseSets,
 	"add":       assets.BaseSets,
 	"env":       assets.BaseSets,
 	"doctor":    nil,
@@ -392,6 +391,8 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 	switch top.Name() {
 	case "run", "exec", "bundle", "test":
 		return runAssetSets(workflowPathFor(cmd)), true
+	case "validate":
+		return validateAssetSets(workflowPathFor(cmd)), true
 	case "doctor":
 		// With a workflow it parses the YAML and calls the chat's servers.
 		if len(cmd.Flags().Args()) > 0 {

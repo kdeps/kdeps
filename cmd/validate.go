@@ -184,6 +184,20 @@ func validateWithParser(label, path string, parse func(*yaml.Parser) error) erro
 	return nil
 }
 
+// checkChatSettings puts the project folders dirs in use, as a run does, and
+// checks the presets, sections and skills that the chats of workflow name.
+// The warnings are those of the last folder, the workflow's own.
+func checkChatSettings(workflow *domain.Workflow, dirs ...string) ([]string, error) {
+	if err := agent.UseProjectAssets(dirs...); err != nil {
+		return nil, err
+	}
+	warnings, err := agent.CheckChatSettings(workflow)
+	if err != nil {
+		return nil, err
+	}
+	return append(agent.ProjectAssetWarnings(dirs[len(dirs)-1]), warnings...), nil
+}
+
 func validateResourceFile(resourcePath string) error {
 	kdeps_debug.Log("enter: validateResourceFile")
 	return validateWithParser("resource", resourcePath, func(p *yaml.Parser) error {
@@ -212,8 +226,9 @@ func validateWorkflowFile(workflowPath string) error {
 		printWarnings("", validator.Deprecations(workflow))
 		return validateErr
 	}
-	if errs := agent.ProjectAssetErrors(filepath.Dir(workflowPath)); len(errs) > 0 {
-		return fmt.Errorf("project events/, harness/, actions/ or presets/: %w", errors.Join(errs...))
+	settingWarnings, err := checkChatSettings(workflow, projectDirs(workflowPath)...)
+	if err != nil {
+		return err
 	}
 	fmt.Fprintln(os.Stdout, "- Business rules validated")
 	fmt.Fprintln(os.Stdout, "- Dependencies resolved")
@@ -225,6 +240,9 @@ func validateWorkflowFile(workflowPath string) error {
 
 	// Print analysis warnings (non-fatal).
 	printWarnings("", validator.AnalyzeWorkflow(workflow).Warnings())
+	for _, w := range settingWarnings {
+		fmt.Fprintf(os.Stdout, "  warning: %s\n", w)
+	}
 	secretWarning, secretErr := checkWorkflowSecrets(workflowPath, false)
 	if secretErr != nil {
 		return secretErr
@@ -301,6 +319,9 @@ func validateAgencyFile(agencyPath string) error {
 
 	agents, errs := validateAgents(agencyPath, agentPaths)
 	errs = append(errs, agent.ProjectAssetErrors(filepath.Dir(agencyPath))...)
+	for _, w := range agent.ProjectAssetWarnings(filepath.Dir(agencyPath)) {
+		fmt.Fprintf(os.Stdout, "  warning: %s\n", w)
+	}
 	if len(errs) == 0 { // a missing agent is only certain when every file was read
 		unlisted := unlistedAgents(yamlParser, agency, agencyPath, agentPaths)
 		errs = validator.AgencyErrors(agency, agents, unlisted)
@@ -329,6 +350,7 @@ func validateAgencyFile(agencyPath string) error {
 // an agent with a mistake, so one run shows the mistakes of every agent.
 func validateAgents(agencyPath string, agentPaths []string) ([]validator.AgencyAgent, []error) {
 	var errs []error
+	agencyDir := filepath.Dir(agencyPath)
 	agents := make([]validator.AgencyAgent, 0, len(agentPaths))
 	for _, agentPath := range agentPaths {
 		fmt.Fprintf(os.Stdout, "  Validating agent: %s\n", agentPath)
@@ -345,12 +367,19 @@ func validateAgents(agencyPath string, agentPaths []string) ([]validator.AgencyA
 		if err == nil {
 			err = errors.Join(agent.ProjectAssetErrors(filepath.Dir(agentPath))...)
 		}
+		var settingWarnings []string
+		if err == nil && len(agent.ProjectAssetErrors(agencyDir)) == 0 { // the agency reports its own errors
+			settingWarnings, err = checkChatSettings(workflow, agencyDir, filepath.Dir(agentPath))
+		}
 		if err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", file, err))
 			continue
 		}
 		fmt.Fprintf(os.Stdout, "  - Agent %q validated\n", workflow.Metadata.Name)
 		printWarnings("  ", validator.AnalyzeWorkflow(workflow).Warnings())
+		for _, w := range settingWarnings {
+			fmt.Fprintf(os.Stdout, "    warning: %s\n", w)
+		}
 		if secretWarning != "" {
 			fmt.Fprintf(os.Stdout, "    warning: %s\n", secretWarning)
 		}

@@ -140,6 +140,9 @@ func (sv *SchemaValidator) getEnumValues(field string, schemaType string) []inte
 	}
 
 	enumMap := schemaEnumMap()
+	if strings.Contains(field, "graders") && strings.HasSuffix(field, "kind") {
+		return nil // not the kind: of the document; the message lists the graders
+	}
 	if values := lookupEnumByPath(field, enumMap, sv.normalizeFieldPath); values != nil {
 		return values
 	}

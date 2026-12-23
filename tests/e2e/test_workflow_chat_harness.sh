@@ -14,7 +14,7 @@
 # limitations under the License.
 
 # E2E: chat.harness adds agent mode's harness sections to a workflow chat's
-# system prompt; a chat without it gets none; an unknown name fails the chat.
+# system prompt; a chat without it gets none; kdeps validate finds an unknown name.
 
 set -uo pipefail
 
@@ -49,8 +49,6 @@ deploy:
     routes:
       - path: /ask
         methods: [GET]
-      - path: /bad
-        methods: [GET]
 YAML
 
 cat > "$TEST_DIR/resources/with.yaml" <<'YAML'
@@ -82,8 +80,6 @@ YAML
 cat > "$TEST_DIR/resources/bad.yaml" <<'YAML'
 actionId: bad
 name: Unknown section
-validations:
-  routes: [/bad]
 chat:
   model:
     name: fake
@@ -97,13 +93,15 @@ cat > "$TEST_DIR/resources/response.yaml" <<'YAML'
 actionId: response
 name: Response
 flow:
-  requires: [with, without, bad]
+  requires: [with, without]
 apiResponse:
   success: true
   response:
     with: "{{ output('with') }}"
     without: "{{ output('without') }}"
 YAML
+BAD=$("$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1)
+rm -f "$TEST_DIR/resources/bad.yaml"
 
 "$KDEPS_BIN" run "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
 KDEPS_PID=$!
@@ -112,7 +110,6 @@ if ! wait_for_kdeps_port "$PORT" 20 "" "$LOG_FILE"; then
     return 1 2>/dev/null || exit 1
 fi
 RESP=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1)
-BAD=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/bad" 2>&1)
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
 
@@ -122,8 +119,8 @@ else
     test_failed "Workflow chat harness - chat.harness adds the named sections, and only to that chat" "resp=$RESP"
 fi
 
-if echo "$BAD" | grep -q '"success":false' && grep -q 'no preamble section named \\\?"no-such-section' "$LOG_FILE"; then
-    test_passed "Workflow chat harness - an unknown section fails the chat"
+if output_grep_fixed 'no section is named "no-such-section"' "$BAD"; then
+    test_passed "Workflow chat harness - validate finds an unknown section"
 else
-    test_failed "Workflow chat harness - an unknown section fails the chat" "resp=$BAD"
+    test_failed "Workflow chat harness - validate finds an unknown section" "resp=$BAD"
 fi
