@@ -95,6 +95,9 @@ func (v *WorkflowValidator) Validate(workflow *domain.Workflow) error {
 	if err := ValidateEvalMocks(workflow); err != nil {
 		return err
 	}
+	if err := ValidateEvalEvents(workflow); err != nil {
+		return err
+	}
 
 	// 9. Static analysis (unreachable resources, bad expression refs, missing component inputs)
 	return workflowAnalysisError(AnalyzeWorkflow(workflow))

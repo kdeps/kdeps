@@ -106,6 +106,12 @@ type TestCase struct {
 	Name string `yaml:"name"`
 	// Request describes the HTTP request to send.
 	Request TestRequest `yaml:"request"`
+	// Event runs the workflow once with this event of a listener, in place of
+	// Request: input('key') reads its fields.
+	Event *map[string]interface{} `yaml:"event,omitempty"`
+	// Listener is the id of the listener Event comes from. Not needed when the
+	// workflow has one.
+	Listener string `yaml:"listener,omitempty"`
 	// Assert describes the expected response.
 	Assert TestAssert `yaml:"assert"`
 	// Timeout is the per-test timeout (e.g. "30s"). Defaults to 30s.
@@ -154,10 +160,21 @@ type TestAssert struct {
 	// Approvals are the approval names the case asks, in order. Nil means no
 	// check; an empty list means no step asks.
 	Approvals *[]string `yaml:"approvals,omitempty"`
+	// Steps are the steps to look at, by actionId.
+	Steps map[string]TestStepAssert `yaml:"steps,omitempty"`
 	// Headers are expected response header values (substring match per header).
 	Headers map[string]string `yaml:"headers,omitempty"`
 	// Body describes response body assertions.
 	Body *TestBodyAssert `yaml:"body,omitempty"`
+}
+
+// TestStepAssert describes what one step of the case must have done.
+type TestStepAssert struct {
+	// Ran is whether the step ran (a mocked step counts) or was skipped.
+	Ran *bool `yaml:"ran,omitempty"`
+	// With are with: values that the component of the step must have got, after
+	// the expressions. A key that is not listed is not compared.
+	With map[string]interface{} `yaml:"with,omitempty"`
 }
 
 // TestBodyAssert describes assertions on the response body.

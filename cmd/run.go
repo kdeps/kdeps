@@ -55,6 +55,8 @@ type RunFlags struct {
 	A2A         bool   // --a2a: serve the POST routes as A2A skills on stdin/stdout
 	Prompt      string // --prompt: run one task from a prompt template (name, then arguments)
 	Skill       string // --skill: run one task from a skill (name, then arguments)
+	Event       string // --event: run once with this event (JSON, or @file), then stop
+	Listener    string // --listener: the listener that --event is for
 	Tick        string // --tick: run one tick of this schedule listener now, then stop
 	Plan        bool   // --plan: show what kdeps run would do, and start nothing
 	Verbose     bool   // --verbose: the prompt (interactive input) shows each step's log lines
@@ -169,6 +171,10 @@ func addTaskFlags(runCmd *cobra.Command, flags *RunFlags) {
 	runCmd.Flags().StringVar(&flags.Skill, "skill", "",
 		"Run one task from a skill. The first word is the skill name and the rest are arguments. "+
 			"A skill can name a prompt template in its frontmatter.")
+	runCmd.Flags().StringVar(&flags.Event, "event", "",
+		"Run once with this event of a listener, print the result and stop: a JSON object, or @file.json.")
+	runCmd.Flags().StringVar(&flags.Listener, "listener", "",
+		"The listener that --event is for, when the workflow has several. --plan shows the listener names.")
 	runCmd.Flags().StringVar(&flags.Tick, "tick", "",
 		"Run one tick of this schedule listener now, print the result and stop. --plan shows the listener names.")
 }

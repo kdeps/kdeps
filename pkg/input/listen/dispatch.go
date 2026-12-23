@@ -260,6 +260,10 @@ func report(opts Options, id string, result any, err error) {
 		_, _ = fmt.Fprintf(opts.Out, "[listen %s] error: %v\n", id, err)
 		return
 	}
+	if result == nil {
+		_, _ = fmt.Fprintf(opts.Out, "[listen %s] skipped: the target step did not run\n", id)
+		return
+	}
 	out, mErr := json.Marshal(result)
 	if mErr != nil {
 		out = []byte(fmt.Sprint(result))

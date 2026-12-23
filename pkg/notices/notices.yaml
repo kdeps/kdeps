@@ -60,7 +60,7 @@ run.plan_next: "Next: kdeps run {path} without --plan starts it"
 assets.first_run: "Installed what this command needs; the rest installs the first time it is used. To install a profile now: kdeps profile"
 
 # kdeps test: a workflow with no apiServer and no evals.
-test.no_routes: "nothing to test. kdeps test sends evals to apiServer routes, and this workflow has none (it reads a prompt or a listener). Try it with: kdeps run"
+test.no_routes: "nothing to test. This workflow has no evals: and no apiServer route. For a workflow with a listener, add evals: with event:. Or try it with: kdeps run"
 
 # kdeps run: hints after a model start.
 run.pybot_hint: "PyBot is a rule-based chatbot. For a language model, run: kdeps model ministral3"

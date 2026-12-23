@@ -70,3 +70,27 @@ func TestTickNow(t *testing.T) {
 	_, err = TickNow([]domain.ListenSpec{{Listener: "nosuch"}}, "daily")
 	require.ErrorContains(t, err, "is not installed")
 }
+
+func TestEventNow(t *testing.T) {
+	one := []domain.ListenSpec{{Listener: "nosuch"}}
+	id, ev, err := EventNow(one, "", Event{"text": "hi"})
+	require.NoError(t, err)
+	assert.Equal(t, "nosuch", id)
+	assert.Equal(t, Event{"text": "hi"}, ev)
+
+	two := []domain.ListenSpec{one[0], {ID: "daily", Schedule: &domain.ListenScheduleSpec{
+		Every: "24h", Event: map[string]any{"task": "scan", "text": "x"},
+	}}}
+	_, ev, err = EventNow(two, "daily", Event{"text": "hi"})
+	require.NoError(t, err)
+	assert.Equal(t, "scan", ev["task"])
+	assert.Equal(t, "hi", ev["text"])
+	assert.NotEmpty(t, ev["time"])
+
+	_, _, err = EventNow(two, "", Event{})
+	require.ErrorContains(t, err, "name one: nosuch, daily")
+	_, _, err = EventNow(two, "x", Event{})
+	require.ErrorContains(t, err, `no listener "x"; the workflow has: nosuch, daily`)
+	_, _, err = EventNow(nil, "", Event{})
+	require.ErrorContains(t, err, "no listener")
+}

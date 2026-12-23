@@ -141,6 +141,50 @@ evals:
 
 `kdeps test` starts no model when every case that reaches a chat step mocks each chat step of the project.
 
+## Test a listener
+
+A workflow that starts on the events of a [listener](/reference/workflow/input-sources), such as a chat bot, has no route. Give the case an `event:` in place of `request:`. kdeps runs the workflow with this event as the listener does. No account and no token is necessary when the case mocks the steps that call the service.
+
+<div v-pre>
+
+```yaml
+evals:
+  - name: answers a message
+    event:                        # input('message') reads this
+      message: {chat: {id: 42}, text: "Hello"}
+    mock:
+      llm: "Hi there!"
+      reply: {ok: true}           # the telegram_post step sends nothing
+    assert:
+      steps:
+        reply:
+          with:                   # what the step sends
+            body: {chat_id: 42, text: "Hi there!"}
+
+  - name: skips a photo
+    event:
+      message: {chat: {id: 42}, photo: []}
+    assert:
+      steps:
+        llm: {ran: false}
+        reply: {ran: false}
+```
+
+</div>
+
+If the workflow has more than one listener, set `listener:` to the id of one. An event for a `schedule` listener gets the fields of a tick (`time` and `schedule.event`), and the fields in `event:` replace them. `event: {}` is one tick.
+
+The run of an event has no HTTP response, so `assert.status` and `assert.headers` are not allowed. `assert.body` looks at the output of the target step.
+
+## Look at the steps
+
+`assert.steps` looks at steps by their `actionId`. It works with `request:` and with `event:`.
+
+| Field | Passes when |
+|---|---|
+| `ran` | `true`: the step ran, or its mock answered. `false`: the step was skipped |
+| `with` | The component of the step got these `with:` values, after the expressions. Other values are not compared. In a loop, one of the calls must match |
+
 ## Test an approval
 
 A step with [`approval:`](/reference/workflow/resources#approval) asks a person. In a case, `approve: true` answers yes (the step runs) and `approve: false` answers no (the run fails). A case without `approve:` that meets an approval fails at once and says so. `assert.approvals` lists the approval names the case asks, in order; `[]` checks that nobody is asked.
@@ -178,6 +222,7 @@ Every field under `assert:` is optional. A case with no `assert:` only checks th
 | Field | Passes when |
 |---|---|
 | `status` | The response status equals the value |
+| `steps` | Each step did what its entry says. See [Look at the steps](#look-at-the-steps) |
 | `approvals` | The approvals asked, in order, equal the list (`[]`: none) |
 | `headers` | Each named header contains the expected substring |
 | `body.contains` | The raw body contains the string |

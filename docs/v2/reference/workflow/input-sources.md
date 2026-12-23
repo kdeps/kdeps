@@ -508,6 +508,24 @@ kdeps run workflow.yaml --tick weekly-scan   # runs one tick now
 
 The run is real: the steps send their messages and write their files. The timer of a `kdeps run` that is already in progress does not change. `--tick` does not use the `idempotency` keys of the listener.
 
+### Try an event
+
+To run a listener workflow with no message from the service, give the event to `--event`. kdeps runs the workflow one time, as the listener does, prints the result, and stops.
+
+```bash
+kdeps run . --event '{"message": {"chat": {"id": 42}, "text": "Hello"}}'
+kdeps run . --event @event.json                       # the event is in a file
+kdeps run . --event @event.json --listener orders     # the workflow has more than one listener
+```
+
+The event is what the workflow gets: `input('message')` is the `message` field. A listener can take the event from a part of the data that the service sends (`items:`, `emit:`). Give only that part: the description of the listener shows its fields. kdeps does not use the `when`, `key`, and `idempotency` settings of the listener.
+
+The run is real: the steps send their messages, so they need their tokens. To replace steps and to send nothing, write an eval with an [`event:`](/reference/workflow/testing#test-a-listener).
+
+### Skip an event
+
+A workflow can skip an event: put [`validations.skip`](/reference/workflow/validation) in the target step. The run is then complete and has no output. It is not an error. kdeps writes `[listen orders] skipped` on the terminal.
+
 ### Run status
 
 A webhook that answers `202` names the run, so the sender can ask for its result later:

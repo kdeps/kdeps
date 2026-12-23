@@ -347,7 +347,7 @@ func fileBackendModels(workflow *domain.Workflow) []string {
 	return models
 }
 
-// runChosenInput runs one prompt or skill task or one schedule tick, or serves MCP or A2A on stdin.
+// runChosenInput runs one prompt or skill task, one event or one schedule tick, or serves MCP or A2A on stdin.
 // handled is false when none of those flags is set.
 func runChosenInput(
 	cmd *cobra.Command,
@@ -356,6 +356,9 @@ func runChosenInput(
 	flags *RunFlags,
 	debugMode bool,
 ) (bool, error) {
+	if flags.Event != "" || flags.Listener != "" {
+		return true, runEvent(cmd, workflow, workflowPath, flags, debugMode)
+	}
 	if flags.Tick != "" {
 		return true, runTick(cmd, workflow, workflowPath, flags, debugMode)
 	}

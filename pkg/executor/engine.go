@@ -159,7 +159,7 @@ func (e *Engine) runContext(reqCtx *RequestContext) context.Context {
 		ctx = reqCtx.Ctx
 	}
 	if reqCtx != nil {
-		ctx = domain.WithMockReplies(ctx, reqCtx.Mocks)
+		ctx = domain.WithStepLog(domain.WithMockReplies(ctx, reqCtx.Mocks), reqCtx.Steps)
 	}
 	return ctx
 }

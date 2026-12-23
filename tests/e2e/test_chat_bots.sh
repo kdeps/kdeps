@@ -130,6 +130,35 @@ else
 fi
 stop_bot
 
+
+# One event from the command line, and evals with no token and no service.
+bot() {
+    (cd "$BOT_DIR/telegram" && env HOME="$BOT_DIR/home" USERPROFILE="$(to_native_path "$BOT_DIR/home")" \
+        KDEPS_ASSETS_SRC="$(to_native_path "$BOT_DIR/assets")" TELEGRAM_BOT_TOKEN="${TOKEN:-}" TELEGRAM_TOKEN="" \
+        "$KDEPS_BIN" "$@" 2>&1 </dev/null)
+}
+OUT=$(TOKEN=good bot run workflow.yaml --event '{"message":{"chat":{"id":44},"text":"try"}}')
+if grep -qF '{"chat_id":44,"text":"you said try"}' "$CALLS"; then
+    test_passed "Chat bots - kdeps run --event runs the bot once with an event"
+else
+    test_failed "Chat bots - kdeps run --event runs the bot once with an event" "$(echo "$OUT" | tail -8)"
+fi
+cat >> "$BOT_DIR/telegram/workflow.yaml" <<'YAML'
+evals:
+  - name: answers
+    event: {message: {chat: {id: 45}, text: hi}}
+    mock: {reply: {ok: true}}
+    assert:
+      steps:
+        reply: {with: {body: {chat_id: 45, text: "you said hi"}}}
+YAML
+OUT=$(bot test workflow.yaml)
+if echo "$OUT" | grep -qF "1 passed, 0 failed" && ! grep -qF '"chat_id":45' "$CALLS"; then
+    test_passed "Chat bots - kdeps test runs an event with no token and sends nothing"
+else
+    test_failed "Chat bots - kdeps test runs an event with no token and sends nothing" "$(echo "$OUT" | tail -8)"
+fi
+
 cat > "$BOT_DIR/slack/workflow.yaml" <<'YAML'
 apiVersion: kdeps.io/v1
 kind: Workflow

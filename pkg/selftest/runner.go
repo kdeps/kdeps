@@ -51,6 +51,8 @@ type Options struct {
 	AuthToken string
 	// StopOnFailure ends the run at the first failing case.
 	StopOnFailure bool
+	// Event runs the cases that have event:. Nil: the workflow has no listener.
+	Event EventRun
 	// Review asks tc.JudgeModel for a verdict on a judge with criteria.
 	Review func(ctx context.Context, tc domain.TestCase, spec domain.Judge, output string) judge.Verdict
 }
@@ -138,18 +140,30 @@ func runOne(
 		return Result{Name: tc.Name, Err: err, Duration: time.Since(started)}
 	}
 	asked := &askedApprovals{answer: tc.Approve}
-	req, err := newRequest(domain.WithApprover(ctx, asked.approve), tc, opts.AuthToken)
+	steps := domain.NewStepLog()
+	caseCtx := domain.WithStepLog(domain.WithApprover(ctx, asked.approve), steps)
+	rec, body := httptest.NewRecorder(), ""
+	if tc.Event != nil {
+		rec.Code = 0 // the run of an event has no HTTP status
+		body, err = runEvent(caseCtx, opts.Event, tc, timeout)
+	} else {
+		var req *stdhttp.Request
+		if req, err = newRequest(caseCtx, tc, opts.AuthToken); err == nil {
+			rec, err = serve(handler, req, timeout)
+		}
+		if err == nil {
+			body = rec.Body.String()
+		}
+	}
 	if err != nil {
 		return Result{Name: tc.Name, Err: err, Duration: time.Since(started)}
 	}
-	rec, err := serve(handler, req, timeout)
-	if err != nil {
-		return Result{Name: tc.Name, Err: err, Duration: time.Since(started)}
-	}
-	body := rec.Body.String()
 	err = asked.check(tc.Assert.Approvals)
 	if err == nil {
 		err = checkAssertions(rec, body, tc.Assert)
+	}
+	if err == nil {
+		err = checkSteps(steps, tc.Assert.Steps)
 	}
 	if err == nil {
 		err = checkJudges(ctx, tc, body, opts.Review)

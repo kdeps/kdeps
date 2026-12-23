@@ -144,6 +144,8 @@ type RequestContext struct {
 	Ctx context.Context
 	// Mocks are the fixed chat replies of a kdeps test eval case, or nil.
 	Mocks map[string]interface{}
+	// Steps records the steps of a kdeps test eval case, or nil.
+	Steps *domain.StepLog
 	// Approve answers a step's approval: in place of waiting for kdeps
 	// approve (the interactive prompt asks in the terminal). Nil waits.
 	Approve func(name, message string) (bool, error)
@@ -154,6 +156,10 @@ type RequestContext struct {
 	// with its response:, for a caller that answers an HTTP request. Off, the
 	// caller gets only the response:.
 	WholeResponse bool
+
+	// Event marks the run of a listener event. No caller waits for an answer:
+	// a run whose target step was skipped is complete, with no output.
+	Event bool
 
 	// agentCall is the request of an agent: step. It always gets the whole
 	// apiResponse, so agentAnswer can tell the answer from what it says.
