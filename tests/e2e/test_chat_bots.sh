@@ -120,6 +120,14 @@ if until_true grep -qF 'telegram/sendMessage {"chat_id":42,"text":"you said hi"}
 else
     test_failed "Chat bots - Telegram: the bot answers a message in its chat" "$(tail -8 "$BOT_DIR/telegram.log")"
 fi
+LONG=$(python3 -c 'print("word " * 1000)')
+push telegram "{\"update_id\":6,\"message\":{\"message_id\":2,\"chat\":{\"id\":43},\"text\":\"$LONG end.\"}}"
+until_true grep -q '"chat_id":43.* end\.' "$CALLS"
+if [ "$(grep -c '"chat_id":43' "$CALLS")" = 2 ]; then
+    test_passed "Chat bots - Telegram: a long answer goes out in two messages"
+else
+    test_failed "Chat bots - Telegram: a long answer goes out in two messages" "$(tail -8 "$BOT_DIR/telegram.log" | cut -c1-300)"
+fi
 stop_bot
 
 cat > "$BOT_DIR/slack/workflow.yaml" <<'YAML'

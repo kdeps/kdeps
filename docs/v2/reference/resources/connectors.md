@@ -240,7 +240,11 @@ component:
 
 ## Telegram, Discord and WhatsApp
 
-`path` is a Telegram Bot API method (`sendMessage`), the part of the URL after `https://discord.com/api/v10/` (`channels/ID/messages`), or the part after `https://graph.facebook.com/` with its version (`v23.0/PHONE_NUMBER_ID/messages`). The [listeners](/reference/workflow/input-sources#ready-made-listeners) `telegram_updates`, `discord_gateway` and `whatsapp_webhook` receive the messages these connectors answer.
+`path` is a Telegram Bot API method (`sendMessage`), the part of the URL after `https://discord.com/api/v10/` (`channels/ID/messages`), or the part after `https://graph.facebook.com/` with its version (`v23.0/PHONE_NUMBER_ID/messages`).
+
+Each service has a limit for one message: 4096 characters on Telegram and WhatsApp, 2000 on Discord. A longer text goes out as more than one message, cut at a paragraph, a line or a space. The output is the reply to the last one.
+
+The [listeners](/reference/workflow/input-sources#ready-made-listeners) `telegram_updates`, `discord_gateway` and `whatsapp_webhook` receive the messages these connectors answer.
 
 ## MCP
 

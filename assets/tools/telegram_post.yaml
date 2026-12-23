@@ -1,4 +1,5 @@
-version: 1.0.0
+version: 1.1.0
+kdeps: ">=3.39.0"
 description: 'Write to the Telegram Bot API: POST a JSON body to https://api.telegram.org/bot<TOKEN>/METHOD and return the JSON. Use it to send, edit and delete messages. Requires TELEGRAM_BOT_TOKEN, TELEGRAM_TOKEN or the vault secret telegram_bot_token.'
 parameters:
   path:
@@ -19,3 +20,9 @@ http:
     Content-Type: application/json
     User-Agent: kdeps
   body: '{{json .args.body}}'
+  # Telegram refuses a message over 4096 characters: a longer text goes out as
+  # more than one message.
+  split:
+    when: '{{eq (trimPrefix .args.path "/") "sendMessage"}}'
+    field: body.text
+    max: 4096
