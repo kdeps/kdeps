@@ -1,4 +1,4 @@
-version: 1.0.0
+version: 1.1.0
 description: 'Run SQL against a named connection in config.yaml sql_connections and return the rows or a change summary. Databases: PostgreSQL, MySQL/MariaDB, SQLite, SQL Server, Oracle. One statement (query + params), or several in one transaction (transaction + queries). Requires: connectionName.'
 parameters:
   connectionName:
@@ -10,13 +10,13 @@ parameters:
     description: 'Rows shape: table (default), json or csv'
   maxRows:
     type: integer
-    description: 'Rows a SELECT returns at most. Default: KDEPS_SQL_MAX_ROWS, else 1000'
+    description: 'Rows a SELECT returns at most; the result has truncated: true when there are more. Default: KDEPS_SQL_MAX_ROWS, else 1000'
   params:
     type: array
-    description: Placeholder values, in order - a JSON array
+    description: Placeholder values, in order - a JSON array; a list fills IN ($1). A JSON object fills named placeholders such as :id
   queries:
     type: array
-    description: 'Transaction statements: [{query, params}] or [{query, paramsBatch}]'
+    description: 'Statements of one transaction: [{query, params}] or [{query, paramsBatch}]'
   query:
     type: string
     description: One SQL statement. Placeholders may be $1, $N, ?, ?N, @pN or :N
@@ -25,4 +25,4 @@ parameters:
     description: 'Statement timeout as a Go duration or seconds. Default: KDEPS_SQL_TIMEOUT, else 30s'
   transaction:
     type: boolean
-    description: 'Run queries in one transaction. Default: false'
+    description: 'Run the one query in a transaction. queries always run in one. Default: false'

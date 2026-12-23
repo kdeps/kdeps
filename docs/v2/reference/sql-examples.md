@@ -70,7 +70,6 @@ component:
     query: "SELECT * FROM products WHERE updated_at > $1"
     params:
       - "{{ get('last_sync') }}"
-    format: json
 
 ---
 # Insert into destination database
@@ -81,16 +80,15 @@ component:
   name: sql
   with:
     connectionName: dest_db
-    transaction: true
-    queries:
+    queries:                                      # one transaction
       - query: |
           INSERT INTO products (id, name, price, updated_at)
-          VALUES ($1, $2, $3, $4)
+          VALUES (:id, :name, :price, :updated_at)
           ON CONFLICT (id) DO UPDATE SET
             name = EXCLUDED.name,
             price = EXCLUDED.price,
             updated_at = EXCLUDED.updated_at
-        paramsBatch: "{{ get('fetchSource') }}"
+        paramsBatch: "{{ get('fetchSource') }}"   # runs once per row, by column name
 ```
 
 </div>
@@ -144,6 +142,6 @@ chat:
 
 ## See also
 
-- [SQL resource](/workflow/resources/sql) - Full sql: reference with transactions, batch ops, connection pooling
+- [SQL resource](/workflow/resources/sql) - every input, transactions, placeholders
 - [Python resource](/workflow/resources/python) - Post-process SQL results with pandas
 - [Function calling](/reference/tools) - Use SQL as an LLM tool

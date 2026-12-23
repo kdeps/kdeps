@@ -458,4 +458,74 @@ RESEOF
     trap - EXIT
 fi
 
+# One-shot runs on a new SQLite file: RETURNING on its own line, a list in
+# IN ($1), rows copied by column name, and a connection that fails.
+SQL_STEPS_DIR=$(mktemp -d)
+cat > "$SQL_STEPS_DIR/workflow.yaml" <<'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: sql-steps
+  version: "1.0.0"
+  targetActionId: result
+resources:
+  - actionId: setup
+    component:
+      name: sql
+      with:
+        connectionName: steps
+        queries:
+          - query: CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT)
+          - query: CREATE TABLE copies (id INTEGER, name TEXT)
+  - actionId: add
+    flow:
+      requires: [setup]
+    component:
+      name: sql
+      with:
+        connectionName: steps
+        query: |
+          INSERT INTO people (name)
+          VALUES ($1), ($2)
+          RETURNING id, name
+        params: [Ann, Bob]
+  - actionId: copy
+    flow:
+      requires: [add]
+    component:
+      name: sql
+      with:
+        connectionName: steps
+        queries:
+          - query: "INSERT INTO copies (id, name) VALUES (:id, :name)"
+            paramsBatch: "{{ get('add') }}"
+  - actionId: result
+    flow:
+      requires: [copy]
+    component:
+      name: sql
+      with:
+        connectionName: steps
+        query: "SELECT name, id FROM copies WHERE id IN ($1) ORDER BY id"
+        params: [[1, 2]]
+        format: csv
+EOF
+SQL_STEPS_OUT=$(cd "$SQL_STEPS_DIR" && KDEPS_SQL_CONNECTIONS_STEPS_CONNECTION="sqlite://./steps.db" \
+    "$KDEPS_BIN" run . 2>&1 </dev/null || true)
+if output_grep "name,id" "$SQL_STEPS_OUT" && output_grep "Bob,2" "$SQL_STEPS_OUT"; then
+    test_passed "SQL Advanced - RETURNING, a list in IN and rows by name"
+else
+    test_failed "SQL Advanced - RETURNING, a list in IN and rows by name" "$(echo "$SQL_STEPS_OUT" | tail -8)"
+fi
+SQL_DOWN_OUT=$(cd "$SQL_STEPS_DIR" && \
+    KDEPS_SQL_CONNECTIONS_STEPS_CONNECTION="postgres://u:p@127.0.0.1:1/db" "$KDEPS_BIN" run . 2>&1 </dev/null)
+SQL_DOWN_CODE=$?
+if [ "$SQL_DOWN_CODE" -ne 0 ] && output_grep "cannot connect to 'steps'" "$SQL_DOWN_OUT"; then
+    test_passed "SQL Advanced - a connection that fails stops the run"
+else
+    test_failed "SQL Advanced - a connection that fails stops the run" \
+        "exit=$SQL_DOWN_CODE $(echo "$SQL_DOWN_OUT" | tail -5)"
+fi
+rm -rf "$SQL_STEPS_DIR"
+
 echo ""
