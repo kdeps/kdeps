@@ -97,7 +97,8 @@ func hasConcurrentLimitConfigured(cfg limitMiddlewareConfig) bool {
 	return cfg.maxConcurrent > 0
 }
 
-func configureTrustedProxyLimits(
+// configureRateLimit wires the rate limit per client address.
+func configureRateLimit(
 	router *Router,
 	settings domain.WorkflowSettings,
 	cfg limitMiddlewareConfig,
@@ -105,10 +106,6 @@ func configureTrustedProxyLimits(
 ) {
 	trustedProxies := trustedProxiesFromSettings(settings)
 	warnInvalidTrustedProxies(logger, trustedProxies)
-	applyLimitMiddleware(router, cfg, trustedProxies)
-}
-
-func applyLimitMiddleware(router *Router, cfg limitMiddlewareConfig, trustedProxies []string) {
 	if hasRateLimitConfigured(cfg) {
 		router.Use(RateLimitMiddleware(
 			cfg.rateLimit.RequestsPerMinute,
@@ -116,6 +113,10 @@ func applyLimitMiddleware(router *Router, cfg limitMiddlewareConfig, trustedProx
 			trustedProxies,
 		))
 	}
+}
+
+// applyRequestLimits wires the body size limit and the cap on requests in flight.
+func applyRequestLimits(router *Router, cfg limitMiddlewareConfig) {
 	router.Use(BodyLimitMiddleware(effectiveMaxBodyBytes(cfg.maxBodyBytes)))
 	if hasConcurrentLimitConfigured(cfg) {
 		router.Use(ConcurrentLimitMiddleware(cfg.maxConcurrent))

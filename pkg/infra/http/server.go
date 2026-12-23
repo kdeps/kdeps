@@ -51,9 +51,6 @@ const (
 
 	// defaultWorkflowFile is the default workflow filename when no path is configured.
 	defaultWorkflowFile = "workflow.yaml"
-
-	// maxForwardedParts limits X-Forwarded-For parsing to the first address only.
-	maxForwardedParts = 2
 )
 
 // RequestContext matches executor.RequestContext to avoid import cycle.

@@ -96,3 +96,21 @@ func TestIsTrustedPeer_edgeCases(t *testing.T) {
 	assert.False(t, isTrustedPeer("not-an-ip", []string{"10.0.0.0/8"}))
 	assert.False(t, isTrustedPeer("10.0.0.1", []string{" ", "10.0.0.0/99"}))
 }
+
+func TestExtractClientIP_ForwardedChain(t *testing.T) {
+	for name, tc := range map[string]struct{ forwarded, want string }{
+		"caller sends a false entry": {"1.1.1.1, 198.51.100.5", "198.51.100.5"},
+		"two trusted proxies":        {"1.1.1.1, 198.51.100.5, 10.0.0.9", "198.51.100.5"},
+		"only trusted entries":       {"10.0.0.7, 10.0.0.9", "10.0.0.7"},
+		"entry with a port":          {"198.51.100.5:4711", "198.51.100.5"},
+		"IPv6 entry with a port":     {"[2001:db8::1]:4711", "2001:db8::1"},
+		"text before a proxy":        {"nonsense, 10.0.0.9", "10.0.0.9"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			req := httptest.NewRequest(stdhttp.MethodGet, "/", nil)
+			req.RemoteAddr = "10.0.0.5:443"
+			req.Header.Set("X-Forwarded-For", tc.forwarded)
+			assert.Equal(t, tc.want, extractClientIP(req, []string{"10.0.0.0/8"}))
+		})
+	}
+}

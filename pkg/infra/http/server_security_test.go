@@ -461,3 +461,27 @@ func TestPublicPathMatcher_DiscoveryCards(t *testing.T) {
 	assert.False(t, matcher("/a2a"), "the A2A endpoint needs the API token")
 	assert.False(t, matcher("/tools"), "the MCP endpoint needs the API token")
 }
+
+func TestServer_applySecurityMiddleware_LimitsWrongTokens(t *testing.T) {
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "right")
+	server, err := NewServer(&domain.Workflow{
+		Settings: domain.WorkflowSettings{APIServer: &domain.APIServerConfig{
+			RateLimit: &domain.RateLimitConfig{RequestsPerMinute: 30, Burst: 2},
+		}},
+	}, nil, slog.New(slog.DiscardHandler))
+	require.NoError(t, err)
+	require.NoError(t, server.applySecurityMiddleware())
+	server.Router.GET("/x", func(w stdhttp.ResponseWriter, _ *stdhttp.Request) { w.WriteHeader(stdhttp.StatusOK) })
+
+	var codes []int
+	var last *httptest.ResponseRecorder
+	for range 3 {
+		req := httptest.NewRequest(stdhttp.MethodGet, "/x", nil)
+		req.Header.Set("Authorization", "Bearer wrong")
+		last = httptest.NewRecorder()
+		server.Router.ServeHTTP(last, req)
+		codes = append(codes, last.Code)
+	}
+	assert.Equal(t, []int{401, 401, 429}, codes)
+	assert.Equal(t, "2", last.Header().Get("Retry-After"), "30 a minute is one each 2 seconds")
+}

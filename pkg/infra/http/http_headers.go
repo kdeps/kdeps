@@ -66,10 +66,6 @@ func setCorsAllowCredentials(w stdhttp.ResponseWriter) {
 	setResponseHeader(w, headerAccessControlAllowCreds, "true")
 }
 
-func setRateLimitRetryAfterHeader(w stdhttp.ResponseWriter, seconds string) {
-	setResponseHeader(w, headerRetryAfter, seconds)
-}
-
 func responseContentType(w stdhttp.ResponseWriter) string {
 	return w.Header().Get(headerContentType)
 }

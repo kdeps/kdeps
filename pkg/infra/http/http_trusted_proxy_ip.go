@@ -35,12 +35,37 @@ func parseTrustedHeaderIP(raw string) string {
 	return ""
 }
 
-func parseForwardedClientIP(forwarded string) string {
-	if forwarded == "" {
+// parseForwardedClientIP returns the caller's address from X-Forwarded-For.
+// Each proxy adds the address it saw at the end, so the caller is the last
+// entry that is not a trusted proxy. An entry left of that one is text the
+// caller sent, and can be false.
+func parseForwardedClientIP(forwarded string, trusted []string) string {
+	client := ""
+	parts := strings.Split(forwarded, ",")
+	for i := len(parts) - 1; i >= 0; i-- {
+		ip := parseForwardedEntry(parts[i])
+		if ip == "" {
+			break
+		}
+		client = ip
+		if !isTrustedPeer(ip, trusted) {
+			break
+		}
+	}
+	return client
+}
+
+// parseForwardedEntry reads one X-Forwarded-For entry. Some load balancers
+// add the port.
+func parseForwardedEntry(raw string) string {
+	if ip := parseTrustedHeaderIP(raw); ip != "" {
+		return ip
+	}
+	host, _, err := net.SplitHostPort(strings.TrimSpace(raw))
+	if err != nil {
 		return ""
 	}
-	parts := strings.SplitN(forwarded, ",", maxForwardedParts)
-	return parseTrustedHeaderIP(parts[0])
+	return parseTrustedHeaderIP(host)
 }
 
 func peerIPFromAddr(addr string) string {
@@ -115,7 +140,7 @@ func extractClientIP(r *stdhttp.Request, trusted []string) string {
 	if !isTrustedPeer(peer, trusted) {
 		return peer
 	}
-	if clientIP := parseForwardedClientIP(forwardedForHeader(r)); clientIP != "" {
+	if clientIP := parseForwardedClientIP(forwardedForHeader(r), trusted); clientIP != "" {
 		return clientIP
 	}
 	if clientIP := parseTrustedHeaderIP(realIPHeader(r)); clientIP != "" {

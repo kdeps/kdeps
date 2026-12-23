@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/stretchr/testify/assert"
 
@@ -77,20 +78,42 @@ func TestUploadMiddleware(t *testing.T) {
 }
 
 func TestBodyLimitMiddleware_ExceedsLimit(t *testing.T) {
-	// MaxBytesReader caps at 5 bytes; handler drains the body triggering the error path.
-	middleware := http.BodyLimitMiddleware(5)
-	handler := middleware(func(_ stdhttp.ResponseWriter, r *stdhttp.Request) {
-		// Drain body inside handler so the post-handler drain also hits the limit.
-		_, _ = io.ReadAll(r.Body)
-	})
+	for name, length := range map[string]int64{"declared length": 32, "no declared length": -1} {
+		t.Run(name, func(t *testing.T) {
+			ran := false
+			handler := http.BodyLimitMiddleware(5)(func(_ stdhttp.ResponseWriter, _ *stdhttp.Request) { ran = true })
+			body := strings.NewReader("this is way more than five bytes")
+			req := httptest.NewRequest(stdhttp.MethodPost, "/api", body)
+			req.ContentLength = length
+			w := httptest.NewRecorder()
+			handler(w, req)
+			assert.Equal(t, stdhttp.StatusRequestEntityTooLarge, w.Code)
+			assert.False(t, ran, "the workflow must not run")
+		})
+	}
+}
 
-	body := strings.NewReader("this is way more than five bytes")
+func TestBodyLimitMiddleware_NoDeclaredLengthStaysReadable(t *testing.T) {
+	var got string
+	handler := http.BodyLimitMiddleware(50)(func(_ stdhttp.ResponseWriter, r *stdhttp.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		got = string(raw)
+	})
+	req := httptest.NewRequest(stdhttp.MethodPost, "/api", strings.NewReader("chunked"))
+	req.ContentLength = -1
+	handler(httptest.NewRecorder(), req)
+	assert.Equal(t, "chunked", got)
+}
+
+func TestBodyLimitMiddleware_BrokenBody(t *testing.T) {
+	handler := http.BodyLimitMiddleware(50)(func(_ stdhttp.ResponseWriter, _ *stdhttp.Request) {
+		t.Error("the workflow must not run")
+	})
+	req := httptest.NewRequest(stdhttp.MethodPost, "/api", io.NopCloser(iotest.ErrReader(io.ErrUnexpectedEOF)))
+	req.ContentLength = -1
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(stdhttp.MethodPost, "/api", body)
-	req.Header.Set("Content-Type", "application/json")
 	handler(w, req)
-	// MaxBytesReader error triggers 413 from RespondWithError.
-	assert.Equal(t, stdhttp.StatusRequestEntityTooLarge, w.Code)
+	assert.Equal(t, stdhttp.StatusBadRequest, w.Code)
 }
 
 func TestConcurrentLimitMiddleware(t *testing.T) {

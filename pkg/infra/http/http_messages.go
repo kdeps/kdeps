@@ -19,15 +19,15 @@
 package http
 
 const (
-	statusOKValue              = "ok"
-	statusErrorValue           = "error"
-	metaHeadersKey             = "headers"
-	apiResponseMarshalLabel    = "API response"
-	responseMarshalLabel       = "response"
-	localAppProxyHost          = "127.0.0.1"
-	rateLimitRetryAfterSeconds = "60"
-	defaultJSONMediaType       = "application/json"
-	jsonCharsetMediaType       = "application/json; charset=utf-8"
+	statusOKValue             = "ok"
+	statusErrorValue          = "error"
+	metaHeadersKey            = "headers"
+	apiResponseMarshalLabel   = "API response"
+	responseMarshalLabel      = "response"
+	localAppProxyHost         = "127.0.0.1"
+	capacityRetryAfterSeconds = 1
+	defaultJSONMediaType      = "application/json"
+	jsonCharsetMediaType      = "application/json; charset=utf-8"
 
 	notFoundMessage                      = "Not Found"
 	internalServerErrorMessage           = "Internal Server Error"
@@ -45,7 +45,7 @@ const (
 	proxyReachAppFailedMessage           = "Failed to reach app"
 	proxyWebSocketConnectFailedMessage   = "Failed to connect to WebSocket"
 	proxyWebSocketHandshakeFailedMessage = "WebSocket handshake failed"
-	rateLimitExceededMessage             = "rate limit exceeded — retry after 60 seconds"
+	rateLimitExceededFormat              = "rate limit exceeded: retry in %d seconds"
 	serverAtCapacityMessage              = "server is at capacity - retry shortly"
 	validationFailedMessage              = "Validation failed"
 	apiResourceFailureMessage            = "API response indicated failure"

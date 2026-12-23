@@ -19,8 +19,15 @@
 package http
 
 import (
+	"bytes"
+	"errors"
+	"fmt"
 	"io"
+	"math"
 	stdhttp "net/http"
+	"time"
+
+	"golang.org/x/time/rate"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -41,9 +48,26 @@ func respondUploadBodyTooLarge(
 	respondRequestEntityTooLarge(w, r, uploadBodyTooLargeMessage(contentLength, maxFileSize))
 }
 
-func respondRateLimitExceeded(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-	setRateLimitRetryAfter(w)
-	respondMiddlewareError(w, r, domain.ErrCodeRateLimited, rateLimitExceededMessage)
+// respondRateLimitExceeded answers 429 with the seconds until the caller's
+// next request passes.
+func respondRateLimitExceeded(w stdhttp.ResponseWriter, r *stdhttp.Request, wait time.Duration) {
+	seconds := max(1, int(math.Ceil(wait.Seconds())))
+	setRetryAfter(w, seconds)
+	respondMiddlewareError(w, r, domain.ErrCodeRateLimited, fmt.Sprintf(rateLimitExceededFormat, seconds))
+}
+
+// takeToken takes one request from limiter, or returns how long until it has one.
+func takeToken(limiter *rate.Limiter) (time.Duration, bool) {
+	reservation := limiter.Reserve()
+	if !reservation.OK() {
+		return time.Minute, false
+	}
+	wait := reservation.Delay()
+	if wait > 0 {
+		reservation.Cancel()
+		return wait, false
+	}
+	return 0, true
 }
 
 func RateLimitMiddleware(
@@ -54,8 +78,8 @@ func RateLimitMiddleware(
 	store := newIPLimiterStore(requestsPerMinute, burst)
 	return func(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 		return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-			if !store.get(extractClientIP(r, trustedProxies)).Allow() {
-				respondRateLimitExceeded(w, r)
+			if wait, ok := takeToken(store.get(extractClientIP(r, trustedProxies))); !ok {
+				respondRateLimitExceeded(w, r, wait)
 				return
 			}
 			next(w, r)
@@ -63,6 +87,8 @@ func RateLimitMiddleware(
 	}
 }
 
+// BodyLimitMiddleware answers 413 for a body over maxBytes, before the
+// workflow runs. A body with no declared length is read here to measure it.
 func BodyLimitMiddleware(maxBytes int64) func(stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 	debugEnter("BodyLimitMiddleware")
 	return func(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
@@ -72,12 +98,24 @@ func BodyLimitMiddleware(maxBytes int64) func(stdhttp.HandlerFunc) stdhttp.Handl
 				return
 			}
 
-			r.Body = wrapMaxBytesReader(w, r.Body, maxBytes)
-			next(w, r)
-
-			if _, readErr := io.ReadAll(r.Body); readErr != nil {
+			if exceedsMaxSize(r.ContentLength, maxBytes) {
 				respondRequestBodyTooLarge(w, r, maxBytes)
+				return
 			}
+			if r.Body != nil && r.ContentLength < 0 {
+				body, err := io.ReadAll(wrapMaxBytesReader(w, r.Body, maxBytes))
+				var tooLarge *stdhttp.MaxBytesError
+				if errors.As(err, &tooLarge) {
+					respondRequestBodyTooLarge(w, r, maxBytes)
+					return
+				}
+				if err != nil {
+					respondMiddlewareError(w, r, domain.ErrCodeBadRequest, "cannot read the request body: "+err.Error())
+					return
+				}
+				r.Body = io.NopCloser(bytes.NewReader(body))
+			}
+			next(w, r)
 		}
 	}
 }
@@ -92,6 +130,7 @@ func ConcurrentLimitMiddleware(limit int) func(stdhttp.HandlerFunc) stdhttp.Hand
 				defer func() { <-sem }()
 				next(w, r)
 			default:
+				setRetryAfter(w, capacityRetryAfterSeconds)
 				respondMiddlewareError(
 					w,
 					r,

@@ -45,9 +45,13 @@ deploy:
   apiServer:
     hostIp: "0.0.0.0"
     portNum: ${PORT}
+    maxBodyBytes: 200
+    rateLimit:
+      requestsPerMinute: 60
+      burst: 20
     routes:
       - path: /api/v1/secure
-        methods: [GET]
+        methods: [GET, POST]
 
   runtime:
     pythonVersion: "3.12"
@@ -59,7 +63,7 @@ actionId: authResource
 name: Auth Resource
 
 validations:
-  methods: [GET]
+  methods: [GET, POST]
   routes: [/api/v1/secure]
 apiResponse:
   success: true
@@ -140,6 +144,27 @@ if command -v curl &> /dev/null; then
         test_passed "API Auth - Content-Security-Policy header on apiServer"
     else
         test_failed "API Auth - Content-Security-Policy header on apiServer" "header: $CSP_HEADER"
+    fi
+
+    BIG_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" \
+        -d "{\"q\":\"$(printf '%0300d' 0)\"}" "http://127.0.0.1:${PORT}/api/v1/secure" 2>/dev/null || echo "000")
+    if [ "$BIG_CODE" = "413" ]; then
+        test_passed "API Auth - A body over maxBodyBytes returns 413"
+    else
+        test_failed "API Auth - A body over maxBodyBytes returns 413" "got HTTP $BIG_CODE"
+    fi
+
+    # Last: this uses up the rate limit.
+    LIMIT_HEADERS=""
+    for _ in $(seq 40); do
+        LIMIT_HEADERS=$(command curl -s -D - -o /dev/null -H "Authorization: Bearer wrong" \
+            "http://127.0.0.1:${PORT}/api/v1/secure" 2>/dev/null || true)
+        case "$LIMIT_HEADERS" in *" 429 "*) break ;; esac
+    done
+    if output_grep_fixed_i "429" "$LIMIT_HEADERS" && output_grep_fixed_i "retry-after: 1" "$LIMIT_HEADERS"; then
+        test_passed "API Auth - Wrong tokens are rate limited, with Retry-After"
+    else
+        test_failed "API Auth - Wrong tokens are rate limited, with Retry-After" "$LIMIT_HEADERS"
     fi
 else
     test_skipped "API Auth - HTTP checks" "curl not available"

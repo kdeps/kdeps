@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 	"github.com/kdeps/kdeps/v3/pkg/runstate"
 )
 
@@ -31,7 +32,7 @@ import (
 // The next worker reuses them, and the front stops them when it exits.
 const (
 	scaleStopAddrEnv  = "KDEPS_SCALE_STOP_ADDR"
-	scaleStopTokenEnv = "KDEPS_SCALE_STOP_TOKEN"
+	scaleStopTokenEnv = http.FrontTokenEnv
 	scaleModelsEnv    = "KDEPS_SCALE_MODELS_FILE"
 	scaleStopKeep     = "keep"
 	scaleStateBusy    = "busy" // worker -> front: a run or a queued event is in progress

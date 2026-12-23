@@ -29,7 +29,6 @@ import (
 	"net"
 	stdhttp "net/http"
 	"net/http/httputil"
-	"net/url"
 	"os"
 	"os/signal"
 	"runtime"
@@ -47,6 +46,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 )
 
@@ -500,9 +500,7 @@ func (f *scaleFront) startWorker(w *scaleWorker) error {
 			f.signalWorker(w, false)
 			return waitErr
 		}
-		proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: addr})
-		proxy.FlushInterval = -1 // stream each write (SSE, chunked replies)
-		w.proxies = append(w.proxies, proxy)
+		w.proxies = append(w.proxies, http.NewFrontProxy(addr, w.token))
 	}
 	return nil
 }
