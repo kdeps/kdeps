@@ -30,14 +30,17 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
-	"github.com/kdeps/kdeps/v3/pkg/formulas"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
-// installLocalFile installs a package from a local archive path.
-func installLocalFile(cmd *cobra.Command, path string) error {
+// localSourcePrefix starts the source of a package from a local archive.
+const localSourcePrefix = "file:"
+
+// installLocalFile installs a package from a local archive path; upgrade
+// installs it over the installed version.
+func installLocalFile(cmd *cobra.Command, path string, upgrade bool) error {
 	kdeps_debug.Log("enter: installLocalFile")
 
 	var err error
@@ -71,6 +74,12 @@ func installLocalFile(cmd *cobra.Command, path string) error {
 		manifest.Name = inferManifestFromPath(path).Name
 	}
 
+	manifest.Source = localSourcePrefix + filepath.Base(path)
+	if upgrade {
+		if manifest.Replaces, err = requireInstalledPackage(manifest.Name); err != nil {
+			return err
+		}
+	}
 	fmt.Fprintf(cmd.OutOrStdout(), "Installing from local file: %s\n", path)
 	return installByManifestType(cmd, manifest, srcDir, manifest.Version)
 }
@@ -183,7 +192,7 @@ func doRegistryInstall(cmd *cobra.Command, pkg string) error {
 	kdeps_debug.Log("enter: doRegistryInstall")
 
 	if isLocalFilePath(pkg) {
-		return installLocalFile(cmd, pkg)
+		return installLocalFile(cmd, pkg, false)
 	}
 
 	name, version := parseRegistryPackageRef(pkg)
@@ -202,9 +211,16 @@ func doRegistryInstall(cmd *cobra.Command, pkg string) error {
 	if version != "" && version != info.LatestVersion {
 		return fmt.Errorf("%s: the registry has version %s, not %s", name, info.LatestVersion, version)
 	}
-	version = info.LatestVersion
-	_, name = formulas.SplitRef(name)
+	return installFormula(cmd, info, "")
+}
 
+// installFormula downloads the package of a formula and installs it;
+// replaces is the folder of the installed version that it takes the place of.
+func installFormula(cmd *cobra.Command, info *packageInfo, replaces string) error {
+	name, version := info.Name, info.LatestVersion
+	if err := checkPackageName(name); err != nil {
+		return err
+	}
 	fmt.Fprintf(cmd.OutOrStdout(), "Downloading %s@%s from registry...\n", name, version)
 
 	archivePath, cleanup, err := downloadRegistryArchive(info, name, version)
@@ -228,6 +244,7 @@ func doRegistryInstall(cmd *cobra.Command, pkg string) error {
 	// The registry API is authoritative for the package's identity and type.
 	manifest.Name = name
 	manifest.Version = version
+	manifest.Source, manifest.Replaces = info.Source, replaces
 	if info.Type != "" {
 		manifest.Type = info.Type
 	}

@@ -37,6 +37,12 @@ type KdepsPkg struct {
 	Tags         []string          `yaml:"tags,omitempty"         json:"tags,omitempty"`
 	Homepage     string            `yaml:"homepage,omitempty"     json:"homepage,omitempty"`
 	Dependencies map[string]string `yaml:"dependencies,omitempty" json:"dependencies,omitempty"`
+	// Source is where the package was installed from (not in the file):
+	// owner/repo/name for a formula, file:NAME for a local archive.
+	Source string `yaml:"-" json:"-"`
+	// Replaces is the folder of the installed version that this one takes
+	// the place of, or "" (not in the file).
+	Replaces string `yaml:"-" json:"-"`
 }
 
 // ParseKdepsPkgFromBytes parses a KdepsPkg manifest from raw YAML bytes.

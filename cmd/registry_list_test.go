@@ -124,7 +124,7 @@ func TestIsInstalledAgentDir_Empty(t *testing.T) {
 	assert.False(t, isInstalledAgentDir(t.TempDir()))
 }
 
-func TestRegistryListCmd_NoShelfListsEverything(t *testing.T) {
+func TestRegistryListCmd_NoShelf(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)

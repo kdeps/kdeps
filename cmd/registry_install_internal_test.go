@@ -46,7 +46,7 @@ func TestInstallRegistryComponent_ProjectDir(t *testing.T) {
 	orig, _ := os.Getwd()
 	require.NoError(t, os.Chdir(tmp))
 	t.Cleanup(func() { _ = os.Chdir(orig) })
-	archive := buildMinimalKdepsArchivePath(t)
+	archive := placeTree(t, map[string]string{"workflow.yaml": "kind: Workflow\n"})
 	manifest := &domain.KdepsPkg{Name: "comp1", Type: pkgTypeComponent}
 	cmd := &cobra.Command{}
 	var buf bytes.Buffer
@@ -61,7 +61,7 @@ func TestInstallRegistryComponent_ProjectDirPath(t *testing.T) {
 	require.NoError(t, os.Chdir(tmp))
 	t.Cleanup(func() { _ = os.Chdir(origWD) })
 	require.NoError(t, os.WriteFile(filepath.Join(tmp, "workflow.yaml"), []byte(minimalWorkflowYAML()), 0644))
-	archive := buildMinimalKdepsArchivePath(t)
+	archive := placeTree(t, map[string]string{"workflow.yaml": "kind: Workflow\n"})
 	cmd := &cobra.Command{}
 	require.NoError(
 		t,
@@ -99,7 +99,7 @@ func TestInstallRegistryComponent_Global(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv("HOME", tmp)
 	t.Setenv("USERPROFILE", tmp)
-	archive := buildMinimalKdepsArchivePath(t)
+	archive := placeTree(t, map[string]string{"workflow.yaml": "kind: Workflow\n"})
 	manifest := &domain.KdepsPkg{Name: "globalcomp", Type: pkgTypeComponent}
 	cmd := &cobra.Command{}
 	err := installRegistryComponent(cmd, manifest, archive, "1.0")
@@ -110,7 +110,7 @@ func TestInstallRegistryComponent_GlobalPath(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv("HOME", tmp)
 	t.Setenv("USERPROFILE", tmp)
-	archive := buildMinimalKdepsArchivePath(t)
+	archive := placeTree(t, map[string]string{"workflow.yaml": "kind: Workflow\n"})
 	manifest := &domain.KdepsPkg{Name: "gcomp", Type: pkgTypeComponent, Description: "d"}
 	cmd := &cobra.Command{}
 	var buf bytes.Buffer

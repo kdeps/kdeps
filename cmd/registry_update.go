@@ -19,6 +19,8 @@
 package cmd
 
 import (
+	"cmp"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -26,10 +28,13 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/mod/semver"
 
 	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/formulas"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // newRegistryUpdateCmd is kdeps update: download every registry again and
@@ -38,13 +43,16 @@ func newRegistryUpdateCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryUpdateCmd")
 	return &cobra.Command{
 		Use:   "update",
-		Short: "Download the newest formulas and list the assets kdeps upgrade would change",
+		Short: "Download the newest formulas and list what kdeps upgrade would change",
 		Long: `Download every registry again (kdeps/registry and the registries: list in
-~/.kdeps/config.yaml), then list the installed assets that have a newer
-version. It installs nothing; kdeps upgrade installs the newer versions.`,
+~/.kdeps/config.yaml), then list the installed agents, components and assets
+that have a newer version. It installs nothing; kdeps upgrade installs the newer versions.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if err := refreshRegistries(cmd); err != nil {
+				return err
+			}
+			if err := printNewerPackages(cmd); err != nil {
 				return err
 			}
 			return runAssets(cmd, assetsetup.UpdateOptions{Check: true})
@@ -63,14 +71,17 @@ func newRegistryUpgradeCmd() *cobra.Command {
 Without arguments, every installed asset and the asset profile (see kdeps
 profile) move to their newest versions; pinned and removed items are skipped.
 An asset ref installs or upgrades that set or item, and a version pins it.
-A package is uninstalled, then the version its formula names is installed;
-the registries are downloaded again first, as kdeps update does.
+For a package, kdeps downloads the registries again, then the version that the
+formula names. The files that you added (.env) stay. When the new version has
+another version of a file that you changed, your copy is kept as FILE.bak. If
+anything fails, the installed version stays.
 
 Examples:
   kdeps upgrade                            # every asset to its newest version
   kdeps upgrade tools                      # every item in one set
   kdeps upgrade harness/safety@1.2.0       # exactly that version, pinned
-  kdeps upgrade invoice-extractor          # a package, to the formula's version`,
+  kdeps upgrade invoice-extractor          # a package, to the formula's version
+  kdeps upgrade ./bot-1.1.0.kdeps          # a package, to the version in the file`,
 		RunE: runRegistryUpgrade,
 	}
 }
@@ -101,25 +112,107 @@ func doRegistryUpdate(cmd *cobra.Command, pkg string) error {
 	kdeps_debug.Log("enter: doRegistryUpdate")
 
 	if isLocalFilePath(pkg) {
+		if info, err := os.Stat(pkg); err == nil && info.Mode().IsRegular() {
+			return installLocalFile(cmd, pkg, true)
+		}
 		return componentUpdateInternal(pkg)
 	}
 
-	name := parseUpdatePackageName(pkg)
+	ref, version := parseRegistryPackageRef(pkg)
+	registry, name := formulas.SplitRef(ref)
+	if err := checkPackageName(name); err != nil {
+		return err
+	}
 	installDir, err := requireInstalledPackage(name)
 	if err != nil {
 		return err
 	}
-
-	if removeErr := removeExistingInstallation(cmd, installDir); removeErr != nil {
-		return removeErr
+	installed := readReceipt(installDir)
+	if registry == "" {
+		if ref, err = upgradeRef(installed, name); err != nil {
+			return err
+		}
 	}
-	return doRegistryInstall(cmd, pkg)
+	info, err := resolvePackageInfo(processParent(cmd.Context()), ref)
+	if err != nil {
+		return err
+	}
+	if version != "" && version != info.LatestVersion {
+		return fmt.Errorf("%s: the registry has version %s, not %s", name, info.LatestVersion, version)
+	}
+	if installed.Source == info.Source && installed.Version == info.LatestVersion {
+		fmt.Fprintln(cmd.OutOrStdout(), notices.Text("upgrade.newest",
+			"name", name, "version", info.LatestVersion, "registry", info.Registry))
+		return nil
+	}
+	return installFormula(cmd, info, installDir)
 }
 
-// parseUpdatePackageName extracts the package name from a ref that may include @version.
-func parseUpdatePackageName(pkg string) string {
-	parts := strings.SplitN(pkg, "@", registryInstallVersionParts)
-	return parts[0]
+// upgradeRef is the formula that upgrades an installed package: the one it
+// came from, not another package of the same name in a registry that is
+// read first.
+func upgradeRef(installed installReceipt, name string) (string, error) {
+	if strings.HasPrefix(installed.Source, localSourcePrefix) {
+		return "", errors.New(notices.Text("upgrade.from_file", "name", name,
+			"file", strings.TrimPrefix(installed.Source, localSourcePrefix)))
+	}
+	return cmp.Or(installed.Source, name), nil // an older kdeps wrote no source
+}
+
+// printNewerPackages lists the installed packages whose formula has a newer
+// version.
+func printNewerPackages(cmd *cobra.Command) error {
+	src, err := formulaSource()
+	if err != nil {
+		return err
+	}
+	for _, dir := range installedPackageDirs() {
+		installed := readReceipt(dir)
+		ref, refErr := upgradeRef(installed, installed.Name)
+		if refErr != nil {
+			continue
+		}
+		f, findErr := src.Find(processParent(cmd.Context()), ref)
+		if findErr != nil || !newerVersion(f.Version, installed.Version) {
+			continue
+		}
+		fmt.Fprintln(cmd.OutOrStdout(), notices.Text("upgrade.available",
+			"name", installed.Name, "old", cmp.Or(installed.Version, "(no version)"), "new", f.Version))
+	}
+	return nil
+}
+
+// newerVersion reports whether version a is newer than b. Versions that are
+// not semantic versions only tell that they differ.
+func newerVersion(a, b string) bool {
+	va, vb := "v"+strings.TrimPrefix(a, "v"), "v"+strings.TrimPrefix(b, "v")
+	if !semver.IsValid(va) || !semver.IsValid(vb) {
+		return a != b
+	}
+	return semver.Compare(va, vb) > 0
+}
+
+// installedPackageDirs lists the folders of the installed agents and
+// components: those of the project, then the global ones.
+func installedPackageDirs() []string {
+	var out []string
+	add := func(dir string, names []string) {
+		for _, n := range names {
+			if info, err := os.Stat(filepath.Join(dir, n)); err == nil && info.IsDir() {
+				out = append(out, filepath.Join(dir, n))
+			}
+		}
+	}
+	if manifest.IsProjectDir(".") {
+		add("components", listLocalComponents("components"))
+	}
+	if dir, err := componentInstallDir(); err == nil {
+		add(dir, listLocalComponents(dir))
+	}
+	if dir, err := kdepsAgentsDir(); err == nil {
+		add(dir, listInstalledAgents(dir))
+	}
+	return out
 }
 
 // requireInstalledPackage verifies the package is installed and returns its directory.
@@ -135,15 +228,6 @@ func requireInstalledPackage(name string) (string, error) {
 		"package %q is not installed; use 'kdeps install %s' instead",
 		name, name,
 	)
-}
-
-// removeExistingInstallation deletes the current install before re-installing.
-func removeExistingInstallation(cmd *cobra.Command, installDir string) error {
-	fmt.Fprintf(cmd.OutOrStdout(), "Removing existing installation at %s...\n", installDir)
-	if removeErr := os.RemoveAll(installDir); removeErr != nil {
-		return fmt.Errorf("remove existing installation: %w", removeErr)
-	}
-	return nil
 }
 
 // findInstalledPackage searches for an installed agent or component by name.

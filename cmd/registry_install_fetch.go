@@ -36,6 +36,7 @@ import (
 )
 
 type packageInfo struct {
+	Name          string `json:"name"`
 	LatestVersion string `json:"latestVersion"`
 	Type          string `json:"type"`
 	Readme        string `json:"readme"`
@@ -44,6 +45,10 @@ type packageInfo struct {
 	SHA256        string `json:"sha256"`
 	// AssetID is set when the formula is a kdeps asset (set/name).
 	AssetID string `json:"-"`
+	// Registry is the owner/repo of the formula, and Source the formula
+	// itself: owner/repo/name.
+	Registry string `json:"-"`
+	Source   string `json:"-"`
 }
 
 // resolvePackageInfo reads the formula ref names (a bare name, or
@@ -63,7 +68,14 @@ func resolvePackageInfo(ctx context.Context, ref string) (*packageInfo, error) {
 	if err = checkFormulaSignature(f); err != nil {
 		return nil, err
 	}
+	source := f.Name
+	if f.Registry != "" {
+		source = f.Registry + "/" + f.Name
+	}
 	return &packageInfo{
+		Name:          f.Name,
+		Registry:      f.Registry,
+		Source:        source,
 		LatestVersion: f.Version,
 		Type:          f.Type,
 		Description:   f.Description,

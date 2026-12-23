@@ -38,9 +38,9 @@ Each is a top-level `kdeps` command.
 | `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`, `kdeps info events`), a formula and where it comes from, a local component or agent, or a GitHub repo's README |
 | `kdeps install` | Install assets (`set`, `set/name[@version]`, with what they require), or a package from a formula (`name`, `owner/repo/name`; `@version` must be the formula's version), a GitHub repo (`owner/repo`; `github:owner/repo` when the owner is named like an asset set), or a local archive (`.kdeps` `.kagency` `.komponent`) |
 | `kdeps uninstall` | Remove assets, or an installed agent or component |
-| `kdeps update` | Download every registry again, then list the installed assets that have a newer version; installs nothing |
-| `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to its formula's version |
-| `kdeps list` | List installed and local components and agents, each with the tokens its agent-mode tool definition adds to the LLM context; `--assets` lists every asset with its version, state, shelf and context tokens; `kdeps list <shelf>` shows one shelf |
+| `kdeps update` | Download every registry again, then list the installed agents, components and assets that have a newer version; installs nothing |
+| `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to its formula's version. See [Upgrading a package](#upgrading-a-package) |
+| `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens its agent-mode tool definition adds to the LLM context; `--assets` lists every asset with its version, state, shelf and context tokens; `kdeps list <shelf>` shows one shelf |
 | `kdeps create OWNER/REPO@TAG` | Print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
 | `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it |
 | `kdeps verify [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
@@ -71,6 +71,27 @@ The folder layout:
 | `<owner>/<repo>/tar.gz/HEAD` | a registry's formulas, as `codeload.github.com` serves them |
 | `packages/<sha256>` | a package archive, named by its checksum |
 | `assets/index.json`, `assets/<set>/<name>/<version>.yaml` | the kdeps assets, laid out as `KDEPS_ASSETS_URL` expects |
+
+## Upgrading a package
+
+```text
+$ kdeps update
+Updated registries: kdeps/registry
+invoice-bot 1.0.0 -> 1.1.0: kdeps upgrade invoice-bot
+
+$ kdeps upgrade invoice-bot
+Downloading invoice-bot@1.1.0 from registry...
+✓ Upgraded invoice-bot 1.0.0 -> 1.1.0
+  Kept your .env
+```
+
+- Files that you added (`.env`, data, another resource) stay.
+- When you changed a file and the new version has another version of it, kdeps installs the new one and keeps yours as `<file>.bak`.
+- When the download, the checksum or the archive is wrong, the installed version stays as it was.
+- A package is upgraded from the registry it came from. To move to another one, name it: `kdeps upgrade owner/repo/name`.
+- A package that you installed from a file is upgraded with a file: `kdeps upgrade ./invoice-bot-1.1.0.kdeps`.
+
+kdeps writes the name, version, source and file checksums of a package to `.kdeps-installed.yaml` in its folder.
 
 ## LLM context tokens
 

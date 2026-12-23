@@ -27,6 +27,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 
 	"github.com/spf13/cobra"
 )
@@ -37,7 +38,7 @@ func newRegistryListCmd() *cobra.Command {
 	var listAssets bool
 	c := &cobra.Command{
 		Use:   "list [shelf]",
-		Short: "List installed components, agents and assets; --assets or a shelf for assets only",
+		Short: "List installed agents and components; --assets or a shelf for the assets of kdeps",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: registry list RunE")
@@ -51,12 +52,7 @@ func newRegistryListCmd() *cobra.Command {
 			if listAssets || shelf != "" {
 				return runAssets(cmd, assetsetup.UpdateOptions{List: true, Shelf: shelf})
 			}
-			// With no shelf, everything: the installed packages, then the assets.
-			if err := registryListRunE(); err != nil {
-				return err
-			}
-			fmt.Fprintln(os.Stdout, "Assets:")
-			return runAssets(cmd, assetsetup.UpdateOptions{List: true})
+			return registryListRunE()
 		},
 	}
 	c.Flags().BoolVar(&listAssets, "assets", false,
@@ -71,36 +67,47 @@ func registryListRunE() error {
 		return err
 	}
 
-	printSection("Global components:", globalDir, listLocalComponents(globalDir))
-	printSection("Local components (./components/):", "components", listLocalComponents("components"))
-	printInstalledAgentSections()
-
+	printed := printSection("Global components:", globalDir, listLocalComponents(globalDir))
+	printed = printSection("Local components (./components/):", "components",
+		listLocalComponents("components")) || printed
+	printed = printInstalledAgentSections() || printed
+	if !printed {
+		fmt.Fprintln(os.Stdout, notices.Text("list.empty"))
+	}
+	// Hundreds of asset lines would hide the packages above them.
+	fmt.Fprintln(os.Stdout, notices.Text("list.assets"))
 	return nil
 }
 
 // printInstalledAgentSections prints global and local installed agent sections.
-func printInstalledAgentSections() {
-	agentsDir, err := kdepsAgentsDir()
-	if err == nil {
-		printSection("Installed agents (~/.kdeps/agents/):", agentsDir, listInstalledAgents(agentsDir))
+// It reports whether there was one.
+func printInstalledAgentSections() bool {
+	printed := false
+	if agentsDir, err := kdepsAgentsDir(); err == nil {
+		printed = printSection("Installed agents (~/.kdeps/agents/):", agentsDir, listInstalledAgents(agentsDir))
 	}
-	printSection("Local agents (./agents/):", "agents", listInstalledAgents("agents"))
+	return printSection("Local agents (./agents/):", "agents", listInstalledAgents("agents")) || printed
 }
 
 // printSection prints a labelled section of the packages named in dir when
 // there are any, each with what it adds to the LLM context as an agent tool.
-func printSection(label, dir string, names []string) {
+func printSection(label, dir string, names []string) bool {
 	if len(names) == 0 {
-		return
+		return false
 	}
 	fmt.Fprintln(os.Stdout, label)
 	for _, n := range names {
+		installed := readReceipt(filepath.Join(dir, n))
+		line := fmt.Sprintf("  %-30s %-10s", n, installed.Version)
 		if t := packageContextTokens(filepath.Join(dir, n)); t > 0 {
-			fmt.Fprintf(os.Stdout, "  %-30s ~%d tok\n", n, t)
-			continue
+			line += fmt.Sprintf(" ~%d tok", t)
 		}
-		fmt.Fprintf(os.Stdout, "  %s\n", n)
+		if installed.Source != "" {
+			line += "  from " + installed.Source
+		}
+		fmt.Fprintln(os.Stdout, strings.TrimRight(line, " "))
 	}
+	return true
 }
 
 // listInstalledAgents returns the names of agent directories inside dir.

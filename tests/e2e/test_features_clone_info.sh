@@ -228,7 +228,7 @@ make_komponent_with_readme "mycomp" "$COMP_FILE"
 INSTALL_COMP_DIR="$TMPDIR_LOCAL_INSTALL/comps"
 mkdir -p "$INSTALL_COMP_DIR"
 
-OUTPUT=$("$KDEPS_BIN" install "$COMP_FILE" \
+OUTPUT=$(KDEPS_COMPONENT_DIR="$INSTALL_COMP_DIR" "$KDEPS_BIN" install "$COMP_FILE" \
     2>&1) || true
 if output_grep_i "Installing|installed|mycomp" "$OUTPUT"; then
     test_passed "kdeps install - installs from local .komponent archive"

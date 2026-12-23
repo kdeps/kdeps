@@ -240,7 +240,7 @@ func TestRegistryUpdate_ViaCobraCmd(t *testing.T) {
 	regCmd.SetArgs([]string{"upgrade", "cobra-agent2"})
 
 	require.NoError(t, regCmd.Execute())
-	assert.Contains(t, out.String(), "Removing existing installation")
+	assert.Contains(t, out.String(), "Upgraded cobra-agent2")
 }
 
 // TestRegistryUninstall_UninstallComponentError covers the error branch when

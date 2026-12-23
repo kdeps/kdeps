@@ -556,8 +556,8 @@ kdeps profile                         # choose the profile again, or tick sets a
 | Command | Assets |
 |---|---|
 | `kdeps install <ref>...` | Install sets or items (`@version` pins), and what they require; each line shows the item's estimated LLM context tokens, and the total is printed last |
-| `kdeps update` | Download every registry again and list the assets that have a newer version; installs nothing |
-| `kdeps upgrade [ref]...` | No args: every installed asset and the profile; a package ref reinstalls it at its formula's version |
+| `kdeps update` | Download every registry again and list the installed packages and assets that have a newer version; installs nothing |
+| `kdeps upgrade [ref]...` | No args: every installed asset and the profile; a package: the version its formula names. See [Upgrading a package](/reference/registry/cli#upgrading-a-package) |
 | `kdeps uninstall <ref>...` | Remove items (comma-separated or several args); required items cannot be removed |
 | `kdeps list --assets` | Every asset with its version, state (`source`, `downloaded`, `pinned`, `removed`), shelf and estimated LLM context tokens, with the installed total |
 | `kdeps list <shelf>` | Assets on one shelf. Item ids stay `set/name` |
