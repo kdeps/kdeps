@@ -35,6 +35,9 @@ else
 fi
 
 SERVER_LOG=$(mktemp)
+# The workflow writes its report to output/ in the folder it is started from.
+COMPLEX_RUN_DIR=$(mktemp -d)
+pushd "$COMPLEX_RUN_DIR" >/dev/null || return 0
 # 150s, not 30s: one POST /analyze fans out to 4 GitHub API calls plus two
 # sequential llama3.2:1b calls (60s timeout each). 30s SIGTERM'd the server
 # mid-request and the test saw status 000.
@@ -46,6 +49,7 @@ if ! wait_for_kdeps_port "$PORT" 20; then SERVER_READY=false; else SERVER_READY=
 if [ "$SERVER_READY" = false ]; then
     fail_server_startup "Complex Workflow - Server startup (server did not start)" "$SERVER_LOG"
     kill $SERVER_PID 2>/dev/null || true; wait $SERVER_PID 2>/dev/null || true; rm -f "$SERVER_LOG"
+    rm -rf "$COMPLEX_RUN_DIR"
     return 0
 fi
 test_passed "Complex Workflow - Server startup"
