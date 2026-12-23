@@ -27,6 +27,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/formulas"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 )
 
@@ -64,6 +65,10 @@ project) or ~/.kdeps/components/<name>/ (global install).`,
 
 func doRegistryUninstall(cmd *cobra.Command, name string) error {
 	kdeps_debug.Log("enter: doRegistryUninstall")
+	_, name = formulas.SplitRef(name)
+	if err := checkPackageName(name); err != nil {
+		return err
+	}
 
 	if removed, err := uninstallAgent(cmd, name); err != nil || removed {
 		return err

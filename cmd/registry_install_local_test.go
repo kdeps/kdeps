@@ -51,7 +51,7 @@ func TestInstallLocalFile_ExpandError(t *testing.T) {
 	t.Cleanup(func() { userHomeDirFunc = orig })
 	userHomeDirFunc = func() (string, error) { return "", errors.New("no home") }
 	cmd := &cobra.Command{}
-	err := installLocalFile(cmd, "~/pkg.kdeps")
+	err := installLocalFile(cmd, "~/pkg.kdeps", false)
 	require.Error(t, err)
 }
 

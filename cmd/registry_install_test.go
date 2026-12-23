@@ -346,7 +346,7 @@ func TestInstallLocalFile_WorkflowWithManifest(t *testing.T) {
 	var out bytes.Buffer
 	c := &cobra.Command{}
 	c.SetOut(&out)
-	err := installLocalFile(c, archivePath)
+	err := installLocalFile(c, archivePath, false)
 	require.NoError(t, err)
 	assert.FileExists(t, filepath.Join(agentsDir, "local-agent", "workflow.yaml"))
 	assert.Contains(t, out.String(), "local-agent")
@@ -366,7 +366,7 @@ func TestInstallLocalFile_WorkflowNoManifest(t *testing.T) {
 	var out bytes.Buffer
 	c := &cobra.Command{}
 	c.SetOut(&out)
-	err := installLocalFile(c, archivePath)
+	err := installLocalFile(c, archivePath, false)
 	require.NoError(t, err)
 	assert.DirExists(t, filepath.Join(agentsDir, "bare-agent"))
 }
@@ -387,14 +387,14 @@ func TestInstallLocalFile_ComponentExtension(t *testing.T) {
 	var out bytes.Buffer
 	c := &cobra.Command{}
 	c.SetOut(&out)
-	err := installLocalFile(c, archivePath)
+	err := installLocalFile(c, archivePath, false)
 	require.NoError(t, err)
 	assert.DirExists(t, filepath.Join(globalDir, "local-comp"))
 }
 
 func TestInstallLocalFile_NotFound(t *testing.T) {
 	c := &cobra.Command{}
-	err := installLocalFile(c, "/nonexistent/path/agent.kdeps")
+	err := installLocalFile(c, "/nonexistent/path/agent.kdeps", false)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "local file")
 }
@@ -460,7 +460,7 @@ func TestInstallLocalFile_TildeExpansion(t *testing.T) {
 	var out bytes.Buffer
 	c := &cobra.Command{}
 	c.SetOut(&out)
-	err = installLocalFile(c, tilePath)
+	err = installLocalFile(c, tilePath, false)
 	require.NoError(t, err)
 	assert.FileExists(t, filepath.Join(agentsDir, "tilde-agent", "workflow.yaml"))
 }
@@ -479,7 +479,7 @@ func TestInstallLocalFile_KagencyExtension(t *testing.T) {
 	var out bytes.Buffer
 	c := &cobra.Command{}
 	c.SetOut(&out)
-	err := installLocalFile(c, archivePath)
+	err := installLocalFile(c, archivePath, false)
 	require.NoError(t, err)
 	assert.DirExists(t, filepath.Join(agentsDir, "my-pipeline"))
 }
@@ -678,12 +678,11 @@ func TestRegistryInstall_ComponentFromRegistry(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestInstallRegistryComponent_WithDescription(t *testing.T) {
-	archiveData := testCreateTarGz(t, map[string]string{
+	files := map[string]string{
 		"kdeps.pkg.yaml": "name: desc-comp\nversion: 1.0.0\ntype: component\ndescription: A described component\n",
 		"component.yaml": "kind: Component\n",
-	})
-	archivePath := filepath.Join(t.TempDir(), "desc-comp.komponent")
-	require.NoError(t, os.WriteFile(archivePath, archiveData, 0600))
+	}
+	srcDir := placeTree(t, files)
 
 	globalDir := t.TempDir()
 	t.Setenv("KDEPS_COMPONENT_DIR", globalDir)
@@ -693,11 +692,11 @@ func TestInstallRegistryComponent_WithDescription(t *testing.T) {
 	require.NoError(t, os.Chdir(workDir))
 	t.Cleanup(func() { _ = os.Chdir(orig) })
 
-	pkg := peekManifestFromBytes(t, archiveData)
+	pkg := peekManifestFromBytes(t, testCreateTarGz(t, files))
 	var out bytes.Buffer
 	c := &cobra.Command{}
 	c.SetOut(&out)
-	err := installRegistryComponent(c, pkg, archivePath, "1.0.0")
+	err := installRegistryComponent(c, pkg, srcDir, "1.0.0")
 	require.NoError(t, err)
 	assert.Contains(t, out.String(), "A described component")
 }
@@ -710,18 +709,17 @@ func TestInstallWorkflowOrAgency_WithDescription(t *testing.T) {
 	agentsDir := t.TempDir()
 	t.Setenv("KDEPS_AGENTS_DIR", agentsDir)
 
-	archiveData := testCreateTarGz(t, map[string]string{
+	files := map[string]string{
 		"kdeps.pkg.yaml": "name: desc-agent\nversion: 1.0.0\ntype: workflow\ndescription: An agent with desc\n",
 		"workflow.yaml":  "kind: Workflow\n",
-	})
-	archivePath := filepath.Join(t.TempDir(), "desc-agent.kdeps")
-	require.NoError(t, os.WriteFile(archivePath, archiveData, 0600))
+	}
+	srcDir := placeTree(t, files)
 
-	pkg := peekManifestFromBytes(t, archiveData)
+	pkg := peekManifestFromBytes(t, testCreateTarGz(t, files))
 	var out bytes.Buffer
 	c := &cobra.Command{}
 	c.SetOut(&out)
-	err := installWorkflowOrAgency(c, pkg, archivePath, "1.0.0")
+	err := installWorkflowOrAgency(c, pkg, srcDir, "1.0.0")
 	require.NoError(t, err)
 	assert.Contains(t, out.String(), "An agent with desc")
 }

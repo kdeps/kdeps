@@ -70,11 +70,10 @@ func TestRegistryUpdate_Agent(t *testing.T) {
 	require.NoError(t, doRegistryUpdate(cmd, "my-agent"))
 
 	output := out.String()
-	assert.Contains(t, output, "Removing existing installation")
-	assert.Contains(t, output, "Installed my-agent")
+	assert.Contains(t, output, "Upgraded my-agent (no version) -> 2.0.0")
 
-	// Old file should be gone, new extraction present.
-	assert.NoFileExists(t, filepath.Join(agentDir, "old.txt"))
+	// A file that the package does not have can be the user's: it stays.
+	assert.FileExists(t, filepath.Join(agentDir, "old.txt"))
 	assert.FileExists(t, filepath.Join(agentDir, "workflow.yaml"))
 }
 

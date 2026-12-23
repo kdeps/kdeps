@@ -19,8 +19,10 @@
 package cmd
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -30,26 +32,30 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	kdepsmanifest "github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
-// installWorkflowOrAgency copies the staged package into ~/.kdeps/agents/<name>/.
+// installWorkflowOrAgency installs the unpacked package as
+// ~/.kdeps/agents/<name>/.
 func installWorkflowOrAgency(cmd *cobra.Command, manifest *domain.KdepsPkg, srcDir, version string) error {
 	kdeps_debug.Log("enter: installWorkflowOrAgency")
 	agentsDir, err := kdepsAgentsDir()
 	if err != nil {
 		return err
 	}
-	if mkdirErr := os.MkdirAll(agentsDir, registryInstallDirPerm); mkdirErr != nil {
-		return fmt.Errorf("create agents dir: %w", mkdirErr)
-	}
 
-	destDir := filepath.Join(agentsDir, manifest.Name)
-	if _, statErr := os.Stat(destDir); statErr == nil {
-		return fmt.Errorf("agent %q is already installed at %s; remove it first to reinstall", manifest.Name, destDir)
+	destDir := cmp.Or(manifest.Replaces, filepath.Join(agentsDir, manifest.Name))
+	if _, statErr := os.Stat(destDir); statErr == nil && manifest.Replaces == "" {
+		return errors.New(notices.Text("install.installed", "name", manifest.Name,
+			"version", readReceipt(destDir).Version, "dir", destDir))
 	}
-
-	if copyErr := copyDir(srcDir, destDir); copyErr != nil {
-		return fmt.Errorf("install into %s: %w", destDir, copyErr)
+	result, err := placePackage(manifest, srcDir, destDir, version)
+	if err != nil {
+		return fmt.Errorf("install into %s: %w", destDir, err)
+	}
+	if manifest.Replaces != "" {
+		printUpgraded(cmd.OutOrStdout(), manifest.Name, version, result)
+		return nil
 	}
 
 	w := cmd.OutOrStdout()
@@ -69,6 +75,17 @@ func installWorkflowOrAgency(cmd *cobra.Command, manifest *domain.KdepsPkg, srcD
 	return nil
 }
 
+// printUpgraded says which version replaced which, and what happened to the
+// files of the user.
+func printUpgraded(w io.Writer, name, version string, result placeResult) {
+	if result.previous == version {
+		fmt.Fprintf(w, "✓ Installed %s %s again\n", name, version)
+	} else {
+		fmt.Fprintf(w, "✓ Upgraded %s %s -> %s\n", name, cmp.Or(result.previous, "(no version)"), version)
+	}
+	result.print(w)
+}
+
 // kdepsAgentsDir returns the directory where agents are installed.
 // Override with $KDEPS_AGENTS_DIR; default is ~/.kdeps/agents/.
 func kdepsAgentsDir() (string, error) {
@@ -83,7 +100,8 @@ func kdepsAgentsDir() (string, error) {
 	return filepath.Join(home, ".kdeps", "agents"), nil
 }
 
-// installRegistryComponent copies the staged package into the components directory.
+// installRegistryComponent installs the unpacked package into the components
+// directory, in place of the one there.
 func installRegistryComponent(cmd *cobra.Command, manifest *domain.KdepsPkg, srcDir, version string) error {
 	kdeps_debug.Log("enter: installRegistryComponent")
 	compDir, err := componentInstallDir()
@@ -95,13 +113,15 @@ func installRegistryComponent(cmd *cobra.Command, manifest *domain.KdepsPkg, src
 		compDir = filepath.Join(".", "components")
 	}
 
-	if mkdirErr := os.MkdirAll(compDir, registryInstallDirPerm); mkdirErr != nil {
-		return fmt.Errorf("create components dir: %w", mkdirErr)
+	destDir := cmp.Or(manifest.Replaces, filepath.Join(compDir, manifest.Name))
+	_, statErr := os.Stat(destDir)
+	result, err := placePackage(manifest, srcDir, destDir, version)
+	if err != nil {
+		return fmt.Errorf("install into %s: %w", destDir, err)
 	}
-
-	destDir := filepath.Join(compDir, manifest.Name)
-	if copyErr := copyDir(srcDir, destDir); copyErr != nil {
-		return fmt.Errorf("install into %s: %w", destDir, copyErr)
+	if statErr == nil {
+		printUpgraded(cmd.OutOrStdout(), manifest.Name, version, result)
+		return nil
 	}
 
 	w := cmd.OutOrStdout()

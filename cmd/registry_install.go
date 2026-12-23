@@ -134,6 +134,9 @@ func installByManifestType(
 	manifest *domain.KdepsPkg,
 	archivePath, version string,
 ) error {
+	if err := checkPackageName(manifest.Name); err != nil {
+		return err
+	}
 	switch strings.ToLower(manifest.Type) {
 	case pkgTypeComponent:
 		return installRegistryComponent(cmd, manifest, archivePath, version)

@@ -58,7 +58,7 @@ func TestInstallWorkflowOrAgency_MkdirAgentsError(t *testing.T) {
 func TestInstallWorkflowOrAgency_Success_To100(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv("KDEPS_AGENTS_DIR", tmp)
-	archive := buildMinimalKdepsArchivePath(t)
+	archive := placeTree(t, map[string]string{"workflow.yaml": "kind: Workflow\n"})
 	manifest := &domain.KdepsPkg{Name: "newagent", Type: "workflow", Description: "desc"}
 	cmd := &cobra.Command{}
 	var buf bytes.Buffer

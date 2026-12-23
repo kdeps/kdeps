@@ -102,18 +102,19 @@ else
 fi
 rm -rf "$AGENTS_DIR3"
 
-# --- Test: update with version pin shows download message before failing ---
+# --- Test: update with a version the registry does not have fails, and the agent stays ---
 AGENTS_DIR4=$(mktemp -d)
 AGENT4="pinned-agent-e2e"
 mkdir -p "$AGENTS_DIR4/$AGENT4"
+echo "kind: Workflow" > "$AGENTS_DIR4/$AGENT4/workflow.yaml"
 
 EXIT_CODE=0
 OUTPUT=$(echo "" | env "KDEPS_AGENTS_DIR=$AGENTS_DIR4" "HOME=$AGENTS_DIR4" \
     "$KDEPS_BIN" upgrade "${AGENT4}@9.9.9" 2>&1) || EXIT_CODE=$?
-if [ $EXIT_CODE -ne 0 ] && output_grep_i "Removing existing|download|connect|error" "$OUTPUT"; then
-    test_passed "registry upgrade - version-pinned upgrade removes existing before downloading"
+if [ $EXIT_CODE -ne 0 ] && [ -f "$AGENTS_DIR4/$AGENT4/workflow.yaml" ]; then
+    test_passed "registry upgrade - a failed upgrade keeps the installed agent"
 else
-    test_failed "registry upgrade - version-pinned upgrade removes existing before downloading" "exit=$EXIT_CODE output=$OUTPUT"
+    test_failed "registry upgrade - a failed upgrade keeps the installed agent" "exit=$EXIT_CODE output=$OUTPUT"
 fi
 rm -rf "$AGENTS_DIR4"
 

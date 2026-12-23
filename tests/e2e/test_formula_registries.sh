@@ -104,8 +104,62 @@ else
     test_failed "formula registries - pinned version" "$OUT"
 fi
 
+# An upgrade keeps the user's files, and a failed one keeps the installed agent.
+FR_AGENT="$FR_HOME/agents/invoice-bot"
+serve_registry() { # version sha256
+    mkdir -p "$FR_DIR/reg/registry-HEAD/formulas" "$FR_DIR/www/kdeps/registry/tar.gz" "$FR_DIR/www/acme/tools/tar.gz"
+    printf 'name: invoice-bot\nversion: %s\ntype: workflow\ntarball: http://127.0.0.1:%s/invoice-bot-1.1.0.kdeps\nsha256: %s\n' \
+        "$1" "$FR_PORT" "$2" > "$FR_DIR/reg/registry-HEAD/formulas/invoice-bot.yaml"
+    (cd "$FR_DIR/reg" && tar -czf "$FR_DIR/www/kdeps/registry/tar.gz/HEAD" registry-HEAD)
+    (cd "$FR_HOME/.kdeps/registries/acme" && tar -czf "$FR_DIR/www/acme/tools/tar.gz/HEAD" tools)
+}
+export KDEPS_REGISTRY_ARCHIVE_URL="http://127.0.0.1:$FR_PORT"
+sed 's/version: 1.0.0/version: 1.1.0/' "$FR_DIR/pkg/kdeps.pkg.yaml" > "$FR_DIR/pkg/new.yaml" &&
+    mv "$FR_DIR/pkg/new.yaml" "$FR_DIR/pkg/kdeps.pkg.yaml"
+(cd "$FR_DIR/pkg" && tar -czf "$FR_DIR/www/invoice-bot-1.1.0.kdeps" kdeps.pkg.yaml workflow.yaml)
+echo "KEY=mine" > "$FR_AGENT/.env"
+
+serve_registry 1.1.0 0000000000000000000000000000000000000000000000000000000000000000
+OUT=$(fr upgrade invoice-bot)
+if output_grep "sha256 mismatch" "$OUT" && [ -f "$FR_AGENT/workflow.yaml" ] && [ -f "$FR_AGENT/.env" ]; then
+    test_passed "formula registries - a failed upgrade keeps the installed agent"
+else
+    test_failed "formula registries - a failed upgrade keeps the installed agent" "$OUT $(ls -A "$FR_AGENT")"
+fi
+
+serve_registry 1.1.0 "$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$FR_DIR/www/invoice-bot-1.1.0.kdeps")"
+OUT=$(fr update)
+if output_grep "invoice-bot 1.0.0 -> 1.1.0: kdeps upgrade invoice-bot" "$OUT"; then
+    test_passed "formula registries - update lists a package with a newer version"
+else
+    test_failed "formula registries - update lists a package with a newer version" "$OUT"
+fi
+
+OUT=$(fr upgrade kdeps/registry/invoice-bot)
+if output_grep "Upgraded invoice-bot 1.0.0 -> 1.1.0" "$OUT" && output_grep "Kept your .env" "$OUT" &&
+    grep -q "KEY=mine" "$FR_AGENT/.env" && output_grep "invoice-bot +1.1.0" "$(fr list)"; then
+    test_passed "formula registries - upgrade installs the new version and keeps the .env"
+else
+    test_failed "formula registries - upgrade" "$OUT"
+fi
+
+OUT=$(fr upgrade invoice-bot)
+if output_grep "invoice-bot 1.1.0 is the newest version" "$OUT"; then
+    test_passed "formula registries - upgrade says when there is nothing newer"
+else
+    test_failed "formula registries - upgrade says when there is nothing newer" "$OUT"
+fi
+
+OUT=$(fr uninstall ..)
+if output_grep "cannot name a package" "$OUT" && [ -d "$FR_AGENT" ]; then
+    test_passed "formula registries - uninstall refuses a path"
+else
+    test_failed "formula registries - uninstall refuses a path" "$OUT"
+fi
+unset KDEPS_REGISTRY_ARCHIVE_URL
+
 OUT=$(fr config)
-if output_grep "Backend: " "$OUT" && output_grep "acme/tools +downloaded now" "$OUT" && output_grep "kdeps/registry +downloaded now" "$OUT"; then
+if output_grep "Backend: " "$OUT" && output_grep "acme/tools +downloaded [n0-9]" "$OUT" && output_grep "kdeps/registry +downloaded [n0-9]" "$OUT"; then
     test_passed "formula registries - kdeps config lists each registry and its download time"
 else
     test_failed "formula registries - kdeps config" "$OUT"
