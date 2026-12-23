@@ -61,7 +61,7 @@ Each folder has a README with its inputs and a `curl` call.
 | [fformat](./fformat/) | Convert and validate JSON, YAML, CSV, XML and TOML |
 | [scraper-native](./scraper-native/) | Scrape a page and summarize it |
 | [search-web-native](./search-web-native/) | Web search (DuckDuckGo by default) |
-| [inline-resources](./inline-resources/) | LLM, HTTP, exec, SQL and Python steps before and after a resource |
+| [inline-resources](./inline-resources/) | Shell, SQL and Python steps before and after an LLM step |
 | [complex-workflow](./complex-workflow/) | Many resources with dependencies |
 
 ## Expressions

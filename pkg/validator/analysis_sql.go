@@ -50,22 +50,30 @@ func sqlQueryText(with map[string]interface{}) []string {
 func detectSQLTemplateInQuery(workflow *domain.Workflow) []AnalysisIssue {
 	var issues []AnalysisIssue
 	for _, r := range workflow.Resources {
-		cc := r.Component
-		if cc == nil || cc.Name != "sql" {
-			continue
-		}
-		for _, q := range sqlQueryText(cc.With) {
-			if !strings.Contains(q, "{{") {
+		for _, cc := range r.ComponentCalls() {
+			if cc.Name != "sql" {
 				continue
 			}
-			issues = append(issues, AnalysisIssue{
-				ActionID: r.ActionID,
-				Severity: severityWarning,
-				Message: fmt.Sprintf("sql query has a {{ }} template: %q. Put values in params: "+
-					"($1, ? or :name) so they cannot change the query", q),
-			})
-			break
+			if q := templatedQuery(cc.With); q != "" {
+				issues = append(issues, AnalysisIssue{
+					ActionID: r.ActionID,
+					Severity: severityWarning,
+					Message: fmt.Sprintf("sql query has a {{ }} template: %q. Put values in params: "+
+						"($1, ? or :name) so they cannot change the query", q),
+				})
+			}
 		}
 	}
 	return issues
+}
+
+// templatedQuery returns the first query of a sql component call that has a
+// {{ }} template, or "".
+func templatedQuery(with map[string]interface{}) string {
+	for _, q := range sqlQueryText(with) {
+		if strings.Contains(q, "{{") {
+			return q
+		}
+	}
+	return ""
 }

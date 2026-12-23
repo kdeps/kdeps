@@ -446,6 +446,21 @@ func TestAnalyzeWorkflow_ComponentNotFound(t *testing.T) {
 	assert.Contains(t, errs[0].Message, "kdeps install weather_lookup")
 }
 
+func TestAnalyzeWorkflow_InlineComponentCallsAreChecked(t *testing.T) {
+	r := mkResource("target")
+	r.Before = []domain.ActionConfig{{Component: &domain.ComponentCallConfig{Name: "scrapr"}}}
+	r.After = []domain.ActionConfig{{Component: &domain.ComponentCallConfig{Name: "scraper"}}}
+	w := mkWorkflow("target", r)
+	w.Components = map[string]*domain.Component{"scraper": {Interface: &domain.ComponentInterface{
+		Inputs: []domain.ComponentInput{{Name: "url", Required: true}},
+	}}}
+
+	errs := validator.AnalyzeWorkflow(w).Errors()
+	require.Len(t, errs, 2)
+	assert.Contains(t, errs[0].Message, `component "scrapr" not found; did you mean "scraper"?`)
+	assert.Contains(t, errs[1].Message, "url")
+}
+
 func TestAnalyzeWorkflow_ComponentTypoNamesClosest(t *testing.T) {
 	r := mkResource("target")
 	r.Component = &domain.ComponentCallConfig{Name: "scrapr", With: map[string]interface{}{"url": "x"}}

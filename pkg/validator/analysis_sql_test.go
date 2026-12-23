@@ -44,6 +44,14 @@ func TestAnalyzeWorkflow_SQLTemplateInQueryWarns(t *testing.T) {
 	assert.False(t, wa.HasErrors())
 }
 
+func TestAnalyzeWorkflow_SQLTemplateInInlineStepWarns(t *testing.T) {
+	r := mkResource("target")
+	r.After = []domain.ActionConfig{{Component: &domain.ComponentCallConfig{
+		Name: "sql", With: map[string]interface{}{"query": "DELETE FROM t WHERE id = {{ get('id') }}"},
+	}}}
+	assert.Len(t, validator.AnalyzeWorkflow(mkWorkflow("target", r)).Warnings(), 1)
+}
+
 func TestAnalyzeWorkflow_SQLTemplateInBatchQueryWarns(t *testing.T) {
 	r := sqlResource("target", map[string]interface{}{
 		"queries": []interface{}{

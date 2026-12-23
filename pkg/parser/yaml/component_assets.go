@@ -117,16 +117,13 @@ func (p *Parser) loadAssetComponents(workflow *domain.Workflow) error {
 	return nil
 }
 
-// componentNames lists the components that the steps of workflow call and the
-// ones its chats offer as tools (tools.components).
+// componentNames lists the components that the steps of workflow call, also in
+// before: and after:, and the ones its chats offer as tools (tools.components).
 func componentNames(workflow *domain.Workflow) []string {
 	var names []string
 	for _, r := range workflow.Resources {
-		if r == nil {
-			continue
-		}
-		if r.Component != nil && r.Component.Name != "" {
-			names = append(names, r.Component.Name)
+		for _, call := range r.ComponentCalls() {
+			names = append(names, call.Name)
 		}
 		for _, chat := range r.Chats() {
 			names = append(names, chat.ComponentTools...)
