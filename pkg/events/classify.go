@@ -25,7 +25,7 @@ func failureClassRules() []failureClassRule {
 	return []failureClassRule{
 		{
 			class:      FailureClassTimeout,
-			substrings: []string{"timeout", "deadline exceeded", "context deadline"},
+			substrings: []string{"timeout", "timed out", "deadline exceeded", "context deadline"},
 		},
 		{
 			class: FailureClassProvider,

@@ -75,6 +75,18 @@ E: "expressions in after:\nset() / get() statements"
 A -> B -> C -> D -> E
 ```
 
+## Read the result
+
+`get('_output')` is the result of the action that ran just before, in the same step:
+
+| Where | What it returns |
+|---|---|
+| the main action, or a later `before:` line | the result of the last `before:` action |
+| the first `after:` line | the result of the main action |
+| a later `after:` line | the result of the `after:` action before it, if there is one |
+
+To keep the results of more than one action, store each one: `set('user', get('_output'))`.
+
 ## Common use cases
 
 ### 1. Data enrichment

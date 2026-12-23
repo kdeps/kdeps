@@ -95,16 +95,16 @@ func (e *Executor) processResponse(
 
 	response := e.formatHTTPResponse(resp, respBody)
 	if config.FailOnError && (resp.StatusCode < 200 || resp.StatusCode > 299) {
-		if msg := inProcessFailure(resp, respBody); msg != "" {
-			return response, errors.New(msg)
+		if failure := inProcessFailure(resp, respBody); failure != nil {
+			return response, failure
 		}
-		return response, fmt.Errorf(
+		return response, &statusError{status: resp.StatusCode, text: fmt.Sprintf(
 			"HTTP %s from %s %s: %s",
 			resp.Status,
 			method,
 			urlStr,
 			strings.TrimSpace(string(respBody)),
-		)
+		)}
 	}
 
 	// A failed response is not reused: the next call tries again.
@@ -114,6 +114,18 @@ func (e *Executor) processResponse(
 
 	return response, nil
 }
+
+// statusError is an answer that failOnError refuses. onError reads its status
+// as error.statusCode.
+type statusError struct {
+	status int
+	text   string
+}
+
+func (e *statusError) Error() string { return e.text }
+
+// HTTPStatus returns the status code of the answer.
+func (e *statusError) HTTPStatus() int { return e.status }
 
 // saveResponse streams resp's body into path, creating parent directories.
 func (e *Executor) saveResponse(resp *http.Response, path string) (interface{}, error) {
@@ -145,21 +157,27 @@ func (e *Executor) saveResponse(resp *http.Response, path string) (interface{}, 
 
 const saveDirPerm = 0o750
 
-// inProcessFailure returns the message of a failed call to the in-process
-// kdeps API (a component's tool call), or "" for any other response. The
+// inProcessFailure returns the error of a failed call to the in-process
+// kdeps API (a component's tool call), or nil for any other response. The
 // user wrote http_request, not a POST to kdeps.api, so the error is the
 // tool's own: "HTTP request failed: ... connection refused".
-func inProcessFailure(resp *http.Response, body []byte) string {
+func inProcessFailure(resp *http.Response, body []byte) error {
 	if resp.Request == nil || resp.Request.URL == nil ||
 		!strings.EqualFold(resp.Request.URL.Hostname(), api.InProcessHost) {
-		return ""
+		return nil
 	}
 	var doc struct {
-		Kind    string `json:"kind"`
-		Message string `json:"message"`
+		Kind           string `json:"kind"`
+		Message        string `json:"message"`
+		UpstreamStatus int    `json:"upstreamStatus"`
 	}
-	if json.Unmarshal(body, &doc) != nil || doc.Kind != "Status" {
-		return ""
+	// A body that is not JSON leaves doc empty, so it is not a Status.
+	_ = json.Unmarshal(body, &doc)
+	if doc.Kind != "Status" || doc.Message == "" {
+		return nil
 	}
-	return doc.Message
+	if doc.UpstreamStatus > 0 {
+		return &statusError{status: doc.UpstreamStatus, text: doc.Message}
+	}
+	return errors.New(doc.Message)
 }

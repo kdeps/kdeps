@@ -158,4 +158,7 @@ type statusDoc struct {
 	Status  string `json:"status"`
 	Message string `json:"message"`
 	Code    int    `json:"code"`
+	// UpstreamStatus is the status of the answer that made http_request fail
+	// (failOnError), or 0.
+	UpstreamStatus int `json:"upstreamStatus,omitempty"`
 }

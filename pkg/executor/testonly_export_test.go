@@ -17,5 +17,5 @@ func ParseAtTimeForTesting(s string) (time.Time, error) {
 func SleepForIterationForTesting(atTimes []time.Time, everyDur time.Duration, i int) {
 	kdeps_debug.Log("enter: SleepForIterationForTesting")
 	sched := loopSchedule{atTimes: atTimes, everyDur: everyDur}
-	sleepForIteration(sched, i)
+	sleepForIteration(nil, sched, i)
 }

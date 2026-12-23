@@ -137,9 +137,20 @@ func (e *Executor) executeScript(
 	err := cmd.Wait()
 	cmdTimeout.Stop()
 
+	if timedOut.Load() {
+		return nil, fmt.Errorf("python execution failed: timed out after %v%s", timeout, stderrNote(stderr.String()))
+	}
 	if maxOutputBytes > 0 && int64(stdout.Len()) > maxOutputBytes {
 		return nil, fmt.Errorf("python stdout exceeds output limit of %d bytes", maxOutputBytes)
 	}
 
 	return e.buildExecutionResult(stdout.String(), stderr.String(), err, cmd)
+}
+
+// stderrNote is ": " and what the script wrote to stderr, or "".
+func stderrNote(stderr string) string {
+	if text := strings.TrimSpace(stderr); text != "" {
+		return ": " + text
+	}
+	return ""
 }

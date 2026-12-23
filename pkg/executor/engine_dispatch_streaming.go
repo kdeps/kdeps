@@ -83,6 +83,9 @@ func (e *Engine) executeInlineStep(
 		expr := domain.Expression{Raw: inline.Expr}
 		return e.executeExpressions([]domain.Expression{expr}, ctx)
 	}
-	_, err := e.executeSingleInlineResource(inline, index, ctx)
+	result, err := e.executeSingleInlineResource(inline, index, ctx)
+	if result != nil {
+		ctx.SetOutput(lastOutputKey, result)
+	}
 	return err
 }

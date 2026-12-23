@@ -124,7 +124,7 @@ apiResponse:
 
 Three iterations -> three `apiResponse` maps -> streaming slice of length 3.
 
-No iterations -> empty slice.
+No iterations -> empty slice. One iteration -> the response itself, not a slice.
 
 ## `maxIterations` safety cap
 
@@ -133,6 +133,7 @@ No iterations -> empty slice.
 - Default: `1000`
 - Set to any positive integer for tighter or looser control
 - The loop stays Turing complete because you can configure the limit. It is not fixed
+- When the limit stops a loop and `while:` is still true, the log has a warning. After the loop, test the result: a poll that ran out of iterations is not an error
 
 ```yaml
 # resources/example.yaml
@@ -167,15 +168,17 @@ apiResponse:
 
 kdeps skips the sleep after the last iteration. As a result, the caller receives results with no unnecessary delay at the end.
 
-### Combining `while: "true"` with `every:` for infinite polling
+### Poll until a result is ready
 
 <div v-pre>
 
 ```yaml
+# resources/poll.yaml
+actionId: poll
+name: Poll
 flow:
-  # resources/example.yaml
   loop:
-    while: "true"          # run until maxIterations
+    while: "get('done') != true"
     every: "30s"           # poll every 30 seconds
     maxIterations: 1440    # up to 12 hours (1440 x 30 s)
 component:
@@ -183,7 +186,7 @@ component:
   with:
     command: "poll-service.sh"
 after:
-  - "{{ get('execResource').exitCode == 0 ? set('done', true) : set('noop', 0) }}"
+  - set('done', get('poll').stdout contains 'ready')   # get('poll') is what this iteration returned
 ```
 
 </div>
@@ -236,26 +239,8 @@ apiResponse:
 | Time of day | `"10:00"` or `"10:00:00"` | Next occurrence of that time today; tomorrow if already past |
 | Date only | `"2026-03-15"` | Midnight (00:00:00) of that date, local time |
 
-### Daily recurring example
-
-<div v-pre>
-
-```yaml
-flow:
-  # resources/example.yaml
-  loop:
-    while: "true"
-    maxIterations: 30  # run for 30 days
-    at:
-      - "08:00"   # fire at 08:00 every morning (next occurrence)
-      - "20:00"   # fire at 20:00 every evening
-component:
-  name: exec
-  with:
-    command: "daily-report.sh"
-```
-
-</div>
+The loop fires one time for each entry, then it ends. To run a workflow every day, use a
+[`schedule` listener](/reference/workflow/input-sources#listeners) with a `cron`.
 
 If a time entry is already in the past the engine fires immediately (no sleep).  
 An invalid entry (e.g. `"not-a-date"`) causes an error before any iterations run.
@@ -344,17 +329,19 @@ apiResponse:
 <div v-pre>
 
 ```yaml
+# resources/check.yaml
+actionId: check
+name: Check
 flow:
-  # resources/example.yaml
   loop:
-    while: "get('done') == nil"
+    while: "get('done') != true"
     maxIterations: 100
 component:
   name: exec
   with:
     command: "check-condition.sh"
 after:
-  - "{{ get('execResource').exitCode == 0 ? set('done', true) : set('noop', 0) }}"
+  - set('done', get('check').stdout contains 'ok')
 apiResponse:
   success: true
   response:
@@ -368,8 +355,10 @@ apiResponse:
 <div v-pre>
 
 ```yaml
+# resources/generate.yaml
+actionId: generate
+name: Generate
 flow:
-  # resources/example.yaml
   loop:
     while: "len(loop.results()) < 5"
     maxIterations: 50
@@ -379,7 +368,7 @@ chat:
 apiResponse:
   success: true
   response:
-    item: "{{ get('chatResource') }}"
+    item: "{{ get('generate').message.content }}"
 ```
 
 </div>

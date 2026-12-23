@@ -251,7 +251,7 @@ func handleToolCall(w http.ResponseWriter, r *http.Request) {
 	}
 	out, err := spec.Call(r.Context(), args)
 	if err != nil {
-		writeStatus(w, http.StatusBadRequest, err.Error())
+		writeToolError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", contentTypeText)
@@ -281,6 +281,22 @@ func decodeArgs(r io.Reader) (map[string]any, error) {
 		return map[string]any{}, nil
 	}
 	return args, nil
+}
+
+// writeToolError answers a failed tool call, with the status code of the
+// service it called when that is why it failed.
+func writeToolError(w http.ResponseWriter, err error) {
+	doc := statusDoc{
+		Kind:    kindStatus,
+		Status:  "Failure",
+		Message: err.Error(),
+		Code:    http.StatusBadRequest,
+	}
+	var upstream interface{ HTTPStatus() int }
+	if errors.As(err, &upstream) {
+		doc.UpstreamStatus = upstream.HTTPStatus()
+	}
+	writeJSON(w, doc.Code, doc)
 }
 
 func writeStatus(w http.ResponseWriter, code int, message string) {

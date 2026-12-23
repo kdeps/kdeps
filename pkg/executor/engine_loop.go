@@ -78,13 +78,15 @@ func prepareLoopSchedule(cfg *domain.LoopConfig, maxIter *int) (loopSchedule, er
 // iteration index i using the pre-parsed loopSchedule.
 //   - at: mode — sleep until the scheduled time for that entry (past entries skip immediately)
 //   - every: mode — sleep between iterations (no sleep before the first)
-func sleepForIteration(sched loopSchedule, i int) {
+//
+// It reports false when the run ended while it waited.
+func sleepForIteration(ctx *ExecutionContext, sched loopSchedule, i int) bool {
 	kdeps_debug.Log("enter: sleepForIteration")
+	var delay time.Duration
 	if len(sched.atTimes) > 0 {
-		if delay := time.Until(sched.atTimes[i]); delay > 0 {
-			time.Sleep(delay)
-		}
-	} else if sched.everyDur > 0 && i > 0 {
-		time.Sleep(sched.everyDur)
+		delay = time.Until(sched.atTimes[i])
+	} else if i > 0 {
+		delay = sched.everyDur
 	}
+	return delay <= 0 || waitRetry(ctx, delay)
 }

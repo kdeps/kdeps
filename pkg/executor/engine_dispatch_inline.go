@@ -78,6 +78,7 @@ func (e *Engine) executeInlineResources(
 			return err
 		}
 		if result != nil {
+			ctx.SetOutput(lastOutputKey, result)
 			e.logger.Debug("Inline resource executed successfully",
 				"index", i,
 				"result", result)

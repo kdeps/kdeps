@@ -152,7 +152,7 @@ func scanAccess(v any) resourceAccess {
 	}
 	text := strings.Join(values, "\n")
 	if dynamicKeyRe.MatchString(text) || iterStorageRe.MatchString(text) ||
-		memoryFuncRe.MatchString(text) {
+		memoryFuncRe.MatchString(text) || strings.Contains(text, lastOutputKey) {
 		a.barrier = true
 		return a
 	}
