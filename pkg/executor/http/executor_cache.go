@@ -25,6 +25,10 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -121,8 +125,30 @@ func digestBody(body io.Reader, contentType string) (io.Reader, string, error) {
 	return bytes.NewReader(data), hex.EncodeToString(sum[:]), nil
 }
 
-// buildCacheKey is cache.key, else the method, URL, Authorization header and
-// body of the request.
+// digestHeaders returns a hash of the header names and values, "" when there
+// are none. Names count in their canonical form, as they are sent. The random
+// boundary of a multipart Content-Type is not in the hash.
+func digestHeaders(headers map[string]string) string {
+	if len(headers) == 0 {
+		return ""
+	}
+	lines := make([]string, 0, len(headers))
+	for name, value := range headers {
+		name = http.CanonicalHeaderKey(name)
+		if name == "Content-Type" {
+			if mediaType, params, err := mime.ParseMediaType(value); err == nil && params["boundary"] != "" {
+				value = mediaType
+			}
+		}
+		lines = append(lines, strconv.Quote(name)+strconv.Quote(value))
+	}
+	slices.Sort(lines)
+	sum := sha256.Sum256([]byte(strings.Join(lines, "\n")))
+	return hex.EncodeToString(sum[:])
+}
+
+// buildCacheKey is cache.key, else the method, URL, headers and body of the
+// request.
 func (e *Executor) buildCacheKey(
 	cache *domain.HTTPCacheConfig,
 	url, method string,
@@ -136,8 +162,8 @@ func (e *Executor) buildCacheKey(
 
 	key := fmt.Sprintf("http_cache_%s_%s", method, url)
 
-	if auth, exists := headers["Authorization"]; exists {
-		key += "_" + auth
+	if digest := digestHeaders(headers); digest != "" {
+		key += "_" + digest
 	}
 	if bodyDigest != "" {
 		key += "_" + bodyDigest

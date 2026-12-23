@@ -2587,6 +2587,21 @@ func TestExecutor_Execute_Cache_Body(t *testing.T) {
 	assert.Equal(t, 1, cacheTestCalls(t, http.StatusOK, upload, upload), "same file")
 }
 
+// TestExecutor_Execute_Cache_Headers tests that the default key tells requests
+// with different headers apart, and that equal headers share a response.
+func TestExecutor_Execute_Cache_Headers(t *testing.T) {
+	get := func(headers map[string]string) domain.HTTPClientConfig {
+		return domain.HTTPClientConfig{Method: http.MethodGet, Headers: headers}
+	}
+	a, b := get(map[string]string{"X-API-Key": "a"}), get(map[string]string{"X-API-Key": "b"})
+	assert.Equal(t, 2, cacheTestCalls(t, http.StatusOK, a, b, a, b), "one response per API key")
+	assert.Equal(t, 1, cacheTestCalls(t, http.StatusOK, a, get(map[string]string{"x-api-key": "a"})),
+		"the case of a header name does not count")
+
+	two := map[string]string{"Accept": "application/json", "X-Tenant": "one"}
+	assert.Equal(t, 1, cacheTestCalls(t, http.StatusOK, get(two), get(two), get(two)), "same headers")
+}
+
 // TestExecutor_Execute_Cache_SkipsFailures tests that a 4xx or 5xx response is
 // not reused.
 func TestExecutor_Execute_Cache_SkipsFailures(t *testing.T) {
