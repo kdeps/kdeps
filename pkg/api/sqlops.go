@@ -28,7 +28,8 @@ import (
 	"net"
 	"net/url"
 	"os"
-	"sort"
+	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -40,6 +41,8 @@ import (
 	_ "github.com/sijms/go-ora/v2"      // oracle driver
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 )
 
 const (
@@ -115,44 +118,31 @@ func sqlRun(ctx context.Context, args map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	statements, err := sqlStatements(args)
+	if err != nil {
+		return nil, err
+	}
 	params, err := sqlParams(args[argParams])
 	if err != nil {
 		return nil, err
 	}
-	queries, err := sqlQueries(args[argQueries])
+	wait, err := sqlTimeout(args[argTimeout])
 	if err != nil {
 		return nil, err
 	}
-	wait := sqlWait(args[argTimeout])
-	limit := sqlLimit(args[argMaxRows])
-	dialect, openDSN, err := sqlOpenDSN(dsn, wait)
+	conn, dialect, done, err := sqlConnect(ctx, dsn, wait)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("sql: cannot connect to '%s': %w", stringArg(args, argConnectionName), err)
 	}
-	db, err := sql.Open(dialect.driver, openDSN)
-	if err != nil {
-		return sqlConnectError(err), nil
-	}
-	defer func() { _ = db.Close() }()
-	db.SetMaxOpenConns(1)
-	conn, err := db.Conn(ctx)
-	if err != nil {
-		return sqlConnectError(err), nil
-	}
-	defer func() { _ = conn.Close() }()
-	if err = sqlPrepareConn(ctx, conn, dialect, wait); err != nil {
-		return sqlConnectError(err), nil
-	}
-	if boolArg(args, argTransaction) {
-		return sqlRunTransaction(ctx, conn, dialect, queries, wait)
+	defer done()
+	if statements != nil {
+		return sqlRunTransaction(ctx, conn, dialect, statements, wait)
 	}
 	query := stringArg(args, argQuery)
-	if strings.TrimSpace(query) == "" {
-		return nil, errors.New("sql: query is required")
-	}
-	rows, dml, err := sqlRunOne(ctx, conn, dialect, query, params, sqlSelectCap(query, limit), wait)
+	limit := sqlSelectCap(query, sqlLimit(args[argMaxRows]))
+	rows, dml, err := sqlRunOne(ctx, conn, dialect, query, params, limit, wait)
 	if err != nil {
-		return nil, fmt.Errorf("sql: query execution failed: %w", err)
+		return nil, fmt.Errorf("sql: query execution failed: %w", sqlFileHint(dsn, err))
 	}
 	if rows != nil {
 		return sqlShape(rows, stringArg(args, argFormat)), nil
@@ -161,8 +151,86 @@ func sqlRun(ctx context.Context, args map[string]any) (any, error) {
 	return dml, nil
 }
 
-func sqlConnectError(err error) map[string]any {
-	return map[string]any{"error": "failed to get database connection: " + err.Error()}
+// sqlStatements returns the statements that run in one transaction: those of
+// queries, or the one query with transaction: true. nil is one query on its
+// own.
+func sqlStatements(args map[string]any) ([]map[string]any, error) {
+	queries, err := sqlQueries(args[argQueries])
+	if err != nil {
+		return nil, err
+	}
+	query := strings.TrimSpace(stringArg(args, argQuery))
+	switch {
+	case query == "" && len(queries) == 0:
+		return nil, errors.New("sql: query is required (or queries, for several statements in one transaction)")
+	case query != "" && len(queries) > 0:
+		return nil, errors.New("sql: set query or queries, not both")
+	case len(queries) > 0:
+		return queries, nil
+	case boolArg(args, argTransaction):
+		return []map[string]any{{argQuery: query, argParams: args[argParams]}}, nil
+	}
+	return nil, nil
+}
+
+// sqlTimeout is the statement timeout, or an error for text that is not a
+// duration.
+func sqlTimeout(v any) (time.Duration, error) {
+	if v != nil {
+		if _, _, err := domain.StepDuration(argTimeout, fmt.Sprint(v)); err != nil {
+			return 0, fmt.Errorf("sql: %w", err)
+		}
+	}
+	return sqlWait(v), nil
+}
+
+// sqlConnect opens the one connection a run uses. done closes it.
+func sqlConnect(ctx context.Context, dsn string, wait time.Duration) (*sql.Conn, sqlDialect, func(), error) {
+	dialect, openDSN, err := sqlOpenDSN(dsn, wait)
+	if err != nil {
+		return nil, dialect, nil, err
+	}
+	db, err := sql.Open(dialect.driver, openDSN)
+	if err != nil {
+		return nil, dialect, nil, err
+	}
+	db.SetMaxOpenConns(1)
+	conn, err := db.Conn(ctx)
+	if err == nil {
+		if err = sqlPrepareConn(ctx, conn, dialect, wait); err == nil {
+			return conn, dialect, func() { _ = conn.Close(); _ = db.Close() }, nil
+		}
+		_ = conn.Close()
+	}
+	_ = db.Close()
+	return nil, dialect, nil, sqlConnectHint(dialect, err)
+}
+
+// sqlConnectHint adds what to do to an error that the driver words for
+// programmers.
+func sqlConnectHint(dialect sqlDialect, err error) error {
+	if dialect.driver == sqlDriverPostgres && strings.Contains(err.Error(), "SSL is not enabled on the server") {
+		return fmt.Errorf("%w (to connect without TLS, add ?sslmode=disable to the connection string)", err)
+	}
+	return err
+}
+
+// sqlFileHint says that a table is missing because the SQLite file is new: a
+// wrong path does not fail, it makes an empty database.
+func sqlFileHint(dsn string, err error) error {
+	if !strings.Contains(err.Error(), "no such table") {
+		return err
+	}
+	path, _, _ := strings.Cut(strings.TrimPrefix(sqlitePath(dsn), "file:"), "?")
+	info, statErr := os.Stat(path)
+	if statErr != nil || info.Size() > 0 {
+		return err
+	}
+	abs, absErr := filepath.Abs(path)
+	if absErr != nil {
+		abs = path
+	}
+	return fmt.Errorf("%w (the database %s is empty: is its path in the connection string right?)", err, abs)
 }
 
 // sqlDialect names the database driver.
@@ -194,9 +262,25 @@ func sqlOpenDSN(dsn string, wait time.Duration) (sqlDialect, string, error) {
 		}
 		return sqlDialect{driver: sqlDriverOracle}, out, nil
 	default:
-		return sqlDialect{driver: sqlDriverPostgres}, sqlAddParam(dsn, "connect_timeout",
-			strconv.Itoa(int(wait/time.Second))), nil
+		out := sqlAddParam(dsn, "connect_timeout", strconv.Itoa(int(wait/time.Second)))
+		if sqlLocalHost(dsn) {
+			// As psql does: TLS when the server has it, else a plain
+			// connection. Only on this machine, where nobody is in between.
+			out = sqlAddParam(out, "sslmode", "prefer")
+		}
+		return sqlDialect{driver: sqlDriverPostgres}, out, nil
 	}
+}
+
+// sqlLocalHost reports whether the URL dsn names this machine.
+func sqlLocalHost(dsn string) bool {
+	u, err := url.Parse(dsn)
+	if err != nil {
+		return false
+	}
+	host := u.Hostname()
+	ip := net.ParseIP(host)
+	return host == "localhost" || (ip != nil && ip.IsLoopback())
 }
 
 func sqlSetPlaceholder(dialect sqlDialect, n int) string {
@@ -223,8 +307,8 @@ func sqlPrepareConn(ctx context.Context, conn *sql.Conn, dialect sqlDialect, wai
 // sqlRunOne runs one statement: rows when it returns them, else the change
 // summary. limit 0 fetches every row.
 func sqlRunOne(
-	ctx context.Context, q sqlQuerier, dialect sqlDialect, query string, params []any, limit int, wait time.Duration,
-) ([]map[string]any, map[string]any, error) {
+	ctx context.Context, q sqlQuerier, dialect sqlDialect, query string, params any, limit int, wait time.Duration,
+) (*sqlRows, map[string]any, error) {
 	text, args, err := sqlBind(dialect, query, params)
 	if err != nil {
 		return nil, nil, err
@@ -252,7 +336,7 @@ func sqlRunOne(
 func sqlStatementCtx(
 	ctx context.Context, dialect sqlDialect, wait time.Duration,
 ) (context.Context, context.CancelFunc) {
-	if dialect.driver == sqlDriverMSSQL || dialect.driver == sqlDriverOracle {
+	if dialect.driver != sqlDriverPostgres && dialect.driver != sqlDriverMySQL {
 		stmtCtx, cancel := context.WithTimeout(ctx, wait) //nolint:gosec // the caller defers cancel
 		return stmtCtx, cancel
 	}
@@ -272,18 +356,30 @@ func sqlChangeSummary(res sql.Result) map[string]any {
 	return map[string]any{"rowsAffected": affected, "lastInsertID": insertID}
 }
 
-func sqlReadRows(rows *sql.Rows, limit int) ([]map[string]any, error) {
+// sqlRows are the rows of a statement, with the columns in the order of the
+// query.
+type sqlRows struct {
+	columns   []string
+	data      []map[string]any
+	truncated bool // the query has more rows than the limit
+}
+
+func sqlReadRows(rows *sql.Rows, limit int) (*sqlRows, error) {
 	cols, err := rows.Columns()
 	if err != nil {
 		return nil, err
 	}
-	out := make([]map[string]any, 0, 16) //nolint:mnd // initial capacity
+	out := &sqlRows{columns: cols, data: make([]map[string]any, 0, 16)} //nolint:mnd // initial capacity
 	values := make([]any, len(cols))
 	ptrs := make([]any, len(cols))
 	for i := range values {
 		ptrs[i] = &values[i]
 	}
 	for rows.Next() {
+		if limit > 0 && len(out.data) >= limit {
+			out.truncated = true
+			break
+		}
 		if err = rows.Scan(ptrs...); err != nil {
 			return nil, err
 		}
@@ -291,10 +387,7 @@ func sqlReadRows(rows *sql.Rows, limit int) ([]map[string]any, error) {
 		for i, c := range cols {
 			row[c] = sqlPlain(values[i])
 		}
-		out = append(out, row)
-		if limit > 0 && len(out) >= limit {
-			break
-		}
+		out.data = append(out.data, row)
 	}
 	return out, rows.Err()
 }
@@ -311,34 +404,38 @@ func sqlPlain(v any) any {
 }
 
 // sqlShape renders rows as the rows envelope, JSON text or CSV text. The
-// envelope has the same shape for 0, 1 or many rows.
-func sqlShape(rows []map[string]any, format string) any {
+// envelope has the same shape for 0, 1 or many rows; truncated is in it only
+// when the query has more rows than maxRows.
+func sqlShape(rows *sqlRows, format string) any {
+	if rows.truncated {
+		kdepslog.Warn("sql: the query has more rows than maxRows; the rest is left out", "rows", len(rows.data))
+	}
 	switch strings.ToLower(strings.TrimSpace(format)) {
 	case "json":
-		out, _ := json.Marshal(rows)
+		out, _ := json.Marshal(rows.data)
 		return string(out)
 	case "csv":
 		return sqlCSV(rows)
 	}
-	columns := []string{}
-	if len(rows) > 0 {
-		columns = sqlSortedKeys(rows[0])
+	out := map[string]any{"rowsAffected": len(rows.data), "data": rows.data, argColumns: rows.columns}
+	if rows.truncated {
+		out["truncated"] = true
 	}
-	return map[string]any{"rowsAffected": len(rows), "data": rows, "columns": columns}
+	return out
 }
 
-func sqlCSV(rows []map[string]any) string {
-	if len(rows) == 0 {
-		return ""
-	}
-	columns := sqlSortedKeys(rows[0])
+func sqlCSV(rows *sqlRows) string {
 	var b strings.Builder
 	w := csv.NewWriter(&b)
-	_ = w.Write(columns)
-	for _, row := range rows {
-		record := make([]string, len(columns))
-		for i, c := range columns {
-			if v, ok := row[c]; ok && v != nil {
+	_ = w.Write(rows.columns)
+	for _, row := range rows.data {
+		record := make([]string, len(rows.columns))
+		for i, c := range rows.columns {
+			switch v := row[c].(type) {
+			case nil:
+			case float64: // 1234567.5, not 1.2345675e+06
+				record[i] = strconv.FormatFloat(v, 'f', -1, 64)
+			default:
 				record[i] = fmt.Sprintf("%v", v)
 			}
 		}
@@ -346,15 +443,6 @@ func sqlCSV(rows []map[string]any) string {
 	}
 	w.Flush()
 	return b.String()
-}
-
-func sqlSortedKeys(row map[string]any) []string {
-	keys := make([]string, 0, len(row))
-	for k := range row {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
 }
 
 // sqlRunTransaction runs every statement in one transaction and returns each
@@ -397,7 +485,7 @@ func sqlRunTxnItem(
 		return nil, err
 	}
 	if rows != nil {
-		return rows, nil
+		return rows.data, nil
 	}
 	return dml, nil
 }
@@ -416,7 +504,7 @@ func sqlRunBatch(
 			return nil, runErr
 		}
 		if rows != nil {
-			out = append(out, rows)
+			out = append(out, rows.data)
 			continue
 		}
 		out = append(out, dml)
@@ -424,36 +512,41 @@ func sqlRunBatch(
 	return out, nil
 }
 
-func sqlParamBatches(v any) ([][]any, error) {
+// sqlParamBatches are the params of each run of a paramsBatch statement: a
+// list of values, or a row with a value for each named placeholder. The rows
+// of another sql step work, as text (format: json) too.
+func sqlParamBatches(v any) ([]any, error) {
+	if envelope, ok := v.(map[string]any); ok && envelope[argData] != nil {
+		v = envelope[argData] // the whole output of a sql step
+	}
 	items, err := sqlList(v)
 	if err != nil {
 		return nil, err
 	}
-	out := make([][]any, 0, len(items))
+	out := make([]any, 0, len(items))
 	for _, item := range items {
 		params, paramErr := sqlParams(item)
 		if paramErr != nil {
-			return nil, errors.New("sql: paramsBatch must be an array of parameter arrays")
+			return nil, errors.New(
+				"sql: paramsBatch must be a list of parameter lists, or of objects for named placeholders")
 		}
 		out = append(out, params)
 	}
 	return out, nil
 }
 
-// sqlParams accepts the parameter array as an array or a JSON string of one.
-func sqlParams(v any) ([]any, error) {
-	if v == nil {
-		return []any{}, nil
-	}
-	if s, ok := v.(string); ok {
-		if strings.TrimSpace(s) == "" {
-			return []any{}, nil
-		}
-		var out []any
+// sqlParams accepts the parameters as an array, as an object for named
+// placeholders, or as the JSON text of one of them.
+func sqlParams(v any) (any, error) {
+	if s, ok := v.(string); ok && strings.TrimSpace(s) != "" {
+		var out any
 		if err := json.Unmarshal([]byte(s), &out); err != nil {
 			return nil, fmt.Errorf("sql: params: %w", err)
 		}
-		return out, nil
+		v = out
+	}
+	if named, ok := v.(map[string]any); ok {
+		return named, nil
 	}
 	return sqlList(v)
 }
@@ -556,23 +649,30 @@ func sqlInt(v any) (int, bool) {
 	}
 }
 
+// sqlRowWords are the first words of the statements that return rows.
+var sqlRowWords = regexp.MustCompile(`(?i)^(SELECT|WITH|VALUES|SHOW|PRAGMA|DESCRIBE|DESC|EXPLAIN|TABLE)\b`)
+
+// WITH can start a statement that changes rows: these words say so.
+var (
+	sqlWith        = regexp.MustCompile(`(?i)^WITH\b`)
+	sqlChangeWords = regexp.MustCompile(`(?i)\b(INSERT|UPDATE|DELETE|MERGE)\b`)
+)
+
+var sqlReturningWord = regexp.MustCompile(`(?i)\bRETURNING\b`)
+
+// sqlSelectCap is limit for a statement that only reads. A change runs to its
+// end: SQLite stops it when the rows are not read.
 func sqlSelectCap(query string, limit int) int {
-	if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(query)), "SELECT") {
-		return limit
+	code := sqlCode(query)
+	if sqlWith.MatchString(code) && sqlChangeWords.MatchString(code) || !sqlRowWords.MatchString(code) {
+		return 0
 	}
-	return 0
+	return limit
 }
 
 func sqlReturnsRows(query string) bool {
-	trimmed := strings.ToUpper(strings.TrimSpace(query))
-	for _, prefix := range []string{
-		"SELECT", "WITH", "VALUES", "SHOW", "PRAGMA", "DESCRIBE", "EXPLAIN", "TABLE",
-	} {
-		if strings.HasPrefix(trimmed, prefix) {
-			return true
-		}
-	}
-	return strings.Contains(strings.ToLower(query), " returning ")
+	code := sqlCode(query)
+	return sqlRowWords.MatchString(code) || sqlReturningWord.MatchString(code)
 }
 
 // sqlQuerier is the statement surface shared by a connection and a
@@ -580,147 +680,6 @@ func sqlReturnsRows(query string) bool {
 type sqlQuerier interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
-}
-
-// sqlBind rewrites the placeholders into the driver's style in order of
-// appearance, skipping quotes, comments and :: casts, and reorders the
-// arguments to match.
-func sqlBind(dialect sqlDialect, text string, params []any) (string, []any, error) {
-	var (
-		out   strings.Builder
-		order []int
-	)
-	for i := 0; i < len(text); {
-		c := text[i]
-		switch {
-		case c == '\'' || c == '"':
-			end := sqlQuotedEnd(text, i)
-			out.WriteString(text[i:end])
-			i = end
-		case c == '-' && i+1 < len(text) && text[i+1] == '-':
-			end := sqlLineCommentEnd(text, i)
-			out.WriteString(text[i:end])
-			i = end
-		case c == '/' && i+1 < len(text) && text[i+1] == '*':
-			end := sqlBlockCommentEnd(text, i)
-			out.WriteString(text[i:end])
-			i = end
-		case c == ':' && i+1 < len(text) && text[i+1] == ':':
-			out.WriteString("::")
-			i += 2
-		case c == '$' && i+1 < len(text) && sqlIsDigit(text[i+1]):
-			n, next := sqlDigits(text, i+1)
-			order = append(order, n-1)
-			out.WriteString(sqlSetPlaceholder(dialect, len(order)))
-			i = next
-		case c == '?':
-			n, next := sqlDigits(text, i+1)
-			// A bare ? takes the next parameter; ?N names the Nth.
-			if next == i+1 {
-				order = append(order, len(order))
-			} else {
-				order = append(order, n-1)
-			}
-			out.WriteString(sqlSetPlaceholder(dialect, len(order)))
-			i = next
-		case c == '@' && i+2 < len(text) && text[i+1] == 'p' && sqlIsDigit(text[i+2]):
-			n, next := sqlDigits(text, i+2) //nolint:mnd // skip "@p"
-			order = append(order, n-1)
-			out.WriteString(sqlSetPlaceholder(dialect, len(order)))
-			i = next
-		case c == ':' && i+1 < len(text) && sqlIsDigit(text[i+1]) && (i == 0 || !sqlWordChar(text[i-1])):
-			n, next := sqlDigits(text, i+1)
-			order = append(order, n-1)
-			out.WriteString(sqlSetPlaceholder(dialect, len(order)))
-			i = next
-		default:
-			out.WriteByte(c)
-			i++
-		}
-	}
-	if len(order) == 0 {
-		return out.String(), []any{}, nil
-	}
-	args, err := sqlOrderArgs(order, params)
-	if err != nil {
-		return "", nil, err
-	}
-	return out.String(), args, nil
-}
-
-// sqlOrderArgs checks the placeholder positions fit params and reorders the
-// arguments to the order they appear in the statement.
-func sqlOrderArgs(order []int, params []any) ([]any, error) {
-	highest := order[0]
-	negative := false
-	for _, idx := range order {
-		negative = negative || idx < 0
-		if idx > highest {
-			highest = idx
-		}
-	}
-	if negative || highest >= len(params) {
-		return nil, fmt.Errorf("sql: the query uses %d placeholder(s) but %d param(s) were given",
-			highest+1, len(params))
-	}
-	args := make([]any, len(order))
-	for k, idx := range order {
-		args[k] = params[idx]
-	}
-	return args, nil
-}
-
-// sqlLineCommentEnd returns the index just past a -- comment (the newline is
-// left for the copy loop).
-func sqlLineCommentEnd(text string, i int) int {
-	if end := strings.IndexByte(text[i:], '\n'); end >= 0 {
-		return i + end
-	}
-	return len(text)
-}
-
-// sqlBlockCommentEnd returns the index just past a /* */ comment.
-func sqlBlockCommentEnd(text string, i int) int {
-	if end := strings.Index(text[i+2:], "*/"); end >= 0 {
-		return i + 2 + end + len("*/")
-	}
-	return len(text)
-}
-
-// sqlQuotedEnd returns the index just past the quoted literal starting at i.
-func sqlQuotedEnd(text string, i int) int {
-	quote := text[i]
-	for j := i + 1; j < len(text); j++ {
-		if text[j] != quote {
-			continue
-		}
-		if j+1 < len(text) && text[j+1] == quote {
-			j++
-			continue
-		}
-		return j + 1
-	}
-	return len(text)
-}
-
-func sqlDigits(text string, start int) (int, int) {
-	end := start
-	for end < len(text) && sqlIsDigit(text[end]) {
-		end++
-	}
-	if end == start {
-		return 0, start
-	}
-	n, _ := strconv.Atoi(text[start:end])
-	return n, end
-}
-
-func sqlIsDigit(c byte) bool {
-	return c >= '0' && c <= '9'
-}
-
-func sqlWordChar(c byte) bool {
-	return c == '_' || sqlIsDigit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
 }
 
 // sqlAddParam appends a query parameter to a DSN when the DSN does not set it.

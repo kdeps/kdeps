@@ -115,25 +115,15 @@ func sqlReadRun(ctx context.Context, args map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	wait := sqlWait(args[argTimeout])
-	dialect, openDSN, err := sqlOpenDSN(dsn, wait)
+	wait, err := sqlTimeout(args[argTimeout])
 	if err != nil {
 		return nil, err
 	}
-	db, err := sql.Open(dialect.driver, openDSN)
+	conn, dialect, done, err := sqlConnect(ctx, dsn, wait)
 	if err != nil {
-		return sqlConnectError(err), nil
+		return nil, fmt.Errorf("sql_read: cannot connect to '%s': %w", name, err)
 	}
-	defer func() { _ = db.Close() }()
-	db.SetMaxOpenConns(1)
-	conn, err := db.Conn(ctx)
-	if err != nil {
-		return sqlConnectError(err), nil
-	}
-	defer func() { _ = conn.Close() }()
-	if err = sqlPrepareConn(ctx, conn, dialect, wait); err != nil {
-		return sqlConnectError(err), nil
-	}
+	defer done()
 	tx, err := sqlReadOnlyTx(ctx, conn, dialect)
 	if err != nil {
 		return nil, fmt.Errorf("sql_read: %w", err)
@@ -141,10 +131,10 @@ func sqlReadRun(ctx context.Context, args map[string]any) (any, error) {
 	defer func() { _ = tx.Rollback() }() // a read never commits
 	rows, _, err := sqlRunOne(ctx, tx, dialect, query, params, sqlLimit(args[argMaxRows]), wait)
 	if err != nil {
-		return nil, fmt.Errorf("sql_read: query execution failed: %w", err)
+		return nil, fmt.Errorf("sql_read: query execution failed: %w", sqlFileHint(dsn, err))
 	}
 	if rows == nil {
-		rows = []map[string]any{}
+		rows = &sqlRows{data: []map[string]any{}, columns: []string{}}
 	}
 	return sqlShape(rows, stringArg(args, argFormat)), nil
 }

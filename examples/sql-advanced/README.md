@@ -52,9 +52,7 @@ Response:
   "data": {
     "analytics": "date,total_users,unique_emails,avg_age\n...",
     "batch_results": [
-      [{"rows_affected": 1}],
-      [{"rows_affected": 1}],
-      [{"rows_affected": 1}]
+      [{"rowsAffected": 1, "lastInsertID": 0}, {"rowsAffected": 1, "lastInsertID": 0}, {"rowsAffected": 1, "lastInsertID": 0}]
     ],
     "timestamp": "2024-01-15T10:30:00Z"
   }

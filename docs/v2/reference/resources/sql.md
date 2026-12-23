@@ -57,23 +57,63 @@ sql_connections:
 | SQL Server | `sqlserver://user:pass@host:1433?database=db` |
 | Oracle | `oracle://user:pass@host:1521/service` |
 
+A PostgreSQL server on another host must accept TLS. If it does not, the step fails with `SSL is not enabled on the server`: add `?sslmode=disable` to the connection string. On `localhost`, kdeps connects with or without TLS.
+
+A relative SQLite path starts at the directory you run kdeps from. SQLite makes a new empty database when the file is not there, so a wrong path fails with `no such table`, and the error names the file.
+
 If a connection is not in `config.yaml`, `kdeps run` asks for it (only in interactive terminals). You can also give it with `KDEPS_SQL_CONNECTIONS_<NAME>_CONNECTION`. See Interactive setup on first run.
 
 ## Placeholders
 
 Write placeholders the way you know them - `$1`, `?`, `@p1` or `:1` - and pass the values in `params`, in order. The component rewrites them into the driver's own style, skipping text inside quotes and comments and Postgres `::` casts. `$N`, `@pN` and `:N` refer to the Nth param. Each bare `?` takes the next one.
 
+### A list of values
+
+Give a list to `IN ($1)`. kdeps writes one placeholder for each item, for every database. An empty list matches nothing:
+
+<div v-pre>
+
+```yaml
+query: "SELECT * FROM users WHERE id IN ($1) AND status = $2"
+params:
+  - "{{ get('ids') }}"       # [3, 7, 9]
+  - active
+```
+
+</div>
+
+An object as a value is written as JSON text, for a JSON column.
+
+### Named placeholders
+
+Make `params` an object to name the placeholders:
+
+<div v-pre>
+
+```yaml
+query: "SELECT * FROM users WHERE age >= :min AND city = :city"
+params:
+  min: 30
+  city: "{{ get('city') }}"
+```
+
+</div>
+
 ## Results
 
 | Statement | Result |
 |---|---|
-| `SELECT` | `{rowsAffected: n, data: [rows], columns: [sorted names]}`, also for 0 or 1 row. Read one row as `get('x').data[0]`. |
+| `SELECT`, and a change with `RETURNING` | `{rowsAffected: n, data: [rows], columns: [names]}`, also for 0 or 1 row. Read one row as `get('x').data[0]`. |
 | `SELECT` with `format: json` | The rows as a JSON string |
-| `SELECT` with `format: csv` | CSV text, header first (columns sorted) |
+| `SELECT` with `format: csv` | CSV text, header first |
 | `INSERT` / `UPDATE` / `DELETE` | `{rowsAffected, lastInsertID, success: true}` |
-| `transaction: true` | A list: each statement's rows, or its `{rowsAffected, lastInsertID}` |
+| `queries`, or `transaction: true` | A list: each statement's rows, or its `{rowsAffected, lastInsertID}` |
 
-Dates come back as ISO 8601 strings and decimals as strings. If kdeps cannot open a connection, it returns `{error: "failed to get database connection: ..."}`. If a statement fails, the call fails with `sql: query execution failed: ...` and kdeps rolls back.
+Columns are in the order of the query. Dates come back as ISO 8601 strings and decimals as strings.
+
+A `SELECT` returns at most `maxRows` rows (1000 when you do not set it). When the query has more, the result also has `truncated: true` and the log has a warning.
+
+If kdeps cannot connect, the step fails with `sql: cannot connect to 'main': ...`. If a statement fails, the step fails with `sql: query execution failed: ...` and kdeps rolls back. [`onError:`](/workflow/error-handling) can retry or give another value.
 
 ## Transactions and batches
 
@@ -87,7 +127,7 @@ component:
   name: sql
   with:
     connectionName: main
-    transaction: true                  # all statements commit together, or none do
+    transaction: true                  # all statements commit together, or none do (queries: always do)
     queries:
       - query: "UPDATE accounts SET balance = balance - $1 WHERE id = $2"
         params: ["{{ get('amount') }}", "{{ get('from') }}"]
@@ -99,15 +139,27 @@ component:
 
 </div>
 
+Statements in `queries` always run in one transaction. The rows of another `sql` step can be a `paramsBatch` too. Name the placeholders after the columns:
+
+<div v-pre>
+
+```yaml
+queries:
+  - query: "INSERT INTO products (id, name) VALUES (:id, :name)"
+    paramsBatch: "{{ get('fetchSource') }}"   # the output of a sql step
+```
+
+</div>
+
 ## Inputs
 
 | Input | Default | Description |
 |---|---|---|
 | `connectionName` | - | Name under `sql_connections` (required) |
 | `query` | | The statement |
-| `params` | `[]` | Placeholder values, in order |
-| `transaction` | `false` | Run `queries` in one transaction |
-| `queries` | `[]` | `[{query, params}]` or `[{query, paramsBatch}]` |
+| `params` | `[]` | Placeholder values, in order, or an object for named placeholders |
+| `transaction` | `false` | Run the one `query` in a transaction |
+| `queries` | `[]` | Statements of one transaction: `[{query, params}]` or `[{query, paramsBatch}]`. Not with `query` |
 | `format` | `''` | `''`/`table` (rows), `json`, `csv` |
 | `timeout` | `KDEPS_SQL_TIMEOUT`, else `30s` | Statement timeout |
 | `maxRows` | `KDEPS_SQL_MAX_ROWS`, else `1000` | Rows a `SELECT` returns at most |

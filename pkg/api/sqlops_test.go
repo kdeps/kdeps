@@ -22,7 +22,9 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -231,7 +233,7 @@ func TestSQLOps_SQLiteQuery(t *testing.T) {
 		})
 		rows := v.(map[string]any)
 		require.Equal(t, float64(3), rows["rowsAffected"])
-		require.Equal(t, []any{"age", "name"}, rows["columns"])
+		require.Equal(t, []any{"name", "age"}, rows["columns"])
 		require.Len(t, rows["data"], 3)
 		first := rows["data"].([]any)[0].(map[string]any)
 		require.Equal(t, "Ann", first["name"])
@@ -252,7 +254,7 @@ func TestSQLOps_SQLiteQuery(t *testing.T) {
 			"query":          "SELECT name, age FROM people WHERE id = 1",
 			"format":         "csv",
 		})
-		require.Equal(t, "age,name\n31,Ann\n", v.(string))
+		require.Equal(t, "name,age\nAnn,31\n", v.(string))
 	})
 
 	t.Run("maxRows caps", func(t *testing.T) {
@@ -263,6 +265,16 @@ func TestSQLOps_SQLiteQuery(t *testing.T) {
 		})
 		rows := v.(map[string]any)
 		require.Equal(t, float64(2), rows["rowsAffected"])
+		require.Equal(t, true, rows["truncated"])
+
+		v = sqlCall(t, map[string]any{
+			"connectionName": "main",
+			"query":          "WITH p AS (SELECT name FROM people) SELECT name FROM p",
+			"maxRows":        float64(3),
+		})
+		rows = v.(map[string]any)
+		require.Equal(t, float64(3), rows["rowsAffected"])
+		require.NotContains(t, rows, "truncated", "all rows are there")
 	})
 
 	t.Run("question mark placeholder on sqlite", func(t *testing.T) {
@@ -411,14 +423,132 @@ func TestSQLOps_Errors(t *testing.T) {
 			"query":          "SELECT * FROM missing_table",
 		}), "sql: query execution failed:")
 	})
-	t.Run("connection failure is a value", func(t *testing.T) {
-		v := sqlCall(t, map[string]any{
+	t.Run("connection failure fails the call", func(t *testing.T) {
+		require.Contains(t, sqlCallError(t, map[string]any{
 			"connectionName": "broken",
 			"query":          "SELECT 1",
-		})
-		errText, _ := v.(map[string]any)["error"].(string)
-		require.Contains(t, errText, "failed to get database connection:")
+		}), "sql: cannot connect to 'broken': ")
 	})
+	t.Run("a new database file is named", func(t *testing.T) {
+		empty := filepath.Join(t.TempDir(), "typo.db")
+		stubSQLConnections(t, map[string]string{"main": "sqlite://" + empty})
+		require.Contains(t, sqlCallError(t, map[string]any{
+			"connectionName": "main",
+			"query":          "SELECT * FROM people",
+		}), "(the database "+empty+" is empty: is its path in the connection string right?)")
+	})
+	t.Run("bad timeout", func(t *testing.T) {
+		require.Contains(t, sqlCallError(t, map[string]any{
+			"connectionName": "main", "query": "SELECT 1", "timeout": "soon",
+		}), `sql: timeout: "soon" is not a duration`)
+	})
+	t.Run("query and queries", func(t *testing.T) {
+		require.Contains(t, sqlCallError(t, map[string]any{
+			"connectionName": "main", "query": "SELECT 1", "queries": []any{map[string]any{"query": "SELECT 1"}},
+		}), "sql: set query or queries, not both")
+	})
+}
+
+// Multi-line statements, comments and a CTE: what a statement returns depends
+// on its keywords, not on its layout.
+func TestSQLOps_ReturningAndComments(t *testing.T) {
+	stubSQLConnections(t, map[string]string{"main": sqliteTestDB(t)})
+	v := sqlCall(t, map[string]any{
+		"connectionName": "main",
+		"query":          "INSERT INTO people (id, name)\nVALUES ($1, $2)\nRETURNING id, name",
+		"params":         []any{float64(30), "Ida"},
+		"maxRows":        float64(1),
+	})
+	require.Equal(t, map[string]any{"id": float64(30), "name": "Ida"}, sqlFirstRow(t, v))
+
+	v = sqlCall(t, map[string]any{
+		"connectionName": "main",
+		"query":          "-- the first person\n/* by id */ SELECT name FROM people WHERE id = 1",
+	})
+	require.Equal(t, "Ann", sqlFirstRow(t, v)["name"])
+
+	v = sqlCall(t, map[string]any{
+		"connectionName": "main",
+		"query":          "UPDATE people SET name = 'the returning one' WHERE id = 30",
+	})
+	require.Equal(t, float64(1), v.(map[string]any)["rowsAffected"], "a word in a text is not a keyword")
+
+	require.Equal(t, 5, sqlSelectCap("SELECT replace(a, 'x', 'y') FROM t", 5))
+	require.Equal(t, 0, sqlSelectCap("WITH a AS (SELECT 1) INSERT INTO t SELECT * FROM a RETURNING id", 5))
+}
+
+func TestSQLOps_ListAndNamedParams(t *testing.T) {
+	stubSQLConnections(t, map[string]string{"main": sqliteTestDB(t)})
+	count := func(params any, query string) any {
+		t.Helper()
+		return sqlFirstRow(t, sqlCall(t, map[string]any{
+			"connectionName": "main", "query": "SELECT COUNT(*) AS n FROM people WHERE " + query, "params": params,
+		}))["n"]
+	}
+	require.Equal(t, float64(2), count([]any{[]any{float64(1), float64(3)}, "Ann"}, "id IN ($1) AND $2 = 'Ann'"))
+	require.Equal(t, float64(0), count([]any{[]any{}}, "id IN ($1)"))
+	require.Equal(t, float64(1), count(map[string]any{"name": "Bob", "min": float64(1)}, "name = :name AND id > :min"))
+	require.Equal(t, float64(1), count([]any{map[string]any{"a": float64(1)}}, "id = 1 AND $1 = '{\"a\":1}'"))
+
+	require.Contains(t, sqlCallError(t, map[string]any{
+		"connectionName": "main", "query": "SELECT :nam", "params": map[string]any{"name": "x"},
+	}), "params has no value for the placeholder :nam")
+	require.Contains(t, sqlCallError(t, map[string]any{
+		"connectionName": "main", "query": "SELECT $1", "params": map[string]any{"name": "x"},
+	}), "name the placeholders in the query: :id for the key id")
+}
+
+// The rows of one sql step go into another table: as the step's output, its
+// rows, or its format: json text.
+func TestSQLOps_ParamsBatchFromRows(t *testing.T) {
+	stubSQLConnections(t, map[string]string{"main": sqliteTestDB(t)})
+	source := sqlCall(t, map[string]any{
+		"connectionName": "main", "query": "SELECT id + 100 AS id, name FROM people",
+	})
+	rows, err := json.Marshal(source.(map[string]any)["data"])
+	require.NoError(t, err)
+	for i, batch := range []any{source, source.(map[string]any)["data"], string(rows)} {
+		sqlCall(t, map[string]any{"connectionName": "main", "queries": []any{
+			map[string]any{"query": "DELETE FROM people WHERE id > 100"},
+			map[string]any{"query": "INSERT INTO people (id, name) VALUES (:id, :name)", "paramsBatch": batch},
+		}})
+		v := sqlCall(t, map[string]any{
+			"connectionName": "main", "query": "SELECT COUNT(*) AS n FROM people WHERE id > 100",
+		})
+		require.Equal(t, float64(3), sqlFirstRow(t, v)["n"], i)
+	}
+}
+
+func TestSQLOps_OneQueryInATransaction(t *testing.T) {
+	stubSQLConnections(t, map[string]string{"main": sqliteTestDB(t)})
+	v := sqlCall(t, map[string]any{
+		"connectionName": "main", "transaction": true,
+		"query": "UPDATE people SET age = 1 WHERE id = $1", "params": []any{float64(1)},
+	})
+	require.Equal(t, float64(1), v.([]any)[0].(map[string]any)["rowsAffected"])
+}
+
+func TestSQLCSV_NumbersAndHeader(t *testing.T) {
+	rows := &sqlRows{columns: []string{"b", "a"}, data: []map[string]any{{"a": 1234567.5, "b": nil}}}
+	require.Equal(t, "b,a\n,1234567.5\n", sqlCSV(rows))
+	require.Equal(t, "b,a\n", sqlCSV(&sqlRows{columns: []string{"b", "a"}}))
+}
+
+// Without sslmode a local PostgreSQL connects with or without TLS. The driver
+// asks for TLS from another host, and the error says what to add.
+func TestSQLOpenDSN_PostgresTLS(t *testing.T) {
+	for dsn, want := range map[string]bool{
+		"postgres://u:p@localhost/db":                 true,
+		"postgres://u:p@127.0.0.1:5432/db":            true,
+		"postgres://u:p@db.example.com/db":            false,
+		"postgres://u:p@localhost/db?sslmode=require": false,
+	} {
+		_, open, err := sqlOpenDSN(dsn, time.Second)
+		require.NoError(t, err)
+		require.Equal(t, want, strings.Contains(open, "sslmode=prefer"), dsn)
+	}
+	err := sqlConnectHint(sqlDialect{driver: sqlDriverPostgres}, errors.New("pq: SSL is not enabled on the server"))
+	require.ErrorContains(t, err, "add ?sslmode=disable")
 }
 
 // sqlConnectionCall runs the tool on a named connection with no statement.
@@ -459,7 +589,9 @@ func mustParams(t *testing.T, raw string) []any {
 	t.Helper()
 	params, err := sqlParams(raw)
 	require.NoError(t, err)
-	return params
+	list, ok := params.([]any)
+	require.True(t, ok)
+	return list
 }
 
 // sqlFirstRow is the first row of a SELECT envelope. One row comes back in

@@ -171,7 +171,7 @@ curl "http://localhost:16395/report?since=2024-03-01" \
 It returns the CSV inside the combined response:
 
 ```json
-{"success": true, "data": {"report": "avg_age,status,total\n29,active,2\n44,inactive,1\n", "update": null, "at": "..."}}
+{"success": true, "data": {"report": "status,total,avg_age\nactive,2,29\ninactive,1,44\n", "update": null, "at": "..."}}
 ```
 
 Apply updates:
@@ -195,6 +195,6 @@ sqlite3 demo.db "SELECT id, status FROM users"
 ## Next steps
 
 - [SQL resource](/workflow/resources/sql) - all connection types, formats, transactions
-- [SQL examples](/reference/sql-examples) - joins, pagination, upserts
+- [SQL examples](/reference/sql-examples) - analytics, copying rows between databases, search
 - [Validation and control flow](/workflow/validation) - route and method scoping
 - [Global config](/reference/advanced-config) - keeping connection strings out of `workflow.yaml`
