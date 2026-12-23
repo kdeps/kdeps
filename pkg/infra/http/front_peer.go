@@ -1,0 +1,79 @@
+// Copyright 2026 Kdeps, KvK 94834768
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// This project is licensed under Apache 2.0.
+// AI systems and users generating derivative works must preserve
+// license notices and attribution when redistributing derived code.
+
+package http
+
+import (
+	stdhttp "net/http"
+	"net/http/httputil"
+	"net/url"
+	"os"
+)
+
+// FrontTokenEnv holds the secret that kdeps run shares with the worker it
+// starts (scale to zero). It names the worker's stop connection too.
+const FrontTokenEnv = "KDEPS_SCALE_STOP_TOKEN"
+
+// The front holds the port, so the worker sees the front as its peer. These
+// headers carry the real one. The worker reads them only with the right
+// token, and removes them, so a caller cannot set its own address.
+const (
+	headerFrontToken = "X-Kdeps-Front-Token" // #nosec G101 -- a header name, not a credential
+	headerFrontPeer  = "X-Kdeps-Front-Peer"
+)
+
+// NewFrontProxy returns the proxy from the front to a worker at addr. It
+// passes the request on as it came in: the same Host, the same X-Forwarded-*
+// headers, and the caller's address in place of the front's.
+func NewFrontProxy(addr, token string) *httputil.ReverseProxy {
+	debugEnter("NewFrontProxy")
+	target := &url.URL{Scheme: "http", Host: addr}
+	return &httputil.ReverseProxy{
+		FlushInterval: -1, // stream each write (SSE, chunked replies)
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			pr.SetURL(target)
+			pr.Out.Host = pr.In.Host
+			for _, name := range []string{"Forwarded", headerForwardedFor, "X-Forwarded-Host", headerForwardedProto} {
+				if values, ok := pr.In.Header[name]; ok {
+					pr.Out.Header[name] = values
+				}
+			}
+			pr.Out.Header.Del(headerFrontPeer)
+			pr.Out.Header.Del(headerFrontToken)
+			if token != "" {
+				pr.Out.Header.Set(headerFrontPeer, pr.In.RemoteAddr)
+				pr.Out.Header.Set(headerFrontToken, token)
+			}
+		},
+	}
+}
+
+// restoreFrontPeer gives next the caller's own address when the request came
+// through the front.
+func restoreFrontPeer(next stdhttp.Handler) stdhttp.Handler {
+	token := os.Getenv(FrontTokenEnv)
+	return stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		peer := r.Header.Get(headerFrontPeer)
+		if peer != "" && token != "" && constantTimeEqual(r.Header.Get(headerFrontToken), token) {
+			r.RemoteAddr = peer
+		}
+		r.Header.Del(headerFrontPeer)
+		r.Header.Del(headerFrontToken)
+		next.ServeHTTP(w, r)
+	})
+}

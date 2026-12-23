@@ -20,6 +20,7 @@ package http
 
 import (
 	stdhttp "net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -37,7 +38,7 @@ func requestOrigin(r *stdhttp.Request) string {
 }
 
 func forwardedForHeader(r *stdhttp.Request) string {
-	return r.Header.Get(headerForwardedFor)
+	return strings.Join(r.Header.Values(headerForwardedFor), ",")
 }
 
 func realIPHeader(r *stdhttp.Request) string {
@@ -72,8 +73,8 @@ func writeOKJSON(w stdhttp.ResponseWriter, payload any) {
 	writeJSONResponse(w, stdhttp.StatusOK, payload)
 }
 
-func setRateLimitRetryAfter(w stdhttp.ResponseWriter) {
-	setRateLimitRetryAfterHeader(w, rateLimitRetryAfterSeconds)
+func setRetryAfter(w stdhttp.ResponseWriter, seconds int) {
+	setResponseHeader(w, headerRetryAfter, strconv.Itoa(seconds))
 }
 
 func joinCORSList(items []string, defaultValue string) string {

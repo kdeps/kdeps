@@ -110,7 +110,7 @@ func workflowTLSCertificates(workflow *domain.Workflow) (string, string) {
 func newDefaultHTTPServer(addr string, handler stdhttp.Handler) *stdhttp.Server {
 	return &stdhttp.Server{
 		Addr:         addr,
-		Handler:      handler,
+		Handler:      restoreFrontPeer(handler),
 		ReadTimeout:  DefaultHTTPReadTimeout,
 		WriteTimeout: DefaultHTTPWriteTimeout,
 		IdleTimeout:  DefaultHTTPIdleTimeout,

@@ -6,8 +6,8 @@ Each request goes through a chain of gates before it gets to the workflow DAG. E
 direction: down
 
 A: incoming request {shape: oval}
-B: "auth check\n401 if Bearer / X-Api-Key wrong or missing"
-C: "rate limit\n429 if over requestsPerMinute + burst"
+B: "rate limit\n429 if over requestsPerMinute + burst"
+C: "auth check\n401 if Bearer / X-Api-Key wrong or missing"
 D: "body size check\n413 if body exceeds maxBodyBytes"
 E: "concurrency cap\n503 if over maxConcurrent in-flight requests"
 F: workflow DAG {shape: oval}
@@ -72,7 +72,9 @@ deploy:
       - "192.168.0.0/16"
 ```
 
-Without `trustedProxies`, kdeps uses `RemoteAddr` only. When you configure `apiServer` and `webServer`, kdeps merges the entries from both blocks for rate limiting and request IP context.
+Each proxy adds the address it saw to the end of `X-Forwarded-For`. The client IP is the last entry that is not in `trustedProxies`, so list every proxy of yours. An entry before that one is text the client sent.
+
+Without `trustedProxies`, kdeps uses the address of the TCP peer only. When you configure `apiServer` and `webServer`, kdeps merges the entries from both blocks for rate limiting and request IP context.
 
 ## Security headers
 
@@ -92,7 +94,7 @@ When you configure only `webServer` (no `apiServer`), kdeps does not enforce bea
 
 ## Rate limiting
 
-Limit requests per client IP using a token-bucket algorithm. `requestsPerMinute` is the sustained rate. `burst` is the number of requests that a client can send above that rate in one burst. Clients that exceed the limit receive a `429` response with a `Retry-After: 60` header.
+Limit requests per client IP using a token-bucket algorithm. `requestsPerMinute` is the sustained rate. `burst` is the number of requests that a client can send above that rate in one burst. Clients that exceed the limit receive a `429` response. Its `Retry-After` header has the seconds until the next request passes. Requests with a wrong token count too, so nobody can try tokens without a limit.
 
 The limit is on by default: a server with no `rateLimit` block allows 600 requests a minute per IP, with a burst of 120. Set `requestsPerMinute: 0` to turn it off, for example behind a gateway that already limits requests.
 
@@ -124,7 +126,7 @@ deploy:
 
 ## Body size limit
 
-Set the maximum size of request bodies. Requests that exceed `maxBodyBytes` receive a `413` response. This limit does not apply to `multipart/form-data` uploads.
+Set the maximum size of request bodies. Requests that exceed `maxBodyBytes` receive a `413` response, and the workflow does not run. This limit does not apply to `multipart/form-data` uploads.
 
 ```yaml
 # workflow.yaml
@@ -182,7 +184,7 @@ Full guide: [TLS and HTTPS (Custom Domains)](/deploy/tls-https).
 
 ## Concurrent request limit
 
-Set the maximum number of requests that run at the same time. At the limit, new requests receive `503 Service Unavailable` immediately. They do not wait in a queue. Omit or set to `0` to disable.
+Set the maximum number of requests that run at the same time. At the limit, new requests receive `503 Service Unavailable` immediately, with `Retry-After: 1`. They do not wait in a queue. Omit or set to `0` to disable.
 
 ```yaml
 # workflow.yaml
