@@ -39,39 +39,46 @@ for f in "$PROJECT_ROOT/examples/tools/resources/"*.yaml; do
 done
 [ $RESOURCE_COUNT -gt 0 ] && test_passed "Tools - Resource files exist ($RESOURCE_COUNT found)"
 
+# The mock LLM stands in for the model, so the tool call is the same each time.
+TOOLS_DIR=$(mktemp -d)
+cp -r "$PROJECT_ROOT/examples/tools/." "$TOOLS_DIR/"
+sed -i.bak 's/name: llama3.2:1b/name: fake/' "$TOOLS_DIR/resources/llm-with-tools.yaml"
+rm -f "$TOOLS_DIR/resources/"*.bak
 SERVER_LOG=$(mktemp)
-# 90s, not 30s: wait_for_kdeps_port below can burn up to 20s reaching ready,
-# and the request itself is a full tool-calling round trip (pick tool, run
-# it, answer = several model completions) that is slow on a loaded runner.
-timeout 90 "$KDEPS_BIN" run "$WORKFLOW_PATH" > "$SERVER_LOG" 2>&1 &
+timeout 120 "$KDEPS_BIN" run "$TOOLS_DIR" > "$SERVER_LOG" 2>&1 &
 SERVER_PID=$!
-if ! wait_for_kdeps_port "$PORT" 20; then SERVER_READY=false; else SERVER_READY=true; fi
 
-if [ "$SERVER_READY" = false ]; then
+tools_stop() {
+    kill "$SERVER_PID" 2>/dev/null || true
+    wait "$SERVER_PID" 2>/dev/null || true
+    rm -rf "$SERVER_LOG" "$TOOLS_DIR"
+}
+
+if ! wait_for_kdeps_port "$PORT" 20; then
     fail_server_startup "Tools - Server startup (server did not start)" "$SERVER_LOG"
-    kill $SERVER_PID 2>/dev/null || true; wait $SERVER_PID 2>/dev/null || true; rm -f "$SERVER_LOG"
+    tools_stop
     return 0
 fi
 test_passed "Tools - Server startup"
 
-if command -v curl &> /dev/null; then
-    RESP=$(curl -s --max-time 60 -w "\n%{http_code}" -X POST -H "Content-Type: application/json" \
-        -d '{"query":"what tools are available?"}' \
-        "http://127.0.0.1:$PORT/api/v1/tools" 2>/dev/null || echo -e "\n000")
-    STATUS=$(echo "$RESP" | tail -n 1)
-    if [ "$STATUS" = "200" ] || [ "$STATUS" = "500" ]; then
-        test_passed "Tools - POST /api/v1/tools (responded)"
-    elif [ "$STATUS" = "000" ]; then
-        # No response before the 60s deadline: the tool-calling model (several
-        # completions in one request) wedged or crashed on the runner. A
-        # no-response from this LLM-backed endpoint is a CI-environment flake,
-        # not a product bug - skip, do not fail.
-        tail -n 20 "$SERVER_LOG" 2>/dev/null
-        test_skipped "Tools - POST /api/v1/tools (no response within 60s - runner LLM flake)"
+# tools_ask NAME PROMPT WANT asks the example and expects 200 with WANT in the answer.
+tools_ask() {
+    local resp
+    resp=$(curl -s --max-time 60 -w '\n%{http_code}' -X POST -H "Content-Type: application/json" \
+        -d "$(printf '{"q": "%s"}' "$2")" "http://127.0.0.1:$PORT/api/v1/tools" 2>/dev/null || true)
+    if [ "${resp##*$'\n'}" = 200 ] && [[ "$resp" == *"$3"* ]]; then
+        test_passed "Tools - $1"
     else
-        test_failed "Tools - POST /api/v1/tools (status $STATUS)"
+        test_failed "Tools - $1" "$resp"
+        tail -n 20 "$SERVER_LOG" 2>/dev/null || true
     fi
-fi
+}
 
-kill $SERVER_PID 2>/dev/null || true; wait $SERVER_PID 2>/dev/null || true; rm -f "$SERVER_LOG"
+tools_ask "the answer of the model is in the response" 'hello' '"tools_available":true'
+tools_ask "calculate runs calcTool" \
+    'CALLJSON calculate {\"expression\": \"sqrt(144)\"}' 'result\":12'
+tools_ask "search_database runs dbSearchTool" \
+    'CALLJSON search_database {\"query\": \"widgets\", \"category\": \"blue\"}' 'widgets'
+
+tools_stop
 echo ""

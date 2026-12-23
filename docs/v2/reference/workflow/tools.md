@@ -48,14 +48,15 @@ chat:
 ```yaml
 # resources/example.yaml
 tools:
-  - name: tool_name           # must be unique within this chat resource
-    description: What it does # the LLM reads this to decide when to call it
-    script: resourceId        # actionId of the resource that executes the tool
-    parameters:               # inputs the LLM must supply
-      param_name:
-        type: string          # string, number, integer, boolean, object, array
-        description: What this parameter is for
-        required: true
+  list:
+    - name: tool_name           # must be unique within this chat resource
+      description: What it does # the LLM reads this to decide when to call it
+      script: resourceId        # actionId of the resource that executes the tool
+      parameters:               # inputs the LLM must supply
+        param_name:
+          type: string          # string, number, integer, boolean, object, array
+          description: What this parameter is for
+          required: true
 ```
 
 ## Tool types
@@ -108,21 +109,22 @@ Use `mcp:` instead of `script:` to call a tool on an external MCP server. The `m
 ```yaml
 # resources/example.yaml
 tools:
-  - name: tool_name
-    description: What it does
-    mcp:
-      server: npx
-      args: ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
-      env:
-        HOME: /tmp
-      # or a remote server instead of server/args/env:
-      # url: https://mcp.example.com/mcp
-      # headers: {Authorization: "Bearer {{ secret('mcp_token') }}"}
-    parameters:
-      path:
-        type: string
-        description: File path
-        required: true
+  list:
+    - name: tool_name
+      description: What it does
+      mcp:
+        server: npx
+        args: ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
+        env:
+          HOME: /tmp
+        # or a remote server instead of server/args/env:
+        # url: https://mcp.example.com/mcp
+        # headers: {Authorization: "Bearer {{ secret('mcp_token') }}"}
+      parameters:
+        path:
+          type: string
+          description: File path
+          required: true
 ```
 
 | Field | Type | Description |
@@ -173,19 +175,20 @@ Use `a2a:` to call a skill on an external A2A agent (protocol 0.3.0). The `a2a_c
 ```yaml
 # resources/example.yaml
 tools:
-  - name: triage
-    description: Give a support ticket a priority
-    a2a:
-      server: kdeps
-      args: ["run", "triage/workflow.yaml", "--a2a"]
-      # or a remote agent instead of server/args/env:
-      # url: https://agent.example/a2a
-      # headers: {Authorization: "Bearer {{ secret('a2a_token') }}"}
-    parameters:
-      ticket:
-        type: string
-        description: Ticket id
-        required: true
+  list:
+    - name: triage
+      description: Give a support ticket a priority
+      a2a:
+        server: kdeps
+        args: ["run", "triage/workflow.yaml", "--a2a"]
+        # or a remote agent instead of server/args/env:
+        # url: https://agent.example/a2a
+        # headers: {Authorization: "Bearer {{ secret('a2a_token') }}"}
+      parameters:
+        ticket:
+          type: string
+          description: Ticket id
+          required: true
 ```
 
 </div>
