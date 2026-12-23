@@ -35,8 +35,12 @@ func (e *Engine) finalizeWorkflowOutput(
 	output, ok := ctx.GetOutput(targetActionID)
 	if !ok || output == nil {
 		noOutputErr := e.noOutputError(workflow, ctx, targetActionID)
-		e.emitWorkflow(ctx, events.WorkflowFailed(workflow.Metadata.Name, noOutputErr))
-		return nil, noOutputErr
+		if noOutputErr != nil {
+			e.emitWorkflow(ctx, events.WorkflowFailed(workflow.Metadata.Name, noOutputErr))
+			return nil, noOutputErr
+		}
+		e.emitWorkflow(ctx, events.WorkflowCompleted(workflow.Metadata.Name))
+		return output, nil
 	}
 
 	if resultMap, okMap := output.(map[string]interface{}); okMap {
@@ -55,6 +59,7 @@ func (e *Engine) finalizeWorkflowOutput(
 
 // noOutputError says why the target step has no output. A request that the
 // step's validations leave out is the caller's to correct: a 405 or a 404.
+// It is nil for the event of a listener: the workflow can skip an event.
 func (e *Engine) noOutputError(workflow *domain.Workflow, ctx *ExecutionContext, targetActionID string) error {
 	for _, r := range workflow.Resources {
 		if r.ActionID != targetActionID || ctx.Request == nil || e.MatchesRestrictions(r, ctx.Request) {
@@ -68,6 +73,9 @@ func (e *Engine) noOutputError(workflow *domain.Workflow, ctx *ExecutionContext,
 		return domain.NewAppError(domain.ErrCodeNotFound, fmt.Sprintf(
 			"target resource '%s' does not answer %s: its validations.routes is %s",
 			targetActionID, ctx.Request.Path, strings.Join(r.Validations.Routes, ", ")))
+	}
+	if ctx.Request != nil && ctx.Request.Event {
+		return nil
 	}
 	return fmt.Errorf("target resource '%s' produced no output", targetActionID)
 }

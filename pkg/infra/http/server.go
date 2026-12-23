@@ -69,6 +69,8 @@ type RequestContext struct {
 	SessionID string // Session ID from cookie (if available)
 	// Mocks are the fixed chat replies of a kdeps test eval case, or nil.
 	Mocks map[string]interface{}
+	// Steps records the steps of a kdeps test eval case, or nil.
+	Steps *domain.StepLog
 	// Approve answers approvals for a kdeps test eval case, or nil.
 	Approve func(name, message string) (bool, error)
 	// TextStream gets chat replies while the model writes them, when the

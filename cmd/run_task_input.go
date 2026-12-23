@@ -19,9 +19,11 @@
 package cmd
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -67,7 +69,7 @@ func runPromptOrSkill(
 
 // oneTask reports whether a flag gives the workflow its one task.
 func (f *RunFlags) oneTask() bool {
-	return f.Prompt != "" || f.Skill != "" || f.Tick != ""
+	return f.Prompt != "" || f.Skill != "" || f.Tick != "" || f.Event != ""
 }
 
 // taskEngine prepares the environment and the models for a run of one task.
@@ -104,7 +106,7 @@ func runTick(
 	debugMode bool,
 ) error {
 	kdeps_debug.Log("enter: runTick")
-	if flags.Prompt != "" || flags.Skill != "" || flags.MCP || flags.A2A || flags.Interactive {
+	if flags.Prompt != "" || flags.Skill != "" || flags.otherInput() {
 		return errors.New("kdeps run: --tick runs one tick and must not be set with " +
 			"--prompt, --skill, --mcp, --a2a or --interactive")
 	}
@@ -112,13 +114,82 @@ func runTick(
 	if err != nil {
 		return fmt.Errorf("kdeps run --tick: %w", err)
 	}
+	return runOneEvent(cmd, workflow, workflowPath, flags, debugMode, flags.Tick, event)
+}
+
+// otherInput reports whether a flag has kdeps take its tasks from a client or
+// from the terminal.
+func (f *RunFlags) otherInput() bool { return f.MCP || f.A2A || f.Interactive }
+
+// runEvent is kdeps run --event: the run that a listener starts for an event,
+// with the event from the command line. It needs no account of the service and
+// does not count for the listener's idempotency.
+func runEvent(
+	cmd *cobra.Command,
+	workflow *domain.Workflow,
+	workflowPath string,
+	flags *RunFlags,
+	debugMode bool,
+) error {
+	kdeps_debug.Log("enter: runEvent")
+	if flags.Event == "" {
+		return errors.New("kdeps run: --listener names the listener of --event: set --event too")
+	}
+	if flags.Prompt != "" || flags.Skill != "" || flags.Tick != "" || flags.otherInput() {
+		return errors.New("kdeps run: --event runs one event and must not be set with " +
+			"--prompt, --skill, --tick, --mcp, --a2a or --interactive")
+	}
+	event, err := readEvent(flags.Event)
+	if err != nil {
+		return fmt.Errorf("kdeps run --event: %w", err)
+	}
+	id, event, err := listen.EventNow(listenSpecs(workflow), flags.Listener, event)
+	if err != nil {
+		return fmt.Errorf("kdeps run --event: %w", err)
+	}
+	return runOneEvent(cmd, workflow, workflowPath, flags, debugMode, id, event)
+}
+
+// readEvent reads the value of --event: a JSON object, or @ and a file that
+// holds one.
+func readEvent(value string) (listen.Event, error) {
+	data, from := []byte(value), "the value"
+	if path, isFile := strings.CutPrefix(value, "@"); isFile {
+		var err error
+		if data, err = os.ReadFile(path); err != nil {
+			return nil, err
+		}
+		from = path
+	}
+	var event listen.Event
+	if err := json.Unmarshal(data, &event); err != nil || event == nil {
+		return nil, fmt.Errorf(`%s is not a JSON object, such as '{"text": "hello"}'`, from)
+	}
+	return event, nil
+}
+
+// runOneEvent runs the workflow once, as listener id does for event, and
+// prints the output.
+func runOneEvent(
+	cmd *cobra.Command,
+	workflow *domain.Workflow,
+	workflowPath string,
+	flags *RunFlags,
+	debugMode bool,
+	id string,
+	event listen.Event,
+) error {
 	eng, err := taskEngine(cmd, workflow, flags, debugMode)
 	if err != nil {
 		return err
 	}
-	output, err := listenOptions(eng, workflow, workflowPath, debugMode).Exec(cmd.Context(), flags.Tick, event)
+	output, err := listenOptions(eng, workflow, workflowPath, debugMode).Exec(cmd.Context(), id, event)
 	if err != nil {
 		return err
+	}
+	if output == nil {
+		fmt.Fprintln(os.Stdout, "\nThe workflow skipped this event: the target step did not run.")
+		return nil
 	}
 	printSingleRunOutput(output)
 	return nil

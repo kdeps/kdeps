@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -100,6 +101,34 @@ func TickNow(specs []domain.ListenSpec, id string) (Event, error) {
 		return nil, errors.New("the workflow has no schedule listener")
 	}
 	return nil, fmt.Errorf("no schedule listener %q; the workflow has: %s", id, strings.Join(ids, ", "))
+}
+
+// EventNow returns the listener that ev is for and the event of its run. id is
+// "" when the workflow has one listener. An event for a schedule has the
+// fields of a tick too, where ev does not set them. It waits for nothing.
+func EventNow(specs []domain.ListenSpec, id string, ev Event) (string, Event, error) {
+	ids := make([]string, 0, len(specs))
+	for i, spec := range specs {
+		ids = append(ids, ID(spec, i))
+	}
+	at := slices.Index(ids, id)
+	switch {
+	case len(ids) == 0:
+		return "", nil, errors.New("the workflow has no listener (input.listen)")
+	case id == "" && len(ids) == 1:
+		at = 0
+	case id == "":
+		return "", nil, fmt.Errorf("the workflow has several listeners, name one: %s", strings.Join(ids, ", "))
+	case at < 0:
+		return "", nil, fmt.Errorf("no listener %q; the workflow has: %s", id, strings.Join(ids, ", "))
+	}
+	// A listener that is not installed gives no fields: the event is enough.
+	if full, err := resolve(specs[at]); err == nil && full.Schedule != nil {
+		tick := tickEvent(full.Schedule.Event, scheduleNow())
+		maps.Copy(tick, ev)
+		ev = tick
+	}
+	return ids[at], ev, nil
 }
 
 // tickEvent is the event of one tick: the fields of schedule.event and the

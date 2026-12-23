@@ -31,6 +31,8 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 | `--a2a` | Serve each POST route of `apiServer` as an A2A skill on stdin and stdout, for an A2A client that starts kdeps. Other output goes to stderr. It opens no port and needs no auth token. Set one of `--mcp` and `--a2a`. | `false` |
 | `--memory` | Enable the agent memory store for a workflow. Resources can use `memory_save`, `memory_search`, `memory_list`, and `memory_delete` | `false` |
 | `--tick` | Run one tick of this [schedule listener](/reference/workflow/input-sources#try-a-schedule) now, print the result, and stop. `--plan` shows the listener names. | |
+| `--event` | Run the workflow once with this event of a [listener](/reference/workflow/input-sources#try-an-event), print the result, and stop. The value is a JSON object, or `@` and the name of a file that contains one. | |
+| `--listener` | The listener that `--event` is for. You need it only when the workflow has more than one listener. | |
 | `--plan` | Show what `kdeps run` does, and start nothing. See [Plan a run](#plan-a-run). | `false` |
 
 **Examples:**
@@ -46,6 +48,8 @@ kdeps run workflow.yaml --port 8080        # Serve on port 8080
 kdeps run workflow.yaml --interactive      # prompt alongside server
 kdeps run workflow.yaml --plan             # show the plan, start nothing
 kdeps run workflow.yaml --tick daily       # run the schedule listener `daily` once, now
+kdeps run . --event '{"text": "hello"}'     # run once with this event of the listener
+kdeps run . --event @event.json            # the event is in a file
 ```
 
 When you configure `apiServer`, kdeps does not start without `KDEPS_API_AUTH_TOKEN` or `api_auth_token` in `~/.kdeps/config.yaml`. Clients must send `Authorization: Bearer <token>` on workflow routes. See [Security reference](/reference/security).
@@ -179,7 +183,7 @@ kdeps test agency.yaml                   # The evals of each agent
 
 The request path is the same one a live client gets: middleware, bearer auth, route matching, executors, and `apiResponse` formatting. If a case sends no `Authorization` or `X-API-Key` header, kdeps sends it with `KDEPS_API_AUTH_TOKEN` as a bearer token. When that variable is not set, `kdeps test` makes a random token for the run. No port is bound, so the token does not leave the process. Setup matches `kdeps run`: `.j2` rendering, schema validation and environment setup. The model starts only when an eval can reach a chat step: an eval of `/health`, or one that expects a 4xx or 5xx status, needs no model.
 
-A workflow with no `apiServer` (an interactive prompt or a listener) and no evals has no route to send a case to: `kdeps test` prints `nothing to test` and exits 0. A workflow with `apiServer` and no evals fails and names the `evals:` list to add. On an `agency.yaml`, `kdeps test` runs the evals of each agent and names the agents whose evals fail.
+To test a workflow with a listener, give the eval an [`event:`](/reference/workflow/testing#test-a-listener) in place of `request:`. A workflow with no `apiServer` and no evals has nothing to test: `kdeps test` prints `nothing to test` and exits 0. A workflow with `apiServer` and no evals fails and names the `evals:` list to add. On an `agency.yaml`, `kdeps test` runs the evals of each agent and names the agents whose evals fail.
 
 **Output:**
 

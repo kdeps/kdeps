@@ -137,6 +137,8 @@ func countJ2Files(dir string) int {
 // address and whether the port is free now.
 func planMode(workflow *domain.Workflow, flags *RunFlags) string {
 	switch {
+	case flags.Event != "":
+		return "once, with the event from --event, then it stops"
 	case flags.Tick != "":
 		return "one tick of " + flags.Tick + " now, then it stops"
 	case flags.Prompt != "" || flags.Skill != "":

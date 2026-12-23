@@ -172,6 +172,7 @@ func (e *Engine) injectComponentInputs(
 	}
 	resolved = coerceDeclaredInputs(resolved, iface)
 	instrument.StepInput(callerID, cfg.Name, resolved)
+	domain.StepLogFrom(ctx.Ctx).Called(callerID, resolved, nil)
 	for key, val := range resolved {
 		if !cfg.Literal { // a tool call's arguments last for the call only
 			_ = ctx.Set(callerID+"."+key, val)
@@ -179,6 +180,26 @@ func (e *Engine) injectComponentInputs(
 		call.componentInputs[cfg.Name+"."+key] = asStored(val)
 	}
 	return nil
+}
+
+// resolveWith returns the with: values of a component step that an eval mocks:
+// the values the component gets when it runs.
+func (e *Engine) resolveWith(cfg *domain.ComponentCallConfig, ctx *ExecutionContext) (map[string]interface{}, error) {
+	_ = e.ensureResponseEvaluator(ctx)
+	env := e.buildEvaluationEnvironment(ctx)
+	resolved := make(map[string]interface{}, len(cfg.With))
+	for _, key := range slices.Sorted(maps.Keys(cfg.With)) {
+		if cfg.Literal {
+			resolved[key] = cfg.With[key]
+			continue
+		}
+		val, err := e.resolveComponentValue(cfg.With[key], env)
+		if err != nil {
+			return nil, fmt.Errorf("component %q input %q: %w", cfg.Name, key, err)
+		}
+		resolved[key] = val
+	}
+	return resolved, nil
 }
 
 // resolveComponentValue resolves a with: value. Lists and maps keep their

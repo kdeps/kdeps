@@ -192,7 +192,16 @@ func withRequestID(ctx *ExecutionContext, args ...any) []any {
 
 // runOrMock runs the step, or gives it its eval mock: as output.
 func (e *Engine) runOrMock(resource *domain.Resource, ctx *ExecutionContext) (interface{}, error) {
+	var steps *domain.StepLog
+	if ctx != nil {
+		steps = domain.StepLogFrom(ctx.Ctx)
+	}
+	steps.Ran(resource.ActionID)
 	if output, mocked := mockedOutput(resource, ctx); mocked {
+		if steps != nil && resource.Component != nil {
+			with, err := e.resolveWith(resource.Component, ctx)
+			steps.Called(resource.ActionID, with, err)
+		}
 		return output, nil
 	}
 	return e.executeResourceWithErrorHandling(resource, ctx)

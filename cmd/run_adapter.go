@@ -61,6 +61,7 @@ func toExecutorRequestContext(httpReq *http.RequestContext) *executor.RequestCon
 		SessionID: httpReq.SessionID,
 		Client:    httpReq.Client,
 		Mocks:     httpReq.Mocks,
+		Steps:     httpReq.Steps,
 		Approve:   httpReq.Approve,
 
 		TextStream:    httpReq.TextStream,

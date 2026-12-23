@@ -19,8 +19,10 @@
 package validator
 
 import (
+	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -43,10 +45,13 @@ func ValidateTestCases(tests []domain.TestCase) error {
 				nil,
 			)
 		}
-		if tc.Request.Path == "" {
+		if err := validateEvalEvent(tc); err != nil {
+			return domain.NewError(domain.ErrCodeInvalidWorkflow, fmt.Sprintf("eval %q: %v", tc.Name, err), nil)
+		}
+		if tc.Request.Path == "" && tc.Event == nil {
 			return domain.NewError(
 				domain.ErrCodeInvalidWorkflow,
-				fmt.Sprintf("eval %q: request.path is required", tc.Name),
+				fmt.Sprintf("eval %q: request.path is required (or event, for a listener)", tc.Name),
 				nil,
 			)
 		}
@@ -156,6 +161,63 @@ func countJSONPathChecks(check domain.TestJSONPath) int {
 		count++
 	}
 	return count
+}
+
+// validateEvalEvent checks that a case with event: has nothing that belongs to
+// an HTTP request.
+func validateEvalEvent(tc domain.TestCase) error {
+	switch {
+	case tc.Event == nil && tc.Listener != "":
+		return errors.New("listener needs event")
+	case tc.Event == nil:
+		return nil
+	case !reflect.ValueOf(tc.Request).IsZero():
+		return errors.New("set request or event, not both")
+	case tc.Assert.Status != 0 || len(tc.Assert.Headers) > 0:
+		return errors.New(
+			"the run of an event has no HTTP response: use assert.body or assert.steps, not status or headers",
+		)
+	}
+	return nil
+}
+
+// ValidateEvalEvents checks that each eval with event: names a listener of
+// workflow, and that assert.steps names its steps.
+func ValidateEvalEvents(workflow *domain.Workflow) error {
+	ids, steps := listenIDs(workflow.Settings.Input), StepIDs(workflow)
+	fail := func(tc domain.TestCase, format string, args ...any) error {
+		return domain.NewError(domain.ErrCodeInvalidWorkflow,
+			fmt.Sprintf("eval %q: ", tc.Name)+fmt.Sprintf(format, args...), nil)
+	}
+	for _, tc := range workflow.Tests {
+		if tc.Event != nil {
+			switch {
+			case len(ids) == 0:
+				return fail(tc, "event needs a listener, and the workflow has no input.listen")
+			case tc.Listener == "" && len(ids) > 1:
+				return fail(tc, "set listener: the workflow has several (%s)", strings.Join(ids, ", "))
+			case tc.Listener != "" && !slices.Contains(ids, tc.Listener):
+				return fail(tc, "no listener %s%s (listeners: %s)",
+					tc.Listener, suggest.Hint(tc.Listener, ids), strings.Join(ids, ", "))
+			}
+		}
+		for _, id := range slices.Sorted(maps.Keys(tc.Assert.Steps)) {
+			if !slices.Contains(steps, id) {
+				return fail(tc, "assert.steps: %s is not a step%s (steps: %s)",
+					id, suggest.Hint(id, steps), strings.Join(steps, ", "))
+			}
+			if tc.Assert.Steps[id].With != nil && !callsComponent(workflow, id) {
+				return fail(tc, "assert.steps.%s.with: only a component: step has with: values", id)
+			}
+		}
+	}
+	return nil
+}
+
+func callsComponent(workflow *domain.Workflow, actionID string) bool {
+	return slices.ContainsFunc(workflow.Resources, func(r *domain.Resource) bool {
+		return r != nil && r.ActionID == actionID && r.Component != nil
+	})
 }
 
 // ValidateEvalMocks checks that each mock: of an eval names a step of

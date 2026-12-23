@@ -64,3 +64,50 @@ func TestEngine_MockedStepDoesNotRun(t *testing.T) {
 	assert.Equal(t, map[string]interface{}{"choice": "ask", "confidence": 0.5}, out)
 	assert.Equal(t, 1, asked, "the approval asks before the mock answers")
 }
+
+// The step log of an eval has the resolved with: values of a mocked component
+// step, and the run of an event that the target step skips has no error.
+func TestEngine_EventRunAndStepLog(t *testing.T) {
+	engine := executor.NewEngine(context.Background(), nil)
+	engine.SetRegistry(executor.NewRegistry())
+	workflow := &domain.Workflow{
+		APIVersion: "kdeps.io/v1",
+		Kind:       "Workflow",
+		Metadata:   domain.WorkflowMetadata{Name: "bot", Version: "1.0.0", TargetActionID: "reply"},
+		Resources: []*domain.Resource{{
+			ActionID:    "reply",
+			Name:        "Reply",
+			Validations: &domain.ValidationsConfig{Skip: []domain.Expression{{Raw: "{{ input('text') == nil }}"}}},
+			Component: &domain.ComponentCallConfig{Name: "send", With: map[string]interface{}{
+				"body": map[string]interface{}{"id": "{{ input('id') }}", "text": "you said {{ input('text') }}"},
+			}},
+		}},
+	}
+	run := func(body map[string]interface{}, event bool) (*domain.StepLog, interface{}, error) {
+		log := domain.NewStepLog()
+		out, err := engine.Execute(workflow, &executor.RequestContext{
+			Method: "POST", Path: "/listen/chat", Body: body, Steps: log, Event: event,
+			Mocks: map[string]interface{}{"reply": "sent"},
+		})
+		return log, out, err
+	}
+
+	log, out, err := run(map[string]interface{}{"id": 7.0, "text": "hi"}, true)
+	require.NoError(t, err)
+	assert.Equal(t, "sent", out)
+	ran, calls, err := log.Step("reply")
+	require.NoError(t, err)
+	assert.True(t, ran)
+	assert.Equal(t, []map[string]interface{}{
+		{"body": map[string]interface{}{"id": 7.0, "text": "you said hi"}},
+	}, calls)
+
+	log, out, err = run(map[string]interface{}{"id": 7.0}, true)
+	require.NoError(t, err)
+	assert.Nil(t, out)
+	ran, _, _ = log.Step("reply")
+	assert.False(t, ran)
+
+	_, _, err = run(map[string]interface{}{"id": 7.0}, false)
+	require.ErrorContains(t, err, "produced no output")
+}

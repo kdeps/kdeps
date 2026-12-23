@@ -19,6 +19,7 @@
 package validator
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"strings"
@@ -93,14 +94,9 @@ func validateListen(config *domain.InputConfig) error {
 		return listenError("input.listen cannot be used with the file source")
 	}
 	seen := map[string]bool{}
-	for i, spec := range config.Listen {
-		id := spec.ID
-		switch {
-		case id == "" && spec.Listener != "":
-			id = spec.Listener
-		case id == "":
-			id = fmt.Sprintf("listen-%d", i)
-		case !listenIDPattern.MatchString(id):
+	for i, id := range listenIDs(config) {
+		spec := config.Listen[i]
+		if spec.ID != "" && !listenIDPattern.MatchString(id) {
 			return listenError(fmt.Sprintf("input.listen[%d].id %q: use letters, digits, _, . and -", i, id))
 		}
 		if seen[id] {
@@ -112,6 +108,19 @@ func validateListen(config *domain.InputConfig) error {
 		}
 	}
 	return nil
+}
+
+// listenIDs are the ids of the listeners, in order: id:, the listener name, or
+// listen-<index>.
+func listenIDs(config *domain.InputConfig) []string {
+	if config == nil {
+		return nil
+	}
+	ids := make([]string, 0, len(config.Listen))
+	for i, spec := range config.Listen {
+		ids = append(ids, cmp.Or(spec.ID, spec.Listener, fmt.Sprintf("listen-%d", i)))
+	}
+	return ids
 }
 
 func validateListenSpec(id string, spec domain.ListenSpec) error {

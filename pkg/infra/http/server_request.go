@@ -69,6 +69,7 @@ func (s *Server) ParseRequest(
 		ID:        requestID,
 		SessionID: "",
 		Mocks:     domain.MockReplies(r.Context()),
+		Steps:     domain.StepLogFrom(r.Context()),
 		Approve:   domain.ApproverFrom(r.Context()),
 	}
 }

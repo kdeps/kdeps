@@ -615,13 +615,33 @@
       "items": {
         "type": "object",
         "required": [
-          "name",
-          "request"
+          "name"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "request"
+            ]
+          },
+          {
+            "required": [
+              "event"
+            ]
+          }
         ],
         "properties": {
           "name": {
             "type": "string",
             "minLength": 1
+          },
+          "event": {
+            "type": "object",
+            "description": "Runs the workflow once with this event of a listener, in place of request: input('key') reads its fields.",
+            "additionalProperties": true
+          },
+          "listener": {
+            "type": "string",
+            "description": "The id of the listener that event comes from. Not needed when the workflow has one."
           },
           "mock": {
             "type": "object",
@@ -676,6 +696,25 @@
                 "description": "The approval names this case asks, in order; [] means none.",
                 "items": {
                   "type": "string"
+                }
+              },
+              "steps": {
+                "type": "object",
+                "description": "Steps to look at: actionId -> what the step must have done.",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "ran": {
+                      "type": "boolean",
+                      "description": "true: the step ran, or its mock answered. false: it was skipped."
+                    },
+                    "with": {
+                      "type": "object",
+                      "description": "with: values that the component of the step must get, after the expressions. A key that is not listed is not compared.",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "status": {

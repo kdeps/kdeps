@@ -38,6 +38,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
+	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 	"github.com/kdeps/kdeps/v3/pkg/judge"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
@@ -66,7 +67,8 @@ formatting are the ones a live client gets. Cases that send no credential
 use KDEPS_API_AUTH_TOKEN as a bearer token. When it is not set, kdeps test
 makes a random token for this run only.
 
-An eval declares the request, the response it expects, and optional
+An eval declares the request (or the event of a listener), the response it
+expects, what its steps must do, and optional
 judges (graders in-process, criteria reviewed by judgeModel). repeat runs
 it several times; threshold is the pass rate it needs (default 1).
 
@@ -188,6 +190,7 @@ func runWorkflowTests(
 		len(workflow.Tests), workflow.Metadata.Name)
 
 	results := selftest.Run(cmd.Context(), handler, workflow.Tests, selftest.Options{
+		Event:         evalEventRun(setupEngineAt(logLevel, debugMode), workflow),
 		AuthToken:     authToken,
 		StopOnFailure: flags.FailFast,
 		Review:        evalReview(setupEngineAt(logLevel, debugMode)),
@@ -222,17 +225,35 @@ func evalsNeedModel(workflow *domain.Workflow) bool {
 	return false
 }
 
-// mocksEvery reports whether tc's mock: answers every chat step.
+// mocksEvery reports whether tc's mock: answers every chat step, or its
+// assert.steps says that the step does not run.
 func mocksEvery(tc domain.TestCase, chats []string) bool {
-	if len(tc.Mock) == 0 {
+	if len(tc.Mock) == 0 && len(tc.Assert.Steps) == 0 {
 		return false
 	}
 	for _, id := range chats {
+		if ran := tc.Assert.Steps[id].Ran; ran != nil && !*ran {
+			continue
+		}
 		if _, ok := tc.Mock[id]; !ok {
 			return false
 		}
 	}
 	return true
+}
+
+// evalEventRun runs the evals that have event: as the listener does.
+func evalEventRun(engine *executor.Engine, workflow *domain.Workflow) selftest.EventRun {
+	return func(ctx context.Context, listener string, event map[string]any) (any, error) {
+		id, event, err := listen.EventNow(listenSpecs(workflow), listener, event)
+		if err != nil {
+			return nil, err
+		}
+		return engine.Execute(workflow, &executor.RequestContext{
+			Ctx: ctx, Method: stdhttp.MethodPost, Path: "/listen/" + id, Body: event, Event: true,
+			Approve: domain.ApproverFrom(ctx),
+		})
+	}
 }
 
 // runAgencyTests runs the evals of each agent of an agency, in order, and
@@ -281,6 +302,9 @@ func evalReview(engine *executor.Engine) func(context.Context, domain.TestCase, 
 		input, _ := json.Marshal(map[string]any{
 			"method": tc.Request.Method, "path": tc.Request.Path, "query": tc.Request.Query, "body": tc.Request.Body,
 		})
+		if tc.Event != nil {
+			input, _ = json.Marshal(map[string]any{"event": *tc.Event})
+		}
 		chat := &domain.ChatConfig{
 			Model:            tc.JudgeModel.Name,
 			Backend:          tc.JudgeModel.Backend,
@@ -383,8 +407,12 @@ func reportTestResults(results []selftest.Result) error {
 			if res.Runs > 1 {
 				runs = fmt.Sprintf(", %d/%d runs", res.Passes, res.Runs)
 			}
-			fmt.Fprintf(os.Stdout, "  PASS  %s (%d, %s%s)\n",
-				res.Name, res.Status, res.Duration.Round(time.Millisecond), runs)
+			status := ""
+			if res.Status != 0 { // the run of an event has no HTTP status
+				status = fmt.Sprintf("%d, ", res.Status)
+			}
+			fmt.Fprintf(os.Stdout, "  PASS  %s (%s%s%s)\n",
+				res.Name, status, res.Duration.Round(time.Millisecond), runs)
 			continue
 		}
 		failed++
