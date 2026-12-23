@@ -21,7 +21,9 @@ package http
 import (
 	"mime/multipart"
 	stdhttp "net/http"
+	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -93,6 +95,16 @@ func setCorsAllowMethods(w stdhttp.ResponseWriter, methods string) {
 
 func setCorsAllowHeaders(w stdhttp.ResponseWriter, headers string) {
 	w.Header().Set(headerAccessControlAllowHeaders, headers)
+}
+
+func setCorsExposeHeaders(w stdhttp.ResponseWriter, headers []string) {
+	if len(headers) > 0 {
+		w.Header().Set("Access-Control-Expose-Headers", strings.Join(headers, ", "))
+	}
+}
+
+func setCorsMaxAge(w stdhttp.ResponseWriter, maxAge time.Duration) {
+	w.Header().Set("Access-Control-Max-Age", strconv.Itoa(int(maxAge.Seconds())))
 }
 
 func setXContentTypeOptions(w stdhttp.ResponseWriter) {

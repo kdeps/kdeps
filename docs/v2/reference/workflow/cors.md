@@ -35,26 +35,25 @@ deploy:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `allowOrigins` | array | List of allowed origin domains. Use `"*"` for all origins (default: `["*"]`). kdeps smartly echoes the requested origin when `"*"` is used to support credentials. |
+| `allowOrigins` | array | List of allowed origin domains. Use `"*"` for all origins (default: `["*"]`). |
 | `allowMethods` | array | List of HTTP methods allowed for CORS requests. Must be one of: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`, `HEAD`. Default: all common methods. |
-| `allowHeaders` | array | List of request headers allowed in CORS requests (e.g., `Content-Type`, `Authorization`). Default: common headers including `Content-Type`, `Authorization`, `Accept`, `X-Requested-With`. |
-| `exposeHeaders` | array | List of response headers exposed to clients (e.g., `X-Request-Id`). If unset, no headers are exposed beyond defaults. |
-| `allowCredentials` | boolean | Allows credentials (e.g., cookies, HTTP authentication) in CORS requests (default: `true`) |
-| `maxAge` | string | Maximum duration for caching CORS preflight responses (e.g., `"24h"`, `"12h"`). Default: `"12h"` |
+| `allowHeaders` | array | List of request headers allowed in CORS requests (e.g., `Content-Type`, `Authorization`). Default: `Content-Type`, `Authorization`, `X-Api-Key`, `Accept`, `X-Requested-With`, `X-Session-Id`, `Idempotency-Key`. A list of your own replaces the default, so include `Authorization` or `X-Api-Key` in it. |
+| `exposeHeaders` | array | List of response headers exposed to clients (e.g., `X-Request-Id`). Default: `X-Request-Id`, `Retry-After`, `Idempotent-Replayed`. |
+| `allowCredentials` | boolean | Allows credentials (e.g., cookies, HTTP authentication) in CORS requests (default: `false`). Needs origins by name: with `"*"` in `allowOrigins`, kdeps turns it off. The API token in a header is not a credential in this sense and works without it. |
+| `maxAge` | string | How long a browser may keep a preflight answer (e.g., `"24h"`, `"10m"`). Unset: the browser's own default, 5 seconds in most browsers. |
 
 ## Common scenarios
 
-### Default behavior: smart auto-configuration
+### Default behavior
 
-By default, kdeps enables CORS for all origins, with credentials. This suits local development, where the frontend (e.g. Vite on `:5173`) runs on a different port than the API (kdeps on `:16395`).
+By default, kdeps accepts all origins, without credentials (cookies). This suits local development, where the frontend (e.g. Vite on `:5173`) runs on a different port than the API (kdeps on `:16395`).
 
-To do this, kdeps checks if the incoming `Origin` matches your `allowOrigins` list. If `"*"` is present in the list, kdeps echoes the specific `Origin` back in the `Access-Control-Allow-Origin` header. It does not send a literal `*`. Then the browser can accept `Access-Control-Allow-Credentials: true`.
+kdeps compares the `Origin` of the request with your `allowOrigins` list, and answers with that origin in `Access-Control-Allow-Origin`.
 
 ```yaml
 # Default behavior (no config needed)
 cors:
   allowOrigins: ["*"]
-  allowCredentials: true
 ```
 
 ### Production: specific origins
@@ -79,7 +78,7 @@ cors:
     - X-Requested-With
   exposeHeaders:
     - X-Request-Id
-    - X-Rate-Limit
+    - Retry-After
   allowCredentials: true
   maxAge: "24h"
 ```
@@ -127,13 +126,13 @@ cors:
 
 ### Performance
 
-- **Set Appropriate MaxAge**: Set a reasonable `maxAge` (e.g., `"12h"` or `"24h"`) to balance performance and flexibility for preflight requests.
+- **Set Appropriate MaxAge**: Set `maxAge` (e.g., `"1h"`) so that the browser does not send a preflight before each request.
 - **Minimize Exposed Headers**: Expose only headers that clients need.
 
 ### Compatibility
 
-- **Disable Credentials When Possible**: Set `allowCredentials: false` if your API does not require cookies or authentication headers to simplify CORS handling.
-- **Handle Preflight Requests**: Make sure that your routes support the `OPTIONS` method for preflight requests.
+- **Disable Credentials When Possible**: Set `allowCredentials: false` if your API needs no cookies.
+- **Handle Preflight Requests**: kdeps answers `OPTIONS` itself. You do not add it to `methods` of a route.
 
 ## Troubleshooting
 
@@ -189,7 +188,7 @@ deploy:
         - X-API-Key
       exposeHeaders:
         - X-Request-Id
-        - X-Rate-Limit-Remaining
+        - Retry-After
       allowCredentials: true
       maxAge: "24h"
 ```

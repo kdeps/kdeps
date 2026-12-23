@@ -44,10 +44,13 @@ func (ctx *ExecutionContext) getCurrentTime() (interface{}, error) {
 // GetSessionID retrieves the session ID (exported for testing).
 func (ctx *ExecutionContext) GetSessionID() (interface{}, error) {
 	kdeps_debug.Log("enter: GetSessionID")
-	// First, check for session ID in request headers (X-Session-ID)
-	if ctx.Request != nil && ctx.Request.Headers != nil {
-		if sessionID, ok := ctx.Request.Headers["X-Session-ID"]; ok && sessionID != "" {
-			return sessionID, nil
+	// First, check for session ID in request headers. An HTTP request has
+	// the name as X-Session-Id, whatever the caller wrote.
+	if ctx.Request != nil {
+		for name, sessionID := range ctx.Request.Headers {
+			if sessionID != "" && strings.EqualFold(name, "X-Session-ID") {
+				return sessionID, nil
+			}
 		}
 	}
 

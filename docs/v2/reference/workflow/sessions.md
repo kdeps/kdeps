@@ -5,6 +5,8 @@ This page lists every field and option. The [overview](/workflow/sessions) shows
 
 Sessions let resources persist values across multiple HTTP requests from the same caller using `set('key', val, 'session')`. Configure the storage backend in `workflow.yaml` under the top-level `session:` block.
 
+A browser keeps its session in the `kdeps_session_id` cookie. A client that keeps no cookies sends its own id in the `X-Session-Id` header, the same one on each request. Everybody who has the id has the session: use a random one, such as a UUID, not a user name.
+
 This page is HTTP session storage. The conversation of a chat with `loop:` is a different store, set by `loop.session`. See [Agent loop](/workflow/agent-loop/).
 
 | Type | Persistence | Use Case |

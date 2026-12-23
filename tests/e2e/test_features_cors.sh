@@ -53,6 +53,7 @@ deploy:
         - http://localhost:16395
         - https://example.com
         - "*"
+      maxAge: "10m"
 
   runtime:
     pythonVersion: "3.12"
@@ -132,6 +133,14 @@ if command -v curl &> /dev/null; then
             test_passed "CORS - Preflight response has Access-Control-Allow-Methods header"
         fi
         
+        if output_grep_fixed_i "Access-Control-Max-Age: 600" "$HEADERS" &&
+            output_grep_fixed_i "Access-Control-Expose-Headers: X-Request-Id" "$HEADERS" &&
+            output_grep_fixed_i "X-Api-Key" "$HEADERS"; then
+            test_passed "CORS - Preflight has maxAge, the exposed headers and X-Api-Key"
+        else
+            test_failed "CORS - Preflight has maxAge, the exposed headers and X-Api-Key" "$HEADERS"
+        fi
+
         if output_grep_fixed_i "Access-Control-Allow-Headers" "$HEADERS"; then
             test_passed "CORS - Preflight response has Access-Control-Allow-Headers header"
         fi

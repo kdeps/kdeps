@@ -485,3 +485,13 @@ func TestServer_applySecurityMiddleware_LimitsWrongTokens(t *testing.T) {
 	assert.Equal(t, []int{401, 401, 429}, codes)
 	assert.Equal(t, "2", last.Header().Get("Retry-After"), "30 a minute is one each 2 seconds")
 }
+
+func TestExtractAuthToken_SchemeCase(t *testing.T) {
+	for header, want := range map[string]string{
+		"Bearer abc": "abc", "bearer abc": "abc", "BEARER abc": "abc", "Basic abc": "", "Bear": "", "": "",
+	} {
+		req := httptest.NewRequest(stdhttp.MethodGet, "/", nil)
+		req.Header.Set("Authorization", header)
+		assert.Equal(t, want, extractAuthToken(req), header)
+	}
+}

@@ -39,7 +39,9 @@ func trimAuthToken(raw string) string {
 }
 
 func bearerTokenFromAuthHeader(authHeader string) (string, bool) {
-	if !strings.HasPrefix(authHeader, bearerAuthPrefix) {
+	// The scheme name is case-insensitive (RFC 9110): some clients send "bearer".
+	if len(authHeader) < len(bearerAuthPrefix) ||
+		!strings.EqualFold(authHeader[:len(bearerAuthPrefix)], bearerAuthPrefix) {
 		return "", false
 	}
 	return strings.TrimSpace(authHeader[len(bearerAuthPrefix):]), true

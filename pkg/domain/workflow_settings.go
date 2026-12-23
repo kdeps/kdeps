@@ -121,7 +121,12 @@ func defaultCORSConfig() *CORS {
 			"Accept",
 			"X-Requested-With",
 			"X-Session-Id",
+			"X-Api-Key",
+			"Idempotency-Key",
 		},
+		// What a client needs to handle an answer: the id to report, how long
+		// to wait after a 429, and whether the answer is a replay.
+		ExposeHeaders:    []string{"X-Request-Id", "Retry-After", "Idempotent-Replayed"},
 		AllowCredentials: false,
 	}
 }
@@ -136,7 +141,22 @@ func mergeCORSWithDefaults(config, defaults *CORS) *CORS {
 	if len(config.AllowHeaders) == 0 {
 		config.AllowHeaders = defaults.AllowHeaders
 	}
+	if len(config.ExposeHeaders) == 0 {
+		config.ExposeHeaders = defaults.ExposeHeaders
+	}
 	return config
+}
+
+// MaxAgeDuration parses MaxAge. Empty is 0: the browser's own default.
+func (c *CORS) MaxAgeDuration() (time.Duration, error) {
+	if c == nil || c.MaxAge == "" {
+		return 0, nil
+	}
+	d, err := parseDayDuration(c.MaxAge)
+	if err != nil || d < 0 {
+		return 0, fmt.Errorf("deploy.apiServer.cors.maxAge: %q is not a duration such as 10m, 24h or 1d", c.MaxAge)
+	}
+	return d, nil
 }
 
 // SessionConfig contains session storage configuration.

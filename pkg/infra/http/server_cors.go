@@ -37,7 +37,12 @@ func (s *Server) CorsMiddleware(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 			setCorsAllowCredentials(w)
 		}
 
+		setCorsExposeHeaders(w, cors.ExposeHeaders)
+
 		if isCorsPreflight(r.Method) {
+			if maxAge, err := cors.MaxAgeDuration(); err == nil && maxAge > 0 {
+				setCorsMaxAge(w, maxAge)
+			}
 			writePreflightOK(w)
 			return
 		}

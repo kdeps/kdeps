@@ -41,9 +41,13 @@ func RequestIDMiddleware() func(stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 	}
 }
 
+// sessionIDHeader names the session of a client that keeps no cookies.
+const sessionIDHeader = "X-Session-Id"
+
 // SessionMiddleware reads or creates a session ID and stores it in context.
 // On first request (no cookie), a new UUID is generated and the response
-// will carry Set-Cookie: kdeps_session_id=<uuid>.
+// will carry Set-Cookie: kdeps_session_id=<uuid>. A client that keeps no
+// cookies names its session in the X-Session-Id header, which wins.
 func SessionMiddleware() func(stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 	debugEnter("SessionMiddleware")
 	return func(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
@@ -51,6 +55,9 @@ func SessionMiddleware() func(stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 			sessionID := newRequestID()
 			if cookie, err := r.Cookie(SessionCookieName); err == nil && cookie.Value != "" {
 				sessionID = cookie.Value
+			}
+			if id := r.Header.Get(sessionIDHeader); id != "" {
+				sessionID = id
 			}
 			r = r.WithContext(withSessionIDContext(r.Context(), sessionID))
 

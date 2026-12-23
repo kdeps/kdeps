@@ -133,6 +133,7 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 
 	// Deprecated fields: checked first, as a workflow with no resources can still use them.
 	wa.Issues = append(wa.Issues, detectDeprecations(workflow)...)
+	wa.Issues = append(wa.Issues, detectCORSCredentials(workflow)...)
 
 	if len(workflow.Resources) == 0 {
 		wa.Issues = withFiles(workflow, wa.Issues)
