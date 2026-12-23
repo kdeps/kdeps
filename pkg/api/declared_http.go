@@ -76,6 +76,8 @@ type HTTPToolSpec struct {
 	// a 2xx status, from the parsed JSON response (Slack: "ok": false). Text
 	// other than blank fails the call; Result is not used then.
 	Error string `yaml:"error,omitempty"`
+	// Split sends a long text in more than one call.
+	Split *HTTPToolSplit `yaml:"split,omitempty"`
 	// OAuth2 gets the access token from a token endpoint and sends it as
 	// Authorization: Bearer. kdeps caches it, gets a new one when it expires,
 	// and once more after a 401 answer.
@@ -206,6 +208,20 @@ func (s *HTTPToolSpec) Validate() error {
 			return fmt.Errorf("http: timeout: %w", err)
 		}
 	}
+	srcs, err := s.templates()
+	if err != nil {
+		return err
+	}
+	for name, src := range srcs {
+		if _, err = parseDeclaredTemplate(name, src); err != nil {
+			return fmt.Errorf("http: %w", err)
+		}
+	}
+	return nil
+}
+
+// templates returns each template of the block by its place in it.
+func (s *HTTPToolSpec) templates() (map[string]string, error) {
 	srcs := map[string]string{"url": s.URL, "body": s.Body, "result": s.Result, "error": s.Error}
 	for k, v := range s.Headers {
 		srcs["header "+k] = v
@@ -218,17 +234,18 @@ func (s *HTTPToolSpec) Validate() error {
 	}
 	if o := s.OAuth2; o != nil {
 		if o.TokenURL == "" || o.ClientID == "" {
-			return errors.New("http: oauth2 needs tokenUrl and clientId")
+			return nil, errors.New("http: oauth2 needs tokenUrl and clientId")
 		}
 		srcs["oauth2 tokenUrl"], srcs["oauth2 clientId"] = o.TokenURL, o.ClientID
 		srcs["oauth2 clientSecret"], srcs["oauth2 refreshToken"] = o.ClientSecret, o.RefreshToken
 	}
-	for name, src := range srcs {
-		if _, err := parseDeclaredTemplate(name, src); err != nil {
-			return fmt.Errorf("http: %w", err)
+	if s.Split != nil {
+		if err := s.Split.validate(); err != nil {
+			return nil, err
 		}
+		srcs["split when"] = s.Split.When
 	}
-	return nil
+	return srcs, nil
 }
 
 // ResolveEnv returns the block's env values, or false when one is unset.
@@ -363,6 +380,16 @@ func callDeclaredHTTPTool(
 		}
 	}
 	r := declaredRenderer{name: name, data: map[string]any{"args": args, "env": env}}
+	calls, err := s.splitArgs(r, args)
+	if err != nil {
+		return "", err
+	}
+	return s.callInParts(ctx, r, calls)
+}
+
+// callOnce sends one request and renders its answer.
+func (s *HTTPToolSpec) callOnce(ctx context.Context, r declaredRenderer) (string, error) {
+	name := r.name
 	reqCtx, cancel := context.WithTimeout(ctx, s.timeout())
 	defer cancel()
 	resp, err := s.send(reqCtx, r)

@@ -20,6 +20,7 @@ package agent
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -90,5 +91,30 @@ func TestBotConnectorTools_Requests(t *testing.T) {
 				assert.JSONEq(t, tc.wantBody, req.Body)
 			}
 		})
+	}
+}
+
+// A text over the limit of the service goes out as more than one message.
+func TestBotConnectors_LongMessage(t *testing.T) {
+	text := strings.Repeat("word ", 1000) // 5000 characters
+	for _, tc := range []struct {
+		id, env, path string
+		body          map[string]any
+		calls         int
+	}{
+		{"telegram_post", "TELEGRAM_BOT_TOKEN", "sendMessage", map[string]any{"text": text}, 2},
+		{"telegram_post", "TELEGRAM_BOT_TOKEN", "editMessageText", map[string]any{"text": text}, 1},
+		{"discord_post", "DISCORD_BOT_TOKEN", "channels/c1/messages", map[string]any{"content": text}, 3},
+		{
+			"whatsapp_post", "WHATSAPP_ACCESS_TOKEN", "v23.0/1/messages",
+			map[string]any{"text": map[string]any{"body": text}}, 2,
+		},
+	} {
+		noBatchTokens(t)
+		api := newFakeAPI(t, http.StatusOK, `{"ok":true}`)
+		_, err := declaredTool(t, tc.id, map[string]string{tc.env: "x"}).
+			Execute(map[string]any{"path": tc.path, "body": tc.body})
+		require.NoError(t, err)
+		assert.Len(t, api.reqs, tc.calls, tc.path)
 	}
 }
