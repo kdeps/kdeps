@@ -104,6 +104,30 @@ chat:
 
 </div>
 
+### The step behind a tool
+
+The keys of the step count when a model calls it:
+
+- `flow.requires`: the steps that this request has not run yet run first, for each call. They can read the arguments.
+- `validations.skip` and `validations.check`: they can read the arguments. A failed check is an error for the model.
+- `approval:`: a person answers before the step runs. The model gets a "no" as an error.
+- `flow.onError`: works as in any other step.
+
+The input rules (`validations.required`, `validations.rules`) and the `routes` and `methods` limits check the request, so they do not apply to a tool call. The tool's `parameters` check the arguments.
+
+### Tool calls in the log
+
+`kdeps run` logs each tool call with its name, how long it took and the request id. A failed call is a warning with the error. The arguments are not in the log. This holds for `tools.list`, `tools.components` and a chat with `loop:`.
+
+```text
+[ INFO] Tool call completed
+  tool: "calculate"  duration_ms: 84
+[ WARN] Tool call failed
+  tool: "search_database"  duration_ms: 1  error: "tool \"search_database\" did not run: \"query\" is required (the call has: no arguments)"
+```
+
+To test a tool with no model, see [Have the model call a tool](/reference/workflow/testing#have-the-model-call-a-tool).
+
 ## External MCP tools
 
 Use `mcp:` instead of `script:` to call a tool on an external MCP server. The `mcp_call` kdeps API tool makes the call: it starts a local server for the call and stops it after, or it talks to a remote server over HTTP.

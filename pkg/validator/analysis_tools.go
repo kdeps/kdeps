@@ -21,8 +21,11 @@ package validator
 import (
 	"fmt"
 	"maps"
+	"math"
 	"regexp"
 	"slices"
+
+	"github.com/kdeps/kartographer/graph"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
@@ -47,12 +50,21 @@ func toolScripts(r *domain.Resource) []string {
 // detectToolMistakes reports the tools.list entries that would fail, or be
 // refused by the provider, at the first request.
 func detectToolMistakes(workflow *domain.Workflow, actionIDs map[string]bool) []AnalysisIssue {
+	requires := make(map[string][]string, len(workflow.Resources))
+	for _, r := range workflow.Resources {
+		requires[r.ActionID] = r.Requires
+	}
 	var issues []AnalysisIssue
 	for _, r := range workflow.Resources {
 		for _, chat := range r.Chats() {
 			seen := make(map[string]bool, len(chat.Tools))
 			for _, tool := range chat.Tools {
-				for _, problem := range toolProblems(tool, actionIDs, seen[tool.Name]) {
+				problems := toolProblems(tool, actionIDs, seen[tool.Name])
+				if requiresStep(requires, tool.Script, r.ActionID) {
+					problems = append(problems, fmt.Sprintf(
+						"%s requires %s, the step that calls it", tool.Script, r.ActionID))
+				}
+				for _, problem := range problems {
 					issues = append(issues, AnalysisIssue{
 						ActionID: r.ActionID,
 						Severity: severityError,
@@ -64,6 +76,13 @@ func detectToolMistakes(workflow *domain.Workflow, actionIDs map[string]bool) []
 		}
 	}
 	return issues
+}
+
+// requiresStep reports whether step id requires target, directly or through
+// other steps.
+func requiresStep(requires map[string][]string, id, target string) bool {
+	return id != target && slices.Contains(
+		graph.Nearest(id, math.MaxInt, func(id string) ([]string, bool) { return requires[id], true }), target)
 }
 
 // toolProblems lists what is wrong with one tools.list entry.

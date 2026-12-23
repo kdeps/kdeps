@@ -19,6 +19,7 @@
 package domain
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -46,6 +47,49 @@ func MockReplies(ctx context.Context) map[string]interface{} {
 	return mocks
 }
 
+// MockToolCall is one entry of a chat mock's toolCalls:.
+type MockToolCall struct {
+	Name      string         `json:"name"`
+	Arguments map[string]any `json:"arguments"`
+}
+
+// MockChat is a chat step's mock: that has the model call tools.
+type MockChat struct {
+	ToolCalls []MockToolCall `json:"toolCalls"`
+	Reply     any            `json:"reply"`
+}
+
+// ReplyText is the mocked answer after the calls, or nil: then the answer is
+// the result of the last call.
+func (m MockChat) ReplyText() *string {
+	if m.Reply == nil {
+		return nil
+	}
+	text := mockText(m.Reply)
+	return &text
+}
+
+// ParseMockChat reads mock as a chat step's {toolCalls: [...], reply: text}.
+// It is false for any other mock: that is the reply itself.
+func ParseMockChat(mock interface{}) (MockChat, bool, error) {
+	fields, isMap := mock.(map[string]interface{})
+	if _, has := fields["toolCalls"]; !isMap || !has {
+		return MockChat{}, false, nil
+	}
+	data, err := json.Marshal(fields)
+	if err != nil {
+		return MockChat{}, true, err
+	}
+	var chat MockChat
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err = dec.Decode(&chat); err != nil {
+		return MockChat{}, true, fmt.Errorf(
+			"want toolCalls: [{name, arguments: {...}}] and an optional reply: %w", err)
+	}
+	return chat, true, nil
+}
+
 // MockReply returns the reply text that ctx's eval case gives chat step
 // actionID. An object or a list is its JSON, for a chat with jsonResponse.
 func MockReply(ctx context.Context, actionID string) (string, bool) {
@@ -53,16 +97,21 @@ func MockReply(ctx context.Context, actionID string) (string, bool) {
 	if !ok {
 		return "", false
 	}
+	return mockText(v), true
+}
+
+// mockText is a mocked reply as a model would send it.
+func mockText(v interface{}) string {
 	switch t := v.(type) {
 	case string:
-		return t, true
+		return t
 	case nil:
-		return "", true
+		return ""
 	}
 	if b, err := json.Marshal(v); err == nil {
-		return string(b), true
+		return string(b)
 	}
-	return fmt.Sprint(v), true
+	return fmt.Sprint(v)
 }
 
 // approverKey is the context key of an eval case's approval answer.

@@ -165,6 +165,13 @@ func ValidateEvalMocks(workflow *domain.Workflow) error {
 	for _, tc := range workflow.Tests {
 		for _, id := range slices.Sorted(maps.Keys(tc.Mock)) {
 			if slices.Contains(steps, id) {
+				if _, _, err := domain.ParseMockChat(tc.Mock[id]); err != nil {
+					return domain.NewError(
+						domain.ErrCodeInvalidWorkflow,
+						fmt.Sprintf("eval %q: mock: %s: %v", tc.Name, id, err),
+						nil,
+					)
+				}
 				continue
 			}
 			list := "this workflow has no step"

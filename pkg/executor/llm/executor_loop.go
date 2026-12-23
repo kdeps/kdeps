@@ -26,6 +26,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -61,6 +62,8 @@ type LoopRequest struct {
 	// Approve asks a person about one tool call in ask mode (the chat
 	// prompt's y/N, or kdeps approve); false is a no.
 	Approve func(name, message string) (bool, error)
+	// OnToolCall is told about each tool call after it ran.
+	OnToolCall func(tool string, took time.Duration, err error)
 }
 
 // LoopRunner runs a LoopRequest through the agent loop and returns its reply.
@@ -144,6 +147,9 @@ func (e *Executor) executeLoop(
 		Thinking:   resolved.Thinking,
 		Live:       newLiveReply(ctx, resolved),
 		Approve:    e.loopApprover(ctx),
+		OnToolCall: func(tool string, took time.Duration, err error) {
+			e.logToolCall(ctx, tool, took, err)
+		},
 	})
 	if err != nil {
 		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)

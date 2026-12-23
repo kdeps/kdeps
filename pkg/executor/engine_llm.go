@@ -39,6 +39,17 @@ func (e *Engine) executeLLM(resource *domain.Resource, ctx *ExecutionContext) (i
 	if llmExecutor == nil {
 		return nil, errors.New("LLM executor not available")
 	}
+	mock, callsTools, mockErr := domain.ParseMockChat(domain.MockReplies(ctx.Ctx)[resource.ActionID])
+	if mockErr != nil {
+		return nil, fmt.Errorf("mock of %s: %w", resource.ActionID, mockErr)
+	}
+	if callsTools {
+		// kdeps test: the mocked model calls the tools of this step.
+		e.configureLLMExecutor(llmExecutor, ctx)
+		chat := *resource.Chat
+		chat.MockCalls, chat.MockReply = mock.ToolCalls, mock.ReplyText()
+		return llmExecutor.Execute(ctx, &chat)
+	}
 	if reply, mocked := domain.MockReply(ctx.Ctx, resource.ActionID); mocked {
 		// kdeps test: the eval case's mock: answers this step.
 		chat := *resource.Chat

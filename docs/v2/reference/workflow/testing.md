@@ -115,6 +115,30 @@ evals:
 
 </div>
 
+### Have the model call a tool
+
+To test the [tools](/reference/workflow/tools) of a chat, mock the calls the model makes. kdeps runs each call as it runs a real one. The answer of the chat is `reply:`, or without it the result of the last call. A call that fails fails the step. The step behind a tool can have its own mock.
+
+<div v-pre>
+
+```yaml
+evals:
+  - name: the calculator works
+    request: {method: POST, path: /api/v1/chat, body: {q: "sqrt of 144?"}}
+    mock:
+      llm:
+        toolCalls:
+          - name: calculate                      # a name in tools.list or tools.components
+            arguments: {expression: "sqrt(144)"}
+        # reply: "It is 12."                     # optional
+    assert:
+      status: 200
+      body:
+        contains: "12"
+```
+
+</div>
+
 `kdeps test` starts no model when every case that reaches a chat step mocks each chat step of the project.
 
 ## Test an approval

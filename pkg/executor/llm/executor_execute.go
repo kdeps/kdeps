@@ -21,6 +21,7 @@ package llm
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/bodylimit"
@@ -36,6 +37,9 @@ func (e *Executor) Execute(
 	config *domain.ChatConfig,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: Execute")
+	if len(config.MockCalls) > 0 {
+		return e.mockToolCalls(ctx, config)
+	}
 	if config.MockReply != nil {
 		return e.mockResult(config)
 	}
@@ -229,4 +233,44 @@ func (e *Executor) mockResult(config *domain.ChatConfig) (interface{}, error) {
 		},
 	}
 	return e.formatExecuteResult(response, config, 0, nil)
+}
+
+// mockToolCalls runs the tool calls that an eval case's mock: has the model
+// make, as the calls of a real reply run. The chat's answer is the mock's
+// reply, or else the result of the last call. A call that fails fails the
+// step, so a case cannot pass on a fixed reply after its tool broke.
+func (e *Executor) mockToolCalls(ctx *executor.ExecutionContext, config *domain.ChatConfig) (interface{}, error) {
+	resolved, err := e.resolveConfig(expression.NewEvaluator(ctx.API), ctx, config)
+	if err != nil {
+		return nil, err
+	}
+	withAutoTools(resolved)
+	chatTools, err := kdepsTools(withMemory(ctx), resolved.Tools, e.loopApprover(ctx), &toolConversation{})
+	if err != nil {
+		return nil, err
+	}
+	tools := mergeComponentTools(chatTools, resolved.ComponentTools, ctx.Workflow)
+	last := ""
+	for _, call := range config.MockCalls {
+		args, marshalErr := json.Marshal(call.Arguments)
+		if marshalErr != nil {
+			return nil, fmt.Errorf("mock: arguments of %s: %w", call.Name, marshalErr)
+		}
+		results, callErr := e.executeToolCalls([]map[string]any{{
+			fieldFunction: map[string]any{fieldName: call.Name, "arguments": string(args)},
+		}}, tools, ctx, nil)
+		if callErr != nil {
+			return nil, callErr
+		}
+		if failed, _ := results[0][fieldError].(string); failed != "" {
+			return nil, fmt.Errorf("mock: tool call %s: %s", call.Name, failed)
+		}
+		last = toolResultText(results[0])
+	}
+	if config.MockReply != nil {
+		last = *config.MockReply
+	}
+	answered := *resolved
+	answered.MockReply = &last
+	return e.mockResult(&answered)
 }

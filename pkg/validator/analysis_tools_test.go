@@ -56,6 +56,11 @@ func TestAnalyzeWorkflow_Tools(t *testing.T) {
 	helper.Resources = append(helper.Resources, &domain.Resource{ActionID: "helper", Name: "Helper"})
 	assert.Empty(t, toolMessages(helper), "a step that a tool requires is reachable")
 
+	loop := toolWorkflow(calc)
+	loop.Resources[1].Requires = []string{"chat"}
+	assert.Equal(t, []string{`chat: chat tool "calc": calcTool requires chat, the step that calls it`},
+		toolMessages(loop))
+
 	cases := []struct {
 		tools []domain.Tool
 		want  string

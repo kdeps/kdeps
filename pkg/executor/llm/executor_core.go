@@ -23,6 +23,7 @@ import (
 	"log/slog"
 	stdhttp "net/http"
 	"sync"
+	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -35,6 +36,11 @@ import (
 // toolExecutorInterface defines the interface for tool execution (to avoid import cycle).
 type toolExecutorInterface interface {
 	ExecuteResource(resource *domain.Resource, ctx *executor.ExecutionContext) (interface{}, error)
+}
+
+// toolCallLogger is a tool executor that logs the tool calls of a chat.
+type toolCallLogger interface {
+	LogToolCall(ctx *executor.ExecutionContext, tool string, took time.Duration, err error)
 }
 
 // HTTPClient interface for testing (allows mocking HTTP calls).
@@ -123,4 +129,11 @@ func (e *Executor) SetModelManager(manager *ModelManager) {
 func (e *Executor) SetHTTPClientForTesting(client HTTPClient) {
 	kdeps_debug.Log("enter: SetHTTPClientForTesting")
 	e.client = client
+}
+
+// logToolCall logs one tool call in the log of the run.
+func (e *Executor) logToolCall(ctx *executor.ExecutionContext, tool string, took time.Duration, err error) {
+	if l, ok := e.tools().(toolCallLogger); ok {
+		l.LogToolCall(ctx, tool, took, err)
+	}
 }
