@@ -792,7 +792,7 @@ gp_help_text() {
     local out
     out=$("$KDEPS_BIN" run --help 2>&1; "$KDEPS_BIN" new --help 2>&1)
     if ! LC_ALL=C grep -q '[^ -~]' <<<"$out" && grep -qF -- '--instrument string[="auto"]' <<<"$out" &&
-        grep -qF "Project template: api-service (default), agency, assistant, component, sql-agent, whatsapp-bot" <<<"$out"; then
+        grep -qF "Project template: api-service (default), agency, assistant, component, sql-agent, telegram-bot, whatsapp-bot" <<<"$out"; then
         test_passed "golden path - help is plain text and names the templates"
     else
         test_failed "golden path - help is plain text and names the templates" \

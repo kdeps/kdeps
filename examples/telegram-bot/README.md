@@ -7,8 +7,17 @@ telegram_updates listener -> llm -> reply (telegram_post: sendMessage)
 ```
 
 - The `telegram_updates` listener polls `getUpdates` every 2 seconds. Each message starts one workflow run.
-- `llm` answers the text with the "Kodi" persona.
+- `llm` answers the text with the "Kodi" persona. It remembers each chat (`loop.session`).
+- A photo, a sticker or an edited message has no new text: the bot skips it.
 - `reply` sends the answer to the same chat with the `telegram_post` component.
+
+## Test
+
+This needs no Telegram account and no model, and sends nothing:
+
+```bash
+kdeps test examples/telegram-bot
+```
 
 ## Run
 
@@ -30,7 +39,7 @@ Each run prints one line: `[listen telegram_updates] {...}`.
 
 ```text
 telegram-bot/
-├── workflow.yaml        # input.listen: telegram_updates; targetActionId: reply
+├── workflow.yaml        # input.listen: telegram_updates; targetActionId: reply; evals
 └── resources/
     ├── llm.yaml         # prompt: input('message').text
     └── reply.yaml       # telegram_post sendMessage to input('message').chat.id

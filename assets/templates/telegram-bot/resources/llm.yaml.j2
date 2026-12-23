@@ -1,0 +1,30 @@
+actionId: llm
+name: Answer
+flow:
+  onError:
+    # The model failed: tell the person, not only the log.
+    action: continue
+    fallback:
+      message:
+        content: "Sorry, I cannot answer now. Please try again."
+
+validations:
+  # A photo, a sticker or an edited message has no new text: nothing to answer.
+  skip:
+    - "{% raw %}(input('message')?.text ?? '') == ''{% endraw %}"
+
+chat:
+  model:
+    name: llama3.2:1b  # llamafile alias - auto-downloaded to ~/.kdeps/models (~1.1 GB, first run only)
+    timeout: 60s
+  context:
+    scenario:
+      - role: system
+        prompt: |
+          You are a helpful assistant in a Telegram chat.
+          Answer in a few short sentences, in the language of the message.
+          The message /start opens the chat: say hello and offer your help.
+    prompt: "{% raw %}{{ input('message').text }}{% endraw %}"
+  loop:
+    tools: none  # no tools: the loop only keeps the conversation
+    session: "{% raw %}telegram-{{ input('message').chat.id }}{% endraw %}"  # one conversation for each chat

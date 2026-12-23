@@ -11,6 +11,7 @@ A workflow sends a message with a connector component. A listener receives the m
 
 ## See also
 
+- [Chat bots](/workflow/chat-bots) - make and test a bot, step by step
 - [Telegram bot](/examples/telegram-bot/) - a listener in, `telegram_post` out
 - [Input sources](/workflow/input-sources) - `listen:` with `telegram_updates`, `slack_events`, `discord_gateway`, `whatsapp_webhook`
 - [Secrets](/workflow/secrets) - keep the bot tokens in the vault

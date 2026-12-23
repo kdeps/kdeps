@@ -37,10 +37,18 @@ func TestCountTokens_EncodingErrorFallback(t *testing.T) {
 		return nil, errors.New("encoding not available")
 	}
 
+	loads := 0
+	fail := tikTokenGetEncoding
+	tikTokenGetEncoding = func(name string) (*tiktoken.Tiktoken, error) {
+		loads++
+		return fail(name)
+	}
 	text := "hello world this is a test sentence"
 	count := CountTokens("gpt-4", text)
 	// fallback: len(text) / 4
 	assert.Equal(t, len(text)/approxCharsPerToken, count)
+	CountTokens("gpt-4", text)
+	assert.Equal(t, 1, loads, "with no network, each count does not try the download again")
 }
 
 func TestCountTokens_KnownModel(t *testing.T) {

@@ -100,7 +100,7 @@ func TestInputSources_AssistantUsesInteractive(t *testing.T) {
 
 func TestMissingProjectTemplates(t *testing.T) {
 	t.Setenv(assets.SourceEnv, "")
-	names := []string{"agency", "api-service", "assistant", "resources", "sql-agent", "whatsapp-bot"}
+	names := []string{"agency", "api-service", "assistant", "resources", "sql-agent", "telegram-bot", "whatsapp-bot"}
 	missing := templates.MissingProjectTemplates()
 	for _, name := range names {
 		assert.False(t, assets.Required("templates", name), name)
@@ -1476,7 +1476,7 @@ func TestGenerator_WalkTemplate_ReadDirFailure(_ *testing.T) {
 
 func TestProjectScaffolds(t *testing.T) {
 	got := templates.ProjectScaffolds()
-	assert.Equal(t, []string{"agency", "api-service", "assistant", "sql-agent", "whatsapp-bot"}, got)
+	assert.Equal(t, []string{"agency", "api-service", "assistant", "sql-agent", "telegram-bot", "whatsapp-bot"}, got)
 	for _, name := range got {
 		assert.True(t, templates.IsProjectScaffold(name), name)
 	}

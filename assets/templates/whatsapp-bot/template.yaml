@@ -1,5 +1,5 @@
-version: 4.1.1
-kdeps: ">=3.6.0"
+version: 4.2.0
+kdeps: ">=3.39.0"
 # kdeps new prints each setup entry as a line that sets it, before the run line.
 setup:
   - env: WHATSAPP_ACCESS_TOKEN

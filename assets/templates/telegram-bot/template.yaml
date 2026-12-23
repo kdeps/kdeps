@@ -1,0 +1,7 @@
+version: 1.0.0
+kdeps: ">=3.39.0"
+# kdeps new prints each setup entry as a line that sets it, before the run line.
+setup:
+  - env: TELEGRAM_BOT_TOKEN
+    value: "<bot token>"
+    note: "from @BotFather on Telegram: /newbot (or the vault secret telegram_bot_token)"

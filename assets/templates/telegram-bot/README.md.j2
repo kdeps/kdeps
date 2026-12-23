@@ -1,0 +1,36 @@
+# {{ name }}
+
+{{ description }}
+
+A Telegram bot as a kdeps workflow. The `telegram_updates` listener gets the messages, `llm` answers, and `reply` sends the answer to the chat with the `telegram_post` connector.
+
+```text
+telegram_updates (getUpdates every 2s) -> llm -> reply (telegram_post: sendMessage)
+```
+
+## Quick Start
+
+1. Test the bot. This needs no Telegram account and no model:
+   ```bash
+   kdeps test
+   ```
+
+2. On Telegram, send `/newbot` to [@BotFather](https://t.me/botfather) and copy the token:
+   ```bash
+   export TELEGRAM_BOT_TOKEN="1234567890:AAH..."   # or: kdeps secret set telegram_bot_token
+   ```
+
+3. Start the bot, and send it a message on Telegram:
+   ```bash
+   kdeps run
+   ```
+
+## How it works
+
+- Each message starts one run. The bot needs no public URL.
+- The bot remembers each chat: `loop.session` in `resources/llm.yaml` is the chat ID.
+- A photo, a sticker or an edited message has no new text: `llm` and `reply` are skipped.
+- When the model fails, the bot sends the text in `flow.onError`.
+- A long answer goes out as more than one message (the limit is 4096 characters).
+
+Change the model or the instructions in `resources/llm.yaml`.

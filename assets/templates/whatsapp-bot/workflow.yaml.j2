@@ -13,3 +13,26 @@ deploy:
       # POST /whatsapp on :16396. Answers Meta's verification GET and checks
       # X-Hub-Signature-256 on every POST; each signed notification is one run.
       - listener: whatsapp_webhook
+
+# kdeps test . runs these cases: no credentials, no model, nothing is sent.
+# Add a case for each behavior you want to keep.
+evals:
+  - name: answers a message to its sender
+    event:
+      entry: [{changes: [{value: {messages: [{from: "15551234", type: text, text: {body: "Hello!"}}]}}]}]
+    mock:
+      llm: "Hi there!"
+      reply: {ok: true}
+    assert:
+      steps:
+        reply:
+          with:
+            body: {to: "15551234", text: {body: "Hi there!"}}
+
+  - name: skips a photo
+    event:
+      entry: [{changes: [{value: {messages: [{from: "15551234", type: image}]}}]}]
+    assert:
+      steps:
+        llm: {ran: false}
+        reply: {ran: false}

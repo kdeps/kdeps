@@ -540,7 +540,9 @@ func New(ctx context.Context, eng *executor.Engine, workflow *domain.Workflow, r
 		streamer:      cfg.Streamer,
 	}
 
-	if cfg.ResumeSession != nil && cfg.Store != nil && cfg.ResumeSessionID != "" {
+	// A loop with no tools reports nothing that can be out of date: its
+	// conversation simply continues.
+	if reg != nil && cfg.ResumeSession != nil && cfg.Store != nil && cfg.ResumeSessionID != "" {
 		if meta, err := cfg.Store.LoadMeta(cfg.ResumeSessionID); err == nil {
 			l.resumeNote = resumedSessionNote(meta.UpdatedAt, time.Now())
 		}

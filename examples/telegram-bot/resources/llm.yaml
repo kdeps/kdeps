@@ -1,15 +1,30 @@
 actionId: llm
-name: LLM Response
+name: Answer
+flow:
+  onError:
+    # The model failed: tell the person, not only the log.
+    action: continue
+    fallback:
+      message:
+        content: "Sorry, I cannot answer now. Please try again."
+
+validations:
+  # A photo, a sticker or an edited message has no new text: nothing to answer.
+  skip:
+    - "(input('message')?.text ?? '') == ''"
 
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2:1b  # llamafile alias - auto-downloaded to ~/.kdeps/models (~1.1 GB, first run only)
+    timeout: 60s
   context:
     scenario:
       - role: system
         prompt: |
-          You are Kodi, a helpful AI assistant.
-          Keep your answers concise and friendly.
-          Always respond in the same language as the user.
-    # The event is one Telegram update: input('message') is its message object.
+          You are Kodi, a helpful assistant in a Telegram chat.
+          Answer in a few short sentences, in the language of the message.
+          The message /start opens the chat: say hello and offer your help.
     prompt: "{{ input('message').text }}"
+  loop:
+    tools: none  # no tools: the loop only keeps the conversation
+    session: "telegram-{{ input('message').chat.id }}"  # one conversation for each chat

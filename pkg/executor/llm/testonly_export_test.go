@@ -14,6 +14,7 @@ import (
 func resetTokenEncodingCache() {
 	tokenEncMu.Lock()
 	tokenEncCache = map[string]*tiktoken.Tiktoken{}
+	tokenEncFailed = map[string]tokenEncFailure{}
 	tokenEncMu.Unlock()
 }
 

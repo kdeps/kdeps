@@ -159,6 +159,23 @@ else
     test_failed "Chat bots - kdeps test runs an event with no token and sends nothing" "$(echo "$OUT" | tail -8)"
 fi
 
+# The telegram-bot template: it remembers a chat, and skips a photo. A chat
+# without tools gets no note about a resumed session.
+(cd "$BOT_DIR" && "$KDEPS_BIN" new tpl --template telegram-bot > /dev/null 2>&1 </dev/null)
+start_bot "$BOT_DIR/tpl" "$BOT_DIR/tpl.log" TELEGRAM_BOT_TOKEN=good
+push telegram '{"update_id":20,"message":{"message_id":20,"chat":{"id":50},"text":"BOT-FIRST"}}'
+push telegram '{"update_id":21,"message":{"message_id":21,"chat":{"id":50},"photo":[]}}'
+push telegram '{"update_id":22,"message":{"message_id":22,"chat":{"id":50},"text":"BOT-SECOND"}}'
+until_true grep -q "skipped" "$BOT_DIR/tpl.log"
+for _ in $(seq 1 150); do [ "$(grep -c '"chat_id":50' "$CALLS")" = 2 ] && break; sleep 0.2; done
+if [ "$(grep -c '"chat_id":50' "$CALLS")" = 2 ] && grep -qF "[listen telegram_updates] skipped" "$BOT_DIR/tpl.log" &&
+    grep "BOT-SECOND" "$E2E_MOCK_LLM_LOG" | grep "BOT-FIRST" | grep -vq "resumed from a saved session"; then
+    test_passed "Chat bots - the telegram-bot template remembers the chat and skips a photo"
+else
+    test_failed "Chat bots - the telegram-bot template remembers the chat and skips a photo" "$(tail -8 "$BOT_DIR/tpl.log")"
+fi
+stop_bot
+
 cat > "$BOT_DIR/slack/workflow.yaml" <<'YAML'
 apiVersion: kdeps.io/v1
 kind: Workflow

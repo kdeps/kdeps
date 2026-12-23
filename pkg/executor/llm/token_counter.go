@@ -17,6 +17,7 @@ package llm
 import (
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	tiktoken "github.com/pkoukk/tiktoken-go"
@@ -35,7 +36,19 @@ var tikTokenGetEncoding = tiktoken.GetEncoding
 var (
 	tokenEncMu    sync.Mutex
 	tokenEncCache = map[string]*tiktoken.Tiktoken{}
+	// tokenEncFailed is when an encoding last failed to load, and why.
+	tokenEncFailed = map[string]tokenEncFailure{}
 )
+
+type tokenEncFailure struct {
+	at  time.Time
+	err error
+}
+
+// TokenEncodingRetry is the wait before a failed load of an encoding is tried
+// again. tiktoken downloads an encoding on first use: with no network, a try
+// for each message of a conversation made each answer slower than the last.
+const TokenEncodingRetry = time.Minute
 
 const approxCharsPerToken = 4 // rough fallback when tiktoken encoding fails
 
@@ -58,8 +71,12 @@ func resolveTokenEncoding(model string) (*tiktoken.Tiktoken, error) {
 	if enc := tokenEncCache[name]; enc != nil {
 		return enc, nil
 	}
+	if failed, ok := tokenEncFailed[name]; ok && time.Since(failed.at) < TokenEncodingRetry {
+		return nil, failed.err
+	}
 	enc, err := tikTokenGetEncoding(name)
 	if err != nil {
+		tokenEncFailed[name] = tokenEncFailure{at: time.Now(), err: err}
 		return nil, err
 	}
 	tokenEncCache[name] = enc
