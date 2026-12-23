@@ -19,11 +19,14 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -73,6 +76,7 @@ const (
 	argCache           = "cache"
 	argAccountName     = "accountName"
 	argFollowRedirects = "followRedirects"
+	argHTTPQuery       = "query"
 	argTLS             = "tls"
 
 	msgSearchNeedQuery = "search_local: give a query (or a glob) to search for"
@@ -116,6 +120,7 @@ func HTTPRequest(ctx context.Context, args map[string]any) (string, error) {
 	}
 	config := &domain.HTTPClientConfig{
 		URL:            stringArg(args, argURL),
+		Query:          queryArg(args),
 		Method:         stringArg(args, argMethod),
 		Data:           bodyData,
 		Timeout:        stringArg(args, argTimeout),
@@ -132,6 +137,9 @@ func HTTPRequest(ctx context.Context, args map[string]any) (string, error) {
 	var err error
 	if config.Retry, err = objectArg[domain.RetryConfig](args, argRetry); err != nil {
 		return "", err
+	}
+	if config.Retry != nil && !retryHasAttempts(args[argRetry]) {
+		config.Retry.MaxAttempts = defaultRetryAttempts
 	}
 	if config.Cache, err = objectArg[domain.HTTPCacheConfig](args, argCache); err != nil {
 		return "", err
@@ -150,6 +158,25 @@ func HTTPRequest(ctx context.Context, args map[string]any) (string, error) {
 		return "", err
 	}
 	return marshalIndent(result)
+}
+
+// defaultRetryAttempts is the number of attempts of a retry: block that does
+// not set maxAttempts.
+const defaultRetryAttempts = 3
+
+func retryHasAttempts(raw any) bool {
+	block, ok := raw.(map[string]any)
+	if !ok {
+		return true
+	}
+	_, ok = block["maxAttempts"]
+	return ok
+}
+
+// queryArg is the query: block of a request, nil when there is none.
+func queryArg(args map[string]any) map[string]any {
+	query, _ := args[argHTTPQuery].(map[string]any)
+	return query
 }
 
 // stringMapArg reads an object arg whose values are scalars, such as headers
@@ -176,15 +203,48 @@ func objectArg[T any](args map[string]any, key string) (*T, error) {
 	if s, isString := raw.(string); isString && s == "" {
 		return nil, nil //nolint:nilnil // a component passes unset optional inputs as ""
 	}
-	data, err := json.Marshal(raw)
+	data, err := json.Marshal(textDurations(raw))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", key, err)
 	}
 	var out T
-	if unmarshalErr := json.Unmarshal(data, &out); unmarshalErr != nil {
-		return nil, fmt.Errorf("%s: %w", key, unmarshalErr)
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields() // a key that does nothing is a typo
+	if decodeErr := dec.Decode(&out); decodeErr != nil {
+		if name, unknown := strings.CutPrefix(decodeErr.Error(), "json: unknown field "); unknown {
+			return nil, fmt.Errorf("%s: unknown key %s (keys: %s)", key, name, strings.Join(yamlKeys(out), ", "))
+		}
+		return nil, fmt.Errorf("%s: %w", key, decodeErr)
 	}
 	return &out, nil
+}
+
+// textDurations turns the durations of a block that are written as a number of
+// seconds (backoff: 2) into text, the type of those fields.
+func textDurations(raw any) any {
+	block, ok := raw.(map[string]any)
+	if !ok {
+		return raw
+	}
+	out := maps.Clone(block)
+	for _, key := range []string{"backoff", "maxBackoff", "ttl"} {
+		switch v := out[key].(type) {
+		case float64, int:
+			out[key] = fmt.Sprint(v)
+		}
+	}
+	return out
+}
+
+// yamlKeys lists the YAML names of the fields of the struct v.
+func yamlKeys(v any) []string {
+	t := reflect.TypeOf(v)
+	keys := make([]string, 0, t.NumField())
+	for i := range t.NumField() {
+		name, _, _ := strings.Cut(t.Field(i).Tag.Get("yaml"), ",")
+		keys = append(keys, name)
+	}
+	return keys
 }
 
 // SearchOpts carries the working project's folders into search_local.

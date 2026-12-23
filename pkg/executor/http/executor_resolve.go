@@ -20,6 +20,7 @@ package http
 
 import (
 	"fmt"
+	"strings"
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -37,6 +38,44 @@ func (e *Executor) resolveConnectionAuth(
 		return conn.Proxy, conn.Auth
 	}
 	return "", e.resolveAccountAuth(ctx, config)
+}
+
+// checkConnection returns an error when the step names a connection or an
+// account that config.yaml does not have. Without it the request goes out with
+// no credentials, and only the 401 of the server says so.
+func checkConnection(ctx *executor.ExecutionContext, config *domain.HTTPClientConfig) error {
+	var cfg kdepsconfig.Config
+	if ctx.Config != nil {
+		cfg = *ctx.Config
+	}
+	if name := config.ConnectionName; name != "" {
+		if _, ok := cfg.HTTPConnections[name]; !ok {
+			return fmt.Errorf(
+				"http connection '%s' is not set: add it to http_connections in ~/.kdeps/config.yaml, or export %s",
+				name, httpConnectionEnv(name))
+		}
+		return nil
+	}
+	if name := config.AccountName; name != "" {
+		if cfg.Identity != nil {
+			if _, ok := cfg.Identity.Accounts[name]; ok {
+				return nil
+			}
+		}
+		return fmt.Errorf("account '%s' is not set: add it to identity.accounts in ~/.kdeps/config.yaml", name)
+	}
+	return nil
+}
+
+// httpConnectionEnv names the variables that set a connection with a token.
+func httpConnectionEnv(name string) string {
+	var names []string
+	for _, field := range kdepsconfig.ConnectionEnvFields(nil, kdepsconfig.ConnKindHTTP, name) {
+		if strings.HasSuffix(field.Name, "_AUTH_TYPE") || strings.HasSuffix(field.Name, "_AUTH_TOKEN") {
+			names = append(names, field.Name)
+		}
+	}
+	return strings.Join(names, " and ")
 }
 
 // resolveAccountAuth returns Basic Auth credentials from the agent's

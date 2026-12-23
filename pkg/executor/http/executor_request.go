@@ -24,7 +24,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
@@ -51,16 +50,12 @@ func (e *Executor) prepareRequest(
 		return "", "", nil, errors.New("URL is required")
 	}
 
-	if strings.Contains(config.URL, "{{") {
-		fmt.Fprintf(
-			os.Stderr,
-			"DEBUG [http] evaluated URL: %s (from template: %s)\n",
-			urlStr,
-			config.URL,
-		)
+	urlStr, err = e.requestURL(evaluator, ctx, config, urlStr)
+	if err != nil {
+		return "", "", nil, err
 	}
 
-	method := config.Method
+	method := strings.ToUpper(strings.TrimSpace(config.Method))
 	if method == "" {
 		method = http.MethodGet
 	}
@@ -71,7 +66,8 @@ func (e *Executor) prepareRequest(
 		if evalErr != nil {
 			return "", "", nil, fmt.Errorf("failed to evaluate header %s: %w", key, evalErr)
 		}
-		headers[key] = evaluatedValue
+		// Header names have no case: content-type is Content-Type.
+		headers[http.CanonicalHeaderKey(key)] = evaluatedValue
 	}
 
 	if _, exists := headers["User-Agent"]; !exists {
@@ -84,7 +80,7 @@ func (e *Executor) prepareRequest(
 			return "", "", nil, fmt.Errorf("failed to handle authentication: %w", authErr)
 		}
 		for k, v := range authHeaders {
-			headers[k] = v
+			headers[http.CanonicalHeaderKey(k)] = v
 		}
 	}
 

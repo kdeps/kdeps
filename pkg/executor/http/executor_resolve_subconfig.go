@@ -51,6 +51,13 @@ func (e *Executor) resolveRetryConfig(
 		}
 		retryConfig.MaxBackoff = maxBackoff
 	}
+	for field, value := range map[string]string{
+		"retry.backoff": retryConfig.Backoff, "retry.maxBackoff": retryConfig.MaxBackoff,
+	} {
+		if _, _, err := domain.StepDuration(field, value); err != nil {
+			return nil, err
+		}
+	}
 
 	return &retryConfig, nil
 }

@@ -112,11 +112,11 @@ apiResponse:
 ## Step 5: validate and run
 
 ```bash
-kdeps validate .
 export KDEPS_API_AUTH_TOKEN=dev-token
 # skip these two if http_connections.httpbin is in config.yaml
 export KDEPS_HTTP_CONNECTIONS_HTTPBIN_AUTH_TYPE=bearer
 export KDEPS_HTTP_CONNECTIONS_HTTPBIN_AUTH_TOKEN=my-real-token
+kdeps validate .   # fails, and names the connection, when it is not set
 kdeps run .
 ```
 
@@ -177,6 +177,7 @@ tls:
 ## Next steps
 
 - [HTTP client component](/workflow/resources/http-client) - all auth types, proxy, named connections
-- [HTTP client examples](/reference/http-client-examples) - pagination, file downloads
+- [All pages of a list](/reference/resources/http-client#all-pages-of-a-list) - pagination with `loop:`
+- [HTTP client examples](/reference/http-client-examples) - GitHub, Stripe, webhooks
 - [Error handling (onError)](/workflow/error-handling) - fallback after the last retry
 - [Global config](/reference/advanced-config) - named HTTP connections with shared credentials

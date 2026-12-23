@@ -77,6 +77,8 @@ deploy:
         methods: [GET]
       - path: /api/flaky
         methods: [GET]
+      - path: /api/search
+        methods: [GET]
   runtime:
     pythonVersion: "3.12"
 resources:
@@ -102,6 +104,16 @@ resources:
         url: "http://127.0.0.1:${PORT_BACKEND}/flaky.json"
         cache:
           ttl: 1h
+  - actionId: searchCall
+    name: Search Call
+    validations:
+      routes: [/api/search]
+    component:
+      name: http_request
+      with:
+        url: "http://127.0.0.1:${PORT_BACKEND}/data.json"
+        query:
+          q: "{{ get('q') }}"
   - actionId: httpCall
     name: HTTP Call
     component:
@@ -112,10 +124,10 @@ resources:
   - actionId: response
     name: HTTP Response
     flow:
-      requires: [httpCall, cachedCall, flakyCall]
+      requires: [httpCall, cachedCall, flakyCall, searchCall]
     validations:
       methods: [GET]
-      routes: [/api/fetch, /api/cached, /api/flaky]
+      routes: [/api/fetch, /api/cached, /api/flaky, /api/search]
     apiResponse:
       success: true
       response:
@@ -194,6 +206,14 @@ else
     tail -20 "$KDEPS_LOG"
 fi
 
+# query: encodes the value of the caller, spaces and & included.
+curl -s "http://127.0.0.1:${PORT_API}/api/search?q=red%20shoes%26hats" > /dev/null || true
+if grep -q 'GET /data.json?q=red+shoes%26hats ' "$SERVER_LOG"; then
+    test_passed "HTTP client - query: encodes values"
+else
+    test_failed "HTTP client - query: encodes values" "$(grep 'data.json' "$SERVER_LOG" | tail -3)"
+fi
+
 # cache: ttl reuses a response until the ttl is over, then sends the request again.
 echo '{"version":"first"}' > "$TEST_DIR/cached.json"
 curl -s "http://127.0.0.1:${PORT_API}/api/cached" > /dev/null || true
@@ -216,6 +236,31 @@ if echo "$missing" | grep -q '"statusCode":404' && echo "$recovered" | grep -q "
 else
     test_failed "HTTP client - failed response is not cached" "first: $missing; second: $recovered"
 fi
+
+# A connection that config.yaml does not have is named before the first request.
+CONN_DIR=$(mktemp -d)
+cat > "$CONN_DIR/workflow.yaml" <<'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: missing-connection
+  version: "1.0.0"
+  targetActionId: call
+resources:
+  - actionId: call
+    component:
+      name: http_request
+      with:
+        url: https://api.example.com/items
+        connectionName: partner_typo
+EOF
+CONN_OUT=$("$KDEPS_BIN" validate "$CONN_DIR/workflow.yaml" 2>&1 || true)
+if echo "$CONN_OUT" | grep -q 'http connection "partner_typo"'; then
+    test_passed "HTTP client - validate names a missing http connection"
+else
+    test_failed "HTTP client - validate names a missing http connection" "$(echo "$CONN_OUT" | tail -5)"
+fi
+rm -rf "$CONN_DIR"
 
 # The native httpClient: key is rejected in workflows: they call the component.
 LEGACY_DIR=$(mktemp -d)

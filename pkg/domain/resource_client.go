@@ -20,12 +20,17 @@ package domain
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 )
 
 type HTTPClientConfig struct {
-	Method  string            `yaml:"method"`
-	URL     string            `yaml:"url"`
+	Method string `yaml:"method"`
+	URL    string `yaml:"url"`
+	// Query holds the query parameters added to URL. kdeps encodes the
+	// values; a list repeats the parameter and a null leaves it out.
+	Query   map[string]any    `yaml:"query,omitempty"`
 	Headers map[string]string `yaml:"headers,omitempty"`
 	Data    interface{}       `yaml:"data,omitempty"`
 	Timeout string            `yaml:"timeout,omitempty"`
@@ -79,6 +84,27 @@ type HTTPCacheConfig struct {
 	TTL string `yaml:"ttl,omitempty"` // How long a response is reused; empty: as long as the process runs
 	Key string `yaml:"key,omitempty"` // Custom cache key
 }
+
+// StepDuration parses the duration of the step setting field. Text is a
+// duration such as 30s, 5m, 1h or 7d; a bare number counts seconds. Empty is
+// 0 and false: the setting is not set.
+func StepDuration(field, text string) (time.Duration, bool, error) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return 0, false, nil
+	}
+	if secs, err := strconv.ParseFloat(text, 64); err == nil && secs >= 0 && secs <= maxStepSeconds {
+		return time.Duration(secs * float64(time.Second)), true, nil
+	}
+	d, err := parseDayDuration(text)
+	if err != nil || d < 0 {
+		return 0, false, fmt.Errorf("%s: %q is not a duration such as 30s, 5m, 1h or 7d", field, text)
+	}
+	return d, true, nil
+}
+
+// maxStepSeconds bounds a duration written as a bare number of seconds.
+const maxStepSeconds = 1e9
 
 // TTLDuration parses TTL. Empty is 0 and false: the response does not expire.
 func (c *HTTPCacheConfig) TTLDuration() (time.Duration, bool, error) {

@@ -1,5 +1,5 @@
-version: 1.2.0
-description: 'Make an HTTP request to a URL. Returns response status, headers, and body. Use for calling APIs, fetching web content, or interacting with external services. Requires: url. Optional: method (default GET), headers, data (JSON body), files (multipart uploads), timeout, failOnError, saveTo, retry, cache, connectionName, accountName, followRedirects, tls.'
+version: 1.3.0
+description: 'Make an HTTP request to a URL. Returns response status, headers, and body. Use for calling APIs, fetching web content, or interacting with external services. Requires: url. Optional: query, method (default GET), headers, data (JSON body), files (multipart uploads), timeout, failOnError, saveTo, retry, cache, connectionName, accountName, followRedirects, tls.'
 parameters:
   accountName:
     type: string
@@ -28,6 +28,9 @@ parameters:
   method:
     type: string
     description: 'HTTP method: GET, POST, PUT, DELETE, PATCH. Default: GET'
+  query:
+    type: object
+    description: 'Query parameters added to the URL. The values are encoded; a list repeats the parameter'
   retry:
     type: object
     description: 'Retry block: {maxAttempts, backoff, maxBackoff, retryOn: [status codes]}'

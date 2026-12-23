@@ -19,8 +19,12 @@
 package http
 
 import (
+	"context"
 	"fmt"
+	"math"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -43,32 +47,27 @@ func (e *Executor) executeRequestWithRetry(
 
 	maxAttempts := 1
 	if retryConfig != nil {
-		maxAttempts = retryConfig.MaxAttempts
-		if maxAttempts <= 0 {
-			maxAttempts = 1
-		}
+		maxAttempts = max(1, retryConfig.MaxAttempts)
 	}
 
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
-		if attempt > 1 {
-			// The first attempt read the body: send each retry a fresh copy.
-			if err := rewindBody(req); err != nil {
-				return nil, err
-			}
+		if err := rewindBody(req, attempt); err != nil {
+			return nil, err
 		}
 		resp, err := client.Do(req)
 		if err != nil {
 			lastErr = err
-			if attempt < maxAttempts && e.shouldRetry(retryConfig, err) {
-				time.Sleep(e.calculateBackoff(retryConfig, attempt))
+			if attempt < maxAttempts && e.shouldRetry(retryConfig, err) &&
+				waitRetry(req.Context(), e.calculateBackoff(retryConfig, attempt)) == nil {
 				continue
 			}
 			return nil, fmt.Errorf("HTTP request failed: %w", err)
 		}
 
 		if attempt < maxAttempts && e.shouldRetryOnStatus(retryConfig, resp.StatusCode) {
-			_ = resp.Body.Close()
-			time.Sleep(e.calculateBackoff(retryConfig, attempt))
+			if err = e.waitAfterStatus(req.Context(), resp, retryConfig, attempt); err != nil {
+				return nil, err
+			}
 			continue
 		}
 
@@ -81,10 +80,24 @@ func (e *Executor) executeRequestWithRetry(
 	return nil, fmt.Errorf("HTTP request failed after all retries: %w", lastErr)
 }
 
-// rewindBody gives req a fresh copy of its body for another attempt. Every
+// waitAfterStatus ends resp and waits before the next attempt: the backoff, or
+// the longer wait that the server asks for.
+func (e *Executor) waitAfterStatus(
+	ctx context.Context, resp *http.Response, retry *domain.RetryConfig, attempt int,
+) error {
+	_ = resp.Body.Close()
+	wait := max(e.calculateBackoff(retry, attempt), retryAfter(resp, retry))
+	if err := waitRetry(ctx, wait); err != nil {
+		return fmt.Errorf("HTTP request failed: %w", err)
+	}
+	return nil
+}
+
+// rewindBody gives req a fresh copy of its body for another attempt: the
+// first attempt read it. Every
 // body this executor builds is in memory, so http.NewRequest set GetBody.
-func rewindBody(req *http.Request) error {
-	if req.Body == nil || req.GetBody == nil {
+func rewindBody(req *http.Request, attempt int) error {
+	if attempt == 1 || req.Body == nil || req.GetBody == nil {
 		return nil
 	}
 	body, err := req.GetBody()
@@ -124,21 +137,57 @@ func (e *Executor) calculateBackoff(retry *domain.RetryConfig, attempt int) time
 		return time.Second
 	}
 
-	baseBackoff := time.Second
-	if retry.Backoff != "" {
-		if parsed, err := time.ParseDuration(retry.Backoff); err == nil {
-			baseBackoff = parsed
-		}
+	backoff := time.Second
+	if d, set, err := domain.StepDuration("retry.backoff", retry.Backoff); err == nil && set {
+		backoff = d
 	}
-
-	backoff := time.Duration(attempt) * baseBackoff
-
-	if retry.MaxBackoff != "" {
-		if maxParsed, err := time.ParseDuration(retry.MaxBackoff); err == nil &&
-			backoff > maxParsed {
-			backoff = maxParsed
-		}
+	limit, limited, err := domain.StepDuration("retry.maxBackoff", retry.MaxBackoff)
+	if err != nil || !limited {
+		limit = math.MaxInt64
 	}
+	// The wait doubles with each attempt, up to the limit.
+	for range attempt - 1 {
+		if backoff > limit-backoff {
+			return limit
+		}
+		backoff *= 2
+	}
+	return min(backoff, limit)
+}
 
-	return backoff
+// retryAfterLimit bounds the wait that a server asks for when the step has no
+// retry.maxBackoff.
+const retryAfterLimit = time.Minute
+
+// retryAfter is the wait that the Retry-After header of resp asks for, in
+// seconds or as a date, up to retry.maxBackoff.
+func retryAfter(resp *http.Response, retry *domain.RetryConfig) time.Duration {
+	value := strings.TrimSpace(resp.Header.Get("Retry-After"))
+	if value == "" {
+		return 0
+	}
+	var wait time.Duration
+	if secs, err := strconv.ParseUint(value, 10, 32); err == nil {
+		wait = time.Duration(secs) * time.Second
+	} else if at, dateErr := http.ParseTime(value); dateErr == nil {
+		wait = time.Until(at)
+	}
+	limit, limited, err := domain.StepDuration("retry.maxBackoff", retry.MaxBackoff)
+	if err != nil || !limited {
+		limit = retryAfterLimit
+	}
+	return max(0, min(wait, limit))
+}
+
+// waitRetry waits for d, or until ctx ends: a run that stops does not finish
+// its retries.
+func waitRetry(ctx context.Context, d time.Duration) error {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
 }

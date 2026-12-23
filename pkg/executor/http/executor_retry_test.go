@@ -51,11 +51,11 @@ func TestExecuteRequestWithRetry_PostLoopError(t *testing.T) {
 func TestRewindBody(t *testing.T) {
 	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "http://x", nil)
 	require.NoError(t, err)
-	require.NoError(t, rewindBody(req)) // no body: nothing to do
+	require.NoError(t, rewindBody(req, 2)) // no body: nothing to do
 
 	req.Body = http.NoBody
 	req.GetBody = func() (io.ReadCloser, error) { return nil, errors.New("gone") }
-	err = rewindBody(req)
+	err = rewindBody(req, 2)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "rewind the body")
 }
@@ -80,5 +80,5 @@ func TestRewindBody_NoGetBody(t *testing.T) {
 	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, "http://x", nil)
 	require.NoError(t, err)
 	req.Body = io.NopCloser(strings.NewReader("x")) // a body with no GetBody: sent as it is
-	require.NoError(t, rewindBody(req))
+	require.NoError(t, rewindBody(req, 2))
 }

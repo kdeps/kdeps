@@ -118,9 +118,8 @@ func TestDefaultHTTPClientFactory_CreateClient(t *testing.T) {
 		config := &domain.HTTPClientConfig{
 			Timeout: "invalid",
 		}
-		client, err := factory.CreateClient(config, "")
-		require.NoError(t, err) // Invalid duration should be ignored
-		assert.Equal(t, 30*time.Second, client.Timeout)
+		_, err := factory.CreateClient(config, "")
+		require.ErrorContains(t, err, `timeout: "invalid" is not a duration`)
 	})
 
 	t.Run("env var timeout applied when no resource timeout", func(t *testing.T) {
@@ -3075,13 +3074,12 @@ func TestExecutor_Execute_TLS_KeyFileExpressionError(t *testing.T) {
 	assert.Contains(t, err.Error(), "failed to evaluate TLS key file path")
 }
 
-// TestExecutor_Execute_NonexistentConnection tests resolveHTTPConnection when
-// the connection name does not exist in the config. The request should succeed
-// without auth or proxy.
+// TestExecutor_Execute_NonexistentConnection tests that a connection or an
+// account that config.yaml does not have stops the step: no request goes out
+// without its credentials.
 func TestExecutor_Execute_NonexistentConnection(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"success": true}`))
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("the request was sent")
 	}))
 	defer server.Close()
 
@@ -3098,12 +3096,13 @@ func TestExecutor_Execute_NonexistentConnection(t *testing.T) {
 		ConnectionName: "nonexistent",
 	}
 
-	result, err := exec.Execute(ctx, config)
-	require.NoError(t, err)
+	_, err = exec.Execute(ctx, config)
+	require.ErrorContains(t, err, "http connection 'nonexistent' is not set")
+	require.ErrorContains(t, err, "KDEPS_HTTP_CONNECTIONS_NONEXISTENT_AUTH_TOKEN")
 
-	resultMap, ok := result.(map[string]interface{})
-	require.True(t, ok)
-	assert.Equal(t, 200, resultMap["statusCode"])
+	config.ConnectionName, config.AccountName = "", "nobody"
+	_, err = exec.Execute(ctx, config)
+	require.ErrorContains(t, err, "account 'nobody' is not set")
 }
 
 // TestExecutor_Execute_Cache_AuthorizationInDefaultKey tests buildCacheKey when the
