@@ -31,7 +31,7 @@ func (e *Engine) configureLLMExecutor(llmExecutor interface{}, ctx *ExecutionCon
 			ExecuteResource(*domain.Resource, *ExecutionContext) (interface{}, error)
 		})
 	}); ok {
-		adapter.SetToolExecutor(e)
+		adapter.SetToolExecutor(toolRunner{e})
 	}
 	if adapter, ok := llmExecutor.(interface {
 		SetOfflineMode(bool)
@@ -42,4 +42,14 @@ func (e *Engine) configureLLMExecutor(llmExecutor interface{}, ctx *ExecutionCon
 		}
 		adapter.SetOfflineMode(offlineMode)
 	}
+}
+
+// toolRunner runs a chat's tool resources. One LLM executor serves every
+// request, so the runner it holds can come from another request's engine: each
+// call gets an engine whose expressions read the calling request (ctx).
+type toolRunner struct{ engine *Engine }
+
+// ExecuteResource runs one tool resource for the request of ctx.
+func (r toolRunner) ExecuteResource(resource *domain.Resource, ctx *ExecutionContext) (interface{}, error) {
+	return r.engine.forComponentCall(ctx).ExecuteResource(resource, ctx)
 }

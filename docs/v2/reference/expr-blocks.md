@@ -76,7 +76,7 @@ Store values for later use:
 # resources/example.yaml
 before:
   - set('last_query', get('q'), 'memory')
-  - set('query_count', (get('query_count', 'memory') ?? 0) + 1, 'memory')
+  - set('query_count', (get('query_count', 'session') ?? 0) + 1, 'session')
   - set('user_preferences', get('prefs'), 'session')
 
 chat:
@@ -167,8 +167,8 @@ component:
 # resources/example.yaml
 before:
   - set('request_id', info('ID'))
-  - set('request_count', (get('request_count', 'memory') ?? 0) + 1, 'memory')
-  - set('last_request_time', info('timestamp'), 'memory')
+  - set('request_count', (get('request_count', 'session') ?? 0) + 1, 'session')
+  - set('last_request_time', info('timestamp'), 'session')
 
 chat:
   context:
@@ -309,7 +309,7 @@ before:
       'id': get('request_id'),
       'time': get('request_time'),
       'query': get('q')
-    }, 'memory')                                 # third argument: write to memory storage
+    }, 'memory')                                 # third argument: memory (this request only)
 
 chat:
   context:

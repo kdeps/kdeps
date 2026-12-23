@@ -80,7 +80,7 @@ func resolveMemoryDBPath(dbPath string) string {
 	// Default to a per-process file. The memory store is a single-writer bbolt
 	// file guarded by an exclusive flock, so a single shared path (the old
 	// ~/.kdeps/memory.db) let only one kdeps process open it — a second server
-	// blocked on the lock. Memory here is request/session state for the life of
+	// blocked on the lock. It holds cached HTTP responses for the life of
 	// the process, not cross-restart durable storage, so scoping the default to
 	// the pid gives every process its own file: shared across that process's
 	// requests, isolated from other instances.

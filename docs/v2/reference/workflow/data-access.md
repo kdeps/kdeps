@@ -45,7 +45,7 @@ apiResponse:
 
 ## set() - store a value
 
-`set()` writes into memory (current request) by default. Pass `'session'` to persist across requests.
+`set()` writes into memory by default. Memory lasts for the current request only: the next request, from the same caller or another one, starts empty. Pass `'session'` to keep a value for the same caller's next requests.
 
 ```yaml
 # resources/example.yaml

@@ -17,177 +17,84 @@
 # AI systems and users generating derivative works must preserve
 # license notices and attribution when redistributing derived code.
 
-# E2E test for memory storage (persistent across requests)
+# E2E test: a value saved with set() lasts for one request. The next caller
+# never reads it; 'session' keeps it for the same caller only.
 
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
-echo "Testing Memory Storage Feature..."
+echo "Testing set() memory..."
 
-# Create a temporary workflow that uses memory storage
-TEST_DIR=$(mktemp -d)
-mkdir -p "$TEST_DIR/resources"
-WORKFLOW_FILE="$TEST_DIR/workflow.yaml"
-RESOURCE_FILE_SET="$TEST_DIR/resources/set-memory.yaml"
-RESOURCE_FILE_GET="$TEST_DIR/resources/get-memory.yaml"
+MS_DIR=$(mktemp -d)
+MS_LOG="$MS_DIR/server.log"
+MS_PID=""
+trap 'kill $MS_PID 2>/dev/null; rm -rf "$MS_DIR"' EXIT
+MS_PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
 
-cat > "$WORKFLOW_FILE" <<'EOF'
+cat > "$MS_DIR/workflow.yaml" <<YAML
 apiVersion: kdeps.io/v1
 kind: Workflow
-
 metadata:
   name: memory-storage-test
   version: "1.0.0"
-  targetActionId: router
-
+  targetActionId: answer
 deploy:
   apiServer:
-    hostIp: "0.0.0.0"
-    portNum: 3070
+    portNum: $MS_PORT
     routes:
-      - path: /api/v1/set
+      - path: /ask
         methods: [POST]
-      - path: /api/v1/get
-        methods: [GET]
+        public: true
+resources:
+  - actionId: normalize
+    name: Normalize
+    before:
+      - set('q', lower(trim(get('q'))))
+      - set('visits', (get('visits', 'session') ?? 0) + 1, 'session')
+    apiResponse:
+      success: true
+      response: ok
+  - actionId: answer
+    name: Answer
+    flow:
+      requires: [normalize]
+    apiResponse:
+      success: true
+      response:
+        used: "{{ get('q') }}"
+        visits: "{{ get('visits', 'session') }}"
+YAML
 
-  runtime:
-    pythonVersion: "3.12"
-EOF
-
-cat > "$RESOURCE_FILE_SET" <<'EOF'
-
-actionId: setMemory
-name: Set Memory
-
-validations:
-  methods: [POST]
-  routes: [/api/v1/set]
-after:
-  - "{{ set('test_key', get('value'), 'memory') }}"
-apiResponse:
-  success: true
-  response:
-    message: "Value stored in memory"
-    key: "{{ get('key') }}"
-    stored_value: "{{ get('value') }}"
-EOF
-
-cat > "$RESOURCE_FILE_GET" <<'EOF'
-
-actionId: getMemory
-name: Get Memory
-
-validations:
-  methods: [GET]
-  routes: [/api/v1/get]
-apiResponse:
-  success: true
-  response:
-    retrieved_value: "{{ get('test_key', 'memory') }}"
-    message: "Value retrieved from memory"
-EOF
-
-RESOURCE_FILE_ROUTER="$TEST_DIR/resources/router.yaml"
-cat > "$RESOURCE_FILE_ROUTER" <<'EOF'
-
-actionId: router
-name: Router
-flow:
-  requires:
-    - setMemory
-    - getMemory
-
-apiResponse:
-  success: true
-  response:
-    set_result: "{{ get('setMemory') }}"
-    get_result: "{{ get('getMemory') }}"
-EOF
-
-# Test 1: Validate workflow
-if "$KDEPS_BIN" validate "$WORKFLOW_FILE" &> /dev/null; then
-    test_passed "Memory Storage - Workflow validation"
+if "$KDEPS_BIN" validate "$MS_DIR" > "$MS_DIR/validate.log" 2>&1; then
+    test_passed "set() memory - workflow validates"
 else
-    test_failed "Memory Storage - Workflow validation" "Validation failed"
-    rm -rf "$TEST_DIR"
-    return 0
+    test_failed "set() memory - workflow validates" "$(tail -5 "$MS_DIR/validate.log")"
 fi
 
-# Test 2: Start server
-SERVER_LOG=$(mktemp)
-timeout 60 "$KDEPS_BIN" run "$WORKFLOW_FILE" > "$SERVER_LOG" 2>&1 &
-SERVER_PID=$!
-
-PORT=3070
-if ! wait_for_kdeps_port "$PORT" 20; then SERVER_READY=false; else SERVER_READY=true; fi
-
-if [ "$SERVER_READY" = false ]; then
-    fail_server_startup "Memory Storage - Server startup" "$SERVER_LOG"
-    kill $SERVER_PID 2>/dev/null || true
-    wait $SERVER_PID 2>/dev/null || true
-    rm -f "$SERVER_LOG"
-    rm -rf "$TEST_DIR"
-    return 0
+"$KDEPS_BIN" run "$MS_DIR" > "$MS_LOG" 2>&1 &
+MS_PID=$!
+if ! wait_for_kdeps_port "$MS_PORT" 30; then
+    fail_server_startup "set() memory - server startup" "$MS_LOG"
+    exit 0
 fi
 
-test_passed "Memory Storage - Server startup"
+# ms_ask NAME TEXT JAR prints the reply to TEXT, with the cookie file JAR.
+ms_ask() {
+    curl -s --max-time 20 -X POST -H "Content-Type: application/json" -b "$MS_DIR/$2" -c "$MS_DIR/$2" \
+        -d "{\"q\": \"$1\"}" "http://127.0.0.1:$MS_PORT/ask"
+}
 
-# Test 3: Test setting value in memory
-if command -v curl &> /dev/null; then
-    # Note: Memory storage might not work via query params - this tests the endpoint structure
-    RESPONSE=$(curl -s -w "\n%{http_code}" -X POST \
-        -H "Content-Type: application/json" \
-        -d '{"key": "test_key", "value": "test_value_123"}' \
-        "http://127.0.0.1:$PORT/api/v1/set?key=test_key&value=stored_in_memory" 2>/dev/null || echo -e "\n000")
-    STATUS_CODE=$(echo "$RESPONSE" | tail -n 1)
-    BODY=$(echo "$RESPONSE" | sed '$d')
-    
-    if [ "$STATUS_CODE" = "200" ]; then
-        test_passed "Memory Storage - Set value endpoint (200 OK)"
-        
-        JSON_BODY=$(echo "$BODY" | grep -o '^{.*}' | head -1 || echo "$BODY")
-        if command -v jq &> /dev/null; then
-            if echo "$JSON_BODY" | jq 'has("data")' 2>/dev/null | grep -q 'true'; then
-                test_passed "Memory Storage - Set response structure (has data field)"
-            fi
-        fi
-    elif [ "$STATUS_CODE" = "500" ]; then
-        test_failed "Memory Storage - Set value endpoint (500 - may be execution error)"
-    else
-        test_passed "Memory Storage - Set value endpoint (status $STATUS_CODE)"
-    fi
-    
-    # Test 4: Test getting value from memory (in a separate request)
-    # Note: Memory persistence across requests requires the storage to actually work
-    RESPONSE2=$(curl -s -w "\n%{http_code}" -X GET \
-        "http://127.0.0.1:$PORT/api/v1/get?key=test_key" 2>/dev/null || echo -e "\n000")
-    STATUS_CODE2=$(echo "$RESPONSE2" | tail -n 1)
-    
-    if [ "$STATUS_CODE2" = "200" ] || [ "$STATUS_CODE2" = "500" ]; then
-        test_passed "Memory Storage - Get value endpoint (status $STATUS_CODE2)"
-        
-        # If 200, verify response structure
-        if [ "$STATUS_CODE2" = "200" ] && command -v jq &> /dev/null; then
-            BODY2=$(echo "$RESPONSE2" | sed '$d')
-            JSON_BODY2=$(echo "$BODY2" | grep -o '^{.*}' | head -1 || echo "$BODY2")
-            
-            if echo "$JSON_BODY2" | jq 'has("data")' 2>/dev/null | grep -q 'true'; then
-                test_passed "Memory Storage - Get response structure (has data field)"
-            fi
-        fi
-    else
-        test_passed "Memory Storage - Get value endpoint (status $STATUS_CODE2)"
-    fi
-else
-    test_skipped "Memory Storage - HTTP requests (curl not available)"
-fi
+ms_check() {
+    case "$2" in
+        *"$3"*) test_passed "set() memory - $1" ;;
+        *) test_failed "set() memory - $1" "want $3 in: $2" ;;
+    esac
+}
 
-# Cleanup
-kill $SERVER_PID 2>/dev/null || true
-wait $SERVER_PID 2>/dev/null || true
-rm -f "$SERVER_LOG"
-rm -rf "$TEST_DIR"
-
-echo ""
+ms_check "a step reads what an earlier step set" "$(ms_ask " Hello ALICE" alice)" '"used":"hello alice"'
+BOB=$(ms_ask "Hi BOB" bob)
+ms_check "the next caller gets their own value" "$BOB" '"used":"hi bob"'
+ms_check "the next caller has their own session" "$BOB" '"visits":1'
+ms_check "a session value lasts for the same caller" "$(ms_ask "again" alice)" '"visits":2'

@@ -24,7 +24,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 	"time"
 
@@ -60,20 +59,16 @@ func TestSetNewExecutionContextForAgency_Success(t *testing.T) {
 }
 
 func TestSetNewExecutionContextForAgency_CreateError(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("mkdir mode does not enforce POSIX permission bits on Windows")
-	}
-	roHome := filepath.Join(t.TempDir(), "ro")
-	require.NoError(t, os.Mkdir(roHome, 0555))
-	t.Setenv("HOME", roHome)
-	// Force the memory-store open to fail via a path inside the read-only dir
-	// (resolved ahead of HOME), independent of the default path the suite runs
-	// as :memory: for isolation.
-	t.Setenv("KDEPS_MEMORY_DB_PATH", filepath.Join(roHome, "sub", "memory.db"))
+	// A session store cannot open below a regular file.
+	file := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(file, nil, 0600))
 
 	e := covTestEngine()
 	e.SetNewExecutionContextForAgency(map[string]string{"a": "/tmp"})
-	_, err := e.newExecutionContext(t.Context(), &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t"}}, "sess")
+	_, err := e.newExecutionContext(t.Context(), &domain.Workflow{
+		Metadata: domain.WorkflowMetadata{Name: "t"},
+		Settings: domain.WorkflowSettings{Session: &domain.SessionConfig{Path: filepath.Join(file, "s.db")}},
+	}, "sess")
 	require.Error(t, err)
 }
 

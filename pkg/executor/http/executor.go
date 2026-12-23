@@ -20,6 +20,7 @@ package http
 
 import (
 	"net/http"
+	"sync"
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -27,6 +28,7 @@ import (
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
 
@@ -51,6 +53,9 @@ const (
 // Executor executes HTTP client resources.
 type Executor struct {
 	clientFactory ClientFactory
+	// cacheStore opens the store of cache: responses on first use. Every
+	// executor of the process shares it, so an entry outlives a request.
+	cacheStore func() *storage.MemoryStorage
 }
 
 // NewExecutor creates a new HTTP executor with the default client factory.
@@ -64,6 +69,7 @@ func NewExecutorWithFactory(factory ClientFactory) *Executor {
 	kdeps_debug.Log("enter: NewExecutorWithFactory")
 	return &Executor{
 		clientFactory: factory,
+		cacheStore:    sync.OnceValue(openCacheStore),
 	}
 }
 

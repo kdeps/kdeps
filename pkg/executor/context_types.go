@@ -42,8 +42,8 @@ type ExecutionContext struct {
 	// Current HTTP request context (if in API server mode).
 	Request *RequestContext
 
-	// Memory storage (persistent across requests).
-	Memory *storage.MemoryStorage
+	// Memory holds the values of set() for this run only.
+	Memory *storage.RunMemory
 
 	// Session storage (per-session).
 	Session *storage.SessionStorage
