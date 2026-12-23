@@ -202,6 +202,7 @@ scenario test_assets_defensive.sh
 scenario test_knowledge.sh
 scenario test_declared_tools.sh
 scenario test_chat_tool_arguments.sh
+scenario test_chat_a2a_tool.sh
 scenario test_workflow_stdin_repl.sh
 scenario test_memory_limits.sh
 scenario test_tool_aliases.sh

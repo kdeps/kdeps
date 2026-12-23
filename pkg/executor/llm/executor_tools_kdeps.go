@@ -28,7 +28,13 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
 
-// kdepsTools resolves each chat tool with no script, mcp or Execute to the
+// IsKdepsTool reports whether a chat tool names a kdeps API tool: it has no
+// script, mcp or a2a of its own and is not the built-in subagent.
+func IsKdepsTool(t domain.Tool) bool {
+	return t.Script == "" && t.MCP == nil && t.A2A == nil && !isSubagentTool(t)
+}
+
+// kdepsTools resolves each chat tool with no script, mcp, a2a or Execute to the
 // kdeps API tool of the same name (web_search, read_file, ...): its
 // description and parameters fill what the YAML left out, and a call goes
 // through the API's call route; subagent is left to withSubagent. It returns
@@ -40,12 +46,12 @@ func kdepsTools(
 	out := make([]domain.Tool, len(tools))
 	for i, t := range tools {
 		out[i] = t
-		if t.Script != "" || t.MCP != nil || t.Execute != nil || isSubagentTool(t) {
+		if !IsKdepsTool(t) || t.Execute != nil {
 			continue
 		}
 		spec, ok := api.LookupTool(t.Name)
 		if !ok {
-			return nil, fmt.Errorf("chat tool %q: no script, mcp or kdeps tool by that name", t.Name)
+			return nil, fmt.Errorf("chat tool %q: no script, mcp, a2a or kdeps tool by that name", t.Name)
 		}
 		if spec.AgentOnly {
 			return nil, fmt.Errorf("chat tool %q: works only in an agent session", t.Name)

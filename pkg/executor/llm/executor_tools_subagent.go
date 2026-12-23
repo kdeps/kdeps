@@ -61,7 +61,7 @@ func (e *Executor) withSubagent(
 
 // isSubagentTool reports whether t is the built-in subagent tool.
 func isSubagentTool(t domain.Tool) bool {
-	return t.Name == subagent.Name && t.Script == "" && t.MCP == nil && t.Execute == nil
+	return t.Name == subagent.Name && t.Script == "" && t.MCP == nil && t.A2A == nil && t.Execute == nil
 }
 
 // runSubagent runs one subagent task as a chat call and returns its answer.

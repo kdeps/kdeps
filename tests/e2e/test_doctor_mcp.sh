@@ -106,7 +106,7 @@ dm_main() {
 
     dm_project none "{server: \"$PY\", args: [\"$MOCK\"]}"
     dm_check "a workflow with no MCP server says so" "$DM_DIR/none" \
-        "[PASS] MCP servers: no chat tool names an MCP server" any
+        "[PASS] MCP servers: no chat tool names an MCP server or an A2A agent" any
 }
 
 dm_main

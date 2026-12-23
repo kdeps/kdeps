@@ -22,11 +22,15 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"iter"
 	"log/slog"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -204,29 +208,103 @@ func unknownTools(reg *kdepstools.Registry, names []string) []string {
 	return unknown
 }
 
-// CheckLoopTools installs the tools each chat loop of workflow names that
-// are not on this computer yet, and reports a name no tool has. kdeps
+// The kdeps API tools that a chat's mcp: and a2a: tools call.
+const (
+	mcpCallTool = "mcp_call"
+	a2aCallTool = "a2a_call"
+)
+
+// CheckChatTools installs the tools that the chat steps of workflow use and
+// that are not on this computer yet, and reports a name no tool has. kdeps
 // validate and run call it, so a typo or a tool that cannot be installed
 // stops the run before the first request, not at it.
-func CheckLoopTools(ctx context.Context, workflow *domain.Workflow) error {
-	if workflow == nil {
-		return nil
-	}
+func CheckChatTools(ctx context.Context, workflow *domain.Workflow) error {
 	var all *kdepstools.Registry
-	for _, r := range workflow.Resources {
-		if r == nil || r.Chat == nil || r.Chat.Loop == nil || len(r.Chat.Loop.Tools) == 0 ||
-			r.Chat.Loop.NoTools() {
+	for id, chat := range workflowChats(workflow) {
+		if err := checkListedTools(ctx, chat.Tools); err != nil {
+			return fmt.Errorf("resource %s: %w", id, err)
+		}
+		if chat.Loop == nil || len(chat.Loop.Tools) == 0 || chat.Loop.NoTools() {
 			continue
 		}
 		if all == nil {
 			all = builtinToolRegistry(ctx)
 		}
 		var err error
-		if all, err = installLoopTools(ctx, all, r.Chat.Loop.Tools); err != nil {
-			return fmt.Errorf("resource %s: chat.loop.tools: %w", r.ActionID, err)
+		if all, err = installLoopTools(ctx, all, chat.Loop.Tools); err != nil {
+			return fmt.Errorf("resource %s: chat.loop.tools: %w", id, err)
 		}
 	}
 	return nil
+}
+
+// workflowChats yields each chat of workflow with the actionId of its
+// resource: the workflow's own steps and those of its components.
+func workflowChats(workflow *domain.Workflow) iter.Seq2[string, *domain.ChatConfig] {
+	return func(yield func(string, *domain.ChatConfig) bool) {
+		if workflow == nil {
+			return
+		}
+		resources := slices.Clone(workflow.Resources)
+		for _, name := range slices.Sorted(maps.Keys(workflow.Components)) {
+			if comp := workflow.Components[name]; comp != nil {
+				resources = append(resources, comp.Resources...)
+			}
+		}
+		for _, r := range resources {
+			for _, chat := range r.Chats() {
+				if !yield(r.ActionID, chat) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// checkListedTools makes sure that the kdeps API tool behind each tools.list
+// entry is there: mcp_call for mcp:, a2a_call for a2a:, else the tool that the
+// entry names.
+func checkListedTools(ctx context.Context, tools []domain.Tool) error {
+	for _, t := range tools {
+		if t.MCP != nil && !ensureAPITool(ctx, mcpCallTool) {
+			return notInstalledError(t.Name, "mcp", mcpCallTool)
+		}
+		if t.A2A != nil && !ensureAPITool(ctx, a2aCallTool) {
+			return notInstalledError(t.Name, "a2a", a2aCallTool)
+		}
+		if !executorLLM.IsKdepsTool(t) || ensureAPITool(ctx, t.Name) {
+			continue
+		}
+		hint := ""
+		if near := suggest.Closest(t.Name, api.ToolNames()); near != "" {
+			hint = fmt.Sprintf(" (did you mean %s?)", near)
+		}
+		return fmt.Errorf("chat tool %q has no script, mcp or a2a, and no kdeps tool has that name%s", t.Name, hint)
+	}
+	return nil
+}
+
+func notInstalledError(tool, kind, needs string) error {
+	return fmt.Errorf("chat tool %q: %s: needs %s/%s, which could not be installed: run kdeps upgrade %s/%s",
+		tool, kind, toolsSet, needs, toolsSet, needs)
+}
+
+// ensureAPITool reports whether the kdeps API has the tool name, after it
+// installs a tool asset that is not on this computer yet.
+func ensureAPITool(ctx context.Context, name string) bool {
+	if _, ok := api.LookupTool(name); ok {
+		return true
+	}
+	builtinToolRegistry(ctx) // registers the installed tool assets
+	if _, ok := api.LookupTool(name); ok {
+		return true
+	}
+	if !assets.InstallOnDemand(assets.ID(toolsSet, name)) {
+		return false
+	}
+	builtinToolRegistry(ctx)
+	_, ok := api.LookupTool(name)
+	return ok
 }
 
 // loopPromptMode is a workflow loop chat's harness.promptMode. Unset is full,

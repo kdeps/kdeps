@@ -106,17 +106,17 @@ func TestLoopResourceTools_InstallsANamedToolOnFirstUse(t *testing.T) {
 	assert.NotNil(t, reg.Get("sql_query"))
 }
 
-func TestCheckLoopTools_InstallsAtValidate(t *testing.T) {
+func TestCheckChatTools_InstallsAtValidate(t *testing.T) {
 	serveToolAsset(t, "sql_query")
 	wf := &domain.Workflow{Resources: []*domain.Resource{{
 		ActionID: "answer",
 		Chat:     &domain.ChatConfig{Loop: &domain.ChatLoopConfig{Tools: []string{"sql_query"}}},
 	}}}
-	require.NoError(t, CheckLoopTools(t.Context(), wf))
+	require.NoError(t, CheckChatTools(t.Context(), wf))
 	assert.NotNil(t, builtinToolRegistry(t.Context()).Get("sql_query"))
 }
 
-func TestCheckLoopTools_TypoNamesTheResourceAndTheNearestTool(t *testing.T) {
+func TestCheckChatTools_TypoNamesTheResourceAndTheNearestTool(t *testing.T) {
 	var tried []string
 	assets.SetOnDemand(func(id string) bool { tried = append(tried, id); return false })
 	t.Cleanup(func() { assets.SetOnDemand(nil) })
@@ -124,17 +124,44 @@ func TestCheckLoopTools_TypoNamesTheResourceAndTheNearestTool(t *testing.T) {
 		{ActionID: "plain"},
 		{ActionID: "answer", Chat: &domain.ChatConfig{Loop: &domain.ChatLoopConfig{Tools: []string{"read_flie"}}}},
 	}}
-	err := CheckLoopTools(t.Context(), wf)
+	err := CheckChatTools(t.Context(), wf)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "resource answer: chat.loop.tools: unknown loop tool(s) read_flie")
 	assert.Contains(t, err.Error(), "did you mean read_file?")
 	assert.Equal(t, []string{"tools/read_flie"}, tried)
 }
 
-func TestCheckLoopTools_NoLoopToolsIsFine(t *testing.T) {
-	require.NoError(t, CheckLoopTools(t.Context(), nil))
+func TestCheckChatTools_NoLoopToolsIsFine(t *testing.T) {
+	require.NoError(t, CheckChatTools(t.Context(), nil))
 	wf := &domain.Workflow{Resources: []*domain.Resource{nil, {ActionID: "a"}}}
-	require.NoError(t, CheckLoopTools(t.Context(), wf))
+	require.NoError(t, CheckChatTools(t.Context(), wf))
+}
+
+func TestCheckChatTools_ListedTools(t *testing.T) {
+	// Install nothing: only what is registered already counts.
+	assets.SetOnDemand(func(string) bool { return false })
+	t.Cleanup(func() { assets.SetOnDemand(nil) })
+	check := func(tool domain.Tool) error {
+		return CheckChatTools(t.Context(), &domain.Workflow{Components: map[string]*domain.Component{
+			"c": {Resources: []*domain.Resource{{
+				ActionID: "answer",
+				Before:   []domain.InlineResource{{Chat: &domain.ChatConfig{Tools: []domain.Tool{tool}}}},
+			}}},
+		}})
+	}
+	require.NoError(t, check(domain.Tool{Name: "mine", Script: "step"}))
+	require.NoError(t, check(domain.Tool{Name: "subagent"}))
+	require.NoError(t, check(domain.Tool{Name: "read_file"}))
+	require.NoError(t, check(domain.Tool{Name: "fs", MCP: &domain.MCPConfig{Server: "x"}}))
+	require.NoError(t, check(domain.Tool{Name: "triage", A2A: &domain.A2AConfig{Server: "x"}}))
+	require.EqualError(t, check(domain.Tool{Name: "read_flie"}),
+		`resource answer: chat tool "read_flie" has no script, mcp or a2a, and no kdeps tool has that name `+
+			`(did you mean read_file?)`)
+}
+
+func TestNotInstalledError(t *testing.T) {
+	require.EqualError(t, notInstalledError("fs", "mcp", mcpCallTool),
+		`chat tool "fs": mcp: needs tools/mcp_call, which could not be installed: run kdeps upgrade tools/mcp_call`)
 }
 
 func TestLoopSessionKey_ScopedByWorkflow(t *testing.T) {
@@ -229,5 +256,5 @@ func TestLoopResourceTools_None(t *testing.T) {
 	wf := &domain.Workflow{Resources: []*domain.Resource{{
 		Chat: &domain.ChatConfig{Loop: &domain.ChatLoopConfig{Tools: []string{domain.LoopToolsNone}}},
 	}}}
-	require.NoError(t, CheckLoopTools(t.Context(), wf))
+	require.NoError(t, CheckChatTools(t.Context(), wf))
 }

@@ -192,7 +192,7 @@ func TestDoctorWorkflowChecks_NoMCPServer(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, checks, 1)
 	assert.Equal(t, config.HealthCheck{
-		Name: "MCP servers", Status: config.HealthPass, Message: "no chat tool names an MCP server",
+		Name: "MCP servers", Status: config.HealthPass, Message: "no chat tool names an MCP server or an A2A agent",
 	}, checks[0])
 }
 

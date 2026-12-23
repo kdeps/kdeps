@@ -87,7 +87,7 @@ func TestKdepsTools_ResolvesAPITool(t *testing.T) {
 func TestKdepsTools_Errors(t *testing.T) {
 	registerEchoTool(t)
 	_, err := kdepsTools(t.Context(), []domain.Tool{{Name: "kt_missing"}}, nil, nil)
-	require.ErrorContains(t, err, `chat tool "kt_missing": no script, mcp or kdeps tool`)
+	require.ErrorContains(t, err, `chat tool "kt_missing": no script, mcp, a2a or kdeps tool`)
 
 	_, err = kdepsTools(t.Context(), []domain.Tool{{Name: "kt_session"}}, nil, nil)
 	require.ErrorContains(t, err, "works only in an agent session")

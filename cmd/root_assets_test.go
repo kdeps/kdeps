@@ -54,6 +54,11 @@ func TestSetsFor(t *testing.T) {
 
 	_, ok = setsFor(install)
 	assert.False(t, ok, "install installs the assets itself")
+	require.NoError(t, doctor.Flags().Parse([]string{"flow"}))
+	sets, ok = setsFor(doctor)
+	assert.True(t, ok, "doctor PATH parses the workflow")
+	assert.Equal(t, assets.BaseSets, sets)
+	require.NoError(t, doctor.Flags().Parse(nil))
 	_, ok = setsFor(doctor)
 	assert.False(t, ok, "loads none")
 

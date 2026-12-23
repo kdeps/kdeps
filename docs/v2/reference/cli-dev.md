@@ -470,7 +470,8 @@ and stops it after. Each server gets one line:
 ```
 
 A server that does not start or does not answer, and a tool name that the
-server does not have, are FAIL. For an agency, each line starts with the
+server does not have, are FAIL. An [A2A agent](/reference/workflow/tools#external-a2a-skills)
+of a chat tool gets the same check of its skills. For an agency, each line starts with the
 agent name. A workflow with no MCP tool gives one PASS line. The check needs
 `python3`, as `kdeps run` does for MCP tools.
 
