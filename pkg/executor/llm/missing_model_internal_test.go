@@ -18,8 +18,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
 
 func TestMissingModel(t *testing.T) {
@@ -33,4 +35,20 @@ func TestMissingModel(t *testing.T) {
 	t.Setenv("KDEPS_LLM_ROUTER", `{"strategy":"fallback","models":[{"model":"a"}]}`)
 	assert.Empty(t, MissingModel(&domain.ChatConfig{Model: "router"}))
 	assert.Empty(t, MissingModel(&domain.ChatConfig{Backend: "openai"}))
+}
+
+func TestChosenModel_OverrideURLNeedsNoModel(t *testing.T) {
+	for _, name := range []string{"KDEPS_DEFAULT_BACKEND", "KDEPS_LLM_MODELS", "KDEPS_LLM_ROUTER"} {
+		t.Setenv(name, "")
+	}
+	t.Setenv("PATH", t.TempDir())
+	ctx := &executor.ExecutionContext{Ctx: t.Context()}
+	e := NewExecutor("")
+	_, err := e.chosenModel(nil, ctx, &domain.ChatConfig{Backend: "openai"})
+	require.ErrorContains(t, err, "no model configured for backend openai")
+
+	t.Setenv(OverrideURLEnv, "http://127.0.0.1:1")
+	model, err := e.chosenModel(nil, ctx, &domain.ChatConfig{Backend: "openai"})
+	require.NoError(t, err)
+	assert.Equal(t, defaultBuiltinModel, model)
 }

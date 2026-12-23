@@ -121,10 +121,15 @@ func (e *Executor) chosenModel(
 		modelStr = ""
 	}
 	if modelStr == "" {
-		fallback, ok := defaultModelWhenEmpty(ctx.Ctx, resolveBackend(resolvedConfig))
+		backend := resolveBackend(resolvedConfig)
+		if OverrideURL() != "" {
+			// That server answers every call, whatever the name of the model.
+			backend = BackendFile
+		}
+		fallback, ok := defaultModelWhenEmpty(ctx.Ctx, backend)
 		if !ok {
 			return "", domain.NewError(domain.ErrCodeInvalidResource,
-				"no model configured for backend "+resolveBackend(resolvedConfig)+
+				"no model configured for backend "+backend+
 					": set model: <name> in the resource, or llm.models in ~/.kdeps/config.yaml", nil)
 		}
 		modelStr = fallback
