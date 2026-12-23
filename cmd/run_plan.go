@@ -96,6 +96,7 @@ func planSteps(w io.Writer, workflowPath, dir string, flags *RunFlags) error {
 			"  Templates: kdeps run renders %d .j2 file(s) first; this plan reads the files as they are\n", n)
 	}
 	fmt.Fprintf(w, "  Runs: %s\n", planMode(workflow, flags))
+	planWebRoutes(w, workflow)
 	planListeners(w, workflow)
 	planPython(w, workflow, "")
 	for _, m := range otherAgents(workflow) {
@@ -156,6 +157,29 @@ func planMode(workflow *domain.Workflow, flags *RunFlags) string {
 	case execModeSingleRun:
 	}
 	return "once, then it stops"
+}
+
+// planWebRoutes shows each page of the web server and where it comes from.
+func planWebRoutes(w io.Writer, workflow *domain.Workflow) {
+	s := &workflow.Settings
+	if s.WebServer == nil || len(s.WebServer.Routes) == 0 {
+		return
+	}
+	fmt.Fprint(w, "  Web pages")
+	if s.APIServer != nil && s.HasDistinctWebPort() {
+		fmt.Fprintf(w, " (on port %d)", s.GetWebPortNum())
+	}
+	fmt.Fprintln(w, ":")
+	for _, route := range s.WebServer.Routes {
+		about := "files in " + route.PublicPath
+		if route.AppPort > 0 {
+			about = fmt.Sprintf("the app on port %d", route.AppPort)
+			if route.Command != "" {
+				about += ", started with: " + route.Command
+			}
+		}
+		fmt.Fprintf(w, "    %s: %s\n", route.Path, about)
+	}
 }
 
 // planListeners shows the name and the kind of each listener, and when a

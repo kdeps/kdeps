@@ -21,6 +21,8 @@ package http
 import (
 	"context"
 	stdhttp "net/http"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 func (s *WebServer) logAndRespondNotFound(ctx context.Context, w stdhttp.ResponseWriter, fullPath string) {
@@ -42,6 +44,18 @@ func (s *WebServer) logAndRespondProxyError(
 		err,
 	)
 	respondBadGateway(w, proxyReachAppFailedMessage)
+}
+
+// logAndRespondAppNotUp answers for an app that never answered on its port.
+func (s *WebServer) logAndRespondAppNotUp(
+	w stdhttp.ResponseWriter,
+	r *stdhttp.Request,
+	route *domain.WebRoute,
+	err error,
+) {
+	s.logBackgroundError(r.Context(), "the app of a route does not answer", logKeyPath, route.Path,
+		"appPort", route.AppPort, "command", route.Command, logKeyError, err)
+	respondBadGateway(w, proxyReachAppFailedMessage+": "+err.Error())
 }
 
 func (s *WebServer) logAndRespondInvalidProxyURL(

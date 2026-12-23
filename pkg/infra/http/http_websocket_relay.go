@@ -61,6 +61,7 @@ func dialTargetWebSocket(
 	dialer := websocket.Dialer{
 		Proxy:            stdhttp.ProxyFromEnvironment,
 		HandshakeTimeout: webSocketHandshakeTimeout(),
+		Subprotocols:     websocket.Subprotocols(&stdhttp.Request{Header: requestHeader}),
 	}
 	return dialer.Dial(targetWSURL.String(), filterWebSocketHeaders(requestHeader))
 }
@@ -69,11 +70,17 @@ func upgradeClientWebSocket(
 	w stdhttp.ResponseWriter,
 	r *stdhttp.Request,
 	allowedOrigins []string,
+	subprotocol string,
 ) (*websocket.Conn, error) {
 	upgrader := websocket.Upgrader{
 		CheckOrigin: func(req *stdhttp.Request) bool {
 			return webSocketOriginAllowed(req, allowedOrigins)
 		},
+	}
+	// The app chose the subprotocol. A browser that asked for one closes the
+	// connection when the answer names none.
+	if subprotocol != "" {
+		upgrader.Subprotocols = []string{subprotocol}
 	}
 	return upgrader.Upgrade(w, r, nil)
 }

@@ -136,7 +136,7 @@ deploy:
 
 ## Reverse proxy
 
-Forward requests to backend applications:
+Forward requests to an app that runs next to the agent. kdeps starts `command` in the `publicPath` folder and sends the requests for `path` to `appPort`. Leave `command` out for an app that you start yourself.
 
 ```yaml
 # workflow.yaml
@@ -149,8 +149,19 @@ deploy:
         serverType: "app"
         publicPath: "./streamlit-app"
         appPort: 8501
-        command: "streamlit run app.py"
+        command: "streamlit run app.py --server.address 127.0.0.1 --server.headless true"
 ```
+
+What to know about an app route:
+
+- **Start.** kdeps starts the app together with the server. A request that comes before the app answers on `appPort` waits for it, up to 60 seconds. If the command fails, the route answers 502 and the kdeps log has the output of the app.
+- **Stop.** The app, and each process that it started, stops when kdeps stops. With `deploy.scale.min: 0` (the default) the app also stops when the workflow is idle, and starts again with the next request. Set `deploy.scale.min: 1` for an app that keeps data in memory.
+- **Path.** kdeps removes `path` from the request: `/app/users` reaches the app as `/users`. `/app` is redirected to `/app/`, so relative links such as `logo.png` work. A redirect of the app to `/login` becomes `/app/login`.
+- **Links that start with `/`.** `href="/login"` in a page leaves the route. The app must add the path. kdeps sends it in `X-Forwarded-Prefix`, and the public address in `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-For`. Most frameworks have a setting for that; see the examples.
+- **Address.** Let the app listen on `127.0.0.1`. An app on `0.0.0.0` can be reached on `appPort` without kdeps.
+- **Port.** Each app needs a port of its own, other than the port of kdeps.
+
+`kdeps validate` checks the routes, and `kdeps run --plan` lists them.
 
 ### Streamlit example
 
@@ -163,7 +174,7 @@ deploy:
         serverType: "app"
         publicPath: "./dashboard"
         appPort: 8501
-        command: "streamlit run dashboard.py --server.port 8501 --server.headless true"
+        command: "streamlit run dashboard.py --server.port 8501 --server.address 127.0.0.1 --server.headless true"
 ```
 
 The Streamlit app:
@@ -215,7 +226,8 @@ def chat(message):
     return response.json()["data"]["answer"]
 
 demo = gr.Interface(fn=chat, inputs="text", outputs="text")
-demo.launch(server_name="0.0.0.0", server_port=7860)
+# root_path is the path of the route: Gradio writes its links with it.
+demo.launch(server_name="127.0.0.1", server_port=7860, root_path="/demo")
 ```
 
 ### Flask example
@@ -235,14 +247,18 @@ deploy:
 ```python
 # admin-panel/app.py
 from flask import Flask, render_template
+from werkzeug.middleware.proxy_fix import ProxyFix
+
 app = Flask(__name__)
+# url_for and redirect add /admin, which kdeps sends in X-Forwarded-Prefix.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 @app.route('/')
 def index():
     return render_template('index.html')
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000)
+    app.run(host='127.0.0.1', port=5000)
 ```
 
 ## WebSocket support
@@ -265,14 +281,15 @@ deploy:
 import asyncio
 import websockets
 
-async def handler(websocket, path):
+async def handler(websocket):
     async for message in websocket:
-        response = f"Echo: {message}"
-        await websocket.send(response)
+        await websocket.send(f"Echo: {message}")
 
-start_server = websockets.serve(handler, "0.0.0.0", 8000)
-asyncio.get_event_loop().run_until_complete(start_server)
-asyncio.get_event_loop().run_forever()
+async def main():
+    async with websockets.serve(handler, "127.0.0.1", 8000):
+        await asyncio.Future()  # run until kdeps stops
+
+asyncio.run(main())
 ```
 
 The proxy accepts a WebSocket connection only from the same origin as the web server, or from a client that sends no `Origin` header. Browsers do not apply the same-origin policy to WebSockets, so this test stops other sites from opening the socket with the user's cookies. To let a page on another origin connect, list it in `allowOrigins`:
@@ -316,7 +333,7 @@ deploy:
       - path: "/analytics"
         serverType: "app"
         appPort: 8501
-        command: "streamlit run analytics.py"
+        command: "streamlit run analytics.py --server.address 127.0.0.1 --server.headless true"
 
       # Gradio demo
       - path: "/demo"

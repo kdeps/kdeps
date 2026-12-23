@@ -24,61 +24,45 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
+// StartAppCommand runs the command of an app route until it ends.
 func (s *WebServer) StartAppCommand(ctx context.Context, route *domain.WebRoute) {
 	debugEnter("StartAppCommand")
 	if route.Command == "" {
 		return
 	}
+	s.runAppCommand(ctx, route, s.newApp(route.Path))
+}
+
+func (s *WebServer) runAppCommand(ctx context.Context, route *domain.WebRoute, app *appProcess) {
+	defer close(app.done)
 
 	workDir := appRouteWorkDir(s, route)
-
-	s.logBackgroundInfo(
-		ctx,
-		"starting app command",
-		"command",
-		route.Command,
-		"workDir",
-		workDir,
-	)
-
-	cmd := newAppShellCommand(ctx, workDir, route.Command)
-
-	s.Commands[route.Path] = cmd
-
-	if err := cmd.Start(); err != nil {
-		s.logBackgroundError(
-			ctx,
-			"failed to start app command",
-			"command",
-			route.Command,
-			"error",
-			err,
-		)
-		return
+	s.logBackgroundInfo(ctx, "starting app command", "command", route.Command, "workDir", workDir)
+	if route.AppPort > 0 && portAnswers(ctx, route.AppPort) {
+		s.logBackgroundError(ctx, "another program already uses the appPort: the route shows that program",
+			"path", route.Path, "appPort", route.AppPort)
 	}
 
-	s.logBackgroundInfo(
-		ctx,
-		"app command started",
-		"command",
-		route.Command,
-		"pid",
-		cmd.Process.Pid,
-	)
+	cmd := newAppShellCommand(ctx, workDir, route.Command)
+	app.err = cmd.Start()
+	if app.err != nil {
+		s.logBackgroundError(ctx, "failed to start app command", "command", route.Command, "error", app.err)
+		return
+	}
+	s.setAppCommand(route.Path, app, cmd)
+	s.logBackgroundInfo(ctx, "app command started", "command", route.Command, "pid", cmd.Process.Pid)
 
-	logAppCommandExit(ctx, s, route.Command, cmd.Wait())
+	app.err = cmd.Wait()
+	if app.stopping.Load() || ctx.Err() != nil {
+		s.logBackgroundInfo(ctx, "app command stopped", "command", route.Command)
+		return
+	}
+	logAppCommandExit(ctx, s, route.Command, app.err)
 }
 
 // Stop stops the web server and cleans up running commands.
 func (s *WebServer) Stop(ctx context.Context) {
 	debugEnter("Stop")
 	s.logBackgroundInfo(ctx, "stopping web server and cleaning up commands")
-	for path, cmd := range s.Commands {
-		if cmd.Process != nil {
-			s.logBackgroundInfo(ctx, "stopping command", "path", path, "pid", cmd.Process.Pid)
-			if err := killProcessIfRunning(cmd); err != nil {
-				s.logBackgroundError(ctx, "failed to stop command", "path", path, "error", err)
-			}
-		}
-	}
+	s.stopApps(ctx)
 }

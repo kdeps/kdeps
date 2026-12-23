@@ -30,7 +30,7 @@ import (
 
 func buildProxiedPath(routePath, requestPath string) string {
 	trimmedPath := strings.TrimPrefix(requestPath, routePath)
-	if routePath == "/" && !strings.HasPrefix(trimmedPath, "/") {
+	if strings.HasSuffix(routePath, "/") && !strings.HasPrefix(trimmedPath, "/") {
 		return "/" + trimmedPath
 	}
 	return trimmedPath
@@ -64,10 +64,6 @@ func requireAppRoutePort(route *domain.WebRoute) (int, bool) {
 		return 0, false
 	}
 	return route.AppPort, true
-}
-
-func forwardProxyRequestHeaders(dst, src stdhttp.Header) {
-	copyStringHeaderValues(dst, src)
 }
 
 func httpURLFromHostPort(host string, port int) (*url.URL, error) {

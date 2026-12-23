@@ -360,10 +360,20 @@ func missingModels(workflows []*domain.Workflow) []string {
 	return out
 }
 
-// appendUnsetEnv adds each unset env('NAME') in the resources of wf to envs.
+// appendUnsetEnv adds each unset env('NAME') in the resources of wf,
+// and in the headers of its web routes.
 func appendUnsetEnv(envs []string, wf *domain.Workflow) []string {
+	var parts []any
 	for _, res := range wf.Resources {
-		data, err := yaml.Marshal(res)
+		parts = append(parts, res)
+	}
+	if web := wf.Settings.WebServer; web != nil {
+		for _, route := range web.Routes {
+			parts = append(parts, route.Headers)
+		}
+	}
+	for _, part := range parts {
+		data, err := yaml.Marshal(part)
 		if err != nil {
 			continue
 		}

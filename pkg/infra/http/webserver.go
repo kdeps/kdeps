@@ -37,6 +37,10 @@ type WebServer struct {
 	Commands    map[string]*exec.Cmd
 	WorkflowDir string
 
+	appsMu sync.Mutex // guards apps and Commands
+	apps   map[string]*appProcess
+	proxy  *stdhttp.Transport // to the apps
+
 	mu         sync.Mutex // guards httpServer: Start and Shutdown run in different goroutines
 	httpServer *stdhttp.Server
 }
@@ -50,6 +54,8 @@ func NewWebServer(workflow *domain.Workflow, logger *slog.Logger) (*WebServer, e
 		Router:      NewRouter(),
 		Commands:    make(map[string]*exec.Cmd),
 		WorkflowDir: ".",
+		apps:        make(map[string]*appProcess),
+		proxy:       newAppTransport(),
 	}, nil
 }
 
@@ -96,7 +102,7 @@ func (s *WebServer) Start(ctx context.Context) error {
 // Shutdown gracefully shuts down the web server and stops any running commands.
 func (s *WebServer) Shutdown(ctx context.Context) error {
 	debugEnter("Shutdown")
-	stopWebServerCommands(ctx, s.logger, s.Commands)
+	s.stopApps(ctx)
 	s.mu.Lock()
 	srv := s.httpServer
 	s.mu.Unlock()
@@ -133,7 +139,7 @@ func (s *WebServer) CreateWebHandler(
 ) stdhttp.HandlerFunc {
 	debugEnter("CreateWebHandler")
 	if route.ServerType == serverTypeApp && route.Command != "" {
-		go s.StartAppCommand(ctx, route)
+		go s.runAppCommand(ctx, route, s.newApp(route.Path))
 	}
 
 	return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
