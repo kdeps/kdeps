@@ -387,10 +387,9 @@ chat:
 | JSON Response | Yes | Yes | Partial | Yes | Yes | Yes |
 | Tools/Functions | Yes | Yes | Yes | Yes | Yes | Yes |
 | Vision | Yes* | Yes | Yes | Yes | Yes | Yes |
-| Streaming | Yes | No** | No** | No** | No** | No** |
+| Streaming | Yes | Yes | Yes | Yes | Yes | Yes |
 
 *Needs a model with vision support (for example, `llama3.2-vision`)
-**Streaming is only supported for the Ollama backend.
 
 ## Troubleshooting
 

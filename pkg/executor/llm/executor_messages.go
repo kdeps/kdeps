@@ -21,6 +21,7 @@ package llm
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -52,7 +53,9 @@ func (e *Executor) buildMessages(
 		return nil, err
 	}
 
-	messages := make([]map[string]interface{}, 0, len(history))
+	examples := e.fewShotMessages(chatContext(ctx), config, promptStr)
+	messages := make([]map[string]interface{}, 0, len(examples)+len(history))
+	messages = append(messages, examples...)
 	messages = append(messages, history...)
 	messages = append(messages, map[string]interface{}{
 		jsonFieldRole:    role,
@@ -73,21 +76,21 @@ func (e *Executor) buildMessages(
 		}, messages...)
 	}
 
-	var recallCtx context.Context
-	if ctx != nil {
-		recallCtx = ctx.Ctx
+	at := 0
+	if systemPrompt != "" {
+		at = 1
 	}
-	if recall := knowledgeRecall(recallCtx, config, promptStr); recall != "" {
-		at := 0
-		if systemPrompt != "" {
-			at = 1
+	for _, text := range []string{
+		contextPreamble(config, promptStr), knowledgeRecall(chatContext(ctx), config, promptStr),
+	} {
+		if text != "" {
+			messages = slices.Insert(messages, at, map[string]interface{}{
+				jsonFieldRole: roleSystem, jsonFieldContent: text,
+			})
 		}
-		messages = append(messages[:at], append([]map[string]interface{}{
-			{jsonFieldRole: roleSystem, jsonFieldContent: recall},
-		}, messages[at:]...)...)
 	}
 
-	beforeUser, afterUser, scenarioErr := e.buildScenarioMessages(evaluator, ctx, config.Scenario)
+	beforeUser, afterUser, scenarioErr := e.buildScenarioMessages(evaluator, ctx, config)
 	if scenarioErr != nil {
 		return nil, scenarioErr
 	}
@@ -98,4 +101,12 @@ func (e *Executor) buildMessages(
 	messages = append(messages, afterUser...)
 
 	return messages, nil
+}
+
+// chatContext is the request's context, or a background one outside a request.
+func chatContext(ctx *executor.ExecutionContext) context.Context {
+	if ctx == nil || ctx.Ctx == nil {
+		return context.Background()
+	}
+	return ctx.Ctx
 }

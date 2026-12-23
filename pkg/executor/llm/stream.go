@@ -231,6 +231,7 @@ func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, e
 	if isOpenRouterFree(backend, cfg.Model) {
 		transport = newFreeQueueClient(transport).Transport
 	}
+	transport = withBodyFields(transport, extraBodyFields(cfg, backend))
 	// A provider error sent inside the stream fails the call instead of
 	// ending it with an empty answer.
 	client := withStreamErrors(transport)
@@ -463,7 +464,7 @@ func buildFewShotEmbedder(_ context.Context, model, backend, baseURL string) (lc
 	}
 	opts := []lcopenai.Option{
 		lcopenai.WithToken(apiKey),
-		lcopenai.WithModel(model),
+		lcopenai.WithEmbeddingModel(model),
 	}
 	if actualBaseURL != "" {
 		opts = append(opts, lcopenai.WithBaseURL(actualBaseURL))
@@ -1040,11 +1041,7 @@ func buildStreamOpts(cfg *domain.ChatConfig, backend string, w io.Writer) []llms
 	opts := []llms.CallOption{streamingTo(backend, w)}
 
 	if len(cfg.Tools) > 0 {
-		toolChoice := cfg.ToolChoice
-		if toolChoice == "" {
-			toolChoice = "auto"
-		}
-		opts = append(opts, llms.WithTools(convertTools(cfg.Tools)), llms.WithToolChoice(toolChoice))
+		opts = append(opts, llms.WithTools(convertTools(cfg.Tools)), toolChoiceOption(cfg.ToolChoice))
 	}
 
 	opts = append(opts, buildSamplingOpts(cfg)...)
@@ -1052,28 +1049,7 @@ func buildStreamOpts(cfg *domain.ChatConfig, backend string, w io.Writer) []llms
 	opts = append(opts, buildThinkingOpts(cfg)...)
 	opts = append(opts, buildStreamingReasoningOpts(cfg, w)...)
 
-	if backend == backendAnthropic {
-		if cfg.PromptCaching {
-			// lcanthropic.WithPromptCaching adds the required "prompt-caching-2024-07-31" beta header.
-			// llms.WithPromptCaching is generic metadata not consumed by the Anthropic client.
-			opts = append(opts, lcanthropic.WithPromptCaching())
-		}
-		if cfg.AnthropicExtendedOutput {
-			opts = append(opts, lcanthropic.WithExtendedOutput())
-		}
-		for _, h := range cfg.AnthropicBetaHeaders {
-			opts = append(opts, lcanthropic.WithBetaHeader(h))
-		}
-	}
-	if cfg.OpenAILegacyMaxTokens && backend != backendAnthropic && backend != backendGoogle {
-		opts = append(opts, lcopenai.WithLegacyMaxTokensField())
-	}
-	if cfg.OpenAIWebSearch && backend == backendOpenAI {
-		opts = append(opts, llms.WithWebSearch(nil))
-	}
-	if cfg.GoogleCachedContent != "" && backend == backendGoogle {
-		opts = append(opts, lcgoogleai.WithCachedContent(cfg.GoogleCachedContent))
-	}
+	opts = append(opts, buildProviderOpts(cfg, backend)...)
 	return opts
 }
 
@@ -1173,7 +1149,23 @@ func buildThinkingOpts(cfg *domain.ChatConfig) []llms.CallOption {
 		ReturnThinking:     cfg.Thinking.ReturnOutput,
 		StreamThinking:     cfg.Thinking.StreamThinking,
 		InterleaveThinking: cfg.Thinking.InterleaveThinking,
+		Effort:             thinkingEffort(cfg.Thinking.Mode, cfg.Backend),
 	})}
+}
+
+// thinkingEffort is mode as the effort level of a model that has levels
+// (reasoning_effort, output_config.effort). auto leaves it to the model.
+func thinkingEffort(mode domain.ThinkingMode, backend string) llms.ThinkingEffort {
+	switch mode {
+	case domain.ThinkingModeNone, domain.ThinkingModeAuto, "":
+		return ""
+	case domain.ThinkingModeMinimal:
+		if backend == backendAnthropic { // its lowest level is low
+			return llms.ThinkingEffortLow
+		}
+	case domain.ThinkingModeLow, domain.ThinkingModeMedium, domain.ThinkingModeHigh, domain.ThinkingModeXHigh:
+	}
+	return llms.ThinkingEffort(mode)
 }
 
 // buildStreamingReasoningOpts adds llms.WithStreamingReasoningFunc when StreamThinking
@@ -1573,34 +1565,7 @@ func generateAccounted(
 // returns the amounts recorded so the caller can fall back to estimation when
 // the backend reported no usage (common for streaming local servers).
 func recordTokenUsage(resp *llms.ContentResponse) (int64, int64) {
-	if resp == nil || len(resp.Choices) == 0 {
-		return 0, 0
-	}
-	info := resp.Choices[0].GenerationInfo
-	if info == nil {
-		return 0, 0
-	}
-	extract := func(key string) int64 {
-		if v, ok := info[key]; ok {
-			switch n := v.(type) {
-			case int:
-				return int64(n)
-			case int64:
-				return n
-			case float64:
-				return int64(n)
-			}
-		}
-		return 0
-	}
-	inputs := extract("PromptTokens")
-	if inputs == 0 {
-		inputs = extract("InputTokens")
-	}
-	outputs := extract("CompletionTokens")
-	if outputs == 0 {
-		outputs = extract("OutputTokens")
-	}
+	inputs, outputs := reportedUsage(resp)
 	if inputs != 0 {
 		atomic.AddInt64(&TokenInputs, inputs)
 	}
@@ -1608,6 +1573,35 @@ func recordTokenUsage(resp *llms.ContentResponse) (int64, int64) {
 		atomic.AddInt64(&TokenOutputs, outputs)
 	}
 	return inputs, outputs
+}
+
+// reportedUsage is the prompt and answer tokens that the provider reported.
+func reportedUsage(resp *llms.ContentResponse) (int64, int64) {
+	if resp == nil || len(resp.Choices) == 0 {
+		return 0, 0
+	}
+	info := resp.Choices[0].GenerationInfo
+	first := func(keys ...string) int64 {
+		for _, key := range keys {
+			var n int64
+			switch v := info[key].(type) {
+			case int:
+				n = int64(v)
+			case int32:
+				n = int64(v)
+			case int64:
+				n = v
+			case float64:
+				n = int64(v)
+			}
+			if n != 0 {
+				return n
+			}
+		}
+		return 0
+	}
+	return first("PromptTokens", "InputTokens", "input_tokens"),
+		first("CompletionTokens", "OutputTokens", "output_tokens")
 }
 
 // estimateMessageTokens sums the token count of every text part in messages.

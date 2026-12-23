@@ -31,7 +31,7 @@ func TestNativeMessagesToLangchain_StringAndEmpty(t *testing.T) {
 	msgs := nativeMessagesToLangchain([]map[string]any{
 		{"role": "system", "content": "be brief"},
 		{"role": "user", "content": ""},
-	})
+	}, "openai")
 	require.Len(t, msgs, 2)
 	assert.Equal(t, llms.ChatMessageTypeSystem, msgs[0].Role)
 	assert.Equal(t, "be brief", msgs[0].Parts[0].(llms.TextContent).Text)
@@ -48,7 +48,7 @@ func TestNativeMessagesToLangchain_MultimodalParts(t *testing.T) {
 			map[string]any{"type": "image_url", "image_url": map[string]any{"url": ""}},
 			"not-a-part",
 		},
-	}})
+	}}, "openai")
 	require.Len(t, msgs[0].Parts, 2)
 	assert.Equal(t, "what is this?", msgs[0].Parts[0].(llms.TextContent).Text)
 	assert.Equal(t, "data:image/png;base64,AAAA", msgs[0].Parts[1].(llms.ImageURLContent).URL)
@@ -58,7 +58,7 @@ func TestNativeMessagesToLangchain_TypedContentSlice(t *testing.T) {
 	msgs := nativeMessagesToLangchain([]map[string]any{{
 		"role":    "user",
 		"content": []map[string]any{{"type": "text", "text": "hi"}},
-	}})
+	}}, "openai")
 	assert.Equal(t, "hi", msgs[0].Parts[0].(llms.TextContent).Text)
 }
 
@@ -70,7 +70,7 @@ func TestNativeMessagesToLangchain_ToolCallAndResult(t *testing.T) {
 			}},
 		}},
 		{"role": "tool", "content": "result text", "tool_call_id": "call_1", fieldName: "lookup"},
-	})
+	}, "openai")
 	require.Len(t, msgs, 2)
 	call := msgs[0].Parts[0].(llms.ToolCall)
 	assert.Equal(t, "call_1", call.ID)

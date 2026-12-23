@@ -220,8 +220,8 @@ chat:
     # sampling extras
     candidateCount: 1          # number of independent completions (alias: n)
     n: 1                       # alias for candidateCount (OpenAI style)
-    minLength: 0               # minimum response length in tokens
-    maxLength: 0               # maximum response length in tokens (alias for maxTokens)
+    minLength: 10              # minimum response length in tokens
+    maxLength: 500             # maximum response length in tokens (alias for maxTokens)
     thinking:
       mode: high               # none | minimal | low | medium | high | xhigh | auto
       # budgetTokens: 8000     # omit to use the thinking-budget-high event (16000)
@@ -265,7 +265,9 @@ chat:
 
 ## Advanced parameters
 
-Full sampling control - all fields are optional and fall back to the model's provider defaults.
+Full sampling control. All fields are optional. A field that you leave out takes its value from `resource_defaults.chat` in `~/.kdeps/config.yaml`, and then the default of the provider. The one exception is `temperature`: without a value, kdeps sends `0`, so the same prompt gives answers that are as equal as possible. OpenAI reasoning models take no `temperature`, so kdeps leaves it out there.
+
+`topK`, `repetitionPenalty` and `minLength` go to local models, OpenRouter, Together and a server of your own (`base_url`). OpenAI and the other cloud APIs reject them, so kdeps leaves them out. Anthropic and Google also take `topK`.
 
 ```yaml
 # resources/example.yaml
@@ -886,7 +888,7 @@ Some `chat:` fields apply to one backend only: Anthropic prompt caching and beta
 
 ## Sampling: candidate count
 
-`candidateCount` (or its alias `n`) requests N independent completions from the model. The response contains all candidates. kdeps merges them into the output object. Not all providers support multiple candidates.
+`candidateCount` (or its alias `n`) requests N independent completions from the model. `message.content` is the first one, and `candidates` lists the text of all of them. Not all providers support multiple candidates.
 
 ```yaml
 # resources/example.yaml
@@ -895,7 +897,7 @@ chat:
     candidateCount: 3   # generate 3 independent completions
   context:
     prompt: "{{ get('q') }}"
-  # n: 3             # alias for candidateCount (OpenAI style)
+  # model.n: 3 is the same (OpenAI style)
 ```
 
 ## Sampling: length bounds
@@ -1049,6 +1051,64 @@ chat:
 
 When combined, `retriever.topK` selects by relevance first, then `retriever.maxTokens` prunes the result to the token budget.
 
+## Long prompts in parts
+
+`rag.chunk` splits a prompt that is too long for one call. The model gets one call for each part, and the answer is all replies in order, with an empty line between them. With `harness.output.json: true`, the output is a list with one object for each part.
+
+<div v-pre>
+
+```yaml
+chat:
+  context:
+    prompt: "{{ get('text') }}"
+    scenario:
+      - role: system
+        prompt: Summarize this part in two sentences.
+  rag:
+    chunk:
+      size: 4000            # characters (or tokens with splitter: token)
+      overlap: 200          # shared by two parts that follow each other; default 0
+      splitter: recursive   # recursive (default) | markdown | token
+```
+
+</div>
+
+## Prompt variables
+
+`context.promptVars` gives names to values. `{{ name }}` in the prompt or in a `scenario` message is replaced by the value. The value is data: an expression inside it does not run.
+
+<div v-pre>
+
+```yaml
+chat:
+  context:
+    promptVars:
+      tone: friendly
+      customer: "{{ get('customer') }}"
+    prompt: "Write a {{ tone }} reply to {{ customer }} about: {{ get('q') }}"
+```
+
+</div>
+
+With `goTemplate: true`, the prompt is a [Go template](https://pkg.go.dev/text/template) over the same names, with conditions and loops: `{{if .customer}}Dear {{.customer}}{{end}}`. Put kdeps expressions in `promptVars`, not in the template.
+
+## Output parsers
+
+`harness.output.parser` tells the model which form the answer must have, and changes the answer to that form. The result is in `message.content`.
+
+| `parser` | `message.content` |
+|---|---|
+| `simple` | The text without spaces around it |
+| `boolean` | `true` or `false` |
+| `csv` | A JSON list of the values |
+| `enum:red,blue` | One of the listed values |
+| `regex:(?P<year>\d{4})` | A JSON object with the named groups |
+| `regex_dict:city=City,year=Year` | A JSON object with one field for each label in the text |
+| `structured` | The JSON of a fenced `json` block |
+| `combining:boolean,simple` | The first parser that can read the answer |
+
+An answer that the parser cannot read stays as the model wrote it, and the log shows a warning.
+
 ## Examples
 
 ### Simple q&A
@@ -1150,8 +1210,11 @@ apiResponse:
   response:
     answer: get('llmResource').message.content   # reply text
     raw: get('llmResource')                      # full response object
+    tokens: get('llmResource').usage.totalTokens # also promptTokens and completionTokens
     parsed: get('llmResource').answer            # if output.json: true with key "answer"
 ```
+
+`usage` adds up all model calls of the step, tool rounds included. It is there when the provider reports token counts. A JSON answer has only the keys of the model.
 
 A failed call fails the resource. The backend can return an HTTP error, have a
 timeout, or be unreachable. In these conditions, the resource gives the error

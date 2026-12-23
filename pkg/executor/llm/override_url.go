@@ -48,8 +48,9 @@ func overrideLLM(cfg *domain.ChatConfig, url string) (llms.Model, error) {
 	if key == "" {
 		key = "override"
 	}
+	transport := withRetries(withStreamErrors(withBodyFields(nil, extraBodyFields(cfg, cfg.Backend))))
 	model, err := lcopenai.New(lcopenai.WithToken(key), lcopenai.WithModel(cfg.Model), lcopenai.WithBaseURL(url+"/v1"),
-		lcopenai.WithHTTPClient(&http.Client{Transport: withRetries(withStreamErrors(nil))}))
+		lcopenai.WithHTTPClient(&http.Client{Transport: transport}))
 	if err != nil {
 		return nil, err
 	}

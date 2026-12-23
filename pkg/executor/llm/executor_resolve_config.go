@@ -105,6 +105,15 @@ func (e *Executor) resolveConfig(
 		resolvedConfig.JSONResponseKeys = resolvedKeys
 	}
 
+	applyChatDefaults(&resolvedConfig)
+	if !config.LiteralPrompt { // a literal prompt reruns a chat whose passages are text already
+		passages, err := e.resolvePassages(evaluator, ctx, config.RetrieverContext)
+		if err != nil {
+			return nil, err
+		}
+		resolvedConfig.RetrieverContext = passages
+	}
+
 	tools, err := e.resolveRemoteTools(evaluator, ctx, config.Tools)
 	if err != nil {
 		return nil, err

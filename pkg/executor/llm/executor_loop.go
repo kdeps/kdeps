@@ -135,7 +135,7 @@ func (e *Executor) executeLoop(
 		Model:     model,
 		Backend:   backend,
 		BaseURL:   baseURL,
-		Prompt:    applyTemplate(prompt, resolved.PromptVars, resolved.GoTemplate),
+		Prompt:    prompt,
 		Chat:      chat,
 		System:    system,
 		Tools:     resolved.Loop.Tools,
@@ -154,14 +154,10 @@ func (e *Executor) executeLoop(
 	if err != nil {
 		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
 	}
-	if resolved.OutputParser != "" {
-		if parsed, parseErr := applyOutputParser(resolved.OutputParser, reply); parseErr == nil {
-			reply = parsed
-		}
-	}
 	response := map[string]any{jsonFieldMessage: map[string]any{
 		"role": "assistant", jsonFieldContent: reply,
 	}}
+	e.parseReply(resolved, response)
 	result, err := e.formatExecuteResult(response, resolved, e.resolveMaxOutputBytes(), nil)
 	return result, chatRun{cfg: resolved, prompt: prompt}, err
 }
@@ -180,14 +176,14 @@ func (e *Executor) loopChat(
 	if err != nil {
 		return nil, "", err
 	}
-	system, turns, err := e.buildScenarioMessages(evaluator, ctx, resolved.Scenario)
+	system, turns, err := e.buildScenarioMessages(evaluator, ctx, resolved)
 	if err != nil {
 		return nil, "", err
 	}
 	var parts []string
 	for _, m := range system {
 		text, _ := m[jsonFieldContent].(string)
-		parts = append(parts, applyTemplate(text, resolved.PromptVars, resolved.GoTemplate))
+		parts = append(parts, text)
 	}
 	format, err := loopAnswerFormat(resolved)
 	if err != nil {

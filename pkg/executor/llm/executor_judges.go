@@ -50,11 +50,8 @@ func (e *Executor) reviewWithJudges(
 		cfg.Prompt = run.prompt + "\n\n" + directive
 		cfg.LiteralPrompt = true // the directive quotes model text: never evaluate it
 		cfg.Judges, cfg.JudgePreset, cfg.JudgesAuto = nil, "", false
-		execute := e.executeChat
-		if cfg.Loop != nil { // the revision needs the tools and the conversation too
-			execute = e.executeLoop
-		}
-		revised, _, err := execute(ctx, &cfg)
+		// The revision needs the tools and the conversation of a loop too.
+		revised, _, err := e.runnerFor(&cfg)(ctx, &cfg)
 		if err != nil {
 			return "", err
 		}
@@ -174,6 +171,7 @@ func sideChat(parent *domain.ChatConfig, prompt string) domain.ChatConfig {
 	cfg.FewShot = nil
 	cfg.PromptVars = nil
 	cfg.RetrieverContext = nil
+	cfg.ChunkSize = 0
 	cfg.GoTemplate = false
 	cfg.ChainOfThought = false
 	cfg.OutputParser = ""

@@ -146,16 +146,8 @@ func parseCombiningOutput(parserList, content string) (string, error) {
 // Returns a JSON object string mapping keys to extracted values.
 func parseRegexDictOutput(keyPatternList, content string) (string, error) {
 	outputKeyToFormat := make(map[string]string)
-	for _, pair := range strings.Split(keyPatternList, ",") {
-		idx := strings.IndexByte(pair, '=')
-		if idx < 0 {
-			continue
-		}
-		k := strings.TrimSpace(pair[:idx])
-		v := strings.TrimSpace(pair[idx+1:])
-		if k != "" && v != "" {
-			outputKeyToFormat[k] = v
-		}
+	for _, label := range regexDictLabels(keyPatternList) {
+		outputKeyToFormat[label[0]] = label[1]
 	}
 	if len(outputKeyToFormat) == 0 {
 		return content, fmt.Errorf("output_parser: regex_dict: no key=pattern pairs in %q", keyPatternList)
@@ -169,6 +161,29 @@ func parseRegexDictOutput(keyPatternList, content string) (string, error) {
 		return content, merr
 	}
 	return string(b), nil
+}
+
+// regexDictLabels lists the {key, label} pairs of "key1=Label1,key2=Label2" in order.
+func regexDictLabels(list string) [][2]string {
+	var labels [][2]string
+	for _, pair := range strings.Split(list, ",") {
+		key, label, _ := strings.Cut(pair, "=")
+		key, label = strings.TrimSpace(key), strings.TrimSpace(label)
+		if key != "" && label != "" {
+			labels = append(labels, [2]string{key, label})
+		}
+	}
+	return labels
+}
+
+// regexDictInstructions asks for one "Label: value" line for each label.
+func regexDictInstructions(list string) string {
+	var b strings.Builder
+	b.WriteString("Your response must have one line for each of these labels, in this form:")
+	for _, label := range regexDictLabels(list) {
+		b.WriteString("\n" + label[1] + ": <value>")
+	}
+	return b.String()
 }
 
 func parseRegexOutput(expr, content string) (string, error) {
@@ -192,11 +207,12 @@ func outputParserFormatInstructions(parserName string) string {
 	case parserName == "csv":
 		return lc.NewCommaSeparatedList().GetFormatInstructions()
 	case parserName == "structured":
-		return lc.NewStructured(nil).GetFormatInstructions()
+		return "Your response must be one JSON object in a fenced ```json code block."
 	case strings.HasPrefix(parserName, "regex_dict:"):
-		return lc.NewRegexDict(nil, "").GetFormatInstructions()
+		return regexDictInstructions(strings.TrimPrefix(parserName, "regex_dict:"))
 	case strings.HasPrefix(parserName, "regex:"):
-		return lc.NewRegexParser(strings.TrimPrefix(parserName, "regex:")).GetFormatInstructions()
+		return "Your response must contain text that matches this regular expression: " +
+			strings.TrimPrefix(parserName, "regex:")
 	case strings.HasPrefix(parserName, "enum:"):
 		vals := strings.TrimPrefix(parserName, "enum:")
 		return fmt.Sprintf("Your response must be exactly one of: %s", vals)
