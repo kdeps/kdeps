@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"strconv"
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -120,6 +121,21 @@ func isSimpleIdentifier(s string) bool {
 	return true
 }
 
+// isLiteral reports whether s is a number, true, false or null, which are
+// values and not names to look up.
+func isLiteral(s string) bool {
+	switch s {
+	case "true", "false", "null", "nil":
+		return true
+	}
+	return len(s) > 0 && s[0] >= '0' && s[0] <= '9' && isNumber(s)
+}
+
+func isNumber(s string) bool {
+	_, err := strconv.ParseFloat(s, 64)
+	return err == nil
+}
+
 // trySimpleVariable attempts to resolve a simple variable from the environment.
 // Supports dot notation (e.g., "user.name"). Returns nil if not found or if
 // the expression contains function call syntax.
@@ -134,8 +150,9 @@ func (e *Evaluator) trySimpleVariable(exprStr string, env map[string]interface{}
 		return value
 	}
 
-	// Contains non-identifier characters — fall back to expr-lang
-	if !isSimpleIdentifier(exprStr) {
+	// Contains non-identifier characters, or is a value such as 200 or true:
+	// fall back to expr-lang
+	if !isSimpleIdentifier(exprStr) || isLiteral(exprStr) {
 		return nil
 	}
 	if value, ok := e.inputPath(strings.TrimSpace(exprStr)); ok {

@@ -101,3 +101,15 @@ func TestUnknownNamesAndStatement(t *testing.T) {
 	assert.Empty(t, expression.UnknownNames("1 + 1"))
 	assert.True(t, expression.Statement("a b").Calls)
 }
+
+func TestLiteralsInBlocks(t *testing.T) {
+	e := expression.NewEvaluator(nil)
+	for text, want := range map[string]any{
+		"{{ 200 }}": 200, "{{ 1.5 }}": 1.5, "{{ true }}": true, "{{ false }}": false, "{{ null }}": nil,
+		"a {{ 7 }} b": "a 7 b", "{{ missing }}": "",
+	} {
+		got, err := e.Evaluate(&domain.Expression{Raw: text, Type: domain.ExprTypeInterpolated}, map[string]any{})
+		require.NoError(t, err, text)
+		assert.Equal(t, want, got, text)
+	}
+}

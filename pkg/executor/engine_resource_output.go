@@ -40,7 +40,8 @@ func (e *Engine) finalizeWorkflowOutput(
 	}
 
 	if resultMap, okMap := output.(map[string]interface{}); okMap {
-		if _, hasSuccess := resultMap["success"]; hasSuccess && !hasResponseHeaders(resultMap) {
+		_, hasSuccess := resultMap["success"]
+		if hasSuccess && !hasResponseHeaders(resultMap) && !wantsWholeResponse(ctx, resultMap) {
 			if data, hasData := resultMap[contextFieldData]; hasData {
 				e.emitWorkflow(ctx, events.WorkflowCompleted(workflow.Metadata.Name))
 				return data, nil
@@ -81,6 +82,19 @@ func hasResponseHeaders(resultMap map[string]interface{}) bool {
 	}
 	_, has := meta["headers"]
 	return has
+}
+
+// wantsWholeResponse reports whether the caller answers an HTTP request and the
+// apiResponse failed or chose a status, which its data alone does not say.
+func wantsWholeResponse(ctx *ExecutionContext, resultMap map[string]interface{}) bool {
+	if ctx.Request == nil || !ctx.Request.WholeResponse {
+		return false
+	}
+	if success, ok := domain.ParseBool(resultMap["success"]); ok && !success {
+		return true
+	}
+	meta, _ := resultMap["_meta"].(map[string]interface{})
+	return meta[responseStatusKey] != nil
 }
 
 // resourceTypeName returns a short string identifying the primary resource type.

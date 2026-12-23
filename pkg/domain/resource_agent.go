@@ -22,7 +22,7 @@ type APIResponseConfig struct {
 	Success    interface{}       `yaml:"success"`              // Flexible: bool, string, expression (e.g. "{{ get('valid') }}")
 	Response   interface{}       `yaml:"response"`             // Can be any type: string, array, map, number, etc.
 	Headers    map[string]string `yaml:"headers,omitempty"`    // HTTP headers for the response
-	StatusCode int               `yaml:"statusCode,omitempty"` // HTTP status code for the response
+	StatusCode interface{}       `yaml:"statusCode,omitempty"` // HTTP status: a number, or an expression that gives one
 	// Meta overrides the model and backend reported in the response's _meta.
 	Meta *APIResponseMeta `yaml:"meta,omitempty"`
 }

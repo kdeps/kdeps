@@ -30,6 +30,8 @@ const (
 	jsonFieldData           = "data"
 	jsonFieldMeta           = "meta"
 	jsonFieldAPIMeta        = "_meta"
+	jsonFieldCode           = "code"
+	jsonFieldStatusCode     = "statusCode"
 	jsonFieldStatus         = "status"
 	jsonFieldMessage        = "message"
 	jsonFieldWorkflow       = "workflow"
@@ -79,6 +81,14 @@ func apiResultData(resultMap map[string]interface{}) interface{} {
 
 func apiResultMetaRaw(resultMap map[string]interface{}) interface{} {
 	return resultMap[jsonFieldAPIMeta]
+}
+
+// takeAPIStatus returns the statusCode of an apiResponse, or 0, and removes it
+// from the meta that the caller sees.
+func takeAPIStatus(meta map[string]any) int {
+	status, _ := meta[jsonFieldStatusCode].(int)
+	delete(meta, jsonFieldStatusCode)
+	return status
 }
 
 func isMetaHeadersKey(key string) bool {

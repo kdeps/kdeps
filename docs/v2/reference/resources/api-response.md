@@ -31,14 +31,14 @@ apiResponse:
 ```yaml
 # resources/example.yaml
 apiResponse:
-  success: true                # Boolean: request success status
+  success: true                # true, false or an expression (default: true)
   response:                    # Response body (any structure)
     field: value
     nested:
       key: value
   headers:
     Header-Name: value
-  statusCode: 200              # HTTP status code (optional)
+  statusCode: 201              # HTTP status, 200 to 599, or an expression (default: 200)
   meta:                        # optional: model/backend reported in _meta
     model: llama3.2:1b
     backend: file
@@ -231,13 +231,59 @@ apiResponse:
 
 ### Conditional success
 
+`success: false` answers with an error. The body has `success: false`, an `error` and your `response:` as `data`. The status is 500, or the `statusCode:` you set.
+
+<div v-pre>
+
 ```yaml
-# resources/example.yaml
+# resources/login.yaml
+actionId: login
+before:
+  - set('ok', get('password') == 'secret', 'memory')
 apiResponse:
-  success: get('operationResource').status == 'success'
+  success: "{{ get('ok') }}"
+  statusCode: "{{ get('ok') ? 200 : 401 }}"
   response:
-    result: get('operationResource').data
-    error: get('operationResource').error
+    message: "{{ get('ok') ? 'Welcome' : 'Wrong password' }}"
+```
+
+</div>
+
+A wrong password gets a `401`:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "RESOURCE_FAILED",
+    "message": "Wrong password"
+  },
+  "data": {
+    "message": "Wrong password"
+  }
+}
+```
+
+The error comes from the `response:`:
+
+| `response:` has | `error.code` | `error.message` |
+|---|---|---|
+| `error: {code, message}` | the code | the message |
+| `error:` with a text | `RESOURCE_FAILED` | the text |
+| `message:` | `RESOURCE_FAILED` | the message |
+| a text | `RESOURCE_FAILED` | the text |
+
+With a `Content-Type` that is not JSON, kdeps sends the `response:` as written, with the status. A run with no HTTP request (`kdeps run` with no server) prints only the `response:`.
+
+### Redirect
+
+```yaml
+# resources/go.yaml
+actionId: go
+apiResponse:
+  statusCode: 302
+  headers:
+    Location: https://example.com/new
 ```
 
 ## Examples
@@ -352,6 +398,7 @@ validations:
 
 apiResponse:
   success: false
+  statusCode: 502
   response:
     error:
       code: get('dataResource').error.code

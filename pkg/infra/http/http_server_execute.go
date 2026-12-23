@@ -62,6 +62,7 @@ func (s *Server) executeAndRespond(
 		reqCtx.TextStream = events
 		defer events.close()
 	}
+	reqCtx.WholeResponse = true
 	result, err := s.Executor.Execute(s.lockedWorkflow(), reqCtx)
 	r = s.applySessionFromRequestContext(r, reqCtx)
 	defer s.cleanupUploadedFiles(uploadedFiles)

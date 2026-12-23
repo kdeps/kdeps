@@ -28,7 +28,9 @@ import (
 type ErrorResponse struct {
 	Success bool         `json:"success"`
 	Error   *ErrorDetail `json:"error"`
-	Meta    *MetaData    `json:"meta"`
+	// Data is the response: of an apiResponse with success: false.
+	Data any       `json:"data,omitempty"`
+	Meta *MetaData `json:"meta"`
 }
 
 // ErrorDetail contains error information.

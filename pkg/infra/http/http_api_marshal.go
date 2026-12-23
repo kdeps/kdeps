@@ -26,14 +26,13 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-func writeRawOKBytes(w stdhttp.ResponseWriter, payload []byte) (int, error) {
-	writeStatusOK(w)
-	return w.Write(payload)
-}
-
-func writeOKResponseBytes(w stdhttp.ResponseWriter, payload []byte) error {
-	setJSONContentType(w)
-	writeStatusOK(w)
+// writeResponseBytes writes the status and the body. A 204 and a 304 have no
+// body in HTTP.
+func writeResponseBytes(w stdhttp.ResponseWriter, status int, payload []byte) error {
+	w.WriteHeader(status)
+	if status == stdhttp.StatusNoContent || status == stdhttp.StatusNotModified {
+		return nil
+	}
 	_, err := w.Write(payload)
 	return err
 }
@@ -47,8 +46,25 @@ func defaultAPIResponseContentType(w stdhttp.ResponseWriter) string {
 	return defaultJSONMediaType
 }
 
-func apiResourceFailureError() *domain.AppError {
-	return domain.NewAppError(domain.ErrCodeResourceFailed, apiResourceFailureMessage)
+// apiFailure is the error of an apiResponse with success: false. The response:
+// it wrote names it: error: {code, message}, error: "text" or message: "text".
+func apiFailure(data interface{}, status int) *domain.AppError {
+	failure := domain.NewAppError(domain.ErrCodeResourceFailed, apiResourceFailureMessage)
+	if status != 0 {
+		failure.StatusCode = status
+	}
+	response, _ := data.(map[string]interface{})
+	detail, _ := response[logKeyError].(map[string]interface{})
+	if code, ok := detail[jsonFieldCode].(string); ok && code != "" {
+		failure.Code = domain.AppErrorCode(code)
+	}
+	for _, message := range []interface{}{detail[jsonFieldMessage], response[logKeyError], response[jsonFieldMessage], data} {
+		if text, ok := message.(string); ok && text != "" {
+			failure.Message = text
+			break
+		}
+	}
+	return failure
 }
 
 func marshalSuccessResponse(data interface{}, meta map[string]interface{}) ([]byte, error) {

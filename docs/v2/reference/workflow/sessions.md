@@ -130,6 +130,7 @@ before:
 
 apiResponse:
   success: get('authenticated', 'session')
+  statusCode: "{{ get('authenticated', 'session') ? 200 : 401 }}"
   response:
     message: "{{ get('authenticated', 'session') ? 'Login successful' : 'Invalid credentials' }}"
 ```

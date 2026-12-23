@@ -150,17 +150,22 @@ type RequestContext struct {
 	// TextStream gets chat replies while the model writes them. Nil: the
 	// caller waits for the whole answer.
 	TextStream domain.TextStream
-	Method     string
-	Path       string
-	Headers    map[string]string
-	Query      map[string]string
-	Body       map[string]interface{}
-	RawBody    string       // the body as received; request.rawBody in expressions
-	Files      []FileUpload // Uploaded files
-	IP         string       // Client IP address
-	Client     string       // Name of the API client (api_clients), or ""
-	ID         string       // Request ID
-	SessionID  string       // Session ID from cookie (if available)
+	// WholeResponse asks for the success and statusCode of the apiResponse
+	// with its response:, for a caller that answers an HTTP request. Off, the
+	// caller gets only the response:.
+	WholeResponse bool
+
+	Method    string
+	Path      string
+	Headers   map[string]string
+	Query     map[string]string
+	Body      map[string]interface{}
+	RawBody   string       // the body as received; request.rawBody in expressions
+	Files     []FileUpload // Uploaded files
+	IP        string       // Client IP address
+	Client    string       // Name of the API client (api_clients), or ""
+	ID        string       // Request ID
+	SessionID string       // Session ID from cookie (if available)
 }
 
 // FileUpload represents an uploaded file.

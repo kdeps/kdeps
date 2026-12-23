@@ -99,9 +99,10 @@ validations:
   methods: [POST]
   routes: [/api/v1/error]
 apiResponse:
-  success: true
+  success: "{{ get('deny') != true }}"
+  statusCode: "{{ get('deny') == true ? 401 : 200 }}"
   response:
-    message: "Success"
+    message: "{{ get('deny') == true ? 'Wrong password' : 'Success' }}"
 EOF
 
 # Test 1: Validate workflow
@@ -220,6 +221,17 @@ if command -v curl &> /dev/null; then
         test_passed "Error Handling - Request handling (status $STATUS_CODE4)"
     fi
     
+    # A step that answers success: false keeps its response and its statusCode
+    DENIED=$(curl -s -w "\n%{http_code}" -X POST -H "Content-Type: application/json" -d '{"deny":true}' \
+        "http://127.0.0.1:$PORT/api/v1/error" 2>/dev/null)
+    if [ "$(tail -n 1 <<<"$DENIED")" = "401" ] &&
+        grep -q '"error":{"code":"RESOURCE_FAILED","message":"Wrong password"}' <<<"$DENIED" &&
+        grep -q '"data":{"message":"Wrong password"}' <<<"$DENIED"; then
+        test_passed "Error Handling - success: false with a statusCode and a message"
+    else
+        test_failed "Error Handling - success: false with a statusCode and a message" "$DENIED"
+    fi
+
     # Test 7: Verify error response structure matches expected format
     # {"success": false, "error": {"code": "...", "message": "..."}, "meta": {...}}
     if [ "$STATUS_CODE" = "404" ] || [ "$STATUS_CODE2" = "405" ]; then
