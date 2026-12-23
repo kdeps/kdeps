@@ -46,7 +46,7 @@ kdeps new my-tool --template component    # component
 - All 15 primary resource actions plus `apiResponse`
 - Workflow input (`api`, `bot`, `file`, `interactive`), `webServer`, session, and the agent loop (`chat` with `loop:`)
 - Expressions, validation, and error handling
-- **Registry-ready packaging** - every scaffold includes `kdeps.pkg.yaml` for
+- **Registry-ready packaging** - a `kdeps.pkg.yaml` with the license and tags for
   [kdeps.io](https://kdeps.io) distribution
 
 ## Publishing to kdeps.io
@@ -54,11 +54,10 @@ kdeps new my-tool --template component    # component
 Projects the skill creates are distributable by default:
 
 ```bash
-kdeps validate .
-kdeps verify .
-kdeps bundle package .
+kdeps validate
+kdeps verify
 git tag v1.0.0 && git push --tags
-kdeps create https://github.com/<owner>/<repo>/archive/refs/tags/v1.0.0.tar.gz
+kdeps create <owner>/<repo>@v1.0.0
 # Open a PR to https://github.com/kdeps/registry with the printed formula
 ```
 
@@ -71,7 +70,7 @@ for the full publish checklist.
 |---|---|---|
 | What it is | Instructions for coding agents | Runnable workflow / component / agency |
 | Install | `npx skills add https://github.com/kdeps/skill --skill kdeps` | `kdeps install <name>` |
-| Manifest | `skills/kdeps/SKILL.md` | `kdeps.pkg.yaml` |
+| Manifest | `skills/kdeps/SKILL.md` | `workflow.yaml`, `agency.yaml` or `component.yaml` |
 
 The skill teaches agents how to write YAML that installs from
 [kdeps.io](https://kdeps.io). It is not itself a registry package.

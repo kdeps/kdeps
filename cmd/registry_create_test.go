@@ -117,6 +117,53 @@ func TestCreateFormula_NoFetchGitHubRelease(t *testing.T) {
 	assert.Equal(t, "2.0.0", f.Version)
 }
 
+func TestCreateFormula_FromTheProjectFile(t *testing.T) {
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	for _, f := range [][2]string{
+		{"bot-1/agency.yaml", "kind: Agency\nmetadata: {name: bot, version: 1.2.0, description: Two agents}\n"},
+		{"bot-1/agents/a/workflow.yaml", "kind: Workflow\nmetadata: {name: a, version: 9.0.0}\n"},
+	} {
+		require.NoError(t, tw.WriteHeader(&tar.Header{
+			Name: f[0], Mode: 0o644, Size: int64(len(f[1])), Typeflag: tar.TypeReg,
+		}))
+		_, err := tw.Write([]byte(f[1]))
+		require.NoError(t, err)
+	}
+	require.NoError(t, tw.Close())
+	require.NoError(t, gz.Close())
+	srv := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+		_, _ = w.Write(buf.Bytes())
+	}))
+	defer srv.Close()
+
+	f, err := createFormula(srv.URL+"/bot.tar.gz", false)
+	require.NoError(t, err)
+	assert.Equal(t, "bot", f.Name)
+	assert.Equal(t, "1.2.0", f.Version)
+	assert.Equal(t, "agency", f.Type)
+	assert.Equal(t, "Two agents", f.Description)
+
+	var out bytes.Buffer
+	f.Tarball = "https://github.com/acme/bot/archive/refs/tags/v1.3.0.tar.gz"
+	f.Description = ""
+	warnFormula(&out, f)
+	assert.Contains(t, out.String(), "the tag is v1.3.0, but the version of the package is 1.2.0")
+	assert.Contains(t, out.String(), "no description")
+}
+
+func TestReleaseArchiveURL(t *testing.T) {
+	const want = "https://github.com/acme/invoice-bot/archive/refs/tags/v1.2.0.tar.gz"
+	for _, ref := range []string{
+		"acme/invoice-bot@v1.2.0", "github:acme/invoice-bot@v1.2.0", want,
+		"https://github.com/acme/invoice-bot/releases/tag/v1.2.0", "https://github.com/acme/invoice-bot/tree/v1.2.0/",
+	} {
+		assert.Equal(t, want, releaseArchiveURL(ref), ref)
+	}
+	assert.Equal(t, "acme/invoice-bot", releaseArchiveURL("acme/invoice-bot"))
+}
+
 func TestCreateFormula_Errors(t *testing.T) {
 	_, err := createFormula("ftp://x/y.tar.gz", false)
 	require.ErrorContains(t, err, "not an http(s) archive URL")
@@ -152,7 +199,7 @@ func TestCommandsAndShortHelp(t *testing.T) {
 	out.Reset()
 	root.SetArgs([]string{"--help"})
 	require.NoError(t, root.Execute())
-	assert.Contains(t, out.String(), "kdeps create URL [--no-fetch]")
+	assert.Contains(t, out.String(), "kdeps create OWNER/REPO@TAG")
 
 	out.Reset()
 	root.SetArgs([]string{"search", "--help"})

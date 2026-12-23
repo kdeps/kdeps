@@ -24,6 +24,22 @@ new.next.add: "Add a step: kdeps add http_request fetch (list the components: kd
 # Before the variables a template needs (its template.yaml setup: list).
 new.next.setup: "# Set these first (kdeps validate names any that are missing):"
 
+# kdeps new: the project's .gitignore.
+new.gitignore: |
+  # Keys and settings of this machine: never commit them.
+  .env
+  # What kdeps bundle writes.
+  *.kdeps
+  *.kagency
+  *.komponent
+
+# kdeps verify: how to publish what was checked.
+verify.next: |-
+  Next:
+    kdeps validate
+    git tag v{version} && git push --tags
+    kdeps create OWNER/REPO@v{version}   # prints the formula for a registry
+
 # kdeps model: the next step after a change ({arg} is " <dir>" or empty),
 # and after a --plan run ({model} is the model id).
 model.next: "Next: kdeps validate{arg}, then kdeps run{arg} --dev"

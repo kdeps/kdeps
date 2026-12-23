@@ -13,7 +13,7 @@ server.
 ```bash
 kdeps search scraper            # find packages
 kdeps install scraper-native    # add one to the current project
-kdeps create <archive-url>      # print a formula to publish yours via PR
+kdeps create <owner>/<repo>@v1.0.0   # print a formula to publish yours via PR
 ```
 
 ## Read next

@@ -40,31 +40,53 @@ var githubArchive = regexp.MustCompile(
 	`^https://(?:github\.com/([^/]+/[^/]+)/archive/refs/tags/|codeload\.github\.com/([^/]+/[^/]+)/tar\.gz/refs/tags/)` +
 		`([^/]+?)(?:\.tar\.gz)?$`)
 
+// githubTag matches the other ways to name a release: owner/repo@tag, and
+// the page of a tag or a release.
+var githubTag = regexp.MustCompile(
+	`^(?:github:)?([\w.-]+/[\w.-]+)@([^@\s]+)$|^https://github\.com/([^/]+/[^/]+)/(?:releases/tag|tree)/([^?#]+?)/?$`)
+
+// releaseArchiveURL is the archive URL of the release ref names. Any other
+// ref is returned as it is.
+func releaseArchiveURL(ref string) string {
+	m := githubTag.FindStringSubmatch(ref)
+	if m == nil {
+		return ref
+	}
+	return "https://github.com/" + m[1] + m[3] + "/archive/refs/tags/" + m[2] + m[4] + ".tar.gz"
+}
+
 // newRegistryCreateCmd is kdeps create: write a formula for a package archive.
 func newRegistryCreateCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryCreateCmd")
 	var noFetch bool
 	c := &cobra.Command{
-		Use:   "create URL",
-		Short: "Write a formula for a package archive URL",
-		Long: `Write a formula for the package archive at URL and print it.
+		Use:   "create OWNER/REPO@TAG | URL",
+		Short: "Write a formula for a package release",
+		Long: `Write a formula for a release on GitHub, or for the package archive at URL,
+and print it.
 
-kdeps downloads the archive, computes its sha256, and reads name, version,
-type, description, tags and license from its kdeps.pkg.yaml. --no-fetch
-skips the download: the name and version come from a GitHub release URL,
-and sha256 and type stay empty for you to fill in.
+kdeps downloads the archive, computes its sha256, and reads the name, version
+and description under metadata: in the project file (workflow.yaml,
+agency.yaml or component.yaml). A kdeps.pkg.yaml beside it is optional: it
+adds license: and tags:. --no-fetch skips the download: the name and version
+come from the release, and sha256 and type stay empty for you to fill in.
 
 Add the formula as formulas/<name>.yaml to a registry: open a pull request
 to kdeps/registry, or commit it to a registry of your own.
 
 Examples:
+  kdeps create acme/invoice-bot@v1.2.0
   kdeps create https://github.com/acme/invoice-bot/archive/refs/tags/v1.2.0.tar.gz
   kdeps create --no-fetch https://github.com/acme/invoice-bot/archive/refs/tags/v1.2.0.tar.gz`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			f, err := createFormula(args[0], noFetch)
+			url := releaseArchiveURL(args[0])
+			f, err := createFormula(url, noFetch)
 			if err != nil {
 				return err
+			}
+			if !noFetch {
+				warnFormula(cmd.ErrOrStderr(), f)
 			}
 			return printFormulaYAML(cmd.OutOrStdout(), f)
 		},
@@ -77,7 +99,8 @@ Examples:
 func createFormula(rawURL string, noFetch bool) (formulas.Formula, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-		return formulas.Formula{}, fmt.Errorf("%q is not an http(s) archive URL", rawURL)
+		return formulas.Formula{}, fmt.Errorf(
+			"%q is not an http(s) archive URL, and not OWNER/REPO@TAG", rawURL)
 	}
 	f := formulas.Formula{Tarball: rawURL}
 	if m := githubArchive.FindStringSubmatch(rawURL); m != nil {
@@ -118,38 +141,54 @@ func fetchFormula(f formulas.Formula) (formulas.Formula, error) {
 	if err != nil {
 		return f, err
 	}
+	if m.Version == "" {
+		m.Version = f.Version // the release tag
+	}
+	if err = manifest.Validate(m); err != nil {
+		return f, err
+	}
+	if !manifest.ValidName(m.Name) {
+		return f, fmt.Errorf("%q cannot name a package: use letters, digits, '.', '_' and '-'", m.Name)
+	}
 	f.Name, f.Version, f.Type = m.Name, m.Version, m.Type
 	f.Description, f.Tags, f.License = m.Description, m.Tags, m.License
 	return f, nil
 }
 
-// loadArchiveManifest reads kdeps.pkg.yaml at the archive root, or in its
+// warnFormula says what a reviewer of the formula would ask for.
+func warnFormula(w io.Writer, f formulas.Formula) {
+	if m := githubArchive.FindStringSubmatch(f.Tarball); m != nil && strings.TrimPrefix(m[3], "v") != f.Version {
+		fmt.Fprintf(w, "warning: the tag is %s, but the version of the package is %s. "+
+			"Change the version in the project file and tag again.\n", m[3], f.Version)
+	}
+	if f.Description == "" {
+		fmt.Fprintln(w, "warning: the package has no description: kdeps search shows an empty line. "+
+			"Set metadata.description in the project file.")
+	}
+}
+
+// loadArchiveManifest describes the package at the archive root, or in its
 // single top folder (a GitHub archive has one). macOS tar also writes
 // AppleDouble files (._name); those are not part of the package.
 func loadArchiveManifest(root string) (*manifest.Manifest, error) {
-	dir := root
-	if _, err := os.Stat(filepath.Join(dir, manifest.ManifestFile)); err != nil {
-		entries, _ := os.ReadDir(root)
-		var dirs []os.DirEntry
-		for _, e := range entries {
-			if archiveMeta(e.Name()) {
-				continue
-			}
+	m, err := manifest.Package(root)
+	if !errors.Is(err, manifest.ErrNoProject) {
+		return m, err
+	}
+	entries, _ := os.ReadDir(root)
+	var dirs []os.DirEntry
+	for _, e := range entries {
+		if !archiveMeta(e.Name()) {
 			dirs = append(dirs, e)
 		}
-		if len(dirs) != 1 || !dirs[0].IsDir() {
-			return nil, fmt.Errorf("the archive has no %s", manifest.ManifestFile)
-		}
-		dir = filepath.Join(root, dirs[0].Name())
 	}
-	m, err := manifest.Load(dir)
-	if err != nil {
-		return nil, err
+	if len(dirs) == 1 && dirs[0].IsDir() {
+		m, err = manifest.Package(filepath.Join(root, dirs[0].Name()))
 	}
-	if err = manifest.Validate(m); err != nil {
-		return nil, err
+	if errors.Is(err, manifest.ErrNoProject) {
+		return nil, fmt.Errorf("the archive is not a kdeps package: its top folder has %w", err)
 	}
-	return m, nil
+	return m, err
 }
 
 // archiveMeta is a macOS tar extra, not a package file.
@@ -180,7 +219,8 @@ func printFormulaYAML(w io.Writer, f formulas.Formula) error {
 		return fmt.Errorf("encode formula: %w", err)
 	}
 	fmt.Fprintf(w, "# Save as formulas/%s.yaml in a registry, for example:\n", f.Name)
-	fmt.Fprintf(w, "# https://github.com/%s/new/main/formulas?filename=%s.yaml\n\n", formulas.DefaultRegistry, f.Name)
+	fmt.Fprintf(w, "# https://github.com/%s/new/main/formulas?filename=%s.yaml\n", formulas.DefaultRegistry, f.Name)
+	fmt.Fprintf(w, "# or in any GitHub repository of yours: kdeps install OWNER/REPO/%s reads it there\n\n", f.Name)
 	_, err := w.Write(buf.Bytes())
 	return err
 }

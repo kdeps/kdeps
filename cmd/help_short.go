@@ -59,7 +59,7 @@ Troubleshooting:
   kdeps run workflow.yaml --instrument=NAME
 
 Contributing:
-  kdeps create URL [--no-fetch]
+  kdeps create OWNER/REPO@TAG
   kdeps edit NAME...
   kdeps verify [DIR]
 

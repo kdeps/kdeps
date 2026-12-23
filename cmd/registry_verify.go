@@ -27,18 +27,23 @@ import (
 func newRegistryVerifyCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryVerifyCmd")
 	return &cobra.Command{
-		Use:   "verify <path>",
-		Short: "Verify a package directory before publishing.",
-		Long: `Verify a workflow directory for registry publish readiness.
+		Use:   "verify [path]",
+		Short: "Check a project before you publish it",
+		Long: `Check a project before you publish it. The path is a project folder, by
+default the current one.
 
-Checks:
-  - Hardcoded API keys (apiKey fields not using env()) are rejected with ERROR (exit 1)
-  - Hardcoded model names emit a WARN but do not block publishing (exit 0)
+An error (exit 1) when:
+  - a file holds a key, or a credential field does not use env()
+  - git would publish a .env file
+  - the project file has no name or no version, or kdeps.pkg.yaml has others
+
+A warning when the package has no description, or needs a certain model.
+kdeps validate checks that the project itself is correct.
 
 Examples:
-  kdeps verify ./my-agent
-  kdeps verify .`,
-		Args: cobra.ExactArgs(1),
+  kdeps verify
+  kdeps verify ./my-agent`,
+		Args: cobra.MaximumNArgs(1),
 		RunE: runRegistryVerify,
 	}
 }
@@ -46,5 +51,5 @@ Examples:
 // runRegistryVerify executes registry verify for the given directory path.
 func runRegistryVerify(cmd *cobra.Command, args []string) error {
 	kdeps_debug.Log("enter: registryVerifyCmd.RunE")
-	return doRegistryVerify(cmd, args[0])
+	return doRegistryVerify(cmd, pathArg(args)[0])
 }

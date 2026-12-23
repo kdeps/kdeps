@@ -76,6 +76,16 @@ func writeAgentGuide(dir, kind, name string) error {
 	return os.WriteFile(path, []byte(agentGuide(kind, name)), 0o600)
 }
 
+// writeGitignore keeps .env, which can hold keys, out of the project's git
+// repository. It leaves a .gitignore of the template as it is.
+func writeGitignore(dir string) error {
+	path := filepath.Join(dir, ".gitignore")
+	if _, err := os.Stat(path); err == nil {
+		return nil
+	}
+	return os.WriteFile(path, []byte(notices.Text("new.gitignore")), 0o600)
+}
+
 // agentGuide is the AGENTS.md text for a project of the given kind: use the
 // kdeps skill when the coding agent has it, else the rules below.
 func agentGuide(kind, name string) string {
@@ -172,6 +182,7 @@ func printCreated(w io.Writer, dir, kind, templateName string, setup []templateS
 		fmt.Fprintln(w, "  README.md")
 	}
 	fmt.Fprintln(w, "  "+agentGuideFile)
+	fmt.Fprintln(w, "  .gitignore")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Next steps:")
 	key := "new.next.workflow"

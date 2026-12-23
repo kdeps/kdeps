@@ -21,26 +21,38 @@ package cmd
 import (
 	"fmt"
 	"io"
+	"os"
+	"strings"
 
 	"github.com/spf13/cobra"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/registry/verify"
 )
 
 func doRegistryVerify(cmd *cobra.Command, dir string) error {
 	kdeps_debug.Log("enter: doRegistryVerify")
-	result, err := verify.Dir(dir)
+	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+		return fmt.Errorf("%s is not a folder: kdeps verify takes a project folder", dir)
+	}
+	m, result, err := verify.Package(processParent(cmd.Context()), dir)
 	if err != nil {
 		return fmt.Errorf("verify: %w", err)
 	}
-	return handleVerifyResult(cmd.OutOrStdout(), result)
+	w := cmd.OutOrStdout()
+	if err = handleVerifyResult(w, result); err != nil {
+		return err
+	}
+	fmt.Fprintf(w, "%s %s (%s) can be published.\n", m.Name, m.Version, m.Type)
+	fmt.Fprintln(w, notices.Text("verify.next", "version", strings.TrimPrefix(m.Version, "v")))
+	return nil
 }
 
-// handleVerifyResult prints verification output and returns any blocking error.
+// handleVerifyResult prints the findings and returns an error for those that
+// must be fixed.
 func handleVerifyResult(w io.Writer, result verify.Result) error {
 	if len(result.Findings) == 0 {
-		fmt.Fprintln(w, "✓ Package is LLM-agnostic. Ready to publish.")
 		return nil
 	}
 
@@ -50,9 +62,6 @@ func handleVerifyResult(w io.Writer, result verify.Result) error {
 	if result.HasErrors() {
 		return verifyErrorsResult(result.Findings)
 	}
-
-	warnCount := countBySeverity(result.Findings, verify.SeverityWarn)
-	fmt.Fprintf(w, "%d warning(s) — review before publishing\n", warnCount)
 	return nil
 }
 
@@ -67,7 +76,7 @@ func printVerifyFindings(w io.Writer, findings []verify.Finding) {
 func verifyErrorsResult(findings []verify.Finding) error {
 	errCount := countBySeverity(findings, verify.SeverityError)
 	return fmt.Errorf(
-		"found %d error(s) — fix them before publishing (see 'kdeps verify --help')",
+		"found %d error(s): fix them before publishing (see 'kdeps verify --help')",
 		errCount,
 	)
 }

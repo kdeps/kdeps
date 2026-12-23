@@ -122,6 +122,16 @@ else
     test_failed "formula registries - create" "$OUT"
 fi
 
+# kdeps.pkg.yaml is optional: a new project can be published as it is.
+(cd "$FR_DIR/rel" && HOME="$FR_HOME" USERPROFILE="$FR_HOME" "$KDEPS_BIN" new bill >/dev/null 2>&1 &&
+    tar -czf "$FR_DIR/www/bill.tar.gz" bill)
+OUT=$(fr create "http://127.0.0.1:$FR_PORT/bill.tar.gz")
+if output_grep "^name: bill" "$OUT" && output_grep "^version: 1.0.0" "$OUT" && output_grep "^type: workflow" "$OUT"; then
+    test_passed "formula registries - create reads a project of kdeps new"
+else
+    test_failed "formula registries - create reads a project of kdeps new" "$OUT"
+fi
+
 OUT=$(fr create --no-fetch "https://github.com/acme/invoice-bot/archive/refs/tags/v2.0.0.tar.gz")
 if output_grep "^version: 2.0.0" "$OUT" && output_grep "^github: acme/invoice-bot" "$OUT"; then
     test_passed "formula registries - create --no-fetch names the package from a GitHub release URL"

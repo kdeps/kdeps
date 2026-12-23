@@ -165,6 +165,9 @@ func finishNew(outputDir, kind, name, templateName string, setup []templateSetup
 	if err := writeAgentGuide(outputDir, kind, name); err != nil {
 		return fmt.Errorf("failed to write %s: %w", agentGuideFile, err)
 	}
+	if err := writeGitignore(outputDir); err != nil {
+		return fmt.Errorf("failed to write .gitignore: %w", err)
+	}
 	printCreated(os.Stdout, outputDir, kind, templateName, setup)
 	return nil
 }
@@ -260,7 +263,7 @@ func resolveNewTemplate(template string) string {
 func buildNewTemplateData(agentName string) templates.TemplateData {
 	return templates.TemplateData{
 		Name:        agentName,
-		Description: "AI agent powered by kdeps",
+		Description: templates.DefaultDescription,
 		Version:     defaultVersion,
 		Port:        defaultPort,
 		Resources:   []string{"http-client", "llm", "response"},

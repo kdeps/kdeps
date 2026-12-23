@@ -48,8 +48,11 @@ fi
 # --- Test: clean directory passes ---
 TMP_CLEAN=$(mktemp -d)
 cat > "$TMP_CLEAN/workflow.yaml" <<'YAML'
-name: my-agent
-version: 1.0.0
+kind: Workflow
+metadata:
+  name: my-agent
+  version: 1.0.0
+  description: Answers
 YAML
 run_capturing "$KDEPS_BIN" verify "$TMP_CLEAN"
 if [ $EXIT_CODE -eq 0 ] && echo "$OUTPUT" | grep -qiE "ready|publish|ok|no issue"; then
@@ -76,6 +79,7 @@ rm -rf "$TMP_SECRET"
 
 # --- Test: env() expression is allowed ---
 TMP_ENV=$(mktemp -d)
+printf 'metadata: {name: a, version: 1.0.0, description: d}\n' > "$TMP_ENV/workflow.yaml"
 cat > "$TMP_ENV/resource.yaml" <<'YAML'
 run:
   chat:
@@ -91,6 +95,7 @@ rm -rf "$TMP_ENV"
 
 # --- Test: hardcoded model emits WARN but exits 0 ---
 TMP_MODEL=$(mktemp -d)
+printf 'metadata: {name: a, version: 1.0.0, description: d}\n' > "$TMP_MODEL/workflow.yaml"
 cat > "$TMP_MODEL/resource.yaml" <<'YAML'
 model: gpt-4o
 YAML

@@ -62,10 +62,13 @@ func installLocalFile(cmd *cobra.Command, path string) error {
 
 	srcDir, manifest, findErr := findPackageDir(tmpDir, "")
 	if findErr != nil {
-		// No manifest in the archive: install the whole tree, inferring identity
+		// No project in the archive: install the whole tree, inferring identity
 		// from the filename.
 		srcDir = tmpDir
 		manifest = inferManifestFromPath(path)
+	}
+	if manifest.Name == "" {
+		manifest.Name = inferManifestFromPath(path).Name
 	}
 
 	fmt.Fprintf(cmd.OutOrStdout(), "Installing from local file: %s\n", path)

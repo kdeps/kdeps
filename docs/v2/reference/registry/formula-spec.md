@@ -15,7 +15,7 @@ Formulas live in `github.com/kdeps/registry` under `formulas/<name>.yaml`. To pu
 # formulas/my-agent.yaml
 name: my-agent                         # required - unique package name in the registry
 version: 1.2.0                         # required - semantic version
-type: agent                            # required - component | workflow | agency
+type: workflow                         # required - component | workflow | agency
 github: owner/repo                     # required - GitHub owner/repo containing the release
 tarball: https://github.com/owner/repo/archive/refs/tags/v1.2.0.tar.gz  # required
 sha256: abc123...                      # required - SHA256 of the tarball; computed by kdeps create
@@ -29,7 +29,7 @@ license: Apache-2.0                    # optional - SPDX identifier
 | Field | Required | Description |
 |---|---|---|
 | `name` | yes | Unique package name. Lowercase, alphanumeric + hyphens. |
-| `version` | yes | Semantic version (`1.2.0`). One formula per version. |
+| `version` | yes | Semantic version (`1.2.0`). A new version replaces the one in the file. |
 | `type` | yes | `component`, `workflow`, or `agency`. Must match the manifest `kind` in the tarball. The asset types (`harness`, `event`, `action`, `preset`, `tool`, `recipe`, `model`, `template`) are reserved for kdeps's own assets. |
 | `github` | yes | `owner/repo` string. The repo containing the tagged release. |
 | `tarball` | yes | Full URL to the release tarball. Use GitHub's `/archive/refs/tags/v{version}.tar.gz` pattern. |
@@ -120,17 +120,17 @@ The tag must match the `version` field in the formula.
 
 ### 2. Generate the formula
 
-Run `kdeps create` with the release archive URL:
+Run `kdeps create` with the release:
 
 ```bash
-kdeps create https://github.com/<owner>/<repo>/archive/refs/tags/v1.2.0.tar.gz
+kdeps create <owner>/<repo>@v1.2.0
 ```
 
-This downloads the archive, computes the SHA256, reads `kdeps.pkg.yaml`, and prints the formula YAML. `--no-fetch` skips the download; fill in `sha256` and `type` yourself.
+This downloads the archive, computes the SHA256, and prints the formula YAML. The name, version, description and type come from the project file (`workflow.yaml`, `agency.yaml` or `component.yaml`). An optional [`kdeps.pkg.yaml`](/reference/registry/cli#license-and-tags-kdeps-pkg-yaml) adds the license and tags. The command warns when the tag and the version differ. `--no-fetch` skips the download; fill in `sha256` and `type` yourself. The URL of any archive works too.
 
 ### 3. Submit a PR
 
-Open a pull request to `github.com/kdeps/registry` adding the formula as `formulas/<name>.yaml`. One formula file per package per version. Reviewers check the PR for:
+Open a pull request to `github.com/kdeps/registry` adding the formula as `formulas/<name>.yaml`. One formula file per package. Reviewers check the PR for:
 
 - Unique name (no collisions)
 - Valid SHA256 (tarball matches)

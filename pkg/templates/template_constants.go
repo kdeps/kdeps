@@ -22,3 +22,7 @@ const (
 	jinja2FieldName        = "name"
 	jinja2EnvExamplePrefix = ".env.example"
 )
+
+// DefaultDescription is the description of a new project until its author
+// writes one.
+const DefaultDescription = "AI agent powered by kdeps"

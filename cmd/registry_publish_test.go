@@ -29,16 +29,18 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const verifyProject = "apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: test\n  version: 1.0.0\n  description: Reads invoices\n"
+
 func TestDoRegistryVerify_CleanDir(t *testing.T) {
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte("name: test\n"), 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte(verifyProject), 0600))
 
 	c := &cobra.Command{}
 	var buf bytes.Buffer
 	c.SetOut(&buf)
 	err := doRegistryVerify(c, dir)
 	require.NoError(t, err)
-	assert.Contains(t, buf.String(), "Ready to publish")
+	assert.Contains(t, buf.String(), "test 1.0.0 (workflow) can be published.")
 }
 
 func TestDoRegistryVerify_WithErrors(t *testing.T) {
@@ -58,6 +60,7 @@ chat:
 
 func TestDoRegistryVerify_WarningsOnly(t *testing.T) {
 	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte(verifyProject), 0600))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "res.yaml"), []byte("model: gpt-4o\n"), 0600))
 
 	c := &cobra.Command{}
@@ -65,7 +68,8 @@ func TestDoRegistryVerify_WarningsOnly(t *testing.T) {
 	c.SetOut(&buf)
 	err := doRegistryVerify(c, dir)
 	require.NoError(t, err)
-	assert.Contains(t, buf.String(), "warning")
+	assert.Contains(t, buf.String(), "WARN")
+	assert.Contains(t, buf.String(), "can be published")
 }
 
 func TestDoRegistryVerify_UnreadableDir(t *testing.T) {

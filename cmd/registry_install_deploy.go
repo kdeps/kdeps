@@ -144,11 +144,68 @@ func extractToTempDir(archivePath string) (string, func(), error) {
 // contain many kdeps.pkg.yaml manifests.
 func findPackageDir(root, wantName string) (string, *domain.KdepsPkg, error) {
 	kdeps_debug.Log("enter: findPackageDir")
-	var matchDir, firstDir string
-	var matchManifest, firstManifest *domain.KdepsPkg
-	count := 0
+	all, walkErr := pkgManifests(root)
+	if walkErr != nil {
+		return "", nil, fmt.Errorf("scan archive: %w", walkErr)
+	}
+	if f := pickPackage(all, wantName); f != nil {
+		return f.dir, f.pkg, nil
+	}
+	// A package needs no kdeps.pkg.yaml: its project file names it.
+	if f := pickPackage(projectPackages(root), wantName); f != nil {
+		return f.dir, f.pkg, nil
+	}
+	switch {
+	case wantName != "":
+		return "", nil, fmt.Errorf("package %q not found in archive", wantName)
+	case len(all) == 0:
+		return "", nil, fmt.Errorf("the archive is not a kdeps package: %w", kdepsmanifest.ErrNoProject)
+	default:
+		return "", nil, errors.New("archive contains multiple packages; install a specific one")
+	}
+}
 
-	walkErr := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+// fillFromProject adds to m what its kdeps.pkg.yaml leaves out and the
+// project file of dir has.
+func fillFromProject(m *domain.KdepsPkg, dir string) {
+	p, err := kdepsmanifest.Project(dir)
+	if err != nil {
+		return
+	}
+	for _, f := range []struct {
+		to   *string
+		from string
+	}{{&m.Name, p.Name}, {&m.Version, p.Version}, {&m.Type, p.Type}, {&m.Description, p.Description}} {
+		if *f.to == "" {
+			*f.to = f.from
+		}
+	}
+}
+
+// foundPackage is a package and its folder in an unpacked archive.
+type foundPackage struct {
+	dir string
+	pkg *domain.KdepsPkg
+}
+
+// pickPackage is the package named wantName, else the only one, else nil.
+func pickPackage(all []foundPackage, wantName string) *foundPackage {
+	for i := range all {
+		if wantName != "" && all[i].pkg.Name == wantName {
+			return &all[i]
+		}
+	}
+	if len(all) == 1 {
+		return &all[0]
+	}
+	return nil
+}
+
+// pkgManifests finds the packages of an archive that have a kdeps.pkg.yaml.
+// It skips a manifest that it cannot read.
+func pkgManifests(root string) ([]foundPackage, error) {
+	var all []foundPackage
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -163,29 +220,29 @@ func findPackageDir(root, wantName string) (string, *domain.KdepsPkg, error) {
 		if parseErr != nil || m == nil {
 			return nil //nolint:nilerr // skip an invalid manifest, keep scanning
 		}
-		count++
-		if count == 1 {
-			firstDir, firstManifest = filepath.Dir(p), m
-		}
-		if wantName != "" && m.Name == wantName {
-			matchDir, matchManifest = filepath.Dir(p), m
-			return fs.SkipAll
-		}
+		fillFromProject(m, filepath.Dir(p))
+		all = append(all, foundPackage{filepath.Dir(p), m})
 		return nil
 	})
-	if walkErr != nil {
-		return "", nil, fmt.Errorf("scan archive: %w", walkErr)
-	}
-	switch {
-	case matchManifest != nil:
-		return matchDir, matchManifest, nil
-	case count == 1:
-		return firstDir, firstManifest, nil
-	case wantName != "":
-		return "", nil, fmt.Errorf("package %q not found in archive", wantName)
-	case count == 0:
-		return "", nil, errors.New("archive contains no kdeps.pkg.yaml manifest")
-	default:
-		return "", nil, errors.New("archive contains multiple packages; install a specific one")
-	}
+	return all, err
+}
+
+// projectPackages finds the packages of an archive by their project files.
+// It does not look inside a project, whose agents and components are parts
+// of it.
+func projectPackages(root string) []foundPackage {
+	kdeps_debug.Log("enter: projectPackages")
+	var all []foundPackage
+	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if d == nil || !d.IsDir() {
+			return err
+		}
+		m := &domain.KdepsPkg{}
+		if fillFromProject(m, p); m.Type == "" {
+			return nil
+		}
+		all = append(all, foundPackage{p, m})
+		return fs.SkipDir
+	})
+	return all
 }

@@ -22,10 +22,10 @@ import (
 
 func TestNewRegistryVerifyCmd_Structure(t *testing.T) {
 	cmd := newRegistryVerifyCmd()
-	assert.Equal(t, "verify <path>", cmd.Use)
-	assert.Contains(t, cmd.Short, "Verify")
+	assert.Equal(t, "verify [path]", cmd.Use)
+	assert.Contains(t, cmd.Short, "publish")
 	assert.NoError(t, cmd.Args(cmd, []string{"."}))
-	assert.Error(t, cmd.Args(cmd, []string{}))
+	assert.NoError(t, cmd.Args(cmd, []string{}), "the current folder")
 	assert.Error(t, cmd.Args(cmd, []string{"a", "b"}))
 }
 

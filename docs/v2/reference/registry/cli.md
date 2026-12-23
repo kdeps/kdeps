@@ -41,9 +41,9 @@ Each is a top-level `kdeps` command.
 | `kdeps update` | Download every registry again, then list the installed assets that have a newer version; installs nothing |
 | `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to its formula's version |
 | `kdeps list` | List installed and local components and agents, each with the tokens its agent-mode tool definition adds to the LLM context; `--assets` lists every asset with its version, state, shelf and context tokens; `kdeps list <shelf>` shows one shelf |
-| `kdeps create URL` | Print a formula for the package archive at URL: kdeps downloads it, computes sha256 and reads `kdeps.pkg.yaml`; `--no-fetch` skips the download |
+| `kdeps create OWNER/REPO@TAG` | Print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
 | `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it |
-| `kdeps verify` | Run LLM-agnostic verification on a package directory |
+| `kdeps verify [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
 | `kdeps mirror DIR` | Copy every registry index, every package archive and every asset version into `DIR`, for offline installs; `--skip-assets` copies the registries and packages only. See [Offline mirror](#offline-mirror) |
 | `kdeps profile` | Choose what assets kdeps installs: `minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or sets and items; no name opens the picker. Items the new profile leaves out are removed |
 
@@ -97,8 +97,8 @@ kdeps info scraper-native
 kdeps info tools/read_file           # an asset: its purpose, where kdeps runs it, its state
 kdeps uninstall scraper-native
 kdeps upgrade scraper-native
-kdeps create https://github.com/acme/scraper/archive/refs/tags/v1.2.0.tar.gz
-kdeps verify .
+kdeps create acme/scraper@v1.2.0
+kdeps verify
 
 # kdeps assets
 kdeps install tools/bash_exec      # one asset, with what it requires; prints ~tokens it adds to the LLM context
@@ -112,17 +112,54 @@ kdeps profile agent                # install the agent profile
 
 ## Publishing a package
 
-A registry is a GitHub repository. Packages live in the author's own GitHub repo; the registry holds one formula file per package. Publish to `kdeps/registry`, or to a registry of your own that users list under `registries:`.
+A registry is a GitHub repository. Packages live in the author's own GitHub repo; the registry holds one formula file per package. Publish to `kdeps/registry`, or to a registry of your own.
+
+A project that `kdeps new` made can be published as it is. The package has the `name`, `version` and `description` under `metadata:` in `workflow.yaml`, `agency.yaml` or `component.yaml`.
 
 ```bash
-# 1. Tag a release in your repo
+# 1. Check the project: no keys in it, and it is correct
+kdeps verify
+kdeps validate
+
+# 2. Tag a release. The tag is v and the version in the project file
 git tag v1.2.0 && git push --tags
 
-# 2. Print the formula (downloads the archive, computes sha256, reads kdeps.pkg.yaml)
-kdeps create https://github.com/<owner>/<repo>/archive/refs/tags/v1.2.0.tar.gz
+# 3. Print the formula (downloads the release and computes its sha256)
+kdeps create <owner>/<repo>@v1.2.0
 
-# 3. Open a PR to https://github.com/kdeps/registry
+# 4. Open a PR to https://github.com/kdeps/registry
 #    adding the printed formula as formulas/<your-package-name>.yaml
+```
+
+`kdeps verify` stops on:
+
+| Finding | What to do |
+|---|---|
+| A key in a file, for example `sk-...` in a script | Read it with `env('NAME')` or `secret('NAME')` |
+| A credential field with a fixed value | Use `env('NAME')`, or leave it empty |
+| A `.env` file that git does not ignore | Add `.env` to `.gitignore` (`kdeps new` does this) |
+| No name or version, or another one in `kdeps.pkg.yaml` | Change `metadata:` in the project file |
+
+It warns about a package with no description, and about a model that every user of the package then needs.
+
+### Your own registry
+
+Any GitHub repository with a `formulas/` folder is a registry. Commit the printed formula there as `formulas/<name>.yaml`. Then anyone can install the package, with no setup:
+
+```bash
+kdeps install <owner>/<repo>/<name>
+```
+
+To find its packages with `kdeps search` and by their short name, list the repository under [`registries:`](#registries).
+
+### License and tags: kdeps.pkg.yaml
+
+This file is optional. It adds what the project file has no place for:
+
+```yaml
+# kdeps.pkg.yaml, next to workflow.yaml
+license: Apache-2.0
+tags: [invoice, pdf]
 ```
 
 ### Formula file format
@@ -134,7 +171,7 @@ version: 1.2.0
 type: workflow
 github: owner/my-agent-repo
 tarball: https://github.com/owner/my-agent-repo/archive/refs/tags/v1.2.0.tar.gz
-sha256: <computed-by-kdeps-registry-submit>
+sha256: <computed by kdeps create>
 description: ...
 tags: [llm, chat]
 license: Apache-2.0
