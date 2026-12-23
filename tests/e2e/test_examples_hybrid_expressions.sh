@@ -49,8 +49,8 @@ test_passed "Hybrid Expressions - Server startup"
 if command -v curl &> /dev/null; then
     RESP=$(curl -s -w "\n%{http_code}" -X GET "http://127.0.0.1:$PORT$ENDPOINT" 2>/dev/null || echo -e "\n000")
     STATUS=$(echo "$RESP" | tail -n 1)
-    if [ "$STATUS" = "200" ] || [ "$STATUS" = "500" ]; then
-        test_passed "Hybrid Expressions - GET $ENDPOINT (responded)"
+    if [ "$STATUS" = "200" ]; then
+        test_passed "Hybrid Expressions - GET $ENDPOINT (200 OK)"
     else
         test_failed "Hybrid Expressions - GET $ENDPOINT (status $STATUS)"
     fi

@@ -1,0 +1,25 @@
+actionId: checkLogin
+name: Check the username and password
+
+validations:
+  routes: [/api/v1/login]
+  required:
+    - username
+    - password
+
+# Python checks the credentials and prints the answer. The next step reads it.
+component:
+  name: python
+  with:
+    script: |
+      import json, os
+
+      username = os.environ.get("USERNAME", "")
+      password = os.environ.get("PASSWORD", "")
+
+      # Demo credentials: admin/secret
+      print(json.dumps({"valid": username == "admin" and password == "secret"}))
+    env:
+      USERNAME: "{{ get('username') }}"
+      PASSWORD: "{{ get('password') }}"
+    timeout: 10s

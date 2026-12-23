@@ -104,7 +104,7 @@ if command -v curl &> /dev/null; then
         -d '{"userId":"alice","email":"alice@example.com"}' \
         "http://127.0.0.1:$PORT/api/v1/validate" 2>/dev/null || echo -e "\n000")
     STATUS=$(echo "$RESP" | tail -n 1)
-    if [ "$STATUS" = "200" ] || [ "$STATUS" = "500" ]; then
+    if [ "$STATUS" = "200" ]; then
         test_passed "Input Validation - POST with payload (responded)"
     else
         test_failed "Input Validation - POST with payload (status $STATUS)"

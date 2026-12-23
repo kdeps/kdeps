@@ -138,8 +138,7 @@ if command -v curl &> /dev/null; then
             fi
         fi
     elif [ "$STATUS_CODE" = "500" ]; then
-        # 500 might be due to shell command execution issues
-        test_passed "Shell Exec - GET endpoint (500 - may be command execution issue)"
+        test_failed "Shell Exec - GET endpoint (500)" "$(head -c 500 <<<"$BODY")"
         
         # Still validate response structure if present
         JSON_BODY=$(echo "$BODY" | grep -o '^{.*}' | head -1 || echo "$BODY")
@@ -171,7 +170,7 @@ if command -v curl &> /dev/null; then
         BODY=""
     fi
     
-    if [ "$STATUS_CODE" = "200" ] || [ "$STATUS_CODE" = "405" ] || [ "$STATUS_CODE" = "500" ]; then
+    if [ "$STATUS_CODE" = "200" ]; then
         test_passed "Shell Exec - POST endpoint (status $STATUS_CODE)"
     else
         test_failed "Shell Exec - POST endpoint (status $STATUS_CODE)"

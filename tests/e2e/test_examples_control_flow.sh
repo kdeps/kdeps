@@ -49,8 +49,8 @@ test_passed "Control Flow - Server startup"
 if command -v curl &> /dev/null; then
     RESP=$(curl -s -w "\n%{http_code}" -X GET "http://127.0.0.1:$PORT$ENDPOINT" 2>/dev/null || echo -e "\n000")
     STATUS=$(echo "$RESP" | tail -n 1)
-    if [ "$STATUS" = "200" ] || [ "$STATUS" = "500" ]; then
-        test_passed "Control Flow - GET $ENDPOINT (responded)"
+    if [ "$STATUS" = "200" ]; then
+        test_passed "Control Flow - GET $ENDPOINT (200 OK)"
     else
         test_failed "Control Flow - GET $ENDPOINT (status $STATUS)"
     fi
@@ -58,8 +58,8 @@ if command -v curl &> /dev/null; then
     RESP2=$(curl -s -w "\n%{http_code}" -X POST -H "Content-Type: application/json" \
         -d '{"value":42}' "http://127.0.0.1:$PORT$ENDPOINT" 2>/dev/null || echo -e "\n000")
     STATUS2=$(echo "$RESP2" | tail -n 1)
-    if [ "$STATUS2" = "200" ] || [ "$STATUS2" = "500" ]; then
-        test_passed "Control Flow - POST $ENDPOINT (responded)"
+    if [ "$STATUS2" = "200" ]; then
+        test_passed "Control Flow - POST $ENDPOINT (200 OK)"
     else
         test_failed "Control Flow - POST $ENDPOINT (status $STATUS2)"
     fi

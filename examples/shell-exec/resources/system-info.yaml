@@ -7,8 +7,9 @@ validations:
 
 # The exec component POSTs to the kdeps API's exec tool, which runs the command
 # and returns a structured result: success, exitCode, stdout, stderr and more.
+# These commands exist in both sh and the Windows command prompt.
 component:
   name: exec
   with:
-    command: "echo 'System Info:' && uname -a && echo 'Current Directory:' && pwd && echo 'Date:' && date"
+    command: "echo System Info: && whoami && hostname"
     timeout: 10s

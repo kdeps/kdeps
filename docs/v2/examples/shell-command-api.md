@@ -16,7 +16,7 @@ validations:
 component:                    # the exec component calls the kdeps API's exec tool
   name: exec
   with:
-    command: "echo 'System Info:' && uname -a && echo 'Date:' && date"
+    command: "echo System Info: && whoami && hostname"
     timeout: 10s              # kill the command and fail after 10s
 ```
 

@@ -28,9 +28,9 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
-// benchWorkflowPath is a real example, so the benchmark tracks the cost of
-// parsing a workflow with its resources the way users write them.
-const benchWorkflowPath = "../../../examples/complex-workflow/workflow.yaml"
+// benchWorkflowPath is a copy of an example, so an edit of the example does not
+// look like a slower parser.
+const benchWorkflowPath = "testdata/bench-workflow.yaml"
 
 func newRealParser(tb testing.TB) *yaml.Parser {
 	tb.Helper()

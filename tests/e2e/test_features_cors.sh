@@ -198,7 +198,7 @@ if command -v curl &> /dev/null; then
     elif [ "$STATUS_CODE4" = "500" ]; then
         test_failed "CORS - POST request (500 - may be execution error)"
     else
-        test_passed "CORS - POST request (status $STATUS_CODE4)"
+        test_failed "CORS - POST request (status $STATUS_CODE4)"
     fi
     
     # Test 7: Test request without Origin header (should still work, but no CORS headers needed)
@@ -206,10 +206,10 @@ if command -v curl &> /dev/null; then
         "http://127.0.0.1:$PORT/api/v1/cors" 2>/dev/null || echo -e "\n000")
     STATUS_CODE5=$(echo "$RESPONSE5" | tail -n 1)
     
-    if [ "$STATUS_CODE5" = "200" ] || [ "$STATUS_CODE5" = "500" ]; then
+    if [ "$STATUS_CODE5" = "200" ]; then
         test_passed "CORS - Request without Origin header (status $STATUS_CODE5)"
     else
-        test_passed "CORS - Request without Origin (status $STATUS_CODE5)"
+        test_failed "CORS - Request without Origin header (status $STATUS_CODE5)"
     fi
 else
     test_skipped "CORS - HTTP requests (curl not available)"

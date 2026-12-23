@@ -55,8 +55,8 @@ test_passed "Jinja2 Expressions - Server startup"
 if command -v curl &> /dev/null; then
     RESP=$(curl -s -w "\n%{http_code}" -X GET "http://127.0.0.1:$PORT/api/demo" 2>/dev/null || echo -e "\n000")
     STATUS=$(echo "$RESP" | tail -n 1)
-    if [ "$STATUS" = "200" ] || [ "$STATUS" = "500" ]; then
-        test_passed "Jinja2 Expressions - GET /api/demo (responded)"
+    if [ "$STATUS" = "200" ]; then
+        test_passed "Jinja2 Expressions - GET /api/demo (200 OK)"
     else
         test_failed "Jinja2 Expressions - GET /api/demo (status $STATUS)"
     fi

@@ -60,9 +60,12 @@ validations:
 component:                    # the exec component calls the kdeps API's exec tool
   name: exec
   with:
-    command: "echo 'System Info:' && uname -a && echo 'Date:' && date"
+    command: "echo System Info: && whoami && hostname"
     timeout: 10s              # kill the command and fail after 10s
 ```
+
+The command runs in `sh` on Linux and macOS and in `cmd` on Windows. These three
+commands work in both.
 
 The resource's output is the command's structured result:
 `{success, exitCode, stdout, stderr, command, result, timedOut}`.
@@ -113,10 +116,10 @@ Response:
     "system_info": {
       "success": true,
       "exitCode": 0,
-      "stdout": "System Info:\nDarwin host 24.6.0 ...\nDate:\nMon Sep  1 12:00:00 UTC 2026\n",
+      "stdout": "System Info:\nada\nmy-laptop\n",
       "stderr": "",
-      "command": "echo 'System Info:' && uname -a && echo 'Date:' && date",
-      "result": "System Info:\nDarwin host 24.6.0 ...\nDate:\nMon Sep  1 12:00:00 UTC 2026\n",
+      "command": "echo System Info: && whoami && hostname",
+      "result": "System Info:\nada\nmy-laptop\n",
       "timedOut": false
     },
     "timestamp": "2026-09-01T12:00:00Z",

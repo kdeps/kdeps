@@ -46,12 +46,17 @@ fi
 test_passed "Optional Braces - Server startup"
 
 if command -v curl &> /dev/null; then
-    RESP=$(curl -s -w "\n%{http_code}" -X GET "http://127.0.0.1:$PORT/api/demo" 2>/dev/null || echo -e "\n000")
-    STATUS=$(echo "$RESP" | tail -n 1)
-    if [ "$STATUS" = "200" ] || [ "$STATUS" = "500" ]; then
-        test_passed "Optional Braces - GET /api/demo (responded)"
+    RESP=$(curl -s -w "\n%{http_code}" "http://127.0.0.1:$PORT/api/demo?q=shoes&count=3" 2>/dev/null || echo -e "\n000")
+    if [ "$(tail -n 1 <<<"$RESP")" = "200" ] && grep -q "Got 3 results for: shoes" <<<"$RESP"; then
+        test_passed "Optional Braces - GET /api/demo evaluates both kinds of expression"
     else
-        test_failed "Optional Braces - GET /api/demo (status $STATUS)"
+        test_failed "Optional Braces - GET /api/demo evaluates both kinds of expression" "$(head -c 500 <<<"$RESP")"
+    fi
+    STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:$PORT/api/demo" 2>/dev/null || true)
+    if [ "$STATUS" = "400" ]; then
+        test_passed "Optional Braces - GET /api/demo without q and count is a 400"
+    else
+        test_failed "Optional Braces - GET /api/demo without q and count is a 400" "status $STATUS"
     fi
 fi
 

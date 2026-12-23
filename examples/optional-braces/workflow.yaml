@@ -27,13 +27,15 @@ resources:
     validations:
       methods: [GET, POST]
       routes: [/api/demo]
+      required: [q, count]
 
     apiResponse:
       response:
         # Direct expressions WITHOUT braces
         query: get('q')
         count: get('count')
-        isValid: get('count') > 0
+        # A query parameter is text, so make it a number before you compare it
+        isValid: int(get('count')) > 0
 
   - actionId: withBraces
     name: String Interpolation With Braces

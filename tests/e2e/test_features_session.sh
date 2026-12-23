@@ -178,10 +178,11 @@ if command -v curl &> /dev/null; then
     fi
     
     # Test 5: Test session storage functionality
-    # Create a workflow that sets and gets session values
-    mkdir -p "$TEST_DIR/resources2"
-    WORKFLOW_FILE2="$TEST_DIR/workflow2.yaml"
-    RESOURCE_FILE2="$TEST_DIR/resources2/set-value.yaml"
+    # A workflow in its own folder that answers with the value of the request
+    # before, then keeps the new one.
+    mkdir -p "$TEST_DIR/second/resources"
+    WORKFLOW_FILE2="$TEST_DIR/second/workflow.yaml"
+    RESOURCE_FILE2="$TEST_DIR/second/resources/set-value.yaml"
     
     cat > "$WORKFLOW_FILE2" <<'EOF'
 apiVersion: kdeps.io/v1
@@ -221,11 +222,13 @@ name: Set Session Value
 validations:
   methods: [POST]
   routes: [/api/v1/set]
+before:
+  - "set('previous', get('mykey', 'session'))"
+  - "set('mykey', get('value'), 'session')"
 apiResponse:
   success: true
   response:
-    stored: "{{ get('value', 'param') }}"
-    retrieved: "{{ get('mykey', 'session') }}"
+    previous: "{{ get('previous') }}"
 EOF
     
     # Kill previous server
@@ -236,21 +239,20 @@ EOF
     # Start new server
     timeout 60 "$KDEPS_BIN" run "$WORKFLOW_FILE2" > "$SERVER_LOG" 2>&1 &
     SERVER_PID=$!
-    sleep 3
-    
-    # Test setting a session value
-    RESPONSE2=$(curl -s -w "\n%{http_code}" -X POST \
-        -H "Content-Type: application/json" \
-        -d '{"value": "test123"}' \
-        -c "$TEST_DIR/cookies2.txt" \
-        "http://127.0.0.1:3031/api/v1/set?mykey=session_value_from_param" 2>/dev/null || echo -e "\n000")
-    STATUS_CODE2=$(echo "$RESPONSE2" | tail -n 1)
-    
-    if [ "$STATUS_CODE2" = "200" ] || [ "$STATUS_CODE2" = "500" ]; then
-        # Session functionality may work even if execution has issues
-        test_passed "Session - Set value endpoint (status $STATUS_CODE2)"
+    if wait_for_kdeps_port 3031 20; then
+        # The second request sends the cookie of the first and reads its value.
+        for value in first second; do
+            RESPONSE2=$(curl -s -X POST -H "Content-Type: application/json" -d "{\"value\": \"$value\"}" \
+                -c "$TEST_DIR/cookies2.txt" -b "$TEST_DIR/cookies2.txt" \
+                "http://127.0.0.1:3031/api/v1/set" 2>/dev/null)
+        done
+        if grep -q '"previous":"first"' <<<"$RESPONSE2"; then
+            test_passed "Session - the next request reads the value"
+        else
+            test_failed "Session - the next request reads the value" "$(head -c 500 <<<"$RESPONSE2")"
+        fi
     else
-        test_passed "Session - Set value endpoint (status $STATUS_CODE2)"
+        fail_server_startup "Session - second server startup" "$SERVER_LOG"
     fi
 else
     test_skipped "Session - POST endpoint (curl not available)"

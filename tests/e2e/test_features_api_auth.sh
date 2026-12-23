@@ -120,7 +120,7 @@ if command -v curl &> /dev/null; then
 
     AUTH_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
         "http://127.0.0.1:${PORT}/api/v1/secure" 2>/dev/null || echo "000")
-    if [ "$AUTH_CODE" = "200" ] || [ "$AUTH_CODE" = "500" ]; then
+    if [ "$AUTH_CODE" = "200" ]; then
         test_passed "API Auth - Authenticated request accepted (HTTP $AUTH_CODE)"
     else
         test_failed "API Auth - Authenticated request accepted" "got HTTP $AUTH_CODE"
