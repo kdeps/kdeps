@@ -137,7 +137,7 @@ func runWorkflowTests(
 	if prepErr := preprocessProjectDir(filepath.Dir(workflowPath)); prepErr != nil {
 		return prepErr
 	}
-	if projErr := agent.UseProjectAssets(filepath.Dir(workflowPath)); projErr != nil {
+	if projErr := agent.UseProjectAssets(projectDirs(workflowPath)...); projErr != nil {
 		return projErr
 	}
 	secrets.UseProject(filepath.Dir(workflowPath))
@@ -146,6 +146,7 @@ func runWorkflowTests(
 	if err != nil {
 		return fmt.Errorf("failed to parse workflow: %w", err)
 	}
+	defer joinAgency(workflow, workflowPath)()
 	loadAgentProfile(workflow.Metadata.Name)
 
 	if len(workflow.Tests) == 0 {
@@ -162,6 +163,9 @@ func runWorkflowTests(
 	}
 	if setupErr := setupEnvironmentFunc(cmd.Context(), workflow); setupErr != nil {
 		return fmt.Errorf("environment setup failed: %w", setupErr)
+	}
+	if setupErr := setupOtherAgents(cmd.Context(), workflow); setupErr != nil {
+		return setupErr
 	}
 	// The model starts only when an eval can reach it: the template evals
 	// check /health and rejected requests, and need no model download.
@@ -236,18 +240,27 @@ func mocksEvery(tc domain.TestCase, chats []string) bool {
 func runAgencyTests(
 	cmd *cobra.Command, agencyPath string, flags *TestFlags, logLevel slog.Level, debugMode bool,
 ) error {
-	agency, agentPaths, yamlParser, err := ParseAgencyFileWithParser(agencyPath)
-	if err != nil {
-		return fmt.Errorf("failed to parse agency: %w", err)
+	if prepErr := preprocessProjectDir(filepath.Dir(agencyPath)); prepErr != nil {
+		return prepErr
 	}
-	defer yamlParser.Cleanup()
-	fmt.Fprintf(os.Stdout, "Testing agency %s: %d agent(s)\n", agency.Metadata.Name, len(agentPaths))
+	agency, run, err := readAgency(agencyPath)
+	if err != nil {
+		return err
+	}
+	defer run.use()()
+	if _, err = run.check(agency); err != nil {
+		return err
+	}
+	if err = run.index(agency.Metadata.TargetAgentID); err != nil {
+		return err
+	}
+	fmt.Fprintf(os.Stdout, "Testing agency %s: %d agent(s)\n", agency.Metadata.Name, len(run.agents))
 	var failed []string
-	for _, p := range agentPaths {
-		fmt.Fprintf(os.Stdout, "\nAgent: %s\n", p)
-		if runErr := runWorkflowTests(cmd, p, flags, logLevel, debugMode); runErr != nil {
+	for _, m := range run.agents {
+		fmt.Fprintf(os.Stdout, "\nAgent: %s\n", m.path)
+		if runErr := runWorkflowTests(cmd, m.path, flags, logLevel, debugMode); runErr != nil {
 			fmt.Fprintf(os.Stdout, "  %v\n", runErr)
-			failed = append(failed, filepath.Base(filepath.Dir(p)))
+			failed = append(failed, m.workflow.Metadata.Name)
 			if flags.FailFast {
 				break
 			}

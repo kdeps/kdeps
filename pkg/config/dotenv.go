@@ -35,7 +35,7 @@ const DotEnvFile = ".env"
 // dotEnvVarsEnv passes the names .env set to a kdeps process kdeps starts.
 const dotEnvVarsEnv = "KDEPS_DOTENV_VARS"
 
-// LoadedDotEnv is the path of the .env file LoadProjectDotEnv read, and
+// LoadedDotEnv is the path of the first .env file LoadProjectDotEnv read, and
 // LoadedDotEnvVars the names it set, for kdeps run to report.
 //
 //nolint:gochecknoglobals // set once at startup, read by kdeps run
@@ -44,20 +44,51 @@ var (
 	LoadedDotEnvVars []string
 )
 
-// LoadProjectDotEnv reads dir/.env and sets each variable the environment does
-// not already have, so the shell wins over .env. It runs before config.yaml is
+// LoadProjectDotEnv reads the .env of each folder and sets each variable the
+// environment does not already have, so the shell wins over .env, and an
+// earlier folder wins over a later one. It runs before config.yaml is
 // applied, so .env also wins over config.yaml. A missing file is not an error.
-func LoadProjectDotEnv(dir string) ([]string, error) {
+func LoadProjectDotEnv(dirs ...string) ([]string, error) {
+	var set []string
+	found := ""
+	for _, dir := range dirs {
+		path, names, err := loadDotEnvFile(dir)
+		set = append(set, names...)
+		if err != nil {
+			return set, err
+		}
+		if found == "" {
+			found = path
+		}
+	}
+	if found == "" {
+		return nil, nil
+	}
+	// A kdeps process that kdeps starts inherits the variables, so its own load
+	// sets nothing: it reports the names its parent set instead.
+	if inherited := os.Getenv(dotEnvVarsEnv); inherited != "" && len(set) == 0 {
+		set = strings.Split(inherited, ",")
+	} else if len(set) > 0 {
+		_ = os.Setenv(dotEnvVarsEnv, strings.Join(set, ","))
+	}
+	LoadedDotEnv = found
+	LoadedDotEnvVars = set
+	return set, nil
+}
+
+// loadDotEnvFile sets the new variables of dir/.env. It returns the path of
+// the file, "" when there is none, and the names it set.
+func loadDotEnvFile(dir string) (string, []string, error) {
 	path := filepath.Join(dir, DotEnvFile)
 	if abs, absErr := filepath.Abs(path); absErr == nil {
 		path = abs
 	}
 	f, err := os.Open(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
+		return "", nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", path, err)
+		return "", nil, fmt.Errorf("read %s: %w", path, err)
 	}
 	defer f.Close()
 
@@ -72,23 +103,14 @@ func LoadProjectDotEnv(dir string) ([]string, error) {
 			continue
 		}
 		if setErr := os.Setenv(key, val); setErr != nil {
-			return set, fmt.Errorf("set %s from %s: %w", key, path, setErr)
+			return path, set, fmt.Errorf("set %s from %s: %w", key, path, setErr)
 		}
 		set = append(set, key)
 	}
 	if scanErr := scanner.Err(); scanErr != nil {
-		return set, fmt.Errorf("read %s: %w", path, scanErr)
+		return path, set, fmt.Errorf("read %s: %w", path, scanErr)
 	}
-	// A kdeps process that kdeps starts inherits the variables, so its own load
-	// sets nothing: it reports the names its parent set instead.
-	if inherited := os.Getenv(dotEnvVarsEnv); inherited != "" && len(set) == 0 {
-		set = strings.Split(inherited, ",")
-	} else if len(set) > 0 {
-		_ = os.Setenv(dotEnvVarsEnv, strings.Join(set, ","))
-	}
-	LoadedDotEnv = path
-	LoadedDotEnvVars = set
-	return set, nil
+	return path, set, nil
 }
 
 // ParseDotEnvLine parses one KEY=value line of a .env file. It skips blank

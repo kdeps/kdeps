@@ -33,18 +33,25 @@ import (
 // resources/: events/, harness/, actions/ and presets/ (assets.ProjectSets),
 // in the same file format as ~/.kdeps/<set>/. The layers are: the installed
 // assets, then ~/.kdeps, then the project. The project wins, so a packaged
-// workflow behaves the same on every machine.
+// workflow behaves the same on every machine. An agent of an agency has two
+// project layers: the folder of the agency, then its own.
 
 //nolint:gochecknoglobals // set once per run, before the workflow runs
-var projectAssetsDir atomic.Pointer[string]
+var projectAssetsDirs atomic.Pointer[[]string]
 
-// projectSetDir is the project's folder for set, or "" without a project.
-func projectSetDir(set string) string {
-	p := projectAssetsDir.Load()
-	if p == nil || *p == "" {
-		return ""
+// projectSetDirs lists the project's folders for set, the last one wins.
+func projectSetDirs(set string) []string {
+	p := projectAssetsDirs.Load()
+	if p == nil {
+		return nil
 	}
-	return filepath.Join(*p, set)
+	var out []string
+	for _, dir := range *p {
+		if dir != "" {
+			out = append(out, filepath.Join(dir, set))
+		}
+	}
+	return out
 }
 
 // layered loads the user folder, then the project folder of the same set
@@ -62,16 +69,15 @@ func layered[T any](
 	} else {
 		out, errs = load(userDir)
 	}
-	dir := projectSetDir(set)
-	if dir == "" {
-		return out, errs
+	for _, dir := range projectSetDirs(set) {
+		proj, projErrs := load(dir)
+		if out == nil {
+			out = map[string]*T{}
+		}
+		maps.Copy(out, proj)
+		errs = append(errs, projErrs...)
 	}
-	proj, projErrs := load(dir)
-	if out == nil {
-		out = map[string]*T{}
-	}
-	maps.Copy(out, proj)
-	return out, append(errs, projErrs...)
+	return out, errs
 }
 
 // ProjectAssetErrors parses every file in the project's set folders and
@@ -100,14 +106,18 @@ func ProjectAssetErrors(dir string) []error {
 	return errs
 }
 
-// UseProjectAssets layers the workflow project in dir over ~/.kdeps and
-// reloads every registry. A file that does not parse fails the run: the
+// UseProjectAssets layers the project folders over ~/.kdeps, the last one on
+// top, and reloads every registry. A file that does not parse fails the run: the
 // workflow ships its limits, so kdeps does not run it with other ones.
-func UseProjectAssets(dir string) error {
-	if errs := ProjectAssetErrors(dir); len(errs) > 0 {
+func UseProjectAssets(dirs ...string) error {
+	var errs []error
+	for _, dir := range dirs {
+		errs = append(errs, ProjectAssetErrors(dir)...)
+	}
+	if len(errs) > 0 {
 		return fmt.Errorf("project %s/: %w", strings.Join(assets.ProjectSets, "/, "), errors.Join(errs...))
 	}
-	projectAssetsDir.Store(&dir)
+	projectAssetsDirs.Store(&dirs)
 	ReloadAssets()
 	return nil
 }

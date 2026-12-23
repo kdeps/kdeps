@@ -130,8 +130,8 @@ func TestPlan_RunPlanPortFlag(t *testing.T) {
 	require.EqualError(t, err, "--port must be from 1 to 65535, not 65536")
 }
 
-// kdeps run --plan reads a package from kdeps bundle package, and refuses an
-// agency and an invalid workflow.
+// kdeps run --plan reads a package from kdeps bundle package, an agency,
+// and refuses an invalid workflow.
 func TestPlan_RunPlanPackageAgencyInvalid(t *testing.T) {
 	planEnv(t)
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
@@ -153,7 +153,7 @@ func TestPlan_RunPlanPackageAgencyInvalid(t *testing.T) {
 
 	t.Chdir("..")
 	require.NoError(t, runRoot(t, "new", "my-agency", "--template", "agency"))
-	_, err = runRootOut(t, "run", filepath.Join("my-agency", "agency.yaml"), "--plan")
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "kdeps run --plan reads a workflow: run it on the workflow.yaml of each agent")
+	out, err = runRootOut(t, "run", filepath.Join("my-agency", "agency.yaml"), "--plan")
+	require.NoError(t, err)
+	assert.Contains(t, out, "nothing is started:")
 }

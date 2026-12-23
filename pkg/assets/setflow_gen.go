@@ -147,7 +147,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its tool tier names a mode, or the default applies", Here: true},
 			{Label: "the call runs or is refused"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run", "kdeps exec"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run"},
 		Code:   []string{"kdeps (agent loop)", "agent.PermissionSettings", "agent.loadPermissionPolicy"},
 	},
 	"presets": {
@@ -168,7 +168,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "kdeps sends the request"},
 			{Label: "the reply comes back"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps doctor", "kdeps config", "kdeps env", "kdeps exec"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps doctor", "kdeps config", "kdeps env"},
 		Code:   []string{"kdeps (agent loop)", "config.LoadWithAgent", "config.assetProviders"},
 	},
 	"recipes": {

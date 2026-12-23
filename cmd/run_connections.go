@@ -174,20 +174,6 @@ func checkRuntimeConfig(workflows ...*domain.Workflow) error {
 	return fmt.Errorf("missing runtime configuration: %s", strings.Join(names, ", "))
 }
 
-// ensureAgencyRuntimeConfig scans every agent workflow in an agency and prompts
-// for any missing runtime configuration before execution.
-func ensureAgencyRuntimeConfig(dev bool, agentNameMap map[string]string) error {
-	var wfs []*domain.Workflow
-	for _, path := range agentNameMap {
-		wf, err := ParseWorkflowFile(path)
-		if err != nil {
-			continue // parse errors surface later during normal execution
-		}
-		wfs = append(wfs, wf)
-	}
-	return ensureWorkflowRuntimeConfig(dev, wfs...)
-}
-
 // scanWorkflows aggregates the connections, cloud LLM backends, and apiServer
 // requirement across a set of workflows.
 func scanWorkflows(workflows []*domain.Workflow) ([]connRef, []string, bool) {

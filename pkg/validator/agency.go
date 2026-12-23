@@ -129,6 +129,11 @@ type agentCall struct {
 	resource *domain.Resource
 }
 
+// CallsAgents reports whether the workflow has an agent: step.
+func CallsAgents(workflow *domain.Workflow) bool {
+	return len(agentCalls(workflow)) > 0
+}
+
 func agentCalls(workflow *domain.Workflow) []agentCall {
 	var calls []agentCall
 	for _, r := range workflow.Resources {

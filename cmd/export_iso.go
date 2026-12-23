@@ -124,7 +124,7 @@ const bytesPerMB = 1024 * 1024
 func prepareISOExportWorkflow(packagePath string) (
 	*domain.Workflow, string, func(), error,
 ) {
-	pkg, err := LoadWorkflowPackage(packagePath, LoadWorkflowPackageOpts{Chdir: true})
+	pkg, err := LoadWorkflowPackage(packagePath, LoadWorkflowPackageOpts{Chdir: true, WithAgents: true})
 	if err != nil {
 		return nil, "", nil, err
 	}

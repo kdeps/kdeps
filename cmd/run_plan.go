@@ -19,7 +19,6 @@
 package cmd
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -35,23 +34,55 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
 
-// errPlanAgency is the answer of kdeps run --plan for an agency.
-var errPlanAgency = errors.New("kdeps run --plan reads a workflow: run it on the workflow.yaml of each agent")
-
 // planWorkflow is kdeps run --plan: it reads and validates the workflow, then
 // shows what kdeps run would do (the server and its port, Python, each chat
 // model with the disk and RAM check, missing configuration) and starts nothing.
 // It changes no project file: .j2 templates are counted, not rendered.
 func planWorkflow(w io.Writer, workflowPath string, flags *RunFlags) error {
 	if isAgencyFile(workflowPath) {
-		return errPlanAgency
+		return planAgency(w, workflowPath, flags)
 	}
 	dir := filepath.Dir(workflowPath)
 	secrets.UseProject(dir) // the project's secrets count in the configuration check
+	return planSteps(w, workflowPath, dir, flags)
+}
+
+// planAgency is the plan of an agency: the entry agent takes the requests,
+// and the models, Python and configuration are those of every agent.
+func planAgency(w io.Writer, agencyPath string, flags *RunFlags) error {
+	agency, run, err := readAgency(agencyPath)
+	if err != nil {
+		return err
+	}
+	defer run.use()()
+	warnings, err := run.check(agency)
+	if err == nil {
+		err = run.index(agency.Metadata.TargetAgentID)
+	}
+	if err != nil {
+		return err
+	}
+	dir := filepath.Dir(agencyPath)
+	secrets.UseProject(dir)
+	fmt.Fprintf(w, "Agency %s v%s:\n", agency.Metadata.Name, agency.Metadata.Version)
+	for _, warn := range warnings {
+		fmt.Fprintf(w, "  Warning: %s\n", warn)
+	}
+	if run.entry == "" {
+		fmt.Fprintln(w, "  (no agents to execute)")
+		return nil
+	}
+	return planSteps(w, run.entry, dir, flags)
+}
+
+// planSteps is the plan of one workflow, with the agents it can call. dir is
+// the project folder.
+func planSteps(w io.Writer, workflowPath, dir string, flags *RunFlags) error {
 	workflow, err := ParseWorkflowFile(workflowPath)
 	if err != nil {
 		return err
 	}
+	defer joinAgency(workflow, workflowPath)()
 	loadAgentProfile(workflow.Metadata.Name)
 	if portErr := applyPortFlag(workflow, flags.Port); portErr != nil {
 		return portErr
@@ -66,12 +97,23 @@ func planWorkflow(w io.Writer, workflowPath string, flags *RunFlags) error {
 	}
 	fmt.Fprintf(w, "  Runs: %s\n", planMode(workflow, flags))
 	planListeners(w, workflow)
-	if s := workflow.Settings.AgentSettings; s.PythonVersion != "" {
-		fmt.Fprintf(w, "  Python: %s with %d package(s), installed with uv\n", s.PythonVersion, len(s.PythonPackages))
+	planPython(w, workflow, "")
+	for _, m := range otherAgents(workflow) {
+		if validateErr := ValidateWorkflow(m.workflow); validateErr != nil {
+			return fmt.Errorf("agent %s: workflow validation failed: %w", m.workflow.Metadata.Name, validateErr)
+		}
+		planPython(w, m.workflow, " for agent "+m.workflow.Metadata.Name)
 	}
 	planModels(w, workflow)
 	planConfig(w, workflow)
 	return nil
+}
+
+func planPython(w io.Writer, workflow *domain.Workflow, whose string) {
+	if s := workflow.Settings.AgentSettings; s.PythonVersion != "" {
+		fmt.Fprintf(w, "  Python%s: %s with %d package(s), installed with uv\n",
+			whose, s.PythonVersion, len(s.PythonPackages))
+	}
 }
 
 // countJ2Files counts the .j2 templates that kdeps run renders, as
@@ -80,11 +122,9 @@ func countJ2Files(dir string) int {
 	n := 0
 	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		switch {
-		case err != nil:
-			return nil //nolint:nilerr // an unreadable entry is not counted
-		case d.IsDir() && path != dir && strings.HasPrefix(d.Name(), "."):
+		case err == nil && d.IsDir() && path != dir && strings.HasPrefix(d.Name(), "."):
 			return filepath.SkipDir
-		case !d.IsDir() && strings.HasSuffix(d.Name(), ".j2"):
+		case err == nil && !d.IsDir() && strings.HasSuffix(d.Name(), ".j2"): // an unreadable entry is not counted
 			n++
 		}
 		return nil
@@ -152,7 +192,7 @@ func planAddress(host string, port int) string {
 // planModels shows each chat step's model, and for a local model the disk and
 // RAM check of kdeps model.
 func planModels(w io.Writer, workflow *domain.Workflow) {
-	if !domain.HasChatResources(workflow) {
+	if !domain.HasChatResources(withAgentChats(workflow)) {
 		return
 	}
 	fmt.Fprintln(w, "  Models:")
@@ -164,6 +204,13 @@ func planModels(w io.Writer, workflow *domain.Workflow) {
 	for _, r := range workflow.Resources {
 		if r.Chat != nil {
 			planModel(w, r.ActionID, r.Chat.Model, r.Chat.Backend, defaultBackend)
+		}
+	}
+	for _, m := range otherAgents(workflow) {
+		for _, r := range m.workflow.Resources {
+			if r.Chat != nil {
+				planModel(w, m.workflow.Metadata.Name+"/"+r.ActionID, r.Chat.Model, r.Chat.Backend, defaultBackend)
+			}
 		}
 	}
 }
@@ -217,7 +264,7 @@ func planConfig(w io.Writer, workflow *domain.Workflow) {
 				"kdeps run --dev makes one, or set KDEPS_API_AUTH_TOKEN")
 		}
 	}
-	if err := checkRuntimeConfig(workflow); err != nil {
+	if err := checkRuntimeConfig(withOtherAgents(workflow)...); err != nil {
 		fmt.Fprintf(w, "  Configuration: %v\n", err)
 		return
 	}

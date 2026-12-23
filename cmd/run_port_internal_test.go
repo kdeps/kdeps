@@ -137,6 +137,6 @@ func TestExecuteAgencyEntryPoint_BadPort(t *testing.T) {
 	require.NoError(t, os.WriteFile(wfPath, []byte(minimalWorkflowYAML()), 0o644))
 	c := &cobra.Command{}
 	c.Flags().Bool("debug", false, "")
-	err := executeAgencyEntryPoint(c, wfPath, map[string]string{"gap-test": wfPath}, &RunFlags{Port: 99999})
+	err := executeAgencyEntryPoint(c, &agencyRun{entry: wfPath}, &RunFlags{Port: 99999})
 	require.EqualError(t, err, "--port must be from 1 to 65535, not 99999")
 }

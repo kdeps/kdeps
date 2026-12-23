@@ -22,11 +22,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 )
@@ -274,6 +276,9 @@ type LoadWorkflowPackageOpts struct {
 	Chdir bool
 	// ResolveAbsPaths populates AbsPackageDir and AbsPackagePath before chdir.
 	ResolveAbsPaths bool
+	// WithAgents adds to the workflow what the other agents of its agency
+	// need in an image: packages, models and environment variables.
+	WithAgents bool
 }
 
 // WorkflowPackage holds a parsed workflow and package paths for build/export commands.
@@ -304,6 +309,52 @@ func abortWorkflowPackageLoad(cleanup func(), err error) (*WorkflowPackage, erro
 	return nil, err
 }
 
+// addAgentNeeds adds the needs of the other agents of an agency to the
+// workflow of the entry agent: one image runs them all. The entry agent wins
+// where two agents set one value. With no agencyFile it adds nothing.
+func addAgentNeeds(workflow *domain.Workflow, agencyFile string) error {
+	if agencyFile == "" {
+		return nil
+	}
+	_, run, err := readAgency(agencyFile)
+	if err != nil {
+		return err
+	}
+	defer run.parser.Cleanup()
+	into := &workflow.Settings.AgentSettings
+	for _, m := range run.agents {
+		if m.workflow.Metadata.Name == workflow.Metadata.Name {
+			continue
+		}
+		from := m.workflow.Settings.AgentSettings
+		if into.PythonVersion == "" {
+			into.PythonVersion = from.PythonVersion
+		}
+		into.PythonPackages = appendNew(into.PythonPackages, from.PythonPackages)
+		into.OSPackages = appendNew(into.OSPackages, from.OSPackages)
+		for key, value := range from.Env {
+			if _, set := into.Env[key]; !set {
+				if into.Env == nil {
+					into.Env = map[string]string{}
+				}
+				into.Env[key] = value
+			}
+		}
+		workflow.Resources = append(workflow.Resources, m.workflow.Resources...)
+	}
+	return nil
+}
+
+// appendNew appends the items that list does not have yet.
+func appendNew(list, items []string) []string {
+	for _, item := range items {
+		if !slices.Contains(list, item) {
+			list = append(list, item)
+		}
+	}
+	return list
+}
+
 // LoadWorkflowPackage resolves, parses, and optionally chdirs into a workflow package.
 func LoadWorkflowPackage(
 	packagePath string,
@@ -316,6 +367,9 @@ func LoadWorkflowPackage(
 	}
 
 	workflow, err := parseWorkflow(workflowPath)
+	if err == nil && opts.WithAgents {
+		err = addAgentNeeds(workflow, manifest.Agency(packageDir))
+	}
 	if err != nil {
 		return abortWorkflowPackageLoad(archiveCleanup, err)
 	}

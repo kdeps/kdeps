@@ -156,18 +156,19 @@ plan_main() {
         test_failed "plan - kdeps run --plan stops on an invalid workflow" "exit $rc: $out"
     fi
 
-    # An agency is refused with a hint.
+    # An agency shows its entry agent and the needs of the others.
     cd "$PLAN_DIR" || return 0
     if "$KDEPS_BIN" new my-agency --template agency </dev/null >"$PLAN_DIR/agency.log" 2>&1; then
         out=$(plan_kdeps run my-agency/agency.yaml --plan)
         rc=$?
-        if [ "$rc" -eq 1 ] && grep -qF "kdeps run --plan reads a workflow: run it on the workflow.yaml of each agent" <<<"$out"; then
-            test_passed "plan - kdeps run --plan refuses an agency with a hint"
+        if [ "$rc" -eq 0 ] && grep -qF "Agency my-agency v1.0.0:" <<<"$out" \
+            && grep -qF "helper/llm:" <<<"$out" && grep -qF "nothing is started" <<<"$out"; then
+            test_passed "plan - kdeps run --plan shows the plan of an agency"
         else
-            test_failed "plan - kdeps run --plan refuses an agency with a hint" "exit $rc: $out"
+            test_failed "plan - kdeps run --plan shows the plan of an agency" "exit $rc: $out"
         fi
     else
-        test_failed "plan - kdeps run --plan refuses an agency with a hint" "kdeps new: $(tail -3 "$PLAN_DIR/agency.log")"
+        test_failed "plan - kdeps run --plan shows the plan of an agency" "kdeps new: $(tail -3 "$PLAN_DIR/agency.log")"
     fi
 }
 

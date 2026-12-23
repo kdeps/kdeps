@@ -83,6 +83,52 @@ else
     test_failed "Agency - agents that call each other validate" "$out"
 fi
 
+# The helper needs what kdeps run prepares: a component that the agents
+# share, a variable from its own .env, and the front agent as its caller.
+SHARED="$AGENCY_TMP/shared"
+write_agency "$SHARED" front
+write_agent "$SHARED" front '  - actionId: out
+    agent: {name: helper, params: {q: "{{ get('"'message', 'none'"') }}"}}'
+write_agent "$SHARED" helper '  - actionId: loud
+    component: {name: shout, with: {text: "{{ get('"'q'"') }}"}}
+  - actionId: out
+    flow: {requires: [loud]}
+    apiResponse: {response: "{{ get('"'loud'"').data }} {{ env('"'HELPER_VAR'"') }}"}'
+echo "HELPER_VAR=from-env" > "$SHARED/agents/helper/.env"
+mkdir -p "$SHARED/components/shout"
+cat > "$SHARED/components/shout/component.yaml" <<'EOF'
+apiVersion: kdeps.io/v1
+kind: Component
+metadata: {name: shout, version: "1.0.0", targetActionId: say}
+interface:
+  inputs: [{name: text, type: string, required: true}]
+resources:
+  - actionId: say
+    apiResponse: {response: "{{ upper(input('text')) }}!"}
+EOF
+for target in "$SHARED" "$SHARED/agents/front"; do
+    out=$("$KDEPS_BIN" run "$target" </dev/null 2>&1)
+    if output_grep_fixed "NONE! from-env" "$out"; then
+        test_passed "Agency - kdeps run ${target#"$SHARED"} prepares the other agents"
+    else
+        test_failed "Agency - kdeps run ${target#"$SHARED"} prepares the other agents" "$out"
+    fi
+done
+
+out=$("$KDEPS_BIN" run "$SHARED" --events </dev/null 2>&1)
+if output_grep_fixed '"workflowId":"helper"' "$out"; then
+    test_passed "Agency - kdeps run --events has the events of each agent"
+else
+    test_failed "Agency - kdeps run --events has the events of each agent" "$out"
+fi
+
+out=$("$KDEPS_BIN" run "$SHARED" --plan 2>&1)
+if output_grep_fixed "Plan for front v1.0.0" "$out"; then
+    test_passed "Agency - kdeps run --plan shows the plan"
+else
+    test_failed "Agency - kdeps run --plan shows the plan" "$out"
+fi
+
 rm -rf "$AGENCY_TMP"
 
 echo ""

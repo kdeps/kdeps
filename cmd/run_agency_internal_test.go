@@ -141,26 +141,11 @@ func TestBuildAgentNameMap_Errors(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestPrintAgencyAgentIndex_RelFallback(_ *testing.T) {
-	printAgencyAgentIndex(
-		"/tmp/agency",
-		map[string]string{"a": "/outside/path/workflow.yaml"},
-		"/outside/path/workflow.yaml",
-	)
-}
-
 func TestBuildAgentNameMap_EmptyPaths(t *testing.T) {
 	m, p, err := buildAgentNameMap(nil, "")
 	require.NoError(t, err)
 	assert.Empty(t, m)
 	assert.Empty(t, p)
-}
-
-func TestPrintAgencyAgentIndex_AbsPath(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("abs path fallback differs on Windows")
-	}
-	printAgencyAgentIndex(string([]byte{0x00}), map[string]string{"a": "/x"}, "/x")
 }
 
 func TestExecuteAgencyStepsWithFlags_PreprocessErr(t *testing.T) {

@@ -215,12 +215,14 @@ func setupEngineAt(level slog.Level, debugMode bool) *executor.Engine {
 	engine := executor.NewEngine(processRoot(), logger)
 	engine.SetDebugMode(debugMode)
 	engine.SetRegistry(newExecutorRegistry(processRoot()))
+	giveAgents(engine)
 	// chat resources with a loop: block run the agent loop, each request on
 	// an engine of its own.
 	executorLLM.SetLoopRunner(agentMemory.LoopResourceRunner(func() *executor.Engine {
 		loopEngine := executor.NewEngine(processRoot(), logger)
 		loopEngine.SetDebugMode(debugMode)
 		loopEngine.SetRegistry(newExecutorRegistry(processRoot()))
+		giveAgents(loopEngine)
 		return loopEngine
 	}, agentMemory.NewSessionStore("")))
 	// A request may name a prompt or a skill. The rendered text becomes message.
@@ -228,6 +230,14 @@ func setupEngineAt(level slog.Level, debugMode bool) *executor.Engine {
 	executor.SetTaskExpander(agentMemory.ExpandTaskBody)
 	engine.SetSkillText(agentMemory.SkillText)
 	return engine
+}
+
+// giveAgents lets the agent: steps of the engine's workflow call the agents
+// of the current agency.
+func giveAgents(engine *executor.Engine) {
+	if r := currentAgency.Load(); r != nil {
+		engine.SetNewExecutionContextForAgency(r.paths)
+	}
 }
 
 // setupEngineWithMemory creates an engine with the agent memory store enabled.
@@ -287,15 +297,4 @@ func localModelAlreadyCached(backend, model string) bool {
 	}
 	info, err := os.Stat(p)
 	return err == nil && !info.IsDir()
-}
-
-func setupEngineWithAgentPaths(
-	workflow *domain.Workflow,
-	agentNameMap map[string]string,
-	debugMode bool,
-) *executor.Engine {
-	kdeps_debug.Log("enter: setupEngineWithAgentPaths")
-	eng := setupEngine(workflow, debugMode)
-	eng.SetNewExecutionContextForAgency(agentNameMap)
-	return eng
 }

@@ -117,7 +117,7 @@ func exportK8sInternal(cmd *cobra.Command, args []string, flags *K8sFlags) error
 	kdeps_debug.Log("enter: exportK8sInternal")
 	packagePath := args[0]
 
-	pkg, err := LoadWorkflowPackage(packagePath, LoadWorkflowPackageOpts{})
+	pkg, err := LoadWorkflowPackage(packagePath, LoadWorkflowPackageOpts{WithAgents: true})
 	if err != nil {
 		return err
 	}

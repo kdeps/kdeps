@@ -43,12 +43,7 @@ func TestRunWorkflowWithFlags_DebugMode(t *testing.T) {
 func TestExecuteAgencyEntryPoint_NoAgents(t *testing.T) {
 	cmd := &cobra.Command{}
 	cmd.Flags().Bool("debug", false, "")
-	err := executeAgencyEntryPoint(cmd, "", nil, &RunFlags{})
-	require.NoError(t, err)
-}
-
-func TestExecuteAgencyEntryPoint_NoAgents_Remaining(t *testing.T) {
-	err := executeAgencyEntryPoint(&cobra.Command{}, "", nil, &RunFlags{})
+	err := executeAgencyEntryPoint(cmd, &agencyRun{}, &RunFlags{})
 	require.NoError(t, err)
 }
 
@@ -67,8 +62,7 @@ func TestExecuteAgencyEntryPoint_Interactive(t *testing.T) {
 	t.Cleanup(func() { os.Stdin = origStdin; _ = r.Close() })
 	err = executeAgencyEntryPoint(
 		cmd,
-		wfPath,
-		map[string]string{"gap-test": wfPath},
+		&agencyRun{file: filepath.Join(tmp, "agency.yaml"), entry: wfPath},
 		&RunFlags{Interactive: true},
 	)
 	t.Logf("interactive agency: %v", err)
@@ -78,6 +72,6 @@ func TestExecuteAgencyEntryPoint_ParseErr(t *testing.T) {
 	tmp := t.TempDir()
 	bad := filepath.Join(tmp, "bad.yaml")
 	require.NoError(t, os.WriteFile(bad, []byte("invalid: ["), 0644))
-	err := executeAgencyEntryPoint(&cobra.Command{}, bad, nil, &RunFlags{})
+	err := executeAgencyEntryPoint(&cobra.Command{}, &agencyRun{entry: bad}, &RunFlags{})
 	require.Error(t, err)
 }

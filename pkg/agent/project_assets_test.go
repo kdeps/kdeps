@@ -37,7 +37,7 @@ func writeAsset(t *testing.T, dir, set, name, body string) {
 func useProject(t *testing.T, dir string) error {
 	t.Helper()
 	t.Cleanup(func() {
-		projectAssetsDir.Store(nil)
+		projectAssetsDirs.Store(nil)
 		ReloadAssets()
 	})
 	return UseProjectAssets(dir)
@@ -78,12 +78,12 @@ func TestProjectAssets_BadFileFailsTheRun(t *testing.T) {
 	err := useProject(t, project)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "project harness/, events/, actions/, presets/")
-	assert.Nil(t, projectAssetsDir.Load(), "a bad project is not layered")
+	assert.Nil(t, projectAssetsDirs.Load(), "a bad project is not layered")
 	assert.Empty(t, ProjectAssetErrors(t.TempDir()), "no folders, no errors")
 }
 
 func TestLayered_NoHome(t *testing.T) {
-	projectAssetsDir.Store(nil)
+	projectAssetsDirs.Store(nil)
 	out, errs := layered("", os.ErrNotExist, "events", loadEventsDir)
 	assert.Nil(t, out)
 	assert.Len(t, errs, 1)
