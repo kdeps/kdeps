@@ -75,7 +75,8 @@ func TestGoldenPath_NewUnknownTemplate(t *testing.T) {
 		err := runRoot(t, "new", "x-"+tpl, "--template", tpl)
 		require.Error(t, err, tpl)
 		assert.Contains(t, err.Error(), `unknown template "`+tpl+`"`)
-		assert.Contains(t, err.Error(), "agency, api-service, assistant, component, sql-agent, whatsapp-bot")
+		assert.Contains(t, err.Error(),
+			"agency, api-service, assistant, component, sql-agent, telegram-bot, whatsapp-bot")
 		assert.NoDirExists(t, "x-"+tpl)
 	}
 }
@@ -89,7 +90,8 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 	t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "")
 	t.Setenv("WHATSAPP_ACCESS_TOKEN", "")
 	t.Setenv("WHATSAPP_PHONE_NUMBER_ID", "")
-	for _, tpl := range []string{"agency", "api-service", "assistant", "component", "sql-agent", "whatsapp-bot"} {
+	t.Setenv("TELEGRAM_BOT_TOKEN", "test-token")
+	for _, tpl := range []string{"agency", "api-service", "assistant", "component", "sql-agent", "telegram-bot", "whatsapp-bot"} {
 		name := "t-" + tpl
 		require.NoError(t, runRoot(t, "new", name, "--template", tpl), tpl)
 		assert.FileExists(t, filepath.Join(name, "AGENTS.md"), tpl)
@@ -121,14 +123,18 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 }
 
 // The templates with evals pass kdeps test as created: no model, no database
-// and no API token. The cases check routes and validations only.
+// and no token. The cases of a bot give it an event and mock the reply.
 func TestGoldenPath_TemplateEvalsPass(t *testing.T) {
 	rootEntryEnv(t)
 	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
 	t.Setenv("KDEPS_ASSETS_URL", "off")
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
 	t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "")
-	for _, tpl := range []string{"api-service", "sql-agent"} {
+	t.Setenv("TELEGRAM_BOT_TOKEN", "")
+	t.Setenv("TELEGRAM_TOKEN", "")
+	t.Setenv("WHATSAPP_ACCESS_TOKEN", "")
+	t.Setenv("WHATSAPP_PHONE_NUMBER_ID", "")
+	for _, tpl := range []string{"api-service", "sql-agent", "telegram-bot", "whatsapp-bot"} {
 		name := "e-" + tpl
 		require.NoError(t, runRoot(t, "new", name, "--template", tpl), tpl)
 		data, err := os.ReadFile(filepath.Join(name, "workflow.yaml"))
@@ -275,5 +281,5 @@ func TestGoldenPath_ValidateNamesTheNextStep(t *testing.T) {
 	help, err = runRootOut(t, "new", "--help")
 	require.NoError(t, err)
 	assert.Contains(t, help,
-		"Project template: api-service (default), agency, assistant, component, sql-agent, whatsapp-bot")
+		"Project template: api-service (default), agency, assistant, component, sql-agent, telegram-bot, whatsapp-bot")
 }

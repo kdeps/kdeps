@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -61,6 +62,23 @@ func TestTTL_QueuedRunExpires(t *testing.T) {
 
 	fresh := run(`{"n":3}`)
 	require.Eventually(t, func() bool { return state(fresh) == runs.Done }, listenWait, 10*time.Millisecond)
+}
+
+// The wait counts from the 202 answer. The time a slow disk took to record
+// the run before that answer does not expire it.
+func TestTTL_CountsFromAccepted(t *testing.T) {
+	d := &dispatcher{ttl: time.Second}
+	assert.False(t, d.expired(queued{at: acceptedFrom(context.Background())}))
+	old := withAccepted(context.Background(), time.Now().Add(-2*time.Second))
+	assert.True(t, d.expired(queued{at: acceptedFrom(old)}), "the wait in the webhook queue counts")
+
+	store, err := runs.Open(filepath.Join(t.TempDir(), "runs.db"), time.Hour)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	require.NoError(t, store.Queue("r", "hook", nil, ""))
+	time.Sleep(20 * time.Millisecond) // the disk is slower than the ttl
+	d = &dispatcher{ttl: 15 * time.Millisecond, opts: Options{runs: store}}
+	assert.False(t, d.expired(queued{run: "r", at: time.Now()}))
 }
 
 func TestTTL_BadValue(t *testing.T) {

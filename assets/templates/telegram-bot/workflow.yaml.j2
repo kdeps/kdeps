@@ -1,0 +1,37 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: {{ name }}
+  description: {{ description }}
+  version: "{{ version }}"
+  targetActionId: reply
+
+deploy:
+  input:
+    listen:
+      # Asks Telegram for new messages every 2s: no public URL. One run per message.
+      - listener: telegram_updates
+
+# kdeps test . runs these cases: no bot token, no model, nothing is sent.
+# Add a case for each behavior you want to keep.
+evals:
+  - name: answers a message in its chat
+    event:
+      message: {chat: {id: 42}, text: "Hello!"}
+    mock:
+      llm: "Hi there!"
+      reply: {ok: true}
+    assert:
+      steps:
+        reply:
+          with:
+            body: {chat_id: 42, text: "Hi there!"}
+
+  - name: skips a message with no text
+    event:
+      message: {chat: {id: 42}, photo: []}
+    assert:
+      steps:
+        llm: {ran: false}
+        reply: {ran: false}

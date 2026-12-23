@@ -1,0 +1,18 @@
+actionId: reply
+name: Send Telegram Reply
+flow:
+  requires:
+    - llm
+
+validations:
+  skip:
+    - "{% raw %}(input('message')?.text ?? '') == ''{% endraw %}"
+
+# Send the answer to the chat the message came from (Bot API sendMessage).
+component:
+  name: telegram_post
+  with:
+    path: sendMessage
+    body:
+      chat_id: "{% raw %}{{ input('message').chat.id }}{% endraw %}"
+      text: "{% raw %}{{ get('llm').message.content }}{% endraw %}"

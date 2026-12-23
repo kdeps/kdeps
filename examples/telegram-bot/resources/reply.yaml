@@ -1,8 +1,12 @@
 actionId: reply
-name: Reply
+name: Send Telegram Reply
 flow:
   requires:
     - llm
+
+validations:
+  skip:
+    - "(input('message')?.text ?? '') == ''"
 
 # Send the answer to the chat the message came from (Bot API sendMessage).
 component:

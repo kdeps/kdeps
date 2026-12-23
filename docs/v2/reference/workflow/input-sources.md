@@ -385,7 +385,7 @@ deploy:
 
 ### Ready-made listeners
 
-`listener:` names a listener asset: one transport block in YAML, installed on first use. Reply with the service's connector in a step.
+To make a bot from the start, see [Chat bots](/workflow/chat-bots). `listener:` names a listener asset: one transport block in YAML, installed on first use. Reply with the service's connector in a step.
 
 <div v-pre>
 
@@ -395,7 +395,7 @@ deploy:
   input:
     listen:
       - listener: telegram_updates     # or slack_events, discord_gateway
-        key: "{{.event.message.chat.id}}"   # one chat in order, other chats in parallel
+        key: '{{get .event "message" "chat" "id"}}'   # one chat in order, other chats in parallel
 ```
 
 ```yaml

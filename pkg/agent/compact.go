@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"time"
 
 	tiktoken "github.com/pkoukk/tiktoken-go"
 
@@ -200,18 +201,22 @@ func estimateTokens(m SessionMessage, modelHint string) int {
 var (
 	tokenEncMu               sync.Mutex
 	tokenEncCache            = map[string]*tiktoken.Tiktoken{}
+	tokenEncFailed           = map[string]time.Time{} // when no encoding loaded for a model
 	tiktokenEncodingForModel = tiktoken.EncodingForModel
 	tiktokenGetEncoding      = tiktoken.GetEncoding
 )
 
 // tokenEncoding returns the cached tokenizer for a model hint, or nil when no
-// encoding can be loaded (the caller then falls back to chars/4). A failure is
-// not cached: the loader may succeed later.
+// encoding can be loaded (the caller then falls back to chars/4). A failure
+// counts for TokenEncodingRetry: the loader may succeed later.
 func tokenEncoding(model string) *tiktoken.Tiktoken {
 	tokenEncMu.Lock()
 	defer tokenEncMu.Unlock()
 	if enc, ok := tokenEncCache[model]; ok {
 		return enc
+	}
+	if at, failed := tokenEncFailed[model]; failed && time.Since(at) < executorLLM.TokenEncodingRetry {
+		return nil
 	}
 	var enc *tiktoken.Tiktoken
 	if model != "" {
@@ -225,6 +230,7 @@ func tokenEncoding(model string) *tiktoken.Tiktoken {
 		}
 	}
 	if enc == nil {
+		tokenEncFailed[model] = time.Now()
 		return nil
 	}
 	tokenEncCache[model] = enc

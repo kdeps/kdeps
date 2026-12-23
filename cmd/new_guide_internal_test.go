@@ -181,6 +181,7 @@ func TestTemplateSetupFor_Templates(t *testing.T) {
 	assert.Equal(t, []string{
 		"WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_APP_SECRET",
 	}, names(templateSetupFor("whatsapp-bot")))
+	assert.Equal(t, []string{"TELEGRAM_BOT_TOKEN"}, names(templateSetupFor("telegram-bot")))
 	assert.Empty(t, templateSetupFor("api-service"))
 	assert.Empty(t, templateSetupFor("no-such-template"))
 }

@@ -65,7 +65,7 @@ See the [installation guide](https://kdeps.com/start/installation) and the [quic
 
 | | Example |
 |---|---|
-| A chat bot on Telegram, Slack, Discord or WhatsApp | [Telegram bot](https://kdeps.com/examples/telegram-bot/) |
+| A chat bot on Telegram, Slack, Discord or WhatsApp | [Chat bots](https://kdeps.com/workflow/chat-bots) |
 | Answers over your own documents (RAG), offline | [`examples/embedding-rag`](examples/embedding-rag), [`examples/search-local-files`](examples/search-local-files) |
 | Tools for Claude, Cursor or any MCP client | [`examples/mcp-tools`](examples/mcp-tools) |
 | A nightly job that reads, sorts and reports | [Showcase](https://kdeps.com/examples/showcase) |
