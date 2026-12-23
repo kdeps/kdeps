@@ -30,7 +30,8 @@ func TestMissingModel(t *testing.T) {
 	}
 	assert.Empty(t, MissingModel(&domain.ChatConfig{}), "the file backend has a default model")
 	assert.Empty(t, MissingModel(&domain.ChatConfig{Backend: "openai", Model: "gpt-4o"}))
-	assert.Contains(t, MissingModel(&domain.ChatConfig{Backend: "openai"}), "no model for the openai backend")
+	why := MissingModel(&domain.ChatConfig{Backend: "openai"})
+	assert.Contains(t, why, "no model configured for the openai backend")
 	assert.Contains(t, MissingModel(&domain.ChatConfig{Model: "router"}), "needs llm.strategy and llm.models")
 	t.Setenv("KDEPS_LLM_ROUTER", `{"strategy":"fallback","models":[{"model":"a"}]}`)
 	assert.Empty(t, MissingModel(&domain.ChatConfig{Model: "router"}))
@@ -51,4 +52,8 @@ func TestChosenModel_OverrideURLNeedsNoModel(t *testing.T) {
 	model, err := e.chosenModel(nil, ctx, &domain.ChatConfig{Backend: "openai"})
 	require.NoError(t, err)
 	assert.Equal(t, defaultBuiltinModel, model)
+
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "deepseek")
+	_, err = e.chosenModel(nil, ctx, &domain.ChatConfig{Backend: "openai"})
+	require.ErrorContains(t, err, "no model configured for backend deepseek")
 }

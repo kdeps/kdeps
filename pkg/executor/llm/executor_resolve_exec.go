@@ -123,8 +123,9 @@ func (e *Executor) chosenModel(
 	if modelStr == "" {
 		backend := resolveBackend(resolvedConfig)
 		if OverrideURL() != "" {
-			// That server answers every call, whatever the name of the model.
-			backend = BackendFile
+			// The override sets a backend of its own, which says nothing about
+			// the model.
+			backend = resolveBackend(&domain.ChatConfig{})
 		}
 		fallback, ok := defaultModelWhenEmpty(ctx.Ctx, backend)
 		if !ok {

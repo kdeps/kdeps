@@ -88,7 +88,7 @@ func MissingModel(cfg *domain.ChatConfig) string {
 	case model == "" || isSystemSentinel(model):
 		if backend := resolveBackend(cfg); backend != BackendFile && len(allowedModelsFromEnv()) == 0 &&
 			os.Getenv("KDEPS_LLM_ROUTER") == "" && !strings.Contains(backend, "{{") {
-			return "no model for the " + backend + " backend: set name: under model:, or llm.models in ~/.kdeps/config.yaml"
+			return "no model configured for the " + backend + " backend: set name: under model:, or llm.models in ~/.kdeps/config.yaml"
 		}
 	}
 	return ""
