@@ -29,15 +29,16 @@ func applyLLMRouter(
 	ctx context.Context, logger *slog.Logger, cfg *domain.ChatConfig, promptStr string,
 ) []kdepsconfig.ModelEntry {
 	uc, ok := configuredModels()
-	if !ok || uc.Strategy == "" || len(uc.Models) == 0 {
+	if !ok || len(uc.Models) == 0 {
 		return nil
 	}
-	if uc.Strategy == "fallback" {
-		entries := SortedFallbackRoutes(uc.Models)
-		if len(entries) > 0 {
-			applyRoute(cfg, &entries[0])
-		}
-		return entries
+	switch uc.Strategy {
+	case "":
+		// A plain list of models: the first one is the default.
+		applyRoute(cfg, &uc.Models[0])
+		return nil
+	case "fallback":
+		return resolvedRoutes(cfg, SortedFallbackRoutes(uc.Models))
 	}
 	if entry, err := NewRouter(uc.Strategy, uc.Models, logger).Select(ctx, "", promptStr); err == nil && entry != nil {
 		applyRoute(cfg, entry)
@@ -72,11 +73,41 @@ func ConfiguredModelEntries() []kdepsconfig.ModelEntry {
 	return uc.Models
 }
 
+// resolvedRoutes applies the first route to cfg and returns all of them, each
+// with the backend and base URL it calls.
+func resolvedRoutes(cfg *domain.ChatConfig, routes []kdepsconfig.ModelEntry) []kdepsconfig.ModelEntry {
+	resource := *cfg
+	for i := range routes {
+		route := resource
+		applyRoute(&route, &routes[i])
+		routes[i].Model, routes[i].Backend, routes[i].BaseURL = route.Model, route.Backend, route.BaseURL
+	}
+	applyRoute(cfg, &routes[0])
+	return routes
+}
+
+// applyModelEntry gives a chat that names a model of llm.models, and no
+// backend, the backend and base URL of that entry.
+func applyModelEntry(cfg *domain.ChatConfig, model string) {
+	if cfg.Backend != "" && !isSystemSentinel(cfg.Backend) || cfg.BaseURL != "" {
+		return
+	}
+	for _, entry := range ConfiguredModelEntries() {
+		if entry.Model == model {
+			applyRoute(cfg, &entry)
+			return
+		}
+	}
+}
+
 func applyRoute(cfg *domain.ChatConfig, r *kdepsconfig.ModelEntry) {
 	if r.Model != "" {
 		cfg.Model = r.Model
 	}
-	if r.Backend != "" {
+	if r.Backend != "" && r.Backend != cfg.Backend {
+		if cfg.Backend != "" {
+			cfg.BaseURL = "" // a server of the backend that cfg names
+		}
 		cfg.Backend = r.Backend
 	}
 	if r.BaseURL != "" {

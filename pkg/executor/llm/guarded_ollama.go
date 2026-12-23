@@ -56,7 +56,7 @@ func StartOllama(ctx context.Context, host string, port int, timeout time.Durati
 	}
 	serve := func(addr string) *exec.Cmd { return ollamaServeCmd(ctx, addr) }
 	pid, path := 0, ""
-	if isLoopbackHost(host) {
+	if IsLoopbackHost(host) {
 		dir, err := DefaultModelsDir()
 		if err != nil {
 			return err
@@ -103,8 +103,8 @@ func LeaseOllama(ctx context.Context, port int) {
 	holdLease(ctx, port)
 }
 
-// isLoopbackHost reports whether host names this machine only.
-func isLoopbackHost(host string) bool {
+// IsLoopbackHost reports whether host names this machine only.
+func IsLoopbackHost(host string) bool {
 	if host == "" || host == defaultLocalhost {
 		return true
 	}

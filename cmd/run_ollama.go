@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
@@ -38,11 +39,16 @@ const (
 	ollamaDefaultURL     = "http://localhost:11434"
 	ollamaStartupTimeout = 60 * time.Second
 	ollamaCheckInterval  = time.Second
+	httpsPort            = 443
 )
 
-// getOllamaURL returns the configured Ollama base URL from OLLAMA_HOST or the default.
+// getOllamaURL returns the configured Ollama URL: llm.base_url with
+// backend: ollama, OLLAMA_HOST, or the default.
 func getOllamaURL() string {
 	kdeps_debug.Log("enter: getOllamaURL")
+	if v := config.DefaultBaseURL("ollama"); v != "" {
+		return v
+	}
 	if v := os.Getenv("OLLAMA_HOST"); v != "" {
 		return v
 	}
@@ -90,6 +96,10 @@ func ParseOllamaURL(ollamaURL string) (string, int) {
 	// Remove protocol prefix
 	url := strings.TrimPrefix(ollamaURL, "http://")
 	url = strings.TrimPrefix(url, "https://")
+	url, _, _ = strings.Cut(url, "/")
+	if strings.HasPrefix(ollamaURL, "https://") {
+		port = httpsPort
+	}
 
 	// If URL is not empty, parse it
 	if url != "" {
@@ -118,6 +128,12 @@ func ensureOllamaRunning(ollamaURL string) error {
 	if isOllamaRunningFunc(host, port) {
 		fmt.Fprintf(os.Stdout, "  Ollama already running on %s:%d\n", host, port)
 		executorLLM.LeaseOllama(processRoot(), port) // kdeps started it: keep it up while this run lives
+		return nil
+	}
+
+	if host != "0.0.0.0" && !executorLLM.IsLoopbackHost(host) {
+		// Another machine: kdeps cannot start it, and it can come up later.
+		fmt.Fprintf(os.Stdout, "  Ollama on %s:%d does not answer; chat calls fail until it does\n", host, port)
 		return nil
 	}
 

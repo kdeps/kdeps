@@ -24,7 +24,6 @@ import (
 	"os"
 	"os/exec"
 	"strings"
-	"time"
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -87,14 +86,19 @@ func defaultModelWhenEmpty(ctx context.Context) (string, bool) {
 	}
 }
 
-func (e *Executor) resolveModelForExecution(
-	evaluator *expression.Evaluator,
-	ctx *executor.ExecutionContext,
-	resolvedConfig *domain.ChatConfig,
-) (string, string, []kdepsconfig.ModelEntry, error) {
+// chosenModel is the model that the chat names, or the default one for a chat
+// that names none. model: auto also sets the backend and base URL.
+func (e *Executor) chosenModel(
+	evaluator *expression.Evaluator, ctx *executor.ExecutionContext, resolvedConfig *domain.ChatConfig,
+) (string, error) {
 	modelStr, err := e.evaluateStringOrLiteral(evaluator, ctx, resolvedConfig.Model)
 	if err != nil {
-		return "", "", nil, fmt.Errorf("failed to evaluate model: %w", err)
+		return "", fmt.Errorf("failed to evaluate model: %w", err)
+	}
+	if modelStr == "<nil>" {
+		// An expression with no value, such as get('model') of a request
+		// without it, is an omitted model.
+		modelStr = ""
 	}
 	if modelStr == modelAuto {
 		// model: auto, as the agent's --model auto: the best llm.models
@@ -103,6 +107,12 @@ func (e *Executor) resolveModelForExecution(
 		modelStr = m
 		if b != "" {
 			resolvedConfig.Backend = b
+		}
+		for _, entry := range ConfiguredModelEntries() {
+			if entry.Model == m && entry.Backend == b {
+				applyRoute(resolvedConfig, &entry)
+				break
+			}
 		}
 	}
 	if isSystemSentinel(modelStr) {
@@ -113,11 +123,23 @@ func (e *Executor) resolveModelForExecution(
 	if modelStr == "" {
 		fallback, ok := defaultModelWhenEmpty(ctx.Ctx)
 		if !ok {
-			return "", "", nil, domain.NewError(domain.ErrCodeInvalidResource,
+			return "", domain.NewError(domain.ErrCodeInvalidResource,
 				"no model configured for backend "+os.Getenv("KDEPS_DEFAULT_BACKEND")+
 					": set model: <name> in the resource, or llm.models in ~/.kdeps/config.yaml", nil)
 		}
 		modelStr = fallback
+	}
+	return modelStr, nil
+}
+
+func (e *Executor) resolveModelForExecution(
+	evaluator *expression.Evaluator,
+	ctx *executor.ExecutionContext,
+	resolvedConfig *domain.ChatConfig,
+) (string, string, []kdepsconfig.ModelEntry, error) {
+	modelStr, err := e.chosenModel(evaluator, ctx, resolvedConfig)
+	if err != nil {
+		return "", "", nil, err
 	}
 
 	promptStr := resolvedConfig.Prompt
@@ -142,6 +164,7 @@ func (e *Executor) resolveModelForExecution(
 	}
 
 	var fallbackRoutes []kdepsconfig.ModelEntry
+	applyModelEntry(resolvedConfig, modelStr)
 	if modelStr == "router" {
 		modelStr, fallbackRoutes, err = e.applyRouterModel(ctx.Ctx, resolvedConfig, promptStr)
 		if err != nil {
@@ -149,37 +172,15 @@ func (e *Executor) resolveModelForExecution(
 		}
 	}
 
+	if len(fallbackRoutes) > 1 {
+		// Each route makes its own model available when its turn comes.
+		return modelStr, promptStr, fallbackRoutes, nil
+	}
 	if err = e.ensureModelAvailable(ctx.Ctx, resolvedConfig, modelStr); err != nil {
 		return "", "", nil, err
 	}
 
 	return modelStr, promptStr, fallbackRoutes, nil
-}
-
-// callBackendWithFallback calls the backend and retries remaining router fallback routes on error.
-func (e *Executor) callWithFallback(
-	ctx context.Context,
-	call chatCall,
-	fallbackRoutes []kdepsconfig.ModelEntry,
-	cfg *domain.ChatConfig,
-	messages []map[string]any,
-	requestConfig ChatRequestConfig,
-	timeout time.Duration,
-) (map[string]any, error) {
-	response, err := call(messages, requestConfig)
-	if err != nil {
-		response = map[string]any{fieldError: err.Error()}
-	}
-	if len(fallbackRoutes) > 1 {
-		var fbErr error
-		response, fbErr = e.retryFallbackRoutes(ctx, fallbackRoutes, cfg, messages, requestConfig, response, timeout)
-		if _, failed := response[fieldError]; failed && fbErr != nil {
-			err = fbErr
-		}
-	}
-	// The error of the call whose {error: ...} the response holds, so the
-	// resource fails with the typed error (provider status) and not text only.
-	return response, err
 }
 
 // llmCallFailed fails a resource whose model call returned {error: errMsg}.

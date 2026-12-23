@@ -41,7 +41,8 @@ const (
 
 // LLMKeySource reports where a cloud backend's API key comes from and the name
 // of its environment variable. A non-cloud backend needs no key and reports
-// SourceConfig with an empty var. config.yaml takes precedence over the env.
+// SourceConfig with an empty var, and so does one whose calls go to a server
+// of the user's own (llm.base_url). config.yaml takes precedence over the env.
 func LLMKeySource(cfg *Config, backend string) (CredentialSource, string) {
 	p, ok := providerByName(backend)
 	if !ok {
@@ -52,6 +53,9 @@ func LLMKeySource(cfg *Config, backend string) (CredentialSource, string) {
 	}
 	if os.Getenv(p.envVar) != "" {
 		return SourceEnv, p.envVar
+	}
+	if configuredOwnServer(cfg, backend) {
+		return SourceConfig, p.envVar
 	}
 	return SourceMissing, p.envVar
 }

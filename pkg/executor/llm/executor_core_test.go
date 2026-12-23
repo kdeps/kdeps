@@ -51,7 +51,7 @@ func TestExecutor_Execute_Success(t *testing.T) {
 	// Create mock Ollama server
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "POST", r.Method)
-		assert.Equal(t, "/chat/completions", r.URL.Path)
+		assert.Equal(t, "/v1/chat/completions", r.URL.Path)
 
 		// Parse request body
 		var req map[string]interface{}

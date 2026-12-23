@@ -423,7 +423,8 @@ type connCollector struct {
 	refs        []connRef
 	backends    []string
 	tools       []string // in-process tool assets called by an httpClient
-	// unsetBackend is true when a scanned chat has no backend: of its own.
+	// unsetBackend is true when a scanned chat names no backend, and only its
+	// model name implies one.
 	unsetBackend bool
 }
 
@@ -438,10 +439,22 @@ func (c *connCollector) add(kind, name string) {
 	}
 }
 
-// addModel records the cloud backend implied by a chat model, if any.
-func (c *connCollector) addModel(model string) {
-	backend := agent.BackendForModel(model)
-	if backend == "" || c.seenBackend[backend] {
+// addChat records the cloud backend that a chat calls, if any: its own
+// backend:, else llm.backend, else the one its model name implies. A chat with
+// its own baseUrl: calls a server that needs no key of a provider.
+func (c *connCollector) addChat(chat *domain.ChatConfig) {
+	backend := strings.TrimSpace(chat.Backend)
+	if domain.IsSystemSentinel(backend) {
+		backend = ""
+	}
+	if backend == "" {
+		backend = os.Getenv(config.EnvDefaultBackend)
+	}
+	if backend == "" {
+		backend = agent.BackendForModel(chat.Model)
+		c.unsetBackend = c.unsetBackend || backend != ""
+	}
+	if _, cloud := config.LookupProvider(backend); !cloud || chat.BaseURL != "" || c.seenBackend[backend] {
 		return
 	}
 	c.seenBackend[backend] = true
@@ -473,10 +486,7 @@ func (c *connCollector) scanAction(
 	component *domain.ComponentCallConfig,
 ) {
 	if chat != nil {
-		c.addModel(chat.Model)
-		if strings.TrimSpace(chat.Backend) == "" {
-			c.unsetBackend = true
-		}
+		c.addChat(chat)
 	}
 	if http != nil {
 		c.add(config.ConnKindHTTP, http.ConnectionName)

@@ -5,7 +5,7 @@ This page lists every field and option. The [overview](/workflow/resources/llm-b
 
 kdeps separates two concerns: which model to call (set in the resource file) and where to call it (set in `~/.kdeps/config.yaml`). As a result, you can switch backends with no change to your workflow.
 
-kdeps calls each backend through [langchaingo](https://github.com/tmc/langchaingo). `baseUrl` is the OpenAI-compatible base, including `/v1`. kdeps appends `/chat/completions`. Without `/v1`, requests go to the wrong path and fail.
+kdeps calls each backend through [langchaingo](https://github.com/tmc/langchaingo). `baseUrl` is the OpenAI-compatible base, including `/v1`. kdeps appends `/chat/completions`. To a base URL with no path, such as `http://192.168.1.50:8000`, kdeps adds `/v1`.
 
 | Backend | Default `baseUrl` | Set it to |
 |---|---|---|
@@ -13,7 +13,22 @@ kdeps calls each backend through [langchaingo](https://github.com/tmc/langchaing
 | `gguf` (llama.cpp) | `http://127.0.0.1:8081/v1` | the `/v1` base of your server |
 | `ollama` | `http://localhost:11434/v1` | `http://<host>:11434/v1` |
 
-Exception: `ollama` with `ollamaThink`, `ollamaKeepAlive`, or `ollamaPullModel` uses Ollama's native client, which takes the server root without `/v1`.
+`ollama` with `ollamaThink`, `ollamaKeepAlive`, or `ollamaPullModel` uses Ollama's native client. kdeps then removes `/v1` from the base URL.
+
+### Your own server
+
+```yaml
+# ~/.kdeps/config.yaml
+llm:
+  backend: openai                          # the protocol of the server
+  base_url: http://192.168.1.50:8000/v1    # vLLM, LocalAI, llama.cpp, a gateway, ...
+  # openai_api_key: ...                    # only if your server asks for a key
+```
+
+- `base_url` belongs to `backend`. A `chat:` with a different `backend:` calls the usual address of that provider, so its key does not go to your server. Without `backend:`, `base_url` applies to every call.
+- Your own server needs no key. If one is set, kdeps sends it.
+- `backend: anthropic` uses `base_url` too, for a gateway with the Anthropic protocol.
+- With `backend: ollama` and a `base_url` on a different machine, kdeps does not install, start or fill Ollama. Pull the model there.
 
 Whichever backend you pick - cloud (OpenAI, Anthropic, Groq, ...) or local (llamafile, Ollama, GGUF) - the model is probabilistic. The [workflow pipeline](/workflow/) around it is what makes a kdeps agent deterministic, not the model.
 
@@ -154,11 +169,11 @@ hosts: [groq.com]                  # identifies the provider from a base URL
 
 ## Unified models list
 
-The `models:` list under `llm:` in `~/.kdeps/config.yaml` is either a plain allowlist (model names) or a router table (with routing metadata). `strategy:` under `llm:` switches between them.
+The `models:` list under `llm:` in `~/.kdeps/config.yaml` is either a plain list (model names) or a router table (with routing metadata). `strategy:` under `llm:` switches between them.
 
-## Allowlist mode (no strategy)
+## Plain list (no strategy)
 
-Without `strategy:`, `models:` lists the permitted model names:
+Without `strategy:`, `models:` lists the model names that you use:
 
 ```yaml
 # resources/example.yaml
@@ -178,7 +193,7 @@ llm:
     - model: llama3.2:1b  # object form (equivalent to "llama3.2:1b")
 ```
 
-If a request asks for a model that is not in this list, kdeps uses the first model and logs a warning. Models listed here are pre-pulled into Docker/ISO artifacts.
+A `chat:` without a model uses the first one. The list does not limit the names: a `chat:` can name a model that is not in it. If an entry has a `backend` or a `base_url`, a `chat:` that names its model and no backend uses them. Models listed here are pre-pulled into Docker/ISO artifacts.
 
 ## Routing mode (with strategy)
 

@@ -22,6 +22,7 @@ import (
 	"os"
 	"strconv"
 
+	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
@@ -33,28 +34,13 @@ func isSystemSentinel(v string) bool {
 
 // resolveBackendAndBaseURL returns the backend instance and resolved base URL.
 // Resolution order: resource config > KDEPS_DEFAULT_BACKEND / KDEPS_LLM_BASE_URL > backend default.
-func (e *Executor) resolveBackendAndBaseURL(config *domain.ChatConfig) (string, string, error) {
-	return e.resolveBackend(config, true)
-}
-
-// resolveBackend resolves backend name and base URL from config.
-// When useEnvDefaults is true, KDEPS_DEFAULT_BACKEND and KDEPS_LLM_BASE_URL are consulted.
-func (e *Executor) resolveBackend(config *domain.ChatConfig, useEnvDefaults bool) (string, string, error) {
-	backendName := config.Backend
-	if isSystemSentinel(backendName) {
-		backendName = ""
-	}
-	if backendName == "" && useEnvDefaults {
-		backendName = os.Getenv("KDEPS_DEFAULT_BACKEND")
-	}
-	if backendName == "" {
-		backendName = BackendFile
-	}
+func resolveBackendAndBaseURL(config *domain.ChatConfig) (string, string) {
+	backendName := resolveBackend(config)
 	baseURL := config.BaseURL
-	if baseURL == "" && useEnvDefaults {
-		baseURL = os.Getenv("KDEPS_LLM_BASE_URL")
+	if baseURL == "" {
+		baseURL = kdepsconfig.DefaultBaseURL(backendName)
 	}
-	return backendName, baseURL, nil
+	return backendName, baseURL
 }
 
 // resolveChatRequestConfig builds a ChatRequestConfig with resolved defaults

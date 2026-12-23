@@ -106,15 +106,14 @@ func (e *Executor) executeChat(
 		return nil, chatRun{}, err
 	}
 
+	resolvedConfig.Model = modelStr
 	messages, msgErr := e.buildMessages(evaluator, ctx, resolvedConfig, promptStr)
 	if msgErr != nil {
 		return nil, chatRun{}, msgErr
 	}
 
-	backendName, baseURL, backendErr := e.resolveBackendAndBaseURL(resolvedConfig)
-	if backendErr != nil {
-		return nil, chatRun{}, backendErr
-	}
+	backendName, _ := resolveBackendAndBaseURL(resolvedConfig)
+	thinking := resolvedConfig.Thinking
 	applyThinkingDefault(resolvedConfig, modelStr)
 	conv := &toolConversation{msgs: messages}
 	messages, allTools, err := e.offeredTools(ctx, resolvedConfig, conv)
@@ -126,26 +125,22 @@ func (e *Executor) executeChat(
 	requestConfig.Live = newLiveReply(ctx, resolvedConfig)
 	timeout := e.resolveTimeout(resolvedConfig)
 
-	// The retry transport retries a busy model before the first byte with
-	// the same count; withRetry retries other transient failures.
-	retries := retriesFor(resolvedConfig)
-	callCtx, transportGaveUp := WithRetryBudget(ctx.Ctx, retries)
 	var usage usageMeter
-	modelCall := freeModelCall(backendName, modelStr, func(model string) chatCall {
-		return langchainChatCall(callCtx, resolvedConfig, backendName, baseURL, model, timeout)
-	})
-	raw := usage.count(withRetry(ctx.Ctx, limitBody(backendName, modelCall), retries, transportGaveUp))
+	raw := (&modelCalls{
+		e: e, ctx: ctx.Ctx, cfg: resolvedConfig, timeout: timeout, usage: &usage,
+		thinking: thinking, routes: fallbackRoutes,
+	}).call
 	call := compactOnOverflow(raw, promptStr)
 	recordWorkflowRequest(resolvedConfig, backendName, modelStr, messages, allTools)
 	started := time.Now()
-	response, callErr := e.callWithFallback(
-		ctx.Ctx, call, fallbackRoutes, resolvedConfig, messages, requestConfig, timeout)
+	response, callErr := call(messages, requestConfig)
 	pybotAnswered := false
 	if callErr != nil {
+		response = map[string]any{fieldError: callErr.Error()}
 		response, pybotAnswered, callErr = pybotForBusyModel(
-			ctx.Ctx, resolvedConfig, modelStr, messages, requestConfig, timeout, response, callErr)
+			ctx.Ctx, resolvedConfig, resolvedConfig.Model, messages, requestConfig, timeout, response, callErr)
 	}
-	recordWorkflowResponse(backendName, modelStr, response, nil, time.Since(started))
+	recordWorkflowResponse(resolveBackend(resolvedConfig), resolvedConfig.Model, response, nil, time.Since(started))
 
 	// Run the tool dispatch loop when tools are present AND the executor can handle them.
 	// toolExecutor is needed for resource-based tools (workflow mode); Execute,

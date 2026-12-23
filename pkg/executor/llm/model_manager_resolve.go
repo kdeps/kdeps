@@ -57,9 +57,9 @@ func defaultPortForBackend(backend string) int {
 }
 
 func resolveModelHostPort(config *domain.ChatConfig, backend string) (string, int) {
-	baseURL := config.BaseURL
-	if baseURL == "" {
-		baseURL = os.Getenv("KDEPS_LLM_BASE_URL")
+	_, baseURL := resolveBackendAndBaseURL(config)
+	if baseURL == "" && backend == backendOllama {
+		baseURL = ollamaHostURL()
 	}
 	host, port := parseHostPortFromURL(baseURL, "", defaultPortForBackend(backend))
 	if (backend == BackendFile || backend == BackendGGUF) && baseURL == "" {
