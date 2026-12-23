@@ -25,10 +25,13 @@ concurrency:
 #                       already passed on a PR branch, so a clean squash-merge
 #                       does not re-run the identical suite. A merge that pulled
 #                       in other main commits has a different tree and still runs.
+#   - `catalog_only`:   on push to main only, true when the push changed nothing
+#                       but the model catalogs (assets/models/*.yaml, committed
+#                       by the nightly jobs). The Windows suites are skipped.
 jobs:
   # Decides whether the code jobs below run. `code=true` when the PR (or push)
-  # changed at least one file that is not docs, not markdown and not the
-  # coverage badge. Dependency-free so there is no third-party action in the
+  # changed at least one file that is not docs and not markdown.
+  # Dependency-free so there is no third-party action in the
   # critical path of a required check.
   changes:
     runs-on: ubuntu-latest
@@ -38,6 +41,7 @@ jobs:
     outputs:
       code: ${{ steps.filter.outputs.code }}
       already_tested: ${{ steps.tested.outputs.already_tested }}
+      catalog_only: ${{ steps.filter.outputs.catalog_only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,10 +65,14 @@ jobs:
           if [ -z "$changed" ]; then
             echo "code=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          if printf '%s\n' "$changed" | grep -qvE '^(docs/|.*\.md$|\.github/coverage-badge\.json$)'; then
+          if printf '%s\n' "$changed" | grep -qvE '^(docs/|.*\.md$)'; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "${{ github.event_name }}" = "push" ] &&
+            ! printf '%s\n' "$changed" | grep -qvE '^assets/models/[^/]+\.yaml$'; then
+            echo "catalog_only=true" >> "$GITHUB_OUTPUT"
           fi
       # On push to main, skip the heavy jobs when this exact source tree was
       # already tested green on a PR branch (squash-merge of an up-to-date PR
@@ -78,69 +86,54 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -uo pipefail
-          tree="$(git rev-parse 'HEAD^{tree}')"
-          echo "HEAD tree: $tree"
-          shas="$(gh api \
-            "repos/${{ github.repository }}/actions/workflows/build-test.yml/runs?status=success&per_page=40" \
-            --jq '.workflow_runs[] | select(.event=="pull_request") | .head_sha' 2>/dev/null || true)"
-          for sha in $shas; do
-            git fetch --quiet --depth=1 origin "$sha" 2>/dev/null || true
-            git cat-file -e "${sha}^{commit}" 2>/dev/null || continue
-            if [ "$(git rev-parse "${sha}^{tree}")" = "$tree" ]; then
-              echo "Source tree already tested green on $sha - skipping the suite."
-              echo "already_tested=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          done
-          echo "already_tested=false" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          run="$(scripts/ci-already-tested.sh "$(git rev-parse 'HEAD^{tree}')")"
+          if [ -n "$run" ]; then
+            echo "Source tree already tested green in run $run - skipping the suite."
+            echo "already_tested=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "already_tested=false" >> "$GITHUB_OUTPUT"
+          fi
 
   # GitHub keeps independent jobs running after a sibling fails, so a lint
-  # failure would let test and test-windows run to completion on an already-red
-  # run. This watchdog cancels the run as soon as any job records a failure.
-  # It cancels from here, not from the failing job: a run cancelled from inside
-  # a job rewrites that job's conclusion to "cancelled", and the check would
-  # stop showing the real failure.
-  fail-fast:
-    needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.already_tested != 'true' }}
+  # failure would let the suites run to completion on an already-red run. Each
+  # stop-after-* job starts only when a job it needs failed, and cancels the
+  # run. They cancel from here, not from the failing job: a run cancelled from
+  # inside a job rewrites that job's conclusion to "cancelled", and the check
+  # would stop showing the real failure. One job per group, because a job
+  # waits for everything it needs. Inside a matrix, fail-fast does this.
+  stop-after-lint:
+    needs: lint
+    if: failure()
     runs-on: ubuntu-latest
-    permissions:
+    permissions: &stop-permissions
       actions: write
-    # The run's longest job is ~45 min; the watcher must never outlive it.
-    timeout-minutes: 60
-    steps:
-      - name: Cancel the run when any job fails
+    steps: &stop-steps
+      - name: Cancel the run
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -uo pipefail
-          errs=0
-          while true; do
-            if ! jobs="$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" \
-              --jq '.jobs' 2>/dev/null)"; then
-              errs=$((errs + 1))
-              # Ten failed polls in a row: stop watching rather than keep the
-              # run open; the jobs themselves still gate the PR.
-              if [ "$errs" -ge 10 ]; then
-                echo "cannot read the run; giving up"
-                exit 0
-              fi
-              sleep 20; continue
-            fi
-            errs=0
-            failed="$(jq -r '[.[] | select(.conclusion == "failure") | .name] | join(", ")' <<<"$jobs")"
-            if [ -n "$failed" ]; then
-              echo "Job(s) failed ($failed) - cancelling the run"
-              gh run cancel "${{ github.run_id }}" --repo "${{ github.repository }}" || true
-              exit 0
-            fi
-            if [ "$(jq -r '[.[] | select(.status != "completed" and .name != "fail-fast")] | length' <<<"$jobs")" = "0" ]; then
-              echo "All jobs finished without a failure"
-              exit 0
-            fi
-            sleep 20
-          done
+        run: gh run cancel "${{ github.run_id }}" --repo "${{ github.repository }}"
+
+  stop-after-scans:
+    needs: [security-scan, docker-scan, bench]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions: *stop-permissions
+    steps: *stop-steps
+
+  stop-after-linux:
+    needs: test-linux
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions: *stop-permissions
+    steps: *stop-steps
+
+  stop-after-windows:
+    needs: test-windows-suites
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions: *stop-permissions
+    steps: *stop-steps
 
   security-scan:
     needs: changes
@@ -332,7 +325,7 @@ jobs:
     # Go tests and E2E run side by side instead of one after the other.
     name: ${{ matrix.suite == 'go' && 'test-go' || format('test-e2e {0}', matrix.shard) }}
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           - suite: go
@@ -530,7 +523,7 @@ jobs:
 
   test-windows-suites:
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.already_tested != 'true' }}
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.already_tested != 'true' && needs.changes.outputs.catalog_only != 'true' }}
     # Proves the Windows release binary actually builds and its unit + integration
     # tests pass natively, not just that it cross-compiles. E2E is included too;
     # scripts needing ollama/python3/docker self-skip when the tool is missing
@@ -538,7 +531,7 @@ jobs:
     # Unit, integration and three E2E shards each on their own runner.
     name: ${{ matrix.suite == 'unit' && 'test-windows-unit' || matrix.suite == 'integration' && 'test-windows-integration' || format('test-windows-e2e {0}', matrix.shard) }}
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           - suite: unit
@@ -735,51 +728,3 @@ jobs:
             ~/AppData/Local/go-build
             ~/go/pkg/mod
           key: ${{ steps.key.outputs.key }}
-
-  coverage-badge:
-    # Gated on `changes`, not `test`: a squash-merge of an already-green PR
-    # skips `test` (already_tested), which used to skip the badge too - so the
-    # badge went stale after every fast-path merge. This computes coverage
-    # itself so it runs on every main push that touched code.
-    needs: changes
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      # Uses RELEASE_TOKEN (admin PAT) instead of the default github-actions[bot]
-      # token: main's branch protection requires 5 status checks, which the
-      # bot's own follow-up commit can never satisfy (chicken-and-egg). Admins
-      # are allowed to bypass (enforce_admins is off), so pushing as an admin
-      # identity is what lets this land. Same pattern as nightly-release.yml.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          token: ${{ secrets.RELEASE_TOKEN }}
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - name: Unit coverage
-        # Raw go test, not `make test-unit`: the badge must report the real
-        # number even when it dips below the 90% gate that `make test-unit`
-        # would fail on.
-        run: |
-          env -u KDEPS_SKIP_BOOTSTRAP -u KDEPS_COMPONENT_DIR KDEPS_MEMORY_DB_PATH=:memory: \
-            go test -short -parallel 1 -count=1 -timeout=30m \
-            -covermode=atomic -coverprofile=coverage.out ./pkg/... ./cmd/... ./ || true
-        timeout-minutes: 35
-      - name: Update coverage badge
-        run: |
-          COV=$(go tool cover -func=coverage.out | tail -1 | awk '{print $NF}')
-          NUM=${COV%\%}
-          if awk "BEGIN {exit !($NUM >= 100)}"; then COLOR=brightgreen
-          elif awk "BEGIN {exit !($NUM >= 90)}"; then COLOR=green
-          elif awk "BEGIN {exit !($NUM >= 80)}"; then COLOR=yellowgreen
-          elif awk "BEGIN {exit !($NUM >= 70)}"; then COLOR=yellow
-          else COLOR=orange
-          fi
-          printf '%s\n' "{\"schemaVersion\":1,\"label\":\"coverage\",\"message\":\"${COV}\",\"color\":\"${COLOR}\"}" > .github/coverage-badge.json
-      - name: Commit coverage badge
-        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7
-        with:
-          commit_message: "chore: update coverage badge [skip ci]"
-          file_pattern: .github/coverage-badge.json

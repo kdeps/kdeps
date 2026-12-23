@@ -14,21 +14,22 @@
 
 name: "CodeQL"
 
+# A pull request is scanned before it merges, so a merge to main does not scan
+# the same code again. The daily run keeps main's own results current: they are
+# the baseline that a pull request is compared with.
 on:
-  push:
-    branches: ["main"]
-    paths-ignore:
-      - 'docs/**'
-      - '*.md'
-      - '.github/coverage-badge.json'
   pull_request:
     branches: ["main"]
     paths-ignore:
       - 'docs/**'
       - '*.md'
-      - '.github/coverage-badge.json'
   schedule:
-    - cron: "30 5 * * 1"
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:

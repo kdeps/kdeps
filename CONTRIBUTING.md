@@ -114,7 +114,7 @@ in files you touched.
   workflow builds and publishes binaries for all supported platforms, then
   installs the release with `install.sh` to check it. Tag with
   `scripts/release.sh vX.Y.Z`: it never tags a commit whose message carries a
-  skip-CI marker (the coverage-badge commits on main do), because GitHub
+  skip-CI marker such as `[skip ci]`, because GitHub
   starts no workflow for such a tag push.
 - **The release gate** runs first. Each `kdeps new` template (api-service,
   agency, assistant, component, sql-agent, whatsapp-bot) runs on Linux, macOS
