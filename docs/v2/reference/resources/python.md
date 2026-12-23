@@ -44,7 +44,7 @@ component:
 | Input | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
 | `script` | string | one of `script` / `scriptFile` | - | Inline Python source |
-| `scriptFile` | string | one of `script` / `scriptFile` | - | Path to a `.py` file; relative paths resolve against the kdeps process working directory |
+| `scriptFile` | string | one of `script` / `scriptFile` | - | Path to a `.py` file; a relative path means the working directory, else the project folder |
 | `args` | array | no | - | Arguments passed to the script after the script path or `-c` |
 | `env` | object | no | - | Extra environment variables; the process environment is inherited |
 | `timeout` | string | no | `KDEPS_PYTHON_TIMEOUT`, else the kdeps default | Hard stop for the script and the programs it starts (e.g. `30s`, `2m`). A bare number is seconds |

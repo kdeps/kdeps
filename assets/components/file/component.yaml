@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: file
   description: Structured filesystem operations (read, write, patch, list, delete, exists, mkdir, copy, move, append)
-  version: "1.1.1"
+  version: "1.1.2"
 interface:
   inputs:
     - name: operation
@@ -12,7 +12,7 @@ interface:
       description: read, write, patch, list, delete, exists, mkdir, copy, move or append
     - name: path
       type: string
-      description: Target file or directory (the destination for copy and move); relative paths resolve against the working directory
+      description: Target file or directory (the destination for copy and move); a relative path to read from is looked up in the working directory, then in the project folder
     - name: source
       type: string
       description: Source path for copy and move

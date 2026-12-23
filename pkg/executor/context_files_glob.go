@@ -34,7 +34,7 @@ func (ctx *ExecutionContext) File(pattern string, selector ...string) (interface
 	}
 
 	// Build absolute path
-	absPattern := filepath.Join(ctx.FSRoot, pattern)
+	absPattern := ctx.Workflow.FindFile(filepath.Join(ctx.FSRoot, pattern))
 
 	// Handle glob pattern.
 	if strings.Contains(pattern, "*") {

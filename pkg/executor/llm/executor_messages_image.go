@@ -98,7 +98,7 @@ func (e *Executor) resolveFilesystemImageFile(
 	// Resolve relative to context FSRoot
 	fullPath := filePath
 	if len(filePath) > 0 && !os.IsPathSeparator(filePath[0]) && ctx.FSRoot != "" {
-		fullPath = fmt.Sprintf("%s/%s", ctx.FSRoot, filePath)
+		fullPath = ctx.Workflow.FindFile(fmt.Sprintf("%s/%s", ctx.FSRoot, filePath))
 	}
 
 	// Detect MIME type

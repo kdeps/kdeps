@@ -55,7 +55,7 @@ func PythonOps(ctx context.Context, args map[string]any) (string, error) {
 	}
 	config := &domain.PythonConfig{
 		Script:     stringArg(args, argScript),
-		ScriptFile: stringArg(args, argScriptFile),
+		ScriptFile: callerFile(ctx, stringArg(args, argScriptFile)),
 		Timeout:    stringArg(args, argTimeout),
 		VenvName:   stringArg(args, argVenvName),
 		Args:       execArgs(args),
@@ -88,7 +88,7 @@ func pythonRuntime(ctx context.Context, args map[string]any) pythonx.Runtime {
 		runtime.Version = caller.PythonVersion
 	}
 	if len(runtime.Packages) == 0 && stringArg(args, argVenvName) == "" {
-		runtime.Packages, runtime.Requirements = caller.PythonPackages, caller.RequirementsFile
+		runtime.Packages, runtime.Requirements = caller.PythonPackages, callerFile(ctx, caller.RequirementsFile)
 	}
 	return runtime
 }

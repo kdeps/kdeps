@@ -73,21 +73,8 @@ func (s *PythonToolSpec) ResolveEnv() (map[string]string, bool) {
 func callDeclaredPythonTool(
 	ctx context.Context, name string, s *PythonToolSpec, args map[string]any, env map[string]string,
 ) (string, error) {
-	for _, p := range s.Paths {
-		if v, _ := args[p].(string); v != "" {
-			// A relative path is checked, and handed to the script, as the
-			// absolute path it names in the working directory.
-			if abs, err := filepath.Abs(v); err == nil && !filepath.IsAbs(v) {
-				v = abs
-				args[p] = v
-			}
-			if err := validateRootPath(v); err != nil {
-				return "", fmt.Errorf("%s: %w", name, err)
-			}
-			if err := validateWorkspace(v); err != nil {
-				return "", fmt.Errorf("%s: %w", name, err)
-			}
-		}
+	if err := resolveToolPaths(ctx, name, s, args); err != nil {
+		return "", err
 	}
 	argJSON, err := json.Marshal(args)
 	if err != nil {
@@ -117,6 +104,48 @@ func callDeclaredPythonTool(
 		return strings.TrimSpace(text), nil
 	}
 	return out, nil
+}
+
+// resolveToolPaths makes the path arguments absolute and checks them. A
+// relative path is checked, and handed to the script, as the path it names in
+// the working directory, or in the project folder when the script reads it.
+func resolveToolPaths(ctx context.Context, name string, s *PythonToolSpec, args map[string]any) error {
+	for _, p := range s.Paths {
+		v := stringArg(args, p)
+		if v == "" {
+			continue
+		}
+		if readsPath(name, p, stringArg(args, "operation")) {
+			v = callerFile(ctx, v)
+		}
+		if !filepath.IsAbs(v) {
+			if abs, err := filepath.Abs(v); err == nil {
+				v = abs
+			}
+		}
+		args[p] = v
+		if err := validateRootPath(v); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		if err := validateWorkspace(v); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+	}
+	return nil
+}
+
+// readsPath reports whether the parameter names a file or a folder that must
+// be there. A path to write to, or to delete, is always the one in the working
+// directory.
+func readsPath(tool, param, operation string) bool {
+	if param == "source" {
+		return true
+	}
+	switch operation {
+	case "write", "append", "mkdir", "delete", "copy", "move", "init", "clone":
+		return false
+	}
+	return tool != "write_file"
 }
 
 // defaultPythonToolTimeout bounds one run of a script with no packages.
