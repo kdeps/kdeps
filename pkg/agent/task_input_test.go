@@ -118,6 +118,18 @@ func TestExpandTaskBody_LeavesPlainMessageAndUnknownNames(t *testing.T) {
 	}
 }
 
+func TestExpandTaskBody_LeavesMessageObjectOfAnotherService(t *testing.T) {
+	seedTaskInput(t)
+	telegram := map[string]any{"text": "hey", "chat": map[string]any{"id": 42}}
+	body := map[string]any{"update_id": 1, "message": telegram}
+	if err := ExpandTaskBody(body); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := body["message"].(map[string]any); !ok || got["text"] != "hey" {
+		t.Fatalf("message object changed: %#v", body)
+	}
+}
+
 func TestExpandTaskBody_RendersPromptAndSkill(t *testing.T) {
 	seedTaskInput(t)
 	rendered := map[string]any{"prompt": "review", "args": []any{"chapter"}}

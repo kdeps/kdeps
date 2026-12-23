@@ -28,7 +28,8 @@ import (
 var errNotATask = errors.New("not a prompt or a skill")
 
 // ExpandTaskBody sets body["message"] when the body names a loaded prompt or skill.
-// A message that is already text stays as it is. An unknown name stays as data.
+// A message that is already text stays as it is. An unknown name stays as data,
+// and so does a message object that names neither, such as a Telegram message.
 // A message object that names a missing prompt or skill returns an error.
 // The original prompt and skill fields stay on the body.
 func ExpandTaskBody(body map[string]any) error {
@@ -40,9 +41,11 @@ func ExpandTaskBody(body map[string]any) error {
 		if !isObj {
 			return nil
 		}
-		text, _, err := renderTask(
-			fieldString(obj, "prompt"), fieldString(obj, "skill"), taskArgs(obj["args"]), true,
-		)
+		promptName, skillName := fieldString(obj, "prompt"), fieldString(obj, "skill")
+		if promptName == "" && skillName == "" {
+			return nil
+		}
+		text, _, err := renderTask(promptName, skillName, taskArgs(obj["args"]), true)
 		if err != nil {
 			return err
 		}

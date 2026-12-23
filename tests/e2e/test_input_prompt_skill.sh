@@ -85,6 +85,43 @@ else
     fi
 fi
 
+# A Telegram update has a message object that names no prompt and no skill.
+mkdir -p "$DIR/update"
+cat > "$DIR/update/workflow.yaml" <<'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: message-object-e2e
+  version: "1.0.0"
+  targetActionId: show
+deploy:
+  apiServer:
+    routes:
+      - path: /webhook
+        methods: [POST]
+resources:
+  - actionId: show
+    apiResponse:
+      success: true
+      response:
+        text: "{{ input('message').text }} from {{ input('message').chat.id }}"
+evals:
+  - name: a message object stays as data
+    request:
+      method: POST
+      path: /webhook
+      body: {message: {text: hey, chat: {id: 42}}}
+    assert:
+      status: 200
+      body:
+        contains: "hey from 42"
+EOF
+if update_out=$("$KDEPS_BIN" test "$DIR/update" 2>&1); then
+    test_passed "a message object stays as data"
+else
+    test_failed "a message object stays as data" "$update_out"
+fi
+
 # skill: and github: under input.sources are the message of a run that has none.
 mkdir -p "$DIR/hub/acme/handbook/tar.gz" "$DIR/src/handbook-main/review"
 echo "Check the tests." > "$DIR/src/handbook-main/review/list.md"
