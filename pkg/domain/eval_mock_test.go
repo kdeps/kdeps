@@ -61,3 +61,27 @@ func TestWithApprover(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, got)
 }
+
+func TestParseMockChat(t *testing.T) {
+	for _, plain := range []interface{}{nil, "hi", map[string]interface{}{"answer": 1}} {
+		_, ok, err := ParseMockChat(plain)
+		require.NoError(t, err)
+		assert.False(t, ok)
+	}
+	call := map[string]interface{}{"name": "calc", "arguments": map[string]interface{}{"n": 1}}
+	mock := map[string]interface{}{"toolCalls": []interface{}{call}}
+	chat, ok, err := ParseMockChat(mock)
+	require.NoError(t, err)
+	assert.True(t, ok)
+	assert.Nil(t, chat.ReplyText())
+	assert.Equal(t, []MockToolCall{{Name: "calc", Arguments: map[string]any{"n": 1.0}}}, chat.ToolCalls)
+
+	mock["reply"] = map[string]interface{}{"answer": 42}
+	chat, _, err = ParseMockChat(mock)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"answer": 42}`, *chat.ReplyText())
+
+	call["args"] = 1
+	_, _, err = ParseMockChat(mock)
+	require.ErrorContains(t, err, `unknown field "args"`)
+}

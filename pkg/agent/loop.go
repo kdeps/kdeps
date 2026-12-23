@@ -95,6 +95,9 @@ type Config struct {
 	// Live gets the text of each model call of the main loop while the model
 	// writes it, for the caller of a workflow chat. Nil: nobody reads it.
 	Live *executorLLM.LiveReply
+	// OnToolCall is told about each tool call after it ran, with the error the
+	// model got. Nil: nobody logs them.
+	OnToolCall func(tool string, took time.Duration, err error)
 	// Role is the chat role field (default: RoleUser).
 	Role string
 	// MaxTurns caps conversation history retained in the session (0 = unlimited).
@@ -2677,7 +2680,15 @@ func (l *Loop) dispatchStreamToolCall(tc domain.StreamedToolCall, w io.Writer) s
 	started := time.Now()
 	called := tc.Name
 	result := l.runStreamToolCall(&tc, w)
-	recordToolCall(l.eventLoop, called, tc.Name, tc.Arguments, result, time.Since(started))
+	took := time.Since(started)
+	recordToolCall(l.eventLoop, called, tc.Name, tc.Arguments, result, took)
+	if l.config.OnToolCall != nil {
+		var failed error
+		if isToolErrorResult(result) {
+			failed = errors.New(result)
+		}
+		l.config.OnToolCall(tc.Name, took, failed)
+	}
 	return result
 }
 

@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -54,6 +55,7 @@ func (e *Executor) executeToolCalls(
 
 		toolDef, exists := toolMap[toolName]
 		if !exists {
+			e.logToolCall(ctx, toolName, 0, errors.New("the chat has no such tool"))
 			results = append(results, map[string]interface{}{
 				"tool_call_id": toolCallID,
 				fieldName:      toolName,
@@ -67,7 +69,9 @@ func (e *Executor) executeToolCalls(
 			continue
 		}
 
+		started := time.Now()
 		result, execErr := e.executeTool(toolDef, arguments, ctx)
+		e.logToolCall(ctx, toolName, time.Since(started), execErr)
 		if execErr == nil {
 			guard.remember(toolName, arguments, result)
 		}

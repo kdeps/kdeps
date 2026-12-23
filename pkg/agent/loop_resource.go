@@ -75,7 +75,8 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			Live:         req.Live,
 			AutoRetryMax: loopRetries(req.Chat),
 			// Ask mode asks a person as a step's approval: does.
-			Approver: loopApprover(req.Approve),
+			Approver:   loopApprover(req.Approve),
+			OnToolCall: req.OnToolCall,
 		}
 		if req.Chat != nil && reg != nil {
 			cfg.SkillPaths = req.Chat.Skills

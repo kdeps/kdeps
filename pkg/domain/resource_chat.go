@@ -80,6 +80,9 @@ type ChatConfig struct {
 	// MockReply, when set, is the reply of this call: an eval case's mock:
 	// (kdeps test). No model is called. Runtime-only.
 	MockReply *string `yaml:"-" json:"-"`
+	// MockCalls are the tool calls of this call when an eval case's mock: has
+	// toolCalls: the tools run, and no model is called. Runtime-only.
+	MockCalls []MockToolCall `yaml:"-" json:"-"`
 	// ActionID is the step this chat runs for. The engine sets it when the
 	// caller reads the reply while the model writes it.
 	ActionID string `yaml:"-" json:"-"`

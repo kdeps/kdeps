@@ -20,6 +20,7 @@ package executor
 
 import (
 	"os"
+	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -51,5 +52,15 @@ type toolRunner struct{ engine *Engine }
 
 // ExecuteResource runs one tool resource for the request of ctx.
 func (r toolRunner) ExecuteResource(resource *domain.Resource, ctx *ExecutionContext) (interface{}, error) {
-	return r.engine.forComponentCall(ctx).ExecuteResource(resource, ctx)
+	return r.engine.forComponentCall(ctx).runToolStep(resource, ctx)
+}
+
+// LogToolCall logs one tool call of a chat, and why it failed.
+func (r toolRunner) LogToolCall(ctx *ExecutionContext, tool string, took time.Duration, err error) {
+	args := withRequestID(ctx, "tool", tool, "duration_ms", took.Milliseconds())
+	if err != nil {
+		r.engine.logger.Warn("Tool call failed", append(args, "error", err.Error())...)
+		return
+	}
+	r.engine.logger.Info("Tool call completed", args...)
 }
