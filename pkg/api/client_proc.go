@@ -29,6 +29,8 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // InProcessHost is the hostname an httpClient resource uses to call this
@@ -60,6 +62,8 @@ func WithClient(ctx context.Context, client *http.Client) context.Context {
 
 // Caller is what the tools know about the workflow that calls them in process.
 type Caller struct {
+	Dir string // folder of the workflow
+
 	// deploy.runtime of the workflow
 	PythonVersion    string
 	PythonPackages   []string
@@ -77,6 +81,12 @@ func WithCaller(ctx context.Context, caller Caller) context.Context {
 func callerFrom(ctx context.Context) Caller {
 	caller, _ := ctx.Value(callerKey{}).(Caller)
 	return caller
+}
+
+// callerFile is the path of a file that the calling workflow reads: one that
+// is not in the working directory can be in the folder of the workflow.
+func callerFile(ctx context.Context, path string) string {
+	return domain.FindFile(callerFrom(ctx).Dir, path)
 }
 
 // CurrentClient calls the handler in process. A started server wins. Otherwise

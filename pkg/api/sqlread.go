@@ -119,6 +119,7 @@ func sqlReadRun(ctx context.Context, args map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	dsn = sqlFindFile(ctx, dsn)
 	conn, dialect, done, err := sqlConnect(ctx, dsn, wait)
 	if err != nil {
 		return nil, fmt.Errorf("sql_read: cannot connect to '%s': %w", name, err)

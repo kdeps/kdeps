@@ -10,7 +10,7 @@ component:
   name: file                   # from the components asset set; a components/file/ of your own wins
   with:
     operation: read
-    path: config.json          # relative paths resolve against the working directory
+    path: config.json          # relative: the working directory, else the project folder
 ```
 
 ## Read next

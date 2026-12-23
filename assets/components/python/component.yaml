@@ -11,7 +11,7 @@ interface:
       description: Inline Python source. Use scriptFile instead to run a file
     - name: scriptFile
       type: string
-      description: "Path to a .py file. Relative paths resolve against the kdeps process working directory"
+      description: "Path to a .py file. A relative path is looked up in the working directory, then in the project folder"
     - name: args
       type: array
       description: Arguments passed to the script after the script path or -c

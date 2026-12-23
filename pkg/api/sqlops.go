@@ -130,6 +130,7 @@ func sqlRun(ctx context.Context, args map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	dsn = sqlFindFile(ctx, dsn)
 	conn, dialect, done, err := sqlConnect(ctx, dsn, wait)
 	if err != nil {
 		return nil, fmt.Errorf("sql: cannot connect to '%s': %w", stringArg(args, argConnectionName), err)
@@ -707,6 +708,24 @@ func sqliteDSN(dsn string, wait time.Duration) string {
 		return path
 	}
 	return sqlAddParam(path, "_busy_timeout", strconv.Itoa(int(wait/time.Millisecond)))
+}
+
+// sqlFindFile is dsn with the SQLite file of the calling workflow, when the
+// working directory does not have the file.
+func sqlFindFile(ctx context.Context, dsn string) string {
+	lower := strings.ToLower(strings.TrimSpace(dsn))
+	if !strings.HasPrefix(lower, "sqlite") {
+		return dsn
+	}
+	path, options, hasOptions := strings.Cut(sqlitePath(dsn), "?")
+	found := callerFile(ctx, path)
+	if found == path {
+		return dsn
+	}
+	if hasOptions {
+		found += "?" + options
+	}
+	return "sqlite://" + found
 }
 
 func sqlitePath(dsn string) string {

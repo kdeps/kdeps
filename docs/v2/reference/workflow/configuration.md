@@ -286,12 +286,20 @@ sql_connections:
   analytics:
     connection: "postgres://user:pass@localhost:5432/analytics"
   cache:
-    connection: "sqlite:///path/to/cache.db"   # absolute path; sqlite://./cache.db is relative to where kdeps runs
+    connection: "sqlite:///path/to/cache.db"   # absolute path; sqlite://./cache.db: where kdeps runs, else the project folder
 ```
 
 The [`sql` component](/workflow/resources/sql) references a connection by name: `connectionName: analytics`. The name must match the key in `sql_connections` in `~/.kdeps/config.yaml`.
 
 Supported: PostgreSQL, MySQL/MariaDB, SQLite, SQL Server and Oracle.
+
+## Files and folders
+
+A relative path in a workflow means the folder where you run kdeps. When a file or folder that a step reads is not there, kdeps looks in the project folder, the one that holds `workflow.yaml`. So `kdeps run ../my-project` finds the scripts, documents, and SQLite files of the project.
+
+This applies to `scriptFile`, `workingDir`, `requirementsFile`, `file()`, the files that `file`, `git`, `load_document`, and `http_request` read, and SQLite connections.
+
+A step always writes relative to the folder where you run kdeps. To write to the project folder from any place, use an absolute path.
 
 ## Session
 

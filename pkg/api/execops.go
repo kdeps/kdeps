@@ -44,7 +44,7 @@ func ExecOps(ctx context.Context, args map[string]any) (string, error) {
 	config := &domain.ExecConfig{
 		Command:    stringArg(args, argCommand),
 		Timeout:    stringArg(args, argTimeout),
-		WorkingDir: stringArg(args, argWorkingDir),
+		WorkingDir: callerFile(ctx, stringArg(args, argWorkingDir)),
 		Args:       execArgs(args),
 		Env:        execEnv(args),
 	}

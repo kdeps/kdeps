@@ -127,6 +127,10 @@ func (p *Parser) ParseWorkflow(path string) (*domain.Workflow, error) {
 		return nil, err
 	}
 
+	if dir, absErr := filepathAbs(filepath.Dir(path)); absErr == nil {
+		workflow.Dir = dir
+	}
+
 	if workflow.Resources == nil {
 		workflow.Resources = make([]*domain.Resource, 0)
 	}

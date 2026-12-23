@@ -20,6 +20,8 @@ package domain
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -58,6 +60,39 @@ type Workflow struct {
 	// KeyWarnings are the unknown keys of deploy.apiServer, deploy.webServer,
 	// deploy.runtime and session, found when the workflow was read.
 	KeyWarnings []string `yaml:"-" json:"-"`
+
+	// Dir is the folder of the workflow file, set by the parser.
+	Dir string `yaml:"-" json:"-"`
+}
+
+// FindFile is the path of a file that the workflow reads. A relative path
+// means the working directory. When nothing is there, it means the folder of
+// the workflow, so that `kdeps run ../project` finds the files of the project.
+func (w *Workflow) FindFile(path string) string {
+	if w == nil {
+		return path
+	}
+	return FindFile(w.Dir, path)
+}
+
+// FindFile is FindFile of a workflow in the folder dir. The path may be a
+// glob. It comes back as it is when neither folder has it.
+func FindFile(dir, path string) string {
+	if dir == "" || path == "" || filepath.IsAbs(path) || pathExists(path) {
+		return path
+	}
+	if inProject := filepath.Join(dir, path); pathExists(inProject) {
+		return inProject
+	}
+	return path
+}
+
+func pathExists(path string) bool {
+	if _, err := os.Stat(path); err == nil {
+		return true
+	}
+	matches, err := filepath.Glob(path)
+	return err == nil && len(matches) > 0
 }
 
 // TestCase defines one eval case run by kdeps test against the workflow router.

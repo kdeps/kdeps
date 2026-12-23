@@ -28,6 +28,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestReadsPath(t *testing.T) {
+	assert.True(t, readsPath("file_ops", "path", "read"))
+	assert.True(t, readsPath("file_ops", "source", "copy"))
+	assert.False(t, readsPath("file_ops", "path", "copy"))
+	assert.False(t, readsPath("file_ops", "path", "delete"))
+	assert.False(t, readsPath("git_ops", "workingDir", "clone"))
+	assert.True(t, readsPath("read_file", "file_path", ""))
+	assert.False(t, readsPath("write_file", "file_path", ""))
+}
+
 func TestPythonToolSpec_Validate(t *testing.T) {
 	require.Error(t, (&PythonToolSpec{}).Validate(), "a script is required")
 	require.Error(t, (&PythonToolSpec{Script: "print(1)", Timeout: "soon"}).Validate())

@@ -147,6 +147,7 @@ func HTTPRequest(ctx context.Context, args map[string]any) (string, error) {
 	if config.TLS, err = objectArg[domain.HTTPTLSConfig](args, argTLS); err != nil {
 		return "", err
 	}
+	findHTTPFiles(ctx, config)
 	if config.URL == "" {
 		return "", errors.New(msgURLRequired)
 	}
@@ -158,6 +159,18 @@ func HTTPRequest(ctx context.Context, args map[string]any) (string, error) {
 		return "", err
 	}
 	return marshalIndent(result)
+}
+
+// findHTTPFiles finds the files that the request sends or reads.
+func findHTTPFiles(ctx context.Context, config *domain.HTTPClientConfig) {
+	for field, path := range config.Files {
+		config.Files[field] = callerFile(ctx, path)
+	}
+	if config.TLS != nil {
+		config.TLS.CAFile = callerFile(ctx, config.TLS.CAFile)
+		config.TLS.CertFile = callerFile(ctx, config.TLS.CertFile)
+		config.TLS.KeyFile = callerFile(ctx, config.TLS.KeyFile)
+	}
 }
 
 // defaultRetryAttempts is the number of attempts of a retry: block that does
@@ -470,6 +483,7 @@ func LoadDocument(ctx context.Context, args map[string]any) (string, error) {
 		return "", err
 	}
 	config := loaderConfig(args)
+	config.Source = callerFile(ctx, config.Source)
 	if config.Source != "" {
 		if err := validateRootPath(config.Source); err != nil {
 			return "", fmt.Errorf("%s: %w", toolLoadDocument, err)
