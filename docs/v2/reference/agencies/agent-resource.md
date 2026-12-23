@@ -7,7 +7,7 @@ The `agent:` resource calls a sibling agent's entire workflow within the same [a
 
 ## Where it runs
 
-It runs in a workflow. It is valid only between agents in the same `agency.yaml`. [Agencies](/agencies/) shows how to put agents in a group and how they find each other.
+It runs in a workflow. It is valid only between agents in the same `agency.yaml`. [Agencies](/agencies/) shows how to put agents in a group and how they find each other. `kdeps validate` stops on a `name` that is not in the agency (see [Check an agency](/reference/agencies/#check-an-agency)).
 
 ## Basic usage
 

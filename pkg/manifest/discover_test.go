@@ -142,3 +142,14 @@ func TestCloneTypeLabel_Component(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, "component", label)
 }
+
+func TestAgencyAbove(t *testing.T) {
+	root := t.TempDir()
+	agency := filepath.Join(root, "agency.yaml")
+	require.NoError(t, os.WriteFile(agency, []byte("kind: Agency\n"), 0o600))
+	assert.Equal(t, agency, manifest.AgencyAbove(filepath.Join(root, "agents", "writer")))
+	assert.Equal(t, agency, manifest.AgencyAbove(filepath.Join(root, "agents", "group", "writer")))
+	assert.Empty(t, manifest.AgencyAbove(filepath.Join(root, "a", "b", "c", "d")))
+	assert.Empty(t, manifest.AgencyAbove(root))
+	assert.Empty(t, manifest.AgencyAbove(string(filepath.Separator)))
+}

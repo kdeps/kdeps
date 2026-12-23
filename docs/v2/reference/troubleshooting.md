@@ -65,6 +65,20 @@ The keys of `deploy.apiServer`, `deploy.webServer`, `deploy.runtime` and `sessio
 
 Fix: move the setting to the key the message names. For an unknown key, check the spelling against the known keys the message lists.
 
+The keys of an `agent:` step and of `metadata` in `agency.yaml` get the same warning.
+
+### An agent: step calls an unknown agent
+
+```
+Error: agents/front/workflow.yaml: 'ask' calls the agent "writr", which is not the metadata.name of an agent here; did you mean "writer"? (agents: front, writer)
+```
+
+The `name:` of an `agent:` step is the `metadata.name` in the `workflow.yaml` of the other agent. It is not the name of its folder.
+
+Fix: use one of the names that the message lists. If the message says that the agent is not in the `agents:` list, add its folder to `agency.yaml`.
+
+The warning `this workflow is not an agent of an agency` means that the workflow has an `agent:` step, but no folder above it has an `agency.yaml`. Then there is no other agent to call.
+
 ### Input validation failed
 
 ```

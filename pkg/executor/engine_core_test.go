@@ -2628,7 +2628,7 @@ func TestEngine_executeInlineAgent_NoAgentPaths(t *testing.T) {
 	// No AgentPaths set -> error
 	_, err := engine.Execute(workflow, nil)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "AgentPaths not set")
+	assert.Contains(t, err.Error(), "does not run as an agent of an agency")
 }
 
 func TestEngine_Execute_NewExecutionContextNilGuard(t *testing.T) {

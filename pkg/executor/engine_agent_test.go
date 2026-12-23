@@ -106,7 +106,7 @@ func TestExecuteAgent_MissingAgencyContext(t *testing.T) {
 	// No AgentPaths set → should fail with a clear error.
 	_, err := eng.Execute(workflow, nil)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "no agency context")
+	assert.Contains(t, err.Error(), "does not run as an agent of an agency")
 }
 
 // TestExecuteAgent_AgentNotFound verifies the error when target agent name is not in AgentPaths.
@@ -222,9 +222,9 @@ func TestSetNewExecutionContextForAgency(t *testing.T) {
 
 	_, err := eng.Execute(workflow, nil)
 	// agent-a path doesn't actually exist, so we get a workflow parse error.
-	// But it should NOT be "no agency context" - that confirms AgentPaths was set.
+	// But it should NOT be "does not run as an agent of an agency" - that confirms AgentPaths was set.
 	require.Error(t, err)
-	assert.NotContains(t, err.Error(), "no agency context")
+	assert.NotContains(t, err.Error(), "does not run as an agent of an agency")
 }
 
 // TestExecuteAgent_ParamsExpressions_EvaluatedBeforeHandoff verifies the bug fix:

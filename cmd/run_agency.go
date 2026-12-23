@@ -19,9 +19,12 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/spf13/cobra"
 
@@ -30,6 +33,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
+	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
 func parseAgencyStep(agencyPath string) (*domain.Agency, []string, *yaml.Parser, error) {
@@ -47,18 +51,19 @@ func parseAgencyStep(agencyPath string) (*domain.Agency, []string, *yaml.Parser,
 // printAgencyAgentIndex prints the agent name → path index for step [2/3].
 func printAgencyAgentIndex(
 	agencyDir string,
-	agency *domain.Agency,
 	agentNameMap map[string]string,
+	entryPath string,
 ) {
 	kdeps_debug.Log("enter: printAgencyAgentIndex")
 	fmt.Fprintln(os.Stdout, "\n[2/3] Indexing agents...")
-	for name, path := range agentNameMap {
+	for _, name := range slices.Sorted(maps.Keys(agentNameMap)) {
+		path := agentNameMap[name]
 		rel, relErr := filepath.Rel(agencyDir, path)
 		if relErr != nil {
 			rel = path
 		}
 		marker := ""
-		if name == agency.Metadata.TargetAgentID {
+		if path == entryPath {
 			marker = " (entry point)"
 		}
 		fmt.Fprintf(os.Stdout, "  %s -> %s%s\n", name, rel, marker)
@@ -85,6 +90,9 @@ func ExecuteAgencyStepsWithFlags(cmd *cobra.Command, agencyPath string, flags *R
 		return err
 	}
 	defer yamlParser.Cleanup()
+	if err = checkAgencyAgents(agencyPath, agency, agentPaths, yamlParser); err != nil {
+		return err
+	}
 
 	agentNameMap, targetWorkflowPath, err := buildAgentNameMap(
 		agentPaths,
@@ -93,7 +101,7 @@ func ExecuteAgencyStepsWithFlags(cmd *cobra.Command, agencyPath string, flags *R
 	if err != nil {
 		return fmt.Errorf("failed to index agents: %w", err)
 	}
-	printAgencyAgentIndex(agencyDir, agency, agentNameMap)
+	printAgencyAgentIndex(agencyDir, agentNameMap, targetWorkflowPath)
 
 	if connErr := ensureAgencyRuntimeConfig(flags.DevMode, agentNameMap); connErr != nil {
 		return connErr
@@ -101,6 +109,30 @@ func ExecuteAgencyStepsWithFlags(cmd *cobra.Command, agencyPath string, flags *R
 
 	fmt.Fprintln(os.Stdout, "\n[3/3] Executing entry point agent...")
 	return executeAgencyEntryPoint(cmd, targetWorkflowPath, agentNameMap, flags)
+}
+
+// checkAgencyAgents stops a run that cannot work: an agent file with a
+// mistake, two agents with one name, or a call to an agent that is not there.
+func checkAgencyAgents(agencyPath string, agency *domain.Agency, agentPaths []string, p *yaml.Parser) error {
+	agents := make([]validator.AgencyAgent, 0, len(agentPaths))
+	var errs []error
+	for _, path := range agentPaths {
+		file := agentFile(agencyPath, path)
+		wf, err := ParseWorkflowFile(path)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", file, err))
+			continue
+		}
+		agents = append(agents, validator.AgencyAgent{File: file, Workflow: wf})
+	}
+	if len(errs) > 0 {
+		return errors.Join(errs...)
+	}
+	unlisted := unlistedAgents(p, agency, agencyPath, agentPaths)
+	for _, w := range validator.AgencyWarnings(agency, agents, unlisted) {
+		fmt.Fprintf(os.Stdout, "  Warning: %s\n", w)
+	}
+	return errors.Join(validator.AgencyErrors(agency, agents, unlisted)...)
 }
 
 // buildAgentNameMap reads each agent's workflow metadata.name and returns a

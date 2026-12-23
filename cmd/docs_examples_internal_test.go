@@ -106,6 +106,7 @@ func (e docsExample) check(t *testing.T) ([]validator.AnalysisIssue, error) {
 		if err != nil {
 			return nil, err
 		}
+		workflow.InAgency = true // an example with an agent: step is an agent of an agency
 		err = ValidateWorkflow(workflow)
 		if err == nil {
 			return append(validator.Deprecations(workflow), validator.AnalyzeWorkflow(workflow).Warnings()...), nil

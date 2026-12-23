@@ -190,3 +190,43 @@ func TestValidateIntegration_BadYAMLHasNoCode(t *testing.T) {
 	err := cmd.RunValidateCmd(nil, []string{filepath.Join(dir, "workflow.yaml")})
 	require.EqualError(t, err, "failed to parse YAML: yaml: line 1: did not find expected ',' or ']'")
 }
+
+// writeAgency writes an agency whose front agent calls the agent named call.
+func writeAgency(t *testing.T, call string) string {
+	t.Helper()
+	dir := t.TempDir()
+	agent := func(name, step string) {
+		path := filepath.Join(dir, "agents", name)
+		require.NoError(t, os.MkdirAll(path, 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(path, "workflow.yaml"), []byte(
+			"apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata: {name: "+name+
+				", version: \"1.0.0\", targetActionId: out}\nresources:\n  - actionId: out\n    "+step+"\n"), 0o644))
+	}
+	agent("front", "agent: {name: "+call+"}")
+	agent("writer", "apiResponse: {success: true, response: hi}")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "agency.yaml"), []byte(
+		"apiVersion: kdeps.io/v1\nkind: Agency\nmetadata: {name: crew, targetAgentId: front}\n"), 0o644))
+	return dir
+}
+
+// TestValidateIntegration_AgencyCalls checks the calls between the agents.
+func TestValidateIntegration_AgencyCalls(t *testing.T) {
+	require.NoError(t, cmd.RunValidateCmd(nil, []string{writeAgency(t, "writer")}))
+
+	err := cmd.RunValidateCmd(nil, []string{writeAgency(t, "writr")})
+	require.ErrorContains(t, err, "agents/front/workflow.yaml: 'out' calls the agent \"writr\"")
+	require.ErrorContains(t, err, "did you mean \"writer\"?")
+}
+
+// TestValidateIntegration_AgencyShowsEveryAgentsMistakes: one run names the
+// mistake of each agent.
+func TestValidateIntegration_AgencyShowsEveryAgentsMistakes(t *testing.T) {
+	dir := writeAgency(t, "writer")
+	for _, name := range []string{"front", "writer"} {
+		path := filepath.Join(dir, "agents", name, "workflow.yaml")
+		require.NoError(t, os.WriteFile(path, []byte("kind: Workflow\n"), 0o644))
+	}
+	err := cmd.RunValidateCmd(nil, []string{dir})
+	require.ErrorContains(t, err, "agents/front/workflow.yaml: ")
+	require.ErrorContains(t, err, "agents/writer/workflow.yaml: ")
+}

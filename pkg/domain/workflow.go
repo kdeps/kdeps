@@ -63,6 +63,10 @@ type Workflow struct {
 
 	// Dir is the folder of the workflow file, set by the parser.
 	Dir string `yaml:"-" json:"-"`
+
+	// InAgency is true for an agent of an agency: the file is in a folder that
+	// has an agency.yaml above it. Its agent: steps can call other agents.
+	InAgency bool `yaml:"-" json:"-"`
 }
 
 // FindFile is the path of a file that the workflow reads. A relative path
