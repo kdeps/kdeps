@@ -42,7 +42,8 @@ json(data)
 # resources/example.yaml
 actionId: formatData
 before:
-  - set('user', {"name": "Alice", "age": 30})
+  - |
+    set('user', {"name": "Alice", "age": 30})
   - set('userJson', json(get('user')))
   # Result: '{"name":"Alice","age":30}'
 ```
@@ -53,7 +54,8 @@ before:
 ```yaml
 # resources/example.yaml
 before:
-  - set('payload', json({
+  - |
+    set('payload', json({
       "query": get('q'),
       "timestamp": info('timestamp'),
       "metadata": get('sessionData')
@@ -72,7 +74,8 @@ component:
 ```yaml
 # resources/example.yaml
 before:
-  - set('debugLog', json({
+  - |
+    set('debugLog', json({
       "request": get('q'),
       "response": get('llmResource'),
       "duration": info('timestamp')
@@ -169,7 +172,8 @@ before:
 ```yaml
 # resources/example.yaml
 before:
-  - set('requestDebug', debug({
+  - |
+    set('requestDebug', debug({
       "query": get('q'),
       "headers": get('Authorization'),
       "session": get('userId', 'session')
@@ -242,7 +246,8 @@ before:
 ```yaml
 # resources/example.yaml
 before:
-  - set('config', {
+  - |
+    set('config', {
       "timeout": default(get('timeout'), 30),
       "retries": default(get('retries'), 3),
       "model": default(get('model'), 'llama3.2:1b')

@@ -441,7 +441,8 @@ type resourcePlain Resource
 // UnmarshalYAML reads the resource layout (flow: requires, items, loop, onError).
 // A key the resource does not have is ignored and kept in KeyWarnings, with
 // the key that replaced it when it comes from the older layout. Under the
-// stability policy these become errors in a later release.
+// stability policy these become errors in a later release. A resource without
+// a name: gets its actionId as the name.
 func (r *Resource) UnmarshalYAML(node *yaml.Node) error {
 	warnings := checkResourceKeys(node)
 	flat, err := resourceLayout.ungroup(node, "resource")
@@ -452,6 +453,9 @@ func (r *Resource) UnmarshalYAML(node *yaml.Node) error {
 		return err
 	}
 	r.KeyWarnings = warnings
+	if r.Name == "" {
+		r.Name = r.ActionID
+	}
 	return nil
 }
 

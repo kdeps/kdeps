@@ -118,9 +118,6 @@ func (v *WorkflowValidator) ValidateResource(
 	if resource.ActionID == "" {
 		return domain.NewError(domain.ErrCodeInvalidResource, "resource actionID is required", nil)
 	}
-	if resource.Name == "" {
-		return domain.NewError(domain.ErrCodeInvalidResource, "resource name is required", nil)
-	}
 	if resource.OnError != nil {
 		if err := resource.OnError.CheckRetry(); err != nil {
 			return domain.NewError(domain.ErrCodeInvalidResource,

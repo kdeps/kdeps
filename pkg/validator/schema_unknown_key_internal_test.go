@@ -103,3 +103,21 @@ func TestValidateWorkflow_InlineResourceKeys(t *testing.T) {
 	err = sv.ValidateWorkflow(workflow(7))
 	require.ErrorContains(t, err, "one and only one", "the only error stays")
 }
+
+func TestValidateResource_LoopEvery(t *testing.T) {
+	sv, err := NewSchemaValidator()
+	require.NoError(t, err)
+	with := func(every string) error {
+		return sv.ValidateResource(map[string]interface{}{
+			"actionId": "poll", // no name: it is the actionId
+			"exec":     map[string]interface{}{"command": "date"},
+			"flow":     map[string]interface{}{"loop": map[string]interface{}{"every": every}},
+		})
+	}
+	for _, every := range []string{"", "500ms", "1.5s", "1h30m"} {
+		require.NoError(t, with(every), every)
+	}
+	err = with("often")
+	require.ErrorContains(t, err, "Write a duration: 500ms, 30s, 5m or 1h30m")
+	require.NotContains(t, err.Error(), "anyOf")
+}

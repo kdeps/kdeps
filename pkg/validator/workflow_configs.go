@@ -28,13 +28,14 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/judge"
 )
 
-// ValidateLoopConfig validates a LoopConfig.
+// ValidateLoopConfig validates a LoopConfig. while: is optional: without it the
+// loop runs until maxIterations, or until it used every at: entry.
 func ValidateLoopConfig(config *domain.LoopConfig) error {
 	kdeps_debug.Log("enter: ValidateLoopConfig")
-	if strings.TrimSpace(config.While) == "" {
+	if strings.TrimSpace(config.While) == "" && config.MaxIterations == 0 && config.Every == "" && len(config.At) == 0 {
 		return domain.NewError(
 			domain.ErrCodeInvalidResource,
-			"loop.while condition is required",
+			"loop does not say when to stop: set while:, maxIterations:, every: or at:",
 			nil,
 		)
 	}

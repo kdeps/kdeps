@@ -408,7 +408,7 @@ func TestSchemaValidator_ValidateResource(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name: "missing required field - name",
+			name: "no name: it is the actionId",
 			data: map[string]interface{}{
 				"apiVersion": "kdeps.io/v1",
 				"kind":       "Resource",
@@ -422,7 +422,7 @@ func TestSchemaValidator_ValidateResource(t *testing.T) {
 					},
 				},
 			},
-			wantErr: true,
+			wantErr: false,
 		},
 		{
 			name: "resource without action type (valid after flatten)",
@@ -1202,23 +1202,6 @@ func TestSchemaValidator_GetFieldExamples(t *testing.T) {
 				"apiVersion": "kdeps.io/v1",
 				"kind":       "Resource",
 				"name":       "",
-				"chat": map[string]interface{}{
-					"model": map[string]interface{}{
-						"name": "llama3.2:latest",
-					},
-					"context": map[string]interface{}{
-						"prompt": "test",
-					},
-				},
-			},
-			expected: "Example:",
-		},
-		{
-			name: "missing required field - name shows example",
-			data: map[string]interface{}{
-				"apiVersion": "kdeps.io/v1",
-				"kind":       "Resource",
-				"actionId":   "test",
 				"chat": map[string]interface{}{
 					"model": map[string]interface{}{
 						"name": "llama3.2:latest",
@@ -2760,22 +2743,6 @@ func TestSchemaValidator_AllResourceTypes_RequiredFields(t *testing.T) {
 			expectedField: "actionId",
 		},
 		{
-			name: "missing name",
-			data: map[string]interface{}{
-				"actionId": "test",
-				"chat": map[string]interface{}{
-					"model": map[string]interface{}{
-						"name": "llama3.2",
-					},
-					"context": map[string]interface{}{
-						"prompt": "test",
-					},
-				},
-			},
-			expectedError: "name is required",
-			expectedField: "name",
-		},
-		{
 			name: "missing run block (now valid — run no longer required)",
 			data: map[string]interface{}{
 				"apiVersion": "kdeps.io/v1",
@@ -2988,19 +2955,19 @@ func TestSchemaValidator_AllResourceTypes_TypeErrors(t *testing.T) {
 			expectedType:  "string",
 		},
 		{
-			name: "apiResponse.success wrong type - string",
+			name: "apiResponse.success wrong type - integer",
 			data: map[string]interface{}{
 				"apiVersion": "kdeps.io/v1",
 				"kind":       "Resource",
 				"actionId":   "test",
 				"name":       "Test",
 				"apiResponse": map[string]interface{}{
-					"success":  "true",
+					"success":  5,
 					"response": map[string]interface{}{},
 				},
 			},
 			expectedField: "apiResponse.success",
-			expectedType:  "boolean",
+			expectedType:  "[boolean,string]",
 		},
 		// Note: apiResponse.response now accepts any type (string, array, object, etc.)
 		// so we don't have a type validation test for it

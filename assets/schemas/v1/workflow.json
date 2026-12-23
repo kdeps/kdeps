@@ -811,8 +811,7 @@
     "resource": {
       "type": "object",
       "required": [
-        "actionId",
-        "name"
+        "actionId"
       ],
       "properties": {
         "apiVersion": {
@@ -833,7 +832,8 @@
         },
         "name": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Name shown in logs and errors (default: the actionId)"
         },
         "description": {
           "type": "string"

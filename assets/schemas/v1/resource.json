@@ -108,7 +108,11 @@
       "type": "object",
       "properties": {
         "success": {
-          "type": "boolean"
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "description": "true, false, or an expression, such as {{ get('valid') }}"
         },
         "response": {
           "description": "Response data - can be any type: string, array, object, number, etc."
@@ -192,8 +196,7 @@
   },
   "type": "object",
   "required": [
-    "actionId",
-    "name"
+    "actionId"
   ],
   "properties": {
     "validations": {
@@ -1058,7 +1061,8 @@
     },
     "name": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Name shown in logs and errors (default: the actionId)"
     },
     "description": {
       "type": "string"
@@ -1097,17 +1101,9 @@
               "description": "Safety cap on the number of iterations (default: 1000)."
             },
             "every": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^[0-9]+(ms|s|m|h)$"
-                }
-              ],
-              "description": "Optional inter-iteration delay (e.g. '1s', '500ms', '2m', '1h'). Mutually exclusive with 'at'."
+              "type": "string",
+              "pattern": "^(([0-9]+(\\.[0-9]+)?(ms|s|m|h))+)?$",
+              "description": "Optional inter-iteration delay (e.g. '1s', '500ms', '2m', '1h30m'). Mutually exclusive with 'at'."
             },
             "at": {
               "type": "array",

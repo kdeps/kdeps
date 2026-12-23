@@ -116,6 +116,8 @@ func (sv *SchemaValidator) getPatternSuggestion(field string) string {
 		"validations.routes":           routePatternSuggestion,
 		"deploy.apiServer.routes.path": routePatternSuggestion,
 		"routes.path":                  routePatternSuggestion,
+		"loop.every":                   durationPatternSuggestion,
+		"onError.maxDelay":             durationPatternSuggestion,
 	}
 
 	for key, suggestion := range patternMap {

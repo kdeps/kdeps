@@ -482,7 +482,6 @@ cat > "$TEMP_DIR13/workflow.yaml" << 'EOF'
 apiVersion: kdeps.io/v1
 kind: Workflow
 metadata:
-  name: test
   targetActionId: test
 deploy:
   runtime:
@@ -579,7 +578,7 @@ test_validation_error "$TEMP_DIR17/workflow.yaml" \
     "python.script"
 rm -rf "$TEMP_DIR17"
 
-# Test 18: Type error - apiResponse.success as string
+# Test 18: Type error - apiResponse.success as integer
 TEMP_DIR18=$(mktemp -d)
 mkdir -p "$TEMP_DIR18/resources"
 cat > "$TEMP_DIR18/workflow.yaml" << 'EOF'
@@ -596,12 +595,12 @@ cat > "$TEMP_DIR18/resources/test.yaml" << 'EOF'
 actionId: test
 name: test
 apiResponse:
-  success: "true"
+  success: 5
   response: {}
 EOF
 
 test_validation_error "$TEMP_DIR18/workflow.yaml" \
-    "Type error - apiResponse.success as string" \
+    "Type error - apiResponse.success as integer" \
     "apiResponse.success"
 rm -rf "$TEMP_DIR18"
 
@@ -813,3 +812,22 @@ check_invalid_workflow "a name kdeps does not know" "$(expression_workflow "\"se
     "" "reads nam, which is not a name kdeps knows"
 check_invalid_workflow "a before: entry without an action" "$(expression_workflow "expr: \"set('v', 1)\"")" \
     "" "entry 1 of before: has no action that kdeps knows"
+
+# name: and while: are optional: the step runs under its actionId, three times.
+loop_dir=$(mktemp -d)
+cat > "$loop_dir/workflow.yaml" << 'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: demo, version: "1.0.0", targetActionId: out}
+resources:
+  - actionId: out
+    flow: {loop: {maxIterations: 3, every: 10ms}}
+    apiResponse: {success: "{{ 1 == 1 }}", response: "run {{ loop.count() }}"}
+EOF
+out=$("$KDEPS_BIN" run "$loop_dir/workflow.yaml" </dev/null 2>/dev/null)
+if output_grep_fixed '"run 3"' "$out" && ! output_grep_fixed '"run 4"' "$out"; then
+    test_passed "a step without name: and a loop without while: run"
+else
+    test_failed "a step without name: and a loop without while: run" "$out"
+fi
+rm -rf "$loop_dir"

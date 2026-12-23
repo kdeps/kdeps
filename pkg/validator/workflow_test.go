@@ -421,7 +421,7 @@ func TestWorkflowValidator_ValidateResource(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name: "missing name",
+			name: "no name",
 			resource: &domain.Resource{
 
 				ActionID: "test",
@@ -431,7 +431,7 @@ func TestWorkflowValidator_ValidateResource(t *testing.T) {
 					Prompt: "Test prompt",
 				},
 			},
-			wantErr: true,
+			wantErr: false,
 		},
 		{
 			name: "no execution type",
@@ -940,16 +940,24 @@ func TestValidateLoopConfig(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:    "missing while condition",
+			name:   "no while: a fixed number of times",
+			config: &domain.LoopConfig{MaxIterations: 3},
+		},
+		{
+			name:   "no while: one run for each at: entry",
+			config: &domain.LoopConfig{At: []string{"10:00"}},
+		},
+		{
+			name:    "nothing set",
 			config:  &domain.LoopConfig{While: ""},
 			wantErr: true,
-			errMsg:  "loop.while condition is required",
+			errMsg:  "loop does not say when to stop",
 		},
 		{
 			name:    "whitespace-only while condition",
 			config:  &domain.LoopConfig{While: "   "},
 			wantErr: true,
-			errMsg:  "loop.while condition is required",
+			errMsg:  "loop does not say when to stop",
 		},
 		{
 			name:    "negative maxIterations",

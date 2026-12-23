@@ -14,7 +14,7 @@ Every resource type runs in the workflow. `requires:` sets the order.
 ```yaml
 # resources/my-resource.yaml
 actionId: myResource        # required: unique ID -- used by requires: and get()
-name: My Resource           # required: human-readable label
+name: My Resource           # optional: shown in logs and errors; default: the actionId
 description: What it does   # optional
 category: api               # optional grouping label
 
@@ -265,6 +265,7 @@ component:
       approve: Within the refund policy and safe to run
       ask: Unclear, unusual or risky; a person decides
 
+---
 # resources/refund.yaml
 actionId: refund
 name: Refund

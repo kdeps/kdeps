@@ -144,7 +144,7 @@ loop:
 
 ## `every:` - repeated scheduled tasks
 
-To pause the loop for a fixed duration between iterations, add `every:`. This makes the loop a repeated scheduled task (ticker pattern). Supported units: `ms` (milliseconds), `s` (seconds), `m` (minutes), `h` (hours).
+To pause the loop for a fixed duration between iterations, add `every:`. This makes the loop a repeated scheduled task (ticker pattern). Supported units: `ms` (milliseconds), `s` (seconds), `m` (minutes), `h` (hours). You can combine them: `1h30m`.
 
 <div v-pre>
 

@@ -309,11 +309,13 @@ name: Logged Request
 before:
   - set('request_id', info('ID'))
   - set('request_time', info('timestamp'))
-  - set('request_log', {
+  # The third argument of set(): memory (this request only)
+  - |
+    set('request_log', {
       'id': get('request_id'),
       'time': get('request_time'),
       'query': get('q')
-    }, 'memory')                                 # third argument: memory (this request only)
+    }, 'memory')
 
 chat:
   context:

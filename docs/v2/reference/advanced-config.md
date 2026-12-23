@@ -30,8 +30,9 @@ before:
   - set('session', info('sessionId'))
 
   # Build log entry
-  - set('logEntry', json({
-      "timestamp": info('ID'),
+  - |
+    set('logEntry', json({
+      "timestamp": info('timestamp'),
       "method": get('method'),
       "path": get('path'),
       "ip": get('clientIp'),
