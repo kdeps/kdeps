@@ -262,7 +262,7 @@ func setupListener(
 	if err != nil {
 		return nil, nil, err
 	}
-	emit, err := newDispatcher(spec, id, opts)
+	emit, err := newDispatcher(spec, id, opts, readsWhileRunning(full))
 	if err != nil {
 		return nil, nil, err
 	}

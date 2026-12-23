@@ -14,7 +14,7 @@ interface:
       type: object
       required: true
       description: 'The JSON request body, for example {"channel": "C0123", "text": "..."} for a message'
-  # The Slack reply, parsed from JSON. Slack answers a failed call with "ok": false and an "error" text.
+  # The Slack reply, parsed from JSON. A call that Slack refuses is an error with the reason.
   # No SLACK_BOT_TOKEN, SLACK_TOKEN or vault secret slack_token is an error.
   output: "{{ fromJSON(output('call').body) }}"
 resources:

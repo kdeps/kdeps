@@ -27,6 +27,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -57,6 +58,49 @@ func TestHTTPToolSpec_Validate(t *testing.T) {
 	} {
 		assert.Error(t, s.Validate(), name)
 	}
+}
+
+func fakeToolAnswer(t *testing.T, status int, body string) {
+	t.Helper()
+	orig := HTTPToolClient
+	HTTPToolClient = &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})}
+	t.Cleanup(func() { HTTPToolClient = orig })
+}
+
+func TestDeclaredHTTPTool_RefusedCredentialsNameTheirSource(t *testing.T) {
+	t.Setenv("KDEPS_TEST_TOK_A", "")
+	t.Setenv("KDEPS_TEST_TOK_B", "bad")
+	spec := &HTTPToolSpec{Method: "GET", URL: "http://x", Env: map[string][]string{
+		"TOKEN": {"KDEPS_TEST_TOK_A", "KDEPS_TEST_TOK_B"}, "OPT": {"KDEPS_TEST_TOK_A", ""},
+	}}
+	fakeToolAnswer(t, http.StatusUnauthorized, "Unauthorized")
+	_, err := callDeclaredHTTPTool(t.Context(), "t", spec, nil, nil)
+	require.EqualError(t, err,
+		"t: API error 401: Unauthorized (the service refused the credentials: check KDEPS_TEST_TOK_B)")
+	_, err = callDeclaredHTTPTool(t.Context(), "t", &HTTPToolSpec{Method: "GET", URL: "http://x"}, nil, nil)
+	require.EqualError(t, err, "t: API error 401: Unauthorized")
+
+	fakeToolAnswer(t, http.StatusForbidden, "no")
+	_, err = callDeclaredHTTPTool(t.Context(), "t", spec, nil, nil)
+	require.EqualError(t, err, "t: API error 403: no")
+}
+
+func TestDeclaredHTTPTool_ErrorInASuccessStatus(t *testing.T) {
+	spec := &HTTPToolSpec{Method: "GET", URL: "http://x", Error: "{{if not .response.ok}}{{.response.error}}{{end}}"}
+	fakeToolAnswer(t, http.StatusOK, `{"ok":false,"error":"channel_not_found"}`)
+	_, err := callDeclaredHTTPTool(t.Context(), "t", spec, nil, nil)
+	require.EqualError(t, err, "t: channel_not_found")
+
+	fakeToolAnswer(t, http.StatusOK, `{"ok":true}`)
+	out, err := callDeclaredHTTPTool(t.Context(), "t", spec, nil, nil)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"ok":true}`, out)
+
+	spec.Error = "{{index .response.list 3}}"
+	_, err = callDeclaredHTTPTool(t.Context(), "t", spec, nil, nil)
+	require.ErrorContains(t, err, "t: error:")
 }
 
 func TestGetPath(t *testing.T) {

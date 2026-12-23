@@ -413,6 +413,12 @@
                           }
                         }
                       },
+                      "closeHelp": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
                       "on": {
                         "type": "array",
                         "items": {

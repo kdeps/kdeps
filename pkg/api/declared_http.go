@@ -72,6 +72,10 @@ type HTTPToolSpec struct {
 	// returns the response body as is. A body that is not JSON is always
 	// returned as is.
 	Result string `yaml:"result,omitempty"`
+	// Error renders the reason of a failed call that the service answered with
+	// a 2xx status, from the parsed JSON response (Slack: "ok": false). Text
+	// other than blank fails the call; Result is not used then.
+	Error string `yaml:"error,omitempty"`
 	// OAuth2 gets the access token from a token endpoint and sends it as
 	// Authorization: Bearer. kdeps caches it, gets a new one when it expires,
 	// and once more after a 401 answer.
@@ -202,7 +206,7 @@ func (s *HTTPToolSpec) Validate() error {
 			return fmt.Errorf("http: timeout: %w", err)
 		}
 	}
-	srcs := map[string]string{"url": s.URL, "body": s.Body, "result": s.Result}
+	srcs := map[string]string{"url": s.URL, "body": s.Body, "result": s.Result, "error": s.Error}
 	for k, v := range s.Headers {
 		srcs["header "+k] = v
 	}
@@ -371,19 +375,52 @@ func callDeclaredHTTPTool(
 		return "", fmt.Errorf("%s: read response: %w", name, err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return "", fmt.Errorf("%s: API error %d: %s", name, resp.StatusCode, string(respBody))
+		return "", fmt.Errorf("%s: API error %d: %s%s",
+			name, resp.StatusCode, string(respBody), s.refusedHint(resp.StatusCode))
 	}
 	raw := strings.TrimSpace(string(respBody))
 	var parsed any
-	if s.Result == "" || json.Unmarshal(respBody, &parsed) != nil {
+	if (s.Result == "" && s.Error == "") || json.Unmarshal(respBody, &parsed) != nil {
 		return raw, nil
 	}
 	r.data["response"] = parsed
+	reason, err := r.render("error", s.Error)
+	if err != nil {
+		return "", err
+	}
+	if reason = strings.TrimSpace(reason); reason != "" {
+		return "", fmt.Errorf("%s: %s", name, reason)
+	}
+	if s.Result == "" {
+		return raw, nil
+	}
 	out, err := r.render("result", s.Result)
 	if err != nil {
 		return "", err
 	}
 	return strings.TrimSpace(out), nil
+}
+
+// refusedHint names where the credentials of a call with a 401 answer came
+// from, or "" for another status and for a tool without credentials.
+func (s *HTTPToolSpec) refusedHint(status int) string {
+	if status != http.StatusUnauthorized {
+		return ""
+	}
+	var from []string
+	for _, vars := range s.Env {
+		for _, v := range vars {
+			if v != "" && envOrSecret(v) != "" {
+				from = append(from, strings.Replace(v, "secret:", "the vault secret ", 1))
+				break
+			}
+		}
+	}
+	if len(from) == 0 {
+		return ""
+	}
+	slices.Sort(from)
+	return " (the service refused the credentials: check " + strings.Join(from, ", ") + ")"
 }
 
 // send builds and sends the request. With oauth2, it sets the Bearer token,

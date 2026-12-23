@@ -111,7 +111,7 @@ func TestDispatcher_RunQueueStopsOnCtxWithoutRun(t *testing.T) {
 		got = append(got, ev)
 		return nil, nil
 	}}
-	emit, err := newDispatcher(domain.ListenSpec{Key: "{{.event.k}}"}, "d", opts)
+	emit, err := newDispatcher(domain.ListenSpec{Key: "{{.event.k}}"}, "d", opts, false)
 	require.NoError(t, err)
 	ctx, cancel := context.WithCancel(t.Context())
 	require.NoError(t, emit(ctx, Event{"k": "a"}))
@@ -133,7 +133,7 @@ func TestDispatcher_EnqueueAfterCancelKeepsEvent(t *testing.T) {
 	}}
 	opts.runCtx = context.WithoutCancel(t.Context()) // as Run sets them
 	opts.sourcesDone = make(chan struct{})
-	emit, err := newDispatcher(domain.ListenSpec{Key: "{{.event.k}}"}, "d", opts)
+	emit, err := newDispatcher(domain.ListenSpec{Key: "{{.event.k}}"}, "d", opts, false)
 	require.NoError(t, err)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

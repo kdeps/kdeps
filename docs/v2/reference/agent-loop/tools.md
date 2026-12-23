@@ -201,7 +201,7 @@ http:
   paths: [file]
 ```
 
-Template helpers: `json` (encode), `fromJSON` (decode a string argument), `urlquery`, `urlpath`, `trimSuffix`, `int`, `add`, `min`, and `get` (nested lookup by key or index; a missing level gives nothing). A non-2xx status returns `<tool>: API error <status>: <body>` to the model. `kdeps upgrade` rejects an `http:` block whose templates do not parse, so a broken download never replaces a working tool.
+Template helpers: `json` (encode), `fromJSON` (decode a string argument), `urlquery`, `urlpath`, `trimSuffix`, `int`, `add`, `min`, and `get` (nested lookup by key or index; a missing level gives nothing). A non-2xx status returns `<tool>: API error <status>: <body>` to the model. For a service that answers a failed call with status 200, set `error:`, a template over `.response`: when it renders text, the call fails with that text (`error: '{{if not .response.ok}}{{.response.error}}{{end}}'`). `kdeps upgrade` rejects an `http:` block whose templates do not parse, so a broken download never replaces a working tool.
 
 ## Declared SQL tools
 

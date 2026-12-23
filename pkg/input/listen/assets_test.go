@@ -21,6 +21,7 @@ package listen
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"os"
@@ -203,6 +204,18 @@ func TestSlackEventsListener(t *testing.T) {
 		_ = c.WriteMessage(websocket.TextMessage, []byte(
 			`{"envelope_id":"e2","type":"events_api","payload":{"event":{"type":"message","text":"echo","bot_id":"B1"}}}`,
 		))
+		for i, ev := range []string{
+			`{"type":"message","subtype":"message_changed","channel":"C1","message":{"text":"x","bot_id":"B1"}}`,
+			`{"type":"message","subtype":"message_deleted","channel":"C1"}`,
+			`{"type":"message","subtype":"channel_join","text":"joined","channel":"C1"}`,
+			`{"type":"reaction_added","reaction":"eyes"}`,
+			`{"type":"message","subtype":"file_share","text":"a file","channel":"C1","ts":"2"}`,
+			`{"type":"app_mention","text":"<@U1> help","channel":"C1","ts":"3"}`,
+			`{"type":"message","text":"<@U1> help","channel":"C1","ts":"3"}`,
+		} {
+			_ = c.WriteMessage(websocket.TextMessage, []byte(fmt.Sprintf(
+				`{"envelope_id":"x%d","type":"events_api","payload":{"event":%s}}`, i, ev)))
+		}
 		for !w.has(`"e2"`) {
 			time.Sleep(5 * time.Millisecond)
 		}
@@ -223,8 +236,12 @@ func TestSlackEventsListener(t *testing.T) {
 	}))
 	assert.True(t, srv.has(`{"envelope_id":"e1"}`))
 	assert.True(t, srv.has(`{"envelope_id":"e2"}`), "a bot message is acknowledged too")
-	assert.Equal(t, []Event{{"type": "message", "text": "deploy", "channel": "C1"}}, rec.snapshot(),
-		"a bot message starts no run")
+	assert.True(t, srv.has(`{"envelope_id":"x1"}`), "an event that starts no run is acknowledged too")
+	assert.Equal(t, []Event{
+		{"type": "message", "text": "deploy", "channel": "C1"},
+		{"type": "message", "subtype": "file_share", "text": "a file", "channel": "C1", "ts": "2"},
+		{"type": "app_mention", "text": "<@U1> help", "channel": "C1", "ts": "3"},
+	}, rec.snapshot(), "bot messages, edits, deletes and joins start no run; a mention runs once")
 }
 
 func TestBrowserCDPListener(t *testing.T) {
@@ -284,6 +301,8 @@ func TestDiscordGatewayListener(t *testing.T) {
 			`{"op":0,"s":4,"t":"MESSAGE_CREATE","d":{"content":"hi","channel_id":"c1","author":{"username":"ann"}}}`))
 		_ = c.WriteMessage(websocket.TextMessage, []byte(
 			`{"op":0,"s":5,"t":"MESSAGE_CREATE","d":{"content":"bot echo","author":{"bot":true}}}`))
+		_ = c.WriteMessage(websocket.TextMessage, []byte(
+			`{"op":0,"s":5,"t":"MESSAGE_CREATE","d":{"type":7,"content":"","author":{"username":"bob"}}}`))
 		for !w.has(`{"op":1,"d":5}`) {
 			time.Sleep(5 * time.Millisecond)
 		}
@@ -300,7 +319,7 @@ func TestDiscordGatewayListener(t *testing.T) {
 	}))
 	assert.True(t, srv.has(`"token":"dtok","intents":37377`))
 	assert.True(t, srv.has(`{"op":1,"d":5}`), "the heartbeat carries the last sequence")
-	require.Len(t, rec.snapshot(), 1, "a bot message starts no run")
+	require.Len(t, rec.snapshot(), 1, "a bot message and a join start no run")
 	assert.Equal(t, "hi", rec.snapshot()[0]["content"])
 }
 

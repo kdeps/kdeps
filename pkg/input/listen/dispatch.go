@@ -46,7 +46,14 @@ type dispatcher struct {
 
 type keyFunc func(Event) (string, error)
 
-func newDispatcher(spec domain.ListenSpec, id string, opts Options) (emitFunc, error) {
+// readsWhileRunning lists the transports that must read on while a run is in
+// progress. A websocket service wants each message acknowledged, and its
+// pings answered, within seconds.
+func readsWhileRunning(full domain.ListenSpec) bool { return full.Websocket != nil }
+
+// newDispatcher runs the events of a listener. With queue, the events of a
+// listener without a key wait in one queue, and the source reads on.
+func newDispatcher(spec domain.ListenSpec, id string, opts Options, queue bool) (emitFunc, error) {
 	d := &dispatcher{id: id, opts: opts, queues: map[string]chan queued{}}
 	if spec.TTL != "" {
 		ttl, err := time.ParseDuration(spec.TTL)
@@ -61,6 +68,9 @@ func newDispatcher(spec domain.ListenSpec, id string, opts Options) (emitFunc, e
 			return nil, err
 		}
 		d.key = func(ev Event) (string, error) { return render(t, map[string]any{"event": ev}) }
+	}
+	if d.key == nil && queue {
+		d.key = func(Event) (string, error) { return "", nil }
 	}
 	emit := func(ctx context.Context, ev Event) error { return d.enqueue(ctx, ev) }
 	if d.key == nil {

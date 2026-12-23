@@ -224,6 +224,9 @@ type ListenWebsocketSpec struct {
 	Heartbeat *ListenHeartbeat `yaml:"heartbeat,omitempty" json:"heartbeat,omitempty"`
 	// On lists rules. kdeps checks every rule for each message.
 	On []ListenWebsocketRule `yaml:"on,omitempty" json:"on,omitempty"`
+	// CloseHelp says what to do about a close code of the service. kdeps
+	// adds the text to the log line of the closed connection.
+	CloseHelp map[int]string `yaml:"closeHelp,omitempty" json:"closeHelp,omitempty"`
 }
 
 // ListenToolCall names a kdeps API tool and its arguments.

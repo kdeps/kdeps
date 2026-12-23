@@ -415,14 +415,14 @@ component:
 | Listener | Transport | Token | The event | Reply with |
 |---|---|---|---|---|
 | `telegram_updates` | poll `getUpdates` every 2s | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_TOKEN`, vault `telegram_bot_token` | the update: `input('message').text`, `input('message').chat.id` | `telegram_post` (`sendMessage`) |
-| `slack_events` | Socket Mode websocket, no public URL | `SLACK_APP_TOKEN` (`xapp-`), vault `slack_app_token` | the message event: `input('text')`, `input('channel')`, `input('user')` | `slack_post` (`chat.postMessage`) |
+| `slack_events` | Socket Mode websocket, no public URL | `SLACK_APP_TOKEN` (`xapp-`), vault `slack_app_token` | the message or mention: `input('text')`, `input('channel')`, `input('user')` | `slack_post` (`chat.postMessage`) |
 | `discord_gateway` | Gateway websocket, heartbeat and identify | `DISCORD_BOT_TOKEN`, vault `discord_bot_token` | the message: `input('content')`, `input('channel_id')`, `input('author').username` | `discord_post` (`channels/ID/messages`) |
 | `whatsapp_webhook` | webhook `POST /whatsapp` on `:16396`, Meta handshake and signature | `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, vault `whatsapp_verify_token`, `whatsapp_app_secret` | the notification: `input('entry')[0].changes[0].value.messages[0]` | `whatsapp_post` (`v23.0/PHONE_NUMBER_ID/messages`) |
 | `browser_cdp` | DevTools websocket of a running Chrome (`--remote-debugging-port=9222`) | none; `KDEPS_BROWSER_CDP_URL` sets another address | a tab that opened or changed its URL or title: `input('url')`, `input('title')`, `input('targetId')` | the `browser` component |
 
 `slack_events`, `discord_gateway`, `telegram_updates` and `whatsapp_webhook` set `idempotency.key` to the message or update id, so a message that the service sends again runs once. Set `idempotency.ttl` in the workflow to change how long kdeps keeps the ids.
 
-Messages from bots start no run, so a reply does not start a loop. `slack_events` acknowledges every envelope. `discord_gateway` needs the Message Content intent turned on for the bot. `whatsapp_webhook` runs only for notifications with messages; status callbacks get `200`. Meta calls only HTTPS URLs, so put a TLS proxy or tunnel in front of port 16396. `browser_cdp` sees pages only, not workers or extensions; one navigation can start a run for the URL and another for the title. To watch the text of a page, use a `poll:` listener on the `browser` tool: see [Watch a page](/reference/resources/browser#watch-a-page). Each asset is a plain listener block: copy it into `listen:` to change it.
+Messages from bots start no run, so a reply does not start a loop. `slack_events` acknowledges every envelope, also while a run is in progress. Edits, deletes and joins start no run on Slack and Discord. `discord_gateway` needs the Message Content intent turned on for the bot. `whatsapp_webhook` runs only for notifications with messages; status callbacks get `200`. Meta calls only HTTPS URLs, so put a TLS proxy or tunnel in front of port 16396. `browser_cdp` sees pages only, not workers or extensions; one navigation can start a run for the URL and another for the title. To watch the text of a page, use a `poll:` listener on the `browser` tool: see [Watch a page](/reference/resources/browser#watch-a-page). Each asset is a plain listener block: copy it into `listen:` to change it.
 
 ### Websocket
 
@@ -474,6 +474,9 @@ A `websocket` listener keeps one connection open and connects again after a fail
 | `heartbeat` | `send` on a timer; `every` sets the first interval, and a rule's `every` sets or changes it. |
 | `on[].when` | The rule matches when this renders text other than `false`. Templates see `.msg` (JSON), `.raw` (text), `.state`, `.env` and `.open`. |
 | `on[].set`, `every`, `send`, `emit`, `reconnect` | Run in this order: store values in `.state`, set the heartbeat, send a message, start one run, connect again. |
+| `closeHelp` | Text for a close code of the service (`4014: Turn on the Message Content intent`). kdeps adds it to the log line of the closed connection. |
+
+The connection reads on while a run is in progress. Without a `key:`, the events wait in one queue and run in order.
 
 Listener templates use the same helpers as tool `http:` blocks (`json`, `get`, `add`, `int`, `urlquery`, `kv`, ...), not the `input()` expressions of a resource.
 
@@ -560,6 +563,8 @@ $ curl -s localhost:16396/_kdeps/batches/9c1e...
 ```
 
 Each run has its own [run status](#run-status). The items run in order, unless `key:` puts them in different queues. A body with no value at `items` gets `400`. An empty list gets `202` and starts no run. A list larger than `listen.batch_max` (1000 in the executor defaults) gets `413`. `items` cannot go with `wait: true`.
+
+When a poll fails, kdeps logs the error once and tries again. The wait doubles from `every` to at most 1m, until a poll works.
 
 kdeps saves the read position of a `file` listener and the cursor of a `poll` listener under `~/.kdeps/projects/`, never in the project. A restart goes on after the last event that ran. Each finished run prints `[listen ID] RESULT`; a failed run prints the error, and the listener goes on.
 

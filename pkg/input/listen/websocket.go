@@ -72,6 +72,7 @@ type websocketSource struct {
 	beatSend  *template.Template
 	beatEvery string
 	rules     []wsRule
+	closeHelp map[int]string
 	logger    *slog.Logger
 
 	mu    sync.Mutex // guards state and the session data
@@ -84,7 +85,7 @@ func newWebsocketSource(spec *domain.ListenWebsocketSpec, id string, logger *slo
 		logger = slog.Default()
 	}
 	s := &websocketSource{
-		id: id, envSpec: spec.Env, open: spec.Open, logger: logger,
+		id: id, envSpec: spec.Env, open: spec.Open, closeHelp: spec.CloseHelp, logger: logger,
 		headers: map[string]*template.Template{}, state: map[string]any{},
 	}
 	var err error
@@ -216,12 +217,21 @@ func (s *websocketSource) session(ctx context.Context, emit emitFunc) error {
 	for {
 		_, msg, rErr := conn.ReadMessage()
 		if rErr != nil {
-			return rErr
+			return s.explainClose(rErr)
 		}
 		if err = s.handle(ctx, c, beat, emit, data, msg); err != nil {
 			return err
 		}
 	}
+}
+
+// explainClose adds the closeHelp of the close code to err.
+func (s *websocketSource) explainClose(err error) error {
+	var closed *websocket.CloseError
+	if errors.As(err, &closed) && s.closeHelp[closed.Code] != "" {
+		return fmt.Errorf("%w (%s)", err, s.closeHelp[closed.Code])
+	}
+	return err
 }
 
 // dial calls open:, renders the URL and headers, and connects.

@@ -31,6 +31,12 @@ With no token, the call fails and names every source it tried:
 github_get: required environment variables are not set: set GITHUB_TOKEN or GH_TOKEN or the vault secret github_token
 ```
 
+A service that answers `401` did not accept the token. The error names the variable or the vault secret that the token came from:
+
+```text
+telegram_post: API error 401: {"ok":false,"description":"Unauthorized"} (the service refused the credentials: check TELEGRAM_BOT_TOKEN)
+```
+
 In the agent loop, a connector tool with no token is not offered to the model.
 
 ## Connectors
@@ -129,7 +135,7 @@ component:
 
 </div>
 
-The output is the parsed JSON that Slack returns. Slack answers a failed call with status 200, `"ok": false` and an `error` text (`invalid_auth`, `channel_not_found`), so the step does not fail. Test `output('notify').ok` in the next step.
+The output is the parsed JSON that Slack returns. Slack answers a refused call with status 200 and `"ok": false`. The step then fails with the reason (`invalid_auth`, `channel_not_found`, `missing_scope`) and, where kdeps knows it, what to do. To go on without the message, set [`onError`](/reference/workflow/error-handling) on the step.
 
 ## Notion
 
