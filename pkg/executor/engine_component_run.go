@@ -20,6 +20,7 @@ package executor
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -52,7 +53,7 @@ func (e *Engine) runComponentResources(
 		// flow.onError works here as it does on a workflow resource.
 		result, execErr := e.executeResourceWithErrorHandling(compRes, ctx)
 		if execErr != nil {
-			return nil, componentResourceError(componentName, compRes.ActionID, execErr)
+			return nil, componentResourceError(componentName, compRes, execErr)
 		}
 		if result != nil {
 			lastResult = result
@@ -80,16 +81,29 @@ func (e *Engine) evaluateComponentOutput(output any, ctx *ExecutionContext) (int
 	return e.evaluateResponseValue(output, e.buildEvaluationEnvironment(ctx))
 }
 
-// internalCallActionID is the actionId of the one resource of the built-in
-// components (python, http_request and the rest) that calls the kdeps API.
-const internalCallActionID = "call"
+// toolCallURL starts the URL of a resource that calls the kdeps API of this
+// process (api.InProcessHost, a package that imports this one).
+const toolCallURL = "http://kdeps.api/"
 
-// componentResourceError says which component failed. The internal "call"
-// resource of a built-in component is left out: the step's author wrote
-// component: python, not a resource named call.
-func componentResourceError(componentName, actionID string, err error) error {
-	if actionID == internalCallActionID {
-		return fmt.Errorf("%s component: %w", componentName, err)
+// componentResourceError says which component failed. A resource that calls the
+// kdeps API is left out: the step's author wrote component: python, not a
+// resource with a name of its own.
+func componentResourceError(componentName string, res *domain.Resource, err error) error {
+	if res.HTTPClient == nil || !strings.HasPrefix(res.HTTPClient.URL, toolCallURL) {
+		return fmt.Errorf("component %q resource %q failed: %w", componentName, res.ActionID, err)
 	}
-	return fmt.Errorf("component %q resource %q failed: %w", componentName, actionID, err)
+	if text, repeated := strings.CutPrefix(err.Error(), componentName+": "); repeated {
+		return &componentError{text: componentName + " component: " + text, err: err}
+	}
+	return fmt.Errorf("%s component: %w", componentName, err)
 }
+
+// componentError is an error whose text names the component once.
+type componentError struct {
+	text string
+	err  error
+}
+
+func (e *componentError) Error() string { return e.text }
+
+func (e *componentError) Unwrap() error { return e.err }

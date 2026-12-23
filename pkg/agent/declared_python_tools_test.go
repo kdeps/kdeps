@@ -201,10 +201,81 @@ func TestWebScraper_Declared(t *testing.T) {
 	out, err := tool.Execute(map[string]any{"url": srv.URL})
 	require.NoError(t, err)
 	assert.Equal(t, "Page URL: "+srv.URL+"\nPage Title: Docs\nPage Description: About it\nHeaders:\nIntro\n"+
-		"Content:\nFirst para.\nSecond link.\nLink: /next", out)
+		"Content:\nFirst para.\nSecond link.\nLink: "+srv.URL+"/next", out)
 
 	_, err = tool.Execute(map[string]any{"url": "file:///etc/passwd"})
 	require.ErrorContains(t, err, "not an http(s) URL")
+}
+
+// Lists, tables, code and text without a paragraph are content too.
+func TestWebScraper_KeepsAllText(t *testing.T) {
+	kind, body := "text/html", `<html><head><title>T</title></head><body><nav>Menu <a href="/m">m</a></nav>
+<h2>Plans</h2><div>Loose text</div><ul><li>One <b>bold</b><li><p>Two</p><ul><li>Nested</li></ul></li></ul>
+<table><tr><th>Name</th><th>Price</th></tr><tr><td><p>Pro</p></td><td>5</td></tr></table>
+<pre>a = 1
+  b = 2
+</pre><blockquote>Quote</blockquote><button>Buy</button><a href="#top">top</a></body></html>`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", kind)
+		_, _ = io.WriteString(w, body)
+	}))
+	t.Cleanup(srv.Close)
+	tool := pythonTool(t, "web_scraper", nil)
+	out, err := tool.Execute(map[string]any{"url": srv.URL})
+	require.NoError(t, err)
+	assert.Equal(t, "Page URL: "+srv.URL+"\nPage Title: T\nHeaders:\nPlans\nContent:\nLoose text\n- One bold\n- Two\n"+
+		"- Nested\nName | Price\nPro | 5\na = 1\n  b = 2\nQuote\ntop\nLink: "+srv.URL+"/m", out)
+
+	kind, body = "application/json", `{"a": "<b>"}`
+	out, err = tool.Execute(map[string]any{"url": srv.URL + "/data"})
+	require.NoError(t, err)
+	assert.Equal(t, "Page URL: "+srv.URL+"/data\nContent:\n"+body, out)
+
+	kind = "application/pdf"
+	_, err = tool.Execute(map[string]any{"url": srv.URL + "/file"})
+	require.EqualError(t, err, "web_scraper: "+srv.URL+"/file is application/pdf, not a web page")
+}
+
+// status gives file names as they are on disk, and a file with a staged and an
+// unstaged change is in both lists.
+func TestGitOps_StatusNames(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	dir := t.TempDir()
+	git := func(args ...string) {
+		cmd := exec.Command("git", append([]string{"-c", "user.name=T", "-c", "user.email=t@example.com"}, args...)...)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, string(out))
+	}
+	write := func(name, text string) {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600))
+	}
+	tool := pythonTool(t, "git_ops", nil)
+	status := func() map[string]any {
+		out, err := tool.Execute(map[string]any{"operation": "status", "workingDir": dir})
+		require.NoError(t, err)
+		var res map[string]any
+		require.NoError(t, json.Unmarshal([]byte(out), &res), out)
+		return res
+	}
+	git("init", "-b", "trunk")
+	assert.Equal(t, "trunk", status()["branch"])
+	write("old name.txt", "one\ntwo\nthree\n")
+	write("both.txt", "x")
+	git("add", ".")
+	git("commit", "-m", "first")
+	git("mv", "old name.txt", "new name.txt")
+	write("both.txt", "y")
+	git("add", "both.txt")
+	write("both.txt", "z")
+	write("né w.txt", "x")
+
+	res := status()
+	assert.ElementsMatch(t, []any{"both.txt", "new name.txt"}, res["staged"])
+	assert.Equal(t, []any{"both.txt"}, res["unstaged"])
+	assert.Equal(t, []any{"né w.txt"}, res["untracked"])
 }
 
 func TestWikipedia_Declared(t *testing.T) {

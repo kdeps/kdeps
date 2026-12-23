@@ -20,20 +20,32 @@ package executor
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-// A built-in component's internal "call" resource is not named in the
-// error: the step's author wrote component: python, not a resource "call".
+// The resource of a built-in component that calls the kdeps API is not named
+// in the error: the step's author wrote component: python. The component is
+// named once.
 func TestComponentResourceError(t *testing.T) {
 	boom := errors.New("boom")
-	err := componentResourceError("python", "call", boom)
+	call := &domain.Resource{ActionID: "fileOperation"}
+	call.HTTPClient = &domain.HTTPClientConfig{URL: "http://kdeps.api/apis/tools.kdeps.io/v1/tools/file_ops/call"}
+	err := componentResourceError("python", call, boom)
 	assert.Equal(t, "python component: boom", err.Error())
-	assert.ErrorIs(t, err, boom)
+	require.ErrorIs(t, err, boom)
+
+	err = componentResourceError("file", call, fmt.Errorf("file: %w", boom))
+	assert.Equal(t, "file component: boom", err.Error())
+	require.ErrorIs(t, err, boom)
+
 	assert.Equal(t, `component "guarded" resource "step" failed: boom`,
-		componentResourceError("guarded", "step", boom).Error())
+		componentResourceError("guarded", &domain.Resource{ActionID: "step"}, boom).Error())
 }
 
 // The LLM configuration line names the override URL when every chat call
