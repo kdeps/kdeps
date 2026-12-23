@@ -7,12 +7,16 @@ This directory contains the CI/CD workflows for the KDeps project.
 ### build-test.yml
 **Trigger**: Push to main, Pull Requests
 
-Runs on every push to main and on pull requests. This workflow:
-- Runs linting with golangci-lint
-- Runs unit tests with coverage reporting
-- Runs integration tests
-- Runs E2E tests
-- Requires Ollama and Python (via uv) for full test suite
+Runs lint, the security scans, and the unit, integration and E2E suites on Linux and Windows. What runs depends on the event:
+
+- **Pull request**: everything, plus benchmarks. A docs-only change runs nothing. The first failure cancels the rest.
+- **Push to main**: nothing again when the same source tree already passed on its PR (`scripts/ci-already-tested.sh`). A PR that merged behind main has a new tree, so the suites run. A push that only updates the model catalogs skips the Windows suites.
+- **Push to a branch without a PR**: nothing.
+
+### codeql.yml
+**Trigger**: Pull Requests, daily at 5:30 AM UTC, manual
+
+Scans each PR, and main once a day.
 
 ### release.yml
 **Trigger**: Version tags (v*)

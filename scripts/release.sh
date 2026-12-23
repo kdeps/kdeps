@@ -5,7 +5,7 @@
 #   scripts/release.sh v3.21.0 <commit>   # tag that commit
 #
 # GitHub starts no workflow for a tag on a commit whose message carries a
-# skip-CI marker, and the coverage-badge commits on main do. The script
+# skip-CI marker. The script
 # steps back past such commits, shows what it will tag, and pushes the tag
 # after you confirm (KDEPS_RELEASE_YES=1 skips the question).
 set -eu
