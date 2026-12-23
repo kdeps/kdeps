@@ -20,6 +20,7 @@ package llm
 
 import (
 	"context"
+	"errors"
 	"regexp"
 	"sync/atomic"
 	"time"
@@ -157,20 +158,25 @@ func withAutoTools(cfg *domain.ChatConfig) {
 
 // autoRoster is guardrails.judges: auto: one call on the chat's model picks
 // the judges for this request (the judge-roster-system harness). No roster
-// prompt, a failed call or an unparseable reply means no judges.
-func autoRoster(call chatCall, prompt string) []domain.Judge {
+// prompt, a failed call or an unparseable reply means no judges; the error says
+// why.
+func autoRoster(call chatCall, prompt string) ([]domain.Judge, error) {
 	system := judge.RosterPrompt()
 	if system == "" {
-		return nil
+		return nil, errors.New("the harness judge-roster-system is not installed or is off")
 	}
 	resp, err := call([]map[string]any{
 		{jsonFieldRole: roleSystem, jsonFieldContent: system},
 		{jsonFieldRole: roleUser, jsonFieldContent: "Request:\n" + prompt},
 	}, ChatRequestConfig{})
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	msg, _ := resp[jsonFieldMessage].(map[string]any)
 	text, _ := msg[jsonFieldContent].(string)
-	return judge.ParseRoster(text)
+	roster := judge.ParseRoster(text)
+	if len(roster) == 0 {
+		return nil, errors.New("the model named no judge")
+	}
+	return roster, nil
 }

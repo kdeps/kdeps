@@ -110,7 +110,7 @@ func TestPanel_RunsJudgesInParallel(t *testing.T) {
 func TestIterate(t *testing.T) {
 	roster := []domain.Judge{{Name: "a"}, {Name: "b"}}
 	var lines []string
-	report := func(msg string) { lines = append(lines, msg) }
+	report := func(msg string, _ bool) { lines = append(lines, msg) }
 	rejectDraft := func(out string) []Verdict {
 		return []Verdict{{Name: "a", Approved: out != "draft", Feedback: "too rough"}, {Name: "b", Approved: true}}
 	}
@@ -121,7 +121,7 @@ func TestIterate(t *testing.T) {
 		directives = append(directives, d)
 		return "final", nil
 	}, report)
-	assert.Equal(t, "final", got)
+	assert.Equal(t, Outcome{Output: "final", Approved: true, Reviews: 2}, got)
 	assert.Equal(t, []string{Directive([]string{"a: too rough"})}, directives)
 	assert.Equal(t, []string{
 		"reviewing output - a, b",
@@ -132,7 +132,8 @@ func TestIterate(t *testing.T) {
 
 	// An empty revision keeps the last output; the budget ends the loop.
 	got = Iterate(roster, 2, "draft", rejectDraft, func(string) (string, error) { return " ", nil }, report)
-	assert.Equal(t, "draft", got)
+	assert.Equal(t, Outcome{Output: "draft", Reviews: 2, Feedback: []string{"a: too rough"}}, got)
+	assert.Contains(t, lines[len(lines)-1], "not approved after 2 review(s)")
 
 	// A revise error stops and keeps the last output.
 	calls := 0
@@ -140,11 +141,21 @@ func TestIterate(t *testing.T) {
 		calls++
 		return "", errors.New("boom")
 	}, report)
-	assert.Equal(t, "draft", got)
+	assert.Equal(t, "draft", got.Output)
+	assert.False(t, got.Approved)
+	assert.Contains(t, lines[len(lines)-1], "the revision failed")
 	assert.Equal(t, 1, calls)
 
+	// A judge without a verdict approves, and is not in "approved by".
+	lines = nil
+	got = Iterate(roster, 2, "draft", func(string) []Verdict {
+		return []Verdict{{Name: "a", Approved: true}, {Name: "b", Approved: true, NoVerdict: "timeout"}}
+	}, nil, report)
+	assert.Equal(t, Outcome{Output: "draft", Approved: true, Reviews: 1, NoVerdict: []string{"b: timeout"}}, got)
+	assert.Equal(t, []string{"reviewing output - a, b", "no verdict from b: timeout", "approved by a"}, lines)
+
 	// No iterations: the output passes through unreviewed.
-	assert.Equal(t, "draft", Iterate(roster, 0, "draft", nil, nil, nil))
+	assert.Equal(t, Outcome{Output: "draft", Approved: true}, Iterate(roster, 0, "draft", nil, nil, nil))
 }
 
 func TestPresetJudges(t *testing.T) {

@@ -149,6 +149,9 @@ func loopResourceTools(req executorLLM.LoopRequest) (*kdepstools.Registry, error
 	reg := kdepstools.NewRegistry()
 	for _, name := range req.Tools {
 		t := all.Get(name)
+		if t == nil {
+			continue // a tool that the loop adds itself
+		}
 		// A tool the workflow names is offered up front, not behind load_tools.
 		t.OnDemand = false
 		reg.Register(t)
@@ -199,10 +202,15 @@ func installLoopTools(ctx context.Context, all *kdepstools.Registry, names []str
 		strings.Join(unknown, ", "), hint, strings.Join(have, ", "))
 }
 
+// loopOwnTool reports whether every loop with tools adds the tool itself.
+func loopOwnTool(name string) bool {
+	return name == "subagent" || name == toolNameAskQuestion || name == toolNameLoadTools
+}
+
 func unknownTools(reg *kdepstools.Registry, names []string) []string {
 	var unknown []string
 	for _, name := range names {
-		if reg.Get(name) == nil {
+		if reg.Get(name) == nil && !loopOwnTool(name) {
 			unknown = append(unknown, name)
 		}
 	}
@@ -225,6 +233,9 @@ func CheckChatTools(ctx context.Context, workflow *domain.Workflow) error {
 		if err := checkListedTools(ctx, chat.Tools); err != nil {
 			return fmt.Errorf("resource %s: %w", id, err)
 		}
+		if err := checkJudgeTools(ctx, chat); err != nil {
+			return fmt.Errorf("resource %s: %w", id, err)
+		}
 		if chat.Loop == nil || len(chat.Loop.Tools) == 0 || chat.Loop.NoTools() {
 			continue
 		}
@@ -234,6 +245,23 @@ func CheckChatTools(ctx context.Context, workflow *domain.Workflow) error {
 		var err error
 		if all, err = installLoopTools(ctx, all, chat.Loop.Tools); err != nil {
 			return fmt.Errorf("resource %s: chat.loop.tools: %w", id, err)
+		}
+	}
+	return nil
+}
+
+// checkJudgeTools makes sure that the loop tools that the judges of chat use
+// are there. A judge is a plain chat, so it calls them as kdeps API tools.
+func checkJudgeTools(ctx context.Context, chat *domain.ChatConfig) error {
+	for _, j := range chat.Judges {
+		var tools []domain.Tool
+		for _, name := range j.Tools {
+			if chat.Loop.Offers(name) {
+				tools = append(tools, domain.Tool{Name: name})
+			}
+		}
+		if err := checkListedTools(ctx, tools); err != nil {
+			return fmt.Errorf("chat.guardrails.judges: %s: allowedTools: %w", j.Name, err)
 		}
 	}
 	return nil

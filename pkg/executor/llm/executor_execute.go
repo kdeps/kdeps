@@ -57,7 +57,10 @@ func (e *Executor) Execute(
 	}
 	result, run, err := execute(ctx, config)
 	if err == nil && len(roster) == 0 && config.JudgesAuto && run.call != nil {
-		roster = autoRoster(run.call, run.prompt)
+		var noRoster error
+		if roster, noRoster = autoRoster(run.call, run.prompt); noRoster != nil && e.logger != nil {
+			e.logger.Warn("judge: judges: auto did not review the answer: " + noRoster.Error())
+		}
 	}
 	if err != nil || len(roster) == 0 {
 		return result, err

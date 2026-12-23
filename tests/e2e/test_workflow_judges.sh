@@ -51,6 +51,44 @@ deploy:
     routes:
       - path: /notes
         methods: [GET]
+      - path: /strict
+        methods: [GET]
+YAML
+
+cat > "$TEST_DIR/resources/stuck.yaml" <<'YAML'
+actionId: stuck
+name: Never approved
+validations:
+  routes: [/strict]
+chat:
+  model:
+    name: fake
+  context:
+    prompt: "JUDGED: write the strict notes"
+  guardrails:
+    judges:
+      - name: impossible
+        graders:
+          - kind: contains
+            pattern: NEVER-IN-THE-ANSWER
+YAML
+
+cat > "$TEST_DIR/resources/strict.yaml" <<'YAML'
+actionId: strict
+name: Only an approved answer
+flow:
+  requires: [stuck]
+validations:
+  routes: [/strict]
+  check:
+    - get('stuck').judges.approved
+  error:
+    code: 422
+    message: The notes did not pass the review.
+apiResponse:
+  success: true
+  response:
+    notes: "{{ get('stuck').message.content }}"
 YAML
 
 cat > "$TEST_DIR/resources/notes.yaml" <<'YAML'
@@ -101,7 +139,7 @@ cat > "$TEST_DIR/resources/response.yaml" <<'YAML'
 actionId: response
 name: Response
 flow:
-  requires: [notes, graded, preset]
+  requires: [notes, graded, preset, strict]
 apiResponse:
   success: true
   response:
@@ -196,4 +234,12 @@ if echo "$PRESET" | grep -q "REVISED notes" && grep -q "scope, clarity, failure-
     test_passed "Workflow judges - judgePreset runs the preset's judges"
 else
     test_failed "Workflow judges - judgePreset runs the preset's judges" "resp=$RESP"
+fi
+
+STRICT=$(curl -s --max-time 20 -w ' HTTP %{http_code}' "http://127.0.0.1:${API_PORT}/strict" 2>&1)
+if output_grep_fixed "HTTP 422" "$STRICT" && output_grep_fixed "did not pass the review" "$STRICT" \
+    && grep -q "not approved after 2 review" "$LOG_FILE"; then
+    test_passed "Workflow judges - a check can stop an answer that no judge approved"
+else
+    test_failed "Workflow judges - a check can stop an answer that no judge approved" "resp=$STRICT"
 fi
