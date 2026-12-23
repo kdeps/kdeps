@@ -163,7 +163,7 @@ An API POST body and an MCP tool's arguments use the same fields:
 {"skill": "ghost-review", "args": ["chapter"]}
 ```
 
-kdeps sets `message` to the rendered text and leaves `prompt` and `skill` in place. A `message` that is already text stays as written, so a `skill` or `prompt` field next to it remains data for the workflow. A name that does not match a loaded prompt or skill also stays as data. A message object that names a missing prompt or skill is an error:
+kdeps sets `message` to the rendered text and leaves `prompt` and `skill` in place. A `message` that is already text stays as written, so a `skill` or `prompt` field next to it remains data for the workflow. A name that does not match a loaded prompt or skill also stays as data. A message object with neither field, such as the one in a Telegram update, stays as data. A message object that names a missing prompt or skill is an error:
 
 ```json
 {"message": {"prompt": "review", "args": ["chapter"]}}
