@@ -1,0 +1,149 @@
+// Copyright 2026 Kdeps, KvK 94834768
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package validator
+
+import (
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/xeipuuv/gojsonschema"
+
+	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
+)
+
+// chatBackendLocal is a server on this machine that the user starts.
+const chatBackendLocal = "local"
+
+// plainParsers are the values of harness.output.parser that take no argument.
+func plainParsers() []string { return []string{"simple", "boolean", "csv", "structured"} }
+
+// argParsers are the ones with an argument after a colon.
+func argParsers() []string { return []string{"enum", "regex", "regex_dict", "combining"} }
+
+// detectModelMistakes reports the model and output settings of a chat that
+// would fail at the first request, or have no effect.
+func detectModelMistakes(workflow *domain.Workflow) []AnalysisIssue {
+	var issues []AnalysisIssue
+	for _, r := range workflow.Resources {
+		for _, chat := range r.Chats() {
+			for _, problem := range chatModelProblems(chat) {
+				issues = append(issues, AnalysisIssue{ActionID: r.ActionID, Severity: severityError, Message: problem})
+			}
+			if chat.FewShotEmbeddingModel != "" && chat.FewShotSelectK == 0 {
+				issues = append(issues, AnalysisIssue{
+					ActionID: r.ActionID,
+					Severity: severityWarning,
+					Message:  "chat.fewShot.embeddingModel has no effect without selectK, the number of examples to pick",
+				})
+			}
+		}
+	}
+	return issues
+}
+
+func chatModelProblems(chat *domain.ChatConfig) []string {
+	var problems []string
+	if problem := unknownBackend(chat); problem != "" {
+		problems = append(problems, problem)
+	}
+	if t := chat.Timeout; t != "" && !isExpression(t) {
+		if _, err := time.ParseDuration(t); err != nil {
+			problems = append(problems, fmt.Sprintf(
+				"chat.model.timeout: %q is not a duration: write a number and a unit, such as 60s or 5m", t))
+		}
+	}
+	if chat.OutputParser != "" {
+		if err := checkOutputParser(chat.OutputParser); err != nil {
+			problems = append(problems, "chat.harness.output.parser: "+err.Error())
+		}
+	}
+	if len(chat.JSONSchema) > 0 {
+		if _, err := gojsonschema.NewSchema(gojsonschema.NewGoLoader(chat.JSONSchema)); err != nil {
+			problems = append(problems, "chat.harness.output.schema is not a JSON schema: "+err.Error())
+		}
+	}
+	return problems
+}
+
+func isExpression(value string) bool { return strings.Contains(value, "{{") }
+
+// unknownBackend says that no provider has the name in chat's backend:. With
+// a base URL the name is free: kdeps calls that server.
+func unknownBackend(chat *domain.ChatConfig) string {
+	backend := strings.TrimSpace(chat.Backend)
+	if backend == "" || backend == chatBackendLocal || isExpression(backend) || domain.IsSystemSentinel(backend) ||
+		chat.BaseURL != "" || kdepsconfig.DefaultBaseURL(backend) != "" {
+		return ""
+	}
+	names := []string{chatBackendLocal}
+	for _, name := range chatBackendEnum() {
+		names = append(names, fmt.Sprint(name))
+	}
+	if slices.Contains(names, backend) {
+		return ""
+	}
+	slices.Sort(names)
+	return fmt.Sprintf("chat.model.backend: there is no backend %q%s (backends: %s)",
+		backend, suggest.Hint(backend, names), strings.Join(names, ", "))
+}
+
+// checkOutputParser reports why kdeps cannot use a harness.output.parser.
+func checkOutputParser(parser string) error {
+	name, arg, hasArg := strings.Cut(parser, ":")
+	switch {
+	case !hasArg && slices.Contains(plainParsers(), name):
+		return nil
+	case slices.Contains(argParsers(), name) && strings.TrimSpace(arg) == "":
+		return fmt.Errorf("%s needs a value after a colon, such as %s", name, parserExample(name))
+	case !hasArg || !slices.Contains(argParsers(), name):
+		all := slices.Concat(plainParsers(), argParsers())
+		return fmt.Errorf("there is no parser %q%s (parsers: %s)",
+			parser, suggest.Hint(name, all), strings.Join(all, ", "))
+	}
+	switch name {
+	case "regex":
+		if _, err := regexp.Compile(arg); err != nil {
+			return err
+		}
+	case "regex_dict":
+		if !strings.Contains(arg, "=") {
+			return fmt.Errorf("regex_dict needs key=Label pairs, such as %s", parserExample(name))
+		}
+	case "combining":
+		for _, part := range strings.Split(arg, ",") {
+			if err := checkOutputParser(strings.TrimSpace(part)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func parserExample(name string) string {
+	switch name {
+	case "enum":
+		return "enum:red,blue"
+	case "regex":
+		return `regex:(?P<year>\d{4})`
+	case "regex_dict":
+		return "regex_dict:city=City"
+	}
+	return "combining:boolean,simple"
+}

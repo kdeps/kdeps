@@ -20,11 +20,14 @@ package config
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 
 	"gopkg.in/yaml.v3"
 
 	"github.com/spf13/afero"
 
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 	"github.com/kdeps/kdeps/v3/pkg/yamlutil"
 )
 
@@ -78,8 +81,9 @@ func validateUnknownKeys(data []byte) []string {
 	}
 
 	// Check sub-keys of each known section.
-	warnings = append(warnings, subKeyWarnings(root, "llm", knownLLMKeys(),
-		"unknown llm key %q — check for typos in API key or field name")...)
+	warnings = append(warnings, llmKeyWarnings(root)...)
+	warnings = append(warnings, modelEntryWarnings(root)...)
+	warnings = append(warnings, resourceDefaultsWarnings(root)...)
 	warnings = append(warnings, subKeyWarnings(root, "defaults", knownDefaultsKeys,
 		"unknown defaults key %q — valid keys: timezone, python_version, offline_mode, "+
 			"permission_mode, ask_judge, ask_judge_min_confidence")...)
@@ -92,6 +96,21 @@ func validateUnknownKeys(data []byte) []string {
 		"unknown approval_email key %q — valid keys: to, from, link_url, "+
 			"smtp_host, smtp_port, smtp_username, smtp_password")...)
 
+	return warnings
+}
+
+// llmKeyWarnings reports unknown keys under llm:.
+func llmKeyWarnings(root *yaml.Node) []string {
+	node := yamlutil.MappingChild(root, "llm")
+	if node == nil {
+		return nil
+	}
+	known := knownLLMKeys()
+	var warnings []string
+	for _, key := range yamlutil.UnknownKeys(node, known) {
+		warnings = append(warnings, fmt.Sprintf("unknown llm key %q%s — check for typos in API key or field name",
+			key, suggest.Hint(key, slices.Sorted(maps.Keys(known)))))
+	}
 	return warnings
 }
 

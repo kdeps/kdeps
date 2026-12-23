@@ -64,7 +64,7 @@ var autoRouterPickFunc = AutoRouterPick
 // The llmfit-based tier is gated by a cheap LookPath first, so the common
 // case (llmfit not installed) costs nothing extra per execution; only when
 // it's actually present does resolution pay for a `llmfit fit --json` call.
-func defaultModelWhenEmpty(ctx context.Context) (string, bool) {
+func defaultModelWhenEmpty(ctx context.Context, backend string) (string, bool) {
 	if os.Getenv("KDEPS_LLM_ROUTER") != "" {
 		return "router", true
 	}
@@ -73,8 +73,8 @@ func defaultModelWhenEmpty(ctx context.Context) (string, bool) {
 			return first, true
 		}
 	}
-	switch os.Getenv("KDEPS_DEFAULT_BACKEND") {
-	case "", BackendFile:
+	switch backend {
+	case BackendFile:
 		if _, err := exec.LookPath("llmfit"); err == nil {
 			if alias, _, ok := bestInstalledModelByFitFunc(ctx, AppFS, []string{BackendFile}); ok {
 				return alias, true
@@ -121,10 +121,16 @@ func (e *Executor) chosenModel(
 		modelStr = ""
 	}
 	if modelStr == "" {
-		fallback, ok := defaultModelWhenEmpty(ctx.Ctx)
+		backend := resolveBackend(resolvedConfig)
+		if OverrideURL() != "" {
+			// The override sets a backend of its own, which says nothing about
+			// the model.
+			backend = resolveBackend(&domain.ChatConfig{})
+		}
+		fallback, ok := defaultModelWhenEmpty(ctx.Ctx, backend)
 		if !ok {
 			return "", domain.NewError(domain.ErrCodeInvalidResource,
-				"no model configured for backend "+os.Getenv("KDEPS_DEFAULT_BACKEND")+
+				"no model configured for backend "+backend+
 					": set model: <name> in the resource, or llm.models in ~/.kdeps/config.yaml", nil)
 		}
 		modelStr = fallback

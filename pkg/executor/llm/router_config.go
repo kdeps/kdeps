@@ -73,6 +73,27 @@ func ConfiguredModelEntries() []kdepsconfig.ModelEntry {
 	return uc.Models
 }
 
+// MissingModel says why a chat has no model to call, or "" when it has one:
+// model: router needs llm.strategy and llm.models, and a chat with no model
+// needs a list of models, except on the file backend, which has a default.
+func MissingModel(cfg *domain.ChatConfig) string {
+	if OverrideURL() != "" || cfg.MockReply != nil {
+		return ""
+	}
+	switch model := strings.TrimSpace(cfg.Model); {
+	case model == "router":
+		if uc, ok := configuredModels(); !ok || uc.Strategy == "" || len(uc.Models) == 0 {
+			return "model: router needs llm.strategy and llm.models in ~/.kdeps/config.yaml"
+		}
+	case model == "" || isSystemSentinel(model):
+		if backend := resolveBackend(cfg); backend != BackendFile && len(allowedModelsFromEnv()) == 0 &&
+			os.Getenv("KDEPS_LLM_ROUTER") == "" && !strings.Contains(backend, "{{") {
+			return "no model configured for the " + backend + " backend: set name: under model:, or llm.models in ~/.kdeps/config.yaml"
+		}
+	}
+	return ""
+}
+
 // resolvedRoutes applies the first route to cfg and returns all of them, each
 // with the backend and base URL it calls.
 func resolvedRoutes(cfg *domain.ChatConfig, routes []kdepsconfig.ModelEntry) []kdepsconfig.ModelEntry {

@@ -33,6 +33,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
@@ -326,7 +327,37 @@ func missingToolsAndEnv(workflows []*domain.Workflow) ([]string, []string) {
 			toolErrs = append(toolErrs, err.Error())
 		}
 	}
-	return envs, toolErrs
+	return envs, append(toolErrs, missingModels(workflows)...)
+}
+
+// missingModels names the chats that have no model to call: model: router
+// with no router in config.yaml, or no model at all with a cloud backend. It
+// leaves out the chats of components: a workflow loads each component of its
+// components folder, also the ones that it never calls.
+func missingModels(workflows []*domain.Workflow) []string {
+	var out []string
+	for _, wf := range workflows {
+		if wf == nil {
+			continue
+		}
+		fromComponent := map[string]bool{}
+		for _, component := range wf.Components {
+			for _, res := range component.Resources {
+				fromComponent[res.ActionID] = true
+			}
+		}
+		for _, res := range wf.Resources {
+			if fromComponent[res.ActionID] {
+				continue
+			}
+			for _, chat := range res.Chats() {
+				if why := llm.MissingModel(chat); why != "" {
+					out = append(out, res.ActionID+": "+why)
+				}
+			}
+		}
+	}
+	return out
 }
 
 // appendUnsetEnv adds each unset env('NAME') in the resources of wf to envs.

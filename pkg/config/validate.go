@@ -25,6 +25,7 @@ const (
 	strategyFallback       = "fallback"
 	strategyCostOptimized  = "cost_optimized"
 	strategyRoundRobin     = "round_robin"
+	strategyAuto           = "auto"
 	providerOpenAI         = "openai"
 )
 
@@ -83,6 +84,7 @@ var (
 		strategyFallback:       true,
 		strategyCostOptimized:  true,
 		strategyRoundRobin:     true,
+		strategyAuto:           true,
 	}
 
 	// builtinProviders are the providers with their own Go backend; the

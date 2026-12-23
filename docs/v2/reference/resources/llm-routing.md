@@ -122,6 +122,14 @@ llm:
 
 kdeps gives a score only to entries on a local backend (`file`, `gguf`, `ollama`), because `llmfit` measures hardware fit. kdeps uses a cloud entry only through `default: true`, when no local entry gets a score. If `llmfit` is not installed, routing uses the fallback in the same way. kdeps calculates the `llmfit` index one time for each process and keeps it in a cache.
 
+## Check the settings
+
+`kdeps validate` and `kdeps run` read the settings before the first request:
+
+- `model: router` without a `strategy` or without `models` stops with an error.
+- A wrong key, strategy or backend gives a warning, with the nearest correct name.
+- A `cost_optimized` list without costs gives a warning.
+
 ## `auto-router`: zero-config, fully automatic
 
 `auto` scores *your* `models:` list under `llm:`: you pick the candidates, `auto` picks among them. `auto-router` needs no `models:` entry. Set a resource's `model` field to `auto-router` and kdeps discovers everything itself, every time it runs:
