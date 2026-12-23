@@ -1,6 +1,109 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "chatTool": {
+      "type": "object",
+      "description": "One tool the model may call. Set script, mcp or a2a, or only the name of a kdeps tool.",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Unique in this chat: letters, digits, _ and -."
+        },
+        "description": {
+          "type": "string",
+          "description": "The model reads this to decide when to call the tool."
+        },
+        "script": {
+          "type": "string",
+          "description": "The actionId of the resource that runs the tool."
+        },
+        "mcp": {
+          "type": "object",
+          "description": "The MCP server that runs the tool: server or url.",
+          "additionalProperties": false,
+          "properties": {
+            "server": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array"
+            },
+            "env": {
+              "type": "object"
+            },
+            "url": {
+              "type": "string"
+            },
+            "headers": {
+              "type": "object"
+            }
+          }
+        },
+        "a2a": {
+          "type": "object",
+          "description": "The A2A agent that runs the tool: server or url.",
+          "additionalProperties": false,
+          "properties": {
+            "server": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array"
+            },
+            "env": {
+              "type": "object"
+            },
+            "url": {
+              "type": "string"
+            },
+            "headers": {
+              "type": "object"
+            }
+          }
+        },
+        "strict": {
+          "type": "boolean"
+        },
+        "parameters": {
+          "type": "object",
+          "description": "The arguments of the tool, by name.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "string",
+                  "number",
+                  "integer",
+                  "boolean",
+                  "object",
+                  "array"
+                ]
+              },
+              "description": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "enum": {
+                "type": "array"
+              },
+              "default": {},
+              "itemsType": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
     "responseBlock": {
       "type": "object",
       "properties": {
@@ -603,7 +706,10 @@
               "description": "auto offers every built-in kdeps tool a workflow chat can call.",
               "oneOf": [
                 {
-                  "type": "array"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/chatTool"
+                  }
                 },
                 {
                   "type": "string",

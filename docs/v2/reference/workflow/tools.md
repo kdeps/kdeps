@@ -59,6 +59,8 @@ tools:
           required: true
 ```
 
+`kdeps validate` reports a `script:` that no resource has, a name that is used twice, a name with characters that providers refuse (use letters, digits, `_` and `-`), an unknown `type:` and unknown keys.
+
 ## Tool types
 
 ## Resource-based tools

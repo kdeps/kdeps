@@ -72,8 +72,8 @@ func allowedKeys(doc map[string]interface{}, field string) []string {
 	return keys
 }
 
-// stepInto moves each schema node to its child seg: a property, or the
-// items of an array for an index.
+// stepInto moves each schema node to its child seg: a property, the schema of
+// the keys that have no property, or the items of an array for an index.
 func stepInto(doc map[string]interface{}, nodes []map[string]interface{}, seg string) []map[string]interface{} {
 	var out []map[string]interface{}
 	_, isIndex := strconv.Atoi(seg)
@@ -86,6 +86,10 @@ func stepInto(doc map[string]interface{}, nodes []map[string]interface{}, seg st
 		}
 		props, _ := n["properties"].(map[string]interface{})
 		if child, ok := props[seg].(map[string]interface{}); ok {
+			out = append(out, child)
+			continue
+		}
+		if child, ok := n["additionalProperties"].(map[string]interface{}); ok {
 			out = append(out, child)
 		}
 	}

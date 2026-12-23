@@ -178,10 +178,6 @@ apiResponse:
 kdeps validate .
 ```
 
-Validation prints a warning: `calcTool: resource is unreachable from
-targetActionId`. This is correct. Tool resources run only when the LLM calls them, not through
-`requires:`.
-
 ```bash
 export KDEPS_API_AUTH_TOKEN=dev-token
 kdeps run .

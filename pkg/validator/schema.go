@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
@@ -255,16 +256,43 @@ func (sv *SchemaValidator) validateAgainstSchema(
 
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s:\n", failurePrefix)
-	for _, desc := range result.Errors() {
+	for _, desc := range withoutUmbrellaErrors(result.Errors()) {
 		fmt.Fprintf(&b, "  - %s\n", sv.enhanceErrorMessage(desc, schemaType))
 	}
 	return errors.New(b.String())
 }
 
-// ValidateWorkflow validates workflow data against the workflow schema.
+// withoutUmbrellaErrors drops each "must validate one and only one schema" for
+// which another error names the exact place below it.
+func withoutUmbrellaErrors(all []gojsonschema.ResultError) []gojsonschema.ResultError {
+	return slices.DeleteFunc(slices.Clone(all), func(e gojsonschema.ResultError) bool {
+		return e.Type() == "number_one_of" && slices.ContainsFunc(all, func(o gojsonschema.ResultError) bool {
+			return strings.HasPrefix(o.Field(), e.Field()+".")
+		})
+	})
+}
+
+// ValidateWorkflow validates workflow data against the workflow schema, and
+// the resources written in it against the resource schema, as resource files are.
 func (sv *SchemaValidator) ValidateWorkflow(data map[string]interface{}) error {
 	kdeps_debug.Log("enter: ValidateWorkflow")
-	return sv.validateAgainstSchema(sv.workflowSchema, data, "workflow validation failed", "workflow")
+	if err := sv.validateAgainstSchema(
+		sv.workflowSchema, data, "workflow validation failed", "workflow"); err != nil {
+		return err
+	}
+	resources, _ := data["resources"].([]interface{})
+	var problems []error
+	for _, item := range resources {
+		resource, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		failure := fmt.Sprintf("resource %v validation failed", resource["actionId"])
+		if err := sv.validateAgainstSchema(sv.resourceSchema, resource, failure, "resource"); err != nil {
+			problems = append(problems, err)
+		}
+	}
+	return errors.Join(problems...)
 }
 
 // GetTypeSuggestion exposes the private getTypeSuggestion method for testing.
