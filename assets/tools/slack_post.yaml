@@ -1,5 +1,6 @@
-version: 1.0.0
-description: 'Write to the Slack Web API: POST a JSON body to https://slack.com/api/METHOD and return the JSON. Use it to send, update and delete messages and to add reactions. A failed call returns "ok": false and an "error" text. Requires SLACK_BOT_TOKEN, SLACK_TOKEN or the vault secret slack_token.'
+version: 1.1.0
+kdeps: ">=3.39.0"
+description: 'Write to the Slack Web API: POST a JSON body to https://slack.com/api/METHOD and return the JSON. Use it to send, update and delete messages and to add reactions. A call that Slack refuses is an error with the reason. Requires SLACK_BOT_TOKEN, SLACK_TOKEN or the vault secret slack_token.'
 parameters:
   path:
     type: string
@@ -20,3 +21,9 @@ http:
     Content-Type: application/json; charset=utf-8
     User-Agent: kdeps
   body: '{{json .args.body}}'
+  # Slack answers a failed call with status 200, "ok": false and the reason.
+  error: >-
+    {{if not .response.ok}}Slack refused the call: {{.response.error}}
+    {{- if .response.needed}} (the app needs the scope {{.response.needed}}){{end}}
+    {{- if or (eq .response.error "invalid_auth") (eq .response.error "not_authed") (eq .response.error "token_revoked") (eq .response.error "account_inactive")}} (check SLACK_BOT_TOKEN, SLACK_TOKEN or the vault secret slack_token){{end}}
+    {{- if eq .response.error "not_in_channel"}} (invite the app to the channel: /invite @APP){{end}}{{end}}

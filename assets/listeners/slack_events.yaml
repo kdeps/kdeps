@@ -1,6 +1,6 @@
-version: 1.0.2
-kdeps: ">=3.10.0"
-description: 'Slack events over Socket Mode (no public URL): runs the workflow once for each message event. The event is the Slack event: input(''text''), input(''channel''), input(''user''). Messages from bots are left out. Reply with the slack_post component (chat.postMessage). Needs SLACK_APP_TOKEN (xapp-) for the connection.'
+version: 1.1.0
+kdeps: ">=3.39.0"
+description: 'Slack events over Socket Mode (no public URL): runs the workflow once for each new message and each mention of the app. The event is the Slack event: input(''text''), input(''channel''), input(''user''). Messages from bots, edits, deletes and joins are left out. Reply with the slack_post component (chat.postMessage). Needs SLACK_APP_TOKEN (xapp-) for the connection.'
 requires:
   tools/slack_socket_open: any
 # Each event runs once: Slack resends an event it thinks failed; a message's channel and ts are unique.
@@ -15,7 +15,10 @@ websocket:
     # Slack wants each envelope acknowledged within 3 seconds.
     - when: '{{.msg.envelope_id}}'
       send: '{"envelope_id":"{{.msg.envelope_id}}"}'
-    - when: '{{if and (eq .msg.type "events_api") (eq .msg.payload.event.type "message") (not .msg.payload.event.bot_id)}}y{{end}}'
+    # A new message has no subtype, or one of these three. An edit, a delete, a
+    # join and the like have another one. A mention that Slack also sends as a
+    # message has the same channel and ts, so it runs once.
+    - when: '{{with get .msg "payload" "event"}}{{if and (eq $.msg.type "events_api") (or (eq .type "message") (eq .type "app_mention")) (not .bot_id) (or (not .subtype) (eq .subtype "file_share") (eq .subtype "thread_broadcast") (eq .subtype "me_message"))}}y{{end}}{{end}}'
       emit: '{{json .msg.payload.event}}'
     # Slack asks for a new connection before it closes this one.
     - when: '{{if eq .msg.type "disconnect"}}y{{end}}'

@@ -64,6 +64,6 @@ func TestTTL_QueuedRunExpires(t *testing.T) {
 }
 
 func TestTTL_BadValue(t *testing.T) {
-	_, err := newDispatcher(domain.ListenSpec{TTL: "soon"}, "x", Options{})
+	_, err := newDispatcher(domain.ListenSpec{TTL: "soon"}, "x", Options{}, false)
 	require.ErrorContains(t, err, `ttl "soon"`)
 }

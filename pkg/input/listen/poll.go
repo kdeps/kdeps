@@ -99,20 +99,52 @@ func (p *pollSource) run(ctx context.Context, emit emitFunc) error {
 	if cursor == "" {
 		cursor = p.start
 	}
-	tick := time.NewTicker(p.every)
-	defer tick.Stop()
+	fails := pollFailures{source: p}
 	for {
+		started := time.Now()
 		next, err := p.pollOnce(ctx, cursor, emit)
-		if err != nil && ctx.Err() == nil {
-			p.logger.WarnContext(ctx, "listen: poll failed", "listener", p.id, "tool", p.tool, "err", err)
-		}
 		cursor = next
+		wait := p.every
+		if ctx.Err() == nil {
+			wait = fails.next(ctx, err)
+		}
 		select {
 		case <-ctx.Done():
 			return nil
-		case <-tick.C:
+		case <-time.After(wait - time.Since(started)):
 		}
 	}
+}
+
+// pollFailures follows the failed polls in a row: each one doubles the wait,
+// up to a minute, and the same error is logged once.
+type pollFailures struct {
+	source *pollSource
+	wait   time.Duration
+	last   string
+}
+
+// next logs the outcome of a poll and returns the wait before the next one.
+func (f *pollFailures) next(ctx context.Context, err error) time.Duration {
+	p := f.source
+	if err == nil {
+		if f.last != "" {
+			p.logger.InfoContext(ctx, "listen: poll works again", "listener", p.id, "tool", p.tool)
+		}
+		f.wait, f.last = 0, ""
+		return p.every
+	}
+	if f.wait == 0 {
+		f.wait = p.every
+	} else {
+		f.wait = max(p.every, min(f.wait*backoffFactor, reconnectLongestWait))
+	}
+	if text := err.Error(); text != f.last {
+		f.last = text
+		p.logger.WarnContext(ctx, "listen: poll failed, trying again (the same error is logged once)",
+			"listener", p.id, "tool", p.tool, "err", err)
+	}
+	return f.wait
 }
 
 // pollOnce calls the tool, emits each item and returns the new cursor. The

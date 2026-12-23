@@ -337,3 +337,47 @@ func TestWebsocket_HelpersAndHeartbeat(t *testing.T) {
 	hb.stop()
 	c.close()
 }
+
+// The connection answers the service while a run is in progress: the next
+// message is acknowledged, and the events run in order.
+func TestWebsocket_ReadsWhileARunIsInProgress(t *testing.T) {
+	_, rec, _, opts := setup(t)
+	fastReconnect(t)
+	srv, url := startWS(t, func(_ int, c *websocket.Conn, _ *wsServer) {
+		_ = c.WriteMessage(websocket.TextMessage, []byte(`{"n":1}`))
+		_ = c.WriteMessage(websocket.TextMessage, []byte(`{"n":2}`))
+		time.Sleep(listenWait)
+	})
+	release := make(chan struct{})
+	opts.Exec = func(ctx context.Context, id string, ev Event) (any, error) {
+		<-release
+		return rec.exec(ctx, id, ev)
+	}
+	specs := []domain.ListenSpec{{ID: "ws", Websocket: &domain.ListenWebsocketSpec{
+		URL: url, On: []domain.ListenWebsocketRule{{When: "{{.msg.n}}", Send: "ack {{.msg.n}}", Emit: "{{.raw}}"}},
+	}}}
+	released := false
+	require.NoError(t, runFor(t, specs, opts, func() bool {
+		if !released && srv.has("ack 2") {
+			released = true
+			close(release)
+		}
+		return rec.count() == 2
+	}))
+	assert.Equal(t, []Event{{"n": float64(1)}, {"n": float64(2)}}, rec.snapshot())
+}
+
+func TestWebsocket_CloseHelp(t *testing.T) {
+	_, _, _, opts := setup(t)
+	_, url := startWS(t, func(_ int, c *websocket.Conn, _ *wsServer) {
+		_ = c.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(4014, "Disallowed intent(s)."))
+		time.Sleep(100 * time.Millisecond)
+	})
+	s, err := newWebsocketSource(&domain.ListenWebsocketSpec{
+		URL: url, CloseHelp: map[int]string{4014: "Turn on the intent"},
+	}, "s", opts.Logger)
+	require.NoError(t, err)
+	err = s.session(t.Context(), nil)
+	require.ErrorContains(t, err, "Disallowed intent(s). (Turn on the intent)")
+	assert.Equal(t, assert.AnError, s.explainClose(assert.AnError))
+}

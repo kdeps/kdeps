@@ -21,8 +21,10 @@ package listen
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -132,7 +134,7 @@ func TestPoll_ReplyShapes(t *testing.T) {
 			opts.Logger,
 		)
 		require.NoError(t, err)
-		d, err := newDispatcher(domain.ListenSpec{}, "p", Options{Exec: rec.exec, Out: os.Stdout})
+		d, err := newDispatcher(domain.ListenSpec{}, "p", Options{Exec: rec.exec, Out: os.Stdout}, false)
 		require.NoError(t, err)
 		_, err = src.pollOnce(t.Context(), "", d)
 		require.NoError(t, err)
@@ -179,4 +181,26 @@ func TestPoll_Errors(t *testing.T) {
 	fakeTool(t, `[{"a":1}]`)
 	_, err = src.pollOnce(t.Context(), "", emit)
 	require.Error(t, err, "a cursor that cannot be saved is an error")
+}
+
+func TestPollFailures(t *testing.T) {
+	var log strings.Builder
+	f := pollFailures{source: &pollSource{
+		id: "p", every: 2 * time.Second, logger: slog.New(slog.NewTextHandler(&log, nil)),
+	}}
+	ctx := t.Context()
+	assert.Equal(t, 2*time.Second, f.next(ctx, nil))
+	bad := errors.New("API error 401")
+	for _, want := range []float64{2, 4, 8, 16, 32, 60, 60} {
+		assert.InDelta(t, want, f.next(ctx, bad).Seconds(), 0)
+	}
+	assert.Equal(t, 1, strings.Count(log.String(), "API error 401"), "the same error is logged once")
+	f.next(ctx, errors.New("other"))
+	assert.Contains(t, log.String(), "other")
+	assert.Equal(t, 2*time.Second, f.next(ctx, nil))
+	assert.Contains(t, log.String(), "poll works again")
+
+	f.source.every = 5 * time.Minute // a longer interval stays as it is
+	f.next(ctx, bad)
+	assert.Equal(t, 5*time.Minute, f.next(ctx, bad))
 }

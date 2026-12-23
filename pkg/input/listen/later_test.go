@@ -145,8 +145,8 @@ func TestLater_DebounceRunsTheLastEventPerKey(t *testing.T) {
 }
 
 func TestLater_BadValues(t *testing.T) {
-	_, err := newDispatcher(domain.ListenSpec{Delay: "-1s"}, "x", Options{})
+	_, err := newDispatcher(domain.ListenSpec{Delay: "-1s"}, "x", Options{}, false)
 	require.ErrorContains(t, err, `delay "-1s"`)
-	_, err = newDispatcher(domain.ListenSpec{Debounce: "soon"}, "x", Options{})
+	_, err = newDispatcher(domain.ListenSpec{Debounce: "soon"}, "x", Options{}, false)
 	require.ErrorContains(t, err, `debounce "soon"`)
 }

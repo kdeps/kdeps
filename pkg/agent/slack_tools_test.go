@@ -104,6 +104,25 @@ func TestSlackPost_Declared(t *testing.T) {
 	require.ErrorContains(t, err, "slack_post: body is required")
 }
 
+// Slack answers a refused call with status 200: the call fails anyway.
+func TestSlackTools_RefusedCallIsAnError(t *testing.T) {
+	noSlackToken(t)
+	body := map[string]any{"path": "chat.postMessage", "body": map[string]any{"channel": "C1", "text": "x"}}
+	for reply, want := range map[string]string{
+		`{"ok":false,"error":"invalid_auth"}`: "slack_post: Slack refused the call: invalid_auth " +
+			"(check SLACK_BOT_TOKEN, SLACK_TOKEN or the vault secret slack_token)",
+		`{"ok":false,"error":"channel_not_found"}`: "slack_post: Slack refused the call: channel_not_found",
+		`{"ok":false,"error":"missing_scope","needed":"chat:write"}`: "slack_post: Slack refused the call: " +
+			"missing_scope (the app needs the scope chat:write)",
+		`{"ok":false,"error":"not_in_channel"}`: "slack_post: Slack refused the call: " +
+			"not_in_channel (invite the app to the channel: /invite @APP)",
+	} {
+		newFakeAPI(t, http.StatusOK, reply)
+		_, err := declaredTool(t, "slack_post", map[string]string{"SLACK_BOT_TOKEN": "x"}).Execute(body)
+		require.EqualError(t, err, want)
+	}
+}
+
 func TestSlackGet_TokenFromVault(t *testing.T) {
 	noSlackToken(t)
 	t.Cleanup(secrets.SetWorkFactorForTesting(10))

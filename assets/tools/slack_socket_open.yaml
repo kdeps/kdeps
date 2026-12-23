@@ -1,4 +1,5 @@
-version: 1.0.0
+version: 1.1.0
+kdeps: ">=3.39.0"
 description: 'Open a Slack Socket Mode connection: POST https://slack.com/api/apps.connections.open with the app-level token and return the JSON with the websocket url. The slack_events listener calls it before each connect. Requires SLACK_APP_TOKEN or the vault secret slack_app_token.'
 parameters: {}
 http:
@@ -10,3 +11,9 @@ http:
     Authorization: 'Bearer {{.env.TOKEN}}'
     Content-Type: application/x-www-form-urlencoded
     User-Agent: kdeps
+  # Slack answers a failed call with status 200, "ok": false and the reason.
+  error: >-
+    {{if not .response.ok}}Slack refused the call: {{.response.error}}
+    {{- if .response.needed}} (the app needs the scope {{.response.needed}}){{end}}
+    {{- if or (eq .response.error "invalid_auth") (eq .response.error "not_authed") (eq .response.error "token_revoked") (eq .response.error "account_inactive")}} (check SLACK_APP_TOKEN or the vault secret slack_app_token: the app-level token, xapp-){{end}}
+    {{- if eq .response.error "not_in_channel"}} (invite the app to the channel: /invite @APP){{end}}{{end}}
