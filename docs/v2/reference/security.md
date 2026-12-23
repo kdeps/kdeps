@@ -58,6 +58,39 @@ export KDEPS_API_AUTH_TOKEN="your-secret-token"
 
 No `auth:` block in `workflow.yaml`. The token is never stored in the workflow file.
 
+### A token for each client
+
+`api_auth_token` is one token for everybody. Give each user or program its own when several call the agent. Then you can see who calls, limit each one, and take one token away without a change for the others.
+
+```bash
+kdeps config --add-client billing-app   # makes a token, saves it, prints it
+```
+
+```yaml
+# ~/.kdeps/config.yaml
+api_clients:
+  billing-app: "5f1c..."
+  alice: "${ALICE_TOKEN}"
+```
+
+A container has no `config.yaml`: set `KDEPS_API_CLIENTS="billing-app=5f1c...,alice=9ab0..."` at runtime. Restart `kdeps run` after a change. To take a token away, remove its line.
+
+- The client sends its token as it would the main one. The main token still works, and has no client name.
+- [Rate limits](#rate-limiting) count per client, not per IP. [Idempotency keys](#idempotency-keys) of two clients are separate.
+- `info('client')` is the name. The run log shows it as `client:`.
+
+A step can serve some clients only:
+
+```yaml
+# resources/refund.yaml
+validations:
+  check:
+    - info('client') in ['billing-app', 'alice']
+  error:
+    code: 403
+    message: this client cannot make refunds
+```
+
 ## Trusted proxies
 
 kdeps ignores `X-Forwarded-For` and `X-Real-IP` unless the direct TCP peer matches an entry in `trustedProxies`. This prevents clients from spoofing their IP for rate limiting and request context. Configure CIDRs or exact IPs for your load balancer or ingress.
@@ -94,7 +127,7 @@ When you configure only `webServer` (no `apiServer`), kdeps does not enforce bea
 
 ## Rate limiting
 
-Limit requests per client IP using a token-bucket algorithm. `requestsPerMinute` is the sustained rate. `burst` is the number of requests that a client can send above that rate in one burst. Clients that exceed the limit receive a `429` response. Its `Retry-After` header has the seconds until the next request passes. Requests with a wrong token count too, so nobody can try tokens without a limit.
+Limit requests per client using a token-bucket algorithm. A client is a name under [`api_clients`](#a-token-for-each-client), or else an IP address. `requestsPerMinute` is the sustained rate. `burst` is the number of requests that a client can send above that rate in one burst. Clients that exceed the limit receive a `429` response. Its `Retry-After` header has the seconds until the next request passes. Requests with a wrong token count too, so nobody can try tokens without a limit.
 
 The limit is on by default: a server with no `rateLimit` block allows 600 requests a minute per IP, with a burst of 120. Set `requestsPerMinute: 0` to turn it off, for example behind a gateway that already limits requests.
 

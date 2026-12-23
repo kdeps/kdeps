@@ -54,6 +54,7 @@ func (s *Server) ParseRequest(
 		RawBody:   rawBody,
 		Files:     files,
 		IP:        clientIP,
+		Client:    GetAPIClient(r.Context()),
 		ID:        requestID,
 		SessionID: "",
 		Mocks:     domain.MockReplies(r.Context()),

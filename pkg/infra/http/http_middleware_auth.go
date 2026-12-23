@@ -36,25 +36,35 @@ func AuthMiddlewareExempting(
 	isPublicPath func(string) bool,
 ) func(stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 	debugEnter("AuthMiddlewareExempting")
+	return apiTokens{main: token}.middleware(isPublicPath)
+}
+
+// middleware lets a request pass with one of the tokens, and keeps the name
+// of its client in the request context.
+func (t apiTokens) middleware(isPublicPath func(string) bool) func(stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 	return func(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 		return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 			path := requestPath(r)
-			if shouldBypassAuth(token, path) {
+			if shouldBypassAuth(t.main, path) {
 				next(w, r)
 				return
+			}
+			client, ok := t.match(r)
+			if ok && client != "" {
+				r = r.WithContext(withAPIClient(r.Context(), client))
 			}
 			if pathIsPublic(isPublicPath, path) {
 				// Public paths accept credential-less requests (browsers
 				// cannot hold a token), but a presented token must still
 				// be valid — a wrong credential is always rejected.
-				if extractAuthToken(r) != "" && !authTokenMatches(r, token) {
+				if extractAuthToken(r) != "" && !ok {
 					respondUnauthorized(w, r)
 					return
 				}
 				next(w, r)
 				return
 			}
-			if !authTokenMatches(r, token) {
+			if !ok {
 				respondUnauthorized(w, r)
 				return
 			}

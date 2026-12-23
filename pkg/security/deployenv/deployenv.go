@@ -110,6 +110,7 @@ func secretLikeSubstrings() []string {
 		"_API_KEY",
 		"_PRIVATE_KEY",
 		"API_KEY",
+		"KDEPS_API_CLIENTS",
 		"SECRET",
 		"PASSWORD",
 	}

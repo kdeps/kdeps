@@ -38,6 +38,7 @@ var (
 		"search_connections": true,
 		"sql_connections":    true,
 		"api_auth_token":     true,
+		"api_clients":        true,
 		"identity":           true,
 		"knowledge":          true,
 		"approval_email":     true,

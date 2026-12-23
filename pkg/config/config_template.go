@@ -163,6 +163,11 @@ defaults:
 # Bearer token required on all requests to the agent HTTP server.
 # Required when apiServer is enabled. Set here or via KDEPS_API_AUTH_TOKEN env var.
 # api_auth_token: "${API_AUTH_TOKEN}"
+#
+# A token for each user or program that calls the agent, next to the one
+# above. kdeps config --add-client NAME makes one. info('client') is the name.
+# api_clients:
+#   billing-app: "${BILLING_APP_TOKEN}"
 
 # ── Approval email — ask a person by email when a step waits for approval ────
 # Off until smtp_host and to are set. The email says what waits and how to

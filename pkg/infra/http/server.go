@@ -63,6 +63,7 @@ type RequestContext struct {
 	RawBody   string // the request body as received (not for multipart uploads)
 	Files     []FileUpload
 	IP        string // Client IP address
+	Client    string // Name of the client under api_clients whose token the request has
 	ID        string // Request ID
 	SessionID string // Session ID from cookie (if available)
 	// Mocks are the fixed chat replies of a kdeps test eval case, or nil.

@@ -33,7 +33,7 @@ func CheckAPIAuthToken(workflow *domain.Workflow) error {
 	if skipSecurityIfNoAPI(workflow) {
 		return nil
 	}
-	_, err := apiAuthTokenFromEnv()
+	_, err := apiTokensFromEnv()
 	return err
 }
 
@@ -45,15 +45,15 @@ func (s *Server) applySecurityMiddleware() error {
 		return nil
 	}
 	api := s.Workflow.Settings.APIServer
-	token, err := apiAuthTokenFromEnv()
+	tokens, err := apiTokensFromEnv()
 	if err != nil {
 		return err
 	}
 	// The rate limit runs before auth: wrong tokens count, so nobody can
 	// try tokens without a limit.
 	limits := apiServerLimitConfig(api)
-	configureRateLimit(s.Router, s.Workflow.Settings, limits, s.logger)
-	s.Router.Use(AuthMiddlewareExempting(token, publicPathMatcher(s.Workflow)))
+	configureRateLimit(s.Router, s.Workflow.Settings, limits, tokens, s.logger)
+	s.Router.Use(tokens.middleware(publicPathMatcher(s.Workflow)))
 	applyRequestLimits(s.Router, limits)
 	if api.Idempotency != nil {
 		defaults, _ := kdepsconfig.GetDefaults()
@@ -167,7 +167,7 @@ func (s *WebServer) applyWebSecurityMiddleware() {
 	}
 	web := s.Workflow.Settings.WebServer
 	limits := webServerLimitConfig(web)
-	configureRateLimit(s.Router, s.Workflow.Settings, limits, s.logger)
+	configureRateLimit(s.Router, s.Workflow.Settings, limits, apiTokens{}, s.logger)
 	applyRequestLimits(s.Router, limits)
 	s.Router.Use(UploadMiddleware(effectiveMaxBodyBytes(web.MaxBodyBytes)))
 }

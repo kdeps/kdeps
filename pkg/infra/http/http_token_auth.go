@@ -56,7 +56,3 @@ func extractAuthToken(r *stdhttp.Request) string {
 	}
 	return ""
 }
-
-func authTokenMatches(r *stdhttp.Request, expected string) bool {
-	return constantTimeEqual(extractAuthToken(r), expected)
-}

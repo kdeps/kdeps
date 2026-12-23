@@ -167,6 +167,7 @@ func applyEnv(cfg Config) {
 	applyLLMEnv(cfg.LLM)
 	applyResourceDefaults(cfg.ResourceDefaults)
 	setIfUnset("KDEPS_API_AUTH_TOKEN", cfg.APIAuthToken)
+	setIfUnset(APIClientsEnv, formatAPIClients(cfg.APIClients))
 	applyApprovalEmailEnv(cfg.ApprovalEmail)
 }
 

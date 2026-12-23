@@ -55,6 +55,7 @@ Retrieves request metadata.
 ```yaml
 info('ID')                   # Get request ID
 info('IP')                   # Get client IP
+info('client')               # Name of the API client (api_clients), or ''
 ```
 
 ## Data handling functions

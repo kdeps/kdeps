@@ -217,9 +217,14 @@ func (e *Engine) prepareWorkflowExecution(
 		)
 	}
 
-	e.logger.Info("Building execution graph", withRequestID(ctx,
+	attrs := []any{
 		"total_resources", len(workflow.Resources),
 		"target_action_id", targetActionID,
-		"resources_to_execute", len(resources))...)
+		"resources_to_execute", len(resources),
+	}
+	if ctx != nil && ctx.Request != nil && ctx.Request.Client != "" {
+		attrs = append(attrs, "client", ctx.Request.Client)
+	}
+	e.logger.Info("Building execution graph", withRequestID(ctx, attrs...)...)
 	return resources, targetActionID, nil
 }
