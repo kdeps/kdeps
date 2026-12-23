@@ -87,6 +87,13 @@ func (e *Engine) evaluatePreflightValidation(
 	env := e.buildEvaluationEnvironment(ctx)
 
 	valid, err := e.evaluator.EvaluateCondition(exprStr, env)
+	if expression.IsValueError(err) {
+		// A missing field, or text where the check needs a number: the request
+		// does not pass the check. The caller gets the error of the check.
+		e.logger.Warn("A check could not use a value, so it failed",
+			"check", validation.Raw, "error", err.Error())
+		return false, nil
+	}
 	if err != nil {
 		return false, fmt.Errorf("validation expression error: %w", err)
 	}
@@ -115,7 +122,8 @@ func (e *Engine) createPreflightError(
 			Message: msg,
 		}
 	}
-	return fmt.Errorf("preflight validation failed: %s", validation.Raw)
+	return domain.NewAppError(domain.ErrCodePreflightFailed,
+		"preflight validation failed: "+validation.Raw).WithResource(resource.ActionID)
 }
 
 func evaluatePreflightErrorMessage(e *Engine, msg string, ctx *ExecutionContext) string {

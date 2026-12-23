@@ -22,6 +22,8 @@ import (
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
 func mergeFilteredInterfaceMap(
@@ -84,6 +86,34 @@ func (ctx *ExecutionContext) GetRequestData() map[string]interface{} {
 	mergeFilteredStringMap(data, ctx.Request.Headers, ctx.allowedHeaders)
 
 	return data
+}
+
+// requestDataFor is GetRequestData for the rules of a step: a number or
+// boolean field that came in the URL or in a form, where every value is text,
+// is that number or boolean. In a JSON body, "20" stays text.
+func (ctx *ExecutionContext) requestDataFor(rules []domain.FieldRule) map[string]interface{} {
+	data := ctx.GetRequestData()
+	if ctx.Request == nil {
+		return data
+	}
+	form := isFormRequest(ctx.Request.Headers)
+	for _, rule := range rules {
+		text, isText := data[rule.Field].(string)
+		if _, inURL := ctx.Request.Query[rule.Field]; isText && (inURL || form) {
+			data[rule.Field] = validator.ReadText(rule.Type, text)
+		}
+	}
+	return data
+}
+
+// isFormRequest reports whether the body of the request came as a form.
+func isFormRequest(headers map[string]string) bool {
+	for name, value := range headers {
+		if strings.EqualFold(name, "Content-Type") {
+			return strings.Contains(strings.ToLower(value), "form")
+		}
+	}
+	return false
 }
 
 // SetAllowedHeaders sets the allowed headers filter for this context.

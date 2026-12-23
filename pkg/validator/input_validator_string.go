@@ -36,7 +36,7 @@ func (v *InputValidator) validateString(
 		return &domain.ValidationError{
 			Field:   rule.Field,
 			Type:    validationErrorType,
-			Message: fmt.Sprintf("expected string, got %T", value),
+			Message: "expected string, got " + typeName(value),
 			Value:   value,
 		}
 	}

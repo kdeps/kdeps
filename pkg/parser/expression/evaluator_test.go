@@ -372,9 +372,9 @@ func TestEvaluator_EvaluateCondition(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:    "float64 zero is true (Go behavior)",
+			name:    "float64 zero is false, as int zero is",
 			exprStr: "0.0",
-			want:    true,
+			want:    false,
 			wantErr: false,
 		},
 		{

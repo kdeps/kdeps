@@ -21,8 +21,10 @@ package validator
 import (
 	"errors"
 	"fmt"
+	"math"
 	"net/mail"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -32,13 +34,35 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
+// validateIntegerType checks that value is a whole number. A JSON body holds
+// every number as a float64, so 20.0 is an integer and 20.5 is not.
 func validateIntegerType(value interface{}) error {
-	switch value.(type) {
-	case int, int64, int32, int16, int8:
+	n, ok := toFloat64(value)
+	if ok && n == math.Trunc(n) {
 		return nil
-	default:
-		return fmt.Errorf("expected integer, got %T", value)
 	}
+	if ok {
+		return fmt.Errorf("expected integer, got %v", value)
+	}
+	return fmt.Errorf("expected integer, got %s", typeName(value))
+}
+
+// typeName is the JSON name of the type of value, as a caller knows it.
+func typeName(value interface{}) string {
+	switch value.(type) {
+	case nil:
+		return "null"
+	case bool:
+		return "boolean"
+	case []interface{}:
+		return "array"
+	case map[string]interface{}:
+		return "object"
+	}
+	if _, ok := toFloat64(value); ok {
+		return "number"
+	}
+	return fmt.Sprintf("%T", value)
 }
 
 // validateNumberType checks that value is a numeric type.
@@ -46,14 +70,14 @@ func validateNumberType(value interface{}) error {
 	if _, ok := toFloat64(value); ok {
 		return nil
 	}
-	return fmt.Errorf("expected number, got %T", value)
+	return fmt.Errorf("expected number, got %s", typeName(value))
 }
 
 // validateEmailType checks that value is a valid email address string.
 func validateEmailType(value interface{}) error {
 	str, ok := value.(string)
 	if !ok {
-		return fmt.Errorf("expected string for email, got %T", value)
+		return fmt.Errorf("expected string for email, got %s", typeName(value))
 	}
 	if _, err := mail.ParseAddress(str); err != nil {
 		return errors.New("invalid email format")
@@ -65,7 +89,7 @@ func validateEmailType(value interface{}) error {
 func validateURLType(value interface{}) error {
 	str, ok := value.(string)
 	if !ok {
-		return fmt.Errorf("expected string for URL, got %T", value)
+		return fmt.Errorf("expected string for URL, got %s", typeName(value))
 	}
 	parsedURL, err := url.Parse(str)
 	if err != nil {
@@ -84,7 +108,7 @@ func validateURLType(value interface{}) error {
 func validateUUIDType(value interface{}) error {
 	str, ok := value.(string)
 	if !ok {
-		return fmt.Errorf("expected string for UUID, got %T", value)
+		return fmt.Errorf("expected string for UUID, got %s", typeName(value))
 	}
 	if _, err := uuid.Parse(str); err != nil {
 		return errors.New("invalid UUID format")
@@ -96,7 +120,7 @@ func validateUUIDType(value interface{}) error {
 func validateDateType(value interface{}) error {
 	str, ok := value.(string)
 	if !ok {
-		return fmt.Errorf("expected string for date, got %T", value)
+		return fmt.Errorf("expected string for date, got %s", typeName(value))
 	}
 	formats := []string{
 		time.RFC3339,
@@ -116,7 +140,7 @@ func validateDateType(value interface{}) error {
 func requireGoType[T any](name string) func(interface{}) error {
 	return func(value interface{}) error {
 		if _, ok := value.(T); !ok {
-			return fmt.Errorf("expected %s, got %T", name, value)
+			return fmt.Errorf("expected %s, got %s", name, typeName(value))
 		}
 		return nil
 	}
@@ -156,3 +180,18 @@ func (v *InputValidator) ValidateType(fieldType domain.FieldType, value interfac
 }
 
 // validateString validates string-specific rules.
+
+// ReadText returns the number or true/false that text holds when fieldType is
+// one, else text. A URL and a form hold only text: ?age=20 is an integer.
+func ReadText(fieldType domain.FieldType, text string) interface{} {
+	trimmed := strings.TrimSpace(text)
+	if fieldType == domain.FieldTypeBoolean && (trimmed == "true" || trimmed == "false") {
+		return trimmed == "true"
+	}
+	if fieldType == domain.FieldTypeInteger || fieldType == domain.FieldTypeNumber {
+		if n, err := strconv.ParseFloat(trimmed, 64); err == nil && !math.IsNaN(n) && !math.IsInf(n, 0) {
+			return n
+		}
+	}
+	return text
+}

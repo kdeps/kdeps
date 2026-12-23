@@ -50,6 +50,7 @@ func (e *Evaluator) evaluateDirect(
 		expr.Patch(listJoin{}),
 		expr.Function(listJoinFunc, joinLists),
 	}
+	options = append(options, textNumberOptions()...)
 	if e.api != nil && e.api.Input != nil {
 		options = append(options, expr.Patch(inputField{}))
 	}
@@ -60,7 +61,8 @@ func (e *Evaluator) evaluateDirect(
 
 	result, err := expr.Run(program, evalEnv)
 	if err != nil {
-		return nil, fmt.Errorf("expression execution failed: %w%s", err, explainNilFetch(err, exprStr, evalEnv))
+		return nil, runError(err.Error(), fmt.Errorf(
+			"expression execution failed: %w%s", err, explainNilFetch(err, exprStr, evalEnv)))
 	}
 
 	// Debug: Print expression evaluation
@@ -226,11 +228,13 @@ func isEmptyString(n ast.Node) bool {
 // reGetCall matches get('name') or output('name') with a literal name.
 var reGetCall = regexp.MustCompile(`\b(get|output)\(\s*['"]([^'"]+)['"]\s*\)`)
 
-// explainNilFetch says, for an error that read a field of nil ("cannot fetch
-// message from <nil>"), what each get('name') or output('name') of the
+// explainNilFetch says, for an error on an empty value ("cannot fetch message
+// from <nil>", "<nil> >= int"), what each get('name') or output('name') of the
 // expression returned: no value, or a map and its keys. Other errors get "".
 func explainNilFetch(err error, exprStr string, env map[string]any) string {
-	if !strings.Contains(err.Error(), "from <nil>") {
+	text := err.Error()
+	fetch := strings.Contains(text, "from <nil>")
+	if !fetch && !strings.Contains(text, "<nil>") && !strings.Contains(text, "is nil") {
 		return ""
 	}
 	var notes []string
@@ -249,6 +253,8 @@ func explainNilFetch(err error, exprStr string, env map[string]any) string {
 		switch {
 		case runErr != nil:
 			continue
+		case v != nil && !fetch:
+			continue // the operator failed on another value
 		case v == nil && fn == "output":
 			notes = append(notes, fmt.Sprintf(
 				"output(%q) is empty: step %s did not run for this request (its routes, methods or skip "+
