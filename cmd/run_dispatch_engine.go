@@ -28,6 +28,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	agentMemory "github.com/kdeps/kdeps/v3/pkg/agent"
@@ -63,11 +64,44 @@ func printRoutesTo(w io.Writer, serverConfig *domain.APIServerConfig) {
 	}
 }
 
-// printTryIt prints the TryIt text, if any.
+// printTryIt prints the TryIt text and the web pages, if any.
 func printTryIt(workflow *domain.Workflow, addr string) {
-	if text := TryIt(workflow, addr); text != "" {
-		fmt.Fprint(os.Stdout, text)
+	fmt.Fprint(os.Stdout, TryIt(workflow, addr)+webPages(workflow, addr))
+}
+
+// webPages lists the address of each webServer route, on the host of addr, or
+// "" when the workflow serves no web route.
+func webPages(workflow *domain.Workflow, addr string) string {
+	if workflow == nil || workflow.Settings.WebServer == nil || len(workflow.Settings.WebServer.Routes) == 0 {
+		return ""
 	}
+	host, port, err := callAddress(addr)
+	if err != nil {
+		return ""
+	}
+	if workflow.Settings.HasDistinctWebPort() {
+		port = strconv.Itoa(workflow.Settings.GetWebPortNum())
+	}
+	var b strings.Builder
+	b.WriteString("\nOpen in a browser:\n")
+	for _, route := range workflow.Settings.WebServer.Routes {
+		b.WriteString("  http://" + net.JoinHostPort(host, port) + route.Path + "\n")
+	}
+	return b.String()
+}
+
+// callAddress splits the bind address addr into the host and port the user
+// calls: a wildcard or empty bind host is localhost.
+func callAddress(addr string) (string, string, error) {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return "", "", err
+	}
+	switch host {
+	case "", "0.0.0.0", "::":
+		host = "localhost"
+	}
+	return host, port, nil
 }
 
 // TryIt returns the "Try it" curl command for the first API route, on the
@@ -81,13 +115,9 @@ func TryIt(workflow *domain.Workflow, addr string) string {
 	if serverConfig == nil || len(serverConfig.Routes) == 0 {
 		return ""
 	}
-	host, port, err := net.SplitHostPort(addr)
+	host, port, err := callAddress(addr)
 	if err != nil {
 		return ""
-	}
-	switch host {
-	case "", "0.0.0.0", "::":
-		host = "localhost"
 	}
 	route := serverConfig.Routes[0]
 	method := "POST"
@@ -97,7 +127,9 @@ func TryIt(workflow *domain.Workflow, addr string) string {
 	data := shellRequestData{
 		Method: method,
 		URL:    "http://" + net.JoinHostPort(host, port) + route.Path,
-		Token:  tryItToken(),
+	}
+	if !route.Public {
+		data.Token = tryItToken()
 	}
 	if method != "GET" && method != "HEAD" && method != "DELETE" {
 		data.Body = tryItBody(workflow.Resources, route.Path)

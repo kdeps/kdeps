@@ -20,6 +20,7 @@ package executor
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
@@ -33,7 +34,7 @@ func (e *Engine) finalizeWorkflowOutput(
 ) (interface{}, error) {
 	output, ok := ctx.GetOutput(targetActionID)
 	if !ok || output == nil {
-		noOutputErr := fmt.Errorf("target resource '%s' produced no output", targetActionID)
+		noOutputErr := e.noOutputError(workflow, ctx, targetActionID)
 		e.emitWorkflow(ctx, events.WorkflowFailed(workflow.Metadata.Name, noOutputErr))
 		return nil, noOutputErr
 	}
@@ -49,6 +50,25 @@ func (e *Engine) finalizeWorkflowOutput(
 
 	e.emitWorkflow(ctx, events.WorkflowCompleted(workflow.Metadata.Name))
 	return output, nil
+}
+
+// noOutputError says why the target step has no output. A request that the
+// step's validations leave out is the caller's to correct: a 405 or a 404.
+func (e *Engine) noOutputError(workflow *domain.Workflow, ctx *ExecutionContext, targetActionID string) error {
+	for _, r := range workflow.Resources {
+		if r.ActionID != targetActionID || ctx.Request == nil || e.MatchesRestrictions(r, ctx.Request) {
+			continue
+		}
+		if !matchesMethodRestriction(r.Validations.Methods, ctx.Request.Method) {
+			return domain.NewAppError(domain.ErrCodeMethodNotAllowed, fmt.Sprintf(
+				"target resource '%s' does not answer %s: its validations.methods is %s",
+				targetActionID, ctx.Request.Method, strings.Join(r.Validations.Methods, ", ")))
+		}
+		return domain.NewAppError(domain.ErrCodeNotFound, fmt.Sprintf(
+			"target resource '%s' does not answer %s: its validations.routes is %s",
+			targetActionID, ctx.Request.Path, strings.Join(r.Validations.Routes, ", ")))
+	}
+	return fmt.Errorf("target resource '%s' produced no output", targetActionID)
 }
 
 // hasResponseHeaders reports whether an apiResponse set headers: the envelope

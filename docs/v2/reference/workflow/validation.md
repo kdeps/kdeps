@@ -32,6 +32,10 @@ Fields summary:
 | [`skip`](/reference/glossary#skip) | OR - any true | skip silently |
 | [`check`](/reference/glossary#check) | AND - all must be true | return error to caller |
 
+The [target step](/reference/glossary#targetactionid) must accept every method and route the
+workflow serves. A request it leaves out has no answer: the caller gets a 405 for
+a method and a 404 for a route, and `kdeps validate` warns about it.
+
 ## Skip conditions
 
 Use skip conditions to skip a resource, based on runtime values.

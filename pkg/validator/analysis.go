@@ -176,6 +176,9 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// 10. Chat tools that no resource runs, or that a model cannot call.
 	wa.Issues = append(wa.Issues, detectToolMistakes(workflow, actionIDs)...)
 
+	// 11. Routes that the target step does not answer.
+	wa.Issues = append(wa.Issues, detectUnansweredRoutes(workflow)...)
+
 	wa.Issues = withFiles(workflow, wa.Issues)
 	return wa
 }
