@@ -180,6 +180,35 @@ wa_stop
 wa_check "a project with no resources folder can be packaged" "web-app-pages-1.0.0.kdeps" \
     "$(cd "$WA_DIR" && "$KDEPS_BIN" bundle package pages 2>&1)"
 
+# Path parameters, and a private route beside a public one that also matches
+# ("command curl": the curl of common.sh sends the API token).
+WA_PORT=$(wa_port)
+mkdir -p "$WA_DIR/params"
+cat > "$WA_DIR/params/workflow.yaml" <<EOF
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: web-app-params, version: "1.0.0", targetActionId: a}
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: $WA_PORT
+    routes:
+      - {path: "/users/:id", methods: [GET], public: true}
+      - {path: /users/admin, methods: [GET]}
+resources:
+  - actionId: a
+    validations: {routes: ["/users/:id"]}
+    apiResponse: {response: "user {{ get('id') }}"}
+EOF
+if wa_start "$WA_DIR/params" "$WA_PORT"; then
+    wa_check "a path parameter is readable" "user 7" "$(curl -s -m 20 "http://127.0.0.1:$WA_PORT/users/7?id=8")"
+    wa_check "a public /users/:id does not open /users/admin" "401" \
+        "$(command curl -s -m 20 -o "$NULL_PATH" -w '%{http_code}' "http://127.0.0.1:$WA_PORT/users/admin")"
+else
+    fail_server_startup "Web app - path parameters startup" "$WA_DIR/params.log"
+fi
+wa_stop
+
 # --- end of the scenarios ---
 rm -rf "$WA_DIR"
 echo ""

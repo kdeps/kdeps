@@ -20,86 +20,32 @@ package http
 
 import (
 	stdhttp "net/http"
-	"strings"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-func isParamPattern(part string) bool {
-	return strings.HasPrefix(part, ":")
-}
-
-func isWildcardPattern(part string) bool {
-	return part == "*"
-}
-
-func patternPartMatches(patternPart, pathPart string) bool {
-	if isParamPattern(patternPart) || isWildcardPattern(patternPart) {
-		return true
-	}
-	return patternPart == pathPart
-}
-
-func stripTrailingWildcard(parts []string) ([]string, bool) {
-	if len(parts) == 0 || parts[len(parts)-1] != "*" {
-		return parts, false
-	}
-	return parts[:len(parts)-1], true
-}
-
-func pathPartsMatch(patternParts, pathParts []string) bool {
-	for i, part := range patternParts {
-		if !patternPartMatches(part, pathParts[i]) {
-			return false
+// bestMatchingPattern is the pattern of methodRoutes that says most about path.
+func bestMatchingPattern(methodRoutes map[string]stdhttp.HandlerFunc, path string) (string, bool) {
+	best, found := "", false
+	for pattern := range methodRoutes {
+		if domain.MatchRoute(pattern, path) && (!found || domain.MoreSpecificRoute(pattern, best)) {
+			best, found = pattern, true
 		}
 	}
-	return true
-}
-
-func longestMatchingPattern(
-	methodRoutes map[string]stdhttp.HandlerFunc,
-	path string,
-	match func(string, string) bool,
-) stdhttp.HandlerFunc {
-	var bestPattern string
-	var bestHandler stdhttp.HandlerFunc
-	for pattern, handler := range methodRoutes {
-		if match(pattern, path) && len(pattern) > len(bestPattern) {
-			bestPattern = pattern
-			bestHandler = handler
-		}
-	}
-	return bestHandler
+	return best, found
 }
 
 func pathRegisteredInRoutes(
 	routes map[string]stdhttp.HandlerFunc,
 	path string,
-	match func(string, string) bool,
 ) bool {
 	if _, found := routes[path]; found {
 		return true
 	}
 	for pattern := range routes {
-		if match(pattern, path) {
+		if domain.MatchRoute(pattern, path) {
 			return true
 		}
 	}
 	return false
-}
-
-func matchRouterPattern(pattern, path string) bool {
-	patternParts := strings.Split(pattern, "/")
-	pathParts := strings.Split(path, "/")
-
-	var hasTrailingWildcard bool
-	patternParts, hasTrailingWildcard = stripTrailingWildcard(patternParts)
-	if hasTrailingWildcard {
-		if len(pathParts) < len(patternParts) {
-			return false
-		}
-		pathParts = pathParts[:len(patternParts)]
-	} else if len(patternParts) != len(pathParts) {
-		return false
-	}
-
-	return pathPartsMatch(patternParts, pathParts)
 }

@@ -132,6 +132,9 @@ func validateRoutePath(i int, path string) error {
 			nil,
 		)
 	}
+	if err := domain.CheckRoutePattern(path); err != nil {
+		return domain.NewError(domain.ErrCodeInvalidWorkflow, fmt.Sprintf("route %d: %v", i, err), nil)
+	}
 	return nil
 }
 
