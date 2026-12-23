@@ -7,9 +7,9 @@ Build an API that accepts an image upload and a question. The API sends both to
 a multimodal LLM and returns a structured description of the image.
 
 A `chat:` resource can attach files to the prompt. A vision model
-analyzes an attached image with the text. Vision needs the Ollama backend
-- the default llamafile backend is text-only - so this workflow enables Ollama
-and pulls a multimodal model.
+analyzes an attached image with the text. The default llamafile models read text
+only, so this workflow enables Ollama and pulls a multimodal model. A cloud model
+with vision also works: set its `backend:` and `name:` below `model:`.
 
 **Needs:** [Ollama](https://ollama.com) installed and running, a multimodal model (`ollama pull llama3.2-vision` or `llava`), and an image file for the test.
 
@@ -43,7 +43,7 @@ deploy:
         methods: [POST]
   runtime:
     pythonVersion: "3.12"
-    installOllama: true                 # vision needs the Ollama backend
+    installOllama: true                 # the default local models read text only
     env:
       KDEPS_DEFAULT_BACKEND: ollama
 ```

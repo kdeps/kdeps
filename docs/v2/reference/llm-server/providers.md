@@ -3,7 +3,7 @@
 Overview: [LLM backends](/workflow/resources/llm-backends).
 
 
-Per-provider configuration for all backends supported by kdeps. Backend and API keys go in `~/.kdeps/config.yaml`. See [LLM backends](/workflow/resources/llm-backends) for routing, allowlists, and streaming.
+Per-provider configuration for all backends supported by kdeps. Backend and API keys go in `~/.kdeps/config.yaml`. See [LLM backends](/workflow/resources/llm-backends) for routing and streaming.
 
 These OpenAI-compatible providers are YAML files in the `providers` asset set, not code: OpenAI, Mistral, Together, Perplexity, Groq, DeepSeek, OpenRouter, xAI, HuggingFace, Cloudflare, Maritaca, Ernie. `kdeps upgrade providers` refreshes their endpoints. To add a provider, add a file. See [OpenAI-compatible providers](/reference/resources/llm-backends#openai-compatible-providers).
 
@@ -249,5 +249,5 @@ llm:
 
 ## See also
 
-- [LLM backends](/workflow/resources/llm-backends) - Routing, allowlists, streaming, feature matrix
+- [LLM backends](/workflow/resources/llm-backends) - Routing, streaming, feature matrix
 - [LLM resource](/workflow/resources/llm) - Complete LLM resource documentation

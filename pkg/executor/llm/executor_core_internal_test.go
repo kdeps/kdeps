@@ -25,8 +25,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -788,19 +786,6 @@ func TestExecuteTool_ResourceExecutorError(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestLoadImageAsBase64_UnknownExtension covers the error path in
-// loadImageAsBase64 where findAndResolveImageFile fails because
-// detectImageMimeType reads the file content (unknown extension, no
-// extension-based shortcut) and the file does not exist.
-func TestLoadImageAsBase64_UnknownExtension(t *testing.T) {
-	e := NewExecutor("")
-	ctx := &executor.ExecutionContext{}
-
-	_, _, err := e.loadImageAsBase64("/nonexistent/path/image.xyz", ctx)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to read file")
-}
-
 func TestApplyLLMRouter_InvalidJSON(t *testing.T) {
 	t.Setenv("KDEPS_LLM_ROUTER", "not-valid-json")
 	e := NewExecutor("")
@@ -1085,51 +1070,6 @@ func TestExecuteToolCalls_WithExecuteFunc(t *testing.T) {
 	assert.Equal(t, "executed", results[0]["content"])
 }
 
-func TestLoadImageAsBase64_FileNotFound(t *testing.T) {
-	e := NewExecutor("")
-	ctx := &executor.ExecutionContext{}
-
-	_, _, err := e.loadImageAsBase64("/nonexistent/path/image.png", ctx)
-	require.Error(t, err)
-}
-
-func TestDetectImageMimeType_ContentBasedDetection(t *testing.T) {
-	tmp := t.TempDir()
-	// Create a file with PNG magic bytes but a .xyz extension (not in known list)
-	pngHeader := []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52}
-	filePath := filepath.Join(tmp, "test.xyz")
-	require.NoError(t, os.WriteFile(filePath, pngHeader, 0o600))
-
-	e := NewExecutor("")
-	mime, err := e.detectImageMimeType(filePath)
-	require.NoError(t, err)
-	assert.Equal(t, "image/png", mime)
-}
-
-func TestDetectImageMimeType_ContentBasedNonImage(t *testing.T) {
-	tmp := t.TempDir()
-	// Create a file with unknown bytes and unknown extension
-	filePath := filepath.Join(tmp, "data.xyz")
-	require.NoError(t, os.WriteFile(filePath, []byte("plain text data"), 0o600))
-
-	e := NewExecutor("")
-	_, err := e.detectImageMimeType(filePath)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "unsupported image type")
-}
-
-func TestEncodeFileToBase64_EmptyMimeTypeDefaultsToJPEG(t *testing.T) {
-	tmp := t.TempDir()
-	filePath := filepath.Join(tmp, "test.bin")
-	require.NoError(t, os.WriteFile(filePath, []byte("image data"), 0o600))
-
-	e := NewExecutor("")
-	dataURI, mime, err := e.encodeFileToBase64(filePath, "")
-	require.NoError(t, err)
-	assert.Equal(t, "image/jpeg", mime)
-	assert.Contains(t, dataURI, "data:image/jpeg;base64,")
-}
-
 func TestParseJSONResponse_EmptyKeyFilter(t *testing.T) {
 	e := NewExecutor("")
 	response := map[string]interface{}{
@@ -1153,20 +1093,6 @@ func TestEvaluateStringOrLiteral_NilEvaluator(t *testing.T) {
 	_, err := e.evaluateStringOrLiteral(nil, nil, "{{get('key')}}")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "expression evaluation not available")
-}
-
-func TestLoadImageAsBase64_Success(t *testing.T) {
-	t.Parallel()
-	tmp := t.TempDir()
-	imgPath := filepath.Join(tmp, "test.png")
-	require.NoError(t, os.WriteFile(imgPath, []byte("fake-png-data"), 0o600))
-
-	e := NewExecutor("")
-	ctx := &executor.ExecutionContext{}
-	dataURI, mime, err := e.loadImageAsBase64(imgPath, ctx)
-	require.NoError(t, err)
-	assert.Equal(t, "image/png", mime)
-	assert.Contains(t, dataURI, "data:image/png;base64,")
 }
 
 func TestEvaluateStringOrLiteral_ParseValueError(t *testing.T) {
@@ -1405,22 +1331,6 @@ func TestBuildMessages_ScenarioWithName(t *testing.T) {
 		}
 	}
 	t.Error("scenario message with name not found in built messages")
-}
-
-func TestFindUploadedFile_UnmatchedName(t *testing.T) {
-	t.Parallel()
-	e := NewExecutor("")
-	ctx := &executor.ExecutionContext{
-		Request: &executor.RequestContext{
-			Files: []executor.FileUpload{
-				{Name: "file1.png", Path: "/tmp/file1.png", MimeType: "image/png"},
-			},
-		},
-	}
-	path, mime, found := e.findUploadedFile("nonexistent_name", ctx)
-	assert.False(t, found)
-	assert.Empty(t, path)
-	assert.Empty(t, mime)
 }
 
 func TestResolveConfig_RoleError(t *testing.T) {
@@ -1808,77 +1718,6 @@ func TestLookupToolResource_NotFound(t *testing.T) {
 	tool := domain.Tool{Name: "t", Script: "missing"}
 	_, err := e.lookupToolResource(tool, ctx)
 	require.Error(t, err)
-}
-
-func TestDetectImageMimeType_ByExtension(t *testing.T) {
-	e := NewExecutor("")
-	for _, ext := range []string{".jpg", ".jpeg", ".png", ".gif", ".webp"} {
-		mime, err := e.detectImageMimeType("image" + ext)
-		require.NoError(t, err, ext)
-		assert.NotEmpty(t, mime, ext)
-	}
-}
-
-func TestDetectImageMimeType_FileNotFound(t *testing.T) {
-	e := NewExecutor("")
-	_, err := e.detectImageMimeType("/nonexistent/path/image.xyz")
-	require.Error(t, err)
-}
-
-func TestDetectImageMimeType_EmptyFile(t *testing.T) {
-	tmp := filepath.Join(t.TempDir(), "empty.xyz")
-	require.NoError(t, os.WriteFile(tmp, []byte{}, 0o600))
-	e := NewExecutor("")
-	_, err := e.detectImageMimeType(tmp)
-	require.Error(t, err)
-}
-
-func TestFindUploadedFile_NilRequest(t *testing.T) {
-	e := NewExecutor("")
-	ctx := &executor.ExecutionContext{}
-	_, _, found := e.findUploadedFile("image.png", ctx)
-	assert.False(t, found)
-}
-
-func TestFindUploadedFile_ByName(t *testing.T) {
-	e := NewExecutor("")
-	ctx := &executor.ExecutionContext{
-		Request: &executor.RequestContext{
-			Files: []executor.FileUpload{
-				{Name: "photo.png", Path: "/tmp/photo.png", MimeType: "image/png"},
-			},
-		},
-	}
-	path, mime, found := e.findUploadedFile("photo.png", ctx)
-	require.True(t, found)
-	assert.Equal(t, "/tmp/photo.png", path)
-	assert.Equal(t, "image/png", mime)
-}
-
-func TestFindUploadedFile_ByFileMagic(t *testing.T) {
-	e := NewExecutor("")
-	ctx := &executor.ExecutionContext{
-		Request: &executor.RequestContext{
-			Files: []executor.FileUpload{
-				{Name: "img.png", Path: "/tmp/img.png", MimeType: "image/png"},
-			},
-		},
-	}
-	// "file" as magic name returns first file
-	path, _, found := e.findUploadedFile("file", ctx)
-	require.True(t, found)
-	assert.Equal(t, "/tmp/img.png", path)
-}
-
-func TestResolveFilesystemImageFile_ByExtension(t *testing.T) {
-	e := NewExecutor("")
-	tmp := filepath.Join(t.TempDir(), "test.png")
-	require.NoError(t, os.WriteFile(tmp, []byte("PNG"), 0o600))
-
-	ctx := &executor.ExecutionContext{}
-	_, mime, err := e.resolveFilesystemImageFile(tmp, ctx)
-	require.NoError(t, err)
-	assert.Equal(t, "image/png", mime)
 }
 
 func TestParseJSONResponse_NullContent(t *testing.T) {

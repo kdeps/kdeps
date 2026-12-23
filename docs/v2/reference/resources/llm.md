@@ -163,7 +163,7 @@ chat:
       - role: assistant
         prompt: I am ready to help!
 
-    # attach files for vision-capable models
+    # images (for a model with vision) and text files
     files:
       - "{{ get('file', 'filepath') }}"
   tools:
@@ -725,6 +725,19 @@ chat:
 ```
 
 </div>
+
+kdeps sends each file in the form that the provider needs:
+
+| File | What the model gets |
+|---|---|
+| JPEG, PNG, GIF, WebP and other images | The image |
+| Text: `.txt`, `.md`, `.csv`, `.json`, code | The text, below the prompt, with the file name |
+| PDF, Office, ZIP and other binary files | Nothing. The step fails with an error |
+
+- For a PDF, read the text first with [`load_document`](/reference/resources/loader). Then put the text in the prompt.
+- One entry can give a list of paths: `"{{ info('files') }}"` attaches all uploads.
+- If the request has no such upload, the answer is a 400 error. To make the file optional, use `"{{ default(get('file', 'filepath'), '') }}"`.
+- An entry is a path, not a URL.
 
 ## Function calling
 

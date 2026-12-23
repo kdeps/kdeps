@@ -122,7 +122,11 @@ func (e *Executor) executeLoop(
 		}
 	}
 	applyThinkingDefault(resolved, model)
-	chat, system, err := e.loopChat(evaluator, ctx, resolved)
+	files, err := e.readChatFiles(evaluator, ctx, resolved.Files)
+	if err != nil {
+		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
+	}
+	chat, system, err := e.loopChat(evaluator, ctx, resolved, files)
 	if err != nil {
 		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
 	}
@@ -132,7 +136,7 @@ func (e *Executor) executeLoop(
 		Model:     model,
 		Backend:   backend,
 		BaseURL:   baseURL,
-		Prompt:    prompt,
+		Prompt:    files.prompt(prompt),
 		Chat:      chat,
 		System:    system,
 		Tools:     resolved.Loop.Tools,
@@ -168,6 +172,7 @@ func (e *Executor) loopChat(
 	evaluator *expression.Evaluator,
 	ctx *executor.ExecutionContext,
 	resolved *domain.ChatConfig,
+	files chatFiles,
 ) (*domain.ChatConfig, string, error) {
 	history, err := e.buildHistoryMessages(evaluator, ctx, resolved.Messages)
 	if err != nil {
@@ -210,19 +215,7 @@ func (e *Executor) loopChat(
 		chat.Messages = string(data)
 	}
 	chat.Skills, chat.Repo = paths, nil
-	chat.Files = nil
-	for _, file := range resolved.Files {
-		path, fileErr := e.evaluateStringOrLiteral(evaluator, ctx, file)
-		if fileErr != nil {
-			return nil, "", fmt.Errorf("failed to evaluate file path %s: %w", file, fileErr)
-		}
-		// A data URI keeps the type of an upload whose path has no extension.
-		image, _, fileErr := e.loadImageAsBase64(path, ctx)
-		if fileErr != nil {
-			return nil, "", fmt.Errorf("failed to load image %s: %w", path, fileErr)
-		}
-		chat.Files = append(chat.Files, image)
-	}
+	chat.Files = files.images
 	return &chat, strings.Join(parts, "\n\n"), nil
 }
 

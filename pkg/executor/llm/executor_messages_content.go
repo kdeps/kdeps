@@ -19,13 +19,13 @@
 package llm
 
 import (
-	"fmt"
-
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
 
+// buildContent is the content of the prompt message: the prompt with the text
+// files of context.files, and the images as parts of their own.
 func (e *Executor) buildContent(
 	promptStr string,
 	filePaths []string,
@@ -38,38 +38,27 @@ func (e *Executor) buildContent(
 		return promptStr, nil
 	}
 
-	// Build content array: [text, image1, image2, ...]
+	files, err := e.readChatFiles(evaluator, ctx, filePaths)
+	if err != nil {
+		return nil, err
+	}
+	text := files.prompt(promptStr)
+	if len(files.images) == 0 {
+		return text, nil
+	}
+
+	// Content array: [text, image1, image2, ...]
 	content := []interface{}{
-		// Text prompt
 		map[string]interface{}{
 			jsonFieldType: "text",
-			jsonFieldText: promptStr,
+			jsonFieldText: text,
 		},
 	}
-
-	// Add images from files
-	for _, filePathExpr := range filePaths {
-		// Evaluate file path (might be expression like get('file'))
-		filePath, err := e.evaluateStringOrLiteral(evaluator, ctx, filePathExpr)
-		if err != nil {
-			return nil, fmt.Errorf("failed to evaluate file path %s: %w", filePathExpr, err)
-		}
-
-		// Load and encode image (returns data URI format)
-		imageData, _, err := e.loadImageAsBase64(filePath, ctx)
-		if err != nil {
-			return nil, fmt.Errorf("failed to load image %s: %w", filePath, err)
-		}
-
+	for _, image := range files.images {
 		content = append(content, map[string]interface{}{
 			jsonFieldType: "image_url",
-			"image_url": map[string]interface{}{
-				jsonFieldURL: imageData, // imageData already includes data URI format
-			},
+			"image_url":   map[string]interface{}{jsonFieldURL: image},
 		})
 	}
-
 	return content, nil
 }
-
-// loadImageAsBase64 loads an image file and returns it as base64-encoded string with MIME type.
