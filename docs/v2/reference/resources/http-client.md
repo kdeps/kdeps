@@ -281,7 +281,7 @@ component:
 
 `ttl` is a duration such as `30s`, `5m`, `1h` or `7d`. When it is over, the next call sends the request again and caches the new response. Without `ttl`, kdeps reuses the response until the process stops. A `ttl` that is not a duration fails the step before the request is sent.
 
-Without `key`, two calls share a response when they have the same method, URL, `Authorization` header and body. With `key`, all calls that use the key share a response, also when their data is different.
+Without `key`, two calls share a response when they have the same method, URL, headers and body. A header with a new value in each call, such as a request ID, thus stops the reuse. Set a `key` then. With `key`, all calls that use the key share a response, also when their headers or data are different.
 
 A failed response (status 400 or higher) is not cached. The next call sends the request again.
 

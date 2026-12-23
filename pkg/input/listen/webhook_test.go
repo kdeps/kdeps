@@ -56,10 +56,13 @@ func startHooks(t *testing.T, opts Options, specs ...domain.ListenSpec) string {
 	done := make(chan error, 1)
 	go func() { done <- Run(ctx, specs, opts) }()
 	t.Cleanup(func() {
+		// The client can hold a connection that it opened and never used. A
+		// stopping server waits 5s for the first request on it.
+		http.DefaultClient.CloseIdleConnections()
 		cancel()
 		select {
 		case <-done:
-		case <-time.After(5 * time.Second):
+		case <-time.After(listenWait):
 			t.Error("Run did not stop")
 		}
 	})
