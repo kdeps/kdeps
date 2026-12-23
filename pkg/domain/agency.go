@@ -18,6 +18,12 @@
 
 package domain
 
+import (
+	"reflect"
+
+	"gopkg.in/yaml.v3"
+)
+
 // Agency represents a KDeps agency configuration that orchestrates multiple agents.
 // An agency.yml file sits at the project root and lists (or auto-discovers) the
 // individual agent directories, each of which contains its own workflow.yml.
@@ -39,6 +45,26 @@ type Agency struct {
 	Kind       string         `yaml:"kind"`
 	Metadata   AgencyMetadata `yaml:"metadata"`
 	Agents     []string       `yaml:"agents,omitempty"`
+
+	// KeyWarnings are the unknown keys of metadata, found when the file was read.
+	KeyWarnings []string `yaml:"-" json:"-"`
+}
+
+type agencyPlain Agency
+
+// UnmarshalYAML reads an agency. An unknown key of metadata is ignored and
+// kept in KeyWarnings, as for a Workflow.
+func (a *Agency) UnmarshalYAML(node *yaml.Node) error {
+	if err := node.Decode((*agencyPlain)(a)); err != nil {
+		return err
+	}
+	a.KeyWarnings = nil
+	for i := 0; node.Kind == yaml.MappingNode && i+1 < len(node.Content); i += 2 {
+		if node.Content[i].Value == "metadata" {
+			a.KeyWarnings = newKeyTree("metadata", reflect.TypeFor[AgencyMetadata]()).check(node.Content[i+1], nil)
+		}
+	}
+	return nil
 }
 
 // AgencyMetadata contains agency-level metadata.

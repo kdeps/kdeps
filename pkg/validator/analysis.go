@@ -182,6 +182,9 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// 11. Routes that the target step does not answer.
 	wa.Issues = append(wa.Issues, detectUnansweredRoutes(workflow)...)
 
+	// 12. agent: steps in a workflow that is in no agency.
+	wa.Issues = append(wa.Issues, detectAgentCalls(workflow)...)
+
 	wa.Issues = withFiles(workflow, wa.Issues)
 	return wa
 }

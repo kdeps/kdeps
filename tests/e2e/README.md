@@ -10,6 +10,7 @@ The E2E tests are modularized into separate shell scripts for each test scenario
 - **`release_matrix.sh`** - The release gate matrix (not run by `e2e.sh`): each `kdeps new` template, plain and `--dev`, with overlapping requests. `.github/workflows/release-gate.yml` runs it on Linux, macOS and Windows before a release
 - **`common.sh`** - Common functions and setup (binary detection, test helpers, counters)
 - **`test_validation.sh`** - Tests workflow validation
+- **`test_agency.sh`** - Tests projects with several agents: mistakes and what a run prepares
 - **`test_scaffolding.sh`** - Tests scaffolding commands (`new`, `scaffold`)
 - **`test_packaging.sh`** - Tests package command
 - **`test_build.sh`** - Tests build command (requires Docker)

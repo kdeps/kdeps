@@ -332,3 +332,23 @@ func TestYAMLLayout_NameDefaultsToActionID(t *testing.T) {
 	require.NoError(t, yaml.Unmarshal([]byte("actionId: fetch\nname: Fetch it\n"), &r))
 	assert.Equal(t, "Fetch it", r.Name)
 }
+
+// An unknown key of an agent: step or of an agency's metadata is kept as a
+// warning, with the key that was meant.
+func TestAgentAndAgencyKeyWarnings(t *testing.T) {
+	var r domain.Resource
+	require.NoError(t, yaml.Unmarshal([]byte("actionId: a\nagent:\n  name: w\n  parms: {q: x}\n"), &r))
+	require.Len(t, r.KeyWarnings, 1)
+	assert.Contains(t, r.KeyWarnings[0], "did you mean agent.params?")
+
+	var a domain.Agency
+	require.NoError(
+		t,
+		yaml.Unmarshal([]byte("kind: Agency\nmetadata:\n  name: x\n  targetAgentID: w\nagents: [a]\n"), &a),
+	)
+	assert.Equal(t, "x", a.Metadata.Name)
+	assert.Equal(t, []string{"a"}, a.Agents)
+	require.Len(t, a.KeyWarnings, 1)
+	assert.Contains(t, a.KeyWarnings[0], "did you mean metadata.targetAgentId?")
+	assert.Error(t, yaml.Unmarshal([]byte("metadata: [1]\n"), &a))
+}

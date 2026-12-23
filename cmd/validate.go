@@ -22,7 +22,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	pathpkg "path"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 	goyaml "gopkg.in/yaml.v3"
@@ -296,22 +299,21 @@ func validateAgencyFile(agencyPath string) error {
 	fmt.Fprintf(os.Stdout, "- Agency: %s v%s\n", agency.Metadata.Name, agency.Metadata.Version)
 	fmt.Fprintf(os.Stdout, "- Agents: %d\n\n", len(agentPaths))
 
-	workflows := make([]*domain.Workflow, 0, len(agentPaths))
-	for _, agentPath := range agentPaths {
-		fmt.Fprintf(os.Stdout, "  Validating agent: %s\n", agentPath)
-
-		workflow, parseErr := ParseWorkflowFile(agentPath)
-		if parseErr != nil {
-			return parseErr
+	agents, errs := validateAgents(agencyPath, agentPaths)
+	errs = append(errs, agent.ProjectAssetErrors(filepath.Dir(agencyPath))...)
+	if len(errs) == 0 { // a missing agent is only certain when every file was read
+		unlisted := unlistedAgents(yamlParser, agency, agencyPath, agentPaths)
+		errs = validator.AgencyErrors(agency, agents, unlisted)
+		for _, w := range validator.AgencyWarnings(agency, agents, unlisted) {
+			fmt.Fprintf(os.Stdout, "  warning: %s\n", w)
 		}
-
-		if validateErr := ValidateWorkflow(workflow); validateErr != nil {
-			return validateErr
-		}
-
-		fmt.Fprintf(os.Stdout, "  - Agent %q validated\n", workflow.Metadata.Name)
-		printWarnings("  ", validator.AnalyzeWorkflow(workflow).Warnings())
-		workflows = append(workflows, workflow)
+	}
+	if len(errs) > 0 {
+		return errors.Join(errs...)
+	}
+	workflows := make([]*domain.Workflow, 0, len(agents))
+	for _, a := range agents {
+		workflows = append(workflows, a.Workflow)
 	}
 	if rcErr := checkRuntimeConfig(workflows...); rcErr != nil {
 		return rcErr
@@ -321,4 +323,70 @@ func validateAgencyFile(agencyPath string) error {
 	printValidateNext(agencyPath, "")
 
 	return nil
+}
+
+// validateAgents checks each agent of an agency on its own. It goes on after
+// an agent with a mistake, so one run shows the mistakes of every agent.
+func validateAgents(agencyPath string, agentPaths []string) ([]validator.AgencyAgent, []error) {
+	var errs []error
+	agents := make([]validator.AgencyAgent, 0, len(agentPaths))
+	for _, agentPath := range agentPaths {
+		fmt.Fprintf(os.Stdout, "  Validating agent: %s\n", agentPath)
+		file := agentFile(agencyPath, agentPath)
+		workflow, err := ParseWorkflowFile(agentPath)
+		secretWarning := ""
+		if err == nil {
+			workflow.InAgency = true // a packed agent is read from a temporary folder
+			err = ValidateWorkflow(workflow)
+		}
+		if err == nil {
+			secretWarning, err = checkWorkflowSecrets(agentPath, false)
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", file, err))
+			continue
+		}
+		fmt.Fprintf(os.Stdout, "  - Agent %q validated\n", workflow.Metadata.Name)
+		printWarnings("  ", validator.AnalyzeWorkflow(workflow).Warnings())
+		if secretWarning != "" {
+			fmt.Fprintf(os.Stdout, "    warning: %s\n", secretWarning)
+		}
+		agents = append(agents, validator.AgencyAgent{File: file, Workflow: workflow})
+	}
+	return agents, errs
+}
+
+// agentFile is the path of an agent's workflow in messages: relative to the
+// agency folder, with forward slashes.
+func agentFile(agencyPath, agentPath string) string {
+	rel, err := filepath.Rel(filepath.Dir(agencyPath), agentPath)
+	if err != nil {
+		return agentPath
+	}
+	return filepath.ToSlash(rel)
+}
+
+// unlistedAgents maps the name of each agent under agents/ that the agents:
+// list of agency.yaml leaves out to its folder. A folder whose workflow does
+// not parse is left out: kdeps does not load it.
+func unlistedAgents(p *yaml.Parser, agency *domain.Agency, agencyPath string, listed []string) map[string]string {
+	if len(agency.Agents) == 0 {
+		return nil
+	}
+	dir := filepath.Dir(agencyPath)
+	found, err := p.DiscoverAgentWorkflows(&domain.Agency{}, dir)
+	if err != nil {
+		return nil
+	}
+	out := map[string]string{}
+	for _, path := range found {
+		file := agentFile(agencyPath, path)
+		if slices.Contains(listed, path) || strings.HasPrefix(file, "..") {
+			continue // a packed agent is read from a temporary folder
+		}
+		if wf, parseErr := ParseWorkflowFile(path); parseErr == nil {
+			out[wf.Metadata.Name] = pathpkg.Dir(file)
+		}
+	}
+	return out
 }

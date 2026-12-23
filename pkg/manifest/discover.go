@@ -162,3 +162,23 @@ func CloneTypeLabel(basename string) (string, bool) {
 		return "", false
 	}
 }
+
+// agencyLevels is how many folders above an agent AgencyAbove looks in:
+// AGENCY/agents/GROUP/NAME is three.
+const agencyLevels = 3
+
+// AgencyAbove is the agency.yaml of the agency that holds the agent folder
+// dir, or "" when dir is in no agency.
+func AgencyAbove(dir string) string {
+	for range agencyLevels {
+		up := filepath.Dir(dir)
+		if up == dir {
+			return ""
+		}
+		if path := Agency(up); path != "" {
+			return path
+		}
+		dir = up
+	}
+	return ""
+}

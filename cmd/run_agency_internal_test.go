@@ -28,8 +28,6 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 func TestExecuteAgencyStepsWithFlags_PreprocessError(t *testing.T) {
@@ -144,11 +142,10 @@ func TestBuildAgentNameMap_Errors(t *testing.T) {
 }
 
 func TestPrintAgencyAgentIndex_RelFallback(_ *testing.T) {
-	agency := &domain.Agency{Metadata: domain.AgencyMetadata{TargetAgentID: "a"}}
 	printAgencyAgentIndex(
 		"/tmp/agency",
-		agency,
 		map[string]string{"a": "/outside/path/workflow.yaml"},
+		"/outside/path/workflow.yaml",
 	)
 }
 
@@ -163,8 +160,7 @@ func TestPrintAgencyAgentIndex_AbsPath(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("abs path fallback differs on Windows")
 	}
-	agency := &domain.Agency{Metadata: domain.AgencyMetadata{TargetAgentID: "a"}}
-	printAgencyAgentIndex(string([]byte{0x00}), agency, map[string]string{"a": "/x"})
+	printAgencyAgentIndex(string([]byte{0x00}), map[string]string{"a": "/x"}, "/x")
 }
 
 func TestExecuteAgencyStepsWithFlags_PreprocessErr(t *testing.T) {

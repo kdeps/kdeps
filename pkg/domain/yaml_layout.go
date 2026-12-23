@@ -303,6 +303,8 @@ var (
 		}
 		return l
 	}()
+	// agentCallKeys are the keys an agent: step may hold.
+	agentCallKeys = newKeyTree("agent", reflect.TypeFor[AgentCallConfig]())
 	// settingsKeys are the known keys of the settings blocks that the workflow
 	// schema leaves open, by their key in WorkflowSettings.
 	settingsKeys = map[string]*keyTree{
@@ -590,7 +592,8 @@ func (w Workflow) MarshalYAML() (any, error) {
 const keyIgnoredNote = "; kdeps ignores it, and a later release will reject it (see /reference/stability)"
 
 // checkResourceKeys returns a warning for each top-level key of a resource
-// mapping that is neither a resource key nor handled by resourceLayout.
+// mapping that is neither a resource key nor handled by resourceLayout, and
+// for each unknown key of its agent: step.
 func checkResourceKeys(node *yaml.Node) []string {
 	if node.Kind != yaml.MappingNode {
 		return nil
@@ -598,6 +601,9 @@ func checkResourceKeys(node *yaml.Node) []string {
 	var warnings []string
 	for i := 0; i+1 < len(node.Content); i += 2 {
 		k := node.Content[i]
+		if k.Value == "agent" {
+			warnings = agentCallKeys.check(node.Content[i+1], warnings)
+		}
 		if resourceKnownKeys[k.Value] {
 			continue
 		}

@@ -20,18 +20,23 @@ package executor
 
 import (
 	"fmt"
+	"maps"
+	"slices"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	parseryaml "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
 func resolveAgentPath(cfg *domain.AgentCallConfig, ctx *ExecutionContext) (string, error) {
 	kdeps_debug.Log("enter: resolveAgentPath")
 	if ctx.AgentPaths == nil {
 		return "", fmt.Errorf(
-			"cannot call agent %q: no agency context (AgentPaths not set)",
+			"cannot call agent %q: this workflow does not run as an agent of an agency. "+
+				"Run the agency: kdeps run FOLDER, where FOLDER has the agency.yaml",
 			cfg.Name,
 		)
 	}
@@ -39,9 +44,10 @@ func resolveAgentPath(cfg *domain.AgentCallConfig, ctx *ExecutionContext) (strin
 	agentPath, ok := ctx.AgentPaths[cfg.Name]
 	if !ok {
 		return "", fmt.Errorf(
-			"agent %q not found in agency (available: %v)",
+			"agent %q not found in the agency%s (agents: %s)",
 			cfg.Name,
-			agentPathKeys(ctx.AgentPaths),
+			suggest.Hint(cfg.Name, agentPathKeys(ctx.AgentPaths)),
+			strings.Join(agentPathKeys(ctx.AgentPaths), ", "),
 		)
 	}
 	return agentPath, nil
@@ -107,12 +113,8 @@ func createAgentSubEngine(e *Engine, ctx *ExecutionContext) *Engine {
 	return subEngine
 }
 
-// agentPathKeys returns the map keys as a slice for error messages.
+// agentPathKeys returns the sorted map keys for error messages.
 func agentPathKeys(m map[string]string) []string {
 	kdeps_debug.Log("enter: agentPathKeys")
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	return keys
+	return slices.Sorted(maps.Keys(m))
 }

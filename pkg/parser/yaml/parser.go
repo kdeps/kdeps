@@ -27,6 +27,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 )
 
 //nolint:gochecknoglobals // test-replaceable
@@ -129,6 +130,7 @@ func (p *Parser) ParseWorkflow(path string) (*domain.Workflow, error) {
 
 	if dir, absErr := filepathAbs(filepath.Dir(path)); absErr == nil {
 		workflow.Dir = dir
+		workflow.InAgency = manifest.AgencyAbove(dir) != ""
 	}
 
 	if workflow.Resources == nil {
