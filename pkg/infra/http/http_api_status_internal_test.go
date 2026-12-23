@@ -61,8 +61,8 @@ func TestAPIResponse_FailureKeepsResponse(t *testing.T) {
 			map[string]any{"statusCode": 409}, 409, "NO_STOCK", "Sold out",
 		},
 		"text":         {"Not today", nil, 500, "RESOURCE_FAILED", "Not today"},
-		"no error":     {map[string]any{"a": 1}, nil, 500, "RESOURCE_FAILED", apiResourceFailureMessage},
-		"empty answer": {nil, nil, 500, "RESOURCE_FAILED", apiResourceFailureMessage},
+		"no error":     {map[string]any{"a": 1}, nil, 500, "RESOURCE_FAILED", domain.APIFailureMessage},
+		"empty answer": {nil, nil, 500, "RESOURCE_FAILED", domain.APIFailureMessage},
 	} {
 		t.Run(name, func(t *testing.T) {
 			rec := answerOf(t, map[string]any{"success": false, "data": tt.data, "_meta": tt.meta})

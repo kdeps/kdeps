@@ -46,27 +46,6 @@ func defaultAPIResponseContentType(w stdhttp.ResponseWriter) string {
 	return defaultJSONMediaType
 }
 
-// apiFailure is the error of an apiResponse with success: false. The response:
-// it wrote names it: error: {code, message}, error: "text" or message: "text".
-func apiFailure(data interface{}, status int) *domain.AppError {
-	failure := domain.NewAppError(domain.ErrCodeResourceFailed, apiResourceFailureMessage)
-	if status != 0 {
-		failure.StatusCode = status
-	}
-	response, _ := data.(map[string]interface{})
-	detail, _ := response[logKeyError].(map[string]interface{})
-	if code, ok := detail[jsonFieldCode].(string); ok && code != "" {
-		failure.Code = domain.AppErrorCode(code)
-	}
-	for _, message := range []interface{}{detail[jsonFieldMessage], response[logKeyError], response[jsonFieldMessage], data} {
-		if text, ok := message.(string); ok && text != "" {
-			failure.Message = text
-			break
-		}
-	}
-	return failure
-}
-
 func marshalSuccessResponse(data interface{}, meta map[string]interface{}) ([]byte, error) {
 	return json.Marshal(successResponseMap(data, meta))
 }

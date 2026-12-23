@@ -37,12 +37,62 @@ apiResponse:
 
 | Option | Description |
 |---|---|
-| `name` | `metadata.name` of the target agent's workflow, as declared in `agency.yaml` (required) |
+| `name` | `metadata.name` of the target agent's workflow, as declared in `agency.yaml` (required). It can be an expression: see [Select the agent at run time](#select-the-agent-at-run-time) |
 | `params` | Key-value pairs forwarded to the target agent. The target agent reads them via `get('key')`, same as it would read HTTP request fields |
 
 ## Output
 
 The `apiResponse` output of the target agent, with no change. `output('delegate')` gives you the same shape that the agent returns.
+
+### When the agent fails
+
+The step fails when a step of the target agent fails, and when the target agent answers with `success: false`. In the second case, the error has the message and the `statusCode` of that answer. If nothing handles the error, the client of the calling agent gets the same status code.
+
+Use `onError` to go on after a failed agent:
+
+<div v-pre>
+
+```yaml
+# resources/stock.yaml
+actionId: stock
+flow:
+  onError:
+    action: continue
+    fallback:
+      left: 0
+      reason: "{{ error.message }}"
+agent:
+  name: stock-agent
+```
+
+</div>
+
+`error.statusCode` is the status code, `error.details.agent` is the name of the agent, and `error.details.response` is its full `response:`.
+
+## Select the agent at run time
+
+`name` can be an expression. Use it to let a step, such as a chat, select the agent:
+
+<div v-pre>
+
+```yaml
+# resources/route.yaml
+actionId: route
+flow:
+  requires: [classify]     # answers with the name of an agent
+agent:
+  name: "{{ get('classify') }}"
+  params:
+    q: "{{ get('q') }}"
+```
+
+</div>
+
+The step fails when the result is not the name of an agent. `kdeps validate` cannot check a name that is an expression.
+
+## Agents that call each other
+
+An agent can call an agent that calls it back, for example to ask for a correction. Give one of the steps a condition (`validations.skip`), so that the calls end. kdeps stops a chain of more than 16 calls with an error that shows the agents.
 
 ## Parallel calls
 

@@ -57,12 +57,13 @@ func TestAgencyErrors(t *testing.T) {
 		unlisted map[string]string
 		want     []string
 	}{
-		"fine":       {"front", []validator.AgencyAgent{front, writer}, nil, nil},
-		"call typo":  {"front", []validator.AgencyAgent{agencyAgent("front", "writr"), writer}, nil, []string{`agents/front/workflow.yaml: 'askwritr' calls the agent "writr"`, `did you mean "writer"?`}},
-		"unlisted":   {"front", []validator.AgencyAgent{front}, map[string]string{"writer": "agents/writer"}, []string{"add agents/writer to it"}},
-		"target":     {"frnt", []validator.AgencyAgent{front, writer}, nil, []string{`targetAgentId "frnt"`, `did you mean "front"?`}},
-		"same name":  {"front", []validator.AgencyAgent{front, writer, twin}, nil, []string{"agents/writer/workflow.yaml and agents/twin/workflow.yaml"}},
-		"in before:": {"front", []validator.AgencyAgent{inline}, nil, []string{`calls the agent "nobody"`}},
+		"fine":          {"front", []validator.AgencyAgent{front, writer}, nil, nil},
+		"run-time name": {"front", []validator.AgencyAgent{agencyAgent("front", "{{ get('next') }}"), writer}, nil, nil},
+		"call typo":     {"front", []validator.AgencyAgent{agencyAgent("front", "writr"), writer}, nil, []string{`agents/front/workflow.yaml: 'askwritr' calls the agent "writr"`, `did you mean "writer"?`}},
+		"unlisted":      {"front", []validator.AgencyAgent{front}, map[string]string{"writer": "agents/writer"}, []string{"add agents/writer to it"}},
+		"target":        {"frnt", []validator.AgencyAgent{front, writer}, nil, []string{`targetAgentId "frnt"`, `did you mean "front"?`}},
+		"same name":     {"front", []validator.AgencyAgent{front, writer, twin}, nil, []string{"agents/writer/workflow.yaml and agents/twin/workflow.yaml"}},
+		"in before:":    {"front", []validator.AgencyAgent{inline}, nil, []string{`calls the agent "nobody"`}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			errs := validator.AgencyErrors(agencyOf(tc.target), tc.agents, tc.unlisted)

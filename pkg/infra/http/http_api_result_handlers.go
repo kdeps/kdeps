@@ -21,6 +21,8 @@ package http
 import (
 	"cmp"
 	stdhttp "net/http"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 func (s *Server) respondMarshalError(
@@ -66,7 +68,7 @@ func (s *Server) tryRespondAPIResult(
 // names, with its response: as data. A page or text goes out as written.
 func (s *Server) writeAPIFailure(w stdhttp.ResponseWriter, r *stdhttp.Request, data interface{}, status int) {
 	applySessionCookieIfPresent(w, r)
-	failure := apiFailure(data, status)
+	failure := domain.NewAPIFailure(data, status)
 	contentType := responseContentType(w)
 	if contentType != "" && !isJSONAPIContentType(contentType) {
 		s.writeRawAPIResponse(w, r, data, contentType, failure.StatusCode)
