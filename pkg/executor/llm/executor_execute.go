@@ -37,6 +37,7 @@ func (e *Executor) Execute(
 	config *domain.ChatConfig,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: Execute")
+	config = withJSONSchemaOutput(config)
 	if len(config.MockCalls) > 0 {
 		return e.mockToolCalls(ctx, config)
 	}

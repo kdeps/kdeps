@@ -19,6 +19,7 @@
 package llm
 
 import (
+	"encoding/json"
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -53,9 +54,17 @@ func appendJSONResponseInstructions(sb *strings.Builder, config *domain.ChatConf
 		sb.WriteString("Respond in JSON format, include `")
 		sb.WriteString(keys)
 		sb.WriteString("` in response keys. ")
-		return
+	} else {
+		sb.WriteString("Respond in JSON format. ")
 	}
-	sb.WriteString("Respond in JSON format. ")
+	sb.WriteString("Give only the JSON, with no other text. ")
+	if len(config.JSONSchema) > 0 {
+		if schema, err := json.Marshal(config.JSONSchema); err == nil {
+			sb.WriteString("It must match this JSON schema: ")
+			sb.Write(schema)
+			sb.WriteString("\n")
+		}
+	}
 }
 
 func appendToolInstructions(sb *strings.Builder, config *domain.ChatConfig) {
@@ -98,10 +107,6 @@ func appendToolInstructions(sb *strings.Builder, config *domain.ChatConfig) {
 				}
 			}
 		}
-		return
-	}
-	if config.JSONResponse {
-		sb.WriteString("No tools are available. Respond with the final result as a string.\n")
 	}
 }
 

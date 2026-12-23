@@ -45,12 +45,12 @@ func TestBuildSystemPrompt_Harness(t *testing.T) {
 	out, err = e.buildSystemPrompt(&domain.ChatConfig{Harness: []string{"honesty"}, JSONResponse: true})
 	require.NoError(t, err)
 	assert.Equal(t, "<honesty>be honest</honesty>\n\nYou are a helpful assistant. Respond in JSON format. "+
-		"No tools are available. Respond with the final result as a string.\n", out)
+		"Give only the JSON, with no other text. ", out)
 
 	out, err = e.buildSystemPrompt(&domain.ChatConfig{JSONResponse: true})
 	require.NoError(t, err)
 	assert.Equal(t, "You are a helpful assistant. Respond in JSON format. "+
-		"No tools are available. Respond with the final result as a string.\n", out, "no harness: unchanged")
+		"Give only the JSON, with no other text. ", out, "no harness: unchanged")
 
 	_, err = e.buildSystemPrompt(&domain.ChatConfig{Harness: []string{"nope"}})
 	require.EqualError(t, err, `chat.harness: no preamble section named "nope"`)

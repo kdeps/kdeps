@@ -597,6 +597,7 @@ func TestBuildOpenAIResponseFormat_BasicSchema(t *testing.T) {
 			"properties": map[string]any{
 				"answer": map[string]any{"type": "string"},
 			},
+			"required": []any{"answer"},
 		},
 	}
 	rf := buildOpenAIResponseFormat(cfg)

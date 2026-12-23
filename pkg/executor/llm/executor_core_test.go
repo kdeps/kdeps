@@ -475,15 +475,8 @@ func TestExecutor_Execute_InvalidJSONResponse(t *testing.T) {
 		BaseURL:      server.URL,
 	}
 
-	result, err := llmExecutor.Execute(ctx, config)
-	require.NoError(t, err) // Executor returns map with error info, not an error
-	// Check that result contains error information
-	resultMap, ok := result.(map[string]interface{})
-	require.True(t, ok)
-	assert.Contains(t, resultMap, "error")
-	errorMsg, ok := resultMap["error"].(string)
-	require.True(t, ok)
-	assert.Contains(t, errorMsg, "Failed to parse JSON response")
+	_, err = llmExecutor.Execute(ctx, config)
+	require.ErrorContains(t, err, "the answer of the model is not JSON")
 }
 
 func TestExecutor_Execute_MissingModel(t *testing.T) {

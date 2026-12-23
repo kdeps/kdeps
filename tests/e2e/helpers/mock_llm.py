@@ -38,6 +38,8 @@ message:
     (the busy-model fallback), which gets "PYBOT REPLY"
   - "STREAMWORDS": "WORDS come one by one"; a streamed request gets one word
     every 0.3s
+  - a request for a JSON answer: an object with each key it asks for, or
+    {"answer": "MOCK REPLY"}
   - anything else: "MOCK REPLY"
 """
 import http.server as h, json, os, re, sys, threading, time
@@ -199,6 +201,10 @@ def reply_for(msgs, model=""):
                     % (name, params))
         params = "".join('<parameter name="%s">%s</parameter>\n' % (k, v) for k, v in args.items())
         return '<invoke name="%s">\n%s</invoke>' % (name, params)
+    if "Respond in JSON format" in everything:
+        # harness.output.json: an object with the keys the workflow asks for.
+        keys = re.search(r"include (`[^`]+`(?:, `[^`]+`)*) in response keys", everything)
+        return json.dumps({k: "MOCK REPLY" for k in (re.findall("`([^`]+)`", keys.group(1)) if keys else ["answer"])})
     return "MOCK REPLY"
 
 

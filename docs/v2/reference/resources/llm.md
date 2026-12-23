@@ -196,8 +196,7 @@ chat:
         - answer
         - confidence
 
-      # strict JSON schema (OpenAI models only) - enforces exact output shape
-      # use this instead of keys when you need guaranteed structure
+      # JSON schema of the answer; kdeps checks each answer against it (implies json: true)
       schema:
         type: object
         properties:
@@ -210,6 +209,15 @@ chat:
           - confidence
 
 ```
+
+With `json: true` or a `schema`, the output of the step is the JSON object or list itself: `get('llm').answer`. kdeps takes the JSON out of a code fence or out of the text around it. The step fails, so `flow.onError` applies, when:
+
+- the answer has no JSON, or the JSON is broken or cut off (a higher `model.maxTokens` helps)
+- the answer does not match the `schema`
+
+A key from `keys` that the answer does not have is a warning in the log. If the answer has none of the keys, the output is the whole answer.
+
+`schema` works with every provider. OpenAI also limits the model to the schema itself. For that, list all `properties` under `required`.
 
 ## Reasoning, few-shot, and extra sampling
 

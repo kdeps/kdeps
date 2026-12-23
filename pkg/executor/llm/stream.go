@@ -29,6 +29,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"text/template"
@@ -336,10 +337,24 @@ func buildOpenAIResponseFormat(cfg *domain.ChatConfig) *lcopenai.ResponseFormat 
 		Type: "json_schema",
 		JSONSchema: &lcopenai.ResponseFormatJSONSchema{
 			Name:   name,
-			Strict: true,
+			Strict: strictSchema(&schemaProp),
 			Schema: &schemaProp,
 		},
 	}
+}
+
+// strictSchema reports whether OpenAI's strict mode takes the schema: every
+// object must require all its properties.
+func strictSchema(schema *lcopenai.ResponseFormatJSONSchemaProperty) bool {
+	if schema == nil {
+		return true
+	}
+	for name, property := range schema.Properties {
+		if !slices.Contains(schema.Required, name) || !strictSchema(property) {
+			return false
+		}
+	}
+	return strictSchema(schema.Items)
 }
 
 // applyPromptVars substitutes {{key}} placeholders in text using cfg.PromptVars.
