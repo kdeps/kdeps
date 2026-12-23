@@ -722,14 +722,12 @@ func TestResolveModelForExecution_DownloadFailNamesModel(t *testing.T) {
 	require.ErrorContains(t, err, "model m:")
 }
 
-func TestFormatExecuteResult_JSONParseFallbackContent(t *testing.T) {
+func TestFormatExecuteResult_AnswerIsNotJSON(t *testing.T) {
 	e := NewExecutor("")
-	out, err := e.formatExecuteResult(map[string]interface{}{
+	_, err := e.formatExecuteResult(map[string]interface{}{
 		"message": map[string]interface{}{"content": "not-json"},
 	}, &domain.ChatConfig{JSONResponse: true}, 0, nil)
-	require.NoError(t, err)
-	m := out.(map[string]interface{})
-	assert.Contains(t, m, "error")
+	require.EqualError(t, err, "the answer of the model is not JSON: not-json")
 }
 
 func TestFormatExecuteResult_JSONParseHardFail(t *testing.T) {
@@ -1141,7 +1139,7 @@ func TestParseJSONResponse_EmptyKeyFilter(t *testing.T) {
 	}
 
 	// Keys that don't exist in the response — should return full jsonData
-	result, err := e.parseJSONResponse(response, []string{"nonexistent"})
+	result, err := e.parseJSONResponse(response, &domain.ChatConfig{JSONResponseKeys: []string{"nonexistent"}})
 	require.NoError(t, err)
 	m, ok := result.(map[string]interface{})
 	require.True(t, ok)
@@ -1458,7 +1456,7 @@ func TestParseJSONResponse_MissingMessage(t *testing.T) {
 	t.Parallel()
 	e := NewExecutor("")
 	response := map[string]interface{}{}
-	_, err := e.parseJSONResponse(response, nil)
+	_, err := e.parseJSONResponse(response, &domain.ChatConfig{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "missing message")
 }
@@ -1469,7 +1467,7 @@ func TestParseJSONResponse_MissingContent(t *testing.T) {
 	response := map[string]interface{}{
 		"message": map[string]interface{}{},
 	}
-	_, err := e.parseJSONResponse(response, nil)
+	_, err := e.parseJSONResponse(response, &domain.ChatConfig{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "missing content")
 }
@@ -1890,7 +1888,7 @@ func TestParseJSONResponse_NullContent(t *testing.T) {
 			"content": "null",
 		},
 	}
-	result, err := e.parseJSONResponse(response, nil)
+	result, err := e.parseJSONResponse(response, &domain.ChatConfig{})
 	require.NoError(t, err)
 	assert.Nil(t, result)
 }
@@ -1902,7 +1900,7 @@ func TestParseJSONResponse_ValidContent(t *testing.T) {
 			"content": `{"score": 9, "reason": "great match"}`,
 		},
 	}
-	result, err := e.parseJSONResponse(response, nil)
+	result, err := e.parseJSONResponse(response, &domain.ChatConfig{})
 	require.NoError(t, err)
 	m, ok := result.(map[string]interface{})
 	require.True(t, ok)
@@ -1916,7 +1914,7 @@ func TestParseJSONResponse_KeyFilter(t *testing.T) {
 			"content": `{"score": 9, "reason": "great match"}`,
 		},
 	}
-	result, err := e.parseJSONResponse(response, []string{"score"})
+	result, err := e.parseJSONResponse(response, &domain.ChatConfig{JSONResponseKeys: []string{"score"}})
 	require.NoError(t, err)
 	m, ok := result.(map[string]interface{})
 	require.True(t, ok)

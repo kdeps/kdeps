@@ -20,6 +20,7 @@ package llm
 
 import (
 	"encoding/json"
+	"errors"
 	"maps"
 	"slices"
 	"strings"
@@ -115,12 +116,16 @@ func (e *Executor) runJudge(
 		return approve
 	}
 	out, _, err := e.executeChat(ctx, judgeChat(run, spec, system+"\n\n"+judge.Prompt(run.prompt, output)))
+	if errors.Is(err, errNotJSON) {
+		approve.NoVerdict = "its reply is not the JSON verdict"
+		return approve
+	}
 	if err != nil {
 		approve.NoVerdict = err.Error()
 		return approve
 	}
 	m, ok := out.(map[string]any)
-	if _, failed := m[fieldError]; !ok || failed {
+	if !ok {
 		approve.NoVerdict = "its reply is not the JSON verdict"
 		return approve
 	}

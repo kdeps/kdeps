@@ -31,22 +31,6 @@ func isSystemSentinel(v string) bool {
 	return domain.IsSystemSentinel(v)
 }
 
-func jsonParseErrorFallback(response map[string]interface{}, parseErr error) (interface{}, bool) {
-	message, okMessage := response[jsonFieldMessage].(map[string]interface{})
-	if !okMessage {
-		return nil, false
-	}
-	content, okContent := message[jsonFieldContent].(string)
-	if !okContent {
-		return nil, false
-	}
-	return map[string]interface{}{
-		fieldError:       "Failed to parse JSON response: " + parseErr.Error(),
-		jsonFieldContent: content,
-		"raw":            response,
-	}, true
-}
-
 // resolveBackendAndBaseURL returns the backend instance and resolved base URL.
 // Resolution order: resource config > KDEPS_DEFAULT_BACKEND / KDEPS_LLM_BASE_URL > backend default.
 func (e *Executor) resolveBackendAndBaseURL(config *domain.ChatConfig) (string, string, error) {

@@ -90,12 +90,12 @@ func TestWorkflowChat_ReplyCleanup(t *testing.T) {
 			engine.SetRegistry(registry)
 
 			out, err := engine.Execute(wf, nil)
-			require.NoError(t, err)
-			raw, _ := json.Marshal(out)
 			if jsonResponse {
-				assert.Contains(t, string(raw), "tool_response")
+				require.ErrorContains(t, err, "the answer of the model is not JSON: Result: ok [MEMORY: k] v")
 				return
 			}
+			require.NoError(t, err)
+			raw, _ := json.Marshal(out)
 			assert.Contains(t, string(raw), "Result: ok")
 			assert.Contains(t, string(raw), "See a.txt.")
 			assert.NotContains(t, string(raw), "MEMORY")

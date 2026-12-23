@@ -219,15 +219,5 @@ func (e *Executor) formatExecuteResult(
 		return response, nil
 	}
 
-	parsed, parseErr := e.parseJSONResponse(response, config.JSONResponseKeys)
-	if parseErr != nil {
-		if fallback, ok := jsonParseErrorFallback(response, parseErr); ok {
-			return fallback, nil
-		}
-		return nil, fmt.Errorf(
-			"failed to parse JSON response and cannot extract raw content: %w",
-			parseErr,
-		)
-	}
-	return parsed, nil
+	return e.parseJSONResponse(response, config)
 }
