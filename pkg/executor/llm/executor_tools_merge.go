@@ -19,6 +19,9 @@
 package llm
 
 import (
+	"maps"
+	"slices"
+
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -140,9 +143,9 @@ func mergeComponentTools(explicit []domain.Tool, allowlistNames []string, wf *do
 // requiring explicit tools: declarations in the resource YAML.
 //
 // Each component becomes one tool:
-//   - Tool.Name        = component metadata.name
+//   - Tool.Name        = the same name
 //   - Tool.Description = component metadata.description
-//   - Tool.Script      = component metadata.targetActionId  (the kdeps resource to invoke)
+//   - Tool.Component   = the name the workflow calls the component by
 //   - Tool.Parameters  = component interface.inputs mapped to ToolParam
 func componentsToTools(components map[string]*domain.Component) []domain.Tool {
 	kdeps_debug.Log("enter: componentsToTools")
@@ -151,7 +154,8 @@ func componentsToTools(components map[string]*domain.Component) []domain.Tool {
 	}
 
 	tools := make([]domain.Tool, 0, len(components))
-	for _, comp := range components {
+	for _, name := range slices.Sorted(maps.Keys(components)) { // one order: providers cache by prefix
+		comp := components[name]
 		if comp == nil {
 			continue
 		}
@@ -171,8 +175,8 @@ func componentsToTools(components map[string]*domain.Component) []domain.Tool {
 		}
 
 		tools = append(tools, domain.Tool{
-			Name:        comp.Metadata.Name,
-			Script:      comp.Metadata.TargetActionID,
+			Name:        name,
+			Component:   name,
 			Description: comp.Metadata.Description,
 			Parameters:  params,
 		})

@@ -59,7 +59,7 @@ func (e *Engine) executeComponentCall(
 
 	child := ctx.forComponent(cfg.Name)
 	injected := e.buildInjectedInputs(cfg, comp)
-	injectErr := e.injectComponentInputs(injected, comp.Interface, callerID, cfg.Name, ctx, child)
+	injectErr := e.injectComponentInputs(injected, comp.Interface, callerID, cfg, ctx, child)
 	if injectErr != nil {
 		return nil, injectErr
 	}

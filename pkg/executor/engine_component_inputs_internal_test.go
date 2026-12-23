@@ -79,7 +79,8 @@ func TestInjectComponentInputs_CoercedValuesKeepTheirType(t *testing.T) {
 		"dry_run": "{{ get('caller.dry') }}",
 	}
 	call := ctx.forComponent("comp")
-	require.NoError(t, e.injectComponentInputs(injected, iface, "caller", "comp", ctx, call))
+	cfg := &domain.ComponentCallConfig{Name: "comp"}
+	require.NoError(t, e.injectComponentInputs(injected, iface, "caller", cfg, ctx, call))
 
 	limit, err := call.Get("comp.limit")
 	require.NoError(t, err)
@@ -102,7 +103,7 @@ func TestInjectComponentInputs_InterpolatesWithValues(t *testing.T) {
 	require.NoError(t, e.injectComponentInputs(map[string]interface{}{
 		"msg":   "{{ get('q') }}",
 		"plain": "static",
-	}, nil, "caller", "comp", ctx, call))
+	}, nil, "caller", &domain.ComponentCallConfig{Name: "comp"}, ctx, call))
 
 	msg, err := call.Get("comp.msg")
 	require.NoError(t, err)
@@ -130,7 +131,7 @@ func TestInjectComponentInputs_KeepsListsAndMaps(t *testing.T) {
 		"search": map[string]interface{}{"subject": "{{ get('who') }}", "unseen": true},
 		"limit":  10,
 		"html":   false,
-	}, nil, "caller", "comp", ctx, call))
+	}, nil, "caller", &domain.ComponentCallConfig{Name: "comp"}, ctx, call))
 
 	to, err := call.Get("comp.to")
 	require.NoError(t, err)
@@ -162,7 +163,8 @@ func TestInjectComponentInputs_FailedExpressionStopsTheCall(t *testing.T) {
 		"in a list": []interface{}{"x {{ get('current').content }}"},
 	} {
 		call := ctx.forComponent("embedding")
-		err = e.injectComponentInputs(map[string]interface{}{"text": with}, nil, "index", "embedding", ctx, call)
+		cfg := &domain.ComponentCallConfig{Name: "embedding"}
+		err = e.injectComponentInputs(map[string]interface{}{"text": with}, nil, "index", cfg, ctx, call)
 		require.Error(t, err, name)
 		assert.Contains(t, err.Error(), `component "embedding" input "text"`, name)
 		_, getErr := call.Get("embedding.text")

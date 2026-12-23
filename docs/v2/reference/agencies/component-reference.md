@@ -252,7 +252,8 @@ chat:
 
 The component's `interface.inputs` become the tool's parameter schema. Rules:
 - If `tools.components` is not set or is empty, kdeps registers no components (default).
-- kdeps silently ignores names that are not installed.
+- kdeps installs its own components (`web_search`, `calculator`, ...) on first use. A name that no component has is an error in `kdeps validate`.
+- The model's arguments are the component's `with:` values. kdeps does not evaluate expressions in them.
 - Explicit `tools.list` entries take precedence over `tools.components` entries.
 - The schema does not mark an input with a declared `default` as required. The model can omit it, and the runtime applies the default.
 

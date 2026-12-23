@@ -62,7 +62,7 @@ func TestComponentsToTools_NoInterface(t *testing.T) {
 	require.Len(t, result, 1)
 	assert.Equal(t, "simple", result[0].Name)
 	assert.Equal(t, "A simple component", result[0].Description)
-	assert.Equal(t, "run-simple", result[0].Script)
+	assert.Equal(t, "simple", result[0].Component)
 	assert.Empty(t, result[0].Parameters)
 }
 
@@ -112,7 +112,7 @@ func TestComponentsToTools_WithInputs(t *testing.T) {
 	tool := result[0]
 	assert.Equal(t, "scraper", tool.Name)
 	assert.Equal(t, "Scrape web pages", tool.Description)
-	assert.Equal(t, "scraper-run", tool.Script)
+	assert.Equal(t, "scraper", tool.Component)
 	require.Len(t, tool.Parameters, 4)
 
 	urlParam := tool.Parameters["url"]
