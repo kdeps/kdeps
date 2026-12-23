@@ -28,6 +28,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
@@ -52,6 +53,22 @@ func withRunID(ctx context.Context, id string) context.Context {
 		return ctx
 	}
 	return context.WithValue(ctx, runIDKey{}, id)
+}
+
+type acceptedKey struct{}
+
+// withAccepted records when a webhook event was accepted: the time its wait
+// in the queue counts from.
+func withAccepted(ctx context.Context, at time.Time) context.Context {
+	return context.WithValue(ctx, acceptedKey{}, at)
+}
+
+// acceptedFrom returns the time withAccepted recorded, or now.
+func acceptedFrom(ctx context.Context) time.Time {
+	if at, ok := ctx.Value(acceptedKey{}).(time.Time); ok {
+		return at
+	}
+	return time.Now()
 }
 
 // RunID returns the run id of a webhook run that got 202, or "". The

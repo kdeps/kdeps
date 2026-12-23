@@ -213,6 +213,7 @@ type webhookSource struct {
 type queuedEvent struct {
 	ev  Event
 	run string
+	at  time.Time // when the run was recorded, just before the 202
 }
 
 func newWebhookSource(
@@ -283,12 +284,12 @@ func (s *webhookSource) run(ctx context.Context, emit emitFunc) error {
 		for {
 			select {
 			case q := <-s.queue:
-				s.emit(withRunID(ctx, q.run), emit, q.ev)
+				s.emit(withAccepted(withRunID(ctx, q.run), q.at), emit, q.ev)
 			case <-stop:
 				for {
 					select {
 					case q := <-s.queue:
-						s.emit(withRunID(s.opts.execCtx(ctx), q.run), emit, q.ev)
+						s.emit(withAccepted(withRunID(s.opts.execCtx(ctx), q.run), q.at), emit, q.ev)
 					default:
 						return
 					}
@@ -406,6 +407,7 @@ func (s *webhookSource) enqueue(ev Event, replayOf string) (queuedEvent, error) 
 			s.hub.feeds.open(q.run)
 		}
 	}
+	q.at = time.Now()
 	select {
 	case s.queue <- q:
 		return q, nil

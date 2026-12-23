@@ -76,7 +76,7 @@ func newDispatcher(spec domain.ListenSpec, id string, opts Options, queue bool) 
 	if d.key == nil {
 		emit = func(ctx context.Context, ev Event) error {
 			d.execute(d.opts.execCtx(ctx), queued{
-				ev: ev, done: runstate.Begin(), run: runIDFrom(ctx), resume: resumeFrom(ctx), at: time.Now(),
+				ev: ev, done: runstate.Begin(), run: runIDFrom(ctx), resume: resumeFrom(ctx), at: acceptedFrom(ctx),
 			})
 			return nil
 		}
@@ -108,7 +108,7 @@ func (d *dispatcher) enqueue(ctx context.Context, ev Event) error {
 		go d.runQueue(ctx, q, stop)
 	}
 	// A queued event is work in progress: an idle stop waits for it.
-	item := queued{ev: ev, done: runstate.Begin(), run: runIDFrom(ctx), resume: resumeFrom(ctx), at: time.Now()}
+	item := queued{ev: ev, done: runstate.Begin(), run: runIDFrom(ctx), resume: resumeFrom(ctx), at: acceptedFrom(ctx)}
 	// Send first when the queue has room: after a stop, a select with both
 	// cases ready picks one at random and drops an event that got a 202.
 	select {
@@ -131,23 +131,18 @@ type queued struct {
 	done   func()
 	run    string           // the run id a 202 answer named, or ""
 	resume *runs.Checkpoint // a saved run that goes on after its approval
-	at     time.Time        // when the event came into the dispatcher
+	at     time.Time        // when the event was accepted
 }
 
 // expired reports whether item waited longer than the ttl. A run counts
-// from its 202 answer, so the wait in the webhook queue counts too. A saved
+// from its 202 answer, so the wait in the webhook queue counts too, but not
+// the time the run store took to record it (a slow disk). A saved
 // run that resumes has already started: it does not expire.
 func (d *dispatcher) expired(item queued) bool {
 	if d.ttl <= 0 || item.resume != nil {
 		return false
 	}
-	since := item.at
-	if item.run != "" && d.opts.runs != nil {
-		if rec, ok := d.opts.runs.Get(item.run); ok {
-			since = rec.Queued
-		}
-	}
-	return time.Since(since) > d.ttl+d.hold
+	return time.Since(item.at) > d.ttl+d.hold
 }
 
 // runQueue runs the events of one key in order. When stop closes (every
