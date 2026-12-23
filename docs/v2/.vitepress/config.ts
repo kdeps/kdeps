@@ -115,6 +115,7 @@ const readingPath: [string, string, string][] = [
   ['Control flow', 'Templates', '/workflow/templates'],
   ['Control flow', 'Sessions', '/workflow/sessions'],
   ['Control flow', 'CORS', '/workflow/cors'],
+  ['Control flow', 'Call your agent from a program', '/workflow/call-your-agent'],
   ['Resources', 'API response', '/workflow/resources/api-response'],
   ['Resources', 'HTTP client', '/workflow/resources/http-client'],
   ['Resources', 'Connectors', '/workflow/resources/connectors'],
@@ -568,6 +569,7 @@ export default defineConfig({
           items: [
             { text: 'workflow.yaml', link: '/workflow/configuration' },
             { text: 'Sessions', link: '/workflow/sessions' },
+            { text: 'Call your agent from a program', link: '/workflow/call-your-agent' },
             { text: 'CORS', link: '/workflow/cors' },
             { text: 'Route restrictions', link: '/workflow/route-restrictions' },
           ]

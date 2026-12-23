@@ -1,0 +1,151 @@
+# Call your agent from a program
+
+Call the API of a workflow from curl, Python, JavaScript, or a web page.
+
+## Before you start
+
+You need a workflow with an `apiServer`, for example the one from `kdeps new my-agent`. Start it with `kdeps run`. The examples use its route, `POST /api/v1/chat` with the field `q`.
+
+Make a token for each user or program that calls the agent:
+
+```bash
+export AGENT_TOKEN=$(kdeps config --add-client my-app)
+```
+
+Restart `kdeps run` after you add a client. See [A token for each client](/reference/security#a-token-for-each-client).
+
+## curl
+
+```bash
+curl http://localhost:16395/api/v1/chat \
+  -H "Authorization: Bearer $AGENT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"q": "Hello!"}'
+```
+
+The answer is in `data`:
+
+```json
+{"success": true, "data": {"answer": "..."}, "meta": {"requestID": "..."}}
+```
+
+## Python
+
+```python
+# ask.py: pip install requests
+import os, time, requests
+
+session = requests.Session()            # keeps the session cookie between calls
+session.headers["Authorization"] = "Bearer " + os.environ["AGENT_TOKEN"]
+
+def ask(q):
+    while True:
+        r = session.post("http://localhost:16395/api/v1/chat", json={"q": q}, timeout=300)
+        if r.status_code in (429, 503) and "Retry-After" in r.headers:
+            time.sleep(int(r.headers["Retry-After"]))   # over the limit: wait, then try again
+            continue
+        body = r.json()
+        if not body["success"]:
+            raise RuntimeError(f"{body['error']['message']} (request {body['meta']['requestID']})")
+        return body["data"]
+
+print(ask("Hello!"))
+```
+
+## JavaScript on a server
+
+```js
+// ask.mjs: node ask.mjs (Node.js 18 or later)
+async function ask(q) {
+  const r = await fetch('http://localhost:16395/api/v1/chat', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.AGENT_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ q }),
+  });
+  const body = await r.json();
+  if (!body.success) throw new Error(body.error.message);
+  return body.data;
+}
+
+console.log(await ask('Hello!'));
+```
+
+## JavaScript in a web page
+
+Everybody who opens a page can read a token in its script. Do one of these:
+
+- Mark the route `public: true`, and set a [rate limit](/reference/security#rate-limiting). Then the page calls it with no token.
+- Call the agent from your own server, which keeps the token.
+
+If the page and the agent have different addresses, name the page in `cors.allowOrigins`:
+
+```yaml
+# workflow.yaml
+deploy:
+  apiServer:
+    rateLimit:
+      requestsPerMinute: 20
+      burst: 5
+    cors:
+      allowOrigins: [https://www.example.com]
+    routes:
+      - path: /api/v1/chat
+        methods: [POST]
+        public: true
+```
+
+```js
+const r = await fetch('https://agent.example.com/api/v1/chat', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ q: 'Hello!' }),
+});
+const body = await r.json();
+output.textContent = body.success ? body.data.answer : body.error.message;
+```
+
+kdeps can serve the page itself. Then both have one address, and you need no `cors:`. See [Build a chat web app](/examples/chat-web-app).
+
+## Another language
+
+Write an OpenAPI file, then make a client from it with a generator, or import it in Postman:
+
+```bash
+kdeps export openapi . --server https://agent.example.com --output openapi.json
+```
+
+## Keep a conversation
+
+A step keeps values for one caller with `set('key', value, 'session')`. A browser and a Python `requests.Session` send the session cookie back. A client that keeps no cookies sends its own id with each call:
+
+```bash
+SESSION=$(uuidgen)
+curl http://localhost:16395/api/v1/chat -H "X-Session-Id: $SESSION" ...
+```
+
+Use a random id. Everybody who has the id has the session. See [Sessions](/workflow/sessions).
+
+## Answers to expect
+
+| Status | Meaning | What to do |
+| :--- | :--- | :--- |
+| `200` | The workflow ran. | Read `data`. |
+| `400` | A field is missing or wrong. | Read `error.message` and `error.details`. |
+| `401` | The token is missing or wrong. | Send `Authorization: Bearer TOKEN` or `X-Api-Key: TOKEN`. |
+| `404`, `405` | No such route, or not with this method. | The message lists the routes or the methods. |
+| `413` | The body is over `maxBodyBytes`. | Send less. |
+| `429` | Too many requests. | Wait for the seconds in `Retry-After`. |
+| `500` | A step failed. | Look for `meta.requestID` in the log of `kdeps run`. |
+| `503` | `maxConcurrent` requests run already. | Wait for the seconds in `Retry-After`. |
+
+A model can take minutes, so set a long timeout in the client. The run does not stop when the client leaves. If a call can cost money or send something, use an [idempotency key](/reference/security#idempotency-keys) so that a second try does not run it again.
+
+## See also
+
+- [Stream the reply](/reference/resources/llm#stream-the-reply) - show the text while the model writes it
+- [Security reference](/reference/security) - tokens, limits and proxies
+- [CORS](/workflow/cors) - calls from a web page on another address
+- [MCP and A2A](/reference/workflow/input-sources) - calls from another agent

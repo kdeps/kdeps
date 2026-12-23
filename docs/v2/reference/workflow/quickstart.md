@@ -162,6 +162,7 @@ C -> D
 
 ## Next steps
 
+- [Call your agent from a program](/workflow/call-your-agent) - Python, JavaScript and web pages
 - [Workflow](/workflow/) - how the pipeline runs
 - [Agent loop](/workflow/agent-loop/) - a chat with `loop:`
 - [workflow.yaml reference](/workflow/configuration) - every field
