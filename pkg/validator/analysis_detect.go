@@ -152,6 +152,7 @@ func detectMissingComponentInputs(workflow *domain.Workflow) []AnalysisIssue {
 	kdeps_debug.Log("enter: detectMissingComponentInputs")
 	var issues []AnalysisIssue
 	for _, r := range workflow.Resources {
+		issues = append(issues, unknownToolComponents(workflow, r)...)
 		cc := r.Component
 		if cc == nil || cc.Name == "" {
 			continue
@@ -174,6 +175,28 @@ func detectMissingComponentInputs(workflow *domain.Workflow) []AnalysisIssue {
 				ActionID: r.ActionID,
 				Severity: severityError,
 				Message:  fmt.Sprintf("component %q needs %s: set one under with", cc.Name, group),
+			})
+		}
+	}
+	return issues
+}
+
+// unknownToolComponents reports the names under tools.components of r's chats
+// that no component has: the model would never see that tool.
+func unknownToolComponents(workflow *domain.Workflow, r *domain.Resource) []AnalysisIssue {
+	if workflow.Components == nil { // components were not loaded
+		return nil
+	}
+	var issues []AnalysisIssue
+	for _, chat := range r.Chats() {
+		for _, name := range chat.ComponentTools {
+			if _, ok := workflow.Components[name]; ok {
+				continue
+			}
+			issues = append(issues, AnalysisIssue{
+				ActionID: r.ActionID,
+				Severity: severityError,
+				Message:  "chat.tools.components: " + unknownComponentMessage(name, componentCandidates(workflow)),
 			})
 		}
 	}

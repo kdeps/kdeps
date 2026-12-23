@@ -89,17 +89,13 @@ func decodeComponent(data []byte) (*domain.Component, error) {
 }
 
 // loadAssetComponents adds the asset components workflow calls but does not
-// provide itself (local and global components win). Only called components
-// are loaded, and their resources run through the component call, so they
+// provide itself (local and global components win). Only components it calls
+// or offers to a model are loaded, and their resources run through the component call, so they
 // are not merged into the workflow's own resources.
 //
 //kdeps:flow components: a resource names a component (or the model calls it as a tool) > [the component's own resources run] > its output goes back to the caller
 func (p *Parser) loadAssetComponents(workflow *domain.Workflow) error {
-	for _, r := range workflow.Resources {
-		if r == nil || r.Component == nil || r.Component.Name == "" {
-			continue
-		}
-		name := r.Component.Name
+	for _, name := range componentNames(workflow) {
 		if _, ok := workflow.Components[name]; ok {
 			continue
 		}
@@ -119,6 +115,24 @@ func (p *Parser) loadAssetComponents(workflow *domain.Workflow) error {
 		mergeComponentPackages(workflow, comp)
 	}
 	return nil
+}
+
+// componentNames lists the components that the steps of workflow call and the
+// ones its chats offer as tools (tools.components).
+func componentNames(workflow *domain.Workflow) []string {
+	var names []string
+	for _, r := range workflow.Resources {
+		if r == nil {
+			continue
+		}
+		if r.Component != nil && r.Component.Name != "" {
+			names = append(names, r.Component.Name)
+		}
+		for _, chat := range r.Chats() {
+			names = append(names, chat.ComponentTools...)
+		}
+	}
+	return names
 }
 
 // parseComponentData parses and schema-checks a component.yaml held in memory.

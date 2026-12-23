@@ -92,6 +92,9 @@ type ComponentCallConfig struct {
 	Name    string                 `yaml:"name"`
 	Version string                 `yaml:"version,omitempty"`
 	With    map[string]interface{} `yaml:"with,omitempty"`
+	// Literal passes the With values as they are, with no expression in them
+	// evaluated: they are a model's arguments of a tool call. Never serialized.
+	Literal bool `yaml:"-" json:"-"`
 }
 
 // ErrorConfig represents error configuration.

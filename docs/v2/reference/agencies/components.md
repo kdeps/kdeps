@@ -151,7 +151,7 @@ chat:
       - web_search
 ```
 
-The component's `interface.inputs` become the tool's parameter schema. The LLM uses this to decide when and how to call the tool.
+The component's `interface.inputs` become the tool's parameter schema. The LLM uses this to decide when and how to call the tool. A tool call runs the component as a `component:` step does, with the model's arguments as `with:`.
 
 ## Use cases
 

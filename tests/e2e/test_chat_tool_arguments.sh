@@ -136,3 +136,63 @@ if [ "$TA_BAD" -eq 0 ]; then
 else
     test_failed "chat tool arguments - parallel callers get their own arguments" "$TA_BAD of 8 wrong"
 fi
+
+# A component under tools.components gets the arguments as its with: values.
+mkdir -p "$TA_DIR/comp/components/shipping"
+cat > "$TA_DIR/comp/components/shipping/component.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: shipping
+  version: "1.0.0"
+  description: Shipping price for a country
+  targetActionId: price
+interface:
+  inputs:
+    - {name: country, type: string, required: true, description: Country code}
+    - {name: weight, type: number, required: false, default: 1, description: Kilograms}
+resources:
+  - actionId: price
+    name: Price
+    apiResponse:
+      success: true
+      response: "country=[{{ get('shipping.country') }}] weight=[{{ get('shipping.weight') }}]"
+YAML
+
+# ta_component NAME TOOL_ARGS runs a chat that offers component NAME and calls
+# shipping with the arguments.
+ta_component() {
+    cat > "$TA_DIR/comp/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: component-tool
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: chat
+    name: Chat
+    chat:
+      model:
+        name: fake
+      context:
+        prompt: "{{ env('TA_PROMPT') }}"
+      tools:
+        components: [$1]
+  - actionId: answer
+    name: Answer
+    flow:
+      requires: [chat]
+    apiResponse:
+      success: true
+      response: "{{ get('chat').message.content }}"
+YAML
+    TA_PROMPT="CALLJSON shipping $2" "$KDEPS_BIN" run "$TA_DIR/comp" 2>&1
+}
+
+ta_has "a component tool gets the arguments and its defaults" \
+    "$(ta_component shipping '{"country": "NL"}')" "country=[NL] weight=[1]"
+ta_has "an expression in an argument is plain text" \
+    "$(ta_component shipping '{"country": "{{ 40 + 2 }}"}')" "country=[{{ 40 + 2 }}]"
+ta_has "a component that does not exist is an error" \
+    "$(ta_component shiping '{}')" 'component "shiping" not found; did you mean "shipping"?'

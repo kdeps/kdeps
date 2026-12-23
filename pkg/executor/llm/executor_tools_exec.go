@@ -154,6 +154,10 @@ func (e *Executor) executeTool(
 		return result, nil
 	}
 
+	if tool.Component != "" {
+		return e.runToolComponent(tool, args, ctx)
+	}
+
 	// kdeps resource tool
 	if scriptErr := e.validateToolScript(tool); scriptErr != nil {
 		return nil, scriptErr
@@ -182,6 +186,30 @@ func (e *Executor) executeTool(
 	// A later step reads the last result with get(), as for any other step.
 	ctx.SetOutput(resource.ActionID, result)
 
+	return e.normalizeToolResult(result), nil
+}
+
+// runToolComponent runs a component under tools.components as a component:
+// step does. The model's arguments are its with: values, as plain data.
+func (e *Executor) runToolComponent(
+	tool domain.Tool, args map[string]any, ctx *executor.ExecutionContext,
+) (interface{}, error) {
+	toolExec := e.tools()
+	if toolExec == nil {
+		return nil, errors.New("tool executor not available (tools cannot be executed)")
+	}
+	callCtx, err := ctx.ForTool(tool.Name, args, slices.Collect(maps.Keys(tool.Parameters)))
+	if err != nil {
+		return nil, err
+	}
+	result, err := toolExec.ExecuteResource(&domain.Resource{
+		ActionID:  tool.Name,
+		Name:      tool.Name,
+		Component: &domain.ComponentCallConfig{Name: tool.Component, With: args, Literal: true},
+	}, callCtx)
+	if err != nil {
+		return nil, fmt.Errorf("tool component execution failed: %w", err)
+	}
 	return e.normalizeToolResult(result), nil
 }
 

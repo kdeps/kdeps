@@ -146,28 +146,37 @@ func coerceInputValue(val interface{}, typ string) interface{} {
 // interpolator re-scanning substituted output. Declared types are enforced on
 // the resolved value, so a template that yields "10" reaches a number input as
 // a number. An expression that fails stops the call: the component never
-// gets the template text in its place (an index would store it).
+// gets the template text in its place (an index would store it). With
+// cfg.Literal the with: values are data from a model, so nothing in them is
+// evaluated.
 func (e *Engine) injectComponentInputs(
 	injected map[string]interface{},
 	iface *domain.ComponentInterface,
-	callerID, componentName string,
+	callerID string,
+	cfg *domain.ComponentCallConfig,
 	ctx, call *ExecutionContext,
 ) error {
 	_ = e.ensureResponseEvaluator(ctx)
 	env := e.buildEvaluationEnvironment(ctx)
 	resolved := make(map[string]interface{}, len(injected))
 	for _, key := range slices.Sorted(maps.Keys(injected)) {
+		if _, given := cfg.With[key]; given && cfg.Literal {
+			resolved[key] = injected[key]
+			continue
+		}
 		val, err := e.resolveComponentValue(injected[key], env)
 		if err != nil {
-			return fmt.Errorf("component %q input %q: %w", componentName, key, err)
+			return fmt.Errorf("component %q input %q: %w", cfg.Name, key, err)
 		}
 		resolved[key] = val
 	}
 	resolved = coerceDeclaredInputs(resolved, iface)
-	instrument.StepInput(callerID, componentName, resolved)
+	instrument.StepInput(callerID, cfg.Name, resolved)
 	for key, val := range resolved {
-		_ = ctx.Set(callerID+"."+key, val)
-		call.componentInputs[componentName+"."+key] = asStored(val)
+		if !cfg.Literal { // a tool call's arguments last for the call only
+			_ = ctx.Set(callerID+"."+key, val)
+		}
+		call.componentInputs[cfg.Name+"."+key] = asStored(val)
 	}
 	return nil
 }
