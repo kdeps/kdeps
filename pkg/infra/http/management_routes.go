@@ -20,6 +20,7 @@ package http
 
 import (
 	stdhttp "net/http"
+	"path/filepath"
 )
 
 // SetupManagementRoutes registers the internal management API routes that allow
@@ -69,19 +70,13 @@ func (s *Server) HandleManagementUpdateWorkflow(w stdhttp.ResponseWriter, r *std
 		return
 	}
 
-	if writeErr := writeSecureWorkflowFile(workflowPath, body); writeErr != nil {
-		s.respondManagementWriteError(w, writeErr)
-		return
-	}
-
-	clearWorkflowResources(workflowPath)
-	s.completeManagementUpdate(
-		w,
-		workflowPath,
-		stdhttp.StatusUnprocessableEntity,
-		managementWorkflowReloadFailedPrefix,
-		managementWorkflowUpdatedMessage,
-	)
+	s.push(w, workflowPath, managementWorkflowUpdatedMessage, func(p *projectPush) (int, error) {
+		if err := p.write(filepath.Base(workflowPath), body); err != nil {
+			return stdhttp.StatusInternalServerError, prefixedWrapError(managementWorkflowWriteFailedPrefix, err)
+		}
+		// The pushed file holds every resource; the old files would add theirs.
+		return stdhttp.StatusInternalServerError, p.clearResources(func(string) bool { return false })
+	}, func(err error) error { return workflowPushHint(body, err) })
 }
 
 // HandleManagementReload triggers a workflow reload from disk.
@@ -106,18 +101,10 @@ func (s *Server) HandleManagementUpdatePackage(w stdhttp.ResponseWriter, r *stdh
 		return
 	}
 
-	destDir := workflowDirFromPath(workflowPath)
-
-	if extractErr := extractKdepsPackage(body, destDir); extractErr != nil {
-		s.respondManagementExtractError(w, extractErr)
-		return
-	}
-
-	s.completeManagementUpdate(
-		w,
-		workflowPath,
-		stdhttp.StatusUnprocessableEntity,
-		managementPackageReloadFailedPrefix,
-		managementPackageUpdatedMessage,
-	)
+	s.push(w, workflowPath, managementPackageUpdatedMessage, func(p *projectPush) (int, error) {
+		if err := p.writePackage(body, filepath.Base(workflowPath)); err != nil {
+			return stdhttp.StatusUnprocessableEntity, prefixedWrapError(managementPackageExtractFailedPrefix, err)
+		}
+		return 0, nil
+	}, func(err error) error { return err })
 }

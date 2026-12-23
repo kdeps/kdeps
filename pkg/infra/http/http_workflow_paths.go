@@ -23,8 +23,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/spf13/afero"
-
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 )
 
@@ -37,27 +35,7 @@ func workflowDirFromPath(workflowPath string) string {
 }
 
 func workflowResourcesDir(workflowPath string) string {
-	return filepath.Join(workflowDirFromPath(workflowPath), "resources")
-}
-
-func clearWorkflowResources(workflowPath string) {
-	clearResourcesDir(workflowResourcesDir(workflowPath))
-}
-
-func clearResourcesDir(dir string) {
-	debugEnter("clearResourcesDir")
-	entries, err := afero.ReadDir(AppFS, dir)
-	if err != nil {
-		return
-	}
-
-	for _, entry := range entries {
-		name := entry.Name()
-		if skipResourceDirEntry(name, entry.IsDir()) {
-			continue
-		}
-		removeFileSilent(filepath.Join(dir, name))
-	}
+	return filepath.Join(workflowDirFromPath(workflowPath), resourcesDirName)
 }
 
 func dockerDefaultWorkflowPath() string {

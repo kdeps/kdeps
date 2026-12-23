@@ -104,6 +104,7 @@ type Server struct {
 	workflowPath string
 	parser       *yaml.Parser
 	mu           sync.RWMutex // Protects workflow and router updates during reload
+	pushMu       sync.Mutex   // One management push changes the project files at a time
 	// reloadErr is the error of the last save that did not load, until a
 	// save loads again (guarded by mu). Requests carry it in a header.
 	reloadErr error

@@ -22,11 +22,13 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/spf13/afero"
 	"github.com/spf13/pathologize"
 )
 
 const (
+	// resourcesDirName is the folder of the resource files in a project.
+	resourcesDirName = "resources"
+
 	secureDirPerm  = 0o750
 	secureFilePerm = 0o600
 )
@@ -43,17 +45,9 @@ func writeSecureOSFile(path string, content []byte) error {
 	return os.WriteFile(path, content, secureFilePerm)
 }
 
-func writeSecureWorkflowFile(path string, body []byte) error {
-	return afero.WriteFile(AppFS, path, body, secureFilePerm)
-}
-
 func pathExists(path string) bool {
 	_, err := os.Stat(path)
 	return !isNotExistErr(err)
-}
-
-func removeFileSilent(path string) {
-	_ = os.Remove(path)
 }
 
 func safeFilename(name string) string {
@@ -67,8 +61,4 @@ func defaultUploadDir() string {
 func isDockerAppRoot() bool {
 	_, err := osStat(dockerAppRoot)
 	return err == nil
-}
-
-func skipResourceDirEntry(name string, isDir bool) bool {
-	return isDir || !isYAMLResourceFile(name)
 }
