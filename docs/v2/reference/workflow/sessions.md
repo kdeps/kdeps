@@ -123,6 +123,8 @@ validations:
     message: Username and password required
 
 before:
+  # A new session ID for the login
+  - renewSession()
   # Validate credentials (simplified)
   - set('authenticated', get('username') == 'admin', 'session')
   - set('user', get('username'), 'session')
@@ -136,6 +138,26 @@ apiResponse:
 ```
 
 </div>
+
+### Log in and log out
+
+```yaml
+# resources/logout.yaml
+actionId: logout
+validations:
+  routes: [/api/v1/logout]
+before:
+  - clearSession()
+apiResponse:
+  success: true
+  response:
+    message: Logged out
+```
+
+- `clearSession()` deletes every value of the session. The next request with the same cookie has an empty session.
+- `renewSession()` gives the session a new ID, keeps its values, and sends the new cookie. Call it at each login. Without it, somebody who put a known ID in the browser before the login has the session too (session fixation).
+- A client that names its session in the `X-Session-Id` header keeps its ID: `renewSession()` changes nothing for it.
+- An answer that streams a chat sends its cookie before the chat starts. Do not call `renewSession()` in a run that streamed text before.
 
 ### Protected route
 
@@ -284,7 +306,7 @@ One process at a time can open a session file, so two containers, or two workflo
 
 - Each session has a unique ID
 - Send session IDs only over a secure connection (HTTPS)
-- Implement logout by clearing session data
+- Call `renewSession()` at login and `clearSession()` at logout
 - Set reasonable TTL to limit exposure
 
 ## See also

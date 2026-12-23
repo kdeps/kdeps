@@ -3,9 +3,9 @@
 This page has every step and detail. The [overview](/examples/session-auth) is the short version.
 
 
-Build an API with two endpoints: `POST /login` checks a
+Build an API with three endpoints: `POST /login` checks a
 username and password and starts a session. `GET /session` returns the session
-data but only for a logged-in caller. Session state persists in SQLite.
+data but only for a logged-in caller. `POST /logout` ends the session. Session state persists in SQLite.
 
 A session is key/value storage for each caller. It stays across requests.
 kdeps gives a session id automatically and tracks it with a cookie. With
@@ -42,11 +42,13 @@ deploy:
         methods: [POST]
       - path: /api/v1/session
         methods: [GET, POST]
+      - path: /api/v1/logout
+        methods: [POST]
   runtime:
     pythonVersion: "3.12"
 session:
   type: sqlite                 # persist to a file
-  # no path: the db is ~/.kdeps/http-sessions/session-auth.db, outside the project and its git history
+  # no path: the db is ~/.kdeps/http-sessions/session-api.db, outside the project and its git history
   ttl: 30m                     # session expires 30 minutes after last use
   cleanupInterval: 5m          # sweep expired sessions every 5 minutes
 ```
@@ -102,6 +104,7 @@ validations:
     code: 401
     message: "invalid credentials"
 before:
+  - "renewSession()"                      # a new session ID for the logged-in caller
   - "set('user_id', get('username'), 'session')"
   - "set('logged_in', 'true', 'session')"
 apiResponse:
@@ -109,13 +112,13 @@ apiResponse:
   response:
     message: "login successful"
     user_id: "{{ get('user_id', 'session') }}"
-    session_id: "{{ info('session_id') }}"
 ```
 
 </div>
 
-The `before:` block runs only if the check passes. It writes two values into
-the session. A wrong username or password gets HTTP 401 and no session.
+The `before:` block runs only if the check passes. `renewSession()` gives the
+session a new ID, so an ID that somebody else put in the browser before the login
+is worth nothing. Then two values go into the session. A wrong username or password gets HTTP 401 and no session.
 
 ## Step 4: guard the session endpoint
 
@@ -146,7 +149,25 @@ apiResponse:
 
 `session()` returns the whole session as an object.
 
-## Step 5: wire the target resource
+## Step 5: log out
+
+Create `resources/logout.yaml`. `clearSession()` deletes every value of the session:
+
+```yaml
+# resources/logout.yaml
+actionId: logoutHandler
+name: Logout handler
+validations:
+  routes: [/api/v1/logout]
+before:
+  - "clearSession()"
+apiResponse:
+  success: true
+  response:
+    message: "logged out"
+```
+
+## Step 6: wire the target resource
 
 Create `resources/response.yaml`:
 
@@ -157,7 +178,7 @@ Create `resources/response.yaml`:
 actionId: sessionResponse
 name: Response
 flow:
-  requires: [loginHandler, sessionHandler]
+  requires: [loginHandler, sessionHandler, logoutHandler]
 apiResponse:
   success: true
   response:
@@ -167,10 +188,10 @@ apiResponse:
 
 </div>
 
-Only one of `loginHandler` / `sessionHandler` runs for each request. The
-`routes` validation of the other resource skips it.
+Only one of the three handlers runs for each request. The `routes` validation of
+the others skips them.
 
-## Step 6: validate and run
+## Step 7: validate and run
 
 ```bash
 kdeps validate .
@@ -202,7 +223,14 @@ curl -b cookies.txt http://localhost:16395/api/v1/session \
 {"success": true, "data": {"endpoint": "/api/v1/session", "user_id": "admin"}}
 ```
 
-Without the cookie the same call returns HTTP 401:
+Log out. From now on, the same cookie gets HTTP 401, as a call without a cookie does:
+
+```bash
+curl -b cookies.txt -X POST http://localhost:16395/api/v1/logout \
+  -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN"
+curl -b cookies.txt http://localhost:16395/api/v1/session \
+  -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN"
+```
 
 ```json
 {"success": false, "error": {"code": "PREFLIGHT_FAILED", "message": "not logged in"}}

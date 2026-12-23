@@ -138,7 +138,7 @@ The engine also orders resources that share a key without `requires`:
 
 A `component:` call runs beside others when the component is read-only in the [permission policy](/reference/agent-loop/tools#permission-modes) (`web_search`, `read_file`, `web_scraper`, ...) and has no `teardown:`. Each call gets its own inputs and outputs. As a result, three `web_search` calls with different queries run at the same time. Other components (`write_file`, `bash_exec`, `http_request`, ...) run alone.
 
-A resource whose effects the YAML can't show also runs alone, in its usual place: `exec:`, `python:`, `items:`, `loop:`, `apiResponse:`, `chat` with `tools`, header or param `validations`, a computed key (`get(name)`), `'item'`/`'loop'` storage, `session()` and `memory_*` calls.
+A resource whose effects the YAML can't show also runs alone, in its usual place: `exec:`, `python:`, `items:`, `loop:`, `apiResponse:`, `chat` with `tools`, header or param `validations`, a computed key (`get(name)`), `'item'`/`'loop'` storage, `session()`, `clearSession()`, `renewSession()` and `memory_*` calls.
 
 One cap covers workflow resources, subagents, judges, and loop tool calls. It is the `parallel` event:
 

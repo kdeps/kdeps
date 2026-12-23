@@ -97,6 +97,24 @@ if command -v curl &> /dev/null; then
     else
         test_failed "Session Auth - GET /api/v1/session with the login cookie" "$(head -c 300 <<<"$RESP2")"
     fi
+
+    # A login gets a new session ID, and a logout ends the session.
+    RESP3=$(curl -s -i -H "Cookie: kdeps_session_id=planted" -X POST -H "Content-Type: application/json" \
+        -d '{"username":"admin","password":"secret"}' "http://127.0.0.1:$PORT/api/v1/login" 2>/dev/null)
+    PLANTED=$(curl -s -H "Cookie: kdeps_session_id=planted" "http://127.0.0.1:$PORT/api/v1/session" 2>/dev/null)
+    if grep -qi "set-cookie: kdeps_session_id=" <<<"$RESP3" && ! grep -q "kdeps_session_id=planted" <<<"$RESP3" &&
+        grep -q "Not logged in" <<<"$PLANTED"; then
+        test_passed "Session Auth - a login gets a new session ID"
+    else
+        test_failed "Session Auth - a login gets a new session ID" "$(head -c 600 <<<"$RESP3 $PLANTED")"
+    fi
+    curl -s -b "$COOKIES" -X POST "http://127.0.0.1:$PORT/api/v1/logout" > /dev/null 2>&1
+    RESP3=$(curl -s -b "$COOKIES" "http://127.0.0.1:$PORT/api/v1/session" 2>/dev/null)
+    if grep -q "Not logged in" <<<"$RESP3"; then
+        test_passed "Session Auth - a logout ends the session"
+    else
+        test_failed "Session Auth - a logout ends the session" "$(head -c 300 <<<"$RESP3")"
+    fi
     rm -f "$COOKIES"
 fi
 

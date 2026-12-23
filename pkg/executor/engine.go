@@ -103,6 +103,10 @@ func (e *Engine) executeRun(
 		return nil, fmt.Errorf("failed to create execution context: %w", err)
 	}
 	e.setupExecutionContext(ctx, workflow, reqCtx)
+	if reqCtx != nil && ctx.Session != nil {
+		// renewSession() changed the id: the caller sends the new one.
+		defer func() { reqCtx.SessionID = ctx.Session.ID() }()
+	}
 	if !telemetry.Enabled() {
 		return e.runWorkflow(ctx, workflow, reqCtx)
 	}

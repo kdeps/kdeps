@@ -20,6 +20,7 @@ package executor
 
 import (
 	"fmt"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
@@ -115,6 +116,32 @@ func (ctx *ExecutionContext) getSession(name string) (interface{}, error) {
 		return val, nil
 	}
 	return nil, fmt.Errorf("session key '%s' not found", name)
+}
+
+// ClearSession deletes all values of the session.
+func (ctx *ExecutionContext) ClearSession() error {
+	if ctx.Session == nil {
+		return nil
+	}
+	return ctx.Session.Clear()
+}
+
+// RenewSession gives the session a new id, which the answer sends as the
+// cookie. An id that somebody put in the browser before the login is then
+// worth nothing. A client that names its session in the X-Session-Id header
+// keeps it: it would not learn the new one, and no web page can set it.
+func (ctx *ExecutionContext) RenewSession() error {
+	if ctx.Session == nil {
+		return nil
+	}
+	if ctx.Request != nil {
+		for name, value := range ctx.Request.Headers {
+			if value != "" && strings.EqualFold(name, "X-Session-Id") {
+				return nil
+			}
+		}
+	}
+	return ctx.Session.Renew()
 }
 
 // GetAllSession retrieves all session data as a map.

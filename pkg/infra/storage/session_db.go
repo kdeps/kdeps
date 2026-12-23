@@ -28,6 +28,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/google/uuid"
 	bolt "go.etcd.io/bbolt"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -383,6 +384,45 @@ func (s *SessionStorage) Clear() error {
 		}
 		return nil
 	})
+}
+
+// ID is the id of the session. Renew changes it.
+func (s *SessionStorage) ID() string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.SessionID
+}
+
+// Renew gives the session a new random id and keeps its values. Who knows
+// only the old id has an empty session.
+func (s *SessionStorage) Renew() error {
+	kdeps_debug.Log("enter: Renew")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	id := uuid.NewString()
+	prefix := []byte(s.SessionID + ":")
+	err := s.DB.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(SessionsBucket)
+		moved := map[string][]byte{}
+		c := b.Cursor()
+		for k, v := c.Seek(prefix); bytes.HasPrefix(k, prefix); k, v = c.Next() {
+			moved[string(k[len(prefix):])] = bytes.Clone(v)
+		}
+		for key, value := range moved {
+			if err := b.Put(sessionKey(id, key), value); err != nil {
+				return err
+			}
+			if err := b.Delete(sessionKey(s.SessionID, key)); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err == nil {
+		s.SessionID = id
+	}
+	return err
 }
 
 // GetAll retrieves all key-value pairs for this session.

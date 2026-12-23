@@ -30,7 +30,7 @@ import (
 
 // kdepsCall matches a call that only kdeps has. A {{ }} block with one is a
 // kdeps expression, and not code of another language with the same braces.
-var kdepsCall = regexp.MustCompile(`\b(get|set|input|output|info|session|secret|safe)\(`)
+var kdepsCall = regexp.MustCompile(`\b(get|set|input|output|info|session|clearSession|renewSession|secret|safe)\(`)
 
 // setKey matches set('name', ...) with a literal name.
 var setKey = regexp.MustCompile(`\bset\(\s*['"]([^'"]+)['"]`)
