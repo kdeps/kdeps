@@ -30,6 +30,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // TestRegistryUninstall_Agent verifies that an installed agent is removed.
@@ -166,8 +168,9 @@ func TestFindInstalledPackage_GlobalComponent(t *testing.T) {
 	assert.Equal(t, compDir, dir)
 }
 
-// TestRegistryUpdate_RemoveError returns an error when RemoveAll fails.
-func TestRegistryUpdate_RemoveError(t *testing.T) {
+// TestRegistryUpgrade_LockedFolder keeps the installed agent when kdeps cannot
+// write to the agents folder.
+func TestRegistryUpgrade_LockedFolder(t *testing.T) {
 	if os.Getuid() == 0 {
 		t.Skip("cannot test permission errors as root")
 	}
@@ -186,10 +189,10 @@ func TestRegistryUpdate_RemoveError(t *testing.T) {
 	require.NoError(t, os.Chmod(tmp, 0500))
 	t.Cleanup(func() { _ = os.Chmod(tmp, 0750) })
 
-	cmd := &cobra.Command{}
-	err := doRegistryUpdate(cmd, "locked-agent")
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "remove existing installation")
+	srcDir := placeTree(t, map[string]string{"workflow.yaml": "kind: Workflow\n"})
+	_, err := placePackage(&domain.KdepsPkg{Name: "locked-agent"}, srcDir, agentDir, "2.0.0")
+	require.ErrorIs(t, err, os.ErrPermission)
+	assert.FileExists(t, filepath.Join(agentDir, "file.txt"))
 }
 
 // TestRegistryUninstall_ViaCobraCmd exercises newRegistryUninstallCmd RunE.
