@@ -75,6 +75,8 @@ deploy:
         methods: [GET]
       - path: /api/cached
         methods: [GET]
+      - path: /api/flaky
+        methods: [GET]
   runtime:
     pythonVersion: "3.12"
 resources:
@@ -89,6 +91,17 @@ resources:
         url: "http://127.0.0.1:${PORT_BACKEND}/cached.json"
         cache:
           ttl: 5s
+  - actionId: flakyCall
+    name: Flaky Call
+    validations:
+      routes: [/api/flaky]
+    component:
+      name: http_request
+      with:
+        method: GET
+        url: "http://127.0.0.1:${PORT_BACKEND}/flaky.json"
+        cache:
+          ttl: 1h
   - actionId: httpCall
     name: HTTP Call
     component:
@@ -99,15 +112,16 @@ resources:
   - actionId: response
     name: HTTP Response
     flow:
-      requires: [httpCall, cachedCall]
+      requires: [httpCall, cachedCall, flakyCall]
     validations:
       methods: [GET]
-      routes: [/api/fetch, /api/cached]
+      routes: [/api/fetch, /api/cached, /api/flaky]
     apiResponse:
       success: true
       response:
         raw: "{{ output('httpCall') }}"
         cached: "{{ output('cachedCall') }}"
+        flaky: "{{ output('flakyCall') }}"
         body: "{{ http.responseBody('httpCall') }}"
 EOF
 
@@ -191,6 +205,16 @@ if echo "$within" | grep -q "first" && echo "$after" | grep -q "second"; then
     test_passed "HTTP client - cache ttl expires"
 else
     test_failed "HTTP client - cache ttl expires" "within the ttl: $within; after it: $after"
+fi
+
+# A failed response (404 here) is not cached: the next call sends the request again.
+missing=$(curl -s "http://127.0.0.1:${PORT_API}/api/flaky" || true)
+echo '{"version":"recovered"}' > "$TEST_DIR/flaky.json"
+recovered=$(curl -s "http://127.0.0.1:${PORT_API}/api/flaky" || true)
+if echo "$missing" | grep -q '"statusCode":404' && echo "$recovered" | grep -q "recovered"; then
+    test_passed "HTTP client - failed response is not cached"
+else
+    test_failed "HTTP client - failed response is not cached" "first: $missing; second: $recovered"
 fi
 
 # The native httpClient: key is rejected in workflows: they call the component.

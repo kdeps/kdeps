@@ -25,6 +25,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -2546,6 +2548,58 @@ func TestExecutor_Execute_Cache_InvalidTTL(t *testing.T) {
 		require.ErrorContains(t, err, fmt.Sprintf("cache.ttl: %q is not a duration", ttl))
 	}
 	assert.Zero(t, calls)
+}
+
+// cacheTestCalls runs each config in turn against a server that answers
+// status and returns how many requests reached it.
+func cacheTestCalls(t *testing.T, status int, configs ...domain.HTTPClientConfig) int {
+	t.Helper()
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		w.WriteHeader(status)
+	}))
+	defer server.Close()
+	exec := httpexecutor.NewExecutor()
+	ctx, err := executor.NewExecutionContext(t.Context(), &domain.Workflow{})
+	require.NoError(t, err)
+	for _, config := range configs {
+		config.URL = server.URL + "/" + t.Name()
+		config.Cache = &domain.HTTPCacheConfig{TTL: "1h"}
+		_, err = exec.Execute(ctx, &config)
+		require.NoError(t, err)
+	}
+	return calls
+}
+
+// TestExecutor_Execute_Cache_Body tests that the default key tells requests
+// with different bodies apart, and that equal bodies share a response.
+func TestExecutor_Execute_Cache_Body(t *testing.T) {
+	post := func(data any) domain.HTTPClientConfig {
+		return domain.HTTPClientConfig{Method: http.MethodPost, Data: data}
+	}
+	a, b := map[string]any{"q": "a", "n": 1}, map[string]any{"q": "b", "n": 1}
+	assert.Equal(t, 2, cacheTestCalls(t, http.StatusOK, post(a), post(b), post(a), post(b)))
+
+	path := filepath.Join(t.TempDir(), "f.txt")
+	require.NoError(t, os.WriteFile(path, []byte("one"), 0o600))
+	upload := domain.HTTPClientConfig{Method: http.MethodPut, Files: map[string]string{"file": path}}
+	assert.Equal(t, 1, cacheTestCalls(t, http.StatusOK, upload, upload), "same file")
+}
+
+// TestExecutor_Execute_Cache_SkipsFailures tests that a 4xx or 5xx response is
+// not reused.
+func TestExecutor_Execute_Cache_SkipsFailures(t *testing.T) {
+	get := domain.HTTPClientConfig{Method: http.MethodGet}
+	for status, want := range map[int]int{
+		http.StatusOK:                 1,
+		http.StatusNotFound:           2,
+		http.StatusServiceUnavailable: 2,
+	} {
+		t.Run(strconv.Itoa(status), func(t *testing.T) {
+			assert.Equal(t, want, cacheTestCalls(t, status, get, get))
+		})
+	}
 }
 
 // TestExecutor_HandleAuthForTesting tests the handleAuth function directly.

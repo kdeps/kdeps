@@ -112,17 +112,22 @@ func (e *Executor) Execute(
 		return nil, err
 	}
 
-	if resolvedConfig.Cache != nil {
-		if cached, found := e.checkCache(ctx, resolvedConfig.Cache, urlStr, method, headers); found {
-			return cached, nil
-		}
-	}
-
-	body, updatedHeaders, err := e.prepareRequestBody(evaluator, ctx, resolvedConfig, headers)
+	body, headers, err := e.prepareRequestBody(evaluator, ctx, resolvedConfig, headers)
 	if err != nil {
 		return nil, err
 	}
-	headers = updatedHeaders
+
+	var cacheKey string
+	if resolvedConfig.Cache != nil {
+		var digest string
+		if body, digest, err = digestBody(body, headers["Content-Type"]); err != nil {
+			return nil, err
+		}
+		cacheKey = e.buildCacheKey(resolvedConfig.Cache, urlStr, method, headers, digest)
+		if cached, found := e.checkCache(ctx, cacheKey); found {
+			return cached, nil
+		}
+	}
 
 	req, client, err := e.createRequest(ctx.Ctx, resolvedConfig, method, urlStr, body, headers, proxy)
 	if err != nil {
@@ -140,5 +145,5 @@ func (e *Executor) Execute(
 		_ = resp.Body.Close()
 	}()
 
-	return e.processResponse(resp, resolvedConfig, ctx, urlStr, method, headers)
+	return e.processResponse(resp, resolvedConfig, ctx, urlStr, method, cacheKey)
 }

@@ -20,6 +20,7 @@ package http_integration_test
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -106,6 +107,40 @@ func TestHTTPExecutorIntegration_CacheTTLExpires(t *testing.T) {
 	_, err = exec.Execute(ctx, config)
 	require.NoError(t, err)
 	assert.Equal(t, int32(2), atomic.LoadInt32(&callCount))
+}
+
+func TestHTTPExecutorIntegration_CacheTellsRequestsApart(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	var failures int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/flaky" && atomic.AddInt32(&failures, 1) == 1 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = io.Copy(w, r.Body)
+	}))
+	t.Cleanup(server.Close)
+
+	ctx, err := executor.NewExecutionContext(t.Context(), &domain.Workflow{})
+	require.NoError(t, err)
+	exec := httpexecutor.NewExecutor()
+	call := func(path string, data any) map[string]any {
+		result, callErr := exec.Execute(ctx, &domain.HTTPClientConfig{
+			Method: http.MethodPost,
+			URL:    server.URL + path,
+			Data:   data,
+			Cache:  &domain.HTTPCacheConfig{TTL: "1h"},
+		})
+		require.NoError(t, callErr)
+		resultMap, ok := result.(map[string]any)
+		require.True(t, ok)
+		return resultMap
+	}
+
+	assert.Equal(t, `{"q":"a"}`, call("/echo", map[string]any{"q": "a"})["body"])
+	assert.Equal(t, `{"q":"b"}`, call("/echo", map[string]any{"q": "b"})["body"])
+	assert.EqualValues(t, http.StatusServiceUnavailable, call("/flaky", nil)["statusCode"])
+	assert.EqualValues(t, http.StatusOK, call("/flaky", nil)["statusCode"])
 }
 
 func TestHTTPExecutorIntegration_PostJSONBody(t *testing.T) {
