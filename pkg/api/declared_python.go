@@ -195,12 +195,26 @@ func runSystemPython(
 		runErr := cmd.Run()
 		cancel()
 		if runErr != nil {
-			return "", fmt.Errorf("%s: %w: %s", name, runErr, strings.TrimSpace(stderr.String()))
+			return "", scriptError(name, runErr, strings.TrimSpace(stderr.String()))
 		}
 		// Python on Windows writes \r\n for every \n a script prints.
 		return strings.TrimSpace(strings.ReplaceAll(stdout.String(), "\r\n", "\n")), nil
 	}
 	return "", fmt.Errorf("%s: no python interpreter found in PATH: %w", name, lastErr)
+}
+
+// scriptError is what a script said when it stopped. The exit status and the
+// name of the tool are left out when the text says enough without them: the
+// text of file_ops starts with "file:".
+func scriptError(name string, runErr error, said string) error {
+	switch {
+	case said == "" || strings.HasPrefix(said, "Traceback"):
+		return fmt.Errorf("%s: %w: %s", name, runErr, said)
+	case strings.HasPrefix(said, strings.TrimSuffix(name, "_ops")):
+		return errors.New(said)
+	default:
+		return fmt.Errorf("%s: %s", name, said)
+	}
 }
 
 // pythonArgvPrelude is one line of ASCII that sets sys.argv to

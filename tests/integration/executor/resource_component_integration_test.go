@@ -75,7 +75,7 @@ func TestSearchLocalComponent_RequiresQuery(t *testing.T) {
 
 	_, err := runComponentValue(t, "search_local", "    query: \"\"\n")
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "search_local: give a query (or a glob) to search for")
+	require.Contains(t, err.Error(), "search_local component: give a query (or a glob) to search for")
 }
 
 func TestLoadDocumentComponent_ReadsText(t *testing.T) {

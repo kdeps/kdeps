@@ -1,4 +1,4 @@
-version: 2.0.0
+version: 2.1.0
 description: 'Run one structured git operation and return its JSON result. Operations: status, diff, log, show, branch, remote, add, commit, checkout, init, clone, push, pull. Requires: operation, and url for clone. Optional: workingDir, paths, message, branch, remote, args, maxCount, dryRun.'
 parameters:
   args:
@@ -60,7 +60,7 @@ python:
     env = dict(os.environ, GIT_PAGER="cat", GIT_TERMINAL_PROMPT="0")
 
     def git(*argv, cwd=wd):
-        p = subprocess.run(["git", *argv], cwd=cwd, env=env, capture_output=True,
+        p = subprocess.run(["git", "-c", "core.quotepath=off", *argv], cwd=cwd, env=env, capture_output=True,
                            text=True, encoding="utf-8", errors="replace")
         if p.returncode != 0:
             msg = "git %s failed: exit status %d" % (argv[0], p.returncode)
@@ -74,19 +74,25 @@ python:
 
     def status():
         r = {"branch": "", "staged": [], "unstaged": [], "untracked": [], "conflicts": []}
-        for line in lines(git("status", "--porcelain", "-b")):
-            if line.startswith("##"):
-                r["branch"] = line[2:].split("...", 1)[0].strip()
+        # -z gives file names as they are: no quotes, no "old -> new".
+        entries = iter(git("status", "--porcelain", "-b", "-z").split("\0"))
+        for line in entries:
+            if line.startswith("## "):
+                name = line[3:].split("...", 1)[0].strip()
+                r["branch"] = name.replace("No commits yet on ", "", 1)
             elif len(line) >= 4:
-                xy, f = line[:2], line[3:].strip()
+                xy, f = line[:2], line[3:]
+                if xy[0] in "RC":
+                    next(entries, None)  # the old name
                 if xy == "??":
                     r["untracked"].append(f)
-                elif "U" in xy:
+                elif "U" in xy or xy in ("AA", "DD"):
                     r["conflicts"].append(f)
-                elif xy[0] not in " ?":
-                    r["staged"].append(f)
-                elif xy[1] != " ":
-                    r["unstaged"].append(f)
+                else:
+                    if xy[0] != " ":
+                        r["staged"].append(f)
+                    if xy[1] != " ":
+                        r["unstaged"].append(f)
         return r
 
     def diff():

@@ -66,6 +66,8 @@ Every result has `success: true` plus the operation's fields. A failing git comm
 {"success": true, "branch": "main", "staged": ["file1.go"], "unstaged": ["file2.go"], "untracked": ["new.txt"], "conflicts": []}
 ```
 
+A file that has a staged change and a later change that is not staged is in both lists. A renamed file has its new name.
+
 | Operation | Fields |
 |---|---|
 | `status` | `branch`, `staged`, `unstaged`, `untracked`, `conflicts` |

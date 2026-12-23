@@ -1,9 +1,9 @@
-version: 2.0.0
+version: 2.1.0
 category: web
 aliases: [fetch, web_fetch, fetch_url, read_url]  # other names a model may call it by; the model is shown only this tool's name
 description: Fetch and extract readable text content from any web URL. Returns page title, headers, body content, and links. Use when you need to read a specific web page, article, or documentation URL.
 constraints: 60s timeout; never scrape the same URL twice in a turn; fails on authenticated/private URLs; may be blocked by some sites
-outputFormat: Page URL, Page Title, Page Description, then Headers, Content (paragraphs) and Link lines
+outputFormat: Page URL, Page Title, Page Description, then Headers, Content (paragraphs, list items, table rows, code) and Link lines; a text or JSON URL gives its text as it is
 seeAlso: web_search, wikipedia, http_request
 parameters:
   url:
@@ -23,64 +23,118 @@ python:
     try:
         with urllib.request.urlopen(req, timeout=55) as resp:
             final = resp.geturl()
+            kind = resp.headers.get_content_type() if resp.headers.get("Content-Type") else "text/html"
             charset = resp.headers.get_content_charset() or "utf-8"
-            page = resp.read().decode(charset, "replace")
+            data = resp.read()
     except urllib.error.HTTPError as e:
         sys.exit("web_scraper: %s responded with %d" % (url, e.code))
     except (urllib.error.URLError, ValueError) as e:
         sys.exit("web_scraper: %s" % getattr(e, "reason", e))
 
-    TEXT = {"title", "h1", "h2", "h3", "h4", "h5", "h6", "p"}
-    SKIP = {"script", "style", "noscript", "template"}
+    if "html" not in kind:
+        # Text and data (JSON, XML, CSV) are readable as they are.
+        if not (kind.startswith("text/") or kind.endswith(("json", "xml", "yaml", "javascript"))):
+            sys.exit("web_scraper: %s is %s, not a web page" % (url, kind))
+        print("Page URL: %s\nContent:\n%s" % (final, data.decode(charset, "replace")))
+        sys.exit(0)
+    page = data.decode(charset, "replace")
+
+    HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
+    # Text inside these is not part of what a reader reads.
+    SKIP = {"script", "style", "noscript", "template", "svg", "nav", "button", "select", "textarea", "iframe"}
+    # One of these starts or ends a line of text. Any other tag is inline.
+    BLOCKS = HEADINGS | set("""address article aside blockquote body br caption center dd details dialog div dl dt
+        fieldset figcaption figure footer form head header hr html legend li main ol option p pre section
+        summary table tbody tfoot thead title tr ul""".split())
 
     class Page(HTMLParser):
-        # Keeps the title, the meta description, each heading and paragraph
-        # as one line of text, and every distinct link.
+        # Keeps the title, the meta description, the headings, every other
+        # line of text, and every distinct link.
         def __init__(self):
             super().__init__()
             self.title, self.description = "", ""
-            self.headers, self.paragraphs, self.links = [], [], []
-            self.open, self.buf, self.skip = None, [], 0
+            self.headers, self.lines, self.links = [], [], []
+            self.buf, self.skip = [], []
+            self.heading = self.in_title = self.pre = self.row = self.item = False
+
+        def flush(self):
+            text = "".join(self.buf)
+            self.buf = []
+            if self.pre:
+                text = text.strip("\n").rstrip()
+            else:
+                text = " ".join(text.split()).strip("| ") if self.row else " ".join(text.split())
+            if not text:
+                return
+            if self.in_title:
+                self.title = self.title or text
+            elif self.heading:
+                self.headers.append(text)
+            else:
+                self.lines.append("- " + text if self.item else text)
+                self.item = False
 
         def handle_starttag(self, tag, attrs):
             a = dict(attrs)
+            if tag == "a" and a.get("href"):
+                href = a["href"].strip()
+                link = urllib.parse.urljoin(final, href)
+                if not href.startswith(("#", "javascript:")) and link not in self.links:
+                    self.links.append(link)
             if tag in SKIP:
-                self.skip += 1
-            elif tag == "meta" and (a.get("name") or "").lower() == "description":
+                self.skip.append(tag)
+            if self.skip:
+                return
+            if tag == "meta" and (a.get("name") or "").lower() == "description":
                 self.description = a.get("content") or ""
-            elif tag == "a" and a.get("href") and a["href"] not in self.links:
-                self.links.append(a["href"])
-            if tag in TEXT and self.open is None:
-                self.open, self.buf = tag, []
+            elif tag in ("td", "th"):
+                self.buf.append(" | " if self.buf else "")
+            elif tag == "br" and self.pre:
+                self.buf.append("\n")
+            elif tag in BLOCKS and self.row and tag not in ("tr", "table"):
+                self.buf.append(" ")  # a paragraph in a table cell
+            elif tag in BLOCKS:
+                self.flush()
+                self.row = tag == "tr"
+                self.item = tag == "li" or (self.item and tag in ("p", "div"))
+                self.pre = self.pre or tag == "pre"
+                self.heading = self.heading or tag in HEADINGS
+                self.in_title = self.in_title or tag == "title"
 
         def handle_endtag(self, tag):
-            if tag in SKIP and self.skip:
-                self.skip -= 1
-            if tag != self.open:
+            if self.skip:
+                if tag in self.skip:
+                    del self.skip[self.skip.index(tag):]
                 return
-            text = " ".join("".join(self.buf).split())
-            if tag == "title":
-                self.title = self.title or text
-            elif tag == "p":
-                self.paragraphs.append(text)
-            else:
-                self.headers.append(text)
-            self.open = None
+            if tag not in BLOCKS or (self.pre and tag != "pre"):
+                return
+            if self.row and tag not in ("tr", "table", "tbody", "thead", "tfoot"):
+                self.buf.append(" ")
+                return
+            self.flush()
+            self.row = False
+            if tag == "li":
+                self.item = False
+            elif tag == "pre":
+                self.pre = False
+            elif tag == "title":
+                self.in_title = False
+            elif tag in HEADINGS:
+                self.heading = False
 
         def handle_data(self, data):
-            if self.open and not self.skip:
+            if not self.skip:
                 self.buf.append(data)
 
     p = Page()
     p.feed(page)
+    p.close()
+    p.flush()
     out = ["Page URL: " + final]
     if p.title:
         out.append("Page Title: " + p.title)
     if p.description:
         out.append("Page Description: " + p.description)
-    out.append("Headers:")
-    out.extend(h for h in p.headers if h)
-    out.append("Content:")
-    out.extend(t for t in p.paragraphs if t)
-    out.extend("Link: " + l for l in p.links)
+    out += ["Headers:", *p.headers, "Content:", *p.lines]
+    out += ["Link: " + l for l in p.links]
     print("\n".join(out))

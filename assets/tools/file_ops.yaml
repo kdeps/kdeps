@@ -1,4 +1,4 @@
-version: 2.0.0
+version: 2.1.0
 description: 'Run one structured filesystem operation and return its JSON result. Operations: read, write, patch, list, delete, exists, mkdir, copy, move, append. Requires: operation, and path (or source for copy and move). Optional: content, patch, encoding (text or base64), pattern, recursive, backup, dryRun, mode, appendNewline.'
 parameters:
   appendNewline:
@@ -104,7 +104,7 @@ python:
         if arg("encoding") == "base64":
             body, enc = base64.b64encode(data).decode(), "base64"
         return {"content": body, "encoding": enc, "path": p, "exists": True,
-                "size": len(data), "lines": body.split("\n")}
+                "binary": b"\0" in data, "size": len(data), "lines": body.split("\n")}
 
     def write(p):
         data = content().encode()
@@ -246,6 +246,7 @@ python:
         data = content().encode()
         if flag("dryRun"):
             return {"path": p, "size": len(data), "appended": False, "dryRun": True}
+        os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
         with open(p, "ab") as f:
             f.write(data)
         return {"path": p, "appended": True, "size": len(data)}
@@ -259,6 +260,6 @@ python:
     try:
         result = OPS[op](p)
     except OSError as e:
-        fail(str(e))
+        fail("%s: %s" % (e.strerror, e.filename) if e.strerror and e.filename else str(e))
     result.setdefault("success", True)
     print(json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False))

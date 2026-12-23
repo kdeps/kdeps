@@ -47,11 +47,7 @@ func fileError(t *testing.T, args map[string]any) string {
 	if err == nil {
 		t.Fatalf("expected an error for %+v", args)
 	}
-	// The runner wraps the script's message: "file_ops: exit status 1: <message>".
 	msg := err.Error()
-	if i := strings.Index(msg, "exit status 1: "); i >= 0 {
-		msg = msg[i+len("exit status 1: "):]
-	}
 	return msg
 }
 
@@ -419,5 +415,24 @@ func TestFileOps_CopyMoveAppend(t *testing.T) {
 		"operation": "append", "path": filepath.Join(dir, "log.txt"), "content": "x", "dryRun": true,
 	}); got["appended"] != false || got["dryRun"] != true {
 		t.Fatalf("dry append: %+v", got)
+	}
+}
+
+// append makes the parent folder, as write does. A file with NUL bytes is
+// marked, since its text is not usable.
+func TestFileOps_AppendNewFolderAndBinary(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "logs", "today", "a.log")
+	fileResult(t, map[string]any{"operation": "append", "path": path, "content": "x"})
+	if got := fileResult(t, map[string]any{"operation": "read", "path": path}); got["binary"] != false {
+		t.Fatalf("read: %v", got)
+	}
+	writeTestFile(t, path, "\x89PNG\x00\xff")
+	if got := fileResult(t, map[string]any{"operation": "read", "path": path}); got["binary"] != true {
+		t.Fatalf("read binary: %v", got)
+	}
+	missing := path + ".none"
+	got := fileError(t, map[string]any{"operation": "read", "path": missing})
+	if got != "file: No such file or directory: "+missing {
+		t.Fatalf("missing: %q", got)
 	}
 }

@@ -30,7 +30,7 @@ func TestMemorySaveComponent_NoStore(t *testing.T) {
 
 	_, err := runComponentValue(t, "memory_save", "    key: \"project\"\n    value: \"kdeps\"\n")
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "memory_save: memory store is not configured")
+	require.Contains(t, err.Error(), "memory_save component: memory store is not configured")
 }
 
 func TestMemorySearchComponent_NoStore(t *testing.T) {
@@ -39,7 +39,7 @@ func TestMemorySearchComponent_NoStore(t *testing.T) {
 
 	_, err := runComponentValue(t, "memory_search", "    query: \"kdeps\"\n")
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "memory_search: memory store is not configured")
+	require.Contains(t, err.Error(), "memory_search component: memory store is not configured")
 }
 
 func TestMemoryQueryComponent_NoLoop(t *testing.T) {
@@ -57,5 +57,5 @@ func TestMemoryDeleteComponent_NoStore(t *testing.T) {
 
 	_, err := runComponentValue(t, "memory_delete", "    key: \"project\"\n")
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "memory_delete: memory store is not configured")
+	require.Contains(t, err.Error(), "memory_delete component: memory store is not configured")
 }

@@ -64,11 +64,11 @@ component:
 
 ## Output
 
-Every result has `success` plus the operation's fields. A failing operation (missing file, patch that does not apply, missing required input) fails the resource with a `file: ...` error. Two operations report instead of failing: `delete` of a missing path returns `deleted: false, reason: not_found`, and `exists` returns `success: false` when the path is missing.
+Every result has `success` plus the operation's fields. A failing operation (missing file, patch that does not apply, missing required input) fails the resource with a `file component: ...` error. Two operations report instead of failing: `delete` of a missing path returns `deleted: false, reason: not_found`, and `exists` returns `success: false` when the path is missing.
 
 | Operation | Fields |
 |---|---|
-| `read` | `content`, `encoding`, `path`, `exists`, `size` (bytes), `lines` |
+| `read` | `content`, `encoding`, `path`, `exists`, `binary`, `size` (bytes), `lines` |
 | `write` | `path`, `size`, `written`, `mode`, `exists` (before the write), `backup`, `backupPath` |
 | `patch` | `path`, `patched`, `patchLines` |
 | `list` | `path`, `entries` (`name`, `path`, `isDir`, `size`, `mode`, `modTime`), `count` |
@@ -88,10 +88,13 @@ A dry run returns `dryRun: true` and the flag (`written`, `patched`, `deleted`, 
   "encoding": "text",
   "path": "notes.txt",
   "exists": true,
+  "binary": false,
   "size": 12,
   "lines": ["line1", "line2", ""]
 }
 ```
+
+`write`, `append`, `copy`, and `move` make the parent folders that are missing. `binary: true` says that the file is not text (an image, a PDF): read it with `encoding: base64`.
 
 `modTime` is ISO 8601 with the local offset, e.g. `2026-10-14T10:00:00+02:00`.
 
