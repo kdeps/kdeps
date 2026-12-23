@@ -71,14 +71,14 @@ func TestDefaultModelWhenEmpty(t *testing.T) {
 	t.Setenv("KDEPS_LLM_ROUTER", `{"strategy":"fallback","models":[{"model":"m"}]}`)
 	t.Setenv("KDEPS_LLM_MODELS", "")
 	t.Setenv("KDEPS_DEFAULT_BACKEND", "")
-	m, ok := defaultModelWhenEmpty(context.Background())
+	m, ok := defaultModelWhenEmpty(context.Background(), resolveBackend(&domain.ChatConfig{}))
 	assert.True(t, ok)
 	assert.Equal(t, "router", m)
 
 	// No router, but a config models allowlist -> first model.
 	t.Setenv("KDEPS_LLM_ROUTER", "")
 	t.Setenv("KDEPS_LLM_MODELS", "deepseek-chat,gpt-4o")
-	m, ok = defaultModelWhenEmpty(context.Background())
+	m, ok = defaultModelWhenEmpty(context.Background(), resolveBackend(&domain.ChatConfig{}))
 	assert.True(t, ok)
 	assert.Equal(t, "deepseek-chat", m)
 
@@ -86,18 +86,18 @@ func TestDefaultModelWhenEmpty(t *testing.T) {
 	// available -> built-in default.
 	t.Setenv("KDEPS_LLM_MODELS", "")
 	t.Setenv("KDEPS_DEFAULT_BACKEND", "")
-	m, ok = defaultModelWhenEmpty(context.Background())
+	m, ok = defaultModelWhenEmpty(context.Background(), resolveBackend(&domain.ChatConfig{}))
 	assert.True(t, ok)
 	assert.Equal(t, defaultBuiltinModel, m)
 
 	t.Setenv("KDEPS_DEFAULT_BACKEND", BackendFile)
-	m, ok = defaultModelWhenEmpty(context.Background())
+	m, ok = defaultModelWhenEmpty(context.Background(), resolveBackend(&domain.ChatConfig{}))
 	assert.True(t, ok)
 	assert.Equal(t, defaultBuiltinModel, m)
 
 	// Cloud backend with no model configured -> cannot guess.
 	t.Setenv("KDEPS_DEFAULT_BACKEND", "deepseek")
-	_, ok = defaultModelWhenEmpty(context.Background())
+	_, ok = defaultModelWhenEmpty(context.Background(), resolveBackend(&domain.ChatConfig{}))
 	assert.False(t, ok)
 }
 
@@ -117,7 +117,7 @@ func TestDefaultModelWhenEmpty_LlmfitMissing_SkipsInstalledPick(t *testing.T) {
 	t.Setenv("KDEPS_LLM_MODELS", "")
 	t.Setenv("KDEPS_DEFAULT_BACKEND", "")
 
-	m, ok := defaultModelWhenEmpty(context.Background())
+	m, ok := defaultModelWhenEmpty(context.Background(), resolveBackend(&domain.ChatConfig{}))
 	assert.True(t, ok)
 	assert.Equal(t, defaultBuiltinModel, m)
 	assert.False(t, called, "bestInstalledModelByFitFunc must not be called when llmfit is not on PATH")
@@ -150,7 +150,7 @@ func TestDefaultModelWhenEmpty_InstalledPickWins(t *testing.T) {
 	t.Setenv("KDEPS_LLM_MODELS", "")
 	t.Setenv("KDEPS_DEFAULT_BACKEND", "")
 
-	m, ok := defaultModelWhenEmpty(context.Background())
+	m, ok := defaultModelWhenEmpty(context.Background(), resolveBackend(&domain.ChatConfig{}))
 	assert.True(t, ok)
 	assert.Equal(t, "best-fit-model", m)
 }

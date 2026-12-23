@@ -246,8 +246,8 @@ llm:
 
 func TestValidate_ValidStrategies_NoWarning(t *testing.T) {
 	dir := t.TempDir()
-	for _, s := range []string{"token_threshold", "fallback", "cost_optimized", "round_robin"} {
-		writeTempConfig(t, dir, "llm:\n  strategy: "+s+"\n")
+	for _, s := range []string{"token_threshold", "fallback", "cost_optimized", "round_robin", "auto"} {
+		writeTempConfig(t, dir, "llm:\n  strategy: "+s+"\n  models: [llama3.2]\n")
 		cfg := loadCfg(t)
 		warnings := cfg.Validate("")
 		for _, w := range warnings {

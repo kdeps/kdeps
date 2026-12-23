@@ -20,31 +20,32 @@ package config
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
 // validateValues checks field values for correctness.
 func (c *Config) validateValues() []string {
 	var warnings []string
 
-	// Strategy must be a known value.
-	if !validStrategies[c.LLM.Strategy] {
-		valid := []string{
-			strategyTokenThreshold, strategyFallback, strategyCostOptimized, strategyRoundRobin,
-		}
-		warnings = append(warnings, fmt.Sprintf(
-			"llm.strategy %q is not a valid strategy — valid values: %s",
-			c.LLM.Strategy, strings.Join(valid, ", ")))
-	}
+	warnings = append(warnings, c.strategyWarnings()...)
 
-	if b := c.LLM.Backend; b != "" && b != ggufBackendStr && b != "local" && c.LLM.BaseURL == "" &&
-		!slices.Contains(allProviderNames(), b) {
-		warnings = append(warnings, fmt.Sprintf(
-			"llm.backend %q is not a supported backend and has no llm.base_url: "+
-				"chat calls will fail; valid values: %s",
-			b, strings.Join(allProviderNames(), ", ")))
+	if b := c.LLM.Backend; b != "" && !isSupportedBackend(b) {
+		hint := suggest.Hint(b, allProviderNames())
+		switch {
+		case c.LLM.BaseURL == "":
+			warnings = append(warnings, fmt.Sprintf(
+				"llm.backend %q is not a supported backend and has no llm.base_url: "+
+					"chat calls will fail%s; valid values: %s",
+				b, hint, strings.Join(allProviderNames(), ", ")))
+		case hint != "":
+			// Any name is good for a server of one's own, but this one looks
+			// like a typo, and a key set for the provider is then not sent.
+			warnings = append(warnings, fmt.Sprintf(
+				"llm.backend %q is not a provider, so kdeps sends no key to llm.base_url%s", b, hint))
+		}
 	}
 
 	// Backend set but no corresponding API key.

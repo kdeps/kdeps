@@ -181,6 +181,12 @@ func load() (*Config, error) {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	default:
 		if decodeErr := decodeConfig(data, cfg); decodeErr != nil {
+			// A mistyped key can be the cause: llm.modles with a list is read
+			// as an API key.
+			hints := validateUnknownKeys(data)
+			if len(hints) > 0 {
+				return nil, fmt.Errorf("parse %s: %w; %s", path, decodeErr, strings.Join(hints, "; "))
+			}
 			return nil, fmt.Errorf("parse %s: %w", path, decodeErr)
 		}
 	}
