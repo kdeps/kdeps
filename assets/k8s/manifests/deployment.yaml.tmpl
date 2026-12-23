@@ -78,7 +78,19 @@ spec:
             cpu: "{{ .Resources.CPURequest }}"
             memory: "{{ .Resources.MemoryRequest }}"
         {{- end }}
-        {{- if .HasAPIServer }}
+        {{- if and .HasAPIServer .HTTPS }}
+        # The certificate is for another host name; probe the TCP socket.
+        readinessProbe:
+          tcpSocket:
+            port: api
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: api
+          initialDelaySeconds: 30
+          periodSeconds: 30
+        {{- else if .HasAPIServer }}
         readinessProbe:
           httpGet:
             path: /health

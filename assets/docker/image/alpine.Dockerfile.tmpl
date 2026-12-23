@@ -178,7 +178,11 @@ EXPOSE {{ .WebServerPort }}
 EXPOSE {{ .BackendPort }}
 {{- end }}
 
-{{- if .HasAPIServer }}
+{{- if .HTTPS }}
+# Healthcheck (the certificate is for another host name; check the TCP socket)
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/{{ if .HasAPIServer }}{{ .APIPort }}{{ else }}{{ .WebServerPort }}{{ end }}' || exit 1
+{{- else if .HasAPIServer }}
 # Healthcheck (API server serves /health)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
   CMD wget -qO- http://localhost:{{ .APIPort }}/health || exit 1

@@ -186,13 +186,11 @@ func (s *Server) Start(addr string, devMode bool) error {
 		return err
 	}
 
-	certFile, keyFile := workflowTLSCertificates(s.Workflow)
-
 	s.srvMu.Lock()
 	s.httpServer = newDefaultHTTPServer(addr, s.liveHandler())
 	s.srvMu.Unlock()
 
-	return s.listenAndServe(addr, certFile, keyFile)
+	return s.listenAndServe(addr)
 }
 
 // configureRouter wires middleware and routes in execution order.

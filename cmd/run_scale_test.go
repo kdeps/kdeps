@@ -24,6 +24,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/input/listen"
+	"github.com/kdeps/kdeps/v3/pkg/testcert"
 )
 
 // TestScaleWorkerHelper is the fake worker the front tests start. It serves
@@ -377,6 +378,34 @@ func TestScaleFrontPorts(t *testing.T) {
 	ports, err = scaleFrontPorts(wf(domain.WorkflowSettings{APIServer: api}), &RunFlags{})
 	require.NoError(t, err)
 	assert.Empty(t, ports)
+}
+
+// The front holds the public port, so it is the one that serves HTTPS.
+func TestScaleFront_HTTPS(t *testing.T) {
+	t.Setenv("KDEPS_SCALE_HELPER", "serve")
+	ctx, cancel := context.WithCancel(t.Context())
+	f := newTestFront(ctx, time.Minute)
+	dir := t.TempDir()
+	client := testcert.Write(t, dir, time.Now().Add(time.Hour))
+	f.workflow = &domain.Workflow{Dir: dir, Settings: domain.WorkflowSettings{CertFile: "crt.pem", KeyFile: "key.pem"}}
+	addr, done := startTestFront(ctx, t, f)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		resp, err := client.Get("https://" + addr)
+		if !assert.NoError(c, err) {
+			return
+		}
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(resp.Body)
+		assert.Equal(c, "hello", string(body))
+	}, 20*time.Second, 50*time.Millisecond)
+	client.CloseIdleConnections()
+	cancel()
+	select {
+	case err := <-done:
+		require.NoError(t, err)
+	case <-time.After(20 * time.Second):
+		t.Fatal("the front did not stop")
+	}
 }
 
 func TestScaleFront_WebhookPort(t *testing.T) {

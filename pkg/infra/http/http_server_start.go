@@ -32,35 +32,18 @@ func (s *Server) logStartingHTTP(addr string) {
 	s.logger.Info("starting HTTP server", "addr", addr)
 }
 
-func (s *Server) listenAndServe(addr, certFile, keyFile string) error {
-	// 1) Static PEM certs win when both paths are set.
-	if hasTLSCertificates(certFile, keyFile) {
-		s.logStartingHTTPS(addr, certFile)
-		return s.httpServer.ListenAndServeTLS(certFile, keyFile)
-	}
-	// 2) Let's Encrypt for custom domains (ACME).
-	if le := workflowLetsEncrypt(s.Workflow); le != nil {
-		return s.listenAndServeLetsEncrypt(addr, le)
-	}
-	s.logStartingHTTP(addr)
-	return s.httpServer.ListenAndServe()
-}
-
-func (s *Server) listenAndServeLetsEncrypt(addr string, le *domain.LetsEncryptConfig) error {
-	cleanup, err := applyLetsEncrypt(s.httpServer, le, s.logger)
+func (s *Server) listenAndServe(addr string) error {
+	cert, cleanup, err := setupTLS(s.httpServer, s.Workflow, s.logger)
 	if err != nil {
 		return err
 	}
-	// Challenge server is short-lived relative to process; close on TLS listen failure only.
-	// Successful ListenAndServeTLS blocks — cleanup runs after it returns.
 	defer cleanup()
-	hosts := le.Hosts()
-	domain := ""
-	if len(hosts) > 0 {
-		domain = hosts[0]
+	if cert != "" {
+		s.logStartingHTTPS(addr, cert)
+		return s.httpServer.ListenAndServeTLS("", "")
 	}
-	s.logStartingHTTPS(addr, "letsencrypt:"+domain)
-	return s.httpServer.ListenAndServeTLS("", "")
+	s.logStartingHTTP(addr)
+	return s.httpServer.ListenAndServe()
 }
 
 func (s *Server) enableHotReloadIfDev(devMode bool) {

@@ -149,9 +149,13 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 	}
 	b.WriteString("    restart: unless-stopped\n")
 	if workflow.Settings.APIServer != nil {
-		fmt.Fprintf(&b, "    healthcheck:\n"+
-			"      test: [\"CMD\", \"curl\", \"-f\", \"http://localhost:%d/health\"]\n"+
-			"      interval: 30s\n      timeout: 10s\n      retries: 3\n", port)
+		test := fmt.Sprintf(`["CMD", "curl", "-f", "http://localhost:%d/health"]`, port)
+		if workflow.Settings.ServesHTTPS() {
+			// The certificate is for another host name.
+			test = fmt.Sprintf(`["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/%d"]`, port)
+		}
+		fmt.Fprintf(&b, "    healthcheck:\n      test: %s\n"+
+			"      interval: 30s\n      timeout: 10s\n      retries: 3\n", test)
 	}
 	return b.String()
 }

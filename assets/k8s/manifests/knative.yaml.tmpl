@@ -77,7 +77,7 @@ spec:
             memory: "{{ .Resources.MemoryRequest }}"
         {{- end }}
         readinessProbe:
-          {{- if .HasAPIServer }}
+          {{- if and .HasAPIServer (not .HTTPS) }}
           httpGet:
             path: /health
           {{- else }}

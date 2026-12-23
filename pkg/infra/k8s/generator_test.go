@@ -415,6 +415,22 @@ func TestGenerateManifests_ScaleToZeroKnative(t *testing.T) {
 	assert.NotContains(t, out, "sk\"")
 }
 
+func TestGenerateManifests_HTTPSProbesTheSocket(t *testing.T) {
+	workflow := &domain.Workflow{
+		Metadata: domain.WorkflowMetadata{Name: "ai", Version: "1.0.0"},
+		Settings: domain.WorkflowSettings{
+			APIServer: &domain.APIServerConfig{PortNum: 8080}, CertFile: "c.pem", KeyFile: "k.pem",
+		},
+	}
+	for _, scale := range []*domain.ScaleConfig{nil, {Min: 1, Max: 1}} {
+		workflow.Settings.Scale = scale
+		out, err := NewGenerator("img:1").GenerateManifests(workflow)
+		require.NoError(t, err)
+		assert.Contains(t, out, "tcpSocket:")
+		assert.NotContains(t, out, "/health")
+	}
+}
+
 func TestGenerateManifests_ScaleToZeroKnativeDefaults(t *testing.T) {
 	workflow := &domain.Workflow{
 		Metadata: domain.WorkflowMetadata{Name: "web"},

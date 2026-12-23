@@ -68,6 +68,7 @@ type ManifestData struct {
 	WebServerPort int
 	BackendPort   int
 	HasAPIServer  bool
+	HTTPS         bool
 	NetworkPolicy bool
 	Env           map[string]string
 	SecretEnv     []string
@@ -138,6 +139,7 @@ func (g *Generator) buildTemplateData(workflow *domain.Workflow) (*ManifestData,
 		Version:       workflow.Metadata.Version,
 		Image:         g.ImageName,
 		HasAPIServer:  workflow.Settings.APIServer != nil,
+		HTTPS:         workflow.Settings.ServesHTTPS(),
 		NetworkPolicy: workflow.Settings.AgentSettings.NetworkPolicy,
 		Env:           plainEnv,
 		SecretEnv:     secretEnv,

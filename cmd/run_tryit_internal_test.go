@@ -92,6 +92,16 @@ func TestPrintTryIt_WebPages(t *testing.T) {
 	assert.Contains(t, webPages(w, "0.0.0.0:16395"), "http://localhost:8080/\n")
 }
 
+func TestServerURL_HTTPS(t *testing.T) {
+	w := tryItWorkflow(nil)
+	w.Settings.CertFile, w.Settings.KeyFile = "c.pem", "k.pem"
+	assert.Equal(t, "https://localhost:8443", serverURL(w, "localhost", "8443"))
+	assert.Equal(t, "https://localhost", serverURL(w, "localhost", "443"))
+	w.Settings.CertFile, w.Settings.KeyFile = "", ""
+	w.Settings.LetsEncrypt = &domain.LetsEncryptConfig{Domain: "api.example.com"}
+	assert.Equal(t, "https://api.example.com", serverURL(w, "localhost", "443"))
+}
+
 func TestPrintTryIt_NothingToPrint(t *testing.T) {
 	assert.Empty(t, captureStdout(t, func() { printTryIt(nil, "127.0.0.1:9") }))
 	assert.Empty(t, captureStdout(t, func() { printTryIt(tryItWorkflow(nil), "127.0.0.1:9") }))

@@ -85,7 +85,7 @@ func webPages(workflow *domain.Workflow, addr string) string {
 	var b strings.Builder
 	b.WriteString("\nOpen in a browser:\n")
 	for _, route := range workflow.Settings.WebServer.Routes {
-		b.WriteString("  http://" + net.JoinHostPort(host, port) + route.Path + "\n")
+		b.WriteString("  " + serverURL(workflow, host, port) + route.Path + "\n")
 	}
 	return b.String()
 }
@@ -102,6 +102,22 @@ func callAddress(addr string) (string, string, error) {
 		host = "localhost"
 	}
 	return host, port, nil
+}
+
+// serverURL is the address of the workflow's server. A Let's Encrypt
+// certificate is only good for its own domain, so that replaces localhost.
+func serverURL(workflow *domain.Workflow, host, port string) string {
+	settings := &workflow.Settings
+	if !settings.ServesHTTPS() {
+		return "http://" + net.JoinHostPort(host, port)
+	}
+	if hosts := settings.LetsEncrypt.Hosts(); len(hosts) > 0 && settings.CertFile == "" && host == "localhost" {
+		host = hosts[0]
+	}
+	if port == "443" {
+		return "https://" + host
+	}
+	return "https://" + net.JoinHostPort(host, port)
 }
 
 // TryIt returns the "Try it" curl command for the first API route, on the
@@ -126,7 +142,7 @@ func TryIt(workflow *domain.Workflow, addr string) string {
 	}
 	data := shellRequestData{
 		Method: method,
-		URL:    "http://" + net.JoinHostPort(host, port) + route.Path,
+		URL:    serverURL(workflow, host, port) + route.Path,
 	}
 	if !route.Public {
 		data.Token = tryItToken()

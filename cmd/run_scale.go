@@ -242,6 +242,9 @@ func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath s
 	if err != nil {
 		return fmt.Errorf("scale to zero: find the kdeps binary: %w", err)
 	}
+	if err = http.CheckCertificate(workflow); err != nil {
+		return err
+	}
 	defaults, _ := config.GetDefaults()
 	ctx, stop := signal.NotifyContext(processParent(cmd.Context()), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -332,8 +335,15 @@ func (f *scaleFront) serveAll(ctx context.Context, lns []net.Listener) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := srvs[i].Serve(ln); !errors.Is(err, stdhttp.ErrServerClosed) {
-				errs <- err
+			// A webhook address has no certificate settings: plain HTTP.
+			var err error
+			if f.ports[i].webhook == "" {
+				err = http.ServeFront(srvs[i], ln, f.workflow, slog.Default())
+			} else {
+				err = srvs[i].Serve(ln)
+			}
+			if !errors.Is(err, stdhttp.ErrServerClosed) {
+				errs <- fmt.Errorf("server error: %w", err)
 			}
 		}()
 	}

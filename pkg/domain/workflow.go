@@ -20,6 +20,7 @@ package domain
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -254,7 +255,32 @@ func (c *LetsEncryptConfig) Validate() error {
 	if strings.TrimSpace(c.Domain) == "" && len(c.Domains) > 0 {
 		c.Domain = c.Domains[0]
 	}
+	for _, h := range c.Hosts() {
+		if strings.ContainsAny(h, ":/*@ ") || !strings.Contains(h, ".") {
+			return fmt.Errorf("letsEncrypt: %q is not a host name; write the name alone, such as api.example.com", h)
+		}
+	}
 	return nil
+}
+
+// ServesHTTPS reports whether the API and web servers of the workflow have a
+// certificate.
+func (w *WorkflowSettings) ServesHTTPS() bool {
+	return w.CertFile != "" && w.KeyFile != "" || w.LetsEncrypt != nil
+}
+
+// CheckTLS reports a certificate setting that cannot work. Without it, a
+// certFile with no keyFile would serve plain HTTP.
+func (w *WorkflowSettings) CheckTLS() error {
+	switch {
+	case w.CertFile != "" && w.KeyFile == "":
+		return errors.New("deploy.certFile needs deploy.keyFile, the private key of the certificate")
+	case w.KeyFile != "" && w.CertFile == "":
+		return errors.New("deploy.keyFile needs deploy.certFile, the certificate of the key")
+	case w.CertFile != "":
+		return nil // the files win over letsEncrypt
+	}
+	return w.LetsEncrypt.Validate()
 }
 
 // InputConfig specifies the input sources for the workflow.
