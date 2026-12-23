@@ -19,11 +19,13 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/archive/targz"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 func registryExtractOpts() targz.Options {
@@ -55,7 +57,7 @@ func mapRegistryExtractError(err error) error {
 	case strings.Contains(msg, "failed to open archive"):
 		return fmt.Errorf("open archive: %w", err)
 	case strings.Contains(msg, "failed to read gzip header"):
-		return fmt.Errorf("gzip reader: %w", err)
+		return errors.New(notices.Text("install.not_archive"))
 	case strings.Contains(msg, "failed to read tar entry"):
 		return fmt.Errorf("tar next: %w", err)
 	default:

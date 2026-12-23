@@ -156,6 +156,33 @@ if output_grep "cannot name a package" "$OUT" && [ -d "$FR_AGENT" ]; then
 else
     test_failed "formula registries - uninstall refuses a path" "$OUT"
 fi
+
+# A repository on GitHub needs no formula.
+mkdir -p "$FR_DIR/gh/bot-HEAD" "$FR_DIR/www/acme/bot/tar.gz"
+printf 'apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: hub-bot\n  version: 1.0.0\n' > "$FR_DIR/gh/bot-HEAD/workflow.yaml"
+(cd "$FR_DIR/gh" && tar -czf "$FR_DIR/www/acme/bot/tar.gz/HEAD" bot-HEAD && cp "$FR_DIR/www/acme/bot/tar.gz/HEAD" "$FR_DIR/www/acme/bot/tar.gz/v1.0.0")
+OUT=$(fr install https://github.com/acme/bot)
+if output_grep "Installed hub-bot" "$OUT" && output_grep "kdeps exec hub-bot" "$OUT" &&
+    [ -f "$FR_HOME/agents/hub-bot/workflow.yaml" ]; then
+    test_passed "formula registries - install takes the address of a GitHub repository"
+else
+    test_failed "formula registries - install takes the address of a GitHub repository" "$OUT"
+fi
+
+OUT=$(fr upgrade acme/bot@v1.0.0)
+if output_grep "hub-bot 1.0.0: nothing new in acme/bot@v1.0.0" "$OUT"; then
+    test_passed "formula registries - upgrade takes a tag of a GitHub repository"
+else
+    test_failed "formula registries - upgrade takes a tag of a GitHub repository" "$OUT"
+fi
+
+OUT="$(fr install acme/none) $(fr install invoice-bto) $(fr exec hub-bto)"
+if output_grep "no public repository acme/none" "$OUT" && output_grep 'did you mean "invoice-bot"' "$OUT" &&
+    output_grep "did you mean kdeps exec hub-bot" "$OUT"; then
+    test_passed "formula registries - a wrong name gets a reason or a suggestion"
+else
+    test_failed "formula registries - a wrong name gets a reason or a suggestion" "$OUT"
+fi
 unset KDEPS_REGISTRY_ARCHIVE_URL
 
 OUT=$(fr config)

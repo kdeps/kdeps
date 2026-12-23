@@ -27,6 +27,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
 // newExecCmd creates the exec subcommand.
@@ -83,8 +84,14 @@ func resolveInstalledAgentWorkflow(name string) (string, error) {
 		return "", err
 	}
 
+	if err = checkPackageName(name); err != nil {
+		return "", err
+	}
 	agentDir := filepath.Join(agentsDir, name)
 	if _, statErr := os.Stat(agentDir); os.IsNotExist(statErr) {
+		if near := suggest.Closest(name, listInstalledAgents(agentsDir)); near != "" {
+			return "", fmt.Errorf("agent %q is not installed; did you mean kdeps exec %s?", name, near)
+		}
 		return "", fmt.Errorf(
 			"agent %q is not installed (looked in %s)\n\nInstall it with: kdeps install %s",
 			name, agentDir, name,

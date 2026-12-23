@@ -32,6 +32,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
 )
 
@@ -159,4 +160,10 @@ func TestSearchResultName(t *testing.T) {
 		Name: "base-resource-http-client", Type: "resource", Tags: []string{"kdeps", "resource", "httpClient"},
 	}))
 	assert.Equal(t, "email-triage", searchResultName(formulas.Formula{Name: "email-triage", Type: "workflow"}))
+}
+
+func TestIsPublishedPackage(t *testing.T) {
+	assert.True(t, isPublishedPackage(formulas.Formula{Name: "bot", Type: "workflow"}))
+	assert.False(t, isPublishedPackage(formulas.Formula{Name: "base-tool-web_search", Type: "tool"}))
+	assert.False(t, isPublishedPackage(formulas.Formula{Name: "http", Type: assets.ResourcePackageType}))
 }

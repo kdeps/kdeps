@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"sort"
@@ -71,6 +72,7 @@ type placeResult struct {
 	previous string   // the version that was there
 	kept     []string // files of the user that stay
 	saved    []string // files the user changed; the new version replaced them
+	same     bool     // the new version has the files of the installed one
 }
 
 // placePackage installs the unpacked package srcDir as destDir. It builds
@@ -133,6 +135,7 @@ func placePackage(pkg *domain.KdepsPkg, srcDir, destDir, version string) (placeR
 func keepUserFiles(dir, stage string, fresh map[string]string, res *placeResult) error {
 	receipt := readReceipt(dir)
 	res.previous = receipt.Version
+	res.same = maps.Equal(receipt.Files, fresh)
 	have, err := fileSums(dir)
 	if err != nil {
 		return err

@@ -13,16 +13,15 @@ A component puts resources, configuration, and dependencies into one package. Co
 
 ## Types of components
 
-### Registry components (installable)
+### Components that you do not write
 
-Pre-built extensions in `.komponent` archives. Install them one time, and all workflows can use them:
+kdeps ships components such as `web_scraper`, `web_search` and `embedding`: `kdeps list components` shows them, and they need no install. Install the components of other people [from a registry, GitHub or a file](/reference/agencies/component-reference#installing-from-the-registry):
 
 ```bash
-kdeps install search      # web search
-kdeps install embedding   # vector embeddings
+kdeps install acme/translate
 ```
 
-Invoke with `component:`:
+Call either kind with `component:`:
 
 ```yaml
 # resources/component-resource.yaml

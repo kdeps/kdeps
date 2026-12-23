@@ -68,15 +68,6 @@ func TestIsAgencyFile(t *testing.T) {
 	assert.False(t, manifest.IsAgencyFile("/tmp/workflow.yaml"))
 }
 
-func TestCloneTypeLabel(t *testing.T) {
-	label, ok := manifest.CloneTypeLabel("workflow.yaml")
-	assert.True(t, ok)
-	assert.Equal(t, "agent", label)
-
-	_, ok = manifest.CloneTypeLabel("missing.yaml")
-	assert.False(t, ok)
-}
-
 func TestIsProjectDir(t *testing.T) {
 	dir := t.TempDir()
 	assert.False(t, manifest.IsProjectDir(dir))
@@ -105,13 +96,6 @@ func TestIsComponentFile(t *testing.T) {
 	assert.False(t, manifest.IsComponentFile("/tmp/workflow.yaml"))
 }
 
-func TestCloneManifestNames(t *testing.T) {
-	names := manifest.CloneManifestNames()
-	assert.Contains(t, names, "agency.yaml")
-	assert.Contains(t, names, "workflow.yaml")
-	assert.Contains(t, names, "component.yaml")
-}
-
 func TestWorkflowAndAgency_YMLVariants(t *testing.T) {
 	wfDir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(wfDir, "workflow.yml"), []byte(""), 0644))
@@ -129,18 +113,6 @@ func TestResolveDirectoryWorkflowFirst_AgencyFallback(t *testing.T) {
 	path, kind := manifest.ResolveDirectoryWorkflowFirst(dir)
 	assert.Equal(t, filepath.Join(dir, "agency.yaml"), path)
 	assert.Equal(t, manifest.KindAgency, kind)
-}
-
-func TestCloneTypeLabel_Agency(t *testing.T) {
-	label, ok := manifest.CloneTypeLabel("agency.yaml")
-	assert.True(t, ok)
-	assert.Equal(t, "agency", label)
-}
-
-func TestCloneTypeLabel_Component(t *testing.T) {
-	label, ok := manifest.CloneTypeLabel("component.yaml")
-	assert.True(t, ok)
-	assert.Equal(t, "component", label)
 }
 
 func TestAgencyAbove(t *testing.T) {

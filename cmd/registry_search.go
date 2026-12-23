@@ -38,18 +38,23 @@ const (
 func newRegistrySearchCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistrySearchCmd")
 	cmd := &cobra.Command{
-		Use:   "search TEXT|/REGEX/",
+		Use:   "search [TEXT|/REGEX/]",
 		Short: "Search the formulas of every registry.",
 		Long: `Search the formulas of kdeps/registry and of each registry listed under
 registries: in ~/.kdeps/config.yaml. TEXT matches a name, description or tag
-without case; /REGEX/ is a regular expression. A registry kdeps has no copy
+without case; /REGEX/ is a regular expression. Without either, it lists the
+agents, agencies and components that people published. A registry kdeps has no copy
 of yet is downloaded first; kdeps update downloads every registry again.`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: registrySearchCmd.RunE")
 			pkgType, _ := cmd.Flags().GetString("type")
 			limit, _ := cmd.Flags().GetInt("limit")
-			return doRegistrySearch(cmd, args[0], pkgType, limit)
+			query := ""
+			if len(args) == 1 {
+				query = args[0]
+			}
+			return doRegistrySearch(cmd, query, pkgType, limit)
 		},
 	}
 	cmd.Flags().String("type", "", "Only this formula type: component, workflow, agency, tool, ...")
@@ -72,6 +77,9 @@ func doRegistrySearch(cmd *cobra.Command, query, pkgType string, limit int) erro
 		if pkgType != "" && f.Type != pkgType {
 			continue
 		}
+		if pkgType == "" && query == "" && !isPublishedPackage(f) {
+			continue
+		}
 		if limit > 0 && len(out) == limit {
 			break
 		}
@@ -81,9 +89,19 @@ func doRegistrySearch(cmd *cobra.Command, query, pkgType string, limit int) erro
 	return nil
 }
 
+// isPublishedPackage reports whether f is an agent, an agency or a component
+// and not a part of kdeps: an asset or a built-in resource type.
+func isPublishedPackage(f formulas.Formula) bool {
+	return f.Type != assets.ResourcePackageType && assets.IDForPackageName(f.Name, f.Type) == ""
+}
+
 func printRegistrySearchResults(cmd *cobra.Command, fs []formulas.Formula, query string) {
 	kdeps_debug.Log("enter: printSearchResults")
 	w := cmd.OutOrStdout()
+	if len(fs) == 0 && query == "" {
+		fmt.Fprintln(w, "The registries have no such packages yet")
+		return
+	}
 	if len(fs) == 0 {
 		fmt.Fprintf(w, "No formulas match %s\n", query)
 		return

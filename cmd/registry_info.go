@@ -19,13 +19,16 @@
 package cmd
 
 import (
+	"cmp"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
 )
 
@@ -65,6 +68,11 @@ func doRegistryInfo(cmd *cobra.Command, ref string) error {
 
 	// A bare name is a local component before an asset set of the same
 	// name ("memory"); a set/name ref is an asset item before a remote repo.
+	if repo, onGitHub := githubInstallRef(ref); onGitHub && !isAssetRef(ref) {
+		return printRemoteReadme(cmd, colonRef(domain.GitHubRef{
+			Owner: repo.Owner, Repo: repo.Repo, Subpath: repo.Subpath,
+		}))
+	}
 	bare := !strings.Contains(ref, "/")
 	if bare && tryPrintLocalReadme(cmd, ref) {
 		return nil
@@ -101,8 +109,31 @@ func tryPrintLocalReadme(cmd *cobra.Command, ref string) bool {
 	if localErr != nil || isMinimalFallback(localReadme, ref) {
 		return false
 	}
-	fmt.Fprint(cmd.OutOrStdout(), renderMarkdown(localReadme))
+	w := cmd.OutOrStdout()
+	if _, dir, err := findInstalledPackage(ref); err == nil && dir != "" {
+		printInstalledFrom(w, dir)
+		if inputs, _ := componentInputs(dir); !namesInputs(localReadme, inputs) {
+			localReadme += "\n## Inputs\n\n```yaml\n" + componentUsage(ref, inputs) + "```\n"
+		}
+	}
+	fmt.Fprint(w, renderMarkdown(localReadme))
 	return true
+}
+
+// printInstalledFrom says which version is in dir and where it came from.
+func printInstalledFrom(w io.Writer, dir string) {
+	installed := readReceipt(dir)
+	fmt.Fprintf(w, "Installed:   %s in %s\n", cmp.Or(installed.Version, "(no version)"), dir)
+	if installed.Source != "" {
+		fmt.Fprintf(w, "From:        %s\n", installed.Source)
+	}
+}
+
+// namesInputs reports whether text has the name of every input.
+func namesInputs(text string, inputs []domain.ComponentInput) bool {
+	return !slices.ContainsFunc(inputs, func(in domain.ComponentInput) bool {
+		return !strings.Contains(text, in.Name)
+	})
 }
 
 // printFormula shows a formula and where it comes from, then the README of

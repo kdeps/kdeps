@@ -45,7 +45,7 @@ const (
 func newRegistryInstallCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryInstallCmd")
 	return &cobra.Command{
-		Use:   "install <asset | package[@version] | owner/repo[:subdir] | /path/to/file.kdeps>...",
+		Use:   "install <asset | package[@version] | owner/repo[:subdir][@tag] | URL | file.kdeps>...",
 		Short: "Install kdeps assets, or a workflow, agency, or component from the registry, GitHub, or a local file.",
 		Long: `Install kdeps assets, or a package from the kdeps registry, a GitHub repository,
 or a local archive.
@@ -56,20 +56,27 @@ Source is auto-detected from the ref format:
                (tools, harness, presets, ...); installs what it requires first,
                and a version pins it
   Local file   Path starting with ./ ../ / ~ or ending with .kdeps .kagency .komponent
-  GitHub       owner/repo[:subdir]  (contains "/", owner not an asset set;
-               github:owner/repo forces GitHub for an owner named like a set)
-  Registry     package[@version]    (everything else)
+  GitHub       owner/repo[:subdir][@tag], or the address of the repository,
+               a tag or a release (github:owner/repo for an owner named like
+               an asset set)
+  URL          The address of an archive
+  Registry     package[@version], or owner/repo/package for another registry
 
 Behavior depends on package type:
 
   workflow / agency:
-    Extracts into ~/.kdeps/agents/<name>/ (registry) or ./agents/<name>/ (GitHub/local).
-    Prints instructions for setting up .env and running locally with kdeps run.
+    Installs to ~/.kdeps/agents/<name>/. Run it with kdeps exec <name>.
 
   component:
     Installs to the project components/ dir if run inside a kdeps project,
     otherwise installs globally to ~/.kdeps/components/.
-    Run "kdeps info <name>" to read the component README.`,
+    Run "kdeps info <name>" to see its inputs.
+
+Examples:
+  kdeps install invoice-extractor
+  kdeps install acme/invoice-bot@v1.2.0
+  kdeps install https://github.com/acme/invoice-bot
+  kdeps install ./invoice-bot-1.2.0.kdeps`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: registryInstallCmd.RunE")
@@ -91,6 +98,9 @@ Behavior depends on package type:
 
 // isLocalFilePath reports whether ref should be treated as a local filesystem path.
 func isLocalFilePath(ref string) bool {
+	if isURL(ref) || strings.HasPrefix(ref, githubPrefix) {
+		return false
+	}
 	return strings.HasPrefix(ref, "./") ||
 		strings.HasPrefix(ref, "../") ||
 		strings.HasPrefix(ref, "/") ||
@@ -98,9 +108,14 @@ func isLocalFilePath(ref string) bool {
 		strings.HasPrefix(ref, `..\`) ||
 		strings.HasPrefix(ref, "~") ||
 		filepath.IsAbs(ref) ||
-		strings.HasSuffix(ref, ".kdeps") ||
-		strings.HasSuffix(ref, ".kagency") ||
-		strings.HasSuffix(ref, ".komponent")
+		isPackageFile(ref)
+}
+
+// isPackageFile reports whether name ends as a package of kdeps bundle does.
+func isPackageFile(name string) bool {
+	return strings.HasSuffix(name, ".kdeps") ||
+		strings.HasSuffix(name, ".kagency") ||
+		strings.HasSuffix(name, ".komponent")
 }
 
 // expandHomePath expands a leading ~/ prefix to the user's home directory.
