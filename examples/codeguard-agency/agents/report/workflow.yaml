@@ -63,7 +63,7 @@ resources:
             "estimated_fix_effort": "small|medium|large"
           }
         scenario:
-          - role: assistant
+          - role: system
             prompt: |
               You are a principal engineer writing executive-level code review reports.
               You integrate security and quality findings into clear, actionable guidance.

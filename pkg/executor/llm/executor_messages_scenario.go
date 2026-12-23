@@ -26,12 +26,15 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
 
+// buildScenarioMessages evaluates context.scenario. It returns the system
+// messages and the turns of the conversation (user, assistant), which both go
+// before the prompt.
 func (e *Executor) buildScenarioMessages(
 	evaluator *expression.Evaluator,
 	ctx *executor.ExecutionContext,
 	cfg *domain.ChatConfig,
 ) ([]map[string]interface{}, []map[string]interface{}, error) {
-	var beforeUser, afterUser []map[string]interface{}
+	var system, turns []map[string]interface{}
 	for _, scenarioItem := range cfg.Scenario {
 		scenarioPrompt, promptErr := e.evaluateText(evaluator, ctx, cfg, scenarioItem.Prompt)
 		if promptErr != nil {
@@ -59,12 +62,12 @@ func (e *Executor) buildScenarioMessages(
 			msg[fieldName] = scenarioName
 		}
 		if scenarioRole == roleSystem {
-			beforeUser = append(beforeUser, msg)
+			system = append(system, msg)
 		} else {
-			afterUser = append(afterUser, msg)
+			turns = append(turns, msg)
 		}
 	}
-	return beforeUser, afterUser, nil
+	return system, turns, nil
 }
 
 // buildSystemPrompt builds the system prompt with JSON response instructions (v1 compatibility).

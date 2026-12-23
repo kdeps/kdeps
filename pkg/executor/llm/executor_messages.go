@@ -53,11 +53,20 @@ func (e *Executor) buildMessages(
 		return nil, err
 	}
 
-	messages := slices.Concat(e.fewShotMessages(chatContext(ctx), config, promptStr), history)
-	messages = append(messages, map[string]interface{}{
-		jsonFieldRole:    role,
-		jsonFieldContent: content,
-	})
+	system, turns, err := e.buildScenarioMessages(evaluator, ctx, config)
+	if err != nil {
+		return nil, err
+	}
+
+	// The prompt comes last: the model answers the last message. An empty
+	// prompt adds no message to a conversation that already has one.
+	messages := slices.Concat(turns, e.fewShotMessages(chatContext(ctx), config, promptStr), history)
+	if content != "" || len(messages) == 0 {
+		messages = append(messages, map[string]interface{}{
+			jsonFieldRole:    role,
+			jsonFieldContent: content,
+		})
+	}
 
 	// Build system prompt with JSON response instructions (v1 compatibility)
 	systemPrompt, sysErr := e.buildSystemPrompt(config)
@@ -87,17 +96,7 @@ func (e *Executor) buildMessages(
 		}
 	}
 
-	beforeUser, afterUser, scenarioErr := e.buildScenarioMessages(evaluator, ctx, config)
-	if scenarioErr != nil {
-		return nil, scenarioErr
-	}
-
-	if len(beforeUser) > 0 {
-		messages = append(beforeUser, messages...)
-	}
-	messages = append(messages, afterUser...)
-
-	return messages, nil
+	return slices.Concat(system, messages), nil
 }
 
 // chatContext is the request's context, or nil outside a request.

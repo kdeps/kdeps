@@ -111,14 +111,10 @@ func (e *Executor) executeLoop(
 	backend, baseURL := resolveBackendAndBaseURL(resolved)
 	session := ""
 	if resolved.Loop.Session != "" {
+		// An empty session, such as get('session') of a request without one,
+		// is a fresh conversation.
 		if session, err = e.evaluateStringOrLiteral(evaluator, ctx, resolved.Loop.Session); err != nil {
 			return nil, chatRun{}, fmt.Errorf("chat loop: session: %w", err)
-		}
-		// get('session') with no session evaluates to nil, which fmt.Sprintf
-		// turns into the string "<nil>". Every such request then shares one
-		// conversation. An empty or nil result means a fresh conversation.
-		if session == "" || session == "<nil>" {
-			session = ""
 		}
 	}
 	applyThinkingDefault(resolved, model)

@@ -123,16 +123,16 @@ func TestExecutor_Execute_WithScenario(t *testing.T) {
 			messages[0].(map[string]interface{})["content"],
 		)
 
-		// Main prompt follows system
+		// The conversation so far comes next, in the order of the list
 		assert.Equal(t, "user", messages[1].(map[string]interface{})["role"])
-		assert.Equal(t, "Hello", messages[1].(map[string]interface{})["content"])
+		assert.Equal(t, "previous context", messages[1].(map[string]interface{})["content"])
 
-		// Non-system scenario items are appended after the user message
-		assert.Equal(t, "user", messages[2].(map[string]interface{})["role"])
-		assert.Equal(t, "previous context", messages[2].(map[string]interface{})["content"])
+		assert.Equal(t, "assistant", messages[2].(map[string]interface{})["role"])
+		assert.Equal(t, "previous response", messages[2].(map[string]interface{})["content"])
 
-		assert.Equal(t, "assistant", messages[3].(map[string]interface{})["role"])
-		assert.Equal(t, "previous response", messages[3].(map[string]interface{})["content"])
+		// The prompt is last: the model answers it
+		assert.Equal(t, "user", messages[3].(map[string]interface{})["role"])
+		assert.Equal(t, "Hello", messages[3].(map[string]interface{})["content"])
 
 		response := map[string]interface{}{
 			"model": "llama3.2:1b",

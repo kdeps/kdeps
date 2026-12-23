@@ -116,7 +116,7 @@ resources:
 
           Format as JSON with fields: health, engagement, status
         scenario:
-          - role: "assistant"
+          - role: system
             prompt: "You are a software development analyst."
       harness:
         output:
@@ -146,7 +146,7 @@ resources:
 
           Format as a JSON array of objects with "title" and "description" fields.
         scenario:
-          - role: "assistant"
+          - role: system
             prompt: "You are a DevOps and open source community expert."
       harness:
         output:

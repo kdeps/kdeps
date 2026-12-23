@@ -58,7 +58,7 @@ resources:
             "summary": "One sentence overall quality assessment."
           }
         scenario:
-          - role: assistant
+          - role: system
             prompt: |
               You are a principal engineer who values clean, idiomatic, maintainable code.
               You ALWAYS respond with valid JSON and nothing else.
