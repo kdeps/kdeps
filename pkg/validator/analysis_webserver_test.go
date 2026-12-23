@@ -32,6 +32,7 @@ import (
 func TestDetectWebRoutes(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "public"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), nil, 0o600))
 	static := domain.WebRoute{Path: "/", ServerType: "static", PublicPath: "./public"}
 	app := domain.WebRoute{Path: "/app", ServerType: "app", AppPort: 8501, Command: "run", PublicPath: "./public"}
 	with := func(route domain.WebRoute, change func(*domain.WebRoute)) domain.WebRoute {
@@ -72,6 +73,18 @@ func TestDetectWebRoutes(t *testing.T) {
 		"no folder": {
 			[]domain.WebRoute{with(static, func(r *domain.WebRoute) { r.PublicPath = "./dist" })},
 			severityWarning, "publicPath ./dist is not a folder: every page answers 404",
+		},
+		"the project folder": {
+			[]domain.WebRoute{with(static, func(r *domain.WebRoute) { r.PublicPath = "." })},
+			severityWarning, "everybody can read workflow.yaml",
+		},
+		"spa without index": {
+			[]domain.WebRoute{with(static, func(r *domain.WebRoute) { r.SPA = true })},
+			severityWarning, "spa: true shows index.html, and ./public has none",
+		},
+		"spa on an app": {
+			[]domain.WebRoute{with(app, func(r *domain.WebRoute) { r.SPA = true })},
+			severityWarning, "spa is for serverType: static",
 		},
 		"static with command": {
 			[]domain.WebRoute{with(static, func(r *domain.WebRoute) { r.Command = "npm start" })},

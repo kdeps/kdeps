@@ -106,6 +106,10 @@ deploy:
         publicPath: "./static/assets"
 ```
 
+- A folder answers its `index.html`. A folder without one answers 404: kdeps shows no list of files.
+- Hidden files and folders, such as `.env` and `.git`, answer 404. `/.well-known/` is served.
+- With `kdeps run --dev`, a change to a page needs no restart, and a save of `workflow.yaml` updates the routes. Apps whose route did not change keep running. In a project with only `webServer`, restart kdeps after a change to `workflow.yaml`.
+
 ### Directory structure
 
 ```
@@ -122,7 +126,7 @@ my-agent/
 
 ### SPA (single page application)
 
-For React, Vue, or Angular apps:
+For React, Vue, or Angular apps, add `spa: true`. The router of such an app makes addresses such as `/users/7` that are no file. With `spa: true` they answer `index.html`, so a reload or a shared link works. A missing file with an extension, such as `/logo.png`, still answers 404.
 
 ```yaml
 # workflow.yaml
@@ -132,6 +136,7 @@ deploy:
       - path: "/"
         serverType: "static"
         publicPath: "./frontend/build"
+        spa: true
 ```
 
 ## Reverse proxy

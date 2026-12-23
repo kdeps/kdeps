@@ -29,6 +29,7 @@ import (
 func (s *Server) SetupRoutes() {
 	debugEnter("SetupRoutes")
 	s.Router.GET("/health", s.HandleHealth)
+	s.Router.register(stdhttp.MethodHead, "/health", s.HandleHealth) // uptime monitors use HEAD
 
 	s.SetupManagementRoutes()
 	s.setupApprovalEmailRoutes()

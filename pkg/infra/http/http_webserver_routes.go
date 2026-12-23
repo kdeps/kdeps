@@ -86,4 +86,6 @@ func registerWebRouteMethods(router *Router, path string, handler stdhttp.Handle
 	for _, method := range supportedHTTPMethods() {
 		registerRouterMethod(router, method, path, handler)
 	}
+	// Browsers, link checkers and uptime monitors ask for a page with HEAD.
+	router.register(stdhttp.MethodHead, path, handler)
 }

@@ -63,7 +63,7 @@ func TestValidateWorkflowDir(t *testing.T) {
 			errContains: "no workflow file found",
 		},
 		{
-			name: "missing resources directory",
+			name: "no resources directory: web pages or resources in workflow.yaml",
 			setup: func(t *testing.T) string {
 				dir := t.TempDir()
 				require.NoError(
@@ -74,8 +74,7 @@ func TestValidateWorkflowDir(t *testing.T) {
 				t.Cleanup(func() { os.RemoveAll(dir) })
 				return dir
 			},
-			wantErr:     true,
-			errContains: "resources directory not found",
+			wantErr: false,
 		},
 		{
 			name: "nonexistent directory",

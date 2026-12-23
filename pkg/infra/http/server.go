@@ -113,6 +113,9 @@ type Server struct {
 	httpServer *stdhttp.Server
 	// idemStore is the API idempotency store, once a keyed request opened it.
 	idemStore *idempotency.Store
+	// OnReload adds the routes that are not from this server, such as the web
+	// pages, to the router of a reloaded workflow.
+	OnReload func(workflow *domain.Workflow, router *Router)
 	// errorDetails puts an error's cause in the response, as --dev does,
 	// without the rest of dev mode (kdeps test).
 	errorDetails bool
