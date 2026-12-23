@@ -71,6 +71,9 @@ func (e *Executor) resolveCacheConfig(
 		}
 		cacheConfig.TTL = ttl
 	}
+	if _, _, err := cacheConfig.TTLDuration(); err != nil {
+		return nil, err
+	}
 
 	if config.Key != "" {
 		key, err := e.evaluateStringOrLiteral(evaluator, ctx, config.Key)

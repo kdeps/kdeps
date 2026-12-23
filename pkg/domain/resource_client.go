@@ -18,6 +18,11 @@
 
 package domain
 
+import (
+	"fmt"
+	"time"
+)
+
 type HTTPClientConfig struct {
 	Method  string            `yaml:"method"`
 	URL     string            `yaml:"url"`
@@ -71,8 +76,20 @@ type RetryConfig struct {
 
 // HTTPCacheConfig represents HTTP caching configuration.
 type HTTPCacheConfig struct {
-	TTL string `yaml:"ttl,omitempty"` // Time to live
+	TTL string `yaml:"ttl,omitempty"` // How long a response is reused; empty: as long as the process runs
 	Key string `yaml:"key,omitempty"` // Custom cache key
+}
+
+// TTLDuration parses TTL. Empty is 0 and false: the response does not expire.
+func (c *HTTPCacheConfig) TTLDuration() (time.Duration, bool, error) {
+	if c.TTL == "" {
+		return 0, false, nil
+	}
+	d, err := parseDayDuration(c.TTL)
+	if err != nil || d < 0 {
+		return 0, false, fmt.Errorf("cache.ttl: %q is not a duration such as 30s, 5m, 1h or 7d", c.TTL)
+	}
+	return d, true, nil
 }
 
 // HTTPTLSConfig represents TLS configuration.

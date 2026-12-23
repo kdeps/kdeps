@@ -273,11 +273,13 @@ component:
     method: GET
     url: "https://api.example.com/static-data"
     cache:
-      ttl: 5m                    # cache lifetime
+      ttl: 5m                    # how long a response is reused
       key: "static-data-cache"   # optional; defaults to the method and URL
 ```
 
 </div>
+
+`ttl` is a duration such as `30s`, `5m`, `1h` or `7d`. When it is over, the next call sends the request again and caches the new response. Without `ttl`, kdeps reuses the response until the process stops. A `ttl` that is not a duration fails the step before the request is sent.
 
 ## TLS
 
