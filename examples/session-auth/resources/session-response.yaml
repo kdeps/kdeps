@@ -1,7 +1,7 @@
 actionId: sessionResponse
 name: Response
 flow:
-  requires: [loginHandler, sessionHandler]
+  requires: [loginHandler, sessionHandler, logoutHandler]
 
 apiResponse:
   success: true

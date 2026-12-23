@@ -63,7 +63,7 @@ func (ctx *ExecutionContext) GetSessionID() (interface{}, error) {
 
 	// Finally, fall back to session storage
 	if ctx.Session != nil {
-		sessionID := ctx.Session.SessionID
+		sessionID := ctx.Session.ID()
 		// Only return session ID if it's not an auto-generated one (doesn't start with "session-")
 		if sessionID != "" && !strings.HasPrefix(sessionID, "session-") {
 			return sessionID, nil

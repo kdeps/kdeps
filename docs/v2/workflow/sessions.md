@@ -9,6 +9,8 @@ session:
   ttl: 30m
 ```
 
+`renewSession()` at a login gives the caller a new session ID, and `clearSession()` at a logout deletes the values.
+
 ## Read next
 
 - [Session configuration reference](/reference/workflow/sessions) - every key, option and detail

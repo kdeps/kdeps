@@ -108,6 +108,12 @@ type UnifiedAPI struct {
 	// Session retrieves all session data as a map.
 	Session func() (map[string]interface{}, error)
 
+	// ClearSession deletes all values of the session (a logout).
+	ClearSession func() error
+
+	// RenewSession gives the session a new id and keeps its values (a login).
+	RenewSession func() error
+
 	// Env retrieves an environment variable value.
 	Env func(name string) (string, error)
 

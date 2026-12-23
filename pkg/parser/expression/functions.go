@@ -37,10 +37,12 @@ func Functions() []string {
 	// Every API member that adds a function only when it is set. None of them
 	// is called here.
 	api := &domain.UnifiedAPI{
-		Input:   func(string, ...string) (interface{}, error) { return nil, os.ErrInvalid },
-		Output:  func(string) (interface{}, error) { return nil, os.ErrInvalid },
-		Session: func() (map[string]interface{}, error) { return map[string]interface{}{}, nil },
-		Secret:  func(string) (string, error) { return "", nil },
+		Input:        func(string, ...string) (interface{}, error) { return nil, os.ErrInvalid },
+		Output:       func(string) (interface{}, error) { return nil, os.ErrInvalid },
+		Session:      func() (map[string]interface{}, error) { return map[string]interface{}{}, nil },
+		ClearSession: func() error { return nil },
+		RenewSession: func() error { return nil },
+		Secret:       func(string) (string, error) { return "", nil },
 	}
 	// Agent memory adds these to the environment of a step.
 	names := []string{"memory_save", "memory_search", "memory_list", "memory_delete"}

@@ -1,0 +1,14 @@
+actionId: logoutHandler
+name: Logout Handler
+
+validations:
+  routes: [/api/v1/logout]
+
+# Deletes every value of the session, so the caller is logged out.
+before:
+  - "clearSession()"
+
+apiResponse:
+  success: true
+  response:
+    message: "Logged out"

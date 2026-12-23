@@ -78,6 +78,8 @@ func (ctx *ExecutionContext) bindAPI() {
 		Item:            ctx.Item,
 		Loop:            ctx.Loop,
 		Session:         ctx.GetAllSession,
+		ClearSession:    ctx.ClearSession,
+		RenewSession:    ctx.RenewSession,
 		Env:             ctx.Env,
 		Secret:          ctx.Secret,
 		GetConfigField:  ctx.GetConfigField,

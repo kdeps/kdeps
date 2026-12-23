@@ -221,6 +221,18 @@ Returns the entire session data object.
 session()                    # Get all session data
 ```
 
+### ClearSession()
+Deletes every value of the session. Use it for a logout.
+
+### RenewSession()
+Gives the session a new ID and keeps its values. Use it for a login, before the first `set()`. See [Log in and log out](/reference/workflow/sessions#log-in-and-log-out).
+
+```yaml
+# resources/logout.yaml (part)
+before:
+  - clearSession()
+```
+
 ## Array operations
 
 ### Filter(array, predicate)

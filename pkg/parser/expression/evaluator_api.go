@@ -142,6 +142,17 @@ func (e *Evaluator) addContextAPIWrappers(evalEnv map[string]interface{}) {
 			return val
 		}
 	}
+	for name, call := range map[string]func() error{
+		"clearSession": e.api.ClearSession,
+		"renewSession": e.api.RenewSession,
+	} {
+		if call != nil {
+			evalEnv[name] = func() (bool, error) {
+				err := call()
+				return err == nil, err
+			}
+		}
+	}
 }
 
 // addIterationAPIWrappers registers item/loop/env/config-namespace accessors.

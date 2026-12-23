@@ -13,6 +13,8 @@ validations:
     message: "Invalid credentials"
 
 before:
+  # A new session ID: one that was in the browser before the login is worth nothing.
+  - "renewSession()"
   - "set('user_id', get('username'), 'session')"
   - "set('logged_in', 'true', 'session')"
   - "set('login_time', info('current_time'), 'session')"
@@ -22,4 +24,3 @@ apiResponse:
   response:
     message: "Login successful"
     user_id: "{{ get('user_id', 'session') }}"
-    session_id: "{{ info('session_id') }}"

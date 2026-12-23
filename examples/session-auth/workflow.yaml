@@ -16,6 +16,8 @@ deploy:
         methods: [POST]
       - path: /api/v1/session
         methods: [GET, POST]
+      - path: /api/v1/logout
+        methods: [POST]
     cors:
       allowOrigins:
         - "*"
