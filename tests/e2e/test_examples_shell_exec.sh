@@ -138,7 +138,7 @@ if command -v curl &> /dev/null; then
             fi
         fi
     elif [ "$STATUS_CODE" = "500" ]; then
-        test_failed "Shell Exec - GET endpoint (500)"
+        test_failed "Shell Exec - GET endpoint (500)" "$(head -c 500 <<<"$BODY")"
         
         # Still validate response structure if present
         JSON_BODY=$(echo "$BODY" | grep -o '^{.*}' | head -1 || echo "$BODY")
