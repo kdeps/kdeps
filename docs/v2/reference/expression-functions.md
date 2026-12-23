@@ -384,7 +384,7 @@ before:
 
 ### Null coalescing
 
-The `??` operator returns the right-hand value when the left-hand is nil or empty string.
+The `??` operator returns the right-hand value when the left-hand is nil. For an empty text too, use `default()`.
 
 ```yaml
 # resources/example.yaml

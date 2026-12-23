@@ -19,7 +19,6 @@
 package expression
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 
@@ -64,8 +63,8 @@ func (p *Parser) GetFunctionsForTesting() map[string]Function {
 // Parse parses an expression string into a domain Expression.
 func (p *Parser) Parse(expr string) (*domain.Expression, error) {
 	kdeps_debug.Log("enter: Parse")
-	if strings.Count(expr, "{{") != strings.Count(expr, "}}") {
-		return nil, errors.New("unclosed interpolation: missing }}")
+	if _, err := Blocks(expr); err != nil {
+		return nil, err
 	}
 
 	exprType := p.Detect(expr)

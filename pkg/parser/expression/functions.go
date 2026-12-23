@@ -20,7 +20,6 @@ package expression
 
 import (
 	"os"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -29,10 +28,8 @@ import (
 	"github.com/expr-lang/expr/parser"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/namespace"
 )
-
-// reBlock matches one {{ }} block.
-var reBlock = regexp.MustCompile(`(?s)\{\{(.*?)\}\}`)
 
 // Functions returns, in order, the name of every function an expression can
 // call: the kdeps functions and the ones of expr-lang.
@@ -61,8 +58,9 @@ func Functions() []string {
 // that do not exist, such as x | shorten(5): that step always fails.
 func UnknownFunctions(text string) []string {
 	var unknown []string
-	for _, block := range reBlock.FindAllStringSubmatch(text, -1) {
-		unknown = append(unknown, UnknownCalls(block[1])...)
+	blocks, _ := Blocks(text)
+	for _, block := range blocks {
+		unknown = append(unknown, UnknownCalls(block)...)
 	}
 	return unknown
 }
@@ -96,6 +94,87 @@ func (v *callNames) Visit(node *ast.Node) {
 	case *ast.CallNode:
 		if id, ok := n.Callee.(*ast.IdentifierNode); ok {
 			v.called = append(v.called, id.Value)
+		}
+	}
+}
+
+// UnknownNames returns the names that an expression without {{ }} reads and
+// that no step has, such as q in q != ”. The expression always fails. One
+// that does not parse is left to SyntaxError.
+func UnknownNames(expression string) []string {
+	tree, err := parser.Parse(strings.TrimSpace(expression))
+	if err != nil {
+		return nil
+	}
+	v := &usedNames{}
+	ast.Walk(&tree.Node, v)
+	if len(v.read) == 0 {
+		return nil
+	}
+	known := slices.Concat(Functions(), envNames(), v.declared)
+	return slices.DeleteFunc(v.read, func(name string) bool { return slices.Contains(known, name) })
+}
+
+// envNames returns the values that the executor puts in the environment of a
+// step (pkg/executor/eval_env_profile.go), and the names of expr-lang.
+func envNames() []string {
+	return append(namespace.All(),
+		typeHintItem, "loop", inputVar, "request", "error", "outputs", "inputTranscript", "inputMedia",
+		"llm", "python", "exec", "http", "null", "$env")
+}
+
+// usedNames collects the names an expression reads, and the ones it declares.
+// The names of functions it calls are left to UnknownCalls.
+type usedNames struct {
+	read, declared []string
+}
+
+func (v *usedNames) Visit(node *ast.Node) {
+	switch n := (*node).(type) {
+	case *ast.VariableDeclaratorNode:
+		v.declared = append(v.declared, n.Name)
+	case *ast.IdentifierNode:
+		v.read = append(v.read, n.Value)
+	case *ast.CallNode:
+		// Walk visits the callee just before the arguments, so its name is
+		// already in read.
+		if id, ok := n.Callee.(*ast.IdentifierNode); ok {
+			if i := slices.Index(v.read, id.Value); i >= 0 {
+				v.read = slices.Delete(v.read, i, i+1)
+			}
+		}
+	}
+}
+
+// StatementFacts says what a line of before:, after: or onError.expr does.
+type StatementFacts struct {
+	// Calls is false for a line that calls no function: it changes nothing.
+	Calls bool
+	// BlockInText is a quoted text with {{ }}, which stays text, or "".
+	BlockInText string
+}
+
+// Statement returns the facts of an expression without {{ }} around it. One
+// that does not parse has Calls set, because SyntaxError reports it.
+func Statement(text string) StatementFacts {
+	tree, err := parser.Parse(text)
+	if err != nil {
+		return StatementFacts{Calls: true}
+	}
+	v := &statementVisitor{}
+	ast.Walk(&tree.Node, v)
+	return v.facts
+}
+
+type statementVisitor struct{ facts StatementFacts }
+
+func (v *statementVisitor) Visit(node *ast.Node) {
+	switch n := (*node).(type) {
+	case *ast.CallNode:
+		v.facts.Calls = true
+	case *ast.StringNode:
+		if strings.Contains(n.Value, blockOpen) && v.facts.BlockInText == "" {
+			v.facts.BlockInText = n.Value
 		}
 	}
 }

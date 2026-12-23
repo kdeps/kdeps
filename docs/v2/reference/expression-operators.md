@@ -8,10 +8,10 @@ All comparison and logical operators available in `validations.check`, `validati
 |---|---|---|
 | `==` | Equal to | `get('status') == 'active'` |
 | `!=` | Not equal to | `get('role') != 'admin'` |
-| `>` / `gt` | Greater than | `get('age') > 18` |
-| `>=` / `gte` | Greater than or equal | `get('score') >= 70` |
-| `<` / `lt` | Less than | `get('price') < 100` |
-| `<=` / `lte` | Less than or equal | `get('count') <= 10` |
+| `>` | Greater than | `get('age') > 18` |
+| `>=` | Greater than or equal | `get('score') >= 70` |
+| `<` | Less than | `get('price') < 100` |
+| `<=` | Less than or equal | `get('count') <= 10` |
 
 ### Text that holds a number
 
@@ -40,7 +40,7 @@ work as a number:
 | Operator | Description | Example |
 |---|---|---|
 | `in` | Value is in array | `get('role') in ['admin', 'mod']` |
-| `notIn` | Value is not in array | `get('role') notIn ['banned']` |
+| `not in` | Value is not in array | `get('role') not in ['banned']` |
 | `contains` | Array contains value | `get('tags') contains 'featured'` |
 | `len` | Array or string length | `len(get('items')) > 0` |
 | `+` | Join two lists. One side is written as a list; a missing value counts as an empty list | `get('cart', 'session') + [get('item')]` |
@@ -57,10 +57,9 @@ work as a number:
 
 | Operator | Description | Example |
 |---|---|---|
-| `??` | Null coalescing (return right if left is nil/empty) | `get('name') ?? 'Anonymous'` |
-| `?:` | Elvis operator (return left if truthy, else right) | `get('name') ?: 'Unknown'` |
+| `??` | Null coalescing (return right if left is nil). For an empty text too, use [`default()`](/reference/expression-functions#default-value-fallback) | `get('name') ?? 'Anonymous'` |
 | `? :` | Ternary conditional | `get('score') >= 70 ? 'pass' : 'fail'` |
-| `nil` | Check for nil/null | `get('optional') != nil` |
+| `nil` / `null` | Check for a missing value | `get('optional') != nil` |
 
 ## Operator precedence
 

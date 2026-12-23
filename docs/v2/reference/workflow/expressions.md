@@ -30,7 +30,7 @@ before:
   - set('total', get('price') * get('quantity'))
 ```
 
-**validations.skip / validations.check / onError.when** - a list of boolean expressions. Any one true is enough:
+**validations.skip / validations.check / onError.when** - a list of boolean expressions. For `skip` and `when`, one true line is enough. For `check`, every line must be true:
 
 ```yaml
 # resources/example.yaml
@@ -40,6 +40,10 @@ validations:
   check:
     - len(get('password')) >= 8
 ```
+
+`kdeps validate` reports an expression that can't run: one that does not parse, that calls an unknown
+function, or that reads a bare name, such as `q != ''` in place of `get('q') != ''`. It also warns
+about a `before:` or `after:` line that has no effect.
 
 ## Standard library
 

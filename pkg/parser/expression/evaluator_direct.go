@@ -20,7 +20,6 @@ package expression
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"regexp"
@@ -50,6 +49,7 @@ func (e *Evaluator) evaluateDirect(
 		expr.Patch(listJoin{}),
 		expr.Function(listJoinFunc, joinLists),
 	}
+	options = append(options, nameOptions()...)
 	options = append(options, textNumberOptions()...)
 	if e.api != nil && e.api.Input != nil {
 		options = append(options, expr.Patch(inputField{}))
@@ -103,23 +103,12 @@ func (e *Evaluator) evaluateSingleInterpolation(
 	env map[string]any,
 ) (any, bool, error) {
 	kdeps_debug.Log("enter: evaluateSingleInterpolation")
-	trimmed := strings.TrimSpace(template)
-	if !strings.HasPrefix(trimmed, "{{") || !strings.HasSuffix(trimmed, "}}") {
+	// Back-to-back blocks ("{{ a }}{{ b }}") also start with "{{" and end with
+	// "}}"; they are a string template, see evaluateMultipleInterpolations.
+	exprStr, single := singleBlock(template)
+	if !single {
 		return nil, false, nil
 	}
-	// A template consisting of back-to-back blocks with no literal text between
-	// them (e.g. "{{ a }}{{ b }}") also starts with "{{" and ends with "}}", so
-	// the prefix/suffix check alone misclassifies it as a single interpolation --
-	// slicing off only the outermost braces leaves the inner "}}{{ " embedded in
-	// the "expression", which always fails to compile. Only genuinely single-block
-	// templates (exactly one "{{" and one "}}") take this path; anything else
-	// falls through to evaluateMultipleInterpolations, which scans block by block.
-	if strings.Count(trimmed, "{{") != 1 || strings.Count(trimmed, "}}") != 1 {
-		return nil, false, nil
-	}
-
-	// Extract the expression
-	exprStr := strings.TrimSpace(trimmed[2 : len(trimmed)-2])
 
 	// Try simple variable lookup first (dot notation)
 	value := e.trySimpleVariable(exprStr, env)
@@ -153,16 +142,16 @@ func (e *Evaluator) evaluateMultipleInterpolations(
 
 	for {
 		// Literal text before the opening braces is copied verbatim.
-		before, afterOpen, found := strings.Cut(rest, "{{")
+		before, afterOpen, found := strings.Cut(rest, blockOpen)
 		b.WriteString(before)
 		if !found {
 			break
 		}
 
 		// Match the closing braces within the remaining template only.
-		exprStr, tail, closed := strings.Cut(afterOpen, "}}")
+		exprStr, tail, closed := cutBlock(afterOpen)
 		if !closed {
-			return "", errors.New("unclosed interpolation: missing }}")
+			return "", errUnclosedBlock
 		}
 
 		valueStr, err := e.evaluateAndFormatExpression(strings.TrimSpace(exprStr), env)

@@ -330,17 +330,16 @@ chat:
 
 actionId: validatedInput
 name: Validated Input
-before:
-  - set('email', lower(trim(get('email'))))
-  - set('age', int(get('age')))
-  - set('is_valid', get('email') contains '@' && get('age') >= 18)   # read by the check below
-
 validations:
-  check:
-    - get('is_valid') == true
+  check:                              # checks run before before:, on the request as it came
+    - get('email') contains '@'
+    - get('age') >= 18
   error:
     code: 400
     message: Invalid email or age
+before:
+  - set('email', lower(trim(get('email'))))
+  - set('age', int(get('age')))
 
 chat:
   context:
