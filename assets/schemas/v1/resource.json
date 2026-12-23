@@ -934,6 +934,10 @@
         "url": {
           "type": "string"
         },
+        "query": {
+          "type": "object",
+          "description": "Query parameters added to url; kdeps encodes the values"
+        },
         "method": {
           "type": "string",
           "enum": [

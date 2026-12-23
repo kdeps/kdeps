@@ -20,6 +20,8 @@ package http
 
 import (
 	"crypto/tls"
+	"crypto/x509"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -32,45 +34,45 @@ import (
 )
 
 // resolveHTTPTimeout resolves HTTP client timeout: resource > KDEPS_HTTP_TIMEOUT > embedded default.
-func resolveHTTPTimeout(config *domain.HTTPClientConfig) time.Duration {
-	defaults, _ := kdepsconfig.GetDefaults()
-	d := defaults.HTTP.TimeoutDuration()
+func resolveHTTPTimeout(config *domain.HTTPClientConfig) (time.Duration, error) {
+	d, set, err := domain.StepDuration("timeout", config.Timeout)
+	if err != nil || (set && d > 0) {
+		return d, err
+	}
 	if v := os.Getenv("KDEPS_HTTP_TIMEOUT"); v != "" {
-		if t, err := time.ParseDuration(v); err == nil {
-			d = t
+		if t, parseErr := time.ParseDuration(v); parseErr == nil {
+			return t, nil
 		}
 	}
-	if config.Timeout != "" {
-		if t, err := time.ParseDuration(config.Timeout); err == nil {
-			d = t
-		}
-	}
-	return d
+	defaults, _ := kdepsconfig.GetDefaults()
+	return defaults.HTTP.TimeoutDuration(), nil
 }
 
 // CreateClient creates an HTTP client with the given configuration.
 func (f *DefaultClientFactory) CreateClient(config *domain.HTTPClientConfig, proxy string) (*http.Client, error) {
 	kdeps_debug.Log("enter: CreateClient")
-	client := &http.Client{
-		Timeout: resolveHTTPTimeout(config),
+	timeout, err := resolveHTTPTimeout(config)
+	if err != nil {
+		return nil, err
 	}
+	client := &http.Client{Timeout: timeout}
 
 	configureRedirectPolicy(client, config)
 
 	proxyURL := resolveProxyURL(proxy)
+	if proxyURL == "" && config.TLS == nil {
+		return client, nil
+	}
+	transport, err := buildTLSTransport(config.TLS)
+	if err != nil {
+		return nil, err
+	}
 	if proxyURL != "" {
-		if err := configureProxyTransport(client, proxyURL); err != nil {
+		if err = setTransportProxy(transport, proxyURL); err != nil {
 			return nil, err
 		}
 	}
-
-	if config.TLS != nil {
-		transport, err := buildTLSTransport(config.TLS)
-		if err != nil {
-			return nil, err
-		}
-		client.Transport = transport
-	}
+	client.Transport = transport
 
 	return client, nil
 }
@@ -102,35 +104,67 @@ func resolveProxyURL(proxy string) string {
 	return os.Getenv("KDEPS_HTTP_PROXY")
 }
 
-// configureProxyTransport sets up proxy transport on the HTTP client.
-func configureProxyTransport(client *http.Client, proxyURL string) error {
-	kdeps_debug.Log("enter: configureProxyTransport")
+// setTransportProxy sends the requests of transport through proxyURL.
+func setTransportProxy(transport *http.Transport, proxyURL string) error {
+	kdeps_debug.Log("enter: setTransportProxy")
 	parsedURL, err := url.Parse(proxyURL)
 	if err != nil {
 		return fmt.Errorf("invalid proxy URL: %w", err)
 	}
-	client.Transport = &http.Transport{
-		Proxy: http.ProxyURL(parsedURL),
-	}
+	transport.Proxy = http.ProxyURL(parsedURL)
 	return nil
 }
 
-// buildTLSTransport creates an HTTP transport with TLS configuration.
+// buildTLSTransport creates an HTTP transport with TLS configuration. nil is
+// the default configuration.
 func buildTLSTransport(tlsConfig *domain.HTTPTLSConfig) (*http.Transport, error) {
 	kdeps_debug.Log("enter: buildTLSTransport")
-	transport := &http.Transport{
-		TLSClientConfig: &tls.Config{
-			InsecureSkipVerify: tlsConfig.InsecureSkipVerify, // #nosec G402
-		},
+	// A copy of the default transport keeps HTTPS_PROXY, HTTP/2 and the idle
+	// limits.
+	transport := &http.Transport{Proxy: http.ProxyFromEnvironment}
+	if base, ok := http.DefaultTransport.(*http.Transport); ok {
+		transport = base.Clone()
+	}
+	if tlsConfig == nil {
+		return transport, nil
+	}
+	transport.TLSClientConfig = &tls.Config{
+		InsecureSkipVerify: tlsConfig.InsecureSkipVerify, // #nosec G402
 	}
 
-	if tlsConfig.CertFile != "" && tlsConfig.KeyFile != "" {
+	if (tlsConfig.CertFile == "") != (tlsConfig.KeyFile == "") {
+		return nil, errors.New("tls: certFile and keyFile go together: set both, or none")
+	}
+	if tlsConfig.CertFile != "" {
 		cert, err := tls.LoadX509KeyPair(tlsConfig.CertFile, tlsConfig.KeyFile)
 		if err != nil {
 			return nil, fmt.Errorf("failed to load client certificate: %w", err)
 		}
 		transport.TLSClientConfig.Certificates = []tls.Certificate{cert}
 	}
+	if tlsConfig.CAFile != "" {
+		pool, err := caPool(tlsConfig.CAFile)
+		if err != nil {
+			return nil, err
+		}
+		transport.TLSClientConfig.RootCAs = pool
+	}
 
 	return transport, nil
+}
+
+// caPool is the certificate authorities of the system and those in file.
+func caPool(file string) (*x509.CertPool, error) {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return nil, fmt.Errorf("tls.caFile: %w", err)
+	}
+	pool, err := x509.SystemCertPool()
+	if err != nil {
+		pool = x509.NewCertPool()
+	}
+	if !pool.AppendCertsFromPEM(data) {
+		return nil, fmt.Errorf("tls.caFile: %s has no PEM certificate", file)
+	}
+	return pool, nil
 }

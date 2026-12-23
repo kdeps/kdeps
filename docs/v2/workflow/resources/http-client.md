@@ -15,7 +15,9 @@ component:
   name: http_request                 # from the components asset set
   with:
     method: GET                      # GET, POST, PUT, PATCH, DELETE (default GET)
-    url: "https://api.example.com/users/{{ get('id') }}"
+    url: https://api.example.com/users
+    query:                           # added to the URL, with the values encoded
+      name: "{{ get('name') }}"
 ```
 
 </div>

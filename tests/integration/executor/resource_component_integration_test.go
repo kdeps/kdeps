@@ -42,6 +42,33 @@ func TestHTTPRequestComponent_RequiresURL(t *testing.T) {
 	require.Contains(t, err.Error(), `component "http_request" requires input "url" but it is empty`)
 }
 
+// query:, the Content-Type of the step and retry: reach the server through the
+// component, and a misspelled retry key stops the step.
+func TestHTTPRequestComponent_QueryBodyAndRetry(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if calls++; calls < 3 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		body, _ := io.ReadAll(r.Body)
+		_, _ = fmt.Fprintf(w, "%s|%s|%s|%s", r.Method, r.URL.RawQuery, r.Header.Get("Content-Type"), body)
+	}))
+	defer server.Close()
+
+	with := "    url: " + server.URL + "\n    method: post\n" +
+		"    query: {q: \"a b&c\", page: 2}\n    headers: {content-type: text/plain}\n    data: hello\n"
+	out, err := runComponentValue(t, "http_request", with+"    retry: {backoff: 0.01}\n")
+	require.NoError(t, err)
+	require.Contains(t, fmt.Sprint(out), "POST|page=2&q=a+b%26c|text/plain|hello")
+	require.Equal(t, 3, calls, "retry: without maxAttempts makes three attempts")
+
+	_, err = runComponentValue(t, "http_request", with+"    retry: {attempts: 3}\n")
+	require.ErrorContains(t, err, `retry: unknown key "attempts" (keys: maxAttempts, backoff, maxBackoff, retryOn)`)
+}
+
 func TestSearchLocalComponent_RequiresQuery(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())

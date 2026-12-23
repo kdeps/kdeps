@@ -100,6 +100,9 @@ func (e *Executor) Execute(
 	}
 	evaluator := expression.NewEvaluator(ctx.API)
 
+	if err := checkConnection(ctx, config); err != nil {
+		return nil, err
+	}
 	proxy, auth := e.resolveConnectionAuth(ctx, config)
 
 	resolvedConfig, err := e.resolveConfig(evaluator, ctx, config)

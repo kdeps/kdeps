@@ -37,6 +37,8 @@ component:
   with:
     method: GET                    # GET, POST, PUT, PATCH, DELETE (default GET)
     url: "https://api.example.com/users/{{ get('id') }}"
+    query:                         # added to the URL, with the values encoded
+      fields: name,email
     headers:
       Accept: application/json
     data:                          # request body, serialized as JSON (POST, PUT, PATCH)
@@ -50,11 +52,12 @@ component:
 | Input | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
 | `url` | string | yes | - | URL to request |
+| `query` | object | no | - | Query parameters added to `url`. See [Query parameters](#query-parameters) |
 | `method` | string | no | `GET` | `GET`, `POST`, `PUT`, `PATCH`, or `DELETE` |
 | `headers` | object | no | - | Request headers as key-value pairs |
-| `data` | object | no | - | Request body, serialized as JSON |
+| `data` | any | no | - | Request body: JSON, or the format of the `Content-Type` header. See [Request body](#request-body) |
 | `files` | object | no | - | Multipart form uploads: each key is a form field, each value a file path |
-| `timeout` | string | no | executor default | Hard stop for the request, e.g. `30s` |
+| `timeout` | string | no | executor default | Hard stop for the request, e.g. `30s`. A bare number counts seconds. Text that is not a duration fails the step |
 | `failOnError` | bool | no | `false` | A non-2xx response becomes a resource error instead of a result, so `onError` runs. No response at all (refused, reset, timed out) is always an error |
 | `saveTo` | string | no | - | Stream a 2xx body into this file; the result reports `savedTo` and `bytes` instead of the body |
 | `retry` | object | no | - | `{maxAttempts, backoff, maxBackoff, retryOn}` - retry on the listed status codes |
@@ -106,6 +109,83 @@ component:
 ```
 
 </div>
+
+## Query parameters
+
+Give the parameters in `query:`. kdeps encodes the values, so text from a caller can have spaces, `&` or accents:
+
+<div v-pre>
+
+```yaml
+component:
+  name: http_request
+  with:
+    url: https://api.example.com/search
+    query:
+      q: "{{ get('q') }}"        # red shoes & hats -> q=red+shoes+%26+hats
+      tag: [new, sale]           # a list repeats the name: tag=new&tag=sale
+      page: "{{ get('page') }}"  # a missing value leaves the parameter out
+```
+
+</div>
+
+A value that you write in `url:` goes out as written. kdeps encodes only the characters that no URL can hold, such as a space. Put `urlencode()` around a value there that can have an `&`.
+
+### All pages of a list
+
+An API that gives a list in pages needs one request for each page. `loop:` sends them, and the step's output is the list of the responses:
+
+<div v-pre>
+
+```yaml
+# resources/pages.yaml
+actionId: pages
+flow:
+  loop:
+    while: "loop.index() == 0 || get('pages').data.next != nil"   # until there is no next page
+    maxIterations: 50                                             # a limit, for safety
+component:
+  name: http_request
+  with:
+    url: https://api.example.com/items
+    query:
+      page: "{{ loop.count() }}"       # 1, 2, 3, ...
+```
+
+```yaml
+# resources/response.yaml
+actionId: response
+flow:
+  requires: [pages]
+apiResponse:
+  response:
+    items: "{{ flatten(map(get('pages'), #.data.items)) }}"   # one list from all pages
+```
+
+</div>
+
+## Request body
+
+`data:` is the body. The `Content-Type` header selects its format. kdeps sends the header as you wrote it:
+
+| `Content-Type` | Body |
+|---|---|
+| none, or a JSON type such as `application/vnd.api+json` | `data` as JSON |
+| `application/x-www-form-urlencoded` | The entries of `data` as form fields; a list repeats the field |
+| another type, such as `text/csv` or `application/xml` | `data` as written, when it is text |
+
+```yaml
+component:
+  name: http_request
+  with:
+    method: POST
+    url: https://api.example.com/import
+    headers:
+      Content-Type: text/csv
+    data: |
+      name,age
+      Ann,31
+```
 
 ## Authentication
 
@@ -159,6 +239,8 @@ component:
 ```
 
 </div>
+
+A name that is not in `http_connections` stops the step, and `kdeps validate` reports it. No request goes out without its credentials.
 
 `accountName` is a lighter alternative for services the agent authenticates with as itself, using a named account from the agent's [identity](/reference/advanced-config#agent-identity). It resolves as Basic Auth. If you set both, `connectionName` has priority.
 
@@ -239,7 +321,7 @@ With `saveTo`, the result is `{statusCode, status, headers, savedTo, bytes}` ins
 
 ## Retry
 
-Retries use exponential backoff: attempt 1 immediately, then `backoff`, `2x backoff`, up to `maxBackoff`.
+Retries use exponential backoff: attempt 1 immediately, then a wait of `backoff`, then twice that wait each time, up to `maxBackoff`. When the response has a `Retry-After` header with a longer wait, kdeps uses that wait, up to `maxBackoff` (one minute without it).
 
 <div v-pre>
 
@@ -250,13 +332,15 @@ component:
     method: GET
     url: "https://api.example.com/data"
     retry:
-      maxAttempts: 3          # total attempts, including the first
-      backoff: 1s             # initial delay; doubles each retry
+      maxAttempts: 3          # total attempts, including the first (default 3)
+      backoff: 1s             # initial delay; doubles each retry (default 1s)
       maxBackoff: 30s         # ceiling on the delay
       retryOn: [429, 500, 502, 503, 504]   # status codes to retry
 ```
 
 </div>
+
+Without `retryOn`, kdeps retries on 429 and on each 5xx status. A misspelled key in `retry:`, `cache:` or `tls:` fails the step.
 
 A request with no response (refused, reset, timed out) is also retried. Each attempt sends the full request body again.
 
@@ -312,6 +396,8 @@ component:
 ```
 
 </div>
+
+`caFile` adds a certificate authority to those of the system. Use it for a server with a certificate from a private authority. `certFile` and `keyFile` go together.
 
 ## Redirects
 

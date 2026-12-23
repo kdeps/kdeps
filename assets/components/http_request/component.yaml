@@ -3,13 +3,16 @@ kind: Component
 metadata:
   name: http_request
   description: Make an HTTP request through the kdeps API
-  version: "1.2.0"
+  version: "1.3.0"
 interface:
   inputs:
     - name: url
       type: string
       required: true
       description: URL to request
+    - name: query
+      type: object
+      description: Query parameters added to the URL; kdeps encodes the values, a list repeats the parameter
     - name: method
       type: string
       description: HTTP method (default GET)
@@ -21,7 +24,7 @@ interface:
       description: HTTP headers as key-value pairs
     - name: data
       type: object
-      description: Request body as JSON (for POST, PUT, PATCH)
+      description: Request body, as JSON or in the format of a Content-Type header (for POST, PUT, PATCH)
     - name: files
       type: object
       description: Multipart form file fields; each value is a file path, data entries become text fields
@@ -34,12 +37,13 @@ interface:
       description: Absolute path to stream a 2xx response body into; returns savedTo and bytes
     - name: retry
       type: object
-      description: Retry block with maxAttempts, backoff, maxBackoff and retryOn status codes
+      description: Retry block with maxAttempts, backoff, maxBackoff and retryOn status codes; three attempts when maxAttempts is not set
     - name: cache
       type: object
       description: Cache block with ttl and key; presence enables response caching
     - name: connectionName
       type: string
+      connection: http
       description: Named connection in ~/.kdeps/config.yaml supplying auth and proxy
     - name: accountName
       type: string
@@ -66,6 +70,7 @@ resources:
       timeout: 600s  # hard stop for the call; the request's own timeout fires first
       data:
         url: "{{ get('http_request.url') }}"
+        query: "{{ get('http_request.query') }}"
         method: "{{ get('http_request.method') }}"
         timeout: "{{ get('http_request.timeout') }}"
         headers: "{{ get('http_request.headers') }}"
