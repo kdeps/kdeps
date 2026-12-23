@@ -108,10 +108,7 @@ func (e *Executor) executeLoop(
 	if err != nil {
 		return nil, chatRun{}, err
 	}
-	backend, baseURL, err := e.resolveBackendAndBaseURL(resolved)
-	if err != nil {
-		return nil, chatRun{}, err
-	}
+	backend, baseURL := resolveBackendAndBaseURL(resolved)
 	session := ""
 	if resolved.Loop.Session != "" {
 		if session, err = e.evaluateStringOrLiteral(evaluator, ctx, resolved.Loop.Session); err != nil {

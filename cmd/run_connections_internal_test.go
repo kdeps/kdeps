@@ -293,3 +293,34 @@ func TestCheckToolEnv_NoTools(t *testing.T) {
 	require.NoError(t, checkToolEnv([]*domain.Workflow{wf}))
 	require.NoError(t, ensureWorkflowRuntimeConfig(false, wf))
 }
+
+func TestScanWorkflows_BackendThatAChatCalls(t *testing.T) {
+	scan := func(def string, chat domain.ChatConfig) ([]string, bool) {
+		t.Setenv("KDEPS_DEFAULT_BACKEND", def)
+		wf := &domain.Workflow{Resources: []*domain.Resource{{ActionID: "llm", Chat: &chat}}}
+		_, backends := referencedConnectionsAndBackends(wf)
+		return backends, chatWithoutBackend([]*domain.Workflow{wf})
+	}
+	backends, unset := scan("", domain.ChatConfig{Model: "gpt-4o"})
+	assert.Equal(t, []string{"openai"}, backends)
+	assert.True(t, unset)
+	backends, unset = scan("", domain.ChatConfig{Model: "gpt-4o", Backend: "openrouter"})
+	assert.Equal(t, []string{"openrouter"}, backends, "backend: wins over the model name")
+	assert.False(t, unset)
+	backends, _ = scan("groq", domain.ChatConfig{Model: "llama-3.1-8b-instant"})
+	assert.Equal(t, []string{"groq"}, backends)
+	backends, _ = scan("ollama", domain.ChatConfig{Model: "gpt-4o"})
+	assert.Empty(t, backends)
+	backends, _ = scan("", domain.ChatConfig{Model: "gpt-4o", BaseURL: "http://own:8000/v1"})
+	assert.Empty(t, backends)
+}
+
+func TestEnsureOllamaRunning_AnotherMachineIsNotStarted(t *testing.T) {
+	dial, start := isOllamaRunningFunc, startOllamaServerFunc
+	t.Cleanup(func() { isOllamaRunningFunc, startOllamaServerFunc = dial, start })
+	isOllamaRunningFunc = func(string, int) bool { return false }
+	startOllamaServerFunc = func(string, int) error { return assert.AnError }
+	require.NoError(t, ensureOllamaRunning("http://192.0.2.1:11434/v1"))
+	require.Error(t, ensureOllamaRunning("http://localhost:11434"))
+	require.Error(t, ensureOllamaRunning("0.0.0.0:11434"))
+}

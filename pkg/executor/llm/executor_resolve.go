@@ -35,7 +35,8 @@ func (e *Executor) applyRouterModel(
 	modelStr := resolvedConfig.Model
 	if modelStr == "" || modelStr == "router" {
 		return "", nil, domain.NewError(domain.ErrCodeInvalidResource,
-			"model is set to 'router' but no LLM router is configured in ~/.kdeps/config.yaml", nil)
+			"model is set to 'router' but there is no router: "+
+				"set llm.strategy and llm.models in ~/.kdeps/config.yaml", nil)
 	}
 	return modelStr, fallbackRoutes, nil
 }

@@ -187,7 +187,7 @@ func (e *Executor) fewShotMessages(ctx context.Context, cfg *domain.ChatConfig, 
 	}
 	pick := *cfg
 	pick.Prompt = prompt
-	pick.Backend, pick.BaseURL, _ = e.resolveBackendAndBaseURL(cfg)
+	pick.Backend, pick.BaseURL = resolveBackendAndBaseURL(cfg)
 	picked := prepareCfg(ctx, &pick)
 	examples := selectFewShotExamples(picked.FewShot, prompt, picked.FewShotSelectK)
 	examples = pruneFewShotByTokens(examples, cfg.Model, cfg.FewShotMaxTokens)

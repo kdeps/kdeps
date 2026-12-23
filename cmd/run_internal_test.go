@@ -32,7 +32,8 @@ func TestParseOllamaURL_Internal(t *testing.T) {
 		{"host", "1.2.3.4", "1.2.3.4", 11434},
 		{"host-port", "1.2.3.4:5678", "1.2.3.4", 5678},
 		{"http", "http://ollama:11434", "ollama", 11434},
-		{"https", "https://ollama", "ollama", 11434},
+		{"https", "https://ollama", "ollama", 443},
+		{"path", "http://ollama:11434/v1", "ollama", 11434},
 		{"invalid-port", "localhost:abc", "localhost", 11434},
 	}
 

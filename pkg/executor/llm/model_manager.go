@@ -22,7 +22,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"os"
 	"sync/atomic"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -71,13 +70,11 @@ func (m *ModelManager) EnsureModel(ctx context.Context, config *domain.ChatConfi
 	}
 	backend := resolveBackend(config)
 	host, port := resolveModelHostPort(config, backend)
+	if servedElsewhere(config, backend, host) {
+		return nil
+	}
 
 	if backend == BackendFile {
-		// An explicit base URL points at an already-running OpenAI-compatible
-		// server; there is no llamafile to download or serve.
-		if config.BaseURL != "" || os.Getenv("KDEPS_LLM_BASE_URL") != "" {
-			return nil
-		}
 		if IsPybotModel(config.Model) {
 			return m.servePybotIfNeeded(ctx, config, port)
 		}
@@ -86,9 +83,6 @@ func (m *ModelManager) EnsureModel(ctx context.Context, config *domain.ChatConfi
 	}
 
 	if backend == BackendGGUF {
-		if config.BaseURL != "" || os.Getenv("KDEPS_LLM_BASE_URL") != "" {
-			return nil
-		}
 		m.downloadModelIfOnline(ctx, backend, config.Model)
 		return m.serveGGUFModelIfNeeded(ctx, config, port)
 	}
@@ -96,6 +90,20 @@ func (m *ModelManager) EnsureModel(ctx context.Context, config *domain.ChatConfi
 	m.downloadModelIfOnline(ctx, backend, config.Model)
 	m.serveBackendModel(ctx, backend, config.Model, host, port)
 	return nil
+}
+
+// servedElsewhere reports whether a base URL points at a server that kdeps
+// does not start: any for the file and gguf backends, one on another machine
+// for ollama.
+func servedElsewhere(config *domain.ChatConfig, backend, host string) bool {
+	switch backend {
+	case BackendFile, BackendGGUF:
+		_, baseURL := resolveBackendAndBaseURL(config)
+		return baseURL != ""
+	case backendOllama:
+		return !IsLoopbackHost(host)
+	}
+	return false
 }
 
 // WarmModel downloads and starts the local server of a file-backend model,

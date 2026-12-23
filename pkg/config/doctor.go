@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net"
@@ -235,6 +236,12 @@ func (r *doctorRunner) backendKey(cfg *Config) {
 			fmt.Sprintf("backend=%s, key=%s", backend, maskAPIKey(key)))
 		return
 	}
+	if configuredOwnServer(cfg, backend) {
+		r.add("Backend/API key", HealthPass,
+			fmt.Sprintf("backend=%s at %s (no API key set; most own servers need none)",
+				backend, cmp.Or(osGetenv(envLLMBaseURL), cfg.LLM.BaseURL)))
+		return
+	}
 	fix := ""
 	if p, ok := providerByName(backend); ok && p.envVar != "" {
 		fix = SetEnvCommand(runtimeGOOS, p.envVar, "<your key>")
@@ -325,7 +332,16 @@ func effectiveBackend(cfg *Config) string {
 
 // ollamaDialAddr resolves the TCP address used to probe Ollama reachability.
 func ollamaDialAddr(cfg *Config) string {
-	host := osGetenv("OLLAMA_HOST")
+	host := ""
+	if effectiveBackend(cfg) == ollamaBackendStr {
+		host = osGetenv(envLLMBaseURL)
+		if host == "" && cfg != nil {
+			host = cfg.LLM.BaseURL
+		}
+	}
+	if host == "" {
+		host = osGetenv("OLLAMA_HOST")
+	}
 	if host == "" && cfg != nil {
 		host = cfg.LLM.OllamaHost
 	}
@@ -333,7 +349,7 @@ func ollamaDialAddr(cfg *Config) string {
 		host = "http://localhost:11434"
 	}
 
-	addr := stripURLScheme(host)
+	addr, _, _ := strings.Cut(stripURLScheme(host), "/")
 	if _, _, err := net.SplitHostPort(addr); err != nil {
 		addr = net.JoinHostPort(addr, defaultOllamaPort)
 	}

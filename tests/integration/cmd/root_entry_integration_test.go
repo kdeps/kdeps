@@ -38,6 +38,7 @@ func rootEntryEnv(t *testing.T) {
 	_, file, _, _ := runtime.Caller(0)
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("KDEPS_ASSETS_SRC", filepath.Join(filepath.Dir(file), "..", "..", "..", "assets"))
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "") // config.Load of an earlier test sets it
 	t.Chdir(t.TempDir())
 }
 

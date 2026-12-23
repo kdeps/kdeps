@@ -19,12 +19,17 @@
 package llm
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
+	"net"
 	stdhttp "net/http"
+	"net/url"
 	"os"
 	"os/exec"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -117,13 +122,36 @@ func (s *ModelService) ServerURL(backend, model string) string {
 	}
 }
 
+// ollamaHostURL is the server root that OLLAMA_HOST names, or "". Ollama
+// itself takes it with and without a scheme and a port, and 0.0.0.0 for all
+// addresses of this machine.
+func ollamaHostURL() string {
+	host := strings.TrimRight(strings.TrimSpace(os.Getenv("OLLAMA_HOST")), "/")
+	if host == "" {
+		return ""
+	}
+	if !strings.Contains(host, "://") {
+		host = "http://" + host
+	}
+	u, err := url.Parse(host)
+	if err != nil || u.Host == "" {
+		return ""
+	}
+	port := u.Port()
+	if port == "" && u.Scheme == "http" {
+		port = strconv.Itoa(defaultPortForBackend(backendOllama))
+	}
+	u.Host = probeHost(u.Hostname())
+	if port != "" {
+		u.Host = net.JoinHostPort(probeHost(u.Hostname()), port)
+	}
+	return u.String()
+}
+
 // ollamaServerURL returns the base URL of the Ollama server if it is reachable,
 // honoring OLLAMA_HOST, or "" if not running.
 func ollamaServerURL(ctx context.Context) string {
-	url := defaultOllamaURL
-	if host := os.Getenv("OLLAMA_HOST"); host != "" {
-		url = host
-	}
+	url := cmp.Or(ollamaHostURL(), defaultOllamaURL)
 	if !isOllamaReachable(ctx, url) {
 		return ""
 	}

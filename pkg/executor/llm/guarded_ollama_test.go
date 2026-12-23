@@ -85,7 +85,7 @@ func TestIsLoopbackHost(t *testing.T) {
 		"": true, "localhost": true, "127.0.0.1": true, "::1": true,
 		"0.0.0.0": false, "10.0.0.5": false, "ollama": false,
 	} {
-		assert.Equal(t, want, isLoopbackHost(host), host)
+		assert.Equal(t, want, IsLoopbackHost(host), host)
 	}
 }
 

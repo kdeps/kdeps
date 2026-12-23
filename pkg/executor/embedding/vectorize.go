@@ -139,14 +139,12 @@ func buildOpenAICompatEmbedder(cfg *domain.EmbeddingConfig) (lcemb.Embedder, err
 	if baseURL == "" {
 		baseURL = openAICompatBaseURL(cfg.Backend)
 	}
-	apiKey := os.Getenv(providerEnvKey(cfg.Backend))
+	apiKey, err := kdepsconfig.ProviderToken(cfg.Backend, cfg.BaseURL)
+	if err != nil {
+		return nil, err
+	}
 	if apiKey == "" && isLocalBackend(cfg.Backend) {
 		apiKey = backendOllamaLocal
-	}
-	if apiKey == "" {
-		if err := kdepsconfig.UnsetProviderKeyError(cfg.Backend); err != nil {
-			return nil, err
-		}
 	}
 
 	opts := []lcopenai.Option{

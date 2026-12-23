@@ -20,6 +20,7 @@ package llm
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -65,14 +66,22 @@ const chainOfThoughtInstruction = "Think step by step. Show your reasoning befor
 // Adding a new provider of this shape only requires one entry here.
 //
 //nolint:gochecknoglobals // package-level constructor table; entries are never mutated at runtime
-var simpleTokenProviders = map[string]func(token, model string) (llms.Model, error){
-	backendAnthropic: func(token, model string) (llms.Model, error) {
-		return lcanthropic.New(lcanthropic.WithToken(token), lcanthropic.WithModel(model))
+var simpleTokenProviders = map[string]func(token, model, baseURL string) (llms.Model, error){
+	backendAnthropic: func(token, model, baseURL string) (llms.Model, error) {
+		opts := []lcanthropic.Option{lcanthropic.WithToken(token), lcanthropic.WithModel(model)}
+		if baseURL != "" {
+			opts = append(opts, lcanthropic.WithBaseURL(kdepsconfig.ServerBaseURL(baseURL)))
+		}
+		return lcanthropic.New(opts...)
 	},
-	backendHuggingFace: func(token, model string) (llms.Model, error) {
-		return lchuggingface.New(lchuggingface.WithToken(token), lchuggingface.WithModel(model))
+	backendHuggingFace: func(token, model, baseURL string) (llms.Model, error) {
+		opts := []lchuggingface.Option{lchuggingface.WithToken(token), lchuggingface.WithModel(model)}
+		if baseURL != "" {
+			opts = append(opts, lchuggingface.WithURL(baseURL))
+		}
+		return lchuggingface.New(opts...)
 	},
-	backendMaritaca: func(token, model string) (llms.Model, error) {
+	backendMaritaca: func(token, model, _ string) (llms.Model, error) {
 		return lcmaritaca.New(lcmaritaca.WithToken(token), lcmaritaca.WithModel(model))
 	},
 }
@@ -105,6 +114,18 @@ func langchainBaseURL(backend string) (string, bool) {
 	return "", false
 }
 
+// buildSimpleToken calls a simpleTokenProviders constructor with the key of
+// backend. A server of the user's own (base_url) needs none.
+func buildSimpleToken(
+	build func(token, model, baseURL string) (llms.Model, error), cfg *domain.ChatConfig, backend string,
+) (llms.Model, error) {
+	token, err := kdepsconfig.ProviderToken(backend, cfg.BaseURL)
+	if err != nil {
+		return nil, err
+	}
+	return build(token, cfg.Model, strings.TrimRight(cfg.BaseURL, "/"))
+}
+
 // buildLangchainLLM constructs a langchaingo LLM from cfg, optionally wrapped
 // in a process-lifetime in-memory response cache when cfg.UseCache is true.
 func buildLangchainLLM(ctx context.Context, cfg *domain.ChatConfig) (llms.Model, error) {
@@ -123,7 +144,7 @@ func buildLangchainLLM(ctx context.Context, cfg *domain.ChatConfig) (llms.Model,
 		err   error
 	)
 	if builder, ok := simpleTokenProviders[backend]; ok {
-		model, err = builder(os.Getenv(providerAPIKeyEnvVar(backend)), cfg.Model)
+		model, err = buildSimpleToken(builder, cfg, backend)
 	} else {
 		switch backend {
 		case backendGoogle:
@@ -187,7 +208,10 @@ func buildLangchainLLM(ctx context.Context, cfg *domain.ChatConfig) (llms.Model,
 }
 
 func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, error) {
-	baseURL := cfg.BaseURL
+	baseURL := kdepsconfig.ServerBaseURL(cfg.BaseURL)
+	if baseURL == "" && backend == backendOllama {
+		baseURL = kdepsconfig.ServerBaseURL(ollamaHostURL())
+	}
 	if baseURL == "" {
 		url, ok := langchainBaseURL(backend)
 		if !ok {
@@ -200,16 +224,14 @@ func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, e
 		baseURL = url
 	}
 
-	apiKey := os.Getenv(providerAPIKeyEnvVar(backend))
+	apiKey, err := kdepsconfig.ProviderToken(backend, cfg.BaseURL)
+	if err != nil {
+		return nil, err
+	}
 	// Local servers don't require auth.
 	if apiKey == "" && (backend == BackendFile || backend == BackendGGUF ||
 		backend == backendOllama || backend == "local") {
 		apiKey = backendOllama
-	}
-	if apiKey == "" {
-		if err := kdepsconfig.UnsetProviderKeyError(backend); err != nil {
-			return nil, err
-		}
 	}
 
 	opts := []lcopenai.Option{
@@ -254,7 +276,8 @@ func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, e
 // (OllamaThink, OllamaKeepAlive, OllamaPullModel) are set. Falls back to the OpenAI-compat
 // path otherwise to preserve full feature parity for the common case.
 func buildNativeOllamaLLM(cfg *domain.ChatConfig) (llms.Model, error) {
-	serverURL := cfg.BaseURL
+	// The native client takes the server root.
+	serverURL := strings.TrimSuffix(kdepsconfig.ServerBaseURL(cmp.Or(cfg.BaseURL, ollamaHostURL())), "/v1")
 	if serverURL == "" {
 		serverURL = defaultOllamaURL
 	}
@@ -465,17 +488,15 @@ func fewShotPairs(pool []domain.ScenarioItem, users, picked []int) []domain.Scen
 // buildFewShotEmbedder creates an openai-compat embedder for embedding-based
 // few-shot selection. Falls back gracefully; callers check for nil.
 func buildFewShotEmbedder(_ context.Context, model, backend, baseURL string) (lcemb.Embedder, error) {
-	actualBaseURL := baseURL
+	actualBaseURL := kdepsconfig.ServerBaseURL(baseURL)
 	if actualBaseURL == "" {
 		if u, ok := langchainBaseURL(backend); ok {
 			actualBaseURL = u
 		}
 	}
-	apiKey := os.Getenv(providerAPIKeyEnvVar(backend))
-	if apiKey == "" {
-		if err := kdepsconfig.UnsetProviderKeyError(backend); err != nil {
-			return nil, err
-		}
+	apiKey, err := kdepsconfig.ProviderToken(backend, baseURL)
+	if err != nil {
+		return nil, err
 	}
 	opts := []lcopenai.Option{
 		lcopenai.WithToken(apiKey),

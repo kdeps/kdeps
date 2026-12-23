@@ -39,7 +39,7 @@ kdeps estimates token counts with tiktoken.
 
 ## Strategy: `fallback`
 
-Tries routes in priority order. On error, automatically retries the next route.
+Tries the routes in priority order. When a call fails, the log shows the error, and kdeps calls the next route. The step fails only when all routes fail.
 
 ```yaml
 # resources/example.yaml
@@ -58,7 +58,12 @@ llm:
       default: true
 ```
 
-kdeps tries lower priority values first. `default: true` marks the catch-all route.
+kdeps tries lower `priority` values first. A route without `priority` has the value 0, so it comes before 1.
+
+- A route that is not the last one gets one try, with no wait. To repeat a busy model first, set `retries` in `model:` of the `chat:`.
+- The step stays on the route that answered, also for its tool rounds and its judges.
+- Each route uses its own `base_url`. A route without one uses `llm.base_url` only if its backend is `llm.backend`.
+- A local route (`file`, `gguf`, `ollama`) starts its model when its turn comes, so the first answer can take longer.
 
 ## Strategy: `cost_optimized`
 

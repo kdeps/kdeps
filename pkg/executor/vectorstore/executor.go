@@ -462,17 +462,14 @@ func buildEmbedder(ctx context.Context, cfg *domain.VectorStoreConfig) (lcemb.Em
 }
 
 func buildOpenAICompatEmbedder(cfg *domain.VectorStoreConfig) (lcemb.Embedder, error) {
-	apiKey := os.Getenv(providerEnvKey(cfg.EmbedBackend))
+	apiKey, err := kdepsconfig.ProviderToken(cfg.EmbedBackend, cfg.EmbedBaseURL)
+	if err != nil {
+		return nil, fmt.Errorf("build openai compat embedder: %w", err)
+	}
 	baseURL := cfg.EmbedBaseURL
 	if baseURL == "" {
 		baseURL = openAICompatBaseURL(cfg.EmbedBackend)
 	}
-	if apiKey == "" {
-		if err := kdepsconfig.UnsetProviderKeyError(cfg.EmbedBackend); err != nil {
-			return nil, fmt.Errorf("build openai compat embedder: %w", err)
-		}
-	}
-
 	opts := []lcopenai.Option{
 		lcopenai.WithToken(apiKey),
 		lcopenai.WithModel(cfg.EmbedModel),
