@@ -109,10 +109,16 @@ func startBothServersWithEngine(
 	webServer.SetWorkflowDir(workflowPath)
 
 	if workflow.Settings.HasDistinctWebPort() {
+		httpServer.OnReload = func(reloaded *domain.Workflow, _ *http.Router) {
+			webServer.Reload(processRoot(), reloaded, nil)
+		}
 		return startSplitServers(httpServer, webServer, workflow, devMode)
 	}
 
 	webServer.RegisterRoutesOn(processRoot(), httpServer.Router)
+	httpServer.OnReload = func(reloaded *domain.Workflow, router *http.Router) {
+		webServer.Reload(processRoot(), reloaded, router)
+	}
 
 	addr, err := resolveServerBindAddress(workflow)
 	if err != nil {

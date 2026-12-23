@@ -133,7 +133,8 @@ func publicLocation(location, routePath, appPort string) string {
 // and not in it. The address is relative, so it also holds behind a proxy that
 // adds a path of its own.
 func redirectToFolder(w stdhttp.ResponseWriter, r *stdhttp.Request, routePath string) bool {
-	if requestPath(r) != routePath || strings.HasSuffix(routePath, "/") ||
+	routePath = strings.TrimSuffix(routePath, "/")
+	if routePath == "" || requestPath(r) != routePath ||
 		r.Method != stdhttp.MethodGet && r.Method != stdhttp.MethodHead || isWebSocketUpgradeRequest(r) {
 		return false
 	}

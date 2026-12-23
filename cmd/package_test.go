@@ -118,21 +118,28 @@ apiResponse:
 			errContains: "invalid workflow directory",
 		},
 		{
-			name: "invalid workflow directory - missing resources",
+			name: "no resources directory",
 			setup: func(t *testing.T) (string, string) {
 				sourceDir := t.TempDir()
 				outputDir := t.TempDir()
 
-				// Create workflow.yaml but no resources directory
+				// A project of web pages, or with its resources in workflow.yaml
 				require.NoError(
 					t,
-					os.WriteFile(filepath.Join(sourceDir, "workflow.yaml"), []byte("test"), 0600),
+					os.WriteFile(
+						filepath.Join(sourceDir, "workflow.yaml"),
+						[]byte("apiVersion: kdeps.io/v1\nkind: Workflow\n"+
+							"metadata: {name: pages, version: \"1.0.0\", targetActionId: none}\n"),
+						0600,
+					),
 				)
 
 				return sourceDir, outputDir
 			},
-			wantErr:     true,
-			errContains: "invalid workflow directory",
+			wantErr: false,
+			verify: func(t *testing.T, outputDir string) {
+				require.FileExists(t, filepath.Join(outputDir, "custom-package.kdeps"))
+			},
 		},
 		{
 			name: "invalid workflow yaml",

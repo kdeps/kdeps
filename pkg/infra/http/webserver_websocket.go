@@ -80,8 +80,11 @@ func (s *WebServer) HandleWebSocketProxy(
 // proxied WebSocket: the apiServer cors allowOrigins when the workflow sets a
 // cors block, else none (same-origin only).
 func (s *WebServer) webSocketAllowedOrigins() []string {
-	if s.Workflow == nil || s.Workflow.Settings.APIServer == nil || s.Workflow.Settings.APIServer.CORS == nil {
+	s.liveMu.RLock()
+	workflow := s.Workflow
+	s.liveMu.RUnlock()
+	if workflow == nil || workflow.Settings.APIServer == nil || workflow.Settings.APIServer.CORS == nil {
 		return nil
 	}
-	return s.Workflow.Settings.GetCORSConfig().AllowOrigins
+	return workflow.Settings.GetCORSConfig().AllowOrigins
 }

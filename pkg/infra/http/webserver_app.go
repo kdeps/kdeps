@@ -30,7 +30,7 @@ func (s *WebServer) StartAppCommand(ctx context.Context, route *domain.WebRoute)
 	if route.Command == "" {
 		return
 	}
-	s.runAppCommand(ctx, route, s.newApp(route.Path))
+	s.runAppCommand(ctx, route, s.newApp(route))
 }
 
 func (s *WebServer) runAppCommand(ctx context.Context, route *domain.WebRoute, app *appProcess) {
@@ -38,18 +38,20 @@ func (s *WebServer) runAppCommand(ctx context.Context, route *domain.WebRoute, a
 
 	workDir := appRouteWorkDir(s, route)
 	s.logBackgroundInfo(ctx, "starting app command", "command", route.Command, "workDir", workDir)
-	if route.AppPort > 0 && portAnswers(ctx, route.AppPort) {
+	if route.AppPort > 0 && portTaken(ctx, route.AppPort) {
 		s.logBackgroundError(ctx, "another program already uses the appPort: the route shows that program",
 			"path", route.Path, "appPort", route.AppPort)
 	}
 
 	cmd := newAppShellCommand(ctx, workDir, route.Command)
-	app.err = cmd.Start()
+	app.err = s.startAppCommand(app, cmd)
+	if app.stopping.Load() && app.cmd == nil {
+		return
+	}
 	if app.err != nil {
 		s.logBackgroundError(ctx, "failed to start app command", "command", route.Command, "error", app.err)
 		return
 	}
-	s.setAppCommand(route.Path, app, cmd)
 	s.logBackgroundInfo(ctx, "app command started", "command", route.Command, "pid", cmd.Process.Pid)
 
 	app.err = cmd.Wait()

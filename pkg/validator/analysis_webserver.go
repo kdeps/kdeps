@@ -21,6 +21,7 @@ package validator
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -93,6 +94,13 @@ func checkStaticRoute(workflow *domain.Workflow, name string, route domain.WebRo
 	if !isFolder(workflow, route.PublicPath) {
 		add(severityWarning, "%s: publicPath %s is not a folder: every page answers 404", name, route.PublicPath)
 	}
+	if _, err := os.Stat(webFile(workflow, filepath.Join(route.PublicPath, "workflow.yaml"))); err == nil {
+		add(severityWarning, "%s: publicPath %s is the project folder: everybody can read workflow.yaml and "+
+			"the other files. Put the pages in a folder of their own", name, route.PublicPath)
+	}
+	if route.SPA && !isFile(workflow, filepath.Join(route.PublicPath, "index.html")) {
+		add(severityWarning, "%s: spa: true shows index.html, and %s has none", name, route.PublicPath)
+	}
 	if route.Command != "" || route.AppPort != 0 {
 		add(severityWarning,
 			"%s: serverType static does not use command and appPort; an app needs serverType: app", name)
@@ -100,6 +108,9 @@ func checkStaticRoute(workflow *domain.Workflow, name string, route domain.WebRo
 }
 
 func checkAppRoute(workflow *domain.Workflow, name string, route domain.WebRoute, add addIssue) {
+	if route.SPA {
+		add(severityWarning, "%s: spa is for serverType: static; the app answers its own pages", name)
+	}
 	settings := &workflow.Settings
 	switch port := route.AppPort; {
 	case port == 0:
@@ -114,7 +125,20 @@ func checkAppRoute(workflow *domain.Workflow, name string, route domain.WebRoute
 	}
 }
 
+// webFile is where the web server looks for path: in the project folder.
+func webFile(workflow *domain.Workflow, path string) string {
+	if filepath.IsAbs(path) {
+		return path
+	}
+	return filepath.Join(workflow.Dir, path)
+}
+
+func isFile(workflow *domain.Workflow, path string) bool {
+	info, err := os.Stat(webFile(workflow, path))
+	return err == nil && !info.IsDir()
+}
+
 func isFolder(workflow *domain.Workflow, path string) bool {
-	info, err := os.Stat(workflow.FindFile(path))
+	info, err := os.Stat(webFile(workflow, path))
 	return err == nil && info.IsDir()
 }

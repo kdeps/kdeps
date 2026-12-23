@@ -41,6 +41,8 @@ type WebServer struct {
 	apps   map[string]*appProcess
 	proxy  *stdhttp.Transport // to the apps
 
+	liveMu sync.RWMutex // guards Router and Workflow, which Reload replaces
+
 	mu         sync.Mutex // guards httpServer: Start and Shutdown run in different goroutines
 	httpServer *stdhttp.Server
 }
@@ -82,7 +84,7 @@ func (s *WebServer) Start(ctx context.Context) error {
 
 	s.logBackgroundInfo(ctx, "starting web server", "addr", addr)
 
-	srv := newDefaultHTTPServer(addr, s.Router)
+	srv := newDefaultHTTPServer(addr, stdhttp.HandlerFunc(s.serveRouter))
 	s.mu.Lock()
 	s.httpServer = srv
 	s.mu.Unlock()
@@ -107,6 +109,31 @@ func (s *WebServer) Shutdown(ctx context.Context) error {
 	srv := s.httpServer
 	s.mu.Unlock()
 	return shutdownHTTPServerIfRunning(ctx, srv, s.logger, "web")
+}
+
+// serveRouter serves with the routes of the last reload.
+func (s *WebServer) serveRouter(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	s.liveMu.RLock()
+	router := s.Router
+	s.liveMu.RUnlock()
+	router.ServeHTTP(w, r)
+}
+
+// Reload serves the web routes of a changed workflow on router, or on the
+// router of this server when router is nil. An app whose route is the same
+// keeps running.
+func (s *WebServer) Reload(ctx context.Context, workflow *domain.Workflow, router *Router) {
+	debugEnter("Reload")
+	s.liveMu.Lock()
+	s.Workflow = workflow
+	if router == nil {
+		router = NewRouter()
+		router.Middleware = copyRouterMiddleware(s.Router.Middleware)
+		s.Router = router
+	}
+	s.liveMu.Unlock()
+	s.stopRemovedApps(ctx, workflow)
+	s.RegisterRoutesOn(ctx, router)
 }
 
 // SetupWebRoutes sets up web server routes.
@@ -138,9 +165,7 @@ func (s *WebServer) CreateWebHandler(
 	route *domain.WebRoute,
 ) stdhttp.HandlerFunc {
 	debugEnter("CreateWebHandler")
-	if route.ServerType == serverTypeApp && route.Command != "" {
-		go s.runAppCommand(ctx, route, s.newApp(route.Path))
-	}
+	s.startApp(ctx, route)
 
 	return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		s.dispatchWebRoute(w, r, route)

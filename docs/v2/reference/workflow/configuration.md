@@ -222,6 +222,7 @@ deploy:
       - path: "/"
         serverType: "static"   # serve files from publicPath
         publicPath: "./public"
+        spa: false             # true: unknown pages answer index.html (React, Vue)
       - path: "/app"
         serverType: "app"      # proxy to a subprocess on appPort
         appPort: 8501

@@ -551,8 +551,11 @@ type WebRoute struct {
 	Path       string `yaml:"path"`
 	ServerType string `yaml:"serverType,omitempty"`
 	PublicPath string `yaml:"publicPath,omitempty"`
-	AppPort    int    `yaml:"appPort,omitempty"`
-	Command    string `yaml:"command,omitempty"`
+	// SPA makes a static route answer index.html for a page that is no file:
+	// the router of the single page application shows it.
+	SPA     bool   `yaml:"spa,omitempty"`
+	AppPort int    `yaml:"appPort,omitempty"`
+	Command string `yaml:"command,omitempty"`
 	// Headers are set on proxied requests for app routes. Values support
 	// {{ env('VAR') }} interpolation so secrets stay out of the YAML, e.g.
 	// Authorization: "Bearer {{ env('UPSTREAM_TOKEN') }}".

@@ -21,6 +21,7 @@ package http
 import (
 	"context"
 	"errors"
+	"maps"
 	"net"
 	"os/exec"
 	"strconv"
@@ -52,6 +53,7 @@ var (
 
 // appProcess is the command of one app route.
 type appProcess struct {
+	route domain.WebRoute
 	cmd   *exec.Cmd     // set before Start returns; read only after a stop or done
 	done  chan struct{} // closed when the command ends or did not start
 	err   error         // why it ended; read after done
@@ -62,15 +64,64 @@ type appProcess struct {
 
 // newApp registers the command of a route, so that a request that comes in
 // before the command runs waits for it.
-func (s *WebServer) newApp(path string) *appProcess {
-	app := &appProcess{done: make(chan struct{})}
+func (s *WebServer) newApp(route *domain.WebRoute) *appProcess {
+	app := &appProcess{route: *route, done: make(chan struct{})}
 	s.appsMu.Lock()
 	defer s.appsMu.Unlock()
 	if s.apps == nil {
 		s.apps = make(map[string]*appProcess)
 	}
-	s.apps[path] = app
+	s.apps[route.Path] = app
 	return app
+}
+
+// startApp starts the command of route, once: a reload registers the routes
+// again. An app that this one replaces stops first, as both can have the same
+// port.
+func (s *WebServer) startApp(ctx context.Context, route *domain.WebRoute) {
+	if route.ServerType != serverTypeApp || route.Command == "" {
+		return
+	}
+	old := s.app(route.Path)
+	if old != nil && old.runs(route) && !old.stopping.Load() {
+		return
+	}
+	app := s.newApp(route)
+	go func() {
+		if old != nil {
+			s.stopAppGroup(ctx, map[string]*appProcess{route.Path: old})
+		}
+		s.runAppCommand(ctx, route, app)
+	}()
+}
+
+// runs reports whether a is the command that route asks for.
+func (a *appProcess) runs(route *domain.WebRoute) bool {
+	return a.route.Command == route.Command && a.route.AppPort == route.AppPort &&
+		a.route.PublicPath == route.PublicPath
+}
+
+// stopRemovedApps stops the apps that have no route in workflow.
+func (s *WebServer) stopRemovedApps(ctx context.Context, workflow *domain.Workflow) {
+	keep := map[string]bool{}
+	if web := workflow.Settings.WebServer; web != nil {
+		for _, route := range web.Routes {
+			keep[route.Path] = route.ServerType == serverTypeApp && route.Command != ""
+		}
+	}
+	removed := map[string]*appProcess{}
+	s.appsMu.Lock()
+	for path, app := range s.apps {
+		if !keep[path] {
+			removed[path] = app
+			delete(s.apps, path)
+			delete(s.Commands, path)
+		}
+	}
+	s.appsMu.Unlock()
+	if len(removed) > 0 {
+		s.stopAppGroup(ctx, removed)
+	}
 }
 
 func (s *WebServer) app(path string) *appProcess {
@@ -79,11 +130,20 @@ func (s *WebServer) app(path string) *appProcess {
 	return s.apps[path]
 }
 
-func (s *WebServer) setAppCommand(path string, app *appProcess, cmd *exec.Cmd) {
+// startAppCommand starts cmd as the command of app, unless app was stopped
+// before.
+func (s *WebServer) startAppCommand(app *appProcess, cmd *exec.Cmd) error {
 	s.appsMu.Lock()
 	defer s.appsMu.Unlock()
+	if app.stopping.Load() {
+		return errAppStopped
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
 	app.cmd = cmd
-	s.Commands[path] = cmd
+	s.Commands[app.route.Path] = cmd
+	return nil
 }
 
 // waitForApp returns when the app of route answers on its port. An app that
@@ -128,6 +188,23 @@ func (a *appProcess) stopped() bool {
 	}
 }
 
+// portTaken reports whether a program holds port. One that was just stopped
+// gets a moment to let go of it.
+func portTaken(ctx context.Context, port int) bool {
+	const tries = 10
+	for range tries {
+		if !portAnswers(ctx, port) {
+			return false
+		}
+		select {
+		case <-ctx.Done():
+			return true
+		case <-time.After(appDialInterval):
+		}
+	}
+	return true
+}
+
 func portAnswers(ctx context.Context, port int) bool {
 	dialer := net.Dialer{Timeout: appDialTimeout}
 	conn, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(localAppProxyHost, strconv.Itoa(port)))
@@ -143,12 +220,7 @@ func portAnswers(ctx context.Context, port int) bool {
 // appStopGrace to stop by itself.
 func (s *WebServer) stopApps(ctx context.Context) {
 	s.appsMu.Lock()
-	apps := make(map[string]*appProcess, len(s.apps))
-	for path, app := range s.apps {
-		if app.cmd != nil && app.cmd.Process != nil && !app.stopped() {
-			apps[path] = app
-		}
-	}
+	apps := maps.Clone(s.apps)
 	others := make(map[string]*exec.Cmd)
 	for path, cmd := range s.Commands {
 		if s.apps[path] == nil {
@@ -158,9 +230,21 @@ func (s *WebServer) stopApps(ctx context.Context) {
 	s.appsMu.Unlock()
 
 	stopWebServerCommands(ctx, s.logger, others)
+	s.stopAppGroup(ctx, apps)
+}
+
+func (s *WebServer) stopAppGroup(ctx context.Context, all map[string]*appProcess) {
+	apps := make(map[string]*appProcess, len(all))
+	s.appsMu.Lock()
+	for path, app := range all {
+		app.stopping.Store(true) // also stops one that did not start yet
+		if app.cmd != nil && !app.stopped() {
+			apps[path] = app
+		}
+	}
+	s.appsMu.Unlock()
 	for path, app := range apps {
 		s.logBackgroundInfo(ctx, "stopping app command", "path", path, "pid", app.cmd.Process.Pid)
-		app.stopping.Store(true)
 		_ = executorexec.TerminateProcessGroup(app.cmd)
 	}
 	deadline := time.After(appStopGrace)

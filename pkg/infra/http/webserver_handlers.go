@@ -37,8 +37,17 @@ func (s *WebServer) HandleStaticRequest(
 		return
 	}
 
-	fileServer := stdhttp.StripPrefix(route.Path, stdhttp.FileServer(stdhttp.Dir(fullPath)))
-	fileServer.ServeHTTP(w, r)
+	if redirectToFolder(w, r, route.Path) {
+		return
+	}
+	files := staticFiles{stdhttp.Dir(fullPath)}
+	if route.SPA && files.isAppPage(buildProxiedPath(route.Path, requestPath(r))) {
+		index := r.Clone(r.Context())
+		index.URL.Path, index.URL.RawPath = "/", ""
+		stdhttp.FileServer(files).ServeHTTP(w, index)
+		return
+	}
+	stdhttp.StripPrefix(route.Path, stdhttp.FileServer(files)).ServeHTTP(w, r)
 }
 
 func (s *WebServer) HandleAppRequest(

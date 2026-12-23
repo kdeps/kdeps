@@ -128,11 +128,6 @@ func ValidateWorkflowDir(dir string) error {
 		)
 	}
 
-	resourcesDir := filepath.Join(dir, "resources")
-	if _, err := os.Stat(resourcesDir); os.IsNotExist(err) {
-		return fmt.Errorf("resources directory not found in %s", dir)
-	}
-
 	return nil
 }
 

@@ -134,6 +134,9 @@ func (s *Server) rebuildRouterPreservingMiddleware() {
 	s.Router = NewRouter()
 	s.Router.Middleware = oldMiddleware
 	s.SetupRoutes()
+	if s.OnReload != nil {
+		s.OnReload(s.Workflow, s.Router)
+	}
 }
 
 func (s *Server) SetupHotReload() error {

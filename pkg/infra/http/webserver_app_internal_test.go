@@ -138,7 +138,7 @@ func TestAppRoute_WaitsForTheApp(t *testing.T) {
 	address := free.Addr().String()
 	require.NoError(t, free.Close())
 	route := &domain.WebRoute{Path: "/app", ServerType: "app", AppPort: portOf(t, address)}
-	s.newApp(route.Path)
+	s.newApp(route)
 
 	app := &stdhttp.Server{
 		Addr:              address,
@@ -164,7 +164,7 @@ func TestAppRoute_SaysWhyTheAppDoesNotAnswer(t *testing.T) {
 	assert.Equal(t, stdhttp.StatusBadGateway, w.Code)
 	assert.Contains(t, w.Body.String(), "its command stopped; the kdeps log says why")
 
-	s.newApp(route.Path)
+	s.newApp(route)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	assert.ErrorIs(t, s.waitForApp(ctx, route), errAppWaitCancel)
@@ -226,4 +226,96 @@ func TestAppWebSocket_KeepsTheSubprotocol(t *testing.T) {
 	defer resp.Body.Close()
 	defer conn.Close()
 	assert.Equal(t, "streamlit", conn.Subprotocol())
+}
+
+func TestWebServer_Reload(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses sleep")
+	}
+	s := newTestWebServer(t)
+	defer s.Stop(t.Context())
+	require.NoError(t, os.WriteFile(filepath.Join(s.WorkflowDir, "index.html"), []byte("page"), 0o600))
+	with := func(routes ...domain.WebRoute) *domain.Workflow {
+		return &domain.Workflow{Settings: domain.WorkflowSettings{WebServer: &domain.WebServerConfig{Routes: routes}}}
+	}
+	page := domain.WebRoute{Path: "/", ServerType: "static", PublicPath: "."}
+	app := domain.WebRoute{Path: "/app", ServerType: "app", Command: "sleep 300"}
+	started := func(path string) *appProcess {
+		t.Helper()
+		require.Eventually(t, func() bool {
+			s.appsMu.Lock()
+			defer s.appsMu.Unlock()
+			return s.apps[path] != nil && s.apps[path].cmd != nil
+		}, 5*time.Second, 10*time.Millisecond)
+		return s.app(path)
+	}
+
+	s.Reload(t.Context(), with(page, app), nil)
+	first := started("/app")
+	w := httptest.NewRecorder()
+	s.serveRouter(w, httptest.NewRequest(stdhttp.MethodGet, "/", nil))
+	assert.Equal(t, "page", w.Body.String())
+
+	router := NewRouter()
+	s.Reload(t.Context(), with(page, app), router)
+	assert.Same(t, first, s.app("/app"), "the same app keeps running")
+	assert.False(t, first.stopped())
+	assert.NotNil(t, findRouterHandler(router, stdhttp.MethodHead, "/"))
+
+	app.Command = "sleep 301"
+	s.Reload(t.Context(), with(page, app), nil)
+	second := started("/app")
+	assert.NotSame(t, first, second)
+	assert.True(t, first.stopped(), "the changed app replaced the old one")
+
+	s.Reload(t.Context(), with(page), nil)
+	assert.True(t, second.stopped(), "a removed route stops its app")
+	assert.Nil(t, s.app("/app"))
+}
+
+func TestStaticRoute(t *testing.T) {
+	s := newTestWebServer(t)
+	for name, text := range map[string]string{
+		"index.html": "home", ".env": "S=1", ".git/config": "x", ".well-known/a.txt": "public",
+		"plain/a.txt": "a", "sub/index.html": "sub",
+	} {
+		file := filepath.Join(s.WorkflowDir, filepath.FromSlash(name))
+		require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o750))
+		require.NoError(t, os.WriteFile(file, []byte(text), 0o600))
+	}
+	get := func(route *domain.WebRoute, target string) (int, string) {
+		w := httptest.NewRecorder()
+		s.HandleStaticRequest(w, httptest.NewRequest(stdhttp.MethodGet, target, nil), route)
+		return w.Code, strings.TrimSpace(w.Body.String())
+	}
+	for _, routePath := range []string{"/", "/docs", "/docs/"} {
+		prefix := strings.TrimSuffix(routePath, "/")
+		for _, tt := range []struct {
+			target string
+			spa    bool
+			code   int
+			body   string
+		}{
+			{"/", false, 200, "home"},
+			{"/sub/", false, 200, "sub"},
+			{"/.well-known/a.txt", false, 200, "public"},
+			{"/.env", false, 404, ""},
+			{"/.git/config", false, 404, ""},
+			{"/plain/", false, 404, ""},
+			{"/plain/a.txt", false, 200, "a"},
+			{"/users/7", false, 404, ""},
+			{"/users/7", true, 200, "home"},
+			{"/sub/", true, 200, "sub"},
+			{"/logo.png", true, 404, ""},
+			{"/.git", true, 404, ""},
+		} {
+			code, body := get(&domain.WebRoute{Path: routePath, SPA: tt.spa}, prefix+tt.target)
+			assert.Equal(t, tt.code, code, routePath+" "+tt.target)
+			if tt.body != "" {
+				assert.Equal(t, tt.body, body, routePath+" "+tt.target)
+			}
+		}
+	}
+	code, _ := get(&domain.WebRoute{Path: "/docs"}, "/docs")
+	assert.Equal(t, stdhttp.StatusTemporaryRedirect, code)
 }

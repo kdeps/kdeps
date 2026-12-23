@@ -138,6 +138,48 @@ sed "s/serverType: app, //" "$WA_DIR/app/workflow.yaml" > "$WA_DIR/app/w2" && mv
 wa_check "validate refuses a route with no serverType" "serverType is missing" \
     "$("$KDEPS_BIN" validate "$WA_DIR/app" 2>&1)"
 
+# Static pages: no hidden files, single page apps, and the pages stay after a
+# save in dev mode.
+WA_PORT=$(wa_port)
+mkdir -p "$WA_DIR/pages/public"
+echo "spa-index" > "$WA_DIR/pages/public/index.html"
+echo "SECRET=1" > "$WA_DIR/pages/public/.env"
+cat > "$WA_DIR/pages/workflow.yaml" <<EOF
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: web-app-pages, version: "1.0.0", targetActionId: a}
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: $WA_PORT
+    routes: [{path: /hi, methods: [GET], public: true}]
+  webServer:
+    hostIp: "127.0.0.1"
+    portNum: $WA_PORT
+    routes: [{path: /, serverType: static, publicPath: ./public, spa: true}]
+resources:
+  - actionId: a
+    apiResponse: {response: before-save}
+EOF
+if wa_start "$WA_DIR/pages" "$WA_PORT" --dev; then
+    wa_check "a page of a single page app gets index.html" "spa-index" "$(curl -s -m 20 "http://127.0.0.1:$WA_PORT/users/7")"
+    wa_check "HEAD works" "200" "$(curl -s -m 20 -I "http://127.0.0.1:$WA_PORT/" | head -1)"
+    wa_check "hidden files are not served" "404" \
+        "$(curl -s -m 20 -o "$NULL_PATH" -w '%{http_code}' "http://127.0.0.1:$WA_PORT/.env")"
+    sed "s/before-save/after-save/" "$WA_DIR/pages/workflow.yaml" > "$WA_DIR/pages/w2"
+    cat "$WA_DIR/pages/w2" > "$WA_DIR/pages/workflow.yaml"
+    for _ in $(seq 30); do
+        curl -s -m 5 "http://127.0.0.1:$WA_PORT/hi" | grep -q after-save && break
+        sleep 0.5
+    done
+    wa_check "the pages stay after a save in dev mode" "spa-index" "$(curl -s -m 20 "http://127.0.0.1:$WA_PORT/")"
+else
+    fail_server_startup "Web app - static pages startup" "$WA_DIR/pages.log"
+fi
+wa_stop
+wa_check "a project with no resources folder can be packaged" "web-app-pages-1.0.0.kdeps" \
+    "$(cd "$WA_DIR" && "$KDEPS_BIN" bundle package pages 2>&1)"
+
 # --- end of the scenarios ---
 rm -rf "$WA_DIR"
 echo ""
