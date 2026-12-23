@@ -61,9 +61,9 @@ func TestPackageWorkflowWithFlags_ArchiveError(t *testing.T) {
 	err := PackageWorkflowWithFlags(
 		&cobra.Command{},
 		[]string{tmp},
-		&PackageFlags{Output: "/no/such/dir"},
+		&PackageFlags{Output: filepath.Join(tmp, "workflow.yaml", "out")},
 	)
-	require.Error(t, err)
+	require.ErrorContains(t, err, "failed to create package archive")
 }
 
 func TestPackageWorkflowWithFlags_ValidatorError(t *testing.T) {
