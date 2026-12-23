@@ -2,24 +2,10 @@
 
 This example demonstrates LLM tool/function calling in kdeps, allowing LLMs to declare available functions and potentially call them.
 
-## Features
+## What it shows
 
-- ✅ Tool/function definitions in ChatConfig
-- ✅ Tool parameter schemas (OpenAI Functions format)
-- ✅ Tool calls returned by LLM
-- ✅ Multiple tools per request
-
-## Current Status
-
-**Tool execution is now implemented!** ✅
-
-- ✅ Tool definitions work
-- ✅ LLM receives tool definitions
-- ✅ LLM can return tool_calls in response
-- ✅ Tool calls are automatically detected
-- ✅ Tool resources are executed automatically
-- ✅ Tool results are fed back to LLM
-- ✅ Multi-turn conversations with tools supported
+- Two tools on one chat: a calculator (Python) and a product search
+- kdeps runs the resource behind the tool that the model calls, gives the result back, and the model writes the answer
 
 ## Run Locally
 
@@ -36,32 +22,21 @@ kdeps run examples/tools/workflow.yaml --dev
 ### Query with Tools Available
 
 ```bash
-curl -X POST 'http://localhost:16395/api/v1/tools?q=What%20is%20the%20weather%20in%20San%20Francisco?' \
-  -H "Content-Type: application/json"
+curl -X POST http://localhost:16395/api/v1/tools \
+  -H "Content-Type: application/json" \
+  -d '{"q": "What is the square root of 144?"}'
 ```
 
 ### Response
 
-The LLM will receive the tool definitions and may return tool calls:
+kdeps runs the tools that the model calls and returns its final answer:
 
 ```json
 {
   "success": true,
   "data": {
-    "query": "What is the weather in San Francisco?",
-    "llm_response": {
-      "message": {
-        "content": "I'll check the weather for you.",
-        "tool_calls": [
-          {
-            "function": {
-              "name": "get_weather",
-              "arguments": "{\"location\": \"San Francisco, CA\"}"
-            }
-          }
-        ]
-      }
-    },
+    "query": "What is the square root of 144?",
+    "llm_response": "The square root of 144 is 12.",
     "tools_available": true
   }
 }
@@ -73,8 +48,10 @@ The LLM will receive the tool definitions and may return tool calls:
 tools/
 ├── workflow.yaml              # Main workflow configuration
 └── resources/
-    ├── llm-with-tools.yaml   # LLM resource with tool definitions
-    └── tool-response.yaml    # Response handler
+    ├── llm-with-tools.yaml   # The chat and its tools
+    ├── calc-tool.yaml        # Runs the calculate tool
+    ├── db-search-tool.yaml   # Runs the search_database tool
+    └── tool-response.yaml    # The API response
 ```
 
 ## Key Concepts
@@ -121,27 +98,9 @@ Tools follow OpenAI Functions format:
 - `object` - Complex objects (nested parameters)
 - `array` - Lists of values
 
-### Tool Call Response
-
-When the LLM decides to use a tool, the response includes:
-- `tool_calls` array with function name and arguments
-- Original message content (often explaining what it will do)
-
 ## Example Tools
 
-### 1. Weather Tool
-
-```yaml
-- name: get_weather
-  description: "Get the current weather for a location"
-  parameters:
-    location:
-      type: "string"
-      description: "The city and state, e.g. San Francisco, CA"
-      required: true
-```
-
-### 2. Calculator Tool
+### 1. Calculator Tool
 
 ```yaml
 - name: calculate
@@ -153,7 +112,7 @@ When the LLM decides to use a tool, the response includes:
       required: true
 ```
 
-### 3. Database Search Tool
+### 2. Database Search Tool
 
 ```yaml
 - name: search_database
@@ -169,86 +128,18 @@ When the LLM decides to use a tool, the response includes:
       required: false
 ```
 
-## Tool Execution Flow
+## How a tool call runs
 
-Tool execution works as follows:
+1. kdeps sends the tool definitions with the prompt.
+2. The model answers with a tool call, such as `calculate` with `{"expression": "sqrt(144)"}`.
+3. kdeps runs the resource in `script:`. It reads the arguments with `get('expression', 'memory')`. They last for this one call.
+4. The output of the resource goes back to the model.
+5. The model calls another tool or writes the answer. `tools.maxRounds` sets the most rounds.
 
-1. **LLM receives tool definitions** - Tools are sent to the LLM in the request
-2. **LLM decides which tool to call** - Based on the prompt, LLM may return `tool_calls`
-3. **Tool resources are executed** - Each tool call executes the referenced resource
-4. **Tool arguments are available** - Tool parameters are stored in memory and accessible via `get()`
-5. **Results are fed back to LLM** - Tool execution results are sent back to LLM
-6. **LLM generates final response** - LLM processes tool results and generates final answer
-
-### Multi-Turn Conversations
-
-The system supports up to 5 iterations:
-- LLM can call tools multiple times
-- Tool results inform subsequent tool calls
-- Final response includes all tool execution context
-
-This enables powerful agent workflows where LLMs can:
-- ✅ Query databases (via SQL resources)
-- ✅ Call external APIs (via HTTP resources)
-- ✅ Perform calculations (via Python and exec components)
-- ✅ Execute Python scripts (via Python resources)
-- ✅ Chain multiple tools together (automatic)
-
-## Example: Calculator Tool
-
-The `calculate` tool references the `calcTool` resource:
-
-```yaml
-# Tool definition
-tools:
-  - name: calculate
-    script: "calcTool"  # Executes calcTool resource
-    parameters:
-      expression:
-        type: "string"
-        required: true
-
-# calcTool resource (resources/calc-tool.yaml)
-metadata:
-  actionId: calcTool
-python:
-  script: |
-    import json
-    import math
-
-    expression = "{{ get('expression', 'memory') }}"
-
-    # Safely evaluate with restricted namespace
-    allowed_names = {
-        "__builtins__": {},
-        'abs': abs, 'round': round, 'min': min, 'max': max,
-        'sum': sum, 'pow': pow, 'int': int, 'float': float,
-        'sqrt': math.sqrt, 'sin': math.sin, 'cos': math.cos, 'tan': math.tan,
-        'log': math.log, 'log10': math.log10, 'exp': math.exp,
-        'pi': math.pi, 'e': math.e, # ... and more
-    }
-    result = eval(expression, allowed_names, {})
-    print(json.dumps({"result": result, "expression": expression}))
-```
-
-When LLM calls `calculate({"expression": "sqrt(16) + sin(pi/2)"})`:
-1. `calcTool` resource is executed
-2. `get('expression', 'memory')` returns the expression string
-3. Python script safely evaluates the expression using restricted namespace
-4. Result is returned as JSON
-5. Result is fed back to LLM
-6. LLM generates final response
-
-**Supported operations:**
-- Basic arithmetic: `+`, `-`, `*`, `/`, `**`, `%`
-- Math functions: `sqrt()`, `sin()`, `cos()`, `tan()`, `log()`, `exp()`, `ceil()`, `floor()`, etc.
-- Constants: `pi`, `e`
-- Safe evaluation with restricted builtins to prevent code injection
+`calcTool` gets the expression in an environment variable, so the model's text is never part of the Python code. It evaluates the text with only the math functions in its list.
 
 ## Notes
 
-- Tool calling requires models that support function calling (Llama 3.2 supports it; check your model's capabilities)
-- Tool `script` field must match a resource `actionID`
-- Tool arguments are automatically stored in memory for resource access
-- Maximum 5 tool call iterations to prevent infinite loops
-- Tool resources can use any executor type (SQL, HTTP, Python, Exec, etc.)
+- The model must support tool calling.
+- A tool can run any kind of resource: Python, SQL, HTTP, a component.
+- Reference: [Function calling](../../docs/v2/reference/workflow/tools.md)

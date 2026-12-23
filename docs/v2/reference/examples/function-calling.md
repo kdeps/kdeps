@@ -122,9 +122,6 @@ chat:
   context:
     role: user
     prompt: "{{ get('q') }}"
-  harness:
-    output:
-      json: true
   tools:
     list:
       - name: calculate
