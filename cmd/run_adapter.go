@@ -52,6 +52,7 @@ func toExecutorRequestContext(httpReq *http.RequestContext) *executor.RequestCon
 		Path:      httpReq.Path,
 		Headers:   httpReq.Headers,
 		Query:     httpReq.Query,
+		Values:    httpReq.Values,
 		Body:      httpReq.Body,
 		RawBody:   httpReq.RawBody,
 		Files:     executorFiles,

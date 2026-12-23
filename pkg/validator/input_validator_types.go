@@ -185,8 +185,13 @@ func (v *InputValidator) ValidateType(fieldType domain.FieldType, value interfac
 // one, else text. A URL and a form hold only text: ?age=20 is an integer.
 func ReadText(fieldType domain.FieldType, text string) interface{} {
 	trimmed := strings.TrimSpace(text)
-	if fieldType == domain.FieldTypeBoolean && (trimmed == "true" || trimmed == "false") {
-		return trimmed == "true"
+	if fieldType == domain.FieldTypeBoolean {
+		switch strings.ToLower(trimmed) {
+		case "true", "on", "yes", "1": // a checkbox sends on
+			return true
+		case "false", "off", "no", "0":
+			return false
+		}
 	}
 	if fieldType == domain.FieldTypeInteger || fieldType == domain.FieldTypeNumber {
 		if n, err := strconv.ParseFloat(trimmed, 64); err == nil && !math.IsNaN(n) && !math.IsInf(n, 0) {

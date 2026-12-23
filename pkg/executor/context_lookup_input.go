@@ -66,6 +66,10 @@ func (ctx *ExecutionContext) getWithAutoDetection(name string) (interface{}, err
 	if val, err := ctx.getFromQuery(name); err == nil {
 		return val, nil
 	} else if isParamFilteringBlocked(err, ctx.allowedParams) {
+		// A name in validations.headers is a header, not a parameter.
+		if len(ctx.allowedHeaders) > 0 && ctx.IsHeaderAllowed(name) {
+			return ctx.getFromHeaders(name)
+		}
 		// If parameter filtering is enabled and parameter is not allowed, return the error
 		// (this prevents falling back to body when query access is blocked)
 		return nil, err

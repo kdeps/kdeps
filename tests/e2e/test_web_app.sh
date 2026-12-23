@@ -209,6 +209,42 @@ else
 fi
 wa_stop
 
+# A browser form: a checkbox, a field left empty, and a field that repeats.
+WA_PORT=$(wa_port)
+mkdir -p "$WA_DIR/form"
+cat > "$WA_DIR/form/workflow.yaml" <<EOF
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: web-app-form, version: "1.0.0", targetActionId: a}
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: $WA_PORT
+    routes: [{path: /form, methods: [POST], public: true}]
+resources:
+  - actionId: a
+    validations:
+      required: [name]
+      rules:
+        - {field: age, type: integer, min: 18}
+        - {field: ok, type: boolean}
+        - {field: tags, type: array}
+        - {field: size, type: integer, enum: [1, 2]}
+    apiResponse: {response: {tags: "{{ get('tags') }}"}}
+EOF
+if wa_start "$WA_DIR/form" "$WA_PORT"; then
+    wa_check "a browser form passes its rules" '"tags":["a","b"]' \
+        "$(curl -s -m 20 "http://127.0.0.1:$WA_PORT/form" -d 'name=x&age=&ok=on&tags=a&tags=b&size=2')"
+    wa_check "enum counts for a number" "must be one of: [1 2]" \
+        "$(curl -s -m 20 "http://127.0.0.1:$WA_PORT/form" -d 'name=x&size=3')"
+else
+    fail_server_startup "Web app - form startup" "$WA_DIR/form.log"
+fi
+wa_stop
+sed "s/min: 18/min: 18, max: 2/" "$WA_DIR/form/workflow.yaml" > "$WA_DIR/form/w2" && mv "$WA_DIR/form/w2" "$WA_DIR/form/workflow.yaml"
+wa_check "validate refuses a min above its max" "min 18 is more than max 2" \
+    "$("$KDEPS_BIN" validate "$WA_DIR/form" 2>&1)"
+
 # --- end of the scenarios ---
 rm -rf "$WA_DIR"
 echo ""

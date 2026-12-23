@@ -21,6 +21,7 @@ package domain
 
 import (
 	"fmt"
+	"slices"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/yamlutil"
@@ -180,14 +181,23 @@ func (v *ValidationsConfig) UnmarshalYAML(node *yaml.Node) error {
 		return err
 	}
 
-	// properties takes precedence over fields; either overrides rules if set.
-	if len(properties) > 0 {
-		v.Rules = properties
-	} else if len(fields) > 0 {
-		v.Rules = fields
-	}
+	// A field has one rule: properties wins over fields, and fields over rules.
+	v.Rules = addRules(addRules(properties, fields), v.Rules)
 
 	return nil
+}
+
+// addRules is rules with the more of the fields that it does not have.
+func addRules(rules, more []FieldRule) []FieldRule {
+	if len(rules) == 0 {
+		return more
+	}
+	for _, rule := range more {
+		if !slices.ContainsFunc(rules, func(r FieldRule) bool { return r.Field == rule.Field }) {
+			rules = append(rules, rule)
+		}
+	}
+	return rules
 }
 
 // extractMapRulesFromNode parses a map-based rules section (fields/properties) from a YAML node.

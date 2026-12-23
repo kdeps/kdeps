@@ -20,9 +20,11 @@ package domain
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 )
 
@@ -39,4 +41,28 @@ func TestYAMLKeys_FieldNames(t *testing.T) {
 	}
 	_ = sample{hidden: ""}
 	assert.Equal(t, map[string]bool{"tagged": true, "untagged": true}, yamlKeys(reflect.TypeOf(sample{})))
+}
+
+func TestResourceKeyWarnings_Validations(t *testing.T) {
+	var res Resource
+	require.NoError(t, yaml.Unmarshal([]byte(`
+actionId: a
+validations:
+  requird: [q]
+  rules: [{field: q, minLenght: 2}]
+  properties: {age: {type: integer, maximun: 3}}
+  fields: {name: {minLength: 1}}
+apiResponse: {response: ok}
+`), &res))
+	warnings := strings.Join(res.KeyWarnings, "\n")
+	require.Len(t, res.KeyWarnings, 3, warnings)
+	require.Contains(t, warnings, "validations.requird (did you mean validations.required?)")
+	require.Contains(t, warnings, "validations.rules.minLenght (did you mean validations.rules.minLength?)")
+	require.Contains(t, warnings, "validations.rules.maximun (did you mean validations.rules.maximum?)")
+
+	fields := make([]string, 0, len(res.Validations.Rules))
+	for _, rule := range res.Validations.Rules {
+		fields = append(fields, rule.Field)
+	}
+	require.Equal(t, []string{"age", "name", "q"}, fields, "rules, fields and properties all count")
 }
