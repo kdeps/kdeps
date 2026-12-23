@@ -19,8 +19,6 @@
 package executor
 
 import (
-	"strings"
-
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -60,46 +58,9 @@ func (e *Engine) matchesRouteRestriction(routes []string, path string) bool {
 		return true
 	}
 	for _, route := range routes {
-		if route == path || e.matchRoutePattern(route, path) {
+		if route == path || domain.MatchRoute(route, path) {
 			return true
 		}
 	}
 	return false
-}
-
-// matchRoutePattern matches a route pattern against a path, supporting wildcards.
-// Supports patterns like:
-// - /api/v1/* (matches /api/v1/anything, /api/v1/users/123, etc.)
-// - /users/* (matches /users/123, /users/abc, etc.)
-func (e *Engine) matchRoutePattern(pattern, path string) bool {
-	kdeps_debug.Log("enter: matchRoutePattern")
-	// Simple pattern matching - supports * wildcard (prefix match)
-	patternParts := strings.Split(pattern, "/")
-	pathParts := strings.Split(path, "/")
-
-	// Check if pattern ends with wildcard (*), which matches any number of segments
-	if len(patternParts) > 0 && patternParts[len(patternParts)-1] == "*" {
-		// Remove wildcard for comparison
-		patternParts = patternParts[:len(patternParts)-1]
-		// Path must have at least as many parts as pattern (excluding wildcard)
-		if len(pathParts) < len(patternParts) {
-			return false
-		}
-		// Only compare the non-wildcard parts
-		pathParts = pathParts[:len(patternParts)]
-	} else if len(patternParts) != len(pathParts) {
-		// Exact length match required if no wildcard
-		return false
-	}
-
-	for i, part := range patternParts {
-		if part == "*" {
-			continue // Wildcard in middle matches any single segment
-		}
-		if part != pathParts[i] {
-			return false
-		}
-	}
-
-	return true
 }

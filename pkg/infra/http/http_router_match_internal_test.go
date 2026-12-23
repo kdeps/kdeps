@@ -2,85 +2,50 @@ package http
 
 import (
 	stdhttp "net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-func TestIsParamPattern(t *testing.T) {
+func TestBestMatchingPattern(t *testing.T) {
 	t.Parallel()
-	assert.True(t, isParamPattern(":id"))
-	assert.False(t, isParamPattern("id"))
-	assert.False(t, isParamPattern("*"))
-}
-
-func TestIsWildcardPattern(t *testing.T) {
-	t.Parallel()
-	assert.True(t, isWildcardPattern("*"))
-	assert.False(t, isWildcardPattern(":id"))
-	assert.False(t, isWildcardPattern("foo"))
-}
-
-func TestPatternPartMatches(t *testing.T) {
-	t.Parallel()
-	assert.True(t, patternPartMatches(":id", "123"))
-	assert.True(t, patternPartMatches("*", "anything"))
-	assert.True(t, patternPartMatches("api", "api"))
-	assert.False(t, patternPartMatches("api", "v1"))
-}
-
-func TestStripTrailingWildcard_WithWildcard(t *testing.T) {
-	t.Parallel()
-	parts, ok := stripTrailingWildcard([]string{"api", "v1", "*"})
-	assert.True(t, ok)
-	assert.Equal(t, []string{"api", "v1"}, parts)
-}
-
-func TestStripTrailingWildcard_WithoutWildcard(t *testing.T) {
-	t.Parallel()
-	parts, ok := stripTrailingWildcard([]string{"api", "v1"})
-	assert.False(t, ok)
-	assert.Equal(t, []string{"api", "v1"}, parts)
-}
-
-func TestStripTrailingWildcard_Empty(t *testing.T) {
-	t.Parallel()
-	parts, ok := stripTrailingWildcard(nil)
-	assert.False(t, ok)
-	assert.Nil(t, parts)
-}
-
-func TestMatchRouterPattern(t *testing.T) {
-	t.Parallel()
-	assert.True(t, matchRouterPattern("/api/:id", "/api/123"))
-	assert.True(t, matchRouterPattern("/api/*", "/api/v1/resource"))
-	assert.True(t, matchRouterPattern("/exact", "/exact"))
-	assert.False(t, matchRouterPattern("/api/:id", "/api"))
-	assert.False(t, matchRouterPattern("/api", "/other"))
-}
-
-func TestLongestMatchingPattern(t *testing.T) {
-	t.Parallel()
-	noop := func(stdhttp.ResponseWriter, *stdhttp.Request) {}
-	routes := map[string]stdhttp.HandlerFunc{
-		"/api/:id":        noop,
-		"/api/:id/detail": noop,
-	}
-	handler := longestMatchingPattern(routes, "/api/123/detail", matchRouterPattern)
-	assert.NotNil(t, handler, "should find the longest matching pattern")
+	routes := map[string]stdhttp.HandlerFunc{"/api/:id": nil, "/api/:id/detail": nil, "/*": nil}
+	best, found := bestMatchingPattern(routes, "/api/123/detail")
+	assert.True(t, found)
+	assert.Equal(t, "/api/:id/detail", best)
+	best, _ = bestMatchingPattern(routes, "/x/y")
+	assert.Equal(t, "/*", best)
+	_, found = bestMatchingPattern(map[string]stdhttp.HandlerFunc{"/api": nil}, "/x")
+	assert.False(t, found)
 }
 
 func TestPathRegisteredInRoutes_ExactMatch(t *testing.T) {
 	t.Parallel()
 	noop := func(stdhttp.ResponseWriter, *stdhttp.Request) {}
 	routes := map[string]stdhttp.HandlerFunc{"/exact": noop}
-	assert.True(t, pathRegisteredInRoutes(routes, "/exact", matchRouterPattern))
+	assert.True(t, pathRegisteredInRoutes(routes, "/exact"))
 }
 
 func TestPathRegisteredInRoutes_PatternMatch(t *testing.T) {
 	t.Parallel()
 	noop := func(stdhttp.ResponseWriter, *stdhttp.Request) {}
 	routes := map[string]stdhttp.HandlerFunc{"/api/:id": noop}
-	assert.True(t, pathRegisteredInRoutes(routes, "/api/456", matchRouterPattern))
-	assert.False(t, pathRegisteredInRoutes(routes, "/other", matchRouterPattern))
+	assert.True(t, pathRegisteredInRoutes(routes, "/api/456"))
+	assert.False(t, pathRegisteredInRoutes(routes, "/other"))
+}
+
+func TestRouter_PathParameters(t *testing.T) {
+	t.Parallel()
+	server := &Server{Workflow: &domain.Workflow{}}
+	var got map[string]string
+	router := NewRouter()
+	router.GET("/users/:id/posts/:post", func(_ stdhttp.ResponseWriter, r *stdhttp.Request) {
+		got = server.ParseRequest(r, nil).Query
+	})
+	router.ServeHTTP(httptest.NewRecorder(),
+		httptest.NewRequest(stdhttp.MethodGet, "/users/a%20b/posts/9?id=other&page=2", nil))
+	assert.Equal(t, map[string]string{"id": "a b", "post": "9", "page": "2"}, got)
 }

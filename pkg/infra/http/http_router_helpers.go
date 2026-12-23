@@ -19,6 +19,7 @@
 package http
 
 import (
+	"context"
 	stdhttp "net/http"
 	"sort"
 	"strings"
@@ -124,6 +125,9 @@ func registerRouterMethod(router *Router, method, path string, handler stdhttp.H
 	}
 }
 
+// pathParamsKey is the context key of the values of a route such as /users/:id.
+type pathParamsKey struct{}
+
 func findRouterHandler(r *Router, method, path string) stdhttp.HandlerFunc {
 	methodRoutes, ok := r.Routes[method]
 	if !ok {
@@ -132,7 +136,17 @@ func findRouterHandler(r *Router, method, path string) stdhttp.HandlerFunc {
 	if handler, found := exactRouteHandler(methodRoutes, path); found {
 		return handler
 	}
-	return longestMatchingPattern(methodRoutes, path, matchRouterPattern)
+	pattern, found := bestMatchingPattern(methodRoutes, path)
+	if !found {
+		return nil
+	}
+	handler, params := methodRoutes[pattern], domain.RouteParams(pattern, path)
+	if len(params) == 0 {
+		return handler
+	}
+	return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		handler(w, r.WithContext(context.WithValue(r.Context(), pathParamsKey{}, params)))
+	}
 }
 
 func routerPathRegisteredForMethod(r *Router, method, path string) bool {
@@ -140,7 +154,7 @@ func routerPathRegisteredForMethod(r *Router, method, path string) bool {
 	if !ok {
 		return false
 	}
-	return pathRegisteredInRoutes(routes, path, matchRouterPattern)
+	return pathRegisteredInRoutes(routes, path)
 }
 
 func routerAllowedMethods(r *Router, path string) []string {

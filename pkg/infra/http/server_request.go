@@ -19,6 +19,7 @@
 package http
 
 import (
+	"maps"
 	stdhttp "net/http"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -30,6 +31,9 @@ func (s *Server) ParseRequest(
 ) *RequestContext {
 	debugEnter("ParseRequest")
 	query := firstValuesFromMultiMap(r.URL.Query())
+	// The path names what the caller wants: ?id=2 does not change /users/1.
+	params, _ := r.Context().Value(pathParamsKey{}).(map[string]string)
+	maps.Copy(query, params)
 	headers := firstValuesFromMultiMap(r.Header)
 
 	body, rawBody := parseRequestBody(r)

@@ -20,6 +20,7 @@ package http
 
 import (
 	"path/filepath"
+	"slices"
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
@@ -53,7 +54,11 @@ func (s *Server) applySecurityMiddleware() error {
 	// try tokens without a limit.
 	limits := apiServerLimitConfig(api)
 	configureRateLimit(s.Router, s.Workflow.Settings, limits, tokens, s.logger)
-	s.Router.Use(tokens.middleware(publicPathMatcher(s.Workflow)))
+	s.Router.Use(tokens.middleware(func(method, path string) bool {
+		// kdeps run --dev can replace the workflow and its routes.
+		isPublic := publicPathMatcher(s.lockedWorkflow())
+		return isPublic != nil && isPublic(method, path)
+	}))
 	applyRequestLimits(s.Router, limits)
 	if api.Idempotency != nil {
 		defaults, _ := kdepsconfig.GetDefaults()
@@ -87,31 +92,59 @@ func (s *Server) idempotencyStorePath() string {
 
 // publicPathMatcher combines the merged-web exemption with API routes that
 // declare public: true (browser-facing endpoints that cannot carry a token).
-func publicPathMatcher(workflow *domain.Workflow) func(string) bool {
+func publicPathMatcher(workflow *domain.Workflow) func(method, path string) bool {
 	webMatcher := mergedWebRouteMatcher(workflow)
-	publicRoutes := append(publicAPIRoutePatterns(workflow.Settings.APIServer), discoveryPaths(workflow)...)
-	if webMatcher == nil && len(publicRoutes) == 0 {
+	api := workflow.Settings.APIServer
+	cards := discoveryPaths(workflow)
+	if webMatcher == nil && len(cards) == 0 && !hasPublicRoute(api) {
 		return nil
 	}
-	return func(path string) bool {
-		if anyPatternMatches(publicRoutes, path) {
-			return true
-		}
-		return webMatcher != nil && webMatcher(path)
+	return func(method, path string) bool {
+		return slices.Contains(cards, path) || publicAPIRequest(api, method, path) ||
+			webMatcher != nil && webMatcher(path)
 	}
 }
 
-func publicAPIRoutePatterns(api *domain.APIServerConfig) []string {
+func hasPublicRoute(api *domain.APIServerConfig) bool {
+	return api != nil && slices.ContainsFunc(api.Routes, func(r domain.Route) bool { return r.Public })
+}
+
+// publicAPIRequest reports whether the route that answers method on path is
+// public. A public /users/:id does not open a /users/admin that is not, and a
+// public GET does not open the POST of the same path.
+func publicAPIRequest(api *domain.APIServerConfig, method, path string) bool {
 	if api == nil {
-		return nil
+		return false
 	}
-	var patterns []string
-	for _, route := range api.Routes {
-		if route.Public {
-			patterns = append(patterns, route.Path)
+	routes := api.Routes
+	if api.MCP != nil {
+		routes = append(slices.Clone(routes), domain.Route{Path: api.MCP.PathOrDefault()})
+	}
+	var best domain.Route
+	bestTakes := false
+	for _, route := range routes {
+		if !domain.MatchRoute(route.Path, path) {
+			continue
+		}
+		takes := len(route.Methods) == 0 || slices.Contains(route.Methods, method)
+		switch {
+		// A method that no route takes gets the 405 of the best route.
+		case best.Path == "", takes && !bestTakes,
+			takes == bestTakes && best.Path != route.Path && moreSpecificPath(route.Path, best.Path, path):
+			best, bestTakes = route, takes
+		case takes == bestTakes && best.Path == route.Path:
+			best.Public = best.Public && route.Public
 		}
 	}
-	return patterns
+	return best.Public
+}
+
+// moreSpecificPath is the order of the router: the path itself first.
+func moreSpecificPath(a, b, path string) bool {
+	if (a == path) != (b == path) {
+		return a == path
+	}
+	return domain.MoreSpecificRoute(a, b)
 }
 
 // mergedWebRouteMatcher returns a predicate marking webServer routes as public
@@ -152,7 +185,7 @@ func apiRoutePatterns(api *domain.APIServerConfig) []string {
 
 func anyPatternMatches(patterns []string, path string) bool {
 	for _, pattern := range patterns {
-		if matchRouterPattern(pattern, path) {
+		if domain.MatchRoute(pattern, path) {
 			return true
 		}
 	}

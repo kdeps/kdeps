@@ -20,6 +20,8 @@ package http
 
 import (
 	stdhttp "net/http"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // Router is a simple HTTP router.
@@ -98,7 +100,7 @@ func (r *Router) ServeHTTP(w stdhttp.ResponseWriter, req *stdhttp.Request) {
 // MatchPattern matches a route pattern against a path.
 func (r *Router) MatchPattern(pattern, path string) bool {
 	debugEnter("MatchPattern")
-	return matchRouterPattern(pattern, path)
+	return domain.MatchRoute(pattern, path)
 }
 
 // ApplyMiddleware applies all middleware to a handler.

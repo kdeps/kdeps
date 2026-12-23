@@ -216,6 +216,40 @@ component:
         params: ["{{ get('id') }}"]
 ```
 
+## Path parameters
+
+A part of a route path that starts with a colon is a parameter. It matches any one part of the address, and `get()` returns the value:
+
+```yaml
+# workflow.yaml
+deploy:
+  apiServer:
+    routes:
+      - path: /api/users/:id
+        methods: [GET]
+      - path: /api/users/:id/posts/:post
+        methods: [GET]
+```
+
+```yaml
+# resources/get-user.yaml
+actionId: getUser
+validations:
+  routes: [/api/users/:id]
+  rules:
+    - field: id
+      type: integer
+apiResponse:
+  response:
+    user: "{{ get('id') }}"
+```
+
+`GET /api/users/7` gives `get('id')` the value `7`. `?id=8` in the address does not change it.
+
+- `validations.rules`, `required` and `params` treat a path parameter as a query parameter.
+- When two routes match, the more exact one answers: `/api/users/new` before `/api/users/:id`, and `/api/users/:id` before `/api/users/*`. That route also decides if `public: true` applies.
+- Write `:id`, not `{id}`. `kdeps validate` finds the difference.
+
 ## RESTful API example
 
 Complete RESTful API using restrictions:
@@ -278,7 +312,7 @@ component:
 actionId: getUser
 validations:
   methods: [GET]
-  routes: [/api/users/*]
+  routes: [/api/users/:id]
 component:
   name: sql
   with:
@@ -294,7 +328,7 @@ component:
 actionId: updateUser
 validations:
   methods: [PUT]
-  routes: [/api/users/*]
+  routes: [/api/users/:id]
 component:
   name: sql
   with:
@@ -313,7 +347,7 @@ component:
 actionId: deleteUser
 validations:
   methods: [DELETE]
-  routes: [/api/users/*]
+  routes: [/api/users/:id]
 component:
   name: sql
   with:

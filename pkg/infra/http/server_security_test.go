@@ -25,6 +25,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -385,8 +386,8 @@ func TestPublicPathMatcher_PublicAPIRoutes(t *testing.T) {
 
 	matcher := publicPathMatcher(workflow)
 	require.NotNil(t, matcher)
-	assert.True(t, matcher("/api/v1/chat"), "public: true routes are exempt from auth")
-	assert.False(t, matcher("/api/v1/admin"), "routes without public: true stay authenticated")
+	assert.True(t, matcher(stdhttp.MethodPost, "/api/v1/chat"), "public: true routes are exempt from auth")
+	assert.False(t, matcher(stdhttp.MethodPost, "/api/v1/admin"), "routes without public: true stay authenticated")
 }
 
 func TestPublicPathMatcher_NoExemptions(t *testing.T) {
@@ -405,7 +406,7 @@ func TestPublicPathMatcher_NilAPIServer(t *testing.T) {
 }
 
 func TestAuthMiddleware_PublicPathValidatesPresentedToken(t *testing.T) {
-	middleware := AuthMiddlewareExempting("secret", func(string) bool { return true })
+	middleware := AuthMiddlewareExempting("secret", func(string, string) bool { return true })
 	handler := middleware(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
 		w.WriteHeader(stdhttp.StatusOK)
 	})
@@ -430,8 +431,35 @@ func TestAuthMiddleware_PublicPathValidatesPresentedToken(t *testing.T) {
 	assert.Equal(t, stdhttp.StatusUnauthorized, rec.Code)
 }
 
-func TestPublicAPIRoutePatterns_NilAPI(t *testing.T) {
-	assert.Nil(t, publicAPIRoutePatterns(nil))
+func TestPublicPathMatcher_TheAnsweringRouteDecides(t *testing.T) {
+	isPublic := publicPathMatcher(&domain.Workflow{Settings: domain.WorkflowSettings{APIServer: &domain.APIServerConfig{
+		MCP: &domain.MCPServerConfig{Path: "/open/mcp"},
+		Routes: []domain.Route{
+			{Path: "/users/:id", Methods: []string{"GET"}, Public: true},
+			{Path: "/users/admin", Methods: []string{"GET"}},
+			{Path: "/mix", Methods: []string{"GET"}, Public: true},
+			{Path: "/mix", Methods: []string{"POST"}},
+			{Path: "/open/*", Methods: []string{"GET", "POST"}, Public: true},
+			{Path: "/open/:id/keys", Methods: []string{"GET"}},
+			{Path: "/twice", Methods: []string{"GET"}, Public: true},
+			{Path: "/twice", Methods: []string{"GET"}},
+		},
+	}}})
+	for request, want := range map[string]bool{
+		"GET /users/7":     true,
+		"GET /users/admin": false,
+		"GET /mix":         true,
+		"POST /mix":        false,
+		"DELETE /users/7":  true, // answers 405
+		"GET /open/a/b":    true,
+		"GET /open/a/keys": false,
+		"POST /open/mcp":   false,
+		"GET /twice":       false,
+		"GET /other":       false,
+	} {
+		method, path, _ := strings.Cut(request, " ")
+		assert.Equal(t, want, isPublic(method, path), request)
+	}
 }
 
 func TestCheckAPIAuthToken(t *testing.T) {
@@ -456,10 +484,10 @@ func TestPublicPathMatcher_DiscoveryCards(t *testing.T) {
 	matcher := publicPathMatcher(workflow)
 	require.NotNil(t, matcher)
 	for _, p := range []string{"/tools/server-card", "/.well-known/mcp.json", "/.well-known/agent-card.json"} {
-		assert.True(t, matcher(p), p)
+		assert.True(t, matcher(stdhttp.MethodPost, p), p)
 	}
-	assert.False(t, matcher("/a2a"), "the A2A endpoint needs the API token")
-	assert.False(t, matcher("/tools"), "the MCP endpoint needs the API token")
+	assert.False(t, matcher(stdhttp.MethodPost, "/a2a"), "the A2A endpoint needs the API token")
+	assert.False(t, matcher(stdhttp.MethodPost, "/tools"), "the MCP endpoint needs the API token")
 }
 
 func TestServer_applySecurityMiddleware_LimitsWrongTokens(t *testing.T) {
