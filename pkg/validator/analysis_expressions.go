@@ -44,33 +44,42 @@ var getKey = regexp.MustCompile(`\bget\(\s*['"]([^'"]+)['"]\s*\)`)
 func detectExpressionMistakes(workflow *domain.Workflow) []AnalysisIssue {
 	var issues []AnalysisIssue
 	for _, r := range workflow.Resources {
-		if r == nil {
-			continue
+		if r != nil {
+			issues = append(issues, stepExpressionMistakes(r)...)
 		}
-		add := func(severity, message string) {
-			issues = append(issues, AnalysisIssue{ActionID: r.ActionID, Severity: severity, Message: message})
+	}
+	return issues
+}
+
+func stepExpressionMistakes(r *domain.Resource) []AnalysisIssue {
+	var issues []AnalysisIssue
+	add := func(severity, message string) {
+		issues = append(issues, AnalysisIssue{ActionID: r.ActionID, Severity: severity, Message: message})
+	}
+	for _, text := range bareExpressions(r) {
+		if problem := expressionProblem(unwrapBlock(text)); problem != "" {
+			add(severityError, problem)
 		}
-		for _, text := range bareExpressions(r) {
-			if problem := expressionProblem(unwrapBlock(text)); problem != "" {
-				add(severityError, problem)
-			}
+	}
+	for _, text := range append(resourceExpressionStrings(r), stepStrings(r)...) {
+		for _, problem := range blockProblems(text) {
+			add(severityError, problem)
 		}
-		for _, text := range append(resourceExpressionStrings(r), stepStrings(r)...) {
-			for _, problem := range blockProblems(text) {
-				add(severityError, problem)
-			}
+	}
+	for _, text := range statements(r) {
+		if problem := statementProblem(text); problem != "" {
+			add(severityWarning, problem)
 		}
-		for _, text := range statements(r) {
-			if problem := statementProblem(text); problem != "" {
-				add(severityWarning, problem)
-			}
-		}
-		for _, key := range checksOfOwnBefore(r) {
-			add(severityWarning, fmt.Sprintf(
-				"a check reads get('%s'), which before: of the same step sets. Checks run before before:, "+
-					"so the value is not there yet. Test the request value in the check, or set '%s' in an earlier step",
-				key, key))
-		}
+	}
+	for _, where := range entriesWithoutAction(r) {
+		add(severityError, where+" has no action that kdeps knows. Write an expression as a plain list item "+
+			"(- set('name', value)), or give the entry one action, such as httpClient: or python:")
+	}
+	for _, key := range checksOfOwnBefore(r) {
+		add(severityWarning, fmt.Sprintf(
+			"a check reads get('%s'), which before: of the same step sets. Checks run before before:, "+
+				"so the value is not there yet. Test the request value in the check, or set '%s' in an earlier step",
+			key, key))
 	}
 	return issues
 }
@@ -174,6 +183,23 @@ func statementProblem(text string) string {
 	default:
 		return ""
 	}
+}
+
+// entriesWithoutAction names the entries of before: and after: that are not an
+// expression and hold no action, such as "- expr: set('a', 1)".
+func entriesWithoutAction(r *domain.Resource) []string {
+	var out []string
+	add := func(key string, entries []domain.ActionConfig) {
+		for i, entry := range entries {
+			entry.Tool = ""
+			if entry == (domain.ActionConfig{}) {
+				out = append(out, fmt.Sprintf("entry %d of %s:", i+1, key))
+			}
+		}
+	}
+	add("before", r.Before)
+	add("after", r.After)
+	return out
 }
 
 // checksOfOwnBefore returns the keys that a check of r reads and that only

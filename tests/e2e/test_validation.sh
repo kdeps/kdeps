@@ -800,3 +800,16 @@ check_invalid_workflow "a missing key is said once" $'apiVersion: kdeps.io/v1\nk
     "workflow validation failed:" "  - (root): metadata is required"
 check_invalid_workflow "a YAML syntax error names the line" $'not: [valid\n' \
     "failed to parse YAML: yaml: line 1: did not find expected ',' or ']'"
+
+# Expression mistakes are found by kdeps validate, before the first request.
+expression_workflow() {
+    printf 'apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata: {name: demo, version: "1.0.0", targetActionId: out}\n'
+    printf 'resources:\n  - actionId: out\n    name: Out\n    before:\n      - %s\n' "$1"
+    printf '    apiResponse: {response: "%s"}\n' "{{ get('v') }}"
+}
+check_invalid_workflow "an expression that is not finished" "$(expression_workflow "\"set('v', 5 +)\"")" \
+    "" "the expression \"set('v', 5 +)\" is not valid"
+check_invalid_workflow "a name kdeps does not know" "$(expression_workflow "\"set('v', nam)\"")" \
+    "" "reads nam, which is not a name kdeps knows"
+check_invalid_workflow "a before: entry without an action" "$(expression_workflow "expr: \"set('v', 1)\"")" \
+    "" "entry 1 of before: has no action that kdeps knows"

@@ -92,3 +92,13 @@ func TestExpressionMistakes_CheckReadsOwnBefore(t *testing.T) {
 	assert.Equal(t, severityWarning, issues[0].Severity)
 	assert.Contains(t, issues[0].Message, "a check reads get('ok')")
 }
+
+func TestExpressionMistakes_EntryWithoutAction(t *testing.T) {
+	issues := expressionIssues(&domain.Resource{
+		Before: []domain.ActionConfig{{Expr: "set('a', 1)"}, {Exec: &domain.ExecConfig{Command: "true"}}},
+		After:  []domain.ActionConfig{{Expr: "set('b', 1)"}, {}},
+	})
+	require.Len(t, issues, 1)
+	assert.Equal(t, severityError, issues[0].Severity)
+	assert.Contains(t, issues[0].Message, "entry 2 of after:")
+}
