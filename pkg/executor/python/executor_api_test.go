@@ -23,6 +23,7 @@ import (
 	"os"
 	execpkg "os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -35,21 +36,23 @@ import (
 
 // recordingUVManager captures the venv request and returns a fixed path.
 type recordingUVManager struct {
-	version   string
-	packages  []string
-	venvName  string
-	venvPath  string
-	pythonBin string
+	version      string
+	packages     []string
+	requirements string
+	venvName     string
+	venvPath     string
+	pythonBin    string
 }
 
 func (m *recordingUVManager) EnsureVenv(
 	_ context.Context,
 	pythonVersion string,
 	packages []string,
-	_ string,
+	requirements string,
 	venvName string,
 ) (string, error) {
 	m.version = pythonVersion
+	m.requirements = requirements
 	m.packages = packages
 	m.venvName = venvName
 	return m.venvPath, nil
@@ -74,7 +77,7 @@ func TestExecutor_Run_InlineScriptParsesJSON(t *testing.T) {
 	exec := pythonexecutor.NewExecutor(mgr)
 	exec.SetExecCommandForTesting(shellCommand(`printf '%s' '{"ok":true,"n":2}'`))
 
-	result, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "print('hi')"}, "", nil)
+	result, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "print('hi')"}, pythonexecutor.Runtime{})
 	require.NoError(t, err)
 	assert.Equal(t, map[string]any{"ok": true, "n": float64(2)}, result)
 	assert.Equal(t, "3.12", mgr.version)
@@ -85,7 +88,7 @@ func TestExecutor_Run_PlainTextOutput(t *testing.T) {
 	exec := pythonexecutor.NewExecutor(mgr)
 	exec.SetExecCommandForTesting(shellCommand(`printf '%s' hello`))
 
-	result, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "print('hello')"}, "", nil)
+	result, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "print('hello')"}, pythonexecutor.Runtime{})
 	require.NoError(t, err)
 	assert.Equal(t, "hello", result)
 }
@@ -97,8 +100,7 @@ func TestExecutor_Run_ExplicitVersionPackagesVenv(t *testing.T) {
 
 	_, err := exec.Run(t.Context(),
 		&domain.PythonConfig{Script: "print('x')", VenvName: "shard"},
-		"3.11",
-		[]string{"pandas"},
+		pythonexecutor.Runtime{Version: "3.11", Packages: []string{"pandas"}},
 	)
 	require.NoError(t, err)
 	assert.Equal(t, "3.11", mgr.version)
@@ -112,7 +114,7 @@ func TestExecutor_Run_VersionFromEnv(t *testing.T) {
 	exec := pythonexecutor.NewExecutor(mgr)
 	exec.SetExecCommandForTesting(shellCommand(`printf ok`))
 
-	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "print('x')"}, "", nil)
+	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "print('x')"}, pythonexecutor.Runtime{})
 	require.NoError(t, err)
 	assert.Equal(t, "3.13", mgr.version)
 }
@@ -130,7 +132,8 @@ func TestExecutor_Run_ScriptFileRelativeToWorkingDir(t *testing.T) {
 		return execpkg.Command("sh", "-c", "printf done")
 	})
 
-	_, err := exec.Run(t.Context(), &domain.PythonConfig{ScriptFile: "job.py", Args: []string{"--x"}}, "", nil)
+	_, err := exec.Run(t.Context(),
+		&domain.PythonConfig{ScriptFile: "job.py", Args: []string{"--x"}}, pythonexecutor.Runtime{})
 	require.NoError(t, err)
 	assert.Equal(t, []string{filepath.Join(dir, "job.py"), "--x"}, gotArgs)
 }
@@ -147,28 +150,28 @@ func TestExecutor_Run_ScriptFileAbsolute(t *testing.T) {
 		return execpkg.Command("sh", "-c", "printf done")
 	})
 
-	_, err := exec.Run(t.Context(), &domain.PythonConfig{ScriptFile: path}, "", nil)
+	_, err := exec.Run(t.Context(), &domain.PythonConfig{ScriptFile: path}, pythonexecutor.Runtime{})
 	require.NoError(t, err)
 	assert.Equal(t, []string{path}, gotArgs)
 }
 
 func TestExecutor_Run_NoScript(t *testing.T) {
 	exec := pythonexecutor.NewExecutor(&MockUVManager{})
-	_, err := exec.Run(t.Context(), &domain.PythonConfig{}, "", nil)
+	_, err := exec.Run(t.Context(), &domain.PythonConfig{}, pythonexecutor.Runtime{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "no script or scriptFile specified")
 }
 
 func TestExecutor_Run_EnsureVenvError(t *testing.T) {
 	exec := pythonexecutor.NewExecutor(&ErrorEnsureVenvManager{})
-	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "print(1)"}, "", nil)
+	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "print(1)"}, pythonexecutor.Runtime{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to ensure venv")
 }
 
 func TestExecutor_Run_GetPythonPathError(t *testing.T) {
 	exec := pythonexecutor.NewExecutor(&ErrorGetPythonPathManager{})
-	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "print(1)"}, "", nil)
+	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "print(1)"}, pythonexecutor.Runtime{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to get python path")
 }
@@ -180,7 +183,7 @@ func TestExecutor_Run_FailingCommand(t *testing.T) {
 		return execpkg.Command("sh", "-c", "exit 1")
 	})
 
-	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "raise SystemExit(1)"}, "", nil)
+	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "raise SystemExit(1)"}, pythonexecutor.Runtime{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "python execution failed")
 }
@@ -191,7 +194,7 @@ func TestExecutor_Run_OutputLimit(t *testing.T) {
 	exec := pythonexecutor.NewExecutor(mgr)
 	exec.SetExecCommandForTesting(shellCommand(`printf 'far more than three bytes'`))
 
-	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "print('x')"}, "", nil)
+	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "print('x')"}, pythonexecutor.Runtime{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "exceeds output limit")
 }
@@ -203,7 +206,8 @@ func TestExecutor_Run_Timeout(t *testing.T) {
 		return execpkg.Command("sh", "-c", "sleep 5")
 	})
 
-	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "time.sleep(5)", Timeout: "10ms"}, "", nil)
+	_, err := exec.Run(t.Context(),
+		&domain.PythonConfig{Script: "time.sleep(5)", Timeout: "10ms"}, pythonexecutor.Runtime{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "python execution failed")
 }
@@ -223,8 +227,57 @@ func TestExecutor_Run_TimeoutAbortsPromptly(t *testing.T) {
 	})
 
 	started := time.Now()
-	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "time.sleep(5)", Timeout: "1ms"}, "", nil)
+	_, err := exec.Run(t.Context(),
+		&domain.PythonConfig{Script: "time.sleep(5)", Timeout: "1ms"}, pythonexecutor.Runtime{})
 	require.Error(t, err)
 	assert.Less(t, time.Since(started), 2*time.Second,
 		"a timed-out command must abort instead of running to completion")
+}
+
+// deploy.runtime.requirementsFile reaches the venv, and a list that the script
+// prints is a list, not text.
+func TestExecutor_Run_RequirementsAndJSONList(t *testing.T) {
+	mgr := &recordingUVManager{venvPath: "/mock/venv", pythonBin: "/mock/venv/bin/python"}
+	exec := pythonexecutor.NewExecutor(mgr)
+	exec.SetExecCommandForTesting(shellCommand(`printf '%s' '[{"a":1},{"a":2}]'`))
+
+	result, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "x"},
+		pythonexecutor.Runtime{Requirements: "requirements.txt"})
+	require.NoError(t, err)
+	assert.Equal(t, []any{map[string]any{"a": float64(1)}, map[string]any{"a": float64(2)}}, result)
+	assert.Equal(t, "requirements.txt", mgr.requirements)
+}
+
+func TestExecutor_Run_BareValuesStayText(t *testing.T) {
+	mgr := &recordingUVManager{venvPath: "/mock/venv", pythonBin: "/mock/venv/bin/python"}
+	exec := pythonexecutor.NewExecutor(mgr)
+	for _, text := range []string{"5", "true", `"a"`, "null"} {
+		exec.SetExecCommandForTesting(shellCommand(`printf '%s' '` + text + `'`))
+		result, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "x"}, pythonexecutor.Runtime{})
+		require.NoError(t, err)
+		assert.Equal(t, text, result)
+	}
+}
+
+func TestExecutor_Run_BadTimeout(t *testing.T) {
+	exec := pythonexecutor.NewExecutor(&MockUVManager{})
+	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "x", Timeout: "soon"}, pythonexecutor.Runtime{})
+	require.ErrorContains(t, err, "timeout")
+	require.ErrorContains(t, err, "soon")
+}
+
+// The timeout also ends a program that the script started: it holds the
+// output of the script open, and the step waited for it.
+func TestExecutor_Run_TimeoutKillsChildren(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("sh does not start a Windows child process")
+	}
+	mgr := &recordingUVManager{venvPath: "/mock/venv", pythonBin: "/mock/venv/bin/python"}
+	exec := pythonexecutor.NewExecutor(mgr)
+	exec.SetExecCommandForTesting(shellCommand(`sleep 20; echo done`))
+
+	start := time.Now()
+	_, err := exec.Run(t.Context(), &domain.PythonConfig{Script: "x", Timeout: "200ms"}, pythonexecutor.Runtime{})
+	require.Error(t, err)
+	assert.Less(t, time.Since(start), 10*time.Second)
 }

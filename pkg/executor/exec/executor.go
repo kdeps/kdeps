@@ -81,6 +81,10 @@ func (e *Executor) Execute(
 		return nil, err
 	}
 
+	if err = checkConfig(resolvedConfig); err != nil {
+		return nil, err
+	}
+
 	commandStr, err := e.resolveCommand(evaluator, ctx, resolvedConfig)
 	if err != nil {
 		return nil, err
@@ -104,6 +108,9 @@ func (e *Executor) Run(parent context.Context, config *domain.ExecConfig) (inter
 	kdeps_debug.Log("enter: Run")
 	if strings.TrimSpace(config.Command) == "" {
 		return nil, errors.New("command cannot be empty")
+	}
+	if err := checkConfig(config); err != nil {
+		return nil, err
 	}
 
 	timeout, maxOutputBytes := e.resolveExecutionLimits(config)

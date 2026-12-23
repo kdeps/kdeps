@@ -350,6 +350,48 @@ else
     test_failed "Exec - failing command handled by onError" "No response received"
 fi
 
+# -- failOnError: false returns the exit code and what the command wrote -------
+
+SOFT_DIR=$(mktemp -d)
+cat > "$SOFT_DIR/workflow.yaml" <<'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: exec-soft-fail
+  version: "1.0.0"
+  targetActionId: response
+resources:
+  - actionId: check
+    component:
+      name: exec
+      with:
+        command: sh
+        args: ["-c", "echo two tests failed; exit 3"]
+        failOnError: false
+  - actionId: response
+    flow:
+      requires: [check]
+    apiResponse:
+      success: true
+      response:
+        line: "code={{ output('check').exitCode }} passed={{ output('check').success }} {{ output('check').stdout }}"
+EOF
+SOFT_OUT=$("$KDEPS_BIN" run "$SOFT_DIR/workflow.yaml" 2>&1 || true)
+if output_grep_fixed "code=3 passed=false two tests failed" "$SOFT_OUT"; then
+    test_passed "Exec - failOnError: false returns the result"
+else
+    test_failed "Exec - failOnError: false returns the result" "output: $SOFT_OUT"
+fi
+
+sed 's/failOnError: false/failOnError: true/' "$SOFT_DIR/workflow.yaml" > "$SOFT_DIR/hard.yaml"
+HARD_OUT=$("$KDEPS_BIN" run "$SOFT_DIR/hard.yaml" 2>&1 || true)
+if output_grep_fixed "exit status 3: two tests failed" "$HARD_OUT"; then
+    test_passed "Exec - a failed command says why"
+else
+    test_failed "Exec - a failed command says why" "output: $HARD_OUT"
+fi
+rm -rf "$SOFT_DIR"
+
 # -- Test 6: native exec in a workflow is rejected -----------------------------
 
 NATIVE_DIR=$(mktemp -d)

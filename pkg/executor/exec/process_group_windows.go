@@ -27,18 +27,20 @@ import (
 	"strconv"
 )
 
-// killGroupOnCancel kills the whole process tree when the command's context
-// ends. Killing only the shell would leave a child such as `sleep` running
-// and holding the output pipes open until WaitDelay.
-func killGroupOnCancel(cmd *exec.Cmd) {
-	cmd.Cancel = func() error {
-		pid := strconv.Itoa(cmd.Process.Pid)
-		//nolint:noctx // runs after the command's context ended, so there is no live context to pass
-		if err := exec.Command("taskkill", "/T", "/F", "/PID", pid).Run(); err != nil {
-			if killErr := cmd.Process.Kill(); killErr != nil && !errors.Is(killErr, os.ErrProcessDone) {
-				return killErr
-			}
+// SetProcessGroup does nothing on Windows: KillProcessGroup finds the children
+// by the process ID.
+func SetProcessGroup(*exec.Cmd) {}
+
+// KillProcessGroup kills the started command and its children. Killing only
+// the shell would leave a child such as `sleep` running and holding the output
+// pipes open until WaitDelay.
+func KillProcessGroup(cmd *exec.Cmd) error {
+	pid := strconv.Itoa(cmd.Process.Pid)
+	//nolint:noctx // runs after the command's context ended, so there is no live context to pass
+	if err := exec.Command("taskkill", "/T", "/F", "/PID", pid).Run(); err != nil {
+		if killErr := cmd.Process.Kill(); killErr != nil && !errors.Is(killErr, os.ErrProcessDone) {
+			return killErr
 		}
-		return nil
 	}
+	return nil
 }

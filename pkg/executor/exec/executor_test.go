@@ -165,13 +165,8 @@ func TestExecutor_Execute_InvalidTimeout(t *testing.T) {
 		Timeout: "invalid-duration",
 	}
 
-	result, err := execInstance.Execute(ctx, config)
-	require.NoError(t, err) // Should use default timeout
-
-	resultMap, ok := result.(map[string]interface{})
-	require.True(t, ok)
-	assert.True(t, resultMap["success"].(bool))
-	assert.Contains(t, resultMap["stdout"].(string), "test")
+	_, err = execInstance.Execute(ctx, config)
+	require.ErrorContains(t, err, "invalid-duration")
 }
 
 func TestExecutor_Execute_EmptyCommand(t *testing.T) {

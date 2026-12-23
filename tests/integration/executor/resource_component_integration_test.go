@@ -207,6 +207,24 @@ func TestExecComponent_FailingCommand(t *testing.T) {
 	require.Contains(t, err.Error(), "command failed")
 }
 
+// failOnError: false gives the exit code and the output to the workflow.
+func TestExecComponent_FailOnErrorFalse(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the exec component test uses a POSIX shell command")
+	}
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())
+
+	out, err := runComponentValue(t, "exec",
+		"    command: \"echo no match; exit 3\"\n    failOnError: false\n")
+	require.NoError(t, err)
+	result, ok := out.(map[string]interface{})
+	require.True(t, ok, "got %T", out)
+	require.Equal(t, false, result["success"])
+	require.EqualValues(t, 3, result["exitCode"])
+	require.Equal(t, "no match\n", result["stdout"])
+}
+
 // The http_request component exposes the tool's headers and data parameters;
 // a workflow sets them as objects and the handler receives the same request
 // an agent would send.

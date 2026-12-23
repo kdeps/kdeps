@@ -127,3 +127,65 @@ func TestExecEnv_ValuesAsText(t *testing.T) {
 		"OBJ": `{"a":1}`, "LIST": `["a","b"]`,
 	}, env)
 }
+
+// The error says what the command wrote, not only its exit status.
+func TestExecOps_FailureQuotesOutput(t *testing.T) {
+	skipOnWindows(t)
+	_, err := ExecOps(t.Context(), map[string]any{argCommand: "echo out; echo no such table >&2; exit 3"})
+	require.EqualError(t, err, "command failed: exit status 3: no such table")
+	_, err = ExecOps(t.Context(), map[string]any{argCommand: "echo 2 tests failed; exit 1"})
+	require.EqualError(t, err, "command failed: exit status 1: 2 tests failed")
+}
+
+func TestExecOps_FailOnErrorFalseReturnsTheResult(t *testing.T) {
+	skipOnWindows(t)
+	out, err := ExecOps(t.Context(), map[string]any{
+		argCommand: "echo partial; echo why >&2; exit 3", argFailOnError: false,
+	})
+	require.NoError(t, err)
+	assert.Contains(t, out, `"success": false`)
+	assert.Contains(t, out, `"exitCode": 3`)
+	assert.Contains(t, out, `"stdout": "partial\n"`)
+	assert.Contains(t, out, `"result": "partial\n"`)
+	assert.Contains(t, out, `"stderr": "why\n"`)
+
+	out, err = ExecOps(t.Context(), map[string]any{
+		argCommand: "echo partial; sleep 20", argTimeout: "300ms", argFailOnError: "false",
+	})
+	require.NoError(t, err)
+	assert.Contains(t, out, `"timedOut": true`)
+	assert.Contains(t, out, `"exitCode": -1`)
+	assert.Contains(t, out, `"stdout": "partial\n"`)
+}
+
+// failOnError: false is about a command that ran. One that can't start is
+// still an error.
+func TestExecOps_CommandThatDoesNotStart(t *testing.T) {
+	_, err := ExecOps(t.Context(), map[string]any{
+		argCommand: "no-such-program-kd", argArgs: []any{"x"}, argFailOnError: false,
+	})
+	require.ErrorContains(t, err, "no-such-program-kd")
+}
+
+func TestExecOps_BadSettingsAreNamed(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "nope")
+	_, err := ExecOps(t.Context(), map[string]any{argCommand: "echo x", argWorkingDir: missing})
+	require.EqualError(t, err, "workingDir: "+missing+" is not a folder")
+	_, err = ExecOps(t.Context(), map[string]any{argCommand: "echo x", argTimeout: "soon"})
+	require.ErrorContains(t, err, "timeout")
+}
+
+// A bare number is a number of seconds. It was ignored before.
+func TestExecOps_TimeoutInSeconds(t *testing.T) {
+	skipOnWindows(t)
+	_, err := ExecOps(t.Context(), map[string]any{argCommand: "sleep 20", argTimeout: "1"})
+	require.ErrorContains(t, err, "timed out after 1s")
+}
+
+// A server started with & does not make the step fail.
+func TestExecOps_BackgroundProgram(t *testing.T) {
+	skipOnWindows(t)
+	out, err := ExecOps(t.Context(), map[string]any{argCommand: "sleep 5 & echo started"})
+	require.NoError(t, err)
+	assert.Contains(t, out, `"stdout": "started\n"`)
+}

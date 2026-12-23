@@ -145,14 +145,21 @@ func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
 	// htmlFind(html, selector) returns one map per matching element: its
 	// trimmed text under "text" plus each attribute (href, class, data-*).
 	evalEnv["htmlFind"] = htmlFind
-	evalEnv["fromJSON"] = func(s interface{}) interface{} {
-		str := fmt.Sprintf("%v", s)
-		var out interface{}
-		if err := json.Unmarshal([]byte(str), &out); err != nil {
-			return nil
-		}
-		return out
+	evalEnv["fromJSON"] = fromJSON
+}
+
+// fromJSON parses text; text that is not JSON gives nil. A value that is
+// already an object or a list stays as it is.
+func fromJSON(s interface{}) interface{} {
+	switch s.(type) {
+	case map[string]interface{}, []interface{}:
+		return s
 	}
+	var out interface{}
+	if err := json.Unmarshal([]byte(fmt.Sprintf("%v", s)), &out); err != nil {
+		return nil
+	}
+	return out
 }
 
 // addUtilityHelpers registers where/ternary/default expression helpers.

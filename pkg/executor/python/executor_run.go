@@ -32,6 +32,7 @@ import (
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	execx "github.com/kdeps/kdeps/v3/pkg/executor/exec"
 )
 
 // parseTimeout parses the timeout: resource > KDEPS_PYTHON_TIMEOUT > DefaultPythonTimeout.
@@ -44,10 +45,8 @@ func (e *Executor) parseTimeout(config *domain.PythonConfig) time.Duration {
 			timeout = parsedTimeout
 		}
 	}
-	if config.Timeout != "" {
-		if parsedTimeout, err := time.ParseDuration(config.Timeout); err == nil {
-			timeout = parsedTimeout
-		}
+	if d, set, err := domain.StepDuration("timeout", config.Timeout); err == nil && set {
+		timeout = d
 	}
 	return timeout
 }
@@ -73,10 +72,15 @@ func inlineScriptLines(stderr string) string {
 	return strings.ReplaceAll(stderr, `File "<string>", line`, "script: line")
 }
 
+// parsePythonStdout is the JSON object or list that the script printed, else
+// the text. A bare number or a quoted text stays text.
 func parsePythonStdout(stdout string) interface{} {
-	var parsed map[string]interface{}
+	var parsed interface{}
 	if err := json.Unmarshal([]byte(stdout), &parsed); err == nil {
-		return parsed
+		switch parsed.(type) {
+		case map[string]interface{}, []interface{}:
+			return parsed
+		}
 	}
 	return stdout
 }
@@ -115,12 +119,19 @@ func (e *Executor) executeScript(
 	cmd.Dir = workDir
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
+	// A program that the script starts ends with it, and does not hold the
+	// step open.
+	cmd.WaitDelay = execx.WaitDelay
+	execx.SetProcessGroup(cmd)
+	if cmd.Cancel != nil {
+		cmd.Cancel = func() error { return execx.KillProcessGroup(cmd) }
+	}
 
 	var timedOut atomic.Bool
 	cmdTimeout := time.AfterFunc(timeout, func() {
 		timedOut.Store(true)
 		if cmd.Process != nil {
-			_ = cmd.Process.Kill()
+			_ = execx.KillProcessGroup(cmd)
 		}
 	})
 	defer cmdTimeout.Stop()
@@ -132,9 +143,12 @@ func (e *Executor) executeScript(
 	// on Windows for timeouts shorter than process creation. Kill here so the
 	// command still aborts instead of running to completion.
 	if timedOut.Load() {
-		_ = cmd.Process.Kill()
+		_ = execx.KillProcessGroup(cmd)
 	}
 	err := cmd.Wait()
+	if execx.LeftBackground(cmd, err) {
+		err = nil
+	}
 	cmdTimeout.Stop()
 
 	if timedOut.Load() {

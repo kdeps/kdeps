@@ -1,5 +1,5 @@
-version: 1.0.0
-description: 'Run a Python script and return its result: stdout parsed as JSON when possible, otherwise the raw text. Use through the python component for pipeline steps written in Python. Give either script (inline source) or scriptFile (a .py file). Optional: args, env, timeout, venvName, pythonVersion, packages.'
+version: 1.1.0
+description: 'Run a Python script and return its result: stdout as an object or a list when it is JSON, otherwise the raw text. Use through the python component for pipeline steps written in Python. Give either script (inline source) or scriptFile (a .py file). Optional: args, env, timeout, venvName, pythonVersion, packages.'
 parameters:
   args:
     type: array
@@ -9,10 +9,10 @@ parameters:
     description: Extra environment variables as key-value pairs; the process environment is inherited.
   packages:
     type: array
-    description: Python packages installed into the venv before the script runs.
+    description: Python packages installed into the venv before the script runs, by default those of deploy.runtime of the workflow.
   pythonVersion:
     type: string
-    description: 'Python version for the venv. Default: KDEPS_PYTHON_VERSION, then 3.12.'
+    description: 'Python version for the venv. Default: deploy.runtime.pythonVersion of the workflow, KDEPS_PYTHON_VERSION, then 3.12.'
   script:
     type: string
     description: Inline Python source. Use scriptFile instead to run a file.

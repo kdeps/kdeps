@@ -27,12 +27,21 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
+
+// A kdeps tool gets deploy.runtime of the workflow that calls it.
+func TestCallerContext(t *testing.T) {
+	ctx := &executor.ExecutionContext{Ctx: t.Context(), Workflow: &domain.Workflow{}}
+	assert.NotEqual(t, t.Context(), callerContext(ctx))
+	ctx.Workflow = nil
+	assert.Equal(t, t.Context(), callerContext(ctx))
+}
 
 func TestCreateRequest_KdepsAPIHost(t *testing.T) {
 	t.Setenv("KDEPS_HTTP_PROXY", "")

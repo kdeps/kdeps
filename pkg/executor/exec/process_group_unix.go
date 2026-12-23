@@ -26,16 +26,19 @@ import (
 	"syscall"
 )
 
-// killGroupOnCancel runs the command in its own process group and, when its
-// context ends, kills the whole group. Killing only the shell would leave a
-// child such as `sleep` running and holding the output pipes open.
-func killGroupOnCancel(cmd *exec.Cmd) {
+// SetProcessGroup makes the command start in its own process group, which
+// KillProcessGroup kills.
+func SetProcessGroup(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error {
-		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		if errors.Is(err, syscall.ESRCH) {
-			return nil
-		}
-		return err
+}
+
+// KillProcessGroup kills the started command and its children. Killing only
+// the shell would leave a child such as `sleep` running and holding the output
+// pipes open.
+func KillProcessGroup(cmd *exec.Cmd) error {
+	err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	if errors.Is(err, syscall.ESRCH) {
+		return nil
 	}
+	return err
 }

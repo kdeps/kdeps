@@ -67,11 +67,28 @@ func PythonOps(ctx context.Context, args map[string]any) (string, error) {
 	result, err := pythonExecutor().Run(
 		ctx,
 		config,
-		stringArg(args, argPythonVer),
-		stringListArg(args, argPackages),
+		pythonRuntime(ctx, args),
 	)
 	if err != nil {
 		return "", err
 	}
 	return marshalIndent(result)
+}
+
+// pythonRuntime is the Python that a call asks for. What it leaves out comes
+// from deploy.runtime of the workflow that calls. A call that lists its own
+// packages, or names a venv, does not get those of the workflow.
+func pythonRuntime(ctx context.Context, args map[string]any) pythonx.Runtime {
+	runtime := pythonx.Runtime{
+		Version:  stringArg(args, argPythonVer),
+		Packages: stringListArg(args, argPackages),
+	}
+	caller := callerFrom(ctx)
+	if runtime.Version == "" {
+		runtime.Version = caller.PythonVersion
+	}
+	if len(runtime.Packages) == 0 && stringArg(args, argVenvName) == "" {
+		runtime.Packages, runtime.Requirements = caller.PythonPackages, caller.RequirementsFile
+	}
+	return runtime
 }

@@ -47,10 +47,10 @@ component:
 | `scriptFile` | string | one of `script` / `scriptFile` | - | Path to a `.py` file; relative paths resolve against the kdeps process working directory |
 | `args` | array | no | - | Arguments passed to the script after the script path or `-c` |
 | `env` | object | no | - | Extra environment variables; the process environment is inherited |
-| `timeout` | string | no | `KDEPS_PYTHON_TIMEOUT`, else the kdeps default | Hard stop for the script (e.g. `30s`, `2m`) |
+| `timeout` | string | no | `KDEPS_PYTHON_TIMEOUT`, else the kdeps default | Hard stop for the script and the programs it starts (e.g. `30s`, `2m`). A bare number is seconds |
 | `venvName` | string | no | package-hashed default venv | Dedicated virtualenv name; resources sharing a name share packages |
-| `pythonVersion` | string | no | `KDEPS_PYTHON_VERSION`, else `3.12` | Interpreter version for the venv |
-| `packages` | array | no | - | Python packages installed into the venv before the script runs |
+| `pythonVersion` | string | no | `deploy.runtime.pythonVersion`, `KDEPS_PYTHON_VERSION`, else `3.12` | Interpreter version for the venv |
+| `packages` | array | no | the packages of `deploy.runtime` | Python packages installed into the venv before the script runs |
 
 ## Script or script file
 
@@ -85,7 +85,7 @@ print(json.dumps({"status": "success", "mode": args.mode}))
 
 ## Packages and virtualenvs
 
-kdeps manages Python with [uv](https://github.com/astral-sh/uv). Packages go in the call, not in workflow settings:
+kdeps manages Python with [uv](https://github.com/astral-sh/uv). Packages that one script needs go in the call:
 
 <div v-pre>
 
@@ -102,6 +102,20 @@ component:
 ```
 
 </div>
+
+Packages that all scripts need go in `workflow.yaml`. A call without `packages` and `venvName` gets them:
+
+```yaml
+# In workflow.yaml
+deploy:
+  runtime:
+    pythonVersion: "3.12"
+    pythonPackages: ["pandas>=2.0", "requests"]
+    # or a file:
+    # requirementsFile: requirements.txt
+```
+
+A call with its own `packages` gets only those.
 
 kdeps builds the venv one time and uses it again. Without `venvName`, kdeps makes the name from the package list. As a result, two resources with the same packages use one venv. Give a `venvName` to isolate a resource from everything else:
 
@@ -128,7 +142,7 @@ component:
 
 ## Output
 
-The script's stdout is the resource output. When stdout parses as a JSON object, the resource output is that object. Otherwise it is the raw text.
+The script's stdout is the resource output. When stdout is a JSON object or a JSON list, the resource output is that object or list. Otherwise it is the raw text, also for a bare number.
 
 <div v-pre>
 
@@ -200,7 +214,7 @@ debug = os.environ.get('DEBUG') == 'true'
 
 | Variable | Effect |
 |----------|--------|
-| `KDEPS_PYTHON_VERSION` | Default `pythonVersion` when the call does not set one (then `3.12`) |
+| `KDEPS_PYTHON_VERSION` | Default `pythonVersion` when the call and the workflow do not set one (then `3.12`) |
 | `KDEPS_PYTHON_TIMEOUT` | Default `timeout` when the call does not set one |
 | `KDEPS_PYTHON_MAX_OUTPUT_BYTES` | Cap on captured stdout; exceeding it fails the call |
 
