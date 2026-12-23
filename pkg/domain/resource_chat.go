@@ -462,6 +462,28 @@ func (r *Resource) Chats() []*ChatConfig {
 	return chats
 }
 
+// ComponentCalls lists the component calls of r: its own and those in before:
+// and after:. A call without a name is left out.
+func (r *Resource) ComponentCalls() []*ComponentCallConfig {
+	if r == nil {
+		return nil
+	}
+	var calls []*ComponentCallConfig
+	add := func(c *ComponentCallConfig) {
+		if c != nil && c.Name != "" {
+			calls = append(calls, c)
+		}
+	}
+	for _, in := range r.Before {
+		add(in.Component)
+	}
+	add(r.Component)
+	for _, in := range r.After {
+		add(in.Component)
+	}
+	return calls
+}
+
 // ToolParam represents a tool parameter.
 type ToolParam struct {
 	Type        string   `yaml:"type"               json:"type"`

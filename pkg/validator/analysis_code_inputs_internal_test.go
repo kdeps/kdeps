@@ -39,6 +39,9 @@ func codeStep(id, component, input, code string) *domain.Resource {
 func TestDetectDataInCode(t *testing.T) {
 	installed := codeStep("vendor", "python", "script", "print('{{ get('q') }}')")
 	installed.Installed = true
+	inline := &domain.Resource{ActionID: "inline", Before: []domain.ActionConfig{
+		{Component: codeStep("", "exec", "command", "echo {{ get('q') }}").Component},
+	}}
 	wf := &domain.Workflow{Resources: []*domain.Resource{
 		codeStep("py", "python", "script", "x = \"{{ get('q') }}\""),
 		codeStep("sh", "exec", "command", "echo {{ input('message') }}"),
@@ -48,6 +51,7 @@ func TestDetectDataInCode(t *testing.T) {
 		codeStep("env", "python", "script", "import os; print(os.environ['Q'])"),
 		codeStep("http", "http_request", "url", "https://x/{{ get('q') }}"),
 		installed,
+		inline,
 	}}
 	issues := DataInCodeWarnings(wf)
 	var ids []string
@@ -55,7 +59,7 @@ func TestDetectDataInCode(t *testing.T) {
 		ids = append(ids, i.ActionID)
 		assert.Equal(t, severityWarning, i.Severity)
 	}
-	assert.Equal(t, []string{"py", "sh", "out", "req"}, ids)
+	assert.Equal(t, []string{"py", "sh", "out", "req", "inline"}, ids)
 	assert.Equal(t, "resources/py.yaml", issues[0].File)
 	assert.Contains(t, issues[0].Message, "script: (python component) puts request data into the code")
 	assert.Contains(t, issues[0].Message, "read os.environ['Q']")

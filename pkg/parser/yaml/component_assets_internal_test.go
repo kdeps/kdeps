@@ -86,6 +86,18 @@ func TestLoadAssetComponents_BrokenAssetFails(t *testing.T) {
 	require.ErrorContains(t, NewParser(nil, nil).loadAssetComponents(wf), "kdeps component ocr")
 }
 
+func TestComponentNames_InlineSteps(t *testing.T) {
+	call := func(name string) domain.ActionConfig {
+		return domain.ActionConfig{Component: &domain.ComponentCallConfig{Name: name}}
+	}
+	wf := &domain.Workflow{Resources: []*domain.Resource{nil, {
+		Before:    []domain.ActionConfig{call("exec"), {Expr: "set('a', 1)"}},
+		Component: &domain.ComponentCallConfig{Name: "python"},
+		After:     []domain.ActionConfig{call("sql"), call("")},
+	}}}
+	require.Equal(t, []string{"exec", "python", "sql"}, componentNames(wf))
+}
+
 func TestComponentContext(t *testing.T) {
 	got := componentContext(componentBundle(t, `apiVersion: kdeps.io/v1
 kind: Component

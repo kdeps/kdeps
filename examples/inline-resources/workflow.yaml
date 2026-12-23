@@ -7,9 +7,12 @@ metadata:
   description: Demonstrates inline resources that run before and after the main resource
   targetActionId: main
 
-# This workflow demonstrates the inline resources feature which allows
-# multiple LLM, HTTP, Exec, SQL, and Python resources to be configured
-# to run before or after the main resource execution.
+# One resource can hold the steps that run before and after its main step.
+# See resources/main.yaml.
+#
+# The steps store each input in a SQL database named "results". Set where it is
+# before you run the example:
+#   export KDEPS_SQL_CONNECTIONS_RESULTS_CONNECTION="sqlite://./results.db"
 
 deploy:
 

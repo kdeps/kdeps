@@ -144,39 +144,42 @@ func detectBadExpressionRefs(workflow *domain.Workflow, actionIDs, componentName
 	return issues
 }
 
-// detectMissingComponentInputs checks each component call: the component
-// exists (an error naming the closest one; skipped when the parser did not
-// load components), every required input is in
-// 'with', and every 'with' key is an input (a warning naming the closest).
+// detectMissingComponentInputs checks each component call, also in before: and
+// after:. The component exists (an error naming the closest one; skipped when
+// the parser did not load components), every required input is in 'with', and
+// every 'with' key is an input (a warning naming the closest).
 func detectMissingComponentInputs(workflow *domain.Workflow) []AnalysisIssue {
 	kdeps_debug.Log("enter: detectMissingComponentInputs")
 	var issues []AnalysisIssue
 	for _, r := range workflow.Resources {
 		issues = append(issues, unknownToolComponents(workflow, r)...)
-		cc := r.Component
-		if cc == nil || cc.Name == "" {
-			continue
+		for _, cc := range r.ComponentCalls() {
+			issues = append(issues, componentCallIssues(workflow, r.ActionID, cc)...)
 		}
-		comp, ok := workflow.Components[cc.Name]
-		if !ok && workflow.Components != nil { // nil: components were not loaded
-			issues = append(issues, AnalysisIssue{
-				ActionID: r.ActionID,
-				Severity: severityError,
-				Message:  unknownComponentMessage(cc.Name, componentCandidates(workflow)),
-			})
-			continue
-		}
-		if !ok || comp.Interface == nil {
-			continue
-		}
-		issues = append(issues, componentInputIssues(r.ActionID, cc, comp.Interface.Inputs)...)
-		for _, group := range comp.Interface.UnmetOneOf(cc.With) {
-			issues = append(issues, AnalysisIssue{
-				ActionID: r.ActionID,
-				Severity: severityError,
-				Message:  fmt.Sprintf("component %q needs %s: set one under with", cc.Name, group),
-			})
-		}
+	}
+	return issues
+}
+
+// componentCallIssues checks one component call of the resource actionID.
+func componentCallIssues(workflow *domain.Workflow, actionID string, cc *domain.ComponentCallConfig) []AnalysisIssue {
+	comp, ok := workflow.Components[cc.Name]
+	if !ok && workflow.Components != nil { // nil: components were not loaded
+		return []AnalysisIssue{{
+			ActionID: actionID,
+			Severity: severityError,
+			Message:  unknownComponentMessage(cc.Name, componentCandidates(workflow)),
+		}}
+	}
+	if !ok || comp.Interface == nil {
+		return nil
+	}
+	issues := componentInputIssues(actionID, cc, comp.Interface.Inputs)
+	for _, group := range comp.Interface.UnmetOneOf(cc.With) {
+		issues = append(issues, AnalysisIssue{
+			ActionID: actionID,
+			Severity: severityError,
+			Message:  fmt.Sprintf("component %q needs %s: set one under with", cc.Name, group),
+		})
 	}
 	return issues
 }

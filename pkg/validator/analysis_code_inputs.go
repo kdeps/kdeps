@@ -76,22 +76,24 @@ func hasDataInTemplate(code string) bool {
 func detectDataInCode(workflow *domain.Workflow) []AnalysisIssue {
 	var issues []AnalysisIssue
 	for _, r := range workflow.Resources {
-		if r == nil || r.Component == nil || r.Installed {
+		if r == nil || r.Installed {
 			continue
 		}
-		ci, ok := codeInputs[r.Component.Name]
-		if !ok {
-			continue
+		for _, cc := range r.ComponentCalls() {
+			ci, ok := codeInputs[cc.Name]
+			if !ok {
+				continue
+			}
+			code, _ := cc.With[ci.Input].(string)
+			if !hasDataInTemplate(code) {
+				continue
+			}
+			issues = append(issues, AnalysisIssue{
+				ActionID: r.ActionID,
+				Severity: severityWarning,
+				Message:  DataInCodeMessage(cc.Name, ci),
+			})
 		}
-		code, _ := r.Component.With[ci.Input].(string)
-		if !hasDataInTemplate(code) {
-			continue
-		}
-		issues = append(issues, AnalysisIssue{
-			ActionID: r.ActionID,
-			Severity: severityWarning,
-			Message:  DataInCodeMessage(r.Component.Name, ci),
-		})
 	}
 	return issues
 }

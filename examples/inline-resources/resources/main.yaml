@@ -1,8 +1,7 @@
 actionId: main
 name: Main Resource with Inline Resources
-description: Demonstrates inline resources that execute before and after the main resource
+description: Inline steps that run before and after the main step
 
-# Restrict to specific routes and methods, and validate input
 validations:
   methods: [POST]
   routes: [/api/v1/process]
@@ -14,24 +13,24 @@ validations:
       minLength: 1
       message: "Data field is required"
 
-# Inline resources that run BEFORE the main resource
+# Steps that run BEFORE the main step
 before:
-  # HTTP call to fetch additional data (the http_request component)
-  - component:
-      name: http_request
-      with:
-        method: GET
-        url: "https://api.example.com/config"
-        timeout: 5s
-
-  # Execute a shell command to prepare environment
+  # A shell command
   - component:
       name: exec
       with:
         command: "echo 'Preparing environment...'"
         timeout: 5s
 
-# Main resource: Process data with LLM
+  # A table for the results (the database file is made on first use)
+  - component:
+      name: sql
+      with:
+        connectionName: results
+        query: "CREATE TABLE IF NOT EXISTS results (data TEXT, timestamp TEXT)"
+        timeout: 5s
+
+# Main step: process the data with a model
 chat:
   model:
     name: llama3.2:1b
@@ -39,54 +38,32 @@ chat:
 
   context:
     role: user
-    prompt: "Process this data: {{get('data')}}"
-# Inline resources that run AFTER the main resource
+    prompt: "Process this data: {{ get('data') }}"
+
+# Steps that run AFTER the main step
 after:
-  # Store result in database
+  # Store the input in the database
   - component:
       name: sql
       with:
-        connectionName: "sqlite3://./results.db"
-        query: "INSERT INTO results (data, timestamp) VALUES (?, datetime('now'))"
+        connectionName: results
+        query: "INSERT INTO results (data, timestamp) VALUES ($1, datetime('now'))"
         params:
-          - "{{get('data')}}"
+          - "{{ get('data') }}"
         timeout: 5s
 
-  # Run Python script for post-processing
+  # Run a Python script
   - component:
       name: python
       with:
         script: |
-          print("Post-processing completed")
           import json
-          result = {"status": "success"}
-          print(json.dumps(result))
+          print(json.dumps({"status": "success"}))
         timeout: 10s
 
-  # Send notification via HTTP (the http_request component)
-  - component:
-      name: http_request
-      with:
-        method: POST
-        url: "https://api.example.com/notify"
-        headers:
-          Content-Type: "application/json"
-        data:
-          status: "completed"
-          resource: "main"
-        timeout: 5s
-
-# API response formatting
 apiResponse:
-  data:
+  success: true
+  response:
     status: "success"
     message: "Data processed with inline resources"
-    result: "{{get('_output')}}"
-
-flow:
-  # Error handling
-  onError:
-    action: continue
-    fallback:
-      error: true
-      message: "Processing failed"
+    result: "{{ get('main').message.content }}"

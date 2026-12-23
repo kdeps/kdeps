@@ -1,7 +1,7 @@
 name: inline-resources
 version: "1.0.0"
 type: workflow
-description: "Inline resources: LLM, HTTP, Exec, SQL, and Python running before/after main resource"
+description: "Inline resources: shell, SQL and Python steps that run before and after an LLM step"
 tags:
   - inline
   - resources

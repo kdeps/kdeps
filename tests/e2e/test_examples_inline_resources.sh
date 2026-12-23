@@ -28,6 +28,10 @@ WORKFLOW_PATH="$_INLINE_DIR/workflow.yaml"
 PORT=$(grep -E "portNum:\s*[0-9]+" "$WORKFLOW_PATH" | head -1 | sed 's/.*portNum:[[:space:]]*\([0-9]*\).*/\1/' || echo "16395")
 ENDPOINT="/api/v1/process"
 
+INLINE_DB_DIR=$(mktemp -d)
+INLINE_DB="$(to_native_path "$INLINE_DB_DIR")/results.db"
+export KDEPS_SQL_CONNECTIONS_RESULTS_CONNECTION="sqlite://$INLINE_DB"
+
 if "$KDEPS_BIN" validate "$WORKFLOW_PATH" &> /dev/null; then
     test_passed "Inline Resources - Workflow validation"
 else
@@ -58,12 +62,21 @@ if command -v curl &> /dev/null; then
     RESP=$(curl -s --max-time 60 -w "\n%{http_code}" -X POST -H "Content-Type: application/json" \
         -d '{"data":"test"}' "http://127.0.0.1:$PORT$ENDPOINT" 2>/dev/null || echo -e "\n000")
     STATUS=$(echo "$RESP" | tail -n 1)
-    if [ "$STATUS" = "200" ] || [ "$STATUS" = "500" ]; then
-        test_passed "Inline Resources - POST $ENDPOINT (responded)"
+    if [ "$STATUS" = "200" ] && grep -q "Data processed with inline resources" <<<"$RESP"; then
+        test_passed "Inline Resources - POST $ENDPOINT runs the before, main and after steps"
     else
-        test_failed "Inline Resources - POST $ENDPOINT (status $STATUS)"
+        test_failed "Inline Resources - POST $ENDPOINT (status $STATUS)" "$(head -c 500 <<<"$RESP")"
+        tail -n 20 "$SERVER_LOG"
+    fi
+    ROWS=$(python3 -c "import sqlite3, sys; print(sqlite3.connect(sys.argv[1]).execute('select data from results').fetchall())" "$INLINE_DB" 2>&1)
+    if grep -q "'test'" <<<"$ROWS"; then
+        test_passed "Inline Resources - the after: step stored the input"
+    else
+        test_failed "Inline Resources - the after: step stored the input" "$ROWS"
     fi
 fi
 
 kill $SERVER_PID 2>/dev/null || true; wait $SERVER_PID 2>/dev/null || true; rm -f "$SERVER_LOG"
+unset KDEPS_SQL_CONNECTIONS_RESULTS_CONNECTION
+rm -rf "$INLINE_DB_DIR"
 echo ""
