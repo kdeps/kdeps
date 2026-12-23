@@ -26,7 +26,7 @@ The E2E tests are modularized into separate shell scripts for each test scenario
 - **`test_features_error_handling.sh`** - E2E tests for error handling scenarios (404, 405, validation errors)
 - **`test_features_cors.sh`** - E2E tests for CORS configuration (preflight, origin headers)
 - **`test_features_health_check.sh`** - E2E tests for health check endpoint (`/health`)
-- **`test_features_memory_storage.sh`** - E2E tests for memory storage (persistent across requests)
+- **`test_features_memory_storage.sh`** - a value saved with `set()` lasts for one request; `session` keeps it for the same caller
 - **`test_features_python_executor.sh`** - E2E tests for Python executor and script execution
 - **`test_features_multi_resource.sh`** - E2E tests for workflows with multiple resources and dependencies
 - **`test_features_expression_eval.sh`** - E2E tests for complex expression evaluation (arithmetic, comparisons)
@@ -221,12 +221,10 @@ In addition to example tests, the suite includes comprehensive feature tests:
 - ✅ Accessible without authentication
 
 ### Memory Storage (`test_features_memory_storage.sh`)
-- ✅ Workflow validation with memory storage
-- ✅ Server startup
-- ✅ Set value in memory endpoint
-- ✅ Get value from memory endpoint
-- ✅ Memory persistence across requests (if implemented)
-- ✅ Response structure validation
+- ✅ Workflow validation
+- ✅ A later step reads a value that an earlier step saved with `set()`
+- ✅ The next caller never reads it
+- ✅ A `session` value lasts for the same caller only
 
 ### Python Executor (`test_features_python_executor.sh`)
 - ✅ Workflow validation with Python resource

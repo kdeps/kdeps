@@ -19,7 +19,6 @@
 package llm
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -37,16 +36,6 @@ func historyTestContext(t *testing.T) *executor.ExecutionContext {
 		&domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "test"}},
 	)
 	require.NoError(t, err)
-	// ctx.Memory is a refcounted, process-wide cached handle (see
-	// storage.NewMemoryStorage); release this test's reference so a
-	// custom KDEPS_MEMORY_DB_PATH under t.TempDir() isn't left open,
-	// which would fail Windows' directory cleanup ("used by another
-	// process" - Windows can't remove a file with a live handle).
-	t.Cleanup(func() {
-		if ctx.Memory != nil {
-			_ = ctx.Memory.Close()
-		}
-	})
 	return ctx
 }
 
@@ -75,9 +64,6 @@ func TestBuildHistoryMessages_JSONLiteral(t *testing.T) {
 }
 
 func TestBuildHistoryMessages_ExpressionArray(t *testing.T) {
-	// Memory storage persists in ~/.kdeps/memory.db by default; isolate it so
-	// the test key never leaks into (or reads from) the developer's store.
-	t.Setenv("KDEPS_MEMORY_DB_PATH", filepath.Join(t.TempDir(), "memory.db"))
 	e := NewExecutor("")
 	ctx := historyTestContext(t)
 	require.NoError(t, ctx.Set("history", []any{

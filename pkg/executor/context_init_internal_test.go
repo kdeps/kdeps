@@ -228,20 +228,20 @@ func TestNewExecutionContext_ConfigLoadError(t *testing.T) {
 	assert.NotNil(t, ctx.Config)
 }
 
-func TestNewExecutionContext_MemoryStorageFailure(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("mkdir mode does not enforce POSIX permission bits on Windows")
-	}
-	roHome := filepath.Join(t.TempDir(), "rohome")
-	require.NoError(t, os.Mkdir(roHome, 0555))
-	t.Setenv("HOME", roHome)
-	// Force the memory-store open to fail by pointing it inside the read-only
-	// dir (resolved ahead of HOME). Explicit so the test does not depend on the
-	// default path, which the suite runs as :memory: for isolation.
-	t.Setenv("KDEPS_MEMORY_DB_PATH", filepath.Join(roHome, "sub", "memory.db"))
+// Two requests of one server never share set() values.
+func TestNewExecutionContext_MemoryIsPerRun(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "x"}}
+	first, err := NewExecutionContext(t.Context(), wf)
+	require.NoError(t, err)
+	require.NoError(t, first.Set("q", "alice"))
 
-	_, err := NewExecutionContext(t.Context(), &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "x"}})
-	require.Error(t, err)
+	second, err := NewExecutionContext(t.Context(), wf)
+	require.NoError(t, err)
+	second.Request = &RequestContext{Body: map[string]interface{}{"q": "bob"}}
+	got, err := second.Get("q")
+	require.NoError(t, err)
+	assert.Equal(t, "bob", got)
 }
 
 func TestValidateResourceInput_NilEvaluator(t *testing.T) {

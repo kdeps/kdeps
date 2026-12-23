@@ -24,7 +24,26 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 )
+
+// openCacheStore opens the process's response cache; nil (no caching) when it
+// cannot be opened.
+func openCacheStore() *storage.MemoryStorage {
+	store, err := storage.NewMemoryStorage("")
+	if err != nil {
+		return nil
+	}
+	return store
+}
+
+// cache is the response cache for a call in ctx, or nil for no caching.
+func (e *Executor) cache(ctx *executor.ExecutionContext) *storage.MemoryStorage {
+	if ctx == nil || e.cacheStore == nil {
+		return nil
+	}
+	return e.cacheStore()
+}
 
 func (e *Executor) checkCache(
 	ctx *executor.ExecutionContext,
@@ -33,12 +52,13 @@ func (e *Executor) checkCache(
 	headers map[string]string,
 ) (interface{}, bool) {
 	kdeps_debug.Log("enter: checkCache")
-	if ctx == nil || ctx.Memory == nil {
+	store := e.cache(ctx)
+	if store == nil {
 		return nil, false
 	}
 	cacheKey := e.buildCacheKey(cache, url, method, headers)
 
-	if cached, exists := ctx.Memory.Get(cacheKey); exists {
+	if cached, exists := store.Get(cacheKey); exists {
 		_ = cache.TTL
 		return cached, true
 	}
@@ -54,11 +74,12 @@ func (e *Executor) cacheResponse(
 	response interface{},
 ) {
 	kdeps_debug.Log("enter: cacheResponse")
-	if ctx == nil || ctx.Memory == nil {
+	store := e.cache(ctx)
+	if store == nil {
 		return
 	}
 	cacheKey := e.buildCacheKey(cache, url, method, headers)
-	_ = ctx.Memory.Set(cacheKey, response)
+	_ = store.Set(cacheKey, response)
 }
 
 func (e *Executor) buildCacheKey(

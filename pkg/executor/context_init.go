@@ -20,7 +20,6 @@ package executor
 
 import (
 	"context"
-	"fmt"
 	"maps"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
@@ -35,11 +34,6 @@ func NewExecutionContext(
 	sessionID ...string,
 ) (*ExecutionContext, error) {
 	kdeps_debug.Log("enter: NewExecutionContext")
-	memoryStorage, err := storage.NewMemoryStorage("")
-	if err != nil {
-		return nil, fmt.Errorf("failed to create memory storage: %w", err)
-	}
-
 	sessionStorage, err := createSessionStorage(parent, workflow, providedSessionIDFromArgs(sessionID...))
 	if err != nil {
 		return nil, err
@@ -59,7 +53,7 @@ func NewExecutionContext(
 		Outputs:         make(map[string]interface{}),
 		Items:           make(map[string]interface{}),
 		ItemValues:      make(map[string][]interface{}),
-		Memory:          memoryStorage,
+		Memory:          storage.NewRunMemory(),
 		Session:         sessionStorage,
 		FSRoot:          ".",
 		componentDotEnv: make(map[string]map[string]string),
