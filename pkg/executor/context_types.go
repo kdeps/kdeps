@@ -104,6 +104,13 @@ type ExecutionContext struct {
 	// calls of one component can run at once.
 	componentInputs map[string]interface{}
 
+	// toolArgs holds the arguments of a chat's tool call, in the call's own
+	// context (ForTool). toolParams names every declared parameter: one the
+	// model left out has no value, also when the request has a field of that
+	// name.
+	toolArgs   map[string]interface{}
+	toolParams map[string]bool
+
 	// AgentMemoryStore is the agent's persistent memory store (JSONL-backed
 	// with graph relationships, auto-capture, and turn extraction). Set by
 	// the workflow runner when --memory is enabled. Nil when not configured.

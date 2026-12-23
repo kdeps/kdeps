@@ -266,6 +266,16 @@ chat:
 | `object` | JSON object | `{"key": "value"}` |
 | `array` | List of values | `[1, 2, 3]` |
 
+## Tool arguments
+
+The tool resource reads an argument with `get('name')`, or with `get('name', 'memory')`. The arguments belong to one call:
+
+- Another call, a later step and another request never read them.
+- An argument that the model leaves out has no value in the tool, also when the request has a field of that name.
+- `default:` on a parameter fills in an argument that the model leaves out.
+
+kdeps checks the arguments before it runs the tool. It converts a scalar to the declared type (`"42"` to `42` for an `integer`). If a `required` argument is missing, a value does not fit the type, or a value is not in `enum:`, the tool does not run. The model gets an error that names the argument, and it can call the tool again.
+
 ## Tool execution flow
 
 ```

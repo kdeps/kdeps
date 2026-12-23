@@ -20,6 +20,8 @@ package executor
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"maps"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
@@ -89,6 +91,37 @@ func (ctx *ExecutionContext) bindAPI() {
 // outputs, items and .env cache, so the component's resources and inputs never
 // touch another call's: calls run in parallel without sharing them.
 func (ctx *ExecutionContext) forComponent(name string) *ExecutionContext {
+	child := ctx.fork()
+	child.CurrentComponent = name
+	child.componentInputs = map[string]interface{}{}
+	return child
+}
+
+// ForTool is the context one tool call of a chat runs in: ctx with the call's
+// arguments, which get() reads before everything else. No other call and no
+// later step reads them. params names the tool's declared parameters.
+func (ctx *ExecutionContext) ForTool(
+	tool string, args map[string]interface{}, params []string,
+) (*ExecutionContext, error) {
+	child := ctx.fork()
+	child.toolArgs = make(map[string]interface{}, len(args))
+	child.toolParams = make(map[string]bool, len(params))
+	for _, p := range params {
+		child.toolParams[p] = true
+	}
+	for key, value := range args {
+		if _, err := json.Marshal(value); err != nil {
+			return nil, fmt.Errorf("tool argument %q: %w", key, err)
+		}
+		child.toolArgs[key] = value
+		child.toolArgs["tool_"+tool+"_"+key] = value
+	}
+	return child, nil
+}
+
+// fork copies ctx for one call. It shares the request, memory, session and
+// config, and has its own outputs, items and .env cache.
+func (ctx *ExecutionContext) fork() *ExecutionContext {
 	ctx.mu.RLock()
 	defer ctx.mu.RUnlock()
 	child := &ExecutionContext{
@@ -108,9 +141,11 @@ func (ctx *ExecutionContext) forComponent(name string) *ExecutionContext {
 		InputFileContent: ctx.InputFileContent,
 		InputFilePath:    ctx.InputFilePath,
 		AgentPaths:       ctx.AgentPaths,
-		CurrentComponent: name,
+		CurrentComponent: ctx.CurrentComponent,
 		componentDotEnv:  maps.Clone(ctx.componentDotEnv),
-		componentInputs:  map[string]interface{}{},
+		componentInputs:  ctx.componentInputs,
+		toolArgs:         maps.Clone(ctx.toolArgs),
+		toolParams:       ctx.toolParams,
 		AgentMemoryStore: ctx.AgentMemoryStore,
 		Config:           ctx.Config,
 		Agency:           ctx.Agency,

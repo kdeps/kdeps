@@ -645,45 +645,6 @@ func TestExecuteTool_A2AError(t *testing.T) {
 	require.ErrorContains(t, err, "A2A tool execution failed")
 }
 
-func TestExecuteTool_StoreToolArgumentsError(t *testing.T) {
-	orig := storeToolArgumentSet
-	t.Cleanup(func() { storeToolArgumentSet = orig })
-	storeToolArgumentSet = func(_ *executor.ExecutionContext, _ string, _ interface{}, _ string) error {
-		return errors.New("store fail")
-	}
-	e := NewExecutor("")
-	ctx, err := executor.NewExecutionContext(
-		t.Context(),
-		&domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t"}},
-	)
-	require.NoError(t, err)
-	ctx.Resources["res"] = &domain.Resource{ActionID: "res"}
-	e.toolExecutor = &failingToolExecutor{}
-	_, err = e.executeTool(domain.Tool{Name: "t", Script: "res"}, `{"k":"v"}`, ctx)
-	require.Error(t, err)
-}
-
-func TestStoreToolArguments_UnprefixedSetError(t *testing.T) {
-	origSet := storeToolArgumentSet
-	t.Cleanup(func() { storeToolArgumentSet = origSet })
-	calls := 0
-	storeToolArgumentSet = func(ctx *executor.ExecutionContext, key string, value interface{}, storage string) error {
-		calls++
-		if calls == 2 {
-			return errors.New("second set fail")
-		}
-		return ctx.Set(key, value, storage)
-	}
-	e := NewExecutor("")
-	ctx, err := executor.NewExecutionContext(
-		t.Context(),
-		&domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t"}},
-	)
-	require.NoError(t, err)
-	err = e.storeToolArguments(domain.Tool{Name: "t"}, map[string]interface{}{"k": "v"}, ctx)
-	require.Error(t, err)
-}
-
 func TestExecutor_Execute_ResolveAndBuildErrors(t *testing.T) {
 	e := NewExecutor("")
 	ctx, err := executor.NewExecutionContext(
@@ -816,17 +777,6 @@ func TestExecuteTool_ResourceExecutorError(t *testing.T) {
 	ctx.Resources["res"] = &domain.Resource{ActionID: "res"}
 
 	_, err = e.executeTool(domain.Tool{Name: "t", Script: "res"}, `{}`, ctx)
-	require.Error(t, err)
-}
-
-func TestStoreToolArguments_SetError(t *testing.T) {
-	e := NewExecutor("")
-	ctx, err := executor.NewExecutionContext(
-		t.Context(),
-		&domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t"}},
-	)
-	require.NoError(t, err)
-	err = e.storeToolArguments(domain.Tool{Name: "t"}, map[string]interface{}{"k": make(chan int)}, ctx)
 	require.Error(t, err)
 }
 
@@ -1449,28 +1399,6 @@ func TestBuildMessages_ScenarioWithName(t *testing.T) {
 	t.Error("scenario message with name not found in built messages")
 }
 
-func TestStoreToolArguments_CtxSetError(t *testing.T) {
-	t.Parallel()
-	e := NewExecutor("")
-	ctx, err := executor.NewExecutionContext(
-		t.Context(),
-		&domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "test"}},
-	)
-	require.NoError(t, err)
-
-	// Create a value that cannot be marshaled to JSON (e.g., a channel)
-	// This will cause ctx.Memory.Set to fail → storeToolArguments returns error.
-	ch := make(chan int)
-	tool := domain.Tool{Name: "bad_tool"}
-	args := map[string]interface{}{
-		"bad_key": ch,
-	}
-
-	storeErr := e.storeToolArguments(tool, args, ctx)
-	require.Error(t, storeErr)
-	assert.Contains(t, storeErr.Error(), "failed to store tool argument")
-}
-
 func TestFindUploadedFile_UnmatchedName(t *testing.T) {
 	t.Parallel()
 	e := NewExecutor("")
@@ -1557,18 +1485,6 @@ func TestExecuteTool_MCPError(t *testing.T) {
 	_, execErr := e.executeTool(tool, `{}`, ctx)
 	require.Error(t, execErr)
 	assert.Contains(t, execErr.Error(), "MCP tool execution failed")
-}
-
-func TestStoreToolArguments_Empty(t *testing.T) {
-	e := NewExecutor("")
-	ctx, err := executor.NewExecutionContext(t.Context(), &domain.Workflow{
-		Metadata: domain.WorkflowMetadata{Name: "test"},
-	})
-	require.NoError(t, err)
-
-	tool := domain.Tool{Name: "empty_tool", Script: "res"}
-	err = e.storeToolArguments(tool, map[string]interface{}{}, ctx)
-	require.NoError(t, err)
 }
 
 func TestExecuteToolCalls_MissingFunction(t *testing.T) {

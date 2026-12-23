@@ -23,6 +23,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -130,6 +132,10 @@ func (e *Executor) executeTool(
 		return result, nil
 	}
 
+	if args, err = checkToolArgs(tool, args); err != nil {
+		return nil, err
+	}
+
 	// MCP tool: the mcp_call kdeps API tool calls the server's tool.
 	if tool.MCP != nil {
 		result, mcpErr := callMCPTool(ctx.Ctx, tool.MCP, tool.Name, args)
@@ -158,8 +164,9 @@ func (e *Executor) executeTool(
 		return nil, err
 	}
 
-	if storeErr := e.storeToolArguments(tool, args, ctx); storeErr != nil {
-		return nil, storeErr
+	callCtx, err := ctx.ForTool(tool.Name, args, slices.Collect(maps.Keys(tool.Parameters)))
+	if err != nil {
+		return nil, err
 	}
 
 	toolExec := e.tools()
@@ -167,10 +174,13 @@ func (e *Executor) executeTool(
 		return nil, errors.New("tool executor not available (tools cannot be executed)")
 	}
 
-	result, err := toolExec.ExecuteResource(resource, ctx)
+	result, err := toolExec.ExecuteResource(resource, callCtx)
 	if err != nil {
 		return nil, fmt.Errorf("tool resource execution failed: %w", err)
 	}
+
+	// A later step reads the last result with get(), as for any other step.
+	ctx.SetOutput(resource.ActionID, result)
 
 	return e.normalizeToolResult(result), nil
 }

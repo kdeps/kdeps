@@ -45,6 +45,11 @@ func (ctx *ExecutionContext) Set(key string, value interface{}, storageType ...s
 
 	switch storage {
 	case storageTypeMemory:
+		// In a tool call, set() on one of its parameters stays in the call.
+		if _, isArg := ctx.toolArgs[key]; isArg || ctx.toolParams[key] {
+			ctx.toolArgs[key] = value
+			return nil
+		}
 		return ctx.Memory.Set(key, value)
 
 	case storageTypeSession:

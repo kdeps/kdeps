@@ -84,9 +84,24 @@ func (ctx *ExecutionContext) uploadedFileField(name string, field func(*FileUplo
 	return nil, fmt.Errorf("uploaded file '%s' not found", name)
 }
 
+// getToolArg is the tool-call argument name. handled is false outside a tool
+// call and for a name that is not a parameter of the tool.
+func (ctx *ExecutionContext) getToolArg(name string) (interface{}, bool, error) {
+	if val, ok := ctx.toolArgs[name]; ok {
+		return val, true, nil
+	}
+	if ctx.toolParams[name] {
+		return nil, true, fmt.Errorf("the model gave no value for the tool parameter '%s'", name)
+	}
+	return nil, false, nil
+}
+
 // getMemory retrieves a value from Memory storage.
 func (ctx *ExecutionContext) getMemory(name string) (interface{}, error) {
 	kdeps_debug.Log("enter: getMemory")
+	if val, handled, err := ctx.getToolArg(name); handled {
+		return val, err
+	}
 	if val, exists := ctx.Memory.Get(name); exists {
 		return val, nil
 	}
