@@ -118,11 +118,15 @@ func runJudge(ctx context.Context, l *Loop, spec domain.Judge, input, output str
 
 	// The error here is expected on the success path (see cancel() above), so
 	// only the settled flag decides the outcome.
-	_, _ = judgeLoop.RunStreaming(judgeCtx, judge.Prompt(input, output), io.Discard)
+	_, runErr := judgeLoop.RunStreaming(judgeCtx, judge.Prompt(input, output), io.Discard)
 
 	mu.Lock()
 	defer mu.Unlock()
 	if !settled {
+		approve.NoVerdict = "it did not call judge_verdict"
+		if runErr != nil && judgeCtx.Err() == nil {
+			approve.NoVerdict = runErr.Error()
+		}
 		return approve
 	}
 	return verdict
@@ -171,8 +175,8 @@ func (l *Loop) iterateWithJudges(
 	panel := func(output string) []judge.Verdict { return runJudgePanel(ctx, l, roster, input, output) }
 	// A judge is a full tool-calling loop of its own, so a review can take as
 	// long as a real turn: report each step rather than a silent prompt.
-	report := func(msg string) { l.reportJudgeEvent(w, msg) }
-	return judge.Iterate(roster, maxIter, response, panel, revise, report), finalContent
+	report := func(msg string, _ bool) { l.reportJudgeEvent(w, msg) }
+	return judge.Iterate(roster, maxIter, response, panel, revise, report).Output, finalContent
 }
 
 // reportJudgeEvent surfaces a judge-panel transition to the user. Silent when

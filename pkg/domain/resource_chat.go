@@ -524,6 +524,11 @@ type ChatLoopConfig struct {
 	Session string `yaml:"session,omitempty"`
 }
 
+// Offers reports whether the loop may call the built-in tool name.
+func (c *ChatLoopConfig) Offers(name string) bool {
+	return c != nil && !c.NoTools() && (len(c.Tools) == 0 || slices.Contains(c.Tools, name))
+}
+
 // NoTools reports whether the loop offers the model no tools.
 func (c *ChatLoopConfig) NoTools() bool {
 	return c != nil && slices.Equal(c.Tools, []string{LoopToolsNone})

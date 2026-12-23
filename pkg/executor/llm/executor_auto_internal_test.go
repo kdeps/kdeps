@@ -150,17 +150,26 @@ func TestAutoRoster(t *testing.T) {
 			jsonFieldContent: `{"judges":[{"name":"scope","criteria":"answers the request"}]}`,
 		}}, nil
 	}
-	got := autoRoster(call, "write notes")
+	got, err := autoRoster(call, "write notes")
+	require.NoError(t, err)
 	require.Len(t, got, 1)
 	assert.Equal(t, "scope", got[0].Name)
 	assert.Equal(t, "PICK JUDGES", asked[0][jsonFieldContent])
 	assert.Equal(t, "Request:\nwrite notes", asked[1][jsonFieldContent])
 
 	failing := func(_ []map[string]any, _ ChatRequestConfig) (map[string]any, error) { return nil, errors.New("down") }
-	assert.Empty(t, autoRoster(failing, "x"))
+	got, err = autoRoster(failing, "x")
+	require.EqualError(t, err, "down")
+	assert.Empty(t, got)
+	empty := func(_ []map[string]any, _ ChatRequestConfig) (map[string]any, error) {
+		return map[string]any{jsonFieldMessage: map[string]any{jsonFieldContent: "no idea"}}, nil
+	}
+	_, err = autoRoster(empty, "x")
+	require.EqualError(t, err, "the model named no judge")
 
 	judge.Configure(judge.Settings{})
-	assert.Empty(t, autoRoster(call, "x"), "no roster prompt: no judges")
+	_, err = autoRoster(call, "x")
+	require.ErrorContains(t, err, "judge-roster-system")
 }
 
 func TestModelAuto_UsesThePick(t *testing.T) {

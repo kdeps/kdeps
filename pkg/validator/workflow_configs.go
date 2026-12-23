@@ -78,7 +78,7 @@ func validateJudges(config *domain.ChatConfig) error {
 			if !chatHasTool(config, name) {
 				return domain.NewError(domain.ErrCodeInvalidResource, fmt.Sprintf(
 					"chat.guardrails.judges[%d]: allowedTools: %q is not one of this chat's tools "+
-						"(tools.list or tools.components)", i, name), nil)
+						"(tools.list, tools.components or loop.tools)", i, name), nil)
 			}
 		}
 	}
@@ -112,14 +112,14 @@ func chatToolError(i int, name, msg string) error {
 }
 
 // chatHasTool reports whether name is one of the chat's tools: tools.list or
-// tools.components.
+// tools.components, or a built-in tool of its loop.
 func chatHasTool(config *domain.ChatConfig, name string) bool {
 	for _, t := range config.Tools {
 		if t.Name == name {
 			return true
 		}
 	}
-	return slices.Contains(config.ComponentTools, name)
+	return slices.Contains(config.ComponentTools, name) || config.Loop.Offers(name)
 }
 
 // ValidateHTTPConfig validates HTTP configuration.

@@ -38,6 +38,9 @@ type Verdict struct {
 	Approved bool
 	// Feedback states what to fix. Only meaningful when Approved is false.
 	Feedback string
+	// NoVerdict is why the judge gave no verdict, "" when it gave one. Such a
+	// judge is Approved: a broken judge never blocks an answer.
+	NoVerdict string
 }
 
 // Settings are the panel's limits and prompt. Agent mode installs them at
@@ -179,40 +182,79 @@ func Panel(roster []domain.Judge, output string, review func(spec domain.Judge) 
 	return verdicts
 }
 
-// Iterate reviews output with panel and, on any rejection, asks revise for a
-// new output with a directive naming every rejection, up to iterations
-// reviews. revise returning "" keeps the last output; an error stops. The last
-// output is returned whatever the outcome: a panel never blocks the answer.
-// report receives progress lines ("reviewing output - a, b").
+// Outcome is what the panel decided about an answer.
+type Outcome struct {
+	// Output is the last answer.
+	Output string
+	// Approved is false when the reviews ran out, or the revision failed,
+	// after a rejection.
+	Approved bool
+	// Reviews is how many times the panel read an answer.
+	Reviews int
+	// Feedback is what the last review rejected; empty when Approved.
+	Feedback []string
+	// NoVerdict lists the judges of the last review that gave no verdict,
+	// each with the reason.
+	NoVerdict []string
+}
+
+// review runs the panel once and sorts its verdicts.
+func review(verdicts []Verdict) (string, []string, []string) {
+	var approved, feedback, noVerdict []string
+	for _, v := range verdicts {
+		switch {
+		case !v.Approved:
+			feedback = append(feedback, fmt.Sprintf("%s: %s", v.Name, v.Feedback))
+		case v.NoVerdict != "":
+			noVerdict = append(noVerdict, fmt.Sprintf("%s: %s", v.Name, v.NoVerdict))
+		default:
+			approved = append(approved, v.Name)
+		}
+	}
+	return strings.Join(approved, ", "), feedback, noVerdict
+}
+
+// Iterate reviews output with panel and, on any rejection, revises it with the
+// judges' feedback and reviews again, up to iterations times. The last output
+// is returned whatever the verdict: a panel never blocks an answer. report is
+// told each step; problem marks one that a person must know about.
 func Iterate(
 	roster []domain.Judge,
 	iterations int,
 	output string,
 	panel func(output string) []Verdict,
 	revise func(directive string) (string, error),
-	report func(msg string),
-) string {
+	report func(msg string, problem bool),
+) Outcome {
+	out := Outcome{Output: output, Approved: true}
 	names := Names(roster)
 	for iter := range iterations {
-		report("reviewing output - " + names)
-		var feedback []string
-		for _, v := range panel(output) {
-			if !v.Approved {
-				feedback = append(feedback, fmt.Sprintf("%s: %s", v.Name, v.Feedback))
+		report("reviewing output - "+names, false)
+		approvedBy, feedback, noVerdict := review(panel(out.Output))
+		out.Reviews, out.Feedback, out.NoVerdict = iter+1, feedback, noVerdict
+		out.Approved = len(feedback) == 0
+		if len(noVerdict) > 0 {
+			report("no verdict from "+strings.Join(noVerdict, "; "), true)
+		}
+		if out.Approved {
+			if approvedBy != "" {
+				report("approved by "+approvedBy, false)
 			}
+			return out
 		}
-		if len(feedback) == 0 {
-			report("approved by " + names)
-			return output
-		}
-		report(fmt.Sprintf("revision requested (%d/%d): %s", iter+1, iterations, strings.Join(feedback, "; ")))
+		report(fmt.Sprintf("revision requested (%d/%d): %s", iter+1, iterations, strings.Join(feedback, "; ")), false)
 		revised, err := revise(Directive(feedback))
 		if err != nil {
-			return output
+			report("not approved: the revision failed, so the rejected answer stays: "+err.Error(), true)
+			return out
 		}
 		if strings.TrimSpace(revised) != "" {
-			output = revised
+			out.Output = revised
 		}
 	}
-	return output
+	if !out.Approved {
+		report(fmt.Sprintf("not approved after %d review(s) (the judge-iterations event). "+
+			"The answer is the last revision, which no judge read", out.Reviews), true)
+	}
+	return out
 }

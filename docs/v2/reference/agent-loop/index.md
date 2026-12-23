@@ -36,7 +36,7 @@ chat:
     prompt: "{{ input('message') }}"
   loop:
     tools: [read_file, edit_file, list_files, search_local, bash_exec]   # empty offers every built-in tool
-    maxRounds: 25                      # tool rounds per request
+    maxRounds: 25                      # model calls per request, the answer included
     session: "{{ get('session') }}"    # one stored conversation across requests
 ```
 

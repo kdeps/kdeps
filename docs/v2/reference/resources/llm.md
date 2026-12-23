@@ -422,8 +422,41 @@ chat:
 </div>
 
 - Each judge uses the chat's model and replies with a JSON verdict. It sees the rendered prompt and the answer, not the conversation.
-- Reviews per answer: the `judge-iterations` event (2). The last revision is the output when the budget runs out.
-- A judge that fails or replies without a verdict approves: judges never fail the resource.
+- Reviews per answer: the `judge-iterations` event (2). When the reviews run out, the output is the last revision, which no judge read. The log shows a warning.
+- A judge that fails or replies without a verdict approves: judges never fail the resource. The log shows a warning with the reason.
+- In a chat with `loop:`, `allowedTools` can name the tools of the loop. The revision runs in the loop too, with its tools and its session.
+
+The output has the decision of the judges in `judges`, next to `message`. With `harness.output.json: true`, the output has only the keys of the model, so look in the log.
+
+| Key | Value |
+|---|---|
+| `judges.approved` | `false` when a judge rejected the answer in the last review |
+| `judges.reviews` | how many times the judges read an answer |
+| `judges.feedback` | what the last review rejected: a list of `name: feedback` |
+| `judges.noVerdict` | the judges that gave no verdict, each with the reason |
+
+Use it to stop an answer that the judges did not approve:
+
+<div v-pre>
+
+```yaml
+# resources/response.yaml
+actionId: response
+flow:
+  requires: [notes]
+validations:
+  check:
+    - get('notes').judges.approved
+  error:
+    code: 422
+    message: The release notes did not pass the review.
+apiResponse:
+  success: true
+  response:
+    notes: "{{ get('notes').message.content }}"
+```
+
+</div>
 
 `judgePreset` uses the panel of a preset. Do not also list judges:
 
@@ -520,7 +553,7 @@ chat:
     prompt: "{{ get('q') }}"
   loop:
     tools: [read_file, edit_file, bash_exec]   # built-in tools by name; omit to offer all of them
-    maxRounds: 25                              # tool rounds per request; 0 = the agent default
+    maxRounds: 25                              # model calls per request, the answer included; 0 = the agent default
     session: "{{ get('session') }}"            # same id = same conversation; omit for a fresh one each request
   harness:
     promptMode: auto                           # harness text after the first request (default full)
@@ -580,7 +613,8 @@ request -> chat (loop) -> tool rounds -> reply -> next resource
 - How many tool rounds a turn takes depends on the task. A one-step task ends after that action. A larger task keeps going. Each round adds what happened to the context, and the task at hand stays in front of that context. After 8 tool rounds, the loop waits for a done signal before the next resource runs. The model ends with a line that is exactly `OK: everything is done`, or a line that is only `OK`. kdeps then marks the job and every task finished. A reply without that signal gets `nudge-done-signal` (twice) and then one tool-free request. If the signal is still missing, the reply says the job is not finished.
 - File tools stay inside the workspace: the working directory of `kdeps run`, or `KDEPS_WORKSPACE_ROOT`. A path outside it fails, since a workflow has no terminal to approve it.
 - With the `interactive` input source, each line of the prompt is one request to this chat. See [Input sources](/reference/workflow/input-sources#interactive-source).
-- An unknown tool name fails the resource and lists the built-in tools.
+- `loop.maxRounds` counts the model calls. The last one has no tools, because it must give the answer: `maxRounds: 5` is at most 4 tool rounds and the answer. In a chat without `loop:`, `tools.maxRounds: 5` is 5 tool rounds.
+- An unknown tool name fails the resource and lists the built-in tools. `subagent`, `ask_question` and `load_tools` come with every loop that has tools, so you do not need to list them.
 
 ## Stream the reply
 

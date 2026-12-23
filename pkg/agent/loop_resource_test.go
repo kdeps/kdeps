@@ -258,3 +258,24 @@ func TestLoopResourceTools_None(t *testing.T) {
 	}}}
 	require.NoError(t, CheckChatTools(t.Context(), wf))
 }
+
+// subagent, ask_question and load_tools come with every loop, so a tools list
+// may name them.
+func TestLoopResourceTools_OwnTools(t *testing.T) {
+	reg, err := loopResourceTools(
+		executorLLM.LoopRequest{Ctx: t.Context(), Tools: []string{"subagent", "ask_question"}},
+	)
+	require.NoError(t, err)
+	assert.Empty(t, reg.List())
+}
+
+func TestCheckChatTools_JudgeToolsOfALoop(t *testing.T) {
+	chat := func(tool string) *domain.Workflow {
+		return &domain.Workflow{Resources: []*domain.Resource{{ActionID: "a", Chat: &domain.ChatConfig{
+			Loop:   &domain.ChatLoopConfig{},
+			Judges: []domain.Judge{{Name: "j", Criteria: "c", Tools: []string{tool}}},
+		}}}}
+	}
+	require.NoError(t, CheckChatTools(t.Context(), chat("read_file")))
+	require.ErrorContains(t, CheckChatTools(t.Context(), chat("read_fil")), "did you mean read_file?")
+}

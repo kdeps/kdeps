@@ -20,6 +20,7 @@ package llm
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 
@@ -48,8 +49,12 @@ func (e *Executor) reviewWithJudges(
 		cfg := *run.cfg
 		cfg.Prompt = run.prompt + "\n\n" + directive
 		cfg.LiteralPrompt = true // the directive quotes model text: never evaluate it
-		cfg.Judges, cfg.JudgePreset = nil, ""
-		revised, _, err := e.executeChat(ctx, &cfg)
+		cfg.Judges, cfg.JudgePreset, cfg.JudgesAuto = nil, "", false
+		execute := e.executeChat
+		if cfg.Loop != nil { // the revision needs the tools and the conversation too
+			execute = e.executeLoop
+		}
+		revised, _, err := execute(ctx, &cfg)
 		if err != nil {
 			return "", err
 		}
@@ -59,13 +64,43 @@ func (e *Executor) reviewWithJudges(
 		}
 		return text, nil
 	}
-	report := func(msg string) {
-		if e.logger != nil {
-			e.logger.Info("judge: " + msg)
+	report := func(msg string, problem bool) {
+		if e.logger == nil {
+			return
 		}
+		if problem {
+			e.logger.Warn("judge: " + msg)
+			return
+		}
+		e.logger.Info("judge: " + msg)
 	}
-	judge.Iterate(roster, judge.Iterations(), resultText(result), panel, revise, report)
-	return best
+	out := judge.Iterate(roster, judge.Iterations(), resultText(result), panel, revise, report)
+	return withReview(best, run.cfg, out)
+}
+
+// withReview adds what the panel decided to a chat's output, as judges:, so a
+// later step can act on it. A JSON answer has only the model's keys.
+func withReview(result any, cfg *domain.ChatConfig, out judge.Outcome) any {
+	m, ok := result.(map[string]any)
+	if !ok || cfg.JSONResponse || out.Reviews == 0 {
+		return result
+	}
+	withJudges := maps.Clone(m)
+	withJudges["judges"] = map[string]any{
+		"approved":  out.Approved,
+		"reviews":   out.Reviews,
+		"feedback":  toAnyList(out.Feedback),
+		"noVerdict": toAnyList(out.NoVerdict),
+	}
+	return withJudges
+}
+
+func toAnyList(list []string) []any {
+	out := make([]any, len(list))
+	for i, s := range list {
+		out[i] = s
+	}
+	return out
 }
 
 // runJudge asks one judge for a JSON verdict on output, on the chat's own
@@ -79,17 +114,21 @@ func (e *Executor) runJudge(
 	approve := judge.Verdict{Name: spec.Name, Approved: true}
 	system := judge.SystemPrompt(spec, true)
 	if system == "" {
+		approve.NoVerdict = "the harness judge-system is not installed or is off"
 		return approve
 	}
 	out, _, err := e.executeChat(ctx, judgeChat(run, spec, system+"\n\n"+judge.Prompt(run.prompt, output)))
 	if err != nil {
+		approve.NoVerdict = err.Error()
 		return approve
 	}
 	m, ok := out.(map[string]any)
-	if !ok {
+	if _, failed := m[fieldError]; !ok || failed {
+		approve.NoVerdict = "its reply is not the JSON verdict"
 		return approve
 	}
-	if _, failed := m[fieldError]; failed {
+	if _, has := m["approved"]; !has && m["feedback"] == nil {
+		approve.NoVerdict = "its reply has no approved or feedback"
 		return approve
 	}
 	feedback, _ := m["feedback"].(string)
@@ -106,6 +145,11 @@ func judgeChat(run chatRun, spec domain.Judge, prompt string) *domain.ChatConfig
 	for _, t := range run.cfg.Tools {
 		if slices.Contains(spec.Tools, t.Name) {
 			cfg.Tools = append(cfg.Tools, t)
+		}
+	}
+	for _, name := range spec.Tools {
+		if run.cfg.Loop.Offers(name) {
+			cfg.Tools = append(cfg.Tools, domain.Tool{Name: name})
 		}
 	}
 	for _, name := range run.cfg.ComponentTools {
@@ -143,6 +187,7 @@ func sideChat(parent *domain.ChatConfig, prompt string) domain.ChatConfig {
 	cfg.Judges, cfg.JudgePreset = nil, ""
 	cfg.Tools = nil
 	cfg.ComponentTools = nil
+	cfg.Loop = nil
 	return cfg
 }
 

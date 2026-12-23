@@ -202,6 +202,73 @@ func TestExecute_FailingJudgeApproves(t *testing.T) {
 	)
 	assert.Equal(t, "DRAFT", resultText(out))
 	assert.Equal(t, 0, s.count(judge.DirectiveMarker))
+	review := judgesOf(t, out)
+	assert.Equal(t, true, review["approved"])
+	assert.Len(t, review["noVerdict"], 1)
+}
+
+func judgesOf(t *testing.T, out any) map[string]any {
+	t.Helper()
+	m, ok := out.(map[string]any)
+	require.True(t, ok)
+	review, ok := m["judges"].(map[string]any)
+	require.True(t, ok, "the output says what the judges decided")
+	return review
+}
+
+// The reviews run out while a judge still rejects: the output says so.
+func TestExecute_JudgesNeverApprove(t *testing.T) {
+	withJudgeSettings(t, 2)
+	s := &judgeServer{judgeReply: `{"approved": false, "feedback": "no"}`}
+	cfg := domain.ChatConfig{Prompt: "Write notes", Judges: []domain.Judge{{Name: "a", Criteria: "c"}}}
+	out := runJudged(t, s, &cfg)
+	assert.Equal(t, "FINAL", resultText(out))
+	assert.Equal(t, map[string]any{
+		"approved": false, "reviews": 2, "feedback": []any{"a: no"}, "noVerdict": []any{},
+	}, judgesOf(t, out))
+
+	assert.Equal(t, "x", withReview("x", &cfg, judge.Outcome{Reviews: 1}))
+	asJSON := map[string]any{"title": "t"}
+	assert.Equal(t, asJSON, withReview(asJSON, &domain.ChatConfig{JSONResponse: true}, judge.Outcome{Reviews: 1}))
+}
+
+// A loop chat is revised by the loop: with its tools and its conversation.
+func TestExecute_LoopRevisionRunsTheLoop(t *testing.T) {
+	withJudgeSettings(t, 2)
+	var got []LoopRequest
+	withLoopRunner(t, func(req LoopRequest) (string, error) {
+		got = append(got, req)
+		if len(got) == 1 {
+			return "DRAFT", nil
+		}
+		return "FINAL", nil
+	})
+	out := runJudged(t, &judgeServer{}, &domain.ChatConfig{
+		Prompt: "Write notes",
+		Judges: []domain.Judge{{Name: "a", Criteria: "c"}},
+		Loop:   &domain.ChatLoopConfig{Tools: []string{"calculator"}, Session: "s1"},
+	})
+	assert.Equal(t, "FINAL", resultText(out))
+	require.Len(t, got, 2)
+	assert.Contains(t, got[1].Prompt, judge.DirectiveMarker)
+	assert.Equal(t, got[0].Tools, got[1].Tools)
+	assert.Equal(t, "s1", got[1].Session)
+	assert.False(t, got[1].Judges)
+}
+
+func TestJudgeChat_LoopTools(t *testing.T) {
+	spec := domain.Judge{Name: "a", Tools: []string{"calculator", "read_file"}}
+	names := func(loop *domain.ChatLoopConfig) []string {
+		var out []string
+		for _, tool := range judgeChat(chatRun{cfg: &domain.ChatConfig{Loop: loop}}, spec, "p").Tools {
+			out = append(out, tool.Name)
+		}
+		return out
+	}
+	assert.Equal(t, []string{"calculator"}, names(&domain.ChatLoopConfig{Tools: []string{"calculator"}}))
+	assert.Equal(t, spec.Tools, names(&domain.ChatLoopConfig{}))
+	assert.Empty(t, names(&domain.ChatLoopConfig{Tools: []string{domain.LoopToolsNone}}))
+	assert.Empty(t, names(nil))
 }
 
 func TestExecute_JudgeWithoutVerdictApproves(t *testing.T) {
