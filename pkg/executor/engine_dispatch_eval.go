@@ -62,7 +62,7 @@ func (e *Engine) executeOnErrorExpressions(
 
 	// Execute each expression
 	for _, expr := range onError.Expr {
-		parsed, parseErr := expression.NewParser().Parse(expr.Raw)
+		parsed, parseErr := expression.NewParser().ParseStatement(expr.Raw)
 		if parseErr != nil {
 			return fmt.Errorf("failed to parse onError expression: %w", parseErr)
 		}

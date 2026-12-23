@@ -174,6 +174,8 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// 9. Expressions that call a function kdeps does not have.
 	wa.Issues = append(wa.Issues, detectUnknownFunctions(workflow)...)
 
+	wa.Issues = append(wa.Issues, detectExpressionMistakes(workflow)...)
+
 	// 10. Chat tools that no resource runs, or that a model cannot call.
 	wa.Issues = append(wa.Issues, detectToolMistakes(workflow, actionIDs)...)
 

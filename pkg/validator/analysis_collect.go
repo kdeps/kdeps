@@ -108,6 +108,9 @@ func collectValidationStrings(cfg *domain.ValidationsConfig) []string {
 	for _, e := range cfg.Check {
 		out = append(out, e.Raw)
 	}
+	for _, e := range cfg.Expr {
+		out = append(out, e.Raw)
+	}
 	return out
 }
 

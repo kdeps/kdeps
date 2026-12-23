@@ -30,7 +30,7 @@ import (
 func (e *Engine) executeExpressions(exprs []domain.Expression, ctx *ExecutionContext) error {
 	kdeps_debug.Log("enter: executeExpressions")
 	for _, expr := range exprs {
-		parsed, err := expression.NewParser().Parse(expr.Raw)
+		parsed, err := expression.NewParser().ParseStatement(expr.Raw)
 		if err != nil {
 			return fmt.Errorf("failed to parse expression: %w", err)
 		}
