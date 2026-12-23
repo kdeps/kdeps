@@ -161,6 +161,8 @@ resources:
   - actionId: act
     name: Act
     chat:
+      model:
+        name: llama3.2:1b
       context:
         prompt: "hi"
     apiResponse:
