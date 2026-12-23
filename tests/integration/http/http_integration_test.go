@@ -24,6 +24,7 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -75,6 +76,36 @@ func TestHTTPExecutorIntegration_GetWithCache(t *testing.T) {
 	_, err = exec.Execute(ctx, config)
 	require.NoError(t, err)
 	assert.Equal(t, int32(1), atomic.LoadInt32(&callCount))
+}
+
+func TestHTTPExecutorIntegration_CacheTTLExpires(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	var callCount int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		atomic.AddInt32(&callCount, 1)
+		_, _ = w.Write([]byte(`{"message":"ok"}`))
+	}))
+	t.Cleanup(server.Close)
+
+	ctx, err := executor.NewExecutionContext(t.Context(), &domain.Workflow{})
+	require.NoError(t, err)
+	exec := httpexecutor.NewExecutor()
+	config := &domain.HTTPClientConfig{
+		Method: http.MethodGet,
+		URL:    server.URL + "/ttl",
+		Cache:  &domain.HTTPCacheConfig{TTL: "300ms"},
+	}
+
+	for range 2 {
+		_, err = exec.Execute(ctx, config)
+		require.NoError(t, err)
+	}
+	assert.Equal(t, int32(1), atomic.LoadInt32(&callCount))
+
+	time.Sleep(400 * time.Millisecond)
+	_, err = exec.Execute(ctx, config)
+	require.NoError(t, err)
+	assert.Equal(t, int32(2), atomic.LoadInt32(&callCount))
 }
 
 func TestHTTPExecutorIntegration_PostJSONBody(t *testing.T) {

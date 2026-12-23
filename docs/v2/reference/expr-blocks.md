@@ -108,6 +108,8 @@ apiResponse:
 
 Set values based on conditions:
 
+<div v-pre>
+
 ```yaml
 # resources/example.yaml
 before:
@@ -119,8 +121,10 @@ component:
   with:
     url: "https://api.example.com/data"
     cache:
-      ttl: get('cache_ttl')
+      ttl: "{{ get('cache_ttl') }}"
 ```
+
+</div>
 
 ## Execution order
 

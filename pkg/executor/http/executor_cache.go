@@ -20,6 +20,7 @@ package http
 
 import (
 	"fmt"
+	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -45,6 +46,13 @@ func (e *Executor) cache(ctx *executor.ExecutionContext) *storage.MemoryStorage 
 	return e.cacheStore()
 }
 
+// Keys of a stored entry. The store holds JSON, so an entry is a map.
+const (
+	cacheEntryResponse  = "response"
+	cacheEntryExpiresAt = "expiresAt" // Unix milliseconds; absent: does not expire
+)
+
+// checkCache returns the stored response of a request, unless its ttl is over.
 func (e *Executor) checkCache(
 	ctx *executor.ExecutionContext,
 	cache *domain.HTTPCacheConfig,
@@ -58,14 +66,20 @@ func (e *Executor) checkCache(
 	}
 	cacheKey := e.buildCacheKey(cache, url, method, headers)
 
-	if cached, exists := store.Get(cacheKey); exists {
-		_ = cache.TTL
-		return cached, true
+	stored, _ := store.Get(cacheKey)
+	entry, ok := stored.(map[string]interface{})
+	if !ok {
+		return nil, false
 	}
-
-	return nil, false
+	if expiresAt, expires := entry[cacheEntryExpiresAt].(float64); expires &&
+		time.Now().UnixMilli() >= int64(expiresAt) {
+		return nil, false
+	}
+	response, ok := entry[cacheEntryResponse]
+	return response, ok
 }
 
+// cacheResponse stores a response with the time at which its ttl is over.
 func (e *Executor) cacheResponse(
 	ctx *executor.ExecutionContext,
 	cache *domain.HTTPCacheConfig,
@@ -79,7 +93,15 @@ func (e *Executor) cacheResponse(
 		return
 	}
 	cacheKey := e.buildCacheKey(cache, url, method, headers)
-	_ = store.Set(cacheKey, response)
+	entry := map[string]interface{}{cacheEntryResponse: response}
+	ttl, expires, err := cache.TTLDuration()
+	if err != nil {
+		return
+	}
+	if expires {
+		entry[cacheEntryExpiresAt] = time.Now().Add(ttl).UnixMilli()
+	}
+	_ = store.Set(cacheKey, entry)
 }
 
 func (e *Executor) buildCacheKey(

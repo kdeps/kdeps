@@ -73,9 +73,22 @@ deploy:
     routes:
       - path: /api/fetch
         methods: [GET]
+      - path: /api/cached
+        methods: [GET]
   runtime:
     pythonVersion: "3.12"
 resources:
+  - actionId: cachedCall
+    name: Cached Call
+    validations:
+      routes: [/api/cached]
+    component:
+      name: http_request
+      with:
+        method: GET
+        url: "http://127.0.0.1:${PORT_BACKEND}/cached.json"
+        cache:
+          ttl: 5s
   - actionId: httpCall
     name: HTTP Call
     component:
@@ -86,14 +99,15 @@ resources:
   - actionId: response
     name: HTTP Response
     flow:
-      requires: [httpCall]
+      requires: [httpCall, cachedCall]
     validations:
       methods: [GET]
-      routes: [/api/fetch]
+      routes: [/api/fetch, /api/cached]
     apiResponse:
       success: true
       response:
         raw: "{{ output('httpCall') }}"
+        cached: "{{ output('cachedCall') }}"
         body: "{{ http.responseBody('httpCall') }}"
 EOF
 
@@ -164,6 +178,19 @@ else
     echo "$response"
     echo "--- kdeps log ---"
     tail -20 "$KDEPS_LOG"
+fi
+
+# cache: ttl reuses a response until the ttl is over, then sends the request again.
+echo '{"version":"first"}' > "$TEST_DIR/cached.json"
+curl -s "http://127.0.0.1:${PORT_API}/api/cached" > /dev/null || true
+echo '{"version":"second"}' > "$TEST_DIR/cached.json"
+within=$(curl -s "http://127.0.0.1:${PORT_API}/api/cached" || true)
+sleep 6
+after=$(curl -s "http://127.0.0.1:${PORT_API}/api/cached" || true)
+if echo "$within" | grep -q "first" && echo "$after" | grep -q "second"; then
+    test_passed "HTTP client - cache ttl expires"
+else
+    test_failed "HTTP client - cache ttl expires" "within the ttl: $within; after it: $after"
 fi
 
 # The native httpClient: key is rejected in workflows: they call the component.

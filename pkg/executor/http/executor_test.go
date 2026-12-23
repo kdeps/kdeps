@@ -2450,7 +2450,7 @@ func TestExecutor_Execute_Cache_WithTTL(t *testing.T) {
 		URL:    server.URL + "/api/ttl",
 		Cache: &domain.HTTPCacheConfig{
 			Key: uniqueKey,
-			TTL: "1h", // TTL is checked but not enforced in current implementation
+			TTL: "1h",
 		},
 	}
 
@@ -2471,6 +2471,81 @@ func TestExecutor_Execute_Cache_WithTTL(t *testing.T) {
 	resultMap2, ok := result2.(map[string]interface{})
 	require.True(t, ok)
 	assert.InDelta(t, float64(200), resultMap2["statusCode"], 0.001)
+}
+
+// TestExecutor_Execute_Cache_Expires tests that a cached response is reused
+// only until its ttl is over, and that the next response is cached again.
+func TestExecutor_Execute_Cache_Expires(t *testing.T) {
+	tests := []struct {
+		name       string
+		ttl        string
+		wait       time.Duration
+		wantCalls  int // after the wait and one more request
+		wantCalls2 int // after a further request at once
+	}{
+		{name: "expired", ttl: "300ms", wait: 400 * time.Millisecond, wantCalls: 2, wantCalls2: 2},
+		{name: "not expired", ttl: "1d", wait: 400 * time.Millisecond, wantCalls: 1, wantCalls2: 1},
+		{name: "no ttl", ttl: "", wait: 400 * time.Millisecond, wantCalls: 1, wantCalls2: 1},
+		{name: "zero ttl", ttl: "0s", wantCalls: 2, wantCalls2: 3},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			calls := 0
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				calls++
+				fmt.Fprintf(w, `{"call": %d}`, calls)
+			}))
+			defer server.Close()
+
+			exec := httpexecutor.NewExecutor()
+			ctx, err := executor.NewExecutionContext(t.Context(), &domain.Workflow{})
+			require.NoError(t, err)
+			config := &domain.HTTPClientConfig{
+				Method: http.MethodGet,
+				URL:    server.URL + "/expires",
+				Cache: &domain.HTTPCacheConfig{
+					TTL: tt.ttl,
+					Key: fmt.Sprintf("%s_%d", t.Name(), time.Now().UnixNano()),
+				},
+			}
+
+			_, err = exec.Execute(ctx, config)
+			require.NoError(t, err)
+			time.Sleep(tt.wait)
+
+			result, err := exec.Execute(ctx, config)
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantCalls, calls)
+			resultMap, ok := result.(map[string]interface{})
+			require.True(t, ok)
+			assert.JSONEq(t, fmt.Sprintf(`{"call": %d}`, tt.wantCalls), resultMap["body"].(string))
+
+			_, err = exec.Execute(ctx, config)
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantCalls2, calls)
+		})
+	}
+}
+
+// TestExecutor_Execute_Cache_InvalidTTL tests that a ttl that is not a
+// duration fails before the request is sent.
+func TestExecutor_Execute_Cache_InvalidTTL(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) { calls++ }))
+	defer server.Close()
+
+	exec := httpexecutor.NewExecutor()
+	ctx, err := executor.NewExecutionContext(t.Context(), &domain.Workflow{})
+	require.NoError(t, err)
+	for _, ttl := range []string{"soon", "300", "-5m"} {
+		_, err = exec.Execute(ctx, &domain.HTTPClientConfig{
+			Method: http.MethodGet,
+			URL:    server.URL,
+			Cache:  &domain.HTTPCacheConfig{TTL: ttl},
+		})
+		require.ErrorContains(t, err, fmt.Sprintf("cache.ttl: %q is not a duration", ttl))
+	}
+	assert.Zero(t, calls)
 }
 
 // TestExecutor_HandleAuthForTesting tests the handleAuth function directly.
