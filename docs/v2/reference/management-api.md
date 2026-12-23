@@ -11,8 +11,8 @@ These routes belong to a running workflow server.
 | `GET` | `/_kdeps/status` | ✓ | Workflow name, version, description, resource count |
 | `GET` | `/_kdeps/openapi` | ✓ | OpenAPI spec generated from the loaded workflow's routes. [`kdeps export openapi`](/reference/deploy/cli#kdeps-export-openapi) writes the same file with no server |
 | `GET` | `/_kdeps/schema` | ✓ | JSON Schema generated from the loaded workflow |
-| `PUT` | `/_kdeps/workflow` | ✓ | Write a single workflow YAML, clear stale `resources/`, hot-reload |
-| `PUT` | `/_kdeps/package` | ✓ | Extract a full `.kdeps` tar.gz archive (preserves `data/`, `scripts/`, etc.), hot-reload |
+| `PUT` | `/_kdeps/workflow` | ✓ | Replace the workflow with one YAML file that holds every resource inline, hot-reload |
+| `PUT` | `/_kdeps/package` | ✓ | Replace the project with a `.kdeps` file of `kdeps bundle package` (with `resources/`, `data/`, `scripts/`), hot-reload |
 | `POST` | `/_kdeps/reload` | ✓ | Reload the workflow from the current on-disk file |
 
 ## Authentication
@@ -72,14 +72,15 @@ If no workflow is loaded, the response has no `workflow` field.
 curl -H "Authorization: Bearer $KDEPS_MANAGEMENT_TOKEN" \
   http://localhost:16395/_kdeps/status
 
-# Push a workflow YAML
+# Push a workflow YAML that holds its resources inline
 curl -X PUT \
   -H "Authorization: Bearer $KDEPS_MANAGEMENT_TOKEN" \
   -H "Content-Type: application/yaml" \
   --data-binary @workflow.yaml \
   http://localhost:16395/_kdeps/workflow
 
-# Push a .kdeps bundle package archive
+# Push a project that has a resources/ folder
+kdeps bundle package .          # writes myagent-2.0.0.kdeps
 curl -X PUT \
   -H "Authorization: Bearer $KDEPS_MANAGEMENT_TOKEN" \
   -H "Content-Type: application/octet-stream" \
@@ -96,11 +97,20 @@ curl -X POST \
 
 When you push a new workflow, kdeps writes it to the same path that you gave at startup (or `/app/workflow.yaml` in Docker). A push never changes the workflow path. It changes only the file contents. On the next restart, kdeps reads the updated file automatically.
 
-After a YAML push, kdeps removes old `.yaml`/`.yml` files from the `resources/` directory next to it. The management API puts all resources into one `workflow.yaml`, so this prevents a second load of the same resources.
+Which push to use:
 
-Package pushes extract the full archive in-place - `resources/`, `data/`, and `scripts/` are all replaced or added.
+| Your project | Push |
+|---|---|
+| One `workflow.yaml` with a `resources:` list | `PUT /_kdeps/workflow` |
+| A `workflow.yaml` and a `resources/` folder (what `kdeps new` makes) | `kdeps bundle package .`, then `PUT /_kdeps/package` |
 
-A reload runs the checks of `kdeps validate`. When a check fails, the response is `422` with the error, and the last good workflow keeps answering.
+A YAML push removes the `.yaml`/`.yml` files of the `resources/` folder, because the pushed file replaces the whole workflow. A package push replaces the files that the package has, and removes the resource files that it does not have. Other files, such as `data/` files the package does not name and `.env`, stay.
+
+## A push that fails
+
+A push runs the checks of `kdeps validate`. When a check fails, the response is `422` with the error, every file is put back as it was, and the last good workflow keeps answering. A restart then also starts the last good workflow.
+
+`POST /_kdeps/reload` runs the same checks, but it changes no files: it reads what is on disk.
 
 ## Security
 

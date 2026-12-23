@@ -66,7 +66,7 @@ kind: Workflow
 metadata:
   name: pkg-test
   version: 3.0.0
-  targetActionId: a
+  targetActionId: answer
 deploy:
   runtime:
     timezone: UTC
@@ -74,7 +74,7 @@ deploy:
 
 	archive := buildKdepsArchive(t, map[string]string{
 		"workflow.yaml":       workflowYAML,
-		"resources/res1.yaml": "actionId: res1\n",
+		"resources/res1.yaml": pushResource,
 		"data/file.txt":       "hello",
 		"scripts/run.sh":      "#!/bin/sh\necho hi",
 	})
@@ -86,14 +86,8 @@ deploy:
 	rec := httptest.NewRecorder()
 	server.HandleManagementUpdatePackage(rec, req)
 
-	// The reload will fail because the workflow YAML is simplified/invalid for the parser
-	// but the key assertions are that extraction occurred and the endpoint is functional.
-	// Accept both 200 (reload succeeded) and 422 (extracted but reload failed).
-	assert.True(t,
-		rec.Code == stdhttp.StatusOK || rec.Code == stdhttp.StatusUnprocessableEntity,
-		"expected 200 or 422, got %d: %s", rec.Code, rec.Body.String())
+	require.Equal(t, stdhttp.StatusOK, rec.Code, rec.Body.String())
 
-	// Regardless of reload outcome, workflow.yaml must have been written.
 	written, err := os.ReadFile(workflowPath)
 	require.NoError(t, err)
 	assert.Contains(t, string(written), "pkg-test")
@@ -190,10 +184,11 @@ func TestHandleManagementUpdatePackage_PreservesDataAndScripts(t *testing.T) {
 	workflowPath := filepath.Join(tmpDir, "workflow.yaml")
 
 	archive := buildKdepsArchive(t, map[string]string{
-		"workflow.yaml":     "apiVersion: kdeps.io/v1\nkind: Workflow\n",
-		"data/corpus.txt":   "training data",
-		"scripts/train.py":  "# python script",
-		"data/nested/x.csv": "a,b,c",
+		"workflow.yaml":         pushVersion("2.0.0"),
+		"resources/answer.yaml": pushResource,
+		"data/corpus.txt":       "training data",
+		"scripts/train.py":      "# python script",
+		"data/nested/x.csv":     "a,b,c",
 	})
 
 	server := makeTestServer(t, nil)
@@ -203,10 +198,7 @@ func TestHandleManagementUpdatePackage_PreservesDataAndScripts(t *testing.T) {
 	rec := httptest.NewRecorder()
 	server.HandleManagementUpdatePackage(rec, req)
 
-	// Extraction must succeed regardless of reload outcome.
-	assert.True(t,
-		rec.Code == stdhttp.StatusOK || rec.Code == stdhttp.StatusUnprocessableEntity,
-		"expected 200 or 422, got %d", rec.Code)
+	require.Equal(t, stdhttp.StatusOK, rec.Code, rec.Body.String())
 
 	assert.FileExists(t, filepath.Join(tmpDir, "data", "corpus.txt"))
 	assert.FileExists(t, filepath.Join(tmpDir, "scripts", "train.py"))
@@ -409,7 +401,7 @@ func TestExtractKdepsPackage_ParentDirCreationFailure(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(tmpDir, "blocker"), []byte("x"), 0600))
 
 	// Archive has a file entry "blocker/file.txt"; parent "blocker" is a file not a dir.
-	archive := buildKdepsArchive(t, map[string]string{"blocker/file.txt": "content"})
+	archive := buildKdepsArchive(t, map[string]string{"workflow.yaml": "x", "blocker/file.txt": "content"})
 
 	server := makeTestServer(t, nil)
 	server.SetWorkflowPath(workflowPath)
@@ -422,7 +414,8 @@ func TestExtractKdepsPackage_ParentDirCreationFailure(t *testing.T) {
 
 	var body map[string]interface{}
 	require.NoError(t, json.NewDecoder(rec.Body).Decode(&body))
-	assert.Contains(t, body["message"].(string), "parent directory")
+	assert.Contains(t, body["message"].(string), "blocker")
+	assert.NoFileExists(t, workflowPath, "a refused push leaves no file")
 }
 
 // TestHandleManagementStatus_NoWorkflow checks the status endpoint with no workflow set.

@@ -66,18 +66,6 @@ func (s *Server) respondManagementWriteError(
 	)
 }
 
-func (s *Server) respondManagementExtractError(
-	w stdhttp.ResponseWriter,
-	extractErr error,
-) {
-	s.respondManagementPrefixedError(
-		w,
-		stdhttp.StatusUnprocessableEntity,
-		managementPackageExtractFailedPrefix,
-		extractErr,
-	)
-}
-
 func (s *Server) prepareManagementDestination(
 	w stdhttp.ResponseWriter,
 	r *stdhttp.Request,
@@ -110,15 +98,4 @@ func (s *Server) finishManagementReload(
 		return
 	}
 	s.writeManagementSuccess(w, successMsg)
-}
-
-func (s *Server) completeManagementUpdate(
-	w stdhttp.ResponseWriter,
-	workflowPath string,
-	reloadStatusCode int,
-	reloadMsgPrefix string,
-	successMsg string,
-) {
-	s.setWorkflowPathIfEmpty(workflowPath)
-	s.finishManagementReload(w, reloadStatusCode, reloadMsgPrefix, successMsg)
 }
