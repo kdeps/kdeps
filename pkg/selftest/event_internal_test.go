@@ -34,7 +34,9 @@ func TestRun_Event(t *testing.T) {
 	yes := true
 	var got map[string]any
 	run := func(ctx context.Context, listener string, ev map[string]any) (any, error) {
-		got = ev
+		if listener == "" { // not in the case that times out: its run goes on
+			got = ev
+		}
 		if listener == "slow" {
 			<-ctx.Done()
 			return nil, ctx.Err()
@@ -56,7 +58,7 @@ func TestRun_Event(t *testing.T) {
 		}},
 		{Name: "error", Event: &event, Listener: "bad"},
 		{Name: "slow", Event: &event, Listener: "slow", Timeout: "20ms"},
-		{Name: "step", Event: &event, Assert: domain.TestAssert{
+		{Name: "step", Event: &event, Listener: "chat", Assert: domain.TestAssert{
 			Steps: map[string]domain.TestStepAssert{"llm": {Ran: &yes}},
 		}},
 	}
