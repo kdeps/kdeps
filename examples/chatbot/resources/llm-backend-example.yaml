@@ -22,8 +22,8 @@ chat:
     role: user
     prompt: "{{ get('q') }}"
     scenario:
-      - role: assistant
-        prompt: You are a helpful AI assistant.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+      - role: system
+        prompt: You are a helpful AI assistant.
   harness:
     output:
       json: true

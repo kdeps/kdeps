@@ -334,7 +334,9 @@ chat:
 
 ## Scenario (conversation history)
 
-Build multi-turn conversations:
+`context.scenario` holds the messages that go before the prompt: the instructions and earlier turns of a conversation. The model gets the `system` messages first, then the `user` and `assistant` messages in the order of the list, then `context.messages`, and the prompt last.
+
+Put instructions in a `system` message. An `assistant` message is text that the model said before, so `kdeps validate` warns when the list starts with one.
 
 <div v-pre>
 
@@ -360,6 +362,8 @@ chat:
 ```
 
 </div>
+
+A prompt expression with no value, such as `get('q')` of a request without `q`, fails the step with `the prompt is empty`, and the caller gets a `400`. A chat with `context.files` or `context.messages` runs without a prompt.
 
 ## JSON response
 

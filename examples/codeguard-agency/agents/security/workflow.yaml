@@ -53,7 +53,7 @@ resources:
             "summary": "One sentence overall security assessment."
           }
         scenario:
-          - role: assistant
+          - role: system
             prompt: |
               You are an expert application security engineer (OWASP, SANS).
               You ALWAYS respond with valid JSON and nothing else.

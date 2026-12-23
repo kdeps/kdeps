@@ -95,11 +95,6 @@ func (e *Executor) chosenModel(
 	if err != nil {
 		return "", fmt.Errorf("failed to evaluate model: %w", err)
 	}
-	if modelStr == "<nil>" {
-		// An expression with no value, such as get('model') of a request
-		// without it, is an omitted model.
-		modelStr = ""
-	}
 	if modelStr == modelAuto {
 		// model: auto, as the agent's --model auto: the best llm.models
 		// entry, else the best installed model, else the default resolution.
@@ -138,6 +133,21 @@ func (e *Executor) chosenModel(
 	return modelStr, nil
 }
 
+// checkPromptValue fails a chat whose prompt is an expression with no value,
+// when the chat has nothing else to answer (files, messages, a last scenario
+// message from the user). The caller can correct such a request.
+func checkPromptValue(cfg *domain.ChatConfig, prompt string) error {
+	if strings.TrimSpace(prompt) != "" || !executor.ContainsExpressionSyntax(cfg.Prompt) ||
+		len(cfg.Files) > 0 || cfg.Messages != "" {
+		return nil
+	}
+	if n := len(cfg.Scenario); n > 0 && cfg.Scenario[n-1].Role == roleUser {
+		return nil
+	}
+	return domain.NewAppError(domain.ErrCodeValidation, fmt.Sprintf(
+		"the prompt is empty: %s has no value for this request", strings.TrimSpace(cfg.Prompt)))
+}
+
 func (e *Executor) resolveModelForExecution(
 	evaluator *expression.Evaluator,
 	ctx *executor.ExecutionContext,
@@ -153,6 +163,9 @@ func (e *Executor) resolveModelForExecution(
 		promptStr, err = e.evaluateText(evaluator, ctx, resolvedConfig, resolvedConfig.Prompt)
 		if err != nil {
 			return "", "", nil, fmt.Errorf("failed to evaluate prompt: %w", err)
+		}
+		if err = checkPromptValue(resolvedConfig, promptStr); err != nil {
+			return "", "", nil, err
 		}
 	}
 

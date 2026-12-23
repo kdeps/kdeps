@@ -6,7 +6,7 @@ chat:
     name: llama3.2:1b
   context:
     scenario:
-      - role: assistant
+      - role: system
         prompt: |
           You are Kodi, a helpful AI assistant.
           Keep your answers concise and friendly.

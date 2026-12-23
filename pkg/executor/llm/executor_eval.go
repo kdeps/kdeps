@@ -44,6 +44,10 @@ func (e *Executor) evaluateStringOrLiteral(
 	if err != nil {
 		return "", err
 	}
+	if result == nil {
+		// A missing value is no text, not the text "<nil>".
+		return "", nil
+	}
 	return fmt.Sprintf("%v", result), nil
 }
 
