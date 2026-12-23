@@ -118,7 +118,7 @@ component:
 
 </div>
 
-**Interpolate request data:**
+**Pass request data** in `env:`. Do not put `{{ }}` in the command: a caller can send text that runs as code.
 
 <div v-pre>
 
@@ -128,7 +128,9 @@ actionId: lookup
 component:
   name: exec
   with:
-    command: "curl -s https://api.example.com/users/{{ get('user_id') }}"
+    env:
+      USER_ID: "{{ get('user_id') }}"
+    command: curl -s "https://api.example.com/users/$USER_ID"
     timeout: 30s
 ```
 

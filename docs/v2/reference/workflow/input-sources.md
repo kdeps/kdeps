@@ -396,7 +396,9 @@ deploy:
     listen:
       - listener: telegram_updates     # or slack_events, discord_gateway
         key: "{{.event.message.chat.id}}"   # one chat in order, other chats in parallel
+```
 
+```yaml
 # resources/reply.yaml
 actionId: reply
 component:

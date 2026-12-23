@@ -429,8 +429,7 @@ metadata:
 		{
 			name: "InvalidResourceStructure",
 			content: `actionId: invalid-resource
-unknownType:
-  invalidField: value
+chat: not a mapping
 `,
 			expectError: true,
 		},

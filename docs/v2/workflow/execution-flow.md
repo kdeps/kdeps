@@ -1,6 +1,6 @@
 # Execution flow
 
-kdeps orders the resources by `requires:` and runs them one after another. Each resource reads the outputs of the resources before it.
+kdeps orders the resources by `requires:` and runs each one after the resources it requires. Resources that do not depend on each other can run at the same time. Each resource reads the outputs of the resources before it.
 
 ```text
 request -> resource A -> resource B (requires: A) -> target resource -> result

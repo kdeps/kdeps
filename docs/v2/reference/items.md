@@ -39,7 +39,7 @@ actionId: enrichProducts
 flow:
   requires: [fetchProducts]
   items:
-    - "get('fetchProducts')"
+    - "{{ get('fetchProducts') }}"   # a list: one run for each entry
 
 component:
   name: http_request

@@ -13,7 +13,9 @@ http_connections:
     auth:
       type: bearer
       token: "${GITHUB_TOKEN}"
+```
 
+```yaml
 # resources/fetch-data.yaml
 actionId: fetchData
 component:

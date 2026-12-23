@@ -69,14 +69,14 @@ func TestSchemaValidator_ErrorSuggestions(t *testing.T) {
 			expectedSuggestion: "Example:",
 		},
 		{
-			name: "type error - apiResponse.success as string should suggest boolean",
+			name: "type error - apiResponse.success as number should suggest boolean",
 			data: map[string]interface{}{
 				"apiVersion": "kdeps.io/v1",
 				"kind":       "Resource",
 				"actionId":   "test",
 				"name":       "Test",
 				"apiResponse": map[string]interface{}{
-					"success":  "true",
+					"success":  5,
 					"response": map[string]interface{}{},
 				},
 			},

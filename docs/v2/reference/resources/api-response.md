@@ -170,7 +170,7 @@ flow:
 apiResponse:
   success: true
   response:
-    answer: get('llmResource')
+    answer: get('llmResource').message.content
   # model and backend added automatically
 ```
 
@@ -252,11 +252,7 @@ flow:
 apiResponse:
   success: true
   response:
-    answer: get('llmResource').answer
-    model: llama3.2:1b
-    usage:
-      prompt_tokens: get('llmResource').prompt_tokens
-      completion_tokens: get('llmResource').completion_tokens
+    answer: get('llmResource').message.content
   headers:
     Content-Type: application/json
 ```

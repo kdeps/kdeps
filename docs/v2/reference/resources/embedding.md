@@ -119,11 +119,11 @@ component:
   with:
     url: "{{ get('url') }}"
 
+---
 # Step 2: Index it
 actionId: storeDoc
 flow:
   requires: [fetch]
-  requires: [findDocs]
 component:
   name: embedding
   with:
@@ -132,8 +132,11 @@ component:
     collection: knowledge
     dbPath: /data/store.db
 
+---
 # Step 3: Search on user query
 actionId: findDocs
+flow:
+  requires: [storeDoc]
 component:
   name: embedding
   with:
@@ -143,8 +146,11 @@ component:
     dbPath: /data/store.db
     limit: 5
 
+---
 # Step 4: Answer with context
 actionId: answer
+flow:
+  requires: [findDocs]
 chat:
   model:
     name: llama3.2:1b

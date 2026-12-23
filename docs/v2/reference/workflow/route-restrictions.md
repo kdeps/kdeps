@@ -43,6 +43,7 @@ validations:
 component:
   name: sql
   with:
+    connectionName: main
     queries:
       - query: "INSERT INTO items (name) VALUES (?)"
         params: ["{{ get('name') }}"]
@@ -55,6 +56,7 @@ validations:
 component:
   name: sql
   with:
+    connectionName: main
     queries:
       - query: "SELECT * FROM items WHERE id = ?"
         params: ["{{ get('id') }}"]
@@ -67,6 +69,7 @@ validations:
 component:
   name: sql
   with:
+    connectionName: main
     queries:
       - query: "UPDATE items SET name = ? WHERE id = ?"
         params:
@@ -81,6 +84,7 @@ validations:
 component:
   name: sql
   with:
+    connectionName: main
     queries:
       - query: "DELETE FROM items WHERE id = ?"
         params: ["{{ get('id') }}"]
@@ -101,6 +105,7 @@ validations:
 component:
   name: sql
   with:
+    connectionName: main
     queries:
       - query: "SELECT * FROM admin_stats"
 ```
@@ -153,6 +158,7 @@ validations:
 component:
   name: sql
   with:
+    connectionName: main
     queries:
       - query: "SELECT * FROM content WHERE is_public = true"
 
@@ -169,6 +175,7 @@ validations:
 component:
   name: sql
   with:
+    connectionName: main
     queries:
       - query: "SELECT * FROM content"
 ```
@@ -187,6 +194,7 @@ validations:
 component:
   name: sql
   with:
+    connectionName: main
     queries:
       - query: "INSERT INTO users (name, email) VALUES (?, ?)"
         params:
@@ -202,6 +210,7 @@ validations:
 component:
   name: sql
   with:
+    connectionName: main
     queries:
       - query: "SELECT * FROM users WHERE id = ?"
         params: ["{{ get('id') }}"]

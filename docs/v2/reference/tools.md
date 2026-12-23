@@ -291,12 +291,15 @@ actionId: debugTool
 component:
   name: python
   with:
+    env:
+      PARAMS: "{{ json(get('params')) }}"
     script: |
       import json
+      import os
       import sys
 
       # Log to stderr (not captured as output)
-      print(f"Tool called with: {{ get('params') }}", file=sys.stderr)
+      print("Tool called with:", os.environ["PARAMS"], file=sys.stderr)
 
       # Process and return result
       result = {"status": "success"}

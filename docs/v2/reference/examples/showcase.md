@@ -167,11 +167,12 @@ before:
   - component:
       name: embedding
       with:
+        operation: search
         text: "{{ get('q') }}"
 chat:
   context:
     prompt: |
-      Context: {{ get('embedding').embedding }}
+      Context: {{ get('_output').results }}
       Question: {{ get('q') }}
       Answer using only the context above.
 apiResponse:

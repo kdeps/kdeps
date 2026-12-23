@@ -89,9 +89,14 @@ validations:
 component:
   name: python
   with:
+    env:
+      DATA: "{{ json(get('data')) }}"
     script: |
-      data = get('data')
-      return process(data)
+      import json
+      import os
+
+      data = json.loads(os.environ["DATA"])
+      print(json.dumps({"count": len(data)}))
 ```
 
 ### Secure endpoint

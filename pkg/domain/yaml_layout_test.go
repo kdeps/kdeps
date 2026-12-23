@@ -275,3 +275,11 @@ func TestChatLoopToolsNone(t *testing.T) {
 	require.ErrorContains(t, err, `chat loop.tools: want a list of tool names or none, got "read_file"`)
 	assert.False(t, (*domain.ChatLoopConfig)(nil).NoTools())
 }
+
+func TestYAMLLayout_NameDefaultsToActionID(t *testing.T) {
+	var r domain.Resource
+	require.NoError(t, yaml.Unmarshal([]byte("actionId: fetch\nexec: {command: date}\n"), &r))
+	assert.Equal(t, "fetch", r.Name)
+	require.NoError(t, yaml.Unmarshal([]byte("actionId: fetch\nname: Fetch it\n"), &r))
+	assert.Equal(t, "Fetch it", r.Name)
+}
