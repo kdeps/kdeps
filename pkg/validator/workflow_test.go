@@ -566,7 +566,7 @@ func TestWorkflowValidator_ValidateChatJudges(t *testing.T) {
 		err := v.ValidateChatConfig(chat(j))
 		require.Error(t, err, name)
 		assert.Contains(t, err.Error(), name)
-		assert.Contains(t, err.Error(), "chat.judges[0]")
+		assert.Contains(t, err.Error(), "chat.guardrails.judges[0]")
 	}
 
 	preset := chat()

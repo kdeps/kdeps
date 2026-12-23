@@ -52,5 +52,14 @@ func (v *WorkflowValidator) validateResourceExecutionTypes(
 			return err
 		}
 	}
+	// The chats of before: and after: have judges too.
+	for _, chat := range resource.Chats() {
+		if chat == resource.Chat {
+			continue
+		}
+		if err := validateJudges(chat); err != nil {
+			return err
+		}
+	}
 	return nil
 }

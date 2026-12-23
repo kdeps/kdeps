@@ -15,7 +15,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its action runs: compact, truncate, block, cap or force an answer", Here: true},
 			{Label: "the agent loop continues"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run", "kdeps new", "kdeps exec", "kdeps install", "kdeps list", "kdeps test"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps new", "kdeps exec", "kdeps install", "kdeps list", "kdeps test"},
 		Code:   []string{"kdeps (agent loop)", "agent.UseProjectAssets", "agent.ActionByName"},
 	},
 	"codegraph": {
@@ -80,8 +80,8 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the model answers"},
 			{Label: "the loop runs tools or replies"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps knowledge build", "kdeps install", "kdeps list", "kdeps uninstall"},
-		Code:   []string{"kdeps (agent loop)", "executor.(*Engine).Execute", "parallel.Run", "agent.(*Loop).startSubagents", "agent.harnessText"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps knowledge build", "kdeps doctor", "kdeps install", "kdeps list"},
+		Code:   []string{"kdeps (agent loop)", "agent.CheckChatSettings", "agent.harnessText"},
 	},
 	"k8s": {
 		Mode: "cli",
@@ -157,8 +157,8 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the preset's judge panel loads", Here: true},
 			{Label: "the judges review the answer"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps install", "kdeps list", "kdeps uninstall", "kdeps update"},
-		Code:   []string{"kdeps (agent loop)", "executor.(*Engine).Execute", "parallel.Run", "executor.(*Engine).runResources", "llm.(*Adapter).Execute", "judge.PresetJudges", "agent.configureJudges", "agent.PresetByName"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps doctor", "kdeps install", "kdeps list", "kdeps uninstall"},
+		Code:   []string{"kdeps (agent loop)", "agent.CheckChatSettings", "agent.PresetByName"},
 	},
 	"providers": {
 		Mode: "both",
@@ -212,6 +212,6 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the result goes back to the model"},
 		},
 		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps add", "kdeps env", "kdeps install", "kdeps list"},
-		Code:   []string{"kdeps (agent loop)", "agent.CheckChatTools", "agent.definedAs"},
+		Code:   []string{"kdeps (agent loop)", "agent.CheckChatSettings", "agent.definedAs"},
 	},
 }

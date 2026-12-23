@@ -130,7 +130,7 @@ chat:
         allowedTools: [write_file]
 YAML
 BAD_OUT=$("$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1)
-if echo "$BAD_OUT" | grep -q 'chat.judges\[0\]: judge "lonely" needs criteria or graders'; then
+if echo "$BAD_OUT" | grep -q 'chat.guardrails.judges\[0\]: judge "lonely" needs criteria or graders'; then
     test_passed "Workflow judges - a judge without criteria or graders is rejected"
 else
     test_failed "Workflow judges - a judge without criteria or graders is rejected" "$(echo "$BAD_OUT" | tail -5)"
@@ -156,6 +156,14 @@ if echo "$BOTH_OUT" | grep -q 'set judges or judgePreset, not both'; then
     test_passed "Workflow judges - judges and judgePreset together are rejected"
 else
     test_failed "Workflow judges - judges and judgePreset together are rejected" "$(echo "$BOTH_OUT" | tail -5)"
+fi
+sed -i.bak -e '/^    judges:/,$d' -e 's/judgePreset: .*/judgePreset: design-revew/' "$TEST_DIR/resources/both.yaml"
+rm -f "$TEST_DIR/resources/both.yaml.bak"
+TYPO_OUT=$("$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1)
+if output_grep_fixed 'did you mean "design-review"?' "$TYPO_OUT"; then
+    test_passed "Workflow judges - validate finds a wrong judgePreset name"
+else
+    test_failed "Workflow judges - validate finds a wrong judgePreset name" "$(echo "$TYPO_OUT" | tail -5)"
 fi
 rm -f "$TEST_DIR/resources/both.yaml"
 

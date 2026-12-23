@@ -153,3 +153,28 @@ func TestRunGraderEdgeCases(t *testing.T) {
 		assert.Contains(t, line, c.line, c.g.Pattern)
 	}
 }
+
+// A pattern that a grader cannot read would reject every answer.
+func TestValidate_Patterns(t *testing.T) {
+	for _, tc := range []struct{ kind, pattern, want string }{
+		{"regex", "(", "not a regular expression"},
+		{"json", "{a", "is not JSON"},
+		{"expr", "", "is empty"},
+		{"expr", "len(outpt) < 3", "unknown name outpt"},
+		{"regex", `^\d+$`, ""},
+		{"json", "", ""},
+		{"json", `{"a": 1}`, ""},
+		{"expr", "len(output) < 3", ""},
+		{"contains", "(", ""},
+	} {
+		err := Validate(domain.Judge{
+			Name: "j", Graders: []domain.JudgeGrader{{Kind: tc.kind, Pattern: tc.pattern}},
+		})
+		if tc.want == "" {
+			require.NoError(t, err, tc.kind+tc.pattern)
+			continue
+		}
+		require.Error(t, err, tc.kind+tc.pattern)
+		assert.Contains(t, err.Error(), tc.want)
+	}
+}

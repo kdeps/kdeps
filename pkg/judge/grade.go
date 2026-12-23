@@ -27,6 +27,7 @@ import (
 	"strings"
 
 	"github.com/expr-lang/expr"
+	"github.com/expr-lang/expr/vm"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -54,8 +55,43 @@ func Validate(j domain.Judge) error {
 		if !KnownGraderKind(g.Kind) {
 			return fmt.Errorf("judge %q: unknown grader kind %q (want %s)", j.Name, g.Kind, GraderKinds())
 		}
+		if err := validatePattern(g); err != nil {
+			return fmt.Errorf("judge %q: the pattern of the %s grader %w", j.Name, g.Kind, err)
+		}
 	}
 	return nil
+}
+
+// validatePattern checks that a grader can read its pattern. A pattern that
+// it cannot read rejects every answer.
+func validatePattern(g domain.JudgeGrader) error {
+	switch g.Kind {
+	case "regex":
+		if _, err := regexp.Compile(g.Pattern); err != nil {
+			return fmt.Errorf("is not a regular expression: %w", err)
+		}
+	case "json":
+		if p := strings.TrimSpace(g.Pattern); p != "" && !json.Valid([]byte(p)) {
+			return errors.New("is not JSON: write the expected JSON, or leave the pattern out to accept any JSON")
+		}
+	case "expr":
+		if strings.TrimSpace(g.Pattern) == "" {
+			return errors.New("is empty: write an expression, such as len(output) < 500")
+		}
+		if _, err := compileExpr(g.Pattern); err != nil {
+			return fmt.Errorf("is not an expression that kdeps can run: %w", err)
+		}
+	}
+	return nil
+}
+
+// exprEnv is what an expr grader can read.
+func exprEnv(output string) map[string]any {
+	return map[string]any{"output": output, "answer": output}
+}
+
+func compileExpr(pattern string) (*vm.Program, error) {
+	return expr.Compile(pattern, expr.Env(exprEnv("")))
 }
 
 // GraderKinds lists the grader kinds for messages.
@@ -140,12 +176,11 @@ func gradeExpr(output, pattern string) (bool, string) {
 	if strings.TrimSpace(pattern) == "" {
 		return false, "expr: empty expression"
 	}
-	env := map[string]any{"output": output, "answer": output}
-	program, err := expr.Compile(pattern, expr.Env(env))
+	program, err := compileExpr(pattern)
 	if err != nil {
 		return false, fmt.Sprintf("expr: %s", err.Error())
 	}
-	got, err := expr.Run(program, env)
+	got, err := expr.Run(program, exprEnv(output))
 	if err != nil {
 		return false, fmt.Sprintf("expr: %s", err.Error())
 	}

@@ -55,33 +55,33 @@ func (v *WorkflowValidator) ValidateChatConfig(config *domain.ChatConfig) error 
 	if config.Prompt == "" {
 		return domain.NewError(domain.ErrCodeInvalidResource, "chat.prompt is required", nil)
 	}
-	if config.JudgePreset != "" && len(config.Judges) > 0 {
-		return domain.NewError(domain.ErrCodeInvalidResource, "chat: set judges or judgePreset, not both", nil)
-	}
 	for i, t := range config.Tools {
 		if err := validateChatTool(i, t); err != nil {
 			return err
 		}
 	}
+	return validateJudges(config)
+}
+
+// validateJudges checks the judges of a chat.
+func validateJudges(config *domain.ChatConfig) error {
+	if config.JudgePreset != "" && len(config.Judges) > 0 {
+		return domain.NewError(domain.ErrCodeInvalidResource,
+			"chat.guardrails: set judges or judgePreset, not both", nil)
+	}
 	for i, j := range config.Judges {
 		if err := judge.Validate(j); err != nil {
-			return domain.NewError(domain.ErrCodeInvalidResource, fmt.Sprintf("chat.judges[%d]: %v", i, err), nil)
+			return domain.NewError(domain.ErrCodeInvalidResource,
+				fmt.Sprintf("chat.guardrails.judges[%d]: %v", i, err), nil)
 		}
 		for _, name := range j.Tools {
 			if !chatHasTool(config, name) {
-				return domain.NewError(
-					domain.ErrCodeInvalidResource,
-					fmt.Sprintf(
-						"chat.judges[%d]: tool %q is not one of this chat's tools or componentTools",
-						i,
-						name,
-					),
-					nil,
-				)
+				return domain.NewError(domain.ErrCodeInvalidResource, fmt.Sprintf(
+					"chat.guardrails.judges[%d]: allowedTools: %q is not one of this chat's tools "+
+						"(tools.list or tools.components)", i, name), nil)
 			}
 		}
 	}
-
 	return nil
 }
 
@@ -111,7 +111,8 @@ func chatToolError(i int, name, msg string) error {
 	)
 }
 
-// chatHasTool reports whether name is one of the chat's tools or componentTools.
+// chatHasTool reports whether name is one of the chat's tools: tools.list or
+// tools.components.
 func chatHasTool(config *domain.ChatConfig, name string) bool {
 	for _, t := range config.Tools {
 		if t.Name == name {

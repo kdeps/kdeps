@@ -130,7 +130,14 @@ func validateWorkflowAndSecrets(workflow *domain.Workflow, workflowPath string) 
 	if _, err := checkWorkflowSecrets(workflowPath, true); err != nil {
 		return fmt.Errorf("workflow validation failed: %w", err)
 	}
-	if err := validateOtherAgents(workflow); err != nil {
+	warnings, err := agent.CheckChatSettings(workflow)
+	if err != nil {
+		return fmt.Errorf("workflow validation failed: %w", err)
+	}
+	for _, w := range append(agent.ProjectAssetWarnings(filepath.Dir(workflowPath)), warnings...) {
+		fmt.Fprintf(progressOut(), "  Warning: %s\n", w)
+	}
+	if err = validateOtherAgents(workflow); err != nil {
 		return err
 	}
 	printApprovalEmail(progressOut(), workflow)
@@ -149,6 +156,9 @@ func validateOtherAgents(workflow *domain.Workflow) error {
 		err := ValidateWorkflow(m.workflow)
 		if err == nil {
 			_, err = checkWorkflowSecrets(m.path, true)
+		}
+		if err == nil {
+			_, err = agent.CheckChatSettings(m.workflow)
 		}
 		if err != nil {
 			return fmt.Errorf("agent %s: workflow validation failed: %w", name, err)

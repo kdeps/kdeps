@@ -41,7 +41,7 @@ func skillPaths(ctx *executor.ExecutionContext, list []string) ([]string, error)
 		if !filepath.IsAbs(p) && ctx != nil && ctx.FSRoot != "" {
 			p = ctx.Workflow.FindFile(filepath.Join(ctx.FSRoot, p))
 		}
-		if _, statErr := os.Stat(p); statErr != nil && isGitHubRef(entry) {
+		if _, statErr := os.Stat(p); statErr != nil && IsGitHubRef(entry) {
 			fetched, err := githubref.Path(ctx.Ctx, entry)
 			if err != nil {
 				return nil, fmt.Errorf("chat.tools.skills: %s is no local path: %w", entry, err)
@@ -53,8 +53,8 @@ func skillPaths(ctx *executor.ExecutionContext, list []string) ([]string, error)
 	return paths, nil
 }
 
-// isGitHubRef reports whether a skills: entry can name a GitHub repository.
-func isGitHubRef(entry string) bool {
+// IsGitHubRef reports whether a skills: entry can name a GitHub repository.
+func IsGitHubRef(entry string) bool {
 	if filepath.IsAbs(entry) || strings.HasPrefix(entry, ".") {
 		return false
 	}

@@ -34,6 +34,9 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/skills"
 )
 
+// skillFileStem is the name of a skill file without .md.
+const skillFileStem = "SKILL"
+
 // Skill represents a loaded skill from a SKILL.md file.
 type Skill struct {
 	Name        string
@@ -201,6 +204,11 @@ func loadSkillFromFile(path string) *Skill {
 
 	if name == "" {
 		name = strings.TrimSuffix(filepath.Base(path), ".md")
+		if strings.EqualFold(name, skillFileStem) { // the folder names the skill
+			if abs, absErr := filepath.Abs(path); absErr == nil {
+				name = filepath.Base(filepath.Dir(abs))
+			}
+		}
 	}
 
 	return &Skill{

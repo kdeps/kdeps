@@ -438,7 +438,7 @@ chat:
     judgePreset: design-review   # assets/presets/design-review.yaml: scope, clarity, failure-modes, readiness
 ```
 
-An unknown preset, or one with no judges, fails the resource.
+An unknown preset, a preset with no judges, or a grader with a pattern that it cannot read is an error of `kdeps validate` and `kdeps run`. A preset in the `presets/` folder of the workflow also works.
 
 ## Harness sections
 
@@ -452,7 +452,7 @@ chat:
     sections: [accuracy, honesty, output]   # assets/harness/<name>.yaml, kind: preamble-section
 ```
 
-Any `preamble-section` entry works (`accuracy`, `honesty`, `output`, `scope`, `safety`, ...), including your overrides in `~/.kdeps/harness/`. A section you disabled adds nothing. An unknown name fails the resource.
+Any `preamble-section` entry works (`accuracy`, `honesty`, `output`, `scope`, `safety`, ...), including your overrides in `~/.kdeps/harness/` and in the `harness/` folder of the workflow. Your own file needs `kind: preamble-section`. A section you disabled adds nothing. An unknown name is an error of `kdeps validate` and `kdeps run`.
 
 ## Prompt mode
 
@@ -479,7 +479,18 @@ chat:
     skills: [skills]   # skills/deploy/SKILL.md -> skill "deploy"; relative to the run's working folder
 ```
 
-A path with no skills fails the resource. A skill marked `hidden: true` is not offered.
+Start each `SKILL.md` with its name and description. The model reads the description to decide when to use the skill:
+
+```markdown
+---
+name: deploy
+description: How to deploy a release. Use it when the user asks for a deploy.
+---
+
+1. Run the tests ...
+```
+
+Without `name:`, the folder names the skill. Without `description:`, `kdeps validate` shows a warning. A path with no skills is an error. A skill marked `hidden: true` is not offered.
 
 An entry can also be a [GitHub ref](/reference/workflow/input-sources#skill-and-github-sources), such as `acme/skills/deploy@v1.2.0`. A local path with the same name wins.
 
