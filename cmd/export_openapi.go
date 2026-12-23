@@ -84,7 +84,7 @@ func exportOpenAPI(cmd *cobra.Command, path, server, output string) error {
 		_, err = cmd.OutOrStdout().Write(data)
 		return err
 	}
-	if err = os.WriteFile(output, data, 0o644); err != nil { //nolint:gosec // an API description to share
+	if err = os.WriteFile(output, data, 0o600); err != nil {
 		return fmt.Errorf("export openapi: %w", err)
 	}
 	fmt.Fprintf(cmd.OutOrStdout(), "OpenAPI file written to %s\n", output)
