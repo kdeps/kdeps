@@ -114,7 +114,7 @@ deploy:
     hostIp: "127.0.0.1"
     portNum: $WA_PORT
     routes:
-      - {path: /app, serverType: app, publicPath: ./site, appPort: $WA_APP_PORT, command: "python3 app.py; echo ended"}
+      - {path: /app, serverType: app, publicPath: ./site, appPort: $WA_APP_PORT, command: "python3 app.py && echo ended"}
 EOF
 if wa_start "$WA_DIR/app" "$WA_PORT"; then
     wa_check "the first request waits for the app and gets the slash" "app saw / under /app" \
