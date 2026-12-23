@@ -16,8 +16,6 @@ To use Ollama in Docker builds, set `installOllama: true` in your workflow:
 deploy:
   runtime:
     installOllama: true  # Install Ollama for local LLM support
-    models:
-      - llama3.2:1b      # Pre-download models
 ```
 
 For cloud-only workflows:

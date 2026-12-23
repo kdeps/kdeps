@@ -303,6 +303,14 @@ var (
 		}
 		return l
 	}()
+	// settingsKeys are the known keys of the settings blocks that the workflow
+	// schema leaves open, by their key in WorkflowSettings.
+	settingsKeys = map[string]*keyTree{
+		"apiServer":     newKeyTree("deploy.apiServer", reflect.TypeFor[APIServerConfig]()),
+		"webServer":     newKeyTree("deploy.webServer", reflect.TypeFor[WebServerConfig]()),
+		"agentSettings": newKeyTree("deploy.runtime", reflect.TypeFor[AgentSettings]()),
+		"session":       newKeyTree("session", reflect.TypeFor[SessionConfig]()),
+	}
 )
 
 type chatConfigPlain ChatConfig
@@ -473,8 +481,10 @@ type workflowPlain Workflow
 const settingsKey = "settings"
 
 // UnmarshalYAML reads the workflow layout: deploy, session and repl hold
-// what Settings carries.
+// what Settings carries. An unknown key in them is ignored and kept in
+// KeyWarnings, as for a Resource.
 func (w *Workflow) UnmarshalYAML(node *yaml.Node) error {
+	var warnings []string
 	flat, err := workflowLayout.ungroup(node, "workflow")
 	if err != nil {
 		return err
@@ -484,6 +494,9 @@ func (w *Workflow) UnmarshalYAML(node *yaml.Node) error {
 		var rest []*yaml.Node
 		for i := 0; i+1 < len(flat.Content); i += 2 {
 			if _, ok := workflowLayout.paths[flat.Content[i].Value]; ok {
+				if known := settingsKeys[flat.Content[i].Value]; known != nil {
+					warnings = known.check(flat.Content[i+1], warnings)
+				}
 				settings.Content = append(settings.Content, flat.Content[i], flat.Content[i+1])
 				continue
 			}
@@ -492,7 +505,66 @@ func (w *Workflow) UnmarshalYAML(node *yaml.Node) error {
 		rest = append(rest, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: settingsKey}, settings)
 		flat.Content = rest
 	}
-	return flat.Decode((*workflowPlain)(w))
+	if err = flat.Decode((*workflowPlain)(w)); err != nil {
+		return err
+	}
+	w.KeyWarnings = warnings
+	return nil
+}
+
+// keyTree is the YAML keys a settings block may hold. A key with a nil tree
+// has a value that is not checked: a scalar, a free map, or a type with its
+// own UnmarshalYAML.
+type keyTree struct {
+	path string
+	keys map[string]*keyTree
+}
+
+// newKeyTree reads the keys of struct type t, through pointers and lists, or
+// returns nil when t has no fixed keys.
+func newKeyTree(path string, t reflect.Type) *keyTree {
+	for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice {
+		t = t.Elem()
+	}
+	if t.Kind() != reflect.Struct || reflect.PointerTo(t).Implements(reflect.TypeFor[yaml.Unmarshaler]()) {
+		return nil
+	}
+	tree := &keyTree{path: path, keys: map[string]*keyTree{}}
+	for i := range t.NumField() {
+		f := t.Field(i)
+		if name := yamlKey(f); name != "" {
+			tree.keys[name] = newKeyTree(path+"."+name, f.Type)
+		}
+	}
+	return tree
+}
+
+// check adds a warning for each key in node, or in a mapping of its list,
+// that the tree does not have.
+func (k *keyTree) check(node *yaml.Node, warnings []string) []string {
+	switch node.Kind {
+	case yaml.AliasNode:
+		return k.check(node.Alias, warnings)
+	case yaml.SequenceNode:
+		for _, item := range node.Content {
+			warnings = k.check(item, warnings)
+		}
+	case yaml.MappingNode:
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			key := node.Content[i]
+			sub, ok := k.keys[key.Value]
+			switch {
+			case key.Tag == "!!merge":
+				warnings = k.check(node.Content[i+1], warnings)
+			case !ok:
+				warnings = append(warnings, unknownKeyWarning(key, k.path, sortedKeys(k.keys))+keyIgnoredNote)
+			case sub != nil:
+				warnings = sub.check(node.Content[i+1], warnings)
+			}
+		}
+	case yaml.DocumentNode, yaml.ScalarNode:
+	}
+	return warnings
 }
 
 // MarshalYAML writes the workflow layout.
@@ -549,36 +621,46 @@ func resourceKeyWarning(k *yaml.Node) string {
 		return fmt.Sprintf("line %d: resource.%s moved to resource.component: {name: %s, with: ...}",
 			k.Line, k.Value, comp)
 	}
-	known := sortedKeys(resourceKnownKeys)
+	return unknownKeyWarning(k, "resource", sortedKeys(resourceKnownKeys))
+}
+
+// unknownKeyWarning names a key k that the mapping at path does not have.
+func unknownKeyWarning(k *yaml.Node, path string, known []string) string {
 	hint := ""
 	if c := suggest.Closest(k.Value, known); c != "" {
-		hint = " (did you mean resource." + c + "?)"
+		hint = " (did you mean " + path + "." + c + "?)"
 	}
-	return fmt.Sprintf("line %d: unknown key resource.%s%s (known keys: %s)",
-		k.Line, k.Value, hint, strings.Join(known, ", "))
+	return fmt.Sprintf("line %d: unknown key %s.%s%s (known keys: %s)",
+		k.Line, path, k.Value, hint, strings.Join(known, ", "))
 }
 
 // yamlKeys returns the YAML key of each field of a struct type.
 func yamlKeys(t reflect.Type) map[string]bool {
 	keys := map[string]bool{}
 	for i := range t.NumField() {
-		f := t.Field(i)
-		if !f.IsExported() {
-			continue
+		if name := yamlKey(t.Field(i)); name != "" {
+			keys[name] = true
 		}
-		name, _, _ := strings.Cut(f.Tag.Get("yaml"), ",")
-		switch name {
-		case "-":
-			continue
-		case "":
-			name = strings.ToLower(f.Name)
-		}
-		keys[name] = true
 	}
 	return keys
 }
 
-func sortedKeys(m map[string]bool) []string {
+// yamlKey returns the YAML key of a struct field, or "" when it has none.
+func yamlKey(f reflect.StructField) string {
+	if !f.IsExported() {
+		return ""
+	}
+	name, _, _ := strings.Cut(f.Tag.Get("yaml"), ",")
+	switch name {
+	case "-":
+		return ""
+	case "":
+		return strings.ToLower(f.Name)
+	}
+	return name
+}
+
+func sortedKeys[V any](m map[string]V) []string {
 	out := make([]string, 0, len(m))
 	for k := range m {
 		out = append(out, k)

@@ -123,7 +123,7 @@ docker info
 1. Use `alpine` base OS
 2. Remove unnecessary packages
 3. Use optimized templates (automatic)
-4. Avoid `offlineMode` unless needed
+4. Use a smaller model: the llamafiles that your chat steps name are in the image
 
 ### Model download slow
 
@@ -131,9 +131,6 @@ docker info
 # Llamafiles are cached in ~/.kdeps/models/ and baked into the image at build
 # time automatically. For the ollama backend, pre-pull models before build:
 ollama pull llama3.2:1b
-
-# Or use offline mode
-offlineMode: true
 ```
 
 ### Check workflow status

@@ -57,6 +57,12 @@ Fix: make sure that the actionId in [`targetActionId`](/reference/glossary#targe
 
 A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning: `Error: ... line 5: resource.requires moved to resource.flow.requires`. Write it under `flow:`.
 
+The keys of `deploy.apiServer`, `deploy.webServer`, `deploy.runtime` and `session` in `workflow.yaml` get the same warning. For example, a rate limit holds for the whole server, so a `rateLimit:` on one route does nothing:
+
+```
+  warning: line 9: unknown key deploy.apiServer.routes.rateLimit (known keys: description, methods, path, public); kdeps ignores it, ...
+```
+
 Fix: move the setting to the key the message names. For an unknown key, check the spelling against the known keys the message lists.
 
 ### Input validation failed

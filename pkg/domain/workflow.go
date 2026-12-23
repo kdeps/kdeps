@@ -54,6 +54,10 @@ type Workflow struct {
 	// Populated by the parser when loading components alongside the workflow.
 	// Engine uses this map to execute run.component: calls.
 	Components map[string]*Component `yaml:"-"`
+
+	// KeyWarnings are the unknown keys of deploy.apiServer, deploy.webServer,
+	// deploy.runtime and session, found when the workflow was read.
+	KeyWarnings []string `yaml:"-" json:"-"`
 }
 
 // TestCase defines one eval case run by kdeps test against the workflow router.

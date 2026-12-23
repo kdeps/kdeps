@@ -182,25 +182,13 @@ When the base image already includes Ollama, kdeps does not `COPY --from` a seco
 
 ## Offline mode
 
-Bake models into the image for air-gapped deployments:
-
-```yaml
-# workflow.yaml
-deploy:
-  runtime:
-    offlineMode: true
-    models:
-      - llama3.2:1b
-      - llama3.2-vision
-```
-
-Build with models included:
+The build puts the llamafiles that your chat steps name into the image, so an air-gapped machine can run it. There is nothing to set:
 
 ```bash
 kdeps bundle build myagent-1.0.0.kdeps
 ```
 
-The resulting image contains all models and does not require internet access.
+The container then downloads no model when it starts.
 
 ## Python dependencies
 
