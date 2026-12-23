@@ -38,6 +38,9 @@ func (e *Engine) handleOnErrorAction(
 	case "continue":
 		return e.handleOnErrorContinue(resource, onError, ctx, lastErr)
 	case onErrorActionRetry:
+		if onError.Fallback != nil {
+			return e.handleOnErrorContinue(resource, onError, ctx, lastErr)
+		}
 		return nil, fmt.Errorf("all %d retry attempts failed: %w", maxRetries, lastErr)
 	case "fail":
 		return nil, lastErr
@@ -54,7 +57,9 @@ func (e *Engine) handleOnErrorContinue(
 	lastErr error,
 ) (interface{}, error) {
 	if onError.Fallback != nil {
-		fallbackOutput, err := e.evaluateFallback(onError.Fallback, ctx)
+		env := e.buildEvaluationEnvironment(ctx)
+		env["error"] = buildErrorObject(lastErr)
+		fallbackOutput, err := e.evaluateValue(onError.Fallback, env)
 		if err != nil {
 			e.logger.Warn("Failed to evaluate fallback, using raw value",
 				"actionID", resource.ActionID,

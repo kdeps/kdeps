@@ -26,6 +26,41 @@ source "$SCRIPT_DIR/common.sh"
 
 echo "Testing Error Handling Feature..."
 
+# A step that times out: error.type is TIMEOUT, and a retry that never works
+# returns its fallback. get('_output') is the result of the action before.
+LOGIC_DIR=$(mktemp -d)
+cat > "$LOGIC_DIR/workflow.yaml" <<'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: step-logic, version: "1.0.0", targetActionId: respond}
+resources:
+  - actionId: slow
+    name: Slow
+    component: {name: exec, with: {command: "sleep 5", timeout: 1s}}
+    flow:
+      onError:
+        action: retry
+        maxRetries: 2
+        when: ["error.type == 'TIMEOUT'"]
+        fallback: "plan B for {{ error.type }}"
+  - actionId: respond
+    name: Respond
+    flow: {requires: [slow]}
+    before:
+      - component: {name: exec, with: {command: "echo from-before"}}
+    apiResponse:
+      response:
+        slow: get('slow')
+        before: "{{ trim(get('_output').stdout) }}"
+EOF
+LOGIC_OUT=$(timeout 60 "$KDEPS_BIN" run "$LOGIC_DIR/workflow.yaml" 2>"$LOGIC_DIR/err" </dev/null)
+if grep -q "plan B for TIMEOUT" <<<"$LOGIC_OUT" && grep -q '"before": "from-before"' <<<"$LOGIC_OUT"; then
+    test_passed "Error Handling - fallback after a timeout, and _output"
+else
+    test_failed "Error Handling - fallback after a timeout, and _output" "$LOGIC_OUT $(tail -3 "$LOGIC_DIR/err")"
+fi
+rm -rf "$LOGIC_DIR"
+
 # Create a temporary workflow for testing error scenarios
 TEST_DIR=$(mktemp -d)
 mkdir -p "$TEST_DIR/resources"

@@ -21,7 +21,7 @@ flow:
     maxDelay: "30s"     # cap for the wait that backoff grows
     jitter: true        # wait a random time between half the wait and the wait
 
-    fallback:           # for action: continue -- what get('resourceId') returns on failure
+    fallback:           # what get('resourceId') returns on failure; with action: retry, after the last attempt
       status: "error"
       message: "Service unavailable"
 
@@ -38,7 +38,7 @@ flow:
 |--------|----------|
 | `continue` | downstream resources run; `get('resourceId')` returns the fallback |
 | `fail` | workflow stops and returns the error (default when no onError block) |
-| `retry` | resource is retried up to `maxRetries` times; fails after that |
+| `retry` | resource is retried up to `maxRetries` times; then it returns the `fallback`, or fails when there is none |
 
 ## Basic usage
 
@@ -115,7 +115,26 @@ Steps:
 1. Execute the resource
 2. On failure, wait 1 second
 3. Retry up to 3 times total
-4. If all retries fail, return an error
+4. If all retries fail, return the `fallback`, or an error when there is none
+
+To retry only when it can help, add `when:`. This one retries a busy server and a timeout, and fails at once on a 404:
+
+```yaml
+# resources/unreliable-api.yaml
+component:
+  name: http_request
+  with:
+    url: "https://flaky-api.example.com/data"
+    failOnError: true
+flow:
+  onError:
+    action: retry
+    maxRetries: 3
+    retryDelay: "1s"
+    when:
+      - error.type == 'TIMEOUT'
+      - error.statusCode in [429, 502, 503]
+```
 
 ### Explicit fail
 
@@ -172,12 +191,12 @@ The expressions have access to the `error` object:
 - `error.message` - The error message string
 - `error.type` - Error type/code (e.g., "TIMEOUT", "VALIDATION_ERROR")
 - `error.code` - Error code (same as type)
-- `error.statusCode` - HTTP status code (if applicable)
+- `error.statusCode` - HTTP status code of the answer, for an `http_request` with `failOnError: true`
 - `error.details` - More error details (if available)
 
 ### Dynamic fallback values
 
-Fallback values can include expressions:
+Fallback values can include expressions, and can read the `error` object:
 
 <div v-pre>
 
@@ -189,7 +208,7 @@ flow:
     fallback:
       data: "{{ get('cachedData', 'session') }}"
       timestamp: "{{ info('timestamp') }}"
-      error: true
+      reason: "{{ error.message }}"
 ```
 
 </div>
@@ -287,8 +306,7 @@ component:
 
 flow:
   onError:
-    action: continue
-    fallback: null
+    action: continue      # no fallback: a failure returns {"_error": {...}}
 
 ---
 actionId: queryReplica
@@ -298,7 +316,6 @@ flow:
 # Only query replica if primary failed
 validations:
   skip:
-  - get('queryPrimary') != null
   - safe(get('queryPrimary'), '_error') == nil
 
 component:
@@ -325,8 +342,7 @@ chat:
 
 flow:
   onError:
-    action: continue
-    fallback: null
+    action: continue      # no fallback: a failure returns {"_error": {...}}
 
 ---
 actionId: fallbackLLM
@@ -335,7 +351,6 @@ flow:
     - primaryLLM
 validations:
   skip:
-  - get('primaryLLM') != null
   - safe(get('primaryLLM'), '_error') == nil
 
 chat:
@@ -351,7 +366,7 @@ flow:
 apiResponse:
   success: true
   response:
-    answer: "{{ default(get('primaryLLM'), get('fallbackLLM')) }}"
+    answer: "{{ (get('fallbackLLM') ?? get('primaryLLM')).message.content }}"
 ```
 
 </div>
@@ -365,7 +380,7 @@ In `onError.expr` and `onError.when` expressions, the `error` object is availabl
 | `error.message` | string | Human-readable error message |
 | `error.type` | string | Error type code |
 | `error.code` | string | Same as type |
-| `error.statusCode` | number | HTTP status code (if applicable) |
+| `error.statusCode` | number | HTTP status code of the answer (`http_request` with `failOnError: true`) |
 | `error.details` | object | Additional error context |
 
 ### Common error types
@@ -373,7 +388,8 @@ In `onError.expr` and `onError.when` expressions, the `error` object is availabl
 | Type | Description |
 |------|-------------|
 | `execution_error` | General execution failure |
-| `TIMEOUT` | Request timed out |
+| `TIMEOUT` | A request, a command or a script did not finish in time |
+| `MODEL_UNREACHABLE`, `MODEL_TIMEOUT`, `MODEL_RATE_LIMITED`, ... | A model call failed; the same codes as in the API error |
 | `VALIDATION_ERROR` | Input validation failed |
 | `NOT_FOUND` | Resource not found |
 | `UNAUTHORIZED` | Authentication required |

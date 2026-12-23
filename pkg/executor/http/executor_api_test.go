@@ -109,8 +109,8 @@ func TestInProcessFailure_OtherHost(t *testing.T) {
 	req, err := http.NewRequest(http.MethodGet, "http://example.com/", nil)
 	require.NoError(t, err)
 	resp := &http.Response{Request: req}
-	require.Empty(t, inProcessFailure(resp, []byte(`{"kind":"Status","message":"x"}`)))
+	require.NoError(t, inProcessFailure(resp, []byte(`{"kind":"Status","message":"x"}`)))
 	req.URL.Host = api.InProcessHost
-	require.Empty(t, inProcessFailure(resp, []byte(`not json`)))
-	require.Equal(t, "x", inProcessFailure(resp, []byte(`{"kind":"Status","message":"x"}`)))
+	require.NoError(t, inProcessFailure(resp, []byte(`not json`)))
+	require.EqualError(t, inProcessFailure(resp, []byte(`{"kind":"Status","message":"x"}`)), "x")
 }

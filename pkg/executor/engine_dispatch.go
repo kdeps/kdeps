@@ -45,6 +45,9 @@ func (e *Engine) ExecuteResource(
 		return e.executeStreamingInlineResponse(resource, ctx)
 	}
 
+	if usesLastOutput(resource) {
+		ctx.SetOutput(lastOutputKey, nil) // not the one of an earlier step
+	}
 	if len(resource.Before) > 0 {
 		if err := e.executeInlineResources(resource.Before, ctx); err != nil {
 			return nil, fmt.Errorf("inline before resource failed: %w", err)
@@ -65,6 +68,7 @@ func (e *Engine) ExecuteResource(
 		if primaryResult != nil {
 			// after: reads what this resource returned under its own actionId.
 			ctx.SetOutput(resource.ActionID, primaryResult)
+			ctx.SetOutput(lastOutputKey, primaryResult)
 		}
 		if afterErr := e.executeInlineResources(resource.After, ctx); afterErr != nil {
 			return nil, fmt.Errorf("after resource failed: %w", afterErr)
