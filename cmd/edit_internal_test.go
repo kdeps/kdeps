@@ -21,6 +21,8 @@ package cmd
 import (
 	"bytes"
 	"errors"
+	"io"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -42,7 +44,7 @@ func TestRunEdit_LaunchError(t *testing.T) {
 	configScaffoldFunc = func() error { return nil }
 	configPathFunc = func() (string, error) { return filepath.Join(t.TempDir(), "cfg.yaml"), nil }
 	launchEditorFunc = func(_ string) error { return errors.New("editor failed") }
-	err := editConfig()
+	err := editConfig(io.Discard)
 	require.Error(t, err)
 }
 
@@ -67,7 +69,7 @@ func TestRunEdit_Success(t *testing.T) {
 	configScaffoldFunc = func() error { return nil }
 	configPathFunc = func() (string, error) { return cfg, nil }
 	launchEditorFunc = func(_ string) error { return nil }
-	require.NoError(t, editConfig())
+	require.NoError(t, editConfig(io.Discard))
 }
 
 func TestResolveEditor_EnvVars(t *testing.T) {
@@ -76,6 +78,37 @@ func TestResolveEditor_EnvVars(t *testing.T) {
 	t.Setenv("KDEPS_EDITOR", "")
 	t.Setenv("VISUAL", "vim")
 	assert.Equal(t, "vim", resolveEditor())
+}
+
+func TestEditorCommand(t *testing.T) {
+	assert.Equal(t, []string{"no-such-editor", "--wait"}, editorCommand("no-such-editor --wait"))
+	assert.Equal(t, []string{"/my apps/ed", "-w"}, editorCommand(`"/my apps/ed" -w`))
+	program := filepath.Join(t.TempDir(), "my editor.exe")
+	require.NoError(t, os.WriteFile(program, []byte("#!/bin/sh\n"), 0o700))
+	assert.Equal(t, []string{program}, editorCommand(program))
+}
+
+func TestLaunchEditor_MissingEditorNamesTheFile(t *testing.T) {
+	t.Setenv("KDEPS_EDITOR", "no-such-editor --wait")
+	err := launchEditor("/x/config.yaml")
+	require.ErrorContains(t, err, `cannot start the editor "no-such-editor": set KDEPS_EDITOR`)
+	assert.ErrorContains(t, err, "/x/config.yaml")
+}
+
+func TestEditConfig_ChecksTheFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	t.Setenv("KDEPS_CONFIG_PATH", path)
+	orig := launchEditorFunc
+	t.Cleanup(func() { launchEditorFunc = orig })
+	save := func(text string) {
+		launchEditorFunc = func(p string) error { return os.WriteFile(p, []byte(text), 0o600) }
+	}
+	var out bytes.Buffer
+	save("defaults: {permission_mode: readonly}\n")
+	require.NoError(t, editConfig(&out))
+	assert.Contains(t, out.String(), `Warning: defaults.permission_mode "readonly" is not a valid value`)
+	save("defaults: [\n")
+	require.ErrorContains(t, editConfig(&out), "no setting applies until you correct the file")
 }
 
 func TestPrepareConfigForEdit(t *testing.T) {
@@ -93,7 +126,7 @@ func TestRunEdit_ConfigPathError(t *testing.T) {
 	})
 	configScaffoldFunc = func() error { return nil }
 	configPathFunc = func() (string, error) { return "", errors.New("path fail") }
-	err := editConfig()
+	err := editConfig(io.Discard)
 	require.Error(t, err)
 }
 

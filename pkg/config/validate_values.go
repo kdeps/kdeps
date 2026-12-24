@@ -20,9 +20,10 @@ package config
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
-	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
@@ -59,9 +60,7 @@ func (c *Config) validateValues() []string {
 		}
 	}
 
-	for _, field := range configDurationFields(c) {
-		warnings = append(warnings, validateDuration(field.path, field.value)...)
-	}
+	warnings = append(warnings, c.settingWarnings("")...)
 
 	if c.Knowledge != nil && c.Knowledge.Recall.Hops > 2 {
 		warnings = append(warnings, fmt.Sprintf(
@@ -71,37 +70,6 @@ func (c *Config) validateValues() []string {
 	}
 
 	return warnings
-}
-
-type configDurationField struct {
-	path  string
-	value string
-}
-
-func configDurationFields(c *Config) []configDurationField {
-	rd := c.ResourceDefaults
-	return []configDurationField{
-		{"resource_defaults.chat.timeout", rd.Chat.Timeout},
-		{"resource_defaults.http.timeout", rd.HTTP.Timeout},
-		{"resource_defaults.http.retry_backoff", rd.HTTP.RetryBackoff},
-		{"resource_defaults.http.retry_max_backoff", rd.HTTP.RetryMaxBackoff},
-		{"resource_defaults.python.timeout", rd.Python.Timeout},
-		{"resource_defaults.exec.timeout", rd.Exec.Timeout},
-		{"resource_defaults.sql.timeout", rd.SQL.Timeout},
-		{"resource_defaults.onError.retry_delay", rd.OnError.RetryDelay},
-	}
-}
-
-// validateDuration checks if a string parses as a valid Go duration.
-func validateDuration(field, value string) []string {
-	if value == "" {
-		return nil
-	}
-	if _, _, err := domain.StepDuration(field, value); err != nil {
-		return []string{fmt.Sprintf(
-			"%s %q is not a valid duration (e.g. \"30s\", \"5m\")", field, value)}
-	}
-	return nil
 }
 
 // validateAgentProfiles checks that agent entries in the config reference
@@ -114,15 +82,22 @@ func (c *Config) validateAgentProfiles(agentsDir string) []string {
 	var warnings []string
 	workflowNames := ScanWorkflowNames(agentsDir)
 
-	for name, profile := range c.Agents {
+	for _, name := range slices.Sorted(maps.Keys(c.Agents)) {
+		profile := c.Agents[name]
+		warnings = append(warnings, profile.settingWarnings("agents."+name+".")...)
 		if len(workflowNames) > 0 && !workflowNames[name] {
 			warnings = append(warnings, fmt.Sprintf(
 				"agents.%q does not match any installed workflow metadata.name", name))
 		}
 
+		noURL := profile.LLM.BaseURL == "" && c.LLM.BaseURL == ""
+		if b := profile.LLM.Backend; b != "" && noURL && !isSupportedBackend(b) {
+			warnings = append(warnings, fmt.Sprintf("agents.%s.llm.backend %s", name, notOneOf(b, allProviderNames())))
+		}
+
 		if profile.IsEmptyAgentProfile() {
 			warnings = append(warnings, fmt.Sprintf(
-				"agents.%q has no non-empty fields set — profile has no effect", name))
+				"agents.%q sets nothing that kdeps knows, so it has no effect", name))
 		}
 	}
 

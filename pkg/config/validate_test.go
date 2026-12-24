@@ -312,7 +312,7 @@ agents:
 	assert.NotEmpty(t, warnings)
 	found := false
 	for _, w := range warnings {
-		if strings.Contains(w, "empty_profile") && strings.Contains(w, "no non-empty fields") {
+		if strings.Contains(w, "empty_profile") && strings.Contains(w, "has no effect") {
 			found = true
 		}
 	}
@@ -334,7 +334,7 @@ agents:
 	cfg := loadCfg(t)
 	warnings := cfg.Validate("")
 	for _, w := range warnings {
-		assert.NotContains(t, w, "no non-empty fields")
+		assert.NotContains(t, w, "has no effect")
 	}
 }
 

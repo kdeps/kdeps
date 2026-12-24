@@ -57,7 +57,7 @@ func TestConfigCmd_NoConfigFile(t *testing.T) {
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(home, "missing.yaml"))
 	var out bytes.Buffer
-	require.NoError(t, printConfig(&out))
+	require.NoError(t, printConfig(&out, ""))
 	assert.Contains(t, out.String(), "(not created yet)")
 	assert.Contains(t, out.String(), "Backend:    file")
 	assert.Contains(t, out.String(), "pybot")
@@ -109,4 +109,35 @@ func TestConfigCmd_Token(t *testing.T) {
 	out, err = run()
 	require.NoError(t, err)
 	assert.Equal(t, "from-env\n", out, "the variable wins, as in the server")
+}
+
+func TestConfigCmd_SetAndShowForAnAgent(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(home, "config.yaml"))
+	t.Setenv("KDEPS_EXEC_TIMEOUT", "")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	run := func(args ...string) string {
+		t.Helper()
+		c := newConfigCmd()
+		var out bytes.Buffer
+		c.SetOut(&out)
+		c.SetArgs(args)
+		require.NoError(t, c.Execute())
+		return out.String()
+	}
+	assert.Contains(t, run(), "Settings: none set")
+	run("--set", "resource_defaults.exec.timeout=5s", "--set", "llm.backend=openai")
+	assert.Contains(t, run("--agent", "shop", "--set", "resource_defaults.exec.timeout=7s"), "is now 7s")
+	assert.Regexp(t, `(?m)^  resource_defaults\.exec\.timeout +5s +config\.yaml$`, run())
+	shop := run("--agent", "shop")
+	assert.Contains(t, shop, "Backend:    openai")
+	assert.Contains(t, shop, "Settings of shop:")
+	assert.Regexp(t, `resource_defaults\.exec\.timeout +7s +agents\.shop`, shop)
+	assert.Contains(t, run("--agent", "nope"), "Settings of nope (config.yaml has no agents.nope)")
+
+	run("--agent", "shop", "--set", "api_auth_token=${SHOP_TOKEN}")
+	t.Setenv("SHOP_TOKEN", "tok-shop")
+	assert.Equal(t, "tok-shop\n", run("--token", "--agent", "shop"))
 }

@@ -445,7 +445,7 @@ agents:
 	warnings := cfg.Validate("")
 	found := false
 	for _, w := range warnings {
-		if strings.Contains(w, "ghost") && strings.Contains(w, "no non-empty") {
+		if strings.Contains(w, "ghost") && strings.Contains(w, "has no effect") {
 			found = true
 			break
 		}

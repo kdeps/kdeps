@@ -77,6 +77,18 @@ func EnvWins() []string {
 	return names
 }
 
+// ownEnv is the value of the variable key when it comes from the shell or
+// .env, and not from config.yaml.
+func ownEnv(key string) (string, bool) {
+	configEnvMu.Lock()
+	defer configEnvMu.Unlock()
+	value := os.Getenv(key)
+	if fromConfig, ok := configEnv[key]; ok && fromConfig == value {
+		return "", false
+	}
+	return value, value != ""
+}
+
 // dropConfigEnv unsets each variable that config.yaml set in this process. A
 // variable that got another value since then stays.
 func dropConfigEnv() {

@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 
@@ -74,6 +75,7 @@ func validateUnknownKeys(data []byte) []string {
 	// Check top-level keys.
 	topUnknown := yamlutil.UnknownKeys(root, knownTopLevelKeys)
 	llmKeys := knownLLMKeys()
+	topKeys := slices.Sorted(maps.Keys(knownTopLevelKeys))
 	for _, k := range topUnknown {
 		if llmKeys[k] {
 			warnings = append(warnings, fmt.Sprintf(
@@ -83,9 +85,8 @@ func validateUnknownKeys(data []byte) []string {
 			continue
 		}
 		warnings = append(warnings, fmt.Sprintf(
-			"unknown top-level key %q — check for typos "+
-				"(valid keys: llm, defaults, resource_defaults, *_connections, api_auth_token, api_clients, identity, knowledge, secrets, "+
-				"approval_email, agents)", k))
+			"unknown top-level key %q%s — check for typos "+
+				"(valid keys: %s)", k, suggest.Hint(k, topKeys), strings.Join(topKeys, ", ")))
 	}
 
 	// Check sub-keys of each known section.
@@ -103,6 +104,8 @@ func validateUnknownKeys(data []byte) []string {
 	warnings = append(warnings, subKeyWarnings(root, "approval_email", knownApprovalEmailKeys,
 		"unknown approval_email key %q — valid keys: to, from, link_url, "+
 			"smtp_host, smtp_port, smtp_username, smtp_password")...)
+
+	warnings = append(warnings, nestedKeyWarnings(root)...)
 
 	return warnings
 }

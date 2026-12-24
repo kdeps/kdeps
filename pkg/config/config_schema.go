@@ -43,7 +43,7 @@ type SettingField struct {
 	Type string `json:"type"`
 	// Secret fields never expose Value; Set reports whether one is stored.
 	Secret bool `json:"secret"`
-	// Set is true when the field holds a non-zero value.
+	// Set is true when config.yaml gives the field a value.
 	Set bool `json:"set"`
 	// Value is the current value (nil when unset or secret).
 	Value any `json:"value"`
@@ -53,6 +53,8 @@ type SettingField struct {
 	Suggestions []string `json:"suggestions,omitempty"`
 	// Help is a one-line description shown under the control.
 	Help string `json:"help,omitempty"`
+	// Duration is true for a text such as 30s or 5m.
+	Duration bool `json:"duration,omitempty"`
 	// Min, Max and Step bound a numeric field; both Min and Max set means a slider.
 	Min  *float64 `json:"min,omitempty"`
 	Max  *float64 `json:"max,omitempty"`
@@ -78,7 +80,13 @@ func collectSettings(v reflect.Value, prefix string, out *[]SettingField) {
 			collectProviderKeys(fv, prefix, out)
 			continue
 		}
-		if sf.Type.Kind() == reflect.Struct {
+		if fv.Kind() == reflect.Pointer && sf.Type.Elem().Kind() == reflect.Struct {
+			if fv.IsNil() {
+				fv = reflect.New(sf.Type.Elem())
+			}
+			fv = fv.Elem()
+		}
+		if fv.Kind() == reflect.Struct {
 			collectSettings(fv, path+".", out)
 			continue
 		}
@@ -127,9 +135,9 @@ func fillSettingValue(f *SettingField, fv reflect.Value) {
 		if fv.IsNil() {
 			return
 		}
-		fv = fv.Elem()
+		fv, f.Set = fv.Elem(), true
 	}
-	f.Set = !fv.IsZero()
+	f.Set = f.Set || !fv.IsZero()
 	if f.Secret {
 		return
 	}

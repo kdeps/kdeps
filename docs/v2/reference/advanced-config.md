@@ -255,7 +255,7 @@ sql_connections:
 
 ## OpenTelemetry traces
 
-kdeps exports each run as an OpenTelemetry trace when an OTLP endpoint is set. The trace has one `workflow <name>` span, with a `step <actionId>` span for each step that ran. Without the variable, kdeps exports nothing.
+kdeps exports each run as an OpenTelemetry trace when an OTLP endpoint is set. The trace has one `workflow <name>` span, with a `step <actionId>` span for each step that ran. Without the variable, kdeps exports nothing. `kdeps run` prints the endpoint after `Traces:`, and a warning when it cannot send the traces. The endpoint must start with `http://` or `https://`.
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 \
@@ -310,7 +310,8 @@ Auth, rate limiting, TLS (static certs or Let's Encrypt custom domains), body si
 
 `~/.kdeps/config.yaml` can set two types of global default. kdeps applies them
 when a workflow does not set the same field. Edit the file with
-[`kdeps config --edit`](/reference/cli-dev#kdeps-config). [`kdeps doctor`](/reference/cli-dev#kdeps-doctor)
+[`kdeps config --edit`](/reference/cli-dev#kdeps-config), or change one value
+with `kdeps config --set NAME=VALUE`. `kdeps config` shows the settings in use. [`kdeps doctor`](/reference/cli-dev#kdeps-doctor)
 checks it (and Ollama, Python, and installed agents) before you run.
 
 ```yaml
@@ -396,7 +397,8 @@ A default `onError` and an HTTP retry multiply: 3 attempts of each make up to
 9 requests.
 
 kdeps validates the configuration when it loads. It writes warnings to stderr
-for unknown keys, missing API keys, and invalid durations. It also writes a
+for unknown keys, missing API keys, and values that it does not accept, also in
+the profiles of `agents:`. `kdeps doctor` lists all of them. It also writes a
 warning for agent profiles under `agents:` that do not match the `name:` under
 `metadata:` of an installed workflow.
 

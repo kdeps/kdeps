@@ -21,7 +21,10 @@ package telemetry
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/url"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -34,6 +37,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"github.com/kdeps/kdeps/v3/pkg/events"
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 )
 
 const tracerName = "github.com/kdeps/kdeps"
@@ -43,22 +47,58 @@ var enabled bool //nolint:gochecknoglobals // the process has one trace export, 
 // Enabled reports whether Setup turned the export on.
 func Enabled() bool { return enabled }
 
+// Endpoint is the address that the traces go to, or "" when the export is off.
+func Endpoint() string {
+	if !enabled {
+		return ""
+	}
+	_, target := endpoint()
+	return target
+}
+
+// endpoint is the variable that sets the address of the traces, and its value.
+func endpoint() (string, string) {
+	for _, name := range []string{"OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "OTEL_EXPORTER_OTLP_ENDPOINT"} {
+		if value := strings.TrimSpace(os.Getenv(name)); value != "" {
+			return name, value
+		}
+	}
+	return "", ""
+}
+
+// checkEndpoint refuses an address that the exporter reads in another way than
+// the person means: it takes one with no http:// as HTTPS, or as no host.
+func checkEndpoint(name, target string) error {
+	u, err := url.Parse(target)
+	if err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" {
+		return nil
+	}
+	return fmt.Errorf("%s is %q: start it with http:// or https://, for example http://127.0.0.1:4318", name, target)
+}
+
 // Setup starts the trace export when an OTLP endpoint is set. The returned
 // func flushes and stops it; call it before the process exits.
 func Setup(ctx context.Context) (func(context.Context) error, error) {
-	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" && os.Getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") == "" {
+	name, target := endpoint()
+	if target == "" {
 		return func(context.Context) error { return nil }, nil
 	}
+	if err := checkEndpoint(name, target); err != nil {
+		return nil, err
+	}
+	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) {
+		kdepslog.Warn("traces not sent", "endpoint", target, "error", err.Error())
+	}))
 	exp, err := otlptracehttp.New(ctx)
 	if err != nil {
 		return nil, err
 	}
-	name := os.Getenv("OTEL_SERVICE_NAME")
-	if name == "" {
-		name = "kdeps"
+	service := os.Getenv("OTEL_SERVICE_NAME")
+	if service == "" {
+		service = "kdeps"
 	}
 	res, err := sdkresource.Merge(sdkresource.Default(),
-		sdkresource.NewSchemaless(attribute.String("service.name", name)))
+		sdkresource.NewSchemaless(attribute.String("service.name", service)))
 	if err != nil {
 		res = sdkresource.Default()
 	}

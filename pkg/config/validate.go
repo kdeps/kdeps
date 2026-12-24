@@ -199,16 +199,7 @@ func allProviderNames() []string {
 }
 
 func knownLLMKeys() map[string]bool {
-	m := map[string]bool{
-		"ollama_host": true,
-		"backend":     true,
-		"base_url":    true,
-		"subagent":    true,
-		"strategy":    true,
-		"models":      true,
-		"models_dir":  true,
-		"ctx_size":    true,
-	}
+	m := yamlKeys(LLMKeys{})
 	for _, p := range cloudProviderList() {
 		m[p.yamlKey] = true
 	}
