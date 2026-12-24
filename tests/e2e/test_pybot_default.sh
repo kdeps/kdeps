@@ -27,7 +27,7 @@ without_llm_override   # pybot is the model under test, not the mock
 
 if ! command -v python3 > /dev/null 2>&1; then
     test_skipped "pybot default - python3 not on PATH"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 PB_DIR=$(mktemp -d)

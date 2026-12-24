@@ -77,7 +77,7 @@ fi
 MS_PID=$!
 if ! wait_for_kdeps_port "$MS_PORT" 30; then
     fail_server_startup "set() memory - server startup" "$MS_LOG"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 # ms_ask NAME TEXT JAR prints the reply to TEXT, with the cookie file JAR.

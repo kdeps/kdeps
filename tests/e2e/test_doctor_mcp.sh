@@ -26,7 +26,7 @@ echo "Testing kdeps doctor with a workflow (MCP servers)..."
 
 if ! command -v python3 > /dev/null 2>&1; then
     test_skipped "doctor mcp - python3 not on PATH"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 DM_DIR=$(mktemp -d)

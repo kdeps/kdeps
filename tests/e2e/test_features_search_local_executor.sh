@@ -31,7 +31,7 @@ echo "Testing search_local component executor..."
 
 if [ -z "${KDEPS_BIN:-}" ] || [ ! -x "${KDEPS_BIN}" ]; then
     test_skipped "search_local component - kdeps binary not found"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 WORK_DIR=$(mktemp -d -t kdeps-searchlocal-e2e-XXXXXX 2>/dev/null || mktemp -d)

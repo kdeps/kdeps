@@ -30,6 +30,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -319,7 +320,18 @@ func loadPDF(ctx context.Context, source, password string) ([]Document, error) {
 	if loadErr != nil {
 		return nil, fmt.Errorf("loader pdf: parse %s: %w", source, loadErr)
 	}
+	if !hasText(docs) {
+		// A scan has pictures of its pages and no text. An empty answer looks
+		// like a success, and an index of it finds nothing.
+		return nil, fmt.Errorf(
+			"loader pdf: %s has no text on its %d page(s), so it is probably a scan: read it with ocr_pdf",
+			source, len(docs))
+	}
 	return fromSchemaDocuments(docs), nil
+}
+
+func hasText(docs []schema.Document) bool {
+	return slices.ContainsFunc(docs, func(d schema.Document) bool { return strings.TrimSpace(d.PageContent) != "" })
 }
 
 func loadDirectory(ctx context.Context, source string) ([]Document, error) {

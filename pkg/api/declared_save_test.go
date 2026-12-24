@@ -113,6 +113,11 @@ func TestDeclaredExec_SaveAndHelp(t *testing.T) {
 	_, err := CallTool(t.Context(), "unit_exec_help", map[string]any{"pkg": "fmt"})
 	require.ErrorContains(t, err, "about fmt")
 
+	spec.Exec.Help[0].Replace = true
+	registerUnitDeclared(t, "unit_exec_replace", params, spec)
+	_, err = CallTool(t.Context(), "unit_exec_replace", map[string]any{"pkg": "fmt"})
+	require.EqualError(t, err, "unit_exec_replace: go: exit status 2: about fmt")
+
 	registerUnitDeclared(t, "unit_exec_save", nil, DeclaredSpec{Exec: &ExecToolSpec{
 		Command: "go", Args: []string{"version"}, Save: &SaveSpec{Path: out},
 	}})

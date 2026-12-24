@@ -21,6 +21,7 @@ tools:
   load_document: T0
   transcribe_audio: T0
   ocr_image: T0
+  ocr_pdf: T0
   sql_query: T0          # read-only statements are enforced by the tool
   sql_list_tables: T0
   sql_describe_table: T0

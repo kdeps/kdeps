@@ -61,6 +61,19 @@ _e2e_scenario=""
 # The process list shows what was running when it came.
 trap 'echo "=== e2e shell got SIGTERM during ${_e2e_scenario:-setup}" >&2; ps -ef >&2 2>/dev/null || ps >&2; exit 143' TERM
 
+# Scripts share this shell, so an `exit 0` in one of them ended the whole suite
+# as a success, also after a failed test, and the scenarios after it never ran.
+# Scripts return instead; one that still exits fails the run and is named here.
+_e2e_done=""
+exit() {
+    local code="${1:-0}"
+    if [ "$BASH_SUBSHELL" -eq 0 ] && [ -z "$_e2e_done" ] && [ "$code" -eq 0 ]; then
+        echo -e "${RED}${_e2e_scenario:-setup} called exit: the scenarios after it did not run (use return 0)${NC}" >&2
+        code=1
+    fi
+    builtin exit "$code"
+}
+
 scenario() {
     local i=$_scenario_idx
     _scenario_idx=$((i + 1))
@@ -169,6 +182,7 @@ scenario test_features_instrument.sh
 scenario test_features_search_local_executor.sh
 scenario test_embedding_component.sh
 scenario test_loader_component.sh
+scenario test_ocr_component.sh
 scenario test_vector_store_component.sh
 scenario test_native_scraper.sh
 
@@ -259,6 +273,8 @@ case "$(uname -s)" in
         powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { \$_.Name -match '^(kdeps|python)' } | ForEach-Object { '{0} {1}' -f \$_.ProcessId, \$_.CommandLine }" 2>/dev/null || true
         ;;
 esac
+
+_e2e_done=1
 
 # Summary
 echo "=========================================="

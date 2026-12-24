@@ -13,7 +13,7 @@ The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools th
 | Shell | `bash_exec`, `bash_job_list`, `bash_job_wait` | [Shell execution](/reference/agent-loop/tool-reference#shell-execution) |
 | Web and search | `web_search`, `wikipedia`, `web_scraper`, `browser`, `browser_session`, plus keyed search APIs | Web and search |
 | Data | `calculator`, `sql_*`, embeddings, rerank | [Data tools](/reference/agent-loop/tool-reference#data-tools) |
-| Actions | `http_request`, `search_local`, `load_document`, `transcribe_audio`, `speak_text`, `ocr_image`, [`computer_use`](/reference/resources/computer-use), Zapier, Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |
+| Actions | `http_request`, `search_local`, `load_document`, `transcribe_audio`, `speak_text`, `ocr_image`, `ocr_pdf`, [`computer_use`](/reference/resources/computer-use), Zapier, Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |
 | Structured operations | `file_ops`, `git_ops`, `sql_ops` - the same tools behind the `file`, `git` and `sql` components | [File](/workflow/resources/file), [Git](/workflow/resources/git), [SQL](/workflow/resources/sql) |
 | Harness | `instruct` (alias `help`) | [Built-in tools](/workflow/agent-loop/tools) |
 | Subagents | `subagent`: a task for a fresh, read-only agent loop | [Subagents](/workflow/agent-loop/subagent) |
@@ -53,7 +53,7 @@ embeddings, the agent session).
 | `web_search`, `web_scraper`, `wikipedia`, `calculator`, `read_file`, `write_file`, `list_files`, `md5_file`, `tail_file`, `git_ops`, `edit_file`, `file_ops`, `sql_list_tables`, `sql_describe_table`, `sql_query` | `python:` (standard library only; runs on the system python) |
 | `google_cache_create`, `google_cache_delete`, `google_cache_list`, `exa_search`, `wolfram_alpha`, `zapier_*`, the rerankers, `retrieve_context`, `transcribe_audio`, `speak_text` | `http:` |
 | `ocr_image`, `transcribe_audio_offline`, `speak_text_offline` | `exec:` |
-| `clipboard_copy`, `hf_search`, `hf_repo_files` | `python:` |
+| `clipboard_copy`, `hf_search`, `hf_repo_files`, `ocr_pdf` | `python:` |
 | `browser` | `python:` with `packages: [playwright]` (installed in the kdeps venv on first use) |
 | `computer_use` | `python:` with `packages: [gui-agents]` (Agent S, installed in the kdeps venv on first use) |
 | `browser_session` | `python:` with `packages: [playwright, websockets, imageio-ffmpeg]`; starts a session server that runs Chromium, records replays and stops on idle |
@@ -271,7 +271,7 @@ exec:
 | `timeout` | Per-run limit (Go duration, default `60s`) |
 | `result` | Template over `.args`, `.env` and `.stdout`; empty returns stdout trimmed |
 | `save` | The program writes a file: `path` and `ext` as in an `http:` block. Give the program the path with `{{.save}}` in `args`. The answer is the path. |
-| `help` | List of `match` and `text`. If the error output contains `match`, kdeps adds `text` (a template over `.args`) to the error. |
+| `help` | List of `match` and `text`. If the error output contains `match`, kdeps adds `text` (a template over `.args`) to the error. With `replace: true`, `text` takes the place of the error output. |
 
 A non-zero exit returns `<tool>: <command>: exit status N: <stderr>` to the model. A tool declares `http:` or `exec:`, not both.
 

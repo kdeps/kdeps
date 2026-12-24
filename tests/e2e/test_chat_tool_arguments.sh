@@ -30,7 +30,7 @@ echo "Testing the arguments of chat tool calls..."
 
 if [ -z "${E2E_MOCK_LLM_LOG:-}" ] || [ ! -f "${E2E_MOCK_LLM_LOG:-}" ]; then
     test_skipped "chat tool arguments - the shared mock LLM is not running"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 TA_DIR=$(mktemp -d)
@@ -89,7 +89,7 @@ YAML
 TA_PID=$!
 if ! wait_for_kdeps_port "$TA_PORT" 30; then
     fail_server_startup "chat tool arguments - server startup" "$TA_LOG"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 # ta_ask TOOL_ARGS prints the reply to a prompt that makes the mock model call

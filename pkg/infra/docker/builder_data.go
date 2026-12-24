@@ -117,7 +117,7 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		BackendInstall:       backendInstall,
 		PythonVersion:        resolvePythonVersion(workflow),
 		PythonPackages:       workflow.Settings.AgentSettings.PythonPackages,
-		OSPackages:           workflow.Settings.AgentSettings.OSPackages,
+		OSPackages:           b.osPackages(workflow),
 		RequirementsFile:     workflow.Settings.AgentSettings.RequirementsFile,
 		APIPort:              b.getAPIPort(workflow),
 		WebServerPort:        b.getWebServerPort(workflow),
@@ -137,6 +137,15 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		LlamafileModels:      llamafileModels,
 		Pybot:                pybotArchive(workflow, installOllama),
 	}, nil
+}
+
+// osPackages are the packages of the workflow as the image names them.
+func (b *Builder) osPackages(workflow *domain.Workflow) []string {
+	packages := workflow.Settings.AgentSettings.OSPackages
+	if b.BaseOS == baseOSAlpine {
+		return domain.OSPackageNames(domain.PackageManagerAPK, packages)
+	}
+	return packages
 }
 
 func validateDockerEnv(env map[string]string) error {

@@ -54,7 +54,7 @@ OUT="$(env HOME="$HOME_DIR" USERPROFILE="$HOME_DIR" \
   KDEPS_MODELS_DIR="$WORK/models" \
   "$KDEPS_BIN" model llama3.2 --dir "$WORK" 2>&1)" || {
   test_failed "kdeps model llama3.2" "$OUT"
-  exit 0
+  return 0 2>/dev/null || exit 0
 }
 
 if echo "$OUT" | grep -q "The first kdeps run will download 1.1 GB (progress shows the percent)."; then

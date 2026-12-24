@@ -28,13 +28,13 @@ without_llm_override
 
 if ! command -v python3 > /dev/null 2>&1; then
     test_skipped "model guard ollama - python3 not on PATH"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 case "$(uname -s)" in
 MINGW* | MSYS* | CYGWIN*)
     # Go on Windows starts no file with no extension: the fake ollama is a shell script.
     test_skipped "model guard ollama - the fake ollama is a shell script"
-    exit 0
+    return 0 2>/dev/null || exit 0
     ;;
 esac
 

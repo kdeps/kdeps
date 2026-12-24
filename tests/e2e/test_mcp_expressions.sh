@@ -27,11 +27,11 @@ echo "Testing expressions in a chat tool's mcp: block..."
 
 if ! command -v python3 > /dev/null 2>&1; then
     test_skipped "mcp expressions - python3 not on PATH"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 if [ -z "${KDEPS_LLM_OVERRIDE_URL:-}" ]; then
     test_skipped "mcp expressions - needs the mock LLM (KDEPS_LLM_OVERRIDE_URL)"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 ME_DIR=$(mktemp -d)

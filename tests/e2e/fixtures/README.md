@@ -9,6 +9,9 @@ input rather than a workflow-generated one.
   magick -size 400x100 xc:white -gravity center -pointsize 28 -fill black \
     -annotate 0 "KDeps OCR Sample" ocr-sample.png
   ```
+- `ocr-scan.pdf` - a PDF of two pictures with text ("Invoice 1042", "Page two")
+  and no text layer; `ocr-sideways.jpg` - the first one, turned by a quarter.
+  Used by `test_ocr_component.sh`.
 - `transcribe-sample.mp3` — a ~2s speech clip saying "This is a kdeps
   transcription test.", used by `test_features_transcribe.sh`'s
   API-key-gated end-to-end test. Regenerate with:

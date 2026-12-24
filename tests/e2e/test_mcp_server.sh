@@ -26,7 +26,7 @@ echo "Testing apiServer.mcp..."
 
 if ! command -v python3 > /dev/null 2>&1; then
     test_skipped "mcp server - python3 not on PATH"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 MS_DIR=$(mktemp -d)
@@ -76,7 +76,7 @@ for _ in $(seq 1 100); do
 done
 if [ -z "$UP" ]; then
     test_failed "mcp server - kdeps run starts" "$(tail -20 "$MS_DIR/run.log")"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 rpc() { # body -> answer; common.sh adds the API token for localhost
     curl -s --max-time 60 -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \

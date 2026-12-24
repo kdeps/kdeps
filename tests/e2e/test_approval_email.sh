@@ -27,7 +27,7 @@ echo "Testing approval email..."
 
 if ! command -v python3 > /dev/null 2>&1; then
     test_skipped "approval email - python3 not on PATH"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 AE_DIR=$(mktemp -d)
@@ -122,7 +122,7 @@ for _ in $(seq 1 100); do
 done
 if [ -z "$up" ]; then
     test_failed "approval email - kdeps run starts" "$(tail -20 "$AE_DIR/run.log")"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 start_run() {

@@ -26,7 +26,7 @@ echo "Testing kdeps run --a2a..."
 
 if ! command -v python3 > /dev/null 2>&1; then
     test_skipped "a2a stdio - python3 not on PATH"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 A2A_DIR=$(mktemp -d)

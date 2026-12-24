@@ -3,7 +3,7 @@ name: Vision LLM
 
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2-vision  # a model that sees pictures; llama3.2:1b reads only text
   context:
     role: "user"
     prompt: "{{ get('q') }}"

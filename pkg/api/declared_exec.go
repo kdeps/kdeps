@@ -59,20 +59,28 @@ type ExecToolSpec struct {
 
 // ExecToolHelp says what to do about an error text of the program.
 type ExecToolHelp struct {
-	Match string `yaml:"match"`
-	Text  string `yaml:"text"` // a template
+	Match   string `yaml:"match"`
+	Text    string `yaml:"text"`              // a template
+	Replace bool   `yaml:"replace,omitempty"` // the text stands in for the stderr
 }
 
-// help is the Text of the first entry that matches stderr, or "".
-func (s *ExecToolSpec) help(r declaredRenderer, stderr string) string {
+// explain is the error text of a run: stderr with the Text of the first entry
+// that matches it.
+func (s *ExecToolSpec) explain(r declaredRenderer, stderr string) string {
 	for _, h := range s.Help {
-		if strings.Contains(stderr, h.Match) {
-			if text, err := r.render("help", h.Text); err == nil {
-				return "\n" + text
-			}
+		if !strings.Contains(stderr, h.Match) {
+			continue
 		}
+		text, err := r.render("help", h.Text)
+		switch {
+		case err != nil:
+			return stderr
+		case h.Replace:
+			return text
+		}
+		return stderr + "\n" + text
 	}
-	return ""
+	return stderr
 }
 
 // resolvePaths checks the parameters of a block that name files, and finds a
@@ -179,7 +187,7 @@ func callDeclaredExecTool(
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if runErr := cmd.Run(); runErr != nil {
 		return "", fmt.Errorf("%s: %s: %w: %s", name, s.Command, runErr,
-			strings.TrimSpace(stderr.String())+s.help(r, stderr.String()))
+			s.explain(r, strings.TrimSpace(stderr.String())))
 	}
 	if s.Save != nil {
 		return saved, nil

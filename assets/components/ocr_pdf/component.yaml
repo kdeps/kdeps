@@ -1,0 +1,48 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: ocr_pdf
+  description: Extract text from a scanned PDF with tesseract, on your computer
+  version: "1.0.0"
+setup:
+  osPackages: [tesseract-ocr]
+  provides: [tesseract]   # already on PATH: no package manager runs
+interface:
+  inputs:
+    - name: file
+      type: string
+      required: true
+      description: 'Path to the PDF'
+    - name: language
+      type: string
+      default: eng
+      description: 'tesseract -l value, e.g. eng or eng+fra'
+    - name: pages
+      type: string
+      description: 'Pages to read, e.g. 1-3,7. Default: all'
+    - name: password
+      type: string
+      description: 'Password of an encrypted PDF'
+    - name: dpi
+      type: integer
+      default: 300
+      description: 'Sharpness of the pictures that tesseract reads, 72 to 600'
+  # body is the text of the pages. The HTTP envelope stays inside the call.
+  output: "{{ output('call').body }}"
+resources:
+  - actionId: call
+    name: OCR of a PDF
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/ocr_pdf/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 1200s
+      data:
+        file: "{{ get('ocr_pdf.file') }}"
+        language: "{{ get('ocr_pdf.language') }}"
+        pages: "{{ get('ocr_pdf.pages') }}"
+        password: "{{ get('ocr_pdf.password') }}"
+        dpi: "{{ get('ocr_pdf.dpi') }}"
