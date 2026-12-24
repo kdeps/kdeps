@@ -266,7 +266,9 @@ func TestLatestStableReleaseTagFromAPI_NilClient(t *testing.T) {
 	t.Parallel()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`[{"tag_name":"v1.2.3","draft":false,"prerelease":false,"assets":[{"name":"kdeps_0_checksums.txt"}]}]`))
+		_, _ = w.Write([]byte(`[
+			{"tag_name":"v1.2.3","assets":[{"name":"kdeps_0_checksums.txt"}]}
+		]`))
 	}))
 	t.Cleanup(server.Close)
 
@@ -280,7 +282,9 @@ func TestLatestStableReleaseTagFromAPI_WithToken(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "Bearer test-token", r.Header.Get("Authorization"))
-		_, _ = w.Write([]byte(`[{"tag_name":"v3.0.0","draft":false,"prerelease":false,"assets":[{"name":"kdeps_0_checksums.txt"}]}]`))
+		_, _ = w.Write([]byte(`[
+			{"tag_name":"v3.0.0","assets":[{"name":"kdeps_0_checksums.txt"}]}
+		]`))
 	}))
 	t.Cleanup(server.Close)
 
@@ -397,7 +401,9 @@ func TestLatestNightlyReleaseTagFromAPI_NoneFound(t *testing.T) {
 	t.Parallel()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`[{"tag_name":"v2.9.0","draft":false,"assets":[{"name":"kdeps_0_checksums.txt"}]}]`))
+		_, _ = w.Write([]byte(`[
+			{"tag_name":"v2.9.0","assets":[{"name":"kdeps_0_checksums.txt"}]}
+		]`))
 	}))
 	t.Cleanup(server.Close)
 
@@ -412,7 +418,9 @@ func TestLatestNightlyReleaseTagFromAPI_NilClient(t *testing.T) {
 	t.Parallel()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`[{"tag_name":"v1.2.3-nightly202608260200","draft":false,"assets":[{"name":"kdeps_0_checksums.txt"}]}]`))
+		_, _ = w.Write([]byte(`[
+			{"tag_name":"v1.2.3-nightly202608260200","assets":[{"name":"kdeps_0_checksums.txt"}]}
+		]`))
 	}))
 	t.Cleanup(server.Close)
 
@@ -426,7 +434,9 @@ func TestLatestNightlyReleaseTagFromAPI_WithToken(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "Bearer test-token", r.Header.Get("Authorization"))
-		_, _ = w.Write([]byte(`[{"tag_name":"v3.0.0-nightly202608260200","draft":false,"assets":[{"name":"kdeps_0_checksums.txt"}]}]`))
+		_, _ = w.Write([]byte(`[
+			{"tag_name":"v3.0.0-nightly202608260200","assets":[{"name":"kdeps_0_checksums.txt"}]}
+		]`))
 	}))
 	t.Cleanup(server.Close)
 
