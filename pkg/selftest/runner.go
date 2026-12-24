@@ -162,14 +162,14 @@ func runOne(
 		}
 	}
 	if err != nil {
+		if running := steps.Running(); errors.Is(err, errTimedOut) && len(running) > 0 {
+			err = fmt.Errorf("%w in step %s", err, strings.Join(running, ", "))
+		}
 		return Result{Name: tc.Name, Err: err, Duration: time.Since(started)}
 	}
 	err = asked.check(tc.Assert.Approvals)
 	if err == nil {
-		err = checkAssertions(rec, body, tc.Assert)
-	}
-	if err == nil {
-		err = checkSteps(steps, tc.Assert.Steps)
+		err = errors.Join(checkAssertions(rec, body, tc), checkSteps(steps, tc.Assert.Steps))
 	}
 	if err == nil {
 		err = checkJudges(ctx, tc, body, opts.Review)
@@ -191,6 +191,7 @@ func checkJudges(
 	body string,
 	review func(context.Context, domain.TestCase, domain.Judge, string) judge.Verdict,
 ) error {
+	var rejected []error
 	verdicts := judge.Panel(tc.Judges, body, func(spec domain.Judge) judge.Verdict {
 		if review == nil {
 			return judge.Verdict{Name: spec.Name, Feedback: "no judge model to review criteria"}
@@ -199,10 +200,10 @@ func checkJudges(
 	})
 	for _, v := range verdicts {
 		if !v.Approved {
-			return fmt.Errorf("judge %s: %s", v.Name, v.Feedback)
+			rejected = append(rejected, fmt.Errorf("judge %s: %s", v.Name, v.Feedback))
 		}
 	}
-	return nil
+	return errors.Join(rejected...)
 }
 
 func caseTimeout(tc domain.TestCase, fallback time.Duration) (time.Duration, error) {
@@ -245,29 +246,78 @@ func newRequest(ctx context.Context, tc domain.TestCase, opts Options) (*stdhttp
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
+	ownCredential := false
 	for key, value := range tc.Request.Headers {
+		switch stdhttp.CanonicalHeaderKey(key) {
+		case "Authorization", "X-Api-Key":
+			ownCredential = true
+		}
+		if value == "" {
+			req.Header.Del(key) // the case sends the request without this header
+			continue
+		}
 		req.Header.Set(key, value)
 	}
-	if opts.AuthToken != "" && req.Header.Get("Authorization") == "" && req.Header.Get("X-Api-Key") == "" {
+	if opts.AuthToken != "" && !ownCredential {
 		req.Header.Set("Authorization", "Bearer "+opts.AuthToken)
 	}
 	return req, nil
 }
 
-// requestBody is the body of a case and its Content-Type: a form when the case
-// uploads files, else body: as JSON.
+// requestBody is the body of a case and its Content-Type: rawBody as it is, a
+// form when the case uploads files or names the type of a form, else body: as
+// JSON.
 func requestBody(request domain.TestRequest, dir string) ([]byte, string, error) {
 	if len(request.Files) > 0 {
 		return uploadBody(request, dir)
 	}
+	if request.RawBody != "" {
+		return []byte(request.RawBody), "application/json", nil
+	}
 	if request.Body == nil {
 		return nil, "", nil
+	}
+	if fields, isMap := request.Body.(map[string]interface{}); isMap && sendsForm(request.Headers) {
+		form := url.Values{}
+		for name, value := range fields {
+			text, err := formText(name, value)
+			if err != nil {
+				return nil, "", err
+			}
+			form.Set(name, text)
+		}
+		return []byte(form.Encode()), formType, nil
 	}
 	data, err := json.Marshal(request.Body)
 	if err != nil {
 		return nil, "", fmt.Errorf("encode request body: %w", err)
 	}
 	return data, "application/json", nil
+}
+
+const formType = "application/x-www-form-urlencoded"
+
+// sendsForm reports whether the Content-Type in headers is that of an HTML form.
+func sendsForm(headers map[string]string) bool {
+	for key, value := range headers {
+		if strings.EqualFold(key, "Content-Type") {
+			kind, _, _ := strings.Cut(value, ";")
+			return strings.EqualFold(strings.TrimSpace(kind), formType)
+		}
+	}
+	return false
+}
+
+// formText is the text of a form field: a string as it is, else JSON.
+func formText(name string, value any) (string, error) {
+	if text, isText := value.(string); isText {
+		return text, nil
+	}
+	data, err := json.Marshal(value)
+	if err != nil {
+		return "", fmt.Errorf("encode form field %s: %w", name, err)
+	}
+	return string(data), nil
 }
 
 func uploadBody(request domain.TestRequest, dir string) ([]byte, string, error) {
@@ -278,13 +328,9 @@ func uploadBody(request domain.TestRequest, dir string) ([]byte, string, error) 
 	var buf bytes.Buffer
 	form := multipart.NewWriter(&buf)
 	for _, name := range slices.Sorted(maps.Keys(fields)) {
-		text, isText := fields[name].(string)
-		if !isText {
-			data, err := json.Marshal(fields[name])
-			if err != nil {
-				return nil, "", fmt.Errorf("encode form field %s: %w", name, err)
-			}
-			text = string(data)
+		text, err := formText(name, fields[name])
+		if err != nil {
+			return nil, "", err
 		}
 		_ = form.WriteField(name, text)
 	}
@@ -301,11 +347,21 @@ func uploadBody(request domain.TestRequest, dir string) ([]byte, string, error) 
 	return buf.Bytes(), form.FormDataContentType(), nil
 }
 
+// errTimedOut is the error of a case that reached its timeout.
+var errTimedOut = errors.New("timed out")
+
+// stopGrace is how long a case that timed out may take to stop, so that its
+// steps do not run next to the following case.
+const stopGrace = time.Second
+
 func serve(
 	handler stdhttp.Handler,
 	req *stdhttp.Request,
 	timeout time.Duration,
 ) (*httptest.ResponseRecorder, error) {
+	ctx, stop := context.WithCancel(req.Context())
+	defer stop()
+	req = req.WithContext(ctx)
 	rec := httptest.NewRecorder()
 	done := make(chan struct{})
 	go func() {
@@ -319,39 +375,57 @@ func serve(
 	case <-done:
 		return rec, nil
 	case <-timer.C:
-		return nil, fmt.Errorf("timed out after %s", timeout)
+		err := fmt.Errorf("%w after %s", errTimedOut, timeout)
+		stop()
+		select {
+		case <-done:
+		case <-time.After(stopGrace):
+		}
+		return nil, err
 	case <-req.Context().Done():
 		return nil, req.Context().Err()
 	}
 }
 
-func checkAssertions(rec *httptest.ResponseRecorder, body string, want domain.TestAssert) error {
+// checkAssertions returns every mismatch, joined, so that one run shows all
+// there is to fix.
+func checkAssertions(rec *httptest.ResponseRecorder, body string, tc domain.TestCase) error {
+	want := tc.Assert
 	if want.Status != 0 && rec.Code != want.Status {
-		return fmt.Errorf("expected status %d, got %d", want.Status, rec.Code)
+		err := fmt.Errorf("expected status %d, got %d", want.Status, rec.Code)
+		if rec.Code >= stdhttp.StatusBadRequest {
+			return err // the body of an error has none of the expected values
+		}
+		return errors.Join(err, checkHeaders(rec.Header(), want.Headers), checkBody(body, want.Body))
 	}
-	if err := checkHeaders(rec.Header(), want.Headers); err != nil {
-		return err
+	if want.Status == 0 && len(want.Headers) == 0 && want.Body == nil && rec.Code >= stdhttp.StatusBadRequest {
+		return fmt.Errorf("the request failed with status %[1]d (to expect that, set assert.status: %[1]d)", rec.Code)
 	}
-	if want.Body == nil {
-		return nil
-	}
-	if want.Body.Contains != "" && !strings.Contains(body, want.Body.Contains) {
-		return fmt.Errorf("response body does not contain %q", want.Body.Contains)
-	}
-	if want.Body.Equals != "" && body != want.Body.Equals {
-		return fmt.Errorf("response body does not equal %q", want.Body.Equals)
-	}
-	return checkJSONPath(body, want.Body.JSONPath)
+	return errors.Join(checkHeaders(rec.Header(), want.Headers), checkBody(body, want.Body))
 }
 
 func checkHeaders(actual stdhttp.Header, want map[string]string) error {
-	for name, expected := range want {
-		got := actual.Get(name)
-		if !strings.Contains(got, expected) {
-			return fmt.Errorf("header %q: expected %q, got %q", name, expected, got)
+	var wrong []error
+	for _, name := range slices.Sorted(maps.Keys(want)) {
+		if got := actual.Get(name); !strings.Contains(got, want[name]) {
+			wrong = append(wrong, fmt.Errorf("header %q: expected %q, got %q", name, want[name], got))
 		}
 	}
-	return nil
+	return errors.Join(wrong...)
+}
+
+func checkBody(body string, want *domain.TestBodyAssert) error {
+	if want == nil {
+		return nil
+	}
+	var wrong []error
+	if want.Contains != "" && !strings.Contains(body, want.Contains) {
+		wrong = append(wrong, fmt.Errorf("response body does not contain %q", want.Contains))
+	}
+	if want.Equals != "" && body != want.Equals {
+		wrong = append(wrong, fmt.Errorf("response body does not equal %q", want.Equals))
+	}
+	return errors.Join(append(wrong, checkJSONPath(body, want.JSONPath))...)
 }
 
 func checkJSONPath(body string, checks []domain.TestJSONPath) error {
@@ -362,13 +436,12 @@ func checkJSONPath(body string, checks []domain.TestJSONPath) error {
 	if err := json.Unmarshal([]byte(body), &doc); err != nil {
 		return fmt.Errorf("response body is not JSON: %w", err)
 	}
+	wrong := make([]error, 0, len(checks))
 	for _, check := range checks {
 		value, found := ResolveJSONPath(doc, check.Path)
-		if err := checkJSONPathValue(check, value, found); err != nil {
-			return err
-		}
+		wrong = append(wrong, checkJSONPathValue(check, value, found))
 	}
-	return nil
+	return errors.Join(wrong...)
 }
 
 func checkJSONPathValue(check domain.TestJSONPath, value interface{}, found bool) error {
@@ -381,11 +454,13 @@ func checkJSONPathValue(check domain.TestJSONPath, value interface{}, found bool
 		}
 		return nil
 	}
-	if check.Equals != nil && !valuesEqual(value, check.Equals) {
-		return fmt.Errorf("jsonPath %q: expected %v, got %v", check.Path, check.Equals, value)
+	if check.Equals != nil {
+		if want := asDecodedJSON(check.Equals); !valuesEqual(value, want) {
+			return fmt.Errorf("jsonPath %q: expected %s, got %s", check.Path, jsonText(want), jsonText(value))
+		}
 	}
-	if check.Contains != "" && !strings.Contains(fmt.Sprint(value), check.Contains) {
-		return fmt.Errorf("jsonPath %q: %v does not contain %q", check.Path, value, check.Contains)
+	if check.Contains != "" && !strings.Contains(plainText(value), check.Contains) {
+		return fmt.Errorf("jsonPath %q: %s does not contain %q", check.Path, jsonText(value), check.Contains)
 	}
 	return nil
 }

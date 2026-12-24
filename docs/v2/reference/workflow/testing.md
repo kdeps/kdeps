@@ -87,7 +87,37 @@ Running 2 eval(s) for echo
 2 passed, 0 failed
 ```
 
-`kdeps test --fail-fast` stops at the first failing case and exits non-zero. A case that fails prints its status, the error that caused it (a failed step's error, as under `--dev`, not just "Internal server error"), and the first 400 bytes of the response body. The output shows only the case results. To see the engine log, add `--verbose` (info) or `--debug` (debug).
+`kdeps test --fail-fast` stops at the first failing case and exits non-zero. A case that fails prints each check that failed, its status, the error that caused it (a failed step's error, as under `--dev`, not just "Internal server error"), and the first 400 bytes of the response body. A case that reaches its `timeout` is stopped, and its line names the step that ran. The output shows only the case results. To see the engine log, add `--verbose` (info) or `--debug` (debug).
+
+```text
+  FAIL  echo: 2 checks failed
+        - expected status 201, got 200
+        - jsonPath "$.data.ok": expected false, got true
+        status: 200
+        body: {"data":{"ok":true},"success":true}
+```
+
+### Send a form or a body that is not JSON
+
+`body:` is sent as JSON. With the `Content-Type` of an HTML form, kdeps sends a map as form fields. `rawBody:` is sent as it is: use it for XML, for text, or to test how the workflow answers JSON that is not valid.
+
+```yaml
+evals:
+  - name: takes an HTML form
+    request:
+      method: POST
+      path: /api/v1/echo
+      headers: {Content-Type: application/x-www-form-urlencoded}
+      body: {q: hi}               # sent as q=hi
+    assert: {status: 200}
+
+  - name: refuses JSON that is not valid
+    request:
+      method: POST
+      path: /api/v1/echo
+      rawBody: '{"q": '
+    assert: {status: 400}
+```
 
 ### Upload files
 
@@ -237,7 +267,7 @@ evals:
 
 ## Assertions
 
-Every field under `assert:` is optional. A case with no `assert:` only checks that the run completes.
+Every field under `assert:` is optional. A case that checks no status, header or body fails on a response with a status of 400 or higher: the run did not complete.
 
 | Field | Passes when |
 |---|---|
@@ -253,8 +283,8 @@ A `jsonPath` entry needs exactly one of:
 
 | Check | Passes when |
 |---|---|
-| `equals` | The resolved value equals the value (numbers, booleans, and strings compare by value) |
-| `contains` | The resolved value, as text, contains the string |
+| `equals` | The resolved value equals the value. The value can be a number, a string, `true` or `false`, `null`, a list or a map. A list or a map must be equal in full |
+| `contains` | The resolved value contains the string. A list or a map is compared as JSON text, such as `{"id":1}` |
 | `exists` | A `true`/`false` expectation that the path resolves |
 
 The path subset is `$`, `.key`, and `[n]` - for example `$.data.items[0].name`. `kdeps validate` rejects wildcards, filters, and quoted keys.
@@ -294,7 +324,7 @@ The judges and graders are the ones a chat uses as runtime [guardrails](/workflo
 
 ## Auth
 
-If a case sets no `Authorization` or `X-API-Key` header, kdeps sends it with `KDEPS_API_AUTH_TOKEN` as a bearer token. A case that sets its own credential keeps it. `kdeps test` applies the same auth middleware as `kdeps run`. It binds no port, so when `KDEPS_API_AUTH_TOKEN` is not set, it makes a random token for that run only. It does not write the token to `config.yaml`. A new project passes `kdeps test` with no token set.
+If a case sets no `Authorization` or `X-API-Key` header, kdeps sends it with `KDEPS_API_AUTH_TOKEN` as a bearer token. A case that sets its own credential keeps it. An empty value sends the request without the header, to test that a caller with no token is refused: `headers: {Authorization: ""}` with `assert: {status: 401}`. `kdeps test` applies the same auth middleware as `kdeps run`. It binds no port, so when `KDEPS_API_AUTH_TOKEN` is not set, it makes a random token for that run only. It does not write the token to `config.yaml`. A new project passes `kdeps test` with no token set.
 
 ## What runs before the cases
 

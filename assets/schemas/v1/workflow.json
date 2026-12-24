@@ -683,7 +683,11 @@
                 }
               },
               "body": {
-                "description": "Request body, encoded as JSON. With files, a map of the other form fields."
+                "description": "Request body, encoded as JSON, or as a form when the Content-Type header is application/x-www-form-urlencoded. With files, a map of the other form fields."
+              },
+              "rawBody": {
+                "type": "string",
+                "description": "The request body as it is, in place of body: text that is not JSON, or JSON that is not valid. Its Content-Type is application/json when headers sets none."
               },
               "files": {
                 "type": "object",

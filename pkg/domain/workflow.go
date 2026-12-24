@@ -24,6 +24,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 const (
@@ -149,6 +151,9 @@ type TestRequest struct {
 	Headers map[string]string `yaml:"headers,omitempty"`
 	// Body is the request body, marshalled to JSON when sent.
 	Body interface{} `yaml:"body,omitempty"`
+	// RawBody is the request body as it is, in place of Body: text that is not
+	// JSON, or JSON that is not valid.
+	RawBody string `yaml:"rawBody,omitempty"`
 	// Files uploads files as a form: field name -> path of a file. The fields
 	// of Body, a map, go with them as text.
 	Files map[string]string `yaml:"files,omitempty"`
@@ -201,6 +206,29 @@ type TestJSONPath struct {
 	Contains string `yaml:"contains,omitempty"`
 	// Exists checks whether the key exists (true) or must be absent (false).
 	Exists *bool `yaml:"exists,omitempty"`
+}
+
+// JSONNull is the null of equals: null, which YAML reads as no value.
+type JSONNull struct{}
+
+// MarshalYAML writes null.
+func (JSONNull) MarshalYAML() (any, error) {
+	return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!null", Value: "null"}, nil
+}
+
+// UnmarshalYAML reads the assertion and keeps equals: null apart from an
+// equals: that is not there.
+func (t *TestJSONPath) UnmarshalYAML(node *yaml.Node) error {
+	type plain TestJSONPath
+	if err := node.Decode((*plain)(t)); err != nil {
+		return err
+	}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		if node.Content[i].Value == "equals" && node.Content[i+1].ShortTag() == "!!null" {
+			t.Equals = JSONNull{}
+		}
+	}
+	return nil
 }
 
 // WorkflowMetadata contains workflow metadata.

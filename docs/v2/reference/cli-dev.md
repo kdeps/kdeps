@@ -200,7 +200,7 @@ Running 2 eval(s) for my-agent
 1 passed, 1 failed
 ```
 
-Exits `0` when every case passes and `1` when any case fails or the workflow defines no `evals:`. A failing case prints its status, then the error of an error response (each line indented under it), or else the first 400 bytes of the response.
+Exits `0` when every case passes and `1` when any case fails or the workflow defines no `evals:`. A failing case prints each check that failed and its status, then the error of an error response (each line indented under it), or else the first 400 bytes of the response.
 
 See [Test a workflow](/workflow/testing) for the `evals:` format and assertion reference.
 

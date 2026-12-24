@@ -253,3 +253,33 @@ if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -q 'eval "typo": mock: shuot is 
 else
     test_failed "test - mock: of a name that is no step fails validation" "exit=$STATUS output: $(echo "$OUTPUT" | tail -5)"
 fi
+
+# A failed case lists every check, objects compare by value, and a run that
+# fails does not pass a case that checks nothing.
+CHECK_TESTS='  - name: object
+    request: {method: POST, path: /api/v1/echo}
+    mock: {shout: {rows: [{id: 1, tag: a}]}}
+    assert:
+      body:
+        jsonPath:
+          - {path: "$.data.text.rows[0]", equals: {id: 1, tag: a}}
+  - name: no token
+    request: {method: POST, path: /api/v1/echo, headers: {Authorization: ""}}
+    assert: {status: 401}
+  - name: two wrong
+    request: {method: POST, path: /api/v1/echo}
+    mock: {shout: hi}
+    assert: {status: 201, body: {contains: goodbye}}
+  - name: wrong route
+    request: {path: /api/v1/ehco}'
+write_workflow "$TMP/checks" "$HELD_PORT" "$CHECK_TESTS"
+OUTPUT=$("$KDEPS_BIN" test "$TMP/checks" 2>&1)
+STATUS=$?
+if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -q 'PASS  object' && echo "$OUTPUT" | grep -q 'PASS  no token (401' \
+    && echo "$OUTPUT" | grep -q 'FAIL  two wrong: 2 checks failed' \
+    && echo "$OUTPUT" | grep -q -- '- response body does not contain "goodbye"' \
+    && echo "$OUTPUT" | grep -q 'FAIL  wrong route: the request failed with status 404'; then
+    test_passed "test - every failed check, objects by value, no token, a failed run"
+else
+    test_failed "test - every failed check, objects by value, no token, a failed run" "exit=$STATUS output: $(echo "$OUTPUT" | tail -25)"
+fi

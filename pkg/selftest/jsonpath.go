@@ -19,10 +19,15 @@
 package selftest
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // jsonPathSegment is one step of a JSONPath expression: a map key or a slice index.
@@ -124,6 +129,58 @@ func readJSONPathIndex(rest string) (jsonPathSegment, string, bool) {
 		return jsonPathSegment{}, "", false
 	}
 	return jsonPathSegment{index: index, isIdx: true}, rest[end+1:], true
+}
+
+// asDecodedJSON is an expected value from YAML in the types that a decoded
+// JSON body has, so that the numbers in a map or a list compare too. A YAML
+// date is the text that was written.
+func asDecodedJSON(value any) any {
+	switch v := value.(type) {
+	case domain.JSONNull:
+		return nil
+	case time.Time:
+		if v.Equal(v.Truncate(hoursPerDay * time.Hour)) {
+			return v.Format(time.DateOnly)
+		}
+		return v.Format(time.RFC3339Nano)
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for key, item := range v {
+			out[key] = asDecodedJSON(item)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, item := range v {
+			out[i] = asDecodedJSON(item)
+		}
+		return out
+	}
+	if number, ok := toFloat64(value); ok {
+		return number
+	}
+	return value
+}
+
+const hoursPerDay = 24
+
+// jsonText is value as JSON, for a message or a text check.
+func jsonText(value any) string {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(value); err != nil {
+		return fmt.Sprint(value)
+	}
+	return strings.TrimSuffix(buf.String(), "\n")
+}
+
+// plainText is a string as it is, and any other value as JSON.
+func plainText(value any) string {
+	if text, ok := value.(string); ok {
+		return text
+	}
+	return jsonText(value)
 }
 
 // valuesEqual compares a JSON-decoded value with the expected YAML value.

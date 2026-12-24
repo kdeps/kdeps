@@ -202,9 +202,14 @@ func (e *Engine) runOrMock(resource *domain.Resource, ctx *ExecutionContext) (in
 			with, err := e.resolveWith(resource.Component, ctx)
 			steps.Called(resource.ActionID, with, err)
 		}
+		steps.Ended(resource.ActionID)
 		return output, nil
 	}
-	return e.executeResourceWithErrorHandling(resource, ctx)
+	output, err := e.executeResourceWithErrorHandling(resource, ctx)
+	if err == nil {
+		steps.Ended(resource.ActionID)
+	}
+	return output, err
 }
 
 // mockedOutput is the output a kdeps test eval case's mock: gives a step

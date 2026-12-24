@@ -48,23 +48,8 @@ func ValidateTestCases(tests []domain.TestCase) error {
 		if err := validateEvalEvent(tc); err != nil {
 			return domain.NewError(domain.ErrCodeInvalidWorkflow, fmt.Sprintf("eval %q: %v", tc.Name, err), nil)
 		}
-		if tc.Request.Path == "" && tc.Event == nil {
-			return domain.NewError(
-				domain.ErrCodeInvalidWorkflow,
-				fmt.Sprintf("eval %q: request.path is required (or event, for a listener)", tc.Name),
-				nil,
-			)
-		}
-		method := strings.ToUpper(tc.Request.Method)
-		if !domain.IsValidHTTPMethodAllowEmpty(method) {
-			return domain.NewError(
-				domain.ErrCodeInvalidWorkflow,
-				fmt.Sprintf(
-					"eval %q: invalid method %q (use %s)",
-					tc.Name, tc.Request.Method, domain.StandardHTTPMethodsDisplay(),
-				),
-				nil,
-			)
+		if err := validateEvalRequest(tc); err != nil {
+			return domain.NewError(domain.ErrCodeInvalidWorkflow, fmt.Sprintf("eval %q: %v", tc.Name, err), nil)
 		}
 		if tc.Assert.Status != 0 && (tc.Assert.Status < 100 || tc.Assert.Status > 599) {
 			return domain.NewError(
@@ -82,6 +67,20 @@ func ValidateTestCases(tests []domain.TestCase) error {
 		if err := validateEvalScoring(tc); err != nil {
 			return domain.NewError(domain.ErrCodeInvalidWorkflow, fmt.Sprintf("eval %q: %v", tc.Name, err), nil)
 		}
+	}
+	return nil
+}
+
+// validateEvalRequest checks the request of an eval.
+func validateEvalRequest(tc domain.TestCase) error {
+	if tc.Request.Path == "" && tc.Event == nil {
+		return errors.New("request.path is required (or event, for a listener)")
+	}
+	if tc.Request.RawBody != "" && (tc.Request.Body != nil || len(tc.Request.Files) > 0) {
+		return errors.New("request.rawBody is the whole body: leave out body and files")
+	}
+	if !domain.IsValidHTTPMethodAllowEmpty(strings.ToUpper(tc.Request.Method)) {
+		return fmt.Errorf("invalid method %q (use %s)", tc.Request.Method, domain.StandardHTTPMethodsDisplay())
 	}
 	return nil
 }

@@ -21,6 +21,7 @@ package domain
 import (
 	"context"
 	"maps"
+	"slices"
 	"sync"
 )
 
@@ -32,13 +33,17 @@ type stepLogKey struct{}
 type StepLog struct {
 	mu    sync.Mutex
 	ran   map[string]bool
+	open  map[string]bool // the steps that have not ended
 	calls map[string][]map[string]any
 	errs  map[string]error
 }
 
 // NewStepLog returns an empty log.
 func NewStepLog() *StepLog {
-	return &StepLog{ran: map[string]bool{}, calls: map[string][]map[string]any{}, errs: map[string]error{}}
+	return &StepLog{
+		ran: map[string]bool{}, open: map[string]bool{},
+		calls: map[string][]map[string]any{}, errs: map[string]error{},
+	}
 }
 
 // WithStepLog returns ctx carrying log. A nil log returns ctx.
@@ -67,6 +72,28 @@ func (l *StepLog) Ran(actionID string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.ran[actionID] = true
+	l.open[actionID] = true
+}
+
+// Ended records that step actionID ended without an error.
+func (l *StepLog) Ended(actionID string) {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.open, actionID)
+}
+
+// Running returns the steps that started and did not end well: at a timeout,
+// the ones that the case waited for.
+func (l *StepLog) Running() []string {
+	if l == nil {
+		return nil
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return slices.Sorted(maps.Keys(l.open))
 }
 
 // Called records the resolved with: values of one call of component step
