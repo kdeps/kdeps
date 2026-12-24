@@ -210,6 +210,31 @@ else
     test_failed "knowledge - default vault" "$OUT"
 fi
 
+# add makes the vault, quotes the summary, and reads stdin.
+AD_HOME="$KN_DIR/add-home"
+mkdir -p "$AD_HOME"
+ad() {
+    HOME="$AD_HOME" USERPROFILE="$(native "$AD_HOME")" KDEPS_CONFIG_PATH="$AD_HOME/config.yaml" \
+        KDEPS_DATA_DIR="$AD_HOME/data" "$KDEPS_BIN" knowledge "$@" 2>&1
+}
+OUT=$(ad add "Refunds" "The refund window: 45 days." </dev/null)
+OUT2=$(printf 'We open at 9.\n' | ad add Office --tag hours)
+OUT3=$(ad add Refunds "again" </dev/null)
+OUT4=$(ad check </dev/null)
+if output_grep "Made the vault" "$OUT" && output_grep "Wrote .*Office.md" "$OUT2" &&
+    output_grep "exists: edit it" "$OUT3" && output_grep "No findings" "$OUT4" &&
+    grep -q 'summary: "The refund window: 45 days."' "$AD_HOME/.kdeps/notes/shared/Refunds.md"; then
+    test_passed "knowledge - add writes notes that check accepts, and never replaces one"
+else
+    test_failed "knowledge - add" "$OUT $OUT2 $OUT3 $OUT4"
+fi
+OUT=$(cd "$KN_DIR" && kn recall "refund window" --vault add-home/.kdeps/notes)
+if output_grep "shared/Refunds.md" "$OUT"; then
+    test_passed "knowledge - a relative --vault is below the current folder"
+else
+    test_failed "knowledge - relative --vault" "$OUT"
+fi
+
 # --extract with an unreachable model: each note fails and is retried later;
 # the build still finishes.
 OUT=$(HOME="$KN_DIR" USERPROFILE="$(native "$KN_DIR")" KDEPS_CONFIG_PATH="$KN_DIR/config.yaml" \

@@ -34,6 +34,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/knowledge"
 )
 
@@ -45,14 +46,16 @@ func newKnowledgeCmd() *cobra.Command {
 		Long: `The knowledge vault is a folder of markdown notes a workflow chat knows
 without reading: on each call, kdeps walks the vault's link graph from the
 words of the prompt and names the few notes worth reading. It is on by
-default, in ~/.kdeps/notes (set up on first use); turn it off with
-knowledge.enabled: false in config.yaml.
+default, in ~/.kdeps/notes, as soon as init or add makes that folder; turn
+it off with knowledge.enabled: false in config.yaml. A chat sees the memory
+notes and run logs of its own project only; the commands here see them all.
 
 A chat call refreshes the structural graph before recall. kdeps knowledge
 build runs that build by hand. knowledge.build is manual (the default: the
 model pass runs only with build --extract) or off.
 
   kdeps knowledge init [folder]     scaffold projects/, shared/, inbox/, archive/, KDEPS.md (default ~/.kdeps/notes)
+  kdeps knowledge add "T" "text"    write a note into shared/ (or --project NAME)
   kdeps knowledge build             (re)build the link graph, changed notes only
   kdeps knowledge check             structural one-home violations: duplicate summaries, canonical ids, dangling links
   kdeps knowledge recall "query"    show what recall would give a chat
@@ -71,6 +74,7 @@ frontmatter gives a fact a stable id.`,
 		String("vault", "", "vault folder (default: knowledge.vault in ~/.kdeps/config.yaml, else ~/.kdeps/notes)")
 	c.AddCommand(
 		newKnowledgeInitCmd(),
+		newKnowledgeAddCmd(),
 		newKnowledgeBuildCmd(),
 		newKnowledgeCheckCmd(),
 		newKnowledgeRecallCmd(),
@@ -84,13 +88,12 @@ frontmatter gives a fact a stable id.`,
 func knowledgeTarget(cmd *cobra.Command) (knowledge.Vault, *config.KnowledgeConfig, error) {
 	vault, kc := knowledge.Configured()
 	if flag, _ := cmd.Flags().GetString("vault"); flag != "" {
-		home, _ := os.UserHomeDir()
-		vault = knowledge.ExpandPath(flag, home)
+		vault = knowledge.ExpandPath(flag, mustGetwd())
 	}
 	v := knowledge.Vault{Root: vault}
 	if info, err := os.Stat(v.Root); err != nil || !info.IsDir() {
 		if os.IsNotExist(err) {
-			return v, kc, fmt.Errorf("there is no vault in %s yet: kdeps knowledge init %s makes it", v.Root, v.Root)
+			return v, kc, fmt.Errorf("there is no vault in %s yet: kdeps knowledge init %q makes it", v.Root, v.Root)
 		}
 		return v, kc, fmt.Errorf("the vault %s is not a folder", v.Root)
 	}
@@ -103,7 +106,8 @@ func newKnowledgeInitCmd() *cobra.Command {
 		Short: "Scaffold a knowledge vault (default ~/.kdeps/notes)",
 		Long: `Creates what the folder lacks - projects/, shared/, inbox/, archive/,
 KDEPS.md and schema.md - and sets knowledge.vault in ~/.kdeps/config.yaml
-when a folder other than the default is given and none is set. Existing
+when a folder other than the default is given and none is set. When another
+one is set, chats keep using that one and init says so. Existing
 files are never changed. Project folders are created by kdeps the first
 time it runs in a place; nothing needs to be added by hand.`,
 		Args: cobra.MaximumNArgs(1),
@@ -133,10 +137,14 @@ time it runs in a place; nothing needs to be added by hand.`,
 					return saveErr
 				}
 				fmt.Fprintf(out, "Set knowledge.vault: %s in ~/.kdeps/config.yaml\n", root)
+				if _, statErr := os.Stat(knowledge.DefaultVault()); statErr == nil {
+					fmt.Fprintf(out, "Chats no longer use the notes in %s.\n", knowledge.DefaultVault())
+				}
 			}
+			keepsOtherVault(out, root)
 			fmt.Fprintln(
 				out,
-				"Next: write a note in shared/, then: kdeps knowledge recall \"words of the note\". "+
+				"Next: kdeps knowledge add \"Title\" \"text\", then: kdeps knowledge recall \"words of the note\". "+
 					"A chat with loop.memory: true writes its facts in projects/<name>/memory/.",
 			)
 			return nil
@@ -168,9 +176,11 @@ last extraction and lists what it is about; its findings join the graph as
 inferred edges (with the model's confidence) or ambiguous ones (below the
 knowledge policy's ambiguous_below). The model is --model, or llm.subagent
 when that names a model, or knowledge.extract.model, or the current
-model. A slash id outside the catalog goes to OpenRouter. Any other
-name uses the session backend. knowledge.build: off refuses --extract.
-auto runs that pass in an agent session without this flag.
+model. PyBot cannot do it: it has no language model. A slash id outside the
+catalog goes to OpenRouter. knowledge.build: off refuses --extract. A note
+that fails is named with the reason, and tried again at the next --extract.
+
+A project whose card has status: archived moves from projects/ to archive/.
 --export also copies GRAPH_REPORT.md and graph.html into the vault. A file
 of yours there is never replaced.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -184,6 +194,13 @@ of yours there is never replaced.`,
 				if extractErr := runKnowledgeExtract(cmd, v, dir, kc, model, limit); extractErr != nil {
 					return extractErr
 				}
+			}
+			moved, moveErr := knowledge.ArchiveDone(v)
+			for _, name := range moved {
+				fmt.Fprintf(out, "Moved project %s to the archive\n", name)
+			}
+			if moveErr != nil {
+				fmt.Fprintf(out, "Not archived: %v\n", moveErr)
 			}
 			start := time.Now()
 			g, st, err := knowledge.Build(cmd.Context(), v, dir, time.Now())
@@ -239,6 +256,10 @@ func runKnowledgeExtract(
 	if model == "" {
 		return errors.New("no model for --extract: pass --model, set llm.subagent, or set knowledge.extract.model")
 	}
+	if executorLLM.IsPybotModel(model) {
+		return errors.New("PyBot has no language model, so it cannot read notes: pass --model, " +
+			"for example --model llama3.2, or set knowledge.extract.model")
+	}
 	if backend == "" {
 		backend = agent.BackendForModel(model)
 	}
@@ -256,7 +277,8 @@ func runKnowledgeExtract(
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "%d notes read (%d failed), %d were pending\n", st.Done+st.Failed, st.Failed, st.Pending)
+	fmt.Fprintf(out, "%s read (%d failed), %d were pending\n", count(st.Done+st.Failed, "note"), st.Failed, st.Pending)
+	printExtractErrors(out, st.Errors)
 	return nil
 }
 
@@ -264,12 +286,13 @@ func printKnowledgeBuild(
 	out io.Writer, v knowledge.Vault, dir string, g *knowledge.Graph, st knowledge.BuildStats,
 	start time.Time, export, extract bool,
 ) error {
-	fmt.Fprintf(out, "%d notes (%d changed), %d code files -> %d nodes, %d edges, %d communities in %s\n",
-		st.Notes, st.Changed, st.CodeFiles, st.Nodes, st.Edges, st.Communities,
+	fmt.Fprintf(out, "%s (%d changed), %s -> %s, %s, %d communities in %s\n",
+		count(st.Notes, "note"), st.Changed, count(st.CodeFiles, "code file"),
+		count(st.Nodes, "node"), count(st.Edges, "edge"), st.Communities,
 		time.Since(start).Round(time.Millisecond))
 	if len(g.Missing) > 0 {
 		fmt.Fprintf(out,
-			"%d links point to notes that do not exist (kdeps knowledge check lists them)\n",
+			"Links to notes that do not exist: %d (kdeps knowledge check lists them)\n",
 			len(g.Missing))
 	}
 	fmt.Fprintf(out, "Graph:  %s\n", knowledge.GraphPath(dir))
@@ -301,8 +324,8 @@ func printPendingExtraction(w io.Writer, v knowledge.Vault, dir string) {
 	if err != nil || n == 0 {
 		return
 	}
-	fmt.Fprintf(w, "%d notes waiting for extraction "+
-		"(kdeps knowledge build --extract)\n", n)
+	fmt.Fprintf(w, "%s waiting for extraction "+
+		"(optional: kdeps knowledge build --extract --model MODEL)\n", count(n, "note"))
 }
 
 func newKnowledgeCheckCmd() *cobra.Command {
@@ -321,7 +344,7 @@ func newKnowledgeCheckCmd() *cobra.Command {
 			}
 			printFindings(cmd.OutOrStdout(), v.Root, findings)
 			if len(findings) > 0 {
-				return fmt.Errorf("%d findings", len(findings))
+				return errors.New(count(len(findings), "finding"))
 			}
 			return nil
 		},
@@ -380,7 +403,7 @@ func newKnowledgeRecallCmd() *cobra.Command {
 					fmt.Fprintf(out, "      %s\n", h.Summary)
 				}
 			}
-			fmt.Fprintf(out, "%d notes, ~%d tokens\n", len(r.Hits), r.Tokens)
+			fmt.Fprintf(out, "%s, ~%d tokens\n", count(len(r.Hits), "note"), r.Tokens)
 			return nil
 		},
 	}

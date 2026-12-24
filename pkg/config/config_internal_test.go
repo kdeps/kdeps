@@ -1024,3 +1024,15 @@ func TestIsEmptyAgentProfile_CountsEverySection(t *testing.T) {
 		assert.False(t, c.IsEmptyAgentProfile(), name)
 	}
 }
+
+func TestDoctorFailsOnAConfigItCannotRead(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "config.yaml")
+	require.NoError(t, os.WriteFile(file, []byte("llm:\n  backend: file\nllm:\n  backend: openai\n"), 0o600))
+	t.Setenv("KDEPS_CONFIG_PATH", file)
+	r := &doctorRunner{healthy: true}
+	r.configFile()
+	require.Len(t, r.checks, 1)
+	assert.Equal(t, HealthFail, r.checks[0].Status)
+	assert.Contains(t, r.checks[0].Message, "already defined")
+	assert.False(t, r.healthy)
+}

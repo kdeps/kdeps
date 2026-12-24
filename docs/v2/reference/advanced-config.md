@@ -378,8 +378,8 @@ llm:
 ```yaml
 # ~/.kdeps/config.yaml
 knowledge:
-  enabled: true               # on by default for agent sessions; false turns it off
-  vault: ~/.kdeps/notes       # folder of markdown notes the agent recalls from each turn (default)
+  enabled: true               # on by default; false turns recall and notes off
+  vault: ~/.kdeps/notes       # folder of markdown notes that chats recall from (default)
                               # Windows: single quotes, 'C:\Users\me\notes' - in double quotes \U is an escape
   workflow_notes: false       # workflow chat calls log to projects/<workflow>/sessions/ (default false)
   recall:

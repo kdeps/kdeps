@@ -93,7 +93,7 @@ func TestKnowledgeCmd(t *testing.T) {
 	out, err = runKnowledge(t, "build")
 	require.NoError(t, err)
 	assert.Regexp(t, `\d+ notes \(\d+ changed\)`, out)
-	assert.Contains(t, out, "1 links point to notes that do not exist")
+	assert.Contains(t, out, "Links to notes that do not exist: 1")
 
 	out, err = runKnowledge(t, "recall", "link", "graph")
 	require.NoError(t, err)
@@ -108,7 +108,7 @@ func TestKnowledgeCmd(t *testing.T) {
 	assert.Contains(t, out, "No notes relate")
 
 	out, err = runKnowledge(t, "check")
-	require.ErrorContains(t, err, "1 findings")
+	require.ErrorContains(t, err, "1 finding")
 	assert.Contains(t, out, "shared/Graph recall.md: links to [[Gone]]")
 	require.NoError(
 		t,
@@ -141,8 +141,11 @@ func TestKnowledgeBuild_Extract(t *testing.T) {
 	out, err := runKnowledge(t, "build", "--vault", vault, "--extract", "--model", "nope-model", "--limit", "5")
 	require.NoError(t, err, out)
 	assert.Contains(t, out, "Reading changed notes with nope-model")
-	assert.Contains(t, out, "1 notes read (1 failed)", "an unreachable model fails the note, not the build")
-	assert.Contains(t, out, "1 notes (1 changed)")
+	assert.Contains(t, out, "1 note read (1 failed)", "an unreachable model fails the note, not the build")
+	assert.Contains(t, out, "1 note (1 changed)")
+	assert.Contains(t, out, "\n  Note.md: ", "the note that failed, with the reason")
+	_, err = runKnowledge(t, "build", "--vault", vault, "--extract", "--model", "pybot")
+	require.ErrorContains(t, err, "PyBot has no language model")
 }
 
 func TestResolveExtractModel(t *testing.T) {
@@ -184,4 +187,110 @@ func TestKnowledgeBuild_ExtractOff(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(vault, "Note.md"), []byte("body\n"), 0o600))
 	_, err := runKnowledge(t, "build", "--vault", vault, "--extract")
 	require.ErrorContains(t, err, "knowledge build is off")
+}
+
+func TestKnowledgeAdd(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(dir, "config.yaml"))
+	out, err := runKnowledge(t, "add", "Refunds: how/when", "The refund window: 45 days.\n\nMore.",
+		"--tag", "#billing", "--tag", "money", "--vault", "kb")
+	require.NoError(t, err, out)
+	assert.Contains(t, out, "Made the vault ")
+	file := filepath.Join("kb", "shared", "Refunds- how-when.md")
+	assert.Contains(t, out, file, "a relative --vault is below the current folder")
+	data, err := os.ReadFile(file)
+	require.NoError(t, err)
+	assert.Regexp(t, `^---\nsummary: "The refund window: 45 days\."\ntags: \[billing, money\]\n`+
+		`created: \d{4}-\d\d-\d\d\n---\nThe refund window: 45 days\.\n\nMore\.\n$`, string(data))
+
+	out, err = runKnowledge(t, "recall", "refund window", "--vault", "kb")
+	require.NoError(t, err)
+	assert.Contains(t, out, "1 note, ~")
+	out, err = runKnowledge(t, "check", "--vault", "kb")
+	require.NoError(t, err, out)
+
+	_, err = runKnowledge(t, "add", "Refunds: how/when", "x", "--vault", "kb")
+	require.ErrorContains(t, err, "exists: edit it")
+	_, err = runKnowledge(t, "add", "???", "x", "--vault", "kb")
+	require.ErrorContains(t, err, "needs a title")
+	_, err = runKnowledge(t, "add", "Empty", " ", "--vault", "kb")
+	require.ErrorContains(t, err, "has no text")
+	_, err = runKnowledge(t, "add", "X", "x", "--project", "shop", "--vault", "kb")
+	require.ErrorContains(t, err, "it has no projects yet")
+
+	card := filepath.Join("kb", "projects", "shop", "shop.md")
+	require.NoError(t, os.MkdirAll(filepath.Dir(card), 0o755))
+	writeCard := func(status string) {
+		require.NoError(t, os.WriteFile(card,
+			[]byte("---\ntype: project\nstatus: "+status+"\nnext: x\nupdated: 2026-12-24\n---\n"), 0o600))
+	}
+	writeCard("active")
+	_, err = runKnowledge(t, "add", "X", "x", "--project", "shpo", "--vault", "kb")
+	require.ErrorContains(t, err, "its projects are shop")
+
+	c := newKnowledgeCmd()
+	var buf bytes.Buffer
+	c.SetOut(&buf)
+	c.SetIn(bytes.NewBufferString("From stdin\n"))
+	c.SetArgs([]string{"add", "Piped", "--project", "Shop", "--summary", "short", "--vault", "kb"})
+	require.NoError(t, c.Execute())
+	data, err = os.ReadFile(filepath.Join("kb", "projects", "shop", "notes", "Piped.md"))
+	require.NoError(t, err)
+	assert.Contains(t, string(data), "summary: short\n")
+
+	writeCard("archived")
+	out, err = runKnowledge(t, "build", "--vault", "kb")
+	require.NoError(t, err)
+	assert.Contains(t, out, "Moved project shop to the archive")
+	assert.FileExists(t, filepath.Join("kb", "archive", "shop", "notes", "Piped.md"))
+	require.NoError(t, os.MkdirAll(filepath.Dir(card), 0o755))
+	writeCard("archived")
+	out, err = runKnowledge(t, "build", "--vault", "kb")
+	require.NoError(t, err)
+	assert.Contains(t, out, "Not archived: ")
+	assert.FileExists(t, card, "a project is never moved over another one")
+}
+
+func TestKnowledgeInit_SaysWhichVaultChatsUse(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(dir, "config.yaml"))
+	one, two := filepath.Join(dir, "one"), filepath.Join(dir, "two")
+	out, err := runKnowledge(t, "init", one)
+	require.NoError(t, err)
+	assert.NotContains(t, out, "Chats still use")
+	out, err = runKnowledge(t, "init", two)
+	require.NoError(t, err)
+	assert.Contains(t, out, "Chats still use "+one)
+
+	t.Setenv(knowledge.EnvVault, two)
+	got, kc := knowledge.Configured()
+	assert.Equal(t, two, got, "the environment wins")
+	assert.Equal(t, two, kc.Vault)
+}
+
+func TestKnowledgeVaultCheck(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(dir, "config.yaml"))
+	vault := filepath.Join(dir, "kb")
+	t.Setenv(knowledge.EnvVault, vault)
+	c := knowledgeVaultCheck()
+	require.Len(t, c, 1)
+	assert.Equal(t, config.HealthWarn, c[0].Status)
+	assert.Contains(t, c[0].Fix, "kdeps knowledge init")
+
+	require.NoError(t, os.MkdirAll(vault, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(vault, "a.md"), []byte("x"), 0o600))
+	c = knowledgeVaultCheck()
+	assert.Equal(t, config.HealthPass, c[0].Status)
+	assert.Contains(t, c[0].Message, "1 note in ")
+
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "config.yaml"), []byte("knowledge:\n  enabled: false\n"), 0o600))
+	assert.Empty(t, knowledgeVaultCheck(), "off")
+}
+
+func TestPrintExtractErrors(t *testing.T) {
+	var out bytes.Buffer
+	printExtractErrors(&out, map[string]string{"d": "x", "b": "two\nlines", "a": "x", "c": "x", "e": "x"})
+	assert.Equal(t, "  a: x\n  b: two lines\n  c: x\n  ... and 2 more\n", out.String())
 }

@@ -19,7 +19,9 @@
 package llm
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -29,6 +31,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/knowledge"
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 )
 
 // configuredVault is the configured vault and knowledge settings
@@ -55,6 +58,10 @@ func knowledgeRecall(ctx *executor.ExecutionContext, cfg *domain.ChatConfig, pro
 		return ""
 	}
 	if err := knowledge.Ensure(chatContext(ctx), vault); err != nil {
+		// No default vault is normal: nobody made one.
+		if kc.Vault != "" || !errors.Is(err, fs.ErrNotExist) {
+			kdepslog.Warn("the chat gets no notes of the knowledge vault", "vault", vault, "error", err)
+		}
 		return ""
 	}
 	r := knowledge.RecallFor(knowledge.GraphDir(vault), prompt,
