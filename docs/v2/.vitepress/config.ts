@@ -135,6 +135,7 @@ const readingPath: [string, string, string][] = [
   ['Resources', 'Python', '/workflow/resources/python'],
   ['Resources', 'Exec', '/workflow/resources/exec'],
   ['Resources', 'Transcribe', '/workflow/resources/transcribe'],
+  ['Resources', 'Speech', '/workflow/resources/speak'],
   ['Resources', 'OCR', '/workflow/resources/ocr'],
   ['Agent loop', 'Agent loop', '/workflow/agent-loop/'],
   ['Agent loop', 'Built-in tools', '/workflow/agent-loop/tools'],
@@ -377,6 +378,7 @@ export default defineConfig({
             { text: 'Routing', link: '/reference/resources/llm-routing' },
             { text: 'Search resources', link: '/reference/resources/search' },
             { text: 'search_local component', link: '/reference/resources/search-local' },
+            { text: 'Speech components', link: '/reference/resources/speak' },
             { text: 'SQL component', link: '/reference/resources/sql' },
             { text: 'Transcribe components', link: '/reference/resources/transcribe' },
             { text: 'Vector store', link: '/reference/resources/vector-store' },
@@ -589,6 +591,7 @@ export default defineConfig({
             { text: 'Vector store', link: '/workflow/resources/vector-store' },
             { text: 'Media', link: '/workflow/resources/media' },
             { text: 'Transcribe', link: '/workflow/resources/transcribe' },
+            { text: 'Speech', link: '/workflow/resources/speak' },
             { text: 'OCR', link: '/workflow/resources/ocr' },
           ]
         },

@@ -1,0 +1,12 @@
+actionId: speak
+name: Say the answer
+flow:
+  requires: [answer]
+
+# espeak-ng: no API key and no network. For a natural voice, use the component
+# speak_text (ElevenLabs, Groq or a server of your own).
+component:
+  name: speak_text_offline
+  with:
+    text: "{{ output('answer').message.content }}"
+    voice: en

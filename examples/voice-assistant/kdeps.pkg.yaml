@@ -1,0 +1,8 @@
+name: voice-assistant
+version: "2.0.0"
+type: workflow
+description: Answers a question with a sound file
+tags:
+  - voice
+  - speech
+  - llm

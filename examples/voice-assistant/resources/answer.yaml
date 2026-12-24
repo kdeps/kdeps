@@ -1,0 +1,12 @@
+actionId: answer
+name: Write the answer
+
+validations:
+  required: [q]
+
+chat:
+  context:
+    scenario:
+      - role: system
+        prompt: Answer in one or two short sentences. A voice says the answer, so use no lists, links or symbols.
+    prompt: "{{ get('q') }}"

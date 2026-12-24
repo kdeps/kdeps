@@ -1,0 +1,38 @@
+version: 1.0.0
+kdeps: ">=3.39.0"
+description: 'Turn text into speech with espeak-ng and save it as a WAV file: no API key, no network. The voice sounds like a robot; for a natural voice, use speak_text. Returns the path of the file.'
+parameters:
+  text:
+    type: string
+    description: Text to say
+    required: true
+  voice:
+    type: string
+    description: 'espeak-ng voice: a language such as en, en-us, de, nl, with an optional variant (en+f3). Default: en'
+    default: en
+  speed:
+    type: integer
+    description: 'Words a minute. Default: 160'
+    default: 160
+  outputFile:
+    type: string
+    description: 'WAV file to write. Default: a new file in the temporary folder of kdeps, kept for a day'
+exec:
+  command: espeak-ng
+  install: espeak-ng
+  args:
+    - "-v"
+    - "{{.args.voice}}"
+    - "-s"
+    - "{{.args.speed}}"
+    - "-w"
+    - "{{.save}}"
+    - "--"
+    - "{{.args.text}}"
+  save:
+    path: "{{.args.outputFile}}"
+    ext: .wav
+  help:
+    - match: "voice does not exist"
+      text: 'List the voices with: espeak-ng --voices'
+  timeout: 120s

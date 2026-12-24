@@ -17,4 +17,5 @@ component:
 
 - [Transcribe components reference](/reference/resources/transcribe) - every key, option and detail
 - [Component resource](/agencies/component-resource) - how `component:` calls pass `with:` inputs
+- [Speech components](/workflow/resources/speak) - the other direction: text to sound
 - [OCR component](/workflow/resources/ocr) - the same pattern for images

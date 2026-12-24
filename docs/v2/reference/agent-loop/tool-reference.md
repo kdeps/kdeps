@@ -228,7 +228,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `ocr_image`, and `load_document` are always on. Zapier and Google cache register when you set their credentials (the Zapier tools are [declared HTTP tools](/reference/agent-loop/tools#declared-http-tools)). Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `ocr_image`, and `load_document` are always on. Zapier and Google cache register when you set their credentials (the Zapier tools are [declared HTTP tools](/reference/agent-loop/tools#declared-http-tools)). Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -290,6 +290,8 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `search_local` | Search files in a folder (`path`), or, with no `path`, the working directory. Dot-directories, vendor/build folders (`node_modules`, `vendor`, `target`, caches), and files over 1 MiB are skipped. Key and credential files are never returned |
 | `transcribe_audio` | Transcribe an audio file through a Whisper API (OpenAI, Groq, or a local HTTP server); a declared HTTP tool |
 | `transcribe_audio_offline` | Transcribe offline with whisper.cpp (`whisper-cli`), no API key; a declared exec tool |
+| `speak_text` | Turn text into a sound file with ElevenLabs, Groq or a local HTTP server; a declared HTTP tool |
+| `speak_text_offline` | Turn text into a WAV file with `espeak-ng`, no API key; a declared exec tool |
 | `ocr_image` | Extract text from an image via tesseract (local, no API key); a [declared exec tool](/reference/agent-loop/tools#declared-exec-tools) |
 | `load_document` | Load and extract text from a document |
 

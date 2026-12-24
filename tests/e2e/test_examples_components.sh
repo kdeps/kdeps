@@ -198,44 +198,31 @@ echo ""
 
 _VA_DIR="$(find_example_dir voice-assistant)"
 VA_WF="$_VA_DIR/workflow.yaml"
-VA_TTS_COMP="$_VA_DIR/components/tts/component.yaml"
 
 if [ ! -f "$VA_WF" ]; then
-    test_skipped "voice-assistant component (workflow.yaml not found)"
+    test_skipped "voice-assistant (workflow.yaml not found)"
 else
-    # Test 21: voice-assistant component directory exists
-    if [ -f "$VA_TTS_COMP" ]; then
-        test_passed "voice-assistant - components/tts/component.yaml exists"
+    # Test 21: the evals run: the voice says the answer of the model, the file goes out
+    if VA_OUT=$("$KDEPS_BIN" test "$_VA_DIR" 2>&1); then
+        test_passed "voice-assistant - evals pass"
     else
-        test_failed "voice-assistant - components/tts/component.yaml exists" "File not found: $VA_TTS_COMP"
+        test_failed "voice-assistant - evals pass" "$VA_OUT"
     fi
 
-    # Test 22: tts component declares kind: Component
-    if grep -q "kind: Component" "$VA_TTS_COMP" 2>/dev/null; then
-        test_passed "voice-assistant - tts component has kind: Component"
+    # Test 22: the server answers with a real WAV file (the mocked model, the real voice)
+    if ! command -v espeak-ng &> /dev/null; then
+        test_skipped "voice-assistant - answers with a WAV file (espeak-ng not installed)"
     else
-        test_failed "voice-assistant - tts component has kind: Component" "kind: Component not found in $VA_TTS_COMP"
-    fi
-
-    # Test 23: tts component provides speak action
-    if grep -q "actionId: speak" "$VA_TTS_COMP" 2>/dev/null; then
-        test_passed "voice-assistant - tts component exports speak action"
-    else
-        test_failed "voice-assistant - tts component exports speak action" "actionId: speak not found in $VA_TTS_COMP"
-    fi
-
-    # Test 24: speak.yaml removed (logic in component)
-    if [ ! -f "$_VA_DIR/resources/speak.yaml" ]; then
-        test_passed "voice-assistant - speak.yaml removed (moved to component)"
-    else
-        test_failed "voice-assistant - speak.yaml removed (moved to component)" "speak.yaml still exists as a resource"
-    fi
-
-    # Test 25: workflow targets speak action (from component)
-    if grep -q "targetActionId: speak" "$VA_WF" 2>/dev/null; then
-        test_passed "voice-assistant - workflow targetActionId is speak (component action)"
-    else
-        test_failed "voice-assistant - workflow targetActionId is speak" "targetActionId: speak not found in $VA_WF"
+        VA_TMP=$(mktemp -d)
+        cp -r "$_VA_DIR/." "$VA_TMP/"
+        sed 's/^      speak: .*$//; s/^      steps:$/      status: 200/; /^        speak:$/,/^            text:/d' \
+            "$_VA_DIR/workflow.yaml" > "$VA_TMP/workflow.yaml"
+        if VA_OUT=$("$KDEPS_BIN" test "$VA_TMP" 2>&1); then
+            test_passed "voice-assistant - answers with a WAV file"
+        else
+            test_failed "voice-assistant - answers with a WAV file" "$VA_OUT"
+        fi
+        rm -rf "$VA_TMP"
     fi
 fi
 

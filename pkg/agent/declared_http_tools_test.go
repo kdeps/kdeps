@@ -21,7 +21,9 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -369,7 +371,8 @@ func TestTranscribeAudio_Declared(t *testing.T) {
 	assert.Equal(t, "/v1/audio/transcriptions", req.Path)
 	assert.Equal(t, "Bearer sk-o", req.Header.Get("Authorization"))
 	assert.Contains(t, req.Body, `name="model"`)
-	assert.Contains(t, req.Body, "whisper-1")
+	assert.Contains(t, req.Body, "gpt-transcribe")
+	assert.Contains(t, req.Body, "\r\njson\r\n", "the gpt models answer only with JSON")
 	assert.Contains(t, req.Body, `filename="a.wav"`)
 
 	_, err = tool.Execute(map[string]any{"file": audio, "backend": "groq", "model": "whisper-large-v3"})
@@ -404,6 +407,104 @@ func TestTranscribeAudio_Declared(t *testing.T) {
 	_, err = tool.Execute(map[string]any{"file": audio, "backend": "local"})
 	require.NoError(t, err)
 	assert.Empty(t, api.last(t).Header.Get("Authorization"), "local sends no key when none is set")
+
+	sent := api.count()
+	for backend, want := range map[string]string{
+		"openai": "needs OPENAI_API_KEY", "groq": "needs GROQ_API_KEY", "whisper": "must be one of openai, groq, local",
+	} {
+		_, err = tool.Execute(map[string]any{"file": audio, "backend": backend})
+		require.ErrorContains(t, err, want)
+	}
+	assert.Equal(t, sent, api.count(), "a call that cannot work sends no audio")
+}
+
+// The model and the form fields follow the backend and the format.
+func TestTranscribeAudio_ModelOfTheFormat(t *testing.T) {
+	api := newFakeAPI(t, http.StatusOK, `{"text":"hello there","usage":{}}`)
+	tool := declaredTool(t, "transcribe_audio", map[string]string{"OPENAI_API_KEY": "sk-o", "GROQ_API_KEY": "gk"})
+	audio := filepath.Join(t.TempDir(), "a.wav")
+	require.NoError(t, os.WriteFile(audio, []byte("RIFF"), 0o600))
+	for _, tc := range []struct {
+		name, model, format, field, out string
+		args                            map[string]any
+	}{
+		{name: "openai", model: "gpt-transcribe", format: "json", field: "languages[]", out: "hello there"},
+		{
+			name: "openai subtitles", model: "whisper-1", format: "srt", field: "language",
+			out: `{"text":"hello there","usage":{}}`, args: map[string]any{"responseFormat": "srt"},
+		},
+		{
+			name: "openai old model", model: "whisper-1", format: "text", field: "language",
+			out: "hello there", args: map[string]any{"model": "whisper-1"},
+		},
+		{
+			name: "groq", model: "whisper-large-v3-turbo", format: "text", field: "language",
+			out: "hello there", args: map[string]any{"backend": "groq"},
+		},
+		{
+			name: "local", model: "whisper-1", format: "text", field: "language",
+			out: "hello there", args: map[string]any{"backend": "local"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			args := map[string]any{"file": audio, "language": "en"}
+			maps.Copy(args, tc.args)
+			out, err := tool.Execute(args)
+			require.NoError(t, err)
+			assert.Equal(t, tc.out, out)
+			body := api.last(t).Body
+			for field, value := range map[string]string{"model": tc.model, "response_format": tc.format, tc.field: "en"} {
+				assert.Contains(t, body, fmt.Sprintf("name=%q\r\n\r\n%s\r\n", field, value))
+			}
+		})
+	}
+}
+
+func TestSpeakText_Declared(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	api := newFakeAPI(t, http.StatusOK, "sound")
+	tool := declaredTool(t, "speak_text", map[string]string{"ELEVENLABS_API_KEY": "ek", "GROQ_API_KEY": "gk"})
+	speak := func(args map[string]any) string {
+		args["text"] = `say "hi"`
+		out, err := tool.Execute(args)
+		require.NoError(t, err)
+		data, err := os.ReadFile(out)
+		require.NoError(t, err)
+		assert.Equal(t, "sound", string(data))
+		return filepath.Ext(out)
+	}
+
+	assert.Equal(t, ".mp3", speak(map[string]any{}))
+	req := api.last(t)
+	assert.Equal(t, "api.elevenlabs.io", req.Host)
+	assert.Equal(t, "/v1/text-to-speech/JBFqnCBsd6RMkjVDRZzb", req.Path)
+	assert.Equal(t, "ek", req.Header.Get("Xi-Api-Key"))
+	assert.JSONEq(t, `{"text":"say \"hi\"","model_id":"eleven_multilingual_v2"}`, req.Body)
+
+	assert.Equal(t, ".wav", speak(map[string]any{"backend": "groq"}))
+	req = api.last(t)
+	assert.Equal(t, "/openai/v1/audio/speech", req.Path)
+	assert.Equal(t, "Bearer gk", req.Header.Get("Authorization"))
+	assert.Empty(t, req.Header.Get("Xi-Api-Key"))
+
+	assert.Equal(t, ".opus", speak(map[string]any{
+		"backend": "local", "format": "opus", "voice": "af", "baseURL": "http://127.0.0.1:9/v1/",
+	}))
+	req = api.last(t)
+	assert.Equal(t, "/v1/audio/speech", req.Path)
+	assert.JSONEq(t, `{"input":"say \"hi\"","model":"tts-1","voice":"af","response_format":"opus"}`, req.Body)
+
+	for want, args := range map[string]map[string]any{
+		"groq makes only wav":     {"text": "hi", "backend": "groq", "format": "mp3"},
+		"backend must be one of":  {"text": "hi", "backend": "openai"},
+		"speak_text: text is req": {},
+	} {
+		_, err := tool.Execute(args)
+		require.ErrorContains(t, err, want)
+	}
+	t.Setenv("ELEVENLABS_API_KEY", "")
+	_, err := tool.Execute(map[string]any{"text": "hi"})
+	require.ErrorContains(t, err, "needs ELEVENLABS_API_KEY")
 }
 
 func TestTranscribeAudio_RegisteredWithoutKeys(t *testing.T) {

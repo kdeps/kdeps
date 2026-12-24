@@ -3,15 +3,15 @@ kind: Workflow
 
 metadata:
   name: voice-assistant
-  description: Voice assistant that converts text to speech using a TTS component
-  version: "1.0.0"
-  targetActionId: speak
+  description: Answers a question with a sound file
+  version: "2.0.0"
+  targetActionId: respond
 
 deploy:
   apiServer:
     portNum: 16405
     routes:
-      - path: /api/v1/speak
+      - path: /api/v1/ask
         methods: [POST]
     cors:
       allowOrigins:
@@ -19,3 +19,27 @@ deploy:
 
   runtime:
     timezone: Etc/UTC
+
+# kdeps test . runs these cases: no model and no espeak-ng.
+evals:
+  - name: the model writes the answer and the voice says it
+    request:
+      method: POST
+      path: /api/v1/ask
+      body: {q: "What is the capital of France?"}
+    mock:
+      answer: "Paris."
+      speak: testdata/answer.wav  # a moment of silence
+    assert:
+      steps:
+        speak:
+          with:
+            text: "Paris."
+
+  - name: a request with no question gets a 400
+    request:
+      method: POST
+      path: /api/v1/ask
+      body: {}
+    assert:
+      status: 400

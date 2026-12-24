@@ -50,6 +50,50 @@ type ExecToolSpec struct {
 	Timeout string `yaml:"timeout,omitempty"`
 	// Result renders the answer; empty returns stdout trimmed.
 	Result string `yaml:"result,omitempty"`
+	// Save makes the name of a file that the program writes: args read it as
+	// .save, and the answer is that path.
+	Save *SaveSpec `yaml:"save,omitempty"`
+	// Help adds a line to the error of a run whose stderr has a known text.
+	Help []ExecToolHelp `yaml:"help,omitempty"`
+}
+
+// ExecToolHelp says what to do about an error text of the program.
+type ExecToolHelp struct {
+	Match string `yaml:"match"`
+	Text  string `yaml:"text"` // a template
+}
+
+// help is the Text of the first entry that matches stderr, or "".
+func (s *ExecToolSpec) help(r declaredRenderer, stderr string) string {
+	for _, h := range s.Help {
+		if strings.Contains(stderr, h.Match) {
+			if text, err := r.render("help", h.Text); err == nil {
+				return "\n" + text
+			}
+		}
+	}
+	return ""
+}
+
+// resolvePaths checks the parameters of a block that name files, and finds a
+// relative one in the folder of the calling workflow when the working
+// directory does not have it.
+func resolvePaths(ctx context.Context, name string, params []string, args map[string]any) error {
+	for _, p := range params {
+		v, _ := args[p].(string)
+		if v == "" {
+			continue
+		}
+		v = callerFile(ctx, v)
+		if err := validateRootPath(v); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		if err := validateWorkspace(v); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		args[p] = v
+	}
+	return nil
 }
 
 const defaultExecToolTimeout = 60 * time.Second
@@ -69,7 +113,17 @@ func (s *ExecToolSpec) Validate() error {
 			return fmt.Errorf("exec: timeout: %w", err)
 		}
 	}
-	for i, a := range append([]string{s.Result}, s.Args...) {
+	srcs := append([]string{s.Result}, s.Args...)
+	for _, h := range s.Help {
+		if h.Match == "" {
+			return errors.New("exec: help needs match")
+		}
+		srcs = append(srcs, h.Text)
+	}
+	for _, t := range s.Save.templates() {
+		srcs = append(srcs, t)
+	}
+	for i, a := range srcs {
 		if _, err := parseDeclaredTemplate(fmt.Sprintf("arg %d", i), a); err != nil {
 			return fmt.Errorf("exec: %w", err)
 		}
@@ -89,15 +143,8 @@ func (s *ExecToolSpec) timeout() time.Duration {
 func callDeclaredExecTool(
 	ctx context.Context, name string, s *ExecToolSpec, args map[string]any, env map[string]string,
 ) (string, error) {
-	for _, p := range s.Paths {
-		if v, _ := args[p].(string); v != "" {
-			if err := validateRootPath(v); err != nil {
-				return "", fmt.Errorf("%s: %w", name, err)
-			}
-			if err := validateWorkspace(v); err != nil {
-				return "", fmt.Errorf("%s: %w", name, err)
-			}
-		}
+	if err := resolvePaths(ctx, name, s.Paths, args); err != nil {
+		return "", err
 	}
 	bin, err := LookExecTool(s.Command)
 	if err != nil {
@@ -108,6 +155,13 @@ func callDeclaredExecTool(
 		return "", errors.New(msg)
 	}
 	r := declaredRenderer{name: name, data: map[string]any{"args": args, "env": env}}
+	var saved string
+	if s.Save != nil {
+		if saved, err = s.Save.file(r); err != nil {
+			return "", err
+		}
+		r.data["save"] = saved
+	}
 	argv := make([]string, 0, len(s.Args))
 	for i, a := range s.Args {
 		v, rErr := r.render(fmt.Sprintf("arg %d", i), a)
@@ -124,7 +178,11 @@ func callDeclaredExecTool(
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if runErr := cmd.Run(); runErr != nil {
-		return "", fmt.Errorf("%s: %s: %w: %s", name, s.Command, runErr, strings.TrimSpace(stderr.String()))
+		return "", fmt.Errorf("%s: %s: %w: %s", name, s.Command, runErr,
+			strings.TrimSpace(stderr.String())+s.help(r, stderr.String()))
+	}
+	if s.Save != nil {
+		return saved, nil
 	}
 	if s.Result == "" {
 		return strings.TrimSpace(stdout.String()), nil

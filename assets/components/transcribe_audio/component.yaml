@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: transcribe_audio
   description: Transcribe audio or video through a Whisper API with the kdeps API
-  version: "1.1.1"
+  version: "1.2.0"
 interface:
   inputs:
     - name: file
@@ -16,8 +16,7 @@ interface:
       description: 'Provider: openai, groq, or local (a self-hosted OpenAI-compatible Whisper server)'
     - name: model
       type: string
-      default: whisper-1
-      description: Transcription model (groq uses whisper-large-v3)
+      description: 'Transcription model. Default: gpt-transcribe (openai; whisper-1 for srt, vtt and verbose_json), whisper-large-v3-turbo (groq), whisper-1 (local)'
     - name: language
       type: string
       description: ISO-639-1 code, e.g. en; empty = auto-detect

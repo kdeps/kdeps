@@ -1,0 +1,52 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: speak_text
+  description: Turn text into a sound file with ElevenLabs, Groq or a server of your own
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: text
+      type: string
+      required: true
+      description: 'Text to say. Groq takes up to 200 characters in a call'
+    - name: backend
+      type: string
+      default: elevenlabs
+      description: 'Provider: elevenlabs (default), groq, or local'
+    - name: voice
+      type: string
+      description: 'Voice id (elevenlabs) or name. Default: JBFqnCBsd6RMkjVDRZzb (elevenlabs), hannah (groq), alloy (local)'
+    - name: model
+      type: string
+      description: 'Speech model. Default: eleven_multilingual_v2 (elevenlabs), canopylabs/orpheus-v1-english (groq), tts-1 (local)'
+    - name: format
+      type: string
+      description: 'mp3, wav or opus. Default: mp3. Groq makes only wav'
+    - name: outputFile
+      type: string
+      description: 'File to write. Default: a new file in the temporary folder of kdeps, kept for a day'
+    - name: baseURL
+      type: string
+      description: 'Overrides the API base URL (the .../v1 part). Default for local: http://localhost:8880/v1'
+  # body is the path of the sound file. The HTTP envelope stays inside the call.
+  output: "{{ output('call').body }}"
+resources:
+  - actionId: call
+    name: Speak
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/speak_text/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 300s
+      data:
+        text: "{{ get('speak_text.text') }}"
+        backend: "{{ get('speak_text.backend') }}"
+        voice: "{{ get('speak_text.voice') }}"
+        model: "{{ get('speak_text.model') }}"
+        format: "{{ get('speak_text.format') }}"
+        outputFile: "{{ get('speak_text.outputFile') }}"
+        baseURL: "{{ get('speak_text.baseURL') }}"
