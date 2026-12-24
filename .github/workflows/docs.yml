@@ -7,6 +7,11 @@ on:
       - 'docs/v1/**'
       - 'docs/v2/**'
       - '.github/workflows/docs.yml'
+  # Build only: a page that stops the build is found before the merge.
+  pull_request:
+    paths:
+      - 'docs/v2/**'
+      - '.github/workflows/docs.yml'
   workflow_dispatch:
 
 permissions:
@@ -15,7 +20,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('docs-{0}', github.ref) || 'pages' }}
   cancel-in-progress: true
 
 jobs:
@@ -45,6 +50,7 @@ jobs:
           d2 --version
 
       - name: Setup Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
 
       - name: Install dependencies (v1)
@@ -74,11 +80,13 @@ jobs:
           cp -rp docs/v1/.vitepress/dist/. docs/v2/.vitepress/dist/v1/
 
       - name: Upload artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: docs/v2/.vitepress/dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
