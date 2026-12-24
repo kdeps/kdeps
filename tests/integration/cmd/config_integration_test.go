@@ -89,7 +89,8 @@ defaults:
 	assert.Equal(t, "http://localhost:11434", cfg.LLM.OllamaHost)
 	assert.Equal(t, "Pacific/Auckland", cfg.Defaults.Timezone)
 	assert.Equal(t, "3.10", cfg.Defaults.PythonVersion)
-	assert.True(t, cfg.Defaults.OfflineMode)
+	require.NotNil(t, cfg.Defaults.OfflineMode)
+	assert.True(t, *cfg.Defaults.OfflineMode)
 
 	assert.Equal(t, "Pacific/Auckland", os.Getenv("TZ"))
 	assert.Equal(t, "3.10", os.Getenv("KDEPS_PYTHON_VERSION"))

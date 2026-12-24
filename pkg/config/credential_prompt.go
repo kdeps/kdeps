@@ -42,7 +42,8 @@ const (
 // LLMKeySource reports where a cloud backend's API key comes from and the name
 // of its environment variable. A non-cloud backend needs no key and reports
 // SourceConfig with an empty var, and so does one whose calls go to a server
-// of the user's own (llm.base_url). config.yaml takes precedence over the env.
+// of the user's own (llm.base_url). A key in config.yaml is SourceConfig, also
+// when the variable has a value.
 func LLMKeySource(cfg *Config, backend string) (CredentialSource, string) {
 	p, ok := providerByName(backend)
 	if !ok {
@@ -60,8 +61,8 @@ func LLMKeySource(cfg *Config, backend string) (CredentialSource, string) {
 	return SourceMissing, p.envVar
 }
 
-// APITokenSource reports where the apiServer auth token comes from. config.yaml
-// takes precedence over KDEPS_API_AUTH_TOKEN.
+// APITokenSource reports where the apiServer auth token comes from. A token in
+// config.yaml is SourceConfig, also when KDEPS_API_AUTH_TOKEN has a value.
 func APITokenSource(cfg *Config) CredentialSource {
 	if cfg != nil && cfg.APIAuthToken != "" {
 		return SourceConfig

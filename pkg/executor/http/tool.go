@@ -35,9 +35,9 @@ func init() {
 	exec := NewExecutor()
 	api.SetHTTPExecutor(func(ctx context.Context, config *domain.HTTPClientConfig) (any, error) {
 		execCtx := &executor.ExecutionContext{Ctx: ctx}
-		// connectionName resolves against ~/.kdeps/config.yaml, as it does
-		// when a workflow resource runs.
-		if cfg, err := kdepsconfig.LoadStruct(); err == nil {
+		// connectionName and accountName resolve against ~/.kdeps/config.yaml,
+		// with the profile of the agent that runs.
+		if cfg, err := kdepsconfig.LoadStructFor(ctx); err == nil {
 			execCtx.Config = cfg
 		}
 		return exec.Execute(execCtx, config)

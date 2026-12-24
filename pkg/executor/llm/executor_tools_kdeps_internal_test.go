@@ -78,7 +78,7 @@ func TestKdepsTools_ResolvesAPITool(t *testing.T) {
 	assert.Equal(t, "Mine.", out[2].Description, "the YAML description wins")
 	assert.Nil(t, in[0].Execute, "the workflow config is not changed")
 
-	executor.SetToolPermission(func(name string) error { return errors.New("denied " + name) })
+	executor.SetToolPermission(func(_ context.Context, name string) error { return errors.New("denied " + name) })
 	t.Cleanup(func() { executor.SetToolPermission(nil) })
 	_, err = out[0].Execute(map[string]any{"text": "hi"})
 	require.EqualError(t, err, "denied kt_echo", "the permission policy gates each call")

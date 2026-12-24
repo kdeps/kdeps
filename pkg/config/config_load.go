@@ -24,7 +24,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 
 	"github.com/spf13/afero"
 	"gopkg.in/yaml.v3"
@@ -53,6 +52,7 @@ func Path() (string, error) {
 // If the config file does not exist, Load is a no-op (not an error). If the
 // file is malformed, an error is returned.
 func Load() (*Config, error) {
+	dropInheritedEnv()
 	cfg, err := load()
 	if err != nil {
 		return nil, err
@@ -71,12 +71,8 @@ func LoadStruct() (*Config, error) {
 	return load()
 }
 
-// activeAgent is the agent whose profile LoadWithAgent applied last.
-//
-//nolint:gochecknoglobals // the profile's values go to the process environment too
-var activeAgent atomic.Value
-
-// ActiveAgent is the name of the agent whose profile applies to this process, or "".
+// ActiveAgent is the name of the agent whose profile applies to this process:
+// the workflow that kdeps runs, or the entry agent of an agency. "" for none.
 func ActiveAgent() string {
 	name, _ := activeAgent.Load().(string)
 	return name
@@ -113,66 +109,20 @@ func Scaffold() error {
 	return afero.WriteFile(AppFS, path, []byte(defaultConfigTemplate()), configFilePerm)
 }
 
-// LoadWithAgent loads config.yaml and applies the named agent profile on top.
+// LoadWithAgent loads config.yaml with the named agent profile on top, and
+// applies it to the environment.
 func LoadWithAgent(agentName string) (*Config, error) {
-	cfg, err := load()
+	dropInheritedEnv()
+	cfg, err := LoadStructWithAgent(agentName)
 	if err != nil {
 		return nil, err
 	}
 	activeAgent.Store(agentName)
-	if agentName != "" && cfg.Agents != nil {
-		if profile, ok := cfg.Agents[agentName]; ok {
-			mergeConfig(cfg, &profile)
-		}
-	}
-	// Clear known config env vars before applying so merged agent values take effect.
-	// Preserve explicitly-set env values when the merged config leaves them empty.
-	preserved := make(map[string]string)
-	for _, key := range knownConfigEnvVars() {
-		if v, ok := os.LookupEnv(key); ok && strings.TrimSpace(v) != "" {
-			preserved[key] = v
-		}
-		os.Unsetenv(key)
-	}
+	// Take back what config.yaml set before, so the values of the profile take
+	// effect. A variable of the shell or .env stays, and wins over both.
+	dropConfigEnv()
 	applyEnv(*cfg)
-	for key, value := range preserved {
-		if strings.TrimSpace(os.Getenv(key)) == "" {
-			_ = os.Setenv(key, value)
-		}
-	}
 	return cfg, nil
-}
-
-// knownConfigEnvVars returns all env var names that applyEnv may set.
-func knownConfigEnvVars() []string {
-	vars := []string{
-		"TZ", "KDEPS_PYTHON_VERSION", "KDEPS_OFFLINE_MODE",
-		EnvOllamaHost, EnvDefaultBackend, "KDEPS_LLM_BASE_URL",
-		EnvLLMModels, "KDEPS_MODELS_DIR",
-		"KDEPS_CHAT_TIMEOUT", "KDEPS_CHAT_CONTEXT_LENGTH",
-		EnvChatStreaming, EnvChatTemperature,
-		EnvChatMaxTokens, EnvChatTopP,
-		EnvChatFrequencyPenalty, EnvChatPresencePenalty,
-		EnvChatMaxOutputBytes,
-		"KDEPS_HTTP_TIMEOUT", EnvHTTPFollowRedirects,
-		"KDEPS_HTTP_PROXY",
-		EnvHTTPRetryMaxAttempts, "KDEPS_HTTP_RETRY_BACKOFF",
-		"KDEPS_HTTP_RETRY_MAX_BACKOFF", "KDEPS_HTTP_RETRY_ON",
-		EnvHTTPMaxResponseBytes,
-		"KDEPS_PYTHON_TIMEOUT", EnvPythonMaxOutputBytes,
-		"KDEPS_EXEC_TIMEOUT", EnvExecMaxOutputBytes,
-		"KDEPS_SQL_TIMEOUT", "KDEPS_SQL_MAX_ROWS",
-		"KDEPS_ON_ERROR_ACTION", "KDEPS_ON_ERROR_MAX_RETRIES",
-		"KDEPS_ON_ERROR_RETRY_DELAY",
-		"KDEPS_LLM_ROUTER",
-		"KDEPS_API_AUTH_TOKEN", APIClientsEnv,
-		"KDEPS_APPROVAL_EMAIL_TO", "KDEPS_APPROVAL_EMAIL_FROM", "KDEPS_APPROVAL_EMAIL_LINK_URL",
-		"KDEPS_SMTP_HOST", "KDEPS_SMTP_PORT", "KDEPS_SMTP_USERNAME", "KDEPS_SMTP_PASSWORD",
-	}
-	for _, p := range cloudProviderList() {
-		vars = append(vars, p.envVar)
-	}
-	return vars
 }
 
 // load reads and parses config.yaml, then overlays connection values supplied

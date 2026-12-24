@@ -26,11 +26,13 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/approvalmail"
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
@@ -104,6 +106,9 @@ func validateWorkflowStep(workflow *domain.Workflow) error {
 	}
 	fmt.Fprintln(progressOut(), "  Dependencies resolved")
 	fmt.Fprintf(progressOut(), "  Target: %s\n", workflow.Metadata.TargetActionID)
+	if names := config.EnvWins(); len(names) > 0 {
+		fmt.Fprintf(progressOut(), "  From the environment, not from config.yaml: %s\n", strings.Join(names, ", "))
+	}
 	return printPermissionSettings(progressOut(), "  ")
 }
 

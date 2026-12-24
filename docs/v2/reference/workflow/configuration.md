@@ -78,7 +78,21 @@ agents:
       timezone: America/New_York
 ```
 
-In an [agency](/reference/glossary#agency), each agent resolves its own profile independently. If no profile matches, kdeps uses the global configuration with no change. On startup, kdeps warns about profiles that do not match any installed workflow name (non-fatal).
+A variable of the shell or of `.env` wins over the profile, and the profile wins over the rest of `config.yaml`. `kdeps run` names the variables that replace a value of `config.yaml`:
+
+```text
+  From the environment, not from config.yaml: OPENAI_API_KEY
+```
+
+In an [agency](/reference/glossary#agency), kdeps runs the entry agent with its full profile. An agent that another agent calls gets from its own profile:
+
+- `http_connections`, `sql_connections` and `search_connections`
+- `identity` and `knowledge`
+- `defaults.permission_mode`, as a limit: a called agent never gets more than the agent that calls it
+
+The other settings (`llm`, the other `defaults`, `resource_defaults`) come from the profile of the entry agent, because all agents of a run share one process. `kdeps validate` names the settings of a profile that have no effect there. Set them on the step instead, for example `timeout:`.
+
+If no profile matches, kdeps uses the global configuration with no change. On startup, kdeps warns about profiles that do not match any installed workflow name (non-fatal).
 
 ## Interactive prompt
 

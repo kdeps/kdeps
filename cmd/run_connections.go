@@ -85,10 +85,7 @@ func ensureConnectionsAndKeys(dev bool, workflows []*domain.Workflow) error {
 		return nil
 	}
 
-	cfg, err := config.LoadStruct()
-	if err != nil {
-		cfg = &config.Config{}
-	}
+	cfg := configFor(workflows)
 
 	missingConns := resolveConnections(cfg, refs)
 	missingKeys := resolveLLMKeys(cfg, modelBackends)
@@ -141,10 +138,7 @@ func checkRuntimeConfig(workflows ...*domain.Workflow) error {
 	var missingConns []connRef
 	var missingKeys []string
 	if len(refs) > 0 || len(modelBackends) > 0 {
-		cfg, err := config.LoadStruct()
-		if err != nil {
-			cfg = &config.Config{}
-		}
+		cfg := configFor(workflows)
 		missingConns = resolveConnections(cfg, refs)
 		missingKeys = resolveLLMKeys(cfg, modelBackends)
 	}
@@ -216,6 +210,30 @@ func chatWithoutBackend(workflows []*domain.Workflow) bool {
 		}
 	}
 	return false
+}
+
+// configFor is config.yaml as workflows see it: with the profile of the agent
+// that runs, and the named connections of the profiles of the other agents.
+// A config.yaml that cannot be read is an empty one here: kdeps stops on it
+// before this point.
+func configFor(workflows []*domain.Workflow) *config.Config {
+	name := config.ActiveAgent()
+	if name == "" && len(workflows) > 0 && workflows[0] != nil {
+		name = workflows[0].Metadata.Name
+	}
+	cfg, err := config.LoadStructWithAgent(name)
+	if err != nil {
+		return &config.Config{}
+	}
+	for _, wf := range workflows {
+		if wf == nil || wf.Metadata.Name == name {
+			continue
+		}
+		if own, ok := cfg.Agents[wf.Metadata.Name]; ok {
+			cfg.AddConnections(&own)
+		}
+	}
+	return cfg
 }
 
 // resolveConnections returns the referenced connections that still need a

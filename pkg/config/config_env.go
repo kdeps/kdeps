@@ -25,13 +25,18 @@ import (
 	"strings"
 )
 
-// setIfUnset calls os.Setenv only when the variable is not already defined.
+// setIfUnset sets a variable to a value of config.yaml, unless the variable
+// has a value already.
 func setIfUnset(key, value string) {
 	if value == "" {
 		return
 	}
-	if existing, ok := os.LookupEnv(key); !ok || existing == "" {
-		_ = os.Setenv(key, value)
+	if existing := os.Getenv(key); existing != "" {
+		noteEnvWins(key, existing != value)
+		return
+	}
+	if os.Setenv(key, value) == nil {
+		noteConfigEnv(key, value)
 	}
 }
 
@@ -74,9 +79,9 @@ func setFloatIfNonNil(key string, v *float64) {
 		setIfUnset(key, strconv.FormatFloat(*v, 'f', -1, 64))
 	}
 }
-func setBoolIfTrue(key string, v bool) {
-	if v {
-		setIfUnset(key, "true")
+func setBoolIfNonNil(key string, v *bool) {
+	if v != nil {
+		setIfUnset(key, strconv.FormatBool(*v))
 	}
 }
 func setIntPtrIfPos(key string, v *int) {
@@ -89,7 +94,7 @@ func setIntPtrIfPos(key string, v *int) {
 func applyResourceDefaults(rd ResourceDefaults) {
 	setIfUnset("KDEPS_CHAT_TIMEOUT", rd.Chat.Timeout)
 	setIntIfPos("KDEPS_CHAT_CONTEXT_LENGTH", rd.Chat.ContextLength)
-	setBoolIfTrue("KDEPS_CHAT_STREAMING", rd.Chat.Streaming)
+	setBoolIfNonNil("KDEPS_CHAT_STREAMING", rd.Chat.Streaming)
 	setFloatIfNonNil("KDEPS_CHAT_TEMPERATURE", rd.Chat.Temperature)
 	setIntPtrIfPos("KDEPS_CHAT_MAX_TOKENS", rd.Chat.MaxTokens)
 	setFloatIfNonNil("KDEPS_CHAT_TOP_P", rd.Chat.TopP)
@@ -97,7 +102,7 @@ func applyResourceDefaults(rd ResourceDefaults) {
 	setFloatIfNonNil("KDEPS_CHAT_PRESENCE_PENALTY", rd.Chat.PresencePenalty)
 	setInt64IfPos("KDEPS_CHAT_MAX_OUTPUT_BYTES", rd.Chat.MaxOutputBytes)
 	setIfUnset("KDEPS_HTTP_TIMEOUT", rd.HTTP.Timeout)
-	setBoolIfTrue("KDEPS_HTTP_FOLLOW_REDIRECTS", rd.HTTP.FollowRedirects)
+	setBoolIfNonNil("KDEPS_HTTP_FOLLOW_REDIRECTS", rd.HTTP.FollowRedirects)
 	setIfUnset("KDEPS_HTTP_PROXY", rd.HTTP.Proxy)
 	setIntIfPos("KDEPS_HTTP_RETRY_MAX_ATTEMPTS", rd.HTTP.RetryMaxAttempts)
 	setIfUnset("KDEPS_HTTP_RETRY_BACKOFF", rd.HTTP.RetryBackoff)
@@ -153,9 +158,7 @@ func applyLLMEnv(keys LLMKeys) {
 func applyDefaultsEnv(d Defaults) {
 	setIfUnset("TZ", d.Timezone)
 	setIfUnset("KDEPS_PYTHON_VERSION", d.PythonVersion)
-	if d.OfflineMode {
-		setIfUnset("KDEPS_OFFLINE_MODE", "true")
-	}
+	setBoolIfNonNil("KDEPS_OFFLINE_MODE", d.OfflineMode)
 	setIfUnset("KDEPS_PERMISSION_MODE", d.PermissionMode)
 	setIfUnset("KDEPS_ASK_JUDGE", d.AskJudge)
 	setFloatIfNonNil("KDEPS_ASK_JUDGE_MIN_CONFIDENCE", d.AskJudgeMinConfidence)
@@ -169,6 +172,7 @@ func applyEnv(cfg Config) {
 	setIfUnset("KDEPS_API_AUTH_TOKEN", cfg.APIAuthToken)
 	setIfUnset(APIClientsEnv, formatAPIClients(cfg.APIClients))
 	applyApprovalEmailEnv(cfg.ApprovalEmail)
+	publishConfigEnv()
 }
 
 // applyApprovalEmailEnv maps approval_email to the variables pkg/approvalmail reads.

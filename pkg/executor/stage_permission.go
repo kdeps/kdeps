@@ -30,24 +30,29 @@ import (
 // startup, so it applies to every run. Nil allows every stage.
 //
 //nolint:gochecknoglobals // set once at startup by the agent package
-var stagePermission func(kind string) error
+var stagePermission func(ctx context.Context, kind string) error
 
 // SetStagePermission installs the check every resource runs through.
-func SetStagePermission(check func(kind string) error) {
+// ctx is the context of the run: it knows which agent of an agency runs.
+func SetStagePermission(check func(ctx context.Context, kind string) error) {
 	stagePermission = check
 }
 
 // checkStagePermission refuses a resource whose primary kind the installed
 // check denies. Response blocks (apiResponse) are not primary kinds and pass.
-func checkStagePermission(resource *domain.Resource) error {
+func checkStagePermission(ctx *ExecutionContext, resource *domain.Resource) error {
 	if stagePermission == nil {
 		return nil
+	}
+	runCtx := context.Background()
+	if ctx != nil && ctx.Ctx != nil {
+		runCtx = ctx.Ctx
 	}
 	for _, entry := range domain.ResourceExecCatalog() {
 		if entry.ResponseBlock || !entry.PresentResource(resource) {
 			continue
 		}
-		if err := stagePermission(entry.Name); err != nil {
+		if err := stagePermission(runCtx, entry.Name); err != nil {
 			return fmt.Errorf("stage %s: %w", resource.ActionID, err)
 		}
 	}
@@ -70,17 +75,17 @@ func SetReadOnlyTool(check func(name string) bool) { readOnlyTool = check }
 // stage check, from the same policy and run mode. Nil allows every tool.
 //
 //nolint:gochecknoglobals // set once at startup by the agent package
-var toolPermission func(name string) error
+var toolPermission func(ctx context.Context, name string) error
 
 // SetToolPermission installs the check every workflow chat tool call passes.
-func SetToolPermission(check func(name string) error) { toolPermission = check }
+func SetToolPermission(check func(ctx context.Context, name string) error) { toolPermission = check }
 
 // ToolPermission is the installed check's verdict on tool, or nil.
-func ToolPermission(tool string) error {
+func ToolPermission(ctx context.Context, tool string) error {
 	if toolPermission == nil {
 		return nil
 	}
-	return toolPermission(tool)
+	return toolPermission(ctx, tool)
 }
 
 // toolAsk decides a workflow chat's kdeps tool call in ask mode
@@ -104,7 +109,7 @@ func SetToolAsk(check func(ctx context.Context, tool string, args map[string]any
 func ToolAsk(ctx context.Context, tool string, args map[string]any, conversation any,
 	ask func(name, message string) (bool, error)) error {
 	if toolAsk == nil {
-		return ToolPermission(tool)
+		return ToolPermission(ctx, tool)
 	}
 	return toolAsk(ctx, tool, args, conversation, ask)
 }

@@ -86,6 +86,6 @@ func TestStageGate_UnsetModeRunsAndWarns(t *testing.T) {
 	buf := captureWarnings(t)
 	unsetPermissionMode(t)
 
-	assert.NoError(t, stageGate("exec"))
+	assert.NoError(t, stageGate(t.Context(), "exec"))
 	assert.Contains(t, buf.String(), "KDEPS_PERMISSION_MODE")
 }

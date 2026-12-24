@@ -64,11 +64,11 @@ func TestCapabilityToken_GatesAToolTier(t *testing.T) {
 func TestCapabilityToken_GatesAStage(t *testing.T) {
 	tokenHome(t)
 	t.Setenv("KDEPS_PERMISSION_MODE", "danger-full-access")
-	err := stageGate("exec")
+	err := stageGate(t.Context(), "exec")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "kdeps token grant stage:exec")
 
 	_, err = GrantCapabilityToken("stage:exec", "ops", time.Hour, time.Now())
 	require.NoError(t, err)
-	assert.NoError(t, stageGate("exec"))
+	assert.NoError(t, stageGate(t.Context(), "exec"))
 }

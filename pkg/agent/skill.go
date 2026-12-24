@@ -332,7 +332,7 @@ func ensureVaultGraph(ctx context.Context, skills []Skill) {
 	if ctx == nil {
 		return
 	}
-	vault, _ := knowledge.Configured()
+	vault, _ := knowledge.ConfiguredFor(ctx)
 	for _, sk := range skills {
 		if !knowledge.PathInVault(vault, sk.Source) {
 			continue

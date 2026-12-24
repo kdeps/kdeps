@@ -81,8 +81,8 @@ func SQLOps(ctx context.Context, args map[string]any) (string, error) {
 // Tests replace it.
 //
 //nolint:gochecknoglobals // test-replaceable config read
-var sqlConnectionFromConfig = func(name string) (string, error) {
-	cfg, err := config.Load()
+var sqlConnectionFromConfig = func(ctx context.Context, name string) (string, error) {
+	cfg, err := config.LoadStructFor(ctx)
 	if err != nil {
 		return "", fmt.Errorf("sql: read config.yaml: %w", err)
 	}
@@ -96,11 +96,11 @@ var sqlConnectionFromConfig = func(name string) (string, error) {
 	return c.Connection, nil
 }
 
-func sqlConnectionDSN(name string) (string, error) {
+func sqlConnectionDSN(ctx context.Context, name string) (string, error) {
 	if name == "" {
 		return "", errors.New("sql: connectionName is required")
 	}
-	dsn, err := sqlConnectionFromConfig(name)
+	dsn, err := sqlConnectionFromConfig(ctx, name)
 	if err != nil {
 		return "", err
 	}
@@ -114,7 +114,7 @@ func sqlConnectionDSN(name string) (string, error) {
 }
 
 func sqlRun(ctx context.Context, args map[string]any) (any, error) {
-	dsn, err := sqlConnectionDSN(strings.TrimSpace(stringArg(args, argConnectionName)))
+	dsn, err := sqlConnectionDSN(ctx, strings.TrimSpace(stringArg(args, argConnectionName)))
 	if err != nil {
 		return nil, err
 	}
