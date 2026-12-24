@@ -27,6 +27,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
 const (
@@ -173,7 +174,8 @@ func AgencyAgents(dir string) []string {
 		Agents []string `yaml:"agents"`
 	}
 	if data, err := os.ReadFile(file); err == nil {
-		_ = yaml.Unmarshal(data, &agency) // a file that does not parse fails later, with its own error
+		// A file that does not parse fails later, with its own error.
+		_ = yaml.Unmarshal(templates.YAMLText(data, file), &agency)
 	}
 	var out []string
 	for _, path := range agency.Agents {

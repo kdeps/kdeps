@@ -27,6 +27,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
@@ -45,7 +46,7 @@ func addConnector(w io.Writer, dir, name string) error {
 	if !connectorNamePattern.MatchString(name) {
 		return fmt.Errorf("%q is not a name for a connector: use letters, digits, _ and -", name)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "workflow.yaml")); err != nil {
+	if manifest.Workflow(dir) == "" {
 		return noWorkflowError(dir)
 	}
 	folder := filepath.Join(dir, "components", name)

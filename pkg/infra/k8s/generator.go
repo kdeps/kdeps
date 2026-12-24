@@ -73,6 +73,7 @@ type ManifestData struct {
 	NetworkPolicy bool
 	Env           map[string]string
 	SecretEnv     []string
+	OptionalEnv   []string
 	Resources     *domain.Resources
 	// Scale to zero (deploy.scale with no fixed count).
 	Scale            domain.ScaleConfig
@@ -150,6 +151,7 @@ func (g *Generator) buildTemplateData(workflow *domain.Workflow) (*ManifestData,
 		NetworkPolicy: workflow.Settings.AgentSettings.NetworkPolicy,
 		Env:           plainEnv,
 		SecretEnv:     secretEnv,
+		OptionalEnv:   workflow.Settings.AgentSettings.OptionalEnv,
 		Resources:     workflow.Settings.AgentSettings.Resources,
 	}
 

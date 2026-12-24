@@ -592,8 +592,10 @@ type AgentSettings struct {
 	Env         map[string]string `yaml:"env,omitempty"`
 	// RuntimeEnv names the environment variables that the deployment must
 	// supply. kdeps export fills it from what the steps read.
-	RuntimeEnv []string   `yaml:"-"`
-	Resources  *Resources `yaml:"resources,omitempty"` // Kubernetes resources
+	RuntimeEnv []string `yaml:"-"`
+	// OptionalEnv names those that the deployment can supply.
+	OptionalEnv []string   `yaml:"-"`
+	Resources   *Resources `yaml:"resources,omitempty"` // Kubernetes resources
 	// NetworkPolicy opts in to generating a Kubernetes NetworkPolicy that
 	// restricts pod ingress to the configured server ports. Egress is unrestricted.
 	NetworkPolicy bool `yaml:"networkPolicy,omitempty"`

@@ -69,6 +69,11 @@ type templateSource struct {
 	names map[string]bool
 	// callable are the names that a template can call: macros and imports.
 	callable map[string]bool
+	// reads collects the environment variables that the templates read. It
+	// is nil when nobody asks.
+	reads *envReads
+	// file is the included file, or "" for the file itself.
+	file string
 	// mark adds a marker with the line number to the end of each line.
 	mark bool
 }
@@ -86,9 +91,9 @@ func newTemplateSource(text string, yaml bool, vars map[string]any) *templateSou
 }
 
 // child is the source of a file that s includes. It knows the names of s.
-func (s *templateSource) child(text string) *templateSource {
+func (s *templateSource) child(file, text string) *templateSource {
 	c := &templateSource{
-		text: text, yaml: s.yaml, vars: s.vars,
+		text: text, yaml: s.yaml, vars: s.vars, reads: s.reads, file: file,
 		names: maps.Clone(s.names), callable: maps.Clone(s.callable),
 	}
 	c.addNames(text)
@@ -261,12 +266,13 @@ func (s *templateSource) protected() string {
 			line = s.writeText(&b, p.text, line)
 			continue
 		case pieceTag:
+			s.reads.tag(p.text)
 			b.WriteString(p.text)
 		case pieceLiteral:
 			at.feed(p.text)
 			b.WriteString(rawOpen + p.text + rawClose)
 		case pieceExpr:
-			b.WriteString(s.expression(p, at.quote))
+			b.WriteString(s.expression(p, at.quote, line))
 			at.value()
 		}
 		line += strings.Count(p.text, "\n")
@@ -299,7 +305,7 @@ func (s *templateSource) writeText(b *strings.Builder, text string, line int) in
 
 // expression is what the engine gets for one {{ }}. quote is the YAML quote
 // around it, or 0.
-func (s *templateSource) expression(p piece, quote byte) string {
+func (s *templateSource) expression(p piece, quote byte, line int) string {
 	if !s.yaml {
 		if kdepsAPIRe.MatchString(p.text) {
 			return rawOpen + p.text + rawClose
@@ -308,6 +314,7 @@ func (s *templateSource) expression(p piece, quote byte) string {
 	}
 	names := expressionNames(p.inner())
 	if s.isStatic(p.inner(), names) {
+		s.reads.expression(p.inner(), names, s.file, line)
 		return escapeFor(quote, p.text)
 	}
 	return s.runtimeExpression(p.text, names, quote)

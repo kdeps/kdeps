@@ -28,6 +28,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
 // resultOut is where kdeps run prints the result of the workflow: the stdout
@@ -102,11 +103,17 @@ func agencyEntryPoint(path string) string {
 			TargetAgentID string `yaml:"targetAgentId"`
 		} `yaml:"metadata"`
 	}
-	if goyaml.Unmarshal(data, &agency) != nil {
+	if goyaml.Unmarshal(templates.YAMLText(data, path), &agency) != nil {
 		return ""
 	}
 	target := agency.Metadata.TargetAgentID
-	files, _ := filepath.Glob(filepath.Join(filepath.Dir(path), "agents", "*", manifest.WorkflowYAML))
+	agents, _ := filepath.Glob(filepath.Join(filepath.Dir(path), "agents", "*"))
+	var files []string
+	for _, dir := range agents {
+		if file := manifest.Workflow(dir); file != "" {
+			files = append(files, file)
+		}
+	}
 	for _, file := range files {
 		if wf := readManifest(file); wf != nil && (wf.Metadata.Name == target || len(files) == 1) {
 			return file
@@ -122,7 +129,7 @@ func readManifest(path string) *domain.Workflow {
 		return nil
 	}
 	var workflow domain.Workflow
-	if goyaml.Unmarshal(data, &workflow) != nil || workflow.Kind != "Workflow" {
+	if goyaml.Unmarshal(templates.YAMLText(data, path), &workflow) != nil || workflow.Kind != "Workflow" {
 		return nil
 	}
 	return &workflow

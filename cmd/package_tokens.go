@@ -22,12 +22,13 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 
 	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 	"github.com/kdeps/kdeps/v3/pkg/tools"
 )
 
@@ -35,9 +36,9 @@ import (
 // the LLM context in agent mode, where it is a tool: its name, description
 // and input schema. 0 when dir holds no component, workflow or agency.
 func packageContextTokens(dir string) int {
-	if data, err := os.ReadFile(filepath.Join(dir, "component.yaml")); err == nil {
+	if data, err := os.ReadFile(componentYAMLPath(dir)); err == nil {
 		var c domain.Component
-		if yaml.Unmarshal(data, &c) != nil {
+		if yaml.Unmarshal(templates.YAMLText(data, componentYAMLPath(dir)), &c) != nil {
 			return 0
 		}
 		var inputs []byte
@@ -46,24 +47,12 @@ func packageContextTokens(dir string) int {
 		}
 		return assets.EstimateTokens(c.Metadata.Name + "\n" + c.Metadata.Description + "\n" + string(inputs))
 	}
-	for _, f := range []string{"workflow.yaml", "agency.yaml"} {
-		data, err := os.ReadFile(filepath.Join(dir, f))
-		if err != nil {
-			continue
-		}
-		var w struct {
-			Metadata struct {
-				Name        string `yaml:"name"`
-				Description string `yaml:"description"`
-			} `yaml:"metadata"`
-		}
-		if yaml.Unmarshal(data, &w) != nil {
-			return 0
-		}
-		params, _ := yaml.Marshal(tools.AgentToolParameters(nil))
-		return assets.EstimateTokens(w.Metadata.Name + "\n" + w.Metadata.Description + "\n" + string(params))
+	m, err := manifest.Project(dir)
+	if err != nil {
+		return 0
 	}
-	return 0
+	params, _ := yaml.Marshal(tools.AgentToolParameters(nil))
+	return assets.EstimateTokens(m.Name + "\n" + m.Description + "\n" + string(params))
 }
 
 // printPackageTokens says what the package in dir adds to the LLM context.

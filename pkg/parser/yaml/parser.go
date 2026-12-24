@@ -114,7 +114,31 @@ func parseManifest[T any](
 			parseErr,
 		)
 	}
+	keepTemplateEnv(&out, rendered.Env)
 	return &out, nil
+}
+
+// keepTemplateEnv keeps what the templates of a manifest read, and a warning
+// for each variable that is not set.
+func keepTemplateEnv(manifest any, reads []templates.EnvRead) {
+	if len(reads) == 0 {
+		return
+	}
+	names := make([]domain.TemplateEnv, len(reads))
+	for i, r := range reads {
+		names[i] = domain.TemplateEnv{Name: r.Name, Optional: r.Optional}
+	}
+	warnings := templates.EnvWarnings(reads)
+	switch m := manifest.(type) {
+	case *domain.Workflow:
+		m.TemplateEnv, m.KeyWarnings = names, append(m.KeyWarnings, warnings...)
+	case *domain.Resource:
+		m.TemplateEnv, m.KeyWarnings = names, append(m.KeyWarnings, warnings...)
+	case *domain.Component:
+		m.TemplateEnv, m.KeyWarnings = names, append(m.KeyWarnings, warnings...)
+	case *domain.Agency:
+		m.KeyWarnings = append(m.KeyWarnings, warnings...)
+	}
 }
 
 // decodeRendered decodes a rendered manifest. Lines in messages, now and

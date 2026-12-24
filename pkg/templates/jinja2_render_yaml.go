@@ -52,6 +52,9 @@ const rootTemplate = "\x00root"
 type Rendered struct {
 	Text string
 
+	// Env are the environment variables that the templates read.
+	Env []EnvRead
+
 	source string // the file
 	// lines[i] is the line in the file that line i+1 of Text comes from.
 	// It is nil when both have the same lines, or when that is not known.
@@ -135,11 +138,14 @@ func RenderYAML(content, dir string, vars map[string]any) (*Rendered, error) {
 	if !src.hasTemplate() {
 		return plain, nil
 	}
+	src.reads = &envReads{}
 	text, err := src.render(dir, vars)
 	if err != nil {
 		return nil, templateError(content, err)
 	}
-	return &Rendered{Text: text, source: content, lines: src.lineMap(dir, vars, text)}, nil
+	return &Rendered{
+		Text: text, Env: src.reads.list(), source: content, lines: src.lineMap(dir, vars, text),
+	}, nil
 }
 
 // unquotedExpression finds a kdeps expression that is a YAML value with no
@@ -203,7 +209,7 @@ var lineMarkerRe = regexp.MustCompile("\x01(\\d+)\x02")
 // the file again with a marker on each line.
 func (s *templateSource) lineMap(dir string, vars map[string]any, text string) []int {
 	marked := *s
-	marked.mark = true
+	marked.mark, marked.reads = true, nil
 	out, err := marked.render(dir, vars)
 	if err != nil || lineMarkerRe.ReplaceAllString(out, "") != text {
 		return nil // whitespace control or a filter moved the markers
@@ -250,7 +256,7 @@ func (l *sourceLoader) Read(path string) (io.Reader, error) {
 	if err != nil {
 		return nil, err
 	}
-	return strings.NewReader(l.src.child(string(data)).protected()), nil
+	return strings.NewReader(l.src.child(filepath.Base(path), string(data)).protected()), nil
 }
 
 func (l *sourceLoader) Resolve(path string) (string, error) {

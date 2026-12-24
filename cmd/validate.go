@@ -38,6 +38,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/parser/yaml"
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
@@ -153,7 +154,7 @@ func isResourceFile(path string) bool {
 		return false
 	}
 	var top map[string]interface{}
-	if unmarshalErr := goyaml.Unmarshal(data, &top); unmarshalErr != nil {
+	if unmarshalErr := goyaml.Unmarshal(templates.YAMLText(data, path), &top); unmarshalErr != nil {
 		return false
 	}
 	_, ok := top["actionId"]

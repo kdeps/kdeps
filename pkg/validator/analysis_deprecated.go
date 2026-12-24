@@ -68,13 +68,19 @@ func ComponentDeprecations(name string, comp *domain.Component) []AnalysisIssue 
 	if comp == nil {
 		return nil
 	}
+	var issues []AnalysisIssue
+	for _, w := range comp.KeyWarnings {
+		issues = append(issues, AnalysisIssue{
+			Severity: severityWarning, Message: "component " + name + ": " + w,
+		})
+	}
 	//nolint:staticcheck // the deprecated field is what this checks
 	if len(comp.PythonPackages) == 0 {
-		return nil
+		return issues
 	}
-	return []AnalysisIssue{{
+	return append(issues, AnalysisIssue{
 		Severity: severityWarning,
 		Message: "component " + name + ": top-level pythonPackages: is deprecated, " +
 			"use setup.pythonPackages: (see /reference/stability)",
-	}}
+	})
 }
