@@ -265,6 +265,8 @@ func (e *Engine) resolveWith(cfg *domain.ComponentCallConfig, ctx *ExecutionCont
 // expression has no value. Every other scalar is resolved to a string.
 func (e *Engine) resolveComponentValue(val interface{}, typ string, env map[string]interface{}) (interface{}, error) {
 	switch v := val.(type) {
+	case nil:
+		return v, nil // "note:" with nothing after it has no value
 	case []interface{}, map[string]interface{}:
 		return e.resolveNested(v, env)
 	case string:
