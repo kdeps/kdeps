@@ -31,6 +31,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
 // The workflow's own events/ and harness/ folders go into the image, next to
@@ -71,4 +72,39 @@ func TestBuilder_ProjectAssetFolders(t *testing.T) {
 	}
 	assert.Contains(t, names, "events/efficiency-reads.yaml")
 	assert.Contains(t, names, "harness/accuracy.yaml")
+}
+
+// A workflow.yaml.j2 goes into the image as workflow.yaml, with its templates.
+// A page that kdeps made here from a template does not.
+func TestBuilder_TemplateProject(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	require.NoError(t, os.MkdirAll("data", 0o750))
+	require.NoError(t, os.MkdirAll("parts", 0o750))
+	const workflow = "metadata:\n  name: {{ env.NAME }}\n"
+	require.NoError(t, os.WriteFile("workflow.yaml.j2", []byte(workflow), 0o600))
+	require.NoError(t, os.WriteFile("data/page.html.j2", []byte("{{ env.NAME }}"), 0o600))
+	require.NoError(t, os.WriteFile("parts/one.yaml", []byte("a: 1"), 0o600))
+	require.NoError(t, templates.PreprocessJ2Files(dir))
+	require.FileExists(t, "data/page.html")
+
+	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t", Version: "1.0.0"}}
+	rd, err := (&docker.Builder{BaseOS: "alpine"}).CreateBuildContext(t.Context(), wf, "FROM alpine\n")
+	require.NoError(t, err)
+	files := map[string]string{}
+	tr := tar.NewReader(rd)
+	for {
+		hdr, tarErr := tr.Next()
+		if tarErr == io.EOF {
+			break
+		}
+		require.NoError(t, tarErr)
+		data, readErr := io.ReadAll(tr)
+		require.NoError(t, readErr)
+		files[filepath.ToSlash(hdr.Name)] = string(data)
+	}
+	assert.Equal(t, workflow, files["workflow.yaml"])
+	assert.Contains(t, files, "data/page.html.j2")
+	assert.Contains(t, files, "parts/one.yaml")
+	assert.NotContains(t, files, "data/page.html")
 }

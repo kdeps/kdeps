@@ -32,6 +32,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
 // planWorkflow is kdeps run --plan: it reads and validates the workflow, then
@@ -93,7 +94,7 @@ func planSteps(w io.Writer, workflowPath, dir string, flags *RunFlags) error {
 	fmt.Fprintf(w, "Plan for %s v%s, nothing is started:\n", workflow.Metadata.Name, workflow.Metadata.Version)
 	if n := countJ2Files(dir); n > 0 {
 		fmt.Fprintf(w,
-			"  Templates: kdeps run renders %d .j2 file(s) first; this plan reads the files as they are\n", n)
+			"  Templates: kdeps run renders %d .j2 file(s) first\n", n)
 	}
 	fmt.Fprintf(w, "  Runs: %s\n", planMode(workflow, flags))
 	planWebRoutes(w, workflow)
@@ -125,7 +126,7 @@ func countJ2Files(dir string) int {
 		switch {
 		case err == nil && d.IsDir() && path != dir && strings.HasPrefix(d.Name(), "."):
 			return filepath.SkipDir
-		case err == nil && !d.IsDir() && strings.HasSuffix(d.Name(), ".j2"): // an unreadable entry is not counted
+		case err == nil && !d.IsDir() && strings.HasSuffix(d.Name(), ".j2") && !templates.IsProjectTemplate(path): // an unreadable entry is not counted
 			n++
 		}
 		return nil

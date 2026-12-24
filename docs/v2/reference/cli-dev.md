@@ -74,7 +74,7 @@ Next: kdeps run workflow.yaml without --plan starts it
 - **Listeners** shows the name and the kind of each listener. For a schedule, it shows the next tick in the time zone of the schedule.
 - **Models** lists the model of each chat step. A local model gets the disk and RAM check of [`kdeps model`](#kdeps-model).
 - **Configuration** lists missing connections, cloud API keys and environment variables. `kdeps run` stops on them.
-- If the project has `.j2` templates, the plan counts them and reads the files as they are. `kdeps run` renders the templates first.
+- If the project has `.j2` templates of other files, such as `index.html.j2`, the plan counts them. `kdeps run` renders them first.
 - `--plan` reads a workflow. For an agency, run it on the `workflow.yaml` of each agent.
 
 A workflow with `deploy.scale.min: 0` scales to zero. `kdeps run` holds the port and starts the workflow in a worker process. The worker stops after `deploy.scale.idle` with no request, and the next request starts it again. A cold start with no model takes about 0.7s. `--dev`, `--interactive` and `--file` serve directly. See [Scale](/reference/workflow/configuration#scale).

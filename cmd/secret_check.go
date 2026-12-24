@@ -40,7 +40,10 @@ var reSecretRef = regexp.MustCompile(`\bsecret\(\s*['"]([^'"]+)['"]\s*\)`)
 func workflowSecretNames(workflowPath string) []string {
 	dir := filepath.Dir(workflowPath)
 	files := []string{workflowPath}
-	for _, pattern := range []string{"resources/*.yaml", "resources/*.yml", "components/*/component.yaml"} {
+	for _, pattern := range []string{
+		"resources/*.yaml", "resources/*.yml", "resources/*.j2",
+		"components/*/component.yaml", "components/*/component.yaml.j2",
+	} {
 		matches, _ := filepath.Glob(filepath.Join(dir, pattern))
 		files = append(files, matches...)
 	}

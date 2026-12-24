@@ -21,6 +21,7 @@ package docker
 import (
 	"archive/tar"
 	"bytes"
+	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -32,6 +33,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
 // CreateBuildContext creates a tar archive for Docker build context.
@@ -135,8 +138,15 @@ func (b *Builder) addAssetsToContext(tw *tar.Writer) error {
 // directories to the tar build context (fallback mode — no prepackaged binary).
 func (b *Builder) addWorkflowFilesToContext(tw *tar.Writer) error {
 	kdeps_debug.Log("enter: addWorkflowFilesToContext")
-	if addErr := b.addFileFromPath(tw, "workflow.yaml"); addErr != nil {
-		return fmt.Errorf("failed to add workflow.yaml: %w", addErr)
+	// The image has the file as workflow.yaml. A workflow.yaml.j2 works under
+	// that name too: kdeps runs the templates of each YAML file it reads.
+	file := cmp.Or(manifest.Workflow("."), manifest.WorkflowYAML)
+	content, readErr := ReadContextFile(file)
+	if readErr != nil {
+		return fmt.Errorf("failed to add %s: %w", file, readErr)
+	}
+	if addErr := b.addFileToTar(tw, manifest.WorkflowYAML, content); addErr != nil {
+		return fmt.Errorf("failed to add %s: %w", file, addErr)
 	}
 	// Resources and data directories are optional; ignore errors.
 	_ = b.addDirectoryToTar(tw, "resources")
@@ -192,7 +202,7 @@ func (b *Builder) addDirectoryToTar(tw *tar.Writer, dirPath string) error {
 			return err
 		}
 
-		if info.IsDir() {
+		if info.IsDir() || templates.IsRendered(path) {
 			return nil
 		}
 

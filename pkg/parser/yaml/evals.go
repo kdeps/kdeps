@@ -23,6 +23,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/spf13/afero"
 	"gopkg.in/yaml.v3"
@@ -47,7 +48,9 @@ func (p *Parser) loadEvals(workflow *domain.Workflow, workflowPath string) error
 		return err
 	}
 	for _, entry := range entries {
-		if ext := filepath.Ext(entry.Name()); entry.IsDir() || !slices.Contains([]string{".yaml", ".yml"}, ext) {
+		ext := filepath.Ext(strings.TrimSuffix(entry.Name(), ".j2"))
+		if entry.IsDir() || !slices.Contains([]string{".yaml", ".yml"}, ext) ||
+			shouldSkipJinja2Template(dir, entry.Name()) {
 			continue
 		}
 		cases, readErr := p.readEvals(filepath.Join(dir, entry.Name()))

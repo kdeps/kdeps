@@ -475,7 +475,7 @@ If a case sets no `Authorization` or `X-API-Key` header, kdeps sends it with `KD
 
 The same setup as `kdeps run`:
 
-1. kdeps renders the `.j2` templates in the project directory.
+1. kdeps renders the [`.j2` files](/reference/workflow/templates#files-with-j2) in the project directory.
 2. kdeps validates the workflow against the schema and the test definitions.
 3. kdeps prepares `runtime.env` and the Python environment.
 4. If a chat resource needs a local LLM backend and none runs, kdeps starts one.

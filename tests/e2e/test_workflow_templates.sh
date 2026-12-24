@@ -128,4 +128,31 @@ yt_check "an expression with no quotes" "$("$KDEPS_BIN" validate . </dev/null 2>
 printf 'actionId: other\n{%% if env.X %%}\napiResponse:\n  response: {}\n' >resources/other.yaml
 yt_check "a tag with no end" "$("$KDEPS_BIN" validate . </dev/null 2>&1)" "line 2: {% if %} has no {% endif %}"
 
+
+# .j2 files: a changed variable counts at the next start, and a package has no
+# value of this computer.
+rm resources/other.yaml
+mv workflow.yaml workflow.yaml.j2
+mkdir -p public
+echo '<h1>{{ env.YT_TITLE }}</h1>' >public/index.html.j2
+if YT_TITLE=one YT_PORT=16473 yt_start 16473 .; then
+    yt_check "a page from a .j2 file" "$(cat public/index.html)" "<h1>one</h1>"
+fi
+yt_stop
+if YT_TITLE=two YT_PORT=16474 yt_start 16474 .; then
+    test_passed "workflow templates - workflow.yaml.j2 takes a new port"
+    yt_check "a page is made again" "$(cat public/index.html)" "<h1>two</h1>"
+else
+    fail_server_startup "workflow templates - workflow.yaml.j2 takes a new port" "$YT_DIR/run.log"
+fi
+yt_stop
+"$KDEPS_BIN" bundle package . </dev/null >"$YT_DIR/package.log" 2>&1
+YT_FILES=$(tar tzf templated-1.0.0.kdeps 2>&1)
+yt_check "a package has the template" "$YT_FILES" "public/index.html.j2"
+if echo "$YT_FILES" | grep -q 'index.html$'; then
+    test_failed "workflow templates - a package leaves out the rendered page" "$YT_FILES"
+else
+    test_passed "workflow templates - a package leaves out the rendered page"
+fi
+
 echo ""

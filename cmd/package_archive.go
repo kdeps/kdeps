@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"archive/tar"
+	"cmp"
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
@@ -32,7 +33,9 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
 func CreatePackageArchive(sourceDir, archivePath string, _ *domain.Workflow) error {
@@ -131,7 +134,8 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 	b.WriteString("# docker compose up -d runs the image that kdeps bundle build makes.\n")
 	fmt.Fprintf(&b, "services:\n  %s:\n    image: %s\n", service, image)
 	fmt.Fprintf(&b, "    ports:\n      - \"%d:%d\"\n", port, port)
-	secretNames := workflowSecretNames(filepath.Join(workflowDir, "workflow.yaml"))
+	workflowFile := cmp.Or(manifest.Workflow(workflowDir), filepath.Join(workflowDir, manifest.WorkflowYAML))
+	secretNames := workflowSecretNames(workflowFile)
 	envNames := deployEnvNames(workflow)
 	if workflow.Settings.APIServer != nil || len(secretNames)+len(envNames) > 0 {
 		b.WriteString("    environment:\n")
@@ -185,6 +189,10 @@ func CreateArchiveWalkFunc(
 				return filepath.SkipDir
 			}
 			return nil
+		}
+
+		if templates.IsRendered(path) {
+			return nil // it has values of this computer; kdeps run makes it again
 		}
 
 		// Check .kdepsignore patterns
