@@ -121,7 +121,7 @@ func (v Vault) CardForDir(dir string) *Card {
 	if err != nil {
 		return nil
 	}
-	dir = filepath.Clean(dir)
+	dir = absolute(dir)
 	var best *Card
 	bestLen := 0
 	for _, c := range cards {
@@ -140,13 +140,22 @@ func (v Vault) CardForDir(dir string) *Card {
 	return best
 }
 
+// absolute is dir as an absolute path, which is how a card records a place.
+func absolute(dir string) string {
+	if abs, err := filepath.Abs(dir); err == nil {
+		return abs
+	}
+	return filepath.Clean(dir)
+}
+
 // ProjectName names the project for dir, with the place and link source
 // its card records: the git repository's root folder, else dir itself.
 func ProjectName(dir string) (string, string, string) {
+	dir = absolute(dir)
 	if root := gitRoot(dir); root != "" {
 		return safeName(filepath.Base(root)), root, Layout().Sources.Repo
 	}
-	return safeName(filepath.Base(dir)), filepath.Clean(dir), Layout().Sources.Folder
+	return safeName(filepath.Base(dir)), dir, Layout().Sources.Folder
 }
 
 // gitRoot is the nearest folder at or above dir holding .git, or "". Like
