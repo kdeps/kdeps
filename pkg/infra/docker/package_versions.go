@@ -38,7 +38,17 @@ const (
 // latestReleaseTagFunc fetches the latest release tag (semver without v) for a GitHub repo.
 //
 //nolint:gochecknoglobals // test-replaceable
-var latestReleaseTagFunc = gh.LatestReleaseTag
+var latestReleaseTagFunc = latestReleaseTag
+
+// latestReleaseTag is the newest release of repo that an image can install. A
+// new kdeps release gets its files some time after it is published, so for
+// kdeps it is the newest one that has them.
+func latestReleaseTag(ctx context.Context, repo string) (string, error) {
+	if repo == kdepsReleaseRepo {
+		return gh.LatestKdepsReleaseTag(ctx, repo)
+	}
+	return gh.LatestReleaseTag(ctx, repo)
+}
 
 // SetLatestReleaseTagFunc overrides GitHub latest-release resolution (tests only).
 func SetLatestReleaseTagFunc(fn func(context.Context, string) (string, error)) {

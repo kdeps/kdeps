@@ -233,6 +233,7 @@ scenario test_formula_registries.sh
 scenario test_examples_component_cli.sh
 scenario test_registry_install_local.sh
 scenario test_registry_uninstall_update.sh
+scenario test_install_script.sh
 scenario test_example_components.sh
 scenario test_component_update.sh
 scenario test_examples_component_input_source.sh

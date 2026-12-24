@@ -71,6 +71,7 @@ var osExitMain = os.Exit
 var runEmbeddedPackageFunc = cmd.RunEmbeddedPackage
 
 func main() {
+	version.UseBuildInfo()
 	agent.InstallStagePermission()
 	if !isModelGuardCall(os.Args) {
 		runEmbeddedOrMain()

@@ -20,6 +20,33 @@ permissions:
   id-token: write # keyless cosign signing (Sigstore OIDC)
 
 jobs:
+  # A release published on GitHub is the latest at once, about 30 minutes
+  # before GoReleaser has uploaded its files. In that time every download of
+  # the latest release would fail. So the newest release that has its files
+  # stays the latest until this one has them too (the last step below). When
+  # the gate stops the release, it never becomes the latest.
+  hold-latest:
+    if: "!contains(inputs.tag || github.ref_name, '-nightly')"
+    runs-on: ubuntu-latest
+    continue-on-error: true # a release must not wait for this
+    permissions:
+      contents: write
+    steps:
+      - name: Keep the last complete release as the latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" > releases.json
+          if jq -e 'any(.[]; .tag_name == env.TAG and any(.assets[]; .name | endswith("_checksums.txt")))' releases.json; then
+            echo "$TAG already has its files."
+            exit 0
+          fi
+          ID=$(jq -r 'first(.[] | select((.draft or .prerelease | not) and .tag_name != env.TAG
+            and any(.assets[]; .name | endswith("_checksums.txt")))) | .id' releases.json)
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" -f make_latest=true \
+            --jq '"The latest release until \(env.TAG) has its files: \(.tag_name)"'
+
   # The release gate matrix (release-gate.yml): each kdeps new template on
   # Linux, macOS and Windows PowerShell, plain and --dev, with overlapping
   # requests, plus the printed-command test. A red cell stops the release
@@ -71,6 +98,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           AUR_KEY: ${{ secrets.AUR_KEY }}
           WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+
+      - name: Make this release the latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" -f make_latest=true --jq .tag_name
 
       - name: Install the release the way users do
         env:
