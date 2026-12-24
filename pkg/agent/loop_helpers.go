@@ -142,12 +142,15 @@ var thinkingBudgetEvents = map[domain.ThinkingMode]string{
 // agoText is d in its largest whole unit: minutes, hours or days.
 func agoText(d time.Duration) string {
 	const day = 24 * time.Hour
+	n, unit := int(d/day), "day"
 	switch {
 	case d < time.Hour:
-		return fmt.Sprintf("%d minutes", max(int(d/time.Minute), 1))
+		n, unit = max(int(d/time.Minute), 1), "minute"
 	case d < 2*day:
-		return fmt.Sprintf("%d hours", int(d/time.Hour))
-	default:
-		return fmt.Sprintf("%d days", int(d/day))
+		n, unit = int(d/time.Hour), "hour"
 	}
+	if n != 1 {
+		unit += "s"
+	}
+	return fmt.Sprintf("%d %s", n, unit)
 }

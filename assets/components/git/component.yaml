@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: git
   description: Structured git operations (status, diff, log, show, branch, remote, add, commit, checkout, init, clone, push, pull)
-  version: "1.1.1"
+  version: "1.2.0"
 interface:
   inputs:
     - name: operation
@@ -21,7 +21,15 @@ interface:
       description: Commit message (commit)
     - name: branch
       type: string
-      description: Branch for checkout, push, pull
+      description: Branch for checkout, push, pull; default for push and pull the current branch
+    - name: create
+      type: boolean
+      default: false
+      description: Make the branch, then switch to it (checkout)
+    - name: staged
+      type: boolean
+      default: false
+      description: Show the staged changes, the ones that commit takes (diff)
     - name: url
       type: string
       description: Repository URL (clone)
@@ -59,6 +67,8 @@ resources:
         paths: "{{ get('git.paths') }}"
         message: "{{ get('git.message') }}"
         branch: "{{ get('git.branch') }}"
+        create: "{{ get('git.create') }}"
+        staged: "{{ get('git.staged') }}"
         url: "{{ get('git.url') }}"
         remote: "{{ get('git.remote') }}"
         args: "{{ get('git.args') }}"

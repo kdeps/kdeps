@@ -89,7 +89,10 @@ func knowledgeTarget(cmd *cobra.Command) (knowledge.Vault, *config.KnowledgeConf
 	}
 	v := knowledge.Vault{Root: vault}
 	if info, err := os.Stat(v.Root); err != nil || !info.IsDir() {
-		return v, kc, fmt.Errorf("vault %s is not a folder (run kdeps knowledge init)", v.Root)
+		if os.IsNotExist(err) {
+			return v, kc, fmt.Errorf("there is no vault in %s yet: kdeps knowledge init %s makes it", v.Root, v.Root)
+		}
+		return v, kc, fmt.Errorf("the vault %s is not a folder", v.Root)
 	}
 	return v, kc, nil
 }
@@ -133,7 +136,8 @@ time it runs in a place; nothing needs to be added by hand.`,
 			}
 			fmt.Fprintln(
 				out,
-				"Next: run kdeps in a project folder; it creates projects/<name>/ and fills it in.",
+				"Next: write a note in shared/, then: kdeps knowledge recall \"words of the note\". "+
+					"A chat with loop.memory: true writes its facts in projects/<name>/memory/.",
 			)
 			return nil
 		},

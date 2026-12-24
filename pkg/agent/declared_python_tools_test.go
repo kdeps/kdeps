@@ -335,3 +335,68 @@ func TestSQLiteTools_Declared(t *testing.T) {
 	_, err = query.Execute(map[string]any{"query": "SELECT 1"})
 	require.ErrorContains(t, err, "db_path is required")
 }
+
+// TestGitOps_BranchAndPush makes a branch, commits and pushes it to a new
+// remote, and checks that errors say why.
+func TestGitOps_BranchAndPush(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	dir, remote := t.TempDir(), t.TempDir()
+	git := func(cwd string, args ...string) string {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = cwd
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, string(out))
+		return strings.TrimSpace(string(out))
+	}
+	git(remote, "init", "--bare")
+	git(dir, "init", "-b", "trunk")
+	git(dir, "config", "user.email", "t@example.com")
+	git(dir, "config", "user.name", "T")
+	git(dir, "remote", "add", "origin", remote)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.txt"), []byte("x\n"), 0o600))
+
+	tool := pythonTool(t, "git_ops", nil)
+	run := func(args map[string]any) map[string]any {
+		t.Helper()
+		args["workingDir"] = dir
+		out, err := tool.Execute(args)
+		require.NoError(t, err)
+		var res map[string]any
+		require.NoError(t, json.Unmarshal([]byte(out), &res), out)
+		return res
+	}
+	fails := func(want string, args map[string]any) {
+		t.Helper()
+		if _, own := args["workingDir"]; !own {
+			args["workingDir"] = dir
+		}
+		_, err := tool.Execute(args)
+		require.ErrorContains(t, err, want)
+	}
+
+	made := run(map[string]any{"operation": "checkout", "branch": "fix/typo", "create": true})
+	assert.Equal(t, true, made["created"])
+	run(map[string]any{"operation": "add"})
+	assert.Empty(t, run(map[string]any{"operation": "diff"})["diff"])
+	assert.InDelta(t, 1, run(map[string]any{"operation": "diff", "staged": true})["additions"], 0)
+	done := run(map[string]any{"operation": "commit", "message": "first"})
+	assert.Equal(t, git(dir, "rev-parse", "HEAD"), done["hash"])
+	assert.Equal(t, "fix/typo", done["branch"])
+
+	assert.Equal(t, "fix/typo", run(map[string]any{"operation": "push"})["branch"])
+	assert.Equal(t, done["hash"], git(remote, "rev-parse", "fix/typo"))
+	assert.Equal(t, "origin/fix/typo", git(dir, "rev-parse", "--abbrev-ref", "@{upstream}"))
+	assert.Equal(t, true, run(map[string]any{"operation": "push"})["pushed"], "and again")
+	assert.Equal(t, true, run(map[string]any{"operation": "pull"})["pulled"])
+
+	fails("nothing to commit", map[string]any{"operation": "commit", "message": "again"})
+	fails("use one of: add, branch, checkout", map[string]any{"operation": "rebase"})
+	fails("branch cannot start with -", map[string]any{"operation": "checkout", "branch": "--orphan"})
+	fails("url cannot start with -", map[string]any{"operation": "clone", "url": "--upload-pack=x"})
+	fails("cannot write to a file", map[string]any{"operation": "show", "args": "--output=" + filepath.Join(dir, "x")})
+	fails("create needs branch", map[string]any{"operation": "checkout", "create": true})
+	fails("checkout needs branch or paths", map[string]any{"operation": "checkout"})
+	fails("is not a folder", map[string]any{"operation": "status", "workingDir": filepath.Join(dir, "missing")})
+}
