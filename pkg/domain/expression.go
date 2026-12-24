@@ -121,6 +121,9 @@ type UnifiedAPI struct {
 	// secrets.age, then ~/.kdeps/secrets.age.
 	Secret func(name string) (string, error)
 
+	// ComponentDir is the folder of the component that the step is in.
+	ComponentDir func() (string, error)
+
 	// GetConfigField retrieves a value from config namespaces by full dot-path.
 	// Namespaces: config.*, workflow.*, resource.<id>.*, component.<name>.*, agency.*
 	GetConfigField func(fullPath string) (any, error)

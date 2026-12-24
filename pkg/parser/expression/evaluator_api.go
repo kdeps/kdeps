@@ -186,6 +186,10 @@ func (e *Evaluator) addIterationAPIWrappers(evalEnv map[string]interface{}) {
 			return e.api.Secret(name)
 		}
 	}
+	// componentDir() is the folder of the component that the step is in.
+	if e.api.ComponentDir != nil {
+		evalEnv["componentDir"] = func() (string, error) { return e.api.ComponentDir() }
+	}
 	// fileExists('path') reports whether a file or directory exists (a
 	// component skips a download whose target is already cached).
 	evalEnv["fileExists"] = func(path string) bool {

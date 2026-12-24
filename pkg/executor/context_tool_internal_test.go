@@ -60,7 +60,7 @@ func TestForTool(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, true, got, "other set() values reach later steps")
 
-	got, err = call.forComponent("python").Get("q")
+	got, err = call.forComponent("python", "").Get("q")
 	require.NoError(t, err)
 	assert.Equal(t, "changed", got)
 

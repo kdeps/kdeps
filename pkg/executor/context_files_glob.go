@@ -19,12 +19,38 @@
 package executor
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
+
+// FindFile is the path of a file that a step reads. A relative path means the
+// working directory, then the folder of the workflow, then the folders of the
+// components that the step is in. It comes back as it is when none has it.
+func (ctx *ExecutionContext) FindFile(path string) string {
+	path = ctx.Workflow.FindFile(path)
+	for _, dir := range ctx.componentDirs {
+		path = domain.FindFile(dir, path)
+	}
+	return path
+}
+
+// ComponentDirs are the folders of the project's own components that the step
+// is in, the innermost first.
+func (ctx *ExecutionContext) ComponentDirs() []string { return ctx.componentDirs }
+
+// ComponentDir is the folder of the component that the step is in, for a
+// command or a script that needs a file of the component.
+func (ctx *ExecutionContext) ComponentDir() (string, error) {
+	if len(ctx.componentDirs) == 0 {
+		return "", errors.New("componentDir() works only in a resource of a component")
+	}
+	return filepath.Abs(ctx.componentDirs[0])
+}
 
 func (ctx *ExecutionContext) File(pattern string, selector ...string) (interface{}, error) {
 	kdeps_debug.Log("enter: File")
@@ -34,7 +60,7 @@ func (ctx *ExecutionContext) File(pattern string, selector ...string) (interface
 	}
 
 	// Build absolute path
-	absPattern := ctx.Workflow.FindFile(filepath.Join(ctx.FSRoot, pattern))
+	absPattern := ctx.FindFile(filepath.Join(ctx.FSRoot, pattern))
 
 	// Handle glob pattern.
 	if strings.Contains(pattern, "*") {

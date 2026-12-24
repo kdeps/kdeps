@@ -64,6 +64,10 @@ func WithClient(ctx context.Context, client *http.Client) context.Context {
 type Caller struct {
 	Dir string // folder of the workflow
 
+	// ComponentDirs are the folders of the project's own components that the
+	// calling step is in, the innermost first.
+	ComponentDirs []string
+
 	// deploy.runtime of the workflow
 	PythonVersion    string
 	PythonPackages   []string
@@ -84,9 +88,15 @@ func callerFrom(ctx context.Context) Caller {
 }
 
 // callerFile is the path of a file that the calling workflow reads: one that
-// is not in the working directory can be in the folder of the workflow.
+// is not in the working directory can be in the folder of the workflow, or of
+// the component that the step is in.
 func callerFile(ctx context.Context, path string) string {
-	return domain.FindFile(callerFrom(ctx).Dir, path)
+	caller := callerFrom(ctx)
+	path = domain.FindFile(caller.Dir, path)
+	for _, dir := range caller.ComponentDirs {
+		path = domain.FindFile(dir, path)
+	}
+	return path
 }
 
 // CurrentClient calls the handler in process. A started server wins. Otherwise

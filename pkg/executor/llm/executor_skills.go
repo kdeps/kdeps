@@ -39,7 +39,7 @@ func skillPaths(ctx *executor.ExecutionContext, list []string) ([]string, error)
 	for i, entry := range list {
 		p := entry
 		if !filepath.IsAbs(p) && ctx != nil && ctx.FSRoot != "" {
-			p = ctx.Workflow.FindFile(filepath.Join(ctx.FSRoot, p))
+			p = ctx.FindFile(filepath.Join(ctx.FSRoot, p))
 		}
 		if _, statErr := os.Stat(p); statErr != nil && IsGitHubRef(entry) {
 			fetched, err := githubref.Path(ctx.Ctx, entry)
