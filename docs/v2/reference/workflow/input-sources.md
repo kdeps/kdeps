@@ -287,6 +287,16 @@ You: /quit
 
 `/list` shows the resources and components, `/run <actionId> key=value` runs one directly, and `/quit` (or Ctrl+D) exits. The prompt shows only warnings and errors between answers; `kdeps run --verbose` shows each step's log lines too. `--interactive` opens the same prompt for any workflow. A chat with [`loop:`](/reference/resources/llm#agent-loop) whose `session` reads `get('session')` keeps one conversation across the lines.
 
+The reply of a `chat` prints while the model writes it, also without `model.streaming`. A JSON answer, or a reply that judges review, prints when it is complete. Each tool call has one line with its name and its time, or the reason why it failed:
+
+```text
+> which files are here?
+  [list_files, 31ms]
+There are two files: workflow.yaml and README.md.
+```
+
+Ctrl+C stops the answer in progress and keeps the chat. The stopped line does not become part of the conversation. A second Ctrl+C leaves the chat, if a step does not stop. On an empty prompt, Ctrl+C exits.
+
 When the target is a `chat` with `loop:`, each line goes to that chat as the prompt, and the chat runs as the [agent loop](/workflow/agent-loop/).
 
 ## Listeners

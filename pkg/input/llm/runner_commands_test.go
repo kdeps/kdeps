@@ -15,7 +15,6 @@
 package llm
 
 import (
-	"bytes"
 	"context"
 	"testing"
 
@@ -30,9 +29,8 @@ import (
 // the function is defensive against direct callers.
 func TestDispatchCommand_EmptyParts(t *testing.T) {
 	eng := executor.NewEngine(context.Background(), nil)
-	var w bytes.Buffer
 	// Passing an empty string produces no fields → len(parts) == 0 → returns false.
-	handled := dispatchCommand(&w, nil, eng, "session", "")
+	handled, _ := testChat(nil, eng).command("")
 	assert.False(t, handled, "empty line should not be handled")
 }
 
@@ -40,7 +38,6 @@ func TestDispatchCommand_EmptyParts(t *testing.T) {
 // (which strings.Fields splits into zero parts) also returns false.
 func TestDispatchCommand_WhitespaceOnlyParts(t *testing.T) {
 	eng := executor.NewEngine(context.Background(), nil)
-	var w bytes.Buffer
-	handled := dispatchCommand(&w, nil, eng, "session", "   ")
+	handled, _ := testChat(nil, eng).command("   ")
 	assert.False(t, handled, "whitespace-only line should not be handled")
 }

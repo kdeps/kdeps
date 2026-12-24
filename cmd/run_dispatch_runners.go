@@ -19,14 +19,18 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
+	"os/signal"
+	"syscall"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 	llminput "github.com/kdeps/kdeps/v3/pkg/input/llm"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
@@ -51,12 +55,6 @@ func StartFileRunner(
 	return startFileRunnerWithEngine(engine, workflow, debugMode, fileArg)
 }
 
-// startInteractiveMode runs the workflow's normal execution concurrently with an
-// interactive REPL. The workflow dispatch (server, bot, single-run, etc.) runs in a
-// background goroutine unchanged. The REPL runs in the foreground: each line the user
-// types is forwarded to the workflow engine as input("message") and the result is
-// printed back. Exiting the REPL (/quit, /exit, Ctrl+D) returns from this function;
-// the background dispatch goroutine is abandoned and cleaned up when the process exits.
 // wantsStdinREPL reports whether the workflow declares the interactive input
 // source, the same as --interactive.
 func wantsStdinREPL(workflow *domain.Workflow) bool {
@@ -75,6 +73,19 @@ func replLogLevel(flags *RunFlags) slog.Level {
 	return slog.LevelWarn
 }
 
+// errPromptSignal ends a prompt that a signal stopped, so that a script does
+// not take a part of the answers for all of them.
+var errPromptSignal = errors.New("stopped by a signal")
+
+//nolint:gochecknoglobals // test-replaceable
+var promptAtTerminalFunc = llminput.AtTerminal
+
+// startInteractiveMode runs the workflow's normal execution concurrently with an
+// interactive REPL. The workflow dispatch (server, bot, single-run, etc.) runs in a
+// background goroutine unchanged. The REPL runs in the foreground: each line the user
+// types is forwarded to the workflow engine as input("message") and the result is
+// printed back. Exiting the REPL (/quit, /exit, Ctrl+D) returns from this function;
+// the background dispatch goroutine is abandoned and cleaned up when the process exits.
 func startInteractiveMode(
 	eng *executor.Engine,
 	workflow *domain.Workflow,
@@ -84,12 +95,29 @@ func startInteractiveMode(
 ) error {
 	kdeps_debug.Log("enter: startInteractiveMode")
 
+	// At a terminal, Ctrl+C belongs to the prompt: it stops one answer, and
+	// must not stop the server or the model that run next to it.
+	atTerminal := promptAtTerminalFunc()
+	executorLLM.HoldSignalShutdown(true)
+	defer executorLLM.ShutdownLocalServers()
+	ends := []os.Signal{syscall.SIGTERM}
+	if atTerminal {
+		promptOwnsInterrupt.Store(true)
+		defer promptOwnsInterrupt.Store(false)
+	} else {
+		ends = append(ends, os.Interrupt)
+	}
+	ctx, release := signal.NotifyContext(processRoot(), ends...)
+	defer release()
+	background := make(chan struct{})
+
 	// Start the normal workflow dispatch (server/bot/file) in background. A
 	// single-run workflow has nothing to keep running: the REPL is its run, and
 	// a background run would execute it once more with no message.
 	if executionModeForFunc(workflow) != execModeSingleRun {
 		dispatch := dispatchExecutionWithEngineInteractiveFunc // read once: the goroutine outlives this function
 		go func() {
+			defer close(background)
 			dispErr := dispatch(
 				eng, workflow, workflowPath, flags.DevMode, debugMode, flags.FileArg, true,
 			)
@@ -98,6 +126,8 @@ func startInteractiveMode(
 			}
 		}()
 		fmt.Fprintf(os.Stdout, "  Workflow '%s' running in background\n", workflow.Metadata.Name)
+	} else {
+		close(background)
 	}
 	fmt.Fprintln(
 		os.Stdout,
@@ -109,7 +139,11 @@ func startInteractiveMode(
 	}
 	fmt.Fprintln(os.Stdout, "")
 
-	ctx := processRoot()
 	logger := logging.NewLogger(debugMode)
-	return llminput.Run(ctx, workflow, eng, logger)
+	err := llminput.Run(ctx, workflow, eng, logger)
+	if ctx.Err() == nil {
+		return err
+	}
+	<-background // the same signal stops the server: its requests finish first
+	return errPromptSignal
 }

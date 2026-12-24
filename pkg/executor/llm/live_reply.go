@@ -51,7 +51,7 @@ func newLiveReply(ctx *executor.ExecutionContext, cfg *domain.ChatConfig) *LiveR
 	if ctx.Request == nil || ctx.Request.TextStream == nil || cfg.ActionID == "" {
 		return nil
 	}
-	if !cfg.Streaming && os.Getenv("KDEPS_CHAT_STREAMING") != "true" {
+	if !cfg.Streaming && !ctx.Request.StreamReplies && os.Getenv("KDEPS_CHAT_STREAMING") != "true" {
 		return nil
 	}
 	if len(cfg.Judges) > 0 || cfg.JudgePreset != "" || cfg.JudgesAuto ||

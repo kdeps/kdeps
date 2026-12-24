@@ -44,7 +44,7 @@ func (f *fakePrompt) Readline() (string, error) {
 func (f *fakePrompt) SetPrompt(p string) { f.prompts = append(f.prompts, p) }
 
 // askApproval asks on the prompt's line, takes y or yes as yes, anything
-// else (or Ctrl+C) as no, and puts the chat prompt back.
+// else as no, and puts the chat prompt back.
 func TestAskApproval(t *testing.T) {
 	for _, tc := range []struct {
 		line string
@@ -58,7 +58,7 @@ func TestAskApproval(t *testing.T) {
 	}
 	f := &fakePrompt{err: errors.New("interrupt")}
 	got, err := askApproval(f, "> ", "deploy", "")
-	require.NoError(t, err)
+	require.Error(t, err, "Ctrl+C is not an answer: it stops the turn")
 	assert.False(t, got)
 	assert.Equal(t, "Approve deploy [y/N] ", f.prompts[0], "no message: the approval name")
 }

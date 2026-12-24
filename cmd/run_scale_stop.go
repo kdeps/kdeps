@@ -13,8 +13,10 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
@@ -71,9 +73,18 @@ type signalFanout struct {
 	now     bool // a stop at once: a channel that is added later gets it too
 }
 
+// promptOwnsInterrupt is set while the interactive prompt runs at a terminal:
+// Ctrl+C stops the running answer, and kdeps itself stops at /quit.
+//
+//nolint:gochecknoglobals // process-wide, like the signal
+var promptOwnsInterrupt atomic.Bool
+
 // notifySignals is signal.Notify. The channel also gets frontStop when the
 // scale front stops this worker.
 func notifySignals(c chan<- os.Signal, sig ...os.Signal) {
+	if promptOwnsInterrupt.Load() {
+		sig = slices.DeleteFunc(slices.Clone(sig), func(s os.Signal) bool { return s == os.Interrupt })
+	}
 	signal.Notify(c, sig...)
 	stopSignals.add(c)
 }

@@ -21,6 +21,7 @@ package executor
 import (
 	"context"
 	"sync"
+	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -165,6 +166,12 @@ type RequestContext struct {
 	// TextStream gets chat replies while the model writes them. Nil: the
 	// caller waits for the whole answer.
 	TextStream domain.TextStream
+	// StreamReplies sends each chat's reply to TextStream, also without
+	// model.streaming: the caller is the person who runs the workflow.
+	StreamReplies bool
+	// OnToolCall is told about each tool call of a chat after it ran, for a
+	// caller that shows it; a failure is then logged as information.
+	OnToolCall func(tool string, took time.Duration, err error)
 	// WholeResponse asks for the success and statusCode of the apiResponse
 	// with its response:, for a caller that answers an HTTP request. Off, the
 	// caller gets only the response:.

@@ -19,7 +19,13 @@
 package executor
 
 import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -50,4 +56,23 @@ func TestToolRunner_ReadsTheCallersRequest(t *testing.T) {
 	}, bob)
 	require.NoError(t, err)
 	assert.Equal(t, "bob", out.(map[string]interface{})["data"])
+}
+
+// A caller that shows tool calls gets each one, and the log does not repeat a
+// failure over it.
+func TestLogToolCall_CallerShowsIt(t *testing.T) {
+	var log bytes.Buffer
+	runner := toolRunner{engine: NewEngine(context.Background(), slog.New(
+		slog.NewTextHandler(&log, &slog.HandlerOptions{Level: slog.LevelWarn})))}
+	var got []string
+	ctx := &ExecutionContext{Request: &RequestContext{OnToolCall: func(tool string, _ time.Duration, err error) {
+		got = append(got, fmt.Sprint(tool, " ", err))
+	}}}
+	runner.LogToolCall(ctx, "a", time.Second, nil)
+	runner.LogToolCall(ctx, "b", time.Second, errors.New("no"))
+	assert.Equal(t, []string{"a <nil>", "b no"}, got)
+	assert.Empty(t, log.String())
+
+	runner.LogToolCall(&ExecutionContext{}, "c", time.Second, errors.New("no"))
+	assert.Contains(t, log.String(), "Tool call failed")
 }

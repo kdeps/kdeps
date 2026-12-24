@@ -25,7 +25,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
 	"strings"
 
 	"github.com/chzyer/readline"
@@ -43,29 +42,24 @@ type readlineReader interface {
 
 // readlineStep reads one line via readline and dispatches it.
 // Returns (true, nil) when the loop should stop cleanly, (false, err) on error.
-func readlineStep(
-	rl readlineReader,
-	workflow *domain.Workflow,
-	engine *executor.Engine,
-	sessionID string,
-) (bool, error) {
+func (c *chat) readlineStep(rl readlineReader) (bool, error) {
 	line, rlErr := rl.Readline()
 	if errors.Is(rlErr, readline.ErrInterrupt) {
 		if line == "" {
-			fmt.Fprintln(os.Stdout)
+			fmt.Fprintln(c.w)
 			return true, nil
 		}
 		return false, nil
 	}
 	if errors.Is(rlErr, io.EOF) {
-		fmt.Fprintln(os.Stdout)
+		fmt.Fprintln(c.w)
 		return true, nil
 	}
 	if rlErr != nil {
 		return false, fmt.Errorf("llm repl: read: %w", rlErr)
 	}
 
-	return processREPLLine(os.Stdout, workflow, engine, sessionID, line)
+	return c.line(line), nil
 }
 
 type replSettings struct {
@@ -90,64 +84,44 @@ func isQuitCommand(line string) bool {
 	return line == "/quit" || line == "/exit"
 }
 
-func processREPLLine(
-	w io.Writer,
-	workflow *domain.Workflow,
-	engine *executor.Engine,
-	sessionID string,
-	line string,
-) (bool, error) {
+// line runs what the user typed: a command or a message. It returns true when
+// the chat ends.
+func (c *chat) line(line string) bool {
 	line = strings.TrimSpace(line)
 	if line == "" {
-		return false, nil
+		return false
 	}
 	if isQuitCommand(line) {
-		fmt.Fprintln(w, "Goodbye!")
-		return true, nil
+		fmt.Fprintln(c.w, "Goodbye!")
+		return true
 	}
 
 	if strings.HasPrefix(line, "/") {
-		if handled := dispatchCommand(w, workflow, engine, sessionID, line); handled {
-			return false, nil
+		if handled, done := c.command(line); handled {
+			return done
 		}
 	}
-
-	executeLLMMessage(w, workflow, engine, sessionID, line)
-	return false, nil
+	return c.message(line)
 }
 
-func executeLLMMessage(
-	w io.Writer,
-	workflow *domain.Workflow,
-	engine *executor.Engine,
-	sessionID string,
-	line string,
-) {
-	req := &executor.RequestContext{
+func (c *chat) message(line string) bool {
+	return c.turn(c.workflow, &executor.RequestContext{
 		Method:    "POST",
 		Path:      "/llm",
-		SessionID: sessionID,
+		SessionID: c.sessionID,
 		// session lets a chat loop: keep one conversation for the prompt:
 		// session: "{{ get('session') }}".
 		Body: map[string]interface{}{
 			"message": line,
-			"session": sessionID,
+			"session": c.sessionID,
 		},
-		Approve: replApprover,
-	}
-
-	result, execErr := engine.Execute(workflow, req)
-	if execErr != nil {
-		fmt.Fprintf(w, "Error: %v\n", execErr)
-		return
-	}
-	fmt.Fprintln(w, formatResult(result))
+	})
 }
 
 // RunWithIO is the testable core: it reads from r and writes to w instead of
 // os.Stdin/os.Stdout so unit tests can inject controlled input.
 func RunWithIO(
-	_ context.Context,
+	ctx context.Context,
 	workflow *domain.Workflow,
 	engine *executor.Engine,
 	_ *slog.Logger,
@@ -157,27 +131,46 @@ func RunWithIO(
 	kdeps_debug.Log("enter: llm.RunWithIO")
 
 	settings := resolveREPLSettings(workflow)
-
-	scanner := bufio.NewScanner(r)
-	for {
+	c := &chat{
+		w: w, workflow: workflow, engine: engine, sessionID: settings.sessionID,
+		root: func() context.Context { return ctx },
+	}
+	lines := bufio.NewReader(r)
+	for ctx.Err() == nil {
 		fmt.Fprint(w, settings.prompt)
-
-		if !scanner.Scan() {
-			// EOF or read error.
-			if err := scanner.Err(); err != nil {
-				return fmt.Errorf("llm repl: read: %w", err)
-			}
+		line, err := readLine(ctx, lines)
+		atEnd := errors.Is(err, io.EOF)
+		if err != nil && !atEnd {
+			return fmt.Errorf("llm repl: read: %w", err)
+		}
+		if line != "" && c.line(line) {
+			return nil
+		}
+		if atEnd {
 			// Clean EOF — print newline so the shell prompt starts on its own line.
 			fmt.Fprintln(w)
 			return nil
 		}
+	}
+	return nil
+}
 
-		done, err := processREPLLineFunc(w, workflow, engine, settings.sessionID, scanner.Text())
-		if err != nil {
-			return err
-		}
-		if done {
-			return nil
-		}
+// readLine reads one line of any length. It returns io.EOF at once when ctx
+// ends: the read itself cannot be stopped.
+func readLine(ctx context.Context, r *bufio.Reader) (string, error) {
+	type result struct {
+		line string
+		err  error
+	}
+	read := make(chan result, 1)
+	go func() {
+		line, err := r.ReadString('\n')
+		read <- result{line, err}
+	}()
+	select {
+	case <-ctx.Done():
+		return "", io.EOF
+	case got := <-read:
+		return got.line, got.err
 	}
 }

@@ -16,6 +16,7 @@ package llm
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"os"
 	"testing"
@@ -23,6 +24,7 @@ import (
 	"github.com/chzyer/readline"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
 
 // newTestReadline pipes input into a *readline.Instance so that the first
@@ -92,4 +94,9 @@ type mockReadline struct {
 
 func (m *mockReadline) Readline() (string, error) {
 	return m.line, m.err
+}
+
+// testChat is a chat on os.Stdout with no terminal.
+func testChat(wf *domain.Workflow, eng *executor.Engine) *chat {
+	return &chat{w: os.Stdout, workflow: wf, engine: eng, sessionID: "sess", root: context.Background}
 }

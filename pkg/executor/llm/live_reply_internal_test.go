@@ -84,6 +84,12 @@ func TestNewLiveReply(t *testing.T) {
 		return cfg
 	}
 	assert.NotNil(t, newLiveReply(ctx, chat(func(*domain.ChatConfig) {})))
+	atPrompt := &executor.ExecutionContext{Request: &executor.RequestContext{
+		TextStream: &recordedStream{}, StreamReplies: true,
+	}}
+	off := chat(func(c *domain.ChatConfig) { c.Streaming = false })
+	assert.NotNil(t, newLiveReply(atPrompt, off), "the prompt needs no model.streaming")
+	assert.Nil(t, newLiveReply(atPrompt, chat(func(c *domain.ChatConfig) { c.JSONResponse = true })))
 	assert.Nil(t, newLiveReply(&executor.ExecutionContext{}, chat(func(*domain.ChatConfig) {})), "no caller")
 	for name, change := range map[string]func(*domain.ChatConfig){
 		"streaming off":  func(c *domain.ChatConfig) { c.Streaming = false },
