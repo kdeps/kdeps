@@ -39,13 +39,17 @@ const (
 	msgDuplicateSummary = "duplicate_summary"
 	msgDuplicateCanon   = "duplicate_canonical"
 	msgDanglingLink     = "dangling_link"
+	msgFrontMatter      = "front_matter"
 )
+
+// defaultFrontMatter is the front_matter message of a check.yaml from before it existed.
+const defaultFrontMatter = "front matter is not readable: {{.Reason}}"
 
 // checkMessages lists every message check.yaml must set.
 func checkMessages() []string {
 	return []string{
 		msgCardMissingField, msgCardProse, msgNextOutsideCard, msgNoSummary,
-		msgDuplicateSummary, msgDuplicateCanon, msgDanglingLink,
+		msgDuplicateSummary, msgDuplicateCanon, msgDanglingLink, msgFrontMatter,
 	}
 }
 
@@ -66,6 +70,9 @@ func parseCheckRules(data []byte) (checkRules, error) {
 	var r checkRules
 	if err := yaml.Unmarshal(data, &r); err != nil {
 		return r, err
+	}
+	if _, ok := r.Messages[msgFrontMatter]; !ok && r.Messages != nil {
+		r.Messages[msgFrontMatter] = defaultFrontMatter
 	}
 	r.tmpl = map[string]*template.Template{}
 	for _, name := range checkMessages() {

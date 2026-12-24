@@ -72,6 +72,7 @@ type Note struct {
 	MDLine   map[string]int `json:"mdLine,omitempty"`
 	TagLine  map[string]int `json:"tagLine,omitempty"`
 	Body     string         `json:"-"`
+	MetaErr  error          `json:"-"` // why the front matter is not readable
 	Hash     string         `json:"hash"`
 }
 
@@ -115,7 +116,7 @@ func ParseNote(rel string, data []byte) *Note {
 		Path:  rel,
 		Title: strings.TrimSuffix(path.Base(rel), path.Ext(rel)),
 		Hash:  hashBytes(data),
-		Meta:  md.Meta, Body: md.Body, Tags: md.Tags,
+		Meta:  md.Meta, MetaErr: md.MetaErr, Body: md.Body, Tags: md.Tags,
 		Links: md.Links, MetaLinks: md.MetaLinks, MDLinks: md.MDLinks,
 		LinkLine: md.LinkLine, MetaLine: md.MetaLine, MDLine: md.MDLine, TagLine: md.TagLine,
 	}

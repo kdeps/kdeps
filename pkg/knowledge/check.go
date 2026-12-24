@@ -46,6 +46,15 @@ func danglingLinks(root, abs string, n *Note, resolve *kgknowledge.Resolver, r c
 	return out
 }
 
+// badFrontMatter reports front matter that is not valid YAML or has no end.
+func badFrontMatter(abs string, n *Note, r checkRules) []Finding {
+	if n.MetaErr == nil {
+		return nil
+	}
+	reason := strings.TrimPrefix(n.MetaErr.Error(), "yaml: ")
+	return []Finding{{abs, r.say(msgFrontMatter, map[string]any{"Reason": reason})}}
+}
+
 // isMemoryNote reports a note in a project's memory/ folder.
 func isMemoryNote(rel string) bool {
 	parts := strings.Split(rel, "/")
@@ -83,6 +92,9 @@ func Check(v Vault) ([]Finding, error) {
 func checkCards(cards []*Card, r checkRules) []Finding {
 	var out []Finding
 	for _, c := range cards {
+		if c.MetaErr != nil {
+			continue // checkNotes reports the front matter
+		}
 		got := map[string]string{
 			Layout().Card.Type:    c.Type,
 			Layout().Card.Status:  c.Status,
@@ -110,6 +122,7 @@ func checkNotes(v Vault, notes []*Note, cardFiles map[string]bool, r checkRules)
 	resolve := kgknowledge.NewResolver(noteDocs(notes))
 	for _, n := range notes {
 		abs := filepath.Join(v.Root, filepath.FromSlash(n.Path))
+		out = append(out, badFrontMatter(abs, n, r)...)
 		if cardFiles[filepath.Clean(abs)] {
 			continue
 		}
@@ -125,7 +138,7 @@ func checkNotes(v Vault, notes []*Note, cardFiles map[string]bool, r checkRules)
 		}
 		if s := strings.ToLower(n.Summary); s != "" {
 			summaries[s] = append(summaries[s], abs)
-		} else if r.needsSummary(n.Path) {
+		} else if n.MetaErr == nil && r.needsSummary(n.Path) {
 			out = append(out, Finding{abs, r.say(msgNoSummary, nil)})
 		}
 		out = append(out, danglingLinks(v.Root, abs, n, resolve, r)...)

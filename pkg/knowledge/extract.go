@@ -72,6 +72,17 @@ func skipExtract(n *Note, r extractRules) bool {
 	return IsCardPath(n.Path) || n.Path == RoutingFile || slices.Contains(r.Skip, n.Path)
 }
 
+// isGuide reports the notes kdeps knowledge init writes to explain the vault:
+// the routing table and extract.yaml's skip list. They answer no question, so
+// recall never starts from them.
+func isGuide(rel string) bool {
+	if rel == RoutingFile {
+		return true
+	}
+	r, err := loadExtractRules()
+	return err == nil && slices.Contains(r.Skip, rel)
+}
+
 // Extract asks a model what each changed note is about, a few notes at a
 // time in parallel, and caches the results in dir by note hash; Build then
 // adds them to the graph as inferred (or ambiguous) edges. Notes extracted

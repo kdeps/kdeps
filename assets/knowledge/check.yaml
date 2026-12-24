@@ -1,4 +1,4 @@
-version: 2.0.1
+version: 2.1.0
 # kdeps 3.4.0 and older cannot load 2.x; they keep the 1.x version.
 kdeps: ">=3.5.0"
 # What `kdeps knowledge check` reports, and which notes need a summary.
@@ -14,7 +14,8 @@ messages:
   card_missing_field: "card has no {{.Field}}"  # .Field: the missing front matter key
   card_prose: "card holds {{.Lines}} lines of prose; move the story to a vault note and link it"  # .Lines: prose lines in the card
   next_outside_card: "has a next step; it belongs in the project card (one home per fact)"
-  no_summary: "has no summary; recall shows the summary before anyone opens a note"
+  no_summary: "has no summary; recall shows its first line instead"
+  front_matter: "front matter is not readable, so its summary, tags and links are ignored: {{.Reason}}. Put a value that contains a colon in quotes"  # .Reason: the YAML error
   duplicate_summary: "has the same summary as {{.Others}}; keep the fact in one note and link it"  # .Others: the other files
   duplicate_canonical: "claims canonical id {{.ID}}, also claimed by {{.Others}}; one fact has one home"  # .ID, .Others
   dangling_link: "links to [[{{.Target}}]], which has no note"  # .Target: the link target

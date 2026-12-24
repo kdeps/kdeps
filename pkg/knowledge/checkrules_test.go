@@ -58,7 +58,7 @@ func TestParseCheckRules_RejectsBadFiles(t *testing.T) {
 	cases := map[string]string{
 		"empty message": strings.Replace(
 			good,
-			`no_summary: "has no summary; recall shows the summary before anyone opens a note"`,
+			`no_summary: "has no summary; recall shows its first line instead"`,
 			`no_summary: ""`,
 			1,
 		),

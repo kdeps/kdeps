@@ -96,6 +96,22 @@ else
     test_failed "knowledge - recall" "$OUT"
 fi
 
+printf 'The refund window is 45 days.\n' > "$KN_VAULT/shared/Money.md"
+OUT=$(kn recall "what is the refund window")
+if output_grep "shared/Money.md" "$OUT" && output_grep "The refund window is 45 days" "$OUT"; then
+    test_passed "knowledge - recall finds a note without front matter by its text"
+else
+    test_failed "knowledge - recall by text" "$OUT"
+fi
+printf -- '---\nsummary: Monthly: not per call\n---\n' > "$KN_VAULT/shared/Colon.md"
+OUT=$(kn check)
+if output_grep "Colon.md: front matter is not readable" "$OUT"; then
+    test_passed "knowledge - check reports front matter that is not valid YAML"
+else
+    test_failed "knowledge - check on broken front matter" "$OUT"
+fi
+rm -f "$KN_VAULT/shared/Money.md" "$KN_VAULT/shared/Colon.md"
+
 printf -- '---\nsummary: x\nnext: do it\n---\n' > "$KN_VAULT/shared/Stray status.md"
 OUT=$(kn build)
 if output_grep "1 changed" "$OUT"; then

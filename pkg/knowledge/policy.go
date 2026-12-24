@@ -41,6 +41,8 @@ type policyFile struct {
 	RecallHopDecay    float64 `yaml:"recall_hop_decay"`    // score kept per hop, before the edge weight and fan-out
 	LabelMatchBoost   float64 `yaml:"label_match_boost"`   // multiplier of a query word that is in a note's label
 	FullLabelBoost    float64 `yaml:"full_label_boost"`    // multiplier when a note's whole label appears in the query
+	TextMatchWeight   float64 `yaml:"text_match_weight"`   // weight of a query word that only a note's text holds
+	TextMinWords      int     `yaml:"text_min_words"`      // query words a note must hold before its text counts
 	SessionNoteWeight float64 `yaml:"session_note_weight"` // weight of a session note in recall
 	MemoryNoteWeight  float64 `yaml:"memory_note_weight"`  // weight of a project memory note in recall
 	BytesPerToken     int     `yaml:"bytes_per_token"`     // bytes per token when a recalled note's cost is estimated

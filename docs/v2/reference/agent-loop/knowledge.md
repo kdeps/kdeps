@@ -147,6 +147,8 @@ We moved to monthly billing because ...
 - Link with `[[Note title]]` or `[[folder/Note title]]`. A link resolves by path, by title anywhere in the vault (closest wins on a tie), or by `aliases:`.
 - Links kdeps writes use the full vault path (`[[projects/app/app]]`, `[[shared/Stripe gotcha]]`), so they never point at the wrong note. A link to a later-archived project still resolves by title.
 - Links inside code blocks are examples, not links.
+- A note needs no frontmatter. Without a `summary`, recall shows the first line of the text.
+- Put a value that contains a colon in quotes: `summary: "Monthly: not per call"`. Without quotes the frontmatter is not valid YAML and kdeps ignores all of it. `kdeps knowledge check` reports such a note.
 - One idea per note. `kdeps knowledge check` reports two notes with the same summary or `canonical` id.
 
 ## Workflow mode
@@ -246,7 +248,7 @@ Workflow chat calls, vault searches and skill linking refresh the link graph bef
 
 Before each chat call, kdeps:
 
-1. **Scores nodes on the request's words.** Rarer words count more, title words count double, and word forms meet (`billing` matches `bill`). Run logs score 0.4x and memory notes 0.6x, below curated notes.
+1. **Scores nodes on the request's words.** Rarer words count more, title words count double, and word forms meet (`billing` matches `bill`). The words of the note's text count half, and only when the note has at least two words of the request (or the one word of a one-word request). Run logs score 0.4x and memory notes 0.6x, below curated notes. The text of a run log, `KDEPS.md` and `schema.md` never match.
 2. **Walks at most 2 edges** from the best matches, strongest first. Extracted edges count fully, inferred edges by their confidence, ambiguous edges at 0.3 times their confidence. Tag edges are then multiplied by 0.3. Each hop divides the score by 2. If `knowledge.recall.hops` is more than 2, kdeps uses 2.
 3. **Lists the best notes** within `budget_tokens`, as paths for `read_file`. A note reached through edges shows the chain, e.g. `projects/app/decisions/Billing decision.md --relates_to--> shared/Stripe gotcha.md`.
 
@@ -270,6 +272,7 @@ kdeps knowledge check
   projects/my-app/notes/old status.md: has a next step; it belongs in the project card (one home per fact)
   shared/Graph recall.md: links to [[Louvain]], which has no note
   shared/Pricing.md: has the same summary as shared/Tiers.md; keep the fact in one note and link it
+  shared/Refunds.md: front matter is not readable, so its summary, tags and links are ignored: mapping values are not allowed in this context. Put a value that contains a colon in quotes
   projects/app/notes/Alpha.md: claims canonical id ship-monthly, also claimed by /home/me/notes/projects/app/notes/Beta.md; one fact has one home
   projects/web/web.md: card holds 9 lines of prose; move the story to a vault note and link it
 ```

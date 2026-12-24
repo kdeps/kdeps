@@ -1,4 +1,4 @@
-version: 2.0.0
+version: 2.1.0
 # Limits and thresholds of the knowledge graph: how much of a note, a repo or a
 # report is read, kept or shown. The code holds none of these values.
 
@@ -25,6 +25,8 @@ recall_max_hits: 8  # notes a recall returns at most
 recall_hop_decay: 0.5  # score kept per hop, before the edge weight and the node's fan-out
 label_match_boost: 2.0  # multiplier of a query word that is in a note's label
 full_label_boost: 3.0  # multiplier when a note's whole label appears in the query
+text_match_weight: 0.5  # weight of a query word that only a note's text holds, against 1 for its summary and tags; 0 leaves the text out
+text_min_words: 2  # query words a note must hold before its text counts; a shorter query needs all its words
 session_note_weight: 0.4  # weight of a run log (kind session) in recall, against 1 for a curated note
 memory_note_weight: 0.6  # weight of a project memory note in recall, against 1 for a curated note
 bytes_per_token: 4  # bytes per token when a recalled note's cost is estimated
