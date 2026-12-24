@@ -45,6 +45,8 @@ type Resource struct {
 	// KeyWarnings are the unknown or moved top-level keys found when the
 	// resource was read. kdeps ignores those keys; kdeps validate reports them.
 	KeyWarnings []string `yaml:"-" json:"-"`
+	// TemplateEnv are the environment variables that the templates of the file read.
+	TemplateEnv []TemplateEnv `yaml:"-" json:"-"`
 	// SourceFile is the file the resource was read from, relative to the
 	// workflow folder (resources/fetch.yaml), for error messages. Empty for
 	// a resource that is not in a file of its own.

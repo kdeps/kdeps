@@ -33,6 +33,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
 // printAgentNextSteps says how to run the agent in dir: the variables that
@@ -142,7 +143,7 @@ func installedWorkflows(dir string) ([]*domain.Workflow, error) {
 // componentInputs reads the inputs that the component in dir declares.
 func componentInputs(dir string) ([]domain.ComponentInput, error) {
 	file := componentYAMLPath(dir)
-	if file == "" || strings.HasSuffix(file, ".j2") {
+	if file == "" {
 		return nil, errors.New("no component.yaml")
 	}
 	data, err := os.ReadFile(file)
@@ -150,7 +151,7 @@ func componentInputs(dir string) ([]domain.ComponentInput, error) {
 		return nil, err
 	}
 	var c domain.Component
-	if err = yaml.Unmarshal(data, &c); err != nil {
+	if err = yaml.Unmarshal(templates.YAMLText(data, file), &c); err != nil {
 		return nil, err
 	}
 	if c.Interface == nil {

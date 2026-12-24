@@ -27,6 +27,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
 // Caller must invoke the returned cleanup func.
@@ -97,7 +98,7 @@ func generateFallbackReadme(name string) (string, error) {
 			continue
 		}
 		var m componentReadmeMeta
-		if yamlErr := yaml.Unmarshal(data, &m); yamlErr == nil && m.Metadata.Name != "" {
+		if yamlErr := yaml.Unmarshal(templates.YAMLText(data, compFile), &m); yamlErr == nil && m.Metadata.Name != "" {
 			inputs, _ := componentInputs(dir)
 			return formatComponentReadme(name, m, inputs), nil
 		}

@@ -68,6 +68,19 @@ timeout: {{ env.TIMEOUT | default(30, true) }}  {# also for TIMEOUT= with no val
 
 Put quotes around a text. kdeps then escapes the characters in the value that YAML would read, such as `"` and `\`.
 
+A variable that is not set gives an empty text. `kdeps validate` and `kdeps run` warn about each one that has no default, with its file and line. There is no warning for a variable that is inside an <code v-pre>{% if %}</code>.
+
+## Docker and Kubernetes
+
+A template runs again in the container, with the variables of the container. `kdeps bundle package` and `kdeps export k8s` list them for you:
+
+| In the template | `docker-compose.yml` | Kubernetes |
+|---|---|---|
+| <code v-pre>{{ env.REGION }}</code> | Stops with a message when `REGION` is not set | A required key of the Secret `NAME-env` |
+| <code v-pre>{{ env.REGION \| default('eu') }}</code>, or only in <code v-pre>{% %}</code> | Passes `REGION` when it is set | An optional key of the Secret `NAME-env` |
+
+A name under `runtime.env` has its value there, and gets no line. `docker-compose.yml` maps the port that the workflow had when you made the file. If you change the port with a variable, change `ports:` too.
+
 ## Conditions
 
 ```jinja

@@ -33,6 +33,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
@@ -100,7 +101,7 @@ agent with --dir agents/NAME.`,
 
 // addStep writes the new step and wires it into the target's requires.
 func addStep(w io.Writer, dir, kind, id string) error {
-	wfPath := filepath.Join(dir, "workflow.yaml")
+	wfPath := manifest.Workflow(dir)
 	wf, err := os.ReadFile(wfPath)
 	if err != nil {
 		return noWorkflowError(dir)
@@ -305,7 +306,7 @@ func projectSteps(resDir string) (map[string]string, error) {
 		return nil, err
 	}
 	for _, e := range entries {
-		ext := filepath.Ext(e.Name())
+		ext := filepath.Ext(strings.TrimSuffix(e.Name(), ".j2"))
 		if e.IsDir() || (ext != ".yaml" && ext != ".yml") {
 			continue
 		}

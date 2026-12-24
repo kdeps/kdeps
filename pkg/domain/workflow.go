@@ -64,6 +64,8 @@ type Workflow struct {
 	// KeyWarnings are the unknown keys of the workflow, its metadata,
 	// deploy.apiServer, deploy.webServer, deploy.runtime and session, found when the workflow was read.
 	KeyWarnings []string `yaml:"-" json:"-"`
+	// TemplateEnv are the environment variables that the templates of the file read.
+	TemplateEnv []TemplateEnv `yaml:"-" json:"-"`
 
 	// Dir is the folder of the workflow file, set by the parser.
 	Dir string `yaml:"-" json:"-"`

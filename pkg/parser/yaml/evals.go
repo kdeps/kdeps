@@ -53,31 +53,34 @@ func (p *Parser) loadEvals(workflow *domain.Workflow, workflowPath string) error
 			shouldSkipJinja2Template(dir, entry.Name()) {
 			continue
 		}
-		cases, readErr := p.readEvals(filepath.Join(dir, entry.Name()))
+		cases, reads, readErr := p.readEvals(filepath.Join(dir, entry.Name()))
 		if readErr != nil {
 			return domain.NewError(domain.ErrCodeParseError, path.Join(EvalsDir, entry.Name()), readErr)
 		}
 		workflow.Tests = append(workflow.Tests, cases...)
+		for _, w := range templates.EnvWarnings(reads) {
+			workflow.KeyWarnings = append(workflow.KeyWarnings, path.Join(EvalsDir, entry.Name())+": "+w)
+		}
 	}
 	return nil
 }
 
-func (p *Parser) readEvals(file string) ([]domain.TestCase, error) {
+func (p *Parser) readEvals(file string) ([]domain.TestCase, []templates.EnvRead, error) {
 	data, err := afero.ReadFile(AppFS, file)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	text, err := templates.RenderYAML(string(data), filepath.Dir(file), buildJinja2Context())
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var doc yaml.Node
 	if err = yaml.Unmarshal([]byte(text.Text), &doc); err != nil {
-		return nil, text.Error(err)
+		return nil, nil, text.Error(err)
 	}
 	text.SetLines(&doc)
 	if len(doc.Content) == 0 {
-		return nil, nil // an empty file
+		return nil, nil, nil // an empty file
 	}
 	list := doc.Content[0]
 	if list.Kind == yaml.MappingNode {
@@ -85,28 +88,28 @@ func (p *Parser) readEvals(file string) ([]domain.TestCase, error) {
 			Evals yaml.Node `yaml:"evals"`
 		}
 		if err = list.Decode(&held); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		list = &held.Evals
 	}
 	if list.Kind != yaml.SequenceNode {
-		return nil, fmt.Errorf("line %d: want a list of eval cases (- name: ...)", max(list.Line, 1))
+		return nil, nil, fmt.Errorf("line %d: want a list of eval cases (- name: ...)", max(list.Line, 1))
 	}
 	if p.schemaValidator != nil {
 		var raw []any
 		if err = list.Decode(&raw); err != nil {
-			return nil, text.Error(err)
+			return nil, nil, text.Error(err)
 		}
 		err = p.schemaValidator.ValidateWorkflow(map[string]any{
 			"apiVersion": "kdeps.io/v1", "kind": "Workflow", "evals": raw,
 			"metadata": map[string]any{"name": "evals", "version": "1.0.0", "targetActionId": "evals"},
 		})
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	var cases []domain.TestCase
-	return cases, list.Decode(&cases)
+	return cases, text.Env, list.Decode(&cases)
 }
 
 // EvalComponentStep is the step that calls the component in the workflow of

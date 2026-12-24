@@ -56,6 +56,49 @@ func deployEnvNames(wf *domain.Workflow) []string {
 			names = append(names, f.Name)
 		}
 	}
+	for _, read := range templateEnv(wf) {
+		if !read.Optional {
+			names = append(names, read.Name)
+		}
+	}
+	return namesToPass(wf, names)
+}
+
+// optionalEnvNames lists the variables that the templates of wf read and that
+// have a default there: a container gets those that are set.
+func optionalEnvNames(wf *domain.Workflow) []string {
+	var names []string
+	required := deployEnvNames(wf)
+	for _, read := range templateEnv(wf) {
+		if !slices.Contains(required, read.Name) {
+			names = append(names, read.Name)
+		}
+	}
+	return namesToPass(wf, names)
+}
+
+// templateEnv lists the variables that the templates in the files of wf read.
+func templateEnv(wf *domain.Workflow) []domain.TemplateEnv {
+	reads := slices.Clone(wf.TemplateEnv)
+	add := func(steps []*domain.Resource) {
+		for _, r := range steps {
+			if r != nil {
+				reads = append(reads, r.TemplateEnv...)
+			}
+		}
+	}
+	add(wf.Resources)
+	for _, c := range wf.Components {
+		if c != nil {
+			reads = append(reads, c.TemplateEnv...)
+			add(c.Resources)
+		}
+	}
+	return reads
+}
+
+// namesToPass sorts names and drops those that the container has already.
+func namesToPass(wf *domain.Workflow, names []string) []string {
 	slices.Sort(names)
 	return slices.DeleteFunc(slices.Compact(names), func(name string) bool {
 		_, set := wf.Settings.AgentSettings.Env[name]
@@ -63,7 +106,11 @@ func deployEnvNames(wf *domain.Workflow) []string {
 	})
 }
 
-// ownEnvNames are the variables that the generated files always handle.
+// ownEnvNames are the variables that the generated files always handle, and
+// those that every container has: the PATH of this computer is wrong there.
 func ownEnvNames() []string {
-	return []string{"KDEPS_API_AUTH_TOKEN", "KDEPS_MANAGEMENT_TOKEN"}
+	return []string{
+		"KDEPS_API_AUTH_TOKEN", "KDEPS_MANAGEMENT_TOKEN",
+		"HOME", "HOSTNAME", "PATH", "PWD", "SHELL", "TMPDIR", "USER",
+	}
 }

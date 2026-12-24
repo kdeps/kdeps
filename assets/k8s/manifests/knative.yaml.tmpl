@@ -67,6 +67,14 @@ spec:
               name: {{ $.Name }}-env
               key: {{ $key }}
         {{- end }}
+        {{- range $key := .OptionalEnv }}
+        - name: {{ $key }}
+          valueFrom:
+            secretKeyRef:
+              name: {{ $.Name }}-env
+              key: {{ $key }}
+              optional: true
+        {{- end }}
         {{- if .Resources }}
         resources:
           limits:

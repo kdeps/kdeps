@@ -26,7 +26,7 @@ import (
 	"sort"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 )
 
 // orCurrentDir returns args, or "." when none is given: kdeps bundle
@@ -73,21 +73,15 @@ func orCurrentPackage(args []string) ([]string, error) {
 // packageOfCurrentDir is the package name kdeps bundle package . writes
 // for the workflow or agency in the current folder, or "".
 func packageOfCurrentDir() string {
-	for _, f := range []struct{ file, ext string }{{"workflow.yaml", ".kdeps"}, {"agency.yaml", ".kagency"}} {
-		data, err := os.ReadFile(f.file)
-		if err != nil {
-			continue
-		}
-		var doc struct {
-			Metadata struct {
-				Name    string `yaml:"name"`
-				Version string `yaml:"version"`
-			} `yaml:"metadata"`
-		}
-		if yaml.Unmarshal(data, &doc) != nil || doc.Metadata.Name == "" || doc.Metadata.Version == "" {
-			return ""
-		}
-		return doc.Metadata.Name + "-" + doc.Metadata.Version + f.ext
+	m, err := manifest.Project(".")
+	if err != nil || m.Name == "" || m.Version == "" {
+		return ""
+	}
+	switch m.Type {
+	case string(manifest.KindWorkflow):
+		return m.Name + "-" + m.Version + ".kdeps"
+	case string(manifest.KindAgency):
+		return m.Name + "-" + m.Version + ".kagency"
 	}
 	return ""
 }

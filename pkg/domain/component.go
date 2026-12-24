@@ -87,6 +87,10 @@ type Component struct {
 	Tests []TestCase `yaml:"evals,omitempty"`
 	// Deprecated: use setup.pythonPackages. Kept for backward compatibility.
 	PythonPackages []string `yaml:"pythonPackages,omitempty"`
+	// KeyWarnings are what kdeps noticed when it read the file.
+	KeyWarnings []string `yaml:"-" json:"-"`
+	// TemplateEnv are the environment variables that the templates of the file read.
+	TemplateEnv []TemplateEnv `yaml:"-" json:"-"`
 	// Dir is the component's directory path, set at load time (not serialised).
 	// Used to locate the component's .env file and README.md at runtime.
 	Dir string `yaml:"-"`

@@ -24,12 +24,12 @@ import (
 	"io/fs"
 	"path/filepath"
 	"regexp"
-	"strings"
 
 	"github.com/spf13/afero"
 	goyaml "gopkg.in/yaml.v3"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
 // ErrNoProject means that a folder has no workflow.yaml, agency.yaml or
@@ -54,12 +54,13 @@ func Project(dir string) (*Manifest, error) {
 		return nil, ErrNoProject
 	}
 	m := &Manifest{Type: kind}
-	if strings.HasSuffix(path, ".j2") {
-		return m, nil // a template is not YAML until kdeps renders it
-	}
 	data, err := afero.ReadFile(AppFS, path)
 	if err != nil {
 		return nil, err
+	}
+	rendered, err := templates.RenderYAML(string(data), filepath.Dir(path), templates.BuildJinja2Context())
+	if err != nil {
+		return nil, fmt.Errorf("parse %s: %w", filepath.Base(path), err)
 	}
 	var doc struct {
 		Metadata struct {
@@ -68,8 +69,8 @@ func Project(dir string) (*Manifest, error) {
 			Description string `yaml:"description"`
 		} `yaml:"metadata"`
 	}
-	if err = goyaml.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("parse %s: %w", filepath.Base(path), err)
+	if err = goyaml.Unmarshal([]byte(rendered.Text), &doc); err != nil {
+		return nil, fmt.Errorf("parse %s: %w", filepath.Base(path), rendered.Error(err))
 	}
 	m.Name, m.Version, m.Description = doc.Metadata.Name, doc.Metadata.Version, doc.Metadata.Description
 	return m, nil

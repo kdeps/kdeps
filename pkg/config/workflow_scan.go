@@ -23,6 +23,9 @@ import (
 
 	"github.com/spf13/afero"
 	"gopkg.in/yaml.v3"
+
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
 // ScanWorkflowNames scans agentsDir for workflow.yaml files and returns
@@ -42,7 +45,7 @@ func ScanWorkflowNames(agentsDir string) map[string]bool {
 		if !entry.IsDir() {
 			continue
 		}
-		workflowPath := filepath.Join(agentsDir, entry.Name(), "workflow.yaml")
+		workflowPath := manifest.Workflow(filepath.Join(agentsDir, entry.Name()))
 		data, readErr := afero.ReadFile(AppFS, workflowPath)
 		if readErr != nil {
 			continue
@@ -52,7 +55,7 @@ func ScanWorkflowNames(agentsDir string) map[string]bool {
 				Name string `yaml:"name"`
 			} `yaml:"metadata"`
 		}
-		if yaml.Unmarshal(data, &wf) == nil && wf.Metadata.Name != "" {
+		if yaml.Unmarshal(templates.YAMLText(data, workflowPath), &wf) == nil && wf.Metadata.Name != "" {
 			names[wf.Metadata.Name] = true
 		}
 	}

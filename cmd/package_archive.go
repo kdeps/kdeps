@@ -137,7 +137,8 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 	workflowFile := cmp.Or(manifest.Workflow(workflowDir), filepath.Join(workflowDir, manifest.WorkflowYAML))
 	secretNames := workflowSecretNames(workflowFile)
 	envNames := deployEnvNames(workflow)
-	if workflow.Settings.APIServer != nil || len(secretNames)+len(envNames) > 0 {
+	optional := optionalEnvNames(workflow)
+	if workflow.Settings.APIServer != nil || len(secretNames)+len(envNames)+len(optional) > 0 {
 		b.WriteString("    environment:\n")
 	}
 	if workflow.Settings.APIServer != nil {
@@ -156,6 +157,12 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 		b.WriteString("      # What the steps read: set each in the shell or in .env.\n")
 		for _, n := range envNames {
 			fmt.Fprintf(&b, "      - \"%s=${%s:?set %s}\"\n", n, n, n)
+		}
+	}
+	if len(optional) > 0 {
+		b.WriteString("      # The templates have a default for these: a value in the shell or in .env wins.\n")
+		for _, n := range optional {
+			fmt.Fprintf(&b, "      - %s\n", n)
 		}
 	}
 	b.WriteString("    restart: unless-stopped\n")

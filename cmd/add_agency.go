@@ -29,6 +29,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
@@ -49,11 +50,11 @@ func noWorkflowError(dir string) error {
 // agencyAgentDirs lists the agent folders of the agency in dir (those with a
 // workflow.yaml under agents/), relative to dir.
 func agencyAgentDirs(dir string) []string {
-	matches, _ := filepath.Glob(filepath.Join(dir, "agents", "*", "workflow.yaml"))
+	matches, _ := filepath.Glob(filepath.Join(dir, "agents", "*"))
 	out := make([]string, 0, len(matches))
 	for _, m := range matches {
-		rel, err := filepath.Rel(dir, filepath.Dir(m))
-		if err == nil {
+		rel, err := filepath.Rel(dir, m)
+		if err == nil && manifest.Workflow(m) != "" {
 			out = append(out, filepath.ToSlash(rel))
 		}
 	}
