@@ -231,8 +231,9 @@ func TestComponentBringsItsOwnComponents(t *testing.T) {
 		return component("inner",
 			"resources: [{actionId: i, name: I, apiResponse: {success: true, response: "+text+"}}]\n")
 	}
+	outer := component("outer", "resources: [{actionId: o, name: O, component: {name: inner}}]\n")
 	files := map[string]string{
-		"components/outer/component.yaml":                  component("outer", "resources: [{actionId: o, name: O, component: {name: inner}}]\n"),
+		"components/outer/component.yaml":                  outer,
 		"components/outer/components/inner/component.yaml": inner("nested"),
 		"resources/call.yaml":                              "actionId: call\nname: Call\ncomponent: {name: outer}\n",
 	}
