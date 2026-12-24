@@ -152,6 +152,14 @@ fileExists('/data/models/model.bin')                                   # true on
 fileExists(env('KDEPS_MODELS_DIR', env('HOME') + '/.kdeps/models') + '/ggml-base.en.bin')
 ```
 
+### ComponentDir()
+Returns the full path of the folder of the component that the resource is in. Use it for a command that needs a file of the component. Outside a component it is an error. See [Files of a component](/reference/agencies/component-reference#files-of-a-component).
+
+**Examples:**
+```yaml
+componentDir() + '/data/rates.csv'        # /srv/shop/components/price/data/rates.csv
+```
+
 ### htmlText(html, selector)
 Returns the text of every element matching a CSS selector, one per line. An empty selector returns `html` unchanged. Use it on an `httpClient` body to pull fields out of an HTML response.
 

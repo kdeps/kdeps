@@ -82,6 +82,7 @@ func (ctx *ExecutionContext) bindAPI() {
 		RenewSession:    ctx.RenewSession,
 		Env:             ctx.Env,
 		Secret:          ctx.Secret,
+		ComponentDir:    ctx.ComponentDir,
 		GetConfigField:  ctx.GetConfigField,
 		SetConfigField:  ctx.SetConfigField,
 		ConfigNamespace: ctx.ConfigNamespace,
@@ -92,8 +93,12 @@ func (ctx *ExecutionContext) bindAPI() {
 // request, memory, session and config with ctx, and has its own copies of the
 // outputs, items and .env cache, so the component's resources and inputs never
 // touch another call's: calls run in parallel without sharing them.
-func (ctx *ExecutionContext) forComponent(name string) *ExecutionContext {
+// dir is the folder of the component, "" for one that kdeps ships.
+func (ctx *ExecutionContext) forComponent(name, dir string) *ExecutionContext {
 	child := ctx.fork()
+	if dir != "" {
+		child.componentDirs = append([]string{dir}, ctx.componentDirs...)
+	}
 	child.CurrentComponent = name
 	child.componentInputs = map[string]interface{}{}
 	child.componentParams = map[string]bool{}
@@ -146,6 +151,7 @@ func (ctx *ExecutionContext) fork() *ExecutionContext {
 		AgentPaths:       ctx.AgentPaths,
 		CurrentComponent: ctx.CurrentComponent,
 		componentDotEnv:  maps.Clone(ctx.componentDotEnv),
+		componentDirs:    ctx.componentDirs,
 		componentInputs:  ctx.componentInputs,
 		toolArgs:         maps.Clone(ctx.toolArgs),
 		toolParams:       ctx.toolParams,

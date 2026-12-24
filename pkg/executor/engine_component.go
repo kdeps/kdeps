@@ -61,7 +61,7 @@ func (e *Engine) executeComponentCall(
 		return nil, validationErr
 	}
 
-	child := ctx.forComponent(cfg.Name)
+	child := ctx.forComponent(cfg.Name, comp.Dir)
 	if child.Ctx == nil {
 		child.Ctx = e.ctx
 	}

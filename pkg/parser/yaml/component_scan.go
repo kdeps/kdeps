@@ -70,6 +70,7 @@ func (p *Parser) scanComponentsDir(
 
 	var resources []*domain.Resource
 	components := make(map[string]*domain.Component)
+	nested := make(map[string]*domain.Component)
 
 	for _, entry := range entries {
 		entryName := entry.Name()
@@ -85,6 +86,11 @@ func (p *Parser) scanComponentsDir(
 			pkgPath := filepath.Join(dir, entryName)
 			entryResources, entryComponent, compErr = p.processKomponentComponent(pkgPath, existing)
 		}
+		if compErr == nil && entryComponent != nil {
+			var inner []*domain.Resource
+			inner, compErr = p.scanNestedComponents(entryComponent.Dir, existing, nested)
+			entryResources = append(entryResources, inner...)
+		}
 
 		if compErr != nil {
 			return nil, nil, fmt.Errorf("failed to process component %s: %w", entryName, compErr)
@@ -95,7 +101,32 @@ func (p *Parser) scanComponentsDir(
 		}
 	}
 
+	for name, comp := range nested {
+		if _, taken := components[name]; !taken { // the one next to the others wins
+			components[name] = comp
+		}
+	}
 	return resources, components, nil
+}
+
+// scanNestedComponents adds the components in the components/ folder of the
+// component in dir to found, and returns their resources. A component brings
+// the ones that it calls along this way.
+func (p *Parser) scanNestedComponents(
+	dir string, existing map[string]struct{}, found map[string]*domain.Component,
+) ([]*domain.Resource, error) {
+	folder := filepath.Join(dir, componentsSet)
+	// A link could lead back to a folder that holds dir.
+	if info, _ := os.Lstat(folder); dir == "" || info == nil || !info.IsDir() {
+		return nil, nil
+	}
+	resources, components, err := p.scanComponentsDir(folder, existing)
+	for name, comp := range components {
+		if _, taken := found[name]; !taken {
+			found[name] = comp
+		}
+	}
+	return resources, err
 }
 
 // processComponentEntry processes a single component directory, returning its resources

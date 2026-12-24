@@ -72,7 +72,7 @@ setup:
 - `setup` runs one time for each component while `kdeps run` runs, before the first call. When a command fails, the call fails and the next call runs `setup` again.
 - kdeps installs `pythonPackages` with `uv pip install`. It skips packages that are already installed.
 - kdeps installs `osPackages` with the system package manager that it finds (apk on Alpine, apt-get on Debian/Ubuntu, brew on macOS). If kdeps finds no supported package manager, it logs a warning and continues.
-- `commands` run in order after package installs. A non-zero exit terminates setup with an error.
+- `commands` run in order after package installs. A non-zero exit terminates setup with an error. They start in the working directory; `$COMPONENT_DIR` is the folder of the component. Expressions do not work in them.
 
 ### `teardown` block
 
@@ -84,7 +84,7 @@ teardown:
 ```
 
 **Behaviour:**
-- `teardown.commands` run after every invocation of the component (not cached).
+- `teardown.commands` run after every invocation of the component (not cached). `$COMPONENT_DIR` works here too.
 - kdeps logs errors in teardown commands as warnings. They do not stop the run. Teardown is best-effort.
 
 ### Deprecated: top-level `pythonPackages`
@@ -234,13 +234,45 @@ To go on after a failure, set [`flow.onError`](/reference/workflow/error-handlin
 
 You can define component resources inline in `component.yaml` or in a `resources/` subdirectory. A call runs the inline ones first, then the files by name. A resource with `requires:` runs after the ones it names. The `actionId` must be unique in the full workflow. Components cannot contain `settings`.
 
+## Files of a component
+
+A component can have scripts, prompts and data next to its `component.yaml`. `kdeps bundle package` puts them in the archive.
+
+<div v-pre>
+
+```
+components/price/
+├── component.yaml
+├── scripts/price.py
+└── data/rates.csv
+```
+
+```yaml
+# components/price/component.yaml (resources, abridged)
+resources:
+  - actionId: rates
+    component:
+      name: python
+      with:
+        scriptFile: scripts/price.py      # found in the folder of the component
+        args: ["{{ componentDir() }}/data/rates.csv"]
+  - actionId: words
+    exec:
+      command: "wc -l \"{{ componentDir() }}/data/rates.csv\""
+```
+
+</div>
+
+- `file()`, `scriptFile`, the files of a `chat` and the file inputs of the kdeps components look for a relative path in the working directory, then in the project folder, then in the folder of the component.
+- A command starts in the working directory, not in the folder of the component. [`componentDir()`](/reference/expression-functions#componentdir) gives the full path of the component's folder.
+- The commands of `setup` and `teardown` read the same path from the variable `COMPONENT_DIR`.
+
 ## Auto-discovery
 
 At parse time, kdeps scans for `components/<name>/component.yaml` files in the same directory as the workflow. kdeps adds all component resources to the start of the resource list of the workflow.
 
 - You do not declare them in `workflow.yaml`
-- Local workflow resources override component resources on `actionId` collision
-- Component loading is recursive (components can declare sub-components)
+- A component can have its own `components/` folder. kdeps loads those components too, so a component brings the ones that it calls along when you share it. When the project has a component of the same name, the project's one is used
 
 ### Resolution order
 

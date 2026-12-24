@@ -177,7 +177,7 @@ func (e *Executor) findChatFile(path string, ctx *executor.ExecutionContext) (st
 	}
 	full := path
 	if !filepath.IsAbs(path) && ctx.FSRoot != "" {
-		full = ctx.Workflow.FindFile(filepath.Join(ctx.FSRoot, path))
+		full = ctx.FindFile(filepath.Join(ctx.FSRoot, path))
 	}
 	return full, filepath.Base(path), "", false
 }

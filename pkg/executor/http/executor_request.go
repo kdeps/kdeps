@@ -122,6 +122,7 @@ func callerContext(ctx *executor.ExecutionContext) context.Context {
 	runtime := ctx.Workflow.Settings.AgentSettings
 	return api.WithCaller(ctx.Ctx, api.Caller{
 		Dir:              ctx.Workflow.Dir,
+		ComponentDirs:    ctx.ComponentDirs(),
 		PythonVersion:    runtime.PythonVersion,
 		PythonPackages:   runtime.PythonPackages,
 		RequirementsFile: runtime.RequirementsFile,

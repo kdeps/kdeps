@@ -192,3 +192,57 @@ resources: [{actionId: r, name: R, apiResponse: {success: true, response: ok}}]
 	_, err := run(nil)
 	require.NoError(t, err)
 }
+
+// The steps of a component find its own files, and componentDir() names its
+// folder for a command. A file of the project with the same path wins.
+func TestComponentFiles(t *testing.T) {
+	files := map[string]string{
+		"components/words/data/words.txt": "of the component",
+		"components/words/component.yaml": component("words", `resources:
+  - actionId: r
+    name: R
+    apiResponse:
+      success: true
+      response: "{{ file('data/words.txt') + (fileExists(componentDir() + '/data/words.txt') ? ' found' : '') }}"
+`),
+		"resources/call.yaml": "actionId: call\nname: Call\ncomponent: {name: words}\n",
+	}
+	out, err := ownProject(t, files)(nil)
+	require.NoError(t, err)
+	assert.Equal(t, "of the component found", out)
+
+	files["data/words.txt"] = "of the project"
+	out, err = ownProject(t, files)(nil)
+	require.NoError(t, err)
+	assert.Equal(t, "of the project found", out)
+}
+
+func TestComponentDir_OutsideAComponent(t *testing.T) {
+	_, err := ownProject(t, map[string]string{
+		"resources/call.yaml": "actionId: call\nname: Call\napiResponse: {success: true, response: \"{{ componentDir() }}\"}\n",
+	})(nil)
+	require.ErrorContains(t, err, "componentDir() works only in a resource of a component")
+}
+
+// A component brings the components that it calls in its own components/, and
+// one of the project with that name wins.
+func TestComponentBringsItsOwnComponents(t *testing.T) {
+	inner := func(text string) string {
+		return component("inner",
+			"resources: [{actionId: i, name: I, apiResponse: {success: true, response: "+text+"}}]\n")
+	}
+	outer := component("outer", "resources: [{actionId: o, name: O, component: {name: inner}}]\n")
+	files := map[string]string{
+		"components/outer/component.yaml":                  outer,
+		"components/outer/components/inner/component.yaml": inner("nested"),
+		"resources/call.yaml":                              "actionId: call\nname: Call\ncomponent: {name: outer}\n",
+	}
+	out, err := ownProject(t, files)(nil)
+	require.NoError(t, err)
+	assert.Equal(t, "nested", out)
+
+	files["components/inner/component.yaml"] = inner("project")
+	out, err = ownProject(t, files)(nil)
+	require.NoError(t, err)
+	assert.Equal(t, "project", out)
+}

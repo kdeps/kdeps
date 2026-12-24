@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -47,20 +48,30 @@ func runTimedCommand(
 	name string,
 	args []string,
 	errPrefix string,
+	env ...string,
 ) error {
 	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Env = os.Environ()
+	cmd.Env = append(os.Environ(), env...)
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("%s: %w; output: %s", errPrefix, err, strings.TrimSpace(string(output)))
 	}
 	return nil
 }
 
-// runShellCommand runs a shell command string via sh -c with a timeout.
-func runShellCommand(ctx context.Context, cmdStr string) error {
-	return runTimedCommand(ctx, setupCommandTimeout, setupShell(), []string{"-c", cmdStr}, "command failed")
+// componentDirEnv is the variable that gives a setup or teardown command the
+// folder of its component.
+const componentDirEnv = "COMPONENT_DIR"
+
+// runShellCommand runs a shell command string of the component in dir via sh -c
+// with a timeout.
+func runShellCommand(ctx context.Context, dir, cmdStr string) error {
+	var env []string
+	if abs, err := filepath.Abs(dir); dir != "" && err == nil {
+		env = append(env, componentDirEnv+"="+abs)
+	}
+	return runTimedCommand(ctx, setupCommandTimeout, setupShell(), []string{"-c", cmdStr}, "command failed", env...)
 }
 
 // runCommand runs a command with arguments and a fixed timeout, returning any error.

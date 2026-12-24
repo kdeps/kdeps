@@ -55,13 +55,18 @@ RUN ARCH="${TARGETARCH:-$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')}" &
     if [ -f "/tmp/kdeps-linux-${ARCH}" ]; then \
         mv "/tmp/kdeps-linux-${ARCH}" /usr/local/bin/kdeps; \
     else \
-        curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/{{ .InstallerRef }}/install.sh | sh -s -- -b /usr/local/bin {{ .InstallerRef }}; \
+        curl -LsSf --retry 5 --retry-connrefused -o /tmp/kdeps-install.sh https://raw.githubusercontent.com/kdeps/kdeps/{{ .InstallerRef }}/install.sh && \
+        sh /tmp/kdeps-install.sh -b /usr/local/bin {{ .InstallerRef }} && \
+        rm -f /tmp/kdeps-install.sh; \
     fi && \
     rm -f /tmp/kdeps-linux-amd64 /tmp/kdeps-linux-arm64 && \
     chmod +x /usr/local/bin/kdeps
 {{- else }}
-# Install kdeps binary
-RUN curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/{{ .InstallerRef }}/install.sh | sh -s -- -b /usr/local/bin {{ .InstallerRef }}
+# Install kdeps binary. The script goes to a file first: in a pipe, a download
+# that fails gives an image without kdeps, and no error.
+RUN curl -LsSf --retry 5 --retry-connrefused -o /tmp/kdeps-install.sh https://raw.githubusercontent.com/kdeps/kdeps/{{ .InstallerRef }}/install.sh && \
+    sh /tmp/kdeps-install.sh -b /usr/local/bin {{ .InstallerRef }} && \
+    rm -f /tmp/kdeps-install.sh
 {{- end }}
 
 {{- if .OSPackages }}

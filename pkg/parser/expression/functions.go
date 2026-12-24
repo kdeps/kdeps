@@ -43,6 +43,7 @@ func Functions() []string {
 		ClearSession: func() error { return nil },
 		RenewSession: func() error { return nil },
 		Secret:       func(string) (string, error) { return "", nil },
+		ComponentDir: func() (string, error) { return "", nil },
 	}
 	// Agent memory adds these to the environment of a step.
 	names := []string{"memory_save", "memory_search", "memory_list", "memory_delete"}

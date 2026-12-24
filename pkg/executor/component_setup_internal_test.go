@@ -50,24 +50,24 @@ func TestInstallOSPackages_NoSupportedPackageManager(t *testing.T) {
 }
 
 func TestRunShellCommand_NonexistentCommand(t *testing.T) {
-	err := runShellCommand(t.Context(), "nonexistent_command_xyz_123")
+	err := runShellCommand(t.Context(), "", "nonexistent_command_xyz_123")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "command failed")
 }
 
 func TestRunShellCommand_BashShell(t *testing.T) {
 	t.Setenv("SHELL", "/bin/bash")
-	require.NoError(t, runShellCommand(t.Context(), "echo hello"))
+	require.NoError(t, runShellCommand(t.Context(), "", "echo hello"))
 }
 
 func TestRunShellCommand_SimpleEcho(t *testing.T) {
 	t.Setenv("SHELL", "")
-	require.NoError(t, runShellCommand(t.Context(), "echo hello"))
+	require.NoError(t, runShellCommand(t.Context(), "", "echo hello"))
 }
 
 func TestRunShellCommand_EmptyCommand(t *testing.T) {
 	// sh -c "" returns success (exit 0), so this does not error.
-	require.NoError(t, runShellCommand(t.Context(), ""))
+	require.NoError(t, runShellCommand(t.Context(), "", ""))
 }
 
 func TestCollectPythonPackages_Dedup(t *testing.T) {
@@ -125,7 +125,7 @@ func TestRunComponentTeardown_CommandError(t *testing.T) {
 }
 
 func TestRunShellCommand_ExitCode(t *testing.T) {
-	err := runShellCommand(t.Context(), "exit 42")
+	err := runShellCommand(t.Context(), "", "exit 42")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "command failed")
 }
@@ -564,4 +564,11 @@ func TestAllOnPath(t *testing.T) {
 	assert.True(t, allOnPath([]string{"go"}))
 	assert.False(t, allOnPath([]string{"go", "nonexistent_command_xyz_123"}))
 	assert.False(t, allOnPath(nil), "nothing listed means nothing is known to be installed")
+}
+
+// A setup command gets the folder of its component in COMPONENT_DIR.
+func TestRunShellCommand_ComponentDir(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, runShellCommand(t.Context(), dir, `echo ok > "$COMPONENT_DIR/made"`))
+	assert.FileExists(t, filepath.Join(dir, "made"))
 }

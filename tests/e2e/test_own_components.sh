@@ -91,4 +91,25 @@ YAML
 oc_check "success: false fails the step that calls the component" "no such order" \
     "$(oc_kdeps find run workflow.yaml)"
 
+oc_project outer "{}"
+mkdir -p "$OC_DIR/outer/components/outer/components/inner" "$OC_DIR/outer/components/outer/data"
+echo "rates-of-the-component" > "$OC_DIR/outer/components/outer/data/rates.txt"
+cat > "$OC_DIR/outer/components/outer/component.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Component
+metadata: {name: outer, version: "1.0.0"}
+resources:
+  - {actionId: shown, name: Shown, component: {name: inner, with: {text: "{{ file('data/rates.txt') }}"}}}
+YAML
+cat > "$OC_DIR/outer/components/outer/components/inner/component.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Component
+metadata: {name: inner, version: "1.0.0"}
+interface: {inputs: [{name: text, type: string, required: true}]}
+resources:
+  - {actionId: said, name: Said, apiResponse: {success: true, response: "inner said {{ input('text') }}"}}
+YAML
+oc_check "a component has its own files and components" "inner said rates-of-the-component" \
+    "$(oc_kdeps outer run workflow.yaml)"
+
 rm -rf "$OC_DIR"

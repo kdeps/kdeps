@@ -130,9 +130,9 @@ func (e *Executor) prepareScript(
 			return "", "", fmt.Errorf("failed to evaluate script file path: %w", err)
 		}
 
-		// Resolve relative to workflow directory
+		// Resolve relative to the working directory, the workflow or the component
 		if !filepath.IsAbs(scriptFile) {
-			scriptFile = filepath.Join(ctx.FSRoot, scriptFile)
+			scriptFile = ctx.FindFile(filepath.Join(ctx.FSRoot, scriptFile))
 		}
 		return "", scriptFile, nil
 
