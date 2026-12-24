@@ -57,5 +57,15 @@ else
     test_failed "[FAIL] a revoked token is gone from the list" "got: $OUTPUT"
 fi
 
+mkdir -p "$TOKEN_HOME/.kdeps/policy"
+printf 'tools:\n  bash_exec: T3\n' > "$TOKEN_HOME/.kdeps/policy/permission.yaml"
+OUTPUT=$(tok grant bash_exec --ttl 7d) || true
+TYPO=$(tok grant bash_exce) || true
+if ! output_grep_fixed "Warning" "$OUTPUT" && output_grep_fixed 'did you mean "bash_exec"?' "$TYPO"; then
+    test_passed "[PASS] token grant warns about a scope that opens nothing"
+else
+    test_failed "[FAIL] token grant warns about a scope that opens nothing" "got: $OUTPUT / $TYPO"
+fi
+
 echo ""
 echo "kdeps token E2E: done"

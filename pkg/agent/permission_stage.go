@@ -117,13 +117,15 @@ const deniedPrefix = "permission denied: "
 // and for one that runs on a capability token, which token.
 func gateDecision(mode PermissionMode, label, what, name string, required PermissionMode) (string, string) {
 	if required == PermissionAsk {
-		return "", fmt.Sprintf("%s %q requires approval, and a workflow run has no one to ask", label, what)
+		return "", fmt.Sprintf("%s %q requires approval, and a workflow run has no one to ask%s",
+			label, what, ownPolicyNote())
 	}
 	if required == PermissionToken {
 		if tok, ok := capabilityTokenFor(name, time.Now()); ok {
 			return "capability token " + tok.ID, ""
 		}
-		return "", fmt.Sprintf("%s %q requires a capability token: kdeps token grant %s", label, what, name)
+		return "", fmt.Sprintf("%s %q requires a capability token: kdeps token grant %s%s",
+			label, what, name, ownPolicyNote())
 	}
 	if permissionLevel(mode) >= permissionLevel(required) {
 		return "", ""
@@ -132,8 +134,8 @@ func gateDecision(mode PermissionMode, label, what, name string, required Permis
 	if mode != resolvePermissionMode() {
 		where = "set by defaults.permission_mode under agents: in config.yaml"
 	}
-	return "", fmt.Sprintf("%s%s %q requires permission %q but run mode is %q (%s)",
-		deniedPrefix, label, what, required, mode, where)
+	return "", fmt.Sprintf("%s%s %q requires permission %q but run mode is %q (%s)%s",
+		deniedPrefix, label, what, required, mode, where, ownPolicyNote())
 }
 
 //nolint:gochecknoglobals // one warning per process

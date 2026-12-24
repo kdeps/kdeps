@@ -1,9 +1,11 @@
-version: 1.12.0
+version: 1.13.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
 #   allow  unlisted tools need workspace-write (the behaviour before this file)
 #   deny   unlisted tools need danger-full-access, so only that mode runs them
+# Your own file, ~/.kdeps/policy/permission.yaml, changes only the entries that
+# it lists. With default: in it, it replaces this file.
 default: allow
 tiers:
   T0: read-only        # reversible, self-contained: reads and searches
@@ -95,9 +97,11 @@ tools:
   github_delete: T2       # deletes comments, branches and files
   airtable_delete: T2
   computer_use: T2        # controls the real mouse and keyboard of the machine
-# Workflow stages. Every run checks each stage's primary kind against these
-# tiers before the stage runs, so an operator's KDEPS_PERMISSION_MODE also
-# limits workflows. A kind not listed uses default.
+# Workflow steps. Every run checks each step against these tiers before the
+# step runs, so an operator's KDEPS_PERMISSION_MODE also limits workflows. A
+# component: step goes by the name of its component (exec, http_request, ...),
+# and by component when the name is not listed; a component on tier T0 in tools
+# only reads, so its step needs no more. Any other kind not listed uses default.
 resources:
   chat: T0
   embedding: T0

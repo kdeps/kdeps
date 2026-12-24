@@ -55,7 +55,7 @@ func TestTokenCmd_GrantListRevoke(t *testing.T) {
 
 	var id string
 	for _, line := range bytes.Split([]byte(listed), []byte("\n")) {
-		fields := bytes.Split(line, []byte("\t"))
+		fields := bytes.Fields(line)
 		if len(fields) > 1 && string(fields[1]) == "tool:integration" {
 			id = string(fields[0])
 		}

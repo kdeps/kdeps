@@ -94,7 +94,7 @@ on:
 run: block              # the only action a tools: event takes
 ```
 
-`disabled: true` turns it off like any other event. kdeps rejects a `tools:` event without `on.distinctCalls` or with a different `run:` when it loads.
+`disabled: true` turns it off like any other event. kdeps rejects a `tools:` event without `on.distinctCalls` or with a different `run:` when it loads. `kdeps run`, `kdeps validate` and `kdeps doctor` warn about a tool name in the list that looks like a mistake, because such an event counts nothing.
 
 ## Memory events
 

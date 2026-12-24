@@ -27,6 +27,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	"gopkg.in/yaml.v3"
 
@@ -156,7 +157,12 @@ type EventRetry struct {
 }
 
 //nolint:gochecknoglobals // built-in + user-merged registry, mirrors harnessRegistry
-var eventRegistry map[string]*Event
+var (
+	eventRegistry map[string]*Event
+	// eventErrorsShown holds the messages already printed: the registry is
+	// read again when the assets or the project change.
+	eventErrorsShown sync.Map
+)
 
 // userEventsDirName is the subdirectory of ~/.kdeps holding user event
 // overrides, mirroring userHarnessDirName/userThemesDirName.
@@ -324,7 +330,9 @@ func initEvents() {
 	eventRegistry = loadBuiltinEvents()
 	userEvents, loadErrs := loadUserEvents()
 	for _, e := range loadErrs {
-		fmt.Fprintf(os.Stderr, "events: %v\n", e)
+		if _, shown := eventErrorsShown.LoadOrStore(e.Error(), true); !shown {
+			fmt.Fprintf(os.Stderr, "events: %v\n", e)
+		}
 	}
 	mergeUserEvents(userEvents)
 	validateEventActions()

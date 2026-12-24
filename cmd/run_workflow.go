@@ -127,7 +127,11 @@ func printPermissionSettings(w io.Writer, indent string, workflow *domain.Workfl
 	for _, l := range lines {
 		fmt.Fprintf(w, "%s%s\n", indent, l)
 	}
-	for _, l := range agent.PermissionRefusals(workflow) {
+	if own := agent.OwnPolicyLine(); own != "" {
+		fmt.Fprintf(w, "%s%s\n", indent, own)
+	}
+	for _, l := range slices.Concat(
+		agent.PolicyWarnings(workflow), agent.EventToolWarnings(workflow), agent.PermissionRefusals(workflow)) {
 		fmt.Fprintf(w, "  Warning: %s\n", l)
 	}
 	return nil
