@@ -202,9 +202,14 @@ func VaultID(vault string) string {
 	return hex.EncodeToString(sum[:16])
 }
 
+// EnvVault names the vault for one process. It wins over config.yaml, so a
+// container needs no config file.
+const EnvVault = "KDEPS_KNOWLEDGE_VAULT"
+
 // Configured is the vault ~/.kdeps/config.yaml names (the default vault
 // when it names none) and the knowledge settings, with the profile of the
 // running agent (agents.<name>.knowledge) on top.
+// KDEPS_KNOWLEDGE_VAULT wins over the config.
 func Configured() (string, *config.KnowledgeConfig) {
 	kc := &config.KnowledgeConfig{}
 	// Tests read a config only when they point at one, never the real file.
@@ -213,6 +218,14 @@ func Configured() (string, *config.KnowledgeConfig) {
 		if err == nil && cfg != nil && cfg.Knowledge != nil {
 			kc = cfg.Knowledge
 		}
+	}
+	if env := strings.TrimSpace(os.Getenv(EnvVault)); env != "" {
+		k := *kc
+		k.Vault = ExpandPath(env, ".")
+		if abs, err := filepath.Abs(k.Vault); err == nil {
+			k.Vault = abs
+		}
+		return k.Vault, &k
 	}
 	vault := DefaultVault()
 	if strings.TrimSpace(kc.Vault) != "" {

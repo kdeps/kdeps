@@ -597,10 +597,11 @@ The free text models of OpenRouter are a separate registry, `models/openrouter`.
 
 ## `kdeps knowledge`
 
-Manages the [knowledge vault](/workflow/agent-loop/knowledge): markdown notes that a workflow `chat` recalls on each call, with no full read. On by default in `~/.kdeps/notes`, set up by the first chat call. The structural graph refreshes before a chat call's recall, on a vault search with `graphBoost`, and on skill linking. `kdeps knowledge build` runs that build by hand. `--extract` adds the model step and is off unless set.
+Manages the [knowledge vault](/workflow/agent-loop/knowledge): markdown notes that a workflow `chat` recalls on each call, with no full read. On by default in `~/.kdeps/notes`, as soon as `init` or `add` makes that folder. The structural graph refreshes before a chat call's recall, on a vault search with `graphBoost`, and on skill linking. `kdeps knowledge build` runs that build by hand. `--extract` adds the model step and is off unless set.
 
 ```bash
 kdeps knowledge init [folder]       # scaffold projects/, shared/, inbox/, archive/, KDEPS.md (default ~/.kdeps/notes)
+kdeps knowledge add "Refunds" "The refund window is 45 days."   # write a note; without the text argument it reads stdin
 kdeps knowledge build               # graph under ~/.kdeps/knowledge/<vault-id>; changed notes only
 kdeps knowledge build --extract     # the subagent model reads changed notes first: inferred edges with confidence
 kdeps knowledge build --export      # also copy GRAPH_REPORT.md and graph.html into the vault
@@ -614,11 +615,16 @@ kdeps writes the graph, `GRAPH_REPORT.md`, and `graph.html` under `~/.kdeps/know
 
 | Flag | Description | Default |
 |---|---|---|
-| `--vault` | Vault folder | `knowledge.vault` in `~/.kdeps/config.yaml`, else `~/.kdeps/notes` |
+| `--vault` | Vault folder | `knowledge.vault` in `~/.kdeps/config.yaml`, else `~/.kdeps/notes`. A relative folder is below the current folder |
+| `--project` (add) | Put the note in this project's `notes/` | `shared/` |
+| `--summary` (add) | The line that recall shows | the first line of the text |
+| `--tag` (add) | A tag; repeat the flag for more | |
 | `--extract` (build) | Have the subagent model read changed notes first | `false` |
 | `--export` (build) | Copy the report and the explorer page into the vault | `false` |
 | `--model` (build) | Model for `--extract` | `llm.subagent` when it names a model, else `knowledge.extract.model`, else the current model |
 | `--limit` (build) | Most notes `--extract` reads | `0` (all changed) |
+
+`build` also moves each project whose card has `status: archived` to `archive/`.
 
 `check` exits non-zero when it reports anything. It reports structural duplicates. It does not decide that two different wordings are the same fact.
 

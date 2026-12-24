@@ -181,11 +181,11 @@ defaults:
 #   smtp_username: kdeps@example.com
 #   smtp_password: "${SMTP_PASSWORD}"
 
-# ── Knowledge vault — long-term memory the agent recalls without reading it ──
-# On by default for agent sessions, in ~/.kdeps/notes (created on first use).
-# Each turn, kdeps walks the vault's link graph from the words of the request
-# and names the few notes worth reading; each session writes its own note.
-# Turn it off here or with /knowledge off.
+# ── Knowledge vault — markdown notes that every chat can recall ─────────────
+# On by default, in ~/.kdeps/notes (kdeps knowledge init makes the folder).
+# Each chat call gets the notes related to its prompt: names and summaries,
+# and with rag.noteText: true in the chat their text. One agent's own vault:
+# agents.<name>.knowledge.vault. KDEPS_KNOWLEDGE_VAULT wins over this file.
 # knowledge:
 #   enabled: true                # false turns recall and notes off
 #   vault: ~/.kdeps/notes        # any folder of markdown notes works as is

@@ -8,15 +8,15 @@ chat prompt -> recall (no model) -> up to 8 matching notes (name + summary) -> m
 
 ## A first example
 
-1. Make the vault: `kdeps knowledge init`. The folder is `~/.kdeps/notes`.
-2. Write a note, `~/.kdeps/notes/shared/Refunds.md`. Plain text is enough:
+1. Write a note. The first one also makes the vault, `~/.kdeps/notes`:
 
-   ```markdown
-   The refund window is 45 days. The money goes back to the card.
+   ```bash
+   kdeps knowledge add "Refunds" "The refund window is 45 days. The money goes back to the card."
    ```
 
-3. See what a chat gets: `kdeps knowledge recall "what is the refund window"`.
-4. Let a chat answer with the text of the notes:
+   You can also save any markdown or text as a `.md` file in the vault, for example in `shared/`.
+2. See what a chat gets: `kdeps knowledge recall "what is the refund window"`.
+3. Let a chat answer with the text of the notes:
 
 <div v-pre>
 

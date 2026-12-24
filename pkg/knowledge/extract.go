@@ -64,6 +64,7 @@ type ExtractOptions struct {
 // ExtractStats reports an extraction run.
 type ExtractStats struct {
 	Pending, Done, Failed int
+	Errors                map[string]string // note path -> why it failed
 }
 
 // skipExtract reports notes that hold no story: cards, the routing table,
@@ -123,6 +124,14 @@ func Extract(ctx context.Context, v Vault, dir string, ask ExtractFunc, o Extrac
 		Ask: func(ctx context.Context, piece string) (string, error) { return ask(ctx, o.System, piece) },
 	})
 	dropStoppedNotes(todo, cache, prev, &st)
+	for _, n := range todo {
+		if ex, ok := cache.Notes[n.Path]; ok && ex.Error != "" && ex.Hash == n.Hash {
+			if st.Errors == nil {
+				st.Errors = map[string]string{}
+			}
+			st.Errors[n.Path] = ex.Error
+		}
+	}
 	kgknowledge.PruneCache(cache.Notes, func(p string) bool { return hasNote(notes, p) })
 	return st, kgstore.WriteJSON(filepath.Join(dir, extractFile), cache)
 }

@@ -85,12 +85,13 @@ The link graph, its caches, `GRAPH_REPORT.md` and `graph.html` live outside the 
 
 ## Set up
 
-The vault is on by default, in `~/.kdeps/notes`. The first chat call creates it and refreshes its graph before recall.
+The vault is on by default, in `~/.kdeps/notes`. `kdeps knowledge init`, or the first `kdeps knowledge add`, makes the folder. Without it, chats get no notes. A chat call refreshes the graph before recall. `kdeps doctor` tells you which vault is in use and how many notes it has.
 
 | Turn it | How |
 |---|---|
 | off for good | `knowledge.enabled: false` in `~/.kdeps/config.yaml` |
 | to another folder | `knowledge.vault` in config.yaml, or `kdeps knowledge init <folder>` |
+| to another folder for one process | the environment variable `KDEPS_KNOWLEDGE_VAULT`, which wins over config.yaml |
 
 ```yaml
 # ~/.kdeps/config.yaml
@@ -117,6 +118,25 @@ agents:
 
 The `kdeps knowledge` commands work on another vault with `--vault ~/support-notes`.
 
+### In a container
+
+An image holds no vault. Mount the folder, and name it with `KDEPS_KNOWLEDGE_VAULT`:
+
+```bash
+docker run -v ~/support-notes:/notes:ro -e KDEPS_KNOWLEDGE_VAULT=/notes -p 16395:16395 support-bot
+```
+
+The mount can be read-only: kdeps writes the graph outside the vault. `workflow_notes` and memory need a vault that they can write to. When the folder is not there, each chat logs a warning and gets no notes.
+
+## Add a note
+
+```bash
+kdeps knowledge add "Refunds" "The refund window is 45 days."       # shared/Refunds.md
+kdeps knowledge add "Refunds" --project shop --tag billing < refunds.txt   # projects/shop/notes/Refunds.md
+```
+
+kdeps writes the frontmatter and quotes the values when necessary. The summary is the first line of the text, or `--summary`. It never replaces a note.
+
 ## Cards
 
 A card points. It never tells the story. kdeps writes this one for `~/code/my-app`:
@@ -124,7 +144,7 @@ A card points. It never tells the story. kdeps writes this one for `~/code/my-ap
 ```markdown
 ---
 type: project          # any word: project, client, area, research, bot
-status: active         # the only place status lives; archived moves the folder to archive/
+status: active         # the only place status lives; archived: the next kdeps knowledge build moves the folder to archive/
 next: (none)           # the one next step
 updated: 2026-10-15
 ---
@@ -219,7 +239,9 @@ changed -> first -> rest -> cache -> build
 
 Extraction runs from the shell: `kdeps knowledge build --extract [--model <model>] [--limit N]`. The model is `--model`, then `llm.subagent`, then `knowledge.extract.model`, then the current model. Recall reads the graph and never waits for a model.
 
-kdeps reads a note again only when it changes. It tries a failed note again on the next run. A build without `--extract` prints how many notes are waiting. The graph records the model and time of the latest successful extraction.
+PyBot cannot do it, because it has no language model.
+
+kdeps reads a note again only when it changes. It names each failed note with the reason, and tries it again on the next run. A build without `--extract` prints how many notes are waiting. The graph records the model and time of the latest successful extraction.
 
 ```yaml
 # ~/.kdeps/config.yaml

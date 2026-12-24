@@ -9,7 +9,7 @@ a workflow's project is named after the workflow (`metadata.name`) and shared by
 ```markdown
 ---
 type: project          # project, client, area, research, bot - any word
-status: active         # active | paused | done | archived (archived moves the folder to archive/)
+status: active         # active | paused | done | archived (archived: the next kdeps knowledge build moves the folder to archive/)
 next: the one next step
 updated: 2026-10-15
 ---

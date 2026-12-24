@@ -146,6 +146,11 @@ func (r *doctorRunner) configFile() {
 		r.addFix("Config file", HealthWarn, path+" not found", "kdeps config --edit")
 		return
 	}
+	if _, err := load(); err != nil {
+		r.addFix("Config file", HealthFail, fmt.Sprintf("not readable, so no setting in it applies: %v", err),
+			"kdeps config --edit")
+		return
+	}
 	r.add("Config file", HealthPass, path)
 }
 
