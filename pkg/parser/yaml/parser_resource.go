@@ -37,7 +37,7 @@ func (p *Parser) readPreprocessAndValidateYAML(
 	readErrMsg string,
 	preprocessErrMsg string,
 	validate func(map[string]interface{}) error,
-) ([]byte, error) {
+) (*templates.Rendered, error) {
 	kdeps_debug.Log("enter: readPreprocessAndValidateYAML")
 	data, err := afero.ReadFile(AppFS, path)
 	if err != nil {
@@ -45,16 +45,15 @@ func (p *Parser) readPreprocessAndValidateYAML(
 	}
 
 	// Apply Jinja2 preprocessing.
-	preprocessed, preprocessErr := templates.PreprocessYAML(string(data), buildJinja2Context())
+	rendered, preprocessErr := templates.RenderYAML(string(data), filepath.Dir(path), buildJinja2Context())
 	if preprocessErr != nil {
 		return nil, domain.NewError(domain.ErrCodeParseError, preprocessErrMsg, preprocessErr)
 	}
-	data = []byte(preprocessed)
 
 	// Parse YAML into generic map first for schema validation.
 	var rawData map[string]interface{}
-	if unmarshalErr := yaml.Unmarshal(data, &rawData); unmarshalErr != nil {
-		return nil, domain.NewError(domain.ErrCodeParseError, "failed to parse YAML", unmarshalErr)
+	if unmarshalErr := yaml.Unmarshal([]byte(rendered.Text), &rawData); unmarshalErr != nil {
+		return nil, domain.NewError(domain.ErrCodeParseError, "failed to parse YAML", rendered.Error(unmarshalErr))
 	}
 
 	// Call optional schema validator.
@@ -64,7 +63,7 @@ func (p *Parser) readPreprocessAndValidateYAML(
 		}
 	}
 
-	return data, nil
+	return rendered, nil
 }
 
 // ParseResource parses a resource YAML file.

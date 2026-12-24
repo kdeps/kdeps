@@ -28,6 +28,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
 //nolint:gochecknoglobals // test-replaceable
@@ -95,7 +96,7 @@ func parseManifest[T any](
 		}
 	}
 
-	data, err := p.readPreprocessAndValidateYAML(
+	rendered, err := p.readPreprocessAndValidateYAML(
 		path,
 		readMsg,
 		"failed to preprocess "+kind+" Jinja2 template",
@@ -106,7 +107,7 @@ func parseManifest[T any](
 	}
 
 	var out T
-	if parseErr := yaml.Unmarshal(data, &out); parseErr != nil {
+	if parseErr := decodeRendered(rendered, &out); parseErr != nil {
 		return nil, domain.NewError(
 			domain.ErrCodeParseError,
 			"failed to parse "+kind,
@@ -114,6 +115,23 @@ func parseManifest[T any](
 		)
 	}
 	return &out, nil
+}
+
+// decodeRendered decodes a rendered manifest. Lines in messages, now and
+// later, are those of the file, not of the text that its templates made.
+func decodeRendered(rendered *templates.Rendered, out any) error {
+	if !rendered.Moved() {
+		return yaml.Unmarshal([]byte(rendered.Text), out)
+	}
+	var doc yaml.Node
+	if err := yaml.Unmarshal([]byte(rendered.Text), &doc); err != nil {
+		return rendered.Error(err)
+	}
+	if doc.Kind == 0 {
+		return nil // an empty file
+	}
+	rendered.SetLines(&doc)
+	return doc.Decode(out)
 }
 
 // ParseWorkflow parses a workflow YAML file.

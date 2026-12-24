@@ -27,17 +27,15 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
 
+// PreprocessYAML evaluates the templates in the text of a YAML file. Files to
+// include are relative to the current folder; see RenderYAML.
 func PreprocessYAML(content string, vars map[string]interface{}) (string, error) {
 	kdeps_debug.Log("enter: PreprocessYAML")
-	// Only invoke the Jinja2 engine when the content actually contains Jinja2
-	// control or comment tags ({%, {#).  Files that use only runtime {{ }}
-	// expressions (kdeps API calls or other dynamic values) are passed through
-	// unchanged — the kdeps expression evaluator handles those at request time.
-	if !needsJinja2Preprocess(content) {
-		return content, nil
+	out, err := RenderYAML(content, "", vars)
+	if err != nil {
+		return "", err
 	}
-	protected := autoProtectKdepsExpressions(content)
-	return yamlRenderer.Render(protected, vars)
+	return out.Text, nil
 }
 
 // BuildJinja2Context returns a Jinja2 variable context populated with the current
@@ -79,10 +77,10 @@ func processJ2File(root *os.Root, dir, path string, vars map[string]interface{})
 	if readErr != nil {
 		return fmt.Errorf("preprocess j2: read %s: %w", path, readErr)
 	}
-	protected := autoProtectKdepsExpressions(string(data))
-	rendered, renderErr := yamlRenderer.Render(protected, vars)
+	src := newTemplateSource(string(data), isYAMLName(strings.TrimSuffix(path, ".j2")), vars)
+	rendered, renderErr := src.render(filepath.Dir(path), vars)
 	if renderErr != nil {
-		return fmt.Errorf("preprocess j2: render %s: %w", path, renderErr)
+		return fmt.Errorf("preprocess j2: render %s: %w", path, templateError(string(data), renderErr))
 	}
 	outRelPath := strings.TrimSuffix(relPath, ".j2")
 	outPath := strings.TrimSuffix(path, ".j2")

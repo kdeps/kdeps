@@ -49,6 +49,9 @@ func shouldSkipJinja2Template(resourcesDir, name string) bool {
 		return false
 	}
 	renderedName := strings.TrimSuffix(name, ".j2")
+	if !isYAMLFile(renderedName) {
+		return false // NAME.j2 makes NAME, which kdeps does not load
+	}
 	_, statErr := os.Stat(filepath.Join(resourcesDir, renderedName))
 	return statErr == nil
 }
