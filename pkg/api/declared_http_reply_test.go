@@ -168,7 +168,8 @@ func TestDeclaredHTTPTool_SaysWhenToTryAgain(t *testing.T) {
 		_, _ = w.Write([]byte(`{"message":"API rate limit exceeded"}`))
 	})
 	_, err := callDeclaredHTTPTool(t.Context(), "t", &HTTPToolSpec{Method: "GET", URL: base}, nil, nil)
-	require.ErrorContains(t, err, `t: API error 429: {"message":"API rate limit exceeded"} (the service takes calls again at `)
+	require.ErrorContains(t, err,
+		`t: API error 429: {"message":"API rate limit exceeded"} (the service takes calls again at `)
 	assert.Equal(t, 1, calls, "half an hour is too long to wait")
 	var status interface{ HTTPStatus() int }
 	require.ErrorAs(t, err, &status)
@@ -222,7 +223,8 @@ func TestAPIPath(t *testing.T) {
 		assert.Equal(t, want, got)
 	}
 	_, err := apiPath("https://evil.com/v1/items", base)
-	require.EqualError(t, err, "path https://evil.com/v1/items is not under https://api.x.com/v1/: give the part after it")
+	require.EqualError(t, err,
+		"path https://evil.com/v1/items is not under https://api.x.com/v1/: give the part after it")
 }
 
 func TestDeclaredHTTPTool_WrongPathIsClear(t *testing.T) {
