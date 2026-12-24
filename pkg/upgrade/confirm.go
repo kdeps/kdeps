@@ -26,8 +26,7 @@ import (
 	"strings"
 )
 
-// Confirm asks a "[Y/n]" question, shared by the REPL's /upgrade command and
-// the --upgrade CLI flag. Mirrors pkg/agent/model_download_confirm.go's
+// Confirm asks a "[Y/n]" question for the --upgrade flag. Mirrors pkg/agent/model_download_confirm.go's
 // confirmModelDownload shape: KDEPS_YES/KDEPS_ASSUME_YES auto-approve, and a
 // non-interactive session without either defaults to "no" rather than
 // blocking on stdin.

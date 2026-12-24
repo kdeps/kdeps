@@ -88,7 +88,7 @@ Examples:
 			}
 			for _, ref := range pkgRefs {
 				if err := doRegistryInstall(cmd, ref); err != nil {
-					return err
+					return kdepsItself(ref, err)
 				}
 			}
 			return nil

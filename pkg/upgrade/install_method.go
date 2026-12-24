@@ -19,9 +19,16 @@
 package upgrade
 
 import (
+	"context"
+	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
+	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/version"
 )
 
 // Method identifies how the running kdeps binary was installed, which
@@ -29,128 +36,178 @@ import (
 type Method string
 
 const (
-	// MethodHomebrew means kdeps was installed via the kdeps/tap Homebrew
-	// formula (.goreleaser.yaml brews block); self-replacing the binary
-	// would desync Homebrew's own bookkeeping on the next `brew upgrade`.
+	// MethodHomebrew is the kdeps/tap Homebrew formula (.goreleaser.yaml brews
+	// block); self-replacing the binary would desync Homebrew's own
+	// bookkeeping on the next `brew upgrade`.
 	MethodHomebrew Method = "homebrew"
-	// MethodDebPkg means kdeps was installed via the .deb package (nfpm).
+	// MethodDebPkg is the .deb package of a release (nfpms block).
 	MethodDebPkg Method = "deb"
-	// MethodApkPkg means kdeps was installed via the .apk package (nfpm).
+	// MethodRPMPkg is the .rpm package.
+	MethodRPMPkg Method = "rpm"
+	// MethodApkPkg is the Alpine package.
 	MethodApkPkg Method = "apk"
-	// MethodStandalone covers everything else: the curl-install script, a
-	// direct manual binary download, or a local dev build. Perform only
-	// self-replaces the binary for this method.
+	// MethodArchPkg is the Arch Linux package.
+	MethodArchPkg Method = "archlinux"
+	// MethodScoop is the kdeps/scoop-bucket manifest.
+	MethodScoop Method = "scoop"
+	// MethodWinget is the Kdeps.Kdeps package of winget.
+	MethodWinget Method = "winget"
+	// MethodGoInstall is `go install github.com/kdeps/kdeps/v3@VERSION`.
+	MethodGoInstall Method = "go"
+	// MethodStandalone covers everything else: the install script, a direct
+	// binary download, or a local dev build. Perform only self-replaces the
+	// binary for this method.
 	MethodStandalone Method = "standalone"
 )
 
-// homebrewPathMarkers are substrings of a resolved executable path that
-// indicate a Homebrew (or Linuxbrew) install, on macOS and Linux respectively.
+// pathMarkers are parts of a resolved executable path, with forward slashes
+// and in lower case, that name a package manager.
 //
 //nolint:gochecknoglobals // static, read-only
-var homebrewPathMarkers = []string{
-	"/Cellar/kdeps/",
-	"/opt/homebrew/",
-	"/home/linuxbrew/.linuxbrew/",
+var pathMarkers = []struct {
+	marker string
+	method Method
+}{
+	{"/cellar/kdeps/", MethodHomebrew},
+	{"/opt/homebrew/", MethodHomebrew},
+	{"/home/linuxbrew/.linuxbrew/", MethodHomebrew},
+	{"/scoop/apps/kdeps/", MethodScoop},
+	{"/winget/packages/", MethodWinget},
 }
 
-// executablePathFunc and lookPathFunc are overridable in tests so Detect can
-// be exercised deterministically without depending on the actual machine
-// running the test suite (its real install method, or whether dpkg/apk
-// happen to be on PATH).
+// ownerQueries ask a Linux package manager which package owns a file. They
+// name the running binary, not the package: a computer can have both the .deb
+// and a kdeps from the install script.
+//
+//nolint:gochecknoglobals // static, read-only
+var ownerQueries = []struct {
+	command []string
+	method  Method
+}{
+	{[]string{"dpkg", "-S"}, MethodDebPkg},
+	{[]string{"rpm", "-qf"}, MethodRPMPkg},
+	{[]string{"apk", "info", "--who-owns"}, MethodApkPkg},
+	{[]string{"pacman", "-Qo"}, MethodArchPkg},
+}
+
+// ownerTimeout bounds one package manager query.
+const ownerTimeout = 10 * time.Second
+
+// executablePathFunc, lookPathFunc, runCommandFunc and goInstalledFunc are
+// overridable in tests so Detect can be exercised deterministically without
+// depending on the actual machine running the test suite.
 //
 //nolint:gochecknoglobals // test-replaceable hooks
 var (
-	executablePathFunc = os.Executable
+	executablePathFunc = resolvedExecutable
 	lookPathFunc       = exec.LookPath
-	runCommandFunc     = func(name string, args ...string) error {
-		return exec.Command(name, args...).Run()
+	runCommandFunc     = func(ctx context.Context, name string, args ...string) error {
+		return exec.CommandContext(ctx, name, args...).Run()
 	}
+	goInstalledFunc = version.GoInstalled
 )
 
+// resolvedExecutable is the path of the running binary with its links
+// followed: Homebrew links /usr/local/bin/kdeps to its Cellar.
+func resolvedExecutable() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if target, linkErr := filepath.EvalSymlinks(exe); linkErr == nil {
+		return target, nil
+	}
+	return exe, nil
+}
+
 // Detect reports how the running kdeps binary was installed.
-func Detect() Method {
-	if path, err := executablePathFunc(); err == nil {
-		for _, marker := range homebrewPathMarkers {
-			if strings.Contains(path, marker) {
-				return MethodHomebrew
-			}
+func Detect(ctx context.Context) Method {
+	path, err := executablePathFunc()
+	if err != nil {
+		return MethodStandalone
+	}
+	slashed := strings.ToLower(strings.ReplaceAll(path, `\`, "/"))
+	for _, m := range pathMarkers {
+		if strings.Contains(slashed, m.marker) {
+			return m.method
 		}
 	}
-	if packageInstalled("dpkg", "-s", "kdeps") {
-		return MethodDebPkg
+	if goInstalledFunc() {
+		return MethodGoInstall
 	}
-	if packageInstalled("apk", "info", "-e", "kdeps") {
-		return MethodApkPkg
+	for _, q := range ownerQueries {
+		if owns(ctx, append(q.command[1:len(q.command):len(q.command)], path), q.command[0]) {
+			return q.method
+		}
 	}
 	return MethodStandalone
 }
 
-// packageInstalled reports whether name is on PATH and querying it for
-// "kdeps" succeeds -- both absence of the tool and a query failure (package
-// not installed via that manager) mean false, never an error to the caller.
-func packageInstalled(name string, args ...string) bool {
+// owns reports whether the package manager name is on PATH and its query
+// succeeds -- a missing tool and a file no package owns both mean false.
+func owns(ctx context.Context, args []string, name string) bool {
 	if _, err := lookPathFunc(name); err != nil {
 		return false
 	}
-	return runCommandFunc(name, args...) == nil
+	ctx, cancel := context.WithTimeout(ctx, ownerTimeout)
+	defer cancel()
+	return runCommandFunc(ctx, name, args...) == nil
 }
 
-// InstructionsFor returns the right upgrade instructions for a
-// non-standalone install method. Empty for MethodStandalone, since that
-// case is handled by Perform instead.
-func InstructionsFor(m Method) string {
+// Instructions says how to get kdeps target (no leading v) with the package
+// manager of m. exact means the user named the version or wants a nightly
+// build, which a package manager that only has the newest release cannot
+// give. Empty for MethodStandalone, which Perform handles.
+func Instructions(m Method, target string, exact bool) string {
+	return instructionsFor(m, target, exact, runtime.GOARCH)
+}
+
+func instructionsFor(m Method, target string, exact bool, goarch string) string {
 	switch m {
 	case MethodHomebrew:
-		return "Installed via Homebrew. Run: brew upgrade kdeps"
+		if exact {
+			return "Homebrew has only the newest kdeps. To get v" + target + " in its place, run:\n" +
+				"  brew uninstall kdeps\n" + installScript(target)
+		}
+		return "Installed with Homebrew. Run:\n  brew update && brew upgrade kdeps"
+	case MethodScoop:
+		if exact {
+			return "Scoop has only the newest kdeps. To get v" + target + " in its place, run:\n" +
+				"  scoop uninstall kdeps\n" +
+				"  & ([scriptblock]::Create((irm " + scriptBase + "install.ps1))) -Tag v" + target
+		}
+		return "Installed with Scoop. Run:\n  scoop update kdeps"
+	case MethodWinget:
+		return "Installed with winget. Run:\n  winget install Kdeps.Kdeps --version " + target
+	case MethodGoInstall:
+		return "Installed with go install. Run:\n  go install github.com/kdeps/kdeps/v3@v" + target
 	case MethodDebPkg:
-		return "Installed via .deb package. Run: sudo apt install --only-upgrade kdeps (or re-download the .deb from the latest release)"
+		return packageCommands("a .deb package", target, goarch, ".deb", "sudo dpkg -i")
+	case MethodRPMPkg:
+		return packageCommands("an .rpm package", target, goarch, ".rpm", "sudo rpm -U --oldpackage")
 	case MethodApkPkg:
-		return "Installed via .apk package. Run: sudo apk upgrade kdeps (or re-download the .apk from the latest release)"
+		return packageCommands("an .apk package", target, goarch, ".apk", "sudo apk add --allow-untrusted")
+	case MethodArchPkg:
+		return packageCommands("an Arch package", target, goarch, ".pkg.tar.zst", "sudo pacman -U")
 	case MethodStandalone:
-		return ""
-	default:
-		return ""
 	}
+	return ""
 }
 
-// InstructionsForVersion returns upgrade instructions for a non-standalone
-// install method when an explicit target version (/upgrade <version>,
-// --upgrade --target-version) was requested. Homebrew/.deb/.apk always install
-// whatever their repository currently carries -- there is no "install this
-// exact version, including an older one" command for any of them -- so this
-// points at the release page directly instead of a package-manager command
-// that can't do what was asked. Empty for MethodStandalone, since that case
-// is handled by Perform instead.
-func InstructionsForVersion(m Method) string {
-	switch m {
-	case MethodHomebrew, MethodDebPkg, MethodApkPkg:
-		return "Installing a specific version (including a downgrade) isn't supported through your package " +
-			"manager. Download the archive for that version directly from https://github.com/" +
-			kdepsReleaseRepo + "/releases, or switch to a standalone install to use " +
-			"--upgrade --target-version / /upgrade <version> directly."
-	case MethodStandalone:
-		return ""
-	default:
-		return ""
-	}
+// scriptBase is where the install scripts are.
+const scriptBase = "https://raw.githubusercontent.com/kdeps/kdeps/main/"
+
+func installScript(target string) string {
+	return "  curl -LsSf " + scriptBase + "install.sh | sh -s -- v" + target
 }
 
-// InstructionsForNightly returns upgrade instructions for a non-standalone
-// install method when the nightly channel was requested. Homebrew/.deb/.apk
-// only ever track the latest STABLE release -- InstructionsFor's commands
-// for those methods would silently give the user a stable build, not the
-// nightly they asked for -- so this points them at a standalone install
-// instead of a misleading package-manager command. Empty for
-// MethodStandalone, since that case is handled by Perform instead.
-func InstructionsForNightly(m Method) string {
-	switch m {
-	case MethodHomebrew, MethodDebPkg, MethodApkPkg:
-		return "Nightly builds aren't available through your package manager (it only tracks stable releases). " +
-			"Download a nightly archive directly from https://github.com/" + kdepsReleaseRepo +
-			"/releases, or switch to a standalone install to use --upgrade --nightly / /upgrade nightly directly."
-	case MethodStandalone:
-		return ""
-	default:
-		return ""
-	}
+// packageCommands downloads the package file of a release and installs it.
+// There is no apt, dnf, apk or pacman repository for kdeps, so their own
+// upgrade commands find nothing.
+func packageCommands(what, target, goarch, ext, install string) string {
+	file := fmt.Sprintf("kdeps_%s_linux_%s%s", target, goarch, ext)
+	return fmt.Sprintf(
+		"Installed as %s. Run:\n  curl -LO https://github.com/%s/releases/download/v%s/%s\n  %s ./%s",
+		what, kdepsReleaseRepo, target, file, install, file,
+	)
 }

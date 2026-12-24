@@ -8,6 +8,8 @@ brew install kdeps/tap/kdeps      # macOS, Linux
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
 ```
 
+Update it with `kdeps --upgrade`. To remove it, see [Remove kdeps](/reference/start/installation#remove-kdeps).
+
 ## Read next
 
 - [Full text](/reference/start/installation) - the complete page

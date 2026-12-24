@@ -19,126 +19,92 @@
 package upgrade
 
 import (
+	"context"
 	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
 
-func stubInstallMethodHooks(
-	t *testing.T,
-	execPath string, execErr error,
-	lookPath func(string) (string, error),
-	runCommand func(string, ...string) error,
-) {
+// stubInstall makes Detect see a binary at path that the package manager
+// owner (or "" for none) owns.
+func stubInstall(t *testing.T, path string, pathErr error, owner string, goInstalled bool) {
 	t.Helper()
-	origExec, origLook, origRun := executablePathFunc, lookPathFunc, runCommandFunc
-	executablePathFunc = func() (string, error) { return execPath, execErr }
-	lookPathFunc = lookPath
-	runCommandFunc = runCommand
+	origExec, origLook, origRun, origGo := executablePathFunc, lookPathFunc, runCommandFunc, goInstalledFunc
+	executablePathFunc = func() (string, error) { return path, pathErr }
+	lookPathFunc = func(name string) (string, error) {
+		// A computer can have the tools of more than one package manager.
+		if name == "dpkg" || name == owner {
+			return "/usr/bin/" + name, nil
+		}
+		return "", errors.New("not found")
+	}
+	runCommandFunc = func(_ context.Context, name string, args ...string) error {
+		assert.Equal(t, path, args[len(args)-1], "the query names the running binary")
+		if name == owner {
+			return nil
+		}
+		return errors.New("no package owns it")
+	}
+	goInstalledFunc = func() bool { return goInstalled }
 	t.Cleanup(func() {
-		executablePathFunc, lookPathFunc, runCommandFunc = origExec, origLook, origRun
+		executablePathFunc, lookPathFunc, runCommandFunc, goInstalledFunc = origExec, origLook, origRun, origGo
 	})
 }
 
-func notFound(string) (string, error) { return "", errors.New("not found") }
-
-func TestDetect_HomebrewCellar(t *testing.T) {
-	stubInstallMethodHooks(t, "/opt/homebrew/Cellar/kdeps/2.8.0/bin/kdeps", nil, notFound, nil)
-	assert.Equal(t, MethodHomebrew, Detect())
-}
-
-func TestDetect_HomebrewPrefix(t *testing.T) {
-	stubInstallMethodHooks(t, "/opt/homebrew/bin/kdeps", nil, notFound, nil)
-	assert.Equal(t, MethodHomebrew, Detect())
-}
-
-func TestDetect_Linuxbrew(t *testing.T) {
-	stubInstallMethodHooks(t, "/home/linuxbrew/.linuxbrew/bin/kdeps", nil, notFound, nil)
-	assert.Equal(t, MethodHomebrew, Detect())
-}
-
-func TestDetect_Deb(t *testing.T) {
-	stubInstallMethodHooks(t, "/usr/bin/kdeps", nil,
-		func(name string) (string, error) {
-			if name == "dpkg" {
-				return "/usr/bin/dpkg", nil
-			}
-			return "", errors.New("not found")
-		},
-		func(string, ...string) error { return nil },
-	)
-	assert.Equal(t, MethodDebPkg, Detect())
-}
-
-func TestDetect_Apk(t *testing.T) {
-	stubInstallMethodHooks(t, "/usr/bin/kdeps", nil,
-		func(name string) (string, error) {
-			if name == "apk" {
-				return "/sbin/apk", nil
-			}
-			return "", errors.New("not found")
-		},
-		func(string, ...string) error { return nil },
-	)
-	assert.Equal(t, MethodApkPkg, Detect())
-}
-
-func TestDetect_DpkgPresentButQueryFails_FallsThrough(t *testing.T) {
-	stubInstallMethodHooks(t, "/usr/local/bin/kdeps", nil,
-		func(string) (string, error) { return "/usr/bin/dpkg", nil },
-		func(string, ...string) error { return errors.New("package 'kdeps' is not installed") },
-	)
-	assert.Equal(t, MethodStandalone, Detect())
-}
-
-func TestDetect_Standalone(t *testing.T) {
-	stubInstallMethodHooks(t, "/usr/local/bin/kdeps", nil, notFound, nil)
-	assert.Equal(t, MethodStandalone, Detect())
-}
-
-func TestDetect_ExecutablePathErrorFallsThrough(t *testing.T) {
-	stubInstallMethodHooks(t, "", errors.New("no /proc"), notFound, nil)
-	assert.Equal(t, MethodStandalone, Detect())
-}
-
-func TestInstructionsFor(t *testing.T) {
-	assert.Contains(t, InstructionsFor(MethodHomebrew), "brew upgrade kdeps")
-	assert.Contains(t, InstructionsFor(MethodDebPkg), "apt")
-	assert.Contains(t, InstructionsFor(MethodApkPkg), "apk")
-	assert.Empty(t, InstructionsFor(MethodStandalone))
-	assert.Empty(t, InstructionsFor(Method("unknown")))
-}
-
-// TestInstructionsForNightly_NeverPointsAtPackageManagerCommands is the
-// reason this function exists separately from InstructionsFor: brew/apt/apk
-// only ever track the latest STABLE release, so InstructionsFor's own
-// commands ("brew upgrade kdeps" etc.) would silently install a stable
-// build for a user who explicitly asked for nightly.
-func TestInstructionsForNightly_NeverPointsAtPackageManagerCommands(t *testing.T) {
-	for _, m := range []Method{MethodHomebrew, MethodDebPkg, MethodApkPkg} {
-		got := InstructionsForNightly(m)
-		assert.NotEmpty(t, got, "method %v", m)
-		assert.NotContains(t, got, "brew upgrade kdeps")
-		assert.NotContains(t, got, "apt install")
-		assert.NotContains(t, got, "apk upgrade")
+func TestDetect(t *testing.T) {
+	for _, c := range []struct {
+		path, owner string
+		goInstalled bool
+		want        Method
+	}{
+		{"/opt/homebrew/Cellar/kdeps/2.8.0/bin/kdeps", "", false, MethodHomebrew},
+		{"/usr/local/Cellar/kdeps/2.8.0/bin/kdeps", "", false, MethodHomebrew},
+		{"/home/linuxbrew/.linuxbrew/bin/kdeps", "", false, MethodHomebrew},
+		{`C:\Users\me\scoop\apps\kdeps\current\kdeps.exe`, "", false, MethodScoop},
+		{`C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Kdeps.Kdeps_x\kdeps.exe`, "", false, MethodWinget},
+		{"/home/me/go/bin/kdeps", "", true, MethodGoInstall},
+		{"/usr/bin/kdeps", "dpkg", false, MethodDebPkg},
+		{"/usr/bin/kdeps", "rpm", false, MethodRPMPkg},
+		{"/usr/bin/kdeps", "apk", false, MethodApkPkg},
+		{"/usr/bin/kdeps", "pacman", false, MethodArchPkg},
+		{"/home/me/.local/bin/kdeps", "", false, MethodStandalone},
+	} {
+		t.Run(string(c.want)+c.path, func(t *testing.T) {
+			stubInstall(t, c.path, nil, c.owner, c.goInstalled)
+			assert.Equal(t, c.want, Detect(t.Context()))
+		})
 	}
-	assert.Empty(t, InstructionsForNightly(MethodStandalone))
-	assert.Empty(t, InstructionsForNightly(Method("unknown")))
 }
 
-// TestInstructionsForVersion_NeverPointsAtPackageManagerCommands mirrors
-// TestInstructionsForNightly_NeverPointsAtPackageManagerCommands: none of
-// brew/apt/apk support installing an arbitrary (especially older) version,
-// so InstructionsForVersion must never suggest their upgrade commands.
-func TestInstructionsForVersion_NeverPointsAtPackageManagerCommands(t *testing.T) {
-	for _, m := range []Method{MethodHomebrew, MethodDebPkg, MethodApkPkg} {
-		got := InstructionsForVersion(m)
-		assert.NotEmpty(t, got, "method %v", m)
-		assert.NotContains(t, got, "brew upgrade kdeps")
-		assert.NotContains(t, got, "apt install")
-		assert.NotContains(t, got, "apk upgrade")
+func TestDetect_ExecutablePathError(t *testing.T) {
+	stubInstall(t, "", errors.New("no /proc"), "", false)
+	assert.Equal(t, MethodStandalone, Detect(t.Context()))
+}
+
+func TestInstructions(t *testing.T) {
+	const url = "https://github.com/kdeps/kdeps/releases/download/v3.40.0/"
+	for _, c := range []struct {
+		method Method
+		exact  bool
+		want   []string
+	}{
+		{MethodHomebrew, false, []string{"brew upgrade kdeps"}},
+		{MethodHomebrew, true, []string{"brew uninstall kdeps", "install.sh | sh -s -- v3.40.0"}},
+		{MethodScoop, false, []string{"scoop update kdeps"}},
+		{MethodScoop, true, []string{"scoop uninstall kdeps", "install.ps1))) -Tag v3.40.0"}},
+		{MethodWinget, false, []string{"winget install Kdeps.Kdeps --version 3.40.0"}},
+		{MethodGoInstall, false, []string{"go install github.com/kdeps/kdeps/v3@v3.40.0"}},
+		{MethodDebPkg, false, []string{url + "kdeps_3.40.0_linux_arm64.deb", "sudo dpkg -i ./kdeps_3.40.0_linux_arm64.deb"}},
+		{MethodRPMPkg, true, []string{url + "kdeps_3.40.0_linux_arm64.rpm", "sudo rpm -U --oldpackage ./"}},
+		{MethodApkPkg, false, []string{url + "kdeps_3.40.0_linux_arm64.apk", "sudo apk add --allow-untrusted ./"}},
+		{MethodArchPkg, false, []string{url + "kdeps_3.40.0_linux_arm64.pkg.tar.zst", "sudo pacman -U ./"}},
+	} {
+		got := instructionsFor(c.method, "3.40.0", c.exact, "arm64")
+		for _, want := range c.want {
+			assert.Contains(t, got, want, "%s exact=%v", c.method, c.exact)
+		}
 	}
-	assert.Empty(t, InstructionsForVersion(MethodStandalone))
-	assert.Empty(t, InstructionsForVersion(Method("unknown")))
+	assert.Empty(t, Instructions(MethodStandalone, "3.40.0", false))
+	assert.Empty(t, Instructions(Method("unknown"), "3.40.0", true))
 }

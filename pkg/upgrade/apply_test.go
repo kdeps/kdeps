@@ -275,9 +275,33 @@ func TestPerform_ChecksumMismatchAbortsBeforeApply(t *testing.T) {
 	assert.False(t, applyCalled, "apply must never run after a checksum mismatch")
 }
 
+func TestPerform_NotWritableStopsBeforeTheDownload(t *testing.T) {
+	orig := writableFunc
+	writableFunc = func() error { return errors.New("permission denied") }
+	t.Cleanup(func() { writableFunc = orig })
+
+	var out bytes.Buffer
+	err := Perform(context.Background(), &out, "9.9.9")
+	require.ErrorContains(t, err, "permission denied")
+	assert.Empty(t, out.String(), "no download")
+
+	cause := errors.New("denied")
+	assert.Contains(t, notWritableErr("linux", cause).Error(), "Run: sudo ")
+	assert.Contains(t, notWritableErr("windows", cause).Error(), "as administrator")
+}
+
+func TestPerform_NoSuchRelease(t *testing.T) {
+	server := httptest.NewServer(http.NotFoundHandler())
+	t.Cleanup(server.Close)
+	stubHTTPClient(t, &http.Client{Transport: rewriteHostTransport{base: server.URL}})
+
+	err := Perform(context.Background(), &bytes.Buffer{}, "9.9.9")
+	require.ErrorContains(t, err, "there is no kdeps v9.9.9 to download")
+}
+
 func TestPerform_DownloadFailure(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNotFound)
+		w.WriteHeader(http.StatusBadGateway)
 	}))
 	t.Cleanup(server.Close)
 	stubHTTPClient(t, &http.Client{Transport: rewriteHostTransport{base: server.URL}})

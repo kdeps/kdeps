@@ -113,6 +113,41 @@ The output is similar to this:
 kdeps version 3.40.0 (commit: 175394b86128747310184b9e55bce9ed49c7fae5)
 ```
 
+## Update kdeps
+
+```bash
+kdeps --upgrade
+```
+
+This installs the newest stable release, or prints the command of your package manager. See [`kdeps --upgrade`](/reference/cli-dev#kdeps-upgrade) for nightly builds and older versions.
+
+## Remove kdeps
+
+1. Remove the binary the way you installed it:
+
+   | Installed with | Command |
+   |---|---|
+   | `install.sh` | `rm ~/.local/bin/kdeps` |
+   | `install.ps1` | `Remove-Item "$env:USERPROFILE\.local\bin\kdeps.exe"` |
+   | Homebrew | `brew uninstall kdeps` |
+   | Scoop | `scoop uninstall kdeps` |
+   | winget | `winget uninstall Kdeps.Kdeps` |
+   | `.deb` | `sudo apt remove kdeps` |
+   | `.rpm` | `sudo dnf remove kdeps` |
+   | `.apk` | `sudo apk del kdeps` |
+   | Arch package | `sudo pacman -R kdeps` |
+   | `go install` | `rm "$(go env GOPATH)/bin/kdeps"` |
+
+2. If you used `install.sh`, remove the line that it added to your shell file. The line has `.local/bin` in it. Keep it if other programs are in that folder.
+3. Look at what is in `~/.kdeps` before you delete it. It holds your settings and API keys (`config.yaml`), the secrets vault, installed agents, saved memory, and downloaded models. kdeps cannot bring them back.
+
+   ```bash
+   du -sh ~/.kdeps/*
+   rm -r ~/.kdeps
+   ```
+
+Your projects are not in `~/.kdeps`. They stay where you made them.
+
 ## First run: assets
 
 The binary ships no prompts, schemas, templates or tool definitions. The first command downloads only the parts it needs from kdeps.io, with no question, and prints one line:

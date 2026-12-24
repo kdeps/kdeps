@@ -43,6 +43,20 @@ else
     test_failed "registry uninstall --help shows usage" "output: $OUTPUT"
 fi
 
+# --- Test: kdeps itself is not a package; --upgrade updates it ---
+OUTPUT=$("$KDEPS_BIN" uninstall kdeps 2>&1) && RC=0 || RC=$?
+if [ "$RC" -ne 0 ] && output_grep_fixed "To update it: kdeps --upgrade" "$OUTPUT"; then
+    test_passed "uninstall kdeps says how to update and remove kdeps itself"
+else
+    test_failed "uninstall kdeps says how to update and remove kdeps itself" "rc=$RC output: $OUTPUT"
+fi
+OUTPUT=$("$KDEPS_BIN" --nightly 2>&1) && RC=0 || RC=$?
+if [ "$RC" -ne 0 ] && output_grep_fixed "works only with --upgrade" "$OUTPUT"; then
+    test_passed "--nightly without --upgrade is an error"
+else
+    test_failed "--nightly without --upgrade is an error" "rc=$RC output: $OUTPUT"
+fi
+
 # --- Test: update --help shows usage ---
 OUTPUT=$("$KDEPS_BIN" update --help 2>&1) || true
 if output_grep_fixed "update" "$OUTPUT"; then

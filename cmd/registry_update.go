@@ -113,7 +113,7 @@ func runRegistryUpgrade(cmd *cobra.Command, args []string) error {
 	}
 	for _, ref := range pkgRefs {
 		if err := doRegistryUpdate(cmd, ref); err != nil {
-			return err
+			return kdepsItself(ref, err)
 		}
 	}
 	return nil

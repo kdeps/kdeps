@@ -41,4 +41,5 @@ func TestFromBuildInfo(t *testing.T) {
 func TestUseBuildInfo_KeepsADevBuild(t *testing.T) {
 	UseBuildInfo()
 	assert.Equal(t, devVersion, Version)
+	assert.False(t, GoInstalled())
 }

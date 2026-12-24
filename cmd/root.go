@@ -315,6 +315,11 @@ func runRoot(cmd *cobra.Command, args []string) error {
 		targetVersion, _ := cmd.Flags().GetString("target-version")
 		return runUpgradeCmd(cmd.OutOrStdout(), nightly, targetVersion)
 	}
+	for _, name := range []string{"nightly", "target-version"} {
+		if cmd.Flags().Changed(name) {
+			return fmt.Errorf("--%s works only with --upgrade: kdeps --upgrade --%s", name, name)
+		}
+	}
 	path := ""
 	if len(args) == 1 {
 		path = args[0]

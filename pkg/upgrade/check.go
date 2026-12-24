@@ -17,10 +17,9 @@
 // license notices and attribution when redistributing derived code.
 
 // Package upgrade checks for and installs newer kdeps releases: a version
-// check against the latest stable GitHub release, an install-method-aware
-// apply step (self-replace for standalone installs, printed instructions for
-// package-manager installs), and an on-disk throttle cache so startup checks
-// don't hit the GitHub API on every launch.
+// check against the latest stable GitHub release, and an install-method-aware
+// apply step (self-replace for standalone installs, printed commands for
+// package-manager installs).
 package upgrade
 
 import (
@@ -55,9 +54,7 @@ var latestStableFunc = gh.LatestStableReleaseTag
 var latestNightlyFunc = gh.LatestNightlyReleaseTag
 
 // Check compares the running version (pkg/version.Version) against the
-// latest stable kdeps release on GitHub. Always performs a live network
-// call; callers on a hot/frequent path (e.g. process startup) should use
-// CachedOrFresh instead.
+// latest stable kdeps release on GitHub.
 func Check(ctx context.Context) (CheckResult, error) {
 	return checkAgainst(ctx, version.Version)
 }
@@ -72,17 +69,8 @@ func checkAgainst(ctx context.Context, current string) (CheckResult, error) {
 	return result, nil
 }
 
-// CheckNightly compares the running version against the latest nightly
-// kdeps release on GitHub. Unlike Check, Available is a plain string
-// inequality rather than a semver comparison: a nightly tag
-// ("vX.Y.Z-nightlyNNNN") reuses the CURRENT stable version's X.Y.Z as its
-// base until the next stable release ships, so strict semver precedence
-// rules a prerelease suffix as OLDER than its own base release -- which
-// would report a real, newer nightly build as "no update available" for
-// anyone running the stable X.Y.Z it was cut from. Nightly opt-in is always
-// an explicit, deliberate action (never the default auto-check), so simply
-// offering "whatever the latest nightly is, unless you're already on it" is
-// the right behavior, matching how other tools' nightly/insiders channels work.
+// CheckNightly compares the running version against the latest nightly kdeps
+// release on GitHub.
 func CheckNightly(ctx context.Context) (CheckResult, error) {
 	return checkNightlyAgainst(ctx, version.Version)
 }
@@ -95,48 +83,57 @@ func checkNightlyAgainst(ctx context.Context, current string) (CheckResult, erro
 	return CheckResult{
 		Current:   current,
 		Latest:    latest,
-		Available: current != latest,
+		Available: versionLess(current, latest),
 	}, nil
 }
 
 // CurrentVersion returns the running kdeps version (pkg/version.Version),
-// overridable in tests. Used by the explicit-version /upgrade <version> and
-// --upgrade --target-version paths, which target a specific tag directly and so
-// never call Check/Fresh (no "latest" lookup needed).
+// overridable in tests. Used by --upgrade --target-version, which names a tag
+// and so never calls Check (no "latest" lookup needed).
 //
 //nolint:gochecknoglobals // test-replaceable hook
 var CurrentVersion = func() string { return version.Version }
 
 // IsValidVersion reports whether v (with or without a leading "v") is a
 // syntactically valid semantic version -- for validating a user-supplied
-// /upgrade <version> or --upgrade --target-version target before attempting a
-// download that would otherwise fail with an opaque 404.
+// --upgrade --target-version before a download that would fail with a 404.
 func IsValidVersion(v string) bool {
 	return semver.IsValid("v" + strings.TrimPrefix(v, "v"))
 }
 
 // CompareVersions reports whether target is older (<0), the same (0), or
-// newer (>0) than current -- for phrasing an explicit-version /upgrade
-// confirmation as an upgrade, downgrade, or reinstall. Falls back to 0
-// (reinstall wording) when either side isn't valid semver, the same
-// conservative fallback versionLess uses.
+// newer (>0) than current -- for phrasing an explicit-version confirmation as
+// an upgrade, downgrade, or reinstall. 0 (reinstall wording) when either side
+// isn't valid semver.
 func CompareVersions(current, target string) int {
-	vc, vt := "v"+strings.TrimPrefix(current, "v"), "v"+strings.TrimPrefix(target, "v")
-	if !semver.IsValid(vc) || !semver.IsValid(vt) {
-		return 0
-	}
-	return semver.Compare(vt, vc)
+	c, _ := compare(target, current)
+	return c
 }
 
-// versionLess reports whether a is an older version than b, comparing as
-// semver ("vX.Y.Z" form required by golang.org/x/mod/semver). Falls back to
-// a simple string inequality when either side isn't valid semver (e.g. a
-// dev build like "2.0.0-dev" compared against itself), so a malformed
-// current version never crashes the check -- it just can't detect "older".
+// versionLess reports whether a is an older version than b. False when either
+// side isn't valid semver, so a malformed current version never crashes the
+// check -- it just can't detect "older".
 func versionLess(a, b string) bool {
-	va, vb := "v"+strings.TrimPrefix(a, "v"), "v"+strings.TrimPrefix(b, "v")
-	if !semver.IsValid(va) || !semver.IsValid(vb) {
-		return false
+	c, ok := compare(a, b)
+	return ok && c < 0
+}
+
+// nightlySuffix starts the build time in a nightly tag.
+const nightlySuffix = "-nightly"
+
+// compare orders two kdeps versions by age: <0 when a is the older one. It
+// follows semver except for nightly builds. A nightly tag has the version of
+// the stable release BEFORE it ("vX.Y.Z-nightly<time>" is built from the code
+// after vX.Y.Z), so it is newer than X.Y.Z, where semver has it as older.
+func compare(a, b string) (int, bool) {
+	baseA, timeA, _ := strings.Cut("v"+strings.TrimPrefix(a, "v"), nightlySuffix)
+	baseB, timeB, _ := strings.Cut("v"+strings.TrimPrefix(b, "v"), nightlySuffix)
+	if !semver.IsValid(baseA) || !semver.IsValid(baseB) {
+		return 0, false
 	}
-	return semver.Compare(va, vb) < 0
+	if c := semver.Compare(baseA, baseB); c != 0 {
+		return c, true
+	}
+	// Both times are YYYYMMDDhhmm; a stable release has none and sorts first.
+	return strings.Compare(timeA, timeB), true
 }

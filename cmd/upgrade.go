@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -27,33 +28,32 @@ import (
 
 	"golang.org/x/term"
 
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	kupgrade "github.com/kdeps/kdeps/v3/pkg/upgrade"
 )
 
 // upgradeFreshFunc, upgradeFreshNightlyFunc, upgradeDetectFunc,
 // upgradePerformFunc, and upgradeCurrentVersionFunc are
-// kupgrade.Fresh/FreshNightly/Detect/Perform/CurrentVersion, overridable in
+// kupgrade.Check/CheckNightly/Detect/Perform/CurrentVersion, overridable in
 // tests so runUpgradeCmd can be exercised without a real GitHub call, real
 // install-method detection, or a real binary replacement.
 //
 //nolint:gochecknoglobals // test-replaceable hooks
 var (
-	upgradeFreshFunc          = kupgrade.Fresh
-	upgradeFreshNightlyFunc   = kupgrade.FreshNightly
+	upgradeFreshFunc          = kupgrade.Check
+	upgradeFreshNightlyFunc   = kupgrade.CheckNightly
 	upgradeDetectFunc         = kupgrade.Detect
 	upgradePerformFunc        = kupgrade.Perform
 	upgradeCurrentVersionFunc = kupgrade.CurrentVersion
 )
 
 // runUpgradeCmd implements "kdeps --upgrade" (and "kdeps --upgrade
-// --nightly" / "kdeps --upgrade --target-version X.Y.Z"): the same check ->
-// instructions or confirm-and-replace flow as the REPL's /upgrade command
-// (pkg/agent's cmdUpgrade), but driven from a plain cobra command exit
-// rather than the REPL loop. nightly switches the channel from the latest
-// stable release to the latest nightly build; a non-empty targetVersion
-// installs exactly that version instead -- including an older one than the
-// running build, i.e. a downgrade -- and takes priority over nightly if
-// both are somehow set.
+// --nightly" / "kdeps --upgrade --target-version X.Y.Z"): check, then print
+// the commands of the package manager, or ask and replace the binary. nightly
+// switches the channel from the latest stable release to the latest nightly
+// build; a non-empty targetVersion installs exactly that version instead --
+// including an older one than the running build, i.e. a downgrade -- and takes
+// priority over nightly if both are somehow set.
 func runUpgradeCmd(w io.Writer, nightly bool, targetVersion string) error {
 	ctx := processRoot()
 	if targetVersion != "" {
@@ -68,38 +68,25 @@ func runUpgradeCmd(w io.Writer, nightly bool, targetVersion string) error {
 		return fmt.Errorf("upgrade: check failed: %w", err)
 	}
 	if !result.Available {
-		if nightly {
-			fmt.Fprintf(w, "kdeps is already on the latest nightly (v%s).\n", result.Current)
-			return nil
-		}
-		fmt.Fprintf(w, "kdeps v%s is up to date.\n", result.Current)
+		fmt.Fprintln(w, noUpgradeLine(result, nightly))
 		return nil
 	}
 	fmt.Fprintf(w, "Update available: v%s -> v%s.\n", result.Current, result.Latest)
+	return installKdeps(ctx, w, result.Latest, nightly, "Download and install", "Updated")
+}
 
-	method := upgradeDetectFunc()
-	instructions := kupgrade.InstructionsFor(method)
-	if nightly {
-		instructions = kupgrade.InstructionsForNightly(method)
+// noUpgradeLine says why there is nothing to install.
+func noUpgradeLine(result kupgrade.CheckResult, nightly bool) string {
+	switch {
+	case result.Current == result.Latest && nightly:
+		return fmt.Sprintf("kdeps is already on the latest nightly (v%s).", result.Current)
+	case result.Current == result.Latest:
+		return fmt.Sprintf("kdeps v%s is up to date.", result.Current)
+	case nightly:
+		return fmt.Sprintf("kdeps v%s is newer than the latest nightly (v%s).", result.Current, result.Latest)
+	default:
+		return fmt.Sprintf("kdeps v%s is newer than the latest release (v%s).", result.Current, result.Latest)
 	}
-	if instructions != "" {
-		fmt.Fprintln(w, instructions)
-		return nil
-	}
-
-	if !kupgrade.Confirm(
-		w, os.Stdin, term.IsTerminal(int(os.Stdin.Fd())),
-		fmt.Sprintf("Download and install v%s now? [Y/n] ", result.Latest),
-	) {
-		fmt.Fprintln(w, "Upgrade skipped.")
-		return nil
-	}
-
-	if performErr := upgradePerformFunc(ctx, w, result.Latest); performErr != nil {
-		return fmt.Errorf("upgrade: %w", performErr)
-	}
-	fmt.Fprintf(w, "Updated to v%s.\n", result.Latest)
-	return nil
 }
 
 // runUpgradeToVersionCmd implements "kdeps --upgrade --target-version X.Y.Z":
@@ -110,29 +97,45 @@ func runUpgradeCmd(w io.Writer, nightly bool, targetVersion string) error {
 // unlike the latest/nightly paths, since there's no "latest" to look up.
 func runUpgradeToVersionCmd(ctx context.Context, w io.Writer, target string) error {
 	if !kupgrade.IsValidVersion(target) {
-		return fmt.Errorf("upgrade: invalid version %q", target)
+		return fmt.Errorf("upgrade: invalid version %q (a version is X.Y.Z, such as 3.40.0)", target)
 	}
-
-	method := upgradeDetectFunc()
-	if instructions := kupgrade.InstructionsForVersion(method); instructions != "" {
-		fmt.Fprintln(w, instructions)
-		return nil
-	}
-
 	verb := upgradeVerbFor(upgradeCurrentVersionFunc(), target)
-	if !kupgrade.Confirm(
-		w, os.Stdin, term.IsTerminal(int(os.Stdin.Fd())),
-		fmt.Sprintf("%s v%s now? [Y/n] ", verb, target),
-	) {
-		fmt.Fprintln(w, "Upgrade skipped.")
+	return installKdeps(ctx, w, target, true, verb, upgradeVerbPast(verb))
+}
+
+// installKdeps puts kdeps target in place of the running one, or prints the
+// commands for it when a package manager owns the binary. verb starts the
+// question, done starts the last line.
+func installKdeps(ctx context.Context, w io.Writer, target string, exact bool, verb, done string) error {
+	if text := kupgrade.Instructions(upgradeDetectFunc(ctx), target, exact); text != "" {
+		fmt.Fprintln(w, text)
 		return nil
 	}
-
-	if performErr := upgradePerformFunc(ctx, w, target); performErr != nil {
-		return fmt.Errorf("upgrade: %w", performErr)
+	interactive := term.IsTerminal(int(os.Stdin.Fd()))
+	if !kupgrade.Confirm(w, os.Stdin, interactive, fmt.Sprintf("%s v%s now? [Y/n] ", verb, target)) {
+		if interactive {
+			fmt.Fprintln(w, "Nothing was installed.")
+		} else {
+			fmt.Fprintln(w, notices.Text("upgrade.no_terminal"))
+		}
+		return nil
 	}
-	fmt.Fprintf(w, "%s to v%s.\n", upgradeVerbPast(verb), target)
+	if err := upgradePerformFunc(ctx, w, target); err != nil {
+		return err
+	}
+	fmt.Fprintf(w, "%s to v%s.\n", done, target)
+	fmt.Fprintln(w, notices.Text("upgrade.assets_next"))
 	return nil
+}
+
+// kdepsItself is the error for kdeps install, upgrade or uninstall kdeps:
+// those commands manage agents, components and assets, not the binary.
+func kdepsItself(ref string, err error) error {
+	name, _, _ := strings.Cut(ref, "@")
+	if err == nil || name != "kdeps" {
+		return err
+	}
+	return errors.New(notices.Text("upgrade.kdeps_itself"))
 }
 
 // upgradeVerbFor phrases an explicit-version confirmation prompt as an

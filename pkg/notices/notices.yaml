@@ -116,6 +116,15 @@ agent.stuck_loop: "The model repeated the same {tool} tool call {count} times wi
 agent.budget_exhausted: "Tool budget of {rounds} rounds exhausted before the task finished. Partial work may be in place."
 agent.budget_raise: "To raise the budget, set maxRounds: {suggested} in the chat's loop: block."
 
+# kdeps --upgrade: the binary itself, not a package.
+upgrade.no_terminal: |-
+  Nothing was installed: there is no terminal to ask in. To install without a question, set KDEPS_YES=1 and run the command again.
+upgrade.assets_next: |-
+  The prompts, tools and templates have versions of their own. To update them:
+    kdeps upgrade
+upgrade.kdeps_itself: |-
+  kdeps itself is not a package. To update it: kdeps --upgrade. To remove it: https://kdeps.com/reference/start/installation#remove-kdeps
+
 # kdeps add: what was written and the next steps ({id} is the new step's
 # actionId, {file} its file, {target} the step that now requires it).
 add.wired: "Added {id} to the requires: of {target} ({file}), so it runs first."
