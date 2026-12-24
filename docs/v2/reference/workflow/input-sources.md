@@ -293,7 +293,7 @@ When the target is a `chat` with `loop:`, each line goes to that chat as the pro
 
 `listen:` starts one workflow run for each event. The event is the run's input. `kdeps run` keeps running until you stop it. With `apiServer:` or `webServer:`, the listeners run next to the server.
 
-When kdeps stops, the listeners take no new event. The queued and running events get 60s to finish (`listen.drain` in the defaults asset). A second Ctrl+C stops kdeps at once. A webhook or a schedule can wake a stopped workflow: see [Scale](/reference/workflow/configuration#scale).
+When kdeps stops, the listeners take no new event. The queued and running events get 60s to finish ([`deploy.limits.drain`](/reference/workflow/configuration#run-limits)). A second Ctrl+C stops kdeps at once. A webhook or a schedule can wake a stopped workflow: see [Scale](/reference/workflow/configuration#scale).
 
 ```d2
 direction: right

@@ -16,6 +16,7 @@ spec:
       labels:
         app: {{ .Name }}
     spec:
+      terminationGracePeriodSeconds: {{ .StopSeconds }}  # the requests in progress finish first (deploy.limits.drain)
       automountServiceAccountToken: false  # kdeps workloads never call the Kubernetes API
       securityContext:
         runAsNonRoot: true
@@ -29,6 +30,10 @@ spec:
           readOnlyRootFilesystem: false
           capabilities:
             drop: ["ALL"]
+        lifecycle:
+          preStop:  # new requests still come in until each node knows that the pod stops
+            exec:
+              command: ["sleep", "{{ .PreStopSeconds }}"]
         ports:
         {{- if .APIPort }}
         - containerPort: {{ .APIPort }}

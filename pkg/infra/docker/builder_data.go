@@ -31,6 +31,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/infra/texttmpl"
@@ -125,6 +126,7 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		HasAPIServer:         workflow.Settings.APIServer != nil,
 		HasWebServer:         workflow.Settings.WebServer != nil,
 		HTTPS:                workflow.Settings.ServesHTTPS(),
+		StopSeconds:          config.StopSeconds(workflow),
 		Models:               models,
 		DefaultModel:         defaultModel,
 		OfflineMode:          offlineMode,

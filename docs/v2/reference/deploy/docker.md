@@ -309,12 +309,16 @@ services:
       # The Bearer token of every route except /health: set it in the shell or in .env.
       - "KDEPS_API_AUTH_TOKEN=${KDEPS_API_AUTH_TOKEN:?set KDEPS_API_AUTH_TOKEN (openssl rand -hex 32 makes one)}"
     restart: unless-stopped
+    # The requests in progress finish before the container stops (deploy.limits.drain).
+    stop_grace_period: 85s
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:16395/health"]
       interval: 30s
       timeout: 10s
       retries: 3
 ```
+
+`docker stop` with no Compose file waits 10 seconds only and then kills the agent. Give it more time: `docker stop -t 85 myagent`.
 
 The last line, `# kdeps:sha256=...`, marks the file as written by kdeps. The next `kdeps bundle package` writes it again only while it is unchanged. Once you edit it, kdeps keeps your copy and says `docker-compose.yml: kept`. Delete the file to get a new one, for example after adding a step that needs a token.
 

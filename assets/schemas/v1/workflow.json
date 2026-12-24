@@ -550,6 +550,10 @@
               "type": "integer",
               "minimum": 0,
               "description": "Runs at once in one process. Other runs wait. 0: no limit."
+            },
+            "drain": {
+              "type": "string",
+              "description": "When kdeps stops, the runs in progress get this Go duration to finish. Default: 60s."
             }
           }
         },

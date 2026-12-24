@@ -104,10 +104,11 @@ func (s *WebServer) Start(ctx context.Context) error {
 // Shutdown gracefully shuts down the web server and stops any running commands.
 func (s *WebServer) Shutdown(ctx context.Context) error {
 	debugEnter("Shutdown")
-	s.stopApps(ctx)
 	s.mu.Lock()
 	srv := s.httpServer
 	s.mu.Unlock()
+	// The apps stop last: they answer the requests in progress.
+	defer s.stopApps(context.WithoutCancel(ctx))
 	return shutdownHTTPServerIfRunning(ctx, srv, s.logger, "web")
 }
 

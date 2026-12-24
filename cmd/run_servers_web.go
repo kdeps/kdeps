@@ -82,6 +82,7 @@ func StartWebServer(workflow *domain.Workflow, workflowPath string, _ bool) erro
 	ctx := processRoot()
 	start, shutdown := webServerStartFunc, webServerShutdownFunc // read once: start runs in a goroutine
 	return runUntilSignalOrError(httpServerSignalServeConfig(
+		workflow,
 		func() error {
 			return start(webServer, ctx)
 		},

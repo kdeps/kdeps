@@ -54,9 +54,16 @@ func (e *Engine) takeRunSlot(ctx context.Context, concurrency int) (func(), erro
 	}
 }
 
-// runLimitError names deploy.limits.timeout when the run stopped on it.
+// runLimitError names deploy.limits.timeout when the run stopped on it, and
+// says when the run ended because kdeps stopped.
 func runLimitError(ctx context.Context, workflow *domain.Workflow, err error) error {
-	if err == nil || !errors.Is(context.Cause(ctx), errRunTimeout) {
+	if err == nil {
+		return nil
+	}
+	if errors.Is(context.Cause(ctx), domain.ErrServerStopping) {
+		return fmt.Errorf("%w: %w", domain.ErrServerStopping, err)
+	}
+	if !errors.Is(context.Cause(ctx), errRunTimeout) {
 		return err
 	}
 	return fmt.Errorf("run stopped after %s (deploy.limits.timeout): %w",

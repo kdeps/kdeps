@@ -161,12 +161,16 @@ deploy:
   limits:
     timeout: 60s       # stop a run after 60s; the error names deploy.limits.timeout
     concurrency: 4     # 4 runs at once in this process; other runs wait for a slot
+    drain: 2m          # on a stop, the runs in progress get 2m to finish
 ```
 
 | Key | Default | Meaning |
 |---|---|---|
 | `timeout` | no limit | A Go duration (`30s`, `2m`). The timer starts when the run gets its slot. |
 | `concurrency` | no limit | Runs at once in one process, across all inputs. A run that waits stops when its request ends. |
+| `drain` | `60s` | How long the runs in progress get to finish when kdeps stops (Ctrl+C, SIGTERM). After it, kdeps ends them. |
+
+Set `drain` to more than your slowest answer. A second Ctrl+C ends the runs at once. `kdeps bundle package` and `kdeps export k8s` write a stop time that fits `drain` in `docker-compose.yml` and in the manifests.
 
 `apiServer.maxConcurrent` is a different control. It answers `503` at once when too many HTTP requests are open. `limits.concurrency` makes runs wait in a queue. Together, they bound the queue: at most `maxConcurrent` minus `concurrency` runs wait. A local model works on `models.parallel` requests at once (see [Parallel requests](/reference/start/local-models#parallel-requests)).
 
@@ -186,7 +190,7 @@ deploy:
 
 On one machine, `kdeps run` holds the port and starts the workflow once in a worker process. kdeps sends each request to the worker. After `idle` with no request and no run in progress, kdeps stops the worker. A run in progress is a request, a webhook run that answered `202`, or an event in a listener queue. A long job (an agent loop that commits at the end of its last round) finishes before the stop, and `idle` counts from its end. The local model server stays up, so the next worker uses the loaded model. When `kdeps run` stops, in any way, the model server stops 10s later (see [Server lifetime](/reference/start/local-models#server-lifetime)).
 
-A `webhook` listener wakes the workflow too: `kdeps run` holds the webhook address as well. A `schedule` listener wakes it at each tick: `kdeps run` keeps the timer, so a workflow can sleep all week and run on Monday. A webhook answers `202` and runs after. The idle stop waits for those runs. Only a stop of `kdeps run` itself (Ctrl+C, SIGTERM) limits them to 60s (`listen.drain` in the defaults asset).
+A `webhook` listener wakes the workflow too: `kdeps run` holds the webhook address as well. A `schedule` listener wakes it at each tick: `kdeps run` keeps the timer, so a workflow can sleep all week and run on Monday. A webhook answers `202` and runs after. The idle stop waits for those runs. Only a stop of `kdeps run` itself (Ctrl+C, SIGTERM) limits them to `deploy.limits.drain` (60s by default).
 
 ```yaml
 # workflow.yaml: a WhatsApp agent that runs only while messages come in

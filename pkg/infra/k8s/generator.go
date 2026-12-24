@@ -26,6 +26,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/texttmpl"
@@ -81,7 +82,15 @@ type ManifestData struct {
 	Concurrency      int
 	TimeoutSeconds   int
 	ScaledownSeconds int
+	// How long a pod has to finish its requests when the cluster stops it,
+	// and how long it keeps taking requests first.
+	StopSeconds    int
+	PreStopSeconds int
 }
+
+// preStopSeconds keeps a pod that stops in service until each node knows
+// that it stops: a request that comes in that time still gets its answer.
+const preStopSeconds = 5
 
 // Generator generates Kubernetes manifests from workflows.
 type Generator struct {
@@ -153,6 +162,9 @@ func (g *Generator) buildTemplateData(workflow *domain.Workflow) (*ManifestData,
 		SecretEnv:     secretEnv,
 		OptionalEnv:   workflow.Settings.AgentSettings.OptionalEnv,
 		Resources:     workflow.Settings.AgentSettings.Resources,
+
+		StopSeconds:    config.ContainerStopSeconds(workflow) + preStopSeconds,
+		PreStopSeconds: preStopSeconds,
 	}
 
 	applyManifestPorts(data, workflow)

@@ -30,7 +30,6 @@ import (
 	stdhttp "net/http"
 	"net/http/httputil"
 	"os"
-	"os/signal"
 	"runtime"
 	"strconv"
 	"strings"
@@ -83,11 +82,13 @@ func isScaleWorker() bool {
 }
 
 const (
-	scaleReapTick        = 200 * time.Millisecond
-	scaleStopGrace       = 10 * time.Second
-	scaleDialInterval    = 50 * time.Millisecond
-	scaleShutdownTimeout = 15 * time.Second
-	scaleHeaderTimeout   = 30 * time.Second
+	scaleReapTick     = 200 * time.Millisecond
+	scaleStopGrace    = 10 * time.Second
+	scaleDialInterval = 50 * time.Millisecond
+	// scaleCloseDelay is the time between the front's last new request and
+	// the worker's stop: a request that came in just before reaches it.
+	scaleCloseDelay    = 200 * time.Millisecond
+	scaleHeaderTimeout = 30 * time.Second
 	// scaleBootAttempts starts a worker again when it stops before it opens
 	// its ports: a port the front picked can be taken before the worker binds
 	// it (by another process, or by a listener of the worker's own on a
@@ -209,7 +210,8 @@ type scaleFront struct {
 	// the first start can download and start the model.
 	firstStart time.Duration
 	started    atomic.Bool
-	stopGrace  time.Duration    // stop to kill: the listener drain time and more
+	stopGrace  time.Duration    // stop to kill: the drain time and more
+	now        <-chan struct{}  // closed on a second signal: end the runs now
 	stops      *stopHub         // nil: stop the worker with a signal
 	models     string           // the file where idle workers record the model servers they leave up
 	workflow   *domain.Workflow // the routes the front prints a curl command for
@@ -246,8 +248,21 @@ func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath s
 		return err
 	}
 	defaults, _ := config.GetDefaults()
-	ctx, stop := signal.NotifyContext(processParent(cmd.Context()), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := context.WithCancel(processParent(cmd.Context()))
 	defer stop()
+	sigs := make(chan os.Signal, drainSignals)
+	notifySignalsFunc(sigs, os.Interrupt, syscall.SIGTERM)
+	now := make(chan struct{})
+	go func() {
+		select {
+		case sig := <-sigs:
+			printStopping(os.Stdout, sig, config.DrainDuration(workflow))
+			stop()
+			<-sigs
+			close(now)
+		case <-ctx.Done():
+		}
+	}()
 	front := &scaleFront{
 		ctx:          ctx,
 		exe:          exe,
@@ -256,10 +271,15 @@ func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath s
 		idle:         idle,
 		startTimeout: defaults.Scale.StartTimeoutDuration(),
 		firstStart:   defaults.Scale.FirstStartTimeoutDuration(),
-		stopGrace:    defaults.Listen.DrainDuration() + scaleStopGrace,
+		stopGrace:    config.DrainDuration(workflow) + scaleStopGrace,
+		now:          now,
 		workflow:     workflow,
 	}
-	return front.serve(ctx)
+	err = front.serve(ctx)
+	if ctx.Err() != nil {
+		fmt.Fprintln(os.Stdout, "Server stopped")
+	}
+	return err
 }
 
 func (f *scaleFront) serve(ctx context.Context) error {
@@ -320,12 +340,11 @@ func (f *scaleFront) serve(ctx context.Context) error {
 			go f.runTicks(ctx, i, *p.tick)
 		}
 	}
-	err = f.serveAll(ctx, lns)
-	f.stopWorker()
-	return err
+	return f.serveAll(ctx, lns)
 }
 
-// serveAll serves each listener until ctx ends or one server fails.
+// serveAll serves each listener until ctx ends or one server fails. It then
+// stops the worker, which finishes the requests in progress.
 func (f *scaleFront) serveAll(ctx context.Context, lns []net.Listener) error {
 	errs := make(chan error, len(lns))
 	srvs := make([]*stdhttp.Server, len(lns))
@@ -352,11 +371,19 @@ func (f *scaleFront) serveAll(ctx context.Context, lns []net.Listener) error {
 	case <-ctx.Done():
 	case err = <-errs:
 	}
-	shutCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), scaleShutdownTimeout)
+	shutCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), f.stopGrace+scaleStopGrace)
 	defer cancel()
+	var closing sync.WaitGroup
 	for _, srv := range srvs {
-		_ = srv.Shutdown(shutCtx)
+		closing.Add(1)
+		go func() {
+			defer closing.Done()
+			_ = srv.Shutdown(shutCtx)
+		}()
 	}
+	time.Sleep(scaleCloseDelay)
+	f.stopWorker()
+	closing.Wait()
 	wg.Wait()
 	return err
 }
@@ -672,15 +699,31 @@ func workerEnv(base []string, set ...string) []string {
 // its model servers up.
 func (f *scaleFront) waitWorker(w *scaleWorker, grace time.Duration, keep bool) {
 	f.signalWorker(w, keep)
+	if f.stops != nil {
+		defer f.stops.end(w.token)
+	}
+	kill := time.After(grace)
 	select {
 	case <-w.done:
-	case <-time.After(grace):
+		return
+	case <-f.now:
+		// The worker ends its runs, with the commands that they started.
+		if f.stops != nil {
+			f.stops.end(w.token)
+		}
+		kill = time.After(scaleStopGrace)
+	case <-kill:
+		_ = w.proc.Kill()
+	}
+	select {
+	case <-w.done:
+	case <-kill:
 		_ = w.proc.Kill()
 		<-w.done
 	}
 }
 
-// signalWorker asks the worker to stop: it closes the worker's stop
+// signalWorker asks the worker to stop: it writes to the worker's stop
 // connection, or signals the process when the worker never connected.
 func (f *scaleFront) signalWorker(w *scaleWorker, keep bool) {
 	if f.stops != nil && f.stops.stop(w.token, keep) {

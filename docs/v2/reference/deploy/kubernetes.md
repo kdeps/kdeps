@@ -198,9 +198,14 @@ spec:
       labels:
         app: chatbot
     spec:
+      terminationGracePeriodSeconds: 90  # the requests in progress finish first
       containers:
       - name: chatbot
         image: registry.example.com/chatbot:v1.0.0
+        lifecycle:
+          preStop:
+            exec:
+              command: ["sleep", "5"]
         ports:
         - containerPort: 8080
           name: api
@@ -227,6 +232,8 @@ spec:
           initialDelaySeconds: 30  # longer grace period than readiness
           periodSeconds: 30        # re-probe every 30s
 ```
+
+When the cluster stops a pod (an update, a smaller count), the pod serves for 5 more seconds, so that a request that is already on its way gets an answer. The requests in progress then get [`deploy.limits.drain`](/reference/workflow/configuration#run-limits) to finish (60s by default). `kdeps export k8s` sets `terminationGracePeriodSeconds` to fit. Knative uses its own limit, `timeoutSeconds`.
 
 ## Service
 

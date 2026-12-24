@@ -537,3 +537,18 @@ func TestGenerateManifests_SameAPIAndWebPort(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "- containerPort: 8080")
 }
+
+func TestGenerateManifests_StopLetsRequestsFinish(t *testing.T) {
+	wf := &domain.Workflow{
+		Metadata: domain.WorkflowMetadata{Name: "slow", Version: "1.0.0"},
+		Settings: domain.WorkflowSettings{
+			APIServer: &domain.APIServerConfig{PortNum: 16395},
+			Scale:     &domain.ScaleConfig{Min: 2, Max: 2},
+			Limits:    &domain.LimitsConfig{Drain: "2m"},
+		},
+	}
+	out, err := NewGenerator("slow:1.0.0").GenerateManifests(wf)
+	require.NoError(t, err)
+	assert.Contains(t, out, "terminationGracePeriodSeconds: 150 ")
+	assert.Contains(t, out, `command: ["sleep", "5"]`)
+}

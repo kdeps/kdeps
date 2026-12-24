@@ -6,7 +6,6 @@ package cmd
 import (
 	"net"
 	"os"
-	"syscall"
 	"testing"
 	"time"
 
@@ -23,7 +22,7 @@ func TestStopHub_ClosingTheConnectionStopsTheWorker(t *testing.T) {
 	token := newStopToken()
 	connected := hub.expect(token)
 	stopped := make(chan bool, 1)
-	require.NoError(t, watchScaleStop(t.Context(), hub.addr(), token, func(keep bool) { stopped <- keep }))
+	require.NoError(t, watchScaleStop(t.Context(), hub.addr(), token, func(keep bool) { stopped <- keep }, func() {}))
 	select {
 	case <-connected:
 	case <-time.After(5 * time.Second):
@@ -34,7 +33,7 @@ func TestStopHub_ClosingTheConnectionStopsTheWorker(t *testing.T) {
 	case keep := <-stopped:
 		assert.False(t, keep, "a plain stop stops the model servers too")
 	case <-time.After(5 * time.Second):
-		t.Fatal("closing the connection did not stop the worker")
+		t.Fatal("the front did not stop the worker")
 	}
 	assert.False(t, hub.stop(token, false), "a stopped worker has no connection")
 }
@@ -46,7 +45,7 @@ func TestStopHub_IdleStopKeepsTheModels(t *testing.T) {
 	token := newStopToken()
 	connected := hub.expect(token)
 	stopped := make(chan bool, 1)
-	require.NoError(t, watchScaleStop(t.Context(), hub.addr(), token, func(keep bool) { stopped <- keep }))
+	require.NoError(t, watchScaleStop(t.Context(), hub.addr(), token, func(keep bool) { stopped <- keep }, func() {}))
 	select {
 	case <-connected:
 	case <-time.After(5 * time.Second):
@@ -68,7 +67,7 @@ func TestStopHub_UnknownTokenAndNoWorker(t *testing.T) {
 	assert.False(t, hub.stop("never", false), "a worker that never connected gets a signal instead")
 
 	stopped := make(chan struct{})
-	require.NoError(t, watchScaleStop(t.Context(), hub.addr(), "unknown", func(bool) { close(stopped) }))
+	require.NoError(t, watchScaleStop(t.Context(), hub.addr(), "unknown", func(bool) { close(stopped) }, func() {}))
 	select {
 	case <-stopped:
 	case <-time.After(10 * time.Second):
@@ -81,20 +80,75 @@ func TestWatchScaleStop_NoFront(t *testing.T) {
 	require.NoError(t, err)
 	addr := ln.Addr().String()
 	require.NoError(t, ln.Close())
-	require.ErrorContains(t, watchScaleStop(t.Context(), addr, "x", func(bool) {}), "connect to the front")
+	require.ErrorContains(t, watchScaleStop(t.Context(), addr, "x", func(bool) {}, func() {}), "connect to the front")
 	t.Setenv(scaleStopAddrEnv, "")
 	startScaleStopWatch(t.Context()) // not a worker: nothing happens
 }
 
-func TestSignalFanout_StopSendsSIGTERM(t *testing.T) {
+func TestSignalFanout_StopAndStopNow(t *testing.T) {
 	fan := &signalFanout{}
-	before := make(chan os.Signal, 1)
+	before := make(chan os.Signal, 2)
 	fan.add(before)
 	fan.stop()
-	assert.Equal(t, syscall.SIGTERM, <-before)
-	after := make(chan os.Signal, 1)
+	assert.Equal(t, frontStop, <-before)
+	after := make(chan os.Signal, 2)
 	fan.add(after)
-	assert.Equal(t, syscall.SIGTERM, <-after, "a channel added after the stop gets it too")
+	assert.Equal(t, frontStop, <-after, "a channel added after the stop gets it too")
+	fan.stopNow()
+	fan.stopNow() // one time only
+	assert.Equal(t, frontStopNow, <-before)
+	assert.Equal(t, frontStopNow, <-after)
+	assert.Empty(t, before)
+	late := make(chan os.Signal, 2)
+	fan.add(late)
+	assert.Equal(t, frontStop, <-late)
+	assert.Equal(t, frontStopNow, <-late)
+	assert.Equal(t, "stop now", frontStopNow.String())
+}
+
+func TestStopHub_EndStopsTheRunsNow(t *testing.T) {
+	hub, err := newStopHub(t.Context(), nil)
+	require.NoError(t, err)
+	defer hub.close()
+	token := newStopToken()
+	connected := hub.expect(token)
+	stopped, now := make(chan struct{}), make(chan struct{})
+	require.NoError(t, watchScaleStop(t.Context(), hub.addr(), token,
+		func(bool) { close(stopped) }, func() { close(now) }))
+	<-connected
+	require.True(t, hub.stop(token, false))
+	waitClosed(t, stopped, "the worker did not get the stop")
+	select {
+	case <-now:
+		t.Fatal("the first stop lets the runs finish")
+	case <-time.After(50 * time.Millisecond):
+	}
+	hub.end(token)
+	waitClosed(t, now, "the end of the connection did not end the runs")
+	hub.end(token) // a second end does nothing
+}
+
+func TestWatchScaleStop_FrontDiedLetsTheRunsFinish(t *testing.T) {
+	hub, err := newStopHub(t.Context(), nil)
+	require.NoError(t, err)
+	token := newStopToken()
+	connected := hub.expect(token)
+	stopped := make(chan struct{})
+	require.NoError(t, watchScaleStop(t.Context(), hub.addr(), token,
+		func(bool) { close(stopped) }, func() { t.Error("a front that died does not end the runs") }))
+	<-connected
+	hub.close()
+	waitClosed(t, stopped, "the worker did not stop with its front")
+	time.Sleep(50 * time.Millisecond)
+}
+
+func waitClosed(t *testing.T, c <-chan struct{}, message string) {
+	t.Helper()
+	select {
+	case <-c:
+	case <-time.After(5 * time.Second):
+		t.Fatal(message)
+	}
 }
 
 func TestStopHub_WorkerReportsBusyAndIdle(t *testing.T) {
@@ -104,7 +158,7 @@ func TestStopHub_WorkerReportsBusyAndIdle(t *testing.T) {
 	defer hub.close()
 	token := newStopToken()
 	connected := hub.expect(token)
-	require.NoError(t, watchScaleStop(t.Context(), hub.addr(), token, func(bool) {}))
+	require.NoError(t, watchScaleStop(t.Context(), hub.addr(), token, func(bool) {}, func() {}))
 	<-connected
 	next := func() bool {
 		select {

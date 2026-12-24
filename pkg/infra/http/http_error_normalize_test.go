@@ -161,3 +161,10 @@ func TestNormalizeToAppError_StepFailureNamesTheStep(t *testing.T) {
 	assert.Equal(t, "Step calc failed: KeyError: 'items'", dev.Message)
 	assert.Contains(t, dev.Details["error"], "KeyError")
 }
+
+func TestNormalizeToAppError_ServerStopping(t *testing.T) {
+	err := fmt.Errorf("%w: %w", domain.ErrServerStopping, errors.New("signal: killed"))
+	appErr := normalizeToAppError(err, false)
+	assert.Equal(t, stdhttp.StatusServiceUnavailable, appErr.StatusCode)
+	assert.Contains(t, appErr.Message, "kdeps is stopping")
+}

@@ -269,6 +269,25 @@ type LimitsConfig struct {
 	// Concurrency is the number of runs at once in one process. Other runs
 	// wait for a free slot. 0: no limit.
 	Concurrency int `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
+	// Drain is how long the runs in progress get to finish when kdeps stops
+	// (a Go duration). Empty: the listen.drain default (60s).
+	Drain string `yaml:"drain,omitempty" json:"drain,omitempty"`
+}
+
+// ErrServerStopping is the cause of a run that ended because kdeps stopped.
+var ErrServerStopping = errors.New("kdeps is stopping")
+
+// DrainDuration is how long the runs in progress get to finish when kdeps
+// stops: deploy.limits.drain, else fallback.
+func (w *WorkflowSettings) DrainDuration(fallback time.Duration) time.Duration {
+	if w.Limits == nil || w.Limits.Drain == "" {
+		return fallback
+	}
+	d, err := time.ParseDuration(w.Limits.Drain)
+	if err != nil || d < 0 {
+		return fallback // Check reports it before a run starts
+	}
+	return d
 }
 
 // TimeoutDuration parses Timeout. Empty is 0: no limit.
@@ -287,6 +306,11 @@ func (l *LimitsConfig) TimeoutDuration() (time.Duration, error) {
 func (l *LimitsConfig) Check() error {
 	if l.Concurrency < 0 {
 		return fmt.Errorf("deploy.limits.concurrency: %d is below 0", l.Concurrency)
+	}
+	if l.Drain != "" {
+		if d, err := time.ParseDuration(l.Drain); err != nil || d < 0 {
+			return fmt.Errorf("deploy.limits.drain: %q is not a duration such as 60s", l.Drain)
+		}
 	}
 	_, err := l.TimeoutDuration()
 	return err

@@ -19,10 +19,18 @@
 package cmd
 
 import (
+	"context"
 	"errors"
+	"os"
+	"sync/atomic"
+	"syscall"
 	"testing"
+	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 func TestRunUntilSignalOrError_StartError(t *testing.T) {
@@ -30,4 +38,74 @@ func TestRunUntilSignalOrError_StartError(t *testing.T) {
 		start: func() error { return errors.New("start failed") },
 	})
 	require.Error(t, err)
+}
+
+// sendSignals makes the next subscriber of the process signals get sigs.
+func sendSignals(t *testing.T, sigs ...os.Signal) {
+	t.Helper()
+	orig := notifySignalsFunc
+	origStops := stopSignals
+	stopSignals = &signalFanout{}
+	t.Cleanup(func() { notifySignalsFunc = orig; stopSignals = origStops })
+	notifySignalsFunc = func(c chan<- os.Signal, _ ...os.Signal) {
+		go func() {
+			for _, sig := range sigs {
+				c <- sig
+			}
+		}()
+	}
+}
+
+// drainTest is a server with one request in progress, which ends after
+// requestTime or when the runs are ended.
+func drainTest(t *testing.T, drain, requestTime time.Duration) (signalServeConfig, *atomic.Bool) {
+	t.Helper()
+	freshServerRuns(t)
+	runs := serverRunsRoot()
+	ended := &atomic.Bool{}
+	request := make(chan struct{})
+	return signalServeConfig{
+		drain: drain,
+		start: func() error {
+			defer close(request)
+			select {
+			case <-time.After(requestTime):
+			case <-runs.Done():
+				ended.Store(errors.Is(context.Cause(runs), domain.ErrServerStopping))
+			}
+			return nil
+		},
+		shutdown: func(ctx context.Context) error {
+			select {
+			case <-request:
+				return nil
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+		},
+		logShutdownErrors: true,
+	}, ended
+}
+
+func TestRunUntilSignal_RequestInProgressFinishes(t *testing.T) {
+	sendSignals(t, syscall.SIGTERM, frontStop) // a worker gets a Ctrl+C and the stop of its front
+	cfg, ended := drainTest(t, time.Minute, 200*time.Millisecond)
+	require.NoError(t, runUntilSignalOrError(cfg))
+	assert.False(t, ended.Load(), "the request got its time")
+}
+
+func TestRunUntilSignal_DrainEndsTheRuns(t *testing.T) {
+	sendSignals(t, syscall.SIGTERM)
+	cfg, ended := drainTest(t, 50*time.Millisecond, time.Minute)
+	require.NoError(t, runUntilSignalOrError(cfg))
+	assert.True(t, ended.Load(), "the run is ended after the drain time")
+}
+
+func TestRunUntilSignal_SecondSignalEndsTheRuns(t *testing.T) {
+	sendSignals(t, syscall.SIGINT, syscall.SIGINT)
+	cfg, ended := drainTest(t, time.Minute, time.Minute)
+	start := time.Now()
+	require.NoError(t, runUntilSignalOrError(cfg))
+	assert.True(t, ended.Load())
+	assert.Less(t, time.Since(start), 10*time.Second)
 }

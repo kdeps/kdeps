@@ -23,7 +23,8 @@
 #   - http_request retries a 503 and a POST sends its body again
 #   - a refused connection and a timeout reach onError (with or without failOnError)
 #   - the API server keeps serving through failed requests, in parallel
-#   - SIGTERM lets a request in flight finish (POSIX only)
+#   - SIGTERM lets a request in flight finish; deploy.limits.drain and a
+#     second signal end it (POSIX only)
 #   - a chat retries a 503, a dropped connection and a body that is not JSON
 #   - a chat that gets no answer stops at its timeout and falls back
 # docs/v2/reference/reliability.md describes the same behavior.
@@ -276,6 +277,54 @@ $(grep -m1 -A40 -E 'panic|fatal error' "$RF_DIR/api.log")"
             else
                 test_failed "reliability faults - SIGTERM drain" "exited=$RF_EXITED reply=$(cat "$RF_DIR/inflight")"
             fi
+
+            # A command of 37s: one signal and deploy.limits.drain, or a second
+            # signal, ends it. The caller gets a 503 and no command stays.
+            for RF_CASE in drain:3s:1 second:60s:2; do
+                IFS=: read -r RF_NAME RF_DRAIN RF_SIGNALS <<< "$RF_CASE"
+                RF_STOP_PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
+                mkdir -p "$RF_DIR/$RF_NAME"
+                cat > "$RF_DIR/$RF_NAME/workflow.yaml" << YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: stop-$RF_NAME
+  version: "1.0.0"
+  targetActionId: work
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: $RF_STOP_PORT
+    routes:
+      - {path: /work, methods: [GET], public: true}
+  limits: {drain: $RF_DRAIN}
+resources:
+  - actionId: work
+    component:
+      name: exec
+      with: {command: "sleep 37.$RF_STOP_PORT", timeout: 60s}
+YAML
+                "$KDEPS_BIN" run "$RF_DIR/$RF_NAME/workflow.yaml" > "$RF_DIR/$RF_NAME.log" 2>&1 &
+                RF_KDEPS_PID=$!
+                wait_for_kdeps_port "$RF_STOP_PORT" 30 "$RF_KDEPS_PID" "$RF_DIR/$RF_NAME.log"
+                (command curl -s -w ' %{http_code}' --max-time 30 "http://127.0.0.1:$KDEPS_BOUND_PORT/work" > "$RF_DIR/$RF_NAME.out") &
+                RF_CURL=$!
+                sleep 1
+                RF_START=$(rf_now)
+                kill -TERM "$RF_KDEPS_PID"
+                [ "$RF_SIGNALS" = "2" ] && sleep 1 && kill -TERM "$RF_KDEPS_PID"
+                wait "$RF_KDEPS_PID" 2> /dev/null
+                RF_TOOK=$(rf_since "$RF_START")
+                wait "$RF_CURL" 2> /dev/null
+                RF_KDEPS_PID=""
+                if grep -q 'kdeps is stopping.* 503$' <(tr -d '\n' < "$RF_DIR/$RF_NAME.out") &&
+                    ! pgrep -f "sleep 37.$RF_STOP_PORT" > /dev/null &&
+                    python3 -c "import sys;sys.exit(0 if $RF_TOOK < 20 else 1)"; then
+                    test_passed "reliability faults - stop ($RF_NAME) ends a long run with a 503 and its command (${RF_TOOK}s)"
+                else
+                    test_failed "reliability faults - stop ($RF_NAME)" "took=${RF_TOOK}s reply=$(cat "$RF_DIR/$RF_NAME.out") left=$(pgrep -af "sleep 37.$RF_STOP_PORT") log=$(tail -12 "$RF_DIR/$RF_NAME.log")"
+                fi
+            done
             ;;
     esac
 else
