@@ -244,3 +244,11 @@ func TestIsModelGuardCall(t *testing.T) {
 	assert.False(t, isModelGuardCall([]string{"kdeps", "run", "model-guard"}))
 	assert.False(t, isModelGuardCall([]string{"kdeps"}))
 }
+
+// `go install github.com/kdeps/kdeps/v3@latest` refuses a module whose go.mod
+// has a replace or an exclude directive.
+func TestGoModAllowsGoInstall(t *testing.T) {
+	data, err := os.ReadFile("go.mod")
+	require.NoError(t, err)
+	assert.NotRegexp(t, `(?m)^(replace|exclude)\b`, string(data))
+}

@@ -212,10 +212,10 @@ func TestLatestStableReleaseTagFromAPI_SkipsNightliesAndPrereleases(t *testing.T
 		assert.Equal(t, "/repos/kdeps/kdeps/releases", r.URL.Path)
 		assert.Equal(t, "20", r.URL.Query().Get("per_page"))
 		_, _ = w.Write([]byte(`[
-			{"tag_name":"v2.9.0-nightly202608190312","draft":false,"prerelease":false},
-			{"tag_name":"v2.9.0-rc1","draft":false,"prerelease":true},
-			{"tag_name":"v2.8.0","draft":false,"prerelease":false},
-			{"tag_name":"v2.7.0","draft":false,"prerelease":false}
+			{"tag_name":"v2.9.0-nightly202608190312","draft":false,"prerelease":false,"assets":[{"name":"kdeps_0_checksums.txt"}]},
+			{"tag_name":"v2.9.0-rc1","draft":false,"prerelease":true,"assets":[{"name":"kdeps_0_checksums.txt"}]},
+			{"tag_name":"v2.8.0","draft":false,"prerelease":false,"assets":[{"name":"kdeps_0_checksums.txt"}]},
+			{"tag_name":"v2.7.0","draft":false,"prerelease":false,"assets":[{"name":"kdeps_0_checksums.txt"}]}
 		]`))
 	}))
 	t.Cleanup(server.Close)
@@ -232,8 +232,8 @@ func TestLatestStableReleaseTagFromAPI_SkipsDrafts(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`[
-			{"tag_name":"v3.0.0","draft":true,"prerelease":false},
-			{"tag_name":"v2.9.0","draft":false,"prerelease":false}
+			{"tag_name":"v3.0.0","draft":true,"prerelease":false,"assets":[{"name":"kdeps_0_checksums.txt"}]},
+			{"tag_name":"v2.9.0","draft":false,"prerelease":false,"assets":[{"name":"kdeps_0_checksums.txt"}]}
 		]`))
 	}))
 	t.Cleanup(server.Close)
@@ -249,7 +249,9 @@ func TestLatestStableReleaseTagFromAPI_NoneFound(t *testing.T) {
 	t.Parallel()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`[{"tag_name":"v2.9.0-nightly202608190312","draft":false,"prerelease":false}]`))
+		_, _ = w.Write([]byte(`[
+			{"tag_name":"v2.9.0-nightly202608190312","assets":[{"name":"kdeps_0_checksums.txt"}]}
+		]`))
 	}))
 	t.Cleanup(server.Close)
 
@@ -264,7 +266,7 @@ func TestLatestStableReleaseTagFromAPI_NilClient(t *testing.T) {
 	t.Parallel()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`[{"tag_name":"v1.2.3","draft":false,"prerelease":false}]`))
+		_, _ = w.Write([]byte(`[{"tag_name":"v1.2.3","draft":false,"prerelease":false,"assets":[{"name":"kdeps_0_checksums.txt"}]}]`))
 	}))
 	t.Cleanup(server.Close)
 
@@ -278,7 +280,7 @@ func TestLatestStableReleaseTagFromAPI_WithToken(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "Bearer test-token", r.Header.Get("Authorization"))
-		_, _ = w.Write([]byte(`[{"tag_name":"v3.0.0","draft":false,"prerelease":false}]`))
+		_, _ = w.Write([]byte(`[{"tag_name":"v3.0.0","draft":false,"prerelease":false,"assets":[{"name":"kdeps_0_checksums.txt"}]}]`))
 	}))
 	t.Cleanup(server.Close)
 
@@ -376,10 +378,10 @@ func TestLatestNightlyReleaseTagFromAPI_PicksNewestNightlySkipsStableAndDraft(t 
 		assert.Equal(t, "/repos/kdeps/kdeps/releases", r.URL.Path)
 		assert.Equal(t, "20", r.URL.Query().Get("per_page"))
 		_, _ = w.Write([]byte(`[
-			{"tag_name":"v2.9.0-nightly202608260500","draft":true},
-			{"tag_name":"v2.9.0-nightly202608260200","draft":false},
-			{"tag_name":"v2.9.0","draft":false},
-			{"tag_name":"v2.8.0-nightly202608190312","draft":false}
+			{"tag_name":"v2.9.0-nightly202608260500","draft":true,"assets":[{"name":"kdeps_0_checksums.txt"}]},
+			{"tag_name":"v2.9.0-nightly202608260200","draft":false,"assets":[{"name":"kdeps_0_checksums.txt"}]},
+			{"tag_name":"v2.9.0","draft":false,"assets":[{"name":"kdeps_0_checksums.txt"}]},
+			{"tag_name":"v2.8.0-nightly202608190312","draft":false,"assets":[{"name":"kdeps_0_checksums.txt"}]}
 		]`))
 	}))
 	t.Cleanup(server.Close)
@@ -395,7 +397,7 @@ func TestLatestNightlyReleaseTagFromAPI_NoneFound(t *testing.T) {
 	t.Parallel()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`[{"tag_name":"v2.9.0","draft":false}]`))
+		_, _ = w.Write([]byte(`[{"tag_name":"v2.9.0","draft":false,"assets":[{"name":"kdeps_0_checksums.txt"}]}]`))
 	}))
 	t.Cleanup(server.Close)
 
@@ -410,7 +412,7 @@ func TestLatestNightlyReleaseTagFromAPI_NilClient(t *testing.T) {
 	t.Parallel()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`[{"tag_name":"v1.2.3-nightly202608260200","draft":false}]`))
+		_, _ = w.Write([]byte(`[{"tag_name":"v1.2.3-nightly202608260200","draft":false,"assets":[{"name":"kdeps_0_checksums.txt"}]}]`))
 	}))
 	t.Cleanup(server.Close)
 
@@ -424,7 +426,7 @@ func TestLatestNightlyReleaseTagFromAPI_WithToken(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "Bearer test-token", r.Header.Get("Authorization"))
-		_, _ = w.Write([]byte(`[{"tag_name":"v3.0.0-nightly202608260200","draft":false}]`))
+		_, _ = w.Write([]byte(`[{"tag_name":"v3.0.0-nightly202608260200","draft":false,"assets":[{"name":"kdeps_0_checksums.txt"}]}]`))
 	}))
 	t.Cleanup(server.Close)
 
@@ -464,6 +466,40 @@ func TestLatestNightlyReleaseTag_Wrapper(t *testing.T) {
 	t.Parallel()
 
 	tag, err := gh.LatestNightlyReleaseTag(context.Background(), "kdeps/kdeps")
+	if err != nil {
+		assert.Contains(t, err.Error(), "GitHub")
+		return
+	}
+	assert.NotEmpty(t, tag)
+}
+
+// A release is published before its files are there: until the checksums file
+// (the last one) is up, the release before it is the newest to install.
+func TestNewestRelease_SkipsOneWithNoFilesYet(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[
+			{"tag_name":"v3.2.0","assets":[]},
+			{"tag_name":"v3.1.1","assets":[{"name":"kdeps_Linux_x86_64.tar.gz"}]},
+			{"tag_name":"v3.1.0-nightly202612240847","assets":[{"name":"kdeps_3.1.0-nightly202612240847_checksums.txt"}]},
+			{"tag_name":"v3.1.0","assets":[{"name":"kdeps_3.1.0_checksums.txt"}]}
+		]`))
+	}))
+	t.Cleanup(server.Close)
+
+	stable, err := gh.LatestStableReleaseTagFromAPI(t.Context(), server.URL, "kdeps/kdeps", server.Client())
+	require.NoError(t, err)
+	assert.Equal(t, "3.1.0", stable)
+	newest, err := gh.LatestKdepsReleaseTagFromAPI(t.Context(), server.URL, "kdeps/kdeps", server.Client())
+	require.NoError(t, err)
+	assert.Equal(t, "3.1.0-nightly202612240847", newest)
+}
+
+func TestLatestKdepsReleaseTag_Wrapper(t *testing.T) {
+	t.Parallel()
+
+	tag, err := gh.LatestKdepsReleaseTag(t.Context(), "kdeps/kdeps")
 	if err != nil {
 		assert.Contains(t, err.Error(), "GitHub")
 		return

@@ -19,11 +19,42 @@
 // Package version provides global version information for KDeps.
 package version
 
+import (
+	"regexp"
+	"runtime/debug"
+	"strings"
+)
+
+// devVersion is the version of a build that sets none.
+const devVersion = "2.0.0-dev"
+
 var (
 	// Version is the current version of KDeps.
 	//nolint:gochecknoglobals // Version is injected at build time via ldflags
-	Version = "2.0.0-dev"
+	Version = devVersion
 	// Commit is the git commit SHA of the current build.
 	//nolint:gochecknoglobals // Commit is injected at build time via ldflags
 	Commit = "dev"
 )
+
+// releaseRE matches a release or nightly tag, not a commit's pseudo-version.
+var releaseRE = regexp.MustCompile(`^v\d+\.\d+\.\d+(-nightly\d+)?$`)
+
+// UseBuildInfo sets Version from what Go recorded in the binary, where the
+// build did not set it. main calls it once, before anything reads Version.
+func UseBuildInfo() {
+	if info, ok := debug.ReadBuildInfo(); ok {
+		Version = fromBuildInfo(Version, info)
+	}
+}
+
+// fromBuildInfo is the version of a kdeps made with
+// `go install github.com/kdeps/kdeps/v3@VERSION`: that build passes no
+// ldflags, but Go records the module version. Only a module that Go
+// downloaded has a sum, so a build in a checkout stays current.
+func fromBuildInfo(current string, info *debug.BuildInfo) string {
+	if current != devVersion || info.Main.Sum == "" || !releaseRE.MatchString(info.Main.Version) {
+		return current
+	}
+	return strings.TrimPrefix(info.Main.Version, "v")
+}

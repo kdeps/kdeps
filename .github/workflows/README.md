@@ -22,6 +22,7 @@ Scans each PR, and main once a day.
 **Trigger**: Version tags (v*)
 
 Creates official releases when version tags are pushed. This workflow:
+- Keeps the last complete release as the latest until the new one has its files
 - Runs the release gate (release-gate.yml) first; a red cell stops the release
 - Builds binaries for all supported platforms (macOS, Linux, Windows)
 - Uses GoReleaser for cross-platform compilation with Zig

@@ -12,6 +12,11 @@ updates:
       prefix: "chore(deps)"
     ignore:
       - dependency-name: "github.com/playwright-community/playwright-go"
+      # langchaingo/llms/googleai needs the deprecated SDK below v0.16: later
+      # ones do not build with it. An exclude in go.mod would also hold it, but
+      # it makes `go install github.com/kdeps/kdeps/v3@latest` an error.
+      - dependency-name: "github.com/google/generative-ai-go"
+        versions: [">=0.16.0"]
 
   - package-ecosystem: "npm"
     directory: "/"

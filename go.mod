@@ -210,16 +210,3 @@ require (
 	nhooyr.io/websocket v1.8.7 // indirect
 	sigs.k8s.io/yaml v1.6.0 // indirect
 )
-
-exclude (
-	// langchaingo/llms/googleai uses the deprecated google/generative-ai-go SDK which
-	// is incompatible with cloud.google.com/go/ai v0.8.0+ (VideoMetadata type rename).
-	// Excluded to prevent accidental local upgrades; the nightly workflow pins the
-	// whole google-ai family after go get -u and lint is continue-on-error there.
-	github.com/google/generative-ai-go v0.16.0
-	github.com/google/generative-ai-go v0.17.0
-	github.com/google/generative-ai-go v0.18.0
-	github.com/google/generative-ai-go v0.19.0
-	github.com/google/generative-ai-go v0.20.0
-	github.com/google/generative-ai-go v0.20.1
-)

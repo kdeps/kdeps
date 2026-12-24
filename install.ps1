@@ -5,15 +5,15 @@
 .DESCRIPTION
   Downloads the latest (or a pinned) kdeps release zip from GitHub, extracts
   kdeps.exe into an install directory, and adds that directory to the user's
-  PATH. Mirrors install.sh's -b/-tag flags for parity across platforms.
+  PATH. Does the same as install.sh -b DIR VERSION.
 .PARAMETER BinDir
   Directory to install kdeps.exe into. Defaults to "$env:USERPROFILE\.local\bin".
 .PARAMETER Tag
-  Release tag to install (e.g. "v2.1.0"). Defaults to the latest release.
+  Release to install, such as v3.40.0 or 3.40.0. Defaults to the latest release.
 .EXAMPLE
   irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 .EXAMPLE
-  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v2.1.0 -BinDir C:\tools\bin
+  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.40.0 -BinDir C:\tools\bin
 #>
 [CmdletBinding()]
 param(
@@ -21,84 +21,123 @@ param(
     [string]$Tag = ""
 )
 
-$ErrorActionPreference = "Stop"
+# Everything runs in one script block: with `irm ... | iex` the script runs in
+# the user's own session, where a setting would stay and `exit` would close
+# the window.
+& {
+    param([string]$BinDir, [string]$Tag)
 
-function Write-Info($msg) { Write-Host $msg -ForegroundColor Cyan }
-function Write-Success($msg) { Write-Host $msg -ForegroundColor Green }
-function Write-Err($msg) { Write-Host $msg -ForegroundColor Red }
+    $ErrorActionPreference = "Stop"
+    # The progress bar of Windows PowerShell 5.1 makes a download many times slower.
+    $ProgressPreference = "SilentlyContinue"
 
-$Owner = "kdeps"
-$Repo = "kdeps"
+    function Write-Info($msg) { Write-Host $msg -ForegroundColor Cyan }
+    function Write-Success($msg) { Write-Host $msg -ForegroundColor Green }
 
-$arch = if ([Environment]::Is64BitOperatingSystem) {
-    if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64" -or $env:PROCESSOR_ARCHITEW6432 -eq "ARM64") { "arm64" } else { "x86_64" }
-} else {
-    "i386"
-}
+    $releases = "https://github.com/kdeps/kdeps/releases"
+    $api = "https://api.github.com/repos/kdeps/kdeps/releases"
+    $asset = "kdeps_Windows_x86_64.zip"
 
-if ($arch -ne "x86_64") {
-    Write-Err "kdeps Windows releases are only published for x86_64; detected '$arch'."
-    exit 1
-}
-
-if ([string]::IsNullOrEmpty($Tag)) {
-    Write-Info "Checking GitHub for the latest kdeps release..."
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Owner/$Repo/releases/latest" -Headers @{ "Accept" = "application/json" }
-    $Tag = $release.tag_name
-} else {
-    Write-Info "Using pinned release $Tag"
-}
-
-if ([string]::IsNullOrEmpty($Tag)) {
-    Write-Err "Unable to determine a release tag to install."
-    exit 1
-}
-
-$asset = "kdeps_Windows_x86_64.zip"
-$downloadUrl = "https://github.com/$Owner/$Repo/releases/download/$Tag/$asset"
-
-Write-Info "Installing kdeps $Tag for windows/$arch"
-
-$tmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
-New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
-
-try {
-    $zipPath = Join-Path $tmpDir $asset
-    Write-Info "Downloading $downloadUrl"
-    Invoke-WebRequest -Uri $downloadUrl -OutFile $zipPath -UseBasicParsing
-
-    Write-Info "Extracting archive..."
-    Expand-Archive -Path $zipPath -DestinationPath $tmpDir -Force
-
-    $exeSrc = Get-ChildItem -Path $tmpDir -Filter "kdeps.exe" -Recurse | Select-Object -First 1
-    if (-not $exeSrc) {
-        Write-Err "kdeps.exe not found in downloaded archive."
-        exit 1
+    if (-not [Environment]::Is64BitOperatingSystem) {
+        throw "kdeps needs a 64-bit Windows."
+    }
+    if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64" -or $env:PROCESSOR_ARCHITEW6432 -eq "ARM64") {
+        Write-Info "There is no kdeps for Windows on ARM yet: this is the x86_64 one, which Windows 11 runs in emulation."
     }
 
-    if (-not (Test-Path $BinDir)) {
-        New-Item -ItemType Directory -Path $BinDir -Force | Out-Null
+    # Save-Release downloads the zip of a release into a folder and checks it.
+    # False: the release has no files (yet). A wrong checksum is an error.
+    function Save-Release([string]$Tag, [string]$Dir, [bool]$Pinned) {
+        $sums = "kdeps_$($Tag -replace '^v', '')_checksums.txt"
+        try {
+            Invoke-WebRequest -Uri "$releases/download/$Tag/$asset" -OutFile (Join-Path $Dir $asset) -UseBasicParsing
+        } catch {
+            Write-Info "No download of kdeps ${Tag}: $($_.Exception.Message)"
+            return $false
+        }
+        try {
+            Invoke-WebRequest -Uri "$releases/download/$Tag/$sums" -OutFile (Join-Path $Dir $sums) -UseBasicParsing
+        } catch {
+            # The checksums come last: a release without them is not complete.
+            if (-not $Pinned) { return $false }
+            Write-Info "kdeps $Tag has no checksums file; the download is not checked."
+            return $true
+        }
+        $want = ""
+        foreach ($line in Get-Content (Join-Path $Dir $sums)) {
+            $fields = $line.Trim() -split '\s+'
+            if ($fields.Count -eq 2 -and $fields[1] -eq $asset) { $want = $fields[0] }
+        }
+        $got = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $Dir $asset)).Hash
+        if ($want -ne $got) {
+            throw "The download is damaged or changed (sha256 $got, want $want). Nothing was installed. Run the command again."
+        }
+        return $true
     }
 
-    $exeDest = Join-Path $BinDir "kdeps.exe"
-    Copy-Item -Path $exeSrc.FullName -Destination $exeDest -Force
-    Write-Success "  kdeps.exe -> $exeDest"
-} finally {
-    Remove-Item -Path $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
-}
+    $pinned = -not ([string]::IsNullOrEmpty($Tag) -or $Tag -eq "latest")
+    if (-not $pinned) {
+        Write-Info "Checking GitHub for the latest kdeps release..."
+        $Tag = (Invoke-RestMethod -Uri "$api/latest" -UseBasicParsing).tag_name
+        if ([string]::IsNullOrEmpty($Tag)) {
+            throw "GitHub did not answer with the latest release. Try again, or name a version from $releases"
+        }
+    } elseif ($Tag -match '^\d') {
+        $Tag = "v$Tag"
+    }
 
-$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-$pathEntries = @()
-if ($userPath) { $pathEntries = $userPath -split ";" }
-if ($pathEntries -notcontains $BinDir) {
-    $newUserPath = if ($userPath) { "$userPath;$BinDir" } else { $BinDir }
-    [Environment]::SetEnvironmentVariable("Path", $newUserPath, "User")
-    Write-Info "Added $BinDir to your user PATH."
-}
-if (($env:Path -split ";") -notcontains $BinDir) {
-    $env:Path = "$env:Path;$BinDir"
-}
+    $tmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
+    New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
+    try {
+        Write-Info "Downloading kdeps $Tag..."
+        $saved = Save-Release $Tag $tmpDir $pinned
+        if (-not $saved -and -not $pinned) {
+            # A new release is the latest for some minutes before its files are there.
+            $newest = $Tag
+            $Tag = ""
+            foreach ($rel in (Invoke-RestMethod -Uri "${api}?per_page=20" -UseBasicParsing)) {
+                if ($rel.tag_name -ne $newest -and ($rel.assets | Where-Object { $_.name -like "*_checksums.txt" })) {
+                    $Tag = $rel.tag_name
+                    break
+                }
+            }
+            if ($Tag) {
+                Write-Info "The files of $newest are not there yet: installing $Tag. To get $newest later, run: kdeps --upgrade"
+                $saved = Save-Release $Tag $tmpDir $false
+            }
+        }
+        if (-not $saved) {
+            throw "There is no kdeps to download for that release. See the releases: $releases"
+        }
 
-Write-Success "kdeps $Tag installed successfully."
-Write-Host "Restart your terminal, then run:"
-Write-Host "  kdeps --version" -ForegroundColor Yellow
+        Expand-Archive -Path (Join-Path $tmpDir $asset) -DestinationPath $tmpDir -Force
+        $exeSrc = Get-ChildItem -Path $tmpDir -Filter "kdeps.exe" -Recurse | Select-Object -First 1
+        if (-not $exeSrc) {
+            throw "kdeps.exe is not in the downloaded archive."
+        }
+        if (-not (Test-Path $BinDir)) {
+            New-Item -ItemType Directory -Path $BinDir -Force | Out-Null
+        }
+        # PATH needs the full path.
+        $BinDir = (Resolve-Path $BinDir).Path
+        Copy-Item -Path $exeSrc.FullName -Destination (Join-Path $BinDir "kdeps.exe") -Force
+    } finally {
+        Remove-Item -Path $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Write-Success "Installed kdeps $($Tag -replace '^v', '') in $BinDir"
+
+    $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+    if (($userPath -split ";") -notcontains $BinDir) {
+        $newUserPath = if ($userPath) { "$userPath;$BinDir" } else { $BinDir }
+        [Environment]::SetEnvironmentVariable("Path", $newUserPath, "User")
+        Write-Info "Added $BinDir to your user PATH."
+    }
+    if (($env:Path -split ";") -notcontains $BinDir) {
+        $env:Path = "$env:Path;$BinDir"
+    }
+    $found = Get-Command kdeps -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($found -and $found.Source -and $found.Source -ne (Join-Path $BinDir "kdeps.exe")) {
+        Write-Host "Another kdeps comes first in your PATH: $($found.Source). Remove it, or put $BinDir before it." -ForegroundColor Yellow
+    }
+    Write-Host "Start: kdeps new my-agent"
+} -BinDir $BinDir -Tag $Tag

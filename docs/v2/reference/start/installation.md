@@ -41,6 +41,17 @@ Use `linux_arm64` in the name on ARM machines.
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
 ```
 
+The script installs the latest release into `~/.local/bin`. It checks the download against the checksums of the release, and adds the folder to the `PATH` of your shell. It prints the file it changed. If the folder is already in your `PATH`, it changes no file.
+
+To install one version, or to use another folder, put the options after `sh -s --`:
+
+```bash
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.40.0
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sudo sh -s -- -b /usr/local/bin   # all users
+```
+
+A new release gets its files some minutes after it is published. In that time, the script installs the release before it.
+
 ## Windows (PowerShell)
 
 ```powershell
@@ -63,11 +74,13 @@ wget -qO- https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
 
 ## From source
 
-Recommended: `go install`
+Recommended: `go install`. It needs Go and a C compiler (`gcc` or `clang`).
 
 ```bash
 go install github.com/kdeps/kdeps/v3@latest
 ```
+
+Releases up to v3.40.0 do not install this way.
 
 Or build manually:
 
@@ -97,7 +110,7 @@ kdeps --version
 
 The output is similar to this:
 ```
-kdeps version 2.21.0
+kdeps version 3.40.0 (commit: 175394b86128747310184b9e55bce9ed49c7fae5)
 ```
 
 ## First run: assets
@@ -222,15 +235,17 @@ v3 groups the YAML keys and drops native resource kinds. A v2 file fails with an
 
 ### Permission denied error
 
-If you encounter a `Permission Denied` error during installation:
+If the script cannot write to the folder, install into your own folder (the default) or use `sudo` with a system folder:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sudo sh
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sudo sh -s -- -b /usr/local/bin
 ```
+
+Do not use `sudo` without `-b`: kdeps then goes to the home folder of `root`.
 
 ### Command not found
 
-If `kdeps` is not found after installation, add `~/.local/bin` to your PATH:
+If `kdeps` is not found after installation, open a new terminal. If it is still not found, add `~/.local/bin` to your PATH:
 
 ```bash
 # Add to ~/.bashrc or ~/.zshrc

@@ -26,6 +26,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -41,6 +42,79 @@ const (
 // nightly tags (e.g. "v2.9.0-nightly202608190312") and any other suffix.
 var stableTagRE = regexp.MustCompile(`^v?\d+\.\d+\.\d+$`)
 
+// checksumsSuffix ends the name of the checksums file of a kdeps release.
+// GoReleaser uploads it after the archives, so a release that has it has its
+// files too.
+const checksumsSuffix = "_checksums.txt"
+
+// releasesPageSize is how many of the newest releases to look through.
+// Nightly releases are cut daily, so 20 comfortably covers the gap back to
+// the last stable release in every realistic case.
+const releasesPageSize = 20
+
+// nightlyTagRE matches a nightly release tag (e.g. "v2.9.0-nightly202608190312"),
+// mirroring the -nightly<timestamp> suffix nightly-release.yml's
+// "Create nightly tag" step generates.
+var nightlyTagRE = regexp.MustCompile(`^v?\d+\.\d+\.\d+-nightly\d+$`)
+
+// release is the part of a GitHub release that kdeps reads.
+type release struct {
+	TagName    string `json:"tag_name"`
+	Draft      bool   `json:"draft"`
+	Prerelease bool   `json:"prerelease"`
+	Assets     []struct {
+		Name string `json:"name"`
+	} `json:"assets"`
+}
+
+// complete reports whether the files of a kdeps release are there. A release
+// is published first and gets its files about half an hour later; until then
+// there is nothing to install.
+func (r release) complete() bool {
+	return slices.ContainsFunc(r.Assets, func(a struct {
+		Name string `json:"name"`
+	}) bool {
+		return strings.HasSuffix(a.Name, checksumsSuffix)
+	})
+}
+
+// apiGet reads /repos/ownerRepo/<path>?<query> from the GitHub API into out.
+func apiGet(ctx context.Context, apiBase, ownerRepo, path, query string, client *http.Client, out any) error {
+	if apiBase == "" {
+		apiBase = defaultAPIBase
+	}
+	if client == nil {
+		client = &http.Client{Timeout: githubClientTimeout}
+	}
+	url := fmt.Sprintf("%s/repos/%s/%s%s", apiBase, ownerRepo, path, query)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return fmt.Errorf("create GitHub request: %w", err)
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	if token := os.Getenv("GITHUB_TOKEN"); token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("GitHub request for %s failed: %w", ownerRepo, err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return fmt.Errorf("read GitHub response for %s: %w", ownerRepo, err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf(
+			"GitHub %s for %s returned %d: %s", path, ownerRepo, resp.StatusCode, strings.TrimSpace(string(body)),
+		)
+	}
+	if err = json.Unmarshal(body, out); err != nil {
+		return fmt.Errorf("parse GitHub response for %s: %w", ownerRepo, err)
+	}
+	return nil
+}
+
 // LatestReleaseTag returns the newest release tag for owner/repo (without a leading v).
 func LatestReleaseTag(ctx context.Context, ownerRepo string) (string, error) {
 	kdeps_debug.Log("enter: LatestReleaseTag")
@@ -53,62 +127,64 @@ func LatestReleaseTagFromAPI(
 	apiBase, ownerRepo string,
 	client *http.Client,
 ) (string, error) {
-	if apiBase == "" {
-		apiBase = defaultAPIBase
+	var rel release
+	if err := apiGet(ctx, apiBase, ownerRepo, "releases/latest", "", client, &rel); err != nil {
+		return "", err
 	}
-	if client == nil {
-		client = &http.Client{Timeout: githubClientTimeout}
-	}
-
-	url := fmt.Sprintf("%s/repos/%s/releases/latest", apiBase, ownerRepo)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return "", fmt.Errorf("create GitHub request: %w", err)
-	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	if token := os.Getenv("GITHUB_TOKEN"); token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("GitHub request for %s failed: %w", ownerRepo, err)
-	}
-	defer resp.Body.Close()
-
-	body, readErr := io.ReadAll(resp.Body)
-	if readErr != nil {
-		return "", fmt.Errorf("read GitHub response for %s: %w", ownerRepo, readErr)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf(
-			"GitHub releases/latest for %s returned %d: %s",
-			ownerRepo,
-			resp.StatusCode,
-			strings.TrimSpace(string(body)),
-		)
-	}
-
-	var payload struct {
-		TagName string `json:"tag_name"`
-	}
-	if unmarshalErr := json.Unmarshal(body, &payload); unmarshalErr != nil {
-		return "", fmt.Errorf("parse GitHub response for %s: %w", ownerRepo, unmarshalErr)
-	}
-	tag := strings.TrimSpace(payload.TagName)
+	tag := strings.TrimSpace(rel.TagName)
 	if tag == "" {
 		return "", fmt.Errorf("GitHub releases/latest for %s returned empty tag_name", ownerRepo)
 	}
 	return strings.TrimPrefix(tag, "v"), nil
 }
 
-// latestStablePageSize is how many most-recent releases to scan for the
-// newest stable tag. Nightly releases are cut daily, so 20 comfortably
-// covers the gap back to the last stable release in every realistic case.
-const latestStablePageSize = 20
+// newestComplete returns the newest release of owner/repo that has its files
+// and that match accepts, without the leading v. kind names it in the error.
+func newestComplete(
+	ctx context.Context,
+	apiBase, ownerRepo string,
+	client *http.Client,
+	kind string,
+	match func(rel release, tag string) bool,
+) (string, error) {
+	var rels []release
+	query := fmt.Sprintf("?per_page=%d", releasesPageSize)
+	if err := apiGet(ctx, apiBase, ownerRepo, "releases", query, client, &rels); err != nil {
+		return "", err
+	}
+	for _, rel := range rels {
+		tag := strings.TrimSpace(rel.TagName)
+		if !rel.Draft && rel.complete() && match(rel, tag) {
+			return strings.TrimPrefix(tag, "v"), nil
+		}
+	}
+	return "", fmt.Errorf(
+		"no %srelease found for %s with its files in the most recent %d releases", kind, ownerRepo, releasesPageSize,
+	)
+}
 
-// LatestStableReleaseTag returns the newest vX.Y.Z release tag for
-// owner/repo (without a leading v), skipping nightly/prerelease/draft
+// LatestKdepsReleaseTag returns the newest kdeps release that has its files,
+// stable or nightly, without a leading v. LatestReleaseTag names a release as
+// soon as it is published, before there is anything to download.
+func LatestKdepsReleaseTag(ctx context.Context, ownerRepo string) (string, error) {
+	kdeps_debug.Log("enter: LatestKdepsReleaseTag")
+	return LatestKdepsReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, http.DefaultClient)
+}
+
+// LatestKdepsReleaseTagFromAPI is LatestKdepsReleaseTag with the given API
+// base and client.
+func LatestKdepsReleaseTagFromAPI(
+	ctx context.Context,
+	apiBase, ownerRepo string,
+	client *http.Client,
+) (string, error) {
+	return newestComplete(ctx, apiBase, ownerRepo, client, "", func(rel release, tag string) bool {
+		return !rel.Prerelease && (stableTagRE.MatchString(tag) || nightlyTagRE.MatchString(tag))
+	})
+}
+
+// LatestStableReleaseTag returns the newest vX.Y.Z release of owner/repo that
+// has its files (without a leading v), skipping nightly, prerelease and draft
 // releases -- unlike LatestReleaseTag, which follows GitHub's
 // /releases/latest and can return a nightly (nightly-release.yml also
 // publishes with make_latest=true).
@@ -124,71 +200,14 @@ func LatestStableReleaseTagFromAPI(
 	apiBase, ownerRepo string,
 	client *http.Client,
 ) (string, error) {
-	if apiBase == "" {
-		apiBase = defaultAPIBase
-	}
-	if client == nil {
-		client = &http.Client{Timeout: githubClientTimeout}
-	}
-
-	url := fmt.Sprintf("%s/repos/%s/releases?per_page=%d", apiBase, ownerRepo, latestStablePageSize)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return "", fmt.Errorf("create GitHub request: %w", err)
-	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	if token := os.Getenv("GITHUB_TOKEN"); token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("GitHub request for %s failed: %w", ownerRepo, err)
-	}
-	defer resp.Body.Close()
-
-	body, readErr := io.ReadAll(resp.Body)
-	if readErr != nil {
-		return "", fmt.Errorf("read GitHub response for %s: %w", ownerRepo, readErr)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf(
-			"GitHub releases for %s returned %d: %s",
-			ownerRepo,
-			resp.StatusCode,
-			strings.TrimSpace(string(body)),
-		)
-	}
-
-	var payload []struct {
-		TagName    string `json:"tag_name"`
-		Draft      bool   `json:"draft"`
-		Prerelease bool   `json:"prerelease"`
-	}
-	if unmarshalErr := json.Unmarshal(body, &payload); unmarshalErr != nil {
-		return "", fmt.Errorf("parse GitHub response for %s: %w", ownerRepo, unmarshalErr)
-	}
-
-	for _, rel := range payload {
-		tag := strings.TrimSpace(rel.TagName)
-		if rel.Draft || rel.Prerelease || !stableTagRE.MatchString(tag) {
-			continue
-		}
-		return strings.TrimPrefix(tag, "v"), nil
-	}
-	return "", fmt.Errorf(
-		"no stable release found for %s in the most recent %d releases", ownerRepo, latestStablePageSize,
-	)
+	return newestComplete(ctx, apiBase, ownerRepo, client, "stable ", func(rel release, tag string) bool {
+		return !rel.Prerelease && stableTagRE.MatchString(tag)
+	})
 }
 
-// nightlyTagRE matches a nightly release tag (e.g. "v2.9.0-nightly202608190312"),
-// mirroring the -nightly<timestamp> suffix nightly-release.yml's
-// "Create nightly tag" step generates.
-var nightlyTagRE = regexp.MustCompile(`^v?\d+\.\d+\.\d+-nightly\d+$`)
-
-// LatestNightlyReleaseTag returns the newest nightly release tag for
-// owner/repo (without a leading v). Unlike LatestStableReleaseTag, this
-// looks FOR the -nightly suffix rather than excluding it.
+// LatestNightlyReleaseTag returns the newest nightly release of owner/repo
+// that has its files (without a leading v). Unlike LatestStableReleaseTag,
+// this looks FOR the -nightly suffix rather than excluding it.
 func LatestNightlyReleaseTag(ctx context.Context, ownerRepo string) (string, error) {
 	kdeps_debug.Log("enter: LatestNightlyReleaseTag")
 	return LatestNightlyReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, http.DefaultClient)
@@ -201,58 +220,7 @@ func LatestNightlyReleaseTagFromAPI(
 	apiBase, ownerRepo string,
 	client *http.Client,
 ) (string, error) {
-	if apiBase == "" {
-		apiBase = defaultAPIBase
-	}
-	if client == nil {
-		client = &http.Client{Timeout: githubClientTimeout}
-	}
-
-	url := fmt.Sprintf("%s/repos/%s/releases?per_page=%d", apiBase, ownerRepo, latestStablePageSize)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return "", fmt.Errorf("create GitHub request: %w", err)
-	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	if token := os.Getenv("GITHUB_TOKEN"); token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("GitHub request for %s failed: %w", ownerRepo, err)
-	}
-	defer resp.Body.Close()
-
-	body, readErr := io.ReadAll(resp.Body)
-	if readErr != nil {
-		return "", fmt.Errorf("read GitHub response for %s: %w", ownerRepo, readErr)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf(
-			"GitHub releases for %s returned %d: %s",
-			ownerRepo,
-			resp.StatusCode,
-			strings.TrimSpace(string(body)),
-		)
-	}
-
-	var payload []struct {
-		TagName string `json:"tag_name"`
-		Draft   bool   `json:"draft"`
-	}
-	if unmarshalErr := json.Unmarshal(body, &payload); unmarshalErr != nil {
-		return "", fmt.Errorf("parse GitHub response for %s: %w", ownerRepo, unmarshalErr)
-	}
-
-	for _, rel := range payload {
-		tag := strings.TrimSpace(rel.TagName)
-		if rel.Draft || !nightlyTagRE.MatchString(tag) {
-			continue
-		}
-		return strings.TrimPrefix(tag, "v"), nil
-	}
-	return "", fmt.Errorf(
-		"no nightly release found for %s in the most recent %d releases", ownerRepo, latestStablePageSize,
-	)
+	return newestComplete(ctx, apiBase, ownerRepo, client, "nightly ", func(_ release, tag string) bool {
+		return nightlyTagRE.MatchString(tag)
+	})
 }
