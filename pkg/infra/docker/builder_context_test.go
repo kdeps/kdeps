@@ -88,6 +88,7 @@ func TestSupervisord_PrepackagedBinary(t *testing.T) {
 	// With prepackaged binary the command must be the bare executable (no args).
 	assert.Contains(t, supervisordContent, "command=/usr/local/bin/kdeps")
 	assert.NotContains(t, supervisordContent, "run /app/workflow.yaml")
+	assert.Contains(t, supervisordContent, "stopwaitsecs=75", "supervisord waits for the requests in progress")
 }
 
 // TestSupervisord_FallbackNoPrepackagedBinary verifies that the supervisord.conf

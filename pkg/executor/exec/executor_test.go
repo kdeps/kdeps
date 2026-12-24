@@ -19,6 +19,8 @@
 package exec_test
 
 import (
+	"context"
+	"errors"
 	"os/exec"
 	"runtime"
 	"testing"
@@ -103,6 +105,17 @@ func TestExecutor_Execute_CommandWithTimeout(t *testing.T) {
 	assert.Equal(t, -1, resultMap["exitCode"])
 	assert.Equal(t, "sleep 1", resultMap["command"])
 	assert.True(t, resultMap["timedOut"].(bool))
+}
+
+func TestExecutor_Execute_RunLimitEndsFirst(t *testing.T) {
+	runCtx, cancel := context.WithTimeoutCause(t.Context(), 100*time.Millisecond, errors.New("deploy.limits.timeout"))
+	defer cancel()
+	ctx, err := executor.NewExecutionContext(runCtx,
+		&domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "test"}})
+	require.NoError(t, err)
+	_, err = execexecutor.NewExecutor().Execute(ctx, &domain.ExecConfig{Command: "sleep 5", Timeout: "30s"})
+	require.ErrorContains(t, err, "command timed out with the run")
+	assert.NotContains(t, err.Error(), "30s", "the timeout of the step did not end it")
 }
 
 func TestExecutor_Execute_FailingCommand(t *testing.T) {

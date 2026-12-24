@@ -213,6 +213,7 @@ func TestWriteDockerCompose_KeepsAnEditedFile(t *testing.T) {
 	second, err := os.ReadFile(path)
 	require.NoError(t, err)
 	assert.Contains(t, string(second), "image: shop:1.1.0")
+	assert.Contains(t, string(second), "stop_grace_period: 85s")
 
 	// Edited: kept, and the note says so.
 	edited := strings.Replace(string(second), "restart: unless-stopped", "restart: always", 1)

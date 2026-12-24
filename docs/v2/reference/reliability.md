@@ -57,7 +57,8 @@ flow:
 |---|---|
 | A resource fails and has no `onError` | That request gets a 500 with the error envelope. The next request is served normally. |
 | Many requests at once, some of them fail | Each request gets its own answer. A failed request does not change another request. The test sends 30 at once, with 15 that fail. |
-| The process gets SIGTERM | The server stops new connections, lets the requests in flight finish, then exits. |
+| The process gets SIGTERM or Ctrl+C | The server takes no new requests. The requests in progress get 60s to finish (`deploy.limits.drain`), then the server exits. |
+| A request is not finished after that time, or a second signal comes | kdeps ends the run and each command that the run started. The caller gets a `503` that says `kdeps is stopping`. |
 | The host has no IPv6 | The server starts on IPv4 only. |
 
 ## Not covered

@@ -237,6 +237,9 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	srv := s.httpServer
 	s.srvMu.Unlock()
 	err := shutdownHTTPServerIfRunning(ctx, srv, s.logger, "HTTP")
+	if err != nil {
+		return err // requests are still in progress, and they use the store
+	}
 	s.srvMu.Lock()
 	store := s.idemStore
 	s.idemStore = nil
@@ -244,5 +247,5 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	if store != nil {
 		_ = store.Close()
 	}
-	return err
+	return nil
 }

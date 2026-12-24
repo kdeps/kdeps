@@ -67,7 +67,7 @@ func dispatchExecution(
 
 	mode := executionModeForFunc(workflow)
 	if isServerMode(mode) {
-		stopListeners := startBackgroundListeners(eng, workflow, workflowPath, debugMode)
+		stopListeners := startServerListeners(eng, workflow, workflowPath, debugMode)
 		defer stopListeners() // after the server stops: finish the listener events
 	}
 	switch mode {

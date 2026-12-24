@@ -50,6 +50,10 @@ func (e *Executor) runCommandWithTimeout(
 	}
 
 	if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
+		after := fmt.Sprintf("after %v", timeout)
+		if !errors.Is(context.Cause(runCtx), context.DeadlineExceeded) {
+			after = "with the run" // the time limit of the run ended first
+		}
 		return map[string]interface{}{
 			"success":  false,
 			"exitCode": -1,
@@ -59,7 +63,7 @@ func (e *Executor) runCommandWithTimeout(
 			"error":    "command timed out",
 			"timedOut": true,
 			"result":   stdout.String(),
-		}, &ResultError{fmt.Errorf("command timed out after %v%s", timeout, outputNote(stdout, stderr))}
+		}, &ResultError{fmt.Errorf("command timed out %s%s", after, outputNote(stdout, stderr))}
 	}
 	if maxOutputBytes > 0 && int64(stdout.Len()) > maxOutputBytes {
 		return nil, fmt.Errorf("exec stdout exceeds output limit of %d bytes", maxOutputBytes)

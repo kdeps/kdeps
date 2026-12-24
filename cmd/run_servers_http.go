@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -68,6 +69,7 @@ func startHTTPServerWithEngine(
 
 	start, shutdown := httpServerStartFunc, httpServerShutdownFunc // read once: start runs in a goroutine
 	return runUntilSignalOrError(httpServerSignalServeConfig(
+		workflow,
 		func() error {
 			return start(httpServer, addr, devMode)
 		},
@@ -132,6 +134,7 @@ func startBothServersWithEngine(
 
 	start, shutdown := httpServerStartFunc, httpServerShutdownFunc // read once: start runs in a goroutine
 	return runUntilSignalOrError(httpServerSignalServeConfig(
+		workflow,
 		func() error {
 			if startErr := start(httpServer, addr, devMode); startErr != nil {
 				return fmt.Errorf("server error: %w", startErr)
@@ -173,6 +176,7 @@ func startSplitServers(
 	webStart, webShutdown := webServerStartFunc, webServerShutdownFunc
 	apiStart, apiShutdown := httpServerStartFunc, httpServerShutdownFunc
 	return runUntilSignalOrError(httpServerSignalServeConfig(
+		workflow,
 		func() error {
 			serveErr := make(chan error, splitServerCount)
 			go func() { serveErr <- webStart(webServer, ctx) }()
@@ -183,11 +187,12 @@ func startSplitServers(
 			return nil
 		},
 		func(stopCtx context.Context) error {
-			webErr := webShutdown(webServer, stopCtx)
-			if shutdownErr := apiShutdown(httpServer, stopCtx); shutdownErr != nil {
-				return shutdownErr
-			}
-			return webErr
+			// At the same time: neither server takes new requests while the
+			// other finishes its own.
+			webErr := make(chan error, 1)
+			go func() { webErr <- webShutdown(webServer, stopCtx) }()
+			apiErr := apiShutdown(httpServer, stopCtx)
+			return cmp.Or(apiErr, <-webErr)
 		},
 		"Server",
 		func() { webServer.Stop(processRoot()) },

@@ -133,6 +133,7 @@ func TestStartBackgroundListeners_StopWaitsForDrain(t *testing.T) {
 }
 
 func TestStartListenRunner_SecondSignalStopsNow(t *testing.T) {
+	freshServerRuns(t)
 	origNotify := notifySignalsFunc
 	t.Cleanup(func() { notifySignalsFunc = origNotify })
 	notifySignalsFunc = func(c chan<- os.Signal, _ ...os.Signal) {

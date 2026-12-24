@@ -5,6 +5,7 @@ package executor
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -156,4 +157,13 @@ func TestExecute_NoLimits(t *testing.T) {
 	close(w.gate)
 	wg.Wait()
 	assert.Equal(t, int32(3), w.peak.Load())
+}
+
+func TestRunLimitError_ServerStopping(t *testing.T) {
+	ctx, cancel := context.WithCancelCause(context.Background())
+	cancel(domain.ErrServerStopping)
+	err := runLimitError(ctx, limitsWorkflow(&domain.LimitsConfig{}), errors.New("killed"))
+	require.ErrorIs(t, err, domain.ErrServerStopping)
+	require.ErrorContains(t, err, "killed")
+	require.NoError(t, runLimitError(ctx, limitsWorkflow(nil), nil))
 }

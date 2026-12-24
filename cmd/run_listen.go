@@ -55,12 +55,15 @@ func listenOptions(
 	workflowPath string,
 	debugMode bool,
 ) listen.Options {
-	defaults, _ := config.GetDefaults()
 	return listen.Options{
 		ProjectDir: filepath.Dir(workflowPath),
 		Logger:     logging.NewLogger(debugMode),
-		Drain:      defaults.Listen.DrainDuration(),
+		Drain:      config.DrainDuration(workflow),
 		Exec: func(ctx context.Context, id string, ev listen.Event) (any, error) {
+			ctx, cancel := context.WithCancelCause(ctx)
+			defer cancel(nil)
+			// A second signal ends the run.
+			defer context.AfterFunc(serverRunsRoot(), func() { cancel(domain.ErrServerStopping) })()
 			return eng.Execute(workflow, &executor.RequestContext{
 				Ctx: ctx, Method: "POST", Path: "/listen/" + id, Body: ev, ID: listen.RunID(ctx), Event: true,
 			})
@@ -104,14 +107,25 @@ func startListenRunner(eng *executor.Engine, workflow *domain.Workflow, workflow
 	}
 }
 
-// awaitDrain waits for the listeners to finish their events, or for a second
-// signal.
+// endedEventsTimeout is how long the ended runs of the listeners have to stop
+// the commands that they started.
+const endedEventsTimeout = 2 * time.Second
+
+// awaitDrain waits for the listeners to finish their events. A second signal
+// ends the runs in progress.
 func awaitDrain(done <-chan error, sigChan <-chan os.Signal, drain time.Duration) {
 	fmt.Fprintf(os.Stdout, "\nListeners stopped. Finishing the events in progress (max %s)...\n", drain)
+	over := make(chan struct{})
+	defer close(over)
 	select {
 	case <-done:
-	case <-sigChan:
+	case <-secondSignal(sigChan, over):
 		fmt.Fprintln(os.Stdout, "Second signal: stopping now")
+		stopServerRuns()
+		select {
+		case <-done:
+		case <-time.After(endedEventsTimeout):
+		}
 	}
 }
 
@@ -129,9 +143,24 @@ func startBackgroundListeners(
 	if len(specs) == 0 {
 		return func() {}
 	}
-	llm.HoldSignalShutdown(true)
 	opts := listenOptions(eng, workflow, workflowPath, debugMode)
 	ctx, cancel := context.WithCancel(processRoot()) //nolint:gosec // G118: the returned stop calls cancel
+	// The first signal stops the listeners and the server at the same time,
+	// so both get the same time to finish.
+	sigChan := make(chan os.Signal, drainSignals)
+	notifySignalsFunc(sigChan, syscall.SIGINT, syscall.SIGTERM)
+	again := make(chan os.Signal, drainSignals)
+	go func() {
+		first := true
+		for sig := range sigChan {
+			if first {
+				first = false
+				cancel()
+				continue
+			}
+			sendSignal(again, sig)
+		}
+	}()
 	done := make(chan error, 1)
 	go func() {
 		err := listenRunFunc(ctx, specs, opts)
@@ -141,10 +170,32 @@ func startBackgroundListeners(
 		done <- err
 	}()
 	return func() {
-		defer llm.ShutdownLocalServers()
 		cancel()
-		sigChan := make(chan os.Signal, 1)
-		notifySignalsFunc(sigChan, syscall.SIGINT, syscall.SIGTERM)
-		awaitDrain(done, sigChan, opts.Drain)
+		awaitDrain(done, again, opts.Drain)
+	}
+}
+
+// sendSignal puts sig in c when c has room.
+func sendSignal(c chan<- os.Signal, sig os.Signal) {
+	select {
+	case c <- sig:
+	default:
+	}
+}
+
+// startServerListeners starts the listeners next to a server, and keeps the
+// local model servers up after a signal: the runs in progress need them. Call
+// the returned stop after the server stopped.
+func startServerListeners(
+	eng *executor.Engine,
+	workflow *domain.Workflow,
+	workflowPath string,
+	debugMode bool,
+) func() {
+	llm.HoldSignalShutdown(true)
+	stopListeners := startBackgroundListeners(eng, workflow, workflowPath, debugMode)
+	return func() {
+		defer llm.ShutdownLocalServers()
+		stopListeners()
 	}
 }

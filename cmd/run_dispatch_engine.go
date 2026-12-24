@@ -233,17 +233,17 @@ func setupEngine(_ *domain.Workflow, debugMode bool) *executor.Engine {
 func setupEngineAt(level slog.Level, debugMode bool) *executor.Engine {
 	kdeps_debug.Log("enter: setupEngine")
 	logger := logging.NewLoggerAt(level, debugMode)
-	engine := executor.NewEngine(processRoot(), logger)
+	engine := executor.NewEngine(serverRunsRoot(), logger)
 	engine.SetDebugMode(debugMode)
-	engine.SetRegistry(newExecutorRegistry(processRoot()))
+	engine.SetRegistry(newExecutorRegistry(serverRunsRoot()))
 	engine.SetAgentMemoryStore(NewMemoryStoreAdapter(nil))
 	giveAgents(engine)
 	// chat resources with a loop: block run the agent loop, each request on
 	// an engine of its own.
 	executorLLM.SetLoopRunner(agentMemory.LoopResourceRunner(func() *executor.Engine {
-		loopEngine := executor.NewEngine(processRoot(), logger)
+		loopEngine := executor.NewEngine(serverRunsRoot(), logger)
 		loopEngine.SetDebugMode(debugMode)
-		loopEngine.SetRegistry(newExecutorRegistry(processRoot()))
+		loopEngine.SetRegistry(newExecutorRegistry(serverRunsRoot()))
 		loopEngine.SetAgentMemoryStore(NewMemoryStoreAdapter(nil))
 		giveAgents(loopEngine)
 		return loopEngine

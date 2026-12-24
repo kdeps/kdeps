@@ -105,6 +105,12 @@ func modelAppError(failure modelFailureError, debugMode bool) *domain.AppError {
 }
 
 func normalizeToAppError(err error, debugMode bool) *domain.AppError {
+	// kdeps stopped before the run finished: the caller can send it again.
+	if errors.Is(err, domain.ErrServerStopping) {
+		return domain.NewAppError(domain.ErrCodeServiceUnavail,
+			"kdeps is stopping: the run did not finish").WithError(err)
+	}
+
 	// A model failure wins over a generic wrapper around it.
 	var failure modelFailureError
 	if errors.As(err, &failure) {

@@ -30,6 +30,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
@@ -166,6 +167,8 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 		}
 	}
 	b.WriteString("    restart: unless-stopped\n")
+	b.WriteString("    # The requests in progress finish before the container stops (deploy.limits.drain).\n")
+	fmt.Fprintf(&b, "    stop_grace_period: %ds\n", config.ContainerStopSeconds(workflow))
 	if workflow.Settings.APIServer != nil {
 		test := fmt.Sprintf(`["CMD", "curl", "-f", "http://localhost:%d/health"]`, port)
 		if workflow.Settings.ServesHTTPS() {

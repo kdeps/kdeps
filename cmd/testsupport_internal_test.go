@@ -22,6 +22,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -91,6 +92,15 @@ type failingCloseConn struct {
 }
 
 func (f *failingCloseConn) Close() error { return errors.New("conn close failed") }
+
+// freshServerRuns gives the test its own runs context: a second signal ends
+// the runs of the process for good.
+func freshServerRuns(t *testing.T) {
+	t.Helper()
+	orig := serverRuns
+	t.Cleanup(func() { serverRuns = orig })
+	serverRuns = newRunGroup(context.Background())
+}
 
 func injectSignalNotify(t *testing.T) {
 	t.Helper()

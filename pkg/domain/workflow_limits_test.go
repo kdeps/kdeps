@@ -54,3 +54,18 @@ deploy:
 	assert.Equal(t, "60s", wf.Settings.Limits.Timeout)
 	assert.Equal(t, 4, wf.Settings.Limits.Concurrency)
 }
+
+func TestLimitsConfig_Drain(t *testing.T) {
+	for _, bad := range []string{"soon", "-1s", "60"} {
+		limits := domain.LimitsConfig{Drain: bad}
+		require.ErrorContains(t, limits.Check(), "deploy.limits.drain", bad)
+		settings := domain.WorkflowSettings{Limits: &limits}
+		assert.Equal(t, time.Second, settings.DrainDuration(time.Second), bad)
+	}
+	good := domain.LimitsConfig{Drain: "2m"}
+	require.NoError(t, good.Check())
+	settings := domain.WorkflowSettings{Limits: &good}
+	assert.Equal(t, 2*time.Minute, settings.DrainDuration(time.Second))
+	settings.Limits = nil
+	assert.Equal(t, time.Second, settings.DrainDuration(time.Second))
+}

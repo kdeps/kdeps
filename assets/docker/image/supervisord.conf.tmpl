@@ -36,6 +36,8 @@ stdout_logfile_maxbytes=0
 stderr_logfile=/dev/stderr
 stderr_logfile_maxbytes=0
 priority=20
+; The requests in progress finish before a stop (deploy.limits.drain).
+stopwaitsecs={{ .StopSeconds }}
 environment=KDEPS_BIND_HOST="0.0.0.0"
 {{- if .InstallOllama }}
 depends_on=ollama

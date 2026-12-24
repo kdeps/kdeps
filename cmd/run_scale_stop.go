@@ -15,7 +15,6 @@ import (
 	"os/signal"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
@@ -30,18 +29,37 @@ import (
 // On an idle stop the front first writes scaleStopKeep: the worker then
 // leaves its model servers up and records them in the scaleModelsEnv file.
 // The next worker reuses them, and the front stops them when it exits.
+//
+// On any other stop the front writes scaleStopDrain: the worker finishes its
+// runs. When the connection ends after that, the worker ends its runs at
+// once.
 const (
 	scaleStopAddrEnv  = "KDEPS_SCALE_STOP_ADDR"
 	scaleStopTokenEnv = http.FrontTokenEnv
 	scaleModelsEnv    = "KDEPS_SCALE_MODELS_FILE"
 	scaleStopKeep     = "keep"
+	scaleStopDrain    = "stop"
 	scaleStateBusy    = "busy" // worker -> front: a run or a queued event is in progress
 	scaleStateIdle    = "idle" // worker -> front: nothing is in progress
 	scaleStopHello    = 5 * time.Second
 )
 
+// frontSignal is a stop that the front sends to its worker.
+type frontSignal string
+
+func (s frontSignal) String() string { return string(s) }
+func (frontSignal) Signal()          {}
+
+const (
+	// frontStop is the first stop. It never counts as a second signal: a
+	// Ctrl+C in a terminal reaches the front and the worker.
+	frontStop frontSignal = "stop from the port holder"
+	// frontStopNow ends the runs in progress.
+	frontStopNow frontSignal = "stop now"
+)
+
 // stopSignals delivers the front's stop to every channel notifySignals
-// registered, as a SIGTERM.
+// registered.
 //
 //nolint:gochecknoglobals // process-wide signal fan-out
 var stopSignals = &signalFanout{}
@@ -50,9 +68,10 @@ type signalFanout struct {
 	mu      sync.Mutex
 	subs    []chan<- os.Signal
 	stopped bool
+	now     bool // a stop at once: a channel that is added later gets it too
 }
 
-// notifySignals is signal.Notify. The channel also gets a SIGTERM when the
+// notifySignals is signal.Notify. The channel also gets frontStop when the
 // scale front stops this worker.
 func notifySignals(c chan<- os.Signal, sig ...os.Signal) {
 	signal.Notify(c, sig...)
@@ -64,7 +83,23 @@ func (s *signalFanout) add(c chan<- os.Signal) {
 	defer s.mu.Unlock()
 	s.subs = append(s.subs, c)
 	if s.stopped {
-		sendStop(c)
+		sendSignal(c, frontStop)
+	}
+	if s.now {
+		sendSignal(c, frontStopNow)
+	}
+}
+
+// stopNow ends the runs in progress of every subscriber.
+func (s *signalFanout) stopNow() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.now {
+		return
+	}
+	s.now = true
+	for _, c := range s.subs {
+		sendSignal(c, frontStopNow)
 	}
 }
 
@@ -72,22 +107,17 @@ func (s *signalFanout) stop() {
 	s.mu.Lock()
 	s.stopped = true
 	for _, c := range s.subs {
-		sendStop(c)
+		sendSignal(c, frontStop)
 	}
 	s.mu.Unlock()
 	llm.SignalShutdown()
 }
 
-func sendStop(c chan<- os.Signal) {
-	select {
-	case c <- syscall.SIGTERM:
-	default:
-	}
-}
-
-// watchScaleStop connects a worker to its front. When the connection ends,
-// stop runs. keep is true when the front wrote scaleStopKeep first.
-func watchScaleStop(ctx context.Context, addr, token string, stop func(keep bool)) error {
+// watchScaleStop connects a worker to its front. stop runs when the front
+// asks for a stop, or when the connection ends with no word (the front
+// died). keep is true when the front wrote scaleStopKeep. now runs when the
+// connection ends after the front asked for a stop.
+func watchScaleStop(ctx context.Context, addr, token string, stop func(keep bool), now func()) error {
 	conn, err := (&net.Dialer{Timeout: scaleStopHello}).DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return fmt.Errorf("scale to zero: connect to the front: %w", err)
@@ -98,9 +128,14 @@ func watchScaleStop(ctx context.Context, addr, token string, stop func(keep bool
 	}
 	go reportRunState(conn)
 	go func() {
-		line, _ := bufio.NewReader(conn).ReadString('\n')
-		_ = conn.Close()
+		defer conn.Close()
+		r := bufio.NewReader(conn)
+		line, readErr := r.ReadString('\n')
 		stop(strings.TrimSpace(line) == scaleStopKeep)
+		if readErr == nil {
+			_, _ = r.ReadString('\n') // until the front closes the connection
+			now()
+		}
 	}()
 	return nil
 }
@@ -146,7 +181,7 @@ func startScaleStopWatch(ctx context.Context) {
 		}
 		stopSignals.stop()
 	}
-	if err := watchScaleStop(ctx, addr, os.Getenv(scaleStopTokenEnv), stop); err != nil {
+	if err := watchScaleStop(ctx, addr, os.Getenv(scaleStopTokenEnv), stop, stopSignals.stopNow); err != nil {
 		fmt.Fprintf(os.Stderr, "%v\n", err)
 	}
 }
@@ -162,6 +197,7 @@ type stopHub struct {
 	ln    net.Listener
 	mu    sync.Mutex
 	conns map[string]net.Conn
+	asked map[string]net.Conn // the workers that were asked to stop
 	wait  map[string]chan struct{}
 	state func(token string, busy bool) // a worker reported busy or idle; nil = ignore
 }
@@ -173,7 +209,10 @@ func newStopHub(ctx context.Context, state func(token string, busy bool)) (*stop
 	if err != nil {
 		return nil, fmt.Errorf("scale to zero: stop listener: %w", err)
 	}
-	h := &stopHub{ln: ln, conns: map[string]net.Conn{}, wait: map[string]chan struct{}{}, state: state}
+	h := &stopHub{
+		ln: ln, state: state,
+		conns: map[string]net.Conn{}, asked: map[string]net.Conn{}, wait: map[string]chan struct{}{},
+	}
 	go h.accept()
 	return h, nil
 }
@@ -185,6 +224,9 @@ func (h *stopHub) close() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for _, c := range h.conns {
+		_ = c.Close()
+	}
+	for _, c := range h.asked {
 		_ = c.Close()
 	}
 }
@@ -242,9 +284,9 @@ func (h *stopHub) expect(token string) <-chan struct{} {
 	return ch
 }
 
-// stop closes the worker's connection; with keep, it first tells the worker
-// to leave its model servers up. It reports false when the worker never
-// connected.
+// stop asks the worker to finish its runs and stop; with keep, the worker
+// leaves its model servers up. It reports false when the worker never
+// connected. Call end after it.
 func (h *stopHub) stop(token string, keep bool) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -254,10 +296,23 @@ func (h *stopHub) stop(token string, keep bool) bool {
 		return false
 	}
 	delete(h.conns, token)
+	h.asked[token] = conn
+	line := scaleStopDrain
 	if keep {
-		_ = conn.SetWriteDeadline(time.Now().Add(scaleStopHello))
-		_, _ = io.WriteString(conn, scaleStopKeep+"\n")
+		line = scaleStopKeep
 	}
-	_ = conn.Close()
+	_ = conn.SetWriteDeadline(time.Now().Add(scaleStopHello))
+	_, _ = io.WriteString(conn, line+"\n")
 	return true
+}
+
+// end closes the connection of a worker that was asked to stop. A worker that
+// still runs ends its runs at once.
+func (h *stopHub) end(token string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if conn, ok := h.asked[token]; ok {
+		delete(h.asked, token)
+		_ = conn.Close()
+	}
 }
