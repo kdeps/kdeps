@@ -199,7 +199,7 @@ name: Ask
 component:
   name: read_file
   with:
-    file_path: "$TEST_DIR/workflow.yaml"
+    file_path: "$(to_native_path "$TEST_DIR/workflow.yaml")"
 YAML
 KDEPS_PERMISSION_MODE=read-only "$KDEPS_BIN" run "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
 KDEPS_PID=$!
