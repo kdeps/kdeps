@@ -354,5 +354,23 @@ else
     test_failed "own connector - a python tool.yaml" "$OUT"
 fi
 
+# Email: with no account, validate names the variables; with one that kdeps
+# knows no server for, the step says what to set.
+rm -f "$OWN/resources/adder.yaml"
+printf '%s\n' 'actionId: response' 'name: Mail' 'component:' '  name: email_send' \
+    '  with: {to: a@example.com, subject: Hi, text: Hello}' > "$OWN/resources/response.yaml"
+OUT=$(EMAIL_ADDRESS="" EMAIL_PASSWORD="" own validate 2>&1)
+if [ $? -ne 0 ] && output_grep "set EMAIL_ADDRESS or the vault secret email_address" "$OUT"; then
+    test_passed "email_send - validate without an account names EMAIL_ADDRESS"
+else
+    test_failed "email_send - validate without an account" "$OUT"
+fi
+OUT=$(EMAIL_ADDRESS=me@example.com EMAIL_PASSWORD=x SMTP_HOST="" own run . </dev/null 2>&1)
+if output_grep "set SMTP_HOST to the SMTP server of example.com" "$OUT"; then
+    test_passed "email_send - an unknown mail provider names SMTP_HOST"
+else
+    test_failed "email_send - an unknown mail provider" "$OUT"
+fi
+
 rm -rf "$GH_DIR"
 echo ""

@@ -1,0 +1,190 @@
+version: 1.0.0
+kdeps: ">=3.39.1"
+category: messaging
+description: Send an email from the address in EMAIL_ADDRESS, with text or HTML and attachments. Returns JSON with message_id and the addresses it went to. Requires EMAIL_ADDRESS and EMAIL_PASSWORD, or the vault secrets email_address and email_password.
+constraints: 'It cannot be taken back. To answer an email of email_read, set to, subject (Re: and the old one) and in_reply_to (its message_id).'
+outputFormat: 'JSON object: {"message_id": "...", "to": ["..."], "refused": {}}'
+parameters:
+  to:
+    type: string
+    required: true
+    description: The address to send to; more than one with commas between them
+  subject:
+    type: string
+    required: true
+    description: The subject line
+  text:
+    type: string
+    description: The message as plain text. Give text, html or both
+  html:
+    type: string
+    description: The message as HTML
+  cc:
+    type: string
+    description: Addresses that get a copy, with commas between them
+  bcc:
+    type: string
+    description: Addresses that get a copy that the others do not see
+  reply_to:
+    type: string
+    description: The address that answers go to, when it is not the sender
+  from_name:
+    type: string
+    description: The name to show next to the sender's address
+  in_reply_to:
+    type: string
+    description: The message_id of the email that this one answers, so that mail programs show the two together
+  attachments:
+    type: array
+    description: Paths of files to attach
+python:
+  timeout: 120s
+  paths: [attachments]
+  env:
+    EMAIL_ADDRESS: [EMAIL_ADDRESS, "secret:email_address"]
+    EMAIL_PASSWORD: [EMAIL_PASSWORD, "secret:email_password"]
+    EMAIL_USERNAME: [EMAIL_USERNAME, ""]   # only when it is not the address
+    SMTP_HOST: [SMTP_HOST, ""]             # known for Gmail, iCloud, Yahoo and Fastmail
+    SMTP_PORT: [SMTP_PORT, ""]             # 465 (TLS) or 587 (STARTTLS)
+  script: |
+    import json, mimetypes, os, smtplib, socket, ssl, sys
+    from email.message import EmailMessage
+    from email.utils import formataddr, formatdate, getaddresses, make_msgid
+
+    TOOL = "email_send"
+    HOSTS = {  # domain: (smtp, imap)
+        "gmail.com": ("smtp.gmail.com:465", "imap.gmail.com"),
+        "googlemail.com": ("smtp.gmail.com:465", "imap.gmail.com"),
+        "icloud.com": ("smtp.mail.me.com:587", "imap.mail.me.com"),
+        "me.com": ("smtp.mail.me.com:587", "imap.mail.me.com"),
+        "mac.com": ("smtp.mail.me.com:587", "imap.mail.me.com"),
+        "yahoo.com": ("smtp.mail.yahoo.com:465", "imap.mail.yahoo.com"),
+        "fastmail.com": ("smtp.fastmail.com:465", "imap.fastmail.com"),
+    }
+    MICROSOFT = ("outlook.com", "hotmail.com", "live.com", "msn.com")
+
+    def server(kind, port):
+        """The host and port of the kind (SMTP or IMAP) server."""
+        host = (os.environ.get(kind + "_HOST") or "").strip()
+        domain = address.rpartition("@")[2].lower()
+        if not host and domain in HOSTS:
+            host = HOSTS[domain][kind == "IMAP"]
+        if not host and domain in MICROSOFT:
+            sys.exit(TOOL + ": Microsoft accepts no password for " + domain + " mail. Use an address of another "
+                     "provider, or a service that gives a password for " + kind + " with " + kind + "_HOST set")
+        if not host:
+            sys.exit(TOOL + ": set " + kind + "_HOST to the " + kind + " server of " + domain +
+                     " (your mail provider names it)")
+        name, sep, p = host.rpartition(":")
+        if sep and p.isdigit() and not name.endswith(":"):
+            host, port = name, int(p)
+        given = (os.environ.get(kind + "_PORT") or "").strip()
+        if given:
+            if not given.isdigit():
+                sys.exit(TOOL + ": " + kind + "_PORT is not a number: " + given)
+            port = int(given)
+        return host, port
+
+    def refused(host, err):
+        text = err.decode("utf-8", "replace") if isinstance(err, bytes) else str(err)
+        hint = "check EMAIL_ADDRESS and EMAIL_PASSWORD"
+        if "gmail" in host or "google" in host:
+            hint = ("Gmail takes an app password, not the password of the account: make one at "
+                    "https://myaccount.google.com/apppasswords")
+        elif "mail.me.com" in host:
+            hint = "iCloud takes an app-specific password, from https://account.apple.com"
+        elif "yahoo" in host or "fastmail" in host:
+            hint = "this provider takes an app password: make one in the security settings of the account"
+        sys.exit(TOOL + ": " + host + " refused the sign-in as " + user + ": " + text + " (" + hint + ")")
+
+    LOCAL = ("localhost", "127.0.0.1", "::1")
+
+    a = {k: v for k, v in json.loads(sys.argv[1]).items() if v not in (None, "")}
+    address = os.environ["EMAIL_ADDRESS"].strip()
+    user = (os.environ.get("EMAIL_USERNAME") or address).strip()
+    password = os.environ["EMAIL_PASSWORD"]
+    if "gmail" in address.rpartition("@")[2].lower() or "googlemail" in address.lower():
+        password = password.replace(" ", "")  # Google shows an app password in groups of four
+
+    def addresses(key):
+        v = a.get(key) or []
+        items = v if isinstance(v, list) else [v]
+        found = []
+        for name, addr in getaddresses([" ".join(str(i).split()) for i in items]):
+            local, _, domain = addr.rpartition("@")
+            if not local or not domain or " " in addr:
+                sys.exit("%s: %s: %r is not an email address" % (TOOL, key, addr or name or str(v)))
+            found.append((name, addr))
+        return found
+
+    to, cc, bcc, reply = (addresses(k) for k in ("to", "cc", "bcc", "reply_to"))
+    if not to:
+        sys.exit("email_send: to has no address")
+    if not a.get("text") and not a.get("html"):
+        sys.exit("email_send: the message is empty: give text, html or both")
+
+    def line(v):
+        """v on one line: a header has no line breaks."""
+        return " ".join(str(v).split())
+
+    m = EmailMessage()
+    m["From"] = formataddr((line(a.get("from_name", "")), address))
+    m["To"] = ", ".join(formataddr(x) for x in to)
+    if cc:
+        m["Cc"] = ", ".join(formataddr(x) for x in cc)
+    if reply:
+        m["Reply-To"] = ", ".join(formataddr(x) for x in reply)
+    m["Subject"] = line(a["subject"])
+    m["Date"] = formatdate(localtime=True)
+    m["Message-ID"] = make_msgid(domain=address.rpartition("@")[2])
+    if a.get("in_reply_to"):
+        ref = line(a["in_reply_to"])
+        m["In-Reply-To"] = m["References"] = ref if ref.startswith("<") else "<" + ref + ">"
+    if a.get("text"):
+        m.set_content(str(a["text"]))
+        if a.get("html"):
+            m.add_alternative(str(a["html"]), subtype="html")
+    else:
+        m.set_content(str(a["html"]), subtype="html")
+    files = a.get("attachments") or []
+    for path in files if isinstance(files, list) else [files]:
+        kind = (mimetypes.guess_type(path)[0] or "application/octet-stream").split("/")
+        try:
+            with open(path, "rb") as f:
+                m.add_attachment(f.read(), maintype=kind[0], subtype=kind[1], filename=os.path.basename(path))
+        except OSError as e:
+            sys.exit("email_send: attachment %s: %s" % (path, e.strerror))
+
+    host, port = server("SMTP", 587)
+    ctx = ssl.create_default_context()
+    try:
+        if port == 465:
+            s = smtplib.SMTP_SSL(host, port, timeout=30, context=ctx)
+        else:
+            s = smtplib.SMTP(host, port, timeout=30)
+            s.ehlo()
+            if s.has_extn("starttls"):
+                s.starttls(context=ctx)
+                s.ehlo()
+            elif host not in LOCAL:
+                sys.exit("email_send: %s:%d offers no encryption, so kdeps does not send the password to it: "
+                         "use port 465 or 587" % (host, port))
+        with s:
+            if s.has_extn("auth") or host not in LOCAL:
+                s.login(user, password)
+            lost = s.send_message(m, address, [x[1] for x in to + cc + bcc])
+    except smtplib.SMTPAuthenticationError as e:
+        refused(host, e.smtp_error)
+    except smtplib.SMTPRecipientsRefused as e:
+        sys.exit("email_send: %s refused every address: %s" % (host, "; ".join(
+            "%s: %s" % (k, v[1].decode("utf-8", "replace")) for k, v in e.recipients.items())))
+    except smtplib.SMTPResponseException as e:
+        text = e.smtp_error.decode("utf-8", "replace") if isinstance(e.smtp_error, bytes) else e.smtp_error
+        sys.exit("email_send: %s did not take the message: %s %s" % (host, e.smtp_code, text))
+    except (OSError, smtplib.SMTPException) as e:
+        sys.exit("email_send: %s:%d: %s" % (host, port, e))
+    print(json.dumps({
+        "message_id": m["Message-ID"],
+        "to": [x[1] for x in to + cc + bcc if x[1] not in lost],
+        "refused": {k: v[1].decode("utf-8", "replace") for k, v in lost.items()},
+    }, ensure_ascii=False))

@@ -1,4 +1,4 @@
-version: 1.10.0
+version: 1.11.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -91,6 +91,8 @@ tools:
   discord_post: T1        # sends messages and reactions
   google_cache_create: T1
   google_cache_delete: T1
+  email_read: T1          # reads private mail, can mark it read and save attachments
+  email_send: T2          # an email cannot be taken back
   stripe_post: T2         # can charge, refund and move money
   github_delete: T2       # deletes comments, branches and files
   airtable_delete: T2

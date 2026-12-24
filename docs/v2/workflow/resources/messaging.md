@@ -8,6 +8,7 @@ A workflow sends a message with a connector component. A listener receives the m
 | `telegram_post` | Telegram Bot API (`sendMessage`) | [Connectors](/workflow/resources/connectors) |
 | `discord_post` | Discord REST API (channel messages) | [Connectors](/workflow/resources/connectors) |
 | `whatsapp_post` | WhatsApp Cloud API (`/messages`) | [Connectors](/workflow/resources/connectors) |
+| `email_send` | SMTP, any mailbox | [Email](/workflow/resources/email) |
 
 ## See also
 
