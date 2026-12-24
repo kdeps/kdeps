@@ -16,8 +16,10 @@ package cmd
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
@@ -64,13 +66,24 @@ func runEdit(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-// editConfig opens ~/.kdeps/config.yaml (kdeps config --edit).
-func editConfig() error {
+// editConfig opens ~/.kdeps/config.yaml (kdeps config --edit), and checks it
+// when the editor closes.
+func editConfig(w io.Writer) error {
 	path, err := prepareConfigForEdit()
 	if err != nil {
 		return err
 	}
-	return launchEditorFunc(path)
+	if err = launchEditorFunc(path); err != nil {
+		return err
+	}
+	cfg, err := config.LoadStruct()
+	if err != nil {
+		return fmt.Errorf("no setting applies until you correct the file: %w", err)
+	}
+	for _, warning := range cfg.Validate("") {
+		fmt.Fprintf(w, "Warning: %s\n", warning)
+	}
+	return nil
 }
 
 // configScaffoldFunc is overridable in tests for prepareConfigForEdit error paths.
@@ -102,15 +115,43 @@ var launchEditorFunc = launchEditor
 
 // launchEditor opens path in the user's preferred editor.
 func launchEditor(path string) error {
-	editor := resolveEditor()
-	cmd := exec.CommandContext(processRoot(), editor, path)
+	editor := editorCommand(resolveEditor())
+	program, err := exec.LookPath(editor[0])
+	if err != nil {
+		return fmt.Errorf("cannot start the editor %q: set KDEPS_EDITOR to one that you have, "+
+			"for example nano, or open the file yourself: %s", editor[0], path)
+	}
+	cmd := exec.CommandContext(processRoot(), program, append(editor[1:], path)...)
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
 }
 
-// resolveEditor picks the editor binary to use.
+// editorCommand splits an editor such as "code --wait" into the program and
+// its arguments. A path with spaces is one program when it exists, and a part
+// in double quotes stays together.
+func editorCommand(editor string) []string {
+	if _, err := exec.LookPath(editor); err == nil {
+		return []string{editor}
+	}
+	quoted := false
+	parts := strings.FieldsFunc(editor, func(r rune) bool {
+		if r == '"' {
+			quoted = !quoted
+		}
+		return r == ' ' && !quoted
+	})
+	for i, part := range parts {
+		parts[i] = strings.ReplaceAll(part, `"`, "")
+	}
+	if len(parts) == 0 {
+		return []string{editor}
+	}
+	return parts
+}
+
+// resolveEditor picks the editor command to use.
 func resolveEditor() string {
 	for _, env := range []string{"KDEPS_EDITOR", "VISUAL", "EDITOR"} {
 		if v := os.Getenv(env); v != "" {

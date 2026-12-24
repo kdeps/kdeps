@@ -164,8 +164,9 @@ func (r *doctorRunner) configValidation(cfg *Config) {
 		r.add("Config validation", HealthPass, "no warnings")
 		return
 	}
-	r.add("Config validation", HealthWarn,
-		fmt.Sprintf("%d warning(s): %s", len(warnings), warnings[0]))
+	r.addFix("Config validation", HealthWarn,
+		fmt.Sprintf("%d warning(s):\n         - %s", len(warnings), strings.Join(warnings, "\n         - ")),
+		"kdeps config --edit")
 }
 
 func (r *doctorRunner) ollama(ctx context.Context, cfg *Config) {

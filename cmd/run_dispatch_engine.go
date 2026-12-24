@@ -210,9 +210,14 @@ func tryItFields(v *domain.ValidationsConfig, fields []string, samples map[strin
 // kdeps config --token and can be pasted as it is. The command never shows
 // the token itself.
 func tryItToken() string {
-	if cfg, err := config.LoadStruct(); err == nil && cfg.APIAuthToken != "" &&
+	agentName := config.ActiveAgent()
+	if cfg, err := config.LoadStructWithAgent(agentName); err == nil && cfg.APIAuthToken != "" &&
 		os.Getenv("KDEPS_API_AUTH_TOKEN") == cfg.APIAuthToken {
-		if out := shellOutput("kdeps config --token"); out != "" {
+		command := "kdeps config --token"
+		if ok, _ := config.HasAgentProfile(agentName); ok {
+			command += " --agent " + agentName
+		}
+		if out := shellOutput(command); out != "" {
 			return out
 		}
 		return "<api_auth_token in ~/.kdeps/config.yaml>"

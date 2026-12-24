@@ -21,6 +21,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 
@@ -36,16 +37,29 @@ import (
 func newConfigCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newConfigCmd")
 	var edit, token bool
-	var client string
+	var client, agentName string
+	var set []string
 	c := &cobra.Command{
 		Use:   "config",
 		Short: "Show the kdeps setup: version, backend, model, folders and registries",
 		Long: `Show what kdeps uses: its version and platform, the LLM backend and models
 from ~/.kdeps/config.yaml, the folders it keeps assets, models and registries
 in, the asset profile, and each registry with when it was last downloaded.
+Below them is each setting that has a value, and where the value is from: a
+variable of the environment, the profile of an agent, or config.yaml. A secret
+shows as "(set)".
+
+--agent NAME shows the settings of one agent: its profile (agents.NAME) on top
+of the rest. It works with --set and --token too.
+
+--set NAME=VALUE changes one setting and keeps the comments of the file. Use it
+again for more settings. NAME= takes the setting away:
+  kdeps config --set resource_defaults.http.timeout=20s
+  kdeps config --agent shop --set defaults.permission_mode=read-only
+  kdeps config --set llm.models=llama3.2,qwen3
 
 --edit opens ~/.kdeps/config.yaml in your editor ($KDEPS_EDITOR, $VISUAL,
-$EDITOR, then vi).
+$EDITOR, then vi), and checks the file when you close it.
 
 --token prints the apiServer auth token (KDEPS_API_AUTH_TOKEN, else
 api_auth_token in config.yaml) and nothing else, so a command can use it:
@@ -58,7 +72,7 @@ Restart kdeps run after a change.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if edit {
-				return editConfig()
+				return editConfig(cmd.OutOrStdout())
 			}
 			if cmd.Flags().Changed("add-client") {
 				tok, err := config.AddAPIClient(client)
@@ -69,30 +83,36 @@ Restart kdeps run after a change.`,
 				return nil
 			}
 			if token {
-				return printAPIToken(cmd.OutOrStdout())
+				return printAPIToken(cmd.OutOrStdout(), agentName)
 			}
-			return printConfig(cmd.OutOrStdout())
+			if len(set) > 0 {
+				lines, err := config.SetSettings(agentName, set)
+				if err != nil {
+					return err
+				}
+				fmt.Fprintln(cmd.OutOrStdout(), strings.Join(lines, "\n"))
+				return nil
+			}
+			return printConfig(cmd.OutOrStdout(), agentName)
 		},
 	}
 	c.Flags().BoolVar(&edit, "edit", false, "open ~/.kdeps/config.yaml in your editor")
 	c.Flags().BoolVar(&token, "token", false, "print the apiServer auth token only")
 	c.Flags().StringVar(&client, "add-client", "", "make an API token for the client `NAME`, save it and print it")
-	c.MarkFlagsMutuallyExclusive("edit", "token", "add-client")
+	c.Flags().StringArrayVar(&set, "set", nil, "change one setting, `NAME=VALUE`, for example llm.backend=openai")
+	c.Flags().StringVar(&agentName, "agent", "", "use the profile of the agent `NAME` (agents.NAME)")
+	c.MarkFlagsMutuallyExclusive("edit", "token", "add-client", "set")
+	c.MarkFlagsMutuallyExclusive("agent", "edit")
+	c.MarkFlagsMutuallyExclusive("agent", "add-client")
 	return c
 }
 
 // printAPIToken writes the apiServer auth token kdeps run uses, with no
 // other text, or fails when none is set.
-func printAPIToken(w io.Writer) error {
-	cfg, err := config.LoadStruct()
+func printAPIToken(w io.Writer, agentName string) error {
+	tok, err := config.APIAuthTokenOf(agentName)
 	if err != nil {
 		return err
-	}
-	// The server reads the variable first (config.yaml only fills it when
-	// unset), so this does too.
-	tok := os.Getenv("KDEPS_API_AUTH_TOKEN")
-	if tok == "" {
-		tok = cfg.APIAuthToken
 	}
 	if tok == "" {
 		return errors.New("no api auth token yet: kdeps run makes one the first time it serves an API")
@@ -102,7 +122,7 @@ func printAPIToken(w io.Writer) error {
 }
 
 // printConfig writes the setup, one "Name: value" line each.
-func printConfig(w io.Writer) error {
+func printConfig(w io.Writer, agentName string) error {
 	line := func(k, v string) { fmt.Fprintf(w, "%-11s %s\n", k+":", v) }
 	line("kdeps", fmt.Sprintf("%s (commit %s) %s/%s", version.Version, version.Commit, runtime.GOOS, runtime.GOARCH))
 
@@ -110,7 +130,7 @@ func printConfig(w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	cfg, loadErr := config.LoadStruct()
+	settings, loadErr := config.SettingsInUse(agentName)
 	switch {
 	case loadErr != nil:
 		line("Config", path+" (cannot read: "+loadErr.Error()+")")
@@ -120,12 +140,12 @@ func printConfig(w io.Writer) error {
 		line("Config", path+" (not created yet)")
 	}
 	backend, models := "file", "(none: a chat with no model runs on pybot)"
-	if cfg != nil {
-		if cfg.LLM.Backend != "" {
-			backend = cfg.LLM.Backend
-		}
-		if names := modelNames(cfg); len(names) > 0 {
-			models = strings.Join(names, ", ")
+	for _, s := range settings {
+		switch s.Path {
+		case "llm.backend":
+			backend = s.Value
+		case "llm.models":
+			models = s.Value
 		}
 	}
 	line("Backend", backend)
@@ -142,8 +162,15 @@ func printConfig(w io.Writer) error {
 	src, srcErr := formulas.Configured()
 	if srcErr != nil {
 		line("Registries", "("+srcErr.Error()+")")
-		return nil //nolint:nilerr // a bad registries: list is shown, not fatal
+	} else {
+		printRegistries(w, src)
 	}
+	return printSettings(w, settings, agentName, loadErr)
+}
+
+// printRegistries writes each registry and when it was downloaded.
+func printRegistries(w io.Writer, src formulas.Source) {
+	line := func(k, v string) { fmt.Fprintf(w, "%-11s %s\n", k+":", v) }
 	line("Registries", src.Root)
 	for _, reg := range src.Registries {
 		state := "not downloaded yet"
@@ -152,19 +179,37 @@ func printConfig(w io.Writer) error {
 		}
 		fmt.Fprintf(w, "  %-28s %s\n", reg, state)
 	}
-	return nil
 }
 
-// modelNames are the model names config.yaml lists under llm.models.
-func modelNames(cfg *config.Config) []string {
-	var out []string
-	for _, m := range cfg.LLM.Models {
-		if m.Model != "" {
-			out = append(out, m.Model)
+// printSettings writes the settings that have a value, with their source.
+func printSettings(w io.Writer, settings []config.SettingInUse, agentName string, loadErr error) error {
+	if loadErr != nil {
+		return nil //nolint:nilerr // the Config line has the error
+	}
+	title := "Settings"
+	if agentName != "" {
+		title += " of " + agentName
+		found, err := config.HasAgentProfile(agentName)
+		if err != nil {
+			return err
+		}
+		if !found {
+			title += fmt.Sprintf(" (config.yaml has no agents.%s)", agentName)
 		}
 	}
-	return out
+	if len(settings) == 0 {
+		fmt.Fprintf(w, "%s: none set, so the defaults of kdeps apply\n", title)
+		return nil
+	}
+	fmt.Fprintf(w, "%s:\n", title)
+	table := tabwriter.NewWriter(w, 0, 0, settingsPadding, ' ', 0)
+	for _, s := range settings {
+		fmt.Fprintf(table, "  %s\t%s\t%s\n", s.Path, s.Value, s.Source)
+	}
+	return table.Flush()
 }
+
+const settingsPadding = 2
 
 func fileExists(path string) bool {
 	_, err := os.Stat(path)

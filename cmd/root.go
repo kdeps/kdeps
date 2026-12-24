@@ -100,7 +100,10 @@ func Execute(v, c string) error {
 	}
 	err := rootCmd.Execute()
 	flushCtx, cancel := context.WithTimeout(processRoot(), traceFlushTimeout)
-	_ = stopTraces(flushCtx) // send the spans that wait in the batch
+	// Send the spans that wait in the batch.
+	if flushErr := stopTraces(flushCtx); flushErr != nil {
+		fmt.Fprintf(os.Stderr, "kdeps: traces not sent to %s: %v\n", telemetry.Endpoint(), flushErr)
+	}
 	cancel()
 	kdeps_debug.Flush()
 	endInstrumentation(os.Stderr, err)

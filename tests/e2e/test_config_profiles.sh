@@ -121,3 +121,29 @@ if [ $EXIT_CODE -eq 0 ]; then
 else
     test_failed "config defaults - onError continue goes on" "exit=$EXIT_CODE output=$OUTPUT"
 fi
+
+# --- Test: kdeps config --set changes a profile, and kdeps config shows it ---
+printf '# mine\ndefaults:\n  # offline_mode: true\n' > "$PROFILE_CONFIG"
+OUTPUT=$(KDEPS_CONFIG_PATH="$PROFILE_CONFIG" "$KDEPS_BIN" config --agent shop --set defaults.permission_mode=read-only 2>&1 &&
+    env -u KDEPS_PERMISSION_MODE "KDEPS_CONFIG_PATH=$PROFILE_CONFIG" "$KDEPS_BIN" config --agent shop 2>&1)
+if output_grep_i "defaults.permission_mode  *read-only  *agents.shop" "$OUTPUT" && grep -q "^# mine" "$PROFILE_CONFIG"; then
+    test_passed "config --set - changes the profile of an agent"
+else
+    test_failed "config --set - changes the profile of an agent" "output=$OUTPUT"
+fi
+if OUTPUT=$(KDEPS_CONFIG_PATH="$PROFILE_CONFIG" "$KDEPS_BIN" config --set defaults.permission_mode=readonly 2>&1); then
+    test_failed "config --set - refuses a wrong value" "output=$OUTPUT"
+elif output_grep_i "did you mean" "$OUTPUT"; then
+    test_passed "config --set - refuses a wrong value"
+else
+    test_failed "config --set - refuses a wrong value" "output=$OUTPUT"
+fi
+
+# --- Test: kdeps doctor lists each mistake ---
+printf 'defaults: {timezone: Mars/Phobos}\nagents: {shop: {llm: {bakend: x}}}\n' > "$PROFILE_CONFIG"
+OUTPUT=$(KDEPS_CONFIG_PATH="$PROFILE_CONFIG" "$KDEPS_BIN" doctor 2>/dev/null)
+if output_grep_i 'unknown key "bakend" in agents.shop.llm' "$OUTPUT"; then
+    test_passed "doctor - finds a mistake in an agent profile"
+else
+    test_failed "doctor - finds a mistake in an agent profile" "output=$OUTPUT"
+fi

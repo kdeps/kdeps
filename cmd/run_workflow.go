@@ -41,6 +41,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
+	"github.com/kdeps/kdeps/v3/pkg/telemetry"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
@@ -108,6 +109,9 @@ func validateWorkflowStep(workflow *domain.Workflow) error {
 	fmt.Fprintf(progressOut(), "  Target: %s\n", workflow.Metadata.TargetActionID)
 	if names := config.EnvWins(); len(names) > 0 {
 		fmt.Fprintf(progressOut(), "  From the environment, not from config.yaml: %s\n", strings.Join(names, ", "))
+	}
+	if target := telemetry.Endpoint(); target != "" {
+		fmt.Fprintf(progressOut(), "  Traces: %s\n", target)
 	}
 	return printPermissionSettings(progressOut(), "  ")
 }

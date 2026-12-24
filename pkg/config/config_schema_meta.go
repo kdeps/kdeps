@@ -25,6 +25,7 @@ type settingMeta struct {
 	suggestions []string
 	help        string
 	min, max    *float64
+	duration    bool
 	step        *float64
 }
 
@@ -51,8 +52,8 @@ func byteSuggestions() []string {
 
 func staticSettingMeta() map[string]settingMeta {
 	return map[string]settingMeta{
-		"llm.strategy": {
-			options: []string{"token_threshold", "fallback", "cost_optimized", "round_robin"},
+		pathLLMStrategy: {
+			options: []string{"token_threshold", "fallback", "cost_optimized", "round_robin", strategyAuto},
 			help:    "How the router picks a model from the models list. Empty disables routing.",
 		},
 		"llm.ollama_host": {
@@ -87,10 +88,31 @@ func staticSettingMeta() map[string]settingMeta {
 			suggestions: []string{"UTC"},
 			help:        "IANA timezone, e.g. Europe/Amsterdam.",
 		},
+		"defaults.permission_mode": {
+			options: []string{"read-only", "workspace-write", "danger-full-access", "ask"},
+			help:    "What tools and steps may do without asking.",
+		},
+		"defaults.ask_judge": {
+			options: []string{"jev", "off", "none"},
+			help:    "In ask mode, who answers before a person.",
+		},
+		"defaults.ask_judge_min_confidence": {
+			min: fp(0), max: fp(1), step: fp(rangeTopPStep),
+			help: "The confidence that runs a call without asking.",
+		},
+		"knowledge.build": {
+			options: []string{"manual", "off"},
+			help:    "manual lets kdeps knowledge build --extract add links with a model.",
+		},
 		"defaults.python_version": {
 			suggestions: []string{"3.9", "3.10", "3.11", "3.12", "3.13"},
 			help:        "Python version used for python resources.",
 		},
+	}
+}
+
+func resourceSettingMeta() map[string]settingMeta {
+	return map[string]settingMeta{
 		"resource_defaults.chat.context_length": {suggestions: ctxSuggestions(), help: "Prompt window in tokens."},
 		"resource_defaults.chat.temperature": {
 			min: fp(0), max: fp(rangeTwo), step: fp(rangeStepTenth),
@@ -144,7 +166,7 @@ func applySettingMeta(f *SettingField) {
 		f.Help = "Stored in config.yaml and never shown again."
 		return
 	}
-	if f.Path == "llm.backend" {
+	if f.Path == pathLLMBackend {
 		f.Options = []string{"ollama", "file"}
 		for _, p := range CloudLLMProviders() {
 			f.Options = append(f.Options, p.Name)
@@ -154,14 +176,17 @@ func applySettingMeta(f *SettingField) {
 	}
 	m, ok := staticSettingMeta()[f.Path]
 	if !ok {
+		m, ok = resourceSettingMeta()[f.Path]
+	}
+	if !ok {
 		switch {
 		case strings.HasSuffix(f.Path, ".timeout"), strings.HasSuffix(f.Path, "retry_backoff"),
 			strings.HasSuffix(f.Path, "retry_max_backoff"), strings.HasSuffix(f.Path, "retry_delay"):
-			m = settingMeta{suggestions: durationSuggestions(), help: "Duration, e.g. 30s or 2m."}
+			m = settingMeta{duration: true, suggestions: durationSuggestions(), help: "Duration, e.g. 30s or 2m."}
 		case strings.HasSuffix(f.Path, "max_output_bytes"), strings.HasSuffix(f.Path, "max_response_bytes"):
 			m = settingMeta{suggestions: byteSuggestions(), help: "Size cap in bytes."}
 		}
 	}
 	f.Options, f.Suggestions, f.Help = m.options, m.suggestions, m.help
-	f.Min, f.Max, f.Step = m.min, m.max, m.step
+	f.Min, f.Max, f.Step, f.Duration = m.min, m.max, m.step, m.duration
 }

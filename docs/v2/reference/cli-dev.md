@@ -340,11 +340,15 @@ Next: kdeps validate, then kdeps run --dev
 
 ## `kdeps config`
 
-Print the kdeps setup: version and platform, the config file, the LLM backend and models, the asset, model and registry folders, the asset profile, and each registry with its download time.
+Print the kdeps setup: version and platform, the config file, the LLM backend and models, the asset, model and registry folders, the asset profile, and each registry with its download time. Below them is each setting that has a value, and where the value is from.
 
 ```bash
 kdeps config          # print the setup
 kdeps config --edit   # open ~/.kdeps/config.yaml in your editor (created when missing)
+kdeps config --agent shop                                    # the settings of one agent
+kdeps config --set resource_defaults.http.timeout=20s        # change a setting, keep the comments
+kdeps config --agent shop --set defaults.permission_mode=ask # change it for one agent only
+kdeps config --set resource_defaults.http.timeout=           # take a setting away
 kdeps config --token  # print the apiServer auth token only (KDEPS_API_AUTH_TOKEN, else api_auth_token)
 ```
 
@@ -359,7 +363,18 @@ Models dir: /Users/me/.kdeps/models
 Registries: /Users/me/.kdeps/registries
   kdeps/registry               downloaded 2026-11-23T10:00:00Z
   acme/tools                   not downloaded yet
+Settings:
+  llm.models                      llama3.2  config.yaml
+  llm.backend                     ollama    config.yaml
+  llm.openai_api_key              (set)     OPENAI_API_KEY
+  resource_defaults.http.timeout  20s       config.yaml
 ```
+
+The last column is the source: a variable of the environment, the profile of the agent (`agents.shop`), or `config.yaml`. This is also the order of priority. A setting that is not in the list has the default of kdeps. A secret shows as `(set)`. A `.env` in a project folder also sets variables, but only for the commands that run that project.
+
+`--set` checks the name and the value first, and writes nothing when one of them is wrong. You can use it more than one time in a command. It does not take a secret, because a value on the command line stays in the shell history: the error names the command that stores it. `--set llm.models=a,b` sets the list of models. For connections, accounts and entries with routing data, use `kdeps config --edit`.
+
+`--edit` takes an editor with arguments, for example `KDEPS_EDITOR="code --wait"`. When you close the editor, kdeps checks the file and prints what is wrong in it. `--token --agent shop` prints the `api_auth_token` of that profile.
 
 ---
 
@@ -426,7 +441,7 @@ kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 | Check | Description |
 |---|---|
 | Config file | Existence of `~/.kdeps/config.yaml` |
-| Config validation | Typos in API key names, missing keys |
+| Config validation | Each mistake in `config.yaml`: unknown keys at any depth (also in `agents.<name>`), and values that kdeps does not accept |
 | LLM backend | Models dir and cached llamafiles (file backend) or TCP connectivity (ollama) |
 | Python | `python3` availability in PATH |
 | Backend/API key | Cloud backend configured without its API key |
