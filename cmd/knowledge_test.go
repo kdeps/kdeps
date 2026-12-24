@@ -49,7 +49,7 @@ func TestKnowledgeCmd(t *testing.T) {
 	vault := filepath.Join(t.TempDir(), "notes")
 
 	_, err := runKnowledge(t, "build", "--vault", vault)
-	require.ErrorContains(t, err, "is not a folder (run kdeps knowledge init)")
+	require.ErrorContains(t, err, "yet: kdeps knowledge init")
 
 	out, err := runKnowledge(t, "init")
 	require.NoError(t, err)
@@ -119,7 +119,7 @@ func TestKnowledgeCmd(t *testing.T) {
 	assert.Contains(t, out, "every fact has one home")
 
 	_, err = runKnowledge(t, "build", "--vault", filepath.Join(vault, "missing"))
-	require.ErrorContains(t, err, "is not a folder")
+	require.ErrorContains(t, err, "there is no vault in")
 }
 
 func TestPrintFindings_OutsideVault(t *testing.T) {

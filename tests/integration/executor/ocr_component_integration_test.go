@@ -137,6 +137,11 @@ func TestGitComponent_StructuredOperations(t *testing.T) {
 		runGitComponent(t, "    operation: commit\n    message: \"first: it's done\"\n"+wd)["committed"],
 	)
 
+	made := runGitComponent(t, "    operation: checkout\n    branch: fix/typo\n    create: true\n"+wd)
+	assert.Equal(t, true, made["created"])
+	assert.Equal(t, "fix/typo", runGitComponent(t, "    operation: branch\n"+wd)["current"])
+	assert.Empty(t, runGitComponent(t, "    operation: diff\n    staged: true\n"+wd)["diff"])
+
 	log := runGitComponent(t, "    operation: log\n"+wd)
 	assert.EqualValues(t, 1, log["count"])
 	commits, ok := log["commits"].([]interface{})

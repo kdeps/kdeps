@@ -1,12 +1,15 @@
-version: 2.1.0
-description: 'Run one structured git operation and return its JSON result. Operations: status, diff, log, show, branch, remote, add, commit, checkout, init, clone, push, pull. Requires: operation, and url for clone. Optional: workingDir, paths, message, branch, remote, args, maxCount, dryRun.'
+version: 2.2.0
+description: 'Run one structured git operation and return its JSON result. Operations: status, diff, log, show, branch, remote, add, commit, checkout, init, clone, push, pull. Requires: operation, and url for clone. Optional: workingDir, paths, message, branch, create, remote, staged, args, maxCount, dryRun.'
 parameters:
   args:
     type: string
     description: Extra space-separated git arguments (show)
   branch:
     type: string
-    description: Branch for checkout, push, pull
+    description: 'Branch for checkout, push, pull. Default for push and pull: the current branch'
+  create:
+    type: boolean
+    description: 'Make the branch, then switch to it (checkout). Default: false'
   dryRun:
     type: boolean
     description: 'Report what a write operation would do without doing it. Default: false'
@@ -26,6 +29,9 @@ parameters:
   remote:
     type: string
     description: 'Remote for push and pull. Default: origin'
+  staged:
+    type: boolean
+    description: 'Show the staged changes, the ones that commit takes (diff). Default: false'
   url:
     type: string
     description: Repository URL (clone)
@@ -57,17 +63,34 @@ python:
     paths, extra, op = split("paths"), split("args"), arg("operation")
     remote, branch, wd = arg("remote") or "origin", arg("branch"), arg("workingDir") or None
     dry = flag("dryRun")
+    # git reads a value that starts with - as an option.
+    for key in ("branch", "remote", "url"):
+        if arg(key).startswith("-"):
+            sys.exit("git: %s cannot start with -: %s" % (key, arg(key)))
+    if any(x.startswith("--ou") for x in extra):
+        sys.exit("git: show cannot write to a file (--output)")
+    if op != "clone" and wd and not os.path.isdir(wd):
+        sys.exit("git: workingDir %s is not a folder" % wd)
     env = dict(os.environ, GIT_PAGER="cat", GIT_TERMINAL_PROMPT="0")
 
+    def run(*argv, cwd=wd):
+        return subprocess.run(["git", "-c", "core.quotepath=off", *argv], cwd=cwd, env=env, capture_output=True,
+                              text=True, encoding="utf-8", errors="replace")
+
     def git(*argv, cwd=wd):
-        p = subprocess.run(["git", "-c", "core.quotepath=off", *argv], cwd=cwd, env=env, capture_output=True,
-                           text=True, encoding="utf-8", errors="replace")
+        p = run(*argv, cwd=cwd)
         if p.returncode != 0:
             msg = "git %s failed: exit status %d" % (argv[0], p.returncode)
-            if p.stderr.strip():
-                msg += ": " + p.stderr.strip()
-            sys.exit(msg)
+            # git commit says on stdout why it made no commit.
+            why = p.stderr.strip() or p.stdout.strip()
+            sys.exit(msg + (": " + why if why else ""))
         return p.stdout
+
+    def current_branch():
+        name = run("symbolic-ref", "--short", "-q", "HEAD").stdout.strip()
+        if not name:
+            sys.exit("git: no branch is checked out here, so name one in branch")
+        return name
 
     def lines(out):
         return out.split("\n")
@@ -96,7 +119,7 @@ python:
         return r
 
     def diff():
-        out = git("diff", "--no-color", *(["--", *paths] if paths else []))
+        out = git("diff", "--no-color", *(["--cached"] if flag("staged") else []), *(["--", *paths] if paths else []))
         return {"diff": out,
                 "additions": out.count("\n+") - out.count("\n+++"),
                 "deletions": out.count("\n-") - out.count("\n---")}
@@ -150,13 +173,22 @@ python:
         if dry:
             return {"dryRun": True, "message": msg, "committed": False}
         git("commit", "-m", msg)
-        return {"message": msg, "committed": True}
+        return {"message": msg, "committed": True, "branch": run("symbolic-ref", "--short", "-q", "HEAD").stdout.strip(),
+                "hash": git("rev-parse", "HEAD").strip()}
 
     def checkout():
+        create = flag("create")
+        if create and (not branch or paths):
+            sys.exit("git: create needs branch, and no paths")
+        if not branch and not paths:
+            sys.exit("git: checkout needs branch or paths")
         if dry:
-            return {"dryRun": True, "branch": branch, "paths": paths, "switched": False}
-        git("checkout", *([branch] if branch else []), *(["--", *paths] if paths else []))
-        return {"branch": branch, "paths": paths, "switched": True}
+            return {"dryRun": True, "branch": branch, "paths": paths, "created": False, "switched": False}
+        if create:
+            git("checkout", "-b", branch)
+        else:
+            git("checkout", *([branch] if branch else []), *(["--", *paths] if paths else []))
+        return {"branch": branch, "paths": paths, "created": create, "switched": True}
 
     def init():
         if dry:
@@ -166,18 +198,22 @@ python:
 
     def clone():
         url = arg("url")
+        if not url:
+            sys.exit("git: clone needs url")
         if dry:
             return {"dryRun": True, "url": url, "cloned": False}
         # Clone runs from the working directory; workingDir is the target.
-        git("clone", url, *([wd] if wd else []), cwd=None)
+        git("clone", "--", url, *([wd] if wd else []), cwd=None)
         return {"url": url, "cloned": True}
 
     def sync():
-        key = op + "ed"
+        key, name = op + "ed", branch or current_branch()
         if dry:
-            return {"dryRun": True, "remote": remote, "branch": branch, key: False}
-        git(op, remote, *([branch] if branch else []))
-        return {"remote": remote, "branch": branch, key: True}
+            return {"dryRun": True, "remote": remote, "branch": name, key: False}
+        # The first push of a branch also makes the remote branch its upstream.
+        first = op == "push" and run("rev-parse", "--abbrev-ref", name + "@{upstream}").returncode != 0
+        git(op, *(["--set-upstream"] if first else []), remote, name)
+        return {"remote": remote, "branch": name, key: True}
 
     OPS = {"status": status, "diff": diff, "log": log, "branch": branches, "remote": remotes,
            "add": add, "commit": commit, "checkout": checkout, "init": init, "clone": clone,
@@ -187,6 +223,6 @@ python:
     elif op in OPS:
         result = OPS[op]()
     else:
-        sys.exit("git: unsupported operation '%s'" % op)
+        sys.exit("git: unsupported operation '%s' (use one of: %s)" % (op, ", ".join(sorted([*OPS, "show"]))))
     result["success"] = True
     print(json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False))

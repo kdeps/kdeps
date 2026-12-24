@@ -41,6 +41,23 @@ component:
     dryRun: true               # report what would happen, change nothing
 ```
 
+To put work on a branch of its own, and push it:
+
+```yaml
+# resources/branch.yaml: then add, commit and push, each as a step
+actionId: gitBranch
+name: New Branch
+component:
+  name: git
+  with:
+    operation: checkout
+    workingDir: /path/to/repo
+    branch: fix/typo
+    create: true
+```
+
+The first `push` of a branch also sets its upstream (`git push --set-upstream`).
+
 ## Inputs
 
 | Input | Operation | Description |
@@ -49,7 +66,9 @@ component:
 | `workingDir` | all | Repository directory; for `clone`, the target directory |
 | `paths` | add, checkout, diff, log | Space-separated paths (`add` defaults to `.`) |
 | `message` | commit | Commit message (required for commit) |
-| `branch` | checkout, push, pull | Branch name |
+| `branch` | checkout, push, pull | Branch name. For `push` and `pull`, the default is the current branch |
+| `create` | checkout | `true` makes the branch, then switches to it |
+| `staged` | diff | `true` shows the staged changes, the ones that `commit` takes (default: the changes that are not staged) |
 | `url` | clone | Repository URL |
 | `remote` | push, pull | Remote name (default `origin`) |
 | `args` | show | Extra space-separated git arguments, e.g. `HEAD~1` |
@@ -60,7 +79,7 @@ Component inputs are strings. For this reason, spaces separate the items in `pat
 
 ## Output
 
-Every result has `success: true` plus the operation's fields. A failing git command fails the resource with git's error.
+Every result has `success: true` plus the operation's fields. A failing git command fails the resource with git's error, such as `nothing to commit, working tree clean`. A `branch`, `remote` or `url` that starts with `-` is refused, because git reads it as an option.
 
 ```json
 {"success": true, "branch": "main", "staged": ["file1.go"], "unstaged": ["file2.go"], "untracked": ["new.txt"], "conflicts": []}
@@ -76,7 +95,7 @@ A file that has a staged change and a later change that is not staged is in both
 | `show` | `output` |
 | `branch` | `branches` (`name`, `current`, `remote`), `current`, `count` |
 | `remote` | `remotes` (`name`, `url`, `type`), `count` |
-| `add` / `commit` / `checkout` / `init` / `clone` / `push` / `pull` | `staged` / `committed`+`message` / `switched`+`branch`+`paths` / `initialized`+`path` / `cloned`+`url` / `pushed` or `pulled`+`remote`+`branch`; `dryRun: true` when previewing |
+| `add` / `commit` / `checkout` / `init` / `clone` / `push` / `pull` | `staged` / `committed`+`message`+`hash`+`branch` / `switched`+`created`+`branch`+`paths` / `initialized`+`path` / `cloned`+`url` / `pushed` or `pulled`+`remote`+`branch`; `dryRun: true` when previewing |
 
 ```yaml
 flow:
@@ -102,7 +121,7 @@ apiResponse:
 component: git -> POST /apis/tools.kdeps.io/v1/tools/git_ops/call -> {success, ...operation fields}
 ```
 
-One `httpClient` POST carrying the ten inputs to the `git_ops` tool, then an `interface.output` that decodes the tool's JSON body. The tool runs `git` with `GIT_PAGER=cat` and `GIT_TERMINAL_PROMPT=0` and parses the output into the same fields. A command that fails returns `git <operation> failed: exit status N` with the stderr of git. Before git runs, kdeps checks `workingDir` against `KDEPS_WORKSPACE_ROOT`. kdeps permits paths under `~/.kdeps` and `/tmp`. kdeps stops one call after 5 minutes.
+One `httpClient` POST carrying the twelve inputs to the `git_ops` tool, then an `interface.output` that decodes the tool's JSON body. The tool runs `git` with `GIT_PAGER=cat` and `GIT_TERMINAL_PROMPT=0` and parses the output into the same fields. A command that fails returns `git <operation> failed: exit status N` with the message of git. Before git runs, kdeps checks `workingDir` against `KDEPS_WORKSPACE_ROOT`. kdeps permits paths under `~/.kdeps` and `/tmp`. kdeps stops one call after 5 minutes.
 
 To change an input default, copy `components/git/` into your project. To change the operations, copy `tools/git_ops.yaml` to `~/.kdeps/tools/`.
 
