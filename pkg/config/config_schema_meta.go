@@ -118,7 +118,7 @@ func staticSettingMeta() map[string]settingMeta {
 		},
 		"resource_defaults.http.retry_max_attempts": {
 			min: fp(0), max: fp(rangeMaxRetry), step: fp(1),
-			help: "Retries after the first failed attempt.",
+			help: "Attempts in total, the first included. Not for POST and PATCH.",
 		},
 		"resource_defaults.http.proxy": {
 			suggestions: []string{"http://localhost:8080", "socks5://localhost:1080"},

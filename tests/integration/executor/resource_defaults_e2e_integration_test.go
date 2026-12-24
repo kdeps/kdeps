@@ -74,6 +74,7 @@ func loadConfigDefaults(t *testing.T, yamlContent string) {
 		"KDEPS_ON_ERROR_ACTION", "KDEPS_ON_ERROR_MAX_RETRIES", "KDEPS_ON_ERROR_RETRY_DELAY",
 	}
 	for _, k := range envKeys {
+		t.Setenv(k, "") // the value that Load sets ends with this test
 		require.NoError(t, os.Unsetenv(k))
 	}
 	_, err := kdepsconfig.Load()

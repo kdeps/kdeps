@@ -340,6 +340,8 @@ component:
 
 </div>
 
+`resource_defaults.http` in `~/.kdeps/config.yaml` can set [a default retry](/reference/advanced-config#default-retries-for-http_request) for all steps.
+
 Without `retryOn`, kdeps retries on 429 and on each 5xx status. A misspelled key in `retry:`, `cache:` or `tls:` fails the step.
 
 A request with no response (refused, reset, timed out) is also retried. Each attempt sends the full request body again.

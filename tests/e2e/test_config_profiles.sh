@@ -100,3 +100,24 @@ EOF
     fi
     ;;
 esac
+
+# --- Test: resource_defaults.onError applies to a step with no onError ---
+profile_project "exit 3"
+cat > "$PROFILE_CONFIG" <<EOF
+resource_defaults: {onError: {action: retry, max_retries: 2, retry_delay: 10ms}}
+EOF
+profile_run
+if [ $EXIT_CODE -ne 0 ] && output_grep_i "all 2 retry attempts failed" "$OUTPUT"; then
+    test_passed "config defaults - onError retry repeats a step"
+else
+    test_failed "config defaults - onError retry repeats a step" "exit=$EXIT_CODE output=$OUTPUT"
+fi
+cat > "$PROFILE_CONFIG" <<EOF
+resource_defaults: {onError: {action: continue}}
+EOF
+profile_run
+if [ $EXIT_CODE -eq 0 ]; then
+    test_passed "config defaults - onError continue goes on"
+else
+    test_failed "config defaults - onError continue goes on" "exit=$EXIT_CODE output=$OUTPUT"
+fi

@@ -81,7 +81,7 @@ const configOptionsReferenceBodySuffix = `# ── Global defaults — applied t
 defaults:
   # timezone: UTC                  # IANA timezone name (sets TZ env var)
   # python_version: "3.12"        # Python version for python resources
-  # offline_mode: false           # if true, skip all network operations
+  # offline_mode: false           # if true, download no models and no GitHub skills; calls to a model provider still go out
   # permission_mode: ask           # tool calls: read-only | workspace-write | danger-full-access (default) | ask
   # ask_judge: jev                 # in ask mode, JEV answers first (needs typesafe_api_key)
   # ask_judge_min_confidence: 0.9  # the JEV confidence that runs a call without asking
@@ -89,7 +89,7 @@ defaults:
 # ── Per-resource global defaults — applied when a resource omits the field ──
 # resource_defaults:
 #   chat:
-#     timeout: "60s"
+#     timeout: "60s"              # a bare number is seconds
 #     context_length: 8192
 #     streaming: false
 #     temperature: 0.7
@@ -101,20 +101,20 @@ defaults:
 #     timeout: "30s"
 #     follow_redirects: true
 #     proxy: ""                   # e.g. "http://proxy:8080" — sets KDEPS_HTTP_PROXY
-#     retry_max_attempts: 3
+#     retry_max_attempts: 3       # total attempts; not for POST and PATCH (set retry: on the step)
 #     retry_backoff: "1s"
 #     retry_max_backoff: "30s"
-#     retry_on: "429,503"         # comma-separated HTTP status codes
+#     retry_on: "429,503"         # HTTP status codes and ranges, e.g. 429,500-599
 #   python:
 #     timeout: "60s"
 #   exec:
 #     timeout: "30s"
 #   sql:
 #     timeout: "30s"
-#     max_rows: 0                 # 0 = unlimited
+#     max_rows: 1000              # rows that a query returns
 #   onError:
-#     action: "fail"              # "fail" | "continue" | "retry"
-#     max_retries: 3
+#     action: "fail"              # "fail" | "continue" | "retry", for a step with no onError:
+#     max_retries: 3              # total attempts
 #     retry_delay: "1s"
 
 # ── Secrets in values ──────────────────────────────────────────────────────
@@ -148,8 +148,6 @@ defaults:
 
 # ── Named SQL connections — DSNs for sql resources ───────────────────────────
 # Resources reference connections by name via sql.connectionName.
-# Pool config (maxConnections, minConnections, maxIdleTime, connectionTimeout)
-# goes on the sql: resource as pool:.
 # sql_connections:
 #   default:
 #     connection: "postgres://${DB_USER}:${DB_PASS}@${DB_HOST}:5432/${DB_NAME}"

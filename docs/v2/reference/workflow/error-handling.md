@@ -5,7 +5,7 @@ This page lists every field and option. The [overview](/workflow/error-handling)
 
 `onError` sets what happens when a resource fails: retry, use a fallback value, or log and continue. Without it, any error stops the workflow.
 
-Set per resource.
+Set per resource. `resource_defaults.onError` in `~/.kdeps/config.yaml` sets [a default for the steps that have none](/reference/advanced-config#default-onerror).
 
 ## Complete reference
 
@@ -15,7 +15,7 @@ flow:
   onError:
     action: continue    # "continue" (use fallback), "retry", or "fail" (default)
 
-    maxRetries: 3       # for action: retry -- total attempts, the first included
+    maxRetries: 3       # for action: retry -- total attempts, the first included (default 3)
     retryDelay: "1s"    # wait after the first failed attempt
     backoff: 2          # multiply the wait after each failed attempt: 1s, 2s, 4s (default 1: the same wait)
     maxDelay: "30s"     # cap for the wait that backoff grows

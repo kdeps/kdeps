@@ -112,7 +112,7 @@ type OnErrorConfig struct {
 	Action string `yaml:"action,omitempty"`
 
 	// Retry settings (only used when action is "retry")
-	MaxRetries int    `yaml:"maxRetries,omitempty"` // Maximum number of retry attempts (default: 3)
+	MaxRetries int    `yaml:"maxRetries,omitempty"` // Total attempts, the first included (default: 3)
 	RetryDelay string `yaml:"retryDelay,omitempty"` // Delay between retries (e.g., "1s", "500ms")
 	// Backoff multiplies the delay after each failed attempt (2: 1s, 2s, 4s).
 	// Empty or 1: the same delay each time.

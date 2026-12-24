@@ -39,10 +39,8 @@ func resolveHTTPTimeout(config *domain.HTTPClientConfig) (time.Duration, error) 
 	if err != nil || (set && d > 0) {
 		return d, err
 	}
-	if v := os.Getenv("KDEPS_HTTP_TIMEOUT"); v != "" {
-		if t, parseErr := time.ParseDuration(v); parseErr == nil {
-			return t, nil
-		}
+	if t, ok := domain.EnvDuration("KDEPS_HTTP_TIMEOUT"); ok {
+		return t, nil
 	}
 	defaults, _ := kdepsconfig.GetDefaults()
 	return defaults.HTTP.TimeoutDuration(), nil

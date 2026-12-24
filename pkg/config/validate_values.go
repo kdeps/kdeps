@@ -21,8 +21,8 @@ package config
 import (
 	"fmt"
 	"strings"
-	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
@@ -97,7 +97,7 @@ func validateDuration(field, value string) []string {
 	if value == "" {
 		return nil
 	}
-	if _, err := time.ParseDuration(value); err != nil {
+	if _, _, err := domain.StepDuration(field, value); err != nil {
 		return []string{fmt.Sprintf(
 			"%s %q is not a valid duration (e.g. \"30s\", \"5m\")", field, value)}
 	}

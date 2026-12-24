@@ -40,10 +40,8 @@ func (e *Executor) parseTimeout(config *domain.PythonConfig) time.Duration {
 	kdeps_debug.Log("enter: parseTimeout")
 	defaults, _ := kdepsconfig.GetDefaults()
 	timeout := defaults.Python.TimeoutDuration()
-	if v := os.Getenv("KDEPS_PYTHON_TIMEOUT"); v != "" {
-		if parsedTimeout, err := time.ParseDuration(v); err == nil {
-			timeout = parsedTimeout
-		}
+	if d, ok := domain.EnvDuration("KDEPS_PYTHON_TIMEOUT"); ok {
+		timeout = d
 	}
 	if d, set, err := domain.StepDuration("timeout", config.Timeout); err == nil && set {
 		timeout = d

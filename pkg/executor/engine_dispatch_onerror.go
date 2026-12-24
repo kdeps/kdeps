@@ -35,7 +35,7 @@ func (e *Engine) handleOnErrorAction(
 	lastErr error,
 ) (interface{}, error) {
 	switch onError.Action {
-	case "continue":
+	case onErrorActionContinue:
 		return e.handleOnErrorContinue(resource, onError, ctx, lastErr)
 	case onErrorActionRetry:
 		if onError.Fallback != nil {

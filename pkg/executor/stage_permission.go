@@ -38,6 +38,15 @@ func SetStagePermission(check func(ctx context.Context, kind string) error) {
 	stagePermission = check
 }
 
+// stageDeniedError is a step that the permission policy refused.
+type stageDeniedError struct {
+	actionID string
+	err      error
+}
+
+func (e *stageDeniedError) Error() string { return fmt.Sprintf("stage %s: %v", e.actionID, e.err) }
+func (e *stageDeniedError) Unwrap() error { return e.err }
+
 // checkStagePermission refuses a resource whose primary kind the installed
 // check denies. Response blocks (apiResponse) are not primary kinds and pass.
 func checkStagePermission(ctx *ExecutionContext, resource *domain.Resource) error {
@@ -53,7 +62,7 @@ func checkStagePermission(ctx *ExecutionContext, resource *domain.Resource) erro
 			continue
 		}
 		if err := stagePermission(runCtx, entry.Name); err != nil {
-			return fmt.Errorf("stage %s: %w", resource.ActionID, err)
+			return &stageDeniedError{actionID: resource.ActionID, err: err}
 		}
 	}
 	return nil

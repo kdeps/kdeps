@@ -139,7 +139,7 @@ func HTTPRequest(ctx context.Context, args map[string]any) (string, error) {
 		return "", err
 	}
 	if config.Retry != nil && !retryHasAttempts(args[argRetry]) {
-		config.Retry.MaxAttempts = defaultRetryAttempts
+		config.Retry.MaxAttempts = retryAttempts()
 	}
 	if config.Cache, err = objectArg[domain.HTTPCacheConfig](args, argCache); err != nil {
 		return "", err
@@ -176,6 +176,15 @@ func findHTTPFiles(ctx context.Context, config *domain.HTTPClientConfig) {
 // defaultRetryAttempts is the number of attempts of a retry: block that does
 // not set maxAttempts.
 const defaultRetryAttempts = 3
+
+// retryAttempts is resource_defaults.http.retry_max_attempts of config.yaml,
+// else defaultRetryAttempts.
+func retryAttempts() int {
+	if n, err := strconv.Atoi(strings.TrimSpace(os.Getenv("KDEPS_HTTP_RETRY_MAX_ATTEMPTS"))); err == nil && n > 0 {
+		return n
+	}
+	return defaultRetryAttempts
+}
 
 func retryHasAttempts(raw any) bool {
 	block, ok := raw.(map[string]any)

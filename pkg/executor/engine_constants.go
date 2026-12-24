@@ -19,7 +19,8 @@
 package executor
 
 const (
-	onErrorActionRetry = "retry"
-	secondsPerMinute   = 60
-	secondsPerHour     = 3600
+	onErrorActionContinue = "continue"
+	onErrorActionRetry    = "retry"
+	secondsPerMinute      = 60
+	secondsPerHour        = 3600
 )

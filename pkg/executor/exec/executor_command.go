@@ -68,10 +68,8 @@ func (e *Executor) resolveExecutionLimits(config *domain.ExecConfig) (time.Durat
 			maxOutputBytes = n
 		}
 	}
-	if v := os.Getenv("KDEPS_EXEC_TIMEOUT"); v != "" {
-		if parsedTimeout, parseErr := time.ParseDuration(v); parseErr == nil {
-			timeout = parsedTimeout
-		}
+	if d, ok := domain.EnvDuration("KDEPS_EXEC_TIMEOUT"); ok {
+		timeout = d
 	}
 	if d, set, parseErr := domain.StepDuration("timeout", config.Timeout); parseErr == nil && set {
 		timeout = d

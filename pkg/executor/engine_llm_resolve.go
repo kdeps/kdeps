@@ -32,10 +32,11 @@ import (
 // The order matches the LLM executor's: the resource's timeout, else
 // KDEPS_CHAT_TIMEOUT, else the executor defaults asset.
 func (e *Engine) resolveLLMTimeout(chat *domain.ChatConfig) (time.Duration, string) {
-	for _, s := range []string{chat.Timeout, os.Getenv("KDEPS_CHAT_TIMEOUT")} {
-		if d, err := time.ParseDuration(s); err == nil {
-			return d, d.String()
-		}
+	if d, set, err := domain.StepDuration("timeout", chat.Timeout); err == nil && set {
+		return d, d.String()
+	}
+	if d, ok := domain.EnvDuration("KDEPS_CHAT_TIMEOUT"); ok {
+		return d, d.String()
 	}
 	defaults, _ := kdepsconfig.GetDefaults()
 	d := defaults.Chat.TimeoutDuration()
