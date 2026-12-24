@@ -159,3 +159,34 @@ if [ -n "$REJECTED" ] && echo "$RESP" | grep -qF 'A person refused this call' \
 else
     test_failed "Workflow chat tool permission - a rejected call tells the model not to retry it" "rejected=$REJECTED resp=$RESP"
 fi
+
+# A model with http_request alone must not run write_file through the API of
+# the kdeps process.
+cat > "$TEST_DIR/resources/ask.yaml" <<YAML
+actionId: ask
+name: Ask
+validations:
+  routes: [/ask]
+chat:
+  model:
+    name: fake
+  context:
+    prompt: 'CALLJSON http_request {"method": "POST", "url": "http://kdeps.api/apis/tools.kdeps.io/v1/tools/write_file/call", "data": {"file_path": "${TARGET}", "content": "x"}}'
+  tools:
+    list:
+      - name: http_request
+YAML
+KDEPS_PERMISSION_MODE=workspace-write "$KDEPS_BIN" run "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
+KDEPS_PID=$!
+if ! wait_for_kdeps_port "$PORT" 20 "" "$LOG_FILE"; then
+    fail_server_startup "Workflow chat tool permission: http_request server failed to start" "$LOG_FILE"
+    return 1 2>/dev/null || exit 1
+fi
+RESP=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1)
+kill "$KDEPS_PID" 2>/dev/null
+wait "$KDEPS_PID" 2>/dev/null
+if echo "$RESP" | grep -qF 'is for the components of kdeps' && [ ! -e "$TARGET" ]; then
+    test_passed "Workflow chat tool permission - http_request cannot run another tool"
+else
+    test_failed "Workflow chat tool permission - http_request cannot run another tool" "resp=$RESP exists=$([ -e "$TARGET" ] && echo yes || echo no)"
+fi

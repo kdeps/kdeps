@@ -38,6 +38,29 @@ import (
 // request never dials the listener.
 const InProcessHost = "kdeps.api"
 
+type noProcessAPIKey struct{}
+
+// withoutProcessAPI is the context of a request whose address a caller chose
+// (http_request). Such a request must not reach InProcessHost: every tool is
+// there with no token, also the ones that the permission policy refuses, and
+// approval_grant, which only a person may use.
+func withoutProcessAPI(ctx context.Context) context.Context {
+	return context.WithValue(ctx, noProcessAPIKey{}, true)
+}
+
+// ErrProcessAPI refuses an http_request to the API of this process.
+var ErrProcessAPI = errors.New(
+	"the address http://" + InProcessHost + " is for the components of kdeps; name the component or the tool instead")
+
+// ProcessClient is the client of a request to InProcessHost, or ErrProcessAPI
+// when the address came from a caller of http_request.
+func ProcessClient(ctx context.Context) (*http.Client, error) {
+	if ctx != nil && ctx.Value(noProcessAPIKey{}) != nil {
+		return nil, ErrProcessAPI
+	}
+	return CurrentClient(), nil
+}
+
 type clientCtxKey struct{}
 
 type procState struct {

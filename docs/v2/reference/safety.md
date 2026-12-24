@@ -21,7 +21,9 @@ KDEPS_PERMISSION_MODE=read-only ./kdeps         # reads, searches, and lookups o
 | The agent changes files or runs commands that you did not want | Permission modes and tiers refuse a call above the run mode | Yes | `pkg/agent/permission_test.go` |
 | You do not know that kdeps runs unrestricted | A warning, once per process, when a step or tool that can change state runs with no mode set | No | `pkg/agent/permission_warning_internal_test.go` |
 | A workflow stage (`exec`, `python`, `sql`, ...) runs with more access than the run allows | The stage gate checks each stage before it runs and stops the workflow | Yes | `pkg/agent/permission_stage_test.go` |
-| The agent reads or writes outside the project folder | The path boundary asks before any path outside the working directory (or `KDEPS_WORKSPACE_ROOT`). With no terminal, kdeps refuses | No, in every mode | `pkg/agent/tool_approval_test.go` |
+| The agent reads or writes outside the project folder | In a chat with `loop:`, the path boundary asks before any path outside the working directory (or `KDEPS_WORKSPACE_ROOT`). When no one can answer, kdeps refuses. It checks each parameter that names a file | No, in every mode | `pkg/agent/tool_approval_test.go` |
+| The agent reads your keys, or changes its own limits | kdeps asks before each file tool call on `config.yaml`, `secrets.age`, `policy/`, `tokens/`, `run/`, `events/`, `tools/` and other settings in `~/.kdeps`, also when the working directory contains them | No, in every mode | `pkg/api/tool_paths_internal_test.go` |
+| The agent uses `http_request` to run a tool that the mode refuses, or to approve its own call | `http_request` cannot call the kdeps API of its own process (`http://kdeps.api`) | No, in every mode | `pkg/executor/http/process_api_test.go` |
 | A stray key, a closed terminal, or a read error approves a call | Approval prompts fail closed: any key other than `y`, `a`, or Enter, and any read error, deny | No | `pkg/agent/tool_approval_test.go` |
 | A broken or unknown user policy file grants more access | kdeps uses `default: deny` when it cannot parse the file, and rejects an unknown tier or mode | No | `pkg/agent/permission_policy_test.go` |
 | The agent loops, calling the same tools again and again | Tool budgets block new calls after the limit | No | `pkg/agent/tool_budget_events_test.go` |
@@ -34,7 +36,8 @@ KDEPS_PERMISSION_MODE=read-only ./kdeps         # reads, searches, and lookups o
 
 - kdeps does not sandbox `bash_exec`, `exec`, or `python`. In `workspace-write` and above, a command runs with the same rights as the kdeps process. Run kdeps in a container or as a user with limited rights when the agent can run commands.
 - An `approve` from the JEV judge runs a call without asking you. JEV never refuses a call, and a tool on the `ask` tier always asks.
-- The path boundary checks only the `file_path` and `path` arguments. A shell command can still touch any path that the process can reach.
+- The path boundary checks the parameters of a tool that name files. A shell command, a script or a step of `browser` can still touch any path that the process can reach, also your keys in `~/.kdeps`. Refuse `bash_exec` and `python` when that matters.
+- A chat with `tools:` and no `loop:` has the path boundary only when `KDEPS_WORKSPACE_ROOT` is set. Its calls to the settings and keys in `~/.kdeps` always ask.
 
 ## Related
 

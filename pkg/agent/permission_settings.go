@@ -107,7 +107,7 @@ func askModeLine(policy permissionPolicy) string {
 }
 
 func checkRunMode(mode string) error {
-	if mode == "" || mode == string(PermissionToken) {
+	if mode == "" {
 		return nil
 	}
 	for _, m := range runModes {

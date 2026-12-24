@@ -122,8 +122,8 @@ const pathBoundaryToolName = "__path_boundary__"
 // checkPathBoundary: on a block, it closes the terminal's open call line (if
 // any) and returns the formatted tool-error result the caller should return
 // immediately. blocked is false when the call may proceed.
-func (l *Loop) blockOnPathBoundary(args map[string]any) (string, bool) {
-	denyReason, blocked := l.checkPathBoundary(args)
+func (l *Loop) blockOnPathBoundary(tool string, args map[string]any) (string, bool) {
+	denyReason, blocked := l.checkPathBoundary(tool, args)
 	if !blocked {
 		return "", false
 	}
@@ -145,17 +145,22 @@ func (l *Loop) blockOnPathBoundary(args map[string]any) (string, bool) {
 // temp directory on Windows) are allowed with no prompt. The filesystem
 // root stays blocked.
 //
-// Only args carrying "file_path" or "path" are checked, so a tool with
-// neither (most non-file tools) is unaffected. Returns (denyReason, blocked).
-func (l *Loop) checkPathBoundary(args map[string]any) (string, bool) {
-	raw, _ := args[toolParamFilePath].(string)
-	if raw == "" {
-		raw, _ = args[toolParamPath].(string)
+// The files of ~/.kdeps that hold keys or set the limits of an agent always
+// ask (api.PathControlsKdeps), also when the project folder contains them.
+//
+// Each parameter that names a file is checked (api.FilePaths): the tool's YAML
+// lists them. Returns (denyReason, blocked).
+func (l *Loop) checkPathBoundary(tool string, args map[string]any) (string, bool) {
+	for _, raw := range api.FilePaths(tool, args) {
+		if denyReason, blocked := l.checkPath(raw); blocked {
+			return denyReason, true
+		}
 	}
-	if raw == "" {
-		return "", false
-	}
+	return "", false
+}
 
+// checkPath is checkPathBoundary for one path.
+func (l *Loop) checkPath(raw string) (string, bool) {
 	abs, err := filepath.Abs(raw)
 	if err != nil {
 		return "", false // malformed path: let the tool itself report the error
@@ -169,7 +174,8 @@ func (l *Loop) checkPathBoundary(args map[string]any) (string, bool) {
 		}
 		root = wd
 	}
-	if api.PathWithinRoot(abs, root) || api.PathAutoApproved(abs) {
+	control := api.PathControlsKdeps(abs)
+	if (!control && api.PathWithinRoot(abs, root)) || api.PathAutoApproved(abs) {
 		return "", false
 	}
 
@@ -180,6 +186,9 @@ func (l *Loop) checkPathBoundary(args map[string]any) (string, bool) {
 	}
 
 	denyReason := fmt.Sprintf("path %s is outside the working directory %s", abs, root)
+	if control {
+		denyReason = fmt.Sprintf("path %s holds keys or settings of kdeps", abs)
+	}
 	decision, viaApprover := l.approverDecision(ApprovalRequest{Kind: "path", Path: abs, Root: root})
 	if !viaApprover {
 		if !l.config.InteractiveTTY {

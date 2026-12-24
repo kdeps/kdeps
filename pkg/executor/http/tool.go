@@ -33,6 +33,7 @@ import (
 //nolint:gochecknoinits // wires http_request before any call
 func init() {
 	exec := NewExecutor()
+	exec.literal = true
 	api.SetHTTPExecutor(func(ctx context.Context, config *domain.HTTPClientConfig) (any, error) {
 		execCtx := &executor.ExecutionContext{Ctx: ctx}
 		// connectionName and accountName resolve against ~/.kdeps/config.yaml,

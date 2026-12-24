@@ -134,7 +134,9 @@ func TestResolvePermissionMode_UnknownIsReadOnly(t *testing.T) {
 	t.Setenv(PermissionModeEnv, "")
 	assert.Equal(t, PermissionDangerFullAccess, resolvePermissionMode())
 	t.Setenv(PermissionModeEnv, "token")
-	assert.Equal(t, PermissionDangerFullAccess, resolvePermissionMode())
+	assert.Equal(t, PermissionReadOnly, resolvePermissionMode(), "a tier of the policy is no run mode")
+	_, err := PermissionSettings()
+	require.ErrorContains(t, err, "is not a value kdeps knows")
 }
 
 func TestUnavailablePolicy_FailsClosed(t *testing.T) {

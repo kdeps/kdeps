@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -33,6 +34,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/failbrief"
 )
 
 func registerEchoTool(t *testing.T) {
@@ -132,4 +134,26 @@ func TestExecute_KdepsToolRoundTrip(t *testing.T) {
 	cfg.Tools = []domain.Tool{{Name: "kt_missing"}}
 	_, err = NewExecutor(server.URL).Execute(ctx, cfg)
 	require.ErrorContains(t, err, "kt_missing")
+}
+
+// A file tool asks a person before it touches the keys or the settings of
+// kdeps, in every permission mode.
+func TestAskForControlFiles(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	config := map[string]any{"file_path": filepath.Join(home, ".kdeps", "config.yaml")}
+	answer := func(ok bool, err error) func(string, string) (bool, error) {
+		return func(_, message string) (bool, error) {
+			assert.Contains(t, message, "holds keys or settings of kdeps")
+			return ok, err
+		}
+	}
+
+	require.NoError(t, askForControlFiles("read_file", map[string]any{"file_path": "a.txt"}, nil))
+	require.ErrorContains(t, askForControlFiles("read_file", config, nil), "no one to approve it")
+	require.NoError(t, askForControlFiles("read_file", config, answer(true, nil)))
+	require.ErrorIs(t, askForControlFiles("read_file", config, answer(false, nil)), failbrief.ErrRefused)
+	err := askForControlFiles("read_file", config, answer(false, errors.New("timed out")))
+	require.ErrorContains(t, err, "timed out")
 }

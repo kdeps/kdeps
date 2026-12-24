@@ -58,6 +58,10 @@ type Executor struct {
 	// cacheStore opens the store of cache: responses on first use. Every
 	// executor of the process shares it, so an entry outlives a request.
 	cacheStore func() *storage.MemoryStorage
+	// literal takes each value as it is. The http_request tool gets values that
+	// are complete: the text of a caller or of a model, such as "/home" or
+	// "1+1", is not an expression.
+	literal bool
 }
 
 // NewExecutor creates a new HTTP executor with the default client factory.

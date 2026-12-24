@@ -71,7 +71,7 @@ func chdirTo(t *testing.T, dir string) {
 
 func TestCheckPathBoundary_NoPathArgIsNoop(t *testing.T) {
 	l := &Loop{}
-	denyReason, blocked := l.checkPathBoundary(map[string]any{"query": "hi"})
+	denyReason, blocked := l.checkPathBoundary("web_search", map[string]any{"query": "hi"})
 	assert.False(t, blocked)
 	assert.Empty(t, denyReason)
 }
@@ -85,7 +85,7 @@ func TestCheckPathBoundary_WithinCWDAllowed(t *testing.T) {
 	require.NoError(t, os.WriteFile(sub, []byte("x"), 0o600))
 
 	l := &Loop{}
-	_, blocked := l.checkPathBoundary(map[string]any{"file_path": sub})
+	_, blocked := l.checkPathBoundary("read_file", map[string]any{"file_path": sub})
 	assert.False(t, blocked, "a path under the working directory must never need approval")
 }
 
@@ -94,7 +94,7 @@ func TestCheckPathBoundary_CWDItselfAllowed(t *testing.T) {
 	chdirTo(t, dir)
 
 	l := &Loop{}
-	_, blocked := l.checkPathBoundary(map[string]any{"path": dir})
+	_, blocked := l.checkPathBoundary("list_files", map[string]any{"path": dir})
 	assert.False(t, blocked)
 }
 
@@ -124,7 +124,7 @@ func TestCheckPathBoundary_OutsideCWD_NonInteractiveDenied(t *testing.T) {
 	chdirTo(t, dir)
 
 	l := &Loop{}
-	denyReason, blocked := l.checkPathBoundary(map[string]any{"file_path": pathOutsideApproved("x.txt")})
+	denyReason, blocked := l.checkPathBoundary("read_file", map[string]any{"file_path": pathOutsideApproved("x.txt")})
 	assert.True(t, blocked)
 	assert.Contains(t, denyReason, "outside the working directory")
 	assert.Contains(t, denyReason, "no terminal available")
@@ -135,7 +135,7 @@ func TestBlockOnPathBoundary_NotBlockedReturnsEmpty(t *testing.T) {
 	chdirTo(t, dir)
 
 	l := &Loop{}
-	result, blocked := l.blockOnPathBoundary(map[string]any{"file_path": dir})
+	result, blocked := l.blockOnPathBoundary("read_file", map[string]any{"file_path": dir})
 	assert.False(t, blocked)
 	assert.Empty(t, result)
 }
@@ -148,7 +148,7 @@ func TestBlockOnPathBoundary_BlockedClosesOpenToolCallLine(t *testing.T) {
 	l := &Loop{config: Config{ToolOutputWriter: &buf}}
 	l.toolLineOpen.Store(true)
 
-	result, blocked := l.blockOnPathBoundary(map[string]any{"file_path": pathOutsideApproved("x.txt")})
+	result, blocked := l.blockOnPathBoundary("read_file", map[string]any{"file_path": pathOutsideApproved("x.txt")})
 	assert.True(t, blocked)
 	assert.Contains(t, result, "outside the working directory")
 	assert.Contains(t, buf.String(), "blocked:", "the open tool-call line must be closed with the deny reason")
@@ -162,7 +162,7 @@ func TestCheckPathBoundary_ParentOfCWDIsOutside(t *testing.T) {
 	chdirTo(t, cwd)
 
 	l := &Loop{}
-	_, blocked := l.checkPathBoundary(map[string]any{"path": parent})
+	_, blocked := l.checkPathBoundary("list_files", map[string]any{"path": parent})
 	assert.True(t, blocked, "the parent of the working directory is outside it")
 }
 
@@ -177,10 +177,10 @@ func TestCheckPathBoundary_RespectsWorkspaceRootOverride(t *testing.T) {
 	require.NoError(t, os.WriteFile(inRoot, []byte("x"), 0o600))
 
 	l := &Loop{}
-	_, blocked := l.checkPathBoundary(map[string]any{"file_path": inRoot})
+	_, blocked := l.checkPathBoundary("read_file", map[string]any{"file_path": inRoot})
 	assert.False(t, blocked, "a path under the explicit workspace root must be allowed")
 
-	_, blocked = l.checkPathBoundary(map[string]any{"file_path": "/etc/passwd"})
+	_, blocked = l.checkPathBoundary("read_file", map[string]any{"file_path": "/etc/passwd"})
 	assert.True(t, blocked, "a path outside the explicit workspace root must still need approval")
 }
 
@@ -199,7 +199,7 @@ func TestCheckPathBoundary_PriorAlwaysGrantSkipsPrompt(t *testing.T) {
 	// test process).
 	l := &Loop{}
 	l.config.InteractiveTTY = true
-	_, blocked := l.checkPathBoundary(map[string]any{"file_path": outside})
+	_, blocked := l.checkPathBoundary("read_file", map[string]any{"file_path": outside})
 	assert.False(t, blocked, "a previously granted always-allow must skip re-prompting")
 }
 
@@ -215,7 +215,7 @@ func TestCheckPathBoundary_AlwaysGrantIsPathScoped(t *testing.T) {
 	GlobalApprovalTokenRegistry.Grant(tok.TokenID, "user", "", "test")
 
 	l := &Loop{}
-	denyReason, blocked := l.checkPathBoundary(map[string]any{"file_path": otherPath})
+	denyReason, blocked := l.checkPathBoundary("read_file", map[string]any{"file_path": otherPath})
 	assert.True(t, blocked, "a grant for one path must not cover a different path")
 	assert.NotEmpty(t, denyReason)
 }
@@ -270,23 +270,23 @@ func TestCheckPathBoundary_KdepsHomeAndTmpSkipPrompt(t *testing.T) {
 	}
 
 	kdepsPath := filepath.Join(home, ".kdeps", "never-created-approval.txt")
-	_, blocked := l.checkPathBoundary(map[string]any{"file_path": kdepsPath})
+	_, blocked := l.checkPathBoundary("read_file", map[string]any{"file_path": kdepsPath})
 	assert.False(t, blocked)
-	_, blocked = l.checkPathBoundary(map[string]any{"path": filepath.Join(home, ".kdeps")})
+	_, blocked = l.checkPathBoundary("list_files", map[string]any{"path": filepath.Join(home, ".kdeps", "sessions")})
 	assert.False(t, blocked)
 
 	tmpPath := filepath.Join(os.TempDir(), "kdeps-approval-never.txt")
 	if runtime.GOOS != "windows" {
 		tmpPath = "/tmp/kdeps-approval-never.txt"
 	}
-	_, blocked = l.checkPathBoundary(map[string]any{"file_path": tmpPath})
+	_, blocked = l.checkPathBoundary("read_file", map[string]any{"file_path": tmpPath})
 	assert.False(t, blocked)
 
 	l.config.Approver = nil
-	_, blocked = l.checkPathBoundary(map[string]any{"file_path": filepath.Join(home, ".notkdeps", "x")})
+	_, blocked = l.checkPathBoundary("read_file", map[string]any{"file_path": filepath.Join(home, ".notkdeps", "x")})
 	assert.True(t, blocked)
 	if runtime.GOOS != "windows" {
-		_, blocked = l.checkPathBoundary(map[string]any{"file_path": "/tmp-evil/x"})
+		_, blocked = l.checkPathBoundary("read_file", map[string]any{"file_path": "/tmp-evil/x"})
 		assert.True(t, blocked)
 	}
 }
@@ -299,4 +299,33 @@ func TestPromptPathApproval_FailsClosedWithoutTTY(t *testing.T) {
 	assert.Contains(t, out.String(), "Approve access outside")
 	assert.Contains(t, out.String(), "/etc/passwd")
 	assert.Contains(t, out.String(), "Can't read interactive input")
+}
+
+func TestCheckPathBoundary_KeysAndSettingsOfKdepsAsk(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("KDEPS_WORKSPACE_ROOT", home) // the project folder contains them
+	config := filepath.Join(home, ".kdeps", "config.yaml")
+
+	l := &Loop{}
+	denyReason, blocked := l.checkPathBoundary("read_file", map[string]any{"file_path": config})
+	assert.True(t, blocked)
+	assert.Contains(t, denyReason, "holds keys or settings of kdeps")
+
+	l.config.Approver = func(ApprovalRequest) ApprovalChoice { return ApproveOnce }
+	_, blocked = l.checkPathBoundary("read_file", map[string]any{"file_path": config})
+	assert.False(t, blocked, "a person can allow it")
+}
+
+func TestCheckPathBoundary_EachParameterThatNamesAFile(t *testing.T) {
+	chdirTo(t, t.TempDir())
+	l := &Loop{}
+	for tool, args := range map[string]map[string]any{
+		"load_document": {"source": pathOutsideApproved("each.txt")},
+		"http_request":  {"url": "http://x", "files": map[string]any{"f": pathOutsideApproved("each.txt")}},
+	} {
+		_, blocked := l.checkPathBoundary(tool, args)
+		assert.True(t, blocked, tool)
+	}
 }
