@@ -308,9 +308,10 @@ func parsePermissionMode(value string) PermissionMode {
 	switch raw {
 	case PermissionReadOnly, PermissionWorkspaceWrite, PermissionDangerFullAccess, PermissionAsk:
 		return raw
-	case "", PermissionToken:
-		// token is a policy tier, not a run mode: a run with it is unrestricted.
+	case "":
 		return PermissionDangerFullAccess
+	case PermissionToken: // a tier of the policy, not a run mode
+		return PermissionReadOnly
 	default:
 		return PermissionReadOnly
 	}

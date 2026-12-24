@@ -133,7 +133,7 @@ func TestApprover_PathBoundary(t *testing.T) {
 		return choice
 	}
 
-	reason, blocked := l.checkPathBoundary(map[string]any{"file_path": outside})
+	reason, blocked := l.checkPathBoundary("read_file", map[string]any{"file_path": outside})
 	assert.True(t, blocked)
 	assert.NotEmpty(t, reason)
 	require.Len(t, seen, 1)
@@ -142,14 +142,14 @@ func TestApprover_PathBoundary(t *testing.T) {
 	assert.Equal(t, filepath.Base(outside), filepath.Base(seen[0].Path))
 
 	choice = ApproveOnce
-	_, blocked = l.checkPathBoundary(map[string]any{"file_path": outside})
+	_, blocked = l.checkPathBoundary("read_file", map[string]any{"file_path": outside})
 	assert.False(t, blocked)
 
 	choice = ApproveAlways
-	_, blocked = l.checkPathBoundary(map[string]any{"file_path": outside})
+	_, blocked = l.checkPathBoundary("read_file", map[string]any{"file_path": outside})
 	assert.False(t, blocked)
 	n := len(seen)
-	_, blocked = l.checkPathBoundary(map[string]any{"file_path": outside})
+	_, blocked = l.checkPathBoundary("read_file", map[string]any{"file_path": outside})
 	assert.False(t, blocked)
 	assert.Len(t, seen, n, "always-allow grant skips the approver")
 }

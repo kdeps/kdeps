@@ -156,6 +156,7 @@ func RegisterDeclaredTool(name, description string, params map[string]domain.Too
 		Call: func(ctx context.Context, args map[string]any) (string, error) {
 			return callDeclared(ctx, name, params, spec(), args)
 		},
+		pathParams: func() []string { return spec().pathParams() },
 	})
 }
 

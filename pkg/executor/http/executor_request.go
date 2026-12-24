@@ -152,7 +152,9 @@ func (e *Executor) createRequest(
 		return nil, nil, fmt.Errorf("failed to create HTTP client: %w", err)
 	}
 	if strings.EqualFold(req.URL.Hostname(), api.InProcessHost) {
-		client = api.CurrentClient()
+		if client, err = api.ProcessClient(parent); err != nil {
+			return nil, nil, err
+		}
 	}
 
 	return req, client, nil

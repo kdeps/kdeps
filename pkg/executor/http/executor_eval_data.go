@@ -33,6 +33,9 @@ func (e *Executor) evaluateData(
 	data interface{},
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: evaluateData")
+	if e.literal {
+		return data, nil
+	}
 	env := e.BuildEnvironment(ctx)
 
 	if dataStr, ok := data.(string); ok {

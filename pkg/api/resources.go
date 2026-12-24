@@ -151,10 +151,15 @@ func HTTPRequest(ctx context.Context, args map[string]any) (string, error) {
 	if config.URL == "" {
 		return "", errors.New(msgURLRequired)
 	}
+	for _, path := range FilePaths(toolHTTPRequest, args) {
+		if err = validateWorkspace(path); err != nil {
+			return "", fmt.Errorf("%s: %w", toolHTTPRequest, err)
+		}
+	}
 	if httpDo == nil {
 		return "", errors.New(msgHTTPUnavailable)
 	}
-	result, err := httpDo(ctx, config)
+	result, err := httpDo(withoutProcessAPI(ctx), config)
 	if err != nil {
 		return "", err
 	}
@@ -344,6 +349,9 @@ func searchOne(
 		if err := validateRootPath(path); err != nil {
 			return "", fmt.Errorf("%s: %w", toolSearchLocal, err)
 		}
+		if err := validateWorkspace(path); err != nil {
+			return "", fmt.Errorf("%s: %w", toolSearchLocal, err)
+		}
 	}
 	exec := opts.executor()
 	result, err := exec.Execute(
@@ -495,6 +503,9 @@ func LoadDocument(ctx context.Context, args map[string]any) (string, error) {
 	config.Source = callerFile(ctx, config.Source)
 	if config.Source != "" {
 		if err := validateRootPath(config.Source); err != nil {
+			return "", fmt.Errorf("%s: %w", toolLoadDocument, err)
+		}
+		if err := validateWorkspace(config.Source); err != nil {
 			return "", fmt.Errorf("%s: %w", toolLoadDocument, err)
 		}
 	}

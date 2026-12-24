@@ -64,6 +64,9 @@ type ToolSpec struct {
 	// AgentOnly marks a tool that reads or changes a live agent session; a
 	// call without one (workflow mode) fails.
 	AgentOnly bool
+	// pathParams names the parameters that hold file paths, for a tool that its
+	// YAML declares. Nil for a tool that Go code serves (see goToolPaths).
+	pathParams func() []string
 }
 
 var errBodyTooLarge = errors.New(msgBodyTooLarge)

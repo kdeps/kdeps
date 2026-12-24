@@ -93,7 +93,7 @@ func TestValidateWorkspace_AutoApproved(t *testing.T) {
 	if err = validateWorkspace(filepath.Join(home, ".kdeps", "never-written.txt")); err != nil {
 		t.Fatal(err)
 	}
-	if err = validateWorkspace(filepath.Join(home, ".kdeps")); err != nil {
+	if err = validateWorkspace(filepath.Join(home, ".kdeps", "sessions")); err != nil {
 		t.Fatal(err)
 	}
 	if err = validateWorkspace(filepath.Join(home, ".kdeps-other", "x")); err == nil {

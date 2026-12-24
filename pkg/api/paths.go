@@ -25,6 +25,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -114,7 +115,7 @@ func validateWorkspace(path string) error {
 	if root == "" {
 		return nil
 	}
-	if PathWithinRoot(path, root) || PathAutoApproved(path) {
+	if (PathWithinRoot(path, root) && !PathControlsKdeps(path)) || PathAutoApproved(path) {
 		return nil
 	}
 	return fmt.Errorf(msgWorkspaceEscape, path, root)
@@ -136,14 +137,56 @@ func PathWithinRoot(path, root string) bool {
 // use without a workspace prompt: the user's ~/.kdeps directory, and /tmp
 // (the process temp directory on Windows). A directory that only shares the
 // name is not approved. The filesystem root is never approved. Symlinks are
-// resolved, so a link whose target leaves the directory is not approved.
+// resolved, so a link whose target leaves the directory is not approved. The
+// files of ~/.kdeps that hold keys or set the limits are not approved either.
 func PathAutoApproved(path string) bool {
+	if PathControlsKdeps(path) {
+		return false
+	}
 	for _, root := range autoApprovedRoots() {
 		if PathWithinRoot(path, root) {
 			return true
 		}
 	}
 	return false
+}
+
+// controlPaths are the entries of ~/.kdeps that hold keys (config.yaml, the
+// vault, certificates, login cookies), let a program answer approvals (run), or
+// set what an agent may do and what a tool runs. A model that can read or write
+// them has no limits, so a file tool needs a person for them.
+func controlPaths() []string {
+	return []string{
+		"config.yaml", "secrets.age", "policy", "tokens", "run", "events", "tools", "bin",
+		"letsencrypt", "http-sessions", "assets/policy", "assets/events", "assets/tools",
+	}
+}
+
+// PathControlsKdeps reports whether path is one of controlPaths, inside one, or
+// the ~/.kdeps folder itself (a search there reads all of them), or the file
+// that KDEPS_CONFIG_PATH names. It ignores case, because the file systems of
+// macOS and Windows do.
+func PathControlsKdeps(path string) bool {
+	if own := os.Getenv("KDEPS_CONFIG_PATH"); own != "" &&
+		strings.EqualFold(resolveExistingPrefix(own), resolveExistingPrefix(path)) {
+		return true
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return false
+	}
+	dir := resolveExistingPrefix(filepath.Join(home, ".kdeps"))
+	rel, err := filepath.Rel(strings.ToLower(dir), strings.ToLower(resolveExistingPrefix(path)))
+	if err != nil {
+		return false
+	}
+	rel = filepath.ToSlash(rel)
+	if rel == "." {
+		return true
+	}
+	return slices.ContainsFunc(controlPaths(), func(p string) bool {
+		return rel == p || strings.HasPrefix(rel, p+"/")
+	})
 }
 
 func autoApprovedRoots() []string {

@@ -20,12 +20,15 @@ package llm
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"path/filepath"
 	"sync"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/failbrief"
 )
 
 // IsKdepsTool reports whether a chat tool names a kdeps API tool: it has no
@@ -67,10 +70,37 @@ func kdepsTools(
 			if err := executor.ToolAsk(ctx, name, args, conv.get(), ask); err != nil {
 				return "", err
 			}
+			if err := askForControlFiles(name, args, ask); err != nil {
+				return "", err
+			}
 			return api.CallTool(ctx, name, args)
 		}
 	}
 	return out, nil
+}
+
+// askForControlFiles asks a person before a call that names a file of ~/.kdeps
+// with keys or with the limits of the agent (api.PathControlsKdeps), in every
+// permission mode. With no one to ask, the call is refused.
+func askForControlFiles(name string, args map[string]any, ask func(name, message string) (bool, error)) error {
+	for _, path := range api.FilePaths(name, args) {
+		abs, err := filepath.Abs(path)
+		if err != nil || !api.PathControlsKdeps(abs) {
+			continue
+		}
+		reason := "path " + abs + " holds keys or settings of kdeps"
+		if ask == nil {
+			return errors.New(reason + " (no one to approve it)")
+		}
+		ok, err := ask(name, "Use "+abs+", which holds keys or settings of kdeps?")
+		if err != nil {
+			return fmt.Errorf("%s: %w", reason, err)
+		}
+		if !ok {
+			return failbrief.ErrRefused
+		}
+	}
+	return nil
 }
 
 // toolConversation is a chat call's messages as its tool loop grows them, so

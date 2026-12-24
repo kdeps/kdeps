@@ -2769,7 +2769,7 @@ func (l *Loop) runStreamToolCall(tcp *domain.StreamedToolCall, w io.Writer) stri
 	normalizeToolArgs(tc.Name, args)
 	coerceToolArgTypes(tool.Parameters, args)
 
-	if result, blocked := l.blockOnPathBoundary(args); blocked {
+	if result, blocked := l.blockOnPathBoundary(tc.Name, args); blocked {
 		return result
 	}
 

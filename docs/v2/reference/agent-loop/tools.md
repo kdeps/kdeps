@@ -182,7 +182,7 @@ http:
 
 A block can upload files. `files` maps form fields to path templates. `form` has text fields, and kdeps does not send empty text fields. kdeps sends these fields as `multipart/form-data`, not as `body`.
 
-`paths` lists the parameters that have file paths. kdeps checks them against the workspace boundary, as for `read_file`. `~/.kdeps` and `/tmp` are permitted.
+`paths` lists the parameters that have file paths. kdeps checks them against the workspace boundary, as for `read_file`. `/tmp` and most of `~/.kdeps` are permitted: see [File tools](/reference/agent-loop/tool-reference#file-tools).
 
 kdeps finds a relative path in the working directory first, then in the folder of the workflow that calls the tool.
 

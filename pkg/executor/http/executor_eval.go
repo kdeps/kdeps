@@ -41,5 +41,8 @@ func (e *Executor) evaluateStringOrLiteral(
 	value string,
 ) (string, error) {
 	kdeps_debug.Log("enter: evaluateStringOrLiteral")
+	if e.literal {
+		return value, nil
+	}
 	return executor.EvaluateStringOrLiteral(evaluator, e.BuildEnvironment(ctx), value, executor.StringLiteralOptions{})
 }
