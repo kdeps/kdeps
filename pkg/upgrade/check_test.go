@@ -102,23 +102,33 @@ func TestCheckNightlyAgainst_UpdateAvailable(t *testing.T) {
 	}, result)
 }
 
-// TestCheckNightlyAgainst_SameBaseVersionStillOffered is the key behavioral
-// difference from checkAgainst: a nightly tag reuses the current stable
-// version's X.Y.Z until the next stable ships, so strict semver precedence
-// (versionLess) would treat "2.9.0-nightlyNNNN" as OLDER than "2.9.0" and
-// never offer it. checkNightlyAgainst must use plain inequality instead.
-func TestCheckNightlyAgainst_SameBaseVersionStillOffered(t *testing.T) {
-	stubLatestNightly(t, func(context.Context, string) (string, error) {
-		return "2.9.0-nightly202608260200", nil
-	})
-	result, err := checkNightlyAgainst(context.Background(), "2.9.0")
-	require.NoError(t, err)
-	assert.True(t, result.Available, "a nightly built from the current stable version must still be offered")
+// Versions from old to new. A nightly is built from the code after the stable
+// release whose number it has.
+func TestVersionLess_NightlyOrder(t *testing.T) {
+	order := []string{
+		"2.0.0-dev",
+		"2.8.0",
+		"2.8.0-nightly202608250200",
+		"2.8.0-nightly202608260200",
+		"2.9.0",
+		"2.9.0-nightly202608270200",
+	}
+	for i, older := range order {
+		assert.False(t, versionLess(older, older), older)
+		for _, newer := range order[i+1:] {
+			assert.True(t, versionLess(older, newer), "%s < %s", older, newer)
+			assert.False(t, versionLess(newer, older), "%s < %s", newer, older)
+		}
+	}
+}
 
-	// Sanity: confirm versionLess alone (the stable-channel comparison) would
-	// have gotten this wrong, which is exactly why checkNightlyAgainst can't
-	// reuse it.
-	assert.False(t, versionLess("2.9.0", "2.9.0-nightly202608260200"))
+func TestCheckNightlyAgainst_NightlyFromBeforeThisReleaseIsNoUpdate(t *testing.T) {
+	stubLatestNightly(t, func(context.Context, string) (string, error) {
+		return "3.39.0-nightly202612240847", nil
+	})
+	result, err := checkNightlyAgainst(context.Background(), "3.40.0")
+	require.NoError(t, err)
+	assert.False(t, result.Available)
 }
 
 func TestCheckNightlyAgainst_AlreadyOnLatestNightly(t *testing.T) {

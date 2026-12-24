@@ -58,3 +58,10 @@ func fromBuildInfo(current string, info *debug.BuildInfo) string {
 	}
 	return strings.TrimPrefix(info.Main.Version, "v")
 }
+
+// GoInstalled reports whether this binary comes from `go install`: only a
+// module that Go downloaded has a sum.
+func GoInstalled() bool {
+	info, ok := debug.ReadBuildInfo()
+	return ok && info.Main.Sum != ""
+}

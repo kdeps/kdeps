@@ -38,8 +38,9 @@ import (
 )
 
 // downloadTimeout bounds each of the two release-asset downloads (archive,
-// checksums.txt).
-const downloadTimeout = 2 * time.Minute
+// checksums.txt). The archive has about 45 MB: on a slow line that is many
+// minutes, and Ctrl+C stops it.
+const downloadTimeout = time.Hour
 
 // httpClientFunc and applyFunc are overridable in tests so Perform can be
 // exercised against a fake HTTP server and a no-op apply, without ever
@@ -48,8 +49,19 @@ const downloadTimeout = 2 * time.Minute
 //nolint:gochecknoglobals // test-replaceable hooks
 var (
 	httpClientFunc = func() *http.Client { return &http.Client{Timeout: downloadTimeout} }
-	applyFunc      = func(r io.Reader) error { return selfupdate.Apply(r, selfupdate.Options{}) }
+	applyFunc      = func(r io.Reader) error { return selfupdate.Apply(r, applyOptions()) }
+	writableFunc   = func() error {
+		opts := applyOptions()
+		return opts.CheckPermissions()
+	}
 )
+
+// applyOptions names the binary to replace with its links followed: a link
+// to kdeps stays a link.
+func applyOptions() selfupdate.Options {
+	path, _ := resolvedExecutable()
+	return selfupdate.Options{TargetPath: path}
+}
 
 // releaseAsset returns the goreleaser archive filename for the given tag on
 // the current platform, mirroring .goreleaser.yaml's archives.name_template
@@ -110,10 +122,21 @@ func Perform(ctx context.Context, w io.Writer, targetTag string) error {
 	if err != nil {
 		return err
 	}
+	// Before the download, not after it.
+	if permErr := writableFunc(); permErr != nil {
+		return notWritableErr(runtime.GOOS, permErr)
+	}
 	base := fmt.Sprintf("https://github.com/%s/releases/download/v%s", kdepsReleaseRepo, targetTag)
 
 	fmt.Fprintf(w, "Downloading %s...\n", asset)
 	archiveData, err := downloadBytes(ctx, base+"/"+asset)
+	if errors.Is(err, errNotFound) {
+		return fmt.Errorf(
+			"upgrade: there is no kdeps v%s to download for this computer (%s). "+
+				"See the releases: https://github.com/%s/releases",
+			targetTag, asset, kdepsReleaseRepo,
+		)
+	}
 	if err != nil {
 		return fmt.Errorf("upgrade: download %s: %w", asset, err)
 	}
@@ -144,6 +167,21 @@ func Perform(ctx context.Context, w io.Writer, targetTag string) error {
 	return nil
 }
 
+// notWritableErr says how to update a kdeps in a folder of another user.
+func notWritableErr(goos string, err error) error {
+	exe, exeErr := executablePathFunc()
+	if exeErr != nil {
+		exe = "kdeps"
+	}
+	if goos == "windows" {
+		return fmt.Errorf("upgrade: cannot replace %s: %w. Run the command in a terminal as administrator", exe, err)
+	}
+	return fmt.Errorf("upgrade: cannot replace %s: %w. Run: sudo %s --upgrade", exe, err, exe)
+}
+
+// errNotFound is a download address that has no file.
+var errNotFound = errors.New("not found")
+
 func downloadBytes(ctx context.Context, url string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -154,6 +192,9 @@ func downloadBytes(ctx context.Context, url string) ([]byte, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("%s: %w", url, errNotFound)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s returned %d", url, resp.StatusCode)
 	}

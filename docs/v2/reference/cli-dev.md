@@ -546,6 +546,24 @@ Check for a newer kdeps release and, for a standalone install, download, verify 
 kdeps --upgrade
 ```
 
+What happens next depends on how you installed kdeps:
+
+| Installed with | `kdeps --upgrade` |
+|---|---|
+| `install.sh`, `install.ps1` or a downloaded archive | asks, then replaces the binary |
+| Homebrew, Scoop, winget or `go install` | prints the command of that tool |
+| A `.deb`, `.rpm`, `.apk` or Arch package | prints the commands that download and install the new package |
+
+With no terminal, it installs nothing. To install without a question, set `KDEPS_YES=1`:
+
+```bash
+KDEPS_YES=1 kdeps --upgrade
+```
+
+A nightly build has the code after the stable release whose number it has: `v3.40.0-nightly202612250200` is newer than `v3.40.0`. kdeps does not offer an older build as an update.
+
+`kdeps --upgrade` changes the binary only. To update the prompts, tools and templates, run [`kdeps upgrade`](#assets-kdeps-install-update-upgrade-uninstall-list-profile).
+
 **Flags:**
 
 | Flag | Description | Default |

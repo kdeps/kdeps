@@ -34,7 +34,7 @@ import (
 func stubCmdUpgradeHooks(
 	t *testing.T,
 	fresh func(context.Context) (upgrade.CheckResult, error),
-	detect func() upgrade.Method,
+	detect func(context.Context) upgrade.Method,
 	perform func(context.Context, io.Writer, string) error,
 ) {
 	t.Helper()
@@ -58,7 +58,7 @@ func stubCmdUpgradeHooks(
 func stubCmdUpgradeNightlyHooks(
 	t *testing.T,
 	freshNightly func(context.Context) (upgrade.CheckResult, error),
-	detect func() upgrade.Method,
+	detect func(context.Context) upgrade.Method,
 	perform func(context.Context, io.Writer, string) error,
 ) {
 	t.Helper()
@@ -104,14 +104,14 @@ func TestRunUpgradeCmd_NonStandaloneInstructionsOnly(t *testing.T) {
 		func(context.Context) (upgrade.CheckResult, error) {
 			return upgrade.CheckResult{Current: "2.8.0", Latest: "2.9.0", Available: true}, nil
 		},
-		func() upgrade.Method { return upgrade.MethodDebPkg },
+		func(context.Context) upgrade.Method { return upgrade.MethodDebPkg },
 		func(context.Context, io.Writer, string) error { performCalled = true; return nil },
 	)
 
 	var out bytes.Buffer
 	require.NoError(t, runUpgradeCmd(&out, false, ""))
 	assert.False(t, performCalled)
-	assert.Contains(t, out.String(), "apt")
+	assert.Contains(t, out.String(), "sudo dpkg -i ./kdeps_2.9.0_linux_")
 }
 
 func TestRunUpgradeCmd_StandaloneDeclinedWithoutYes(t *testing.T) {
@@ -122,14 +122,15 @@ func TestRunUpgradeCmd_StandaloneDeclinedWithoutYes(t *testing.T) {
 		func(context.Context) (upgrade.CheckResult, error) {
 			return upgrade.CheckResult{Current: "2.8.0", Latest: "2.9.0", Available: true}, nil
 		},
-		func() upgrade.Method { return upgrade.MethodStandalone },
+		func(context.Context) upgrade.Method { return upgrade.MethodStandalone },
 		func(context.Context, io.Writer, string) error { performCalled = true; return nil },
 	)
 
 	var out bytes.Buffer
 	require.NoError(t, runUpgradeCmd(&out, false, ""))
 	assert.False(t, performCalled)
-	assert.Contains(t, out.String(), "skipped")
+	assert.Contains(t, out.String(), "Nothing was installed")
+	assert.Contains(t, out.String(), "KDEPS_YES=1")
 }
 
 func TestRunUpgradeCmd_StandaloneConfirmedViaEnv(t *testing.T) {
@@ -139,7 +140,7 @@ func TestRunUpgradeCmd_StandaloneConfirmedViaEnv(t *testing.T) {
 		func(context.Context) (upgrade.CheckResult, error) {
 			return upgrade.CheckResult{Current: "2.8.0", Latest: "2.9.0", Available: true}, nil
 		},
-		func() upgrade.Method { return upgrade.MethodStandalone },
+		func(context.Context) upgrade.Method { return upgrade.MethodStandalone },
 		func(_ context.Context, _ io.Writer, tag string) error { gotTag = tag; return nil },
 	)
 
@@ -155,7 +156,7 @@ func TestRunUpgradeCmd_PerformFails(t *testing.T) {
 		func(context.Context) (upgrade.CheckResult, error) {
 			return upgrade.CheckResult{Current: "2.8.0", Latest: "2.9.0", Available: true}, nil
 		},
-		func() upgrade.Method { return upgrade.MethodStandalone },
+		func(context.Context) upgrade.Method { return upgrade.MethodStandalone },
 		func(context.Context, io.Writer, string) error { return errors.New("checksum mismatch") },
 	)
 
@@ -171,7 +172,7 @@ func TestRootCmd_UpgradeFlagShortCircuits(t *testing.T) {
 		func(context.Context) (upgrade.CheckResult, error) {
 			return upgrade.CheckResult{Current: "2.9.0", Latest: "2.9.0", Available: false}, nil
 		},
-		func() upgrade.Method { return upgrade.MethodStandalone },
+		func(context.Context) upgrade.Method { return upgrade.MethodStandalone },
 		nil,
 	)
 
@@ -204,14 +205,14 @@ func TestRunUpgradeCmd_Nightly_NonStandaloneGetsNightlySpecificInstructions(t *t
 				Current: "2.9.0", Latest: "2.9.0-nightly202608260200", Available: true,
 			}, nil
 		},
-		func() upgrade.Method { return upgrade.MethodHomebrew },
+		func(context.Context) upgrade.Method { return upgrade.MethodHomebrew },
 		func(context.Context, io.Writer, string) error { performCalled = true; return nil },
 	)
 
 	var out bytes.Buffer
 	require.NoError(t, runUpgradeCmd(&out, true, ""))
 	assert.False(t, performCalled)
-	assert.Contains(t, out.String(), "package manager")
+	assert.Contains(t, out.String(), "install.sh | sh -s -- v2.9.0-nightly202608260200")
 	assert.NotContains(t, out.String(), "brew upgrade kdeps")
 }
 
@@ -224,7 +225,7 @@ func TestRunUpgradeCmd_Nightly_StandaloneConfirmedInstallsNightlyTag(t *testing.
 				Current: "2.9.0", Latest: "2.9.0-nightly202608260200", Available: true,
 			}, nil
 		},
-		func() upgrade.Method { return upgrade.MethodStandalone },
+		func(context.Context) upgrade.Method { return upgrade.MethodStandalone },
 		func(_ context.Context, _ io.Writer, tag string) error { gotTag = tag; return nil },
 	)
 
@@ -260,14 +261,14 @@ func TestRunUpgradeCmd_ExplicitVersion_InvalidVersionRejected(t *testing.T) {
 func TestRunUpgradeCmd_ExplicitVersion_NonStandaloneGetsInstructions(t *testing.T) {
 	performCalled := false
 	stubCmdUpgradeHooks(t, nil,
-		func() upgrade.Method { return upgrade.MethodHomebrew },
+		func(context.Context) upgrade.Method { return upgrade.MethodHomebrew },
 		func(context.Context, io.Writer, string) error { performCalled = true; return nil },
 	)
 
 	var out bytes.Buffer
 	require.NoError(t, runUpgradeCmd(&out, false, "2.5.0"))
 	assert.False(t, performCalled)
-	assert.Contains(t, out.String(), "specific version")
+	assert.Contains(t, out.String(), "install.sh | sh -s -- v2.5.0")
 }
 
 func TestRunUpgradeCmd_ExplicitVersion_Downgrade(t *testing.T) {
@@ -275,7 +276,7 @@ func TestRunUpgradeCmd_ExplicitVersion_Downgrade(t *testing.T) {
 	stubCmdUpgradeCurrentVersion(t, "2.9.0")
 	var gotTag string
 	stubCmdUpgradeHooks(t, nil,
-		func() upgrade.Method { return upgrade.MethodStandalone },
+		func(context.Context) upgrade.Method { return upgrade.MethodStandalone },
 		func(_ context.Context, _ io.Writer, tag string) error { gotTag = tag; return nil },
 	)
 
@@ -290,7 +291,7 @@ func TestRunUpgradeCmd_ExplicitVersion_UpgradeTargetTakesPriorityOverNightly(t *
 	stubCmdUpgradeCurrentVersion(t, "2.5.0")
 	var gotTag string
 	stubCmdUpgradeHooks(t, nil,
-		func() upgrade.Method { return upgrade.MethodStandalone },
+		func(context.Context) upgrade.Method { return upgrade.MethodStandalone },
 		func(_ context.Context, _ io.Writer, tag string) error { gotTag = tag; return nil },
 	)
 
@@ -305,7 +306,7 @@ func TestRootCmd_UpgradeTargetVersionFlagShortCircuits(t *testing.T) {
 	stubCmdUpgradeCurrentVersion(t, "2.9.0")
 	var gotTag string
 	stubCmdUpgradeHooks(t, nil,
-		func() upgrade.Method { return upgrade.MethodStandalone },
+		func(context.Context) upgrade.Method { return upgrade.MethodStandalone },
 		func(_ context.Context, _ io.Writer, tag string) error { gotTag = tag; return nil },
 	)
 
@@ -326,7 +327,7 @@ func TestRootCmd_UpgradeNightlyFlagShortCircuits(t *testing.T) {
 				Current: "2.9.0-nightly202608260200", Latest: "2.9.0-nightly202608260200", Available: false,
 			}, nil
 		},
-		func() upgrade.Method { return upgrade.MethodStandalone },
+		func(context.Context) upgrade.Method { return upgrade.MethodStandalone },
 		nil,
 	)
 
@@ -337,4 +338,42 @@ func TestRootCmd_UpgradeNightlyFlagShortCircuits(t *testing.T) {
 	root.SetArgs([]string{"--upgrade", "--nightly"})
 	require.NoError(t, root.Execute())
 	assert.Contains(t, out.String(), "already on the latest nightly")
+}
+
+// A nightly build has the code after its stable release: kdeps never offers
+// that release, or a nightly from before it, as an update.
+func TestRunUpgradeCmd_NeverOffersAnOlderBuild(t *testing.T) {
+	stubCmdUpgradeHooks(t, func(context.Context) (upgrade.CheckResult, error) {
+		return upgrade.CheckResult{Current: "3.40.0-nightly202612250200", Latest: "3.40.0"}, nil
+	}, nil, nil)
+	stubCmdUpgradeNightlyHooks(t, func(context.Context) (upgrade.CheckResult, error) {
+		return upgrade.CheckResult{Current: "3.40.0", Latest: "3.39.0-nightly202612240847"}, nil
+	}, nil, nil)
+
+	var out bytes.Buffer
+	require.NoError(t, runUpgradeCmd(&out, false, ""))
+	require.NoError(t, runUpgradeCmd(&out, true, ""))
+	assert.Equal(t, "kdeps v3.40.0-nightly202612250200 is newer than the latest release (v3.40.0).\n"+
+		"kdeps v3.40.0 is newer than the latest nightly (v3.39.0-nightly202612240847).\n", out.String())
+}
+
+func TestRootCmd_UpgradeOnlyFlagsNeedUpgrade(t *testing.T) {
+	for _, args := range [][]string{{"--nightly"}, {"--target-version", "3.1.0"}} {
+		root := NewRootCmd()
+		root.SetOut(io.Discard)
+		root.SetErr(io.Discard)
+		root.SetArgs(args)
+		err := root.Execute()
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "works only with --upgrade")
+	}
+}
+
+func TestKdepsItself(t *testing.T) {
+	cause := errors.New("no formula")
+	require.NoError(t, kdepsItself("kdeps", nil))
+	assert.Equal(t, cause, kdepsItself("scraper", cause))
+	for _, ref := range []string{"kdeps", "kdeps@3.40.0"} {
+		assert.ErrorContains(t, kdepsItself(ref, cause), "kdeps --upgrade")
+	}
 }

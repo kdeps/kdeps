@@ -55,7 +55,7 @@ project) or ~/.kdeps/components/<name>/ (global install).`,
 			}
 			for _, ref := range pkgRefs {
 				if err := doRegistryUninstall(cmd, ref); err != nil {
-					return err
+					return kdepsItself(ref, err)
 				}
 			}
 			return nil
