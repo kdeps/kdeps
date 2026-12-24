@@ -50,6 +50,7 @@ resources:
 | `interface.inputs[].default` | any | no | Value used when the caller omits the input; a declared default satisfies `required: true` |
 | `interface.requireOneOf` | `[][]string` | no | Groups of inputs. A call must set one input of each group, for example `- [script, scriptFile]`. `kdeps add` writes the first input of the group |
 | `resources` | array | no | Inline resource definitions (same as workflow resources) |
+| `evals` | array | no | Cases for `kdeps test`. See [Test a component](/reference/workflow/testing#test-a-component) |
 
 ## Dependency lifecycle: `setup` and `teardown`
 

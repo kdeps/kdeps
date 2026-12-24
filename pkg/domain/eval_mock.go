@@ -72,6 +72,23 @@ func FailureOf(ctx context.Context, actionID string) error {
 	return nil
 }
 
+type evalComponentKey struct{}
+
+// WithEvalComponent returns ctx for an eval case of component name: mock:,
+// fail: and assert.steps of the case are about the steps in the component.
+func WithEvalComponent(ctx context.Context, name string) context.Context {
+	return context.WithValue(ctx, evalComponentKey{}, name)
+}
+
+// IsEvalComponent reports whether the eval case of ctx tests component name.
+func IsEvalComponent(ctx context.Context, name string) bool {
+	if ctx == nil {
+		return false
+	}
+	tested, ok := ctx.Value(evalComponentKey{}).(string)
+	return ok && tested == name
+}
+
 // MockToolCall is one entry of a chat mock's toolCalls:.
 type MockToolCall struct {
 	Name      string         `json:"name"`

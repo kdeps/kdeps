@@ -17,6 +17,7 @@ new.next.agency: |-
   kdeps run agency.yaml
 new.next.component: |-
   kdeps validate {dir}
+  kdeps test {dir}
   To use it, run this in a project folder (it copies the component into components/):
     kdeps add {path}
 # After the coding-agent lines of a new workflow.

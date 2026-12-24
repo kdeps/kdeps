@@ -24,3 +24,18 @@ resources:
         name: pybot
       context:
         prompt: "{% raw %}{{ get('{% endraw %}{{ name }}{% raw %}.question') }}{% endraw %}"
+
+# kdeps test, run in this folder, calls the component with input: as its with:
+# values. mock: answers the chat step, so this case needs no model.
+evals:
+  - name: answers the question
+    input:
+      question: "What is kdeps?"
+    mock:
+      answer: "A framework for AI agents."
+    assert:
+      steps:
+        answer:
+          prompt: "What is kdeps?"
+      body:
+        contains: "A framework"

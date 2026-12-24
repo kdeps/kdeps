@@ -300,7 +300,14 @@ func validateComponentFile(componentPath string) error {
 			return err
 		}
 		printWarnings("", validator.ComponentDeprecations(comp.Metadata.Name, comp))
-		return nil
+		if len(comp.Tests) == 0 {
+			return nil
+		}
+		// The evals name the steps of resources/ too.
+		if _, comp, err = p.ComponentWorkflow(componentPath); err != nil {
+			return err
+		}
+		return validator.ValidateComponentEvals(comp)
 	})
 }
 

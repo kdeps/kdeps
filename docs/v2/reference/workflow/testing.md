@@ -13,6 +13,8 @@ The request path is the one a live client gets: the same middleware, bearer auth
 
 ## Declare the cases
 
+Put the cases in `workflow.yaml`, in the [`evals/` folder](#put-the-cases-in-a-folder), or in both.
+
 ```yaml
 # workflow.yaml
 apiVersion: kdeps.io/v1
@@ -95,6 +97,32 @@ Running 2 eval(s) for echo
         - jsonPath "$.data.ok": expected false, got true
         status: 200
         body: {"data":{"ok":true},"success":true}
+```
+
+### Put the cases in a folder
+
+When `workflow.yaml` gets long, put the cases in the `evals/` folder of the project. kdeps reads each `.yaml` and `.yml` file in it, in the order of the names, after the cases in `workflow.yaml`. A file is a list of cases:
+
+```yaml
+- name: health
+  request: {path: /health}
+  assert: {status: 200}
+```
+
+### Run some of the cases
+
+`--run` runs only the cases whose name contains the text, in upper or lower case. If no name contains it, the command fails.
+
+```bash
+kdeps test --run health
+```
+
+### Run the cases in CI
+
+`kdeps test` exits non-zero when a case fails. `--junit` also writes the results to a file in the JUnit XML format, which GitLab and Jenkins can show, and GitHub with an action from its marketplace. When the cases mock the chat steps, the job needs no model and no API key.
+
+```bash
+kdeps test --junit results.xml
 ```
 
 ### Send a form or a body that is not JSON
@@ -287,6 +315,60 @@ evals:
 
 As for an event, `assert.status` and `assert.headers` are not allowed, and `assert.body` looks at the output of the target step.
 
+A run that fails fails the case. When the run must fail, `assert.error` has text of the error:
+
+```yaml
+evals:
+  - name: needs a message
+    input: {}
+    assert:
+      error: "message is required"
+```
+
+## Test a component
+
+A [component](/agencies/components) has its own `evals:` in `component.yaml`. The `input:` of a case has the values of `with:`. `mock:`, `fail:` and `assert.steps` name the steps in the component. `assert.body` looks at the output of the component. When that is an `apiResponse`, it looks at the `response:`.
+
+<div v-pre>
+
+```yaml
+# components/formatter/component.yaml
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: formatter
+  version: "1.0.0"
+interface:
+  inputs:
+    - {name: name, type: string, required: true}
+resources:
+  - actionId: formatGreeting
+    name: Format greeting
+    apiResponse:
+      response:
+        text: "Hello, {{ input('name') }}!"
+evals:
+  - name: greets by name
+    input: {name: Ada}
+    assert:
+      body:
+        jsonPath:
+          - path: $.text
+            equals: "Hello, Ada!"
+  - name: needs a name
+    input: {}
+    assert:
+      error: name
+```
+
+</div>
+
+```bash
+kdeps test components/formatter
+```
+
+`kdeps test` on the project runs the cases of the workflow, not those of its components.
+
 ## Look at the steps
 
 `assert.steps` looks at steps by their `actionId`. It works with `request:`, `event:` and `input:`.
@@ -334,6 +416,7 @@ Every field under `assert:` is optional. A case that checks no status, header or
 | Field | Passes when |
 |---|---|
 | `status` | The response status equals the value |
+| `error` | The run of an `event:` or an `input:` fails, and the error contains the text |
 | `steps` | Each step did what its entry says. See [Look at the steps](#look-at-the-steps) |
 | `approvals` | The approvals asked, in order, equal the list (`[]`: none) |
 | `headers` | Each named header contains the expected substring |
@@ -401,7 +484,7 @@ Each case then executes the full DAG through the engine, so a test exercises the
 
 ## Scope
 
-`kdeps test` runs workflow `evals:`. For an agency, it runs the `evals:` of each agent, and the agents can call each other. Components do not define `evals:`.
+`kdeps test` runs workflow `evals:`. For an agency, it runs the `evals:` of each agent, and the agents can call each other. For the folder of a component, it runs the `evals:` of [the component](#test-a-component).
 
 ## See also
 
