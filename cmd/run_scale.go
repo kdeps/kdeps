@@ -218,6 +218,7 @@ type scaleFront struct {
 
 	mu     sync.Mutex
 	worker *scaleWorker
+	failed bool // the last start failed
 	active int
 	last   time.Time
 }
@@ -391,14 +392,51 @@ func (f *scaleFront) serveAll(ctx context.Context, lns []net.Listener) error {
 // handler sends the requests of front port i to the worker.
 func (f *scaleFront) handler(i int) stdhttp.Handler {
 	return stdhttp.HandlerFunc(func(rw stdhttp.ResponseWriter, r *stdhttp.Request) {
+		if f.servesHealth(i) && http.IsHealthCheck(r) && f.health(rw, r, i) {
+			return
+		}
 		w, err := f.acquire(r.Context())
 		defer f.release()
 		if err != nil {
-			stdhttp.Error(rw, "kdeps: the workflow did not start: "+err.Error(), stdhttp.StatusServiceUnavailable)
+			slog.Default().ErrorContext(r.Context(), "the workflow did not start", "error", err)
+			http.AnswerNotStarted(rw, r)
 			return
 		}
 		w.proxies[i].ServeHTTP(rw, r)
 	})
+}
+
+// servesHealth reports whether front port i is an API server with /health.
+func (f *scaleFront) servesHealth(i int) bool {
+	return i < len(f.ports) && f.ports[i].webhook == "" &&
+		f.workflow != nil && f.workflow.Settings.APIServer != nil
+}
+
+// health answers a health check without a wake, and without a change of the
+// idle time: Docker asks every 30 seconds, and that must not keep the
+// workflow up. It returns false when the last start failed; the check then
+// starts the workflow, as any request does, so its answer is the truth.
+func (f *scaleFront) health(rw stdhttp.ResponseWriter, r *stdhttp.Request, i int) bool {
+	f.mu.Lock()
+	if f.failed {
+		f.mu.Unlock()
+		return false
+	}
+	w := f.worker
+	if w == nil || !isClosed(w.ready) || w.err != nil {
+		f.mu.Unlock()
+		http.AnswerHealth(rw, f.workflow)
+		return true
+	}
+	f.active++ // no idle stop during the answer
+	f.mu.Unlock()
+	defer func() {
+		f.mu.Lock()
+		f.active--
+		f.mu.Unlock()
+	}()
+	w.proxies[i].ServeHTTP(rw, r)
+	return true
 }
 
 // acquire returns a ready worker and counts the request as in flight. Call
@@ -481,6 +519,9 @@ func (f *scaleFront) boot(w *scaleWorker) {
 		return
 	}
 	f.started.Store(true)
+	f.mu.Lock()
+	f.failed = false
+	f.mu.Unlock()
 	fmt.Fprintf(os.Stdout, "  The workflow started in %s\n", time.Since(start).Round(time.Millisecond))
 	close(w.ready)
 }
@@ -518,15 +559,19 @@ func (f *scaleFront) startWorker(w *scaleWorker) error {
 	done := make(chan struct{})
 	w.proc, w.done, w.proxies = proc, done, nil
 	go func() {
-		_, _ = proc.Wait()
+		state, _ := proc.Wait()
 		// A worker that stops while it starts is boot's to handle; one that
 		// stops after, the next request replaces.
 		f.mu.Lock()
-		if f.worker == w && isClosed(w.ready) {
+		crashed := f.worker == w && isClosed(w.ready)
+		if crashed {
 			f.worker = nil
 		}
 		f.mu.Unlock()
 		close(done)
+		if crashed && f.ctx.Err() == nil {
+			fmt.Fprintln(os.Stderr, crashLine(state))
+		}
 	}()
 	timeout := f.startTimeout
 	if !f.started.Load() && f.firstStart > timeout {
@@ -540,6 +585,18 @@ func (f *scaleFront) startWorker(w *scaleWorker) error {
 		w.proxies = append(w.proxies, http.NewFrontProxy(addr, w.token))
 	}
 	return nil
+}
+
+// crashLine says that the worker stopped with no request to stop.
+func crashLine(state *os.ProcessState) string {
+	line := "  The workflow stopped by itself"
+	if state != nil {
+		line += " (" + state.String() + ")"
+		if strings.Contains(state.String(), "killed") {
+			line += ". The system kills a process when the memory is full"
+		}
+	}
+	return line + ". The next request starts it again"
 }
 
 // isClosed reports whether ch is closed.
@@ -597,6 +654,7 @@ func postTick(ctx context.Context, addr string, ev listen.Event) error {
 func (f *scaleFront) fail(w *scaleWorker, err error) {
 	w.err = err
 	f.mu.Lock()
+	f.failed = true
 	if f.worker == w {
 		f.worker = nil
 	}

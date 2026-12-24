@@ -53,13 +53,15 @@ func (s *Server) applySecurityMiddleware() error {
 	// The rate limit runs before auth: wrong tokens count, so nobody can
 	// try tokens without a limit.
 	limits := apiServerLimitConfig(api)
-	configureRateLimit(s.Router, s.Workflow.Settings, limits, tokens, s.logger)
+	exemptHealth(s.Router, func(router *Router) {
+		configureRateLimit(router, s.Workflow.Settings, limits, tokens, s.logger)
+	})
 	s.Router.Use(tokens.middleware(func(method, path string) bool {
 		// kdeps run --dev can replace the workflow and its routes.
 		isPublic := publicPathMatcher(s.lockedWorkflow())
 		return isPublic != nil && isPublic(method, path)
 	}))
-	applyRequestLimits(s.Router, limits)
+	exemptHealth(s.Router, func(router *Router) { applyRequestLimits(router, limits) })
 	if api.Idempotency != nil {
 		defaults, _ := kdepsconfig.GetDefaults()
 		ttl := idempotencyTTL(api.Idempotency, defaults.Idempotency.TTLDuration())

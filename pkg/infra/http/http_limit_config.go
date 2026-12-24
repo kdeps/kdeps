@@ -21,6 +21,7 @@ package http
 import (
 	"errors"
 	"log/slog"
+	stdhttp "net/http"
 	"os"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -115,6 +116,33 @@ func configureRateLimit(
 			tokens.rateLimitKey(trustedProxies),
 		))
 	}
+}
+
+// exemptHealth adds the middleware that add gives to a router, for every
+// request except a health check. A busy agent is not an unhealthy one: a 429
+// or a 503 on /health makes Docker or Kubernetes restart it in the middle of
+// its work.
+func exemptHealth(router *Router, add func(*Router)) {
+	limits := NewRouter()
+	add(limits)
+	for _, middleware := range limits.Middleware {
+		router.Use(func(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
+			limited := middleware(next)
+			return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+				if IsHealthCheck(r) {
+					next(w, r)
+					return
+				}
+				limited(w, r)
+			}
+		})
+	}
+}
+
+// IsHealthCheck reports whether r asks /health of an API server.
+func IsHealthCheck(r *stdhttp.Request) bool {
+	return r.URL != nil && r.URL.Path == healthCheckPathValue &&
+		(r.Method == stdhttp.MethodGet || r.Method == stdhttp.MethodHead)
 }
 
 // applyRequestLimits wires the body size limit and the cap on requests in flight.

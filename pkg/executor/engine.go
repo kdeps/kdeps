@@ -55,7 +55,7 @@ func (e *Engine) Execute(workflow *domain.Workflow, req interface{}) (interface{
 		return nil, err
 	}
 
-	runCtx, release, err := e.startRun(e.runContext(reqCtx), workflow)
+	runCtx, release, err := e.startRun(e.runContext(reqCtx), callerGone(reqCtx), workflow)
 	if err != nil {
 		return nil, err
 	}

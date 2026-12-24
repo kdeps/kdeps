@@ -274,6 +274,10 @@ type LimitsConfig struct {
 	Drain string `yaml:"drain,omitempty" json:"drain,omitempty"`
 }
 
+// ErrCallerGone is a run that did not start: its caller went away while it
+// waited for a slot.
+var ErrCallerGone = errors.New("the caller went away before the run got a slot (deploy.limits.concurrency)")
+
 // ErrServerStopping is the cause of a run that ended because kdeps stopped.
 var ErrServerStopping = errors.New("kdeps is stopping")
 

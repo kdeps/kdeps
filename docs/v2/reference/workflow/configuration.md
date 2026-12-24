@@ -167,7 +167,7 @@ deploy:
 | Key | Default | Meaning |
 |---|---|---|
 | `timeout` | no limit | A Go duration (`30s`, `2m`). The timer starts when the run gets its slot. |
-| `concurrency` | no limit | Runs at once in one process, across all inputs. A run that waits stops when its request ends. |
+| `concurrency` | no limit | Runs at once in one process, across all inputs. A run that waits does not start when its caller goes away. |
 | `drain` | `60s` | How long the runs in progress get to finish when kdeps stops (Ctrl+C, SIGTERM). After it, kdeps ends them. |
 
 Set `drain` to more than your slowest answer. A second Ctrl+C ends the runs at once. `kdeps bundle package` and `kdeps export k8s` write a stop time that fits `drain` in `docker-compose.yml` and in the manifests.
@@ -188,7 +188,7 @@ deploy:
     engine: knative   # Kubernetes only: knative (default) or keda; min equal to max = a fixed Deployment
 ```
 
-On one machine, `kdeps run` holds the port and starts the workflow once in a worker process. kdeps sends each request to the worker. After `idle` with no request and no run in progress, kdeps stops the worker. A run in progress is a request, a webhook run that answered `202`, or an event in a listener queue. A long job (an agent loop that commits at the end of its last round) finishes before the stop, and `idle` counts from its end. The local model server stays up, so the next worker uses the loaded model. When `kdeps run` stops, in any way, the model server stops 10s later (see [Server lifetime](/reference/start/local-models#server-lifetime)).
+On one machine, `kdeps run` holds the port and starts the workflow once in a worker process. kdeps sends each request to the worker. After `idle` with no request and no run in progress, kdeps stops the worker. A run in progress is a request, a webhook run that answered `202`, or an event in a listener queue. A health check (`GET /health`) is no request here: it gets its answer, but it does not start the workflow or keep it up. A long job (an agent loop that commits at the end of its last round) finishes before the stop, and `idle` counts from its end. The local model server stays up, so the next worker uses the loaded model. When `kdeps run` stops, in any way, the model server stops 10s later (see [Server lifetime](/reference/start/local-models#server-lifetime)).
 
 A `webhook` listener wakes the workflow too: `kdeps run` holds the webhook address as well. A `schedule` listener wakes it at each tick: `kdeps run` keeps the timer, so a workflow can sleep all week and run on Monday. A webhook answers `202` and runs after. The idle stop waits for those runs. Only a stop of `kdeps run` itself (Ctrl+C, SIGTERM) limits them to `deploy.limits.drain` (60s by default).
 
@@ -214,6 +214,8 @@ A cold start takes about 0.7s on a laptop. The model loads once, on the first re
 ```text
 request -> kdeps run (holds the port) -> worker (starts on demand, stops after idle)
 ```
+
+Each start reads the project again. After a change to `workflow.yaml`, start `kdeps run` again, or the change comes in at the next wake.
 
 `min: 0` needs a request to wake on. `kdeps validate` fails, and names the cause, when the workflow has no `apiServer`, `webServer`, webhook or schedule, two server ports, or a listener that cannot wake it (file, fifo, poll, websocket). `kdeps run` checks a `listener:` asset when it starts.
 

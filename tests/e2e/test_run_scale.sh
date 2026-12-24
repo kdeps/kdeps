@@ -111,6 +111,13 @@ if wait_for_kdeps_port "$SC_PORT" 30 "$Z_PID" "$Z_DIR/log"; then
     else
         test_failed "Run scale - idle stops the workflow" "$(tail -20 "$Z_DIR/log")"
     fi
+    HEALTH=$(curl -s --max-time 10 "http://127.0.0.1:${PORT}/health" 2>&1)
+    sleep 1
+    if echo "$HEALTH" | grep -q '"status":"ok"' && [ "$(grep -c 'Starting the workflow' "$Z_DIR/log")" = "1" ]; then
+        test_passed "Run scale - a health check gets an answer and does not wake the workflow"
+    else
+        test_failed "Run scale - a health check does not wake the workflow" "resp=$HEALTH log=$(tail -20 "$Z_DIR/log")"
+    fi
     OUT=$(curl -s --max-time 60 -w '\n%{time_total}' "http://127.0.0.1:${PORT}/hi" 2>&1)
     RESP=$(echo "$OUT" | head -n 1)
     WAKE_SECS=$(echo "$OUT" | tail -n 1)
