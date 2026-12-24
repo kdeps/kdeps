@@ -94,5 +94,8 @@ func (c *Config) IsEmptyAgentProfile() bool {
 	if c == nil {
 		return true
 	}
-	return c.LLM.IsZero() && c.Defaults.IsZero() && c.ResourceDefaults.IsZero()
+	return c.LLM.IsZero() && c.Defaults.IsZero() && c.ResourceDefaults.IsZero() &&
+		len(c.HTTPConnections) == 0 && len(c.SearchConnections) == 0 && len(c.SQLConnections) == 0 &&
+		c.APIAuthToken == "" && len(c.APIClients) == 0 && c.Identity == nil && c.Knowledge == nil &&
+		c.ApprovalEmail == ApprovalEmailConfig{}
 }

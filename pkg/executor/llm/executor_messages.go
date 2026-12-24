@@ -87,7 +87,7 @@ func (e *Executor) buildMessages(
 		at = 1
 	}
 	for _, text := range []string{
-		contextPreamble(config, promptStr), knowledgeRecall(chatContext(ctx), config, promptStr),
+		contextPreamble(config, promptStr), knowledgeRecall(ctx, config, promptStr),
 	} {
 		if text != "" {
 			messages = slices.Insert(messages, at, map[string]interface{}{

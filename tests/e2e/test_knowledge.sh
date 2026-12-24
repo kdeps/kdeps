@@ -103,6 +103,53 @@ if output_grep "shared/Money.md" "$OUT" && output_grep "The refund window is 45 
 else
     test_failed "knowledge - recall by text" "$OUT"
 fi
+mkdir -p "$KN_VAULT/projects/crm/memory" "$KN_DIR/bot"
+printf -- '---\nsummary: Jansen wants a refund\n---\nJansen wants a refund\n' > "$KN_VAULT/projects/crm/memory/jansen.md"
+cat > "$KN_DIR/bot/workflow.yaml" <<'WF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: refund-bot, version: "1.0.0", targetActionId: answer}
+resources:
+  - actionId: answer
+    chat:
+      model: {name: mock, backend: openai}
+      context: {prompt: "what is the refund window for jansen"}
+      rag: {noteText: true}
+WF
+# A server that answers with the system message it got shows what the model reads.
+KN_PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+cat > "$KN_DIR/echo.py" <<'PY'
+import http.server, json, sys
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self): self.reply({"data": []})
+    def do_POST(self):
+        r = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        text = "\n".join(str(m["content"]) for m in r["messages"] if m["role"] == "system")
+        self.reply({"choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": text}}]})
+    def reply(self, o):
+        b = json.dumps(o).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+PY
+python3 "$(native "$KN_DIR/echo.py")" "$KN_PORT" >/dev/null 2>&1 &
+KN_PID=$!
+sleep 1
+OUT=$(HOME="$KN_DIR" USERPROFILE="$(native "$KN_DIR")" KDEPS_CONFIG_PATH="$KN_DIR/config.yaml" \
+    KDEPS_DATA_DIR="$KN_DIR/data" OPENAI_API_KEY=x KDEPS_LLM_OVERRIDE_URL="http://127.0.0.1:$KN_PORT" \
+    "$KDEPS_BIN" run "$(native "$KN_DIR/bot/workflow.yaml")" 2>&1 </dev/null)
+kill "$KN_PID" 2>/dev/null
+if output_grep "note.*The refund window is 45 days" "$OUT" && ! output_grep "Jansen wants" "$OUT"; then
+    test_passed "knowledge - a chat gets the text of a note, and no saved fact of another project"
+else
+    test_failed "knowledge - note text in a chat" "$OUT"
+fi
+rm -rf "$KN_VAULT/projects/crm"
+
 printf -- '---\nsummary: Monthly: not per call\n---\n' > "$KN_VAULT/shared/Colon.md"
 OUT=$(kn check)
 if output_grep "Colon.md: front matter is not readable" "$OUT"; then

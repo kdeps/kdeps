@@ -56,7 +56,6 @@ type policyFile struct {
 // and not cached, so a later call with the assets in place reads them.
 //
 //nolint:gochecknoglobals // loaded once from the knowledge asset set
-//nolint:gochecknoglobals // loaded once from the knowledge asset set
 var (
 	policyMu    sync.Mutex
 	policyCache *policyFile

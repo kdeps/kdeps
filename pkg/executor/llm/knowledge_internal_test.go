@@ -54,25 +54,29 @@ func withVault(t *testing.T, kc *config.KnowledgeConfig) string {
 
 func TestKnowledgeRecall_Workflow(t *testing.T) {
 	vault := withVault(t, &config.KnowledgeConfig{})
-	got := knowledgeRecall(t.Context(), &domain.ChatConfig{}, "how do we bill?")
-	assert.Contains(t, got, filepath.Join(vault, "shared", "Billing decision.md"))
+	got := knowledgeRecall(nil, &domain.ChatConfig{Tools: []domain.Tool{{Name: "read_file"}}}, "how do we bill?")
+	assert.Contains(t, got, filepath.Join(vault, "shared", "Billing decision.md"), "a path that read_file can open")
+	got = knowledgeRecall(nil, &domain.ChatConfig{}, "how do we bill?")
+	assert.Contains(t, got, "- shared/Billing decision.md - Bill monthly, not per call.")
+	assert.NotContains(t, got, "read_file", "the chat has no such tool")
+	assert.NotContains(t, got, vault)
 
 	off := false
 	assert.Empty(
 		t,
-		knowledgeRecall(t.Context(), &domain.ChatConfig{Knowledge: &off}, "how do we bill?"),
+		knowledgeRecall(nil, &domain.ChatConfig{Knowledge: &off}, "how do we bill?"),
 		"per resource",
 	)
-	assert.Empty(t, knowledgeRecall(t.Context(), &domain.ChatConfig{}, "  "))
-	assert.Empty(t, knowledgeRecall(t.Context(), &domain.ChatConfig{}, "unrelated zzz"))
+	assert.Empty(t, knowledgeRecall(nil, &domain.ChatConfig{}, "  "))
+	assert.Empty(t, knowledgeRecall(nil, &domain.ChatConfig{}, "unrelated zzz"))
 
 	configuredVault = func() (string, *config.KnowledgeConfig) {
 		return vault, &config.KnowledgeConfig{Enabled: &off}
 	}
-	assert.Empty(t, knowledgeRecall(t.Context(), &domain.ChatConfig{}, "how do we bill?"), "turned off in config")
+	assert.Empty(t, knowledgeRecall(nil, &domain.ChatConfig{}, "how do we bill?"), "turned off in config")
 
 	configuredVault = func() (string, *config.KnowledgeConfig) { return t.TempDir(), &config.KnowledgeConfig{} }
-	assert.Empty(t, knowledgeRecall(t.Context(), &domain.ChatConfig{}, "how do we bill?"), "an empty vault")
+	assert.Empty(t, knowledgeRecall(nil, &domain.ChatConfig{}, "how do we bill?"), "an empty vault")
 }
 
 func TestKnowledgeRecall_BuildsMissingGraph(t *testing.T) {
@@ -85,8 +89,8 @@ func TestKnowledgeRecall_BuildsMissingGraph(t *testing.T) {
 	t.Cleanup(func() { configuredVault = orig })
 	configuredVault = func() (string, *config.KnowledgeConfig) { return vault, &config.KnowledgeConfig{} }
 
-	got := knowledgeRecall(t.Context(), &domain.ChatConfig{}, "how do we bill?")
-	assert.Contains(t, got, filepath.Join(vault, "shared", "Billing decision.md"))
+	got := knowledgeRecall(&executor.ExecutionContext{Ctx: t.Context()}, &domain.ChatConfig{}, "how do we bill?")
+	assert.Contains(t, got, "shared/Billing decision.md")
 }
 
 func TestBuildMessages_AddsRecallAfterSystemPrompt(t *testing.T) {
@@ -165,4 +169,54 @@ func TestLogWorkflowRun(t *testing.T) {
 	logWorkflowRun(ctx, &domain.ChatConfig{}, "disabled vault", "x")
 	data, _ = os.ReadFile(notes[0])
 	assert.NotContains(t, string(data), "disabled vault")
+}
+
+func TestKnowledgeRecall_NoteText(t *testing.T) {
+	vault := withVault(t, &config.KnowledgeConfig{Recall: config.KnowledgeRecallConfig{BudgetTokens: 120}})
+	write := func(rel, text string) {
+		t.Helper()
+		file := filepath.Join(vault, filepath.FromSlash(rel))
+		require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o750))
+		require.NoError(t, os.WriteFile(file, []byte(text), 0o600))
+	}
+	write("shared/Refunds.md", "---\nsummary: Refund rules\n---\nIntro.\n\n"+strings.Repeat("Filler words here. ", 60)+
+		"\n\nThe refund window is 45 days.\n\nEnd.\n")
+	ctx := &executor.ExecutionContext{Ctx: t.Context()}
+	got := knowledgeRecall(ctx, &domain.ChatConfig{NoteText: true}, "what is the refund window")
+	assert.Contains(t, got, "The refund window is 45 days.", "the paragraph that answers")
+	assert.NotContains(t, got, "Filler", "a note over the budget gives only the paragraphs that match")
+	assert.NotContains(t, knowledgeRecall(ctx, &domain.ChatConfig{}, "what is the refund window"), "45 days")
+}
+
+func TestKnowledgeRecall_LeavesOutWhatOtherProjectsSaved(t *testing.T) {
+	vault := withVault(t, &config.KnowledgeConfig{})
+	write := func(rel, text string) {
+		t.Helper()
+		file := filepath.Join(vault, filepath.FromSlash(rel))
+		require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o750))
+		require.NoError(t, os.WriteFile(file, []byte(text), 0o600))
+	}
+	place := t.TempDir()
+	write("projects/crm/memory/customer.md", "---\nsummary: Jansen owes 900 euro\n---\nJansen owes 900 euro\n")
+	write("projects/crm/sessions/runs.md", "---\ntype: session\nsummary: Jansen runs\n---\n")
+	write("projects/crm/notes/Jansen.md", "Jansen is a customer.\n")
+	write("projects/crm/crm.md", "---\ntype: project\nstatus: active\nnext: x\nupdated: 2026-12-24\n---\n"+
+		"| Source | Path |\n|---|---|\n| folder | "+place+" |\n")
+	recall := func(workflow, root string) string {
+		return knowledgeRecall(&executor.ExecutionContext{
+			Ctx: t.Context(), FSRoot: root,
+			Workflow: &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: workflow}},
+		}, &domain.ChatConfig{}, "does jansen owe money")
+	}
+	public := recall("public-bot", t.TempDir())
+	assert.Contains(t, public, "projects/crm/notes/Jansen.md", "notes that a person wrote are for every chat")
+	assert.NotContains(t, public, "memory/")
+	assert.NotContains(t, public, "sessions/")
+
+	for name, got := range map[string]string{
+		"by the workflow's name": recall("CRM", t.TempDir()),
+		"by the folder":          recall("other", place),
+	} {
+		assert.Contains(t, got, "projects/crm/memory/customer.md", name)
+	}
 }

@@ -19,7 +19,7 @@ A chat's keys sit in six groups:
 | `context` | `prompt`, `role`, `messages`, `scenario`, `files`, `promptVars`, `goTemplate`, `contextLength`, `fewShot` |
 | `harness` | `sections`, `promptMode`, `chainOfThought`, `output` (`json`, `keys`, `schema`, `parser`) |
 | `tools` | `list`, `components`, `choice`, `maxRounds`, `skills` |
-| `rag` | `knowledge`, `retriever` (`passages`, `topK`, `maxTokens`), `chunk` |
+| `rag` | `knowledge`, `noteText`, `retriever` (`passages`, `topK`, `maxTokens`), `chunk` |
 | `guardrails` | `judges`, `judgePreset` |
 
 `repo` sits beside the groups: it lists GitHub repositories for the chat (see [Skills](#skills)). So does `loop`: it runs the chat as the agent loop (see [Agent loop](#agent-loop)).
@@ -311,7 +311,7 @@ chat:
 
 Every `chat` call adds [knowledge vault](/workflow/agent-loop/knowledge) notes related to its prompt by default. kdeps refreshes the structural graph (links, tags, frontmatter; no model call).
 
-kdeps follows the graph from the words of the prompt. Then it puts the best note paths and summaries in a system message after the system prompt. The recall token budget sets the limit. kdeps adds nothing when the vault is off, the resource sets `knowledge: false`, or no note matches. Calls write to the vault only with `workflow_notes: true` under `knowledge:`, which logs each call to the workflow's project (see [Workflow mode](/reference/agent-loop/knowledge#workflow-mode)).
+kdeps follows the graph from the words of the prompt. Then it puts the best notes in a system message after the system prompt: name and summary, and the path when the chat has the `read_file` tool. With `noteText: true`, the text of the notes is there too. The recall token budget sets the limit. kdeps adds nothing when the vault is off, the resource sets `knowledge: false`, or no note matches. Calls write to the vault only with `workflow_notes: true` under `knowledge:`, which logs each call to the workflow's project (see [Workflow mode](/reference/agent-loop/knowledge#workflow-mode)).
 
 <div v-pre>
 
@@ -325,7 +325,8 @@ chat:
   context:
     prompt: "{{ get('q') }}"
   rag:
-    knowledge: false     # skip recall for this call; default true
+    noteText: true       # also the text of the notes, within the recall budget; default false
+    # knowledge: false   # skip recall for this call; default true
 ```
 
 </div>

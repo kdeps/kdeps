@@ -23,7 +23,7 @@ links: ["[[fact-vault]]"]          # the same, as links the knowledge graph foll
 Louvain first, Leiden later.
 ```
 
-Because entries are vault notes, the knowledge graph indexes them and recall can surface them. Older memory is in `~/.kdeps/memory/`. The first time that the memory of a folder loads, kdeps moves the older memory into the vault. It renames the old database to `memory.bolt.moved`.
+Because entries are vault notes, the knowledge graph indexes them and [recall](/reference/agent-loop/knowledge#recall) can surface them in the workflows of the same project. Older memory is in `~/.kdeps/memory/`. The first time that the memory of a folder loads, kdeps moves the older memory into the vault. It renames the old database to `memory.bolt.moved`.
 
 Memory lives in the [knowledge vault](/workflow/agent-loop/knowledge) as one markdown note per entry, in `<vault>/projects/<project>/memory/`. The project belongs to the folder that you start kdeps in. It is the one whose card covers the folder. If there is none, kdeps makes one at the first save, with the name of the git repository root or the folder. If another folder already uses that name, the name of the parent folder goes in front. The card `projects/<project>/<project>.md` tells which folder the project belongs to. Thinking and tool-result captures go in a hidden `memory/.auto/` folder, outside the link graph. A note you write there by hand is an entry too, keyed by its title. Each entry has a key, value, type, timestamps and optional references to other entries.
 

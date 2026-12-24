@@ -391,7 +391,7 @@ knowledge:
     workers: 2
 ```
 
-See [Knowledge vault](/workflow/agent-loop/knowledge).
+`agents.<name>.knowledge` takes the same keys, for [one agent's own vault](/reference/agent-loop/knowledge#one-vault-for-each-agent). See [Knowledge vault](/workflow/agent-loop/knowledge).
 
 ## Formula registries
 
