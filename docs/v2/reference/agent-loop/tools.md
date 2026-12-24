@@ -329,7 +329,7 @@ A tool declares at most one of `http:`, `exec:`, `sql:` or `python:`.
 
 ## Your own tools
 
-A tool you write yourself goes in `~/.kdeps/tools/`. A file with an `http:`, `exec:`, `sql:` or `python:` block is a new tool. kdeps registers it for the agent and serves it on `/apis/tools.kdeps.io/v1/tools/<name>/call`, with no registry or lock entry and no Go code. A file named like a shipped tool replaces its definition.
+A tool that belongs to one project goes in `components/NAME/tool.yaml` of that project, so it travels with it: see [Your own connector](/reference/resources/connectors#your-own-connector). A tool for all your projects on this computer goes in `~/.kdeps/tools/`. A file with an `http:`, `exec:`, `sql:` or `python:` block is a new tool. kdeps registers it for the agent and serves it on `/apis/tools.kdeps.io/v1/tools/<name>/call`, with no registry or lock entry and no Go code. A file named like a shipped tool replaces its definition.
 
 ```yaml
 # ~/.kdeps/tools/git_version.yaml - the file name is the tool name

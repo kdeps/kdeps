@@ -19,6 +19,8 @@
 package yaml
 
 import (
+	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -30,7 +32,17 @@ import (
 )
 
 //nolint:gochecknoglobals // test-replaceable
-var AppFS = afero.NewOsFs()
+var (
+	AppFS = afero.NewOsFs()
+	// buildConnector makes the component of a tool.yaml: name is its folder.
+	buildConnector func(name string, data []byte) (*domain.Component, error)
+)
+
+// SetConnectorBuilder sets what makes the component of a tool.yaml. The kdeps
+// API, which serves the tool, calls it at init: it imports this package.
+func SetConnectorBuilder(build func(name string, data []byte) (*domain.Component, error)) {
+	buildConnector = build
+}
 
 // FindComponentFile returns the path to the component manifest inside dir.
 // It tries component.yaml first, then Jinja2 variants, then .yml forms.
@@ -50,6 +62,55 @@ func FindComponentFile(dir string) string {
 		}
 	}
 	return ""
+}
+
+// connectorFileName is the one file of a connector: a component that is a tool
+// definition (http:, exec:, python: or sql:) in place of steps.
+const connectorFileName = "tool.yaml"
+
+// findToolFile is the tool.yaml in dir, or "".
+func findToolFile(dir string) string {
+	file := filepath.Join(dir, connectorFileName)
+	if _, err := AppFS.Stat(file); err != nil {
+		return ""
+	}
+	return file
+}
+
+// loadConnector reads the connector in dir. compFile is the component.yaml
+// next to it, if there is one: only one of the two can define the component.
+func loadConnector(dir, compFile, tool string) (*domain.Component, error) {
+	if compFile != "" {
+		return nil, fmt.Errorf("%s has %s and tool.yaml: keep one", dir, filepath.Base(compFile))
+	}
+	if buildConnector == nil {
+		return nil, errors.New("this program cannot run a tool.yaml")
+	}
+	data, err := afero.ReadFile(AppFS, tool)
+	if err != nil {
+		return nil, err
+	}
+	component, err := buildConnector(filepath.Base(dir), data)
+	if err != nil {
+		return nil, err
+	}
+	component.Dir = dir
+	return component, nil
+}
+
+// LoadProjectComponent reads the component in the folder dir of a project: a
+// component.yaml or a tool.yaml. found is false when dir has neither.
+func (p *Parser) LoadProjectComponent(dir string) (*domain.Component, bool, error) {
+	file := FindComponentFile(dir)
+	if tool := findToolFile(dir); tool != "" {
+		component, err := loadConnector(dir, file, tool)
+		return component, true, err
+	}
+	if file == "" {
+		return nil, false, nil
+	}
+	component, err := p.ParseComponent(file)
+	return component, true, err
 }
 
 // komponentExtension is the file extension for component packages.

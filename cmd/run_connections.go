@@ -294,6 +294,13 @@ func collectRuntimeRefs(wf *domain.Workflow) *connCollector {
 		return c
 	}
 	c.scanList(wf.Resources)
+	for _, name := range c.loopTools {
+		if wf.Components[name] != nil {
+			c.used[name] = true
+		} else if !slices.Contains(c.tools, name) {
+			c.tools = append(c.tools, name)
+		}
+	}
 	for name := range c.used {
 		if comp := wf.Components[name]; comp != nil {
 			c.scanList(comp.Resources)
@@ -363,6 +370,18 @@ func missingModels(workflows []*domain.Workflow) []string {
 // appendUnsetEnv adds each unset env('NAME') in the resources of wf,
 // and in the headers of its web routes.
 func appendUnsetEnv(envs []string, wf *domain.Workflow) []string {
+	for _, name := range requiredEnvNames(wf) {
+		if os.Getenv(name) == "" && !slices.Contains(envs, name) {
+			envs = append(envs, name)
+		}
+	}
+	return envs
+}
+
+// requiredEnvNames lists each env('NAME') with no fallback in the resources
+// of wf and in the headers of its web routes.
+func requiredEnvNames(wf *domain.Workflow) []string {
+	var envs []string
 	var parts []any
 	for _, res := range wf.Resources {
 		parts = append(parts, res)
@@ -377,8 +396,10 @@ func appendUnsetEnv(envs []string, wf *domain.Workflow) []string {
 		if err != nil {
 			continue
 		}
-		for _, m := range requiredEnvPattern.FindAllStringSubmatch(string(data), -1) {
-			if os.Getenv(m[1]) == "" && !slices.Contains(envs, m[1]) {
+		// A quoted YAML text holds its own quotes as '' or \".
+		text := strings.NewReplacer("''", "'", `\"`, `"`).Replace(string(data))
+		for _, m := range requiredEnvPattern.FindAllStringSubmatch(text, -1) {
+			if !slices.Contains(envs, m[1]) {
 				envs = append(envs, m[1])
 			}
 		}
@@ -464,6 +485,7 @@ type connCollector struct {
 	refs        []connRef
 	backends    []string
 	tools       []string // in-process tool assets called by an httpClient
+	loopTools   []string // the names under loop.tools
 	// unsetBackend is true when a scanned chat names no backend, and only its
 	// model name implies one.
 	unsetBackend bool
@@ -528,6 +550,12 @@ func (c *connCollector) scanAction(
 ) {
 	if chat != nil {
 		c.addChat(chat)
+		for _, name := range chat.ComponentTools {
+			c.used[name] = true
+		}
+		if chat.Loop != nil {
+			c.loopTools = append(c.loopTools, chat.Loop.Tools...)
+		}
 	}
 	if http != nil {
 		c.add(config.ConnKindHTTP, http.ConnectionName)

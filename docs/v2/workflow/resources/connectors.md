@@ -17,6 +17,10 @@ component:
     pages: 5                          # all pages of the list, up to 5
 ```
 
+## Your own connector
+
+`kdeps add connector crm` writes `components/crm/tool.yaml`: the address, the token and the inputs of a service of your own. Steps, chats and agent loops of the project then call it by its name. See [Your own connector](/reference/resources/connectors#your-own-connector).
+
 ## Read next
 
 - [Connectors reference](/reference/resources/connectors) - every connector, its token and its tool tier

@@ -209,3 +209,28 @@ func TestDevReload_FailedSaveNoticeAndHeader(t *testing.T) {
 	h.ServeHTTP(w, r)
 	assert.Empty(t, w.Header().Get(reloadErrorHeader))
 }
+
+// Under --dev, a change in components/ reloads the workflow, also in a
+// component that was added after the start.
+func TestDevReload_WatchesComponents(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "workflow.yaml")
+	require.NoError(t, os.WriteFile(path, []byte(devWorkflowYAML("/a")), 0o644))
+	s, _ := devServer(t, path)
+	watcher := &callbackFileWatcher{}
+	s.SetWatcher(watcher)
+	require.NoError(t, s.SetupHotReload())
+	before := len(watcher.watchedPaths)
+
+	const component = "apiVersion: kdeps.io/v1\nkind: Component\nmetadata: {name: mine, version: 1.0.0}\n"
+	resources := filepath.Join(dir, "components", "mine", "resources")
+	require.NoError(t, os.MkdirAll(resources, 0o755))
+	file := filepath.Join(dir, "components", "mine", "component.yaml")
+	require.NoError(t, os.WriteFile(file, []byte(component), 0o644))
+	watcher.callbacks[0]()
+	assert.Equal(t, []string{
+		filepath.Join(dir, "components"), filepath.Join(dir, "components", "mine"), resources,
+	}, watcher.watchedPaths[before:])
+	watcher.callbacks[before]()
+	assert.Len(t, watcher.watchedPaths, before+3, "each folder is watched once")
+}

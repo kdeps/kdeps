@@ -236,7 +236,7 @@ func (r *doctorRunner) backendKey(cfg *Config) {
 			fmt.Sprintf("backend=%s, key=%s", backend, maskAPIKey(key)))
 		return
 	}
-	if configuredOwnServer(cfg, backend) {
+	if OwnServer(cfg, backend) {
 		r.add("Backend/API key", HealthPass,
 			fmt.Sprintf("backend=%s at %s (no API key set; most own servers need none)",
 				backend, cmp.Or(osGetenv(envLLMBaseURL), cfg.LLM.BaseURL)))

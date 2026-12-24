@@ -22,6 +22,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -32,6 +34,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/judge"
+	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 )
 
 // judgeServer answers a chat with DRAFT, a revision with FINAL, and a judge
@@ -352,4 +355,19 @@ func TestResultText(t *testing.T) {
 	assert.Equal(t, "plain", resultText("plain"))
 	assert.Equal(t, `{"pass":true}`, resultText(map[string]any{"pass": true}))
 	assert.Empty(t, resultText(func() {}))
+}
+
+func TestUseConnectors(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "crm", "tool.yaml")
+	require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o750))
+	require.NoError(t, os.WriteFile(file, []byte("http: {method: GET, url: 'https://a.example'}\n"), 0o600))
+	comp, _, err := (&yamlparser.Parser{}).LoadProjectComponent(filepath.Dir(file))
+	require.NoError(t, err)
+
+	cfg := &domain.ChatConfig{Tools: []domain.Tool{{Name: "crm"}, {Name: "read_file"}}}
+	useConnectors(cfg, nil)
+	assert.Len(t, cfg.Tools, 2)
+	useConnectors(cfg, &domain.Workflow{Components: map[string]*domain.Component{"crm": comp}})
+	assert.Equal(t, []domain.Tool{{Name: "read_file"}}, cfg.Tools)
+	assert.Equal(t, []string{"crm"}, cfg.ComponentTools)
 }

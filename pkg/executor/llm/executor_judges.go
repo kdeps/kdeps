@@ -25,6 +25,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/judge"
@@ -115,7 +116,9 @@ func (e *Executor) runJudge(
 		approve.NoVerdict = "the harness judge-system is not installed or is off"
 		return approve
 	}
-	out, _, err := e.executeChat(ctx, judgeChat(run, spec, system+"\n\n"+judge.Prompt(run.prompt, output)))
+	cfg := judgeChat(run, spec, system+"\n\n"+judge.Prompt(run.prompt, output))
+	useConnectors(cfg, ctx.Workflow)
+	out, _, err := e.executeChat(ctx, cfg)
 	if errors.Is(err, errNotJSON) {
 		approve.NoVerdict = "its reply is not the JSON verdict"
 		return approve
@@ -161,6 +164,21 @@ func judgeChat(run chatRun, spec domain.Judge, prompt string) *domain.ChatConfig
 	}
 	cfg.MaxToolRounds = judge.MaxRounds(spec)
 	return &cfg
+}
+
+// useConnectors makes component tools of the loop's tools in cfg that are
+// connectors of the project: the kdeps API knows them by another name.
+func useConnectors(cfg *domain.ChatConfig, wf *domain.Workflow) {
+	if wf == nil {
+		return
+	}
+	cfg.Tools = slices.DeleteFunc(cfg.Tools, func(t domain.Tool) bool {
+		if _, own := api.ConnectorOf(wf.Components[t.Name]); !own || !IsKdepsTool(t) {
+			return false
+		}
+		cfg.ComponentTools = append(cfg.ComponentTools, t.Name)
+		return true
+	})
 }
 
 // sideChat is a fresh chat call on parent's model and connection settings:
