@@ -64,14 +64,15 @@ func (p *Parser) readEvals(file string) ([]domain.TestCase, error) {
 	if err != nil {
 		return nil, err
 	}
-	text, err := templates.PreprocessYAML(string(data), buildJinja2Context())
+	text, err := templates.RenderYAML(string(data), filepath.Dir(file), buildJinja2Context())
 	if err != nil {
 		return nil, err
 	}
 	var doc yaml.Node
-	if err = yaml.Unmarshal([]byte(text), &doc); err != nil {
-		return nil, err
+	if err = yaml.Unmarshal([]byte(text.Text), &doc); err != nil {
+		return nil, text.Error(err)
 	}
+	text.SetLines(&doc)
 	if len(doc.Content) == 0 {
 		return nil, nil // an empty file
 	}

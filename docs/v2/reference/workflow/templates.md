@@ -3,15 +3,12 @@
 This page lists every field and option. The [overview](/workflow/templates) shows what it does and a first example.
 
 
-kdeps uses [Jinja2](https://jinja.palletsprojects.com/)-compatible templates (with [gonja](https://github.com/nikolalohinski/gonja)). This is the one template system for project scaffolding and for runtime YAML preprocessing. Preprocessing runs for every workflow file and every resource file.
+kdeps uses [Jinja2](https://jinja.palletsprojects.com/)-compatible templates (with [gonja](https://github.com/nikolalohinski/gonja)). A template changes a YAML file when kdeps reads it, before there is a request. Use one to:
 
-## YAML preprocessing
-
-Before kdeps parses the YAML, Jinja2 preprocesses each workflow and resource YAML file. With this, you can:
-
-- Conditionally include or exclude sections based on environment variables
-- Inject environment values directly into YAML at parse time
-- Remove comments before kdeps parses the file
+- Put values of the environment or of `.env` in the file
+- Include or leave out a part of the file
+- Repeat a part of the file for each item of a list
+- Share a part between files
 
 ```yaml
 # workflow.yaml
@@ -23,76 +20,128 @@ metadata:
   targetActionId: response
 deploy:
   apiServer:
-{% if env.PORT %}
-    portNum: {{ env.PORT | int }}
-{% else %}
-    portNum: 8080
-{% endif %}
+    portNum: {{ env.PORT | default(8080) }}
 ```
 
-### Auto-protection of runtime API calls
+`PORT=9000 kdeps run` starts this workflow on port 9000. kdeps reads the variables of `.env` first, so `PORT=9000` in `.env` does the same.
 
-Before Jinja2 renders the file, kdeps puts each runtime API call in `{% raw %}...{% endraw %}`. You do not add raw blocks yourself. The runtime API calls are: <code v-pre>{{ get(...) }}</code>, <code v-pre>{{ set(...) }}</code>, <code v-pre>{{ info(...) }}</code>, <code v-pre>{{ input(...) }}</code>, <code v-pre>{{ output(...) }}</code>, <code v-pre>{{ file(...) }}</code>, <code v-pre>{{ item(...) }}</code>, <code v-pre>{{ loop(...) }}</code>, <code v-pre>{{ session(...) }}</code>, <code v-pre>{{ json(...) }}</code>, <code v-pre>{{ safe(...) }}</code>, <code v-pre>{{ debug(...) }}</code>, <code v-pre>{{ default(...) }}</code>.
+## Templates and expressions
 
-Jinja2 evaluates static expressions like <code v-pre>{{ env.PORT }}</code> as usual, because they do not start with a kdeps API function name.
+Templates and [expressions](/workflow/expressions) both use <code v-pre>{{ }}</code>. The names inside decide which one it is:
+
+| In the <code v-pre>{{ }}</code> | What it is | When it runs |
+|---|---|---|
+| Only `env.NAME` | Template | When kdeps reads the file |
+| Only names that the file makes with `set`, `for`, `macro` or `import` | Template | When kdeps reads the file |
+| All else, such as <code v-pre>{{ get('q') }}</code>, <code v-pre>{{ upper(get('q')) }}</code> or <code v-pre>{{ env('NAME') }}</code> | Expression | At each request |
+
+Both work in the same file. An expression needs quotes around it in YAML. A template does not:
 
 ```yaml
-# resource.yaml - no {% raw %} needed
-{% if env.ENABLE_HTTP == 'true' %}
-  component:
-    name: http_request
-    with:
-      method: GET
-      url: "{{ get('url') }}"
-      headers:
-        X-Request-ID: "{{ info('request_id') }}"
+# resources/fetch.yaml
+actionId: fetch
+component:
+  name: http_request
+  with:
+    method: GET
+    url: "{{ get('url') }}"                    # expression: the url of the request
+    timeout: {{ env.FETCH_TIMEOUT | default(30) }}  # template: the same for each request
+{% if env.FETCH_TRACE == 'on' %}
+    headers:
+      X-Request-ID: "{{ info('request_id') }}"
 {% endif %}
 ```
 
-### Available context variables
+A <code v-pre>{% %}</code> tag cannot use values of a request: `{% if get('q') %}` is an error. Use [validations](/workflow/validation) or [conditions](/workflow/execution-flow) for them.
 
-| Variable | Type | Description |
-|----------|------|-------------|
-| `env` | `map[string]string` | All current process environment variables |
+In a file with no <code v-pre>{% %}</code> tag and no comment, <code v-pre>"{{ env.NAME }}"</code> in quotes is an expression. It gives the same value.
 
-## Template syntax
+## Values
 
-### Variables
+`env` holds the variables of the environment. Each value is a text.
 
 ```jinja
-port: {{ env.PORT | int }}
-name: {{ env.SERVICE_NAME | default('my-service') }}
+portNum: {{ env.PORT | default(8080) }}         {# a number: no quotes #}
+description: "{{ env.ABOUT }}"                  {# a text: quotes #}
+timeout: {{ env.TIMEOUT | default(30, true) }}  {# also for TIMEOUT= with no value #}
 ```
 
-### Conditionals
+Put quotes around a text. kdeps then escapes the characters in the value that YAML would read, such as `"` and `\`.
+
+## Conditions
 
 ```jinja
 {% if env.DEBUG == 'true' %}
-  logLevel: debug
+logLevel: debug
 {% else %}
-  logLevel: info
+logLevel: info
 {% endif %}
 ```
 
-### Comments
+## Loops
 
-```jinja
-{# This comment is stripped before parsing #}
+The `split` filter makes a list of a text. It drops spaces around the items, and empty items:
+
+```yaml
+# LANGUAGES=en,nl,de
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: greetings
+  version: "1.0.0"
+  targetActionId: response
+deploy:
+  apiServer:
+    portNum: 16395
+    routes:
+{% for lang in env.LANGUAGES | default('en,nl') | split(',') %}
+      - path: /{{ lang }}
+        methods: [GET]
+{% endfor %}
+resources:
+  - actionId: response
+    apiResponse:
+      response:
+{% for lang in env.LANGUAGES | default('en,nl') | split(',') %}
+        {{ lang }}: "{{ get('greeting_' + lang) }}"
+{% endfor %}
 ```
 
-### Whitespace control
+An expression can use the names of the template. In the last lines, `get('greeting_' + lang)` becomes `get('greeting_' + 'en')` for the first language.
 
-Use `-` to trim surrounding whitespace:
+## Parts of files
+
+`include` puts another file at its place. The path is relative to the file that includes it. Keep these files outside of `resources/`, because kdeps loads each YAML file there as a step.
 
 ```jinja
-{%- if env.CERT_FILE %}
-  certFile: {{ env.CERT_FILE }}
-{%- endif %}
+{% set model = env.MODEL | default('llama3.2') %}
+{% include '../parts/chat.yaml' %}
 ```
+
+The included file can use the names that the file made before, here `model`.
+
+## Comments and other text
+
+- <code v-pre>{# text #}</code> is a comment. It can have more than one line.
+- <code v-pre>{% raw %}</code> ... <code v-pre>{% endraw %}</code> keeps the text between them as it is.
+- <code v-pre>{#</code> with no end, <code v-pre>${#list[@]}</code> in a shell command, and <code v-pre>{%</code> with no name after it are plain text.
+- `-` in a tag removes the space next to it: <code v-pre>{%- if env.CERT_FILE %}</code>.
+
+## Errors
+
+An error names the line of your file, also when the template removed or repeated lines:
+
+| Message | Cause |
+|---|---|
+| `put quotes around {{ get('q') }}` | An expression with no quotes is not YAML |
+| `{% if %} has no {% endif %}` | A tag with no end |
+| `there is no filter NAME` | The filter is not one of [Jinja2](https://jinja.palletsprojects.com/en/stable/templates/#list-of-builtin-filters) or `split` |
+| `cannot convert undefined to integer` | <code v-pre>{{ env.NAME \| int }}</code> of a variable that is not set: use `default(8080)` |
+| `get() does not work in {% %}` | A template runs before there is a request |
 
 ## Scaffolding templates
 
-Project scaffolding templates (used by `kdeps new`) also use Jinja2 with `.j2` file extensions. Variables available in scaffolding templates:
+The project templates of `kdeps new` also use Jinja2 with `.j2` file extensions. Variables available in scaffolding templates:
 
 | Variable | Type | Description |
 |----------|------|-------------|

@@ -70,7 +70,8 @@ func (p *Parser) loadComponentResources(
 		// Skip .j2 when the rendered file already exists.
 		if hasJ2Suffix(name) {
 			renderedName := trimJ2Suffix(name)
-			if _, statErr := AppFS.Stat(filepath.Join(resourcesDir, renderedName)); statErr == nil {
+			_, statErr := AppFS.Stat(filepath.Join(resourcesDir, renderedName))
+			if statErr == nil && isYAMLFile(renderedName) {
 				continue
 			}
 		}
