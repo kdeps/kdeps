@@ -18,6 +18,8 @@
 
 package config
 
+import "maps"
+
 // mergeConfig overlays non-empty fields from src onto dst.
 func mergeConfig(dst *Config, src *Config) {
 	mergeLLMKeys(&dst.LLM, &src.LLM)
@@ -35,6 +37,19 @@ func mergeConfig(dst *Config, src *Config) {
 	if src.ApprovalEmail != (ApprovalEmailConfig{}) {
 		dst.ApprovalEmail = src.ApprovalEmail
 	}
+}
+
+// AddConnections adds the named connections of src that c does not have.
+func (c *Config) AddConnections(src *Config) {
+	addMissing(&c.HTTPConnections, src.HTTPConnections)
+	addMissing(&c.SearchConnections, src.SearchConnections)
+	addMissing(&c.SQLConnections, src.SQLConnections)
+}
+
+func addMissing[V any](dst *map[string]V, src map[string]V) {
+	merged := maps.Clone(src)
+	mergeMap(&merged, *dst)
+	*dst = merged
 }
 
 // mergeKnowledge overlays the knowledge settings that src sets onto dst's.
@@ -68,6 +83,13 @@ func setIntIfPositive(dst *int, src int) {
 	}
 }
 
+// setPtrIfSet copies src to *dst when src is set, also to false or 0.
+func setPtrIfSet[T any](dst **T, src *T) {
+	if src != nil {
+		*dst = src
+	}
+}
+
 // setStrIfNotEmpty copies src to *dst when src is non-empty.
 func setStrIfNotEmpty(dst *string, src string) {
 	if src != "" {
@@ -80,11 +102,14 @@ func mergeLLMKeys(dst, src *LLMKeys) {
 	setStrIfNotEmpty(&dst.OllamaHost, src.OllamaHost)
 	setStrIfNotEmpty(&dst.Backend, src.Backend)
 	setStrIfNotEmpty(&dst.BaseURL, src.BaseURL)
+	setStrIfNotEmpty(&dst.Subagent, src.Subagent)
 	setStrIfNotEmpty(&dst.Strategy, src.Strategy)
 	if len(src.Models) > 0 {
 		dst.Models = src.Models
 	}
+	setIntIfPositive(&dst.CtxSize, src.CtxSize)
 	setStrIfNotEmpty(&dst.ModelsDir, src.ModelsDir)
+	setStrIfNotEmpty(&dst.Aria2cFlags, src.Aria2cFlags)
 	mergeCloudProviderKeys(dst, src)
 }
 
@@ -92,9 +117,10 @@ func mergeLLMKeys(dst, src *LLMKeys) {
 func mergeDefaults(dst, src *Defaults) {
 	setStrIfNotEmpty(&dst.Timezone, src.Timezone)
 	setStrIfNotEmpty(&dst.PythonVersion, src.PythonVersion)
-	if src.OfflineMode {
-		dst.OfflineMode = true
-	}
+	setPtrIfSet(&dst.OfflineMode, src.OfflineMode)
+	setStrIfNotEmpty(&dst.PermissionMode, src.PermissionMode)
+	setStrIfNotEmpty(&dst.AskJudge, src.AskJudge)
+	setPtrIfSet(&dst.AskJudgeMinConfidence, src.AskJudgeMinConfidence)
 }
 
 // mergeChatDefaults overlays non-empty fields from src ChatDefaults onto dst.
@@ -103,9 +129,7 @@ func mergeChatDefaults(dst, src *ChatDefaults) {
 	if src.ContextLength > 0 {
 		dst.ContextLength = src.ContextLength
 	}
-	if src.Streaming {
-		dst.Streaming = true
-	}
+	setPtrIfSet(&dst.Streaming, src.Streaming)
 	if src.Temperature != nil {
 		dst.Temperature = src.Temperature
 	}
@@ -129,9 +153,7 @@ func mergeChatDefaults(dst, src *ChatDefaults) {
 // mergeHTTPDefaults overlays non-empty fields from src HTTPDefaults onto dst.
 func mergeHTTPDefaults(dst, src *HTTPDefaults) {
 	setStrIfNotEmpty(&dst.Timeout, src.Timeout)
-	if src.FollowRedirects {
-		dst.FollowRedirects = true
-	}
+	setPtrIfSet(&dst.FollowRedirects, src.FollowRedirects)
 	setStrIfNotEmpty(&dst.Proxy, src.Proxy)
 	if src.RetryMaxAttempts > 0 {
 		dst.RetryMaxAttempts = src.RetryMaxAttempts

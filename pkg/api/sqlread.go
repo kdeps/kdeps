@@ -51,8 +51,8 @@ func SQLRead(ctx context.Context, args map[string]any) (string, error) {
 
 // sqlConnectionNames lists the connections config.yaml and the environment
 // (KDEPS_SQL_CONNECTIONS_<NAME>_CONNECTION) set.
-func sqlConnectionNames() []string {
-	cfg, err := config.Load()
+func sqlConnectionNames(ctx context.Context) []string {
+	cfg, err := config.LoadStructFor(ctx)
 	if err != nil || cfg == nil {
 		return nil
 	}
@@ -68,11 +68,11 @@ func sqlConnectionNames() []string {
 
 // sqlReadConnection is the connection to read: the one named, or the only
 // one set.
-func sqlReadConnection(args map[string]any) (string, error) {
+func sqlReadConnection(ctx context.Context, args map[string]any) (string, error) {
 	if name := strings.TrimSpace(stringArg(args, argConnectionName)); name != "" {
 		return name, nil
 	}
-	names := sqlConnectionNames()
+	names := sqlConnectionNames(ctx)
 	switch len(names) {
 	case 0:
 		return "", errors.New("sql_read: no sql connection is set: export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION, " +
@@ -95,7 +95,7 @@ func sqlReadStatement(query string) bool {
 }
 
 func sqlReadRun(ctx context.Context, args map[string]any) (any, error) {
-	name, err := sqlReadConnection(args)
+	name, err := sqlReadConnection(ctx, args)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +107,7 @@ func sqlReadRun(ctx context.Context, args map[string]any) (any, error) {
 		return nil, errors.New("sql_read: only statements that read run here (SELECT, WITH, VALUES, SHOW, " +
 			"EXPLAIN, DESCRIBE); this tool cannot change data")
 	}
-	dsn, err := sqlConnectionDSN(name)
+	dsn, err := sqlConnectionDSN(ctx, name)
 	if err != nil {
 		return nil, err
 	}

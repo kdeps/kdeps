@@ -146,7 +146,7 @@ func boostByKnowledge(
 	config *domain.SearchLocalConfig,
 	results []kgsearch.SearchResult,
 ) ([]kgsearch.SearchResult, bool) {
-	vault, _ := knowledge.Configured()
+	vault, _ := knowledge.ConfiguredFor(ctx)
 	if !knowledge.PathInVault(vault, config.Path) {
 		return nil, false
 	}

@@ -19,6 +19,7 @@
 package llm
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -48,7 +49,7 @@ func withVault(t *testing.T, kc *config.KnowledgeConfig) string {
 	require.NoError(t, err)
 	orig := configuredVault
 	t.Cleanup(func() { configuredVault = orig })
-	configuredVault = func() (string, *config.KnowledgeConfig) { return vault, kc }
+	configuredVault = func(context.Context) (string, *config.KnowledgeConfig) { return vault, kc }
 	return vault
 }
 
@@ -70,12 +71,12 @@ func TestKnowledgeRecall_Workflow(t *testing.T) {
 	assert.Empty(t, knowledgeRecall(nil, &domain.ChatConfig{}, "  "))
 	assert.Empty(t, knowledgeRecall(nil, &domain.ChatConfig{}, "unrelated zzz"))
 
-	configuredVault = func() (string, *config.KnowledgeConfig) {
+	configuredVault = func(context.Context) (string, *config.KnowledgeConfig) {
 		return vault, &config.KnowledgeConfig{Enabled: &off}
 	}
 	assert.Empty(t, knowledgeRecall(nil, &domain.ChatConfig{}, "how do we bill?"), "turned off in config")
 
-	configuredVault = func() (string, *config.KnowledgeConfig) { return t.TempDir(), &config.KnowledgeConfig{} }
+	configuredVault = func(context.Context) (string, *config.KnowledgeConfig) { return t.TempDir(), &config.KnowledgeConfig{} }
 	assert.Empty(t, knowledgeRecall(nil, &domain.ChatConfig{}, "how do we bill?"), "an empty vault")
 }
 
@@ -87,7 +88,7 @@ func TestKnowledgeRecall_BuildsMissingGraph(t *testing.T) {
 		[]byte("---\nsummary: Bill monthly, not per call.\n---\n"), 0o600))
 	orig := configuredVault
 	t.Cleanup(func() { configuredVault = orig })
-	configuredVault = func() (string, *config.KnowledgeConfig) { return vault, &config.KnowledgeConfig{} }
+	configuredVault = func(context.Context) (string, *config.KnowledgeConfig) { return vault, &config.KnowledgeConfig{} }
 
 	got := knowledgeRecall(&executor.ExecutionContext{Ctx: t.Context()}, &domain.ChatConfig{}, "how do we bill?")
 	assert.Contains(t, got, "shared/Billing decision.md")
@@ -134,7 +135,7 @@ func TestLogWorkflowRun(t *testing.T) {
 	logWorkflowRun(ctx, &domain.ChatConfig{}, "summarize", "done")
 	assert.NoDirExists(t, filepath.Join(vault, "projects"), "workflow notes are off by default")
 
-	configuredVault = func() (string, *config.KnowledgeConfig) {
+	configuredVault = func(context.Context) (string, *config.KnowledgeConfig) {
 		return vault, &config.KnowledgeConfig{WorkflowNotes: &on}
 	}
 	logWorkflowRun(ctx, &domain.ChatConfig{Knowledge: &off}, "skipped", "x")
@@ -163,7 +164,7 @@ func TestLogWorkflowRun(t *testing.T) {
 	assert.Contains(t, string(data), "full -> the reply", "the message content of a full response")
 	assert.Contains(t, string(data), "text -> a response")
 
-	configuredVault = func() (string, *config.KnowledgeConfig) {
+	configuredVault = func(context.Context) (string, *config.KnowledgeConfig) {
 		return vault, &config.KnowledgeConfig{WorkflowNotes: &on, Enabled: &off}
 	}
 	logWorkflowRun(ctx, &domain.ChatConfig{}, "disabled vault", "x")

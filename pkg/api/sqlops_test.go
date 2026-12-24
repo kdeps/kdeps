@@ -35,7 +35,7 @@ import (
 func stubSQLConnections(t *testing.T, conns map[string]string) {
 	t.Helper()
 	prev := sqlConnectionFromConfig
-	sqlConnectionFromConfig = func(name string) (string, error) { return conns[name], nil }
+	sqlConnectionFromConfig = func(_ context.Context, name string) (string, error) { return conns[name], nil }
 	t.Cleanup(func() { sqlConnectionFromConfig = prev })
 }
 

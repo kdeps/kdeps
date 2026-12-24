@@ -31,7 +31,7 @@ func (e *Engine) ExecuteResource(
 	ctx *ExecutionContext,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: ExecuteResource")
-	if err := checkStagePermission(resource); err != nil {
+	if err := checkStagePermission(ctx, resource); err != nil {
 		return nil, err
 	}
 	if ctx != nil {

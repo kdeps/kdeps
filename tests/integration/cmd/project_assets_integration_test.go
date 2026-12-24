@@ -84,6 +84,8 @@ func TestProjectAssets_ValidateAndPackage(t *testing.T) {
 // uses the project's own folders to do it.
 func TestValidate_ChatQualitySettings(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	// An earlier test can leave a default backend in the process environment.
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "")
 	dir := t.TempDir()
 	writeWorkflowDir(t, dir, "quality", "action")
 	chat := func(harness, guardrails string) {

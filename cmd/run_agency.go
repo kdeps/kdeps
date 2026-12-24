@@ -34,6 +34,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
@@ -174,7 +175,37 @@ func agencyWarnings(
 		validator.AgencyWarnings(agency, agents, unlisted),
 		unusedAgentFolders(agency, agencyPath, agents),
 		dotEnvConflicts(filepath.Dir(agencyPath)),
+		sharedProfileSettings(agency, agents),
 	)
+}
+
+// sharedProfileSettings warns about settings in the profile of an agent
+// (agents.<name> in config.yaml) that only count when kdeps runs that agent
+// itself: a run of the agency has the ones of the entry agent.
+func sharedProfileSettings(agency *domain.Agency, agents []validator.AgencyAgent) []string {
+	cfg, err := config.LoadStruct()
+	if err != nil {
+		return nil // kdeps run and validate stop on it
+	}
+	entry := agency.Metadata.TargetAgentID
+	if entry == "" && len(agents) > 0 {
+		entry = agents[0].Workflow.Metadata.Name
+	}
+	var warnings []string
+	for _, a := range agents {
+		name := a.Workflow.Metadata.Name
+		if name == entry {
+			continue
+		}
+		profile := cfg.Agents[name]
+		if shared := profile.ProcessSettings(); len(shared) > 0 {
+			warnings = append(warnings, fmt.Sprintf(
+				"agents.%s in config.yaml: %s count only when %s runs by itself; "+
+					"in this agency they come from the profile of %s",
+				name, strings.Join(shared, ", "), name, entry))
+		}
+	}
+	return warnings
 }
 
 // unusedAgentFolders warns about the events/, harness/, actions/ and presets/

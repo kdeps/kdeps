@@ -125,10 +125,7 @@ func RunEnvWithFlags(_ *cobra.Command, args []string, _ *RunFlags) error {
 // for eval; header comments go to stderr so they do not interfere.
 func printEnvExports(workflows ...*domain.Workflow) {
 	refs, modelBackends, needsToken := scanWorkflows(workflows)
-	cfg, _ := config.LoadStruct()
-	if cfg == nil {
-		cfg = &config.Config{}
-	}
+	cfg := configFor(workflows)
 
 	fmt.Fprint(os.Stderr, "\n# --- kdeps env exports ---\n")
 	fmt.Fprint(os.Stderr, "# Source this output to set environment variables:\n")

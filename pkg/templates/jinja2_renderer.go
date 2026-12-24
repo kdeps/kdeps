@@ -64,8 +64,14 @@ func (r *Jinja2Renderer) RenderFile(
 func (r *Jinja2Renderer) Render(
 	templateContent string,
 	data map[string]interface{},
-) (string, error) {
+) (_ string, err error) {
 	kdeps_debug.Log("enter: Render")
+	// The engine panics on some templates, such as a division by zero.
+	defer func() {
+		if cause := recover(); cause != nil {
+			err = fmt.Errorf("failed to render Jinja2 template: %v", cause)
+		}
+	}()
 	tpl, err := r.getParsedTemplate(templateContent)
 	if err != nil {
 		return "", err

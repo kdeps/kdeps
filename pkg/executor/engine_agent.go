@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
@@ -70,6 +71,11 @@ func (e *Engine) executeInlineAgent(
 	workflow, err := parseAgentWorkflow(agentPath, cfg.Name)
 	if err != nil {
 		return nil, err
+	}
+
+	// The agent runs with its own profile in config.yaml.
+	if callCtx, err = config.WithAgent(callCtx, workflow.Metadata.Name); err != nil {
+		return nil, fmt.Errorf("agent %s: %w", cfg.Name, err)
 	}
 
 	params, err := evaluateAgentParams(e, cfg, ctx)

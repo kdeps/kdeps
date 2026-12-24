@@ -354,7 +354,8 @@ resource_defaults:               # applied to every resource of that type
 version). `resource_defaults` has the same fields that a resource sets on
 itself (for example, the `timeout:` of a `chat:` resource). You can override
 both on each resource in `workflow.yaml`. `workflow.yaml` always has priority
-over the global default.
+over the global default. A variable of the shell or of `.env`, for example
+`KDEPS_HTTP_TIMEOUT`, has priority over `config.yaml`.
 
 kdeps validates the configuration when it loads. It writes warnings to stderr
 for unknown keys, missing API keys, and invalid durations. It also writes a
@@ -432,11 +433,12 @@ agents:
           url: https://crm.example.com
 ```
 
-Identity is `name`/`email`/`address` (attribution - who the agent is) plus `accounts` (credentials - what the agent can log into). kdeps uses them in three places:
+Identity is `name`/`email`/`address` (attribution - who the agent is) plus `accounts` (credentials - what the agent can log into). kdeps uses them in these places:
 
 - **Git commits.** The `Co-Authored-By` trailer the agent adds to its own commits uses `"name <email>"` when configured, instead of the default `kdeps (<model>) <noreply@kdeps.com>`.
-- **Outbound email.** The `email` component with no `from` input defaults to `identity.email`.
 - **`identity_get` tool.** The agent loop registers this tool, so the model can answer "who are you" or sign its own output. It returns only `name`/`email`/`address`. No tool gives `accounts` (and its passwords) to the LLM. A model that can read a credential can leak it in its output.
+
+The [`email_send` component](/reference/resources/email) does not use the identity: the sender is the mailbox in `EMAIL_ADDRESS`, and `from_name` is the name next to it.
 
 Resources that must authenticate as the agent use `accounts`. An `http_request` component call with `accountName: crm` and no `connectionName` gets Basic Auth from `identity.accounts.crm`. If you set both, `connectionName` (a full [named HTTP connection](/workflow/resources/http-client)) always has priority.
 

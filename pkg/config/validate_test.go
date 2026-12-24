@@ -588,7 +588,7 @@ func TestIsEmptyAgentProfile(t *testing.T) {
 		Chat: ChatDefaults{Timeout: "60s"},
 	}}).IsEmptyAgentProfile())
 	assert.False(t, (&Config{ResourceDefaults: ResourceDefaults{
-		Chat: ChatDefaults{Streaming: true},
+		Chat: ChatDefaults{Streaming: new(true)},
 	}}).IsEmptyAgentProfile())
 	assert.False(t, (&Config{ResourceDefaults: ResourceDefaults{
 		Chat: ChatDefaults{MaxOutputBytes: 1024},

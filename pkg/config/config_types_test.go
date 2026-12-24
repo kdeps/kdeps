@@ -38,5 +38,5 @@ func TestConfig_SetField_Timezone(t *testing.T) {
 func TestConfig_SetField_OfflineMode(t *testing.T) {
 	c := newTestConfig(t)
 	require.NoError(t, c.SetField("defaults.offline_mode", "true"))
-	assert.Equal(t, true, c.Defaults.OfflineMode)
+	assert.Equal(t, new(true), c.Defaults.OfflineMode)
 }

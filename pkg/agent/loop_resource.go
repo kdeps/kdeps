@@ -32,6 +32,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
@@ -79,6 +80,7 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			OnToolCall:  req.OnToolCall,
 			MemoryStore: loopMemoryStore(req),
 		}
+		applyLoopProfile(req.Ctx, &cfg)
 		if req.Chat != nil && reg != nil {
 			cfg.SkillPaths = req.Chat.Skills
 		}
@@ -107,6 +109,17 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			}
 		}
 		return reply, err
+	}
+}
+
+// applyLoopProfile sets who the agent of ctx is, and what it may do, from its
+// profile in config.yaml.
+func applyLoopProfile(ctx context.Context, cfg *Config) {
+	if mode := permissionModeFor(ctx); mode != resolvePermissionMode() {
+		cfg.PermissionMode = mode
+	}
+	if own, err := config.LoadStructFor(ctx); err == nil {
+		cfg.Identity = own.Identity
 	}
 }
 

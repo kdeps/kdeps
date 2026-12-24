@@ -102,21 +102,6 @@ func TestApplyRouterEnv_EnvAlreadySet(t *testing.T) {
 	assert.Equal(t, "already-set", os.Getenv("KDEPS_LLM_ROUTER"))
 }
 
-// --- knownConfigEnvVars ---
-
-func TestKnownConfigEnvVars_NotEmpty(t *testing.T) {
-	vars := knownConfigEnvVars()
-	assert.NotEmpty(t, vars)
-	assert.Contains(t, vars, "TZ")
-	assert.Contains(t, vars, "KDEPS_LLM_ROUTER")
-	assert.Contains(t, vars, "OLLAMA_HOST")
-	assert.Contains(t, vars, "KDEPS_CHAT_TIMEOUT")
-	assert.Contains(t, vars, "KDEPS_API_AUTH_TOKEN")
-	for _, p := range cloudProviderList() {
-		assert.Contains(t, vars, p.envVar, p.name)
-	}
-}
-
 // --- GetDefaults ---
 
 func TestGetDefaults_ReturnsValues(t *testing.T) {
@@ -258,13 +243,13 @@ func TestMergeConfig_Defaults(t *testing.T) {
 		Defaults: Defaults{
 			Timezone:      "America/New_York",
 			PythonVersion: "3.12",
-			OfflineMode:   true,
+			OfflineMode:   ptr(true),
 		},
 	}
 	mergeConfig(dst, src)
 	assert.Equal(t, "America/New_York", dst.Defaults.Timezone)
 	assert.Equal(t, "3.12", dst.Defaults.PythonVersion)
-	assert.True(t, dst.Defaults.OfflineMode)
+	assert.Equal(t, ptr(true), dst.Defaults.OfflineMode)
 }
 
 func TestMergeConfig_ChatDefaults(t *testing.T) {
@@ -274,7 +259,7 @@ func TestMergeConfig_ChatDefaults(t *testing.T) {
 			Chat: ChatDefaults{
 				Timeout:          "90s",
 				ContextLength:    8192,
-				Streaming:        true,
+				Streaming:        ptr(true),
 				Temperature:      ptr(0.7),
 				MaxTokens:        ptr(4096),
 				TopP:             ptr(0.9),
@@ -286,7 +271,7 @@ func TestMergeConfig_ChatDefaults(t *testing.T) {
 	mergeConfig(dst, src)
 	assert.Equal(t, "90s", dst.ResourceDefaults.Chat.Timeout)
 	assert.Equal(t, 8192, dst.ResourceDefaults.Chat.ContextLength)
-	assert.True(t, dst.ResourceDefaults.Chat.Streaming)
+	assert.Equal(t, ptr(true), dst.ResourceDefaults.Chat.Streaming)
 	assert.Equal(t, 0.7, *dst.ResourceDefaults.Chat.Temperature)
 	assert.Equal(t, 4096, *dst.ResourceDefaults.Chat.MaxTokens)
 	assert.Equal(t, 0.9, *dst.ResourceDefaults.Chat.TopP)
@@ -308,7 +293,7 @@ func TestMergeConfig_HTTPDefaults(t *testing.T) {
 		ResourceDefaults: ResourceDefaults{
 			HTTP: HTTPDefaults{
 				Timeout:          "45s",
-				FollowRedirects:  true,
+				FollowRedirects:  ptr(true),
 				Proxy:            "http://proxy:8080",
 				RetryMaxAttempts: 3,
 				RetryBackoff:     "1s",
@@ -319,7 +304,7 @@ func TestMergeConfig_HTTPDefaults(t *testing.T) {
 	}
 	mergeConfig(dst, src)
 	assert.Equal(t, "45s", dst.ResourceDefaults.HTTP.Timeout)
-	assert.True(t, dst.ResourceDefaults.HTTP.FollowRedirects)
+	assert.Equal(t, ptr(true), dst.ResourceDefaults.HTTP.FollowRedirects)
 	assert.Equal(t, "http://proxy:8080", dst.ResourceDefaults.HTTP.Proxy)
 	assert.Equal(t, 3, dst.ResourceDefaults.HTTP.RetryMaxAttempts)
 	assert.Equal(t, "1s", dst.ResourceDefaults.HTTP.RetryBackoff)
@@ -526,9 +511,7 @@ agents:
     llm:
       %s: sk-agent
 `, primary.yamlKey, secondary.yamlKey, primary.yamlKey))
-	for _, key := range knownConfigEnvVars() {
-		_ = os.Unsetenv(key)
-	}
+	unsetProviderEnv(t)
 	cfg, err := LoadWithAgent("my_agent")
 	require.NoError(t, err)
 	assert.Equal(t, "sk-agent", primary.getKey(cfg.LLM))
@@ -547,9 +530,7 @@ agents:
     llm:
       %s: sk-other
 `, p.yamlKey, p.yamlKey))
-	for _, key := range knownConfigEnvVars() {
-		_ = os.Unsetenv(key)
-	}
+	unsetProviderEnv(t)
 	cfg, err := LoadWithAgent("nonexistent")
 	require.NoError(t, err)
 	assert.Equal(t, "sk-base", p.getKey(cfg.LLM))
@@ -559,9 +540,7 @@ func TestLoadWithAgent_NoAgents(t *testing.T) {
 	p := primaryCloudProvider()
 	dir := t.TempDir()
 	writeTempConfig(t, dir, fmt.Sprintf("llm:\n  %s: sk-base\n", p.yamlKey))
-	for _, key := range knownConfigEnvVars() {
-		_ = os.Unsetenv(key)
-	}
+	unsetProviderEnv(t)
 	cfg, err := LoadWithAgent("some_agent")
 	require.NoError(t, err)
 	assert.Equal(t, "sk-base", p.getKey(cfg.LLM))
@@ -572,11 +551,7 @@ func TestLoadWithAgent_PreservesExplicitAPIAuthToken(t *testing.T) {
 	dir := t.TempDir()
 	writeTempConfig(t, dir, fmt.Sprintf("llm:\n  %s: sk-base\n", p.yamlKey))
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "from-shell")
-	for _, key := range knownConfigEnvVars() {
-		if key != "KDEPS_API_AUTH_TOKEN" {
-			_ = os.Unsetenv(key)
-		}
-	}
+	unsetProviderEnv(t)
 	_, err := LoadWithAgent("workflow-without-agent-profile")
 	require.NoError(t, err)
 	assert.Equal(t, "from-shell", os.Getenv("KDEPS_API_AUTH_TOKEN"))
@@ -712,7 +687,7 @@ func TestApplyResourceDefaults_AllPointerFields(t *testing.T) {
 
 	rd := ResourceDefaults{
 		Chat: ChatDefaults{
-			Streaming:        true,
+			Streaming:        ptr(true),
 			Temperature:      ptr(0.7),
 			MaxTokens:        ptr(4096),
 			TopP:             ptr(0.9),
@@ -721,7 +696,7 @@ func TestApplyResourceDefaults_AllPointerFields(t *testing.T) {
 			MaxOutputBytes:   1048576,
 		},
 		HTTP: HTTPDefaults{
-			FollowRedirects:  true,
+			FollowRedirects:  ptr(true),
 			RetryMaxAttempts: 3,
 			MaxResponseBytes: 10485760,
 		},

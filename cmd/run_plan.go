@@ -281,10 +281,7 @@ func planOr(s, fallback string) string {
 func planConfig(w io.Writer, workflow *domain.Workflow) {
 	_, _, needsToken := scanWorkflows([]*domain.Workflow{workflow})
 	if needsToken {
-		cfg, err := config.LoadStruct()
-		if err != nil {
-			cfg = &config.Config{}
-		}
+		cfg := configFor([]*domain.Workflow{workflow})
 		if config.APITokenSource(cfg) == config.SourceMissing {
 			fmt.Fprintln(w, "  API token: not set. kdeps run asks for one (blank generates one), "+
 				"kdeps run --dev makes one, or set KDEPS_API_AUTH_TOKEN")

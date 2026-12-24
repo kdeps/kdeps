@@ -42,7 +42,7 @@ func newTestConfig(t *testing.T) *config.Config {
 		},
 		Defaults: config.Defaults{
 			Timezone:    "UTC",
-			OfflineMode: false,
+			OfflineMode: new(false),
 		},
 	}
 	require.NoError(t, cfg.SetField("llm."+p.YAMLKey, "sk-test"))

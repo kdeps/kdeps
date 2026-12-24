@@ -258,7 +258,7 @@ func TestReadSecret_Terminal(t *testing.T) {
 
 func TestApplyEnv_OfflineMode(t *testing.T) {
 	require.NoError(t, os.Unsetenv("KDEPS_OFFLINE_MODE"))
-	cfg := Config{Defaults: Defaults{OfflineMode: true}}
+	cfg := Config{Defaults: Defaults{OfflineMode: ptr(true)}}
 	applyEnv(cfg)
 	assert.Equal(t, "true", os.Getenv("KDEPS_OFFLINE_MODE"))
 	// Cleanup
@@ -267,7 +267,7 @@ func TestApplyEnv_OfflineMode(t *testing.T) {
 
 func TestApplyEnv_OfflineMode_NotOverwritten(t *testing.T) {
 	t.Setenv("KDEPS_OFFLINE_MODE", "existing")
-	cfg := Config{Defaults: Defaults{OfflineMode: true}}
+	cfg := Config{Defaults: Defaults{OfflineMode: ptr(true)}}
 	applyEnv(cfg)
 	assert.Equal(t, "existing", os.Getenv("KDEPS_OFFLINE_MODE"))
 }

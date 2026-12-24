@@ -19,10 +19,12 @@
 package agent
 
 import (
+	"context"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -30,6 +32,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/config"
 )
 
 // PermissionMode controls which tools the agent is allowed to call.
@@ -271,12 +274,37 @@ func NewPermissionEnforcer(mode PermissionMode) *PermissionEnforcer {
 	return &PermissionEnforcer{mode: mode}
 }
 
+// permissionModeFor is the permission mode of the run in ctx: the one of the
+// process, or a stricter one that the profile of a called agent sets. An agent
+// never gets more than the agent that calls it.
+func permissionModeFor(ctx context.Context) PermissionMode {
+	mode := resolvePermissionMode()
+	for _, own := range config.AgentPermissionModes(ctx) {
+		if limit := parsePermissionMode(own); strictness(limit) > strictness(mode) {
+			mode = limit
+		}
+	}
+	return mode
+}
+
+// strictness orders the run modes: ask lets a person refuse what full access
+// runs, and the other two refuse by themselves.
+func strictness(mode PermissionMode) int {
+	return slices.Index([]PermissionMode{
+		PermissionDangerFullAccess, PermissionAsk, PermissionWorkspaceWrite, PermissionReadOnly,
+	}, mode)
+}
+
 // resolvePermissionMode reads KDEPS_PERMISSION_MODE from the environment.
 // Unset is danger-full-access (unrestricted). A value kdeps does not know is
 // read-only: a typo such as "readonly" must not give full access. kdeps run
 // stops on such a value before it starts (PermissionSettings).
 func resolvePermissionMode() PermissionMode {
-	raw := PermissionMode(strings.ToLower(strings.TrimSpace(os.Getenv(PermissionModeEnv))))
+	return parsePermissionMode(os.Getenv(PermissionModeEnv))
+}
+
+func parsePermissionMode(value string) PermissionMode {
+	raw := PermissionMode(strings.ToLower(strings.TrimSpace(value)))
 	switch raw {
 	case PermissionReadOnly, PermissionWorkspaceWrite, PermissionDangerFullAccess, PermissionAsk:
 		return raw

@@ -38,7 +38,7 @@ import (
 // (test-replaceable).
 //
 //nolint:gochecknoglobals // test-replaceable
-var configuredVault = knowledge.Configured
+var configuredVault = knowledge.ConfiguredFor
 
 // knowledgeRecall is the knowledge vault's notes related to prompt, as a
 // system message, or "": every chat call recalls by default, unless the
@@ -53,7 +53,7 @@ func knowledgeRecall(ctx *executor.ExecutionContext, cfg *domain.ChatConfig, pro
 	if (cfg.Knowledge != nil && !*cfg.Knowledge) || strings.TrimSpace(prompt) == "" {
 		return ""
 	}
-	vault, kc := configuredVault()
+	vault, kc := configuredVault(chatContext(ctx))
 	if kc.Enabled != nil && !*kc.Enabled {
 		return ""
 	}
@@ -115,7 +115,7 @@ func logWorkflowRun(ctx *executor.ExecutionContext, cfg *domain.ChatConfig, prom
 	if (cfg.Knowledge != nil && !*cfg.Knowledge) || ctx == nil || ctx.Workflow == nil {
 		return
 	}
-	vault, kc := configuredVault()
+	vault, kc := configuredVault(chatContext(ctx))
 	if (kc.Enabled != nil && !*kc.Enabled) || kc.WorkflowNotes == nil || !*kc.WorkflowNotes {
 		return
 	}

@@ -25,7 +25,7 @@ import "gopkg.in/yaml.v3"
 type Defaults struct {
 	Timezone      string `yaml:"timezone"`       // e.g. "UTC" or "America/New_York" — sets TZ env var
 	PythonVersion string `yaml:"python_version"` // e.g. "3.12" — sets KDEPS_PYTHON_VERSION
-	OfflineMode   bool   `yaml:"offline_mode"`   // sets KDEPS_OFFLINE_MODE=true when enabled
+	OfflineMode   *bool  `yaml:"offline_mode"`   // sets KDEPS_OFFLINE_MODE; nil means not set
 	// PermissionMode sets KDEPS_PERMISSION_MODE: read-only, workspace-write,
 	// danger-full-access or ask.
 	PermissionMode string `yaml:"permission_mode,omitempty"`
@@ -39,7 +39,7 @@ type Defaults struct {
 type ChatDefaults struct {
 	Timeout          string   `yaml:"timeout"`                     // e.g. "60s" — KDEPS_CHAT_TIMEOUT
 	ContextLength    int      `yaml:"context_length"`              // e.g. 4096 — KDEPS_CHAT_CONTEXT_LENGTH
-	Streaming        bool     `yaml:"streaming"`                   // KDEPS_CHAT_STREAMING
+	Streaming        *bool    `yaml:"streaming"`                   // KDEPS_CHAT_STREAMING
 	Temperature      *float64 `yaml:"temperature,omitempty"`       // e.g. 0.7 — KDEPS_CHAT_TEMPERATURE
 	MaxTokens        *int     `yaml:"max_tokens,omitempty"`        // e.g. 4096 — KDEPS_CHAT_MAX_TOKENS
 	TopP             *float64 `yaml:"top_p,omitempty"`             // e.g. 0.9 — KDEPS_CHAT_TOP_P
@@ -51,7 +51,7 @@ type ChatDefaults struct {
 // HTTPDefaults holds global default values for httpClient resources.
 type HTTPDefaults struct {
 	Timeout          string `yaml:"timeout"`                      // e.g. "30s" — KDEPS_HTTP_TIMEOUT
-	FollowRedirects  bool   `yaml:"follow_redirects"`             // KDEPS_HTTP_FOLLOW_REDIRECTS
+	FollowRedirects  *bool  `yaml:"follow_redirects"`             // KDEPS_HTTP_FOLLOW_REDIRECTS
 	Proxy            string `yaml:"proxy,omitempty"`              // e.g. "http://proxy:8080" — KDEPS_HTTP_PROXY
 	RetryMaxAttempts int    `yaml:"retry_max_attempts,omitempty"` // e.g. 3 — KDEPS_HTTP_RETRY_MAX_ATTEMPTS
 	RetryBackoff     string `yaml:"retry_backoff,omitempty"`      // e.g. "1s" — KDEPS_HTTP_RETRY_BACKOFF

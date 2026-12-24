@@ -38,7 +38,7 @@ func KnowledgeRecall(ctx context.Context, args map[string]any) (string, error) {
 	if strings.TrimSpace(q) == "" {
 		return "", errors.New("knowledge_recall: query is required")
 	}
-	vault, kc := knowledge.Configured()
+	vault, kc := knowledge.ConfiguredFor(ctx)
 	if kc.Enabled != nil && !*kc.Enabled {
 		return "", errors.New("knowledge_recall: the knowledge vault is off")
 	}

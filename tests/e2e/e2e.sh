@@ -265,6 +265,7 @@ scenario test_approval_email.sh
 scenario test_agency.sh
 scenario test_workflow_chat_messages.sh
 scenario test_chat_bots.sh
+scenario test_config_profiles.sh
 
 # On Windows, list the kdeps and python processes still running once every
 # scenario has cleaned up (the mock servers are expected; anything else is a

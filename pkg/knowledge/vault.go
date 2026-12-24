@@ -25,6 +25,7 @@
 package knowledge
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -211,10 +212,20 @@ const EnvVault = "KDEPS_KNOWLEDGE_VAULT"
 // running agent (agents.<name>.knowledge) on top.
 // KDEPS_KNOWLEDGE_VAULT wins over the config.
 func Configured() (string, *config.KnowledgeConfig) {
+	return configuredFor(config.ActiveAgent())
+}
+
+// ConfiguredFor is Configured for the run in ctx: a called agent of an agency
+// has its own profile.
+func ConfiguredFor(ctx context.Context) (string, *config.KnowledgeConfig) {
+	return configuredFor(config.AgentOf(ctx))
+}
+
+func configuredFor(agent string) (string, *config.KnowledgeConfig) {
 	kc := &config.KnowledgeConfig{}
 	// Tests read a config only when they point at one, never the real file.
 	if !testing.Testing() || os.Getenv("KDEPS_CONFIG_PATH") != "" {
-		cfg, err := config.LoadStructWithAgent(config.ActiveAgent())
+		cfg, err := config.LoadStructWithAgent(agent)
 		if err == nil && cfg != nil && cfg.Knowledge != nil {
 			kc = cfg.Knowledge
 		}

@@ -23,22 +23,25 @@ func (llm LLMKeys) IsZero() bool {
 	return llm.OllamaHost == "" &&
 		llm.Backend == "" &&
 		llm.BaseURL == "" &&
+		llm.Subagent == "" &&
 		llm.Strategy == "" &&
 		len(llm.Models) == 0 &&
+		llm.CtxSize == 0 &&
 		llm.ModelsDir == "" &&
+		llm.Aria2cFlags == "" &&
 		!hasCloudProviderKey(llm)
 }
 
 // IsZero reports whether all global defaults are unset.
 func (d Defaults) IsZero() bool {
-	return d.Timezone == "" && d.PythonVersion == "" && !d.OfflineMode
+	return d == Defaults{}
 }
 
 // IsZero reports whether all chat resource defaults are unset.
 func (c ChatDefaults) IsZero() bool {
 	return c.Timeout == "" &&
 		c.ContextLength == 0 &&
-		!c.Streaming &&
+		c.Streaming == nil &&
 		c.Temperature == nil &&
 		c.MaxTokens == nil &&
 		c.TopP == nil &&
@@ -50,7 +53,7 @@ func (c ChatDefaults) IsZero() bool {
 // IsZero reports whether all HTTP resource defaults are unset.
 func (h HTTPDefaults) IsZero() bool {
 	return h.Timeout == "" &&
-		!h.FollowRedirects &&
+		h.FollowRedirects == nil &&
 		h.Proxy == "" &&
 		h.RetryMaxAttempts == 0 &&
 		h.RetryBackoff == "" &&

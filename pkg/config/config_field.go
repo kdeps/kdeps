@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/utils/dotpath"
@@ -32,7 +33,27 @@ func (c *Config) GetField(path string) (any, error) {
 	if key, ok := strings.CutPrefix(path, "llm."); ok && !strings.Contains(key, ".") && !knownLLMKeys()[key] {
 		return nil, fmt.Errorf("field %q not found", key)
 	}
-	return dotpath.Get(c, path)
+	value, err := dotpath.Get(c, path)
+	if err != nil {
+		return nil, err
+	}
+	return plainValue(value), nil
+}
+
+// plainValue is the value that an optional setting points to. One that is not
+// set is false for a bool, else nil.
+func plainValue(value any) any {
+	v := reflect.ValueOf(value)
+	if v.Kind() != reflect.Pointer || v.Type().Elem().Kind() == reflect.Struct {
+		return value
+	}
+	if !v.IsNil() {
+		return v.Elem().Interface()
+	}
+	if v.Type().Elem().Kind() == reflect.Bool {
+		return false
+	}
+	return nil
 }
 
 // SetField updates a config field by dot-path and syncs the corresponding env var.
