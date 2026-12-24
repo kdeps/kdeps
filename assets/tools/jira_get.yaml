@@ -1,10 +1,14 @@
-version: 1.0.0
+version: 1.1.0
+kdeps: ">=3.39.1"
 description: 'Read the Jira Cloud REST API: GET JIRA_URL/rest/api/3/PATH and return the JSON. Use it for issues, projects, transitions and JQL search. Requires JIRA_URL, JIRA_EMAIL and JIRA_API_TOKEN (or the vault secrets jira_url, jira_email and jira_api_token).'
 parameters:
   path:
     type: string
     description: 'The API path after /rest/api/3/, with its query string. Examples: issue/KEY-1, search/jql?jql=project=KEY, project.'
     required: true
+  pages:
+    type: integer
+    description: 'Pages of the list to read, up to 100; the items are joined into one list. Default: 1'
 http:
   env:
     SITE: [JIRA_URL, "secret:jira_url"]
@@ -12,8 +16,11 @@ http:
     TOKEN: [JIRA_API_TOKEN, "secret:jira_api_token"]
   method: GET
   # The site comes from JIRA_URL or the vault, never from the model; path only adds to it.
-  url: '{{trimSuffix .env.SITE "/"}}/rest/api/3/{{trimPrefix .args.path "/"}}'
+  url: '{{trimSuffix .env.SITE "/"}}/rest/api/3/{{apiPath .args.path (print (trimSuffix .env.SITE "/") "/rest/api/3")}}'
   headers:
     Authorization: 'Basic {{base64 (print .env.USER ":" .env.TOKEN)}}'
     Accept: application/json
     User-Agent: kdeps
+  pages:
+    count: '{{.args.pages}}'
+    query: {nextPageToken: '{{.response.nextPageToken}}'}

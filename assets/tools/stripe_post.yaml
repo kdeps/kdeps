@@ -1,4 +1,5 @@
-version: 1.0.0
+version: 1.1.0
+kdeps: ">=3.39.1"
 description: 'Write to the Stripe API: POST form fields to https://api.stripe.com/v1/PATH and return the JSON. It creates and changes customers, payments, refunds and invoices, and can move money. Requires STRIPE_SECRET_KEY, STRIPE_API_KEY or the vault secret stripe_secret_key.'
 parameters:
   path:
@@ -14,7 +15,7 @@ http:
     TOKEN: [STRIPE_SECRET_KEY, STRIPE_API_KEY, "secret:stripe_secret_key"]
   method: POST
   # The host is fixed; path only adds to it.
-  url: 'https://api.stripe.com/v1/{{trimPrefix .args.path "/"}}'
+  url: 'https://api.stripe.com/v1/{{apiPath .args.path "https://api.stripe.com/v1"}}'
   headers:
     Authorization: 'Bearer {{.env.TOKEN}}'
     User-Agent: kdeps

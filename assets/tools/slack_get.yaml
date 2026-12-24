@@ -1,17 +1,20 @@
-version: 1.1.0
-kdeps: ">=3.39.0"
+version: 1.2.0
+kdeps: ">=3.39.1"
 description: 'Read the Slack Web API: GET https://slack.com/api/METHOD and return the JSON. Use it for channels, messages, users and threads. A call that Slack refuses is an error with the reason. Requires SLACK_BOT_TOKEN, SLACK_TOKEN or the vault secret slack_token.'
 parameters:
   path:
     type: string
     description: 'The Web API method after https://slack.com/api/, with its query string. Examples: conversations.list, conversations.history?channel=C0123&limit=20, users.info?user=U0123.'
     required: true
+  pages:
+    type: integer
+    description: 'Pages of the list to read, up to 100; the items are joined into one list. Default: 1'
 http:
   env:
     TOKEN: [SLACK_BOT_TOKEN, SLACK_TOKEN, "secret:slack_token"]
   method: GET
   # The host is fixed; path only adds to it.
-  url: 'https://slack.com/api/{{trimPrefix .args.path "/"}}'
+  url: 'https://slack.com/api/{{apiPath .args.path "https://slack.com/api"}}'
   headers:
     Authorization: 'Bearer {{.env.TOKEN}}'
     User-Agent: kdeps
@@ -21,3 +24,6 @@ http:
     {{- if .response.needed}} (the app needs the scope {{.response.needed}}){{end}}
     {{- if or (eq .response.error "invalid_auth") (eq .response.error "not_authed") (eq .response.error "token_revoked") (eq .response.error "account_inactive")}} (check SLACK_BOT_TOKEN, SLACK_TOKEN or the vault secret slack_token){{end}}
     {{- if eq .response.error "not_in_channel"}} (invite the app to the channel: /invite @APP){{end}}{{end}}
+  pages:
+    count: '{{.args.pages}}'
+    query: {cursor: '{{get .response "response_metadata" "next_cursor"}}'}

@@ -1,4 +1,4 @@
-version: 1.9.0
+version: 1.10.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -77,6 +77,8 @@ tools:
   browser_session: T1    # starts a browser that other clients drive over CDP
   zapier_run_action: T1
   github_post: T1         # creates issues, comments and pull requests
+  github_patch: T1        # closes and edits issues, pull requests and comments
+  github_put: T1          # writes files and merges pull requests
   slack_post: T1          # sends, updates and deletes messages
   notion_post: T1         # creates pages (also search and database queries)
   notion_patch: T1        # updates and archives pages and blocks
@@ -90,6 +92,8 @@ tools:
   google_cache_create: T1
   google_cache_delete: T1
   stripe_post: T2         # can charge, refund and move money
+  github_delete: T2       # deletes comments, branches and files
+  airtable_delete: T2
   computer_use: T2        # controls the real mouse and keyboard of the machine
 # Workflow stages. Every run checks each stage's primary kind against these
 # tiers before the stage runs, so an operator's KDEPS_PERMISSION_MODE also

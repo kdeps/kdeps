@@ -262,12 +262,14 @@ A configured [identity](/reference/advanced-config#agent-identity) takes priorit
 | `zapier_run_action` | `ZAPIER_NLA_API_KEY` | Execute a Zapier NLA action |
 | `github_get` | `GITHUB_TOKEN`, `GH_TOKEN` or vault `github_token` | Read the GitHub REST API |
 | `github_post` | `GITHUB_TOKEN`, `GH_TOKEN` or vault `github_token` | Create GitHub issues, comments and pull requests |
+| `github_patch`, `github_put` | the same | Close and edit issues and pull requests, merge, write files |
+| `github_delete` | the same | Delete comments, branches and files (asks a person) |
 | `slack_get` | `SLACK_BOT_TOKEN`, `SLACK_TOKEN` or vault `slack_token` | Read Slack channels, messages and users |
 | `slack_post` | `SLACK_BOT_TOKEN`, `SLACK_TOKEN` or vault `slack_token` | Send and update Slack messages |
 | `notion_get` | `NOTION_TOKEN`, `NOTION_API_KEY` or vault `notion_token` | Read Notion pages and blocks |
 | `notion_post` | `NOTION_TOKEN`, `NOTION_API_KEY` or vault `notion_token` | Search Notion, query databases, create pages |
 | `notion_patch` | `NOTION_TOKEN`, `NOTION_API_KEY` or vault `notion_token` | Update and archive Notion pages, append blocks |
-| `airtable_get`, `airtable_post`, `airtable_patch` | `AIRTABLE_TOKEN`, `AIRTABLE_API_KEY` or vault `airtable_token` | Read, create and change Airtable records |
+| `airtable_get`, `airtable_post`, `airtable_patch` | `AIRTABLE_TOKEN`, `AIRTABLE_API_KEY` or vault `airtable_token` | Read, create and change Airtable records; `airtable_delete` deletes one (asks a person) |
 | `stripe_get` | `STRIPE_SECRET_KEY`, `STRIPE_API_KEY` or vault `stripe_secret_key` | Read Stripe customers, payments and invoices |
 | `stripe_post` | same as `stripe_get` | Create and change Stripe objects; a person approves each call (T2) |
 | `telegram_get`, `telegram_post` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_TOKEN` or vault `telegram_bot_token` | Read the Telegram Bot API, send and edit messages |

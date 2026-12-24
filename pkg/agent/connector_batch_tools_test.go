@@ -41,7 +41,7 @@ func batchConnectorEnv() []string {
 
 func batchConnectorTools() []string {
 	return []string{
-		"airtable_get", "airtable_post", "airtable_patch", "stripe_get", "stripe_post",
+		"airtable_get", "airtable_post", "airtable_patch", "airtable_delete", "stripe_get", "stripe_post",
 		"jira_get", "jira_post", "jira_put",
 	}
 }
@@ -98,6 +98,10 @@ func TestBatchConnectors_Requests(t *testing.T) {
 			host: "api.airtable.com", wantPath: "/v0/appX/Tasks/rec1", auth: "Bearer pat_x",
 			ctype: "application/json", wantBody: `{"fields":{"Status":"Done"}}`, env: airtable,
 			body: map[string]any{"fields": map[string]any{"Status": "Done"}},
+		},
+		{
+			id: "airtable_delete", method: http.MethodDelete, path: "appX/Tasks/rec1",
+			host: "api.airtable.com", wantPath: "/v0/appX/Tasks/rec1", auth: "Bearer pat_x", env: airtable,
 		},
 		{
 			id: "stripe_get", method: http.MethodGet, path: "customers?limit=3",

@@ -1,0 +1,31 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: github_put
+  description: Write a file or merge a pull request on GitHub through the kdeps API
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: path
+      type: string
+      required: true
+      description: The API path after https://api.github.com/ (repos/OWNER/REPO/pulls/7/merge)
+    - name: body
+      type: object
+      description: 'The JSON request body. Example that merges a pull request: {"merge_method": "squash"}'
+  # The GitHub reply, parsed from JSON. No GITHUB_TOKEN, GH_TOKEN or vault secret github_token is an error.
+  output: "{{ output('call').body == '' ? '' : fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: GitHub PUT
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/github_put/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 60s
+      data:
+        path: "{{ get('github_put.path') }}"
+        body: "{{ get('github_put.body') }}"

@@ -1,0 +1,32 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: github_patch
+  description: Change an issue, a pull request or a comment on GitHub through the kdeps API
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: path
+      type: string
+      required: true
+      description: The API path after https://api.github.com/ (repos/OWNER/REPO/issues/7)
+    - name: body
+      type: object
+      required: true
+      description: 'The JSON request body. Example that closes an issue: {"state": "closed"}'
+  # The GitHub reply, parsed from JSON. No GITHUB_TOKEN, GH_TOKEN or vault secret github_token is an error.
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: GitHub PATCH
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/github_patch/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 60s
+      data:
+        path: "{{ get('github_patch.path') }}"
+        body: "{{ get('github_patch.body') }}"

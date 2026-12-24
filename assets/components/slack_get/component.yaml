@@ -3,13 +3,16 @@ kind: Component
 metadata:
   name: slack_get
   description: Read the Slack Web API through the kdeps API
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: path
       type: string
       required: true
       description: The Web API method after https://slack.com/api/, with its query string (conversations.history?channel=C0123)
+    - name: pages
+      type: integer
+      description: 'Pages of the list to read, up to 100; the items are joined into one list. Default: 1'
   # The Slack reply, parsed from JSON. A call that Slack refuses is an error with the reason.
   # No SLACK_BOT_TOKEN, SLACK_TOKEN or vault secret slack_token is an error.
   output: "{{ fromJSON(output('call').body) }}"
@@ -23,6 +26,7 @@ resources:
       headers:
         Content-Type: application/json
       failOnError: true
-      timeout: 60s
+      timeout: 600s
       data:
         path: "{{ get('slack_get.path') }}"
+        pages: "{{ get('slack_get.pages') }}"

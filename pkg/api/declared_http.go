@@ -84,6 +84,8 @@ type HTTPToolSpec struct {
 	Save *SaveSpec `yaml:"save,omitempty"`
 	// Split sends a long text in more than one call.
 	Split *HTTPToolSplit `yaml:"split,omitempty"`
+	// Pages reads the next pages of a list too.
+	Pages *HTTPToolPages `yaml:"pages,omitempty"`
 	// OAuth2 gets the access token from a token endpoint and sends it as
 	// Authorization: Bearer. kdeps caches it, gets a new one when it expires,
 	// and once more after a 401 answer.
@@ -124,10 +126,14 @@ func (o *HTTPToolOAuth2) grant(r declaredRenderer) (oauth.Grant, error) {
 
 const defaultHTTPToolTimeout = 30 * time.Second
 
-// HTTPToolClient sends declared http: tools' requests. Tests replace it.
-//
 //nolint:gochecknoglobals // test-replaceable
-var HTTPToolClient = http.DefaultClient
+var (
+	// HTTPToolClient sends declared http: tools' requests. Tests replace it.
+	HTTPToolClient = http.DefaultClient
+	// httpToolBackoff is the wait before the second attempt of a call; it
+	// doubles after that.
+	httpToolBackoff = time.Second
+)
 
 // declaredToolFuncs are the helpers http: and exec: block templates may call.
 //
@@ -175,6 +181,9 @@ var declaredToolFuncs = template.FuncMap{
 	"form": formEncode,
 	// kv reads one field of a "k=v,k2=v2" header, such as Stripe-Signature.
 	"kv": headerField,
+	// apiPath is the path argument under a fixed address:
+	// https://api.example/{{apiPath .args.path "https://api.example"}}.
+	"apiPath": apiPath,
 	// get walks nested maps and lists by key or index, returning nil
 	// (not an error) where a level is missing.
 	"get": getPath,
@@ -243,6 +252,10 @@ func (s *HTTPToolSpec) templates() (map[string]string, error) {
 		srcs["form "+k] = v
 	}
 	maps.Copy(srcs, s.Save.templates())
+	maps.Copy(srcs, s.Pages.templates())
+	if err := s.Pages.validate(); err != nil {
+		return nil, err
+	}
 	if o := s.OAuth2; o != nil {
 		if o.TokenURL == "" || o.ClientID == "" {
 			return nil, errors.New("http: oauth2 needs tokenUrl and clientId")
@@ -326,6 +339,10 @@ func (r declaredRenderer) render(part, src string) (string, error) {
 	}
 	var sb strings.Builder
 	if err = tmpl.Execute(&sb, r.data); err != nil {
+		var wrongPath *pathError
+		if errors.As(err, &wrongPath) {
+			return "", fmt.Errorf("%s: %w", r.name, wrongPath)
+		}
 		return "", fmt.Errorf("%s: %s: %w", r.name, part, err)
 	}
 	// text/template prints a missing map key as "<no value>"; an absent
@@ -355,7 +372,7 @@ func (s *HTTPToolSpec) newRequest(ctx context.Context, r declaredRenderer) (*htt
 		}
 		body = strings.NewReader(b)
 	}
-	req, err := http.NewRequestWithContext(ctx, strings.ToUpper(s.Method), strings.TrimSpace(reqURL), body)
+	req, err := http.NewRequestWithContext(ctx, strings.ToUpper(s.Method), cleanURL(strings.TrimSpace(reqURL)), body)
 	if err != nil {
 		return nil, fmt.Errorf("%s: build request: %w", r.name, err)
 	}
@@ -405,45 +422,22 @@ func callDeclaredHTTPTool(
 	return s.callInParts(ctx, r, calls)
 }
 
-// callOnce sends one request and renders its answer.
+// callOnce sends one request, or one for each page, and renders the answer.
 func (s *HTTPToolSpec) callOnce(ctx context.Context, r declaredRenderer) (string, error) {
-	name := r.name
-	reqCtx, cancel := context.WithTimeout(ctx, s.timeout())
-	defer cancel()
-	resp, err := s.send(reqCtx, r)
+	respBody, err := s.callPages(ctx, r)
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", fmt.Errorf("%s: read response: %w", name, err)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return "", fmt.Errorf("%s: API error %d: %s%s",
-			name, resp.StatusCode, string(respBody), s.refusedHint(resp.StatusCode))
-	}
-	raw := strings.TrimSpace(string(respBody))
 	var parsed any
-	if (s.Result == "" && s.Error == "" && s.Save == nil) || json.Unmarshal(respBody, &parsed) != nil {
+	if s.Save == nil && s.Result == "" || json.Unmarshal(respBody, &parsed) != nil {
 		if s.Save != nil {
 			return s.Save.write(r, respBody)
 		}
-		return raw, nil
+		return strings.TrimSpace(string(respBody)), nil
 	}
 	r.data["response"] = parsed
-	reason, err := r.render("error", s.Error)
-	if err != nil {
-		return "", err
-	}
-	if reason = strings.TrimSpace(reason); reason != "" {
-		return "", fmt.Errorf("%s: %s", name, reason)
-	}
 	if s.Save != nil {
 		return s.Save.write(r, respBody)
-	}
-	if s.Result == "" {
-		return raw, nil
 	}
 	out, err := r.render("result", s.Result)
 	if err != nil {
@@ -476,7 +470,7 @@ func (s *HTTPToolSpec) refusedHint(status int) string {
 
 // send builds and sends the request. With oauth2, it sets the Bearer token,
 // and after a 401 it gets a new token and sends the request once more.
-func (s *HTTPToolSpec) send(ctx context.Context, r declaredRenderer) (*http.Response, error) {
+func (s *HTTPToolSpec) send(ctx context.Context, r declaredRenderer, page *nextPage) (*http.Response, error) {
 	var grant oauth.Grant
 	if s.OAuth2 != nil {
 		var err error
@@ -484,10 +478,13 @@ func (s *HTTPToolSpec) send(ctx context.Context, r declaredRenderer) (*http.Resp
 			return nil, err
 		}
 	}
-	for attempt := 0; ; attempt++ {
+	build := func() (*http.Request, error) {
 		req, err := s.newRequest(ctx, r)
 		if err != nil {
 			return nil, err
+		}
+		if err = page.apply(req); err != nil {
+			return nil, fmt.Errorf("%s: %w", r.name, err)
 		}
 		if s.OAuth2 != nil {
 			tok, tErr := oauth.Token(ctx, HTTPToolClient, grant)
@@ -496,9 +493,12 @@ func (s *HTTPToolSpec) send(ctx context.Context, r declaredRenderer) (*http.Resp
 			}
 			req.Header.Set("Authorization", "Bearer "+tok)
 		}
-		resp, err := HTTPToolClient.Do(req)
+		return req, nil
+	}
+	for attempt := 0; ; attempt++ {
+		resp, err := doWithRetry(ctx, r.name, build)
 		if err != nil {
-			return nil, fmt.Errorf("%s: request: %w", r.name, err)
+			return nil, err
 		}
 		if s.OAuth2 == nil || resp.StatusCode != http.StatusUnauthorized || attempt > 0 {
 			return resp, nil

@@ -3,13 +3,16 @@ kind: Component
 metadata:
   name: notion_get
   description: Read the Notion API through the kdeps API
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: path
       type: string
       required: true
       description: The API path after https://api.notion.com/v1/, with its query string (pages/PAGE_ID)
+    - name: pages
+      type: integer
+      description: 'Pages of the list to read, up to 100; the items are joined into one list. Default: 1'
   # The Notion reply, parsed from JSON. No NOTION_TOKEN, NOTION_API_KEY or vault secret notion_token is an error.
   output: "{{ fromJSON(output('call').body) }}"
 resources:
@@ -22,6 +25,7 @@ resources:
       headers:
         Content-Type: application/json
       failOnError: true
-      timeout: 60s
+      timeout: 600s
       data:
         path: "{{ get('notion_get.path') }}"
+        pages: "{{ get('notion_get.pages') }}"

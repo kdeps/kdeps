@@ -10,10 +10,11 @@ component: github_get -> token (env or vault) -> https://api.github.com/PATH -> 
 # resources/issues.yaml  (kdeps secret set github_token, one time)
 actionId: issues
 component:
-  name: github_get                    # GET; github_post creates issues and comments
+  name: github_get                    # GET; github_post creates issues, github_patch closes them
                                       # Slack, Notion, Airtable, Stripe and Jira work the same way
   with:
     path: repos/OWNER/REPO/issues?state=open
+    pages: 5                          # all pages of the list, up to 5
 ```
 
 ## Read next

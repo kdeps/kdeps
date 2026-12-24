@@ -20,7 +20,9 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -44,7 +46,7 @@ func noGitHubToken(t *testing.T) {
 }
 
 func TestGitHubTools_AssetsDeclareThem(t *testing.T) {
-	for _, id := range []string{"github_get", "github_post"} {
+	for _, id := range []string{"github_get", "github_post", "github_patch", "github_put", "github_delete"} {
 		d, ok := toolDefinitions[id]
 		require.True(t, ok, id)
 		require.NotNil(t, d.HTTP, "%s has an http: block", id)
@@ -119,4 +121,35 @@ func TestGitHubGet_TokenFromVault(t *testing.T) {
 	_, err := tool.Execute(map[string]any{"path": "user"})
 	require.NoError(t, err)
 	assert.Equal(t, "Bearer ghp_vault", api.last(t).Header.Get("Authorization"))
+}
+
+func TestGitHubWrites_Declared(t *testing.T) {
+	for _, tc := range []struct{ id, method, path, body string }{
+		{"github_patch", http.MethodPatch, "repos/acme/app/issues/7", `{"state":"closed"}`},
+		{"github_put", http.MethodPut, "repos/acme/app/pulls/7/merge", ""},
+		{"github_put", http.MethodPut, "repos/acme/app/contents/a.txt", `{"message":"m","content":"eA=="}`},
+		{"github_delete", http.MethodDelete, "https://api.github.com/repos/acme/app/git/refs/heads/old", ""},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			noGitHubToken(t)
+			api := newFakeAPI(t, http.StatusOK, `{"ok":true}`)
+			tool := declaredTool(t, tc.id, map[string]string{"GITHUB_TOKEN": "ghp_env"})
+			args := map[string]any{"path": tc.path}
+			if tc.body != "" {
+				var body map[string]any
+				require.NoError(t, json.Unmarshal([]byte(tc.body), &body))
+				args["body"] = body
+			}
+			_, err := tool.Execute(args)
+			require.NoError(t, err)
+			req := api.last(t)
+			assert.Equal(t, tc.method, req.Method)
+			assert.Equal(t, "/"+strings.TrimPrefix(tc.path, "https://api.github.com/"), req.Path)
+			if tc.body == "" {
+				assert.Empty(t, req.Body)
+			} else {
+				assert.JSONEq(t, tc.body, req.Body)
+			}
+		})
+	}
 }
