@@ -23,6 +23,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"context"
@@ -240,7 +241,8 @@ func projectDirs(usePrepackagedBinary bool) []string {
 		return nil
 	}
 	var dirs []string
-	for _, set := range assets.ProjectSets {
+	// parts/ is where the docs keep the files that a template includes.
+	for _, set := range append(slices.Clone(assets.ProjectSets), "parts") {
 		if info, err := os.Stat(set); err == nil && info.IsDir() {
 			dirs = append(dirs, set)
 		}

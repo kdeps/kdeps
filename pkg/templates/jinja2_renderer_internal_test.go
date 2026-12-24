@@ -390,7 +390,7 @@ func TestProcessJ2File_ReadFileError(t *testing.T) {
 	defer root.Close()
 
 	// Call with a non-existent relative path to trigger ReadFile failure.
-	err = processJ2File(root, tmpDir, filepath.Join(tmpDir, "nonexistent.j2"), nil)
+	_, err = processJ2File(root, tmpDir, "nonexistent.j2", nil, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "preprocess j2: read")
 }
@@ -408,7 +408,7 @@ func TestProcessJ2File_RenderError(t *testing.T) {
 	require.NoError(t, err)
 	defer root.Close()
 
-	err = processJ2File(root, tmpDir, j2Path, nil)
+	_, err = processJ2File(root, tmpDir, "test.txt.j2", nil, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "preprocess j2: render")
 }
@@ -434,7 +434,7 @@ func TestProcessJ2File_WriteFileError(t *testing.T) {
 	require.NoError(t, err)
 	defer os.Chmod(tmpDir, 0750)
 
-	err = processJ2File(root, tmpDir, j2Path, map[string]interface{}{"name": "world"})
+	_, err = processJ2File(root, tmpDir, "test.txt.j2", nil, map[string]interface{}{"name": "world"})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "preprocess j2: write")
 }

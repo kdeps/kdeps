@@ -10,15 +10,15 @@ Every workflow and resource YAML file is preprocessed through Jinja2 before pars
 - Inject environment values at parse time with `{{ env.VAR }}`
 - Use Jinja2 conditionals (`{% if %}`) and comments (`{# ... #}`)
 
-kdeps runtime API calls (`{{ get(...) }}`, `{{ info(...) }}`, `{{ set(...) }}`, etc.) are **automatically protected** from Jinja2 evaluation — you don't need `{% raw %}` blocks.
+kdeps expressions (`{{ get(...) }}`, `{{ upper(get(...)) }}`, `{{ info(...) }}`, etc.) stay as they are until the request. You do not need `{% raw %}` blocks.
 
 ## Workflow Structure
 
 ```
 jinja2-expressions/
-├── workflow.yaml          # Workflow with Jinja2 conditionals
+├── workflow.yaml.j2       # Workflow with Jinja2 conditionals
 └── resources/
-    └── response.yaml      # Resource using runtime API + env vars
+    └── response.yaml.j2   # Resource using runtime API + env vars
 ```
 
 ## How It Works
@@ -26,13 +26,13 @@ jinja2-expressions/
 ### Environment-driven configuration
 
 ```yaml
-# workflow.yaml
+# workflow.yaml.j2
 deploy:
   apiServer:
 {% if env.PORT %}
     portNum: {{ env.PORT | int }}
 {% else %}
-    portNum: 16395
+    portNum: 16397
 {% endif %}
 ```
 
@@ -40,10 +40,10 @@ Set `PORT=9000` at run time to override the default port.
 
 ### Auto-protected runtime API calls
 
-In resource YAML files, kdeps API calls are automatically wrapped in `{% raw %}`:
+A `{{ }}` that is not only about `env.NAME` or a name of the template is a kdeps expression:
 
 ```yaml
-# resources/response.yaml
+# resources/response.yaml.j2
 apiResponse:
   response:
     message: "{{ info('method') }} at {{ info('current_time') }}"
@@ -54,7 +54,7 @@ apiResponse:
 
 ### Static Jinja2 expressions
 
-Variables that don't match a kdeps API function name are evaluated by Jinja2:
+`{{ env.NAME }}` is evaluated by Jinja2:
 
 ```yaml
 # Evaluated by Jinja2 at parse time
@@ -65,19 +65,19 @@ description: "{{ env.KDEPS_APP_DESC | default('My API') }}"
 
 ```bash
 cd examples/jinja2-expressions
-kdeps run workflow.yaml --dev
+kdeps run --dev
 ```
 
 Override the port via environment variable:
 
 ```bash
-PORT=9000 kdeps run workflow.yaml --dev
+PORT=9000 kdeps run --dev
 ```
 
 Test with:
 
 ```bash
-curl "http://localhost:16395/api/demo?q=hello"
+curl "http://localhost:16397/api/demo?q=hello"
 ```
 
 ## Key Concepts

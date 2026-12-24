@@ -64,13 +64,13 @@ func shouldSkipJinja2Template(resourcesDir, name string) bool {
 //   - .yaml.j2   Jinja2 template that produces YAML when rendered
 //   - .yml.j2    Jinja2 template that produces YAML when rendered (short form)
 //   - .j2        pure Jinja2 template (no YAML extension prefix) that produces YAML
+//
+// prompt.txt.j2 is not one: kdeps run makes prompt.txt of it.
 func isYAMLFile(name string) bool {
 	kdeps_debug.Log("enter: isYAMLFile")
-	return strings.HasSuffix(name, ".yaml") ||
-		strings.HasSuffix(name, ".yml") ||
-		strings.HasSuffix(name, ".yaml.j2") ||
-		strings.HasSuffix(name, ".yml.j2") ||
-		strings.HasSuffix(name, ".j2")
+	base, isTemplate := strings.CutSuffix(name, ".j2")
+	ext := filepath.Ext(base)
+	return ext == ".yaml" || ext == ".yml" || isTemplate && ext == ""
 }
 
 // buildJinja2Context builds the variable context available during Jinja2 preprocessing

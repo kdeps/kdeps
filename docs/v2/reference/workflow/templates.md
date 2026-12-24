@@ -120,6 +120,19 @@ An expression can use the names of the template. In the last lines, `get('greeti
 
 The included file can use the names that the file made before, here `model`.
 
+## Files with .j2
+
+A project file can also have the name `workflow.yaml.j2`, `resources/NAME.yaml.j2` or `component.yaml.j2`. It works in the same way as the name without `.j2`. Use it if your editor does not accept <code v-pre>{% %}</code> in YAML. If `workflow.yaml` and `workflow.yaml.j2` are both there, kdeps uses `workflow.yaml` and prints a warning.
+
+Each other `.j2` file becomes a file without `.j2` when kdeps runs. For example, `public/index.html.j2` becomes `public/index.html`:
+
+- kdeps writes the file again when the template or a variable changes.
+- If you edit `index.html`, kdeps keeps your file and prints a warning. Delete the file to get a new one.
+- `kdeps bundle` packs only the template, because the file has the values of your computer. The package makes the file again where it runs.
+- `.kdeps-rendered` in the same folder lists the files that kdeps wrote. Keep it and those files out of git.
+
+In these files, a <code v-pre>{{ }}</code> that starts with a kdeps function, such as <code v-pre>{{ get('q') }}</code>, stays as it is. Use <code v-pre>{% raw %}</code> for the <code v-pre>{{ }}</code> of another template system.
+
 ## Comments and other text
 
 - <code v-pre>{# text #}</code> is a comment. It can have more than one line.
