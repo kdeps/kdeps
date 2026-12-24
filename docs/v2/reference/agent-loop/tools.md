@@ -13,7 +13,7 @@ The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools th
 | Shell | `bash_exec`, `bash_job_list`, `bash_job_wait` | [Shell execution](/reference/agent-loop/tool-reference#shell-execution) |
 | Web and search | `web_search`, `wikipedia`, `web_scraper`, `browser`, `browser_session`, plus keyed search APIs | Web and search |
 | Data | `calculator`, `sql_*`, embeddings, rerank | [Data tools](/reference/agent-loop/tool-reference#data-tools) |
-| Actions | `http_request`, `search_local`, `load_document`, `transcribe_audio`, `ocr_image`, [`computer_use`](/reference/resources/computer-use), Zapier, Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |
+| Actions | `http_request`, `search_local`, `load_document`, `transcribe_audio`, `speak_text`, `ocr_image`, [`computer_use`](/reference/resources/computer-use), Zapier, Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |
 | Structured operations | `file_ops`, `git_ops`, `sql_ops` - the same tools behind the `file`, `git` and `sql` components | [File](/workflow/resources/file), [Git](/workflow/resources/git), [SQL](/workflow/resources/sql) |
 | Harness | `instruct` (alias `help`) | [Built-in tools](/workflow/agent-loop/tools) |
 | Subagents | `subagent`: a task for a fresh, read-only agent loop | [Subagents](/workflow/agent-loop/subagent) |
@@ -51,8 +51,8 @@ embeddings, the agent session).
 | Implemented in YAML | Block |
 |---|---|
 | `web_search`, `web_scraper`, `wikipedia`, `calculator`, `read_file`, `write_file`, `list_files`, `md5_file`, `tail_file`, `git_ops`, `edit_file`, `file_ops`, `sql_list_tables`, `sql_describe_table`, `sql_query` | `python:` (standard library only; runs on the system python) |
-| `google_cache_create`, `google_cache_delete`, `google_cache_list`, `exa_search`, `wolfram_alpha`, `zapier_*`, the rerankers, `retrieve_context`, `transcribe_audio` | `http:` |
-| `ocr_image`, `transcribe_audio_offline` | `exec:` |
+| `google_cache_create`, `google_cache_delete`, `google_cache_list`, `exa_search`, `wolfram_alpha`, `zapier_*`, the rerankers, `retrieve_context`, `transcribe_audio`, `speak_text` | `http:` |
+| `ocr_image`, `transcribe_audio_offline`, `speak_text_offline` | `exec:` |
 | `clipboard_copy`, `hf_search`, `hf_repo_files` | `python:` |
 | `browser` | `python:` with `packages: [playwright]` (installed in the kdeps venv on first use) |
 | `computer_use` | `python:` with `packages: [gui-agents]` (Agent S, installed in the kdeps venv on first use) |
@@ -174,12 +174,28 @@ http:
 | `method` | `GET`, `POST`, `PUT`, `PATCH` or `DELETE` |
 | `url`, `headers`, `body` | Go templates over `.args` (arguments plus parameter `default`s) and `.env` |
 | `result` | Template over `.args`, `.env` and `.response`. Empty, or a body that is not JSON: the body is returned as is. |
+| `require` | Template over `.args` and `.env`. If it gives text, the call fails with that text and kdeps sends nothing. Use it for a missing key or for options that do not go together. |
+| `save` | Write the body to a file. The answer is the path of the file. See below. |
 | `cache` | Reuse the answer for identical arguments within the run |
 | `timeout` | Per-call limit (Go duration, default `30s`) |
 
 A block can upload files. `files` maps form fields to path templates. `form` has text fields, and kdeps does not send empty text fields. kdeps sends these fields as `multipart/form-data`, not as `body`.
 
 `paths` lists the parameters that have file paths. kdeps checks them against the workspace boundary, as for `read_file`. `~/.kdeps` and `/tmp` are permitted.
+
+kdeps finds a relative path in the working directory first, then in the folder of the workflow that calls the tool.
+
+`save` is for services that answer with a sound, a picture or a different file:
+
+```yaml
+http:
+  save:
+    path: "{{.args.outputFile}}"     # empty: a new file in the temporary folder, kept for one day
+    ext: .mp3                        # the extension of the new file
+    # base64: '{{get .response "data" 0 "b64_json"}}'   # the file is a base64 text in a JSON answer
+```
+
+If a parameter has an `enum` list and the call gives a different value, the call fails and the error lists the permitted values.
 
 If the variable list of an `env` entry ends with `""`, the entry is optional. It can be empty, and the tool registers without it. kdeps does not send a header that is empty:
 
@@ -190,7 +206,7 @@ http:
     OPENAI: [OPENAI_API_KEY, ""]     # optional: a local server may take it or no key at all
     GROQ: [GROQ_API_KEY, ""]
   method: POST
-  url: '{{if .args.baseURL}}{{.args.baseURL}}{{else if eq .args.backend "groq"}}https://api.groq.com/openai/v1{{else if eq .args.backend "local"}}http://localhost:8080/v1{{else}}https://api.openai.com/v1{{end}}/audio/transcriptions'
+  url: '{{if .args.baseURL}}{{trimSuffix .args.baseURL "/"}}{{else if eq .args.backend "groq"}}https://api.groq.com/openai/v1{{else if eq .args.backend "local"}}http://localhost:8080/v1{{else}}https://api.openai.com/v1{{end}}/audio/transcriptions'
   headers:
     Authorization: '{{if eq .args.backend "groq"}}{{with .env.GROQ}}Bearer {{.}}{{end}}{{else}}{{with .env.OPENAI}}Bearer {{.}}{{end}}{{end}}'   # omitted when empty
   files:
@@ -201,7 +217,7 @@ http:
   paths: [file]
 ```
 
-Template helpers: `json` (encode), `fromJSON` (decode a string argument), `urlquery`, `urlpath`, `trimSuffix`, `int`, `add`, `min`, and `get` (nested lookup by key or index; a missing level gives nothing). A non-2xx status returns `<tool>: API error <status>: <body>` to the model. For a service that answers a failed call with status 200, set `error:`, a template over `.response`: when it renders text, the call fails with that text (`error: '{{if not .response.ok}}{{.response.error}}{{end}}'`). For a service with a limit on the text of one message, set `split:` with the dotted path of the text in the arguments and the limit (`split: {field: body.content, max: 2000}`): a longer text goes out in more than one call. `kdeps upgrade` rejects an `http:` block whose templates do not parse, so a broken download never replaces a working tool.
+Template helpers: `json` (encode), `fromJSON` (decode a string argument), `urlquery`, `urlpath`, `trimSuffix`, `contains` (`contains .args.model "gpt"`), `isObject` (true when the answer is a JSON object), `int`, `add`, `min`, and `get` (nested lookup by key or index; a missing level gives nothing). A non-2xx status returns `<tool>: API error <status>: <body>` to the model. For a service that answers a failed call with status 200, set `error:`, a template over `.response`: when it renders text, the call fails with that text (`error: '{{if not .response.ok}}{{.response.error}}{{end}}'`). For a service with a limit on the text of one message, set `split:` with the dotted path of the text in the arguments and the limit (`split: {field: body.content, max: 2000}`): a longer text goes out in more than one call. `kdeps upgrade` rejects an `http:` block whose templates do not parse, so a broken download never replaces a working tool.
 
 ## Declared SQL tools
 
@@ -225,7 +241,7 @@ sql:
 
 ## Declared exec tools
 
-A tool whose definition has an `exec:` block runs one program directly (no shell) and needs no Go code. `ocr_image` and `transcribe_audio_offline` ship this way.
+A tool whose definition has an `exec:` block runs one program directly (no shell) and needs no Go code. `ocr_image`, `transcribe_audio_offline` and `speak_text_offline` ship this way.
 
 ```yaml
 # tools/ocr_image.yaml (shipped)
@@ -254,6 +270,8 @@ exec:
 | `env` | As in an `http:` block: names templates read as `.env.NAME` (a trailing `""` makes one optional) |
 | `timeout` | Per-run limit (Go duration, default `60s`) |
 | `result` | Template over `.args`, `.env` and `.stdout`; empty returns stdout trimmed |
+| `save` | The program writes a file: `path` and `ext` as in an `http:` block. Give the program the path with `{{.save}}` in `args`. The answer is the path. |
+| `help` | List of `match` and `text`. If the error output contains `match`, kdeps adds `text` (a template over `.args`) to the error. |
 
 A non-zero exit returns `<tool>: <command>: exit status N: <stderr>` to the model. A tool declares `http:` or `exec:`, not both.
 

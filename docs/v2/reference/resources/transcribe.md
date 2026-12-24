@@ -49,18 +49,26 @@ apiResponse:
     text: "{{ output('transcribe') }}"   # the transcript
 ```
 
-The API key comes from `OPENAI_API_KEY` (openai) or `GROQ_API_KEY` (groq). `local` sends `OPENAI_API_KEY` if you set it, because some self-hosted servers check it. Otherwise, it sends no key. A non-2xx answer fails the resource with the status and body.
+The API key comes from `OPENAI_API_KEY` (openai) or `GROQ_API_KEY` (groq). `local` sends `OPENAI_API_KEY` if you set it, because some self-hosted servers check it. Otherwise, it sends no key. A non-2xx answer fails the resource with the status and body. If a key is missing, the step fails before kdeps sends the audio.
 
 | Input | Default | Description |
 |---|---|---|
 | `file` | (required) | Audio/video file: mp3, mp4, mpeg, mpga, m4a, wav, webm |
 | `backend` | `openai` | `openai`, `groq`, or `local` |
-| `model` | `whisper-1` | API model (Groq: `whisper-large-v3`) |
+| `model` | see below | The transcription model |
 | `baseURL` | per backend | Overrides the API base URL (`.../v1`) |
 | `language` | auto-detect | ISO-639-1 code |
 | `prompt` | | Spelling hints for names and terms |
 | `responseFormat` | `text` | `text`, `json`, `verbose_json`, `srt`, `vtt` |
 | `temperature` | | 0-1 |
+
+| Backend | Default model | Default address |
+|---|---|---|
+| `openai` | `gpt-transcribe`; `whisper-1` for `srt`, `vtt` and `verbose_json` | `https://api.openai.com/v1` |
+| `groq` | `whisper-large-v3-turbo` | `https://api.groq.com/openai/v1` |
+| `local` | `whisper-1` | `http://localhost:8080/v1` |
+
+OpenAI stops `whisper-1` on 2027-02-26. After that date, the `openai` backend cannot make subtitles (`srt`, `vtt`) or segments (`verbose_json`). Use `local`, or a Groq model for `verbose_json`.
 
 ## Offline with whisper.cpp
 
@@ -73,7 +81,15 @@ component:
     # modelPath: /models/ggml-small.en.bin   # default: <models dir>/ggml-base.en.bin
 ```
 
-`whisper-cli` must be on `PATH` (`brew install whisper-cpp`, or build whisper.cpp). When it is missing, kdeps installs `whisper-cpp` from the tool asset's `exec.install`. The model must already be at `modelPath`, or at `ggml-base.en.bin` in the models directory (`$KDEPS_MODELS_DIR`, default `~/.kdeps/models`). Download it one time from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp).
+`whisper-cli` must be on `PATH` (`brew install whisper-cpp`, or build whisper.cpp). kdeps does not install it. When it is missing, the step fails and the error names it. The model must already be at `modelPath`, or at `ggml-base.en.bin` in the models directory (`$KDEPS_MODELS_DIR`, default `~/.kdeps/models`). Download it one time (142 MB):
+
+```bash
+mkdir -p ~/.kdeps/models
+curl -L -o ~/.kdeps/models/ggml-base.en.bin \
+  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
+```
+
+The model `ggml-base.en.bin` knows only English. For a different language, download `ggml-base.bin` and set `modelPath`.
 
 | Input | Default | Description |
 |---|---|---|
@@ -103,8 +119,7 @@ interface:
   inputs:
     - {name: file, type: string, required: true}
     - {name: backend, type: string, default: openai}
-    - {name: model, type: string, default: whisper-1}
-    # language, baseURL, prompt, responseFormat, temperature
+    # model, language, baseURL, prompt, responseFormat, temperature
   output: "{{ output('call').body }}"   # the transcript
 resources:
   - actionId: call
@@ -126,5 +141,6 @@ resources:
 ## See also
 
 - [Component resource](/agencies/component-resource) - how `component:` calls pass `with:` inputs
+- [Speech components](/workflow/resources/speak) - the other direction: text to sound
 - [OCR component](/workflow/resources/ocr) - the same pattern for images
 - [Resources overview](/workflow/resources) - all resource types

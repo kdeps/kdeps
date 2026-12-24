@@ -1,0 +1,44 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: speak_text_offline
+  description: "Turn text into a WAV file with espeak-ng: no API key, no network"
+  version: "1.0.0"
+setup:
+  osPackages: [espeak-ng]
+  provides: [espeak-ng]   # already on PATH: no package manager runs
+interface:
+  inputs:
+    - name: text
+      type: string
+      required: true
+      description: 'Text to say'
+    - name: voice
+      type: string
+      default: en
+      description: 'espeak-ng voice: a language such as en, en-us, de, nl, with an optional variant (en+f3). Default: en'
+    - name: speed
+      type: integer
+      default: 160
+      description: 'Words a minute. Default: 160'
+    - name: outputFile
+      type: string
+      description: 'WAV file to write. Default: a new file in the temporary folder of kdeps, kept for a day'
+  # body is the path of the WAV file. The HTTP envelope stays inside the call.
+  output: "{{ output('call').body }}"
+resources:
+  - actionId: call
+    name: Speak offline
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/speak_text_offline/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 300s
+      data:
+        text: "{{ get('speak_text_offline.text') }}"
+        voice: "{{ get('speak_text_offline.voice') }}"
+        speed: "{{ get('speak_text_offline.speed') }}"
+        outputFile: "{{ get('speak_text_offline.outputFile') }}"

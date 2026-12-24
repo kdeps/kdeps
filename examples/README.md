@@ -23,7 +23,7 @@ Each folder has a README with its inputs and a `curl` call.
 | [mcp-tools](./mcp-tools/) | A chat that calls the tools of an MCP server |
 | [vision](./vision/) | Image analysis with a multimodal model |
 | [telegram-bot](./telegram-bot/) | A Telegram bot that answers with a local LLM |
-| [voice-assistant](./voice-assistant/) | Text to speech with a TTS component |
+| [voice-assistant](./voice-assistant/) | Answer a question with a sound file (`apiResponse.file`) |
 | [design-review](./design-review/) | Four parallel reviewers check a design document |
 | [agency](./agency/) | Two agents that call each other, packaged as an agency |
 | [codeguard-agency](./codeguard-agency/) | A code review agency with parallel security and quality checks |

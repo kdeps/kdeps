@@ -1,0 +1,47 @@
+version: 1.0.0
+kdeps: ">=3.39.0"
+description: 'Turn text into speech and save it as a sound file. Backends: elevenlabs (default), groq, or local (a self-hosted OpenAI-compatible speech server). Returns the path of the file. With no API key and no network, use speak_text_offline.'
+parameters:
+  text:
+    type: string
+    description: Text to say. Groq takes up to 200 characters in a call
+    required: true
+  backend:
+    type: string
+    description: 'Provider: elevenlabs (default), groq, or local'
+    enum: [elevenlabs, groq, local]
+    default: elevenlabs
+  voice:
+    type: string
+    description: 'Voice id (elevenlabs) or name. Default: JBFqnCBsd6RMkjVDRZzb (elevenlabs), hannah (groq), alloy (local)'
+  model:
+    type: string
+    description: 'Speech model. Default: eleven_multilingual_v2 (elevenlabs), canopylabs/orpheus-v1-english (groq), tts-1 (local)'
+  format:
+    type: string
+    description: 'mp3, wav or opus. Default: mp3. Groq makes only wav'
+    enum: [mp3, wav, opus]
+  outputFile:
+    type: string
+    description: 'File to write. Default: a new file in the temporary folder of kdeps, kept for a day'
+  baseURL:
+    type: string
+    description: 'Overrides the API base URL (the .../v1 part). Default for local: http://localhost:8880/v1'
+http:
+  env:
+    ELEVENLABS: [ELEVENLABS_API_KEY, ""]
+    GROQ: [GROQ_API_KEY, ""]
+    LOCAL: [SPEECH_API_KEY, ""]   # optional: only if the local server checks a key
+  # Said before the text is sent.
+  require: '{{if and (eq .args.backend "elevenlabs") (not .env.ELEVENLABS)}}the elevenlabs backend needs ELEVENLABS_API_KEY. With no key, use speak_text_offline{{else if and (eq .args.backend "groq") (not .env.GROQ)}}the groq backend needs GROQ_API_KEY. With no key, use speak_text_offline{{else if and (eq .args.backend "groq") .args.format (ne .args.format "wav")}}groq makes only wav: set format: wav{{end}}'
+  method: POST
+  url: '{{if .args.baseURL}}{{trimSuffix .args.baseURL "/"}}{{else if eq .args.backend "groq"}}https://api.groq.com/openai/v1{{else if eq .args.backend "local"}}http://localhost:8880/v1{{else}}https://api.elevenlabs.io/v1{{end}}{{if eq .args.backend "elevenlabs"}}/text-to-speech/{{urlpath (or .args.voice "JBFqnCBsd6RMkjVDRZzb")}}?output_format={{if eq .args.format "wav"}}wav_44100{{else if eq .args.format "opus"}}opus_48000_128{{else}}mp3_44100_128{{end}}{{else}}/audio/speech{{end}}'
+  headers:
+    Content-Type: application/json
+    xi-api-key: '{{if eq .args.backend "elevenlabs"}}{{.env.ELEVENLABS}}{{end}}'
+    Authorization: '{{if eq .args.backend "groq"}}Bearer {{.env.GROQ}}{{else if eq .args.backend "local"}}{{with .env.LOCAL}}Bearer {{.}}{{end}}{{end}}'
+  body: '{{if eq .args.backend "elevenlabs"}}{"text": {{json .args.text}}, "model_id": {{json (or .args.model "eleven_multilingual_v2")}}}{{else if eq .args.backend "groq"}}{"input": {{json .args.text}}, "model": {{json (or .args.model "canopylabs/orpheus-v1-english")}}, "voice": {{json (or .args.voice "hannah")}}, "response_format": "wav"}{{else}}{"input": {{json .args.text}}, "model": {{json (or .args.model "tts-1")}}, "voice": {{json (or .args.voice "alloy")}}, "response_format": {{json (or .args.format "mp3")}}}{{end}}'
+  save:
+    path: "{{.args.outputFile}}"
+    ext: '.{{if eq .args.backend "groq"}}wav{{else}}{{or .args.format "mp3"}}{{end}}'
+  timeout: 300s

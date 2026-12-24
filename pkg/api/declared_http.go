@@ -53,11 +53,15 @@ type HTTPToolSpec struct {
 	// ~/.kdeps/secrets.age). The tool is registered only when every entry
 	// resolves; an entry whose list ends with "" is optional and may resolve
 	// to "". Templates see no other variable.
-	Env     map[string][]string `yaml:"env,omitempty"`
-	Method  string              `yaml:"method"`
-	URL     string              `yaml:"url"`
-	Headers map[string]string   `yaml:"headers,omitempty"`
-	Body    string              `yaml:"body,omitempty"`
+	Env map[string][]string `yaml:"env,omitempty"`
+	// Require renders what is missing for this call, such as a key that only
+	// one of the services needs. Text other than blank fails the call before
+	// anything is sent.
+	Require string            `yaml:"require,omitempty"`
+	Method  string            `yaml:"method"`
+	URL     string            `yaml:"url"`
+	Headers map[string]string `yaml:"headers,omitempty"`
+	Body    string            `yaml:"body,omitempty"`
 	// Files sends a multipart/form-data body: each key is a form field, each
 	// value a template rendering the path of the file to upload. Form holds
 	// the text fields (templates; an empty one is left out). Body is unused.
@@ -76,6 +80,8 @@ type HTTPToolSpec struct {
 	// a 2xx status, from the parsed JSON response (Slack: "ok": false). Text
 	// other than blank fails the call; Result is not used then.
 	Error string `yaml:"error,omitempty"`
+	// Save writes the response to a file; the answer is its path.
+	Save *SaveSpec `yaml:"save,omitempty"`
 	// Split sends a long text in more than one call.
 	Split *HTTPToolSplit `yaml:"split,omitempty"`
 	// OAuth2 gets the access token from a token endpoint and sends it as
@@ -156,9 +162,12 @@ var declaredToolFuncs = template.FuncMap{
 	"urlpath":    url.PathEscape,
 	"trimSuffix": strings.TrimSuffix,
 	"trimPrefix": strings.TrimPrefix,
-	"add":        func(a, b int) int { return a + b },
-	"int":        ToInt,
-	"min":        func(a, b any) int { return min(ToInt(a), ToInt(b)) },
+	"contains":   strings.Contains,
+	// isObject reports whether v is a JSON object, not a text, list or number.
+	"isObject": func(v any) bool { _, ok := v.(map[string]any); return ok },
+	"add":      func(a, b int) int { return a + b },
+	"int":      ToInt,
+	"min":      func(a, b any) int { return min(ToInt(a), ToInt(b)) },
 	// base64 builds Basic auth headers: {{base64 (print .env.USER ":" .env.TOKEN)}}.
 	"base64": func(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) },
 	// form encodes an object as application/x-www-form-urlencoded. Nested
@@ -222,7 +231,8 @@ func (s *HTTPToolSpec) Validate() error {
 
 // templates returns each template of the block by its place in it.
 func (s *HTTPToolSpec) templates() (map[string]string, error) {
-	srcs := map[string]string{"url": s.URL, "body": s.Body, "result": s.Result, "error": s.Error}
+	srcs := map[string]string{"url": s.URL, "body": s.Body, "result": s.Result, "error": s.Error,
+		"require": s.Require}
 	for k, v := range s.Headers {
 		srcs["header "+k] = v
 	}
@@ -232,6 +242,7 @@ func (s *HTTPToolSpec) templates() (map[string]string, error) {
 	for k, v := range s.Form {
 		srcs["form "+k] = v
 	}
+	maps.Copy(srcs, s.Save.templates())
 	if o := s.OAuth2; o != nil {
 		if o.TokenURL == "" || o.ClientID == "" {
 			return nil, errors.New("http: oauth2 needs tokenUrl and clientId")
@@ -283,7 +294,7 @@ func envOrSecret(v string) string {
 }
 
 // withParamDefaults copies args, fills declared defaults and checks that
-// every required parameter is present.
+// every required parameter is present and that each value is one its enum has.
 func withParamDefaults(name string, params map[string]domain.ToolParam, args map[string]any) (map[string]any, error) {
 	full := maps.Clone(WithParamDefaults(args, params))
 	if full == nil {
@@ -292,6 +303,10 @@ func withParamDefaults(name string, params map[string]domain.ToolParam, args map
 	for _, p := range slices.Sorted(maps.Keys(params)) {
 		if params[p].Required && isEmptyValue(full[p]) {
 			return nil, fmt.Errorf("%s: %s is required", name, p)
+		}
+		if allowed := params[p].Enum; len(allowed) > 0 && !isEmptyValue(full[p]) &&
+			!slices.Contains(allowed, fmt.Sprint(full[p])) {
+			return nil, fmt.Errorf("%s: %s must be one of %s, not %v", name, p, strings.Join(allowed, ", "), full[p])
 		}
 	}
 	return full, nil
@@ -372,14 +387,17 @@ func (s *HTTPToolSpec) timeout() time.Duration {
 func callDeclaredHTTPTool(
 	ctx context.Context, name string, s *HTTPToolSpec, args map[string]any, env map[string]string,
 ) (string, error) {
-	for _, p := range s.Paths {
-		if v, _ := args[p].(string); v != "" {
-			if err := validateRootPath(v); err != nil {
-				return "", fmt.Errorf("%s: %w", name, err)
-			}
-		}
+	if err := resolvePaths(ctx, name, s.Paths, args); err != nil {
+		return "", err
 	}
 	r := declaredRenderer{name: name, data: map[string]any{"args": args, "env": env}}
+	missing, err := r.render("require", s.Require)
+	if err != nil {
+		return "", err
+	}
+	if missing = strings.TrimSpace(missing); missing != "" {
+		return "", fmt.Errorf("%s: %s", name, missing)
+	}
 	calls, err := s.splitArgs(r, args)
 	if err != nil {
 		return "", err
@@ -407,7 +425,10 @@ func (s *HTTPToolSpec) callOnce(ctx context.Context, r declaredRenderer) (string
 	}
 	raw := strings.TrimSpace(string(respBody))
 	var parsed any
-	if (s.Result == "" && s.Error == "") || json.Unmarshal(respBody, &parsed) != nil {
+	if (s.Result == "" && s.Error == "" && s.Save == nil) || json.Unmarshal(respBody, &parsed) != nil {
+		if s.Save != nil {
+			return s.Save.write(r, respBody)
+		}
 		return raw, nil
 	}
 	r.data["response"] = parsed
@@ -417,6 +438,9 @@ func (s *HTTPToolSpec) callOnce(ctx context.Context, r declaredRenderer) (string
 	}
 	if reason = strings.TrimSpace(reason); reason != "" {
 		return "", fmt.Errorf("%s: %s", name, reason)
+	}
+	if s.Save != nil {
+		return s.Save.write(r, respBody)
 	}
 	if s.Result == "" {
 		return raw, nil

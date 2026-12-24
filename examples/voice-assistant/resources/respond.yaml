@@ -1,0 +1,7 @@
+actionId: respond
+name: Send the sound
+flow:
+  requires: [speak]
+
+apiResponse:
+  file: "{{ output('speak') }}"
