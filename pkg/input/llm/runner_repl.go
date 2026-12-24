@@ -136,17 +136,15 @@ func (c *chat) line(line string) bool {
 }
 
 func (c *chat) message(line string) bool {
-	return c.turn(c.workflow, &executor.RequestContext{
-		Method:    "POST",
-		Path:      "/llm",
-		SessionID: c.sessionID,
-		// session lets a chat loop: keep one conversation for the prompt:
-		// session: "{{ get('session') }}".
-		Body: map[string]interface{}{
-			"message": line,
-			"session": c.sessionID,
-		},
-	})
+	in := entryFor(c.workflow, c.workflow.Metadata.TargetActionID, "/llm")
+	// session lets a chat loop: keep one conversation for the prompt:
+	// session: "{{ get('session') }}".
+	body, err := in.body(line, c.sessionID)
+	if err != nil {
+		c.fail(err)
+		return false
+	}
+	return c.turn(c.workflow, in.request(body, c.sessionID))
 }
 
 // RunPipe runs the workflow for each line of r and writes only the answers to

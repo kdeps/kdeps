@@ -27,7 +27,6 @@ import (
 	"github.com/chzyer/readline"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
-	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
@@ -155,10 +154,6 @@ func (c *chat) runAction(actionID string, params map[string]interface{}) bool {
 		body[k] = v
 	}
 
-	return c.turn(&wfCopy, &executor.RequestContext{
-		Method:    "POST",
-		Path:      "/run/" + actionID,
-		SessionID: c.sessionID,
-		Body:      body,
-	})
+	in := entryFor(&wfCopy, actionID, "/run/"+actionID)
+	return c.turn(&wfCopy, in.request(body, c.sessionID))
 }

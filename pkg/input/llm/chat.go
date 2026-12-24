@@ -79,7 +79,7 @@ func (c *chat) turn(workflow *domain.Workflow, req *executor.RequestContext) boo
 		c.show(view, turnResult{out, err}, false)
 		return false
 	}
-	view := newTurnView(c.w, workflow.Metadata.TargetActionID, c.interrupts != nil)
+	view := newTurnView(c.w, liveStep(workflow), c.interrupts != nil)
 	defer view.finish()
 	ctx, stop := context.WithCancelCause(c.root())
 	defer stop(nil)
@@ -132,14 +132,24 @@ func (c *chat) show(view *turnView, r turnResult, stopped bool) {
 	switch {
 	case stopped: // a chat can return the part it has, with no error
 		view.note("Stopped. The chat goes on.")
-	case r.err == nil:
+	case r.err == nil && c.errors != nil:
 		view.answer(formatResult(r.output))
-	case c.errors != nil:
-		c.failed++
-		fmt.Fprintf(c.errors, "Error: %v\n", r.err)
+	case r.err == nil:
+		view.answer(formatResult(onlyText(r.output)))
 	default:
-		view.note(fmt.Sprintf("Error: %v", r.err))
+		view.finish()
+		c.fail(r.err)
 	}
+}
+
+// fail shows why a line has no answer.
+func (c *chat) fail(err error) {
+	if c.errors != nil {
+		c.failed++
+		fmt.Fprintf(c.errors, "Error: %v\n", err)
+		return
+	}
+	fmt.Fprintf(c.w, "Error: %v\n", err)
 }
 
 // dropInterrupts forgets a Ctrl+C that came after the last turn ended.

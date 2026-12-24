@@ -119,5 +119,44 @@ else
     test_passed "stdin REPL - repl.executionType is rejected"
 fi
 
+# A line at the prompt of an agent with an API is a request to its route.
+SR_API="$SR_DIR/api"
+mkdir -p "$SR_API/resources"
+cat > "$SR_API/workflow.yaml" << 'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: prompt-api
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 16471
+    routes:
+      - path: /api/v1/ask
+        methods: [POST]
+EOF
+cat > "$SR_API/resources/answer.yaml" << 'EOF'
+actionId: answer
+name: Answer
+validations:
+  methods: [POST]
+  routes: [/api/v1/ask]
+  required: [q]
+apiResponse:
+  success: true
+  response:
+    answer: "got {{ get('q') }}"
+EOF
+AOUT=$(cd "$SR_API" && printf 'one\n{"q":"two"}\n' | KDEPS_API_AUTH_TOKEN=e2e-token timeout 120 "$KDEPS_BIN" run workflow.yaml --interactive 2>"$SR_DIR/api.err")
+CODE=$?
+if [ "$CODE" = 0 ] && output_grep_fixed '"answer": "got one"' "$AOUT" && output_grep_fixed '"answer": "got two"' "$AOUT"; then
+    test_passed "stdin REPL - a line is a request to the route of an API"
+else
+    test_failed "stdin REPL - a line is a request to the route of an API (exit $CODE)" \
+        "$(printf '%s' "$AOUT" | tail -c 400) $(tail -c 400 "$SR_DIR/api.err")"
+fi
+
 rm -rf "$SR_DIR"
 trap - EXIT
