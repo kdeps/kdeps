@@ -667,12 +667,8 @@ func (m memoryAPIStore) Search(query string) []api.MemoryHit {
 }
 
 func memoryCallContext(ctx context.Context, args map[string]any) context.Context {
-	callCtx := toolCallCtx(ctx, args)
-	if memoryStoreInstance == nil {
-		return callCtx
-	}
-	return api.WithMemory(callCtx, api.MemoryOpts{
-		Store:      memoryAPIStore{store: memoryStoreInstance},
+	return api.WithMemory(toolCallCtx(ctx, args), api.MemoryOpts{
+		Store:      memoryAPIStore{store: GetOrCreateMemoryStore()},
 		Fallback:   memorySearchLocalFileFallback,
 		ResultCap:  memorySearchLimit(),
 		ValueLimit: memoryValueLimit(),

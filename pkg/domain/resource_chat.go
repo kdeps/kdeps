@@ -522,6 +522,29 @@ type ChatLoopConfig struct {
 	// "{{ get('session') }}". Requests with the same id continue one stored
 	// conversation; empty starts a new one every request.
 	Session string `yaml:"session,omitempty"`
+	// Memory turns the long-term memory of the project on or off: facts that
+	// outlive the conversation. Nil turns it on when Tools names a memory tool
+	// or kdeps runs with --memory.
+	Memory *bool `yaml:"memory,omitempty"`
+}
+
+// memoryToolPrefix starts the name of every memory tool (memory_save, ...).
+const memoryToolPrefix = "memory_"
+
+// IsMemoryTool reports whether name is a tool of the long-term memory.
+func IsMemoryTool(name string) bool { return strings.HasPrefix(name, memoryToolPrefix) }
+
+// UsesMemory reports whether the loop keeps long-term memory; byDefault is the
+// answer for a loop that says nothing about it.
+func (c *ChatLoopConfig) UsesMemory(byDefault bool) bool {
+	switch {
+	case c == nil:
+		return false
+	case c.Memory != nil:
+		return *c.Memory
+	default:
+		return byDefault || slices.ContainsFunc(c.Tools, IsMemoryTool)
+	}
 }
 
 // Offers reports whether the loop may call the built-in tool name.

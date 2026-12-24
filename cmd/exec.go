@@ -25,6 +25,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/kdeps/kdeps/v3/pkg/agent"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
@@ -60,7 +61,8 @@ Examples:
 	cmd.Flags().StringVar(&flags.FileArg, "file", "", "Path to input file (file-source agents only)")
 	cmd.Flags().BoolVar(&flags.Events, "events", false, "Emit structured NDJSON events to stderr")
 	cmd.Flags().BoolVar(&flags.Interactive, "interactive", false, "Force interactive LLM REPL")
-	cmd.Flags().BoolVar(&flags.Memory, "memory", false, "Enable agent memory store in workflow mode")
+	cmd.Flags().BoolVar(&flags.Memory, "memory", false,
+		"Turn the long-term memory on for each chat with loop: that does not set loop.memory itself")
 	cmd.Flags().Bool("debug", false, "Enable debug logging")
 	return cmd
 }
@@ -74,6 +76,7 @@ func runInstalledAgent(cmd *cobra.Command, name string, flags *RunFlags) error {
 	if err != nil {
 		return err
 	}
+	agent.SetLoopMemoryDefault(flags.Memory)
 	return ExecuteWorkflowStepsWithFlags(cmd, workflowPath, flags)
 }
 

@@ -11,3 +11,4 @@ chat:
     tools: [read_file, edit_file, write_file, list_files, search_local, bash_exec]
     maxRounds: 25
     session: "{% raw %}{{ get('session') }}{% endraw %}"   # the prompt's session: one conversation across lines
+    memory: true   # keep facts about this folder for later sessions

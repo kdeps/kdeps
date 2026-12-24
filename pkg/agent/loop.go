@@ -309,15 +309,6 @@ type Config struct {
 	Approver func(ApprovalRequest) ApprovalChoice
 }
 
-// activeLoop is set during Loop construction so the memory_query builtin
-// tool can reach the current loop's memory store, tool-call log, and active
-// goal without a Loop reference of its own. Nil when unconfigured (mirrors
-// memoryStoreInstance in memory_store.go). Process-wide singleton; one per
-// agent process.
-//
-//nolint:gochecknoglobals // test-replaceable singleton, same pattern as memoryStoreInstance
-var activeLoop *Loop
-
 // Loop drives a multi-turn agent conversation using the kdeps engine as the
 // executor. All registered tools are wired into a synthetic chat resource so
 // the engine's existing handleToolCalls path dispatches them without any
@@ -496,10 +487,10 @@ func (l *Loop) recordToolCall(name, args, result string) {
 // becomeSessionLoop sets up what only a top-level loop has. It registers the
 // session tools. A side loop (a subagent) gets exactly the tools it was
 // scoped to, sent in full, with no load_tools and no session tools. It also
-// writes the process-wide state (the loop memory_query reads); a side loop
-// never does, so side loops can be built in parallel.
+// adds the tools that belong to one session; a side loop never does, so side
+// loops can be built in parallel.
 func (l *Loop) becomeSessionLoop() {
-	activeLoop = l
+	l.registerOwnMemoryQuery()
 	l.registerToolLoader()
 	l.registerIdentityTool()
 	l.registerSubagentTool()
@@ -554,17 +545,7 @@ func New(ctx context.Context, eng *executor.Engine, workflow *domain.Workflow, r
 		l.becomeSessionLoop()
 	}
 	if cfg.MemoryStore != nil {
-		memoryStoreInstance = cfg.MemoryStore
-		_ = cfg.MemoryStore.Load()
-
-		if wd, err := os.Getwd(); err == nil && wd != "" {
-			label := "started"
-			if cfg.ResumeSession != nil {
-				label = "resumed"
-			}
-			_ = cfg.MemoryStore.Set("session:"+label, wd)
-		}
-		l.saveSessionConfig()
+		useMemoryStore(cfg.MemoryStore)
 	}
 
 	return l
@@ -664,28 +645,6 @@ func (l *Loop) persistSession() {
 	id, err := l.store.Upsert(l.sessionID, l.session, "", l.config.Model)
 	if err == nil {
 		l.sessionID = id
-	}
-}
-
-// sessionConfigJSON is the serialized LLM config persisted to memory.
-type sessionConfigJSON struct {
-	Model   string `json:"model,omitempty"`
-	Backend string `json:"backend,omitempty"`
-	BaseURL string `json:"base_url,omitempty"`
-}
-
-// saveSessionConfig persists the full LLM config to memory.
-func (l *Loop) saveSessionConfig() {
-	if l.memoryStore == nil {
-		return
-	}
-	sc := sessionConfigJSON{
-		Model:   l.config.Model,
-		Backend: l.config.Backend,
-		BaseURL: l.config.BaseURL,
-	}
-	if data, err := json.Marshal(sc); err == nil {
-		_ = l.memoryStore.Set("session:config", string(data))
 	}
 }
 
@@ -3333,17 +3292,33 @@ func gitBranch(dir string) string {
 
 // memoryRulesPreamble returns the memory-related system prompt rules.
 // Directives, not suggestions, but scoped to when memory actually helps.
+// It names only the memory tools that this loop offers: a chat with
+// tools: none has the block in its prompt and the markers, and nothing to call.
 func (l *Loop) memoryRulesPreamble() []string {
-	return []string{
-		"MEMORY RULE #1 — Check memory when it can help. " +
-			"The memory graph and recent keys are already in this prompt. Call " +
+	offered := l.offeredToolSet()
+	lookup, save := "", "record it with [MEMORY: key] value. "
+	if offered["memory_query"] {
+		lookup = "Call " +
 			"memory_query (prefer it: a precise relational lookup over memory entries, " +
 			"tool-call history and tasks, e.g. filter(memory, .type == \"decision\")) " +
 			"when the task refers to earlier work, when you need a fact that is not in " +
 			"the prompt, or on your first turn after a model switch, resume or " +
-			"compaction. Use memory_search only for a fuzzy text match when you do not " +
-			"know the key or type. Do not query before every action: if the answer " +
-			"is already in the prompt or this conversation, a lookup only wastes a round. " +
+			"compaction. "
+	}
+	if offered["memory_search"] {
+		lookup += "Use memory_search only for a fuzzy text match when you do not " +
+			"know the key or type. "
+	}
+	if lookup != "" {
+		lookup += "Do not query before every action: if the answer " +
+			"is already in the prompt or this conversation, a lookup only wastes a round. "
+	}
+	if offered["memory_save"] {
+		save = "record it with [MEMORY: key] value (no extra tool call) or memory_save. "
+	}
+	return []string{
+		"MEMORY RULE #1 — Check memory when it can help. " +
+			"The memory graph and recent keys are already in this prompt. " + lookup +
 			"To persist a fact, write [MEMORY: key] value on its own line. " +
 			"WHY THIS EXISTS: kdeps is a multi-model system. When the orchestrator " +
 			"switches from one LLM to another (e.g. Sonnet -> Haiku -> Gemini), the " +
@@ -3352,8 +3327,7 @@ func (l *Loop) memoryRulesPreamble() []string {
 			"model switch, so the first turn after one must read it.",
 		"MEMORY RULE #2 — Save what a future model would need. " +
 			"When you finish a task, make a decision, or learn something the user " +
-			"corrected, record it with [MEMORY: key] value (no extra tool call) or " +
-			"memory_save. Skip turns where nothing changed. " +
+			"corrected, " + save + "Skip turns where nothing changed. " +
 			"Save prompts as 'prompt:*', decisions as 'decision:*', progress as " +
 			"'progress:*', and results as 'result:*'. " +
 			"Entries auto-link into a graph showing the workflow chain " +

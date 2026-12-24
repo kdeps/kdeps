@@ -70,7 +70,7 @@ Use this to set up environment variables before running:
 	)
 	envCmd.Flags().BoolVar(
 		&flags.Memory, "memory", false,
-		"Enable agent memory store in workflow mode.",
+		"Turn the long-term memory on for each chat with loop: that does not set loop.memory itself.",
 	)
 
 	return envCmd

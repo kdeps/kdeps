@@ -81,25 +81,20 @@ deploy:
 
 See [Input sources](/workflow/input-sources) for full configuration.
 
-## Agent memory (`--memory`)
+## Memory functions
 
-A workflow can use the agent memory notes. Pass `--memory` to enable:
-
-```bash
-kdeps run workflow.yaml --memory
-kdeps exec my-agent --memory
-```
-
-When enabled, four expression functions become available in resource YAML:
+A workflow can keep facts from one run to the next. These functions work in each expression, in `before:`, `after:` and in a prompt. No flag is necessary:
 
 | Function | Description |
 |---|---|
-| `memory_save(key, value)` | Save a key-value pair to persistent memory |
-| `memory_search(query)` | Search memory entries by content (returns JSON array) |
-| `memory_list()` | List all memory keys |
-| `memory_delete(key)` | Delete a memory entry by key |
+| `memory_save(key, value)` | Save a value. A value that is not a text is saved as JSON. Returns `true`, or `false` when the note cannot be written |
+| `memory_search(query)` | The entries that match, best first |
+| `memory_list()` | All entries |
+| `memory_delete(key)` | Delete one entry |
 
-Memory persists across workflow runs as notes in the knowledge vault's `Memory/` folder (default `~/.kdeps/notes/Memory/`). Use it to carry state between invocations:
+An entry has the fields `key`, `value`, `type`, `createdAt` and `updatedAt`. For example, `memory_search('color')[0].value` is the best match, and `map(memory_list(), .key)` lists the keys.
+
+Each entry is a note in the knowledge vault: `~/.kdeps/notes/projects/<project>/memory/`. The project is the folder that you start kdeps in. All callers of the workflow share one memory. For values of one caller, use [`set(..., 'session')`](/reference/workflow/sessions).
 
 <div v-pre>
 
@@ -113,7 +108,7 @@ chat:
     name: llama3.2:1b
   context:
     prompt: |
-      Previous context: {{ memory_search('user preference') }}
+      Previous questions: {{ map(memory_search('last_query'), .value) }}
       Answer: {{ get('q') }}
 ```
 
@@ -132,7 +127,7 @@ apiResponse:
     answer: get('llm').message.content
 ```
 
-kdeps automatically links memory entries into a relationship graph. The graph shows the chain from the prompt to the tool calls and to the results.
+To give a chat with `loop:` this memory, set [`loop.memory: true`](/workflow/agent-loop/memory), or start any workflow with `kdeps run --memory`.
 
 ## See also
 

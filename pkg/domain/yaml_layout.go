@@ -395,7 +395,8 @@ func takeChatLoopSwitch(flat *yaml.Node) error {
 		}
 		var on bool
 		if err := v.Decode(&on); err != nil {
-			return fmt.Errorf("chat loop: want true, false or a mapping (tools, maxRounds, session), got %q", v.Value)
+			return fmt.Errorf(
+				"chat loop: want true, false or a mapping (tools, maxRounds, session, memory), got %q", v.Value)
 		}
 		if !on {
 			flat.Content = append(flat.Content[:i], flat.Content[i+2:]...)
@@ -439,7 +440,8 @@ func (c ChatConfig) MarshalYAML() (any, error) {
 	if c.JudgesAuto && len(c.Judges) == 0 {
 		auto("judges")
 	}
-	if c.Loop != nil && len(c.Loop.Tools) == 0 && c.Loop.MaxRounds == 0 && c.Loop.Session == "" {
+	if c.Loop != nil && len(c.Loop.Tools) == 0 && c.Loop.MaxRounds == 0 && c.Loop.Session == "" &&
+		c.Loop.Memory == nil {
 		setMappingValue(&n, "loop", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"})
 	}
 	return chatLayout.group(&n), nil

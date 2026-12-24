@@ -36,6 +36,8 @@ message:
     "MOCK REPLY"
   - "BUSYALWAYS": busy on every request, except a request for model "pybot"
     (the busy-model fallback), which gets "PYBOT REPLY"
+  - "REMEMBER <key> <value>": "[MEMORY: <key>] <value>" on its own line, then
+    "NOTED"
   - "STREAMWORDS": "WORDS come one by one"; a streamed request gets one word
     every 0.3s
   - a request for a JSON answer: an object with each key it asks for, or
@@ -95,6 +97,9 @@ def reply_for(msgs, model=""):
         # chat.harness: report which harness sections reached the model.
         tags = [t for t in ("accuracy", "honesty", "output") if "<%s>" % t in everything]
         return "HARNESS " + (",".join(tags) or "none")
+    remember = re.search(r"REMEMBER (\S+) (\S+)", last)
+    if remember:
+        return "[MEMORY: %s] %s\nNOTED" % remember.groups()
     if "STREAMWORDS" in last:
         return "WORDS come one by one"  # streamed word by word
     slow = re.search(r"SLOW (\w+)", last)

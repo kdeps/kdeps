@@ -279,3 +279,53 @@ func TestCheckChatTools_JudgeToolsOfALoop(t *testing.T) {
 	require.NoError(t, CheckChatTools(t.Context(), chat("read_file")))
 	require.ErrorContains(t, CheckChatTools(t.Context(), chat("read_fil")), "did you mean read_file?")
 }
+
+func TestLoopResourceTools_MemoryToolsNeedMemory(t *testing.T) {
+	on, off := true, false
+	t.Cleanup(func() { SetLoopMemoryDefault(false) })
+	names := func(req executorLLM.LoopRequest) (bool, bool) {
+		req.Ctx = t.Context()
+		reg, err := loopResourceTools(req)
+		require.NoError(t, err)
+		return reg.Get("memory_save") != nil, reg.Get("read_file") != nil
+	}
+
+	mem, read := names(executorLLM.LoopRequest{})
+	assert.False(t, mem, "loop: true keeps no memory")
+	assert.True(t, read)
+	mem, _ = names(executorLLM.LoopRequest{Memory: &on})
+	assert.True(t, mem, "memory: true offers the memory tools")
+	mem, _ = names(executorLLM.LoopRequest{Tools: []string{"memory_save"}})
+	assert.True(t, mem, "a named memory tool turns the memory on")
+	mem, read = names(executorLLM.LoopRequest{Tools: []string{"memory_save", "read_file"}, Memory: &off})
+	assert.False(t, mem, "memory: false wins")
+	assert.True(t, read)
+
+	SetLoopMemoryDefault(true)
+	mem, _ = names(executorLLM.LoopRequest{})
+	assert.True(t, mem, "kdeps run --memory")
+	mem, _ = names(executorLLM.LoopRequest{Memory: &off})
+	assert.False(t, mem, "memory: false wins over --memory")
+}
+
+func TestMemoryRulesPreamble_NamesOnlyOfferedTools(t *testing.T) {
+	ms := NewMemoryStore(t.TempDir())
+	ms.migrate = false
+	ms.SetGlobal()
+	bare := New(t.Context(), nil, nil, nil, Config{MemoryStore: ms, Nested: true})
+	rules := strings.Join(bare.memoryRulesPreamble(), "\n")
+	assert.Contains(t, rules, "[MEMORY: key] value")
+	for _, tool := range []string{"memory_query", "memory_search", "memory_save"} {
+		assert.NotContains(t, rules, tool)
+	}
+
+	reg, err := loopResourceTools(executorLLM.LoopRequest{Ctx: t.Context(), Tools: []string{"memory_save"}})
+	require.NoError(t, err)
+	saver := New(t.Context(), nil, nil, reg, Config{MemoryStore: ms, Nested: true})
+	rules = strings.Join(saver.memoryRulesPreamble(), "\n")
+	assert.Contains(t, rules, "or memory_save.")
+	assert.NotContains(t, rules, "memory_query")
+
+	assert.NotContains(t, renderAssembledPreamble(harnessPreambleData{}), "MEMORY BRIDGE")
+	assert.Contains(t, renderAssembledPreamble(harnessPreambleData{Memory: true}), "MEMORY BRIDGE")
+}

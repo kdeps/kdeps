@@ -204,4 +204,4 @@ The body is `4`. A missing required argument is a `400`.
 | `load_document` | `source` | |
 | `search_local` | query or glob | neither: `search_local: give a query (or a glob) to search for`; path `/`: `search_local: operation on root directory '/' is blocked (set KDEPS_ALLOW_ROOT=true to permit)` |
 | `memory_save`, `memory_search`, `memory_delete` | | no store: `<tool>: memory store is not configured` (the agent attaches its store before the call) |
-| `memory_query` | `query` | empty: `memory_query: query is required`; no agent loop: `memory_query: agent loop is not configured (memory_query is an agent-mode tool)` |
+| `memory_query` | `query` | empty: `memory_query: query is required` |

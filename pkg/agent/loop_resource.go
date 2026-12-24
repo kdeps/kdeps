@@ -75,8 +75,9 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			Live:         req.Live,
 			AutoRetryMax: loopRetries(req.Chat),
 			// Ask mode asks a person as a step's approval: does.
-			Approver:   loopApprover(req.Approve),
-			OnToolCall: req.OnToolCall,
+			Approver:    loopApprover(req.Approve),
+			OnToolCall:  req.OnToolCall,
+			MemoryStore: loopMemoryStore(req),
 		}
 		if req.Chat != nil && reg != nil {
 			cfg.SkillPaths = req.Chat.Skills
@@ -138,9 +139,13 @@ func loopResourceTools(req executorLLM.LoopRequest) (*kdepstools.Registry, error
 		var none *kdepstools.Registry
 		return none, nil
 	}
+	memory := loopMemory(req)
 	all := builtinToolRegistry(req.Ctx)
 	if len(req.Tools) == 0 {
-		return all, nil
+		if memory {
+			return all, nil
+		}
+		return withoutMemoryTools(all), nil
 	}
 	all, err := installLoopTools(req.Ctx, all, req.Tools)
 	if err != nil {
@@ -149,14 +154,44 @@ func loopResourceTools(req executorLLM.LoopRequest) (*kdepstools.Registry, error
 	reg := kdepstools.NewRegistry()
 	for _, name := range req.Tools {
 		t := all.Get(name)
-		if t == nil {
-			continue // a tool that the loop adds itself
+		if t == nil || (!memory && domain.IsMemoryTool(name)) {
+			continue // a tool that the loop adds itself, or memory: false
 		}
 		// A tool the workflow names is offered up front, not behind load_tools.
 		t.OnDemand = false
 		reg.Register(t)
 	}
 	return reg, nil
+}
+
+// SetLoopMemoryDefault turns the long-term memory on or off for the chats
+// with loop: that do not set loop.memory.
+func SetLoopMemoryDefault(on bool) { loopMemoryDefault.Store(on) }
+
+// loopMemory reports whether the loop of req keeps long-term memory.
+func loopMemory(req executorLLM.LoopRequest) bool {
+	loop := domain.ChatLoopConfig{Tools: req.Tools, Memory: req.Memory}
+	return loop.UsesMemory(loopMemoryDefault.Load())
+}
+
+// loopMemoryStore is the store of the loop of req, nil when it keeps none.
+func loopMemoryStore(req executorLLM.LoopRequest) *MemoryStore {
+	if !loopMemory(req) {
+		return nil
+	}
+	return GetOrCreateMemoryStore()
+}
+
+// withoutMemoryTools is reg without the memory tools: a loop that keeps no
+// memory has no store for them, so each call would fail.
+func withoutMemoryTools(reg *kdepstools.Registry) *kdepstools.Registry {
+	out := kdepstools.NewRegistry()
+	for _, t := range reg.List() {
+		if !domain.IsMemoryTool(t.Name) {
+			out.Register(t)
+		}
+	}
+	return out
 }
 
 // builtinToolRegistry is every built-in tool the installed assets declare.

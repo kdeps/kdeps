@@ -21,6 +21,7 @@ package executor
 import (
 	"testing"
 
+	"github.com/expr-lang/expr"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -175,31 +176,25 @@ func TestAddMemoryFunctions_WithStore(t *testing.T) {
 	ctx.Request = &RequestContext{Method: "GET", Path: "/x"}
 	ctx.AgentMemoryStore = &fakeMemoryStore{}
 
+	for _, profile := range []EvalEnvProfile{
+		EvalEnvBasic, EvalEnvRequest, EvalEnvResource, EvalEnvLLM, EvalEnvEngine,
+	} {
+		assert.Contains(t, BuildEvalEnv(ctx, profile), "memory_search", "every field reads the memory")
+	}
 	env := BuildEvalEnv(ctx, EvalEnvEngine)
+	eval := func(code string) any {
+		got, evalErr := expr.Eval(code, env)
+		require.NoError(t, evalErr, code)
+		return got
+	}
 
-	saveFn, ok := env["memory_save"].(func(string, string) bool)
-	require.True(t, ok, "memory_save should be present")
-	searchFn, ok := env["memory_search"].(func(string) []AgentMemoryEntry)
-	require.True(t, ok, "memory_search should be present")
-	listFn, ok := env["memory_list"].(func() []AgentMemoryEntry)
-	require.True(t, ok, "memory_list should be present")
-	deleteFn, ok := env["memory_delete"].(func(string) bool)
-	require.True(t, ok, "memory_delete should be present")
-
-	// Test save and list
-	assert.True(t, saveFn("key1", "value1"))
-	assert.True(t, saveFn("key2", "value2"))
-	entries := listFn()
-	assert.Len(t, entries, 2)
-
-	// Test search
-	results := searchFn("key1")
-	assert.Len(t, results, 2)
-
-	// Test delete
-	assert.True(t, deleteFn("key1"))
-	entries = listFn()
-	assert.Len(t, entries, 1)
+	assert.Equal(t, true, eval(`memory_save("color", "teal")`))
+	assert.Equal(t, true, eval(`memory_save("sizes", [1, 2])`))
+	assert.Len(t, eval(`memory_list()`), 2)
+	assert.Equal(t, "teal", eval(`filter(memory_list(), .key == "color")[0].value`))
+	assert.Equal(t, "[1,2]", eval(`find(memory_search("x"), .key == "sizes").value`))
+	assert.Equal(t, true, eval(`memory_delete("color")`))
+	assert.Len(t, eval(`memory_list()`), 1)
 }
 
 func TestBuildEvalEnv_EngineProfile(t *testing.T) {

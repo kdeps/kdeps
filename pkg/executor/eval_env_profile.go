@@ -18,7 +18,12 @@
 
 package executor
 
-import kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+import (
+	"encoding/json"
+
+	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
+)
 
 // EvalEnvProfile selects which layers compose an expression evaluation environment.
 type EvalEnvProfile int
@@ -43,6 +48,12 @@ func BuildEvalEnv(ctx *ExecutionContext, profile EvalEnvProfile) map[string]inte
 		return make(map[string]interface{})
 	}
 
+	env := evalEnvLayers(ctx, profile)
+	addMemoryFunctions(env, ctx)
+	return env
+}
+
+func evalEnvLayers(ctx *ExecutionContext, profile EvalEnvProfile) map[string]interface{} {
 	switch profile {
 	case EvalEnvBasic, EvalEnvRequest:
 		return buildSubExecutorEvalEnv(ctx, profile)
@@ -91,34 +102,63 @@ func buildEngineEvalEnv(ctx *ExecutionContext) map[string]interface{} {
 	addRichRequestEnv(env, ctx)
 	env["item"] = buildItemAccessorEnv(ctx)
 	addProcessorInputEnv(env, ctx)
-	addMemoryFunctions(env, ctx)
 	return env
 }
 
 // addMemoryFunctions registers memory_save, memory_search, memory_list, and
-// memory_delete expression functions when the agent's MemoryStore is configured.
-// These let workflow resources read and write persistent memory across runs.
+// memory_delete, which read and write the long-term memory of the project. A
+// step has them in every field, and an engine with no store (a component of
+// its own, a test) has none of them.
 func addMemoryFunctions(env map[string]interface{}, ctx *ExecutionContext) {
 	if ctx.AgentMemoryStore == nil {
 		return
 	}
 	ms := ctx.AgentMemoryStore
 
-	env["memory_save"] = func(key, value string) bool {
-		return ms.Set(key, value) == nil
+	env["memory_save"] = func(key string, value any) bool {
+		text, err := memoryText(value)
+		if err == nil {
+			err = ms.Set(key, text)
+		}
+		if err != nil {
+			kdepslog.Warn("memory_save did not save", "key", key, "error", err)
+		}
+		return err == nil
 	}
 
-	env["memory_search"] = func(query string) []AgentMemoryEntry {
-		return ms.Search(query)
+	env["memory_search"] = func(query string) []any {
+		return memoryRows(ms.Search(query))
 	}
 
-	env["memory_list"] = func() []AgentMemoryEntry {
-		return ms.List()
+	env["memory_list"] = func() []any {
+		return memoryRows(ms.List())
 	}
 
 	env["memory_delete"] = func(key string) bool {
 		return ms.Delete(key) == nil
 	}
+}
+
+// memoryText is value as the memory keeps it: a text as it is, anything else
+// as JSON.
+func memoryText(value any) (string, error) {
+	if text, ok := value.(string); ok {
+		return text, nil
+	}
+	data, err := json.Marshal(value)
+	return string(data), err
+}
+
+// memoryRows are entries as expressions read them: memory_list()[0].key.
+func memoryRows(entries []AgentMemoryEntry) []any {
+	rows := make([]any, len(entries))
+	for i, e := range entries {
+		rows[i] = map[string]any{
+			"key": e.Key, "value": e.Value, "type": e.Type,
+			"createdAt": e.CreatedAt, "updatedAt": e.UpdatedAt,
+		}
+	}
+	return rows
 }
 
 func addBasicRequestEnv(env map[string]interface{}, ctx *ExecutionContext) {

@@ -34,9 +34,8 @@ import (
 // defaultRelQueryMaxRows applies when the memory-query-rows-max event is off.
 const defaultRelQueryMaxRows = 500
 
-// The call route lives in pkg/api. This package owns the live loop, so the
-// handler reaches it through the setter. activeLoop is set during Loop
-// construction (loop.go's New) and stays nil when no loop is running.
+// The call route lives in pkg/api. This package owns the memory, so the handler
+// reaches it through the setter.
 //
 //nolint:gochecknoinits // wires memory_query before any call
 func init() {
@@ -51,11 +50,31 @@ func registerMemoryQueryTool(ctx context.Context, reg *kdepstools.Registry) {
 }
 
 func runMemoryQuery(_ context.Context, args map[string]any) (string, error) {
-	if activeLoop == nil {
-		return "", errors.New("memory_query: agent loop is not configured (memory_query is an agent-mode tool)")
+	// A call from outside a loop reads the memory of the project. The tool
+	// calls of a loop belong to its own request, so only that loop reads them.
+	return queryState(GetOrCreateMemoryStore(), nil, args)
+}
+
+// registerOwnMemoryQuery points the memory_query of l at l: its memory and its
+// own tool calls. Requests run at the same time, so the last loop that started
+// is not always the one that asks.
+func (l *Loop) registerOwnMemoryQuery() {
+	if l.registry == nil {
+		return
 	}
+	if t := l.registry.Get("memory_query"); t != nil {
+		t.Execute = func(args map[string]any) (string, error) {
+			return queryState(l.MemoryStore(), l.ToolCallLog(), args)
+		}
+	}
+}
+
+func queryState(ms *MemoryStore, calls []ToolCallRecord, args map[string]any) (string, error) {
 	query, _ := args[toolParamQuery].(string)
-	env := buildQueryEnv(activeLoop.MemoryStore(), activeLoop.ToolCallLog())
+	if strings.TrimSpace(query) == "" {
+		return "", errors.New("memory_query: query is required")
+	}
+	env := buildQueryEnv(ms, calls)
 	program, err := expr.Compile(query, expr.Env(env))
 	if err != nil {
 		hint := infixOperatorHint(query)

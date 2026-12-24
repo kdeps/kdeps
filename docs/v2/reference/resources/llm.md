@@ -581,7 +581,7 @@ chat:
 |---|---|
 | left out, or `false` | One model call (the default) |
 | `true` | The agent loop with its defaults: every built-in tool, the default round limit, a fresh conversation each request |
-| a mapping | The agent loop with the rules you set: `tools`, `maxRounds`, `session` |
+| a mapping | The agent loop with the rules you set: `tools`, `maxRounds`, `session`, `memory` |
 
 ```yaml
 chat:
@@ -592,7 +592,7 @@ chat:
   loop: true
 ```
 
-`tools: none` offers the model no tools. The loop then only keeps the conversation, and kdeps sends none of its tool instructions. Use it for a chat with memory:
+`tools: none` offers the model no tools. The loop then only keeps the conversation, and kdeps sends none of its tool instructions. Use it for a chat that remembers the conversation:
 
 <div v-pre>
 
@@ -611,6 +611,8 @@ chat:
 ```
 
 </div>
+
+`session` keeps one conversation. `memory: true` keeps facts across all sessions of the project, as notes in `~/.kdeps/notes`. All callers share those facts, so do not turn it on for a public chat. See [Persistent memory](/workflow/agent-loop/memory).
 
 The loop is off unless you ask for it: with `loop: true` and no `tools:` list, the model can call every built-in tool, including `bash_exec` and `edit_file`. List the tools a chat needs when its prompt carries text you do not control. `kdeps validate` and `kdeps run` warn when a `public: true` route reaches a loop with no `tools:` list.
 
@@ -834,7 +836,7 @@ chat:
 
 An unknown name fails the resource.
 
-The memory tools (`memory_save`, `memory_search`, `memory_delete`) use the memory store of the run. For this reason, start the workflow with `kdeps run --memory`. Without it, they answer that no store is configured. `knowledge_recall` reads the [knowledge vault](/workflow/agent-loop/knowledge) notes related to a query.
+The memory tools (`memory_save`, `memory_search`, `memory_delete`, `memory_query`) use the [memory of the project](/workflow/agent-loop/memory). `knowledge_recall` reads the [knowledge vault](/workflow/agent-loop/knowledge) notes related to a query.
 
 A chat can use an OpenRouter free model (`backend: openrouter`, an id ending in `:free`). If the provider rate-limits or refuses the request, the chat moves to the next free id (`openrouter-provider-limit`, `openrouter-refusal` events). It stays on the id that answered. Free-model requests share the `openrouter-free-per-minute` queue.
 

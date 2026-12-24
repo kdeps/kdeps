@@ -98,7 +98,7 @@ apiResponse:
     recalled: "{{ output('recall') }}"
 YAML
 
-"$KDEPS_BIN" run --memory "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
+"$KDEPS_BIN" run "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
 KDEPS_PID=$!
 if ! wait_for_kdeps_port "$PORT" 20 "" "$LOG_FILE"; then
     fail_server_startup "Workflow chat memory tools: server failed to start" "$LOG_FILE"
@@ -109,7 +109,7 @@ kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
 
 if echo "$RESP" | grep -q 'TOOL RESULT Saved' || echo "$RESP" | grep -q 'TOOL RESULT .*e2e-color'; then
-    test_passed "Workflow chat memory tools - memory_save writes the run's memory store (kdeps run --memory)"
+    test_passed "Workflow chat memory tools - memory_save writes the project's memory with no flag"
 else
     test_failed "Workflow chat memory tools - memory_save writes the run's memory store" "resp=$RESP"
 fi

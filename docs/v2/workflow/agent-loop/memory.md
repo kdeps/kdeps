@@ -13,6 +13,27 @@ summary: Louvain first, Leiden later.
 Louvain first, Leiden later.
 ```
 
+Turn it on for a chat with `loop:`:
+
+<div v-pre>
+
+```yaml
+chat:
+  context:
+    prompt: "{{ input('message') }}"
+  loop:
+    tools: [read_file, memory_save, memory_query]
+    memory: true
+```
+
+</div>
+
+The model sees the saved facts at each turn, and saves new ones. The memory belongs to the folder that you start kdeps in. `kdeps new my-agent --template assistant` makes an assistant with memory.
+
+To change or remove a fact, edit or delete its file in `~/.kdeps/notes/projects/<project>/memory/`.
+
+A project has one memory for all its callers. Do not use it for a public chat: one visitor can read what another one said. Use [`loop.session`](/reference/resources/llm) there.
+
 ## Read next
 
 - [Persistent memory reference](/reference/agent-loop/memory) - every key, option and detail

@@ -73,3 +73,35 @@ func TestLoopWarnings_PublicRouteToEveryTool(t *testing.T) {
 	assert.Contains(t, got[0].Message, "route /chat is public")
 	assert.Contains(t, got[0].Message, "loop.tools: none")
 }
+
+func TestLoopWarnings_MemorySharedByStrangers(t *testing.T) {
+	on, off := true, false
+	loop := func(memory *bool, tools ...string) *domain.ChatConfig {
+		return &domain.ChatConfig{Loop: &domain.ChatLoopConfig{Tools: tools, Memory: memory}}
+	}
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		{ActionID: "on", Chat: loop(&on, "calculator")},
+		{ActionID: "tool", Chat: loop(nil, "memory_save")},
+		{ActionID: "off", Chat: loop(&off, "memory_save")},
+		{ActionID: "unset", Chat: loop(nil, "calculator")},
+	}}
+	ids := func() []string {
+		var out []string
+		for _, is := range validator.LoopWarnings(wf) {
+			assert.Contains(t, is.Message, "one memory for all callers")
+			out = append(out, is.ActionID)
+		}
+		return out
+	}
+	assert.Empty(t, ids(), "one user at a prompt")
+
+	wf.Settings.APIServer = &domain.APIServerConfig{Routes: []domain.Route{{Path: "/chat"}}}
+	assert.Empty(t, ids(), "the route needs a token")
+
+	wf.Settings.APIServer.Routes[0].Public = true
+	assert.Equal(t, []string{"on", "tool"}, ids())
+
+	wf.Settings.APIServer = nil
+	wf.Settings.Input = &domain.InputConfig{Listen: []domain.ListenSpec{{Listener: "telegram_updates"}}}
+	assert.Equal(t, []string{"on", "tool"}, ids())
+}

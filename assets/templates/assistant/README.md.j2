@@ -16,4 +16,5 @@ kdeps run workflow.yaml
 
 - `resources/assistant.yaml`: the model and the tools the agent may call (`loop.tools`). The default model is `ministral3`, a local 3B llamafile. A 1B model does not call tools.
 - `repl.sessionId` in `workflow.yaml`: the stored conversation. Change it to start a new one.
+- `loop.memory`: the assistant remembers facts about this folder in later sessions. Say "remember that ..." to save one. Each fact is a markdown note in `~/.kdeps/notes/projects/<folder>/memory/`: edit or delete the file to change what it knows. `memory: false` turns this off.
 - File tools stay inside the folder you run from (or `KDEPS_WORKSPACE_ROOT`).

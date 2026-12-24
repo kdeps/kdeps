@@ -29,7 +29,9 @@ import (
 // LoopWarnings is what kdeps run says about the agent loops of workflow
 // before it starts; kdeps validate lists them with its other warnings.
 func LoopWarnings(workflow *domain.Workflow) []AnalysisIssue {
-	return withFiles(workflow, append(detectLoopIgnoredKeys(workflow), detectOpenLoopTools(workflow)...))
+	return withFiles(workflow, slices.Concat(
+		detectLoopIgnoredKeys(workflow), detectOpenLoopTools(workflow), detectSharedLoopMemory(workflow),
+	))
 }
 
 // detectLoopIgnoredKeys warns about chat keys that have no effect next to
@@ -72,25 +74,14 @@ func detectLoopIgnoredKeys(workflow *domain.Workflow) []AnalysisIssue {
 // detectOpenLoopTools warns about a chat that lets any visitor of a public
 // route reach every built-in tool: loop: with no tools list.
 func detectOpenLoopTools(workflow *domain.Workflow) []AnalysisIssue {
-	if workflow.Settings.APIServer == nil {
-		return nil
-	}
-	var public []string
-	for _, route := range workflow.Settings.APIServer.Routes {
-		if route.Public {
-			public = append(public, route.Path)
-		}
-	}
+	public := publicRoutes(workflow)
 	var issues []AnalysisIssue
 	for _, r := range workflow.Resources {
 		if r == nil || r.Chat == nil || r.Chat.Loop == nil || len(r.Chat.Loop.Tools) > 0 {
 			continue
 		}
-		open := slices.IndexFunc(public, func(path string) bool {
-			return r.Validations == nil || len(r.Validations.Routes) == 0 ||
-				slices.Contains(r.Validations.Routes, path)
-		})
-		if open < 0 {
+		path := reachedRoute(r, public)
+		if path == "" {
 			continue
 		}
 		issues = append(issues, AnalysisIssue{
@@ -100,8 +91,78 @@ func detectOpenLoopTools(workflow *domain.Workflow) []AnalysisIssue {
 				"route %s is public and this chat's loop: has no tools list, so anyone who can reach the "+
 					"route can have the model run every built-in tool, bash_exec included. "+
 					"List the tools it needs under loop.tools, or set loop.tools: none to only keep the conversation",
-				public[open]),
+				path),
 		})
 	}
 	return issues
+}
+
+// publicRoutes lists the paths of the API routes that need no token.
+func publicRoutes(workflow *domain.Workflow) []string {
+	if workflow.Settings.APIServer == nil {
+		return nil
+	}
+	var public []string
+	for _, route := range workflow.Settings.APIServer.Routes {
+		if route.Public {
+			public = append(public, route.Path)
+		}
+	}
+	return public
+}
+
+// reachedRoute is the first of paths that runs r, or "".
+func reachedRoute(r *domain.Resource, paths []string) string {
+	for _, path := range paths {
+		if r.Validations == nil || len(r.Validations.Routes) == 0 || slices.Contains(r.Validations.Routes, path) {
+			return path
+		}
+	}
+	return ""
+}
+
+// detectSharedLoopMemory warns about a chat that keeps long-term memory and
+// that strangers talk to. A project has one memory, so what one visitor says
+// can be in the prompt of the next.
+func detectSharedLoopMemory(workflow *domain.Workflow) []AnalysisIssue {
+	public := publicRoutes(workflow)
+	bot := chatBotListener(workflow.Settings.Input)
+	var issues []AnalysisIssue
+	for _, r := range workflow.Resources {
+		if r == nil || r.Chat == nil || r.Chat.Loop == nil || !r.Chat.Loop.UsesMemory(false) {
+			continue
+		}
+		who := ""
+		if path := reachedRoute(r, public); path != "" {
+			who = "route " + path + " is public"
+		} else if bot != "" {
+			who = "listener " + bot + " lets each user of the bot run this chat"
+		}
+		if who == "" {
+			continue
+		}
+		issues = append(issues, AnalysisIssue{
+			ActionID: r.ActionID,
+			Severity: severityWarning,
+			Message: who + " and its loop: keeps long-term memory. The project has one memory for all callers, " +
+				"so one caller can read what another one said. " +
+				"To keep each conversation apart, use loop.session and remove loop.memory and the memory tools",
+		})
+	}
+	return issues
+}
+
+// chatBotListener is the first listener of input that brings the messages of
+// chat users, or "".
+func chatBotListener(input *domain.InputConfig) string {
+	if input == nil {
+		return ""
+	}
+	bots := []string{"telegram_updates", "slack_events", "discord_gateway", "whatsapp_webhook"}
+	for _, spec := range input.Listen {
+		if slices.Contains(bots, spec.Listener) {
+			return spec.Listener
+		}
+	}
+	return ""
 }

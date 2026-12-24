@@ -126,6 +126,13 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	if cleanup != nil {
 		defer cleanup()
 	}
+	// The evals start with an empty memory, and do not write to the user's.
+	memoryDir, err := os.MkdirTemp("", "kdeps-test-memory-")
+	if err != nil {
+		return fmt.Errorf("memory folder of the evals: %w", err)
+	}
+	defer os.RemoveAll(memoryDir)
+	agent.UseTemporaryMemory(memoryDir)
 	if isAgencyFile(workflowPath) {
 		return runAgencyTests(cmd, workflowPath, flags, logLevel, debugMode)
 	}

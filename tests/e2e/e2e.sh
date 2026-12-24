@@ -152,6 +152,7 @@ scenario test_workflow_chat_nudges.sh
 scenario test_workflow_chat_memory_tools.sh
 scenario test_workflow_chat_openrouter_free.sh
 scenario test_workflow_chat_loop.sh
+scenario test_workflow_loop_memory.sh
 scenario test_workflow_chat_max_rounds_one.sh
 scenario test_workflow_chat_job.sh
 scenario test_workflow_chat_auto.sh
