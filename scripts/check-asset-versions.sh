@@ -16,8 +16,9 @@ set -euo pipefail
 base=${1:?base ref}
 head=${2:?head ref}
 
-flat_re='^assets/(harness|events|actions|presets|tools|commands|recipes|models|defaults|providers|knowledge|codegraph)/[^/]+\.yaml$'
-bundle_re='^assets/(templates|docker|k8s|schemas|components)/([^/]+)/'
+# Every folder in assets/ counts, so a new set is checked from its first day.
+flat_re='^assets/[^/]+/[^/]+\.yaml$'
+bundle_re='^assets/([^/]+)/([^/]+)/'
 
 version_at() { # <ref> <path> -> version or empty
 	git show "$1:$2" 2>/dev/null | sed -n 's/^version:[[:space:]]*"\{0,1\}\([^"[:space:]]*\)"\{0,1\}[[:space:]]*$/\1/p' | head -n1
