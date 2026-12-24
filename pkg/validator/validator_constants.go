@@ -26,7 +26,6 @@ const (
 	resourceTypeChat       = "chat"
 	enumKeyChatBackend     = "run.chat.backend"
 	enumKeyHTTPMethod      = "run.httpClient.method"
-	enumKeyContextLength   = "run.chat.contextLength"
 	routePatternSuggestion = "Must start with '/'. Example: '/api/users'"
 	// Suggestion for a duration, such as loop.every.
 	durationPatternSuggestion = "Write a duration: 500ms, 30s, 5m or 1h30m"

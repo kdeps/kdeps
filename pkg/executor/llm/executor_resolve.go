@@ -51,6 +51,7 @@ func (e *Executor) ensureModelAvailable(
 	}
 	configCopy := *resolvedConfig
 	configCopy.Model = modelStr
+	askWorkflowContext(nil, &configCopy, modelStr)
 	var ensureErr error
 	if ensureModelForTest != nil {
 		ensureErr = ensureModelForTest(e.modelManager, &configCopy)

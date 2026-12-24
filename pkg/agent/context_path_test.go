@@ -115,10 +115,7 @@ func TestRecordContextSegmentTokens_RecordsPositive(t *testing.T) {
 // from the servable model or KDEPS_CTX_SIZE. Without this fallback the
 // context-path line would silently never show for any local model session.
 func TestContextPathStatus_UsesLocalContextSizeForFileBackend(t *testing.T) {
-	orig := executorLLM.LocalContextSize()
-	executorLLM.SetLocalContextSize(32768)
-	t.Cleanup(func() { executorLLM.SetLocalContextSize(orig) })
-
+	t.Setenv("KDEPS_CTX_SIZE", "32768")
 	resetContextSegments("some-local-llamafile-model", executorLLM.BackendFile)
 	recordContextSegment("system prompt", "hello world")
 
@@ -128,10 +125,7 @@ func TestContextPathStatus_UsesLocalContextSizeForFileBackend(t *testing.T) {
 }
 
 func TestContextPathStatus_CloudBackendIgnoresLocalContextSize(t *testing.T) {
-	orig := executorLLM.LocalContextSize()
-	executorLLM.SetLocalContextSize(32768)
-	t.Cleanup(func() { executorLLM.SetLocalContextSize(orig) })
-
+	t.Setenv("KDEPS_CTX_SIZE", "32768")
 	resetContextSegments(modelGPT4o, "openai")
 	recordContextSegment("system prompt", "hello world")
 

@@ -84,10 +84,6 @@ func (m *modelCalls) callRoute(messages []map[string]any, rc ChatRequestConfig) 
 		}
 		m.calls[m.current] = call
 	}
-	if m.current > 0 {
-		backend, _ := resolveBackendAndBaseURL(m.cfg)
-		rc.ContextLength = m.e.resolveChatRequestConfig(m.cfg, nil, backend).ContextLength
-	}
 	return call(messages, rc)
 }
 

@@ -194,7 +194,7 @@ The name of a family (`qwen3.5`) is its smallest original model. The `FROM` colu
 
 Environment overrides:
 - `KDEPS_LLAMA_SERVER_BIN` - path to the `llama-server` binary
-- `KDEPS_CTX_SIZE` - context window size of the local model server. The default is 8192 tokens (`chat.context_length` in the executor defaults). A chat with `loop:` needs about 4000 tokens for its own prompt.
+- `KDEPS_CTX_SIZE` - the default context of the local model server. Without it, the default is 8192 tokens. A chat sets its own with [`contextLength`](/workflow/resources/llm#context-length). A chat with `loop:` needs about 4000 tokens for its own prompt.
 
 ---
 

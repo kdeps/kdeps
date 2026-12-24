@@ -221,7 +221,7 @@ func startGGUFServer(ctx context.Context, path string, port int) (int, error) {
 			"--host", "127.0.0.1",
 			"--port", strconv.Itoa(port),
 		}
-		args = append(args, llamaSlotArgs()...)
+		args = append(args, llamaSlotArgs(path)...)
 		if !ggufCPUFallbackActive() {
 			args = append(args, "--n-gpu-layers", ggufGPULayers)
 		}

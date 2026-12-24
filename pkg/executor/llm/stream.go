@@ -20,7 +20,6 @@ package llm
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -33,7 +32,6 @@ import (
 	"strings"
 	"sync/atomic"
 	"text/template"
-	"time"
 
 	wx "github.com/IBM/watsonx-go/pkg/models"
 	kgsearch "github.com/kdeps/kartographer/search"
@@ -49,7 +47,6 @@ import (
 	lcgoogleai "github.com/tmc/langchaingo/llms/googleai"
 	lchuggingface "github.com/tmc/langchaingo/llms/huggingface"
 	lcmaritaca "github.com/tmc/langchaingo/llms/maritaca"
-	lcollama "github.com/tmc/langchaingo/llms/ollama"
 	lcopenai "github.com/tmc/langchaingo/llms/openai"
 	lcwatsonx "github.com/tmc/langchaingo/llms/watsonx"
 
@@ -182,15 +179,6 @@ func buildLangchainLLM(ctx context.Context, cfg *domain.ChatConfig) (llms.Model,
 				wx.WithWatsonxProjectID(os.Getenv("WATSONX_PROJECT_ID")),
 			)
 
-		case backendOllama:
-			// The native client has no tool-call support in langchaingo, so the
-			// OpenAI-compatible endpoint is used unless Ollama-only options are set.
-			if cfg.OllamaThink || cfg.OllamaKeepAlive != "" || cfg.OllamaPullModel {
-				model, err = buildNativeOllamaLLM(cfg)
-			} else {
-				model, err = buildOpenAICompatLLM(cfg, backend)
-			}
-
 		default:
 			model, err = buildOpenAICompatLLM(cfg, backend)
 		}
@@ -246,6 +234,9 @@ func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, e
 	// One client carries every transport: an option per client would keep
 	// only the last one.
 	transport := http.DefaultTransport
+	if backend == backendOllama {
+		transport = &ollamaTransport{base: transport, cfg: cfg}
+	}
 	// Backends that require reasoning_content to be replayed get a transport
 	// that injects it into the outgoing request, since langchaingo cannot carry
 	// the field on a message.
@@ -276,46 +267,6 @@ func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, e
 	}
 
 	return lcopenai.New(opts...)
-}
-
-// buildNativeOllamaLLM constructs a native Ollama LLM when Ollama-specific options
-// (OllamaThink, OllamaKeepAlive, OllamaPullModel) are set. Falls back to the OpenAI-compat
-// path otherwise to preserve full feature parity for the common case.
-func buildNativeOllamaLLM(cfg *domain.ChatConfig) (llms.Model, error) {
-	// The native client takes the server root.
-	serverURL := strings.TrimSuffix(kdepsconfig.ServerBaseURL(cmp.Or(cfg.BaseURL, ollamaHostURL())), "/v1")
-	if serverURL == "" {
-		serverURL = defaultOllamaURL
-	}
-	opts := []lcollama.Option{
-		lcollama.WithServerURL(serverURL),
-		lcollama.WithModel(cfg.Model),
-	}
-	if cfg.OllamaThink {
-		opts = append(opts, lcollama.WithThink(true))
-	}
-	if cfg.OllamaKeepAlive != "" {
-		opts = append(opts, lcollama.WithKeepAlive(cfg.OllamaKeepAlive))
-	}
-	if cfg.OllamaPullModel {
-		opts = append(opts, lcollama.WithPullModel())
-		if cfg.OllamaPullTimeout != "" {
-			if d, parseErr := time.ParseDuration(cfg.OllamaPullTimeout); parseErr == nil && d > 0 {
-				opts = append(opts, lcollama.WithPullTimeout(d))
-			}
-		}
-	}
-	numCtx := cfg.OllamaNumCtx
-	if numCtx == 0 {
-		numCtx = cfg.ContextSize
-	}
-	if numCtx == 0 {
-		numCtx = LocalContextSize()
-	}
-	if numCtx > 0 {
-		opts = append(opts, lcollama.WithRunnerNumCtx(numCtx))
-	}
-	return lcollama.New(opts...)
 }
 
 // buildGoogleAILLM constructs a Google AI LLM with all provider-specific options.
@@ -703,15 +654,7 @@ func injectChainOfThought(msgs []llms.MessageContent) []llms.MessageContent {
 // When FewShotEmbeddingModel is set and FewShotSelectK > 0, it pre-selects few-shot
 // examples via embedding cosine similarity and clears FewShotSelectK so the Jaccard
 // path in buildLangchainMessages is skipped.
-// When ContextSize > 0 and the backend is file or gguf, it updates the package-level
-// context size variable so the next server start uses the requested window.
 func prepareCfg(ctx context.Context, cfg *domain.ChatConfig) *domain.ChatConfig {
-	if cfg.ContextSize > 0 {
-		switch cfg.Backend {
-		case BackendFile, BackendGGUF:
-			SetLocalContextSize(cfg.ContextSize)
-		}
-	}
 	fewShotModel := cfg.FewShotEmbeddingModel
 	if isSystemSentinel(fewShotModel) {
 		fewShotModel = ""

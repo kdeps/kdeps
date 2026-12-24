@@ -57,7 +57,7 @@ func (s *ModelService) serveLlamafileModel(ctx context.Context, model string, po
 	_, err = mgr.Serve(ctx, path, port)
 	if err == nil {
 		servedLlamafilesMu.Lock()
-		servedLlamafileNames[path] = model
+		servedLlamafileNames[serverKey(path)] = model
 		servedLlamafilesMu.Unlock()
 	}
 	return err
@@ -70,13 +70,14 @@ func (s *ModelService) llamafileServerURL(model string) string {
 	if err != nil {
 		return ""
 	}
+	key := serverKey(path)
 	servedLlamafilesMu.Lock()
-	port := servedLlamafiles[path]
+	port := servedLlamafiles[key]
 	servedLlamafilesMu.Unlock()
 	if port != 0 && isHealthy(s.ctx, localServerURL(port)) {
 		return localServerURL(port) + "/v1"
 	}
-	if saved := readServerPortFile(path); saved != 0 && isHealthy(s.ctx, localServerURL(saved)) {
+	if saved := readServerPortFile(key); saved != 0 && isHealthy(s.ctx, localServerURL(saved)) {
 		return localServerURL(saved) + "/v1"
 	}
 	return ""

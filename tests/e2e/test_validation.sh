@@ -224,10 +224,10 @@ test_enhanced_error() {
 # Create temporary test files with invalid enum values
 # Each test will create its own temp directory to avoid conflicts
 
-# Test 1: Invalid contextLength type (string instead of integer) - using resource file
+# Test 1: a contextLength below the minimum - using resource file
 TEMP_DIR1=$(mktemp -d)
 mkdir -p "$TEMP_DIR1/resources"
-cat > "$TEMP_DIR1/invalid-contextlength-type.yaml" << 'EOF'
+cat > "$TEMP_DIR1/invalid-contextlength.yaml" << 'EOF'
 apiVersion: kdeps.io/v1
 kind: Workflow
 metadata:
@@ -242,45 +242,19 @@ actionId: test
 name: test
 chat:
   context:
-    contextLength: "invalid"
+    contextLength: 8
     prompt: test
 EOF
 
-test_enhanced_error "$TEMP_DIR1/invalid-contextlength-type.yaml" \
-    "Enhanced error for invalid backend type" \
-    "chat.context.contextLength" \
-    "4096"
+OUT1=$("$KDEPS_BIN" validate "$TEMP_DIR1/invalid-contextlength.yaml" 2>&1 || true)
+if output_grep "chat.context.contextLength" "$OUT1" && output_grep "at least 1024" "$OUT1"; then
+    test_passed "Enhanced error for a contextLength that is too small"
+else
+    test_failed "Enhanced error for a contextLength that is too small" "$OUT1"
+fi
 rm -rf "$TEMP_DIR1"
 
-# Test 2: Invalid contextLength value (not in enum) - using resource file
-TEMP_DIR2=$(mktemp -d)
-mkdir -p "$TEMP_DIR2/resources"
-cat > "$TEMP_DIR2/invalid-contextlength-value.yaml" << 'EOF'
-apiVersion: kdeps.io/v1
-kind: Workflow
-metadata:
-  name: test
-  targetActionId: test
-deploy:
-  runtime:
-    timezone: UTC
-EOF
-cat > "$TEMP_DIR2/resources/test.yaml" << 'EOF'
-actionId: test
-name: test
-chat:
-  context:
-    contextLength: 999
-    prompt: test
-EOF
-
-test_enhanced_error "$TEMP_DIR2/invalid-contextlength-value.yaml" \
-    "Enhanced error for invalid backend value" \
-    "chat.context.contextLength" \
-    "4096"
-rm -rf "$TEMP_DIR2"
-
-# Test 3: Invalid HTTP method type - using resource file
+# Test 2: Invalid HTTP method type - using resource file
 TEMP_DIR3=$(mktemp -d)
 mkdir -p "$TEMP_DIR3/resources"
 cat > "$TEMP_DIR3/invalid-method-type.yaml" << 'EOF'
@@ -307,7 +281,7 @@ test_enhanced_error "$TEMP_DIR3/invalid-method-type.yaml" \
     "GET"
 rm -rf "$TEMP_DIR3"
 
-# Test 4: Invalid HTTP method value - using resource file
+# Test 3: Invalid HTTP method value - using resource file
 TEMP_DIR4=$(mktemp -d)
 mkdir -p "$TEMP_DIR4/resources"
 cat > "$TEMP_DIR4/invalid-method-value.yaml" << 'EOF'
@@ -333,36 +307,6 @@ test_enhanced_error "$TEMP_DIR4/invalid-method-value.yaml" \
     "httpClient.method" \
     "GET"
 rm -rf "$TEMP_DIR4"
-
-# Test 5: Invalid contextLength value - using resource file
-TEMP_DIR5=$(mktemp -d)
-mkdir -p "$TEMP_DIR5/resources"
-cat > "$TEMP_DIR5/invalid-contextlength.yaml" << 'EOF'
-apiVersion: kdeps.io/v1
-kind: Workflow
-metadata:
-  name: test
-  targetActionId: test
-deploy:
-  runtime:
-    timezone: UTC
-EOF
-cat > "$TEMP_DIR5/resources/test.yaml" << 'EOF'
-actionId: test
-name: test
-chat:
-  model:
-    name: llama3.2
-  context:
-    contextLength: 5000
-    prompt: test
-EOF
-
-test_enhanced_error "$TEMP_DIR5/invalid-contextlength.yaml" \
-    "Enhanced error for invalid contextLength value" \
-    "chat.context.contextLength" \
-    "4096"
-rm -rf "$TEMP_DIR5"
 
 # Test 6: Invalid apiVersion
 TEMP_DIR6=$(mktemp -d)

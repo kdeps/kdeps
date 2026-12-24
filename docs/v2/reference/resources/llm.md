@@ -36,7 +36,7 @@ chat:
     thinking:
       mode: none          # default: auto on models that reason; none = off
   context:
-    contextLength: auto   # sized for the backend (the default)
+    contextLength: auto   # the default size (8192 for a local model)
   tools:
     list: auto            # every built-in kdeps tool a workflow can call (default: none)
     maxRounds: auto       # the chat-max-rounds event, 25 (the default)
@@ -143,7 +143,7 @@ chat:
 
     prompt: "{{ get('q') }}"  # the prompt; supports {{ }} interpolation
 
-    contextLength: 8192   # context window in tokens (4096, 8192, 16384, ...)
+    contextLength: 8192   # the context of the model, in tokens
 ```
 
 </div>
@@ -298,14 +298,24 @@ chat:
 
 ## Context length
 
-Control the context window:
+The context of a model holds the prompt, the history and the answer. `contextLength` sets its size in tokens, from 1024. `model.contextSize` is another name for it.
 
 ```yaml
 # resources/example.yaml
 chat:
   context:
-    contextLength: 8192  # Options: 4096, 8192, 16384, 32768, 65536, 131072, 262144
+    contextLength: 32768
 ```
+
+| Backend | What it does |
+|---|---|
+| `file`, `gguf` | kdeps starts the model server with this context. A larger context needs more memory. |
+| `ollama` | Each request asks Ollama for this context (`num_ctx`). |
+| Cloud models, your own server | The provider sets the real context. A chat with `loop:` makes a summary of the older turns before the conversation is longer than your value. |
+
+If you do not set it, a local model has 8192 tokens. Change this default with `KDEPS_CTX_SIZE`, `llm.ctx_size`, or `resource_defaults.chat.context_length` in `~/.kdeps/config.yaml`.
+
+All chats of a workflow with the same local model share one server. The server gets the largest context that these chats need. A chat with no `contextLength` needs the default.
 
 ## Knowledge recall
 

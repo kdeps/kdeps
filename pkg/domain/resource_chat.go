@@ -108,7 +108,7 @@ type ChatConfig struct {
 	// status line.
 	TurnMeter bool `yaml:"-"`
 
-	ContextLength int    `yaml:"contextLength,omitempty"` // Context length in tokens: 4096, 8192, 16384, 32768, 65536, 131072, 262144 (default: 4096)
+	ContextLength int    `yaml:"contextLength,omitempty"` // the context of the model, in tokens (0: the default size)
 	Role          string `yaml:"role"`
 	Prompt        string `yaml:"prompt"`
 	// Messages is an expression yielding runtime conversation history as an
@@ -292,7 +292,6 @@ type ChatConfig struct {
 	OpenAIWebSearch bool `yaml:"openAIWebSearch,omitempty"`
 
 	// OllamaThink enables reasoning mode for Ollama models that support it (Ollama 0.9.0+, e.g. deepseek-r1).
-	// Activates the native Ollama path instead of the OpenAI-compat path.
 	OllamaThink bool `yaml:"ollamaThink,omitempty"`
 	// OllamaKeepAlive controls how long the model stays loaded in memory after a request.
 	// Accepts Go duration strings: "5m" (default), "-1" (indefinite), "0" (unload immediately).
@@ -301,13 +300,11 @@ type ChatConfig struct {
 	OllamaPullModel bool `yaml:"ollamaPullModel,omitempty"`
 	// OllamaPullTimeout sets the timeout for model pulling (e.g. "10m"). Only used when OllamaPullModel is true.
 	OllamaPullTimeout string `yaml:"ollamaPullTimeout,omitempty"`
-	// OllamaNumCtx sets the context window size for Ollama inference (num_ctx).
-	// Overrides the server default for this call only. 0 means use server default.
+	// OllamaNumCtx is another name for ContextLength on Ollama. ContextLength and
+	// ContextSize win.
 	OllamaNumCtx int `yaml:"ollamaNumCtx,omitempty"`
 
-	// ContextSize overrides the context window (--ctx-size) for local backends
-	// (file, gguf) and num_ctx for Ollama. 0 means use the current session default.
-	// For file/gguf backends this restarts the model server with the new size.
+	// ContextSize is another name for ContextLength, which wins.
 	ContextSize int `yaml:"contextSize,omitempty"`
 
 	// Advanced LLM parameters (may not be supported by all backends)

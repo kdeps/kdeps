@@ -36,7 +36,7 @@ chat:
   model:
     backend: ollama  # or omit for default
   context:
-    contextLength: 4096  # 4k tokens (default)
+    contextLength: 8192  # The context of the model in tokens (8192 is the default)
 ```
 
 ### Cloud Backends
@@ -48,8 +48,6 @@ chat:
   model:
     backend: openai
     name: gpt-6.2-sol
-  context:
-    contextLength: 8192  # 8k tokens
 ```
 
 #### Anthropic (Claude)
@@ -59,8 +57,6 @@ chat:
   model:
     backend: anthropic
     name: claude-sonnet-5-5
-  context:
-    contextLength: 32768  # 32k tokens
 ```
 
 #### Google (Gemini)
@@ -70,8 +66,6 @@ chat:
   model:
     backend: google
     name: gemini-3.8-flash
-  context:
-    contextLength: 65536  # 64k tokens
 ```
 
 #### Groq
@@ -81,8 +75,6 @@ chat:
   model:
     backend: groq
     name: llama-3.1-70b-versatile
-  context:
-    contextLength: 131072  # 128k tokens
 ```
 
 #### Together AI

@@ -38,10 +38,7 @@ import (
 // the underlying server apply its own implicit -- often much smaller --
 // default and truncate large tool-call arguments like write_file's content).
 func TestSyntheticCallMaxTokens_LocalBackends(t *testing.T) {
-	orig := executorLLM.LocalContextSize()
-	executorLLM.SetLocalContextSize(12345)
-	t.Cleanup(func() { executorLLM.SetLocalContextSize(orig) })
-
+	t.Setenv("KDEPS_CTX_SIZE", "12345")
 	for _, backend := range []string{
 		executorLLM.BackendFile,
 		executorLLM.BackendGGUF,
@@ -85,19 +82,15 @@ func TestSyntheticCallMaxTokens_UnknownModel(t *testing.T) {
 
 // TestSyntheticCallMaxTokens_TracksContextSizeChanges confirms the returned
 // cap is read fresh each call (not memoized at package-init time), since
-// KDEPS_CTX_SIZE / SetLocalContextSize can change after startup (e.g. a
-// chat: resource's contextSize field restarting the local server, see
-// stream.go's SetLocalContextSize call).
+// the context size can change after startup (a chat with another
+// context.contextLength starts its own server).
 func TestSyntheticCallMaxTokens_TracksContextSizeChanges(t *testing.T) {
-	orig := executorLLM.LocalContextSize()
-	t.Cleanup(func() { executorLLM.SetLocalContextSize(orig) })
-
-	executorLLM.SetLocalContextSize(4096)
+	t.Setenv("KDEPS_CTX_SIZE", "4096")
 	first := syntheticCallMaxTokens(executorLLM.BackendGGUF, "any-model")
 	require.NotNil(t, first)
 	assert.Equal(t, 4096, *first)
 
-	executorLLM.SetLocalContextSize(32768)
+	t.Setenv("KDEPS_CTX_SIZE", "32768")
 	second := syntheticCallMaxTokens(executorLLM.BackendGGUF, "any-model")
 	require.NotNil(t, second)
 	assert.Equal(t, 32768, *second, "must reflect the updated context size, not a stale cached value")
@@ -107,10 +100,7 @@ func TestSyntheticCallMaxTokens_TracksContextSizeChanges(t *testing.T) {
 // main turn-loop chat config (Run's call path) actually carries the fix:
 // a gguf-backend Loop gets an explicit MaxTokens equal to --ctx-size.
 func TestBuildChatConfig_MaxTokens_LocalBackend(t *testing.T) {
-	orig := executorLLM.LocalContextSize()
-	executorLLM.SetLocalContextSize(16384)
-	t.Cleanup(func() { executorLLM.SetLocalContextSize(orig) })
-
+	t.Setenv("KDEPS_CTX_SIZE", "16384")
 	loop := &Loop{
 		config:  Config{Model: "qwen2.5:1.5b", Backend: executorLLM.BackendGGUF},
 		session: NewSession(0),
@@ -163,10 +153,7 @@ func TestBuildChatConfig_OutputTokenCapWins(t *testing.T) {
 // *domain.Workflow passed to engine.Execute.
 
 func TestCompactWithLLM_MaxTokens_LocalBackend(t *testing.T) {
-	orig := executorLLM.LocalContextSize()
-	executorLLM.SetLocalContextSize(16384)
-	t.Cleanup(func() { executorLLM.SetLocalContextSize(orig) })
-
+	t.Setenv("KDEPS_CTX_SIZE", "16384")
 	var captured *domain.Workflow
 	eng := executor.NewEngine(context.Background(), nil)
 	eng.SetExecuteFunc(func(wf *domain.Workflow, _ interface{}) (interface{}, error) {
@@ -236,10 +223,7 @@ func TestCompactWithLLM_MaxTokens_KnownCloudModel(t *testing.T) {
 }
 
 func TestGenerateJudgeRoster_MaxTokens_LocalBackend(t *testing.T) {
-	orig := executorLLM.LocalContextSize()
-	executorLLM.SetLocalContextSize(16384)
-	t.Cleanup(func() { executorLLM.SetLocalContextSize(orig) })
-
+	t.Setenv("KDEPS_CTX_SIZE", "16384")
 	var captured *domain.Workflow
 	eng := executor.NewEngine(context.Background(), nil)
 	eng.SetExecuteFunc(func(wf *domain.Workflow, _ interface{}) (interface{}, error) {
@@ -291,9 +275,7 @@ func TestSideCallMaxTokens_DisabledOrZeroFallsBack(t *testing.T) {
 	eventRegistry = reg
 	assert.Nil(t, sideCallMaxTokens("openai", "totally-custom-unlisted-model"))
 
-	origSize := executorLLM.LocalContextSize()
-	executorLLM.SetLocalContextSize(16384)
-	t.Cleanup(func() { executorLLM.SetLocalContextSize(origSize) })
+	t.Setenv("KDEPS_CTX_SIZE", "16384")
 	got := sideCallMaxTokens(executorLLM.BackendGGUF, "x")
 	require.NotNil(t, got)
 	assert.Equal(t, 16384, *got)

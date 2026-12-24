@@ -167,6 +167,7 @@ func (e *Executor) resolveModelForExecution(
 	ctx *executor.ExecutionContext,
 	resolvedConfig *domain.ChatConfig,
 ) (string, string, []kdepsconfig.ModelEntry, error) {
+	asWritten := resolvedConfig.Model
 	modelStr, err := e.chosenModel(evaluator, ctx, resolvedConfig)
 	if err != nil {
 		return "", "", nil, err
@@ -199,6 +200,10 @@ func (e *Executor) resolveModelForExecution(
 			return "", "", nil, err
 		}
 	}
+
+	resolvedModel := *resolvedConfig
+	resolvedModel.Model = modelStr
+	askWorkflowContext(ctx.Workflow, &resolvedModel, asWritten)
 
 	if len(fallbackRoutes) > 1 {
 		// Each route makes its own model available when its turn comes.
