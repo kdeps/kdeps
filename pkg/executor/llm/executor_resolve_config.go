@@ -34,15 +34,11 @@ import (
 func (e *Executor) resolveTimeout(config *domain.ChatConfig) time.Duration {
 	defaults, _ := kdepsconfig.GetDefaults()
 	timeout := defaults.Chat.TimeoutDuration()
-	if v := os.Getenv("KDEPS_CHAT_TIMEOUT"); v != "" {
-		if parsedTimeout, parseErr := time.ParseDuration(v); parseErr == nil {
-			timeout = parsedTimeout
-		}
+	if d, ok := domain.EnvDuration("KDEPS_CHAT_TIMEOUT"); ok {
+		timeout = d
 	}
-	if config.Timeout != "" {
-		if parsedTimeout, parseErr := time.ParseDuration(config.Timeout); parseErr == nil {
-			timeout = parsedTimeout
-		}
+	if d, set, err := domain.StepDuration("timeout", config.Timeout); err == nil && set {
+		timeout = d
 	}
 	return timeout
 }

@@ -318,7 +318,7 @@ checks it (and Ollama, Python, and installed agents) before you run.
 defaults:
   timezone: "America/New_York"   # sets TZ env var for every agent
   python_version: "3.12"         # sets KDEPS_PYTHON_VERSION
-  offline_mode: false            # sets KDEPS_OFFLINE_MODE=true when enabled
+  offline_mode: false            # sets KDEPS_OFFLINE_MODE (true: download no models)
   permission_mode: ask           # sets KDEPS_PERMISSION_MODE (tool calls; default danger-full-access)
   ask_judge: jev                 # sets KDEPS_ASK_JUDGE (in ask mode, JEV answers first)
   ask_judge_min_confidence: 0.9  # sets KDEPS_ASK_JUDGE_MIN_CONFIDENCE
@@ -356,6 +356,44 @@ itself (for example, the `timeout:` of a `chat:` resource). You can override
 both on each resource in `workflow.yaml`. `workflow.yaml` always has priority
 over the global default. A variable of the shell or of `.env`, for example
 `KDEPS_HTTP_TIMEOUT`, has priority over `config.yaml`.
+
+A duration is a value such as `30s`, `5m` or `1h`. A number with no unit is
+seconds, as in the `timeout:` of a step.
+
+### Default retries for `http_request`
+
+`resource_defaults.http.retry_max_attempts` repeats a request that got no
+response, or a status in `retry_on` (for example `"429,500-599"`; default: 429 and each 5xx). It is the
+number of attempts, the first included. A `retry:` block on the step has
+priority, and `retry: {maxAttempts: 1}` turns the default off for one step.
+
+The default does not repeat a `POST` or a `PATCH`, because the server can have
+done the work of the request that failed. Set `retry:` on the step when the
+request may run again.
+
+### Default `onError`
+
+`resource_defaults.onError` applies to each step of a workflow that has no
+[`onError:`](/reference/workflow/error-handling) of its own:
+
+- `retry` repeats the step, up to `max_retries` attempts in total. A step that
+  calls an agent is not repeated, because the steps of that agent repeat.
+- `continue` goes on with the next step. The output of the failed step is an
+  object that describes the error.
+- `fail` stops the run. This is what kdeps does with no default.
+
+The default does not apply to an `apiResponse` step, to the steps inside a
+component, or to a refusal: a request that does not pass `validations:`, an
+approval that got a no, or a step that the permission mode denies. A step that
+must run one time only, for example a payment, needs its own
+`onError: {action: fail}`.
+
+When a step has `onError: {action: retry}` without `maxRetries` or
+`retryDelay`, it takes these values from `resource_defaults.onError`. Without
+them, it makes 3 attempts and does not wait between them.
+
+A default `onError` and an HTTP retry multiply: 3 attempts of each make up to
+9 requests.
 
 kdeps validates the configuration when it loads. It writes warnings to stderr
 for unknown keys, missing API keys, and invalid durations. It also writes a

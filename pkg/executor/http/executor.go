@@ -20,9 +20,11 @@ package http
 
 import (
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
@@ -137,7 +139,11 @@ func (e *Executor) Execute(
 		return nil, err
 	}
 
-	resp, err := e.executeRequestWithRetry(client, req, resolvedConfig.Retry)
+	retry := resolvedConfig.Retry
+	if !strings.EqualFold(req.URL.Hostname(), api.InProcessHost) {
+		retry = withDefaultRetry(retry, method)
+	}
+	resp, err := e.executeRequestWithRetry(client, req, retry)
 	if err != nil {
 		// No response at all (refused, reset, timed out) fails the resource,
 		// so its onError can retry or fall back. failOnError only decides

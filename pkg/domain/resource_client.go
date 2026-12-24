@@ -20,6 +20,7 @@ package domain
 
 import (
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -101,6 +102,43 @@ func StepDuration(field, text string) (time.Duration, bool, error) {
 		return 0, false, fmt.Errorf("%s: %q is not a duration such as 30s, 5m, 1h or 7d", field, text)
 	}
 	return d, true, nil
+}
+
+// StatusCodes reads a list of HTTP status codes and ranges, such as
+// "429, 500-599".
+func StatusCodes(list string) ([]int, error) {
+	var codes []int
+	for _, item := range strings.Split(list, ",") {
+		if item = strings.TrimSpace(item); item == "" {
+			continue
+		}
+		first, last, ranged := strings.Cut(item, "-")
+		if !ranged {
+			last = first
+		}
+		from, err := strconv.Atoi(strings.TrimSpace(first))
+		to, toErr := strconv.Atoi(strings.TrimSpace(last))
+		if err != nil || toErr != nil || from < minStatus || to > maxStatus || from > to {
+			return nil, fmt.Errorf("%q is not an HTTP status code such as 429, or a range such as 500-599", item)
+		}
+		for code := from; code <= to; code++ {
+			codes = append(codes, code)
+		}
+	}
+	return codes, nil
+}
+
+const (
+	minStatus = 100
+	maxStatus = 599
+)
+
+// EnvDuration reads the environment variable name as a duration, with the
+// rules of StepDuration. It reports false when the variable is empty or is
+// not a duration.
+func EnvDuration(name string) (time.Duration, bool) {
+	d, set, err := StepDuration(name, os.Getenv(name))
+	return d, set && err == nil
 }
 
 // maxStepSeconds bounds a duration written as a bare number of seconds.

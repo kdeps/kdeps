@@ -33,13 +33,16 @@ func (e *Engine) executeResourceWithErrorHandling(
 	ctx *ExecutionContext,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: executeResourceWithErrorHandling")
-	onError := resource.OnError
+	onError, isDefault := onErrorOf(resource, ctx)
 	if onError == nil {
 		return e.ExecuteResource(resource, ctx)
 	}
 
 	maxRetries, retryDelay := e.resolveOnErrorRetryConfig(onError, ctx)
-	output, handled, lastErr := e.runResourceWithRetries(resource, ctx, onError, maxRetries, retryDelay)
+	handles := func(err error) bool {
+		return (!isDefault || !refusedForGood(ctx, err)) && e.shouldHandleError(onError, err, ctx)
+	}
+	output, handled, lastErr := e.runResourceWithRetries(resource, ctx, onError, handles, maxRetries, retryDelay)
 	if lastErr == nil {
 		return output, nil
 	}
@@ -86,12 +89,13 @@ func (e *Engine) resolveOnErrorRetryConfig(
 }
 
 // runResourceWithRetries executes a resource with configured retry behavior.
-// handled is false when onError.when matched none of the error, or when the
+// handled is false when onError does not handle the error (when:), or when the
 // error comes from an item, where onError applied already.
 func (e *Engine) runResourceWithRetries(
 	resource *domain.Resource,
 	ctx *ExecutionContext,
 	onError *domain.OnErrorConfig,
+	handles func(error) bool,
 	maxRetries int,
 	retryDelay time.Duration,
 ) (interface{}, bool, error) {
@@ -104,7 +108,7 @@ func (e *Engine) runResourceWithRetries(
 		if lastErr == nil {
 			return output, true, nil
 		}
-		if failedItemOf(resource, lastErr) || !e.shouldHandleError(onError, lastErr, ctx) {
+		if failedItemOf(resource, lastErr) || !handles(lastErr) {
 			return nil, false, lastErr
 		}
 
