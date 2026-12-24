@@ -82,6 +82,27 @@ func oneLine(text string) string {
 	return ""
 }
 
+// firstLine is the line recall shows for a note without a summary: its first
+// line of prose, else its first heading. Tables, rules and code are passed over.
+func firstLine(body string) string {
+	heading, fence := "", false
+	for _, l := range strings.Split(body, "\n") {
+		l = strings.TrimSpace(l)
+		switch {
+		case strings.HasPrefix(l, "```") || strings.HasPrefix(l, "~~~"):
+			fence = !fence
+		case fence || l == "" || strings.HasPrefix(l, "|") || strings.Trim(l, "-=*_ ") == "":
+		case strings.HasPrefix(l, "#"):
+			if heading == "" {
+				heading = strings.TrimLeft(l, "# ")
+			}
+		default:
+			return oneLine(l)
+		}
+	}
+	return oneLine(heading)
+}
+
 // runLog serializes AppendRun: a workflow's resources may run in parallel.
 //
 //nolint:gochecknoglobals // process-wide lock for one file per day

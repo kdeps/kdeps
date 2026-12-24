@@ -84,14 +84,33 @@ func NeedsBuild(v Vault, dir string) (bool, error) {
 	if readErr := kgstore.ReadJSON(filepath.Join(dir, manifestFile), &stored); readErr != nil {
 		return true, nil //nolint:nilerr // an unreadable manifest is a reason to rebuild, not an error
 	}
-	return !current.Equal(stored), nil
+	return !current.Equal(stored) || !currentVersion(dir), nil
 }
 
-// graphMu serializes builds. Session startup, workflow recall, vault search,
-// and skill linking can all refresh the same graph.
-//
+// currentVersion reports whether the graph in dir was built by this version.
+// It reads the cache once per process: a build writes the current version. A
+// graph with no cache next to it was not left by an older version.
+func currentVersion(dir string) bool {
+	if _, ok := versionChecked.Load(dir); ok {
+		return true
+	}
+	var c buildCache
+	err := kgstore.ReadJSON(filepath.Join(dir, cacheFile), &c)
+	if err == nil && c.Version != parserVersion {
+		return false
+	}
+	versionChecked.Store(dir, true)
+	return true
+}
+
 //nolint:gochecknoglobals // one build at a time for the process
-var graphMu sync.Mutex
+var (
+	// graphMu serializes builds. Session startup, workflow recall, vault
+	// search, and skill linking can all refresh the same graph.
+	graphMu sync.Mutex
+	// versionChecked holds the graph folders this process found current.
+	versionChecked sync.Map
+)
 
 // Ensure brings the structural graph current for vault. It does not run
 // model extraction. A nil context leaves the graph untouched.
@@ -153,8 +172,9 @@ type buildCache struct {
 }
 
 // parserVersion changes whenever the cache format changes, so an older cache
-// is ignored. 4 keeps only each note's hash.
-const parserVersion = 4
+// is ignored, and whenever the graph's content changes, so an older graph is
+// built again. 5 puts the words of each note's text in the graph.
+const parserVersion = 5
 
 // builder accumulates a graph's nodes and edges, deduplicated.
 type builder struct {
@@ -298,8 +318,17 @@ func noteDoc(n *Note) kgknowledge.Doc {
 	if n.Type != "" {
 		kind = strings.ToLower(n.Type)
 	}
+	// A run log holds what callers wrote, and the guides explain the vault:
+	// recall finds neither by its text.
+	summary, text := n.Summary, n.Body
+	if isGuide(n.Path) || isSessionKind(kind) {
+		text = ""
+	}
+	if summary == "" {
+		summary = firstLine(text)
+	}
 	return kgknowledge.Doc{
-		Path: n.Path, Title: n.Title, Kind: kind, Summary: n.Summary, Tags: n.Tags, Aliases: n.Aliases,
+		Path: n.Path, Title: n.Title, Kind: kind, Summary: summary, Text: text, Tags: n.Tags, Aliases: n.Aliases,
 		Links: n.Links, MetaLinks: n.MetaLinks, MDLinks: n.MDLinks,
 		LinkLine: n.LinkLine, MetaLine: n.MetaLine, MDLine: n.MDLine, TagLine: n.TagLine,
 	}

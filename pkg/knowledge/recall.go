@@ -160,6 +160,8 @@ func recallTuning() kgknowledge.Tuning {
 		FullLabelBoost:  p.FullLabelBoost,
 		TagEdgeWeight:   p.TagEdgeWeight,
 		AmbiguousWeight: p.AmbiguousWeight,
+		TextMatchWeight: p.TextMatchWeight,
+		TextMinWords:    p.TextMinWords,
 	}
 }
 
@@ -184,6 +186,8 @@ func NewIndex(g *Graph) *Index {
 func sourceWeight(n *Node) float64 {
 	p := policy()
 	switch {
+	case isGuide(n.Note):
+		return 0
 	case isSessionKind(n.Kind):
 		return p.SessionNoteWeight
 	case isMemoryNote(n.Note):

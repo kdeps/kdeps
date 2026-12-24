@@ -57,6 +57,8 @@ type Card struct {
 	Links   []Link `json:"links"`
 	// BodyLines counts prose lines outside the links table and headings.
 	BodyLines int `json:"-"`
+	// MetaErr is why the front matter is not readable, or nil.
+	MetaErr error `json:"-"`
 }
 
 // ErrNoCard is returned when a named card does not exist.
@@ -313,8 +315,9 @@ func ReadCard(file string) (*Card, error) {
 	if err != nil {
 		return nil, err
 	}
-	meta, body := kgnotes.SplitFrontmatter(data)
+	meta, body, metaErr := kgnotes.ReadFrontmatter(data)
 	c := &Card{
+		MetaErr: metaErr,
 		Name:    strings.TrimSuffix(filepath.Base(file), filepath.Ext(file)),
 		File:    file,
 		Type:    kgnotes.MetaString(meta, Layout().Card.Type),
