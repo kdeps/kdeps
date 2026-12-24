@@ -38,13 +38,13 @@ resources:
 | `metadata.name` | string | yes | Unique component name within the workflow |
 | `metadata.description` | string | no | Human-readable description |
 | `metadata.version` | string | no | Component version for packaging |
-| [`metadata.targetActionId`](/reference/glossary#targetactionid) | string | no | Default resource [`actionId`](/reference/glossary#actionid) when component is invoked |
+| [`metadata.targetActionId`](/reference/glossary#targetactionid) | string | no | The [`actionId`](/reference/glossary#actionid) of the resource whose output the call returns. Without it, or when `skip:` leaves that resource out, the call returns the output of the last resource that ran. All resources run |
 | `setup.pythonPackages` | `[]string` | no | Python packages installed via `uv pip install` |
 | `setup.osPackages` | `[]string` | no | OS packages installed via system package manager |
 | `setup.commands` | `[]string` | no | Shell commands run after package installs |
 | `teardown.commands` | `[]string` | no | Shell commands run after every component invocation |
 | `interface.inputs[].name` | string | yes | Input parameter name |
-| `interface.inputs[].type` | enum | yes | Data type: `string`, `integer`, `number`, `boolean`, `array`, `object`. A `with:` list or map reaches the component as a list or map (strings inside are interpolated); other values arrive as strings |
+| `interface.inputs[].type` | enum | yes | Data type: `string`, `integer`, `number`, `boolean`, `array`, `object`. See [Interface and inputs](#interface-and-inputs) |
 | `interface.inputs[].required` | bool | no | Whether input is required (default: false) |
 | `interface.inputs[].description` | string | no | Human-readable description |
 | `interface.inputs[].default` | any | no | Value used when the caller omits the input; a declared default satisfies `required: true` |
@@ -69,7 +69,7 @@ setup:
 ```
 
 **Behaviour:**
-- `setup` runs one time for each component during the life of the engine. kdeps keeps the result in a cache, and later calls do nothing.
+- `setup` runs one time for each component while `kdeps run` runs, before the first call. When a command fails, the call fails and the next call runs `setup` again.
 - kdeps installs `pythonPackages` with `uv pip install`. It skips packages that are already installed.
 - kdeps installs `osPackages` with the system package manager that it finds (apk on Alpine, apt-get on Debian/Ubuntu, brew on macOS). If kdeps finds no supported package manager, it logs a warning and continues.
 - `commands` run in order after package installs. A non-zero exit terminates setup with an error.
@@ -108,7 +108,16 @@ interface:
       default: 0.7
 ```
 
-`type` is one of `string`, `integer`, `number`, `boolean`, `array`, `object`. Before the component runs, kdeps converts a scalar `with:` value to its declared type. `limit: 3` arrives as the number `3`, and `dry_run: true` as the boolean `true`, not as strings. If kdeps cannot parse a value, it gives the value with no change. The component or tool then rejects it.
+`type` is one of `string`, `integer`, `number`, `boolean`, `array`, `object`. Before the component runs, kdeps converts each `with:` value to its declared type:
+
+| Value in `with:` | What the component gets |
+|---|---|
+| `limit: 3`, `dry_run: true` | The number `3`, the boolean `true` |
+| A list or a map | The list or map. Strings inside are interpolated |
+| <span v-pre>`tags: "{{ get('tags') }}"`</span>, one expression that gives a list or a map | The list or map. A `string` input gets it as JSON text |
+| JSON text for an `array` or `object` input | The list or map in the text |
+| An expression with no value, such as a request field that the caller left out | The `default:` of the input, or nothing. A `required` input without a default is an error |
+| Text that does not fit the type, such as `limit: many` | The text with no change. The component or tool then rejects it |
 
 Inside component resources, reference inputs with `input()`:
 
@@ -120,6 +129,8 @@ resources:
     chat:
       prompt: "{{ input('message') }}"
 ```
+
+An input that the caller did not set has no value. kdeps does not read a request field of the same name in its place.
 
 ## Input validation
 
@@ -200,6 +211,24 @@ component:
 </div>
 
 `output('fetch-jd')` and `output('fetch-company')` are independent.
+
+## A call that fails
+
+When a resource of the component fails, the resource that calls it fails. An `apiResponse` with `success: false` does the same. Its `statusCode` and message are then those of the failed step:
+
+```yaml
+# components/find-order/component.yaml (resources, abridged)
+resources:
+  - actionId: notFound
+    validations:
+      skip: ["input('id') != ''"]
+    apiResponse:
+      success: false
+      statusCode: 404
+      response: {error: no such order}
+```
+
+To go on after a failure, set [`flow.onError`](/reference/workflow/error-handling) on the resource that calls the component. Components can call each other. When they do that more than 32 calls deep, the call fails: give a `component:` step in the circle a `validations.skip` condition.
 
 ## Resources
 

@@ -96,6 +96,7 @@ func (ctx *ExecutionContext) forComponent(name string) *ExecutionContext {
 	child := ctx.fork()
 	child.CurrentComponent = name
 	child.componentInputs = map[string]interface{}{}
+	child.componentParams = map[string]bool{}
 	return child
 }
 

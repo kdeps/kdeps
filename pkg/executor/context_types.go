@@ -104,6 +104,11 @@ type ExecutionContext struct {
 	// calls of one component can run at once.
 	componentInputs map[string]interface{}
 
+	// componentParams names every input that the component of this call
+	// declares: one the caller left out has no value, also when the request
+	// has a field of that name.
+	componentParams map[string]bool
+
 	// toolArgs holds the arguments of a chat's tool call, in the call's own
 	// context (ForTool). toolParams names every declared parameter: one the
 	// model left out has no value, also when the request has a field of that

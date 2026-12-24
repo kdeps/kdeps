@@ -9,7 +9,7 @@ metadata:
   version: "1.0.0"
   targetActionId: count
 
-# setup runs once per component version.
+# setup runs once for each kdeps run, before the first call.
 # pythonPackages are installed into the isolated uv venv.
 # osPackages are installed via apt-get / apk / brew (skipped if already present).
 # commands run after packages are ready (e.g. post-install initialization).

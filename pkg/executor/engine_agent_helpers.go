@@ -162,17 +162,28 @@ func agentAnswer(workflow *domain.Workflow, result interface{}) (interface{}, er
 	if !ok || !hasData || !answersWithAPIResponse(workflow) {
 		return unwrapStepAnswer(answer, result), nil
 	}
-	if success, isBool := answer["success"].(bool); isBool && !success {
-		meta, _ := answer["_meta"].(map[string]interface{})
-		status, _ := meta[responseStatusKey].(int)
+	if failure := failedAnswer(result); failure != nil {
 		name := workflow.Metadata.Name
-		failure := domain.NewAPIFailure(data, status).WithDetails("agent", name).WithDetails("response", data)
-		return nil, fmt.Errorf("agent %s: %w", name, failure)
+		return nil, fmt.Errorf("agent %s: %w", name, failure.WithDetails("agent", name))
 	}
 	if hasResponseHeaders(answer) {
 		return result, nil
 	}
 	return data, nil
+}
+
+// failedAnswer is the error of an apiResponse that answered with success:
+// false, with its message, statusCode and response:. It is nil for any other
+// result.
+func failedAnswer(result interface{}) *domain.AppError {
+	answer, _ := result.(map[string]interface{})
+	data, hasData := answer[contextFieldData]
+	if success, isBool := answer["success"].(bool); !hasData || !isBool || success {
+		return nil
+	}
+	meta, _ := answer["_meta"].(map[string]interface{})
+	status, _ := meta[responseStatusKey].(int)
+	return domain.NewAPIFailure(data, status).WithDetails("response", data)
 }
 
 // unwrapStepAnswer is the data of a target step that is no apiResponse but

@@ -19,7 +19,10 @@
 package executor
 
 import (
+	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -34,7 +37,8 @@ import (
 //     under two scoped keys:
 //     - "<callerActionId>.<inputName>" (caller-scoped, in the workflow's memory)
 //     - "<componentName>.<inputName>"  (component-scoped, this call only)
-//  4. Executes the component's resources in declaration order and returns the last result.
+//  4. Executes the component's resources in declaration order and returns the result
+//     of its targetActionId, or the last result.
 func (e *Engine) executeComponentCall(
 	resource *domain.Resource,
 	ctx *ExecutionContext,
@@ -58,6 +62,12 @@ func (e *Engine) executeComponentCall(
 	}
 
 	child := ctx.forComponent(cfg.Name)
+	if child.Ctx == nil {
+		child.Ctx = e.ctx
+	}
+	if child.Ctx, err = withComponentCall(child.Ctx, cfg.Name); err != nil {
+		return nil, err
+	}
 	injected := e.buildInjectedInputs(cfg, comp)
 	injectErr := e.injectComponentInputs(injected, comp.Interface, callerID, cfg, ctx, child)
 	if injectErr != nil {
@@ -82,6 +92,34 @@ func (e *Engine) executeComponentCall(
 		ctx.SetOutput(callerID, result)
 	}
 	return result, err
+}
+
+// maxComponentCalls is how deep components can call each other. A longer chain
+// is taken as components that call each other with no end.
+const maxComponentCalls = 32
+
+type componentCallsKey struct{}
+
+// withComponentCall adds name to the components that wait for each other in
+// ctx. It fails when the chain is too long.
+func withComponentCall(ctx context.Context, name string) (context.Context, error) {
+	calls, _ := ctx.Value(componentCallsKey{}).([]string)
+	calls = append(slices.Clone(calls), name)
+	if len(calls) > maxComponentCalls {
+		return nil, &endlessCallsError{calls: calls}
+	}
+	return context.WithValue(ctx, componentCallsKey{}, calls), nil
+}
+
+// endlessCallsError is the error of components that call each other with no end.
+type endlessCallsError struct {
+	calls []string
+}
+
+func (e *endlessCallsError) Error() string {
+	return fmt.Sprintf("components call each other with no end: %s, ... (%d calls deep). "+
+		"Give a component: step in the circle a validations.skip condition",
+		strings.Join(e.calls[:4], " -> "), maxComponentCalls)
 }
 
 // forComponentCall is the engine one component call runs its resources on: the

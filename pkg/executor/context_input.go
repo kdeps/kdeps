@@ -72,8 +72,7 @@ func (ctx *ExecutionContext) inputAutoDetect(name string) (interface{}, error) {
 }
 
 // Input retrieves input values with unified access.
-// Priority: Input-processor results → component with: value (inside a component
-// call) → Query Parameter → Header → Request Body
+// Priority: component with: value (inside a component call) → Input-processor results → Query Parameter → Header → Request Body
 // Syntax: Input(name) or Input(name, "param"|"header"|"body"|"transcript"|"media").
 func (ctx *ExecutionContext) Input(name string, inputType ...string) (interface{}, error) {
 	kdeps_debug.Log("enter: Input")
@@ -84,11 +83,15 @@ func (ctx *ExecutionContext) Input(name string, inputType ...string) (interface{
 		return ctx.inputWithTypeHint(name, inputType[0])
 	}
 
+	// Inside a component call, input('x') is the caller's with: x value.
+	if ctx.componentParams[name] {
+		return ctx.componentInputs[ctx.CurrentComponent+"."+name], nil
+	}
+
 	if val, ok := ctx.getInputByName(name); ok {
 		return val, nil
 	}
 
-	// Inside a component call, input('x') is the caller's with: x value.
 	if val, ok := ctx.componentInputs[ctx.CurrentComponent+"."+name]; ok && ctx.CurrentComponent != "" {
 		return val, nil
 	}

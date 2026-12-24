@@ -2,8 +2,7 @@
 
 Build two components that read the same environment variable name. Each
 component can have a different value, and the global variable does not change.
-You also see the `.env` file that kdeps makes for each component on the first
-run.
+You can also give a component a `.env` file with its own values.
 
 Each resource calls one component:
 

@@ -19,6 +19,7 @@
 package executor
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -35,34 +36,23 @@ func (e *Engine) runComponentResources(
 		return map[string]interface{}{"status": "component_no_resources"}, nil
 	}
 
-	var lastResult interface{}
+	var lastResult, targetResult interface{}
 	for _, compRes := range comp.Resources {
-		// A component resource's validations.skip picks which of its
-		// resources run, as it does for workflow resources.
-		skip, skipErr := e.ShouldSkipResource(compRes, ctx)
-		if skipErr != nil {
-			return nil, fmt.Errorf("component %q resource %q skip condition: %w",
-				componentName, compRes.ActionID, skipErr)
+		result, err := e.runComponentResource(compRes, componentName, ctx)
+		if err != nil {
+			return nil, err
 		}
-		if skip {
+		if result == nil {
 			continue
 		}
-		if checkErr := e.RunPreflightCheck(compRes, ctx); checkErr != nil {
-			return nil, fmt.Errorf("component %q resource %q: %w", componentName, compRes.ActionID, checkErr)
+		ctx.SetOutput(compRes.ActionID, result)
+		lastResult = result
+		if compRes.ActionID == comp.Metadata.TargetActionID {
+			targetResult = result
 		}
-		// flow.onError works here as it does on a workflow resource.
-		run := e.executeResourceWithErrorHandling
-		if domain.IsEvalComponent(ctx.Ctx, componentName) {
-			run = e.runOrMock
-		}
-		result, execErr := run(compRes, ctx)
-		if execErr != nil {
-			return nil, componentResourceError(componentName, compRes, execErr)
-		}
-		if result != nil {
-			lastResult = result
-			ctx.SetOutput(compRes.ActionID, result)
-		}
+	}
+	if targetResult != nil {
+		lastResult = targetResult
 	}
 
 	if comp.Interface != nil && comp.Interface.Output != nil {
@@ -74,6 +64,45 @@ func (e *Engine) runComponentResources(
 	}
 
 	return lastResult, nil
+}
+
+// runComponentResource runs one resource of a component. The result is nil for
+// a skipped one, and an apiResponse with success: false is an error.
+func (e *Engine) runComponentResource(
+	compRes *domain.Resource,
+	componentName string,
+	ctx *ExecutionContext,
+) (interface{}, error) {
+	var result interface{}
+	// A component resource's validations.skip picks which of its
+	// resources run, as it does for workflow resources.
+	skip, skipErr := e.ShouldSkipResource(compRes, ctx)
+	if skipErr != nil {
+		return nil, fmt.Errorf("component %q resource %q skip condition: %w",
+			componentName, compRes.ActionID, skipErr)
+	}
+	if skip {
+		return result, nil
+	}
+	if checkErr := e.RunPreflightCheck(compRes, ctx); checkErr != nil {
+		return nil, fmt.Errorf("component %q resource %q: %w", componentName, compRes.ActionID, checkErr)
+	}
+	// flow.onError works here as it does on a workflow resource.
+	run := e.executeResourceWithErrorHandling
+	if domain.IsEvalComponent(ctx.Ctx, componentName) {
+		run = e.runOrMock
+	}
+	var execErr error
+	if result, execErr = run(compRes, ctx); execErr != nil {
+		return nil, componentResourceError(componentName, compRes, execErr)
+	}
+	if compRes.APIResponse != nil {
+		if failure := failedAnswer(result); failure != nil {
+			failure = failure.WithDetails("component", componentName)
+			return nil, fmt.Errorf("component %q: %w", componentName, failure)
+		}
+	}
+	return result, nil
 }
 
 // evaluateComponentOutput resolves a component's interface.output against
@@ -93,6 +122,10 @@ const toolCallURL = "http://kdeps.api/"
 // kdeps API is left out: the step's author wrote component: python, not a
 // resource with a name of its own.
 func componentResourceError(componentName string, res *domain.Resource, err error) error {
+	var endless *endlessCallsError
+	if errors.As(err, &endless) {
+		return endless // it names the components; each one in the chain adds nothing
+	}
 	if res.HTTPClient == nil || !strings.HasPrefix(res.HTTPClient.URL, toolCallURL) {
 		return fmt.Errorf("component %q resource %q failed: %w", componentName, res.ActionID, err)
 	}
