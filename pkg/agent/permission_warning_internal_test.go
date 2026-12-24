@@ -28,6 +28,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/kdeps/kdeps/v3/pkg/executor"
+
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
@@ -86,6 +88,6 @@ func TestStageGate_UnsetModeRunsAndWarns(t *testing.T) {
 	buf := captureWarnings(t)
 	unsetPermissionMode(t)
 
-	assert.NoError(t, stageGate(t.Context(), "exec"))
+	assert.NoError(t, stageGate(t.Context(), executor.Stage{Kind: "exec"}))
 	assert.Contains(t, buf.String(), "KDEPS_PERMISSION_MODE")
 }

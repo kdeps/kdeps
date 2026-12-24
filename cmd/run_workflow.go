@@ -113,18 +113,22 @@ func validateWorkflowStep(workflow *domain.Workflow) error {
 	if target := telemetry.Endpoint(); target != "" {
 		fmt.Fprintf(progressOut(), "  Traces: %s\n", target)
 	}
-	return printPermissionSettings(progressOut(), "  ")
+	return printPermissionSettings(progressOut(), "  ", workflow)
 }
 
 // printPermissionSettings stops on a tool permission setting kdeps does not
-// know, and prints what is on (nothing at the defaults).
-func printPermissionSettings(w io.Writer, indent string) error {
+// know, and prints what is on (nothing at the defaults) and what of the workflow
+// it refuses.
+func printPermissionSettings(w io.Writer, indent string, workflow *domain.Workflow) error {
 	lines, err := agent.PermissionSettings()
 	if err != nil {
 		return err
 	}
 	for _, l := range lines {
 		fmt.Fprintf(w, "%s%s\n", indent, l)
+	}
+	for _, l := range agent.PermissionRefusals(workflow) {
+		fmt.Fprintf(w, "  Warning: %s\n", l)
 	}
 	return nil
 }

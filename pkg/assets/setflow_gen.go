@@ -148,7 +148,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the call runs or is refused"},
 		},
 		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run"},
-		Code:   []string{"kdeps (agent loop)", "agent.PermissionSettings", "agent.loadPermissionPolicy"},
+		Code:   []string{"kdeps (agent loop)", "agent.PermissionRefusals", "agent.loadPermissionPolicy"},
 	},
 	"presets": {
 		Mode: "both",

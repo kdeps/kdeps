@@ -24,6 +24,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 func TestPrintPermissionSettings(t *testing.T) {
@@ -35,17 +37,17 @@ func TestPrintPermissionSettings(t *testing.T) {
 
 	t.Setenv("KDEPS_PERMISSION_MODE", "")
 	var out bytes.Buffer
-	require.NoError(t, printPermissionSettings(&out, "  "))
+	require.NoError(t, printPermissionSettings(&out, "  ", &domain.Workflow{}))
 	assert.Empty(t, out.String(), "the defaults print nothing")
 
 	t.Setenv("KDEPS_PERMISSION_MODE", "workspace-write")
 	out.Reset()
-	require.NoError(t, printPermissionSettings(&out, "  "))
+	require.NoError(t, printPermissionSettings(&out, "  ", &domain.Workflow{}))
 	assert.Equal(t, "  Tool permissions: workspace-write (calls that need more are refused)\n", out.String())
 
 	t.Setenv("KDEPS_PERMISSION_MODE", "full")
 	out.Reset()
-	err := printPermissionSettings(&out, "  ")
+	err := printPermissionSettings(&out, "  ", &domain.Workflow{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "KDEPS_PERMISSION_MODE")
 	assert.Empty(t, out.String())

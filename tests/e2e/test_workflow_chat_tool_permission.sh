@@ -190,3 +190,43 @@ if echo "$RESP" | grep -qF 'is for the components of kdeps' && [ ! -e "$TARGET" 
 else
     test_failed "Workflow chat tool permission - http_request cannot run another tool" "resp=$RESP exists=$([ -e "$TARGET" ] && echo yes || echo no)"
 fi
+
+# Steps: read-only runs a step on a component that only reads, and kdeps
+# validate names a step that the mode refuses.
+cat > "$TEST_DIR/resources/ask.yaml" <<YAML
+actionId: ask
+name: Ask
+component:
+  name: read_file
+  with:
+    file_path: "$TEST_DIR/workflow.yaml"
+YAML
+KDEPS_PERMISSION_MODE=read-only "$KDEPS_BIN" run "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
+KDEPS_PID=$!
+if ! wait_for_kdeps_port "$PORT" 20 "" "$LOG_FILE"; then
+    fail_server_startup "Workflow chat tool permission: read-only steps server failed to start" "$LOG_FILE"
+    return 1 2>/dev/null || exit 1
+fi
+RESP=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1)
+kill "$KDEPS_PID" 2>/dev/null
+wait "$KDEPS_PID" 2>/dev/null
+if echo "$RESP" | grep -qF 'chat-permission-e2e'; then
+    test_passed "Workflow chat tool permission - read-only runs a step that only reads"
+else
+    test_failed "Workflow chat tool permission - read-only runs a step that only reads" "resp=$RESP"
+fi
+
+cat > "$TEST_DIR/resources/ask.yaml" <<'YAML'
+actionId: ask
+name: Ask
+component:
+  name: exec
+  with:
+    command: echo hi
+YAML
+STEP_OUT=$(KDEPS_PERMISSION_MODE=read-only "$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1)
+if echo "$STEP_OUT" | grep -qF 'the step ask cannot run: stage "exec" requires permission "workspace-write"'; then
+    test_passed "Workflow chat tool permission - validate names the step that the mode refuses"
+else
+    test_failed "Workflow chat tool permission - validate names the step that the mode refuses" "$STEP_OUT"
+fi

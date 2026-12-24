@@ -21,20 +21,33 @@ package executor
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-// stagePermission decides whether a primary resource kind (exec, python,
-// httpClient, ...) may run in this process. The agent package installs it at
-// startup, so it applies to every run. Nil allows every stage.
+// Stage is one piece of work that the permission policy decides about.
+type Stage struct {
+	// Kind is the primary kind of the step: exec, httpClient, component, ...
+	Kind string
+	// Name is the component that a component: step calls, or the kdeps tool
+	// that a component's own resource calls. Empty for the other kinds.
+	Name string
+	// RunsCommands says that the component has setup: or teardown: commands,
+	// or that it is not known, so its name does not say all that it does.
+	RunsCommands bool
+}
+
+// stagePermission decides whether a stage may run in this process. The agent
+// package installs it at startup, so it applies to every run. Nil allows every
+// stage.
 //
 //nolint:gochecknoglobals // set once at startup by the agent package
-var stagePermission func(ctx context.Context, kind string) error
+var stagePermission func(ctx context.Context, stage Stage) error
 
 // SetStagePermission installs the check every resource runs through.
 // ctx is the context of the run: it knows which agent of an agency runs.
-func SetStagePermission(check func(ctx context.Context, kind string) error) {
+func SetStagePermission(check func(ctx context.Context, stage Stage) error) {
 	stagePermission = check
 }
 
@@ -44,7 +57,13 @@ type stageDeniedError struct {
 	err      error
 }
 
-func (e *stageDeniedError) Error() string { return fmt.Sprintf("stage %s: %v", e.actionID, e.err) }
+func (e *stageDeniedError) Error() string {
+	if e.actionID == "" {
+		return e.err.Error()
+	}
+	return fmt.Sprintf("stage %s: %v", e.actionID, e.err)
+}
+
 func (e *stageDeniedError) Unwrap() error { return e.err }
 
 // checkStagePermission refuses a resource whose primary kind the installed
@@ -53,19 +72,108 @@ func checkStagePermission(ctx *ExecutionContext, resource *domain.Resource) erro
 	if stagePermission == nil {
 		return nil
 	}
-	var runCtx context.Context // nil outside a run
-	if ctx != nil {
-		runCtx = ctx.Ctx
-	}
-	for _, entry := range domain.ResourceExecCatalog() {
-		if entry.ResponseBlock || !entry.PresentResource(resource) {
-			continue
-		}
-		if err := stagePermission(runCtx, entry.Name); err != nil {
+	for _, stage := range primaryStages(resource, componentsOf(ctx)) {
+		if err := stagePermission(runContext(ctx), stage); err != nil {
 			return &stageDeniedError{actionID: resource.ActionID, err: err}
 		}
 	}
 	return nil
+}
+
+// checkInlinePermission is checkStagePermission for an entry of before: or
+// after:.
+func checkInlinePermission(ctx *ExecutionContext, inline *domain.InlineResource) error {
+	if stagePermission == nil {
+		return nil
+	}
+	for _, stage := range inlineStages(inline, componentsOf(ctx)) {
+		if err := stagePermission(runContext(ctx), stage); err != nil {
+			return &stageDeniedError{err: err}
+		}
+	}
+	return nil
+}
+
+// Stages lists what a step asks the permission policy about: its before:
+// entries, itself, and its after: entries.
+func Stages(r *domain.Resource, components map[string]*domain.Component) []Stage {
+	var out []Stage
+	for i := range r.Before {
+		out = append(out, inlineStages(&r.Before[i], components)...)
+	}
+	out = append(out, primaryStages(r, components)...)
+	for i := range r.After {
+		out = append(out, inlineStages(&r.After[i], components)...)
+	}
+	return out
+}
+
+func primaryStages(r *domain.Resource, components map[string]*domain.Component) []Stage {
+	var out []Stage
+	for _, entry := range domain.ResourceExecCatalog() {
+		if !entry.ResponseBlock && entry.PresentResource(r) {
+			out = append(out, newStage(entry.Name, r.HTTPClient, r.Component, components))
+		}
+	}
+	return out
+}
+
+func inlineStages(a *domain.InlineResource, components map[string]*domain.Component) []Stage {
+	var out []Stage
+	for _, entry := range domain.ResourceExecCatalog() {
+		if !entry.ResponseBlock && entry.PresentAction(a) {
+			out = append(out, newStage(entry.Name, a.HTTPClient, a.Component, components))
+		}
+	}
+	return out
+}
+
+func newStage(
+	kind string,
+	http *domain.HTTPClientConfig,
+	call *domain.ComponentCallConfig,
+	components map[string]*domain.Component,
+) Stage {
+	stage := Stage{Kind: kind}
+	switch kind {
+	case domain.ResourceTypeHTTPClient:
+		stage.Name = calledTool(http.URL)
+	case ExecutorComponent:
+		stage.Name = call.Name
+		comp := components[call.Name]
+		stage.RunsCommands = comp == nil ||
+			(comp.Setup != nil && len(comp.Setup.Commands) > 0) ||
+			(comp.Teardown != nil && len(comp.Teardown.Commands) > 0)
+	}
+	return stage
+}
+
+// calledTool is the kdeps tool that a request of a component goes to, or "".
+func calledTool(url string) string {
+	rest, ok := strings.CutPrefix(url, toolCallURL+"apis/tools.kdeps.io/v1/tools/")
+	if !ok {
+		return ""
+	}
+	name, ok := strings.CutSuffix(rest, "/call")
+	if !ok || strings.ContainsAny(name, "/{") {
+		return ""
+	}
+	return name
+}
+
+func componentsOf(ctx *ExecutionContext) map[string]*domain.Component {
+	if ctx == nil || ctx.Workflow == nil {
+		return nil
+	}
+	return ctx.Workflow.Components
+}
+
+// runContext is the context of the run, nil outside a run.
+func runContext(ctx *ExecutionContext) context.Context {
+	if ctx == nil {
+		return nil
+	}
+	return ctx.Ctx
 }
 
 // readOnlyTool reports whether the permission policy puts a tool (a component
