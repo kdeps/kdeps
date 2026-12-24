@@ -137,7 +137,7 @@ func (e *Executor) executeChat(
 		e: e, ctx: ctx.Ctx, cfg: resolvedConfig, timeout: timeout, usage: &usage,
 		thinking: thinking, routes: fallbackRoutes,
 	}).call
-	call := compactOnOverflow(raw, promptStr)
+	call := compactOnOverflow(raw, promptStr, backendName, modelStr)
 	recordWorkflowRequest(resolvedConfig, backendName, modelStr, messages, allTools)
 	started := time.Now()
 	response, callErr := call(messages, requestConfig)

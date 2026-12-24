@@ -346,22 +346,44 @@ func estimateSessionTokens(messages []SessionMessage, modelHint string) int {
 }
 
 // shouldAutoCompact returns true when the session's estimated token count
-// exceeds the given threshold (and there are enough turns to compact).
-func shouldAutoCompact(messages []SessionMessage, threshold int, modelHint string) bool {
+// exceeds the given threshold (and there are enough turns to compact). room is
+// how many tokens of history fit in the model's context (see historyRoom); it
+// replaces the threshold when it is known (not 0).
+func shouldAutoCompact(messages []SessionMessage, room, threshold int, modelHint string) bool {
 	if threshold <= 0 {
 		return false
 	}
 	if len(messages) < sessionMsgsPer*effectiveMinTurns(eventAutoCompact) {
 		return false
 	}
-	estimated := estimateSessionTokens(messages, modelHint)
-	// When the model's context window is known, use contextWindow-reserveTokens
-	// as the trigger (pi parity). Fall back to the configured flat threshold
-	// for unknown/local models.
-	if ctxWindow := ContextWindowForModel(modelHint); ctxWindow > 0 {
-		return estimated > ctxWindow-compactReserveTokens
+	if room > 0 {
+		threshold = room
 	}
-	return estimated > threshold
+	return estimateSessionTokens(messages, modelHint) > threshold
+}
+
+// The context is shared: a small one (8192 tokens, the default of a local
+// model) needs a part for the system prompt, the question and the answer.
+const (
+	smallWindowShare  = 4 // the least share (1/n) of the context for the history, and for the reply
+	largeWindowKeepUp = 3 // a large context keeps 3/4 of it as history
+)
+
+// historyBudget is how many tokens of history a compaction keeps word for word
+// in a context of window tokens.
+func historyBudget(window int) int {
+	keep := min(window*largeWindowKeepUp/smallWindowShare, window-compactReserveTokens)
+	return max(keep, window/smallWindowShare)
+}
+
+// historyRoom is how many tokens of history fit in a context of window tokens
+// next to overhead (the system prompt and the question) and the reply. 0 is a
+// context that is not known.
+func historyRoom(window, overhead int) int {
+	if window <= 0 {
+		return 0
+	}
+	return max(window-overhead-min(compactReserveTokens, window/smallWindowShare), 1)
 }
 
 // shouldFold reports whether enough new conversation has accumulated since

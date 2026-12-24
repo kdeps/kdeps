@@ -100,8 +100,21 @@ func historyBytes(ms []map[string]any) int {
 	return total
 }
 
+// toolHistoryShare is the part of the context (1/n) that the tool rounds may
+// fill: the prompt and the reply need the rest.
+const toolHistoryShare = 2
+
+// toolRoundsBudget is toolLoopMessageBudget, and less for a small context.
+func toolRoundsBudget(model, backend string) int {
+	budget := toolLoopMessageBudget()
+	if window := contextWindowForBackend(model, backend); window > 0 {
+		budget = min(budget, window/toolHistoryShare)
+	}
+	return budget
+}
+
 // windowToolHistory bounds the in-flight message array during a turn's tool
-// loop. When the transcript exceeds toolLoopMessageBudget it drops the oldest
+// loop. When the transcript exceeds toolRoundsBudget it drops the oldest
 // complete tool round-trips (an assistant-with-tool_calls message plus every
 // tool result that follows it), keeps the newest round-trips that fit, and
 // truncates long string arguments on the older kept round-trips. The leading
@@ -112,12 +125,12 @@ func historyBytes(ms []map[string]any) int {
 // message (and no consecutive same-role pair) is introduced.
 //
 // Returns the windowed history and the number of round-trips dropped.
-func windowToolHistory(history []map[string]any, model string) ([]map[string]any, int) {
+func windowToolHistory(history []map[string]any, model, backend string) ([]map[string]any, int) {
 	if len(history) == 0 {
 		return history, 0
 	}
 	shortenOldResults(history)
-	budgetLimit := toolLoopMessageBudget()
+	budgetLimit := toolRoundsBudget(model, backend)
 	// Cheap byte-length pre-check: at ~2 bytes/token minimum, a transcript under
 	// budget*2 bytes cannot exceed the token budget, so skip the (per-round)
 	// tokenizer pass entirely in the common case.

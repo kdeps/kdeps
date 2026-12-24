@@ -25,6 +25,7 @@ package agent
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -58,6 +59,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/harness"
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/nudge"
 	"github.com/kdeps/kdeps/v3/pkg/overflow"
@@ -118,6 +120,10 @@ type Config struct {
 	// CompactTokenBudget is the approximate number of recent tokens to retain
 	// when compacting with CompactWithLLM. 0 uses the default (20000).
 	CompactTokenBudget int
+	// preambleBudget is the token budget of the system prompt when
+	// CompactTokenBudget is not set: a small context has a small history
+	// budget, but the system prompt keeps its skills.
+	preambleBudget int
 	// AutoCompactThreshold is the estimated token count at which the session
 	// is automatically compacted before the next LLM call. 0 disables auto-compaction.
 	// Default: 40000.
@@ -878,24 +884,22 @@ func applyConfigDefaults(ctx context.Context, cfg Config) Config {
 	if cfg.Role == "" {
 		cfg.Role = RoleUser
 	}
-	// Scale the compact budget/threshold to the model's real context window
-	// when known -- same lookup (ContextWindowForModel) the REPL's /model
-	// switch and /context command already apply, just also covering the
-	// initial model a session starts on. Unknown/local models
-	// (ContextWindowForModel returns 0) keep the flat constants exactly as
-	// before -- no change for that case.
-	const compactBudgetCtxNumerator, compactBudgetCtxDenominator = 3, 4
+	// Scale the compact budget and threshold to the model's real context
+	// window when it is known. An unknown one keeps the flat constants.
+	ctxWindow := contextWindowForBackend(cfg.Model, cfg.Backend)
 	if cfg.CompactTokenBudget <= 0 {
 		cfg.CompactTokenBudget = compactKeepRecentTokens
-		if ctxWindow := ContextWindowForModel(cfg.Model); ctxWindow > 0 {
-			cfg.CompactTokenBudget = ctxWindow * compactBudgetCtxNumerator / compactBudgetCtxDenominator
+		cfg.preambleBudget = compactKeepRecentTokens
+		if ctxWindow > 0 {
+			cfg.preambleBudget = max(ctxWindow*largeWindowKeepUp/smallWindowShare, compactKeepRecentTokens)
+			cfg.CompactTokenBudget = historyBudget(ctxWindow)
 		}
 	}
 	if cfg.AutoCompactThreshold < 0 {
 		cfg.AutoCompactThreshold = 0
 	}
 	if cfg.AutoCompactThreshold == 0 {
-		cfg.AutoCompactThreshold = autoCompactThresholdForCtxWindow(ContextWindowForModel(cfg.Model))
+		cfg.AutoCompactThreshold = autoCompactThresholdForCtxWindow(ctxWindow)
 	}
 	if cfg.FoldThreshold <= 0 {
 		cfg.FoldThreshold = foldTokensSinceCheckpoint()
@@ -964,9 +968,9 @@ func envOrDefault(key, fallback string) string {
 // the token threshold, or when enough new conversation has accumulated since
 // the last checkpoint to justify a lighter "fold" (see shouldFold) -- either
 // condition runs the same compaction call, just at a different cadence.
-func (l *Loop) autoCompactIfDue(ctx context.Context) {
+func (l *Loop) autoCompactIfDue(ctx context.Context, input string) {
 	msgs := l.session.RawMessages()
-	if !l.shouldAutoCompactNow(msgs) && !l.shouldFoldNow(msgs) {
+	if len(msgs) == 0 || !l.shouldAutoCompactNow(msgs, input) && !l.shouldFoldNow(msgs) {
 		return
 	}
 	if summary, err := l.CompactWithLLM(ctx); err == nil && summary != "" {
@@ -987,7 +991,7 @@ func (l *Loop) RunStreaming(ctx context.Context, input string, w io.Writer) (str
 	// First use: confirm + download + serve local model when not yet running.
 	l.ensureLocalModelReady(ctx)
 
-	l.autoCompactIfDue(ctx)
+	l.autoCompactIfDue(ctx, input)
 
 	// The judge roster is a subagent call that runs beside the turn: it starts
 	// now, on the prompt as typed, and is collected only when the panel needs
@@ -1000,7 +1004,7 @@ func (l *Loop) RunStreaming(ctx context.Context, input string, w io.Writer) (str
 
 	finalContent, err := l.runToolRounds(ctx, chatCfg, w)
 	if err != nil && overflow.Is(err) {
-		finalContent, err = l.compactAndRetry(ctx, input, w)
+		finalContent, err = l.compactAndRetry(ctx, input, w, err)
 	}
 	l.doneGate = false
 	if err != nil {
@@ -1209,36 +1213,76 @@ func (l *Loop) streamOnce(
 	return content, calls, err
 }
 
-// compactAndRetry compacts session history and retries the streaming call once.
-// Called when runToolRounds returns an IsContextOverflowError.
-// Before compacting, checks whether the task was already completed in a prior turn.
-func (l *Loop) compactAndRetry(ctx context.Context, input string, w io.Writer) (string, error) {
-	// Check if the task was already completed before the overflow occurred.
-	// If the last assistant response indicates completion, return it immediately.
-	if l.session != nil && l.session.TurnCount() > 0 {
-		lastAssistant := l.session.LastAssistantContent()
-		if IsTaskCompleted(lastAssistant) {
-			fmt.Fprintf(
-				w,
-				"\n[Task completed before context overflow. Last response was %d chars]\n",
-				len(lastAssistant),
-			)
-			return lastAssistant, nil
+// compactAndRetry makes room after a call that was longer than the context of
+// the model (cause), and answers input again. It keeps half of the history,
+// then only the last turn, then none word for word: what goes becomes a
+// summary, so a conversation never gets stuck at the limit.
+func (l *Loop) compactAndRetry(ctx context.Context, input string, w io.Writer, cause error) (string, error) {
+	overflow.Learn(l.config.Backend, l.config.Model, cause)
+	acted := l.toolRounds > 0
+	err := cause
+	for _, turns := range []int{keepHalf, 1, 0} {
+		summary, compacted := l.compactTo(ctx, turns)
+		if !compacted && (!acted || turns != keepHalf) {
+			continue
 		}
-	}
-
-	if summary, compactErr := l.CompactWithLLM(ctx); compactErr == nil && summary != "" {
-		if l.onAutoCompact != nil {
+		if summary != "" && l.onAutoCompact != nil {
 			l.onAutoCompact(summary)
 		}
-		input = overflow.RecoveryPrompt(summary, input)
-	} else {
-		input = overflow.RecoveryPrompt("", input)
+		prompt := input
+		if acted {
+			// The turn already called tools: the model checks what is done.
+			prompt = overflow.RecoveryPrompt(summary, input)
+		}
+		var content string
+		content, err = l.runToolRounds(ctx, l.buildChatConfig(ctx, prompt, l.cachedSystemPreamble()), w)
+		if !overflow.Is(err) {
+			return content, err
+		}
+		overflow.Learn(l.config.Backend, l.config.Model, err)
 	}
+	return "", err
+}
 
-	preamble := l.cachedSystemPreamble()
-	cfg := l.buildChatConfig(ctx, input, preamble)
-	return l.runToolRounds(ctx, cfg, w)
+// keepHalf keeps the newest half of the history in compactTo.
+const keepHalf = -1
+
+// compactTo summarizes the history except its last turns, and reports whether
+// it did. When the model gives no summary, the older turns are dropped.
+func (l *Loop) compactTo(ctx context.Context, turns int) (string, bool) {
+	msgs := l.session.RawMessages()
+	all := len(msgs) / sessionMsgsPer
+	if turns == keepHalf {
+		turns = halfOfHistory(msgs, l.config.Model)
+	}
+	cut := (all - turns) * sessionMsgsPer
+	if cut <= 0 || cut == sessionMsgsPer && msgs[0].Role == RoleCompactionSummary {
+		return "", false
+	}
+	summary, err := l.compactAt(ctx, msgs, cut)
+	if err != nil {
+		kdepslog.Warn("The conversation is longer than the context of the model and could not be summarized, "+
+			"so its oldest turns are dropped", "turns", cut/sessionMsgsPer, "error", err)
+		l.session.ReplaceMessages(msgs[cut:])
+		return "", true
+	}
+	return summary, true
+}
+
+const historyHalves = 2
+
+// halfOfHistory is how many of the newest turns hold at most half of the
+// tokens of msgs.
+func halfOfHistory(msgs []SessionMessage, model string) int {
+	budget := estimateSessionTokens(msgs, model) / historyHalves
+	turns := 0
+	for i := len(msgs) - sessionMsgsPer; i >= 0; i -= sessionMsgsPer {
+		if budget -= estimateSessionTokens(msgs[i:i+sessionMsgsPer], model); budget < 0 {
+			break
+		}
+		turns++
+	}
+	return turns
 }
 
 // runToolRounds drives the tool-call loop, returning the final content string.
@@ -1796,33 +1840,6 @@ func (l *Loop) saveCheckpoint() {
 	}
 }
 
-// IsTaskCompleted checks whether the last assistant response indicates the
-// task was finished. Matches common completion signals like "Done", "Fixed",
-// "Completed", "Pushed", "All tests pass".
-func IsTaskCompleted(response string) bool {
-	trimmed := strings.TrimSpace(response)
-	if trimmed == "" {
-		return false
-	}
-	indicators := []string{
-		"Done.", "Done!", "done.",
-		"Fixed.", "Fixed!", "fixed.",
-		"Completed.", "Completed!",
-		"Pushed.", "Pushed!",
-		"All tests pass", "all tests pass",
-		"All green", "all green",
-		"Task complete", "task complete",
-		"No issues", "0 issues",
-		"Build OK", "BUILD OK",
-	}
-	for _, indicator := range indicators {
-		if strings.Contains(trimmed, indicator) {
-			return true
-		}
-	}
-	return false
-}
-
 // ansiStripRe matches ANSI escape sequences for stripping from tool output.
 var ansiStripRe = regexp.MustCompile("\x1b\\[[0-9;]*[a-zA-Z]")
 
@@ -2309,7 +2326,7 @@ func (l *Loop) appendToolRoundTrip(
 	// boundaries, so a long tool loop (up to MaxToolRounds round trips in one
 	// turn) would otherwise re-send an ever-growing message array on every
 	// round. Drop the oldest round-trips once the array exceeds the budget.
-	history, droppedRTs := windowToolHistory(history, l.config.Model)
+	history, droppedRTs := windowToolHistory(history, l.config.Model, l.config.Backend)
 	if droppedRTs > 0 {
 		if pw := l.progressWriter(w); pw != nil {
 			fmt.Fprintf(
@@ -3248,7 +3265,7 @@ func (l *Loop) composeSystemPreamble(harness string) string {
 
 // preambleLimit returns the effective compact token budget for the preamble.
 func (l *Loop) preambleLimit() int {
-	limit := l.config.CompactTokenBudget
+	limit := cmp.Or(l.config.preambleBudget, l.config.CompactTokenBudget)
 	if limit <= 0 {
 		limit = l.config.AutoCompactThreshold
 	}
@@ -3788,20 +3805,29 @@ func (l *Loop) shouldFoldNow(msgs []SessionMessage) bool {
 	return shouldFold(msgs, sinceNanos, l.config.FoldThreshold, l.config.Model)
 }
 
-// shouldAutoCompactNow reports whether auto-compact should run now, gating
-// the "auto-compact" event's enabled flag before delegating to
-// shouldAutoCompact -- needed because shouldAutoCompact's own ctxWindow-known
-// branch ignores the passed threshold entirely (it recomputes its own trigger
-// from the model's real context window), so disabling the event by inflating
-// the threshold alone (autoCompactThresholdForCtxWindow's sentinel) would not
-// reach that branch. Also collapses what used to be three duplicated
-// `shouldAutoCompact(msgs, l.config.AutoCompactThreshold, l.config.Model)`
-// call sites (Run, autoCompactIfDue, CompactIfNeeded) into one.
-func (l *Loop) shouldAutoCompactNow(msgs []SessionMessage) bool {
+// shouldAutoCompactNow reports whether the history has to be compacted before
+// the call for input. With a known context, the system prompt and input count
+// too: in a small one they take as much as the history.
+func (l *Loop) shouldAutoCompactNow(msgs []SessionMessage, input string) bool {
 	if !EventEnabled(eventAutoCompact) {
 		return false
 	}
-	return shouldAutoCompact(msgs, l.config.AutoCompactThreshold, l.config.Model)
+	room := 0
+	if window := contextWindowForBackend(l.config.Model, l.config.Backend); window > 0 {
+		overhead := l.preambleTokens() + countTokensSilent(l.config.Model, input)
+		room = historyRoom(window, overhead)
+	}
+	return shouldAutoCompact(msgs, room, l.config.AutoCompactThreshold, l.config.Model)
+}
+
+// preambleTokens is the size of the system prompt. It builds the prompt when
+// this is the first turn of the process, but does not count it as sent.
+func (l *Loop) preambleTokens() int {
+	if !l.systemPreambleBuilt {
+		_ = l.cachedSystemPreamble()
+		l.fullPreambleSent = false
+	}
+	return l.cachedSystemPromptSegmentTokens
 }
 
 // CompactWithLLM summarizes old conversation turns using the LLM and replaces
@@ -3817,7 +3843,7 @@ func (l *Loop) compactWithLLM(ctx context.Context, force bool) (string, error) {
 		return "", nil
 	}
 
-	cutIdx := findCutIndex(msgs, l.config.CompactTokenBudget, l.config.Model)
+	cutIdx := findCutIndex(msgs, l.keepTokens(), l.config.Model)
 	if force {
 		cutIdx = forcedCutIndex(msgs)
 	}
@@ -3826,6 +3852,30 @@ func (l *Loop) compactWithLLM(ctx context.Context, force bool) (string, error) {
 		return "", nil
 	}
 
+	summary, err := l.compactAt(ctx, msgs, cutIdx)
+	if err != nil {
+		// Fall back to truncation so the user isn't left with nothing.
+		if fallback := l.session.Compact(); fallback != "" {
+			l.fullPreambleSent = false
+			return fallback, nil
+		}
+		return "", fmt.Errorf("compaction LLM call failed: %w", err)
+	}
+	return summary, nil
+}
+
+// keepTokens is how many tokens of recent history a compaction keeps. The
+// context can be known only since a call of this loop was refused.
+func (l *Loop) keepTokens() int {
+	window := overflow.Learned(l.config.Backend, l.config.Model)
+	if l.config.preambleBudget > 0 && window > 0 {
+		return historyBudget(window)
+	}
+	return l.config.CompactTokenBudget
+}
+
+// compactAt replaces the messages before cutIdx with their summary.
+func (l *Loop) compactAt(ctx context.Context, msgs []SessionMessage, cutIdx int) (string, error) {
 	toSummarize := msgs[:cutIdx]
 	toKeep := msgs[cutIdx:]
 	compactedTurns := len(toSummarize) / sessionMsgsPer
@@ -3834,23 +3884,16 @@ func (l *Loop) compactWithLLM(ctx context.Context, force bool) (string, error) {
 	if allOps := l.session.FileOps(); cutIdx/sessionMsgsPer <= len(allOps) {
 		fileOps = allOps[:cutIdx/sessionMsgsPer]
 	}
+	if len(toSummarize) > sessionMsgsPer && toSummarize[0].Role == RoleCompactionSummary {
+		// The earlier summary goes with the request as the previous summary.
+		toSummarize = toSummarize[sessionMsgsPer:]
+		fileOps = fileOps[min(1, len(fileOps)):]
+	}
 	summary, err := l.summarizeConversation(ctx, serializeConversation(toSummarize, fileOps))
 	if err != nil {
-		// Fall back to truncation so the user isn't left with nothing.
-		fallback := l.session.Compact()
-		if fallback != "" {
-			l.fullPreambleSent = false
-			return fallback, nil
-		}
-		return "", fmt.Errorf("compaction LLM call failed: %w", err)
+		return "", err
 	}
 	if summary == "" {
-		// LLM returned empty or unusable response — fall back to truncation.
-		fallback := l.session.Compact()
-		if fallback != "" {
-			l.fullPreambleSent = false
-			return fallback, nil
-		}
 		return "", errors.New("compaction produced empty summary")
 	}
 
@@ -3873,19 +3916,27 @@ func (l *Loop) compactWithLLM(ctx context.Context, force bool) (string, error) {
 	return summary, nil
 }
 
-// summarizeConversation runs the compaction summary call over a serialized
-// conversation (updating the previous summary when there is one) and
-// returns the normalized summary.
+// summarizeConversation returns the summary of a serialized conversation,
+// which adds to the previous summary when there is one. A conversation that is
+// longer than the context of the model is summarized in parts.
 func (l *Loop) summarizeConversation(ctx context.Context, conversationText string) (string, error) {
-	// Use iterative UPDATE prompt when a previous summary exists (pi parity:
-	// prepareCompaction passes previousSummary to generateSummary).
+	before := ""
+	if concreteSession, ok := l.session.(*Session); ok {
+		before = concreteSession.PreviousCompactionSummary()
+	}
+	window := contextWindowForBackend(l.config.Model, l.config.Backend)
+	return overflow.Summarize(conversationText, window, func(part, previous string) (string, error) {
+		return l.summarizePart(ctx, part, cmp.Or(previous, before))
+	})
+}
+
+// summarizePart runs one compaction summary call.
+func (l *Loop) summarizePart(ctx context.Context, conversationText, previous string) (string, error) {
 	userPrompt := harnessText("compaction-user")
 	var promptSuffix string
-	if concreteSession, ok := l.session.(*Session); ok {
-		if prev := concreteSession.PreviousCompactionSummary(); prev != "" {
-			userPrompt = harnessText("compaction-update-user")
-			promptSuffix = "\n\n<previous-summary>\n" + prev + "\n</previous-summary>\n\n"
-		}
+	if previous != "" {
+		userPrompt = harnessText("compaction-update-user")
+		promptSuffix = "\n\n<previous-summary>\n" + previous + "\n</previous-summary>\n\n"
 	}
 	prompt := "<conversation>\n" + conversationText + "\n</conversation>" + promptSuffix + "\n\n" + userPrompt
 

@@ -36,6 +36,8 @@ run: compact                    # same action as auto-compact, just a tighter tr
 
 `auto-compact` is the safety net: near a full context window, kdeps summarizes everything except the last few turns. `fold` runs the same `compact` action more often, each time a couple thousand tokens of new conversation accumulate. They share an action. Separate events keep the triggers independently tunable.
 
+For a small context, kdeps does not wait for `minTurns` or for the flat `tokens` value. It compacts when the history leaves no room for the next question and its answer. If the model refuses a call as too long, kdeps compacts the older half of the history and tries again. Then it keeps only the summary and the question, and tries one last time.
+
 ## Overriding a built-in
 
 Put a file with the same `name:` into `~/.kdeps/events/`. It fully replaces the built-in event. kdeps does not merge the fields. The trigger, the action, and `items` all come from your file:

@@ -31,6 +31,7 @@ import (
 	"golang.org/x/term"
 
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/overflow"
 )
 
 // contextSegment is one labeled, sized contributor to the current turn's
@@ -80,7 +81,12 @@ func resetContextSegments(model, backend string) {
 // table only knows cloud provider model names and would otherwise hide the
 // context-path line for every local/llamafile/GGUF/Ollama session -- exactly
 // the models this project cares most about supporting.
+//
+// The size that an overflow error of the model named wins over both.
 func contextWindowForBackend(model, backend string) int {
+	if n := overflow.Learned(backend, model); n > 0 {
+		return n
+	}
 	switch backend {
 	case executorLLM.BackendFile, executorLLM.BackendGGUF, modelTypeOllama:
 		if n := executorLLM.LocalContextSize(); n > 0 {

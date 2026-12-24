@@ -384,6 +384,7 @@ func configureCompaction() {
 	overflow.Configure(overflow.Settings{
 		SystemPrompt: func() string { return harnessText("compaction-system") },
 		UserPrompt:   func() string { return harnessText("compaction-user") },
+		UpdatePrompt: func() string { return harnessText("compaction-update-user") },
 	})
 }
 

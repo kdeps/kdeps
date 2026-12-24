@@ -74,6 +74,14 @@ def text(m):
 def reply_for(msgs, model=""):
     everything = "\n".join(text(m) for m in msgs)
     last = text(msgs[-1]) if msgs else ""
+    window = re.match(r"window-(\d+)$", model)
+    if window:
+        # A model with a context of <n> tokens (4 characters each).
+        if len(everything) / 4 > int(window.group(1)):
+            return OVERFLOW
+        if "<conversation>" in everything:
+            return SUMMARY
+        return "%s SUMMARY %s" % (last.split(" ", 1)[0], "Ship the thing" in everything)
     if "BUSYALWAYS" in everything:
         return "PYBOT REPLY" if model == "pybot" else BUSY
     twice = re.search(r"BUSYTWICE (\w+)", everything)
@@ -232,7 +240,9 @@ class H(h.BaseHTTPRequestHandler):
         body = json.loads(raw)
         content = reply_for(body.get("messages", []), body.get("model", ""))
         if content is OVERFLOW:
-            b = json.dumps({"error": {"message": "This model's maximum context length is 100 tokens",
+            size = re.sub(r"^window-(?=\d+$)", "", body.get("model", ""))
+            size = size if size.isdigit() else "100"
+            b = json.dumps({"error": {"message": "This model's maximum context length is %s tokens" % size,
                                       "type": "invalid_request_error", "code": "context_length_exceeded"}}).encode()
             self.send_response(400)
             self.send_header("Content-Type", "application/json")

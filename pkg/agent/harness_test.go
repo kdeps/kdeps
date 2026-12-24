@@ -206,7 +206,7 @@ func TestCallExample_CloudOmitsInvoke(t *testing.T) {
 func TestConfigureCompaction(t *testing.T) {
 	t.Cleanup(func() { overflow.Configure(overflow.Settings{}) })
 	configureCompaction()
-	system, user, ok := overflow.SummaryPrompts("conv")
+	system, user, ok := overflow.SummaryPrompts("conv", "")
 	require.True(t, ok)
 	assert.Equal(t, harnessText("compaction-system"), system)
 	assert.Contains(t, user, "<conversation>\nconv\n</conversation>")

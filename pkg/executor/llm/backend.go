@@ -47,9 +47,12 @@ const (
 // ChatRequestConfig contains configuration for chat requests.
 type ChatRequestConfig struct {
 	ContextLength int
-	JSONResponse  bool
-	Streaming     bool
-	Tools         []map[string]interface{}
+	// Plain asks for one plain text answer of any length, also in a chat that
+	// answers in JSON or has maxTokens: the summary of a long conversation.
+	Plain        bool
+	JSONResponse bool
+	Streaming    bool
+	Tools        []map[string]interface{}
 	// ToolChoice is tools.choice for the first request; the ones after it
 	// carry tool results, so the model may answer.
 	ToolChoice string

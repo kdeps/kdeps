@@ -31,12 +31,15 @@ type Settings struct {
 	SystemPrompt func() string
 	// UserPrompt asks for the summary after the conversation text.
 	UserPrompt func() string
+	// UpdatePrompt asks to add the conversation text to the summary so far.
+	UpdatePrompt func() string
 }
 
 //nolint:gochecknoglobals // process-wide settings, installed once at startup
 var (
 	settingsMu sync.RWMutex
 	settings   Settings
+	learned    = map[string]int{} // backend and model -> context size, see Learn
 )
 
 // Configure installs the compaction prompts for both modes.
@@ -47,15 +50,23 @@ func Configure(s Settings) {
 }
 
 // SummaryPrompts returns the summarizer's system and user prompts for a
-// conversation, and false when no prompts are configured.
-func SummaryPrompts(conversation string) (string, string, bool) {
+// conversation, and false when no prompts are configured. previous is the
+// summary of the conversation before it, or "".
+func SummaryPrompts(conversation, previous string) (string, string, bool) {
 	settingsMu.RLock()
 	s := settings
 	settingsMu.RUnlock()
 	if s.SystemPrompt == nil || s.UserPrompt == nil {
 		return "", "", false
 	}
-	return s.SystemPrompt(), "<conversation>\n" + conversation + "\n</conversation>\n\n" + s.UserPrompt(), true
+	user, before := s.UserPrompt, ""
+	if previous != "" {
+		before = "<previous-summary>\n" + previous + "\n</previous-summary>\n\n"
+		if s.UpdatePrompt != nil {
+			user = s.UpdatePrompt
+		}
+	}
+	return s.SystemPrompt(), "<conversation>\n" + conversation + "\n</conversation>\n\n" + before + user(), true
 }
 
 // RecoveryPrompt is the request a run resumes with after a context overflow:
@@ -78,4 +89,11 @@ func RecoveryPrompt(summary, request string) string {
 			"Original request: %s",
 		summary, request,
 	)
+}
+
+// ConversationSummary puts the summary of the older messages of a conversation
+// in front of its newest ones.
+func ConversationSummary(summary string) string {
+	return "The conversation history before this point was compacted into the following summary:\n\n<summary>\n" +
+		summary + "\n</summary>"
 }
