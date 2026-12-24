@@ -1,4 +1,4 @@
-version: 1.1.0
+version: 1.2.0
 category: web
 aliases: [browser_server, cdp_session, live_browser]  # other names a model may call it by; the model is shown only this tool's name
 description: 'Open, list or close a long-lived Chromium session, or list its replays. open returns a CDP URL that Playwright, Puppeteer or the browser tool connects to, and a live view URL that shows the screen and takes mouse and keyboard input. The session stops after idleTimeout with no client. Cookies and storage stay in the session profile for the next open.'
@@ -29,7 +29,7 @@ python:
   packages: [playwright, websockets, imageio-ffmpeg]
   script: |
     # Opens, lists or closes a Chromium session served by a small session server.
-    import json, os, re, socket, subprocess, sys, time, urllib.request
+    import json, os, re, shutil, socket, subprocess, sys, time, urllib.request
 
     args = json.loads(sys.argv[1])
 
@@ -138,8 +138,19 @@ python:
         exe = pw.chromium.executable_path
     if not os.path.exists(exe):
         sys.stderr.write("browser_session: installing chromium (first use only)...\n")
-        subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True,
-                       stdout=sys.stderr)
+        done = subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], stdout=sys.stderr)
+        if done.returncode != 0:
+            # No download (no network, or a proxy): an installed browser does the same job.
+            installed = [shutil.which(n) for n in ("google-chrome", "google-chrome-stable", "chromium",
+                                                   "chromium-browser", "microsoft-edge", "chrome", "msedge")]
+            installed += ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                          "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+                          os.path.expandvars(r"%ProgramFiles%\Google\Chrome\Application\chrome.exe"),
+                          os.path.expandvars(r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe")]
+            exe = next((p for p in installed if p and os.path.exists(p)), "")
+            if not exe:
+                sys.exit("browser_session: cannot download chromium. The first use needs the network. "
+                         "Or install Google Chrome: kdeps uses it when there is no download")
 
     def free_port():
         s = socket.socket()

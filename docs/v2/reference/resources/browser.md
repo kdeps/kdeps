@@ -12,7 +12,7 @@ component: browser -> POST http://kdeps.api/apis/tools.kdeps.io/v1/tools/browser
 
 ## Where it runs
 
-The workflow runs this component as a step. In a chat loop, the same tool is `browser`, with the aliases `browse` and `playwright`. Each call starts a new browser process. The first call installs `playwright` into the kdeps Python environment and downloads the engine's browser, so it needs network one time and takes about a minute. Later calls take about a second.
+The workflow runs this component as a step. In a chat loop, the same tool is `browser`, with the aliases `browse` and `playwright`. Each call starts a new browser process. The first call installs `playwright` into the kdeps Python environment and downloads the engine's browser, so it needs network one time and takes about a minute. Later calls take about a second. If the download of Chromium fails, kdeps uses an installed Google Chrome or Microsoft Edge.
 
 ## Inputs
 
@@ -20,21 +20,22 @@ The workflow runs this component as a step. In a chat loop, the same tool is `br
 |---|---|---|
 | `url` | (none) | Page to open first. With a `sessionId` and no `url`, the session's last page |
 | `actions` | `[]` | Steps in order. See [Steps](#steps) |
-| `engine` | `chromium` | `chromium`, `firefox` or `webkit` |
+| `engine` | `chromium` | `chromium`, `firefox` or `webkit`: kdeps downloads this browser. `chrome` or `msedge`: the browser that is installed on the computer |
 | `headless` | `true` | `false` opens a window |
 | `sessionId` | (none) | Keep cookies, storage and the current page between calls with the same id, under `~/.kdeps/browser-sessions`. With an open [browser session](#browser-sessions) of this id, drive its window |
 | `viewport` | 1280x720 | `{width, height}` |
-| `timeout` | `30s` | Per-step timeout |
+| `timeout` | `30s` | Per-step timeout, such as `500ms`, `30s` or `2m` |
 | `waitFor` | (none) | Selector to wait for after the first page loads |
 | `userAgent` | Playwright's | User-Agent override |
 | `stealthMode` | `false` | Launch flags and context settings that make automation less detectable |
+| `acceptDialogs` | `false` | `true` presses OK in the dialogs of the page, such as "Delete this item?". `false` presses Cancel |
 | `extract` | `body` | Selector of the element whose text goes in `text` |
 | `maxText` | `20000` | Most characters of `text` |
 | `since` | (none) | A `hash` from an earlier call. While the text keeps that hash, `changed` is empty |
 
 ## Steps
 
-Each step is an object with `action` and the fields that action uses. A failed step stops the call with an error that names the step.
+Each step is an object with `action` and the fields that action uses. A failed step stops the call with an error that names the step. kdeps finds a wrong `action`, or a field that no step has, before the browser starts.
 
 | `action` | Fields | Does |
 |---|---|---|
@@ -50,11 +51,24 @@ Each step is an object with `action` and the fields that action uses. A failed s
 | `evaluate` | `script` | Run JavaScript; its value goes in the step result |
 | `screenshot` | optional `selector`, `outputFile`, `fullPage` | Save a PNG; the path goes in the step result |
 | `wait` | `wait`: a duration (`500ms`) or a selector | Pause, or wait for the element |
+| `tab` | `value`: `last` (default) or a number from 1 | Go to a different tab. The next steps, and the output, use that tab |
+
+A selector must match one element. If more than one matches, the error gives the number. Use a selector for one of them, or add `>> nth=0` to take the first: `".card button >> nth=0"`.
+
+A link can open its page in a new tab. The steps stay on the old tab until a `tab` step:
+
+```yaml
+actions:
+  - {action: click, selector: "#invoice"}   # opens a new tab
+  - {action: tab, value: last}
+  - {action: screenshot, outputFile: invoice.png}
+```
 
 ## Output
 
 ```yaml
 url: https://example.com/home        # the page the steps ended on
+status: 200                          # HTTP status of that page; null when nothing was loaded
 title: Home
 text: "Welcome back"                 # the extract element's text, cut at maxText
 hash: 9f2c...                        # sha256 of text
@@ -62,9 +76,20 @@ changed: [{url, title, text, hash}]  # [] when hash equals since
 sessionId: ""
 actionResults:                       # one entry for each step
   - {action: fill, selector: "#user", value: kdeps, success: true}
+  - {action: fill, selector: "#pass", value: "********", success: true}   # a password field
+tabs: [...]                          # the URLs, when more than one tab is open
+dialogs: [{type: confirm, message: "Delete?"}]   # when the page showed a dialog
 ```
 
 Read a field with `get('page').text` or `output('page').title`.
+
+A page with an error status, such as 404, is not a failed step. To stop there, check the status in the next resource:
+
+```yaml
+validations:
+  check:
+    - "get('page').status < 400"
+```
 
 ## Watch a page
 

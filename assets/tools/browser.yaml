@@ -1,9 +1,9 @@
-version: 1.2.0
+version: 1.3.0
 category: web
 aliases: [browse, playwright, browser_ops]  # other names a model may call it by; the model is shown only this tool's name
-description: 'Drive a real browser with Playwright: open a page, run ordered steps (navigate, click, fill, type, upload, download, select, check, uncheck, hover, scroll, press, clear, evaluate, screenshot, wait), then return the page URL, title, text and each step''s result. Use for pages that need JavaScript, a login or a form. Use web_scraper for a plain page.'
+description: 'Drive a real browser with Playwright: open a page, run ordered steps (navigate, click, fill, type, upload, download, select, check, uncheck, hover, scroll, press, clear, evaluate, screenshot, wait, tab), then return the page URL, HTTP status, title, text and each step''s result. Use for pages that need JavaScript, a login or a form. Use web_scraper for a plain page.'
 constraints: 'Each call starts a new browser process; a sessionId keeps cookies and the last page between calls. When browser_session has that sessionId open, the call drives the open window instead (Chromium). The engine''s browser downloads on first use (needs network once). Per-step timeout 30s by default.'
-outputFormat: 'JSON: success, url, title, text (the extract element, cut at maxText), hash (sha256 of text), changed ([] when hash equals since, else one item with url, title, text, hash), sessionId, actionResults'
+outputFormat: 'JSON: success, url, status (HTTP status of the page, null when no page loaded), title, text (the extract element, cut at maxText), hash (sha256 of text), changed ([] when hash equals since, else one item with url, title, text, hash), sessionId, actionResults, tabs (URLs, when more than one tab is open), dialogs ([{type, message}], when the page showed any)'
 seeAlso: web_scraper, http_request
 parameters:
   url:
@@ -11,10 +11,10 @@ parameters:
     description: Page to open first. With a sessionId and no url, the session's last page.
   actions:
     type: array
-    description: 'Steps in order, e.g. [{action: fill, selector: "#q", value: kdeps}, {action: press, key: Enter}]. Step fields: action (required), selector, value, key, script, files, outputFile, fullPage, wait, url.'
+    description: 'Steps in order, e.g. [{action: fill, selector: "#q", value: kdeps}, {action: press, key: Enter}]. Step fields: action (required), selector, value, key, script, files, outputFile, fullPage, wait, url. {action: tab, value: last} goes to a tab that a click opened; value can also be a number from 1.'
   engine:
     type: string
-    description: 'chromium (default), firefox or webkit. The engine''s browser downloads on first use.'
+    description: 'chromium (default), firefox or webkit: this browser downloads on first use. chrome or msedge: the browser that is installed on this computer.'
   headless:
     type: boolean
     description: 'Run without a window. Default: true.'
@@ -36,6 +36,9 @@ parameters:
   stealthMode:
     type: boolean
     description: 'Launch flags and context settings that make automation less detectable. Default: false.'
+  acceptDialogs:
+    type: boolean
+    description: 'Press OK in the dialogs of the page, such as "Delete this item?". Default: false, which presses Cancel.'
   extract:
     type: string
     description: 'Selector of the element whose text the result holds. Default: body.'
@@ -50,7 +53,7 @@ python:
   packages: [playwright]
   script: |
     # Runs the browser steps with Playwright and prints the result as JSON.
-    import hashlib, json, os, re, subprocess, sys, tempfile, time, urllib.request
+    import difflib, hashlib, json, os, re, subprocess, sys, tempfile, time, urllib.request
     from playwright.sync_api import sync_playwright, Error as PlaywrightError
 
     args = json.loads(sys.argv[1])
@@ -67,14 +70,31 @@ python:
             return default
         return str(v).lower() == "true"
 
-    def as_json(v, default):
+    def fail(message):
+        sys.exit("browser: %s" % message)
+
+    def as_json(name, kind):
+        v = args.get(name)
         if isinstance(v, str):
-            return json.loads(v) if v.strip() else default
-        return default if v is None else v
+            try:
+                v = json.loads(v) if v.strip() else None
+            except ValueError:
+                fail("%s: %r is not JSON" % (name, v))
+        if kind is list and isinstance(v, dict):
+            v = [v]
+        if v is not None and not isinstance(v, kind):
+            fail("%s needs a %s, not %r" % (name, "list of steps" if kind is list else "map", v))
+        return v or kind()
+
+    def seconds(d, name="timeout"):
+        m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)(ms|s|m|h)?\s*", str(d))
+        if not m:
+            fail("%s: %r is not a duration such as 30s, 500ms or 2m" % (name, d))
+        return float(m.group(1)) * {"ms": 0.001, "s": 1, "m": 60, "h": 3600, None: 1}[m.group(2)]
 
     url = str(arg("url"))
-    actions = as_json(args.get("actions"), []) or []
-    viewport = as_json(args.get("viewport"), {}) or {}
+    actions = as_json("actions", list)
+    viewport = as_json("viewport", dict)
     engine = str(arg("engine", "chromium")).lower()
     headless = flag("headless", True)
     stealth = flag("stealthMode", False)
@@ -84,13 +104,53 @@ python:
     max_text = int(arg("maxText", 20000))
     since = str(arg("since"))
 
-    def seconds(d, default=30.0):
-        m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)(ms|s|m|h)?\s*", str(d or ""))
-        if not m:
-            return default
-        return float(m.group(1)) * {"ms": 0.001, "s": 1, "m": 60, "h": 3600, None: 1}[m.group(2)]
+    limit = str(arg("timeout", "30s"))
+    tms = seconds(limit) * 1000
 
-    tms = seconds(arg("timeout", "30s")) * 1000
+    # The installed browsers, which Playwright starts as a channel of Chromium.
+    CHANNELS = ("chrome", "msedge")
+    ENGINES = ("chromium", "firefox", "webkit") + CHANNELS
+    if engine not in ENGINES:
+        fail("engine: %r is not one of %s" % (engine, ", ".join(ENGINES)))
+
+    # The fields each step takes, besides action.
+    STEPS = {
+        "navigate": ["url", "value"], "click": ["selector"], "check": ["selector"], "uncheck": ["selector"],
+        "hover": ["selector"], "clear": ["selector"], "fill": ["selector", "value"], "type": ["selector", "value"],
+        "upload": ["selector", "files"], "download": ["selector", "outputFile"], "select": ["selector", "value"],
+        "scroll": ["selector", "value"], "press": ["key", "value", "selector"], "evaluate": ["script"],
+        "screenshot": ["selector", "outputFile", "fullPage"], "wait": ["wait", "selector", "value"], "tab": ["value"],
+    }
+    FIELDS = {f for fields in STEPS.values() for f in fields} | {"action"}
+
+    def check_step(i, a):
+        # Found before the browser starts, so that no step runs in vain.
+        where = "actions[%d]" % i
+        if not isinstance(a, dict):
+            fail("%s: %r is not a step such as {action: click, selector: '#go'}" % (where, a))
+        kind = str(a.get("action") or "").lower()
+        if not kind:
+            for name in a:
+                if name in STEPS:
+                    fail("%s has no action. Write {action: %s, %s: %s}" % (where, name, STEPS[name][0], a[name]))
+            fail("%s has no action (one of %s)" % (where, ", ".join(STEPS)))
+        if kind not in STEPS:
+            near = difflib.get_close_matches(kind, STEPS, 1)
+            fail("%s: unknown browser action: %r (%s)" % (
+                where, a["action"], "did you mean %s?" % near[0] if near else "one of " + ", ".join(STEPS)))
+        for name, v in a.items():
+            # A field of a different step does no harm; a wrong name hides a mistake.
+            if name not in FIELDS and v not in (None, ""):
+                fail("%s: %s does not take %r. It takes %s" % (where, kind, name, ", ".join(STEPS[kind])))
+
+    for i, a in enumerate(actions):
+        check_step(i, a)
+
+    def check_url(u):
+        if "://" not in u and not u.startswith(("about:", "data:", "blob:")):
+            fail("%r is not a full URL: put http:// or https:// in front" % u)
+        return u
+
     state_dir = os.path.join(os.path.expanduser("~"), ".kdeps", "browser-sessions")
     safe_id = re.sub(r"[^A-Za-z0-9._-]", "_", session_id)
     state_file = os.path.join(state_dir, safe_id + ".json") if session_id else ""
@@ -99,25 +159,105 @@ python:
                     "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--no-first-run",
                     "--disable-gpu", "--window-size=1280,720"]
 
+    def no_launch(e):
+        text = str(e)
+        if "missing dependencies" in text or "error while loading shared libraries" in text:
+            fail("%s needs system libraries that are not installed. Install them (as root): %s -m playwright "
+                 "install-deps %s" % (engine, sys.executable, engine))
+        if not headless and ("DISPLAY" in text or "XServer" in text or "X server" in text):
+            fail("headless: false needs a screen, and this computer has none. Set headless: true")
+        fail("%s does not start: %s" % (engine, first_line(e)))
+
     def launch(pw):
         kind = {"firefox": pw.firefox, "webkit": pw.webkit}.get(engine, pw.chromium)
         opts = {"headless": headless, "args": stealth_args if stealth else []}
+        if engine in CHANNELS:
+            try:
+                return kind.launch(channel=engine, **opts)
+            except PlaywrightError as e:
+                if "is not found" in str(e):
+                    fail("engine: %s is not installed on this computer. Use engine: chromium, which kdeps downloads"
+                         % engine)
+                no_launch(e)
         try:
             return kind.launch(**opts)
         except PlaywrightError as e:
             if "Executable doesn't exist" not in str(e):
-                raise
-            # First use: download this engine's browser, then retry.
-            sys.stderr.write("browser: installing %s (first use only)...\n" % engine)
-            subprocess.run([sys.executable, "-m", "playwright", "install", engine], check=True,
-                           stdout=sys.stderr)
-            return kind.launch(**opts)
+                no_launch(e)
+        # First use: download this engine's browser, then retry.
+        sys.stderr.write("browser: installing %s (first use only)...\n" % engine)
+        done = subprocess.run([sys.executable, "-m", "playwright", "install", engine],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        try:
+            if done.returncode == 0:
+                return kind.launch(**opts)
+        except PlaywrightError as e:
+            no_launch(e)
+        # No download (no network, or a proxy): an installed browser does the same job.
+        for channel in CHANNELS if engine == "chromium" else ():
+            try:
+                return kind.launch(channel=channel, **opts)
+            except PlaywrightError:
+                pass
+        reason = [l.strip() for l in done.stdout.splitlines() if l.strip().startswith("Error")]
+        instead = ("Or install Google Chrome: kdeps uses it when there is no download" if engine == "chromium"
+                   else "Or set engine: chrome to use an installed Google Chrome")
+        fail("cannot download %s (%s). The first use needs the network. %s" % (
+            engine, reason[-1] if reason else "exit status %d" % done.returncode, instead))
+
+    def first_line(e):
+        """The first line of a Playwright error, without the name of the call."""
+        line = next((l for l in str(e).splitlines() if l.strip()), type(e).__name__)
+        return re.sub(r"^(Error: )?([A-Za-z]+\.[A-Za-z_]+: )?", "", line).strip()
+
+    def explain(e, page, sel):
+        """Says what a person can do about a Playwright error."""
+        text, line = str(e), first_line(e)
+        m = re.search(r"resolved to (\d+) elements", text)
+        if "strict mode violation" in text and m:
+            return "%s elements match %r. Use a selector for one of them, or add >> nth=0 for the first" % (m.group(1), sel)
+        if "Timeout" in line and sel:
+            try:
+                found = page.locator(sel).count()
+            except PlaywrightError:
+                found = 0
+            if not found:
+                return "no element matches %r after %s" % (sel, limit)
+            why = [l.strip(" -") for l in text.splitlines() if "intercepts pointer events" in l or "element is not" in l]
+            return "%r is on the page but could not be used for %s%s" % (sel, limit, ": " + why[-1] if why else "")
+        return line
+
+    def open_page(page, u):
+        check_url(u)
+        try:
+            page.goto(u, timeout=tms)
+        except PlaywrightError as e:
+            line = first_line(e)
+            if "Download is starting" in line:
+                fail("%s is a file to download, not a page. Get it with http_request" % u)
+            if "Timeout" in line:
+                fail("%s did not load in %s" % (u, limit))
+            fail("cannot open %s: %s" % (u, line.replace(" at " + u, "")))
 
     def value(a, *keys):
         for k in keys:
             if a.get(k) not in (None, ""):
                 return str(a[k])
         return ""
+
+    def tab(context, page, want):
+        # A click can open a tab a moment later: wait for it.
+        if want != "last" and not (want.isdigit() and int(want) > 0):
+            raise ValueError("value: %r is not last or a number from 1" % want)
+        need, end = 2 if want == "last" else int(want), time.monotonic() + tms / 1000
+        while len(context.pages) < need:
+            if time.monotonic() > end:
+                raise ValueError("only %d tab(s) open after %s" % (len(context.pages), limit))
+            page.wait_for_timeout(50)
+        page = context.pages[-1 if want == "last" else need - 1]
+        page.bring_to_front()
+        page.wait_for_load_state(timeout=tms)
+        return page
 
     def run(page, a):
         kind = str(a.get("action", "")).lower()
@@ -134,7 +274,7 @@ python:
             dest = value(a, "url", "value")
             if not dest:
                 raise ValueError("navigate: missing url")
-            page.goto(dest, timeout=tms)
+            open_page(page, dest)
             base["url"] = dest
         elif kind in ("click", "check", "uncheck", "hover", "clear"):
             need_sel()
@@ -142,16 +282,21 @@ python:
         elif kind == "fill":
             need_sel()
             page.locator(sel).fill(value(a, "value"), timeout=tms)
-            base["value"] = value(a, "value")
+            base["value"] = shown(page, sel, a)
         elif kind == "type":
             need_sel()
             page.locator(sel).press_sequentially(value(a, "value"), timeout=tms)
-            base["value"] = value(a, "value")
+            base["value"] = shown(page, sel, a)
         elif kind == "upload":
             need_sel()
             files = a.get("files") or []
+            if isinstance(files, str):
+                files = [files]
             if not files:
                 raise ValueError("upload: no files specified")
+            gone = [f for f in files if not os.path.isfile(f)]
+            if gone:
+                raise ValueError("no file %s" % ", ".join(gone))
             page.locator(sel).set_input_files(files, timeout=tms)
             base["files"] = files
         elif kind == "download":
@@ -208,14 +353,26 @@ python:
             if not target:
                 raise ValueError("wait: nothing to wait for")
             if re.fullmatch(r"(\d+(?:\.\d+)?)(ms|s|m)", target):
-                time.sleep(seconds(target))
+                time.sleep(seconds(target, "wait"))
             else:
-                page.locator(target).wait_for(timeout=tms)
+                page.locator(target).first.wait_for(timeout=tms)
             base["waited"] = target
-        else:
-            raise ValueError("unknown browser action: %r" % a.get("action"))
+        elif kind == "tab":
+            page = tab(page.context, page, value(a, "value") or "last")
+            base["url"] = page.url
         base["success"] = True
-        return base
+        results.append(base)
+        return page
+
+    def shown(page, sel, a):
+        # The result can go to a log or an answer: no password in it.
+        try:
+            secret = (page.locator(sel).get_attribute("type", timeout=1000) or "").lower() == "password"
+        except PlaywrightError:
+            secret = False  # the field is gone: the value went to the next page
+            if re.search("pass|pwd|secret", sel, re.I):
+                secret = True
+        return "********" if secret else value(a, "value")
 
     def live_port():
         # An open browser_session writes <id>.live.json; 0 when none answers.
@@ -229,7 +386,26 @@ python:
         except Exception:
             return 0
 
-    results = []
+    results, statuses, dialogs = [], {}, []
+
+    def on_dialog(d):
+        dialogs.append({"type": d.type, "message": d.message})
+        d.accept() if flag("acceptDialogs", False) else d.dismiss()
+
+    def on_response(r):
+        # The last answer to a navigation is the page: a redirect comes before it.
+        try:
+            if not r.request.is_navigation_request():
+                return
+            statuses[r.url] = r.status
+            if r.frame == r.frame.page.main_frame:
+                statuses[r.frame.page] = r.status
+        except PlaywrightError:
+            pass  # a worker, a closed page, or a new tab that is not there yet (its URL is noted)
+
+    def status(page):
+        return statuses.get(page, statuses.get(page.url))
+
     with sync_playwright() as pw:
         port = live_port()
         if port:
@@ -248,24 +424,39 @@ python:
             ctx_opts["storage_state"] = state_file
         if not port:
             context = browser.new_context(**ctx_opts)
+        context.on("response", on_response)
+        context.on("dialog", on_dialog)
+        if not page:
             page = context.new_page()
         start = url
         if not start and not port and url_file and os.path.exists(url_file):
             with open(url_file) as f:
                 start = f.read().strip()
+        first = str(actions[0]["action"]).lower() if actions else ""
+        if start in ("", "about:blank") and not port and first != "navigate":
+            fail("url is required" if not session_id else "url is required: the session %r has no page yet" % session_id)
         try:
             if start:
-                page.goto(start, timeout=tms)
+                open_page(page, start)
             if wait_for:
-                page.locator(wait_for).wait_for(timeout=tms)
+                try:
+                    page.locator(wait_for).first.wait_for(timeout=tms)
+                except PlaywrightError as e:
+                    fail("waitFor: %s (page %s)" % (explain(e, page, wait_for), page.url))
             for i, a in enumerate(actions):
                 try:
-                    results.append(run(page, a))
+                    page = run(page, a)
+                except PlaywrightError as e:
+                    sel = value(a, "wait", "selector", "value") if a["action"] == "wait" else value(a, "selector")
+                    fail("action[%d] %r failed: %s (page %s)" % (i, a["action"], explain(e, page, sel), page.url))
                 except Exception as e:
-                    sys.exit("browser: action[%d] %r failed: %s" % (i, a.get("action"), e))
+                    fail("action[%d] %r failed: %s" % (i, a["action"], e))
             text = ""
             if page.url != "about:blank":
-                text = page.locator(extract).first.inner_text(timeout=tms)[:max_text]
+                try:
+                    text = page.locator(extract).first.inner_text(timeout=tms)[:max_text]
+                except PlaywrightError as e:
+                    fail("extract: %s (page %s, status %s)" % (explain(e, page, extract), page.url, status(page)))
         finally:
             # An open session keeps its own state in its profile.
             if state_file and not port:
@@ -276,7 +467,12 @@ python:
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
         title = page.title()
         changed = [] if since == digest else [{"url": page.url, "title": title, "text": text, "hash": digest}]
-        print(json.dumps({"success": True, "url": page.url, "title": title, "text": text, "hash": digest,
-                          "changed": changed, "sessionId": session_id, "actionResults": results}))
+        result = {"success": True, "url": page.url, "status": status(page), "title": title, "text": text, "hash": digest,
+                          "changed": changed, "sessionId": session_id, "actionResults": results}
+        if len(context.pages) > 1:
+            result["tabs"] = [p.url for p in context.pages]
+        if dialogs:
+            result["dialogs"] = dialogs
+        print(json.dumps(result, default=str))
         if not port:
             browser.close()

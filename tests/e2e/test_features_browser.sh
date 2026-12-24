@@ -129,6 +129,50 @@ kill "$API_PID" 2>/dev/null
 wait "$API_PID" 2>/dev/null
 API_PID=""
 
+# Single runs of the component: what a step does, and what an error says.
+cat > "$B_DIR/site/shop.html" <<'EOF'
+<html><head><title>Shop</title></head><body>
+<a id="tab" href="price.html" target="_blank">Price</a><input type="password" id="pw">
+<button id="del" onclick="document.title = confirm('Delete?') ? 'deleted' : 'kept'">Delete</button>
+<button class="twin">One</button><button class="twin">Two</button><button id="gone" style="display:none">x</button>
+</body></html>
+EOF
+mkdir -p "$B_DIR/one"
+# expect NAME TEXT WITH: a run of the component with WITH prints TEXT.
+expect() {
+    local out
+    printf '%s\n' 'apiVersion: kdeps.io/v1' 'kind: Workflow' \
+        'metadata: {name: browser-one, version: "1.0.0", targetActionId: page}' 'resources:' \
+        '  - actionId: page' '    component:' '      name: browser' "      with: $3" > "$B_DIR/one/workflow.yaml"
+    out=$(timeout 120 "$KDEPS_BIN" run "$B_DIR/one/workflow.yaml" 2>&1 | tr -s ' \n' ' ')
+    if [[ "$out" == *"$2"* ]]; then
+        test_passed "Browser - $1"
+    else
+        test_failed "Browser - $1" "want: $2 got: ${out: -600}"
+    fi
+}
+SHOP="url: ${SITE}/shop.html, timeout: 2s"
+expect "a missing page has status 404" '"status": 404' "{url: ${SITE}/nothing.html}"
+expect "a tab step goes to the tab that a click opened" '"text": "10 EUR"' \
+    "{$SHOP, extract: '#price', actions: [{action: click, selector: '#tab'}, {action: tab, value: last}]}"
+expect "acceptDialogs presses OK" '"title": "deleted"' \
+    "{$SHOP, acceptDialogs: true, actions: [{action: click, selector: '#del'}]}"
+expect "a dialog is dismissed and shown in the output" '"message": "Delete?"' \
+    "{$SHOP, actions: [{action: click, selector: '#del'}]}"
+expect "a password is not in the output" '"value": "********"' \
+    "{$SHOP, actions: [{action: fill, selector: '#pw', value: hunter2}]}"
+expect "an error names a missing element" "no element matches '#nope' after 2s" \
+    "{$SHOP, actions: [{action: click, selector: '#nope'}]}"
+expect "an error names a hidden element" "element is not visible" \
+    "{$SHOP, actions: [{action: click, selector: '#gone'}]}"
+expect "an error counts the elements that match" "2 elements match '.twin'" \
+    "{$SHOP, actions: [{action: click, selector: .twin}]}"
+expect "a wrong step field is an error" "screenshot does not take 'file'" \
+    "{$SHOP, actions: [{action: screenshot, file: a.png}]}"
+expect "a wrong engine is an error" "engine: 'safari' is not one of" "{$SHOP, engine: safari}"
+expect "a wrong timeout is an error" "timeout: 'soon' is not a duration" "{url: ${SITE}/shop.html, timeout: soon}"
+expect "a call with no page is an error" "browser: url is required" "{}"
+
 # A poll listener on the browser tool starts one run for each page change.
 cat > "$B_DIR/watch/workflow.yaml" <<EOF
 apiVersion: kdeps.io/v1

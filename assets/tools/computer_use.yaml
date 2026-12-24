@@ -1,4 +1,4 @@
-version: 1.0.0
+version: 1.1.0
 category: system
 aliases: [agent_s, computer, desktop_agent, gui_agent]  # other names a model may call it by; the model is shown only this tool's name
 description: 'Do a task on this computer''s screen with Agent S (gui-agents): it looks at a screenshot, picks the next click, type, scroll or hotkey with a vision model, grounds it to screen coordinates with a grounding model (UI-TARS-1.5), runs it, and repeats until the task is done. Works in any desktop or web app. Use browser for a page whose selectors you know.'
@@ -94,6 +94,10 @@ python:
     max_steps = int(arg("maxSteps", 15))
     out_dir = str(arg("outputDir"))
     platform = {"darwin": "darwin", "win32": "windows"}.get(sys.platform, "linux")
+
+    if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
+        sys.exit("computer_use: this computer has no screen (DISPLAY is not set). On a server, start kdeps "
+                 "under Xvfb: xvfb-run -s '-screen 0 1920x1080x24' kdeps run workflow.yaml")
 
     # Agent S prints its progress; stdout carries only the JSON result.
     result_out, sys.stdout = sys.stdout, sys.stderr
