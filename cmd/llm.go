@@ -36,7 +36,7 @@ func newLLMCmd() *cobra.Command {
 These appliances serve OpenAI-compatible /v1 endpoints. Point any kdeps host at them
 with backend: openai and base_url (see: kdeps llm client-config).
 
-Unlike bundle/export for agents, llm commands do not take a workflow path —
+Unlike bundle/export for agents, llm commands do not take a workflow path:
 select an engine recipe and model only.`,
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error { return c.Help() },

@@ -136,7 +136,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the registry resolves it: download, local server or provider", Here: true},
 			{Label: "the model is called"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps llamafile list", "kdeps llm models", "kdeps model", "kdeps install"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps llamafile list", "kdeps model", "kdeps install", "kdeps list"},
 		Code:   []string{"kdeps (agent loop)", "agent.UseProjectAssets", "llm.ReloadCloudModels", "llm.readModelRegistry"},
 	},
 	"policy": {
@@ -168,7 +168,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "kdeps sends the request"},
 			{Label: "the reply comes back"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps doctor", "kdeps config", "kdeps env"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps doctor", "kdeps config", "kdeps env", "kdeps llm client-config"},
 		Code:   []string{"kdeps (agent loop)", "config.LoadWithAgent", "config.assetProviders"},
 	},
 	"recipes": {
@@ -179,8 +179,8 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the LLM server starts"},
 			{Label: "workflows call it"},
 		},
-		UsedBy: []string{"kdeps llm list", "kdeps llm build", "kdeps llm export iso", "kdeps llm export k8s", "kdeps llm run", "kdeps llm show"},
-		Code:   []string{"kdeps llm list", "catalog.LoadDefault", "catalog.Load"},
+		UsedBy: []string{"kdeps llm list", "kdeps llm show", "kdeps llm build", "kdeps llm export iso", "kdeps llm export k8s", "kdeps llm run"},
+		Code:   []string{"kdeps llm list", "catalog.LoadDefaultWarn", "catalog.Load"},
 	},
 	"schemas": {
 		Mode: "both",

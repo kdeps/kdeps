@@ -376,12 +376,26 @@ llm:
 	return b.String()
 }
 
+// configOptionsReference is the commented part of config.yaml. Its first
+// sections are options of llm:, the block it is written after.
 func configOptionsReference() string {
-	return buildBackendOptionsSection() +
-		configOptionsReferenceBodyPrefix +
-		buildRoutingExamplesSection() +
+	return indentBlock(buildBackendOptionsSection()+
+		configOptionsReferenceBodyPrefix+
+		buildRoutingExamplesSection()) +
 		configOptionsReferenceBodySuffix +
 		buildAgentsExampleSection()
+}
+
+// indentBlock moves each line below a top-level key, so that a line is right
+// when its "# " is removed.
+func indentBlock(text string) string {
+	lines := strings.Split(text, "\n")
+	for i, l := range lines {
+		if l != "" {
+			lines[i] = "  " + l
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 // composeConfigTemplate joins the scaffold header with the shared options reference.

@@ -43,7 +43,7 @@ func TestRunLLMList(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.Stdout = w
-	runErr := runLLMList()
+	runErr := runLLMList(newLLMListCmd())
 	_ = w.Close()
 	os.Stdout = old
 	if runErr != nil {
@@ -63,7 +63,7 @@ func TestRunLLMShow(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.Stdout = w
-	runErr := runLLMShow("ollama")
+	runErr := runLLMShow(newLLMShowCmd(), "ollama")
 	_ = w.Close()
 	os.Stdout = old
 	if runErr != nil {
@@ -74,7 +74,7 @@ func TestRunLLMShow(t *testing.T) {
 	if !strings.Contains(s, "ollama") || !strings.Contains(s, "Client config") {
 		t.Fatalf("show output: %s", s)
 	}
-	if showErr := runLLMShow("definitely-not-a-recipe-id-xyz"); showErr == nil {
+	if showErr := runLLMShow(newLLMShowCmd(), "definitely-not-a-recipe-id-xyz"); showErr == nil {
 		t.Fatal("expected error for unknown recipe")
 	}
 }
@@ -106,7 +106,7 @@ func TestRunLLMClientConfig(t *testing.T) {
 }
 
 func TestRunLLMModelsFilters(t *testing.T) {
-	if badErr := runLLMModels("nope"); badErr == nil {
+	if badErr := runLLMModels("nope", ""); badErr == nil {
 		t.Fatal("expected error for bad type")
 	}
 	oldOut, oldErr := os.Stdout, os.Stderr
@@ -123,7 +123,7 @@ func TestRunLLMModelsFilters(t *testing.T) {
 	go func() { _, _ = io.ReadAll(rOut); close(outDone) }()
 	go func() { _, _ = io.ReadAll(rErr); close(errDone) }()
 
-	runErr := runLLMModels("")
+	runErr := runLLMModels("", "")
 	_ = wOut.Close()
 	_ = wErr.Close()
 	os.Stdout, os.Stderr = oldOut, oldErr
@@ -134,7 +134,7 @@ func TestRunLLMModelsFilters(t *testing.T) {
 	}
 
 	for _, kind := range []string{"llamafile", "gguf", "all"} {
-		if kindErr := runLLMModels(kind); kindErr != nil {
+		if kindErr := runLLMModels(kind, ""); kindErr != nil {
 			t.Fatalf("runLLMModels(%q): %v", kind, kindErr)
 		}
 	}

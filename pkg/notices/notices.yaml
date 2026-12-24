@@ -192,3 +192,12 @@ llm.run.detached: |-
 # kdeps llm export k8s --api-key-secret and --hf-token-secret.
 llm.k8s.secret: "Make the secret first: kubectl create secret generic {secret} --from-literal={key}=VALUE"
 llm.k8s.no_storage: "A pod that starts again downloads the model again. Add --storage 50Gi to keep it, or build the image with --pull-at-build."
+# kdeps llm client-config --save: {url} is the address of the server.
+llm.client.key: "{url} asks for an API key: add --api-key KEY. Nothing was saved."
+llm.client.no_answer: "Warning: {url} does not answer now ({error}). The settings are saved without a check."
+llm.client.other_models: "Warning: the server does not list the model {model}. It lists: {models}"
+# config.yaml that kdeps cannot read, for a command that would run without it.
+config.unreadable: |-
+  {error}
+  kdeps did not start: without this file it would use another model and other settings.
+  Correct the file with kdeps config --edit.

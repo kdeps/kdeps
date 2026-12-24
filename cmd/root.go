@@ -40,6 +40,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/telemetry"
 	kupgrade "github.com/kdeps/kdeps/v3/pkg/upgrade"
 
@@ -138,8 +139,7 @@ none), as kdeps run does.`,
 			}
 			// Before config.yaml is applied, so .env wins over it.
 			loadProjectDotEnv(cmd, args)
-			runRootPersistentPreRun(cmd)
-			return nil
+			return runRootPersistentPreRun(cmd)
 		},
 		RunE: runRoot,
 	}
@@ -335,11 +335,26 @@ func rootWorkflowTarget(path string) (string, bool) {
 	return "", false
 }
 
-func runRootPersistentPreRun(cmd *cobra.Command) {
+func runRootPersistentPreRun(cmd *cobra.Command) error {
 	initRootLogging(cmd)
-	bootstrapRootConfig()
+	if err := bootstrapRootConfig(); err != nil {
+		if needsConfig(cmd) {
+			return errors.New(notices.Text("config.unreadable", "error", err.Error()))
+		}
+		kdepslog.Warn("could not load config", "error", err)
+	}
 	maybeEnableInstrumentation(cmd)
 	kupgrade.CleanupOldBinary()
+	return nil
+}
+
+// needsConfig reports whether cmd runs or checks a workflow. Without
+// config.yaml it would quietly use another model, so a file that cannot be
+// read stops it. The other commands go on, so that kdeps config and kdeps
+// doctor can help with the file.
+func needsConfig(cmd *cobra.Command) bool {
+	top := topCommand(cmd)
+	return !top.HasParent() || slices.Contains([]string{"run", "exec", "test", "validate", "bundle"}, top.Name())
 }
 
 // assetFreeCommands run without kdeps's assets, so they work offline before
@@ -444,13 +459,12 @@ var bootstrapConfigFunc = config.Bootstrap
 //nolint:gochecknoglobals // test-replaceable hook
 var loadConfigFunc = config.Load
 
-func bootstrapRootConfig() {
+func bootstrapRootConfig() error {
 	if bootErr := bootstrapConfigFunc(os.Stdout); bootErr != nil {
 		kdepslog.Warn("bootstrap failed", "error", bootErr)
 	}
-	if _, loadErr := loadConfigFunc(); loadErr != nil {
-		kdepslog.Warn("could not load config", "error", loadErr)
-	}
+	_, err := loadConfigFunc()
+	return err
 }
 
 // instrumentAuto is --instrument without a name (or --instrument=auto): the

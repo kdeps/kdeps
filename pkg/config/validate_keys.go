@@ -73,7 +73,15 @@ func validateUnknownKeys(data []byte) []string {
 
 	// Check top-level keys.
 	topUnknown := yamlutil.UnknownKeys(root, knownTopLevelKeys)
+	llmKeys := knownLLMKeys()
 	for _, k := range topUnknown {
+		if llmKeys[k] {
+			warnings = append(warnings, fmt.Sprintf(
+				"%s is at the top level, where kdeps does not read it: move it below llm: and indent it by two spaces",
+				k,
+			))
+			continue
+		}
 		warnings = append(warnings, fmt.Sprintf(
 			"unknown top-level key %q — check for typos "+
 				"(valid keys: llm, defaults, resource_defaults, *_connections, api_auth_token, api_clients, identity, knowledge, secrets, "+

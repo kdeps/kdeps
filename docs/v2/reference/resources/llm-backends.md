@@ -542,7 +542,7 @@ Stock engines: `ollama`, `llamafile`, `llama-server` / `gguf`, `llamacpp`, `vllm
 ```bash
 kdeps llm list
 kdeps llm build --engine ollama --model llama3.2 --tag myorg/llm:1
-kdeps llm client-config --url http://192.168.1.50:8000/v1
+kdeps llm client-config --save --url http://192.168.1.50:8000/v1   # on this host
 ```
 
 ```yaml

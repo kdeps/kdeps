@@ -30,7 +30,6 @@ import (
 	"github.com/spf13/cobra"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
-	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/clientconfig"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/image"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/recipe"
@@ -86,7 +85,7 @@ Examples:
 
 func runLLMRun(cmd *cobra.Command, f *llmRunFlags) error {
 	kdeps_debug.Log("enter: runLLMRun")
-	entry, err := catalog.Get(f.Engine)
+	entry, err := llmRecipe(cmd, f.Engine)
 	if err != nil {
 		return err
 	}
@@ -121,12 +120,20 @@ func runLLMRun(cmd *cobra.Command, f *llmRunFlags) error {
 	if out, emitErr := clientconfig.Emit(clientconfig.Options{
 		BaseURL: fmt.Sprintf("http://127.0.0.1:%d%s", port, r.API.BasePath),
 		Model:   llmModelName(r, f.Model),
-		Format:  clientconfig.FormatYAML,
+		Format:  clientconfig.FormatYAML, ServerKey: keyEnvIf(hasKey),
 	}); emitErr == nil {
 		fmt.Fprintf(w, "\n# Client config:\n%s\n", out)
 	}
 	fmt.Fprintf(w, "Running docker %s\n", strings.Join(append(args, tag), " "))
 	return dockerRunLLM(cmd, append(args, tag), f.Detach)
+}
+
+// keyEnvIf is the name of the key variable when the server has a key.
+func keyEnvIf(hasKey bool) string {
+	if hasKey {
+		return llmAPIKeyEnv
+	}
+	return ""
 }
 
 // prepareLLMImage builds the image, or with --build=false only checks Docker.

@@ -25,6 +25,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
+	"github.com/kdeps/kdeps/v3/pkg/llmserver/recipe"
 
 	"github.com/spf13/cobra"
 )
@@ -41,15 +42,15 @@ Example:
 
 No workflow path is required.`,
 		Args: cobra.ExactArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
-			return runLLMShow(args[0])
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runLLMShow(cmd, args[0])
 		},
 	}
 }
 
-func runLLMShow(id string) error {
+func runLLMShow(cmd *cobra.Command, id string) error {
 	kdeps_debug.Log("enter: runLLMShow")
-	entry, err := catalog.Get(id)
+	entry, err := catalog.GetWarn(id, llmRecipeWarning(cmd))
 	if err != nil {
 		return err
 	}
@@ -68,15 +69,14 @@ func runLLMShow(id string) error {
 	fmt.Fprintf(&b, "  Base path: %s\n", r.API.BasePath)
 	fmt.Fprintf(&b, "  Chat path: %s\n", r.API.ChatPath)
 	fmt.Fprintf(&b, "  Health:    %s %s\n", r.API.Health.Method, r.API.Health.Path)
-	fmt.Fprintf(&b, "  Auth:      %s", r.API.Auth.Mode)
-	if r.API.Auth.Env != "" {
-		fmt.Fprintf(&b, " (env %s)", r.API.Auth.Env)
-	}
-	fmt.Fprintln(&b)
+	fmt.Fprintf(&b, "  API key:   %s\n", llmKeySummary(&r))
 	fmt.Fprintf(&b, "\nEngine\n")
 	fmt.Fprintf(&b, "  Kind:       %s\n", r.Engine.Kind)
 	fmt.Fprintf(&b, "  Base image: %s\n", r.Engine.BaseImage)
 	fmt.Fprintf(&b, "  Command:    %s\n", strings.Join(r.Engine.Command, " "))
+	if gpus := r.GPUProfiles(); len(gpus) > 0 {
+		fmt.Fprintf(&b, "  --gpu:      %s\n", strings.Join(gpus, ", "))
+	}
 	if r.Engine.InternalPort > 0 {
 		fmt.Fprintf(&b, "  Internal:   %d\n", r.Engine.InternalPort)
 	}
@@ -100,4 +100,20 @@ func runLLMShow(id string) error {
 	fmt.Fprintf(&b, "  kdeps llm client-config --url http://HOST:%d%s\n", r.API.Port, r.API.BasePath)
 	_, err = fmt.Fprint(os.Stdout, b.String())
 	return err
+}
+
+// llmKeySummary says whether the server can ask for an API key.
+func llmKeySummary(r *recipe.Recipe) string {
+	env := r.API.Auth.Env
+	if env == "" {
+		env = llmAPIKeyEnv
+	}
+	switch {
+	case r.Engine.APIKey == "":
+		return "not checked (the recipe has no engine.api_key)"
+	case r.API.Auth.Mode == recipe.AuthBearerRequired:
+		return "required, in " + env
+	default:
+		return "asked for when " + env + " is set"
+	}
 }

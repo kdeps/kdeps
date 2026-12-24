@@ -39,6 +39,9 @@ type Options struct {
 	BaseURL string
 	// APIKey is optional; empty omits the key line (or uses empty string for env).
 	APIKey string
+	// ServerKey is the variable with the API key of a server that asks for
+	// one, when APIKey is not to be shown. Empty: the server asks for none.
+	ServerKey string
 	// Model is optional allowlist entry.
 	Model string
 	// Format selects yaml | env | export.
@@ -48,7 +51,31 @@ type Options struct {
 // Emit returns a ready-to-paste kdeps client configuration snippet.
 // The appliance is always consumed as backend openai + base_url.
 func Emit(opts Options) (string, error) {
-	base := strings.TrimSpace(opts.BaseURL)
+	base, err := NormalizeURL(opts.BaseURL)
+	if err != nil {
+		return "", err
+	}
+
+	format := opts.Format
+	if format == "" {
+		format = FormatYAML
+	}
+
+	switch format {
+	case FormatYAML:
+		return emitYAML(base, opts), nil
+	case FormatEnv:
+		return emitEnv(base, opts.APIKey, false), nil
+	case FormatExport:
+		return emitEnv(base, opts.APIKey, true), nil
+	default:
+		return "", fmt.Errorf("unknown format %q (want yaml, env, or export)", format)
+	}
+}
+
+// NormalizeURL checks a server address and adds /v1 to one without a path.
+func NormalizeURL(raw string) (string, error) {
+	base := strings.TrimSpace(raw)
 	if base == "" {
 		return "", errors.New("base URL is required")
 	}
@@ -70,40 +97,41 @@ func Emit(opts Options) (string, error) {
 			base += "/v1"
 		}
 	}
-
-	format := opts.Format
-	if format == "" {
-		format = FormatYAML
-	}
-
-	switch format {
-	case FormatYAML:
-		return emitYAML(base, opts.APIKey, opts.Model), nil
-	case FormatEnv:
-		return emitEnv(base, opts.APIKey, false), nil
-	case FormatExport:
-		return emitEnv(base, opts.APIKey, true), nil
-	default:
-		return "", fmt.Errorf("unknown format %q (want yaml, env, or export)", format)
-	}
+	return base, nil
 }
 
-func emitYAML(base, apiKey, model string) string {
+func emitYAML(base string, opts Options) string {
 	var b strings.Builder
-	b.WriteString("# Paste into ~/.kdeps/config.yaml — points kdeps at an LLM appliance\n")
+	b.WriteString("# These lines go below the llm: that ~/.kdeps/config.yaml already has. To write them there:\n")
+	b.WriteString("#   " + saveCommand(base, opts) + "\n")
 	b.WriteString("llm:\n")
 	b.WriteString("  backend: openai\n")
 	fmt.Fprintf(&b, "  base_url: %q\n", base)
-	if apiKey != "" {
-		fmt.Fprintf(&b, "  openai_api_key: %q\n", apiKey)
-	} else {
-		b.WriteString("  # openai_api_key: \"...\"  # set if the appliance requires bearer auth\n")
+	switch {
+	case opts.APIKey != "":
+		fmt.Fprintf(&b, "  openai_api_key: %q\n", opts.APIKey)
+	case opts.ServerKey != "":
+		fmt.Fprintf(&b, "  openai_api_key: \"...\"  # the value of %s\n", opts.ServerKey)
+	default:
+		b.WriteString("  # openai_api_key: \"...\"  # only when the server asks for a key\n")
 	}
-	if model != "" {
+	if opts.Model != "" {
 		b.WriteString("  models:\n")
-		fmt.Fprintf(&b, "    - %s\n", model)
+		fmt.Fprintf(&b, "    - %s\n", opts.Model)
 	}
 	return b.String()
+}
+
+// saveCommand is the command that writes the same settings.
+func saveCommand(base string, opts Options) string {
+	cmd := "kdeps llm client-config --save --url " + base
+	if opts.Model != "" {
+		cmd += " --model " + opts.Model
+	}
+	if opts.APIKey != "" || opts.ServerKey != "" {
+		cmd += " --api-key KEY"
+	}
+	return cmd
 }
 
 func emitEnv(base, apiKey string, export bool) string {
@@ -117,7 +145,7 @@ func emitEnv(base, apiKey string, export bool) string {
 	if apiKey != "" {
 		fmt.Fprintf(&b, "%sOPENAI_API_KEY=%s\n", prefix, apiKey)
 	} else {
-		fmt.Fprintf(&b, "# %sOPENAI_API_KEY=...  # set if the appliance requires bearer auth\n", prefix)
+		fmt.Fprintf(&b, "# %sOPENAI_API_KEY=...  # only when the server asks for a key\n", prefix)
 	}
 	return b.String()
 }

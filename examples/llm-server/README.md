@@ -29,7 +29,7 @@ kdeps llm run --engine llama-server --model ./my-model.gguf
 kdeps llm export k8s --engine ollama --image kdeps-llm-ollama:dev --model llama3.2 -o llm.yaml
 
 # Client host config
-kdeps llm client-config --url http://127.0.0.1:8000/v1
+kdeps llm client-config --save --url http://127.0.0.1:8000/v1
 ```
 
 ## Stock engines
