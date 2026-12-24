@@ -87,28 +87,30 @@ func NeedsBuild(v Vault, dir string) (bool, error) {
 	return !current.Equal(stored) || !currentVersion(dir), nil
 }
 
-//nolint:gochecknoglobals // the graph folders this process found current
-var versionChecked sync.Map
-
 // currentVersion reports whether the graph in dir was built by this version.
-// It reads the cache once per process: a build writes the current version.
+// It reads the cache once per process: a build writes the current version. A
+// graph with no cache next to it was not left by an older version.
 func currentVersion(dir string) bool {
 	if _, ok := versionChecked.Load(dir); ok {
 		return true
 	}
 	var c buildCache
-	if err := kgstore.ReadJSON(filepath.Join(dir, cacheFile), &c); err != nil || c.Version != parserVersion {
+	err := kgstore.ReadJSON(filepath.Join(dir, cacheFile), &c)
+	if err == nil && c.Version != parserVersion {
 		return false
 	}
 	versionChecked.Store(dir, true)
 	return true
 }
 
-// graphMu serializes builds. Session startup, workflow recall, vault search,
-// and skill linking can all refresh the same graph.
-//
 //nolint:gochecknoglobals // one build at a time for the process
-var graphMu sync.Mutex
+var (
+	// graphMu serializes builds. Session startup, workflow recall, vault
+	// search, and skill linking can all refresh the same graph.
+	graphMu sync.Mutex
+	// versionChecked holds the graph folders this process found current.
+	versionChecked sync.Map
+)
 
 // Ensure brings the structural graph current for vault. It does not run
 // model extraction. A nil context leaves the graph untouched.
