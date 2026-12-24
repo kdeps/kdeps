@@ -225,3 +225,24 @@ func TestKeyWarningsPrintedOnValidationError(t *testing.T) {
 	assert.Contains(t, out, "Warning: act: line")
 	assert.Contains(t, out, want)
 }
+
+// A component folder gets the checks that a workflow gets.
+func TestValidateComponentFile_ChecksTheSteps(t *testing.T) {
+	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())
+	dir := t.TempDir()
+	path := filepath.Join(dir, "component.yaml")
+	write := func(expression string) {
+		t.Helper()
+		require.NoError(t, os.WriteFile(path, []byte(`apiVersion: kdeps.io/v1
+kind: Component
+metadata: {name: greet, version: "1.0.0"}
+interface: {inputs: [{name: who, type: string, required: true}]}
+resources:
+  - {actionId: hi, name: Hi, apiResponse: {success: true, response: "`+expression+`"}}
+`), 0o600))
+	}
+	write("{{ input('who') }}")
+	require.NoError(t, validateComponentFile(path))
+	write("{{ nofunc(1) }}")
+	require.ErrorContains(t, validateComponentFile(path), "hi: an expression calls nofunc()")
+}

@@ -156,6 +156,7 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 
 	// 3. Unknown components, missing required inputs and unknown input names.
 	wa.Issues = append(wa.Issues, detectMissingComponentInputs(workflow)...)
+	wa.Issues = append(wa.Issues, detectComponentMistakes(workflow)...)
 	wa.Issues = append(wa.Issues, detectDataInCode(workflow)...)
 
 	// 4. SQL query text built with a template instead of params.

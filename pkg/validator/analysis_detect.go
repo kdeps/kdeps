@@ -162,24 +162,31 @@ func detectMissingComponentInputs(workflow *domain.Workflow) []AnalysisIssue {
 
 // componentCallIssues checks one component call of the resource actionID.
 func componentCallIssues(workflow *domain.Workflow, actionID string, cc *domain.ComponentCallConfig) []AnalysisIssue {
+	fail := func(message string) AnalysisIssue {
+		return AnalysisIssue{ActionID: actionID, Severity: severityError, Message: message}
+	}
 	comp, ok := workflow.Components[cc.Name]
 	if !ok && workflow.Components != nil { // nil: components were not loaded
-		return []AnalysisIssue{{
-			ActionID: actionID,
-			Severity: severityError,
-			Message:  unknownComponentMessage(cc.Name, componentCandidates(workflow)),
-		}}
+		message := componentFolderProblem(workflow, cc.Name)
+		if message == "" {
+			message = unknownComponentMessage(cc.Name, componentCandidates(workflow))
+		}
+		return []AnalysisIssue{fail(message)}
 	}
-	if !ok || comp.Interface == nil {
+	if !ok {
 		return nil
 	}
-	issues := componentInputIssues(actionID, cc, comp.Interface.Inputs)
+	var issues []AnalysisIssue
+	if have := comp.Metadata.Version; cc.Version != "" && have != "" && have != cc.Version {
+		issues = append(issues, fail(fmt.Sprintf(
+			"component %q version mismatch: pinned %q, loaded %q", cc.Name, cc.Version, have)))
+	}
+	if comp.Interface == nil {
+		return issues
+	}
+	issues = append(issues, componentInputIssues(actionID, cc, comp.Interface.Inputs)...)
 	for _, group := range comp.Interface.UnmetOneOf(cc.With) {
-		issues = append(issues, AnalysisIssue{
-			ActionID: actionID,
-			Severity: severityError,
-			Message:  fmt.Sprintf("component %q needs %s: set one under with", cc.Name, group),
-		})
+		issues = append(issues, fail(fmt.Sprintf("component %q needs %s: set one under with", cc.Name, group)))
 	}
 	return issues
 }
@@ -217,6 +224,7 @@ func componentInputIssues(
 	names := make([]string, 0, len(inputs))
 	for _, input := range inputs {
 		names = append(names, input.Name)
+		issues = append(issues, inputTypeIssue(actionID, cc, input)...)
 		if !input.Required || input.Default != nil {
 			continue
 		}

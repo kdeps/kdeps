@@ -144,6 +144,15 @@ When a resource calls a component, kdeps validates `with:` against the interface
 | Unknown key in `with:` | Warning logged; key is ignored |
 | Scalar declared `integer`, `number` or `boolean` | Converted to that type before the component runs |
 
+`kdeps validate` finds these mistakes before a run. On a project it checks each call and the components in `components/`; on the folder of a component it checks that component alone:
+
+```bash
+kdeps validate                      # the project
+kdeps validate components/greeter   # one component
+```
+
+It also finds an `input()` or `get()` that reads no input of the component, a `default:` or a `with:` value that does not fit the type, a `targetActionId` that names no resource, two resources with one `actionId`, and a `version:` that is not the one of the component.
+
 ## Input scoping
 
 kdeps puts inputs from `with:` under two scoped keys. As a result, you can call the same component two times with different inputs:
@@ -431,7 +440,7 @@ component:
 3. **Document inputs**: provide clear `description` fields
 4. **Set targetActionId**: point to the primary action for simple `component:` invocation
 5. **Avoid actionId collisions**: prefix with component name
-6. **Test in isolation**: package and validate it before you use it in workflows
+6. **Test in isolation**: run `kdeps validate` and [`kdeps test`](/reference/workflow/testing#test-a-component) on its folder before you use it in workflows
 7. **Minimize env vars**: declare all required environment dependencies. Let auto-derivation detect them
 
 ## See also

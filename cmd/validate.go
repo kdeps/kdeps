@@ -300,15 +300,41 @@ func validateComponentFile(componentPath string) error {
 			return err
 		}
 		printWarnings("", validator.ComponentDeprecations(comp.Metadata.Name, comp))
-		if len(comp.Tests) == 0 {
-			return nil
+		// The steps of resources/ and the components that they call too.
+		workflow, comp, err := p.ComponentWorkflow(componentPath)
+		if err != nil {
+			return err
 		}
-		// The evals name the steps of resources/ too.
-		if _, comp, err = p.ComponentWorkflow(componentPath); err != nil {
+		if err = checkComponent(workflow, comp); err != nil {
 			return err
 		}
 		return validator.ValidateComponentEvals(comp)
 	})
+}
+
+// checkComponent runs the static analysis of a workflow on the steps of comp.
+// workflow is the one of ComponentWorkflow, which holds the other components.
+// It prints the warnings and returns the errors.
+func checkComponent(workflow *domain.Workflow, comp *domain.Component) error {
+	if len(comp.Resources) == 0 {
+		return nil // a connector (tool.yaml) has no steps
+	}
+	own := *workflow
+	own.Resources = comp.Resources
+	own.Dir = "" // the checks of the component itself are below
+	own.Metadata.TargetActionID = ""
+	analysis := validator.AnalyzeWorkflow(&own)
+	if found := analysis.Errors(); len(found) > 0 {
+		messages := make([]string, 0, len(found))
+		for _, issue := range found {
+			messages = append(messages, issue.String())
+		}
+		return errors.New(strings.Join(messages, "\n"))
+	}
+	// A warning with no step is about another component.
+	ofSteps := slices.DeleteFunc(analysis.Warnings(), func(w validator.AnalysisIssue) bool { return w.ActionID == "" })
+	printWarnings("", append(validator.AnalyzeComponent(comp), ofSteps...))
+	return nil
 }
 
 func validateAgencyFile(agencyPath string) error {

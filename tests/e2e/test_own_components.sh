@@ -112,4 +112,19 @@ YAML
 oc_check "a component has its own files and components" "inner said rates-of-the-component" \
     "$(oc_kdeps outer run workflow.yaml)"
 
+cat > "$OC_DIR/outer/components/outer/component.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Component
+metadata: {name: outer, version: "1.0.0", targetActionId: missing}
+interface: {inputs: [{name: who, type: string}]}
+resources:
+  - {actionId: shown, name: Shown, apiResponse: {success: true, response: "{{ input('whoo') }} {{ get('who') }}"}}
+YAML
+for OC_PATH in workflow.yaml components/outer; do
+    OC_OUT=$(oc_kdeps outer validate "$OC_PATH")
+    oc_check "validate $OC_PATH finds a misspelled input" "is no input of the component" "$OC_OUT"
+    oc_check "validate $OC_PATH finds get() of an input" "does not read the input" "$OC_OUT"
+    oc_check "validate $OC_PATH finds a wrong targetActionId" "names no resource of the component" "$OC_OUT"
+done
+
 rm -rf "$OC_DIR"
