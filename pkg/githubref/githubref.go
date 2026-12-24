@@ -22,6 +22,7 @@
 package githubref
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -77,6 +78,21 @@ func Path(ctx context.Context, raw string) (string, error) {
 	return p, nil
 }
 
+// Fetch downloads the repository of ref as it is now into a new folder under
+// parent, and returns the file or folder that ref names there. It keeps no
+// copy for later.
+func Fetch(ctx context.Context, ref domain.GitHubRef, parent string) (string, error) {
+	root, err := download(ctx, ref, cmp.Or(ref.Ref, defaultRef), parent)
+	if err != nil {
+		return "", err
+	}
+	p := filepath.Join(root, filepath.FromSlash(ref.Subpath))
+	if _, statErr := os.Stat(p); statErr != nil {
+		return "", fmt.Errorf("github %s: the repository has no %s", ref, ref.Subpath)
+	}
+	return p, nil
+}
+
 // Text returns the text raw names: a file as it is, and for a folder or a
 // repository its SKILL.md, else its README.md.
 func Text(ctx context.Context, raw string) (string, error) {
@@ -120,10 +136,7 @@ func repoDir(ctx context.Context, ref domain.GitHubRef) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("github %s: %w", ref, err)
 	}
-	rev := ref.Ref
-	if rev == "" {
-		rev = defaultRef
-	}
+	rev := cmp.Or(ref.Ref, defaultRef)
 	parent := filepath.Join(home, ".kdeps", "cache", "github", ref.Owner, ref.Repo, url.PathEscape(rev))
 	copies := listCopies(parent)
 	newest := ""
@@ -201,6 +214,9 @@ func fetchArchive(ctx context.Context, ref domain.GitHubRef, rev, parent string)
 	switch resp.StatusCode {
 	case http.StatusOK:
 	case http.StatusNotFound:
+		if rev == defaultRef {
+			return "", fmt.Errorf("no public repository %s/%s", ref.Owner, ref.Repo)
+		}
 		return "", fmt.Errorf("no public repository %s/%s with a branch, tag or commit %s", ref.Owner, ref.Repo, rev)
 	default:
 		return "", fmt.Errorf("download: the server returned %s", resp.Status)

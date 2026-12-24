@@ -576,22 +576,6 @@ var FetchRemoteReadme = fetchRemoteReadme //nolint:gochecknoglobals // test-only
 // Tests should restore the original value via t.Cleanup().
 var GithubRawBaseURL = &githubRawBaseURL //nolint:gochecknoglobals // test-only export
 
-// CloneFromRemote exposes the unexported cloneFromRemote helper for unit testing.
-var CloneFromRemote = cloneFromRemote //nolint:gochecknoglobals // test-only export
-
-// DetectCloneType exposes the unexported detectCloneType helper for unit testing.
-var DetectCloneType = detectCloneType //nolint:gochecknoglobals // test-only export
-
-// GithubArchiveBaseURL allows tests to override the GitHub archive download base URL.
-// Tests should restore the original value via t.Cleanup().
-var GithubArchiveBaseURL = &githubArchiveBaseURL //nolint:gochecknoglobals // test-only export
-
-// CloneAsComponent exposes the unexported cloneAsComponent helper for unit testing.
-var CloneAsComponent = cloneAsComponent //nolint:gochecknoglobals // test-only export
-
-// FindFileWithSuffix exposes the unexported findFileWithSuffix helper for unit testing.
-var FindFileWithSuffix = findFileWithSuffix //nolint:gochecknoglobals // test-only export
-
 // ExtractKomponent exposes the unexported extractKomponent helper for unit testing.
 var ExtractKomponent = extractKomponent //nolint:gochecknoglobals // test-only export
 
@@ -606,9 +590,6 @@ var NewRegistryListCmd = newRegistryListCmd //nolint:gochecknoglobals // test-on
 
 // NewRegistryInfoCmd exposes newRegistryInfoCmd for unit testing.
 var NewRegistryInfoCmd = newRegistryInfoCmd //nolint:gochecknoglobals // test-only export
-
-// UnwrapArchiveRoot exposes the unexported unwrapArchiveRoot helper for unit testing.
-var UnwrapArchiveRoot = unwrapArchiveRoot //nolint:gochecknoglobals // test-only export
 
 // ComponentUpdateInternal exposes componentUpdateInternal for unit testing.
 var ComponentUpdateInternal = componentUpdateInternal //nolint:gochecknoglobals // test-only export

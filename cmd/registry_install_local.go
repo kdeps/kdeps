@@ -30,6 +30,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
@@ -50,6 +51,9 @@ func installLocalFile(cmd *cobra.Command, path string, upgrade bool) error {
 	}
 
 	info, err := os.Stat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("local file %q does not exist", path)
+	}
 	if err != nil {
 		return fmt.Errorf("local file %q: %w", path, err)
 	}
@@ -57,6 +61,13 @@ func installLocalFile(cmd *cobra.Command, path string, upgrade bool) error {
 		return installFolderError(path)
 	}
 
+	fmt.Fprintf(cmd.OutOrStdout(), "Installing from local file: %s\n", path)
+	return installArchive(cmd, path, localSourcePrefix+filepath.Base(path), upgrade)
+}
+
+// installArchive installs the package in the archive at path, which came
+// from source.
+func installArchive(cmd *cobra.Command, path, source string, upgrade bool) error {
 	tmpDir, cleanup, err := extractToTempDir(path)
 	if err != nil {
 		return err
@@ -73,15 +84,23 @@ func installLocalFile(cmd *cobra.Command, path string, upgrade bool) error {
 	if manifest.Name == "" {
 		manifest.Name = inferManifestFromPath(path).Name
 	}
+	return installSource(cmd, manifest, srcDir, source, upgrade)
+}
 
-	manifest.Source = localSourcePrefix + filepath.Base(path)
+// installSource installs the unpacked package srcDir, which came from source.
+func installSource(cmd *cobra.Command, pkg *domain.KdepsPkg, srcDir, source string, upgrade bool) error {
+	pkg.Source = source
 	if upgrade {
-		if manifest.Replaces, err = requireInstalledPackage(manifest.Name); err != nil {
+		if err := checkPackageName(pkg.Name); err != nil {
 			return err
 		}
+		dir, err := requireInstalledPackage(pkg.Name)
+		if err != nil {
+			return err
+		}
+		pkg.Replaces = dir
 	}
-	fmt.Fprintf(cmd.OutOrStdout(), "Installing from local file: %s\n", path)
-	return installByManifestType(cmd, manifest, srcDir, manifest.Version)
+	return installByManifestType(cmd, pkg, srcDir, pkg.Version)
 }
 
 // installFolderError says what to run for a folder: kdeps install takes an
@@ -188,19 +207,32 @@ func downloadRegistryArchive(info *packageInfo, name, version string) (string, f
 	return archivePath, cleanup, nil
 }
 
+// installDirect installs a ref that names no formula: a GitHub repository,
+// the address of an archive, or a local file. It reports whether ref was one.
+func installDirect(cmd *cobra.Command, ref string, upgrade bool) (bool, error) {
+	if repo, ok := githubInstallRef(ref); ok {
+		return true, installGitHub(cmd, repo, upgrade)
+	}
+	switch {
+	case isURL(ref):
+		return true, installURL(cmd, ref, upgrade)
+	case isLocalFilePath(ref):
+		return true, installLocalFile(cmd, ref, upgrade)
+	case strings.Contains(ref, "/") && !isFormulaRef(ref):
+		return true, errors.New(notices.Text("install.ref", "ref", ref))
+	default:
+		return false, nil
+	}
+}
+
 func doRegistryInstall(cmd *cobra.Command, pkg string) error {
 	kdeps_debug.Log("enter: doRegistryInstall")
 
-	if isLocalFilePath(pkg) {
-		return installLocalFile(cmd, pkg, false)
+	if direct, err := installDirect(cmd, pkg, false); direct {
+		return err
 	}
 
 	name, version := parseRegistryPackageRef(pkg)
-	// owner/repo[:subdir] is a GitHub repository; owner/repo/name a formula.
-	if strings.Contains(pkg, "/") && (strings.HasPrefix(pkg, githubPrefix) || strings.Count(name, "/") != 2) {
-		return cloneFromRemote(strings.TrimPrefix(pkg, githubPrefix))
-	}
-
 	info, err := resolvePackageInfo(processParent(cmd.Context()), name)
 	if err != nil {
 		return err

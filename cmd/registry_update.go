@@ -24,6 +24,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -32,9 +33,11 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
 // newRegistryUpdateCmd is kdeps update: download every registry again and
@@ -81,16 +84,24 @@ Examples:
   kdeps upgrade tools                      # every item in one set
   kdeps upgrade harness/safety@1.2.0       # exactly that version, pinned
   kdeps upgrade invoice-extractor          # a package, to the formula's version
+  kdeps upgrade acme/invoice-bot@v1.1.0    # a package, to a tag on GitHub
   kdeps upgrade ./bot-1.1.0.kdeps          # a package, to the version in the file`,
 		RunE: runRegistryUpgrade,
 	}
+}
+
+// isRegistryRef reports whether kdeps finds ref in a registry, not on GitHub,
+// at an address or in a file.
+func isRegistryRef(ref string) bool {
+	_, onGitHub := githubInstallRef(ref)
+	return !onGitHub && !isURL(ref) && !isLocalFilePath(ref)
 }
 
 // runRegistryUpgrade upgrades assets, then packages (after a registry download).
 func runRegistryUpgrade(cmd *cobra.Command, args []string) error {
 	kdeps_debug.Log("enter: runRegistryUpgrade")
 	assetRefs, pkgRefs := splitRefs(args)
-	if slices.ContainsFunc(pkgRefs, func(r string) bool { return !isLocalFilePath(r) }) {
+	if slices.ContainsFunc(pkgRefs, isRegistryRef) {
 		if err := refreshRegistries(cmd); err != nil {
 			return err
 		}
@@ -117,6 +128,9 @@ func doRegistryUpdate(cmd *cobra.Command, pkg string) error {
 		}
 		return componentUpdateInternal(pkg)
 	}
+	if direct, err := installDirect(cmd, pkg, true); direct {
+		return err
+	}
 
 	ref, version := parseRegistryPackageRef(pkg)
 	registry, name := formulas.SplitRef(ref)
@@ -128,6 +142,9 @@ func doRegistryUpdate(cmd *cobra.Command, pkg string) error {
 		return err
 	}
 	installed := readReceipt(installDir)
+	if repo, ok := strings.CutPrefix(installed.Source, githubSourcePrefix); ok && registry == "" {
+		return upgradeFromGitHub(cmd, name, repo)
+	}
 	if registry == "" {
 		if ref, err = upgradeRef(installed, name); err != nil {
 			return err
@@ -148,13 +165,32 @@ func doRegistryUpdate(cmd *cobra.Command, pkg string) error {
 	return installFormula(cmd, info, installDir)
 }
 
+// upgradeFromGitHub installs what is in the repository now over the installed
+// package. A package from a tag or a commit has nothing newer there.
+func upgradeFromGitHub(cmd *cobra.Command, name, source string) error {
+	ref, err := domain.ParseGitHubRef(source)
+	if err != nil {
+		return err
+	}
+	if semver.IsValid("v"+strings.TrimPrefix(ref.Ref, "v")) || commitID.MatchString(ref.Ref) {
+		pinned := ref.Ref
+		ref.Ref = ""
+		return errors.New(notices.Text("upgrade.from_tag", "name", name, "tag", pinned, "repo", colonRef(ref)))
+	}
+	return installGitHub(cmd, ref, true)
+}
+
+// commitID is a git commit, whole or short.
+var commitID = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
+
 // upgradeRef is the formula that upgrades an installed package: the one it
 // came from, not another package of the same name in a registry that is
 // read first.
 func upgradeRef(installed installReceipt, name string) (string, error) {
-	if strings.HasPrefix(installed.Source, localSourcePrefix) {
-		return "", errors.New(notices.Text("upgrade.from_file", "name", name,
-			"file", strings.TrimPrefix(installed.Source, localSourcePrefix)))
+	for _, prefix := range []string{localSourcePrefix, urlSourcePrefix, githubSourcePrefix} {
+		if from, ok := strings.CutPrefix(installed.Source, prefix); ok {
+			return "", errors.New(notices.Text("upgrade.from_file", "name", name, "file", from))
+		}
 	}
 	return cmp.Or(installed.Source, name), nil // an older kdeps wrote no source
 }
@@ -215,6 +251,16 @@ func installedPackageDirs() []string {
 	return out
 }
 
+// installedHint is "; did you mean ..." for the installed package that name
+// may be a typo of, or "".
+func installedHint(name string) string {
+	var names []string
+	for _, dir := range installedPackageDirs() {
+		names = append(names, filepath.Base(dir))
+	}
+	return suggest.Hint(name, names)
+}
+
 // requireInstalledPackage verifies the package is installed and returns its directory.
 func requireInstalledPackage(name string) (string, error) {
 	installed, installDir, err := findInstalledPackage(name)
@@ -223,6 +269,9 @@ func requireInstalledPackage(name string) (string, error) {
 	}
 	if installed {
 		return installDir, nil
+	}
+	if hint := installedHint(name); hint != "" {
+		return "", fmt.Errorf("package %q is not installed%s", name, hint)
 	}
 	return "", fmt.Errorf(
 		"package %q is not installed; use 'kdeps install %s' instead",

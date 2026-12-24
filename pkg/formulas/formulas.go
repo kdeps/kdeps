@@ -43,6 +43,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
 // DefaultRegistry is the registry every kdeps reads first.
@@ -349,6 +350,7 @@ func (s Source) Find(ctx context.Context, ref string) (Formula, error) {
 		regs = []string{reg}
 	}
 	var fetchErr error
+	var names []string
 	for _, r := range regs {
 		if err := s.ensure(ctx, r); err != nil {
 			if reg != "" {
@@ -365,13 +367,15 @@ func (s Source) Find(ctx context.Context, ref string) (Formula, error) {
 			if f.Name == name {
 				return f, nil
 			}
+			names = append(names, f.Name)
 		}
 	}
+	where := strings.Join(regs, ", ") + suggest.Hint(name, names)
 	if fetchErr != nil {
 		// Not found may only mean a registry is missing: say why.
-		return Formula{}, fmt.Errorf("no formula named %q in %s: %w", name, strings.Join(regs, ", "), fetchErr)
+		return Formula{}, fmt.Errorf("no formula named %q in %s: %w", name, where, fetchErr)
 	}
-	return Formula{}, fmt.Errorf("no formula named %q in %s", name, strings.Join(regs, ", "))
+	return Formula{}, fmt.Errorf("no formula named %q in %s", name, where)
 }
 
 // Search returns the formulas whose name, description or tags match query.

@@ -34,12 +34,12 @@ Each is a top-level `kdeps` command.
 
 | Command | Description |
 |---|---|
-| `kdeps search` | Search the formulas of every registry: `TEXT` matches a name, description or tag without case; `/REGEX/` is a regular expression; `--type` and `--limit` narrow the list |
-| `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`, `kdeps info events`), a formula and where it comes from, a local component or agent, or a GitHub repo's README |
-| `kdeps install` | Install assets (`set`, `set/name[@version]`, with what they require), or a package from a formula (`name`, `owner/repo/name`; `@version` must be the formula's version), a GitHub repo (`owner/repo`; `github:owner/repo` when the owner is named like an asset set), or a local archive (`.kdeps` `.kagency` `.komponent`) |
+| `kdeps search` | Search the formulas of every registry: `TEXT` matches a name, description or tag without case; `/REGEX/` is a regular expression; without either, it lists the published agents and components; `--type` and `--limit` narrow the list |
+| `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`, `kdeps info events`), a formula and where it comes from, an installed agent or component (its version, source and inputs), or a GitHub repo's README |
+| `kdeps install` | Install assets (`set`, `set/name[@version]`, with what they require), or a package from a formula (`name`, `owner/repo/name`; `@version` must be the formula's version), a GitHub repository, an address, or a local archive (`.kdeps` `.kagency` `.komponent`). See [What kdeps installs](#what-kdeps-installs) |
 | `kdeps uninstall` | Remove assets, or an installed agent or component |
 | `kdeps update` | Download every registry again, then list the installed agents, components and assets that have a newer version; installs nothing |
-| `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to its formula's version. See [Upgrading a package](#upgrading-a-package) |
+| `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package) |
 | `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens its agent-mode tool definition adds to the LLM context; `--assets` lists every asset with its version, state, shelf and context tokens; `kdeps list <shelf>` shows one shelf |
 | `kdeps create OWNER/REPO@TAG` | Print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
 | `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it |
@@ -72,6 +72,22 @@ The folder layout:
 | `packages/<sha256>` | a package archive, named by its checksum |
 | `assets/index.json`, `assets/<set>/<name>/<version>.yaml` | the kdeps assets, laid out as `KDEPS_ASSETS_URL` expects |
 
+## What kdeps installs
+
+| Argument | Installs |
+|---|---|
+| `invoice-bot` | The formula with this name, from the first registry that has it |
+| `acme/tools/invoice-bot` | The formula in the registry `github.com/acme/tools` |
+| `acme/invoice-bot`, `https://github.com/acme/invoice-bot` | The newest code of a public GitHub repository, with no formula |
+| `acme/invoice-bot@v1.2.0`, or the address of a tag or release | The code at a tag, branch or commit |
+| `acme/bots:invoice` | One folder of a repository that has several packages |
+| `https://example.com/invoice-bot-1.2.0.kdeps` | The archive at an address |
+| `./invoice-bot-1.2.0.kdeps` | A local archive |
+
+An agent or agency goes to `~/.kdeps/agents/<name>`, and `kdeps exec <name>` runs it from any folder. A component goes to `components/` when the current folder is a project, else to `~/.kdeps/components`. After the install, kdeps prints the variables that the agent needs and that are not set, and the command to run it. Put the variables in the `.env` file of the agent.
+
+Write `github:tools/bot` when the owner has the name of an asset set (`tools`). kdeps does not check the code of a repository, an address or a local file against a checksum; it does so for a formula. To change an agent before you run it, use `git clone`.
+
 ## Upgrading a package
 
 ```text
@@ -89,7 +105,8 @@ Downloading invoice-bot@1.1.0 from registry...
 - When you changed a file and the new version has another version of it, kdeps installs the new one and keeps yours as `<file>.bak`.
 - When the download, the checksum or the archive is wrong, the installed version stays as it was.
 - A package is upgraded from the registry it came from. To move to another one, name it: `kdeps upgrade owner/repo/name`.
-- A package that you installed from a file is upgraded with a file: `kdeps upgrade ./invoice-bot-1.1.0.kdeps`.
+- A package from a GitHub repository is upgraded to its newest code. When you installed a tag, name the new one: `kdeps upgrade acme/invoice-bot@v1.2.0`. `kdeps update` does not look into repositories.
+- A package from a file or an address is upgraded with a file or an address: `kdeps upgrade ./invoice-bot-1.1.0.kdeps`.
 
 kdeps writes the name, version, source and file checksums of a package to `.kdeps-installed.yaml` in its folder.
 
@@ -98,27 +115,27 @@ kdeps writes the name, version, source and file checksums of a package to `.kdep
 `kdeps install`, `kdeps upgrade` and `kdeps list` estimate what each item adds to the model's context (about 4 bytes per token). A package installed from the registry is a tool of a chat loop, so its name, description, and input schema count:
 
 ```text
-$ kdeps install scraper-native
-✓ Installed scraper-native (workflow) @1.0.0
-  Web scraping + AI summarization using the native scraper executor.
+$ kdeps install invoice-bot
+✓ Installed invoice-bot (workflow) @1.0.0
+  Reads the total and the due date from an invoice.
   LLM context: about 96 tokens as an agent-mode tool (its tool definition)
 ```
 
 ## Examples
 
 ```bash
-kdeps search scraper
-kdeps search '/^scraper-/'
-kdeps install scraper-native
-kdeps install acme/tools/scraper
-kdeps install scraper-native@1.0.0
+kdeps search invoice
+kdeps search '/^invoice-/'
+kdeps install invoice-bot
+kdeps install acme/tools/invoice-bot
+kdeps install https://github.com/acme/invoice-bot
 kdeps install ./my-component-1.0.0.komponent
 kdeps list
-kdeps info scraper-native
+kdeps info invoice-bot
 kdeps info tools/read_file           # an asset: its purpose, where kdeps runs it, its state
-kdeps uninstall scraper-native
-kdeps upgrade scraper-native
-kdeps create acme/scraper@v1.2.0
+kdeps uninstall invoice-bot
+kdeps upgrade invoice-bot
+kdeps create acme/invoice-bot@v1.2.0
 kdeps verify
 
 # kdeps assets

@@ -221,18 +221,18 @@ At parse time, kdeps scans for `components/<name>/component.yaml` files in the s
 ## Installing from the registry
 
 ```bash
-kdeps install scraper-native
-kdeps install chatbot
-kdeps install embedding-rag
-kdeps install ./my-component-1.0.0.komponent
-# ... and more
+kdeps search --type component                 # the components of the registries
+kdeps install acme/tools/translate            # from a registry on GitHub
+kdeps install acme/translate                  # from a public GitHub repository
+kdeps install ./translate-1.0.0.komponent     # from a file
 ```
 
-kdeps puts installed components in `components/` and finds them automatically.
+In a project folder, kdeps puts the component in `components/`. In any other folder it goes to `~/.kdeps/components`. Workflows find both. The install prints a step that calls the component, with all its inputs; `kdeps info translate` prints it again.
 
 ```bash
-kdeps list                       # List installed components
-kdeps uninstall scraper-native   # Uninstall a component
+kdeps list                  # installed components, with their versions
+kdeps upgrade translate     # the newest version
+kdeps uninstall translate
 ```
 
 ## Components as LLM tools

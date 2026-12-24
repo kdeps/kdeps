@@ -26,6 +26,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // Caller must invoke the returned cleanup func.
@@ -61,7 +62,7 @@ type componentReadmeMeta struct {
 }
 
 // formatComponentReadme builds a README string from component metadata.
-func formatComponentReadme(name string, meta componentReadmeMeta) string {
+func formatComponentReadme(name string, meta componentReadmeMeta, inputs []domain.ComponentInput) string {
 	out := fmt.Sprintf("# %s\n\n", meta.Metadata.Name)
 	if meta.Metadata.Description != "" {
 		out += meta.Metadata.Description + "\n\n"
@@ -69,11 +70,7 @@ func formatComponentReadme(name string, meta componentReadmeMeta) string {
 	if meta.Metadata.Version != "" {
 		out += fmt.Sprintf("Version: %s\n\n", meta.Metadata.Version)
 	}
-	out += fmt.Sprintf("Install with: kdeps install %s\n\n", name)
-	out += fmt.Sprintf(
-		"Usage:\n```yaml\ncomponent:\n    name: %s\n    with:\n      # see component.yaml for inputs\n```\n",
-		name,
-	)
+	out += fmt.Sprintf("Usage:\n```yaml\n%s```\n", componentUsage(name, inputs))
 	return out
 }
 
@@ -101,7 +98,8 @@ func generateFallbackReadme(name string) (string, error) {
 		}
 		var m componentReadmeMeta
 		if yamlErr := yaml.Unmarshal(data, &m); yamlErr == nil && m.Metadata.Name != "" {
-			return formatComponentReadme(name, m), nil
+			inputs, _ := componentInputs(dir)
+			return formatComponentReadme(name, m, inputs), nil
 		}
 	}
 

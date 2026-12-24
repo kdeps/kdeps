@@ -77,7 +77,7 @@ func doRegistryUninstall(cmd *cobra.Command, name string) error {
 		return err
 	}
 
-	return fmt.Errorf("package %q is not installed", name)
+	return fmt.Errorf("package %q is not installed%s", name, installedHint(name))
 }
 
 // uninstallAgent removes an agent from ~/.kdeps/agents/<name>/.

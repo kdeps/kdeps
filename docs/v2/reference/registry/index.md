@@ -15,9 +15,11 @@ server. It is optional: building, running, and deploying an agent never
 touch it.
 
 ```bash
-kdeps search scraper            # find packages
-kdeps install scraper-native    # add one to the current project
-kdeps create <owner>/<repo>@v1.0.0   # print a formula to publish yours via PR
+kdeps search invoice                  # find packages
+kdeps install <name>                  # install one of them
+kdeps install <owner>/<repo>          # or one from any public GitHub repository
+kdeps exec <name>                     # run an installed agent
+kdeps create <owner>/<repo>@v1.0.0    # print a formula to publish yours
 ```
 
 **Not this?** To build the agent you want to publish, start with

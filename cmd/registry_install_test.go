@@ -101,7 +101,7 @@ func TestRegistryInstall_WorkflowWithVersion(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out.String(), "my-agent")
 	assert.Contains(t, out.String(), "kdeps exec")
-	assert.Contains(t, out.String(), "config.yaml")
+	assert.Contains(t, out.String(), "kdeps exec my-agent")
 	_, statErr := os.Stat(filepath.Join(agentsDir, "my-agent", "workflow.yaml"))
 	assert.NoError(t, statErr)
 }
@@ -584,7 +584,7 @@ func TestExtractArchive_InvalidGzip(t *testing.T) {
 	require.NoError(t, os.WriteFile(archivePath, []byte("not-gzip"), 0600))
 	err := extractArchive(archivePath, t.TempDir())
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "gzip reader")
+	assert.Contains(t, err.Error(), "not a package")
 }
 
 func TestExtractArchive_NotFound(t *testing.T) {

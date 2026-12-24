@@ -152,7 +152,7 @@ The registry repo structure:
 ```
 registry/
   formulas/
-    scraper-native.yaml
+    invoice-bot.yaml
     search-web-native.yaml
     summarizer.yaml
     cv-matcher.yaml

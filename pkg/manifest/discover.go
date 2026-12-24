@@ -139,33 +139,6 @@ func IsComponentFile(path string) bool {
 	return slices.Contains(componentFileNames(), filepath.Base(path))
 }
 
-// CloneManifestNames returns manifest basenames in clone detection priority:
-// agency, then workflow, then component.
-func CloneManifestNames() []string {
-	agency := agencyFileNames()
-	workflow := workflowFileNames()
-	component := componentFileNames()
-	names := make([]string, 0, len(agency)+len(workflow)+len(component))
-	names = append(names, agency...)
-	names = append(names, workflow...)
-	names = append(names, component...)
-	return names
-}
-
-// CloneTypeLabel maps a discovered manifest basename to a human-readable clone label.
-func CloneTypeLabel(basename string) (string, bool) {
-	switch {
-	case slices.Contains(agencyFileNames(), basename):
-		return "agency", true
-	case slices.Contains(workflowFileNames(), basename):
-		return "agent", true
-	case slices.Contains(componentFileNames(), basename):
-		return string(KindComponent), true
-	default:
-		return "", false
-	}
-}
-
 // agencyLevels is how many folders above an agent AgencyAbove looks in:
 // AGENCY/agents/GROUP/NAME is three.
 const agencyLevels = 3

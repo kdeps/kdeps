@@ -26,6 +26,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -54,7 +55,7 @@ func installWorkflowOrAgency(cmd *cobra.Command, manifest *domain.KdepsPkg, srcD
 		return fmt.Errorf("install into %s: %w", destDir, err)
 	}
 	if manifest.Replaces != "" {
-		printUpgraded(cmd.OutOrStdout(), manifest.Name, version, result)
+		printUpgraded(cmd.OutOrStdout(), manifest, version, result)
 		return nil
 	}
 
@@ -65,19 +66,19 @@ func installWorkflowOrAgency(cmd *cobra.Command, manifest *domain.KdepsPkg, srcD
 		fmt.Fprintf(w, "  %s\n", manifest.Description)
 	}
 	printPackageTokens(w, destDir)
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Next steps:")
-	fmt.Fprintf(w, "  Edit ~/.kdeps/config.yaml to set your LLM API keys\n")
-	fmt.Fprintf(w, "  kdeps exec %s\n", manifest.Name)
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Tip: read the README.md inside for full usage instructions.")
-	fmt.Fprintf(w, "     %s\n", destDir)
+	printAgentNextSteps(w, manifest.Name, destDir)
 	return nil
 }
 
 // printUpgraded says which version replaced which, and what happened to the
 // files of the user.
-func printUpgraded(w io.Writer, name, version string, result placeResult) {
+func printUpgraded(w io.Writer, pkg *domain.KdepsPkg, version string, result placeResult) {
+	name := pkg.Name
+	if result.previous == version && result.same {
+		fmt.Fprintln(w, notices.Text("upgrade.unchanged",
+			"name", name, "version", version, "source", strings.TrimPrefix(pkg.Source, githubSourcePrefix)))
+		return
+	}
 	if result.previous == version {
 		fmt.Fprintf(w, "✓ Installed %s %s again\n", name, version)
 	} else {
@@ -120,7 +121,7 @@ func installRegistryComponent(cmd *cobra.Command, manifest *domain.KdepsPkg, src
 		return fmt.Errorf("install into %s: %w", destDir, err)
 	}
 	if statErr == nil {
-		printUpgraded(cmd.OutOrStdout(), manifest.Name, version, result)
+		printUpgraded(cmd.OutOrStdout(), manifest, version, result)
 		return nil
 	}
 
@@ -133,10 +134,10 @@ func installRegistryComponent(cmd *cobra.Command, manifest *domain.KdepsPkg, src
 	printPackageTokens(w, destDir)
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Usage in your workflow:")
-	fmt.Fprintln(w, "  component:")
-	fmt.Fprintf(w, "      name: %s\n", manifest.Name)
-	fmt.Fprintln(w, "      with:")
-	fmt.Fprintf(w, "        # see kdeps info %s for available inputs\n", manifest.Name)
+	inputs, _ := componentInputs(destDir)
+	for line := range strings.Lines(componentUsage(manifest.Name, inputs)) {
+		fmt.Fprint(w, "  "+line)
+	}
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "Documentation: kdeps info %s\n", manifest.Name)
 	return nil
