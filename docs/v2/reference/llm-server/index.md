@@ -100,7 +100,14 @@ export KDEPS_DEFAULT_BACKEND=openai
 export KDEPS_LLM_BASE_URL=http://192.168.1.50:8000/v1
 ```
 
-Generate the same snippet with `kdeps llm client-config`.
+kdeps can write the settings to `config.yaml` for you. Your comments and your other settings stay:
+
+```bash
+kdeps llm client-config --save --url http://192.168.1.50:8000/v1
+kdeps llm client-config --save --url http://192.168.1.50:8000/v1 --api-key my-key --model llama3.2
+```
+
+Without `--save`, the command prints the lines. Put them below the `llm:` that the file already has, because a second `llm:` is an error.
 
 Chat resources keep their `model:` field. Only the backend URL changes.
 
@@ -131,6 +138,8 @@ Stock recipes are the `recipes` asset set, installed and updated by `kdeps upgra
 
 1. User: `~/.kdeps/llm-servers/<id>.yaml`
 2. Project: `./llm-servers/<id>.yaml` (overrides user and stock for the same `id`)
+
+A file ends in `.yaml` or `.yml`. When kdeps cannot read a file, it shows a warning and leaves that recipe out. It also shows a warning for a key that it does not know.
 
 Custom engines use `engine.kind: custom` (or a stock kind) with `install` + `command` + `api.*`. Clients still use `backend: openai`.
 

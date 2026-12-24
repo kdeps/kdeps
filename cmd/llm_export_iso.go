@@ -26,7 +26,6 @@ import (
 	"runtime"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
-	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/clientconfig"
 	llmexport "github.com/kdeps/kdeps/v3/pkg/llmserver/export"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/image"
@@ -94,7 +93,7 @@ Requires Docker and the linuxkit binary (auto-downloaded like agent export iso).
 
 func runLLMExportISO(cmd *cobra.Command, f *llmExportISOFlags) error {
 	kdeps_debug.Log("enter: runLLMExportISO")
-	entry, err := catalog.Get(f.Engine)
+	entry, err := llmRecipe(cmd, f.Engine)
 	if err != nil {
 		return err
 	}

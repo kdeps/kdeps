@@ -42,8 +42,8 @@ Stock recipes ship with kdeps. Override or add recipes in:
 
 No workflow path is required.`,
 		Args: cobra.NoArgs,
-		RunE: func(_ *cobra.Command, _ []string) error {
-			return runLLMList()
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return runLLMList(cmd)
 		},
 	}
 }
@@ -53,9 +53,9 @@ const (
 	llmListDescMax = 60
 )
 
-func runLLMList() error {
+func runLLMList(cmd *cobra.Command) error {
 	kdeps_debug.Log("enter: runLLMList")
-	entries, err := catalog.LoadDefault()
+	entries, err := catalog.LoadDefaultWarn(llmRecipeWarning(cmd))
 	if err != nil {
 		return err
 	}

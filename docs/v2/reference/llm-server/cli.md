@@ -28,10 +28,11 @@ Override or add recipes in `~/.kdeps/llm-servers/*.yaml` or `./llm-servers/*.yam
 
 ## kdeps llm models
 
-List models available from the llamafile/GGUF harvest.
+List the llamafile and GGUF models that kdeps knows by name. Give a text to see only the names that contain it.
 
 ```bash
 kdeps llm models
+kdeps llm models qwen
 kdeps llm models --type gguf
 kdeps llm models --type llamafile
 kdeps upgrade models      # newest registries (GGUF + Chinese labs: Qwen, DeepSeek, Yi, ...)
@@ -56,20 +57,24 @@ Prints ports, health path, model strategy, engine command, and a `client-config`
 
 ## kdeps llm client-config
 
-Print a ready-to-paste `~/.kdeps/config.yaml` snippet (or shell env) that points kdeps at an appliance over OpenAI-compatible `/v1`.
+Point kdeps at an appliance, or at any server with an OpenAI-compatible `/v1`. The command prints the lines for `~/.kdeps/config.yaml`, or with `--save` writes them there.
 
 | Flag | Description |
 |------|-------------|
 | `--url` | OpenAI-compat base URL (required), e.g. `http://host:8000/v1` |
-| `--api-key` | Optional bearer key |
-| `--model` | Optional model allowlist (yaml only) |
+| `--save` | Write the settings to `~/.kdeps/config.yaml`. Your comments and your other settings stay |
+| `--api-key` | The key of the server, when it asks for one |
+| `--model` | The model of a chat that names none. With `--save`, kdeps uses the model of the server when it has only one |
 | `--format` | `yaml` (default), `env`, or `export` |
 
 ```bash
+kdeps llm client-config --save --url http://192.168.1.50:8000/v1
 kdeps llm client-config --url http://192.168.1.50:8000/v1
 kdeps llm client-config --url http://llm:8000/v1 --format export
 kdeps llm client-config --url http://host:8000/v1 --model llama3.2 --api-key secret
 ```
+
+`--save` asks the server for its models first. When the server refuses the key, nothing is saved. When it does not answer, kdeps saves the settings and shows a warning. `--save` never replaces another `openai_api_key` or your own `models:` list. It says what to change.
 
 ## kdeps llm build
 

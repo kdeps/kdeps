@@ -11,6 +11,12 @@ llm:
   base_url: http://192.168.1.50:8000/v1
 ```
 
+kdeps writes these lines for you:
+
+```bash
+kdeps llm client-config --save --url http://192.168.1.50:8000/v1
+```
+
 ## Read next
 
 - [kdeps LLM server reference](/reference/llm-server/) - every key, option and detail

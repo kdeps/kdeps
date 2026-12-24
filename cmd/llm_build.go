@@ -25,7 +25,6 @@ import (
 	"slices"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
-	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/clientconfig"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/image"
 
@@ -89,7 +88,7 @@ Examples:
 
 func runLLMBuild(cmd *cobra.Command, f *llmBuildFlags) error {
 	kdeps_debug.Log("enter: runLLMBuild")
-	entry, err := catalog.Get(f.Engine)
+	entry, err := llmRecipe(cmd, f.Engine)
 	if err != nil {
 		return err
 	}

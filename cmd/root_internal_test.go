@@ -36,7 +36,7 @@ import (
 )
 
 func TestBootstrapRootConfig(t *testing.T) {
-	assert.NotPanics(t, func() { bootstrapRootConfig() })
+	assert.NoError(t, bootstrapRootConfig())
 }
 
 func TestMaybeEnableInstrumentation_StartsAndEndsANamedSession(t *testing.T) {
@@ -114,7 +114,7 @@ func TestMaybeEnableInstrumentation_Off(t *testing.T) {
 
 func TestRunRootPersistentPreRun(t *testing.T) {
 	cmd := NewRootCmd()
-	assert.NotPanics(t, func() { runRootPersistentPreRun(cmd) })
+	assert.NoError(t, runRootPersistentPreRun(cmd))
 }
 
 func TestBootstrapRootConfig_BootstrapError(t *testing.T) {
@@ -123,7 +123,7 @@ func TestBootstrapRootConfig_BootstrapError(t *testing.T) {
 	bootstrapConfigFunc = func(_ *os.File) error {
 		return errors.New("bootstrap failed")
 	}
-	assert.NotPanics(t, func() { bootstrapRootConfig() })
+	assert.NoError(t, bootstrapRootConfig())
 }
 
 func TestBootstrapRootConfig_LoadError(t *testing.T) {
@@ -137,7 +137,23 @@ func TestBootstrapRootConfig_LoadError(t *testing.T) {
 	loadConfigFunc = func() (*config.Config, error) {
 		return nil, errors.New("load failed")
 	}
-	assert.NotPanics(t, func() { bootstrapRootConfig() })
+	require.EqualError(t, bootstrapRootConfig(), "load failed")
+
+	root := NewRootCmd()
+	for name, stops := range map[string]bool{
+		"run": true, "validate": true, "test": true, "exec": true, "bundle": true,
+		"config": false, "doctor": false, "llm": false,
+	} {
+		c, _, err := root.Find([]string{name})
+		require.NoError(t, err)
+		err = runRootPersistentPreRun(c)
+		if stops {
+			require.ErrorContains(t, err, "kdeps config --edit", name)
+		} else {
+			require.NoError(t, err, name)
+		}
+	}
+	require.ErrorContains(t, runRootPersistentPreRun(root), "load failed", "a bare kdeps starts a chat")
 }
 
 func TestNewRootCmd(t *testing.T) {

@@ -33,6 +33,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/image"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/recipe"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
@@ -41,6 +42,16 @@ import (
 
 // llmAPIKeyEnv is the variable with the API key of a model server.
 const llmAPIKeyEnv = "LLM_API_KEY"
+
+// llmRecipe returns the recipe of an engine. Problems in the user's own
+// recipes are shown as warnings.
+func llmRecipe(cmd *cobra.Command, id string) (*recipe.Entry, error) {
+	return catalog.GetWarn(id, llmRecipeWarning(cmd))
+}
+
+func llmRecipeWarning(cmd *cobra.Command) func(error) {
+	return func(err error) { fmt.Fprintf(cmd.ErrOrStderr(), "Warning: %v\n", err) }
+}
 
 // llmModelFile finds the file that --model names, for an engine that serves
 // one model file: a file on this computer, a URL, or a catalog name. A

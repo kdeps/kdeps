@@ -26,7 +26,6 @@ import (
 	"strconv"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
-	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/clientconfig"
 	llmexport "github.com/kdeps/kdeps/v3/pkg/llmserver/export"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/recipe"
@@ -106,7 +105,7 @@ No workflow path is required.`,
 
 func runLLMExportK8s(cmd *cobra.Command, f *llmExportK8sFlags) error {
 	kdeps_debug.Log("enter: runLLMExportK8s")
-	entry, err := catalog.Get(f.Engine)
+	entry, err := llmRecipe(cmd, f.Engine)
 	if err != nil {
 		return err
 	}
@@ -137,7 +136,8 @@ func runLLMExportK8s(cmd *cobra.Command, f *llmExportK8sFlags) error {
 		hostport := net.JoinHostPort(defaultName(f.Name, entry.Recipe.ID), strconv.Itoa(entry.Recipe.API.Port))
 		url := "http://" + hostport + entry.Recipe.API.BasePath
 		out, emitErr := clientconfig.Emit(
-			clientconfig.Options{BaseURL: url, Model: f.Model, Format: clientconfig.FormatYAML},
+			clientconfig.Options{BaseURL: url, Model: f.Model, Format: clientconfig.FormatYAML,
+				ServerKey: keyEnvIf(f.APIKeySecretName != "")},
 		)
 		if emitErr == nil {
 			fmt.Fprintln(cmd.ErrOrStderr(), "\n# Client config (use in-cluster DNS or your Service address):")

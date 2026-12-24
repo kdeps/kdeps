@@ -59,7 +59,7 @@ Run a standalone OpenAI-compatible inference appliance on a server you control. 
 
 ```bash
 kdeps llm run --engine ollama --model llama3.2 -p 8000        # run it on the server
-kdeps llm client-config --url http://192.168.1.50:8000/v1     # prints the block below
+kdeps llm client-config --save --url http://192.168.1.50:8000/v1   # on each workflow host: writes the block below
 ```
 
 ```yaml

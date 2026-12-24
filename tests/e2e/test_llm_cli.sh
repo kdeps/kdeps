@@ -143,6 +143,38 @@ else
   test_failed "llm export iso - key" "Output: $OUTPUT"
 fi
 
+# client-config --save writes config.yaml and keeps what is there
+LLM_CONFIG="$LLM_TMP/config.yaml"
+printf '# my notes\nllm:\n  backend: ollama\ndefaults:\n  timezone: UTC\n' > "$LLM_CONFIG"
+OUTPUT=$(KDEPS_CONFIG_PATH="$LLM_CONFIG" "$KDEPS_BIN" llm client-config --save --url http://127.0.0.1:1 --model m1 2>&1 || true)
+if grep -q 'base_url: "http://127.0.0.1:1/v1"' "$LLM_CONFIG" && grep -q '# my notes' "$LLM_CONFIG" \
+  && grep -q 'timezone: UTC' "$LLM_CONFIG" && grep -q 'm1' "$LLM_CONFIG" && echo "$OUTPUT" | grep -q 'was ollama'; then
+  test_passed "llm client-config --save"
+else
+  test_failed "llm client-config --save" "Output: $OUTPUT; file: $(cat "$LLM_CONFIG")"
+fi
+
+# A config.yaml that cannot be read stops a run, but not kdeps llm
+printf 'llm:\n  backend: ollama\nllm:\n  backend: openai\n' > "$LLM_CONFIG"
+OUTPUT=$(KDEPS_CONFIG_PATH="$LLM_CONFIG" "$KDEPS_BIN" validate "$LLM_TMP" 2>&1)
+RC=$?
+if [ $RC -ne 0 ] && echo "$OUTPUT" | grep -q 'kdeps config --edit' \
+  && KDEPS_CONFIG_PATH="$LLM_CONFIG" "$KDEPS_BIN" llm list > /dev/null 2>&1; then
+  test_passed "a config.yaml that cannot be read stops validate"
+else
+  test_failed "a config.yaml that cannot be read stops validate" "rc=$RC Output: $OUTPUT"
+fi
+
+# A broken recipe of your own does not break the others; a typo gets a hint
+mkdir -p "$LLM_TMP/p/llm-servers"
+printf 'id: [' > "$LLM_TMP/p/llm-servers/bad.yaml"
+OUTPUT=$(cd "$LLM_TMP/p" && "$KDEPS_BIN" llm show olama 2>&1 || true)
+if echo "$OUTPUT" | grep -q 'bad.yaml' && echo "$OUTPUT" | grep -q 'did you mean "ollama"'; then
+  test_passed "llm show - broken recipe and typo"
+else
+  test_failed "llm show - broken recipe and typo" "Output: $OUTPUT"
+fi
+
 # llm run with a stand-in for docker (a shell script, so not on Windows)
 case "$(uname -s 2>/dev/null)" in
   MINGW* | MSYS* | CYGWIN*) test_skipped "llm run - docker arguments (Windows)" ;;
