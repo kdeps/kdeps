@@ -100,3 +100,5 @@ func (m *mockReadline) Readline() (string, error) {
 func testChat(wf *domain.Workflow, eng *executor.Engine) *chat {
 	return &chat{w: os.Stdout, workflow: wf, engine: eng, sessionID: "sess", root: context.Background}
 }
+
+func (m *mockReadline) SetPrompt(string) {}

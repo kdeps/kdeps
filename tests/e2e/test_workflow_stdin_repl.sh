@@ -63,10 +63,16 @@ fi
 # off at the prompt, back with --verbose.
 if output_grep_fixed "Building execution graph" "$OUT" || output_grep_fixed "Executing resource" "$OUT"; then
     test_failed "stdin REPL - no step logs between answers" "$(printf '%s' "$OUT" | tail -c 800)"
-elif output_grep_fixed "kdeps run --verbose shows them" "$OUT"; then
-    test_passed "stdin REPL - no step logs between answers, and the hint names --verbose"
 else
-    test_failed "stdin REPL - the prompt names --verbose" "$(printf '%s' "$OUT" | tail -c 800)"
+    test_passed "stdin REPL - no step logs between answers"
+fi
+
+# In a pipe, stdout holds only the answers, and a failed line is exit code 1.
+POUT=$(cd "$SR_DIR" && printf 'only this\n' | timeout 120 "$KDEPS_BIN" run workflow.yaml 2>/dev/null)
+if printf '%s' "$POUT" | python3 -c 'import json,sys; assert "only this" in json.load(sys.stdin)["stdout"]' 2>/dev/null; then
+    test_passed "stdin REPL - a pipe gets only the answer on stdout"
+else
+    test_failed "stdin REPL - a pipe gets only the answer on stdout" "$(printf '%s' "$POUT" | tail -c 800)"
 fi
 
 VOUT=$(cd "$SR_DIR" && printf 'first line\n/quit\n' | timeout 120 "$KDEPS_BIN" run workflow.yaml --verbose 2>&1 || true)
@@ -86,13 +92,23 @@ component:
   with:
     command: "{{ input('message') }}"
 EOF
-    TOUT=$(cd "$SR_DIR" && printf '%s\t%s\n' 'You: ' 'sleep 60\r' 'Working' '\x03' 'You: ' 'echo still-here\r' '"stdout"' '/quit\r' \
+    TOUT=$(cd "$SR_DIR" && printf '%s\t%s\n' 'You: ' 'sleep 60\r' 'Working' '\x03' 'You: ' 'echo still-here\r' '"stdout"' '/hlep\r' 'Did you mean /help?' '/quit\r' \
         | python3 "$SCRIPT_DIR/helpers/at_terminal.py" 100 "$KDEPS_BIN" run workflow.yaml 2>&1)
     CODE=$?
-    if [ "$CODE" = 0 ] && output_grep_fixed "Stopped. The chat goes on." "$TOUT" && output_grep '"stdout": .*still-here' "$TOUT"; then
+    if [ "$CODE" = 0 ] && output_grep_fixed "Stopped. The chat goes on." "$TOUT" \
+        && output_grep_fixed "kdeps run --verbose shows them" "$TOUT" && output_grep '"stdout": .*still-here' "$TOUT"; then
         test_passed "stdin REPL - Ctrl+C stops the answer, and the chat goes on"
     else
         test_failed "stdin REPL - Ctrl+C at a terminal (exit $CODE)" "$(printf '%s' "$TOUT" | tail -c 800)"
+    fi
+
+    # The up key gets a line of the run before.
+    TOUT=$(cd "$SR_DIR" && printf '%s\t%s\n' 'You: ' '\x1b[A\x1b[A\x1b[A\r' '"stdout"' '\x04' \
+        | python3 "$SCRIPT_DIR/helpers/at_terminal.py" 60 "$KDEPS_BIN" run workflow.yaml 2>&1)
+    if output_grep '"stdout": .*still-here' "$TOUT"; then
+        test_passed "stdin REPL - the up key repeats a line of the last run"
+    else
+        test_failed "stdin REPL - the up key repeats a line of the last run" "$(printf '%s' "$TOUT" | tail -c 800)"
     fi
 fi
 

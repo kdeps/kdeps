@@ -107,7 +107,12 @@ http.no_route: "no route {method} {path}; this server's routes: {routes}"
 http.wrong_method: "{path} takes {allowed}, not {method}"
 run.reload_fixed: "  Reloaded: the last save loads again."
 
-# kdeps run with the prompt (interactive input): step logs are off.
+# kdeps run with the prompt (interactive input). Step logs are off.
+run.repl_start: |2-
+    Type a message for the workflow. Ctrl+C stops an answer, /quit leaves
+    /new starts a new conversation, /help shows the other commands
+run.repl_reloaded: "  Reloaded the workflow."
+run.repl_pipe: "  Each line of stdin is one message; stdout gets only the answers"
 run.repl_quiet: "  Step logs are off while you chat; kdeps run --verbose shows them"
 
 # Agent loop (chat with loop:): a turn that ends with no usable answer.

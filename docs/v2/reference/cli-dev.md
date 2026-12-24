@@ -24,7 +24,7 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 | `--dev` | Reload on each save. A save that `kdeps validate` rejects is not served: kdeps run prints `Reload failed:` with the file and the error (a mistyped key gets a did-you-mean), the last good workflow keeps answering, and each answer carries the error in a `Kdeps-Reload-Error` header until a save loads again. A failed request answers with its cause, not only `Internal server error`. Without `--dev`, find the `requestID` of the response in the run log to see the cause. | `false` |
 | `--port` | The port of the API server, in place of the port in `workflow.yaml`. With no API server, the web server takes it. A web server on the same port moves with it. A port in use gives the next free port, as for the port in `workflow.yaml`. `KDEPS_BIND_PORT`, when set, takes priority. `kdeps exec` has the same flag. | The port in `workflow.yaml` |
 | `--debug` | Enable debug logging | `false` |
-| `--interactive` | Open an interactive prompt alongside the running workflow | `false` |
+| `--interactive` | Open an [interactive prompt](/reference/workflow/input-sources#interactive-source) alongside the running workflow | `false` |
 | `--file` | File path to process (file input source only). Takes priority over stdin, `KDEPS_FILE_PATH`, and `input.file.path` config | |
 | `--events` | Emit structured NDJSON execution events to stderr (resource lifecycle, failure classification) | `false` |
 | `--mcp` | Serve each POST route of `apiServer` as an MCP tool on stdin and stdout, for an MCP client that starts kdeps. Other output goes to stderr. Set one of `--mcp` and `--a2a`. | `false` |

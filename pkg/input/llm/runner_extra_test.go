@@ -55,7 +55,7 @@ func TestRun_TerminalPath_Quit(t *testing.T) {
 	eng := buildEngine("should not be called")
 	wf := workflowWith(nil)
 
-	err = llminput.Run(context.Background(), wf, eng, nil)
+	err = llminput.Run(context.Background(), wf, eng, llminput.Options{})
 	assert.NoError(t, err)
 }
 
@@ -87,7 +87,7 @@ func TestRun_TerminalPath_CancelContext(t *testing.T) {
 
 	errCh := make(chan error, 1)
 	go func() {
-		errCh <- llminput.Run(ctx, wf, eng, nil)
+		errCh <- llminput.Run(ctx, wf, eng, llminput.Options{})
 	}()
 
 	// First turn: write a line so readlineStep processes one message.

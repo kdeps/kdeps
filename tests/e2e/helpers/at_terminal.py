@@ -8,10 +8,13 @@ sequence). An empty WAIT types at once. The output goes to stdout, and the
 command's exit code is this script's. 124: the time was over.
 """
 
+import fcntl
 import os
 import pty
 import select
+import struct
 import sys
+import termios
 import time
 
 
@@ -22,6 +25,7 @@ def main():
     if pid == 0:
         os.environ["TERM"] = "xterm"
         os.execvp(command[0], command)
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 200, 0, 0))
     seen = b""
     while time.time() < limit:
         while script:

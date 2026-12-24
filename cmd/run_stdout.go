@@ -70,9 +70,15 @@ func isPackagePath(path string) bool {
 // workflow one time and stops. It reads the file without the checks of the
 // parser: a file that does not parse is not reserved, and fails later with the
 // parser's own error.
+//
+// A prompt that reads a pipe counts too: it stops after the last line, and only
+// its answers go to stdout.
 func runsOnce(path string, flags *RunFlags) bool {
-	if flags.Interactive || flags.MCP || flags.A2A {
+	if flags.MCP || flags.A2A {
 		return false
+	}
+	if flags.Interactive && !flags.oneTask() {
+		return !promptAtTerminalFunc()
 	}
 	if info, err := os.Stat(path); err == nil && info.IsDir() {
 		path, _ = manifest.ResolveDirectory(path)
@@ -84,8 +90,11 @@ func runsOnce(path string, flags *RunFlags) bool {
 		return true
 	}
 	workflow := readManifest(path)
-	if workflow == nil || wantsStdinREPL(workflow) {
+	if workflow == nil {
 		return false
+	}
+	if wantsStdinREPL(workflow) {
+		return !promptAtTerminalFunc()
 	}
 	mode := executionModeFor(workflow)
 	return mode == execModeFile || mode == execModeSingleRun

@@ -727,6 +727,6 @@ func TestRun_PipedStdin(t *testing.T) {
 	eng := buildEngine("hello")
 	wf := workflowWith(nil)
 
-	runErr := llminput.Run(context.Background(), wf, eng, nil)
+	runErr := llminput.Run(context.Background(), wf, eng, llminput.Options{})
 	assert.NoError(t, runErr)
 }

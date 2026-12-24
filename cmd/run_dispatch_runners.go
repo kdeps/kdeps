@@ -24,6 +24,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -31,7 +32,6 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
-	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 	llminput "github.com/kdeps/kdeps/v3/pkg/input/llm"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
@@ -129,18 +129,26 @@ func startInteractiveMode(
 	} else {
 		close(background)
 	}
-	fmt.Fprintln(
-		os.Stdout,
-		"  Interactive prompt active - invoke workflows, tools, and components",
-	)
-	fmt.Fprintln(os.Stdout, "  Type /quit or /exit to stop, Ctrl+D for EOF")
-	if !debugMode && (flags == nil || !flags.Verbose) {
-		fmt.Fprintln(os.Stdout, notices.Text("run.repl_quiet"))
+	if atTerminal {
+		fmt.Fprintln(os.Stdout, notices.Text("run.repl_start"))
+		if !debugMode && (flags == nil || !flags.Verbose) {
+			fmt.Fprintln(os.Stdout, notices.Text("run.repl_quiet"))
+		}
+	} else {
+		fmt.Fprintln(os.Stdout, notices.Text("run.repl_pipe"))
 	}
 	fmt.Fprintln(os.Stdout, "")
 
-	logger := logging.NewLogger(debugMode)
-	err := llminput.Run(ctx, workflow, eng, logger)
+	var err error
+	if atTerminal {
+		opts := llminput.Options{Dir: filepath.Dir(startedFrom(workflowPath))}
+		if flags != nil && flags.DevMode {
+			opts.Reload = newPromptReload(workflowPath, os.Stdout).next
+		}
+		err = llminput.Run(ctx, workflow, eng, opts)
+	} else {
+		err = llminput.RunPipe(ctx, workflow, eng, os.Stdin, resultOut(), os.Stderr)
+	}
 	if ctx.Err() == nil {
 		return err
 	}

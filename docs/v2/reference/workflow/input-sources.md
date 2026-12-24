@@ -226,7 +226,7 @@ kdeps run . --file notes.txt | jq .summary
 kdeps run . --file notes.txt > summary.json
 ```
 
-This applies to each run that ends by itself: the file source, a workflow with no server and no listener, `--prompt` and `--skill`. A server, a listener and the interactive prompt print their progress on stdout.
+This applies to each run that ends by itself: the file source, a workflow with no server and no listener, `--prompt` and `--skill`, and an interactive prompt that reads a pipe. A server, a listener and a prompt at a terminal print their progress on stdout.
 
 ```json
 {
@@ -285,7 +285,19 @@ The answer is 84.
 You: /quit
 ```
 
-`/list` shows the resources and components, `/run <actionId> key=value` runs one directly, and `/quit` (or Ctrl+D) exits. The prompt shows only warnings and errors between answers; `kdeps run --verbose` shows each step's log lines too. `--interactive` opens the same prompt for any workflow. A chat with [`loop:`](/reference/resources/llm#agent-loop) whose `session` reads `get('session')` keeps one conversation across the lines.
+| At the prompt | What it does |
+|---|---|
+| `/new` | Starts a new conversation: a new `get('session')`. The next `kdeps run` in this project continues it. |
+| `/run <actionId> key=value` | Runs one resource. Quote a value with spaces: `q="two words"`. |
+| `/list` | Shows the resources and components. |
+| `/help` | Lists the commands. |
+| `/quit`, Ctrl+D | Leaves. |
+| Tab, up, Ctrl+R | Completes a command, repeats an earlier line, searches the earlier lines. |
+| A line that ends with `\` | Goes on in the next line. Pasted text of many lines is one message. |
+
+A mistyped command gets a did-you-mean. Any other line that starts with `/` is a message. kdeps keeps the lines and the conversation of each project in its data folder in `~/.kdeps/projects`, readable only by you.
+
+The prompt shows only warnings and errors between answers; `kdeps run --verbose` shows each step's log lines too. `--interactive` opens the same prompt for any workflow. With `--dev`, the next line uses the files as you saved them. A save that does not load prints `Reload failed:` with the error, and the last good workflow keeps answering. A chat with [`loop:`](/reference/resources/llm#agent-loop) whose `session` reads `get('session')` keeps one conversation across the lines.
 
 The reply of a `chat` prints while the model writes it, also without `model.streaming`. A JSON answer, or a reply that judges review, prints when it is complete. Each tool call has one line with its name and its time, or the reason why it failed:
 
@@ -296,6 +308,18 @@ There are two files: workflow.yaml and README.md.
 ```
 
 Ctrl+C stops the answer in progress and keeps the chat. The stopped line does not become part of the conversation. A second Ctrl+C leaves the chat, if a step does not stop. On an empty prompt, Ctrl+C exits.
+
+### Questions from a pipe
+
+When stdin is not a terminal, each line is one message, and stdout gets only the answers. All other text goes to stderr. A line that fails prints its error on stderr, the lines after it still run, and `kdeps run` then ends with exit code 1.
+
+```bash
+echo "What is 12 * 7?" | kdeps run > answer.txt
+```
+
+For one message with many lines, use the [file source](#file-source).
+
+### A chat with loop
 
 When the target is a `chat` with `loop:`, each line goes to that chat as the prompt, and the chat runs as the [agent loop](/workflow/agent-loop/).
 

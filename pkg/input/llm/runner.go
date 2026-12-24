@@ -29,6 +29,7 @@
 //	              /run <actionId> [key=value ...]  — execute a resource directly
 //	              /list                            — list available resources/components
 //	              /help                            — show available commands
+//	              /new                             — start a new conversation
 //	              /quit  /exit                     — exit the REPL
 //
 //	apiServer — delegates to the HTTP API server so that REST clients can drive
@@ -37,7 +38,6 @@ package llm
 
 import (
 	"context"
-	"log/slog"
 	"os"
 	"os/signal"
 	"strings"
@@ -63,16 +63,10 @@ var isStdinTerminal = func() bool { return term.IsTerminal(int(os.Stdin.Fd())) }
 //nolint:gochecknoglobals // test-replaceable
 var readlineNewEx = readline.NewEx
 
-// promptReader is the part of readline askApproval uses.
-type promptReader interface {
-	Readline() (string, error)
-	SetPrompt(prompt string)
-}
-
 // askApproval asks y/N on the prompt's own line reader: the REPL is not
 // reading while the workflow runs. Anything but y or yes is a no; Ctrl+C or Ctrl+D is an
 // error.
-func askApproval(rl promptReader, prompt, name, message string) (bool, error) {
+func askApproval(rl readlineReader, prompt, name, message string) (bool, error) {
 	defer rl.SetPrompt(prompt)
 	q := name
 	if message != "" {
@@ -94,49 +88,59 @@ var readlineStepFunc = (*chat).readlineStep
 // running turn, not kdeps.
 func AtTerminal() bool { return isStdinTerminal() }
 
-// Run starts the LLM interactive REPL on os.Stdin/os.Stdout using the
-// configuration in workflow.Settings.Input.LLM. Each line typed by the
-// user is forwarded to the workflow as input("message"); the target
-// resource output is printed back to the user.
+// Options are what Run needs besides the workflow.
+type Options struct {
+	// Dir is the project folder: the prompt keeps its history and its
+	// conversation for it. "" keeps nothing.
+	Dir string
+	// Reload returns the workflow after a change of its files, nil when
+	// nothing changed (kdeps run --dev). Nil: the workflow never changes.
+	Reload func() *domain.Workflow
+}
+
+// Run opens the prompt at the terminal. Each line typed by the user is
+// forwarded to the workflow as input("message"); the target resource output is
+// printed back to the user.
 //
-// When stdin is a terminal, readline is used so arrow keys, history
-// (up/down), and Ctrl+R reverse search work out of the box. When stdin
-// is not a terminal (pipe, test), the plain bufio.Scanner path is used.
+// readline gives arrow keys, history (up/down), and Ctrl+R reverse search.
+// When stdin is not a terminal, Run answers its lines: see RunPipe.
 //
 // The loop runs until EOF (Ctrl+D), Ctrl+C on an empty line, /quit or /exit, or
 // the end of ctx. Ctrl+C while a turn runs stops that turn.
-func Run(
-	ctx context.Context,
-	workflow *domain.Workflow,
-	engine *executor.Engine,
-	logger *slog.Logger,
-) error {
+func Run(ctx context.Context, workflow *domain.Workflow, engine *executor.Engine, opts Options) error {
 	kdeps_debug.Log("enter: llm.Run")
 
 	if !isStdinTerminal() {
-		return RunWithIO(ctx, workflow, engine, logger, os.Stdin, os.Stdout)
+		return RunPipe(ctx, workflow, engine, os.Stdin, os.Stdout, os.Stderr)
 	}
 
 	settings := resolveREPLSettings(workflow)
-
-	rl, err := readlineNewEx(&readline.Config{
+	state := newPromptState(opts.Dir)
+	cfg := &readline.Config{
 		Prompt:          settings.prompt,
+		HistoryFile:     state.historyFile(),
 		HistoryLimit:    replHistoryLimit,
 		InterruptPrompt: "^C",
 		EOFPrompt:       "exit",
-	})
+		AutoComplete:    commandCompleter(workflow),
+	}
+	defer usePasteMode(cfg)()
+	rl, err := readlineNewEx(cfg)
 	if err != nil {
-		// Fall back to plain scanner if readline init fails.
-		return RunWithIO(ctx, workflow, engine, logger, os.Stdin, os.Stdout)
+		// Fall back to a plain prompt if readline init fails.
+		return RunWithIO(ctx, workflow, engine, nil, os.Stdin, os.Stdout)
 	}
 	defer rl.Close()
 	defer context.AfterFunc(ctx, func() { _ = rl.Close() })()
 
 	c := &chat{
-		w: os.Stdout, workflow: workflow, engine: engine, sessionID: settings.sessionID,
+		w: os.Stdout, workflow: workflow, engine: engine, settings: settings, state: state,
+		sessionID: state.session(settings.sessionID), reload: opts.Reload,
 		root:       func() context.Context { return ctx },
 		interrupts: make(chan os.Signal, interruptBuffer),
 		ask: func(name, message string) (bool, error) {
+			rl.HistoryDisable() // a y is not a line to repeat
+			defer rl.HistoryEnable()
 			return askApproval(rl, settings.prompt, name, message)
 		},
 	}
