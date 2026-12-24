@@ -173,8 +173,8 @@ func (b *Builder) Build(
 		outputFile = found
 	}
 
-	// Move to the desired output path
-	if _, renameErr := fileflow.Move(outputFile, outputPath); renameErr != nil {
+	// Put it at exactly the output path, also when an earlier build is there
+	if _, renameErr := fileflow.Replace(outputFile, outputPath); renameErr != nil {
 		return fmt.Errorf("failed to move output to %s: %w", outputPath, renameErr)
 	}
 

@@ -312,11 +312,7 @@ func loadPDF(ctx context.Context, source, password string) ([]Document, error) {
 	if err != nil {
 		return nil, fmt.Errorf("loader pdf: %w", err)
 	}
-	var opts []documentloaders.PDFOptions
-	if password != "" {
-		opts = append(opts, documentloaders.WithPassword(password))
-	}
-	docs, loadErr := documentloaders.NewPDF(bytes.NewReader(data), int64(len(data)), opts...).Load(ctx)
+	docs, loadErr := parsePDF(ctx, data, password)
 	if loadErr != nil {
 		return nil, fmt.Errorf("loader pdf: parse %s: %w", source, loadErr)
 	}
@@ -327,11 +323,11 @@ func loadPDF(ctx context.Context, source, password string) ([]Document, error) {
 			"loader pdf: %s has no text on its %d page(s), so it is probably a scan: read it with ocr_pdf",
 			source, len(docs))
 	}
-	return fromSchemaDocuments(docs), nil
+	return docs, nil
 }
 
-func hasText(docs []schema.Document) bool {
-	return slices.ContainsFunc(docs, func(d schema.Document) bool { return strings.TrimSpace(d.PageContent) != "" })
+func hasText(docs []Document) bool {
+	return slices.ContainsFunc(docs, func(d Document) bool { return strings.TrimSpace(d.Content) != "" })
 }
 
 func loadDirectory(ctx context.Context, source string) ([]Document, error) {

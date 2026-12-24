@@ -331,6 +331,23 @@ func TestBuilder_Build_CallsRunner(t *testing.T) {
 	assert.FileExists(t, outputPath)
 }
 
+func TestBuilder_Build_ReplacesAnEarlierImage(t *testing.T) {
+	builder := iso.NewBuilderWithRunner(&mockRunner{})
+	workflow := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "test-app", Version: "1.0.0"}}
+	dir := t.TempDir()
+	outputPath := filepath.Join(dir, "output.iso")
+	require.NoError(t, os.WriteFile(outputPath, []byte("earlier image"), 0o600))
+
+	require.NoError(t, builder.Build(t.Context(), "test-app:1.0.0", workflow, outputPath, false))
+
+	got, err := os.ReadFile(outputPath)
+	require.NoError(t, err)
+	assert.Equal(t, "fake-image-data", string(got))
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	assert.Len(t, entries, 1, "no output-1.iso next to it")
+}
+
 func TestBuilder_Build_NilWorkflow(t *testing.T) {
 	runner := &mockRunner{}
 	builder := iso.NewBuilderWithRunner(runner)
