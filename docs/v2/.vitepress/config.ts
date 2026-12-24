@@ -760,6 +760,16 @@ export default defineConfig({
       detailsLabel: 'Details'
     },
     config: (md) => {
+      // Vue reads {{ }} in a page as its own expression. A template such as
+      // `{{get "x"}}` in inline code then stopped the build of the whole site.
+      // VitePress leaves fenced code alone; do the same for inline code.
+      md.core.ruler.push('inline-code-v-pre', (state) => {
+        for (const block of state.tokens) {
+          for (const token of block.children ?? []) {
+            if (token.type === 'code_inline') token.attrSet('v-pre', '')
+          }
+        }
+      })
       md.use(d2, {
         layout: Layout.ELK,
         // One light SVG per diagram. No darkTheme: D2 would switch on the OS
