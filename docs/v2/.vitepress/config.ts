@@ -158,6 +158,7 @@ const readingPath: [string, string, string][] = [
   ['Agencies', 'Delegation', '/agencies/delegation'],
   ['Agencies', 'Agent resource', '/agencies/agent-resource'],
   ['Deploy', 'Deploy', '/deploy/'],
+  ['Deploy', 'Keep an agent running', '/deploy/keep-running'],
   ['Deploy', 'Docker', '/deploy/docker'],
   ['Deploy', 'Kubernetes', '/deploy/kubernetes'],
   ['Deploy', 'Standalone binaries', '/deploy/binaries'],
@@ -665,6 +666,7 @@ export default defineConfig({
           text: 'kdeps deploy',
           items: [
             { text: 'Overview', link: '/deploy/' },
+            { text: 'Keep an agent running', link: '/deploy/keep-running' },
             { text: 'Docker', link: '/deploy/docker' },
             { text: 'Kubernetes', link: '/deploy/kubernetes' },
             { text: 'Web server mode', link: '/deploy/webserver' },

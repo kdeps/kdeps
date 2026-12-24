@@ -135,6 +135,26 @@ func TestExecute_WaitForSlotEndsWithTheRequest(t *testing.T) {
 	_, err := e.Execute(wf, &RequestContext{Ctx: ctx})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "waiting for a run slot (deploy.limits.concurrency)")
+
+	// The caller goes away while its run waits: the run never starts.
+	caller, gone := context.WithCancel(context.Background())
+	time.AfterFunc(50*time.Millisecond, gone)
+	_, err = e.Execute(wf, &RequestContext{Caller: caller})
+	require.ErrorIs(t, err, domain.ErrCallerGone)
+	assert.EqualValues(t, 1, w.active.Load())
+}
+
+func TestTakeRunSlot_CallerGoneGetsNoFreeSlot(t *testing.T) {
+	e := limitsEngine(t, newWait(0))
+	caller, gone := context.WithCancel(context.Background())
+	gone()
+	for range 20 { // a free slot and a caller that is gone: select picks either
+		_, err := e.takeRunSlot(context.Background(), caller.Done(), 1)
+		require.ErrorIs(t, err, domain.ErrCallerGone)
+	}
+	free, err := e.takeRunSlot(context.Background(), nil, 1)
+	require.NoError(t, err, "no slot is lost")
+	free()
 }
 
 func TestExecute_NoLimits(t *testing.T) {

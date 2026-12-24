@@ -71,6 +71,9 @@ type RequestContext struct {
 	Mocks map[string]interface{}
 	// Ctx ends the run of a kdeps test eval case, or nil.
 	Ctx context.Context
+	// Caller ends when the caller goes away. A run that still waits for a
+	// slot (deploy.limits.concurrency) then does not start.
+	Caller context.Context
 	// Steps records the steps of a kdeps test eval case, or nil.
 	Steps *domain.StepLog
 	// Approve answers approvals for a kdeps test eval case, or nil.

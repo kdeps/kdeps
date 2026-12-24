@@ -22,4 +22,5 @@ kdeps bundle prepackage my-agent-1.0.0.kdeps --arch linux-amd64   # or one binar
 
 ## Read next
 
+- [Keep an agent running](/deploy/keep-running) - systemd, restarts, stops and health checks
 - [kdeps deploy reference](/reference/deploy/) - every key, option and detail

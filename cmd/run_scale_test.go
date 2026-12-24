@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	stdhttp "net/http"
+	"net/http/httptest"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -79,10 +80,16 @@ func TestScaleWorkerHelper(_ *testing.T) {
 		<-sig
 		os.Exit(0)
 	}()
-	_ = stdhttp.Serve(ln, stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
-		_, _ = io.WriteString(w, "hello")
-	}))
+	_ = stdhttp.Serve(ln, stdhttp.HandlerFunc(helloOrCrash))
 	os.Exit(0)
+}
+
+// helloOrCrash is the API of the fake worker.
+func helloOrCrash(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if r.URL.Path == "/crash" {
+		os.Exit(7)
+	}
+	_, _ = io.WriteString(w, "hello")
 }
 
 func newTestFront(ctx context.Context, idle time.Duration) *scaleFront {
@@ -271,8 +278,10 @@ func TestScaleFront_ServeHTTPStartError(t *testing.T) {
 	defer cancel()
 	f := &scaleFront{ctx: ctx, exe: "/no/such/kdeps", startTimeout: time.Second}
 	rec := &recorder{header: stdhttp.Header{}}
-	f.handler(0).ServeHTTP(rec, (&stdhttp.Request{}).WithContext(ctx))
+	f.handler(0).ServeHTTP(rec, httptest.NewRequestWithContext(ctx, stdhttp.MethodGet, "/x", nil))
 	assert.Equal(t, stdhttp.StatusServiceUnavailable, rec.code)
+	assert.Equal(t, "5", rec.header.Get("Retry-After"))
+	assert.Equal(t, "application/json", rec.header.Get("Content-Type"))
 	assert.False(t, f.running(), "the next request starts again")
 	assert.Zero(t, f.active)
 }
@@ -285,6 +294,65 @@ type recorder struct {
 func (r *recorder) Header() stdhttp.Header      { return r.header }
 func (r *recorder) Write(b []byte) (int, error) { return len(b), nil }
 func (r *recorder) WriteHeader(code int)        { r.code = code }
+
+// frontAPI is a front with one API port, its worker not started.
+func frontAPI(t *testing.T) *scaleFront {
+	t.Helper()
+	f := newTestFront(t.Context(), time.Hour)
+	f.ports = []frontPort{{addr: "127.0.0.1:0"}, {addr: "127.0.0.1:0", webhook: "127.0.0.1:0"}}
+	f.workflow = &domain.Workflow{
+		Metadata: domain.WorkflowMetadata{Name: "shop"},
+		Settings: domain.WorkflowSettings{APIServer: &domain.APIServerConfig{}},
+	}
+	t.Cleanup(f.stopWorker)
+	return f
+}
+
+func ask(f *scaleFront, path string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	f.handler(0).ServeHTTP(rec, httptest.NewRequest(stdhttp.MethodGet, path, nil))
+	return rec
+}
+
+func TestScaleFront_HealthDoesNotWake(t *testing.T) {
+	t.Setenv("KDEPS_SCALE_HELPER", "serve")
+	f := frontAPI(t)
+	rec := ask(f, "/health")
+	assert.Equal(t, stdhttp.StatusOK, rec.Code)
+	assert.Contains(t, rec.Body.String(), `"name":"shop"`)
+	assert.False(t, f.running(), "a health check does not start the workflow")
+
+	assert.Equal(t, "hello", ask(f, "/x").Body.String())
+	f.mu.Lock()
+	last := f.last
+	f.mu.Unlock()
+	assert.Equal(t, "hello", ask(f, "/health").Body.String(), "a worker that runs answers itself")
+	assert.Equal(t, last, f.last, "a health check does not keep the workflow up")
+	assert.Zero(t, f.active)
+	assert.False(t, f.servesHealth(1), "a webhook address has no /health")
+}
+
+func TestScaleFront_HealthTellsABrokenStart(t *testing.T) {
+	t.Setenv("KDEPS_SCALE_HELPER", "fail")
+	f := frontAPI(t)
+	require.Equal(t, stdhttp.StatusServiceUnavailable, ask(f, "/x").Code)
+	assert.Equal(t, stdhttp.StatusServiceUnavailable, ask(f, "/health").Code)
+
+	t.Setenv("KDEPS_SCALE_HELPER", "serve") // the project is repaired
+	assert.Equal(t, stdhttp.StatusOK, ask(f, "/health").Code)
+}
+
+func TestScaleFront_CrashIsA502AndTheNextRequestStartsAgain(t *testing.T) {
+	t.Setenv("KDEPS_SCALE_HELPER", "serve")
+	f := frontAPI(t)
+	rec := ask(f, "/crash")
+	assert.Equal(t, stdhttp.StatusBadGateway, rec.Code)
+	assert.Contains(t, rec.Body.String(), "the workflow stopped before it answered")
+	assert.NotEmpty(t, rec.Header().Get("X-Request-Id"))
+	require.Eventually(t, func() bool { return !f.running() }, 5*time.Second, 5*time.Millisecond)
+	assert.Equal(t, "hello", ask(f, "/x").Body.String())
+	assert.Contains(t, crashLine(nil), "The next request starts it again")
+}
 
 func TestScaleFront_ListenError(t *testing.T) {
 	f := &scaleFront{ctx: t.Context(), ports: []frontPort{{addr: "127.0.0.1:0"}, {addr: "256.0.0.1:1"}}}

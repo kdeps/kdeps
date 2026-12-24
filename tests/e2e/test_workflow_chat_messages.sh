@@ -55,6 +55,10 @@ resources:
     chat:
       model:
         name: llama3.2:1b
+      # Other scenarios leave notes in the default vault. A note that matches a
+      # word of the prompt would add a system message.
+      rag:
+        knowledge: false
       context:
         prompt: "{{ get('q') }}"
         scenario:

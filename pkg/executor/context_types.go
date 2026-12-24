@@ -151,6 +151,10 @@ type RequestContext struct {
 	// Ctx is the request's own context (an API request's); nil runs the
 	// workflow under the engine's context.
 	Ctx context.Context
+	// Caller ends when the caller goes away. A run that still waits for a
+	// slot (deploy.limits.concurrency) then does not start; a run in progress
+	// goes on. Nil: the run always starts.
+	Caller context.Context
 	// Mocks are the fixed chat replies of a kdeps test eval case, or nil.
 	Mocks map[string]interface{}
 	// Steps records the steps of a kdeps test eval case, or nil.

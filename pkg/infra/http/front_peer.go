@@ -20,10 +20,13 @@ package http
 
 import (
 	"crypto/tls"
+	"log/slog"
 	stdhttp "net/http"
 	"net/http/httputil"
 	"net/url"
 	"os"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // FrontTokenEnv holds the secret that kdeps run shares with the worker it
@@ -46,6 +49,7 @@ func NewFrontProxy(addr, token string) *httputil.ReverseProxy {
 	debugEnter("NewFrontProxy")
 	target := &url.URL{Scheme: "http", Host: addr}
 	return &httputil.ReverseProxy{
+		ErrorHandler:  answerLostWorker,
 		FlushInterval: -1, // stream each write (SSE, chunked replies)
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(target)
@@ -67,6 +71,42 @@ func NewFrontProxy(addr, token string) *httputil.ReverseProxy {
 			}
 		},
 	}
+}
+
+// answerLostWorker answers a request whose worker stopped before it replied.
+func answerLostWorker(w stdhttp.ResponseWriter, r *stdhttp.Request, err error) {
+	if r.Context().Err() != nil {
+		return // the caller went away
+	}
+	slog.Default().ErrorContext(r.Context(), "the workflow stopped before it answered",
+		logKeyPath, requestPath(r), logKeyError, err)
+	respondFromFront(w, r, stdhttp.StatusBadGateway, "the workflow stopped before it answered")
+}
+
+// AnswerNotStarted answers a request when the worker does not start. The
+// reason is in the log of kdeps, not in the answer.
+func AnswerNotStarted(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	setRetryAfter(w, frontRetryAfterSeconds)
+	respondFromFront(w, r, stdhttp.StatusServiceUnavailable,
+		"the workflow did not start; the log of kdeps run shows the reason")
+}
+
+// AnswerHealth answers a health check while no worker runs: the next request
+// starts one.
+func AnswerHealth(w stdhttp.ResponseWriter, workflow *domain.Workflow) {
+	writeWorkflowStatusJSON(w, workflow, healthCheckPayload)
+}
+
+// frontRetryAfterSeconds is how long a caller waits before the next start.
+const frontRetryAfterSeconds = 5
+
+// respondFromFront answers with the same error envelope as the API server.
+func respondFromFront(w stdhttp.ResponseWriter, r *stdhttp.Request, status int, message string) {
+	id := newRequestID()
+	setResponseHeader(w, headerXRequestID, id)
+	appErr := domain.NewAppError(domain.ErrCodeServiceUnavail, message)
+	appErr.StatusCode = status
+	RespondWithError(w, r.WithContext(withRequestID(r.Context(), id)), appErr, false)
 }
 
 // restoreFrontPeer gives next the caller's own address and HTTPS state when the request came

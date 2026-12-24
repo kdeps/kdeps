@@ -59,6 +59,10 @@ flow:
 | Many requests at once, some of them fail | Each request gets its own answer. A failed request does not change another request. The test sends 30 at once, with 15 that fail. |
 | The process gets SIGTERM or Ctrl+C | The server takes no new requests. The requests in progress get 60s to finish (`deploy.limits.drain`), then the server exits. |
 | A request is not finished after that time, or a second signal comes | kdeps ends the run and each command that the run started. The caller gets a `503` that says `kdeps is stopping`. |
+| The workflow process stops by itself (a crash, no memory) | With scale to zero (the default), the requests in progress get a `502`, the log says why the process stopped, and the next request starts the workflow again. With `deploy.scale.min: 1`, `kdeps run` exits: use a restart policy. |
+| The workflow does not start again after an idle stop | The caller gets a `503` with `Retry-After`. `/health` also gives a `503` until a start succeeds. The log has the reason. |
+| Too many requests | `/health` still answers `200`: `rateLimit` and `maxConcurrent` do not apply to it. |
+| A caller goes away | A run that waits for a slot (`deploy.limits.concurrency`) does not start. A run in progress goes on. |
 | The host has no IPv6 | The server starts on IPv4 only. |
 
 ## Not covered
@@ -71,6 +75,7 @@ These failures are outside what kdeps handles for you:
 
 ## Related
 
+- [Keep an agent running](/deploy/keep-running) - systemd, Docker and Kubernetes
 - [Error handling](/reference/workflow/error-handling) - every `onError` field
 - [HTTP client](/reference/resources/http-client) - `retry`, `timeout`, `failOnError`
 - [LLM resource](/reference/resources/llm) - `model.timeout`, `model.retries`

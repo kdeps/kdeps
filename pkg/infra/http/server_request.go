@@ -20,6 +20,7 @@ package http
 
 import (
 	"context"
+	"errors"
 	"maps"
 	stdhttp "net/http"
 
@@ -66,6 +67,7 @@ func (s *Server) ParseRequest(
 
 	return &RequestContext{
 		Ctx:       evalCtx,
+		Caller:    r.Context(),
 		Method:    r.Method,
 		Path:      requestPath(r),
 		Headers:   headers,
@@ -123,6 +125,11 @@ func (s *Server) cleanupUploadedFiles(uploadedFiles []*domain.UploadedFile) {
 }
 
 func (s *Server) respondWorkflowError(w stdhttp.ResponseWriter, r *stdhttp.Request, err error) {
+	if errors.Is(err, domain.ErrCallerGone) {
+		s.logger.InfoContext(r.Context(), err.Error(),
+			logKeyPath, requestPath(r), logKeyRequestID, GetRequestID(r.Context()))
+		return // nobody reads the answer
+	}
 	s.logWorkflowExecutionFailure(r, err)
 	s.respondWithRequestError(w, r, err)
 }

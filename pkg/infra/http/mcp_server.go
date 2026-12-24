@@ -242,6 +242,7 @@ func (s *Server) runRoute(
 	}
 	rawArgs, _ := json.Marshal(args)
 	reqCtx := &RequestContext{
+		Caller:  r.Context(),
 		Method:  stdhttp.MethodPost,
 		Path:    path,
 		Headers: map[string]string{"Content-Type": "application/json"},
