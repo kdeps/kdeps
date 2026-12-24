@@ -1,5 +1,6 @@
-version: 1.2.0
-description: 'Extract text from an image via tesseract OCR. Runs entirely locally -- no API key required. Supports png, jpg/jpeg, tiff, bmp, gif. Requires: file (absolute path to the image). Optional: language (tesseract -l value, e.g. ''eng'' or ''eng+fra''; default ''eng''), psm (page segmentation mode, default 3), oem (engine mode, default 3). Does not support PDF -- use load_document with type pdf for text-layer PDFs.'
+version: 1.3.0
+kdeps: ">=3.39.0"
+description: 'Extract text from an image via tesseract OCR. Runs entirely locally -- no API key required. Turns a sideways or upside-down picture the right way up. Supports png, jpg/jpeg, tiff, bmp, gif, webp. Requires: file (absolute path to the image). Optional: language (tesseract -l value, e.g. ''eng'' or ''eng+fra''; default ''eng''), psm (page segmentation mode, default 1), oem (engine mode, default 3). For a scanned PDF use ocr_pdf; for a PDF with a text layer use load_document.'
 parameters:
   file:
     type: string
@@ -11,8 +12,8 @@ parameters:
     default: eng
   psm:
     type: integer
-    description: 'tesseract --psm page segmentation mode (3 = fully automatic)'
-    default: 3
+    description: 'tesseract --psm page segmentation mode (1 = automatic, also finds the orientation; 3 = automatic without it)'
+    default: 1
   oem:
     type: integer
     description: 'tesseract --oem engine mode (3 = whatever is available)'
@@ -30,3 +31,14 @@ exec:
     - "{{.args.psm}}"
     - "--oem"
     - "{{.args.oem}}"
+  help:
+    - match: "Pdf reading is not supported"
+      text: 'this is a PDF: use ocr_pdf for a scan, or load_document for a PDF with a text layer'
+      replace: true
+    # tesseract reads a file that is no picture as a list of picture names.
+    - match: "image file not found"
+      text: '{{.args.file}} is not a picture that tesseract can read (png, jpg, tiff, bmp, gif, webp)'
+      replace: true
+    - match: "Error opening data file"
+      text: 'the data of the language {{.args.language}} is not installed. For German, for example: apt install tesseract-ocr-deu, apk add tesseract-ocr-data-deu, or brew install tesseract-lang. List what is installed: tesseract --list-langs'
+      replace: true

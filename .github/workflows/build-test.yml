@@ -358,11 +358,11 @@ jobs:
     - name: Install Playwright Chromium
       run: playwright install --with-deps chromium
 
-    - name: Install OS packages for e2e (wkhtmltopdf, espeak, tesseract, imagemagick)
+    - name: Install OS packages for e2e (wkhtmltopdf, espeak, espeak-ng, tesseract, imagemagick)
       run: |
         set -euo pipefail
         sudo apt-get update
-        sudo apt-get install -y espeak tesseract-ocr imagemagick
+        sudo apt-get install -y espeak espeak-ng tesseract-ocr imagemagick
         # Ubuntu 26.04 dropped wkhtmltopdf. The jammy build still runs there.
         # If it cannot be installed, the pdf e2e test skips.
         candidate=$(apt-cache policy wkhtmltopdf | awk '/Candidate:/ {print $2; exit}')

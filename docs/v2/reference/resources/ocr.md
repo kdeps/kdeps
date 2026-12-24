@@ -1,19 +1,26 @@
-# OCR component reference
+# OCR components reference
 
 This page lists every field and option. The [overview](/workflow/resources/ocr) shows what it does and a first example.
 
 
-The `ocr_image` component extracts text from an image with [tesseract](https://github.com/tesseract-ocr/tesseract). It is fully local, with no API key and no network call.
+The components extract text with [tesseract](https://github.com/tesseract-ocr/tesseract), on your computer and with no API key:
 
-It is a kdeps component from the `components` asset set. Call it with a `component:` resource. You do not install it. The component is a thin client. The `ocr_image` tool asset declares the tesseract call, and the call runs in the kdeps API.
+- `ocr_image` reads a picture.
+- `ocr_pdf` reads a scanned PDF, page by page.
+
+They come from the `components` asset set. Call them with a `component:` resource. You do not install them. Each is a thin client of the kdeps API tool with the same name.
 
 ## Where it runs
 
-The workflow runs this component as a step. In a chat loop, the same tool is `ocr_image`, a [declared exec tool](/reference/agent-loop/tools#declared-exec-tools). The component and the tool call the same route.
+The workflow runs these components as steps. In a chat loop, the same tools are `ocr_image` (a [declared exec tool](/reference/agent-loop/tools#declared-exec-tools)) and `ocr_pdf` (a [declared python tool](/reference/agent-loop/tools#declared-python-tools)).
 
 ## Requirements
 
-The `tesseract` binary on `PATH` (`apt install tesseract-ocr`, `brew install tesseract`). When it is missing, kdeps installs `tesseract-ocr` from the tool asset's `exec.install` on the next run, and `kdeps bundle build` bakes it into the image.
+The `tesseract` binary on `PATH` (`apt install tesseract-ocr`, `brew install tesseract`). When it is missing, the component installs it with the package manager of the system (apt-get, apk or brew), and `kdeps bundle build` puts it in the image. On Windows, and in a chat loop, install it yourself: the error names the package.
+
+The package has the data for English. For a different language, install its data: `apt install tesseract-ocr-deu`, `apk add tesseract-ocr-data-deu`, or `brew install tesseract-lang` (all languages). For an image, add the package to [`osPackages`](/reference/advanced-config).
+
+The first `ocr_pdf` call installs the Python packages `pypdfium2` and `pillow`. This needs the network.
 
 ## Basic usage
 
@@ -44,13 +51,13 @@ apiResponse:
     text: "{{ output('ocr') }}"   # the component output is the extracted text
 ```
 
-## Inputs
+## Inputs of ocr_image
 
 | Input | Default | Description |
 |---|---|---|
-| `file` | (required) | Path to the image: png, jpg/jpeg, tiff, bmp, gif. Text-layer PDFs go through the [load_document component](/workflow/resources/loader) instead |
+| `file` | (required) | Path to the image: png, jpg/jpeg, tiff, bmp, gif, webp. For a PDF, use [`ocr_pdf`](#scanned-pdf) |
 | `language` | `eng` | tesseract `-l` value, e.g. `deu`, `eng+fra`. Needs the matching `tesseract-ocr-<lang>` data pack |
-| `psm` | `3` | Page segmentation mode (`--psm`, `0`-`13`); `3` is fully automatic, `6` assumes one uniform block of text |
+| `psm` | `1` | Page segmentation mode (`--psm`, `0`-`13`). `1` is fully automatic and also reads a sideways or upside-down picture. `3` is automatic and does not turn the picture. `6` is for one block of text |
 | `oem` | `3` | Engine mode (`--oem`, `0`-`3`); `3` uses the engine that is available |
 
 ```yaml
@@ -60,6 +67,30 @@ component:
     file: /data/receipt.jpg
     psm: 6   # a single uniform block of text
 ```
+
+## Scanned PDF
+
+```yaml
+# resources/ocr.yaml
+actionId: ocr
+component:
+  name: ocr_pdf
+  with:
+    file: /data/contract.pdf    # required
+    pages: 1-3,7                # default: all
+```
+
+| Input | Default | Description |
+|---|---|---|
+| `file` | (required) | Path to the PDF |
+| `language` | `eng` | As for `ocr_image` |
+| `pages` | all | Page numbers and ranges, such as `1-3,7` |
+| `password` | | Password of an encrypted PDF |
+| `dpi` | `300` | Sharpness of the pictures that tesseract reads, `72`-`600`. A higher value can help with small letters, and is slower |
+
+The output is the text of the pages, with an empty line between two pages.
+
+A PDF that a program made (not a scanner) has its text in the file. Read it with [`load_document`](/workflow/resources/loader): this is faster and has no reading errors. If no page has text, `load_document` fails and names `ocr_pdf`.
 
 ## Output
 
@@ -85,7 +116,7 @@ interface:
   inputs:
     - {name: file, type: string, required: true}
     - {name: language, type: string, default: eng}
-    - {name: psm, type: integer, default: 3}
+    - {name: psm, type: integer, default: 1}
     - {name: oem, type: integer, default: 3}
   output: "{{ output('call').body }}"   # the tool returns the text
 resources:
@@ -110,7 +141,7 @@ The tesseract command line lives in `tools/ocr_image.yaml`, the same tool the ag
 parameters:
   file: {type: string, required: true}
   language: {type: string, default: eng}
-  psm: {type: integer, default: 3}
+  psm: {type: integer, default: 1}
   oem: {type: integer, default: 3}
 exec:
   command: tesseract

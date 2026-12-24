@@ -26,6 +26,7 @@ import (
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 const (
@@ -57,7 +58,7 @@ func installOSPackages(ctx context.Context, packages []string) error {
 		return errors.New("no supported package manager found (tried apk, apt-get, brew)")
 	}
 
-	missing := filterUninstalledPackages(packages, checkFn)
+	missing := filterUninstalledPackages(domain.OSPackageNames(pm, packages), checkFn)
 	if len(missing) == 0 {
 		return nil
 	}

@@ -228,7 +228,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `ocr_image`, and `load_document` are always on. Zapier and Google cache register when you set their credentials (the Zapier tools are [declared HTTP tools](/reference/agent-loop/tools#declared-http-tools)). Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `ocr_image`, `ocr_pdf`, and `load_document` are always on. Zapier and Google cache register when you set their credentials (the Zapier tools are [declared HTTP tools](/reference/agent-loop/tools#declared-http-tools)). Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -293,6 +293,7 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `speak_text` | Turn text into a sound file with ElevenLabs, Groq or a local HTTP server; a declared HTTP tool |
 | `speak_text_offline` | Turn text into a WAV file with `espeak-ng`, no API key; a declared exec tool |
 | `ocr_image` | Extract text from an image via tesseract (local, no API key); a [declared exec tool](/reference/agent-loop/tools#declared-exec-tools) |
+| `ocr_pdf` | Extract text from a scanned PDF via tesseract, page by page (local, no API key); a [declared python tool](/reference/agent-loop/tools#declared-python-tools) |
 | `load_document` | Load and extract text from a document |
 
 ## Harness reminders

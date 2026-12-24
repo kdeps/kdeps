@@ -77,7 +77,7 @@ component:
 | `type` | Reads |
 |---|---|
 | `text` | Plain text file |
-| `pdf` | PDF file, page text extracted |
+| `pdf` | PDF file, page text extracted. If no page has text (a scan), the step fails: use [`ocr_pdf`](/reference/resources/ocr#scanned-pdf) |
 | `html` | A URL - fetches and extracts readable text |
 | `csv` | CSV file, one Document per row (or per `columns` filter) |
 | `directory` | Every file in a directory and its subfolders. A PDF gives one Document a page, and a `.docx`, `.epub`, `.rtf` or `.odt` file is read by its own loader (`pandoc`). Any other file gives one Document of its text. A file that is not text (an image) is skipped |

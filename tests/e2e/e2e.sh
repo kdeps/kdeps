@@ -169,6 +169,7 @@ scenario test_features_instrument.sh
 scenario test_features_search_local_executor.sh
 scenario test_embedding_component.sh
 scenario test_loader_component.sh
+scenario test_ocr_component.sh
 scenario test_vector_store_component.sh
 scenario test_native_scraper.sh
 

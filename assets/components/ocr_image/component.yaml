@@ -3,21 +3,24 @@ kind: Component
 metadata:
   name: ocr_image
   description: Extract text from an image with tesseract through the kdeps API
-  version: "1.0.2"
+  version: "1.1.0"
+setup:
+  osPackages: [tesseract-ocr]
+  provides: [tesseract]   # already on PATH: no package manager runs
 interface:
   inputs:
     - name: file
       type: string
       required: true
-      description: Absolute path to the image (png, jpg/jpeg, tiff, bmp, gif). PDFs with a text layer go through load_document instead.
+      description: Absolute path to the image (png, jpg/jpeg, tiff, bmp, gif, webp). For a scanned PDF use ocr_pdf
     - name: language
       type: string
       default: eng
       description: 'tesseract -l value, e.g. eng or eng+fra'
     - name: psm
       type: integer
-      default: 3
-      description: 'tesseract --psm page segmentation mode (3 = fully automatic)'
+      default: 1
+      description: 'tesseract --psm page segmentation mode (1 = automatic, also finds the orientation; 3 = automatic without it)'
     - name: oem
       type: integer
       default: 3

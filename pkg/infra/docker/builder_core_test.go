@@ -1537,6 +1537,17 @@ func TestBuilder_TemplateFunctions_ComprehensiveCoverage(t *testing.T) {
 			},
 		},
 		{
+			name:   "alpine has the data of tesseract in a package of its own",
+			baseOS: "alpine",
+			workflow: &domain.Workflow{
+				Metadata: domain.WorkflowMetadata{Name: "test", Version: "1.0.0"},
+				Settings: domain.WorkflowSettings{
+					AgentSettings: domain.AgentSettings{OSPackages: []string{"tesseract-ocr"}},
+				},
+			},
+			expectedInDockerfile: []string{"apk add --no-cache tesseract-ocr tesseract-ocr-data-eng"},
+		},
+		{
 			name:   "alpine with custom API port and no backend",
 			baseOS: "alpine",
 			workflow: &domain.Workflow{

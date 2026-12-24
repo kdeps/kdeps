@@ -106,6 +106,7 @@ All executors are part of the `kdeps` binary. You do not install them. This page
 | `component: speak_text` | Text to a sound file with a speech API (ElevenLabs, Groq, local) - a kdeps component, YAML only | [Speech](/workflow/resources/speak) |
 | `component: speak_text_offline` | Text to a WAV file with espeak-ng - a kdeps component, YAML only | [Speech](/workflow/resources/speak) |
 | `component: ocr_image` | Text from an image via tesseract - local, no API key (a kdeps component, YAML only) | [OCR](/workflow/resources/ocr) |
+| `component: ocr_pdf` | Text from a scanned PDF via tesseract - local, no API key (a kdeps component, YAML only) | [OCR](/workflow/resources/ocr) |
 
 ## Web
 
