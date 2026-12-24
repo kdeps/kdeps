@@ -46,7 +46,6 @@ func (e *Engine) runComponentSetup(comp *domain.Component, ctx *ExecutionContext
 	if owner.componentSetupAlreadyDone(comp.Metadata.Name) {
 		return nil
 	}
-	defer owner.componentSetupCache.Store(comp.Metadata.Name, struct{}{})
 
 	setup := comp.Setup
 	if setup == nil {
@@ -60,6 +59,8 @@ func (e *Engine) runComponentSetup(comp *domain.Component, ctx *ExecutionContext
 			return fmt.Errorf("setup command %q failed: %w", cmdStr, err)
 		}
 	}
+	// A setup that failed runs again on the next call.
+	owner.componentSetupCache.Store(comp.Metadata.Name, struct{}{})
 	return nil
 }
 

@@ -31,10 +31,9 @@ kdeps reads the `setup` block and automatically installs dependencies:
   • pip install nltk             ← pythonPackages
   • apt-get install -y wc        ← osPackages (skipped if already present)
   • python3 -c "import nltk; nltk.download('punkt', quiet=True)"  ← commands
-[setup] complete — cached for this version
 ```
 
-On subsequent runs the setup cache is hit and setup is skipped entirely.
+Setup runs once while `kdeps run` runs, before the first call of the component. When a command fails, the call fails and the next call runs setup again.
 
 ## Setup Block
 
@@ -69,7 +68,7 @@ Teardown runs **after every invocation**, not just the first. Use it for:
 
 | Hook | When it runs |
 |------|-------------|
-| `setup` | Once per component version (cached) |
+| `setup` | Once for each `kdeps run`, before the first call |
 | `teardown` | After every component invocation |
 
 ## Sample Output

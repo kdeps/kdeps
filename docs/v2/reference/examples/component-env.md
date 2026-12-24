@@ -5,8 +5,7 @@ This page has every step and detail. The [overview](/examples/component-env) is 
 
 Build two components that read the same environment variable name. Each
 component can have a different value, and the global variable does not change.
-You also see the `.env` file that kdeps makes for each component on the first
-run.
+You can also give a component a `.env` file with its own values.
 
 When a component runs, kdeps resolves `env('API_KEY')` in this order:
 
@@ -203,17 +202,20 @@ Response:
 
 The translator saw `TRANSLATOR_API_KEY`. The summarizer fell back to `API_KEY`.
 
-## Step 6: inspect the scaffolded files
+## Step 6: give a component its own `.env` file
 
-On the first run kdeps created these (it never overwrites existing ones):
+A `.env` file in the folder of the component has the lowest priority. kdeps uses
+it when no variable of the process has the name:
 
 ```bash
-cat components/translator/.env        # template listing every env() var, blank
-cat components/translator/README.md   # generated from component.yaml metadata
+echo 'API_KEY=file-key' > components/summarizer/.env
+unset API_KEY
+kdeps run .
 ```
 
-Fill in `.env` to give a fallback value with the lowest priority. kdeps uses it
-when no process environment variable is set.
+The same request now answers `summarizer using key: file-key`. kdeps never
+writes this file. It holds keys, so keep it out of git
+(`echo '.env' >> .gitignore`).
 
 ## Next steps
 

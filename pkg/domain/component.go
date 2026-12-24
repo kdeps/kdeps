@@ -112,6 +112,14 @@ type ComponentInterface struct {
 	Output any `yaml:"output,omitempty"`
 }
 
+// DeclaredInputs lists the inputs of the interface; a nil interface has none.
+func (i *ComponentInterface) DeclaredInputs() []ComponentInput {
+	if i == nil {
+		return nil
+	}
+	return i.Inputs
+}
+
 // ComponentInput describes a single named input parameter for the component.
 // Type is string, integer, number, boolean, array or object. Scalar with:
 // values are converted to integer, number and boolean before injection, so

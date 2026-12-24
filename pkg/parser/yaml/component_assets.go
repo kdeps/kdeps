@@ -21,7 +21,9 @@ package yaml
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"path"
+	"slices"
 
 	"gopkg.in/yaml.v3"
 
@@ -120,8 +122,16 @@ func (p *Parser) loadAssetComponents(workflow *domain.Workflow) error {
 // componentNames lists the components that the steps of workflow call, also in
 // before: and after:, and the ones its chats offer as tools (tools.components).
 func componentNames(workflow *domain.Workflow) []string {
+	// A step of a component is not in workflow.Resources when another one has
+	// its actionId.
+	steps := slices.Clone(workflow.Resources)
+	for _, name := range slices.Sorted(maps.Keys(workflow.Components)) {
+		if comp := workflow.Components[name]; comp != nil {
+			steps = append(steps, comp.Resources...)
+		}
+	}
 	var names []string
-	for _, r := range workflow.Resources {
+	for _, r := range steps {
 		for _, call := range r.ComponentCalls() {
 			names = append(names, call.Name)
 		}
