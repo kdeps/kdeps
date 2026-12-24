@@ -1,7 +1,8 @@
 id: sglang
 name: SGLang
 description: SGLang OpenAI-compatible serving runtime (GPU)
-version: 1.0.1
+version: 1.1.0
+kdeps: ">=3.39.0"
 
 api:
   port: 8000
@@ -9,7 +10,7 @@ api:
   chat_path: /v1/chat/completions
   health:
     method: GET
-    path: /v1/models
+    path: /health
   auth:
     mode: none
     env: LLM_API_KEY
@@ -17,19 +18,29 @@ api:
 engine:
   kind: sglang
   base_image: "lmsysorg/sglang:latest"
+  gpu_images:
+    cuda: "lmsysorg/sglang:latest"
   packages: []
   install: |
     true
   command:
     - sh
     - -c
-    - exec python3 -m sglang.launch_server --host 0.0.0.0 --port 8000 --model-path "${LLM_MODEL}"
+    - |
+      set -- --host 0.0.0.0 --port 8000 --model-path "${LLM_MODEL}"
+      if [ -n "$LLM_API_KEY" ]; then set -- "$@" --api-key "$LLM_API_KEY"; fi
+      exec python3 -m sglang.launch_server "$@"
+  api_key: native
   env: {}
   internal_port: 8000
   openai_bridge: false
 
 models:
   strategy: pull
+  cache_dir: /root/.cache/huggingface
+  token_env: HF_TOKEN
+  pull_script: |
+    python3 -c "import os; from huggingface_hub import snapshot_download; snapshot_download(os.environ['LLM_MODEL'])"
 
 resources:
   gpu: required

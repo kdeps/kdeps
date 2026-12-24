@@ -104,6 +104,10 @@ func Validate(r *Recipe) error {
 		return fmt.Errorf("recipe %q: engine.openai_bridge_upstream is required when openai_bridge is true", r.ID)
 	}
 
+	if err := validateAPIKey(r); err != nil {
+		return err
+	}
+
 	switch r.Models.Strategy {
 	case ModelPull, ModelCopy, ModelDownloadURL, ModelBundle:
 		// ok
@@ -120,6 +124,22 @@ func Validate(r *Recipe) error {
 		r.Resources.GPU = GPUNone
 	default:
 		return fmt.Errorf("recipe %q: resources.gpu must be none, optional, or required", r.ID)
+	}
+	return nil
+}
+
+// validateAPIKey checks engine.api_key.
+func validateAPIKey(r *Recipe) error {
+	switch r.Engine.APIKey {
+	case "", APIKeyNative:
+		// ok
+	case APIKeyGateway:
+		if r.Engine.InternalPort <= 0 || r.Engine.InternalPort == r.API.Port {
+			return fmt.Errorf(
+				"recipe %q: engine.api_key: gateway needs engine.internal_port, a port other than api.port", r.ID)
+		}
+	default:
+		return fmt.Errorf("recipe %q: engine.api_key must be native or gateway", r.ID)
 	}
 	return nil
 }

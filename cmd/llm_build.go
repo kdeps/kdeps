@@ -20,7 +20,9 @@ package cmd
 
 import (
 	"fmt"
-	"os"
+	"io"
+	"maps"
+	"slices"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
@@ -50,10 +52,19 @@ func newLLMBuildCmd() *cobra.Command {
 		Short: "Build a Docker image for an LLM server appliance",
 		Long: `Build a standalone LLM inference Docker image from a recipe.
 
-No workflow path is required — pass --engine and --model only.
+No workflow path is required: pass --engine and --model only.
+
+The llama-server, gguf, llamacpp and llamafile engines serve one model file.
+--model is then a name from kdeps llm models, a URL or a file, and the file is
+in the image. The other engines download the model at the first start, or during
+the build with --pull-at-build.
+
+Start the container with LLM_API_KEY set and the server asks for that key.
 
 Examples:
   kdeps llm build --engine ollama --model llama3.2 --tag myorg/llm:1
+  kdeps llm build --engine ollama --model llama3.2 --pull-at-build
+  kdeps llm build --engine llama-server --model ./my-model.gguf
   kdeps llm build --engine ollama --model llama3.2 --show-dockerfile`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -61,13 +72,16 @@ Examples:
 		},
 	}
 	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id (see: kdeps llm list)")
-	cmd.Flags().StringVar(&f.Model, "model", "", "Model name to serve")
+	cmd.Flags().
+		StringVar(&f.Model, "model", "", "Model to serve: a name of the engine, or for a GGUF or llamafile engine a catalog name, a URL or a file")
 	cmd.Flags().StringVar(&f.Tag, "tag", "", "Docker image tag (default: kdeps-llm-<engine>:latest)")
 	cmd.Flags().StringVar(&f.GPU, "gpu", "", "GPU profile: cuda|rocm|intel|vulkan")
 	cmd.Flags().BoolVar(&f.ShowDockerfile, "show-dockerfile", false, "Print Dockerfile and entrypoint, do not build")
-	cmd.Flags().BoolVar(&f.PullAtBuild, "pull-at-build", false, "Pull/copy model during image build (offline-friendly)")
-	cmd.Flags().StringVar(&f.APIKeyEnv, "api-key-env", "", "Env var name for optional bearer API key")
-	cmd.Flags().BoolVar(&f.RequireAuth, "require-auth", false, "Require API key env at container start")
+	cmd.Flags().
+		BoolVar(&f.PullAtBuild, "pull-at-build", false, "Put the model in the image during the build, so the server starts offline")
+	cmd.Flags().
+		StringVar(&f.APIKeyEnv, "api-key-env", "", "Name of the variable with the API key (default LLM_API_KEY)")
+	cmd.Flags().BoolVar(&f.RequireAuth, "require-auth", false, "The container does not start without an API key")
 	cmd.Flags().BoolVar(&f.NoClientHint, "no-client-hint", false, "Do not print client-config snippet after build")
 	_ = cmd.MarkFlagRequired("engine")
 	return cmd
@@ -79,48 +93,43 @@ func runLLMBuild(cmd *cobra.Command, f *llmBuildFlags) error {
 	if err != nil {
 		return err
 	}
-	tag := f.Tag
-	if tag == "" {
-		tag = fmt.Sprintf("kdeps-llm-%s:latest", entry.Recipe.ID)
+	r := &entry.Recipe
+	file, err := llmModelFile(r, f.Model)
+	if err != nil {
+		return err
 	}
+	model := llmModelName(r, f.Model)
 	req := image.BuildRequest{
-		Recipe:      &entry.Recipe,
-		Model:       f.Model,
-		Tag:         tag,
+		Recipe:      r,
+		Model:       model,
+		ModelFile:   file,
+		Tag:         llmImageTag(f.Tag, r),
 		GPU:         f.GPU,
 		PullAtBuild: f.PullAtBuild,
 		APIKeyEnv:   f.APIKeyEnv,
 		RequireAuth: f.RequireAuth,
 	}
 	if f.ShowDockerfile {
-		df, dfErr := image.RenderDockerfile(req)
-		if dfErr != nil {
-			return dfErr
-		}
-		ep, epErr := image.RenderEntrypoint(req)
-		if epErr != nil {
-			return epErr
-		}
-		fmt.Fprintln(cmd.OutOrStdout(), "===== Dockerfile =====")
-		fmt.Fprint(cmd.OutOrStdout(), df)
-		fmt.Fprintln(cmd.OutOrStdout(), "===== entrypoint.sh =====")
-		fmt.Fprint(cmd.OutOrStdout(), ep)
-		return nil
+		return showLLMBuildFiles(cmd.OutOrStdout(), req)
 	}
-
-	workDir, mkErr := os.MkdirTemp("", "kdeps-llm-build-*")
-	if mkErr != nil {
-		return mkErr
-	}
-	defer os.RemoveAll(workDir)
-
-	fmt.Fprintf(cmd.ErrOrStderr(), "Building LLM appliance image %s (engine=%s model=%s)\n", tag, f.Engine, f.Model)
-	if buildErr := image.DockerBuild(cmd.Context(), req, workDir, "docker"); buildErr != nil {
+	if buildErr := buildLLMImage(cmd, req); buildErr != nil {
 		return buildErr
 	}
-	fmt.Fprintf(cmd.OutOrStdout(), "Built %s\n", tag)
+	fmt.Fprintf(cmd.OutOrStdout(), "Built %s\n", req.Tag)
 	if !f.NoClientHint {
-		printClientHint(cmd, entry.Recipe.API.Port, entry.Recipe.API.BasePath, f.Model)
+		printClientHint(cmd, r.API.Port, r.API.BasePath, model)
+	}
+	return nil
+}
+
+// showLLMBuildFiles prints the build context, the Dockerfile first.
+func showLLMBuildFiles(w io.Writer, req image.BuildRequest) error {
+	files, err := image.RenderFiles(req)
+	if err != nil {
+		return err
+	}
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		fmt.Fprintf(w, "===== %s =====\n%s", name, files[name])
 	}
 	return nil
 }

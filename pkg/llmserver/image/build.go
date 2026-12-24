@@ -37,26 +37,20 @@ func DockerBuild(ctx context.Context, req BuildRequest, workDir, dockerPath stri
 	if strings.TrimSpace(req.Tag) == "" {
 		return errors.New("image tag is required")
 	}
-	df, err := RenderDockerfile(req)
-	if err != nil {
-		return err
-	}
-	ep, err := RenderEntrypoint(req)
+	files, err := RenderFiles(req)
 	if err != nil {
 		return err
 	}
 	if mkdirErr := os.MkdirAll(workDir, 0o750); mkdirErr != nil {
 		return fmt.Errorf("mkdir workdir: %w", mkdirErr)
 	}
-	if writeErr := os.WriteFile(filepath.Join(workDir, "Dockerfile"), []byte(df), 0o600); writeErr != nil {
-		return writeErr
-	}
-	//nolint:gosec // G306: entrypoint must be executable
-	if writeErr := os.WriteFile(filepath.Join(workDir, "entrypoint.sh"), []byte(ep), 0o700); writeErr != nil {
-		return writeErr
+	for name, text := range files {
+		if writeErr := os.WriteFile(filepath.Join(workDir, name), []byte(text), 0o600); writeErr != nil {
+			return writeErr
+		}
 	}
 	//nolint:gosec // G204: dockerPath is caller-controlled (default "docker")
-	cmd := exec.CommandContext(ctx, dockerPath, "build", "-t", req.Tag, ".")
+	cmd := exec.CommandContext(ctx, dockerPath, buildArgs(req)...)
 	cmd.Dir = workDir
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
@@ -64,4 +58,16 @@ func DockerBuild(ctx context.Context, req BuildRequest, workDir, dockerPath stri
 		return fmt.Errorf("docker build: %w", runErr)
 	}
 	return nil
+}
+
+// buildArgs are the docker arguments.
+func buildArgs(req BuildRequest) []string {
+	args := []string{"build", "-t", req.Tag}
+	if f := req.ModelFile; f != nil && f.URL == "" {
+		args = append(args, "--build-context", modelContext+"="+f.Dir)
+	}
+	if env := req.Recipe.Models.TokenEnv; env != "" && req.pulls() && os.Getenv(env) != "" {
+		args = append(args, "--secret", "id="+env+",env="+env)
+	}
+	return append(args, ".")
 }

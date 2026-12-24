@@ -1,7 +1,8 @@
 id: llamafile
 name: Llamafile
 description: Self-contained .llamafile binary serving OpenAI-compatible /v1
-version: 1.0.1
+version: 1.1.0
+kdeps: ">=3.39.0"
 
 api:
   port: 8000
@@ -9,7 +10,7 @@ api:
   chat_path: /v1/chat/completions
   health:
     method: GET
-    path: /v1/models
+    path: /health
   auth:
     mode: none
     env: LLM_API_KEY
@@ -20,7 +21,15 @@ engine:
   packages: []
   install: |
     true
-  command: ["/models/model.llamafile", "--server", "--host", "0.0.0.0", "--port", "8000"]
+  # kdeps puts the model file at /models/model.llamafile. LLM_MODEL is only its name in the API.
+  command:
+    - sh
+    - -c
+    - |
+      set -- --server --host 0.0.0.0 --port 8000 --alias "${LLM_MODEL:-model}"
+      if [ -n "$LLM_API_KEY" ]; then set -- "$@" --api-key "$LLM_API_KEY"; fi
+      exec sh /models/model.llamafile "$@"
+  api_key: native
   env: {}
   internal_port: 8000
   openai_bridge: false

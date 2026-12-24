@@ -78,6 +78,36 @@ func catalogSHA256(rawURL string) string {
 	return ""
 }
 
+// CatalogSHA256 is the sha256 that the model catalogs give for a URL, or "".
+func CatalogSHA256(rawURL string) string { return catalogSHA256(rawURL) }
+
+// DownloadedGGUF is the path of the complete download of a GGUF catalog name,
+// or "" when it is not on this computer.
+func DownloadedGGUF(alias string) string {
+	return downloadedModel(alias, GGUFCachedPath, GGUFSizeBytes)
+}
+
+// DownloadedLlamafile is DownloadedGGUF for a llamafile catalog name.
+func DownloadedLlamafile(alias string) string {
+	return downloadedModel(alias, LlamafileCachedPath, LlamafileSizeBytes)
+}
+
+func downloadedModel(alias string, cached func(alias, dir string) (string, bool), size func(string) int64) string {
+	dir, err := modelsDir()
+	if err != nil {
+		return ""
+	}
+	path, ok := cached(alias, dir)
+	if !ok || isPartialDownload(AppFS, path) {
+		return ""
+	}
+	info, err := AppFS.Stat(path)
+	if err != nil || info.IsDir() || info.Size() < size(alias) {
+		return ""
+	}
+	return path
+}
+
 // fileSHA256 is the sha256 (lowercase hex) and the size of the file at path.
 func fileSHA256(fs afero.Fs, path string) (string, int64, error) {
 	f, err := fs.Open(path)

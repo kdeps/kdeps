@@ -1,7 +1,8 @@
 id: localai
 name: LocalAI
 description: LocalAI drop-in OpenAI-compatible API (CPU/GPU images)
-version: 1.0.1
+version: 1.1.0
+kdeps: ">=3.39.0"
 
 api:
   port: 8000
@@ -16,11 +17,25 @@ api:
 
 engine:
   kind: localai
-  base_image: "localai/localai:latest-cpu"
+  base_image: "localai/localai:latest"
+  gpu_images:
+    cuda: "localai/localai:latest-gpu-nvidia-cuda-12"
+    rocm: "localai/localai:latest-gpu-hipblas"
+    intel: "localai/localai:latest-gpu-intel"
+    vulkan: "localai/localai:latest-gpu-vulkan"
   packages: []
   install: |
     true
-  command: ["/local-ai", "run"]
+  # LLM_MODEL is a name of the LocalAI gallery, a Hugging Face or Ollama address, or a URL.
+  command:
+    - sh
+    - -c
+    - |
+      if [ -n "$LLM_API_KEY" ]; then export LOCALAI_API_KEY="$LLM_API_KEY"; fi
+      set -- run
+      if [ -n "${LLM_MODEL:-}" ]; then set -- "$@" "$LLM_MODEL"; fi
+      exec /entrypoint.sh "$@"
+  api_key: native
   env:
     ADDRESS: "0.0.0.0:8000"
   internal_port: 8000
@@ -28,6 +43,9 @@ engine:
 
 models:
   strategy: pull
+  cache_dir: /models
+  pull_script: |
+    /local-ai models install "$LLM_MODEL"
 
 resources:
   gpu: optional

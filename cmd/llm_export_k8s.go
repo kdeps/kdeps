@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"strconv"
@@ -28,6 +29,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/clientconfig"
 	llmexport "github.com/kdeps/kdeps/v3/pkg/llmserver/export"
+	"github.com/kdeps/kdeps/v3/pkg/llmserver/recipe"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 
 	"github.com/spf13/cobra"
 )
@@ -40,6 +43,9 @@ type llmExportK8sFlags struct {
 	Replicas         int
 	Output           string
 	APIKeySecretName string
+	TokenSecretName  string
+	GPU              string
+	Storage          string
 	NoClientHint     bool
 }
 
@@ -69,7 +75,10 @@ func newLLMExportK8sCmd() *cobra.Command {
 Build and push the image first:
   kdeps llm build --engine ollama --model llama3.2 --tag REG/llm:1
   docker push REG/llm:1
-  kdeps llm export k8s --image REG/llm:1 --engine ollama -o llm.yaml
+  kdeps llm export k8s --image REG/llm:1 --engine ollama --model llama3.2 --storage 50Gi -o llm.yaml
+
+A pod that downloads its model does it again after each restart. --storage adds
+a volume that keeps it. --gpu asks the cluster for one GPU per pod.
 
 No workflow path is required.`,
 		Args: cobra.NoArgs,
@@ -83,7 +92,12 @@ No workflow path is required.`,
 	cmd.Flags().StringVar(&f.Name, "name", "", "Kubernetes resource name (default kdeps-llm-<engine>)")
 	cmd.Flags().IntVar(&f.Replicas, "replicas", 1, "Deployment replicas")
 	cmd.Flags().StringVarP(&f.Output, "output", "o", "", "Write manifests to file (default stdout)")
-	cmd.Flags().StringVar(&f.APIKeySecretName, "api-key-secret", "", "Secret name providing key api-key as LLM_API_KEY")
+	cmd.Flags().
+		StringVar(&f.APIKeySecretName, "api-key-secret", "", "Secret with the API key in its key api-key: the server asks for that key")
+	cmd.Flags().
+		StringVar(&f.TokenSecretName, "hf-token-secret", "", "Secret with a Hugging Face token in its key token, for gated models")
+	cmd.Flags().StringVar(&f.GPU, "gpu", "", "Ask for one GPU per pod: cuda|rocm|intel")
+	cmd.Flags().StringVar(&f.Storage, "storage", "", "Size of a volume that keeps downloaded models, for example 50Gi")
 	cmd.Flags().BoolVar(&f.NoClientHint, "no-client-hint", false, "Do not print client-config snippet")
 	_ = cmd.MarkFlagRequired("engine")
 	_ = cmd.MarkFlagRequired("image")
@@ -103,6 +117,9 @@ func runLLMExportK8s(cmd *cobra.Command, f *llmExportK8sFlags) error {
 		Replicas:         f.Replicas,
 		Model:            f.Model,
 		APIKeySecretName: f.APIKeySecretName,
+		TokenSecretName:  f.TokenSecretName,
+		GPU:              f.GPU,
+		Storage:          f.Storage,
 	})
 	if manErr != nil {
 		return manErr
@@ -115,6 +132,7 @@ func runLLMExportK8s(cmd *cobra.Command, f *llmExportK8sFlags) error {
 	} else {
 		fmt.Fprint(cmd.OutOrStdout(), manifests)
 	}
+	printK8sNotes(cmd.ErrOrStderr(), f, &entry.Recipe)
 	if !f.NoClientHint {
 		hostport := net.JoinHostPort(defaultName(f.Name, entry.Recipe.ID), strconv.Itoa(entry.Recipe.API.Port))
 		url := "http://" + hostport + entry.Recipe.API.BasePath
@@ -127,6 +145,19 @@ func runLLMExportK8s(cmd *cobra.Command, f *llmExportK8sFlags) error {
 		}
 	}
 	return nil
+}
+
+// printK8sNotes says what the manifests need before kubectl apply.
+func printK8sNotes(w io.Writer, f *llmExportK8sFlags, r *recipe.Recipe) {
+	if f.APIKeySecretName != "" {
+		fmt.Fprintln(w, notices.Text("llm.k8s.secret", "secret", f.APIKeySecretName, "key", "api-key"))
+	}
+	if f.TokenSecretName != "" {
+		fmt.Fprintln(w, notices.Text("llm.k8s.secret", "secret", f.TokenSecretName, "key", "token"))
+	}
+	if f.Storage == "" && r.Models.CacheDir != "" {
+		fmt.Fprintln(w, notices.Text("llm.k8s.no_storage"))
+	}
 }
 
 func defaultName(name, engineID string) string {

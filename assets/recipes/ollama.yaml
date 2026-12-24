@@ -1,7 +1,8 @@
 id: ollama
 name: Ollama
 description: Ollama inference server with OpenAI-compatible /v1 surface
-version: 1.0.1
+version: 1.1.0
+kdeps: ">=3.39.0"
 
 api:
   port: 8000
@@ -9,26 +10,36 @@ api:
   chat_path: /v1/chat/completions
   health:
     method: GET
-    path: /v1/models
+    path: /api/version
   auth:
     mode: none
     env: LLM_API_KEY
 
 engine:
   kind: ollama
-  base_image: "ubuntu:24.04"
+  base_image: "ollama/ollama:latest"
+  gpu_images:
+    cuda: "ollama/ollama:latest"
+    rocm: "ollama/ollama:rocm"
   packages: []
   install: |
-    curl -fsSL https://ollama.com/install.sh | sh
+    true
   command: ["ollama", "serve"]
   env:
-    OLLAMA_HOST: "0.0.0.0:11434"
+    OLLAMA_HOST: "127.0.0.1:11434"
   internal_port: 11434
-  openai_bridge: true
-  openai_bridge_upstream: "http://127.0.0.1:11434/v1"
+  # Ollama has no API key of its own: kdeps puts a small proxy on port 8000.
+  api_key: gateway
+  openai_bridge: false
 
 models:
   strategy: pull
+  cache_dir: /root/.ollama
+  pull_script: |
+    ollama serve & pid=$!
+    i=0; until ollama list >/dev/null 2>&1; do i=$((i+1)); [ $i -lt 60 ] || exit 1; sleep 1; done
+    ollama pull "$LLM_MODEL"
+    kill $pid; wait $pid || true
 
 resources:
   gpu: optional
