@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 	"sync"
 	"sync/atomic"
+	"strings"
 	"testing"
 	"time"
 
@@ -154,10 +155,9 @@ func TestWatcher_watch_ErrorChannel(t *testing.T) {
 	// Send an error to the Errors channel
 	watcher.GetWatcherForTesting().Errors <- errors.New("test watcher error")
 
-	// Wait for the goroutine to process the error
-	time.Sleep(100 * time.Millisecond)
-
-	assert.Contains(t, buf.String(), "test watcher error")
+	// Wait for the goroutine to process the error. A busy machine needs a while.
+	assert.Eventually(t, func() bool { return strings.Contains(buf.String(), "test watcher error") },
+		5*time.Second, 10*time.Millisecond)
 	assert.Contains(t, buf.String(), "watcher error")
 }
 
