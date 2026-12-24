@@ -120,7 +120,8 @@ func TestDeclaredExec_SaveAndHelp(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, out, path)
 
-	require.ErrorContains(t, (&ExecToolSpec{Command: "go", Help: []ExecToolHelp{{Text: "x"}}}).Validate(), "needs match")
+	noMatch := &ExecToolSpec{Command: "go", Help: []ExecToolHelp{{Text: "x"}}}
+	require.ErrorContains(t, noMatch.Validate(), "needs match")
 }
 
 func TestDeclaredHTTP_RequireAndEnum(t *testing.T) {
