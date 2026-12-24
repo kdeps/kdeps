@@ -21,10 +21,18 @@ package domain
 type APIResponseConfig struct {
 	Success    interface{}       `yaml:"success"`              // Flexible: bool, string, expression (e.g. "{{ get('valid') }}")
 	Response   interface{}       `yaml:"response"`             // Can be any type: string, array, map, number, etc.
+	File       string            `yaml:"file,omitempty"`       // Path of a file sent as the body, in place of the JSON
 	Headers    map[string]string `yaml:"headers,omitempty"`    // HTTP headers for the response
 	StatusCode interface{}       `yaml:"statusCode,omitempty"` // HTTP status: a number, or an expression that gives one
 	// Meta overrides the model and backend reported in the response's _meta.
 	Meta *APIResponseMeta `yaml:"meta,omitempty"`
+}
+
+// ResponseFile is the file that an apiResponse with file: sends.
+type ResponseFile struct {
+	Path string
+	// Computed is true when an expression gave the path or a part of it.
+	Computed bool
 }
 
 // APIResponseMeta is the model and backend an apiResponse reports; a chat

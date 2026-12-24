@@ -89,6 +89,26 @@ Running 2 eval(s) for echo
 
 `kdeps test --fail-fast` stops at the first failing case and exits non-zero. A case that fails prints its status, the error that caused it (a failed step's error, as under `--dev`, not just "Internal server error"), and the first 400 bytes of the response body. The output shows only the case results. To see the engine log, add `--verbose` (info) or `--debug` (debug).
 
+### Upload files
+
+To test a route that takes an upload, name the files below `files:`. kdeps sends a form, as `curl -F` does. The `body:`, if there is one, has the other fields of the form.
+
+```yaml
+evals:
+  - name: reads a scan
+    request:
+      method: POST
+      path: /api/v1/scan
+      files:
+        file: data/invoice.png     # form field: path in the project
+      body:
+        language: eng
+    assert:
+      status: 200
+      body:
+        contains: "Total: 93.50"
+```
+
 ## Mock a step
 
 A case can give steps a fixed output with `mock:` (actionId -> value). A chat step calls no model and returns the reply as its `message.content`, so the case tests the rest of the workflow with no model download. An object reply is sent as JSON, for a chat with `jsonResponse`. Any other step (a component, an HTTP call, a script) does not run, and its output is the value: `get('decide').choice` reads a mocked `{choice: ask}`. A name that is not a step fails validation.

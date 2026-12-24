@@ -609,3 +609,15 @@ func TestGenerateOpenAPI_SecurityFieldsAndAllRouteChecks(t *testing.T) {
 	ids := []string{spec.Paths["/ask"]["get"].OperationID, post.OperationID}
 	assert.Equal(t, []string{"ask", "post_ask"}, ids, "the same ids each time")
 }
+
+func TestGenerateOpenAPI_FileAnswer(t *testing.T) {
+	wf := chatbotWorkflow()
+	wf.Metadata.TargetActionID = "send"
+	wf.Resources = append(wf.Resources, &domain.Resource{
+		ActionID: "send", APIResponse: &domain.APIResponseConfig{File: "out/a.png"},
+	})
+	op := schema.GenerateOpenAPI(wf).Paths["/api/v1/chat"]["post"]
+	require.Contains(t, op.Responses["200"].Content, "*/*")
+	assert.Equal(t, "binary", op.Responses["200"].Content["*/*"].Schema.Format)
+	assert.Contains(t, op.Responses["400"].Content, "application/json")
+}

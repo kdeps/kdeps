@@ -53,6 +53,10 @@ func (s *Server) tryRespondAPIResult(
 	data := apiResultData(resultMap)
 
 	status := takeAPIStatus(meta)
+	if file := takeAPIFile(meta); success && file != nil {
+		s.writeFileResponse(w, r, file, status)
+		return true
+	}
 
 	if success {
 		s.writeAPIResponse(w, r, data, meta, cmp.Or(status, stdhttp.StatusOK))

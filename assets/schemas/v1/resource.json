@@ -117,6 +117,11 @@
         "response": {
           "description": "Response data - can be any type: string, array, object, number, etc."
         },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path of a file to send as the body in place of JSON, such as {{ get('speak') }} or out/{{ get('name') }}. Its extension gives the Content-Type."
+        },
         "headers": {
           "type": "object",
           "description": "HTTP headers for the response"

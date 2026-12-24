@@ -32,6 +32,7 @@ const (
 	jsonFieldAPIMeta        = "_meta"
 	jsonFieldCode           = "code"
 	jsonFieldStatusCode     = "statusCode"
+	jsonFieldFile           = "file"
 	jsonFieldStatus         = "status"
 	jsonFieldMessage        = "message"
 	jsonFieldWorkflow       = "workflow"
@@ -89,6 +90,16 @@ func takeAPIStatus(meta map[string]any) int {
 	status, _ := meta[jsonFieldStatusCode].(int)
 	delete(meta, jsonFieldStatusCode)
 	return status
+}
+
+// takeAPIFile returns the file: of an apiResponse, or nil, and removes it from
+// the meta that the caller sees.
+func takeAPIFile(meta map[string]any) *domain.ResponseFile {
+	file, _ := meta[jsonFieldFile].(*domain.ResponseFile)
+	if file != nil {
+		delete(meta, jsonFieldFile)
+	}
+	return file
 }
 
 func isMetaHeadersKey(key string) bool {

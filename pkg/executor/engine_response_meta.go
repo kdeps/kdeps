@@ -63,6 +63,9 @@ func (e *Engine) resolveAPIResponseSuccess(
 // responseStatusKey holds the statusCode of an apiResponse in its _meta.
 const responseStatusKey = "statusCode"
 
+// responseFileKey holds the file of an apiResponse in its _meta.
+const responseFileKey = "file"
+
 // resolveAPIResponseStatus returns the statusCode: of an apiResponse, a number
 // or an expression, or 0 when it sets none.
 func (e *Engine) resolveAPIResponseStatus(config *domain.APIResponseConfig, env map[string]interface{}) (int, error) {

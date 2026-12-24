@@ -11,7 +11,11 @@ package selftest_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"io"
 	stdhttp "net/http"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -285,3 +289,31 @@ func TestRun_DefaultTimeoutApplied(t *testing.T) {
 }
 
 func boolPtr(v bool) *bool { return &v }
+
+func TestRun_UploadsFiles(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "scan.png"), []byte("pixels"), 0o600))
+	echo := stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		file, header, err := r.FormFile("file")
+		if err != nil {
+			stdhttp.Error(w, err.Error(), stdhttp.StatusBadRequest)
+			return
+		}
+		data, _ := io.ReadAll(file)
+		_, _ = fmt.Fprintf(w, "%s=%s q=%s n=%s", header.Filename, data, r.FormValue("q"), r.FormValue("n"))
+	})
+	upload := func(body any, path string) domain.TestCase {
+		return domain.TestCase{Name: "up", Request: domain.TestRequest{
+			Method: "POST", Path: "/x", Body: body, Files: map[string]string{"file": path},
+		}}
+	}
+	results := runCases(t, echo, []domain.TestCase{
+		upload(map[string]any{"q": "hi", "n": 3}, "scan.png"),
+		upload(nil, "gone.png"),
+		upload("text", "scan.png"),
+	}, selftest.Options{Dir: dir})
+	require.NoError(t, results[0].Err)
+	assert.Equal(t, "scan.png=pixels q=hi n=3", results[0].Body)
+	require.ErrorContains(t, results[1].Err, "request.files.file")
+	require.ErrorContains(t, results[2].Err, "map of form fields")
+}
