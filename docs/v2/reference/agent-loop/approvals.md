@@ -3,41 +3,59 @@
 This page lists every field and option. The [overview](/workflow/agent-loop/approvals) shows what it does and a first example.
 
 
-When the [permission mode](/reference/agent-loop/tools#permission-modes) denies a tool call, the agent can request a one-time exception with an approval token. A token grants one tool+action override. The permission mode does not change. Only you grant it: the agent can request, list and revoke tokens, never grant one.
+When the [permission mode](/reference/agent-loop/tools#permission-modes) denies a tool call, the agent can ask for a one-time exception with an approval token. A token covers one call. The permission mode does not change. Only you grant it: the agent can request, list and revoke tokens, never grant one.
 
 ## How it works in practice
 
-1. You run with `KDEPS_PERMISSION_MODE=read-only`
-2. The agent attempts a write operation (e.g. `bash_exec rm -rf /tmp/cache`)
-3. `PermissionEnforcer` blocks the call
-4. The agent calls `approval_request(tool=bash_exec, action="rm -rf /tmp/cache")` - creates a `pending` token with scope `{ToolName:"bash_exec", Action:"rm -rf /tmp/cache"}`
-5. The agent tells you the token id, for example `apt-1`.
-6. You grant it through the [kdeps API](/reference/api):
-   ```bash
-   curl -sS -X POST -H "Authorization: Bearer $KDEPS_API_TOKEN" \
-     -H "Content-Type: application/json" --data '{"token_id":"apt-1"}' \
-     "http://$KDEPS_API_LISTEN/apis/tools.kdeps.io/v1/tools/approval_grant/call"
-   ```
-7. The agent tries the tool call again. `BeforeToolCall` finds the granted token with `FindMatchingGranted`, uses it (one time only), and lets the call continue
+Name `approval_request` in `loop.tools`, or use `loop: true`, which offers every tool:
 
-## CLI tools
+```yaml
+chat:
+  loop:
+    tools: [read_file, bash_exec, approval_request]
+```
+
+1. You start the workflow with `KDEPS_PERMISSION_MODE=read-only kdeps run`.
+2. The agent calls a tool that needs more, for example `bash_exec` with `rm -rf /tmp/cache`. kdeps denies the call.
+3. The agent calls `approval_request` with `tool_name: bash_exec` and `action: rm -rf /tmp/cache`. This makes a `pending` token.
+4. The agent stops and gives you the id of the token, for example `apt-1`.
+5. You grant it in another terminal. With no id, `kdeps approve` lists what waits:
+
+   ```bash
+   kdeps approve
+   kdeps approve apt-1    # or: kdeps reject apt-1
+   ```
+
+6. You tell the agent to go on. It makes the same call again. The call runs and uses the token.
+
+You can also grant a token through the [kdeps API](/reference/api), with the tool `approval_grant`.
+
+## What a token covers
+
+The `action` of a token must be the same text as the command, file path, URL, query or expression of the call. For a tool that has none of these, it is the arguments of the call as JSON. Read the action before you grant it. For `write_file`, the token covers the path, not the content.
+
+A token does not open a tool of tier T2 (`ask`) or T3 (`token`). A T2 tool asks a person at each call, and a T3 tool needs `kdeps token grant`.
+
+## Tools
 
 | Tool | Description |
 |------|-------------|
-| `approval_request` | Create a pending token for a specific tool+action scope |
-| `approval_grant` | Grant a pending token. Not offered to the model: you call it on the kdeps API |
+| `approval_request` | Make a pending token for one tool and action |
+| `approval_grant` | Grant a pending token. Not offered to the model: `kdeps approve` calls it on the kdeps API |
 | `approval_list` | List all tokens with status |
 | `approval_revoke` | Revoke a granted or pending token |
 
+These tools work in each permission mode, also in `read-only`.
+
 ## Lifecycle
 
-- **Pending** - the agent creates it when kdeps denies a tool call. It waits for your approval
-- **Granted** - you approved the exception with `approval_grant`
+- **Pending** - the agent asked. The token waits for your approval
+- **Granted** - you approved the exception
 - **Consumed** - one tool call used the token. You cannot use it again
-- **Expired** - the TTL ended before a tool call used the token (default 5 minutes)
-- **Revoked** - you revoked it with `approval_revoke`
+- **Expired** - 5 minutes ended before a tool call used the token
+- **Revoked** - you rejected it, or `approval_revoke` revoked it
 
-Scope matching supports wildcards: an empty `Action` matches any action. The `BeforeToolCall` hook calls `FindMatchingGranted(toolName, action, now)` automatically. You do not call it directly.
+Tokens are in the memory of the kdeps process. They end when kdeps stops.
 
 ## See also
 

@@ -242,6 +242,36 @@ func (r *ApprovalTokenRegistry) Revoke(tokenID string) bool {
 	return true
 }
 
+// UseGranted finds a granted token for a call of toolName and uses it. action
+// is what the call does (toolAction), args its arguments as JSON: a token with
+// an action covers only a call with that action, or with exactly those
+// arguments, and only one call. A token with no action, the "allow always" of
+// a person at the prompt, stays valid. It returns the token's id, or "".
+func (r *ApprovalTokenRegistry) UseGranted(toolName, action, args string, now time.Time) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	var found *ApprovalToken
+	for _, token := range r.tokens {
+		if token.Status != TokenGranted || (!token.ExpiresAt.IsZero() && now.After(token.ExpiresAt)) {
+			continue
+		}
+		if !token.Scope.Matches(toolName, action) && !token.Scope.Matches(toolName, args) {
+			continue
+		}
+		if token.Scope.Action == "" {
+			return token.TokenID // reusable: keep the one-time tokens
+		}
+		found = token
+	}
+	if found == nil {
+		return ""
+	}
+	found.Status = TokenConsumed
+	found.ConsumedAt = now
+	return found.TokenID
+}
+
 // FindMatchingGranted returns a granted, non-expired token matching the given
 // tool name and action, or nil. Useful for the BeforeToolCall hook to check
 // if a denied tool has a pre-granted exception.

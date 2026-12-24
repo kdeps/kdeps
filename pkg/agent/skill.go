@@ -49,6 +49,8 @@ type Skill struct {
 	// Prompt is the prompt template this skill runs. Empty means the skill
 	// body itself is the prompt.
 	Prompt string
+	// described is true when the file has a name: or description: of its own.
+	described bool
 }
 
 // Body is the skill's text as the model gets it: the folder it lives in
@@ -118,7 +120,8 @@ func loadSkillSliceWithDirs(extraPaths []string) ([]Skill, []string) {
 
 // discoverSkillsInDir walks a directory and finds SKILL.md files.
 // A directory containing SKILL.md is a skill root (the dirname is the skill name).
-// Otherwise, individual .md files are treated as skills.
+// Otherwise the skills are the SKILL.md files below it, and the .md files
+// directly in it that say so: with a name: or description: at the top.
 func discoverSkillsInDir(root string) []Skill {
 	info, err := AppFS.Stat(root)
 	if err != nil || !info.IsDir() {
@@ -144,10 +147,13 @@ func discoverSkillsInDir(root string) []Skill {
 		if d.IsDir() {
 			return nil
 		}
-		if strings.EqualFold(d.Name(), "SKILL.md") {
-			if sk := loadSkillFromFile(path); sk != nil {
-				skills = append(skills, *sk)
-			}
+		flat := filepath.Dir(path) == filepath.Clean(root) && strings.EqualFold(filepath.Ext(path), ".md")
+		if !flat && !strings.EqualFold(d.Name(), "SKILL.md") {
+			return nil
+		}
+		// A README.md next to the skills has no such lines.
+		if sk := loadSkillFromFile(path); sk != nil && (!flat || sk.described) {
+			skills = append(skills, *sk)
 		}
 		return nil
 	})
@@ -202,6 +208,7 @@ func loadSkillFromFile(path string) *Skill {
 		}
 	}
 
+	described := name != "" || desc != ""
 	if name == "" {
 		name = strings.TrimSuffix(filepath.Base(path), ".md")
 		if strings.EqualFold(name, skillFileStem) { // the folder names the skill
@@ -218,6 +225,7 @@ func loadSkillFromFile(path string) *Skill {
 		Source:      path,
 		Hidden:      hidden,
 		Prompt:      promptName,
+		described:   described,
 	}
 }
 

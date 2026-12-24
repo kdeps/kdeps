@@ -25,6 +25,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	kdepstools "github.com/kdeps/kdeps/v3/pkg/tools"
 )
 
 func TestApprovalScope_Matches(t *testing.T) {
@@ -283,4 +285,65 @@ func TestApprovalTokenRegistry_ConcurrencySafe(t *testing.T) {
 	}
 	wg.Wait()
 	assert.Len(t, r.List(), n)
+}
+
+func TestUseGranted_OneCallForAnAction(t *testing.T) {
+	r, now := NewApprovalTokenRegistry(), time.Now()
+	grant := func(scope ApprovalScope, ttl time.Duration) string {
+		tok := r.Request(scope, ttl)
+		require.True(t, r.Grant(tok.TokenID, "user", "", ""))
+		return tok.TokenID
+	}
+	assert.Empty(t, r.UseGranted("bash_exec", "ls", `{"command":"ls"}`, now), "no token")
+
+	id := grant(ApprovalScope{ToolName: "bash_exec", Action: "ls"}, time.Minute)
+	assert.Empty(t, r.UseGranted("bash_exec", "ls /", `{"command":"ls /"}`, now), "another command")
+	assert.Empty(t, r.UseGranted("write_file", "ls", `{}`, now), "another tool")
+	assert.Empty(t, r.UseGranted("bash_exec", "ls", `{}`, now.Add(time.Hour)), "too late")
+	assert.Equal(t, id, r.UseGranted("bash_exec", "ls", `{"command":"ls"}`, now))
+	assert.Empty(t, r.UseGranted("bash_exec", "ls", `{"command":"ls"}`, now), "one call only")
+
+	id = grant(ApprovalScope{ToolName: "jira_post", Action: `{"id":3}`}, 0)
+	assert.Equal(t, id, r.UseGranted("jira_post", "x", `{"id":3}`, now), "the exact arguments")
+
+	id = grant(ApprovalScope{ToolName: "edit_file"}, 0)
+	for range 2 {
+		assert.Equal(t, id, r.UseGranted("edit_file", "a.txt", `{}`, now), "allow always stays valid")
+	}
+}
+
+// TestCheckToolPermission_ApprovalToken is the flow of a run in read-only mode:
+// the denial says how to ask, a person grants, and one call runs.
+func TestCheckToolPermission_ApprovalToken(t *testing.T) {
+	prev := GlobalApprovalTokenRegistry
+	GlobalApprovalTokenRegistry = NewApprovalTokenRegistry()
+	t.Cleanup(func() { GlobalApprovalTokenRegistry = prev })
+
+	reg := kdepstools.NewRegistry()
+	registerApprovalTokenTools(t.Context(), reg)
+	l := &Loop{config: Config{PermissionMode: PermissionReadOnly}, registry: reg}
+	for _, name := range []string{"approval_request", "load_skill", "tail_file", "memory_query", "knowledge_recall"} {
+		_, blocked := l.checkToolPermission(name, "{}")
+		assert.False(t, blocked, "%s changes nothing", name)
+	}
+	args := `{"command":"echo hi","timeout":5}`
+	reason, blocked := l.checkToolPermission("bash_exec", args)
+	require.True(t, blocked)
+	assert.Contains(t, reason, `approval_request with tool_name "bash_exec" and action "echo hi"`)
+	assert.NotContains(t, reason, "Config.")
+
+	tok := GlobalApprovalTokenRegistry.Request(ApprovalScope{ToolName: "bash_exec", Action: "echo hi"}, 0)
+	_, blocked = l.checkToolPermission("bash_exec", args)
+	assert.True(t, blocked, "asked, but not granted")
+	require.True(t, GlobalApprovalTokenRegistry.Grant(tok.TokenID, "user", "", ""))
+	_, blocked = l.checkToolPermission("bash_exec", `{"command":"echo bye"}`)
+	assert.True(t, blocked, "another command")
+	_, blocked = l.checkToolPermission("bash_exec", args)
+	assert.False(t, blocked)
+	_, blocked = l.checkToolPermission("bash_exec", args)
+	assert.True(t, blocked, "one call only")
+
+	l.registry = nil
+	reason, _ = l.checkToolPermission("bash_exec", args)
+	assert.NotContains(t, reason, "approval_request", "a chat without the tool cannot ask")
 }

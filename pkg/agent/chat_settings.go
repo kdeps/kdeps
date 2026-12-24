@@ -140,7 +140,8 @@ func checkSkills(workflow *domain.Workflow, entries []string) ([]string, error) 
 		}
 		found := loadSkillPaths([]string{path})
 		if len(found) == 0 {
-			return nil, fmt.Errorf("chat.tools.skills: no SKILL.md in %s", entry)
+			return nil, fmt.Errorf("chat.tools.skills: no SKILL.md in %s, and no .md file "+
+				"with name: and description: at the top, between two --- lines", entry)
 		}
 		for _, sk := range found {
 			if sk.Description == "" {

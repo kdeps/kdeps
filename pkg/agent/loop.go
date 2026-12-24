@@ -2577,10 +2577,47 @@ func (l *Loop) checkToolPermissionRaw(canonical, rawArgs string) (string, bool) 
 		mode = resolveStaticFallbackMode()
 	}
 
-	if allowed, reason := NewPermissionEnforcer(mode).Allow(canonical); !allowed {
-		return "permission denied: " + reason, true
+	allowed, reason := NewPermissionEnforcer(mode).Allow(canonical)
+	if allowed {
+		return "", false
 	}
-	return "", false
+	return l.exceptionFor(canonical, rawArgs, reason)
+}
+
+// exceptionFor answers a call that the run mode denies: a person can have
+// granted a one-time approval token for it. Without one, the reason tells the
+// model how to ask for it, when the model can. A tier that needs a capability
+// token is not a matter of the mode, so no approval token opens it.
+func (l *Loop) exceptionFor(canonical, rawArgs, reason string) (string, bool) {
+	reason = "permission denied: " + reason
+	if requiredPermission(canonical) == PermissionToken {
+		return reason, true
+	}
+	action := toolAction(rawArgs)
+	if GlobalApprovalTokenRegistry.UseGranted(canonical, action, rawArgs, time.Now()) != "" {
+		return "", false
+	}
+	if l.registry != nil && l.registry.Get("approval_request") != nil {
+		reason += fmt.Sprintf(". To ask the user for a one-time exception, call approval_request "+
+			"with tool_name %q and action %q, then stop and give the user the token id", canonical, action)
+	}
+	return reason, true
+}
+
+// toolAction is what a tool call does, as an approval token names it: the
+// command, file, URL or query of the call, else its arguments as JSON.
+func toolAction(rawArgs string) string {
+	var m map[string]any
+	if json.Unmarshal([]byte(rawArgs), &m) == nil {
+		for _, key := range []string{
+			toolParamCommand, toolParamFilePath, toolParamURL, toolParamQuery, toolParamExpression,
+		} {
+			if v, ok := m[key].(string); ok && v != "" {
+				return v
+			}
+		}
+	}
+	return rawArgs
 }
 
 // resolveAskPermission applies PermissionAsk to a single tool call. It returns
@@ -2593,8 +2630,8 @@ func (l *Loop) resolveAskPermission(canonical, rawArgs string) (string, bool, bo
 	if requiredPermission(canonical) == PermissionReadOnly {
 		return "", false, true
 	}
-	// FindMatchingGranted does not consume, so one grant is reusable all session.
-	if tok := GlobalApprovalTokenRegistry.FindMatchingGranted(canonical, "", time.Now()); tok != nil {
+	// "Allow always" is reusable all session, a token for one action is not.
+	if GlobalApprovalTokenRegistry.UseGranted(canonical, toolAction(rawArgs), rawArgs, time.Now()) != "" {
 		return "", false, true
 	}
 	// A judge may spare the person the question, but never for a tool whose

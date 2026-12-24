@@ -2,13 +2,13 @@
 
 When the [permission mode](/reference/agent-loop/tools#permission-modes) denies a tool call, the agent can request a one-time exception with an approval token. Only you can grant a token.
 
-You grant a token through the kdeps API:
+The agent asks with the tool `approval_request` (name it in `loop.tools`) and gives you the id of the token. You grant it in another terminal:
 
 ```bash
-curl -sS -X POST -H "Authorization: Bearer $KDEPS_API_TOKEN" \
-  -H "Content-Type: application/json" --data '{"token_id":"apt-1"}' \
-  "http://$KDEPS_API_LISTEN/apis/tools.kdeps.io/v1/tools/approval_grant/call"
+kdeps approve apt-1
 ```
+
+Then tell the agent to go on. The token covers one call.
 
 ## Read next
 

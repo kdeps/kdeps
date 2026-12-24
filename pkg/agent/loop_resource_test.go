@@ -329,3 +329,12 @@ func TestMemoryRulesPreamble_NamesOnlyOfferedTools(t *testing.T) {
 	assert.NotContains(t, renderAssembledPreamble(harnessPreambleData{}), "MEMORY BRIDGE")
 	assert.Contains(t, renderAssembledPreamble(harnessPreambleData{Memory: true}), "MEMORY BRIDGE")
 }
+
+func TestLoopResourceTools_KnowledgeRecallWhenNamed(t *testing.T) {
+	reg, err := loopResourceTools(executorLLM.LoopRequest{Ctx: t.Context(), Tools: []string{"knowledge_recall"}})
+	require.NoError(t, err)
+	assert.NotNil(t, reg.Get("knowledge_recall"))
+	reg, err = loopResourceTools(executorLLM.LoopRequest{Ctx: t.Context()})
+	require.NoError(t, err)
+	assert.Nil(t, reg.Get("knowledge_recall"), "not in a loop that does not name it")
+}

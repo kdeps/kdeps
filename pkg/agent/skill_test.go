@@ -442,3 +442,21 @@ func TestConfigureSkills(t *testing.T) {
 	assert.Contains(t, skills.Prompt(list), harnessText("skills-preamble"))
 	assert.Contains(t, skills.Prompt(list), `<skill name="deploy">Ship it</skill>`)
 }
+
+func TestDiscoverSkillsInDir_FlatFiles(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, text string) {
+		p := filepath.Join(dir, filepath.FromSlash(name))
+		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o750))
+		require.NoError(t, os.WriteFile(p, []byte(text), 0o600))
+	}
+	write("review.md", "---\ndescription: How to review\n---\nCheck the tests.")
+	write("README.md", "# My skills")
+	write("deploy/SKILL.md", "Ship it.")
+	write("deploy/notes.md", "---\nname: notes\n---\nNot a skill of its own.")
+	var names []string
+	for _, sk := range discoverSkillsInDir(dir) {
+		names = append(names, sk.Name)
+	}
+	assert.ElementsMatch(t, []string{"review", "deploy"}, names)
+}
