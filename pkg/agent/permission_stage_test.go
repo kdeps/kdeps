@@ -11,23 +11,24 @@ import (
 
 func TestStageGate_DangerModeAllowsEveryKind(t *testing.T) {
 	t.Setenv("KDEPS_PERMISSION_MODE", "danger-full-access")
-	assert.NoError(t, stageGate(t.Context(), "exec"))
-	assert.NoError(t, stageGate(t.Context(), "httpClient"))
+	assert.NoError(t, stageGate(t.Context(), executor.Stage{Kind: "exec"}))
+	assert.NoError(t, stageGate(t.Context(), executor.Stage{Kind: "httpClient"}))
 }
 
 func TestStageGate_ReadOnlyRunRefusesWriteKinds(t *testing.T) {
 	t.Setenv("KDEPS_PERMISSION_MODE", "read-only")
-	require.Error(t, stageGate(t.Context(), "exec"))
-	require.Error(t, stageGate(t.Context(), "httpClient"))
-	assert.NoError(t, stageGate(t.Context(), "chat"))
-	assert.NoError(t, stageGate(t.Context(), "searchLocal"))
+	require.Error(t, stageGate(t.Context(), executor.Stage{Kind: "exec"}))
+	require.Error(t, stageGate(t.Context(), executor.Stage{Kind: "httpClient"}))
+	assert.NoError(t, stageGate(t.Context(), executor.Stage{Kind: "chat"}))
+	assert.NoError(t, stageGate(t.Context(), executor.Stage{Kind: "searchLocal"}))
 }
 
 func TestStageGate_UnlistedKindFollowsDefault(t *testing.T) {
 	t.Setenv("KDEPS_PERMISSION_MODE", "workspace-write")
-	assert.NoError(t, stageGate(t.Context(), "someFutureKind"), "default allow needs workspace-write")
+	future := executor.Stage{Kind: "someFutureKind"}
+	assert.NoError(t, stageGate(t.Context(), future), "default allow needs workspace-write")
 	t.Setenv("KDEPS_PERMISSION_MODE", "read-only")
-	assert.Error(t, stageGate(t.Context(), "someFutureKind"), "default allow needs workspace-write, read-only has less")
+	assert.Error(t, stageGate(t.Context(), future), "default allow needs workspace-write, read-only has less")
 }
 
 func TestStageGate_ApprovalKindRefusedHeadless(t *testing.T) {
@@ -38,7 +39,7 @@ func TestStageGate_ApprovalKindRefusedHeadless(t *testing.T) {
 	initPermissionPolicy()
 	t.Cleanup(initPermissionPolicy)
 	t.Setenv("KDEPS_PERMISSION_MODE", "danger-full-access")
-	err := stageGate(t.Context(), "exec")
+	err := stageGate(t.Context(), executor.Stage{Kind: "exec"})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "requires approval")
 }

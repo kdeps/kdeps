@@ -170,6 +170,9 @@ func (e *Engine) executeSingleInlineResource(
 	index int,
 	ctx *ExecutionContext,
 ) (interface{}, error) {
+	if err := checkInlinePermission(ctx, &inline); err != nil {
+		return nil, fmt.Errorf("inline resource at index %d failed: %w", index, err)
+	}
 	for _, entry := range inlineResourceDispatch() {
 		if entry.present(&inline) {
 			result, err := entry.execute(e, &inline, index, ctx)

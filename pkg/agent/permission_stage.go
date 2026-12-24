@@ -21,9 +21,11 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -47,14 +49,40 @@ func InstallStagePermission() {
 	})
 }
 
-// stageGate decides one primary resource kind against the run's permission
-// mode. The run mode is KDEPS_PERMISSION_MODE (default danger-full-access, so
-// nothing changes unless the operator sets a stricter mode).
+// stageGate decides one step against the run's permission mode. The run mode
+// is KDEPS_PERMISSION_MODE (default danger-full-access, so nothing changes
+// unless the operator sets a stricter mode).
 //
 // Each workflow stage is checked before it runs, in every run.
-func stageGate(ctx context.Context, kind string) error {
-	policy := loadPermissionPolicy()
-	return runGate(ctx, "stage", kind, "stage:"+kind, requiredIn(policy, policy.Resources, kind))
+func stageGate(ctx context.Context, stage executor.Stage) error {
+	what, required := stageRequirement(loadPermissionPolicy(), stage)
+	return runGate(ctx, "stage", what, "stage:"+what, required)
+}
+
+// stageRequirement is the name that the policy's resources table decides a
+// stage by, and the mode that it needs.
+//
+// A component: step goes by the name of the component (exec, http_request,
+// ...), and by component: when the table does not list the name. A step on a
+// component that only reads, such as search_local, needs no more than
+// read-only, as in the tools table, unless the table is stricter about
+// component: than the built-in one.
+func stageRequirement(policy permissionPolicy, stage executor.Stage) (string, PermissionMode) {
+	if _, listed := policy.Resources[stage.Name]; listed && stage.Name != "" {
+		return stage.Name, requiredIn(policy, policy.Resources, stage.Name)
+	}
+	required := requiredIn(policy, policy.Resources, stage.Kind)
+	if stage.Name == "" {
+		return stage.Kind, required
+	}
+	if required == PermissionWorkspaceWrite && !stage.RunsCommands &&
+		requiredPermissionIn(policy, stage.Name) == PermissionReadOnly {
+		return stage.Name, PermissionReadOnly
+	}
+	if required == PermissionToken {
+		return stage.Kind, required // the token is for the kind that the table lists
+	}
+	return stage.Name, required
 }
 
 // toolGate decides one kdeps tool a workflow chat calls by name, against the
@@ -71,33 +99,41 @@ func runGate(ctx context.Context, label, what, name string, required PermissionM
 	if mode == PermissionAsk {
 		mode = PermissionDangerFullAccess // no one to ask here, as resolveStaticFallbackMode
 	}
+	note, denied := gateDecision(mode, label, what, name, required)
+	if denied != "" {
+		recordPermissionDecision(name, required, mode, strings.TrimPrefix(denied, deniedPrefix), true)
+		return errors.New(denied)
+	}
+	recordPermissionDecision(name, required, mode, note, false)
+	if required != PermissionToken {
+		warnUnrestrictedDefault(required)
+	}
+	return nil
+}
+
+const deniedPrefix = "permission denied: "
+
+// gateDecision is why a stage or a tool may not run in mode ("" when it may),
+// and for one that runs on a capability token, which token.
+func gateDecision(mode PermissionMode, label, what, name string, required PermissionMode) (string, string) {
 	if required == PermissionAsk {
-		reason := fmt.Sprintf("%s %q requires approval, and a workflow run has no one to ask", label, what)
-		recordPermissionDecision(name, required, mode, reason, true)
-		return fmt.Errorf("%s", reason)
+		return "", fmt.Sprintf("%s %q requires approval, and a workflow run has no one to ask", label, what)
 	}
 	if required == PermissionToken {
 		if tok, ok := capabilityTokenFor(name, time.Now()); ok {
-			recordPermissionDecision(name, required, mode, "capability token "+tok.ID, false)
-			return nil
+			return "capability token " + tok.ID, ""
 		}
-		reason := fmt.Sprintf("%s %q requires a capability token: kdeps token grant %s", label, what, name)
-		recordPermissionDecision(name, required, mode, reason, true)
-		return fmt.Errorf("%s", reason)
+		return "", fmt.Sprintf("%s %q requires a capability token: kdeps token grant %s", label, what, name)
 	}
 	if permissionLevel(mode) >= permissionLevel(required) {
-		recordPermissionDecision(name, required, mode, "", false)
-		warnUnrestrictedDefault(required)
-		return nil
+		return "", ""
 	}
 	where := "set " + PermissionModeEnv
 	if mode != resolvePermissionMode() {
 		where = "set by defaults.permission_mode under agents: in config.yaml"
 	}
-	reason := fmt.Sprintf("%s %q requires permission %q but run mode is %q (%s)",
-		label, what, required, mode, where)
-	recordPermissionDecision(name, required, mode, reason, true)
-	return fmt.Errorf("permission denied: %s", reason)
+	return "", fmt.Sprintf("%s%s %q requires permission %q but run mode is %q (%s)",
+		deniedPrefix, label, what, required, mode, where)
 }
 
 //nolint:gochecknoglobals // one warning per process

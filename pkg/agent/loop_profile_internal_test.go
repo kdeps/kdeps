@@ -26,6 +26,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/executor"
+
 	"github.com/kdeps/kdeps/v3/pkg/config"
 )
 
@@ -41,12 +43,12 @@ agents:
 	t.Setenv("KDEPS_CONFIG_PATH", path)
 	t.Setenv(PermissionModeEnv, "")
 
-	require.NoError(t, stageGate(t.Context(), "exec"))
+	require.NoError(t, stageGate(t.Context(), executor.Stage{Kind: "exec"}))
 	assert.Equal(t, PermissionDangerFullAccess, permissionModeFor(t.Context()))
 
 	reader, err := config.WithAgent(t.Context(), "reader")
 	require.NoError(t, err)
-	err = stageGate(reader, "exec")
+	err = stageGate(reader, executor.Stage{Kind: "exec"})
 	require.ErrorContains(t, err, `run mode is "read-only"`)
 	require.ErrorContains(t, err, "under agents: in config.yaml")
 	require.Error(t, toolGate(reader, "bash_exec"))

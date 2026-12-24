@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
 
 // tokenHome points HOME at a fresh directory and maps a tool and a stage to T3.
@@ -64,11 +66,11 @@ func TestCapabilityToken_GatesAToolTier(t *testing.T) {
 func TestCapabilityToken_GatesAStage(t *testing.T) {
 	tokenHome(t)
 	t.Setenv("KDEPS_PERMISSION_MODE", "danger-full-access")
-	err := stageGate(t.Context(), "exec")
+	err := stageGate(t.Context(), executor.Stage{Kind: "exec"})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "kdeps token grant stage:exec")
 
 	_, err = GrantCapabilityToken("stage:exec", "ops", time.Hour, time.Now())
 	require.NoError(t, err)
-	assert.NoError(t, stageGate(t.Context(), "exec"))
+	assert.NoError(t, stageGate(t.Context(), executor.Stage{Kind: "exec"}))
 }

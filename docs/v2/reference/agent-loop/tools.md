@@ -465,7 +465,30 @@ kdeps token revoke <id>                   # delete one
 
 Tokens are YAML files in `~/.kdeps/tokens`. Without a valid token, kdeps refuses the call, and the error gives the grant command.
 
-Workflow stages use the same tiers. The file's `resources` table maps each primary resource kind (`exec`, `python`, `httpClient`, `sql`-style kinds, `chat`, `agent`, `component`, ...) to a tier. Each run, also plain `kdeps run`, checks each stage against `KDEPS_PERMISSION_MODE` before the stage runs. If a stage needs a higher mode, kdeps refuses it and the workflow stops. kdeps also refuses an `ask`-tier kind, because a workflow run has no person to ask. The default run mode is `danger-full-access`. As a result, nothing changes until an operator sets a stricter mode.
+### Limits for the steps of a workflow
+
+The steps that you write have the same tiers, in the `resources` table of the file. The `tools` table is for the calls that a model makes. Each run, also plain `kdeps run`, checks each step, and each entry of `before:` and `after:`, against `KDEPS_PERMISSION_MODE` before it runs. If a step needs a higher mode, kdeps refuses it and the workflow stops.
+
+A `component:` step goes by the name of the component. A name that is not in the table goes by `component`:
+
+```yaml
+resources:
+  component: T1        # each component that is not listed
+  exec: T3             # component: exec needs a token: kdeps token grant stage:exec
+  http_request: T0     # component: http_request also runs in read-only mode
+```
+
+In `read-only` mode, a step on a component that only reads also runs: `search_local`, `read_file`, `web_search`, `sql_read` and each other name of tier T0 in the `tools` table. A step on `file`, `sql` or `http_request` does not, whatever the step does with it. To read a file or a table, use `read_file` or `sql_read`.
+
+`kdeps validate` and `kdeps run` name what the mode refuses before the first request:
+
+```text
+- Tool permissions: read-only (calls that need more are refused)
+  Warning: the step save cannot run: stage "exec" requires permission "workspace-write" but run mode is "read-only" (set KDEPS_PERMISSION_MODE)
+  Warning: the chat ask cannot use the tools bash_exec, write_file in KDEPS_PERMISSION_MODE=read-only
+```
+
+In `ask` mode, steps run without a question. Only the tool calls of a model ask. To make a step wait for a person, give it [`approval:`](/reference/workflow/resources#approval). kdeps refuses a step whose tier in the table is `ask`.
 
 The kdeps tool calls of a workflow chat (`write_file`, `bash_exec`, ...) go through the `tools` table in the same way. kdeps refuses a call above the run mode, an `ask`-tier tool, or a `token`-tier tool with no token. The model gets the refusal as the tool result.
 

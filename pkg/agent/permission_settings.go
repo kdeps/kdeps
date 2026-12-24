@@ -93,7 +93,7 @@ func PermissionSettings() ([]string, error) {
 
 // askModeLine says who answers a tool call in ask mode.
 func askModeLine(policy permissionPolicy) string {
-	const base = "Tool permissions: ask (a person answers each call that can change state"
+	const base = "Tool permissions: ask (a person answers each tool call of a model that can change state, steps run"
 	p, on := activeAskJudge()
 	switch {
 	case on:
