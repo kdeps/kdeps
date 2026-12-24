@@ -28,6 +28,7 @@ import (
 	stdhttp "net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -205,6 +206,7 @@ func runWorkflowTests(
 
 	results := selftest.Run(cmd.Context(), handler, workflow.Tests, selftest.Options{
 		Event:         evalEventRun(setupEngineAt(logLevel, debugMode), workflow),
+		Input:         evalInputRun(setupEngineAt(logLevel, debugMode), workflow),
 		AuthToken:     authToken,
 		Dir:           filepath.Dir(workflowPath),
 		StopOnFailure: flags.FailFast,
@@ -226,31 +228,30 @@ func evalsNeedModel(workflow *domain.Workflow) bool {
 		}
 	}
 	for _, tc := range workflow.Tests {
-		if tc.Request.Path == "/health" {
-			continue
+		if slices.ContainsFunc(tc.Requests(), func(one domain.TestCase) bool { return requestNeedsModel(one, chats) }) {
+			return true
 		}
-		if tc.Assert.Status >= stdhttp.StatusBadRequest {
-			continue
-		}
-		if mocksEvery(tc, chats) {
-			continue
-		}
-		return true
 	}
 	return false
 }
 
-// mocksEvery reports whether tc's mock: answers every chat step, or its
+func requestNeedsModel(tc domain.TestCase, chats []string) bool {
+	return tc.Request.Path != "/health" && tc.Assert.Status < stdhttp.StatusBadRequest && !mocksEvery(tc, chats)
+}
+
+// mocksEvery reports whether tc's mock: or fail: answers every chat step, or its
 // assert.steps says that the step does not run.
 func mocksEvery(tc domain.TestCase, chats []string) bool {
-	if len(tc.Mock) == 0 && len(tc.Assert.Steps) == 0 {
+	if len(tc.Mock) == 0 && len(tc.Fail) == 0 && len(tc.Assert.Steps) == 0 {
 		return false
 	}
 	for _, id := range chats {
 		if ran := tc.Assert.Steps[id].Ran; ran != nil && !*ran {
 			continue
 		}
-		if _, ok := tc.Mock[id]; !ok {
+		_, mocked := tc.Mock[id]
+		_, fails := tc.Fail[id]
+		if !mocked && !fails {
 			return false
 		}
 	}
@@ -267,6 +268,18 @@ func evalEventRun(engine *executor.Engine, workflow *domain.Workflow) selftest.E
 		return engine.Execute(workflow, &executor.RequestContext{
 			Ctx: ctx, Method: stdhttp.MethodPost, Path: "/listen/" + id, Body: event, Event: true,
 			Approve: domain.ApproverFrom(ctx),
+		})
+	}
+}
+
+// evalInputRun runs the evals that have input: once, with the values as an
+// agent: step of another agent, or the prompt, gives them.
+func evalInputRun(
+	engine *executor.Engine, workflow *domain.Workflow,
+) func(context.Context, map[string]any) (any, error) {
+	return func(ctx context.Context, input map[string]any) (any, error) {
+		return engine.Execute(workflow, &executor.RequestContext{
+			Ctx: ctx, Method: stdhttp.MethodPost, Path: "/", Body: input, Approve: domain.ApproverFrom(ctx),
 		})
 	}
 }
@@ -442,7 +455,7 @@ func reportTestResults(results []selftest.Result) error {
 
 // printFailure prints a failed case: its checks, its status and the cause.
 func printFailure(res selftest.Result) {
-	if wrong := mismatches(res.Err); len(wrong) > 1 {
+	if wrong := selftest.Mismatches(res.Err); len(wrong) > 1 {
 		fmt.Fprintf(os.Stdout, "  FAIL  %s: %d checks failed\n", res.Name, len(wrong))
 		for _, w := range wrong {
 			fmt.Fprintf(os.Stdout, "        - %v\n", w)
@@ -460,19 +473,6 @@ func printFailure(res selftest.Result) {
 	} else if res.Body != "" {
 		fmt.Fprintf(os.Stdout, "        body: %s\n", truncateTestBody(res.Body))
 	}
-}
-
-// mismatches lists the errors that err joins, one for each check that failed.
-func mismatches(err error) []error {
-	joined, ok := err.(interface{ Unwrap() []error })
-	if !ok {
-		return []error{err}
-	}
-	var all []error
-	for _, e := range joined.Unwrap() {
-		all = append(all, mismatches(e)...)
-	}
-	return all
 }
 
 // responseErrorCause is the cause of a kdeps error response: error.details.error,

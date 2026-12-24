@@ -268,7 +268,7 @@ PY
 
 # kdeps test works in every new project with no token, no model start and
 # no setup: api-service runs its evals (mock: answers its chat step), agency
-# runs example-agent's, the bots give an event to theirs, the others have no route and say so.
+# runs example-agent's, the bots give an event to theirs, the assistant has no route and gives an input.
 # No mock LLM: a model start would show as "Starting pybot".
 tp_test_every_template() {
     local tpl dir log want
@@ -281,9 +281,9 @@ tp_test_every_template() {
         }
         case "$tpl" in
             api-service) want="3 passed, 0 failed" ;; # the answer case is mocked: no model
-            agency) want="2 passed, 0 failed" ;;      # example-agent's evals
+            agency) want="3 passed, 0 failed" ;;      # example-agent's evals
             telegram-bot | whatsapp-bot) want="2 passed, 0 failed" ;; # an event and mocks: no token
-            *) want="nothing to test" ;;
+            *) want="1 passed, 0 failed" ;; # assistant: input: and a mocked tool call
         esac
         if (cd "$dir" && env -u KDEPS_API_AUTH_TOKEN -u KDEPS_LLM_OVERRIDE_URL -u WHATSAPP_ACCESS_TOKEN -u WHATSAPP_PHONE_NUMBER_ID \
             -u TELEGRAM_BOT_TOKEN -u TELEGRAM_TOKEN "$KDEPS_BIN" test </dev/null >"$log" 2>&1) && grep -q "$want" "$log" &&

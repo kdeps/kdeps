@@ -66,6 +66,11 @@ type LoopRequest struct {
 	Approve func(name, message string) (bool, error)
 	// OnToolCall is told about each tool call after it ran.
 	OnToolCall func(tool string, took time.Duration, err error)
+	// MockCalls and MockReply take the place of the model in a kdeps test
+	// case: the loop runs these calls, one per round, then answers with the
+	// reply, or without one with the result of the last call.
+	MockCalls []domain.MockToolCall
+	MockReply *string
 }
 
 // LoopRunner runs a LoopRequest through the agent loop and returns its reply.

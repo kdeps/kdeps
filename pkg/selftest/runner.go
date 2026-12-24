@@ -59,6 +59,8 @@ type Options struct {
 	StopOnFailure bool
 	// Event runs the cases that have event:. Nil: the workflow has no listener.
 	Event EventRun
+	// Input runs the cases that have input:, with no route and no listener.
+	Input func(ctx context.Context, input map[string]any) (any, error)
 	// Review asks tc.JudgeModel for a verdict on a judge with criteria.
 	Review func(ctx context.Context, tc domain.TestCase, spec domain.Judge, output string) judge.Verdict
 }
@@ -133,53 +135,113 @@ func runRepeated(ctx context.Context, handler stdhttp.Handler, tc domain.TestCas
 	return res
 }
 
-func runOne(
+// runOne runs the request of tc and then its follow-ups, as one client: a
+// follow-up sends the cookies of the responses before it. The first request
+// that fails ends the case. The judges read the last response.
+func runOne(ctx context.Context, handler stdhttp.Handler, tc domain.TestCase, opts Options) Result {
+	kdeps_debug.Log("enter: selftest.runOne")
+	started := time.Now()
+	cookies := map[string]*stdhttp.Cookie{}
+	var res Result
+	for i, one := range tc.Requests() {
+		res = runRequest(ctx, handler, one, opts, cookies)
+		if res.Err != nil {
+			if len(tc.Then) > 0 {
+				res.Err = inRequest(i, one, res.Err)
+			}
+			break
+		}
+	}
+	if res.Err == nil {
+		res.Err = checkJudges(ctx, tc, res.Body, opts.Review)
+	}
+	res.Name, res.Duration = tc.Name, time.Since(started)
+	return res
+}
+
+// Mismatches lists the errors that err joins, one for each check that failed.
+func Mismatches(err error) []error {
+	joined, ok := err.(interface{ Unwrap() []error })
+	if !ok {
+		return []error{err}
+	}
+	var all []error
+	for _, e := range joined.Unwrap() {
+		all = append(all, Mismatches(e)...)
+	}
+	return all
+}
+
+// inRequest says which request of a case with then: each error is of.
+func inRequest(i int, tc domain.TestCase, err error) error {
+	errs := Mismatches(err)
+	method := strings.ToUpper(tc.Request.Method)
+	if method == "" {
+		method = stdhttp.MethodGet
+	}
+	for k, e := range errs {
+		errs[k] = fmt.Errorf("request %d (%s %s): %w", i+1, method, tc.Request.Path, e)
+	}
+	return errors.Join(errs...)
+}
+
+// runRequest runs one request, event or input and its assertions.
+func runRequest(
 	ctx context.Context,
 	handler stdhttp.Handler,
 	tc domain.TestCase,
 	opts Options,
+	cookies map[string]*stdhttp.Cookie,
 ) Result {
-	kdeps_debug.Log("enter: selftest.runOne")
-	started := time.Now()
 	timeout, err := caseTimeout(tc, opts.DefaultTimeout)
 	if err != nil {
-		return Result{Name: tc.Name, Err: err, Duration: time.Since(started)}
+		return Result{Err: err}
 	}
 	asked := &askedApprovals{answer: tc.Approve}
 	steps := domain.NewStepLog()
-	caseCtx := domain.WithStepLog(domain.WithApprover(ctx, asked.approve), steps)
+	ctx = domain.WithStepLog(domain.WithApprover(ctx, asked.approve), steps)
+	ctx = domain.WithFailures(domain.WithMockReplies(ctx, tc.Mock), tc.Fail)
 	rec, body := httptest.NewRecorder(), ""
-	if tc.Event != nil {
-		rec.Code = 0 // the run of an event has no HTTP status
-		body, err = runEvent(caseCtx, opts.Event, tc, timeout)
+	if tc.Event != nil || tc.Input != nil {
+		rec.Code = 0 // this run has no HTTP status
+		body, err = runEvent(ctx, opts, tc, timeout)
 	} else {
 		var req *stdhttp.Request
-		if req, err = newRequest(caseCtx, tc, opts); err == nil {
+		if req, err = newRequest(ctx, tc, opts); err == nil {
+			for _, name := range slices.Sorted(maps.Keys(cookies)) {
+				req.AddCookie(cookies[name])
+			}
 			rec, err = serve(handler, req, timeout)
 		}
 		if err == nil {
 			body = rec.Body.String()
+			keepCookies(cookies, rec)
 		}
 	}
 	if err != nil {
 		if running := steps.Running(); errors.Is(err, errTimedOut) && len(running) > 0 {
 			err = fmt.Errorf("%w in step %s", err, strings.Join(running, ", "))
 		}
-		return Result{Name: tc.Name, Err: err, Duration: time.Since(started)}
+		return Result{Err: err}
 	}
 	err = asked.check(tc.Assert.Approvals)
 	if err == nil {
 		err = errors.Join(checkAssertions(rec, body, tc), checkSteps(steps, tc.Assert.Steps))
 	}
-	if err == nil {
-		err = checkJudges(ctx, tc, body, opts.Review)
-	}
-	return Result{
-		Name:     tc.Name,
-		Status:   rec.Code,
-		Duration: time.Since(started),
-		Body:     body,
-		Err:      err,
+	return Result{Status: rec.Code, Body: body, Err: err}
+}
+
+// keepCookies puts the cookies that a response sets in cookies, and takes out
+// the ones that it deletes.
+func keepCookies(cookies map[string]*stdhttp.Cookie, rec *httptest.ResponseRecorder) {
+	res := rec.Result()
+	defer res.Body.Close()
+	for _, c := range res.Cookies() {
+		if c.MaxAge < 0 {
+			delete(cookies, c.Name)
+			continue
+		}
+		cookies[c.Name] = &stdhttp.Cookie{Name: c.Name, Value: c.Value}
 	}
 }
 
@@ -242,7 +304,7 @@ func newRequest(ctx context.Context, tc domain.TestCase, opts Options) (*stdhttp
 		return nil, err
 	}
 
-	req := httptest.NewRequestWithContext(domain.WithMockReplies(ctx, tc.Mock), method, target, bytes.NewReader(body))
+	req := httptest.NewRequestWithContext(ctx, method, target, bytes.NewReader(body))
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}

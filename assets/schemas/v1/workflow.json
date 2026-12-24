@@ -627,6 +627,11 @@
             "required": [
               "event"
             ]
+          },
+          {
+            "required": [
+              "input"
+            ]
           }
         ],
         "properties": {
@@ -639,6 +644,11 @@
             "description": "Runs the workflow once with this event of a listener, in place of request: input('key') reads its fields.",
             "additionalProperties": true
           },
+          "input": {
+            "type": "object",
+            "description": "Runs the workflow once with these values, in place of request: for a workflow with no route, such as a prompt or an agent that another agent calls. get('key') and input('key') read them.",
+            "additionalProperties": true
+          },
           "listener": {
             "type": "string",
             "description": "The id of the listener that event comes from. Not needed when the workflow has one."
@@ -647,6 +657,14 @@
             "type": "object",
             "description": "Fixed outputs for steps in this case: actionId -> value. A chat step answers with it and calls no model (an object reply is sent as JSON); any other step does not run and its output is the value.",
             "additionalProperties": true
+          },
+          "fail": {
+            "type": "object",
+            "description": "Steps that fail in this case: actionId -> error text. The step does not run, and its onError applies.",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
           },
           "approve": {
             "type": "boolean",
@@ -722,8 +740,12 @@
                     },
                     "with": {
                       "type": "object",
-                      "description": "with: values that the component of the step must get, after the expressions. A key that is not listed is not compared.",
+                      "description": "with: values that the component of the step, or params that its agent, must get, after the expressions. A key that is not listed is not compared.",
                       "additionalProperties": true
+                    },
+                    "prompt": {
+                      "type": "string",
+                      "description": "Text that the prompt of a chat step must contain, after the expressions."
                     }
                   },
                   "additionalProperties": false
@@ -858,6 +880,162 @@
             "minimum": 0,
             "maximum": 1,
             "description": "Pass rate the runs need (default 1: every run)."
+          },
+          "then": {
+            "type": "array",
+            "description": "Requests that the same client sends after request, in order, with the cookies of the responses before.",
+            "items": {
+              "type": "object",
+              "required": [
+                "request"
+              ],
+              "properties": {
+                "request": {
+                  "type": "object",
+                  "required": [
+                    "path"
+                  ],
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "description": "HTTP method (GET, POST, PUT, DELETE, PATCH). Defaults to GET."
+                    },
+                    "path": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "headers": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "query": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "body": {
+                      "description": "Request body, encoded as JSON, or as a form when the Content-Type header is application/x-www-form-urlencoded. With files, a map of the other form fields."
+                    },
+                    "rawBody": {
+                      "type": "string",
+                      "description": "The request body as it is, in place of body: text that is not JSON, or JSON that is not valid. Its Content-Type is application/json when headers sets none."
+                    },
+                    "files": {
+                      "type": "object",
+                      "description": "Uploads files as a form: field name -> path of a file in the project.",
+                      "additionalProperties": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "mock": {
+                  "type": "object",
+                  "description": "Fixed outputs for steps in this case: actionId -> value. A chat step answers with it and calls no model (an object reply is sent as JSON); any other step does not run and its output is the value.",
+                  "additionalProperties": true
+                },
+                "fail": {
+                  "type": "object",
+                  "description": "Steps that fail in this case: actionId -> error text. The step does not run, and its onError applies.",
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "approve": {
+                  "type": "boolean",
+                  "description": "Answers every approval this case meets: true runs the step, false rejects it. Left out, a case that meets an approval fails at once."
+                },
+                "assert": {
+                  "type": "object",
+                  "properties": {
+                    "approvals": {
+                      "type": "array",
+                      "description": "The approval names this case asks, in order; [] means none.",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "steps": {
+                      "type": "object",
+                      "description": "Steps to look at: actionId -> what the step must have done.",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "ran": {
+                            "type": "boolean",
+                            "description": "true: the step ran, or its mock answered. false: it was skipped."
+                          },
+                          "with": {
+                            "type": "object",
+                            "description": "with: values that the component of the step, or params that its agent, must get, after the expressions. A key that is not listed is not compared.",
+                            "additionalProperties": true
+                          },
+                          "prompt": {
+                            "type": "string",
+                            "description": "Text that the prompt of a chat step must contain, after the expressions."
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "maximum": 599
+                    },
+                    "headers": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "body": {
+                      "type": "object",
+                      "properties": {
+                        "contains": {
+                          "type": "string"
+                        },
+                        "equals": {
+                          "type": "string"
+                        },
+                        "jsonPath": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "path"
+                            ],
+                            "properties": {
+                              "path": {
+                                "type": "string",
+                                "description": "JSONPath subset: $, .key, and [n] steps."
+                              },
+                              "equals": {},
+                              "contains": {
+                                "type": "string"
+                              },
+                              "exists": {
+                                "type": "boolean"
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
           }
         },
         "additionalProperties": false

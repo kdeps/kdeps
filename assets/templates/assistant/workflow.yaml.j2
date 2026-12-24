@@ -14,3 +14,22 @@ deploy:
 repl:
   prompt: "> "
   sessionId: {{ name }}      # one stored conversation; change it to start a new one
+
+# kdeps test . runs these cases. mock: takes the place of the model: it calls
+# the tool for real and then replies, so this case needs no model.
+evals:
+  - name: lists the files it is asked about
+    input:
+      message: "Which files are here?"
+    mock:
+      assistant:
+        toolCalls:
+          - name: list_files
+            arguments: {path: "."}
+        reply: "Here is the list."
+    assert:
+      steps:
+        assistant:
+          prompt: "Which files are here?"
+      body:
+        contains: "Here is the list."

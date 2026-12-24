@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -37,6 +38,21 @@ func checkSteps(log *domain.StepLog, want map[string]domain.TestStepAssert) erro
 	return nil
 }
 
+// checkPrompt passes when a prompt of chat step id contains text.
+func checkPrompt(log *domain.StepLog, id, text string) error {
+	prompts, err := log.Prompts(id)
+	if err != nil {
+		return err
+	}
+	if len(prompts) == 0 {
+		return errors.New("it did not run")
+	}
+	if slices.ContainsFunc(prompts, func(p string) bool { return strings.Contains(p, text) }) {
+		return nil
+	}
+	return fmt.Errorf("the prompt does not contain %q, got %q", text, prompts[len(prompts)-1])
+}
+
 func checkStep(log *domain.StepLog, id string, want domain.TestStepAssert) error {
 	ran, calls, err := log.Step(id)
 	if want.Ran != nil && *want.Ran != ran {
@@ -44,6 +60,11 @@ func checkStep(log *domain.StepLog, id string, want domain.TestStepAssert) error
 			return errors.New("it ran, expected ran: false")
 		}
 		return errors.New("it did not run")
+	}
+	if want.Prompt != "" {
+		if promptErr := checkPrompt(log, id, want.Prompt); promptErr != nil {
+			return promptErr
+		}
 	}
 	if want.With == nil {
 		return nil
@@ -67,7 +88,7 @@ func checkStep(log *domain.StepLog, id string, want domain.TestStepAssert) error
 // matchValue compares got with want: a map needs only the keys that want
 // names, a list needs the same items.
 func matchValue(path string, got, want any) error {
-	mismatch := fmt.Errorf("%s: expected %v, got %v", path, want, got)
+	mismatch := fmt.Errorf("%s: expected %s, got %s", path, shownValue(want), shownValue(got))
 	switch w := want.(type) {
 	case map[string]any:
 		if g, ok := got.(map[string]any); ok {
@@ -86,6 +107,9 @@ func matchValue(path string, got, want any) error {
 	}
 	return mismatch
 }
+
+// shownValue is a value of a message: a list or a map as JSON.
+func shownValue(value any) string { return plainText(asDecodedJSON(value)) }
 
 func matchMap(path string, got, want map[string]any) error {
 	for _, key := range slices.Sorted(maps.Keys(want)) {

@@ -35,16 +35,23 @@ type EventRun func(ctx context.Context, listener string, event map[string]any) (
 
 // runEvent runs a case that has event: and returns the output as text: a
 // string as it is, any other value as JSON, "" for no output.
-func runEvent(ctx context.Context, run EventRun, tc domain.TestCase, timeout time.Duration) (string, error) {
+func runEvent(ctx context.Context, opts Options, tc domain.TestCase, timeout time.Duration) (string, error) {
 	kdeps_debug.Log("enter: selftest.runEvent")
+	run, values := opts.Event, tc.Event
+	if tc.Input != nil {
+		run, values = nil, tc.Input
+		if opts.Input != nil {
+			run = func(ctx context.Context, _ string, input map[string]any) (any, error) { return opts.Input(ctx, input) }
+		}
+	}
 	if run == nil {
 		return "", errors.New("the workflow has no listener for event")
 	}
-	event, err := asJSON(*tc.Event)
+	event, err := asJSON(*values)
 	if err != nil {
 		return "", err
 	}
-	ctx, cancel := context.WithTimeout(domain.WithMockReplies(ctx, tc.Mock), timeout)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	type answer struct {
 		output any

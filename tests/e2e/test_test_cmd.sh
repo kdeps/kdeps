@@ -283,3 +283,60 @@ if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -q 'PASS  object' && echo "$OUTP
 else
     test_failed "test - every failed check, objects by value, no token, a failed run" "exit=$STATUS output: $(echo "$OUTPUT" | tail -25)"
 fi
+
+# then: is the same client, fail: goes through onError, input: needs no route,
+# and a mocked chat with loop: runs its tools.
+mkdir -p "$TMP/flow/resources"
+cat >"$TMP/flow/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: flow, version: "1.0.0", targetActionId: response}
+deploy:
+  apiServer:
+    portNum: $HELD_PORT
+    routes: [{path: /api/v1/count, methods: [POST]}]
+evals:
+  - name: counts in one session
+    request: {method: POST, path: /api/v1/count, body: {q: one}}
+    mock: {price: 5, agent: ok}
+    assert: {body: {jsonPath: [{path: \$.data.n, equals: 1}]}}
+    then:
+      - request: {method: POST, path: /api/v1/count, body: {q: two}}
+        fail: {price: "connection refused"}
+        assert:
+          status: 200
+          steps: {agent: {prompt: "Q: two"}}
+          body: {jsonPath: [{path: \$.data.n, equals: 2}, {path: \$.data.price, equals: 0}]}
+  - name: runs the tools of a loop
+    input: {q: hi}
+    mock:
+      price: 5
+      agent: {toolCalls: [{name: list_files, arguments: {path: "."}}], reply: listed}
+    assert: {body: {jsonPath: [{path: \$.answer, equals: listed}]}}
+YAML
+cat >"$TMP/flow/resources/price.yaml" <<'YAML'
+actionId: price
+flow: {onError: {action: continue, fallback: 0}}
+component: {name: exec, with: {command: "exit 3"}}
+YAML
+cat >"$TMP/flow/resources/agent.yaml" <<'YAML'
+actionId: agent
+chat:
+  model: {name: gpt-x, backend: openai}
+  context: {prompt: "Q: {{ get('q') }}"}
+  loop: {tools: [list_files]}
+YAML
+cat >"$TMP/flow/resources/response.yaml" <<'YAML'
+actionId: response
+flow: {requires: [price, agent]}
+before: ["set('n', default(get('n', 'session'), 0) + 1, 'session')"]
+apiResponse:
+  response: {n: "{{ get('n', 'session') }}", price: "{{ get('price') }}", answer: "{{ get('agent').message.content }}"}
+YAML
+OUTPUT=$(OPENAI_API_KEY=x "$KDEPS_BIN" test "$TMP/flow" 2>&1)
+STATUS=$?
+if [ "$STATUS" -eq 0 ] && echo "$OUTPUT" | grep -q "2 passed, 0 failed"; then
+    test_passed "test - then, fail, input and the tools of a loop"
+else
+    test_failed "test - then, fail, input and the tools of a loop" "exit=$STATUS output: $(echo "$OUTPUT" | tail -20)"
+fi

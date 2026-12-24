@@ -21,6 +21,7 @@ package domain
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -111,6 +112,10 @@ type TestCase struct {
 	// Event runs the workflow once with this event of a listener, in place of
 	// Request: input('key') reads its fields.
 	Event *map[string]interface{} `yaml:"event,omitempty"`
+	// Input runs the workflow once with these values, in place of Request and
+	// Event: for a workflow with no route, such as a prompt or an agent that
+	// another agent calls. get('key') and input('key') read them.
+	Input *map[string]interface{} `yaml:"input,omitempty"`
 	// Listener is the id of the listener Event comes from. Not needed when the
 	// workflow has one.
 	Listener string `yaml:"listener,omitempty"`
@@ -130,9 +135,59 @@ type TestCase struct {
 	// chat step answers with it and calls no model (an object reply is sent
 	// as JSON); any other step does not run and its output is the value.
 	Mock map[string]interface{} `yaml:"mock,omitempty"`
+	// Fail makes steps fail for this case (actionId -> error text). The step
+	// does not run, and its onError applies.
+	Fail map[string]string `yaml:"fail,omitempty"`
+	// Then are requests that the same client sends after Request, in order.
+	Then []TestFollowUp `yaml:"then,omitempty"`
 	// Approve answers every approval the case meets: true runs the step,
 	// false rejects it. Nil fails the case as soon as a step asks.
 	Approve *bool `yaml:"approve,omitempty"`
+}
+
+// TestFollowUp is one more request of a case. It has the cookies of the
+// responses before it, so it is in the same session.
+type TestFollowUp struct {
+	Request TestRequest `yaml:"request"`
+	Assert  TestAssert  `yaml:"assert"`
+	// Mock and Fail replace the entries of the case with the same actionId.
+	Mock map[string]interface{} `yaml:"mock,omitempty"`
+	Fail map[string]string      `yaml:"fail,omitempty"`
+	// Approve replaces the answer of the case when it is set.
+	Approve *bool `yaml:"approve,omitempty"`
+}
+
+// Requests returns tc and then each of its follow-ups as a case of its own,
+// with the mocks and failures it has from tc.
+func (tc TestCase) Requests() []TestCase {
+	all := []TestCase{tc}
+	for _, next := range tc.Then {
+		follow := TestCase{
+			Name: tc.Name, Request: next.Request, Assert: next.Assert, Timeout: tc.Timeout, Approve: tc.Approve,
+			Mock: maps.Clone(tc.Mock), Fail: maps.Clone(tc.Fail),
+		}
+		if next.Approve != nil {
+			follow.Approve = next.Approve
+		}
+		for id, value := range next.Mock {
+			follow.Mock = setKey(follow.Mock, id, value)
+			delete(follow.Fail, id)
+		}
+		for id, text := range next.Fail {
+			follow.Fail = setKey(follow.Fail, id, text)
+			delete(follow.Mock, id)
+		}
+		all = append(all, follow)
+	}
+	return all
+}
+
+func setKey[V any](m map[string]V, key string, value V) map[string]V {
+	if m == nil {
+		m = map[string]V{}
+	}
+	m[key] = value
+	return m
 }
 
 // EvalModel names the model that reviews an eval's criteria judges.
@@ -180,9 +235,12 @@ type TestAssert struct {
 type TestStepAssert struct {
 	// Ran is whether the step ran (a mocked step counts) or was skipped.
 	Ran *bool `yaml:"ran,omitempty"`
-	// With are with: values that the component of the step must have got, after
-	// the expressions. A key that is not listed is not compared.
+	// With are the with: values that the component of the step (or the params
+	// that its agent) must have got, after the expressions. A key that is not
+	// listed is not compared.
 	With map[string]interface{} `yaml:"with,omitempty"`
+	// Prompt is text that the prompt of a chat step must contain.
+	Prompt string `yaml:"prompt,omitempty"`
 }
 
 // TestBodyAssert describes assertions on the response body.

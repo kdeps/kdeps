@@ -29,3 +29,19 @@ resources:
       success: true
       response:
         answer: get('llm').message.content
+
+# This agent has no route: input: gives it the params of the agent: step.
+evals:
+  - name: answers a question
+    input:
+      q: "Hello!"
+    mock:
+      llm: "Hi there!"
+    assert:
+      steps:
+        llm:
+          prompt: "Hello!"
+      body:
+        jsonPath:
+          - path: $.answer
+            equals: "Hi there!"

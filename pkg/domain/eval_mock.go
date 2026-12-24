@@ -22,6 +22,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -45,6 +46,30 @@ func MockReplies(ctx context.Context) map[string]interface{} {
 	}
 	mocks, _ := ctx.Value(mockRepliesKey{}).(map[string]interface{})
 	return mocks
+}
+
+type failuresKey struct{}
+
+// WithFailures returns ctx carrying the fail: of an eval case (actionId ->
+// error text): those steps fail with this error and do not run.
+func WithFailures(ctx context.Context, failures map[string]string) context.Context {
+	if len(failures) == 0 {
+		return ctx
+	}
+	return context.WithValue(ctx, failuresKey{}, failures)
+}
+
+// FailureOf returns the error that the eval case of ctx gives step actionID,
+// or nil.
+func FailureOf(ctx context.Context, actionID string) error {
+	if ctx == nil {
+		return nil
+	}
+	failures, _ := ctx.Value(failuresKey{}).(map[string]string)
+	if text, ok := failures[actionID]; ok {
+		return errors.New(text)
+	}
+	return nil
 }
 
 // MockToolCall is one entry of a chat mock's toolCalls:.

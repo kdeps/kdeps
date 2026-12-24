@@ -21,6 +21,7 @@ package llm
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -38,6 +39,12 @@ func (e *Executor) Execute(
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: Execute")
 	config = withJSONSchemaOutput(config)
+	if len(config.MockCalls) > 0 || config.MockReply != nil {
+		e.logMockPrompt(ctx, config)
+	}
+	if len(config.MockCalls) > 0 && config.Loop != nil {
+		return e.mockLoopCalls(ctx, config)
+	}
 	if len(config.MockCalls) > 0 {
 		return e.mockToolCalls(ctx, config)
 	}
@@ -260,6 +267,66 @@ func (e *Executor) mockResult(config *domain.ChatConfig) (interface{}, error) {
 		},
 	}
 	return e.formatExecuteResult(response, config, 0, nil)
+}
+
+// logMockPrompt records the prompt of a mocked chat, for assert.steps.
+func (e *Executor) logMockPrompt(ctx *executor.ExecutionContext, config *domain.ChatConfig) {
+	if ctx == nil {
+		return
+	}
+	steps := domain.StepLogFrom(ctx.Ctx)
+	if steps == nil {
+		return
+	}
+	evaluator := expression.NewEvaluator(ctx.API)
+	prompt := ""
+	resolved, err := e.resolveConfig(evaluator, ctx, config)
+	if err == nil {
+		prompt, err = e.renderPrompt(evaluator, ctx, resolved)
+	}
+	steps.Asked(config.ActionID, prompt, err)
+}
+
+// mockLoopCalls has the agent loop of a chat with loop: run the tool calls of
+// an eval case's mock:, with a model that is a script. A call that fails fails
+// the step, as in a chat without loop.
+func (e *Executor) mockLoopCalls(ctx *executor.ExecutionContext, config *domain.ChatConfig) (interface{}, error) {
+	run := currentLoopRunner()
+	if run == nil {
+		return nil, errors.New("chat loop: no agent loop runner is installed")
+	}
+	evaluator := expression.NewEvaluator(ctx.API)
+	resolved, err := e.resolveConfig(evaluator, ctx, config)
+	if err != nil {
+		return nil, err
+	}
+	prompt, err := e.renderPrompt(evaluator, ctx, resolved)
+	if err != nil {
+		return nil, err
+	}
+	var failed error
+	reply, err := run(LoopRequest{
+		Ctx: ctx.Ctx, Workflow: ctx.Workflow, Prompt: prompt, Model: "mock",
+		Tools: resolved.Loop.Tools, MaxRounds: max(resolved.Loop.MaxRounds, len(config.MockCalls)+1),
+		Memory:    resolved.Loop.Memory,
+		Approve:   e.loopApprover(ctx),
+		MockCalls: config.MockCalls, MockReply: config.MockReply,
+		OnToolCall: func(tool string, took time.Duration, callErr error) {
+			e.logToolCall(ctx, tool, took, callErr)
+			if callErr != nil && failed == nil {
+				failed = fmt.Errorf("mock: tool call %s: %w", tool, callErr)
+			}
+		},
+	})
+	if failed != nil {
+		return nil, failed
+	}
+	if err != nil {
+		return nil, fmt.Errorf("chat loop: %w", err)
+	}
+	answered := *resolved
+	answered.MockReply = &reply
+	return e.mockResult(&answered)
 }
 
 // mockToolCalls runs the tool calls that an eval case's mock: has the model

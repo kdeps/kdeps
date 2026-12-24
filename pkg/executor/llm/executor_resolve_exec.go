@@ -148,6 +148,20 @@ func checkPromptValue(cfg *domain.ChatConfig, prompt string) error {
 		"the prompt is empty: %s has no value for this request", strings.TrimSpace(cfg.Prompt)))
 }
 
+// renderPrompt is the prompt of the chat after its expressions.
+func (e *Executor) renderPrompt(
+	evaluator *expression.Evaluator, ctx *executor.ExecutionContext, config *domain.ChatConfig,
+) (string, error) {
+	if config.LiteralPrompt {
+		return config.Prompt, nil
+	}
+	prompt, err := e.evaluateText(evaluator, ctx, config, config.Prompt)
+	if err != nil {
+		return "", fmt.Errorf("failed to evaluate prompt: %w", err)
+	}
+	return prompt, checkPromptValue(config, prompt)
+}
+
 func (e *Executor) resolveModelForExecution(
 	evaluator *expression.Evaluator,
 	ctx *executor.ExecutionContext,
@@ -158,16 +172,11 @@ func (e *Executor) resolveModelForExecution(
 		return "", "", nil, err
 	}
 
-	promptStr := resolvedConfig.Prompt
-	if !resolvedConfig.LiteralPrompt {
-		promptStr, err = e.evaluateText(evaluator, ctx, resolvedConfig, resolvedConfig.Prompt)
-		if err != nil {
-			return "", "", nil, fmt.Errorf("failed to evaluate prompt: %w", err)
-		}
-		if err = checkPromptValue(resolvedConfig, promptStr); err != nil {
-			return "", "", nil, err
-		}
+	promptStr, err := e.renderPrompt(evaluator, ctx, resolvedConfig)
+	if err != nil {
+		return "", "", nil, err
 	}
+	domain.StepLogFrom(ctx.Ctx).Asked(resolvedConfig.ActionID, promptStr, nil)
 
 	// "auto-router" needs no llm.models config at all -- unlike "router"
 	// (which delegates to the user's configured candidates), it always

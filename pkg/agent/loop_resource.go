@@ -58,7 +58,7 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			Backend:       req.Backend,
 			BaseURL:       req.BaseURL,
 			MaxToolRounds: req.MaxRounds,
-			Streamer:      executorLLM.NewAdapter(req.Ctx, req.BaseURL),
+			Streamer:      loopModel(req),
 			Store:         store,
 			// The reply goes back through the workflow; tool display and
 			// narration have no terminal to land on.

@@ -50,11 +50,11 @@ func TestValidateEvalEvents(t *testing.T) {
 	}
 	require.NoError(t, ValidateEvalEvents(wf(steps("reply", event), "telegram_updates")))
 	for want, w := range map[string]*domain.Workflow{
-		"the workflow has no input.listen":                          wf(domain.TestCase{Event: &event}),
-		"set listener: the workflow has several (a, b)":             wf(domain.TestCase{Event: &event}, "a", "b"),
-		`no listener orders; did you mean "order"?`:                 wf(domain.TestCase{Event: &event, Listener: "orders"}, "order"),
-		`assert.steps: replay is not a step; did you mean "reply"?`: wf(steps("replay", nil), "a"),
-		"assert.steps.llm.with: only a component: step":             wf(steps("llm", event), "a"),
+		"the workflow has no input.listen":                           wf(domain.TestCase{Event: &event}),
+		"set listener: the workflow has several (a, b)":              wf(domain.TestCase{Event: &event}, "a", "b"),
+		`no listener orders; did you mean "order"?`:                  wf(domain.TestCase{Event: &event, Listener: "orders"}, "order"),
+		`assert.steps: replay is not a step; did you mean "reply"?`:  wf(steps("replay", nil), "a"),
+		"assert.steps.llm.with: only a component: or an agent: step": wf(steps("llm", event), "a"),
 	} {
 		require.ErrorContains(t, ValidateEvalEvents(w), want)
 	}
@@ -64,12 +64,48 @@ func TestValidateTestCases_Event(t *testing.T) {
 	event := map[string]any{}
 	require.NoError(t, ValidateTestCases([]domain.TestCase{{Name: "e", Event: &event}}))
 	for want, tc := range map[string]domain.TestCase{
-		"request.path is required (or event": {},
-		"listener needs event":               {Listener: "a"},
-		"set request or event, not both":     {Event: &event, Request: domain.TestRequest{Path: "/x"}},
-		"no HTTP response":                   {Event: &event, Assert: domain.TestAssert{Status: 200}},
+		"request.path is required (or event":  {},
+		"listener needs event":                {Listener: "a"},
+		"set one of request, event and input": {Event: &event, Request: domain.TestRequest{Path: "/x"}},
+		"no HTTP response":                    {Event: &event, Assert: domain.TestAssert{Status: 200}},
 	} {
 		tc.Name = "e"
 		require.ErrorContains(t, ValidateTestCases([]domain.TestCase{tc}), want)
 	}
+}
+
+func TestValidateEvals_FailInputThen(t *testing.T) {
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		{ActionID: "llm", Chat: &domain.ChatConfig{}},
+		{ActionID: "ask", Agent: &domain.AgentCallConfig{}},
+	}}
+	get := domain.TestRequest{Path: "/a"}
+	input := map[string]any{"q": "hi"}
+	for want, tc := range map[string]domain.TestCase{
+		`fail: lmm is not a step; did you mean "llm"?`: {Request: get, Fail: map[string]string{"lmm": "x"}},
+		"llm is in mock and in fail": {
+			Request: get, Fail: map[string]string{"llm": "x"}, Mock: map[string]any{"llm": "y"},
+		},
+		"assert.steps.ask.prompt: only a chat: step": {
+			Request: get, Assert: domain.TestAssert{Steps: map[string]domain.TestStepAssert{"ask": {Prompt: "x"}}},
+		},
+		"assert.steps: gone is not a step": {Request: get, Then: []domain.TestFollowUp{{
+			Request: get, Assert: domain.TestAssert{Steps: map[string]domain.TestStepAssert{"gone": {}}},
+		}}},
+	} {
+		tc.Name = "e"
+		wf.Tests = []domain.TestCase{tc}
+		require.ErrorContains(t, ValidateEvalEvents(wf), want)
+	}
+	for want, tc := range map[string]domain.TestCase{
+		"then sends more requests":  {Input: &input, Then: []domain.TestFollowUp{{Request: get}}},
+		"has no HTTP response":      {Input: &input, Assert: domain.TestAssert{Status: 200}},
+		"request.path is required":  {Request: get, Then: []domain.TestFollowUp{{}}},
+		"rawBody is the whole body": {Request: domain.TestRequest{Path: "/", RawBody: "x", Body: 1}},
+		`invalid method "GRAB"`:     {Request: domain.TestRequest{Path: "/", Method: "GRAB"}},
+	} {
+		tc.Name = "e"
+		require.ErrorContains(t, ValidateTestCases([]domain.TestCase{tc}), want)
+	}
+	require.NoError(t, ValidateTestCases([]domain.TestCase{{Name: "e", Input: &input}}))
 }
