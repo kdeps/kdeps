@@ -21,6 +21,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -95,9 +96,14 @@ func ApprovalRequest(ctx context.Context, args map[string]any) (string, error) {
 	}
 	toolName := stringArg(args, argToolName)
 	action := stringArg(args, argAction)
+	if toolName == "" || action == "" {
+		// An empty action would cover every call of the tool.
+		return "", errors.New(toolApprovalRequest + ": tool_name and action are required")
+	}
 	token := approvalBackend.RequestApproval(toolName, action)
-	return fmt.Sprintf("Requested approval token %s for tool=%q action=%q\nAsk the user to grant it.",
-		token.ID, toolName, action), nil
+	return fmt.Sprintf("Requested approval token %s for tool=%q action=%q\n"+
+		"Stop and ask the user to run: kdeps approve %s\nThe token covers one call, and ends in 5 minutes.",
+		token.ID, toolName, action, token.ID), nil
 }
 
 // ApprovalGrant grants one pending token.

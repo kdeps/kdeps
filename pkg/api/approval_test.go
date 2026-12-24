@@ -77,7 +77,10 @@ func TestApproval_RoundTrip(t *testing.T) {
 	})
 	approvalText(t, got, err,
 		"Requested approval token token-1 for tool=\"bash_exec\" action=\"rm -rf /tmp/cache\"\n"+
-			"Ask the user to grant it.")
+			"Stop and ask the user to run: kdeps approve token-1\n"+
+			"The token covers one call, and ends in 5 minutes.")
+	_, err = ApprovalRequest(ctx, map[string]any{argToolName: "bash_exec"})
+	approvalErr(t, err, "approval_request: tool_name and action are required")
 	got, err = ApprovalList(ctx, nil)
 	approvalText(t, got, err,
 		"token-1 | pending | 2026-10-20T01:02:03Z | scope: tool=\"bash_exec\" action=\"rm -rf /tmp/cache\"")

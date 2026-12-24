@@ -41,6 +41,13 @@ Always check for error handling. See [testing](/workflow/testing/SKILL) for cove
 
 If the graph of a skill has related skills, `load_skill` adds a hint with their names. The model can then decide if it loads them too. This only adds data. A skill with no links or topics has the same behavior as before.
 
+## One file or a folder
+
+kdeps looks for skills in `~/.kdeps/skills`, `~/.agents/skills` and the `.kdeps/skills` folder of the project. A skill is one of these:
+
+- a folder with a `SKILL.md`: `skills/review/SKILL.md`. The folder can hold other files that the skill needs
+- one file directly in the skills folder: `skills/review.md`. It must have `name:` or `description:` at the top, so a `README.md` is not a skill
+
 ## Instructions
 
 The agent automatically discovers instruction files by walking up the directory tree from the current directory:

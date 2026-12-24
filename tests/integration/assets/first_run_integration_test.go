@@ -126,6 +126,39 @@ func TestFirstRun_MinimumProfileThenOnDemand(t *testing.T) {
 	}
 }
 
+// TestValidateThenRun_InstallsTheRestOfTheTools: validate installs the one
+// tool that a project names. run then still installs the rest of the set, and
+// so the tools of the loop itself, such as subagent.
+func TestValidateThenRun_InstallsTheRestOfTheTools(t *testing.T) {
+	published := t.TempDir()
+	_, err := assets.Publish(assets.Source(), published, "test", time.Now())
+	require.NoError(t, err)
+	srv := httptest.NewServer(http.FileServer(http.Dir(published)))
+	t.Cleanup(srv.Close)
+	t.Setenv(assets.SourceEnv, t.TempDir())
+	t.Setenv("KDEPS_ASSETS_URL", srv.URL)
+	t.Setenv("KDEPS_ASSETS_DIR", t.TempDir())
+	t.Cleanup(agent.ReloadAssets)
+	t.Cleanup(func() { assets.SetOnDemand(nil) })
+
+	assets.SetOnDemand(assetsetup.InstallComponentOnDemand(t.Context(), io.Discard))
+	require.True(t, assets.InstallOnDemand("tools/read_file"))
+	assets.SetOnDemand(nil)
+	require.Contains(t, assets.MissingRequired([]string{"tools"}), "tools/subagent")
+
+	// Without a network the command goes on with what is there.
+	t.Setenv("KDEPS_ASSETS_URL", "http://127.0.0.1:1")
+	var out strings.Builder
+	require.NoError(t, assetsetup.EnsureSets(t.Context(), &out, nil, []string{"tools"}))
+	assert.Contains(t, out.String(), "kdeps goes on with what is there")
+
+	t.Setenv("KDEPS_ASSETS_URL", srv.URL)
+	require.NoError(t, assetsetup.EnsureSets(t.Context(), io.Discard, nil, []string{"tools"}))
+	assert.Empty(t, assets.MissingRequired([]string{"tools"}))
+	_, err = assets.Open("tools").ReadFile("tools/calculator.yaml")
+	require.NoError(t, err, "the whole set")
+}
+
 func TestPublish_IndexCarriesContextTokens(t *testing.T) {
 	published := t.TempDir()
 	_, err := assets.Publish(assets.Source(), published, "test", time.Now())

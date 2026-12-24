@@ -142,10 +142,11 @@ func loopResourceTools(req executorLLM.LoopRequest) (*kdepstools.Registry, error
 	memory := loopMemory(req)
 	all := builtinToolRegistry(req.Ctx)
 	if len(req.Tools) == 0 {
-		if memory {
-			return all, nil
-		}
-		return withoutMemoryTools(all), nil
+		// The notes of the user are not for every chat: a chat that may read
+		// them names knowledge_recall.
+		return withoutTools(all, func(name string) bool {
+			return name == knowledgeRecallTool || !memory && domain.IsMemoryTool(name)
+		}), nil
 	}
 	all, err := installLoopTools(req.Ctx, all, req.Tools)
 	if err != nil {
@@ -182,12 +183,14 @@ func loopMemoryStore(req executorLLM.LoopRequest) *MemoryStore {
 	return GetOrCreateMemoryStore()
 }
 
-// withoutMemoryTools is reg without the memory tools: a loop that keeps no
-// memory has no store for them, so each call would fail.
-func withoutMemoryTools(reg *kdepstools.Registry) *kdepstools.Registry {
+// knowledgeRecallTool recalls notes of the knowledge vault.
+const knowledgeRecallTool = "knowledge_recall"
+
+// withoutTools is reg without the tools that drop names.
+func withoutTools(reg *kdepstools.Registry, drop func(name string) bool) *kdepstools.Registry {
 	out := kdepstools.NewRegistry()
 	for _, t := range reg.List() {
-		if !domain.IsMemoryTool(t.Name) {
+		if !drop(t.Name) {
 			out.Register(t)
 		}
 	}

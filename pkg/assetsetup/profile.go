@@ -57,6 +57,7 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 	// checkout just runs.
 	ask := in != nil && !profileChosen(root) && !c.Disabled()
 	if ready && !ask {
+		completeSets(ctx, w, root, c, need)
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, firstRunAssetTimeout*5) //nolint:mnd // picker + download
@@ -90,6 +91,36 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 		return notInstalled(still, nil)
 	}
 	return nil
+}
+
+// completeSets installs the rest of a set that has only some of its items. A
+// command such as kdeps validate installs one tool when a project names it,
+// and the set then looked complete to kdeps run, which went on with no
+// subagent tool. A chosen profile decides for itself, so it is left as it is.
+// The command can do without the rest: with no network it says so and goes on.
+func completeSets(ctx context.Context, w io.Writer, root string, c *assets.Client, need []string) {
+	if c.Disabled() || profileChosen(root) {
+		return
+	}
+	var sets []string
+	for _, set := range need {
+		if len(assets.MissingRequired([]string{set})) > 0 {
+			sets = append(sets, set)
+		}
+	}
+	if len(sets) == 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, firstRunAssetTimeout)
+	defer cancel()
+	fmt.Fprintf(w, "Installing the rest of %s (needed by this command)...\n", strings.Join(sets, ", "))
+	watchDownloads(w, c, assetsLabel)
+	if _, err := assets.Update(ctx, root, c, sets, false); err != nil {
+		fmt.Fprintf(w, "Not installed: %v\nkdeps goes on with what is there. Later: kdeps install %s\n",
+			err, strings.Join(sets, " "))
+		return
+	}
+	onChange()
 }
 
 // profileChosen reports whether a profile name is already stored.

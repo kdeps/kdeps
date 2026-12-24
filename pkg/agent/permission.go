@@ -334,7 +334,7 @@ func (e *PermissionEnforcer) Allow(toolName string) (bool, string) {
 		return true, ""
 	}
 	return false, fmt.Sprintf(
-		"tool %q requires permission %q but current mode is %q (set KDEPS_PERMISSION_MODE or Config.PermissionMode)",
+		"tool %q requires permission %q but current mode is %q (set KDEPS_PERMISSION_MODE)",
 		toolName, required, e.mode,
 	)
 }

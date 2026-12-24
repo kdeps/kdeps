@@ -76,12 +76,14 @@ func RegisterBuiltinTools(ctx context.Context, reg *kdepstools.Registry) {
 }
 
 // registerStructuredTools registers sql_ops, SQL against a named connection,
-// and sql_read, its read-only twin for agents that answer from a database.
+// and sql_read, its read-only twin for agents that answer from a database, and
+// knowledge_recall, which reads the knowledge vault.
 // file_ops and git_ops are python: tools (registerDeclaredTools). An agent
 // call and the shipped component reach the same handler.
 func registerStructuredTools(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "sql_ops", api.SQLOps)
 	registerAPITool(ctx, reg, "sql_read", api.SQLRead)
+	registerAPITool(ctx, reg, knowledgeRecallTool, api.KnowledgeRecall)
 }
 
 // registerInstructTool returns one harness section or one /instruct briefing.

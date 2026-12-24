@@ -94,7 +94,7 @@ var requiredTools = []string{
 	"read_file", "write_file", "edit_file", "list_files", "tail_file",
 	"bash_exec", "bash_job_list", "bash_job_wait", "search_local",
 	"memory_save", "memory_search", "memory_query", "memory_delete",
-	"load_skill", "load_tools", "identity_get",
+	"load_skill", "load_tools", "identity_get", "subagent", "ask_question",
 	"judge_verdict",
 }
 
