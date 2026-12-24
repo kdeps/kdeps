@@ -68,7 +68,7 @@ func (c *chat) command(line string) (bool, bool) {
 		return true, c.runAction(actionID, params)
 	}
 
-	if near := suggest.Closest(cmd, commandNames); near != "" {
+	if near := suggest.Closest(cmd, commandNames()); near != "" {
 		fmt.Fprintf(w, "Unknown command %s. Did you mean %s? /help lists the commands.\n", cmd, near)
 		return true, false
 	}
@@ -76,15 +76,16 @@ func (c *chat) command(line string) (bool, bool) {
 }
 
 // commandNames are the commands of the prompt, for a mistyped one and for Tab.
-//
-//nolint:gochecknoglobals // read-only
-var commandNames = []string{"/help", "/list", "/new", "/run", "/tool", "/component", "/quit", "/exit"}
+func commandNames() []string {
+	return []string{"/help", "/list", "/new", "/run", "/tool", "/component", "/quit", "/exit"}
+}
 
 // commandCompleter completes the commands with Tab, and the step of /run.
 func commandCompleter(workflow *domain.Workflow) readline.AutoCompleter {
 	steps := slices.Sorted(maps.Keys(resourceActionIDs(workflow)))
-	items := make([]readline.PrefixCompleterInterface, 0, len(commandNames))
-	for _, name := range commandNames {
+	names := commandNames()
+	items := make([]readline.PrefixCompleterInterface, 0, len(names))
+	for _, name := range names {
 		var args []readline.PrefixCompleterInterface
 		if name == "/run" || name == "/tool" || name == "/component" {
 			for _, id := range steps {

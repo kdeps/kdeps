@@ -85,9 +85,9 @@ func (r *promptReload) load() (*domain.Workflow, error) {
 func (r *promptReload) files() string {
 	var list strings.Builder
 	dir := filepath.Dir(r.path)
-	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return nil //nolint:nilerr // a file that is gone is a change by itself
+	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, _ error) error {
+		if d == nil { // the folder is gone, which is a change by itself
+			return nil
 		}
 		if d.IsDir() {
 			if path != dir && (strings.HasPrefix(d.Name(), ".") || d.Name() == "node_modules") {
