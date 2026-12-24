@@ -430,7 +430,7 @@ tools:
 
 If kdeps cannot load the built-in policy (for example, the asset download is blocked) or cannot parse `~/.kdeps/policy/permission.yaml`, it says so on stderr and fails closed: each tool needs `danger-full-access`, so `read-only` and `workspace-write` refuse tool calls, ask mode asks a person about each call, and the JEV judge is off. In `danger-full-access`, the default, tools run as before.
 
-A tier can also name `ask` (T2 in the built-in file, unused by default): a tool on that tier needs a person to approve each call, in every permission mode. With no terminal and no approver, kdeps refuses the call. Set `default: deny` to run tools that are not listed only in `danger-full-access`. These include workflow, component, and agency tools.
+A tier can also name `ask` (T2 in the built-in file, for example `email_send` and `stripe_post`): a tool on that tier needs a person to approve each call, in every permission mode. With no terminal and no approver, kdeps refuses the call. Set `default: deny` to run tools that are not listed only in `danger-full-access`. These include workflow, component, and agency tools.
 
 ### Ask mode with a judge
 

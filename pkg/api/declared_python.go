@@ -111,35 +111,63 @@ func callDeclaredPythonTool(
 // the working directory, or in the project folder when the script reads it.
 func resolveToolPaths(ctx context.Context, name string, s *PythonToolSpec, args map[string]any) error {
 	for _, p := range s.Paths {
+		reads := readsPath(name, p, stringArg(args, "operation"))
+		if list, ok := args[p].([]any); ok { // a list of files
+			resolved := make([]any, 0, len(list))
+			for _, item := range list {
+				v, isText := item.(string)
+				if !isText || v == "" {
+					return fmt.Errorf("%s: %s: each entry is the path of a file", name, p)
+				}
+				full, err := resolveToolPath(ctx, name, v, reads)
+				if err != nil {
+					return err
+				}
+				resolved = append(resolved, full)
+			}
+			args[p] = resolved
+			continue
+		}
 		v := stringArg(args, p)
 		if v == "" {
 			continue
 		}
-		if readsPath(name, p, stringArg(args, "operation")) {
-			v = callerFile(ctx, v)
+		full, err := resolveToolPath(ctx, name, v, reads)
+		if err != nil {
+			return err
 		}
-		if !filepath.IsAbs(v) {
-			if abs, err := filepath.Abs(v); err == nil {
-				v = abs
-			}
-		}
-		args[p] = v
-		if err := validateRootPath(v); err != nil {
-			return fmt.Errorf("%s: %w", name, err)
-		}
-		if err := validateWorkspace(v); err != nil {
-			return fmt.Errorf("%s: %w", name, err)
-		}
+		args[p] = full
 	}
 	return nil
+}
+
+func resolveToolPath(ctx context.Context, name, v string, reads bool) (string, error) {
+	if reads {
+		v = callerFile(ctx, v)
+	}
+	if !filepath.IsAbs(v) {
+		if abs, err := filepath.Abs(v); err == nil {
+			v = abs
+		}
+	}
+	if err := validateRootPath(v); err != nil {
+		return "", fmt.Errorf("%s: %w", name, err)
+	}
+	if err := validateWorkspace(v); err != nil {
+		return "", fmt.Errorf("%s: %w", name, err)
+	}
+	return v, nil
 }
 
 // readsPath reports whether the parameter names a file or a folder that must
 // be there. A path to write to, or to delete, is always the one in the working
 // directory.
 func readsPath(tool, param, operation string) bool {
-	if param == "source" {
+	switch param {
+	case "source":
 		return true
+	case "save_to":
+		return false
 	}
 	switch operation {
 	case "write", "append", "mkdir", "delete", "copy", "move", "init", "clone":

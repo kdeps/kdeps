@@ -120,6 +120,7 @@ const readingPath: [string, string, string][] = [
   ['Resources', 'API response', '/workflow/resources/api-response'],
   ['Resources', 'HTTP client', '/workflow/resources/http-client'],
   ['Resources', 'Connectors', '/workflow/resources/connectors'],
+  ['Resources', 'Email', '/workflow/resources/email'],
   ['Resources', 'Web scraper', '/workflow/resources/web-scraper'],
   ['Resources', 'Browser', '/workflow/resources/browser'],
   ['Resources', 'Computer use', '/workflow/resources/computer-use'],
@@ -365,6 +366,7 @@ export default defineConfig({
           items: [
             { text: 'API response resource', link: '/reference/resources/api-response' },
             { text: 'Connectors (GitHub, Slack, ...)', link: '/reference/resources/connectors' },
+            { text: 'Email components', link: '/reference/resources/email' },
             { text: 'embedding component', link: '/reference/resources/embedding' },
             { text: 'exec component', link: '/reference/resources/exec' },
             { text: 'File component', link: '/reference/resources/file' },
@@ -604,6 +606,7 @@ export default defineConfig({
           items: [
             { text: 'HTTP client', link: '/workflow/resources/http-client' },
             { text: 'Connectors', link: '/workflow/resources/connectors' },
+            { text: 'Email', link: '/workflow/resources/email' },
             { text: 'Web scraper', link: '/workflow/resources/web-scraper' },
             { text: 'Browser', link: '/workflow/resources/browser' },
             { text: 'Computer use', link: '/workflow/resources/computer-use' },

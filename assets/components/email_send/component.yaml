@@ -1,0 +1,72 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: email_send
+  description: Send an email, with text or HTML and attachments, through the kdeps API
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: to
+      type: string
+      required: true
+      description: 'The address to send to; more than one with commas between them'
+    - name: subject
+      type: string
+      required: true
+      description: 'The subject line'
+    - name: text
+      type: string
+      required: false
+      description: 'The message as plain text. Give text, html or both'
+    - name: html
+      type: string
+      required: false
+      description: 'The message as HTML'
+    - name: cc
+      type: string
+      required: false
+      description: 'Addresses that get a copy, with commas between them'
+    - name: bcc
+      type: string
+      required: false
+      description: 'Addresses that get a copy that the others do not see'
+    - name: reply_to
+      type: string
+      required: false
+      description: 'The address that answers go to, when it is not the sender'
+    - name: from_name
+      type: string
+      required: false
+      description: 'The name to show next to the sender''s address'
+    - name: in_reply_to
+      type: string
+      required: false
+      description: 'The message_id of the email that this one answers, so that mail programs show the two together'
+    - name: attachments
+      type: array
+      required: false
+      description: 'Paths of files to attach'
+  # The answer, parsed from JSON. No EMAIL_ADDRESS or EMAIL_PASSWORD (or vault secret) is an error.
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Send an email
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/email_send/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 150s
+      data:
+        to: "{{ get('email_send.to') }}"
+        subject: "{{ get('email_send.subject') }}"
+        text: "{{ get('email_send.text') }}"
+        html: "{{ get('email_send.html') }}"
+        cc: "{{ get('email_send.cc') }}"
+        bcc: "{{ get('email_send.bcc') }}"
+        reply_to: "{{ get('email_send.reply_to') }}"
+        from_name: "{{ get('email_send.from_name') }}"
+        in_reply_to: "{{ get('email_send.in_reply_to') }}"
+        attachments: "{{ get('email_send.attachments') }}"

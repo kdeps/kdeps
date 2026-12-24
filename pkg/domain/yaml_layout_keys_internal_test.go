@@ -66,3 +66,15 @@ apiResponse: {response: ok}
 	}
 	require.Equal(t, []string{"age", "name", "q"}, fields, "rules, fields and properties all count")
 }
+
+func TestWorkflowKeyWarnings_TopLevel(t *testing.T) {
+	var wf Workflow
+	require.NoError(t, yaml.Unmarshal([]byte("kind: Workflow\nmetadata: {name: a, nam: b}\nlisten: []\neval: []\n"+
+		"pythonVersion: \"3.12\"\nx-common: &c {a: 1}\nevals: []\n"), &wf))
+	warnings := strings.Join(wf.KeyWarnings, "\n")
+	require.Len(t, wf.KeyWarnings, 4, warnings)
+	assert.Contains(t, warnings, "line 2: unknown key metadata.nam (did you mean metadata.name?)")
+	assert.Contains(t, warnings, "line 3: listen goes under deploy.input; kdeps ignores it")
+	assert.Contains(t, warnings, "line 4: unknown key workflow.eval (did you mean workflow.evals?)")
+	assert.Contains(t, warnings, "line 5: pythonVersion goes under deploy.runtime")
+}

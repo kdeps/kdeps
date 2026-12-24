@@ -58,8 +58,8 @@ type Workflow struct {
 	// Engine uses this map to execute run.component: calls.
 	Components map[string]*Component `yaml:"-"`
 
-	// KeyWarnings are the unknown keys of deploy.apiServer, deploy.webServer,
-	// deploy.runtime and session, found when the workflow was read.
+	// KeyWarnings are the unknown keys of the workflow, its metadata,
+	// deploy.apiServer, deploy.webServer, deploy.runtime and session, found when the workflow was read.
 	KeyWarnings []string `yaml:"-" json:"-"`
 
 	// Dir is the folder of the workflow file, set by the parser.

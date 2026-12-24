@@ -69,6 +69,8 @@ The `docker-compose.yml` of `kdeps bundle package` and the manifests of `kdeps e
 | `discord_get` | GET | `DISCORD_BOT_TOKEN`, vault `discord_bot_token` | T0 (read-only) | channels, messages, users |
 | `discord_post` | POST | same as `discord_get` | T1 (workspace-write) | send messages and reactions |
 | `whatsapp_post` | POST | `WHATSAPP_ACCESS_TOKEN`, vault `whatsapp_access_token` | T1 (workspace-write) | send messages |
+| [`email_read`](/reference/resources/email) | IMAP | `EMAIL_ADDRESS`, `EMAIL_PASSWORD` (or vault `email_address`, `email_password`) | T1 (workspace-write) | read emails, save attachments |
+| [`email_send`](/reference/resources/email) | SMTP | same as `email_read` | T2 (ask) | send an email |
 | `mcp` | MCP `tools/call` | the server's own (`env:` or `headers:`) | T1 (workspace-write) | any tool of an MCP server, local or remote |
 | `a2a` | A2A `message/send` | the agent's own (`env:` or `headers:`) | T1 (workspace-write) | any skill of an A2A agent, local or remote |
 

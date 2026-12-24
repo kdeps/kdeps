@@ -104,6 +104,7 @@ All executors are part of the `kdeps` binary. You do not install them. This page
 | `component: transcribe_audio` | Speech to text via a Whisper API (OpenAI, Groq, local) - a kdeps component, YAML only | [Transcribe](/workflow/resources/transcribe) |
 | `component: transcribe_audio_offline` | Speech to text offline via whisper.cpp - a kdeps component, YAML only | [Transcribe](/workflow/resources/transcribe) |
 | `component: generate_image` | Text to a picture (OpenAI, local) - a kdeps component, YAML only | [Image](/workflow/resources/image) |
+| `component: email_send`, `email_read` | Send an email, read emails of a mailbox - kdeps components, YAML only | [Email](/workflow/resources/email) |
 | `component: speak_text` | Text to a sound file with a speech API (ElevenLabs, Groq, local) - a kdeps component, YAML only | [Speech](/workflow/resources/speak) |
 | `component: speak_text_offline` | Text to a WAV file with espeak-ng - a kdeps component, YAML only | [Speech](/workflow/resources/speak) |
 | `component: ocr_image` | Text from an image via tesseract - local, no API key (a kdeps component, YAML only) | [OCR](/workflow/resources/ocr) |

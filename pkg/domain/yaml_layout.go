@@ -513,6 +513,7 @@ func (w *Workflow) UnmarshalYAML(node *yaml.Node) error {
 				settings.Content = append(settings.Content, flat.Content[i], flat.Content[i+1])
 				continue
 			}
+			warnings = checkWorkflowKey(flat.Content[i], flat.Content[i+1], warnings)
 			rest = append(rest, flat.Content[i], flat.Content[i+1])
 		}
 		rest = append(rest, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: settingsKey}, settings)
@@ -523,6 +524,33 @@ func (w *Workflow) UnmarshalYAML(node *yaml.Node) error {
 	}
 	w.KeyWarnings = warnings
 	return nil
+}
+
+// checkWorkflowKey adds a warning when key is not a top-level key of a
+// workflow, and for each unknown key of metadata. A key that starts with x-
+// is the user's own, for example to hold a YAML anchor.
+func checkWorkflowKey(key, value *yaml.Node, warnings []string) []string {
+	switch key.Value {
+	case "apiVersion", "kind", "resources", "evals":
+		return warnings
+	case "metadata":
+		return newKeyTree("metadata", reflect.TypeFor[WorkflowMetadata]()).check(value, warnings)
+	}
+	if strings.HasPrefix(key.Value, "x-") || key.Tag == "!!merge" {
+		return warnings
+	}
+	for _, block := range []*keyTree{
+		newKeyTree("deploy.input", reflect.TypeFor[InputConfig]()),
+		settingsKeys["apiServer"],
+		settingsKeys["agentSettings"],
+	} {
+		if _, ok := block.keys[key.Value]; ok {
+			text := fmt.Sprintf("line %d: %s goes under %s", key.Line, key.Value, block.path)
+			return append(warnings, text+keyIgnoredNote)
+		}
+	}
+	known := []string{"apiVersion", "deploy", "evals", "kind", "metadata", "repl", "resources", "session"}
+	return append(warnings, unknownKeyWarning(key, "workflow", known)+keyIgnoredNote)
 }
 
 // keyTree is the YAML keys a settings block may hold. A key with a nil tree

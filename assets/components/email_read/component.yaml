@@ -1,0 +1,72 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: email_read
+  description: Read emails of a mailbox over IMAP, as a list, through the kdeps API
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: unread
+      type: boolean
+      required: false
+      default: false
+      description: 'Only the emails that nobody has read yet'
+    - name: from
+      type: string
+      required: false
+      description: 'Only emails from this address, or with this text in the sender'
+    - name: subject
+      type: string
+      required: false
+      description: 'Only emails with this text in the subject'
+    - name: since
+      type: string
+      required: false
+      description: 'Only emails from this day on: a date (2026-12-01), or a number of days (7d)'
+    - name: folder
+      type: string
+      required: false
+      default: INBOX
+      description: 'The folder of the mailbox'
+    - name: limit
+      type: integer
+      required: false
+      default: 10
+      description: 'How many emails to return at most'
+    - name: mark_read
+      type: boolean
+      required: false
+      default: false
+      description: 'Mark the returned emails as read, so that the next call with unread does not return them again'
+    - name: save_to
+      type: string
+      required: false
+      description: 'A folder to save the attachments in. Without it, attachments has the names only'
+    - name: max_chars
+      type: integer
+      required: false
+      default: 10000
+      description: 'Cut the text of each email after this many characters'
+  # The answer, parsed from JSON. No EMAIL_ADDRESS or EMAIL_PASSWORD (or vault secret) is an error.
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Read emails
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/email_read/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 150s
+      data:
+        unread: "{{ get('email_read.unread') }}"
+        from: "{{ get('email_read.from') }}"
+        subject: "{{ get('email_read.subject') }}"
+        since: "{{ get('email_read.since') }}"
+        folder: "{{ get('email_read.folder') }}"
+        limit: "{{ get('email_read.limit') }}"
+        mark_read: "{{ get('email_read.mark_read') }}"
+        save_to: "{{ get('email_read.save_to') }}"
+        max_chars: "{{ get('email_read.max_chars') }}"
