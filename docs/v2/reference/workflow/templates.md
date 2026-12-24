@@ -54,7 +54,7 @@ component:
 
 A <code v-pre>{% %}</code> tag cannot use values of a request: `{% if get('q') %}` is an error. Use [validations](/workflow/validation) or [conditions](/workflow/execution-flow) for them.
 
-In a file with no <code v-pre>{% %}</code> tag and no comment, <code v-pre>"{{ env.NAME }}"</code> in quotes is an expression. It gives the same value.
+An expression can also use `env.NAME`, as in <code v-pre>{{ upper(env.NAME) }}</code>. It is the same as `env('NAME')`: kdeps reads the variable at the request.
 
 ## Values
 

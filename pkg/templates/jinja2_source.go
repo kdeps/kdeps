@@ -144,6 +144,11 @@ type piece struct {
 	text string
 }
 
+// inner is the expression of a {{ }}.
+func (p piece) inner() string {
+	return strings.TrimSuffix(strings.TrimPrefix(p.text, exprOpen), exprClose)
+}
+
 // split cuts the text into pieces.
 func (s *templateSource) split() []piece {
 	var out []piece
@@ -234,9 +239,13 @@ func exprSize(text string) int {
 	return 0
 }
 
-// hasTemplate reports whether the text has a control tag or a comment.
+// hasTemplate reports whether the text has a tag, a comment, or a {{ }} that
+// reads a name of the template, such as env.PORT.
 func (s *templateSource) hasTemplate() bool {
-	return slices.ContainsFunc(s.split(), func(p piece) bool { return p.kind == pieceTag })
+	return slices.ContainsFunc(s.split(), func(p piece) bool {
+		return p.kind == pieceTag || p.kind == pieceExpr &&
+			slices.ContainsFunc(expressionNames(p.inner()), func(n exprName) bool { return !n.call && s.vars[n.name] })
+	})
 }
 
 // protected is the text for the template engine. What the engine must not
@@ -257,7 +266,7 @@ func (s *templateSource) protected() string {
 			at.feed(p.text)
 			b.WriteString(rawOpen + p.text + rawClose)
 		case pieceExpr:
-			b.WriteString(s.expression(p.text, at.quote))
+			b.WriteString(s.expression(p, at.quote))
 			at.value()
 		}
 		line += strings.Count(p.text, "\n")
@@ -290,19 +299,18 @@ func (s *templateSource) writeText(b *strings.Builder, text string, line int) in
 
 // expression is what the engine gets for one {{ }}. quote is the YAML quote
 // around it, or 0.
-func (s *templateSource) expression(text string, quote byte) string {
+func (s *templateSource) expression(p piece, quote byte) string {
 	if !s.yaml {
-		if kdepsAPIRe.MatchString(text) {
-			return rawOpen + text + rawClose
+		if kdepsAPIRe.MatchString(p.text) {
+			return rawOpen + p.text + rawClose
 		}
-		return text
+		return p.text
 	}
-	inner := strings.TrimSuffix(strings.TrimPrefix(text, exprOpen), exprClose)
-	names := expressionNames(inner)
-	if s.isStatic(inner, names) {
-		return escapeFor(quote, text)
+	names := expressionNames(p.inner())
+	if s.isStatic(p.inner(), names) {
+		return escapeFor(quote, p.text)
 	}
-	return s.runtimeExpression(text, names, quote)
+	return s.runtimeExpression(p.text, names, quote)
 }
 
 // isStatic reports whether the template engine evaluates the expression: it
@@ -322,16 +330,21 @@ func (s *templateSource) isStatic(inner string, names []exprName) bool {
 
 // runtimeExpression keeps a kdeps expression for the time of the request.
 // The names that the template makes, such as the x of {% for x in ... %},
-// are gone by then, so their values take their place now.
+// are gone by then, so their values take their place now. env.NAME becomes
+// env('NAME'), which reads the variable at the request.
 func (s *templateSource) runtimeExpression(text string, names []exprName, quote byte) string {
 	var b strings.Builder
 	b.WriteString(rawOpen)
 	pos := 0
 	for _, n := range names {
+		start, end := len(exprOpen)+n.start, len(exprOpen)+n.end
 		if n.call || !s.names[n.name] {
+			if name, ok := strings.CutPrefix(text[start:end], "env."); ok && !n.call && !strings.Contains(name, ".") {
+				b.WriteString(text[pos:start] + envCall(name, quote))
+				pos = end
+			}
 			continue
 		}
-		start, end := len(exprOpen)+n.start, len(exprOpen)+n.end
 		b.WriteString(text[pos:start])
 		b.WriteString(rawClose)
 		b.WriteString(escapeFor(quote, exprOpen+" "+text[start:end]+" | "+filterLiteral+" "+exprClose))
@@ -341,6 +354,14 @@ func (s *templateSource) runtimeExpression(text string, names []exprName, quote 
 	b.WriteString(text[pos:])
 	b.WriteString(rawClose)
 	return b.String()
+}
+
+// envCall is env('NAME') inside the YAML quote.
+func envCall(name string, quote byte) string {
+	if quote == '\'' {
+		return "env(''" + name + "'')"
+	}
+	return "env('" + name + "')"
 }
 
 // escapeFor escapes the value of a {{ }} for the YAML quotes around it.

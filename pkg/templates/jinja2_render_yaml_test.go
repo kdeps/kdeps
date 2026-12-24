@@ -24,7 +24,8 @@ func envVars(pairs ...string) map[string]any {
 func TestRenderYAML(t *testing.T) {
 	const comment = "{# c #}"
 	tests := []struct{ name, in, want string }{
-		{"no template", `a: "{{ env.A }} {{ get('q') }}"`, `a: "{{ env.A }} {{ get('q') }}"`},
+		{"no template", `a: "{{ n }} {{ get('q') }}"`, `a: "{{ n }} {{ get('q') }}"`},
+		{"env value in quotes and no tag", `a: "{{ env.N }} {{ get('q') }}"`, `a: "3 {{ get('q') }}"`},
 		{"a number with no quotes and no tag", "port: {{ env.PORT | default(8080) }}", "port: 8080"},
 		{
 			"no tag, runtime expression next to it",
@@ -38,8 +39,9 @@ func TestRenderYAML(t *testing.T) {
 		{"env() call", comment + `a: "{{ env('A') }}"`, `a: "{{ env('A') }}"`},
 		{"bare name", comment + `a: "{{ total }}"`, `a: "{{ total }}"`},
 		{"not", comment + `a: "{{ !get('q') }}"`, `a: "{{ !get('q') }}"`},
-		{"ternary", comment + `a: "{{ env.A == 'x' ? 1 : 2 }}"`, `a: "{{ env.A == 'x' ? 1 : 2 }}"`},
-		{"mixed", comment + `a: "{{ env.A + get('q') }}"`, `a: "{{ env.A + get('q') }}"`},
+		{"ternary", comment + `a: "{{ env.A == 'x' ? 1 : 2 }}"`, `a: "{{ env('A') == 'x' ? 1 : 2 }}"`},
+		{"mixed", comment + `a: "{{ env.A + get('q') }}"`, `a: "{{ env('A') + get('q') }}"`},
+		{"mixed in single quotes and no tag", `a: '{{ upper(env.A) }}'`, `a: '{{ upper(env(''A'')) }}'`},
 		{"name with an attribute", comment + `a: "{{ get('u').env }}"`, `a: "{{ get('u').env }}"`},
 		{"map literal", comment + `a: '{{ {"x": {"y": get("q")}} }}'`, `a: '{{ {"x": {"y": get("q")}} }}'`},
 		{"braces in a text", comment + `a: '{{ get("}}") }}'`, `a: '{{ get("}}") }}'`},

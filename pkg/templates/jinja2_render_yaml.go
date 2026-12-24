@@ -125,11 +125,10 @@ func (r *Rendered) SetLines(node *yaml.Node) {
 func RenderYAML(content, dir string, vars map[string]any) (*Rendered, error) {
 	src := newTemplateSource(content, true, vars)
 	if !src.hasTemplate() {
-		// Without a tag, {{ env.PORT }} in quotes is a kdeps expression too,
-		// with the same value. Outside of quotes it is not YAML.
-		if !strings.Contains(content, exprOpen) || isYAML(content) {
-			return &Rendered{Text: content}, nil
+		if err := unquotedExpression(content, content); err != nil {
+			return nil, err
 		}
+		return &Rendered{Text: content}, nil
 	}
 	text, err := src.render(dir, vars)
 	if err != nil {

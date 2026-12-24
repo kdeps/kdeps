@@ -68,10 +68,12 @@ actionId: response
 before:
   - set('greeting_en', 'hello')
   - set('greeting_nl', 'hallo')
+flow: {requires: [plain]}
 apiResponse:
   response:
     upper: "{{ upper(get('q')) }}"
     call: "{{ env('YT_ABOUT') }}"
+    plain: "{{ get('plain_value') }}"
     text: "{{ env.YT_ABOUT }}"
     literal: "a ${#b} and {% c"
 {% if env.YT_EXTRA %}
@@ -81,6 +83,12 @@ apiResponse:
     {{ lang }}: "{{ get('greeting_' + lang) }}"
 {% endfor %}
 {% include "../parts/fixed.yaml" %}
+YAML
+# A file with no tag and no comment.
+cat >resources/plain.yaml <<'YAML'
+actionId: plain
+before:
+  - set('plain_value', '{{ env.YT_PORT }}')
 YAML
 # A value with quotes and a colon.
 printf 'YT_PORT=16472\nYT_ABOUT=say "hi": now\n' >.env
@@ -97,6 +105,7 @@ if yt_start 16472 app; then
     YT_BODY=$(curl -s "http://127.0.0.1:16472/api?q=bob")
     yt_check "a function of kdeps stays an expression" "$YT_BODY" '"upper":"BOB"'
     yt_check "env() stays an expression" "$YT_BODY" '"call":"say \"hi\": now"'
+    yt_check "a value in a file with no tag" "$YT_BODY" '"plain":"16472"'
     yt_check "a value with quotes" "$YT_BODY" '"text":"say \"hi\": now"'
     yt_check "text that looks like a comment" "$YT_BODY" '"literal":"a ${#b} and {% c"'
     yt_check "a loop with an expression" "$YT_BODY" '"nl":"hallo"'
