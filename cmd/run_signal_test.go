@@ -21,6 +21,7 @@ package cmd
 import (
 	"context"
 	"errors"
+	"net"
 	"os"
 	"os/signal"
 	"runtime"
@@ -117,7 +118,7 @@ func TestRunUntilSignal_SecondSignalEndsTheRuns(t *testing.T) {
 func TestNotifySignals_PromptOwnsInterrupt(t *testing.T) {
 	orig := stopSignals
 	stopSignals = &signalFanout{}
-	t.Cleanup(func() { stopSignals = orig; promptOwnsInterrupt.Store(false) })
+	t.Cleanup(func() { stopSignals = orig; openPrompt.ownsInterrupt.Store(false) })
 	if runtime.GOOS == "windows" {
 		t.Skip("a process cannot signal itself on Windows")
 	}
@@ -125,7 +126,7 @@ func TestNotifySignals_PromptOwnsInterrupt(t *testing.T) {
 	signal.Notify(own, os.Interrupt)
 	defer signal.Stop(own)
 
-	promptOwnsInterrupt.Store(true)
+	openPrompt.ownsInterrupt.Store(true)
 	server := make(chan os.Signal, 1)
 	notifySignals(server, syscall.SIGINT, syscall.SIGTERM)
 	defer signal.Stop(server)
@@ -165,4 +166,28 @@ func TestStartInteractiveMode_SignalEndsAPipe(t *testing.T) {
 	require.NoError(t, err)
 	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "p", TargetActionID: "act"}}
 	require.ErrorIs(t, startInteractiveMode(eng, wf, t.TempDir(), &RunFlags{}, false), errPromptSignal)
+}
+
+// What the server prints when it starts comes before the prompt.
+func TestWaitForServer(t *testing.T) {
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer ln.Close()
+	server := make(chan string, 1)
+	openPrompt.server.Store(&server)
+	open := make(chan struct{})
+	waited := make(chan struct{})
+	go func() { waitForServer(t.Context(), server, open); close(waited) }()
+	select {
+	case <-waited:
+		t.Fatal("the prompt did not wait for the server")
+	case <-time.After(50 * time.Millisecond):
+	}
+	serverStarts(ln.Addr().String())
+	<-waited
+
+	// A server that does not start does not hold the prompt.
+	ended := make(chan struct{})
+	close(ended)
+	waitForServer(t.Context(), server, ended)
 }

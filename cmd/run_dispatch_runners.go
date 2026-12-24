@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -26,6 +27,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"syscall"
+	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -80,6 +82,41 @@ var errPromptSignal = errors.New("stopped by a signal")
 //nolint:gochecknoglobals // test-replaceable
 var promptAtTerminalFunc = llminput.AtTerminal
 
+// promptServerWait is how long the prompt waits for the server next to it.
+const promptServerWait = 10 * time.Second
+
+// serverStarts tells the prompt, if there is one, that a server opens addr.
+func serverStarts(addr string) {
+	if waits := openPrompt.server.Swap(nil); waits != nil {
+		*waits <- addr
+	}
+}
+
+// waitForServer waits until the server next to the prompt is open, so that
+// what it prints when it starts comes before the prompt and not over it.
+func waitForServer(ctx context.Context, server <-chan string, ended <-chan struct{}) {
+	select {
+	case addr := <-server:
+		_ = waitForPort(ctx, addr, promptServerWait, ended)
+	case <-ended:
+	case <-ctx.Done():
+	case <-time.After(promptServerWait):
+	}
+}
+
+// printPromptStart says how the prompt works; logs is whether step logs show.
+func printPromptStart(atTerminal, logs bool) {
+	if atTerminal {
+		fmt.Fprintln(os.Stdout, notices.Text("run.repl_start"))
+		if !logs {
+			fmt.Fprintln(os.Stdout, notices.Text("run.repl_quiet"))
+		}
+	} else {
+		fmt.Fprintln(os.Stdout, notices.Text("run.repl_pipe"))
+	}
+	fmt.Fprintln(os.Stdout, "")
+}
+
 // startInteractiveMode runs the workflow's normal execution concurrently with an
 // interactive REPL. The workflow dispatch (server, bot, single-run, etc.) runs in a
 // background goroutine unchanged. The REPL runs in the foreground: each line the user
@@ -102,19 +139,20 @@ func startInteractiveMode(
 	defer executorLLM.ShutdownLocalServers()
 	ends := []os.Signal{syscall.SIGTERM}
 	if atTerminal {
-		promptOwnsInterrupt.Store(true)
-		defer promptOwnsInterrupt.Store(false)
+		openPrompt.ownsInterrupt.Store(true)
+		defer openPrompt.ownsInterrupt.Store(false)
 	} else {
 		ends = append(ends, os.Interrupt)
 	}
 	ctx, release := signal.NotifyContext(processRoot(), ends...)
 	defer release()
 	background := make(chan struct{})
-
 	// Start the normal workflow dispatch (server/bot/file) in background. A
 	// single-run workflow has nothing to keep running: the REPL is its run, and
 	// a background run would execute it once more with no message.
 	if executionModeForFunc(workflow) != execModeSingleRun {
+		server := make(chan string, 1)
+		openPrompt.server.Store(&server)
 		dispatch := dispatchExecutionWithEngineInteractiveFunc // read once: the goroutine outlives this function
 		go func() {
 			defer close(background)
@@ -125,19 +163,14 @@ func startInteractiveMode(
 				kdepslog.Error("workflow execution failed", "error", dispErr)
 			}
 		}()
-		fmt.Fprintf(os.Stdout, "  Workflow '%s' running in background\n", workflow.Metadata.Name)
+		if workflow.Settings.APIServer != nil || workflow.Settings.WebServer != nil {
+			waitForServer(ctx, server, background)
+		}
+		fmt.Fprintf(os.Stdout, "\n  Workflow '%s' running in background\n", workflow.Metadata.Name)
 	} else {
 		close(background)
 	}
-	if atTerminal {
-		fmt.Fprintln(os.Stdout, notices.Text("run.repl_start"))
-		if !debugMode && (flags == nil || !flags.Verbose) {
-			fmt.Fprintln(os.Stdout, notices.Text("run.repl_quiet"))
-		}
-	} else {
-		fmt.Fprintln(os.Stdout, notices.Text("run.repl_pipe"))
-	}
-	fmt.Fprintln(os.Stdout, "")
+	printPromptStart(atTerminal, debugMode || (flags != nil && flags.Verbose))
 
 	var err error
 	if atTerminal {

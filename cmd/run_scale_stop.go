@@ -73,16 +73,21 @@ type signalFanout struct {
 	now     bool // a stop at once: a channel that is added later gets it too
 }
 
-// promptOwnsInterrupt is set while the interactive prompt runs at a terminal:
-// Ctrl+C stops the running answer, and kdeps itself stops at /quit.
+// openPrompt is what the servers next to the interactive prompt know of it.
 //
 //nolint:gochecknoglobals // process-wide, like the signal
-var promptOwnsInterrupt atomic.Bool
+var openPrompt struct {
+	// ownsInterrupt is set while the prompt runs at a terminal: Ctrl+C stops
+	// the running answer, and kdeps itself stops at /quit.
+	ownsInterrupt atomic.Bool
+	// server gets the address of the server that the prompt waits for.
+	server atomic.Pointer[chan string]
+}
 
 // notifySignals is signal.Notify. The channel also gets frontStop when the
 // scale front stops this worker.
 func notifySignals(c chan<- os.Signal, sig ...os.Signal) {
-	if promptOwnsInterrupt.Load() {
+	if openPrompt.ownsInterrupt.Load() {
 		sig = slices.DeleteFunc(slices.Clone(sig), func(s os.Signal) bool { return s == os.Interrupt })
 	}
 	signal.Notify(c, sig...)

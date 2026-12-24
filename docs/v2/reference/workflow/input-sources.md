@@ -297,7 +297,7 @@ You: /quit
 
 A mistyped command gets a did-you-mean. Any other line that starts with `/` is a message. kdeps keeps the lines and the conversation of each project in its data folder in `~/.kdeps/projects`, readable only by you.
 
-The prompt shows only warnings and errors between answers; `kdeps run --verbose` shows each step's log lines too. `--interactive` opens the same prompt for any workflow. With `--dev`, the next line uses the files as you saved them. A save that does not load prints `Reload failed:` with the error, and the last good workflow keeps answering. A chat with [`loop:`](/reference/resources/llm#agent-loop) whose `session` reads `get('session')` keeps one conversation across the lines.
+The prompt shows only warnings and errors between answers; `kdeps run --verbose` shows each step's log lines too. `--interactive` opens the same prompt for any workflow, also [one with an API](#an-agent-with-an-api). With `--dev`, the next line uses the files as you saved them. A save that does not load prints `Reload failed:` with the error, and the last good workflow keeps answering. A chat with [`loop:`](/reference/resources/llm#agent-loop) whose `session` reads `get('session')` keeps one conversation across the lines.
 
 The reply of a `chat` prints while the model writes it, also without `model.streaming`. A JSON answer, or a reply that judges review, prints when it is complete. Each tool call has one line with its name and its time, or the reason why it failed:
 
@@ -308,6 +308,14 @@ There are two files: workflow.yaml and README.md.
 ```
 
 Ctrl+C stops the answer in progress and keeps the chat. The stopped line does not become part of the conversation. A second Ctrl+C leaves the chat, if a step does not stop. On an empty prompt, Ctrl+C exits.
+
+### An agent with an API
+
+`kdeps run --interactive` also opens the prompt for a workflow with `apiServer:`. The server starts first, then the prompt. Each line is a request to the first route that the target answers, with the same `validations:` as a request of a client. kdeps uses a route without a path parameter first, and `POST` before other methods.
+
+- When the steps of the route need one field, the line fills that field. With `required: [q]`, the line `hello` is `get('q')`. The line is also in `message`, and the session id is in `session`.
+- When they need more fields, type them as JSON: `{"from": "en", "text": "hello"}`.
+- An answer with one text field prints as text. Any other answer prints as JSON, and a pipe always gets the JSON.
 
 ### Questions from a pipe
 
