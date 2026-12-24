@@ -25,7 +25,7 @@ echo "Testing the mcp connector..."
 
 if ! command -v python3 > /dev/null 2>&1; then
     test_skipped "mcp connector - python3 not on PATH"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 MC_DIR=$(mktemp -d)
@@ -36,7 +36,8 @@ free_port() { python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0)
 PORT=$(free_port)
 HTTP_PORT=$(free_port)
 MOCK="$(to_native_path "$SCRIPT_DIR/helpers/mock_mcp.py")"
-PY=$(command -v python3)
+# The path as Windows knows it: kdeps starts this program without a shell.
+PY=$(to_native_path "$(python3 -c 'import sys; print(sys.executable)')")
 
 python3 "$SCRIPT_DIR/helpers/mock_mcp.py" --http "$HTTP_PORT" > /dev/null 2>&1 &
 HTTP_PID=$!
@@ -130,7 +131,7 @@ for _ in $(seq 1 100); do
 done
 if [ -z "$UP" ]; then
     test_failed "mcp connector - kdeps run starts" "$(tail -20 "$MC_DIR/run.log")"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 ask() { curl -s --max-time 120 "http://127.0.0.1:${PORT}$1"; }
 

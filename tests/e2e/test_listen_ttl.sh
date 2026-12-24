@@ -25,7 +25,7 @@ echo "Testing listener ttl..."
 
 if ! command -v python3 > /dev/null 2>&1; then
     test_skipped "listen ttl - python3 not on PATH"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 TT_DIR=$(mktemp -d)

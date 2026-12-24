@@ -25,7 +25,7 @@ echo "Testing AI discovery cards and A2A..."
 
 if ! command -v python3 > /dev/null 2>&1; then
     test_skipped "ai discovery - python3 not on PATH"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 AD_DIR=$(mktemp -d)
@@ -74,7 +74,7 @@ for _ in $(seq 1 100); do
 done
 if [ -z "$UP" ]; then
     test_failed "ai discovery - kdeps run starts" "$(tail -20 "$AD_DIR/run.log")"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 field() { python3 -c "import json,sys;d=json.load(sys.stdin);print(eval(sys.argv[1]))" "$1" 2>/dev/null; }
 

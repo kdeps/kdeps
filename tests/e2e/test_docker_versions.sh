@@ -56,7 +56,7 @@ WFEOF
 PACKAGE_FILE="$VERSIONS_DIR/test.kdeps"
 if ! "$KDEPS_BIN" bundle package "$VERSIONS_DIR" --output "$PACKAGE_FILE" &> /dev/null; then
     test_failed "docker versions - package workflow" "bundle package failed"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 OUTPUT=$("$KDEPS_BIN" bundle build "$PACKAGE_FILE" --show-dockerfile 2>/dev/null)

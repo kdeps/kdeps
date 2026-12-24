@@ -29,7 +29,7 @@ echo "Testing step approval..."
 
 if ! command -v python3 > /dev/null 2>&1; then
     test_skipped "step approval - python3 not on PATH"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 SA_DIR=$(mktemp -d)
@@ -94,7 +94,7 @@ stop_kdeps() { # a kill -9 of kdeps and its children
 }
 if ! start_kdeps; then
     test_failed "step approval - kdeps run starts" "$(tail -20 "$SA_DIR/run.log")"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 start_run() { # version
     command curl -s --max-time 10 -H 'Content-Type: application/json' -d "{\"version\":\"$1\"}" "$B/deploy" \

@@ -29,13 +29,13 @@ echo "Testing native scraper executor..."
 # Skip if kdeps binary not available
 if [ -z "${KDEPS_BIN:-}" ] || [ ! -x "${KDEPS_BIN}" ]; then
     test_skipped "scraper component - kdeps binary not found"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 # Skip if Python not available (used to spin up a test HTTP server)
 if ! command -v python3 &>/dev/null; then
     test_skipped "scraper component - python3 not available for test server"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 WORK_DIR=$(mktemp -d -t kdeps-scraper-e2e-XXXXXX 2>/dev/null || mktemp -d)

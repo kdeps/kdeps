@@ -29,7 +29,7 @@ echo "Testing an A2A agent as a chat tool..."
 
 if [ -z "${E2E_MOCK_LLM_LOG:-}" ] || [ ! -f "${E2E_MOCK_LLM_LOG:-}" ]; then
     test_skipped "chat a2a tool - the shared mock LLM is not running"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 AT_DIR=$(mktemp -d)

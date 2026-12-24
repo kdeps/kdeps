@@ -46,7 +46,7 @@ trap cleanup_first_run EXIT
 
 if ! command -v python3 >/dev/null 2>&1; then
     test_skipped "first run - python3 is not on PATH (the fake download server needs it)"
-    exit 0
+    return 0 2>/dev/null || exit 0
 fi
 
 # Each part runs with its own clean HOME, as a new user.
