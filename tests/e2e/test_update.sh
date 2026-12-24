@@ -184,7 +184,7 @@ h.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), functools.partial(h.Simpl
 
     OUT=$(fr env KDEPS_ASSETS_URL="http://127.0.0.1:$FR_PORT" "$KDEPS_BIN" profile agent)
     if [ -f "$FR_DIR/store/presets/balanced.yaml" ] && [ -f "$FR_DIR/store/tools/bash_exec.yaml" ] &&
-        [ ! -e "$FR_DIR/store/tools/zapier_run_action.yaml" ] && [ ! -e "$FR_DIR/store/docker" ] &&
+        [ ! -e "$FR_DIR/store/tools/stripe_post.yaml" ] && [ ! -e "$FR_DIR/store/docker" ] &&
         grep -q '"profile": "agent"' "$FR_DIR/store/lock.json"; then
         test_passed "registry profile agent installs the agent profile and records it"
     else

@@ -187,6 +187,36 @@ func TestWebSearch_Declared(t *testing.T) {
 	assert.Equal(t, "kdeps/agent", gotUA)
 	assert.Equal(t, "Title: The Go Language\nDescription: Build simple, secure software.\nURL: https://go.dev/\n\n"+
 		"Title: Example\nDescription: Lite page snippet.\nURL: https://example.com/", out)
+
+	out, err = tool.Execute(map[string]any{"query": "go lang", "limit": 1, "format": "json"})
+	require.NoError(t, err)
+	assert.JSONEq(t,
+		`[{"title":"The Go Language","description":"Build simple, secure software.","url":"https://go.dev/"}]`, out)
+}
+
+// DuckDuckGo answers a caller that it blocks with a success status and a page
+// without results: that is an error, and not an empty answer.
+func TestWebSearch_NoResultsAndBlocked(t *testing.T) {
+	status, page := http.StatusOK, "<html>No more results.</html>"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, page)
+	}))
+	t.Cleanup(srv.Close)
+	tool := pythonTool(t, "web_search", map[string]string{"KDEPS_WEB_SEARCH_URL": srv.URL})
+	out, err := tool.Execute(map[string]any{"query": "none a"})
+	require.NoError(t, err)
+	assert.Equal(t, "No results for: none a", out)
+	out, err = tool.Execute(map[string]any{"query": "none b", "format": "json"})
+	require.NoError(t, err)
+	assert.Equal(t, "[]", out)
+
+	status = http.StatusAccepted
+	_, err = tool.Execute(map[string]any{"query": "blocked a"})
+	require.ErrorContains(t, err, "DuckDuckGo blocked this search")
+	status, page = http.StatusOK, `<div class="anomaly-modal__title">bots</div>`
+	_, err = tool.Execute(map[string]any{"query": "blocked b"})
+	require.ErrorContains(t, err, "use exa_search (needs EXA_API_KEY)")
 }
 
 func TestWebScraper_Declared(t *testing.T) {

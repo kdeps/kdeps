@@ -115,7 +115,7 @@ func declaredTool(t *testing.T, name string, env map[string]string) *kdepstools.
 
 func TestDeclaredHTTPTools_AssetsDeclareThem(t *testing.T) {
 	for _, id := range []string{
-		"exa_search", "wolfram_alpha", "zapier_list_actions", "zapier_run_action",
+		"exa_search", "wolfram_alpha",
 		"cohere_rerank", "voyageai_rerank", "jina_rerank", "retrieve_context", "jev_decide",
 	} {
 		d, ok := toolDefinitions[id]
@@ -126,13 +126,13 @@ func TestDeclaredHTTPTools_AssetsDeclareThem(t *testing.T) {
 }
 
 func TestDeclaredHTTPTools_NotRegisteredWithoutEnv(t *testing.T) {
-	for _, k := range []string{"EXA_API_KEY", "METAPHOR_API_KEY", "WOLFRAM_APP_ID", "ZAPIER_NLA_API_KEY",
+	for _, k := range []string{"EXA_API_KEY", "METAPHOR_API_KEY", "WOLFRAM_APP_ID",
 		"COHERE_API_KEY", "VOYAGEAI_API_KEY", "JINA_API_KEY", "KDEPS_RAG_BASE_URL"} {
 		t.Setenv(k, "")
 	}
 	reg := kdepstools.NewRegistry()
 	RegisterBuiltinTools(context.Background(), reg)
-	for _, name := range []string{"exa_search", "wolfram_alpha", "zapier_run_action", "cohere_rerank", "retrieve_context"} {
+	for _, name := range []string{"exa_search", "wolfram_alpha", "cohere_rerank", "retrieve_context"} {
 		assert.Nil(t, reg.Get(name), name)
 	}
 }
@@ -141,7 +141,7 @@ func TestExaSearch_Declared(t *testing.T) {
 	api := newFakeAPI(
 		t,
 		http.StatusOK,
-		`{"results":[{"title":"Go","url":"https://go.dev","text":"The Go language"},{"title":"Bare","url":"https://x"}]}`,
+		`{"results":[{"title":"Go","url":"https://go.dev","highlights":["The Go language"]},{"title":"Bare","url":"https://x"}]}`,
 	)
 	tool := declaredTool(t, "exa_search", map[string]string{"EXA_API_KEY": "", "METAPHOR_API_KEY": "legacy-key"})
 
@@ -154,7 +154,12 @@ func TestExaSearch_Declared(t *testing.T) {
 	assert.Equal(t, "api.exa.ai", req.Host)
 	assert.Equal(t, "/search", req.Path)
 	assert.Equal(t, "legacy-key", req.Header.Get("X-Api-Key"), "falls back to METAPHOR_API_KEY")
-	assert.JSONEq(t, `{"query":"golang","numResults":5}`, req.Body)
+	assert.JSONEq(t, `{"query":"golang","numResults":5,"contents":{"highlights":true}}`, req.Body)
+
+	out, err = tool.Execute(map[string]any{"query": "golang", "limit": 2, "format": "json"})
+	require.NoError(t, err)
+	assert.Contains(t, out, `"highlights":["The Go language"]`)
+	assert.Contains(t, api.last(t).Body, `"numResults": 2`)
 
 	_, err = tool.Execute(map[string]any{})
 	require.ErrorContains(t, err, "exa_search: query is required")
@@ -182,34 +187,6 @@ func TestWolframAlpha_DeclaredAPIError(t *testing.T) {
 	tool := declaredTool(t, "wolfram_alpha", map[string]string{"WOLFRAM_APP_ID": "id"})
 	_, err := tool.Execute(map[string]any{"query": "q"})
 	require.ErrorContains(t, err, "wolfram_alpha: API error 501: No short answer available")
-}
-
-func TestZapier_Declared(t *testing.T) {
-	api := newFakeAPI(
-		t,
-		http.StatusOK,
-		`{"results":[{"id":"a1","description":"Send Slack"},{"id":"b2","description":"Email"}]}`,
-	)
-	list := declaredTool(t, "zapier_list_actions", map[string]string{"ZAPIER_NLA_API_KEY": "zk"})
-	out, err := list.Execute(nil)
-	require.NoError(t, err)
-	assert.Equal(t, "1. [a1] Send Slack\n2. [b2] Email", out)
-	req := api.last(t)
-	assert.Equal(t, http.MethodGet, req.Method)
-	assert.Equal(t, "/api/v1/dynamic/exposed/", req.Path)
-	assert.Equal(t, "zk", req.Header.Get("X-Api-Key"))
-
-	run := declaredTool(t, "zapier_run_action", map[string]string{"ZAPIER_NLA_API_KEY": "zk"})
-	out, err = run.Execute(map[string]any{"action_id": "a 1", "instructions": "say \"hi\""})
-	require.NoError(t, err)
-	assert.Contains(t, out, `"results"`, "the JSON response is returned as is")
-	req = api.last(t)
-	assert.Equal(t, http.MethodPost, req.Method)
-	assert.Equal(t, "/api/v1/dynamic/exposed/a 1/execute/", req.Path)
-	assert.JSONEq(t, `{"instructions":"say \"hi\""}`, req.Body)
-
-	_, err = run.Execute(map[string]any{"action_id": "a1"})
-	require.ErrorContains(t, err, "zapier_run_action: instructions is required")
 }
 
 func TestCohereFormatRerankers_Declared(t *testing.T) {
@@ -611,7 +588,7 @@ func TestDeclaredHTTPTool_UnlistedToolIsNotCached(t *testing.T) {
 	api := newFakeAPI(t, http.StatusOK, `{"results":[]}`)
 	globalWebCache.reset()
 	t.Cleanup(globalWebCache.reset)
-	tool := declaredTool(t, "zapier_list_actions", map[string]string{"ZAPIER_NLA_API_KEY": "k"})
+	tool := declaredTool(t, "google_cache_list", map[string]string{"GOOGLE_API_KEY": "k"})
 	for range 2 {
 		_, err := tool.Execute(map[string]any{})
 		require.NoError(t, err)

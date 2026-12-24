@@ -228,7 +228,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, and `load_document` are always on. Zapier and Google cache register when you set their credentials (the Zapier tools are [declared HTTP tools](/reference/agent-loop/tools#declared-http-tools)). Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, and `load_document` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -258,8 +258,6 @@ A configured [identity](/reference/advanced-config#agent-identity) takes priorit
 
 | Tool | Required env var | Description |
 |------|-----------------|-------------|
-| `zapier_list_actions` | `ZAPIER_NLA_API_KEY` | List available Zapier NLA actions |
-| `zapier_run_action` | `ZAPIER_NLA_API_KEY` | Execute a Zapier NLA action |
 | `github_get` | `GITHUB_TOKEN`, `GH_TOKEN` or vault `github_token` | Read the GitHub REST API |
 | `github_post` | `GITHUB_TOKEN`, `GH_TOKEN` or vault `github_token` | Create GitHub issues, comments and pull requests |
 | `github_patch`, `github_put` | the same | Close and edit issues and pull requests, merge, write files |
