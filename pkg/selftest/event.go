@@ -57,15 +57,23 @@ func runEvent(ctx context.Context, run EventRun, tc domain.TestCase, timeout tim
 	}()
 	select {
 	case a := <-done:
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) && a.err != nil {
+			return "", fmt.Errorf("%w after %s", errTimedOut, timeout)
+		}
 		if a.err != nil {
 			return "", a.err
 		}
 		return outputText(a.output)
 	case <-ctx.Done():
-		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			return "", fmt.Errorf("timed out after %s", timeout)
+		err = ctx.Err()
+		if errors.Is(err, context.DeadlineExceeded) {
+			err = fmt.Errorf("%w after %s", errTimedOut, timeout)
 		}
-		return "", ctx.Err()
+		select {
+		case <-done:
+		case <-time.After(stopGrace):
+		}
+		return "", err
 	}
 }
 

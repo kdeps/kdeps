@@ -133,6 +133,13 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	}
 	defer os.RemoveAll(memoryDir)
 	agent.UseTemporaryMemory(memoryDir)
+	// The warning goes after the results, not between two of them.
+	warningDue := agent.HoldUnrestrictedWarning()
+	defer func() {
+		if warningDue() {
+			fmt.Fprintf(os.Stderr, "\nWarning: %s\n", notices.Text("permission.unrestricted_default"))
+		}
+	}()
 	if isAgencyFile(workflowPath) {
 		return runAgencyTests(cmd, workflowPath, flags, logLevel, debugMode)
 	}
@@ -424,23 +431,48 @@ func reportTestResults(results []selftest.Result) error {
 			continue
 		}
 		failed++
-		fmt.Fprintf(os.Stdout, "  FAIL  %s: %v\n", res.Name, res.Err)
-		if res.Status != 0 {
-			fmt.Fprintf(os.Stdout, "        status: %d\n", res.Status)
-		}
-		// An error response shows its cause, indented under "error:" (a
-		// traceback keeps its shape); its body would only say it again.
-		if cause := responseErrorCause(res.Body); cause != "" {
-			fmt.Fprintf(os.Stdout, "        error: %s\n", indentFailureLines(cause))
-		} else if res.Body != "" {
-			fmt.Fprintf(os.Stdout, "        body: %s\n", truncateTestBody(res.Body))
-		}
+		printFailure(res)
 	}
 	fmt.Fprintf(os.Stdout, "\n%d passed, %d failed\n", passed, failed)
 	if failed > 0 {
 		return fmt.Errorf("%d eval(s) failed", failed)
 	}
 	return nil
+}
+
+// printFailure prints a failed case: its checks, its status and the cause.
+func printFailure(res selftest.Result) {
+	if wrong := mismatches(res.Err); len(wrong) > 1 {
+		fmt.Fprintf(os.Stdout, "  FAIL  %s: %d checks failed\n", res.Name, len(wrong))
+		for _, w := range wrong {
+			fmt.Fprintf(os.Stdout, "        - %v\n", w)
+		}
+	} else {
+		fmt.Fprintf(os.Stdout, "  FAIL  %s: %s\n", res.Name, indentFailureLines(res.Err.Error()))
+	}
+	if res.Status != 0 {
+		fmt.Fprintf(os.Stdout, "        status: %d\n", res.Status)
+	}
+	// An error response shows its cause, indented under "error:" (a
+	// traceback keeps its shape); its body would only say it again.
+	if cause := responseErrorCause(res.Body); cause != "" {
+		fmt.Fprintf(os.Stdout, "        error: %s\n", indentFailureLines(cause))
+	} else if res.Body != "" {
+		fmt.Fprintf(os.Stdout, "        body: %s\n", truncateTestBody(res.Body))
+	}
+}
+
+// mismatches lists the errors that err joins, one for each check that failed.
+func mismatches(err error) []error {
+	joined, ok := err.(interface{ Unwrap() []error })
+	if !ok {
+		return []error{err}
+	}
+	var all []error
+	for _, e := range joined.Unwrap() {
+		all = append(all, mismatches(e)...)
+	}
+	return all
 }
 
 // responseErrorCause is the cause of a kdeps error response: error.details.error,

@@ -25,6 +25,7 @@ import (
 	"log/slog"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/failbrief"
@@ -96,7 +97,11 @@ func runGate(label, what, name string, required PermissionMode) error {
 }
 
 //nolint:gochecknoglobals // one warning per process
-var unrestrictedDefaultWarning sync.Once
+var (
+	unrestrictedDefaultWarning sync.Once
+	// holdUnrestrictedWarning is set by a command that prints the warning itself.
+	holdUnrestrictedWarning atomic.Pointer[atomic.Bool]
+)
 
 // warnUnrestrictedDefault warns once per process, the first time a stage or
 // tool that can change state runs only because no permission mode was set.
@@ -108,8 +113,24 @@ func warnUnrestrictedDefault(required PermissionMode) {
 		return
 	}
 	unrestrictedDefaultWarning.Do(func() {
+		if hold := holdUnrestrictedWarning.Load(); hold != nil {
+			hold.Store(true)
+			return
+		}
 		slog.Warn(notices.Text("permission.unrestricted_default"))
 	})
+}
+
+// HoldUnrestrictedWarning keeps the full-access warning out of the output of
+// a command. The returned func reports whether it was due, for the command to
+// print after its results.
+func HoldUnrestrictedWarning() func() bool {
+	due := &atomic.Bool{}
+	holdUnrestrictedWarning.Store(due)
+	return func() bool {
+		holdUnrestrictedWarning.Store(nil)
+		return due.Load()
+	}
 }
 
 // toolAskGate decides a workflow chat's kdeps tool call (a chat: with tools:

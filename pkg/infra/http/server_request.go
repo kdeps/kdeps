@@ -19,6 +19,7 @@
 package http
 
 import (
+	"context"
 	"maps"
 	stdhttp "net/http"
 
@@ -55,7 +56,16 @@ func (s *Server) ParseRequest(
 
 	files := uploadedFilesToFileUploads(uploadedFiles)
 
+	// A kdeps test case ends its run at its timeout. The run of a live client
+	// does not end when the client goes away.
+	steps := domain.StepLogFrom(r.Context())
+	var evalCtx context.Context
+	if steps != nil {
+		evalCtx = r.Context()
+	}
+
 	return &RequestContext{
+		Ctx:       evalCtx,
 		Method:    r.Method,
 		Path:      requestPath(r),
 		Headers:   headers,
@@ -69,7 +79,7 @@ func (s *Server) ParseRequest(
 		ID:        requestID,
 		SessionID: "",
 		Mocks:     domain.MockReplies(r.Context()),
-		Steps:     domain.StepLogFrom(r.Context()),
+		Steps:     steps,
 		Approve:   domain.ApproverFrom(r.Context()),
 	}
 }
