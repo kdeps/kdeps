@@ -61,6 +61,9 @@ func (s DeclaredSpec) MissingEnv(name string) error {
 	case s.Python != nil:
 		env = s.Python.Env
 		_, ok = s.Python.ResolveEnv()
+	case s.SQL != nil:
+		env = map[string][]string{"DSN": {s.SQL.DSN}}
+		_, ok = s.SQL.ResolveDSN()
 	default:
 		return nil
 	}
@@ -73,6 +76,20 @@ func (s DeclaredSpec) MissingEnv(name string) error {
 // UnsetEnv lists, for each required value that is not set, the first
 // environment variable that would set it (kdeps env exports it).
 func (s DeclaredSpec) UnsetEnv() []string {
+	return s.envNames(func(vars []string) bool {
+		_, ok := (&HTTPToolSpec{Env: map[string][]string{"v": vars}}).ResolveEnv()
+		return !ok
+	})
+}
+
+// EnvNames lists the first environment variable of each required value, set
+// here or not: what a container that runs the tool must be given.
+func (s DeclaredSpec) EnvNames() []string {
+	return s.envNames(func(vars []string) bool { return !slices.Contains(vars, "") })
+}
+
+// envNames is the first environment variable of each value that want accepts.
+func (s DeclaredSpec) envNames(want func(vars []string) bool) []string {
 	var env map[string][]string
 	switch {
 	case s.HTTP != nil:
@@ -81,11 +98,13 @@ func (s DeclaredSpec) UnsetEnv() []string {
 		env = s.Exec.Env
 	case s.Python != nil:
 		env = s.Python.Env
+	case s.SQL != nil:
+		env = map[string][]string{"DSN": {s.SQL.DSN}}
 	}
 	var out []string
 	for _, name := range slices.Sorted(maps.Keys(env)) {
 		vars := env[name]
-		if _, ok := (&HTTPToolSpec{Env: map[string][]string{name: vars}}).ResolveEnv(); ok {
+		if !want(vars) {
 			continue
 		}
 		for _, v := range vars {
@@ -135,16 +154,24 @@ func RegisterDeclaredTool(name, description string, params map[string]domain.Too
 		Description: description,
 		Parameters:  params,
 		Call: func(ctx context.Context, args map[string]any) (string, error) {
-			if err := ctxReady(ctx, name); err != nil {
-				return "", err
-			}
-			full, err := withParamDefaults(name, params, args)
-			if err != nil {
-				return "", err
-			}
-			return spec().run(ctx, name, full)
+			return callDeclared(ctx, name, params, spec(), args)
 		},
 	})
+}
+
+// callDeclared fills the declared defaults, checks the required parameters and
+// runs the block of spec.
+func callDeclared(
+	ctx context.Context, name string, params map[string]domain.ToolParam, spec DeclaredSpec, args map[string]any,
+) (string, error) {
+	if err := ctxReady(ctx, name); err != nil {
+		return "", err
+	}
+	full, err := withParamDefaults(name, params, args)
+	if err != nil {
+		return "", err
+	}
+	return spec.run(ctx, name, full)
 }
 
 // envUnsetError names the sources of every env entry that has no value:

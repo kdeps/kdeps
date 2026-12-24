@@ -94,9 +94,9 @@ func ProviderToken(backend, baseURL string) (string, error) {
 	return "", UnsetProviderKeyError(backend)
 }
 
-// configuredOwnServer reports whether the calls to backend go to a server of
+// OwnServer reports whether the calls to backend go to a server of
 // the user's own: llm.base_url in cfg or KDEPS_LLM_BASE_URL.
-func configuredOwnServer(cfg *Config, backend string) bool {
+func OwnServer(cfg *Config, backend string) bool {
 	def, base := os.Getenv(EnvDefaultBackend), os.Getenv(envLLMBaseURL)
 	if cfg != nil {
 		if def == "" {

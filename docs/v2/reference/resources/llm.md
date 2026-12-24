@@ -622,6 +622,7 @@ request -> chat (loop) -> tool rounds -> reply -> next resource
                  +-- session -----+   stored under the workflow name + session id
 ```
 
+- `tools` can also name a [connector of the project](/reference/resources/connectors#your-own-connector) (`components/NAME/tool.yaml`). A loop with no `tools:` list does not offer it.
 - The loop uses the rest of the chat too: the system prompt in `context.scenario`, `context.messages`, `context.files`, `skills`, the settings under `model`, and `harness.output`. kdeps adds the system prompt to its own instructions for the loop. On each request, `context.messages` goes before the stored conversation of `session`, so set one or the other for history.
 - `model.timeout` limits each model call, not the full turn.
 - The loop does not use `tools.list`, `tools.components`, `tools.choice`, `tools.maxRounds` or `rag.chunk`. `kdeps validate` warns about them. Use `loop.tools` and `loop.maxRounds`.

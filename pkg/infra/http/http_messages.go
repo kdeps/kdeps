@@ -67,6 +67,7 @@ const (
 	storageCreateUploadDirFailedPrefix = "failed to create upload directory"
 	storageWriteFileFailedPrefix       = "failed to write file"
 	hotReloadWorkflowChangeMessage     = "workflow file changed, reloading..."
+	hotReloadComponentsChangeMessage   = "components changed, reloading..."
 	hotReloadResourcesChangeMessage    = "resources changed, reloading..."
 	unsupportedServerTypeMessage       = "Unsupported server type"
 )

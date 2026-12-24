@@ -24,6 +24,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/notices"
@@ -67,6 +68,7 @@ func (s *Server) logHotReloadChange(changeMsg string) {
 
 func (s *Server) runHotReload(changeMsg string) {
 	s.logHotReloadChange(changeMsg)
+	s.watchComponents(absWorkflowPathOrRelative(s.hotReloadWorkflowPath(), s.logger))
 	reloadErr := s.reloadWorkflow()
 	s.mu.Lock()
 	wasBroken := s.reloadErr != nil
@@ -163,8 +165,30 @@ func (s *Server) SetupHotReload() error {
 	resourcesPath := workflowResourcesDir(absWorkflowPath)
 	resourcesChanged := reloadOnChange(hotReloadResourcesChangeMessage)
 	s.watchOptionalResourcesDir(resourcesPath, resourcesChanged)
+	s.watchComponents(absWorkflowPath)
 
 	return nil
+}
+
+// watchComponents watches the component folders of the workflow that are not
+// watched yet. Each reload calls it, so a component that kdeps add wrote
+// after the start is watched too.
+func (s *Server) watchComponents(workflowPath string) {
+	if s.Watcher == nil {
+		return
+	}
+	var added []string
+	s.mu.Lock()
+	for _, dir := range componentDirs(workflowPath) {
+		if !slices.Contains(s.watchedComponents, dir) {
+			added = append(added, dir)
+		}
+	}
+	s.watchedComponents = append(s.watchedComponents, added...)
+	s.mu.Unlock()
+	for _, dir := range added {
+		s.watchOptionalResourcesDir(dir, s.hotReloadCallback()(hotReloadComponentsChangeMessage))
+	}
 }
 
 func (s *Server) hotReloadWorkflowPath() string {

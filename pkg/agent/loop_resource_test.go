@@ -41,6 +41,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 )
 
 func TestLoopResourceTools_NamedToolsOnly(t *testing.T) {
@@ -337,4 +338,43 @@ func TestLoopResourceTools_KnowledgeRecallWhenNamed(t *testing.T) {
 	reg, err = loopResourceTools(executorLLM.LoopRequest{Ctx: t.Context()})
 	require.NoError(t, err)
 	assert.Nil(t, reg.Get("knowledge_recall"), "not in a loop that does not name it")
+}
+
+func TestLoopResourceTools_ConnectorOfTheProject(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "greet")
+	require.NoError(t, os.Mkdir(dir, 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "tool.yaml"), []byte(
+		"description: Say hi\nparameters:\n  who: {type: string, default: you}\n"+
+			"python:\n  script: |\n    import json, sys\n    print('hi ' + json.loads(sys.argv[1])['who'])\n"), 0o600))
+	comp, found, err := (&yamlparser.Parser{}).LoadProjectComponent(dir)
+	require.NoError(t, err)
+	require.True(t, found)
+	wf := &domain.Workflow{Components: map[string]*domain.Component{"greet": comp, "other": {}}}
+
+	reg, err := loopResourceTools(executorLLM.LoopRequest{Ctx: t.Context(), Workflow: wf, Tools: []string{"greet"}})
+	require.NoError(t, err)
+	tool := reg.Get("greet")
+	require.NotNil(t, tool)
+	assert.Equal(t, "Say hi", tool.Description)
+	out, err := tool.Execute(map[string]any{"who": "Ann"})
+	require.NoError(t, err)
+	assert.Equal(t, "hi Ann", strings.TrimSpace(out))
+
+	reg, err = loopResourceTools(executorLLM.LoopRequest{Ctx: t.Context(), Workflow: wf})
+	require.NoError(t, err)
+	assert.Nil(t, reg.Get("greet"), "a loop with no tools list has the built-in ones only")
+
+	judged := &domain.ChatConfig{
+		Loop:   &domain.ChatLoopConfig{Tools: []string{"greet"}},
+		Judges: []domain.Judge{{Name: "j", Tools: []string{"greet"}}},
+	}
+	wf.Resources = []*domain.Resource{{ActionID: "a", Chat: judged}}
+	require.NoError(t, CheckChatTools(t.Context(), wf))
+}
+
+func TestLoopResourceTools_ToolWithoutItsToken(t *testing.T) {
+	t.Setenv("EXA_API_KEY", "")
+	t.Setenv("METAPHOR_API_KEY", "")
+	_, err := loopResourceTools(executorLLM.LoopRequest{Ctx: t.Context(), Tools: []string{"exa_search"}})
+	require.ErrorContains(t, err, "exa_search: required environment variables are not set: set EXA_API_KEY")
 }

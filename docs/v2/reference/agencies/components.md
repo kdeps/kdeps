@@ -46,7 +46,7 @@ my-workflow/
 
 ## How components work
 
-1. Put a `component.yaml` in `components/<name>/` (`kdeps add PATH` in the project copies a component folder there and adds a step that calls it), or install a component with `kdeps install`
+1. Put a `component.yaml` in `components/<name>/` (`kdeps add PATH` in the project copies a component folder there and adds a step that calls it), or install a component with `kdeps install`. A component that is one call of a web service, a program or a script can be a `tool.yaml` in place of a `component.yaml`: see [Your own connector](/reference/resources/connectors#your-own-connector)
 2. At parse time, kdeps scans `components/` and loads all component manifests
 3. kdeps merges component resources with the resources of the workflow
 4. Resources call components with `component:` and typed inputs in `with:`

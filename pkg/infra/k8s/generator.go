@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
@@ -134,6 +135,12 @@ func (g *Generator) buildTemplateData(workflow *domain.Workflow) (*ManifestData,
 	kdeps_debug.Log("enter: buildTemplateData")
 
 	plainEnv, secretEnv := deployenv.PartitionK8sEnv(workflow.Settings.AgentSettings.Env)
+	for _, name := range workflow.Settings.AgentSettings.RuntimeEnv {
+		if _, set := plainEnv[name]; !set && !slices.Contains(secretEnv, name) {
+			secretEnv = append(secretEnv, name)
+		}
+	}
+	slices.Sort(secretEnv)
 	data := &ManifestData{
 		Name:          workflow.Metadata.Name,
 		Version:       workflow.Metadata.Version,

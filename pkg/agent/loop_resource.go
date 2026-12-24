@@ -148,7 +148,7 @@ func loopResourceTools(req executorLLM.LoopRequest) (*kdepstools.Registry, error
 			return name == knowledgeRecallTool || !memory && domain.IsMemoryTool(name)
 		}), nil
 	}
-	all, err := installLoopTools(req.Ctx, all, req.Tools)
+	all, err := installLoopTools(req.Ctx, req.Workflow, all, req.Tools)
 	if err != nil {
 		return nil, err
 	}
@@ -205,11 +205,39 @@ func builtinToolRegistry(ctx context.Context) *kdepstools.Registry {
 	return all
 }
 
-// installLoopTools returns all once it holds every name. A tool asset that
+// registerConnectors adds the connectors of wf (components/NAME/tool.yaml) to
+// reg. A connector replaces the built-in tool of the same name, as a component
+// of the project does.
+func registerConnectors(ctx context.Context, reg *kdepstools.Registry, wf *domain.Workflow) {
+	if wf == nil {
+		return
+	}
+	for _, name := range slices.Sorted(maps.Keys(wf.Components)) {
+		c, ok := api.ConnectorOf(wf.Components[name])
+		if !ok {
+			continue
+		}
+		reg.Register(&kdepstools.Tool{
+			Name:         name,
+			Description:  c.Description,
+			Constraints:  c.Constraints,
+			OutputFormat: c.OutputFormat,
+			SeeAlso:      c.SeeAlso,
+			Parameters:   maps.Clone(c.Parameters),
+			Execute:      declaredExecute(ctx, name, c.Route),
+		})
+	}
+}
+
+// installLoopTools adds the connectors of wf to all, and returns it once it
+// holds every name. A tool asset that
 // is not on this computer yet (tools/sql_query) is installed on first use,
 // the way a component is, and the registry is built again. A name that is
 // still unknown is an error that lists the tools there are.
-func installLoopTools(ctx context.Context, all *kdepstools.Registry, names []string) (*kdepstools.Registry, error) {
+func installLoopTools(
+	ctx context.Context, wf *domain.Workflow, all *kdepstools.Registry, names []string,
+) (*kdepstools.Registry, error) {
+	registerConnectors(ctx, all, wf)
 	unknown := unknownTools(all, names)
 	if len(unknown) == 0 {
 		return all, nil
@@ -222,10 +250,16 @@ func installLoopTools(ctx context.Context, all *kdepstools.Registry, names []str
 	}
 	if installed {
 		all = builtinToolRegistry(ctx)
+		registerConnectors(ctx, all, wf)
 		unknown = unknownTools(all, names)
 	}
 	if len(unknown) == 0 {
 		return all, nil
+	}
+	for _, name := range unknown {
+		if err := DeclaredToolMissingEnv(name); err != nil {
+			return nil, err // there is such a tool, and it has no token yet
+		}
 	}
 	have := make([]string, 0, len(all.List()))
 	for _, t := range all.List() {
@@ -271,7 +305,7 @@ func CheckChatTools(ctx context.Context, workflow *domain.Workflow) error {
 		if err := checkListedTools(ctx, chat.Tools); err != nil {
 			return fmt.Errorf("resource %s: %w", id, err)
 		}
-		if err := checkJudgeTools(ctx, chat); err != nil {
+		if err := checkJudgeTools(ctx, workflow, chat); err != nil {
 			return fmt.Errorf("resource %s: %w", id, err)
 		}
 		if chat.Loop == nil || len(chat.Loop.Tools) == 0 || chat.Loop.NoTools() {
@@ -281,7 +315,7 @@ func CheckChatTools(ctx context.Context, workflow *domain.Workflow) error {
 			all = builtinToolRegistry(ctx)
 		}
 		var err error
-		if all, err = installLoopTools(ctx, all, chat.Loop.Tools); err != nil {
+		if all, err = installLoopTools(ctx, workflow, all, chat.Loop.Tools); err != nil {
 			return fmt.Errorf("resource %s: chat.loop.tools: %w", id, err)
 		}
 	}
@@ -290,11 +324,11 @@ func CheckChatTools(ctx context.Context, workflow *domain.Workflow) error {
 
 // checkJudgeTools makes sure that the loop tools that the judges of chat use
 // are there. A judge is a plain chat, so it calls them as kdeps API tools.
-func checkJudgeTools(ctx context.Context, chat *domain.ChatConfig) error {
+func checkJudgeTools(ctx context.Context, wf *domain.Workflow, chat *domain.ChatConfig) error {
 	for _, j := range chat.Judges {
 		var tools []domain.Tool
 		for _, name := range j.Tools {
-			if chat.Loop.Offers(name) {
+			if _, own := api.ConnectorOf(wf.Components[name]); !own && chat.Loop.Offers(name) {
 				tools = append(tools, domain.Tool{Name: name})
 			}
 		}

@@ -19,6 +19,7 @@
 package http
 
 import (
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -36,6 +37,28 @@ func workflowDirFromPath(workflowPath string) string {
 
 func workflowResourcesDir(workflowPath string) string {
 	return filepath.Join(workflowDirFromPath(workflowPath), resourcesDirName)
+}
+
+// componentDirs lists the folders that hold the files of the project's own
+// components: components/, each component, and its resources/.
+func componentDirs(workflowPath string) []string {
+	root := filepath.Join(workflowDirFromPath(workflowPath), "components")
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return nil
+	}
+	dirs := []string{root}
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		dir := filepath.Join(root, e.Name())
+		dirs = append(dirs, dir)
+		if info, statErr := os.Stat(filepath.Join(dir, resourcesDirName)); statErr == nil && info.IsDir() {
+			dirs = append(dirs, filepath.Join(dir, resourcesDirName))
+		}
+	}
+	return dirs
 }
 
 func dockerDefaultWorkflowPath() string {

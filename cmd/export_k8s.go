@@ -135,6 +135,8 @@ func exportK8sInternal(cmd *cobra.Command, args []string, flags *K8sFlags) error
 	for _, n := range workflowSecretNames(pkg.WorkflowPath) {
 		workflow.Settings.AgentSettings.Env[secrets.EnvName(n)] = ""
 	}
+	// So does each token, key and env('NAME') of the steps.
+	workflow.Settings.AgentSettings.RuntimeEnv = deployEnvNames(workflow)
 
 	imageName := resolveK8sImageName(flags, workflow)
 	manifests, err := k8sGenerateManifestsFunc(imageName, workflow)

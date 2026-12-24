@@ -34,6 +34,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 )
 
 const (
@@ -67,9 +68,13 @@ type ToolSpec struct {
 
 var errBodyTooLarge = errors.New(msgBodyTooLarge)
 
+//nolint:gochecknoglobals // the tools of this process
 var (
-	toolMu  sync.RWMutex            //nolint:gochecknoglobals // guards the tool registry
-	toolReg = map[string]ToolSpec{} //nolint:gochecknoglobals // call-route tools
+	toolMu  sync.RWMutex            // guards the maps below
+	toolReg = map[string]ToolSpec{} // call-route tools
+	// connectors holds the tool of each connector that a project loaded, by
+	// the name of its call route.
+	connectors = map[string]connectorTool{}
 )
 
 // openToolYAML reads one tool asset. Tests replace it.
@@ -81,6 +86,7 @@ var openToolYAML = func(name string) ([]byte, error) {
 
 //nolint:gochecknoinits // these tools are served before RegisterBuiltinTools runs
 func init() {
+	yamlparser.SetConnectorBuilder(buildConnector) // the parser cannot import this package
 	RegisterTool(loadToolSpec(toolSQLOps, "Run SQL against a named connection.", SQLOps))
 	RegisterTool(loadToolSpec(toolSQLRead, "Read from a named SQL connection; cannot change data.", SQLRead))
 	RegisterTool(loadToolSpec(toolBashExec, "Execute a bash shell command.", BashExec))
@@ -202,17 +208,23 @@ func LookupTool(name string) (ToolSpec, bool) {
 func ToolNames() []string {
 	toolMu.RLock()
 	defer toolMu.RUnlock()
-	return slices.Sorted(maps.Keys(toolReg))
+	return listedTools()
+}
+
+// listedTools is the sorted names of the tools of kdeps. It leaves out the
+// connectors of a project, which only the project calls. The caller holds
+// toolMu.
+func listedTools() []string {
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(toolReg)), func(name string) bool {
+		_, own := connectors[name]
+		return own
+	})
 }
 
 func listToolItems() []toolItem {
 	toolMu.RLock()
 	defer toolMu.RUnlock()
-	names := make([]string, 0, len(toolReg))
-	for name := range toolReg {
-		names = append(names, name)
-	}
-	slices.Sort(names)
+	names := listedTools()
 	items := make([]toolItem, 0, len(names))
 	for _, name := range names {
 		spec := toolReg[name]
@@ -326,12 +338,5 @@ type toolItem struct {
 func WorkflowToolNames() []string {
 	toolMu.RLock()
 	defer toolMu.RUnlock()
-	names := make([]string, 0, len(toolReg))
-	for name, spec := range toolReg {
-		if !spec.AgentOnly {
-			names = append(names, name)
-		}
-	}
-	slices.Sort(names)
-	return names
+	return slices.DeleteFunc(listedTools(), func(name string) bool { return toolReg[name].AgentOnly })
 }

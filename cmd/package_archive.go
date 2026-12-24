@@ -132,7 +132,8 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 	fmt.Fprintf(&b, "services:\n  %s:\n    image: %s\n", service, image)
 	fmt.Fprintf(&b, "    ports:\n      - \"%d:%d\"\n", port, port)
 	secretNames := workflowSecretNames(filepath.Join(workflowDir, "workflow.yaml"))
-	if workflow.Settings.APIServer != nil || len(secretNames) > 0 {
+	envNames := deployEnvNames(workflow)
+	if workflow.Settings.APIServer != nil || len(secretNames)+len(envNames) > 0 {
 		b.WriteString("    environment:\n")
 	}
 	if workflow.Settings.APIServer != nil {
@@ -145,6 +146,12 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 		for _, n := range secretNames {
 			env := secrets.EnvName(n)
 			fmt.Fprintf(&b, "      - \"%s=${%s:?set %s, for secret('%s')}\"\n", env, env, env, n)
+		}
+	}
+	if len(envNames) > 0 {
+		b.WriteString("      # What the steps read: set each in the shell or in .env.\n")
+		for _, n := range envNames {
+			fmt.Fprintf(&b, "      - \"%s=${%s:?set %s}\"\n", n, n, n)
 		}
 	}
 	b.WriteString("    restart: unless-stopped\n")

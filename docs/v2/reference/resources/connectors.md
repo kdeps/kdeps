@@ -37,7 +37,9 @@ A service that answers `401` did not accept the token. The error names the varia
 telegram_post: API error 401: {"ok":false,"description":"Unauthorized"} (the service refused the credentials: check TELEGRAM_BOT_TOKEN)
 ```
 
-In the agent loop, a connector tool with no token is not offered to the model.
+In the agent loop, a connector tool with no token is not offered to the model. When `loop.tools` names it, `kdeps validate` and `kdeps run` stop and say which token is missing.
+
+The `docker-compose.yml` of `kdeps bundle package` and the manifests of `kdeps export k8s` pass the token of each connector the workflow calls. See [Docker compose](/reference/deploy/docker#docker-compose) and [Kubernetes](/reference/deploy/kubernetes).
 
 ## Connectors
 
@@ -348,21 +350,62 @@ component:
 
 The output is `{"text": "...", "structured": {...}}`: text parts joined, and the data part when the agent sends one. `operation: list` returns the agent's skills (`id`, `name`, `description`, `tags`). Over HTTP, list reads `/.well-known/agent-card.json` on the same origin. Over stdio, list calls `agent/getCard`. A failed task fails the step. A chat tool with [`a2a:`](/workflow/tools#external-a2a-skills) makes the same call when the model asks for it. The tool's name is the skill name.
 
-## Add a connector
+## Your own connector
 
-A connector is two YAML files and no Go code:
+A connector for a service that kdeps does not know is one file in the project, `components/NAME/tool.yaml`. The project carries it to other computers, into packages, images and binaries. `kdeps add` writes the file and a step that calls it:
 
-1. `assets/tools/<name>.yaml` - the `http:` block. List the token sources under `env:`, for example `TOKEN: [SERVICE_TOKEN, "secret:service_token"]`.
-2. `assets/components/<name>/component.yaml` - calls `http://kdeps.api/apis/tools.kdeps.io/v1/tools/<name>/call`.
+```bash
+kdeps add connector crm           # components/crm/tool.yaml and resources/crm.yaml
+kdeps secret set crm_token        # or CRM_TOKEN in the environment or in .env
+```
 
-Give the tool a tier in `assets/policy/permission.yaml`: `T0` for reads, `T1` for writes.
+<div v-pre>
+
+```yaml
+# components/crm/tool.yaml
+version: 1.0.0
+description: Read contacts from the CRM   # a model reads this to decide when to call it
+parameters:                               # the inputs of the component
+  path: {type: string, required: true, description: 'For example contacts?limit=10'}
+http:
+  method: GET
+  url: 'https://api.crm.example/v1/{{apiPath .args.path "https://api.crm.example/v1"}}'
+  env:
+    TOKEN: [CRM_TOKEN, "secret:crm_token"]   # the first one with a value
+  headers:
+    Authorization: 'Bearer {{.env.TOKEN}}'
+```
+
+</div>
+
+```yaml
+# resources/contacts.yaml
+actionId: contacts
+component:
+  name: crm
+  with:
+    path: contacts?limit=10
+```
+
+- The step's output is the answer of the service, parsed when it is JSON.
+- `kdeps validate` checks the file: a key that does not exist, a template that reads an input or an `env:` name that is not there, and a token with no value.
+- A `chat:` calls it as a tool with `tools: {components: [crm]}`. An agent loop calls it with `loop: {tools: [crm]}`.
+- In place of `http:`, the file can have an `exec:`, `python:` or `sql:` block. [Tools of the agent loop](/reference/agent-loop/tools#declared-http-tools) lists every field of each block, such as `body`, `pages` and `error`.
+- A folder has a `tool.yaml` or a [`component.yaml`](/agencies/components), not both. Use a `component.yaml` for more than one step.
+- `kdeps run --dev` reads the file again when you change it.
+
+### OAuth 2.0
 
 A service with OAuth 2.0 tokens that expire uses `oauth2:` in place of an `Authorization` header. kdeps gets the token from `tokenUrl`, caches it, and gets a new one when it expires or when the API answers `401`.
 
 <div v-pre>
 
 ```yaml
-# assets/tools/service_get.yaml
+# components/service/tool.yaml
+version: 1.0.0
+description: Read from the service
+parameters:
+  path: {type: string, required: true, description: The part of the address after the host}
 http:
   env:
     ID: [SERVICE_CLIENT_ID, "secret:service_client_id"]
@@ -381,3 +424,7 @@ http:
 </div>
 
 kdeps keeps the tokens in the process only. When a service rotates the refresh token, kdeps uses the new one until it stops; after a restart it starts again from the refresh token in `env:`.
+
+### A connector in every install of kdeps
+
+A connector that ships with kdeps is two files in the kdeps repository: `assets/tools/NAME.yaml` (the format above) and `assets/components/NAME/component.yaml`, which calls `http://kdeps.api/apis/tools.kdeps.io/v1/tools/NAME/call`. Give the tool a tier in `assets/policy/permission.yaml`: `T0` for reads, `T1` for writes.

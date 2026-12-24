@@ -328,10 +328,10 @@ stringData:
 kubectl apply -f deploy/env-secret.yaml
 ```
 
-Each `secret('NAME')` the workflow reads is passed the same way, as `KDEPS_SECRET_<NAME>` from `{metadata.name}-env` (see [Secrets](/reference/workflow/secrets#where-secret-name-looks)). The next steps print the line that creates it:
+Each `secret('NAME')` the workflow reads is passed the same way, as `KDEPS_SECRET_<NAME>` from `{metadata.name}-env` (see [Secrets](/reference/workflow/secrets#where-secret-name-looks)). So is each token of a [connector](/reference/resources/connectors), each API key of a cloud model, and each `env('NAME')` with no default. The next steps print the line that creates them all:
 
 ```bash
-kubectl create secret generic chatbot-env --from-literal=KDEPS_SECRET_SHOP_KEY=VALUE
+kubectl create secret generic chatbot-env --from-literal=GITHUB_TOKEN=VALUE --from-literal=KDEPS_SECRET_SHOP_KEY=VALUE
 ```
 
 ## Pod securityContext

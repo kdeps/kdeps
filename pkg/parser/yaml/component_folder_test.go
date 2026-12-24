@@ -53,3 +53,17 @@ apiResponse: {success: true, response: hi}
 	}
 	assert.Equal(t, []string{"first", "last"}, ids)
 }
+
+func TestLoadProjectComponent_ToolYAML(t *testing.T) {
+	p := newTestParser(t)
+	dir := filepath.Join(t.TempDir(), "crm")
+	require.NoError(t, os.MkdirAll(dir, 0o755))
+	_, found, err := p.LoadProjectComponent(dir)
+	require.NoError(t, err)
+	assert.False(t, found, "neither file")
+
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "tool.yaml"), []byte("exec: {command: ls}\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "component.yaml"), []byte("kind: Component\n"), 0o600))
+	_, _, err = p.LoadProjectComponent(dir)
+	require.ErrorContains(t, err, "has component.yaml and tool.yaml: keep one")
+}

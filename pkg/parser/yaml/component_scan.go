@@ -107,6 +107,10 @@ func (p *Parser) processComponentEntry(
 ) ([]*domain.Resource, *domain.Component, error) {
 	kdeps_debug.Log("enter: processComponentEntry")
 	compFile := FindComponentFile(compDir)
+	if tool := findToolFile(compDir); tool != "" {
+		component, err := loadConnector(compDir, compFile, tool)
+		return nil, component, err
+	}
 	if compFile == "" {
 		return nil, nil, nil
 	}

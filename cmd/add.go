@@ -66,6 +66,9 @@ COMPONENT can also be the folder of a component you wrote (kdeps new NAME
 --template component): kdeps add copies it into components/NAME/ first.
 Edit that copy afterwards, or delete it and run kdeps add again.
 
+kdeps add connector NAME makes a component of your own for an HTTP API: one
+file, components/NAME/tool.yaml, with the address, the token and the inputs.
+
 In an agency folder (it has agency.yaml), kdeps add agent NAME writes
 agents/NAME/workflow.yaml and lists it in agency.yaml. Add steps to an
 agent with --dir agents/NAME.`,
@@ -74,12 +77,16 @@ agent with --dir agents/NAME.`,
   kdeps add python transform       # run a Python script
   kdeps add chat summarize         # another model step
   kdeps add ../mycomp ask          # a component you wrote
+  kdeps add connector crm          # your own component for an HTTP API
   kdeps add agent helper           # in an agency: a new agent`,
 		Args: cobra.RangeArgs(1, addMaxArgs),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := ""
 			if len(args) > 1 {
 				id = args[1]
+			}
+			if args[0] == connectorKind {
+				return addConnector(cmd.OutOrStdout(), dir, id)
 			}
 			if args[0] == agentKind && isAgencyDir(dir) {
 				return addAgent(cmd.OutOrStdout(), dir, id)
@@ -219,12 +226,12 @@ func addStepBody(dir, kind string) (func(id string) string, *domain.Component, e
 // the kdeps components.
 func findComponent(dir, name string) (*domain.Component, error) {
 	local := filepath.Join(dir, "components", name)
-	if f := yamlparser.FindComponentFile(local); f != "" {
-		p, err := newYamlParser()
-		if err != nil {
-			return nil, err
-		}
-		return p.ParseComponent(f)
+	p, err := newYamlParser()
+	if err != nil {
+		return nil, err
+	}
+	if own, found, ownErr := p.LoadProjectComponent(local); found {
+		return own, ownErr
 	}
 	comp, err := yamlparser.AssetComponent(name)
 	if err == nil {

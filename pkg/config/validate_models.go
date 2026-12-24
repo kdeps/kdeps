@@ -129,7 +129,7 @@ func (c *Config) modelEntryProblems(entry ModelEntry) []string {
 	if !cloud {
 		return problems
 	}
-	if entry.Backend != "" && entry.BaseURL == "" && provider.envVar != "" && !configuredOwnServer(c, backend) &&
+	if entry.Backend != "" && entry.BaseURL == "" && provider.envVar != "" && !OwnServer(c, backend) &&
 		provider.getKey(c.LLM) == "" && os.Getenv(provider.envVar) == "" {
 		problems = append(problems, fmt.Sprintf("the %s backend needs a key: set llm.%s or %s",
 			backend, provider.yamlKey, provider.envVar))

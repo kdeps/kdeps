@@ -43,7 +43,7 @@ func registerDeclaredTools(ctx context.Context, reg *kdepstools.Registry) {
 		}
 		reg.Register(definedAs(id, &kdepstools.Tool{
 			Name:    id,
-			Execute: declaredExecute(ctx, id, d),
+			Execute: declaredExecute(ctx, declaredName(id, d), id),
 		}))
 	}
 }
@@ -53,7 +53,8 @@ func registerDeclaredTools(ctx context.Context, reg *kdepstools.Registry) {
 func DeclaredToolMissingEnv(id string) error {
 	d, ok := toolDefinitions[id]
 	if !ok {
-		return nil
+		name, spec, _ := api.ConnectorTool(id) // a connector of the project
+		return spec.MissingEnv(name)
 	}
 	return d.MissingEnv(id)
 }
@@ -61,11 +62,22 @@ func DeclaredToolMissingEnv(id string) error {
 // DeclaredToolUnsetEnv lists the environment variables that would set the
 // values tool id needs and lacks; nil for a tool with none or not declared.
 func DeclaredToolUnsetEnv(id string) []string {
-	d, ok := toolDefinitions[id]
-	if !ok {
-		return nil
+	return declaredSpec(id).UnsetEnv()
+}
+
+// DeclaredToolEnvNames lists the environment variable for each value that tool
+// id requires, set here or not.
+func DeclaredToolEnvNames(id string) []string {
+	return declaredSpec(id).EnvNames()
+}
+
+// declaredSpec is the implementation of a tool asset or a project's connector.
+func declaredSpec(id string) api.DeclaredSpec {
+	if d, ok := toolDefinitions[id]; ok {
+		return d.DeclaredSpec
 	}
-	return d.UnsetEnv()
+	_, spec, _ := api.ConnectorTool(id)
+	return spec
 }
 
 // declaredReady reports whether a declared block can run: its required
@@ -88,19 +100,20 @@ func declaredReady(s api.DeclaredSpec) bool {
 	return false
 }
 
-// declaredExecute builds the Execute func of a declared tool: one call on the
-// kdeps API, under the call budget whose tools: list names the tool.
-func declaredExecute(ctx context.Context, id string, d toolDefinition) func(map[string]any) (string, error) {
+// declaredExecute builds the Execute func of the declared tool that a model
+// sees as name: one call of route on the kdeps API, under the call budget
+// whose tools: list names the tool.
+func declaredExecute(ctx context.Context, name, route string) func(map[string]any) (string, error) {
 	return func(args map[string]any) (string, error) {
 		body := jsonArgs(args)
 		// Keyed on the arguments the API sees: args also carries the loop's
 		// _ctx, which does not marshal, and every call would share one key.
 		key, err := json.Marshal(body)
 		if err != nil {
-			return "", fmt.Errorf("%s: %w", id, err)
+			return "", fmt.Errorf("%s: %w", route, err)
 		}
-		return trackToolCall(declaredName(id, d), declaredName(id, d)+":"+string(key), func() (string, error) {
-			return api.CallTool(toolCallCtx(ctx, args), id, body)
+		return trackToolCall(name, name+":"+string(key), func() (string, error) {
+			return api.CallTool(toolCallCtx(ctx, args), route, body)
 		})
 	}
 }

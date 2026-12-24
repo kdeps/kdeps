@@ -287,5 +287,72 @@ else
     test_failed "airtable connector - no token" "$OUT"
 fi
 
+# A connector of the project's own: kdeps add connector writes it, validate
+# checks it, a step gets the parsed answer, and docker-compose.yml passes its
+# token.
+OWN="$GH_DIR/own"
+mkdir -p "$OWN/resources"
+cat > "$OWN/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: own
+  version: "1.0.0"
+  targetActionId: response
+YAML
+cat > "$OWN/resources/response.yaml" <<'YAML'
+actionId: response
+name: Response
+apiResponse:
+  success: true
+  response: ok
+YAML
+own() {
+    (cd "$OWN" && HOME="$GH_DIR/home" USERPROFILE="$(to_native_path "$GH_DIR/home")" KDEPS_VAULT_PASSWORD="" "$KDEPS_BIN" "$@")
+}
+OUT=$(CRM_TOKEN="" own add connector crm 2>&1)
+if [ -f "$OWN/components/crm/tool.yaml" ] && [ -f "$OWN/resources/crm.yaml" ] && output_grep "set CRM_TOKEN or the vault secret crm_token" "$OUT"; then
+    test_passed "own connector - kdeps add connector writes tool.yaml and a step, and names the token"
+else
+    test_failed "own connector - kdeps add connector" "$OUT"
+fi
+sed -i.bak 's/path: ""/path: contacts/' "$OWN/resources/crm.yaml" && rm -f "$OWN/resources/crm.yaml.bak"
+OUT=$(CRM_TOKEN="" own bundle package . 2>&1)
+if grep -q 'CRM_TOKEN=${CRM_TOKEN:?set CRM_TOKEN}' "$OWN/docker-compose.yml"; then
+    test_passed "own connector - docker-compose.yml asks for its token"
+else
+    test_failed "own connector - docker-compose.yml" "$OUT $(cat "$OWN/docker-compose.yml" 2>/dev/null)"
+fi
+sed -i.bak 's/^http:/htp:/' "$OWN/components/crm/tool.yaml" && rm -f "$OWN/components/crm/tool.yaml.bak"
+OUT=$(CRM_TOKEN=t own validate 2>&1)
+if [ $? -ne 0 ] && output_grep "htp is not a key here; did you mean" "$OUT"; then
+    test_passed "own connector - validate names a misspelled key"
+else
+    test_failed "own connector - validate names a misspelled key" "$OUT"
+fi
+rm -rf "$OWN/components/crm" "$OWN/resources/crm.yaml"
+printf '%s\n' 'actionId: response' 'name: Response' 'flow: {requires: [adder]}' 'apiResponse:' '  success: true' \
+    '  response: {sum: "{{ get('"'"'adder'"'"').sum }}"}' > "$OWN/resources/response.yaml"
+mkdir -p "$OWN/components/adder"
+cat > "$OWN/components/adder/tool.yaml" <<'YAML'
+version: 1.0.0
+description: Add two numbers
+parameters:
+  a: {type: number, required: true}
+  b: {type: number, default: 5}
+python:
+  script: |
+    import json, sys
+    args = json.loads(sys.argv[1])
+    print(json.dumps({"sum": args["a"] + args["b"]}))
+YAML
+printf 'actionId: adder\ncomponent:\n  name: adder\n  with: {a: 2}\n' > "$OWN/resources/adder.yaml"
+OUT=$(own run . </dev/null 2>&1)
+if output_grep '"sum": 7' "$OUT"; then
+    test_passed "own connector - a python tool.yaml gives the step a parsed answer"
+else
+    test_failed "own connector - a python tool.yaml" "$OUT"
+fi
+
 rm -rf "$GH_DIR"
 echo ""

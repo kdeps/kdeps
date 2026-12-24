@@ -108,6 +108,8 @@ type Server struct {
 	// reloadErr is the error of the last save that did not load, until a
 	// save loads again (guarded by mu). Requests carry it in a header.
 	reloadErr error
+	// watchedComponents are the component folders that a change reloads.
+	watchedComponents []string
 	// noticeOut gets the reload notices (os.Stdout when nil).
 	noticeOut io.Writer
 

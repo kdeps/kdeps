@@ -54,7 +54,7 @@ func LLMKeySource(cfg *Config, backend string) (CredentialSource, string) {
 	if os.Getenv(p.envVar) != "" {
 		return SourceEnv, p.envVar
 	}
-	if configuredOwnServer(cfg, backend) {
+	if OwnServer(cfg, backend) {
 		return SourceConfig, p.envVar
 	}
 	return SourceMissing, p.envVar
