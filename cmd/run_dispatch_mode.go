@@ -55,15 +55,10 @@ func dispatchExecution(
 	devMode, debugMode bool,
 	fileArg string,
 	eventsEnabled bool,
-	memoryEnabled bool,
 ) error {
 	kdeps_debug.Log("enter: dispatchExecution")
 
-	// Create the engine, optionally with agent memory store.
 	eng := setupEngine(workflow, debugMode)
-	if memoryEnabled {
-		eng = setupEngineWithMemory(eng, workflow, debugMode)
-	}
 	// Wire the NDJSON event emitter to stderr when --events is set, for every
 	// execution mode (this centralized dispatch replaced the per-runner wiring).
 	if eventsEnabled {

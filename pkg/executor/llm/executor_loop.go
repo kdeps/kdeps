@@ -45,6 +45,8 @@ type LoopRequest struct {
 	Tools     []string
 	MaxRounds int
 	Session   string
+	// Memory is loop.memory; nil when the chat does not set it.
+	Memory *bool
 	// Judges reviews with an automatic roster (guardrails.judges: auto,
 	// opt-in). PromptMode is harness.promptMode.
 	Judges     bool
@@ -138,6 +140,7 @@ func (e *Executor) executeLoop(
 		Tools:     resolved.Loop.Tools,
 		MaxRounds: resolved.Loop.MaxRounds,
 		Session:   session,
+		Memory:    resolved.Loop.Memory,
 		// Judges listed under guardrails review the reply already.
 		Judges:     resolved.JudgesAuto && len(resolved.Judges) == 0 && resolved.JudgePreset == "",
 		PromptMode: resolved.PromptMode,

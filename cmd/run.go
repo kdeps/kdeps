@@ -25,6 +25,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/kdeps/kdeps/v3/pkg/agent"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
@@ -156,9 +157,8 @@ Examples:
 	)
 	runCmd.Flags().BoolVar(
 		&flags.Memory, "memory", false,
-		"Enable agent memory store in workflow mode. "+
-			"Workflow resources can use memory_save, memory_search, memory_list, and memory_delete "+
-			"expression functions to persist and query facts across runs.",
+		"Turn the long-term memory on for each chat with loop: that does not set loop.memory itself. "+
+			"The memory_save, memory_search, memory_list and memory_delete functions work without this flag.",
 	)
 
 	return runCmd
@@ -183,6 +183,7 @@ func addTaskFlags(runCmd *cobra.Command, flags *RunFlags) {
 func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) error {
 	kdeps_debug.Log("enter: RunWorkflowWithFlags")
 	flags.Verbose, _ = cmd.Flags().GetBool("verbose")
+	agent.SetLoopMemoryDefault(flags.Memory)
 	args = pathArg(args)
 	if flags.Plan {
 		return runPlanCmd(cmd, args[0], flags)

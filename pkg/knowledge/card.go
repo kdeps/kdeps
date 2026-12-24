@@ -19,6 +19,8 @@
 package knowledge
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -119,7 +121,7 @@ func (v Vault) CardForDir(dir string) *Card {
 	if err != nil {
 		return nil
 	}
-	dir = filepath.Clean(dir)
+	dir = absolute(dir)
 	var best *Card
 	bestLen := 0
 	for _, c := range cards {
@@ -138,13 +140,22 @@ func (v Vault) CardForDir(dir string) *Card {
 	return best
 }
 
+// absolute is dir as an absolute path, which is how a card records a place.
+func absolute(dir string) string {
+	if abs, err := filepath.Abs(dir); err == nil {
+		return abs
+	}
+	return filepath.Clean(dir)
+}
+
 // ProjectName names the project for dir, with the place and link source
 // its card records: the git repository's root folder, else dir itself.
 func ProjectName(dir string) (string, string, string) {
+	dir = absolute(dir)
 	if root := gitRoot(dir); root != "" {
 		return safeName(filepath.Base(root)), root, Layout().Sources.Repo
 	}
-	return safeName(filepath.Base(dir)), filepath.Clean(dir), Layout().Sources.Folder
+	return safeName(filepath.Base(dir)), dir, Layout().Sources.Folder
 }
 
 // gitRoot is the nearest folder at or above dir holding .git, or "". Like
@@ -190,19 +201,46 @@ func safeName(s string) string {
 // alike, so they always land in the same folder.
 func (v Vault) NewProjectName(dir string) (string, string, string) {
 	name, place, source := ProjectName(dir)
-	if _, err := v.Card(name); err == nil {
-		name = safeName(filepath.Base(filepath.Dir(place))) + "-" + name
+	return v.freeName(name, place), place, source
+}
+
+// freeName is name when no card has it yet, else name with the parent folder
+// of place in front, else that with a short hash of place at the end.
+func (v Vault) freeName(name, place string) string {
+	taken := func(n string) bool {
+		_, err := v.Card(n)
+		return err == nil
 	}
-	return name, place, source
+	if !taken(name) {
+		return name
+	}
+	name = safeName(filepath.Base(filepath.Dir(place))) + "-" + name
+	if !taken(name) {
+		return name
+	}
+	sum := sha256.Sum256([]byte(place))
+	return name + "-" + hex.EncodeToString(sum[:])[:placeHashLen]
+}
+
+// placeHashLen is the length of the hash that tells two places with the same
+// folder and parent folder names apart.
+const placeHashLen = 8
+
+// EnsureProject returns the card that covers dir, and creates the project of
+// dir when there is none.
+func (v Vault) EnsureProject(dir string, now time.Time) (*Card, error) {
+	if c := v.CardForDir(dir); c != nil {
+		return c, nil
+	}
+	name, place, source := ProjectName(dir)
+	c, _, err := v.CreateProject(name, source, place, now)
+	return c, err
 }
 
 // CreateProject creates projects/<name>/ with a card linking place under
-// source. A name another place already uses gets the place's parent folder
-// in front.
+// source. A name that another place already uses is made different (freeName).
 func (v Vault) CreateProject(name, source, place string, now time.Time) (*Card, bool, error) {
-	if _, err := v.Card(name); err == nil {
-		name = safeName(filepath.Base(filepath.Dir(place))) + "-" + name
-	}
+	name = v.freeName(name, place)
 	dir := filepath.Join(v.Root, Layout().Folders.Projects, name)
 	if err := os.MkdirAll(dir, dirPerm); err != nil {
 		return nil, false, err

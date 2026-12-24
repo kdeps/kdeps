@@ -79,9 +79,6 @@ func TestLoopConfig_ReadFileDoesNotListen(t *testing.T) {
 	if api.Listening() {
 		t.Fatal("listener already published")
 	}
-	prev := activeLoop
-	t.Cleanup(func() { activeLoop = prev })
-
 	reg := kdepstools.NewRegistry()
 	RegisterBuiltinTools(t.Context(), reg)
 	if New(t.Context(), nil, nil, reg, Config{}) == nil {

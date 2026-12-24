@@ -15,7 +15,7 @@ The loop extracts facts from every turn without a `memory_save` call. Four mecha
 [MEMORY: project_name] kdeps - Go module github.com/kdeps/kdeps/v3
 ```
 
-kdeps saves the marker. Then it removes the marker from the reply before it shows the reply or writes it to the transcript. kdeps also removes repeated `GOAL:` / `ACTIVE TASK` fragments.
+kdeps saves the marker. It reads markers only from the text of the model, not from a tool result such as a file or a web page. Then it removes the marker from the reply before it shows the reply or writes it to the transcript. kdeps also removes repeated `GOAL:` / `ACTIVE TASK` fragments.
 
 **2. Action sentences.** The first action sentence of the reply becomes `last_action`:
 
@@ -82,11 +82,11 @@ The map line gives the newest `error` that is not resolved. As a result, a model
 
 ## Duplicate facts
 
-If a later entry repeats an earlier fact (case and whitespace are ignored), kdeps marks it `(same as <key>)`. It does not count as new evidence. The model also gets a standing rule: "Check memory first. Before taking ANY action, use `memory_search` to see what is already known about the task." There is no `memory_list` tool. The graph is the context.
+If a later entry repeats an earlier fact (case and whitespace are ignored), kdeps marks it `(same as <key>)`. It does not count as new evidence. There is no `memory_list` tool. The graph is the context.
 
 ## Compaction integration
 
-On `/compact` (summarize and clear history), `AutoCapture` saves two summary sections:
+When kdeps summarizes a long conversation, it saves two sections of the summary:
 
 - `## Key Decisions` as `decision` entries
 - `## Critical Context` as `context` entries
@@ -101,18 +101,7 @@ First, kdeps archives the previous checkpoint as `checkpoint:archive:<timestamp>
 
 Each entry's `references` field points at its parent keys. A **leaf** is an entry nothing references. Most `fact:` and `tool_result:` entries are leaves. `purpose:`/`progress:` entries with children are not.
 
-Two settings cap leaves, independent of the checkpoint cap:
-
-```text
-/model tool set leaf-nodes 40    # max leaf entries in the memory block; 0 = unlimited
-/model tool set leaf-chars 300   # max characters per leaf value, cut with an ellipsis; 0 = unlimited
-```
-
-Both exempt the active task chain (the resume node, its ancestors, and entries matching the prompt), like the budget pass. They change only the rendered block: the store keeps every leaf intact.
-
-## Session persistence
-
-kdeps saves the LLM configuration (model, backend, base URL) to `session:config` at startup and after each `/model` switch. It restores it on the next run. kdeps saves the working directory on start (`session:started`) and on resume (`session:resumed`).
+The budget of the memory block can remove leaves. It keeps the active task chain (the resume node, its ancestors, and entries matching the prompt). The store keeps every leaf.
 
 ## Tool result filtering
 

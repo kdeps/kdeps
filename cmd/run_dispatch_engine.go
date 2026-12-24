@@ -231,6 +231,7 @@ func setupEngineAt(level slog.Level, debugMode bool) *executor.Engine {
 	engine := executor.NewEngine(processRoot(), logger)
 	engine.SetDebugMode(debugMode)
 	engine.SetRegistry(newExecutorRegistry(processRoot()))
+	engine.SetAgentMemoryStore(NewMemoryStoreAdapter(nil))
 	giveAgents(engine)
 	// chat resources with a loop: block run the agent loop, each request on
 	// an engine of its own.
@@ -238,6 +239,7 @@ func setupEngineAt(level slog.Level, debugMode bool) *executor.Engine {
 		loopEngine := executor.NewEngine(processRoot(), logger)
 		loopEngine.SetDebugMode(debugMode)
 		loopEngine.SetRegistry(newExecutorRegistry(processRoot()))
+		loopEngine.SetAgentMemoryStore(NewMemoryStoreAdapter(nil))
 		giveAgents(loopEngine)
 		return loopEngine
 	}, agentMemory.NewSessionStore("")))
@@ -254,20 +256,6 @@ func giveAgents(engine *executor.Engine) {
 	if r := currentAgency.Load(); r != nil {
 		engine.SetNewExecutionContextForAgency(r.paths)
 	}
-}
-
-// setupEngineWithMemory creates an engine with the agent memory store enabled.
-// The memory store is backed by a JSONL file under ~/.kdeps/memory/<cwd-hash>/.
-// When memory is enabled, workflow resources can use memory_save, memory_search,
-// memory_list, and memory_delete expression functions.
-func setupEngineWithMemory(eng *executor.Engine, _ *domain.Workflow, debugMode bool) *executor.Engine {
-	kdeps_debug.Log("enter: setupEngineWithMemory")
-	ms := agentMemory.GetOrCreateMemoryStore()
-	eng.SetAgentMemoryStore(NewMemoryStoreAdapter(ms))
-	if debugMode {
-		fmt.Fprintln(os.Stdout, "  Agent memory store enabled")
-	}
-	return eng
 }
 
 // newExecutorRegistry creates an executor registry with all adapters wired up.

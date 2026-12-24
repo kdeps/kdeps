@@ -39,6 +39,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/knowledge"
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 )
 
 // Memory lives in the knowledge vault as markdown notes, one per entry:
@@ -89,11 +90,20 @@ func legacyMemoryPath(name string) string {
 // project kdeps creates for cwd on its first turn.
 func projectMemoryDir(root, cwd string) string {
 	v := knowledge.Vault{Root: root}
-	if c := v.CardForDir(cwd); c != nil {
-		return filepath.Join(c.Dir(), knowledge.Layout().Project.Memory)
+	name, place, _ := v.NewProjectName(cwd)
+	own := filepath.Join(root, knowledge.Layout().Folders.Projects, name, knowledge.Layout().Project.Memory)
+	c := v.CardForDir(cwd)
+	if c == nil {
+		return own
 	}
-	name, _, _ := v.NewProjectName(cwd)
-	return filepath.Join(root, knowledge.Layout().Folders.Projects, name, knowledge.Layout().Project.Memory)
+	// A card of a folder above does not take over the memory that this folder
+	// had before that card was made.
+	if v.CardForDir(filepath.Dir(place)) != nil {
+		if _, err := os.Stat(own); err == nil {
+			return own
+		}
+	}
+	return filepath.Join(c.Dir(), knowledge.Layout().Project.Memory)
 }
 
 // vaultRoot is the vault the store writes into: its base path, unless the
@@ -240,6 +250,9 @@ func (m *MemoryStore) saveNotes(entries []MemoryEntry) error {
 		f := m.noteFile(e)
 		m.files[e.Key] = f
 	}
+	if len(entries) > 0 {
+		m.claimProject()
+	}
 	for _, e := range entries {
 		content := []byte(m.renderNote(e))
 		h := noteHash(content)
@@ -266,6 +279,24 @@ func (m *MemoryStore) saveNotes(entries []MemoryEntry) error {
 		delete(m.written, key)
 	}
 	return nil
+}
+
+// claimProject writes the card of the project folder that the notes go to. The
+// card says which folder on disk the project is, so another folder with the
+// same name gets a project, and a memory, of its own.
+func (m *MemoryStore) claimProject() {
+	if m.cwd == "" || m.claimed {
+		return
+	}
+	m.claimed = true
+	_, place, _ := knowledge.ProjectName(m.cwd)
+	if rel, err := filepath.Rel(place, m.basePath); err == nil && filepath.IsLocal(rel) {
+		return // the home folder, or /: its card would cover every project in it
+	}
+	if _, err := (knowledge.Vault{Root: m.basePath}).EnsureProject(m.cwd, time.Now()); err != nil {
+		// The notes are worth more than the card: they are still written.
+		kdepslog.Warn("memory: no project card for this folder", "folder", m.cwd, "error", err)
+	}
 }
 
 // migrateLegacy moves the old database's entries into the vault once: they

@@ -32,18 +32,26 @@ type MemoryStoreAdapter struct {
 }
 
 // NewMemoryStoreAdapter creates a new adapter wrapping the given agent MemoryStore.
+// Nil is the memory of the current project, opened when a step first uses it.
 func NewMemoryStoreAdapter(ms *agent.MemoryStore) *MemoryStoreAdapter {
 	return &MemoryStoreAdapter{inner: ms}
 }
 
+func (a *MemoryStoreAdapter) store() *agent.MemoryStore {
+	if a.inner != nil {
+		return a.inner
+	}
+	return agent.GetOrCreateMemoryStore()
+}
+
 // Set stores a key-value pair in persistent memory.
 func (a *MemoryStoreAdapter) Set(key, value string) error {
-	return a.inner.Set(key, value)
+	return a.store().Set(key, value)
 }
 
 // Get retrieves a value by key.
 func (a *MemoryStoreAdapter) Get(key string) (string, bool) {
-	entry, ok := a.inner.Get(key)
+	entry, ok := a.store().Get(key)
 	if !ok {
 		return "", false
 	}
@@ -52,12 +60,12 @@ func (a *MemoryStoreAdapter) Get(key string) (string, bool) {
 
 // Delete removes a key from memory.
 func (a *MemoryStoreAdapter) Delete(key string) error {
-	return a.inner.Delete(key)
+	return a.store().Delete(key)
 }
 
 // List returns all memory entries as AgentMemoryEntry values.
 func (a *MemoryStoreAdapter) List() []executor.AgentMemoryEntry {
-	entries := a.inner.List()
+	entries := a.store().List()
 	result := make([]executor.AgentMemoryEntry, len(entries))
 	for i, e := range entries {
 		result[i] = agentEntryToExecutorEntry(e)
@@ -67,7 +75,7 @@ func (a *MemoryStoreAdapter) List() []executor.AgentMemoryEntry {
 
 // Search returns entries matching the query as AgentMemoryEntry values.
 func (a *MemoryStoreAdapter) Search(query string) []executor.AgentMemoryEntry {
-	entries := a.inner.Search(query)
+	entries := a.store().Search(query)
 	result := make([]executor.AgentMemoryEntry, len(entries))
 	for i, e := range entries {
 		result[i] = agentEntryToExecutorEntry(e)
@@ -77,7 +85,7 @@ func (a *MemoryStoreAdapter) Search(query string) []executor.AgentMemoryEntry {
 
 // Save persists all in-memory entries to disk.
 func (a *MemoryStoreAdapter) Save() error {
-	return a.inner.Save()
+	return a.store().Save()
 }
 
 // agentEntryToExecutorEntry converts an agent.MemoryEntry to executor.AgentMemoryEntry.

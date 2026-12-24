@@ -55,7 +55,8 @@ type MemoryHit struct {
 	Value string
 }
 
-// MemoryOpts carries the store into a call. A nil Store is "not configured".
+// MemoryOpts carries the store into a call. With a nil Store the call uses the
+// memory of the process (SetMemoryBackend).
 // Fallback runs only after a configured store returns no matches.
 // ResultCap and ValueLimit use 20 and 500 when unset.
 type MemoryOpts struct {
@@ -76,12 +77,23 @@ func WithMemory(ctx context.Context, opts MemoryOpts) context.Context {
 	return context.WithValue(ctx, memoryOptsKey{}, opts)
 }
 
+// SetMemoryBackend installs the memory of this process. A call with no store
+// of its own, such as a memory_save component or an API request, uses it.
+func SetMemoryBackend(backend func() MemoryOpts) {
+	memoryBackend = backend
+}
+
 func memoryOpts(ctx context.Context) MemoryOpts {
 	if ctx == nil {
 		return MemoryOpts{}
 	}
-	opts, _ := ctx.Value(memoryOptsKey{}).(MemoryOpts)
-	return opts
+	if opts, _ := ctx.Value(memoryOptsKey{}).(MemoryOpts); opts.Store != nil {
+		return opts
+	}
+	if memoryBackend != nil {
+		return memoryBackend()
+	}
+	return MemoryOpts{}
 }
 
 // MemorySave writes one fact. The store is checked before the arguments so a

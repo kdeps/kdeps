@@ -802,11 +802,11 @@ EOF
     got=$(command curl -sS -D "$hdr" -o "$body" -w "%{http_code}" --connect-timeout 2 --max-time 5 \
         -X POST -H "Authorization: ${auth}" -H "Content-Type: application/json" \
         --data '{}' "${tools}/memory_save/call" || true)
-    if [ "$got" = "400" ] && grep -F "memory_save: memory store is not configured" "$body" >/dev/null \
+    if [ "$got" = "400" ] && grep -F "memory_save: key is required" "$body" >/dev/null \
         && ! grep -F "$ctrl_tok" "$body" >/dev/null; then
-        test_passed "kdeps API - memory_save needs a store"
+        test_passed "kdeps API - memory_save requires key"
     else
-        test_failed "kdeps API - memory_save needs a store" "status $got body $(head -c 180 "$body")"
+        test_failed "kdeps API - memory_save requires key" "status $got body $(head -c 180 "$body")"
     fi
     : >"$body"
     got=$(command curl -sS -D "$hdr" -o "$body" -w "%{http_code}" --connect-timeout 2 --max-time 5 \
@@ -831,11 +831,11 @@ EOF
     got=$(command curl -sS -D "$hdr" -o "$body" -w "%{http_code}" --connect-timeout 2 --max-time 5 \
         -X POST -H "Authorization: ${auth}" -H "Content-Type: application/json" \
         --data '{"query":"memory"}' "${tools}/memory_query/call" || true)
-    if [ "$got" = "400" ] && grep -F "agent loop is not configured" "$body" >/dev/null \
+    if [ "$got" = "200" ] && grep -F '"rows"' "$body" >/dev/null \
         && ! grep -F "$ctrl_tok" "$body" >/dev/null; then
-        test_passed "kdeps API - memory_query needs an agent loop"
+        test_passed "kdeps API - memory_query reads the memory without an agent loop"
     else
-        test_failed "kdeps API - memory_query needs an agent loop" "status $got body $(head -c 180 "$body")"
+        test_failed "kdeps API - memory_query reads the memory without an agent loop" "status $got body $(head -c 180 "$body")"
     fi
     : >"$body"
     got=$(command curl -sS -D "$hdr" -o "$body" -w "%{http_code}" --connect-timeout 2 --max-time 5 \

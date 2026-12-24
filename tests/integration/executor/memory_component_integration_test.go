@@ -19,43 +19,29 @@
 package executor_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/agent"
 )
 
-func TestMemorySaveComponent_NoStore(t *testing.T) {
+// TestMemoryComponents: the memory components read and write the memory of the
+// project, with no flag and no agent loop.
+func TestMemoryComponents(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())
+	agent.UseTemporaryMemory(t.TempDir())
 
-	_, err := runComponentValue(t, "memory_save", "    key: \"project\"\n    value: \"kdeps\"\n")
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "memory_save component: memory store is not configured")
-}
-
-func TestMemorySearchComponent_NoStore(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())
-
-	_, err := runComponentValue(t, "memory_search", "    query: \"kdeps\"\n")
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "memory_search component: memory store is not configured")
-}
-
-func TestMemoryQueryComponent_NoLoop(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())
-
-	_, err := runComponentValue(t, "memory_query", "    query: \"memory\"\n")
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "agent loop is not configured")
-}
-
-func TestMemoryDeleteComponent_NoStore(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())
-
-	_, err := runComponentValue(t, "memory_delete", "    key: \"project\"\n")
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "memory_delete component: memory store is not configured")
+	call := func(name, with string) string {
+		out, err := runComponentValue(t, name, with)
+		require.NoError(t, err, name)
+		return fmt.Sprint(out)
+	}
+	require.Contains(t, call("memory_save", "    key: \"project\"\n    value: \"kdeps\"\n"), "Saved memory entry")
+	require.Contains(t, call("memory_search", "    query: \"project\"\n"), "project: kdeps")
+	require.Contains(t, call("memory_query", "    query: \"map(memory, .value)\"\n"), "kdeps")
+	require.Contains(t, call("memory_delete", "    key: \"project\"\n"), "Deleted memory entry")
+	require.NotContains(t, call("memory_query", "    query: \"map(memory, .value)\"\n"), "kdeps")
 }

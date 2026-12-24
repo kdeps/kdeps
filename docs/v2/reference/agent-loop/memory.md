@@ -5,7 +5,7 @@ This page lists every field and option. The [overview](/workflow/agent-loop/memo
 
 Persistent memory stores and recalls facts across agent sessions for one project. [Session storage](/workflow/sessions) is different: it persists across HTTP requests from one caller.
 
-Persistent memory is mostly for a chat with `loop:`. The memory tools also work in other workflow steps (see [Workflow mode](#workflow-mode) below). For how the agent decides what to remember and what to show the model each turn, see [Memory internals](/reference/agent-loop/memory-internals). Memory holds the current work's short facts. The long-term story (sessions, decisions, gotchas across projects) belongs in the [knowledge vault](/workflow/agent-loop/knowledge).
+Persistent memory is mostly for a chat with `loop:`. [Turn it on](#configuration) with `loop.memory: true`. The memory tools and functions also work in other workflow steps, with no setting (see [Memory in a workflow](#memory-in-a-workflow) below). For how the agent decides what to remember and what to show the model each turn, see [Memory internals](/reference/agent-loop/memory-internals). Memory holds the current work's short facts. The long-term story (sessions, decisions, gotchas across projects) belongs in the [knowledge vault](/workflow/agent-loop/knowledge).
 
 ## How it works
 
@@ -25,7 +25,7 @@ Louvain first, Leiden later.
 
 Because entries are vault notes, the knowledge graph indexes them and recall can surface them. Older memory is in `~/.kdeps/memory/`. The first time that the memory of a folder loads, kdeps moves the older memory into the vault. It renames the old database to `memory.bolt.moved`.
 
-Memory lives in the [knowledge vault](/workflow/agent-loop/knowledge) as one markdown note per entry, in `<vault>/projects/<project>/memory/`. The project is the one whose card covers the folder, else one kdeps creates, named after the git repository root or folder. Thinking and tool-result captures go in a hidden `memory/.auto/` folder, outside the link graph. A note you write there by hand is an entry too, keyed by its title. Each entry has a key, value, type, timestamps and optional references to other entries.
+Memory lives in the [knowledge vault](/workflow/agent-loop/knowledge) as one markdown note per entry, in `<vault>/projects/<project>/memory/`. The project belongs to the folder that you start kdeps in. It is the one whose card covers the folder. If there is none, kdeps makes one at the first save, with the name of the git repository root or the folder. If another folder already uses that name, the name of the parent folder goes in front. The card `projects/<project>/<project>.md` tells which folder the project belongs to. Thinking and tool-result captures go in a hidden `memory/.auto/` folder, outside the link graph. A note you write there by hand is an entry too, keyed by its title. Each entry has a key, value, type, timestamps and optional references to other entries.
 
 `KDEPS_MEMORY_GLOBAL=1` shares one store across every project, in `<vault>/shared/memory/`. Session storage (conversation history) stays per-directory either way.
 
@@ -108,6 +108,8 @@ Removes a single entry by key.
 | `memory` | `key`, `value`, `namespace`, `type`, `references`, `createdAt`, `updatedAt` | Persistent memory entries |
 | `tool_calls` | `name`, `args` (an object when the arguments are JSON, so `.args.command` works), `args_json` (the raw text), `result`, `timestamp` | Recent tool-call history (this session, most recent 200) |
 
+A `memory_query` that is not in an agent loop, such as one in `tools.list`, reads the memory. Its `tool_calls` are empty.
+
 The query language is [expr-lang](https://expr-lang.org/), the same engine `before:`/`after:` expressions use. `filter()`/`map()` are its own built-ins (select/project). `memory_query` adds `join()`/`union()`:
 
 | Operation | Function | Example |
@@ -134,7 +136,7 @@ String matching uses infix operators, not function calls. `contains(...)` is a p
 {"name": "memory_query", "parameters": {"query": "filter(memory, .type == \"error\")", "limit": 20}}
 ```
 
-The result has `rows` (capped at `limit`: the tool default is 50 and the `memory-query-rows-max` event caps it at 500), `count` (total matches before the limit), and `truncated` (bool). `memory_query` runs through the kdeps API and reads the in-process agent loop. An empty query returns `memory_query: query is required`. A call with no loop returns `memory_query: agent loop is not configured (memory_query is an agent-mode tool)`.
+The result has `rows` (capped at `limit`: the tool default is 50 and the `memory-query-rows-max` event caps it at 500), `count` (total matches before the limit), and `truncated` (bool). An empty query returns `memory_query: query is required`.
 
 ## Memory entry types
 
@@ -160,13 +162,35 @@ kdeps classifies entries automatically by key pattern, with the rules in the `me
 
 ## Memory in a workflow
 
-Memory tools work in every workflow. In a workflow, `GetOrCreateMemoryStore()` initializes the store on first use. You do not need a Loop. Memory is available to all resources and tools.
+The steps of a workflow can use the same memory. No flag or setting is necessary.
 
-Workflow resources can call `memory_list()` to list the keys. The agent loop does not register that as a tool. `memory_query` uses that same call route and still needs the agent loop's live state. A workflow call with no loop returns `memory_query: agent loop is not configured (memory_query is an agent-mode tool)`.
+- A chat with `tools.list` can name `memory_save`, `memory_search`, `memory_delete` and `memory_query`.
+- Expressions have `memory_save(key, value)`, `memory_search(query)`, `memory_list()` and `memory_delete(key)`. See [Memory functions](/reference/workflow/#memory-functions).
+
+`kdeps test` gives the evals an empty memory of their own. They do not read or change your notes.
 
 ## Configuration
 
-Memory is on by default when the agent loop starts. You do not need YAML configuration. The store lives in `<vault>/projects/<project>/memory/` (default vault: `~/.kdeps/notes`).
+`loop.memory` turns the memory of a chat with `loop:` on or off:
+
+```yaml
+chat:
+  loop:
+    tools: [read_file, memory_save, memory_query]
+    memory: true
+```
+
+| `loop.memory` | What the chat does |
+|---|---|
+| left out | No memory. A memory tool in `loop.tools`, or `kdeps run --memory`, turns it on |
+| `true` | The memory is in the prompt of each turn, and kdeps saves facts from each turn. With no `tools:` list, the chat also has the memory tools |
+| `false` | No memory, also with `--memory`. kdeps does not offer the memory tools |
+
+`tools: none` with `memory: true` works too. The model sees the memory and saves facts with `[MEMORY: key] value` lines.
+
+The store is in `<vault>/projects/<project>/memory/` (default vault: `~/.kdeps/notes`). To change or remove a fact, edit or delete its file. In a container, put a volume on the home folder's `.kdeps/notes` to keep the memory.
+
+**One memory for all callers.** A project has one memory. If different persons use the workflow, one person can read what another person said. `kdeps validate` and `kdeps run` warn when a public route or a chat bot reaches a chat with memory. For a conversation of each caller, use [`loop.session`](/reference/resources/llm).
 
 ## See also
 

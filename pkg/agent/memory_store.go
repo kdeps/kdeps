@@ -30,6 +30,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -52,12 +53,18 @@ const (
 	hoursPerDay       = 24 // for relative-age (J) day rollup
 )
 
-// memoryStoreInstance is set during Loop construction so memory tools
-// can access the store without a Loop reference. Nil when unconfigured.
-// Lazy-initialized on first use in workflow mode where no Loop exists.
-//
 //nolint:gochecknoglobals // process-wide singleton; one per agent process
-var memoryStoreInstance *MemoryStore
+var (
+	// memoryStoreInstance is set during Loop construction so memory tools
+	// can access the store without a Loop reference. Nil when unconfigured.
+	// Lazy-initialized on first use in workflow mode where no Loop exists.
+	memoryStoreInstance *MemoryStore
+	// memoryStoreMu guards memoryStoreInstance: requests run at the same time.
+	memoryStoreMu sync.Mutex
+	// loopMemoryDefault is kdeps run --memory: it turns the long-term memory
+	// on for the loops that do not set loop.memory.
+	loopMemoryDefault atomic.Bool
+)
 
 // ResolveGlobalMemoryEnv reports whether KDEPS_MEMORY_GLOBAL requests memory
 // shared across every project/session instead of the default per-directory
@@ -72,6 +79,8 @@ func ResolveGlobalMemoryEnv() bool {
 // KDEPS_MEMORY_GLOBAL is set). Used by memory tools so they work in both
 // agent mode (where Loop sets it) and workflow mode (lazy init).
 func GetOrCreateMemoryStore() *MemoryStore {
+	memoryStoreMu.Lock()
+	defer memoryStoreMu.Unlock()
 	if memoryStoreInstance != nil {
 		return memoryStoreInstance
 	}
@@ -85,6 +94,27 @@ func GetOrCreateMemoryStore() *MemoryStore {
 	}
 	memoryStoreInstance = ms
 	return ms
+}
+
+// useMemoryStore makes ms the process's memory store and reads its notes. The
+// store that is in use already has them: to read them again could drop an entry
+// that another request is about to write.
+func useMemoryStore(ms *MemoryStore) {
+	memoryStoreMu.Lock()
+	defer memoryStoreMu.Unlock()
+	if memoryStoreInstance != ms || !ms.loaded() {
+		memoryStoreInstance = ms
+		_ = ms.Load()
+	}
+}
+
+// UseTemporaryMemory keeps the memory of this process in dir, away from the
+// notes of the user: kdeps test must not write into them.
+func UseTemporaryMemory(dir string) {
+	ms := NewMemoryStore(dir)
+	ms.migrate = false
+	ms.SetGlobal()
+	useMemoryStore(ms)
 }
 
 // MemoryEntry is a single persistent memory fact.
@@ -131,6 +161,8 @@ type MemoryStore struct {
 	entries  map[string]MemoryEntry // key -> entry (in-memory cache)
 	files    map[string]string      // key -> its note file
 	written  map[string]string      // key -> hash of the note as last written
+	claimed  bool                   // the project's card was written, or tried
+	ready    bool                   // Load has read the notes
 }
 
 // NewMemoryStore creates a memory store rooted at basePath. If basePath is
@@ -147,6 +179,13 @@ func NewMemoryStore(basePath string) *MemoryStore {
 		files:    make(map[string]string),
 		written:  make(map[string]string),
 	}
+}
+
+// loaded reports whether the notes of the store were read.
+func (m *MemoryStore) loaded() bool {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.ready
 }
 
 // SetCwd configures per-directory memory isolation: memory is stored in
@@ -215,7 +254,7 @@ func (m *MemoryStore) Load() error {
 	if err := m.migrateLegacy(); err != nil {
 		return err
 	}
-	m.migrate, m.legacy = false, ""
+	m.migrate, m.legacy, m.ready = false, "", true
 	return nil
 }
 
@@ -1736,7 +1775,7 @@ func (m *MemoryStore) ExtractToolResult(toolName, result string) int {
 	now := time.Now().UnixMilli()
 	var entries []MemoryEntry
 
-	// 1. Always save the tool result itself as a memory entry, marking any cut (N).
+	// Always save the tool result itself as a memory entry, marking any cut (N).
 	value := truncateValue(result, memoryCaptureLimit())
 	entries = append(entries, MemoryEntry{
 		Key:       toolResultKey(toolName, result),
@@ -1751,6 +1790,7 @@ func (m *MemoryStore) ExtractToolResult(toolName, result string) int {
 	toolResultCap := memoryToolResultsLimit()
 	prefix := "tool:" + toolName + ":"
 	var toolKeys []string
+	m.mu.Lock()
 	for k := range m.entries {
 		if strings.HasPrefix(k, prefix) {
 			toolKeys = append(toolKeys, k)
@@ -1764,10 +1804,10 @@ func (m *MemoryStore) ExtractToolResult(toolName, result string) int {
 			delete(m.entries, k)
 		}
 	}
+	m.mu.Unlock()
 
-	// 2. Also scan for explicit [MEMORY: key] markers.
-	entries = append(entries, extractTurnFacts(toolName, result)...)
-
+	// The text of a result is data, such as a web page or a file. A [MEMORY:]
+	// marker in it is not the model's, so it is not read as one.
 	return m.saveEntries(entries)
 }
 

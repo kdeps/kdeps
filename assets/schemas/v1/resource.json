@@ -919,6 +919,10 @@
             "session": {
               "type": "string",
               "description": "Conversation id, usually an expression such as {{ get('session') }}. Requests with the same id continue one stored conversation."
+            },
+            "memory": {
+              "type": "boolean",
+              "description": "Long-term memory of the project: facts, decisions and results that outlive the conversation. One memory for every caller. Omitted: on when tools names a memory tool or kdeps runs with --memory."
             }
           }
         },

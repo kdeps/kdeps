@@ -56,7 +56,7 @@ func TestDispatchExecution_AllModesViaHooks(t *testing.T) {
 	}
 	for _, tc := range modes {
 		t.Run(tc.name, func(t *testing.T) {
-			require.NoError(t, dispatchExecution(tc.wf, tmp, false, false, "", false, false))
+			require.NoError(t, dispatchExecution(tc.wf, tmp, false, false, "", false))
 		})
 	}
 }
@@ -69,7 +69,7 @@ func TestDispatchExecution_FileMode(t *testing.T) {
 	}
 	inputFile := filepath.Join(t.TempDir(), "input.txt")
 	require.NoError(t, os.WriteFile(inputFile, []byte("hello"), 0644))
-	require.NoError(t, dispatchExecution(fileWF, t.TempDir(), false, false, inputFile, false, false))
+	require.NoError(t, dispatchExecution(fileWF, t.TempDir(), false, false, inputFile, false))
 }
 
 func TestDispatchExecution_PublicWrapper(t *testing.T) {
@@ -77,7 +77,7 @@ func TestDispatchExecution_PublicWrapper(t *testing.T) {
 		Metadata:  domain.WorkflowMetadata{Name: "s", TargetActionID: "act"},
 		Resources: []*domain.Resource{{ActionID: "act", APIResponse: &domain.APIResponseConfig{Success: true}}},
 	}
-	require.NoError(t, dispatchExecution(wf, t.TempDir(), false, false, "", false, false))
+	require.NoError(t, dispatchExecution(wf, t.TempDir(), false, false, "", false))
 }
 
 func TestDispatchExecution_SingleRunMode(t *testing.T) {
@@ -85,14 +85,5 @@ func TestDispatchExecution_SingleRunMode(t *testing.T) {
 		Metadata:  domain.WorkflowMetadata{Name: "s", TargetActionID: "act"},
 		Resources: []*domain.Resource{{ActionID: "act", APIResponse: &domain.APIResponseConfig{Success: true}}},
 	}
-	require.NoError(t, dispatchExecution(wf, t.TempDir(), false, false, "", false, false))
-}
-
-func TestDispatchExecution_WithMemory(t *testing.T) {
-	stubDispatchHooks(t)
-	wf := &domain.Workflow{
-		Metadata:  domain.WorkflowMetadata{Name: "mem", TargetActionID: "act"},
-		Resources: []*domain.Resource{{ActionID: "act", APIResponse: &domain.APIResponseConfig{Success: true}}},
-	}
-	require.NoError(t, dispatchExecution(wf, t.TempDir(), false, false, "", false, true))
+	require.NoError(t, dispatchExecution(wf, t.TempDir(), false, false, "", false))
 }

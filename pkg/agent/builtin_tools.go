@@ -645,11 +645,11 @@ func registerBashJobWait(ctx context.Context, reg *kdepstools.Registry) {
 }
 
 // registerMemoryTools registers LLM-callable tools for persistent memory.
-// The handler is the kdeps API. This wrapper attaches the process store.
+// The handler is the kdeps API, which takes the store from projectMemory.
 func registerMemoryTools(ctx context.Context, reg *kdepstools.Registry) {
-	registerMemorySaveTool(ctx, reg)
-	registerMemorySearchTool(ctx, reg)
-	registerMemoryDeleteTool(ctx, reg)
+	registerAPITool(ctx, reg, "memory_save", api.MemorySave)
+	registerAPITool(ctx, reg, "memory_search", api.MemorySearch)
+	registerAPITool(ctx, reg, "memory_delete", api.MemoryDelete)
 }
 
 // memoryAPIStore is the agent vault as the API memory interface.
@@ -666,47 +666,14 @@ func (m memoryAPIStore) Search(query string) []api.MemoryHit {
 	return out
 }
 
-func memoryCallContext(ctx context.Context, args map[string]any) context.Context {
-	callCtx := toolCallCtx(ctx, args)
-	if memoryStoreInstance == nil {
-		return callCtx
-	}
-	return api.WithMemory(callCtx, api.MemoryOpts{
-		Store:      memoryAPIStore{store: memoryStoreInstance},
+// projectMemory is the memory of the project, for every call of a memory tool.
+func projectMemory() api.MemoryOpts {
+	return api.MemoryOpts{
+		Store:      memoryAPIStore{store: GetOrCreateMemoryStore()},
 		Fallback:   memorySearchLocalFileFallback,
 		ResultCap:  memorySearchLimit(),
 		ValueLimit: memoryValueLimit(),
-	})
-}
-
-func registerMemoryAPITool(
-	ctx context.Context,
-	reg *kdepstools.Registry,
-	name string,
-	call func(context.Context, map[string]any) (string, error),
-) {
-	tool := defined(&kdepstools.Tool{Name: name})
-	if tool == nil {
-		return
 	}
-	tool.Execute = func(args map[string]any) (string, error) {
-		return api.CallTool(memoryCallContext(ctx, args), name, jsonArgs(args))
-	}
-	api.RegisterTool(api.ToolSpec{
-		Name:        tool.Name,
-		Description: tool.Description,
-		Parameters:  tool.Parameters,
-		Call:        call,
-	})
-	reg.Register(tool)
-}
-
-func registerMemorySaveTool(ctx context.Context, reg *kdepstools.Registry) {
-	registerMemoryAPITool(ctx, reg, "memory_save", api.MemorySave)
-}
-
-func registerMemorySearchTool(ctx context.Context, reg *kdepstools.Registry) {
-	registerMemoryAPITool(ctx, reg, "memory_search", api.MemorySearch)
 }
 
 // memorySearchLocalFileFallback runs when memory has no hits for query --
@@ -731,10 +698,6 @@ func memorySearchLocalFileFallback(query string) (string, error) {
 	out, _ := json.MarshalIndent(searchResult, "", "  ")
 	return fmt.Sprintf("No memory entries found. Results found in local file search:\n%s",
 		truncateValue(string(out), maxToolResultBytes())), nil
-}
-
-func registerMemoryDeleteTool(ctx context.Context, reg *kdepstools.Registry) {
-	registerMemoryAPITool(ctx, reg, "memory_delete", api.MemoryDelete)
 }
 
 var backgroundIndexing sync.WaitGroup //nolint:gochecknoglobals // tracks fire-and-forget index writes

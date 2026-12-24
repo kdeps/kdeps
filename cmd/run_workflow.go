@@ -443,15 +443,12 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 	fmt.Fprintln(os.Stdout, "\n[5/5] Starting execution...")
 	if flags.Interactive || wantsStdinREPL(workflow) {
 		eng := setupEngineAt(replLogLevel(flags), debugMode)
-		if flags.Memory {
-			eng = setupEngineWithMemory(eng, workflow, debugMode)
-		}
 		return startInteractiveMode(eng, workflow, workflowPath, flags, debugMode)
 	}
 	return dispatchExecution(
 		workflow, workflowPath,
 		flags.DevMode, debugMode,
-		flags.FileArg, flags.Events, flags.Memory,
+		flags.FileArg, flags.Events,
 	)
 }
 
