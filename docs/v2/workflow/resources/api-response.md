@@ -19,6 +19,8 @@ apiResponse:
     Content-Type: application/json
 ```
 
+To answer with a picture, a sound or a PDF, name the file: `file: out/report.pdf`. The caller gets the file in place of the JSON.
+
 ## Read next
 
 - [API response resource reference](/reference/resources/api-response) - every key, option and detail

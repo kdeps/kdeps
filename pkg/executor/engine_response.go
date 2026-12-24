@@ -61,6 +61,16 @@ func (e *Engine) executeAPIResponse(
 		return nil, err
 	}
 	metaMap := e.buildAPIResponseMeta(apiResponseConfig, env)
+	if successBool && apiResponseConfig.File != "" {
+		file, fileErr := e.responseFile(apiResponseConfig, env, ctx)
+		if fileErr != nil {
+			return nil, fileErr
+		}
+		metaMap[responseFileKey] = file
+		if evaluatedResponse == nil {
+			apiResponse[contextFieldData] = file.Path
+		}
+	}
 	if status != 0 {
 		metaMap[responseStatusKey] = status
 	}

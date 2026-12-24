@@ -75,6 +75,7 @@ func resourceExpressionStrings(r *domain.Resource) []string {
 	if r.APIResponse != nil {
 		out = appendStrings(out, r.APIResponse.Success)
 		out = appendStrings(out, r.APIResponse.Response)
+		out = appendStrings(out, r.APIResponse.File)
 	}
 	if r.Component != nil {
 		out = appendStrings(out, r.Component.With)

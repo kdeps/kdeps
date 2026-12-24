@@ -192,6 +192,7 @@ func runWorkflowTests(
 	results := selftest.Run(cmd.Context(), handler, workflow.Tests, selftest.Options{
 		Event:         evalEventRun(setupEngineAt(logLevel, debugMode), workflow),
 		AuthToken:     authToken,
+		Dir:           filepath.Dir(workflowPath),
 		StopOnFailure: flags.FailFast,
 		Review:        evalReview(setupEngineAt(logLevel, debugMode)),
 	})

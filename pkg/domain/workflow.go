@@ -149,6 +149,9 @@ type TestRequest struct {
 	Headers map[string]string `yaml:"headers,omitempty"`
 	// Body is the request body, marshalled to JSON when sent.
 	Body interface{} `yaml:"body,omitempty"`
+	// Files uploads files as a form: field name -> path of a file. The fields
+	// of Body, a map, go with them as text.
+	Files map[string]string `yaml:"files,omitempty"`
 	// Query are optional URL query parameters.
 	Query map[string]string `yaml:"query,omitempty"`
 }

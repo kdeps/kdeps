@@ -683,7 +683,15 @@
                 }
               },
               "body": {
-                "description": "Request body, encoded as JSON."
+                "description": "Request body, encoded as JSON. With files, a map of the other form fields."
+              },
+              "files": {
+                "type": "object",
+                "description": "Uploads files as a form: field name -> path of a file in the project.",
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                }
               }
             },
             "additionalProperties": false

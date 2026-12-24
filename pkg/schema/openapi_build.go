@@ -147,6 +147,11 @@ func buildPathItem(
 		op := buildOperation(method, path, resourcesByRoute[k],
 			resourcesForAllRoutes(workflow, method), implicitPathParams, usedOpIDs)
 		op.Responses["200"] = successResponse()
+		if answersWithFile(workflow) {
+			op.Responses["200"].Content = map[string]*OpenAPIMediaType{
+				"*/*": {Schema: &OpenAPISchema{Type: fieldTypeString, Format: "binary"}},
+			}
+		}
 		op.Responses["400"] = errorResponse("Validation or request error")
 		if api := workflow.Settings.APIServer; api != nil {
 			op.Responses["401"] = errorResponse("The API token is missing or wrong")
@@ -158,6 +163,17 @@ func buildPathItem(
 	}
 
 	return item
+}
+
+// answersWithFile reports whether the target step sends a file (apiResponse
+// with file:) in place of the JSON envelope.
+func answersWithFile(workflow *domain.Workflow) bool {
+	for _, r := range workflow.Resources {
+		if r != nil && r.ActionID == workflow.Metadata.TargetActionID {
+			return r.APIResponse != nil && r.APIResponse.File != ""
+		}
+	}
+	return false
 }
 
 // collectMethodsForPath returns the HTTP methods that are configured for the

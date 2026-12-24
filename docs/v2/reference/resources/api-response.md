@@ -38,6 +38,7 @@ apiResponse:
       key: value
   headers:
     Header-Name: value
+  file: out/report.pdf         # send this file as the body, in place of the JSON
   statusCode: 201              # HTTP status, 200 to 599, or an expression (default: 200)
   meta:                        # optional: model/backend reported in _meta
     model: llama3.2:1b
@@ -274,6 +275,46 @@ The error comes from the `response:`:
 | a text | `RESOURCE_FAILED` | the text |
 
 With a `Content-Type` that is not JSON, kdeps sends the `response:` as written, with the status. A run with no HTTP request (`kdeps run` with no server) prints only the `response:`.
+
+### Send a file
+
+`file:` sends a file as the body: a picture, a sound, a PDF, a spreadsheet. The caller gets the bytes of the file, not the JSON of kdeps.
+
+<div v-pre>
+
+```yaml
+# resources/respond.yaml
+actionId: respond
+flow:
+  requires: [page]
+apiResponse:
+  file: "{{ get('page').actionResults[0].file }}"   # the screenshot of a browser step
+```
+
+```bash
+curl -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" localhost:16395/screenshot -o page.png
+```
+
+</div>
+
+- The extension of the file gives the `Content-Type`. Set another one, or a `Content-Disposition`, below `headers:`.
+- A browser shows the file. To make it a download, set `Content-Disposition: attachment; filename=report.pdf`.
+- A browser can ask for a part of the file, as it does to play sound and video.
+- With `success: false`, kdeps does not send the file. It sends the `response:` as an error.
+- A run with no HTTP request, a call from another agent and an MCP call get the path of the file, or the `response:` if there is one.
+
+A request can choose a part of the path. Write the folder before the expression, and kdeps sends only files of that folder:
+
+<div v-pre>
+
+```yaml
+apiResponse:
+  file: "out/{{ get('name') }}"      # ../.env and other folders are a 403, a name with no file is a 404
+```
+
+</div>
+
+With no folder before the expression, the file must be in the project, in the working directory, or in a folder of kdeps for uploads, screenshots, downloads and sound. kdeps never sends a hidden file (`.env`) or a secrets vault from such a path. An HTML or SVG file from such a path is always a download, unless you set `Content-Disposition`.
 
 ### Redirect
 

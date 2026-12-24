@@ -93,7 +93,7 @@ func hasResponseHeaders(resultMap map[string]interface{}) bool {
 }
 
 // wantsWholeResponse reports whether the caller answers an HTTP request and the
-// apiResponse failed or chose a status, which its data alone does not say.
+// apiResponse failed, chose a status or sends a file, which its data alone does not say.
 func wantsWholeResponse(ctx *ExecutionContext, resultMap map[string]interface{}) bool {
 	if ctx.Request != nil && ctx.Request.agentCall {
 		return true
@@ -105,7 +105,7 @@ func wantsWholeResponse(ctx *ExecutionContext, resultMap map[string]interface{})
 		return true
 	}
 	meta, _ := resultMap["_meta"].(map[string]interface{})
-	return meta[responseStatusKey] != nil
+	return meta[responseStatusKey] != nil || meta[responseFileKey] != nil
 }
 
 // resourceTypeName returns a short string identifying the primary resource type.

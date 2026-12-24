@@ -145,3 +145,44 @@ wait $SERVER_PID 2>/dev/null || true
 rm -f "$SERVER_LOG"
 
 echo ""
+
+# Evals that upload a file, and an apiResponse that answers with a file.
+FILES_DIR=$(mktemp -d)
+mkdir -p "$FILES_DIR/out"
+printf 'a,b\n1,2\n' > "$FILES_DIR/out/r.csv"
+echo 'KEY=1' > "$FILES_DIR/.env"
+cat > "$FILES_DIR/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: files, version: "1.0.0", targetActionId: res}
+deploy:
+  apiServer:
+    portNum: 16495
+    routes:
+      - {path: /f, methods: [GET, POST]}
+resources:
+  - actionId: res
+    apiResponse:
+      file: "out/{{ get('name') }}"
+      headers:
+        X-Uploads: "{{ info('filecount') }}"
+evals:
+  - name: sends a file
+    request: {path: /f, query: {name: r.csv}}
+    assert: {status: 200, headers: {Content-Type: text/csv}, body: {contains: "1,2"}}
+  - name: takes an upload
+    request: {method: POST, path: /f, body: {name: r.csv}, files: {file: out/r.csv}}
+    assert: {status: 200, headers: {X-Uploads: "1"}}
+  - name: keeps the caller in the folder
+    request: {path: /f, query: {name: ../.env}}
+    assert: {status: 403}
+  - name: has no such file
+    request: {path: /f, query: {name: nothing.csv}}
+    assert: {status: 404}
+YAML
+if OUT=$("$KDEPS_BIN" test "$FILES_DIR" 2>&1) && echo "$OUT" | grep -q "4 passed, 0 failed"; then
+    test_passed "File Upload - evals upload a file and get a file back"
+else
+    test_failed "File Upload - evals upload a file and get a file back" "$OUT"
+fi
+rm -rf "$FILES_DIR"

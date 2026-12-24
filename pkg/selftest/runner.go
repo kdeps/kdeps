@@ -26,9 +26,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"mime/multipart"
 	stdhttp "net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -49,6 +53,8 @@ type Options struct {
 	// AuthToken is sent as a bearer token when a case sets no credential.
 	// Mirrors a real client of a workflow whose apiServer requires auth.
 	AuthToken string
+	// Dir is the folder of the project. request.files: finds its files there.
+	Dir string
 	// StopOnFailure ends the run at the first failing case.
 	StopOnFailure bool
 	// Event runs the cases that have event:. Nil: the workflow has no listener.
@@ -148,7 +154,7 @@ func runOne(
 		body, err = runEvent(caseCtx, opts.Event, tc, timeout)
 	} else {
 		var req *stdhttp.Request
-		if req, err = newRequest(caseCtx, tc, opts.AuthToken); err == nil {
+		if req, err = newRequest(caseCtx, tc, opts); err == nil {
 			rec, err = serve(handler, req, timeout)
 		}
 		if err == nil {
@@ -213,7 +219,7 @@ func caseTimeout(tc domain.TestCase, fallback time.Duration) (time.Duration, err
 	return d, nil
 }
 
-func newRequest(ctx context.Context, tc domain.TestCase, authToken string) (*stdhttp.Request, error) {
+func newRequest(ctx context.Context, tc domain.TestCase, opts Options) (*stdhttp.Request, error) {
 	method := strings.ToUpper(tc.Request.Method)
 	if method == "" {
 		method = stdhttp.MethodGet
@@ -230,28 +236,69 @@ func newRequest(ctx context.Context, tc domain.TestCase, authToken string) (*std
 		target += "?" + query.Encode()
 	}
 
-	var body *bytes.Reader
-	if tc.Request.Body != nil {
-		data, err := json.Marshal(tc.Request.Body)
-		if err != nil {
-			return nil, fmt.Errorf("encode request body: %w", err)
-		}
-		body = bytes.NewReader(data)
-	} else {
-		body = bytes.NewReader(nil)
+	body, contentType, err := requestBody(tc.Request, opts.Dir)
+	if err != nil {
+		return nil, err
 	}
 
-	req := httptest.NewRequestWithContext(domain.WithMockReplies(ctx, tc.Mock), method, target, body)
-	if tc.Request.Body != nil {
-		req.Header.Set("Content-Type", "application/json")
+	req := httptest.NewRequestWithContext(domain.WithMockReplies(ctx, tc.Mock), method, target, bytes.NewReader(body))
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
 	}
 	for key, value := range tc.Request.Headers {
 		req.Header.Set(key, value)
 	}
-	if authToken != "" && req.Header.Get("Authorization") == "" && req.Header.Get("X-Api-Key") == "" {
-		req.Header.Set("Authorization", "Bearer "+authToken)
+	if opts.AuthToken != "" && req.Header.Get("Authorization") == "" && req.Header.Get("X-Api-Key") == "" {
+		req.Header.Set("Authorization", "Bearer "+opts.AuthToken)
 	}
 	return req, nil
+}
+
+// requestBody is the body of a case and its Content-Type: a form when the case
+// uploads files, else body: as JSON.
+func requestBody(request domain.TestRequest, dir string) ([]byte, string, error) {
+	if len(request.Files) > 0 {
+		return uploadBody(request, dir)
+	}
+	if request.Body == nil {
+		return nil, "", nil
+	}
+	data, err := json.Marshal(request.Body)
+	if err != nil {
+		return nil, "", fmt.Errorf("encode request body: %w", err)
+	}
+	return data, "application/json", nil
+}
+
+func uploadBody(request domain.TestRequest, dir string) ([]byte, string, error) {
+	fields, isMap := request.Body.(map[string]interface{})
+	if request.Body != nil && !isMap {
+		return nil, "", errors.New("request.body must be a map of form fields when the case has request.files")
+	}
+	var buf bytes.Buffer
+	form := multipart.NewWriter(&buf)
+	for _, name := range slices.Sorted(maps.Keys(fields)) {
+		text, isText := fields[name].(string)
+		if !isText {
+			data, err := json.Marshal(fields[name])
+			if err != nil {
+				return nil, "", fmt.Errorf("encode form field %s: %w", name, err)
+			}
+			text = string(data)
+		}
+		_ = form.WriteField(name, text)
+	}
+	for _, name := range slices.Sorted(maps.Keys(request.Files)) {
+		path := domain.FindFile(dir, request.Files[name])
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return nil, "", fmt.Errorf("request.files.%s: %w", name, err)
+		}
+		part, _ := form.CreateFormFile(name, filepath.Base(path))
+		_, _ = part.Write(data)
+	}
+	_ = form.Close()
+	return buf.Bytes(), form.FormDataContentType(), nil
 }
 
 func serve(

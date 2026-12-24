@@ -122,6 +122,8 @@ flow:
 
 ## Next steps
 
+- [Send a file](/reference/resources/api-response#send-a-file) - answer with a file
+- [Upload files in an eval](/reference/workflow/testing#upload-files) - test this route with `kdeps test`
 - [Data access](/reference/workflow/data-access#the-request-object) - `request.file()`, `filesByType()`, `filecount()`
 - [Image analysis tutorial](/examples/vision) - attach the upload to an LLM
 - [Document summarizer tutorial](/examples/file-processor) - the `file` input source
