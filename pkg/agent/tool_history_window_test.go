@@ -66,7 +66,7 @@ func TestWindowToolHistory_UnderBudgetUnchanged(t *testing.T) {
 		rtAssistant("c1", 0),
 		rtTool("c1", 50),
 	}
-	out, dropped := windowToolHistory(h, "")
+	out, dropped := windowToolHistory(h, "", "openai")
 	if dropped != 0 || len(out) != len(h) {
 		t.Fatalf("expected no change, got dropped=%d len=%d", dropped, len(out))
 	}
@@ -83,7 +83,7 @@ func TestWindowToolHistory_DropsOldestKeepsHeadAndRecent(t *testing.T) {
 		id := "c" + strconv.Itoa(i)
 		h = append(h, rtAssistant(id, 0), rtTool(id, 8*1024))
 	}
-	out, dropped := windowToolHistory(h, "")
+	out, dropped := windowToolHistory(h, "", "openai")
 	if dropped == 0 {
 		t.Fatal("expected round-trips to be dropped")
 	}
@@ -125,7 +125,7 @@ func TestWindowToolHistory_AlwaysKeepsOneRoundTrip(t *testing.T) {
 		rtAssistant("c1", 0), rtTool("c1", 120*1024), // each ~30k tokens, alone over budget
 		rtAssistant("c2", 0), rtTool("c2", 120*1024),
 	}
-	out, dropped := windowToolHistory(h, "")
+	out, dropped := windowToolHistory(h, "", "openai")
 	if dropped != 1 {
 		t.Fatalf("expected exactly 1 dropped, got %d", dropped)
 	}
@@ -150,7 +150,7 @@ func TestWindowToolHistory_TruncatesOldArgsKeepsValidJSON(t *testing.T) {
 		id := "c" + string(rune('A'+i))
 		h = append(h, rtAssistant(id, 20*1024), rtTool(id, 1024)) // big args
 	}
-	out, dropped := windowToolHistory(h, "")
+	out, dropped := windowToolHistory(h, "", "openai")
 	if dropped == 0 {
 		t.Fatal("expected drops")
 	}
@@ -195,7 +195,7 @@ func TestWindowToolHistory_NoRoundTripsUnchanged(t *testing.T) {
 		{"role": RoleUser, "content": strings.Repeat("q ", 20*1024)},
 		{"role": RoleAssistant, "content": strings.Repeat("a ", 20*1024)},
 	}
-	out, dropped := windowToolHistory(h, "")
+	out, dropped := windowToolHistory(h, "", "openai")
 	if dropped != 0 || len(out) != 2 {
 		t.Fatalf("plain conversation must not be windowed: dropped=%d len=%d", dropped, len(out))
 	}
@@ -203,7 +203,7 @@ func TestWindowToolHistory_NoRoundTripsUnchanged(t *testing.T) {
 
 func TestWindowToolHistory_Empty(t *testing.T) {
 	isolateEventsAndPresetsHome(t)
-	out, dropped := windowToolHistory(nil, "")
+	out, dropped := windowToolHistory(nil, "", "openai")
 	if dropped != 0 || out != nil {
 		t.Fatalf("nil in, nil out expected")
 	}

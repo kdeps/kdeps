@@ -48,6 +48,10 @@ func langchainChatCall(
 		call.Backend = backend
 		call.BaseURL = baseURL
 		call.Model = modelStr
+		if requestConfig.Plain {
+			call.JSONResponse, call.JSONSchema, call.MaxTokens = false, nil, nil
+			call.N, call.CandidateCount = nil, nil
+		}
 		model, err := buildLangchainLLM(reqCtx, &call)
 		if err != nil {
 			return nil, fmt.Errorf("build llm: %w", err)

@@ -817,7 +817,17 @@ First, kdeps checks each model call against the [request body limit](/reference/
 
 A failed tool call in a workflow chat gets a failure brief after its error. The brief names the folder of a missing path or the lines around a failed `edit_file`. It tells the model to fix the cause and call again. The `failure-briefs` event caps the briefs on one chat call. The default is 5. Later failures return the plain error. The agent loop sends the same brief on its hidden channel. `failure-context-bytes`, `failure-dir-entries`, and `failure-error-bytes` size the brief.
 
-If a call is larger than the context of the model, kdeps compacts it and tries again one time. kdeps summarizes all text after the system messages with the `compaction-system` and `compaction-user` harness prompts. The model continues from that summary and the original prompt. A prompt that is too large by itself fails.
+### Longer than the context of the model
+
+If a call is larger than the context of the model, kdeps makes a summary of the older messages and tries again:
+
+- **`context.messages`:** the summary replaces the older messages. The newest messages (at most a quarter of the context) and the prompt stay word for word.
+- **Tool results:** the model continues from a summary of the work and the original prompt.
+- **`loop.session`:** the summary replaces the older turns in the stored conversation. kdeps learns the size of the context from the first refusal, and later makes the summary before the call.
+
+The harness prompts `compaction-system`, `compaction-user` and `compaction-update-user` make the summary. kdeps summarizes a conversation that is longer than the context in parts. The log shows a warning when a summary replaces messages.
+
+A prompt that is too large by itself fails. If the model cannot make the summary, the call fails too. The model never answers without the conversation.
 
 ### kdeps tools (by name)
 

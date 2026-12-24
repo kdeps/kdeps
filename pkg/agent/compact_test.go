@@ -426,14 +426,14 @@ func TestEstimateSessionTokens_Sum(t *testing.T) {
 
 func TestShouldAutoCompact_Disabled(t *testing.T) {
 	msgs := makeTurns(20)
-	if shouldAutoCompact(msgs, 0, "gpt-4o") {
+	if shouldAutoCompact(msgs, historyRoom(ContextWindowForModel("gpt-4o"), 0), 0, "gpt-4o") {
 		t.Fatal("expected false when threshold=0 (disabled)")
 	}
 }
 
 func TestShouldAutoCompact_TooFewTurns(t *testing.T) {
 	msgs := makeTurns(compactMinTurns - 1)
-	if shouldAutoCompact(msgs, 1, "gpt-4o") {
+	if shouldAutoCompact(msgs, historyRoom(ContextWindowForModel("gpt-4o"), 0), 1, "gpt-4o") {
 		t.Fatal("expected false for too-few turns")
 	}
 }
@@ -442,7 +442,7 @@ func TestShouldAutoCompact_BelowThreshold(t *testing.T) {
 	// Each message 100 chars = 25 tokens; 4 turns = 200 tokens total.
 	// Unknown model uses flat threshold path.
 	msgs := makeTurns(compactMinTurns)
-	if shouldAutoCompact(msgs, 500, "unknown-local-model") {
+	if shouldAutoCompact(msgs, 0, 500, "unknown-local-model") {
 		t.Fatal("expected false when below threshold")
 	}
 }
@@ -450,7 +450,7 @@ func TestShouldAutoCompact_BelowThreshold(t *testing.T) {
 func TestShouldAutoCompact_AboveThreshold(t *testing.T) {
 	// Very low threshold triggers immediately (unknown model = flat path).
 	msgs := makeTurns(compactMinTurns)
-	if !shouldAutoCompact(msgs, 1, "unknown-local-model") {
+	if !shouldAutoCompact(msgs, 0, 1, "unknown-local-model") {
 		t.Fatal("expected true when above threshold")
 	}
 }
@@ -459,7 +459,7 @@ func TestShouldAutoCompact_KnownModelBelowWindow(t *testing.T) {
 	// gpt-4o has 128k context; 4 turns of 100-char messages (~200 tokens total)
 	// is well below 128000-16384=111616, so should not compact.
 	msgs := makeTurns(compactMinTurns)
-	if shouldAutoCompact(msgs, autoCompactTokens(), "gpt-4o") {
+	if shouldAutoCompact(msgs, historyRoom(ContextWindowForModel("gpt-4o"), 0), autoCompactTokens(), "gpt-4o") {
 		t.Fatal("expected false: tiny history is far below gpt-4o window")
 	}
 }
@@ -468,7 +468,7 @@ func TestShouldAutoCompact_KnownModelIgnoresFlatThreshold(t *testing.T) {
 	// Known model: the flat threshold (threshold=1) is ignored in favor of
 	// contextWindow-reserveTokens. Small history should NOT trigger.
 	msgs := makeTurns(compactMinTurns)
-	if shouldAutoCompact(msgs, 1, "gpt-4o") {
+	if shouldAutoCompact(msgs, historyRoom(ContextWindowForModel("gpt-4o"), 0), 1, "gpt-4o") {
 		t.Fatal("expected false: known model uses window-based threshold, not flat=1")
 	}
 }
@@ -726,7 +726,7 @@ func TestShouldAutoCompactNow_EnabledEventFiresNormally(t *testing.T) {
 	loop.config.AutoCompactThreshold = 1
 	loop.config.Model = "some-unregistered-local-gguf" // unknown ctx window: uses flat threshold
 	msgs := makeTurns(compactMinTurns + 5)
-	if !loop.shouldAutoCompactNow(msgs) {
+	if !loop.shouldAutoCompactNow(msgs, "q") {
 		t.Fatal("expected an enabled auto-compact event to fire once its threshold is exceeded")
 	}
 }

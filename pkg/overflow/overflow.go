@@ -88,6 +88,12 @@ var overflowPatterns = []*regexp.Regexp{
 		`(?i)prompt too long; exceeded (?:max )?context length`,
 	), // Ollama explicit overflow error
 	regexp.MustCompile(
+		`(?i)prompt is longer than the context length`,
+	), // Ollama 0.40, truncate: false
+	regexp.MustCompile(
+		`(?i)input length exceeds the (?:maximum )?context length`,
+	), // Ollama 0.40
+	regexp.MustCompile(
 		`(?i)context[_ ]length[_ ]exceeded`,
 	), // Generic fallback
 	regexp.MustCompile(
@@ -101,17 +107,32 @@ var overflowPatterns = []*regexp.Regexp{
 	), // Cerebras: 400/413 with no body
 }
 
-// nonOverflowPatterns excludes messages that match overflowPatterns but are
-// actually rate limits or transient server errors.
-//
 //nolint:gochecknoglobals // compiled regexps are package-level by convention
-var nonOverflowPatterns = []*regexp.Regexp{
-	regexp.MustCompile(
-		`(?i)^(Throttling error|Service unavailable):`,
-	), // AWS Bedrock non-overflow errors
-	regexp.MustCompile(`(?i)rate limit`),        // Generic rate limiting
-	regexp.MustCompile(`(?i)too many requests`), // Generic HTTP 429
-}
+var (
+	// nonOverflowPatterns excludes messages that match overflowPatterns but are
+	// actually rate limits or transient server errors.
+	nonOverflowPatterns = []*regexp.Regexp{
+		regexp.MustCompile(
+			`(?i)^(Throttling error|Service unavailable):`,
+		), // AWS Bedrock non-overflow errors
+		regexp.MustCompile(`(?i)rate limit`),        // Generic rate limiting
+		regexp.MustCompile(`(?i)too many requests`), // Generic HTTP 429
+	}
+
+	// limitPatterns read the context size, in tokens, from the error of a provider.
+	limitPatterns = []*regexp.Regexp{
+		regexp.MustCompile(`(?i)maximum context length (?:is|of) ([\d,]+)`),
+		regexp.MustCompile(`(?i)maximum context length \(([\d,]+)\)`),
+		regexp.MustCompile(`(?i)tokens > ([\d,]+) maximum`),
+		regexp.MustCompile(`(?i)context (?:length|size) \(([\d,]+)(?: tokens)?\)`),
+		regexp.MustCompile(`(?i)maximum number of tokens allowed \(([\d,]+)\)`),
+		regexp.MustCompile(`(?i)maximum prompt length is ([\d,]+)`),
+		regexp.MustCompile(`(?i)maximum allowed input length of ([\d,]+)`),
+		regexp.MustCompile(`(?i)exceeds the limit of ([\d,]+)`),
+		regexp.MustCompile(`(?i)model token limit: ([\d,]+)`),
+		regexp.MustCompile(`(?i)model with ([\d,]+) maximum context length`),
+	}
+)
 
 // Is returns true if err represents a provider context
 // window overflow. Matches all major providers.

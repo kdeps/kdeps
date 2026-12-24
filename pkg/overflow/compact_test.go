@@ -28,17 +28,22 @@ import (
 
 func TestSummaryPrompts(t *testing.T) {
 	overflow.Configure(overflow.Settings{})
-	_, _, ok := overflow.SummaryPrompts("conv")
+	_, _, ok := overflow.SummaryPrompts("conv", "")
 	assert.False(t, ok)
 	overflow.Configure(overflow.Settings{
 		SystemPrompt: func() string { return "sys" },
 		UserPrompt:   func() string { return "make a summary" },
 	})
 	t.Cleanup(func() { overflow.Configure(overflow.Settings{}) })
-	system, user, ok := overflow.SummaryPrompts("conv")
+	system, user, ok := overflow.SummaryPrompts("conv", "")
 	assert.True(t, ok)
 	assert.Equal(t, "sys", system)
 	assert.Equal(t, "<conversation>\nconv\n</conversation>\n\nmake a summary", user)
+
+	_, user, _ = overflow.SummaryPrompts("conv", "old")
+	assert.Equal(t, "<conversation>\nconv\n</conversation>\n\n"+
+		"<previous-summary>\nold\n</previous-summary>\n\nmake a summary", user)
+	assert.Contains(t, overflow.ConversationSummary("s1"), "<summary>\ns1\n</summary>")
 }
 
 func TestRecoveryPrompt(t *testing.T) {
