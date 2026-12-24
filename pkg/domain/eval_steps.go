@@ -36,13 +36,14 @@ type StepLog struct {
 	open  map[string]bool // the steps that have not ended
 	calls map[string][]map[string]any
 	errs  map[string]error
+	asked map[string][]string // the prompts of a chat step
 }
 
 // NewStepLog returns an empty log.
 func NewStepLog() *StepLog {
 	return &StepLog{
 		ran: map[string]bool{}, open: map[string]bool{},
-		calls: map[string][]map[string]any{}, errs: map[string]error{},
+		calls: map[string][]map[string]any{}, errs: map[string]error{}, asked: map[string][]string{},
 	}
 }
 
@@ -109,6 +110,32 @@ func (l *StepLog) Called(actionID string, with map[string]any, err error) {
 		return
 	}
 	l.calls[actionID] = append(l.calls[actionID], maps.Clone(with))
+}
+
+// Asked records the prompt that chat step actionID sends, after the
+// expressions, or the error of resolving it.
+func (l *StepLog) Asked(actionID, prompt string, err error) {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if err != nil {
+		l.errs[actionID] = err
+		return
+	}
+	l.asked[actionID] = append(l.asked[actionID], prompt)
+}
+
+// Prompts returns the prompts of chat step actionID, and the error of the
+// last one that did not resolve.
+func (l *StepLog) Prompts(actionID string) ([]string, error) {
+	if l == nil {
+		return nil, nil
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.asked[actionID], l.errs[actionID]
 }
 
 // Step returns whether step actionID ran, the with: values of its calls, and

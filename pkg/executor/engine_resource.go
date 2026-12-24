@@ -197,11 +197,16 @@ func (e *Engine) runOrMock(resource *domain.Resource, ctx *ExecutionContext) (in
 		steps = domain.StepLogFrom(ctx.Ctx)
 	}
 	steps.Ran(resource.ActionID)
-	if output, mocked := mockedOutput(resource, ctx); mocked {
-		if steps != nil && resource.Component != nil {
-			with, err := e.resolveWith(resource.Component, ctx)
-			steps.Called(resource.ActionID, with, err)
-		}
+	output, mocked := mockedOutput(resource, ctx)
+	if steps != nil && resource.Component != nil && (mocked || domain.FailureOf(ctx.Ctx, resource.ActionID) != nil) {
+		with, err := e.resolveWith(resource.Component, ctx)
+		steps.Called(resource.ActionID, with, err)
+	}
+	if steps != nil && resource.Agent != nil {
+		params, err := evaluateAgentParams(e, resource.Agent, ctx)
+		steps.Called(resource.ActionID, params, err)
+	}
+	if mocked {
 		steps.Ended(resource.ActionID)
 		return output, nil
 	}

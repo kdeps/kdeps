@@ -48,21 +48,10 @@ func ValidateTestCases(tests []domain.TestCase) error {
 		if err := validateEvalEvent(tc); err != nil {
 			return domain.NewError(domain.ErrCodeInvalidWorkflow, fmt.Sprintf("eval %q: %v", tc.Name, err), nil)
 		}
-		if err := validateEvalRequest(tc); err != nil {
-			return domain.NewError(domain.ErrCodeInvalidWorkflow, fmt.Sprintf("eval %q: %v", tc.Name, err), nil)
-		}
-		if tc.Assert.Status != 0 && (tc.Assert.Status < 100 || tc.Assert.Status > 599) {
-			return domain.NewError(
-				domain.ErrCodeInvalidWorkflow,
-				fmt.Sprintf("eval %q: assert.status %d out of range (100-599)", tc.Name, tc.Assert.Status),
-				nil,
-			)
-		}
-		if err := validateCaseTimeout(tc); err != nil {
-			return err
-		}
-		if err := validateJSONPathAssertions(tc); err != nil {
-			return err
+		for _, one := range tc.Requests() {
+			if err := validateOneRequest(one); err != nil {
+				return err
+			}
 		}
 		if err := validateEvalScoring(tc); err != nil {
 			return domain.NewError(domain.ErrCodeInvalidWorkflow, fmt.Sprintf("eval %q: %v", tc.Name, err), nil)
@@ -71,10 +60,31 @@ func ValidateTestCases(tests []domain.TestCase) error {
 	return nil
 }
 
+// validateOneRequest checks a request of an eval and its assertions.
+func validateOneRequest(tc domain.TestCase) error {
+	if err := validateEvalRequest(tc); err != nil {
+		return domain.NewError(domain.ErrCodeInvalidWorkflow, fmt.Sprintf("eval %q: %v", tc.Name, err), nil)
+	}
+	if tc.Assert.Status != 0 && (tc.Assert.Status < 100 || tc.Assert.Status > 599) {
+		return domain.NewError(
+			domain.ErrCodeInvalidWorkflow,
+			fmt.Sprintf("eval %q: assert.status %d out of range (100-599)", tc.Name, tc.Assert.Status),
+			nil,
+		)
+	}
+	if err := validateCaseTimeout(tc); err != nil {
+		return err
+	}
+	if err := validateJSONPathAssertions(tc); err != nil {
+		return err
+	}
+	return nil
+}
+
 // validateEvalRequest checks the request of an eval.
 func validateEvalRequest(tc domain.TestCase) error {
-	if tc.Request.Path == "" && tc.Event == nil {
-		return errors.New("request.path is required (or event, for a listener)")
+	if tc.Request.Path == "" && tc.Event == nil && tc.Input == nil {
+		return errors.New("request.path is required (or event, for a listener, or input, for a workflow with no route)")
 	}
 	if tc.Request.RawBody != "" && (tc.Request.Body != nil || len(tc.Request.Files) > 0) {
 		return errors.New("request.rawBody is the whole body: leave out body and files")
@@ -168,13 +178,16 @@ func validateEvalEvent(tc domain.TestCase) error {
 	switch {
 	case tc.Event == nil && tc.Listener != "":
 		return errors.New("listener needs event")
-	case tc.Event == nil:
+	case tc.Event == nil && tc.Input == nil:
 		return nil
-	case !reflect.ValueOf(tc.Request).IsZero():
-		return errors.New("set request or event, not both")
+	case tc.Event != nil && tc.Input != nil, !reflect.ValueOf(tc.Request).IsZero():
+		return errors.New("set one of request, event and input")
+	case len(tc.Then) > 0:
+		return errors.New("then sends more requests: it needs request")
 	case tc.Assert.Status != 0 || len(tc.Assert.Headers) > 0:
 		return errors.New(
-			"the run of an event has no HTTP response: use assert.body or assert.steps, not status or headers",
+			"the run of an event or an input has no HTTP response: " +
+				"use assert.body or assert.steps, not status or headers",
 		)
 	}
 	return nil
@@ -200,22 +213,48 @@ func ValidateEvalEvents(workflow *domain.Workflow) error {
 					tc.Listener, suggest.Hint(tc.Listener, ids), strings.Join(ids, ", "))
 			}
 		}
-		for _, id := range slices.Sorted(maps.Keys(tc.Assert.Steps)) {
-			if !slices.Contains(steps, id) {
-				return fail(tc, "assert.steps: %s is not a step%s (steps: %s)",
-					id, suggest.Hint(id, steps), strings.Join(steps, ", "))
-			}
-			if tc.Assert.Steps[id].With != nil && !callsComponent(workflow, id) {
-				return fail(tc, "assert.steps.%s.with: only a component: step has with: values", id)
+		for _, one := range tc.Requests() {
+			if err := checkEvalSteps(workflow, one, steps); err != nil {
+				return fail(tc, "%v", err)
 			}
 		}
 	}
 	return nil
 }
 
-func callsComponent(workflow *domain.Workflow, actionID string) bool {
+// checkEvalSteps checks that assert.steps and fail of a request of an eval
+// name steps, and look at values that the step has.
+func checkEvalSteps(workflow *domain.Workflow, tc domain.TestCase, steps []string) error {
+	for _, id := range slices.Sorted(maps.Keys(tc.Fail)) {
+		if !slices.Contains(steps, id) {
+			return fmt.Errorf("fail: %s is not a step%s (steps: %s)",
+				id, suggest.Hint(id, steps), strings.Join(steps, ", "))
+		}
+		if _, both := tc.Mock[id]; both {
+			return fmt.Errorf("%s is in mock and in fail: use one", id)
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(tc.Assert.Steps)) {
+		want := tc.Assert.Steps[id]
+		if !slices.Contains(steps, id) {
+			return fmt.Errorf("assert.steps: %s is not a step%s (steps: %s)",
+				id, suggest.Hint(id, steps), strings.Join(steps, ", "))
+		}
+		if want.With != nil && !stepIs(workflow, id, func(r *domain.Resource) bool {
+			return r.Component != nil || r.Agent != nil
+		}) {
+			return fmt.Errorf("assert.steps.%s.with: only a component: or an agent: step has with: values", id)
+		}
+		if want.Prompt != "" && !stepIs(workflow, id, func(r *domain.Resource) bool { return r.Chat != nil }) {
+			return fmt.Errorf("assert.steps.%s.prompt: only a chat: step has a prompt", id)
+		}
+	}
+	return nil
+}
+
+func stepIs(workflow *domain.Workflow, actionID string, is func(*domain.Resource) bool) bool {
 	return slices.ContainsFunc(workflow.Resources, func(r *domain.Resource) bool {
-		return r != nil && r.ActionID == actionID && r.Component != nil
+		return r != nil && r.ActionID == actionID && is(r)
 	})
 }
 
@@ -223,7 +262,11 @@ func callsComponent(workflow *domain.Workflow, actionID string) bool {
 // workflow, with a did-you-mean for a near miss.
 func ValidateEvalMocks(workflow *domain.Workflow) error {
 	steps := StepIDs(workflow)
+	var cases []domain.TestCase
 	for _, tc := range workflow.Tests {
+		cases = append(cases, tc.Requests()...)
+	}
+	for _, tc := range cases {
 		for _, id := range slices.Sorted(maps.Keys(tc.Mock)) {
 			if slices.Contains(steps, id) {
 				if _, _, err := domain.ParseMockChat(tc.Mock[id]); err != nil {

@@ -34,6 +34,11 @@ func (e *Engine) ExecuteResource(
 	if err := checkStagePermission(resource); err != nil {
 		return nil, err
 	}
+	if ctx != nil {
+		if err := domain.FailureOf(ctx.Ctx, resource.ActionID); err != nil {
+			return nil, err // kdeps test: the fail: of the case
+		}
+	}
 	if result, handled, err := e.handleLoopDispatch(resource, ctx); handled {
 		return result, err
 	}

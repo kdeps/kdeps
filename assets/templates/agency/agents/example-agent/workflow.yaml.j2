@@ -61,3 +61,24 @@ evals:
         q: ""
     assert:
       status: 400
+
+  # The helper does not run here: mock: gives its answer.
+  - name: asks the helper
+    request:
+      method: POST
+      path: /api/v1/chat
+      body:
+        q: "Hello!"
+    mock:
+      askHelper:
+        answer: "Hi there!"
+    assert:
+      status: 200
+      steps:
+        askHelper:
+          with:
+            q: "Hello!"
+      body:
+        jsonPath:
+          - path: $.data.answer
+            equals: "Hi there!"

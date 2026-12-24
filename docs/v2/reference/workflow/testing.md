@@ -189,7 +189,42 @@ evals:
 
 </div>
 
-`kdeps test` starts no model when every case that reaches a chat step mocks each chat step of the project.
+In a chat with [`loop:`](/workflow/agent-loop/), the agent loop runs the calls one after the other, as it does for a model. The names are those in `loop.tools`.
+
+`kdeps test` starts no model when every case that reaches a chat step mocks each chat step of the project, or makes it fail.
+
+## Make a step fail
+
+`fail:` makes steps fail (actionId -> error text). The step does not run. Its `onError` applies, so a case can test a fallback or the answer that a caller gets when a service is down.
+
+```yaml
+evals:
+  - name: answers when the price service is down
+    request: {path: /api/v1/quote}
+    fail:
+      price: "connection refused"     # onError of this step has a fallback
+    mock:
+      llm: "The price is not known now."
+    assert:
+      status: 200
+```
+
+## Send more than one request
+
+`then:` sends more requests after `request:`, in order, as the same client: each one has the cookies of the responses before it. Use it to test a [session](/reference/workflow/sessions), such as a login or a cart. Each entry takes `request`, `assert`, `mock`, `fail` and `approve`. The mocks of the case stay, and an entry can replace them. The first request that fails ends the case, and `judges:` score the last response. Each case starts with a new session.
+
+```yaml
+evals:
+  - name: a login opens the profile
+    request: {method: POST, path: /login, body: {username: admin, password: secret}}
+    assert: {status: 200}
+    then:
+      - request: {path: /profile}
+        assert: {status: 200, body: {contains: admin}}
+      - request: {method: POST, path: /logout}
+      - request: {path: /profile}
+        assert: {status: 401}
+```
 
 ## Test a listener
 
@@ -226,14 +261,41 @@ If the workflow has more than one listener, set `listener:` to the id of one. An
 
 The run of an event has no HTTP response, so `assert.status` and `assert.headers` are not allowed. `assert.body` looks at the output of the target step.
 
+## Test a workflow with no route
+
+A prompt (`sources: [interactive]`) and an agent that only other agents call have no route. Give the case an `input:` in place of `request:`. kdeps runs the workflow once with these values, and `get('q')` or `input('message')` reads them. A line at the prompt is `message`. For an agent, they are the `params:` of the `agent:` step.
+
+<div v-pre>
+
+```yaml
+evals:
+  - name: lists the files
+    input:
+      message: "Which files are here?"
+    mock:
+      assistant:                      # a chat with loop:
+        toolCalls:
+          - name: list_files          # a name in loop.tools
+            arguments: {path: "."}
+        reply: "Here is the list."
+    assert:
+      body:
+        contains: "Here is the list."
+```
+
+</div>
+
+As for an event, `assert.status` and `assert.headers` are not allowed, and `assert.body` looks at the output of the target step.
+
 ## Look at the steps
 
-`assert.steps` looks at steps by their `actionId`. It works with `request:` and with `event:`.
+`assert.steps` looks at steps by their `actionId`. It works with `request:`, `event:` and `input:`.
 
 | Field | Passes when |
 |---|---|
 | `ran` | `true`: the step ran, or its mock answered. `false`: the step was skipped |
-| `with` | The component of the step got these `with:` values, after the expressions. Other values are not compared. In a loop, one of the calls must match |
+| `with` | The component of the step got these `with:` values, after the expressions. For an `agent:` step, they are its `params:`. Other values are not compared. In a loop, one of the calls must match |
+| `prompt` | The prompt of the chat step contains this text, after the expressions |
 
 ## Test an approval
 

@@ -102,14 +102,14 @@ func TestCheckSteps(t *testing.T) {
 		id   string
 		step domain.TestStepAssert
 	}{
-		"step reply: it ran, expected ran: false":             {"reply", domain.TestStepAssert{Ran: &no}},
-		"step llm: it did not run":                            {"llm", with(map[string]any{"a": 1})},
-		"step broken: bad expression":                         {"broken", with(map[string]any{"a": 1})},
-		"step reply: with.body.text: expected three, got two": {"reply", with(map[string]any{"body": map[string]any{"text": "three"}})},
-		"step reply: with.x: not set, expected 1":             {"reply", with(map[string]any{"x": 1})},
-		"step reply: with.list: expected [a b], got [a]":      {"reply", with(map[string]any{"list": []any{"a", "b"}})},
-		"step reply: with.list[0]: expected b, got a":         {"reply", with(map[string]any{"list": []any{"b"}})},
-		"step reply: with.list: expected map[a:1], got [a]":   {"reply", with(map[string]any{"list": map[string]any{"a": 1}})},
+		"step reply: it ran, expected ran: false":                    {"reply", domain.TestStepAssert{Ran: &no}},
+		"step llm: it did not run":                                   {"llm", with(map[string]any{"a": 1})},
+		"step broken: bad expression":                                {"broken", with(map[string]any{"a": 1})},
+		"step reply: with.body.text: expected three, got two":        {"reply", with(map[string]any{"body": map[string]any{"text": "three"}})},
+		"step reply: with.x: not set, expected 1":                    {"reply", with(map[string]any{"x": 1})},
+		"step reply: with.list: expected [\"a\",\"b\"], got [\"a\"]": {"reply", with(map[string]any{"list": []any{"a", "b"}})},
+		"step reply: with.list[0]: expected b, got a":                {"reply", with(map[string]any{"list": []any{"b"}})},
+		"step reply: with.list: expected {\"a\":1}, got [\"a\"]":     {"reply", with(map[string]any{"list": map[string]any{"a": 1}})},
 	} {
 		require.EqualError(t, checkSteps(log, map[string]domain.TestStepAssert{c.id: c.step}), want)
 	}

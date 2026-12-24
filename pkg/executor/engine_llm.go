@@ -47,13 +47,14 @@ func (e *Engine) executeLLM(resource *domain.Resource, ctx *ExecutionContext) (i
 		// kdeps test: the mocked model calls the tools of this step.
 		e.configureLLMExecutor(llmExecutor, ctx)
 		chat := *resource.Chat
+		chat.ActionID = resource.ActionID
 		chat.MockCalls, chat.MockReply = mock.ToolCalls, mock.ReplyText()
 		return llmExecutor.Execute(ctx, &chat)
 	}
 	if reply, mocked := domain.MockReply(ctx.Ctx, resource.ActionID); mocked {
 		// kdeps test: the eval case's mock: answers this step.
 		chat := *resource.Chat
-		chat.MockReply = &reply
+		chat.ActionID, chat.MockReply = resource.ActionID, &reply
 		return llmExecutor.Execute(ctx, &chat)
 	}
 
@@ -71,7 +72,7 @@ func (e *Engine) executeLLM(resource *domain.Resource, ctx *ExecutionContext) (i
 	e.configureLLMExecutor(llmExecutor, ctx)
 
 	chat := resource.Chat
-	if ctx.Request != nil && ctx.Request.TextStream != nil {
+	if ctx.Request != nil && ctx.Request.TextStream != nil || domain.StepLogFrom(ctx.Ctx) != nil {
 		named := *chat
 		named.ActionID = resource.ActionID
 		chat = &named
