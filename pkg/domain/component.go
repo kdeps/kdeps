@@ -82,6 +82,9 @@ type Component struct {
 	Teardown   *ComponentTeardown  `yaml:"teardown,omitempty"`
 	Interface  *ComponentInterface `yaml:"interface,omitempty"`
 	Resources  []*Resource         `yaml:"resources,omitempty"`
+	// Tests are the cases that kdeps test runs on the folder of the component.
+	// Their input: has the values of with:.
+	Tests []TestCase `yaml:"evals,omitempty"`
 	// Deprecated: use setup.pythonPackages. Kept for backward compatibility.
 	PythonPackages []string `yaml:"pythonPackages,omitempty"`
 	// Dir is the component's directory path, set at load time (not serialised).

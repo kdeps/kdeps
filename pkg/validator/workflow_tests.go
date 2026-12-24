@@ -178,6 +178,8 @@ func validateEvalEvent(tc domain.TestCase) error {
 	switch {
 	case tc.Event == nil && tc.Listener != "":
 		return errors.New("listener needs event")
+	case tc.Event == nil && tc.Input == nil && tc.Assert.Error != "":
+		return errors.New("assert.error is for event and input: a response has assert.status and assert.body")
 	case tc.Event == nil && tc.Input == nil:
 		return nil
 	case tc.Event != nil && tc.Input != nil, !reflect.ValueOf(tc.Request).IsZero():
@@ -191,6 +193,25 @@ func validateEvalEvent(tc domain.TestCase) error {
 		)
 	}
 	return nil
+}
+
+// ValidateComponentEvals checks the evals: of a component. Each case gives the
+// component its input:, and its mocks and steps are the steps of the component.
+func ValidateComponentEvals(comp *domain.Component) error {
+	if err := ValidateTestCases(comp.Tests); err != nil {
+		return err
+	}
+	for _, tc := range comp.Tests {
+		if tc.Input == nil {
+			return domain.NewError(domain.ErrCodeInvalidWorkflow, fmt.Sprintf(
+				"eval %q: an eval of a component has input:, the values of with:", tc.Name), nil)
+		}
+	}
+	steps := &domain.Workflow{Resources: comp.Resources, Tests: comp.Tests}
+	if err := ValidateEvalMocks(steps); err != nil {
+		return err
+	}
+	return ValidateEvalEvents(steps)
 }
 
 // ValidateEvalEvents checks that each eval with event: names a listener of

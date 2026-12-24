@@ -141,6 +141,10 @@ func (p *Parser) ParseWorkflow(path string) (*domain.Workflow, error) {
 		return nil, loadErr
 	}
 
+	if evalErr := p.loadEvals(workflow, path); evalErr != nil {
+		return nil, evalErr
+	}
+
 	if boundaryErr := checkComponentBackedActions(workflow); boundaryErr != nil {
 		return nil, boundaryErr
 	}

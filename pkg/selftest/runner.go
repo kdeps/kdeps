@@ -204,7 +204,9 @@ func runRequest(
 	rec, body := httptest.NewRecorder(), ""
 	if tc.Event != nil || tc.Input != nil {
 		rec.Code = 0 // this run has no HTTP status
-		body, err = runEvent(ctx, opts, tc, timeout)
+		if body, err = runEvent(ctx, opts, tc, timeout); tc.Assert.Error != "" {
+			err = checkRunError(err, tc.Assert.Error)
+		}
 	} else {
 		var req *stdhttp.Request
 		if req, err = newRequest(ctx, tc, opts); err == nil {
@@ -229,6 +231,17 @@ func runRequest(
 		err = errors.Join(checkAssertions(rec, body, tc), checkSteps(steps, tc.Assert.Steps))
 	}
 	return Result{Status: rec.Code, Body: body, Err: err}
+}
+
+// checkRunError passes when a run failed with an error that contains want.
+func checkRunError(got error, want string) error {
+	if got == nil {
+		return fmt.Errorf("expected the run to fail with %q, it did not fail", want)
+	}
+	if errors.Is(got, errTimedOut) || !strings.Contains(got.Error(), want) {
+		return fmt.Errorf("expected the run to fail with %q, got: %w", want, got)
+	}
+	return nil
 }
 
 // keepCookies puts the cookies that a response sets in cookies, and takes out

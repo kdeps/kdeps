@@ -721,6 +721,10 @@
           "assert": {
             "type": "object",
             "properties": {
+              "error": {
+                "type": "string",
+                "description": "Text of the error that the run of an event or an input must fail with."
+              },
               "approvals": {
                 "type": "array",
                 "description": "The approval names this case asks, in order; [] means none.",

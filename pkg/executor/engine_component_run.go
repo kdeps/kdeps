@@ -51,7 +51,11 @@ func (e *Engine) runComponentResources(
 			return nil, fmt.Errorf("component %q resource %q: %w", componentName, compRes.ActionID, checkErr)
 		}
 		// flow.onError works here as it does on a workflow resource.
-		result, execErr := e.executeResourceWithErrorHandling(compRes, ctx)
+		run := e.executeResourceWithErrorHandling
+		if domain.IsEvalComponent(ctx.Ctx, componentName) {
+			run = e.runOrMock
+		}
+		result, execErr := run(compRes, ctx)
 		if execErr != nil {
 			return nil, componentResourceError(componentName, compRes, execErr)
 		}

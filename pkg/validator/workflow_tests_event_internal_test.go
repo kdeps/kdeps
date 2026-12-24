@@ -100,6 +100,7 @@ func TestValidateEvals_FailInputThen(t *testing.T) {
 	for want, tc := range map[string]domain.TestCase{
 		"then sends more requests":  {Input: &input, Then: []domain.TestFollowUp{{Request: get}}},
 		"has no HTTP response":      {Input: &input, Assert: domain.TestAssert{Status: 200}},
+		"assert.error is for event": {Request: get, Assert: domain.TestAssert{Error: "x"}},
 		"request.path is required":  {Request: get, Then: []domain.TestFollowUp{{}}},
 		"rawBody is the whole body": {Request: domain.TestRequest{Path: "/", RawBody: "x", Body: 1}},
 		`invalid method "GRAB"`:     {Request: domain.TestRequest{Path: "/", Method: "GRAB"}},

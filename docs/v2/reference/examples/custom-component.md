@@ -49,9 +49,9 @@ interface:
 resources:
   - actionId: formatGreeting
     name: Format greeting
-    after:
-      - "set('greeting', 'Hello, ' + get('name') + '!')"
-      - "set('final', get('shout') == 'true' ? upper(get('greeting')) : get('greeting'))"
+    before:
+      - "set('greeting', 'Hello, ' + input('name') + '!')"
+      - "set('final', input('shout') == 'true' ? upper(get('greeting')) : get('greeting'))"
     apiResponse:
       success: true
       response:
@@ -60,8 +60,24 @@ resources:
 
 </div>
 
-Inside the component, `get('name')` and `get('shout')` are the inputs passed by
-the caller.
+Inside the component, `input('name')` and `input('shout')` are the inputs passed by
+the caller. The values that the response shows are set in `before:`, because
+`after:` runs when the response is complete.
+
+To test the component on its own, add `evals:` to the end of the file:
+
+```yaml
+evals:
+  - name: shouts
+    input: {name: Ada, shout: "true"}
+    assert: {body: {contains: "HELLO, ADA!"}}
+```
+
+```bash
+kdeps test components/formatter
+```
+
+[Test a component](/reference/workflow/testing#test-a-component) has more.
 
 ## Step 3: call the component
 
@@ -97,10 +113,13 @@ flow:
 apiResponse:
   success: true
   response:
-    greeting: "{{ output('greet').text }}"
+    greeting: "{{ output('greet').data.text }}"
 ```
 
 </div>
+
+The last resource of the component is an `apiResponse`, so its output has the
+values of `response:` under `data`.
 
 ## Step 5: add the route and target
 

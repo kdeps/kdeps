@@ -16,6 +16,14 @@ evals:
       status: 200
 ```
 
+Run the cases:
+
+```bash
+kdeps test                      # every case
+kdeps test --run health         # the cases with "health" in the name
+kdeps test components/greeter   # the evals of a component
+```
+
 ## Read next
 
 - [Evals: test a workflow reference](/reference/workflow/testing) - every key, option and detail

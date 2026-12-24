@@ -29,6 +29,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -49,6 +50,13 @@ import (
 // TestFlags holds the flags for the test command.
 type TestFlags struct {
 	FailFast bool
+	// Run picks the cases whose name contains this text; "" is every case.
+	Run string
+	// JUnit is the file that gets the results as JUnit XML; "" writes none.
+	JUnit string
+
+	// suites are the results so far, one entry per workflow.
+	suites []evalSuite
 }
 
 // newTestCmd creates the test command.
@@ -57,7 +65,7 @@ func newTestCmd() *cobra.Command {
 	flags := &TestFlags{}
 
 	testCmd := &cobra.Command{
-		Use:   "test [workflow.yaml | directory]",
+		Use:   "test [workflow.yaml | component.yaml | directory]",
 		Short: "Run the workflow's evals in-process",
 		Long: `Run every case under evals: in workflow.yaml (the current folder when no
 path is given).
@@ -72,6 +80,8 @@ An eval declares the request (or the event of a listener), the response it
 expects, what its steps must do, and optional
 judges (graders in-process, criteria reviewed by judgeModel). repeat runs
 it several times; threshold is the pass rate it needs (default 1).
+The YAML files in the evals/ folder of the project hold more cases. A
+component has its own evals: in component.yaml, with input: for its inputs.
 
   evals:
     - name: health
@@ -97,7 +107,16 @@ Examples:
   kdeps test examples/chatbot
 
   # Run a single workflow file and stop at the first failure
-  kdeps test workflow.yaml --fail-fast`,
+  kdeps test workflow.yaml --fail-fast
+
+  # Run the cases whose name contains "login"
+  kdeps test --run login
+
+  # Run the evals of a component
+  kdeps test components/greeter
+
+  # Write the results for a CI server
+  kdeps test --junit results.xml`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return RunTestCmd(cmd, args, flags)
@@ -105,13 +124,15 @@ Examples:
 	}
 
 	testCmd.Flags().BoolVar(&flags.FailFast, "fail-fast", false, "Stop at the first failing case")
+	testCmd.Flags().StringVar(&flags.Run, "run", "", "Run only the cases whose name contains this text")
+	testCmd.Flags().StringVar(&flags.JUnit, "junit", "", "Also write the results to this file as JUnit XML")
 	return testCmd
 }
 
 // RunTestCmd is the exported entry point for the test command (used for testing).
 func RunTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	kdeps_debug.Log("enter: RunTestCmd")
-	return runTestCmd(cmd, pathArg(args), flags)
+	return flags.finish(runTestCmd(cmd, pathArg(args), flags))
 }
 
 func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
@@ -120,12 +141,16 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	verbose, _ := cmd.Flags().GetBool("verbose")
 	logLevel := testLogLevel(debugMode, verbose)
 
-	workflowPath, cleanup, err := resolveWorkflowPath(args[0])
-	if err != nil {
-		return err
-	}
-	if cleanup != nil {
-		defer cleanup()
+	workflowPath, componentPath := "", componentToTest(args[0])
+	if componentPath == "" {
+		path, cleanup, err := resolveWorkflowPath(args[0])
+		if err != nil {
+			return err
+		}
+		if cleanup != nil {
+			defer cleanup()
+		}
+		workflowPath = path
 	}
 	// The evals start with an empty memory, and do not write to the user's.
 	memoryDir, err := os.MkdirTemp("", "kdeps-test-memory-")
@@ -141,6 +166,9 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 			fmt.Fprintf(os.Stderr, "\nWarning: %s\n", notices.Text("permission.unrestricted_default"))
 		}
 	}()
+	if componentPath != "" {
+		return runComponentTests(cmd, componentPath, flags, logLevel, debugMode)
+	}
 	if isAgencyFile(workflowPath) {
 		return runAgencyTests(cmd, workflowPath, flags, logLevel, debugMode)
 	}
@@ -175,8 +203,12 @@ func runWorkflowTests(
 		}
 		return fmt.Errorf("no evals defined: add an evals: list to %s", workflowPath)
 	}
+	defined := len(workflow.Tests)
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
 		return fmt.Errorf("workflow validation failed: %w", validateErr)
+	}
+	if workflow.Tests = flags.pick(workflow.Tests); len(workflow.Tests) == 0 {
+		return nil // finish reports a --run that no workflow has a case for
 	}
 	if setupErr := setupEnvironmentFunc(cmd.Context(), workflow); setupErr != nil {
 		return fmt.Errorf("environment setup failed: %w", setupErr)
@@ -201,8 +233,7 @@ func runWorkflowTests(
 		return err
 	}
 
-	fmt.Fprintf(os.Stdout, "\nRunning %d eval(s) for %s\n\n",
-		len(workflow.Tests), workflow.Metadata.Name)
+	printEvalCount(len(workflow.Tests), defined, workflow.Metadata.Name)
 
 	results := selftest.Run(cmd.Context(), handler, workflow.Tests, selftest.Options{
 		Event:         evalEventRun(setupEngineAt(logLevel, debugMode), workflow),
@@ -212,7 +243,16 @@ func runWorkflowTests(
 		StopOnFailure: flags.FailFast,
 		Review:        evalReview(setupEngineAt(logLevel, debugMode)),
 	})
+	flags.suites = append(flags.suites, evalSuite{name: workflow.Metadata.Name, results: results})
 	return reportTestResults(results)
+}
+
+func printEvalCount(run, defined int, name string) {
+	count := strconv.Itoa(run)
+	if run < defined {
+		count = fmt.Sprintf("%d of %d", run, defined)
+	}
+	fmt.Fprintf(os.Stdout, "\nRunning %s eval(s) for %s\n\n", count, name)
 }
 
 // evalsNeedModel reports whether an eval may reach a chat step of the
@@ -444,7 +484,7 @@ func reportTestResults(results []selftest.Result) error {
 			continue
 		}
 		failed++
-		printFailure(res)
+		fmt.Fprint(os.Stdout, failureText(res))
 	}
 	fmt.Fprintf(os.Stdout, "\n%d passed, %d failed\n", passed, failed)
 	if failed > 0 {
@@ -453,26 +493,28 @@ func reportTestResults(results []selftest.Result) error {
 	return nil
 }
 
-// printFailure prints a failed case: its checks, its status and the cause.
-func printFailure(res selftest.Result) {
+// failureText describes a failed case: its checks, its status and the cause.
+func failureText(res selftest.Result) string {
+	var text strings.Builder
 	if wrong := selftest.Mismatches(res.Err); len(wrong) > 1 {
-		fmt.Fprintf(os.Stdout, "  FAIL  %s: %d checks failed\n", res.Name, len(wrong))
+		fmt.Fprintf(&text, "  FAIL  %s: %d checks failed\n", res.Name, len(wrong))
 		for _, w := range wrong {
-			fmt.Fprintf(os.Stdout, "        - %v\n", w)
+			fmt.Fprintf(&text, "        - %v\n", w)
 		}
 	} else {
-		fmt.Fprintf(os.Stdout, "  FAIL  %s: %s\n", res.Name, indentFailureLines(res.Err.Error()))
+		fmt.Fprintf(&text, "  FAIL  %s: %s\n", res.Name, indentFailureLines(res.Err.Error()))
 	}
 	if res.Status != 0 {
-		fmt.Fprintf(os.Stdout, "        status: %d\n", res.Status)
+		fmt.Fprintf(&text, "        status: %d\n", res.Status)
 	}
 	// An error response shows its cause, indented under "error:" (a
 	// traceback keeps its shape); its body would only say it again.
 	if cause := responseErrorCause(res.Body); cause != "" {
-		fmt.Fprintf(os.Stdout, "        error: %s\n", indentFailureLines(cause))
+		fmt.Fprintf(&text, "        error: %s\n", indentFailureLines(cause))
 	} else if res.Body != "" {
-		fmt.Fprintf(os.Stdout, "        body: %s\n", truncateTestBody(res.Body))
+		fmt.Fprintf(&text, "        body: %s\n", truncateTestBody(res.Body))
 	}
+	return text.String()
 }
 
 // responseErrorCause is the cause of a kdeps error response: error.details.error,

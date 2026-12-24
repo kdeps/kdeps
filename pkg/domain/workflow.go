@@ -220,6 +220,9 @@ type TestRequest struct {
 type TestAssert struct {
 	// Status is the expected HTTP status code (e.g. 200, 400). Zero means no check.
 	Status int `yaml:"status,omitempty"`
+	// Error is text of the error that the run of an event or an input must
+	// fail with. "" means that the run must not fail.
+	Error string `yaml:"error,omitempty"`
 	// Approvals are the approval names the case asks, in order. Nil means no
 	// check; an empty list means no step asks.
 	Approvals *[]string `yaml:"approvals,omitempty"`

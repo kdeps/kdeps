@@ -158,10 +158,10 @@ Workflow validated successfully
 
 ## `kdeps test`
 
-Run the `evals:` cases from `workflow.yaml` against the router of the workflow, in the process. kdeps does not bind a port.
+Run the `evals:` cases from `workflow.yaml` and the [`evals/` folder](/reference/workflow/testing#put-the-cases-in-a-folder) against the router of the workflow, in the process. kdeps does not bind a port.
 
 ```bash
-kdeps test [workflow.yaml | directory] [flags]
+kdeps test [workflow.yaml | component.yaml | directory] [flags]
 ```
 
 **Flags:**
@@ -169,6 +169,8 @@ kdeps test [workflow.yaml | directory] [flags]
 | Flag | Description | Default |
 |---|---|---|
 | `--fail-fast` | Stop at the first failing case | `false` |
+| `--run TEXT` | Run only the cases whose name contains the text, in upper or lower case | every case |
+| `--junit FILE` | Also write the results to the file as JUnit XML, for a CI server | |
 
 **Examples:**
 
@@ -177,6 +179,9 @@ kdeps test ./my-agent/                   # Every case in workflow.yaml
 kdeps test workflow.yaml                 # Single file
 kdeps test myapp.kdeps                   # Packaged workflow
 kdeps test . --fail-fast                 # Stop at the first failure
+kdeps test --run login                   # The cases with "login" in the name
+kdeps test --junit results.xml           # Also write a report for CI
+kdeps test components/greeter            # The evals of a component
 kdeps test . --verbose                   # Also show the engine log
 kdeps test agency.yaml                   # The evals of each agent
 ```

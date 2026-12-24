@@ -340,3 +340,42 @@ if [ "$STATUS" -eq 0 ] && echo "$OUTPUT" | grep -q "2 passed, 0 failed"; then
 else
     test_failed "test - then, fail, input and the tools of a loop" "exit=$STATUS output: $(echo "$OUTPUT" | tail -20)"
 fi
+
+# Cases in evals/, --run, --junit, and the evals of a component.
+mkdir -p "$TMP/flow/evals" "$TMP/flow/components/hello"
+cat >"$TMP/flow/evals/health.yaml" <<'YAML'
+- name: Is Up
+  request: {path: /health}
+  assert: {status: 200}
+YAML
+OUTPUT=$("$KDEPS_BIN" test "$TMP/flow" --run "is up" --junit "$TMP/results.xml" 2>&1)
+STATUS=$?
+if [ "$STATUS" -eq 0 ] && echo "$OUTPUT" | grep -q "Running 1 of 3 eval(s)" &&
+    grep -q '<testcase classname="flow" name="Is Up"' "$TMP/results.xml"; then
+    test_passed "test - evals/ folder, --run and --junit"
+else
+    test_failed "test - evals/ folder, --run and --junit" "exit=$STATUS output: $(echo "$OUTPUT" | tail -20)"
+fi
+cat >"$TMP/flow/components/hello/component.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Component
+metadata: {name: hello, version: "1.0.0"}
+interface: {inputs: [{name: who, type: string, required: true}]}
+resources:
+  - actionId: say
+    apiResponse: {response: {text: "Hello, {{ input('who') }}"}}
+evals:
+  - name: greets
+    input: {who: Ada}
+    assert: {body: {jsonPath: [{path: $.text, equals: "Hello, Ada"}]}}
+  - name: needs who
+    input: {}
+    assert: {error: who}
+YAML
+OUTPUT=$("$KDEPS_BIN" test "$TMP/flow/components/hello" 2>&1)
+STATUS=$?
+if [ "$STATUS" -eq 0 ] && echo "$OUTPUT" | grep -q "2 passed, 0 failed"; then
+    test_passed "test - evals of a component"
+else
+    test_failed "test - evals of a component" "exit=$STATUS output: $(echo "$OUTPUT" | tail -20)"
+fi
