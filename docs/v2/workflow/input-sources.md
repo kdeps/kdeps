@@ -13,7 +13,7 @@ deploy:
       - listener: telegram_updates     # ready-made: also slack_events, discord_gateway, whatsapp_webhook, browser_cdp
 ```
 
-`sources: [file]` reads one file and stops. `sources: [interactive]` runs the workflow for each line you type.
+`sources: [file]` reads one file and stops. `sources: [interactive]` runs the workflow for each line you type, or for each line of a pipe.
 
 ## Read next
 

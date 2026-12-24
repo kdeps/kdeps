@@ -36,10 +36,13 @@ func printHelp(w io.Writer) {
 	fmt.Fprintln(w, "  /tool <actionId> [key=value ...]  Alias for /run (tool context)")
 	fmt.Fprintln(w, "  /component <actionId> [key=value ...]  Alias for /run (component context)")
 	fmt.Fprintln(w, "  /list  (/ls)                     List available resources and components")
+	fmt.Fprintln(w, "  /new                             Start a new conversation")
 	fmt.Fprintln(w, "  /help  (/?)                      Show this help message")
 	fmt.Fprintln(w, "  /quit  /exit                     Exit the interactive REPL")
 	fmt.Fprintln(w, "")
-	fmt.Fprintln(w, "Any other input is forwarded to the LLM as a chat message.")
+	fmt.Fprintln(w, "Any other line is a message for the workflow. End a line with \\ to go on in the next one.")
+	fmt.Fprintln(w, "Quote a value with spaces: /run ask q=\"two words\". Tab completes a command, up repeats a line.")
+	fmt.Fprintln(w, "Ctrl+C stops an answer.")
 	fmt.Fprintln(w, "")
 }
 

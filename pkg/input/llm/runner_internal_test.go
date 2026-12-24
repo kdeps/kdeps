@@ -54,7 +54,7 @@ func TestRun_ReadlineInitFallback(t *testing.T) {
 	eng := executor.NewEngine(context.Background(), nil)
 	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t", TargetActionID: "chat"}}
 
-	err = Run(context.Background(), wf, eng, nil)
+	err = Run(context.Background(), wf, eng, Options{})
 	require.NoError(t, err)
 }
 
@@ -81,7 +81,7 @@ func TestRun_CtxDoneAtLoopStart(t *testing.T) {
 	eng := executor.NewEngine(context.Background(), nil)
 	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t", TargetActionID: "chat"}}
 
-	err = Run(ctx, wf, eng, nil)
+	err = Run(ctx, wf, eng, Options{})
 	require.NoError(t, err)
 }
 
@@ -125,7 +125,7 @@ func TestRun_ReadlineStepError(t *testing.T) {
 	eng := executor.NewEngine(context.Background(), nil)
 	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t", TargetActionID: "chat"}}
 
-	err = Run(context.Background(), wf, eng, nil)
+	err = Run(context.Background(), wf, eng, Options{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "step failed")
 }

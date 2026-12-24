@@ -43,7 +43,11 @@ type chat struct {
 	w         io.Writer
 	workflow  *domain.Workflow
 	engine    *executor.Engine
-	sessionID string
+	settings  replSettings
+	sessionID string      // the conversation; /new starts another
+	state     promptState // where the prompt remembers it
+	// reload returns a changed workflow (kdeps run --dev); it can be nil.
+	reload func() *domain.Workflow
 
 	// root is the context that every turn derives from.
 	root func() context.Context
@@ -53,6 +57,10 @@ type chat struct {
 	// interrupts gets each Ctrl+C while a turn runs; nil outside a terminal,
 	// where Ctrl+C ends kdeps.
 	interrupts chan os.Signal
+	// errors gets the errors of a pipe's turns, and failed counts them; nil at
+	// a prompt, where an error is part of the chat.
+	errors io.Writer
+	failed int
 }
 
 type turnResult struct {
@@ -64,6 +72,13 @@ type turnResult struct {
 // and keeps the chat. It returns true when the chat ends: a second Ctrl+C,
 // when the turn does not stop.
 func (c *chat) turn(workflow *domain.Workflow, req *executor.RequestContext) bool {
+	if c.errors != nil {
+		// The output of a pipe is the answer alone, when it is complete.
+		out, err := c.engine.Execute(workflow, c.piped(req))
+		view := newTurnView(c.w, "", false)
+		c.show(view, turnResult{out, err}, false)
+		return false
+	}
 	view := newTurnView(c.w, workflow.Metadata.TargetActionID, c.interrupts != nil)
 	defer view.finish()
 	ctx, stop := context.WithCancelCause(c.root())
@@ -107,12 +122,21 @@ func (c *chat) turn(workflow *domain.Workflow, req *executor.RequestContext) boo
 	}
 }
 
+// piped is req with the context of the pipe.
+func (c *chat) piped(req *executor.RequestContext) *executor.RequestContext {
+	req.Ctx = c.root()
+	return req
+}
+
 func (c *chat) show(view *turnView, r turnResult, stopped bool) {
 	switch {
 	case stopped: // a chat can return the part it has, with no error
 		view.note("Stopped. The chat goes on.")
 	case r.err == nil:
 		view.answer(formatResult(r.output))
+	case c.errors != nil:
+		c.failed++
+		fmt.Fprintf(c.errors, "Error: %v\n", r.err)
 	default:
 		view.note(fmt.Sprintf("Error: %v", r.err))
 	}

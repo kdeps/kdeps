@@ -149,8 +149,23 @@ func planMode(workflow *domain.Workflow, flags *RunFlags) string {
 	case flags.A2A:
 		return "an A2A server on stdin and stdout"
 	}
+	prompt := flags.Interactive || wantsStdinREPL(workflow)
+	mode := executionModeFor(workflow)
+	if prompt && mode == execModeSingleRun {
+		return planPrompt
+	}
+	if prompt {
+		return planServed(workflow, mode) + ", and " + planPrompt
+	}
+	return planServed(workflow, mode)
+}
+
+const planPrompt = "a prompt in the terminal: each line is one message"
+
+// planServed is planMode for a workflow that takes requests from no flag.
+func planServed(workflow *domain.Workflow, mode executionMode) string {
 	s := workflow.Settings
-	switch executionModeFor(workflow) {
+	switch mode {
 	case execModeBothServers, execModeWebServer, execModeAPIServer:
 		return "a server on " + planAddress(s.GetHostIP(), s.GetPortNum())
 	case execModeFile:

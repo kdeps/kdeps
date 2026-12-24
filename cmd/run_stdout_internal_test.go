@@ -37,6 +37,9 @@ func writeProject(t *testing.T, name, text string) string {
 }
 
 func TestRunsOnce(t *testing.T) {
+	orig := promptAtTerminalFunc
+	t.Cleanup(func() { promptAtTerminalFunc = orig })
+	promptAtTerminalFunc = func() bool { return true }
 	once := writeProject(t, "workflow.yaml", manifestHead)
 	server := writeProject(t, "workflow.yaml", manifestHead+"deploy: {apiServer: {portNum: 16395}}\n")
 	for _, tt := range []struct {

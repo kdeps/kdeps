@@ -14,9 +14,11 @@ kdeps run workflow.yaml
 > /quit
 ```
 
+Ctrl+C stops an answer and keeps the chat. `/new` starts a new conversation, and `/help` lists the other commands. In a pipe, stdout gets only the answers: `echo "Which files are here?" | kdeps run > answer.txt`.
+
 `kdeps test .` runs the `evals:` of `workflow.yaml`. They need no model: a mock calls the tools in its place.
 
 - `resources/assistant.yaml`: the model and the tools the agent may call (`loop.tools`). The default model is `ministral3`, a local 3B llamafile. A 1B model does not call tools.
-- `repl.sessionId` in `workflow.yaml`: the stored conversation. Change it to start a new one.
+- `repl.sessionId` in `workflow.yaml`: the name of the stored conversation. `/new` at the prompt starts another one.
 - `loop.memory`: the assistant remembers facts about this folder in later sessions. Say "remember that ..." to save one. Each fact is a markdown note in `~/.kdeps/notes/projects/<folder>/memory/`: edit or delete the file to change what it knows. `memory: false` turns this off.
 - File tools stay inside the folder you run from (or `KDEPS_WORKSPACE_ROOT`).
