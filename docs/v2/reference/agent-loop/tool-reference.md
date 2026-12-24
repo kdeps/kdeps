@@ -154,7 +154,7 @@ Set `KDEPS_ALLOW_BASH=false` to disable all three `bash_*` tools.
 
 Always available. You do not need environment variables.
 
-`memory_save`, `memory_search`, and `memory_delete` run through the [kdeps API](/reference/api). A call with no memory store returns `memory_save: memory store is not configured`, and the same sentence for `memory_search` and `memory_delete`. The agent attaches its store before the call.
+`memory_save`, `memory_search`, and `memory_delete` run through the [kdeps API](/reference/api). They use the memory of the project, also in a workflow step or a `memory_save` component.
 
 `memory_query` runs through the [kdeps API](/reference/api). An empty query returns `memory_query: query is required`. A call that is not in an agent loop has no `tool_calls`. The agent installs the loop before the call.
 

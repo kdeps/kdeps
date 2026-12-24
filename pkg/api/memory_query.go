@@ -30,8 +30,11 @@ const (
 	msgMemoryQueryNoLoop = "memory_query: agent loop is not configured (memory_query is an agent-mode tool)"
 )
 
-//nolint:gochecknoglobals // process loop installed by the agent
-var memoryQueryBackend func(context.Context, map[string]any) (string, error)
+//nolint:gochecknoglobals // the memory of this process, installed by the agent
+var (
+	memoryBackend      func() MemoryOpts
+	memoryQueryBackend func(context.Context, map[string]any) (string, error)
+)
 
 // SetMemoryQueryBackend installs the in-process agent loop query.
 // A nil backend returns the not-configured sentence.

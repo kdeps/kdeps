@@ -34,11 +34,12 @@ import (
 // defaultRelQueryMaxRows applies when the memory-query-rows-max event is off.
 const defaultRelQueryMaxRows = 500
 
-// The call route lives in pkg/api. This package owns the memory, so the handler
-// reaches it through the setter.
+// The call route lives in pkg/api. This package owns the memory, so the handlers
+// reach it through the setters.
 //
-//nolint:gochecknoinits // wires memory_query before any call
+//nolint:gochecknoinits // wires the memory tools before any call
 func init() {
+	api.SetMemoryBackend(projectMemory)
 	api.SetMemoryQueryBackend(runMemoryQuery)
 }
 
