@@ -374,6 +374,7 @@ llm:
 // TestConfig_Integration_Validation_BackendWithoutKey verifies that validation
 // warns when a cloud backend is set without its corresponding API key.
 func TestConfig_Integration_Validation_BackendWithoutKey(t *testing.T) {
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "") // the config sets it: do not leave it for the next test
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
 	t.Setenv("KDEPS_CONFIG_PATH", path)

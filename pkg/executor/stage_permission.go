@@ -44,8 +44,8 @@ func checkStagePermission(ctx *ExecutionContext, resource *domain.Resource) erro
 	if stagePermission == nil {
 		return nil
 	}
-	runCtx := context.Background()
-	if ctx != nil && ctx.Ctx != nil {
+	var runCtx context.Context // nil outside a run
+	if ctx != nil {
 		runCtx = ctx.Ctx
 	}
 	for _, entry := range domain.ResourceExecCatalog() {

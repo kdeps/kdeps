@@ -427,7 +427,7 @@ resource_defaults:
 	assert.Equal(t, "2048", os.Getenv("KDEPS_CHAT_MAX_TOKENS"))
 	assert.Equal(t, "0.9", os.Getenv("KDEPS_CHAT_TOP_P"))
 	assert.Equal(t, "45s", os.Getenv("KDEPS_HTTP_TIMEOUT"))
-	assert.Equal(t, "", os.Getenv("KDEPS_HTTP_FOLLOW_REDIRECTS"))
+	assert.Equal(t, "false", os.Getenv("KDEPS_HTTP_FOLLOW_REDIRECTS"))
 	assert.Equal(t, "http://proxy:8080", os.Getenv("KDEPS_HTTP_PROXY"))
 	assert.Equal(t, "5", os.Getenv("KDEPS_HTTP_RETRY_MAX_ATTEMPTS"))
 	assert.Equal(t, "2s", os.Getenv("KDEPS_HTTP_RETRY_BACKOFF"))
