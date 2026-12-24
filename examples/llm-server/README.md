@@ -1,16 +1,13 @@
 # LLM server appliance example
 
-Standalone OpenAI-compatible inference — no workflow path.
+Standalone OpenAI-compatible inference: no workflow path.
 
 ## Quick start
 
 ```bash
-# Interactive TUI (engine + harvest model + build)
-kdeps llm wizard
-
-# List stock engines (ollama, llamafile, gguf, vllm, tgi, sglang, localai, ...)
-kdeps llm models   # harvest (llamafile + GGUF) available
+# See the engines, and the model files for the llamafile and GGUF engines
 kdeps llm list
+kdeps llm models
 kdeps llm show ollama
 kdeps llm show vllm
 
@@ -21,6 +18,12 @@ kdeps llm build --engine vllm --model facebook/opt-125m --gpu cuda --show-docker
 # Build and run (requires Docker)
 kdeps llm build --engine ollama --model llama3.2 --tag kdeps-llm-ollama:dev
 kdeps llm run --engine ollama --model llama3.2 --tag kdeps-llm-ollama:dev --build=false -p 8000
+
+# The same, for clients that send a key
+LLM_API_KEY=my-key kdeps llm run --engine ollama --model llama3.2 -p 8000
+
+# A model file of your own
+kdeps llm run --engine llama-server --model ./my-model.gguf
 
 # Kubernetes manifests
 kdeps llm export k8s --engine ollama --image kdeps-llm-ollama:dev --model llama3.2 -o llm.yaml
@@ -34,13 +37,12 @@ kdeps llm client-config --url http://127.0.0.1:8000/v1
 | ID | Notes |
 |----|--------|
 | `ollama` | Local pull/serve |
-| `llamafile` | Self-contained binary |
-| `llama-server` / `gguf` | GGUF weights |
-| `llamacpp` | Official llama.cpp server image |
-| `vllm` / `tgi` / `sglang` | GPU — pass `--gpu cuda` |
+| `llamafile` | One llamafile, in the image |
+| `llama-server` / `gguf` / `llamacpp` | One GGUF file, in the official llama.cpp image |
+| `vllm` / `tgi` / `sglang` | GPU: pass `--gpu cuda` |
 | `localai` | OpenAI drop-in |
 | `openai-compat` | Template for any `/v1` image |
 
 Custom recipe: copy `custom-recipe.yaml` to `./llm-servers/` or `~/.kdeps/llm-servers/`.
 
-Docs: [LLM server](../../docs/v2/llm-server/index.md) - [CLI](../../docs/v2/llm-server/cli.md)
+Docs: [LLM server](../../docs/v2/llm-server/index.md) - [CLI](../../docs/v2/reference/llm-server/cli.md)

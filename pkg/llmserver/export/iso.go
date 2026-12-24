@@ -21,10 +21,13 @@ package export
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/kdeps/kdeps/v3/pkg/llmserver/image"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/recipe"
 )
 
@@ -35,6 +38,8 @@ type ISOOptions struct {
 	Hostname string
 	Arch     string
 	Model    string
+	// APIKey, if set, is written into the image: the server asks for it.
+	APIKey string
 }
 
 // linuxKitConfig mirrors pkg/infra/iso without importing workflow-bound APIs.
@@ -43,6 +48,12 @@ type linuxKitConfig struct {
 	Init     []string        `yaml:"init"`
 	Onboot   []linuxKitImage `yaml:"onboot,omitempty"`
 	Services []linuxKitImage `yaml:"services"`
+	Files    []linuxKitFile  `yaml:"files,omitempty"`
+}
+
+type linuxKitFile struct {
+	Path     string `yaml:"path"`
+	Contents string `yaml:"contents"`
 }
 
 type linuxKitKernel struct {
@@ -77,6 +88,9 @@ func GenerateLinuxKitYAML(opts ISOOptions) (string, error) {
 	if err := recipe.Validate(opts.Recipe); err != nil {
 		return "", err
 	}
+	if opts.APIKey != "" && opts.Recipe.Engine.APIKey == "" {
+		return "", image.NoKeyCheckError(opts.Recipe)
+	}
 	hostname := opts.Hostname
 	if hostname == "" {
 		hostname = "kdeps-llm"
@@ -97,8 +111,11 @@ func GenerateLinuxKitYAML(opts ISOOptions) (string, error) {
 	if opts.Model != "" {
 		env = append(env, "LLM_MODEL="+opts.Model)
 	}
-	for k, v := range opts.Recipe.Engine.Env {
-		env = append(env, fmt.Sprintf("%s=%s", k, v))
+	for _, k := range slices.Sorted(maps.Keys(opts.Recipe.Engine.Env)) {
+		env = append(env, fmt.Sprintf("%s=%s", k, opts.Recipe.Engine.Env[k]))
+	}
+	if opts.APIKey != "" {
+		env = append(env, "LLM_AUTH_REQUIRED=true", "LLM_API_KEY="+opts.APIKey)
 	}
 
 	cfg := linuxKitConfig{
@@ -133,17 +150,17 @@ func GenerateLinuxKitYAML(opts ISOOptions) (string, error) {
 				Capabilities: []string{"all"},
 				Binds:        []string{"/dev:/dev", "/var/run:/var/run"},
 				Env:          env,
-				Command:      []string{"/entrypoint.sh"},
+				// No command: LinuxKit starts the entrypoint of the image.
 			},
 		},
+		Files: []linuxKitFile{{Path: "etc/hostname", Contents: hostname}},
 	}
-	_ = hostname // reserved for future files/hostname injection matching agent ISO
 	data, err := yaml.Marshal(&cfg)
 	if err != nil {
 		return "", fmt.Errorf("marshal linuxkit config: %w", err)
 	}
 	header := fmt.Sprintf(
-		"# kdeps llm appliance — engine=%s image=%s\n# Client: backend openai, base_url http://HOST:%d%s\n",
+		"# kdeps llm appliance: engine=%s image=%s\n# Client: backend openai, base_url http://HOST:%d%s\n",
 		opts.Recipe.ID,
 		opts.Image,
 		opts.Recipe.API.Port,

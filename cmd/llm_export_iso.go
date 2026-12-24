@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -47,6 +48,8 @@ type llmExportISOFlags struct {
 	SkipBuild  bool
 	ConfigOnly bool
 	GPU        string
+
+	RequireAuth bool
 }
 
 func newLLMExportISOCmd() *cobra.Command {
@@ -57,7 +60,7 @@ func newLLMExportISOCmd() *cobra.Command {
 		Short: "Export LLM appliance as bootable ISO/qcow2 via LinuxKit",
 		Long: `Build an LLM Docker image (optional) and assemble a bootable appliance with LinuxKit.
 
-No workflow path is required — engine and model only.
+No workflow path is required: engine and model only. The model is in the image.
 
 Examples:
   kdeps llm export iso --engine ollama --model llama3.2 --show-config
@@ -83,97 +86,101 @@ Requires Docker and the linuxkit binary (auto-downloaded like agent export iso).
 	cmd.Flags().BoolVar(&f.ConfigOnly, "config-only", false, "Only write LinuxKit YAML (no linuxkit build)")
 	cmd.Flags().BoolVar(&f.SkipBuild, "skip-build", false, "Do not docker-build; assume --tag image exists")
 	cmd.Flags().StringVar(&f.GPU, "gpu", "", "GPU profile for image build: cuda|rocm|intel|vulkan")
+	cmd.Flags().BoolVar(&f.RequireAuth, "require-auth", false,
+		"Write the value of LLM_API_KEY into the image, and ask each client for it")
 	_ = cmd.MarkFlagRequired("engine")
 	return cmd
 }
 
-//nolint:gocognit // CLI orchestration: build/config/iso paths with shared setup
 func runLLMExportISO(cmd *cobra.Command, f *llmExportISOFlags) error {
 	kdeps_debug.Log("enter: runLLMExportISO")
 	entry, err := catalog.Get(f.Engine)
 	if err != nil {
 		return err
 	}
-	tag := f.Tag
-	if tag == "" {
-		tag = fmt.Sprintf("kdeps-llm-%s:latest", entry.Recipe.ID)
+	r := &entry.Recipe
+	model := llmModelName(r, f.Model)
+	opts := llmexport.ISOBuildOptions{
+		Recipe:     r,
+		Image:      llmImageTag(f.Tag, r),
+		Hostname:   f.Hostname,
+		Arch:       f.Arch,
+		Model:      model,
+		Format:     f.Format,
+		OutputPath: f.Output,
+		Size:       f.Size,
 	}
-
-	// show-config never needs a docker build
-	needImageBuild := !f.SkipBuild && !f.ShowConfig && !f.ConfigOnly
-	// config-only can skip image; show-config always skips
-	if !f.SkipBuild && f.ConfigOnly {
-		needImageBuild = false
-	}
-	if needImageBuild {
-		workDir, mkErr := os.MkdirTemp("", "kdeps-llm-iso-*")
-		if mkErr != nil {
-			return mkErr
-		}
-		defer os.RemoveAll(workDir)
-		req := image.BuildRequest{
-			Recipe:      &entry.Recipe,
-			Model:       f.Model,
-			Tag:         tag,
-			GPU:         f.GPU,
-			PullAtBuild: true,
-		}
-		fmt.Fprintf(cmd.ErrOrStderr(), "Building image %s for ISO appliance...\n", tag)
-		if buildErr := image.DockerBuild(cmd.Context(), req, workDir, "docker"); buildErr != nil {
-			return buildErr
+	if f.RequireAuth {
+		if opts.APIKey = os.Getenv(llmAPIKeyEnv); opts.APIKey == "" {
+			return fmt.Errorf("--require-auth needs %s: its value becomes the key of the server", llmAPIKeyEnv)
 		}
 	}
-
-	yamlOut, yamlErr := llmexport.GenerateLinuxKitYAML(llmexport.ISOOptions{
-		Recipe:   &entry.Recipe,
-		Image:    tag,
-		Hostname: f.Hostname,
-		Arch:     f.Arch,
-		Model:    f.Model,
+	yamlOut, err := llmexport.GenerateLinuxKitYAML(llmexport.ISOOptions{
+		Recipe:   r,
+		Image:    opts.Image,
+		Hostname: opts.Hostname,
+		Arch:     opts.Arch,
+		Model:    opts.Model,
+		APIKey:   opts.APIKey,
 	})
-	if yamlErr != nil {
-		return yamlErr
+	if err != nil {
+		return err
 	}
-
 	if f.ShowConfig {
 		fmt.Fprint(cmd.OutOrStdout(), yamlOut)
 		return nil
 	}
-
 	if f.ConfigOnly {
-		out := f.Output
-		if out == "" {
-			out = fmt.Sprintf("kdeps-llm-%s-linuxkit.yml", entry.Recipe.ID)
-		}
-		if d := filepath.Dir(out); d != "." && d != "" {
-			_ = os.MkdirAll(d, 0o750)
-		}
-		if writeErr := os.WriteFile(out, []byte(yamlOut), 0o600); writeErr != nil {
+		return writeISOConfig(cmd, f, r, opts.Image, yamlOut)
+	}
+
+	if !f.SkipBuild {
+		if err = buildISOImage(cmd, f, r, opts.Image); err != nil {
 			return err
 		}
-		fmt.Fprintf(cmd.OutOrStdout(), "Wrote LinuxKit config %s (image %s)\n", out, tag)
-		printISOClientHint(cmd, &entry.Recipe, f.Model)
-		return nil
 	}
-
-	outPath := f.Output
-	if outPath == "" {
-		outPath = llmexport.DefaultISOOutputPath(entry.Recipe.ID, f.Format)
+	if opts.OutputPath == "" {
+		opts.OutputPath = llmexport.DefaultISOOutputPath(r.ID, f.Format)
 	}
-	if isoErr := llmexport.BuildISO(cmd.Context(), llmexport.ISOBuildOptions{
-		Recipe:     &entry.Recipe,
-		Image:      tag,
-		Hostname:   f.Hostname,
-		Arch:       f.Arch,
-		Model:      f.Model,
-		Format:     f.Format,
-		OutputPath: outPath,
-		Size:       f.Size,
-	}); isoErr != nil {
-		return isoErr
+	if err = llmexport.BuildISO(cmd.Context(), opts); err != nil {
+		return err
 	}
-	printISOClientHint(cmd, &entry.Recipe, f.Model)
+	printISOClientHint(cmd, r, llmModelName(r, f.Model))
 	return nil
+}
+
+// writeISOConfig writes the LinuxKit YAML (--config-only).
+func writeISOConfig(cmd *cobra.Command, f *llmExportISOFlags, r *recipe.Recipe, tag, yamlOut string) error {
+	out := f.Output
+	if out == "" {
+		out = fmt.Sprintf("kdeps-llm-%s-linuxkit.yml", r.ID)
+	}
+	if d := filepath.Dir(out); d != "." && d != "" {
+		if err := os.MkdirAll(d, 0o750); err != nil {
+			return err
+		}
+	}
+	if err := os.WriteFile(out, []byte(yamlOut), 0o600); err != nil {
+		return err
+	}
+	fmt.Fprintf(cmd.OutOrStdout(), "Wrote LinuxKit config %s (image %s)\n", out, tag)
+	printISOClientHint(cmd, r, llmModelName(r, f.Model))
+	return nil
+}
+
+// buildISOImage builds the image with the model inside: the bootable image
+// has no disk, so a downloaded model would be gone after each boot.
+func buildISOImage(cmd *cobra.Command, f *llmExportISOFlags, r *recipe.Recipe, tag string) error {
+	if f.Model == "" && r.Models.Default == "" {
+		return errors.New("--model is required: the model is put into the image")
+	}
+	file, err := llmModelFile(r, f.Model)
+	if err != nil {
+		return err
+	}
+	return buildLLMImage(cmd, image.BuildRequest{
+		Recipe: r, Model: llmModelName(r, f.Model), ModelFile: file, Tag: tag, GPU: f.GPU, PullAtBuild: true,
+	})
 }
 
 func printISOClientHint(cmd *cobra.Command, r *recipe.Recipe, model string) {

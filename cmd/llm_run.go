@@ -19,22 +19,29 @@
 package cmd
 
 import (
+	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
+	"strconv"
+	"strings"
+
+	"github.com/spf13/cobra"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/clientconfig"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/image"
-
-	"github.com/spf13/cobra"
+	"github.com/kdeps/kdeps/v3/pkg/llmserver/recipe"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 type llmRunFlags struct {
 	Engine string
 	Model  string
 	Tag    string
+	Host   string
 	Port   int
 	Detach bool
 	GPU    string
@@ -51,19 +58,27 @@ func newLLMRunCmd() *cobra.Command {
 
 No workflow path is required.
 
+With LLM_API_KEY set, the server asks for that key. With HF_TOKEN set, engines
+that download from Hugging Face can use gated models. Downloaded models are kept
+in a Docker volume.
+
 Examples:
-  kdeps llm run --engine ollama --model llama3.2 -p 8000`,
+  kdeps llm run --engine ollama --model llama3.2 -p 8000
+  LLM_API_KEY=my-key kdeps llm run --engine ollama --model llama3.2
+  kdeps llm run --engine vllm --model Qwen/Qwen3-0.6B --gpu cuda -d`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runLLMRun(cmd, f)
 		},
 	}
-	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id")
-	cmd.Flags().StringVar(&f.Model, "model", "", "Model name")
+	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id (see: kdeps llm list)")
+	cmd.Flags().StringVar(&f.Model, "model", "",
+		"Model to serve: a name of the engine, or for a GGUF or llamafile engine a catalog name, a URL or a file")
 	cmd.Flags().StringVar(&f.Tag, "tag", "", "Image tag (default kdeps-llm-<engine>:latest)")
+	cmd.Flags().StringVar(&f.Host, "host", "", "Address to listen on (default all; 127.0.0.1 = this computer only)")
 	cmd.Flags().IntVarP(&f.Port, "port", "p", 0, "Host port (default: recipe api.port)")
 	cmd.Flags().BoolVarP(&f.Detach, "detach", "d", false, "Run container in background")
-	cmd.Flags().StringVar(&f.GPU, "gpu", "", "GPU profile passthrough (reserved)")
+	cmd.Flags().StringVar(&f.GPU, "gpu", "", "GPU to use, in the image and in the container: cuda|rocm|intel|vulkan")
 	cmd.Flags().BoolVar(&f.Build, "build", true, "Build image before run")
 	_ = cmd.MarkFlagRequired("engine")
 	return cmd
@@ -75,63 +90,136 @@ func runLLMRun(cmd *cobra.Command, f *llmRunFlags) error {
 	if err != nil {
 		return err
 	}
-	tag := f.Tag
-	if tag == "" {
-		tag = fmt.Sprintf("kdeps-llm-%s:latest", entry.Recipe.ID)
+	r := &entry.Recipe
+	tag := llmImageTag(f.Tag, r)
+	hasKey := os.Getenv(llmAPIKeyEnv) != ""
+	if hasKey && r.Engine.APIKey == "" {
+		return image.NoKeyCheckError(r)
 	}
+	if err = prepareLLMImage(cmd, f, r, tag); err != nil {
+		return err
+	}
+
 	port := f.Port
 	if port == 0 {
-		port = entry.Recipe.API.Port
+		port = r.API.Port
 	}
+	volume := llmModelVolume(cmd.Context(), r, tag)
+	args := llmDockerRunArgs(f, r, port, volume)
 
-	if f.Build {
-		workDir, mkErr := os.MkdirTemp("", "kdeps-llm-run-*")
-		if mkErr != nil {
-			return mkErr
-		}
-		defer os.RemoveAll(workDir)
-		req := image.BuildRequest{
-			Recipe: &entry.Recipe,
-			Model:  f.Model,
-			Tag:    tag,
-			GPU:    f.GPU,
-		}
-		fmt.Fprintf(cmd.ErrOrStderr(), "Building %s...\n", tag)
-		if buildErr := image.DockerBuild(cmd.Context(), req, workDir, "docker"); buildErr != nil {
-			return buildErr
-		}
+	w := cmd.ErrOrStderr()
+	if !hasKey && f.Host == "" {
+		fmt.Fprintln(w, notices.Text("llm.run.no_key", "port", strconv.Itoa(port)))
 	}
+	if f.Model == "" && f.Build && r.Models.Default == "" {
+		fmt.Fprintln(w, notices.Text("llm.run.no_model"))
+	}
+	if volume != "" {
+		fmt.Fprintln(w, notices.Text("llm.run.volume", "volume", volume))
+	}
+	// Before docker run: in the foreground it ends only with the server.
+	if out, emitErr := clientconfig.Emit(clientconfig.Options{
+		BaseURL: fmt.Sprintf("http://127.0.0.1:%d%s", port, r.API.BasePath),
+		Model:   llmModelName(r, f.Model),
+		Format:  clientconfig.FormatYAML,
+	}); emitErr == nil {
+		fmt.Fprintf(w, "\n# Client config:\n%s\n", out)
+	}
+	fmt.Fprintf(w, "Running docker %s\n", strings.Join(append(args, tag), " "))
+	return dockerRunLLM(cmd, append(args, tag), f.Detach)
+}
 
-	args := []string{
-		"run", "--rm",
-		"-p", fmt.Sprintf("%d:%d", port, entry.Recipe.API.Port),
+// prepareLLMImage builds the image, or with --build=false only checks Docker.
+func prepareLLMImage(cmd *cobra.Command, f *llmRunFlags, r *recipe.Recipe, tag string) error {
+	if !f.Build {
+		return checkDocker(cmd.Context())
 	}
+	if f.Model == "" && r.NeedsModel() {
+		return fmt.Errorf("recipe %q needs --model", r.ID)
+	}
+	file, err := llmModelFile(r, f.Model)
+	if err != nil {
+		return err
+	}
+	return buildLLMImage(cmd, image.BuildRequest{
+		Recipe: r, Model: llmModelName(r, f.Model), ModelFile: file, Tag: tag, GPU: f.GPU,
+	})
+}
+
+// llmModelVolume is the volume that keeps the models an engine downloads, or
+// "" when the engine downloads none or the model is in the image.
+func llmModelVolume(ctx context.Context, r *recipe.Recipe, tag string) string {
+	if r.Models.CacheDir == "" || r.ModelFileFormat() != "" {
+		return ""
+	}
+	out, err := exec.CommandContext(ctx, "docker", "image", "inspect", tag, "--format",
+		`{{index .Config.Labels "`+image.LabelBakedModel+`"}}`).Output()
+	if err == nil && strings.TrimSpace(string(out)) == "true" {
+		return ""
+	}
+	return "kdeps-llm-" + r.ID + "-models"
+}
+
+// llmGPURunArgs gives the container the GPU of a --gpu profile.
+func llmGPURunArgs(gpu string) []string {
+	switch strings.ToLower(strings.TrimSpace(gpu)) {
+	case "cuda":
+		return []string{"--gpus", "all"}
+	case "rocm":
+		return []string{"--device", "/dev/kfd", "--device", "/dev/dri"}
+	case "intel", "vulkan":
+		return []string{"--device", "/dev/dri"}
+	default:
+		return nil
+	}
+}
+
+// llmDockerRunArgs are the docker arguments before the image. A key or token
+// is passed by name only, so its value is not in the process list.
+func llmDockerRunArgs(f *llmRunFlags, r *recipe.Recipe, port int, volume string) []string {
+	publish := fmt.Sprintf("%d:%d", port, r.API.Port)
+	if f.Host != "" {
+		publish = f.Host + ":" + publish
+	}
+	args := []string{"run", "--rm", "-p", publish}
 	if f.Detach {
 		args = append(args, "-d")
 	}
-	if f.Model != "" {
+	args = append(args, llmGPURunArgs(f.GPU)...)
+	// An engine with a model file always serves the file in the image.
+	if f.Model != "" && r.ModelFileFormat() == "" {
 		args = append(args, "-e", "LLM_MODEL="+f.Model)
 	}
-	args = append(args, tag)
-
-	fmt.Fprintf(cmd.ErrOrStderr(), "Running docker %v\n", args)
-	c := exec.CommandContext(cmd.Context(), "docker", args...)
-	c.Stdout = os.Stdout
-	c.Stderr = os.Stderr
-	c.Stdin = os.Stdin
-	if runErr := c.Run(); runErr != nil {
-		return fmt.Errorf("docker run: %w", runErr)
+	for _, env := range []string{llmAPIKeyEnv, r.Models.TokenEnv} {
+		if env != "" && os.Getenv(env) != "" {
+			args = append(args, "-e", env)
+		}
 	}
+	if volume != "" {
+		args = append(args, "-v", volume+":"+r.Models.CacheDir)
+	}
+	return args
+}
 
-	url := fmt.Sprintf("http://127.0.0.1:%d%s", port, entry.Recipe.API.BasePath)
-	out, emitErr := clientconfig.Emit(clientconfig.Options{
-		BaseURL: url,
-		Model:   f.Model,
-		Format:  clientconfig.FormatYAML,
-	})
-	if emitErr == nil {
-		fmt.Fprintln(cmd.ErrOrStderr(), "\n# Client config:")
-		fmt.Fprint(cmd.ErrOrStderr(), out)
+// shortContainerID is how many characters docker shows of a container id.
+const shortContainerID = 12
+
+func dockerRunLLM(cmd *cobra.Command, args []string, detach bool) error {
+	c := exec.CommandContext(cmd.Context(), "docker", args...)
+	var id bytes.Buffer
+	c.Stdout, c.Stderr, c.Stdin = os.Stdout, os.Stderr, os.Stdin
+	if detach {
+		c.Stdout = &id
+	}
+	if err := c.Run(); err != nil {
+		return fmt.Errorf("docker run: %w", err)
+	}
+	if detach {
+		short := strings.TrimSpace(id.String())
+		if len(short) > shortContainerID {
+			short = short[:shortContainerID]
+		}
+		fmt.Fprintln(cmd.OutOrStdout(), notices.Text("llm.run.detached", "id", short))
 	}
 	return nil
 }

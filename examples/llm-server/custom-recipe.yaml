@@ -1,8 +1,8 @@
-# Example custom recipe — place in ./llm-servers/ or ~/.kdeps/llm-servers/
+# Example custom recipe - place in ./llm-servers/ or ~/.kdeps/llm-servers/
 id: custom-openai
 name: Custom OpenAI-compat
 description: Any image that already serves OpenAI-compatible /v1
-version: "1"
+version: 1.0.0
 
 api:
   port: 8000
@@ -19,10 +19,14 @@ engine:
   # Replace with your inference image
   base_image: "ghcr.io/example/openai-compat:latest"
   command: ["/serve", "--host", "0.0.0.0", "--port", "8000"]
-  openai_bridge: false
+  # Who checks LLM_API_KEY. native: the command reads the variable and the
+  # engine checks the key. gateway: kdeps puts a small proxy in front.
+  # api_key: native
 
 models:
   strategy: pull
+  # The folder where the engine keeps its downloads (kept in a Docker volume)
+  # cache_dir: /root/.cache/huggingface
 
 resources:
   gpu: optional

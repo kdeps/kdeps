@@ -118,15 +118,14 @@ Stock recipes are the `recipes` asset set, installed and updated by `kdeps upgra
 | ID | Engine | Model strategy | GPU | Notes |
 |----|--------|----------------|-----|-------|
 | `ollama` | Ollama | pull | optional | Local models via Ollama; native `/v1` |
-| `llamafile` | Llamafile | copy | optional | Self-contained `.llamafile` |
-| `llama-server` | llama.cpp llama-server | copy | optional | GGUF via kdeps llama-server path |
-| `gguf` | llama-server (alias) | copy | optional | Same as `llama-server` |
-| `llamacpp` | llama.cpp server image | copy | optional | Official llama.cpp server image |
+| `llamafile` | Llamafile | copy | optional | One `.llamafile`, in the image |
+| `llama-server` | llama.cpp llama-server | copy | optional | One `.gguf` file, in the official llama.cpp image |
+| `gguf`, `llamacpp` | llama.cpp llama-server | copy | optional | The same as `llama-server` |
 | `vllm` | vLLM | pull | **required** | High throughput; pass `--gpu cuda` |
 | `tgi` | Hugging Face TGI | pull | **required** | GPU; health on `/health` |
 | `sglang` | SGLang | pull | **required** | GPU serving runtime |
 | `localai` | LocalAI | pull | optional | OpenAI drop-in (CPU/GPU images) |
-| `openai-compat` | custom template | pull | optional | Fork for any OpenAI-compat image |
+| `openai-compat` | custom template | pull | optional | A template: copy it and set `base_image`. It does not run as it is |
 
 ### Add or override a recipe
 
@@ -156,16 +155,32 @@ engine:
   command:
     - sh
     - -c
-    - exec python3 -m vllm.entrypoints.openai.api_server --host 0.0.0.0 --port 8000 --model "${LLM_MODEL}"
-  openai_bridge: false
+    - |
+      if [ -n "$LLM_API_KEY" ]; then export VLLM_API_KEY="$LLM_API_KEY"; fi
+      exec python3 -m vllm.entrypoints.openai.api_server --host 0.0.0.0 --port 8000 --model "${LLM_MODEL}"
+  api_key: native
 models:
   strategy: pull
+  cache_dir: /root/.cache/huggingface
+  token_env: HF_TOKEN
 resources:
   gpu: required
   memory_hint: "16Gi"
 capabilities:
   - chat
 ```
+
+These keys are optional:
+
+| Key | What it does |
+|-----|--------------|
+| `engine.api_key` | Who checks the API key. `native`: the command reads `LLM_API_KEY` and the engine checks the key. `gateway`: the engine cannot check a key, so kdeps puts a small proxy on `api.port`. The engine then listens on `127.0.0.1` and `engine.internal_port`. With no value, nobody checks a key, and kdeps refuses `LLM_API_KEY` and `--require-auth` for this recipe |
+| `engine.gpu_images` | The base image for each `--gpu` value, for example `cuda: "org/image:cuda"` |
+| `models.cache_dir` | The folder where the engine keeps its downloads. `kdeps llm run` and `--storage` put a volume there |
+| `models.pull_script` | The shell script that downloads `$LLM_MODEL` for `--pull-at-build` |
+| `models.token_env` | The variable with the token for gated models |
+
+`gateway` needs a Debian or Ubuntu image, because kdeps installs `nginx` in it.
 
 ## Docker
 
@@ -186,10 +201,10 @@ GPU profiles:
 kdeps llm build --engine vllm --model facebook/opt-125m --gpu cuda --tag myorg/vllm:1
 ```
 
-Optional auth fail-fast at container start:
+A model file of your own:
 
 ```bash
-kdeps llm build --engine ollama --model llama3.2 --require-auth --api-key-env LLM_API_KEY
+kdeps llm run --engine llama-server --model ./my-model.gguf
 ```
 
 Example compose: `examples/llm-server/docker-compose.yml`.
@@ -203,7 +218,7 @@ kdeps llm export k8s --engine ollama --image REG/llm:1 --model llama3.2 -o llm.y
 kubectl apply -f llm.yaml
 ```
 
-Manifests include Deployment, Service (ClusterIP), readiness/liveness on the recipe health path, and optional `--api-key-secret`.
+The file has a Deployment and a Service (ClusterIP). The probes use the health path of the recipe, and the pod has one hour for the first download. Add `--gpu cuda` for a GPU, `--storage 50Gi` to keep the model when the pod starts again, and `--api-key-secret` for a key.
 
 ```bash
 kdeps llm client-config --url http://kdeps-llm-ollama:8000/v1 --model llama3.2
@@ -219,9 +234,22 @@ kdeps llm export iso --engine ollama --model llama3.2 -o llm.iso
 
 Requires Docker and linuxkit (auto-downloaded, same tooling family as agent `export iso`). Formats: `iso` (default), `qcow2`.
 
-## Auth
+## API key
 
-Default: no auth (private networks - document the risk). Opt in with the recipe's `auth:` under `api:` and CLI `--require-auth` / `--api-key-env`. On Kubernetes, put the key in a Secret (`--api-key-secret`).
+A server without a key answers everyone who can reach its port. To ask for a key, set `LLM_API_KEY` when you start it:
+
+```bash
+LLM_API_KEY=my-key kdeps llm run --engine ollama --model llama3.2
+docker run --rm -p 8000:8000 -e LLM_API_KEY=my-key myorg/llm:1
+```
+
+A client without the key gets status 401. On each kdeps host, set `openai_api_key: my-key` below `llm:`. The health path stays open, so that Docker and Kubernetes can check the server. The llama.cpp engines also show the model name on `/v1/models` without a key.
+
+- With `--require-auth`, the image does not start without a key.
+- On Kubernetes, put the key in a Secret and use `--api-key-secret`.
+- The key goes over plain HTTP. For clients outside your network, put [HTTPS](/deploy/tls-https) in front.
+
+All stock engines check the key, except the template `openai-compat`.
 
 ## See also
 

@@ -6,4 +6,11 @@ services:
       - "8000:8000"
     environment:
       LLM_MODEL: llama3.2
+      # The server asks for this key when it is set: LLM_API_KEY=my-key docker compose up
+      LLM_API_KEY: ${LLM_API_KEY:-}
+    volumes:
+      - models:/root/.ollama   # keeps the downloaded model
     # restart: unless-stopped
+
+volumes:
+  models:

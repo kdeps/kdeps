@@ -51,6 +51,8 @@ type ISOBuildOptions struct {
 	Hostname string
 	Arch     string
 	Model    string
+	// APIKey, if set, is written into the image: the server asks for it.
+	APIKey string
 	// Format is user-facing: iso|raw|qcow2 (or linuxkit names).
 	Format string
 	// OutputPath is the destination file (.iso/.raw/.qcow2).
@@ -110,6 +112,7 @@ func BuildISO(ctx context.Context, opts ISOBuildOptions) error {
 		Hostname: opts.Hostname,
 		Arch:     opts.Arch,
 		Model:    opts.Model,
+		APIKey:   opts.APIKey,
 	})
 	if err != nil {
 		return err

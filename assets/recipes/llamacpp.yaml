@@ -1,7 +1,8 @@
 id: llamacpp
 name: llama.cpp server
 description: Official llama.cpp server image (OpenAI-compatible /v1) for GGUF
-version: 1.0.1
+version: 1.1.0
+kdeps: ">=3.39.0"
 
 api:
   port: 8000
@@ -9,21 +10,30 @@ api:
   chat_path: /v1/chat/completions
   health:
     method: GET
-    path: /v1/models
+    path: /health
   auth:
     mode: none
     env: LLM_API_KEY
 
 engine:
   kind: llamacpp
-  base_image: "ghcr.io/ggerganov/llama.cpp:server"
+  base_image: "ghcr.io/ggml-org/llama.cpp:server"
+  gpu_images:
+    cuda: "ghcr.io/ggml-org/llama.cpp:server-cuda"
+    rocm: "ghcr.io/ggml-org/llama.cpp:server-rocm"
+    intel: "ghcr.io/ggml-org/llama.cpp:server-intel"
+    vulkan: "ghcr.io/ggml-org/llama.cpp:server-vulkan"
   packages: []
   install: |
     true
+  # kdeps puts the model file at /models/model.gguf. LLM_MODEL is only its name in the API.
   command:
     - sh
     - -c
-    - exec /app/llama-server --host 0.0.0.0 --port 8000 -m "${LLM_MODEL:-/models/model.gguf}"
+    - |
+      if [ -n "$LLM_API_KEY" ]; then export LLAMA_API_KEY="$LLM_API_KEY"; fi
+      exec /app/llama-server --host 0.0.0.0 --port 8000 --model /models/model.gguf --alias "${LLM_MODEL:-model}"
+  api_key: native
   env: {}
   internal_port: 8000
   openai_bridge: false

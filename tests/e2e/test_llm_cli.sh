@@ -103,3 +103,60 @@ if "$KDEPS_BIN" llm build 2>/dev/null; then
 else
   test_passed "llm build no flags - expects error"
 fi
+
+# The model file of a GGUF engine goes into the image
+LLM_TMP=$(mktemp -d)
+printf 'GGUF' > "$LLM_TMP/my-model.gguf"
+OUTPUT=$("$KDEPS_BIN" llm build --engine llama-server --model "$LLM_TMP/my-model.gguf" --require-auth --show-dockerfile 2>&1 || true)
+if echo "$OUTPUT" | grep -q '"my-model.gguf", "/models/model.gguf"' && echo "$OUTPUT" | grep -q 'LLM_AUTH_REQUIRED=true'; then
+  test_passed "llm build - own model file and required key"
+else
+  test_failed "llm build - own model file and required key" "Output: $OUTPUT"
+fi
+
+# An engine that checks no key refuses one
+OUTPUT=$(LLM_API_KEY=k "$KDEPS_BIN" llm run --engine openai-compat 2>&1 || true)
+if echo "$OUTPUT" | grep -q 'does not check an API key'; then
+  test_passed "llm run - a key that nobody checks is an error"
+else
+  test_failed "llm run - a key that nobody checks is an error" "Output: $OUTPUT"
+fi
+
+# Kubernetes: GPU, volume and secrets
+OUTPUT=$("$KDEPS_BIN" llm export k8s --engine vllm --image reg/llm:1 --model org/m --gpu cuda \
+  --storage 50Gi --api-key-secret llm-key --hf-token-secret hf 2>&1 || true)
+K8S_OK=1
+for want in 'nvidia.com/gpu: 1' 'kind: PersistentVolumeClaim' 'LLM_AUTH_REQUIRED' 'HF_TOKEN' 'startupProbe'; do
+  echo "$OUTPUT" | grep -q "$want" || K8S_OK=0
+done
+if [ "$K8S_OK" = 1 ]; then
+  test_passed "llm export k8s - GPU, storage and secrets"
+else
+  test_failed "llm export k8s - GPU, storage and secrets" "Output: $OUTPUT"
+fi
+
+# The ISO has the key of the server
+OUTPUT=$(LLM_API_KEY=k1 "$KDEPS_BIN" llm export iso --engine ollama --model llama3.2 --require-auth --show-config 2>&1 || true)
+if echo "$OUTPUT" | grep -q 'LLM_API_KEY=k1'; then
+  test_passed "llm export iso - key"
+else
+  test_failed "llm export iso - key" "Output: $OUTPUT"
+fi
+
+# llm run with a stand-in for docker (a shell script, so not on Windows)
+case "$(uname -s 2>/dev/null)" in
+  MINGW* | MSYS* | CYGWIN*) test_skipped "llm run - docker arguments (Windows)" ;;
+  *)
+    printf '#!/bin/sh\necho "docker $*"\n' > "$LLM_TMP/docker"
+    chmod +x "$LLM_TMP/docker"
+    OUTPUT=$(PATH="$LLM_TMP:$PATH" LLM_API_KEY=secret-key "$KDEPS_BIN" llm run --engine ollama --model llama3.2 \
+      --host 127.0.0.1 -p 18080 --gpu cuda 2>&1 || true)
+    if echo "$OUTPUT" | grep -q 'docker run --rm -p 127.0.0.1:18080:8000 --gpus all -e LLM_MODEL=llama3.2 -e LLM_API_KEY' \
+      && ! echo "$OUTPUT" | grep -q 'secret-key'; then
+      test_passed "llm run - docker arguments, no key in them"
+    else
+      test_failed "llm run - docker arguments, no key in them" "Output: $OUTPUT"
+    fi
+    ;;
+esac
+rm -rf "$LLM_TMP"

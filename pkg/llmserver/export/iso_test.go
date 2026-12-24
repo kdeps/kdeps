@@ -54,7 +54,7 @@ func TestGenerateLinuxKitYAML(t *testing.T) {
 		"services:",
 		"name: llm",
 		"image: kdeps-llm-ollama:latest",
-		"/entrypoint.sh",
+		"etc/hostname",
 		"LLM_MODEL=llama3.2",
 	} {
 		if !strings.Contains(out, want) {

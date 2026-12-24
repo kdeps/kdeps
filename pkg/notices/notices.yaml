@@ -173,3 +173,22 @@ add.after.jev_decide: |2-
 # Once per process, when a step or tool that can change state runs because
 # KDEPS_PERMISSION_MODE is unset (the default is danger-full-access).
 permission.unrestricted_default: "Running with full access: steps and tools can write files and run commands without asking. Set KDEPS_PERMISSION_MODE=workspace-write or ask to limit them (https://kdeps.com/reference/safety)."
+
+# kdeps llm: the model server commands need Docker.
+llm.no_docker: "docker is not installed: kdeps llm builds and runs the server as a Docker image (https://docs.docker.com/get-docker/)"
+llm.docker_stopped: "docker is not running, or this user cannot use it: start Docker, then run the command again (docker version shows the cause)"
+# kdeps llm run without LLM_API_KEY, before the server starts. {port} is the port.
+llm.run.no_key: |-
+  No API key: everyone who can reach port {port} of this computer can use the server.
+  To ask for a key, set LLM_API_KEY and run the command again. To serve only this computer, add --host 127.0.0.1.
+llm.run.no_model: "No --model: the server starts with no model. Add --model NAME to download one at the first start."
+# kdeps llm run: {volume} is a Docker volume.
+llm.run.volume: "Models are kept in the Docker volume {volume}: the next start does not download them again."
+# kdeps llm run -d: {id} is the short container id.
+llm.run.detached: |-
+  Started container {id}. A model that is not there yet is downloaded first.
+    docker logs -f {id}   # follow the start
+    docker stop {id}      # stop the server
+# kdeps llm export k8s --api-key-secret and --hf-token-secret.
+llm.k8s.secret: "Make the secret first: kubectl create secret generic {secret} --from-literal={key}=VALUE"
+llm.k8s.no_storage: "A pod that starts again downloads the model again. Add --storage 50Gi to keep it, or build the image with --pull-at-build."

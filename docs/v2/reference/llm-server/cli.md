@@ -15,10 +15,9 @@ kdeps llm list
 
 | ID | Typical use |
 |----|-------------|
-| `ollama` | Local Ollama pull/serve |
-| `llamafile` | Self-contained llamafile binary |
-| `llama-server` / `gguf` | GGUF via llama-server |
-| `llamacpp` | Official llama.cpp server image |
+| `ollama` | Ollama downloads and serves the model |
+| `llamafile` | One llamafile, in the image |
+| `llama-server` / `gguf` / `llamacpp` | One GGUF file, in the official llama.cpp image |
 | `vllm` | GPU high-throughput (requires `--gpu`) |
 | `tgi` | Hugging Face TGI (requires `--gpu`) |
 | `sglang` | SGLang (requires `--gpu`) |
@@ -79,20 +78,33 @@ Build a Docker image for an appliance.
 | Flag | Description |
 |------|-------------|
 | `--engine` | Recipe id (required) |
-| `--model` | Model name / HF id / path |
+| `--model` | The model to serve. See [Which model](#which-model) |
 | `--tag` | Image tag (default `kdeps-llm-<engine>:latest`) |
 | `--gpu` | `cuda` \| `rocm` \| `intel` \| `vulkan` (required when recipe `resources.gpu: required`) |
-| `--show-dockerfile` | Print Dockerfile + entrypoint; do not build |
-| `--pull-at-build` | Materialize models during image build |
-| `--api-key-env` | Env var name for bearer API key |
-| `--require-auth` | Fail container start if API key env empty |
+| `--show-dockerfile` | Print the Dockerfile and its scripts; do not build |
+| `--pull-at-build` | Download the model during the build. The server then starts with no network |
+| `--api-key-env` | Name of the variable with the API key (default `LLM_API_KEY`) |
+| `--require-auth` | The container does not start without an API key |
 | `--no-client-hint` | Skip printing client-config after build |
 
 ```bash
 kdeps llm build --engine ollama --model llama3.2 --tag myorg/llm:1
+kdeps llm build --engine llama-server --model ./my-model.gguf --tag myorg/my-model:1
 kdeps llm build --engine vllm --model facebook/opt-125m --gpu cuda --tag myorg/vllm:1
 kdeps llm build --engine ollama --model llama3.2 --show-dockerfile
 ```
+
+### Which model
+
+| Engine | `--model` | Where the model is |
+|--------|-----------|--------------------|
+| `llama-server`, `gguf`, `llamacpp` | A name from `kdeps llm models --type gguf`, a URL, or a `.gguf` file | In the image |
+| `llamafile` | A name from `kdeps llm models --type llamafile`, a URL, or a `.llamafile` file | In the image |
+| `ollama` | A name from the Ollama library | Downloaded at the first start |
+| `vllm`, `tgi`, `sglang` | A Hugging Face name, for example `Qwen/Qwen3-0.6B` | Downloaded at the first start |
+| `localai` | A name from the LocalAI gallery. You can leave it out | Downloaded at the first start |
+
+With `--pull-at-build`, the model of the last three groups is in the image too. For a gated Hugging Face model, set `HF_TOKEN` before you run the command. kdeps does not write the token into the image.
 
 ## kdeps llm run
 
@@ -101,17 +113,23 @@ Build (optional) and run the appliance with Docker on the local daemon.
 | Flag | Description |
 |------|-------------|
 | `--engine` | Recipe id (required) |
-| `--model` | Model name |
+| `--model` | The model to serve. See [Which model](#which-model) |
 | `--tag` | Image tag |
+| `--host` | Address to listen on. The default is all addresses. `127.0.0.1` lets in only this computer |
 | `-p` / `--port` | Host port (default: recipe `api.port`) |
 | `-d` / `--detach` | Background container |
 | `--build` | Build before run (default true) |
-| `--gpu` | GPU profile for build |
+| `--gpu` | GPU for the image and for the container |
 
 ```bash
 kdeps llm run --engine ollama --model llama3.2 -p 8000
+LLM_API_KEY=my-key kdeps llm run --engine ollama --model llama3.2
 kdeps llm run --engine ollama --model llama3.2 --tag myorg/llm:1 --build=false
 ```
+
+When `LLM_API_KEY` is set, the server asks each client for that key. When `HF_TOKEN` is set, `vllm`, `tgi` and `sglang` can download gated models.
+
+Downloaded models stay in the Docker volume `kdeps-llm-<engine>-models`, so the next start does not download them again. To delete them, run `docker volume rm kdeps-llm-ollama-models`.
 
 ## kdeps llm export k8s
 
@@ -121,17 +139,27 @@ Generate Deployment + Service YAML for a pre-built appliance image (not agent `e
 |------|-------------|
 | `--engine` | Recipe id (required) |
 | `--image` | Container image (required) |
-| `--model` | Model env on the pod |
+| `--model` | Model to download on the pod. Leave it out when the model is in the image |
 | `--name` | Resource name (default `kdeps-llm-<engine>`) |
 | `--replicas` | Replicas (default 1) |
 | `-o` / `--output` | Write file (default stdout) |
-| `--api-key-secret` | Secret name with key `api-key` -> `LLM_API_KEY` |
+| `--api-key-secret` | Secret with the API key in its key `api-key`. The server asks each client for that key |
+| `--hf-token-secret` | Secret with a Hugging Face token in its key `token`, for gated models |
+| `--gpu` | `cuda` \| `rocm` \| `intel`: ask the cluster for one GPU per pod |
+| `--storage` | Size of a volume that keeps downloaded models, for example `50Gi`. Only for one replica |
 | `--no-client-hint` | Skip client-config hint |
 
 ```bash
 kdeps llm export k8s --engine ollama --image REG/llm:1 --model llama3.2 -o llm.yaml
 kubectl apply -f llm.yaml
+
+# A GPU, a key, and a volume for the model
+kubectl create secret generic llm-key --from-literal=api-key=my-key
+kdeps llm export k8s --engine vllm --image REG/vllm:1 --model Qwen/Qwen3-0.6B \
+  --gpu cuda --storage 50Gi --api-key-secret llm-key -o vllm.yaml
 ```
+
+The pod has one hour to download its model before Kubernetes starts it again.
 
 ## kdeps llm export iso
 
@@ -151,6 +179,7 @@ Build (optional) Docker image and assemble LinuxKit config / bootable image.
 | `--config-only` | Write LinuxKit YAML only (no linuxkit build) |
 | `--skip-build` | Assume `--tag` image already exists |
 | `--gpu` | GPU profile for image build |
+| `--require-auth` | Write the value of `LLM_API_KEY` into the image, and ask each client for it. Keep the image private |
 
 ```bash
 kdeps llm export iso --engine ollama --model llama3.2 --show-config
