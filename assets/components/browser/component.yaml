@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: browser
   description: Drive a real browser with Playwright through the kdeps API
-  version: "1.1.0"
+  version: "1.2.0"
 interface:
   inputs:
     - name: url
@@ -15,7 +15,7 @@ interface:
     - name: engine
       type: string
       default: chromium
-      description: chromium, firefox or webkit. The engine's browser downloads on first use
+      description: 'chromium, firefox or webkit: this browser downloads on first use. chrome or msedge: the one installed on this computer'
     - name: headless
       type: boolean
       default: true
@@ -40,6 +40,10 @@ interface:
       type: boolean
       default: false
       description: Launch flags and context settings that make automation less detectable
+    - name: acceptDialogs
+      type: boolean
+      default: false
+      description: Press OK in the dialogs of the page. The default presses Cancel
     - name: extract
       type: string
       default: body
@@ -51,8 +55,8 @@ interface:
     - name: since
       type: string
       description: A hash from an earlier call; changed is empty while the text keeps that hash
-  # The tool returns {success, url, title, text, hash, changed, sessionId,
-  # actionResults}: the page it ended on and each step's result fields.
+  # The tool returns {success, url, status, title, text, hash, changed, sessionId,
+  # actionResults, tabs, dialogs}: the page it ended on and each step's result fields.
   output: "{{ fromJSON(output('call').body) }}"
 resources:
   - actionId: call
@@ -76,6 +80,7 @@ resources:
         waitFor: "{{ get('browser.waitFor') }}"
         userAgent: "{{ get('browser.userAgent') }}"
         stealthMode: "{{ get('browser.stealthMode') }}"
+        acceptDialogs: "{{ get('browser.acceptDialogs') }}"
         extract: "{{ get('browser.extract') }}"
         maxText: "{{ get('browser.maxText') }}"
         since: "{{ get('browser.since') }}"
