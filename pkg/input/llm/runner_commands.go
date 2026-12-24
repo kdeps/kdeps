@@ -20,26 +20,19 @@ package llm
 
 import (
 	"fmt"
-	"io"
 	"strings"
 
-	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
 
-// dispatchCommand handles a line that starts with '/'. Returns true if the
-// command was recognised and handled (even on error), false if it should be
-// forwarded to the LLM as a normal message.
-func dispatchCommand(
-	w io.Writer,
-	workflow *domain.Workflow,
-	engine *executor.Engine,
-	sessionID string,
-	line string,
-) bool {
+// command handles a line that starts with '/'. The first result is true when
+// the command was recognised and handled (even on error), false when the line
+// is a message for the workflow. The second is true when the chat ends.
+func (c *chat) command(line string) (bool, bool) {
+	w := c.w
 	parts := strings.Fields(line)
 	if len(parts) == 0 {
-		return false
+		return false, false
 	}
 	cmd := strings.ToLower(parts[0])
 	args := parts[1:]
@@ -47,44 +40,38 @@ func dispatchCommand(
 	switch cmd {
 	case "/help", "/?":
 		printHelp(w)
-		return true
+		return true, false
 
 	case "/list", "/ls":
-		printResources(w, workflow)
-		return true
+		printResources(w, c.workflow)
+		return true, false
 
 	case "/run", "/tool", "/component":
 		if len(args) == 0 {
 			fmt.Fprintf(w, "Usage: %s <actionId> [key=value ...]\n", cmd)
 			fmt.Fprintln(w, "       Use /list to see available actionIds.")
-			return true
+			return true, false
 		}
 		actionID := args[0]
 		params := parseParams(args[1:])
-		runAction(w, workflow, engine, sessionID, actionID, params)
-		return true
+		return true, c.runAction(actionID, params)
 	}
 
-	return false
+	return false, false
 }
 
 // runAction executes the resource identified by actionID, passing params as
 // request body entries. A shallow copy of the workflow is made so that the
-// TargetActionID override does not mutate the original.
-func runAction(
-	w io.Writer,
-	workflow *domain.Workflow,
-	engine *executor.Engine,
-	sessionID string,
-	actionID string,
-	params map[string]interface{},
-) {
+// TargetActionID override does not mutate the original. It returns true when
+// the chat ends.
+func (c *chat) runAction(actionID string, params map[string]interface{}) bool {
+	w, workflow := c.w, c.workflow
 	// Verify the actionId is known.
 	known := resourceActionIDs(workflow)
 	if _, exists := known[actionID]; !exists {
 		fmt.Fprintf(w, "Error: unknown actionId %q\n", actionID)
 		fmt.Fprintln(w, "       Use /list to see available actionIds.")
-		return
+		return false
 	}
 
 	// Shallow-copy the workflow and override the target so only this resource
@@ -99,17 +86,10 @@ func runAction(
 		body[k] = v
 	}
 
-	req := &executor.RequestContext{
+	return c.turn(&wfCopy, &executor.RequestContext{
 		Method:    "POST",
 		Path:      "/run/" + actionID,
-		SessionID: sessionID,
+		SessionID: c.sessionID,
 		Body:      body,
-	}
-
-	result, err := engine.Execute(&wfCopy, req)
-	if err != nil {
-		fmt.Fprintf(w, "Error: %v\n", err)
-		return
-	}
-	fmt.Fprintln(w, formatResult(result))
+	})
 }

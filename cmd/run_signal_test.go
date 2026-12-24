@@ -22,6 +22,8 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/signal"
+	"runtime"
 	"sync/atomic"
 	"syscall"
 	"testing"
@@ -31,6 +33,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
 
 func TestRunUntilSignalOrError_StartError(t *testing.T) {
@@ -108,4 +111,58 @@ func TestRunUntilSignal_SecondSignalEndsTheRuns(t *testing.T) {
 	require.NoError(t, runUntilSignalOrError(cfg))
 	assert.True(t, ended.Load())
 	assert.Less(t, time.Since(start), 10*time.Second)
+}
+
+// At a terminal the prompt keeps Ctrl+C: the server next to it does not stop.
+func TestNotifySignals_PromptOwnsInterrupt(t *testing.T) {
+	orig := stopSignals
+	stopSignals = &signalFanout{}
+	t.Cleanup(func() { stopSignals = orig; promptOwnsInterrupt.Store(false) })
+	if runtime.GOOS == "windows" {
+		t.Skip("a process cannot signal itself on Windows")
+	}
+	own := make(chan os.Signal, 1)
+	signal.Notify(own, os.Interrupt)
+	defer signal.Stop(own)
+
+	promptOwnsInterrupt.Store(true)
+	server := make(chan os.Signal, 1)
+	notifySignals(server, syscall.SIGINT, syscall.SIGTERM)
+	defer signal.Stop(server)
+	self, err := os.FindProcess(os.Getpid())
+	require.NoError(t, err)
+	require.NoError(t, self.Signal(os.Interrupt))
+	<-own
+	select {
+	case sig := <-server:
+		t.Fatalf("the server got %v", sig)
+	case <-time.After(50 * time.Millisecond):
+	}
+}
+
+// A signal ends a prompt with no terminal, with an error: a script must not
+// take a part of the answers for all of them.
+func TestStartInteractiveMode_SignalEndsAPipe(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a process cannot signal itself on Windows")
+	}
+	r, w, err := os.Pipe()
+	require.NoError(t, err)
+	origStdin, origMode := os.Stdin, executionModeForFunc
+	os.Stdin = r
+	executionModeForFunc = func(*domain.Workflow) executionMode { return execModeSingleRun }
+	t.Cleanup(func() { os.Stdin, executionModeForFunc = origStdin, origMode; _ = w.Close(); _ = r.Close() })
+
+	eng := executor.NewEngine(context.Background(), nil)
+	eng.SetExecuteFunc(func(_ *domain.Workflow, req any) (any, error) {
+		self, _ := os.FindProcess(os.Getpid())
+		_ = self.Signal(syscall.SIGTERM)
+		run, _ := req.(*executor.RequestContext)
+		<-run.Ctx.Done()
+		return nil, run.Ctx.Err()
+	})
+	_, err = w.WriteString("hello\n")
+	require.NoError(t, err)
+	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "p", TargetActionID: "act"}}
+	require.ErrorIs(t, startInteractiveMode(eng, wf, t.TempDir(), &RunFlags{}, false), errPromptSignal)
 }

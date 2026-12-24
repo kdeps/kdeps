@@ -76,6 +76,26 @@ else
     test_failed "stdin REPL - --verbose shows the step logs" "$(printf '%s' "$VOUT" | tail -c 800)"
 fi
 
+# At a terminal, Ctrl+C stops one answer and keeps the chat.
+if python3 -c 'import pty' 2>/dev/null; then
+    cat > "$SR_DIR/resources/echo.yaml" << 'EOF'
+actionId: echo
+name: Echo
+component:
+  name: exec
+  with:
+    command: "{{ input('message') }}"
+EOF
+    TOUT=$(cd "$SR_DIR" && printf '%s\t%s\n' 'You: ' 'sleep 60\r' 'Working' '\x03' 'You: ' 'echo still-here\r' '"stdout"' '/quit\r' \
+        | python3 "$SCRIPT_DIR/helpers/at_terminal.py" 100 "$KDEPS_BIN" run workflow.yaml 2>&1)
+    CODE=$?
+    if [ "$CODE" = 0 ] && output_grep_fixed "Stopped. The chat goes on." "$TOUT" && output_grep '"stdout": .*still-here' "$TOUT"; then
+        test_passed "stdin REPL - Ctrl+C stops the answer, and the chat goes on"
+    else
+        test_failed "stdin REPL - Ctrl+C at a terminal (exit $CODE)" "$(printf '%s' "$TOUT" | tail -c 800)"
+    fi
+fi
+
 sed -i.bak 's/^  sessionId: e2e-sess$/  executionType: stdin/' "$SR_DIR/workflow.yaml"
 if "$KDEPS_BIN" validate "$SR_DIR/workflow.yaml" > /dev/null 2>&1; then
     test_failed "stdin REPL - repl.executionType is rejected" "validate accepted the removed key"

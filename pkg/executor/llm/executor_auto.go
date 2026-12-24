@@ -96,7 +96,8 @@ func withRetry(ctx context.Context, call chatCall, retries int, transportGaveUp 
 		for attempt := 0; ; attempt++ {
 			resp, err := call(messages, rc)
 			spent := transportGaveUp != nil && transportGaveUp()
-			if err == nil || spent || attempt == retries || !IsTransientError(err) || overflow.Is(err) {
+			last := spent || attempt == retries || ctx.Err() != nil
+			if err == nil || last || !IsTransientError(err) || overflow.Is(err) {
 				return resp, err
 			}
 			// Say so: retries with backoff can take many seconds, and the

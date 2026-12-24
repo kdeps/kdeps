@@ -15,7 +15,6 @@
 package llm
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -24,28 +23,10 @@ import (
 
 	"github.com/chzyer/readline"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
-
-func TestRunWithIO_ProcessLineError(t *testing.T) {
-	orig := processREPLLineFunc
-	t.Cleanup(func() { processREPLLineFunc = orig })
-	processREPLLineFunc = func(_ io.Writer, _ *domain.Workflow, _ *executor.Engine, _ string, _ string) (bool, error) {
-		return false, errors.New("process failed")
-	}
-
-	eng := executor.NewEngine(context.Background(), nil)
-	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t", TargetActionID: "chat"}}
-	in := bytes.NewBufferString("hello\n")
-	out := &bytes.Buffer{}
-
-	err := RunWithIO(context.Background(), wf, eng, nil, in, out)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "process failed")
-}
 
 func TestReadlineStep_Quit(t *testing.T) {
 	rl := newTestReadline(t, "/quit\n")
@@ -53,7 +34,7 @@ func TestReadlineStep_Quit(t *testing.T) {
 	wf := minimalWorkflow()
 
 	out := captureStdout(t, func() {
-		done, err := readlineStep(rl, wf, eng, "sess")
+		done, err := testChat(wf, eng).readlineStep(rl)
 		assert.True(t, done)
 		assert.NoError(t, err)
 	})
@@ -66,7 +47,7 @@ func TestReadlineStep_Exit(t *testing.T) {
 	wf := minimalWorkflow()
 
 	out := captureStdout(t, func() {
-		done, err := readlineStep(rl, wf, eng, "sess")
+		done, err := testChat(wf, eng).readlineStep(rl)
 		assert.True(t, done)
 		assert.NoError(t, err)
 	})
@@ -78,7 +59,7 @@ func TestReadlineStep_EmptyLine(t *testing.T) {
 	eng := executor.NewEngine(context.Background(), nil)
 	wf := minimalWorkflow()
 
-	done, err := readlineStep(rl, wf, eng, "sess")
+	done, err := testChat(wf, eng).readlineStep(rl)
 	assert.False(t, done)
 	assert.NoError(t, err)
 }
@@ -88,7 +69,7 @@ func TestReadlineStep_WhitespaceLine(t *testing.T) {
 	eng := executor.NewEngine(context.Background(), nil)
 	wf := minimalWorkflow()
 
-	done, err := readlineStep(rl, wf, eng, "sess")
+	done, err := testChat(wf, eng).readlineStep(rl)
 	assert.False(t, done)
 	assert.NoError(t, err)
 }
@@ -105,7 +86,7 @@ func TestReadlineStep_NormalMessage(t *testing.T) {
 	rl := newTestReadline(t, "hello\n")
 
 	out := captureStdout(t, func() {
-		done, err := readlineStep(rl, wf, eng, "sess")
+		done, err := testChat(wf, eng).readlineStep(rl)
 		assert.False(t, done)
 		assert.NoError(t, err)
 	})
@@ -122,7 +103,7 @@ func TestReadlineStep_NilResult(t *testing.T) {
 	rl := newTestReadline(t, "ping\n")
 
 	out := captureStdout(t, func() {
-		done, err := readlineStep(rl, wf, eng, "sess")
+		done, err := testChat(wf, eng).readlineStep(rl)
 		assert.False(t, done)
 		assert.NoError(t, err)
 	})
@@ -139,7 +120,7 @@ func TestReadlineStep_NonStringResult(t *testing.T) {
 	rl := newTestReadline(t, "answer\n")
 
 	out := captureStdout(t, func() {
-		done, err := readlineStep(rl, wf, eng, "sess")
+		done, err := testChat(wf, eng).readlineStep(rl)
 		assert.False(t, done)
 		assert.NoError(t, err)
 	})
@@ -155,7 +136,7 @@ func TestReadlineStep_EngineError(t *testing.T) {
 	rl := newTestReadline(t, "hello\n")
 
 	out := captureStdout(t, func() {
-		done, err := readlineStep(rl, wf, eng, "sess")
+		done, err := testChat(wf, eng).readlineStep(rl)
 		assert.False(t, done)
 		assert.NoError(t, err)
 	})
@@ -183,7 +164,7 @@ func TestReadlineStep_EOF(t *testing.T) {
 	eng := executor.NewEngine(context.Background(), nil)
 	wf := minimalWorkflow()
 
-	done, err := readlineStep(rl, wf, eng, "sess")
+	done, err := testChat(wf, eng).readlineStep(rl)
 	assert.True(t, done)
 	assert.NoError(t, err)
 }
@@ -200,7 +181,7 @@ func TestReadlineStep_UnknownCommand_Fallthrough(t *testing.T) {
 	wf := minimalWorkflow()
 	rl := newTestReadline(t, "/unknowncmd bar\n")
 
-	done, err := readlineStep(rl, wf, eng, "sess")
+	done, err := testChat(wf, eng).readlineStep(rl)
 	assert.False(t, done)
 	assert.NoError(t, err)
 	assert.True(t, engineCalled, "unknown slash command should fall through to engine")
@@ -211,7 +192,7 @@ func TestReadlineStep_HelpCommand(t *testing.T) {
 	eng := executor.NewEngine(context.Background(), nil)
 	wf := minimalWorkflow()
 
-	done, err := readlineStep(rl, wf, eng, "sess")
+	done, err := testChat(wf, eng).readlineStep(rl)
 	assert.False(t, done, "/help should not exit the REPL")
 	assert.NoError(t, err)
 }
@@ -221,7 +202,7 @@ func TestReadlineStep_ListCommand(t *testing.T) {
 	eng := executor.NewEngine(context.Background(), nil)
 	wf := minimalWorkflow()
 
-	done, err := readlineStep(rl, wf, eng, "sess")
+	done, err := testChat(wf, eng).readlineStep(rl)
 	assert.False(t, done, "/list should not exit the REPL")
 	assert.NoError(t, err)
 }
@@ -232,7 +213,7 @@ func TestReadlineStep_InterruptEmptyLine(t *testing.T) {
 
 	rl := &mockReadline{err: readline.ErrInterrupt}
 	out := captureStdout(t, func() {
-		done, err := readlineStep(rl, wf, eng, "sess")
+		done, err := testChat(wf, eng).readlineStep(rl)
 		assert.True(t, done, "interrupt on empty line should exit")
 		assert.NoError(t, err)
 	})
@@ -244,7 +225,7 @@ func TestReadlineStep_InterruptWithPartialLine(t *testing.T) {
 	wf := minimalWorkflow()
 
 	rl := &mockReadline{line: "hello", err: readline.ErrInterrupt}
-	done, err := readlineStep(rl, wf, eng, "sess")
+	done, err := testChat(wf, eng).readlineStep(rl)
 	assert.False(t, done, "interrupt with partial input should not exit")
 	assert.NoError(t, err)
 }
@@ -254,7 +235,7 @@ func TestReadlineStep_ReadlineError(t *testing.T) {
 	wf := minimalWorkflow()
 
 	rl := &mockReadline{err: io.ErrClosedPipe}
-	done, err := readlineStep(rl, wf, eng, "sess")
+	done, err := testChat(wf, eng).readlineStep(rl)
 	assert.False(t, done)
 	assert.ErrorContains(t, err, "llm repl: read")
 }

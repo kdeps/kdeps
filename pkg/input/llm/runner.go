@@ -39,6 +39,7 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"os/signal"
 	"strings"
 
 	"github.com/chzyer/readline"
@@ -53,6 +54,7 @@ const (
 	defaultPrompt    = "> "
 	defaultSessionID = "llm-repl-session"
 	replHistoryLimit = 500
+	interruptBuffer  = 2
 )
 
 //nolint:gochecknoglobals // test-replaceable
@@ -61,15 +63,6 @@ var isStdinTerminal = func() bool { return term.IsTerminal(int(os.Stdin.Fd())) }
 //nolint:gochecknoglobals // test-replaceable
 var readlineNewEx = readline.NewEx
 
-//nolint:gochecknoglobals // test-replaceable
-var processREPLLineFunc = processREPLLine
-
-// replApprover asks in the terminal when a step waits for approval; nil
-// outside the readline prompt (the step then waits for kdeps approve).
-//
-//nolint:gochecknoglobals // set while the readline prompt runs
-var replApprover func(name, message string) (bool, error)
-
 // promptReader is the part of readline askApproval uses.
 type promptReader interface {
 	Readline() (string, error)
@@ -77,7 +70,8 @@ type promptReader interface {
 }
 
 // askApproval asks y/N on the prompt's own line reader: the REPL is not
-// reading while the workflow runs. Anything but y or yes is a no.
+// reading while the workflow runs. Anything but y or yes is a no; Ctrl+C or Ctrl+D is an
+// error.
 func askApproval(rl promptReader, prompt, name, message string) (bool, error) {
 	defer rl.SetPrompt(prompt)
 	q := name
@@ -87,14 +81,18 @@ func askApproval(rl promptReader, prompt, name, message string) (bool, error) {
 	rl.SetPrompt("Approve " + q + " [y/N] ")
 	line, err := rl.Readline()
 	if err != nil {
-		return false, nil // Ctrl+C or Ctrl+D is a no
+		return false, err
 	}
 	answer := strings.ToLower(strings.TrimSpace(line))
 	return answer == "y" || answer == "yes", nil
 }
 
 //nolint:gochecknoglobals // test-replaceable
-var readlineStepFunc = readlineStep
+var readlineStepFunc = (*chat).readlineStep
+
+// AtTerminal reports whether Run reads from a terminal. Ctrl+C then stops the
+// running turn, not kdeps.
+func AtTerminal() bool { return isStdinTerminal() }
 
 // Run starts the LLM interactive REPL on os.Stdin/os.Stdout using the
 // configuration in workflow.Settings.Input.LLM. Each line typed by the
@@ -105,8 +103,8 @@ var readlineStepFunc = readlineStep
 // (up/down), and Ctrl+R reverse search work out of the box. When stdin
 // is not a terminal (pipe, test), the plain bufio.Scanner path is used.
 //
-// The loop runs until EOF (Ctrl+D) or SIGINT. Use the /quit or /exit
-// commands to exit without EOF.
+// The loop runs until EOF (Ctrl+D), Ctrl+C on an empty line, /quit or /exit, or
+// the end of ctx. Ctrl+C while a turn runs stops that turn.
 func Run(
 	ctx context.Context,
 	workflow *domain.Workflow,
@@ -132,19 +130,25 @@ func Run(
 		return RunWithIO(ctx, workflow, engine, logger, os.Stdin, os.Stdout)
 	}
 	defer rl.Close()
-	replApprover = func(name, message string) (bool, error) { return askApproval(rl, settings.prompt, name, message) }
-	defer func() { replApprover = nil }()
+	defer context.AfterFunc(ctx, func() { _ = rl.Close() })()
 
-	var done bool
-	var stepErr error
-	for {
-		select {
-		case <-ctx.Done():
+	c := &chat{
+		w: os.Stdout, workflow: workflow, engine: engine, sessionID: settings.sessionID,
+		root:       func() context.Context { return ctx },
+		interrupts: make(chan os.Signal, interruptBuffer),
+		ask: func(name, message string) (bool, error) {
+			return askApproval(rl, settings.prompt, name, message)
+		},
+	}
+	// Outside a turn the terminal gives Ctrl+C to readline, not as a signal.
+	signal.Notify(c.interrupts, os.Interrupt)
+	defer signal.Stop(c.interrupts)
+
+	for ctx.Err() == nil {
+		done, stepErr := readlineStepFunc(c, rl)
+		if ctx.Err() != nil {
 			return nil
-		default:
 		}
-
-		done, stepErr = readlineStepFunc(rl, workflow, engine, settings.sessionID)
 		if stepErr != nil {
 			return stepErr
 		}
@@ -152,4 +156,5 @@ func Run(
 			return nil
 		}
 	}
+	return nil
 }

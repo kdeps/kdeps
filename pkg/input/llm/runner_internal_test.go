@@ -88,7 +88,7 @@ func TestRun_CtxDoneAtLoopStart(t *testing.T) {
 func TestRun_ReadlineStepError(t *testing.T) {
 	origStep := readlineStepFunc
 	t.Cleanup(func() { readlineStepFunc = origStep })
-	readlineStepFunc = func(_ readlineReader, _ *domain.Workflow, _ *executor.Engine, _ string) (bool, error) {
+	readlineStepFunc = func(_ *chat, _ readlineReader) (bool, error) {
 		return false, errors.New("step failed")
 	}
 

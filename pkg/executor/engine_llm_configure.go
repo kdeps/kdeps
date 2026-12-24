@@ -58,7 +58,15 @@ func (r toolRunner) ExecuteResource(resource *domain.Resource, ctx *ExecutionCon
 // LogToolCall logs one tool call of a chat, and why it failed.
 func (r toolRunner) LogToolCall(ctx *ExecutionContext, tool string, took time.Duration, err error) {
 	args := withRequestID(ctx, "tool", tool, "duration_ms", took.Milliseconds())
+	shown := ctx != nil && ctx.Request != nil && ctx.Request.OnToolCall != nil
+	if shown {
+		ctx.Request.OnToolCall(tool, took, err)
+	}
 	if err != nil {
+		if shown {
+			r.engine.logger.Info("Tool call failed", append(args, "error", err.Error())...)
+			return
+		}
 		r.engine.logger.Warn("Tool call failed", append(args, "error", err.Error())...)
 		return
 	}
