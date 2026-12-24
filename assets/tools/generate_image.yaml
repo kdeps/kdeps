@@ -1,0 +1,55 @@
+version: 1.0.0
+kdeps: ">=3.39.0"
+description: 'Make a picture from a text with an image model: openai (default) or local (a server of your own). Returns the path of the picture file. Each call costs money at the provider: make one picture, not several versions, unless asked.'
+parameters:
+  prompt:
+    type: string
+    description: 'What the picture shows'
+    required: true
+  backend:
+    type: string
+    description: 'Provider: openai (default) or local (a server of your own with the images API of OpenAI)'
+    enum: [openai, local]
+    default: openai
+  model:
+    type: string
+    description: 'Image model. Default for openai: gpt-image-2.6-flare; gpt-image-2.6-sunburst gives the best quality'
+  size:
+    type: string
+    description: 'WIDTHxHEIGHT, such as 1024x1024, 1536x1024 (wide) or 1024x1536 (tall). Default: auto'
+  quality:
+    type: string
+    description: 'low, medium, high or auto. A higher quality takes longer and costs more. Default: auto'
+  background:
+    type: string
+    description: 'transparent, opaque or auto. For transparent, use the format png or webp'
+  format:
+    type: string
+    description: 'png (default), jpeg or webp'
+    enum: [png, jpeg, webp]
+    default: png
+  outputFile:
+    type: string
+    description: 'File to write. Default: a new file in the temporary folder of kdeps, kept for a day'
+  baseURL:
+    type: string
+    description: 'Overrides the API base URL (the .../v1 part). Default for local: http://localhost:8080/v1'
+http:
+  env:
+    OPENAI: [OPENAI_API_KEY, ""]
+    LOCAL: [IMAGE_API_KEY, ""]   # optional: only if the local server checks a key
+  # Said before the text is sent.
+  require: '{{if and (eq .args.backend "openai") (not .env.OPENAI)}}the openai backend needs OPENAI_API_KEY. For a server of your own, set backend: local{{else if and (eq .args.background "transparent") (eq .args.format "jpeg")}}a jpeg has no transparent background: set format: png or webp{{end}}'
+  method: POST
+  url: '{{if .args.baseURL}}{{trimSuffix .args.baseURL "/"}}{{else if eq .args.backend "local"}}http://localhost:8080/v1{{else}}https://api.openai.com/v1{{end}}/images/generations'
+  headers:
+    Content-Type: application/json
+    Authorization: '{{if eq .args.backend "local"}}{{with .env.LOCAL}}Bearer {{.}}{{end}}{{else}}Bearer {{.env.OPENAI}}{{end}}'
+  # A local server answers with a link when it is not asked for the picture itself.
+  body: '{"prompt": {{json .args.prompt}}{{if or .args.model (eq .args.backend "openai")}}, "model": {{json (or .args.model "gpt-image-2.6-flare")}}{{end}}{{with .args.size}}, "size": {{json .}}{{end}}{{with .args.quality}}, "quality": {{json .}}{{end}}{{with .args.background}}, "background": {{json .}}{{end}}{{if eq .args.backend "openai"}}, "output_format": {{json .args.format}}{{else}}, "response_format": "b64_json"{{end}}}'
+  error: '{{if isObject (get .response "error")}}{{get .response "error" "message"}}{{end}}'
+  save:
+    path: "{{.args.outputFile}}"
+    ext: ".{{.args.format}}"
+    base64: '{{get .response "data" 0 "b64_json"}}'
+  timeout: 300s

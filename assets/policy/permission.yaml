@@ -48,6 +48,7 @@ tools:
   subagent: T0           # the subagent it starts gets only T0 tools
   ask_question: T0       # shows a question and ends the turn
   bash_exec: T1
+  generate_image: T1      # writes a picture file; the text goes to a service, and a call costs money
   speak_text: T1          # writes a sound file; the text goes to a service
   speak_text_offline: T1  # writes a sound file
   write_file: T1

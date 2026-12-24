@@ -1,0 +1,61 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: generate_image
+  description: Make a picture from a text with OpenAI or a server of your own
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: prompt
+      type: string
+      required: true
+      description: 'What the picture shows'
+    - name: backend
+      type: string
+      default: openai
+      description: 'Provider: openai (default) or local (a server of your own with the images API of OpenAI)'
+    - name: model
+      type: string
+      description: 'Image model. Default for openai: gpt-image-2.6-flare; gpt-image-2.6-sunburst gives the best quality'
+    - name: size
+      type: string
+      description: 'WIDTHxHEIGHT, such as 1024x1024, 1536x1024 (wide) or 1024x1536 (tall). Default: auto'
+    - name: quality
+      type: string
+      description: 'low, medium, high or auto. A higher quality takes longer and costs more. Default: auto'
+    - name: background
+      type: string
+      description: 'transparent, opaque or auto. For transparent, use the format png or webp'
+    - name: format
+      type: string
+      default: png
+      description: 'png (default), jpeg or webp'
+    - name: outputFile
+      type: string
+      description: 'File to write. Default: a new file in the temporary folder of kdeps, kept for a day'
+    - name: baseURL
+      type: string
+      description: 'Overrides the API base URL (the .../v1 part). Default for local: http://localhost:8080/v1'
+  # body is the path of the picture. The HTTP envelope stays inside the call.
+  output: "{{ output('call').body }}"
+resources:
+  - actionId: call
+    name: Generate image
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/generate_image/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 300s
+      data:
+        prompt: "{{ get('generate_image.prompt') }}"
+        backend: "{{ get('generate_image.backend') }}"
+        model: "{{ get('generate_image.model') }}"
+        size: "{{ get('generate_image.size') }}"
+        quality: "{{ get('generate_image.quality') }}"
+        background: "{{ get('generate_image.background') }}"
+        format: "{{ get('generate_image.format') }}"
+        outputFile: "{{ get('generate_image.outputFile') }}"
+        baseURL: "{{ get('generate_image.baseURL') }}"
