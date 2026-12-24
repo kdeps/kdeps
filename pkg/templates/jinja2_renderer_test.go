@@ -356,3 +356,9 @@ func TestPreprocessJ2Files_DotFolder(t *testing.T) {
 	assert.Equal(t, "hi there", string(got))
 	assert.NoFileExists(t, filepath.Join(dir, ".hidden", "skip.txt"), "hidden folders stay skipped")
 }
+
+func TestJinja2Renderer_Render_DivisionByZeroIsAnError(t *testing.T) {
+	r := templates.NewJinja2Renderer(nil)
+	_, err := r.Render("{% if 1 % 0 %}x{% endif %}", nil)
+	require.ErrorContains(t, err, "failed to render Jinja2 template: runtime error: integer divide by zero")
+}

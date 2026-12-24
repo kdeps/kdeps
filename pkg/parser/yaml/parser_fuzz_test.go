@@ -50,6 +50,7 @@ func FuzzParseWorkflow(f *testing.F) {
 	}
 	f.Add([]byte("apiVersion: v2\nkind: Workflow\nmetadata: {name: x}\n"))
 	f.Add([]byte("{% if true %}\nkind: Workflow\n{% endif %}\n"))
+	f.Add([]byte("{% if 1 % 0 %}\nkind: Workflow\n{% endif %}\n"))
 	f.Add([]byte("a: &a [*a]\n"))
 	f.Add([]byte(""))
 	p := newRealParser(f)
