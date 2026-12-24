@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: notion_post
   description: Search, query and create in Notion through the kdeps API
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: path
@@ -14,6 +14,9 @@ interface:
       type: object
       required: true
       description: 'The JSON request body, for example {"query": "roadmap"} for a search'
+    - name: pages
+      type: integer
+      description: 'Pages of the list to read, up to 100; the items are joined into one list. Default: 1'
   # The Notion reply, parsed from JSON. No NOTION_TOKEN, NOTION_API_KEY or vault secret notion_token is an error.
   output: "{{ fromJSON(output('call').body) }}"
 resources:
@@ -26,7 +29,8 @@ resources:
       headers:
         Content-Type: application/json
       failOnError: true
-      timeout: 60s
+      timeout: 600s
       data:
         path: "{{ get('notion_post.path') }}"
         body: "{{ get('notion_post.body') }}"
+        pages: "{{ get('notion_post.pages') }}"

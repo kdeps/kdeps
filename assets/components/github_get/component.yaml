@@ -3,13 +3,16 @@ kind: Component
 metadata:
   name: github_get
   description: Read the GitHub REST API through the kdeps API
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: path
       type: string
       required: true
       description: The API path after https://api.github.com/, with its query string (repos/OWNER/REPO/issues?state=open)
+    - name: pages
+      type: integer
+      description: 'Pages of the list to read, up to 100; the items are joined into one list. Default: 1 (30 items a page, 100 with per_page=100)'
   # The GitHub reply, parsed from JSON. No GITHUB_TOKEN, GH_TOKEN or vault secret github_token is an error.
   output: "{{ fromJSON(output('call').body) }}"
 resources:
@@ -22,6 +25,7 @@ resources:
       headers:
         Content-Type: application/json
       failOnError: true
-      timeout: 60s
+      timeout: 600s
       data:
         path: "{{ get('github_get.path') }}"
+        pages: "{{ get('github_get.pages') }}"

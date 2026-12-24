@@ -1,4 +1,5 @@
-version: 1.0.0
+version: 1.1.0
+kdeps: ">=3.39.1"
 description: 'Write to the GitHub REST API: POST a JSON body to https://api.github.com/PATH and return the JSON. Use it to create issues, comments, pull requests and labels. Requires GITHUB_TOKEN, GH_TOKEN or the vault secret github_token.'
 parameters:
   path:
@@ -14,7 +15,7 @@ http:
     TOKEN: [GITHUB_TOKEN, GH_TOKEN, "secret:github_token"]
   method: POST
   # The host is fixed; path only adds to it.
-  url: 'https://api.github.com/{{trimPrefix .args.path "/"}}'
+  url: 'https://api.github.com/{{apiPath .args.path "https://api.github.com"}}'
   headers:
     Accept: application/vnd.github+json
     Authorization: 'Bearer {{.env.TOKEN}}'

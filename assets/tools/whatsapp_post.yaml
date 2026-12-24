@@ -1,5 +1,5 @@
-version: 1.1.0
-kdeps: ">=3.39.0"
+version: 1.2.0
+kdeps: ">=3.39.1"
 description: 'Write to the WhatsApp Cloud API: POST a JSON body to https://graph.facebook.com/PATH and return the JSON. Use it to send messages and mark them read. Requires WHATSAPP_ACCESS_TOKEN or the vault secret whatsapp_access_token.'
 parameters:
   path:
@@ -15,7 +15,7 @@ http:
     TOKEN: [WHATSAPP_ACCESS_TOKEN, "secret:whatsapp_access_token"]
   method: POST
   # The host is fixed; path only adds to it.
-  url: 'https://graph.facebook.com/{{trimPrefix .args.path "/"}}'
+  url: 'https://graph.facebook.com/{{apiPath .args.path "https://graph.facebook.com"}}'
   headers:
     Authorization: 'Bearer {{.env.TOKEN}}'
     Content-Type: application/json

@@ -45,6 +45,9 @@ In the agent loop, a connector tool with no token is not offered to the model.
 |---|---|---|---|---|
 | `github_get` | GET | `GITHUB_TOKEN`, `GH_TOKEN`, vault `github_token` | T0 (read-only) | repositories, issues, pull requests, commits, files, search |
 | `github_post` | POST | `GITHUB_TOKEN`, `GH_TOKEN`, vault `github_token` | T1 (workspace-write) | new issues, comments, pull requests, labels |
+| `github_patch` | PATCH | same as `github_get` | T1 (workspace-write) | close, reopen and edit issues, pull requests and comments |
+| `github_put` | PUT | same as `github_get` | T1 (workspace-write) | write a file, merge a pull request, replace labels |
+| `github_delete` | DELETE | same as `github_get` | T2 (ask) | delete a comment, a branch, a label, a file |
 | `slack_get` | GET | `SLACK_BOT_TOKEN`, `SLACK_TOKEN`, vault `slack_token` | T0 (read-only) | channels, messages, threads, users |
 | `slack_post` | POST | `SLACK_BOT_TOKEN`, `SLACK_TOKEN`, vault `slack_token` | T1 (workspace-write) | send, update and delete messages, reactions |
 | `notion_get` | GET | `NOTION_TOKEN`, `NOTION_API_KEY`, vault `notion_token` | T0 (read-only) | pages, properties, blocks, users |
@@ -53,6 +56,7 @@ In the agent loop, a connector tool with no token is not offered to the model.
 | `airtable_get` | GET | `AIRTABLE_TOKEN`, `AIRTABLE_API_KEY`, vault `airtable_token` | T0 (read-only) | records, bases |
 | `airtable_post` | POST | `AIRTABLE_TOKEN`, `AIRTABLE_API_KEY`, vault `airtable_token` | T1 (workspace-write) | new records |
 | `airtable_patch` | PATCH | `AIRTABLE_TOKEN`, `AIRTABLE_API_KEY`, vault `airtable_token` | T1 (workspace-write) | changed records |
+| `airtable_delete` | DELETE | same as `airtable_get` | T2 (ask) | delete a record |
 | `stripe_get` | GET | `STRIPE_SECRET_KEY`, `STRIPE_API_KEY`, vault `stripe_secret_key` | T0 (read-only) | customers, payments, invoices, balance |
 | `stripe_post` | POST | `STRIPE_SECRET_KEY`, `STRIPE_API_KEY`, vault `stripe_secret_key` | T2 (ask) | customers, payments, refunds, invoices |
 | `jira_get` | GET | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` (or vault `jira_url`, `jira_email`, `jira_api_token`) | T0 (read-only) | issues, projects, JQL search |
@@ -67,6 +71,39 @@ In the agent loop, a connector tool with no token is not offered to the model.
 | `a2a` | A2A `message/send` | the agent's own (`env:` or `headers:`) | T1 (workspace-write) | any skill of an A2A agent, local or remote |
 
 The tool tier comes from `assets/policy/permission.yaml`. A `T1` tool needs the `workspace-write` permission mode or higher. In the agent loop, a person approves each `T2` call; a run with no one to ask refuses it. A workflow step that names the component runs it without approval.
+
+## The path
+
+`path` is the part of the address after the fixed one. The whole address works too, when it is on the same service. kdeps encodes spaces, quotes and `#`, so a search reads as you write it:
+
+```yaml
+path: 'search/issues?q=repo:OWNER/REPO is:open label:"needs work"'
+```
+
+## All pages of a list
+
+A service gives a long list in pages: GitHub sends 30 issues, and the rest on request. Set `pages` to read more. The output is one list with the items of all pages:
+
+```yaml
+component:
+  name: github_get
+  with:
+    path: repos/OWNER/REPO/issues?per_page=100
+    pages: 10                          # at most 10 pages, 100 in all; it stops at the last one
+```
+
+`github_get`, `slack_get`, `notion_get`, `notion_post`, `airtable_get`, `stripe_get` and `jira_get` (`search/jql`) have it. Without `pages`, kdeps reads one page. The log has a warning when there are more.
+
+## When a call fails
+
+| The service answers | What kdeps does |
+|---|---|
+| 429 | Tries again, 3 times in all. It waits as long as the service asks, up to 20 seconds |
+| 502, 503, 504 | Tries a `GET` again, 3 times in all. A write fails at once: the service may have done it |
+| A used-up limit with a longer wait | The step fails, and the error says when to try again: `(the service takes calls again at 15:04:05 UTC, in 30m0s)` |
+| Another status of 400 or more | The step fails with the status and the message of the service |
+
+[`onError`](/reference/workflow/error-handling) on the step decides what happens next. `error.statusCode` holds the status.
 
 ## GitHub
 
@@ -96,6 +133,21 @@ component:
       title: "{{ get('title') }}"
       body: "{{ get('details') }}"
       labels: [bug]
+```
+
+</div>
+
+<div v-pre>
+
+```yaml
+# resources/close.yaml
+actionId: close
+name: Close the issue
+component:
+  name: github_patch
+  with:
+    path: "repos/OWNER/REPO/issues/{{ get('number') }}"
+    body: {state: closed}
 ```
 
 </div>

@@ -3,13 +3,16 @@ kind: Component
 metadata:
   name: jira_get
   description: Read the Jira API through the kdeps API
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: path
       type: string
       required: true
       description: 'The API path after /rest/api/3/, with its query string. Examples: issue/KEY-1, search/jql?jql=project=KEY, project.'
+    - name: pages
+      type: integer
+      description: 'Pages of the list to read, up to 100; the items are joined into one list. Default: 1'
   # The Jira reply, parsed from JSON. A missing token is an error that names its sources.
   output: "{{ fromJSON(output('call').body) }}"
 resources:
@@ -22,6 +25,7 @@ resources:
       headers:
         Content-Type: application/json
       failOnError: true
-      timeout: 60s
+      timeout: 600s
       data:
         path: "{{ get('jira_get.path') }}"
+        pages: "{{ get('jira_get.pages') }}"

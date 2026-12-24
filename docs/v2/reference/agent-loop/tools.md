@@ -176,6 +176,7 @@ http:
 | `result` | Template over `.args`, `.env` and `.response`. Empty, or a body that is not JSON: the body is returned as is. |
 | `require` | Template over `.args` and `.env`. If it gives text, the call fails with that text and kdeps sends nothing. Use it for a missing key or for options that do not go together. |
 | `save` | Write the body to a file. The answer is the path of the file. See below. |
+| `pages` | Read the next pages of a list too. See below. |
 | `cache` | Reuse the answer for identical arguments within the run |
 | `timeout` | Per-call limit (Go duration, default `30s`) |
 
@@ -194,6 +195,22 @@ http:
     ext: .mp3                        # the extension of the new file
     # base64: '{{get .response "data" 0 "b64_json"}}'   # the file is a base64 text in a JSON answer
 ```
+
+`pages` is for a service that gives a list in pages. kdeps reads as many pages as `count` says (100 at most), and joins the items into one list:
+
+```yaml
+parameters:
+  pages: {type: integer, description: Pages of the list to read}
+http:
+  pages:
+    count: "{{.args.pages}}"
+    link: true                       # the next address is in the Link header (GitHub)
+    # query: {cursor: '{{.response.next}}'}         # or: what the next request adds to the address
+    # body: {start_cursor: '{{.response.next}}'}    # or: to its JSON body; empty is the last page
+    # items: results                 # the name of the list, when the answer holds more than one
+```
+
+kdeps sends a call again, 3 times in all, after status 429, and a `GET` also after 502, 503 and 504. It waits as long as `Retry-After` asks, up to 20 seconds. For a longer wait, the call fails and the error says when to try again.
 
 If a parameter has an `enum` list and the call gives a different value, the call fails and the error lists the permitted values.
 
@@ -217,7 +234,7 @@ http:
   paths: [file]
 ```
 
-Template helpers: `json` (encode), `fromJSON` (decode a string argument), `urlquery`, `urlpath`, `trimSuffix`, `contains` (`contains .args.model "gpt"`), `isObject` (true when the answer is a JSON object), `int`, `add`, `min`, and `get` (nested lookup by key or index; a missing level gives nothing). A non-2xx status returns `<tool>: API error <status>: <body>` to the model. For a service that answers a failed call with status 200, set `error:`, a template over `.response`: when it renders text, the call fails with that text (`error: '{{if not .response.ok}}{{.response.error}}{{end}}'`). For a service with a limit on the text of one message, set `split:` with the dotted path of the text in the arguments and the limit (`split: {field: body.content, max: 2000}`): a longer text goes out in more than one call. `kdeps upgrade` rejects an `http:` block whose templates do not parse, so a broken download never replaces a working tool.
+Template helpers: `json` (encode), `fromJSON` (decode a string argument), `urlquery`, `urlpath`, `trimSuffix`, `trimPrefix`, `apiPath` (`apiPath .args.path "https://api.example/v1"`: the path of a call, also when the caller gives the whole address), `contains` (`contains .args.model "gpt"`), `isObject` (true when the answer is a JSON object), `int`, `add`, `min`, and `get` (nested lookup by key or index; a missing level gives nothing). A non-2xx status returns `<tool>: API error <status>: <body>` to the model. For a service that answers a failed call with status 200, set `error:`, a template over `.response`: when it renders text, the call fails with that text (`error: '{{if not .response.ok}}{{.response.error}}{{end}}'`). For a service with a limit on the text of one message, set `split:` with the dotted path of the text in the arguments and the limit (`split: {field: body.content, max: 2000}`): a longer text goes out in more than one call. `kdeps upgrade` rejects an `http:` block whose templates do not parse, so a broken download never replaces a working tool.
 
 ## Declared SQL tools
 

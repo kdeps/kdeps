@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"sync"
 	"testing"
 
@@ -300,4 +301,42 @@ func TestJiraComponent_NoSite(t *testing.T) {
 	t.Setenv("JIRA_URL", "")
 	_, err := runComponentValue(t, "jira_get", "    path: myself\n")
 	require.ErrorContains(t, err, "set JIRA_URL or the vault secret jira_url")
+}
+
+func TestGitHubGetComponent_Pages(t *testing.T) {
+	githubEnv(t)
+	calls := 0
+	orig := api.HTTPToolClient
+	t.Cleanup(func() { api.HTTPToolClient = orig })
+	api.HTTPToolClient = &http.Client{Transport: ghTransport(func(r *http.Request) (*http.Response, error) {
+		calls++
+		w := httptest.NewRecorder()
+		if calls < 3 {
+			next := "https://api.github.com/repos/a/b/issues?page=" + strconv.Itoa(calls+1)
+			w.Header().Set("Link", "<"+next+`>; rel="next"`)
+		}
+		_, _ = w.WriteString(`[{"number":` + strconv.Itoa(calls) + `}]`)
+		resp := w.Result()
+		resp.Request = r
+		return resp, nil
+	})}
+	out, err := runComponentValue(t, "github_get", "    path: repos/a/b/issues\n    pages: 5\n")
+	require.NoError(t, err)
+	assert.Len(t, out, 3)
+
+	calls = 0
+	out, err = runComponentValue(t, "github_get", "    path: repos/a/b/issues\n")
+	require.NoError(t, err)
+	assert.Len(t, out, 1, "one page without pages")
+}
+
+func TestGitHubDeleteComponent_NoContent(t *testing.T) {
+	githubEnv(t)
+	last := fakeGitHub(t, http.StatusNoContent, "")
+	out, err := runComponentValue(t, "github_delete", "    path: repos/a/b/git/refs/heads/old\n")
+	require.NoError(t, err)
+	assert.Empty(t, out)
+	req, body := last()
+	assert.Equal(t, http.MethodDelete, req.Method)
+	assert.Empty(t, body)
 }
