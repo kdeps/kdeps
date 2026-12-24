@@ -40,6 +40,7 @@ import (
 	"github.com/tmc/langchaingo/llms"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
 func TestPybotSpec_FromAsset(t *testing.T) {
@@ -122,10 +123,9 @@ func TestEnsurePybot_FolderWithNoMarkerIsNotInstalled(t *testing.T) {
 	require.ErrorContains(t, err, "offline mode is on")
 }
 
-func pybotServer(t *testing.T, body []byte, status int) string {
+func pybotServer(t *testing.T, body []byte) string {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(status)
 		_, _ = w.Write(body)
 	}))
 	t.Cleanup(srv.Close)
@@ -137,7 +137,7 @@ func TestDownloadPybot_InstallsWithMarker(t *testing.T) {
 	require.NoError(t, err)
 	sum := sha256.Sum256(data)
 	models := t.TempDir()
-	spec := pybotSpec{URL: pybotServer(t, data, http.StatusOK), SHA256: hex.EncodeToString(sum[:]), Dir: "top"}
+	spec := pybotSpec{URL: pybotServer(t, data), SHA256: hex.EncodeToString(sum[:]), Dir: "top"}
 	require.NoError(t, downloadPybot(t.Context(), spec, models))
 	assert.FileExists(t, filepath.Join(models, "top", "bot", "runtime.py"))
 	assert.FileExists(t, filepath.Join(models, "top", PybotComplete))
@@ -145,12 +145,39 @@ func TestDownloadPybot_InstallsWithMarker(t *testing.T) {
 	assert.Empty(t, left, "no partial files stay")
 }
 
+// With KDEPS_REGISTRY_MIRROR, PyBot comes from the mirror folder, also in
+// offline mode. A mirror without it falls back to the internet, but not in
+// offline mode.
+func TestDownloadPybot_FromAMirror(t *testing.T) {
+	data, err := os.ReadFile(tarGz(t, map[string]string{"top/bot/runtime.py": "x"}))
+	require.NoError(t, err)
+	sum := sha256.Sum256(data)
+	dir := t.TempDir()
+	t.Setenv(mirror.Env, dir)
+	spec := pybotSpec{URL: pybotServer(t, data), SHA256: hex.EncodeToString(sum[:]), Dir: "top"}
+
+	require.NoError(t, downloadPybot(t.Context(), spec, t.TempDir()), "no PyBot in the mirror: from the internet")
+
+	spec.URL = ""
+	require.ErrorContains(t, downloadPybot(t.Context(), spec, t.TempDir()), "run kdeps mirror again")
+
+	file := filepath.Join(dir, filepath.FromSlash(mirror.PackagePath(spec.SHA256)))
+	require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o750))
+	require.NoError(t, os.WriteFile(file, data, 0o600))
+	models := t.TempDir()
+	require.NoError(t, downloadPybot(t.Context(), spec, models))
+	assert.FileExists(t, filepath.Join(models, "top", PybotComplete))
+
+	_, err = ensurePybot(t.Context(), t.TempDir(), true)
+	require.ErrorContains(t, err, "the mirror", "offline mode reads the mirror only")
+}
+
 func TestDownloadPybot_FailureLeavesNoFolder(t *testing.T) {
 	models := t.TempDir()
 	// A partial folder from an earlier stopped start is removed.
 	require.NoError(t, os.MkdirAll(filepath.Join(models, "top.partial", "top", "bot"), 0o750))
 	bad := pybotSpec{
-		URL:    pybotServer(t, []byte("not gzip"), http.StatusOK),
+		URL:    pybotServer(t, []byte("not gzip")),
 		SHA256: strings.Repeat("0", 64),
 		Dir:    "top",
 	}

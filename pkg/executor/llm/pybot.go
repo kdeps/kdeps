@@ -37,6 +37,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
 // PybotModel is the model a chat runs on when it names none: PyBot, a
@@ -105,6 +106,11 @@ func ensurePybot(ctx context.Context, modelsDir string, offline bool) (string, e
 	dir := filepath.Join(modelsDir, spec.Dir)
 	if _, statErr := os.Stat(filepath.Join(dir, PybotComplete)); statErr != nil {
 		if offline {
+			// A mirror is on this computer or this network: read PyBot from
+			// it, and from nowhere else.
+			spec.URL = ""
+		}
+		if offline && mirror.Base() == "" {
 			return "", fmt.Errorf("pybot is not in %s and offline mode is on", modelsDir)
 		}
 		// A folder with no marker is from a stopped first start: replace it.
@@ -133,7 +139,7 @@ func downloadPybot(ctx context.Context, spec pybotSpec, modelsDir string) error 
 	_ = os.RemoveAll(partial)
 	defer os.RemoveAll(partial)
 	defer os.Remove(archive)
-	if dlErr := downloadFileShown(ctx, archive, spec.URL, "", "PyBot", spec.Size); dlErr != nil {
+	if dlErr := fetchPybot(ctx, spec, archive); dlErr != nil {
 		return fmt.Errorf("download pybot: %w", dlErr)
 	}
 	if sumErr := checkSHA256(archive, spec.SHA256); sumErr != nil {
@@ -148,6 +154,36 @@ func downloadPybot(ctx context.Context, spec pybotSpec, modelsDir string) error 
 		return wErr
 	}
 	return os.Rename(tree, filepath.Join(modelsDir, spec.Dir))
+}
+
+// fetchPybot downloads the tarball to archive: from the KDEPS_REGISTRY_MIRROR
+// mirror when there is one and it has PyBot, else from spec.URL. An empty
+// spec.URL means the mirror only.
+func fetchPybot(ctx context.Context, spec pybotSpec, archive string) error {
+	var mirrorErr error
+	if url := mirror.PackageURL(spec.SHA256); url != "" {
+		mirrorErr = downloadFileShown(ctx, archive, url, "", "PyBot", spec.Size)
+		if mirrorErr == nil {
+			return nil
+		}
+		mirrorErr = fmt.Errorf(
+			"the mirror %s has no PyBot (%w): run kdeps mirror again where it was made", mirror.Base(), mirrorErr,
+		)
+		if spec.URL == "" || ctx.Err() != nil {
+			return mirrorErr
+		}
+	}
+	if err := downloadFileShown(ctx, archive, spec.URL, "", "PyBot", spec.Size); err != nil {
+		return errors.Join(err, mirrorErr)
+	}
+	return nil
+}
+
+// PybotDownload is where a published version of the pybot asset (its YAML)
+// downloads PyBot from, and the checksum of that file.
+func PybotDownload(asset []byte) (string, string, error) {
+	spec, err := parsePybotSpec(asset)
+	return spec.URL, spec.SHA256, err
 }
 
 func checkSHA256(path, want string) error {

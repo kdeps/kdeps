@@ -38,6 +38,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
@@ -88,7 +89,16 @@ func newFakeUpstream(t *testing.T, bad bool) *fakeUpstream {
 	u.files["/a.kdeps"] = pkg
 	asset := []byte("name: x\n")
 	u.files["/assets/tools/x/1.0.0.yaml"] = asset
+	pybot := []byte("pybot tarball")
+	u.files["/pybot.tar.gz"] = pybot
+	pybotAsset := []byte("version: 1.0.0\npybot:\n  alias: pybot\n  url: " + u.srv.URL + "/pybot.tar.gz\n  sha256: " +
+		sha256Hex(pybot) + "\n  dir: pybot-x\n  python: serve\n")
+	u.files["/assets/models/pybot/1.0.0.yaml"] = pybotAsset
 	idx, err := json.Marshal(assets.Index{Items: map[string]assets.IndexItem{
+		"models/pybot": {
+			Latest:   "1.0.0",
+			Versions: []assets.IndexVersion{{Version: "1.0.0", SHA256: assets.Sum(pybotAsset)}},
+		},
 		"tools/x": {Latest: "1.0.0", Versions: []assets.IndexVersion{{Version: "1.0.0", SHA256: assets.Sum(asset)}}},
 	}})
 	require.NoError(t, err)
@@ -125,15 +135,17 @@ func TestRegistryMirror_BuildAndReadOffline(t *testing.T) {
 	assert.Contains(t, out.String(), "kdeps/registry: 3 formulas")
 	assert.Contains(t, out.String(), "skipped no-sum")
 	assert.Contains(t, out.String(), "Packages: 1 downloaded, 0 already there, 1 skipped")
-	assert.Contains(t, out.String(), "Copying 1 asset files")
-	assert.Contains(t, out.String(), "Assets: 1 downloaded")
+	assert.Contains(t, out.String(), "Copying 2 asset files")
+	assert.Contains(t, out.String(), "Assets: 2 downloaded")
+	assert.Contains(t, out.String(), "PyBot: 1 downloaded")
+	assert.FileExists(t, filepath.Join(dir, mirror.PackagePath(sha256Hex(up.files["/pybot.tar.gz"]))))
 	assert.Contains(t, out.String(), "export "+mirror.Env+"=")
 
 	// A second run downloads nothing new.
 	out.Reset()
 	require.NoError(t, runRegistryMirror(context.Background(), &out, dir, true))
 	assert.Contains(t, out.String(), "Packages: 0 downloaded, 1 already there")
-	assert.Contains(t, out.String(), "Assets: 0 downloaded, 1 already there")
+	assert.Contains(t, out.String(), "Assets: 0 downloaded, 2 already there")
 
 	// Offline: the upstream is gone; kdeps reads everything from the folder.
 	pkgSum := sha256Hex(up.files["/a.kdeps"])
@@ -254,4 +266,29 @@ func TestMirrorRegistries_Configured(t *testing.T) {
 	regs, err := mirrorRegistries()
 	require.NoError(t, err)
 	assert.Contains(t, regs, formulas.DefaultRegistry)
+}
+
+// A PyBot that does not match its checksum is not kept, and the mirror says
+// that it is incomplete.
+func TestRegistryMirror_WrongPybotIsNotKept(t *testing.T) {
+	up := newFakeUpstream(t, false)
+	sum := sha256Hex(up.files["/pybot.tar.gz"])
+	up.files["/pybot.tar.gz"] = []byte("another file")
+	dir := t.TempDir()
+	err := runRegistryMirror(context.Background(), io.Discard, dir, true)
+	require.ErrorContains(t, err, "PyBot: ")
+	assert.NoFileExists(t, filepath.Join(dir, mirror.PackagePath(sum)))
+}
+
+func TestMirrorCheck(t *testing.T) {
+	dir := t.TempDir()
+	c := mirrorCheck(t.Context(), dir)
+	assert.Equal(t, config.HealthWarn, c.Status)
+	assert.Contains(t, c.Fix, "kdeps mirror")
+
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, mirror.AssetsDir), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, mirror.AssetsDir, assets.IndexFile), []byte("{}"), 0o600))
+	c = mirrorCheck(t.Context(), dir)
+	assert.Equal(t, config.HealthPass, c.Status)
+	assert.Contains(t, c.Message, dir)
 }

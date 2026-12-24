@@ -21,8 +21,12 @@ package assets
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -56,3 +60,38 @@ func TestNewClient_Mirror(t *testing.T) {
 	t.Setenv("KDEPS_ASSETS_URL", "off")
 	assert.True(t, NewClient().Disabled())
 }
+
+// A source that gives no answer is asked once, not for every file: behind a
+// firewall that blocks one host, each file waited for it again.
+func TestClient_AsksASourceThatIsDownLast(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("ok"))
+	}))
+	t.Cleanup(up.Close)
+	var asked atomic.Int32
+	c := &Client{
+		HTTP: &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+			if r.URL.Host == "down.example" {
+				asked.Add(1)
+				return nil, errors.New("connection refused")
+			}
+			return http.DefaultTransport.RoundTrip(r)
+		})},
+		sources: []source{branchSource("http://down.example"), branchSource(up.URL)},
+	}
+	index := func(s source) string { return s.index() }
+	for range 5 {
+		data, err := c.get(t.Context(), index)
+		require.NoError(t, err)
+		assert.Equal(t, "ok", string(data))
+	}
+	assert.EqualValues(t, fetchAttempts, asked.Load(), "the tries of the first file only")
+
+	up.Close()
+	_, err := c.get(t.Context(), index)
+	require.ErrorContains(t, err, "down.example", "when the others fail it counts again")
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

@@ -40,6 +40,7 @@ import (
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
 const (
@@ -49,7 +50,10 @@ const (
 )
 
 //nolint:gochecknoglobals // shared HTTP client for downloads
-var downloadHTTPClient = &http.Client{Timeout: 30 * time.Minute} //nolint:mnd // 30-minute download timeout
+var downloadHTTPClient = &http.Client{
+	Timeout:   30 * time.Minute,   //nolint:mnd // 30-minute download timeout
+	Transport: mirror.Transport{}, // PyBot can come from a mirror folder
+}
 
 //nolint:gochecknoglobals // process-wide server registry
 var (

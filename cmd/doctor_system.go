@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -29,8 +30,10 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
 //go:embed doctor_checks.yaml
@@ -216,6 +219,9 @@ func networkCheck(ctx context.Context, spec doctorSystemSpec, p doctorProbe, pyb
 		c.Status, c.Message = config.HealthPass, "skipped: KDEPS_OFFLINE_MODE is true"
 		return c
 	}
+	if loc := p.getenv(mirror.Env); loc != "" {
+		return mirrorCheck(ctx, loc)
+	}
 	timeout, err := time.ParseDuration(spec.Network.Timeout)
 	if err != nil || timeout <= 0 {
 		timeout = 3 * time.Second //nolint:mnd // fallback
@@ -233,6 +239,34 @@ func networkCheck(ctx context.Context, spec doctorSystemSpec, p doctorProbe, pyb
 	c.Status, c.Message = config.HealthPass, "reached "+spec.Network.Host
 	return c
 }
+
+// mirrorCheck is the network check of a computer that installs from a
+// KDEPS_REGISTRY_MIRROR mirror: it needs the mirror, not the internet.
+func mirrorCheck(ctx context.Context, loc string) config.HealthCheck {
+	c := config.HealthCheck{Name: "Network"}
+	url := mirror.BaseOf(loc) + "/" + mirror.AssetsDir + "/" + assets.IndexFile
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err == nil {
+		var resp *http.Response
+		client := &http.Client{Timeout: mirrorCheckTimeout, Transport: mirror.Transport{}}
+		if resp, err = client.Do(req); err == nil {
+			_ = resp.Body.Close()
+			if resp.StatusCode != http.StatusOK {
+				err = fmt.Errorf("%s: %s", url, resp.Status)
+			}
+		}
+	}
+	if err != nil {
+		c.Status, c.Message = config.HealthWarn, fmt.Sprintf("%s has no mirror: %v", mirror.Env, err)
+		c.Fix = "kdeps mirror DIR, on a computer with the internet"
+		return c
+	}
+	c.Status, c.Message = config.HealthPass, "reads from the mirror "+loc
+	return c
+}
+
+// mirrorCheckTimeout bounds the request to the mirror.
+const mirrorCheckTimeout = 5 * time.Second
 
 // pybotDownloaded reports whether a PyBot folder in modelsDir was extracted
 // in full. It reads only the folder, not the models asset.

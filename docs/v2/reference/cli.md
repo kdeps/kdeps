@@ -146,7 +146,7 @@ kubectl rollout status deployment/my-agent
 | `KDEPS_VAULT_PASSWORD` | The password of the secrets vault (`secrets.age`) |
 | `KDEPS_VAULT_PASSWORD_FILE` | A file whose first line is the vault password |
 | `KDEPS_PYTHON_VERSION` | Global Python version (e.g., `3.12`) |
-| `KDEPS_OFFLINE_MODE` | Set `true` to download no models and no GitHub skills. A call to a model provider still goes out |
+| `KDEPS_OFFLINE_MODE` | Set `true` to download no models and no GitHub skills. PyBot can still come from the mirror in `KDEPS_REGISTRY_MIRROR`. A call to a model provider still goes out |
 | `KDEPS_LLM_OVERRIDE_URL` | An OpenAI-compatible endpoint that gets all model calls from workflow chat resources and agent sessions, for all backends and models. kdeps does not download or start a local model, and you do not need an API key. Use it to test workflows and agents against a stub or mock server (CI, offline) |
 | `KDEPS_LEAN_MODE` | Set `1`, `true`, or `yes` to restrict tool surface (no bash, no network) |
 | `KDEPS_AGENT_PRESET` | `audit`, `explain`, or `implement` - combines lean mode with permission mode |
@@ -164,7 +164,7 @@ kubectl rollout status deployment/my-agent
 | `KDEPS_ON_ERROR_MAX_RETRIES` | Default max retries for `retry` action |
 | `KDEPS_ON_ERROR_RETRY_DELAY` | Default delay between retries |
 | `KDEPS_ASSETS_URL` | Where `kdeps install` and `kdeps upgrade` download assets from (a mirror laid out like `assets/` in kdeps/packages); `off` disables asset downloads |
-| `KDEPS_REGISTRY_MIRROR` | A folder or URL written by `kdeps mirror`; registries, packages and assets come only from it (offline and air-gapped installs) |
+| `KDEPS_REGISTRY_MIRROR` | A folder or URL written by `kdeps mirror`; registries, packages, assets and PyBot come from it (offline and air-gapped installs) |
 | `KDEPS_REQUIRE_SIGNED` | `1` or `true`: install only formulas with a signature by a key in `registry_keys` (see [Signed formulas](/reference/registry/cli#signed-formulas)) |
 | `KDEPS_ASSETS_DIR` | Where downloaded assets and `lock.json` live (default `~/.kdeps/assets`) |
 | `KDEPS_ASSETS_SRC` | A directory laid out like `assets/` in the kdeps repo, loaded under the store; to develop assets. Set empty to turn off the automatic checkout fallback |
