@@ -110,7 +110,7 @@ Get list of available models.
 | Model | Size | Description |
 |-------|------|-------------|
 | llama3.2:1b | 1B | Meta's smallest and fastest model (~1.1 GB) |
-| llama3.2:1b-q6 | 1B | Higher-quality quantization (~1.5 GB) |
+| llama3.2:1b-q6 | 1B | Higher-quality quantization (~1.3 GB) |
 | llama3.2:3b | 3B | Balanced speed and quality (~2.2 GB) |
 | llama3.1:8b | 8B | Stronger reasoning (~5.2 GB) |
 | qwen3.5:0.8b | 0.8B | Tiny, fast, multilingual (~1.3 GB) |
@@ -120,7 +120,7 @@ Model ids are llamafile registry aliases. List all known aliases (or install
 the newest registry):
 ```bash
 kdeps llamafile list
-kdeps update models
+kdeps upgrade models
 ```
 
 To add a model, add its alias to `resources/models.yaml`, to the `enum` list in

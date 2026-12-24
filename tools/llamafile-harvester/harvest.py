@@ -136,13 +136,56 @@ CHINESE_AI_LABS = [
 
 GGUF_QUANT_RE = re.compile(r"[.-](Q\d+(?:_[A-Z0-9]+)*)\.gguf$")
 QUANT_RE = re.compile(r"[.-](Q\d+(?:_[A-Z0-9]+)*)\.llamafile$")
-FAMILY_RE = re.compile(r"^([A-Za-z]+)[-_.]?v?(\d+(?:\.\d+)?)")
+# The letters after the version are part of the family: Qwen3Guard is a safety
+# classifier and Qwen3VL a vision model, and "qwen3" must name neither.
+FAMILY_RE = re.compile(r"^([A-Za-z]+)[-_.]?v?(\d+(?:\.\d+)?)([A-Za-z]{2,})?")
 PARAMS_RE = re.compile(r"[-.](\d+(?:\.\d+)?)[bB](?=[-.]|$)")
+
+
+# Files next to a model that cannot serve a chat alone: draft models for
+# speculative decoding.
+HELPER_RE = re.compile(r"(?:^|[-_./])(?:dflash|draft|eagle)\d*(?=[-_./]|$)", re.I)
+
+# A model that somebody changed, merged or distilled from another one. An
+# alias such as "qwen3.5:9b" names it only when there is no original.
+DERIVATIVE_RE = re.compile(
+    r"uncensored|unslop|abliterat|heretic|derestrict|distill|destill|merge|healed|pruned|reap"
+    r"|brainstorm|megabrain"
+    r"|.(?:kimi|minimax|glm|opus|sonnet|fable|gemini|gpt)[-_\d.]",
+    re.I,
+)
+
+
+def is_derivative(variant):
+    return bool(DERIVATIVE_RE.search(variant["filename"].rsplit("/", 1)[-1])
+                or DERIVATIVE_RE.search(variant["repo"].split("/", 1)[-1]))
+
+
+def is_better(new, old):
+    """Whether new takes the alias of old: an original before a derivative,
+    then a file at the top of its repo (a folder has other builds), then the
+    one with more downloads."""
+    def rank(v):
+        return is_derivative(v), "/" in v["filename"], -(v["downloads"] or 0)
+
+    return old is None or rank(new) < rank(old)
+
+
+def merge_by_base(target, source):
+    """Add the variants of source to target. Each alias keeps the best file."""
+    for base_alias, variants in source.items():
+        mine = target.setdefault(base_alias, OrderedDict())
+        for quant, v in variants.items():
+            if is_better(v, mine.get(quant)):
+                mine[quant] = v
 
 
 def parse_filename(rfilename, quant_re):
     """Derive (base_alias, family_alias, quant, params, version) from a
-    llamafile or GGUF filename."""
+    llamafile or GGUF filename. A folder in front is not part of the name."""
+    if HELPER_RE.search(rfilename):
+        return None
+    rfilename = rfilename.rsplit("/", 1)[-1]
     quant_match = quant_re.search(rfilename)
     if not quant_match:
         return None
@@ -156,7 +199,7 @@ def parse_filename(rfilename, quant_re):
     if not family_match:
         return None
     family, version = family_match.group(1).lower(), family_match.group(2)
-    family_alias = f"{family}{version}"
+    family_alias = f"{family}{version}{(family_match.group(3) or '').lower()}"
 
     params_match = PARAMS_RE.search(stem)
     if not params_match:
@@ -191,8 +234,7 @@ def quant_sort_key(quant):
 
 def _harvest_by_extension(candidates, api, args, extension, quant_re, parse_fn, limit=None):
     """Harvest models with a given file extension from HuggingFace.
-    Returns (flat_entries, by_base_dict) following the same scheme as
-    the llamafile harvesting logic.
+    Returns {base_alias: {quant: variant}} (see merge_by_base, _build_entries).
 
     limit: max candidates to process. Defaults to args.limit. Pass 0 or a
     negative value to process every candidate (used for llmfit seeding).
@@ -215,7 +257,7 @@ def _harvest_by_extension(candidates, api, args, extension, quant_re, parse_fn, 
             continue
 
         downloads = getattr(m, "downloads", None) or 0
-        pipeline_tag = getattr(m, "pipeline_tag", None) or ""
+        pipeline_tag = getattr(m, "pipeline_tag", None) or getattr(info, "pipeline_tag", None) or ""
         if pipeline_tag in NON_CHAT_PIPELINE_TAGS:
             continue
         for s in info.siblings:
@@ -227,11 +269,7 @@ def _harvest_by_extension(candidates, api, args, extension, quant_re, parse_fn, 
             if not parsed:
                 continue
             base_alias, family_alias, quant, params_label, version = parsed
-            variants = by_base.setdefault(base_alias, OrderedDict())
-            existing = variants.get(quant)
-            if existing and (existing["downloads"] or 0) >= downloads:
-                continue
-            variants[quant] = {
+            variant = {
                 "family_alias": family_alias,
                 "quant": quant,
                 "params": params_label,
@@ -244,8 +282,9 @@ def _harvest_by_extension(candidates, api, args, extension, quant_re, parse_fn, 
                 "filename": s.rfilename,
                 "repo": model_id,
             }
+            merge_by_base(by_base, {base_alias: {quant: variant}})
 
-    return _build_entries(by_base), by_base
+    return by_base
 
 
 def lfs_sha256(sibling):
@@ -308,10 +347,13 @@ def _build_entries(by_base):
         for quant, v in variants.items():
             suffix = quant_suffix(quant)
             best = by_suffix.get(suffix)
-            if best is None or quant_preference(quant) < quant_preference(best["quant"]):
+            if best is None or (is_derivative(v), quant_preference(quant)) < (
+                    is_derivative(best), quant_preference(best["quant"])):
                 by_suffix[suffix] = v
 
-        quants = sorted((v["quant"] for v in by_suffix.values()), key=quant_sort_key)
+        # The default is an original when there is one, then Q4.
+        quants = [v["quant"] for v in sorted(
+            by_suffix.values(), key=lambda v: (is_derivative(v), quant_sort_key(v["quant"])))]
         default_variant = by_suffix[quant_suffix(quants[0])]
 
         entries.append(make_entry(base_alias, default_variant))
@@ -322,8 +364,9 @@ def _build_entries(by_base):
         family = default_variant["family_alias"]
         if family != base_alias:
             best = family_smallest.get(family)
-            if best is None or params_sort < best[0]:
-                family_smallest[family] = (params_sort, base_alias, default_variant)
+            rank = (is_derivative(default_variant), params_sort)
+            if best is None or rank < best[0]:
+                family_smallest[family] = (rank, base_alias, default_variant)
 
     for family, (_, base_alias, variant) in family_smallest.items():
         entries.insert(0, make_entry(family, variant, note=" [default]"))
@@ -404,6 +447,27 @@ def bump_patch(version):
     return f"{major}.{minor}.{int(patch) + 1}"
 
 
+def read_by_base(path, quant_re):
+    """The variants of an existing registry file, for --rename: the aliases
+    are made again from the file names, with no network."""
+    by_base = OrderedDict()
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    for block in re.split(r"^  - ", text, flags=re.M)[1:]:
+        e = {k: json.loads(v) for k, v in re.findall(r"^\s*(\w+): (.+)$", block, re.M)}
+        parsed = parse_filename(e["filename"], quant_re)
+        if not parsed:
+            continue
+        base_alias, family_alias, quant, params_label, version = parsed
+        merge_by_base(by_base, {base_alias: {quant: {
+            "family_alias": family_alias, "quant": quant, "params": params_label, "version": version,
+            "url": e["url"], "size_bytes": e["size_bytes"], "sha256": e.get("sha256", ""),
+            "downloads": e["downloads"], "pipeline_tag": e.get("pipeline_tag", ""),
+            "filename": e["filename"], "repo": e["repo"],
+        }}})
+    return by_base
+
+
 def registry_text(path, title, key, entries):
     """The registry file for entries: same version when the entries are
     unchanged, patch-bumped when they changed, 1.0.0 for a new file."""
@@ -437,6 +501,8 @@ def main():
         help="Include Chinese AI labs (DeepSeek, Qwen, Yi, GLM, InternLM, …) in GGUF harvest. "
              "Default: on when --gguf is set. Use --no-chinese-labs to disable.",
     )
+    parser.add_argument("--rename", action="store_true",
+                        help="Make the aliases of the existing files again, with no network")
     args = parser.parse_args()
     # Nightly and local GGUF harvests must keep Chinese labs unless explicitly disabled.
     if args.chinese_labs is None:
@@ -448,6 +514,11 @@ def main():
         out_dir = MODELS_DIR
     else:
         out_dir = None
+
+    if args.rename:
+        write_registries(out_dir, _build_entries(read_by_base(os.path.join(MODELS_DIR, "llamafile.yaml"), QUANT_RE)),
+                         _build_entries(read_by_base(os.path.join(MODELS_DIR, "gguf.yaml"), GGUF_QUANT_RE)))
+        return
 
     api = new_hf_api()
     all_models = list(api.list_models(search="llamafile", sort="downloads", limit=200))
@@ -462,17 +533,16 @@ def main():
 
     candidates = primary + secondary
 
-    entries, _ = _harvest_by_extension(candidates, api, args, ".llamafile", QUANT_RE, parse_llamafile_name)
+    entries = _build_entries(
+        _harvest_by_extension(candidates, api, args, ".llamafile", QUANT_RE, parse_llamafile_name))
 
     # ── GGUF harvesting ──
-    gguf_entries = []
+    ggufs = OrderedDict()  # all searches together, so that an alias is there once
     if args.gguf:
         gguf_models = list(api.list_models(search="gguf", sort="downloads", limit=200))
         gguf_models.sort(key=lambda m: m.downloads or 0, reverse=True)
         gguf_primary = [m for m in gguf_models]
-        gguf_entries, _ = _harvest_by_extension(gguf_primary, api, args, ".gguf", GGUF_QUANT_RE, parse_gguf_name)
-
-        seen_repos = {e["repo"] for e in gguf_entries}
+        ggufs = _harvest_by_extension(gguf_primary, api, args, ".gguf", GGUF_QUANT_RE, parse_gguf_name)
 
         # ── llmfit gguf_sources seed ──
         # Top-download HF search currently surfaces brand-new models that
@@ -481,21 +551,10 @@ def main():
         llmfit_repos = load_llmfit_gguf_repos()
         if llmfit_repos:
             print(f"  llmfit: {len(llmfit_repos)} gguf_sources repos", file=sys.stderr)
-            seed_models = [
-                _SeedModel(r) for r in llmfit_repos if r not in seen_repos
-            ]
-            if seed_models:
-                # limit=0: process every llmfit-sourced repo, not just top N.
-                seed_entries, _ = _harvest_by_extension(
-                    seed_models, api, args, ".gguf", GGUF_QUANT_RE, parse_gguf_name, limit=0,
-                )
-                added = 0
-                for e in seed_entries:
-                    if e["repo"] not in seen_repos:
-                        seen_repos.add(e["repo"])
-                        gguf_entries.append(e)
-                        added += 1
-                print(f"  llmfit: +{added} entries from gguf_sources", file=sys.stderr)
+            # limit=0: process every llmfit-sourced repo, not just top N.
+            merge_by_base(ggufs, _harvest_by_extension(
+                [_SeedModel(r) for r in llmfit_repos], api, args, ".gguf", GGUF_QUANT_RE, parse_gguf_name, limit=0,
+            ))
         else:
             print("  llmfit: not available — skip gguf_sources seed", file=sys.stderr)
 
@@ -511,15 +570,16 @@ def main():
                     lab_filtered = [m for m in lab_models if name_filter in m.modelId.lower()]
                     print(f"  {name_filter}: {len(lab_models)} search results, {len(lab_filtered)} after name filter")
                     if lab_filtered:
-                        lab_entries, _ = _harvest_by_extension(lab_filtered, api, args, ".gguf", GGUF_QUANT_RE, parse_gguf_name)
-                        for e in lab_entries:
-                            if e["repo"] not in seen_repos:
-                                seen_repos.add(e["repo"])
-                                gguf_entries.append(e)
-                                print(f"    + {e['alias']} ({e['repo']})")
+                        merge_by_base(ggufs, _harvest_by_extension(
+                            lab_filtered, api, args, ".gguf", GGUF_QUANT_RE, parse_gguf_name))
                 except Exception as ex:
                     print(f"  {name_filter}: FAILED — {ex}")
 
+    write_registries(out_dir, entries, _build_entries(ggufs))
+
+
+def write_registries(out_dir, entries, gguf_entries):
+    """Write both registry files, or print them when out_dir is None."""
     llamafile_path = os.path.join(out_dir or MODELS_DIR, "llamafile.yaml")
     gguf_path = os.path.join(out_dir or MODELS_DIR, "gguf.yaml")
     llamafile_text = registry_text(llamafile_path, "llamafile", "llamafiles", entries)

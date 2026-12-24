@@ -59,7 +59,8 @@ chat:
 **See all available aliases:**
 
 ```bash
-kdeps llamafile list          # show known model aliases and sizes
+kdeps llm models              # known model aliases and sizes
+kdeps llm models llama        # only the names that contain llama
 kdeps upgrade models           # newest registry (harvested nightly from HuggingFace)
 ```
 
@@ -74,12 +75,12 @@ Known aliases and their sizes:
 
 A chat with `loop:` needs a model that calls tools. A 1B model does not. Use `ministral3` or larger.
 
-The registry has 100+ aliases. Use `kdeps llamafile list` to see the full list.
+The registry has 100+ aliases. Use `kdeps llm models` to see the full list.
 
 **Use llamafile in a workflow:**
 
 ```yaml
-# ~/.kdeps/assets/defaults/executors.yaml (the executor defaults)
+# ~/.kdeps/config.yaml
 llm:
   backend: file    # default -- no change needed unless you switched backends
 ```
@@ -137,7 +138,7 @@ ollama pull qwen2.5:7b      # Qwen 2.5 7B
 **Set Ollama as the default backend in config:**
 
 ```yaml
-# ~/.kdeps/assets/defaults/executors.yaml (the executor defaults)
+# ~/.kdeps/config.yaml
 llm:
   backend: ollama
   base_url: http://localhost:11434/v1    # Ollama OpenAI-compatible endpoint
@@ -174,15 +175,22 @@ chat:
 
 ## GGUF backend (llama.cpp)
 
-The `gguf` backend is a third option. It serves GGUF model files through `llama-server` (llama.cpp). You must install `llama-server` separately. In return, you get fine control of quantization and context size.
+The `gguf` backend is a third option. It serves GGUF model files through `llama-server` (llama.cpp). kdeps installs `llama-server` the first time, when it is not in your `PATH`. This backend has more models and more quantizations than llamafile.
 
 ```yaml
-# ~/.kdeps/assets/defaults/executors.yaml (the executor defaults)
+# ~/.kdeps/config.yaml
 llm:
   backend: gguf
 ```
 
-Known GGUF aliases: `qwen3.5`, `qwen3.5:4b`, `qwen3.5:9b`, `qwen3.5:27b`, `qwen3.5:122b`, `qwen3`, `gemma4`, `glm4.5`, `glm4.7`, `yi34`, `yi6`, `dolphin2.9`, `hermes2.5`. Each has quantization variants (`-q4`, `-q6`, `-q8`, ...). Find more with `kdeps llamafile list`.
+Some GGUF aliases are `qwen3`, `qwen3.5`, `qwen3.5:9b`, `gemma4`, `glm4` and `yi1.5`. Many have quantization variants (`-q4`, `-q6`, `-q8`). The registry changes each night, so look for a name first:
+
+```bash
+kdeps llm models qwen --type gguf
+kdeps model qwen3.5 --plan          # the size, and a check of your disk and RAM
+```
+
+The name of a family (`qwen3.5`) is its smallest original model. The `FROM` column shows who made the file. Some files are changed copies, and their repository name says so (for example `Uncensored` or `Distilled`).
 
 Environment overrides:
 - `KDEPS_LLAMA_SERVER_BIN` - path to the `llama-server` binary

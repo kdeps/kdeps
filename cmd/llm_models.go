@@ -89,9 +89,9 @@ func runLLMModels(kind, text string) error {
 	})
 
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, llmModelsPad, ' ', 0)
-	fmt.Fprintln(w, "TYPE\tALIAS\tPARAMS\tQUANT\tSIZE\tDOWNLOADS")
+	fmt.Fprintln(w, "TYPE\tALIAS\tPARAMS\tQUANT\tSIZE\tDOWNLOADS\tFROM")
 	for _, m := range models {
-		printHarvestRow(w, m.kind, m.alias, m.params, m.quant, m.size, m.downloads)
+		printHarvestRow(w, m.kind, m.alias, m.params, m.quant, m.size, m.downloads, m.repo)
 	}
 	if err := w.Flush(); err != nil {
 		return err
@@ -105,12 +105,13 @@ type harvestModel struct {
 	kind, alias, params, quant string
 	size                       int64
 	downloads                  int
+	repo                       string // on HuggingFace
 }
 
 func llamafileModels() []harvestModel {
 	var out []harvestModel
 	for _, m := range llm.ListLlamafileMappings() {
-		out = append(out, harvestModel{"LF", m.Alias, m.Params, m.Quantization, m.SizeBytes, m.Downloads})
+		out = append(out, harvestModel{"LF", m.Alias, m.Params, m.Quantization, m.SizeBytes, m.Downloads, m.Repo})
 	}
 	return out
 }
@@ -118,12 +119,18 @@ func llamafileModels() []harvestModel {
 func ggufModels() []harvestModel {
 	var out []harvestModel
 	for _, m := range llm.ListGGUFMappings() {
-		out = append(out, harvestModel{"GGUF", m.Alias, m.Params, m.Quantization, m.SizeBytes, m.Downloads})
+		out = append(out, harvestModel{"GGUF", m.Alias, m.Params, m.Quantization, m.SizeBytes, m.Downloads, m.Repo})
 	}
 	return out
 }
 
-func printHarvestRow(w *tabwriter.Writer, kind, alias, params, quant string, sizeBytes int64, downloads int) {
+func printHarvestRow(
+	w *tabwriter.Writer,
+	kind, alias, params, quant string,
+	sizeBytes int64,
+	downloads int,
+	repo string,
+) {
 	size := "?"
 	if sizeBytes > 0 {
 		size = fmt.Sprintf("%.1f GB", float64(sizeBytes)/llmModelsBytesPerG)
@@ -135,5 +142,5 @@ func printHarvestRow(w *tabwriter.Writer, kind, alias, params, quant string, siz
 	case downloads > 0:
 		dl = strconv.Itoa(downloads)
 	}
-	fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n", kind, alias, params, quant, size, dl)
+	fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", kind, alias, params, quant, size, dl, repo)
 }

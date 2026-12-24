@@ -60,6 +60,8 @@ run.missing_key.where: |-
 run.missing_key.misplaced: "#   ~/.kdeps/config.yaml has {key} at the top level: indent it under llm:"
 # kdeps model: a cloud model whose API key is not set ({env} is the variable).
 model.key_next: "Set {env} in the shell or in .env next to workflow.yaml before kdeps run (kdeps validate reports it)."
+# kdeps model NAME when llm.backend is Ollama or a server of the user's own.
+model.on_server: "on {server} (llm.backend in ~/.kdeps/config.yaml). For the copy that kdeps runs itself, add --backend file"
 model.no_tools: "Warning: this project has a tool-using loop. {model} does not call tools.\nUse ministral3 (or larger) for an agent that uses tools: kdeps model ministral3"
 
 # kdeps export k8s: the next steps, on stderr ({pkg} the package file,

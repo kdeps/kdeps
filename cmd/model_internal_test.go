@@ -169,7 +169,11 @@ func TestDescribeModel_DownloadedAndGGUF(t *testing.T) {
 	choice, err = describeModel("qwen4", "")
 	require.NoError(t, err)
 	assert.Equal(t, "gguf", choice.backend)
-	assert.Equal(t, "a local GGUF model (needs llama-server)", choice.about)
+	assert.Regexp(
+		t,
+		`^a local GGUF model, [0-9.]+ GB, kdeps downloads it and llama-server on the first run$`,
+		choice.about,
+	)
 }
 
 func TestChatFiles_Errors(t *testing.T) {
