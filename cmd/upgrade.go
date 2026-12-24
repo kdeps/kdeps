@@ -29,6 +29,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 	kupgrade "github.com/kdeps/kdeps/v3/pkg/upgrade"
 )
 
@@ -65,6 +66,9 @@ func runUpgradeCmd(w io.Writer, nightly bool, targetVersion string) error {
 	}
 	result, err := checkFunc(ctx)
 	if err != nil {
+		if mirror.Base() != "" {
+			fmt.Fprintln(w, notices.Text("upgrade.with_mirror"))
+		}
 		return fmt.Errorf("upgrade: check failed: %w", err)
 	}
 	if !result.Available {

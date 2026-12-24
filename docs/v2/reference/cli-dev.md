@@ -451,7 +451,7 @@ kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 | RAM | Total RAM, 4096 MB or more for a local language model |
 | Port | The default port 16395 is free |
 | PyBot | `python3` is on PATH, and PyBot is downloaded or not yet |
-| Network | kdeps can reach `codeload.github.com:443`. Skipped when `KDEPS_OFFLINE_MODE` is `true` |
+| Network | kdeps can reach `codeload.github.com:443`. Skipped when `KDEPS_OFFLINE_MODE` is `true`. With `KDEPS_REGISTRY_MIRROR`, kdeps can read the mirror |
 | MCP server | Only with a workflow: kdeps connects to the server and finds each tool that the workflow calls |
 
 Exits with code 1 when any check has FAIL status.

@@ -122,7 +122,7 @@ func TestDownloadPybot_ShowsProgress(t *testing.T) {
 	progressOut = buf
 	t.Cleanup(func() { progressOut = orig })
 
-	spec := pybotSpec{URL: pybotServer(t, data, http.StatusOK), SHA256: hex.EncodeToString(sum[:]), Dir: "top"}
+	spec := pybotSpec{URL: pybotServer(t, data), SHA256: hex.EncodeToString(sum[:]), Dir: "top"}
 	require.NoError(t, downloadPybot(t.Context(), spec, t.TempDir()))
 	out := buf.String()
 	assert.Contains(t, out, "Downloading PyBot")

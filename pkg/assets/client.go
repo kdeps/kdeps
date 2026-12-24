@@ -24,8 +24,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	neturl "net/url"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
@@ -73,6 +75,9 @@ type Client struct {
 	// after each file finishes.
 	OnProgress ProgressFunc
 	sources    []source
+	// down has the sources that gave no answer at all. A firewall can block
+	// one host for good; without this, every file waits for it again.
+	down sync.Map
 }
 
 // NewClient returns a client for $KDEPS_ASSETS_URL (a base URL laid out like
@@ -138,12 +143,27 @@ func (c *Client) get(ctx context.Context, url func(source) string) ([]byte, erro
 		return nil, ErrDisabled
 	}
 	var errs []error
-	for _, s := range c.sources {
-		data, err := c.fetch(ctx, url(s))
+	// The sources that did not answer before come last, but they still count:
+	// a 404 of the others alone does not say that a file is gone.
+	var order, last []int
+	for i := range c.sources {
+		if _, isDown := c.down.Load(i); isDown {
+			last = append(last, i)
+		} else {
+			order = append(order, i)
+		}
+	}
+	for _, i := range append(order, last...) {
+		data, err := c.fetch(ctx, url(c.sources[i]))
 		if err == nil {
+			c.down.Delete(i)
 			return data, nil
 		}
 		errs = append(errs, err)
+		var noAnswer *neturl.Error
+		if errors.As(err, &noAnswer) && ctx.Err() == nil {
+			c.down.Store(i, true)
+		}
 		if ctx.Err() != nil {
 			break
 		}

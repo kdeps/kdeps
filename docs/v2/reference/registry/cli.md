@@ -44,12 +44,12 @@ Each is a top-level `kdeps` command.
 | `kdeps create OWNER/REPO@TAG` | Print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
 | `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it |
 | `kdeps verify [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
-| `kdeps mirror DIR` | Copy every registry index, every package archive and every asset version into `DIR`, for offline installs; `--skip-assets` copies the registries and packages only. See [Offline mirror](#offline-mirror) |
+| `kdeps mirror DIR` | Copy every registry index, every package archive, every asset version and PyBot into `DIR`, for offline installs; `--skip-assets` copies the registries and packages only. See [Offline mirror](#offline-mirror) |
 | `kdeps profile` | Choose what assets kdeps installs: `minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or sets and items; no name opens the picker. Items the new profile leaves out are removed |
 
 ## Offline mirror
 
-`kdeps mirror DIR` copies everything kdeps installs into one folder: the index of each registry (`kdeps/registry` and your `registries:` list), the package archive each formula names, and every version of every kdeps asset. Run it again to bring the folder up to date; files already there with the right checksum are kept.
+`kdeps mirror DIR` copies everything kdeps installs into one folder: the index of each registry (`kdeps/registry` and your `registries:` list), the package archive each formula names, every version of every kdeps asset, and PyBot, the model of a new project. Run it again to bring the folder up to date; files already there with the right checksum are kept.
 
 ```bash
 # On a machine with the internet
@@ -57,19 +57,28 @@ kdeps mirror /mnt/kdeps-mirror
 
 # On the air-gapped machine: the folder itself, or any web server that serves it
 export KDEPS_REGISTRY_MIRROR=/mnt/kdeps-mirror     # or https://mirror.internal/kdeps
-kdeps update
-kdeps install invoice-extractor
-kdeps install tools/bash_exec
+kdeps new my-agent && cd my-agent
+kdeps run --dev
 ```
 
-With `KDEPS_REGISTRY_MIRROR` set, kdeps reads registries, packages and assets only from the mirror. Package archives are still checked against the sha256 in their formula; a formula with no sha256 is not copied. `KDEPS_REGISTRY_ARCHIVE_URL` and `KDEPS_ASSETS_URL`, when set, take precedence for their part.
+A first copy has about 1400 files. `kdeps mirror` shows how far it is.
+
+The mirror does not hold everything that a computer with no internet needs. Copy these yourself:
+
+- **kdeps**: download the archive or the package for the computer from the [releases page](https://github.com/kdeps/kdeps/releases).
+- **Local models**: run the agent once on a computer with the internet, then copy `~/.kdeps/models`.
+- **Python**: PyBot needs `python3`.
+
+`kdeps doctor` checks that the mirror answers.
+
+With `KDEPS_REGISTRY_MIRROR` set, kdeps reads registries, packages and assets only from the mirror. If the mirror has no PyBot (it is from an older kdeps), kdeps downloads PyBot from the internet, except when `KDEPS_OFFLINE_MODE` is `true`. Package archives are still checked against the sha256 in their formula; a formula with no sha256 is not copied. `KDEPS_REGISTRY_ARCHIVE_URL` and `KDEPS_ASSETS_URL`, when set, take precedence for their part.
 
 The folder layout:
 
 | Path | Holds |
 |---|---|
 | `<owner>/<repo>/tar.gz/HEAD` | a registry's formulas, as `codeload.github.com` serves them |
-| `packages/<sha256>` | a package archive, named by its checksum |
+| `packages/<sha256>` | a package archive or PyBot, named by its checksum |
 | `assets/index.json`, `assets/<set>/<name>/<version>.yaml` | the kdeps assets, laid out as `KDEPS_ASSETS_URL` expects |
 
 ## What kdeps installs

@@ -122,6 +122,8 @@ upgrade.no_terminal: |-
 upgrade.assets_next: |-
   The prompts, tools and templates have versions of their own. To update them:
     kdeps upgrade
+upgrade.with_mirror: |-
+  The mirror in KDEPS_REGISTRY_MIRROR does not hold kdeps itself. Download the archive on a computer with the internet, and copy it here: https://github.com/kdeps/kdeps/releases
 upgrade.kdeps_itself: |-
   kdeps itself is not a package. To update it: kdeps --upgrade. To remove it: https://kdeps.com/reference/start/installation#remove-kdeps
 

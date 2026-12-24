@@ -116,8 +116,12 @@ func knowledgeVaultCheck() []config.HealthCheck {
 		return nil
 	}
 	c := config.HealthCheck{Name: "Knowledge vault", Status: config.HealthPass}
-	notes, err := knowledge.CurrentManifest(knowledge.Vault{Root: root})
+	var notes knowledge.Manifest
+	var err error
 	_, statErr := os.Stat(root)
+	if statErr == nil {
+		notes, err = knowledge.CurrentManifest(knowledge.Vault{Root: root})
+	}
 	switch {
 	case errors.Is(statErr, os.ErrNotExist) && kc.Vault == "":
 		c.Message = "none yet: kdeps knowledge init makes one"

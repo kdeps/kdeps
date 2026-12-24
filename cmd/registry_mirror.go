@@ -33,6 +33,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
@@ -64,7 +65,9 @@ func newRegistryMirrorCmd() *cobra.Command {
 		Short: "Copy the registries, their packages and the kdeps assets into a folder for offline installs",
 		Long: `Copy everything kdeps installs into DIR: the index of every registry
 (kdeps/registry and the registries: list in ~/.kdeps/config.yaml), every
-package archive the formulas name, and every version of every kdeps asset.
+package archive the formulas name, every version of every kdeps asset, and
+PyBot, the model of a new project. Other local models are not in it: copy
+their files from ~/.kdeps/models.
 
 Run it again to bring the mirror up to date: files already there with the
 right checksum are not downloaded again.
@@ -89,6 +92,9 @@ mirror as from the internet.`,
 
 // mirrorWorkers is how many asset files kdeps mirror downloads at once.
 const mirrorWorkers = 8
+
+// mirrorProgressLines is about how many progress lines the asset copy prints.
+const mirrorProgressLines = 10
 
 // mirrorStats counts what one kdeps mirror run did.
 type mirrorStats struct {
@@ -127,6 +133,11 @@ func runRegistryMirror(ctx context.Context, out io.Writer, dir string, withAsset
 			errs = append(errs, assetErr)
 		}
 		fmt.Fprintf(out, "Assets: %s\n", st)
+		models, pybotErr := mirrorPybot(out, abs)
+		if pybotErr != nil {
+			errs = append(errs, fmt.Errorf("PyBot: %w", pybotErr))
+		}
+		fmt.Fprintf(out, "PyBot: %s\n", models)
 	}
 	if err = errors.Join(errs...); err != nil {
 		return fmt.Errorf("mirror %s is incomplete: %w", dir, err)
@@ -206,6 +217,43 @@ func mirrorPackage(f formulas.Formula, dst string) error {
 	return os.Rename(part, dst)
 }
 
+// mirrorPybot copies PyBot, the model of a chat that names none, for each
+// version of its asset in the mirror. It goes where package archives go, by
+// its checksum.
+func mirrorPybot(out io.Writer, dir string) (mirrorStats, error) {
+	var st mirrorStats
+	files, err := filepath.Glob(filepath.Join(dir, mirror.AssetsDir, "models", "pybot", "*.yaml"))
+	if err != nil {
+		return st, err
+	}
+	var errs []error
+	seen := map[string]bool{}
+	for _, file := range files {
+		data, readErr := os.ReadFile(file)
+		if readErr != nil {
+			errs = append(errs, readErr)
+			continue
+		}
+		url, sum, specErr := llm.PybotDownload(data)
+		if specErr != nil || seen[sum] {
+			continue // An old version of the asset with another layout, or the same PyBot.
+		}
+		seen[sum] = true
+		dst := filepath.Join(dir, filepath.FromSlash(mirror.PackagePath(sum)))
+		if verifySHA256(dst, sum) == nil {
+			st.kept++
+			continue
+		}
+		fmt.Fprintln(out, "Copying PyBot, the model of a new project (14 MB)...")
+		if dlErr := mirrorPackage(formulas.Formula{Name: "pybot", Tarball: url, SHA256: sum}, dst); dlErr != nil {
+			errs = append(errs, dlErr)
+			continue
+		}
+		st.downloaded++
+	}
+	return st, errors.Join(errs...)
+}
+
 // mirrorDownload writes the body of url to dst, replacing it whole.
 func mirrorDownload(ctx context.Context, url, dst string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -239,6 +287,36 @@ func mirrorDownload(ctx context.Context, url, dst string) error {
 	return os.Rename(part, dst)
 }
 
+// mirrorAssetJob is one asset file that the mirror does not have yet.
+type mirrorAssetJob struct {
+	id  string
+	v   assets.IndexVersion
+	dst string
+}
+
+// missingAssets lists the asset files of idx that root does not hold, and
+// counts the ones that it does.
+func missingAssets(idx assets.Index, root string) ([]mirrorAssetJob, int) {
+	ids := make([]string, 0, len(idx.Items))
+	for id := range idx.Items {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	var jobs []mirrorAssetJob
+	kept := 0
+	for _, id := range ids {
+		for _, v := range idx.Items[id].Versions {
+			dst := filepath.Join(root, filepath.FromSlash(assets.PublishedPath(id, v.Version)))
+			if data, err := os.ReadFile(dst); err == nil && assets.Sum(data) == v.SHA256 {
+				kept++
+				continue
+			}
+			jobs = append(jobs, mirrorAssetJob{id, v, dst})
+		}
+	}
+	return jobs, kept
+}
+
 // mirrorAssets copies the assets index and every published version of every
 // asset into dir/assets, laid out as KDEPS_ASSETS_URL expects.
 func mirrorAssets(ctx context.Context, out io.Writer, dir string) (mirrorStats, error) {
@@ -249,27 +327,8 @@ func mirrorAssets(ctx context.Context, out io.Writer, dir string) (mirrorStats, 
 		return st, err
 	}
 	root := filepath.Join(dir, mirror.AssetsDir)
-	ids := make([]string, 0, len(idx.Items))
-	for id := range idx.Items {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	type job struct {
-		id  string
-		v   assets.IndexVersion
-		dst string
-	}
-	var jobs []job
-	for _, id := range ids {
-		for _, v := range idx.Items[id].Versions {
-			dst := filepath.Join(root, filepath.FromSlash(assets.PublishedPath(id, v.Version)))
-			if data, readErr := os.ReadFile(dst); readErr == nil && assets.Sum(data) == v.SHA256 {
-				st.kept++
-				continue
-			}
-			jobs = append(jobs, job{id, v, dst})
-		}
-	}
+	jobs, kept := missingAssets(idx, root)
+	st.kept = kept
 	if len(jobs) > 0 {
 		fmt.Fprintf(out, "Copying %d asset files...\n", len(jobs))
 	}
@@ -277,6 +336,7 @@ func mirrorAssets(ctx context.Context, out io.Writer, dir string) (mirrorStats, 
 		mu   sync.Mutex
 		wg   sync.WaitGroup
 		errs []error
+		done int
 		sem  = make(chan struct{}, mirrorWorkers)
 	)
 	for _, j := range jobs {
@@ -291,6 +351,10 @@ func mirrorAssets(ctx context.Context, out io.Writer, dir string) (mirrorStats, 
 			}
 			mu.Lock()
 			defer mu.Unlock()
+			// About ten lines in all: a first copy takes minutes.
+			if done++; done%max(len(jobs)/mirrorProgressLines, 1) == 0 && len(jobs) > mirrorProgressLines {
+				fmt.Fprintf(out, "  %d of %d\n", done, len(jobs))
+			}
 			if fileErr != nil {
 				errs = append(errs, fileErr)
 				return

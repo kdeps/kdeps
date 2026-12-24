@@ -28,6 +28,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 	"github.com/kdeps/kdeps/v3/pkg/upgrade"
 )
 
@@ -86,6 +87,11 @@ func TestRunUpgradeCmd_CheckFails(t *testing.T) {
 	err := runUpgradeCmd(&out, false, "")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "check failed")
+	assert.NotContains(t, out.String(), "mirror")
+
+	t.Setenv(mirror.Env, t.TempDir())
+	require.Error(t, runUpgradeCmd(&out, false, ""))
+	assert.Contains(t, out.String(), "does not hold kdeps itself")
 }
 
 func TestRunUpgradeCmd_UpToDate(t *testing.T) {
