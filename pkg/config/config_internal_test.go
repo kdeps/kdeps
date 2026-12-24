@@ -997,3 +997,30 @@ func TestListenDefaults_DrainDuration(t *testing.T) {
 	assert.Equal(t, 3*time.Second, (&ListenDefaults{Drain: "3s"}).DrainDuration())
 	assert.Equal(t, 60*time.Second, (&ListenDefaults{}).DrainDuration())
 }
+
+func TestMergeConfig_KnowledgeKeepsWhatTheProfileLeavesOut(t *testing.T) {
+	on, off := true, false
+	dst := &Config{Knowledge: &KnowledgeConfig{
+		Enabled: &on, Vault: "/all", Recall: KnowledgeRecallConfig{Hops: 1, BudgetTokens: 900},
+	}}
+	global := dst.Knowledge
+	mergeConfig(dst, &Config{Knowledge: &KnowledgeConfig{Vault: "/mine", WorkflowNotes: &off}})
+	assert.Equal(t, &KnowledgeConfig{
+		Enabled: &on, Vault: "/mine", WorkflowNotes: &off, Recall: KnowledgeRecallConfig{Hops: 1, BudgetTokens: 900},
+	}, dst.Knowledge)
+	assert.Equal(t, "/all", global.Vault, "the global settings are not written to")
+	mergeConfig(dst, &Config{})
+	assert.Equal(t, "/mine", dst.Knowledge.Vault)
+}
+
+func TestIsEmptyAgentProfile_CountsEverySection(t *testing.T) {
+	assert.True(t, (&Config{}).IsEmptyAgentProfile())
+	for name, c := range map[string]*Config{
+		"knowledge":   {Knowledge: &KnowledgeConfig{Vault: "/v"}},
+		"identity":    {Identity: &IdentityConfig{}},
+		"token":       {APIAuthToken: "x"},
+		"api_clients": {APIClients: map[string]string{"a": "b"}},
+	} {
+		assert.False(t, c.IsEmptyAgentProfile(), name)
+	}
+}

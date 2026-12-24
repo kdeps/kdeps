@@ -135,6 +135,9 @@ type ChatConfig struct {
 	// ~/.kdeps/config.yaml knowledge:). Nil or true: on when the vault has a
 	// graph; false: skip recall for this call.
 	Knowledge *bool `yaml:"knowledge,omitempty"`
+	// NoteText adds the text of the recalled notes to the prompt, within the
+	// recall token budget. Without it a chat gets their paths and summaries.
+	NoteText bool `yaml:"noteText,omitempty"`
 	// PromptCaching caches the system prompt at the provider level to reduce cost.
 	// Currently only Anthropic honors this field.
 	PromptCaching bool `yaml:"promptCaching,omitempty"`

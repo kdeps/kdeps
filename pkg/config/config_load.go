@@ -24,6 +24,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 
 	"github.com/spf13/afero"
 	"gopkg.in/yaml.v3"
@@ -70,6 +71,17 @@ func LoadStruct() (*Config, error) {
 	return load()
 }
 
+// activeAgent is the agent whose profile LoadWithAgent applied last.
+//
+//nolint:gochecknoglobals // the profile's values go to the process environment too
+var activeAgent atomic.Value
+
+// ActiveAgent is the name of the agent whose profile applies to this process, or "".
+func ActiveAgent() string {
+	name, _ := activeAgent.Load().(string)
+	return name
+}
+
 // LoadStructWithAgent loads config.yaml with the named agent profile merged,
 // without applying env vars.
 func LoadStructWithAgent(agentName string) (*Config, error) {
@@ -107,6 +119,7 @@ func LoadWithAgent(agentName string) (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	activeAgent.Store(agentName)
 	if agentName != "" && cfg.Agents != nil {
 		if profile, ok := cfg.Agents[agentName]; ok {
 			mergeConfig(cfg, &profile)

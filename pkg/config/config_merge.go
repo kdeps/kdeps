@@ -31,11 +31,40 @@ func mergeConfig(dst *Config, src *Config) {
 	if src.Identity != nil {
 		dst.Identity = src.Identity
 	}
-	if src.Knowledge != nil {
-		dst.Knowledge = src.Knowledge
-	}
+	mergeKnowledge(dst, src.Knowledge)
 	if src.ApprovalEmail != (ApprovalEmailConfig{}) {
 		dst.ApprovalEmail = src.ApprovalEmail
+	}
+}
+
+// mergeKnowledge overlays the knowledge settings that src sets onto dst's.
+func mergeKnowledge(dst *Config, src *KnowledgeConfig) {
+	if src == nil {
+		return
+	}
+	var k KnowledgeConfig
+	if dst.Knowledge != nil {
+		k = *dst.Knowledge
+	}
+	if src.Enabled != nil {
+		k.Enabled = src.Enabled
+	}
+	if src.WorkflowNotes != nil {
+		k.WorkflowNotes = src.WorkflowNotes
+	}
+	setStrIfNotEmpty(&k.Vault, src.Vault)
+	setStrIfNotEmpty(&k.Build, src.Build)
+	setStrIfNotEmpty(&k.Extract.Model, src.Extract.Model)
+	setStrIfNotEmpty(&k.Extract.Backend, src.Extract.Backend)
+	setIntIfPositive(&k.Extract.Workers, src.Extract.Workers)
+	setIntIfPositive(&k.Recall.Hops, src.Recall.Hops)
+	setIntIfPositive(&k.Recall.BudgetTokens, src.Recall.BudgetTokens)
+	dst.Knowledge = &k
+}
+
+func setIntIfPositive(dst *int, src int) {
+	if src > 0 {
+		*dst = src
 	}
 }
 

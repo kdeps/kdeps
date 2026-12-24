@@ -19,9 +19,10 @@
 package llm
 
 import (
-	"context"
 	"fmt"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -41,7 +42,11 @@ var configuredVault = knowledge.Configured
 // resource sets knowledge: false or the config turns the vault off. The
 // structural graph is brought current first. No model is involved. A nil
 // context leaves an existing graph as it is.
-func knowledgeRecall(ctx context.Context, cfg *domain.ChatConfig, prompt string) string {
+//
+// A chat with the read_file tool gets paths it can read. Any other chat gets
+// the names and summaries, and with noteText the text of the notes. Facts and
+// run logs that kdeps saved for other projects are left out.
+func knowledgeRecall(ctx *executor.ExecutionContext, cfg *domain.ChatConfig, prompt string) string {
 	if (cfg.Knowledge != nil && !*cfg.Knowledge) || strings.TrimSpace(prompt) == "" {
 		return ""
 	}
@@ -49,14 +54,50 @@ func knowledgeRecall(ctx context.Context, cfg *domain.ChatConfig, prompt string)
 	if kc.Enabled != nil && !*kc.Enabled {
 		return ""
 	}
-	if err := knowledge.Ensure(ctx, vault); err != nil {
+	if err := knowledge.Ensure(chatContext(ctx), vault); err != nil {
 		return ""
 	}
-	ix := knowledge.SharedIndex(knowledge.GraphDir(vault))
-	if ix == nil {
-		return ""
+	r := knowledge.RecallFor(knowledge.GraphDir(vault), prompt,
+		kc.Recall.Hops, kc.Recall.BudgetTokens, ownProjects(ctx, vault)...)
+	if cfg.NoteText || !canReadFiles(cfg) {
+		return knowledge.FormatRecallPlain(r, vault, prompt, kc.Recall.BudgetTokens, cfg.NoteText)
 	}
-	return knowledge.FormatRecall(ix.Recall(prompt, kc.Recall.Hops, kc.Recall.BudgetTokens), vault)
+	return knowledge.FormatRecall(r, vault)
+}
+
+const readFileTool = "read_file"
+
+// canReadFiles reports a chat that can open the notes a recall names.
+func canReadFiles(cfg *domain.ChatConfig) bool {
+	return cfg.ToolsAuto ||
+		slices.ContainsFunc(cfg.Tools, func(t domain.Tool) bool { return t.Name == readFileTool })
+}
+
+// ownProjects are the vault's projects that belong to the running workflow:
+// the one named after it, and the ones of its folder and of the folder that
+// kdeps started in (where loop.memory saves).
+func ownProjects(ctx *executor.ExecutionContext, vault string) []string {
+	if ctx == nil {
+		return nil
+	}
+	var own []string
+	if ctx.Workflow != nil && ctx.Workflow.Metadata.Name != "" {
+		own = append(own, ctx.Workflow.Metadata.Name)
+	}
+	v := knowledge.Vault{Root: vault}
+	dirs := []string{ctx.FSRoot}
+	if wd, err := os.Getwd(); err == nil {
+		dirs = append(dirs, wd)
+	}
+	for _, dir := range dirs {
+		if dir == "" {
+			continue
+		}
+		if c := v.CardForDir(dir); c != nil {
+			own = append(own, c.Name)
+		}
+	}
+	return own
 }
 
 // logWorkflowRun adds a chat call to its workflow's run note for the day

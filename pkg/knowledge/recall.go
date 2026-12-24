@@ -22,6 +22,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -172,11 +175,13 @@ func DefaultRecall() (int, int) {
 }
 
 // NewIndex prepares g for recall.
-func NewIndex(g *Graph) *Index {
+func NewIndex(g *Graph) *Index { return newIndex(g, sourceWeight) }
+
+func newIndex(g *Graph, weight func(*Node) float64) *Index {
 	return kgknowledge.NewIndex(&g.Graph, kgknowledge.Options{
 		Words:      wordOptions(),
 		Tuning:     recallTuning(),
-		NodeWeight: sourceWeight,
+		NodeWeight: weight,
 	})
 }
 
@@ -220,6 +225,101 @@ func FormatRecall(r Recall, vault string) string {
 	return Prompt(PromptRecall, map[string]any{"Hits": hits})
 }
 
+// FormatRecallPlain renders a recall for a model that has no tool to read a
+// file: note names as the vault has them, each with its summary, and with
+// text set, the text of the best notes within budget tokens.
+func FormatRecallPlain(r Recall, vault, query string, budget int, text bool) string {
+	if len(r.Hits) == 0 {
+		return ""
+	}
+	p := policy()
+	if budget <= 0 {
+		budget = p.RecallBudget
+	}
+	left := (budget - r.Tokens) * p.BytesPerToken
+	type hit struct{ Path, Summary, Text string }
+	hits := make([]hit, 0, len(r.Hits))
+	for _, h := range r.Hits {
+		one := hit{Path: h.Note, Summary: h.Summary}
+		if text && left > 0 && projectPart(h.Note) != "sessions" && !IsCardPath(h.Note) {
+			one.Text = noteText(filepath.Join(vault, filepath.FromSlash(h.Note)), query, left)
+			left -= len(one.Text)
+		}
+		hits = append(hits, one)
+	}
+	return Prompt(PromptRecallPlain, map[string]any{"Hits": hits})
+}
+
+// noteText is the body of a note when it fits in size bytes, else its
+// paragraphs that share the most words with query, in the note's order.
+func noteText(file, query string, size int) string {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return ""
+	}
+	body := strings.TrimSpace(ParseNote(filepath.Base(file), data).Body)
+	if len(body) <= size {
+		return body
+	}
+	opt := wordOptions()
+	want := kword.Set(kword.Words(query, opt))
+	parts := strings.Split(strings.ReplaceAll(body, "\r\n", "\n"), "\n\n")
+	order := make([]int, len(parts))
+	score := make([]int, len(parts))
+	for i, part := range parts {
+		order[i] = i
+		for w := range kword.Set(kword.Words(part, opt)) {
+			if want[w] {
+				score[i]++
+			}
+		}
+	}
+	sort.SliceStable(order, func(a, b int) bool { return score[order[a]] > score[order[b]] })
+	var keep []int
+	for _, i := range order {
+		cost := len(parts[i]) + len("\n\n[...]\n\n")
+		if score[i] == 0 || cost > size {
+			continue
+		}
+		size -= cost
+		keep = append(keep, i)
+	}
+	sort.Ints(keep)
+	var b strings.Builder
+	last := -1
+	for _, i := range keep {
+		if i != last+1 {
+			b.WriteString("[...]\n\n")
+		}
+		b.WriteString(strings.TrimSpace(parts[i]) + "\n\n")
+		last = i
+	}
+	if len(keep) > 0 && last != len(parts)-1 {
+		b.WriteString("[...]")
+	}
+	return strings.TrimSpace(b.String())
+}
+
+// RecallFor is a recall for a workflow's chat over the graph built in dir. It
+// leaves out what kdeps saved for other projects: their memory notes and run
+// logs hold what their callers said. own names the workflow's projects.
+func RecallFor(dir, query string, hops, budget int, own ...string) Recall {
+	ix, private := sharedIndexFor(dir, own)
+	if ix == nil {
+		return Recall{}
+	}
+	return ix.Recall(query, hops, budget, private...)
+}
+
+// foreignPrivate reports a saved fact or a run log of a project not in own.
+func foreignPrivate(n *Node, own []string) bool {
+	project := ProjectOf(n.Note)
+	if project == "" || !isMemoryNote(n.Note) && !isSessionKind(n.Kind) {
+		return false
+	}
+	return !slices.ContainsFunc(own, func(o string) bool { return strings.EqualFold(o, project) })
+}
+
 //nolint:gochecknoglobals // process-wide cache of loaded graphs
 var shared = struct {
 	sync.Mutex
@@ -227,27 +327,55 @@ var shared = struct {
 }{m: map[string]sharedIndex{}}
 
 type sharedIndex struct {
-	ix  *Index
-	mod time.Time
+	ix      *Index
+	private []string // notes a recall leaves out
+	mod     time.Time
 }
 
 // SharedIndex returns the recall index of the graph built in dir, loaded
 // once and reloaded when graph.json changes; nil when there is no graph.
 func SharedIndex(dir string) *Index {
+	return cachedIndex(dir, dir, func(g *Graph) sharedIndex { return sharedIndex{ix: NewIndex(g)} }).ix
+}
+
+// sharedIndexFor is SharedIndex for a workflow of the projects own: the notes
+// it may not see score nothing, so they take no place of a note it may.
+func sharedIndexFor(dir string, own []string) (*Index, []string) {
+	own = slices.Compact(slices.Sorted(slices.Values(own)))
+	c := cachedIndex(dir, dir+"\x00"+strings.Join(own, "\x00"), func(g *Graph) sharedIndex {
+		var private []string
+		for _, n := range g.Nodes {
+			if n.Note != "" && foreignPrivate(n, own) {
+				private = append(private, n.Note)
+			}
+		}
+		ix := newIndex(g, func(n *Node) float64 {
+			if n.Note != "" && foreignPrivate(n, own) {
+				return 0
+			}
+			return sourceWeight(n)
+		})
+		return sharedIndex{ix: ix, private: private}
+	})
+	return c.ix, c.private
+}
+
+func cachedIndex(dir, key string, build func(*Graph) sharedIndex) sharedIndex {
 	info, err := os.Stat(GraphPath(dir))
 	if err != nil {
-		return nil
+		return sharedIndex{}
 	}
 	shared.Lock()
 	defer shared.Unlock()
-	if c, ok := shared.m[dir]; ok && !info.ModTime().After(c.mod) {
-		return c.ix
+	if c, ok := shared.m[key]; ok && !info.ModTime().After(c.mod) {
+		return c
 	}
 	g, err := Load(dir)
 	if err != nil {
-		return shared.m[dir].ix
+		return shared.m[key]
 	}
-	ix := NewIndex(g)
-	shared.m[dir] = sharedIndex{ix: ix, mod: info.ModTime()}
-	return ix
+	c := build(g)
+	c.mod = info.ModTime()
+	shared.m[key] = c
+	return c
 }

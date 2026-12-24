@@ -203,12 +203,14 @@ func VaultID(vault string) string {
 }
 
 // Configured is the vault ~/.kdeps/config.yaml names (the default vault
-// when it names none) and the knowledge settings.
+// when it names none) and the knowledge settings, with the profile of the
+// running agent (agents.<name>.knowledge) on top.
 func Configured() (string, *config.KnowledgeConfig) {
 	kc := &config.KnowledgeConfig{}
 	// Tests read a config only when they point at one, never the real file.
 	if !testing.Testing() || os.Getenv("KDEPS_CONFIG_PATH") != "" {
-		if cfg, err := config.LoadStruct(); err == nil && cfg != nil && cfg.Knowledge != nil {
+		cfg, err := config.LoadStructWithAgent(config.ActiveAgent())
+		if err == nil && cfg != nil && cfg.Knowledge != nil {
 			kc = cfg.Knowledge
 		}
 	}

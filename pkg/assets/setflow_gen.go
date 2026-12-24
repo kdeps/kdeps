@@ -104,7 +104,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the best notes fill the budget"},
 		},
 		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps knowledge build", "kdeps test"},
-		Code:   []string{"kdeps (agent loop)", "executor.(*Engine).Execute", "parallel.Run", "agent.(*Loop).startSubagents", "knowledge.SharedIndex", "knowledge.recallRules"},
+		Code:   []string{"kdeps (agent loop)", "executor.(*Engine).Execute", "parallel.Run", "judge.Panel", "llm.(*Executor).reviewWithJudges", "knowledge.FormatRecallPlain", "knowledge.recallRules"},
 	},
 	"listeners": {
 		Mode: "both",

@@ -35,7 +35,16 @@ const promptsItem = "prompts"
 const (
 	PromptRecall     = "recall"
 	PromptRecallNone = "recall_none"
+	// PromptRecallPlain is recall for a model that cannot read a file.
+	PromptRecallPlain = "recall_plain"
 )
+
+// defaultRecallPlain stands in for a prompts.yaml from before recall_plain.
+const defaultRecallPlain = `<knowledge-recall>
+{{range .Hits}}- {{.Path}}{{if .Summary}} - {{.Summary}}{{end}}{{if .Text}}
+{{.Text}}
+{{end}}
+{{end}}</knowledge-recall>`
 
 // knowledgePrompts is prompts.yaml, each entry parsed as a template.
 type knowledgePrompts map[string]*template.Template
@@ -60,6 +69,15 @@ func parsePrompts(data []byte) (knowledgePrompts, error) {
 		}
 		out[name] = t
 	}
+	plain := raw[PromptRecallPlain]
+	if strings.TrimSpace(plain) == "" {
+		plain = defaultRecallPlain
+	}
+	t, err := template.New(PromptRecallPlain).Option("missingkey=error").Parse(plain)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", PromptRecallPlain, err)
+	}
+	out[PromptRecallPlain] = t
 	return out, nil
 }
 

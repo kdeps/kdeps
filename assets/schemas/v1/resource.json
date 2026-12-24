@@ -770,6 +770,10 @@
               "type": "boolean",
               "description": "Add the knowledge vault notes related to this prompt (default true when the vault has a graph); false skips recall for this call"
             },
+            "noteText": {
+              "type": "boolean",
+              "description": "Also add the text of the recalled notes, within the token budget of recall (knowledge.recall.budget_tokens). Default false: the model gets their names and summaries"
+            },
             "retriever": {
               "type": "object",
               "properties": {
