@@ -52,7 +52,7 @@ const rootTemplate = "\x00root"
 type Rendered struct {
 	Text string
 
-	source string // the file, when a template was evaluated
+	source string // the file
 	// lines[i] is the line in the file that line i+1 of Text comes from.
 	// It is nil when both have the same lines, or when that is not known.
 	lines []int
@@ -82,11 +82,15 @@ var (
 	plainValueRe = regexp.MustCompile(`(?:^|[:\-]\s+)(\{\{[^{}]*\}\})\s*$`)
 )
 
-// Error puts the lines of the file in an error about the text. When the line
-// has a {{ }} outside of quotes, it says that its value can be the cause.
+// Error is the cause of a YAML error in the text: a kdeps expression with no
+// quotes around it, or else err with the lines of the file. When the line has
+// a template outside of quotes, it says that its value can be the cause.
 func (r *Rendered) Error(err error) error {
 	if err == nil || r.source == "" {
 		return err
+	}
+	if quotes := unquotedExpression(r.source, r.Text); quotes != nil {
+		return quotes
 	}
 	line := 0
 	text := lineRe.ReplaceAllStringFunc(err.Error(), func(m string) string {
@@ -123,35 +127,24 @@ func (r *Rendered) SetLines(node *yaml.Node) {
 // {% for %}) is evaluated now. Every other {{ }} is a kdeps expression and
 // stays for the time of the request.
 func RenderYAML(content, dir string, vars map[string]any) (*Rendered, error) {
+	plain := &Rendered{Text: content, source: content}
+	if !strings.Contains(content, exprOpen) && !strings.Contains(content, "{%") && !strings.Contains(content, "{#") {
+		return plain, nil
+	}
 	src := newTemplateSource(content, true, vars)
 	if !src.hasTemplate() {
-		if err := unquotedExpression(content, content); err != nil {
-			return nil, err
-		}
-		return &Rendered{Text: content}, nil
+		return plain, nil
 	}
 	text, err := src.render(dir, vars)
 	if err != nil {
 		return nil, templateError(content, err)
 	}
-	out := &Rendered{Text: text, source: content, lines: src.lineMap(dir, vars, text)}
-	if err = unquotedExpression(content, text); err != nil {
-		return nil, err
-	}
-	return out, nil
+	return &Rendered{Text: text, source: content, lines: src.lineMap(dir, vars, text)}, nil
 }
 
-func isYAML(text string) bool {
-	var doc any
-	return yaml.Unmarshal([]byte(text), &doc) == nil
-}
-
-// unquotedExpression finds a kdeps expression with no quotes around it when
-// the text is not YAML: n: {{ get('n') }}.
+// unquotedExpression finds a kdeps expression that is a YAML value with no
+// quotes around it: n: {{ get('n') }}.
 func unquotedExpression(content, text string) error {
-	if !strings.Contains(text, exprOpen) || isYAML(text) {
-		return nil
-	}
 	src := newTemplateSource(content, true, nil)
 	var at yamlPosition
 	line := 1

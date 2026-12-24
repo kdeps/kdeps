@@ -144,7 +144,11 @@ func TestRenderYAML_Errors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := templates.RenderYAML(tt.in, t.TempDir(), envVars("A", "1"))
+			out, err := templates.RenderYAML(tt.in, t.TempDir(), envVars("A", "1"))
+			if err == nil { // the template is right, the YAML is not
+				var doc any
+				err = out.Error(yaml.Unmarshal([]byte(out.Text), &doc))
+			}
 			require.ErrorContains(t, err, tt.want)
 			assert.NotContains(t, err.Error(), "execute template")
 		})

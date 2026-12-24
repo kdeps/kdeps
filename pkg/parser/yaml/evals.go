@@ -92,7 +92,7 @@ func (p *Parser) readEvals(file string) ([]domain.TestCase, error) {
 	if p.schemaValidator != nil {
 		var raw []any
 		if err = list.Decode(&raw); err != nil {
-			return nil, err
+			return nil, text.Error(err)
 		}
 		err = p.schemaValidator.ValidateWorkflow(map[string]any{
 			"apiVersion": "kdeps.io/v1", "kind": "Workflow", "evals": raw,
