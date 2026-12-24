@@ -109,6 +109,28 @@ func TestDownloadFile_RenameError(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error when dest is a directory, got nil")
 	}
+	entries, err := os.ReadDir(tmpDir)
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("the download must leave nothing next to dest: %v %v", entries, err)
+	}
+}
+
+func TestDownloadFile_ReplacesAnOldFile(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("new"))
+	}))
+	defer ts.Close()
+
+	dest := filepath.Join(t.TempDir(), "dest")
+	if err := os.WriteFile(dest, []byte("old, half a download"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := downloadFile(t.Context(), ts.URL, dest); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(dest); err != nil || string(got) != "new" {
+		t.Fatalf("dest = %q, %v; want the new download", got, err)
+	}
 }
 
 func TestLinuxkitCacheDir(t *testing.T) {
