@@ -507,6 +507,42 @@ func TestSpeakText_Declared(t *testing.T) {
 	require.ErrorContains(t, err, "needs ELEVENLABS_API_KEY")
 }
 
+func TestGenerateImage_Declared(t *testing.T) {
+	api := newFakeAPI(t, http.StatusOK, `{"data":[{"b64_json":"cGljdHVyZQ=="}]}`)
+	tool := declaredTool(t, "generate_image", map[string]string{"OPENAI_API_KEY": "sk-o"})
+	out := filepath.Join(t.TempDir(), "fox.png")
+	path, err := tool.Execute(map[string]any{"prompt": `a "red" fox`, "outputFile": out, "size": "1536x1024"})
+	require.NoError(t, err)
+	assert.Equal(t, out, path)
+	data, err := os.ReadFile(out)
+	require.NoError(t, err)
+	assert.Equal(t, "picture", string(data))
+	req := api.last(t)
+	assert.Equal(t, "api.openai.com", req.Host)
+	assert.Equal(t, "/v1/images/generations", req.Path)
+	assert.Equal(t, "Bearer sk-o", req.Header.Get("Authorization"))
+	assert.JSONEq(t, `{
+		"prompt": "a \"red\" fox", "model": "gpt-image-2.6-flare", "size": "1536x1024", "output_format": "png"
+	}`, req.Body)
+
+	_, err = tool.Execute(map[string]any{
+		"prompt": "fox", "backend": "local", "baseURL": "http://127.0.0.1:9/v1/", "outputFile": out,
+	})
+	require.NoError(t, err)
+	req = api.last(t)
+	assert.Equal(t, "/v1/images/generations", req.Path)
+	assert.Empty(t, req.Header.Get("Authorization"), "the key of OpenAI does not go to a local server")
+	assert.JSONEq(t, `{"prompt":"fox","response_format":"b64_json"}`, req.Body)
+
+	sent := api.count()
+	_, err = tool.Execute(map[string]any{"prompt": "fox", "background": "transparent", "format": "jpeg"})
+	require.ErrorContains(t, err, "a jpeg has no transparent background")
+	t.Setenv("OPENAI_API_KEY", "")
+	_, err = tool.Execute(map[string]any{"prompt": "fox"})
+	require.ErrorContains(t, err, "needs OPENAI_API_KEY")
+	assert.Equal(t, sent, api.count())
+}
+
 func TestTranscribeAudio_RegisteredWithoutKeys(t *testing.T) {
 	tool := declaredTool(t, "transcribe_audio", map[string]string{"OPENAI_API_KEY": "", "GROQ_API_KEY": ""})
 	assert.NotNil(t, tool, "keys are optional: local needs none")

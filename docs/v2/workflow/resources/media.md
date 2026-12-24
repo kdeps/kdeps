@@ -1,6 +1,6 @@
 # Media resources
 
-These components turn a media file into text, or text into sound. OCR, offline
+These components turn a media file into text, or text into sound or a picture. OCR, offline
 transcription and offline speech need no API key and no network.
 
 | Resource | Input | Reference |
@@ -11,6 +11,7 @@ transcription and offline speech need no API key and no network.
 | `component: ocr_pdf` | Scanned PDFs (with tesseract) | [OCR](/workflow/resources/ocr) |
 | `component: speak_text` | Text (to a sound file, with a speech API) | [Speech](/workflow/resources/speak) |
 | `component: speak_text_offline` | Text (to a WAV file, with espeak-ng) | [Speech](/workflow/resources/speak) |
+| `component: generate_image` | Text (to a picture, with an image model) | [Image](/workflow/resources/image) |
 
 ## See also
 
