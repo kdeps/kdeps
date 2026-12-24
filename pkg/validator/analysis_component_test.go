@@ -131,7 +131,7 @@ func TestAnalyzeWorkflow_ComponentVersionAndFolder(t *testing.T) {
 	first := func(call *domain.ComponentCallConfig) string {
 		return validator.AnalyzeWorkflow(callOf(comp, call, dir)).Errors()[0].Message
 	}
-	assert.Equal(t, `component "real" has version 1.0.0, but version: asks for 2.0.0`,
+	assert.Equal(t, `component "real" version mismatch: pinned "2.0.0", loaded "1.0.0"`,
 		first(&domain.ComponentCallConfig{Name: "real", Version: "2.0.0"}))
 	assert.Equal(t, `component "other" not found: `+
 		`the component in the folder components/other has metadata.name: real; call that name`,

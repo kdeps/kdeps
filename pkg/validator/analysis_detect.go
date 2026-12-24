@@ -179,7 +179,7 @@ func componentCallIssues(workflow *domain.Workflow, actionID string, cc *domain.
 	var issues []AnalysisIssue
 	if have := comp.Metadata.Version; cc.Version != "" && have != "" && have != cc.Version {
 		issues = append(issues, fail(fmt.Sprintf(
-			"component %q has version %s, but version: asks for %s", cc.Name, have, cc.Version)))
+			"component %q version mismatch: pinned %q, loaded %q", cc.Name, cc.Version, have)))
 	}
 	if comp.Interface == nil {
 		return issues
