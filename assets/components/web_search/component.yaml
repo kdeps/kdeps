@@ -3,14 +3,24 @@ kind: Component
 metadata:
   name: web_search
   description: Search the web through the kdeps API
-  version: "1.0.1"
+  version: "1.1.0"
 interface:
   inputs:
     - name: query
       type: string
       required: true
       description: Search query
-  output: "{{ output('call').body }}"
+    - name: limit
+      type: integer
+      required: false
+      default: 5
+      description: How many results to return at most
+    - name: format
+      type: string
+      required: false
+      default: text
+      description: text, or json for a list of the results
+  output: "{{ get('web_search.format') == 'json' ? fromJSON(output('call').body) : output('call').body }}"
 resources:
   - actionId: call
     name: Search
@@ -20,6 +30,8 @@ resources:
       headers:
         Content-Type: application/json
       failOnError: true
-      timeout: 30s
+      timeout: 60s
       data:
         query: "{{ get('web_search.query') }}"
+        limit: "{{ get('web_search.limit') }}"
+        format: "{{ get('web_search.format') }}"

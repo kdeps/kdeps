@@ -13,7 +13,7 @@ The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools th
 | Shell | `bash_exec`, `bash_job_list`, `bash_job_wait` | [Shell execution](/reference/agent-loop/tool-reference#shell-execution) |
 | Web and search | `web_search`, `wikipedia`, `web_scraper`, `browser`, `browser_session`, plus keyed search APIs | Web and search |
 | Data | `calculator`, `sql_*`, embeddings, rerank | [Data tools](/reference/agent-loop/tool-reference#data-tools) |
-| Actions | `http_request`, `search_local`, `load_document`, `transcribe_audio`, `speak_text`, `generate_image`, `ocr_image`, `ocr_pdf`, [`computer_use`](/reference/resources/computer-use), Zapier, Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |
+| Actions | `http_request`, `search_local`, `load_document`, `transcribe_audio`, `speak_text`, `generate_image`, `ocr_image`, `ocr_pdf`, [`computer_use`](/reference/resources/computer-use), Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |
 | Structured operations | `file_ops`, `git_ops`, `sql_ops` - the same tools behind the `file`, `git` and `sql` components | [File](/workflow/resources/file), [Git](/workflow/resources/git), [SQL](/workflow/resources/sql) |
 | Harness | `instruct` (alias `help`) | [Built-in tools](/workflow/agent-loop/tools) |
 | Subagents | `subagent`: a task for a fresh, read-only agent loop | [Subagents](/workflow/agent-loop/subagent) |
@@ -51,7 +51,7 @@ embeddings, the agent session).
 | Implemented in YAML | Block |
 |---|---|
 | `web_search`, `web_scraper`, `wikipedia`, `calculator`, `read_file`, `write_file`, `list_files`, `md5_file`, `tail_file`, `git_ops`, `edit_file`, `file_ops`, `sql_list_tables`, `sql_describe_table`, `sql_query` | `python:` (standard library only; runs on the system python) |
-| `google_cache_create`, `google_cache_delete`, `google_cache_list`, `exa_search`, `wolfram_alpha`, `zapier_*`, the rerankers, `retrieve_context`, `transcribe_audio`, `speak_text`, `generate_image` | `http:` |
+| `google_cache_create`, `google_cache_delete`, `google_cache_list`, `exa_search`, `wolfram_alpha`, the rerankers, `retrieve_context`, `transcribe_audio`, `speak_text`, `generate_image` | `http:` |
 | `ocr_image`, `transcribe_audio_offline`, `speak_text_offline` | `exec:` |
 | `clipboard_copy`, `hf_search`, `hf_repo_files`, `ocr_pdf` | `python:` |
 | `browser` | `python:` with `packages: [playwright]` (installed in the kdeps venv on first use) |
@@ -126,7 +126,7 @@ A name that is neither a tool nor an alias still returns `{"error": "tool \"<nam
 
 ## Declared HTTP tools
 
-A tool whose definition has an `http:` block needs no Go code. kdeps registers it when the block's `env` resolves and runs it as one HTTP call. `exa_search`, `wolfram_alpha`, `zapier_*`, the three rerankers and `retrieve_context` ship this way. A new HTTP tool is one YAML file that you publish to the `tools` set. During development, put it into `$KDEPS_ASSETS_SRC/tools/`.
+A tool whose definition has an `http:` block needs no Go code. kdeps registers it when the block's `env` resolves and runs it as one HTTP call. `exa_search`, `wolfram_alpha`, the three rerankers and `retrieve_context` ship this way. A new HTTP tool is one YAML file that you publish to the `tools` set. During development, put it into `$KDEPS_ASSETS_SRC/tools/`.
 
 ```text
 model calls tool -> args + parameter defaults -> render url/headers/body -> HTTP call -> render result -> model
@@ -481,5 +481,5 @@ When an instrument session records, each gate decision is a `permission_decision
 - [Shell execution](/reference/agent-loop/tool-reference#shell-execution) - bash_exec, jobs
 - Web and search - web_search, wikipedia, web_scraper, [browser](/reference/resources/browser)
 - [Data tools](/reference/agent-loop/tool-reference#data-tools) - calculator, SQL, embeddings, rerank
-- [Action tools](/reference/agent-loop/tool-reference#action-tools) - HTTP, local search, documents, Zapier, git trailer
+- [Action tools](/reference/agent-loop/tool-reference#action-tools) - HTTP, local search, documents, git trailer
 - [Agent loop](/workflow/agent-loop/) - overview

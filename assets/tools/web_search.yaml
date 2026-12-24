@@ -1,15 +1,24 @@
-version: 2.0.0
+version: 2.1.0
 category: web
 aliases: [websearch, search_web, internet_search]  # other names a model may call it by; the model is shown only this tool's name
 description: Search the web using DuckDuckGo. Free, no API key required. Use for current events, facts, research, or anything needing an internet lookup. Input is a plain search query string.
 constraints: limit searches to 3 per topic; never repeat the same query; US-only results
-outputFormat: up to 5 results, each as Title, Description and URL lines
+outputFormat: up to 5 results, each as Title, Description and URL lines; with format json, a JSON list of {"title", "description", "url"}
 seeAlso: web_scraper, wikipedia
 parameters:
   query:
     type: string
     description: The search query to look up
     required: true
+  limit:
+    type: integer
+    description: How many results to return at most
+    default: 5
+  format:
+    type: string
+    enum: [text, json]
+    description: text, or json for a JSON list of the results
+    default: text
 python:
   timeout: 30s
   env:
@@ -18,18 +27,28 @@ python:
     import json, os, sys, urllib.error, urllib.parse, urllib.request
     from html.parser import HTMLParser
 
-    MAX_RESULTS = 5
-    query = json.loads(sys.argv[1])["query"]
+    args = json.loads(sys.argv[1])
+    query = args["query"]
+    try:
+        limit = max(1, int(args.get("limit") or 5))
+    except (TypeError, ValueError):
+        sys.exit("web_search: limit is not a number: %s" % args["limit"])
     base = os.environ.get("SEARCH_URL") or "https://lite.duckduckgo.com/lite/"
     url = base + "?q=" + urllib.parse.quote_plus(query)
     req = urllib.request.Request(url, headers={"User-Agent": "kdeps/agent"})
     try:
         with urllib.request.urlopen(req, timeout=25) as resp:
-            page = resp.read().decode("utf-8", "replace")
+            page, status = resp.read().decode("utf-8", "replace"), resp.status
     except urllib.error.HTTPError as e:
         sys.exit("web_search: duckduckgo responded with %d" % e.code)
     except urllib.error.URLError as e:
         sys.exit("web_search: %s" % e.reason)
+
+    # DuckDuckGo asks a caller that it takes for a bot to solve a puzzle. The
+    # page has no results, and the status is still a success.
+    if status == 202 or "anomaly-modal" in page or "anomaly.js" in page:
+        sys.exit("web_search: DuckDuckGo blocked this search: it takes the caller for a bot. Try again in some "
+                 "minutes, use exa_search (needs EXA_API_KEY), or set KDEPS_WEB_SEARCH_URL to another endpoint")
 
     class Results(HTMLParser):
         # Collects the title link and the snippet of each search result, in
@@ -68,5 +87,12 @@ python:
 
     parser = Results()
     parser.feed(page)
-    for r in parser.results[:MAX_RESULTS]:
-        print("Title: %s\nDescription: %s\nURL: %s\n" % (r["title"].strip(), " ".join(r["info"].split()), r["url"]))
+    found = [{"title": " ".join(r["title"].split()), "description": " ".join(r["info"].split()), "url": r["url"]}
+             for r in parser.results[:limit]]
+    if args.get("format") == "json":
+        print(json.dumps(found, ensure_ascii=False))
+    elif not found:
+        print("No results for: " + query)
+    else:
+        for r in found:
+            print("Title: %s\nDescription: %s\nURL: %s\n" % (r["title"], r["description"], r["url"]))

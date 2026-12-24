@@ -10,6 +10,7 @@ component:
   name: web_search
   with:
     query: "kdeps workflow engine"   # required
+    format: json                     # a list: get('find')[0].url
 ```
 
 ## Read next

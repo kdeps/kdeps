@@ -71,7 +71,7 @@ The `docker-compose.yml` of `kdeps bundle package` and the manifests of `kdeps e
 | `whatsapp_post` | POST | `WHATSAPP_ACCESS_TOKEN`, vault `whatsapp_access_token` | T1 (workspace-write) | send messages |
 | [`email_read`](/reference/resources/email) | IMAP | `EMAIL_ADDRESS`, `EMAIL_PASSWORD` (or vault `email_address`, `email_password`) | T1 (workspace-write) | read emails, save attachments |
 | [`email_send`](/reference/resources/email) | SMTP | same as `email_read` | T2 (ask) | send an email |
-| `mcp` | MCP `tools/call` | the server's own (`env:` or `headers:`) | T1 (workspace-write) | any tool of an MCP server, local or remote |
+| `mcp` | MCP `tools/call` | the server's own (`env:` or `headers:`) | T1 (workspace-write) | any tool of an MCP server, local or remote: also the apps of [Zapier MCP](https://zapier.com/mcp) |
 | `a2a` | A2A `message/send` | the agent's own (`env:` or `headers:`) | T1 (workspace-write) | any skill of an A2A agent, local or remote |
 
 The tool tier comes from `assets/policy/permission.yaml`. A `T1` tool needs the `workspace-write` permission mode or higher. In the agent loop, a person approves each `T2` call; a run with no one to ask refuses it. A workflow step that names the component runs it without approval.

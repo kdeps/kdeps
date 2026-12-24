@@ -279,7 +279,6 @@ elif kind == "tools":
         "sql_describe_table", "sql_list_tables", "sql_ops",
         "sql_query", "sql_read", "stripe_get", "stripe_post", "tail_file", "telegram_get", "telegram_post", "transcribe_audio", "transcribe_audio_offline", "vector_store",
         "voyageai_rerank", "web_scraper", "web_search", "whatsapp_post", "wikipedia", "wolfram_alpha", "write_file",
-        "zapier_list_actions", "zapier_run_action",
     ]
     if names != want:
         die(repr(names))
