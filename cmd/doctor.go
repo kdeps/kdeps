@@ -48,6 +48,7 @@ func newDoctorCmd() *cobra.Command {
   - Free disk space for models, total RAM, and the default port (16395)
   - PyBot (python3 on PATH, downloaded or not) and the network
   - The knowledge vault: its folder and how many notes it has
+  - Your own tool policy and budget events in ~/.kdeps
 
 Each check that does not pass prints one fix command. The disk, RAM, port
 and network limits are in doctor_checks.yaml in the kdeps source.
@@ -80,7 +81,7 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 		out = cmd.OutOrStdout()
 	}
 	report := runDoctorCheckFunc(ctx, cfg)
-	for _, c := range append(doctorSystemChecksFunc(ctx), slices.Concat(knowledgeVaultCheck(), approvalEmailChecks(ctx, approvalmail.Check))...) {
+	for _, c := range append(doctorSystemChecksFunc(ctx), slices.Concat(knowledgeVaultCheck(), guardChecks(), approvalEmailChecks(ctx, approvalmail.Check))...) {
 		report.Checks = append(report.Checks, c)
 		if c.Status == config.HealthFail {
 			report.Healthy = false

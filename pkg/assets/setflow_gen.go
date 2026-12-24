@@ -68,7 +68,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its action runs"},
 			{Label: "the turn continues"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps install", "kdeps list", "kdeps uninstall", "kdeps update"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps new", "kdeps run", "kdeps doctor"},
 		Code:   []string{"kdeps (agent loop)", "executor.(*Engine).Execute", "parallel.Run", "agent.(*Loop).startSubagents", "agent.eventPatternMatch"},
 	},
 	"harness": {
@@ -147,8 +147,8 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its tool tier names a mode, or the default applies", Here: true},
 			{Label: "the call runs or is refused"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run"},
-		Code:   []string{"kdeps (agent loop)", "agent.PermissionRefusals", "agent.loadPermissionPolicy"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run", "kdeps token grant", "kdeps doctor"},
+		Code:   []string{"kdeps (agent loop)", "agent.OwnPolicyLine", "agent.loadPermissionPolicy"},
 	},
 	"presets": {
 		Mode: "both",

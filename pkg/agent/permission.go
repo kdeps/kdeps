@@ -20,8 +20,10 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -33,6 +35,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
 // PermissionMode controls which tools the agent is allowed to call.
@@ -104,8 +107,10 @@ type permissionPolicy struct {
 	Resources map[string]string `yaml:"resources"`
 	// AskJudge is who ask mode asks before a person (see ask_judge.go).
 	AskJudge askJudgePolicy `yaml:"askJudge"`
-	// loadErr says why the built-in policy could not be read ("" when it was).
+	// loadErr says why the policy could not be read ("" when it was).
 	loadErr string
+	// own is the user's policy file, when it is in use (see permission_own.go).
+	own *ownPolicy
 }
 
 // parsePermissionPolicy reads the policy file. An unknown default is an error,
@@ -118,14 +123,19 @@ func parsePermissionPolicy(data []byte) (permissionPolicy, error) {
 	if p.Default != "allow" && p.Default != "deny" {
 		return permissionPolicy{}, fmt.Errorf("permission policy: default must be allow or deny, got %q", p.Default)
 	}
-	for tier, mode := range p.Tiers {
-		switch PermissionMode(mode) {
-		case PermissionReadOnly, PermissionWorkspaceWrite, PermissionDangerFullAccess, PermissionAsk, PermissionToken:
-		default:
-			return permissionPolicy{}, fmt.Errorf("permission policy: tier %s names unknown mode %q", tier, mode)
+	return p, checkTierModes(p.Tiers)
+}
+
+// checkTierModes refuses a tier that names a mode kdeps does not know.
+func checkTierModes(tiers map[string]string) error {
+	modes := append([]string{string(PermissionToken)}, runModes...)
+	for _, tier := range slices.Sorted(maps.Keys(tiers)) {
+		if !slices.Contains(modes, tiers[tier]) {
+			return fmt.Errorf("permission policy: tier %s names unknown mode %q%s",
+				tier, tiers[tier], suggest.Hint(tiers[tier], modes))
 		}
 	}
-	return p, nil
+	return nil
 }
 
 // permissionPolicyItem is the policy set's item that holds the tool and
@@ -193,31 +203,46 @@ func userPermissionPolicyPath() (string, error) {
 	return filepath.Join(home, ".kdeps", "policy", "permission.yaml"), nil
 }
 
-// readPermissionPolicy reads the user's override when it exists, else the
-// built-in policy asset. A user file that does not parse fails closed to deny:
-// a broken override must not widen what runs.
+// readPermissionPolicy reads the built-in policy asset, with the user's own
+// file when there is one (see withOwnPolicy). A user file that cannot be read
+// fails closed to deny: a broken file must not widen what runs.
 func readPermissionPolicy() permissionPolicy {
-	if path, err := userPermissionPolicyPath(); err == nil {
-		if data, readErr := os.ReadFile(path); readErr == nil {
-			p, parseErr := parsePermissionPolicy(data)
-			if parseErr != nil {
-				return unavailablePolicy(fmt.Errorf("%s: %w", path, parseErr))
-			}
-			return p
-		}
+	path, err := userPermissionPolicyPath()
+	if err != nil {
+		return builtinPermissionPolicy()
 	}
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return builtinPermissionPolicy()
+	}
+	if err != nil {
+		return unavailablePolicy(err)
+	}
+	p, err := withOwnPolicy(path, data)
+	if err != nil {
+		return unavailablePolicy(fmt.Errorf("%s: %w", path, err))
+	}
+	return p
+}
+
+// builtinPermissionPolicy reads the policy asset, and fails closed without it.
+func builtinPermissionPolicy() permissionPolicy {
+	p, err := readBuiltinPolicy()
+	if err != nil {
+		return unavailablePolicy(err)
+	}
+	return p
+}
+
+func readBuiltinPolicy() (permissionPolicy, error) {
 	// A missing file is installed on first use: permission is a required
 	// item of the policy set (see assets.go), and every run checks its
 	// stages against it, with a chat or not.
 	data, err := fs.ReadFile(assets.Open("policy"), "policy/permission.yaml")
 	if err != nil {
-		return unavailablePolicy(err)
+		return permissionPolicy{}, err
 	}
-	p, err := parsePermissionPolicy(data)
-	if err != nil {
-		return unavailablePolicy(err)
-	}
-	return p
+	return parsePermissionPolicy(data)
 }
 
 // unavailablePolicy is the policy when the built-in file cannot be read. It
@@ -335,13 +360,14 @@ func (e *PermissionEnforcer) Allow(toolName string) (bool, string) {
 	// A tier that needs a human is answered by the loop's approval gate, never
 	// by a static mode, so this check comes before every mode.
 	if requiredPermission(toolName) == PermissionAsk {
-		return false, fmt.Sprintf("tool %q requires approval", toolName)
+		return false, fmt.Sprintf("tool %q requires approval%s", toolName, ownPolicyNote())
 	}
 	if requiredPermission(toolName) == PermissionToken {
 		if _, ok := capabilityTokenFor(toolName, time.Now()); ok {
 			return true, ""
 		}
-		return false, fmt.Sprintf("tool %q requires a capability token: kdeps token grant %s", toolName, toolName)
+		return false, fmt.Sprintf("tool %q requires a capability token: kdeps token grant %s%s",
+			toolName, toolName, ownPolicyNote())
 	}
 	if e.mode == PermissionDangerFullAccess {
 		return true, ""
@@ -363,7 +389,7 @@ func (e *PermissionEnforcer) Allow(toolName string) (bool, string) {
 		return true, ""
 	}
 	return false, fmt.Sprintf(
-		"tool %q requires permission %q but current mode is %q (set KDEPS_PERMISSION_MODE)",
-		toolName, required, e.mode,
+		"tool %q requires permission %q but current mode is %q (set KDEPS_PERMISSION_MODE)%s",
+		toolName, required, e.mode, ownPolicyNote(),
 	)
 }

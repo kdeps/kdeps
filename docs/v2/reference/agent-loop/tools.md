@@ -453,17 +453,45 @@ A served workflow can also email the question, with Approve and Reject links: se
 
 `KDEPS_ASK_JUDGE_MIN_CONFIDENCE=0.8` changes the threshold. The question, the choices, and the defaults are in the `askJudge` block of `policy/permission.yaml`.
 
-To change the policy without a change to the built-in file, put the same YAML at `~/.kdeps/policy/permission.yaml`. That file replaces the built-in policy. If kdeps cannot parse a user file, it uses `default: deny`. kdeps rejects an unknown tier or mode in the file. If a listed tool has no tier, kdeps uses `danger-full-access` for it.
+### Your own policy file
 
-A tier can name `token` (T3 in the built-in file, unused by default). A tool or stage on that tier runs only when a valid capability token exists for its scope:
+To change the policy, write `~/.kdeps/policy/permission.yaml` with only what you want to change. The built-in policy stays for the rest, also for tools that a later version adds:
+
+```yaml
+tools:
+  bash_exec: T2        # a person approves each shell command, in every mode
+  write_file: T3       # needs a token: kdeps token grant write_file
+```
+
+A file with `default:` replaces the built-in policy as a whole. Use it for a strict list, where each tool that you do not list needs `danger-full-access`:
+
+```yaml
+default: deny
+tools:
+  read_file: T0
+  search_local: T0
+```
+
+Without `tiers:`, such a file uses the built-in tiers T0 to T3.
+
+`kdeps run` and `kdeps validate` name the file when it is in use, and a refusal ends with its path. They and `kdeps doctor` warn about a key, a tier or a tool name in it that looks like a mistake:
+
+```text
+- Tool policy: the built-in policy and /home/me/.kdeps/policy/permission.yaml
+  Warning: /home/me/.kdeps/policy/permission.yaml: tools: kdeps has no bash_exce; did you mean "bash_exec"?
+```
+
+A listed tool whose tier is not in `tiers:` needs `danger-full-access`. If kdeps cannot read the file, or a tier names an unknown mode, it uses `default: deny`.
+
+A tier can name `token` (T3 in the built-in file, unused by default). A tool or step on that tier runs only when a valid capability token exists for its scope:
 
 ```bash
-kdeps token grant bash_exec --ttl 1h      # scope: a tool name, or stage:<kind> such as stage:exec
+kdeps token grant bash_exec --ttl 1h      # scope: a tool name, or stage:<name> such as stage:exec
 kdeps token list                          # each token and whether it is valid
 kdeps token revoke <id>                   # delete one
 ```
 
-Tokens are YAML files in `~/.kdeps/tokens`. Without a valid token, kdeps refuses the call, and the error gives the grant command.
+Tokens are YAML files in `~/.kdeps/tokens`. Without a valid token, kdeps refuses the call, and the error gives the grant command. `--ttl` takes a duration such as `30m`, `1h` or `7d`. `kdeps token grant` warns when nothing in the policy asks for the token.
 
 ### Limits for the steps of a workflow
 
