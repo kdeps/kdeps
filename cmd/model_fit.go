@@ -67,7 +67,9 @@ func existingParent(dir string) string {
 // model with no size in the catalog: then there is nothing to check.
 func localModelSize(name string, choice modelChoice) (int64, bool) {
 	switch {
-	case choice.backend == "" && name != pybotModel:
+	case choice.served || modelFileBackend(name) != "":
+		return 0, false
+	case (choice.backend == "" || choice.backend == executorLLM.BackendFile) && name != pybotModel:
 		return executorLLM.LlamafileSizeBytes(name), executorLLM.NeedsLlamafileDownload(name)
 	case choice.backend == "gguf":
 		return executorLLM.GGUFSizeBytes(name), executorLLM.NeedsGGUFDownload(name)
@@ -105,7 +107,7 @@ func fitNotes(size int64, download bool, m machineInfo, modelsDir string) []stri
 	case m.totalRAM < need+fitRAMHeadroom:
 		notes = append(notes, fmt.Sprintf(
 			"Memory: warning, this computer has %s of RAM. A %s model can run slowly or not start. "+
-				"Pick a smaller one: kdeps llamafile list.",
+				"Pick a smaller one: kdeps llm models.",
 			gb(m.totalRAM), gb(need)))
 	default:
 		notes = append(notes, fmt.Sprintf("Memory: %s of RAM, enough for a %s model (estimate: the file plus %s)",

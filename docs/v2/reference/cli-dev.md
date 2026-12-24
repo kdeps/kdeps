@@ -300,6 +300,7 @@ kdeps model llama3.2                 # local llamafile: 1B, 1.1 GB, offline
 kdeps model ministral3               # local llamafile: 3B, 3.2 GB, calls tools
 kdeps model claude-sonnet-5-5        # cloud model from the catalog: also writes backend: anthropic
 kdeps model google/gemma-4-26b-a4b-it:free  # a free OpenRouter model (kdeps model with no name prints one from the daily catalog)
+kdeps model ./my-model.gguf          # a model file, or its URL
 kdeps model my-model --backend groq  # a model that is not in the catalog
 kdeps model pybot                    # back to the default
 kdeps model llama3.2 --plan          # show the change and the disk and RAM check, write nothing
@@ -314,9 +315,10 @@ Next: kdeps validate, then kdeps run --dev
 ```
 
 - It changes only the `name:` and `backend:` lines under `chat:` `model:` of each file in `resources/`. Comments and other lines stay.
-- A local model removes a cloud `backend:` line. A local backend (`ollama`, `file`) stays.
+- A local model removes a cloud `backend:` line and `backend: gguf`. The local backends `ollama` and `file` stay, and kdeps says so.
+- When `llm.backend` in `~/.kdeps/config.yaml` is Ollama or [your own server](/llm-server/), a local name goes to that server, and any name is accepted. For the copy that kdeps runs itself, add `--backend file`.
 - A cloud model with no key prints the key variable. `kdeps validate` then fails with the missing key.
-- An unknown name with no `--backend` is an error. Run `kdeps llamafile list` for the local names.
+- An unknown name with no `--backend` is an error. kdeps suggests a close name. Run `kdeps llm models` for the local names.
 - For a local model with a size in the catalog, kdeps checks this computer. If the model needs a download, it compares the free disk of the models folder with the download size plus 1 GiB. It also compares the RAM with the model size plus 2 GiB. The RAM check is an estimate, not a measurement for each model.
 - A model that does not fit gives a warning. kdeps does not refuse the model. If kdeps cannot read a value, the line says "not checked".
 - `--plan` shows the same lines and the change to each file, and writes nothing.

@@ -67,6 +67,16 @@ func isOwnServer(backend, baseURL string) bool {
 	return err != nil || own.Host == "" || !strings.EqualFold(own.Host, u.Host)
 }
 
+// DefaultServer returns llm.backend and, when its calls go to a server of the
+// user's own, the address of that server.
+func DefaultServer() (string, string) {
+	backend := os.Getenv(EnvDefaultBackend)
+	if base := DefaultBaseURL(backend); isOwnServer(backend, base) {
+		return backend, base
+	}
+	return backend, ""
+}
+
 // ProviderToken is the key to send with a call to backend at baseURL (empty:
 // the backend's own address). A server of the user's own needs no key.
 // Without a key for a cloud provider it returns an error that names its

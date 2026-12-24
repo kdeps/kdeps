@@ -143,7 +143,7 @@ func TestRunLLMModelsFilters(t *testing.T) {
 func TestPrintHarvestRow(t *testing.T) {
 	var buf bytes.Buffer
 	w := tabwriter.NewWriter(&buf, 0, 0, 2, ' ', 0)
-	printHarvestRow(w, "LF", "alias", "7B", "Q4", 2e9, 5000)
+	printHarvestRow(w, "LF", "alias", "7B", "Q4", 2e9, 5000, "org/repo")
 	_ = w.Flush()
 	s := buf.String()
 	if !strings.Contains(s, "LF") || !strings.Contains(s, "alias") || !strings.Contains(s, "GB") {

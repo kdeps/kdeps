@@ -52,8 +52,8 @@ part of the alias so you can trade size for quality:
 |-------|-------|-------|------|
 | `llama3.2` / `llama3.2:1b` | Llama 3.2 1B Instruct (default) | Q4_K_M | ~1.1 GB |
 | `ministral3` / `ministral3:3b` | Ministral 3 3B Instruct | Q4_K_M | ~3.1 GB |
-| `llama3.2:1b-q6` | Llama 3.2 1B Instruct | Q6_K | ~1.5 GB |
-| `llama3.2:1b-q8` | Llama 3.2 1B Instruct | Q8_0 | ~2.1 GB |
+| `llama3.2:1b-q6` | Llama 3.2 1B Instruct | Q6_K | ~1.3 GB |
+| `llama3.2:1b-q8` | Llama 3.2 1B Instruct | Q8_0 | ~1.6 GB |
 | `llama3.2:3b` | Llama 3.2 3B Instruct | Q4_K_M | ~2.2 GB |
 | `llama3.1:8b` | Llama 3.1 8B Instruct | Q4_K_M | ~5.2 GB |
 
@@ -67,7 +67,7 @@ a `.llamafile`, or a bare filename looked up in `~/.kdeps/models/`.
 
 ## GGUF backend (llama.cpp)
 
-The `gguf` backend serves GGUF model files through `llama-server` (llama.cpp). It has the same download-and-cache flow as `file`. But you must install `llama-server` separately.
+The `gguf` backend serves GGUF model files through `llama-server` (llama.cpp). It has the same download-and-cache flow as `file`. kdeps installs `llama-server` the first time, when it is not in your `PATH`.
 
 ```yaml
 # ~/.kdeps/config.yaml
@@ -81,9 +81,9 @@ chat resource --> kdeps resolves GGUF alias --> downloads .gguf (once)
                                             --> request answered
 ```
 
-Known aliases: `qwen3.5`, `qwen3.5:4b`, `qwen3.5:9b`, `qwen3.5:27b`, `gemma4`, `glm4.5`, `yi34` (see `kdeps llamafile list` for the full registry). The `model:` field also accepts a direct URL, absolute/relative path to a `.gguf`, or a bare filename in `~/.kdeps/models/`.
+Some aliases are `qwen3`, `qwen3.5`, `qwen3.5:9b`, `gemma4` and `glm4`. See `kdeps llm models --type gguf` for the full registry. The `model:` field also accepts a direct URL, absolute/relative path to a `.gguf`, or a bare filename in `~/.kdeps/models/`.
 
-Environment overrides: `KDEPS_LLAMA_SERVER_BIN` (binary path), `KDEPS_GGUF_CTX_SIZE` (context window).
+Environment overrides: `KDEPS_LLAMA_SERVER_BIN` (binary path), `KDEPS_CTX_SIZE` (context window).
 
 ## Ollama (opt-in)
 

@@ -21,16 +21,21 @@ package cmd
 import (
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
+	"gopkg.in/yaml.v3"
 
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
 const (
@@ -61,13 +66,20 @@ With --plan, it shows the change and the check, and writes nothing.`,
   kdeps model llama3.2 --plan       # show the change and the disk and RAM check only
   kdeps model ministral3            # local 3B llamafile that calls tools
   kdeps model claude-sonnet-5-5     # a cloud model from the catalog
+  kdeps model ./my-model.gguf       # a model file, or its URL
   kdeps model my-model --backend groq`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return showModels(cmd.OutOrStdout(), dir)
 			}
-			return switchModel(cmd.OutOrStdout(), dir, args[0], backend, plan)
+			name := args[0]
+			if info, err := os.Stat(name); err == nil && !info.IsDir() && modelFileBackend(name) != "" {
+				if name, err = filepath.Abs(name); err != nil { // kdeps run can start in another folder
+					return err
+				}
+			}
+			return switchModel(cmd.OutOrStdout(), dir, name, backend, plan)
 		},
 	}
 	c.Flags().StringVar(&dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
@@ -80,6 +92,7 @@ With --plan, it shows the change and the check, and writes nothing.`,
 type modelChoice struct {
 	backend string // "" keeps the local default backend
 	about   string // one line for the user
+	served  bool   // a server of the user's own has the model: nothing to download
 	envVar  string // API key variable of a cloud model
 }
 
@@ -87,34 +100,110 @@ func describeModel(name, backend string) (modelChoice, error) {
 	executorLLM.ReloadRegistry()
 	executorLLM.ReloadCloudModels()
 	if backend != "" {
-		return modelChoice{backend: backend, about: "on the " + backend + " backend"}, nil
+		return modelChoice{backend: backend, about: backendAbout(name, backend)}, nil
 	}
 	if name == pybotModel {
 		return modelChoice{about: "PyBot, a rule-based chatbot (no model weights, needs python3)"}, nil
 	}
 	if _, ok := executorLLM.ResolveLlamafileAlias(name); ok {
-		about := "a local llamafile"
-		if size := executorLLM.LlamafileSizeBytes(name); size > 0 {
-			about += fmt.Sprintf(", %.1f GB", float64(size)/bytesPerGB)
-		}
-		if executorLLM.NeedsLlamafileDownload(name) {
-			about += ", kdeps downloads it on the first run"
-		} else {
-			about += ", already downloaded"
-		}
-		return modelChoice{about: about}, nil
+		return modelChoice{about: llamafileAbout(name)}, nil
 	}
 	if _, ok := executorLLM.ResolveGGUFAlias(name); ok {
-		return modelChoice{backend: "gguf", about: "a local GGUF model (needs llama-server)"}, nil
+		return modelChoice{backend: "gguf", about: ggufAbout(name)}, nil
 	}
 	for _, m := range executorLLM.KnownCloudModels {
 		if m.ID == name {
 			return modelChoice{backend: m.Backend, about: "a cloud model on " + m.Backend, envVar: m.EnvVar}, nil
 		}
 	}
+	if fileBackend := modelFileBackend(name); fileBackend != "" {
+		if !executorLLM.IsRemoteModel(name) {
+			if _, err := os.Stat(name); err != nil {
+				return modelChoice{}, fmt.Errorf("model file not found: %s", name)
+			}
+			return modelChoice{backend: fileBackend, about: "a model file on this computer"}, nil
+		}
+		return modelChoice{backend: fileBackend, about: "a model file, kdeps downloads it on the first run"}, nil
+	}
 	return modelChoice{}, fmt.Errorf(
-		"unknown model %q: use a llamafile alias (kdeps llamafile list), a cloud model id, "+
-			"or set the backend (kdeps model %s --backend NAME)", name, name)
+		"unknown model %q: use a local model (kdeps llm models), a cloud model id, "+
+			"or set the backend (kdeps model %s --backend NAME)%s", name, name, suggest.Hint(name, knownModelNames()))
+}
+
+// modelFileBackend is the backend for the path or URL of a model file, or "".
+func modelFileBackend(name string) string {
+	if u, err := url.Parse(name); err == nil && executorLLM.IsRemoteModel(name) {
+		name = u.Path
+	}
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".gguf":
+		return executorLLM.BackendGGUF
+	case ".llamafile":
+		return executorLLM.BackendFile
+	}
+	return ""
+}
+
+func knownModelNames() []string {
+	names := append(executorLLM.LlamafileAliasNames(), executorLLM.GGUFAliasNames()...)
+	for _, m := range executorLLM.KnownCloudModels {
+		names = append(names, m.ID)
+	}
+	return append(names, pybotModel)
+}
+
+// chooseModel is describeModel for a chat step with no backend: such a step
+// uses llm.backend of config.yaml. With Ollama or a server of the user's own
+// there, that server has the model, and any name can be right.
+func chooseModel(name, backend string) (modelChoice, error) {
+	choice, err := describeModel(name, backend)
+	def, server := config.DefaultServer()
+	local := err == nil && (choice.backend == "" || choice.backend == executorLLM.BackendGGUF)
+	switch {
+	case backend != "" || name == pybotModel || modelFileBackend(name) != "":
+	case (err != nil || local) && (server != "" || def == "ollama"):
+		if server == "" {
+			server = "Ollama"
+		}
+		return modelChoice{about: notices.Text("model.on_server", "server", server), served: true}, nil
+	}
+	if err == nil && choice.backend == "" && def != "" {
+		choice.backend = executorLLM.BackendFile // llm.backend is another one
+	}
+	return choice, err
+}
+
+// backendAbout describes a model on the backend that the user named.
+func backendAbout(name, backend string) string {
+	if _, ok := executorLLM.ResolveLlamafileAlias(name); ok && backend == executorLLM.BackendFile {
+		return llamafileAbout(name)
+	}
+	if _, ok := executorLLM.ResolveGGUFAlias(name); ok && backend == executorLLM.BackendGGUF {
+		return ggufAbout(name)
+	}
+	return "on the " + backend + " backend"
+}
+
+func llamafileAbout(name string) string {
+	about := "a local llamafile"
+	if size := executorLLM.LlamafileSizeBytes(name); size > 0 {
+		about += ", " + gb(uint64(size))
+	}
+	if executorLLM.NeedsLlamafileDownload(name) {
+		return about + ", kdeps downloads it on the first run"
+	}
+	return about + ", already downloaded"
+}
+
+func ggufAbout(name string) string {
+	about := "a local GGUF model"
+	if size := executorLLM.GGUFSizeBytes(name); size > 0 {
+		about += ", " + gb(uint64(size))
+	}
+	if executorLLM.NeedsGGUFDownload(name) {
+		return about + ", kdeps downloads it and llama-server on the first run"
+	}
+	return about + ", already downloaded"
 }
 
 // chatFile is a resource file with a top-level chat step, read once.
@@ -193,7 +282,7 @@ func showModels(w io.Writer, dir string) error {
 
 // switchModel sets the model on each chat step. With plan, it writes nothing.
 func switchModel(w io.Writer, dir, name, backend string, plan bool) error {
-	choice, err := describeModel(name, backend)
+	choice, err := chooseModel(name, backend)
 	if err != nil {
 		return err
 	}
@@ -201,7 +290,9 @@ func switchModel(w io.Writer, dir, name, backend string, plan bool) error {
 	if err != nil {
 		return err
 	}
-	cloud := cloudBackends()
+	replaced := cloudBackends()
+	replaced[executorLLM.BackendGGUF] = true // it cannot run a llamafile
+	replaced[executorLLM.BackendFile] = choice.served
 	fmt.Fprintf(w, "Model: %s, %s\n", name, choice.about)
 	for _, note := range modelFit(name, choice) {
 		fmt.Fprintln(w, note)
@@ -215,7 +306,7 @@ func switchModel(w io.Writer, dir, name, backend string, plan bool) error {
 	for _, f := range files {
 		lines, eol := splitLines(f.raw)
 		old, _ := currentModel(lines)
-		lines = setChatModel(lines, name, choice.backend, cloud)
+		lines = setChatModel(lines, name, choice.backend, replaced)
 		if !plan {
 			if writeErr := writeModelFile(f.path, []byte(strings.Join(lines, eol)), f.perm); writeErr != nil {
 				return writeErr
@@ -224,7 +315,7 @@ func switchModel(w io.Writer, dir, name, backend string, plan bool) error {
 		if old == "" {
 			old = "(not set)"
 		}
-		fmt.Fprintf(w, "  %s: %s -> %s\n", relPath(dir, f.path), old, name)
+		fmt.Fprintf(w, "  %s: %s -> %s%s\n", relPath(dir, f.path), old, name, keptBackend(lines, choice.backend))
 	}
 	if hasToolLoop(files) && !modelCallsTools(name) {
 		fmt.Fprintln(w, notices.Text("model.no_tools", "model", name))
@@ -239,6 +330,15 @@ func switchModel(w io.Writer, dir, name, backend string, plan bool) error {
 	}
 	fmt.Fprintln(w, modelNextLine(dir))
 	return nil
+}
+
+// keptBackend names the local backend of a step that kdeps model left there.
+func keptBackend(lines []string, chosen string) string {
+	_, backend := currentModel(lines)
+	if backend == chosen {
+		return ""
+	}
+	return " (backend: " + backend + " stays)"
 }
 
 // modelNextLine is the next step after kdeps model changes a project: the same
@@ -352,9 +452,9 @@ func currentModel(lines []string) (string, string) {
 }
 
 // setChatModel sets chat.model.name, and chat.model.backend when backend is
-// set. With no backend, it removes a cloud backend line. Other lines and
-// comments stay as they are.
-func setChatModel(lines []string, name, backend string, cloud map[string]bool) []string {
+// set. With no backend, it removes a backend line that is in replaced. Other
+// lines and comments stay as they are.
+func setChatModel(lines []string, name, backend string, replaced map[string]bool) []string {
 	chat := chatBlock(lines)
 	if chat < 0 {
 		return lines
@@ -373,6 +473,7 @@ func setChatModel(lines []string, name, backend string, cloud map[string]bool) [
 		child = parent + yamlIndent
 	}
 	pad := strings.Repeat(" ", child)
+	name = yamlName(name)
 	if n >= 0 {
 		lines[n] = pad + "name: " + name
 	} else {
@@ -384,10 +485,22 @@ func setChatModel(lines []string, name, backend string, cloud map[string]bool) [
 		lines[b] = pad + "backend: " + backend
 	case backend != "":
 		lines = insertLine(lines, model+1, pad+"backend: "+backend)
-	case b >= 0 && cloud[scalarValue(lines[b], "backend")]:
+	case b >= 0 && replaced[scalarValue(lines[b], "backend")]:
 		lines = append(lines[:b], lines[b+1:]...)
 	}
 	return lines
+}
+
+// yamlName quotes a model name that YAML would read as something else, such
+// as a path with " #" in it.
+func yamlName(name string) string {
+	var back string
+	if yaml.Unmarshal([]byte("name: "+name), &struct {
+		Name *string `yaml:"name"`
+	}{&back}) == nil && back == name {
+		return name
+	}
+	return strconv.Quote(name)
 }
 
 func insertLine(lines []string, at int, line string) []string {

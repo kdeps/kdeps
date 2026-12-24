@@ -175,6 +175,21 @@ else
   test_failed "llm show - broken recipe and typo" "Output: $OUTPUT"
 fi
 
+# kdeps model: a GGUF name, then a llamafile, then a typo
+mkdir -p "$LLM_TMP/agent/resources"
+printf 'chat:\n  model:\n    name: pybot\n' > "$LLM_TMP/agent/resources/llm.yaml"
+"$KDEPS_BIN" model qwen3 --dir "$LLM_TMP/agent" > /dev/null 2>&1
+STEP_GGUF=$(cat "$LLM_TMP/agent/resources/llm.yaml")
+"$KDEPS_BIN" model llama3.2 --backend file --dir "$LLM_TMP/agent" > /dev/null 2>&1
+STEP_LF=$(cat "$LLM_TMP/agent/resources/llm.yaml")
+OUTPUT=$("$KDEPS_BIN" model lama3.2 --dir "$LLM_TMP/agent" 2>&1 || true)
+if echo "$STEP_GGUF" | grep -q 'backend: gguf' && echo "$STEP_LF" | grep -q 'backend: file' \
+  && echo "$OUTPUT" | grep -q 'did you mean "llama3.2"'; then
+  test_passed "kdeps model - gguf, llamafile, typo"
+else
+  test_failed "kdeps model - gguf, llamafile, typo" "gguf: $STEP_GGUF; llamafile: $STEP_LF; $OUTPUT"
+fi
+
 # llm run with a stand-in for docker (a shell script, so not on Windows)
 case "$(uname -s 2>/dev/null)" in
   MINGW* | MSYS* | CYGWIN*) test_skipped "llm run - docker arguments (Windows)" ;;
