@@ -159,7 +159,9 @@ func BuildISO(ctx context.Context, opts ISOBuildOptions) error {
 	if err != nil {
 		return err
 	}
-	if _, moveErr := fileflow.Move(built, outPath); moveErr != nil {
+	// Replace, not Move: Move leaves an earlier image in place and picks
+	// another name for the new one.
+	if _, moveErr := fileflow.Replace(built, outPath); moveErr != nil {
 		return fmt.Errorf("move output to %s: %w", outPath, moveErr)
 	}
 	fmt.Fprintf(os.Stdout, "Wrote %s\n", outPath)

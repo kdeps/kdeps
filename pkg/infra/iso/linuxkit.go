@@ -190,7 +190,7 @@ func downloadFile(ctx context.Context, url, dest string) error {
 		return err
 	}
 
-	if _, renameErr := fileflow.Move(tmpFile, dest); renameErr != nil {
+	if _, renameErr := fileflow.Replace(tmpFile, dest); renameErr != nil {
 		_ = os.Remove(tmpFile)
 		return renameErr
 	}
