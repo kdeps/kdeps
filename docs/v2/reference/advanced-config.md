@@ -95,25 +95,18 @@ deploy:
       - pandas>=2.0.0
       - requests
     requirementsFile: "requirements.txt"
-    pyprojectFile: "pyproject.toml"
-    lockFile: "uv.lock"
 
     # System Packages
-    packages:
+    osPackages:
       - ffmpeg
       - imagemagick
-    osPackages:
       - libpq-dev
       - libxml2-dev
-    repositories:
-      - ppa:deadsnakes/ppa
 
     # Docker Configuration
     baseOS: "ubuntu"  # alpine or ubuntu
 
     # Environment
-    args:
-      BUILD_TYPE: production
     env:
       API_KEY: "${API_KEY}"
       DEBUG: "false"
@@ -128,8 +121,6 @@ deploy:
 | `pythonVersion` | Python version (e.g., "3.11", "3.12") |
 | `pythonPackages` | List of pip packages for the `python` component, also installed into the built image |
 | `requirementsFile` | Path to requirements.txt |
-| `pyprojectFile` | Path to pyproject.toml (for uv) |
-| `lockFile` | Path to uv.lock file |
 
 A script that runs through the [`python` component](/workflow/resources/python) uses `pythonVersion`, `pythonPackages`, and `requirementsFile`. A call that sets its own `packages:` gets only those packages.
 
@@ -137,9 +128,7 @@ A script that runs through the [`python` component](/workflow/resources/python) 
 
 | Field | Description |
 |-------|-------------|
-| `packages` | System packages (installed via apt/apk) |
-| `osPackages` | Additional OS-level libraries |
-| `repositories` | Additional package repositories |
+| `osPackages` | System packages in the built image, installed with apt or apk |
 
 #### Docker settings
 

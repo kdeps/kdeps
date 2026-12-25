@@ -182,6 +182,19 @@ Each mistake has its place: file, line and column. Several mistakes are listed t
 
 ---
 
+## `kdeps schema`
+
+Print the JSON Schema of a kind of file, for completion and checks in an editor. See [Editors](/reference/editors).
+
+```bash
+kdeps schema [workflow|resource|component|agency|evals] [flags]
+```
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--output`, `-o` | Folder to write `KIND.json` files to: the kind you name, or all of them | |
+| `--dir` | Project folder. The components in its `components/` are in the schema | `.` |
+
 ## `kdeps test`
 
 Run the `evals:` cases from `workflow.yaml` and the [`evals/` folder](/reference/workflow/testing#put-the-cases-in-a-folder) against the router of the workflow, in the process. kdeps does not bind a port.
@@ -266,6 +279,8 @@ kdeps new my-agency --template agency        # agency: an entry agent (POST /api
 kdeps new my-tool --template component       # component; in a workflow: components/my-tool/
 kdeps new my-agent --force                   # Overwrite existing
 ```
+
+The first line of each YAML file names its schema, for completion and checks in an [editor](/reference/editors).
 
 **Generated structure:**
 ```

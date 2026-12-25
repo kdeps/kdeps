@@ -33,6 +33,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/editorschema"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
@@ -135,7 +136,8 @@ func addStep(w io.Writer, dir, kind, id string) error {
 	if mkErr := os.MkdirAll(resDir, 0o750); mkErr != nil {
 		return mkErr
 	}
-	if writeErr := os.WriteFile(file, []byte(body(id)), 0o600); writeErr != nil {
+	step := editorschema.Modeline(domain.FileResource) + body(id)
+	if writeErr := os.WriteFile(file, []byte(step), 0o600); writeErr != nil {
 		return writeErr
 	}
 	what := "a chat step"

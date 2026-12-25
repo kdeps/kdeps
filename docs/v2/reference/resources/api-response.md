@@ -201,8 +201,9 @@ apiResponse:
   success: true
   response:
     answer: get('llmResource')
-  model: custom-model
-  backend: custom-backend
+  meta:
+    model: custom-model
+    backend: custom-backend
   headers:
     X-Custom-Header: value
 ```

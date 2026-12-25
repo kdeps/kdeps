@@ -55,7 +55,7 @@ Mistakes in the YAML of a file come first. kdeps checks the rules between steps,
   warning: resources/test.yaml:6: unknown key resource.respone (known keys: actionId, after, agent, apiResponse, ...); kdeps ignores it, ...
 ```
 
-`kdeps validate` and `kdeps run` warn about a top-level resource key that kdeps does not know, and ignore the key. The run goes on without that setting, so a misspelled `apiResponse` or an old `restrictToRoutes` does nothing. A later release will reject these keys; see [Current deprecations](/reference/stability#current-deprecations). A key from an older layout names where its setting lives now:
+`kdeps validate` and `kdeps run` warn about a resource key that kdeps does not know, and ignore the key. The run goes on without that setting, so a misspelled `apiResponse` or an old `restrictToRoutes` does nothing. A later release will reject these keys; see [Current deprecations](/reference/stability#current-deprecations). A key from an older layout names where its setting lives now:
 
 | Old key | Use instead |
 |---|---|
@@ -66,6 +66,8 @@ Mistakes in the YAML of a file come first. kdeps checks the rules between steps,
 | `skipCondition` | `validations.skip` |
 | `preflightCheck` | `validations.check` and `validations.error` |
 | `sql`, `git`, `file` | `component: {name: sql, with: ...}` (and so on) |
+
+The same warning comes for a key inside a step: `unknown key httpClient.body (did you mean httpClient.data?)`. An [editor](/reference/editors) can mark such a key while you type.
 
 A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning: `Error: resources/test.yaml:5: ... resource.requires moved to resource.flow.requires`. Write it under `flow:`.
 

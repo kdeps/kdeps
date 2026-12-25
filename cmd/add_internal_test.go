@@ -126,7 +126,8 @@ func TestAddStep_LocalComponent(t *testing.T) {
 
 	got, err := os.ReadFile(filepath.Join(dir, "resources", "hi.yaml"))
 	require.NoError(t, err)
-	assert.Equal(t, "actionId: hi\nname: Says hello\ncomponent:\n  name: greet\n  with:\n"+
+	assert.Equal(t, "# yaml-language-server: $schema=https://kdeps.com/schemas/v1/resource.json\n"+
+		"actionId: hi\nname: Says hello\ncomponent:\n  name: greet\n  with:\n"+
 		"    who: \"\"  # required: Who to greet\n    # loud: false\n", string(got))
 
 	resp, _ := os.ReadFile(filepath.Join(dir, "resources", "response.yaml"))

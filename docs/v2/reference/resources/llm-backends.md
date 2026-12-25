@@ -441,11 +441,12 @@ kdeps retries a rate-limited model by itself (see [Busy model](#busy-model-retri
 
 ```yaml
 # resources/example.yaml
-chat:
+flow:
   onError:
-    action: "retry"
+    action: retry
     maxRetries: 3
-    retryDelay: "5s"
+    retryDelay: 5s
+chat:
   context:
     prompt: "{{ get('q') }}"
 ```

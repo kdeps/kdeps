@@ -20,7 +20,9 @@ package domain
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 
@@ -315,8 +317,37 @@ var (
 		tree.keys["fields"], tree.keys["properties"] = nil, nil
 		return tree
 	}()
-	// agentCallKeys are the keys an agent: step may hold.
-	agentCallKeys = newKeyTree("agent", reflect.TypeFor[AgentCallConfig]())
+	// stepKeys are the keys that the blocks of a step may hold, by the key of
+	// the block. chat is not here: reading it fails at an unknown key.
+	stepKeys = func() map[string]*keyTree {
+		trees := newKeyTree("", reflect.TypeFor[resourcePlain]()).keys
+		maps.DeleteFunc(trees, func(name string, tree *keyTree) bool {
+			return tree == nil || resourceLayout.paths[name] != nil
+		})
+		return trees
+	}()
+	// flowKeys are the keys that the blocks of flow: may hold.
+	flowKeys = newKeyTree("flow", reflect.TypeFor[resourcePlain]()).keys
+	// unusedKeys are keys that kdeps reads and then does nothing with, and what
+	// to do in place of each.
+	unusedKeys = map[string]string{
+		"deploy.runtime.args": "use deploy.runtime.env",
+		"deploy.runtime.lockFile": "put the versions in the file of deploy.runtime.requirementsFile " +
+			"(uv export writes one)",
+		"deploy.runtime.packages": "use deploy.runtime.osPackages",
+		"deploy.runtime.pyprojectFile": "put the packages in deploy.runtime.pythonPackages " +
+			"or the file of deploy.runtime.requirementsFile",
+		"deploy.runtime.repositories": "only packages of the base image's own repositories can be installed",
+	}
+	// stepKeyNames are names of other tools for a key of a step, by the block
+	// and the name.
+	stepKeyNames = map[string]string{
+		"httpClient.body": "data", "httpClient.json": "data", "httpClient.params": "query",
+		"exec.cmd": "command", "exec.cwd": "workingDir", "exec.workdir": "workingDir",
+		"python.file": "scriptFile", "python.code": "script",
+		"apiResponse.body": "response", "apiResponse.status": "statusCode", "apiResponse.code": "statusCode",
+		"approval.if": "when",
+	}
 	// settingsKeys are the known keys of the settings blocks that the workflow
 	// schema leaves open, by their key in WorkflowSettings.
 	settingsKeys = map[string]*keyTree{
@@ -577,7 +608,7 @@ func newKeyTree(path string, t reflect.Type) *keyTree {
 	for i := range t.NumField() {
 		f := t.Field(i)
 		if name := yamlKey(f); name != "" {
-			tree.keys[name] = newKeyTree(path+"."+name, f.Type)
+			tree.keys[name] = newKeyTree(strings.TrimPrefix(path+"."+name, "."), f.Type)
 		}
 	}
 	return tree
@@ -600,6 +631,10 @@ func (k *keyTree) check(node *yaml.Node, warnings []string) []string {
 			switch {
 			case key.Tag == "!!merge":
 				warnings = k.check(node.Content[i+1], warnings)
+			case unusedKeys[k.path+"."+key.Value] != "":
+				name := k.path + "." + key.Value
+				warnings = append(warnings,
+					fmt.Sprintf("line %d: %s has no effect: %s", key.Line, name, unusedKeys[name]))
 			case !ok:
 				warnings = append(warnings, unknownKeyWarning(key, k.path, sortedKeys(k.keys))+keyIgnoredNote)
 			case sub != nil:
@@ -635,7 +670,7 @@ const keyIgnoredNote = "; kdeps ignores it, and a later release will reject it (
 
 // checkResourceKeys returns a warning for each top-level key of a resource
 // mapping that is neither a resource key nor handled by resourceLayout, and
-// for each unknown key of its agent: step.
+// for each unknown key of the blocks of the step.
 func checkResourceKeys(node *yaml.Node) []string {
 	if node.Kind != yaml.MappingNode {
 		return nil
@@ -643,8 +678,11 @@ func checkResourceKeys(node *yaml.Node) []string {
 	var warnings []string
 	for i := 0; i+1 < len(node.Content); i += 2 {
 		k := node.Content[i]
-		if k.Value == "agent" {
-			warnings = agentCallKeys.check(node.Content[i+1], warnings)
+		if tree := stepKeys[k.Value]; tree != nil {
+			warnings = tree.check(node.Content[i+1], warnings)
+		}
+		if k.Value == "flow" {
+			warnings = checkFlowKeys(node.Content[i+1], warnings)
 		}
 		if k.Value == "validations" {
 			warnings = checkValidationKeys(node.Content[i+1], warnings)
@@ -659,6 +697,17 @@ func checkResourceKeys(node *yaml.Node) []string {
 			continue // ungroup names its new name
 		}
 		warnings = append(warnings, resourceKeyWarning(k)+keyIgnoredNote)
+	}
+	return warnings
+}
+
+// checkFlowKeys adds a warning for each unknown key of the blocks of flow:.
+// Reading the resource fails at an unknown key of flow: itself.
+func checkFlowKeys(node *yaml.Node, warnings []string) []string {
+	for _, name := range slices.Sorted(maps.Keys(resourceLayout.paths)) {
+		if value := yamlutil.ChildValue(node, name); value != nil && flowKeys[name] != nil {
+			warnings = flowKeys[name].check(value, warnings)
+		}
 	}
 	return warnings
 }
@@ -702,7 +751,11 @@ func resourceKeyWarning(k *yaml.Node) string {
 // unknownKeyWarning names a key k that the mapping at path does not have.
 func unknownKeyWarning(k *yaml.Node, path string, known []string) string {
 	hint := ""
-	if c := suggest.Closest(k.Value, known); c != "" {
+	c := stepKeyNames[path[strings.LastIndex(path, ".")+1:]+"."+k.Value]
+	if c == "" {
+		c = suggest.Closest(k.Value, known)
+	}
+	if c != "" {
 		hint = " (did you mean " + path + "." + c + "?)"
 	}
 	return fmt.Sprintf("line %d: unknown key %s.%s%s (known keys: %s)",

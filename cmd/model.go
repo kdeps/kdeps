@@ -24,6 +24,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -144,8 +145,15 @@ func modelFileBackend(name string) string {
 	return ""
 }
 
-func knownModelNames() []string {
+// localModelNames are the models that kdeps runs on this computer.
+func localModelNames() []string {
 	names := append(executorLLM.LlamafileAliasNames(), executorLLM.GGUFAliasNames()...)
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
+func knownModelNames() []string {
+	names := localModelNames()
 	for _, m := range executorLLM.KnownCloudModels {
 		names = append(names, m.ID)
 	}

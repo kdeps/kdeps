@@ -390,6 +390,7 @@ var commandSets = map[string][]string{
 	"llm":       append(slices.Clone(assets.BaseSets), "docker", "k8s", "recipes"),
 	"llamafile": {"models"},
 	"model":     {"models"},
+	"schema":    append(slices.Clone(assets.BaseSets), componentsAssetSet, "models"),
 	"knowledge": {"templates"},
 }
 
@@ -569,6 +570,7 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newSecretCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newCommandsCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newValidateCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newSchemaCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newTestCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newRunCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newApproveCmd())

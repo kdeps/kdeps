@@ -229,8 +229,6 @@ deploy:
       - imagemagick
       - tesseract-ocr
       - poppler-utils
-    repositories:
-      - ppa:alex-p/tesseract-ocr-devel
 ```
 
 ## Package version pinning
@@ -262,21 +260,6 @@ kdeps bundle build myagent-1.0.0.kdeps --show-dockerfile
 If you do not select an Ollama base image, kdeps uses `alpine:latest` or `ubuntu:latest`. If you do not set `pythonVersion`, Python is `3.12`.
 
 ## Environment variables
-
-### Build-time args
-
-```yaml
-# workflow.yaml
-deploy:
-  runtime:
-    args:
-      BUILD_VERSION: ""
-```
-
-Pass during build:
-```bash
-docker build --build-arg BUILD_VERSION=1.0.0 ...
-```
 
 ### Runtime environment
 

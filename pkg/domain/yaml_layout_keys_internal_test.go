@@ -67,6 +67,80 @@ apiResponse: {response: ok}
 	require.Equal(t, []string{"age", "name", "q"}, fields, "rules, fields and properties all count")
 }
 
+func TestResourceKeyWarnings_InsideBlocks(t *testing.T) {
+	var res Resource
+	require.NoError(t, yaml.Unmarshal([]byte(`
+actionId: a
+before:
+  - set('a', 1)
+  - exec: {cmd: ls}
+flow:
+  requires: [b]
+  onError: {actoin: retry}
+approval: {name: ok, mesage: hi}
+httpClient:
+  url: https://example.com
+  body: {a: 1}
+  retry: {max: 3}
+  headers: {anything: goes}
+`), &res))
+	require.Len(t, res.KeyWarnings, 5, strings.Join(res.KeyWarnings, "\n"))
+	for i, want := range []string{
+		"line 5: unknown key before.exec.cmd (did you mean before.exec.command?)",
+		"line 8: unknown key flow.onError.actoin (did you mean flow.onError.action?)",
+		"line 9: unknown key approval.mesage (did you mean approval.message?)",
+		"line 12: unknown key httpClient.body (did you mean httpClient.data?)",
+		"line 13: unknown key httpClient.retry.max",
+	} {
+		require.Contains(t, res.KeyWarnings[i], want)
+	}
+}
+
+func TestWorkflowKeyWarnings_NoEffect(t *testing.T) {
+	var wf Workflow
+	require.NoError(t, yaml.Unmarshal([]byte(`
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: a, targetActionId: b}
+deploy:
+  runtime:
+    packages: [ffmpeg]
+    osPackages: [ffmpeg]
+`), &wf))
+	require.Equal(t, []string{
+		"line 7: deploy.runtime.packages has no effect: use deploy.runtime.osPackages",
+	}, wf.KeyWarnings)
+}
+
+func TestYAMLKeys(t *testing.T) {
+	keys := map[string]string{}
+	for _, kind := range []string{FileWorkflow, FileResource, FileComponent, FileAgency} {
+		for _, k := range YAMLKeys(kind) {
+			keys[kind+" "+k.Path] = k.Type
+		}
+	}
+	for key, want := range map[string]string{
+		"workflow deploy.apiServer.routes[].public": "boolean",
+		"workflow session.ttl":                      "string",
+		"resource chat.model.name":                  "string",
+		"resource flow.onError.when":                "array",
+		"resource httpClient.retry.maxAttempts":     "integer",
+		"resource validations.rules[].minLength":    "integer",
+		"component interface.inputs[].name":         "string",
+		"agency agents":                             "array",
+	} {
+		got, ok := keys[key]
+		require.True(t, ok, key)
+		require.Equal(t, want, got, key)
+	}
+	for _, key := range []string{"workflow settings", "workflow resources[].actionId", "resource chat.modelName", "resource onError"} {
+		require.NotContains(t, keys, key)
+	}
+	require.Empty(t, YAMLKeys("readme"))
+	require.Contains(t, StepActions(), "httpClient")
+	require.NotContains(t, StepActions(), "actionId")
+}
+
 func TestWorkflowKeyWarnings_TopLevel(t *testing.T) {
 	var wf Workflow
 	require.NoError(t, yaml.Unmarshal([]byte("kind: Workflow\nmetadata: {name: a, nam: b}\nlisten: []\neval: []\n"+
