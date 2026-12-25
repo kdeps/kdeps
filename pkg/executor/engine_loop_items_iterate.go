@@ -19,26 +19,46 @@
 package executor
 
 import (
+	"cmp"
+	"context"
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
+	"slices"
+	"sync"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/parallel"
 )
 
-// setupItemsContext stores item iteration metadata on the execution context.
-func (e *Engine) setupItemsContext(
-	resource *domain.Resource,
-	ctx *ExecutionContext,
-	evaluatedItems []interface{},
-) {
-	totalCount := len(evaluatedItems)
-	ctx.Items["count"] = totalCount
-	ctx.Items["items"] = evaluatedItems
-	ctx.Items["all"] = evaluatedItems
+// enterItems stores item iteration metadata on the execution context and marks
+// the list of resource as the one that runs. The function it returns ends it,
+// also after an error, and gives back the item of the list around it.
+func (ctx *ExecutionContext) enterItems(resource *domain.Resource, evaluatedItems []interface{}) func() {
+	outer, restore := ctx.itemsOf, saveItems(ctx, "item", itemKeyIndex, itemKeyCount, itemKeyCurrent,
+		itemKeyPrev, itemKeyNext, itemKeyItems, itemKeyAll)
+	ctx.itemsOf = resource
+	ctx.Items[itemKeyCount] = len(evaluatedItems)
+	ctx.Items[itemKeyItems] = evaluatedItems
+	ctx.Items[itemKeyAll] = evaluatedItems
 	ctx.mu.Lock()
 	ctx.ItemValues[resource.ActionID] = evaluatedItems
 	ctx.mu.Unlock()
+	return func() {
+		restore()
+		ctx.itemsOf = outer
+	}
+}
+
+// inItemsOf reports whether the list of resource runs, so an item must not
+// start the list again.
+func (ctx *ExecutionContext) inItemsOf(resource *domain.Resource) bool {
+	if ctx.itemsOf != nil {
+		return ctx.itemsOf == resource
+	}
+	_, inItems := ctx.Items["item"]
+	return inItems
 }
 
 // itemError is the error of one item that onError did not handle. It stops
@@ -63,50 +83,146 @@ func failedItemOf(resource *domain.Resource, err error) bool {
 	return errors.As(err, &failed) && failed.resource == resource
 }
 
-// executeItemsIteration runs the resource once per evaluated item. onError
-// applies to each item, so one failed item does not replace the results of
-// the others.
+// executeItemsIteration runs the resource once per evaluated item: one after
+// the other, or with flow.parallel at the same time. onError applies to each
+// item, so one failed item does not replace the results of the others. The
+// results are in the order of the items, without the skipped ones.
 func (e *Engine) executeItemsIteration(
 	resource *domain.Resource,
 	ctx *ExecutionContext,
 	evaluatedItems []interface{},
 ) ([]interface{}, error) {
-	totalCount := len(evaluatedItems)
-	results := make([]interface{}, 0, totalCount)
-	for i, itemValue := range evaluatedItems {
-		e.setItemIterationContext(ctx, evaluatedItems, i, totalCount)
-		if e.debugMode {
-			e.logger.Debug("Executing resource for item",
-				"actionID", resource.ActionID,
-				"index", i,
-				"item", redactValue(ctx.Items["item"]))
-		}
-
-		var result interface{}
-		var err error
-		if i > 0 && ctx.Ctx != nil {
-			err = ctx.Ctx.Err() // a stopped run starts no other item
-		}
-		if err == nil {
-			result, err = e.executeResourceWithErrorHandling(resource, ctx)
-		}
+	atOnce := resource.ItemsAtOnce(parallel.Limit())
+	if atOnce > 1 && len(evaluatedItems) > 1 {
+		return e.executeItemsAtOnce(resource, ctx, evaluatedItems, atOnce)
+	}
+	results := make([]interface{}, 0, len(evaluatedItems))
+	for i := range evaluatedItems {
+		result, err := e.executeItem(resource, ctx, evaluatedItems, i)
 		if err != nil {
-			return nil, &itemError{resource: resource, position: i + 1, total: totalCount, err: err}
+			return nil, err
 		}
-		if e.debugMode {
-			e.logger.Debug("Item execution result",
-				"actionID", resource.ActionID,
-				"index", i,
-				"result", redactValue(result))
+		if result != nil {
+			results = append(results, result)
 		}
-		if result == nil {
-			continue
-		}
-
-		result = mergeLLMItemIntoResult(resource, itemValue, result)
-		results = append(results, result)
 	}
 	return results, nil
+}
+
+// executeItemsAtOnce runs the items at the same time, atOnce of them at most.
+// Each item has a context of its own, so none reads what another one saves with
+// set(). After the last item, the values are saved in the order of the items.
+// The first failed item stops the others.
+func (e *Engine) executeItemsAtOnce(
+	resource *domain.Resource,
+	ctx *ExecutionContext,
+	evaluatedItems []interface{},
+	atOnce int,
+) ([]interface{}, error) {
+	runCtx, stop := context.WithCancelCause(cmp.Or(ctx.Ctx, e.ctx))
+	defer stop(nil)
+
+	n := len(evaluatedItems)
+	children, results := make([]*ExecutionContext, n), make([]interface{}, n)
+	var first error
+	var once sync.Once
+	_ = parallel.RunN(n, atOnce, nil, func(i int) error {
+		child := ctx.forItem()
+		child.Ctx = runCtx
+		children[i] = child
+		var err error
+		if results[i], err = e.forContext(child).executeItem(resource, child, evaluatedItems, i); err != nil {
+			once.Do(func() { first = err })
+			stop(err)
+		}
+		return err
+	})
+	if first != nil {
+		return nil, first
+	}
+	for _, child := range children {
+		child.Memory.Merge()
+		if child.LLMMetadata != nil {
+			ctx.LLMMetadata = child.LLMMetadata
+		}
+	}
+	return slices.DeleteFunc(results, func(r interface{}) bool { return r == nil }), nil
+}
+
+// executeItem runs the resource for item i. The result is nil for an item that
+// validations.skip leaves out.
+func (e *Engine) executeItem(
+	resource *domain.Resource,
+	ctx *ExecutionContext,
+	evaluatedItems []interface{},
+	i int,
+) (interface{}, error) {
+	totalCount := len(evaluatedItems)
+	e.setItemIterationContext(ctx, evaluatedItems, i, totalCount)
+	if e.debugMode {
+		e.logger.Debug("Executing resource for item",
+			"actionID", resource.ActionID,
+			"index", i,
+			"item", redactValue(ctx.Items["item"]))
+	}
+	result, err := e.executeCheckedItem(resource, ctx, i)
+	if err != nil {
+		return nil, &itemError{resource: resource, position: i + 1, total: totalCount, err: err}
+	}
+	if e.debugMode {
+		e.logger.Debug("Item execution result",
+			"actionID", resource.ActionID,
+			"index", i,
+			"result", redactValue(result))
+	}
+	if result == nil {
+		return result, nil
+	}
+	return mergeLLMItemIntoResult(resource, evaluatedItems[i], result), nil
+}
+
+// executeCheckedItem runs the resource for the current item after the skip and
+// check conditions that read it.
+func (e *Engine) executeCheckedItem(
+	resource *domain.Resource, ctx *ExecutionContext, i int,
+) (interface{}, error) {
+	if i > 0 && ctx.Ctx != nil && ctx.Ctx.Err() != nil {
+		return nil, ctx.Ctx.Err() // a stopped run starts no other item
+	}
+	skip, err := e.ShouldSkipResource(resource, ctx)
+	if err != nil {
+		return nil, fmt.Errorf("skip condition: %w", err)
+	}
+	if skip {
+		var skipped interface{}
+		return skipped, nil
+	}
+	if err = e.RunPreflightCheck(resource, ctx); err != nil {
+		return nil, err
+	}
+	return e.executeResourceWithErrorHandling(resource, ctx)
+}
+
+// readsItem finds a condition that reads the current item of a list.
+var readsItem = regexp.MustCompile(`\bitem\b|\bget\(\s*['"](?:current|prev|next|index)['"]`)
+
+// conditionsNow are the skip or check conditions of resource to look at now. A
+// step with items: has two kinds. The ones that read the item count for each
+// item. The others count once, before the list.
+func conditionsNow(
+	resource *domain.Resource, ctx *ExecutionContext, conditions []domain.Expression,
+) []domain.Expression {
+	if len(resource.Items) == 0 {
+		return conditions
+	}
+	inItem := ctx != nil && ctx.inItemsOf(resource)
+	var now []domain.Expression
+	for _, c := range conditions {
+		if readsItem.MatchString(c.Raw) == inItem {
+			now = append(now, c)
+		}
+	}
+	return now
 }
 
 // setItemIterationContext sets index, item, prev, and next values for the current iteration.
@@ -151,16 +267,4 @@ func mergeLLMItemIntoResult(
 	merged := maps.Clone(resultMap) // the result can be the fallback of the workflow
 	maps.Copy(merged, itemMap)
 	return merged
-}
-
-// clearItemsContext removes item iteration keys from the execution context.
-func (e *Engine) clearItemsContext(ctx *ExecutionContext) {
-	delete(ctx.Items, "item")
-	delete(ctx.Items, "index")
-	delete(ctx.Items, "count")
-	delete(ctx.Items, "current")
-	delete(ctx.Items, "prev")
-	delete(ctx.Items, "next")
-	delete(ctx.Items, "items")
-	delete(ctx.Items, "all")
 }

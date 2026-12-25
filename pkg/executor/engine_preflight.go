@@ -63,7 +63,7 @@ func (e *Engine) RunPreflightCheck(resource *domain.Resource, ctx *ExecutionCont
 		e.evaluator = expression.NewEvaluator(ctx.API)
 	}
 
-	for _, validation := range resource.Validations.Check {
+	for _, validation := range conditionsNow(resource, ctx, resource.Validations.Check) {
 		valid, err := e.evaluatePreflightValidation(validation, ctx)
 		if err != nil {
 			return err

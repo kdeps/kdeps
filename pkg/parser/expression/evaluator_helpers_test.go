@@ -95,10 +95,15 @@ func TestEvaluateCondition_SliceAndUnsupported(t *testing.T) {
 		t.Errorf("expected true for non-empty slice, got %v", result)
 	}
 
-	// Unsupported type: map is not slice/array and not handled by earlier cases
-	_, err = e.EvaluateCondition(`{"a": 1}`, nil)
+	// An object is true, as a list is.
+	result, err = e.EvaluateCondition(`{"a": 1}`, nil)
+	if err != nil || !result {
+		t.Errorf("expected true for an object, got %v, %v", result, err)
+	}
+
+	_, err = e.EvaluateCondition("v", map[string]any{"v": struct{}{}})
 	if err == nil {
-		t.Error("expected error for unsupported type (map) in condition")
+		t.Error("expected error for unsupported type (struct) in condition")
 	}
 }
 

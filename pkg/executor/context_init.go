@@ -127,6 +127,21 @@ func (ctx *ExecutionContext) ForTool(
 	return child, nil
 }
 
+// forItem is the context that one item runs in at the same time as other
+// items: what it saves with set() is its own until memory.Merge.
+func (ctx *ExecutionContext) forItem() *ExecutionContext {
+	child := ctx.fork()
+	child.Memory = ctx.Memory.Fork()
+	child.componentParams = ctx.componentParams
+	if ctx.Request != nil && ctx.Request.TextStream != nil {
+		// Replies that come at the same time would mix in one stream.
+		request := *ctx.Request
+		request.TextStream = nil
+		child.Request = &request
+	}
+	return child
+}
+
 // fork copies ctx for one call. It shares the request, memory, session and
 // config, and has its own outputs, items and .env cache.
 func (ctx *ExecutionContext) fork() *ExecutionContext {
@@ -141,6 +156,8 @@ func (ctx *ExecutionContext) fork() *ExecutionContext {
 		Session:          ctx.Session,
 		Outputs:          maps.Clone(ctx.Outputs),
 		Items:            maps.Clone(ctx.Items),
+		itemsOf:          ctx.itemsOf,
+		loopOf:           ctx.loopOf,
 		ItemValues:       maps.Clone(ctx.ItemValues),
 		FSRoot:           ctx.FSRoot,
 		LLMMetadata:      ctx.LLMMetadata,

@@ -46,7 +46,7 @@ func (e *Engine) ShouldSkipResource(
 	}
 
 	// Evaluate all skip conditions.
-	for _, condition := range resource.Validations.Skip {
+	for _, condition := range conditionsNow(resource, ctx, resource.Validations.Skip) {
 		// Parse expression if needed (handle {{ }} syntax)
 		exprStr := condition.Raw
 		if strings.HasPrefix(exprStr, "{{") && strings.HasSuffix(exprStr, "}}") {

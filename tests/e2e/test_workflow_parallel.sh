@@ -196,3 +196,105 @@ if python3 -c "import sys; sys.exit(0 if $ELAPSED < 4.5 else 1)"; then
 else
     test_failed "Parallel components - three read-only calls finish together" "elapsed=${ELAPSED}s"
 fi
+
+# A list with flow.parallel: the items overlap, the answers keep the order of the
+# list, set() of one item is not read by another, and skip counts for each item.
+ITEMS_DIR=$(mktemp -d)
+trap 'kill $KDEPS_PID $COMP_PID 2>/dev/null; rm -rf "$TEST_DIR" "$COMP_DIR" "$ITEMS_DIR" "$LOG_FILE"' EXIT
+mkdir -p "$ITEMS_DIR/components/pair"
+cat > "$ITEMS_DIR/components/pair/component.yaml" <<'EOF'
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: pair
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: word
+      type: string
+      required: true
+resources:
+  - actionId: both
+    name: Both
+    flow:
+      items: ["1", "2"]
+    apiResponse:
+      success: true
+      response:
+        got: "{{ input('word') }}{{ item }}"
+EOF
+cat > "$ITEMS_DIR/workflow.yaml" <<'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: parallel-items-e2e
+  version: "1.0.0"
+  targetActionId: response
+resources:
+  - actionId: list
+    flow:
+      items: [a, leave-out, b, c]
+      parallel: true
+    validations:
+      skip:
+        - get('current') == 'leave-out'
+    before:
+      - set('mine', item)
+    chat:
+      model:
+        name: fake
+      context:
+        prompt: "SLOW {{ get('mine') }}"
+  - actionId: chain
+    flow:
+      items: [x, y]
+    chat:
+      model:
+        name: fake
+      context:
+        prompt: "{{ get('lastAnswer') ? 'SLOW after_' + get('lastAnswer') : 'SLOW first' }}"
+    after:
+      - set('lastAnswer', item)
+  - actionId: nested
+    flow:
+      items: [p, q]
+      parallel: 2
+    component:
+      name: pair
+      with:
+        word: "{{ item }}"
+  - actionId: response
+    flow:
+      requires: [list, chain, nested]
+    apiResponse:
+      success: true
+      response:
+        list: "{{ map(get('list'), .message.content) }}"
+        chain: "{{ map(get('chain'), .message.content) }}"
+        nested: "{{ toJSON(get('nested')) }}"
+EOF
+START=$(python3 -c 'import time; print(time.time())')
+RESP=$("$KDEPS_BIN" run "$ITEMS_DIR/workflow.yaml" 2> "$LOG_FILE" | tr -d ' \n')
+ELAPSED=$(python3 -c "import time; print(round(time.time() - $START, 2))")
+
+if echo "$RESP" | grep -qF '"list":["SLOW-DONEa","SLOW-DONEb","SLOW-DONEc"]'; then
+    test_passed "Parallel items - the answers keep the order, without the skipped item"
+else
+    test_failed "Parallel items - the answers keep the order, without the skipped item" "resp=$RESP log=$(tail -5 "$LOG_FILE")"
+fi
+if echo "$RESP" | grep -qF '"chain":["SLOW-DONEfirst","SLOW-DONEafter_x"]'; then
+    test_passed "Items - an item reads what the item before saved"
+else
+    test_failed "Items - an item reads what the item before saved" "resp=$RESP"
+fi
+if echo "$RESP" | grep -q 'p1.*p2.*q1.*q2'; then
+    test_passed "Items - a component that an item calls runs its own list"
+else
+    test_failed "Items - a component that an item calls runs its own list" "resp=$RESP log=$(tail -5 "$LOG_FILE")"
+fi
+# list: 2s, and chain: 2s + 2s. One item at a time, the list alone needs 6s.
+if python3 -c "import sys; sys.exit(0 if $ELAPSED < 9 else 1)"; then
+    test_passed "Parallel items - three 2s model calls finish together (${ELAPSED}s)"
+else
+    test_failed "Parallel items - three 2s model calls finish together" "elapsed=${ELAPSED}s"
+fi

@@ -34,8 +34,7 @@ func (e *Engine) ExecuteWithItems(
 		return nil, err
 	}
 
-	e.setupItemsContext(resource, ctx, evaluatedItems)
-	defer e.clearItemsContext(ctx) // also after an error: a later step has its own items
+	defer ctx.enterItems(resource, evaluatedItems)()
 	results, err := e.executeItemsIteration(resource, ctx, evaluatedItems)
 	if err != nil {
 		return nil, err

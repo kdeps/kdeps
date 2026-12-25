@@ -112,6 +112,8 @@ chat:
 
 ### Sequential processing
 
+`get('prev')` is the item before this one, not its answer. To use the answer, save it in `after:`:
+
 <div v-pre>
 
 ```yaml
@@ -129,9 +131,11 @@ chat:
     prompt: |
       Step {{ split(get('current'), '|')[0] }}: {{ split(get('current'), '|')[1] }}
 
-      {{ get('prev') ? 'Previous step output: ' + get('prev') : 'Starting fresh.' }}
+      {{ get('lastAnswer') ? 'Answer of the step before: ' + get('lastAnswer') : 'This is the first step.' }}
 
       Complete this step.
+after:
+  - set('lastAnswer', output('chainedProcess').message.content)
 ```
 
 </div>
@@ -268,8 +272,8 @@ With no `fallback`, the entry is `{"_error": {"message": "...", "handled": true,
 
 ## Performance considerations
 
-- Items process sequentially - each waits for the previous to complete
-- Set `timeout` to account for total processing time across all items
+- Items run one after the other. When they do not depend on each other, run them [at the same time](/reference/workflow/items#items-at-the-same-time) with `flow.parallel`
+- The `timeout` of a step counts for each item, not for the full list
 - For large datasets, Python batch processing is more efficient than items
 
 ## Best practices

@@ -21,6 +21,7 @@ package executor
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -62,7 +63,7 @@ func (e *Engine) ExecuteWithLoop(
 		return nil, schedErr
 	}
 
-	defer clearLoopContext(ctx)
+	defer ctx.enterLoop(resource)()
 
 	reachedLimit := true
 	var lastResult interface{}
@@ -144,12 +145,43 @@ func (e *Engine) warnLoopLimit(
 		"actionID", resource.ActionID, "maxIterations", maxIter, "while", whileExpr)
 }
 
-// clearLoopContext removes loop iteration variables from the items context.
-func clearLoopContext(ctx *ExecutionContext) {
+// enterLoop marks the loop of resource as the one that runs. The function it
+// returns ends it and gives back the variables of the loop around it.
+func (ctx *ExecutionContext) enterLoop(resource *domain.Resource) func() {
 	if ctx == nil {
-		return
+		return func() {}
 	}
-	delete(ctx.Items, loopKeyIndex)
-	delete(ctx.Items, loopKeyCount)
-	delete(ctx.Items, loopKeyResults)
+	outer, restore := ctx.loopOf, saveItems(ctx, loopKeyIndex, loopKeyCount, loopKeyResults)
+	ctx.loopOf = resource
+	return func() {
+		restore()
+		ctx.loopOf = outer
+	}
+}
+
+// inLoopOf reports whether the loop of resource runs, so its body must not
+// start the loop again.
+func (ctx *ExecutionContext) inLoopOf(resource *domain.Resource) bool {
+	if ctx.loopOf != nil {
+		return ctx.loopOf == resource
+	}
+	_, inLoop := ctx.Items[loopKeyIndex]
+	return inLoop
+}
+
+// saveItems keeps the values of keys in ctx.Items. The function it returns puts
+// them back, and removes the ones that had no value.
+func saveItems(ctx *ExecutionContext, keys ...string) func() {
+	saved := map[string]interface{}{}
+	for _, key := range keys {
+		if v, ok := ctx.Items[key]; ok {
+			saved[key] = v
+		}
+	}
+	return func() {
+		for _, key := range keys {
+			delete(ctx.Items, key)
+		}
+		maps.Copy(ctx.Items, saved)
+	}
 }

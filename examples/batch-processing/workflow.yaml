@@ -19,7 +19,7 @@ deploy:
     timezone: "UTC"
 
 resources:
-  # Fetch each item, one after the other
+  # Fetch the items at the same time
   - actionId: process-items
     name: process-items
     description: "Fetch data for each item"
@@ -27,6 +27,7 @@ resources:
       requires: []
       items:
         - "{{input.items}}"  # Iterate over items from request
+      parallel: true         # as many at once as the parallel event allows (4)
     component:
       name: http_request
       with:

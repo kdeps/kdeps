@@ -254,6 +254,7 @@ var (
 		l := newLayout([]string{"flow"}, map[string]string{
 			"requires": "flow.requires",
 			"items":    "flow.items",
+			"parallel": "flow.parallel",
 			"loop":     "flow.loop",
 			"onError":  "flow.onError",
 		})
