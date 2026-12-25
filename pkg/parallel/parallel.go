@@ -23,8 +23,9 @@ package parallel
 
 import "sync/atomic"
 
-// defaultLimit is used until the "parallel" event asset sets the cap.
-const defaultLimit = 4
+// DefaultLimit is the cap until the "parallel" event sets one, and when that
+// event is not installed.
+const DefaultLimit = 4
 
 //nolint:gochecknoglobals // process-wide cap, set once from the event registry
 var limit atomic.Int64
@@ -37,7 +38,7 @@ func Limit() int {
 	if n := limit.Load(); n > 0 {
 		return int(n)
 	}
-	return defaultLimit
+	return DefaultLimit
 }
 
 type result struct {

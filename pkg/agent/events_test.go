@@ -72,6 +72,30 @@ func TestEffectiveRounds_FallsBackToOneWhenEventUnset(t *testing.T) {
 	assert.Equal(t, 1, effectiveRounds("does-not-exist"))
 }
 
+// An install of one preset leaves the event set partial, and a run that needs
+// no event installs none. The limits are then those of the assets.
+func TestMissingEvents_KeepTheLimitsOfTheAssets(t *testing.T) {
+	built := loadBuiltinEvents()
+	saved, prev := eventRegistry, parallel.Limit()
+	t.Cleanup(func() {
+		eventRegistry = saved
+		parallel.SetLimit(prev)
+	})
+	eventRegistry = map[string]*Event{}
+
+	for _, name := range []string{
+		eventChatMaxRounds, eventAgentMaxRounds, eventSubagentMaxRounds,
+		eventJudgeMaxRounds, eventJudgeIterations, eventIdenticalToolCalls,
+		eventConvergenceBlock,
+	} {
+		require.Contains(t, built, name)
+		assert.Equal(t, built[name].On.Rounds, effectiveRounds(name), "event %q", name)
+	}
+	parallel.SetLimit(1)
+	applyParallel()
+	assert.Equal(t, built[eventParallel].Items, parallel.Limit())
+}
+
 func TestEffectiveRounds_UsesEventValueWhenSet(t *testing.T) {
 	assert.Equal(t, 3, effectiveRounds(eventIdenticalToolCalls))
 	assert.Equal(t, 1, effectiveRounds(eventConvergenceBlock))
