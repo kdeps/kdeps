@@ -45,6 +45,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 	"github.com/kdeps/kdeps/v3/pkg/selftest"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // TestFlags holds the flags for the test command.
@@ -552,5 +553,5 @@ func truncateTestBody(body string) string {
 	if len(body) <= maxBody {
 		return body
 	}
-	return body[:maxBody] + "..."
+	return valuetext.Cut(body, maxBody) + "..."
 }

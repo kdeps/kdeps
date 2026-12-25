@@ -277,6 +277,7 @@ map(get('orders'), {name: .customer, total: .price * .qty, row: #index + 1})
 |---|---|
 | `sortBy(orders, .total)`, `sortBy(orders, .total, 'desc')` | The rows in the order of a field |
 | `sort(list)`, `sort(list, 'desc')`, `reverse(list)` | A list of values in order, or the other way round |
+| `sortText(list)`, `sortText(rows, {by: 'name', language: 'sv'})` | Texts in the order of a dictionary. See [SortText](#sorttext-list-options) |
 | `take(orders, 3)`, `orders[:3]`, `orders[-1]` | The first 3 rows, the last row |
 | `groupBy(orders, .city)` | An object: each city with its rows |
 | `keys(object)`, `values(object)`, `toPairs(object)` | The keys, the values, or `[key, value]` pairs, in the order of the keys |
@@ -340,13 +341,16 @@ fromCSV(get('text'), {delimiter: ';', numbers: false})
 sum(filter(fromCSV(get('text')), .qty != nil), .qty)      # leave out the empty cells
 ```
 
-### ToCSV(rows, columns?)
+### ToCSV(rows, columns?, options?)
 Writes rows as CSV text. A row is an object or a list.
 
 - **columns**: The fields to write, in this order. Default: every field, in alphabetical order.
+- **bom**: `true` starts the text with a byte order mark. Excel needs it to read `é`.
+- **delimiter**: The character between cells. Default `,`. Excel expects `;` in countries that write a decimal comma.
 
 ```yaml
 toCSV(get('orders'), ['id', 'customer', 'total'])
+toCSV(get('orders'), {bom: true, delimiter: ';'})         # for Excel
 ```
 
 ### ToTable(rows, columns?, 'html'?)
@@ -440,12 +444,35 @@ Writes a number for a person to read. The result is text, so calculate first.
 - **digits**: Digits after the decimal point. Without it, the number keeps the ones it has.
 - **thousands**: Text between groups of three digits. Default `,`. Write `''` for none.
 - **decimal**: The decimal point. Default `.`.
+- **language**: A code such as `'de'` or `'en-IN'`, in the place of thousands and decimal. It writes both signs as that language does.
 
 ```yaml
 formatNumber(2500000.5, 2)             # 2,500,000.50
 formatNumber(2500000.5, 2, '.', ',')   # 2.500.000,50
+formatNumber(2500000.5, 2, 'de')       # 2.500.000,50
 formatNumber(12.5, 2, '')              # 12.50
 'EUR ' + formatNumber(sum(get('prices')), 2)
+```
+
+### SortText(list, options?)
+Sorts texts in the order of a dictionary: `é` stands next to `e`, and `item 2` before `item 10`. `sort()` compares the codes of the letters, so it puts `Äpfel` after `zebra`.
+
+- **by**: The field to sort by, for a list of objects.
+- **language**: A language code. Some languages have their own order: in Swedish, `ä` comes after `z`.
+- **order**: `'desc'` for the other way round.
+
+```yaml
+sortText(['zebra', 'été', 'Äpfel'])                       # Äpfel, été, zebra
+sortText(get('clients'), {by: 'name', language: 'sv'})
+```
+
+### Parts of a text
+`text[0:10]`, `len(text)`, `indexOf(text, 'part')` and `lastIndexOf(text, 'part')` count characters, in every script. A negative number counts from the end.
+
+```yaml
+'Hélène'[0:3]             # Hél
+'東京都'[-1:]              # 都
+indexOf('東京都', '都')     # 2
 ```
 
 ## Type conversion
@@ -486,18 +513,21 @@ before:
 ### Now()
 Returns the current time. Its fields and methods are those of a Go `time.Time`: `now().Year()`, `now().Weekday()`, `now().Unix()`, `now().AddDate(0, 1, 0)` for one month later.
 
-### FormatDate(date, format?, zone?)
+### FormatDate(date, format?, zone?, language?)
 Writes a date for a person to read.
 
 - **date**: `now()`, `date(...)`, or a text or Unix time that `date()` can read.
-- **format**: Default `YYYY-MM-DD`. The parts are in the table below. Write other words in `[brackets]`.
+- **format**: Default `YYYY-MM-DD`. The parts are in the table below. Write other words in `[brackets]`. `long` and `short` are the usual formats of the language.
 - **zone**: A time zone such as `Europe/Amsterdam`. Default: the time zone of the workflow.
+- **language**: A code such as `'fr'` or `'pt-BR'`, for the names of months and days. Default: English. You can leave out the zone. See [Work in any language](/workflow/languages#dates-numbers-and-order).
 
 ```yaml
 formatDate(now())                                        # 2026-12-25
 formatDate(now(), 'dddd D MMMM YYYY')                    # Friday 25 December 2026
 formatDate('2026-12-25T10:30:00Z', 'DD/MM/YYYY HH:mm')   # 25/12/2026 10:30
 formatDate(now(), 'HH:mm [in Tokyo]', 'Asia/Tokyo')      # 19:30 in Tokyo
+formatDate(now(), 'dddd D MMMM YYYY', 'fr')              # vendredi 25 décembre 2026
+formatDate(now(), 'long', 'Asia/Tokyo', 'ja')            # 2026年12月25日
 ```
 
 | Part | Meaning | Part | Meaning |
@@ -509,12 +539,13 @@ formatDate(now(), 'HH:mm [in Tokyo]', 'Asia/Tokyo')      # 19:30 in Tokyo
 | `dddd`, `ddd` | Weekday: Monday, Mon | `ss`, `s`, `SSS` | Second, and milliseconds |
 | | | `Z`, `ZZ` | Zone: +01:00 (Z for UTC), +0100 |
 
-### Date(value, format?, zone?)
+### Date(value, format?, zone?, language?)
 Reads a date, to compare it or to calculate with it.
 
 - **value**: A text such as `2026-12-25`, `2026-12-25 10:30`, `2026-12-25T10:30:00Z`, `25 December 2026` or `Dec 25, 2026`, or a Unix time in seconds or milliseconds.
 - **format**: The format of another text, with the parts above: `date('25/12/2026', 'DD/MM/YYYY')`. A layout of Go (`02/01/2006`) works too.
 - **zone**: The time zone of a text that names none. Default: the time zone of the workflow.
+- **language**: The language of the month and day names: `date('25 décembre 2026', 'D MMMM YYYY', 'fr')`.
 
 ```yaml
 date(get('due')) < now()                                  # is it late?

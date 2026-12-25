@@ -1,0 +1,11 @@
+{
+  "long": "D. MMMM YYYY",
+  "short": "DD.MM.YYYY",
+  "months": ["januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"],
+  "monthsShort": ["jan.", "feb.", "mars", "apr.", "mai", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "des."],
+  "days": ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"],
+  "daysShort": ["søn.", "man.", "tir.", "ons.", "tor.", "fre.", "lør."],
+  "dayHalves": ["a.m.", "p.m."],
+  "group": " ",
+  "decimal": ","
+}

@@ -1,0 +1,12 @@
+{
+  "long": "YYYY. MMMM D.",
+  "short": "YYYY. MM. DD.",
+  "months": ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"],
+  "monthsShort": ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec."],
+  "days": ["vasárnap", "hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat"],
+  "daysShort": ["V", "H", "K", "Sze", "Cs", "P", "Szo"],
+  "dayHalves": ["de.", "du."],
+  "group": " ",
+  "decimal": ",",
+  "groupFrom": 5
+}

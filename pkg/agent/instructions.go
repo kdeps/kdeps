@@ -27,6 +27,8 @@ import (
 	"strings"
 
 	"github.com/spf13/afero"
+
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 const (
@@ -149,9 +151,7 @@ func readInstructionFile(dir, name string, seen map[string]bool) (instructionFil
 		return instructionFile{}, false
 	}
 	content := string(data)
-	if len(content) > maxCharsPerFile {
-		content = content[:maxCharsPerFile]
-	}
+	content = valuetext.Cut(content, maxCharsPerFile)
 	h := sha256.Sum256([]byte(content))
 	if seen[string(h[:])] {
 		return instructionFile{}, false

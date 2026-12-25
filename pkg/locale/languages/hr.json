@@ -1,0 +1,12 @@
+{
+  "long": "D. MMMM YYYY.",
+  "short": "DD. MM. YYYY.",
+  "months": ["siječnja", "veljače", "ožujka", "travnja", "svibnja", "lipnja", "srpnja", "kolovoza", "rujna", "listopada", "studenoga", "prosinca"],
+  "monthsAlone": ["siječanj", "veljača", "ožujak", "travanj", "svibanj", "lipanj", "srpanj", "kolovoz", "rujan", "listopad", "studeni", "prosinac"],
+  "monthsShort": ["sij", "velj", "ožu", "tra", "svi", "lip", "srp", "kol", "ruj", "lis", "stu", "pro"],
+  "days": ["nedjelja", "ponedjeljak", "utorak", "srijeda", "četvrtak", "petak", "subota"],
+  "daysShort": ["ned", "pon", "uto", "sri", "čet", "pet", "sub"],
+  "dayHalves": ["AM", "PM"],
+  "group": ".",
+  "decimal": ","
+}

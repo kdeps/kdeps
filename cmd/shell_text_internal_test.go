@@ -104,3 +104,19 @@ func TestRenderShell_BadForm(t *testing.T) {
 	assert.Empty(t, renderShell("{{ .Name", nil))
 	assert.Empty(t, renderShell("{{ .Name.X }}", map[string]string{"Name": "a"}))
 }
+
+func TestShellPath(t *testing.T) {
+	for path, want := range map[string]string{
+		"my-agent/workflow.yaml":   "my-agent/workflow.yaml",
+		"Générateur/workflow.yaml": "Générateur/workflow.yaml",
+		"東京":                       "東京",
+		"my agent":                 `"my agent"`,
+		"it's":                     `"it's"`,
+	} {
+		assert.Equal(t, want, shellPath(path))
+	}
+	onShell(t, "linux", "/bin/bash")
+	assert.Equal(t, `'a $b'`, shellPath("a $b"))
+	onShell(t, goosWindows, "")
+	assert.Equal(t, `"a $b"`, shellPath("a $b"))
+}

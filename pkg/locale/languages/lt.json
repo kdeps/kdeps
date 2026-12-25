@@ -1,0 +1,12 @@
+{
+  "long": "YYYY [m]. MMMM D [d].",
+  "short": "YYYY-MM-DD",
+  "months": ["sausio", "vasario", "kovo", "balandžio", "gegužės", "birželio", "liepos", "rugpjūčio", "rugsėjo", "spalio", "lapkričio", "gruodžio"],
+  "monthsAlone": ["sausis", "vasaris", "kovas", "balandis", "gegužė", "birželis", "liepa", "rugpjūtis", "rugsėjis", "spalis", "lapkritis", "gruodis"],
+  "monthsShort": ["sausis", "vasaris", "kovas", "balandis", "gegužė", "birželis", "liepa", "rugpjūtis", "rugsėjis", "spalis", "lapkritis", "gruodis"],
+  "days": ["sekmadienis", "pirmadienis", "antradienis", "trečiadienis", "ketvirtadienis", "penktadienis", "šeštadienis"],
+  "daysShort": ["sk", "pr", "an", "tr", "kt", "pn", "št"],
+  "dayHalves": ["priešpiet", "popiet"],
+  "group": " ",
+  "decimal": ","
+}

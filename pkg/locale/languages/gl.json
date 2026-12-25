@@ -1,0 +1,11 @@
+{
+  "long": "D [de] MMMM [de] YYYY",
+  "short": "DD/MM/YYYY",
+  "months": ["xaneiro", "febreiro", "marzo", "abril", "maio", "xuño", "xullo", "agosto", "setembro", "outubro", "novembro", "decembro"],
+  "monthsShort": ["xan.", "feb.", "mar.", "abr.", "maio", "xuño", "xul.", "ago.", "set.", "out.", "nov.", "dec."],
+  "days": ["domingo", "luns", "martes", "mércores", "xoves", "venres", "sábado"],
+  "daysShort": ["dom.", "luns", "mar.", "mér.", "xov.", "ven.", "sáb."],
+  "dayHalves": ["a.m.", "p.m."],
+  "group": ".",
+  "decimal": ","
+}

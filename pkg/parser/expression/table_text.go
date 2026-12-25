@@ -36,6 +36,9 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
+// byteOrderMark at the start of a file tells Excel that the text is UTF-8.
+const byteOrderMark = "\ufeff"
+
 // fromCSV is fromCSV(text, {delimiter: ';', numbers: false}): a list with an
 // object for each row, whose keys are the names in the first row. A column
 // becomes numbers when all of its cells are plain numbers.
@@ -44,7 +47,7 @@ func fromCSV(value any, options ...map[string]any) ([]any, error) {
 	if !isText {
 		return nil, fmt.Errorf("invalid argument for fromCSV: it needs a text, not %s", typeName(value))
 	}
-	text = strings.TrimPrefix(text, "\ufeff") // Excel writes one
+	text = strings.TrimPrefix(text, byteOrderMark)
 	delimiter, numbers := valuetext.CSVDelimiter(text), true
 	for _, option := range options {
 		for key, v := range option {
@@ -135,21 +138,54 @@ func csvCell(record []string, column int, number bool) any {
 	return numberOfText(cell)
 }
 
-// toCSV is toCSV(rows, columns): a text with the names of the columns first.
-func toCSV(rows any, columns ...any) (string, error) {
-	names, cells, err := tableCells("toCSV", rows, columns)
+// toCSV is toCSV(rows, columns, {bom: true, delimiter: ';'}): a text with the
+// names of the columns first. Excel needs the byte order mark (bom) to read é.
+func toCSV(rows any, options ...any) (string, error) {
+	var choices map[string]any
+	if len(options) > 0 {
+		if last, isObject := options[len(options)-1].(map[string]any); isObject {
+			choices, options = last, options[:len(options)-1]
+		}
+	}
+	bom, delimiter, err := csvChoices(choices)
 	if err != nil {
 		return "", err
 	}
-	var b strings.Builder
-	w := csv.NewWriter(&b)
+	names, cells, err := tableCells("toCSV", rows, options)
+	if err != nil {
+		return "", err
+	}
 	if len(names) > 0 {
 		cells = append([][]string{names}, cells...)
 	}
+	var b strings.Builder
+	if bom {
+		b.WriteString(byteOrderMark)
+	}
+	w := csv.NewWriter(&b)
+	w.Comma = delimiter
 	if err = w.WriteAll(cells); err != nil {
 		return "", err
 	}
 	return b.String(), nil
+}
+
+func csvChoices(choices map[string]any) (bool, rune, error) {
+	bom, delimiter := false, ','
+	for key, value := range choices {
+		on, isBool := value.(bool)
+		char, isText := value.(string)
+		switch {
+		case key == "bom" && isBool:
+			bom = on
+		case key == "delimiter" && isText && len([]rune(char)) == 1:
+			delimiter = []rune(char)[0]
+		default:
+			return false, 0, errors.New(
+				"invalid argument for toCSV: write toCSV(rows, ['name', 'total'], {bom: true, delimiter: ';'})")
+		}
+	}
+	return bom, delimiter, nil
 }
 
 // toTable is toTable(rows, columns, 'html'): a table in Markdown, or in HTML

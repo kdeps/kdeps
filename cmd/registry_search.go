@@ -27,6 +27,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 const (
@@ -136,5 +137,5 @@ func truncatePackageDescription(desc string) string {
 	if len(desc) <= registrySearchDescMaxLen {
 		return desc
 	}
-	return desc[:registrySearchDescTruncLen] + "..."
+	return valuetext.Cut(desc, registrySearchDescTruncLen) + "..."
 }

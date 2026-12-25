@@ -170,6 +170,7 @@ func (e *Evaluator) addUtilityHelpers(evalEnv map[string]interface{}) {
 	evalEnv["fromCSV"] = fromCSV
 	evalEnv["toCSV"] = toCSV
 	evalEnv["toTable"] = toTable
+	evalEnv["sortText"] = sortText
 	evalEnv["where"] = func(arr interface{}, key string, minVal interface{}) interface{} {
 		items, ok := arr.([]interface{})
 		if !ok {

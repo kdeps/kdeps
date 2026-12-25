@@ -163,5 +163,35 @@ else
     test_failed "Languages - a CSV file that Excel opens" "no byte order mark"
 fi
 
+# Dates, numbers, order and parts of a text.
+mkdir -p "$TEST_DIR/Générateur de textes"
+cat > "$TEST_DIR/Générateur de textes/workflow.yaml" <<'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: texts
+  version: "1.0.0"
+  targetActionId: result
+session:
+  input:
+    sources: [file]
+resources:
+  - actionId: result
+    apiResponse:
+      success: true
+      response:
+        day: "le {{ formatDate('2026-12-25', 'dddd D MMMM YYYY', 'fr') }}."
+        total: "Summe {{ formatNumber(2500000.5, 2, 'de') }}."
+        order: "{{ join(sortText(['zebra', 'été', 'item 10', 'item 2']), ',') }}."
+        part: "{{ '東京都'[1:] }} at {{ indexOf('東京都', '京') }}."
+EOF
+OUTPUT=$("$KDEPS_BIN" validate "$TEST_DIR/Générateur de textes" 2>&1)
+contains "validate quotes a path with a space" 'workflow.yaml" --dev'
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/Générateur de textes" --file "$TEST_DIR/clients.csv" 2>&1)
+contains "formatDate in French" "le vendredi 25 décembre 2026."
+contains "formatNumber in German" "Summe 2.500.000,50."
+contains "sortText" "été,item 2,item 10,zebra."
+contains "a slice counts characters" "京都 at 1."
+
 rm -rf "$TEST_DIR"
 trap - EXIT

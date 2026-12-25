@@ -1,0 +1,11 @@
+{
+  "long": "D MMMM YYYY",
+  "short": "DD.MM.YYYY",
+  "months": ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"],
+  "monthsShort": ["ian.", "feb.", "mar.", "apr.", "mai", "iun.", "iul.", "aug.", "sept.", "oct.", "nov.", "dec."],
+  "days": ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"],
+  "daysShort": ["dum.", "lun.", "mar.", "mie.", "joi", "vin.", "sâm."],
+  "dayHalves": ["a.m.", "p.m."],
+  "group": ".",
+  "decimal": ","
+}

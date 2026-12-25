@@ -26,6 +26,7 @@ import (
 	"github.com/tmc/langchaingo/llms"
 
 	"github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 const logMsgPreviewLen = 200 // max chars of message content shown in debug logs
@@ -90,7 +91,7 @@ func extractTextPreview(parts []llms.ContentPart) string {
 	}
 	s := sb.String()
 	if len(s) > logMsgPreviewLen {
-		return s[:logMsgPreviewLen] + "..."
+		return valuetext.Cut(s, logMsgPreviewLen) + "..."
 	}
 	return s
 }

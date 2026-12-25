@@ -32,6 +32,7 @@ import (
 	"github.com/expr-lang/expr"
 	"github.com/expr-lang/expr/ast"
 
+	"github.com/kdeps/kdeps/v3/pkg/locale"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
@@ -165,47 +166,39 @@ func round(args ...any) (any, error) {
 	return strconv.ParseFloat(text, 64)
 }
 
-// formatNumber is formatNumber(number, digits, thousands, decimal). Without
+// formatNumber is formatNumber(number, digits, thousands, decimal), or
+// formatNumber(number, digits, 'fr') for the signs of a language. Without
 // digits the number keeps the ones it has.
 func formatNumber(value any, options ...any) (string, error) {
 	const decimalOption = 2
-	digits, thousands, decimal := -1, ",", "."
+	digits, signs := -1, &locale.Locale{Group: ",", Decimal: "."}
 	for i, option := range options {
 		n, isNumber := asFloat64(option)
 		text, isText := option.(string)
 		switch {
 		case i == 0 && isNumber && n >= 0:
 			digits = int(n)
+		case i == 1 && isText && len(options) == decimalOption && locale.IsCode(text):
+			found, err := locale.Find(text)
+			if err != nil {
+				return "", fmt.Errorf("formatNumber: %w", err)
+			}
+			signs = found
 		case i == 1 && isText:
-			thousands = text
+			signs.Group = text
 		case i == decimalOption && isText:
-			decimal = text
+			signs.Decimal = text
 		default:
 			return "", errors.New(
-				"invalid argument for formatNumber: write formatNumber(number, digits, ',', '.')")
+				"invalid argument for formatNumber: write formatNumber(number, digits, ',', '.') " +
+					"or formatNumber(number, digits, 'fr')")
 		}
 	}
 	text, err := roundedText("formatNumber", value, digits)
 	if err != nil {
 		return "", err
 	}
-	sign := ""
-	if rest, negative := strings.CutPrefix(text, "-"); negative {
-		sign, text = "-", rest
-	}
-	whole, fraction, hasFraction := strings.Cut(text, ".")
-	var b strings.Builder
-	b.WriteString(sign)
-	for i, digit := range whole {
-		if i > 0 && (len(whole)-i)%3 == 0 {
-			b.WriteString(thousands)
-		}
-		b.WriteRune(digit)
-	}
-	if hasFraction {
-		b.WriteString(decimal + fraction)
-	}
-	return b.String(), nil
+	return signs.Number(text), nil
 }
 
 // roundedText returns value with this many digits after the decimal point, or

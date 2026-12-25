@@ -28,6 +28,7 @@ import (
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
 func (e *Executor) runCommandWithTimeout(
@@ -48,6 +49,7 @@ func (e *Executor) runCommandWithTimeout(
 	if LeftBackground(cmd, err) {
 		err = nil
 	}
+	textenc.Output(stdout, stderr)
 
 	if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
 		after := fmt.Sprintf("after %v", timeout)

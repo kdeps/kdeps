@@ -27,6 +27,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/harness"
 	"github.com/kdeps/kdeps/v3/pkg/overflow"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 //nolint:gochecknoglobals // the harness registry, loaded once at init
@@ -273,7 +274,7 @@ func fallbackHarnessSummary(body string) string {
 		s = s[:i+1]
 	}
 	if len(s) > summaryMaxLen {
-		s = s[:summaryMaxLen]
+		s = valuetext.Cut(s, summaryMaxLen)
 		if sp := strings.LastIndex(s, " "); sp > summaryBreakMin {
 			s = s[:sp]
 		}
