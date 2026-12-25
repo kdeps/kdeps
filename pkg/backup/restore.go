@@ -122,7 +122,11 @@ func unpack(src io.Reader, dir string) (Manifest, []string, error) {
 		if !ok || head.Typeflag != tar.TypeReg || skipped(name) {
 			continue
 		}
-		if err = unpackFile(in, filepath.FromSlash(name), tr, head); err != nil {
+		file := filepath.FromSlash(name)
+		if !filepath.IsLocal(file) {
+			return m, nil, fmt.Errorf("the backup is damaged: %s leads out of the kdeps folder", name)
+		}
+		if err = unpackFile(in, file, tr, head); err != nil {
 			return m, nil, fmt.Errorf("the backup is damaged: %w", err)
 		}
 		names = append(names, name)
