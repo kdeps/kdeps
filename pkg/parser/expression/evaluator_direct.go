@@ -55,10 +55,11 @@ func (e *Evaluator) evaluateDirect(
 	options = append(options, textNumberOptions()...)
 	options = append(options, numberTextOptions()...)
 	options = append(options, dateOptions()...)
+	options = append(options, sortedMapOptions()...)
 	if e.api != nil && e.api.Input != nil {
 		options = append(options, expr.Patch(inputField{}))
 	}
-	program, err := expr.Compile(exprStr, options...)
+	program, err := expr.Compile(Source(exprStr), options...)
 	if err != nil {
 		return nil, fmt.Errorf("expression compilation failed: %w", err)
 	}
@@ -221,13 +222,18 @@ func isEmptyString(n ast.Node) bool {
 // reGetCall matches get('name') or output('name') with a literal name.
 var reGetCall = regexp.MustCompile(`\b(get|output)\(\s*['"]([^'"]+)['"]\s*\)`)
 
+// zeroValue is in the error of map, filter, sum and others for a value that is
+// missing: "call of reflect.Value.Len on zero Value".
+const zeroValue = "on zero Value"
+
 // explainNilFetch says, for an error on an empty value ("cannot fetch message
 // from <nil>", "<nil> >= int"), what each get('name') or output('name') of the
 // expression returned: no value, or a map and its keys. Other errors get "".
 func explainNilFetch(err error, exprStr string, env map[string]any) string {
 	text := err.Error()
 	fetch := strings.Contains(text, "from <nil>")
-	if !fetch && !strings.Contains(text, "<nil>") && !strings.Contains(text, "is nil") {
+	if !fetch && !strings.Contains(text, "<nil>") && !strings.Contains(text, "is nil") &&
+		!strings.Contains(text, zeroValue) {
 		return ""
 	}
 	var notes []string

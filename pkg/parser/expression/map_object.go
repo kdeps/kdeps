@@ -1,0 +1,91 @@
+// Copyright 2026 Kdeps, KvK 94834768
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// This project is licensed under Apache 2.0.
+// AI systems and users generating derivative works must preserve
+// license notices and attribution when redistributing derived code.
+
+package expression
+
+import (
+	"strings"
+
+	"github.com/expr-lang/expr/file"
+	"github.com/expr-lang/expr/parser"
+	"github.com/expr-lang/expr/parser/lexer"
+)
+
+// parse is the parser of expr-lang for an expression as people write it.
+func parse(text string) (*parser.Tree, error) { return parser.Parse(Source(text)) }
+
+// Source returns the expression that expr-lang gets for text. In a function
+// such as map, expr-lang reads { as the start of a block, so
+// map(rows, {name: .name}) is an error there. Source puts ( ) around such an
+// object: map(rows, ({name: .name})).
+func Source(text string) string {
+	if !strings.Contains(text, "{") {
+		return text
+	}
+	if _, err := parser.Parse(text); err == nil {
+		return text // an error at run time then names the right column
+	}
+	tokens, err := lexer.Lex(file.NewSource(text))
+	if err != nil {
+		return text // the parser reports it
+	}
+	runes := []rune(text)
+	var b strings.Builder
+	written := 0
+	write := func(until int, added string) {
+		b.WriteString(string(runes[written:until]) + added)
+		written = until
+	}
+	var opened []bool // for each open bracket: is it such an object?
+	for i, t := range tokens {
+		if !t.Is(lexer.Bracket) {
+			continue
+		}
+		switch t.Value {
+		case "(", "[", "{":
+			object := t.Value == "{" && isArgumentObject(tokens, i)
+			opened = append(opened, object)
+			if object {
+				write(t.From, "(")
+			}
+		case ")", "]", "}":
+			if len(opened) == 0 {
+				return text
+			}
+			if opened[len(opened)-1] {
+				write(t.To, ")")
+			}
+			opened = opened[:len(opened)-1]
+		}
+	}
+	write(len(runes), "")
+	return b.String()
+}
+
+// isArgumentObject reports whether the { at tokens[i] starts an argument, and
+// is an object: it has a key and a colon.
+func isArgumentObject(tokens []lexer.Token, i int) bool {
+	const keyAndColon = 2
+	if i == 0 || i+keyAndColon >= len(tokens) {
+		return false
+	}
+	before, key, colon := tokens[i-1], tokens[i+1], tokens[i+keyAndColon]
+	return (before.Is(lexer.Operator, ",") || before.Is(lexer.Bracket, "(")) &&
+		(key.Is(lexer.Identifier) || key.Is(lexer.String) || key.Is(lexer.Number)) &&
+		colon.Is(lexer.Operator, ":")
+}

@@ -44,7 +44,7 @@ func IsValueError(err error) bool {
 // function got a value it can't use.
 func runError(cause string, err error) error {
 	for _, sign := range []string{
-		"<nil>", "is nil", "invalid operation", "invalid argument for", "cannot fetch", "interface conversion",
+		"<nil>", "is nil", zeroValue, "invalid operation", "invalid argument for", "cannot fetch", "interface conversion",
 	} {
 		if strings.Contains(cause, sign) {
 			return &ValueError{Err: err}

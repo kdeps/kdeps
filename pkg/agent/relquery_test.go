@@ -178,3 +178,10 @@ func TestMemoryQuery_FiltersOnAToolArgument(t *testing.T) {
 	rows := toolCallRelation(log)
 	assert.Equal(t, "not json", rows[2]["args"], "arguments that are not a JSON object stay text")
 }
+
+func TestMemoryQuery_ObjectInMap(t *testing.T) {
+	log := []ToolCallRecord{{Name: "bash_exec", Args: `{"command":"ls"}`, Timestamp: 1}}
+	out, err := queryState(nil, log, map[string]any{"query": `map(tool_calls, {tool: .name, at: .timestamp})`})
+	require.NoError(t, err, "the form that memory.md shows")
+	assert.Contains(t, out, `"tool":"bash_exec"`)
+}
