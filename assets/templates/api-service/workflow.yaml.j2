@@ -14,6 +14,7 @@ deploy:
     routes:
       - path: /api/v1/chat
         methods: [POST]
+        description: Ask the agent a question   # a model reads this when the agent is its tool
 
 # kdeps test . runs these cases in-process, with no port bound.
 # They need no model. Add a case for each behavior you want to keep.

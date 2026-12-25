@@ -318,6 +318,7 @@ validations:
 | `minItems` | number | Minimum array items |
 | `maxItems` | number | Maximum array items |
 | `message` | string | Custom error message for this field |
+| `description` | string | What the field is for. A model that calls the route as an [MCP tool](/reference/workflow/input-sources#mcp-server) reads it, and it is in the OpenAPI file |
 
 A rule without a `type` takes the type of its limits: text for `minLength`, `maxLength` and
 `pattern`, a number for `min` and `max`, and a list for `minItems` and `maxItems`.

@@ -57,6 +57,10 @@ type FieldRule struct {
 
 	// Custom error message
 	Message string `yaml:"message" json:"message,omitempty"`
+
+	// Description says what the field is for. A model that calls the route as
+	// an MCP tool reads it, and so does the reader of the OpenAPI file.
+	Description string `yaml:"description" json:"description,omitempty"`
 }
 
 // UnmarshalYAML implements custom YAML unmarshaling to support both "min"/"max" and "minimum"/"maximum".
@@ -77,6 +81,8 @@ func (f *FieldRule) UnmarshalYAML(node *yaml.Node) error {
 		MaxItems  *int          `yaml:"maxItems"`
 		Enum      []interface{} `yaml:"enum"`
 		Message   string        `yaml:"message"`
+
+		Description string `yaml:"description"`
 	}
 
 	var raw rawFieldRule
@@ -94,6 +100,8 @@ func (f *FieldRule) UnmarshalYAML(node *yaml.Node) error {
 		MaxItems:  raw.MaxItems,
 		Enum:      raw.Enum,
 		Message:   raw.Message,
+
+		Description: raw.Description,
 	}
 	f.Min, f.Max = resolveMinMaxAliases(raw.Min, raw.Max, raw.Minimum, raw.Maximum)
 

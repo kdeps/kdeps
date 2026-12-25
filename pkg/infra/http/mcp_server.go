@@ -28,6 +28,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/schema"
 )
 
 // mcpProtocolVersion is the MCP version kdeps answers with when the client
@@ -96,56 +97,10 @@ func mcpTools(workflow *domain.Workflow) []mcpTool {
 			desc = fmt.Sprintf("Run the %s workflow (POST %s)", workflow.Metadata.Name, route.Path)
 		}
 		tools = append(tools, mcpTool{
-			Name: name, Description: desc, InputSchema: mcpInputSchema(workflow, route.Path), path: route.Path,
+			Name: name, Description: desc, InputSchema: schema.ToolInput(workflow, route.Path), path: route.Path,
 		})
 	}
 	return tools
-}
-
-// mcpInputSchema builds a JSON Schema from the validations of the resources
-// that run on path: validations.rules give the field types, and
-// validations.required the required fields. Other fields are allowed.
-func mcpInputSchema(workflow *domain.Workflow, path string) map[string]any {
-	props := map[string]any{}
-	var required []string
-	for _, res := range workflow.Resources {
-		v := res.Validations
-		if v == nil || (len(v.Routes) > 0 && !slices.Contains(v.Routes, path)) {
-			continue
-		}
-		for _, rule := range v.Rules {
-			props[rule.Field] = map[string]any{"type": jsonSchemaType(rule.Type)}
-		}
-		for _, f := range v.Required {
-			if _, ok := props[f]; !ok {
-				props[f] = map[string]any{}
-			}
-			if !slices.Contains(required, f) {
-				required = append(required, f)
-			}
-		}
-	}
-	schema := map[string]any{"type": "object", "properties": props, "additionalProperties": true}
-	if len(required) > 0 {
-		slices.Sort(required)
-		schema["required"] = required
-	}
-	return schema
-}
-
-// jsonSchemaType maps a validation field type to a JSON Schema type: email,
-// url, uuid and date fields are strings.
-func jsonSchemaType(t domain.FieldType) string {
-	switch t {
-	case domain.FieldTypeInteger, domain.FieldTypeNumber, domain.FieldTypeBoolean,
-		domain.FieldTypeArray, domain.FieldTypeObject:
-		return string(t)
-	case domain.FieldTypeString, domain.FieldTypeEmail, domain.FieldTypeURL,
-		domain.FieldTypeUUID, domain.FieldTypeDate:
-		return string(domain.FieldTypeString)
-	default:
-		return string(domain.FieldTypeString)
-	}
 }
 
 // HandleMCP answers MCP JSON-RPC on the MCP path (Streamable HTTP, JSON
@@ -215,56 +170,67 @@ func (s *Server) mcpDispatch(r *stdhttp.Request, msg rpcMessage) (any, *rpcError
 // result with isError, so the client's model sees the error text.
 func (s *Server) mcpCall(r *stdhttp.Request, workflow *domain.Workflow, raw json.RawMessage) (any, *rpcError) {
 	var p struct {
-		Name      string         `json:"name"`
-		Arguments map[string]any `json:"arguments"`
+		Name      string          `json:"name"`
+		Arguments json.RawMessage `json:"arguments"`
 	}
 	if err := json.Unmarshal(raw, &p); err != nil || p.Name == "" {
 		return nil, &rpcError{Code: rpcInvalidParams, Message: "tools/call needs name and arguments"}
 	}
-	i := slices.IndexFunc(mcpTools(workflow), func(t mcpTool) bool { return t.Name == p.Name })
+	tools := mcpTools(workflow)
+	i := slices.IndexFunc(tools, func(t mcpTool) bool { return t.Name == p.Name })
 	if i < 0 {
-		return nil, &rpcError{Code: rpcInvalidParams, Message: "unknown tool: " + p.Name}
+		return nil, &rpcError{Code: rpcInvalidParams,
+			Message: "unknown tool: " + p.Name + " (the tools: " + strings.Join(toolNames(tools), ", ") + ")"}
 	}
-	result, err := s.runRoute(r, workflow, mcpTools(workflow)[i].path, p.Arguments)
+	args := map[string]any{}
+	if len(p.Arguments) > 0 && json.Unmarshal(p.Arguments, &args) != nil {
+		return nil, &rpcError{Code: rpcInvalidParams,
+			Message: `arguments must be a JSON object, such as {"q": "hello"}`}
+	}
+	answer, err := s.runRoute(r, workflow, tools[i].path, s.sessionOf(r), args)
 	if err != nil {
-		return mcpToolResult(map[string]any{"error": err.Error()}, true), nil
+		return mcpErrorResult(s.routeErrorText(r, err)), nil
 	}
-	return mcpToolResult(result, false), nil
+	return mcpToolResult(answer, s.localClient), nil
 }
 
-// runRoute runs the workflow as a POST of args to the route path, as the
-// MCP and A2A servers do for a tool call or a message.
-func (s *Server) runRoute(
-	r *stdhttp.Request, workflow *domain.Workflow, path string, args map[string]any,
-) (any, error) {
-	if args == nil {
-		args = map[string]any{}
+func toolNames(tools []mcpTool) []string {
+	names := make([]string, 0, len(tools))
+	for _, t := range tools {
+		names = append(names, t.Name)
 	}
-	rawArgs, _ := json.Marshal(args)
-	reqCtx := &RequestContext{
-		Caller:  r.Context(),
-		Method:  stdhttp.MethodPost,
-		Path:    path,
-		Headers: map[string]string{"Content-Type": "application/json"},
-		Query:   map[string]string{},
-		Body:    args,
-		RawBody: string(rawArgs),
-		IP:      extractClientIP(r, trustedProxiesFromSettings(workflow.Settings)),
-		Client:  GetAPIClient(r.Context()),
-		ID:      GetRequestID(r.Context()),
-	}
-	return s.Executor.Execute(workflow, reqCtx)
+	return names
 }
 
-// mcpToolResult is a tools/call result: the run result as JSON text, and as
-// structuredContent when it is an object.
-func mcpToolResult(result any, isError bool) map[string]any {
-	text, err := json.Marshal(result)
-	if err != nil {
-		text = []byte(fmt.Sprint(result))
+// sessionOf is the session of a tool call: the one of the HTTP request, or
+// the one of the client that started kdeps, for as long as it runs.
+func (s *Server) sessionOf(r *stdhttp.Request) string {
+	if id := GetSessionID(r.Context()); id != "" {
+		return id
 	}
-	out := map[string]any{"content": []map[string]any{{"type": "text", "text": string(text)}}, "isError": isError}
-	if m, ok := result.(map[string]any); ok {
+	return s.localSession
+}
+
+// mcpErrorResult is the result of a call whose run failed.
+func mcpErrorResult(text string) map[string]any {
+	return map[string]any{
+		"content":           []map[string]any{{"type": "text", "text": text}},
+		"structuredContent": map[string]any{"error": text},
+		"isError":           true,
+	}
+}
+
+// mcpToolResult is a tools/call result: a file as content, or the run result
+// as text, and as structuredContent when it is an object.
+func mcpToolResult(answer *routeAnswer, local bool) map[string]any {
+	if answer.file != nil {
+		return map[string]any{"content": answer.file.mcpContent(local), "isError": false}
+	}
+	out := map[string]any{
+		"content": []map[string]any{{"type": "text", "text": answerText(answer.data)}},
+		"isError": answer.failed,
+	}
+	if m, ok := answer.data.(map[string]any); ok {
 		out["structuredContent"] = m
 	}
 	return out

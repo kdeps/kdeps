@@ -223,6 +223,12 @@ func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) er
 		defer cleanup()
 	}
 
+	if (flags.MCP || flags.A2A) && cleanup == nil {
+		if workflowPath, err = enterProject(workflowPath); err != nil {
+			return err
+		}
+	}
+
 	stdout.resolved(workflowPath, flags)
 
 	// Execute workflow steps

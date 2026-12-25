@@ -104,6 +104,11 @@ type Server struct {
 	Watcher       FileWatcher
 	uploadHandler *UploadHandler
 	fileStore     domain.FileStore
+	// localClient is true when the client started kdeps and talks to it on
+	// stdin (--mcp, --a2a): it can see the cause of an error and where a file
+	// is. localSession is its session.
+	localClient  bool
+	localSession string
 
 	// Hot reload fields
 	workflowPath string

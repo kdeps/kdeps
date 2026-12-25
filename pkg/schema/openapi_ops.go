@@ -19,6 +19,7 @@
 package schema
 
 import (
+	"cmp"
 	"regexp"
 	"slices"
 	"strings"
@@ -92,7 +93,7 @@ func buildOperation(
 // fieldRuleToSchema converts a domain.FieldRule into an OpenAPISchema.
 func fieldRuleToSchema(rule *domain.FieldRule) *OpenAPISchema {
 	kdeps_debug.Log("enter: fieldRuleToSchema")
-	s := &OpenAPISchema{Description: rule.Message}
+	s := &OpenAPISchema{Description: cmp.Or(rule.Description, rule.Message)}
 	spec := mapFieldType(rule)
 	s.Type = spec.SchemaType
 	s.Format = spec.Format
@@ -103,6 +104,9 @@ func fieldRuleToSchema(rule *domain.FieldRule) *OpenAPISchema {
 	s.Maximum = spec.Maximum
 	s.MinItems = spec.MinItems
 	s.MaxItems = spec.MaxItems
+	if rule.Type == domain.FieldTypeArray {
+		s.Items = &OpenAPISchema{} // OpenAPI and most model APIs refuse a list with no items
+	}
 	if len(rule.Enum) > 0 {
 		s.Enum = rule.Enum
 	}
