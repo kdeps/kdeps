@@ -4,13 +4,13 @@ Common errors, what they mean, and how to fix them.
 
 ## Dependency errors
 
-### Dependency cycle detected
+### Resource 'x' requires 'y', which waits for it
 
 ```
-Error: dependency cycle detected involving resource 'fetch' (code: DEPENDENCY_CYCLE)
+Error: resources/fetch.yaml:3:14: resource 'fetch' requires 'parse', which waits for it: fetch -> parse -> fetch; remove one of these requires
 ```
 
-Two or more resources form a circular [`requires`](/reference/glossary#requires) chain (A requires B, B requires A). The engine detects cycles during graph construction and fails before execution. The message names one resource on the cycle.
+Two or more resources form a circular [`requires`](/reference/glossary#requires) chain (A requires B, B requires A). `kdeps validate` and `kdeps run` stop with this error, which shows the full chain.
 
 Fix: remove one of the `requires` edges to break the cycle. If both resources genuinely need each other's output, merge them into a single resource.
 

@@ -88,6 +88,10 @@ func TestValidate_NamesThePlaceOfEveryMistake(t *testing.T) {
 			answer + ":3:14: resource 'answer' depends on unknown resource 'fetc'; did you mean \"fetch\"?",
 			answer + ":8:10: the expression \"get('q'\" is not valid",
 		}},
+		{"steps that wait for each other", map[string]string{
+			"resources/answer.yaml": "actionId: answer\nflow:\n  requires: [fetch]\napiResponse:\n  response: hi\n",
+			"resources/fetch.yaml":  placesFetch + "flow:\n  requires: [answer]\n",
+		}, []string{answer + ":3:14: resource 'answer' requires 'fetch', which waits for it: answer -> fetch -> answer"}},
 		{"a step in the workflow file", map[string]string{
 			"workflow.yaml": placesWorkflow + "resources:\n  - actionId: answer\n    apiResponse:\n" +
 				"      response: \"{{ output('nope') }}\"\n",

@@ -75,6 +75,9 @@ func (v *WorkflowValidator) Validate(workflow *domain.Workflow) error {
 			add(r, fmt.Errorf("invalid resource %s: %w", r.Label(), err))
 		}
 	}
+	for _, c := range requiresCycles(workflow) {
+		add(c.step, c)
+	}
 	for _, d := range duplicateActionIDs(workflow) {
 		add(d.second, d)
 	}

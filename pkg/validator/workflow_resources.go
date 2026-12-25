@@ -21,7 +21,9 @@ package validator
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -89,7 +91,55 @@ func (v *WorkflowValidator) ValidateDependencies(workflow *domain.Workflow) erro
 	for _, resource := range workflow.Resources {
 		problems = append(problems, dependencyErrors(resource, workflow)...)
 	}
+	for _, c := range requiresCycles(workflow) {
+		problems = append(problems, c)
+	}
 	return errors.Join(problems...)
+}
+
+// cycleError is a step that waits for itself through what it requires.
+type cycleError struct {
+	step  *domain.Resource
+	chain []string // the actionIds from the step back to itself
+}
+
+func (e cycleError) Error() string {
+	return fmt.Sprintf("resource %s requires '%s', which waits for it: %s; remove one of these requires",
+		e.step.Label(), e.chain[1], strings.Join(e.chain, " -> "))
+}
+
+// requiresCycles returns each circle in the requires of the steps once, named
+// by the first of its steps that the search reaches.
+func requiresCycles(workflow *domain.Workflow) []cycleError {
+	steps := make(map[string]*domain.Resource, len(workflow.Resources))
+	for _, r := range workflow.Resources {
+		if steps[r.ActionID] == nil {
+			steps[r.ActionID] = r
+		}
+	}
+	var found []cycleError
+	var path []string
+	done := make(map[string]bool, len(steps))
+	var visit func(id string)
+	visit = func(id string) {
+		if i := slices.Index(path, id); i >= 0 {
+			found = append(found, cycleError{steps[id], append(slices.Clone(path[i:]), id)})
+			return
+		}
+		if done[id] || steps[id] == nil {
+			return
+		}
+		path = append(path, id)
+		for _, dep := range steps[id].Requires {
+			visit(dep)
+		}
+		path = path[:len(path)-1]
+		done[id] = true
+	}
+	for _, r := range workflow.Resources {
+		visit(r.ActionID)
+	}
+	return found
 }
 
 // dependencyErrors names each step that resource requires and that is not there.
