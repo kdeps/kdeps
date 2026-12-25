@@ -79,6 +79,7 @@ agents:
 }
 
 func TestValidate_Prices(t *testing.T) {
+	pricesConfig(t, "llm:\n")
 	cfg := &config.Config{LLM: config.LLMKeys{Prices: map[string]usage.Price{
 		"a": {Input: 1, Output: 2}, "b": {Input: 1}, "c": {Output: 1}, "d": {Input: -1, Output: 1}, "free": {},
 	}}}
