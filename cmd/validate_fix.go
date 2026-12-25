@@ -139,21 +139,20 @@ func nameOldFormat(err error, workflowPath string) error {
 	if !errors.As(err, &known) {
 		return err
 	}
-	files := []string{validator.ShownPath(workflowPath)}
-	for _, p := range known.Problems {
-		if p.File != "" && !slices.Contains(files, p.File) {
-			files = append(files, p.File)
-		}
-	}
 	own := ownComponents(filepath.Dir(workflowPath), nil)
 	out := &validator.ProblemsError{}
 	rest := slices.Clone(known.Problems)
-	for _, file := range files {
-		data, readErr := os.ReadFile(file)
+	for _, path := range filesOfRun(workflowPath) {
+		file := validator.ShownPath(path)
+		inFile := func(p validator.Problem) bool { return p.File == file }
+		if path != workflowPath && !slices.ContainsFunc(known.Problems, inFile) {
+			continue
+		}
+		data, readErr := os.ReadFile(path)
 		if readErr != nil {
 			continue
 		}
-		result, migrateErr := migrate.File(string(data), migrate.Options{Own: own, InComponent: inComponent(file)})
+		result, migrateErr := migrate.File(string(data), migrate.Options{Own: own, InComponent: inComponent(path)})
 		if migrateErr != nil {
 			continue
 		}
@@ -169,6 +168,25 @@ func nameOldFormat(err error, workflowPath string) error {
 	}
 	out.Problems = append(out.Problems, rest...)
 	return out
+}
+
+// filesOfRun lists the YAML files that a run of workflowPath can read: the
+// workflow first, then its project, or the whole agency that it belongs to.
+func filesOfRun(workflowPath string) []string {
+	dir := filepath.Dir(workflowPath)
+	if abs, err := filepath.Abs(dir); err == nil {
+		if agency := manifest.AgencyAbove(abs); agency != "" {
+			dir = filepath.Dir(agency)
+		}
+	}
+	files := []string{workflowPath}
+	found, _ := projectYAML(dir) // what cannot be listed keeps its problems as they are
+	for _, file := range found {
+		if validator.ShownPath(file) != validator.ShownPath(workflowPath) {
+			files = append(files, file)
+		}
+	}
+	return files
 }
 
 // hasOldFormat reports whether kdeps validate --fix changes a file of paths.

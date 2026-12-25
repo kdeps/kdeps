@@ -22,6 +22,7 @@
 package migrate
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -84,7 +85,10 @@ func File(text string, opts Options) (Result, error) {
 	plain := strings.ReplaceAll(text, "\r\n", "\n")
 	masked, blocks, unmask := maskTemplates(plain)
 	root, err := parse(masked)
-	if err != nil || root == nil {
+	if errors.Is(err, errNothing) {
+		return same, nil
+	}
+	if err != nil {
 		return same, err
 	}
 	if opts.Own == nil {

@@ -27,28 +27,44 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-// componentNames are the old names of the components of kdeps.
-//
-//nolint:gochecknoglobals // a static table
-var componentNames = map[string]string{
-	"scraper": "web_scraper", "searchWeb": "web_search", "searchLocal": "search_local", "httpClient": "http_request",
+// componentName gives the new name of a component of kdeps, or "" when name is
+// not an old one.
+func componentName(name string) string {
+	switch name {
+	case "scraper":
+		return "web_scraper"
+	case "searchWeb":
+		return "web_search"
+	case "searchLocal":
+		return "search_local"
+	case "httpClient":
+		return "http_request"
+	}
+	return ""
 }
 
-// stepComponents are the kinds of a step that are a component now.
-//
-//nolint:gochecknoglobals // a static table
-var stepComponents = map[string]string{
-	"sql": "sql", "git": "git", "file": "file", "browser": "browser",
-	"scraper": "web_scraper", "searchWeb": "web_search",
+// stepComponent gives the component that does what a kind of step did, or "".
+func stepComponent(kind string) string {
+	switch kind {
+	case "sql", "git", "file", "browser":
+		return kind
+	case "scraper", "searchWeb":
+		return componentName(kind)
+	}
+	return ""
 }
 
-// goneSteps are the kinds of a step that no longer exist, and what to do.
-//
-//nolint:gochecknoglobals // a static table
-var goneSteps = map[string]string{
-	"botReply":  "a component sends the answer: telegram_post, slack_post or discord_post (/workflow/chat-bots)",
-	"email":     "use the component email_send or email_read (/workflow/resources/email)",
-	"telephony": "kdeps has no telephony step: call the API of your provider with httpClient:",
+// goneStep says what to use for a kind of step that no longer exists, or "".
+func goneStep(kind string) string {
+	switch kind {
+	case "botReply":
+		return "a component sends the answer: telegram_post, slack_post or discord_post (/workflow/chat-bots)"
+	case "email":
+		return "use the component email_send or email_read (/workflow/resources/email)"
+	case "telephony":
+		return "kdeps has no telephony step: call the API of your provider with httpClient:"
+	}
+	return ""
 }
 
 // resource changes one step.
@@ -130,11 +146,11 @@ func (m *migration) action(step *block) {
 		if it == nil {
 			return
 		}
-		name := stepComponents[key]
+		name := stepComponent(key)
 		if name == "" && !m.InComponent {
 			name = domain.ComponentOfAction(key)
 		}
-		if to, gone := goneSteps[key]; gone {
+		if to := goneStep(key); to != "" {
 			m.manualf(it.line, "%s is gone: %s", key, to)
 		}
 		if name != "" && it.value != nil && it.value.Kind == yaml.MappingNode {
@@ -176,7 +192,7 @@ func (m *migration) componentCall(comp *block) {
 	if it.value != nil {
 		name = it.value.Value
 	}
-	if to := componentNames[name]; to != "" && !m.Own(name) {
+	if to := componentName(name); to != "" && !m.Own(name) {
 		it.text[0] = strings.Replace(it.text[0], name, to, 1)
 		m.fixedf(it.line, "the component %s is now %s", name, to)
 		name = to

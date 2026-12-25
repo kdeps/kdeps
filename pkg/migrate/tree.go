@@ -29,6 +29,9 @@ import (
 // errShape is a file with YAML that this package cannot take apart by lines.
 var errShape = errors.New("the lines of this file cannot be moved")
 
+// errNothing is a file with no mapping, so with nothing to change.
+var errNothing = errors.New("this file has no keys")
+
 // block is a mapping or a list of a YAML file, as text. Its lines have no
 // indentation of their own, so a block can move to another depth.
 type block struct {
@@ -53,14 +56,15 @@ type item struct {
 	value  *yaml.Node
 }
 
-// parse reads text into the block at its top, or nil when it holds no mapping.
+// parse reads text into the block at its top. The error is errNothing when it
+// holds no mapping.
 func parse(text string) (*block, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal([]byte(text), &doc); err != nil {
 		return nil, err
 	}
 	if doc.Kind != yaml.DocumentNode || doc.Content[0].Kind != yaml.MappingNode || isFlow(doc.Content[0]) {
-		return nil, nil //nolint:nilnil // a file with no mapping has nothing to change
+		return nil, errNothing
 	}
 	r := &reader{lines: strings.Split(text, "\n")}
 	root := doc.Content[0]
@@ -319,7 +323,7 @@ func (it *item) rename(key string) {
 	line := it.text[0]
 	old := len(it.key)
 	if line[0] == '"' || line[0] == '\'' {
-		old = strings.IndexByte(line[1:], line[0]) + 2 //nolint:mnd // the two quotes
+		old = strings.IndexByte(line[1:], line[0]) + len(`""`)
 	}
 	it.text[0] = key + line[old:]
 	it.key = key
@@ -355,11 +359,11 @@ func (it *item) open() bool {
 		return false
 	}
 	sub, err := parse(strings.TrimRight(buf.String(), "\n"))
+	if errors.Is(err, errNothing) {
+		sub, err = &block{}, nil
+	}
 	if err != nil {
 		return false
-	}
-	if sub == nil {
-		sub = &block{}
 	}
 	eachItem(sub, func(s *item) { s.line = it.line })
 	it.sub, it.indent = sub, indentStep
