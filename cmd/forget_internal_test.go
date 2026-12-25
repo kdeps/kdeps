@@ -67,6 +67,11 @@ func TestTextSearch(t *testing.T) {
 	}
 	_, err = newTextSearch([]string{"ann", "a "})
 	require.ErrorContains(t, err, "too short")
+	_, err = newTextSearch([]string{strings.Repeat("x", forgetMaxText+1)})
+	require.ErrorContains(t, err, "1000 bytes")
+	long, err := newTextSearch([]string{strings.Repeat("\x01", forgetMaxText)})
+	require.NoError(t, err)
+	assert.Less(t, long.longest, 1<<20, "a text fits in the part of a file that is read")
 
 	// A text across two parts of a large file.
 	const part = 1 << 20

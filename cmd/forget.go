@@ -44,6 +44,9 @@ import (
 // is in the data of many people.
 const forgetMinText = 3
 
+// forgetMaxText is the size of the longest text to look for, in bytes.
+const forgetMaxText = 1000
+
 func newForgetCmd() *cobra.Command {
 	var dryRun, yes bool
 	cmd := &cobra.Command{
@@ -90,6 +93,9 @@ func newTextSearch(texts []string) (*textSearch, error) {
 		if len([]rune(text)) < forgetMinText {
 			return nil, fmt.Errorf("%q is too short to look for: use %d characters or more", text, forgetMinText)
 		}
+		if len(text) > forgetMaxText {
+			return nil, fmt.Errorf("a text to look for can have %d bytes: use a shorter part of it", forgetMaxText)
+		}
 		quoted, _ := json.Marshal(text)
 		var plain bytes.Buffer
 		enc := json.NewEncoder(&plain)
@@ -121,7 +127,7 @@ func (s *textSearch) inFile(path string) bool {
 	}
 	defer func() { _ = f.Close() }()
 	const part = 1 << 20
-	buf, kept := make([]byte, part+s.longest), 0
+	buf, kept := make([]byte, part), 0 // much larger than forgetMaxText
 	for {
 		n, readErr := f.Read(buf[kept:])
 		if s.in(buf[:kept+n]) {
