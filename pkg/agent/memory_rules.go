@@ -133,7 +133,7 @@ func parseMemoryRules(data []byte) (MemoryRules, error) {
 	}
 	r.focusStop = make(map[string]bool, len(r.FocusStopwords))
 	for _, w := range r.FocusStopwords {
-		r.focusStop[strings.ToLower(w)] = true
+		r.focusStop[kgtext.Fold(w)] = true
 	}
 	if err := r.compileReplyCapture(); err != nil {
 		return MemoryRules{}, err

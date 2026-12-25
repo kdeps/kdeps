@@ -284,7 +284,7 @@ Workflow chat calls, vault searches and skill linking refresh the link graph bef
 
 Before each chat call, kdeps:
 
-1. **Scores nodes on the request's words.** Rarer words count more, title words count double, and word forms meet (`billing` matches `bill`). The words of the note's text count half, and only when the note has at least two words of the request (or the one word of a one-word request). Run logs score 0.4x and memory notes 0.6x, below curated notes. The text of a run log, `KDEPS.md` and `schema.md` never match.
+1. **Scores nodes on the request's words.** Rarer words count more, title words count double, and word forms meet (`billing` matches `bill`). The words of the note's text count half, and only when the note has at least two words of the request (or the one word of a one-word request). Case and accents do not count (`conges` matches `Congés`), and a question in Japanese, Chinese, Korean or Thai matches without spaces between the words. Run logs score 0.4x and memory notes 0.6x, below curated notes. The text of a run log, `KDEPS.md` and `schema.md` never match.
 2. **Walks at most 2 edges** from the best matches, strongest first. Extracted edges count fully, inferred edges by their confidence, ambiguous edges at 0.3 times their confidence. Tag edges are then multiplied by 0.3. Each hop divides the score by 2. If `knowledge.recall.hops` is more than 2, kdeps uses 2.
 3. **Lists the best notes** within `budget_tokens`. A chat that has the `read_file` tool gets paths. A note reached through edges shows the chain, e.g. `projects/app/decisions/Billing decision.md --relates_to--> shared/Stripe gotcha.md`.
 

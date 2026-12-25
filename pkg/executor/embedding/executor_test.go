@@ -130,6 +130,22 @@ func TestExecute_Search(t *testing.T) {
 	assert.GreaterOrEqual(t, m["count"].(int), 1)
 }
 
+func TestExecute_Search_OtherLanguages(t *testing.T) {
+	db := newTestDB(t)
+	e := embeddingexec.NewExecutor()
+	for _, text := range []string{"返品は無料です", "Доставка бесплатная", "Le café est fermé"} {
+		_, err := e.Execute(newEmbeddingCtx(t), &domain.EmbeddingConfig{Operation: "index", Text: text, DBPath: db})
+		require.NoError(t, err)
+	}
+	for query, want := range map[string]string{
+		"返品はできますか": "返品は無料です", "доставка": "Доставка бесплатная", "CAFE": "Le café est fermé",
+	} {
+		res, err := e.Execute(newEmbeddingCtx(t), &domain.EmbeddingConfig{Operation: "search", Text: query, DBPath: db})
+		require.NoError(t, err)
+		assert.Equal(t, []string{want}, res.(map[string]interface{})["results"], query)
+	}
+}
+
 func TestExecute_Search_NoMatch(t *testing.T) {
 	db := newTestDB(t)
 	e := embeddingexec.NewExecutor()

@@ -1,10 +1,19 @@
-version: 1.4.0
+version: 1.5.0
 # How the local search indexes (a project's folders and search folders) split
 # files and queries into terms. An index keeps the terms it was built with:
-# after changing these, rebuild the index so queries and files match again.
+# after a change here, kdeps builds the index again at its next use.
+# Words are compared without case and accents. Text without spaces between the
+# words, such as Japanese, is split into pairs of characters.
 
 min_word_length: 2  # shorter words are dropped
-stopwords: [a, an, and, are, as, at, be, by, for, from, has, he, in, is, it, its, of, on, that, the, to, was, will, with]
+stopwords: [a, an, and, are, as, at, be, by, for, from, has, he, in, is, it, its, of, on, that, the, to, was, will, with,
+  # The same kind of words in other languages, written without accents. Only
+  # words that English does not use for something else.
+  de, del, la, le, les, el, los, las, un, une, una, des, du, et, en, est, que, qui, por, para, con, pour, avec,
+  dans, sur, il, lo, di, che, sono, der, das, und, ist, ein, eine, dem, mit, von, zu, im, auf, fur, nicht, het,
+  een, voor, niet, nao, uma, что, как, это, для, или, не, на, по, из, от, за, же, ли,
+  です, ます, ませ, せん, して, した, する, でき, きま, まし, すか, から, こと, ある, あり, りま, てい, くだ, ださ, さい,
+  습니, 니다, 합니, 입니, 什么, 怎么, 如何]
 stem_suffixes: [ing, ed, ly, es, s]  # tried in order; the first that fits is removed
 stem_keep: 2  # a suffix is removed only when more than this many characters remain
 
@@ -20,7 +29,7 @@ skip_dirs:  # folders never walked: version control, dependencies, caches, build
 # formats are ZIP archives of XML that kdeps extracts; legacy binary .doc/.xls/.ppt are not.
 extensions:
   [.go, .py, .js, .ts, .tsx, .jsx, .java, .c, .cpp, .cc, .h, .hpp, .rs, .rb, .php, .sh, .bash, .zsh,
-   .yml, .yaml, .json, .xml, .toml, .ini, .cfg, .conf, .envrc, .md, .txt, .rst, .adoc,
+   .yml, .yaml, .json, .csv, .tsv, .xml, .toml, .ini, .cfg, .conf, .envrc, .md, .txt, .rst, .adoc,
    .html, .css, .scss, .less, .svg, .sql, .proto, .graphql, .prisma, .dart, .swift, .kt, .kts,
    .scala, .clj, .cljs, .ex, .exs, .erl, .lua, .zig, .nim, .vue, .svelte, .tf, .hcl, .nix, .dhall,
    .pdf, .docx, .xlsx, .pptx, .odt, .ods, .odp]

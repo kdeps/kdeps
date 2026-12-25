@@ -1,4 +1,4 @@
-version: 1.6.0
+version: 1.7.0
 # How the agent's memory store files what it saves: the type it gives an
 # entry, the entry it links each to, which tool results it captures, and
 # what it reads as a finished status or a resolved error.
@@ -97,7 +97,14 @@ reply_capture:
 focus_min_stem: 3
 focus_stopwords: [this, that, with, from, have, what, when, where, which, would, could, should, about, your,
   please, into, then, the, and, for, are, was, you, can, how, why, who, has, had, but, not, its, out, all,
-  any, one, two, now, see, off, per, via, let, did, our, "yes", too]
+  any, one, two, now, see, off, per, via, let, did, our, "yes", too,
+  # The same kind of words in other languages, written without accents. Only
+  # words that English does not use for something else.
+  de, del, la, le, les, el, los, las, un, une, una, des, du, et, en, est, que, qui, por, para, con, pour, avec,
+  dans, sur, il, lo, di, che, sono, der, das, und, ist, ein, eine, dem, mit, von, zu, im, auf, fur, nicht, het,
+  een, voor, niet, nao, uma, что, как, это, для, или, не, на, по, из, от, за, же, ли,
+  です, ます, ませ, せん, して, した, する, でき, きま, まし, すか, から, こと, ある, あり, りま, てい, くだ, ださ, さい,
+  습니, 니다, 합니, 입니, 什么, 怎么, 如何]
 
 # How an entry is ranked against the prompt for the memory block: a prompt word
 # found in the key scores key_weight, one found only in the value scores 1, and

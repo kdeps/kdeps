@@ -90,6 +90,9 @@ func parseRecallRules(data []byte) (recallRulesFile, error) {
 	if err := yaml.Unmarshal(data, &r); err != nil {
 		return r, err
 	}
+	for i, w := range r.Stopwords {
+		r.Stopwords[i] = kword.Fold(w)
+	}
 	r.stop = kword.Set(r.Stopwords)
 	return r, nil
 }

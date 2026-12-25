@@ -147,7 +147,7 @@ chat:
 
 ## Indexed search (ranked results)
 
-`index: true` changes the executor from a plain directory walk to a persistent TF-IDF inverted index. Each result then gets a relevance `score`, not only a yes/no filename or content match. kdeps builds the index one time (or updates it incrementally) at `~/.kdeps/projects/<folder>-<hash>/index.db`. The index makes repeated searches of the same folder faster. kdeps writes nothing into the folder that it searches, so a git repository stays clean.
+`index: true` changes the executor from a plain directory walk to a persistent TF-IDF inverted index. Each result then gets a relevance `score`, not only a yes/no filename or content match. The index is at `~/.kdeps/projects/<folder>-<hash>/index.db`. Each search first reads the files that are new or changed since the last search, and removes those that are gone. The index makes repeated searches of the same folder faster. kdeps writes nothing into the folder that it searches, so a git repository stays clean.
 
 <div v-pre>
 
@@ -167,6 +167,8 @@ component:
 ```
 
 </div>
+
+An indexed search finds words in any language. Case and accents do not count: `zurich` finds `Zürich`. Text without spaces between words, such as Japanese, Chinese or Thai, is matched by pairs of characters, so the question `返品はできますか` finds a file about `返品`.
 
 ## How graphBoost ranks results
 

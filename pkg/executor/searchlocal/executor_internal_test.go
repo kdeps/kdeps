@@ -506,13 +506,13 @@ func TestWalkIndex_IncrementalSkipsUnchanged(t *testing.T) {
 
 	e := NewExecutor()
 	// First walk: indexes both files.
-	count, err := e.walkIndex(dir, "", idx)
+	count, err := e.walkIndex(dir, idx)
 	require.NoError(t, err)
 	assert.Equal(t, 2, count)
 
 	// Second walk: both files unchanged — skipped via ModTime match.
 	buf.Reset()
-	count, err = e.walkIndex(dir, "", idx)
+	count, err = e.walkIndex(dir, idx)
 	require.NoError(t, err)
 	assert.Equal(t, 0, count) // nothing indexed; everything skipped incrementally
 
@@ -536,7 +536,7 @@ func TestWalkIndex_IncrementalDetectsModified(t *testing.T) {
 	t.Cleanup(func() { ProgressWriter = oldWriter })
 
 	e := NewExecutor()
-	count, err := e.walkIndex(dir, "", idx)
+	count, err := e.walkIndex(dir, idx)
 	require.NoError(t, err)
 	assert.Equal(t, 1, count)
 
@@ -545,7 +545,7 @@ func TestWalkIndex_IncrementalDetectsModified(t *testing.T) {
 	buf.Reset()
 	time.Sleep(1500 * time.Millisecond)
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.txt"), []byte("hello world"), 0600))
-	count, err = e.walkIndex(dir, "", idx)
+	count, err = e.walkIndex(dir, idx)
 	require.NoError(t, err)
 	assert.Equal(t, 1, count) // re-indexed fresh
 
@@ -570,14 +570,14 @@ func TestWalkIndex_IncrementalCleansUpDeleted(t *testing.T) {
 	t.Cleanup(func() { ProgressWriter = oldWriter })
 
 	e := NewExecutor()
-	count, err := e.walkIndex(dir, "", idx)
+	count, err := e.walkIndex(dir, idx)
 	require.NoError(t, err)
 	assert.Equal(t, 2, count)
 
 	// Delete a.txt — walkIndex should remove it from the index.
 	buf.Reset()
 	require.NoError(t, os.Remove(filepath.Join(dir, "a.txt")))
-	count, err = e.walkIndex(dir, "", idx)
+	count, err = e.walkIndex(dir, idx)
 	require.NoError(t, err)
 	assert.Equal(t, 0, count) // no new files indexed
 	output := buf.String()

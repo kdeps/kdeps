@@ -19,7 +19,7 @@ require (
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
-	github.com/kdeps/kartographer v0.3.1-0.20261224102651-868951316b2f
+	github.com/kdeps/kartographer v0.3.1-0.20261225040557-6e58cf4fa062
 	github.com/ledongthuc/pdf v0.0.0-20250511090121-5959a4027728
 	github.com/lib/pq v1.12.3
 	github.com/mattn/go-sqlite3 v1.14.52

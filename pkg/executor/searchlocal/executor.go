@@ -27,6 +27,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 
 	kgsearch "github.com/kdeps/kartographer/search"
 
@@ -247,7 +249,7 @@ const (
 // walkIndex brings idx up to date with root through kartographer's
 // search.IndexFolder (search.yaml's filter, tokenizer and limits), printing
 // progress to ProgressWriter.
-func (e *Executor) walkIndex(root string, glob string, idx *kgsearch.InvertedIndex) (int, error) {
+func (e *Executor) walkIndex(root string, idx *kgsearch.InvertedIndex) (int, error) {
 	opts, err := docOptions()
 	if err != nil {
 		return 0, err
@@ -258,7 +260,7 @@ func (e *Executor) walkIndex(root string, glob string, idx *kgsearch.InvertedInd
 	}
 	var read, unchanged int
 	return kgsearch.IndexFolder(idx, root, kgsearch.FolderOptions{
-		DocOptions: opts, Filter: filter, Glob: glob, ProgressEvery: indexProgressEvery,
+		DocOptions: opts, Filter: filter, ProgressEvery: indexProgressEvery,
 		Progress: func(p kgsearch.FolderProgress) {
 			switch {
 			case p.Read != read && p.Read%indexProgressEvery == 0:
@@ -315,7 +317,7 @@ func (e *Executor) StartIndex(path string) int {
 
 	fmt.Fprintf(ProgressWriter, "searchLocal: indexing %s ...\n", path)
 
-	indexedCount, walkErr := e.walkIndex(path, "", idx)
+	indexedCount, walkErr := e.walkIndex(path, idx)
 	if walkErr != nil {
 		fmt.Fprintf(ProgressWriter, "searchLocal: walk failed: %v\n", walkErr)
 		return indexedCount
@@ -475,24 +477,21 @@ func (e *Executor) executeIndexed(
 	}
 	defer idx.Close()
 
-	// Only walk/index if the DB is empty — avoid catastrophic O(N*M) re-index.
-	stats := idx.GetStats()
-	indexedCount := stats.DocumentCount
-	if indexedCount == 0 {
-		var walkErr error
-		indexedCount, walkErr = e.walkIndex(config.Path, config.Glob, idx)
-		if walkErr != nil {
-			return nil, fmt.Errorf("searchLocal: index walk failed: %w", walkErr)
-		}
-		kdeps_debug.Log(fmt.Sprintf("searchLocal: indexed %d files", indexedCount))
+	// Bring the index up to date on every search: a file that did not change is
+	// not read again. The index holds every file, so a glob only chooses among
+	// the results and does not decide what the next search can find.
+	indexedCount, err := e.walkIndex(config.Path, idx)
+	if err != nil {
+		return nil, fmt.Errorf("searchLocal: index walk failed: %w", err)
 	}
-	stats = idx.GetStats()
+	kdeps_debug.Log(fmt.Sprintf("searchLocal: indexed %d files", indexedCount))
+	stats := idx.GetStats()
 
 	// If no query, return index stats
 	if config.Query == "" {
 		return buildSearchResult(config.Path, []map[string]interface{}{
 			{
-				"indexedFiles": indexedCount,
+				"indexedFiles": stats.DocumentCount,
 				"totalDocs":    stats.DocumentCount,
 				"totalTerms":   stats.TermCount,
 				"indexDB":      dbPath,
@@ -523,6 +522,9 @@ func (e *Executor) executeIndexed(
 		results = idx.Search(queryTerms)
 	}
 
+	if results, err = filterByGlob(results, config.Glob); err != nil {
+		return nil, err
+	}
 	if config.GraphBoost {
 		results = boostByGraph(execContext(execCtx), config, results)
 	}
@@ -535,11 +537,7 @@ func (e *Executor) executeIndexed(
 
 	output := make([]map[string]interface{}, 0, limit)
 	for _, r := range results[:limit] {
-		snippet := r.Document.Preview
-		// Fall back to file read only when the index predates the Preview field.
-		if snippet == "" {
-			snippet = generateSnippet(r.Document.Path, config.Query)
-		}
+		snippet := indexedSnippet(r.Document, config.Query)
 		output = append(output, map[string]interface{}{
 			"path":       r.Document.Path,
 			"name":       filepath.Base(r.Document.Path),
@@ -552,4 +550,38 @@ func (e *Executor) executeIndexed(
 	}
 
 	return buildSearchResult(config.Path, output), nil
+}
+
+// filterByGlob keeps the results whose file name matches glob; "" keeps all.
+func filterByGlob(results []kgsearch.SearchResult, glob string) ([]kgsearch.SearchResult, error) {
+	if glob == "" {
+		return results, nil
+	}
+	kept := results[:0]
+	for _, r := range results {
+		matched, err := filepath.Match(glob, filepath.Base(r.Document.Path))
+		if err != nil {
+			return nil, fmt.Errorf("searchLocal: invalid glob pattern: %w", err)
+		}
+		if matched {
+			kept = append(kept, r)
+		}
+	}
+	return kept, nil
+}
+
+// indexedSnippet is the text of doc around the query, or else around the first
+// of its words that is there as written. The preview, the start of the file,
+// stands in for a file that is gone or that holds only other forms of the words.
+func indexedSnippet(doc *kgsearch.Document, query string) string {
+	content, err := kgsearch.ReadText(doc.Path)
+	if err != nil {
+		return doc.Preview
+	}
+	for _, part := range append([]string{query}, strings.Fields(query)...) {
+		if start, end := newQueryMatcher(regexp.QuoteMeta(part)).find(content); start >= 0 {
+			return kgsearch.Snippet(content, start, end, snippetContext())
+		}
+	}
+	return doc.Preview
 }
