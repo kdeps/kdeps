@@ -27,6 +27,17 @@ Because entries are vault notes, the knowledge graph indexes them and [recall](/
 
 Memory lives in the [knowledge vault](/workflow/agent-loop/knowledge) as one markdown note per entry, in `<vault>/projects/<project>/memory/`. The project belongs to the folder that you start kdeps in. It is the one whose card covers the folder. If there is none, kdeps makes one at the first save, with the name of the git repository root or the folder. If another folder already uses that name, the name of the parent folder goes in front. The card `projects/<project>/<project>.md` tells which folder the project belongs to. Thinking and tool-result captures go in a hidden `memory/.auto/` folder, outside the link graph. A note you write there by hand is an entry too, keyed by its title. Each entry has a key, value, type, timestamps and optional references to other entries.
 
+### Move or rename the project folder
+
+The memory belongs to the folder. After you move or rename it, the chat starts with an empty memory, and kdeps logs a warning with the name of the project that was there before. Tell kdeps that it is the same project:
+
+```bash
+cd ~/work/shop
+kdeps knowledge move shop      # the project shop is in this folder now
+```
+
+The notes that the chat saved in the new folder go into the project too. Of two notes with the same key, the newer one stays. kdeps does not do this by itself, because a different project can have the same folder name.
+
 `KDEPS_MEMORY_GLOBAL=1` shares one store across every project, in `<vault>/shared/memory/`. Session storage (conversation history) stays per-directory either way.
 
 Every turn gets one graph-ordered `<memory>` block, rebuilt and focused on that turn's request. It is not in the cached system prompt, so memory saved mid-session reaches the next turn. Entries appear in causal order with the newest unfinished task flagged, so a model taking over after a switch knows where to continue. Format: [Memory internals](/reference/agent-loop/memory-internals#prompt-injection).

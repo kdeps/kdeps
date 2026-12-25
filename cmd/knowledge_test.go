@@ -23,6 +23,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -293,4 +294,42 @@ func TestPrintExtractErrors(t *testing.T) {
 	var out bytes.Buffer
 	printExtractErrors(&out, map[string]string{"d": "x", "b": "two\nlines", "a": "x", "c": "x", "e": "x"})
 	assert.Equal(t, "  a: x\n  b: two lines\n  c: x\n  ... and 2 more\n", out.String())
+}
+
+func TestKnowledgeMove(t *testing.T) {
+	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(t.TempDir(), "config.yaml"))
+	cleanHome(t)
+	vault, base := t.TempDir(), t.TempDir()
+	old, now := filepath.Join(base, "a", "shop"), filepath.Join(base, "b", "shop")
+	require.NoError(t, os.MkdirAll(now, 0o750))
+	v := knowledge.Vault{Root: vault}
+
+	out, err := runKnowledge(t, "move", "--vault", vault)
+	require.NoError(t, err)
+	assert.Contains(t, out, "Every project is still in its folder.")
+
+	_, _, err = v.CreateProject("shop", knowledge.Layout().Sources.Folder, old, time.Now())
+	require.NoError(t, err)
+	out, err = runKnowledge(t, "move", "--vault", vault)
+	require.NoError(t, err)
+	assert.Contains(t, out, old)
+	assert.Contains(t, out, "kdeps knowledge move PROJECT FOLDER")
+	c := newKnowledgeMoveCmd()
+	c.Flags().String("vault", vault, "")
+	assert.Equal(t, []string{"shop\t" + old}, lostProjectNames(c, ""))
+
+	fresh, err := v.EnsureProject(now, time.Now())
+	require.NoError(t, err)
+	require.NoError(t, os.MkdirAll(filepath.Join(fresh.Dir(), "memory"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(fresh.Dir(), "memory", "x.md"), []byte("x"), 0o600))
+	out, err = runKnowledge(t, "move", "shop", now, "--vault", vault)
+	require.NoError(t, err)
+	assert.Contains(t, out, "shop: "+old+" is now "+now)
+	assert.Contains(t, out, "Added 1 note of the project b-shop")
+
+	t.Chdir(base)
+	_, err = runKnowledge(t, "move", "shop", "--vault", vault)
+	require.ErrorContains(t, err, "is still there")
+	_, err = runKnowledge(t, "move", "shop", "--vault", filepath.Join(vault, "missing"))
+	require.ErrorContains(t, err, "there is no vault in")
 }

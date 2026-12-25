@@ -19,6 +19,7 @@
 package agent
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -29,6 +30,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/knowledge"
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 )
 
 func notesStore(t *testing.T) *MemoryStore {
@@ -143,4 +145,25 @@ func TestProjectMemoryDir_FollowsTheNameClashRule(t *testing.T) {
 	require.NoError(t, os.MkdirAll(cwd, 0o750))
 	assert.Equal(t, filepath.Join(root, "projects", "clash-work", "memory"), projectMemoryDir(root, cwd),
 		"a name another project holds gets its parent folder's name in front")
+}
+
+func TestMemoryStore_AMovedFolderNamesItsOldProject(t *testing.T) {
+	root, base := t.TempDir(), t.TempDir()
+	now := filepath.Join(base, "b", "shop")
+	require.NoError(t, os.MkdirAll(now, 0o750))
+	v := knowledge.Vault{Root: root}
+	old := filepath.Join(base, "a", "shop")
+	_, _, err := v.CreateProject("shop", knowledge.Layout().Sources.Folder, old, time.Now())
+	require.NoError(t, err)
+
+	var logged bytes.Buffer
+	kdepslog.AddSink(&logged)
+	t.Cleanup(kdepslog.DropSink)
+	for range 2 {
+		s := NewMemoryStore(root)
+		s.SetCwd(now)
+		require.NoError(t, s.Load())
+		require.NoError(t, s.Set("color", "teal"))
+	}
+	assert.Equal(t, 1, strings.Count(logged.String(), "kdeps knowledge move shop"), "it says so one time")
 }

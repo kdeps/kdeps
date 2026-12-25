@@ -40,6 +40,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/knowledge"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
@@ -292,9 +293,18 @@ func (m *MemoryStore) claimProject() {
 	if rel, err := filepath.Rel(place, m.basePath); err == nil && filepath.IsLocal(rel) {
 		return // the home folder, or /: its card would cover every project in it
 	}
-	if _, err := (knowledge.Vault{Root: m.basePath}).EnsureProject(m.cwd, time.Now()); err != nil {
+	v := knowledge.Vault{Root: m.basePath}
+	var before *knowledge.Card
+	if v.CardForDir(m.cwd) == nil {
+		before = v.MovedHere(m.cwd)
+	}
+	if _, err := v.EnsureProject(m.cwd, time.Now()); err != nil {
 		// The notes are worth more than the card: they are still written.
 		kdepslog.Warn("memory: no project card for this folder", "folder", m.cwd, "error", err)
+		return
+	}
+	if before != nil {
+		kdepslog.Warn(notices.Text("memory.moved", "project", before.Name, "folder", before.Places()[0]))
 	}
 }
 
