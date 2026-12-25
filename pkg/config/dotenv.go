@@ -32,6 +32,10 @@ import (
 // to workflow.yaml or agency.yaml.
 const DotEnvFile = ".env"
 
+// EnvFileEnv names a file to read in place of the project's .env. The
+// --env-file flag sets it, so a kdeps process that kdeps starts reads the same.
+const EnvFileEnv = "KDEPS_ENV_FILE"
+
 // dotEnvVarsEnv passes the names .env set to a kdeps process kdeps starts.
 const dotEnvVarsEnv = "KDEPS_DOTENV_VARS"
 
@@ -49,10 +53,27 @@ var (
 // earlier folder wins over a later one. It runs before config.yaml is
 // applied, so .env also wins over config.yaml. A missing file is not an error.
 func LoadProjectDotEnv(dirs ...string) ([]string, error) {
+	files := make([]string, 0, len(dirs))
+	for _, dir := range dirs {
+		files = append(files, filepath.Join(dir, DotEnvFile))
+	}
+	return loadDotEnvFiles(files)
+}
+
+// LoadEnvFile is LoadProjectDotEnv for one file with any name, which must
+// exist: staging must not run with the values of another file.
+func LoadEnvFile(path string) ([]string, error) {
+	if _, err := os.Stat(path); err != nil {
+		return nil, err
+	}
+	return loadDotEnvFiles([]string{path})
+}
+
+func loadDotEnvFiles(files []string) ([]string, error) {
 	var set []string
 	found := ""
-	for _, dir := range dirs {
-		path, names, err := loadDotEnvFile(dir)
+	for _, file := range files {
+		path, names, err := loadDotEnvFile(file)
 		set = append(set, names...)
 		if err != nil {
 			return set, err
@@ -76,10 +97,9 @@ func LoadProjectDotEnv(dirs ...string) ([]string, error) {
 	return set, nil
 }
 
-// loadDotEnvFile sets the new variables of dir/.env. It returns the path of
+// loadDotEnvFile sets the new variables of a .env file. It returns the path of
 // the file, "" when there is none, and the names it set.
-func loadDotEnvFile(dir string) (string, []string, error) {
-	path := filepath.Join(dir, DotEnvFile)
+func loadDotEnvFile(path string) (string, []string, error) {
 	if abs, absErr := filepath.Abs(path); absErr == nil {
 		path = abs
 	}

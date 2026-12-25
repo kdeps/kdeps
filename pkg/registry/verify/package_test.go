@@ -118,6 +118,14 @@ func TestPackage_EnvFileThatGitWouldPublish(t *testing.T) {
 	_, result, err = verify.Package(t.Context(), dir)
 	require.NoError(t, err)
 	assert.Empty(t, result.Findings)
+
+	write(".env.staging", "OPENAI_API_KEY=x\n")
+	write(".env.example", "OPENAI_API_KEY=\n")
+	_, result, err = verify.Package(t.Context(), dir)
+	require.NoError(t, err)
+	require.Len(t, result.Findings, 1, "the example is there to be published")
+	assert.Equal(t, ".env.staging", result.Findings[0].File)
+	assert.Contains(t, result.Findings[0].Message, "add .env.staging to .gitignore")
 }
 
 func TestPackage_DatabaseThatGitWouldPublish(t *testing.T) {

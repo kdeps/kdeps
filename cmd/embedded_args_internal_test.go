@@ -41,6 +41,10 @@ func TestParseEmbeddedArgs(t *testing.T) {
 	assert.Equal(t, embeddedRun, mode)
 	assert.Equal(t, []string{"--port", "8080", "--dev", "--file=x"}, pass, "run flags pass through")
 
+	_, pass, err = parseEmbeddedArgs([]string{"--tick", "daily", "--env-file", ".env.staging"})
+	require.NoError(t, err)
+	assert.Len(t, pass, 4, "a value after a space is not a path")
+
 	mode, pass, err = parseEmbeddedArgs(nil)
 	require.NoError(t, err)
 	assert.Equal(t, embeddedRun, mode)

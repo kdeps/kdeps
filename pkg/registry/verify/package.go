@@ -30,6 +30,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
@@ -189,19 +190,30 @@ func isPlaceholder(key string) bool {
 // publishedEnvFiles finds the .env files that git add and a release archive
 // would take along.
 func publishedEnvFiles(ctx context.Context, dir string) []Finding {
-	files, err := publishedFiles(ctx, dir, ".env", "*/.env")
+	files, err := publishedFiles(ctx, dir, ".env", "*/.env", ".env.*", "*/.env.*")
 	if err != nil {
 		return []Finding{{File: ".env", YAMLPath: "git", Message: err.Error(), Severity: SeverityWarn}}
 	}
 	var out []Finding
 	for _, file := range files {
+		if envTemplate(file) {
+			continue
+		}
 		out = append(out, Finding{
 			File: file, YAMLPath: "git", Severity: SeverityError,
 			Message: "git does not ignore this file, so a release would publish it: " +
-				"add .env to .gitignore (and run git rm --cached when it is committed)",
+				"add " + filepath.Base(file) + " to .gitignore (and run git rm --cached when it is committed)",
 		})
 	}
 	return out
+}
+
+// envTemplate reports whether file only names the variables, by its ending:
+// .env.example, and .env.example.j2 of a template.
+func envTemplate(file string) bool {
+	return slices.ContainsFunc(strings.Split(filepath.Base(file), "."), func(part string) bool {
+		return slices.Contains([]string{"example", "sample", "template", "dist"}, part)
+	})
 }
 
 // publishedDatabases finds the SQLite databases that a release would take

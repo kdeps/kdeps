@@ -291,7 +291,7 @@ Model selection goes in `model:` under each resource's `chat:`. Backend and API 
 
 ### The project `.env` file
 
-`kdeps run`, `validate`, `test`, `env` and `model` read `.env` from the project
+`kdeps run`, `validate`, `test`, `env`, `doctor` and `model` read `.env` from the project
 folder (next to `workflow.yaml` or `agency.yaml`, or the folder of the path you
 pass). An agency also reads the `.env` of each agent: see [Running an agency](/reference/agencies/#running-an-agency).
 Put API keys and other per-project values there:
@@ -307,6 +307,19 @@ A variable set in the shell wins over `.env`, and `.env` wins over
 the values) under `[3/5] Setting up environment`. `kdeps bundle package`
 leaves `.env` (and every other dot file) out of the package, so a deployed
 agent gets its values from its own environment. See [LLM backends](/workflow/resources/llm-backends) for routing.
+
+#### A file for each environment
+
+Keep the values of staging in a file of its own, and name it with `--env-file`. The commands that read `.env` all have this flag:
+
+```bash
+kdeps run --env-file .env.staging
+kdeps test --env-file .env.staging
+```
+
+kdeps reads this file in place of `.env`, so no value of your own computer gets into staging. A variable set in the shell still wins. If the file does not exist, the command stops. `KDEPS_ENV_FILE` does the same as the flag. For an agency, the one file gives every agent its values.
+
+The `.gitignore` of `kdeps new` leaves out `.env` and each `.env.*`, except `.env.example`. A project made by an earlier version ignores only `.env`: add the line `.env.*`, and below it `!.env.example`. `kdeps verify` names each such file that git would publish.
 
 ## Databases
 

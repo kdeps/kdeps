@@ -29,6 +29,8 @@ new.next.setup: "# Set these first (kdeps validate names any that are missing):"
 new.gitignore: |
   # Keys and settings of this machine: never commit them.
   .env
+  .env.*
+  !.env.example
   # The databases of the project (databases: in workflow.yaml): they hold data.
   data/*.db
   data/*.db-*

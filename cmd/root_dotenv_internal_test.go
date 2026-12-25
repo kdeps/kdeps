@@ -59,11 +59,11 @@ func TestLoadProjectDotEnv_Commands(t *testing.T) {
 	t.Cleanup(func() { _ = os.Unsetenv("KDEPS_T_CMD"); _ = os.Unsetenv("KDEPS_DOTENV_VARS") })
 
 	_, run, llmRun := dotEnvTree(t)
-	loadProjectDotEnv(llmRun, []string{dir})
+	require.NoError(t, loadProjectDotEnv(llmRun, []string{dir}))
 	_, set := os.LookupEnv("KDEPS_T_CMD")
 	assert.False(t, set, "kdeps llm run does not read the project .env")
 
-	loadProjectDotEnv(run, []string{dir})
+	require.NoError(t, loadProjectDotEnv(run, []string{dir}))
 	assert.Equal(t, "1", os.Getenv("KDEPS_T_CMD"))
 
 	var out bytes.Buffer
@@ -82,4 +82,33 @@ func TestPrintDotEnvLine_NoFile(t *testing.T) {
 	config.LoadedDotEnv = "/p/.env"
 	printDotEnvLine(&out)
 	assert.Contains(t, out.String(), "nothing new")
+}
+
+func TestLoadProjectDotEnv_EnvFile(t *testing.T) {
+	dir := t.TempDir()
+	staging := filepath.Join(dir, ".env.staging")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ".env"), []byte("KDEPS_T_A=local\nKDEPS_T_B=local\n"), 0o600))
+	require.NoError(t, os.WriteFile(staging, []byte("KDEPS_T_A=staging\n"), 0o600))
+	saved, savedVars := config.LoadedDotEnv, config.LoadedDotEnvVars
+	t.Cleanup(func() { config.LoadedDotEnv, config.LoadedDotEnvVars = saved, savedVars })
+	for _, name := range []string{"KDEPS_T_A", "KDEPS_T_B", "KDEPS_DOTENV_VARS", config.EnvFileEnv} {
+		t.Setenv(name, "") // put back at the end
+		require.NoError(t, os.Unsetenv(name))
+	}
+
+	root, run, _ := dotEnvTree(t)
+	addEnvFileFlags(root)
+	require.NoError(t, run.Flags().Set(envFileFlag, staging))
+	require.NoError(t, loadProjectDotEnv(run, []string{dir}))
+	assert.Equal(t, "staging", os.Getenv("KDEPS_T_A"))
+	_, set := os.LookupEnv("KDEPS_T_B")
+	assert.False(t, set, "nothing comes from .env")
+	assert.Equal(t, staging, os.Getenv(config.EnvFileEnv), "a kdeps process that kdeps starts reads the same file")
+
+	var out bytes.Buffer
+	printDotEnvLine(&out)
+	assert.Equal(t, "  .env.staging: KDEPS_T_A\n", out.String())
+
+	require.NoError(t, run.Flags().Set(envFileFlag, filepath.Join(dir, "missing")))
+	require.ErrorContains(t, loadProjectDotEnv(run, []string{dir}), "missing")
 }

@@ -147,7 +147,9 @@ none), as kdeps run does.`,
 				return err
 			}
 			// Before config.yaml is applied, so .env wins over it.
-			loadProjectDotEnv(cmd, args)
+			if err := loadProjectDotEnv(cmd, args); err != nil {
+				return err
+			}
 			return runRootPersistentPreRun(cmd)
 		},
 		RunE: runRoot,
@@ -173,6 +175,7 @@ none), as kdeps run does.`,
 	)
 
 	addSubcommands(rootCmd)
+	addEnvFileFlags(rootCmd)
 	rejectUnknownSubcommands(rootCmd)
 	explainArgErrors(rootCmd)
 	addCompletions(rootCmd)
