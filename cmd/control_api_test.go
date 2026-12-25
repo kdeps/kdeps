@@ -40,9 +40,11 @@ func TestProcessParent(t *testing.T) {
 }
 
 func TestStartControlAPI(t *testing.T) {
-	require.NoError(t, startControlAPI(t.Context()))
+	withdraw, err := startControlAPI(t.Context())
+	require.NoError(t, err)
+	withdraw()
 	t.Setenv("KDEPS_API_LISTEN", "bad-listen-addr")
-	err := startControlAPI(t.Context())
+	_, err = startControlAPI(t.Context())
 	require.ErrorContains(t, err, "start kdeps api")
 }
 

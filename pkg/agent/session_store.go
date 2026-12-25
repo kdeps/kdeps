@@ -19,6 +19,7 @@
 package agent
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -30,6 +31,8 @@ import (
 
 	bolt "go.etcd.io/bbolt"
 
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
+
 	"github.com/spf13/afero"
 )
 
@@ -39,10 +42,16 @@ var (
 	agentSessionBucket          = []byte("agent_sessions")
 )
 
-const sessionDir = ".kdeps/sessions"
+const (
+	sessionDir  = ".kdeps/sessions"
+	sessionFile = "sessions.bolt"
+)
 
 //nolint:gochecknoglobals // monotonic disambiguator shared by every store's ID generation
 var sessionIDCounter atomic.Int64
+
+// unnamedSessionPrefix starts the id of a session that its caller gave no id.
+const unnamedSessionPrefix = "session-"
 
 // newSessionID returns a unique session id shared by every store
 // implementation (bbolt, SQL, SQLite, MongoDB). time.Now().UnixNano() alone
@@ -51,7 +60,7 @@ var sessionIDCounter atomic.Int64
 // land on the identical nanosecond value. The monotonic counter guarantees
 // uniqueness even then.
 func newSessionID() string {
-	return fmt.Sprintf("session-%d-%d", time.Now().UnixNano(), sessionIDCounter.Add(1))
+	return fmt.Sprintf(unnamedSessionPrefix+"%d-%d", time.Now().UnixNano(), sessionIDCounter.Add(1))
 }
 
 // SessionMetadata holds summary information about a saved session.
@@ -145,7 +154,7 @@ func NewSessionStore(basePath string) *SessionStore {
 // lock into a fast error instead of an unbounded hang. Callers must Close it.
 func (s *SessionStore) openDB() (*bolt.DB, error) {
 	dir := s.sessionBasePath()
-	dbPath := filepath.Join(dir, "sessions.bolt")
+	dbPath := filepath.Join(dir, sessionFile)
 	if err := AppFS.MkdirAll(dir, 0750); err != nil {
 		return nil, fmt.Errorf("session store: mkdir: %w", err)
 	}
@@ -341,3 +350,47 @@ func metaFromEntries(entries []sessionEntry, key string) *SessionMetadata {
 }
 
 // --- Legacy helpers for test compatibility ---
+
+// dropUnnamed removes the conversations that kdeps 3.42 and earlier saved for
+// each chat with loop: and no loop.session. Nothing can open them again.
+func (s *SessionStore) dropUnnamed() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	file := filepath.Join(s.sessionBasePath(), sessionFile)
+	if _, err := AppFS.Stat(file); err != nil {
+		return // openDB would make the file
+	}
+	err := s.withDB(func(db *bolt.DB) error {
+		left := 0
+		if err := db.Update(func(tx *bolt.Tx) error {
+			b := tx.Bucket(agentSessionBucket)
+			var drop [][]byte
+			_ = b.ForEach(func(k, _ []byte) error {
+				if bytes.HasPrefix(k, []byte(unnamedSessionPrefix)) {
+					drop = append(drop, bytes.Clone(k))
+				} else {
+					left++
+				}
+				return nil
+			})
+			for _, k := range drop {
+				if err := b.Delete(k); err != nil {
+					return err
+				}
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		if left > 0 {
+			return nil
+		}
+		// A database file never gets smaller, and keeps the text of what was
+		// deleted. Windows removes no open file: there it stays.
+		_ = AppFS.Remove(file)
+		return nil
+	})
+	if err != nil {
+		kdepslog.Warn("conversations that nothing can open again are still on the disk", "file", file, "error", err)
+	}
+}

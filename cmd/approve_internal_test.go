@@ -132,9 +132,11 @@ func TestApprove_ThroughTheAPI(t *testing.T) {
 	t.Setenv("USERPROFILE", home)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	require.NoError(t, startControlAPI(ctx))
+	withdraw, err := startControlAPI(ctx)
+	require.NoError(t, err)
+	defer withdraw()
 
-	_, err := api.ApprovalRequest(t.Context(), map[string]any{"tool_name": "step:deploy", "action": "Deploy?"})
+	_, err = api.ApprovalRequest(t.Context(), map[string]any{"tool_name": "step:deploy", "action": "Deploy?"})
 	require.NoError(t, err)
 	items, err := listWaitingApprovals(t.Context())
 	require.NoError(t, err)

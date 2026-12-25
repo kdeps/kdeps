@@ -107,7 +107,7 @@ No. Everything kdeps generates lives under `~/.kdeps`, so nothing it writes can 
 
 | Data | Where |
 |------|-------|
-| Agent chat history | `~/.kdeps/sessions/<folder>/` |
+| Conversations of a chat with `loop.session` | `~/.kdeps/sessions/sessions.bolt`. A chat with `loop:` and no `session` is not saved |
 | Agent memory | `<vault>/projects/<project>/memory/` (markdown notes; default vault `~/.kdeps/notes`) |
 | Knowledge graph, caches, report, explorer | `~/.kdeps/knowledge/<vault-id>/` |
 | `search_local` index and graph | `~/.kdeps/projects/<folder name>-<hash>/index.db`, `graph.db` |

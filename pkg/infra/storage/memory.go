@@ -165,8 +165,15 @@ func NewMemoryStorage(dbPath string) (*MemoryStorage, error) {
 		return store, nil
 	}
 
+	ofProcess := dbPath == processMemoryDBPath()
 	if err := ensureMemoryDBDirectory(dbPath); err != nil {
 		return nil, fmt.Errorf("failed to create directory: %w", err)
+	}
+
+	if ofProcess {
+		// A file with this process id is of an earlier process. Its cached
+		// responses are not of this run.
+		_ = os.Remove(dbPath)
 	}
 
 	// Timeout bounds the exclusive-flock wait: bolt.Open with no timeout blocks
@@ -183,6 +190,12 @@ func NewMemoryStorage(dbPath string) (*MemoryStorage, error) {
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
+	}
+
+	if ofProcess {
+		// Nothing reads the cached responses after the process: drop the name
+		// now, so that no exit leaves the file behind (Windows keeps it).
+		_ = os.Remove(dbPath)
 	}
 
 	// Create bucket on first open.
