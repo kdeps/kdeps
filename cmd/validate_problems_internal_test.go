@@ -107,7 +107,7 @@ func TestValidate_NamesThePlaceOfEveryMistake(t *testing.T) {
 		{"an action that is a component", map[string]string{
 			"resources/answer.yaml": placesAnswer,
 			"resources/fetch.yaml":  "actionId: fetch\nname: Fetch\npython:\n  script: print(1)\n",
-		}, []string{fetch + ":3:1: resource 'fetch' uses python directly"}},
+		}, []string{fetch + ":3:1: python is now component: {name: python, with: ...}"}},
 		{"an input that is empty", map[string]string{
 			"resources/answer.yaml": placesAnswer,
 			"resources/fetch.yaml":  "actionId: fetch\ncomponent:\n  name: http_request\n  with:\n    url: \"\"\n",

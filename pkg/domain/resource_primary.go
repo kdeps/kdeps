@@ -174,6 +174,17 @@ func ComponentBackedAction(r *Resource) (string, string, bool) {
 	return "", "", false
 }
 
+// ComponentOfAction returns the component to call in place of the native
+// action name in a workflow, or "".
+func ComponentOfAction(name string) string {
+	for _, entry := range componentBackedActions {
+		if entry.Name == name {
+			return entry.Component
+		}
+	}
+	return ""
+}
+
 // ComponentBackedInlineAction is ComponentBackedAction for a before:/after: step.
 func ComponentBackedInlineAction(a *ActionConfig) (string, string, bool) {
 	if a == nil {

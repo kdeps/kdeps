@@ -155,6 +155,51 @@ else
   test_failed "validate - missing required component input fails" "Status: $STATUS Output: $OUTPUT"
 fi
 
+# A project of kdeps v2: validate names each old key, and --fix changes the files.
+OLD="$TMP/old"
+mkdir -p "$OLD/resources"
+cat >"$OLD/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: e2e-old
+  version: "1.0.0"
+  targetActionId: respond
+# The server.
+settings:
+  apiServer:
+    routes:
+      - path: /api/v1/x
+        methods: [POST]
+YAML
+cat >"$OLD/resources/fetch.yaml" <<'YAML'
+actionId: fetch
+exec:
+  command: echo hello  # a comment
+YAML
+cat >"$OLD/resources/respond.yaml" <<'YAML'
+actionId: respond
+requires: [fetch]
+apiResponse:
+  response: "{{ get('fetch') }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" validate "$OLD" 2>&1)
+STATUS=$?
+if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -q 'requires is now flow.requires' &&
+  echo "$OUTPUT" | grep -q 'kdeps validate --fix'; then
+  test_passed "validate - names the old format"
+else
+  test_failed "validate - names the old format" "Status: $STATUS Output: $OUTPUT"
+fi
+OUTPUT=$("$KDEPS_BIN" validate --fix "$OLD" 2>&1)
+STATUS=$?
+if [ "$STATUS" -eq 0 ] && grep -q '^deploy:' "$OLD/workflow.yaml" && grep -q '^# The server.' "$OLD/workflow.yaml" &&
+  grep -q 'command: echo hello  # a comment' "$OLD/resources/fetch.yaml" && [ -f "$OLD/workflow.yaml.bak" ]; then
+  test_passed "validate - --fix changes an old project"
+else
+  test_failed "validate - --fix changes an old project" "Status: $STATUS Output: $OUTPUT"
+fi
+
 OUTPUT=$("$KDEPS_BIN" doctor --help 2>&1 || true)
 if echo "$OUTPUT" | grep -qiE 'doctor|health|environment|check'; then
   test_passed "doctor - help"

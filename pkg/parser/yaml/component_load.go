@@ -35,16 +35,16 @@ import (
 // resource must call the component, which reaches the same executor through the
 // kdeps API. Component resources are loaded after this check, so they are not
 // subject to it.
-func checkComponentBackedActions(workflow *domain.Workflow) error {
+func checkComponentBackedActions(workflow *domain.Workflow, workflowPath string) error {
 	kdeps_debug.Log("enter: checkComponentBackedActions")
 	var problems []error
 	for _, resource := range workflow.Resources {
 		if err := checkResourceComponentBackedActions(resource); err != nil {
+			file := workflowPath
 			if resource.SourceFile != "" && workflow.Dir != "" {
-				err = &domain.FileError{
-					File: filepath.Join(workflow.Dir, filepath.FromSlash(resource.SourceFile)), Err: err,
-				}
+				file = filepath.Join(workflow.Dir, filepath.FromSlash(resource.SourceFile))
 			}
+			err = &domain.FileError{File: file, Err: err}
 			problems = append(problems, err)
 		}
 	}

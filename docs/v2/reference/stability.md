@@ -72,7 +72,7 @@ Deprecations from before this policy stay until a major release.
 ## Before you upgrade
 
 1. Read the release notes for each version between your version and the new version.
-2. Run `kdeps validate` on each workflow with the new binary. Fix each deprecation warning.
+2. Run `kdeps validate` on each workflow with the new binary. Fix each deprecation warning. For a key that moved, `kdeps validate --fix` does it. See [Update an old project](/workflow/update-project).
 3. Run your tests with the new binary. To test without a model, set `KDEPS_LLM_OVERRIDE_URL` to a stub server.
 
 A built image from `kdeps bundle` contains its own runtime. It does not change when you upgrade the `kdeps` binary on your computer.

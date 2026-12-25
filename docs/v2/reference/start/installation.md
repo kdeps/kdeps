@@ -284,21 +284,13 @@ llm:
 
 ## Upgrading from v2
 
-v3 groups the YAML keys and drops native resource kinds. A v2 file fails with an error naming each key's new place (`workflow.settings is now deploy, session and repl`), so `kdeps validate` lists every edit to make.
+A project that was made for kdeps v2 needs a new format. One command changes the files:
 
-| v2 | v3 |
-|---|---|
-| `settings:` (`apiServer`, `webServer`, `input`, TLS) | `deploy:` |
-| `settings.agentSettings` | `deploy.runtime` |
-| `settings.session` / `settings.llm` | top-level `session:` / `repl:` |
-| `tests:` | `evals:` (plus `judges`, `repeat`, `threshold`) |
-| resource `requires`, `items`, `loop`, `onError` | under `flow:` |
-| chat `model`, `prompt`, `tools`, `jsonResponse`, ... | grouped under `model`, `context`, `harness`, `tools`, `rag`, `guardrails` ([LLM resource](/workflow/resources/llm#key-groups)) |
-| `exec:`, `python:`, `httpClient:`, `sql:`, `scraper:`, ... | `component: {name: exec, with: {...}}` (`http_request`, `web_scraper`, ...) |
-| `botReply:`, `input.sources: [bot]`, `input.bot` | `input.listen` (a listener) and a connector component (`telegram_post`, `slack_post`, `discord_post`) |
-| `go install github.com/kdeps/kdeps/v2@...` | `go install github.com/kdeps/kdeps/v3@...` |
+```bash
+kdeps validate --fix
+```
 
-`browser`, `email`, `telephony` and `codeIntelligence` resources are gone.
+See [Update an old project](/workflow/update-project).
 
 ## Troubleshooting
 

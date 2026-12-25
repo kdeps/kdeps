@@ -200,7 +200,7 @@ func (p *Parser) ParseWorkflow(path string) (*domain.Workflow, error) {
 		return nil, oneError(err)
 	}
 
-	if boundaryErr := checkComponentBackedActions(workflow); boundaryErr != nil {
+	if boundaryErr := checkComponentBackedActions(workflow, path); boundaryErr != nil {
 		return nil, boundaryErr
 	}
 
