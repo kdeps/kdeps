@@ -12,26 +12,27 @@ or Oracle. Parameters use `$1`, `$2`, ... placeholders - never string
 interpolation - so input cannot break out of the query. This example uses
 SQLite so it runs with no database server.
 
-**Needs:** The `sqlite3` CLI (to create the demo database).
-
 ## Step 1: create the project and database
 
 ```bash
 mkdir sql-api
 cd sql-api
 mkdir resources
+```
 
-sqlite3 demo.db <<'SQL'
+Create `users.sql`:
+
+```sql
+-- users.sql
 CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, age INTEGER,
                     status TEXT, created_at TEXT);
 INSERT INTO users (email, age, status, created_at) VALUES
   ('a@example.com', 31, 'active',   '2024-03-01'),
   ('b@example.com', 27, 'active',   '2024-03-01'),
   ('c@example.com', 44, 'inactive', '2024-03-02');
-SQL
 ```
 
-## Step 2: declare the routes and the connection
+## Step 2: declare the routes and the database
 
 Create `workflow.yaml`:
 
@@ -53,19 +54,16 @@ deploy:
         methods: [GET]
       - path: /update
         methods: [POST]
-```
 
-Resources refer to the database by name (`connectionName: demo`). The DSN is
-machine-local, so it lives in `~/.kdeps/config.yaml`, not in the workflow:
-
-```yaml
-# ~/.kdeps/config.yaml
-sql_connections:
+databases:
   demo:
-    connection: "sqlite://./demo.db"   # relative to the directory you run kdeps from
+    setup: users.sql
 ```
 
-Or set it for one shell with `export KDEPS_SQL_CONNECTIONS_DEMO_CONNECTION="sqlite://./demo.db"`.
+Resources refer to the database by name (`connectionName: demo`). At the first
+start, kdeps makes the SQLite file `data/demo.db` and runs `users.sql` on it. See
+[Store data in a database](/workflow/databases) for changes to the tables, copies of
+the data and a database server in production.
 
 ## Step 3: the analytics query
 
@@ -156,8 +154,7 @@ Only the resource that matches the route of the request runs. kdeps skips the ot
 
 ```bash
 export KDEPS_API_AUTH_TOKEN=dev-token
-export KDEPS_SQL_CONNECTIONS_DEMO_CONNECTION="sqlite://./demo.db"   # skip if set in config.yaml
-kdeps validate .   # fails, and names the variable, when the connection is not set
+kdeps validate .   # also tries users.sql and the queries
 kdeps run .
 ```
 
@@ -183,14 +180,7 @@ curl -X POST http://localhost:16395/update \
   -d '{"changes": [["inactive", 1], ["active", 3]]}'
 ```
 
-Confirm the change landed:
-
-```bash
-sqlite3 demo.db "SELECT id, status FROM users"
-# 1|inactive
-# 2|active
-# 3|active
-```
+Run the report again to see the change: now users 2 and 3 are active.
 
 ## Next steps
 

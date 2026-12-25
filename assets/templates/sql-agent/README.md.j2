@@ -4,17 +4,12 @@
 
 ## Quick Start
 
-1. Set the `main` database connection (machine-local, never in the workflow):
-   ```bash
-   export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="postgres://user:password@localhost/dbname?sslmode=disable"
-   ```
-
-2. Run in development mode:
+1. Run in development mode:
    ```bash
    kdeps run --dev   # the first run makes an API token (print it: kdeps config --token)
    ```
 
-3. Test the API:
+2. Test the API:
    ```bash
    curl -X POST http://localhost:{{ port }}/api/query \
      -H "Authorization: Bearer $(kdeps config --token)" \
@@ -22,34 +17,35 @@
      -d '{"status": "active", "limit": 10}'
    ```
 
+There is no database to install. At the first start, kdeps makes the SQLite
+file `data/main.db` and runs the SQL files in `db/`.
+
+## The database
+
+- To change the tables, add a file such as `db/003-add-phone.sql`. kdeps runs
+  each file once, in the order of the names, and keeps the data. Do not change
+  a file that ran.
+- To start again, stop kdeps and delete `data/main.db`.
+- `db/002-examples.sql` adds two users to start with. Delete it before you
+  deploy.
+- To use a database server, set its address. The steps stay as they are. Make
+  the tables there yourself, because kdeps does not run `db/` on a server:
+
+  ```bash
+  export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="postgres://user:password@localhost/dbname?sslmode=disable"
+  ```
+
 ## Evals
 
-`kdeps test .` runs the evals at the end of `workflow.yaml`, in-process.
-They need no database and no API token: they check `/health` and the
-`status` validation. Add a case for each behavior you want to keep.
-
-## Configuration
-
-### Database Connection
-
-Resources use the named connection `main`. Its connection string lives in
-`~/.kdeps/config.yaml` (or the variable above), not in `workflow.yaml`:
-
-```yaml
-# ~/.kdeps/config.yaml
-sql_connections:
-  main:
-    connection: "postgres://user:password@localhost/dbname?sslmode=disable"
-    # mysql://..., sqlite://./app.db, sqlserver://..., oracle://...
-```
-
-Pool settings go on the `sql:` resource: `pool: { maxConnections: 10 }`.
+`kdeps test .` runs the evals in `workflow.yaml`, in-process and with no API
+token. They use a new database, never `data/main.db`. Add a case for each
+behavior you want to keep.
 
 ## API Endpoints
 
 ### POST /api/query
 
-Execute SQL query.
+Find the users with a status.
 
 **Request**:
 ```json
@@ -64,16 +60,21 @@ Execute SQL query.
 {
   "success": true,
   "data": {
-    "results": [{"id": 1, "name": "ann", "status": "active"}],
+    "results": [{"id": 1, "name": "ada", "email": "ada@example.com", "status": "active", "created_at": "..."}],
     "count": 1
   }
 }
 ```
 
+### POST /api/users
+
+Add a user, such as `{"name": "cy", "email": "cy@example.com"}`. The answer is
+the new user. An email that is there already gives status 409.
+
 ## Let a model answer questions about the database
 
 This template runs one fixed query. To let a model answer questions in its
-own words from the same `main` connection, add a chat step with the
+own words from the same `main` database, add a chat step with the
 `sql_read` tool. It runs only statements that read, in a transaction that is
 always rolled back, so the model cannot change the data:
 
@@ -87,7 +88,7 @@ chat:
   context:
     prompt: "{% raw %}{{ get('question') }}{% endraw %}"
   loop:
-    tools: [sql_read]      # reads sql_connections.main; cannot change data
+    tools: [sql_read]      # reads the database main; cannot change data
 ```
 
 ## License

@@ -1,0 +1,24 @@
+actionId: addUser
+name: Add User
+
+validations:
+  methods: [POST]
+  routes: [/api/users]
+  required: [name, email]
+
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "INSERT INTO users (name, email) VALUES ($1, $2) RETURNING *"
+    params:
+      - "{% raw %}{{ get('name') }}{% endraw %}"
+      - "{% raw %}{{ get('email') }}{% endraw %}"
+    format: row                   # the new user as an object
+
+# An email that is there already breaks the UNIQUE rule of the table.
+flow:
+  onError:
+    action: continue
+    when: ["error.type == 'CONFLICT'"]
+    fallback: {conflict: true}

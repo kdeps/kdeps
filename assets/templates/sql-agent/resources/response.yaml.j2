@@ -3,13 +3,17 @@ name: Format Response
 flow:
   requires:
     - executeQuery
+    - addUser
 
+# Only the step of the route that was called ran; the other one is null.
 validations:
-  methods: [POST]
-  routes: [/api/query]
+  check:
+    - get('addUser')?.conflict != true
+  error:
+    code: 409
+    message: a user with this email is there already
 
 apiResponse:
   success: true
-  response:
-    results: "{% raw %}{{ get('executeQuery').data }}{% endraw %}"
-    count: "{% raw %}{{ get('executeQuery').rowsAffected }}{% endraw %}"
+  response: >-
+    {% raw %}{{ get('addUser') ?? {'results': get('executeQuery').data, 'count': len(get('executeQuery').data)} }}{% endraw %}

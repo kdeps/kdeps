@@ -14,13 +14,14 @@ validations:
 component:
   name: sql
   with:
-    connectionName: main          # sql_connections.main in ~/.kdeps/config.yaml
+    connectionName: main          # databases.main in workflow.yaml
     query: |
       SELECT *
       FROM users
       WHERE status = $1
+      ORDER BY id
       LIMIT $2
     params:
       - "{% raw %}{{ get('status') }}{% endraw %}"
-      - "{% raw %}{{ default(get('limit'), 10) }}{% endraw %}"
+      - "{% raw %}{{ get('limit', 10) }}{% endraw %}"
     # The rows come back as {rowsAffected, data: [rows], columns}.

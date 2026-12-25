@@ -37,20 +37,20 @@ fi
 PORT=$(grep -E "portNum:\s*[0-9]+" "$WORKFLOW_PATH" | head -1 | sed 's/.*portNum:[[:space:]]*\([0-9]*\).*/\1/' || echo "16395")
 ENDPOINT="/api/v1/sql-demo"
 
-# Test 1: Validate workflow. Without its connections, validate fails and names them.
-MISSING_OUT=$(env -u KDEPS_SQL_CONNECTIONS_ANALYTICS_CONNECTION HOME="$(mktemp -d)" \
-    "$KDEPS_BIN" validate "$WORKFLOW_PATH" 2>&1 || true)
-if grep -q 'missing runtime configuration: sql connection "analytics"' <<<"$MISSING_OUT"; then
-    test_passed "SQL Advanced - validate names the missing connection"
-else
-    test_failed "SQL Advanced - validate names the missing connection" "$(tail -3 <<<"$MISSING_OUT")"
-fi
-if KDEPS_SQL_CONNECTIONS_ANALYTICS_CONNECTION="sqlite://./sql-advanced.db" \
-    "$KDEPS_BIN" validate "$WORKFLOW_PATH" &> /dev/null; then
+# Test 1: validate and the evals need nothing else: the example has its database.
+if (cd "$PROJECT_ROOT/examples/sql-advanced" && env -u KDEPS_SQL_CONNECTIONS_ANALYTICS_CONNECTION \
+    "$KDEPS_BIN" validate) &> /dev/null; then
     test_passed "SQL Advanced - Workflow validation"
 else
     test_failed "SQL Advanced - Workflow validation" "Validation failed"
     return 0
+fi
+EVALS_OUT=$(cd "$PROJECT_ROOT/examples/sql-advanced" && env -u KDEPS_SQL_CONNECTIONS_ANALYTICS_CONNECTION \
+    "$KDEPS_BIN" test 2>&1 </dev/null)
+if grep -q "2 passed, 0 failed" <<<"$EVALS_OUT"; then
+    test_passed "SQL Advanced - kdeps test passes on a database of its own"
+else
+    test_failed "SQL Advanced - kdeps test passes on a database of its own" "$(tail -8 <<<"$EVALS_OUT")"
 fi
 
 # Test 2: Check resources exist
@@ -113,13 +113,8 @@ else
     test_failed "SQL Advanced - settings.sqlConnections rejected" "Output: $STRICT_OUT"
 fi
 
-# Test 4: Start server against a throwaway SQLite DB instead of the
-# workflow's placeholder Postgres DSN -- the example correctly treats that
-# DSN as a secret (KDEPS_SQL_CONNECTIONS_ANALYTICS_CONNECTION), and without
-# a live Postgres this would otherwise 500. The SQL executor already
-# normalizes the $1/$2 placeholders and NOW() used in analytics.yaml /
-# batch-update.yaml across drivers, so pointing the same real example at
-# SQLite works end-to-end.
+# Test 4: Start server with another database in the place of the one of the
+# project (KDEPS_SQL_CONNECTIONS_ANALYTICS_CONNECTION), as in production.
 SQL_ADVANCED_DB_DIR=$(mktemp -d)
 # Native path: this string is opened directly by native Windows python3
 # (sqlite3.connect) and embedded as the sqlite:// connection value that

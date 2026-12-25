@@ -40,9 +40,7 @@ tp_new() {
         return 1
     fi
     cd "t-$tpl" || return 1
-    # sql-agent needs its connection; validate fails without it (tested in tp_sql_agent).
-    if ! KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="sqlite://./app.db" \
-        WHATSAPP_ACCESS_TOKEN=tpl-wa-token WHATSAPP_PHONE_NUMBER_ID=123 \
+    if ! WHATSAPP_ACCESS_TOKEN=tpl-wa-token WHATSAPP_PHONE_NUMBER_ID=123 \
         "$KDEPS_BIN" validate "$manifest" </dev/null >"$TP_DIR/$tpl-validate.log" 2>&1; then
         test_failed "templates - $tpl: kdeps validate" "$(tail -5 "$TP_DIR/$tpl-validate.log")"
         return 1
@@ -53,32 +51,15 @@ tp_new() {
 tp_sql_agent() {
     local log="$TP_DIR/sql-run.log" data body code
     tp_new sql-agent workflow.yaml || return 0
-    # Without the connection, validate exits non-zero and names the variable to set.
-    if env -u KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION "$KDEPS_BIN" validate workflow.yaml \
-        </dev/null >"$TP_DIR/sql-validate-missing.log" 2>&1; then
-        test_failed "templates - sql-agent: validate fails without the connection" "exit 0"
-    elif grep -q 'export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION=' "$TP_DIR/sql-validate-missing.log" \
-        && grep -q 'missing runtime configuration: sql connection "main"' "$TP_DIR/sql-validate-missing.log"; then
-        test_passed "templates - sql-agent: validate fails without the connection and names it"
-    else
-        test_failed "templates - sql-agent: validate names the missing connection" \
-            "$(tail -5 "$TP_DIR/sql-validate-missing.log")"
-    fi
-    # The template evals need no database and no API token.
+    # The template has its own database: the evals and the run need nothing else.
     if env -u KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION -u KDEPS_API_AUTH_TOKEN "$KDEPS_BIN" test . \
-        </dev/null >"$TP_DIR/sql-test.log" 2>&1 && grep -q "3 passed, 0 failed" "$TP_DIR/sql-test.log"; then
-        test_passed "templates - sql-agent: kdeps test passes with no database"
+        </dev/null >"$TP_DIR/sql-test.log" 2>&1 && grep -q "3 passed, 0 failed" "$TP_DIR/sql-test.log" &&
+        [ ! -e data ]; then
+        test_passed "templates - sql-agent: kdeps test passes on a database of its own"
     else
-        test_failed "templates - sql-agent: kdeps test passes with no database" "$(tail -5 "$TP_DIR/sql-test.log")"
+        test_failed "templates - sql-agent: kdeps test passes on a database of its own" "$(tail -5 "$TP_DIR/sql-test.log")"
     fi
-    tp_python - <<'PY'
-import sqlite3
-c = sqlite3.connect("app.db")
-c.execute("create table users(id integer, name text, status text)")
-c.executemany("insert into users values(?,?,?)", [(1, "ada", "active"), (2, "bob", "pending")])
-c.commit()
-PY
-    KDEPS_API_AUTH_TOKEN=tpl-token KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="sqlite://./app.db" \
+    env -u KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION KDEPS_API_AUTH_TOKEN=tpl-token \
         "$KDEPS_BIN" run workflow.yaml </dev/null >"$log" 2>&1 &
     TP_PID=$!
     if ! wait_for_kdeps_port 16395 30 "$TP_PID" "$log"; then
@@ -109,6 +90,19 @@ PY
     kill "$TP_PID" 2>/dev/null
     wait "$TP_PID" 2>/dev/null
     TP_PID=""
+
+    # Without databases:, validate exits non-zero and names the variable to set.
+    sed '/^databases:/,/^$/d' workflow.yaml >workflow.tmp && mv workflow.tmp workflow.yaml
+    if env -u KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION "$KDEPS_BIN" validate workflow.yaml \
+        </dev/null >"$TP_DIR/sql-validate-missing.log" 2>&1; then
+        test_failed "templates - sql-agent: validate fails without the connection" "exit 0"
+    elif grep -q 'export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION=' "$TP_DIR/sql-validate-missing.log" \
+        && grep -q 'missing runtime configuration: sql connection "main"' "$TP_DIR/sql-validate-missing.log"; then
+        test_passed "templates - sql-agent: validate fails without the connection and names it"
+    else
+        test_failed "templates - sql-agent: validate names the missing connection" \
+            "$(tail -5 "$TP_DIR/sql-validate-missing.log")"
+    fi
 
     # Under --dev, a failed request names its cause, not only "Internal server error".
     env -u KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION KDEPS_API_AUTH_TOKEN=tpl-token \
@@ -300,7 +294,7 @@ tp_test_every_template() {
 # kdeps validate pass.
 tp_setup_lines() {
     local tpl dir log vars v envs
-    for tpl in sql-agent telegram-bot whatsapp-bot; do
+    for tpl in telegram-bot whatsapp-bot; do
         dir="$TP_DIR/ks-$tpl"
         log="$TP_DIR/ks-$tpl-new.log"
         (cd "$TP_DIR" && SHELL=/bin/bash "$KDEPS_BIN" new "ks-$tpl" --template "$tpl" </dev/null >"$log" 2>&1) || {
