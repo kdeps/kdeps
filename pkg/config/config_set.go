@@ -70,13 +70,8 @@ func SetSettings(agentName string, assignments []string) ([]string, error) {
 		if agentName != "" {
 			path = append([]string{"agents", agentName}, path...)
 		}
-		if text, err = editYAML(text, path, typed); err != nil {
+		if text, err = editSetting(text, path, typed); err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
-		}
-		if typed == nil && strings.HasPrefix(name, pathLLMPrices) {
-			if text, err = dropEmpty(text, path[:len(path)-1]); err != nil {
-				return nil, fmt.Errorf("%s: %w", file, err)
-			}
 		}
 		lines = append(lines, settingLine(name, value, file))
 	}
@@ -84,6 +79,15 @@ func SetSettings(agentName string, assignments []string) ([]string, error) {
 		return nil, fmt.Errorf("parse %s: %w", file, err)
 	}
 	return lines, afero.WriteFile(AppFS, file, []byte(text), configFilePerm)
+}
+
+// editSetting sets the setting at path, or takes it away when value is nil.
+func editSetting(text string, path []string, value any) (string, error) {
+	text, err := editYAML(text, path, value)
+	if err != nil || value != nil || !slices.Contains(path, "prices") {
+		return text, err
+	}
+	return dropEmpty(text, path[:len(path)-1])
 }
 
 // dropEmpty takes the group at path away when it has no keys. A model with an
