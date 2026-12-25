@@ -23,7 +23,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"os/exec"
 	"strings"
 	"sync/atomic"
@@ -33,6 +32,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	execx "github.com/kdeps/kdeps/v3/pkg/executor/exec"
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
 // parseTimeout parses the timeout: resource > KDEPS_PYTHON_TIMEOUT > DefaultPythonTimeout.
@@ -110,7 +110,7 @@ func (e *Executor) executeScript(
 	kdeps_debug.Log("enter: executeScript")
 	var stdout, stderr bytes.Buffer
 	cmd := e.buildPythonCommand(ctx, pythonPath, scriptContent, scriptFile, args)
-	cmd.Env = append(os.Environ(), "VIRTUAL_ENV="+venvPath)
+	cmd.Env = append(textenc.CommandEnv(), "VIRTUAL_ENV="+venvPath)
 	for k, v := range env {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
@@ -156,6 +156,7 @@ func (e *Executor) executeScript(
 		return nil, fmt.Errorf("python stdout exceeds output limit of %d bytes", maxOutputBytes)
 	}
 
+	textenc.Output(&stdout, &stderr)
 	return e.buildExecutionResult(stdout.String(), stderr.String(), err, cmd)
 }
 

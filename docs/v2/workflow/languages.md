@@ -51,6 +51,29 @@ component:
 
 `fromCSV` and `load_document` accept `,`, `;`, a tab and `|` between the cells. They take the one that the first row uses most.
 
+To send the file as an answer or by email, add the byte order mark in the expression: <span v-pre>`{{ toCSV(get('clients'), {bom: true}) }}`</span>.
+
+## Dates, numbers and order
+
+These functions take a language code, such as `fr`, `pt-BR` or `ja`:
+
+| Expression | Result |
+|---|---|
+| `formatDate(now(), 'dddd D MMMM', 'fr')` | vendredi 25 décembre |
+| `formatDate(now(), 'long', 'es')` | 25 de diciembre de 2026 |
+| `formatDate(now(), 'short', 'de')` | 25.12.2026 |
+| `date('25 décembre 2026', 'long', 'fr')` | The date, to calculate with |
+| `formatNumber(2500000.5, 2, 'de')` | 2.500.000,50 |
+| `sortText(get('clients'), {by: 'name', language: 'sv'})` | The rows in Swedish order |
+
+kdeps knows about 80 languages. A region without its own rules takes those of the language: `fr-BE` is `fr`. Years are of the Gregorian calendar, and digits are `0` to `9`.
+
+`text[0:100]`, `len()` and `indexOf()` count characters, so a cut never breaks a letter. See [Expression functions](/reference/expression-functions).
+
+## Commands and Python
+
+A Python program in a `python` or `exec` component reads and writes UTF-8, on Windows too (`PYTHONUTF8=1`). Set `PYTHONUTF8` in `env:` to change that. Output that is not UTF-8 is converted, as for files.
+
 ## Search
 
 `embedding` search, `search_local` with `index: true`, the [knowledge vault](/workflow/agent-loop/knowledge) and [memory](/workflow/agent-loop/memory) find words in every script:

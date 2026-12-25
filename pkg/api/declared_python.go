@@ -25,11 +25,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
 // PythonToolSpec is a python: block: the tool runs one Python script on the
@@ -214,7 +215,7 @@ func runSystemPython(
 		cmd.Stdin = strings.NewReader(pythonArgvPrelude(argJSON) + s.Script)
 		// UTF-8 output on every platform (a Windows console code page cannot
 		// print most text a tool returns).
-		cmd.Env = append(os.Environ(), "PYTHONIOENCODING=utf-8")
+		cmd.Env = append(textenc.CommandEnv(), "PYTHONIOENCODING=utf-8")
 		for k, v := range env {
 			cmd.Env = append(cmd.Env, k+"="+v)
 		}

@@ -23,6 +23,7 @@ import (
 	"runtime"
 	"strings"
 	"text/template"
+	"unicode"
 
 	"gopkg.in/yaml.v3"
 
@@ -98,6 +99,22 @@ func renderShell(form string, data any) string {
 		return ""
 	}
 	return b.String()
+}
+
+// shellPath is path as the user types it in a shell: in quotes when it has a
+// space or a sign that a shell reads.
+func shellPath(path string) string {
+	special := func(r rune) bool {
+		return !unicode.In(r, unicode.Letter, unicode.Digit, unicode.Mark) && !strings.ContainsRune(`._-+/\:@%,=~`, r)
+	}
+	switch {
+	case !strings.ContainsFunc(path, special):
+		return path
+	case shellGOOS != goosWindows && strings.ContainsAny(path, "\"$`!"):
+		return "'" + strings.ReplaceAll(path, "'", `'\''`) + "'"
+	default:
+		return `"` + path + `"`
+	}
 }
 
 // shellVar is a reference to the variable name in the user's shell.

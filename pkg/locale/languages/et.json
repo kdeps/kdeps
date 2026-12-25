@@ -1,0 +1,12 @@
+{
+  "long": "D. MMMM YYYY",
+  "short": "DD.MM.YYYY",
+  "months": ["jaanuar", "veebruar", "märts", "aprill", "mai", "juuni", "juuli", "august", "september", "oktoober", "november", "detsember"],
+  "monthsShort": ["jaan", "veebr", "märts", "apr", "mai", "juuni", "juuli", "aug", "sept", "okt", "nov", "dets"],
+  "days": ["pühapäev", "esmaspäev", "teisipäev", "kolmapäev", "neljapäev", "reede", "laupäev"],
+  "daysShort": ["P", "E", "T", "K", "N", "R", "L"],
+  "dayHalves": ["AM", "PM"],
+  "group": " ",
+  "decimal": ",",
+  "groupFrom": 5
+}

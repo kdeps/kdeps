@@ -1,0 +1,11 @@
+{
+  "long": "MMMM D, YYYY",
+  "short": "M/D/YYYY",
+  "months": ["Enero", "Pebrero", "Marso", "Abril", "Mayo", "Hunyo", "Hulyo", "Agosto", "Setyembre", "Oktubre", "Nobyembre", "Disyembre"],
+  "monthsShort": ["Ene", "Peb", "Mar", "Abr", "May", "Hun", "Hul", "Ago", "Set", "Okt", "Nob", "Dis"],
+  "days": ["Linggo", "Lunes", "Martes", "Miyerkules", "Huwebes", "Biyernes", "Sabado"],
+  "daysShort": ["Lin", "Lun", "Mar", "Miy", "Huw", "Biy", "Sab"],
+  "dayHalves": ["AM", "PM"],
+  "group": ",",
+  "decimal": "."
+}

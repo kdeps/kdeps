@@ -35,6 +35,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
@@ -135,11 +136,9 @@ func (e *Executor) buildCommand(
 		cmd.Dir = ctx.FSRoot
 	}
 
-	if len(config.Env) > 0 {
-		cmd.Env = os.Environ()
-		for k, v := range config.Env {
-			cmd.Env = append(cmd.Env, fmt.Sprintf("%s=%s", k, v))
-		}
+	cmd.Env = textenc.CommandEnv()
+	for k, v := range config.Env {
+		cmd.Env = append(cmd.Env, fmt.Sprintf("%s=%s", k, v))
 	}
 
 	return cmd, &stdout, &stderr

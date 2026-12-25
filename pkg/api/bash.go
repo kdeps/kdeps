@@ -27,6 +27,8 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 const (
@@ -207,7 +209,7 @@ func truncateBashOutput(out string) string {
 		return fmt.Sprintf("%s\n[Output truncated: %d lines total, showing first %d]",
 			truncated, len(lines), bashOutputMaxLines)
 	}
-	cutoff := out[:bashOutputMaxBytes]
+	cutoff := valuetext.Cut(out, bashOutputMaxBytes)
 	if idx := strings.LastIndexByte(cutoff, '\n'); idx > 0 {
 		cutoff = cutoff[:idx]
 	}

@@ -19,9 +19,10 @@
 package expression
 
 import (
-	"errors"
+	"cmp"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -91,35 +92,33 @@ func leadingToken(text string) (datePart, bool) {
 	return datePart{}, false
 }
 
-// formatDate is formatDate(date, format, zone). The date can be all that
-// date() reads. Without a zone it is in the time zone of the workflow.
+// formatDate is formatDate(date, format, zone, language). The date can be all
+// that date() reads. Without a zone it is in the time zone of the workflow, and
+// without a language the names are in English.
 func formatDate(value any, options ...string) (string, error) {
-	const maxOptions = 2
-	if len(options) > maxOptions {
-		return "", errors.New(
-			"invalid argument for formatDate: write formatDate(date, 'YYYY-MM-DD', 'Europe/Amsterdam')")
-	}
 	at, err := toTime(value)
 	if err != nil {
 		return "", err
 	}
-	zone, format := time.Local, defaultDateFormat
-	if len(options) > 0 && options[0] != "" {
-		format = options[0]
+	format := defaultDateFormat
+	if len(options) > 0 {
+		format, options = cmp.Or(options[0], format), options[1:]
 	}
-	if len(options) > 1 {
-		if zone, err = time.LoadLocation(options[1]); err != nil {
-			return "", fmt.Errorf("unknown time zone %q: write a name such as Europe/Amsterdam", options[1])
-		}
-	}
-	parts, err := dateParts(format)
+	zone, names, err := zoneAndLanguage(options)
 	if err != nil {
 		return "", err
 	}
-	at = at.In(zone)
+	parts, err := dateParts(namedFormat(format, names))
+	if err != nil {
+		return "", err
+	}
+	at = at.In(cmp.Or(zone, time.Local))
+	withDay := slices.ContainsFunc(parts, func(p datePart) bool { return p.layout == "02" || p.layout == "2" })
 	var b strings.Builder
 	for _, p := range parts {
-		switch {
+		switch name := nameIn(names, p, at, withDay); {
+		case name != "":
+			b.WriteString(name)
 		case p.layout == "":
 			b.WriteString(p.text)
 		case p.text == "H":
@@ -174,8 +173,9 @@ func toTime(value any) (time.Time, error) {
 	return time.Unix(int64(seconds), 0), nil
 }
 
-// date is date(value), date(text, format) and date(text, format, zone). The
-// format is as in formatDate, or a layout of Go such as 02/01/2006.
+// date is date(value), date(text, format) and date(text, format, zone,
+// language). The format is as in formatDate, or a layout of Go such as
+// 02/01/2006.
 func date(args ...any) (any, error) {
 	zone := time.Local
 	if z, ok := args[0].(*time.Location); ok && len(args) > 1 {
@@ -188,30 +188,31 @@ func date(args ...any) (any, error) {
 	if !ok {
 		return nil, fmt.Errorf("invalid argument for date: a format needs a text, not %s", typeName(args[0]))
 	}
-	const zoneArg = 2
-	if len(args) > zoneArg {
-		name, _ := args[zoneArg].(string)
-		var err error
-		if zone, err = time.LoadLocation(name); err != nil {
-			return nil, fmt.Errorf("unknown time zone %q: write a name such as Europe/Amsterdam", name)
-		}
+	options := make([]string, 0, len(args))
+	for _, arg := range args[1:] {
+		option, _ := arg.(string)
+		options = append(options, option)
 	}
-	format, _ := args[1].(string)
-	layout := format
+	own, names, err := zoneAndLanguage(options[1:])
+	if err != nil {
+		return nil, err
+	}
+	zone = cmp.Or(own, zone)
+	format := namedFormat(options[0], names)
+	layout, english := format, strings.TrimSpace(text)
 	if strings.ContainsAny(format, "YDH") { // a layout of Go has digits there
-		parts, err := dateParts(format)
-		if err != nil {
-			return nil, err
+		parts, partsErr := dateParts(format)
+		if partsErr != nil {
+			return nil, partsErr
 		}
-		layout = ""
+		var b strings.Builder
 		for _, p := range parts {
-			layout += p.layout
-			if p.layout == "" {
-				layout += p.text
-			}
+			b.WriteString(cmp.Or(p.layout, p.text))
 		}
+		layout = b.String()
+		english = inEnglish(names, parts, english)
 	}
-	t, err := time.ParseInLocation(layout, strings.TrimSpace(text), zone)
+	t, err := time.ParseInLocation(layout, english, zone)
 	if err != nil {
 		return nil, fmt.Errorf("%q does not have the date format %q", text, format)
 	}
@@ -244,7 +245,8 @@ func duration(args ...any) (any, error) {
 func dateOptions() []expr.Option {
 	return []expr.Option{
 		expr.Function("date", date,
-			new(func(any) time.Time), new(func(any, string) time.Time), new(func(any, string, string) time.Time)),
+			new(func(any) time.Time), new(func(any, string) time.Time), new(func(any, string, string) time.Time),
+			new(func(any, string, string, string) time.Time)),
 		expr.Function("duration", duration, new(func(string) time.Duration)),
 	}
 }

@@ -30,6 +30,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // Tool represents a callable tool that can be registered with an LLM.
@@ -255,7 +256,7 @@ func oneLineDescription(s string) string {
 	if cut > compactWordCutMin {
 		return strings.TrimRight(s[:cut], " ")
 	}
-	return s[:compactMaxLen]
+	return valuetext.Cut(s, compactMaxLen)
 }
 
 func sentenceEndWithin(s string, limit int) int {

@@ -347,7 +347,7 @@ func keptBackend(lines []string, chosen string) string {
 func modelNextLine(dir string) string {
 	arg := ""
 	if dir != "" && filepath.Clean(dir) != "." {
-		arg = " " + dir
+		arg = " " + shellPath(dir)
 	}
 	return notices.Text("model.next", "arg", arg)
 }

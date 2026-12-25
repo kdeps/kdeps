@@ -21,6 +21,7 @@ package toolbudget_test
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 
@@ -90,4 +91,16 @@ func TestCaps(t *testing.T) {
 	assert.Equal(t, "abcde...", toolbudget.CapError("abcdefghijk", 8))
 	assert.Equal(t, "abc", toolbudget.CapError("abc", 8))
 	assert.Equal(t, "abcdefghijk", toolbudget.CapError("abcdefghijk", 3), "no room for the ellipsis: no cap")
+}
+
+func TestCap_KeepsWholeCharacters(t *testing.T) {
+	text := strings.Repeat("東京", 200)
+	for limit := 30; limit < 40; limit++ {
+		if got := toolbudget.CapResult(text, limit); !utf8.ValidString(got) {
+			t.Fatalf("CapResult %d: %q", limit, got)
+		}
+		if got := toolbudget.CapError(text, limit); !utf8.ValidString(got) || len(got) > limit {
+			t.Fatalf("CapError %d: %q", limit, got)
+		}
+	}
 }

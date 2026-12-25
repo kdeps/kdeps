@@ -1,0 +1,11 @@
+{
+  "long": "D. MMMM YYYY.",
+  "short": "D. M. YYYY.",
+  "months": ["januar", "februar", "mart", "april", "maj", "juni", "juli", "august", "septembar", "oktobar", "novembar", "decembar"],
+  "monthsShort": ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"],
+  "days": ["nedjelja", "ponedjeljak", "utorak", "srijeda", "četvrtak", "petak", "subota"],
+  "daysShort": ["ned", "pon", "uto", "sri", "čet", "pet", "sub"],
+  "dayHalves": ["a. m.", "p. m."],
+  "group": ".",
+  "decimal": ","
+}

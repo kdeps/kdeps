@@ -1,0 +1,11 @@
+{
+  "long": "MMMM D, YYYY",
+  "short": "M/D/YYYY",
+  "months": ["Januwari", "Februwari", "Mashi", "Ephreli", "Meyi", "Juni", "Julayi", "Agasti", "Septhemba", "Okthoba", "Novemba", "Disemba"],
+  "monthsShort": ["Jan", "Feb", "Mas", "Eph", "Mey", "Jun", "Jul", "Aga", "Sep", "Okt", "Nov", "Dis"],
+  "days": ["ISonto", "UMsombuluko", "ULwesibili", "ULwesithathu", "ULwesine", "ULwesihlanu", "UMgqibelo"],
+  "daysShort": ["Son", "Mso", "Bil", "Tha", "Sin", "Hla", "Mgq"],
+  "dayHalves": ["AM", "PM"],
+  "group": ",",
+  "decimal": "."
+}

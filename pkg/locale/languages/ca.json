@@ -1,0 +1,12 @@
+{
+  "long": "D MMMM [del] YYYY",
+  "short": "D/M/YYYY",
+  "months": ["de gener", "de febrer", "de març", "d’abril", "de maig", "de juny", "de juliol", "d’agost", "de setembre", "d’octubre", "de novembre", "de desembre"],
+  "monthsAlone": ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre", "desembre"],
+  "monthsShort": ["de gen.", "de febr.", "de març", "d’abr.", "de maig", "de juny", "de jul.", "d’ag.", "de set.", "d’oct.", "de nov.", "de des."],
+  "days": ["diumenge", "dilluns", "dimarts", "dimecres", "dijous", "divendres", "dissabte"],
+  "daysShort": ["dg.", "dl.", "dt.", "dc.", "dj.", "dv.", "ds."],
+  "dayHalves": ["a. m.", "p. m."],
+  "group": ".",
+  "decimal": ","
+}

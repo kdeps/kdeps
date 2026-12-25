@@ -264,11 +264,11 @@ func validateWorkflowFile(workflowPath string) error {
 // printValidateNext prints the command that runs what was validated. The path
 // is left out for the manifest of the current folder.
 func printValidateNext(manifestPath, flags string) {
-	arg := " " + manifestPath
+	arg := " " + shellPath(manifestPath)
 	abs, absErr := filepath.Abs(manifestPath)
 	if cwd, err := os.Getwd(); err == nil && absErr == nil {
 		if rel, relErr := filepath.Rel(cwd, abs); relErr == nil {
-			arg = " " + rel
+			arg = " " + shellPath(rel)
 			if rel == manifest.WorkflowYAML {
 				arg = ""
 			}

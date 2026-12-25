@@ -1,0 +1,11 @@
+{
+  "long": "D MMMM YYYY",
+  "short": "DD.MM.YYYY",
+  "months": ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avqust", "sentyabr", "oktyabr", "noyabr", "dekabr"],
+  "monthsShort": ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avq", "sen", "okt", "noy", "dek"],
+  "days": ["bazar", "bazar ertəsi", "çərşənbə axşamı", "çərşənbə", "cümə axşamı", "cümə", "şənbə"],
+  "daysShort": ["B.", "B.E.", "Ç.A.", "Ç.", "C.A.", "C.", "Ş."],
+  "dayHalves": ["AM", "PM"],
+  "group": ".",
+  "decimal": ","
+}

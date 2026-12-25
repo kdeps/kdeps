@@ -239,6 +239,6 @@ func runPlanCmd(cmd *cobra.Command, inputPath string, flags *RunFlags) error {
 	if planErr := planWorkflow(cmd.OutOrStdout(), workflowPath, flags); planErr != nil {
 		return planErr
 	}
-	fmt.Fprintln(cmd.OutOrStdout(), notices.Text("run.plan_next", "path", inputPath))
+	fmt.Fprintln(cmd.OutOrStdout(), notices.Text("run.plan_next", "path", shellPath(inputPath)))
 	return nil
 }

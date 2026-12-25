@@ -1,0 +1,12 @@
+{
+  "long": "D. MMMM YYYY",
+  "short": "DD.MM.YYYY",
+  "months": ["ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října", "listopadu", "prosince"],
+  "monthsAlone": ["leden", "únor", "březen", "duben", "květen", "červen", "červenec", "srpen", "září", "říjen", "listopad", "prosinec"],
+  "monthsShort": ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"],
+  "days": ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota"],
+  "daysShort": ["ne", "po", "út", "st", "čt", "pá", "so"],
+  "dayHalves": ["dop.", "odp."],
+  "group": " ",
+  "decimal": ","
+}

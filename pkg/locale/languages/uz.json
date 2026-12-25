@@ -1,0 +1,12 @@
+{
+  "long": "D-MMMM, YYYY",
+  "short": "DD/MM/YYYY",
+  "months": ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"],
+  "monthsAlone": ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"],
+  "monthsShort": ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avg", "sen", "okt", "noy", "dek"],
+  "days": ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"],
+  "daysShort": ["Yak", "Dush", "Sesh", "Chor", "Pay", "Jum", "Shan"],
+  "dayHalves": ["TO", "TK"],
+  "group": " ",
+  "decimal": ","
+}

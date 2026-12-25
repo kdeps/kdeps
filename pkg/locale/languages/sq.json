@@ -1,0 +1,12 @@
+{
+  "long": "D MMMM YYYY",
+  "short": "D.M.YYYY",
+  "months": ["janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"],
+  "monthsShort": ["jan", "shk", "mar", "pri", "maj", "qer", "korr", "gush", "sht", "tet", "nën", "dhj"],
+  "days": ["e diel", "e hënë", "e martë", "e mërkurë", "e enjte", "e premte", "e shtunë"],
+  "daysShort": ["die", "hën", "mar", "mër", "enj", "pre", "sht"],
+  "dayHalves": ["p.d.", "m.d."],
+  "group": " ",
+  "decimal": ",",
+  "groupFrom": 5
+}

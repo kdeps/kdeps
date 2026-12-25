@@ -20,6 +20,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // toolLoopMessageBudget returns the "history-window-trim" event's byte cap on
@@ -314,7 +316,7 @@ func shortenOldResults(history []map[string]any) {
 		if !ok || len(content) <= limit || strings.Contains(content, oldResultMarker) {
 			continue
 		}
-		cut := content[:limit]
+		cut := valuetext.Cut(content, limit)
 		if idx := strings.LastIndexByte(cut, '\n'); idx > 0 {
 			cut = cut[:idx]
 		}

@@ -26,6 +26,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
 // ExecToolSpec is a tool asset's exec: block: the program that implements
@@ -185,7 +187,10 @@ func callDeclaredExecTool(
 	cmd := exec.CommandContext(runCtx, bin, argv...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	if runErr := cmd.Run(); runErr != nil {
+	cmd.Env = textenc.CommandEnv()
+	runErr := cmd.Run()
+	textenc.Output(&stdout, &stderr)
+	if runErr != nil {
 		return "", fmt.Errorf("%s: %s: %w: %s", name, s.Command, runErr,
 			s.explain(r, strings.TrimSpace(stderr.String())))
 	}

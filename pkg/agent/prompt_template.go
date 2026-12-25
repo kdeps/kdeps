@@ -29,6 +29,8 @@ import (
 	kgnotes "github.com/kdeps/kartographer/notes"
 
 	"github.com/spf13/afero"
+
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 const (
@@ -121,7 +123,7 @@ func loadPromptTemplateFromFile(path string) *PromptTemplate {
 			line = strings.TrimSpace(line)
 			if line != "" {
 				if len(line) > promptDescriptionMaxLen {
-					description = line[:promptDescriptionMaxLen] + "..."
+					description = valuetext.Cut(line, promptDescriptionMaxLen) + "..."
 				} else {
 					description = line
 				}

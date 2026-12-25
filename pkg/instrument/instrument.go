@@ -36,6 +36,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // Files of a session folder.
@@ -174,7 +176,8 @@ func (s *Session) Event(kind string, fields map[string]any) {
 	rec := map[string]any{"ts": time.Now().UTC().Format(time.RFC3339Nano), "kind": kind}
 	for k, v := range fields {
 		if str, ok := v.(string); ok && len(str) > maxField {
-			v = str[:maxField] + fmt.Sprintf("... [%d more bytes cut]", len(str)-maxField)
+			start := valuetext.Cut(str, maxField)
+			v = start + fmt.Sprintf("... [%d more bytes cut]", len(str)-len(start))
 		}
 		rec[k] = v
 	}

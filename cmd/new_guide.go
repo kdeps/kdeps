@@ -197,7 +197,7 @@ func printCreated(w io.Writer, dir, kind, templateName string, setup []templateS
 	if absErr != nil {
 		abs = dir
 	}
-	for i, line := range strings.Split(notices.Text(key, "dir", dir, "path", abs), "\n") {
+	for i, line := range strings.Split(notices.Text(key, "dir", shellPath(dir), "path", shellPath(abs)), "\n") {
 		fmt.Fprintln(w, "  "+line)
 		if i == 0 && len(setup) > 0 {
 			printTemplateSetup(w, setup)

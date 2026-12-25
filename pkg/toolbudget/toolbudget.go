@@ -29,6 +29,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // Event is one budget event: Tools share DistinctCalls distinct calls.
@@ -109,11 +111,11 @@ func CapResult(result string, limit int) string {
 		return result
 	}
 	headLimit := limit * headShare / shares
-	head := result[:headLimit]
+	head := valuetext.Cut(result, headLimit)
 	if idx := strings.LastIndexByte(head, '\n'); idx > 0 {
 		head = head[:idx]
 	}
-	tail := result[len(result)-(limit-headLimit):]
+	tail := valuetext.CutTail(result, limit-headLimit)
 	if idx := strings.IndexByte(tail, '\n'); idx >= 0 && idx < len(tail)-1 {
 		tail = tail[idx+1:]
 	}
@@ -138,7 +140,7 @@ func CapError(msg string, limit int) string {
 	if limit <= len(ellipsis) || len(msg) <= limit {
 		return msg
 	}
-	return msg[:limit-len(ellipsis)] + ellipsis
+	return valuetext.Cut(msg, limit-len(ellipsis)) + ellipsis
 }
 
 // Tracker counts one run's distinct calls per budget event.
