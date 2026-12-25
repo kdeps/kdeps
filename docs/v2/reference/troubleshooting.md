@@ -339,6 +339,18 @@ Every response has `meta.requestID` (and the `X-Request-ID` header). The log lin
 
 So `grep c1b399e3 log` shows one request's steps when several run at once. The `--events` and `--instrument` events of a step carry `requestId`, and `resource.completed` and `resource.failed` carry `durationMs`.
 
+### Find out why an answer is slow
+
+At the end of each run, the log has the time of the run and its slowest steps:
+
+```text
+07:05:35.420 [ INFO] Run completed
+  duration_ms: 3062  slowest: "fetch 2011ms, summarize 1043ms"  request_id: "c1b399e3-..."
+```
+
+- Do the times of the steps add up to the time of the run? Then the steps wait for each other. See [Independent resources](/reference/workflow/execution-flow#independent-resources) for what runs at the same time, and how to change it.
+- Is the slow step a list? Run its [items at the same time](/reference/workflow/items#items-at-the-same-time).
+
 ### Record a session for a model to debug
 
 `--instrument=<name>` records any kdeps run into a folder a model can read and fix from. Bare `--instrument` names it by its start time. Use `=`. With a space, kdeps uses the name as the path argument.

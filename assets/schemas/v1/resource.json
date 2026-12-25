@@ -1193,7 +1193,7 @@
           }
         },
         "parallel": {
-          "description": "Runs the items of the step at the same time. true: as many at once as the parallel event allows (4). A number: that many at once.",
+          "description": "The step can run at the same time as other steps, and its items at the same time as each other. true: as many items at once as the parallel event allows (4). A number: that many items at once.",
           "type": [
             "boolean",
             "integer"

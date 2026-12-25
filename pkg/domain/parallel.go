@@ -24,8 +24,9 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Parallel is flow.parallel of a step: how much of the step's work may run at
-// the same time. The zero value runs its items one after the other.
+// Parallel is flow.parallel of a step: the step may run beside other steps, and
+// its items beside each other. The zero value is a step that may not, and whose
+// items run one after the other.
 type Parallel int
 
 // ParallelDefault is `parallel: true`: as many at once as the parallel event

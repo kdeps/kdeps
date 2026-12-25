@@ -19,8 +19,15 @@
 package executor
 
 import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
 	"regexp"
+	"slices"
 	"strings"
+	"sync"
+	"time"
 
 	"gopkg.in/yaml.v3"
 
@@ -87,6 +94,9 @@ func accessOf(r *domain.Resource, comps map[string]*domain.Component) resourceAc
 }
 
 func accessAt(r *domain.Resource, comps map[string]*domain.Component, depth int) resourceAccess {
+	if r.Parallel != 0 && r.APIResponse == nil {
+		return declaredAccess(r)
+	}
 	if r.Component != nil {
 		return componentAccess(r, comps, depth)
 	}
@@ -97,14 +107,57 @@ func accessAt(r *domain.Resource, comps map[string]*domain.Component, depth int)
 	return scanAccess(r)
 }
 
+// declaredAccess is the access of a step with flow.parallel: the author says
+// that it can run beside others. It still waits for the keys and outputs that
+// its YAML names.
+func declaredAccess(r *domain.Resource) resourceAccess {
+	var values []string
+	tree, err := yamlTree(r)
+	if err != nil {
+		return resourceAccess{barrier: true}
+	}
+	eachString(tree, func(s string) { values = append(values, s) })
+	a := literalAccess(strings.Join(values, "\n"))
+	if r.Component != nil {
+		for key := range r.Component.With {
+			a.writes[r.ActionID+"."+key] = true
+		}
+	}
+	return a
+}
+
+// readsOnly reports whether a call of the component changes nothing: the
+// permission policy says so, or it is an http_request that only gets.
+func readsOnly(cfg *domain.ComponentCallConfig) bool {
+	if readOnlyTool == nil {
+		return false
+	}
+	if cfg.Name != "http_request" {
+		return readOnlyTool(cfg.Name)
+	}
+	for _, key := range []string{"saveTo", "data", "files"} {
+		if v, set := cfg.With[key]; set && v != nil && !domain.EmptyInputValue(v) {
+			return false
+		}
+	}
+	switch method, _ := cfg.With["method"].(string); strings.ToUpper(strings.TrimSpace(method)) {
+	case "GET", "HEAD":
+		return true
+	case "":
+		_, set := cfg.With["method"]
+		return !set
+	}
+	return false
+}
+
 // componentAccess is a component call's access: its with: values plus every
-// resource of the component. Only a read-only component (permission policy)
+// resource of the component. Only a call that reads (readsOnly)
 // without teardown commands may run beside others; the call writes its
 // caller-scoped inputs ("<caller>.<input>").
 func componentAccess(r *domain.Resource, comps map[string]*domain.Component, depth int) resourceAccess {
 	cfg := r.Component
 	comp := comps[cfg.Name]
-	if comp == nil || depth >= maxComponentDepth || readOnlyTool == nil || !readOnlyTool(cfg.Name) ||
+	if comp == nil || depth >= maxComponentDepth || !readsOnly(cfg) ||
 		(comp.Teardown != nil && len(comp.Teardown.Commands) > 0) {
 		return resourceAccess{barrier: true}
 	}
@@ -139,23 +192,33 @@ func (a *resourceAccess) merge(b resourceAccess) {
 
 // scanAccess reads the set()/get()/output() keys out of every string in v.
 func scanAccess(v any) resourceAccess {
-	a := resourceAccess{reads: map[string]bool{}, writes: map[string]bool{}}
-	var tree any
-	raw, err := yaml.Marshal(v)
-	if err == nil {
-		err = yaml.Unmarshal(raw, &tree)
-	}
 	var values []string
+	tree, err := yamlTree(v)
 	if err != nil || yamlStrings(tree, &values) {
-		a.barrier = true
-		return a
+		return resourceAccess{barrier: true}
 	}
 	text := strings.Join(values, "\n")
 	if dynamicKeyRe.MatchString(text) || iterStorageRe.MatchString(text) ||
 		memoryFuncRe.MatchString(text) || strings.Contains(text, lastOutputKey) {
-		a.barrier = true
-		return a
+		return resourceAccess{barrier: true}
 	}
+	return literalAccess(text)
+}
+
+// yamlTree is v as plain maps, lists and values.
+func yamlTree(v any) (any, error) {
+	raw, err := yaml.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	var tree any
+	err = yaml.Unmarshal(raw, &tree)
+	return tree, err
+}
+
+// literalAccess reads the keys that set(), get() and output() name in text.
+func literalAccess(text string) resourceAccess {
+	a := resourceAccess{reads: map[string]bool{}, writes: map[string]bool{}}
 	for _, m := range setLiteralRe.FindAllStringSubmatch(text, -1) {
 		a.writes[m[1]] = true
 	}
@@ -187,19 +250,25 @@ func mustFollow(earlier, later resourceAccess, earlierID, laterID string) bool {
 
 // resourceDeps returns, for each resource in run order, the indexes of the
 // earlier resources it waits for: its requires, plus edges inferred from
-// set()/get() keys and output reads.
-func resourceDeps(resources []*domain.Resource, comps map[string]*domain.Component) [][]int {
+// set()/get() keys and output reads. A resource that idle reports does nothing
+// in this run (a step of another route), so none waits for its effects.
+func resourceDeps(
+	resources []*domain.Resource, comps map[string]*domain.Component, idle func(*domain.Resource) bool,
+) [][]int {
 	acc := make([]resourceAccess, len(resources))
 	deps := make([][]int, len(resources))
 	for i, r := range resources {
-		acc[i] = accessOf(r, comps)
+		if !idle(r) {
+			acc[i] = accessOf(r, comps)
+		}
 		required := make(map[string]bool, len(r.Requires))
 		for _, id := range r.Requires {
 			required[id] = true
 		}
 		for j := range i {
 			if required[resources[j].ActionID] ||
-				mustFollow(acc[j], acc[i], resources[j].ActionID, r.ActionID) {
+				(!idle(r) && !idle(resources[j]) &&
+					mustFollow(acc[j], acc[i], resources[j].ActionID, r.ActionID)) {
 				deps[i] = append(deps[i], j)
 			}
 		}
@@ -208,14 +277,92 @@ func resourceDeps(resources []*domain.Resource, comps map[string]*domain.Compone
 }
 
 // runResources executes resources in run order, starting each one as soon as
-// the resources it waits for have finished.
+// the resources it waits for have finished. A step that fails stops the ones
+// that run beside it: the answer is the error, so nobody waits for them.
 func (e *Engine) runResources(
 	workflow *domain.Workflow,
 	resources []*domain.Resource,
 	ctx *ExecutionContext,
 	reqCtx *RequestContext,
 ) error {
-	return parallel.Run(len(resources), resourceDeps(resources, workflow.Components), func(i int) error {
-		return e.runWorkflowResource(workflow, resources[i], ctx, reqCtx)
+	started := time.Now()
+	outer := ctx.Ctx
+	defer func() { ctx.Ctx = outer }()
+	runCtx, stop := context.WithCancelCause(cmp.Or(outer, e.ctx))
+	defer stop(nil)
+	ctx.Ctx = runCtx
+
+	var mu sync.Mutex
+	var first error
+	times := make([]time.Duration, len(resources))
+	idle := func(r *domain.Resource) bool { return reqCtx != nil && !e.MatchesRestrictions(r, reqCtx) }
+	err := parallel.Run(len(resources), resourceDeps(resources, workflow.Components, idle), func(i int) error {
+		begin := time.Now()
+		stepErr := e.runStep(workflow, resources[i], ctx, reqCtx)
+		times[i] = time.Since(begin)
+		var suspended *SuspendedError
+		if stepErr != nil && !errors.As(stepErr, &suspended) {
+			mu.Lock()
+			if first == nil {
+				first = stepErr
+			}
+			mu.Unlock()
+			stop(stepErr)
+		}
+		return stepErr
 	})
+	if first != nil {
+		err = first
+	}
+	e.logRun(ctx, resources, times, time.Since(started), err)
+	return err
+}
+
+// runStep runs one step of the workflow. A step with flow.parallel gets a
+// context of its own: its items and loop are not those of the steps beside it.
+func (e *Engine) runStep(
+	workflow *domain.Workflow, resource *domain.Resource, ctx *ExecutionContext, reqCtx *RequestContext,
+) error {
+	if resource.Parallel == 0 || resource.APIResponse != nil {
+		return e.runWorkflowResource(workflow, resource, ctx, reqCtx)
+	}
+	own := ctx.fork()
+	err := e.forContext(own).runWorkflowResource(workflow, resource, own, reqCtx)
+	ctx.takeOutputs(resource.ActionID, own)
+	return err
+}
+
+const (
+	slowestSteps = 3                     // named in the line at the end of a run
+	slowStep     = 10 * time.Millisecond // a step that took less is not named
+)
+
+// logRun writes the line at the end of a run: how long it took, and the steps
+// that took the longest.
+func (e *Engine) logRun(
+	ctx *ExecutionContext, resources []*domain.Resource, times []time.Duration, took time.Duration, err error,
+) {
+	order := make([]int, len(resources))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(times[b], times[a]) })
+	var slowest []string
+	for _, i := range order[:min(slowestSteps, len(order))] {
+		if times[i] >= slowStep {
+			slowest = append(slowest, fmt.Sprintf("%s %dms", resources[i].ActionID, times[i].Milliseconds()))
+		}
+	}
+	if len(slowest) == 0 {
+		return
+	}
+	line := "Run completed"
+	if err != nil {
+		line = "Run stopped"
+	}
+	log := e.logger.Info
+	if strings.HasPrefix(resources[0].ActionID, "agent_loop_") {
+		log = e.logger.Debug
+	}
+	log(line, withRequestID(ctx, "duration_ms", took.Milliseconds(), "slowest", strings.Join(slowest, ", "))...)
 }

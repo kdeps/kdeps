@@ -46,7 +46,7 @@ func outputMapFieldExitCode(output interface{}, defaultVal int) int {
 }
 
 func (ctx *ExecutionContext) resourceOutput(actionID string) (interface{}, error) {
-	output, ok := ctx.Outputs[actionID]
+	output, ok := ctx.GetOutput(actionID)
 	if !ok {
 		return nil, fmt.Errorf("output for resource '%s' not found", actionID)
 	}

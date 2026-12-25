@@ -298,3 +298,98 @@ if python3 -c "import sys; sys.exit(0 if $ELAPSED < 9 else 1)"; then
 else
     test_failed "Parallel items - three 2s model calls finish together" "elapsed=${ELAPSED}s"
 fi
+
+# Steps that run commands or get a URL: GET requests overlap by themselves, a
+# script with flow.parallel does too, and a step of another route holds none back.
+STEPS_DIR=$(mktemp -d)
+SLOW_PORT=$(free_port)
+STEPS_PORT=$(free_port)
+cat > "$STEPS_DIR/slow.py" <<'EOF'
+import http.server, sys, time
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        time.sleep(2)
+        self.send_response(200); self.end_headers(); self.wfile.write(self.path.encode())
+http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+EOF
+python3 "$STEPS_DIR/slow.py" "$SLOW_PORT" > /dev/null 2>&1 &
+SLOW_PID=$!
+STEPS_PID=""
+trap 'kill $KDEPS_PID $COMP_PID $SLOW_PID $STEPS_PID 2>/dev/null; rm -rf "$TEST_DIR" "$COMP_DIR" "$ITEMS_DIR" "$STEPS_DIR" "$LOG_FILE"' EXIT
+{
+cat <<EOF
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: parallel-steps-e2e
+  version: "1.0.0"
+  targetActionId: response
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: ${STEPS_PORT}
+    routes:
+      - path: /steps
+        methods: [GET]
+      - path: /other
+        methods: [GET]
+resources:
+EOF
+for id in x y; do
+cat <<EOF
+  - actionId: get_$id
+    validations: {routes: [/steps]}
+    component:
+      name: http_request
+      with: {url: "http://127.0.0.1:${SLOW_PORT}/$id"}
+  - actionId: other_$id
+    validations: {routes: [/other]}
+    component:
+      name: exec
+      with: {command: "echo never"}
+  - actionId: script_$id
+    flow: {parallel: true}
+    validations: {routes: [/steps]}
+    component:
+      name: python
+      with: {script: "import time; time.sleep(2); print('script-$id')"}
+EOF
+done
+cat <<'EOF'
+  - actionId: response
+    flow:
+      requires: [get_x, other_x, script_x, get_y, other_y, script_y]
+    apiResponse:
+      success: true
+      response:
+        gets: "{{ output('get_x').body + output('get_y').body }}"
+        scripts: "{{ output('script_x') + output('script_y') }}"
+EOF
+} > "$STEPS_DIR/workflow.yaml"
+"$KDEPS_BIN" run "$STEPS_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
+STEPS_PID=$!
+if ! wait_for_kdeps_port "$STEPS_PORT" 20 "" "$LOG_FILE"; then
+    fail_server_startup "Parallel steps - server failed to start" "$LOG_FILE"
+    return 0 2>/dev/null || exit 0
+fi
+STEPS_PORT="$KDEPS_BOUND_PORT"
+START=$(python3 -c 'import time; print(time.time())')
+RESP=$(curl -s --max-time 30 "http://127.0.0.1:${STEPS_PORT}/steps" 2>&1)
+ELAPSED=$(python3 -c "import time; print(round(time.time() - $START, 2))")
+if echo "$RESP" | grep -qF '/x/y' && echo "$RESP" | grep -q 'script-x.*script-y'; then
+    test_passed "Parallel steps - the response has the output of each step"
+else
+    test_failed "Parallel steps - the response has the output of each step" "resp=$RESP log=$(tail -5 "$LOG_FILE")"
+fi
+# One after the other, the four steps need 8s.
+if python3 -c "import sys; sys.exit(0 if $ELAPSED < 6.5 else 1)"; then
+    test_passed "Parallel steps - two GET requests and two scripts of 2s finish together (${ELAPSED}s)"
+else
+    test_failed "Parallel steps - two GET requests and two scripts of 2s finish together" "elapsed=${ELAPSED}s"
+fi
+if output_grep_fixed "Run completed" "$(cat "$LOG_FILE")" && grep -q 'slowest: ' "$LOG_FILE"; then
+    test_passed "Parallel steps - the log names the slowest steps of the run"
+else
+    test_failed "Parallel steps - the log names the slowest steps of the run" "$(tail -5 "$LOG_FILE")"
+fi

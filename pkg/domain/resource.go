@@ -31,7 +31,7 @@ type Resource struct {
 	Category    string   `yaml:"category,omitempty"`
 	Requires    []string `yaml:"requires,omitempty"`
 	Items       []string `yaml:"items,omitempty"`
-	// Parallel runs the items at the same time, not one after the other.
+	// Parallel lets the step run beside others, and its items beside each other.
 	Parallel Parallel `yaml:"parallel,omitempty"`
 
 	// Cross-cutting execution fields

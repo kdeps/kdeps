@@ -127,7 +127,8 @@ resources:
   - actionId: greet
     name: Greet
     chat:
-      prompt: "{{ input('message') }}"
+      context:
+        prompt: "{{ input('message') }}"
 ```
 
 An input that the caller did not set has no value. kdeps does not read a request field of the same name in its place.

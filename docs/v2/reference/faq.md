@@ -37,7 +37,7 @@ Yes. Resources like `agent` and `apiResponse` (and the `http_request`, `python`,
 
 kdeps separates orchestration (the DAG, dependencies, error handling) from implementation (the actual LLM calls, HTTP requests, SQL queries). The orchestration layer handles:
 - Dependency resolution and execution order
-- Concurrent execution of independent resources
+- Concurrent execution of [independent resources](/reference/workflow/execution-flow#independent-resources)
 - Error propagation and retry
 - Session and memory management
 - Input validation
