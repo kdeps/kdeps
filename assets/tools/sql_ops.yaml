@@ -1,4 +1,4 @@
-version: 1.1.0
+version: 1.2.0
 description: 'Run SQL against a named connection in config.yaml sql_connections and return the rows or a change summary. Databases: PostgreSQL, MySQL/MariaDB, SQLite, SQL Server, Oracle. One statement (query + params), or several in one transaction (transaction + queries). Requires: connectionName.'
 parameters:
   connectionName:
@@ -7,7 +7,7 @@ parameters:
     required: true
   format:
     type: string
-    description: 'Rows shape: table (default), json or csv'
+    description: 'Rows shape: table (default), row (the first row as an object, null when there is none), json or csv'
   maxRows:
     type: integer
     description: 'Rows a SELECT returns at most; the result has truncated: true when there are more. Default: KDEPS_SQL_MAX_ROWS, else 1000'

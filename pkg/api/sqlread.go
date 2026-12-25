@@ -119,6 +119,10 @@ func sqlReadRun(ctx context.Context, args map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	format, err := sqlFormat(args, false)
+	if err != nil {
+		return nil, err
+	}
 	dsn = sqlFindFile(ctx, dsn)
 	conn, dialect, done, err := sqlConnect(ctx, dsn, wait)
 	if err != nil {
@@ -137,7 +141,7 @@ func sqlReadRun(ctx context.Context, args map[string]any) (any, error) {
 	if rows == nil {
 		rows = &sqlRows{data: []map[string]any{}, columns: []string{}}
 	}
-	return sqlShape(rows, stringArg(args, argFormat)), nil
+	return sqlShape(rows, format), nil
 }
 
 // sqlReadOnlyTx begins the transaction a read runs in: PostgreSQL and MySQL

@@ -189,9 +189,9 @@ flow:
 
 The expressions have access to the `error` object:
 - `error.message` - The error message string
-- `error.type` - Error type/code (e.g., "TIMEOUT", "VALIDATION_ERROR")
+- `error.type` - Error type/code (e.g., "TIMEOUT", "VALIDATION_ERROR"). A [`sql`](/reference/resources/sql#a-value-that-is-there-already) step gives "CONFLICT" for a value that must be unique and is there already
 - `error.code` - Error code (same as type)
-- `error.statusCode` - HTTP status code of the answer, for an `http_request` with `failOnError: true`
+- `error.statusCode` - HTTP status code of the answer, for an `http_request` with `failOnError: true`. For a `sql` step, 409 with "CONFLICT" and 400 with "VALIDATION_ERROR"
 - `error.details` - More error details (if available)
 
 ### Dynamic fallback values

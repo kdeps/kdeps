@@ -547,7 +547,7 @@ func TestSQLOpenDSN_PostgresTLS(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, want, strings.Contains(open, "sslmode=prefer"), dsn)
 	}
-	err := sqlConnectHint(sqlDialect{driver: sqlDriverPostgres}, errors.New("pq: SSL is not enabled on the server"))
+	err := sqlConnectHint(sqlDialect{driver: sqlDriverPostgres}, "", errors.New("pq: SSL is not enabled on the server"))
 	require.ErrorContains(t, err, "add ?sslmode=disable")
 }
 

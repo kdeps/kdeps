@@ -158,6 +158,7 @@ scenario test_workflow_chat_loop.sh
 scenario test_workflow_loop_memory.sh
 scenario test_loop_fresh_results.sh
 scenario test_loop_own_tools.sh
+scenario test_sql_store.sh
 scenario test_bash_jobs.sh
 scenario test_loop_approval_token.sh
 scenario test_workflow_chat_max_rounds_one.sh

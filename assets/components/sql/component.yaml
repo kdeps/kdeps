@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: sql
   description: Run SQL against PostgreSQL, MySQL/MariaDB, SQLite, SQL Server or Oracle - one query, or several in a transaction
-  version: "1.2.0"
+  version: "1.3.0"
 interface:
   inputs:
     - name: connectionName
@@ -28,7 +28,7 @@ interface:
       description: "Statements of one transaction: [{query, params}] or [{query, paramsBatch: [[...], [...]]}]"
     - name: format
       type: string
-      description: "SELECT result shape: '' or table (rows), json (a JSON string), csv"
+      description: "SELECT result shape: '' or table (rows), row (the first row, or null), json (a JSON string), csv"
     - name: timeout
       type: string
       description: Statement timeout as a duration (default KDEPS_SQL_TIMEOUT, else 30s)
