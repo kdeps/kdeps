@@ -1,6 +1,6 @@
 # Management API
 
-The management API updates a running kdeps server's workflow. You do not rebuild or redeploy the container. Every kdeps server exposes six endpoints under `/_kdeps/` alongside your normal agent routes. The [kdeps API](/reference/glossary#kdeps-api) is a different listener.
+The management API updates a running kdeps server's workflow. You do not rebuild or redeploy the container. Every kdeps server exposes seven endpoints under `/_kdeps/` alongside your normal agent routes. The [kdeps API](/reference/glossary#kdeps-api) is a different listener.
 
 These routes belong to a running workflow server.
 
@@ -9,6 +9,7 @@ These routes belong to a running workflow server.
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | `GET` | `/_kdeps/status` | ✓ | Workflow name, version, description, resource count |
+| `GET` | `/_kdeps/usage` | ✓ | [Tokens and cost](#usage) of the model calls |
 | `GET` | `/_kdeps/openapi` | ✓ | OpenAPI spec generated from the loaded workflow's routes. [`kdeps export openapi`](/reference/deploy/cli#kdeps-export-openapi) writes the same file with no server |
 | `GET` | `/_kdeps/schema` | ✓ | JSON Schema generated from the loaded workflow |
 | `PUT` | `/_kdeps/workflow` | ✓ | Replace the workflow with one YAML file that holds every resource inline, hot-reload |
@@ -47,6 +48,30 @@ Authorization: Bearer mysecret
 | `PUT /_kdeps/package` | 200 MB | `413 Payload Too Large` |
 
 kdeps rejects uploads that are too large before it writes data to disk.
+
+## Usage
+
+`GET /_kdeps/usage` gives what [`kdeps usage`](/workflow/usage#over-time) shows, for this agent. `since` and `by` are the same as the flags:
+
+```bash
+curl -H "Authorization: Bearer mysecret" \
+  "http://localhost:16395/_kdeps/usage?since=today&by=client"
+```
+
+```json
+{
+  "since": "2026-12-25T00:00:00Z",
+  "by": ["client"],
+  "rows": [
+    {"client": "web", "calls": 12, "promptTokens": 24000, "cachedTokens": 9000,
+     "completionTokens": 3100, "totalTokens": 27100, "cost": 0.010175}
+  ],
+  "total": {"calls": 12, "promptTokens": 24000, "cachedTokens": 9000,
+            "completionTokens": 3100, "totalTokens": 27100, "cost": 0.010175}
+}
+```
+
+`cost` is null when a model has no [price](/workflow/usage#prices). The answer is `404` when `KDEPS_USAGE_DIR` is `off`.
 
 ## Status response
 

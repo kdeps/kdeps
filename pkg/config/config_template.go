@@ -233,7 +233,13 @@ defaults:
 func buildRoutingExamplesSection() string {
 	primary, secondary := templateProviders()
 	var b strings.Builder
-	b.WriteString(`# ── Routing strategy + unified models list ──────────────────────────────
+	b.WriteString(`# ── Prices ──────────────────────────────────────────────────────────────
+# What your provider asks for each model, in USD for 1M tokens. With a price,
+# the log and "kdeps usage" show the cost. The numbers are an example.
+# prices:
+#   gpt-6-luna: {input: 0.25, output: 2.00, cached: 0.025}
+#
+# ── Routing strategy + unified models list ──────────────────────────────
 # Set strategy to one of: token_threshold | fallback | cost_optimized | round_robin.
 # When strategy is set, models act as router routes with per-model metadata.
 # Model entries support: model, backend, base_url, min_tokens, max_tokens,

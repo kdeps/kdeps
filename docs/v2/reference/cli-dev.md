@@ -413,11 +413,24 @@ Settings:
 
 The last column is the source: a variable of the environment, the profile of the agent (`agents.shop`), or `config.yaml`. This is also the order of priority. A setting that is not in the list has the default of kdeps. A secret shows as `(set)`. A `.env` in a project folder also sets variables, but only for the commands that run that project.
 
-`--set` checks the name and the value first, and writes nothing when one of them is wrong. You can use it more than one time in a command. It does not take a secret, because a value on the command line stays in the shell history: the error names the command that stores it. `--set llm.models=a,b` sets the list of models. For connections, accounts and entries with routing data, use `kdeps config --edit`.
+`--set` checks the name and the value first, and writes nothing when one of them is wrong. You can use it more than one time in a command. It does not take a secret, because a value on the command line stays in the shell history: the error names the command that stores it. `--set llm.models=a,b` sets the list of models, and `--set llm.prices.MODEL.input=0.25` a [price](/workflow/usage#prices). For connections, accounts and entries with routing data, use `kdeps config --edit`.
 
 `--edit` takes an editor with arguments, for example `KDEPS_EDITOR="code --wait"`. When you close the editor, kdeps checks the file and prints what is wrong in it. `--token --agent shop` prints the `api_auth_token` of that profile.
 
 ---
+
+## `kdeps usage`
+
+Show the tokens and the cost of the model calls of your agents on this computer.
+
+```bash
+kdeps usage                                  # the last 30 days, by agent and model
+kdeps usage --since today --by step          # what each step took today
+kdeps usage --since month --by day --agent shop
+kdeps usage --by client --format csv         # table (default), json or csv
+```
+
+See [Usage and cost](/workflow/usage#over-time).
 
 ## `kdeps secret`
 

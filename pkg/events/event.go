@@ -96,6 +96,8 @@ type Usage struct {
 	InputTokens  int64  `json:"inputTokens"`
 	CachedTokens int64  `json:"cachedTokens,omitempty"`
 	OutputTokens int64  `json:"outputTokens"`
+	// CostUSD is 0 when no model of the step has a price.
+	CostUSD float64 `json:"costUsd,omitempty"`
 }
 
 func workflowEvent(name EventName, workflowID string) Event {

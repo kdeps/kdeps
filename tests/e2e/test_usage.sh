@@ -76,6 +76,8 @@ apiResponse:
     all: "{{ usage().totalTokens }} tokens"
 YAML
 
+export KDEPS_USAGE_DIR="$TEST_DIR/usage"
+export KDEPS_LLM_PRICES='{"fake": {"input": 1, "output": 10}}'
 "$KDEPS_BIN" run "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
 KDEPS_PID=$!
 if ! wait_for_kdeps_port "$PORT" 20 "" "$LOG_FILE"; then
@@ -84,7 +86,7 @@ if ! wait_for_kdeps_port "$PORT" 20 "" "$LOG_FILE"; then
 fi
 
 ANSWER=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask")
-if echo "$ANSWER" | tr -d ' \n' | grep -q '"all":"6tokens","json":{"cachedTokens":0,"calls":1,"completionTokens":1,"promptTokens":1,"totalTokens":2},"looped":4'; then
+if echo "$ANSWER" | tr -d ' \n' | grep -q '"all":"6tokens","json":{"cachedTokens":0,"calls":1,"completionTokens":1,"cost":0.000011,"promptTokens":1,"totalTokens":2},"looped":4'; then
     test_passed "Usage - usage() counts a JSON answer and a loop"
 else
     test_failed "Usage - usage() counts a JSON answer and a loop" "answer=$ANSWER"
@@ -95,3 +97,19 @@ if grep -A1 "Run completed" "$LOG_FILE" | grep -q "input_tokens: 3  output_token
 else
     test_failed "Usage - the log has the tokens of the run" "$(grep -A1 completed "$LOG_FILE" | tail -8)"
 fi
+
+if grep -A1 "Run completed" "$LOG_FILE" | grep -q "cost_usd: "; then
+    test_passed "Usage - the log has the cost of the run"
+else
+    test_failed "Usage - the log has the cost of the run" "$(grep -A1 completed "$LOG_FILE" | tail -8)"
+fi
+
+REPORT=$("$KDEPS_BIN" usage --by step --format csv 2>&1 | tr -d '\r')
+if [ "$REPORT" = "step,calls,input_tokens,cached_tokens,output_tokens,cost_usd
+json,1,1,0,1,0.000011
+looped,2,2,0,2,0.000022" ]; then
+    test_passed "Usage - kdeps usage adds up the calls of each step"
+else
+    test_failed "Usage - kdeps usage adds up the calls of each step" "$REPORT"
+fi
+unset KDEPS_USAGE_DIR KDEPS_LLM_PRICES

@@ -11,6 +11,7 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+
 package usage_test
 
 import (
@@ -29,10 +30,12 @@ func TestRecord_CountsForTheStepAndTheRunsAroundIt(t *testing.T) {
 	usage.Record(inner, "chat", usage.Call{Model: "m1", Input: 100, Cached: 60, Output: 20})
 	usage.Record(outer, "own", usage.Call{Model: "m2", Input: 5, Output: 1, Estimated: true})
 
-	assert.Equal(t, usage.Totals{Calls: 1, Input: 100, Cached: 60, Output: 20, Model: "m1"}, innerMeter.Step("chat"))
+	assert.Equal(t, usage.Totals{Calls: 1, Input: 100, Cached: 60, Output: 20, Model: "m1", NoPrice: true},
+		innerMeter.Step("chat"))
 	assert.Equal(t, innerMeter.Step("chat"), outerMeter.Step("ask-agent"))
-	assert.Equal(t, usage.Totals{Calls: 2, Input: 105, Cached: 60, Output: 21, Model: "m2", Estimated: true},
-		outerMeter.Total())
+	assert.Equal(t, usage.Totals{
+		Calls: 2, Input: 105, Cached: 60, Output: 21, Model: "m2", Estimated: true, NoPrice: true,
+	}, outerMeter.Total())
 	assert.Zero(t, outerMeter.Step("chat"))
 	assert.Same(t, innerMeter, usage.From(inner))
 }
@@ -57,12 +60,15 @@ func TestWithoutMeter(t *testing.T) {
 
 func TestTotals_MapAndLogFields(t *testing.T) {
 	assert.Empty(t, usage.Totals{}.LogFields())
-	total := usage.Totals{Calls: 2, Input: 30, Cached: 10, Output: 5, Estimated: true}
+	total := usage.Totals{Calls: 2, Input: 30, Cached: 10, Output: 5, Estimated: true, Cost: 0.25}
 	assert.Equal(t, []any{
-		"input_tokens", int64(30), "output_tokens", int64(5), "cached_tokens", int64(10), "tokens_estimated", true,
+		"input_tokens", int64(30), "output_tokens", int64(5), "cached_tokens", int64(10),
+		"cost_usd", 0.25, "tokens_estimated", true,
 	}, total.LogFields())
 	assert.Equal(t, map[string]any{
 		"calls": int64(2), "promptTokens": int64(30), "cachedTokens": int64(10),
-		"completionTokens": int64(5), "totalTokens": int64(35),
+		"completionTokens": int64(5), "totalTokens": int64(35), "cost": 0.25,
 	}, total.Map())
+	total.NoPrice = true
+	assert.Nil(t, total.Map()["cost"], "the cost of a part is not the cost")
 }

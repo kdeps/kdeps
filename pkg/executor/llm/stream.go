@@ -20,6 +20,7 @@ package llm
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -1543,7 +1544,7 @@ func generateAccounted(
 	}
 	atomic.AddInt64(&TokenInputs, used.Input)
 	atomic.AddInt64(&TokenOutputs, used.Output)
-	used.Model, used.Backend = cfg.Model, cfg.Backend
+	used.Model, used.Backend = cfg.Model, cmp.Or(cfg.Backend, BackendFile)
 	usage.Record(ctx, cfg.Step, used)
 	addLive(&liveInputs, -liveIn)
 	addLive(&liveOutputs, -streamedOut)

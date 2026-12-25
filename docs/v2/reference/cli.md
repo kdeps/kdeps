@@ -47,6 +47,7 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps add` | [Dev commands](/reference/cli-dev#kdeps-add) | Add a step to a project: a component call or a chat |
 | `kdeps model` | [Dev commands](/reference/cli-dev#kdeps-model) | Show or switch the model of each chat step |
 | `kdeps config` | [Dev commands](/reference/cli-dev#kdeps-config) | Print the setup and the settings in use, and change a setting (`--set`) |
+| `kdeps usage` | [Dev commands](/reference/cli-dev#kdeps-usage) | Show the tokens and the cost of the model calls of your agents |
 | `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open a formula in the local registry copy |
 | `kdeps secret` | [Dev commands](/reference/cli-dev#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |
@@ -143,6 +144,8 @@ kubectl rollout status deployment/my-agent
 | Variable | Description |
 |---|---|
 | `KDEPS_DEBUG` | Set `true` to enable debug logging (equivalent to `--debug`) |
+| `KDEPS_LLM_PRICES` | Prices of the models as JSON, as `llm.prices` in config.yaml. See [Usage and cost](/workflow/usage#prices) |
+| `KDEPS_USAGE_DIR` | Folder of the history of `kdeps usage`. Default: `~/.kdeps/usage`; `off` keeps none |
 | `KDEPS_LOG_FORMAT` | Set `json` for structured JSON log output |
 | `KDEPS_EDITOR` | Editor for `kdeps edit` and `kdeps config --edit` (overrides `VISUAL`/`EDITOR`) |
 | `KDEPS_VAULT_PASSWORD` | The password of the secrets vault (`secrets.age`) |

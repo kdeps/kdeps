@@ -26,6 +26,7 @@ func (llm LLMKeys) IsZero() bool {
 		llm.Subagent == "" &&
 		llm.Strategy == "" &&
 		len(llm.Models) == 0 &&
+		len(llm.Prices) == 0 &&
 		llm.CtxSize == 0 &&
 		llm.ModelsDir == "" &&
 		llm.Aria2cFlags == "" &&

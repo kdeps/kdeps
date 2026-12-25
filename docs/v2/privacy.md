@@ -55,6 +55,8 @@ It connects to the network only when you ask it to, for example:
 
 Tracing is off by default. It turns on only when you set an OpenTelemetry endpoint (`OTEL_EXPORTER_OTLP_ENDPOINT`), and the traces go to that endpoint, which you choose and run.
 
+kdeps keeps a count of the tokens of each model call in `~/.kdeps/usage` on your own computer, for `kdeps usage`. It holds no prompts and no answers, and kdeps sends it nowhere. See [Usage and cost](/workflow/usage#where-the-numbers-are).
+
 Your workflows, prompts and data stay on the machines you run kdeps on. See [data sovereignty](/start/data-sovereignty).
 
 ## Your rights

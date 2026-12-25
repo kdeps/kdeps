@@ -18,7 +18,11 @@
 
 package config
 
-import "gopkg.in/yaml.v3"
+import (
+	"gopkg.in/yaml.v3"
+
+	"github.com/kdeps/kdeps/v3/pkg/usage"
+)
 
 // Defaults holds global defaults for workflow agent settings.
 // These apply when a workflow's agentSettings does not specify a value.
@@ -183,6 +187,11 @@ type LLMKeys struct {
 	// KDEPS_LLM_MODELS. When strategy is set, the full list + strategy serialize
 	// as JSON into KDEPS_LLM_ROUTER.
 	Models ModelList `yaml:"models,omitempty"`
+
+	// Prices is what the provider asks for each model, in USD for 1M tokens:
+	// for the cost in the log and in kdeps usage, and for limits on it.
+	// Serialized to KDEPS_LLM_PRICES.
+	Prices map[string]usage.Price `yaml:"prices,omitempty"`
 
 	// CtxSize sets the context window size (--ctx-size) for local model servers
 	// (llamafile and llama-server). Serialized to KDEPS_CTX_SIZE.

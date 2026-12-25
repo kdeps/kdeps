@@ -169,6 +169,9 @@ func (r *Run) endStep(ev events.Event) {
 			attribute.Int64("gen_ai.usage.input_tokens", ev.Usage.InputTokens),
 			attribute.Int64("gen_ai.usage.output_tokens", ev.Usage.OutputTokens),
 		)
+		if ev.Usage.CostUSD > 0 {
+			span.SetAttributes(attribute.Float64("kdeps.usage.cost_usd", ev.Usage.CostUSD))
+		}
 	}
 	if ev.Event == events.EventResourceFailed {
 		span.SetAttributes(attribute.String("kdeps.failure.class", string(ev.FailureClass)))

@@ -25,6 +25,7 @@ import (
 	"reflect"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 	"github.com/kdeps/kdeps/v3/pkg/utils/dotpath"
 )
 
@@ -85,6 +86,7 @@ var configEnvVarStatic = map[string]string{
 	pathLLMBackend:                      EnvDefaultBackend,
 	"llm.base_url":                      "KDEPS_LLM_BASE_URL",
 	pathLLMModels:                       EnvLLMModels,
+	pathLLMPrices:                       usage.PricesEnv,
 	"llm.models_dir":                    "KDEPS_MODELS_DIR",
 	"llm.ctx_size":                      "KDEPS_CTX_SIZE",
 	"llm.aria2c_flags":                  "KDEPS_ARIA2C_FLAGS",

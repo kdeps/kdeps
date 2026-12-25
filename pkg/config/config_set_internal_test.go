@@ -24,6 +24,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 func TestEditYAML(t *testing.T) {
@@ -191,4 +193,23 @@ func TestAPIAuthTokenOf(t *testing.T) {
 	got, err := APIAuthTokenOf("shop")
 	require.NoError(t, err)
 	assert.Equal(t, "env", got)
+}
+
+func TestApplyPricesEnv(t *testing.T) {
+	in, out := 0.001, 0.002
+	t.Setenv(usage.PricesEnv, "")
+	require.NoError(t, os.Unsetenv(usage.PricesEnv))
+	applyPricesEnv(LLMKeys{})
+	assert.Empty(t, os.Getenv(usage.PricesEnv))
+	applyPricesEnv(LLMKeys{
+		Models: ModelList{
+			{Model: "routed", CostPerInputToken: &in, CostPerOutputToken: &out},
+			{Model: "both", CostPerInputToken: &in, CostPerOutputToken: &out},
+			{Model: "half", CostPerInputToken: &in},
+		},
+		Prices: map[string]usage.Price{"both": {Input: 7, Output: 8}},
+	})
+	prices, err := usage.Prices()
+	require.NoError(t, err)
+	assert.Equal(t, map[string]usage.Price{"routed": {Input: 1, Output: 2}, "both": {Input: 7, Output: 8}}, prices)
 }

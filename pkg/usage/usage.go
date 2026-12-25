@@ -21,6 +21,7 @@ package usage
 import (
 	"context"
 	"sync"
+	"time"
 )
 
 // Call is one answered model call.
@@ -45,9 +46,17 @@ type Totals struct {
 	Estimated bool
 	// Model is the model of the last call.
 	Model string
+	// Cost is in USD, for the calls whose model has a price. NoPrice is set
+	// when one had none.
+	Cost    float64
+	NoPrice bool
 }
 
-func (t Totals) plus(c Call) Totals {
+func (t Totals) plus(c Call, cost *float64) Totals {
+	usd := t.Cost
+	if cost != nil {
+		usd = round(usd + *cost)
+	}
 	return Totals{
 		Calls:     t.Calls + 1,
 		Input:     t.Input + c.Input,
@@ -55,13 +64,20 @@ func (t Totals) plus(c Call) Totals {
 		Output:    t.Output + c.Output,
 		Estimated: t.Estimated || c.Estimated,
 		Model:     c.Model,
+		Cost:      usd,
+		NoPrice:   t.NoPrice || cost == nil,
 	}
 }
 
 // Map is t as an expression reads it, with the names that the usage of a
 // chat's output has.
 func (t Totals) Map() map[string]any {
+	var cost any // nil when it is not known
+	if !t.NoPrice {
+		cost = t.Cost
+	}
 	return map[string]any{
+		"cost":             cost,
 		"calls":            t.Calls,
 		"promptTokens":     t.Input,
 		"cachedTokens":     t.Cached,
@@ -79,6 +95,9 @@ func (t Totals) LogFields() []any {
 	if t.Cached > 0 {
 		fields = append(fields, "cached_tokens", t.Cached)
 	}
+	if t.Cost > 0 {
+		fields = append(fields, "cost_usd", t.Cost)
+	}
 	if t.Estimated {
 		fields = append(fields, "tokens_estimated", true)
 	}
@@ -87,19 +106,21 @@ func (t Totals) LogFields() []any {
 
 // Meter counts the calls of one run, in total and for each step.
 type Meter struct {
-	mu    sync.Mutex
-	total Totals
-	steps map[string]Totals
+	run     Run // of the outermost meter
+	unsaved sync.Once
+	mu      sync.Mutex
+	total   Totals
+	steps   map[string]Totals
 }
 
-func (m *Meter) add(step string, c Call) {
+func (m *Meter) add(step string, c Call, cost *float64) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.total = m.total.plus(c)
+	m.total = m.total.plus(c, cost)
 	if m.steps == nil {
 		m.steps = map[string]Totals{}
 	}
-	m.steps[step] = m.steps[step].plus(c)
+	m.steps[step] = m.steps[step].plus(c, cost)
 }
 
 // Total is what the run used so far. A nil meter has counted nothing.
@@ -147,6 +168,14 @@ func WithMeter(ctx context.Context) (context.Context, *Meter) {
 	return context.WithValue(ctx, scopeKey{}, &scope{meter: m, outer: scopeOf(ctx)}), m
 }
 
+// WithRun is WithMeter for the run of an agent. The calls of a run that no
+// other run started go to the history.
+func WithRun(ctx context.Context, run Run) context.Context {
+	ctx, meter := WithMeter(ctx)
+	meter.run = run
+	return ctx
+}
+
 // WithStep counts the calls under ctx for the step id, also those of the steps
 // that it runs. The outermost step of a run counts.
 func WithStep(ctx context.Context, id string) context.Context {
@@ -167,12 +196,20 @@ func From(ctx context.Context) *Meter {
 
 // Record counts a call that step made in every meter of ctx.
 func Record(ctx context.Context, step string, c Call) {
+	cost := pricesOrNone().cost(c)
 	for s := scopeOf(ctx); s != nil; s = s.outer {
 		id := s.step
 		if id == "" {
 			id = step
 		}
-		s.meter.add(id, c)
+		s.meter.add(id, c, cost)
 		step = "" // the id of a step means nothing in the run around it
+		if s.outer == nil {
+			s.meter.remember(Entry{
+				Time: time.Now().UTC().Truncate(time.Second), Run: s.meter.run, Step: id,
+				Model: c.Model, Backend: c.Backend,
+				Input: c.Input, Cached: c.Cached, Output: c.Output, Estimated: c.Estimated, Cost: cost,
+			})
+		}
 	}
 }
