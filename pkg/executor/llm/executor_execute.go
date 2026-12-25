@@ -313,7 +313,8 @@ func (e *Executor) mockLoopCalls(ctx *executor.ExecutionContext, config *domain.
 	var failed error
 	reply, err := run(LoopRequest{
 		Ctx: ctx.Ctx, Workflow: ctx.Workflow, Prompt: prompt, Model: "mock",
-		Tools: resolved.Loop.Tools, MaxRounds: max(resolved.Loop.MaxRounds, len(config.MockCalls)+1),
+		Tools: resolved.Loop.Tools, Own: e.ownTools(ctx, resolved),
+		MaxRounds: max(resolved.Loop.MaxRounds, len(config.MockCalls)+1),
 		Memory:    resolved.Loop.Memory,
 		Approve:   e.loopApprover(ctx),
 		MockCalls: config.MockCalls, MockReply: config.MockReply,

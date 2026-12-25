@@ -378,3 +378,53 @@ func TestLoopResourceTools_ToolWithoutItsToken(t *testing.T) {
 	_, err := loopResourceTools(executorLLM.LoopRequest{Ctx: t.Context(), Tools: []string{"exa_search"}})
 	require.ErrorContains(t, err, "exa_search: required environment variables are not set: set EXA_API_KEY")
 }
+
+func TestLoopResourceTools_ToolsOfTheProject(t *testing.T) {
+	t.Setenv("KDEPS_PERMISSION_MODE", "")
+	run := func(map[string]any) (string, error) { return "mine", nil }
+	own := []domain.Tool{
+		{Name: "find_order", Description: "Finds an order", Execute: run},
+		{Name: "read_file", Execute: run},
+		{Name: "calculator", Description: "Sums"},
+		{Name: "subagent"},
+	}
+	reg, err := loopResourceTools(executorLLM.LoopRequest{
+		Ctx: t.Context(), Tools: []string{"read_file", "list_files"}, Own: own,
+	})
+	require.NoError(t, err)
+	names := make([]string, 0, len(reg.List()))
+	for _, tool := range reg.List() {
+		names = append(names, tool.Name)
+	}
+	assert.Equal(t, []string{"calculator", "find_order", "list_files", "read_file"}, names)
+	assert.Equal(t, "Sums", reg.Get("calculator").Description)
+	out, err := reg.Get("read_file").Execute(nil)
+	require.NoError(t, err)
+	assert.Equal(t, "mine", out, "a tool of the project wins")
+
+	reg, err = loopResourceTools(executorLLM.LoopRequest{
+		Ctx: t.Context(), Tools: []string{domain.LoopToolsNone}, Own: own[:1],
+	})
+	require.NoError(t, err)
+	assert.Len(t, reg.List(), 1)
+
+	_, err = loopResourceTools(executorLLM.LoopRequest{
+		Ctx: t.Context(), Tools: []string{domain.LoopToolsNone}, Own: []domain.Tool{{Name: "nope"}},
+	})
+	require.ErrorContains(t, err, "unknown loop tool(s) nope")
+}
+
+// TestStepToolsAskNoPermission: the step that the tool runs asks for it.
+func TestStepToolsAskNoPermission(t *testing.T) {
+	run := func(map[string]any) (string, error) { return "", nil }
+	l := &Loop{config: Config{
+		PermissionMode: PermissionReadOnly,
+		StepTools:      stepTools([]domain.Tool{{Name: "find_order", Execute: run}, {Name: "bash_exec", Execute: run}}),
+	}}
+	_, blocked := l.checkToolPermission("find_order", "{}")
+	assert.False(t, blocked)
+	_, blocked = l.checkToolPermission("other", "{}")
+	assert.True(t, blocked)
+	_, blocked = l.checkToolPermission("bash_exec", "{}")
+	assert.True(t, blocked, "the policy names it")
+}

@@ -48,7 +48,7 @@ func TestAnalyzeWorkflow_WarnsAboutKeysALoopChatIgnores(t *testing.T) {
 	}
 	require.Len(t, msgs, 1)
 	assert.Contains(t, msgs[0], "agent: chat with loop: does not use "+
-		"tools.list, tools.components, tools.choice, tools.maxRounds, rag.chunk, model.cache.")
+		"tools.choice, tools.maxRounds, rag.chunk, model.cache.")
 }
 
 func TestLoopWarnings_PublicRouteToEveryTool(t *testing.T) {
