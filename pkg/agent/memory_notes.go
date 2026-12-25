@@ -40,6 +40,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/knowledge"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // Memory lives in the knowledge vault as markdown notes, one per entry:
@@ -55,7 +56,7 @@ const (
 	memoryFilePerm    = 0o600
 )
 
-var memorySlugRe = regexp.MustCompile(`[^\p{L}\p{N}._-]+`)
+var memorySlugRe = regexp.MustCompile(`[^\p{L}\p{M}\p{N}._-]+`)
 
 // memoryNote is an entry's frontmatter.
 type memoryNote struct {
@@ -113,9 +114,7 @@ func (m *MemoryStore) vaultRoot() string { return m.basePath }
 // memorySlug turns a key into a file name.
 func memorySlug(key string) string {
 	s := strings.Trim(memorySlugRe.ReplaceAllString(key, "-"), "-.")
-	if len(s) > memoryMaxKeyLength() {
-		s = s[:memoryMaxKeyLength()]
-	}
+	s = valuetext.Cut(s, memoryMaxKeyLength())
 	if s == "" {
 		s = "entry"
 	}

@@ -210,7 +210,7 @@ component:
 
 ---
 
-> **Note**: `index`, `search`, `upsert`, and `delete` use keyword matching by stem, not vector similarity. A text matches when it holds any word of the query. Rare words count most: a word most texts hold ("how", "do") counts for little, so a question such as "How long do refunds take?" finds the text about refunds. A word no text holds finds nothing. Use `vectorize` and `embed_query` with a backend for vector embeddings.
+> **Note**: `index`, `search`, `upsert`, and `delete` use keyword matching by stem, not vector similarity. A text matches when it holds any word of the query. Rare words count most: a word most texts hold ("how", "do") counts for little, so a question such as "How long do refunds take?" finds the text about refunds. A word no text holds finds nothing. Case and accents do not count, and texts and questions can be in any language, also one without spaces between words, such as Japanese. Use `vectorize` and `embed_query` with a backend for vector embeddings.
 
 ## See also
 

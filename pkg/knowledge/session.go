@@ -30,7 +30,7 @@ import (
 	kgnotes "github.com/kdeps/kartographer/notes"
 )
 
-var unsafeNameRe = regexp.MustCompile(`[^\p{L}\p{N} ._-]+`)
+var unsafeNameRe = regexp.MustCompile(`[^\p{L}\p{M}\p{N} ._-]+`)
 
 // SessionNote is what WriteSession wrote.
 type SessionNote struct {

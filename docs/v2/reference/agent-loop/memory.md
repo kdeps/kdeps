@@ -59,7 +59,7 @@ Creates or updates a memory entry. kdeps writes the entry to disk immediately.
 
 ## memory_search
 
-Finds entries where a query word appears in the key or value (case-insensitive). A key hit ranks above a value-only hit. More words matched ranks above fewer. A newer update breaks a tie.
+Finds entries where a query word appears in the key or value. Case and accents do not count, and the words can be in any language. A key hit ranks above a value-only hit. More words matched ranks above fewer. A newer update breaks a tie.
 
 ```json
 {

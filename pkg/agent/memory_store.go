@@ -32,6 +32,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/charmbracelet/log"
@@ -41,6 +42,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm/toolguard"
 	"github.com/kdeps/kdeps/v3/pkg/knowledge"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 const (
@@ -401,19 +403,21 @@ func (m *MemoryStore) Search(query string) []MemoryEntry {
 	if m.path == "" || len(terms) == 0 {
 		return nil
 	}
-	var results []MemoryEntry
+	type hit struct {
+		MemoryEntry
+		inKey, all int
+	}
+	var hits []hit
 	for _, e := range m.entries {
-		if _, hits := memorySearchRank(e, terms); hits > 0 {
-			results = append(results, e)
+		if inKey, all := memorySearchRank(e, terms); all > 0 {
+			hits = append(hits, hit{e, inKey, all})
 		}
 	}
-	slices.SortStableFunc(results, func(a, b MemoryEntry) int {
-		ak, ah := memorySearchRank(a, terms)
-		bk, bh := memorySearchRank(b, terms)
-		if c := cmp.Compare(bk, ak); c != 0 {
+	slices.SortStableFunc(hits, func(a, b hit) int {
+		if c := cmp.Compare(b.inKey, a.inKey); c != 0 {
 			return c
 		}
-		if c := cmp.Compare(bh, ah); c != 0 {
+		if c := cmp.Compare(b.all, a.all); c != 0 {
 			return c
 		}
 		if c := cmp.Compare(b.UpdatedAt, a.UpdatedAt); c != 0 {
@@ -421,15 +425,30 @@ func (m *MemoryStore) Search(query string) []MemoryEntry {
 		}
 		return cmp.Compare(a.Key, b.Key)
 	})
+	results := make([]MemoryEntry, len(hits))
+	for n, h := range hits {
+		results[n] = h.MemoryEntry
+	}
 	return results
 }
 
-// memoryQueryTerms splits a search query into lowercase words. A single word
-// is kept as-is. Extra words shorter than 2 characters are dropped so "a"
-// does not match every entry; if that drops everything, the original words
-// are kept.
+// memoryQueryTerms splits a search query into words to look for, without case
+// and accents. A single word is kept as-is. Extra words shorter than 2
+// characters are dropped so "a" does not match every entry; if that drops
+// everything, the original words are kept. A sentence without spaces, as in
+// Japanese, becomes the pairs of characters that text.Terms makes of it.
 func memoryQueryTerms(query string) []string {
-	fields := strings.Fields(strings.ToLower(strings.TrimSpace(query)))
+	var fields []string
+	for _, field := range strings.Fields(query) {
+		pieces := kgtext.Terms(field, nil)
+		if !slices.ContainsFunc(pieces, func(t kgtext.Term) bool { return t.Dense }) {
+			fields = append(fields, kgtext.Fold(field))
+			continue
+		}
+		for _, piece := range pieces {
+			fields = append(fields, piece.Text)
+		}
+	}
 	if len(fields) <= 1 {
 		return fields
 	}
@@ -449,8 +468,8 @@ func memoryQueryTerms(query string) []string {
 // how many words appear in the key. The second is how many appear in the key
 // or the value. A key hit outranks a value-only hit; more hits outrank fewer.
 func memorySearchRank(entry MemoryEntry, terms []string) (int, int) {
-	key := strings.ToLower(entry.Key)
-	value := strings.ToLower(entry.Value)
+	key := kgtext.Fold(entry.Key)
+	value := kgtext.Fold(entry.Value)
 	keyHits := 0
 	hits := 0
 	for _, term := range terms {
@@ -1393,16 +1412,36 @@ func xmlEscape(s string) string {
 
 // sanitizeMemoryKey normalizes a string into a valid memory key.
 func sanitizeMemoryKey(raw string) string {
-	key := strings.ToLower(raw)
-	key = strings.ReplaceAll(key, " ", "_")
+	key := strings.ReplaceAll(strings.ToLower(raw), " ", "_")
 	key = strings.Map(func(r rune) rune {
-		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
+		if isKeyRune(r) || r == '_' || r == '-' {
 			return r
 		}
 		return -1
 	}, key)
-	if len(key) > memoryMaxKeyLength() {
-		key = key[:memoryMaxKeyLength()]
+	return valuetext.Cut(key, memoryMaxKeyLength())
+}
+
+// isKeyRune reports a character that a memory key keeps: a letter, digit or
+// mark of any script, so a fact in Japanese or Arabic has a key of its own.
+func isKeyRune(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r)
+}
+
+// derivedKey makes the part of a memory key that comes from the first line of
+// text, or fallback when that line has no letter or digit.
+func derivedKey(text, fallback string) string {
+	line, _, _ := strings.Cut(text, "\n")
+	line = valuetext.Cut(strings.TrimSpace(line), memoryMaxFirstLine())
+	key := strings.Map(func(r rune) rune {
+		if isKeyRune(r) {
+			return r
+		}
+		return '_'
+	}, strings.ToLower(line))
+	key = valuetext.Cut(strings.Trim(key, "_"), memoryMaxDerivedKey())
+	if key == "" {
+		return fallback
 	}
 	return key
 }
@@ -1657,31 +1696,7 @@ func extractFileReferences(
 // toolResultKey derives a stable memory key from a tool name and its output.
 // Used so every tool call creates a memory entry the LLM can search for.
 func toolResultKey(toolName, result string) string {
-	// Use first line of output or first 40 chars as the key suffix.
-	firstLine := result
-	if idx := strings.Index(result, "\n"); idx >= 0 {
-		firstLine = result[:idx]
-	}
-	firstLine = strings.TrimSpace(firstLine)
-	if len(firstLine) > memoryMaxFirstLine() {
-		firstLine = firstLine[:memoryMaxFirstLine()]
-	}
-	// Sanitize: lowercase, replace non-alphanumeric with underscores.
-	key := strings.ToLower(firstLine)
-	key = strings.Map(func(r rune) rune {
-		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
-			return r
-		}
-		return '_'
-	}, key)
-	key = strings.Trim(key, "_")
-	if len(key) > memoryMaxDerivedKey() {
-		key = key[:memoryMaxDerivedKey()]
-	}
-	if key == "" {
-		key = "output"
-	}
-	return "tool:" + toolName + ":" + key
+	return "tool:" + toolName + ":" + derivedKey(result, "output")
 }
 
 // isToolMemoryWorthy returns true if a tool's results should be auto-captured
@@ -1736,29 +1751,7 @@ func (m *MemoryStore) SaveThinking(text string) int {
 // text and a millisecond timestamp, so consecutive rounds (which often start
 // with similar phrasing, e.g. "Let me...") never collide into the same key.
 func thinkingKey(text string, nowMillis int64) string {
-	firstLine := text
-	if idx := strings.Index(firstLine, "\n"); idx >= 0 {
-		firstLine = firstLine[:idx]
-	}
-	firstLine = strings.TrimSpace(firstLine)
-	if len(firstLine) > memoryMaxFirstLine() {
-		firstLine = firstLine[:memoryMaxFirstLine()]
-	}
-	slug := strings.ToLower(firstLine)
-	slug = strings.Map(func(r rune) rune {
-		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
-			return r
-		}
-		return '_'
-	}, slug)
-	slug = strings.Trim(slug, "_")
-	if len(slug) > memoryMaxDerivedKey() {
-		slug = slug[:memoryMaxDerivedKey()]
-	}
-	if slug == "" {
-		slug = "round"
-	}
-	return fmt.Sprintf("thinking:%d:%s", nowMillis, slug)
+	return fmt.Sprintf("thinking:%d:%s", nowMillis, derivedKey(text, "round"))
 }
 
 // ExtractToolResult saves a tool call result to memory. Only captures results
