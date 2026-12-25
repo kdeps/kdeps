@@ -14,7 +14,7 @@ import (
 )
 
 func TestRunA2AStdio_NoPostRoute(t *testing.T) {
-	err := runA2AStdio(newRunCmd(), &domain.Workflow{}, false)
+	err := runA2AStdio(&domain.Workflow{}, false)
 	require.ErrorIs(t, err, errNoA2ASkill)
 	f := newRunCmd().Flags().Lookup("a2a")
 	require.NotNil(t, f, "kdeps run has --a2a")

@@ -154,7 +154,7 @@ func mcpServerCard(r *stdhttp.Request, workflow *domain.Workflow) map[string]any
 					r,
 					workflow.Settings,
 				) + workflow.Settings.APIServer.MCP.PathOrDefault(),
-				"supportedProtocolVersions": mcpProtocolVersions,
+				"supportedProtocolVersions": slices.Concat(mcpStatelessVersions, mcpHandshakeVersions),
 				"headers": []map[string]any{{
 					"name":        "Authorization",
 					"description": "Bearer and the API auth token of this agent",
@@ -313,7 +313,7 @@ func (s *Server) a2aDispatch(r *stdhttp.Request, msg rpcMessage) (any, *rpcError
 	case "tasks/get", "tasks/cancel":
 		return nil, &rpcError{Code: a2aTaskNotFound, Message: "Task not found: kdeps answers message/send directly"}
 	default:
-		return nil, &rpcError{Code: rpcMethodNotFound, Message: "method not found: " + msg.Method}
+		return nil, methodNotFound(msg.Method)
 	}
 }
 

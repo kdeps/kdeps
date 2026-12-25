@@ -397,10 +397,10 @@ func runChosenInput(
 		return true, errRunOneTransport
 	}
 	if flags.MCP {
-		return true, runMCPStdio(cmd, workflow, debugMode)
+		return true, runMCPStdio(workflow, debugMode)
 	}
 	if flags.A2A {
-		return true, runA2AStdio(cmd, workflow, debugMode)
+		return true, runA2AStdio(workflow, debugMode)
 	}
 	return false, nil
 }
@@ -447,7 +447,9 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 	}
 	defer unlimit()
 	printHostLimit(withOtherAgents(workflow)...)
-	if connErr := ensureWorkflowRuntimeConfig(flags.DevMode, withOtherAgents(workflow)...); connErr != nil {
+	if connErr := ensureWorkflowRuntimeConfig(
+		flags.DevMode, !flags.stdio(), withOtherAgents(workflow)...,
+	); connErr != nil {
 		return withDoctorHint(connErr)
 	}
 	if handled, modeErr := runChosenInput(cmd, workflow, workflowPath, flags, debugMode); handled {

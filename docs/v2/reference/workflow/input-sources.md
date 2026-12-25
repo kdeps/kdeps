@@ -80,9 +80,16 @@ validations:
     - {field: status, type: string, enum: [open, closed], description: "Only orders with this status"}
 ```
 
-The path is behind the API auth token, `rateLimit`, `maxConcurrent` and idempotency keys, like the routes. A stopped workflow wakes on a call. kdeps answers each request with JSON and keeps no session.
+The path is behind the API auth token, `rateLimit`, `maxConcurrent` and idempotency keys, like the routes. A stopped workflow wakes on a call. kdeps answers each request with JSON.
 
-An MCP client that starts its servers itself (Claude Desktop, an IDE) runs `kdeps run --mcp`. kdeps then reads JSON-RPC on stdin and writes the answers on stdout, one per line, with the same tools. The steps run in the folder of the workflow, also when the client starts kdeps in another folder. The calls of one client share a [session](/workflow/sessions). It opens no port and needs no `apiServer.mcp` and no auth token: only the process that started kdeps can write to its stdin. All other output goes to stderr.
+kdeps speaks the MCP versions 2026-07-28 (each request names its version, no handshake), 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05. A request from a web page (it has an `Origin` header) must come from the address of the server or from an origin in [`cors.allowOrigins`](/workflow/cors); any other gets a `403`.
+
+An MCP client that starts its servers itself (Claude Desktop, an IDE) runs `kdeps run --mcp`. kdeps then reads JSON-RPC on stdin and writes the answers on stdout, one per line, with the same tools. The steps run in the folder of the workflow, also when the client starts kdeps in another folder. The calls of one client share a [session](/workflow/sessions). It opens no port and needs no `apiServer.mcp` and no auth token: only the process that started kdeps can write to its stdin. All other output goes to stderr, which most clients keep in a log.
+
+- kdeps connects at once. A call waits while kdeps installs packages or loads a model.
+- When the workflow does not start, the client gets the reason as the answer to its first request.
+- A client that sends a `progressToken` hears which step runs, and every 10 seconds that it still runs.
+- A client that cancels a call ends its run, with the commands it started. So does a client that stops kdeps.
 
 ```json
 {

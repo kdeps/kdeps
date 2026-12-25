@@ -81,6 +81,9 @@ func (s *Server) runRoute(
 		SessionID:     sessionID,
 		WholeResponse: true,
 	}
+	if s.localClient {
+		reqCtx.Ctx = r.Context() // the client can cancel the call
+	}
 	result, err := s.Executor.Execute(workflow, reqCtx)
 	if err != nil {
 		if s.logger != nil {

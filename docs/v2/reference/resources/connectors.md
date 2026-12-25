@@ -325,7 +325,7 @@ component:
 
 </div>
 
-The output is `{"text": "...", "structured": {...}}`: the tool's text, and its `structuredContent` when the server sends one. `operation: list` returns the server's tools with their input schemas. A tool error fails the step. A chat tool with [`mcp:`](/workflow/tools#external-mcp-tools) makes the same call when the model asks for it.
+The output is `{"text": "...", "structured": {...}}`: the tool's text, and its `structuredContent` when the server sends one. Pictures, sounds and files are in `content`, as the server sends them. kdeps connects to servers with and without the `initialize` handshake (MCP 2026-07-28 has none). `operation: list` returns the server's tools with their input schemas. A tool error fails the step. A chat tool with [`mcp:`](/workflow/tools#external-mcp-tools) makes the same call when the model asks for it.
 
 ## A2A
 

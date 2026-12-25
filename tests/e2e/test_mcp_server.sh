@@ -193,5 +193,29 @@ else
     test_failed "mcp server - field error" "$(cat "$MS_DIR/shop.out")"
 fi
 
+# The version without a handshake, over stdin.
+NEW='"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}'
+printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{$NEW}}" \
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"ticket\":\"T-8\"},$NEW}}" \
+    | "$KDEPS_BIN" run "$MS_DIR/workflow.yaml" --mcp > "$MS_DIR/new.out" 2> "$MS_DIR/new.err"
+if grep -q '"supportedVersions":\["2026-07-28"\]' "$MS_DIR/new.out" \
+    && grep '"id":2' "$MS_DIR/new.out" | grep '"resultType":"complete"' | grep -q 'T-8'; then
+    test_passed "mcp server - answers the MCP version without a handshake"
+else
+    test_failed "mcp server - 2026-07-28" "$(cat "$MS_DIR/new.out") $(tail -5 "$MS_DIR/new.err")"
+fi
+
+# A workflow with a mistake: the client hears why.
+mkdir -p "$MS_DIR/bad"
+printf 'apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata: [\n' > "$MS_DIR/bad/workflow.yaml"
+echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+    | "$KDEPS_BIN" run "$MS_DIR/bad" --mcp > "$MS_DIR/bad.out" 2> /dev/null
+CODE=$?
+if [ "$CODE" != "0" ] && grep -q 'kdeps did not start: .*workflow.yaml' "$MS_DIR/bad.out"; then
+    test_passed "mcp server - a start error reaches the client"
+else
+    test_failed "mcp server - start error" "exit $CODE: $(cat "$MS_DIR/bad.out")"
+fi
+
 echo ""
 echo "mcp server E2E tests complete."
