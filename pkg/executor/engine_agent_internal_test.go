@@ -68,7 +68,7 @@ func TestExecuteInlineAgent_ParamsError(t *testing.T) {
 	require.NoError(t, err)
 	agentPath := filepath.Join("..", "..", "examples", "tools", "workflow.yaml")
 	ctx.AgentPaths = map[string]string{"a": agentPath}
-	_, err = e.executeInlineAgent(&domain.AgentCallConfig{Name: "a"}, ctx)
+	_, err = e.executeInlineAgent(&domain.AgentCallConfig{Name: "a"}, "", ctx)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to evaluate params")
 }

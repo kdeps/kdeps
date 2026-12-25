@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // Output retrieves resource outputs.
@@ -38,6 +39,16 @@ func (ctx *ExecutionContext) Output(resourceID string) (interface{}, error) {
 	}
 
 	return nil, fmt.Errorf("output for resource '%s' not found", resourceID)
+}
+
+// Usage is the tokens that the model calls of this run took so far: of the
+// step actionID, or of all steps for "".
+func (ctx *ExecutionContext) Usage(actionID string) map[string]interface{} {
+	meter := usage.From(ctx.Ctx)
+	if actionID == "" {
+		return meter.Total().Map()
+	}
+	return meter.Step(actionID).Map()
 }
 
 // SetOutput stores a resource output.

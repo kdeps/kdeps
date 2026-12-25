@@ -25,6 +25,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
@@ -42,12 +43,14 @@ func (e *Engine) executeAgent(
 	ctx *ExecutionContext,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: executeAgent")
-	return e.executeInlineAgent(resource.Agent, ctx)
+	return e.executeInlineAgent(resource.Agent, resource.ActionID, ctx)
 }
 
-// executeInlineAgent executes an agent call from an inline resource block.
+// executeInlineAgent executes an agent call of step, or of its before: or
+// after:.
 func (e *Engine) executeInlineAgent(
 	cfg *domain.AgentCallConfig,
+	step string,
 	ctx *ExecutionContext,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: executeInlineAgent")
@@ -83,6 +86,7 @@ func (e *Engine) executeInlineAgent(
 		return nil, err
 	}
 
+	callCtx = usage.WithStep(callCtx, step)
 	result, err := createAgentSubEngine(callCtx, e, ctx).Execute(workflow, buildAgentRequestContext(params))
 	if err != nil {
 		return nil, fmt.Errorf("agent %s: %w", cfg.Name, err)

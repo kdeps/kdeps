@@ -38,6 +38,7 @@ func Functions() []string {
 	api := &domain.UnifiedAPI{
 		Input:        func(string, ...string) (interface{}, error) { return nil, os.ErrInvalid },
 		Output:       func(string) (interface{}, error) { return nil, os.ErrInvalid },
+		Usage:        func(string) map[string]interface{} { return nil },
 		Session:      func() (map[string]interface{}, error) { return map[string]interface{}{}, nil },
 		ClearSession: func() error { return nil },
 		RenewSession: func() error { return nil },

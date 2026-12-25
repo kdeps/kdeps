@@ -22,6 +22,7 @@
 package executor
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -32,6 +33,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/runstate"
 	"github.com/kdeps/kdeps/v3/pkg/telemetry"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // Execute executes a workflow.
@@ -102,6 +104,7 @@ func (e *Engine) executeRun(
 	if err != nil {
 		return nil, fmt.Errorf("failed to create execution context: %w", err)
 	}
+	ctx.Ctx, _ = usage.WithMeter(cmp.Or(ctx.Ctx, runCtx))
 	e.setupExecutionContext(ctx, workflow, reqCtx)
 	if reqCtx != nil && ctx.Session != nil {
 		// renewSession() changed the id: the caller sends the new one.

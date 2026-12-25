@@ -71,19 +71,18 @@ func (e *Engine) executeLLM(resource *domain.Resource, ctx *ExecutionContext) (i
 	e.updateLLMMetadata(ctx, modelStr, backendName)
 	e.configureLLMExecutor(llmExecutor, ctx)
 
-	chat := resource.Chat
+	chat := *resource.Chat
+	chat.Step = resource.ActionID
 	if ctx.Request != nil && ctx.Request.TextStream != nil || domain.StepLogFrom(ctx.Ctx) != nil {
-		named := *chat
-		named.ActionID = resource.ActionID
-		chat = &named
+		chat.ActionID = resource.ActionID
 	}
-	result, execErr := llmExecutor.Execute(ctx, chat)
-	return result, execErr
+	return llmExecutor.Execute(ctx, &chat)
 }
 
-// executeInlineLLM executes an inline LLM resource.
+// executeInlineLLM executes a chat in before: or after: of step.
 func (e *Engine) executeInlineLLM(
 	config *domain.ChatConfig,
+	step string,
 	ctx *ExecutionContext,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: executeInlineLLM")
@@ -92,7 +91,9 @@ func (e *Engine) executeInlineLLM(
 		return nil, errors.New("LLM executor not available")
 	}
 
-	return executor.Execute(ctx, config)
+	chat := *config
+	chat.Step = step
+	return executor.Execute(ctx, &chat)
 }
 
 // llmOverrideURLEnv is llm.OverrideURLEnv (the llm package imports this

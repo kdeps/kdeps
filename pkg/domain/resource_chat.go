@@ -89,6 +89,9 @@ type ChatConfig struct {
 	// ActionID is the step this chat runs for. The engine sets it when the
 	// caller reads the reply while the model writes it.
 	ActionID string `yaml:"-" json:"-"`
+	// Step is the step that the tokens of this chat count for: its own, or the
+	// one that has it in before: or after:. Runtime-only.
+	Step string `yaml:"-" json:"-"`
 	// ReasoningOut, when non-nil, receives the assistant turn's
 	// reasoning_content after the call. Runtime-only output field.
 	//

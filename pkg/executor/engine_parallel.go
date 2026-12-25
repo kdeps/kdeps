@@ -33,14 +33,15 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/parallel"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 var (
 	setLiteralRe  = regexp.MustCompile(`\bset\(\s*['"]([^'"]+)['"]`)
-	getLiteralRe  = regexp.MustCompile(`\b(?:get|output)\(\s*['"]([^'"]+)['"]`)
-	dynamicKeyRe  = regexp.MustCompile(`\b(?:set|get|output)\(\s*[^'"\s)]`)
+	getLiteralRe  = regexp.MustCompile(`\b(?:get|output|usage)\(\s*['"]([^'"]+)['"]`)
+	dynamicKeyRe  = regexp.MustCompile(`\b(?:set|get|output|usage)\(\s*[^'"\s)]`)
 	iterStorageRe = regexp.MustCompile(`['"](?:item|loop)['"]\s*\)`)
-	memoryFuncRe  = regexp.MustCompile(`\bmemory_\w+\(|\b(?:s|clearS|renewS)ession\(\s*\)`)
+	memoryFuncRe  = regexp.MustCompile(`\bmemory_\w+\(|\b(?:s|clearS|renewS)ession\(\s*\)|\busage\(\s*\)`)
 )
 
 // sideEffectKeys are YAML keys, at any depth, whose effects (files, scripts,
@@ -353,7 +354,8 @@ func (e *Engine) logRun(
 			slowest = append(slowest, fmt.Sprintf("%s %dms", resources[i].ActionID, times[i].Milliseconds()))
 		}
 	}
-	if len(slowest) == 0 {
+	used := usage.From(ctx.Ctx).Total()
+	if len(slowest) == 0 && used.Calls == 0 {
 		return
 	}
 	line := "Run completed"
@@ -364,5 +366,10 @@ func (e *Engine) logRun(
 	if strings.HasPrefix(resources[0].ActionID, "agent_loop_") {
 		log = e.logger.Debug
 	}
-	log(line, withRequestID(ctx, "duration_ms", took.Milliseconds(), "slowest", strings.Join(slowest, ", "))...)
+	fields := []any{"duration_ms", took.Milliseconds()}
+	if len(slowest) > 0 {
+		fields = append(fields, "slowest", strings.Join(slowest, ", "))
+	}
+	fields = append(fields, used.LogFields()...)
+	log(line, withRequestID(ctx, fields...)...)
 }

@@ -258,6 +258,8 @@ OTEL_SERVICE_NAME=deploy-agent \
 | `kdeps.run.id` | workflow | the run id (a webhook run id, or the request id) |
 | `kdeps.run.waiting` | workflow | `true` when the run waits for an approval |
 | `kdeps.step`, `kdeps.step.type` | step | the action id and the resource type |
+| `gen_ai.request.model` | step | the model of the step's last model call |
+| `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens` | step | the tokens of all model calls of the step |
 | `kdeps.failure.class` | step | the failure class of a failed step |
 
 A failed step and a failed run have the status `Error` with the error message. The other `OTEL_EXPORTER_OTLP_*` variables (headers, traces endpoint) apply as the OpenTelemetry SDK reads them.

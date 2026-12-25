@@ -74,7 +74,7 @@ func langchainChatCall(
 		if requestConfig.Live != nil {
 			opts = append(opts, streamingTo(backend, requestConfig.Live.Attempt(len(requestConfig.Tools) > 0)))
 		}
-		resp, err := generateAccounted(&call, llmMessages, func() (*llms.ContentResponse, error) {
+		resp, err := generateAccounted(reqCtx, &call, llmMessages, func() (*llms.ContentResponse, error) {
 			return model.GenerateContent(reqCtx, llmMessages, opts...)
 		})
 		if err != nil {
@@ -214,8 +214,8 @@ func responseMapFromLangchain(resp *llms.ContentResponse, cfg *domain.ChatConfig
 		message[fieldToolCalls] = toAnySlice(calls)
 	}
 	out := map[string]any{jsonFieldModel: cfg.Model, "done": true, jsonFieldMessage: message}
-	if prompt, completion := reportedUsage(resp); prompt+completion > 0 {
-		out[fieldUsage] = usageMap(prompt, completion)
+	if used := reportedUsage(resp); used.Input+used.Output > 0 {
+		out[fieldUsage] = usageMap(used.Input, used.Output)
 	}
 	if cutOff(resp) {
 		out[fieldTruncated] = true

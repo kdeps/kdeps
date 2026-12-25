@@ -27,6 +27,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // executeComponentCall handles a run.component: block. It:
@@ -42,6 +43,14 @@ import (
 func (e *Engine) executeComponentCall(
 	resource *domain.Resource,
 	ctx *ExecutionContext,
+) (interface{}, error) {
+	return e.callComponent(resource, resource.ActionID, ctx)
+}
+
+// callComponent runs the component call of resource, which step makes: itself,
+// or in its before: or after:.
+func (e *Engine) callComponent(
+	resource *domain.Resource, step string, ctx *ExecutionContext,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: executeComponentCall")
 
@@ -68,6 +77,7 @@ func (e *Engine) executeComponentCall(
 	if child.Ctx, err = withComponentCall(child.Ctx, cfg.Name); err != nil {
 		return nil, err
 	}
+	child.Ctx = usage.WithStep(child.Ctx, step)
 	injected := e.buildInjectedInputs(cfg, comp)
 	injectErr := e.injectComponentInputs(injected, comp.Interface, callerID, cfg, ctx, child)
 	if injectErr != nil {

@@ -83,6 +83,19 @@ type Event struct {
 	// DurationMs is how long the step took (resource.completed and
 	// resource.failed).
 	DurationMs int64 `json:"durationMs,omitempty"`
+	// Usage is the tokens that the model calls of the step took
+	// (resource.completed and resource.failed). Nil: it called no model.
+	Usage *Usage `json:"usage,omitempty"`
+}
+
+// Usage is what the model calls of a step took.
+type Usage struct {
+	// Model is the model of the last call.
+	Model        string `json:"model,omitempty"`
+	Calls        int64  `json:"calls"`
+	InputTokens  int64  `json:"inputTokens"`
+	CachedTokens int64  `json:"cachedTokens,omitempty"`
+	OutputTokens int64  `json:"outputTokens"`
 }
 
 func workflowEvent(name EventName, workflowID string) Event {

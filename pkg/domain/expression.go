@@ -99,6 +99,10 @@ type UnifiedAPI struct {
 	// Output retrieves resource outputs.
 	Output func(resourceID string) (interface{}, error)
 
+	// Usage is the tokens that the model calls of this run took so far: of
+	// one step, or of all steps for "".
+	Usage func(actionID string) map[string]interface{}
+
 	// Item retrieves items iteration context (current, prev, next, index, count).
 	Item func(itemType ...string) (interface{}, error)
 

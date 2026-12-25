@@ -20,6 +20,7 @@ package expression
 
 import (
 	"os"
+	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/namespace"
 )
@@ -132,6 +133,13 @@ func (e *Evaluator) addContextAPIWrappers(evalEnv map[string]interface{}) {
 				return nil
 			}
 			return val
+		}
+	}
+	if _, own := evalEnv["usage"]; !own && e.api.Usage != nil {
+		// usage() is the tokens of the run so far, usage('step') of one step.
+		// A value of the workflow with this name stays what it is.
+		evalEnv["usage"] = func(actionID ...string) interface{} {
+			return e.api.Usage(strings.Join(actionID, ""))
 		}
 	}
 	if e.api.Session != nil {

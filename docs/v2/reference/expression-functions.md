@@ -133,6 +133,17 @@ Accesses the output of a completed resource.
 output('llmResource')        # Get LLM output
 ```
 
+### Usage(actionId?)
+Gives the tokens that the model calls of this run took so far: of one step, or of all steps.
+
+**Examples:**
+```yaml
+usage('summarize')             # one step
+usage().totalTokens            # all steps so far
+```
+
+The result has `calls`, `promptTokens`, `cachedTokens` (the part of `promptTokens` that the provider read from its cache), `completionTokens` and `totalTokens`. See [Usage and cost](/workflow/usage).
+
 ### Secret(name)
 Returns a secret from the vault: `secrets.age` next to the workflow, then `~/.kdeps/secrets.age`. An unknown name or a locked vault fails the expression. See [Secrets](/reference/workflow/secrets).
 

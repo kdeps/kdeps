@@ -1333,7 +1333,7 @@ apiResponse:
     parsed: get('llmResource').answer            # if output.json: true with key "answer"
 ```
 
-`usage` adds up all model calls of the step, tool rounds included. It is there when the provider reports token counts. A JSON answer has only the keys of the model.
+`usage` adds up all model calls of the step, tool rounds included. It is there when the provider reports token counts. A JSON answer has only the keys of the model: read its tokens with `usage('llmResource')`. See [Usage and cost](/workflow/usage).
 
 `cached: true` is in the output when the answer comes from [`model.cache`](#keep-answers).
 
