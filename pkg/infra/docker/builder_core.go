@@ -88,7 +88,6 @@ type DockerfileData struct {
 	UVImageTag           string            // Docker image tag for uv COPY --from sources
 	LlamafileModels      []LlamafileModel  // Llamafiles to pre-bake (file backend, not Ollama)
 	Pybot                *PybotArchive     // PyBot to pre-bake: a chat names no model, or names pybot
-	CompanyCA            string            // Lines that make the image trust the certificate of the company network
 }
 
 // Builder builds Docker images from workflows.
