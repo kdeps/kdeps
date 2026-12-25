@@ -134,6 +134,20 @@ apiResponse:
 
 </div>
 
+The `targetActionId` step gives the answer of every route, so it must take this one too. Otherwise the caller gets a `404`. Add the step to its `requires`, and the route to its `validations.routes` when it has that list:
+
+```yaml
+# resources/response.yaml (part)
+flow:
+  requires: [answer, forgetMe]
+validations:
+  routes: [/ask, /forget-me]
+apiResponse:
+  response:
+    answer: get('answer')?.message.content
+    deleted: get('deleted')
+```
+
 Use an id that the person cannot choose, such as `info('sessionId')` or a value from a login. With an id from the request, a person could delete the conversation of somebody else.
 
 ## See also
