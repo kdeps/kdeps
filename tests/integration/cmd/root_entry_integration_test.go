@@ -62,7 +62,8 @@ func TestRootEntry_AgentLoopFlagIsUnknown(t *testing.T) {
 	root.SetErr(&out)
 	root.SetArgs([]string{"--agent-loop"})
 	err := root.Execute()
-	require.EqualError(t, err, "unknown flag: --agent-loop")
+	require.EqualError(t, err, "unknown flag: --agent-loop\n"+
+		"To chat with an agent, make a project: kdeps new my-agent --template assistant, then run kdeps run in it")
 }
 
 // A mistyped command, or a command name from another group, is named as one,

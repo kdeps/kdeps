@@ -200,6 +200,9 @@ func rootArgs(cmd *cobra.Command, args []string) error {
 	if _, err := os.Stat(args[0]); err == nil || strings.ContainsAny(args[0], `/\.`) {
 		return cobra.MaximumNArgs(1)(cmd, args)
 	}
+	if note := oldCommandNote(args); note != "" {
+		return fmt.Errorf("%q is a command of an older kdeps. %s", args[0], note)
+	}
 	return unknownCommandError(cmd, args[0])
 }
 
@@ -258,7 +261,7 @@ func explainArgErrors(root *cobra.Command) {
 	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
 		var bad *pflag.InvalidValueError
 		if !errors.As(err, &bad) {
-			return err
+			return explainOldFlag(c, err)
 		}
 		return fmt.Errorf("--%s needs %s, not %q\nRun %s --help to see the flags",
 			bad.GetFlag().Name, flagValueKind(bad.GetFlag().Value.Type()), bad.GetValue(), c.CommandPath())

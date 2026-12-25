@@ -70,6 +70,14 @@ fix.done: "Changed {files} file(s). See the changes with git diff."
 fix.done_copies: "Changed {files} file(s). Git did not have the old text of {kept} of them: it is next to each, in NAME.bak."
 # After the problems of a project that was made for an older kdeps.
 fix.hint: "This is the format of an older kdeps. To change the files to the format of this one: kdeps validate --fix"
+# A command, a flag or a project of an older kdeps, and what to use now.
+old.registry: "The registry commands have no group now: kdeps {sub}"
+old.submit: "Now: kdeps create OWNER/REPO@TAG"
+old.chat: "To chat with an agent, make a project: kdeps new my-agent --template assistant, then run kdeps run in it"
+old.serve: "Now: kdeps run"
+old.konfig: "To move your settings to another computer: kdeps backup and kdeps restore"
+old.gone: "This kdeps has no such command"
+old.pkl: "\nThis is a project of kdeps v1 (workflow.pkl). This kdeps does not read .pkl files: make a new project with kdeps new, and copy your prompts into it"
 # kdeps env --example.
 env.example.head: |-
   # The variables that this project reads, written by: kdeps env --example

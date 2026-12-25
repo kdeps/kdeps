@@ -274,8 +274,8 @@ func (v *validation) directory(inputPath string) error {
 	workflowPath := FindWorkflowFile(inputPath)
 	if workflowPath == "" {
 		return fmt.Errorf(
-			"no agency.yaml, component.yaml, or workflow.yaml found in %s",
-			inputPath,
+			"no agency.yaml, component.yaml, or workflow.yaml found in %s%s",
+			inputPath, pklNote(inputPath),
 		)
 	}
 	return v.workflowFile(workflowPath)

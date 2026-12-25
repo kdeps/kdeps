@@ -70,7 +70,30 @@ This is the format of an older kdeps. To change the files to the format of this 
 
 ## A package of an old project
 
-`kdeps validate --fix` does not change a `.kdeps` file. Change the project, then pack it again with `kdeps bundle package`.
+`kdeps validate --fix` does not change a `.kdeps` file. Change the project, then pack it again with `kdeps bundle package`. If you have only the package, unpack it first:
+
+```bash
+mkdir my-agent && tar xzf my-agent-1.0.0.kdeps -C my-agent
+```
+
+## Old commands and settings
+
+If you use an old command, kdeps names the new one.
+
+| Old | New |
+|---|---|
+| `kdeps registry install`, `search`, `list`, ... | `kdeps install`, `kdeps search`, `kdeps list`, ... |
+| `kdeps submit` | `kdeps create OWNER/REPO@TAG` |
+| `kdeps chat`, `kdeps serve`, and `kdeps` with `--model` or `--system` | A project: `kdeps new my-agent --template assistant`, then `kdeps run` |
+| `kdeps konfig export` | `kdeps backup` |
+| `bot_connections` in `~/.kdeps/config.yaml` | `kdeps secret set telegram_bot_token`. See [Chat bots](/workflow/chat-bots). |
+| `smtp_connections` and `imap_connections` | `kdeps secret set email_password`. See [Email](/workflow/resources/email). |
+
+`kdeps doctor` lists the old settings in `config.yaml`.
+
+## A project of kdeps v1
+
+A project with a `workflow.pkl` file is for kdeps v0 or v1. This kdeps does not read `.pkl` files. Make a new project with `kdeps new`, and copy your prompts and scripts into it.
 
 ## See also
 

@@ -50,6 +50,14 @@ var (
 		"agents":             true,
 	}
 
+	// goneTopLevelKeys are the keys of an older kdeps, and what to use now.
+	goneTopLevelKeys = map[string]string{
+		"bot_connections": "give the token of each bot with kdeps secret set, such as " +
+			"kdeps secret set telegram_bot_token (/workflow/chat-bots)",
+		"smtp_connections": "see /workflow/resources/email for the settings of email_send",
+		"imap_connections": "see /workflow/resources/email for the settings of email_read",
+	}
+
 	knownApprovalEmailKeys = map[string]bool{
 		"to": true, "from": true, "link_url": true,
 		"smtp_host": true, "smtp_port": true, "smtp_username": true, "smtp_password": true,
