@@ -29,6 +29,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 )
 
 // forceRetryLoopExit, when true, breaks out of executeRequestWithRetry instead of
@@ -57,6 +58,9 @@ func (e *Executor) executeRequestWithRetry(
 		resp, err := client.Do(req)
 		if err != nil {
 			lastErr = err
+			if netenv.Refused(err) {
+				return nil, fmt.Errorf("HTTP request failed: %w. %s", err, netenv.Advice(err))
+			}
 			if attempt < maxAttempts && e.shouldRetry(retryConfig, err) &&
 				waitRetry(req.Context(), e.calculateBackoff(retryConfig, attempt)) == nil {
 				continue

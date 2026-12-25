@@ -28,9 +28,11 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/overflow"
 )
 
@@ -226,6 +228,33 @@ func tooLongStep(err error) error {
 		sep = " "
 	}
 	return fmt.Errorf("%w%s%s", err, sep, modelErrors().TooLong.NextStep)
+}
+
+type causeKey struct{}
+
+// withCause returns ctx for one model call, and a function that adds the
+// reason of a network failure to its error. langchaingo replaces every such
+// reason with "network error: failed to reach API server".
+func withCause(ctx context.Context) (context.Context, func(error) error) {
+	cause := &atomic.Pointer[error]{}
+	return context.WithValue(ctx, causeKey{}, cause), func(err error) error {
+		at := cause.Load()
+		if err == nil || at == nil || !strings.HasPrefix(err.Error(), "network error") {
+			return err
+		}
+		full := fmt.Errorf("%w: %w", err, *at)
+		if advice := netenv.Advice(*at); advice != "" {
+			full = fmt.Errorf("%w. %s", full, advice)
+		}
+		// The caller of a served API does not get the addresses of this network.
+		return &ModelError{Unreachable: true, Message: err.Error(), Err: full}
+	}
+}
+
+func noteCause(ctx context.Context, err error) {
+	if cause, ok := ctx.Value(causeKey{}).(*atomic.Pointer[error]); ok {
+		cause.Store(&err)
+	}
 }
 
 // statusRe finds a provider HTTP status in a client error text.

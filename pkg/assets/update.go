@@ -474,7 +474,7 @@ func plan(id string, t target, it Item, pub IndexItem) Change {
 		return skip(ch, "newer versions need a newer kdeps; run kdeps upgrade")
 	case !ok:
 		if t.name != "" && it.BaseVersion == "" && !it.Downloaded {
-			ch.Action, ch.Note = ActionFailed, "no such item"
+			ch.Action, ch.Note = ActionFailed, noSuchItem
 			return ch
 		}
 		ch.Action = ActionCurrent

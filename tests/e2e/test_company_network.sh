@@ -132,10 +132,10 @@ cn_kdeps() {
 
 cn_kdeps config --set "network.proxy=http://127.0.0.1:$CN_PORT" >/dev/null 2>&1
 CN_OUT=$(cn_kdeps run "$CN_DIR/app" 2>&1)
-if [[ "$CN_OUT" == *"unknown authority"* && "$CN_OUT" != *"through the proxy"* ]]; then
-    test_passed "company network - a certificate that is not known is refused"
+if [[ "$CN_OUT" == *'does not trust \"Example Corp Root CA\"'*"network.ca_file"* && "$CN_OUT" != *"through the proxy"* ]]; then
+    test_passed "company network - an unknown certificate is refused, and the error names the setting"
 else
-    test_failed "company network - a certificate that is not known is refused" "$CN_OUT"
+    test_failed "company network - an unknown certificate is refused, and the error names the setting" "$CN_OUT"
 fi
 
 cn_kdeps config --set "network.ca_file=$CN_DIR/ca.pem" --set network.no_proxy=.other.example >/dev/null 2>&1

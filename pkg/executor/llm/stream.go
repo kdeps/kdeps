@@ -1312,7 +1312,7 @@ func (e *Executor) StreamChat(
 	opts := buildStreamOpts(cfg, backend, w)
 
 	ctx = attachReasoningEcho(ctx, backend, cfg)
-	resp, err := generateAccounted(ctx, cfg, messages, func() (*llms.ContentResponse, error) {
+	resp, err := generateAccounted(ctx, cfg, messages, func(ctx context.Context) (*llms.ContentResponse, error) {
 		return model.GenerateContent(ctx, messages, opts...)
 	})
 	if err != nil {
@@ -1409,7 +1409,7 @@ func (e *Executor) streamChatOnce(
 	opts := buildStreamOpts(cfg, backend, w)
 
 	ctx = attachReasoningEcho(ctx, backend, cfg)
-	resp, err := generateAccounted(ctx, cfg, messages, func() (*llms.ContentResponse, error) {
+	resp, err := generateAccounted(ctx, cfg, messages, func(ctx context.Context) (*llms.ContentResponse, error) {
 		return model.GenerateContent(ctx, messages, opts...)
 	})
 	if err != nil {
@@ -1541,7 +1541,7 @@ func generateAccounted(
 	ctx context.Context,
 	cfg *domain.ChatConfig,
 	messages []llms.MessageContent,
-	call func() (*llms.ContentResponse, error),
+	call func(context.Context) (*llms.ContentResponse, error),
 ) (*llms.ContentResponse, error) {
 	backend := cmp.Or(cfg.Backend, BackendFile)
 	if err := usage.Allow(ctx, cfg.Model, backend); err != nil {
@@ -1553,14 +1553,15 @@ func generateAccounted(
 		atomic.StoreInt64(&lastCallIn, liveIn)
 	}
 	outBefore := atomic.LoadInt64(&liveOutputs)
-	resp, err := call()
+	callCtx, explain := withCause(ctx)
+	resp, err := call(callCtx)
 	streamedOut := atomic.LoadInt64(&liveOutputs) - outBefore
 	if err != nil {
 		addLive(&liveInputs, -liveIn)
 		addLive(&liveOutputs, -streamedOut)
 		// The provider status and the model travel with the error, so a
 		// served API can answer with them.
-		return nil, asModelError(err, cfg.Backend, cfg.Model)
+		return nil, asModelError(explain(err), cfg.Backend, cfg.Model)
 	}
 	warnCutOff(cfg, resp)
 	used := reportedUsage(resp)

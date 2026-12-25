@@ -150,7 +150,7 @@ func TestPermissionPolicy_MissingAssetNotInstallableFailsClosed(t *testing.T) {
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("KDEPS_ASSETS_DIR", t.TempDir())
 	t.Setenv(assets.SourceEnv, "")
-	assets.SetOnDemand(func(string) bool { return false })
+	assets.SetOnDemand(func(string) error { return assets.ErrNoSuchItem })
 	t.Cleanup(func() { assets.SetOnDemand(nil) })
 	initPermissionPolicy()
 	t.Cleanup(initPermissionPolicy)

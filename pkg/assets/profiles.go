@@ -20,11 +20,13 @@ package assets
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 )
 
 // BaseSets are what kdeps run and validate load for every workflow: the
@@ -236,13 +238,40 @@ func MissingOf(want []string) []string {
 // command line, which owns the context and the network policy).
 //
 //nolint:gochecknoglobals // installed once at startup
-var onDemand func(id string) bool
+var (
+	onDemand func(id string) error
+	// onDemandFailed is why an item was not installed, by id.
+	onDemandFailed sync.Map
+)
+
+// ErrNoIndex says that no source gave the list of the published assets.
+var ErrNoIndex = errors.New("assets: download index")
 
 // SetOnDemand sets the installer InstallOnDemand uses.
-func SetOnDemand(fn func(id string) bool) { onDemand = fn }
+func SetOnDemand(fn func(id string) error) { onDemand = fn }
+
+const noSuchItem = "no such item"
+
+// ErrNoSuchItem is the error of an installer for an id that kdeps does not have.
+var ErrNoSuchItem = errors.New(noSuchItem)
 
 // InstallOnDemand installs id when an installer is set, reporting whether
 // it is now available.
 func InstallOnDemand(id string) bool {
-	return onDemand != nil && onDemand(id)
+	if onDemand == nil {
+		return false
+	}
+	err := onDemand(id)
+	if err != nil && !errors.Is(err, ErrNoSuchItem) {
+		onDemandFailed.Store(id, err)
+	}
+	return err == nil
+}
+
+// OnDemandError is why InstallOnDemand could not download id, or nil. It is nil
+// too for an id that kdeps does not have.
+func OnDemandError(id string) error {
+	err, _ := onDemandFailed.Load(id)
+	failed, _ := err.(error)
+	return failed
 }

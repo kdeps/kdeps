@@ -380,3 +380,30 @@ export.ci.gitlab: |-
       when: always
       reports:
         junit: results.xml
+
+# A request that the network of a company refuses. {issuer} made the
+# certificate that the proxy or the server showed, {proxy} is the address of
+# the proxy, {file} is network.ca_file.
+network.certificate: >-
+  This computer does not trust {issuer}, which made the certificate. If that is
+  your company, get its root certificate from your IT department and run:
+  kdeps config --set network.ca_file=FILE
+  (https://kdeps.com/workflow/company-network)
+network.other_certificate: >-
+  This computer does not trust {issuer}, which made the certificate, and
+  {file} (network.ca_file) does not have it. Ask your IT department for the
+  root certificate (https://kdeps.com/workflow/company-network)
+network.login: >-
+  The proxy {proxy} needs a login, and got none or a wrong one. Write it in the
+  address of the proxy: kdeps config --set network.proxy=http://USER:PASSWORD@HOST:PORT
+  (https://kdeps.com/workflow/company-network)
+network.blocked: >-
+  The proxy {proxy} does not allow this address. Ask your IT department to
+  allow it (https://kdeps.com/workflow/company-network)
+network.proxy: >-
+  kdeps gets no connection through the proxy {proxy}. Check HTTPS_PROXY, or
+  network.proxy in kdeps config
+# kdeps doctor: nothing answers, and no proxy is set.
+network.no_proxy_set: >-
+  connect to the internet, or behind a proxy:
+  kdeps config --set network.proxy=http://HOST:PORT

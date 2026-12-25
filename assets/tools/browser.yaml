@@ -1,4 +1,4 @@
-version: 1.3.0
+version: 1.4.0
 category: web
 aliases: [browse, playwright, browser_ops]  # other names a model may call it by; the model is shown only this tool's name
 description: 'Drive a real browser with Playwright: open a page, run ordered steps (navigate, click, fill, type, upload, download, select, check, uncheck, hover, scroll, press, clear, evaluate, screenshot, wait, tab), then return the page URL, HTTP status, title, text and each step''s result. Use for pages that need JavaScript, a login or a form. Use web_scraper for a plain page.'
@@ -237,6 +237,9 @@ python:
                 fail("%s is a file to download, not a page. Get it with http_request" % u)
             if "Timeout" in line:
                 fail("%s did not load in %s" % (u, limit))
+            if "ERR_CERT_AUTHORITY_INVALID" in line or "SEC_ERROR_UNKNOWN_ISSUER" in line:
+                fail("cannot open %s: the browser does not trust the certificate. It has its own list of authorities: "
+                     "https://kdeps.com/workflow/company-network#add-the-certificate-to-the-browser" % u)
             fail("cannot open %s: %s" % (u, line.replace(" at " + u, "")))
 
     def value(a, *keys):

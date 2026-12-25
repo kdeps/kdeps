@@ -14,6 +14,7 @@
 package llm
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -60,13 +61,18 @@ func TestReportedUsage_OfEachProvider(t *testing.T) {
 func TestGenerateAccounted_CountsForTheStep(t *testing.T) {
 	ctx, meter := usage.WithMeter(t.Context())
 	cfg := &domain.ChatConfig{Model: "m", Backend: "openai", Step: "ask"}
-	_, err := generateAccounted(ctx, cfg, nil, func() (*llms.ContentResponse, error) {
+	_, err := generateAccounted(ctx, cfg, nil, func(context.Context) (*llms.ContentResponse, error) {
 		return answered(map[string]any{"PromptTokens": 7, "CompletionTokens": 3}), nil
 	})
 	require.NoError(t, err)
 	assert.Equal(t, usage.Totals{Calls: 1, Input: 7, Output: 3, Model: "m", NoPrice: true}, meter.Step("ask"))
 
-	_, err = generateAccounted(ctx, cfg, nil, func() (*llms.ContentResponse, error) { return answered(nil), nil })
+	_, err = generateAccounted(
+		ctx,
+		cfg,
+		nil,
+		func(context.Context) (*llms.ContentResponse, error) { return answered(nil), nil },
+	)
 	require.NoError(t, err)
 	assert.True(t, meter.Step("ask").Estimated, "a provider that reports nothing gets an estimate")
 }

@@ -66,6 +66,9 @@ func withStreamErrors(base http.RoundTripper) http.RoundTripper {
 
 func (t *streamErrorTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	resp, err := t.base.RoundTrip(req)
+	if err != nil {
+		noteCause(req.Context(), err)
+	}
 	if err != nil || resp == nil || resp.Body == nil {
 		return resp, err
 	}

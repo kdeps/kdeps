@@ -31,6 +31,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
@@ -289,6 +290,13 @@ func requiredInputProblem(cc *domain.ComponentCallConfig, name string) string {
 func unknownComponentMessage(name string, candidates []string) string {
 	if hint := suggest.Hint(name, candidates); hint != "" {
 		return fmt.Sprintf("component %q not found%s", name, hint)
+	}
+	if err := assets.OnDemandError(assets.ID(componentsAssetSet, name)); err != nil {
+		text := fmt.Sprintf("component %q could not be downloaded: %v", name, err)
+		if advice := netenv.Advice(err); advice != "" {
+			text += ". " + advice
+		}
+		return text
 	}
 	return fmt.Sprintf(
 		"component %q not found: it is not in components/ and not a kdeps component"+

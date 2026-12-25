@@ -121,7 +121,7 @@ func (c *Client) Disabled() bool { return len(c.sources) == 0 }
 func (c *Client) Index(ctx context.Context) (Index, error) {
 	data, err := c.get(ctx, func(s source) string { return s.index() })
 	if err != nil {
-		return Index{}, fmt.Errorf("assets: download index: %w", err)
+		return Index{}, fmt.Errorf("%w: %w", ErrNoIndex, err)
 	}
 	return ParseIndex(data)
 }
