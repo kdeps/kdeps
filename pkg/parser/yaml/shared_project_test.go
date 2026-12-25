@@ -53,3 +53,12 @@ func TestParseWorkflow_NeedsANewerKdeps(t *testing.T) {
 	require.ErrorContains(t, err, "this project needs kdeps >=3.43.0, and this is kdeps 3.42.0: run kdeps --upgrade")
 	require.NoError(t, parseText(t, `kdeps: ">=3.42.0"`+rest))
 }
+
+func TestParseWorkflow_KnowsTheKdepsKey(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "workflow.yaml")
+	require.NoError(t, os.WriteFile(path, []byte("kdeps: \">=3.43.0\"\napiVersion: kdeps.io/v1\nkind: Workflow\n"+
+		"metadata: {name: a, version: 1.0.0, targetActionId: x}\n"), 0o600))
+	workflow, err := yaml.NewParser(nil, nil).ParseWorkflow(path)
+	require.NoError(t, err)
+	require.Empty(t, workflow.KeyWarnings)
+}

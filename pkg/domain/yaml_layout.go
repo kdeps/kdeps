@@ -571,7 +571,7 @@ func (w *Workflow) UnmarshalYAML(node *yaml.Node) error {
 // is the user's own, for example to hold a YAML anchor.
 func checkWorkflowKey(key, value *yaml.Node, warnings []string) []string {
 	switch key.Value {
-	case "apiVersion", "kind", "resources", "evals":
+	case "apiVersion", "kind", "kdeps", "resources", "evals":
 		return warnings
 	case "databases":
 		for i := 0; i+1 < len(value.Content); i += 2 {
@@ -595,7 +595,9 @@ func checkWorkflowKey(key, value *yaml.Node, warnings []string) []string {
 			return append(warnings, text+keyIgnoredNote)
 		}
 	}
-	known := []string{"apiVersion", "databases", "deploy", "evals", "kind", "metadata", "repl", "resources", "session"}
+	known := []string{
+		"apiVersion", "databases", "deploy", "evals", "kdeps", "kind", "metadata", "repl", "resources", "session",
+	}
 	return append(warnings, unknownKeyWarning(key, "workflow", known)+keyIgnoredNote)
 }
 
