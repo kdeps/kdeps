@@ -211,7 +211,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "kdeps runs it"},
 			{Label: "the result goes back to the model"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps add", "kdeps env", "kdeps export k8s", "kdeps install"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps add", "kdeps doctor", "kdeps env", "kdeps export k8s"},
 		Code:   []string{"kdeps (agent loop)", "agent.CheckChatSettings", "agent.definedAs"},
 	},
 }

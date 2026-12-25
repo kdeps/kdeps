@@ -141,6 +141,11 @@ func runRepeated(ctx context.Context, handler stdhttp.Handler, tc domain.TestCas
 func runOne(ctx context.Context, handler stdhttp.Handler, tc domain.TestCase, opts Options) Result {
 	kdeps_debug.Log("enter: selftest.runOne")
 	started := time.Now()
+	restore, err := setEnv(tc.Env)
+	defer restore()
+	if err != nil {
+		return Result{Name: tc.Name, Err: err}
+	}
 	cookies := map[string]*stdhttp.Cookie{}
 	var res Result
 	for i, one := range tc.Requests() {
@@ -157,6 +162,33 @@ func runOne(ctx context.Context, handler stdhttp.Handler, tc domain.TestCase, op
 	}
 	res.Name, res.Duration = tc.Name, time.Since(started)
 	return res
+}
+
+// setEnv sets the variables of a case. The cases run one after the other, so
+// no other case sees them. The function it returns puts the old values back.
+func setEnv(vars map[string]string) (func(), error) {
+	type old struct {
+		name, value string
+		set         bool
+	}
+	var before []old
+	restore := func() {
+		for _, o := range before {
+			if o.set {
+				_ = os.Setenv(o.name, o.value)
+			} else {
+				_ = os.Unsetenv(o.name)
+			}
+		}
+	}
+	for name, value := range vars {
+		was, set := os.LookupEnv(name)
+		before = append(before, old{name, was, set})
+		if err := os.Setenv(name, value); err != nil {
+			return restore, fmt.Errorf("env: %s: %w", name, err)
+		}
+	}
+	return restore, nil
 }
 
 // Mismatches lists the errors that err joins, one for each check that failed.

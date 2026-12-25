@@ -133,6 +133,11 @@ func ensureConnectionsAndKeys(dev bool, workflows []*domain.Workflow) error {
 // kdeps run makes the API token and the default backend itself, so they do
 // not fail here.
 func checkRuntimeConfig(workflows ...*domain.Workflow) error {
+	return runtimeConfigError(false, workflows)
+}
+
+// runtimeConfigError is checkRuntimeConfig; with quiet it prints nothing.
+func runtimeConfigError(quiet bool, workflows []*domain.Workflow) error {
 	refs, modelBackends, _ := scanWorkflows(workflows)
 	missingEnvs, toolErrs := missingToolsAndEnv(workflows)
 	var missingConns []connRef
@@ -145,6 +150,9 @@ func checkRuntimeConfig(workflows ...*domain.Workflow) error {
 	if len(missingConns) == 0 && len(missingKeys) == 0 && len(missingEnvs) == 0 && len(toolErrs) == 0 {
 		return nil
 	}
+	if quiet {
+		return missingConfig(missingConns, missingKeys, missingEnvs, toolErrs)
+	}
 	printMissingConnectionEnvVars(missingConns, missingKeys, false, false, modelBackends)
 	if len(missingConns) == 0 && len(missingKeys) == 0 {
 		fmt.Fprint(os.Stderr, "\n--- Missing runtime configuration ---\n")
@@ -155,18 +163,30 @@ func checkRuntimeConfig(workflows ...*domain.Workflow) error {
 	for _, t := range toolErrs {
 		fmt.Fprintf(os.Stderr, "# %s\n\n", t)
 	}
+	return missingConfig(missingConns, missingKeys, missingEnvs, toolErrs)
+}
+
+func missingConfig(conns []connRef, keys, envs, toolErrs []string) error {
 	var names []string
-	for _, r := range missingConns {
+	for _, r := range conns {
 		names = append(names, fmt.Sprintf("%s connection %q", r.kind, r.name))
 	}
-	for _, b := range missingKeys {
+	for _, b := range keys {
 		names = append(names, b+" API key")
 	}
-	for _, e := range missingEnvs {
+	for _, e := range envs {
 		names = append(names, "environment variable "+e)
 	}
 	names = append(names, toolErrs...)
-	return fmt.Errorf("missing runtime configuration: %s", strings.Join(names, ", "))
+	return &missingConfigError{names: names}
+}
+
+// missingConfigError names what the workflows need and this computer does not
+// have. The files themselves are correct.
+type missingConfigError struct{ names []string }
+
+func (e *missingConfigError) Error() string {
+	return "missing runtime configuration: " + strings.Join(e.names, ", ")
 }
 
 // scanWorkflows aggregates the connections, cloud LLM backends, and apiServer
@@ -336,6 +356,9 @@ func collectRuntimeRefs(wf *domain.Workflow) *connCollector {
 // requiredEnvPattern matches env('NAME') with no fallback argument.
 var requiredEnvPattern = regexp.MustCompile(`\benv\(\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]\s*\)`)
 
+// defaultedEnvPattern matches env('NAME', fallback).
+var defaultedEnvPattern = regexp.MustCompile(`\benv\(\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]\s*,`)
+
 // missingToolsAndEnv returns the unset values that the workflows need at run
 // time: each env('NAME') with no fallback in a workflow's own resources, and
 // the env sources that each called tool asset declares.
@@ -403,7 +426,11 @@ func appendUnsetEnv(envs []string, wf *domain.Workflow) []string {
 
 // requiredEnvNames lists each env('NAME') with no fallback in the resources
 // of wf and in the headers of its web routes.
-func requiredEnvNames(wf *domain.Workflow) []string {
+func requiredEnvNames(wf *domain.Workflow) []string { return envNamesIn(wf, requiredEnvPattern) }
+
+// envNamesIn lists the first group of each match of pattern in the resources
+// of wf and in the headers of its web routes.
+func envNamesIn(wf *domain.Workflow, pattern *regexp.Regexp) []string {
 	var envs []string
 	var parts []any
 	for _, res := range wf.Resources {
@@ -421,7 +448,7 @@ func requiredEnvNames(wf *domain.Workflow) []string {
 		}
 		// A quoted YAML text holds its own quotes as '' or \".
 		text := strings.NewReplacer("''", "'", `\"`, `"`).Replace(string(data))
-		for _, m := range requiredEnvPattern.FindAllStringSubmatch(text, -1) {
+		for _, m := range pattern.FindAllStringSubmatch(text, -1) {
 			if !slices.Contains(envs, m[1]) {
 				envs = append(envs, m[1])
 			}

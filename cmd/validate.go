@@ -47,7 +47,7 @@ import (
 // newValidateCmd creates the validate command.
 func newValidateCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newValidateCmd")
-	format := formatText
+	format, skipEnv := formatText, false
 	cmd := &cobra.Command{
 		Use:   "validate [path...]",
 		Short: "Validate YAML configuration",
@@ -72,6 +72,10 @@ Accepts (the current folder when no path is given):
 Each mistake starts with its place, file:line:column. --format json is for a
 program, and --format github shows the mistakes on a pull request.
 
+A variable, key or secret that the project needs and this computer does not
+have is a mistake too. With --skip-env it is a warning: use it where only the
+files matter, such as the check of a pull request.
+
 Examples:
   # Validate workflow file
   kdeps validate workflow.yaml
@@ -92,28 +96,33 @@ Examples:
   kdeps validate my-agent-1.0.0.kdeps
 
   # For an editor, a coding agent or a script
-  kdeps validate --format json`,
+  kdeps validate --format json
+
+  # In the check of a pull request, which has no keys
+  kdeps validate --skip-env --format github`,
 		RunE: func(_ *cobra.Command, args []string) error {
-			return validatePaths(os.Stdout, format, pathArg(args))
+			return validatePaths(os.Stdout, format, skipEnv, pathArg(args))
 		},
 	}
 	cmd.Flags().StringVar(&format, "format", formatText, "Output format: text | json | github")
+	cmd.Flags().BoolVar(&skipEnv, "skip-env", false,
+		"Check only the files: a variable, key or secret that is not set here is a warning")
 	return cmd
 }
 
 // RunValidateCmd is the exported function for running the validate command (used for testing).
 func RunValidateCmd(_ *cobra.Command, args []string) error {
 	kdeps_debug.Log("enter: RunValidateCmd")
-	return validatePaths(os.Stdout, formatText, pathArg(args))
+	return validatePaths(os.Stdout, formatText, false, pathArg(args))
 }
 
 // validatePaths validates each path, and goes on after one with a mistake.
-func validatePaths(w io.Writer, format string, paths []string) error {
+func validatePaths(w io.Writer, format string, skipEnv bool, paths []string) error {
 	kdeps_debug.Log("enter: validatePaths")
 	if !slices.Contains([]string{formatText, formatJSON, formatGitHub}, format) {
 		return fmt.Errorf("--format %s: want %s, %s or %s", format, formatText, formatJSON, formatGitHub)
 	}
-	v := &validation{out: w}
+	v := &validation{out: w, skipEnv: skipEnv}
 	if format != formatText {
 		v.out = io.Discard
 	}
@@ -322,7 +331,7 @@ func (v *validation) workflowFile(workflowPath string) error {
 	for _, w := range settingWarnings {
 		v.warnText("", w)
 	}
-	secretWarning, secretErr := checkWorkflowSecrets(workflowPath, false)
+	secretWarning, secretErr := v.secrets(workflowPath)
 	if secretErr != nil {
 		return secretErr
 	}
@@ -330,7 +339,7 @@ func (v *validation) workflowFile(workflowPath string) error {
 		v.warnText("", secretWarning)
 	}
 
-	if rcErr := checkRuntimeConfig(workflow); rcErr != nil {
+	if rcErr := v.runtimeConfig(workflow); rcErr != nil {
 		return rcErr
 	}
 	v.printDone()
@@ -447,7 +456,7 @@ func (v *validation) agencyFile(agencyPath string) error {
 	for _, a := range agents {
 		workflows = append(workflows, a.Workflow)
 	}
-	if rcErr := checkRuntimeConfig(workflows...); rcErr != nil {
+	if rcErr := v.runtimeConfig(workflows...); rcErr != nil {
 		return rcErr
 	}
 
@@ -475,7 +484,7 @@ func (v *validation) agents(agencyPath string, agentPaths []string) ([]validator
 			err = ValidateWorkflow(workflow)
 		}
 		if err == nil {
-			secretWarning, err = checkWorkflowSecrets(agentPath, false)
+			secretWarning, err = v.secrets(agentPath)
 		}
 		if err == nil {
 			err = errors.Join(agent.ProjectAssetErrors(filepath.Dir(agentPath))...)

@@ -28,7 +28,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
@@ -44,6 +46,29 @@ type validation struct {
 	out      io.Writer // the progress and the warnings, for a person
 	warnings []validator.Problem
 	packed   bool // the project is a package, unpacked in a temporary folder
+	skipEnv  bool // what this computer does not have is a warning
+}
+
+// runtimeConfig is checkRuntimeConfig. With skipEnv it only warns.
+func (v *validation) runtimeConfig(workflows ...*domain.Workflow) error {
+	err := runtimeConfigError(v.skipEnv, workflows)
+	if err == nil {
+		return nil
+	}
+	if v.skipEnv {
+		v.warnText("", err.Error())
+		return nil
+	}
+	return fmt.Errorf("%w\n%s", err, notices.Text("validate.skip_env"))
+}
+
+// secrets is checkWorkflowSecrets. With skipEnv a missing secret is a warning.
+func (v *validation) secrets(workflowPath string) (string, error) {
+	warning, err := checkWorkflowSecrets(workflowPath, false)
+	if err != nil && v.skipEnv {
+		return err.Error(), nil
+	}
+	return warning, err
 }
 
 // shown is a manifest path in the output: only its name for a package.
@@ -133,7 +158,7 @@ func (v *validation) packageFile(path string) error {
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	fmt.Fprintf(v.out, "Package: %s\n", path)
-	inside := &validation{out: v.out, packed: true}
+	inside := &validation{out: v.out, packed: true, skipEnv: v.skipEnv}
 	err = inside.directory(dir)
 	inPackage := func(problems []validator.Problem) {
 		for i := range problems {
@@ -173,7 +198,7 @@ func projectOf(file string) string {
 // wrong in file: a step can only be checked with the steps around it.
 func (v *validation) fileInProject(file, project string) error {
 	fmt.Fprintf(v.out, "Validating %s in the project %s\n\n", file, validator.ShownPath(filepath.Dir(project)))
-	whole := &validation{out: io.Discard}
+	whole := &validation{out: io.Discard, skipEnv: v.skipEnv}
 	err := whole.file(project)
 	shown := validator.ShownPath(file)
 	var mine []validator.Problem

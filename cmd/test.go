@@ -255,7 +255,11 @@ func runWorkflowTests(
 		Review:        evalReview(setupEngineAt(logLevel, debugMode)),
 	})
 	flags.suites = append(flags.suites, evalSuite{name: workflow.Metadata.Name, results: results})
-	return reportTestResults(results)
+	err = reportTestResults(results)
+	if names := appendUnsetEnv(nil, workflow); err != nil && len(names) > 0 {
+		fmt.Fprintf(os.Stdout, "%s\n", notices.Text("test.unset_env", "names", strings.Join(names, ", ")))
+	}
+	return err
 }
 
 func printEvalCount(run, defined int, name string) {

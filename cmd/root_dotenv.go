@@ -36,7 +36,9 @@ import (
 // configure a project. A nested command of the same name (kdeps llm run) does not.
 //
 //nolint:gochecknoglobals // fixed list
-var dotEnvCommands = map[string]bool{"run": true, "validate": true, "test": true, "env": true, "model": true}
+var dotEnvCommands = map[string]bool{
+	"run": true, "validate": true, "test": true, "env": true, "model": true, "doctor": true,
+}
 
 // loadProjectDotEnv sets the variables of the project's .env that the shell
 // does not set. The project is the folder of the path argument, or the

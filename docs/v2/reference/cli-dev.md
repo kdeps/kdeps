@@ -111,6 +111,7 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 | `--format text` | For a person (default) |
 | `--format json` | For an editor, a coding agent or a script |
 | `--format github` | For GitHub Actions: the mistakes show on the lines of a pull request |
+| `--skip-env` | Check only the files: a variable, key or secret that is not set here is a warning, not a mistake |
 
 **What it validates:**
 - YAML syntax
@@ -139,7 +140,15 @@ Error: missing runtime configuration: sql connection "main"
 
 `kdeps validate` does not test the API token. `kdeps run` makes one when it is not set.
 
-`kdeps run` stops before it starts, with the same lines, when a tool that the workflow calls lacks its value (for example `TYPESAFE_API_KEY` for `jev_decide`), so the first request does not fail. `kdeps env` exports those variables too.
+`kdeps run` stops before it starts, with the same lines, when a tool that the workflow calls lacks its value (for example `TYPESAFE_API_KEY` for `jev_decide`), so the first request does not fail. `kdeps env` exports those variables too, and each `env('NAME')` of a step that is not set.
+
+A check of a pull request has no keys, and needs none: `kdeps validate --skip-env` passes when the files are correct.
+
+`kdeps env --example` prints the name of every variable that the project reads, set or not, and never a value. Commit the result, so that others who run the project know what to set:
+
+```bash
+kdeps env --example > .env.example
+```
 
 **Examples:**
 
@@ -603,7 +612,8 @@ kdeps doctor workflow.yaml
 ```
 
 For each server, kdeps lists the tools with the `mcp_call` kdeps API tool, the
-same tool that `kdeps run` uses. kdeps starts a `server:` command for the check
+same tool that `kdeps run` uses. It also names each variable that a step reads and that
+is not set. kdeps starts a `server:` command for the check
 and stops it after. Each server gets one line:
 
 ```text
