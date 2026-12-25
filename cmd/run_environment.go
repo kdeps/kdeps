@@ -21,12 +21,22 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/python"
 )
+
+// useTimezone makes deploy.runtime.timezone the time zone of the run. The
+// agents that workflow calls get the same one: they share the process.
+func useTimezone(w io.Writer, workflow *domain.Workflow) {
+	if err := config.UseTimezone(workflow.Settings.AgentSettings.Timezone); err != nil {
+		fmt.Fprintf(w, "  Warning: %v\n", err)
+	}
+}
 
 // SetupEnvironment sets up the execution environment.
 func SetupEnvironment(ctx context.Context, workflow *domain.Workflow) error {

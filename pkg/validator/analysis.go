@@ -136,6 +136,7 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	wa.Issues = append(wa.Issues, detectCORSCredentials(workflow)...)
 	wa.Issues = append(wa.Issues, detectCertificateFiles(workflow)...)
 	wa.Issues = append(wa.Issues, detectWebRoutes(workflow)...)
+	wa.Issues = append(wa.Issues, detectTimezone(workflow)...)
 
 	if len(workflow.Resources) == 0 {
 		wa.Issues = withFiles(workflow, wa.Issues)

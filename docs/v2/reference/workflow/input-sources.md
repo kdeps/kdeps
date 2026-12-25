@@ -388,7 +388,7 @@ deploy:
       - id: weekly-scan
         schedule:
           cron: "0 9 * * 1"            # minute hour day-of-month month day-of-week: Mondays 09:00
-          timezone: Europe/Amsterdam   # IANA zone for cron; default the machine's local time
+          timezone: Europe/Amsterdam   # IANA zone for cron; default deploy.runtime.timezone
           event: {task: scan}          # merged into each run input; input('time') is the tick time
       - id: github
         webhook:
@@ -416,7 +416,7 @@ deploy:
 | `poll.cursor`, `poll.start` | The next cursor, a template over `.item` and `.cursor`, and the first cursor. |
 | `schedule.cron` | A five-field cron expression, or `@daily`, `@hourly`, `@weekly`. |
 | `schedule.every` | A fixed interval instead of `cron`: a Go duration of 1s or more (`15m`). |
-| `schedule.timezone`, `schedule.event` | The zone for `cron`, and fields to merge into each run input. The run input always has `time`, the tick time in RFC 3339. |
+| `schedule.timezone`, `schedule.event` | The zone for `cron` (default: the [time zone of the workflow](/reference/workflow/configuration#runtime)), and fields to merge into each run input. The run input always has `time`, the tick time in RFC 3339. |
 | `webhook.path`, `webhook.addr` | The URL path and the listen address. A JSON body is the event; a form body is its fields; another body is `{"body": "..."}`. JSON sent as a form (`curl -d` with no `Content-Type` header) is read as JSON. JSON that kdeps cannot read gets `400` and starts no run. |
 | `webhook.items` | A dotted path to a list in the body: one run per item ([Fan-out](#fan-out)). |
 | `webhook.wait` | `false` (default): answer `202` at once and run after; the answer names the run (see [Run status](#run-status)). `true`: run, then answer with the result, or `500` and the error. |

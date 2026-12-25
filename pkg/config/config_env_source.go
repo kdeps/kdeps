@@ -43,6 +43,8 @@ var (
 	// activeAgent is the agent whose profile LoadWithAgent applied last: the
 	// values of the profile are in the environment too.
 	activeAgent atomic.Value
+	// workflowZone is the zone that UseTimezone put in TZ.
+	workflowZone atomic.Value
 )
 
 // noteConfigEnv records that config.yaml set the variable key.

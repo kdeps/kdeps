@@ -166,6 +166,7 @@ func fromJSON(s interface{}) interface{} {
 func (e *Evaluator) addUtilityHelpers(evalEnv map[string]interface{}) {
 	evalEnv["truncate"] = truncateText
 	evalEnv["formatNumber"] = formatNumber
+	evalEnv["formatDate"] = formatDate
 	evalEnv["where"] = func(arr interface{}, key string, minVal interface{}) interface{} {
 		items, ok := arr.([]interface{})
 		if !ok {
