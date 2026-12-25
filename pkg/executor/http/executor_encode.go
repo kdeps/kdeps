@@ -30,10 +30,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // encodeRequestBody writes bodyData in the format that contentType names, and
@@ -94,10 +94,8 @@ func addURLValue(values url.Values, name string, value interface{}) {
 		if data, err := json.Marshal(v); err == nil {
 			values.Add(name, string(data))
 		}
-	case float64:
-		values.Add(name, strconv.FormatFloat(v, 'f', -1, 64))
 	default:
-		values.Add(name, fmt.Sprintf("%v", v))
+		values.Add(name, valuetext.Of(v))
 	}
 }
 
@@ -108,8 +106,8 @@ func encodeMultipartBody(fields map[string]interface{}, files map[string]string)
 	mw := multipart.NewWriter(&buf)
 	for _, k := range slices.Sorted(maps.Keys(fields)) {
 		// An unset or empty field is left out (an optional form value).
-		if v := fields[k]; v != nil && fmt.Sprintf("%v", v) != "" {
-			if err := mw.WriteField(k, fmt.Sprintf("%v", v)); err != nil {
+		if v := fields[k]; v != nil && valuetext.Of(v) != "" {
+			if err := mw.WriteField(k, valuetext.Of(v)); err != nil {
 				return nil, "", fmt.Errorf("write form field %s: %w", k, err)
 			}
 		}

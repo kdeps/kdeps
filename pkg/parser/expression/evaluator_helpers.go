@@ -31,6 +31,7 @@ import (
 	"github.com/PuerkitoBio/goquery"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // asFloat64 coerces numeric and string values to float64 for where() helpers.
@@ -128,14 +129,14 @@ func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
 		return string(jsonBytes)
 	}
 	evalEnv["urlencode"] = func(s interface{}) interface{} {
-		return url.QueryEscape(fmt.Sprintf("%v", s))
+		return url.QueryEscape(valuetext.Of(s))
 	}
 	evalEnv["toJSON"] = evalEnv["json"]
 	// hmacSHA256(key, data) returns the hex HMAC-SHA256 of data, for webhook
 	// signatures: 'sha256=' + hmacSHA256(secret, request.rawBody).
 	evalEnv["hmacSHA256"] = func(key, data interface{}) interface{} {
-		mac := hmac.New(sha256.New, []byte(fmt.Sprintf("%v", key)))
-		fmt.Fprintf(mac, "%v", data)
+		mac := hmac.New(sha256.New, []byte(valuetext.Of(key)))
+		mac.Write([]byte(valuetext.Of(data)))
 		return hex.EncodeToString(mac.Sum(nil))
 	}
 	// htmlText(html, selector) returns the text of every element matching a
@@ -154,8 +155,8 @@ func fromJSON(s interface{}) interface{} {
 	case map[string]interface{}, []interface{}:
 		return s
 	}
-	var out interface{}
-	if err := json.Unmarshal([]byte(fmt.Sprintf("%v", s)), &out); err != nil {
+	out, err := decodeJSON(fmt.Sprintf("%v", s))
+	if err != nil {
 		return nil
 	}
 	return out
@@ -164,6 +165,7 @@ func fromJSON(s interface{}) interface{} {
 // addUtilityHelpers registers where/ternary/default expression helpers.
 func (e *Evaluator) addUtilityHelpers(evalEnv map[string]interface{}) {
 	evalEnv["truncate"] = truncateText
+	evalEnv["formatNumber"] = formatNumber
 	evalEnv["where"] = func(arr interface{}, key string, minVal interface{}) interface{} {
 		items, ok := arr.([]interface{})
 		if !ok {
@@ -198,7 +200,7 @@ func truncateText(text interface{}, limit int) string {
 	if text == nil {
 		return ""
 	}
-	s := fmt.Sprintf("%v", text)
+	s := valuetext.Of(text)
 	runes := []rune(s)
 	if limit < 0 || len(runes) <= limit {
 		return s

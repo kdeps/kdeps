@@ -24,6 +24,7 @@ work as a number:
 | `get('price') * get('qty')`, and `/`, `-`, `%` | reads each side as a number |
 | `get('age') == 20`, `get('active') == true` | true when the text holds the number, `true` or `false` that you wrote |
 | `get('a') < get('b')`, both text | alphabetical order: `"10"` is less than `"9"`. Use `int()` or `float()` |
+| `'Total: ' + get('a')` | joins the number to the text, because one side is written as text |
 | `get('a') + 1` | an error, because `+` also joins text. Write `int(get('a')) + 1` |
 
 ## String operators

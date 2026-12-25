@@ -24,6 +24,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // evaluateStringOrLiteral evaluates a string as an expression if it contains expression syntax,
@@ -48,7 +49,7 @@ func (e *Executor) evaluateStringOrLiteral(
 		// A missing value is no text, not the text "<nil>".
 		return "", nil
 	}
-	return fmt.Sprintf("%v", result), nil
+	return valuetext.Of(result), nil
 }
 
 // shouldTreatAsLiteral determines if a value should be treated as a literal string

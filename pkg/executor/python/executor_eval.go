@@ -24,6 +24,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // EvaluateExpression evaluates an expression string.
@@ -64,5 +65,5 @@ func (e *Executor) evaluateInterpolatedString(
 	if err != nil {
 		return "", fmt.Errorf("failed to evaluate interpolated string: %w", err)
 	}
-	return fmt.Sprintf("%v", result), nil
+	return valuetext.Of(result), nil
 }

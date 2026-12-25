@@ -27,6 +27,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	execx "github.com/kdeps/kdeps/v3/pkg/executor/exec"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 const (
@@ -82,7 +83,7 @@ func stringListArg(args map[string]any, key string) []string {
 	items, _ := args[key].([]any)
 	out := make([]string, 0, len(items))
 	for _, item := range items {
-		out = append(out, fmt.Sprint(item))
+		out = append(out, valuetext.Of(item))
 	}
 	return out
 }
@@ -117,5 +118,5 @@ func envValue(value any) string {
 			return string(b)
 		}
 	}
-	return fmt.Sprint(value)
+	return valuetext.Of(value)
 }
