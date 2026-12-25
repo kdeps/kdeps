@@ -469,6 +469,22 @@ kdeps clean --all                            # everything that kdeps can get aga
 
 The names, and what is behind them: [Your data on disk](/workflow/data-on-disk).
 
+## `kdeps forget`
+
+Find what kdeps keeps about a person on this computer, and delete it.
+
+```bash
+kdeps forget ann@example.com --dry-run       # list it; deletes nothing
+kdeps forget ann@example.com "Ann Smith"     # what has one of the texts; asks first
+```
+
+| Flag | Description |
+|---|---|
+| `--dry-run` | List what has the text and delete nothing |
+| `--yes` | Do not ask before the delete. A script needs it |
+
+Where it looks, and what it leaves alone: [Personal data](/workflow/personal-data#delete-what-is-kept-about-one-person).
+
 ## `kdeps backup`
 
 Write what kdeps cannot get again to one file: settings, secrets, installed agents with their data, components, notes, conversations and usage. `kdeps restore` puts it back.

@@ -42,6 +42,7 @@ func Functions() []string {
 		Session:      func() (map[string]interface{}, error) { return map[string]interface{}{}, nil },
 		ClearSession: func() error { return nil },
 		RenewSession: func() error { return nil },
+		ForgetChat:   func(string) (bool, error) { return false, nil },
 		Secret:       func(string) (string, error) { return "", nil },
 		ComponentDir: func() (string, error) { return "", nil },
 	}

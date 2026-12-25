@@ -254,6 +254,15 @@ before:
   - clearSession()
 ```
 
+### ForgetChat(id)
+Deletes the conversation that a chat of this workflow keeps for this `loop.session` id. It is `true` when there was one. See [Personal data](/workflow/personal-data#delete-what-is-kept-about-one-person).
+
+```yaml
+# resources/forget-me.yaml (part)
+before:
+  - set('deleted', forgetChat(info('sessionId')))
+```
+
 ## Array operations
 
 ### Filter(array, predicate)

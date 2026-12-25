@@ -474,6 +474,8 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 		return withDoctorHint(llmErr)
 	}
 
+	agent.NewSessionStore("").DropOldTalks(processParent(cmd.Context()), withOtherAgents(workflow)...)
+
 	fmt.Fprintln(os.Stdout, "\n[5/5] Starting execution...")
 	if flags.Interactive || wantsStdinREPL(workflow) {
 		eng := setupEngineAt(replLogLevel(flags), debugMode)

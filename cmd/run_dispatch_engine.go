@@ -240,6 +240,7 @@ func setupEngineAt(level slog.Level, debugMode bool) *executor.Engine {
 	giveAgents(engine)
 	// chat resources with a loop: block run the agent loop, each request on
 	// an engine of its own.
+	chats := agentMemory.NewSessionStore("")
 	executorLLM.SetLoopRunner(agentMemory.LoopResourceRunner(func() *executor.Engine {
 		loopEngine := executor.NewEngine(serverRunsRoot(), logger)
 		loopEngine.SetDebugMode(debugMode)
@@ -247,9 +248,10 @@ func setupEngineAt(level slog.Level, debugMode bool) *executor.Engine {
 		loopEngine.SetAgentMemoryStore(NewMemoryStoreAdapter(nil))
 		giveAgents(loopEngine)
 		return loopEngine
-	}, agentMemory.NewSessionStore("")))
+	}, chats))
 	// A request may name a prompt or a skill. The rendered text becomes message.
 	// API, MCP, and A2A all call Execute, so this one hook covers them.
+	executor.SetChatForgetter(chats.ForgetChat)
 	executor.SetTaskExpander(agentMemory.ExpandTaskBody)
 	engine.SetSkillText(agentMemory.SkillText)
 	return engine

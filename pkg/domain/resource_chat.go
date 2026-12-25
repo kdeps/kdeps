@@ -19,9 +19,11 @@
 package domain
 
 import (
+	"fmt"
 	"io"
 	"slices"
 	"strings"
+	"time"
 )
 
 // SystemSentinel is the value chat.backend / chat.model accept to mean "resolve
@@ -539,10 +541,25 @@ type ChatLoopConfig struct {
 	// "{{ get('session') }}". Requests with the same id continue one stored
 	// conversation; empty starts a new one every request.
 	Session string `yaml:"session,omitempty"`
+	// Keep is how long a conversation of Session stays after its last message,
+	// such as 30d. Empty keeps it until somebody deletes it.
+	Keep string `yaml:"keep,omitempty"`
 	// Memory turns the long-term memory of the project on or off: facts that
 	// outlive the conversation. Nil turns it on when Tools names a memory tool
 	// or kdeps runs with --memory.
 	Memory *bool `yaml:"memory,omitempty"`
+}
+
+// KeepDuration is keep: as a duration, 0 when it is not set.
+func (c *ChatLoopConfig) KeepDuration() (time.Duration, error) {
+	if c == nil || c.Keep == "" {
+		return 0, nil
+	}
+	keep, err := parseDayDuration(c.Keep)
+	if err != nil || keep <= 0 {
+		return 0, fmt.Errorf("chat.loop.keep: %q is not a time, such as 30d or 12h", c.Keep)
+	}
+	return keep, nil
 }
 
 // memoryToolPrefix starts the name of every memory tool (memory_save, ...).

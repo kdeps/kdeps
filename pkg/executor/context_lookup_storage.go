@@ -144,6 +144,15 @@ func (ctx *ExecutionContext) RenewSession() error {
 	return ctx.Session.Renew()
 }
 
+// ForgetChat deletes the conversation that a chat of this workflow keeps for
+// the loop.session id session.
+func (ctx *ExecutionContext) ForgetChat(session string) (bool, error) {
+	if hooks.forgetChat == nil || session == "" {
+		return false, nil
+	}
+	return hooks.forgetChat(ctx.Workflow, session)
+}
+
 // GetAllSession retrieves all session data as a map.
 func (ctx *ExecutionContext) GetAllSession() (map[string]interface{}, error) {
 	kdeps_debug.Log("enter: GetAllSession")

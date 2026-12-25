@@ -148,7 +148,7 @@ A `component:` call runs beside others when the call only reads and the componen
 
 Each call gets its own inputs and outputs. As a result, three `web_search` calls with different queries run at the same time. Other components (`write_file`, `bash_exec`, ...) and other `http_request` calls run alone.
 
-A resource whose effects the YAML can't show also runs alone, in its usual place: `exec:`, `python:`, `items:`, `loop:`, `apiResponse:`, `chat` with `tools`, header or param `validations`, a computed key (`get(name)`), `'item'`/`'loop'` storage, `session()`, `clearSession()`, `renewSession()`, `usage()` and `memory_*` calls.
+A resource whose effects the YAML can't show also runs alone, in its usual place: `exec:`, `python:`, `items:`, `loop:`, `apiResponse:`, `chat` with `tools`, header or param `validations`, a computed key (`get(name)`), `'item'`/`'loop'` storage, `session()`, `clearSession()`, `renewSession()`, `forgetChat()`, `usage()` and `memory_*` calls.
 
 A resource of another route does nothing in the request, so it never holds other resources back.
 

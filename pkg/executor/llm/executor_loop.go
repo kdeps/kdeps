@@ -52,6 +52,8 @@ type LoopRequest struct {
 	Own       []domain.Tool
 	MaxRounds int
 	Session   string
+	// Keep is loop.keep, 0 when the chat does not set it.
+	Keep time.Duration
 	// Subagent is model.subagent, the model of the chat's subagents.
 	Subagent string
 	// Memory is loop.memory; nil when the chat does not set it.
@@ -133,6 +135,10 @@ func (e *Executor) executeLoop(
 			return nil, chatRun{}, fmt.Errorf("chat loop: session: %w", err)
 		}
 	}
+	keep, err := resolved.Loop.KeepDuration()
+	if err != nil {
+		return nil, chatRun{}, err
+	}
 	applyThinkingDefault(resolved, model)
 	files, err := e.readChatFiles(evaluator, ctx, resolved.Files)
 	if err != nil {
@@ -160,6 +166,7 @@ func (e *Executor) executeLoop(
 		Own:       e.ownTools(ctx, resolved),
 		MaxRounds: resolved.Loop.MaxRounds,
 		Session:   session,
+		Keep:      keep,
 		Subagent:  resolved.Subagent,
 		Memory:    resolved.Loop.Memory,
 		// Judges listed under guardrails review the reply already.

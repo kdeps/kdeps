@@ -118,6 +118,10 @@ type UnifiedAPI struct {
 	// RenewSession gives the session a new id and keeps its values (a login).
 	RenewSession func() error
 
+	// ForgetChat deletes the saved conversation of a loop.session id. It is
+	// true when there was one.
+	ForgetChat func(session string) (bool, error)
+
 	// Env retrieves an environment variable value.
 	Env func(name string) (string, error)
 

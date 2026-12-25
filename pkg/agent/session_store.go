@@ -32,6 +32,7 @@ import (
 
 	bolt "go.etcd.io/bbolt"
 
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 
 	"github.com/spf13/afero"
@@ -159,7 +160,7 @@ func (s *SessionStore) openDB() (*bolt.DB, error) {
 	if err := AppFS.MkdirAll(dir, 0750); err != nil {
 		return nil, fmt.Errorf("session store: mkdir: %w", err)
 	}
-	db, err := bolt.Open(dbPath, 0600, &bolt.Options{Timeout: dbOpenTimeout}) //nolint:mnd // DB file permissions
+	db, err := openCurrent(dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("session store: open db: %w", err)
 	}
@@ -171,6 +172,24 @@ func (s *SessionStore) openDB() (*bolt.DB, error) {
 		return nil, fmt.Errorf("session store: init bucket: %w", bucketErr)
 	}
 	return db, nil
+}
+
+// openCurrent opens the database file at path. While it waits for the lock,
+// another kdeps can put a new file there (dropWhere): then the open one is no
+// longer the database, and what is written to it is lost, so it opens again.
+func openCurrent(path string) (*bolt.DB, error) {
+	for {
+		before, _ := os.Stat(path)
+		db, err := bolt.Open(path, 0o600, &bolt.Options{Timeout: dbOpenTimeout}) //nolint:mnd // DB file permissions
+		if err != nil {
+			return nil, err
+		}
+		after, _ := os.Stat(path)
+		if before == nil || after == nil || os.SameFile(before, after) {
+			return db, nil
+		}
+		_ = db.Close()
+	}
 }
 
 // withDB opens the database, runs fn, then closes it -- serialized by dbMu so
@@ -413,6 +432,7 @@ func deleteRows(db *bolt.DB, match func(k, v []byte) bool) (int, error) {
 // Talk is a saved conversation of a chat with loop.session.
 type Talk struct {
 	Agent   string // metadata.name of the workflow
+	Session string // the id of loop.session
 	Bytes   int64
 	Updated time.Time
 }
@@ -423,8 +443,8 @@ func talkOf(k, v []byte) (Talk, bool) {
 	if !named {
 		return Talk{}, false
 	}
-	name, _, _ := strings.Cut(rest, ":")
-	t := Talk{Agent: name, Bytes: int64(len(v))}
+	name, session, _ := strings.Cut(rest, ":")
+	t := Talk{Agent: name, Session: session, Bytes: int64(len(v))}
 	var entries []sessionEntry
 	if json.Unmarshal(v, &entries) == nil && len(entries) > 0 {
 		t.Updated = time.UnixMilli(entries[0].Timestamp)
@@ -434,6 +454,11 @@ func talkOf(k, v []byte) (Talk, bool) {
 
 // Talks lists the saved conversations.
 func (s *SessionStore) Talks() ([]Talk, error) {
+	return s.TalksWith(func([]byte) bool { return true })
+}
+
+// TalksWith lists the saved conversations whose id or text matches.
+func (s *SessionStore) TalksWith(match func(text []byte) bool) ([]Talk, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var out []Talk
@@ -443,7 +468,7 @@ func (s *SessionStore) Talks() ([]Talk, error) {
 	err := s.withDB(func(db *bolt.DB) error {
 		return db.View(func(tx *bolt.Tx) error {
 			return tx.Bucket(agentSessionBucket).ForEach(func(k, v []byte) error {
-				if t, named := talkOf(k, v); named {
+				if t, named := talkOf(k, v); named && (match(k) || match(v)) {
 					out = append(out, t)
 				}
 				return nil
@@ -454,27 +479,68 @@ func (s *SessionStore) Talks() ([]Talk, error) {
 }
 
 // DropTalks removes the conversations of an agent whose last answer is from
-// before the time; the zero time removes them all. It writes the file again,
-// because a database keeps the text and the size of what it deletes.
+// before the time; the zero time removes them all.
 func (s *SessionStore) DropTalks(agent string, before time.Time) error {
+	_, err := s.dropWhere(func(t Talk) bool {
+		return t.Agent == agent && (before.IsZero() || t.Updated.Before(before))
+	})
+	return err
+}
+
+// DropTalk removes one conversation, and reports whether there was one.
+func (s *SessionStore) DropTalk(agent, session string) (bool, error) {
+	n, err := s.dropWhere(func(t Talk) bool { return t.Agent == agent && t.Session == session })
+	return n > 0, err
+}
+
+// ForgetChat deletes the conversation of a workflow with the loop.session id.
+func (s *SessionStore) ForgetChat(workflow *domain.Workflow, session string) (bool, error) {
+	return s.DropTalk(loopAgentName(workflow), session)
+}
+
+// dropWhere removes the conversations that match, and returns their number. It
+// writes the file again, because a database keeps the text and the size of
+// what it deletes.
+func (s *SessionStore) dropWhere(match func(Talk) bool) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	file, _ := s.dbFile()
-	small := file + ".new"
+	file, exists := s.dbFile()
+	if !exists {
+		return 0, nil
+	}
+	small, dropped := file+".new", 0
+	// The new file takes the place of the old one while no other process of
+	// kdeps can open it, so nothing that one writes gets lost. Windows renames
+	// no open file: there the rename waits for the close.
+	renamed := false
 	err := s.withDB(func(db *bolt.DB) error {
 		if _, err := deleteRows(db, func(k, v []byte) bool {
 			t, named := talkOf(k, v)
-			return named && t.Agent == agent && (before.IsZero() || t.Updated.Before(before))
-		}); err != nil {
+			drop := named && match(t)
+			if drop {
+				dropped++
+			}
+			return drop
+		}); err != nil || dropped == 0 {
 			return err
 		}
-		return CopyDatabase(db, small)
+		if err := CopyDatabase(db, small); err != nil {
+			return err
+		}
+		renamed = AppFS.Rename(small, file) == nil
+		return nil
 	})
 	if err != nil {
 		_ = AppFS.Remove(small)
-		return err
+		return 0, err
 	}
-	return AppFS.Rename(small, file)
+	if dropped > 0 && !renamed {
+		if err = AppFS.Rename(small, file); err != nil {
+			_ = AppFS.Remove(small)
+			kdepslog.Warn("the text of deleted conversations can still be in the file", "file", file, "error", err)
+		}
+	}
+	return dropped, nil
 }
 
 // CopyDatabase writes what db holds to a new file at path.

@@ -47,11 +47,7 @@ These kinds do not come back, so `kdeps clean` lists them and asks. In a script,
 | `logs` | Runs recorded with `--instrument`. They hold prompts and answers |
 | `usage` | The number of tokens and the cost of each day ([Usage and cost](/workflow/usage)) |
 
-To keep conversations for 30 days, run this each day, while the agent is stopped:
-
-```bash
-kdeps clean chats --older-than 30d --yes
-```
+To keep conversations for 30 days only, set [`loop.keep: 30d`](/workflow/personal-data#delete-old-conversations) in the chat. To delete what is kept about one person, use [`kdeps forget`](/workflow/personal-data#delete-what-is-kept-about-one-person). Both work while the agent runs.
 
 `kdeps clean` removes nothing while kdeps runs on this computer, because the run can use the files. It names the folder of the run.
 
@@ -96,6 +92,7 @@ The memory of an agent belongs to its project folder. After you move or rename t
 
 ## See also
 
+- [Personal data](/workflow/personal-data) - where it goes, how to hide it, how to delete it
 - [Databases](/workflow/databases) - the data that your workflows store
 - [Remove kdeps](/reference/start/installation#remove-kdeps)
 - [Privacy](/privacy)
