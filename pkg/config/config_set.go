@@ -24,6 +24,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strconv"
@@ -73,6 +74,9 @@ func SetSettings(agentName string, assignments []string) ([]string, error) {
 		if text, err = editSetting(text, path, typed); err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+		if stored, isText := typed.(string); isText {
+			value = stored // the full path of a file
+		}
 		lines = append(lines, settingLine(name, value, file))
 	}
 	if err = decodeConfig([]byte(text), &Config{}); err != nil {
@@ -120,7 +124,7 @@ func settingPath(name string) []string {
 
 // settingLine says what changed, and names the variable that hides it.
 func settingLine(name, value, file string) string {
-	line := fmt.Sprintf("%s is now %s in %s", name, value, file)
+	line := fmt.Sprintf("%s is now %s in %s", name, withoutPassword(value), file)
 	if value == "" {
 		line = fmt.Sprintf("%s is not set in %s now", name, file)
 	}
@@ -150,6 +154,12 @@ func settingValue(agentName, name, value string) (any, error) {
 		return nil, unknownSetting(name, fields)
 	}
 	f := fields[at]
+	if name == pathNetworkCAFile && value != "" && !secrets.HasRefs(value) {
+		// config.yaml counts in every folder, so the path has to as well.
+		if abs, err := filepath.Abs(expandHome(value)); err == nil {
+			value = abs
+		}
+	}
 	switch {
 	case value == "":
 		return noValue(), nil

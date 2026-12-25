@@ -86,11 +86,12 @@ const traceFlushTimeout = 5 * time.Second
 func Execute(v, c string) error {
 	kdeps_debug.Log("enter: Execute")
 	nethosts.Install()
-	config := NewCLIConfig()
-	config.version = v
-	config.commit = c
+	config.ApplyNetwork() // before the first download
+	cli := NewCLIConfig()
+	cli.version = v
+	cli.commit = c
 
-	rootCmd := config.GetRootCommand()
+	rootCmd := cli.GetRootCommand()
 	if exe, exeErr := os.Executable(); exeErr == nil {
 		llm.EnableModelGuard(exe) // each local model server runs under kdeps model-guard
 	}
@@ -151,9 +152,11 @@ none), as kdeps run does.`,
 			}
 			keepStartEnviron(cmd)
 			// Before config.yaml is applied, so .env wins over it.
+			config.ReleaseEnv()
 			if err := loadProjectDotEnv(cmd, args); err != nil {
 				return err
 			}
+			config.ApplyNetwork() // the .env of the project can set the proxy
 			return runRootPersistentPreRun(cmd)
 		},
 		RunE: runRoot,

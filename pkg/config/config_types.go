@@ -42,6 +42,17 @@ type Defaults struct {
 	AskJudgeMinConfidence *float64 `yaml:"ask_judge_min_confidence,omitempty"`
 }
 
+// NetworkConfig is what the network of a company asks of kdeps and of the
+// programs that it starts.
+type NetworkConfig struct {
+	// Proxy sets HTTPS_PROXY and HTTP_PROXY.
+	Proxy string `yaml:"proxy,omitempty"`
+	// NoProxy sets NO_PROXY: hosts with commas between them.
+	NoProxy string `yaml:"no_proxy,omitempty"`
+	// CAFile sets KDEPS_CA_FILE: the certificate authorities of the company.
+	CAFile string `yaml:"ca_file,omitempty"`
+}
+
 // ChatDefaults holds global default values for chat (LLM) resources.
 type ChatDefaults struct {
 	Timeout          string   `yaml:"timeout"`                     // e.g. "60s" — KDEPS_CHAT_TIMEOUT
@@ -59,7 +70,7 @@ type ChatDefaults struct {
 type HTTPDefaults struct {
 	Timeout          string `yaml:"timeout"`                      // e.g. "30s" — KDEPS_HTTP_TIMEOUT
 	FollowRedirects  *bool  `yaml:"follow_redirects"`             // KDEPS_HTTP_FOLLOW_REDIRECTS
-	Proxy            string `yaml:"proxy,omitempty"`              // e.g. "http://proxy:8080" — KDEPS_HTTP_PROXY
+	Proxy            string `yaml:"proxy,omitempty"`              // for http_request only — KDEPS_HTTP_PROXY
 	RetryMaxAttempts int    `yaml:"retry_max_attempts,omitempty"` // e.g. 3 — KDEPS_HTTP_RETRY_MAX_ATTEMPTS
 	RetryBackoff     string `yaml:"retry_backoff,omitempty"`      // e.g. "1s" — KDEPS_HTTP_RETRY_BACKOFF
 	RetryMaxBackoff  string `yaml:"retry_max_backoff,omitempty"`  // e.g. "30s" — KDEPS_HTTP_RETRY_MAX_BACKOFF
@@ -319,6 +330,7 @@ type Config struct {
 	LLM               LLMKeys                           `yaml:"llm"`
 	Defaults          Defaults                          `yaml:"defaults"`
 	ResourceDefaults  ResourceDefaults                  `yaml:"resource_defaults"`
+	Network           NetworkConfig                     `yaml:"network,omitempty"`
 	HTTPConnections   map[string]HTTPConnectionConfig   `yaml:"http_connections,omitempty"`
 	SearchConnections map[string]SearchConnectionConfig `yaml:"search_connections,omitempty"`
 	SQLConnections    map[string]SQLConnectionConfig    `yaml:"sql_connections,omitempty"`

@@ -118,6 +118,8 @@ func TestConfigCmd_SetAndShowForAnAgent(t *testing.T) {
 	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(home, "config.yaml"))
 	t.Setenv("KDEPS_EXEC_TIMEOUT", "")
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	t.Setenv("HTTPS_PROXY", "")
+	t.Setenv("NO_PROXY", "")
 	run := func(args ...string) string {
 		t.Helper()
 		c := newConfigCmd()

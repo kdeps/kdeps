@@ -35,6 +35,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
@@ -236,7 +237,8 @@ func dialSMTP(ctx context.Context, s Settings) (*smtp.Client, error) {
 	}
 	addr := net.JoinHostPort(s.Host, strconv.Itoa(s.Port))
 	dialer := &net.Dialer{}
-	tlsConfig := &tls.Config{ServerName: s.Host, MinVersion: tls.VersionTLS12}
+	tlsConfig := netenv.TLSConfig()
+	tlsConfig.ServerName = s.Host
 	var (
 		conn net.Conn
 		err  error

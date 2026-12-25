@@ -102,6 +102,10 @@ repo root do the same build with version/commit info embedded, matching
 build.bat
 ```
 
+## Computers behind a proxy
+
+Set the proxy, and the certificate of your company if the proxy opens HTTPS connections, before the first run. See [Company network](/workflow/company-network).
+
 ## Computers with no internet
 
 Copy the archive of kdeps to the computer, then use a copy of everything that kdeps downloads. See [Offline mirror](/reference/registry/cli#offline-mirror).

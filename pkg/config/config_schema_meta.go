@@ -84,6 +84,17 @@ func staticSettingMeta() map[string]settingMeta {
 			help:        "587 uses STARTTLS, 465 uses TLS. Default 587.",
 		},
 		"approval_email.smtp_username": {help: "SMTP login. Empty sends without logging in."},
+		pathNetworkProxy: {
+			suggestions: []string{"http://proxy.example.com:8080"},
+			help:        "The proxy that every request has to use, also those of Python, curl and git.",
+		},
+		"network.no_proxy": {
+			suggestions: []string{".example.com,10.0.0.0/8"},
+			help:        "Hosts that kdeps reaches without the proxy, with commas between them.",
+		},
+		pathNetworkCAFile: {
+			help: "File with the root certificate of your company, for a proxy that opens HTTPS.",
+		},
 		"defaults.timezone": {
 			suggestions: []string{"UTC"},
 			help:        "IANA timezone, e.g. Europe/Amsterdam.",

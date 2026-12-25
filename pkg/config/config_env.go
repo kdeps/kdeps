@@ -203,6 +203,7 @@ func allowedHostsEnv(hosts []string) string {
 
 // applyEnv maps config fields to environment variables.
 func applyEnv(cfg Config) {
+	applyNetworkEnv(cfg.Network)
 	applyDefaultsEnv(cfg.Defaults)
 	applyLLMEnv(cfg.LLM)
 	applyResourceDefaults(cfg.ResourceDefaults)
