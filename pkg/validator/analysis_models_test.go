@@ -46,6 +46,7 @@ func TestDetectModelMistakes(t *testing.T) {
 	}{
 		"backend":        {domain.ChatConfig{Backend: "antropic"}, `[error] llm: chat.model.backend: there is no backend "antropic"; did you mean "anthropic"?`},
 		"timeout":        {domain.ChatConfig{Timeout: "60sec"}, `[error] llm: chat.model.timeout: "60sec" is not a duration`},
+		"cache":          {domain.ChatConfig{Cache: "1 hour"}, `[error] llm: chat.model.cache: "1 hour" is not a duration such as 30s, 5m, 1h or 7d`},
 		"parser":         {domain.ChatConfig{OutputParser: "bolean"}, `there is no parser "bolean"; did you mean "boolean"?`},
 		"parser value":   {domain.ChatConfig{OutputParser: "enum"}, "enum needs a value after a colon, such as enum:red,blue"},
 		"parser regex":   {domain.ChatConfig{OutputParser: "regex:("}, "missing closing )"},
@@ -65,8 +66,8 @@ func TestDetectModelMistakes(t *testing.T) {
 
 func TestDetectModelMistakes_ValidSettings(t *testing.T) {
 	for _, chat := range []domain.ChatConfig{
-		{Backend: "anthropic", Timeout: "60s", OutputParser: "simple"},
-		{Backend: "{{ get('b') }}", Timeout: "{{ get('t') }}", OutputParser: "enum:a,b"},
+		{Backend: "anthropic", Timeout: "60s", Cache: "7d", OutputParser: "simple"},
+		{Backend: "{{ get('b') }}", Timeout: "{{ get('t') }}", Cache: "{{ get('c') }}", OutputParser: "enum:a,b"},
 		{Backend: "vllm", BaseURL: "http://own:8000/v1", OutputParser: `regex:(?P<year>\d{4})`},
 		{Backend: "system", OutputParser: "combining:boolean,regex_dict:city=City"},
 		{Backend: "local", JSONSchema: map[string]any{"type": "object"}},

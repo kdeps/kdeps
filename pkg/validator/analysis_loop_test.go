@@ -31,7 +31,7 @@ import (
 func TestAnalyzeWorkflow_WarnsAboutKeysALoopChatIgnores(t *testing.T) {
 	ignored := domain.ChatConfig{
 		Tools: []domain.Tool{{Name: "x"}}, ComponentTools: []string{"c"},
-		ToolChoice: "auto", MaxToolRounds: 3, ChunkSize: 10,
+		ToolChoice: "auto", MaxToolRounds: 3, ChunkSize: 10, Cache: "1h",
 	}
 	loop := ignored
 	loop.Loop = &domain.ChatLoopConfig{}
@@ -48,7 +48,7 @@ func TestAnalyzeWorkflow_WarnsAboutKeysALoopChatIgnores(t *testing.T) {
 	}
 	require.Len(t, msgs, 1)
 	assert.Contains(t, msgs[0], "agent: chat with loop: does not use "+
-		"tools.list, tools.components, tools.choice, tools.maxRounds, rag.chunk.")
+		"tools.list, tools.components, tools.choice, tools.maxRounds, rag.chunk, model.cache.")
 }
 
 func TestLoopWarnings_PublicRouteToEveryTool(t *testing.T) {

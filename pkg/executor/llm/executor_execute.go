@@ -133,10 +133,13 @@ func (e *Executor) executeChat(
 	timeout := e.resolveTimeout(resolvedConfig)
 
 	var usage usageMeter
-	raw := (&modelCalls{
+	raw, forget, err := e.remembered(resolvedConfig, (&modelCalls{
 		e: e, ctx: ctx.Ctx, cfg: resolvedConfig, timeout: timeout, usage: &usage,
 		thinking: thinking, routes: fallbackRoutes,
-	}).call
+	}).call)
+	if err != nil {
+		return nil, chatRun{}, err
+	}
 	call := compactOnOverflow(raw, promptStr, backendName, modelStr)
 	recordWorkflowRequest(resolvedConfig, backendName, modelStr, messages, allTools)
 	started := time.Now()
@@ -176,7 +179,9 @@ func (e *Executor) executeChat(
 	usage.addTo(response)
 
 	result, err := e.formatExecuteResult(response, resolvedConfig, e.resolveMaxOutputBytes(), callErr)
-	if err == nil {
+	if err != nil {
+		forget()
+	} else {
 		logWorkflowRun(ctx, resolvedConfig, promptStr, result)
 	}
 	return result, chatRun{cfg: resolvedConfig, prompt: promptStr, call: raw}, err

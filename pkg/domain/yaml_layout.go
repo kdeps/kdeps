@@ -204,6 +204,7 @@ var (
 			"minLength":               "model.minLength",
 			"maxLength":               "model.maxLength",
 			"retries":                 "model.retries",
+			"cache":                   "model.cache",
 			"googleCachedContent":     "model.googleCachedContent",
 			"googleHarmThreshold":     "model.googleHarmThreshold",
 			"googleCloudProject":      "model.googleCloudProject",

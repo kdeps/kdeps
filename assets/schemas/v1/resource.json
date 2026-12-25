@@ -525,6 +525,10 @@
               "type": "integer",
               "minimum": 0
             },
+            "cache": {
+              "type": "string",
+              "description": "How long to keep an answer, such as 1h or 7d. The same request to the same model then gets the same answer, with no model call."
+            },
             "retries": {
               "description": "Retries after a transient failure (rate limit, 5xx, dropped connection). auto (or omitted) uses the chat-retries event; 0 turns retrying off.",
               "oneOf": [
