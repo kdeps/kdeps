@@ -111,11 +111,30 @@ func newTestCache(maxCalls int) *convergenceCache {
 		seen: make(map[string]struct{}),
 		max:  maxCalls,
 		msg:  "blocked",
+		// as the web cache; the other caches run a repeat again
+		reuse: true,
 	}
 }
 
 func okFn(out string) func() (string, error) {
 	return func() (string, error) { return out, nil }
+}
+
+// Without reuse a repeat runs again and still counts once.
+func TestConvergenceCache_NoReuseRunsARepeatAgain(t *testing.T) {
+	c := newTestCache(1)
+	c.reuse = false
+	for _, want := range []string{"old", "new"} {
+		out, err := c.trackCall("a", okFn(want))
+		require.NoError(t, err)
+		assert.Equal(t, want, out)
+	}
+	calls, _ := c.count()
+	assert.Equal(t, 1, calls)
+	c.uncount("a")
+	c.uncount("a")
+	calls, _ = c.count()
+	assert.Equal(t, 0, calls, "a call that did not run does not count, once")
 }
 
 func TestConvergenceCache_DistinctCommandsCount(t *testing.T) {

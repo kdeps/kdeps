@@ -213,8 +213,8 @@ func executeReadFile(ctx context.Context, args map[string]any) (string, error) {
 }
 
 // readFileCacheKey keys a read by the file and the window asked for. The
-// convergence cache makes an identical repeat free; it must not answer a
-// different question with the previous answer. Keyed by path alone, a second
+// call budget does not count an identical repeat; another window is another
+// call. Keyed by path alone, a second
 // read of the same file with a new offset/limit returned the first window
 // (instrument session kdeps-api-10: read loop.go lines 1-180, then asked for
 // offset 1360 / limit 220 and got lines 1-180 again).
@@ -483,7 +483,7 @@ func toolCallCtx(fallback context.Context, args map[string]any) context.Context 
 
 // registerBashExec registers a bash command execution tool.
 // The handler runs the command. This wrapper keeps the agent-loop checks:
-// a shell-shaped tool call is refused, and the convergence cache records the
+// a shell-shaped tool call is refused, and the call budget counts the
 // command the user asked for.
 func registerBashExec(ctx context.Context, reg *kdepstools.Registry) {
 	if os.Getenv("KDEPS_ALLOW_BASH") == "false" {
@@ -523,21 +523,15 @@ func executeBashAPI(
 			name, name, name,
 		)
 	}
-	if cached, ok := cachedBash(command); ok {
-		return cached, nil
+	// The budget is asked before the command runs: a command that is over the
+	// limit must not run.
+	out, err := trackToolCall(toolNameBashExec, command, func() (string, error) {
+		return api.CallTool(bashCallContext(ctx, tool, args), toolNameBashExec, bashCallBody(args))
+	})
+	if err != nil && bashSkipBudget(err) {
+		globalBashCache.uncount(command)
 	}
-	result, err := api.CallTool(bashCallContext(ctx, tool, args), toolNameBashExec, bashCallBody(args))
-	if err != nil {
-		if !bashSkipBudget(err) {
-			_, _ = trackToolCall(toolNameBashExec, command, func() (string, error) { return "", nil })
-		}
-		return "", err
-	}
-	if strings.TrimSpace(result) == "" {
-		_, _ = trackToolCall(toolNameBashExec, command, func() (string, error) { return "", nil })
-		return result, nil
-	}
-	return trackToolCall(toolNameBashExec, command, func() (string, error) { return result, nil })
+	return out, err
 }
 
 func bashSkipBudget(err error) bool {
@@ -570,13 +564,6 @@ func bashCallContext(ctx context.Context, tool *kdepstools.Tool, args map[string
 		Interactive: interactive,
 		Output:      output,
 	})
-}
-
-func cachedBash(command string) (string, bool) {
-	globalBashCache.mu.Lock()
-	defer globalBashCache.mu.Unlock()
-	v, ok := globalBashCache.m[command]
-	return v, ok
 }
 
 // commandInvokesOtherToolAsShell detects a live-confirmed model confusion

@@ -87,6 +87,7 @@ func configureToolBudget() {
 			return out
 		},
 		IdenticalCalls: func() int { return effectiveRounds(eventIdenticalToolCalls) },
+		ReadOnly:       func(tool string) bool { return requiredPermission(tool) == PermissionReadOnly },
 		ResultBytes:    maxToolResultBytes,
 		ErrorBytes:     toolErrorMaxLen,
 	})

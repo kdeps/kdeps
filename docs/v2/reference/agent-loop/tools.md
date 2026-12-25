@@ -147,7 +147,7 @@ http:
   url: "https://api.wolframalpha.com/v1/result?i={{urlquery .args.query}}&appid={{urlquery .env.APP_ID}}"
 ```
 
-`wolfram_alpha` is on the `web-call-budget` event's `tools:` list: a repeat call with the same arguments reuses the turn's answer, and each distinct call counts against the budget. Add a declared tool to a budget's list for the same behavior. See [call-budget events](/reference/agent-loop/events-guards#call-budget-events).
+`wolfram_alpha` is on the `web-call-budget` event's `tools:` list: a repeat call with the same arguments reuses the turn's answer, and each distinct call counts against the budget. Add a declared tool to this list for the same behavior. See [call-budget events](/reference/agent-loop/events-guards#call-budget-events).
 
 ```yaml
 # tools/cohere_rerank.yaml (shipped, abridged): JSON body and a templated result

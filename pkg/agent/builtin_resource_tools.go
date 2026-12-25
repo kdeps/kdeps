@@ -52,7 +52,7 @@ func registerSearchLocalTool(ctx context.Context, reg *kdepstools.Registry) {
 	}
 	tool.Execute = func(args map[string]any) (string, error) {
 		query, _ := args[toolParamQuery].(string)
-		return trackToolCall(toolNameSearchLocal, query, func() (string, error) {
+		return trackToolCall(toolNameSearchLocal, searchLocalKey(query, args), func() (string, error) {
 			callCtx := api.WithSearch(toolCallCtx(ctx, args), api.SearchOpts{
 				Index: func(root string, paths []string) {
 					indexInBackground(func() { api.IndexSearchFiles(root, paths) })
@@ -182,4 +182,14 @@ func firstMatchLine(content, query string) int {
 		return 0
 	}
 	return 1 + strings.Count(content[:idx], "\n")
+}
+
+// searchLocalKey identifies a search by everything it asks for: the same words
+// in another folder are another search.
+func searchLocalKey(query string, args map[string]any) string {
+	key, err := json.Marshal(jsonArgs(args))
+	if err != nil {
+		return query
+	}
+	return string(key)
 }

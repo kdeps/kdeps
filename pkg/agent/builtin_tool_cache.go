@@ -31,7 +31,9 @@ import (
 //
 // Only the FIRST attempt of a distinct key consumes the budget. A repeat of a
 // key already attempted (whether it succeeded or failed) never counts again and
-// is never blocked — it re-runs (or serves the cached success). This keeps a
+// is never blocked. A repeat runs again, except in a cache with reuse (web),
+// which answers it with the earlier success: a page does not change within a
+// turn, but a file, a folder or the result of a command does. This keeps a
 // model that re-issues the same command from draining the budget and lets a
 // legitimate re-run (e.g. `go build` after a fix) through. The budget only caps
 // how many DISTINCT commands a turn may introduce.
@@ -41,6 +43,7 @@ type convergenceCache struct {
 	seen  map[string]struct{} // keys ever attempted (for distinct-count dedupe)
 	calls int
 	max   int
+	reuse bool   // a repeat gets the earlier success and does not run
 	msg   string // error suffix on limit reached
 }
 
@@ -50,8 +53,8 @@ func (c *convergenceCache) count() (int, int) {
 	return c.calls, c.max
 }
 
-// trackCall runs fn, caching successful results by key. A cached key returns its
-// stored result. A new distinct key consumes one unit of budget (or is blocked
+// trackCall runs fn. With reuse, successful results are kept by key, and a kept
+// key returns its stored result. A new distinct key consumes one unit of budget (or is blocked
 // once the budget is exhausted). A previously attempted key re-runs without
 // consuming budget and without being blocked.
 func (c *convergenceCache) trackCall(key string, fn func() (string, error)) (string, error) {
@@ -75,12 +78,22 @@ func (c *convergenceCache) trackCall(key string, fn func() (string, error)) (str
 	c.mu.Unlock()
 
 	result, err := fn()
-	if err == nil && strings.TrimSpace(result) != "" {
+	if c.reuse && err == nil && strings.TrimSpace(result) != "" {
 		c.mu.Lock()
 		c.m[key] = result
 		c.mu.Unlock()
 	}
 	return result, err
+}
+
+// uncount takes back the count of key, a call that did not run.
+func (c *convergenceCache) uncount(key string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.seen[key]; ok {
+		delete(c.seen, key)
+		c.calls--
+	}
 }
 
 //nolint:gochecknoglobals,lll // process-wide convergence limiters shared across all tool registrations
@@ -91,9 +104,10 @@ var (
 	// happens before any user code runs (package-var initializers, including this
 	// one, complete before any init() function in the package).
 	globalWebCache = &convergenceCache{
-		m:   make(map[string]string),
-		max: builtinWebCallBudget,
-		msg: "ALL web/search calls blocked — do NOT retry with different queries. Synthesize your answer NOW from the data you already have.",
+		m:     make(map[string]string),
+		max:   builtinWebCallBudget,
+		reuse: true,
+		msg:   "ALL web/search calls blocked — do NOT retry with different queries. Synthesize your answer NOW from the data you already have.",
 	}
 	globalBashCache = &convergenceCache{
 		m:   make(map[string]string),
