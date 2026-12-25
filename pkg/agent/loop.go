@@ -3622,7 +3622,7 @@ func (l *Loop) callMaxTokens() *int {
 // smaller output cap than the model's real ceiling unless told otherwise.
 //
 // For a local backend, the true ceiling is the server's own configured
-// --ctx-size (executorLLM.LocalContextSize) -- it can never generate past
+// --ctx-size (executorLLM.ContextSizeFor) -- it can never generate past
 // its own context window anyway. For any model in
 // executorLLM.KnownCloudModels, that catalog's advertised output ceiling
 // (executorLLM.ModelMaxOutputTokens) is used instead of an unknown provider
@@ -3632,7 +3632,7 @@ func (l *Loop) callMaxTokens() *int {
 func syntheticCallMaxTokens(backend, model string) *int {
 	switch backend {
 	case executorLLM.BackendFile, executorLLM.BackendGGUF, "ollama":
-		n := executorLLM.LocalContextSize()
+		n := executorLLM.ContextSizeFor(backend, model)
 		return &n
 	}
 	if n := executorLLM.ModelMaxOutputTokens(model); n > 0 {

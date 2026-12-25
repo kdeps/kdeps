@@ -13,7 +13,7 @@ kdeps calls each backend through [langchaingo](https://github.com/tmc/langchaing
 | `gguf` (llama.cpp) | `http://127.0.0.1:8081/v1` | the `/v1` base of your server |
 | `ollama` | `http://localhost:11434/v1` | `http://<host>:11434/v1` |
 
-`ollama` with `ollamaThink`, `ollamaKeepAlive`, or `ollamaPullModel` uses Ollama's native client. kdeps then removes `/v1` from the base URL.
+kdeps sends the chats for `ollama` to Ollama's own endpoint (`/api/chat`), next to the `/v1` of the base URL. If the server has only the OpenAI endpoint, kdeps uses that one.
 
 ### Your own server
 
@@ -83,7 +83,7 @@ chat resource --> kdeps resolves GGUF alias --> downloads .gguf (once)
 
 Some aliases are `qwen3`, `qwen3.5`, `qwen3.5:9b`, `gemma4` and `glm4`. See `kdeps llm models --type gguf` for the full registry. The `model:` field also accepts a direct URL, absolute/relative path to a `.gguf`, or a bare filename in `~/.kdeps/models/`.
 
-Environment overrides: `KDEPS_LLAMA_SERVER_BIN` (binary path), `KDEPS_CTX_SIZE` (context window).
+Environment overrides: `KDEPS_LLAMA_SERVER_BIN` (binary path), `KDEPS_CTX_SIZE` (the default context). A chat sets its own with [`contextLength`](/workflow/resources/llm#context-length).
 
 ## Ollama (opt-in)
 
@@ -388,6 +388,10 @@ chat:
   context:
     prompt: "{{ get('q') }}"
 ```
+
+These options work together with tools, pictures and JSON answers.
+
+Ollama's OpenAI endpoint drops the start of a prompt that is longer than the context, with no error. kdeps does not let that happen: it [makes a summary](/workflow/resources/llm#longer-than-the-context-of-the-model) of the older messages, or the call fails. If the default context of your Ollama is smaller than 8192 tokens and a prompt does not fit, kdeps asks for 8192. For a longer prompt, set `contextLength`.
 
 `ollamaKeepAlive` accepts Go duration strings: `"0"` unloads immediately. `"-1"` keeps the model loaded indefinitely. `"5m"`, `"1h"`, and other durations set a timed expiry.
 

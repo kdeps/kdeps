@@ -20,7 +20,6 @@ package llm
 
 import (
 	"os"
-	"strconv"
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -44,98 +43,19 @@ func resolveBackendAndBaseURL(config *domain.ChatConfig) (string, string) {
 }
 
 // resolveChatRequestConfig builds a ChatRequestConfig with resolved defaults
-// for context length, streaming, and pre-merged tools converted to API format.
+// for streaming, and pre-merged tools converted to API format.
 func (e *Executor) resolveChatRequestConfig(
-	config *domain.ChatConfig, allTools []domain.Tool, backendName string,
+	config *domain.ChatConfig, allTools []domain.Tool,
 ) ChatRequestConfig {
-	contextLength := config.ContextLength
-	if contextLength == 0 && config.MaxTokens != nil && *config.MaxTokens > 0 {
-		// chat.maxTokens (and the agent loop's syntheticCallMaxTokens) is an
-		// explicit per-request generation cap, so it beats the env fallback
-		// and the catalog. Streaming already sends it via llms.WithMaxTokens;
-		// BuildRequest only reads ContextLength, so without this the cap never
-		// reached the wire for compaction, planning, judging, refine, or a
-		// workflow Execute that set maxTokens and left contextLength unset.
-		// A non-positive pointer means "no explicit cap" (yaml 0 = model
-		// default) and falls through. contextLength, when set, still wins.
-		contextLength = *config.MaxTokens
-	}
-	if contextLength == 0 {
-		if v := os.Getenv("KDEPS_CHAT_CONTEXT_LENGTH"); v != "" {
-			if n, parseErr := strconv.Atoi(v); parseErr == nil && n > 0 {
-				contextLength = n
-			}
-		}
-	}
-	if contextLength == 0 {
-		// A known model's real max output tokens (ModelMaxOutputTokens) beats
-		// any hardcoded fallback -- e.g. claude-opus-4-8 gets 128000, not the
-		// conservative 8192 defaultAnthropicChatContextLength assumes for an
-		// unrecognized Claude model name. Falls through to
-		// defaultChatContextLength when the model isn't in the catalog (a
-		// local/custom model name, or a cloud model kdeps doesn't know yet).
-		if known := ModelMaxOutputTokens(config.Model); known > 0 {
-			contextLength = known
-		} else {
-			contextLength = defaultChatContextLength(backendName)
-		}
-	}
-
 	streaming := config.Streaming
 	if !streaming {
 		streaming = os.Getenv("KDEPS_CHAT_STREAMING") == "true"
 	}
 
 	return ChatRequestConfig{
-		ContextLength: contextLength,
-		JSONResponse:  config.JSONResponse,
-		Streaming:     streaming,
-		Tools:         e.buildTools(allTools),
-	}
-}
-
-// defaultAnthropicChatContextLength is used for the Anthropic backend
-// (including Claude reached indirectly via Bedrock, where the backend name
-// alone doesn't reveal the underlying model family). Anthropic's Messages
-// API rejects a request that omits max_tokens entirely. It is a required
-// field, so omitting it is not an option the way it is for every other
-// backend below. The value sits within Anthropic's standard
-// non-extended-output ceiling shared across current Claude generations,
-// rather than the old flat 4096 that silently truncated real usage.
-const defaultAnthropicChatContextLength = 8192
-
-// defaultChatContextLength returns the fallback wire-level max_tokens used
-// when a chat: resource sets neither contextLength nor
-// KDEPS_CHAT_CONTEXT_LENGTH. A flat 4096 default silently truncated large
-// tool-call arguments and long generations, and no error surfaced. Callers
-// had no way to tell "the model chose to stop" from "kdeps cut it off".
-//
-// Local backends (file/gguf/ollama) get the real configured --ctx-size
-// (LocalContextSize): a local server can never generate more tokens than
-// that allows anyway, so it is the true ceiling, not an arbitrary smaller
-// one.
-//
-// Every backend whose BuildRequest guards the field on ">0" AND has a
-// documented, verified "omitted means uncapped" API contract (bedrock,
-// cohere, watsonx, and the openai-compat family: openai, google,
-// huggingface, maritaca, openai-compat, cloudflare, ernie) gets 0 here,
-// which cleanly omits max_tokens from the request entirely -- genuinely
-// unlimited by default, letting the provider apply its own real ceiling
-// instead of an arbitrary kdeps number. Anthropic is the exception: a real
-// positive default (defaultAnthropicChatContextLength) rather than erroring
-// out when the field is omitted. A resource on any backend that needs a
-// specific cap can still set contextLength or maxTokens explicitly.
-// Precedence when several are present: contextLength, then maxTokens, then
-// KDEPS_CHAT_CONTEXT_LENGTH, then the catalog ceiling (see
-// resolveChatRequestConfig's ModelMaxOutputTokens lookup), then this fallback.
-func defaultChatContextLength(backendName string) int {
-	switch backendName {
-	case BackendFile, BackendGGUF, "ollama":
-		return LocalContextSize()
-	case backendAnthropic:
-		return defaultAnthropicChatContextLength
-	default:
-		return 0
+		JSONResponse: config.JSONResponse,
+		Streaming:    streaming,
+		Tools:        e.buildTools(allTools),
 	}
 }
 

@@ -153,7 +153,7 @@ func startGuarded(
 	}
 	// The server writes to its own log file, not to inherited pipes: an
 	// inherited pipe blocks `go test` and callers long after kdeps exits.
-	if logFile, logErr := openServerLog(path); logErr == nil {
+	if logFile, logErr := openServerLog(serverKey(path)); logErr == nil {
 		cmd.Stdout = logFile
 		cmd.Stderr = logFile
 		defer logFile.Close()
@@ -185,7 +185,7 @@ func guardCommand(exe string, server *exec.Cmd, port, serverPort int, path strin
 		"--target", "127.0.0.1:" + strconv.Itoa(serverPort),
 		"--linger", linger.String(),
 		"--idle", idle.String(),
-		"--port-file", serverPortFile(path),
+		"--port-file", serverPortFile(serverKey(path)),
 		"--", server.Path,
 	}
 	args = append(args, server.Args[1:]...)
@@ -216,10 +216,10 @@ var modelSlots = func() int {
 }
 
 // llamaSlotArgs returns the --ctx-size and --parallel flags for a llamafile or
-// llama-server. llama.cpp splits --ctx-size across the slots, so each slot
+// llama-server of the model file at path. llama.cpp splits --ctx-size across the slots, so each slot
 // gets the full context.
-func llamaSlotArgs() []string {
-	ctxSize := LocalContextSize()
+func llamaSlotArgs(path string) []string {
+	ctxSize := fileContextSize(path)
 	slots := modelSlots()
 	if slots == 0 {
 		return []string{"--ctx-size", strconv.Itoa(ctxSize)}

@@ -75,7 +75,14 @@ func ggufDownloadDest(modelsDir, rawURL string) string {
 // downloading or resolving as needed. ctx cancels an in-flight download.
 func (m *GGUFManager) Resolve(ctx context.Context, model string) (string, error) {
 	kdeps_debug.Log("enter: GGUFManager.Resolve")
+	path, err := m.resolve(ctx, model)
+	if err == nil {
+		setFileContextSize(path, ContextSizeFor(BackendGGUF, model))
+	}
+	return path, err
+}
 
+func (m *GGUFManager) resolve(ctx context.Context, model string) (string, error) {
 	if IsRemoteModel(model) {
 		return m.download(ctx, model)
 	}

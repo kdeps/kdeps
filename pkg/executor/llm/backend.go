@@ -46,7 +46,6 @@ const (
 
 // ChatRequestConfig contains configuration for chat requests.
 type ChatRequestConfig struct {
-	ContextLength int
 	// Plain asks for one plain text answer of any length, also in a chat that
 	// answers in JSON or has maxTokens: the summary of a long conversation.
 	Plain        bool

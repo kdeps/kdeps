@@ -68,7 +68,7 @@ func TestCompactOnOverflow(t *testing.T) {
 		{jsonFieldRole: roleAssistant, jsonFieldContent: "", "tool_calls": []any{"step"}},
 		chatMsg("tool", "BIG result"),
 	}
-	out, err := call(history, ChatRequestConfig{ContextLength: 9})
+	out, err := call(history, ChatRequestConfig{Streaming: true})
 	require.NoError(t, err)
 	assert.Equal(t, modelReply("ok"), out)
 	require.Len(t, sent, 3, "overflow, summary, retry")

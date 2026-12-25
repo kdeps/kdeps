@@ -32,7 +32,14 @@ import (
 
 func (m *LlamafileManager) Resolve(ctx context.Context, model string) (string, error) {
 	kdeps_debug.Log("enter: LlamafileManager.Resolve")
+	path, err := m.resolve(ctx, model)
+	if err == nil {
+		setFileContextSize(path, ContextSizeFor(BackendFile, model))
+	}
+	return path, err
+}
 
+func (m *LlamafileManager) resolve(ctx context.Context, model string) (string, error) {
 	if IsRemoteModel(model) {
 		return m.download(ctx, model)
 	}

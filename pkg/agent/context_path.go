@@ -82,9 +82,13 @@ func resetContextSegments(model, backend string) {
 // context-path line for every local/llamafile/GGUF/Ollama session -- exactly
 // the models this project cares most about supporting.
 //
-// The size that an overflow error of the model named wins over both.
+// The size that a workflow chat sets (context.contextLength) wins over both,
+// and the size that an overflow error of the model named wins over all.
 func contextWindowForBackend(model, backend string) int {
 	if n := overflow.Learned(backend, model); n > 0 {
+		return n
+	}
+	if n := executorLLM.AskedContextSize(backend, model); n > 0 {
 		return n
 	}
 	switch backend {

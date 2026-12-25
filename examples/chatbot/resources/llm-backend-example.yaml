@@ -18,7 +18,7 @@ chat:
   context:
     # For online providers, specify apiKey:
     # apiKey: "{{ env('OPENAI_API_KEY') }}"
-    contextLength: 8192  # Context length in tokens: 4096, 8192, 16384, 32768, 65536, 131072, 262144 (default: 4096)
+    contextLength: 8192  # The context of the model in tokens (default for a local model: 8192)
     role: user
     prompt: "{{ get('q') }}"
     scenario:

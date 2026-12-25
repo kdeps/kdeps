@@ -498,42 +498,6 @@ func TestSchemaValidator_EnhancedErrorMessages(t *testing.T) {
 		expectAvailableOptions bool
 	}{
 		{
-			name: "invalid contextLength type - string instead of integer",
-			data: map[string]interface{}{
-				"apiVersion": "kdeps.io/v1",
-				"kind":       "Resource",
-				"actionId":   "test",
-				"name":       "Test",
-				"chat": map[string]interface{}{
-					"context": map[string]interface{}{
-						"contextLength": "invalid",
-						"prompt":        "test",
-					},
-				},
-			},
-			expectedField:          "chat.context.contextLength",
-			expectedOption:         "4096",
-			expectAvailableOptions: true,
-		},
-		{
-			name: "invalid contextLength value - not in enum",
-			data: map[string]interface{}{
-				"apiVersion": "kdeps.io/v1",
-				"kind":       "Resource",
-				"actionId":   "test",
-				"name":       "Test",
-				"chat": map[string]interface{}{
-					"context": map[string]interface{}{
-						"contextLength": 999,
-						"prompt":        "test",
-					},
-				},
-			},
-			expectedField:          "chat.context.contextLength",
-			expectedOption:         "4096",
-			expectAvailableOptions: true,
-		},
-		{
 			name: "invalid HTTP method type - integer instead of string",
 			data: map[string]interface{}{
 				"apiVersion": "kdeps.io/v1",
@@ -563,48 +527,6 @@ func TestSchemaValidator_EnhancedErrorMessages(t *testing.T) {
 			},
 			expectedField:          "httpClient.method",
 			expectedOption:         "GET",
-			expectAvailableOptions: true,
-		},
-		{
-			name: "invalid contextLength type - string instead of integer",
-			data: map[string]interface{}{
-				"apiVersion": "kdeps.io/v1",
-				"kind":       "Resource",
-				"actionId":   "test",
-				"name":       "Test",
-				"chat": map[string]interface{}{
-					"model": map[string]interface{}{
-						"name": "llama3.2",
-					},
-					"context": map[string]interface{}{
-						"contextLength": "invalid",
-						"prompt":        "test",
-					},
-				},
-			},
-			expectedField:          "chat.context.contextLength",
-			expectedOption:         "4096",
-			expectAvailableOptions: true,
-		},
-		{
-			name: "invalid contextLength value - not in enum",
-			data: map[string]interface{}{
-				"apiVersion": "kdeps.io/v1",
-				"kind":       "Resource",
-				"actionId":   "test",
-				"name":       "Test",
-				"chat": map[string]interface{}{
-					"model": map[string]interface{}{
-						"name": "llama3.2",
-					},
-					"context": map[string]interface{}{
-						"contextLength": 5000,
-						"prompt":        "test",
-					},
-				},
-			},
-			expectedField:          "chat.context.contextLength",
-			expectedOption:         "4096",
 			expectAvailableOptions: true,
 		},
 		{
@@ -1385,12 +1307,6 @@ func TestSchemaValidator_GetEnumValues(t *testing.T) {
 		expected   []interface{}
 	}{
 		{
-			name:       "chat contextLength enum",
-			field:      "chat.context.contextLength",
-			schemaType: "resource",
-			expected:   []interface{}{4096, 8192, 16384, 32768, 65536, 131072, 262144},
-		},
-		{
 			name:       "http method enum",
 			field:      "httpClient.method",
 			schemaType: "resource",
@@ -1413,12 +1329,6 @@ func TestSchemaValidator_GetEnumValues(t *testing.T) {
 			field:      "routes.0.methods",
 			schemaType: "workflow",
 			expected:   []interface{}{"GET", "POST", "PUT", "DELETE", "PATCH"},
-		},
-		{
-			name:       "nested field matching - chat.backend",
-			field:      "chat.context.contextLength",
-			schemaType: "resource",
-			expected:   []interface{}{4096, 8192, 16384, 32768, 65536, 131072, 262144},
 		},
 		{
 			name:       "non-enum field",
@@ -1660,31 +1570,29 @@ func TestSchemaValidator_EnhanceErrorMessage_EnumFormatting(t *testing.T) {
 		t.Fatalf("Failed to create validator: %v", err)
 	}
 
-	// Test enum value formatting in error messages using contextLength (still in schema)
+	// Test enum value formatting in error messages using the HTTP method
 	testData := map[string]interface{}{
 		"apiVersion": "kdeps.io/v1",
 		"kind":       "Resource",
 		"actionId":   "test",
 		"name":       "Test",
-		"chat": map[string]interface{}{
-			"context": map[string]interface{}{
-				"contextLength": 999,
-				"prompt":        "test",
-			},
+		"httpClient": map[string]interface{}{
+			"method": "INVALID",
+			"url":    "https://api.example.com",
 		},
 	}
 
 	err = v.ValidateResource(testData)
 	if err == nil {
-		t.Fatal("Expected validation error for invalid contextLength")
+		t.Fatal("Expected validation error for an invalid method")
 	}
 
 	errMsg := err.Error()
 	if !contains(errMsg, "Available options:") {
 		t.Errorf("Expected enum options in error message, got: %s", errMsg)
 	}
-	if !contains(errMsg, "4096") {
-		t.Errorf("Expected '4096' in enum options, got: %s", errMsg)
+	if !contains(errMsg, "GET") {
+		t.Errorf("Expected 'GET' in enum options, got: %s", errMsg)
 	}
 }
 
@@ -1884,12 +1792,6 @@ func TestSchemaValidator_GetEnumValues_FieldNormalization(t *testing.T) {
 			expected:   []interface{}{"GET", "POST", "PUT", "DELETE", "PATCH"},
 		},
 		{
-			name:       "chat contextLength with array normalization",
-			field:      "chat.0.contextLength",
-			schemaType: "resource",
-			expected:   []interface{}{4096, 8192, 16384, 32768, 65536, 131072, 262144},
-		},
-		{
 			name:       "http method with normalization",
 			field:      "httpClient.0.method",
 			schemaType: "resource",
@@ -2048,7 +1950,6 @@ func TestSchemaValidator_GetEnumValues_FieldNormalization_Indirect(t *testing.T)
 	testFields := []string{
 		"routes.0.methods",                    // Should normalize to routes.methods
 		"deploy.apiServer.routes.1.methods.0", // Should normalize to routes.methods
-		"chat.0.contextLength",                // Should normalize to chat.context.contextLength
 		"httpClient.0.method",                 // Should normalize to httpClient.method
 		"validations.methods",                 // Should match validations.methods enum
 	}
@@ -2073,32 +1974,30 @@ func TestSchemaValidator_EnhanceErrorMessage_EnumFormatting_Indirect(t *testing.
 		t.Fatalf("Failed to create validator: %v", err)
 	}
 
-	// Test enhanceErrorMessage with enum values using contextLength (still in schema)
+	// Test enhanceErrorMessage with enum values using the HTTP method
 	testData := map[string]interface{}{
 		"apiVersion": "kdeps.io/v1",
 		"kind":       "Resource",
 		"actionId":   "test",
 		"name":       "Test",
-		"chat": map[string]interface{}{
-			"context": map[string]interface{}{
-				"contextLength": 999,
-				"prompt":        "test",
-			},
+		"httpClient": map[string]interface{}{
+			"method": "INVALID",
+			"url":    "https://api.example.com",
 		},
 	}
 
 	err = v.ValidateResource(testData)
 	if err == nil {
-		t.Fatal("Expected validation error for invalid contextLength")
+		t.Fatal("Expected validation error for an invalid method")
 	}
 
 	errMsg := err.Error()
 	if !contains(errMsg, "Available options:") {
 		t.Errorf("Expected enum options in error message, got: %s", errMsg)
 	}
-	// Should contain specific contextLength options
-	if !contains(errMsg, "4096") || !contains(errMsg, "8192") {
-		t.Errorf("Expected contextLength options in error message, got: %s", errMsg)
+	// Should contain the methods
+	if !contains(errMsg, "GET") || !contains(errMsg, "POST") {
+		t.Errorf("Expected the methods in error message, got: %s", errMsg)
 	}
 }
 
@@ -2397,12 +2296,6 @@ func TestSchemaValidator_GetEnumValues_EdgeCases(t *testing.T) {
 			expected:   []interface{}{"GET", "POST", "PUT", "DELETE", "PATCH"},
 		},
 		{
-			name:       "nested field matching - chat.context.contextLength",
-			field:      "chat.context.contextLength",
-			schemaType: "resource",
-			expected:   []interface{}{4096, 8192, 16384, 32768, 65536, 131072, 262144},
-		},
-		{
 			name:       "validations.methods field",
 			field:      "validations.methods",
 			schemaType: "resource",
@@ -2447,12 +2340,6 @@ func TestSchemaValidator_GetEnumValues_EdgeCases(t *testing.T) {
 			field:      "method",
 			schemaType: "resource",
 			expected:   []interface{}{"GET", "POST", "PUT", "DELETE", "PATCH"},
-		},
-		{
-			name:       "contextLength field in chat context",
-			field:      "contextLength",
-			schemaType: "resource",
-			expected:   []interface{}{4096, 8192, 16384, 32768, 65536, 131072, 262144},
 		},
 		{
 			name:       "methods field in routes context",

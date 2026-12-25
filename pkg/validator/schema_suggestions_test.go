@@ -156,26 +156,7 @@ func TestSchemaValidator_ErrorSuggestions(t *testing.T) {
 			expectedSuggestion: "between 1 and 65535",
 		},
 		{
-			name: "enum error - invalid contextLength should show available options",
-			data: map[string]interface{}{
-				"apiVersion": "kdeps.io/v1",
-				"kind":       "Resource",
-				"actionId":   "test",
-				"name":       "Test",
-				"chat": map[string]interface{}{
-					"model": map[string]interface{}{
-						"name": "test",
-					},
-					"context": map[string]interface{}{
-						"contextLength": 100,
-					},
-				},
-			},
-			expectedField:      "chat.context.contextLength",
-			expectedSuggestion: "Available options",
-		},
-		{
-			name: "enum error - invalid contextLength should show available options",
+			name: "range error - contextLength below the minimum",
 			data: map[string]interface{}{
 				"apiVersion": "kdeps.io/v1",
 				"kind":       "Resource",
@@ -189,7 +170,7 @@ func TestSchemaValidator_ErrorSuggestions(t *testing.T) {
 				},
 			},
 			expectedField:      "chat.context.contextLength",
-			expectedSuggestion: "Available options:",
+			expectedSuggestion: "1024",
 		},
 		{
 			name: "range error - portNum too high with greater than or equal",
@@ -484,12 +465,6 @@ func TestSchemaValidator_DirectFunctionCoverage(t *testing.T) {
 			expectedResult []interface{}
 		}{
 			{
-				name:           "contextLength in nested chat",
-				field:          "chat.deeply.nested.contextLength",
-				schemaType:     "resource",
-				expectedResult: []interface{}{4096, 8192, 16384, 32768, 65536, 131072, 262144},
-			},
-			{
 				name:           "validations.methods direct",
 				field:          "validations.methods",
 				schemaType:     "resource",
@@ -545,12 +520,6 @@ func TestSchemaValidator_DirectFunctionCoverage(t *testing.T) {
 				field:          "httpClient.method",
 				schemaType:     "resource",
 				expectedResult: []interface{}{"GET", "POST", "PUT", "DELETE", "PATCH"},
-			},
-			{
-				name:           "contextLength partial match in chat",
-				field:          "chat.context.contextLength",
-				schemaType:     "resource",
-				expectedResult: []interface{}{4096, 8192, 16384, 32768, 65536, 131072, 262144},
 			},
 			{
 				name:           "methods in apiServer routes",
@@ -638,12 +607,6 @@ func TestSchemaValidator_DirectFunctionCoverage(t *testing.T) {
 				field:          "method",
 				schemaType:     "resource",
 				expectedResult: []interface{}{"GET", "POST", "PUT", "DELETE", "PATCH"},
-			},
-			{
-				name:           "contextLength field context-aware lookup",
-				field:          "contextLength",
-				schemaType:     "resource",
-				expectedResult: []interface{}{4096, 8192, 16384, 32768, 65536, 131072, 262144},
 			},
 			{
 				name:           "methods field in workflow context",

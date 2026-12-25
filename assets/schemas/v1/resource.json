@@ -521,6 +521,7 @@
               "minimum": 0
             },
             "contextSize": {
+              "description": "Another name for context.contextLength.",
               "type": "integer",
               "minimum": 0
             },
@@ -545,19 +546,11 @@
           "description": "What the model sees: prompt, history, files, examples.",
           "properties": {
             "contextLength": {
-              "description": "auto (or omitted) sizes it for the backend.",
+              "description": "The context of the model in tokens: what the prompt, the history and the answer share. A local model (file, gguf, ollama) starts with this size. auto (or omitted) is the default size.",
               "oneOf": [
                 {
                   "type": "integer",
-                  "enum": [
-                    4096,
-                    8192,
-                    16384,
-                    32768,
-                    65536,
-                    131072,
-                    262144
-                  ]
+                  "minimum": 1024
                 },
                 {
                   "type": "string",

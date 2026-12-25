@@ -52,7 +52,7 @@ import (
 var (
 	servedLlamafiles     = map[string]int{}
 	servedLlamafilePIDs  = map[string]int{}
-	servedLlamafileNames = map[string]string{} // path → model name for display
+	servedLlamafileNames = map[string]string{} // server key → model name for display
 	servedLlamafilesMu   sync.Mutex
 )
 
@@ -264,7 +264,7 @@ func localServerURL(port int) string {
 type localProcessConfig struct {
 	mu          *sync.Mutex
 	served      map[string]int
-	pids        map[string]int // path -> PID for cleanup on exit
+	pids        map[string]int // server key -> PID for cleanup on exit
 	startServer func(context.Context, string, int) (int, error)
 	timeout     func() time.Duration
 	label       string // used in log messages
@@ -337,30 +337,32 @@ func serveLocalProcess(
 	if logger == nil {
 		logger = slog.Default()
 	}
+	key := serverKey(path)
 	cfg.mu.Lock()
 	defer cfg.mu.Unlock()
 
 	// Reuse in-memory tracked server if still healthy.
 	if port == 0 {
-		if served, ok := cfg.served[path]; ok && isHealthy(ctx, localServerURL(served)) {
+		if served, ok := cfg.served[key]; ok && isHealthy(ctx, localServerURL(served)) {
 			logger.InfoContext(ctx, cfg.label+" already running", "url", localServerURL(served))
 			holdLease(ctx, served)
 			return served, nil
 		}
 		// Check cross-process state file: another kdeps process may already serve this model.
-		if saved := readServerPortFile(path); saved != 0 && isHealthy(ctx, localServerURL(saved)) {
+		if saved := readServerPortFile(key); saved != 0 && isHealthy(ctx, localServerURL(saved)) {
 			logger.InfoContext(ctx, cfg.label+" already running (cross-process)", "url", localServerURL(saved))
-			cfg.served[path] = saved
+			cfg.served[key] = saved
 			holdLease(ctx, saved) // another kdeps process started it: this one uses it too
 			return saved, nil
 		}
 		// Probe the backend's well-known port before allocating a random one.
-		if cfg.defaultPort != 0 && isHealthy(ctx, localServerURL(cfg.defaultPort)) {
+		// Its context size is not known, so a chat that sets one does not use it.
+		if key == path && cfg.defaultPort != 0 && isHealthy(ctx, localServerURL(cfg.defaultPort)) {
 			logger.InfoContext(
 				ctx, cfg.label+" already running on default port",
 				"url", localServerURL(cfg.defaultPort),
 			)
-			cfg.served[path] = cfg.defaultPort
+			cfg.served[key] = cfg.defaultPort
 			holdLease(ctx, cfg.defaultPort)
 			return cfg.defaultPort, nil
 		}
@@ -374,7 +376,7 @@ func serveLocalProcess(
 	serverURL := localServerURL(port)
 	if isHealthy(ctx, serverURL) {
 		logger.InfoContext(ctx, cfg.label+" already running", "url", serverURL)
-		cfg.served[path] = port
+		cfg.served[key] = port
 		holdLease(ctx, port)
 		return port, nil
 	}
@@ -387,7 +389,7 @@ func serveLocalProcess(
 	defer untrackProcessExit(pid)
 	if healthErr := waitForHealthy(ctx, serverURL, port, pid, cfg.timeout()); healthErr != nil {
 		dropGuard(ctx, pid) // a retry starts a new one
-		if tail := tailServerLog(path); tail != "" {
+		if tail := tailServerLog(key); tail != "" {
 			return 0, fmt.Errorf("%w (%s output: %s)", healthErr, cfg.label, tail)
 		}
 		return 0, healthErr
@@ -395,11 +397,11 @@ func serveLocalProcess(
 	// Health OK means the process is up but the model may still be loading.
 	WaitForCompletionsReadyFunc(ctx, serverURL)
 	logger.InfoContext(ctx, cfg.label+" ready", "url", serverURL)
-	cfg.served[path] = port
+	cfg.served[key] = port
 	if pid > 0 && cfg.pids != nil {
-		cfg.pids[path] = pid
+		cfg.pids[key] = pid
 	}
-	writeServerPortFile(path, port)
+	writeServerPortFile(key, port)
 	registerShutdownHookOnce()
 	return port, nil
 }
@@ -570,7 +572,7 @@ func startLlamafileServer(ctx context.Context, path string, port int) (int, erro
 			"--host", "127.0.0.1",
 			"--port", strconv.Itoa(port),
 		}
-		args = append(args, llamaSlotArgs()...)
+		args = append(args, llamaSlotArgs(path)...)
 		if !llamafileNoBrowserRejected(path) {
 			args = append(args, "--nobrowser")
 		}

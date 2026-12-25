@@ -32,6 +32,9 @@ import (
 // downloadOllamaModel downloads a model using Ollama. ctx cancels the pull.
 func (s *ModelService) downloadOllamaModel(ctx context.Context, model string) error {
 	kdeps_debug.Log("enter: downloadOllamaModel")
+	if execCommandContext(ctx, "ollama", "show", model).Run() == nil {
+		return nil // already there; a pull for each chat call asks the registry each time
+	}
 	s.logger.InfoContext(ctx, "downloading model with Ollama", "model", model)
 
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)

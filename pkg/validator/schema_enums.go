@@ -46,11 +46,8 @@ func chatBackendEnum() []interface{} {
 func schemaEnumMap() map[string][]interface{} {
 	httpMethods := domain.StandardHTTPMethodsEnum()
 	return map[string][]interface{}{
-		enumKeyChatBackend: chatBackendEnum(),
-		enumKeyHTTPMethod:  httpMethods,
-		enumKeyContextLength: {
-			4096, 8192, 16384, 32768, 65536, 131072, 262144,
-		},
+		enumKeyChatBackend:                chatBackendEnum(),
+		enumKeyHTTPMethod:                 httpMethods,
 		"validations.methods":             httpMethods,
 		"deploy.apiServer.routes.methods": httpMethods,
 		"deploy.input.sources":            {domain.WorkflowInputSourcesDisplay()},
@@ -80,9 +77,8 @@ func lookupEnumByPath(field string, enumMap map[string][]interface{}, normalize 
 // lookupResourceSchemaEnums resolves short field names in resource schema context.
 func lookupResourceSchemaEnums(field string, enumMap map[string][]interface{}) []interface{} {
 	shortFieldEnums := map[string]string{
-		"backend":       enumKeyChatBackend,
-		"method":        enumKeyHTTPMethod,
-		"contextLength": enumKeyContextLength,
+		"backend": enumKeyChatBackend,
+		"method":  enumKeyHTTPMethod,
 	}
 	if key, ok := shortFieldEnums[field]; ok {
 		return enumMap[key]
@@ -114,7 +110,6 @@ func lookupNestedFieldEnums(normalizedField string, enumMap map[string][]interfa
 	rules := []contextRule{
 		{"backend", resourceTypeChat, enumKeyChatBackend},
 		{"method", "httpClient", enumKeyHTTPMethod},
-		{"contextLength", resourceTypeChat, enumKeyContextLength},
 	}
 	for _, rule := range rules {
 		if lastPart == rule.part && strings.Contains(normalizedField, rule.context) {

@@ -24,13 +24,13 @@ func withModelSlots(t *testing.T, n int) {
 func TestLlamaSlotArgs_ServerDefault(t *testing.T) {
 	t.Setenv("KDEPS_CTX_SIZE", "8192")
 	withModelSlots(t, 0)
-	assert.Equal(t, []string{"--ctx-size", "8192"}, llamaSlotArgs())
+	assert.Equal(t, []string{"--ctx-size", "8192"}, llamaSlotArgs("/m.gguf"))
 }
 
 func TestLlamaSlotArgs_EachSlotGetsTheFullContext(t *testing.T) {
 	t.Setenv("KDEPS_CTX_SIZE", "8192")
 	withModelSlots(t, 4)
-	assert.Equal(t, []string{"--ctx-size", "32768", "--parallel", "4"}, llamaSlotArgs())
+	assert.Equal(t, []string{"--ctx-size", "32768", "--parallel", "4"}, llamaSlotArgs("/m.gguf"))
 }
 
 func TestOllamaServeCmd_Slots(t *testing.T) {

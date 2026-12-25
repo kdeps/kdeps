@@ -54,7 +54,7 @@ func (s *ModelService) serveGGUFModel(ctx context.Context, model string, port in
 	_, err = mgr.Serve(ctx, path, port)
 	if err == nil {
 		servedGGUFsMu.Lock()
-		servedGGUFNames[path] = model
+		servedGGUFNames[serverKey(path)] = model
 		servedGGUFsMu.Unlock()
 	}
 	return err
@@ -67,13 +67,14 @@ func (s *ModelService) ggufServerURL(model string) string {
 	if err != nil {
 		return ""
 	}
+	key := serverKey(path)
 	servedGGUFsMu.Lock()
-	port := servedGGUFs[path]
+	port := servedGGUFs[key]
 	servedGGUFsMu.Unlock()
 	if port != 0 && isHealthy(s.ctx, localServerURL(port)) {
 		return localServerURL(port) + "/v1"
 	}
-	if saved := readServerPortFile(path); saved != 0 && isHealthy(s.ctx, localServerURL(saved)) {
+	if saved := readServerPortFile(key); saved != 0 && isHealthy(s.ctx, localServerURL(saved)) {
 		return localServerURL(saved) + "/v1"
 	}
 	return ""

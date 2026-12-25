@@ -207,7 +207,7 @@ func (s *ModelService) KillModel(backend, model string) bool {
 		if err != nil {
 			return false
 		}
-		path = p
+		path = serverKey(p)
 		reg = &killModelRegistry{
 			mu: &servedLlamafilesMu, served: servedLlamafiles,
 			pids: servedLlamafilePIDs, names: servedLlamafileNames,
@@ -217,7 +217,7 @@ func (s *ModelService) KillModel(backend, model string) bool {
 		if err != nil {
 			return false
 		}
-		path = p
+		path = serverKey(p)
 		reg = &killModelRegistry{
 			mu: &servedGGUFsMu, served: servedGGUFs,
 			pids: servedGGUFPIDs, names: servedGGUFNames,
