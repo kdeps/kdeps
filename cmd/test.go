@@ -67,7 +67,7 @@ func newTestCmd() *cobra.Command {
 	flags := &TestFlags{}
 
 	testCmd := &cobra.Command{
-		Use:   "test [workflow.yaml | component.yaml | directory]",
+		Use:   "test [workflow.yaml | component.yaml | directory...]",
 		Short: "Run the workflow's evals in-process",
 		Long: `Run every case under evals: in workflow.yaml (the current folder when no
 path is given).
@@ -117,10 +117,15 @@ Examples:
   # Run the evals of a component
   kdeps test components/greeter
 
+  # Run the tests of every project below a folder
+  kdeps test agents/
+
   # Write the results for a CI server
   kdeps test --junit results.xml`,
-		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if paths, found := projectsOf(pathArg(args)); found || len(paths) > 1 {
+				return testProjects(cmd, paths, found, flags)
+			}
 			return RunTestCmd(cmd, args, flags)
 		},
 	}

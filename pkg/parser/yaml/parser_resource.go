@@ -20,16 +20,20 @@ package yaml
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/afero"
 	"gopkg.in/yaml.v3"
 
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
+	"github.com/kdeps/kdeps/v3/pkg/version"
 )
 
 // preprocessing, unmarshals into a raw map, and optionally calls validate.
@@ -59,6 +63,12 @@ func (p *Parser) readPreprocessAndValidateYAML(
 		return nil, domain.NewError(domain.ErrCodeParseError, "failed to parse YAML", rendered.Error(unmarshalErr))
 	}
 
+	// Before the schema: a newer project can have keys that this kdeps does
+	// not know, and the version is what the user has to change.
+	if versionErr := checkKdepsVersion(rawData); versionErr != nil {
+		return nil, versionErr
+	}
+
 	// Call optional schema validator.
 	if validate != nil {
 		if rawData == nil {
@@ -76,6 +86,18 @@ func (p *Parser) readPreprocessAndValidateYAML(
 	}
 
 	return rendered, nil
+}
+
+// checkKdepsVersion fails when kdeps: asks for a newer kdeps than this one. A
+// text that is no range is for the schema to report.
+func checkKdepsVersion(rawData map[string]interface{}) error {
+	text, _ := rawData["kdeps"].(string)
+	text = strings.TrimSpace(text)
+	if !strings.HasPrefix(text, ">=") || assets.Compatible(text) {
+		return nil
+	}
+	return domain.NewError(domain.ErrCodeParseError, fmt.Sprintf(
+		"this project needs kdeps %s, and this is kdeps %s: run kdeps --upgrade", text, version.Version), nil)
 }
 
 // ParseResource parses a resource YAML file.

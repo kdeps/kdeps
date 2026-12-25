@@ -15,7 +15,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its action runs: compact, truncate, block, cap or force an answer", Here: true},
 			{Label: "the agent loop continues"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps new", "kdeps exec", "kdeps install", "kdeps list", "kdeps test"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps new", "kdeps validate", "kdeps exec", "kdeps install", "kdeps list", "kdeps test"},
 		Code:   []string{"kdeps (agent loop)", "agent.UseProjectAssets", "agent.ActionByName"},
 	},
 	"codegraph": {
@@ -147,7 +147,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its tool tier names a mode, or the default applies", Here: true},
 			{Label: "the call runs or is refused"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run", "kdeps token grant", "kdeps doctor"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps token grant", "kdeps doctor"},
 		Code:   []string{"kdeps (agent loop)", "agent.OwnPolicyLine", "agent.loadPermissionPolicy"},
 	},
 	"presets": {

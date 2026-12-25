@@ -60,6 +60,16 @@ func LoadProjectDotEnv(dirs ...string) ([]string, error) {
 	return loadDotEnvFiles(files)
 }
 
+// UnloadProjectDotEnv unsets what LoadProjectDotEnv set.
+func UnloadProjectDotEnv() error {
+	var errs []error
+	for _, name := range append(LoadedDotEnvVars, dotEnvVarsEnv) {
+		errs = append(errs, os.Unsetenv(name))
+	}
+	LoadedDotEnv, LoadedDotEnvVars = "", nil
+	return errors.Join(errs...)
+}
+
 // LoadEnvFile is LoadProjectDotEnv for one file with any name, which must
 // exist: staging must not run with the values of another file.
 func LoadEnvFile(path string) ([]string, error) {

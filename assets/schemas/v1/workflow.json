@@ -19,6 +19,11 @@
         "Workflow"
       ]
     },
+    "kdeps": {
+      "type": "string",
+      "pattern": "^>= ?[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "The oldest kdeps that can run this project, such as >=3.42.0. An older one stops and says so."
+    },
     "metadata": {
       "type": "object",
       "required": [

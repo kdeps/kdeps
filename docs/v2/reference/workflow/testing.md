@@ -117,6 +117,17 @@ When `workflow.yaml` gets long, put the cases in the `evals/` folder of the proj
 kdeps test --run health
 ```
 
+### Test several projects
+
+Give several paths, or a folder with projects below it. Each project runs in a process of its own, with its own `.env`. `--junit` writes the results of all of them to one file.
+
+```bash
+kdeps test agents/one agents/two
+kdeps test agents/                 # every project below agents/
+```
+
+In a folder, kdeps names the projects that have no evals, and they do not fail.
+
 ### Run the cases in CI
 
 `kdeps test` exits non-zero when a case fails. `--junit` also writes the results to a file in the JUnit XML format, which GitLab and Jenkins can show, and GitHub with an action from its marketplace. When the cases mock the chat steps, the job needs no model and no API key.

@@ -56,7 +56,7 @@ model.download_next: "The first kdeps run will download {size} (progress shows t
 
 # kdeps validate: the command that runs what was validated.
 validate.next: "Next: kdeps run{arg}{flags}"
-validate.skip_env: "The files are correct. To check only the files, as in the check of a pull request: kdeps validate --skip-env"
+validate.skip_env: "To check only the files, as in the check of a pull request: kdeps validate --skip-env"
 # kdeps env --example.
 env.example.head: |-
   # The variables that this project reads, written by: kdeps env --example

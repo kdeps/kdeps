@@ -92,6 +92,10 @@ func (r *Rendered) Error(err error) error {
 	if err == nil || r.source == "" {
 		return err
 	}
+	if line := conflictLine(r.source); line > 0 {
+		return fmt.Errorf("line %d: git left both sides of a merge conflict here: "+
+			"keep one, and delete the lines that start with <<<<<<<, ======= and >>>>>>>", line)
+	}
 	if quotes := unquotedExpression(r.source, r.Text); quotes != nil {
 		return quotes
 	}
@@ -110,6 +114,16 @@ func (r *Rendered) Error(err error) error {
 		return err
 	}
 	return errors.New(text)
+}
+
+// conflictLine is the first line that git writes around a merge conflict, or 0.
+func conflictLine(source string) int {
+	for i, line := range strings.Split(source, "\n") {
+		if strings.HasPrefix(line, "<<<<<<< ") || strings.HasPrefix(line, ">>>>>>> ") {
+			return i + 1
+		}
+	}
+	return 0
 }
 
 // SetLines puts the lines of the file in a YAML tree of the text.

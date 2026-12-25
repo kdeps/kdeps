@@ -66,6 +66,7 @@ Accepts (the current folder when no path is given):
   - Directory containing workflow.yaml (agent)
   - Directory containing component.yaml (component)
   - Directory containing agency.yaml (agency)
+  - Directory with projects below it: each one is checked
   - A package: .kdeps, .kagency or .komponent
   - A file of resources/ or evals/: its project is checked, and the mistakes of the file are shown
 
@@ -126,14 +127,9 @@ func validatePaths(w io.Writer, format string, skipEnv bool, paths []string) err
 	if format != formatText {
 		v.out = io.Discard
 	}
-	var errs []error
-	for i, path := range paths {
-		if i > 0 {
-			fmt.Fprintln(v.out)
-		}
-		if err := v.path(path); err != nil {
-			errs = append(errs, err)
-		}
+	errs := v.projects(paths)
+	if v.missingConfig {
+		fmt.Fprintln(v.out, notices.Text("validate.skip_env"))
 	}
 	if len(errs) == 1 && format == formatText {
 		return errs[0]
@@ -160,6 +156,50 @@ func validatePaths(w io.Writer, format string, skipEnv bool, paths []string) err
 		}
 	}
 	return &validator.ProblemsError{Problems: problems}
+}
+
+// projects validates each path, and every project below a folder that is none.
+func (v *validation) projects(paths []string) []error {
+	paths, found := projectsOf(paths)
+	var errs []error
+	for i, path := range paths {
+		if i > 0 {
+			fmt.Fprintln(v.out)
+		}
+		if i > 0 || found {
+			useDotEnvOf(path)
+		}
+		if err := v.project(path, len(paths) > 1); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errs
+}
+
+// project validates the project at path. With several, its name is in each
+// problem that has no place.
+func (v *validation) project(path string, several bool) error {
+	before := len(v.warnings)
+	err := v.path(path)
+	if !several {
+		return err
+	}
+	nameProject(path, v.warnings[before:])
+	problems := problemsOf(err)
+	if len(problems) == 0 {
+		return nil
+	}
+	nameProject(path, problems)
+	return &validator.ProblemsError{Problems: problems}
+}
+
+// nameProject puts the path of the project in each problem that has no place.
+func nameProject(path string, problems []validator.Problem) {
+	for i := range problems {
+		if problems[i].File == "" {
+			problems[i].Message = filepath.ToSlash(path) + ": " + problems[i].Message
+		}
+	}
 }
 
 func (v *validation) path(inputPath string) error {
