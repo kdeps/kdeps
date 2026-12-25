@@ -21,6 +21,7 @@ package storage
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"sync"
 )
 
@@ -30,6 +31,7 @@ import (
 type RunMemory struct {
 	mu     sync.RWMutex
 	values map[string][]byte
+	parent *RunMemory // read for a key that values does not have; see Fork
 }
 
 // NewRunMemory returns an empty store for one run.
@@ -37,12 +39,34 @@ func NewRunMemory() *RunMemory {
 	return &RunMemory{values: map[string][]byte{}}
 }
 
+// Fork returns a store that reads the values of m and keeps what it saves to
+// itself: work that runs at the same time as other work does not read their
+// values. Merge gives them to m.
+func (m *RunMemory) Fork() *RunMemory {
+	return &RunMemory{values: map[string][]byte{}, parent: m}
+}
+
+// Merge saves in the store that m was forked from what m saved.
+func (m *RunMemory) Merge() {
+	if m.parent == nil {
+		return
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	m.parent.mu.Lock()
+	defer m.parent.mu.Unlock()
+	maps.Copy(m.parent.values, m.values)
+}
+
 // Get returns the value of key, and whether the run saved one.
 func (m *RunMemory) Get(key string) (interface{}, bool) {
 	m.mu.RLock()
 	data, ok := m.values[key]
 	m.mu.RUnlock()
-	if !ok {
+	if !ok && m.parent != nil {
+		return m.parent.Get(key)
+	}
+	if !ok || data == nil { // nil: deleted in a fork
 		return nil, false
 	}
 	return decodeMemoryValue(string(data)), true
@@ -64,5 +88,9 @@ func (m *RunMemory) Set(key string, value interface{}) error {
 func (m *RunMemory) Delete(key string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.parent != nil {
+		m.values[key] = nil // hides the value of the parent
+		return
+	}
 	delete(m.values, key)
 }

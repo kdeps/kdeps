@@ -3,7 +3,7 @@
 This page lists every field and option. The [overview](/workflow/items) shows what it does and a first example.
 
 
-`items:` runs a resource one time for each list entry. Each iteration is a full resource execution with its own output. The entries run in order, one at a time.
+`items:` runs a resource one time for each list entry. Each iteration is a full resource execution with its own output. The entries run in order, one at a time, or [at the same time](#items-at-the-same-time).
 
 An entry can be an expression that returns a list, such as <code v-pre>"{{ input.items }}"</code>: the resource runs one time for each element. When the expression has no value, for example because the request has no `items` field, the resource does not run for it and the log has a warning.
 
@@ -116,6 +116,37 @@ chat:
 
 </div>
 
+## Items at the same time
+
+`parallel` runs the items at the same time. Ten model calls of 2 seconds take about 6 seconds, not 20:
+
+<div v-pre>
+
+```yaml
+# resources/classify.yaml
+actionId: classify
+flow:
+  items: ["{{ input('tickets') }}"]
+  parallel: true
+chat:
+  context:
+    prompt: "Give the category of this ticket: {{ item }}"
+```
+
+</div>
+
+| Value | Effect |
+|---|---|
+| not set, `false` | One item after the other. |
+| `true` | As many at once as the [`parallel` event](/reference/workflow/execution-flow#independent-resources) allows (4). |
+| a number, such as `8` | That many at once. Use it when the service you call allows more, or fewer, calls. |
+
+- The results stay in the order of the items.
+- Each item keeps what it saves with `set()` to itself, so `before:` and `after:` work as they do one at a time. After the last item, a later step reads the value of the last item that saved one.
+- An item does not read what an earlier item saved. Do not use `parallel` for a list that adds up a total with `set()`, or that uses the answer to the item before.
+- The first item that fails stops the other items. With [`onError`](/reference/items#when-an-item-fails), the others go on.
+- A local model answers as many calls at once as it has slots. Other calls wait, and the time that they wait counts for `timeout`. See [Parallel requests](/reference/start/local-models#parallel-requests).
+
 ## Accessing all item values
 
 After the items run, you can access all collected values from a resource that uses items:
@@ -211,9 +242,11 @@ chat:
 
 </div>
 
+A `skip` or `check` condition that reads the item (`item`, `get('current')`, `get('prev')`, `get('next')` or `get('index')`) counts for each item. A skipped item has no entry in the results. A condition that does not read the item counts once, for the full step. When a `check` fails for an item, the run stops with `validations.error`.
+
 ### Conditional processing
 
-Items iterate over expressions that evaluate to strings. To filter, use `skip` on the value:
+To run only some of the items, use `skip` on the value:
 
 <div v-pre>
 

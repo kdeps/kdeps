@@ -87,7 +87,7 @@ func (e *Engine) executeComponentCall(
 	}
 	defer e.runComponentTeardown(comp)
 
-	result, err := e.forComponentCall(child).runComponentResources(comp, cfg.Name, child)
+	result, err := e.forContext(child).runComponentResources(comp, cfg.Name, child)
 	if err == nil && result != nil {
 		ctx.SetOutput(callerID, result)
 	}
@@ -122,10 +122,11 @@ func (e *endlessCallsError) Error() string {
 		strings.Join(e.calls[:4], " -> "), maxComponentCalls)
 }
 
-// forComponentCall is the engine one component call runs its resources on: the
-// same registry and settings, with an expression evaluator bound to the call's
-// own context (ctx), so parallel calls never evaluate against each other.
-func (e *Engine) forComponentCall(ctx *ExecutionContext) *Engine {
+// forContext is the engine that work with a context of its own runs on, such as
+// a component call or an item: the same registry and settings, with an
+// expression evaluator bound to ctx, so work that runs at the same time never
+// evaluates against each other.
+func (e *Engine) forContext(ctx *ExecutionContext) *Engine {
 	sub := &Engine{
 		graph:               NewGraph(),
 		logger:              e.logger,

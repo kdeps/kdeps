@@ -58,7 +58,7 @@ work as a number:
 | Operator | Description | Example |
 |---|---|---|
 | `??` | Null coalescing (return right if left is nil). For an empty text too, use [`default()`](/reference/expression-functions#default-value-fallback) | `get('name') ?? 'Anonymous'` |
-| `? :` | Ternary conditional | `get('score') >= 70 ? 'pass' : 'fail'` |
+| `? :` | Ternary conditional. The condition can be any value: no value, an empty text, `0` and `false` give the second part | `get('score') >= 70 ? 'pass' : 'fail'`, `get('name') ? 'Hi ' + get('name') : 'Hi'` |
 | `nil` / `null` | Check for a missing value | `get('optional') != nil` |
 
 ## Operator precedence

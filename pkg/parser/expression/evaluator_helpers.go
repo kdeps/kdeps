@@ -25,7 +25,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
-	"reflect"
 	"strconv"
 	"strings"
 
@@ -253,27 +252,7 @@ func (e *Evaluator) EvaluateCondition(exprStr string, env map[string]interface{}
 		return false, err
 	}
 
-	// Convert result to boolean.
-	switch v := result.(type) {
-	case bool:
-		return v, nil
-	case int:
-		return v != 0, nil
-	case int64:
-		return v != 0, nil
-	case float64:
-		return v != 0, nil
-	case string:
-		return v != "", nil
-	case nil:
-		return false, nil
-	default:
-		rv := reflect.ValueOf(result)
-		if rv.Kind() == reflect.Slice || rv.Kind() == reflect.Array {
-			return true, nil
-		}
-		return false, fmt.Errorf("condition must evaluate to boolean, got %T", result)
-	}
+	return truth(result)
 }
 
 // htmlText extracts the text of the elements matching selector from html.

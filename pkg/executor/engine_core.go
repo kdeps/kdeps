@@ -55,7 +55,7 @@ type Engine struct {
 	componentSetupCache sync.Map // keyed by component name, value struct{}{}
 	componentSetupMu    sync.Mutex
 	// setupOwner is the engine whose setup cache a component sub-engine uses
-	// (forComponentCall); nil uses this engine's.
+	// (forContext); nil uses this engine's.
 	setupOwner *Engine
 	// agentMemoryStore is the agent's persistent memory store (JSONL-backed
 	// with graph relationships, auto-capture, and turn extraction). Set by

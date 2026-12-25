@@ -55,6 +55,11 @@ type ExecutionContext struct {
 	// Items iteration context.
 	Items map[string]interface{}
 
+	// itemsOf and loopOf are the steps whose items: and loop: run now. A step
+	// inside them (of a component, or a tool) runs its own list or loop.
+	itemsOf *domain.Resource
+	loopOf  *domain.Resource
+
 	// ItemValues stores all iteration values per action ID (actionID -> []values).
 	ItemValues map[string][]interface{}
 

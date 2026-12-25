@@ -22,6 +22,7 @@ import (
 	"testing"
 )
 
-func TestClearLoopContext_Nil(_ *testing.T) {
-	clearLoopContext(nil)
+func TestEnterLoop_Nil(_ *testing.T) {
+	var ctx *ExecutionContext
+	ctx.enterLoop(nil)()
 }

@@ -91,7 +91,7 @@ func (e *Engine) handleLoopDispatch(
 	if resource.Loop == nil {
 		return nil, false, nil
 	}
-	if _, inLoopContext := ctx.Items[loopKeyIndex]; inLoopContext {
+	if ctx.inLoopOf(resource) {
 		return nil, false, nil
 	}
 	result, err := e.ExecuteWithLoop(resource, ctx)
@@ -106,7 +106,7 @@ func (e *Engine) handleItemsDispatch(
 	if len(resource.Items) == 0 {
 		return nil, false, nil
 	}
-	if _, inItemsContext := ctx.Items["item"]; inItemsContext {
+	if ctx.inItemsOf(resource) {
 		return nil, false, nil
 	}
 	result, err := e.ExecuteWithItems(resource, ctx)

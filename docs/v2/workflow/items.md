@@ -15,6 +15,14 @@ chat:
 
 </div>
 
+The items run one after the other. Add `parallel: true` to run them at the same time:
+
+```yaml
+flow:
+  items: ["Item 1", "Item 2"]
+  parallel: true
+```
+
 ## Read next
 
 - [Items iteration reference](/reference/workflow/items) - every key, option and detail

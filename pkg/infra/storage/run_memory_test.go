@@ -53,3 +53,26 @@ func TestRunMemory(t *testing.T) {
 	_, ok = a.Get("q")
 	assert.False(t, ok)
 }
+
+func TestRunMemory_Fork(t *testing.T) {
+	m := storage.NewRunMemory()
+	require.NoError(t, m.Set("a", 1))
+	require.NoError(t, m.Set("gone", 1))
+	f := m.Fork()
+	require.NoError(t, f.Set("b", "x"))
+	f.Delete("gone")
+	v, ok := f.Get("a")
+	assert.True(t, ok)
+	assert.InDelta(t, 1, v, 0)
+	_, ok = f.Get("gone")
+	assert.False(t, ok)
+	_, ok = m.Get("b")
+	assert.False(t, ok, "the parent does not read a fork")
+
+	f.Merge()
+	v, _ = m.Get("b")
+	assert.Equal(t, "x", v)
+	_, ok = m.Get("gone")
+	assert.False(t, ok)
+	m.Merge() // not a fork: nothing to do
+}

@@ -65,11 +65,21 @@ func TestGetInputProcessorValues(t *testing.T) {
 	assert.Equal(t, "/path/file.txt", v)
 }
 
-func TestClearLoopContext_ClearsKeys(t *testing.T) {
-	ctx := &ExecutionContext{Items: map[string]interface{}{
-		loopKeyIndex: 1, loopKeyCount: 2, loopKeyResults: []interface{}{"x"},
-	}}
-	clearLoopContext(ctx)
+func TestEnterLoop_GivesBackTheLoopAroundIt(t *testing.T) {
+	outer, inner := &domain.Resource{}, &domain.Resource{}
+	ctx := &ExecutionContext{Items: map[string]interface{}{}}
+	leaveOuter := ctx.enterLoop(outer)
+	ctx.Items[loopKeyIndex] = 1
+	assert.True(t, ctx.inLoopOf(outer))
+	assert.False(t, ctx.inLoopOf(inner))
+
+	leaveInner := ctx.enterLoop(inner)
+	ctx.Items[loopKeyIndex], ctx.Items[loopKeyCount] = 7, 8
+	leaveInner()
+	assert.Equal(t, 1, ctx.Items[loopKeyIndex])
+	assert.True(t, ctx.inLoopOf(outer))
+
+	leaveOuter()
 	assert.NotContains(t, ctx.Items, loopKeyIndex)
 	assert.NotContains(t, ctx.Items, loopKeyCount)
 	assert.NotContains(t, ctx.Items, loopKeyResults)

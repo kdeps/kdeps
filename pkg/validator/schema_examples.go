@@ -36,7 +36,8 @@ func (sv *SchemaValidator) getFieldExamples(field, expectedType string) string {
 		"metadata.name":     `"My Resource"`,
 
 		// Items: a list, with an expression as one entry.
-		"flow.items": `a list, one entry per line; an expression is one entry: items: ["{{ get('rows') }}"]`,
+		"flow.parallel": "parallel: true, or how many items run at once: parallel: 8",
+		"flow.items":    `a list, one entry per line; an expression is one entry: items: ["{{ get('rows') }}"]`,
 
 		// Chat fields
 		"chat.model.name":     `"llama3.2:latest"`,
