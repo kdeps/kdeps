@@ -20,6 +20,8 @@ package executor
 
 import (
 	"fmt"
+	"maps"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
@@ -44,6 +46,36 @@ func (ctx *ExecutionContext) SetOutput(actionID string, output interface{}) {
 	ctx.mu.Lock()
 	defer ctx.mu.Unlock()
 	ctx.Outputs[actionID] = output
+}
+
+// outputsNow is a copy of the outputs, for a step that reads them while others
+// that run beside it add theirs.
+func (ctx *ExecutionContext) outputsNow() map[string]interface{} {
+	ctx.mu.RLock()
+	defer ctx.mu.RUnlock()
+	return maps.Clone(ctx.Outputs)
+}
+
+// takeOutputs keeps what the step id saved in its own context: its output, and
+// the inputs of its component call ("<id>.<input>").
+func (ctx *ExecutionContext) takeOutputs(id string, from *ExecutionContext) {
+	for key, output := range from.outputsNow() {
+		if key == id || strings.HasPrefix(key, id+".") {
+			ctx.SetOutput(key, output)
+		}
+	}
+	if items, err := from.GetItemValues(id); err == nil {
+		if values, ok := items.([]interface{}); ok {
+			ctx.mu.Lock()
+			ctx.ItemValues[id] = values
+			ctx.mu.Unlock()
+		}
+	}
+	if from.LLMMetadata != nil {
+		ctx.mu.Lock()
+		ctx.LLMMetadata = from.LLMMetadata
+		ctx.mu.Unlock()
+	}
 }
 
 // GetOutput retrieves a resource output.

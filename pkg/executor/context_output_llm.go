@@ -28,7 +28,7 @@ import (
 // GetLLMResponse retrieves LLM response text from resource output.
 func (ctx *ExecutionContext) GetLLMResponse(actionID string) (interface{}, error) {
 	kdeps_debug.Log("enter: GetLLMResponse")
-	output, ok := ctx.Outputs[actionID]
+	output, ok := ctx.GetOutput(actionID)
 	if !ok {
 		return nil, fmt.Errorf("output for resource '%s' not found", actionID)
 	}

@@ -82,12 +82,13 @@ The engine resolves the full transitive closure. If A requires B, and B requires
       command: echo "first"
 
 - actionId: B
-  requires: [C]
+  flow: {requires: [C]}
   chat:
-    prompt: "Build on: {{ output('C') }}"
+    context:
+      prompt: "Build on: {{ output('C') }}"
 
 - actionId: A
-  requires: [B]
+  flow: {requires: [B]}
   apiResponse:
     response: "{{ output('B') }}"
 ```
@@ -106,22 +107,26 @@ Resources that do not depend on each other run in parallel, a maximum of 4 at th
 # resources/example.yaml
 - actionId: draft
   chat:
-    prompt: "{{ get('q') }}"
+    context:
+      prompt: "{{ get('q') }}"
 
 - actionId: reviewScope                      # requires draft only: runs beside reviewRisks
-  requires: [draft]
+  flow: {requires: [draft]}
   chat:
-    prompt: "Review the scope: {{ output('draft') }}"
+    context:
+      prompt: "Review the scope: {{ output('draft') }}"
 
 - actionId: reviewRisks
-  requires: [draft]
+  flow: {requires: [draft]}
   chat:
-    prompt: "Review the risks: {{ output('draft') }}"
+    context:
+      prompt: "Review the risks: {{ output('draft') }}"
 
 - actionId: report
-  requires: [reviewScope, reviewRisks]       # starts when both reviews finish
+  flow: {requires: [reviewScope, reviewRisks]}       # starts when both reviews finish
   chat:
-    prompt: "Merge: {{ output('reviewScope') }} {{ output('reviewRisks') }}"
+    context:
+      prompt: "Merge: {{ output('reviewScope') }} {{ output('reviewRisks') }}"
 ```
 
 </div>
@@ -136,9 +141,45 @@ The engine also orders resources that share a key without `requires`:
 | `set('k')` after another resource's `get('k')` or `set('k')` | keeps their order |
 | `output('id')` or `get('id')` of another resource | waits for that resource |
 
-A `component:` call runs beside others when the component is read-only in the [permission policy](/reference/agent-loop/tools#permission-modes) (`web_search`, `read_file`, `web_scraper`, ...) and has no `teardown:`. Each call gets its own inputs and outputs. As a result, three `web_search` calls with different queries run at the same time. Other components (`write_file`, `bash_exec`, `http_request`, ...) run alone.
+A `component:` call runs beside others when the call only reads and the component has no `teardown:`. These calls only read:
+
+- a component that is read-only in the [permission policy](/reference/agent-loop/tools#permission-modes) (`web_search`, `read_file`, `web_scraper`, ...)
+- an `http_request` with the method `GET` or `HEAD` (or no `method`), and with no `data`, `files` or `saveTo`
+
+Each call gets its own inputs and outputs. As a result, three `web_search` calls with different queries run at the same time. Other components (`write_file`, `bash_exec`, ...) and other `http_request` calls run alone.
 
 A resource whose effects the YAML can't show also runs alone, in its usual place: `exec:`, `python:`, `items:`, `loop:`, `apiResponse:`, `chat` with `tools`, header or param `validations`, a computed key (`get(name)`), `'item'`/`'loop'` storage, `session()`, `clearSession()`, `renewSession()` and `memory_*` calls.
+
+A resource of another route does nothing in the request, so it never holds other resources back.
+
+When one resource fails, kdeps stops the resources that run beside it and sends the error.
+
+#### Let a resource run beside others
+
+You know more than the YAML shows. When a script or a command does not touch what other resources use, add `flow.parallel`:
+
+<div v-pre>
+
+```yaml
+# resources/example.yaml
+- actionId: resize
+  flow: {parallel: true}
+  component:
+    name: python
+    with: {file: resize.py}
+
+- actionId: convert
+  flow: {parallel: true}                     # runs beside resize
+  component:
+    name: exec
+    with: {command: "ffmpeg -i in.mov out.mp4"}
+```
+
+</div>
+
+Both resources need the key: a resource without it still runs alone. The resource waits for its `requires`, and for each key and output that its YAML names. For a resource with `items:`, the key also runs the [items at the same time](/reference/workflow/items#items-at-the-same-time).
+
+#### How many run at once
 
 One cap covers workflow resources, subagents, judges, and loop tool calls. It is the `parallel` event:
 
@@ -157,10 +198,10 @@ The engine detects cycles during graph construction and fails fast with `ErrCode
 ```yaml
 # This creates a cycle and will fail:
 - actionId: A
-  requires: [B]
+  flow: {requires: [B]}
 
 - actionId: B
-  requires: [A]    # cycle: A -> B -> A
+  flow: {requires: [A]}    # cycle: A -> B -> A
 ```
 
 ## Skip vs check

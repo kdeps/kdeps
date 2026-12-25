@@ -19,11 +19,14 @@
 package executor
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -133,6 +136,90 @@ func TestAccessOf(t *testing.T) {
 	}
 }
 
+// A step of another route does nothing in this run, so none waits for its
+// effects. A step that requires it keeps its place.
+func TestResourceDeps_IdleSteps(t *testing.T) {
+	bar := &domain.Resource{ActionID: "bar", Exec: &domain.ExecConfig{}}
+	deps := resourceDeps([]*domain.Resource{
+		chatRes("a", "x"), bar, chatRes("b", "y"), chatRes("c", "z", "bar"),
+	}, nil, func(r *domain.Resource) bool { return r == bar })
+	assert.Equal(t, [][]int{nil, nil, nil, {1}}, deps)
+}
+
+func TestDeclaredAccess(t *testing.T) {
+	exec := &domain.Resource{ActionID: "x", Parallel: domain.ParallelDefault,
+		Exec: &domain.ExecConfig{Command: "echo {{ get('a') }} {{ get(name) }} {{ set('b', 1) }}"}}
+	a := accessOf(exec, nil)
+	assert.False(t, a.barrier)
+	assert.Equal(t, map[string]bool{"a": true}, a.reads)
+	assert.Equal(t, map[string]bool{"b": true}, a.writes)
+
+	call := compCall("c", "bash_exec", map[string]interface{}{"command": "ls"})
+	call.Parallel = 2
+	assert.True(t, accessOf(call, nil).writes["c.command"])
+
+	response := &domain.Resource{ActionID: "r", Parallel: 2, APIResponse: &domain.APIResponseConfig{}}
+	assert.True(t, accessOf(response, nil).barrier)
+}
+
+func TestReadsOnly_HTTPRequest(t *testing.T) {
+	withReadOnly(t)
+	for want, calls := range map[bool][]map[string]interface{}{
+		true: {{"url": "u"}, {"method": "get"}, {"method": "HEAD", "data": nil}},
+		false: {
+			{"method": "POST"}, {"method": "{{ get('m') }}"}, {"method": 1}, {"saveTo": "/tmp/x"},
+			{"data": map[string]interface{}{"a": 1}},
+		},
+	} {
+		for _, with := range calls {
+			assert.Equal(t, want, readsOnly(&domain.ComponentCallConfig{Name: "http_request", With: with}), with)
+		}
+	}
+	readOnlyTool = nil
+	assert.False(t, readsOnly(&domain.ComponentCallConfig{Name: "http_request"}))
+}
+
+// Two steps with flow.parallel, one of them a list, run at the same time, and
+// the response reads the outputs of both.
+func TestRunResources_ParallelStepsKeepTheirItems(t *testing.T) {
+	withParallelCap(t, 4)
+	p := &peakExecutor{want: 3}
+	list := chatRes("list", "l")
+	list.Items, list.Parallel = []string{"1", "2"}, domain.ParallelDefault
+	other := chatRes("other", "o")
+	other.Parallel = domain.ParallelDefault
+	t.Setenv("HOME", t.TempDir())
+	e := covTestEngine()
+	reg := NewRegistry()
+	reg.SetLLMExecutor(p)
+	e.SetRegistry(reg)
+	out, err := e.Execute(covWorkflow(list, other, &domain.Resource{
+		ActionID: "r", Requires: []string{"list", "other"},
+		APIResponse: &domain.APIResponseConfig{Success: true, Response: map[string]interface{}{
+			"n": "{{ len(get('list')) }}", "o": "{{ output('other') }}", "v": "{{ item.values('list') }}",
+		}},
+	}), nil)
+	require.NoError(t, err)
+	assert.Equal(t, 3, p.peak)
+	assert.Contains(t, fmt.Sprint(out), "n:2")
+	assert.Contains(t, fmt.Sprint(out), "v:[1 2]")
+}
+
+func TestLogRun(t *testing.T) {
+	var buf bytes.Buffer
+	e := covTestEngine()
+	e.logger = slog.New(slog.NewTextHandler(&buf, nil))
+	steps := []*domain.Resource{chatRes("a", ""), chatRes("b", ""), chatRes("c", ""), chatRes("d", "")}
+	ms := time.Millisecond
+	e.logRun(nil, steps, []time.Duration{20 * ms, 2 * ms, 40 * ms, 0}, 50*ms, nil)
+	assert.Contains(t, buf.String(), `msg="Run completed" duration_ms=50 slowest="c 40ms, a 20ms"`)
+	buf.Reset()
+	e.logRun(nil, steps, make([]time.Duration, 4), ms, nil)
+	assert.Empty(t, buf.String(), "nothing to say about a quick run")
+	e.logRun(nil, steps, []time.Duration{20 * ms, 0, 0, 0}, 50*ms, errors.New("x"))
+	assert.Contains(t, buf.String(), "Run stopped")
+}
+
 func TestResourceDeps(t *testing.T) {
 	deps := resourceDeps([]*domain.Resource{
 		chatRes("w", "{{ set('k', 1) }}"),             // 0
@@ -143,7 +230,7 @@ func TestResourceDeps(t *testing.T) {
 		chatRes("ww", "{{ set('k', 2) }}"),            // 5 rewrites k after w and rd
 		{ActionID: "bar", Exec: &domain.ExecConfig{}}, // 6 barrier
 		chatRes("after", "y"),                         // 7 after the barrier
-	}, nil)
+	}, nil, func(*domain.Resource) bool { return false })
 	assert.Empty(t, deps[1])
 	assert.Equal(t, []int{0}, deps[2])
 	assert.Equal(t, []int{1}, deps[3])
@@ -201,6 +288,35 @@ func TestRunResources_ErrorStopsAndReports(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed b")
 	assert.NotContains(t, strings.Join(p.order, ","), "r")
+}
+
+// stopProbe fails the prompt "bad" and holds every other until its run stops.
+type stopProbe struct{ stopped atomic.Bool }
+
+func (w *stopProbe) Execute(ctx *ExecutionContext, cfg interface{}) (interface{}, error) {
+	if cfg.(*domain.ChatConfig).Prompt == "bad" {
+		return nil, errors.New("bad failed")
+	}
+	select {
+	case <-ctx.Ctx.Done():
+		w.stopped.Store(true)
+		return nil, ctx.Ctx.Err()
+	case <-time.After(5 * time.Second):
+		return "late", nil
+	}
+}
+
+func TestRunResources_FailureStopsTheStepsBesideIt(t *testing.T) {
+	withParallelCap(t, 4)
+	t.Setenv("HOME", t.TempDir())
+	w := &stopProbe{}
+	e := covTestEngine()
+	reg := NewRegistry()
+	reg.SetLLMExecutor(w)
+	e.SetRegistry(reg)
+	_, err := e.Execute(covWorkflow(chatRes("slow", "s"), chatRes("b", "bad"), chatRes("r", "r", "slow", "b")), nil)
+	require.ErrorContains(t, err, "bad failed", "the error of the step that failed, not of the ones it stopped")
+	assert.True(t, w.stopped.Load())
 }
 
 func TestRunResources_PanicReachesCaller(t *testing.T) {

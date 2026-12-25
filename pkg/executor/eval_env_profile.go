@@ -69,7 +69,7 @@ func evalEnvLayers(ctx *ExecutionContext, profile EvalEnvProfile) map[string]int
 
 func buildSubExecutorEvalEnv(ctx *ExecutionContext, profile EvalEnvProfile) map[string]interface{} {
 	env := make(map[string]interface{})
-	env["outputs"] = ctx.Outputs
+	env["outputs"] = ctx.outputsNow()
 	addBasicRequestEnv(env, ctx)
 	if profile == EvalEnvRequest {
 		addRequestBodyInputEnv(env, ctx)

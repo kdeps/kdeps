@@ -39,6 +39,19 @@ func (e *Engine) runWorkflowResource(
 	if finishedBeforeResume(ctx, resource.ActionID) {
 		return nil // the step ran before the run was saved
 	}
+	// First, so that nothing of a step of another route counts for this request.
+	if reqCtx != nil && !e.MatchesRestrictions(resource, reqCtx) {
+		e.logger.Debug("Skipping resource (route/method restriction)",
+			"actionID", resource.ActionID)
+		e.emitRun(ctx, events.ResourceStarted(
+			workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
+		))
+		e.emitRun(ctx, events.ResourceSkipped(
+			workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
+		))
+		return nil
+	}
+
 	logResource := e.logger.Info
 	if strings.HasPrefix(resource.ActionID, "agent_loop_") {
 		logResource = e.logger.Debug
@@ -64,15 +77,6 @@ func (e *Engine) runWorkflowResource(
 	}
 	if skip {
 		e.logger.Info("Skipping resource (skip condition met)",
-			"actionID", resource.ActionID)
-		e.emitRun(ctx, events.ResourceSkipped(
-			workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
-		))
-		return nil
-	}
-
-	if reqCtx != nil && !e.MatchesRestrictions(resource, reqCtx) {
-		e.logger.Info("Skipping resource (route/method restriction)",
 			"actionID", resource.ActionID)
 		e.emitRun(ctx, events.ResourceSkipped(
 			workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
