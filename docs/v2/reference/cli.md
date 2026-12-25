@@ -51,6 +51,7 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps secret` | [Dev commands](/reference/cli-dev#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |
 | `kdeps commands` | [Dev commands](/reference/cli-dev#kdeps-commands) | List every command with its summary |
+| `kdeps completion` | [Dev commands](/reference/cli-dev#kdeps-completion) | Print the script that makes Tab complete commands, flags and names in bash, zsh, fish or PowerShell |
 | `kdeps doctor` | [Dev commands](/reference/cli-dev#kdeps-doctor) | System health checks |
 | `kdeps instrument` | [Dev commands](/reference/cli-dev#kdeps-instrument) | List, show and remove sessions recorded with `--instrument` |
 | `kdeps --upgrade` | [Dev commands](/reference/cli-dev#kdeps-upgrade) | Check for and install a newer kdeps release |
@@ -174,6 +175,7 @@ kubectl rollout status deployment/my-agent
 ## Tips
 
 - Use `--dev` flag for hot reload during development
+- Turn on [Tab completion](/start/installation#tab-completion) to see the names that a command takes
 - Use `--debug` flag to troubleshoot issues
 - Validate frequently with `kdeps validate`
 - Always validate before you package: `kdeps validate workflow.yaml`
