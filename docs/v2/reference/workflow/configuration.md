@@ -183,6 +183,46 @@ Set `drain` to more than your slowest answer. A second Ctrl+C ends the runs at o
 
 `apiServer.maxConcurrent` is a different control. It answers `503` at once when too many HTTP requests are open. `limits.concurrency` makes runs wait in a queue. Together, they bound the queue: at most `maxConcurrent` minus `concurrency` runs wait. A local model works on `models.parallel` requests at once (see [Parallel requests](/reference/start/local-models#parallel-requests)).
 
+## Allowed hosts
+
+`allowedHosts` names the only hosts that a workflow connects to. Use it for an agent that handles personal data: a prompt from a stranger, or a mistake in a step, then cannot send the data to another place.
+
+```yaml
+# workflow.yaml
+deploy:
+  allowedHosts:
+    - api.openai.com      # one host
+    - "*.example.com"     # every host below example.com, not example.com itself
+    - 10.0.0.0/8          # a range of addresses
+    - local               # the local network
+```
+
+| Entry | What it allows |
+|---|---|
+| (always) | This computer: `localhost` and `127.0.0.1`. The model servers that kdeps starts run there. |
+| `api.example.com` | This host |
+| `*.example.com` | Every host below this name |
+| `10.1.2.3`, `10.0.0.0/8` | An address, or a range of addresses |
+| `local` | Private addresses, names with no dot (`redis`), `host.docker.internal`, and names that end in `.local`, `.lan` or `.home.arpa` |
+| `[]` | Only this computer |
+
+With no `allowedHosts`, a workflow can connect to any host. An entry is only a host: no `https://`, no port and no path. The list applies to redirects also.
+
+Set a list for all agents of a computer in `~/.kdeps/config.yaml` (`defaults.allowed_hosts: [api.openai.com]`), or in the environment (`KDEPS_ALLOWED_HOSTS=api.openai.com,local`). When both that list and the list of the workflow are set, a host must be in both. The agents of an agency run in one process, so a host must be in the list of each agent that has one.
+
+kdeps refuses the connection and the step fails:
+
+```text
+kdeps does not connect to example.com: it is not in deploy.allowedHosts of shop (allowed: this computer, api.openai.com). Add the host there to allow it
+```
+
+**What the list does not limit**
+
+- **Code.** `python` and `exec` steps, `bash` tools, browser tools, tools that are Python scripts (such as `web_search`), and MCP or A2A servers that a command starts make their own connections. kdeps checks the URLs that it gives to a tool, not what the tool does with them. `kdeps validate` and `kdeps run` name these steps. To limit them too, use the firewall or the network rules of the container.
+- **Downloads of kdeps itself**: models, packages and assets. No data of the agent goes with them. `defaults.offline_mode` stops the download of models.
+
+To see where the data of a workflow goes, with or without a list, use [`kdeps run --plan`](/reference/cli-dev#plan-a-run). It shows the hosts under `Connects to:`.
+
 ## Scale
 
 `scale` sets how many copies of the workflow run: one machine (`kdeps run`) or a cluster (`kdeps export k8s`). With no `scale`, a workflow that one HTTP port can wake scales to zero. Any other workflow keeps one copy up. A workflow with a webhook or schedule listener scales to zero on one machine only when you set `min: 0`.

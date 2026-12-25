@@ -31,6 +31,8 @@ import (
 	"github.com/spf13/fileflow"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 const (
@@ -50,11 +52,14 @@ var httpGet = func(ctx context.Context, url string) (*stdhttp.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	return stdhttp.DefaultClient.Do(req)
+	return ownClient().Do(req)
 }
 
 //nolint:gochecknoglobals // test-replaceable
-var httpDefaultClientDo = stdhttp.DefaultClient.Do
+var httpDefaultClientDo = func(req *stdhttp.Request) (*stdhttp.Response, error) { return ownClient().Do(req) }
+
+// ownClient sends what kdeps downloads for itself: models and their servers.
+func ownClient() *stdhttp.Client { return &stdhttp.Client{Transport: nethosts.Own{}} }
 
 //nolint:gochecknoglobals // test-replaceable
 var netListenConfigListen = (&net.ListenConfig{}).Listen

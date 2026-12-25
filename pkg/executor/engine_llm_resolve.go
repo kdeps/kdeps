@@ -43,6 +43,9 @@ func (e *Engine) resolveLLMTimeout(chat *domain.ChatConfig) (time.Duration, stri
 	return d, d.String()
 }
 
+// defaultLLMBackend is the backend of a model file on this computer.
+const defaultLLMBackend = "file"
+
 // resolveLLMBackend returns the configured backend name.
 // Resolution order: resource config > KDEPS_DEFAULT_BACKEND > "file".
 func (e *Engine) resolveLLMBackend(chat *domain.ChatConfig) string {
@@ -52,7 +55,7 @@ func (e *Engine) resolveLLMBackend(chat *domain.ChatConfig) string {
 	if backend := os.Getenv("KDEPS_DEFAULT_BACKEND"); backend != "" {
 		return backend
 	}
-	return "file"
+	return defaultLLMBackend
 }
 
 // evaluateLLMModel evaluates the model field when it contains expression syntax.

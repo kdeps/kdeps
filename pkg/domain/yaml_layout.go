@@ -303,6 +303,7 @@ var (
 			"agentSettings": "deploy.runtime",
 			"limits":        "deploy.limits",
 			"scale":         "deploy.scale",
+			"allowedHosts":  "deploy.allowedHosts",
 			"session":       "session",
 			"llm":           "repl",
 		})

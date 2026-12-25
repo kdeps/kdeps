@@ -61,6 +61,11 @@ func (e *Engine) executeLLM(resource *domain.Resource, ctx *ExecutionContext) (i
 	_, timeoutDurationStr := e.resolveLLMTimeout(resource.Chat)
 	backendName := e.resolveLLMBackend(resource.Chat)
 	modelStr := e.evaluateLLMModel(resource.Chat.Model, ctx)
+	if backendName == defaultLLMBackend {
+		if catalog, ok := llmExecutor.(interface{ CatalogBackend(model string) string }); ok {
+			backendName = catalog.CatalogBackend(modelStr)
+		}
+	}
 
 	e.logger.Info("LLM resource configuration", withLLMEndpoint(withRequestID(ctx,
 		"actionID", resource.ActionID,

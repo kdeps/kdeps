@@ -34,6 +34,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // messageIDBytes is the random part of a Message-ID.
@@ -229,6 +231,9 @@ func sendSMTP(ctx context.Context, s Settings, msg []byte) error {
 // dialSMTP connects to the server of s and starts TLS: implicit on port
 // 465, else STARTTLS when the server offers it.
 func dialSMTP(ctx context.Context, s Settings) (*smtp.Client, error) {
+	if err := nethosts.Check(s.Host); err != nil {
+		return nil, err
+	}
 	addr := net.JoinHostPort(s.Host, strconv.Itoa(s.Port))
 	dialer := &net.Dialer{}
 	tlsConfig := &tls.Config{ServerName: s.Host, MinVersion: tls.VersionTLS12}

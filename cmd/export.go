@@ -31,6 +31,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
 	"github.com/kdeps/kdeps/v3/pkg/infra/iso"
 	"github.com/kdeps/kdeps/v3/pkg/infra/k8s"
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
@@ -81,6 +82,7 @@ func injectConfigEnv(workflow *domain.Workflow) {
 		"KDEPS_LLM_MODELS",
 		usage.PricesEnv,
 		"KDEPS_OFFLINE_MODE",
+		nethosts.Env,
 		"OLLAMA_HOST",
 	} {
 		if v := os.Getenv(key); v != "" {

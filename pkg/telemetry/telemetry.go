@@ -38,6 +38,8 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/events"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 const tracerName = "github.com/kdeps/kdeps"
@@ -84,6 +86,9 @@ func Setup(ctx context.Context) (func(context.Context) error, error) {
 		return func(context.Context) error { return nil }, nil
 	}
 	if err := checkEndpoint(name, target); err != nil {
+		return nil, err
+	}
+	if err := nethosts.CheckDSN(target); err != nil {
 		return nil, err
 	}
 	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) {

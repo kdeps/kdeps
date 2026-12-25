@@ -40,6 +40,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // Env names the mirror: a folder path or an http(s) URL.
@@ -99,7 +101,7 @@ func PackageURL(sha256 string) string {
 }
 
 // Transport serves file:// URLs from the local disk and hands every other
-// request to Next (http.DefaultTransport when nil), so one client reads a
+// request to Next (the transport of kdeps's own downloads when nil), so one client reads a
 // mirror folder and the network alike.
 type Transport struct {
 	Next http.RoundTripper
@@ -110,7 +112,7 @@ func (t Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if req.URL.Scheme != "file" {
 		next := t.Next
 		if next == nil {
-			next = http.DefaultTransport
+			next = nethosts.Own{}
 		}
 		return next.RoundTrip(req)
 	}

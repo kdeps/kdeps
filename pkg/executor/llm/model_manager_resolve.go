@@ -33,9 +33,21 @@ func resolveBackend(config *domain.ChatConfig) string {
 		backend = os.Getenv("KDEPS_DEFAULT_BACKEND")
 	}
 	if backend == "" {
-		backend = BackendFile
+		backend = CatalogBackend(config.Model)
 	}
 	return backend
+}
+
+// CatalogBackend is the backend of a model when neither the step nor
+// config.yaml names one: the provider of a cloud model such as gpt-4o-mini,
+// else a model file on this computer.
+func CatalogBackend(model string) string {
+	if _, local := ResolveLlamafileAlias(model); !local {
+		if cloud := BackendForModel(model); cloud != "" {
+			return cloud
+		}
+	}
+	return BackendFile
 }
 
 func defaultPortForBackend(backend string) int {

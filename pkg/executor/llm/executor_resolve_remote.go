@@ -115,7 +115,7 @@ func evalStringMap(
 	eval func(field, s string) (string, error), field string, m map[string]string,
 ) (map[string]string, error) {
 	if m == nil {
-		return nil, nil //nolint:nilnil // no map in, no map out
+		return m, nil // no map in, no map out
 	}
 	out := make(map[string]string, len(m))
 	for k, v := range m {

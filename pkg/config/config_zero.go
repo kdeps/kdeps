@@ -18,6 +18,8 @@
 
 package config
 
+import "reflect"
+
 // IsZero reports whether all LLM key fields are unset.
 func (llm LLMKeys) IsZero() bool {
 	return llm.OllamaHost == "" &&
@@ -35,7 +37,7 @@ func (llm LLMKeys) IsZero() bool {
 
 // IsZero reports whether all global defaults are unset.
 func (d Defaults) IsZero() bool {
-	return d == Defaults{}
+	return reflect.ValueOf(d).IsZero()
 }
 
 // IsZero reports whether all chat resource defaults are unset.

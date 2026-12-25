@@ -27,6 +27,8 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/usage"
 	"github.com/kdeps/kdeps/v3/pkg/utils/dotpath"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // GetField retrieves a config value by dot-path (e.g. "llm.openai_api_key").
@@ -93,6 +95,7 @@ var configEnvVarStatic = map[string]string{
 	"defaults.timezone":                 "TZ",
 	"defaults.python_version":           "KDEPS_PYTHON_VERSION",
 	"defaults.offline_mode":             "KDEPS_OFFLINE_MODE",
+	"defaults.allowed_hosts":            nethosts.Env,
 	"defaults.permission_mode":          "KDEPS_PERMISSION_MODE",
 	"defaults.ask_judge":                "KDEPS_ASK_JUDGE",
 	"defaults.ask_judge_min_confidence": "KDEPS_ASK_JUDGE_MIN_CONFIDENCE",

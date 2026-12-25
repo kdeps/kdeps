@@ -82,6 +82,7 @@ defaults:
   # timezone: UTC                  # IANA timezone name (sets TZ env var)
   # python_version: "3.12"        # Python version for python resources
   # offline_mode: false           # if true, download no models and no GitHub skills; calls to a model provider still go out
+  # allowed_hosts: [api.openai.com] # an agent connects to no other host; [] is only this computer
   # permission_mode: ask           # tool calls: read-only | workspace-write | danger-full-access (default) | ask
   # ask_judge: jev                 # in ask mode, JEV answers first (needs typesafe_api_key)
   # ask_judge_min_confidence: 0.9  # the JEV confidence that runs a call without asking

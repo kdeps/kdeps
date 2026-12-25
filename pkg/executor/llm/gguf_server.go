@@ -41,6 +41,8 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 const (
@@ -541,7 +543,8 @@ func llamaCppReleaseAPI() string {
 
 //nolint:gochecknoglobals // test-replaceable HTTP client for the GitHub release API
 var githubReleaseHTTPClient = &http.Client{
-	Timeout: 30 * time.Second, //nolint:mnd // 30s is a standard GitHub API timeout
+	Timeout:   30 * time.Second, //nolint:mnd // 30s is a standard GitHub API timeout
+	Transport: nethosts.Own{},
 }
 
 type githubReleaseAsset struct {

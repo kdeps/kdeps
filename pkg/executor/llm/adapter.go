@@ -77,6 +77,10 @@ func (a *Adapter) SetModelService(service interface{}) {
 	}
 }
 
+// CatalogBackend is the backend of a model when no backend is set: the provider
+// of a cloud model, else file.
+func (a *Adapter) CatalogBackend(model string) string { return CatalogBackend(model) }
+
 // SetOfflineMode sets the offline mode on the model manager.
 func (a *Adapter) SetOfflineMode(offline bool) {
 	kdeps_debug.Log("enter: SetOfflineMode")

@@ -36,6 +36,8 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 //nolint:gochecknoglobals // tests make reconnects fast
@@ -263,6 +265,9 @@ func (s *websocketSource) dial(ctx context.Context, data map[string]any) (*webso
 		if v != "" {
 			hdr.Set(k, v)
 		}
+	}
+	if err = nethosts.Check(target.Hostname()); err != nil {
+		return nil, err
 	}
 	conn, resp, err := websocket.DefaultDialer.DialContext(ctx, target.String(), hdr)
 	if resp != nil && resp.Body != nil {

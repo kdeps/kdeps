@@ -65,6 +65,11 @@ Plan for my-agent v1.0.0, nothing is started:
     llm: ministral3, a local llamafile, 3.2 GB, kdeps downloads it on the first run
       Disk: 54.0 GB free in /home/me/.kdeps/models, enough for the 3.2 GB download
       Memory: 16.9 GB of RAM, enough for a 3.2 GB model (estimate: the file plus 2.1 GB)
+  Connects to:
+    127.0.0.1 (llm), this computer
+    api.example.com (fetch)
+    kdeps cannot see or limit the connections of code: report
+    No list of allowed hosts is set, so a step can connect to any host (deploy.allowedHosts)
   API token: not set. kdeps run asks for one (blank generates one), kdeps run --dev makes one, or set KDEPS_API_AUTH_TOKEN
   Configuration: complete
 Next: kdeps run workflow.yaml without --plan starts it
@@ -73,6 +78,7 @@ Next: kdeps run workflow.yaml without --plan starts it
 - **Runs** is how the workflow takes requests. For a server, it shows the address and whether the port is free now. If the port is in use, `kdeps run` takes the next free port.
 - **Listeners** shows the name and the kind of each listener. For a schedule, it shows the next tick in the time zone of the schedule.
 - **Models** lists the model of each chat step. A local model gets the disk and RAM check of [`kdeps model`](#kdeps-model).
+- **Connects to** lists the hosts that the steps name, with the steps that use each: where the data of a run goes. A host that [`deploy.allowedHosts`](/reference/workflow/configuration#allowed-hosts) does not allow shows `REFUSED`.
 - **Configuration** lists missing connections, cloud API keys and environment variables. `kdeps run` stops on them.
 - If the project has `.j2` templates of other files, such as `index.html.j2`, the plan counts them. `kdeps run` renders them first.
 - `--plan` reads a workflow. For an agency, run it on the `workflow.yaml` of each agent.

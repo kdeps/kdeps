@@ -88,6 +88,9 @@ func staticSettingMeta() map[string]settingMeta {
 			suggestions: []string{"UTC"},
 			help:        "IANA timezone, e.g. Europe/Amsterdam.",
 		},
+		"defaults.allowed_hosts": {
+			help: "The only hosts that an agent connects to, such as api.openai.com. An empty list is only this computer.",
+		},
 		"defaults.permission_mode": {
 			options: []string{"read-only", "workspace-write", "danger-full-access", "ask"},
 			help:    "What tools and steps may do without asking.",

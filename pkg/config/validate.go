@@ -64,6 +64,7 @@ var (
 		"timezone":                 true,
 		"python_version":           true,
 		"offline_mode":             true,
+		"allowed_hosts":            true,
 		"permission_mode":          true,
 		"ask_judge":                true,
 		"ask_judge_min_confidence": true,

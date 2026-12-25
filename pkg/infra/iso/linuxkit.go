@@ -21,12 +21,14 @@ import (
 	"github.com/spf13/fileflow"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 const linuxkitExecutableMode = 0o700
 
 //nolint:gochecknoglobals // test-replaceable
-var httpClientDo = http.DefaultClient.Do
+var httpClientDo = (&http.Client{Transport: nethosts.Own{}}).Do
 
 //nolint:gochecknoglobals // test-replaceable
 var execCommandContext = exec.CommandContext

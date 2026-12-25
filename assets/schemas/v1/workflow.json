@@ -616,6 +616,14 @@
             }
           }
         },
+        "allowedHosts": {
+          "type": "array",
+          "description": "The only hosts that the workflow connects to: api.example.com, *.example.com, 10.0.0.0/8, or local for the local network. This computer is always allowed, and [] allows nothing else. Leave it out for no limit. The steps that run your code (python, exec) are not limited.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         "scale": {
           "type": "object",
           "description": "Copies of the workflow in a cluster (kdeps export k8s). Default: scale to zero with Knative.",

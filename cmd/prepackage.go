@@ -33,6 +33,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/kdeps/kdeps/v3/pkg/version"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // PrePackageFlags holds the configuration flags for the prepackage command.
@@ -96,7 +98,8 @@ var extractFromZipEntryOpenFunc = func(f *zip.File) (io.ReadCloser, error) { ret
 //
 //nolint:gochecknoglobals // overridable in tests via HTTPDownloadClient
 var httpDownloadClient = &http.Client{
-	Timeout: downloadTimeout,
+	Timeout:   downloadTimeout,
+	Transport: nethosts.Own{},
 } //nolint:exhaustruct // only Timeout matters
 
 // newPrePackageCmd constructs the cobra.Command for "kdeps bundle prepackage".

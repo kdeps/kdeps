@@ -28,6 +28,8 @@ import (
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // githubRawBaseURL is the base URL for fetching raw GitHub content.
@@ -149,7 +151,7 @@ func fetchReadmeURL(rawURL string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("build request: %w", err)
 	}
-	resp, err := stdhttp.DefaultClient.Do(req)
+	resp, err := (&stdhttp.Client{Transport: nethosts.Own{}}).Do(req)
 	if err != nil {
 		return "", err
 	}

@@ -35,6 +35,8 @@ import (
 	"time"
 
 	"github.com/minio/selfupdate"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // downloadTimeout bounds each of the two release-asset downloads (archive,
@@ -48,7 +50,7 @@ const downloadTimeout = time.Hour
 //
 //nolint:gochecknoglobals // test-replaceable hooks
 var (
-	httpClientFunc = func() *http.Client { return &http.Client{Timeout: downloadTimeout} }
+	httpClientFunc = func() *http.Client { return &http.Client{Timeout: downloadTimeout, Transport: nethosts.Own{}} }
 	applyFunc      = func(r io.Reader) error { return selfupdate.Apply(r, applyOptions()) }
 	writableFunc   = func() error {
 		opts := applyOptions()
