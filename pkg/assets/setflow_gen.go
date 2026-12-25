@@ -35,7 +35,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the component's own resources run", Here: true},
 			{Label: "its output goes back to the caller"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps add", "kdeps info", "kdeps bundle package", "kdeps doctor", "kdeps env"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps schema", "kdeps add", "kdeps info"},
 		Code:   []string{"kdeps (agent loop)", "yaml.(*Parser).ParseWorkflow", "yaml.(*Parser).loadAssetComponents"},
 	},
 	"defaults": {
@@ -189,7 +189,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the schema checks it", Here: true},
 			{Label: "the workflow is accepted, or each error is named"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps bundle package", "kdeps doctor", "kdeps env", "kdeps export k8s"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps schema", "kdeps bundle package", "kdeps doctor", "kdeps env"},
 		Code:   []string{"kdeps (agent loop)", "validator.NewSchemaValidator", "validator.schemaFS"},
 	},
 	"templates": {

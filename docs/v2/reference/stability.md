@@ -64,6 +64,8 @@ kdeps can change a stable part without a deprecation period for one of these rea
 |---|---|---|---|
 | Top-level `pythonPackages:` on a `Component` | `setup.pythonPackages:` | 3.x (earlier than this policy) | 4.0.0 |
 | Unknown top-level resource keys, and moved ones such as `restrictToRoutes` (ignored, with a warning) | The key the warning names; see [Unknown or moved resource key](/reference/troubleshooting#unknown-or-moved-resource-key) | 3.21 | 3.23.0, and 90 days after 3.21.0; then they are errors |
+| Unknown keys inside a step, such as `httpClient.body` or `exec.cwd` (ignored, with a warning) | The key the warning names | 3.42 | 3.44.0, and 90 days after 3.42.0; then they are errors |
+| `args`, `lockFile`, `packages`, `pyprojectFile` and `repositories` under `deploy.runtime` (they never had an effect; now with a warning) | `env`, `requirementsFile`, `osPackages`, `pythonPackages` | 3.42 | 3.44.0, and 90 days after 3.42.0 |
 
 Deprecations from before this policy stay until a major release.
 

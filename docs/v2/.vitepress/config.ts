@@ -302,6 +302,7 @@ export default defineConfig({
           text: 'Reference',
           items: [
             { text: 'Glossary', link: '/reference/glossary' },
+            { text: 'Editors', link: '/reference/editors' },
             { text: 'AI-assisted authoring', link: '/reference/ai-assisted-authoring' },
           ]
         },
@@ -520,6 +521,7 @@ export default defineConfig({
             { text: 'Safety', link: '/reference/safety' },
             { text: 'Traceability', link: '/reference/traceability' },
             { text: 'FAQ', link: '/reference/faq' },
+            { text: 'Editors', link: '/reference/editors' },
             { text: 'Troubleshooting', link: '/reference/troubleshooting' },
             { text: 'Docs contributing', link: '/reference/contributing-docs' },
             { text: 'Style guide', link: '/reference/style-guide' },

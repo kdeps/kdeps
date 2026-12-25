@@ -193,3 +193,12 @@ func mergeComponentPackages(workflow *domain.Workflow, comp *domain.Component) {
 		}
 	}
 }
+
+// ComponentsFor returns the components that a workflow in the folder dir can
+// use besides the ones of kdeps: installed ones, those of its agency, and its
+// own.
+func (p *Parser) ComponentsFor(dir string) (map[string]*domain.Component, error) {
+	workflow := &domain.Workflow{}
+	err := p.loadComponents(workflow, filepath.Join(dir, manifest.WorkflowYAML))
+	return workflow.Components, err
+}

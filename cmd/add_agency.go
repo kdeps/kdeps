@@ -29,6 +29,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/editorschema"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
@@ -166,7 +168,8 @@ func addAgent(w io.Writer, dir, name string) error {
 		return err
 	}
 	wfFile := filepath.Join(agentDir, "workflow.yaml")
-	if err := os.WriteFile(wfFile, []byte(agentWorkflowYAML(name)), 0o600); err != nil {
+	workflow := editorschema.Modeline(domain.FileWorkflow) + agentWorkflowYAML(name)
+	if err := os.WriteFile(wfFile, []byte(workflow), 0o600); err != nil {
 		return err
 	}
 	fmt.Fprintf(w, "Created %s\n", relPath(dir, wfFile))

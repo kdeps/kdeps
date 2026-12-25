@@ -6,11 +6,17 @@ on:
     paths:
       - 'docs/v1/**'
       - 'docs/v2/**'
+      - 'assets/components/**'
+      - 'assets/schemas/**'
+      - 'pkg/editorschema/**'
       - '.github/workflows/docs.yml'
   # Build only: a page that stops the build is found before the merge.
   pull_request:
     paths:
       - 'docs/v2/**'
+      - 'assets/components/**'
+      - 'assets/schemas/**'
+      - 'pkg/editorschema/**'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -69,6 +75,16 @@ jobs:
         run: |
           latest_tag=$(git tag -l 'v*' | grep -v -- '-nightly' | sort -V | tail -1)
           echo "KDEPS_DOCS_VERSION=${latest_tag#v}" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      # https://kdeps.com/schemas/v1/*.json, which editors read
+      - name: Write the editor schemas
+        run: |
+          go run . schema --output docs/v2/public/schemas/v1
+          chmod 644 docs/v2/public/schemas/v1/*.json
 
       - name: Build v2
         run: npm run build

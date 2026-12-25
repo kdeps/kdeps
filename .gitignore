@@ -226,6 +226,7 @@ pkg/**/**/*.yaml
 # Embedded maps are source.
 !pkg/executor/llm/model_errors.yaml
 !pkg/notices/notices.yaml
+!pkg/editorschema/describe.yaml
 pkg/**/**/*.cover
 pkg/**/**/*.cov
 *.cov
@@ -315,3 +316,6 @@ memory
 /desktop/desktop
 !/desktop/frontend/dist/
 !/desktop/frontend/dist/*.html
+
+# Written by the docs build (kdeps schema)
+docs/v2/public/schemas/

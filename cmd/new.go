@@ -168,6 +168,9 @@ func finishNew(outputDir, kind, name, templateName string, setup []templateSetup
 	if err := writeGitignore(outputDir); err != nil {
 		return fmt.Errorf("failed to write .gitignore: %w", err)
 	}
+	if err := addModelines(outputDir); err != nil {
+		return fmt.Errorf("failed to name the schemas of the files: %w", err)
+	}
 	printCreated(os.Stdout, outputDir, kind, templateName, setup)
 	return nil
 }
