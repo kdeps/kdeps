@@ -57,7 +57,7 @@ func TestValidate_NamesTheOldFormat(t *testing.T) {
 	_, err := validateText(t, formatText, ".")
 	require.EqualError(t, err, "2 problems:\n"+
 		"  workflow.yaml:5:1: settings is now deploy, session and repl\n"+
-		"  resources/answer.yaml:2:1: requires is now flow.requires\n"+
+		"  "+filepath.FromSlash("resources/answer.yaml")+":2:1: requires is now flow.requires\n"+
 		"This is the format of an older kdeps. To change the files to the format of this one: kdeps validate --fix")
 }
 
@@ -69,7 +69,11 @@ func TestValidate_NamesAnOldStepThatIsIgnored(t *testing.T) {
 		os.WriteFile("resources/fetch.yaml", []byte("actionId: fetch\ngit:\n  operation: status\n"), 0o600),
 	)
 	_, err := validateText(t, formatText, ".")
-	require.ErrorContains(t, err, "resources/fetch.yaml:2:1: git is now component: {name: git, with: ...}")
+	require.ErrorContains(
+		t,
+		err,
+		filepath.FromSlash("resources/fetch.yaml")+":2:1: git is now component: {name: git, with: ...}",
+	)
 	require.ErrorContains(t, err, "kdeps validate --fix")
 }
 
@@ -77,7 +81,11 @@ func TestValidateFix(t *testing.T) {
 	oldProject(t)
 	var out bytes.Buffer
 	require.NoError(t, fixProjects(&out, true, []string{"."}))
-	assert.Contains(t, out.String(), "resources/fetch.yaml:2:1: exec is now component: {name: exec, with: ...}")
+	assert.Contains(
+		t,
+		out.String(),
+		filepath.FromSlash("resources/fetch.yaml")+":2:1: exec is now component: {name: exec, with: ...}",
+	)
 	assert.Contains(t, out.String(), "kdeps validate --fix changes 3 file(s)")
 	assert.Equal(t, oldWorkflow, readText(t, "workflow.yaml"), "a dry run changes nothing")
 
@@ -169,7 +177,7 @@ func TestValidateFix_Paths(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, files)
 	require.NoError(t, fixProjects(&out, false, []string{"bad"}))
-	assert.Contains(t, out.String(), "bad/workflow.yaml: not changed")
+	assert.Contains(t, out.String(), filepath.FromSlash("bad/workflow.yaml")+": not changed")
 }
 
 func TestValidateCmd_Fix(t *testing.T) {
