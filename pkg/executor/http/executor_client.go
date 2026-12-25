@@ -31,6 +31,8 @@ import (
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // resolveHTTPTimeout resolves HTTP client timeout: resource > KDEPS_HTTP_TIMEOUT > embedded default.
@@ -109,7 +111,10 @@ func setTransportProxy(transport *http.Transport, proxyURL string) error {
 	if err != nil {
 		return fmt.Errorf("invalid proxy URL: %w", err)
 	}
-	transport.Proxy = http.ProxyURL(parsedURL)
+	if err = nethosts.Check(parsedURL.Hostname()); err != nil {
+		return fmt.Errorf("proxy: %w", err)
+	}
+	transport.Proxy = nethosts.Guard(http.ProxyURL(parsedURL))
 	return nil
 }
 
@@ -119,7 +124,7 @@ func buildTLSTransport(tlsConfig *domain.HTTPTLSConfig) (*http.Transport, error)
 	kdeps_debug.Log("enter: buildTLSTransport")
 	// A copy of the default transport keeps HTTPS_PROXY, HTTP/2 and the idle
 	// limits.
-	transport := &http.Transport{Proxy: http.ProxyFromEnvironment}
+	transport := &http.Transport{Proxy: nethosts.Guard(http.ProxyFromEnvironment)}
 	if base, ok := http.DefaultTransport.(*http.Transport); ok {
 		transport = base.Clone()
 	}

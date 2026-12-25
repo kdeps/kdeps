@@ -71,6 +71,10 @@ func DeclaredToolEnvNames(id string) []string {
 	return declaredSpec(id).EnvNames()
 }
 
+// DeclaredTool is how a tool asset or a connector of the project is made. The
+// blocks are empty for a tool that is Go code.
+func DeclaredTool(id string) api.DeclaredSpec { return declaredSpec(id) }
+
 // declaredSpec is the implementation of a tool asset or a project's connector.
 func declaredSpec(id string) api.DeclaredSpec {
 	if d, ok := toolDefinitions[id]; ok {

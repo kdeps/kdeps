@@ -107,7 +107,13 @@ func planSteps(w io.Writer, workflowPath, dir string, flags *RunFlags) error {
 		}
 		planPython(w, m.workflow, " for agent "+m.workflow.Metadata.Name)
 	}
+	unlimit, err := limitHosts(withOtherAgents(workflow)...)
+	if err != nil {
+		return err
+	}
+	defer unlimit()
 	planModels(w, workflow)
+	planHosts(w, workflow)
 	planConfig(w, workflow)
 	return nil
 }

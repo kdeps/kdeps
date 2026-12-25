@@ -37,6 +37,7 @@ import (
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 //nolint:gochecknoglobals // test-replaceable
@@ -145,6 +146,10 @@ func buildOpenAICompatEmbedder(cfg *domain.EmbeddingConfig) (lcemb.Embedder, err
 	}
 	if apiKey == "" && isLocalBackend(cfg.Backend) {
 		apiKey = backendOllamaLocal
+	}
+
+	if err = nethosts.CheckOpenAI(baseURL); err != nil {
+		return nil, err
 	}
 
 	opts := []lcopenai.Option{

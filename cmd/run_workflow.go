@@ -365,7 +365,9 @@ func fileBackendModels(workflow *domain.Workflow) []string {
 			continue
 		}
 		for _, m := range domain.ChatModels(&domain.Workflow{Resources: []*domain.Resource{r}}) {
-			if !slices.Contains(models, m) {
+			// A cloud model with no backend goes to its provider.
+			local := r.Chat.Backend != "" || llm.CatalogBackend(m) == agentBackendFile
+			if local && !slices.Contains(models, m) {
 				models = append(models, m)
 			}
 		}
@@ -439,6 +441,12 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 	if validateErr := validateWorkflowAndSecrets(workflow, workflowPath); validateErr != nil {
 		return validateErr
 	}
+	unlimit, hostErr := limitHosts(withOtherAgents(workflow)...)
+	if hostErr != nil {
+		return hostErr
+	}
+	defer unlimit()
+	printHostLimit(withOtherAgents(workflow)...)
 	if connErr := ensureWorkflowRuntimeConfig(flags.DevMode, withOtherAgents(workflow)...); connErr != nil {
 		return withDoctorHint(connErr)
 	}

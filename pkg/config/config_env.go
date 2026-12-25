@@ -26,6 +26,8 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/usage"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // setIfUnset sets a variable to a value of config.yaml, unless the variable
@@ -184,9 +186,19 @@ func applyDefaultsEnv(d Defaults) {
 	setIfUnset("TZ", d.Timezone)
 	setIfUnset("KDEPS_PYTHON_VERSION", d.PythonVersion)
 	setBoolIfNonNil("KDEPS_OFFLINE_MODE", d.OfflineMode)
+	setIfUnset(nethosts.Env, allowedHostsEnv(d.AllowedHosts))
 	setIfUnset("KDEPS_PERMISSION_MODE", d.PermissionMode)
 	setIfUnset("KDEPS_ASK_JUDGE", d.AskJudge)
 	setFloatIfNonNil("KDEPS_ASK_JUDGE_MIN_CONFIDENCE", d.AskJudgeMinConfidence)
+}
+
+// allowedHostsEnv is the value of KDEPS_ALLOWED_HOSTS for a list. An empty one
+// allows only this computer, which every list allows, so it names that.
+func allowedHostsEnv(hosts []string) string {
+	if hosts != nil && len(hosts) == 0 {
+		return "localhost"
+	}
+	return strings.Join(hosts, ",")
 }
 
 // applyEnv maps config fields to environment variables.

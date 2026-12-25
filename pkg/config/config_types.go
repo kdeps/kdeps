@@ -30,6 +30,9 @@ type Defaults struct {
 	Timezone      string `yaml:"timezone"`       // e.g. "UTC" or "America/New_York" — sets TZ env var
 	PythonVersion string `yaml:"python_version"` // e.g. "3.12" — sets KDEPS_PYTHON_VERSION
 	OfflineMode   *bool  `yaml:"offline_mode"`   // sets KDEPS_OFFLINE_MODE; nil means not set
+	// AllowedHosts sets KDEPS_ALLOWED_HOSTS: the hosts that an agent may
+	// connect to. An empty list allows only this computer.
+	AllowedHosts []string `yaml:"allowed_hosts,omitempty"`
 	// PermissionMode sets KDEPS_PERMISSION_MODE: read-only, workspace-write,
 	// danger-full-access or ask.
 	PermissionMode string `yaml:"permission_mode,omitempty"`

@@ -48,6 +48,8 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 const (
@@ -83,6 +85,7 @@ const traceFlushTimeout = 5 * time.Second
 // Execute runs the root command.
 func Execute(v, c string) error {
 	kdeps_debug.Log("enter: Execute")
+	nethosts.Install()
 	config := NewCLIConfig()
 	config.version = v
 	config.commit = c

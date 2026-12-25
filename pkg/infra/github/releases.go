@@ -31,6 +31,8 @@ import (
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 const (
@@ -84,7 +86,7 @@ func apiGet(ctx context.Context, apiBase, ownerRepo, path, query string, client 
 		apiBase = defaultAPIBase
 	}
 	if client == nil {
-		client = &http.Client{Timeout: githubClientTimeout}
+		client = &http.Client{Timeout: githubClientTimeout, Transport: nethosts.Own{}}
 	}
 	url := fmt.Sprintf("%s/repos/%s/%s%s", apiBase, ownerRepo, path, query)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -118,7 +120,7 @@ func apiGet(ctx context.Context, apiBase, ownerRepo, path, query string, client 
 // LatestReleaseTag returns the newest release tag for owner/repo (without a leading v).
 func LatestReleaseTag(ctx context.Context, ownerRepo string) (string, error) {
 	kdeps_debug.Log("enter: LatestReleaseTag")
-	return LatestReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, http.DefaultClient)
+	return LatestReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, &http.Client{Transport: nethosts.Own{}})
 }
 
 // LatestReleaseTagFromAPI fetches the latest release tag using the given API base and client.
@@ -168,7 +170,7 @@ func newestComplete(
 // soon as it is published, before there is anything to download.
 func LatestKdepsReleaseTag(ctx context.Context, ownerRepo string) (string, error) {
 	kdeps_debug.Log("enter: LatestKdepsReleaseTag")
-	return LatestKdepsReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, http.DefaultClient)
+	return LatestKdepsReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, &http.Client{Transport: nethosts.Own{}})
 }
 
 // LatestKdepsReleaseTagFromAPI is LatestKdepsReleaseTag with the given API
@@ -190,7 +192,7 @@ func LatestKdepsReleaseTagFromAPI(
 // publishes with make_latest=true).
 func LatestStableReleaseTag(ctx context.Context, ownerRepo string) (string, error) {
 	kdeps_debug.Log("enter: LatestStableReleaseTag")
-	return LatestStableReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, http.DefaultClient)
+	return LatestStableReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, &http.Client{Transport: nethosts.Own{}})
 }
 
 // LatestStableReleaseTagFromAPI fetches the newest stable release tag using
@@ -210,7 +212,7 @@ func LatestStableReleaseTagFromAPI(
 // this looks FOR the -nightly suffix rather than excluding it.
 func LatestNightlyReleaseTag(ctx context.Context, ownerRepo string) (string, error) {
 	kdeps_debug.Log("enter: LatestNightlyReleaseTag")
-	return LatestNightlyReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, http.DefaultClient)
+	return LatestNightlyReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, &http.Client{Transport: nethosts.Own{}})
 }
 
 // LatestNightlyReleaseTagFromAPI fetches the newest nightly release tag

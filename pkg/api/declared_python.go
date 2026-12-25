@@ -31,6 +31,8 @@ import (
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // PythonToolSpec is a python: block: the tool runs one Python script on the
@@ -76,6 +78,9 @@ func callDeclaredPythonTool(
 ) (string, error) {
 	if err := resolveToolPaths(ctx, name, s, args); err != nil {
 		return "", err
+	}
+	if err := nethosts.CheckArgs(args); err != nil {
+		return "", fmt.Errorf("%s: %w", name, err)
 	}
 	argJSON, err := json.Marshal(args)
 	if err != nil {

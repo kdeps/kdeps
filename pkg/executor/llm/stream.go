@@ -54,6 +54,8 @@ import (
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/usage"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // chainOfThoughtInstruction is the system-level CoT prompt injected when ChainOfThought is true.
@@ -179,6 +181,9 @@ func buildProviderLLM(ctx context.Context, cfg *domain.ChatConfig) (llms.Model, 
 			)
 
 		case backendBedrock:
+			if err = nethosts.CheckBedrock(); err != nil {
+				return nil, err
+			}
 			model, err = lcbedrock.New(
 				lcbedrock.WithModel(cfg.Model),
 			)
@@ -224,6 +229,11 @@ func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, e
 				"or set a base URL for an OpenAI-compatible server", backend)
 		}
 		baseURL = url
+	}
+
+	// The client hides why a request failed, so ask before it is made.
+	if err := nethosts.CheckDSN(baseURL); err != nil {
+		return nil, err
 	}
 
 	apiKey, err := kdepsconfig.ProviderToken(backend, cfg.BaseURL)

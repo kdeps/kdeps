@@ -34,6 +34,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/runstate"
 	"github.com/kdeps/kdeps/v3/pkg/telemetry"
 	"github.com/kdeps/kdeps/v3/pkg/usage"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // Execute executes a workflow.
@@ -62,6 +64,11 @@ func (e *Engine) Execute(workflow *domain.Workflow, req interface{}) (interface{
 		return nil, err
 	}
 	defer release()
+	unlimit, err := nethosts.Limit(workflow.Metadata.Name, workflow.Settings.AllowedHosts)
+	if err != nil {
+		return nil, err
+	}
+	defer unlimit()
 
 	reqCtx, err = e.withSourceMessage(runCtx, workflow, reqCtx)
 	if err != nil {

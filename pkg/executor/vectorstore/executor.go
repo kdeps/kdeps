@@ -52,6 +52,8 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 const (
@@ -88,6 +90,18 @@ func (e *Executor) Execute(
 	cfg, err := resolveConfig(execCtx, cfg)
 	if err != nil {
 		return nil, err
+	}
+
+	// The drivers of the databases make their own connections.
+	if cfg.URL != "" {
+		if err = nethosts.CheckDSN(cfg.URL); err != nil {
+			return nil, fmt.Errorf("vectorstore: %w", err)
+		}
+	}
+	if cfg.Provider == providerBedrock || cfg.EmbedBackend == providerBedrock {
+		if err = nethosts.CheckBedrock(); err != nil {
+			return nil, fmt.Errorf("vectorstore: %w", err)
+		}
 	}
 
 	ctx := execCtx.Ctx
@@ -470,6 +484,10 @@ func buildOpenAICompatEmbedder(cfg *domain.VectorStoreConfig) (lcemb.Embedder, e
 	if baseURL == "" {
 		baseURL = openAICompatBaseURL(cfg.EmbedBackend)
 	}
+	if err = nethosts.CheckOpenAI(baseURL); err != nil {
+		return nil, err
+	}
+
 	opts := []lcopenai.Option{
 		lcopenai.WithToken(apiKey),
 		lcopenai.WithModel(cfg.EmbedModel),

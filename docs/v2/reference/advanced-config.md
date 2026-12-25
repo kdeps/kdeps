@@ -312,6 +312,7 @@ defaults:
   timezone: "America/New_York"   # sets TZ env var for every agent
   python_version: "3.12"         # sets KDEPS_PYTHON_VERSION
   offline_mode: false            # sets KDEPS_OFFLINE_MODE (true: download no models)
+  allowed_hosts: [api.openai.com]  # sets KDEPS_ALLOWED_HOSTS (the only hosts that agents connect to; [] = this computer)
   permission_mode: ask           # sets KDEPS_PERMISSION_MODE (tool calls; default danger-full-access)
   ask_judge: jev                 # sets KDEPS_ASK_JUDGE (in ask mode, JEV answers first)
   ask_judge_min_confidence: 0.9  # sets KDEPS_ASK_JUDGE_MIN_CONFIDENCE

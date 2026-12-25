@@ -29,6 +29,8 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // RunEmbeddedPackage streams the embedded .kdeps/.kagency package directly from
@@ -36,6 +38,7 @@ import (
 // Returns the exit code.
 func RunEmbeddedPackage(ver, commit, execPath string) int {
 	kdeps_debug.Log("enter: RunEmbeddedPackage")
+	nethosts.Install()
 	mode, runArgs, argErr := parseEmbeddedArgs(os.Args[1:])
 	switch {
 	case argErr != nil:

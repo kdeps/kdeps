@@ -48,5 +48,7 @@ func TestValidateRunBounds_CORSMaxAge(t *testing.T) {
 		return &domain.WorkflowSettings{APIServer: &domain.APIServerConfig{CORS: &domain.CORS{MaxAge: maxAge}}}
 	}
 	assert.NoError(t, validateRunBounds(settings("1d")))
+	assert.ErrorContains(t, validateRunBounds(&domain.WorkflowSettings{AllowedHosts: []string{"https://a.example"}}),
+		"deploy.allowedHosts")
 	assert.ErrorContains(t, validateRunBounds(settings("soon")), "cors.maxAge")
 }

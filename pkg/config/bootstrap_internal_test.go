@@ -29,8 +29,10 @@ import (
 	"github.com/creack/pty"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // --- writeConfig ---
@@ -306,6 +308,25 @@ func TestApplyEnv_PermissionSettingsEnvWins(t *testing.T) {
 	t.Setenv("KDEPS_PERMISSION_MODE", "read-only")
 	applyEnv(Config{Defaults: Defaults{PermissionMode: "ask"}})
 	assert.Equal(t, "read-only", os.Getenv("KDEPS_PERMISSION_MODE"))
+}
+
+func TestApplyEnv_AllowedHosts(t *testing.T) {
+	for _, tc := range []struct {
+		yaml, want string
+	}{
+		{"defaults: {}", ""},
+		{"defaults: {allowed_hosts: []}", "localhost"},
+		{"defaults: {allowed_hosts: [a.example, local]}", "a.example,local"},
+	} {
+		t.Setenv(nethosts.Env, "")
+		require.NoError(t, os.Unsetenv(nethosts.Env))
+		var cfg, base Config
+		require.NoError(t, yaml.Unmarshal([]byte(tc.yaml), &cfg))
+		mergeDefaults(&base.Defaults, &cfg.Defaults)
+		applyEnv(base)
+		assert.Equal(t, tc.want, os.Getenv(nethosts.Env), tc.yaml)
+	}
+	assert.Empty(t, validateUnknownKeys([]byte("defaults:\n  allowed_hosts: [a.example]\n")))
 }
 
 func TestValidateConfigKeys_PermissionDefaultsKnown(t *testing.T) {

@@ -44,6 +44,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 const (
@@ -241,6 +243,11 @@ func sqlConnect(ctx context.Context, dsn string, wait time.Duration) (*sql.Conn,
 	dialect, openDSN, err := sqlOpenDSN(dsn, wait)
 	if err != nil {
 		return nil, dialect, nil, err
+	}
+	if dialect.driver != sqlDriverSQLite {
+		if err = nethosts.CheckDSN(dsn); err != nil {
+			return nil, dialect, nil, err
+		}
 	}
 	db, err := sql.Open(dialect.driver, openDSN)
 	if err != nil {

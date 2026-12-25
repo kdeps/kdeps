@@ -24,6 +24,8 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // ValidateMetadata validates workflow metadata.
@@ -91,6 +93,9 @@ func validateRunBounds(settings *domain.WorkflowSettings) error {
 		if err := limits.Check(); err != nil {
 			return err
 		}
+	}
+	if _, err := nethosts.Parse(nethosts.Key, settings.AllowedHosts); err != nil {
+		return err
 	}
 	if api := settings.APIServer; api != nil {
 		if _, err := api.CORS.MaxAgeDuration(); err != nil {

@@ -119,6 +119,9 @@ func mergeDefaults(dst, src *Defaults) {
 	setStrIfNotEmpty(&dst.Timezone, src.Timezone)
 	setStrIfNotEmpty(&dst.PythonVersion, src.PythonVersion)
 	setPtrIfSet(&dst.OfflineMode, src.OfflineMode)
+	if src.AllowedHosts != nil {
+		dst.AllowedHosts = src.AllowedHosts
+	}
 	setStrIfNotEmpty(&dst.PermissionMode, src.PermissionMode)
 	setStrIfNotEmpty(&dst.AskJudge, src.AskJudge)
 	setPtrIfSet(&dst.AskJudgeMinConfidence, src.AskJudgeMinConfidence)

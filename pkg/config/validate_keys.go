@@ -95,7 +95,7 @@ func validateUnknownKeys(data []byte) []string {
 	warnings = append(warnings, resourceDefaultsWarnings(root)...)
 	warnings = append(warnings, subKeyWarnings(root, "defaults", knownDefaultsKeys,
 		"unknown defaults key %q — valid keys: timezone, python_version, offline_mode, "+
-			"permission_mode, ask_judge, ask_judge_min_confidence")...)
+			"allowed_hosts, permission_mode, ask_judge, ask_judge_min_confidence")...)
 	warnings = append(warnings, subKeyWarnings(root, "resource_defaults", knownResourceDefaultsKeys,
 		"unknown resource_defaults key %q — valid keys: chat, http, python, exec, sql, onError")...)
 	warnings = append(warnings, subKeyWarnings(root, "knowledge", knownKnowledgeKeys,

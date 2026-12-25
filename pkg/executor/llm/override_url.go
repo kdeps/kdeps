@@ -20,6 +20,7 @@ package llm
 
 import (
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 
@@ -27,6 +28,7 @@ import (
 	lcopenai "github.com/tmc/langchaingo/llms/openai"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
 // OverrideURLEnv names an OpenAI-compatible endpoint that takes every chat
@@ -44,6 +46,9 @@ func OverrideURL() string {
 // OpenAI-compatible one at <url>/v1, whatever backend cfg names. A stub or
 // mock needs no key, so a placeholder is sent when OPENAI_API_KEY is unset.
 func overrideLLM(cfg *domain.ChatConfig, url string) (llms.Model, error) {
+	if err := nethosts.CheckDSN(url); err != nil {
+		return nil, err
+	}
 	key := os.Getenv(providerAPIKeyEnvVar(backendOpenAI))
 	if key == "" {
 		key = "override"
@@ -66,4 +71,34 @@ func applyOverrideURL(cfg *domain.ChatConfig) {
 	}
 	cfg.Backend = backendOpenAI
 	cfg.BaseURL = u
+}
+
+// BackendHost is the host that the calls of backend go to, and "" when kdeps
+// does not know it. A model server that kdeps starts is on 127.0.0.1.
+func BackendHost(backend string) string {
+	switch backend {
+	case "":
+		return "127.0.0.1"
+	case backendBedrock:
+		return nethosts.BedrockHost()
+	case backendAnthropic:
+		return "api.anthropic.com"
+	case backendGoogle:
+		return "generativelanguage.googleapis.com"
+	case backendCloudflare:
+		return "api.cloudflare.com"
+	case backendErnie:
+		return "aip.baidubce.com"
+	case backendHuggingFace:
+		return "api-inference.huggingface.co"
+	}
+	base, ok := langchainBaseURL(backend)
+	if !ok {
+		return ""
+	}
+	u, err := url.Parse(base)
+	if err != nil {
+		return ""
+	}
+	return u.Hostname()
 }

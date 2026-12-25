@@ -78,6 +78,7 @@ func shownDatabase(path string) string {
 func workflowWarnings(workflow *domain.Workflow) []validator.AnalysisIssue {
 	issues := validator.AnalyzeWorkflow(workflow).Warnings()
 	issues = append(issues, usageLimitWarnings(workflow)...)
+	issues = append(issues, hostWarnings(workflow)...)
 	problems, err := checkDatabases(workflow)
 	if err != nil {
 		return issues // ValidateWorkflow reports it
