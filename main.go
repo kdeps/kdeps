@@ -22,10 +22,12 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 	_ "time/tzdata" // time zones, for a computer or an image without them
 
 	"github.com/kdeps/kdeps/v3/cmd"
 	"github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/version"
 )
 
@@ -119,6 +121,9 @@ func RunMainWithConfig(config *AppConfig) int {
 		// The message as written: a log record would quote it and escape its
 		// newlines (a validation error lists one problem per line).
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		if advice := netenv.Advice(err); advice != "" && !strings.Contains(err.Error(), advice) {
+			fmt.Fprintln(os.Stderr, advice)
+		}
 		return 1
 	}
 	return 0

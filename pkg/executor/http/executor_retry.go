@@ -29,6 +29,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 )
 
 // forceRetryLoopExit, when true, breaks out of executeRequestWithRetry instead of
@@ -61,7 +62,7 @@ func (e *Executor) executeRequestWithRetry(
 				waitRetry(req.Context(), e.calculateBackoff(retryConfig, attempt)) == nil {
 				continue
 			}
-			return nil, fmt.Errorf("HTTP request failed: %w", err)
+			return nil, requestError(err)
 		}
 
 		if attempt < maxAttempts && e.shouldRetryOnStatus(retryConfig, resp.StatusCode) {
@@ -78,6 +79,15 @@ func (e *Executor) executeRequestWithRetry(
 	}
 
 	return nil, fmt.Errorf("HTTP request failed after all retries: %w", lastErr)
+}
+
+// requestError says that the request failed and, behind the proxy of a company,
+// what to do.
+func requestError(err error) error {
+	if netenv.Refused(err) {
+		return fmt.Errorf("HTTP request failed: %w. %s", err, netenv.Advice(err))
+	}
+	return fmt.Errorf("HTTP request failed: %w", err)
 }
 
 // waitAfterStatus ends resp and waits before the next attempt: the backoff, or
@@ -108,9 +118,9 @@ func rewindBody(req *http.Request, attempt int) error {
 	return nil
 }
 
-func (e *Executor) shouldRetry(retry *domain.RetryConfig, _ error) bool {
+func (e *Executor) shouldRetry(retry *domain.RetryConfig, err error) bool {
 	kdeps_debug.Log("enter: shouldRetry")
-	return retry != nil
+	return retry != nil && !netenv.Refused(err)
 }
 
 func (e *Executor) shouldRetryOnStatus(retry *domain.RetryConfig, statusCode int) bool {

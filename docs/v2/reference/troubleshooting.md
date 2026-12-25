@@ -259,6 +259,7 @@ The target URL is not accepting connections.
 
 Fix:
 - Verify the URL is correct and the service is running
+- Behind the proxy of a company, set the proxy and the certificate: [Company network](/workflow/company-network)
 - Check network connectivity from the kdeps host
 - If the service is behind a VPN or firewall, make sure that kdeps can connect to it
 

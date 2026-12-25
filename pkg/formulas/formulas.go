@@ -42,6 +42,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
@@ -174,6 +175,9 @@ func Fetch(ctx context.Context, root, registry string) error {
 		var urlErr *url.Error
 		if errors.As(err, &urlErr) {
 			err = urlErr.Err
+		}
+		if netenv.Refused(err) {
+			return fmt.Errorf("cannot download registry %s: %w", registry, err)
 		}
 		return fmt.Errorf("cannot download registry %s (%w): connect to the internet and try again", registry, err)
 	}

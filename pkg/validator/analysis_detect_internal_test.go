@@ -1,12 +1,15 @@
 package validator
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 )
 
 func TestBuildActionIDIndex(t *testing.T) {
@@ -120,4 +123,21 @@ func TestDetectMissingComponentInputs_RequireOneOf(t *testing.T) {
 	assert.Equal(t, severityError, issues[0].Severity)
 	assert.Equal(t, `component "python" needs script or scriptFile: set one under with`, issues[0].Message)
 	assert.Empty(t, detectMissingComponentInputs(call(map[string]interface{}{"scriptFile": "a.py"})))
+}
+
+// A component of kdeps that did not download is not a wrong name.
+func TestUnknownComponentMessage_SaysWhyTheDownloadFailed(t *testing.T) {
+	t.Cleanup(func() { assets.SetOnDemand(nil) })
+	for _, name := range netenv.ProxyVars() {
+		t.Setenv(name, "http://proxy.example.com:8080")
+	}
+	assets.SetOnDemand(func(string) error { return errors.New("Proxy Authentication Required") })
+	assert.False(t, assets.InstallOnDemand("components/offline_probe"))
+	got := unknownComponentMessage("offline_probe", nil)
+	assert.Contains(t, got, `component "offline_probe" could not be downloaded: Proxy Authentication Required`)
+	assert.Contains(t, got, "The proxy proxy.example.com:8080 needs a login")
+
+	assets.SetOnDemand(func(string) error { return assets.ErrNoSuchItem })
+	assert.False(t, assets.InstallOnDemand("components/no_such_probe"))
+	assert.Contains(t, unknownComponentMessage("no_such_probe", nil), `component "no_such_probe" not found`)
 }

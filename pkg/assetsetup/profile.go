@@ -30,6 +30,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
@@ -202,6 +203,9 @@ func recordEmpty(root string, sets []string) error {
 }
 
 func notInstalled(sets []string, cause error) error {
+	if netenv.Refused(cause) {
+		return fmt.Errorf("kdeps assets %s are not installed: %w", strings.Join(sets, ", "), cause)
+	}
 	msg := fmt.Sprintf("kdeps assets %s are not installed; connect to the internet and run kdeps install %s",
 		strings.Join(sets, ", "), strings.Join(sets, " "))
 	if cause != nil {
@@ -649,22 +653,28 @@ func SelectProfile(ctx context.Context, w io.Writer, in io.Reader, name string) 
 // install the asset sets are read again, so the tools the item brought (a
 // component's tools/<name>) count in the same run: kdeps validate and run
 // check their keys on the first run as on every later one.
-func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) bool {
-	return func(id string) bool {
+func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) error {
+	return func(id string) error {
 		root, c := assets.Root(), assets.NewClient()
 		watchDownloads(w, c, id)
 		changes, err := assets.Update(ctx, root, c, []string{id}, false)
 		if err != nil {
-			return false
+			if errors.Is(err, assets.ErrNoIndex) {
+				return err
+			}
+			return assets.ErrNoSuchItem // not a name that an asset can have
 		}
 		for _, ch := range changes {
 			if ch.ID == id && ch.Action == assets.ActionInstall {
 				fmt.Fprintf(w, "Installed %s %s (first use).\n", id, ch.To)
 				onChange()
-				return true
+				return nil
+			}
+			if ch.ID == id && ch.Action == assets.ActionFailed && ch.Note != assets.ErrNoSuchItem.Error() {
+				return errors.New(ch.Note)
 			}
 		}
-		return false
+		return assets.ErrNoSuchItem
 	}
 }
 

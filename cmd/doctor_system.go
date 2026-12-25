@@ -33,6 +33,9 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
@@ -101,12 +104,19 @@ var newDoctorProbe = func() doctorProbe {
 			return ok
 		},
 		dial: func(ctx context.Context, host string, timeout time.Duration) error {
-			d := &net.Dialer{Timeout: timeout}
-			conn, err := d.DialContext(ctx, "tcp", host)
+			// A request, as a download makes it: through the proxy, and with the
+			// certificate of the server. Each answer says that the host is there.
+			req, err := http.NewRequestWithContext(ctx, http.MethodHead, "https://"+host, nil)
 			if err != nil {
 				return err
 			}
-			return conn.Close()
+			client := &http.Client{Timeout: timeout, Transport: nethosts.Own{},
+				CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+			resp, err := client.Do(req)
+			if err != nil {
+				return err
+			}
+			return resp.Body.Close()
 		},
 		getenv: os.Getenv,
 		goos:   runtime.GOOS,
@@ -220,14 +230,22 @@ func networkCheck(ctx context.Context, spec doctorSystemSpec, p doctorProbe, pyb
 	if dialErr := p.dial(ctx, spec.Network.Host, timeout); dialErr != nil {
 		c.Status = config.HealthWarn
 		c.Message = fmt.Sprintf("cannot reach %s: %v", spec.Network.Host, dialErr)
-		if pybotReady {
+		switch advice := netenv.Advice(dialErr); {
+		case advice != "":
+			c.Fix = advice
+		case pybotReady:
 			c.Fix = config.SetEnvCommand(p.goos, "KDEPS_OFFLINE_MODE", "true")
-		} else {
-			c.Fix = config.SetEnvCommand(p.goos, "HTTPS_PROXY", "http://<proxy host>:<port>")
+		case netenv.ProxyHost() != "":
+			c.Fix = notices.Text("network.proxy", "proxy", netenv.ProxyHost())
+		default:
+			c.Fix = notices.Text("network.no_proxy_set")
 		}
 		return c
 	}
 	c.Status, c.Message = config.HealthPass, "reached "+spec.Network.Host
+	if proxy := netenv.ProxyHost(); proxy != "" {
+		c.Message += " through the proxy " + proxy
+	}
 	return c
 }
 

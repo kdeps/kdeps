@@ -60,10 +60,13 @@ func TestInstallComponentOnDemand_ReloadsAssets(t *testing.T) {
 
 	var out bytes.Buffer
 	install := assetsetup.InstallComponentOnDemand(context.Background(), &out)
-	require.True(t, install("tools/ondemand_probe"), out.String())
+	require.NoError(t, install("tools/ondemand_probe"), out.String())
 	assert.Contains(t, out.String(), "Installed tools/ondemand_probe 1.0.0 (first use).")
 	assert.Equal(t, 1, reloads, "the asset sets are read again after a first-use install")
 
-	assert.False(t, install("tools/not_published"))
+	require.ErrorIs(t, install("tools/not_published"), assets.ErrNoSuchItem)
 	assert.Equal(t, 1, reloads, "a failed install reloads nothing")
+
+	srv.Close()
+	require.ErrorIs(t, install("tools/other_probe"), assets.ErrNoIndex, "the network is not the name")
 }

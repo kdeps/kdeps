@@ -38,7 +38,7 @@ kdeps config --set network.no_proxy=.example.com,10.0.0.0/8
 
 ## Trust the certificate of the company
 
-If an error says `certificate signed by unknown authority`, the proxy opens HTTPS connections. Get the root certificate of your company from your IT department, or export it from your browser. Then name the file:
+If an error says `This computer does not trust "Example Corp Root CA"`, the proxy opens HTTPS connections. Get the root certificate of your company from your IT department, or export it from your browser. Then name the file:
 
 ```bash
 kdeps config --set network.ca_file=example-root-ca.pem
@@ -49,12 +49,26 @@ kdeps config --set network.ca_file=example-root-ca.pem
 - For the programs that it starts, kdeps writes one file with all certificates, `~/.kdeps/cache/ca-bundle.pem`, and sets `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `GIT_SSL_CAINFO`, `PIP_CERT`, `AWS_CA_BUNDLE` and `NODE_EXTRA_CA_CERTS`. A variable that you set yourself stays as it is.
 - On Windows, kdeps sets only `NODE_EXTRA_CA_CERTS`, because Windows has no file with the certificates of the system. For the Python package `requests`, install [`pip-system-certs`](https://pypi.org/project/pip-system-certs/).
 
-The Chromium of a [`browser`](/workflow/resources/browser) step has its own list on Linux. Add the certificate there one time (the program is in the package `libnss3-tools`):
+## Add the certificate to the browser
+
+On Linux, the Chromium of a [`browser`](/workflow/resources/browser) step has its own list of certificates. Add yours one time (`certutil` is in the package `libnss3-tools`):
 
 ```bash
 mkdir -p ~/.pki/nssdb
 certutil -d sql:$HOME/.pki/nssdb -A -t C,, -n company -i example-root-ca.pem
 ```
+
+## Check the network
+
+```bash
+kdeps doctor
+```
+
+```text
+  [PASS] Network: reached codeload.github.com:443 through the proxy proxy.example.com:8080
+```
+
+The line says when the proxy does not answer, needs a login, or shows a certificate that this computer does not trust, and gives the command that sets it right.
 
 ## Settings for one project
 

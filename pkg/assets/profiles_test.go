@@ -99,7 +99,7 @@ func TestInstallOnDemand(t *testing.T) {
 	SetOnDemand(nil)
 	assert.False(t, InstallOnDemand("components/sql"))
 	var got string
-	SetOnDemand(func(id string) bool { got = id; return true })
+	SetOnDemand(func(id string) error { got = id; return nil })
 	assert.True(t, InstallOnDemand("components/sql"))
 	assert.Equal(t, "components/sql", got)
 }

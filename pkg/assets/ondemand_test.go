@@ -38,9 +38,9 @@ func TestOpen_InstallsAMissingRequiredItemOnceOnDemand(t *testing.T) {
 	var asked []string
 	saved := onDemand
 	t.Cleanup(func() { onDemand = saved })
-	SetOnDemand(func(id string) bool {
+	SetOnDemand(func(id string) error {
 		asked = append(asked, id)
-		return false // offline: nothing installed
+		return ErrNoIndex // offline: nothing installed
 	})
 
 	_, err := Open(set).ReadFile(set + "/needed.yaml")

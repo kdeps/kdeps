@@ -28,12 +28,16 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // healthyProbe is a computer where every system check passes.
 func healthyProbe(t *testing.T) doctorProbe {
 	t.Helper()
+	for _, name := range netenv.ProxyVars() {
+		t.Setenv(name, "")
+	}
 	home := t.TempDir()
 	return doctorProbe{
 		home:       func() (string, error) { return home, nil },
@@ -87,7 +91,7 @@ func TestDoctorSystemChecks_EachFailurePrintsOneFix(t *testing.T) {
 		{"no network", "Network", config.HealthWarn,
 			func(p *doctorProbe) {
 				p.dial = func(context.Context, string, time.Duration) error { return errors.New("refused") }
-			}, `export HTTPS_PROXY=`},
+			}, "connect to the internet, or behind a proxy: kdeps config --set network.proxy="},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -110,7 +114,7 @@ func TestDoctorSystemChecks_WindowsFixes(t *testing.T) {
 	checks := doctorSystemChecks(context.Background(), p)
 	assert.Equal(t, "winget install Python.Python.3.12", checkNamed(t, checks, "PyBot").Fix)
 	assert.Contains(t, checkNamed(t, checks, "Disk").Fix, "kdeps clean")
-	assert.True(t, strings.HasPrefix(checkNamed(t, checks, "Network").Fix, "$env:HTTPS_PROXY = "))
+	assert.Contains(t, checkNamed(t, checks, "Network").Fix, "network.proxy=")
 }
 
 func TestDoctorSystemChecks_PybotDownloadedAndOffline(t *testing.T) {
@@ -135,6 +139,20 @@ func TestDoctorSystemChecks_PybotDownloadedAndOffline(t *testing.T) {
 	net := checkNamed(t, doctorSystemChecks(context.Background(), p), "Network")
 	assert.Equal(t, config.HealthPass, net.Status)
 	assert.Contains(t, net.Message, "skipped")
+}
+
+func TestDoctorSystemChecks_CompanyNetwork(t *testing.T) {
+	p := healthyProbe(t)
+	t.Setenv("https_proxy", "http://joe:secret@proxy.example.com:8080")
+	t.Setenv("HTTPS_PROXY", "http://joe:secret@proxy.example.com:8080")
+	assert.Equal(t, "reached codeload.github.com:443 through the proxy proxy.example.com:8080",
+		checkNamed(t, doctorSystemChecks(context.Background(), p), "Network").Message)
+
+	p.dial = func(context.Context, string, time.Duration) error {
+		return errors.New("Proxy Authentication Required")
+	}
+	c := checkNamed(t, doctorSystemChecks(context.Background(), p), "Network")
+	assert.Contains(t, c.Fix, "The proxy proxy.example.com:8080 needs a login")
 }
 
 func TestDoctorSystemChecks_ModelsDirEnv(t *testing.T) {

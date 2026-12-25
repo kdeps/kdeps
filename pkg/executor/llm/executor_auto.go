@@ -30,6 +30,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/judge"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/overflow"
 )
 
@@ -51,9 +52,10 @@ var transientErrRe = regexp.MustCompile(
 		`|fetch failed|upstream.?connect|socket hang up|timed?.?out|timeout|terminated`,
 )
 
-// IsTransientError reports whether err is a failure worth retrying.
+// IsTransientError reports whether err is a failure worth retrying. A proxy
+// that refuses the request refuses it again.
 func IsTransientError(err error) bool {
-	return err != nil && transientErrRe.MatchString(err.Error())
+	return err != nil && !netenv.Refused(err) && transientErrRe.MatchString(err.Error())
 }
 
 //nolint:gochecknoglobals // installed once at startup from the chat-retries event

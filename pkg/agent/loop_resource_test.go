@@ -119,7 +119,7 @@ func TestCheckChatTools_InstallsAtValidate(t *testing.T) {
 
 func TestCheckChatTools_TypoNamesTheResourceAndTheNearestTool(t *testing.T) {
 	var tried []string
-	assets.SetOnDemand(func(id string) bool { tried = append(tried, id); return false })
+	assets.SetOnDemand(func(id string) error { tried = append(tried, id); return assets.ErrNoSuchItem })
 	t.Cleanup(func() { assets.SetOnDemand(nil) })
 	wf := &domain.Workflow{Resources: []*domain.Resource{
 		{ActionID: "plain"},
@@ -140,7 +140,7 @@ func TestCheckChatTools_NoLoopToolsIsFine(t *testing.T) {
 
 func TestCheckChatTools_ListedTools(t *testing.T) {
 	// Install nothing: only what is registered already counts.
-	assets.SetOnDemand(func(string) bool { return false })
+	assets.SetOnDemand(func(string) error { return assets.ErrNoSuchItem })
 	t.Cleanup(func() { assets.SetOnDemand(nil) })
 	check := func(tool domain.Tool) error {
 		return CheckChatTools(t.Context(), &domain.Workflow{Components: map[string]*domain.Component{

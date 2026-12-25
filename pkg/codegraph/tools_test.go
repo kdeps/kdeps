@@ -108,9 +108,9 @@ func TestFirstToolCallInstallsTheRules(t *testing.T) {
 	require.Error(t, Configure(), "the start-up read finds nothing")
 
 	var asked []string
-	assets.SetOnDemand(func(id string) bool {
+	assets.SetOnDemand(func(id string) error {
 		asked = append(asked, id)
-		return false
+		return assets.ErrNoSuchItem
 	})
 	t.Cleanup(func() { assets.SetOnDemand(nil) })
 	_, err := reg.Get(ToolPrefix + "stats").Execute(map[string]any{})

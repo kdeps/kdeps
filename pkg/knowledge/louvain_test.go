@@ -168,7 +168,7 @@ func TestWriteReport_InstallsTheTemplateOnFirstUse(t *testing.T) {
 	require.NoError(t, os.WriteFile(HTMLPath(dir), []byte("<title>Knowledge graph</title>stale"), 0o600))
 
 	var asked []string
-	assets.SetOnDemand(func(id string) bool { asked = append(asked, id); return false })
+	assets.SetOnDemand(func(id string) error { asked = append(asked, id); return assets.ErrNoSuchItem })
 	t.Cleanup(func() { assets.SetOnDemand(nil) })
 	require.NoError(t, writeReport(g, 0, dir), "no template is not an error: the report is enough")
 	assert.Equal(t, []string{"templates/knowledge"}, asked, "the missing template is installed on first use")
@@ -181,10 +181,10 @@ func TestWriteReport_InstallsTheTemplateOnFirstUse(t *testing.T) {
 		t,
 		os.WriteFile(filepath.Join(src, "templates", "knowledge", "template.yaml"), []byte("version: 1.0.0\n"), 0o600),
 	)
-	assets.SetOnDemand(func(string) bool {
+	assets.SetOnDemand(func(string) error {
 		_ = os.WriteFile(filepath.Join(src, filepath.FromSlash(htmlTemplate)), []byte("<p>"+htmlDataSlot+"</p>"), 0o600)
 		t.Setenv(assets.SourceEnv, src)
-		return true
+		return nil
 	})
 	require.NoError(t, writeReport(g, 0, dir))
 	page, err := os.ReadFile(HTMLPath(dir))
