@@ -31,6 +31,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/mask"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
@@ -141,7 +142,11 @@ func (e *Executor) executeLoop(
 	if err != nil {
 		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
 	}
-	loopCtx, used := usage.WithMeter(usage.WithStep(api.WithWorkflow(ctx), config.Step))
+	masker, err := newMasker(resolved.Mask)
+	if err != nil {
+		return nil, chatRun{}, err
+	}
+	loopCtx, used := usage.WithMeter(usage.WithStep(mask.With(api.WithWorkflow(ctx), masker), config.Step))
 	reply, err := run(LoopRequest{
 		Ctx:       loopCtx,
 		Workflow:  ctx.Workflow,

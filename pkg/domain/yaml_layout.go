@@ -252,6 +252,7 @@ var (
 			"chunkSize":                 "rag.chunk.size", "chunkOverlap": "rag.chunk.overlap",
 			"chunkSplitter": "rag.chunk.splitter", "chunkText": "rag.chunk.text", "chunkCombine": "rag.chunk.combine",
 			"judges": "guardrails.judges", "judgePreset": "guardrails.judgePreset",
+			"mask": "guardrails.mask",
 		},
 	)
 	resourceLayout = func() layout {
@@ -376,6 +377,9 @@ func (c *ChatConfig) UnmarshalYAML(node *yaml.Node) error {
 		return err
 	}
 	c.ToolsAuto, c.JudgesAuto = toolsAuto, judgesAuto
+	if c.Mask != nil && c.Mask.off {
+		c.Mask = nil
+	}
 	return nil
 }
 

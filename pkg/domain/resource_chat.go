@@ -343,6 +343,8 @@ type ChatConfig struct {
 	// JudgePreset names a preset (assets/presets) whose judges review the
 	// answer, as agent mode's /harness preset applies them. Not with judges.
 	JudgePreset string `yaml:"judgePreset,omitempty"`
+	// Mask hides personal data from the model (guardrails.mask); nil is off.
+	Mask *MaskConfig `yaml:"mask,omitempty"`
 	// JudgesAuto is guardrails.judges: auto: a roster call picks up to three
 	// judges for each request.
 	JudgesAuto bool `yaml:"-"`

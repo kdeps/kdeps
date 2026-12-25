@@ -177,7 +177,8 @@ func (e *Executor) resolveModelForExecution(
 	if err != nil {
 		return "", "", nil, err
 	}
-	domain.StepLogFrom(ctx.Ctx).Asked(resolvedConfig.ActionID, promptStr, nil)
+	asked, maskErr := maskedPrompt(resolvedConfig, promptStr)
+	domain.StepLogFrom(ctx.Ctx).Asked(resolvedConfig.ActionID, asked, maskErr)
 
 	// "auto-router" needs no llm.models config at all -- unlike "router"
 	// (which delegates to the user's configured candidates), it always
