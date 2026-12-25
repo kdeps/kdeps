@@ -29,6 +29,9 @@ new.next.setup: "# Set these first (kdeps validate names any that are missing):"
 new.gitignore: |
   # Keys and settings of this machine: never commit them.
   .env
+  # The databases of the project (databases: in workflow.yaml): they hold data.
+  data/*.db
+  data/*.db-*
   # What kdeps bundle writes.
   *.kdeps
   *.kagency
@@ -65,12 +68,27 @@ model.key_next: "Set {env} in the shell or in .env next to workflow.yaml before 
 model.on_server: "on {server} (llm.backend in ~/.kdeps/config.yaml). For the copy that kdeps runs itself, add --backend file"
 model.no_tools: "Warning: this project has a tool-using loop. {model} does not call tools.\nUse ministral3 (or larger) for an agent that uses tools: kdeps model ministral3"
 
+# kdeps bundle: a database of the project is not in the package.
+package.database_left_out: "Left out {file}: it has the data of this computer. kdeps makes a new database where the package runs."
+
+# kdeps uninstall: the agent has data in its databases.
+uninstall.has_data: |-
+  {name} has data, so it was not removed:
+    {files}
+  Copy what you need, and then run: kdeps uninstall {name} --delete-data
+
 # kdeps export k8s: the next steps, on stderr ({pkg} the package file,
 # {image} the image the manifests run, {file} the manifest file).
 export.k8s.next_title: "Next:"
 export.k8s.image: "  kdeps bundle build {src}   # builds {image}: push it to your registry (--image names it)"
+export.k8s.secret: "kubectl create secret generic {secret} {values}"
 export.k8s.apply: "  {apply}"
 export.k8s.apply_knative: "  {apply}   # a Knative Service: the cluster needs Knative Serving"
+# A database of the project (databases:), after the next steps.
+export.k8s.database: |-
+  Warning: the database {name} is a file in the pod, so its data goes away when the pod stops. Use a database server instead:
+    {command}
+  With a secret {secret} from above, add only the --from-literal to it.
 
 # kdeps run --plan.
 run.plan_next: "Next: kdeps run {path} without --plan starts it"

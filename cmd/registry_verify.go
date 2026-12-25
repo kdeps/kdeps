@@ -37,7 +37,8 @@ An error (exit 1) when:
   - git would publish a .env file
   - the project file has no name or no version, or kdeps.pkg.yaml has others
 
-A warning when the package has no description, or needs a certain model.
+A warning when the package has no description or needs a certain model, or
+when git would publish a SQLite database.
 kdeps validate checks that the project itself is correct.
 
 Examples:

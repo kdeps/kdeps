@@ -22,13 +22,17 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
@@ -141,4 +145,77 @@ func databaseQueries(workflow *domain.Workflow) ([]api.DatabaseQuery, map[string
 // expression that gives them during the run.
 func knownQuery(connection, text string) bool {
 	return connection != "" && strings.TrimSpace(text) != "" && !strings.Contains(connection+text, "{{")
+}
+
+// declaredDatabase reports whether path is a database of workflow, or a file
+// that SQLite keeps next to one. dir is the folder of the workflow.
+func declaredDatabase(dir, path string, workflow *domain.Workflow) bool {
+	if workflow == nil {
+		return false
+	}
+	rel, err := filepath.Rel(dir, path)
+	if err != nil {
+		return false
+	}
+	for name, db := range workflow.Databases {
+		file := filepath.Clean(db.Path(name))
+		if rel == file || rel == file+"-wal" || rel == file+"-shm" || rel == file+"-journal" {
+			return true
+		}
+	}
+	return false
+}
+
+// noteDatabaseLeftOut says that the database path is not in the package.
+func noteDatabaseLeftOut(dir, path string) {
+	rel, err := filepath.Rel(dir, path)
+	if err != nil {
+		rel = path
+	}
+	fmt.Fprintln(os.Stdout, notices.Text("package.database_left_out", "file", rel))
+}
+
+// databaseVolume is a folder of databases in a container, and the volume that
+// keeps it.
+type databaseVolume struct{ name, folder string }
+
+// databaseVolumes are the volumes that a container of workflow needs. The
+// names have no part that depends on the folder of the compose file, so that
+// docker run and docker compose use the same data.
+func databaseVolumes(workflow *domain.Workflow) []databaseVolume {
+	var out []databaseVolume
+	for _, folder := range workflow.DatabaseFolders(docker.AppDir) {
+		part := strings.Trim(notInVolumeName.ReplaceAllString(strings.TrimPrefix(folder, docker.AppDir), "-"), "-")
+		out = append(out, databaseVolume{name: workflow.Metadata.Name + "-" + part, folder: folder})
+	}
+	return out
+}
+
+var notInVolumeName = regexp.MustCompile(`[^A-Za-z0-9_.]+`)
+
+// databasesWithoutVolume are the databases right in the folder of the project.
+func databasesWithoutVolume(workflow *domain.Workflow) []string {
+	var out []string
+	for name, db := range workflow.Databases {
+		if filepath.Dir(filepath.Clean(db.Path(name))) == "." {
+			out = append(out, name)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// projectDatabases lists the databases that kdeps made for the project in dir.
+func projectDatabases(dir string) []string {
+	var out []string
+	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return fs.SkipDir // what cannot be read cannot be listed
+		}
+		if d.Type().IsRegular() && api.IsMainDatabase(processRoot(), path) {
+			out = append(out, path)
+		}
+		return nil
+	})
+	return out
 }

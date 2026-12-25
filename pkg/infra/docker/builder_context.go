@@ -23,13 +23,16 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -78,7 +81,7 @@ func (b *Builder) CreateBuildContext(
 		if err := b.addPrepackagedBinariesToContext(tw); err != nil {
 			return nil, err
 		}
-	} else if err := b.addWorkflowFilesToContext(tw); err != nil {
+	} else if err := b.addWorkflowFilesToContext(ctx, tw, workflow.DatabaseSetupPaths()); err != nil {
 		return nil, err
 	}
 
@@ -136,7 +139,7 @@ func (b *Builder) addAssetsToContext(tw *tar.Writer) error {
 
 // addWorkflowFilesToContext adds workflow.yaml and optional resources/data
 // directories to the tar build context (fallback mode — no prepackaged binary).
-func (b *Builder) addWorkflowFilesToContext(tw *tar.Writer) error {
+func (b *Builder) addWorkflowFilesToContext(ctx context.Context, tw *tar.Writer, setup []string) error {
 	kdeps_debug.Log("enter: addWorkflowFilesToContext")
 	// The image has the file as workflow.yaml. A workflow.yaml.j2 works under
 	// that name too: kdeps runs the templates of each YAML file it reads.
@@ -149,12 +152,13 @@ func (b *Builder) addWorkflowFilesToContext(tw *tar.Writer) error {
 		return fmt.Errorf("failed to add %s: %w", file, addErr)
 	}
 	// Resources and data directories are optional; ignore errors.
-	_ = b.addDirectoryToTar(tw, "resources")
-	_ = b.addDirectoryToTar(tw, "data")
-	// The workflow's own limits and prompts (events/, harness/, ...).
-	for _, dir := range projectDirs(false) {
-		if addErr := b.addDirectoryToTar(tw, dir); addErr != nil {
-			return fmt.Errorf("failed to add %s/: %w", dir, addErr)
+	_ = b.addDirectoryToTar(ctx, tw, "resources")
+	_ = b.addDirectoryToTar(ctx, tw, "data")
+	// The workflow's own limits and prompts (events/, harness/, ...), and the
+	// SQL files that make its databases.
+	for _, dir := range append(projectDirs(false), setup...) {
+		if addErr := b.addDirectoryToTar(ctx, tw, dir); addErr != nil {
+			return fmt.Errorf("failed to add %s: %w", dir, addErr)
 		}
 	}
 	return nil
@@ -195,17 +199,38 @@ func (b *Builder) addFileFromPath(tw *tar.Writer, path string) error {
 }
 
 // addDirectoryToTar adds a directory to tar archive.
-func (b *Builder) addDirectoryToTar(tw *tar.Writer, dirPath string) error {
+func (b *Builder) addDirectoryToTar(ctx context.Context, tw *tar.Writer, dirPath string) error {
 	kdeps_debug.Log("enter: addDirectoryToTar")
 	return filepath.Walk(dirPath, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
 
-		if info.IsDir() || templates.IsRendered(path) {
+		if info.IsDir() || !inImage(ctx, path) {
 			return nil
 		}
 
 		return b.addFileFromPath(tw, path)
 	})
+}
+
+// inImage reports whether the file path of the project goes into the image: a
+// rendered template and a database have the values and the data of this
+// computer.
+func inImage(ctx context.Context, path string) bool {
+	return !templates.IsRendered(path) && !api.IsProjectDatabase(ctx, path)
+}
+
+// errFound ends a walk.
+var errFound = errors.New("found")
+
+// hasFilesForImage reports whether dir has a file that goes into the image.
+func hasFilesForImage(ctx context.Context, dir string) bool {
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && inImage(ctx, path) {
+			return errFound
+		}
+		return err
+	})
+	return errors.Is(err, errFound)
 }

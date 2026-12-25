@@ -30,6 +30,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -39,7 +40,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
-func CreatePackageArchive(sourceDir, archivePath string, _ *domain.Workflow) error {
+func CreatePackageArchive(sourceDir, archivePath string, workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: CreatePackageArchive")
 	// Create output directory if it doesn't exist
 	if err := os.MkdirAll(filepath.Dir(archivePath), 0750); err != nil {
@@ -70,6 +71,10 @@ func CreatePackageArchive(sourceDir, archivePath string, _ *domain.Workflow) err
 	self, _ := filepath.Abs(archivePath)
 	return filepath.Walk(sourceDir, func(path string, info os.FileInfo, walkErr error) error {
 		if abs, absErr := filepath.Abs(path); absErr == nil && abs == self {
+			return nil
+		}
+		if walkErr == nil && declaredDatabase(sourceDir, path, workflow) {
+			noteDatabaseLeftOut(sourceDir, path)
 			return nil
 		}
 		return walk(path, info, walkErr)
@@ -161,11 +166,13 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 		}
 	}
 	if len(optional) > 0 {
-		b.WriteString("      # The templates have a default for these: a value in the shell or in .env wins.\n")
+		b.WriteString("      # These have a default: a value in the shell or in .env wins.\n")
 		for _, n := range optional {
 			fmt.Fprintf(&b, "      - %s\n", n)
 		}
 	}
+	volumes := databaseVolumes(workflow)
+	writeServiceVolumes(&b, volumes, databasesWithoutVolume(workflow))
 	b.WriteString("    restart: unless-stopped\n")
 	b.WriteString("    # The requests in progress finish before the container stops (deploy.limits.drain).\n")
 	fmt.Fprintf(&b, "    stop_grace_period: %ds\n", config.ContainerStopSeconds(workflow))
@@ -178,7 +185,33 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 		fmt.Fprintf(&b, "    healthcheck:\n      test: %s\n"+
 			"      interval: 30s\n      timeout: 10s\n      retries: 3\n", test)
 	}
+	writeVolumes(&b, volumes)
 	return b.String()
+}
+
+// writeServiceVolumes writes the volumes: of the service. bare are the
+// databases that no volume can keep.
+func writeServiceVolumes(b *strings.Builder, volumes []databaseVolume, bare []string) {
+	if len(volumes) > 0 {
+		b.WriteString("    volumes:\n      # The databases of the project: the data stays when the container goes.\n")
+	}
+	for _, v := range volumes {
+		fmt.Fprintf(b, "      - \"%s:%s\"\n", v.name, v.folder)
+	}
+	for _, name := range bare {
+		fmt.Fprintf(b, "    # The data of the database %s goes away with the container:\n"+
+			"    # a volume needs a folder. Set file: data/%s.db in databases:.\n", name, name)
+	}
+}
+
+// writeVolumes writes the volumes: of the compose file.
+func writeVolumes(b *strings.Builder, volumes []databaseVolume) {
+	if len(volumes) > 0 {
+		b.WriteString("volumes:\n")
+	}
+	for _, v := range volumes {
+		fmt.Fprintf(b, "  %s:\n    name: %s\n", v.name, v.name)
+	}
 }
 
 // CreateArchiveWalkFunc returns a walk function for creating the archive.
@@ -211,6 +244,11 @@ func CreateArchiveWalkFunc(
 			if info.IsDir() {
 				return filepath.SkipDir
 			}
+			return nil
+		}
+
+		if info.Mode().IsRegular() && api.IsProjectDatabase(processRoot(), path) {
+			noteDatabaseLeftOut(sourceDir, path)
 			return nil
 		}
 

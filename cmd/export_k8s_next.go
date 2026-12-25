@@ -78,7 +78,7 @@ func printK8sNext(w io.Writer, src, image, file, manifests string) {
 			}
 			lits = append(lits, "--from-literal="+k+"="+value)
 		}
-		fmt.Fprintf(w, "  kubectl create secret generic %s %s\n", n, strings.Join(lits, " "))
+		fmt.Fprintln(w, "  "+notices.Text("export.k8s.secret", "secret", n, "values", strings.Join(lits, " ")))
 	}
 	// With no --output the manifests went to stdout: pipe them.
 	apply := "kubectl apply -f " + file

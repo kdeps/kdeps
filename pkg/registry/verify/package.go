@@ -24,6 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -72,6 +73,7 @@ func Package(ctx context.Context, dir string) (*manifest.Manifest, Result, error
 	}
 	result.Findings = append(result.Findings, keys...)
 	result.Findings = append(result.Findings, publishedEnvFiles(ctx, dir)...)
+	result.Findings = append(result.Findings, publishedDatabases(ctx, dir)...)
 	return m, result, nil
 }
 
@@ -185,28 +187,77 @@ func isPlaceholder(key string) bool {
 }
 
 // publishedEnvFiles finds the .env files that git add and a release archive
-// would take along. Without git, or outside a repository, it finds none.
+// would take along.
 func publishedEnvFiles(ctx context.Context, dir string) []Finding {
-	cmd := exec.CommandContext(ctx, "git", "-C", dir, "ls-files", "-z", "--cached", "--others", "--exclude-standard",
-		"--", ".env", "*/.env")
-	listed, err := cmd.Output()
+	files, err := publishedFiles(ctx, dir, ".env", "*/.env")
 	if err != nil {
-		var exit *exec.ExitError
-		if !errors.As(err, &exit) && !errors.Is(err, exec.ErrNotFound) {
-			return []Finding{{File: ".env", YAMLPath: "git", Message: err.Error(), Severity: SeverityWarn}}
-		}
-		return nil
+		return []Finding{{File: ".env", YAMLPath: "git", Message: err.Error(), Severity: SeverityWarn}}
 	}
 	var out []Finding
-	for _, file := range strings.Split(string(listed), "\x00") {
-		if file == "" {
-			continue
-		}
+	for _, file := range files {
 		out = append(out, Finding{
-			File: filepath.FromSlash(file), YAMLPath: "git", Severity: SeverityError,
+			File: file, YAMLPath: "git", Severity: SeverityError,
 			Message: "git does not ignore this file, so a release would publish it: " +
 				"add .env to .gitignore (and run git rm --cached when it is committed)",
 		})
 	}
 	return out
+}
+
+// publishedDatabases finds the SQLite databases that a release would take
+// along. One can be there on purpose, such as a list of products.
+func publishedDatabases(ctx context.Context, dir string) []Finding {
+	files, err := publishedFiles(ctx, dir, "*.db", "*.sqlite", "*.sqlite3")
+	if err != nil {
+		return nil // publishedEnvFiles reports it
+	}
+	var out []Finding
+	for _, file := range files {
+		if !startsWith(filepath.Join(dir, file), sqliteHeader) {
+			continue
+		}
+		out = append(out, Finding{
+			File: file, YAMLPath: "git", Severity: SeverityWarn,
+			Message: "a release publishes this SQLite database with its data. When the data is private, add the file " +
+				"to .gitignore (and run git rm --cached when it is committed)",
+		})
+	}
+	return out
+}
+
+// sqliteHeader starts each SQLite file.
+const sqliteHeader = "SQLite format 3\x00"
+
+func startsWith(path, text string) bool {
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	head := make([]byte, len(text))
+	_, err = io.ReadFull(f, head)
+	return err == nil && string(head) == text
+}
+
+// publishedFiles lists the files that match a pattern and that git add and a
+// release archive would take along. Without git, or outside a repository, it
+// finds none.
+func publishedFiles(ctx context.Context, dir string, patterns ...string) ([]string, error) {
+	args := []string{"-C", dir, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--"}
+	args = append(args, patterns...)
+	listed, err := exec.CommandContext(ctx, "git", args...).Output()
+	if err != nil {
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) && !errors.Is(err, exec.ErrNotFound) {
+			return nil, err
+		}
+		return nil, nil
+	}
+	var out []string
+	for _, file := range strings.Split(string(listed), "\x00") {
+		if file != "" {
+			out = append(out, filepath.FromSlash(file))
+		}
+	}
+	return out, nil
 }

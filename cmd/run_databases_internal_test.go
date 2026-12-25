@@ -20,13 +20,19 @@ package cmd
 
 import (
 	"bytes"
+	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 
+	"github.com/kdeps/kdeps/v3/pkg/archive/targz"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
@@ -83,4 +89,108 @@ func TestPrepareDatabases_PrintsWhereTheyAre(t *testing.T) {
 	out.Reset()
 	require.NoError(t, prepareDatabases(t.Context(), &out, wf))
 	assert.Equal(t, "  Database main: KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION (from the environment)\n", out.String())
+}
+
+// shopProject is a project on disk with a database that has data.
+func shopProject(t *testing.T, database string) string {
+	t.Helper()
+	t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "")
+	dir := t.TempDir()
+	for name, text := range map[string]string{
+		"workflow.yaml": "apiVersion: kdeps.io/v1\nkind: Workflow\n" +
+			"metadata: {name: shop, version: 1.0.0, targetActionId: add}\n" +
+			"deploy: {apiServer: {portNum: 16395, routes: [{path: /add, methods: [POST]}]}}\n" +
+			"databases: {main: " + database + "}\n" +
+			"resources: [{actionId: add, apiResponse: {response: ok}}]\n",
+		"db/1.sql":          "CREATE TABLE orders (id INTEGER PRIMARY KEY);",
+		"data/products.csv": "a,b",
+	} {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		require.NoError(t, os.WriteFile(path, []byte(text), 0o600))
+	}
+	require.NoError(t, prepareDatabases(t.Context(), io.Discard, loadShop(t, dir)))
+	return dir
+}
+
+func loadShop(t *testing.T, dir string) *domain.Workflow {
+	t.Helper()
+	pkg, err := LoadWorkflowPackage(dir, LoadWorkflowPackageOpts{})
+	require.NoError(t, err)
+	t.Cleanup(pkg.Cleanup)
+	return pkg.Workflow
+}
+
+func TestCreatePackageArchive_LeavesTheDataOut(t *testing.T) {
+	dir := shopProject(t, "{setup: db/}")
+	data := filepath.Join(dir, "data")
+	for _, name := range []string{"main.db-wal", "main.db-journal"} {
+		require.NoError(t, os.WriteFile(filepath.Join(data, name), []byte("x"), 0o600))
+	}
+	archive := filepath.Join(t.TempDir(), "shop.kdeps")
+	require.NoError(t, CreatePackageArchive(dir, archive, loadShop(t, dir)))
+	assert.Equal(t, []string{"data/products.csv", "db/1.sql", "workflow.yaml"}, archivedFiles(t, archive))
+
+	// An agency has no workflow of its own: the file itself tells.
+	agency := filepath.Join(t.TempDir(), "shop.kagency")
+	require.NoError(t, CreateAgencyPackageArchive(dir, agency))
+	assert.NotContains(t, archivedFiles(t, agency), "data/main.db")
+}
+
+func archivedFiles(t *testing.T, archive string) []string {
+	t.Helper()
+	out := t.TempDir()
+	require.NoError(t, targz.ExtractFile(archive, out, targz.Options{}))
+	sums, err := fileSums(out)
+	require.NoError(t, err)
+	return slices.Sorted(maps.Keys(sums))
+}
+
+func TestDockerCompose_AVolumeForTheDatabases(t *testing.T) {
+	dir := shopProject(t, "{setup: db/}")
+	body := dockerComposeBody(dir, loadShop(t, dir))
+	assert.Contains(t, body, "      - \"shop-data:/app/data\"\n")
+	assert.Contains(t, body, "\nvolumes:\n  shop-data:\n    name: shop-data\n")
+	assert.Contains(t, body, "      - KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION\n")
+	var file map[string]any
+	require.NoError(t, yaml.Unmarshal([]byte(body), &file))
+
+	dir = shopProject(t, "{setup: db/, file: shop.db}")
+	body = dockerComposeBody(dir, loadShop(t, dir))
+	assert.NotContains(t, body, "volumes:")
+	assert.Contains(t, body, "Set file: data/main.db in databases:.")
+}
+
+func TestExportK8s_SaysThatTheDataGoesAway(t *testing.T) {
+	dir := shopProject(t, "{setup: db/}")
+	var next bytes.Buffer
+	command := &cobra.Command{}
+	command.SetErr(&next)
+	file := filepath.Join(t.TempDir(), "k8s.yaml")
+	require.NoError(t, exportK8sInternal(command, []string{dir}, &K8sFlags{Output: file}))
+	assert.Contains(t, next.String(), "the database main is a file in the pod")
+	assert.Contains(t, next.String(), "generic shop-env --from-literal=KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION=")
+	manifests, err := os.ReadFile(file)
+	require.NoError(t, err)
+	assert.Contains(t, string(manifests), "KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION")
+}
+
+func TestUninstall_KeepsAnAgentWithData(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("KDEPS_AGENTS_DIR", home)
+	installed := filepath.Join(home, "shop")
+	require.NoError(t, os.Rename(shopProject(t, "{setup: db/}"), installed))
+	uninstall := func(args ...string) error {
+		command := newRegistryUninstallCmd()
+		command.SetOut(io.Discard)
+		command.SetErr(io.Discard)
+		command.SetArgs(args)
+		return command.Execute()
+	}
+	err := uninstall("shop")
+	require.ErrorContains(t, err, filepath.Join("shop", "data", "main.db"))
+	require.ErrorContains(t, err, "kdeps uninstall shop --delete-data")
+	assert.DirExists(t, installed)
+	require.NoError(t, uninstall("shop", "--delete-data"))
+	assert.NoDirExists(t, installed)
 }

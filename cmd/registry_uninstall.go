@@ -19,9 +19,11 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -29,19 +31,25 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
+
+// deleteDataFlag lets kdeps uninstall remove the data of an agent.
+const deleteDataFlag = "delete-data"
 
 // newRegistryUninstallCmd creates the registry uninstall subcommand.
 func newRegistryUninstallCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryUninstallCmd")
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "uninstall <asset | package>...",
 		Short: "Remove kdeps assets, or an agent or component installed from the registry.",
 		Long: `Remove kdeps assets, or a package that was installed via "kdeps install".
 
 An asset (<set>/<name>) is hidden from kdeps until it is installed by name
 again; items a loader requires cannot be removed.
-For agents/workflows/agencies, removes ~/.kdeps/agents/<name>/.
+For agents/workflows/agencies, removes ~/.kdeps/agents/<name>/. An agent with
+data in a database of its own (databases: in workflow.yaml) stays, unless you
+add --delete-data.
 For components, removes the component from ./components/<name>/ (if in a kdeps
 project) or ~/.kdeps/components/<name>/ (global install).`,
 		Args: cobra.MinimumNArgs(1),
@@ -61,6 +69,8 @@ project) or ~/.kdeps/components/<name>/ (global install).`,
 			return nil
 		},
 	}
+	cmd.Flags().Bool(deleteDataFlag, false, "Also delete the databases of the agent, with their data")
+	return cmd
 }
 
 func doRegistryUninstall(cmd *cobra.Command, name string) error {
@@ -89,6 +99,12 @@ func uninstallAgent(cmd *cobra.Command, name string) (bool, error) {
 		return false, err
 	}
 	destDir := filepath.Join(agentsDir, name)
+	if deleteData, _ := cmd.Flags().GetBool(deleteDataFlag); !deleteData {
+		if files := projectDatabases(destDir); len(files) > 0 {
+			return false, errors.New(notices.Text("uninstall.has_data",
+				"name", name, "files", strings.Join(files, "\n  ")))
+		}
+	}
 	return removeInstalledPath(cmd, name, destDir, "agent")
 }
 

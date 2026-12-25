@@ -113,18 +113,18 @@ else
     fail_server_startup "Project database - server" "$TEST_DIR/server.log"
 fi
 
-rm -rf "$TEST_DIR/shop/data"
 if (cd "$TEST_DIR" && "$KDEPS_BIN" bundle package shop --output elsewhere >package.log 2>&1) &&
     PKG="$(cd "$TEST_DIR/elsewhere" && ls *.kdeps)" && db_start "$TEST_DIR/elsewhere" "$PKG"; then
     OUT="$(db_order cup)"
     db_stop
-    if grep -q '"id":1' <<<"$OUT" && [ -f "$TEST_DIR/elsewhere/data/main.db" ]; then
-        test_passed "Project database - a package keeps its data in the working directory"
+    if grep -q '"id":1' <<<"$OUT" && [ -f "$TEST_DIR/elsewhere/data/main.db" ] &&
+        grep -q "Left out" "$TEST_DIR/package.log" && grep -q "/app/data" "$TEST_DIR/elsewhere/docker-compose.yml"; then
+        test_passed "Project database - a package has no data and keeps its own in the working directory"
     else
-        test_failed "Project database - a package keeps its data in the working directory" \
+        test_failed "Project database - a package has no data and keeps its own in the working directory" \
             "$OUT $(tail -5 "$TEST_DIR/server.log")"
     fi
 else
-    test_failed "Project database - a package keeps its data in the working directory" \
+    test_failed "Project database - a package has no data and keeps its own in the working directory" \
         "$(cat "$TEST_DIR/package.log" "$TEST_DIR/server.log" 2>/dev/null)"
 fi
