@@ -1,12 +1,18 @@
-version: 1.1.0
+version: 1.2.0
 category: shell
 aliases: [bash, shell, sh, terminal, run_command, execute_command, run_terminal_cmd, run_shell_command, exec_command]  # other names a model may call it by; the model is shown only this tool's name
-description: Execute a bash shell command and return its output. Use for running scripts, checking system state (git status, ls, etc.), or performing file operations. Press Ctrl+C to interrupt (partial output returned to LLM); press Ctrl+Z to background (use bash_job_wait to retrieve output).
-constraints: prefer dedicated tools over bash for file reads, searches, and edits; long-running commands show a progress spinner; cwd persists between calls
+description: Execute a bash shell command and return its output. Use for running scripts, checking system state (git status, ls, etc.), or performing file operations. For a server, a watcher or a long job set background to true; bash_job_wait then shows its output and bash_job_stop stops it.
+constraints: prefer dedicated tools over bash for file reads, searches, and edits; each call starts in the working directory of the session, so a cd or an export lasts for that call only (use cd DIR && COMMAND); a command with no output for 10 minutes is stopped
 outputFormat: plain text (stdout + optional stderr), truncated to 2000 lines
-seeAlso: read_file, search_local, edit_file, write_file
+seeAlso: bash_job_wait, bash_job_stop, read_file, search_local, edit_file, write_file
 parameters:
   command:
     type: string
     description: The bash command to execute
     required: true
+  background:
+    type: boolean
+    description: true runs the command as a background job and returns its job_id at once, for a server or a long job
+  timeout:
+    type: number
+    description: Stop the command after this many seconds. Leave it out for no limit

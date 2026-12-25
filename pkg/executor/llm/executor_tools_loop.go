@@ -258,7 +258,7 @@ func (g *callGuard) answer(name, args string, id interface{}) map[string]interfa
 // one gives depends on the files, the processes and the time.
 func runsCommands(tool string) bool {
 	switch tool {
-	case "bash_exec", "bash_job_list", "bash_job_wait", "exec", "python":
+	case "bash_exec", "bash_job_list", "bash_job_wait", "bash_job_stop", "exec", "python":
 		return true
 	}
 	return false

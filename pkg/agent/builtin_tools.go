@@ -63,8 +63,7 @@ func RegisterBuiltinTools(ctx context.Context, reg *kdepstools.Registry) {
 	}()
 	registerBashExec(ctx, reg)
 	registerCodeGraphTools(reg)
-	registerBashJobList(ctx, reg)
-	registerBashJobWait(ctx, reg)
+	registerBashJobTools(ctx, reg)
 	registerReadFile(ctx, reg)
 	registerWriteFile(ctx, reg)
 	registerStructuredTools(ctx, reg)
@@ -546,8 +545,10 @@ func bashCallBody(args map[string]any) map[string]any {
 	if args == nil {
 		return body
 	}
-	if v, ok := args["command"]; ok {
-		body["command"] = v
+	for _, name := range []string{"command", "background", "timeout"} {
+		if v, ok := args[name]; ok {
+			body[name] = v
+		}
 	}
 	return body
 }
@@ -625,12 +626,14 @@ func looksLikeHeaderLine(s string) bool {
 	return true
 }
 
-func registerBashJobList(ctx context.Context, reg *kdepstools.Registry) {
+// registerBashJobTools registers the tools for the jobs of bash_exec.
+func registerBashJobTools(ctx context.Context, reg *kdepstools.Registry) {
+	if os.Getenv("KDEPS_ALLOW_BASH") == "false" {
+		return
+	}
 	registerAPITool(ctx, reg, "bash_job_list", api.BashJobList)
-}
-
-func registerBashJobWait(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "bash_job_wait", api.BashJobWait)
+	registerAPITool(ctx, reg, "bash_job_stop", api.BashJobStop)
 }
 
 // registerMemoryTools registers LLM-callable tools for persistent memory.

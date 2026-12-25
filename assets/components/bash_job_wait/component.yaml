@@ -3,13 +3,16 @@ kind: Component
 metadata:
   name: bash_job_wait
   description: Wait for a background shell job through the kdeps API
-  version: "1.0.1"
+  version: "1.1.0"
 interface:
   inputs:
     - name: job_id
       type: number
       required: true
       description: Job id returned when bash_exec backgrounds a command
+    - name: timeout
+      type: number
+      description: Seconds to wait before the call returns the output so far (default 300)
   # body is the job output. The HTTP envelope stays inside the call.
   output: "{{ output('call').body }}"
 resources:
@@ -22,6 +25,7 @@ resources:
       headers:
         Content-Type: application/json
       failOnError: true
-      timeout: 120s  # hard stop for this call; the agent tool itself has no timeout
+      timeout: 24h  # the tool returns after its own timeout
       data:
         job_id: "{{ get('bash_job_wait.job_id') }}"
+        timeout: "{{ get('bash_job_wait.timeout') }}"

@@ -3,13 +3,19 @@ kind: Component
 metadata:
   name: bash_exec
   description: Run a shell command through the kdeps API
-  version: "1.0.1"
+  version: "1.1.0"
 interface:
   inputs:
     - name: command
       type: string
       required: true
       description: Shell command to run
+    - name: background
+      type: boolean
+      description: true runs the command as a background job and returns its job_id at once
+    - name: timeout
+      type: number
+      description: Stop the command after this many seconds, at most 120. Run a longer one with background
   # body is the command output. The HTTP envelope stays inside the call.
   output: "{{ output('call').body }}"
 resources:
@@ -25,3 +31,5 @@ resources:
       timeout: 120s  # hard stop for this call; the agent tool itself has no timeout
       data:
         command: "{{ get('bash_exec.command') }}"
+        background: "{{ get('bash_exec.background') }}"
+        timeout: "{{ get('bash_exec.timeout') }}"

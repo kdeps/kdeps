@@ -20,12 +20,24 @@
 
 package api
 
-import "os/exec"
+import (
+	"os/exec"
+	"strconv"
+)
 
 func setProcessGroup(_ *exec.Cmd) {}
 
-func killProcessGroup(cmd *exec.Cmd) {
-	if cmd != nil && cmd.Process != nil {
+// killProcessGroup ends cmd with the processes it started.
+func killProcessGroup(cmd *exec.Cmd) { terminateProcessGroup(cmd) }
+
+// terminateProcessGroup ends cmd with the processes it started: Windows has no
+// signal that asks a console program to end.
+func terminateProcessGroup(cmd *exec.Cmd) {
+	if cmd == nil || cmd.Process == nil {
+		return
+	}
+	pid := strconv.Itoa(cmd.Process.Pid)
+	if err := exec.Command("taskkill", "/T", "/F", "/PID", pid).Run(); err != nil {
 		_ = cmd.Process.Kill()
 	}
 }

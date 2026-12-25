@@ -137,14 +137,49 @@ kdeps removes HTML escapes from a command before it validates and runs the comma
 
 A non-zero exit returns that output with the error. The model sees stderr and the end of stdout, not only `exit status 1`. A long `go test` log keeps the summary at the end.
 
-Use these two related tools to manage background jobs:
+Each call starts in the working directory of the session. A `cd` or an `export` lasts for that call only, so write `cd web && npm test`.
+
+| Parameter | Description |
+|-----------|-------------|
+| `command` | The shell command |
+| `background` | `true` runs the command as a job. The call returns its `job_id` and its first output after one second. If the command ends before that, the call returns the result. |
+| `timeout` | Stop the command, and the processes that it started, after this many seconds. The error has the end of the output. |
+
+kdeps stops a command that has no `timeout` and prints nothing for 10 minutes. Such a command usually waits for input.
+
+### Servers and long jobs
+
+An agent can start a server, test it and stop it:
+
+```text
+bash_exec     {"command": "npm run dev", "background": true}  -> {"status":"backgrounded","job_id":1,"output":"..."}
+bash_exec     {"command": "curl -s localhost:3000/health"}    -> ok
+bash_job_wait {"job_id": 1, "timeout": 1}                     -> job 1 is still running after 4s. Output so far: ...
+bash_job_stop {"job_id": 1}                                   -> job 1 stopped
+```
 
 | Tool | Description |
 |------|-------------|
 | `bash_job_list` | Show all background jobs with status (`running`/`done`/`failed`), elapsed time, and command |
-| `bash_job_wait` | Block until a job completes and return its full output. Pass the job's `job_id`. |
+| `bash_job_wait` | Wait until a job ends and return its output. After `timeout` seconds (default 300), return the output so far. The job goes on. |
+| `bash_job_stop` | Stop a job and the processes that it started, and return the end of its output |
 
-Set `KDEPS_ALLOW_BASH=false` to disable all three `bash_*` tools.
+List the job tools in `loop.tools` next to `bash_exec`:
+
+```yaml
+# resources/assistant.yaml
+chat:
+  loop:
+    tools: [read_file, edit_file, bash_exec, bash_job_list, bash_job_wait, bash_job_stop]
+```
+
+A command that leaves a process behind (`npm run dev &`) returns when the shell ends. The process becomes a job if it still writes to the output of the command. A process that writes to a file (`nohup npm run dev > log.txt 2>&1 &`) is not a job, and it goes on after kdeps ends.
+
+Jobs belong to the kdeps process, not to one request or one conversation. When kdeps ends, it stops them.
+
+On Windows, `bash_job_stop` cannot find the processes of a command that ended with `&`. Use `background: true` there.
+
+Set `KDEPS_ALLOW_BASH=false` to disable all four `bash_*` tools.
 
 ## Memory and identity
 
