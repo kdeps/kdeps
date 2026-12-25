@@ -290,6 +290,9 @@ func (e *Executor) logMockPrompt(ctx *executor.ExecutionContext, config *domain.
 	if err == nil {
 		prompt, err = e.renderPrompt(evaluator, ctx, resolved)
 	}
+	if err == nil {
+		prompt, err = maskedPrompt(resolved, prompt)
+	}
 	steps.Asked(config.ActionID, prompt, err)
 }
 

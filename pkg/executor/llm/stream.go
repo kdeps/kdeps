@@ -126,7 +126,16 @@ func buildSimpleToken(
 
 // buildLangchainLLM constructs a langchaingo LLM from cfg, optionally wrapped
 // in a process-lifetime in-memory response cache when cfg.UseCache is true.
+// The model hides personal data when the chat has guardrails.mask.
 func buildLangchainLLM(ctx context.Context, cfg *domain.ChatConfig) (llms.Model, error) {
+	model, err := buildProviderLLM(ctx, cfg)
+	if err != nil || model == nil {
+		return model, err
+	}
+	return withMask(ctx, model, cfg)
+}
+
+func buildProviderLLM(ctx context.Context, cfg *domain.ChatConfig) (llms.Model, error) {
 	if u := OverrideURL(); u != "" {
 		// KDEPS_LLM_OVERRIDE_URL takes the agent loop's streamed calls too,
 		// not only workflow chat resources.
@@ -672,7 +681,15 @@ func prepareCfg(ctx context.Context, cfg *domain.ChatConfig) *domain.ChatConfig 
 	if err != nil {
 		return cfg // fall back to Jaccard on build failure
 	}
-	selected := selectFewShotByEmbedding(ctx, cfg.FewShot, cfg.Prompt, cfg.FewShotSelectK, embedder)
+	masker, err := maskerFor(ctx, cfg)
+	if err != nil {
+		return cfg // the model call reports it
+	}
+	prompt := cfg.Prompt
+	if masker != nil {
+		prompt = masker.Hide(prompt)
+	}
+	selected := selectFewShotByEmbedding(ctx, cfg.FewShot, prompt, cfg.FewShotSelectK, embedder)
 	cfgCopy := *cfg
 	cfgCopy.FewShot = selected
 	cfgCopy.FewShotSelectK = 0 // skip Jaccard path — embedding selection already done

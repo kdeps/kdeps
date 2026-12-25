@@ -115,6 +115,9 @@ func (e *Executor) resolveConfig(
 			return nil, err
 		}
 		resolvedConfig.RetrieverContext = passages
+		if resolvedConfig.Mask, err = e.resolveMask(evaluator, ctx, config.Mask); err != nil {
+			return nil, err
+		}
 	}
 
 	tools, err := e.resolveRemoteTools(evaluator, ctx, config.Tools)
@@ -124,6 +127,22 @@ func (e *Executor) resolveConfig(
 	resolvedConfig.Tools = tools
 
 	return &resolvedConfig, nil
+}
+
+// resolveMask evaluates the words of guardrails.mask.
+func (e *Executor) resolveMask(
+	evaluator *expression.Evaluator, ctx *executor.ExecutionContext, cfg *domain.MaskConfig,
+) (*domain.MaskConfig, error) {
+	if cfg == nil {
+		return cfg, nil
+	}
+	words, err := e.resolvePassages(evaluator, ctx, cfg.Words)
+	if err != nil {
+		return nil, fmt.Errorf("chat.guardrails.mask.words: %w", err)
+	}
+	resolved := *cfg
+	resolved.Words = words
+	return &resolved, nil
 }
 
 // handleToolCalls manages the iterative tool call execution loop.

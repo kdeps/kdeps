@@ -81,6 +81,8 @@ func otherLanguages(name string) string {
 		return "toCSV(rows)"
 	case "table", "markdowntable", "htmltable":
 		return "toTable(rows)"
+	case "redact", "anonymize", "anonymise", "scrub", "maskpii", "removepii":
+		return "mask(text)"
 	case "today":
 		return "formatDate(now())"
 	default:

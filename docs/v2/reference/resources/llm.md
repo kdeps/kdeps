@@ -20,7 +20,7 @@ A chat's keys sit in six groups:
 | `harness` | `sections`, `promptMode`, `chainOfThought`, `output` (`json`, `keys`, `schema`, `parser`) |
 | `tools` | `list`, `components`, `choice`, `maxRounds`, `skills` |
 | `rag` | `knowledge`, `noteText`, `retriever` (`passages`, `topK`, `maxTokens`), `chunk` |
-| `guardrails` | `judges`, `judgePreset` |
+| `guardrails` | `judges`, `judgePreset`, `mask` |
 
 `repo` sits beside the groups: it lists GitHub repositories for the chat (see [Skills](#skills)). So does `loop`: it runs the chat as the agent loop (see [Agent loop](#agent-loop)).
 
@@ -498,6 +498,70 @@ chat:
 ```
 
 An unknown preset, a preset with no judges, or a grader with a pattern that it cannot read is an error of `kdeps validate` and `kdeps run`. A preset in the `presets/` folder of the workflow also works.
+
+## Hide personal data
+
+`guardrails.mask` hides personal data from the model. The model gets a placeholder in place of each value, and kdeps puts the values back in the answer:
+
+<div v-pre>
+
+```yaml
+chat:
+  model:
+    name: gpt-4o-mini
+  context:
+    prompt: "Answer this customer: {{ get('q') }}"
+  guardrails:
+    mask: true
+```
+
+</div>
+
+```text
+request    I am ann@example.com, call me at +31 6 1234 5678.
+model gets I am [EMAIL_1], call me at [PHONE_1].
+model says I will write to [EMAIL_1].
+answer     I will write to ann@example.com.
+```
+
+| `mask:` | What the model does not get |
+|---|---|
+| left out, or `false` | Nothing is hidden (the default) |
+| `true` | Every kind in the next table |
+| a list, such as `[email, phone]` | These kinds |
+| a mapping: `kinds`, `words`, `patterns` | The kinds (all of them without `kinds`), and also your own words and patterns |
+
+| Kind | What kdeps finds |
+|---|---|
+| `email` | Email addresses |
+| `iban` | Bank account numbers with correct check digits |
+| `card` | Payment card numbers with a correct check digit |
+| `ssn` | Social security numbers of the United States, as `123-45-6789` |
+| `ip` | IPv4 and IPv6 addresses |
+| `phone` | Phone numbers with a country code (`+31 ...`), with a first `0`, or as `555-123-4567` |
+
+kdeps does not know which words are names. Give the names, and the numbers of your own company:
+
+<div v-pre>
+
+```yaml
+  guardrails:
+    mask:
+      words: ["{{ get('name') }}", "{{ get('names') }}"]   # one text, or a list from an earlier step
+      patterns:
+        CUSTOMER: 'C-\d{6}'                                # C-123456 becomes [CUSTOMER_1]
+```
+
+</div>
+
+- The mask covers every call of the chat: the system prompt, the history, tool results, files of text, judges, subagents, and each round of a chat with `loop:`. The arguments of a tool call have the values again, so the tools work.
+- The answer has the values while it streams too. The reasoning of the model keeps the placeholders.
+- `words` match whole words, and capital letters make no difference.
+- kdeps finds a value by its form, so it can miss one, or hide a number that only looks like a phone number. Pictures go to the model as they are, and `kdeps validate` warns about them.
+- A conversation that `loop.session` keeps has the values, because it stays on your computer.
+- A chat on PyBot gets the values, because PyBot runs on your computer and does not know what a placeholder is.
+
+In an [eval](/reference/workflow/testing), the `prompt` of `assert.steps` is what the model gets, so a test can check that a value is hidden. To hide values in a text that goes to another place, such as a log or a database, use [`mask()`](/reference/expression-functions#mask-text-kind).
 
 ## Harness sections
 

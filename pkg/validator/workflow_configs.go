@@ -26,6 +26,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/judge"
+	"github.com/kdeps/kdeps/v3/pkg/mask"
 )
 
 // ValidateLoopConfig validates a LoopConfig. while: is optional: without it the
@@ -58,6 +59,11 @@ func (v *WorkflowValidator) ValidateChatConfig(config *domain.ChatConfig) error 
 	for i, t := range config.Tools {
 		if err := validateChatTool(i, t); err != nil {
 			return err
+		}
+	}
+	if config.Mask != nil {
+		if _, err := mask.New(mask.Options{Kinds: config.Mask.Kinds, Patterns: config.Mask.Patterns}); err != nil {
+			return domain.NewError(domain.ErrCodeInvalidResource, "chat.guardrails.mask: "+err.Error(), nil)
 		}
 	}
 	return validateJudges(config)

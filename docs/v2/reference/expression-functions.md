@@ -479,6 +479,16 @@ sortText(['zebra', 'été', 'Äpfel'])                       # Äpfel, été, ze
 sortText(get('clients'), {by: 'name', language: 'sv'})
 ```
 
+### Mask(text, kind...)
+Replaces personal data in a text by the name of its kind. The values cannot be put back. With no kind, it hides all of them: `email`, `iban`, `card`, `ssn`, `ip` and `phone`.
+
+```yaml
+mask('Mail ann@example.com or call +31 6 1234 5678')            # Mail [EMAIL] or call [PHONE]
+mask(get('q'), 'email')                                         # only email addresses
+```
+
+To hide personal data from a model and have it in the answer, use [`guardrails.mask`](/reference/resources/llm#hide-personal-data).
+
 ### Parts of a text
 `text[0:10]`, `len(text)`, `indexOf(text, 'part')` and `lastIndexOf(text, 'part')` count characters, in every script. A negative number counts from the end.
 

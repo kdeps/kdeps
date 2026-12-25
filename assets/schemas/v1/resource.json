@@ -833,7 +833,7 @@
         },
         "guardrails": {
           "type": "object",
-          "description": "Judges that review the answer before it is returned.",
+          "description": "Judges that review the answer before it is returned, and the personal data that the model does not get.",
           "properties": {
             "judges": {
               "description": "auto picks up to three judges per request.",
@@ -901,6 +901,62 @@
             "judgePreset": {
               "type": "string",
               "minLength": 1
+            },
+            "mask": {
+              "description": "Hide personal data from the model. It gets placeholders such as [EMAIL_1], and kdeps puts the values back in the answer. true hides every kind that kdeps finds; a list names the kinds.",
+              "oneOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "email",
+                      "iban",
+                      "card",
+                      "ssn",
+                      "ip",
+                      "phone"
+                    ]
+                  }
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kinds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "email",
+                          "iban",
+                          "card",
+                          "ssn",
+                          "ip",
+                          "phone"
+                        ]
+                      }
+                    },
+                    "words": {
+                      "type": "array",
+                      "description": "Exact texts to hide, such as \"{{ get('name') }}\". An expression can give one text or a list.",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "patterns": {
+                      "type": "object",
+                      "description": "Regular expressions, by the name of their placeholder in capital letters.",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
             }
           },
           "additionalProperties": false

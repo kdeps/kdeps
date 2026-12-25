@@ -123,6 +123,9 @@ func collectChatStrings(cfg *domain.ChatConfig) []string {
 		out = append(out, sc.Prompt)
 	}
 	out = append(out, cfg.Files...)
+	if cfg.Mask != nil {
+		out = append(out, cfg.Mask.Words...)
+	}
 	return out
 }
 
