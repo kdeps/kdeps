@@ -28,6 +28,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -221,7 +222,10 @@ func (e *Executor) parseReply(cfg *domain.ChatConfig, response map[string]any) {
 }
 
 // usageMeter adds up the tokens of a chat's model calls.
-type usageMeter struct{ prompt, completion int64 }
+type usageMeter struct {
+	mu                 sync.Mutex // subagents add side by side
+	prompt, completion int64
+}
 
 func (u *usageMeter) count(call chatCall) chatCall {
 	return func(messages []map[string]any, rc ChatRequestConfig) (map[string]any, error) {
@@ -235,12 +239,16 @@ func (u *usageMeter) add(response map[string]any) {
 	used, _ := response[fieldUsage].(map[string]any)
 	prompt, _ := used[usagePrompt].(int64)
 	completion, _ := used[usageCompletion].(int64)
+	u.mu.Lock()
+	defer u.mu.Unlock()
 	u.prompt += prompt
 	u.completion += completion
 }
 
 // addTo puts the total in response as usage:, when a provider reported any.
 func (u *usageMeter) addTo(response map[string]any) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
 	if response != nil && u.prompt+u.completion > 0 {
 		response[fieldUsage] = usageMap(u.prompt, u.completion)
 	}

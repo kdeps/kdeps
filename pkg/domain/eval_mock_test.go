@@ -81,6 +81,15 @@ func TestParseMockChat(t *testing.T) {
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"answer": 42}`, *chat.ReplyText())
 
+	call["result"] = "two"
+	chat, _, err = ParseMockChat(mock)
+	require.NoError(t, err)
+	text, mocked := chat.ToolCalls[0].ResultText()
+	assert.True(t, mocked)
+	assert.Equal(t, "two", text)
+	_, mocked = MockToolCall{Name: "calc"}.ResultText()
+	assert.False(t, mocked)
+
 	call["args"] = 1
 	_, _, err = ParseMockChat(mock)
 	require.ErrorContains(t, err, `unknown field "args"`)

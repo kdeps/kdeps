@@ -19,12 +19,15 @@
 package llm
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -130,7 +133,7 @@ func TestExecute_SubagentRoundTrip(t *testing.T) {
 func TestWithSubagent_NoDefinition(t *testing.T) {
 	configureTestSubagent(t, false)
 	ctx, cfg := subagentChat(t, "http://127.0.0.1:1")
-	err := NewExecutor("").withSubagent(ctx, cfg, []domain.Tool{{Name: "subagent"}})
+	err := NewExecutor("").withSubagent(ctx, cfg, []domain.Tool{{Name: "subagent"}}, &usageMeter{})
 	require.ErrorContains(t, err, "no subagent tool definition")
 }
 
@@ -141,7 +144,7 @@ func TestWithSubagent_KeepsYAMLFieldsAndScriptTools(t *testing.T) {
 		{Name: "subagent", Description: "Mine.", Parameters: map[string]domain.ToolParam{}},
 		{Name: "subagent", Script: "res"},
 	}
-	require.NoError(t, NewExecutor("").withSubagent(ctx, cfg, tools))
+	require.NoError(t, NewExecutor("").withSubagent(ctx, cfg, tools, &usageMeter{}))
 	assert.Equal(t, "Mine.", tools[0].Description)
 	assert.Empty(t, tools[0].Parameters)
 	assert.NotNil(t, tools[0].Execute)
@@ -158,17 +161,95 @@ func TestRunSubagent_Errors(t *testing.T) {
 	echo := func(map[string]any) (string, error) { return "echo:hi", nil }
 	available := []domain.Tool{{Name: "kt_echo", Execute: echo}}
 
-	_, err := e.runSubagent(ctx, cfg, available, map[string]any{})
-	require.EqualError(t, err, "subagent: task is required")
+	_, err := e.runSubagent(ctx, cfg, available, map[string]any{}, &usageMeter{})
+	require.ErrorContains(t, err, "subagent: task is required")
 
-	_, err = e.runSubagent(ctx, cfg, available, map[string]any{"task": "x", "tools": "kt_write"})
-	require.EqualError(t, err, "subagent: not a read-only tool here: kt_write")
+	_, err = e.runSubagent(ctx, cfg, available, map[string]any{"task": "x", "tools": "kt_write"}, &usageMeter{})
+	require.EqualError(t, err, "subagent: not a read-only tool here: kt_write. A subagent can have: kt_echo")
 
-	_, err = e.runSubagent(ctx, cfg, available, map[string]any{"task": "x"})
+	_, err = e.runSubagent(ctx, cfg, available, map[string]any{"task": "x"}, &usageMeter{})
 	require.EqualError(t, err, "subagent: the subagent returned nothing")
 
 	// The subagent's own chat call fails: a read-only tool it cannot resolve.
 	subagent.Configure(subagent.Settings{ReadOnly: func(string) bool { return true }})
-	_, err = e.runSubagent(ctx, cfg, []domain.Tool{{Name: "kt_missing"}}, map[string]any{"task": "x"})
+	_, err = e.runSubagent(ctx, cfg, []domain.Tool{{Name: "kt_missing"}}, map[string]any{"task": "x"}, &usageMeter{})
 	require.ErrorContains(t, err, `subagent: chat tool "kt_missing"`)
+}
+
+// TestExecute_SubagentsSideBySide: the subagent calls that a reply opens with
+// run together, on the model of model.subagent, and count in the usage. The
+// model hears which other call did not run.
+func TestExecute_SubagentsSideBySide(t *testing.T) {
+	configureTestSubagent(t, true)
+	t.Setenv("HOME", t.TempDir())
+	def, _ := subagent.Definition()
+	subagent.Configure(subagent.Settings{
+		Definition: func() (domain.Tool, bool) { return def, true },
+		Model: func(_ context.Context, spec, _, backend, base string) (string, string, string) {
+			return spec, backend, base
+		},
+	})
+	var mu sync.Mutex
+	var models []string
+	both := make(chan struct{})
+	call := func(id, name, args string) map[string]any {
+		return map[string]any{
+			"id": id, "type": "function", "function": map[string]any{"name": name, "arguments": args},
+		}
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Model    string           `json:"model"`
+			Messages []map[string]any `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		text := fmt.Sprint(body.Messages)
+		msg := map[string]any{"role": "assistant"}
+		switch {
+		case strings.Contains(text, "Task:"):
+			mu.Lock()
+			models = append(models, body.Model)
+			if len(models) == 2 {
+				close(both)
+			}
+			mu.Unlock()
+			select {
+			case <-both:
+				msg["content"] = "REPORT"
+			case <-time.After(10 * time.Second):
+				msg["content"] = "ALONE"
+			}
+		case body.Messages[len(body.Messages)-1]["role"] == "tool":
+			msg["content"] = "SAW " + text
+		default:
+			msg["tool_calls"] = []any{
+				call("1", "subagent", `{"task":"one"}`),
+				call("2", "subagent", `{"task":"two"}`),
+				call("3", "kt_late", `{}`),
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"model":   body.Model,
+			"choices": []any{map[string]any{"message": msg}},
+			"usage":   map[string]any{"prompt_tokens": 10, "completion_tokens": 1, "total_tokens": 11},
+		})
+	}))
+	t.Cleanup(server.Close)
+	ctx, cfg := subagentChat(t, server.URL, domain.Tool{Name: "subagent"}, domain.Tool{
+		Name: "kt_late", Execute: func(map[string]any) (string, error) { return "LATE", nil },
+	})
+	t.Setenv("OPENAI_API_KEY", "k")
+	cfg.Backend = "openai"
+	cfg.Subagent = "{{ 'small' }}"
+
+	out, err := NewExecutor(server.URL).Execute(ctx, cfg)
+	require.NoError(t, err)
+	text := resultText(out)
+	assert.Equal(t, 2, strings.Count(text, "REPORT"), text)
+	assert.NotContains(t, text, "ALONE")
+	assert.Contains(t, text, "Not run: kt_late")
+	assert.Equal(t, []string{"small", "small"}, models)
+	usage, _ := out.(map[string]any)["usage"].(map[string]any)
+	assert.EqualValues(t, 40, usage["promptTokens"], "two calls of the chat and one of each subagent")
 }

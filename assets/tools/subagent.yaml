@@ -1,5 +1,6 @@
-version: 1.1.0
+version: 1.2.0
 category: agent
+aliases: [task, agent, spawn_agent, run_subagent, delegate_task]  # other names a model may call it by
 description: "Hand a task to a subagent, a fresh agent that has not seen this conversation. It reads files and searches with read-only tools, then returns a report. Use it for a second opinion with no shared assumptions, such as reviewing a design or a change. State everything it needs in task, and name every file it must read by absolute path: it does not know this skill's or project's folders. Several subagent calls in one reply run in parallel."
 outputFormat: the subagent's final answer
 parameters:

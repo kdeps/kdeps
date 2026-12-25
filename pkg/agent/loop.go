@@ -100,6 +100,9 @@ type Config struct {
 	// OnToolCall is told about each tool call after it ran, with the error the
 	// model got. Nil: nobody logs them.
 	OnToolCall func(tool string, took time.Duration, err error)
+	// MockResult gives the result of a call in place of the tool, in a kdeps
+	// test case; false runs the tool.
+	MockResult func(tool string) (string, bool, error)
 	// Role is the chat role field (default: RoleUser).
 	Role string
 	// MaxTurns caps conversation history retained in the session (0 = unlimited).
@@ -2744,6 +2747,30 @@ func (l *Loop) offeredToolNames() string {
 	return strings.Join(names, ", ")
 }
 
+// toolNotFound is the result of a call to a tool that the turn does not offer.
+func (l *Loop) toolNotFound(name string) string {
+	if termW := l.config.ToolOutputWriter; termW != nil {
+		l.closeToolCallLine(termW, "... failed: tool not found")
+	}
+	if l.onUnofferedTool != nil {
+		l.onUnofferedTool()
+	}
+	return toolErrorJSON(fmt.Errorf("tool %q not found; tools offered this turn: %s",
+		name, l.offeredToolNames()))
+}
+
+// mockedResult is what a test case says that a call returns.
+func (l *Loop) mockedResult(tool string) (string, bool) {
+	if l.config.MockResult == nil {
+		return "", false
+	}
+	text, mocked, err := l.config.MockResult(tool)
+	if err != nil {
+		return toolErrorJSON(err), true
+	}
+	return text, mocked
+}
+
 // runStreamToolCall runs tc (its Name resolved from an alias in place).
 func (l *Loop) runStreamToolCall(tcp *domain.StreamedToolCall, w io.Writer) string {
 	tc := *tcp
@@ -2753,14 +2780,7 @@ func (l *Loop) runStreamToolCall(tcp *domain.StreamedToolCall, w io.Writer) stri
 	tc.Name = resolveToolName(tc.Name, func(n string) bool { return l.registry.Get(n) != nil })
 	tool := l.registry.Get(tc.Name)
 	if tool == nil {
-		if termW := l.config.ToolOutputWriter; termW != nil {
-			l.closeToolCallLine(termW, "... failed: tool not found")
-		}
-		if l.onUnofferedTool != nil {
-			l.onUnofferedTool()
-		}
-		return toolErrorJSON(fmt.Errorf("tool %q not found; tools offered this turn: %s",
-			tc.Name, l.offeredToolNames()))
+		return l.toolNotFound(tc.Name)
 	}
 
 	if blocked := l.gateToolCall(tc); blocked != "" {
@@ -2788,6 +2808,10 @@ func (l *Loop) runStreamToolCall(tcp *domain.StreamedToolCall, w io.Writer) stri
 
 	if result, blocked := l.blockOnPathBoundary(tc.Name, args); blocked {
 		return result
+	}
+
+	if text, mocked := l.mockedResult(tc.Name); mocked {
+		return text
 	}
 
 	start := time.Now()

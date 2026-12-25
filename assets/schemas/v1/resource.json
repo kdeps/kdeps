@@ -520,6 +520,10 @@
               "type": "integer",
               "minimum": 0
             },
+            "subagent": {
+              "type": "string",
+              "description": "The model of the helpers that the subagent tool starts: a model id, free, or current (this chat's model). Without it, llm.subagent of ~/.kdeps/config.yaml counts."
+            },
             "contextSize": {
               "description": "Another name for context.contextLength.",
               "type": "integer",

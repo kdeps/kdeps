@@ -157,6 +157,14 @@ func TestValidateThenRun_InstallsTheRestOfTheTools(t *testing.T) {
 	assert.Empty(t, assets.MissingRequired([]string{"tools"}))
 	_, err = assets.Open("tools").ReadFile("tools/calculator.yaml")
 	require.NoError(t, err, "the whole set")
+
+	// The same when another set of the command is not there at all.
+	t.Setenv("KDEPS_ASSETS_DIR", t.TempDir())
+	assets.SetOnDemand(assetsetup.InstallComponentOnDemand(t.Context(), io.Discard))
+	require.True(t, assets.InstallOnDemand("tools/read_file"))
+	assets.SetOnDemand(nil)
+	require.NoError(t, assetsetup.EnsureSets(t.Context(), io.Discard, nil, []string{"tools", "docker"}))
+	assert.Empty(t, assets.MissingRequired([]string{"tools", "docker"}))
 }
 
 func TestPublish_IndexCarriesContextTokens(t *testing.T) {

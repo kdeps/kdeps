@@ -217,6 +217,15 @@ evals:
 
 </div>
 
+`result:` next to `arguments:` is what the tool returns, and the tool does not run. Use it for a tool that needs the network, changes something or starts a model. A [`subagent`](/reference/agent-loop/subagent) call always needs one, because a test case has no model.
+
+```yaml
+        toolCalls:
+          - name: web_search
+            arguments: {query: "kdeps"}
+            result: "kdeps.com: run AI agents from YAML"
+```
+
 In a chat with [`loop:`](/workflow/agent-loop/), the agent loop runs the calls one after the other, as it does for a model. The names are those in `loop.tools`.
 
 `kdeps test` starts no model when every case that reaches a chat step mocks each chat step of the project, or makes it fail.

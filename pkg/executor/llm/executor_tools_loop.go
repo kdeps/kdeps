@@ -121,6 +121,7 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 		if err != nil {
 			return nil, true, err
 		}
+		addSkippedCalls(msgs, response, calls)
 		l.messages = msgs
 	} else {
 		note := l.guard.nudge(l.cfg, replyContent(response))
@@ -281,6 +282,15 @@ func (g *callGuard) changed(name, args string) {
 			delete(g.issued, k)
 		}
 	}
+}
+
+// knows reports whether the call of key has an answer already.
+func (g *callGuard) knows(key string) bool {
+	if g == nil {
+		return false
+	}
+	_, ok := g.results[key]
+	return ok
 }
 
 // remember keeps a call's successful result for its repeats.

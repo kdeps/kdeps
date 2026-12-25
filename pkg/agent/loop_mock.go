@@ -74,6 +74,22 @@ func (m *mockModel) StreamChat(
 	return text, nil, nil
 }
 
+// result is the mocked result of the call that runs now, if it has one.
+func (m *mockModel) result(tool string) (string, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.round < 1 || m.round > len(m.calls) {
+		return "", false, nil
+	}
+	if text, ok := m.calls[m.round-1].ResultText(); ok {
+		return text, true, nil
+	}
+	if tool == toolNameSubagent {
+		return "", false, domain.ErrMockSubagent
+	}
+	return "", false, nil
+}
+
 // lastToolResult is the text of the last tool message that cfg sends.
 func lastToolResult(cfg *domain.ChatConfig) string {
 	var messages []map[string]any

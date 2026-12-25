@@ -87,6 +87,13 @@ func (e *Executor) resolveConfig(
 		}
 		resolvedConfig.Role = val
 	}
+	if config.Subagent != "" {
+		val, err := e.evaluateStringOrLiteral(evaluator, ctx, config.Subagent)
+		if err != nil {
+			return nil, fmt.Errorf("failed to evaluate model.subagent: %w", err)
+		}
+		resolvedConfig.Subagent = val
+	}
 
 	// Evaluate JSONResponseKeys if present
 	if len(config.JSONResponseKeys) > 0 {

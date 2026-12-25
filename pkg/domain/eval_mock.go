@@ -93,7 +93,22 @@ func IsEvalComponent(ctx context.Context, name string) bool {
 type MockToolCall struct {
 	Name      string         `json:"name"`
 	Arguments map[string]any `json:"arguments"`
+	// Result, when set, is what the tool returns: the tool does not run.
+	Result any `json:"result"`
 }
+
+// ResultText is the mocked result as the model gets it; false without one.
+func (c MockToolCall) ResultText() (string, bool) {
+	if c.Result == nil {
+		return "", false
+	}
+	return mockText(c.Result), true
+}
+
+// ErrMockSubagent is the error of a mocked subagent call with no result:
+// a subagent needs a model, and a test case has none.
+var ErrMockSubagent = errors.New("a subagent needs a model, and a mock has none: " +
+	"give its report as result, next to arguments")
 
 // MockChat is a chat step's mock: that has the model call tools.
 type MockChat struct {
@@ -127,7 +142,7 @@ func ParseMockChat(mock interface{}) (MockChat, bool, error) {
 	dec.DisallowUnknownFields()
 	if err = dec.Decode(&chat); err != nil {
 		return MockChat{}, true, fmt.Errorf(
-			"want toolCalls: [{name, arguments: {...}}] and an optional reply: %w", err)
+			"want toolCalls: [{name, arguments: {...}, result}] and an optional reply: %w", err)
 	}
 	return chat, true, nil
 }
