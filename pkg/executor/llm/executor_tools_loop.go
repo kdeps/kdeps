@@ -191,14 +191,17 @@ func (e *Executor) finalAnswer(
 
 // callGuard is one chat call's tool-call guard (pkg/toolbudget, shared with
 // agent mode): budget events cap distinct calls per tool group, a repeated
-// call gets its earlier result without running again, and a round of calls
-// each issued more than the identical-tool-calls limit ends the loop.
+// call gets its earlier result without running again, unless something may
+// have changed since (changed), and a round of calls each issued more than the identical-tool-calls limit ends the loop.
 type callGuard struct {
 	tracker toolbudget.Tracker
 	events  []toolbudget.Event
 	limit   int
 	issued  map[string]int
+	// results are the answers to give a repeat, by call key; tools is the tool
+	// of each key.
 	results map[string]interface{}
+	tools   map[string]string
 	// failures counts failed calls briefed so far (failure-briefs).
 	failures int
 	// ran is true once any call ran; lastFailure is the last call that
@@ -217,6 +220,7 @@ func newCallGuard() *callGuard {
 		limit:   max(toolbudget.IdenticalCalls(), 1),
 		issued:  map[string]int{},
 		results: map[string]interface{}{},
+		tools:   map[string]string{},
 		nudged:  map[string]int{},
 	}
 }
@@ -250,10 +254,40 @@ func (g *callGuard) answer(name, args string, id interface{}) map[string]interfa
 	return nil
 }
 
+// runsCommands reports whether tool runs a command or code: what a repeat of
+// one gives depends on the files, the processes and the time.
+func runsCommands(tool string) bool {
+	switch tool {
+	case "bash_exec", "bash_job_list", "bash_job_wait", "exec", "python":
+		return true
+	}
+	return false
+}
+
+// changed is told about a call that ran and that may have changed something: a
+// file, a process, a remote record. The tools that look at the world (the
+// read-only ones and the commands) then have no earlier answer: a test that
+// runs again after an edit must run. A call that acts, such as email_send,
+// keeps its answer, so a model that repeats itself does not act twice. The
+// first time the call is made, the looks before it also count as new ones.
+func (g *callGuard) changed(name, args string) {
+	key := toolbudget.Key(name, args)
+	for k, tool := range g.tools {
+		if k == key || (!toolbudget.ReadOnly(tool) && !runsCommands(tool)) {
+			continue
+		}
+		delete(g.results, k)
+		if g.issued[key] <= 1 {
+			delete(g.issued, k)
+		}
+	}
+}
+
 // remember keeps a call's successful result for its repeats.
 func (g *callGuard) remember(name, args string, result interface{}) {
 	if g != nil {
-		g.results[toolbudget.Key(name, args)] = result
+		key := toolbudget.Key(name, args)
+		g.results[key], g.tools[key] = result, name
 		g.ran, g.lastFailure = true, nil
 	}
 }

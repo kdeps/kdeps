@@ -46,6 +46,8 @@ type Settings struct {
 	Events func() []Event
 	// IdenticalCalls is how many times one call may give the same result.
 	IdenticalCalls func() int
+	// ReadOnly reports whether a tool only reads (the permission policy).
+	ReadOnly func(tool string) bool
 	// ResultBytes caps a tool result sent to the model (tool-result-truncate).
 	ResultBytes func() int
 	// ErrorBytes caps a tool error sent to the model (tool-error-truncate).
@@ -85,6 +87,12 @@ func IdenticalCalls() int {
 		return f()
 	}
 	return 0
+}
+
+// ReadOnly reports whether tool only reads; false when not configured.
+func ReadOnly(tool string) bool {
+	f := current().ReadOnly
+	return f != nil && f(tool)
 }
 
 // ResultBytes is the tool-result cap; 0 (no cap) when not configured.

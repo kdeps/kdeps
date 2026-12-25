@@ -30,6 +30,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/toolbudget"
 )
 
 func (e *Executor) executeToolCalls(
@@ -72,6 +73,9 @@ func (e *Executor) executeToolCalls(
 		started := time.Now()
 		result, execErr := e.executeTool(toolDef, arguments, ctx)
 		e.logToolCall(ctx, toolName, time.Since(started), execErr)
+		if guard != nil && !toolbudget.ReadOnly(toolName) {
+			guard.changed(toolName, arguments) // also after an error: it may have done a part
+		}
 		if execErr == nil {
 			guard.remember(toolName, arguments, result)
 		}
