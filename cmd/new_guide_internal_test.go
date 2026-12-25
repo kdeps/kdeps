@@ -177,7 +177,7 @@ func TestTemplateSetupFor_Templates(t *testing.T) {
 		}
 		return out
 	}
-	assert.Equal(t, []string{"KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION"}, names(templateSetupFor("sql-agent")))
+	assert.Empty(t, templateSetupFor("sql-agent"), "it has a database of its own")
 	assert.Equal(t, []string{
 		"WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_APP_SECRET",
 	}, names(templateSetupFor("whatsapp-bot")))

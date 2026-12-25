@@ -14,27 +14,49 @@ deploy:
     routes:
       - path: /api/query
         methods: [POST]
-  # The `main` connection string is machine-local, never in this file:
-  # ~/.kdeps/config.yaml sql_connections.main.connection
-  # or export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="postgres://..."
+      - path: /api/users
+        methods: [POST]
 
-# kdeps test . runs these cases in-process, with no port bound.
-# They need no database: the checks in resources/query.yaml run first.
+# kdeps makes this SQLite database at the first start (data/main.db) and runs
+# each file of db/ once. To use a server in production, set
+# KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="postgres://..."
+databases:
+  main:
+    setup: db/
+
+# kdeps test . runs these cases in-process, with no port bound, on a new
+# database: they never write into data/main.db.
 # Add a case for each behavior you want to keep.
 evals:
-  - name: health
-    request:
-      path: /health
-    assert:
-      status: 200
-
-  - name: rejects a missing status
+  - name: finds the users with a status
     request:
       method: POST
       path: /api/query
-      body: {}
+      body:
+        status: active
     assert:
-      status: 400
+      status: 200
+      body:
+        contains: ada
+
+  - name: adds a user, and the same email only once
+    request:
+      method: POST
+      path: /api/users
+      body:
+        name: cy
+        email: cy@example.com
+    assert:
+      status: 200
+    then:
+      - request:
+          method: POST
+          path: /api/users
+          body:
+            name: other
+            email: cy@example.com
+        assert:
+          status: 409
 
   - name: rejects an unknown status
     request:

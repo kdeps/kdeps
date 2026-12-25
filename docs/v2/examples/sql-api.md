@@ -4,13 +4,13 @@ Build an API with two endpoints over a SQLite database:
 `GET /report` runs an analytics query and returns CSV. `POST /update` applies a
 batch of updates in a transaction.
 
-The connection is in `~/.kdeps/config.yaml`:
+The database is in the project. kdeps makes the file and runs the SQL files that make its tables:
 
 ```yaml
-# ~/.kdeps/config.yaml
-sql_connections:
+# workflow.yaml
+databases:
   demo:
-    connection: "sqlite://./demo.db"   # relative to the directory you run kdeps from
+    setup: users.sql   # runs once, on data/demo.db
 ```
 
 ## Read next

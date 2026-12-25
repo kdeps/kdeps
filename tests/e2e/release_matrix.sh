@@ -102,8 +102,7 @@ rm_new() {
         return 1
     fi
     cd "rm-$tpl" || return 1
-    if ! KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="sqlite://./app.db" \
-        WHATSAPP_ACCESS_TOKEN=rm-wa-token WHATSAPP_PHONE_NUMBER_ID=123 \
+    if ! WHATSAPP_ACCESS_TOKEN=rm-wa-token WHATSAPP_PHONE_NUMBER_ID=123 \
         "$KDEPS_BIN" validate "$manifest" </dev/null >"$RM_DIR/$cell/validate.log" 2>&1; then
         test_failed "$cell: kdeps validate" "$(tail -5 "$RM_DIR/$cell/validate.log")"
         return 1
@@ -216,16 +215,8 @@ cell_api_service() { # CELL MODE
 cell_sql_agent() {
     local cell=$1 mode=$2 args
     rm_new sql-agent "$cell" || return 0
-    rm_python - <<'PY'
-import sqlite3
-c = sqlite3.connect("app.db")
-c.execute("create table users(id integer, name text, status text)")
-c.executemany("insert into users values(?,?,?)", [(1, "ada", "active"), (2, "bob", "pending")])
-c.commit()
-PY
     args=$(rm_run_args "$mode" "$RM_DIR/$cell/new.log")
-    rm_serve "$cell" 16395 KDEPS_API_AUTH_TOKEN=$RM_TOKEN SHELL= MSYSTEM= \
-        KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="sqlite://./app.db" -- $args || return 0
+    rm_serve "$cell" 16395 KDEPS_API_AUTH_TOKEN=$RM_TOKEN SHELL= MSYSTEM= -- $args || return 0
     rm_tryit "$cell" 'ada'
     rm_overlap "$cell" 'ada' rm_post_query
     rm_stop_server

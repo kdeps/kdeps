@@ -5,7 +5,6 @@ package cmd_test
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -176,16 +175,7 @@ func tryItServer(t *testing.T, tpl, modelURL string) (*httptest.Server, []string
 	require.NoError(t, runRoot(t, "new", "p", "--template", tpl))
 	dir, err := filepath.Abs("p")
 	require.NoError(t, err)
-	if tpl == "sql-agent" {
-		db := filepath.Join(dir, "app.db")
-		conn, openErr := sql.Open("sqlite3", db)
-		require.NoError(t, openErr)
-		_, execErr := conn.ExecContext(t.Context(), "create table users(id integer, name text, status text);"+
-			"insert into users values(1,'ada','active'),(2,'bob','pending')")
-		require.NoError(t, execErr)
-		require.NoError(t, conn.Close())
-		t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "sqlite://"+db)
-	}
+	t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "") // sql-agent has its own database
 
 	sv, err := validator.NewSchemaValidator()
 	require.NoError(t, err)

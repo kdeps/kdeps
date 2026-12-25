@@ -21,5 +21,22 @@ deploy:
   runtime:
     timezone: Etc/UTC
     pythonVersion: "3.12"
-  # Connection strings for `analytics` and `inventory` live in
-  # ~/.kdeps/config.yaml sql_connections (see README), never in the workflow.
+
+# kdeps makes this SQLite database at the first start (data/analytics.db).
+# KDEPS_SQL_CONNECTIONS_ANALYTICS_CONNECTION="postgres://..." replaces it.
+databases:
+  analytics:
+    setup: db/
+
+evals:
+  - name: the report is CSV
+    request: {path: /api/v1/sql-demo}
+    assert:
+      status: 200
+      body: {contains: "date,total_users,unique_emails,avg_age"}
+  - name: a batch updates two users
+    request:
+      method: POST
+      path: /api/v1/sql-demo
+      body: {user_updates: [[active, 1], [inactive, 2]]}
+    assert: {status: 200}

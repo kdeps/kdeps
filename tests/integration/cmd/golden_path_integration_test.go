@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -103,11 +104,17 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 			assert.Contains(t, string(data), `prompt: "{{ get('t-component.question') }}"`)
 		}
 		if tpl == "sql-agent" {
-			// A connection that is not set fails validate, and the error names it.
-			err := runRoot(t, "validate", name)
-			require.Error(t, err)
-			assert.Contains(t, err.Error(), `missing runtime configuration: sql connection "main"`)
-			t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "sqlite://./app.db")
+			// It has its own database. Without databases:, a connection that is
+			// not set fails validate, and the error names it.
+			file := filepath.Join(name, "workflow.yaml")
+			own, err := os.ReadFile(file)
+			require.NoError(t, err)
+			bare := strings.Replace(string(own), "databases:\n  main:\n    setup: db/\n", "", 1)
+			require.NotEqual(t, string(own), bare)
+			require.NoError(t, os.WriteFile(file, []byte(bare), 0o600))
+			err = runRoot(t, "validate", name)
+			require.ErrorContains(t, err, `missing runtime configuration: sql connection "main"`)
+			require.NoError(t, os.WriteFile(file, own, 0o600))
 		}
 		if tpl == "whatsapp-bot" {
 			// The reply reads env('WHATSAPP_PHONE_NUMBER_ID'), and its tool needs the token.

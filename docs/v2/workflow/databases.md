@@ -123,6 +123,33 @@ curl -X POST http://localhost:16395/orders \
 
 The orders are still there after a restart.
 
+## Change a part of a row
+
+A field that is not in the request is `null`, and `SET quantity = $1` would erase the value. `COALESCE` keeps the old value:
+
+<div v-pre>
+
+```yaml
+# resources/change.yaml
+actionId: change
+validations:
+  methods: [PATCH]
+  routes: ["/orders/:id"]     # add PATCH to the route in workflow.yaml
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: |
+      UPDATE orders SET item = COALESCE($1, item), quantity = COALESCE($2, quantity)
+      WHERE id = $3 RETURNING *
+    params: ["{{ get('item') }}", "{{ get('quantity') }}", "{{ get('id') }}"]
+    format: row
+```
+
+</div>
+
+To keep a list or an object in a column, write it with `toJSON(...)` and read it with `fromJSON(...)`.
+
 ## Change the tables later
 
 Each setup file runs once for a database. To change a table, add a file:

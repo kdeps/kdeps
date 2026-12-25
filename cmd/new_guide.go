@@ -142,6 +142,9 @@ func guideRules(kind string) []string {
 			"- A `chat` makes one model call. `loop: true` runs it as the agent loop,",
 			"  and a `loop:` mapping sets its rules (`tools`, `maxRounds`, `session`,",
 			"  `memory`).",
+			"- To store data, add `databases: {main: {setup: db/}}` to `workflow.yaml` and SQL files",
+			"  that make the tables to `db/`. A step uses it with `component: {name: sql, with:",
+			"  {connectionName: main, query: ..., params: [...]}}`.",
 			"- Run it: `kdeps run --dev`",
 			"",
 			"Docs: https://kdeps.com/workflow/",
@@ -182,6 +185,9 @@ func printCreated(w io.Writer, dir, kind, templateName string, setup []templateS
 	default:
 		fmt.Fprintln(w, "  workflow.yaml")
 		fmt.Fprintln(w, "  resources/")
+		if info, err := os.Stat(filepath.Join(dir, "db")); err == nil && info.IsDir() {
+			fmt.Fprintln(w, "  db/")
+		}
 		fmt.Fprintln(w, "  README.md")
 	}
 	fmt.Fprintln(w, "  "+agentGuideFile)
