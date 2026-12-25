@@ -67,7 +67,7 @@ fix.none: "Nothing to change: the files have the format of this kdeps."
 fix.manual_only: "Nothing changed: the lines above need a change by hand."
 fix.dry_run: "Nothing changed yet: kdeps validate --fix changes {files} file(s)."
 fix.done: "Changed {files} file(s). See the changes with git diff."
-fix.done_copies: "Changed {files} file(s). The old text of each is next to it, in NAME.bak."
+fix.done_copies: "Changed {files} file(s). Git did not have the old text of {kept} of them: it is next to each, in NAME.bak."
 # After the problems of a project that was made for an older kdeps.
 fix.hint: "This is the format of an older kdeps. To change the files to the format of this one: kdeps validate --fix"
 # kdeps env --example.

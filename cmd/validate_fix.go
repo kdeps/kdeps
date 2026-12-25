@@ -24,6 +24,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -36,7 +37,7 @@ import (
 )
 
 // backupExt ends the name of the copy that kdeps validate --fix keeps of a
-// file that is not in a git repository.
+// file whose text is not committed to git.
 const backupExt = ".bak"
 
 // projectFix is one run of kdeps validate --fix.
@@ -106,7 +107,7 @@ func (f *projectFix) file(path string, own func(string) bool) error {
 	if err != nil {
 		return err
 	}
-	if !inGitRepo(path) {
+	if !committed(path) {
 		if err = keepCopy(path, data, info.Mode().Perm()); err != nil {
 			return err
 		}
@@ -127,7 +128,7 @@ func (f *projectFix) summary() {
 	case f.kept > 0:
 		key = "fix.done_copies"
 	}
-	fmt.Fprintln(f.out, notices.Text(key, "files", strconv.Itoa(f.files)))
+	fmt.Fprintln(f.out, notices.Text(key, "files", strconv.Itoa(f.files), "kept", strconv.Itoa(f.kept)))
 	fmt.Fprintln(f.out)
 }
 
@@ -209,23 +210,22 @@ func keepCopy(path string, data []byte, perm fs.FileMode) error {
 	return errors.Join(err, file.Close())
 }
 
-// inGitRepo reports whether a folder above path is a git repository, which
-// has the old text.
-func inGitRepo(path string) bool {
-	dir, err := filepath.Abs(filepath.Dir(path))
-	if err != nil {
+// committed reports whether git has the text of path: a file that is ignored,
+// new or changed since the last commit has no copy there.
+func committed(path string) bool {
+	dir, name := filepath.Split(path)
+	if dir == "" {
+		dir = "."
+	}
+	git := func(args ...string) ([]byte, error) {
+		args = append([]string{"-C", dir, "--literal-pathspecs"}, args...)
+		return exec.CommandContext(processRoot(), "git", args...).Output()
+	}
+	if _, err := git("ls-files", "--error-unmatch", "--", name); err != nil {
 		return false
 	}
-	for {
-		if _, err = os.Stat(filepath.Join(dir, ".git")); err == nil {
-			return true
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return false
-		}
-		dir = parent
-	}
+	changed, err := git("status", "--porcelain", "--", name)
+	return err == nil && len(changed) == 0
 }
 
 // projectYAML lists the YAML files of the project at path: a manifest, its

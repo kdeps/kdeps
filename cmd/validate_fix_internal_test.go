@@ -21,6 +21,7 @@ package cmd
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -83,12 +84,29 @@ func TestValidateFix(t *testing.T) {
 
 func TestValidateFix_OneFileInAGitRepository(t *testing.T) {
 	oldProject(t)
-	require.NoError(t, os.Mkdir(".git", 0o755))
+	require.NoError(t, os.WriteFile(".gitignore", []byte("workflow.yaml\n"), 0o600))
+	for _, args := range [][]string{
+		{"init", "-q"},
+		{"add", "."},
+		{"-c", "user.name=a", "-c", "user.email=a@example.com", "-c", "commit.gpgsign=false", "commit", "-qm", "old"},
+	} {
+		said, err := exec.CommandContext(t.Context(), "git", args...).CombinedOutput()
+		require.NoError(t, err, string(said))
+	}
 	var out bytes.Buffer
 	require.NoError(t, fixProjects(&out, false, []string{"resources/fetch.yaml"}))
 	assert.Contains(t, out.String(), "Changed 1 file(s). See the changes with git diff.")
 	assert.NoFileExists(t, "resources/fetch.yaml.bak")
 	assert.Equal(t, oldAnswer, readText(t, "resources/answer.yaml"))
+
+	// Git has no copy of a change that is not committed, or of an ignored file.
+	changed := oldAnswer + "# mine\n"
+	require.NoError(t, os.WriteFile("resources/answer.yaml", []byte(changed), 0o600))
+	out.Reset()
+	require.NoError(t, fixProjects(&out, false, []string{"."}))
+	assert.Contains(t, out.String(), "Changed 2 file(s). Git did not have the old text of 2")
+	assert.Equal(t, changed, readText(t, "resources/answer.yaml.bak"))
+	assert.Equal(t, oldWorkflow, readText(t, "workflow.yaml.bak"))
 }
 
 func TestValidateFix_KeepsTheFirstCopy(t *testing.T) {

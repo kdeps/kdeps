@@ -16,7 +16,7 @@ This is the format of an older kdeps. To change the files to the format of this 
 
 ## Change the files
 
-1. Commit the project to git, so that you can see what changes. Without git, kdeps keeps the old text of each file next to it, in `NAME.bak`.
+1. Commit the project to git, so that you can see what changes. If a file is not committed, kdeps keeps its old text next to it, in `NAME.bak`.
 2. Look at the changes. This command writes nothing:
 
    ```bash
