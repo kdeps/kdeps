@@ -195,7 +195,7 @@ func TestDevReload_FailedSaveNoticeAndHeader(t *testing.T) {
 	h.ServeHTTP(w, r)
 	assert.Equal(t, stdhttp.StatusOK, w.Code, "the last good workflow answers")
 	header := w.Header().Get(reloadErrorHeader)
-	assert.Contains(t, header, "resources/main.yaml")
+	assert.Contains(t, header, filepath.Join("resources", "main.yaml"))
 	assert.NotContains(t, header, "\n")
 
 	require.NoError(t, os.WriteFile(resource, good, 0o644))
