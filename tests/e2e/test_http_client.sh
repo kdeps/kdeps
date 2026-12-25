@@ -284,7 +284,7 @@ httpClient:
   url: "https://example.com"
 EOF
 VALIDATE_OUT=$("$KDEPS_BIN" validate "$LEGACY_DIR/workflow.yaml" 2>&1 || true)
-if echo "$VALIDATE_OUT" | grep -q "call the http_request component instead"; then
+if echo "$VALIDATE_OUT" | grep -q "component: {name: http_request, with"; then
     test_passed "HTTP client - native httpClient rejected in favor of the component"
 else
     test_failed "HTTP client - native httpClient rejected in favor of the component" \

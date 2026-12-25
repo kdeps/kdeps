@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -58,6 +59,18 @@ func TestValidate_NamesTheOldFormat(t *testing.T) {
 		"  workflow.yaml:5:1: settings is now deploy, session and repl\n"+
 		"  resources/answer.yaml:2:1: requires is now flow.requires\n"+
 		"This is the format of an older kdeps. To change the files to the format of this one: kdeps validate --fix")
+}
+
+func TestValidate_NamesAnOldStepThatIsIgnored(t *testing.T) {
+	oldProject(t)
+	require.NoError(t, fixProjects(io.Discard, false, []string{"."}))
+	require.NoError(
+		t,
+		os.WriteFile("resources/fetch.yaml", []byte("actionId: fetch\ngit:\n  operation: status\n"), 0o600),
+	)
+	_, err := validateText(t, formatText, ".")
+	require.ErrorContains(t, err, "resources/fetch.yaml:2:1: git is now component: {name: git, with: ...}")
+	require.ErrorContains(t, err, "kdeps validate --fix")
 }
 
 func TestValidateFix(t *testing.T) {

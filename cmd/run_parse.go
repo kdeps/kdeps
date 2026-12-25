@@ -108,7 +108,8 @@ func ValidateWorkflow(workflow *domain.Workflow) error {
 		if workflow.Dir == "" {
 			return err
 		}
-		return validator.Located(err, filepath.Join(workflow.Dir, manifest.WorkflowYAML))
+		path := filepath.Join(workflow.Dir, manifest.WorkflowYAML)
+		return nameOldFormat(validator.Located(err, path), path)
 	}
 	if _, err = checkDatabases(workflow); err != nil {
 		return err
