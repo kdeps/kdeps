@@ -53,12 +53,17 @@ func DockerBuild(ctx context.Context, req BuildRequest, workDir, dockerPath stri
 			return writeErr
 		}
 	}
-	if _, warning := netenv.ImageBuildArgs(); warning != "" {
+	proxy, warning := netenv.ImageBuildArgs()
+	if warning != "" {
 		fmt.Fprintln(os.Stderr, "Warning: "+warning)
 	}
 	//nolint:gosec // G204: dockerPath is caller-controlled (default "docker")
 	cmd := exec.CommandContext(ctx, dockerPath, buildArgs(req)...)
 	cmd.Dir = workDir
+	cmd.Env = os.Environ()
+	for name, value := range proxy {
+		cmd.Env = append(cmd.Env, name+"="+value)
+	}
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if runErr := cmd.Run(); runErr != nil {

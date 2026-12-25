@@ -19,10 +19,14 @@
 package netenv
 
 import (
+	"maps"
 	"net"
 	"net/netip"
 	"os"
+	"slices"
 	"strings"
+
+	"golang.org/x/net/http/httpproxy"
 
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
@@ -68,9 +72,9 @@ func ImageCA() ([]byte, error) {
 // kept in the image. With a proxy on this computer, which a build cannot reach,
 // there are none, and warning says so.
 func ImageBuildArgs() (map[string]string, string) {
+	proxy := httpproxy.FromEnvironment()
 	args := map[string]string{}
-	for _, name := range ProxyVars() {
-		value := os.Getenv(name)
+	for name, value := range map[string]string{"HTTPS_PROXY": proxy.HTTPSProxy, "HTTP_PROXY": proxy.HTTPProxy} {
 		if value == "" {
 			continue
 		}
@@ -79,13 +83,11 @@ func ImageBuildArgs() (map[string]string, string) {
 		}
 		args[name] = value
 	}
-	if len(args) == 0 {
-		return nil, ""
+	if len(args) > 0 && proxy.NoProxy != "" {
+		args["NO_PROXY"] = proxy.NoProxy
 	}
-	for _, name := range NoProxyVars() {
-		if value := os.Getenv(name); value != "" {
-			args[name] = value
-		}
+	for _, name := range slices.Collect(maps.Keys(args)) {
+		args[strings.ToLower(name)] = args[name] // curl and apk read these
 	}
 	return args, ""
 }

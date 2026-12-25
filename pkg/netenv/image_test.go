@@ -35,12 +35,13 @@ func TestImageBuildArgs(t *testing.T) {
 	assert.Empty(t, args)
 	assert.Empty(t, warning)
 
-	t.Setenv("HTTPS_PROXY", "http://joe:secret@proxy.example.com:8080")
 	t.Setenv("no_proxy", "")
+	t.Setenv("HTTPS_PROXY", "http://joe:secret@proxy.example.com:8080")
 	t.Setenv("NO_PROXY", ".example.com")
 	args, warning = netenv.ImageBuildArgs()
 	assert.Equal(t, map[string]string{
 		"HTTPS_PROXY": "http://joe:secret@proxy.example.com:8080", "NO_PROXY": ".example.com",
+		"https_proxy": "http://joe:secret@proxy.example.com:8080", "no_proxy": ".example.com",
 	}, args)
 	assert.Empty(t, warning)
 

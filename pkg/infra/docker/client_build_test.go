@@ -129,7 +129,8 @@ func TestBuildImage_PassesTheProxy(t *testing.T) {
 		return nil, errMockNotReached
 	})
 	require.Error(t, c.BuildImage(t.Context(), "Dockerfile", "test:latest", strings.NewReader("FROM alpine"), false))
-	assert.JSONEq(t, `{"HTTPS_PROXY":"http://proxy.example.com:8080"}`, got)
+	assert.JSONEq(t, `{"HTTPS_PROXY":"http://proxy.example.com:8080",
+		"https_proxy":"http://proxy.example.com:8080"}`, got, "curl reads the small letters only")
 
 	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:3128")
 	require.Error(t, c.BuildImage(t.Context(), "Dockerfile", "test:latest", strings.NewReader("FROM alpine"), false))
