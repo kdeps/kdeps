@@ -86,8 +86,13 @@ Put it back with: kdeps restore kdeps-backup-2026-12-25-101500.tar.gz.age
 1. On the old computer, run `kdeps backup --encrypt`. Copy the file and your project folders to the new computer.
 2. [Install kdeps](/start/installation) on the new computer.
 3. Run `kdeps restore FILE`, and then `kdeps doctor`.
+4. If a project folder is in another place now, [tell kdeps](#move-or-rename-a-project-folder).
 
 `kdeps restore` keeps files that are not in the backup. When a file is different, it moves the one that was there to `~/.kdeps/before-restore-DATE/`. `--dry-run` lists the files that would change. If your home folder has another name, the memory of your agents follows it, and kdeps tells you when `config.yaml` still names the old one.
+
+## Move or rename a project folder
+
+The memory of an agent belongs to its project folder. After you move or rename the folder, run `kdeps knowledge move NAME` in it. `kdeps knowledge move` with no name lists the projects whose folder is gone. See [Move or rename the project folder](/reference/agent-loop/memory#move-or-rename-the-project-folder).
 
 ## See also
 

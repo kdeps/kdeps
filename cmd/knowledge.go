@@ -56,6 +56,7 @@ model pass runs only with build --extract) or off.
 
   kdeps knowledge init [folder]     scaffold projects/, shared/, inbox/, archive/, KDEPS.md (default ~/.kdeps/notes)
   kdeps knowledge add "T" "text"    write a note into shared/ (or --project NAME)
+  kdeps knowledge move NAME [dir]   give a project its new folder after you moved or renamed it
   kdeps knowledge build             (re)build the link graph, changed notes only
   kdeps knowledge check             structural one-home violations: duplicate summaries, canonical ids, dangling links
   kdeps knowledge recall "query"    show what recall would give a chat
@@ -75,6 +76,7 @@ frontmatter gives a fact a stable id.`,
 	c.AddCommand(
 		newKnowledgeInitCmd(),
 		newKnowledgeAddCmd(),
+		newKnowledgeMoveCmd(),
 		newKnowledgeBuildCmd(),
 		newKnowledgeCheckCmd(),
 		newKnowledgeRecallCmd(),

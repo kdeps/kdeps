@@ -59,6 +59,7 @@ func argumentNames() map[string]names {
 		"instrument path": sessionNames,
 		"instrument rm":   sessionNames,
 		"instrument show": sessionNames,
+		"knowledge move":  lostProjectNames,
 		"list":            func(*cobra.Command, string) []string { return assets.Shelves },
 		"llm show":        recipeNames,
 		"model":           modelNames,

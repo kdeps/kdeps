@@ -221,6 +221,7 @@ scenario test_usage.sh
 scenario test_run_leftovers.sh
 scenario test_exec_approve.sh
 scenario test_backup.sh
+scenario test_knowledge_move.sh
 scenario test_oauth2_refresh.sh
 scenario test_features_browser.sh
 scenario test_features_computer_use.sh

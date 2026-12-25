@@ -747,6 +747,8 @@ Manages the [knowledge vault](/workflow/agent-loop/knowledge): markdown notes th
 ```bash
 kdeps knowledge init [folder]       # scaffold projects/, shared/, inbox/, archive/, KDEPS.md (default ~/.kdeps/notes)
 kdeps knowledge add "Refunds" "The refund window is 45 days."   # write a note; without the text argument it reads stdin
+kdeps knowledge move                # list the projects whose folder is gone
+kdeps knowledge move shop ~/work/shop   # give a project its new folder; without a folder, the current one
 kdeps knowledge build               # graph under ~/.kdeps/knowledge/<vault-id>; changed notes only
 kdeps knowledge build --extract     # the subagent model reads changed notes first: inferred edges with confidence
 kdeps knowledge build --export      # also copy GRAPH_REPORT.md and graph.html into the vault

@@ -260,3 +260,11 @@ backup.next: "Put it back with: kdeps restore {file}"
 restore.old_home: |-
   config.yaml still names {home}, the home folder of the other computer. Change it with: kdeps config --edit
 restore.next: "Check the setup with: kdeps doctor"
+
+# A chat with memory starts a new memory, and an older project probably is the
+# same one: its folder is gone. {project} is its name, {folder} its folder.
+memory.moved: |-
+  This folder starts with an empty memory. The project {project} was in {folder}, which is gone. If you moved it here, get its memory back with: kdeps knowledge move {project}
+# kdeps knowledge move with no name: the last line of the list.
+knowledge.move.next: |-
+  Tell kdeps where a project is now: kdeps knowledge move PROJECT FOLDER
