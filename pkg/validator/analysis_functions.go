@@ -59,10 +59,23 @@ func detectUnknownFunctions(workflow *domain.Workflow) []AnalysisIssue {
 
 func unknownFunctionMessage(name string) string {
 	hint := "see https://kdeps.com/reference/expression-functions"
-	if c := suggest.Closest(name, expression.Functions()); c != "" {
+	if use := otherLanguages(name); use != "" {
+		hint = "write " + use
+	} else if c := suggest.Closest(name, expression.Functions()); c != "" {
 		hint = fmt.Sprintf("did you mean %s()?", c)
 	}
 	return fmt.Sprintf("an expression calls %s(), which is not a function of kdeps; %s", name, hint)
+}
+
+// otherLanguages returns how kdeps writes a function that other languages have
+// under this name, or "".
+func otherLanguages(name string) string {
+	switch strings.ToLower(name) {
+	case "tofixed", "format", "printf", "sprintf", "numberformat", "tolocalestring":
+		return "formatNumber(number, digits)"
+	default:
+		return ""
+	}
 }
 
 // stepStrings returns the strings with {{ }} blocks that

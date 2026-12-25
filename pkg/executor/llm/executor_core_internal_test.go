@@ -1119,7 +1119,7 @@ func TestEvaluateStringOrLiteral_EvaluateError(t *testing.T) {
 
 	// A valid expression syntax that fails at compile/evaluation time
 	// (mismatched types: "a" + 1).
-	_, evalErr := e.evaluateStringOrLiteral(evaluator, ctx, `{{"a" + 1}}`)
+	_, evalErr := e.evaluateStringOrLiteral(evaluator, ctx, `{{"a" + nil}}`)
 	require.Error(t, evalErr)
 }
 
@@ -1215,7 +1215,7 @@ func TestBuildContent_FileExpressionError(t *testing.T) {
 	require.NoError(t, err)
 
 	// A file path that contains expression syntax that fails evaluation (line 700-701)
-	_, buildErr := e.buildContent("hello", []string{`{{"a" + 1}}`}, ctx, evaluator)
+	_, buildErr := e.buildContent("hello", []string{`{{"a" + nil}}`}, ctx, evaluator)
 	require.Error(t, buildErr)
 	assert.Contains(t, buildErr.Error(), "failed to evaluate file path")
 }
@@ -1236,7 +1236,7 @@ func TestBuildMessages_ScenarioPromptError(t *testing.T) {
 		Scenario: []domain.ScenarioItem{
 			{
 				Role:   "system",
-				Prompt: `{{"a" + 1}}`, // this will fail to evaluate (line 580-581)
+				Prompt: `{{"a" + nil}}`, // this will fail to evaluate (line 580-581)
 			},
 		},
 	}
@@ -1261,7 +1261,7 @@ func TestBuildMessages_ScenarioRoleError(t *testing.T) {
 		Prompt: "hi",
 		Scenario: []domain.ScenarioItem{
 			{
-				Role:   `{{"a" + 1}}`, // this will fail to evaluate (line 585-586)
+				Role:   `{{"a" + nil}}`, // this will fail to evaluate (line 585-586)
 				Prompt: "hello",
 			},
 		},
@@ -1288,7 +1288,7 @@ func TestBuildMessages_ScenarioNameError(t *testing.T) {
 		Scenario: []domain.ScenarioItem{
 			{
 				Role:   "user",
-				Name:   `{{"a" + 1}}`, // this will fail to evaluate (line 590-592)
+				Name:   `{{"a" + nil}}`, // this will fail to evaluate (line 590-592)
 				Prompt: "hello",
 			},
 		},
@@ -1340,7 +1340,7 @@ func TestResolveConfig_RoleError(t *testing.T) {
 	evaluator := expression.NewEvaluator(nil)
 
 	config := &domain.ChatConfig{
-		Role: `{{"a" + 1}}`,
+		Role: `{{"a" + nil}}`,
 	}
 	_, err := e.resolveConfig(evaluator, ctx, config)
 	require.Error(t, err)
@@ -1355,7 +1355,7 @@ func TestResolveConfig_JSONResponseKeysError(t *testing.T) {
 
 	config := &domain.ChatConfig{
 		Role:             "user",
-		JSONResponseKeys: []string{`{{"a" + 1}}`},
+		JSONResponseKeys: []string{`{{"a" + nil}}`},
 	}
 	_, err := e.resolveConfig(evaluator, ctx, config)
 	require.Error(t, err)

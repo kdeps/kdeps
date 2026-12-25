@@ -35,6 +35,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // resolveCommand evaluates the command string when it contains expression syntax.
@@ -52,7 +53,7 @@ func (e *Executor) resolveCommand(
 	if cmdErr != nil {
 		return "", fmt.Errorf("failed to evaluate command: %w", cmdErr)
 	}
-	return fmt.Sprintf("%v", cmdVal), nil
+	return valuetext.Of(cmdVal), nil
 }
 
 // resolveExecutionLimits returns timeout and stdout cap with cascading resolution:

@@ -35,6 +35,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // StepApprover waits for a person to approve one step. It calls waiting with
@@ -258,7 +259,7 @@ func (e *Engine) approvalMessage(message string, ctx *ExecutionContext) string {
 	if err != nil {
 		return message
 	}
-	return fmt.Sprint(v)
+	return valuetext.Of(v)
 }
 
 // resumeRun gives a resumed run the outputs of its finished steps. It fails

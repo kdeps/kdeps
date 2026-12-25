@@ -1,0 +1,118 @@
+#!/bin/bash
+# Copyright 2026 Kdeps, KvK 94834768
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# E2E: a workflow that reads numbers and rows from an API and writes a report.
+# The API answers with JSON, so every number is a float: an ID must not turn
+# into 1.2345678e+07 in the URL, the command and the text that use it.
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/common.sh"
+cd "$SCRIPT_DIR"
+
+echo "Testing reports in a workflow..."
+
+if ! command -v python3 &> /dev/null; then
+    test_skipped "Reports - python3 not available"
+    return 0 2>/dev/null || exit 0
+fi
+
+TEST_DIR=$(mktemp -d)
+SERVER_PID=""
+trap 'kill $SERVER_PID 2>/dev/null; rm -rf "$TEST_DIR"' EXIT
+
+cat > "$TEST_DIR/server.py" <<'EOF'
+import http.server, json, sys
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = json.dumps({"id": 12345678, "total": 2500000.5, "path": self.path}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+with open(sys.argv[1], "w") as f:
+    f.write(str(server.server_port))
+server.serve_forever()
+EOF
+python3 "$TEST_DIR/server.py" "$TEST_DIR/port" &
+SERVER_PID=$!
+for _ in $(seq 1 50); do
+    [ -s "$TEST_DIR/port" ] && break
+    sleep 0.1
+done
+API_PORT=$(cat "$TEST_DIR/port" 2>/dev/null)
+
+# contains NAME TEXT: the output of the run has TEXT.
+contains() {
+    if grep -qF -- "$2" <<< "$OUTPUT"; then
+        test_passed "Reports - $1"
+    else
+        test_failed "Reports - $1" "no '$2' in: $OUTPUT"
+    fi
+}
+
+mkdir -p "$TEST_DIR/numbers"
+cat > "$TEST_DIR/numbers/workflow.yaml" <<EOF
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: numbers-e2e
+  version: "1.0.0"
+  targetActionId: report
+resources:
+  - actionId: account
+    component:
+      name: http_request
+      with:
+        url: "http://127.0.0.1:${API_PORT}/me"
+  - actionId: detail
+    flow:
+      requires: [account]
+    component:
+      name: http_request
+      with:
+        url: "http://127.0.0.1:${API_PORT}/users/{{ get('account').data.id }}"
+  - actionId: shell
+    flow:
+      requires: [account]
+    component:
+      name: exec
+      with:
+        command: "echo id={{ get('account').data.id }}"
+  - actionId: report
+    flow:
+      requires: [detail, shell]
+    apiResponse:
+      response:
+        path: "{{ get('detail').data.path }}"
+        shell: "{{ get('shell').stdout }}"
+        total: "{{ 'Total: ' + formatNumber(get('account').data.total, 2) }}"
+        rounded: "{{ round(16.58333, 2) }}"
+        list: "{{ join([1, 2.5, get('account').data.id], ' / ') }}"
+EOF
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/numbers/workflow.yaml" < /dev/null 2> "$TEST_DIR/numbers.log") ||
+    cat "$TEST_DIR/numbers.log"
+contains "an ID in a URL" '"path": "/users/12345678"'
+contains "an ID in a command" '"shell": "id=12345678\n"'
+contains "a number for a person to read" '"total": "Total: 2,500,000.50"'
+contains "round to two digits" '"rounded": 16.58'
+contains "join numbers" '"list": "1 / 2.5 / 12345678"'

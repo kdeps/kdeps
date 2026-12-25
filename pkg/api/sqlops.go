@@ -43,6 +43,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 const (
@@ -432,12 +433,8 @@ func sqlCSV(rows *sqlRows) string {
 	for _, row := range rows.data {
 		record := make([]string, len(rows.columns))
 		for i, c := range rows.columns {
-			switch v := row[c].(type) {
-			case nil:
-			case float64: // 1234567.5, not 1.2345675e+06
-				record[i] = strconv.FormatFloat(v, 'f', -1, 64)
-			default:
-				record[i] = fmt.Sprintf("%v", v)
+			if v := row[c]; v != nil {
+				record[i] = valuetext.Of(v)
 			}
 		}
 		_ = w.Write(record)

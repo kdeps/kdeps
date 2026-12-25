@@ -131,6 +131,7 @@ scenario test_features_workflow_metadata.sh
 scenario test_features_route_methods.sh
 scenario test_http_client.sh
 scenario test_workflow_parallel.sh
+scenario test_workflow_reports.sh
 scenario test_workflow_limits.sh
 scenario test_workflow_session_memory.sh
 scenario test_workflow_chat_web_app.sh

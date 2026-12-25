@@ -38,6 +38,7 @@ import (
 	execEmbedding "github.com/kdeps/kdeps/v3/pkg/executor/embedding"
 	execLoader "github.com/kdeps/kdeps/v3/pkg/executor/loader"
 	execSearch "github.com/kdeps/kdeps/v3/pkg/executor/searchlocal"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 const (
@@ -215,7 +216,7 @@ func stringMapArg(args map[string]any, key string) map[string]string {
 	}
 	out := make(map[string]string, len(raw))
 	for k, v := range raw {
-		out[k] = fmt.Sprint(v)
+		out[k] = valuetext.Of(v)
 	}
 	return out
 }

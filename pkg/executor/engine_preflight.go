@@ -26,6 +26,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // PreflightError represents a preflight check error.
@@ -135,5 +136,5 @@ func evaluatePreflightErrorMessage(e *Engine, msg string, ctx *ExecutionContext)
 	if evalErr != nil {
 		return msg
 	}
-	return fmt.Sprintf("%v", evaluatedMsg)
+	return valuetext.Of(evaluatedMsg)
 }

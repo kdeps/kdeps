@@ -94,7 +94,7 @@ func TestReadChatFiles_Expressions(t *testing.T) {
 		require.ErrorAs(t, err, &appErr, entry)
 		assert.Equal(t, domain.ErrCodeValidation, appErr.Code)
 	}
-	_, err := readFiles(t, ctx, `{{ "a" + 1 }}`)
+	_, err := readFiles(t, ctx, `{{ "a" + nil }}`)
 	require.ErrorContains(t, err, "failed to evaluate file path")
 	_, err = NewExecutor("").readChatFiles(nil, ctx, []string{"{{ x }}"})
 	require.ErrorContains(t, err, "expression evaluation not available")

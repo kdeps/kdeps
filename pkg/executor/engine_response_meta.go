@@ -27,6 +27,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // ensureResponseEvaluator initializes the evaluator required for API response evaluation.
@@ -126,14 +127,14 @@ func (e *Engine) evaluateResponseHeaders(
 	headers := make(map[string]string)
 	if hMap, ok := evaluatedHeaders.(map[string]interface{}); ok {
 		for k, v := range hMap {
-			headers[k] = fmt.Sprintf("%v", v)
+			headers[k] = valuetext.Of(v)
 		}
 		return headers
 	}
 	if sMap, okS := evaluatedHeaders.(map[string]string); okS {
 		for k, v := range sMap {
 			val, _ := e.evaluateResponseValue(v, env)
-			headers[k] = fmt.Sprintf("%v", val)
+			headers[k] = valuetext.Of(val)
 		}
 	}
 	return headers

@@ -308,6 +308,12 @@ before:
   - set('trimmed', trim(get('text')))
 ```
 
+### Joining with +
+
+`+` joins a number, a date, `true` or `false` to a text that you write in the expression:
+`'Total: ' + sum(get('prices'))`. A value that is missing is an error, and so is a list or an
+object. When neither side is written as text, both must be text or both must be numbers.
+
 ### Splitting & joining
 
 ```yaml
@@ -317,6 +323,8 @@ before:
   - set('lines', split(get('text'), '\n'))
   - set('commaSeparated', join(get('items'), ', '))
 ```
+
+`join()` takes numbers, dates and objects too, and writes them as `string()` does.
 
 ### Replacing
 
@@ -350,6 +358,33 @@ before:
   - set('isEmail', get('email') matches '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$')
 ```
 
+## Numbers
+
+### Round(number, digits?)
+Rounds half away from zero. Without `digits`, the result is a whole number.
+
+```yaml
+round(16.58333, 2)           # 16.58
+round(2.675, 2)              # 2.68
+round(16.58333)              # 17
+```
+
+`floor()`, `ceil()` and `abs()` are there too.
+
+### FormatNumber(number, digits?, thousands?, decimal?)
+Writes a number for a person to read. The result is text, so calculate first.
+
+- **digits**: Digits after the decimal point. Without it, the number keeps the ones it has.
+- **thousands**: Text between groups of three digits. Default `,`. Write `''` for none.
+- **decimal**: The decimal point. Default `.`.
+
+```yaml
+formatNumber(2500000.5, 2)             # 2,500,000.50
+formatNumber(2500000.5, 2, '.', ',')   # 2.500.000,50
+formatNumber(12.5, 2, '')              # 12.50
+'EUR ' + formatNumber(sum(get('prices')), 2)
+```
+
 ## Type conversion
 
 ### Type(value)
@@ -370,6 +405,9 @@ before:
   - set('price', float(get('priceString'))) # "3.14" -> 3.14
   - set('idString', string(get('id')))      # 42 -> "42"
 ```
+
+`string()` writes a value the way <span v-pre>`{{ }}`</span> writes it into a text: a number without an exponent
+(`12345678`), a date as `2026-12-25T10:30:00Z`, a list or an object as JSON.
 
 ## Date & time
 

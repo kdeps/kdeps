@@ -30,6 +30,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // validateComponentInputs checks required inputs and warns on unknown keys.
@@ -279,7 +280,7 @@ func (e *Engine) resolveComponentValue(val interface{}, typ string, env map[stri
 		}
 		return e.resolveComponentInput(v, env)
 	default:
-		return e.resolveComponentInput(fmt.Sprintf("%v", v), env)
+		return e.resolveComponentInput(valuetext.Of(v), env)
 	}
 }
 
@@ -290,8 +291,6 @@ func inputOfType(raw interface{}, typ string) interface{} {
 	switch v := raw.(type) {
 	case nil, string:
 		return v
-	case float64:
-		return strconv.FormatFloat(v, 'f', -1, 64)
 	}
 	kinds := []reflect.Kind{reflect.Slice, reflect.Array, reflect.Map, reflect.Struct}
 	if slices.Contains(kinds, reflect.ValueOf(raw).Kind()) {
@@ -302,7 +301,7 @@ func inputOfType(raw interface{}, typ string) interface{} {
 			return string(text)
 		}
 	}
-	return fmt.Sprint(raw)
+	return valuetext.Of(raw)
 }
 
 func (e *Engine) resolveNested(val interface{}, env map[string]interface{}) (interface{}, error) {
@@ -373,7 +372,7 @@ func (e *Engine) resolveComponentInput(s string, env map[string]interface{}) (st
 	if evalErr != nil {
 		return "", evalErr
 	}
-	return fmt.Sprintf("%v", val), nil
+	return valuetext.Of(val), nil
 }
 
 // parseExpression parses s, reporting false for a value that does not parse:

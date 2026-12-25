@@ -26,6 +26,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 func (e *Executor) resolveConfig(
@@ -74,7 +75,7 @@ func (e *Executor) evaluateIfExpr(
 	if err != nil {
 		return "", fmt.Errorf("failed to evaluate %s: %w", label, err)
 	}
-	return fmt.Sprintf("%v", value), nil
+	return valuetext.Of(value), nil
 }
 
 // resolveEnv evaluates expression syntax in env var keys/values, leaving

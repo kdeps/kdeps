@@ -19,9 +19,6 @@
 package expression
 
 import (
-	"encoding/json"
-	"fmt"
-	"reflect"
 	"strconv"
 	"strings"
 
@@ -34,17 +31,7 @@ func (e *Evaluator) formatValue(value interface{}) string {
 		return ""
 	}
 
-	// Check if value is a map or slice - serialize as JSON for valid Python/JS syntax
-	switch reflect.TypeOf(value).Kind() { //nolint:exhaustive // only maps and slices need special handling
-	case reflect.Map, reflect.Slice:
-		jsonBytes, jsonErr := json.Marshal(value)
-		if jsonErr != nil {
-			return fmt.Sprintf("%v", value)
-		}
-		return string(jsonBytes)
-	default:
-		return fmt.Sprintf("%v", value)
-	}
+	return textOf(value)
 }
 
 // validTypeHints contains the recognized storage type hints accepted by get().

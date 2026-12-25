@@ -20,12 +20,12 @@
 package exec
 
 import (
-	"fmt"
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // ValueToString converts a value to a string, handling special cases.
@@ -44,7 +44,7 @@ func (e *Executor) ValueToString(value interface{}) string {
 	}
 
 	// For other types, convert to string
-	return fmt.Sprintf("%v", value)
+	return valuetext.Of(value)
 }
 
 // EscapeForShell escapes a string for safe use in a shell command.

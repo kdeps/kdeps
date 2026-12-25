@@ -23,6 +23,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
 // ContainsExpressionSyntax reports whether s contains {{ expression markers.
@@ -68,7 +69,7 @@ func EvaluateStringOrLiteral(
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("%v", result), nil
+	return valuetext.Of(result), nil
 }
 
 // ShouldTreatPathAsLiteral reports whether value looks like a filesystem path
