@@ -67,7 +67,7 @@ var (
 	venvFolder    = regexp.MustCompile(`^[^.].*`)
 	// strayFile is what a killed kdeps leaves in the temporary folder.
 	strayFile = regexp.MustCompile(
-		`^kdeps-((memory|session)-.*\.db|tool-.*\.log|(run|embedded|build|clean|create|mirror|llm-build)-.*)$`)
+		`^kdeps-((memory|session)-.*\.db|tool-.*\.log|(run|agent|embedded|build|clean|create|mirror|llm-build)-.*)$`)
 )
 
 // keptKinds are the kinds that kdeps clean removes, those that come back first.
@@ -82,7 +82,8 @@ func keptKinds() []keptKind {
 				itemsIn(python.IOToolsBaseDir(), venvFolder, before)...)
 		}},
 		{"downloads", "files from GitHub and copies of the registries", true, func(before time.Time) []keptItem {
-			return append(itemsIn(kdepsHome("cache"), venvFolder, before), itemsIn(kdepsHome("registries"), venvFolder, before)...)
+			return append(itemsIn(kdepsHome("cache"), venvFolder, before),
+				itemsIn(kdepsHome("registries"), venvFolder, before)...)
 		}},
 		{"indexes", "search indexes of your folders", true, func(before time.Time) []keptItem {
 			return itemsIn(filepath.Dir(datadir.Project(".")), projectFolder, before)
