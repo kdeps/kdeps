@@ -32,6 +32,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // reservedOut is the stdout kept for protocol messages (--mcp and --a2a) or for
@@ -83,6 +84,9 @@ func runMCPStdio(workflow *domain.Workflow, debugMode bool) error {
 	kdeps_debug.Log("enter: runMCPStdio")
 	if !hasPostRoute(workflow) {
 		return errNoMCPTool
+	}
+	if secretStdinIsTerminal() {
+		fmt.Fprintln(os.Stderr, notices.Text("run.mcp.terminal"))
 	}
 	return serveRoutesOnStdio(workflow, debugMode, "MCP", "tool", http.ServeMCPStdio)
 }

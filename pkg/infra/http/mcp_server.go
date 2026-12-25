@@ -98,6 +98,29 @@ func mcpTools(workflow *domain.Workflow) []mcpTool {
 	return tools
 }
 
+// MCPToolInfo is one MCP tool, for a person to read.
+type MCPToolInfo struct {
+	Name        string
+	Description string
+	Fields      []string // "id", and "note?" for one that is optional
+}
+
+// DescribeMCPTools lists the MCP tools of a workflow: one for each route that
+// takes POST.
+func DescribeMCPTools(workflow *domain.Workflow) []MCPToolInfo {
+	if workflow == nil || workflow.Settings.APIServer == nil {
+		return nil
+	}
+	tools := mcpTools(workflow)
+	infos := make([]MCPToolInfo, 0, len(tools))
+	for _, t := range tools {
+		infos = append(infos, MCPToolInfo{
+			Name: t.Name, Description: t.Description, Fields: schema.ToolFields(workflow, t.path),
+		})
+	}
+	return infos
+}
+
 // HandleMCP answers MCP JSON-RPC on the MCP path (Streamable HTTP, JSON
 // answers, no session). tools/call runs the workflow as a POST to the tool's
 // route, so auth, limits and idempotency apply as for the route.

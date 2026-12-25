@@ -217,5 +217,22 @@ else
     test_failed "mcp server - start error" "exit $CODE: $(cat "$MS_DIR/bad.out")"
 fi
 
+# kdeps export mcp: an app starts the agent as the settings say, in a folder of its own.
+"$KDEPS_BIN" export mcp "$MS_DIR" > "$MS_DIR/app.json" 2> "$MS_DIR/app.err"
+OUT=$(python3 - "$MS_DIR/app.json" <<'PY'
+import json, subprocess, sys, tempfile
+entry = json.load(open(sys.argv[1]))["mcpServers"]["triage"]
+call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "triage", "arguments": {"ticket": "T-9"}}}
+run = subprocess.run([entry["command"], *entry["args"]], input=json.dumps(call) + "\n",
+                     capture_output=True, text=True, timeout=120, cwd=tempfile.gettempdir())
+print(run.stdout)
+PY
+)
+if echo "$OUT" | grep -q '"ticket":"T-9"' && grep -q 'triage (ticket): Give a support ticket a priority' "$MS_DIR/app.err"; then
+    test_passed "mcp server - kdeps export mcp prints settings that start the agent"
+else
+    test_failed "mcp server - export mcp" "$OUT $(cat "$MS_DIR/app.json" "$MS_DIR/app.err")"
+fi
+
 echo ""
 echo "mcp server E2E tests complete."

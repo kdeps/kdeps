@@ -289,6 +289,40 @@ memory.moved: |-
 knowledge.move.next: |-
   Tell kdeps where a project is now: kdeps knowledge move PROJECT FOLDER
 
+# kdeps export mcp: {app} is the app that starts the agent, {name} the agent.
+export.mcp.no_tools: |-
+  {name} has no route that takes POST, so it has no tool for an app. Add one to workflow.yaml:
+    deploy:
+      apiServer:
+        routes:
+          - {path: /ask, methods: [POST], description: What the tool does}
+export.mcp.no_fields: "For a tool with no fields, the app guesses what to send. Name the fields with validations: in the resource."
+export.mcp.any_app: |-
+  This is for any app that takes mcpServers. For the settings of one app, use --for: {apps}
+export.mcp.put_it: |-
+  Add it to {file}
+  or let kdeps do it: use --save. Then quit {app} and start it again.
+export.mcp.run_it: "Run this command to add the agent to {app}, or use --save."
+export.mcp.saved: "Added {name} to {app}: {file}"
+export.mcp.same: "{app} has {name} already: {file}"
+export.mcp.added: "Added {name} to {app}."
+export.mcp.restart: "Quit {app} and start it again to see it."
+export.mcp.exists: "{file} has another entry with the name {name}: replace it with --force, or choose a name with --name"
+export.mcp.replace: "If {name} is there already: replace it with --force, or choose a name with --name."
+export.mcp.unreadable: |-
+  {file} is not plain JSON ({error}). Nothing was changed.
+  Leave --save out to see the settings, and add them yourself.
+export.mcp.no_command: |-
+  the command {command} of {app} is not on the PATH. Install it, or run this where it is:
+  {line}
+export.mcp.shell_only: |-
+  {missing}
+  The app does not see the variables of this terminal. Put them in the .env of the project or in kdeps config.
+# kdeps run --mcp at a terminal, where no app talks to it.
+run.mcp.terminal: |-
+  An app starts this command and talks to it here. To add the agent to an app: kdeps export mcp
+  Press Ctrl+C to stop.
+
 # kdeps export ci: the file for each service.
 export.ci.done: |-
   Wrote {file}

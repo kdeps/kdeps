@@ -69,6 +69,7 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps export k8s` | [Packaging commands](/reference/deploy/cli#kdeps-export-k8s) | Generate Kubernetes manifests |
 | `kdeps export openapi` | [Packaging commands](/reference/deploy/cli#kdeps-export-openapi) | Write an OpenAPI file for the API routes |
 | `kdeps export ci` | [Packaging commands](/reference/deploy/cli#kdeps-export-ci) | Write the file that checks and tests a project on GitHub or GitLab |
+| `kdeps export mcp` | [Packaging commands](/reference/deploy/cli#kdeps-export-mcp) | Connect an agent to Claude, Cursor, VS Code or Codex as a tool |
 | `kdeps llm` | [LLM commands](/reference/llm-server/cli) | LLM server appliances |
 
 ## Command workflow
