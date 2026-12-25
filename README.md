@@ -69,6 +69,7 @@ See the [installation guide](https://kdeps.com/start/installation) and the [quic
 | Answers over your own documents (RAG), offline | [`examples/embedding-rag`](examples/embedding-rag), [`examples/search-local-files`](examples/search-local-files) |
 | Tools for Claude, Cursor or any MCP client | [`examples/mcp-tools`](examples/mcp-tools) |
 | An API that keeps orders, notes or to-dos in its own database | [Store data](https://kdeps.com/workflow/databases) |
+| A look at the tokens and the cost of your agents, and a limit on them | [Usage and cost](https://kdeps.com/workflow/usage) |
 | A report from an API or a CSV file, as a table, a download or an email | [Make a report](https://kdeps.com/workflow/reports) |
 | A nightly job that reads, sorts and reports | [Showcase](https://kdeps.com/examples/showcase) |
 | A team of agents that hand work to each other | [`examples/agency`](examples/agency) |

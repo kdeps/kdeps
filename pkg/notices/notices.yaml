@@ -90,6 +90,10 @@ export.k8s.database: |-
     {command}
   With a secret {secret} from above, add only the --from-literal to it.
 
+# deploy.limits for a day or a month, after the next steps.
+export.k8s.usage_limits: |-
+  Warning: deploy.limits counts the day and the month in the pod. Each pod counts its own calls, and starts at 0 when it is new. Use the budget of your provider for a firm limit, or give all pods one volume and set KDEPS_USAGE_DIR to it.
+
 # kdeps run --plan.
 run.plan_next: "Next: kdeps run {path} without --plan starts it"
 

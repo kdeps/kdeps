@@ -19,12 +19,15 @@
 package cmd
 
 import (
+	"os"
 	"slices"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // deployEnvNames lists the environment variables that a container of wf must
@@ -80,6 +83,20 @@ func optionalEnvNames(wf *domain.Workflow) []string {
 		names = append(names, api.DatabaseConnectionEnv(name))
 	}
 	return namesToPass(wf, names)
+}
+
+// usageLimitEnv is what a container of wf needs to keep deploy.limits: the
+// folder of the usage history, which is on a volume, and the prices.
+func usageLimitEnv(wf *domain.Workflow) []string {
+	var env []string
+	if wf.Settings.Limits.NeedsHistory() {
+		env = append(env, usage.DirEnv+"="+docker.UsageDir)
+	}
+	prices := os.Getenv(usage.PricesEnv)
+	if limits := wf.Settings.Limits; prices != "" && limits != nil && limits.Cost != nil {
+		env = append(env, usage.PricesEnv+"="+prices)
+	}
+	return env
 }
 
 // templateEnv lists the variables that the templates in the files of wf read.

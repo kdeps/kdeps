@@ -92,6 +92,12 @@ func pricesOrNone() table {
 	return prices
 }
 
+// PriceHint says how to give the price of model.
+func PriceHint(model string) string {
+	return fmt.Sprintf("Set it (USD for 1M tokens) with: kdeps config --set llm.prices.%s.input=PRICE "+
+		"--set llm.prices.%s.output=PRICE, or in %s", model, model, PricesEnv)
+}
+
 // Prices is the price table of PricesEnv.
 func Prices() (map[string]Price, error) {
 	text := strings.TrimSpace(os.Getenv(PricesEnv))

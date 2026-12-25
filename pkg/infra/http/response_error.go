@@ -53,6 +53,9 @@ func RespondWithError(w stdhttp.ResponseWriter, r *stdhttp.Request, err error, d
 	debugEnter("RespondWithError")
 	appErr := normalizeToAppError(err, debugMode)
 	applySessionCookieIfPresent(w, r)
+	if seconds, ok := appErr.Details["retryAfter"].(int); ok {
+		setRetryAfter(w, seconds)
+	}
 
 	writeJSONResponse(w, appErr.StatusCode, buildErrorResponse(appErr, r, debugMode))
 }

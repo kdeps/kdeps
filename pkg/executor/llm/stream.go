@@ -1516,6 +1516,10 @@ func generateAccounted(
 	messages []llms.MessageContent,
 	call func() (*llms.ContentResponse, error),
 ) (*llms.ContentResponse, error) {
+	backend := cmp.Or(cfg.Backend, BackendFile)
+	if err := usage.Allow(ctx, cfg.Model, backend); err != nil {
+		return nil, err
+	}
 	liveIn := estimateMessageTokens(cfg.Model, messages)
 	addLive(&liveInputs, liveIn)
 	if cfg.TurnMeter {
@@ -1544,7 +1548,7 @@ func generateAccounted(
 	}
 	atomic.AddInt64(&TokenInputs, used.Input)
 	atomic.AddInt64(&TokenOutputs, used.Output)
-	used.Model, used.Backend = cfg.Model, cmp.Or(cfg.Backend, BackendFile)
+	used.Model, used.Backend = cfg.Model, backend
 	usage.Record(ctx, cfg.Step, used)
 	addLive(&liveInputs, -liveIn)
 	addLive(&liveOutputs, -streamedOut)

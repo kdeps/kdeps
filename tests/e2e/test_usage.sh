@@ -112,4 +112,26 @@ looped,2,2,0,2,0.000022" ]; then
 else
     test_failed "Usage - kdeps usage adds up the calls of each step" "$REPORT"
 fi
+# The run took 6 tokens. With a limit of 4 for a run, the third call stops; with
+# 6 for a day, no call starts any more.
+limited() { # NAME LIMITS STATUS KEY
+    kill $KDEPS_PID 2>/dev/null; wait $KDEPS_PID 2>/dev/null
+    sed "s/^deploy:/deploy:\n  limits: {$2}/" "$TEST_DIR/plain.yaml" > "$TEST_DIR/workflow.yaml"
+    "$KDEPS_BIN" run "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
+    KDEPS_PID=$!
+    if ! wait_for_kdeps_port "$PORT" 20 "" "$LOG_FILE"; then
+        fail_server_startup "Usage - $1" "$LOG_FILE"
+        return
+    fi
+    local got
+    got=$(curl -s --max-time 30 -w ' %{http_code}' "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask")
+    if [[ "$got" == *"USAGE_LIMIT_REACHED"*"deploy.limits.$4"*" $3" ]]; then
+        test_passed "Usage - $1"
+    else
+        test_failed "Usage - $1" "$got"
+    fi
+}
+cp "$TEST_DIR/workflow.yaml" "$TEST_DIR/plain.yaml"
+limited "deploy.limits.tokens.run stops a run" "tokens: {run: 4}" 422 tokens.run
+limited "deploy.limits.cost.day stops the next runs" "cost: {day: 0.00001}" 429 cost.day
 unset KDEPS_USAGE_DIR KDEPS_LLM_PRICES

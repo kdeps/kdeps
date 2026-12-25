@@ -69,3 +69,15 @@ func TestLimitsConfig_Drain(t *testing.T) {
 	settings.Limits = nil
 	assert.Equal(t, time.Second, settings.DrainDuration(time.Second))
 }
+
+func TestLimitsConfig_Usage(t *testing.T) {
+	var none *domain.LimitsConfig
+	assert.False(t, none.NeedsHistory())
+	l := &domain.LimitsConfig{Tokens: &domain.UsageLimit[int64]{Run: 5}}
+	require.NoError(t, l.Check())
+	assert.False(t, l.NeedsHistory())
+	l.Cost = &domain.UsageLimit[float64]{ClientDay: 0.5}
+	assert.True(t, l.NeedsHistory())
+	l.Cost.Month = -1
+	require.ErrorContains(t, l.Check(), "deploy.limits.cost: a limit is below 0")
+}

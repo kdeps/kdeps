@@ -73,12 +73,34 @@ func SetSettings(agentName string, assignments []string) ([]string, error) {
 		if text, err = editYAML(text, path, typed); err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+		if typed == nil && strings.HasPrefix(name, pathLLMPrices) {
+			if text, err = dropEmpty(text, path[:len(path)-1]); err != nil {
+				return nil, fmt.Errorf("%s: %w", file, err)
+			}
+		}
 		lines = append(lines, settingLine(name, value, file))
 	}
 	if err = decodeConfig([]byte(text), &Config{}); err != nil {
 		return nil, fmt.Errorf("parse %s: %w", file, err)
 	}
 	return lines, afero.WriteFile(AppFS, file, []byte(text), configFilePerm)
+}
+
+// dropEmpty takes the group at path away when it has no keys. A model with an
+// empty price would count as free.
+func dropEmpty(text string, path []string) (string, error) {
+	var at any
+	if err := yaml.Unmarshal([]byte(text), &at); err != nil {
+		return "", err
+	}
+	for _, key := range path {
+		group, _ := at.(map[string]any)
+		at = group[key]
+	}
+	if group, _ := at.(map[string]any); len(group) > 0 {
+		return text, nil
+	}
+	return editYAML(text, path, nil)
 }
 
 // settingPath is the keys of a setting. The name of a model can have dots:

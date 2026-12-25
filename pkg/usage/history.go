@@ -25,6 +25,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 )
 
@@ -46,21 +47,34 @@ type Run struct {
 	Agent  string `json:"agent"`
 	Client string `json:"client,omitempty"`
 	ID     string `json:"run,omitempty"`
+	// Limits stop the model calls of the run, and Ledger knows what the agent
+	// used before it.
+	Limits *domain.LimitsConfig `json:"-"`
+	Ledger *Ledger              `json:"-"`
 }
 
 // Entry is one model call in the history. It holds no text of the call.
 type Entry struct {
 	Time time.Time `json:"time"`
 	Run
-	Step      string `json:"step,omitempty"`
-	Model     string `json:"model"`
-	Backend   string `json:"backend,omitempty"`
-	Input     int64  `json:"input"`
-	Cached    int64  `json:"cached,omitempty"`
-	Output    int64  `json:"output"`
-	Estimated bool   `json:"estimated,omitempty"`
+	// Inside is the agents that the run called, down to the one that made the
+	// call.
+	Inside    []string `json:"inside,omitempty"`
+	Step      string   `json:"step,omitempty"`
+	Model     string   `json:"model"`
+	Backend   string   `json:"backend,omitempty"`
+	Input     int64    `json:"input"`
+	Cached    int64    `json:"cached,omitempty"`
+	Output    int64    `json:"output"`
+	Estimated bool     `json:"estimated,omitempty"`
 	// Cost is in USD, nil when the model had no price at that time.
 	Cost *float64 `json:"cost,omitempty"`
+}
+
+// by reports whether agent made the call, in a run of its own or for another
+// agent.
+func (e Entry) by(agent string) bool {
+	return e.Agent == agent || slices.Contains(e.Inside, agent)
 }
 
 func (e Entry) call() Call {
@@ -105,26 +119,32 @@ func (m *Meter) remember(e Entry) {
 	if dir == "" {
 		return
 	}
-	file := dayFile(dir, e.Time.UTC())
-	if _, err := os.Stat(file); errors.Is(err, fs.ErrNotExist) {
-		dropOld(dir, e.Time) // the first call of a day
-	}
-	if err := appendEntry(file, e); err != nil {
+	if err := appendEntry(dir, e); err != nil {
 		m.unsaved.Do(func() {
 			kdepslog.Warn("the token usage is not saved, so kdeps usage does not show it", "error", err.Error())
 		})
 	}
 }
 
-func appendEntry(path string, e Entry) error {
+// openDay opens the file of the day of now, to add to it. The first call of a
+// day takes old days away.
+func openDay(dir string, now time.Time) (*os.File, error) {
+	file := dayFile(dir, now.UTC())
+	if _, err := os.Stat(file); errors.Is(err, fs.ErrNotExist) {
+		if err = os.MkdirAll(dir, dirMode); err != nil {
+			return nil, err
+		}
+		dropOld(dir, now)
+	}
+	return os.OpenFile(file, os.O_APPEND|os.O_CREATE|os.O_WRONLY, fileMode)
+}
+
+func appendEntry(dir string, e Entry) error {
 	line, err := json.Marshal(e)
 	if err != nil {
 		return err
 	}
-	if err = os.MkdirAll(filepath.Dir(path), dirMode); err != nil {
-		return err
-	}
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, fileMode)
+	f, err := openDay(dir, e.Time)
 	if err != nil {
 		return err
 	}

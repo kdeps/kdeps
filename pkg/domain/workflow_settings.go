@@ -272,6 +272,39 @@ type LimitsConfig struct {
 	// Drain is how long the runs in progress get to finish when kdeps stops
 	// (a Go duration). Empty: the listen.drain default (60s).
 	Drain string `yaml:"drain,omitempty" json:"drain,omitempty"`
+	// Tokens are the most tokens (prompt and answer) that model calls may take.
+	Tokens *UsageLimit[int64] `yaml:"tokens,omitempty" json:"tokens,omitempty"`
+	// Cost is the most USD that model calls may cost.
+	Cost *UsageLimit[float64] `yaml:"cost,omitempty" json:"cost,omitempty"`
+}
+
+// NeedsHistory reports whether a limit counts more than one run, so kdeps must
+// keep what the runs before took.
+func (l *LimitsConfig) NeedsHistory() bool {
+	return l != nil && (l.Tokens.overRuns() || l.Cost.overRuns())
+}
+
+func (l *UsageLimit[N]) overRuns() bool {
+	return l != nil && (l.Day > 0 || l.Month > 0 || l.ClientDay > 0)
+}
+
+// UsageLimit is what the model calls of a workflow may take. 0: no limit.
+type UsageLimit[N int64 | float64] struct {
+	// Run is for one run.
+	Run N `yaml:"run,omitempty" json:"run,omitempty"`
+	// Day and Month are for all runs since midnight, or the first of the month.
+	Day   N `yaml:"day,omitempty"   json:"day,omitempty"`
+	Month N `yaml:"month,omitempty" json:"month,omitempty"`
+	// ClientDay is Day for each client of the API.
+	ClientDay N `yaml:"clientDay,omitempty" json:"clientDay,omitempty"`
+}
+
+// check reports a value below 0. path is the YAML path of l.
+func (l *UsageLimit[N]) check(path string) error {
+	if l != nil && min(l.Run, l.Day, l.Month, l.ClientDay) < 0 {
+		return fmt.Errorf("%s: a limit is below 0", path)
+	}
+	return nil
 }
 
 // ErrCallerGone is a run that did not start: its caller went away while it
@@ -317,7 +350,7 @@ func (l *LimitsConfig) Check() error {
 		}
 	}
 	_, err := l.TimeoutDuration()
-	return err
+	return errors.Join(err, l.Tokens.check("deploy.limits.tokens"), l.Cost.check("deploy.limits.cost"))
 }
 
 // Scale engines for deploy.scale.engine.

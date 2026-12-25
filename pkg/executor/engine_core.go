@@ -54,6 +54,7 @@ type Engine struct {
 	emitter             events.Emitter
 	componentSetupCache sync.Map // keyed by component name, value struct{}{}
 	componentSetupMu    sync.Mutex
+	ledgers             sync.Map // keyed by agent name, value *usage.Ledger
 	// setupOwner is the engine whose setup cache a component sub-engine uses
 	// (forContext); nil uses this engine's.
 	setupOwner *Engine

@@ -132,7 +132,7 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		OfflineMode:          offlineMode,
 		HasResources:         hasResources,
 		HasData:              hasData,
-		DatabaseDirs:         workflow.DatabaseFolders(AppDir),
+		DatabaseDirs:         dataDirs(workflow),
 		SetupPaths:           workflow.DatabaseSetupPaths(),
 		ProjectDirs:          projectDirs(usePrepackagedBinary),
 		Env:                  workflow.Settings.AgentSettings.Env,

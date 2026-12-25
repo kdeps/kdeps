@@ -55,7 +55,7 @@ deploy:
   apiServer: { ... }       # HTTP REST server settings
   webServer: { ... }       # static file or app proxy settings
   runtime: { ... }         # runtime environment (Python, OS packages, LLM backend)
-  limits: { ... }          # per-run timeout and concurrency
+  limits: { ... }          # per-run timeout, concurrency, tokens and cost
   scale: { ... }           # copies: scale to zero (default where a request can wake it) or a fixed count
 session: { ... }           # per-session key-value store: set(k, v, 'session')
 repl: { ... }              # look of the interactive prompt (prompt, sessionId)
@@ -162,6 +162,8 @@ deploy:
     timeout: 60s       # stop a run after 60s; the error names deploy.limits.timeout
     concurrency: 4     # 4 runs at once in this process; other runs wait for a slot
     drain: 2m          # on a stop, the runs in progress get 2m to finish
+    tokens: {run: 50000, day: 1000000}   # model calls stop above this
+    cost: {month: 100}                   # USD
 ```
 
 | Key | Default | Meaning |
@@ -169,6 +171,8 @@ deploy:
 | `timeout` | no limit | A Go duration (`30s`, `2m`). The timer starts when the run gets its slot. |
 | `concurrency` | no limit | Runs at once in one process, across all inputs. A run that waits does not start when its caller goes away. |
 | `drain` | `60s` | How long the runs in progress get to finish when kdeps stops (Ctrl+C, SIGTERM). After it, kdeps ends them. |
+| `tokens` | no limit | The most tokens that model calls may take: `run`, `day`, `month`, `clientDay`. See [Usage and cost](/workflow/usage#limits). |
+| `cost` | no limit | The most USD that model calls may cost, with the same keys. Each cloud model needs a [price](/workflow/usage#prices). |
 
 Set `drain` to more than your slowest answer. A second Ctrl+C ends the runs at once. `kdeps bundle package` and `kdeps export k8s` write a stop time that fits `drain` in `docker-compose.yml` and in the manifests.
 

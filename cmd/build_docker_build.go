@@ -75,6 +75,9 @@ func performDockerBuild(
 		portFlags = append(portFlags, "-e KDEPS_API_AUTH_TOKEN")
 	}
 	if workflow != nil {
+		for _, env := range usageLimitEnv(workflow) {
+			portFlags = append(portFlags, "-e '"+env+"'")
+		}
 		for _, v := range databaseVolumes(workflow) {
 			portFlags = append(portFlags, "-v "+v.name+":"+v.folder)
 		}

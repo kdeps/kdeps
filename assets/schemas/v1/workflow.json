@@ -554,6 +554,60 @@
             "drain": {
               "type": "string",
               "description": "When kdeps stops, the runs in progress get this Go duration to finish. Default: 60s."
+            },
+            "tokens": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "The most tokens (prompt and answer) that model calls may take. A call that would come after it fails. 0: no limit.",
+              "properties": {
+                "run": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "One run."
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "All runs since midnight, in the timezone of the workflow."
+                },
+                "month": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "All runs since the first of the month."
+                },
+                "clientDay": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "All runs since midnight of one client of the API."
+                }
+              }
+            },
+            "cost": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "The most USD that model calls may cost. Each model needs a price (llm.prices in config.yaml). 0: no limit.",
+              "properties": {
+                "run": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "One run."
+                },
+                "day": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "All runs since midnight, in the timezone of the workflow."
+                },
+                "month": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "All runs since the first of the month."
+                },
+                "clientDay": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "All runs since midnight of one client of the API."
+                }
+              }
             }
           }
         },

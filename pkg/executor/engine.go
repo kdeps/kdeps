@@ -104,7 +104,9 @@ func (e *Engine) executeRun(
 	if err != nil {
 		return nil, fmt.Errorf("failed to create execution context: %w", err)
 	}
-	run := usage.Run{Agent: workflow.Metadata.Name}
+	run := usage.Run{
+		Agent: workflow.Metadata.Name, Limits: workflow.Settings.Limits, Ledger: e.ledgerOf(workflow.Metadata.Name),
+	}
 	if reqCtx != nil {
 		run.Client, run.ID = reqCtx.Client, reqCtx.ID
 	}

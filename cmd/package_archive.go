@@ -144,8 +144,15 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 	secretNames := workflowSecretNames(workflowFile)
 	envNames := deployEnvNames(workflow)
 	optional := optionalEnvNames(workflow)
-	if workflow.Settings.APIServer != nil || len(secretNames)+len(envNames)+len(optional) > 0 {
+	limits := usageLimitEnv(workflow)
+	if workflow.Settings.APIServer != nil || len(secretNames)+len(envNames)+len(optional)+len(limits) > 0 {
 		b.WriteString("    environment:\n")
+	}
+	if len(limits) > 0 {
+		b.WriteString("      # For deploy.limits: where to count the model calls, and what they cost.\n")
+		for _, env := range limits {
+			fmt.Fprintf(&b, "      - '%s'\n", strings.ReplaceAll(env, "'", "''"))
+		}
 	}
 	if workflow.Settings.APIServer != nil {
 		b.WriteString("      # The Bearer token of every route except /health: set it in the shell or in .env.\n")
@@ -193,7 +200,7 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 // databases that no volume can keep.
 func writeServiceVolumes(b *strings.Builder, volumes []databaseVolume, bare []string) {
 	if len(volumes) > 0 {
-		b.WriteString("    volumes:\n      # The databases of the project: the data stays when the container goes.\n")
+		b.WriteString("    volumes:\n      # The data of the project: it stays when the container goes.\n")
 	}
 	for _, v := range volumes {
 		fmt.Fprintf(b, "      - \"%s:%s\"\n", v.name, v.folder)
