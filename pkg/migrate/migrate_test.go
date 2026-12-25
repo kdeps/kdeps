@@ -129,6 +129,8 @@ resources: []
 
 func TestFile_Step(t *testing.T) {
 	tests := []struct{ name, old, want string }{
+		{"backend before model", "chat:\n  prompt: hi\n  backend: openai\n  model: gpt-4o\n",
+			"chat:\n  context:\n    prompt: hi\n  model:\n    name: gpt-4o\n    backend: openai\n"},
 		{"flat chat", `
 chat:
   model: llama3.2:1b  # small

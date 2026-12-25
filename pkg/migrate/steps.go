@@ -208,17 +208,17 @@ func (m *migration) componentCall(comp *block) {
 func (m *migration) chat(chat *block) {
 	m.move(chat, "chat.", "guardRails", []string{"guardrails"})
 	m.system(chat)
+	// model: was a name and is now a group, so it changes before a key that goes
+	// into that group, such as backend:.
 	eachKey(chat, func(key string) {
-		it := chat.find(key)
-		path := domain.ChatKeyPath(key)
-		if it == nil || path == nil {
-			return
+		if path := domain.ChatKeyPath(key); path != nil && path[0] == key {
+			m.chatKey(chat, key, path)
 		}
-		if path[0] == key && (it.sub != nil && !it.sub.list || it.value != nil && it.value.Kind == yaml.MappingNode) {
-			return // the group itself
+	})
+	eachKey(chat, func(key string) {
+		if path := domain.ChatKeyPath(key); path != nil && path[0] != key {
+			m.chatKey(chat, key, path)
 		}
-		it.dropBlankTail()
-		m.move(chat, "chat.", key, path)
 	})
 	if tools := child(chat, "tools"); tools != nil {
 		each(tools.find("list"), m.tool)
@@ -239,6 +239,19 @@ func (m *migration) chat(chat *block) {
 			m.move(judge, "judge.", "tools", []string{"allowedTools"})
 		})
 	}
+}
+
+// chatKey moves one key of a chat to its place, unless it is the group itself.
+func (m *migration) chatKey(chat *block, key string, path []string) {
+	it := chat.find(key)
+	if it == nil {
+		return
+	}
+	if path[0] == key && (it.sub != nil && !it.sub.list || it.value != nil && it.value.Kind == yaml.MappingNode) {
+		return
+	}
+	it.dropBlankTail()
+	m.move(chat, "chat.", key, path)
 }
 
 // tool changes a tool of a chat: kdeps sees by server: or url: how to connect.
