@@ -27,6 +27,7 @@ import (
 	"github.com/tmc/langchaingo/llms"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 )
 
 // chatCall sends one chat request through langchaingo and returns the reply in
@@ -216,6 +217,9 @@ func responseMapFromLangchain(resp *llms.ContentResponse, cfg *domain.ChatConfig
 	if prompt, completion := reportedUsage(resp); prompt+completion > 0 {
 		out[fieldUsage] = usageMap(prompt, completion)
 	}
+	if cutOff(resp) {
+		out[fieldTruncated] = true
+	}
 	if len(resp.Choices) > 1 {
 		all := make([]any, len(resp.Choices))
 		for i, c := range resp.Choices {
@@ -224,6 +228,34 @@ func responseMapFromLangchain(resp *llms.ContentResponse, cfg *domain.ChatConfig
 		out["candidates"] = all
 	}
 	return out
+}
+
+// fieldTruncated is set in the output of a chat when the answer stops at a
+// token limit.
+const fieldTruncated = "truncated"
+
+// cutOff reports whether the answer ends because of a token limit. Each
+// provider has its own name for it.
+func cutOff(resp *llms.ContentResponse) bool {
+	if resp == nil || len(resp.Choices) == 0 {
+		return false
+	}
+	reason := strings.ToLower(resp.Choices[0].StopReason)
+	switch strings.ReplaceAll(strings.TrimPrefix(reason, "finishreason"), "_", "") {
+	case "length", "maxtokens":
+		return true
+	}
+	return false
+}
+
+// warnCutOff says in the log that the answer is not complete, and what helps.
+func warnCutOff(cfg *domain.ChatConfig, resp *llms.ContentResponse) {
+	if !cutOff(resp) {
+		return
+	}
+	kdepslog.Warn("The answer is cut off: it reached a token limit. "+
+		"Set a higher model.maxTokens, or a larger context.contextLength for a local model",
+		"model", cfg.Model)
 }
 
 // mergeToolCallFragments drops parts with no function and merges argument

@@ -30,6 +30,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/parallel"
 )
 
 // chatServer is an OpenAI-compatible server that keeps each request body and
@@ -215,6 +216,8 @@ func TestChat_ToolChoiceIsForTheFirstRequest(t *testing.T) {
 }
 
 func TestChat_ChunksAskAboutEachPart(t *testing.T) {
+	parallel.SetLimit(1)
+	t.Cleanup(func() { parallel.SetLimit(0) })
 	s := newChatServer(t, "one", "two")
 	out, err := s.run(t, &domain.ChatConfig{Prompt: "{{ get('q') }}", ChunkSize: 12},
 		map[string]any{"q": "alpha beta gamma delta"})

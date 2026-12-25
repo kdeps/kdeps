@@ -194,7 +194,7 @@ func sideChat(parent *domain.ChatConfig, prompt string) domain.ChatConfig {
 	cfg.FewShot = nil
 	cfg.PromptVars = nil
 	cfg.RetrieverContext = nil
-	cfg.ChunkSize = 0
+	cfg.ChunkSize, cfg.ChunkText = 0, ""
 	cfg.GoTemplate = false
 	cfg.ChainOfThought = false
 	cfg.OutputParser = ""

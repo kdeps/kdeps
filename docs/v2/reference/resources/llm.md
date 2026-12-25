@@ -1100,27 +1100,39 @@ chat:
 
 When combined, `retriever.topK` selects by relevance first, then `retriever.maxTokens` prunes the result to the token budget.
 
-## Long prompts in parts
+## Long documents in parts
 
-`rag.chunk` splits a prompt that is too long for one call. The model gets one call for each part, and the answer is all replies in order, with an empty line between them. With `harness.output.json: true`, the output is a list with one object for each part.
+A document can be longer than the context of the model. Give it in `rag.chunk.text`, and put only the task in `context.prompt`. kdeps splits the text and asks the model about each part.
 
 <div v-pre>
 
 ```yaml
 chat:
   context:
-    prompt: "{{ get('text') }}"
-    scenario:
-      - role: system
-        prompt: Summarize this part in two sentences.
+    prompt: List the risks in this contract.
   rag:
     chunk:
-      size: 4000            # characters (or tokens with splitter: token)
-      overlap: 200          # shared by two parts that follow each other; default 0
-      splitter: recursive   # recursive (default) | markdown | token
+      text: "{{ input('fileContent') }}"
+      combine: true         # one final answer from the answers to all parts
 ```
 
 </div>
+
+Each call has the prompt, then the number of the part, then the part. A text that fits in one part goes in one call.
+
+| Field | Meaning |
+|---|---|
+| `text` | The text to split. Without it, kdeps splits `context.prompt`, and each call has only its part of the prompt. |
+| `combine` | `true` asks the model for one final answer from the answers to the parts. You can also write your own instruction: `combine: Keep the five largest risks.` Many answers go in more than one round. |
+| `size` | The length of a part in characters (or in tokens with `splitter: token`). The default is made for the context of the model, with a maximum of 40000 characters. |
+| `overlap` | The characters that two adjacent parts share. The default is 0. |
+| `splitter` | `recursive` (default), `markdown` or `token`. |
+
+- Without `combine`, the answer is all replies in order, with an empty line between them. With `harness.output.json: true`, it is a list with one object for each part.
+- With `combine` and `harness.output.json: true`, the answer is one object.
+- kdeps asks about more than one part at the same time. A local model gets only as many calls as it can answer at once.
+- Without `size`, kdeps makes the parts smaller when the model says that a part is too long. With `size`, the step fails and the error names the part.
+- `usage` adds up all calls.
 
 ## Prompt variables
 
@@ -1264,6 +1276,8 @@ apiResponse:
 ```
 
 `usage` adds up all model calls of the step, tool rounds included. It is there when the provider reports token counts. A JSON answer has only the keys of the model.
+
+`truncated: true` is in the output when the model stopped at its limit for the length of an answer, so the end of the answer is missing. kdeps also writes a warning to the log. Set a larger `context.maxTokens`, or ask for a shorter answer.
 
 A failed call fails the resource. The backend can return an HTTP error, have a
 timeout, or be unreachable. In these conditions, the resource gives the error

@@ -116,7 +116,7 @@ def reply_for(msgs, model=""):
         return "SLOW-DONE " + slow.group(1)
     if "You are a document analyst" in last:
         # file-processor example: a summary that names the document's last word.
-        doc = last.split("Document:", 1)[1].split("Return only", 1)[0].split()
+        doc = last.split("no explanation.", 1)[1].split()
         return json.dumps({"title": doc[-1], "summary": "A test.", "key_points": ["one"]})
     if "Design document:" in last:
         # design-review example: a doc marked TBD fails every reviewer.

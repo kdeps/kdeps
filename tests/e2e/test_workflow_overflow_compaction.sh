@@ -57,6 +57,12 @@ deploy:
       - path: /messages
         methods: [POST]
         public: true
+      - path: /document
+        methods: [POST]
+        public: true
+      - path: /too-long
+        methods: [POST]
+        public: true
 YAML
 
 cat > "$TEST_DIR/resources/ask.yaml" <<'YAML'
@@ -103,17 +109,46 @@ chat:
     messages: "{{ get('history') }}"
 YAML
 
+cat > "$TEST_DIR/resources/document.yaml" <<'YAML'
+actionId: document
+name: Document
+validations:
+  routes: [/document]
+chat:
+  model:
+    name: window-4000
+  context:
+    prompt: Summarize the text.
+  rag:
+    chunk:
+      text: "{{ get('q') }}"
+      combine: true
+YAML
+
+cat > "$TEST_DIR/resources/toolong.yaml" <<'YAML'
+actionId: toolong
+name: Too long
+validations:
+  routes: [/too-long]
+chat:
+  model:
+    name: window-4000
+  context:
+    prompt: "{{ get('q') }}"
+YAML
+
 cat > "$TEST_DIR/resources/response.yaml" <<'YAML'
 actionId: response
 name: Response
 flow:
-  requires: [ask, session, messages]
+  requires: [ask, session, messages, document, toolong]
 apiResponse:
   success: true
   response:
     answer: "{{ output('ask') }}"
     session: "{{ output('session') }}"
     messages: "{{ output('messages') }}"
+    document: "{{ output('document') }}"
 YAML
 
 "$KDEPS_BIN" run "$TEST_DIR/workflow.yaml" > "$LOG_FILE" 2>&1 &
@@ -133,6 +168,13 @@ done
 MESSAGES=$(python3 -c 'import json; print(json.dumps({"q": "Question now", "history": [
     {"role": "user" if i % 2 == 0 else "assistant", "content": "message %d " % i + "blah " * 200} for i in range(60)]}))' |
     curl -s --max-time 30 -H 'Content-Type: application/json' -d @- "http://127.0.0.1:${KDEPS_BOUND_PORT}/messages")
+# A document of 10000 tokens.
+document() {
+    python3 -c 'import json; print(json.dumps({"q": "blah " * 8000}))' |
+        curl -s --max-time 30 -H 'Content-Type: application/json' -d @- "http://127.0.0.1:${KDEPS_BOUND_PORT}/$1"
+}
+DOCUMENT=$(document document)
+TOO_LONG=$(document too-long)
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
 
@@ -152,4 +194,16 @@ if echo "$MESSAGES" | grep -q "Question SUMMARY True"; then
     test_passed "Workflow overflow compaction - context.messages longer than the context become a summary"
 else
     test_failed "Workflow overflow compaction - context.messages longer than the context become a summary" "resp=$MESSAGES"
+fi
+
+if [ "$(echo "$DOCUMENT" | grep -o "Summarize SUMMARY" | wc -l)" -eq 1 ]; then
+    test_passed "Workflow overflow compaction - a long document goes in parts and gets one answer"
+else
+    test_failed "Workflow overflow compaction - a long document goes in parts and gets one answer" "resp=$DOCUMENT"
+fi
+
+if echo "$TOO_LONG" | grep -q "MODEL_CONTEXT_TOO_LONG" && echo "$TOO_LONG" | grep -q "rag.chunk"; then
+    test_passed "Workflow overflow compaction - a prompt that is too long has its own code and a next step"
+else
+    test_failed "Workflow overflow compaction - a prompt that is too long has its own code and a next step" "resp=$TOO_LONG"
 fi
