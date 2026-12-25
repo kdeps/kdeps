@@ -355,13 +355,14 @@ func initEvents() {
 }
 
 // applyParallel sets the one cap on concurrent work for both modes from the
-// "parallel" event; turning the event off runs everything one at a time.
+// "parallel" event; turning the event off runs everything one at a time. A
+// run that needs no event does not install the set, and keeps the default cap.
 func applyParallel() {
 	if !EventEnabled(eventParallel) {
 		parallel.SetLimit(1)
 		return
 	}
-	parallel.SetLimit(effectiveItems(eventParallel, 1))
+	parallel.SetLimit(effectiveItems(eventParallel, parallel.DefaultLimit))
 }
 
 //nolint:gochecknoinits // one-time load of the event registry
@@ -468,18 +469,47 @@ func positiveOrFallback(n, fallback int) int {
 	return fallback
 }
 
-// effectiveRounds returns the registered event's rounds trigger, floored at
-// 1 -- every one of this cluster's counters ("N consecutive occurrences") is
-// nonsensical at 0. Mirrors effectiveMinTurns's role for the token-threshold
-// cluster (compact.go). Rounds shares one fixed floor (unlike
-// effectiveBytes/effectiveDistinctCalls/effectiveItems below) because "1" is
-// the only sane minimum for every round-count event; there's no per-site
-// value that would ever need to differ.
+// effectiveRounds returns the registered event's rounds trigger. 0 is
+// nonsensical for each of these counters ("N consecutive occurrences"), so an
+// event with no rounds, or one that is not installed, gives
+// missingEventRounds. Mirrors effectiveMinTurns's role for the
+// token-threshold cluster (compact.go).
 func effectiveRounds(name string) int {
 	if !EventEnabled(name) {
 		return disabledSentinel
 	}
-	return positiveOrFallback(eventRounds(name), 1)
+	return positiveOrFallback(eventRounds(name), missingEventRounds(name))
+}
+
+// missingEventRounds is the rounds of an event that is not installed, the
+// same as in its asset. An install of one preset or event leaves the set
+// partial, and a cap of 1 would then end a chat after its first tool call.
+func missingEventRounds(name string) int {
+	const (
+		chatRounds            = 25
+		agentRounds           = 200
+		subagentRounds        = 20
+		judgeRounds           = 15
+		judgeReviews          = 2
+		identicalCalls        = 3
+		otherConsecutiveCount = 1
+	)
+	switch name {
+	case eventChatMaxRounds:
+		return chatRounds
+	case eventAgentMaxRounds:
+		return agentRounds
+	case eventSubagentMaxRounds:
+		return subagentRounds
+	case eventJudgeMaxRounds:
+		return judgeRounds
+	case eventJudgeIterations:
+		return judgeReviews
+	case eventIdenticalToolCalls:
+		return identicalCalls
+	default:
+		return otherConsecutiveCount
+	}
 }
 
 // eventBytes reads a registered event's bytes trigger, or 0 for an

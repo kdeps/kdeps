@@ -121,7 +121,7 @@ func TestLimit(t *testing.T) {
 	prev := Limit()
 	t.Cleanup(func() { SetLimit(prev) })
 	SetLimit(0)
-	assert.Equal(t, defaultLimit, Limit())
+	assert.Equal(t, DefaultLimit, Limit())
 	SetLimit(7)
 	assert.Equal(t, 7, Limit())
 	assert.NoError(t, Run(0, nil, func(int) error { return nil }))
