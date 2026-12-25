@@ -168,7 +168,7 @@ component:
 
 </div>
 
-An indexed search finds words in any language. Case and accents do not count: `zurich` finds `Zürich`. Text without spaces between words, such as Japanese, Chinese or Thai, is matched by pairs of characters, so the question `返品はできますか` finds a file about `返品`.
+An indexed search finds words in [any language](/workflow/languages). Case and accents do not count: `zurich` finds `Zürich`. Text without spaces between words, such as Japanese, Chinese or Thai, is matched by pairs of characters, so the question `返品はできますか` finds a file about `返品`.
 
 ## How graphBoost ranks results
 

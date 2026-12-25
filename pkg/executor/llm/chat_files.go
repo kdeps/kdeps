@@ -19,7 +19,6 @@ import (
 	stdhttp "net/http"
 	"path/filepath"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/spf13/afero"
 
@@ -27,6 +26,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
 // chatFiles is context.files as the model gets it: images as data URIs, and
@@ -140,7 +140,7 @@ func (e *Executor) addChatFile(files *chatFiles, ctx *executor.ExecutionContext,
 	case len(data) == 0:
 		err = fmt.Errorf("chat.files: %s is empty", name)
 	case isText:
-		text := strings.TrimSpace(string(data))
+		text := strings.TrimSpace(textenc.Text(data, ""))
 		files.texts = append(files.texts, fmt.Sprintf("<file name=%q>\n%s\n</file>", name, text))
 		return nil
 	case strings.HasPrefix(mimeType, "image/"):
@@ -199,7 +199,7 @@ func chatFileType(name, declared string, data []byte) (string, bool) {
 	case ".webp":
 		return "image/webp", false
 	}
-	if utf8.Valid(data) && !strings.Contains(string(data), "\x00") {
+	if _, isText := textenc.Read(data, ""); isText {
 		return "text/plain", true
 	}
 	if declared != "" && declared != "application/octet-stream" {

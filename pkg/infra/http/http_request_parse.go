@@ -23,8 +23,10 @@ import (
 	"encoding/json"
 	"io"
 	stdhttp "net/http"
+	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
 func trustedProxiesForWorkflow(workflow *domain.Workflow) []string {
@@ -67,9 +69,10 @@ func parseRequestBody(r *stdhttp.Request) (map[string]interface{}, string) {
 	if r.Body != nil && !isFormData {
 		src := r.Body
 		if raw != nil {
-			// A UTF-8 byte order mark is not JSON. Windows PowerShell puts one
-			// in front of a body it pipes into curl.exe.
-			src = io.NopCloser(bytes.NewReader(bytes.TrimPrefix(raw, utf8BOM)))
+			// JSON in the charset of the header, or with a byte order mark:
+			// Windows PowerShell puts one in front of a body it pipes into
+			// curl.exe.
+			src = io.NopCloser(strings.NewReader(textenc.Text(raw, contentType)))
 		}
 		if err := json.NewDecoder(src).Decode(&body); err != nil {
 			body = emptyRequestBodyMap()
@@ -118,8 +121,10 @@ func parseFormData(r *stdhttp.Request, body map[string]interface{}) map[string]i
 		body = emptyRequestBodyMap()
 	}
 
+	// The bytes behind %E9 are in the charset of the header.
+	text := func(s string) string { return textenc.Text([]byte(s), requestContentType(r)) }
 	for key, value := range firstValuesFromMultiMap(r.PostForm) {
-		body[key] = value
+		body[text(key)] = text(value)
 	}
 
 	return body

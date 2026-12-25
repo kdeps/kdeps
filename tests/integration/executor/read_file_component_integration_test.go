@@ -66,3 +66,44 @@ func TestWriteFileComponent_WritesThroughPythonTool(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "hello", string(data))
 }
+
+// Files of Excel and of older Windows programs are not UTF-8.
+func TestFileComponents_OtherEncodings(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())
+	dir := t.TempDir()
+	for name, data := range map[string]string{
+		"latin": "Le caf\xe9", "utf16": "\xff\xfeZ\x00o\x00\xe9\x00", "japanese": "\x93\x8c\x8b\x9e",
+	} {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(data), 0o600))
+	}
+	in := func(name string) string { return yamlPath(filepath.Join(dir, name)) }
+
+	got, err := runComponentValue(t, "read_file", "    file_path: "+in("latin")+"\n")
+	require.NoError(t, err)
+	require.Contains(t, got, "Le café")
+	got, err = runComponentValue(t, "read_file", "    file_path: "+in("utf16")+"\n")
+	require.NoError(t, err)
+	require.Contains(t, got, "Zoé")
+
+	got, err = runComponentValue(t, "file",
+		"    operation: read\n    path: "+in("japanese")+"\n    encoding: shift_jis\n")
+	require.NoError(t, err)
+	require.Equal(t, "東京", got.(map[string]any)["content"])
+
+	_, err = runComponentValue(t, "file",
+		"    operation: write\n    path: "+in("out")+"\n    content: 東京\n    encoding: windows-1252\n")
+	require.ErrorContains(t, err, "cannot write this text as cp1252")
+	_, err = runComponentValue(t, "file",
+		"    operation: read\n    path: "+in("latin")+"\n    encoding: nope\n")
+	require.ErrorContains(t, err, "unknown encoding")
+
+	for _, text := range []string{"Köln\\n", "Zürich\\n"} {
+		_, err = runComponentValue(t, "file",
+			"    operation: append\n    path: "+in("excel")+"\n    content: \""+text+"\"\n    encoding: utf-8-sig\n")
+		require.NoError(t, err)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "excel"))
+	require.NoError(t, err)
+	require.Equal(t, "\uFEFFKöln\nZürich\n", string(data), "one mark, at the start")
+}

@@ -45,7 +45,7 @@ func fromCSV(value any, options ...map[string]any) ([]any, error) {
 		return nil, fmt.Errorf("invalid argument for fromCSV: it needs a text, not %s", typeName(value))
 	}
 	text = strings.TrimPrefix(text, "\ufeff") // Excel writes one
-	delimiter, numbers := csvDelimiter(text), true
+	delimiter, numbers := valuetext.CSVDelimiter(text), true
 	for _, option := range options {
 		for key, v := range option {
 			choice, isBool := v.(bool)
@@ -91,19 +91,6 @@ func fromCSV(value any, options ...map[string]any) ([]any, error) {
 		}
 	}
 	return rows, nil
-}
-
-// csvDelimiter is the one that the first row uses most: Excel writes ; in the
-// countries that write 1,5 for a number.
-func csvDelimiter(text string) rune {
-	first, _, _ := strings.Cut(text, "\n")
-	best, most := ',', strings.Count(first, ",")
-	for _, d := range ";\t|" {
-		if n := strings.Count(first, string(d)); n > most {
-			best, most = d, n
-		}
-	}
-	return best
 }
 
 // numberColumn reports whether each cell of a column that is not empty is a

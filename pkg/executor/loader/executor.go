@@ -21,7 +21,6 @@
 package loader
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -33,7 +32,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/spf13/afero"
 	"github.com/tmc/langchaingo/documentloaders"
@@ -43,6 +41,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
 //nolint:gochecknoglobals // afero filesystem abstraction; enables test injection
@@ -243,7 +242,7 @@ func loadDocumentsOfType(ctx context.Context, cfg *domain.LoaderConfig) ([]Docum
 	case "html":
 		return loadHTML(ctx, cfg.Source)
 	case "csv":
-		return loadCSV(ctx, cfg.Source, cfg.Columns)
+		return loadCSV(cfg.Source, cfg.Columns)
 	case "pdf":
 		return loadPDF(ctx, cfg.Source, cfg.Password)
 	case "html_lynx":
@@ -276,7 +275,7 @@ func loadText(ctx context.Context, source string) ([]Document, error) {
 	if err != nil {
 		return nil, fmt.Errorf("loader text: %w", err)
 	}
-	docs, loadErr := documentloaders.NewText(bytes.NewReader(data)).Load(ctx)
+	docs, loadErr := documentloaders.NewText(strings.NewReader(textenc.Text(data, ""))).Load(ctx)
 	if loadErr != nil {
 		return nil, fmt.Errorf("loader text: %s: %w", source, loadErr)
 	}
@@ -288,23 +287,23 @@ func loadHTML(ctx context.Context, source string) ([]Document, error) {
 	if err != nil {
 		return nil, fmt.Errorf("loader html: %w", err)
 	}
-	docs, loadErr := documentloaders.NewHTML(bytes.NewReader(data)).Load(ctx)
+	docs, loadErr := documentloaders.NewHTML(strings.NewReader(textenc.Text(data, "text/html"))).Load(ctx)
 	if loadErr != nil {
 		return nil, fmt.Errorf("loader html: parse %s: %w", source, loadErr)
 	}
 	return fromSchemaDocuments(docs), nil
 }
 
-func loadCSV(ctx context.Context, source string, columns []string) ([]Document, error) {
+func loadCSV(source string, columns []string) ([]Document, error) {
 	data, err := readSourceBytes(source)
 	if err != nil {
 		return nil, fmt.Errorf("loader csv: %w", err)
 	}
-	docs, loadErr := documentloaders.NewCSV(bytes.NewReader(data), columns...).Load(ctx)
-	if loadErr != nil {
-		return nil, fmt.Errorf("loader csv: read: %w", loadErr)
+	docs, err := csvDocuments(textenc.Text(data, ""), columns)
+	if err != nil {
+		return nil, fmt.Errorf("loader csv: read: %w", err)
 	}
-	return fromSchemaDocuments(docs), nil
+	return docs, nil
 }
 
 func loadPDF(ctx context.Context, source, password string) ([]Document, error) {
@@ -387,10 +386,14 @@ func loadDirectoryFile(ctx context.Context, path string) []Document {
 		return docs
 	}
 	data, err := afero.ReadFile(AppFS, path)
-	if err != nil || !utf8.Valid(data) {
+	if err != nil {
 		return nil
 	}
-	return []Document{{Content: string(data), Metadata: map[string]interface{}{}}}
+	text, isText := textenc.Read(data, "")
+	if !isText {
+		return nil
+	}
+	return []Document{{Content: text, Metadata: map[string]interface{}{}}}
 }
 
 // loadNotionDirectory loads all Notion-exported .md files from a directory.
@@ -415,7 +418,7 @@ func loadNotionDirectory(source string) ([]Document, error) {
 			continue
 		}
 		docs = append(docs, Document{
-			Content:  string(data),
+			Content:  textenc.Text(data, ""),
 			Metadata: map[string]interface{}{"source": path, "filename": entry.Name()},
 		})
 	}

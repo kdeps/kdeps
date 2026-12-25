@@ -54,7 +54,7 @@ component:
 | `source` | copy, move | Source path |
 | `content` | write, append | Text to write or append |
 | `patch` | patch | Unified diff to apply |
-| `encoding` | read | `text` (default) or `base64` |
+| `encoding` | read, write, append | `text` (default, UTF-8), `base64` (read), or the name of an encoding: `shift_jis`, `windows-1251`, or `utf-8-sig` for a CSV file that Excel opens. See [Work in any language](/workflow/languages) |
 | `pattern` | list | Glob on entry names, e.g. `*.go` (case-sensitive) |
 | `recursive` | list | Walk subdirectories |
 | `backup` | write, patch | Copy the existing file to `<path>.bak` first |

@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 
 	"github.com/spf13/afero"
 )
@@ -126,7 +127,7 @@ func ReadFile(path string) (interface{}, error) {
 		return nil, fmt.Errorf("failed to read file: %w", err)
 	}
 
-	return string(content), nil
+	return textenc.Text(content, ""), nil
 }
 
 // WalkFiles walks a directory tree.

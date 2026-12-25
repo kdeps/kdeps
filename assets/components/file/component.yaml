@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: file
   description: Structured filesystem operations (read, write, patch, list, delete, exists, mkdir, copy, move, append)
-  version: "1.1.2"
+  version: "1.2.0"
 interface:
   inputs:
     - name: operation
@@ -25,7 +25,7 @@ interface:
     - name: encoding
       type: string
       default: text
-      description: read output encoding, text or base64
+      description: read gives text (default) or base64; the name of an encoding reads or writes it, such as shift_jis, or utf-8-sig for a CSV file that Excel opens
     - name: pattern
       type: string
       description: Glob on entry names for list (e.g. *.go)

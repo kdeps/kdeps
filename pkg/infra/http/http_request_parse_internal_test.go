@@ -46,3 +46,18 @@ func TestParseRequestBody_JSONSentAsForm(t *testing.T) {
 	body, _ := parseRequestBody(r)
 	assert.NotEqual(t, "Hello!", body["q"], "invalid JSON stays a form")
 }
+
+// A client on an older system sends its own charset and names it.
+func TestParseRequestBody_CharsetOfTheHeader(t *testing.T) {
+	for contentType, sent := range map[string]string{
+		"application/json; charset=iso-8859-1":                  "{\"q\":\"caf\xe9\"}",
+		"application/x-www-form-urlencoded; charset=iso-8859-1": "q=caf%E9",
+		"application/x-www-form-urlencoded":                     "q=caf%C3%A9",
+	} {
+		r := httptest.NewRequest(stdhttp.MethodPost, "/api/v1/chat", strings.NewReader(sent))
+		r.Header.Set("Content-Type", contentType)
+		body, raw := parseRequestBody(r)
+		assert.Equal(t, "café", body["q"], contentType)
+		assert.Equal(t, sent, raw, "the raw body stays as it was sent")
+	}
+}

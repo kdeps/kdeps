@@ -48,7 +48,7 @@ apiResponse:
 
 ## Output
 
-The page's readable text, as a string. A page that only renders with JavaScript comes back nearly empty. Fetch its JSON API with `http_request`, or open it with the [`browser`](/reference/resources/browser) component.
+The page's readable text, as a string, in UTF-8 whatever charset the page has. A page that only renders with JavaScript comes back nearly empty. Fetch its JSON API with `http_request`, or open it with the [`browser`](/reference/resources/browser) component.
 
 ## See also
 
