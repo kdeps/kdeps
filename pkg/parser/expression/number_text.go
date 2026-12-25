@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"math/big"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -87,12 +88,12 @@ func joinText(args ...any) (any, error) {
 }
 
 func typeName(v any) string {
-	switch reflect.ValueOf(v).Kind() { //nolint:exhaustive // the other kinds have a name of their own
-	case reflect.Invalid:
+	switch {
+	case v == nil:
 		return "<nil>"
-	case reflect.Map:
+	case reflect.TypeOf(v).Kind() == reflect.Map:
 		return "an object: write json(value), or .field for one field"
-	case reflect.Slice, reflect.Array:
+	case isListOrMap(v):
 		return "a list: write join(list, ', ')"
 	default:
 		return fmt.Sprintf("a %T", v)
@@ -100,12 +101,7 @@ func typeName(v any) string {
 }
 
 func isListOrMap(v any) bool {
-	switch reflect.ValueOf(v).Kind() { //nolint:exhaustive // a yes or no question
-	case reflect.Map, reflect.Slice, reflect.Array:
-		return true
-	default:
-		return false
-	}
+	return slices.Contains([]reflect.Kind{reflect.Map, reflect.Slice, reflect.Array}, reflect.ValueOf(v).Kind())
 }
 
 // numberTextOptions registers + for texts, and the functions of expr-lang that
@@ -172,19 +168,19 @@ func round(args ...any) (any, error) {
 // formatNumber is formatNumber(number, digits, thousands, decimal). Without
 // digits the number keeps the ones it has.
 func formatNumber(value any, options ...any) (string, error) {
+	const decimalOption = 2
 	digits, thousands, decimal := -1, ",", "."
 	for i, option := range options {
-		var ok bool
-		switch i {
-		case 0:
-			n, isNumber := asFloat64(option)
-			digits, ok = int(n), isNumber && n >= 0
-		case 1:
-			thousands, ok = option.(string)
-		case 2: //nolint:mnd // the last option
-			decimal, ok = option.(string)
-		}
-		if !ok {
+		n, isNumber := asFloat64(option)
+		text, isText := option.(string)
+		switch {
+		case i == 0 && isNumber && n >= 0:
+			digits = int(n)
+		case i == 1 && isText:
+			thousands = text
+		case i == decimalOption && isText:
+			decimal = text
+		default:
 			return "", errors.New(
 				"invalid argument for formatNumber: write formatNumber(number, digits, ',', '.')")
 		}
