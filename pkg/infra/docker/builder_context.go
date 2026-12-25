@@ -37,6 +37,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
 
@@ -53,6 +54,10 @@ func (b *Builder) CreateBuildContext(
 	// Add Dockerfile
 	if err := b.addFileToTar(tw, "Dockerfile", []byte(dockerfile)); err != nil {
 		return nil, fmt.Errorf("failed to add Dockerfile: %w", err)
+	}
+
+	if err := b.addCompanyCA(tw); err != nil {
+		return nil, err
 	}
 
 	// Generate and add entrypoint.sh
@@ -101,6 +106,18 @@ func (b *Builder) CreateBuildContext(
 	}
 
 	return &buf, nil
+}
+
+// addCompanyCA adds the certificate of the company network, when one is set.
+func (b *Builder) addCompanyCA(tw *tar.Writer) error {
+	ca, err := netenv.ImageCA()
+	if err != nil || ca == nil {
+		return err
+	}
+	if err = b.addFileToTar(tw, netenv.ImageCAFile, ca); err != nil {
+		return fmt.Errorf("failed to add %s: %w", netenv.ImageCAFile, err)
+	}
+	return nil
 }
 
 // addPrepackagedBinariesToContext adds arch-specific self-contained kdeps

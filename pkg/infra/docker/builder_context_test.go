@@ -22,10 +22,14 @@ import (
 	"archive/tar"
 	"bytes"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -222,4 +226,28 @@ func TestBuildContext_Databases(t *testing.T) {
 	dockerfile, err = builder.GenerateDockerfile(t.Context(), workflow)
 	require.NoError(t, err)
 	assert.Contains(t, dockerfile, "COPY data/")
+}
+
+// The certificate of the company network counts from the first download of the
+// build, which is the update of the packages.
+func TestBuildContext_CompanyCertificate(t *testing.T) {
+	workflow := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "test", Version: "1.0.0"}}
+	t.Setenv(netenv.CAFileEnv, "")
+	files := buildContextFiles(t, workflow)
+	assert.NotContains(t, files, netenv.ImageCAFile)
+	assert.NotContains(t, files["Dockerfile"], "SSL_CERT_FILE")
+
+	server := httptest.NewTLSServer(http.NotFoundHandler())
+	defer server.Close()
+	file := filepath.Join(t.TempDir(), "ca.cer")
+	require.NoError(t, os.WriteFile(file, server.Certificate().Raw, 0o600))
+	t.Setenv(netenv.CAFileEnv, file)
+	assert.Contains(t, buildContextFiles(t, workflow)[netenv.ImageCAFile], "BEGIN CERTIFICATE", "DER becomes PEM")
+	for baseOS, update := range map[string]string{"alpine": "RUN apk upgrade", "ubuntu": "RUN apt-get update"} {
+		dockerfile, err := (&docker.Builder{BaseOS: baseOS}).GenerateDockerfile(t.Context(), workflow)
+		require.NoError(t, err)
+		copied := strings.Index(dockerfile, "COPY company-ca.crt")
+		assert.Positive(t, copied, baseOS)
+		assert.Less(t, copied, strings.Index(dockerfile, update), baseOS)
+	}
 }

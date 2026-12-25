@@ -25,6 +25,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -113,4 +115,24 @@ func TestBuildImage_Mock_NonJSON_Line(t *testing.T) {
 	})
 	err := c.BuildImage(t.Context(), "Dockerfile", "test:latest", strings.NewReader("FROM alpine"), false)
 	require.NoError(t, err)
+}
+
+// The daemon does not read the proxy of this computer, so the build gets it.
+func TestBuildImage_PassesTheProxy(t *testing.T) {
+	for _, name := range append(netenv.ProxyVars(), netenv.NoProxyVars()...) {
+		t.Setenv(name, "")
+	}
+	t.Setenv("HTTPS_PROXY", "http://proxy.example.com:8080")
+	var got string
+	c := newMockDockerClient(t, func(r *http.Request) (*http.Response, error) {
+		got = r.URL.Query().Get("buildargs")
+		return nil, errMockNotReached
+	})
+	require.Error(t, c.BuildImage(t.Context(), "Dockerfile", "test:latest", strings.NewReader("FROM alpine"), false))
+	assert.JSONEq(t, `{"HTTPS_PROXY":"http://proxy.example.com:8080",
+		"https_proxy":"http://proxy.example.com:8080"}`, got, "curl reads the small letters only")
+
+	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:3128")
+	require.Error(t, c.BuildImage(t.Context(), "Dockerfile", "test:latest", strings.NewReader("FROM alpine"), false))
+	assert.NotContains(t, got, "3128", "a build cannot reach a proxy on this computer")
 }

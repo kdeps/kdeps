@@ -19,10 +19,15 @@
 package image
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/recipe"
 )
@@ -150,5 +155,37 @@ func TestDockerfilePullAtBuild(t *testing.T) {
 	files, err = RenderFiles(BuildRequest{Recipe: sampleRecipe(), Model: "m", PullAtBuild: true})
 	if err != nil || !strings.Contains(files["pull-model.sh"], `ollama pull "$LLM_MODEL"`) {
 		t.Errorf("an old ollama recipe still pulls: %v %q", err, files["pull-model.sh"])
+	}
+}
+
+func TestBuild_CompanyNetwork(t *testing.T) {
+	for _, name := range append(netenv.ProxyVars(), netenv.NoProxyVars()...) {
+		t.Setenv(name, "")
+	}
+	t.Setenv(netenv.CAFileEnv, "")
+	req := BuildRequest{Recipe: sampleRecipe(), Model: "m", Tag: "t:1"}
+	if args := buildArgs(req); slices.Contains(args, "--build-arg") {
+		t.Errorf("a build argument without a proxy: %v", args)
+	}
+	t.Setenv("HTTPS_PROXY", "http://joe:secret@proxy.example.com:8080")
+	args := strings.Join(buildArgs(req), " ")
+	if !strings.Contains(args, "--build-arg HTTPS_PROXY ") || strings.Contains(args, "secret") {
+		t.Errorf("the proxy must be passed by name: %s", args)
+	}
+
+	server := httptest.NewTLSServer(http.NotFoundHandler())
+	defer server.Close()
+	file := filepath.Join(t.TempDir(), "ca.cer")
+	if err := os.WriteFile(file, server.Certificate().Raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(netenv.CAFileEnv, file)
+	files, err := RenderFiles(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(files[netenv.ImageCAFile], "BEGIN CERTIFICATE") ||
+		!strings.Contains(files["Dockerfile"], "COPY company-ca.crt ") {
+		t.Errorf("the certificate is not in the image:\n%s", files["Dockerfile"])
 	}
 }

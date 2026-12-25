@@ -151,6 +151,13 @@ else
     test_failed "company network - a program that a step starts uses them too" "$CN_OUT"
 fi
 
+CN_OUT=$(cn_kdeps llm build --engine ollama --model llama3.2 --show-dockerfile 2>&1)
+if [[ "$CN_OUT" == *"COPY company-ca.crt "*"SSL_CERT_FILE="*"BEGIN CERTIFICATE"* ]]; then
+    test_passed "company network - an image gets the certificate"
+else
+    test_failed "company network - an image gets the certificate" "$CN_OUT"
+fi
+
 CN_OUT=$(cn_kdeps config --set "network.ca_file=$CN_DIR/ca.key" 2>&1)
 if [[ "$CN_OUT" == *"has no certificate"* ]]; then
     test_passed "company network - a file with no certificate is refused"

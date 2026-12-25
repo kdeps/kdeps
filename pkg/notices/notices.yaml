@@ -403,6 +403,10 @@ network.blocked: >-
 network.proxy: >-
   kdeps gets no connection through the proxy {proxy}. Check HTTPS_PROXY, or
   network.proxy in kdeps config
+network.build_proxy: >-
+  The proxy {proxy} is on this computer, and the build of an image cannot reach
+  it, so the build does not use it. If a download of the build fails, set an
+  address that containers can reach, such as http://host.docker.internal:PORT
 # kdeps doctor: nothing answers, and no proxy is set.
 network.no_proxy_set: >-
   connect to the internet, or behind a proxy:
