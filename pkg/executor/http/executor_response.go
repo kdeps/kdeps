@@ -122,9 +122,13 @@ func (e *Executor) processResponse(
 type statusError struct {
 	status int
 	text   string
+	reason string // the code that a kdeps tool gave the failure, or ""
 }
 
 func (e *statusError) Error() string { return e.text }
+
+// Reason is error.type of onError, "" for an answer of another server.
+func (e *statusError) Reason() string { return e.reason }
 
 // HTTPStatus returns the status code of the answer.
 func (e *statusError) HTTPStatus() int { return e.status }
@@ -172,6 +176,7 @@ func inProcessFailure(resp *http.Response, body []byte) error {
 		Kind           string `json:"kind"`
 		Message        string `json:"message"`
 		UpstreamStatus int    `json:"upstreamStatus"`
+		Reason         string `json:"reason"`
 	}
 	// A body that is not JSON leaves doc empty, so it is not a Status.
 	_ = json.Unmarshal(body, &doc)
@@ -179,7 +184,7 @@ func inProcessFailure(resp *http.Response, body []byte) error {
 		return nil
 	}
 	if doc.UpstreamStatus > 0 {
-		return &statusError{status: doc.UpstreamStatus, text: doc.Message}
+		return &statusError{status: doc.UpstreamStatus, text: doc.Message, reason: doc.Reason}
 	}
 	return errors.New(doc.Message)
 }

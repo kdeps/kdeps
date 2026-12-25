@@ -104,6 +104,7 @@ params:
 | Statement | Result |
 |---|---|
 | `SELECT`, and a change with `RETURNING` | `{rowsAffected: n, data: [rows], columns: [names]}`, also for 0 or 1 row. Read one row as `get('x').data[0]`. |
+| `SELECT` with `format: row` | The first row as an object: `get('x').email`. `null` when there is none |
 | `SELECT` with `format: json` | The rows as a JSON string |
 | `SELECT` with `format: csv` | CSV text, header first |
 | `INSERT` / `UPDATE` / `DELETE` | `{rowsAffected, lastInsertID, success: true}` |
@@ -112,6 +113,76 @@ params:
 Columns are in the order of the query. Dates come back as ISO 8601 strings and decimals as strings.
 
 A `SELECT` returns at most `maxRows` rows (1000 when you do not set it). When the query has more, the result also has `truncated: true` and the log has a warning.
+
+### One row, or a 404
+
+`format: row` gives the row itself. The step that answers can check that there is one:
+
+<div v-pre>
+
+```yaml
+# resources/find-order.yaml
+actionId: findOrder
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "SELECT * FROM orders WHERE id = $1"
+    params: ["{{ get('id') }}"]
+    format: row
+
+---
+# resources/order.yaml
+actionId: order
+flow:
+  requires: [findOrder]
+validations:
+  check:
+    - get('findOrder') != nil
+  error:
+    code: 404
+    message: No such order
+apiResponse:
+  response: "{{ get('findOrder') }}"
+```
+
+</div>
+
+### A value that is there already
+
+When a statement breaks a `UNIQUE` or `PRIMARY KEY` rule, `error.type` is `CONFLICT` on every database. Catch it and answer with a 409:
+
+<div v-pre>
+
+```yaml
+# resources/add-user.yaml
+actionId: addUser
+flow:
+  onError:
+    action: continue
+    when: ["error.type == 'CONFLICT'"]
+    fallback: {duplicate: true}
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "INSERT INTO users (email) VALUES ($1) RETURNING id"
+    params: ["{{ get('email') }}"]
+
+---
+# resources/response.yaml
+actionId: response
+flow:
+  requires: [addUser]
+apiResponse:
+  success: "{{ get('addUser').duplicate != true }}"
+  statusCode: "{{ get('addUser').duplicate == true ? 409 : 201 }}"
+  response: "{{ get('addUser') }}"
+```
+
+</div>
+
+`error.type` is `VALIDATION_ERROR` when the database refuses a value: an empty `NOT NULL` column, a `CHECK`, a foreign key, or a value of the wrong type. Any other failure is `TIMEOUT` or `execution_error`.
 
 If kdeps cannot connect, the step fails with `sql: cannot connect to 'main': ...`. If a statement fails, the step fails with `sql: query execution failed: ...` and kdeps rolls back. [`onError:`](/workflow/error-handling) can retry or give another value.
 
@@ -139,7 +210,7 @@ component:
 
 </div>
 
-Statements in `queries` always run in one transaction. The rows of another `sql` step can be a `paramsBatch` too. Name the placeholders after the columns:
+Statements in `queries` always run in one transaction. In SQLite, a transaction that changes data waits for its turn, up to `timeout`, so many requests at the same time do not fail with `database is locked`. The rows of another `sql` step can be a `paramsBatch` too. Name the placeholders after the columns:
 
 <div v-pre>
 
@@ -160,7 +231,7 @@ queries:
 | `params` | `[]` | Placeholder values, in order, or an object for named placeholders |
 | `transaction` | `false` | Run the one `query` in a transaction |
 | `queries` | `[]` | Statements of one transaction: `[{query, params}]` or `[{query, paramsBatch}]`. Not with `query` |
-| `format` | `''` | `''`/`table` (rows), `json`, `csv` |
+| `format` | `''` | `''`/`table` (rows), `row` (the first row, or `null`), `json`, `csv`. Not `row` with `queries` or `transaction` |
 | `timeout` | `KDEPS_SQL_TIMEOUT`, else `30s` | Statement timeout |
 | `maxRows` | `KDEPS_SQL_MAX_ROWS`, else `1000` | Rows a `SELECT` returns at most |
 

@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: sql_read
   description: Run one read-only SQL statement against a named connection through the kdeps API
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: connectionName
@@ -18,7 +18,7 @@ interface:
       description: Placeholder values, in order
     - name: format
       type: string
-      description: "Rows shape: table (default), json or csv"
+      description: "Rows shape: table (default), row (the first row, or null), json or csv"
     - name: maxRows
       type: integer
       description: Rows returned at most

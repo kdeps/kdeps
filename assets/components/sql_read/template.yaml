@@ -1,6 +1,6 @@
-version: 1.0.0
-kdeps: ">=3.34.0"
+version: 1.1.0
+kdeps: ">=3.41.1"
 # kdeps installs these with this component: its schema and the kdeps API tool it calls
 requires:
   schemas/v1: any
-  tools/sql_read: any
+  tools/sql_read: ">=1.1.0"

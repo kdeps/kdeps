@@ -1,4 +1,4 @@
-version: 1.0.0
+version: 1.1.0
 description: 'Answer from a database: run one read-only SQL statement (SELECT, WITH, VALUES, SHOW, EXPLAIN, DESCRIBE) against a named connection in config.yaml sql_connections and return the rows. Databases: PostgreSQL, MySQL/MariaDB, SQLite, SQL Server, Oracle. It cannot change data: the statement runs in a read-only transaction that is always rolled back. connectionName may be left out when one connection is set. To list tables, query the database catalog (information_schema.tables, or sqlite_master for SQLite).'
 parameters:
   connectionName:
@@ -6,7 +6,7 @@ parameters:
     description: Name under sql_connections in ~/.kdeps/config.yaml. Leave it out when one connection is set
   format:
     type: string
-    description: 'Rows shape: table (default), json or csv'
+    description: 'Rows shape: table (default), row (the first row as an object, null when there is none), json or csv'
   maxRows:
     type: integer
     description: 'Rows returned at most. Default: KDEPS_SQL_MAX_ROWS, else 1000'

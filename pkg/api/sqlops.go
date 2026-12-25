@@ -132,7 +132,11 @@ func sqlRun(ctx context.Context, args map[string]any) (any, error) {
 		return nil, err
 	}
 	dsn = sqlFindFile(ctx, dsn)
-	conn, dialect, done, err := sqlConnect(ctx, dsn, wait)
+	format, err := sqlFormat(args, statements != nil)
+	if err != nil {
+		return nil, err
+	}
+	conn, dialect, done, err := sqlConnect(ctx, sqlWriteLock(dsn, statements), wait)
 	if err != nil {
 		return nil, fmt.Errorf("sql: cannot connect to '%s': %w", stringArg(args, argConnectionName), err)
 	}
@@ -142,12 +146,15 @@ func sqlRun(ctx context.Context, args map[string]any) (any, error) {
 	}
 	query := stringArg(args, argQuery)
 	limit := sqlSelectCap(query, sqlLimit(args[argMaxRows]))
+	if format == sqlFormatRow && limit > 0 {
+		limit = 1
+	}
 	rows, dml, err := sqlRunOne(ctx, conn, dialect, query, params, limit, wait)
 	if err != nil {
-		return nil, fmt.Errorf("sql: query execution failed: %w", sqlFileHint(dsn, err))
+		return nil, fmt.Errorf("sql: query execution failed: %w", sqlFailure(sqlFileHint(dsn, err)))
 	}
 	if rows != nil {
-		return sqlShape(rows, stringArg(args, argFormat)), nil
+		return sqlShape(rows, format), nil
 	}
 	dml["success"] = true
 	return dml, nil
@@ -173,6 +180,46 @@ func sqlStatements(args map[string]any) ([]map[string]any, error) {
 		return []map[string]any{{argQuery: query, argParams: args[argParams]}}, nil
 	}
 	return nil, nil
+}
+
+// The values of format.
+const (
+	sqlFormatTable = "table"
+	sqlFormatRow   = "row"
+	sqlFormatJSON  = "json"
+	sqlFormatCSV   = "csv"
+)
+
+// sqlFormat is the shape of the rows that args ask for, or an error for a
+// word that is not a format. A transaction always gives each statement's rows.
+func sqlFormat(args map[string]any, transaction bool) (string, error) {
+	format := strings.ToLower(strings.TrimSpace(stringArg(args, argFormat)))
+	switch format {
+	case "", sqlFormatTable, sqlFormatJSON, sqlFormatCSV:
+		return format, nil
+	case sqlFormatRow:
+		if transaction {
+			return "", errors.New("sql: format: row is for one query, not for queries or transaction: true")
+		}
+		return format, nil
+	}
+	return "", fmt.Errorf("sql: format %q is not one of table, row, json, csv", format)
+}
+
+// sqlWriteLock is dsn for a transaction. In SQLite, one that reads first and
+// then writes fails at once with "database is locked" when another one wrote
+// in between. With the write lock from the start, it waits for its turn.
+func sqlWriteLock(dsn string, statements []map[string]any) string {
+	lower := strings.ToLower(strings.TrimSpace(dsn))
+	if !strings.HasPrefix(lower, "sqlite") && !strings.HasPrefix(lower, "file:") {
+		return dsn
+	}
+	for _, item := range statements {
+		if !sqlOnlyReads(stringArg(item, argQuery)) {
+			return sqlAddParam(dsn, "_txlock", "immediate")
+		}
+	}
+	return dsn
 }
 
 // sqlTimeout is the statement timeout, or an error for text that is not a
@@ -205,12 +252,19 @@ func sqlConnect(ctx context.Context, dsn string, wait time.Duration) (*sql.Conn,
 		_ = conn.Close()
 	}
 	_ = db.Close()
-	return nil, dialect, nil, sqlConnectHint(dialect, err)
+	return nil, dialect, nil, sqlConnectHint(dialect, dsn, err)
 }
 
 // sqlConnectHint adds what to do to an error that the driver words for
 // programmers.
-func sqlConnectHint(dialect sqlDialect, err error) error {
+func sqlConnectHint(dialect sqlDialect, dsn string, err error) error {
+	if dialect.driver == sqlDriverSQLite {
+		path := sqliteFile(dsn)
+		if _, statErr := os.Stat(filepath.Dir(path)); path != "" && errors.Is(statErr, os.ErrNotExist) {
+			return fmt.Errorf("%w (the folder %s does not exist: make it, or correct the path)",
+				err, filepath.Dir(path))
+		}
+	}
 	if dialect.driver == sqlDriverPostgres && strings.Contains(err.Error(), "SSL is not enabled on the server") {
 		return fmt.Errorf("%w (to connect without TLS, add ?sslmode=disable to the connection string)", err)
 	}
@@ -223,16 +277,25 @@ func sqlFileHint(dsn string, err error) error {
 	if !strings.Contains(err.Error(), "no such table") {
 		return err
 	}
-	path, _, _ := strings.Cut(strings.TrimPrefix(sqlitePath(dsn), "file:"), "?")
+	path := sqliteFile(dsn)
 	info, statErr := os.Stat(path)
 	if statErr != nil || info.Size() > 0 {
 		return err
 	}
-	abs, absErr := filepath.Abs(path)
-	if absErr != nil {
-		abs = path
+	return fmt.Errorf("%w (the database %s is empty: is its path in the connection string right?)", err, path)
+}
+
+// sqliteFile is the absolute path of the file of a SQLite dsn, "" for a
+// database in memory.
+func sqliteFile(dsn string) string {
+	path, _, _ := strings.Cut(strings.TrimPrefix(sqlitePath(dsn), "file:"), "?")
+	if path == "" || path == ":memory:" {
+		return ""
 	}
-	return fmt.Errorf("%w (the database %s is empty: is its path in the connection string right?)", err, abs)
+	if abs, err := filepath.Abs(path); err == nil {
+		return abs
+	}
+	return path
 }
 
 // sqlDialect names the database driver.
@@ -405,18 +468,24 @@ func sqlPlain(v any) any {
 	}
 }
 
-// sqlShape renders rows as the rows envelope, JSON text or CSV text. The
+// sqlShape renders rows as the rows envelope, the first row (nil when there is
+// none), JSON text or CSV text. The
 // envelope has the same shape for 0, 1 or many rows; truncated is in it only
 // when the query has more rows than maxRows.
 func sqlShape(rows *sqlRows, format string) any {
-	if rows.truncated {
+	if rows.truncated && format != sqlFormatRow {
 		kdepslog.Warn("sql: the query has more rows than maxRows; the rest is left out", "rows", len(rows.data))
 	}
-	switch strings.ToLower(strings.TrimSpace(format)) {
-	case "json":
+	switch format {
+	case sqlFormatRow:
+		if len(rows.data) == 0 {
+			return nil
+		}
+		return rows.data[0]
+	case sqlFormatJSON:
 		out, _ := json.Marshal(rows.data)
 		return string(out)
-	case "csv":
+	case sqlFormatCSV:
 		return sqlCSV(rows)
 	}
 	out := map[string]any{"rowsAffected": len(rows.data), "data": rows.data, argColumns: rows.columns}
@@ -457,7 +526,7 @@ func sqlRunTransaction(
 		result, runErr := sqlRunTxnItem(ctx, tx, dialect, item, wait)
 		if runErr != nil {
 			_ = tx.Rollback()
-			return nil, fmt.Errorf("sql: query execution failed: %w", runErr)
+			return nil, fmt.Errorf("sql: query execution failed: %w", sqlFailure(runErr))
 		}
 		results = append(results, result)
 	}
@@ -661,11 +730,19 @@ var sqlReturningWord = regexp.MustCompile(`(?i)\bRETURNING\b`)
 // sqlSelectCap is limit for a statement that only reads. A change runs to its
 // end: SQLite stops it when the rows are not read.
 func sqlSelectCap(query string, limit int) int {
-	code := sqlCode(query)
-	if sqlWith.MatchString(code) && sqlChangeWords.MatchString(code) || !sqlRowWords.MatchString(code) {
+	if !sqlOnlyReads(query) {
 		return 0
 	}
 	return limit
+}
+
+// sqlOnlyReads reports whether query gives rows and changes nothing.
+func sqlOnlyReads(query string) bool {
+	code := sqlCode(query)
+	if sqlWith.MatchString(code) && sqlChangeWords.MatchString(code) {
+		return false
+	}
+	return sqlRowWords.MatchString(code)
 }
 
 func sqlReturnsRows(query string) bool {

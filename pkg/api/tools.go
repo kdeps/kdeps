@@ -312,6 +312,10 @@ func writeToolError(w http.ResponseWriter, err error) {
 	if errors.As(err, &upstream) {
 		doc.UpstreamStatus = upstream.HTTPStatus()
 	}
+	var coded interface{ Reason() string }
+	if errors.As(err, &coded) {
+		doc.Reason = coded.Reason()
+	}
 	writeJSON(w, doc.Code, doc)
 }
 

@@ -64,9 +64,20 @@ type modelFailure interface {
 	ModelFailure() (status int, code, message string, details map[string]any)
 }
 
+// codedFailure is a failed tool call that says why, such as CONFLICT for a
+// database row that is there already.
+type codedFailure interface {
+	error
+	Reason() string
+}
+
 // errorKind is error.type for an error that has no code of its own: the code
-// of a failed model call, TIMEOUT, or execution_error.
+// of a failed model call or tool, TIMEOUT, or execution_error.
 func errorKind(err error) string {
+	var coded codedFailure
+	if errors.As(err, &coded) && coded.Reason() != "" {
+		return coded.Reason()
+	}
 	var model modelFailure
 	if errors.As(err, &model) {
 		if _, code, _, _ := model.ModelFailure(); code != "" {
