@@ -1485,3 +1485,43 @@ func TestWorkflowValidator_TypoHints(t *testing.T) {
 		t.Errorf("ValidateTargetAction() = %v", err)
 	}
 }
+
+func TestWorkflowValidator_RequiresCycles(t *testing.T) {
+	step := func(id string, requires ...string) *domain.Resource {
+		return &domain.Resource{ActionID: id, Requires: requires}
+	}
+	tests := []struct {
+		name  string
+		steps []*domain.Resource
+		want  []string // one line for each cycle
+	}{
+		{"a diamond is no cycle", []*domain.Resource{
+			step("end", "left", "right"), step("left", "start"), step("right", "start"), step("start"),
+		}, nil},
+		{"itself", []*domain.Resource{step("a", "a")}, []string{
+			"resource 'a' requires 'a', which waits for it: a -> a; remove one of these requires",
+		}},
+		{"a chain behind another step", []*domain.Resource{
+			step("end", "a"), step("a", "b"), step("b", "c"), step("c", "a"),
+		}, []string{"resource 'a' requires 'b', which waits for it: a -> b -> c -> a; remove one of these requires"}},
+		{"two cycles and an unknown step", []*domain.Resource{
+			step("a", "b"), step("b", "a"), step("c", "d"), step("d", "c", "nope"),
+		}, []string{
+			"resource 'd' depends on unknown resource 'nope'",
+			"resource 'a' requires 'b', which waits for it: a -> b -> a; remove one of these requires",
+			"resource 'c' requires 'd', which waits for it: c -> d -> c; remove one of these requires",
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validator.NewWorkflowValidator(nil).ValidateDependencies(&domain.Workflow{Resources: tt.steps})
+			got := ""
+			if err != nil {
+				got = err.Error()
+			}
+			if want := strings.Join(tt.want, "\n"); got != want {
+				t.Errorf("got:\n%s\nwant:\n%s", got, want)
+			}
+		})
+	}
+}
