@@ -77,6 +77,10 @@ func validateUnknownKeys(data []byte) []string {
 	llmKeys := knownLLMKeys()
 	topKeys := slices.Sorted(maps.Keys(knownTopLevelKeys))
 	for _, k := range topUnknown {
+		if now := goneTopLevelKeys[k]; now != "" {
+			warnings = append(warnings, fmt.Sprintf("%s is a key of an older kdeps, and has no effect: %s", k, now))
+			continue
+		}
 		if llmKeys[k] {
 			warnings = append(warnings, fmt.Sprintf(
 				"%s is at the top level, where kdeps does not read it: move it below llm: and indent it by two spaces",

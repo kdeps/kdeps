@@ -110,6 +110,15 @@ func TestApplyApprovalEmailEnv(t *testing.T) {
 }
 
 // TestValidateUnknownKeys_ApprovalEmail: approval_email is known, a typo in it is not.
+func TestValidateUnknownKeys_OlderKdeps(t *testing.T) {
+	got := validateUnknownKeys([]byte("bot_connections:\n  telegram:\n    botToken: x\nsmtp_connections: {}\n"))
+	require.Len(t, got, 2)
+	assert.Contains(t, got[0], "bot_connections is a key of an older kdeps, and has no effect")
+	assert.Contains(t, got[0], "kdeps secret set telegram_bot_token")
+	assert.NotContains(t, got[0], "did you mean")
+	assert.Contains(t, got[1], "/workflow/resources/email")
+}
+
 func TestValidateUnknownKeys_ApprovalEmail(t *testing.T) {
 	w := validateUnknownKeys([]byte("approval_email:\n  to: a@b.c\n  smtp_hots: x\n"))
 	require.Len(t, w, 1)

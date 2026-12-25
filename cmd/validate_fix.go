@@ -241,7 +241,12 @@ func projectYAML(path string) ([]string, error) {
 	dir := path
 	if !info.IsDir() {
 		if slices.Contains([]string{".kdeps", ".kagency", ".komponent"}, filepath.Ext(path)) {
-			return nil, fmt.Errorf("%s is a package: run kdeps validate --fix in the project, and pack it again", path)
+			return nil, fmt.Errorf(
+				"%s is a package: run kdeps validate --fix in the folder of the project, and pack it again. "+
+					"Without that folder, unpack the package first: tar xzf %s",
+				path,
+				shellPath(path),
+			)
 		}
 		if projectOf(path) != "" || !isManifest(filepath.Base(path)) {
 			return []string{path}, nil
