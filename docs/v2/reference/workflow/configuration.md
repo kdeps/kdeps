@@ -304,6 +304,30 @@ the values) under `[3/5] Setting up environment`. `kdeps bundle package`
 leaves `.env` (and every other dot file) out of the package, so a deployed
 agent gets its values from its own environment. See [LLM backends](/workflow/resources/llm-backends) for routing.
 
+## Databases
+
+`databases` gives the project SQLite databases of its own. A [`sql`](/reference/resources/sql) step and the `sql_read` tool use one by its name, with no connection string. [Store data](/workflow/databases) has a full example.
+
+```yaml
+# workflow.yaml
+databases:
+  main:                    # connectionName: main
+    file: data/shop.db     # default: data/main.db (data/ and the name)
+    setup: db/             # a folder, an SQL file, or a list of them
+```
+
+| Key | Default | Description |
+|---|---|---|
+| `file` | `data/NAME.db` | Path of the database, from the folder of `workflow.yaml`. kdeps makes the file and its folder. |
+| `setup` | | SQL files that make the tables. In a folder, the `.sql` files run in the order of their names. |
+
+- Each setup file runs once for a database, all of it or nothing. kdeps writes the names of the files that ran in the table `kdeps_setup`. To change a table, add a file.
+- `kdeps validate` and `kdeps run` first try the setup files on an empty database in memory, so a mistake in the SQL does not reach your data. `kdeps validate` also warns about a query of a step that names a table or a column that is not there.
+- `kdeps test` uses a new, empty database for each run. It never opens your data, or the database of the environment variable below.
+- Foreign keys count (`PRAGMA foreign_keys` is on). In a database of `sql_connections`, SQLite ignores them unless the connection string ends with `?_foreign_keys=on`.
+- `KDEPS_SQL_CONNECTIONS_<NAME>_CONNECTION` in the environment or in `.env` puts another database in its place, such as a PostgreSQL server. kdeps does not run the setup files there. An entry with the same name in `~/.kdeps/config.yaml` does not count: it can belong to another project.
+- When you run a package (`.kdeps`, `.kagency` or one binary), the database is in the folder where you run it, at the same path.
+
 ## SQL connections
 
 The connection string (DSN) lives in `~/.kdeps/config.yaml` (machine-local, never committed). The [`sql` component](/workflow/resources/sql) names it with `connectionName`.

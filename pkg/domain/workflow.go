@@ -56,6 +56,10 @@ type Workflow struct {
 	Resources  []*Resource      `yaml:"resources,omitempty"` // Can be inline or loaded from resources/ directory.
 	Tests      []TestCase       `yaml:"evals,omitempty"`     // Cases run by kdeps test.
 
+	// Databases are the SQLite databases of the project, by the
+	// connectionName that its sql steps use.
+	Databases map[string]Database `yaml:"databases,omitempty"`
+
 	// Components maps component name -> parsed Component definition.
 	// Populated by the parser when loading components alongside the workflow.
 	// Engine uses this map to execute run.component: calls.

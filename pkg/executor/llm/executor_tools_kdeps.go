@@ -133,13 +133,13 @@ func (c *toolConversation) get() any {
 	return c.msgs
 }
 
-// withMemory is the run's context carrying its memory store (kdeps run
+// withMemory is the run's context for a tool call: it names the workflow, and carries its memory store (kdeps run
 // --memory) for the memory_* tools, as agent mode attaches its own.
 func withMemory(ctx *executor.ExecutionContext) context.Context {
 	if ctx.AgentMemoryStore == nil {
-		return ctx.Ctx
+		return api.WithWorkflow(ctx)
 	}
-	return api.WithMemory(ctx.Ctx, api.MemoryOpts{Store: memoryStore{ctx.AgentMemoryStore}})
+	return api.WithMemory(api.WithWorkflow(ctx), api.MemoryOpts{Store: memoryStore{ctx.AgentMemoryStore}})
 }
 
 // memoryStore serves a workflow run's memory store to the memory tools.

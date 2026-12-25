@@ -36,6 +36,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -160,6 +161,14 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	}
 	defer os.RemoveAll(memoryDir)
 	agent.UseTemporaryMemory(memoryDir)
+	// The databases of the project (databases:) are new and empty too.
+	databaseDir, err := os.MkdirTemp("", "kdeps-test-databases-")
+	if err != nil {
+		return fmt.Errorf("database folder of the evals: %w", err)
+	}
+	defer os.RemoveAll(databaseDir)
+	api.UseTemporaryDatabases(databaseDir)
+	defer api.UseTemporaryDatabases("")
 	// The warning goes after the results, not between two of them.
 	warningDue := agent.HoldUnrestrictedWarning()
 	defer func() {

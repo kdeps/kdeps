@@ -96,6 +96,7 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'workflow.yaml', '/workflow/configuration'],
   ['Workflow basics', 'Input sources', '/workflow/input-sources'],
   ['Workflow basics', 'Chat bots', '/workflow/chat-bots'],
+  ['Workflow basics', 'Store data', '/workflow/databases'],
   ['Workflow basics', 'Make a report', '/workflow/reports'],
   ['Workflow basics', 'Work in any language', '/workflow/languages'],
   ['Data and checks', 'Expressions', '/workflow/expressions'],
@@ -557,6 +558,7 @@ export default defineConfig({
             { text: 'Inline resources', link: '/workflow/inline-resources' },
             { text: 'Input sources', link: '/workflow/input-sources' },
             { text: 'Chat bots', link: '/workflow/chat-bots' },
+            { text: 'Store data', link: '/workflow/databases' },
             { text: 'Make a report', link: '/workflow/reports' },
             { text: 'Work in any language', link: '/workflow/languages' },
           ]

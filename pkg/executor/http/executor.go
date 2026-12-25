@@ -138,7 +138,7 @@ func (e *Executor) Execute(
 		}
 	}
 
-	req, client, err := e.createRequest(callerContext(ctx), resolvedConfig, method, urlStr, body, headers, proxy)
+	req, client, err := e.createRequest(api.WithWorkflow(ctx), resolvedConfig, method, urlStr, body, headers, proxy)
 	if err != nil {
 		return nil, err
 	}

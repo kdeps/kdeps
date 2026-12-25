@@ -18,6 +18,8 @@ get('q')                     # Auto-detect source
 get('Authorization', 'header') # Get from headers
 get('user_id', 'session')    # Get from session
 get('API_KEY', 'env')        # Get environment variable
+get('limit', 10)             # 10 when there is no limit: a default of any type
+get('limit', 'param', 10)    # The source, and then the default
 ```
 
 ### Set(key, value, storage?)

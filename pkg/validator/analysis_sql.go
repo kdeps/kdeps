@@ -25,9 +25,9 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-// sqlQueryText returns the query texts of a sql component call: query, and
+// SQLQueries returns the query texts of a sql component call: query, and
 // each queries[].query.
-func sqlQueryText(with map[string]interface{}) []string {
+func SQLQueries(with map[string]interface{}) []string {
 	var out []string
 	if q, ok := with["query"].(string); ok {
 		out = append(out, q)
@@ -70,7 +70,7 @@ func detectSQLTemplateInQuery(workflow *domain.Workflow) []AnalysisIssue {
 // templatedQuery returns the first query of a sql component call that has a
 // {{ }} template, or "".
 func templatedQuery(with map[string]interface{}) string {
-	for _, q := range sqlQueryText(with) {
+	for _, q := range SQLQueries(with) {
 		if strings.Contains(q, "{{") {
 			return q
 		}

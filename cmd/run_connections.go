@@ -325,6 +325,11 @@ func collectRuntimeRefs(wf *domain.Workflow) *connCollector {
 		}
 	}
 	c.scanComponentConnections(wf)
+	// The databases of the project need no connection string.
+	c.refs = slices.DeleteFunc(c.refs, func(r connRef) bool {
+		_, own := wf.Databases[r.name]
+		return own && r.kind == config.ConnKindSQL
+	})
 	return c
 }
 

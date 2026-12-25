@@ -181,10 +181,12 @@ func TestEveryShippedComponentCallsTheAPI(t *testing.T) {
 
 // sessionOpsTools are the tools that live only in an agent session. The
 // chat loop registers each one itself; they have no kdeps API route.
-var sessionOpsTools = []string{ //nolint:gochecknoglobals // fixed list
-	"identity_get", "judge_verdict", "knowledge_card_get", "knowledge_card_update",
-	"knowledge_note_save", "knowledge_recall", "load_skill", "load_tools", "plan_update",
-	"subagent", "ask_question",
+func sessionOpsTools() []string {
+	return []string{
+		"identity_get", "judge_verdict", "knowledge_card_get", "knowledge_card_update",
+		"knowledge_note_save", "knowledge_recall", "load_skill", "load_tools", "plan_update",
+		"subagent", "ask_question",
+	}
 }
 
 // TestEveryToolAssetHasAPIRoute guards the YAML side of the API contract: a
@@ -204,7 +206,7 @@ func TestEveryToolAssetHasAPIRoute(t *testing.T) {
 		if _, ok := toolReg[name]; ok {
 			continue
 		}
-		if slices.Contains(sessionOpsTools, name) {
+		if slices.Contains(sessionOpsTools(), name) {
 			continue
 		}
 		data, readErr := os.ReadFile(filepath.Join(dir, entry.Name()))

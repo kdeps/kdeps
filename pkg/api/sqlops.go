@@ -101,6 +101,9 @@ func sqlConnectionDSN(ctx context.Context, name string) (string, error) {
 	if name == "" {
 		return "", errors.New("sql: connectionName is required")
 	}
+	if own, ok, err := projectDatabase(ctx, name); ok || err != nil {
+		return own, err
+	}
 	dsn, err := sqlConnectionFromConfig(ctx, name)
 	if err != nil {
 		return "", err

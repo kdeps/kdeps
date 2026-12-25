@@ -152,3 +152,11 @@ func TestWorkflowKeyWarnings_TopLevel(t *testing.T) {
 	assert.Contains(t, warnings, "line 4: unknown key workflow.eval (did you mean workflow.evals?)")
 	assert.Contains(t, warnings, "line 5: pythonVersion goes under deploy.runtime")
 }
+
+func TestWorkflowKeyWarnings_Databases(t *testing.T) {
+	var wf Workflow
+	require.NoError(t, yaml.Unmarshal([]byte("kind: Workflow\ndatabases:\n  main: {setup: db/}\n"+
+		"  other:\n    path: x.db\n"), &wf))
+	require.Len(t, wf.KeyWarnings, 1)
+	assert.Contains(t, wf.KeyWarnings[0], "line 5: unknown key databases.other.path")
+}

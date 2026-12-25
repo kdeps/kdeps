@@ -38,6 +38,8 @@ component:
 
 ## Connections
 
+A project can have a SQLite database of its own, with no connection string: see [`databases`](/reference/workflow/configuration#databases). For any other database, add a connection.
+
 Connection strings live in `~/.kdeps/config.yaml`, never in `workflow.yaml`. The component gives the name of the connection. The kdeps API reads its string from `config.yaml` in the process. As a result, the password is never in the request or on a command line.
 
 ```yaml

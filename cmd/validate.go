@@ -318,7 +318,7 @@ func (v *validation) workflowFile(workflowPath string) error {
 	}
 
 	// Print analysis warnings (non-fatal).
-	v.warn("", filepath.Dir(workflowPath), validator.AnalyzeWorkflow(workflow).Warnings())
+	v.warn("", filepath.Dir(workflowPath), workflowWarnings(workflow))
 	for _, w := range settingWarnings {
 		v.warnText("", w)
 	}
@@ -493,7 +493,7 @@ func (v *validation) agents(agencyPath string, agentPaths []string) ([]validator
 			continue
 		}
 		fmt.Fprintf(v.out, "  - Agent %q validated\n", workflow.Metadata.Name)
-		v.warn("  ", filepath.Dir(agentPath), validator.AnalyzeWorkflow(workflow).Warnings())
+		v.warn("  ", filepath.Dir(agentPath), workflowWarnings(workflow))
 		for _, w := range settingWarnings {
 			v.warnText("  ", w)
 		}

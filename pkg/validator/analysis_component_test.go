@@ -147,3 +147,13 @@ func TestAnalyzeWorkflow_ComponentVersionAndFolder(t *testing.T) {
 	assert.Empty(t, validator.AnalyzeWorkflow(callOf(comp, call, dir)).Issues,
 		"an installed component is not the user's to change")
 }
+
+// The params of a SQL statement are a list, or an object for :name placeholders.
+func TestAnalyzeWorkflow_NamedSQLParams(t *testing.T) {
+	comp := &domain.Component{
+		Metadata:  domain.ComponentMetadata{Name: "sql"},
+		Interface: &domain.ComponentInterface{Inputs: []domain.ComponentInput{{Name: "params", Type: "array"}}},
+	}
+	call := &domain.ComponentCallConfig{Name: "sql", With: map[string]any{"params": map[string]any{"id": 1}}}
+	assert.Empty(t, texts(validator.AnalyzeWorkflow(callOf(comp, call, "")).Issues))
+}
