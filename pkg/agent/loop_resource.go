@@ -76,6 +76,7 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			Live:         req.Live,
 			AutoRetryMax: loopRetries(req.Chat),
 			Subagent:     subagentSpec(req.Ctx, req.Subagent),
+			StepTools:    stepTools(req.Own),
 			// Ask mode asks a person as a step's approval: does.
 			Approver:    loopApprover(req.Approve),
 			OnToolCall:  req.OnToolCall,
@@ -153,9 +154,68 @@ func loopSessionKey(wf *domain.Workflow, session string) string {
 func loopResourceTools(req executorLLM.LoopRequest) (*kdepstools.Registry, error) {
 	loop := domain.ChatLoopConfig{Tools: req.Tools}
 	if loop.NoTools() {
-		var none *kdepstools.Registry
-		return none, nil
+		if len(req.Own) == 0 {
+			var none *kdepstools.Registry
+			return none, nil
+		}
+		return withOwnTools(req.Ctx, req.Workflow, kdepstools.NewRegistry(), req.Own)
 	}
+	reg, err := builtinLoopTools(req)
+	if err != nil {
+		return nil, err
+	}
+	return withOwnTools(req.Ctx, req.Workflow, reg, req.Own)
+}
+
+// withOwnTools adds the tools of the chat's tools: to reg. One of the project
+// replaces the built-in tool of its name.
+func withOwnTools(
+	ctx context.Context, wf *domain.Workflow, reg *kdepstools.Registry, own []domain.Tool,
+) (*kdepstools.Registry, error) {
+	var all *kdepstools.Registry
+	for _, t := range own {
+		if t.Execute != nil {
+			reg.Register(&kdepstools.Tool{
+				Name: t.Name, Description: t.Description, Parameters: maps.Clone(t.Parameters), Execute: t.Execute,
+			})
+			continue
+		}
+		if loopOwnTool(t.Name) {
+			continue
+		}
+		builtin := reg.Get(t.Name)
+		if builtin == nil {
+			if all == nil {
+				all = builtinToolRegistry(ctx)
+			}
+			var err error
+			if all, err = installLoopTools(ctx, wf, all, []string{t.Name}); err != nil {
+				return nil, err
+			}
+			builtin = all.Get(t.Name)
+		}
+		builtin.OnDemand = false
+		if t.Description != "" {
+			builtin.Description = t.Description
+		}
+		reg.Register(builtin)
+	}
+	return reg, nil
+}
+
+// stepTools are the names of the tools in own that run a part of the project.
+func stepTools(own []domain.Tool) map[string]bool {
+	names := map[string]bool{}
+	for _, t := range own {
+		if t.Execute != nil {
+			names[t.Name] = true
+		}
+	}
+	return names
+}
+
+// builtinLoopTools is every built-in tool, or those that loop.tools names.
+func builtinLoopTools(req executorLLM.LoopRequest) (*kdepstools.Registry, error) {
 	memory := loopMemory(req)
 	all := builtinToolRegistry(req.Ctx)
 	if len(req.Tools) == 0 {
@@ -255,6 +315,9 @@ func installLoopTools(
 	ctx context.Context, wf *domain.Workflow, all *kdepstools.Registry, names []string,
 ) (*kdepstools.Registry, error) {
 	registerConnectors(ctx, all, wf)
+	names = slices.DeleteFunc(slices.Clone(names), func(name string) bool {
+		return executorLLM.IsOwnComponent(wf, name) // the chat brings it, see withOwnTools
+	})
 	unknown := unknownTools(all, names)
 	if len(unknown) == 0 {
 		return all, nil
@@ -287,7 +350,8 @@ func installLoopTools(
 	if near := suggest.Closest(unknown[0], have); near != "" {
 		hint = fmt.Sprintf(" (did you mean %s?)", near)
 	}
-	return nil, fmt.Errorf("unknown loop tool(s) %s%s; built-in tools: %s",
+	return nil, fmt.Errorf("unknown loop tool(s) %s%s. A step of the project is a tool under tools.list, "+
+		"with script: and its actionId. Built-in tools: %s",
 		strings.Join(unknown, ", "), hint, strings.Join(have, ", "))
 }
 

@@ -36,13 +36,17 @@ import (
 // LoopRequest is one chat: loop: call, resolved: the model, the rendered
 // prompt and the conversation id.
 type LoopRequest struct {
-	Ctx       context.Context
-	Workflow  *domain.Workflow
-	Model     string
-	Backend   string
-	BaseURL   string
-	Prompt    string
-	Tools     []string
+	Ctx      context.Context
+	Workflow *domain.Workflow
+	Model    string
+	Backend  string
+	BaseURL  string
+	Prompt   string
+	Tools    []string
+	// Own are the tools under tools: of the chat: steps, components, MCP servers
+	// and A2A agents of the project, each with its Execute. One with no Execute
+	// is a built-in tool that tools.list names.
+	Own       []domain.Tool
 	MaxRounds int
 	Session   string
 	// Subagent is model.subagent, the model of the chat's subagents.
@@ -145,6 +149,7 @@ func (e *Executor) executeLoop(
 		Chat:      chat,
 		System:    system,
 		Tools:     resolved.Loop.Tools,
+		Own:       e.ownTools(ctx, resolved),
 		MaxRounds: resolved.Loop.MaxRounds,
 		Session:   session,
 		Subagent:  resolved.Subagent,

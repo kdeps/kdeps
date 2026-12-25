@@ -100,6 +100,10 @@ type Config struct {
 	// OnToolCall is told about each tool call after it ran, with the error the
 	// model got. Nil: nobody logs them.
 	OnToolCall func(tool string, took time.Duration, err error)
+	// StepTools are the tools that run a step or component of the project. Each
+	// step asks for its own permission, so the call needs none, unless the
+	// policy names the tool.
+	StepTools map[string]bool
 	// MockResult gives the result of a call in place of the tool, in a kdeps
 	// test case; false runs the tool.
 	MockResult func(tool string) (string, bool, error)
@@ -2565,6 +2569,9 @@ func printBufferedToolOutput(f *os.File, termW io.Writer, sameLine bool) bool {
 // a session-scoped approval token. On a non-interactive path ask falls back to
 // the static env mode so headless runs never block.
 func (l *Loop) checkToolPermission(canonical, rawArgs string) (string, bool) {
+	if _, listed := loadPermissionPolicy().Tools[canonical]; l.config.StepTools[canonical] && !listed {
+		return "", false
+	}
 	reason, blocked := l.checkToolPermissionRaw(canonical, rawArgs)
 	mode := l.config.PermissionMode
 	if mode == "" {

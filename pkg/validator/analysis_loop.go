@@ -43,11 +43,8 @@ func detectLoopIgnoredKeys(workflow *domain.Workflow) []AnalysisIssue {
 			continue
 		}
 		var keys []string
-		if len(r.Chat.Tools) > 0 || r.Chat.ToolsAuto {
-			keys = append(keys, "tools.list")
-		}
-		if len(r.Chat.ComponentTools) > 0 {
-			keys = append(keys, "tools.components")
+		if r.Chat.ToolsAuto {
+			keys = append(keys, "tools.list: auto")
 		}
 		if r.Chat.ToolChoice != "" {
 			keys = append(keys, "tools.choice")

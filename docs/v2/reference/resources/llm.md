@@ -637,13 +637,43 @@ request -> chat (loop) -> tool rounds -> reply -> next resource
 - `tools` can also name a [connector of the project](/reference/resources/connectors#your-own-connector) (`components/NAME/tool.yaml`). A loop with no `tools:` list does not offer it.
 - The loop uses the rest of the chat too: the system prompt in `context.scenario`, `context.messages`, `context.files`, `skills`, the settings under `model`, and `harness.output`. kdeps adds the system prompt to its own instructions for the loop. On each request, `context.messages` goes before the stored conversation of `session`, so set one or the other for history.
 - `model.timeout` limits each model call, not the full turn.
-- The loop does not use `tools.list`, `tools.components`, `tools.choice`, `tools.maxRounds` or `rag.chunk`. `kdeps validate` warns about them. Use `loop.tools` and `loop.maxRounds`.
+- The model can also call the steps, components, MCP servers and A2A agents under `tools`. See [Your own tools in a loop](#your-own-tools-in-a-loop).
+- The loop does not use `tools.list: auto`, `tools.choice`, `tools.maxRounds` or `rag.chunk`. `kdeps validate` warns about them. Use `loop.tools` and `loop.maxRounds`.
 - The output has the plain chat shape: the reply is at `get('id').message.content`. Judges under `guardrails` review it as usual.
 - How many tool rounds a turn takes depends on the task. A one-step task ends after that action. A larger task keeps going. Each round adds what happened to the context, and the task at hand stays in front of that context. After 8 tool rounds, the loop waits for a done signal before the next resource runs. The model ends with a line that is exactly `OK: everything is done`, or a line that is only `OK`. kdeps then marks the job and every task finished. A reply without that signal gets `nudge-done-signal` (twice) and then one tool-free request. If the signal is still missing, the reply says the job is not finished.
 - File tools stay inside the workspace: the working directory of `kdeps run`, or `KDEPS_WORKSPACE_ROOT`. For a path outside it, the run waits for a person: `kdeps approve` lists the path.
 - With the `interactive` input source, each line of the prompt is one request to this chat. See [Input sources](/reference/workflow/input-sources#interactive-source).
 - `loop.maxRounds` counts the model calls. The last one has no tools, because it must give the answer: `maxRounds: 5` is at most 4 tool rounds and the answer. In a chat without `loop:`, `tools.maxRounds: 5` is 5 tool rounds.
 - An unknown tool name fails the resource and lists the built-in tools. `subagent`, `ask_question` and `load_tools` come with every loop that has tools, so you do not need to list them.
+
+### Your own tools in a loop
+
+`loop.tools` names built-in tools and components of the project. `tools.list` and `tools.components` work as in a [chat without a loop](/reference/workflow/tools), so a step, an MCP server or another agent can be a tool of the loop:
+
+<div v-pre>
+
+```yaml
+# resources/support.yaml
+actionId: support
+chat:
+  context:
+    prompt: "{{ input('message') }}"
+  loop:
+    tools: [read_file]      # built-in tools, and names from components/
+  tools:
+    list:
+      - name: find_order
+        description: Find an order by its number
+        script: findOrder                  # actionId of a step
+        parameters:
+          id: {type: integer, description: The order number, required: true}
+```
+
+</div>
+
+- With `loop.tools: none`, the loop has the tools under `tools` and no other built-in tool than `subagent`, `ask_question` and `load_tools`.
+- A tool of the project replaces a built-in tool that has the same name.
+- The [permission mode](/reference/safety) is checked for each step that the tool runs, as in a chat without a loop. To set the tier of the tool itself, name it under `tools:` in your policy file.
 
 ## Stream the reply
 
