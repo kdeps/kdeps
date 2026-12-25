@@ -148,7 +148,7 @@ func TestPlan_RunPlanPackageAgencyInvalid(t *testing.T) {
 	require.NoError(t, os.WriteFile("workflow.yaml", bad, 0o600))
 	_, err = runRootOut(t, "run", "workflow.yaml", "--plan")
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "workflow.yaml:8:19: target action 'no-such-step' not found in resources")
+	assert.Contains(t, err.Error(), "workflow.yaml:9:19: target action 'no-such-step' not found in resources")
 	require.NoError(t, os.WriteFile("workflow.yaml", raw, 0o600))
 
 	t.Chdir("..")
