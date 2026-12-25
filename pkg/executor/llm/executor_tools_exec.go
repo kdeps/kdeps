@@ -25,7 +25,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -48,7 +47,8 @@ func (e *Executor) executeToolCalls(
 		toolMap[tool.Name] = tool
 	}
 
-	for _, toolCall := range toolCalls {
+	subagents := e.startSubagents(ctx, toolCalls, toolMap, guard)
+	for i, toolCall := range toolCalls {
 		toolName, arguments, toolCallID, ok := parseToolCallFunction(toolCall)
 		if !ok {
 			continue
@@ -70,9 +70,8 @@ func (e *Executor) executeToolCalls(
 			continue
 		}
 
-		started := time.Now()
-		result, execErr := e.executeTool(toolDef, arguments, ctx)
-		e.logToolCall(ctx, toolName, time.Since(started), execErr)
+		result, took, execErr := e.runOrWait(subagents[i], toolDef, arguments, ctx)
+		e.logToolCall(ctx, toolName, took, execErr)
 		if guard != nil && !toolbudget.ReadOnly(toolName) {
 			guard.changed(toolName, arguments) // also after an error: it may have done a part
 		}

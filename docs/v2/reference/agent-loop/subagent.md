@@ -39,7 +39,22 @@ The model calls `subagent` when a task needs a second opinion with no shared ass
 - `task` is the whole job: the subagent knows nothing else, so it names files by path.
 - `instructions` becomes the subagent's system prompt, for example a reviewer persona.
 - `tools` lists read-only tools (tier `T0` in `policy/permission.yaml`). The default is every read-only tool of the chat. kdeps refuses a write tool or `bash_exec` before the subagent starts.
+- Names from other agents also work: `prompt` or `description` for `task`, `system` or `role` for `instructions`, and `task` or `spawn_agent` for the tool.
 - A subagent cannot start another subagent. The `subagent-max-rounds` event (20) sets the maximum number of tool rounds.
+
+## Test a chat that uses subagents
+
+A [test case](/reference/workflow/testing#have-the-model-call-a-tool) has no model, so a subagent cannot run in it. Give its report with `result:`:
+
+```yaml
+mock:
+  review:
+    toolCalls:
+      - name: subagent
+        arguments: {task: "Review webhooks.md"}
+        result: "No retry after a timeout."
+    reply: "One problem: no retry after a timeout."
+```
 
 ## The subagent channel
 
@@ -50,6 +65,24 @@ The model calls `subagent` when a task needs a second opinion with no shared ass
 llm:
   subagent: current    # current | free | a model id
 ```
+
+A workflow chat can have its own setting, which wins over `config.yaml`. It takes the same values and can be an expression:
+
+<div v-pre>
+
+```yaml
+# resources/review.yaml
+chat:
+  model:
+    name: gpt-4o
+    subagent: gpt-4o-mini     # current | free | a model id
+  context:
+    prompt: "{{ input('message') }}"
+  loop:
+    tools: [read_file, search_local]
+```
+
+</div>
 
 - `current` is the chat's model (the default).
 - `free` picks from the larger half of the OpenRouter free catalog (`models/openrouter`), one id per call.

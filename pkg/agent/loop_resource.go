@@ -75,6 +75,7 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			Chat:         req.Chat,
 			Live:         req.Live,
 			AutoRetryMax: loopRetries(req.Chat),
+			Subagent:     subagentSpec(req.Ctx, req.Subagent),
 			// Ask mode asks a person as a step's approval: does.
 			Approver:    loopApprover(req.Approve),
 			OnToolCall:  req.OnToolCall,
@@ -113,8 +114,11 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 }
 
 // applyLoopProfile sets who the agent of ctx is, and what it may do, from its
-// profile in config.yaml.
+// profile in config.yaml. The tools of a test case can have fixed results.
 func applyLoopProfile(ctx context.Context, cfg *Config) {
+	if mock, ok := cfg.Streamer.(*mockModel); ok {
+		cfg.MockResult = mock.result
+	}
 	if mode := permissionModeFor(ctx); mode != resolvePermissionMode() {
 		cfg.PermissionMode = mode
 	}

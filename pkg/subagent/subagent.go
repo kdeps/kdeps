@@ -23,6 +23,7 @@
 package subagent
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"slices"
@@ -50,6 +51,11 @@ type Settings struct {
 	ReadOnly func(tool string) bool
 	// Definition is the tool's model-facing description and parameters.
 	Definition func() (domain.Tool, bool)
+	// Model picks the model, backend and base URL of a subagent from the
+	// setting of the chat (model.subagent), else the one of config.yaml, else
+	// the chat's own. ToolName is the tool that a model means by another name.
+	Model    func(ctx context.Context, spec, model, backend, baseURL string) (string, string, string)
+	ToolName func(name string, known func(string) bool) string
 }
 
 //nolint:gochecknoglobals // process-wide settings, installed once at startup
@@ -95,6 +101,14 @@ func Definition() (domain.Tool, bool) {
 	return domain.Tool{}, false
 }
 
+// Model is the model, backend and base URL of a subagent of a chat on model.
+func Model(ctx context.Context, spec, model, backend, baseURL string) (string, string, string) {
+	if f := current().Model; f != nil {
+		return f(ctx, spec, model, backend, baseURL)
+	}
+	return model, backend, baseURL
+}
+
 // Request is one subagent call's arguments.
 type Request struct {
 	Task         string
@@ -104,17 +118,33 @@ type Request struct {
 
 // ParseArgs reads a subagent call's arguments; task is required.
 func ParseArgs(args map[string]any) (Request, error) {
-	task, _ := args["task"].(string)
-	instructions, _ := args["instructions"].(string)
+	task := firstText(args, "task", "prompt", "description", "question", "input", "query")
+	instructions := firstText(args, "instructions", "system", "role", "persona")
 	r := Request{
 		Task:         strings.TrimSpace(task),
 		Instructions: strings.TrimSpace(instructions),
 		Tools:        ToolNames(args["tools"]),
 	}
 	if r.Task == "" {
-		return r, errors.New("subagent: task is required")
+		return r, errors.New("subagent: task is required: the whole job in words, with each file by its path")
 	}
 	return r, nil
+}
+
+// firstText is the first of the named arguments that has a text: models that
+// know another agent's tool use the names of that one.
+func firstText(args map[string]any, names ...string) string {
+	for _, name := range names {
+		if text, _ := args[name].(string); strings.TrimSpace(text) != "" {
+			return text
+		}
+	}
+	return ""
+}
+
+// Key identifies a request: two calls with one key are one job.
+func (r Request) Key() string {
+	return strings.Join([]string{r.Task, r.Instructions, strings.Join(r.Tools, ",")}, "\x00")
 }
 
 // ToolNames reads a tool list sent as "a, b", ["a","b"] or []string.
@@ -155,14 +185,25 @@ func Tools(available, names []string) ([]string, error) {
 	if len(names) == 0 {
 		return allowed, nil
 	}
-	var refused []string
+	var picked, refused []string
 	for _, n := range names {
-		if !slices.Contains(allowed, n) {
+		if f := current().ToolName; f != nil {
+			n = f(n, func(name string) bool { return slices.Contains(available, name) })
+		}
+		switch {
+		case !slices.Contains(allowed, n):
 			refused = append(refused, n)
+		case !slices.Contains(picked, n):
+			picked = append(picked, n)
 		}
 	}
 	if len(refused) > 0 {
-		return nil, fmt.Errorf("subagent: not a read-only tool here: %s", strings.Join(refused, ", "))
+		have := "none; leave tools out"
+		if len(allowed) > 0 {
+			have = strings.Join(allowed, ", ")
+		}
+		return nil, fmt.Errorf("subagent: not a read-only tool here: %s. A subagent can have: %s",
+			strings.Join(refused, ", "), have)
 	}
-	return names, nil
+	return picked, nil
 }

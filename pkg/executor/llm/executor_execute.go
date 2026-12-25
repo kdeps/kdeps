@@ -23,6 +23,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/bodylimit"
@@ -123,7 +124,8 @@ func (e *Executor) executeChat(
 	thinking := resolvedConfig.Thinking
 	applyThinkingDefault(resolvedConfig, modelStr)
 	conv := &toolConversation{msgs: messages}
-	messages, allTools, err := e.offeredTools(ctx, resolvedConfig, conv)
+	var usage usageMeter
+	messages, allTools, err := e.offeredTools(ctx, resolvedConfig, conv, &usage)
 	if err != nil {
 		return nil, chatRun{}, err
 	}
@@ -132,7 +134,6 @@ func (e *Executor) executeChat(
 	requestConfig.Live = newLiveReply(ctx, resolvedConfig)
 	timeout := e.resolveTimeout(resolvedConfig)
 
-	var usage usageMeter
 	raw, forget, err := e.remembered(resolvedConfig, (&modelCalls{
 		e: e, ctx: ctx.Ctx, cfg: resolvedConfig, timeout: timeout, usage: &usage,
 		thinking: thinking, routes: fallbackRoutes,
@@ -190,14 +191,14 @@ func (e *Executor) executeChat(
 // offeredTools is every tool the chat offers the model, and the conversation
 // with the skills it can load.
 func (e *Executor) offeredTools(
-	ctx *executor.ExecutionContext, cfg *domain.ChatConfig, conv *toolConversation,
+	ctx *executor.ExecutionContext, cfg *domain.ChatConfig, conv *toolConversation, usage *usageMeter,
 ) ([]map[string]any, []domain.Tool, error) {
 	withAutoTools(cfg)
 	chatTools, err := kdepsTools(withMemory(ctx), cfg.Tools, e.loopApprover(ctx), conv)
 	if err != nil {
 		return nil, nil, err
 	}
-	if err = e.withSubagent(ctx, cfg, chatTools); err != nil {
+	if err = e.withSubagent(ctx, cfg, chatTools, usage); err != nil {
 		return nil, nil, err
 	}
 	messages, chatTools, err := withSkills(ctx, cfg, conv.msgs, chatTools)
@@ -334,6 +335,11 @@ func (e *Executor) mockLoopCalls(ctx *executor.ExecutionContext, config *domain.
 	return e.mockResult(&answered)
 }
 
+// toolNamed is the place of the tool name in tools, or -1.
+func toolNamed(tools []domain.Tool, name string) int {
+	return slices.IndexFunc(tools, func(t domain.Tool) bool { return t.Name == name })
+}
+
 // mockToolCalls runs the tool calls that an eval case's mock: has the model
 // make, as the calls of a real reply run. The chat's answer is the mock's
 // reply, or else the result of the last call. A call that fails fails the
@@ -351,6 +357,17 @@ func (e *Executor) mockToolCalls(ctx *executor.ExecutionContext, config *domain.
 	tools := mergeComponentTools(chatTools, resolved.ComponentTools, ctx.Workflow)
 	last := ""
 	for _, call := range config.MockCalls {
+		if text, mocked := call.ResultText(); mocked {
+			if toolNamed(tools, call.Name) < 0 {
+				return nil, fmt.Errorf("mock: tool call %s: tool %q not found", call.Name, call.Name)
+			}
+			e.logToolCall(ctx, call.Name, 0, nil)
+			last = text
+			continue
+		}
+		if i := toolNamed(tools, call.Name); i >= 0 && isSubagentTool(tools[i]) {
+			return nil, fmt.Errorf("mock: tool call %s: %w", call.Name, domain.ErrMockSubagent)
+		}
 		args, marshalErr := json.Marshal(call.Arguments)
 		if marshalErr != nil {
 			return nil, fmt.Errorf("mock: arguments of %s: %w", call.Name, marshalErr)

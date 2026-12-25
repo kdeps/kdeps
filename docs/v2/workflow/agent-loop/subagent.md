@@ -12,6 +12,8 @@ llm:
   subagent: current    # current | free | a model id
 ```
 
+One chat can set its own: `model.subagent` in the workflow.
+
 ## Read next
 
 - [Subagents reference](/reference/agent-loop/subagent) - every key, option and detail

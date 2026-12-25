@@ -19,8 +19,10 @@
 package agent
 
 import (
+	"context"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 )
 
@@ -43,14 +45,27 @@ func ResolveSubagent(spec, curModel, curBackend, curBase string) (string, string
 	if !ok {
 		return curModel, curBackend, curBase, false
 	}
-	if backend == "" {
-		backend = curBackend
+	if backend == "" || executorLLM.OverrideURL() != "" {
+		backend = curBackend // KDEPS_LLM_OVERRIDE_URL answers for every provider
 	}
 	base := ""
 	if backend == curBackend {
 		base = curBase
 	}
 	return model, backend, base, true
+}
+
+// subagentSpec is the subagent setting of a chat: its own model.subagent, or
+// llm.subagent of config.yaml.
+func subagentSpec(ctx context.Context, own string) string {
+	if strings.TrimSpace(own) != "" {
+		return own
+	}
+	cfg, err := config.LoadStructFor(ctx)
+	if err != nil {
+		return ""
+	}
+	return cfg.LLM.Subagent
 }
 
 func normalizeSubagent(v string) string {

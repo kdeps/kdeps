@@ -19,12 +19,14 @@
 package agent
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"maps"
 	"strings"
+	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/parallel"
@@ -41,6 +43,7 @@ const toolNameSubagent = subagent.Name
 func (l *Loop) sideLoopConfig(systemPrompt string, maxRounds int) Config {
 	model, backend, baseURL := l.subagentChat()
 	return Config{
+		Subagent:      l.config.Subagent,
 		Model:         model,
 		Backend:       backend,
 		BaseURL:       baseURL,
@@ -73,11 +76,10 @@ type subagentResult struct {
 	err error
 }
 
-// subagentKey identifies a call by its arguments. encoding/json sorts map
-// keys, so the same arguments give the same key.
+// subagentKey identifies a call by what it asks for.
 func subagentKey(args map[string]any) string {
-	b, _ := json.Marshal(args)
-	return string(b)
+	req, _ := subagent.ParseArgs(args)
+	return req.Key()
 }
 
 // startSubagents starts the subagent calls of a round together, up to the
@@ -86,6 +88,9 @@ func subagentKey(args map[string]any) string {
 // round reaches it. The returned func
 // drops what the round did not take.
 func (l *Loop) startSubagents(calls []domain.StreamedToolCall) func() {
+	if l.registry == nil || l.registry.Get(toolNameSubagent) == nil {
+		return func() {} // each call fails: there is no such tool here
+	}
 	var batch []map[string]any
 	for _, tc := range calls {
 		args := map[string]any{}
@@ -155,6 +160,7 @@ func (l *Loop) runSubagent(args map[string]any) (string, error) {
 		return "", err
 	}
 	cfg := l.sideLoopConfig(subagent.SystemPrompt(req.Instructions), subagent.MaxRounds())
+	cfg.OnToolCall = l.toldOfSubagentCall
 	sub := New(l.ctx, l.engine, l.workflow, reg, cfg)
 	sub.eventLoop = toolNameSubagent
 	out, runErr := sub.RunStreaming(l.ctx, req.Task, io.Discard)
@@ -167,6 +173,17 @@ func (l *Loop) runSubagent(args map[string]any) (string, error) {
 		return "", fmt.Errorf("subagent: %w", runErr)
 	}
 	return "", errors.New("subagent: the subagent returned nothing")
+}
+
+// toldOfSubagentCall passes a tool call of a subagent on to the run log, one at
+// a time: subagents run side by side.
+func (l *Loop) toldOfSubagentCall(tool string, took time.Duration, err error) {
+	if l.config.OnToolCall == nil {
+		return
+	}
+	l.subagentMu.Lock()
+	defer l.subagentMu.Unlock()
+	l.config.OnToolCall(tool, took, err)
 }
 
 // subagentRegistry is the tools a subagent may call: this loop's read-only
@@ -210,6 +227,11 @@ func configureSubagent() {
 			return harnessRender("subagent-system", struct{ Instructions string }{instructions})
 		},
 		ReadOnly: func(tool string) bool { return requiredPermission(tool) == PermissionReadOnly },
+		Model: func(ctx context.Context, spec, model, backend, baseURL string) (string, string, string) {
+			model, backend, baseURL, _ = ResolveSubagent(subagentSpec(ctx, spec), model, backend, baseURL)
+			return model, backend, baseURL
+		},
+		ToolName: resolveToolName,
 		Definition: func() (domain.Tool, bool) {
 			d, ok := toolDefinitions[toolNameSubagent]
 			if !ok {

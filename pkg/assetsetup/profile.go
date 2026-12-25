@@ -90,6 +90,7 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 	if still := unmet(need); len(still) > 0 {
 		return notInstalled(still, nil)
 	}
+	completeSets(ctx, w, root, c, need)
 	return nil
 }
 

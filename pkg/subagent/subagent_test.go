@@ -19,6 +19,7 @@
 package subagent_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -71,7 +72,16 @@ func TestTools(t *testing.T) {
 	assert.Equal(t, []string{"web_search"}, got)
 
 	_, err = subagent.Tools(available, []string{"write_file", "nope", "read_file"})
-	require.EqualError(t, err, "subagent: not a read-only tool here: write_file, nope")
+	require.EqualError(t, err,
+		"subagent: not a read-only tool here: write_file, nope. A subagent can have: read_file, web_search")
+
+	_, err = subagent.Tools([]string{"write_file"}, []string{"write_file"})
+	require.EqualError(t, err,
+		"subagent: not a read-only tool here: write_file. A subagent can have: none; leave tools out")
+
+	got, err = subagent.Tools(available, []string{"read_file", "read_file"})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"read_file"}, got)
 }
 
 func TestParseArgs(t *testing.T) {
@@ -80,7 +90,25 @@ func TestParseArgs(t *testing.T) {
 	assert.Equal(t, subagent.Request{Task: "check", Instructions: "role", Tools: []string{"a", "b"}}, r)
 
 	_, err = subagent.ParseArgs(map[string]any{"task": " "})
-	require.EqualError(t, err, "subagent: task is required")
+	require.ErrorContains(t, err, "subagent: task is required")
+
+	// Arguments of the same tool in other agents.
+	r, err = subagent.ParseArgs(map[string]any{"description": "short", "prompt": "the job", "role": "critic"})
+	require.NoError(t, err)
+	assert.Equal(t, subagent.Request{Task: "the job", Instructions: "critic", Tools: []string{}}, r)
+	assert.NotEqual(t, r.Key(), subagent.Request{Task: "the job"}.Key())
+}
+
+func TestModel(t *testing.T) {
+	subagent.Configure(subagent.Settings{})
+	model, backend, base := subagent.Model(t.Context(), "other", "m", "b", "u")
+	assert.Equal(t, []string{"m", "b", "u"}, []string{model, backend, base})
+	subagent.Configure(subagent.Settings{Model: func(_ context.Context, spec, _, b, u string) (string, string, string) {
+		return spec, b, u
+	}})
+	t.Cleanup(func() { subagent.Configure(subagent.Settings{}) })
+	model, _, _ = subagent.Model(t.Context(), "other", "m", "b", "u")
+	assert.Equal(t, "other", model)
 }
 
 func TestToolNames(t *testing.T) {

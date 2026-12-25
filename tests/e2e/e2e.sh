@@ -142,6 +142,7 @@ scenario test_examples_design_review.sh
 scenario test_workflow_judges.sh
 scenario test_workflow_kdeps_tools.sh
 scenario test_workflow_subagent.sh
+scenario test_subagent_mock.sh
 scenario test_workflow_chat_rounds.sh
 scenario test_workflow_chat_cache.sh
 scenario test_workflow_reply_clean.sh

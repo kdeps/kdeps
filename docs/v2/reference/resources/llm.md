@@ -138,6 +138,7 @@ chat:
     topP: 0.9             # nucleus sampling threshold (0.0 to 1.0)
     frequencyPenalty: 0.0 # penalises tokens that have appeared frequently (-2.0 to 2.0)
     presencePenalty: 0.0  # penalises any token that has appeared at all (-2.0 to 2.0)
+    subagent: qwen3       # the model of this chat's subagents (default: this chat's model)
   context:
     role: user            # role for this message: user, assistant, system
 
@@ -862,7 +863,7 @@ The memory tools (`memory_save`, `memory_search`, `memory_delete`, `memory_query
 
 A chat can use an OpenRouter free model (`backend: openrouter`, an id ending in `:free`). If the provider rate-limits or refuses the request, the chat moves to the next free id (`openrouter-provider-limit`, `openrouter-refusal` events). It stays on the id that answered. Free-model requests share the `openrouter-free-per-minute` queue.
 
-`subagent` hands a task to a fresh chat call on the same model. It has not seen this chat and gets only the chat's read-only tools (`read_file`, `web_search`, `calculator`, ...), never a write tool or another subagent. It returns a plain-text report as the tool result.
+`subagent` hands a task to a fresh chat call. It has not seen this chat and gets only the chat's read-only tools (`read_file`, `web_search`, `calculator`, ...), never a write tool or another subagent. It returns a plain-text report as the tool result.
 
 ```yaml
 chat:
@@ -874,6 +875,10 @@ chat:
       - name: read_file    # read-only: the subagent may use it
       - name: write_file   # not read-only: only this chat may use it
 ```
+
+A subagent uses the model of the chat. Set another one in `model.subagent`, for example a smaller model for simple reading work. Without it, `subagent:` under `llm:` in `~/.kdeps/config.yaml` counts. The [subagents reference](/reference/agent-loop/subagent#the-subagent-channel) lists the values.
+
+When a reply of the model opens with two or more `subagent` calls, they run at the same time. Other calls run one at a time: the model gets the result of the first and the names of the calls that did not run. The tokens of a subagent count in the `usage` of the chat.
 
 Its prompt is the `subagent-system` harness. Its tool rounds are the `subagent-max-rounds` event.
 

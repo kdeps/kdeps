@@ -186,6 +186,7 @@ var (
 		map[string]string{
 			"model":                   "model.name",
 			"backend":                 "model.backend",
+			"subagent":                "model.subagent",
 			"timeout":                 "model.timeout",
 			"streaming":               "model.streaming",
 			"thinking":                "model.thinking",

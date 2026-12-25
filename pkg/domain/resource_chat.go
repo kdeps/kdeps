@@ -75,6 +75,9 @@ type ChatConfig struct {
 	// router or KDEPS_DEFAULT_BACKEND); may be set in YAML to a backend name or
 	// to "system". The router and auto-router overwrite it at runtime.
 	Backend string `yaml:"backend,omitempty"`
+	// Subagent is the model that the subagent tool of this chat uses: current
+	// (the chat's model), free, or a model id. Empty follows llm.subagent.
+	Subagent string `yaml:"subagent,omitempty"`
 	// BaseURL is a runtime field set by the LLM router or env vars.
 	BaseURL string `yaml:"-"`
 	// MockReply, when set, is the reply of this call: an eval case's mock:

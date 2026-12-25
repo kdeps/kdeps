@@ -54,3 +54,24 @@ func TestMockModel_CallsThenAnswers(t *testing.T) {
 	_, _, err = m.StreamChat(t.Context(), chat, io.Discard)
 	require.ErrorContains(t, err, "mock: arguments of x")
 }
+
+func TestMockModel_Result(t *testing.T) {
+	m := &mockModel{calls: []domain.MockToolCall{
+		{Name: "web_search", Result: map[string]any{"n": 1}}, {Name: "calculator"}, {Name: toolNameSubagent},
+	}}
+	_, mocked, err := m.result("web_search")
+	require.NoError(t, err)
+	assert.False(t, mocked, "no call was made yet")
+	m.round = 1
+	text, mocked, err := m.result("web_search")
+	require.NoError(t, err)
+	assert.True(t, mocked)
+	assert.JSONEq(t, `{"n":1}`, text)
+	m.round = 2
+	_, mocked, err = m.result("calculator")
+	require.NoError(t, err)
+	assert.False(t, mocked)
+	m.round = 3
+	_, _, err = m.result(toolNameSubagent)
+	require.ErrorIs(t, err, domain.ErrMockSubagent)
+}
