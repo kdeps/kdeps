@@ -27,6 +27,7 @@ import (
 	"os"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 
 	"github.com/moby/moby/api/types/build"
 	"github.com/moby/moby/client"
@@ -56,6 +57,17 @@ func (c *Client) BuildImage(
 		Remove:     true,
 		Version:    build.BuilderV1,
 		NoCache:    noCache,
+	}
+
+	args, warning := netenv.ImageBuildArgs()
+	if warning != "" {
+		fmt.Fprintln(os.Stderr, "Warning: "+warning)
+	}
+	if len(args) > 0 {
+		buildOptions.BuildArgs = make(map[string]*string, len(args))
+		for name, value := range args {
+			buildOptions.BuildArgs[name] = &value
+		}
 	}
 
 	resp, err := c.Cli.ImageBuild(ctx, buildContext, buildOptions)

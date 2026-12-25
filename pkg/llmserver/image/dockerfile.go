@@ -27,6 +27,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/recipe"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 )
 
 // Files of the docker build context.
@@ -208,6 +209,13 @@ func RenderFiles(req BuildRequest) (map[string]string, error) {
 		return nil, err
 	}
 	files := map[string]string{fileDockerfile: df, fileEntrypoint: ep}
+	ca, err := netenv.ImageCA()
+	if err != nil {
+		return nil, err
+	}
+	if ca != nil {
+		files[netenv.ImageCAFile] = string(ca)
+	}
 	if req.pulls() {
 		files[filePullScript] = "#!/bin/sh\nset -e\n" + pullScript(req.Recipe)
 	}
@@ -240,6 +248,9 @@ func RenderDockerfile(req BuildRequest) (string, error) {
 	}
 	fmt.Fprintf(&b, "FROM %s\n\n", from)
 	b.WriteString("USER root\n")
+	if lines := netenv.ImageCALines(); lines != "" {
+		b.WriteString(lines + "\n\n")
+	}
 	writePackages(&b, req, from)
 	writeInstall(&b, r.Engine.Install)
 	writeModelFile(&b, req)

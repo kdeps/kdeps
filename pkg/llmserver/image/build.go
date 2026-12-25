@@ -22,10 +22,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
+
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 )
 
 // DockerBuild writes context files and runs docker build.
@@ -49,6 +53,9 @@ func DockerBuild(ctx context.Context, req BuildRequest, workDir, dockerPath stri
 			return writeErr
 		}
 	}
+	if _, warning := netenv.ImageBuildArgs(); warning != "" {
+		fmt.Fprintln(os.Stderr, "Warning: "+warning)
+	}
 	//nolint:gosec // G204: dockerPath is caller-controlled (default "docker")
 	cmd := exec.CommandContext(ctx, dockerPath, buildArgs(req)...)
 	cmd.Dir = workDir
@@ -68,6 +75,12 @@ func buildArgs(req BuildRequest) []string {
 	}
 	if env := req.Recipe.Models.TokenEnv; env != "" && req.pulls() && os.Getenv(env) != "" {
 		args = append(args, "--secret", "id="+env+",env="+env)
+	}
+	// By name only: docker reads the value, which can have a password, from its
+	// own variables.
+	proxy, _ := netenv.ImageBuildArgs()
+	for _, name := range slices.Sorted(maps.Keys(proxy)) {
+		args = append(args, "--build-arg", name)
 	}
 	return append(args, ".")
 }

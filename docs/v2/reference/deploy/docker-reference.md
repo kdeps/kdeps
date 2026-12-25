@@ -118,6 +118,8 @@ kdeps bundle build app.kdeps --show-dockerfile
 docker info
 ```
 
+Behind the proxy of a company, see [Docker images](/workflow/company-network#docker-images).
+
 ### Image too large
 
 1. Use `alpine` base OS

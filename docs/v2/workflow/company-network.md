@@ -83,6 +83,25 @@ KDEPS_CA_FILE=/etc/ssl/example-root-ca.pem
 
 `KDEPS_CA_FILE` is `network.ca_file`. One `http_request` step can use a different proxy or certificate: see [`proxy` and `tls`](/reference/resources/http-client).
 
+## Docker images
+
+`kdeps bundle build` and `kdeps llm build` use both settings:
+
+- The steps of the build use the proxy. The image does not keep its address or its password.
+- The image has your certificate, and trusts it.
+
+A proxy on this computer (`127.0.0.1`) does not work in a build, because the build runs in its own container. Give it an address that containers can reach. With Docker Desktop, that is `http://host.docker.internal:PORT`.
+
+The Docker daemon downloads the base images itself, with its own settings. See [Daemon proxy configuration](https://docs.docker.com/engine/daemon/proxy/).
+
+Give the proxy to a container when you start it:
+
+```bash
+docker run -e HTTPS_PROXY=http://proxy.example.com:8080 myagent:1.0.0
+```
+
+In Kubernetes, put the same variable in the `env` of the container.
+
 ## What does not use the proxy
 
 - Databases and email (SMTP and IMAP) connect directly. A proxy for web pages does not pass them on.

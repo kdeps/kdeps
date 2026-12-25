@@ -61,8 +61,10 @@ func Advice(err error) string {
 }
 
 // ProxyHost is the address of the proxy for HTTPS, without its login, or "".
-func ProxyHost() string {
-	value := httpproxy.FromEnvironment().HTTPSProxy
+func ProxyHost() string { return hostOf(httpproxy.FromEnvironment().HTTPSProxy) }
+
+// hostOf is the host and port of the address of a proxy.
+func hostOf(value string) string {
 	if _, after, found := strings.Cut(value, "://"); found {
 		value = after
 	}
