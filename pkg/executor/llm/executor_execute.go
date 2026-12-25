@@ -127,7 +127,7 @@ func (e *Executor) executeChat(
 	if err != nil {
 		return nil, chatRun{}, err
 	}
-	requestConfig := e.resolveChatRequestConfig(resolvedConfig, allTools, backendName)
+	requestConfig := e.resolveChatRequestConfig(resolvedConfig, allTools)
 	requestConfig.ToolChoice = resolvedConfig.ToolChoice
 	requestConfig.Live = newLiveReply(ctx, resolvedConfig)
 	timeout := e.resolveTimeout(resolvedConfig)

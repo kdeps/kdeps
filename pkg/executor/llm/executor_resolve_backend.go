@@ -45,7 +45,7 @@ func resolveBackendAndBaseURL(config *domain.ChatConfig) (string, string) {
 // resolveChatRequestConfig builds a ChatRequestConfig with resolved defaults
 // for streaming, and pre-merged tools converted to API format.
 func (e *Executor) resolveChatRequestConfig(
-	config *domain.ChatConfig, allTools []domain.Tool, backendName string,
+	config *domain.ChatConfig, allTools []domain.Tool,
 ) ChatRequestConfig {
 	streaming := config.Streaming
 	if !streaming {
