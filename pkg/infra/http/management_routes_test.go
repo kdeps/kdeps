@@ -24,6 +24,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // TestHandleManagementUpdatePackage_AbsoluteEntryPath exercises the
@@ -459,6 +460,39 @@ func TestHandleManagementStatus_WithWorkflow(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "test-agent", wf["name"])
 	assert.Equal(t, "1.0.0", wf["version"])
+}
+
+func TestHandleManagementUsage(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv(usage.DirEnv, dir)
+	for _, agent := range []string{"test-agent", "other"} {
+		ctx := usage.WithRun(t.Context(), usage.Run{Agent: agent, Client: "web"})
+		usage.Record(ctx, "s", usage.Call{Model: "m", Input: 10, Output: 5})
+	}
+	workflow := &domain.Workflow{}
+	workflow.Metadata.Name = "test-agent"
+	server := makeTestServer(t, workflow)
+	get := func(query string) (int, map[string]any) {
+		rec := httptest.NewRecorder()
+		server.HandleManagementUsage(rec, httptest.NewRequest(stdhttp.MethodGet, "/_kdeps/usage"+query, nil))
+		var body map[string]any
+		require.NoError(t, json.NewDecoder(rec.Body).Decode(&body))
+		return rec.Code, body
+	}
+
+	code, body := get("?by=client&since=2d")
+	assert.Equal(t, stdhttp.StatusOK, code)
+	rows, _ := body["rows"].([]any)
+	require.Len(t, rows, 1)
+	row, _ := rows[0].(map[string]any)
+	assert.Equal(t, "web", row["client"])
+	assert.EqualValues(t, 15, row["totalTokens"], "only the calls of this agent")
+
+	code, _ = get("?by=nothing")
+	assert.Equal(t, stdhttp.StatusBadRequest, code)
+	t.Setenv(usage.DirEnv, "off")
+	code, _ = get("")
+	assert.Equal(t, stdhttp.StatusNotFound, code)
 }
 
 // TestHandleManagementUpdateWorkflow_EmptyBody checks that an empty body returns 400.

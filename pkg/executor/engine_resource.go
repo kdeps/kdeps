@@ -174,6 +174,7 @@ func eventUsage(used usage.Totals) *events.Usage {
 	return &events.Usage{
 		Model: used.Model, Calls: used.Calls,
 		InputTokens: used.Input, CachedTokens: used.Cached, OutputTokens: used.Output,
+		CostUSD: used.Cost,
 	}
 }
 

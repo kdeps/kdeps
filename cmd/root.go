@@ -44,6 +44,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/telemetry"
 	kupgrade "github.com/kdeps/kdeps/v3/pkg/upgrade"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -98,6 +99,9 @@ func Execute(v, c string) error {
 	if traceErr != nil {
 		fmt.Fprintf(os.Stderr, "kdeps: OpenTelemetry export is off: %v\n", traceErr)
 		stopTraces = func(context.Context) error { return nil }
+	}
+	if usageErr := usage.KeepHistory(); usageErr != nil {
+		fmt.Fprintf(os.Stderr, "kdeps: the token usage is not saved: %v\n", usageErr)
 	}
 	err := rootCmd.Execute()
 	api.StopBashJobs() // the servers and jobs that an agent started
@@ -375,7 +379,7 @@ func needsConfig(cmd *cobra.Command) bool {
 var assetFreeCommands = []string{
 	"install", "update", "upgrade", "config", "uninstall", "list", "profile", "search", "info", "create", "verify",
 	"secret", "instrument", "token", "commands", "help", "completion", "__complete", "__completeNoDesc",
-	"model-guard", "approve", "reject", "mirror",
+	"model-guard", "approve", "reject", "mirror", "usage",
 }
 
 // commandSets are the asset sets each top-level command loads; a command
@@ -588,6 +592,7 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 func addPackageCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupPackage, newBundleCmd())
 	addCommandToGroup(rootCmd, groupPackage, newTokenCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newUsageCmd())
 }
 
 func addDistributeCommands(rootCmd *cobra.Command) {

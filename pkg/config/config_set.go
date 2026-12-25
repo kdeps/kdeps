@@ -22,6 +22,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"reflect"
 	"slices"
@@ -65,7 +66,7 @@ func SetSettings(agentName string, assignments []string) ([]string, error) {
 		if checkErr != nil {
 			return nil, checkErr
 		}
-		path := strings.Split(name, ".")
+		path := settingPath(name)
 		if agentName != "" {
 			path = append([]string{"agents", agentName}, path...)
 		}
@@ -78,6 +79,17 @@ func SetSettings(agentName string, assignments []string) ([]string, error) {
 		return nil, fmt.Errorf("parse %s: %w", file, err)
 	}
 	return lines, afero.WriteFile(AppFS, file, []byte(text), configFilePerm)
+}
+
+// settingPath is the keys of a setting. The name of a model can have dots:
+// llm.prices.gpt-5.2.input.
+func settingPath(name string) []string {
+	if model, ok := strings.CutPrefix(name, pathLLMPrices+"."); ok {
+		if at := strings.LastIndex(model, "."); at > 0 {
+			return []string{"llm", "prices", model[:at], model[at+1:]}
+		}
+	}
+	return strings.Split(name, ".")
 }
 
 // settingLine says what changed, and names the variable that hides it.
@@ -102,6 +114,9 @@ func settingValue(agentName, name, value string) (any, error) {
 	}
 	if name == pathLLMModels {
 		return modelsValue(value), nil
+	}
+	if strings.HasPrefix(name, pathLLMPrices) {
+		return priceValue(name, value)
 	}
 	fields := (&Config{}).Settings()
 	at := slices.IndexFunc(fields, func(f SettingField) bool { return f.Path == name })
@@ -138,6 +153,28 @@ func settingValue(agentName, name, value string) (any, error) {
 
 // noValue takes a setting away.
 func noValue() any { return nil }
+
+// priceValue is the value of llm.prices.MODEL.input, .output or .cached.
+func priceValue(name, value string) (any, error) {
+	path := settingPath(name)
+	if len(path) != pricePathLen || !slices.Contains(priceKeys(), path[pricePathLen-1]) {
+		return nil, fmt.Errorf("%s: write llm.prices.MODEL.input, .output or .cached, "+
+			"for example llm.prices.gpt-6-luna.input=0.25 (USD for 1M tokens)", name)
+	}
+	if value == "" {
+		return noValue(), nil
+	}
+	usd, err := strconv.ParseFloat(value, 64)
+	if err != nil || !(usd >= 0) || math.IsInf(usd, 0) {
+		return nil, fmt.Errorf("%s takes a number of USD for 1M tokens, not %q", name, value)
+	}
+	return usd, nil
+}
+
+// pricePathLen is the number of keys in llm.prices.MODEL.input.
+const pricePathLen = 4
+
+func priceKeys() []string { return []string{"input", "output", "cached"} }
 
 // modelsValue is llm.models from names with commas between them.
 func modelsValue(value string) any {

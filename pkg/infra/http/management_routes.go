@@ -21,6 +21,9 @@ package http
 import (
 	stdhttp "net/http"
 	"path/filepath"
+	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // SetupManagementRoutes registers the internal management API routes that allow
@@ -41,6 +44,7 @@ func (s *Server) registerManagementRoute(
 func (s *Server) SetupManagementRoutes() {
 	debugEnter("SetupManagementRoutes")
 	s.registerManagementRoute(methodGet, "/status", s.HandleManagementStatus)
+	s.registerManagementRoute(methodGet, "/usage", s.HandleManagementUsage)
 	s.registerManagementRoute(methodGet, "/openapi", s.HandleManagementOpenAPI)
 	s.registerManagementRoute(methodGet, "/schema", s.HandleManagementSchema)
 	s.registerManagementRoute(methodPut, "/workflow", s.HandleManagementUpdateWorkflow)
@@ -53,6 +57,29 @@ func (s *Server) SetupManagementRoutes() {
 func (s *Server) HandleManagementStatus(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
 	debugEnter("HandleManagementStatus")
 	writeWorkflowStatusJSON(w, s.lockedWorkflow(), managementOKStatus)
+}
+
+// HandleManagementUsage returns the tokens and the cost of the workflow's
+// model calls: ?since= and ?by= as in kdeps usage.
+// GET /_kdeps/usage.
+func (s *Server) HandleManagementUsage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	debugEnter("HandleManagementUsage")
+	dir := usage.HistoryDir()
+	if dir == "" {
+		writeJSONResponse(w, stdhttp.StatusNotFound,
+			managementErrorPayload("there is no usage history: "+usage.DirEnv+" is off"))
+		return
+	}
+	query := usage.Query{Since: r.URL.Query().Get("since"), By: r.URL.Query().Get("by")}
+	if workflow := s.lockedWorkflow(); workflow != nil {
+		query.Agent = workflow.Metadata.Name
+	}
+	report, err := usage.NewReport(dir, query, time.Now())
+	if err != nil {
+		writeJSONResponse(w, stdhttp.StatusBadRequest, managementErrorPayload(err.Error()))
+		return
+	}
+	writeJSONResponse(w, stdhttp.StatusOK, report.Map())
 }
 
 // HandleManagementUpdateWorkflow accepts a new workflow YAML in the request body,

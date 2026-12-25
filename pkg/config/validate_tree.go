@@ -37,6 +37,7 @@ const (
 	pathLLMBackend  = "llm.backend"
 	pathLLMStrategy = "llm.strategy"
 	pathLLMModels   = "llm.models"
+	pathLLMPrices   = "llm.prices"
 )
 
 // notInProfile are the top-level keys of config.yaml that belong to this

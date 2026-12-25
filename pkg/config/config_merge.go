@@ -107,6 +107,7 @@ func mergeLLMKeys(dst, src *LLMKeys) {
 	if len(src.Models) > 0 {
 		dst.Models = src.Models
 	}
+	mergeMap(&dst.Prices, src.Prices)
 	setIntIfPositive(&dst.CtxSize, src.CtxSize)
 	setStrIfNotEmpty(&dst.ModelsDir, src.ModelsDir)
 	setStrIfNotEmpty(&dst.Aria2cFlags, src.Aria2cFlags)

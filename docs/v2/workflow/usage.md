@@ -39,12 +39,76 @@ apiResponse:
 | `cachedTokens` | The part of `promptTokens` that the provider read from its cache |
 | `completionTokens` | Tokens that the model wrote, its thinking included |
 | `totalTokens` | `promptTokens` and `completionTokens` together |
+| `cost` | USD, when each model has a [price](#prices); else null |
 
 A step that did not run, or that got its answer from [`model.cache`](/reference/resources/llm#keep-answers), has 0.
 
 ## In traces and events
 
-The step spans of [OpenTelemetry traces](/reference/advanced-config#opentelemetry-traces) carry `gen_ai.request.model`, `gen_ai.usage.input_tokens` and `gen_ai.usage.output_tokens`. In `--events`, `resource.completed` and `resource.failed` have a `usage` object.
+The step spans of [OpenTelemetry traces](/reference/advanced-config#opentelemetry-traces) carry `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens` and `kdeps.usage.cost_usd`. In `--events`, `resource.completed` and `resource.failed` have a `usage` object.
+
+## Prices
+
+kdeps does not know what your provider asks, so you give the price of each model. Look on the price page of the provider, and write USD for 1 million tokens:
+
+```bash
+kdeps config --set llm.prices.gpt-6-luna.input=0.25 \
+             --set llm.prices.gpt-6-luna.output=2 \
+             --set llm.prices.gpt-6-luna.cached=0.025
+```
+
+That writes `llm.prices` in `~/.kdeps/config.yaml`:
+
+```yaml
+llm:
+  prices:
+    gpt-6-luna: {input: 0.25, output: 2.00, cached: 0.025}   # an example, not a real price
+```
+
+- `cached` is the price of input from the prompt cache. Without it, kdeps counts that input at the price of `input`.
+- A name with a date, such as `my-model-2026-05-01`, uses the price of `my-model` when it has none of its own.
+- A model that runs on your own computer (`file` or `ollama`) costs 0.
+- A [route](/reference/resources/llm-routing) with `cost_per_input_token` and `cost_per_output_token` needs no price here.
+- `KDEPS_LLM_PRICES` sets the prices as JSON: `{"gpt-6-luna": {"input": 0.25, "output": 2}}`. It has priority over the file.
+
+Then the log has `cost_usd`, and `usage().cost` is the cost of the run in USD. `usage().cost` is null when a model has no price.
+
+The cost is a calculation from the tokens. The bill of your provider can differ, for example because of taxes, discounts or a price for each picture.
+
+## Over time
+
+`kdeps usage` adds up the calls of the last 30 days:
+
+```text
+$ kdeps usage
+Since 2026-11-26:
+
+AGENT    MODEL             CALLS  INPUT   CACHED  OUTPUT  COST
+invoices gpt-6-luna        212    512000  230400  81000   $0.2382
+support  claude-haiku-5-5  58     98000   0       21000   -
+TOTAL                      270    610000  230400  102000  $0.2382+
+```
+
+`-` says that the model has no price, and `+` that a part of the total has none. When you add the price later, past calls get a cost too.
+
+| Flag | Meaning |
+|---|---|
+| `--since` | `today`, `month`, a number of days (`7d`) or a date (`2026-12-01`) |
+| `--by` | What to group by: `agent`, `client`, `day`, `model`, `month`, `step`. Use commas for more than one |
+| `--agent` | Only this agent |
+| `--format` | `table`, `json` or `csv` |
+
+`--by client` shows what each [user or program](/reference/security#a-token-for-each-client) of your API took.
+
+A server gives the same numbers at [`GET /_kdeps/usage`](/reference/management-api#usage).
+
+### Where the numbers are
+
+kdeps writes one line for each model call to `~/.kdeps/usage`, in one file for each day. A line has the time, the agent, the step, the client, the model, the tokens and the cost. It has no prompt and no answer, and it stays on your computer. kdeps deletes a file after 400 days.
+
+- `KDEPS_USAGE_DIR` sets another folder. `KDEPS_USAGE_DIR=off` keeps no history.
+- A container loses the folder when it is replaced. Mount a volume, and set `KDEPS_USAGE_DIR` to it.
+- Agents with the same name in `metadata.name` count together.
 
 ## Not counted
 

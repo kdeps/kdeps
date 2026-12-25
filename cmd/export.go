@@ -31,6 +31,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
 	"github.com/kdeps/kdeps/v3/pkg/infra/iso"
 	"github.com/kdeps/kdeps/v3/pkg/infra/k8s"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // ExportFlags holds the flags for the export iso command.
@@ -76,6 +77,7 @@ func injectConfigEnv(workflow *domain.Workflow) {
 		"KDEPS_DEFAULT_BACKEND",
 		"KDEPS_LLM_BASE_URL",
 		"KDEPS_LLM_MODELS",
+		usage.PricesEnv,
 		"KDEPS_OFFLINE_MODE",
 		"OLLAMA_HOST",
 	} {

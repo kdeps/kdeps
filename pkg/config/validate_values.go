@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // validateValues checks field values for correctness.
@@ -61,6 +62,7 @@ func (c *Config) validateValues() []string {
 	}
 
 	warnings = append(warnings, c.settingWarnings("")...)
+	warnings = append(warnings, priceWarnings("", c.LLM.Prices)...)
 
 	if c.Knowledge != nil && c.Knowledge.Recall.Hops > 2 {
 		warnings = append(warnings, fmt.Sprintf(
@@ -69,6 +71,24 @@ func (c *Config) validateValues() []string {
 		))
 	}
 
+	return warnings
+}
+
+// priceWarnings finds prices that make the cost wrong.
+func priceWarnings(prefix string, prices map[string]usage.Price) []string {
+	var warnings []string
+	for _, model := range slices.Sorted(maps.Keys(prices)) {
+		p := prices[model]
+		at := prefix + pathLLMPrices + "." + model
+		switch {
+		case p.Input < 0 || p.Output < 0 || (p.Cached != nil && *p.Cached < 0):
+			warnings = append(warnings, at+" is below 0: use USD for 1M tokens")
+		case p.Input == 0 && p.Output > 0:
+			warnings = append(warnings, at+" has no price for input, so the cost is too low")
+		case p.Output == 0 && p.Input > 0:
+			warnings = append(warnings, at+" has no price for output, so the cost is too low")
+		}
+	}
 	return warnings
 }
 
@@ -85,6 +105,7 @@ func (c *Config) validateAgentProfiles(agentsDir string) []string {
 	for _, name := range slices.Sorted(maps.Keys(c.Agents)) {
 		profile := c.Agents[name]
 		warnings = append(warnings, profile.settingWarnings("agents."+name+".")...)
+		warnings = append(warnings, priceWarnings("agents."+name+".", profile.LLM.Prices)...)
 		if len(workflowNames) > 0 && !workflowNames[name] {
 			warnings = append(warnings, fmt.Sprintf(
 				"agents.%q does not match any installed workflow metadata.name", name))

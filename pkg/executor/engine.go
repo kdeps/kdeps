@@ -104,7 +104,11 @@ func (e *Engine) executeRun(
 	if err != nil {
 		return nil, fmt.Errorf("failed to create execution context: %w", err)
 	}
-	ctx.Ctx, _ = usage.WithMeter(cmp.Or(ctx.Ctx, runCtx))
+	run := usage.Run{Agent: workflow.Metadata.Name}
+	if reqCtx != nil {
+		run.Client, run.ID = reqCtx.Client, reqCtx.ID
+	}
+	ctx.Ctx = usage.WithRun(cmp.Or(ctx.Ctx, runCtx), run)
 	e.setupExecutionContext(ctx, workflow, reqCtx)
 	if reqCtx != nil && ctx.Session != nil {
 		// renewSession() changed the id: the caller sends the new one.

@@ -20,9 +20,12 @@ package config
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // setIfUnset sets a variable to a value of config.yaml, unless the variable
@@ -60,6 +63,27 @@ func applyRouterEnv(keys LLMKeys) {
 		if b, jsonErr := json.Marshal(uc); jsonErr == nil {
 			setIfUnset("KDEPS_LLM_ROUTER", string(b))
 		}
+	}
+}
+
+// applyPricesEnv puts llm.prices in KDEPS_LLM_PRICES, with the costs of
+// llm.models (USD for 1K tokens) for the models that have no price.
+func applyPricesEnv(keys LLMKeys) {
+	const thousand = 1000 // 1M tokens are 1000 times 1K
+	prices := map[string]usage.Price{}
+	for _, m := range keys.Models {
+		if m.CostPerInputToken != nil && m.CostPerOutputToken != nil {
+			prices[m.Model] = usage.Price{
+				Input: *m.CostPerInputToken * thousand, Output: *m.CostPerOutputToken * thousand,
+			}
+		}
+	}
+	maps.Copy(prices, keys.Prices)
+	if len(prices) == 0 {
+		return
+	}
+	if b, err := json.Marshal(prices); err == nil {
+		setIfUnset(usage.PricesEnv, string(b))
 	}
 }
 
@@ -152,6 +176,7 @@ func applyLLMEnv(keys LLMKeys) {
 		}
 	}
 	applyRouterEnv(keys)
+	applyPricesEnv(keys)
 }
 
 // applyDefaultsEnv maps global agent defaults to environment variables.

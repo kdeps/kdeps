@@ -20,7 +20,9 @@ package config
 
 import (
 	"fmt"
+	"maps"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -51,6 +53,7 @@ func SettingsInUse(agentName string) ([]SettingInUse, error) {
 			inProfile[f.Path] = f.Set
 		}
 		inProfile[pathLLMModels] = len(profile.LLM.Models) > 0
+		inProfile[pathLLMPrices] = len(profile.LLM.Prices) > 0
 		mergeConfig(cfg, &profile)
 	}
 	fields := cfg.Settings()
@@ -59,6 +62,10 @@ func SettingsInUse(agentName string) ([]SettingInUse, error) {
 			Path: pathLLMModels, Set: len(names) > 0, Value: strings.Join(names, ", "),
 		}}, fields...)
 	}
+	fields = append(fields, SettingField{
+		Path: pathLLMPrices, Set: len(cfg.LLM.Prices) > 0,
+		Value: strings.Join(slices.Sorted(maps.Keys(cfg.LLM.Prices)), ", "),
+	})
 	var out []SettingInUse
 	for _, f := range fields {
 		use := SettingInUse{Path: f.Path, Value: fmt.Sprint(f.Value), Source: "config.yaml"}
