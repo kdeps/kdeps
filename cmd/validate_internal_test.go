@@ -159,9 +159,8 @@ func TestValidateWorkflowFile_WithWarnings(t *testing.T) {
 func TestNewValidateCmd(t *testing.T) {
 	c := newValidateCmd()
 	require.NotNil(t, c)
-	assert.Equal(t, "validate [path]", c.Use)
+	assert.Equal(t, "validate [path...]", c.Use)
 	assert.Equal(t, "Validate YAML configuration", c.Short)
-	assert.NotNil(t, c.Args)
 	assert.NotNil(t, c.RunE)
 }
 

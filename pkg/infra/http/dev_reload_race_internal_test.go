@@ -184,7 +184,7 @@ func TestDevReload_FailedSaveNoticeAndHeader(t *testing.T) {
 		"apiResponse:\n  success: true\n  response:\n    ok: true\n"
 	require.NoError(t, os.WriteFile(resource, []byte(bad), 0o644))
 	s.runHotReload("resources changed")
-	assert.Contains(t, out.String(), "  Reload failed: failed to parse resource file resources/main.yaml")
+	assert.Contains(t, out.String(), filepath.Join("resources", "main.yaml")+":4:3: flow: ")
 	assert.Contains(t, out.String(), `did you mean "requires"?`)
 	assert.Contains(t, out.String(), "Still serving the last version that loaded")
 
@@ -195,7 +195,7 @@ func TestDevReload_FailedSaveNoticeAndHeader(t *testing.T) {
 	h.ServeHTTP(w, r)
 	assert.Equal(t, stdhttp.StatusOK, w.Code, "the last good workflow answers")
 	header := w.Header().Get(reloadErrorHeader)
-	assert.Contains(t, header, "resources/main.yaml")
+	assert.Contains(t, header, filepath.Join("resources", "main.yaml"))
 	assert.NotContains(t, header, "\n")
 
 	require.NoError(t, os.WriteFile(resource, good, 0o644))

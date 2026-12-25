@@ -738,7 +738,7 @@ resources:
       success: true
 EOF
 ROUTE_KEY_OUT=$("$KDEPS_BIN" validate "$ROUTE_KEY_DIR/workflow.yaml" 2>&1)
-if output_grep_fixed "line 11: unknown key deploy.apiServer.routes.rateLimit" "$ROUTE_KEY_OUT"; then
+if output_grep_fixed "workflow.yaml:11: unknown key deploy.apiServer.routes.rateLimit" "$ROUTE_KEY_OUT"; then
     test_passed "validate warns on an unknown route key"
 else
     test_failed "validate warns on an unknown route key" "$ROUTE_KEY_OUT"
@@ -756,7 +756,7 @@ check_invalid_workflow() {
     for sub in validate run; do
         out=$(KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" "$sub" "$dir/workflow.yaml" </dev/null 2>&1)
         rc=$?
-        if [ "$rc" -eq 1 ] && output_grep_fixed "Error: $want" "$out" &&
+        if [ "$rc" -eq 1 ] && output_grep_fixed "Error: " "$out" && output_grep_fixed "$want" "$out" &&
             { [ -z "$want2" ] || output_grep_fixed "$want2" "$out"; } &&
             ! grep -qE '\[[0-9]\] |schema validation failed|failed to parse workflow|This field is required' <<<"$out"; then
             test_passed "kdeps $sub: $name"
@@ -767,9 +767,9 @@ check_invalid_workflow() {
     rm -rf "$dir"
 }
 check_invalid_workflow "a missing key is said once" $'apiVersion: kdeps.io/v1\nkind: Workflow\n' \
-    "workflow validation failed:" "  - (root): metadata is required"
+    "workflow.yaml:1:1: metadata is required"
 check_invalid_workflow "a YAML syntax error names the line" $'not: [valid\n' \
-    "failed to parse YAML: yaml: line 1: did not find expected ',' or ']'"
+    "workflow.yaml:1: failed to parse YAML: did not find expected ',' or ']'"
 
 # Expression mistakes are found by kdeps validate, before the first request.
 expression_workflow() {

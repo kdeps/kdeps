@@ -19,6 +19,7 @@
 package yaml
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"path/filepath"
@@ -36,12 +37,18 @@ import (
 // subject to it.
 func checkComponentBackedActions(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: checkComponentBackedActions")
+	var problems []error
 	for _, resource := range workflow.Resources {
 		if err := checkResourceComponentBackedActions(resource); err != nil {
-			return err
+			if resource.SourceFile != "" && workflow.Dir != "" {
+				err = &domain.FileError{
+					File: filepath.Join(workflow.Dir, filepath.FromSlash(resource.SourceFile)), Err: err,
+				}
+			}
+			problems = append(problems, err)
 		}
 	}
-	return nil
+	return oneError(errors.Join(problems...))
 }
 
 func checkResourceComponentBackedActions(resource *domain.Resource) error {

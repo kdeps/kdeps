@@ -83,6 +83,35 @@ func UnknownCalls(expression string) []string {
 	return slices.DeleteFunc(v.called, func(name string) bool { return slices.Contains(known, name) })
 }
 
+// CallAtStart returns the function of a text that is one call and nothing else,
+// or fields of its result: output('llm').message. Any other text gives "".
+func CallAtStart(text string) string {
+	tree, err := parse(strings.TrimSpace(text))
+	if err != nil {
+		return ""
+	}
+	node := tree.Node
+	for {
+		switch n := node.(type) {
+		case *ast.ChainNode:
+			node = n.Node
+		case *ast.MemberNode:
+			node = n.Node
+		case *ast.CallNode:
+			id, ok := n.Callee.(*ast.IdentifierNode)
+			if !ok {
+				node = n.Callee
+				continue
+			}
+			return id.Value
+		case *ast.BuiltinNode:
+			return n.Name
+		default:
+			return ""
+		}
+	}
+}
+
 // callNames collects the names of the functions an expression calls, and the
 // names that it declares itself with let.
 type callNames struct {

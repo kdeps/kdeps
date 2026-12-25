@@ -19,6 +19,7 @@
 package yaml
 
 import (
+	"errors"
 	"os"
 	"path"
 	"path/filepath"
@@ -32,6 +33,8 @@ import (
 )
 
 // preprocessing, unmarshals into a raw map, and optionally calls validate.
+// readPreprocessAndValidateYAML reads the file at path, evaluates its
+// templates, and checks the result with validate.
 func (p *Parser) readPreprocessAndValidateYAML(
 	path string,
 	readErrMsg string,
@@ -58,7 +61,16 @@ func (p *Parser) readPreprocessAndValidateYAML(
 
 	// Call optional schema validator.
 	if validate != nil {
+		if rawData == nil {
+			return nil, domain.NewError(domain.ErrCodeParseError,
+				"the file has no content yet: write the YAML in it, or delete it", nil)
+		}
 		if validateErr := validate(rawData); validateErr != nil {
+			var doc yaml.Node
+			if yaml.Unmarshal([]byte(rendered.Text), &doc) == nil {
+				rendered.SetLines(&doc)
+				domain.LocateSchemaErrors(validateErr, &doc)
+			}
 			return nil, validateErr
 		}
 	}
@@ -107,7 +119,8 @@ func (p *Parser) loadResources(workflow *domain.Workflow, workflowPath string) e
 		workflow.Resources = make([]*domain.Resource, 0)
 	}
 
-	// Parse each resource file
+	// Parse each resource file, and go on after a mistake to find the others.
+	var problems []error
 	for _, entry := range entries {
 		name, ok := p.resourceFileToLoad(resourcesDir, entry)
 		if !ok {
@@ -117,18 +130,17 @@ func (p *Parser) loadResources(workflow *domain.Workflow, workflowPath string) e
 		resourcePath := filepath.Join(resourcesDir, name)
 		resource, parseErr := p.ParseResource(resourcePath)
 		if parseErr != nil {
-			// Log error but continue loading other resources
-			// Return error only if all resources fail to load
-			return domain.NewError(
+			problems = append(problems, domain.NewError(
 				domain.ErrCodeParseError,
 				"failed to parse resource file "+path.Join("resources", name),
 				parseErr,
-			)
+			))
+			continue
 		}
 
 		resource.SourceFile = path.Join("resources", name)
 		workflow.Resources = append(workflow.Resources, resource)
 	}
 
-	return nil
+	return oneError(errors.Join(problems...))
 }

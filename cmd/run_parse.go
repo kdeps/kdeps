@@ -25,6 +25,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
@@ -50,7 +51,7 @@ func ParseWorkflowFile(path string) (*domain.Workflow, error) {
 	// Parse workflow (this also loads resources via ParseWorkflow's internal loadResources call).
 	workflow, err := yamlParser.ParseWorkflow(path)
 	if err != nil {
-		return nil, err
+		return nil, validator.Located(err, path)
 	}
 
 	// Resources are already loaded by ParseWorkflow.loadResources, no need to load again.
@@ -78,7 +79,7 @@ func ParseAgencyFileWithParser(path string) (*domain.Agency, []string, *yaml.Par
 	// Parse agency.
 	agency, err := yamlParser.ParseAgency(path)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, validator.Located(err, path)
 	}
 
 	// Discover agent workflow paths.
@@ -104,7 +105,10 @@ func ValidateWorkflow(workflow *domain.Workflow) error {
 	workflowValidator := validator.NewWorkflowValidator(schemaValidator)
 
 	if err = workflowValidator.Validate(workflow); err != nil {
-		return err
+		if workflow.Dir == "" {
+			return err
+		}
+		return validator.Located(err, filepath.Join(workflow.Dir, manifest.WorkflowYAML))
 	}
 	// A chat's tools are installed on first use; a name no tool has
 	// stops here, not at the first request.

@@ -39,7 +39,7 @@ func TestAnalyzeWorkflow_UnansweredRoutes(t *testing.T) {
 		{"a method left out", &domain.ValidationsConfig{Methods: []string{"GET"}},
 			[]string{"route POST /api/a has no answer"}},
 		{"a route left out", &domain.ValidationsConfig{Routes: []string{"/api/b"}},
-			[]string{"route /api/a has no answer"}},
+			[]string{"route /api/a has no answer", `"/api/b" is not a path of deploy.apiServer.routes`}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

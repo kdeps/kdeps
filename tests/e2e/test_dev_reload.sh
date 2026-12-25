@@ -145,10 +145,10 @@ dr_run() {
     local headers
     headers=$(curl -s -D - -o /dev/null -X POST "http://127.0.0.1:16395/api/v1/chat" \
         -H "Authorization: Bearer dev-token" -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 60)
-    if grep -q "^  Reload failed: failed to parse resource file resources/llm.yaml" "$DR_LOG" &&
+    if grep -q "^  Reload failed: resources[^a-z]llm.yaml:[0-9]*:[0-9]*: chat.context" "$DR_LOG" &&
         grep -qF 'promt is not allowed; did you mean "prompt"?' "$DR_LOG" &&
         grep -q "Still serving the last version that loaded" "$DR_LOG" &&
-        grep -qi '^Kdeps-Reload-Error: .*resources/llm.yaml.*did you mean "prompt"' <<<"$headers"; then
+        grep -qi '^Kdeps-Reload-Error: .*resources[^a-z]llm.yaml.*did you mean "prompt"' <<<"$headers"; then
         test_passed "dev reload - a bad save prints a notice with did-you-mean, and answers carry it in a header"
     else
         test_failed "dev reload - a bad save prints a notice with did-you-mean, and answers carry it in a header" \

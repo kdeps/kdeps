@@ -35,7 +35,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the component's own resources run", Here: true},
 			{Label: "its output goes back to the caller"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run", "kdeps add", "kdeps info", "kdeps bundle package", "kdeps doctor", "kdeps env"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps add", "kdeps info", "kdeps bundle package", "kdeps doctor", "kdeps env"},
 		Code:   []string{"kdeps (agent loop)", "yaml.(*Parser).ParseWorkflow", "yaml.(*Parser).loadAssetComponents"},
 	},
 	"defaults": {
@@ -45,7 +45,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the executor defaults fill it in", Here: true},
 			{Label: "the executor runs the resource"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps new", "kdeps exec", "kdeps export k8s"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps new", "kdeps validate", "kdeps exec", "kdeps export k8s"},
 		Code:   []string{"kdeps (agent loop)", "config.GetDefaults"},
 	},
 	"docker": {
@@ -68,7 +68,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its action runs"},
 			{Label: "the turn continues"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps new", "kdeps run", "kdeps doctor"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps doctor"},
 		Code:   []string{"kdeps (agent loop)", "executor.(*Engine).Execute", "parallel.Run", "agent.(*Loop).startSubagents", "agent.eventPatternMatch"},
 	},
 	"harness": {
@@ -168,7 +168,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "kdeps sends the request"},
 			{Label: "the reply comes back"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run", "kdeps config", "kdeps doctor", "kdeps export k8s", "kdeps env", "kdeps llm client-config"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps config", "kdeps doctor", "kdeps export k8s", "kdeps env", "kdeps llm client-config"},
 		Code:   []string{"kdeps (agent loop)", "config.PromptAndSaveLLMKey", "config.assetProviders"},
 	},
 	"recipes": {
@@ -189,7 +189,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the schema checks it", Here: true},
 			{Label: "the workflow is accepted, or each error is named"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps validate", "kdeps run", "kdeps bundle package", "kdeps doctor", "kdeps env", "kdeps export k8s"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps bundle package", "kdeps doctor", "kdeps env", "kdeps export k8s"},
 		Code:   []string{"kdeps (agent loop)", "validator.NewSchemaValidator", "validator.schemaFS"},
 	},
 	"templates": {

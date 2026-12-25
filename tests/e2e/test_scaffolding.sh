@@ -175,7 +175,7 @@ fi
 # The blank url: kdeps add writes fails validate, naming the file and the input.
 BLANK_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
 if ! "$KDEPS_BIN" validate "$WF" &>/dev/null \
-    && echo "$BLANK_OUT" | grep -q 'fetch (resources/fetch.yaml): component "http_request" requires input "url" but it is empty'; then
+    && echo "$BLANK_OUT" | grep -q 'resources[^a-z]fetch.yaml:[0-9]*:[0-9]*: component "http_request" requires input "url" but it is empty'; then
     test_passed "kdeps add - validate fails on the blank url until it is set"
 else
     test_failed "kdeps add - validate fails on the blank url until it is set" "$(echo "$BLANK_OUT" | tail -3)"
@@ -209,7 +209,7 @@ component:
     script: print('{{ get("q") }}')
 PYEOF
 WARN_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
-if echo "$WARN_OUT" | grep -q "warning: transform (resources/transform.yaml): script: (python component) puts request data into the code"; then
+if echo "$WARN_OUT" | grep -q "warning: .*resources[^a-z]transform.yaml:[0-9]*:[0-9]*: script: (python component) puts request data into the code"; then
     test_passed "kdeps validate - warns when request data is pasted into a python script"
 else
     test_failed "kdeps validate - warns when request data is pasted into a python script" "$(echo "$WARN_OUT" | tail -4)"

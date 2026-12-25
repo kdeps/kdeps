@@ -20,6 +20,7 @@
 package yaml
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 
@@ -81,6 +82,18 @@ func (p *Parser) Cleanup() {
 // manifest of type T. kind names the manifest in error messages; validate is
 // the schema-validator method to apply (nil skips schema validation).
 func parseManifest[T any](
+	p *Parser,
+	path, kind, readMsg string,
+	validate func(map[string]interface{}) error,
+) (*T, error) {
+	out, err := readManifest[T](p, path, kind, readMsg, validate)
+	if err != nil {
+		return nil, &domain.FileError{File: path, Err: err}
+	}
+	return out, nil
+}
+
+func readManifest[T any](
 	p *Parser,
 	path, kind, readMsg string,
 	validate func(map[string]interface{}) error,
@@ -167,7 +180,11 @@ func (p *Parser) ParseWorkflow(path string) (*domain.Workflow, error) {
 	}
 	workflow, err := parseManifest[domain.Workflow](p, path, "workflow", "failed to read workflow file", validate)
 	if err != nil {
-		return nil, err
+		// The mistakes of the other files too, so that one run shows them all.
+		if pathExists(path) {
+			err = errors.Join(err, p.loadResources(&domain.Workflow{}, path), p.loadEvals(&domain.Workflow{}, path))
+		}
+		return nil, oneError(err)
 	}
 
 	if dir, absErr := filepathAbs(filepath.Dir(path)); absErr == nil {
@@ -179,12 +196,8 @@ func (p *Parser) ParseWorkflow(path string) (*domain.Workflow, error) {
 		workflow.Resources = make([]*domain.Resource, 0)
 	}
 
-	if loadErr := p.loadResources(workflow, path); loadErr != nil {
-		return nil, loadErr
-	}
-
-	if evalErr := p.loadEvals(workflow, path); evalErr != nil {
-		return nil, evalErr
+	if err = errors.Join(p.loadResources(workflow, path), p.loadEvals(workflow, path)); err != nil {
+		return nil, oneError(err)
 	}
 
 	if boundaryErr := checkComponentBackedActions(workflow); boundaryErr != nil {
@@ -198,4 +211,15 @@ func (p *Parser) ParseWorkflow(path string) (*domain.Workflow, error) {
 	return workflow, nil
 }
 
-// readPreprocessAndValidateYAML reads the file at path, applies Jinja2
+func pathExists(path string) bool {
+	_, err := AppFS.Stat(path)
+	return err == nil
+}
+
+// oneError takes the join off a single error.
+func oneError(err error) error {
+	if causes := domain.Causes(err); len(causes) == 1 {
+		return causes[0]
+	}
+	return err
+}

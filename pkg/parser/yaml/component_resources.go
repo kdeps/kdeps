@@ -19,7 +19,6 @@
 package yaml
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 
@@ -81,7 +80,7 @@ func (p *Parser) loadComponentResources(
 		if parseErr != nil {
 			return nil, domain.NewError(
 				domain.ErrCodeParseError,
-				fmt.Sprintf("failed to parse component resource file %s: %v", name, parseErr),
+				"failed to parse component resource file "+name,
 				parseErr,
 			)
 		}

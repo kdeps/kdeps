@@ -26,6 +26,7 @@ import (
 	"github.com/xeipuuv/gojsonschema"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
 func (sv *SchemaValidator) isTypeError(errorType, descStr string) bool {
@@ -68,6 +69,11 @@ func (sv *SchemaValidator) enhanceErrorMessage(
 			optionsList = append(optionsList, fmt.Sprintf("%v", v))
 		}
 		options := strings.Join(optionsList, ", ")
+		if desc.Type() == "enum" {
+			value := fmt.Sprintf("%v", desc.Value())
+			return fmt.Sprintf("%s: %q is not allowed. Available options: [%s]%s",
+				desc.Field(), value, options, suggest.Hint(value, optionsList))
+		}
 		return fmt.Sprintf("%s. Available options: [%s]", desc, options)
 	}
 

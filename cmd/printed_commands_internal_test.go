@@ -153,9 +153,9 @@ func printedTexts(t *testing.T) map[string]string {
 	buf.Reset()
 	require.NoError(t, switchModel(&buf, ".", "llama3.2", "", false))
 	texts["model"] = buf.String()
-	texts["validate"] = captureStdout(t, func() { printValidateNext("workflow.yaml", " --dev") })
+	texts["validate"] = captureStdout(t, func() { (&validation{out: os.Stdout}).printNext("workflow.yaml", " --dev") })
 	texts["validate dir"] = captureStdout(t, func() {
-		printValidateNext(filepath.Join("app", "workflow.yaml"), " --dev")
+		(&validation{out: os.Stdout}).printNext(filepath.Join("app", "workflow.yaml"), " --dev")
 	})
 	texts["model show"] = func() string {
 		var b bytes.Buffer

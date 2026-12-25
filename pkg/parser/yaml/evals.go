@@ -19,6 +19,7 @@
 package yaml
 
 import (
+	"errors"
 	"fmt"
 	"path"
 	"path/filepath"
@@ -47,6 +48,7 @@ func (p *Parser) loadEvals(workflow *domain.Workflow, workflowPath string) error
 	if err != nil {
 		return err
 	}
+	var problems []error
 	for _, entry := range entries {
 		ext := filepath.Ext(strings.TrimSuffix(entry.Name(), ".j2"))
 		if entry.IsDir() || !slices.Contains([]string{".yaml", ".yml"}, ext) ||
@@ -55,14 +57,16 @@ func (p *Parser) loadEvals(workflow *domain.Workflow, workflowPath string) error
 		}
 		cases, reads, readErr := p.readEvals(filepath.Join(dir, entry.Name()))
 		if readErr != nil {
-			return domain.NewError(domain.ErrCodeParseError, path.Join(EvalsDir, entry.Name()), readErr)
+			problems = append(problems, domain.NewError(domain.ErrCodeParseError, path.Join(EvalsDir, entry.Name()),
+				&domain.FileError{File: filepath.Join(dir, entry.Name()), Err: readErr}))
+			continue
 		}
 		workflow.Tests = append(workflow.Tests, cases...)
 		for _, w := range templates.EnvWarnings(reads) {
 			workflow.KeyWarnings = append(workflow.KeyWarnings, path.Join(EvalsDir, entry.Name())+": "+w)
 		}
 	}
-	return nil
+	return oneError(errors.Join(problems...))
 }
 
 func (p *Parser) readEvals(file string) ([]domain.TestCase, []templates.EnvRead, error) {
@@ -105,6 +109,9 @@ func (p *Parser) readEvals(file string) ([]domain.TestCase, []templates.EnvRead,
 			"metadata": map[string]any{"name": "evals", "version": "1.0.0", "targetActionId": "evals"},
 		})
 		if err != nil {
+			domain.LocateSchemaErrors(err, &yaml.Node{Kind: yaml.MappingNode, Content: []*yaml.Node{
+				{Kind: yaml.ScalarNode, Value: "evals", Line: list.Line, Column: list.Column}, list,
+			}})
 			return nil, nil, err
 		}
 	}

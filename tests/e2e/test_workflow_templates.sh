@@ -124,16 +124,16 @@ yt_stop
 cd "$YT_DIR/app" || exit 1
 printf 'actionId: other\napiResponse:\n  response:\n    n: {{ get("n") }}\n' >resources/other.yaml
 yt_check "an expression with no quotes" "$("$KDEPS_BIN" validate . </dev/null 2>&1)" \
-    "line 4: put quotes around {{ get(\"n\") }}, as in '{{ get(\"n\") }}'"
+    "other.yaml:4: failed to parse YAML: put quotes around {{ get(\"n\") }}, as in '{{ get(\"n\") }}'"
 printf 'actionId: other\n{%% if env.X %%}\napiResponse:\n  response: {}\n' >resources/other.yaml
-yt_check "a tag with no end" "$("$KDEPS_BIN" validate . </dev/null 2>&1)" "line 2: {% if %} has no {% endif %}"
+yt_check "a tag with no end" "$("$KDEPS_BIN" validate . </dev/null 2>&1)" "other.yaml:2: failed to preprocess resource Jinja2 template: {% if %} has no {% endif %}"
 
 rm resources/other.yaml
 
 # A variable that is not set, and has no default.
 printf 'actionId: other\napiResponse:\n  response:\n    n: "{{ env.YT_TYPO }}"\n' >resources/other.yaml
 yt_check "a variable that is not set" "$("$KDEPS_BIN" validate . </dev/null 2>&1)" \
-    "resources/other.yaml): line 4: {{ env.YT_TYPO }} is empty, because YT_TYPO is not set"
+    "other.yaml:4: {{ env.YT_TYPO }} is empty, because YT_TYPO is not set"
 "$KDEPS_BIN" bundle package . </dev/null >"$YT_DIR/package.log" 2>&1
 yt_check "docker-compose.yml asks for it" "$(cat docker-compose.yml)" "YT_TYPO=\${YT_TYPO:?set YT_TYPO}"
 yt_check "kdeps verify reads the name" "$("$KDEPS_BIN" verify . </dev/null 2>&1)" "templated 1.0.0 (workflow)"

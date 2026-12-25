@@ -61,13 +61,14 @@ func TestNewTemplateNames_MatchTheAssets(t *testing.T) {
 func TestPrintValidateNext(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
-	out := captureStdout(t, func() { printValidateNext(filepath.Join(dir, "workflow.yaml"), " --dev") })
+	printNext := func(path, flags string) { (&validation{out: os.Stdout}).printNext(path, flags) }
+	out := captureStdout(t, func() { printNext(filepath.Join(dir, "workflow.yaml"), " --dev") })
 	assert.Equal(t, "Next: kdeps run --dev\n", out)
-	out = captureStdout(t, func() { printValidateNext(filepath.Join(dir, "p", "workflow.yaml"), " --dev") })
+	out = captureStdout(t, func() { printNext(filepath.Join(dir, "p", "workflow.yaml"), " --dev") })
 	assert.Equal(t, "Next: kdeps run "+filepath.Join("p", "workflow.yaml")+" --dev\n", out)
-	out = captureStdout(t, func() { printValidateNext("workflow.yaml", " --dev") })
+	out = captureStdout(t, func() { printNext("workflow.yaml", " --dev") })
 	assert.Equal(t, "Next: kdeps run --dev\n", out, "a relative path")
-	out = captureStdout(t, func() { printValidateNext(filepath.Join(dir, "agency.yaml"), "") })
+	out = captureStdout(t, func() { printNext(filepath.Join(dir, "agency.yaml"), "") })
 	assert.Equal(t, "Next: kdeps run agency.yaml\n", out)
 	_ = os.Remove(dir)
 }

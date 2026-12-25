@@ -34,6 +34,8 @@ type AnalysisIssue struct {
 	File     string
 	Severity string // "error" or "warning"
 	Message  string
+	// named is true for a message that names the resource itself.
+	named bool
 }
 
 // Where names the resource of the issue: "fetch (resources/fetch.yaml)",
@@ -47,6 +49,9 @@ func (a AnalysisIssue) Where() string {
 
 // String returns a human-readable representation of the issue.
 func (a AnalysisIssue) String() string {
+	if a.named {
+		return a.Message
+	}
 	if w := a.Where(); w != "" {
 		return fmt.Sprintf("[%s] %s: %s", a.Severity, w, a.Message)
 	}
@@ -191,6 +196,9 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 
 	// 11. Routes that the target step does not answer.
 	wa.Issues = append(wa.Issues, detectUnansweredRoutes(workflow)...)
+
+	wa.Issues = append(wa.Issues, detectUnknownStepRoutes(workflow)...)
+	wa.Issues = append(wa.Issues, detectResponseMistakes(workflow)...)
 
 	// 12. agent: steps in a workflow that is in no agency.
 	wa.Issues = append(wa.Issues, detectAgentCalls(workflow)...)

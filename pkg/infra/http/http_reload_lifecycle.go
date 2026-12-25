@@ -29,6 +29,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
+	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
 func requireWatcher(watcher FileWatcher) error {
@@ -223,12 +224,12 @@ func (s *Server) reloadWorkflow() error {
 	}
 	newWorkflow, err := s.parser.ParseWorkflow(s.workflowPath)
 	if err != nil {
-		return hotReloadParseFailed(err)
+		return hotReloadParseFailed(validator.Located(err, s.workflowPath))
 	}
 	// The checks of kdeps validate: a workflow that fails them is not
 	// served, and the last good workflow keeps answering.
 	if validateErr := validateReloadedWorkflow(newWorkflow); validateErr != nil {
-		return hotReloadValidateFailed(validateErr)
+		return hotReloadValidateFailed(validator.Located(validateErr, s.workflowPath))
 	}
 
 	s.Workflow = newWorkflow
