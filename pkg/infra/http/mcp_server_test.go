@@ -73,7 +73,7 @@ func TestMCPServer_InitializeAndList(t *testing.T) {
 	assert.Equal(t, "2025-03-26", res["protocolVersion"], "a version kdeps speaks is echoed")
 	assert.Equal(t, "triage", res["serverInfo"].(map[string]any)["name"])
 	_, m = rpc(t, s, `{"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"1999-01-01"}}`)
-	assert.Equal(t, "2025-06-18", m["result"].(map[string]any)["protocolVersion"])
+	assert.Equal(t, "2025-11-25", m["result"].(map[string]any)["protocolVersion"])
 
 	code, _ := rpc(t, s, `{"jsonrpc":"2.0","method":"notifications/initialized"}`)
 	assert.Equal(t, stdhttp.StatusAccepted, code, "a notification gets no answer")

@@ -23,6 +23,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	stdhttp "net/http"
 	"sync"
@@ -40,7 +41,8 @@ const (
 // ServeMCPStdio answers MCP JSON-RPC on in and out, one message per line,
 // until in ends: kdeps run --mcp for an MCP client that starts kdeps. Each
 // POST route of the workflow is one tool, as with apiServer.mcp. Requests
-// run at the same time; each answer is one line. There is no auth: only the
+// run at the same time; each answer is one line. A client that asks for it
+// hears which step runs, and can cancel a call. There is no auth: only the
 // process that started kdeps can write to its stdin.
 func ServeMCPStdio(
 	ctx context.Context,
@@ -60,9 +62,19 @@ func newLocalServer(workflow *domain.Workflow, executor WorkflowExecutor) *Serve
 	return &Server{Workflow: workflow, Executor: executor, localClient: true, localSession: newRequestID()}
 }
 
+// stdioCalls are the requests of a client on stdin that kdeps still answers.
+type stdioCalls struct {
+	out io.Writer
+
+	mu   sync.Mutex // guards out and open
+	wg   sync.WaitGroup
+	open map[string]context.CancelCauseFunc // by the id of the request
+}
+
 // serveStdioLines answers JSON-RPC on in and out, one message per line, until
-// in ends. path is the request path dispatch sees. A notification (no id)
-// gets no answer. --mcp and --a2a both use it.
+// in or ctx ends. path is the request path dispatch sees. A notification (no
+// id) gets no answer; notifications/cancelled ends the run of its request.
+// --mcp and --a2a both use it.
 func serveStdioLines(
 	ctx context.Context,
 	path string,
@@ -70,48 +82,144 @@ func serveStdioLines(
 	out io.Writer,
 	dispatch func(*stdhttp.Request, rpcMessage) (any, *rpcError),
 ) error {
-	var (
-		mu sync.Mutex
-		wg sync.WaitGroup
-	)
-	write := func(reply rpcReply) {
-		mu.Lock()
-		defer mu.Unlock()
-		data, err := json.Marshal(reply)
-		if err != nil {
-			return
+	calls := &stdioCalls{out: out, open: map[string]context.CancelCauseFunc{}}
+	lines, readErr := readLines(ctx, in)
+	for {
+		select {
+		case <-ctx.Done():
+			calls.wg.Wait()
+			return nil
+		case line, more := <-lines:
+			if !more {
+				calls.wg.Wait()
+				return *readErr
+			}
+			calls.take(ctx, path, line, dispatch)
 		}
-		_, _ = out.Write(append(data, '\n'))
 	}
-	sc := bufio.NewScanner(in)
-	sc.Buffer(make([]byte, 0, mcpLineStart), maxMCPLine)
-	for sc.Scan() {
-		line := bytes.TrimSpace(sc.Bytes())
-		if len(line) == 0 {
-			continue
-		}
-		var msg rpcMessage
-		if json.Unmarshal(line, &msg) != nil || msg.JSONRPC != "2.0" || msg.Method == "" {
-			write(rpcReply{JSONRPC: "2.0", ID: json.RawMessage("null"),
-				Error: &rpcError{Code: rpcInvalidRequest, Message: "send one JSON-RPC 2.0 message per line"}})
-			continue
-		}
-		if len(msg.ID) == 0 { // a notification gets no answer
-			continue
-		}
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			r, err := stdhttp.NewRequestWithContext(ctx, stdhttp.MethodPost, path, nil)
-			if err != nil {
-				write(rpcReply{JSONRPC: "2.0", ID: msg.ID,
-					Error: &rpcError{Code: rpcInvalidRequest, Message: err.Error()}})
+}
+
+// readLines sends each line of in, until in or ctx ends. The error is set
+// before the channel closes.
+func readLines(ctx context.Context, in io.Reader) (<-chan []byte, *error) {
+	lines := make(chan []byte)
+	var readErr error
+	go func() {
+		defer close(lines)
+		sc := bufio.NewScanner(in)
+		sc.Buffer(make([]byte, 0, mcpLineStart), maxMCPLine)
+		for sc.Scan() {
+			line := bytes.Clone(bytes.TrimSpace(sc.Bytes()))
+			if len(line) == 0 {
+				continue
+			}
+			select {
+			case lines <- line:
+			case <-ctx.Done():
 				return
 			}
-			result, rpcErr := dispatch(r, msg)
-			write(rpcReply{JSONRPC: "2.0", ID: msg.ID, Result: result, Error: rpcErr})
-		}()
+		}
+		readErr = sc.Err()
+	}()
+	return lines, &readErr
+}
+
+// take starts the answer to one line.
+func (c *stdioCalls) take(
+	ctx context.Context, path string, line []byte,
+	dispatch func(*stdhttp.Request, rpcMessage) (any, *rpcError),
+) {
+	var msg rpcMessage
+	if json.Unmarshal(line, &msg) != nil || msg.JSONRPC != "2.0" || msg.Method == "" {
+		c.send(rpcReply{JSONRPC: "2.0", ID: json.RawMessage("null"),
+			Error: &rpcError{Code: rpcInvalidRequest, Message: "send one JSON-RPC 2.0 message per line"}})
+		return
 	}
-	wg.Wait()
-	return sc.Err()
+	id := string(msg.ID)
+	if id == "" { // a notification gets no answer
+		if msg.Method == "notifications/cancelled" {
+			c.cancel(msg.Params)
+		}
+		return
+	}
+	callCtx, cancel := context.WithCancelCause(ctx)
+	c.mu.Lock()
+	c.open[id] = cancel
+	c.mu.Unlock()
+	c.wg.Go(func() {
+		defer cancel(nil)
+		defer c.done(id)
+		runCtx, endProgress := c.withProgress(callCtx, msg)
+		r, err := stdhttp.NewRequestWithContext(runCtx, stdhttp.MethodPost, path, nil)
+		if err != nil {
+			c.send(rpcReply{JSONRPC: "2.0", ID: msg.ID,
+				Error: &rpcError{Code: rpcInvalidRequest, Message: err.Error()}})
+			return
+		}
+		result, rpcErr := dispatch(r, msg)
+		endProgress()
+		if errors.Is(context.Cause(callCtx), domain.ErrCallerGone) {
+			return // a cancelled request gets no answer
+		}
+		c.send(rpcReply{JSONRPC: "2.0", ID: msg.ID, Result: result, Error: rpcErr})
+	})
+}
+
+func (c *stdioCalls) done(id string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.open, id)
+}
+
+// cancel ends the run of the request that a notifications/cancelled names.
+func (c *stdioCalls) cancel(params json.RawMessage) {
+	var p struct {
+		RequestID json.RawMessage `json:"requestId"`
+	}
+	_ = json.Unmarshal(params, &p)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if end := c.open[string(p.RequestID)]; end != nil {
+		end(domain.ErrCallerGone)
+	}
+}
+
+// send writes one message as one line.
+func (c *stdioCalls) send(message any) {
+	data, err := json.Marshal(message)
+	if err != nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	_, _ = c.out.Write(append(data, '\n'))
+}
+
+// ServeStartFailure answers the first requests of a client that started kdeps
+// with why kdeps did not start, and returns when the client has the answer to
+// initialize, or when in or ctx ends. Without it, the client says only that
+// the server closed the connection.
+func ServeStartFailure(ctx context.Context, failure error, in io.Reader, out io.Writer) {
+	debugEnter("ServeStartFailure")
+	calls := &stdioCalls{out: out}
+	lines, _ := readLines(ctx, in)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case line, more := <-lines:
+			if !more {
+				return
+			}
+			var msg rpcMessage
+			if json.Unmarshal(line, &msg) != nil || len(msg.ID) == 0 {
+				continue
+			}
+			calls.send(rpcReply{JSONRPC: "2.0", ID: msg.ID,
+				Error: &rpcError{Code: rpcInternalError, Message: "kdeps did not start: " + failure.Error()}})
+			if msg.Method != mcpDiscover { // after a failed discover comes initialize
+				return
+			}
+		}
+	}
 }

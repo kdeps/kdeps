@@ -65,7 +65,7 @@ func TestEnsureWorkflowRuntimeConfig_CloudNoTerminal(t *testing.T) {
 		Settings:  domain.WorkflowSettings{APIServer: &domain.APIServerConfig{}},
 		Resources: []*domain.Resource{{ActionID: "c", Chat: &domain.ChatConfig{Model: "deepseek-v4-flash"}}},
 	}
-	require.NoError(t, ensureWorkflowRuntimeConfig(false, wf))
+	require.NoError(t, ensureWorkflowRuntimeConfig(false, true, wf))
 }
 
 // kdeps run --dev with no token and no terminal makes one and saves it, with
@@ -76,12 +76,12 @@ func TestEnsureWorkflowRuntimeConfig_DevMakesToken(t *testing.T) {
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
 	wf := &domain.Workflow{Settings: domain.WorkflowSettings{APIServer: &domain.APIServerConfig{}}}
 
-	require.NoError(t, ensureWorkflowRuntimeConfig(false, wf))
+	require.NoError(t, ensureWorkflowRuntimeConfig(false, true, wf))
 	assert.Empty(t, os.Getenv("KDEPS_API_AUTH_TOKEN"), "plain run: no token made")
 	_, statErr := os.Stat(path)
 	assert.True(t, os.IsNotExist(statErr), "plain run: config.yaml not written")
 
-	require.NoError(t, ensureWorkflowRuntimeConfig(true, wf))
+	require.NoError(t, ensureWorkflowRuntimeConfig(true, true, wf))
 	tok := os.Getenv("KDEPS_API_AUTH_TOKEN")
 	require.Len(t, tok, 32)
 	saved, err := os.ReadFile(path)
@@ -90,7 +90,7 @@ func TestEnsureWorkflowRuntimeConfig_DevMakesToken(t *testing.T) {
 
 	// The next --dev run uses the saved token and makes no other.
 	t.Setenv("KDEPS_API_AUTH_TOKEN", tok)
-	require.NoError(t, ensureWorkflowRuntimeConfig(true, wf))
+	require.NoError(t, ensureWorkflowRuntimeConfig(true, true, wf))
 	again, err := os.ReadFile(path)
 	require.NoError(t, err)
 	assert.Equal(t, string(saved), string(again))
@@ -106,11 +106,11 @@ func TestEnsureWorkflowConnections_NoTerminalNoPrompt(t *testing.T) {
 			{ActionID: "q", HTTPClient: &domain.HTTPClientConfig{ConnectionName: "missing-api"}},
 		},
 	}
-	require.NoError(t, ensureWorkflowRuntimeConfig(false, wf))
+	require.NoError(t, ensureWorkflowRuntimeConfig(false, true, wf))
 }
 
 func TestEnsureWorkflowConnections_NoRefs(t *testing.T) {
-	require.NoError(t, ensureWorkflowRuntimeConfig(false, &domain.Workflow{}))
+	require.NoError(t, ensureWorkflowRuntimeConfig(false, true, &domain.Workflow{}))
 }
 
 // An LLM key present via env var must not be reported as missing (no prompt).
@@ -258,14 +258,20 @@ func TestChatWithoutBackend(t *testing.T) {
 // and returns what it printed to stderr.
 func runtimeConfigStderr(t *testing.T, wf *domain.Workflow) string {
 	t.Helper()
-	oldErr := os.Stderr
+	return stderrOf(t, func() { require.NoError(t, ensureWorkflowRuntimeConfig(false, true, wf)) })
+}
+
+// stderrOf is what run writes to stderr.
+func stderrOf(t *testing.T, run func()) string {
+	t.Helper()
+	orig := os.Stderr
+	t.Cleanup(func() { os.Stderr = orig })
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
 	os.Stderr = w
-	runErr := ensureWorkflowRuntimeConfig(false, wf)
-	os.Stderr = oldErr
+	run()
+	os.Stderr = orig
 	require.NoError(t, w.Close())
-	require.NoError(t, runErr)
 	out, err := io.ReadAll(r)
 	require.NoError(t, err)
 	return string(out)
@@ -291,7 +297,7 @@ func TestEnsureWorkflowRuntimeConfig_BackendHintOnlyWithoutBackend(t *testing.T)
 func TestCheckToolEnv_NoTools(t *testing.T) {
 	wf := &domain.Workflow{Resources: []*domain.Resource{{ActionID: "r", APIResponse: &domain.APIResponseConfig{}}}}
 	require.NoError(t, checkToolEnv([]*domain.Workflow{wf}))
-	require.NoError(t, ensureWorkflowRuntimeConfig(false, wf))
+	require.NoError(t, ensureWorkflowRuntimeConfig(false, true, wf))
 }
 
 func TestScanWorkflows_BackendThatAChatCalls(t *testing.T) {

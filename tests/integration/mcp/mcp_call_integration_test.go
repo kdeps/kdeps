@@ -140,3 +140,22 @@ func TestMCPCall_HTTP(t *testing.T) {
 	_, err := mcpCall(t, map[string]any{"url": "http://127.0.0.1:1/mcp", "tool": "echo"})
 	require.ErrorContains(t, err, "mcp_call: http://127.0.0.1:1/mcp")
 }
+
+// A server that knows only the version without an initialize handshake.
+func TestMCPCall_StatelessServer(t *testing.T) {
+	call := func(where map[string]any) {
+		args := map[string]any{"tool": "echo", "arguments": map[string]any{"text": "hi"}}
+		list := map[string]any{"operation": "list"}
+		for k, v := range where {
+			args[k], list[k] = v, v
+		}
+		got, err := mcpCall(t, args)
+		require.NoError(t, err)
+		assert.Equal(t, "hi", got["text"])
+		got, err = mcpCall(t, list)
+		require.NoError(t, err)
+		assert.Len(t, got["tools"], 3)
+	}
+	call(map[string]any{"server": testServerBin, "args": []any{"-stateless"}})
+	call(map[string]any{"url": startHTTPServer(t, nil, "-stateless")})
+}

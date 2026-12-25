@@ -31,19 +31,13 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/schema"
 )
 
-// mcpProtocolVersion is the MCP version kdeps answers with when the client
-// asks for one it does not know.
-const mcpProtocolVersion = "2025-06-18"
-
-// mcpProtocolVersions are the MCP versions kdeps speaks.
-var mcpProtocolVersions = []string{"2025-06-18", "2025-03-26", "2024-11-05"} //nolint:gochecknoglobals // fixed list
-
 // JSON-RPC 2.0 error codes.
 const (
 	rpcParseError     = -32700
 	rpcInvalidRequest = -32600
 	rpcMethodNotFound = -32601
 	rpcInvalidParams  = -32602
+	rpcInternalError  = -32603
 )
 
 type rpcMessage struct {
@@ -56,6 +50,7 @@ type rpcMessage struct {
 type rpcError struct {
 	Code    int    `json:"code"`
 	Message string `json:"message"`
+	Data    any    `json:"data,omitempty"`
 }
 
 type rpcReply struct {
@@ -130,15 +125,34 @@ func (s *Server) HandleMCP(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 			Error: &rpcError{Code: rpcInvalidRequest, Message: "send one JSON-RPC 2.0 request"}})
 		return
 	}
+	if !s.mcpOriginAllowed(r) {
+		w.WriteHeader(stdhttp.StatusForbidden)
+		writeRPC(w, rpcReply{JSONRPC: "2.0", ID: json.RawMessage("null"),
+			Error: &rpcError{Code: rpcInvalidRequest, Message: "this Origin is not in cors.allowOrigins"}})
+		return
+	}
 	if len(msg.ID) == 0 { // a notification gets no answer
 		w.WriteHeader(stdhttp.StatusAccepted)
 		return
 	}
-	result, rpcErr := s.mcpDispatch(r, msg)
+	result, rpcErr := any(nil), mcpHeaderError(r, msg)
+	if rpcErr == nil {
+		result, rpcErr = s.mcpDispatch(r, msg)
+	}
+	if status := mcpErrorStatus(msg, rpcErr); status != stdhttp.StatusOK {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+	}
 	writeRPC(w, rpcReply{JSONRPC: "2.0", ID: msg.ID, Result: result, Error: rpcErr})
 }
 
+// mcpDispatch answers one request. A request that carries its protocol
+// version in _meta is one of the 2026-07-28 version, which has no handshake.
+// Any other belongs to a client that starts with initialize.
 func (s *Server) mcpDispatch(r *stdhttp.Request, msg rpcMessage) (any, *rpcError) {
+	if version := mcpMetaVersion(msg.Params); version != "" || msg.Method == mcpDiscover {
+		return s.mcpStateless(r, msg, version)
+	}
 	workflow := s.lockedWorkflow()
 	switch msg.Method {
 	case "initialize":
@@ -146,29 +160,31 @@ func (s *Server) mcpDispatch(r *stdhttp.Request, msg rpcMessage) (any, *rpcError
 			ProtocolVersion string `json:"protocolVersion"`
 		}
 		_ = json.Unmarshal(msg.Params, &p)
-		version := mcpProtocolVersion
-		if slices.Contains(mcpProtocolVersions, p.ProtocolVersion) {
+		version := mcpHandshakeVersions[0]
+		if slices.Contains(mcpHandshakeVersions, p.ProtocolVersion) {
 			version = p.ProtocolVersion
 		}
 		return map[string]any{
 			"protocolVersion": version,
-			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": workflow.Metadata.Name, "version": workflow.Metadata.Version},
+			"capabilities":    mcpCapabilities(),
+			"serverInfo":      mcpServerInfo(workflow),
 		}, nil
 	case "ping":
 		return map[string]any{}, nil
-	case "tools/list":
+	case mcpToolsList:
 		return map[string]any{"tools": mcpTools(workflow)}, nil
-	case "tools/call":
+	case mcpToolsCall:
 		return s.mcpCall(r, workflow, msg.Params)
 	default:
-		return nil, &rpcError{Code: rpcMethodNotFound, Message: "method not found: " + msg.Method}
+		return nil, methodNotFound(msg.Method)
 	}
 }
 
 // mcpCall runs the workflow for one tools/call. A failed run is a tool
 // result with isError, so the client's model sees the error text.
-func (s *Server) mcpCall(r *stdhttp.Request, workflow *domain.Workflow, raw json.RawMessage) (any, *rpcError) {
+func (s *Server) mcpCall(
+	r *stdhttp.Request, workflow *domain.Workflow, raw json.RawMessage,
+) (map[string]any, *rpcError) {
 	var p struct {
 		Name      string          `json:"name"`
 		Arguments json.RawMessage `json:"arguments"`

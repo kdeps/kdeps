@@ -63,6 +63,26 @@ type RunFlags struct {
 	Verbose     bool   // --verbose: the prompt (interactive input) shows each step's log lines
 }
 
+// stdio reports whether a client starts kdeps and talks to it on stdin.
+func (f *RunFlags) stdio() bool { return f.MCP || f.A2A }
+
+// runCommand runs the workflow. With --mcp and --a2a, stdout is for the client,
+// and a start error goes to it too.
+func runCommand(cmd *cobra.Command, args []string, flags *RunFlags) error {
+	if flags.MCP && flags.A2A {
+		return errRunOneTransport
+	}
+	if !flags.stdio() {
+		return RunWorkflowWithFlags(cmd, args, flags)
+	}
+	defer reserveStdout()()
+	err := RunWorkflowWithFlags(cmd, args, flags)
+	if err != nil {
+		tellClient(processParent(cmd.Context()), err)
+	}
+	return err
+}
+
 func newRunCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRunCmd")
 	flags := &RunFlags{}
@@ -119,14 +139,7 @@ Examples:
   kdeps run my-agency.kagency --interactive`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if flags.MCP && flags.A2A {
-				return errRunOneTransport
-			}
-			if flags.MCP || flags.A2A {
-				restore := reserveStdout()
-				defer restore()
-			}
-			return RunWorkflowWithFlags(cmd, args, flags)
+			return runCommand(cmd, args, flags)
 		},
 	}
 
@@ -223,7 +236,7 @@ func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) er
 		defer cleanup()
 	}
 
-	if (flags.MCP || flags.A2A) && cleanup == nil {
+	if flags.stdio() && cleanup == nil {
 		if workflowPath, err = enterProject(workflowPath); err != nil {
 			return err
 		}

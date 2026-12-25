@@ -50,8 +50,10 @@ type connRef struct {
 // is made and saved with no question, terminal or not, so the printed next
 // step starts as it is. Otherwise it is a no-op when stdin is not a
 // terminal: the usual "not found" errors then surface at execution time.
-func ensureWorkflowRuntimeConfig(dev bool, workflows ...*domain.Workflow) error {
-	if err := ensureConnectionsAndKeys(dev, workflows); err != nil {
+//
+// An agent that opens no port (--mcp, --a2a) needs no API token.
+func ensureWorkflowRuntimeConfig(dev, opensPort bool, workflows ...*domain.Workflow) error {
+	if err := ensureConnectionsAndKeys(dev, opensPort, workflows); err != nil {
 		return err
 	}
 	return checkToolEnv(workflows)
@@ -78,8 +80,9 @@ func checkToolEnv(workflows []*domain.Workflow) error {
 
 // ensureConnectionsAndKeys asks for (or prints) each missing connection, LLM
 // key and API token.
-func ensureConnectionsAndKeys(dev bool, workflows []*domain.Workflow) error {
+func ensureConnectionsAndKeys(dev, opensPort bool, workflows []*domain.Workflow) error {
 	refs, modelBackends, needsToken := scanWorkflows(workflows)
+	needsToken = needsToken && opensPort
 	unsetBackend := chatWithoutBackend(workflows)
 	if len(refs) == 0 && len(modelBackends) == 0 && !needsToken {
 		return nil

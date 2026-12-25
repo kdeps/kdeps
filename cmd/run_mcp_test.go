@@ -4,13 +4,17 @@
 package cmd
 
 import (
+	"context"
+	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 )
 
 func TestReserveStdoutForMCP(t *testing.T) {
@@ -32,9 +36,49 @@ func TestHasPostRoute(t *testing.T) {
 }
 
 func TestRunMCPStdio_NoPostRoute(t *testing.T) {
-	err := runMCPStdio(newRunCmd(), &domain.Workflow{}, false)
+	err := runMCPStdio(&domain.Workflow{}, false)
 	require.ErrorIs(t, err, errNoMCPTool)
 	f := newRunCmd().Flags().Lookup("mcp")
 	require.NotNil(t, f, "kdeps run has --mcp")
 	assert.Equal(t, "false", f.DefValue)
+}
+
+func TestReadyExecutor(t *testing.T) {
+	waiting := &readyExecutor{done: make(chan struct{})}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, err := waiting.Execute(&domain.Workflow{}, &http.RequestContext{Caller: ctx})
+	require.ErrorIs(t, err, domain.ErrCallerGone, "a cancelled call does not wait for the workflow")
+
+	failed := &readyExecutor{done: make(chan struct{}), err: errors.New("no python3")}
+	close(failed.done)
+	_, err = failed.Execute(&domain.Workflow{}, &http.RequestContext{Caller: t.Context()})
+	require.EqualError(t, err, "the agent did not start: no python3")
+}
+
+func TestRunFlags_StdioNeedsNoToken(t *testing.T) {
+	assert.True(t, (&RunFlags{MCP: true}).stdio())
+	assert.True(t, (&RunFlags{A2A: true}).stdio())
+	assert.False(t, (&RunFlags{}).stdio())
+
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	wf := &domain.Workflow{Settings: domain.WorkflowSettings{APIServer: &domain.APIServerConfig{}}}
+	assert.Contains(t, stderrOf(t, func() { require.NoError(t, ensureWorkflowRuntimeConfig(false, true, wf)) }),
+		"KDEPS_API_AUTH_TOKEN")
+	assert.Empty(t, stderrOf(t, func() { require.NoError(t, ensureWorkflowRuntimeConfig(false, false, wf)) }))
+}
+
+func TestEnterProject(t *testing.T) {
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	t.Chdir(t.TempDir())
+	path, err := enterProject(filepath.Join(dir, "workflow.yaml"))
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(dir, "workflow.yaml"), path)
+	wd, err := os.Getwd()
+	require.NoError(t, err)
+	assert.Equal(t, dir, wd)
+	_, err = enterProject(filepath.Join(dir, "none", "workflow.yaml"))
+	require.Error(t, err)
 }

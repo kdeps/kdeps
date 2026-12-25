@@ -31,8 +31,10 @@ import (
 )
 
 const (
-	slowDelay     = 60 * time.Second
-	headerTimeout = 5 * time.Second
+	statelessVersion  = "2026-07-28"
+	codeInvalidParams = -32602
+	slowDelay         = 60 * time.Second
+	headerTimeout     = 5 * time.Second
 )
 
 type request struct {
@@ -71,6 +73,7 @@ type toolResult struct {
 }
 
 type server struct {
+	stateless bool // only the version without a handshake
 	errorMode bool
 	slow      bool
 }
@@ -185,9 +188,39 @@ func (s *server) handleToolsCall(id interface{}, rawParams json.RawMessage) resp
 	return resp
 }
 
+// hasVersion reports whether a request carries its protocol version, as the
+// version without a handshake asks.
+func hasVersion(params json.RawMessage) bool {
+	var p struct {
+		Meta map[string]interface{} `json:"_meta"`
+	}
+	_ = json.Unmarshal(params, &p)
+	return p.Meta["io.modelcontextprotocol/protocolVersion"] == statelessVersion
+}
+
+// statelessHTTPError is the status and the error for a request that a server
+// without a handshake refuses, or 0.
+func (s *server) statelessHTTPError(r *http.Request, req request) (int, string) {
+	if !s.stateless {
+		return 0, ""
+	}
+	if r.Header.Get("Mcp-Protocol-Version") != statelessVersion || r.Header.Get("Mcp-Method") != req.Method {
+		return http.StatusBadRequest,
+			`{"jsonrpc":"2.0","id":1,"error":{"code":-32020,"message":"Header mismatch: MCP-Protocol-Version"}}`
+	}
+	return 0, ""
+}
+
 func (s *server) handle(req request) (response, bool) {
 	if req.ID == nil {
 		return response{}, false // notification — no reply
+	}
+
+	if s.stateless && !hasVersion(req.Params) {
+		return response{
+			JSONRPC: "2.0", ID: req.ID,
+			Error: &rpcError{Code: codeInvalidParams, Message: "supported protocol versions: " + statelessVersion},
+		}, true
 	}
 
 	switch req.Method {
@@ -224,7 +257,11 @@ func (s *server) serveHTTP(addr string, sse bool) error {
 			http.Error(w, "bad json", http.StatusBadRequest)
 			return
 		}
-		if req.Method != "initialize" && r.Header.Get("Mcp-Session-Id") != sessionID {
+		if status, body := s.statelessHTTPError(r, req); status != 0 {
+			http.Error(w, body, status)
+			return
+		}
+		if !s.stateless && req.Method != "initialize" && r.Header.Get("Mcp-Session-Id") != sessionID {
 			http.Error(w, "no session", http.StatusBadRequest)
 			return
 		}
@@ -260,9 +297,10 @@ func main() {
 	slow := flag.Bool("slow", false, "sleep 60s before responding to tools/call")
 	httpAddr := flag.String("http", "", "serve Streamable HTTP on this address at /mcp instead of stdio")
 	sse := flag.Bool("sse", false, "with -http, answer as text/event-stream")
+	stateless := flag.Bool("stateless", false, "know only the protocol version without an initialize handshake")
 	flag.Parse()
 
-	s := &server{errorMode: *errorMode, slow: *slow}
+	s := &server{stateless: *stateless, errorMode: *errorMode, slow: *slow}
 	if *httpAddr != "" {
 		if err := s.serveHTTP(*httpAddr, *sse); err != nil {
 			fmt.Fprintln(os.Stderr, err)

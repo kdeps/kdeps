@@ -1,8 +1,8 @@
-version: 1.0.0
+version: 1.1.0
 kdeps: ">=3.13.0"
-description: 'Call one tool of an MCP (Model Context Protocol) server, or list its tools. Give server (a command kdeps starts, stdio) or url (a remote server, Streamable HTTP). Returns the tool result as JSON: text, and structured when the server sends structuredContent.'
+description: 'Call one tool of an MCP (Model Context Protocol) server, or list its tools. Give server (a command kdeps starts, stdio) or url (a remote server, Streamable HTTP). Returns the tool result as JSON: text, structured when the server sends structuredContent, and content for pictures, sounds and files.'
 constraints: one call per run; kdeps starts a stdio server for the call and stops it after
-outputFormat: 'call: {"text": "...", "structured": {...}}; list: {"tools": [{"name", "description", "inputSchema"}]}'
+outputFormat: 'call: {"text": "...", "structured": {...}, "content": [{"type": "image", "mimeType", "data"}]}; list: {"tools": [{"name", "description", "inputSchema"}]}'
 parameters:
   operation:
     type: string
@@ -34,9 +34,10 @@ parameters:
 python:
   timeout: 5m  # a server started with npx or uvx can download itself first
   script: |
-    import json, os, subprocess, sys, threading, urllib.error, urllib.request
+    import base64, json, os, subprocess, sys, threading, urllib.error, urllib.request
 
-    PROTOCOL = "2025-06-18"
+    PROTOCOL = "2025-11-25"   # with an initialize handshake
+    STATELESS = "2026-07-28"  # without one: each request carries its version
     a = json.loads(sys.argv[1])
     op = (a.get("operation") or "call").strip()
     server, url = (a.get("server") or "").strip(), (a.get("url") or "").strip()
@@ -64,6 +65,13 @@ python:
     else:
         main = request("tools/list", {}, 2)
 
+    def stateless(msg):
+        # The same request for a server that knows only the version without a handshake.
+        meta = "io.modelcontextprotocol/"
+        params = dict(msg["params"], _meta={meta + "protocolVersion": STATELESS, meta + "clientCapabilities": {},
+                                            meta + "clientInfo": INIT["clientInfo"]})
+        return dict(msg, params=params)
+
     def answer(resp):
         if resp.get("error"):
             e = resp["error"]
@@ -78,6 +86,9 @@ python:
         out = {"text": text}
         if "structuredContent" in r:
             out["structured"] = r["structuredContent"]
+        other = [c for c in r.get("content", []) if c.get("type") != "text"]
+        if other:
+            out["content"] = other
         return out
 
     def stdio():
@@ -109,7 +120,9 @@ python:
             sys.exit(f"mcp_call: {server} closed the connection (or took longer than {wait:g}s)")
         try:
             send(request("initialize", INIT, 1))
-            read(1)
+            if read(1).get("error"):
+                send(stateless(main))
+                return answer(read(2))
             send(request("notifications/initialized", None, None))
             send(main)
             return answer(read(2))
@@ -125,8 +138,14 @@ python:
         base = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
         base.update({k: str(v) for k, v in (a.get("headers") or {}).items()})
         session = {}
-        def post(msg, method="POST"):
-            h = dict(base, **session)
+        def refused(code, body):
+            # A server without the handshake answers initialize with a JSON-RPC error.
+            try:
+                return code in (400, 404) and "error" in json.loads(body)
+            except (TypeError, ValueError):
+                return False
+        def post(msg, method="POST", extra=None):
+            h = dict(base, **session, **(extra or {}))
             data = None if method == "DELETE" else json.dumps(msg).encode()
             req = urllib.request.Request(url, data=data, headers=h, method=method)
             try:
@@ -140,7 +159,10 @@ python:
             except urllib.error.HTTPError as e:
                 if method == "DELETE":
                     return None
-                sys.exit(f"mcp_call: {url} answered {e.code}: {e.read().decode('utf-8', 'replace')[:300]}")
+                body = e.read().decode("utf-8", "replace")
+                if msg.get("method") == "initialize" and refused(e.code, body):
+                    return {"error": True}
+                sys.exit(f"mcp_call: {url} answered {e.code}: {body[:300]}")
             except urllib.error.URLError as e:
                 sys.exit(f"mcp_call: {url}: {e.reason}")
             if msg is None or "id" not in msg or not body.strip():
@@ -157,7 +179,12 @@ python:
                             return m
                 sys.exit(f"mcp_call: {url} sent no answer to {msg['method']}")
             return json.loads(body)
-        post(request("initialize", INIT, 1))
+        if (post(request("initialize", INIT, 1)) or {}).get("error"):
+            head = {"MCP-Protocol-Version": STATELESS, "Mcp-Method": main["method"]}
+            if op == "call":
+                head["Mcp-Name"] = tool if tool.isascii() and tool.isprintable() else (
+                    "=?base64?" + base64.b64encode(tool.encode()).decode() + "?=")
+            return answer(post(stateless(main), extra=head))
         post(request("notifications/initialized", None, None))
         try:
             return answer(post(main))

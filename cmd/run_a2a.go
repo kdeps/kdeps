@@ -21,8 +21,6 @@ package cmd
 import (
 	"errors"
 
-	"github.com/spf13/cobra"
-
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
@@ -38,10 +36,10 @@ var errRunOneTransport = errors.New("kdeps run: set one of --mcp and --a2a")
 
 // runA2AStdio serves the workflow as an A2A agent on stdin and stdout until
 // the client closes stdin.
-func runA2AStdio(cmd *cobra.Command, workflow *domain.Workflow, debugMode bool) error {
+func runA2AStdio(workflow *domain.Workflow, debugMode bool) error {
 	kdeps_debug.Log("enter: runA2AStdio")
 	if !hasPostRoute(workflow) {
 		return errNoA2ASkill
 	}
-	return serveRoutesOnStdio(cmd, workflow, debugMode, "A2A", "skill", http.ServeA2AStdio)
+	return serveRoutesOnStdio(workflow, debugMode, "A2A", "skill", http.ServeA2AStdio)
 }
