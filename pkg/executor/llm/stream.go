@@ -1528,6 +1528,7 @@ func generateAccounted(
 		// served API can answer with them.
 		return nil, asModelError(err, cfg.Backend, cfg.Model)
 	}
+	warnCutOff(cfg, resp)
 	recIn, recOut := recordTokenUsage(resp)
 	if cfg.TurnMeter && recIn > liveIn {
 		atomic.StoreInt64(&lastCallIn, recIn)

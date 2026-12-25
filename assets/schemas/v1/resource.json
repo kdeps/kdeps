@@ -805,6 +805,17 @@
                     "token",
                     "markdown"
                   ]
+                },
+                "text": {
+                  "type": "string",
+                  "description": "The long text to split. The model gets context.prompt with each part of it. Without size, a part fits the context of the model."
+                },
+                "combine": {
+                  "description": "true asks the model for one final answer from the answers to all parts. A text says how to do that.",
+                  "type": [
+                    "boolean",
+                    "string"
+                  ]
                 }
               },
               "additionalProperties": false

@@ -30,6 +30,12 @@ rules:
     status: 502
     code: MODEL_REQUEST_REJECTED
     next_step: "The model host refused the request. Check the chat settings of the resource, or pick another model with: kdeps model OTHER_MODEL_ID"
+# The prompt is longer than the context of the model, and a shorter one was not
+# possible.
+too_long:
+  status: 502
+  code: MODEL_CONTEXT_TOO_LONG
+  next_step: "Send less text, split it with rag.chunk (or use a smaller rag.chunk.size), or use a model with a larger context (a local model: context.contextLength)"
 # The model host could not be reached.
 unreachable:
   status: 503

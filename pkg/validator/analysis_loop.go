@@ -55,7 +55,7 @@ func detectLoopIgnoredKeys(workflow *domain.Workflow) []AnalysisIssue {
 		if r.Chat.MaxToolRounds > 0 {
 			keys = append(keys, "tools.maxRounds")
 		}
-		if r.Chat.ChunkSize > 0 {
+		if r.Chat.InParts() {
 			keys = append(keys, "rag.chunk")
 		}
 		if len(keys) == 0 {

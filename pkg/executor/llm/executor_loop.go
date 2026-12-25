@@ -157,7 +157,7 @@ func (e *Executor) executeLoop(
 		},
 	})
 	if err != nil {
-		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
+		return nil, chatRun{}, fmt.Errorf("chat loop: %w", tooLongStep(err))
 	}
 	response := map[string]any{jsonFieldMessage: map[string]any{
 		"role": "assistant", jsonFieldContent: reply,
@@ -205,7 +205,7 @@ func (e *Executor) loopChat(
 	chat := *resolved
 	// The loop sets these itself.
 	chat.Scenario, chat.Tools, chat.ComponentTools = nil, nil, nil
-	chat.ToolChoice, chat.ChunkSize, chat.Loop = "", 0, nil
+	chat.ToolChoice, chat.ChunkSize, chat.ChunkText, chat.Loop = "", 0, "", nil
 	// Applied above.
 	chat.PromptVars, chat.GoTemplate, chat.OutputParser = nil, false, ""
 	chat.JSONResponse, chat.JSONResponseKeys, chat.JSONSchema = false, nil, nil

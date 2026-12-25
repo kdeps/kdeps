@@ -92,15 +92,17 @@ chat:
     name: llama3.2:1b
   context:
     prompt: |
-      You are a document analyst. Return a JSON object with exactly these keys:
+      You are a document analyst. Analyze the document below and return a
+      JSON object with exactly these keys:
         - "title": a short descriptive title (max 10 words)
         - "summary": a 2-3 sentence summary
         - "key_points": an array of 3-5 bullet-point strings
 
-      Document:
-      {{ input('fileContent') }}
-
       Return only valid JSON. No markdown, no explanation.
+  rag:
+    chunk:
+      text: "{{ input('fileContent') }}"   # goes after the prompt; a long one goes in parts
+      combine: true                         # one answer from the answers to all parts
   harness:
     output:
       json: true                    # the step's output is the parsed JSON object

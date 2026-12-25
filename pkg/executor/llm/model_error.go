@@ -30,6 +30,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/kdeps/kdeps/v3/pkg/overflow"
 )
 
 // Model call failures with the provider's status.
@@ -79,6 +81,7 @@ type modelErrorRule struct {
 // modelErrorSpec is model_errors.yaml: the served answer per provider status.
 type modelErrorSpec struct {
 	Rules           []modelErrorRule `yaml:"rules"`
+	TooLong         modelErrorRule   `yaml:"too_long"`
 	Unreachable     modelErrorRule   `yaml:"unreachable"`
 	Timeout         modelErrorRule   `yaml:"timeout"`
 	NotStarted      modelErrorRule   `yaml:"not_started"`
@@ -91,7 +94,7 @@ func parseModelErrorSpec(data []byte) (modelErrorSpec, error) {
 	if err := yaml.Unmarshal(data, &s); err != nil {
 		return s, fmt.Errorf("model errors: %w", err)
 	}
-	all := append([]modelErrorRule{s.Unreachable, s.Timeout, s.NotStarted, s.Default}, s.Rules...)
+	all := append([]modelErrorRule{s.TooLong, s.Unreachable, s.Timeout, s.NotStarted, s.Default}, s.Rules...)
 	for _, r := range all {
 		if r.Status < 400 || r.Status > 599 || r.Code == "" || r.NextStep == "" {
 			return s, fmt.Errorf("model errors: rule %q needs a 4xx or 5xx status, a code and a next step", r.Code)
@@ -121,6 +124,8 @@ func (s *modelErrorSpec) rule(e *ModelError) modelErrorRule {
 		return s.Timeout
 	case e.Unreachable:
 		return s.Unreachable
+	case overflow.Is(e):
+		return s.TooLong
 	}
 	for _, r := range s.Rules {
 		for _, st := range r.ProviderStatus {
@@ -208,6 +213,19 @@ func redactProviderMessage(msg, apiKey string, limit int) string {
 		msg = string(r[:limit]) + " (truncated)"
 	}
 	return msg
+}
+
+// tooLongStep adds the next step to the error of a prompt that is longer than
+// the context of the model. Other errors stay as they are.
+func tooLongStep(err error) error {
+	if !overflow.Is(err) {
+		return err
+	}
+	sep := ". "
+	if strings.HasSuffix(err.Error(), ".") {
+		sep = " "
+	}
+	return fmt.Errorf("%w%s%s", err, sep, modelErrors().TooLong.NextStep)
 }
 
 // statusRe finds a provider HTTP status in a client error text.

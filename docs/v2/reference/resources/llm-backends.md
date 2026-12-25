@@ -529,6 +529,7 @@ When the model call fails, a served workflow does not answer `500 Internal serve
 | 401, 403 | 502 | `MODEL_AUTH_FAILED` |
 | 402 | 502 | `MODEL_QUOTA_EXCEEDED` |
 | 404 | 502 | `MODEL_NOT_FOUND` |
+| the messages are longer than the context of the model | 502 | `MODEL_CONTEXT_TOO_LONG` |
 | 400, 413, 422 | 502 | `MODEL_REQUEST_REJECTED` |
 | host not reachable | 503 | `MODEL_UNREACHABLE` |
 | time limit reached | 504 | `MODEL_TIMEOUT` |

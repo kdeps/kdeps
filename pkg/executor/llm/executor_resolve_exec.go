@@ -221,7 +221,7 @@ func (e *Executor) resolveModelForExecution(
 // model failure reaches the served API.
 func llmCallFailed(errMsg string, cause error) error {
 	if cause != nil && cause.Error() == errMsg {
-		return fmt.Errorf("LLM call failed: %w", cause)
+		return fmt.Errorf("LLM call failed: %w", tooLongStep(cause))
 	}
 	return fmt.Errorf("LLM call failed: %s", errMsg)
 }

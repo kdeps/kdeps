@@ -246,8 +246,8 @@ var (
 			"retrieverContextTopK":      "rag.retriever.topK",
 			"retrieverContextMaxTokens": "rag.retriever.maxTokens",
 			"chunkSize":                 "rag.chunk.size", "chunkOverlap": "rag.chunk.overlap",
-			"chunkSplitter": "rag.chunk.splitter",
-			"judges":        "guardrails.judges", "judgePreset": "guardrails.judgePreset",
+			"chunkSplitter": "rag.chunk.splitter", "chunkText": "rag.chunk.text", "chunkCombine": "rag.chunk.combine",
+			"judges": "guardrails.judges", "judgePreset": "guardrails.judgePreset",
 		},
 	)
 	resourceLayout = func() layout {

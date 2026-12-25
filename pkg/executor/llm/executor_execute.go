@@ -81,7 +81,7 @@ func (e *Executor) runnerFor(config *domain.ChatConfig) chatRunner {
 	switch {
 	case config.Loop != nil:
 		return e.executeLoop
-	case config.ChunkSize > 0:
+	case config.InParts():
 		return e.executeChunks
 	}
 	return e.executeChat

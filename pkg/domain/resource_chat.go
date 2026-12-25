@@ -153,6 +153,12 @@ type ChatConfig struct {
 	ChunkSize     int    `yaml:"chunkSize,omitempty"`
 	ChunkOverlap  int    `yaml:"chunkOverlap,omitempty"`
 	ChunkSplitter string `yaml:"chunkSplitter,omitempty"` // recursive | token | markdown
+	// ChunkText is a long text to split in place of the prompt. The model gets
+	// the prompt with each part of it.
+	ChunkText string `yaml:"chunkText,omitempty"`
+	// ChunkCombine asks the model for one final answer from the answers to all
+	// parts.
+	ChunkCombine ChunkCombine `yaml:"chunkCombine,omitempty"`
 
 	// ToolChoice controls which tool (if any) the model must call.
 	// Values: "auto" (default), "none" (disable tools), "required" (force any tool call),
@@ -556,3 +562,20 @@ func (c *ChatLoopConfig) Offers(name string) bool {
 func (c *ChatLoopConfig) NoTools() bool {
 	return c != nil && slices.Equal(c.Tools, []string{LoopToolsNone})
 }
+
+// ChunkCombine is rag.chunk.combine: true, or what to do with the answers.
+type ChunkCombine string
+
+// On reports whether the answers to the parts become one answer.
+func (c ChunkCombine) On() bool { return c != "" && c != "false" }
+
+// Prompt is the text that says what to do with the answers, if there is one.
+func (c ChunkCombine) Prompt() string {
+	if c == "true" || !c.On() {
+		return ""
+	}
+	return string(c)
+}
+
+// InParts reports whether the chat asks the model about parts of a long text.
+func (c *ChatConfig) InParts() bool { return c.ChunkSize > 0 || c.ChunkText != "" }
