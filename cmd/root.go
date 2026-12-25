@@ -169,6 +169,7 @@ none), as kdeps run does.`,
 	addSubcommands(rootCmd)
 	rejectUnknownSubcommands(rootCmd)
 	explainArgErrors(rootCmd)
+	addCompletions(rootCmd)
 
 	return rootCmd
 }

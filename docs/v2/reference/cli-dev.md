@@ -469,6 +469,29 @@ kdeps commands
 
 ---
 
+## `kdeps completion`
+
+Print the script that makes the Tab key complete kdeps commands in your shell: `bash`, `zsh`, `fish` or `powershell`. [Installation](/start/installation#tab-completion) has the line for each shell.
+
+```bash
+source <(kdeps completion bash)   # this terminal only
+```
+
+Tab completes the names that a command takes:
+
+| Command | Tab offers |
+|---|---|
+| `kdeps add` | `chat`, `connector`, the components of the project and the installed ones |
+| `kdeps model` | Model names; the sizes of a local model (`qwen3:4b`) after you type its name |
+| `kdeps info`, `kdeps uninstall`, `kdeps update` | Installed components, agents and assets |
+| `kdeps install` | Assets, such as `tools/calculator`. It does not ask the registry: use `kdeps search` |
+| `kdeps approve`, `kdeps reject` | The runs that wait for a person |
+| `kdeps secret rm` | Secrets in the vault, when `KDEPS_VAULT_PASSWORD` or `KDEPS_VAULT_PASSWORD_FILE` is set |
+| `kdeps instrument show`, `kdeps instrument rm` | Recorded sessions |
+| `--template`, `--format`, `--gpu`, `--engine`, `--backend` | The values of the flag |
+
+Where a command takes a file, Tab completes files. Tab does not ask a question and does not download anything.
+
 ## `kdeps doctor`
 
 Run system health checks to diagnose common configuration and environment issues.
