@@ -28,6 +28,7 @@ import (
 	"github.com/expr-lang/expr"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
+	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	kdepstools "github.com/kdeps/kdeps/v3/pkg/tools"
 )
 
@@ -76,7 +77,7 @@ func queryState(ms *MemoryStore, calls []ToolCallRecord, args map[string]any) (s
 		return "", errors.New("memory_query: query is required")
 	}
 	env := buildQueryEnv(ms, calls)
-	program, err := expr.Compile(query, expr.Env(env))
+	program, err := expr.Compile(expression.Source(query), expr.Env(env))
 	if err != nil {
 		hint := infixOperatorHint(query)
 		if hint == "" {

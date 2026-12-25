@@ -25,7 +25,6 @@ import (
 
 	"github.com/expr-lang/expr/ast"
 	"github.com/expr-lang/expr/builtin"
-	"github.com/expr-lang/expr/parser"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/namespace"
@@ -71,7 +70,7 @@ func UnknownFunctions(text string) []string {
 // UnknownCalls is UnknownFunctions for one expression without {{ }}. An
 // expression that does not parse is left to the parser's own errors.
 func UnknownCalls(expression string) []string {
-	tree, err := parser.Parse(strings.TrimSpace(expression))
+	tree, err := parse(strings.TrimSpace(expression))
 	if err != nil {
 		return nil
 	}
@@ -105,7 +104,7 @@ func (v *callNames) Visit(node *ast.Node) {
 // that no step has, such as q in q != ”. The expression always fails. One
 // that does not parse is left to SyntaxError.
 func UnknownNames(expression string) []string {
-	tree, err := parser.Parse(strings.TrimSpace(expression))
+	tree, err := parse(strings.TrimSpace(expression))
 	if err != nil {
 		return nil
 	}
@@ -160,7 +159,7 @@ type StatementFacts struct {
 // Statement returns the facts of an expression without {{ }} around it. One
 // that does not parse has Calls set, because SyntaxError reports it.
 func Statement(text string) StatementFacts {
-	tree, err := parser.Parse(text)
+	tree, err := parse(text)
 	if err != nil {
 		return StatementFacts{Calls: true}
 	}

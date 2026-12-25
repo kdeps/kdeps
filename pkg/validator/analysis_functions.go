@@ -75,6 +75,12 @@ func otherLanguages(name string) string {
 		return "formatNumber(number, digits)"
 	case "strftime", "dateformat", "datetostring", "formatdatetime", "todate":
 		return "formatDate(date, 'YYYY-MM-DD')"
+	case "parsecsv", "readcsv", "csvparse":
+		return "fromCSV(text)"
+	case "csv", "writecsv", "csvstringify":
+		return "toCSV(rows)"
+	case "table", "markdowntable", "htmltable":
+		return "toTable(rows)"
 	case "today":
 		return "formatDate(now())"
 	default:

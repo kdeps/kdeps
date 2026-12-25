@@ -265,6 +265,33 @@ before:
   - set('pricesWithTax', map(get('items'), .price * 1.1))
 ```
 
+To give each element another shape, write an object. `#index` is the place in the list, from 0:
+
+```yaml
+map(get('orders'), {name: .customer, total: .price * .qty, row: #index + 1})
+```
+
+### Sorting, grouping & selecting
+
+| Function | Result |
+|---|---|
+| `sortBy(orders, .total)`, `sortBy(orders, .total, 'desc')` | The rows in the order of a field |
+| `sort(list)`, `sort(list, 'desc')`, `reverse(list)` | A list of values in order, or the other way round |
+| `take(orders, 3)`, `orders[:3]`, `orders[-1]` | The first 3 rows, the last row |
+| `groupBy(orders, .city)` | An object: each city with its rows |
+| `keys(object)`, `values(object)`, `toPairs(object)` | The keys, the values, or `[key, value]` pairs, in the order of the keys |
+| `find(orders, .id == 7)`, `count(orders, .paid)` | The first row that matches, the number of rows that match |
+| `any(orders, .paid)`, `all(orders, .paid)`, `none(orders, .paid)` | `true` or `false` |
+| `uniq(list)`, `concat(a, b)`, `flatten(lists)` | Each value one time, two lists as one, lists in a list as one |
+
+The total for each city. In `before:` and `after:`, put an expression with `: ` or ` #` in it on the
+line below `- |`, because YAML gives these a meaning of their own:
+
+```yaml
+- |
+  set('cities', map(toPairs(groupBy(get('orders'), .city)), {city: #[0], total: sum(#[1], .total)}))
+```
+
 ### Aggregation
 
 ```yaml
@@ -275,6 +302,9 @@ before:
   - set('maxPrice', max(get('prices')))
   - set('avgPrice', sum(get('prices')) / len(get('prices')))
 ```
+
+`mean()` and `median()` are there too. `sum()` also takes a field: `sum(get('orders'), .total)`.
+The others take a list of values, so write `max(map(get('orders'), .total))`.
 
 ### First(array) / last(array)
 Returns the first or last element of an array.
@@ -295,6 +325,39 @@ before:
   - set('itemCount', len(get('items')))
   - set('textLength', len(get('text')))
 ```
+
+## CSV and tables
+
+### FromCSV(text, options?)
+Reads CSV into a list of objects. The first row has the names. A column becomes numbers when all of its cells are plain numbers, so `007` stays text, and an empty cell in such a column has no value.
+
+- **delimiter**: The character between cells. Default: the one that the first row uses, out of `,`, `;`, tab and `|`.
+- **numbers**: `false` keeps every cell as text.
+
+```yaml
+fromCSV(input('fileContent'))
+fromCSV(get('text'), {delimiter: ';', numbers: false})
+sum(filter(fromCSV(get('text')), .qty != nil), .qty)      # leave out the empty cells
+```
+
+### ToCSV(rows, columns?)
+Writes rows as CSV text. A row is an object or a list.
+
+- **columns**: The fields to write, in this order. Default: every field, in alphabetical order.
+
+```yaml
+toCSV(get('orders'), ['id', 'customer', 'total'])
+```
+
+### ToTable(rows, columns?, 'html'?)
+Writes rows as a table in Markdown, or in HTML for an email or a web page. The text of a cell is escaped.
+
+```yaml
+toTable(get('orders'), ['customer', 'total'])
+toTable(get('orders'), ['customer', 'total'], 'html')
+```
+
+See [Make a report](/workflow/reports) for a full example.
 
 ## String operations
 

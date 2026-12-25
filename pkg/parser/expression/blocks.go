@@ -22,8 +22,6 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/expr-lang/expr/parser"
-
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
@@ -97,7 +95,7 @@ func singleBlock(text string) (string, bool) {
 // set('v', {"a": {"b": 1}}).
 func (p *Parser) ParseStatement(text string) (*domain.Expression, error) {
 	if _, wrapped := singleBlock(text); !wrapped {
-		if _, err := parser.Parse(text); err == nil {
+		if _, err := parse(text); err == nil {
 			return &domain.Expression{Raw: text, Type: domain.ExprTypeDirect}, nil
 		}
 	}
@@ -106,6 +104,6 @@ func (p *Parser) ParseStatement(text string) (*domain.Expression, error) {
 
 // SyntaxError returns why an expression without {{ }} does not parse, or nil.
 func SyntaxError(text string) error {
-	_, err := parser.Parse(text)
+	_, err := parse(text)
 	return err
 }

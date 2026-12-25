@@ -73,7 +73,8 @@ func stepExpressionMistakes(r *domain.Resource) []AnalysisIssue {
 	}
 	for _, where := range entriesWithoutAction(r) {
 		add(severityError, where+" has no action that kdeps knows. Write an expression as a plain list item "+
-			"(- set('name', value)), or give the entry one action, such as httpClient: or python:")
+			"(- set('name', value)), or give the entry one action, such as httpClient: or python:. "+
+			`An expression with ": " in it goes on the line below "- |", because YAML reads "key: value" there`)
 	}
 	for _, key := range checksOfOwnBefore(r) {
 		add(severityWarning, fmt.Sprintf(
@@ -136,9 +137,16 @@ func syntaxMessage(text string, err error) string {
 	return fmt.Sprintf("the expression %q is not valid: %s%s", text, reason, syntaxHint(text, reason))
 }
 
+// fieldOfList matches a function that takes a list of values, with the .field
+// that map, filter, sum, sortBy and groupBy take.
+var fieldOfList = regexp.MustCompile(`\b(max|min|mean|median|join|uniq|round)\(.*,\s*\.[a-zA-Z_]`)
+
 func syntaxHint(text, reason string) string {
 	if strings.Contains(reason, `Operator("=")`) || strings.Contains(reason, "'='") {
 		return ". Write == to compare, or set('name', value) to store a value"
+	}
+	if m := fieldOfList.FindStringSubmatch(text); m != nil && strings.Contains(reason, `Operator(".")`) {
+		return fmt.Sprintf(". %s() takes a list of values: write %s(map(list, .field))", m[1], m[1])
 	}
 	for _, words := range [][2]string{
 		{"notIn", "not in"}, {"gt", ">"}, {"gte", ">="}, {"lt", "<"}, {"lte", "<="}, {"eq", "=="}, {"is", "=="},
@@ -149,6 +157,9 @@ func syntaxHint(text, reason string) string {
 		}
 	}
 	if strings.Count(text, "(") > strings.Count(text, ")") {
+		if strings.HasSuffix(strings.TrimSpace(text), ",") {
+			return `. YAML reads " #" as the start of a comment: write the expression on the line below "- |"`
+		}
 		return ". A ) is missing"
 	}
 	return ""

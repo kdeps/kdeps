@@ -158,3 +158,38 @@ contains "a date for a person to read" '"title": "Report of 25 December 2026"'
 contains "a week later" '"week": "2027-01-01"'
 TZ=UTC run_dates
 contains "TZ of the shell wins" '"now": "zone +0000"'
+
+mkdir -p "$TEST_DIR/table"
+cat > "$TEST_DIR/table/workflow.yaml" <<EOF
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: table-e2e
+  version: "1.0.0"
+  targetActionId: report
+deploy:
+  input:
+    sources: [file]
+resources:
+  - actionId: orders
+    after:
+      - set('orders', fromCSV(input('fileContent')))
+      - |
+        set('cities', map(toPairs(groupBy(get('orders'), .city)), {city: #[0], total: sum(#[1], .total)}))
+    apiResponse:
+      response: {}
+  - actionId: report
+    flow:
+      requires: [orders]
+    apiResponse:
+      response:
+        table: "{{ toTable(sortBy(get('cities'), .total, 'desc'), ['city', 'total']) }}"
+        csv: "{{ toCSV(get('cities'), ['total', 'city']) }}"
+        top: "{{ map(get('orders'), {who: .customer, zip: .zip})[0] | json() }}"
+EOF
+printf 'customer;zip;city;total\nAnn;0101;Delft;12.5\nBob;0202;Ede;7\nCy;0303;Delft;30\n' > "$TEST_DIR/orders.csv"
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/table/workflow.yaml" --file "$TEST_DIR/orders.csv" 2> "$TEST_DIR/table.log") ||
+    cat "$TEST_DIR/table.log"
+contains "a table of totals for each group" '| city | total |\n|---|---|\n| Delft | 42.5 |\n| Ede | 7 |\n'
+contains "CSV with the columns in order" 'total,city\n42.5,Delft\n7,Ede\n'
+contains "an object for each row, and 0101 stays text" '\"zip\":\"0101\"'

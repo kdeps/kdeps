@@ -55,7 +55,7 @@ func isListNode(n ast.Node) bool {
 		return returnsList(v.Name)
 	case *ast.CallNode:
 		callee, ok := v.Callee.(*ast.IdentifierNode)
-		return ok && callee.Value == listJoinFunc
+		return ok && (callee.Value == listJoinFunc || returnsList(callee.Value))
 	default:
 		return false
 	}

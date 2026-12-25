@@ -50,3 +50,23 @@ func TestAnalyzeWorkflow_UnknownFunction(t *testing.T) {
 	assert.Contains(t, msgs[0], "nosuchthing(), which is not a function of kdeps; see https://")
 	assert.Contains(t, msgs[1], "splitt(), which is not a function of kdeps; did you mean split()?")
 }
+
+func TestExpressionHints(t *testing.T) {
+	t.Parallel()
+	for expr, want := range map[string]string{
+		"set('a', max(get('rows'), .total))": "write max(map(list, .field))",
+		"set('a', map(get('rows'),":          `YAML reads " #" as the start of a comment`,
+		"set('a', parseCSV(get('t')))":       "write fromCSV(text)",
+		"set('a', csv(get('t')))":            "write toCSV(rows)",
+		"set('a', htmlTable(get('t')))":      "write toTable(rows)",
+		"set('a', toFixed(get('t')))":        "write formatNumber(number, digits)",
+		"set('a', strftime(get('t')))":       "write formatDate(date, 'YYYY-MM-DD')",
+		"set('a', today())":                  "write formatDate(now())",
+	} {
+		errs := validator.AnalyzeWorkflow(&domain.Workflow{Resources: []*domain.Resource{{
+			ActionID: "a", Before: []domain.ActionConfig{{Expr: expr}},
+		}}}).Errors()
+		require.Len(t, errs, 1, expr)
+		assert.Contains(t, errs[0].Message, want, expr)
+	}
+}
