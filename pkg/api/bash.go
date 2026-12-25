@@ -167,7 +167,7 @@ func runBash(ctx context.Context, command string, args map[string]any) (string, 
 	if err != nil {
 		return "", err
 	}
-	if background, _ := args[argBackground].(bool); background {
+	if v := args[argBackground]; v == true || v == "true" {
 		return run.background()
 	}
 	if opts.Interactive {

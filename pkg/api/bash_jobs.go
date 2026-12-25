@@ -171,15 +171,19 @@ func truncateJobCommand(s string, maxLen int) string {
 
 // BashJobList returns one line per background job, or a fixed empty message.
 func BashJobList(context.Context, map[string]any) (string, error) {
+	return bashJobLines(), nil
+}
+
+func bashJobLines() string {
 	jobs := bashJobs.listAll()
 	if len(jobs) == 0 {
-		return "No background jobs.", nil
+		return "No background jobs."
 	}
 	lines := make([]string, len(jobs))
 	for i, j := range jobs {
 		lines[i] = j.summary()
 	}
-	return strings.Join(lines, "\n"), nil
+	return strings.Join(lines, "\n")
 }
 
 // jobOf is the job that the job_id of a call names.
@@ -194,8 +198,7 @@ func jobOf(tool string, args map[string]any) (*bashJob, error) {
 	}
 	job := bashJobs.get(id)
 	if job == nil {
-		list, _ := BashJobList(context.Background(), nil)
-		return nil, fmt.Errorf("%s: no job with id %d. %s", tool, id, list)
+		return nil, fmt.Errorf("%s: no job with id %d. %s", tool, id, bashJobLines())
 	}
 	return job, nil
 }
@@ -211,7 +214,7 @@ func BashJobWait(ctx context.Context, args map[string]any) (string, error) {
 		return "", err
 	}
 	limit := bashJobWaitMax
-	if _, set := args[argTimeout]; set {
+	if v := args[argTimeout]; v != nil && v != "" { // 0 is a look at the output so far
 		if limit, err = bashSeconds(args, argTimeout); err != nil {
 			return "", fmt.Errorf("bash_job_wait: %w", err)
 		}

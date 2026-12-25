@@ -21,14 +21,9 @@
 package api
 
 import (
-	"context"
 	"os/exec"
 	"strconv"
-	"time"
 )
-
-// taskkillLimit is the longest wait for taskkill.
-const taskkillLimit = 10 * time.Second
 
 func setProcessGroup(_ *exec.Cmd) {}
 
@@ -42,9 +37,7 @@ func terminateProcessGroup(cmd *exec.Cmd) {
 		return
 	}
 	pid := strconv.Itoa(cmd.Process.Pid)
-	ctx, cancel := context.WithTimeout(context.Background(), taskkillLimit)
-	defer cancel()
-	if err := exec.CommandContext(ctx, "taskkill", "/T", "/F", "/PID", pid).Run(); err != nil {
+	if err := exec.Command("taskkill", "/T", "/F", "/PID", pid).Run(); err != nil {
 		_ = cmd.Process.Kill()
 	}
 }
