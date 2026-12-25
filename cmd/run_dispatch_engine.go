@@ -66,7 +66,20 @@ func printRoutesTo(w io.Writer, serverConfig *domain.APIServerConfig) {
 
 // printTryIt prints the TryIt text and the web pages, if any.
 func printTryIt(workflow *domain.Workflow, addr string) {
-	fmt.Fprint(os.Stdout, TryIt(workflow, addr)+webPages(workflow, addr))
+	fmt.Fprint(os.Stdout, TryIt(workflow, addr)+mcpAddress(workflow, addr)+webPages(workflow, addr))
+}
+
+// mcpAddress is where MCP clients call the server, or "" without apiServer.mcp.
+func mcpAddress(workflow *domain.Workflow, addr string) string {
+	if workflow == nil || workflow.Settings.APIServer == nil || workflow.Settings.APIServer.MCP == nil {
+		return ""
+	}
+	host, port, err := callAddress(addr)
+	if err != nil {
+		return ""
+	}
+	path := workflow.Settings.APIServer.MCP.PathOrDefault()
+	return "\nMCP address, for an app that connects over HTTP:\n  " + serverURL(workflow, host, port) + path + "\n"
 }
 
 // webPages lists the address of each webServer route, on the host of addr, or

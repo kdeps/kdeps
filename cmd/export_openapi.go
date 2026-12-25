@@ -61,6 +61,10 @@ Examples:
 
 func exportOpenAPI(cmd *cobra.Command, path, server, output string) error {
 	kdeps_debug.Log("enter: exportOpenAPI")
+	out := cmd.OutOrStdout()
+	if output == "" {
+		defer reserveStdout()() // stdout is for the file: opening a package prints progress
+	}
 	pkg, err := LoadWorkflowPackage(path, LoadWorkflowPackageOpts{})
 	if err != nil {
 		return err
@@ -81,13 +85,13 @@ func exportOpenAPI(cmd *cobra.Command, path, server, output string) error {
 	}
 	data = append(data, '\n')
 	if output == "" {
-		_, err = cmd.OutOrStdout().Write(data)
+		_, err = out.Write(data)
 		return err
 	}
 	if err = os.WriteFile(output, data, 0o600); err != nil {
 		return fmt.Errorf("export openapi: %w", err)
 	}
-	fmt.Fprintf(cmd.OutOrStdout(), "OpenAPI file written to %s\n", output)
+	fmt.Fprintf(out, "OpenAPI file written to %s\n", output)
 	return nil
 }
 

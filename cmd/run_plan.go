@@ -98,6 +98,7 @@ func planSteps(w io.Writer, workflowPath, dir string, flags *RunFlags) error {
 			"  Templates: kdeps run renders %d .j2 file(s) first\n", n)
 	}
 	fmt.Fprintf(w, "  Runs: %s\n", planMode(workflow, flags))
+	planTools(w, workflow, flags)
 	planWebRoutes(w, workflow)
 	planListeners(w, workflow)
 	planPython(w, workflow, "")
@@ -182,6 +183,25 @@ func planServed(workflow *domain.Workflow, mode executionMode) string {
 	case execModeSingleRun:
 	}
 	return "once, then it stops"
+}
+
+// planTools shows the tools that an app gets with --mcp or apiServer.mcp, and
+// the skills with --a2a: they are the same routes.
+func planTools(w io.Writer, workflow *domain.Workflow, flags *RunFlags) {
+	api := workflow.Settings.APIServer
+	if api == nil || (!flags.stdio() && api.MCP == nil) {
+		return
+	}
+	title := "MCP tools"
+	if flags.A2A {
+		title = "A2A skills"
+	}
+	tools := http.DescribeMCPTools(workflow)
+	if len(tools) == 0 {
+		fmt.Fprintf(w, "  %s: none, because no route takes POST\n", title)
+		return
+	}
+	printMCPTools(w, "  ", title, tools)
 }
 
 // planWebRoutes shows each page of the web server and where it comes from.

@@ -91,13 +91,13 @@ An MCP client that starts its servers itself (Claude Desktop, an IDE) runs `kdep
 - A client that sends a `progressToken` hears which step runs, and every 10 seconds that it still runs.
 - A client that cancels a call ends its run, with the commands it started. So does a client that stops kdeps.
 
-```json
-{
-  "mcpServers": {
-    "triage": {"command": "kdeps", "args": ["run", "/path/to/triage/workflow.yaml", "--mcp"]}
-  }
-}
+[`kdeps export mcp`](/reference/deploy/cli#kdeps-export-mcp) prints the settings for an app, or adds them to it:
+
+```bash
+kdeps export mcp --for claude-desktop --save
 ```
+
+`kdeps run --plan --mcp` lists the tools with their fields.
 
 ### Discovery cards
 

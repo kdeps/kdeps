@@ -56,14 +56,15 @@ func newExportCmd() *cobra.Command {
 	exportCmd := &cobra.Command{
 		Use:   "export",
 		Short: "Export workflow to different formats",
-		Long: `Export a kdeps workflow as a bootable image, Kubernetes manifests or an OpenAPI file, or
-write the CI file that checks it`,
+		Long: `Export a kdeps workflow as a bootable image, Kubernetes manifests or an OpenAPI file, write
+the CI file that checks it, or connect it to an app as an MCP tool`,
 	}
 
 	exportCmd.AddCommand(newExportISOCmd())
 	exportCmd.AddCommand(newExportK8sCmd())
 	exportCmd.AddCommand(newExportOpenAPICmd())
 	exportCmd.AddCommand(newExportCICmd())
+	exportCmd.AddCommand(newExportMCPCmd())
 
 	return exportCmd
 }

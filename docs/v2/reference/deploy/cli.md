@@ -189,6 +189,37 @@ The file has each path and method of `deploy.apiServer.routes`, the fields from 
 
 ---
 
+## `kdeps export mcp`
+
+Print the settings that make an app start this agent and use it, or add them to the app with `--save`. Each POST route is one tool. [Use your agent in Claude and Cursor](/workflow/use-in-apps) has the steps.
+
+```bash
+kdeps export mcp [path] [flags]
+```
+
+The path is a project, an agency or a `.kdeps` file. The settings have absolute paths, so run the command again after you move the project or kdeps.
+
+**Flags:**
+
+| Flag | Description | Default |
+|---|---|---|
+| `--for` | The app: `claude-desktop`, `claude-code`, `cursor`, `vscode` or `codex` | `mcpServers` settings for any app |
+| `--save` | Add the agent to the app. Needs `--for` | only print |
+| `--name` | The name of the agent in the app | `metadata.name` |
+| `--force` | With `--save`, replace another entry that has the same name | |
+
+| `--for` | What `--save` does |
+|---|---|
+| `claude-desktop` | adds the agent to `claude_desktop_config.json` |
+| `cursor` | adds the agent to `~/.cursor/mcp.json` |
+| `claude-code` | runs `claude mcp add --scope user` |
+| `vscode` | runs `code --add-mcp` |
+| `codex` | runs `codex mcp add` |
+
+kdeps keeps all other settings in a file, and does not change a file that is not plain JSON, such as one with comments. For an app that starts from the desktop, the entry has the `PATH` of your terminal (not on Windows), so that steps find the same programs.
+
+---
+
 ## `kdeps export ci`
 
 Write a CI file: on each push to `main` or `master` and each pull request it installs this version of kdeps, checks the files with `kdeps validate --skip-env` and runs the evals with `kdeps test`. [Work on an agent in a team](/workflow/teams) explains the parts.

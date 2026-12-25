@@ -31,6 +31,27 @@ import (
 // limits and description, validations.required the fields that must be there,
 // and a :name in the path is a required text. Other fields are allowed.
 func ToolInput(workflow *domain.Workflow, path string) map[string]any {
+	props, required := toolFields(workflow, path)
+	input := map[string]any{"type": "object", "properties": props, "additionalProperties": true}
+	if len(required) > 0 {
+		input["required"] = required
+	}
+	return input
+}
+
+// ToolFields names the fields of ToolInput, sorted: the required ones, then
+// the others with a ? behind the name.
+func ToolFields(workflow *domain.Workflow, path string) []string {
+	props, names := toolFields(workflow, path)
+	for _, name := range slices.Sorted(maps.Keys(props)) {
+		if !slices.Contains(names, name) {
+			names = append(names, name+"?")
+		}
+	}
+	return names
+}
+
+func toolFields(workflow *domain.Workflow, path string) (map[string]*OpenAPISchema, []string) {
 	onRoute := indexResourcesByRoute(workflow)[routeKey{path: path, method: "post"}]
 	resources := slices.Concat(onRoute, resourcesForAllRoutes(workflow, "POST"))
 	fields := collectOperationValidations(resources, nil)
@@ -41,11 +62,7 @@ func ToolInput(workflow *domain.Workflow, path string) map[string]any {
 			props[name] = &OpenAPISchema{Type: fieldTypeString, Description: "The value of :" + name + " in " + path}
 		}
 	}
-	input := map[string]any{"type": "object", "properties": props, "additionalProperties": true}
-	if len(fields.requiredFields) > 0 {
-		input["required"] = slices.Sorted(maps.Keys(fields.requiredFields))
-	}
-	return input
+	return props, slices.Sorted(maps.Keys(fields.requiredFields))
 }
 
 // PathParams are the names of the values in a route path: id and item in
