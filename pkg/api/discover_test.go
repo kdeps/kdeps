@@ -162,6 +162,7 @@ func TestAdvertise_RemovesFilesOfGoneProcesses(t *testing.T) {
 		return os.IsNotExist(sErr)
 	}, 5*time.Second, 20*time.Millisecond)
 	assert.Len(t, Endpoints(t.Context()), 1, "the busy one is not in the list")
+	assert.Len(t, Running(t.Context()), 2, "but it runs")
 	assert.FileExists(t, slow)
 }
 

@@ -593,6 +593,7 @@ func addPackageCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupPackage, newBundleCmd())
 	addCommandToGroup(rootCmd, groupPackage, newTokenCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newUsageCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newCleanCmd())
 }
 
 func addDistributeCommands(rootCmd *cobra.Command) {

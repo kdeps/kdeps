@@ -140,6 +140,9 @@ func loopRetries(chat *domain.ChatConfig) int {
 	return max(*chat.Retries, 0) + 1
 }
 
+// loopSessionPrefix starts the store id of a conversation of loop.session.
+const loopSessionPrefix = "loop:"
+
 // loopSessionKey scopes a conversation id to its workflow, so two workflows
 // that both use session "1" do not share a conversation.
 func loopSessionKey(wf *domain.Workflow, session string) string {
@@ -147,7 +150,7 @@ func loopSessionKey(wf *domain.Workflow, session string) string {
 	if wf != nil && wf.Metadata.Name != "" {
 		name = wf.Metadata.Name
 	}
-	return "loop:" + name + ":" + session
+	return loopSessionPrefix + name + ":" + session
 }
 
 // loopResourceTools builds the registry for one loop request: every built-in

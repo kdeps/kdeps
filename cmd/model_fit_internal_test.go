@@ -43,7 +43,7 @@ func TestFitNotes(t *testing.T) {
 		}},
 		"short of disk and RAM": {true, machineInfo{totalRAM: 2 * gib, freeDisk: gib}, []string{
 			"Disk: warning, 1.1 GB free in /m and the download is 1.1 GB. " +
-				"Free some space, or set models_dir in ~/.kdeps/config.yaml.",
+				"Free some space (kdeps clean shows what kdeps keeps), or set models_dir in ~/.kdeps/config.yaml.",
 			"Memory: warning, this computer has 2.1 GB of RAM. A 1.1 GB model can run slowly or not start. " +
 				"Pick a smaller one: kdeps llm models.",
 		}},

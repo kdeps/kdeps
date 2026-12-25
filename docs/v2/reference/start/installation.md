@@ -175,7 +175,7 @@ This installs the newest stable release, or prints the command of your package m
 3. Look at what is in `~/.kdeps` before you delete it. It holds your settings and API keys (`config.yaml`), the secrets vault, installed agents, saved memory, and downloaded models. kdeps cannot bring them back.
 
    ```bash
-   du -sh ~/.kdeps/*
+   kdeps clean            # what is in there, and its size; do this before step 1
    rm -r ~/.kdeps
    ```
 

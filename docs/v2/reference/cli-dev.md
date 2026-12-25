@@ -432,6 +432,27 @@ kdeps usage --by client --format csv         # table (default), json or csv
 
 See [Usage and cost](/workflow/usage#over-time).
 
+## `kdeps clean`
+
+Show what kdeps keeps on this computer and its size. With a name, remove it.
+
+```bash
+kdeps clean                                  # what is there; removes nothing
+kdeps clean models --dry-run                 # each model and its size
+kdeps clean models/NAME                      # one item
+kdeps clean chats --older-than 30d           # only what did not change for 30 days
+kdeps clean --all                            # everything that kdeps can get again
+```
+
+| Flag | Description |
+|---|---|
+| `--all` | Remove each kind that comes back when kdeps needs it |
+| `--dry-run` | List the items and remove nothing |
+| `--older-than` | Only items that did not change for this time: `30d`, `12h` |
+| `--yes` | Do not ask before removing what does not come back. A script needs it |
+
+The names, and what is behind them: [Your data on disk](/workflow/data-on-disk).
+
 ## `kdeps secret`
 
 Keep API keys and passwords in an encrypted vault (age, scrypt password). Details: [Secrets reference](/reference/workflow/secrets).

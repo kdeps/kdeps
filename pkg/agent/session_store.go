@@ -21,6 +21,7 @@ package agent
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -356,34 +357,16 @@ func metaFromEntries(entries []sessionEntry, key string) *SessionMetadata {
 func (s *SessionStore) dropUnnamed() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	file := filepath.Join(s.sessionBasePath(), sessionFile)
-	if _, err := AppFS.Stat(file); err != nil {
-		return // openDB would make the file
+	file, exists := s.dbFile()
+	if !exists {
+		return
 	}
 	err := s.withDB(func(db *bolt.DB) error {
-		left := 0
-		if err := db.Update(func(tx *bolt.Tx) error {
-			b := tx.Bucket(agentSessionBucket)
-			var drop [][]byte
-			_ = b.ForEach(func(k, _ []byte) error {
-				if bytes.HasPrefix(k, []byte(unnamedSessionPrefix)) {
-					drop = append(drop, bytes.Clone(k))
-				} else {
-					left++
-				}
-				return nil
-			})
-			for _, k := range drop {
-				if err := b.Delete(k); err != nil {
-					return err
-				}
-			}
-			return nil
-		}); err != nil {
+		left, err := deleteRows(db, func(k, _ []byte) bool {
+			return bytes.HasPrefix(k, []byte(unnamedSessionPrefix))
+		})
+		if err != nil || left > 0 {
 			return err
-		}
-		if left > 0 {
-			return nil
 		}
 		// A database file never gets smaller, and keeps the text of what was
 		// deleted. Windows removes no open file: there it stays.
@@ -393,4 +376,114 @@ func (s *SessionStore) dropUnnamed() {
 	if err != nil {
 		kdepslog.Warn("conversations that nothing can open again are still on the disk", "file", file, "error", err)
 	}
+}
+
+// dbFile is the database of the store, and whether there is one: opening it
+// makes the file.
+func (s *SessionStore) dbFile() (string, bool) {
+	file := filepath.Join(s.sessionBasePath(), sessionFile)
+	_, err := AppFS.Stat(file)
+	return file, err == nil
+}
+
+// deleteRows removes the conversations that match, and returns how many stay.
+func deleteRows(db *bolt.DB, match func(k, v []byte) bool) (int, error) {
+	left := 0
+	err := db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(agentSessionBucket)
+		var drop [][]byte
+		_ = b.ForEach(func(k, v []byte) error {
+			if match(k, v) {
+				drop = append(drop, bytes.Clone(k))
+			} else {
+				left++
+			}
+			return nil
+		})
+		for _, k := range drop {
+			if err := b.Delete(k); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return left, err
+}
+
+// Talk is a saved conversation of a chat with loop.session.
+type Talk struct {
+	Agent   string // metadata.name of the workflow
+	Bytes   int64
+	Updated time.Time
+}
+
+// talkOf reads a row of the store; false when it has no session id.
+func talkOf(k, v []byte) (Talk, bool) {
+	rest, named := strings.CutPrefix(string(k), loopSessionPrefix)
+	if !named {
+		return Talk{}, false
+	}
+	name, _, _ := strings.Cut(rest, ":")
+	t := Talk{Agent: name, Bytes: int64(len(v))}
+	var entries []sessionEntry
+	if json.Unmarshal(v, &entries) == nil && len(entries) > 0 {
+		t.Updated = time.UnixMilli(entries[0].Timestamp)
+	}
+	return t, true
+}
+
+// Talks lists the saved conversations.
+func (s *SessionStore) Talks() ([]Talk, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []Talk
+	if _, exists := s.dbFile(); !exists {
+		return out, nil
+	}
+	err := s.withDB(func(db *bolt.DB) error {
+		return db.View(func(tx *bolt.Tx) error {
+			return tx.Bucket(agentSessionBucket).ForEach(func(k, v []byte) error {
+				if t, named := talkOf(k, v); named {
+					out = append(out, t)
+				}
+				return nil
+			})
+		})
+	})
+	return out, err
+}
+
+// DropTalks removes the conversations of an agent whose last answer is from
+// before the time; the zero time removes them all. It writes the file again,
+// because a database keeps the text and the size of what it deletes.
+func (s *SessionStore) DropTalks(agent string, before time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	file, _ := s.dbFile()
+	small := file + ".new"
+	err := s.withDB(func(db *bolt.DB) error {
+		if _, err := deleteRows(db, func(k, v []byte) bool {
+			t, named := talkOf(k, v)
+			return named && t.Agent == agent && (before.IsZero() || t.Updated.Before(before))
+		}); err != nil {
+			return err
+		}
+		return CopyDatabase(db, small)
+	})
+	if err != nil {
+		_ = AppFS.Remove(small)
+		return err
+	}
+	return AppFS.Rename(small, file)
+}
+
+// CopyDatabase writes what db holds to a new file at path.
+func CopyDatabase(db *bolt.DB, path string) error {
+	const perm = 0o600
+	_ = AppFS.Remove(path)
+	dst, err := bolt.Open(path, perm, nil)
+	if err != nil {
+		return err
+	}
+	return errors.Join(bolt.Compact(dst, db, 0), dst.Close())
 }
