@@ -284,6 +284,7 @@ scenario test_config_profiles.sh
 scenario test_workflow_templates.sh
 scenario test_workflow_context_size.sh
 scenario test_languages.sh
+scenario test_team_project.sh
 
 # On Windows, list the kdeps and python processes still running once every
 # scenario has cleaned up (the mock servers are expected; anything else is a

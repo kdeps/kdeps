@@ -57,7 +57,7 @@ const (
 func validateText(t *testing.T, format string, paths ...string) (string, error) {
 	t.Helper()
 	var out bytes.Buffer
-	err := validatePaths(&out, format, paths)
+	err := validatePaths(&out, format, false, paths)
 	return out.String(), err
 }
 

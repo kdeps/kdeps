@@ -162,11 +162,13 @@ func doctorWorkflowChecks(ctx context.Context, inputPath string) ([]config.Healt
 	secrets.UseProject(filepath.Dir(path)) // the vault that kdeps run reads secret() from
 	var uses []*mcpServerUse
 	var checks []config.HealthCheck
+	var workflows []*domain.Workflow
 	for _, p := range paths {
 		workflow, parseErr := ParseWorkflowFile(p)
 		if parseErr != nil {
 			return nil, parseErr
 		}
+		workflows = append(workflows, workflow)
 		if toolsErr := agent.CheckChatTools(ctx, workflow); toolsErr != nil {
 			checks = append(checks, config.HealthCheck{
 				Name: "Chat tools", Status: config.HealthFail, Message: toolsErr.Error(),
@@ -183,14 +185,34 @@ func doctorWorkflowChecks(ctx context.Context, inputPath string) ([]config.Healt
 		}
 	}
 	if len(uses) == 0 && len(checks) == 0 {
-		return []config.HealthCheck{{
+		checks = append(checks, config.HealthCheck{
 			Name: "MCP servers", Status: config.HealthPass, Message: "no chat tool names an MCP server or an A2A agent",
-		}}, nil
+		})
 	}
 	for _, u := range uses {
 		checks = append(checks, checkMCPServer(ctx, u))
 	}
-	return checks, nil
+	return append(checks, projectVariables(workflows)), nil
+}
+
+// projectVariables warns about each variable that the workflows read and that
+// is not set.
+func projectVariables(workflows []*domain.Workflow) config.HealthCheck {
+	const name = "Variables"
+	envs, toolErrs := missingToolsAndEnv(workflows)
+	if len(envs)+len(toolErrs) == 0 {
+		return config.HealthCheck{
+			Name: name, Status: config.HealthPass, Message: "each variable that the steps read is set",
+		}
+	}
+	var missing []string
+	if len(envs) > 0 {
+		missing = append(missing, "not set: "+strings.Join(envs, ", "))
+	}
+	return config.HealthCheck{
+		Name: name, Status: config.HealthWarn, Message: strings.Join(append(missing, toolErrs...), "; "),
+		Fix: "set each in the .env of the project (kdeps env lists them)",
+	}
 }
 
 // collectMCPServers returns each MCP server that the chat tools of the

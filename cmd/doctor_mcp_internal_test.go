@@ -159,7 +159,7 @@ func TestDoctorWorkflowChecks_Folder(t *testing.T) {
 
 	checks, err := doctorWorkflowChecks(context.Background(), dir)
 	require.NoError(t, err)
-	require.Len(t, checks, 2)
+	require.Len(t, checks, 3)
 	assert.Equal(t, config.HealthPass, checks[0].Status)
 	assert.Equal(t, "MCP server fs-server /tmp", checks[0].Name)
 	assert.Equal(t, config.HealthFail, checks[1].Status)
@@ -168,7 +168,7 @@ func TestDoctorWorkflowChecks_Folder(t *testing.T) {
 
 	checks, err = doctorWorkflowChecks(context.Background(), filepath.Join(dir, "workflow.yaml"))
 	require.NoError(t, err)
-	assert.Len(t, checks, 2, "the workflow file and its folder give the same checks")
+	assert.Len(t, checks, 3, "the workflow file and its folder give the same checks")
 }
 
 func TestDoctorWorkflowChecks_Package(t *testing.T) {
@@ -180,7 +180,7 @@ func TestDoctorWorkflowChecks_Package(t *testing.T) {
 
 	checks, err := doctorWorkflowChecks(context.Background(), pkg)
 	require.NoError(t, err)
-	require.Len(t, checks, 2)
+	require.Len(t, checks, 3)
 	assert.Equal(t, config.HealthPass, checks[0].Status)
 }
 
@@ -190,10 +190,12 @@ func TestDoctorWorkflowChecks_NoMCPServer(t *testing.T) {
 	writeDoctorProject(t, dir, "plain", false)
 	checks, err := doctorWorkflowChecks(context.Background(), dir)
 	require.NoError(t, err)
-	require.Len(t, checks, 1)
+	require.Len(t, checks, 2)
 	assert.Equal(t, config.HealthCheck{
 		Name: "MCP servers", Status: config.HealthPass, Message: "no chat tool names an MCP server or an A2A agent",
 	}, checks[0])
+	assert.Equal(t, "Variables", checks[1].Name)
+	assert.Equal(t, config.HealthPass, checks[1].Status)
 }
 
 func TestDoctorWorkflowChecks_Agency(t *testing.T) {
@@ -215,7 +217,7 @@ agents:
 
 	checks, err := doctorWorkflowChecks(context.Background(), dir)
 	require.NoError(t, err)
-	require.Len(t, checks, 2)
+	require.Len(t, checks, 3)
 	assert.Equal(t, "MCP server one: fs-server /tmp", checks[0].Name, "an agency names the agent")
 	assert.Equal(t, "MCP server one: https://mcp.example.com/mcp", checks[1].Name)
 }

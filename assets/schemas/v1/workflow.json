@@ -748,6 +748,17 @@
             "description": "Fixed outputs for steps in this case: actionId -> value. A chat step answers with it and calls no model (an object reply is sent as JSON); any other step does not run and its output is the value.",
             "additionalProperties": true
           },
+          "env": {
+            "type": "object",
+            "description": "Environment variables for this case: NAME -> value. A value here wins over the shell and .env.",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          },
           "fail": {
             "type": "object",
             "description": "Steps that fail in this case: actionId -> error text. The step does not run, and its onError applies.",

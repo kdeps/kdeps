@@ -144,6 +144,9 @@ type TestCase struct {
 	// Fail makes steps fail for this case (actionId -> error text). The step
 	// does not run, and its onError applies.
 	Fail map[string]string `yaml:"fail,omitempty"`
+	// Env sets environment variables for this case (NAME -> value). A value
+	// here wins over the shell and .env.
+	Env map[string]string `yaml:"env,omitempty"`
 	// Then are requests that the same client sends after Request, in order.
 	Then []TestFollowUp `yaml:"then,omitempty"`
 	// Approve answers every approval the case meets: true runs the step,

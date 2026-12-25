@@ -230,6 +230,24 @@ In a chat with [`loop:`](/workflow/agent-loop/), the agent loop runs the calls o
 
 `kdeps test` starts no model when every case that reaches a chat step mocks each chat step of the project, or makes it fail.
 
+## Set environment variables for a case
+
+`env:` sets variables (NAME -> value) for one case, so the case gives the same result on every computer and in CI. A value here wins over the shell and `.env`. No other case sees it.
+
+<div v-pre>
+
+```yaml
+evals:
+  - name: asks the test server
+    env: {STOCK_URL: "http://127.0.0.1:9999"}   # a step reads env('STOCK_URL')
+    request: {path: /api/v1/stock}
+    assert: {status: 200}
+```
+
+</div>
+
+When a case fails and a variable that the project reads is not set, `kdeps test` names the variable.
+
 ## Make a step fail
 
 `fail:` makes steps fail (actionId -> error text). The step does not run. Its `onError` applies, so a case can test a fallback or the answer that a caller gets when a service is down.

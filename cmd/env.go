@@ -21,12 +21,16 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"slices"
 
 	"github.com/spf13/cobra"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/secrets"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
@@ -34,6 +38,7 @@ import (
 func newEnvCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newEnvCmd")
 	flags := &RunFlags{}
+	example := false
 
 	envCmd := &cobra.Command{
 		Use:   "env [workflow.yaml | package.kdeps | agency.kagency]",
@@ -46,10 +51,15 @@ Use this to set up environment variables before running:
 
   eval "$(kdeps env)"
   kdeps env workflow.yaml > env.sh && source env.sh
-  kdeps env my-agency.kagency`,
+  kdeps env my-agency.kagency
+
+--example lists every variable that the project reads, set or not, with no
+values: commit it, so that others who run the project know what to set.
+
+  kdeps env --example > .env.example`,
 		Args: cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return RunEnvWithFlags(cmd, pathArg(args), flags)
+		RunE: func(_ *cobra.Command, args []string) error {
+			return runEnv(pathArg(args)[0], example)
 		},
 	}
 
@@ -72,6 +82,8 @@ Use this to set up environment variables before running:
 		&flags.Memory, "memory", false,
 		"Turn the long-term memory on for each chat with loop: that does not set loop.memory itself.",
 	)
+	envCmd.Flags().BoolVar(&example, "example", false,
+		"Print a .env.example: the name of every variable that the project reads, with no values")
 
 	return envCmd
 }
@@ -79,7 +91,15 @@ Use this to set up environment variables before running:
 // RunEnvWithFlags executes the env command with injected flags.
 func RunEnvWithFlags(_ *cobra.Command, args []string, _ *RunFlags) error {
 	kdeps_debug.Log("enter: RunEnvWithFlags")
-	inputPath := args[0]
+	return runEnv(args[0], false)
+}
+
+func runEnv(inputPath string, example bool) error {
+	kdeps_debug.Log("enter: runEnv")
+	show := printEnvExports
+	if example {
+		show = printEnvExample
+	}
 	// stdout is the script that eval runs: the progress lines go to stderr.
 	progressToStderr = true
 	defer func() { progressToStderr = false }()
@@ -103,7 +123,7 @@ func RunEnvWithFlags(_ *cobra.Command, args []string, _ *RunFlags) error {
 		for _, m := range run.agents {
 			workflows = append(workflows, m.workflow)
 		}
-		printEnvExports(workflows...)
+		show(workflows...)
 		return nil
 	}
 
@@ -115,7 +135,7 @@ func RunEnvWithFlags(_ *cobra.Command, args []string, _ *RunFlags) error {
 
 	// Print env exports for all referenced connections to stdout so the
 	// output is a valid shell script suitable for eval.
-	printEnvExports(workflow)
+	show(workflow)
 	return nil
 }
 
@@ -135,6 +155,7 @@ func printEnvExports(workflows ...*domain.Workflow) {
 	printLLMKeyEnvExports(cfg, modelBackends)
 	printAuthTokenEnvExport(needsToken)
 	printToolEnvExports(workflows)
+	printReadEnvExports(workflows)
 
 	fmt.Fprint(os.Stderr, "\n# --- end kdeps env exports ---\n\n")
 }
@@ -207,6 +228,65 @@ func printToolEnvExports(workflows []*domain.Workflow) {
 				seen[n] = true
 				fmt.Fprintf(os.Stdout, "export %s=\n", n)
 			}
+		}
+	}
+}
+
+// printReadEnvExports exports each unset variable that a step reads with
+// env('NAME') and no fallback.
+func printReadEnvExports(workflows []*domain.Workflow) {
+	var names []string
+	for _, wf := range workflows {
+		if wf != nil {
+			names = appendUnsetEnv(names, wf)
+		}
+	}
+	for _, name := range names {
+		fmt.Fprintf(os.Stderr, "\n# read with env('%s')\n", name)
+		fmt.Fprintf(os.Stdout, "export %s=\n", name)
+	}
+}
+
+// printEnvExample prints a .env.example for the workflows: the names of the
+// variables they read, whether they are set here or not, and never a value.
+func printEnvExample(workflows ...*domain.Workflow) {
+	var required, optional, secretNames []string
+	_, _, needsToken := scanWorkflows(workflows)
+	for _, wf := range workflows {
+		required = append(required, deployEnvNames(wf)...)
+		optional = append(optional, envNamesIn(wf, defaultedEnvPattern)...)
+		optional = append(optional, optionalEnvNames(wf)...)
+		if wf.Dir != "" {
+			secretNames = append(secretNames, workflowSecretNames(manifest.Workflow(wf.Dir))...)
+		}
+	}
+	slices.Sort(required)
+	required = slices.Compact(required)
+	slices.Sort(optional)
+	optional = slices.DeleteFunc(slices.Compact(optional), func(n string) bool { return slices.Contains(required, n) })
+	slices.Sort(secretNames)
+
+	out := os.Stdout
+	fmt.Fprintln(out, notices.Text("env.example.head"))
+	if needsToken {
+		fmt.Fprintf(out, "\n%s\n# %s=\n", notices.Text("env.example.token"), apiAuthTokenEnv)
+	}
+	if len(required) > 0 {
+		fmt.Fprintln(out)
+	}
+	for _, name := range required {
+		fmt.Fprintf(out, "%s=\n", name)
+	}
+	if len(optional) > 0 {
+		fmt.Fprintf(out, "\n%s\n", notices.Text("env.example.optional"))
+		for _, name := range optional {
+			fmt.Fprintf(out, "# %s=\n", name)
+		}
+	}
+	if len(secretNames) > 0 {
+		fmt.Fprintf(out, "\n%s\n", notices.Text("env.example.secrets"))
+		for _, name := range slices.Compact(secretNames) {
+			fmt.Fprintf(out, "# %s=\n", secrets.EnvName(name))
 		}
 	}
 }
