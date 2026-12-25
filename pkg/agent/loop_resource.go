@@ -48,7 +48,9 @@ import (
 // stored under that id in store, one request per id at a time.
 func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) executorLLM.LoopRunner {
 	var locks sync.Map
+	var tidy sync.Once
 	return func(req executorLLM.LoopRequest) (string, error) {
+		tidy.Do(store.dropUnnamed)
 		reg, err := loopResourceTools(req)
 		if err != nil {
 			return "", err
@@ -60,7 +62,6 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			BaseURL:       req.BaseURL,
 			MaxToolRounds: req.MaxRounds,
 			Streamer:      loopModel(req),
-			Store:         store,
 			// The reply goes back through the workflow; tool display and
 			// narration have no terminal to land on.
 			ToolOutputWriter: io.Discard,
@@ -93,9 +94,11 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			mu, _ := held.(*sync.Mutex)
 			mu.Lock()
 			defer mu.Unlock()
+			// Only a conversation with a session id can be continued. No other
+			// one is written to the disk.
+			cfg.Store, cfg.ResumeSessionID = store, key
 			if saved, loadErr := store.Load(key); loadErr == nil {
 				cfg.ResumeSession = saved
-				cfg.ResumeSessionID = key
 			}
 		}
 		wf := req.Workflow

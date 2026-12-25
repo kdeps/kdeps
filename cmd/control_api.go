@@ -29,15 +29,18 @@ import (
 
 // startControlAPI starts the process control API for this command.
 // The listener shuts down when ctx is cancelled. The API is advertised in
-// ~/.kdeps/run, so kdeps approve can answer a step that waits for a person.
-func startControlAPI(ctx context.Context) error {
+// ~/.kdeps/run, so kdeps approve can answer a step that waits for a person. The
+// caller calls the function that it returns at the end of the run.
+func startControlAPI(ctx context.Context) (func(), error) {
 	s, err := api.StartFromProcess(ctx)
 	if err != nil {
-		return fmt.Errorf("start kdeps api: %w", err)
+		return nil, fmt.Errorf("start kdeps api: %w", err)
 	}
 	dir, _ := os.Getwd()
-	if aErr := api.Advertise(ctx, s, dir); aErr != nil {
+	withdraw, aErr := api.Advertise(ctx, s, dir)
+	if aErr != nil {
 		kdepslog.Warn("kdeps approve cannot reach this run", "error", aErr)
+		return func() {}, nil
 	}
-	return nil
+	return withdraw, nil
 }

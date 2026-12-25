@@ -624,7 +624,7 @@ chat:
 
 </div>
 
-`session` keeps one conversation. `memory: true` keeps facts across all sessions of the project, as notes in `~/.kdeps/notes`. All callers share those facts, so do not turn it on for a public chat. See [Persistent memory](/workflow/agent-loop/memory).
+`session` keeps one conversation, in `~/.kdeps/sessions`. A chat with no `session` is not saved. `memory: true` keeps facts across all sessions of the project, as notes in `~/.kdeps/notes`. All callers share those facts, so do not turn it on for a public chat. See [Persistent memory](/workflow/agent-loop/memory).
 
 The loop is off unless you ask for it: with `loop: true` and no `tools:` list, the model can call every built-in tool, including `bash_exec` and `edit_file`. List the tools a chat needs when its prompt carries text you do not control. `kdeps validate` and `kdeps run` warn when a `public: true` route reaches a loop with no `tools:` list.
 

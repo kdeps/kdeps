@@ -69,33 +69,32 @@ func AdvertiseDir() string {
 }
 
 // Advertise writes the address and token of s to a file only the user can
-// read, and removes it when ctx ends. dir is the folder the process runs in.
-func Advertise(ctx context.Context, s *Server, dir string) error {
+// read. dir is the folder the process runs in. The caller calls the function
+// that Advertise returns when the process ends, to remove the file. Files of
+// processes that were killed go away too.
+func Advertise(ctx context.Context, s *Server, dir string) (func(), error) {
 	if s == nil {
-		return errors.New("api: no server to advertise")
+		return nil, errors.New("api: no server to advertise")
 	}
 	root := AdvertiseDir()
 	if err := os.MkdirAll(root, advertiseDirPerm); err != nil {
-		return fmt.Errorf("api: advertise: %w", err)
+		return nil, fmt.Errorf("api: advertise: %w", err)
 	}
 	ep := Endpoint{PID: os.Getpid(), Addr: s.addr, Token: s.token, Dir: dir, Started: time.Now().UTC()}
 	data, err := json.Marshal(ep)
 	if err != nil {
-		return fmt.Errorf("api: advertise: %w", err)
+		return nil, fmt.Errorf("api: advertise: %w", err)
 	}
 	file := filepath.Join(root, advertisePrefix+strconv.Itoa(ep.PID)+advertiseSuffix)
 	if err = os.WriteFile(file, data, advertisePerm); err != nil {
-		return fmt.Errorf("api: advertise: %w", err)
+		return nil, fmt.Errorf("api: advertise: %w", err)
 	}
-	go func() {
-		<-ctx.Done()
-		_ = os.Remove(file)
-	}()
-	return nil
+	go Endpoints(ctx) // removes the files of processes that are gone
+	return func() { _ = os.Remove(file) }, nil
 }
 
 // Endpoints lists the kdeps APIs that running kdeps processes advertise. A
-// file whose process no longer answers is removed.
+// file whose process is gone is removed.
 func Endpoints(ctx context.Context) []Endpoint {
 	root := AdvertiseDir()
 	entries, err := os.ReadDir(root)
@@ -118,8 +117,10 @@ func Endpoints(ctx context.Context) []Endpoint {
 			continue
 		}
 		ep.file = file
-		if !ep.alive(ctx) {
-			_ = os.Remove(file)
+		if alive, gone := ep.probe(ctx); !alive {
+			if gone {
+				_ = os.Remove(file)
+			}
 			continue
 		}
 		out = append(out, ep)
@@ -127,21 +128,24 @@ func Endpoints(ctx context.Context) []Endpoint {
 	return out
 }
 
-func (ep Endpoint) alive(ctx context.Context) bool {
+// probe asks ep for an answer. gone means that no kdeps listens there any more;
+// a process that is only too busy to answer in time is not gone.
+func (ep Endpoint) probe(ctx context.Context) (bool, bool) {
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+ep.Addr+"/api", nil)
 	if err != nil {
-		return false
+		return false, true
 	}
 	req.Header.Set("Authorization", "Bearer "+ep.Token)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return false
+		return false, ctx.Err() == nil
 	}
 	_, _ = io.Copy(io.Discard, resp.Body)
 	_ = resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+	answers := resp.StatusCode == http.StatusOK
+	return answers, !answers
 }
 
 // Call calls tool name on the kdeps API of ep.

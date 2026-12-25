@@ -21,6 +21,7 @@ package storage
 import (
 	"errors"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -173,4 +174,30 @@ func TestMemoryStorage_DefaultSharesAcrossContexts(t *testing.T) {
 
 	require.NoError(t, a.Close())
 	require.NoError(t, b.Close())
+}
+
+// The default store starts empty, also when an earlier process with the same
+// id left a file (in a container the id is always the same), and leaves none.
+func TestMemoryStorage_DefaultLeavesNoFile(t *testing.T) {
+	t.Setenv("KDEPS_MEMORY_DB_PATH", "")
+	path := resolveMemoryDBPath("")
+	old, err := bolt.Open(path, 0o600, nil)
+	require.NoError(t, err)
+	require.NoError(t, old.Update(func(tx *bolt.Tx) error {
+		b, bErr := tx.CreateBucketIfNotExists(MemoryBucket)
+		if bErr != nil {
+			return bErr
+		}
+		return b.Put([]byte("k"), []byte(`{"value":"\"old\""}`))
+	}))
+	require.NoError(t, old.Close())
+
+	store, err := NewMemoryStorage("")
+	require.NoError(t, err)
+	_, found := store.Get("k")
+	assert.False(t, found, "a response that an earlier process cached")
+	if runtime.GOOS != "windows" {
+		assert.NoFileExists(t, path)
+	}
+	require.NoError(t, store.Close())
 }

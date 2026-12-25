@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -77,6 +78,13 @@ func runInstalledAgent(cmd *cobra.Command, name string, flags *RunFlags) error {
 		return err
 	}
 	agent.SetLoopMemoryDefault(flags.Memory)
+	ctx, cancel := context.WithCancel(processParent(cmd.Context()))
+	defer cancel()
+	withdraw, err := startControlAPI(ctx)
+	if err != nil {
+		return err
+	}
+	defer withdraw()
 	return ExecuteWorkflowStepsWithFlags(cmd, workflowPath, flags)
 }
 

@@ -190,9 +190,11 @@ func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) er
 	}
 	ctx, cancel := context.WithCancel(processParent(cmd.Context()))
 	defer cancel()
-	if err := startControlAPI(ctx); err != nil {
+	withdraw, err := startControlAPI(ctx)
+	if err != nil {
 		return err
 	}
+	defer withdraw()
 	inputPath := args[0]
 	stdout := reserveStdoutForResult(inputPath, flags)
 	defer stdout.release()

@@ -21,6 +21,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -56,7 +57,7 @@ func TestApprovalList_JSON(t *testing.T) {
 	assert.Equal(t, "Deploy v1?", views[0].Action)
 }
 
-// A started server is advertised in ~/.kdeps/run until its context ends;
+// A started server is advertised in ~/.kdeps/run until its run withdraws it;
 // Endpoints finds it and Call reaches its tools with its token.
 func TestAdvertise_EndpointsAndCall(t *testing.T) {
 	home := t.TempDir()
@@ -72,7 +73,8 @@ func TestAdvertise_EndpointsAndCall(t *testing.T) {
 	defer cancel()
 	s, err := Start(ctx, "", "")
 	require.NoError(t, err)
-	require.NoError(t, Advertise(ctx, s, "/work/proj"))
+	withdraw, err := Advertise(ctx, s, "/work/proj")
+	require.NoError(t, err)
 
 	file := filepath.Join(home, ".kdeps", "run", "api-"+strconv.Itoa(os.Getpid())+".json")
 	info, err := os.Stat(file)
@@ -95,11 +97,8 @@ func TestAdvertise_EndpointsAndCall(t *testing.T) {
 	_, err = bad.Call(t.Context(), toolApprovalList, nil)
 	require.Error(t, err, "a wrong token is refused")
 
-	cancel()
-	require.Eventually(t, func() bool {
-		_, sErr := os.Stat(file)
-		return os.IsNotExist(sErr)
-	}, 5*time.Second, 20*time.Millisecond, "the file goes when the run ends")
+	withdraw()
+	assert.NoFileExists(t, file, "the file is gone when withdraw returns, so no exit is too fast for it")
 }
 
 // A file whose process no longer answers is skipped and removed; files that
@@ -131,8 +130,44 @@ func TestEndpoints_StaleAndOther(t *testing.T) {
 	require.NoError(t, err, "a file that does not parse is skipped, not removed")
 }
 
+// Advertise takes away what killed processes left. A process that is too busy
+// to answer keeps its file.
+func TestAdvertise_RemovesFilesOfGoneProcesses(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	dir := AdvertiseDir()
+	require.NoError(t, os.MkdirAll(dir, advertiseDirPerm))
+	busy, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0") // accepts, never answers
+	require.NoError(t, err)
+	defer busy.Close()
+	write := func(name, addr string) string {
+		data, mErr := json.Marshal(Endpoint{PID: 1, Addr: addr, Token: "t"})
+		require.NoError(t, mErr)
+		file := filepath.Join(dir, name)
+		require.NoError(t, os.WriteFile(file, data, advertisePerm))
+		return file
+	}
+	killed, slow := write("api-1.json", "127.0.0.1:1"), write("api-2.json", busy.Addr().String())
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	s, err := Start(ctx, "", "")
+	require.NoError(t, err)
+	withdraw, err := Advertise(ctx, s, "")
+	require.NoError(t, err)
+	defer withdraw()
+	require.Eventually(t, func() bool {
+		_, sErr := os.Stat(killed)
+		return os.IsNotExist(sErr)
+	}, 5*time.Second, 20*time.Millisecond)
+	assert.Len(t, Endpoints(t.Context()), 1, "the busy one is not in the list")
+	assert.FileExists(t, slow)
+}
+
 func TestAdvertise_Errors(t *testing.T) {
-	require.Error(t, Advertise(t.Context(), nil, ""))
+	_, err := Advertise(t.Context(), nil, "")
+	require.Error(t, err)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
@@ -142,7 +177,8 @@ func TestAdvertise_Errors(t *testing.T) {
 	defer cancel()
 	s, err := Start(ctx, "", "")
 	require.NoError(t, err)
-	require.Error(t, Advertise(ctx, s, ""))
+	_, err = Advertise(ctx, s, "")
+	require.Error(t, err)
 }
 
 // UnsetEnv names the first variable of each required value that is unset;
