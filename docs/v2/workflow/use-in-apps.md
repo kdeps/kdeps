@@ -18,7 +18,7 @@ kdeps run --plan --mcp
 
 ```text
   MCP tools:
-    api_v1_chat (q): Answer a question
+    api_v1_chat (q): Ask the agent a question
 ```
 
 In brackets are the fields of the tool. A `?` marks a field that is optional.
