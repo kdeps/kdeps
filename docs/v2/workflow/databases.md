@@ -165,6 +165,18 @@ psql "$KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION" -f db/001-orders.sql
 
 kdeps does not run the setup files there. Write them for that database: in PostgreSQL, the `id` of the example is `SERIAL PRIMARY KEY`.
 
+## Keep the data when you deploy
+
+The database is not in a package or an image, because it has the data of your computer. `kdeps bundle package` leaves it out and says so. kdeps makes a new one where the agent runs.
+
+- **Docker.** The `docker-compose.yml` of `kdeps bundle package` has a volume for `data/`, so the data stays when you replace the container. With `docker run`, use the command that `kdeps bundle build` prints: `-v orders-data:/app/data`. Keep the database in a folder. A volume cannot hold a file that is right in the project folder.
+- **A `.kdeps` package or a binary.** The data is in `data/` of the folder where you start it.
+- **Kubernetes.** The file goes away when the pod stops, and an agent with an API stops when it is idle. Use a database server there (see above). `kdeps export k8s` prints the command for the secret.
+- **An installed agent.** `kdeps upgrade` keeps the database. `kdeps uninstall` stops when the agent has data. Add `--delete-data` to delete the data too.
+- **Git.** The `.gitignore` of `kdeps new` has `data/*.db`. `kdeps verify` warns when a release would publish a SQLite file.
+
+To give the package data to start with, such as a list of products, put it in a setup file as `INSERT` statements.
+
 ## Make a copy of the data
 
 A copy of the file while the agent writes can be broken. `VACUUM INTO` makes a good one. The file must not exist yet:

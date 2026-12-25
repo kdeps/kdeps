@@ -314,6 +314,7 @@ docker compose up -d
 
 - A workflow with an `apiServer` does not start without `KDEPS_API_AUTH_TOKEN`. When it is not set, `docker compose up` stops and prints the message after `:?`.
 - Each value that a step reads gets a line of the same kind: `KDEPS_SECRET_<NAME>` for `secret('NAME')`, the token of a [connector](/reference/resources/connectors) (`GITHUB_TOKEN`), the API key of a cloud model (`OPENAI_API_KEY`), the address of a named SQL connection, and `env('NAME')` with no default. So does a [template](/reference/workflow/templates#docker-and-kubernetes) with `env.NAME`. A name under `runtime.env` is in the image, and gets no line.
+- A workflow with [databases of its own](/workflow/databases) gets a volume, such as `orders-data:/app/data`. The data stays when the container is replaced.
 - A workflow with no `apiServer` gets no token line and no health check.
 - With `kdeps bundle build --tag`, change `image:` to that tag.
 

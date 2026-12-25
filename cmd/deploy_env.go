@@ -22,6 +22,7 @@ import (
 	"slices"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -65,7 +66,8 @@ func deployEnvNames(wf *domain.Workflow) []string {
 }
 
 // optionalEnvNames lists the variables that the templates of wf read and that
-// have a default there: a container gets those that are set.
+// have a default there, and those that put a database server in the place of a
+// database of the project: a container gets those that are set.
 func optionalEnvNames(wf *domain.Workflow) []string {
 	var names []string
 	required := deployEnvNames(wf)
@@ -73,6 +75,9 @@ func optionalEnvNames(wf *domain.Workflow) []string {
 		if !slices.Contains(required, read.Name) {
 			names = append(names, read.Name)
 		}
+	}
+	for name := range wf.Databases {
+		names = append(names, api.DatabaseConnectionEnv(name))
 	}
 	return namesToPass(wf, names)
 }

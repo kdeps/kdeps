@@ -21,12 +21,16 @@ package cmd
 import (
 	"fmt"
 	"io"
+	"maps"
 	"os"
+	"slices"
 
 	"github.com/spf13/cobra"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
 
@@ -154,5 +158,11 @@ func exportK8sInternal(cmd *cobra.Command, args []string, flags *K8sFlags) error
 		next = cmd.ErrOrStderr()
 	}
 	printK8sNext(next, packagePath, imageName, flags.Output, manifests)
+	for _, name := range slices.Sorted(maps.Keys(workflow.Databases)) {
+		secret := workflow.Metadata.Name + "-env"
+		command := notices.Text("export.k8s.secret", "secret", secret, "values",
+			"--from-literal="+api.DatabaseConnectionEnv(name)+"='postgres://USER:PASSWORD@HOST/DATABASE'")
+		fmt.Fprintln(next, notices.Text("export.k8s.database", "name", name, "command", command, "secret", secret))
+	}
 	return nil
 }

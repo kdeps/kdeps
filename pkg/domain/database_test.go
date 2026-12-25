@@ -51,3 +51,14 @@ func TestNamedSQLParams(t *testing.T) {
 	assert.False(t, domain.NamedSQLParams("sql", "queries"))
 	assert.False(t, domain.NamedSQLParams("other", "params"))
 }
+
+func TestDatabasePathsInAContainer(t *testing.T) {
+	wf := domain.Workflow{Databases: map[string]domain.Database{
+		"main":  {Setup: domain.StringList{"db/", "./extra.sql"}},
+		"other": {File: "data/other.db", Setup: domain.StringList{"db", "../outside.sql"}},
+		"root":  {File: "root.db"},
+		"abs":   {File: "/var/lib/shop/x.db"},
+	}}
+	assert.Equal(t, []string{"/app/data", "/var/lib/shop"}, wf.DatabaseFolders("/app"))
+	assert.Equal(t, []string{"db", "extra.sql"}, wf.DatabaseSetupPaths())
+}

@@ -119,3 +119,27 @@ func TestPackage_EnvFileThatGitWouldPublish(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, result.Findings)
 }
+
+func TestPackage_DatabaseThatGitWouldPublish(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not on PATH")
+	}
+	dir := t.TempDir()
+	write := func(name, body string) {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600))
+	}
+	require.NoError(t, exec.Command("git", "init", "-q", dir).Run())
+	write("workflow.yaml", goodProject)
+	write("orders.db", "SQLite format 3\x00 and the data")
+	write("notes.db", "not SQLite")
+	_, result, err := verify.Package(t.Context(), dir)
+	require.NoError(t, err)
+	require.Len(t, result.Findings, 1)
+	assert.False(t, result.HasErrors())
+	assert.Equal(t, "orders.db", result.Findings[0].File)
+
+	write(".gitignore", "*.db\n")
+	_, result, err = verify.Package(t.Context(), dir)
+	require.NoError(t, err)
+	assert.Empty(t, result.Findings)
+}

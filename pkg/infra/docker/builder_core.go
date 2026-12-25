@@ -29,6 +29,9 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
+// AppDir is the folder of the project in the image, where kdeps runs.
+const AppDir = "/app"
+
 // LlamafileModel describes a single llamafile to pre-bake into a Docker image.
 type LlamafileModel struct {
 	URL   string
@@ -63,6 +66,8 @@ type DockerfileData struct {
 	OfflineMode          bool              // Whether offline mode is enabled (download models during build)
 	HasResources         bool              // Whether resources directory exists
 	HasData              bool              // Whether data directory exists
+	DatabaseDirs         []string          // Folders of the databases of the project, for a volume
+	SetupPaths           []string          // The SQL files and folders that make those databases
 	ProjectDirs          []string          // The workflow's own events/, harness/, actions/, presets/ folders that exist
 	Env                  map[string]string // User-defined environment variables
 	InstallerRef         string            // kdeps repo ref for install.sh (release tag, or main for dev builds)

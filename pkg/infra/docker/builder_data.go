@@ -83,7 +83,7 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 
 	prepackagedAMD64, prepackagedARM64 := b.prepackagedFlags()
 	usePrepackagedBinary := prepackagedAMD64 || prepackagedARM64
-	hasResources, hasData := resolveBuildContextDirs(usePrepackagedBinary)
+	hasResources, hasData := resolveBuildContextDirs(ctx, usePrepackagedBinary)
 
 	if envErr := validateDockerEnv(workflow.Settings.AgentSettings.Env); envErr != nil {
 		return nil, envErr
@@ -132,6 +132,8 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		OfflineMode:          offlineMode,
 		HasResources:         hasResources,
 		HasData:              hasData,
+		DatabaseDirs:         workflow.DatabaseFolders(AppDir),
+		SetupPaths:           workflow.DatabaseSetupPaths(),
 		ProjectDirs:          projectDirs(usePrepackagedBinary),
 		Env:                  workflow.Settings.AgentSettings.Env,
 		InstallerRef:         kdepsRef,
@@ -252,7 +254,7 @@ func projectDirs(usePrepackagedBinary bool) []string {
 	return dirs
 }
 
-func resolveBuildContextDirs(usePrepackagedBinary bool) (bool, bool) {
+func resolveBuildContextDirs(ctx context.Context, usePrepackagedBinary bool) (bool, bool) {
 	if usePrepackagedBinary {
 		return false, false
 	}
@@ -262,12 +264,7 @@ func resolveBuildContextDirs(usePrepackagedBinary bool) (bool, bool) {
 		hasResources = true
 	}
 
-	hasData := false
-	if _, statErr := os.Stat("data"); statErr == nil {
-		hasData = true
-	}
-
-	return hasResources, hasData
+	return hasResources, hasFilesForImage(ctx, "data")
 }
 
 func resolveModelSettings(

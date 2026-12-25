@@ -116,6 +116,9 @@ COPY data/ /app/data/
 {{- range .ProjectDirs }}
 COPY {{ . }}/ /app/{{ . }}/
 {{- end }}
+{{- range .SetupPaths }}
+COPY ["{{ . }}", "/app/{{ . }}"]
+{{- end }}
 {{- end }}
 
 # Copy entrypoint and supervisor config
@@ -169,6 +172,9 @@ WORKDIR /app
 RUN addgroup -S kdeps && adduser -S -G kdeps kdeps && \
     {{- if .InstallOllama }}
     mkdir -p /app/.ollama/models && \
+    {{- end }}
+    {{- range .DatabaseDirs }}
+    mkdir -p "{{ . }}" && chown -R kdeps:kdeps "{{ . }}" && \
     {{- end }}
     chown -R kdeps:kdeps /app /var/log /entrypoint.sh /etc/supervisord.conf
 USER kdeps

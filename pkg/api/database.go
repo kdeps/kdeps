@@ -25,6 +25,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"maps"
 	"os"
@@ -412,4 +413,49 @@ func checkQuery(ctx context.Context, db *sql.DB, query string) error {
 	}
 	defer stmt.Close()
 	return nil
+}
+
+// sqliteHeader starts each SQLite file.
+const sqliteHeader = "SQLite format 3\x00"
+
+// sqliteSideFile is the main file of path when path is one that SQLite keeps
+// next to a database while it is open.
+func sqliteSideFile(path string) string {
+	for _, suffix := range []string{"-journal", "-wal", "-shm"} {
+		if main, ok := strings.CutSuffix(path, suffix); ok {
+			return main
+		}
+	}
+	return path
+}
+
+// IsProjectDatabase reports whether path is a database that kdeps made for a
+// project (databases: in workflow.yaml), a copy of one, or a file that SQLite
+// keeps next to one. It has the data of this computer, so it must not go into
+// a package or an image.
+func IsProjectDatabase(ctx context.Context, path string) bool {
+	return IsMainDatabase(ctx, sqliteSideFile(path))
+}
+
+// IsMainDatabase is IsProjectDatabase for the database itself, without the
+// files next to it.
+func IsMainDatabase(ctx context.Context, path string) bool {
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	head := make([]byte, len(sqliteHeader))
+	_, err = io.ReadFull(f, head)
+	_ = f.Close()
+	if err != nil || string(head) != sqliteHeader {
+		return false
+	}
+	db, err := sql.Open(sqlDriverSQLite, "file:"+filepath.ToSlash(path)+"?mode=ro&immutable=1")
+	if err != nil {
+		return false
+	}
+	defer func() { _ = db.Close() }()
+	var name string
+	return db.QueryRowContext(ctx,
+		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", setupTable).Scan(&name) == nil
 }

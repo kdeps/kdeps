@@ -207,3 +207,28 @@ func TestPrepareDatabases_TwoProcessesAtTheSameTime(t *testing.T) {
 	require.NoError(t, db.QueryRow("SELECT count(*) FROM "+setupTable).Scan(&n))
 	assert.Equal(t, 1, n)
 }
+
+func TestIsProjectDatabase(t *testing.T) {
+	wf := databaseWorkflow(t, map[string]string{"1.sql": ordersSQL})
+	path := prepareMain(t, wf).Path
+	backup := filepath.Join(wf.Dir, "data", "copy.db")
+	_, err := SQLOps(WithCaller(t.Context(), callerOf(wf)), map[string]any{
+		"connectionName": "main", "query": "VACUUM INTO $1", "params": []any{backup},
+	})
+	require.NoError(t, err)
+	for _, file := range []string{path, path + "-wal", path + "-journal", backup} {
+		assert.True(t, IsProjectDatabase(t.Context(), file), file)
+	}
+	assert.False(t, IsMainDatabase(t.Context(), path+"-wal"))
+
+	other := filepath.Join(wf.Dir, "products.db")
+	db, err := sql.Open(sqlDriverSQLite, other)
+	require.NoError(t, err)
+	_, err = db.Exec("CREATE TABLE products (id INTEGER)")
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+	text := filepath.Join(wf.Dir, "db", "1.sql")
+	for _, file := range []string{other, text, wf.Dir, filepath.Join(wf.Dir, "nothing.db")} {
+		assert.False(t, IsProjectDatabase(t.Context(), file), file)
+	}
+}

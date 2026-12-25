@@ -142,7 +142,7 @@ kdeps install ./my-component-1.0.0.komponent
 kdeps list
 kdeps info invoice-bot
 kdeps info tools/read_file           # an asset: its purpose, where kdeps runs it, its state
-kdeps uninstall invoice-bot
+kdeps uninstall invoice-bot          # stops when the agent has data; --delete-data deletes it too
 kdeps upgrade invoice-bot
 kdeps create acme/invoice-bot@v1.2.0
 kdeps verify

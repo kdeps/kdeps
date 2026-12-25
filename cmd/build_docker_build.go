@@ -74,6 +74,11 @@ func performDockerBuild(
 	if workflow != nil && workflow.Settings.APIServer != nil {
 		portFlags = append(portFlags, "-e KDEPS_API_AUTH_TOKEN")
 	}
+	if workflow != nil {
+		for _, v := range databaseVolumes(workflow) {
+			portFlags = append(portFlags, "-v "+v.name+":"+v.folder)
+		}
+	}
 	fmt.Fprintln(os.Stdout, "Run with:")
 	fmt.Fprintf(os.Stdout, "  docker run %s %s\n", strings.Join(portFlags, " "), imageName)
 

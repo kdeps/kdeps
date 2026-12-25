@@ -19,7 +19,10 @@
 package domain
 
 import (
+	"path"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -42,6 +45,39 @@ func (d Database) Path(name string) string {
 		return filepath.FromSlash(d.File)
 	}
 	return filepath.Join("data", name+".db")
+}
+
+// DatabaseFolders are the folders that hold the databases of the workflow when
+// it runs in root, in a Linux container. A database right in root has none: a
+// volume there would hide the whole project.
+func (w *Workflow) DatabaseFolders(root string) []string {
+	var out []string
+	for name, db := range w.Databases {
+		file := filepath.ToSlash(db.Path(name))
+		if !path.IsAbs(file) {
+			file = path.Join(root, file)
+		}
+		if dir := path.Dir(file); dir != root && dir != "/" && !strings.Contains(dir, ":") {
+			out = append(out, dir)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// DatabaseSetupPaths are the files and folders of setup: in the project, with
+// forward slashes.
+func (w *Workflow) DatabaseSetupPaths() []string {
+	var out []string
+	for _, db := range w.Databases {
+		for _, entry := range db.Setup {
+			if entry = filepath.Clean(filepath.FromSlash(entry)); filepath.IsLocal(entry) {
+				out = append(out, filepath.ToSlash(entry))
+			}
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // StringList is a list of texts. One text alone is a list of one.

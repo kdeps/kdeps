@@ -30,6 +30,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
 )
@@ -141,6 +142,12 @@ func buildContextFiles(t *testing.T, workflow *domain.Workflow) map[string]strin
 	t.Helper()
 	t.Chdir(t.TempDir())
 	require.NoError(t, os.WriteFile("workflow.yaml", []byte("metadata:\n  name: test\n"), 0644))
+	return contextFilesHere(t, workflow)
+}
+
+// contextFilesHere is buildContextFiles for the project in the working directory.
+func contextFilesHere(t *testing.T, workflow *domain.Workflow) map[string]string {
+	t.Helper()
 	contextReader, err := (&docker.Builder{BaseOS: "alpine"}).CreateBuildContext(t.Context(), workflow, "FROM alpine\n")
 	require.NoError(t, err)
 	data, err := io.ReadAll(contextReader)
@@ -182,4 +189,37 @@ func TestBuildContext_KdepsOutputAndFatalExit(t *testing.T) {
 	assert.Contains(t, ep, "if [ -f /tmp/kdeps.fatal ]; then\n    exit 1\nfi")
 	assert.Contains(t, ep, `trap 'kill -TERM "$child" 2>/dev/null' TERM INT`)
 	assert.NotContains(t, ep, `exec "$@"`)
+}
+
+// The image has the SQL files of the databases and an empty folder for a
+// volume, and not the data of this computer.
+func TestBuildContext_Databases(t *testing.T) {
+	t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "")
+	t.Chdir(t.TempDir())
+	require.NoError(t, os.WriteFile("workflow.yaml", []byte("metadata:\n  name: test\n"), 0644))
+	require.NoError(t, os.Mkdir("db", 0o755))
+	require.NoError(t, os.WriteFile("db/1.sql", []byte("CREATE TABLE orders (id INTEGER);"), 0644))
+	workflow := &domain.Workflow{
+		Metadata:  domain.WorkflowMetadata{Name: "test", Version: "1.0.0"},
+		Databases: map[string]domain.Database{"main": {Setup: domain.StringList{"db/"}}},
+	}
+	_, err := api.PrepareDatabases(t.Context(), workflow)
+	require.NoError(t, err)
+	require.FileExists(t, "data/main.db")
+
+	files := contextFilesHere(t, workflow)
+	assert.Contains(t, files, "db/1.sql")
+	assert.NotContains(t, files, "data/main.db")
+
+	builder := &docker.Builder{BaseOS: "alpine"}
+	dockerfile, err := builder.GenerateDockerfile(t.Context(), workflow)
+	require.NoError(t, err)
+	assert.Contains(t, dockerfile, `COPY ["db", "/app/db"]`)
+	assert.Contains(t, dockerfile, `mkdir -p "/app/data" && chown -R kdeps:kdeps "/app/data"`)
+	assert.NotContains(t, dockerfile, "COPY data/", "the folder has only the database")
+
+	require.NoError(t, os.WriteFile("data/products.csv", []byte("a"), 0644))
+	dockerfile, err = builder.GenerateDockerfile(t.Context(), workflow)
+	require.NoError(t, err)
+	assert.Contains(t, dockerfile, "COPY data/")
 }

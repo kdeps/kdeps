@@ -16,6 +16,8 @@ kdeps export k8s examples/chatbot --output k8s.yaml
 kubectl apply -f k8s.yaml
 ```
 
+A pod keeps no files. When the agent stores data in a [database of its own](/workflow/databases), give it a database server: `kdeps export k8s` prints how.
+
 ## Read next
 
 - [Kubernetes deployment reference](/reference/deploy/kubernetes) - every key, option and detail

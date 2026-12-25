@@ -54,7 +54,7 @@ kdeps bundle package . --output dist/
 # Creates: dist/my-agent-1.0.0.kdeps
 ```
 
-The archive includes `workflow.yaml`, all resource files, Python requirements, data files, and assets. Respects `.kdepsignore` exclusions. Hidden files (`.env`, `.git`), earlier packages (`.kdeps`, `.kagency`, `.komponent`) and binaries from `kdeps bundle prepackage` (`NAME-VERSION-os-arch`) stay out, so packaging again in the same folder does not carry them.
+The archive includes `workflow.yaml`, all resource files, Python requirements, data files, and assets. Respects `.kdepsignore` exclusions. Hidden files (`.env`, `.git`), earlier packages (`.kdeps`, `.kagency`, `.komponent`) and binaries from `kdeps bundle prepackage` (`NAME-VERSION-os-arch`) stay out, so packaging again in the same folder does not carry them. The [databases of the project](/workflow/databases#keep-the-data-when-you-deploy) stay out too: they have the data of your computer.
 
 ## Step 3: build Docker image
 
