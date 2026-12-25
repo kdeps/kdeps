@@ -19,6 +19,7 @@
 package executor
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -118,11 +119,7 @@ func (e *Engine) executeItemsAtOnce(
 	evaluatedItems []interface{},
 	atOnce int,
 ) ([]interface{}, error) {
-	runCtx := ctx.Ctx
-	if runCtx == nil {
-		runCtx = context.Background()
-	}
-	runCtx, stop := context.WithCancelCause(runCtx)
+	runCtx, stop := context.WithCancelCause(cmp.Or(ctx.Ctx, e.ctx))
 	defer stop(nil)
 
 	n := len(evaluatedItems)
