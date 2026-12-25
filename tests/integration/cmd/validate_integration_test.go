@@ -228,6 +228,7 @@ func TestValidateIntegration_AgencyShowsEveryAgentsMistakes(t *testing.T) {
 		require.NoError(t, os.WriteFile(path, []byte("kind: Workflow\n"), 0o644))
 	}
 	err := cmd.RunValidateCmd(nil, []string{dir})
-	require.ErrorContains(t, err, "agents/front/workflow.yaml:1:1: ")
-	require.ErrorContains(t, err, "agents/writer/workflow.yaml:1:1: ")
+	for _, name := range []string{"front", "writer"} {
+		require.ErrorContains(t, err, filepath.Join("agents", name, "workflow.yaml")+":1:1: ")
+	}
 }
