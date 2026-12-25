@@ -49,6 +49,7 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps config` | [Dev commands](/reference/cli-dev#kdeps-config) | Print the setup and the settings in use, and change a setting (`--set`) |
 | `kdeps usage` | [Dev commands](/reference/cli-dev#kdeps-usage) | Show the tokens and the cost of the model calls of your agents |
 | `kdeps clean` | [Dev commands](/reference/cli-dev#kdeps-clean) | Show what kdeps keeps on this computer, and remove what you name |
+| `kdeps backup` / `kdeps restore` | [Dev commands](/reference/cli-dev#kdeps-backup) | Write your settings, secrets, agents and notes to one file, and put them back |
 | `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open a formula in the local registry copy |
 | `kdeps secret` | [Dev commands](/reference/cli-dev#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |

@@ -252,3 +252,11 @@ clean.next: |-
 clean.running: |-
   kdeps runs in {runs} and can use these files. Stop it first (Ctrl+C in its terminal).
 clean.no_terminal: "This does not come back, so nothing was removed. To remove it, add --yes."
+
+# kdeps backup and kdeps restore: the last lines.
+backup.plain: |-
+  The file holds your API keys and notes as plain text: keep it in a safe place, or use --encrypt.
+backup.next: "Put it back with: kdeps restore {file}"
+restore.old_home: |-
+  config.yaml still names {home}, the home folder of the other computer. Change it with: kdeps config --edit
+restore.next: "Check the setup with: kdeps doctor"

@@ -176,6 +176,7 @@ This installs the newest stable release, or prints the command of your package m
 
    ```bash
    kdeps clean            # what is in there, and its size; do this before step 1
+   kdeps backup           # keep your settings, agents and notes in one file
    rm -r ~/.kdeps
    ```
 

@@ -59,6 +59,36 @@ kdeps clean chats --older-than 30d --yes
 
 Your settings, keys and secrets, installed agents and components, and the notes and memory of your agents. To remove an agent, use `kdeps uninstall NAME`. A note is a Markdown file: delete it in [the notes folder](/workflow/agent-loop/knowledge).
 
+## Back up
+
+`kdeps backup` writes what kdeps cannot get again to one file:
+
+```text
+$ kdeps backup --encrypt
+Vault password:
+Repeat the vault password:
+Wrote kdeps-backup-2026-12-25-101500.tar.gz.age (412 KB, 38 files)
+Put it back with: kdeps restore kdeps-backup-2026-12-25-101500.tar.gz.age
+```
+
+| In the file | Not in the file |
+|---|---|
+| `config.yaml`, the secrets vault, your policy and other settings | Models, Python packages and other downloads |
+| Installed agents with their databases, and components | Visitor sessions and browser logins |
+| Notes and memory, conversations, usage | Your project folders, and a notes folder outside `~/.kdeps` |
+
+- The agents can run during a backup. kdeps copies each database as it is at one moment.
+- Without `--encrypt`, the file holds your API keys as plain text. Only your user can read it.
+- For a scheduled backup, set `KDEPS_VAULT_PASSWORD_FILE`, so that `--encrypt` asks nothing.
+
+## Move to another computer
+
+1. On the old computer, run `kdeps backup --encrypt`. Copy the file and your project folders to the new computer.
+2. [Install kdeps](/start/installation) on the new computer.
+3. Run `kdeps restore FILE`, and then `kdeps doctor`.
+
+`kdeps restore` keeps files that are not in the backup. When a file is different, it moves the one that was there to `~/.kdeps/before-restore-DATE/`. `--dry-run` lists the files that would change. If your home folder has another name, the memory of your agents follows it, and kdeps tells you when `config.yaml` still names the old one.
+
 ## See also
 
 - [Databases](/workflow/databases) - the data that your workflows store

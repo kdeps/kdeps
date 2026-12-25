@@ -453,6 +453,20 @@ kdeps clean --all                            # everything that kdeps can get aga
 
 The names, and what is behind them: [Your data on disk](/workflow/data-on-disk).
 
+## `kdeps backup`
+
+Write what kdeps cannot get again to one file: settings, secrets, installed agents with their data, components, notes, conversations and usage. `kdeps restore` puts it back.
+
+```bash
+kdeps backup                                 # kdeps-backup-DATE.tar.gz in this folder
+kdeps backup /media/usb                      # the same, in another folder
+kdeps backup --encrypt                       # with the vault password
+kdeps restore FILE --dry-run                 # list the files that would change
+kdeps restore FILE
+```
+
+What is in it, and how to move to another computer: [Your data on disk](/workflow/data-on-disk#back-up).
+
 ## `kdeps secret`
 
 Keep API keys and passwords in an encrypted vault (age, scrypt password). Details: [Secrets reference](/reference/workflow/secrets).
