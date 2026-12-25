@@ -91,7 +91,7 @@ func TestRunValidateCmd_InvalidPath(t *testing.T) {
 	err := cmd.RunValidateCmd(&cobra.Command{}, []string{"/nonexistent/path/workflow.yaml"})
 	// Returns an error when file doesn't exist
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to read workflow file")
+	assert.Contains(t, err.Error(), "does not exist: give a workflow.yaml or its folder")
 }
 
 func TestRunValidateCmd_ValidWorkflow(t *testing.T) {
@@ -271,7 +271,7 @@ func TestRunValidateCmd_MissingWorkflow(t *testing.T) {
 
 	err := cmd.RunValidateCmd(nil, []string{"nonexistent.yaml"})
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to read workflow file")
+	assert.Contains(t, err.Error(), "does not exist: give a workflow.yaml or its folder")
 }
 
 func TestRunValidateCmd_InvalidSchema(t *testing.T) {
@@ -293,7 +293,7 @@ metadata:
 
 	err = cmd.RunValidateCmd(nil, []string{"workflow.yaml"})
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "workflow validation failed:\n  - ")
+	assert.Contains(t, err.Error(), "\n  workflow.yaml:4:1: metadata: targetActionId is required")
 	assert.NotContains(t, err.Error(), "schema validation failed")
 	assert.NotContains(t, err.Error(), "This field is required")
 }

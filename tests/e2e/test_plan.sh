@@ -150,7 +150,7 @@ plan_main() {
     out=$(plan_kdeps run workflow.yaml --plan)
     rc=$?
     cp "$PLAN_DIR/workflow.bak" workflow.yaml
-    if [ "$rc" -eq 1 ] && grep -qF "workflow validation failed" <<<"$out" && ! grep -qF "Plan for" <<<"$out"; then
+    if [ "$rc" -eq 1 ] && grep -qF "target action 'no-such-step' not found" <<<"$out" && ! grep -qF "Plan for" <<<"$out"; then
         test_passed "plan - kdeps run --plan stops on an invalid workflow"
     else
         test_failed "plan - kdeps run --plan stops on an invalid workflow" "exit $rc: $out"

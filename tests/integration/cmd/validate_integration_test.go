@@ -180,7 +180,7 @@ func TestValidateIntegration_SchemaErrorIsSaidOnce(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"),
 		[]byte("apiVersion: kdeps.io/v1\nkind: Workflow\n"), 0o644))
 	err := cmd.RunValidateCmd(nil, []string{filepath.Join(dir, "workflow.yaml")})
-	require.EqualError(t, err, "workflow validation failed:\n  - (root): metadata is required\n")
+	require.EqualError(t, err, filepath.Join(dir, "workflow.yaml")+":1:1: metadata is required")
 }
 
 // A YAML syntax error names the line, with no internal code.
@@ -188,7 +188,8 @@ func TestValidateIntegration_BadYAMLHasNoCode(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte("not: [valid\n"), 0o644))
 	err := cmd.RunValidateCmd(nil, []string{filepath.Join(dir, "workflow.yaml")})
-	require.EqualError(t, err, "failed to parse YAML: yaml: line 1: did not find expected ',' or ']'")
+	require.EqualError(t, err,
+		filepath.Join(dir, "workflow.yaml")+":1: failed to parse YAML: did not find expected ',' or ']'")
 }
 
 // writeAgency writes an agency whose front agent calls the agent named call.
@@ -227,6 +228,6 @@ func TestValidateIntegration_AgencyShowsEveryAgentsMistakes(t *testing.T) {
 		require.NoError(t, os.WriteFile(path, []byte("kind: Workflow\n"), 0o644))
 	}
 	err := cmd.RunValidateCmd(nil, []string{dir})
-	require.ErrorContains(t, err, "agents/front/workflow.yaml: ")
-	require.ErrorContains(t, err, "agents/writer/workflow.yaml: ")
+	require.ErrorContains(t, err, "agents/front/workflow.yaml:1:1: ")
+	require.ErrorContains(t, err, "agents/writer/workflow.yaml:1:1: ")
 }

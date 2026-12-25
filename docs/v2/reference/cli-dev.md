@@ -101,8 +101,16 @@ kdeps ./my-agent/        # runs that workflow
 Validate workflow configuration against schema and business rules.
 
 ```bash
-kdeps validate [workflow.yaml | directory] [flags]
+kdeps validate [path...] [flags]
 ```
+
+A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder, a package (`.kdeps`, `.kagency`, `.komponent`), or one file of `resources/` or `evals/`. With no path, it is the current folder. For one file of a project, kdeps reads the whole project and shows the mistakes of that file.
+
+| Flag | Description |
+|---|---|
+| `--format text` | For a person (default) |
+| `--format json` | For an editor, a coding agent or a script |
+| `--format github` | For GitHub Actions: the mistakes show on the lines of a pull request |
 
 **What it validates:**
 - YAML syntax
@@ -136,22 +144,40 @@ Error: missing runtime configuration: sql connection "main"
 **Examples:**
 
 ```bash
-kdeps validate workflow.yaml
-kdeps validate .                            # Validate all in directory
-kdeps validate myapp.kdeps                  # Validate package
+kdeps validate                              # the project in the current folder
+kdeps validate resources/llm.yaml           # one step, with the project around it
+kdeps validate agents/a agents/b            # several projects
+kdeps validate my-agent-1.0.0.kdeps         # a package
+kdeps validate --format json                # for a program
 ```
 
 **Output:**
+
+```text
+Validating workflow: workflow.yaml
+
+  warning: resources/response.yaml:15:13: the value "output('llm')" has no {{ }}, so the caller gets this text. ...
+Error: resources/llm.yaml:20:5: chat.model.timeout: "60 seconds" is not a duration: write a number and a unit, such as 60s or 5m
 ```
-Validating: workflow.yaml
 
-✓ YAML syntax valid
-✓ Schema validation passed
-✓ Resource dependencies resolved
-✓ No circular dependencies
-✓ Expression syntax valid
+Each mistake has its place: file, line and column. Several mistakes are listed together. The exit code is 1 when there is an error, and 0 when there are only warnings.
 
-Workflow validated successfully
+`--format json` prints one object. `line`, `column`, `file` and `step` are left out when kdeps does not know them:
+
+```json
+{
+  "valid": false,
+  "problems": [
+    {
+      "file": "resources/llm.yaml",
+      "line": 20,
+      "column": 5,
+      "severity": "error",
+      "step": "llm",
+      "message": "chat.model.timeout: \"60 seconds\" is not a duration: write a number and a unit, such as 60s or 5m"
+    }
+  ]
+}
 ```
 
 ---

@@ -37,7 +37,8 @@ var (
 	docsYAMLBlock = regexp.MustCompile("(?ms)^( *)```ya?ml[^\n]*\n(.*?)^ *```")
 	docsActionID  = regexp.MustCompile(`(?m)^actionId: *"?([\w-]+)`)
 	// A step that an example names and the page shows elsewhere, or not at all.
-	docsOtherStep = regexp.MustCompile(`depends on unknown resource '([^']+)'|no resource has actionId "([^"]+)"`)
+	docsOtherStep = regexp.MustCompile(`depends on unknown resource '([^']+)'|` +
+		`(?:no resource has|references unknown) actionId "([^"]+)"`)
 )
 
 // docsExample is a YAML block of a docs page that holds whole resources or a

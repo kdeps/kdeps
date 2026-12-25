@@ -21,6 +21,8 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
 	pathpkg "path"
 	"path/filepath"
@@ -45,8 +47,9 @@ import (
 // newValidateCmd creates the validate command.
 func newValidateCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newValidateCmd")
-	return &cobra.Command{
-		Use:   "validate [path]",
+	format := formatText
+	cmd := &cobra.Command{
+		Use:   "validate [path...]",
 		Short: "Validate YAML configuration",
 		Long: `Validate kdeps workflow, component, or agency against JSON Schema and business rules
 
@@ -63,6 +66,11 @@ Accepts (the current folder when no path is given):
   - Directory containing workflow.yaml (agent)
   - Directory containing component.yaml (component)
   - Directory containing agency.yaml (agency)
+  - A package: .kdeps, .kagency or .komponent
+  - A file of resources/ or evals/: its project is checked, and the mistakes of the file are shown
+
+Each mistake starts with its place, file:line:column. --format json is for a
+program, and --format github shows the mistakes on a pull request.
 
 Examples:
   # Validate workflow file
@@ -75,56 +83,119 @@ Examples:
   kdeps validate examples/my-component
 
   # Validate agency directory
-  kdeps validate examples/my-agency`,
-		Args: cobra.MaximumNArgs(1),
-		RunE: RunValidateCmd,
+  kdeps validate examples/my-agency
+
+  # Validate one step of a project
+  kdeps validate resources/fetch.yaml
+
+  # Validate a package
+  kdeps validate my-agent-1.0.0.kdeps
+
+  # For an editor, a coding agent or a script
+  kdeps validate --format json`,
+		RunE: func(_ *cobra.Command, args []string) error {
+			return validatePaths(os.Stdout, format, pathArg(args))
+		},
 	}
+	cmd.Flags().StringVar(&format, "format", formatText, "Output format: text | json | github")
+	return cmd
 }
 
 // RunValidateCmd is the exported function for running the validate command (used for testing).
-func RunValidateCmd(cmd *cobra.Command, args []string) error {
+func RunValidateCmd(_ *cobra.Command, args []string) error {
 	kdeps_debug.Log("enter: RunValidateCmd")
-	return runValidateCmd(cmd, pathArg(args))
+	return validatePaths(os.Stdout, formatText, pathArg(args))
 }
 
-func runValidateCmd(_ *cobra.Command, args []string) error {
-	kdeps_debug.Log("enter: runValidateCmd")
-	inputPath := args[0]
+// validatePaths validates each path, and goes on after one with a mistake.
+func validatePaths(w io.Writer, format string, paths []string) error {
+	kdeps_debug.Log("enter: validatePaths")
+	if !slices.Contains([]string{formatText, formatJSON, formatGitHub}, format) {
+		return fmt.Errorf("--format %s: want %s, %s or %s", format, formatText, formatJSON, formatGitHub)
+	}
+	v := &validation{out: w}
+	if format != formatText {
+		v.out = io.Discard
+	}
+	var errs []error
+	for i, path := range paths {
+		if i > 0 {
+			fmt.Fprintln(v.out)
+		}
+		if err := v.path(path); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if len(errs) == 1 && format == formatText {
+		return errs[0]
+	}
+	var problems []validator.Problem
+	for _, err := range errs {
+		problems = append(problems, problemsOf(err)...)
+	}
+	if format != formatText {
+		if err := printProblems(w, format, slices.Concat(problems, v.warnings)); err != nil {
+			return err
+		}
+	}
+	switch len(problems) {
+	case 0:
+		return nil
+	case 1:
+		if format != formatText {
+			return errors.New("1 problem")
+		}
+	default:
+		if format != formatText {
+			return fmt.Errorf("%d problems", len(problems))
+		}
+	}
+	return &validator.ProblemsError{Problems: problems}
+}
 
+func (v *validation) path(inputPath string) error {
 	info, err := os.Stat(inputPath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s does not exist: give a workflow.yaml or its folder", inputPath)
+	}
 	if err != nil {
-		// Not a directory - treat as workflow file path.
-		return validateWorkflowFile(inputPath)
+		return err
 	}
 	if info.IsDir() {
-		return validateDirectory(inputPath)
+		return v.directory(inputPath)
 	}
-	return validateFileByName(inputPath)
+	if slices.Contains([]string{".kdeps", ".kagency", ".komponent"}, filepath.Ext(inputPath)) {
+		return v.packageFile(inputPath)
+	}
+	if project := projectOf(inputPath); project != "" {
+		return v.fileInProject(inputPath, project)
+	}
+	return v.file(inputPath)
 }
 
-// validateFileByName routes a single file path to the appropriate validator.
-func validateFileByName(inputPath string) error {
+// file routes a single file path to the appropriate validator.
+func (v *validation) file(inputPath string) error {
 	base := filepath.Base(inputPath)
 	switch {
 	case manifest.IsAgencyFile(base):
-		return validateAgencyFile(inputPath)
+		return v.agencyFile(inputPath)
 	case manifest.IsComponentFile(base):
-		return validateComponentFile(inputPath)
+		return v.componentFile(inputPath)
 	default:
 		if isResourceFile(inputPath) {
-			return validateResourceFile(inputPath)
+			return v.resourceFile(inputPath)
 		}
-		return validateWorkflowFile(inputPath)
+		return v.workflowFile(inputPath)
 	}
 }
 
-// validateDirectory detects manifest type inside a directory and validates it.
-func validateDirectory(inputPath string) error {
+// directory detects the manifest inside a directory and validates it.
+func (v *validation) directory(inputPath string) error {
 	if agencyPath := FindAgencyFile(inputPath); agencyPath != "" {
-		return validateAgencyFile(agencyPath)
+		return v.agencyFile(agencyPath)
 	}
 	if componentPath := FindComponentFile(inputPath); componentPath != "" {
-		return validateComponentFile(componentPath)
+		return v.componentFile(componentPath)
 	}
 	workflowPath := FindWorkflowFile(inputPath)
 	if workflowPath == "" {
@@ -133,7 +204,13 @@ func validateDirectory(inputPath string) error {
 			inputPath,
 		)
 	}
-	return validateWorkflowFile(workflowPath)
+	return v.workflowFile(workflowPath)
+}
+
+func validateResourceFile(path string) error { return (&validation{out: os.Stdout}).resourceFile(path) }
+func validateWorkflowFile(path string) error { return (&validation{out: os.Stdout}).workflowFile(path) }
+func validateComponentFile(path string) error {
+	return (&validation{out: os.Stdout}).componentFile(path)
 }
 
 // newYamlParser builds a schema-validated YAML parser for resource/component validation.
@@ -161,27 +238,27 @@ func isResourceFile(path string) bool {
 	return ok
 }
 
-func printParseValidationSuccess() {
-	fmt.Fprintln(os.Stdout, "- YAML syntax valid")
-	fmt.Fprintln(os.Stdout, "- Schema validation passed")
+func (v *validation) printParsed() {
+	fmt.Fprintln(v.out, "- YAML syntax valid")
+	fmt.Fprintln(v.out, "- Schema validation passed")
 }
 
-func printValidationDone() {
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "Validation successful!")
+func (v *validation) printDone() {
+	fmt.Fprintln(v.out)
+	fmt.Fprintln(v.out, "Validation successful!")
 }
 
-func validateWithParser(label, path string, parse func(*yaml.Parser) error) error {
-	fmt.Fprintf(os.Stdout, "Validating %s: %s\n\n", label, path)
+func (v *validation) withParser(label, path string, parse func(*yaml.Parser) error) error {
+	fmt.Fprintf(v.out, "Validating %s: %s\n\n", label, v.shown(path))
 	yamlParser, err := newYamlParser()
 	if err != nil {
 		return err
 	}
 	if parseErr := parse(yamlParser); parseErr != nil {
-		return parseErr
+		return validator.Located(parseErr, path)
 	}
-	printParseValidationSuccess()
-	printValidationDone()
+	v.printParsed()
+	v.printDone()
 	return nil
 }
 
@@ -199,71 +276,74 @@ func checkChatSettings(workflow *domain.Workflow, dirs ...string) ([]string, err
 	return append(agent.ProjectAssetWarnings(dirs[len(dirs)-1]), warnings...), nil
 }
 
-func validateResourceFile(resourcePath string) error {
-	kdeps_debug.Log("enter: validateResourceFile")
-	return validateWithParser("resource", resourcePath, func(p *yaml.Parser) error {
+func (v *validation) resourceFile(resourcePath string) error {
+	kdeps_debug.Log("enter: resourceFile")
+	return v.withParser("resource", resourcePath, func(p *yaml.Parser) error {
 		res, err := p.ParseResource(resourcePath)
 		if err != nil {
 			return err
 		}
-		printWarnings("", validator.ResourceDeprecations(res))
+		res.SourceFile = filepath.Base(resourcePath)
+		v.warn("", filepath.Dir(resourcePath), validator.ResourceDeprecations(res))
 		return nil
 	})
 }
 
-func validateWorkflowFile(workflowPath string) error {
-	kdeps_debug.Log("enter: validateWorkflowFile")
-	fmt.Fprintf(os.Stdout, "Validating workflow: %s\n\n", workflowPath)
+func (v *validation) workflowFile(workflowPath string) error {
+	kdeps_debug.Log("enter: workflowFile")
+	fmt.Fprintf(v.out, "Validating workflow: %s\n\n", v.shown(workflowPath))
 
 	workflow, err := ParseWorkflowFile(workflowPath)
 	if err != nil {
 		return err
 	}
-	printParseValidationSuccess()
+	v.printParsed()
 
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
 		// An ignored key, such as git: in place of component: git, often
-		// explains the error, so show the key warnings with it.
-		printWarnings("", validator.Deprecations(workflow))
+		// explains the error, so show the warnings with it.
+		v.warn("", filepath.Dir(workflowPath), validator.AnalyzeWorkflow(workflow).Warnings())
 		return validateErr
 	}
 	settingWarnings, err := checkChatSettings(workflow, projectDirs(workflowPath)...)
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(os.Stdout, "- Business rules validated")
-	fmt.Fprintln(os.Stdout, "- Dependencies resolved")
-	fmt.Fprintln(os.Stdout, "- Expressions valid")
-	fmt.Fprintln(os.Stdout, "- Static analysis passed")
-	if err = printPermissionSettings(os.Stdout, "- ", workflow); err != nil {
+	fmt.Fprintln(v.out, "- Business rules validated")
+	fmt.Fprintln(v.out, "- Dependencies resolved")
+	fmt.Fprintln(v.out, "- Expressions valid")
+	fmt.Fprintln(v.out, "- Static analysis passed")
+	if err = printPermissionSettings(v.out, "- ", workflow); err != nil {
 		return err
 	}
 
 	// Print analysis warnings (non-fatal).
-	printWarnings("", validator.AnalyzeWorkflow(workflow).Warnings())
+	v.warn("", filepath.Dir(workflowPath), validator.AnalyzeWorkflow(workflow).Warnings())
 	for _, w := range settingWarnings {
-		fmt.Fprintf(os.Stdout, "  warning: %s\n", w)
+		v.warnText("", w)
 	}
 	secretWarning, secretErr := checkWorkflowSecrets(workflowPath, false)
 	if secretErr != nil {
 		return secretErr
 	}
 	if secretWarning != "" {
-		fmt.Fprintf(os.Stdout, "  warning: %s\n", secretWarning)
+		v.warnText("", secretWarning)
 	}
 
 	if rcErr := checkRuntimeConfig(workflow); rcErr != nil {
 		return rcErr
 	}
-	printValidationDone()
-	printValidateNext(workflowPath, " --dev")
+	v.printDone()
+	if !v.packed {
+		v.printNext(workflowPath, " --dev")
+	}
 
 	return nil
 }
 
-// printValidateNext prints the command that runs what was validated. The path
+// printNext prints the command that runs what was validated. The path
 // is left out for the manifest of the current folder.
-func printValidateNext(manifestPath, flags string) {
+func (v *validation) printNext(manifestPath, flags string) {
 	arg := " " + shellPath(manifestPath)
 	abs, absErr := filepath.Abs(manifestPath)
 	if cwd, err := os.Getwd(); err == nil && absErr == nil {
@@ -274,14 +354,7 @@ func printValidateNext(manifestPath, flags string) {
 			}
 		}
 	}
-	fmt.Fprintln(os.Stdout, notices.Text("validate.next", "arg", arg, "flags", flags))
-}
-
-// printWarnings prints non-fatal analysis issues, each on its own line.
-func printWarnings(indent string, issues []validator.AnalysisIssue) {
-	for _, w := range issues {
-		fmt.Fprintf(os.Stdout, "%s  warning: %s\n", indent, warningText(w))
-	}
+	fmt.Fprintln(v.out, notices.Text("validate.next", "arg", arg, "flags", flags))
 }
 
 // warningText is an issue without its severity tag, for lines that
@@ -293,20 +366,21 @@ func warningText(w validator.AnalysisIssue) string {
 	return w.Message
 }
 
-func validateComponentFile(componentPath string) error {
-	kdeps_debug.Log("enter: validateComponentFile")
-	return validateWithParser("component", componentPath, func(p *yaml.Parser) error {
+func (v *validation) componentFile(componentPath string) error {
+	kdeps_debug.Log("enter: componentFile")
+	dir := filepath.Dir(componentPath)
+	return v.withParser("component", componentPath, func(p *yaml.Parser) error {
 		comp, err := p.ParseComponent(componentPath)
 		if err != nil {
 			return err
 		}
-		printWarnings("", validator.ComponentDeprecations(comp.Metadata.Name, comp))
+		v.warn("", dir, validator.ComponentDeprecations(comp.Metadata.Name, comp))
 		// The steps of resources/ and the components that they call too.
 		workflow, comp, err := p.ComponentWorkflow(componentPath)
 		if err != nil {
 			return err
 		}
-		if err = checkComponent(workflow, comp); err != nil {
+		if err = v.checkComponent(dir, workflow, comp); err != nil {
 			return err
 		}
 		return validator.ValidateComponentEvals(comp)
@@ -316,7 +390,7 @@ func validateComponentFile(componentPath string) error {
 // checkComponent runs the static analysis of a workflow on the steps of comp.
 // workflow is the one of ComponentWorkflow, which holds the other components.
 // It prints the warnings and returns the errors.
-func checkComponent(workflow *domain.Workflow, comp *domain.Component) error {
+func (v *validation) checkComponent(dir string, workflow *domain.Workflow, comp *domain.Component) error {
 	if len(comp.Resources) == 0 {
 		return nil // a connector (tool.yaml) has no steps
 	}
@@ -326,21 +400,17 @@ func checkComponent(workflow *domain.Workflow, comp *domain.Component) error {
 	own.Metadata.TargetActionID = ""
 	analysis := validator.AnalyzeWorkflow(&own)
 	if found := analysis.Errors(); len(found) > 0 {
-		messages := make([]string, 0, len(found))
-		for _, issue := range found {
-			messages = append(messages, issue.String())
-		}
-		return errors.New(strings.Join(messages, "\n"))
+		return &validator.IssuesError{Issues: found}
 	}
 	// A warning with no step is about another component.
 	ofSteps := slices.DeleteFunc(analysis.Warnings(), func(w validator.AnalysisIssue) bool { return w.ActionID == "" })
-	printWarnings("", append(validator.AnalyzeComponent(comp), ofSteps...))
+	v.warn("", dir, append(validator.AnalyzeComponent(comp), ofSteps...))
 	return nil
 }
 
-func validateAgencyFile(agencyPath string) error {
-	kdeps_debug.Log("enter: validateAgencyFile")
-	fmt.Fprintf(os.Stdout, "Validating agency: %s\n\n", agencyPath)
+func (v *validation) agencyFile(agencyPath string) error {
+	kdeps_debug.Log("enter: agencyFile")
+	fmt.Fprintf(v.out, "Validating agency: %s\n\n", v.shown(agencyPath))
 
 	agency, agentPaths, yamlParser, err := ParseAgencyFileWithParser(agencyPath)
 	if err != nil {
@@ -348,23 +418,30 @@ func validateAgencyFile(agencyPath string) error {
 	}
 	defer yamlParser.Cleanup()
 
-	fmt.Fprintf(os.Stdout, "- Agency: %s v%s\n", agency.Metadata.Name, agency.Metadata.Version)
-	fmt.Fprintf(os.Stdout, "- Agents: %d\n\n", len(agentPaths))
+	fmt.Fprintf(v.out, "- Agency: %s v%s\n", agency.Metadata.Name, agency.Metadata.Version)
+	fmt.Fprintf(v.out, "- Agents: %d\n\n", len(agentPaths))
 
-	agents, errs := validateAgents(agencyPath, agentPaths)
+	agents, errs := v.agents(agencyPath, agentPaths)
 	errs = append(errs, agent.ProjectAssetErrors(filepath.Dir(agencyPath))...)
 	for _, w := range agent.ProjectAssetWarnings(filepath.Dir(agencyPath)) {
-		fmt.Fprintf(os.Stdout, "  warning: %s\n", w)
+		v.warnText("", w)
 	}
 	if len(errs) == 0 { // a missing agent is only certain when every file was read
 		unlisted := unlistedAgents(yamlParser, agency, agencyPath, agentPaths)
 		errs = validator.AgencyErrors(agency, agents, unlisted)
 		for _, w := range agencyWarnings(agency, agencyPath, agents, unlisted) {
-			fmt.Fprintf(os.Stdout, "  warning: %s\n", w)
+			v.warnText("", w)
 		}
 	}
-	if len(errs) > 0 {
-		return errors.Join(errs...)
+	if len(errs) == 1 {
+		return errs[0]
+	}
+	if len(errs) > 1 {
+		all := &validator.ProblemsError{}
+		for _, e := range errs {
+			all.Problems = append(all.Problems, problemsOf(e)...)
+		}
+		return all
 	}
 	workflows := make([]*domain.Workflow, 0, len(agents))
 	for _, a := range agents {
@@ -374,20 +451,22 @@ func validateAgencyFile(agencyPath string) error {
 		return rcErr
 	}
 
-	printValidationDone()
-	printValidateNext(agencyPath, "")
+	v.printDone()
+	if !v.packed {
+		v.printNext(agencyPath, "")
+	}
 
 	return nil
 }
 
-// validateAgents checks each agent of an agency on its own. It goes on after
+// agents checks each agent of an agency on its own. It goes on after
 // an agent with a mistake, so one run shows the mistakes of every agent.
-func validateAgents(agencyPath string, agentPaths []string) ([]validator.AgencyAgent, []error) {
+func (v *validation) agents(agencyPath string, agentPaths []string) ([]validator.AgencyAgent, []error) {
 	var errs []error
 	agencyDir := filepath.Dir(agencyPath)
 	agents := make([]validator.AgencyAgent, 0, len(agentPaths))
 	for _, agentPath := range agentPaths {
-		fmt.Fprintf(os.Stdout, "  Validating agent: %s\n", agentPath)
+		fmt.Fprintf(v.out, "  Validating agent: %s\n", agentPath)
 		file := agentFile(agencyPath, agentPath)
 		workflow, err := ParseWorkflowFile(agentPath)
 		secretWarning := ""
@@ -406,16 +485,20 @@ func validateAgents(agencyPath string, agentPaths []string) ([]validator.AgencyA
 			settingWarnings, err = checkChatSettings(workflow, agencyDir, filepath.Dir(agentPath))
 		}
 		if err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", file, err))
+			var places *validator.ProblemsError
+			if !errors.As(err, &places) { // a place names the file already
+				err = fmt.Errorf("%s: %w", file, err)
+			}
+			errs = append(errs, err)
 			continue
 		}
-		fmt.Fprintf(os.Stdout, "  - Agent %q validated\n", workflow.Metadata.Name)
-		printWarnings("  ", validator.AnalyzeWorkflow(workflow).Warnings())
+		fmt.Fprintf(v.out, "  - Agent %q validated\n", workflow.Metadata.Name)
+		v.warn("  ", filepath.Dir(agentPath), validator.AnalyzeWorkflow(workflow).Warnings())
 		for _, w := range settingWarnings {
-			fmt.Fprintf(os.Stdout, "    warning: %s\n", w)
+			v.warnText("  ", w)
 		}
 		if secretWarning != "" {
-			fmt.Fprintf(os.Stdout, "    warning: %s\n", secretWarning)
+			v.warnText("  ", secretWarning)
 		}
 		agents = append(agents, validator.AgencyAgent{File: file, Workflow: workflow})
 	}

@@ -2332,7 +2332,7 @@ metadata:
   name: test
 `,
 			expectError: true,
-			errorMsg:    "workflow validation failed:\n  - metadata: targetActionId is required. Example: \"main\"\n",
+			errorMsg:    "workflow.yaml:4:1: metadata: targetActionId is required. Example: \"main\"",
 		},
 	}
 

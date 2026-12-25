@@ -17,10 +17,10 @@ Fix: remove one of the `requires` edges to break the cycle. If both resources ge
 ### Resource 'x' depends on unknown resource 'y'
 
 ```
-Error: resource 'response' (resources/response.yaml) depends on unknown resource 'fetchh'; did you mean "fetch"?
+Error: resources/response.yaml:5:7: resource 'response' depends on unknown resource 'fetchh'; did you mean "fetch"?
 ```
 
-A `requires` field references an actionId that does not exist in the workflow. The error names the file of the resource, and the closest actionId when one is close.
+A `requires` field references an actionId that does not exist in the workflow. The error starts with the file, the line and the column, and names the closest actionId when one is close.
 
 Fix: check for typos in the `requires` list, or add the missing resource. ActionIds are case-sensitive.
 
@@ -36,11 +36,23 @@ Fix: make sure that the actionId in [`targetActionId`](/reference/glossary#targe
 
 ## Validation errors
 
+### Read the place of a mistake
+
+```
+Error: 2 problems:
+  workflow.yaml:13:5: deploy.apiServer.portNum: Invalid type. Expected: integer, given: string.
+  resources/llm.yaml:25:5: chat.context: Additional property promt is not allowed; did you mean "prompt"?
+```
+
+Each mistake starts with the file, the line and the column. Most terminals and editors open that place on a click. `kdeps validate`, `kdeps run` and `kdeps test` show the mistakes of all files at once.
+
+Mistakes in the YAML of a file come first. kdeps checks the rules between steps, such as `flow.requires`, only when it can read every file, so a second run can show more.
+
 ### Unknown or moved resource key
 
 ```
-  warning: test: line 4: resource.restrictToRoutes moved to resource.validations.routes; kdeps ignores it, and a later release will reject it (see /reference/stability)
-  warning: test: line 6: unknown key resource.respone (known keys: actionId, after, agent, apiResponse, ...); kdeps ignores it, ...
+  warning: resources/test.yaml:4: resource.restrictToRoutes moved to resource.validations.routes; kdeps ignores it, and a later release will reject it (see /reference/stability)
+  warning: resources/test.yaml:6: unknown key resource.respone (known keys: actionId, after, agent, apiResponse, ...); kdeps ignores it, ...
 ```
 
 `kdeps validate` and `kdeps run` warn about a top-level resource key that kdeps does not know, and ignore the key. The run goes on without that setting, so a misspelled `apiResponse` or an old `restrictToRoutes` does nothing. A later release will reject these keys; see [Current deprecations](/reference/stability#current-deprecations). A key from an older layout names where its setting lives now:
@@ -55,12 +67,12 @@ Fix: make sure that the actionId in [`targetActionId`](/reference/glossary#targe
 | `preflightCheck` | `validations.check` and `validations.error` |
 | `sql`, `git`, `file` | `component: {name: sql, with: ...}` (and so on) |
 
-A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning: `Error: ... line 5: resource.requires moved to resource.flow.requires`. Write it under `flow:`.
+A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning: `Error: resources/test.yaml:5: ... resource.requires moved to resource.flow.requires`. Write it under `flow:`.
 
 The keys of `deploy.apiServer`, `deploy.webServer`, `deploy.runtime` and `session` in `workflow.yaml` get the same warning. For example, a rate limit holds for the whole server, so a `rateLimit:` on one route does nothing:
 
 ```
-  warning: line 9: unknown key deploy.apiServer.routes.rateLimit (known keys: description, methods, path, public); kdeps ignores it, ...
+  warning: workflow.yaml:9: unknown key deploy.apiServer.routes.rateLimit (known keys: description, methods, path, public); kdeps ignores it, ...
 ```
 
 Fix: move the setting to the key the message names. For an unknown key, check the spelling against the known keys the message lists.

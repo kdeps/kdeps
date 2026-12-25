@@ -20,6 +20,7 @@ package validator
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"sort"
@@ -62,12 +63,16 @@ func buildComponentNameIndex(workflow *domain.Workflow) map[string]bool {
 func detectUnreachable(workflow *domain.Workflow) []AnalysisIssue {
 	kdeps_debug.Log("enter: detectUnreachable")
 	target := workflow.Metadata.TargetActionID
-	if target == "" {
-		return nil
+	known := buildActionIDIndex(workflow)
+	if !known[target] {
+		return nil // the missing target is an error of its own
 	}
 
 	requires := make(map[string][]string, len(workflow.Resources))
 	for _, r := range workflow.Resources {
+		if slices.ContainsFunc(r.Requires, func(id string) bool { return !known[id] }) {
+			return nil // a misspelled name breaks the chain, and is an error of its own
+		}
 		requires[r.ActionID] = append(slices.Clone(r.Requires), toolScripts(r)...)
 	}
 
@@ -116,18 +121,29 @@ func scanResourceExpressionRefs(
 ) []AnalysisIssue {
 	var issues []AnalysisIssue
 	seen := make(map[string]bool)
+	var refs []string
 	for _, s := range collectResourceStrings(r) {
-		for _, ref := range extractActionIDRefs(s) {
-			if seen[ref] || isKnownActionOrComponent(ref, actionIDs, componentNames) {
-				continue
-			}
-			seen[ref] = true
-			issues = append(issues, AnalysisIssue{
-				ActionID: r.ActionID,
-				Severity: severityError,
-				Message:  fmt.Sprintf("expression references unknown actionId %q", ref),
-			})
+		refs = append(refs, extractActionIDRefs(s)...)
+	}
+	// In a response and the inputs of a component, only output('id') is sure to
+	// be a step: id.field can be a name that the expression itself declares.
+	for _, s := range append(resourceExpressionStrings(r), stepStrings(r)...) {
+		for _, m := range reOutput.FindAllStringSubmatch(s, -1) {
+			refs = append(refs, m[1])
 		}
+	}
+	sort.Strings(refs)
+	known := slices.Sorted(maps.Keys(actionIDs))
+	for _, ref := range refs {
+		if seen[ref] || isKnownActionOrComponent(ref, actionIDs, componentNames) {
+			continue
+		}
+		seen[ref] = true
+		issues = append(issues, AnalysisIssue{
+			ActionID: r.ActionID,
+			Severity: severityError,
+			Message:  fmt.Sprintf("expression references unknown actionId %q%s", ref, suggest.Hint(ref, known)),
+		})
 	}
 	return issues
 }

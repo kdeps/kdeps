@@ -115,7 +115,7 @@ jobs:
         run: curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
 
       - name: Validate
-        run: kdeps validate workflow.yaml
+        run: kdeps validate --format github
 
       - name: Package
         run: kdeps bundle package . --output dist/

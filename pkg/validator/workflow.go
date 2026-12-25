@@ -19,6 +19,7 @@
 package validator
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -40,82 +41,64 @@ func NewWorkflowValidator(schemaValidator *SchemaValidator) *WorkflowValidator {
 	}
 }
 
-// Validate validates a workflow.
+// Validate checks the rules of a workflow that its schema does not have. The
+// error, an *IssuesError, holds every mistake, not only the first one.
 func (v *WorkflowValidator) Validate(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: Validate")
-	// 1. Validate metadata
-	if err := v.ValidateMetadata(workflow); err != nil {
-		return err
+	var found []AnalysisIssue
+	add := func(step *domain.Resource, errs ...error) {
+		for _, err := range errs {
+			if err == nil {
+				continue
+			}
+			issue := AnalysisIssue{Severity: severityError, Message: err.Error(), named: true}
+			if step != nil {
+				issue.ActionID, issue.File = step.ActionID, step.SourceFile
+			}
+			found = append(found, issue)
+		}
 	}
+	add(nil, v.ValidateMetadata(workflow), v.ValidateSettings(workflow))
 
-	// 2. Validate settings
-	if err := v.ValidateSettings(workflow); err != nil {
-		return err
-	}
-
-	// 3. Validate resources exist (skip for WebServer mode without resources)
+	// Resources may be missing only when web pages are served.
 	if len(workflow.Resources) == 0 && workflow.Settings.WebServer == nil {
-		return domain.NewError(
-			domain.ErrCodeInvalidWorkflow,
-			"workflow must have at least one resource",
-			nil,
-		)
+		add(nil, errors.New("workflow must have at least one resource"))
 	}
-
-	// 4. Validate target action exists (skip when only web pages are served or
-	//    when no original resources were defined)
 	pagesOnly := workflow.Settings.WebServer != nil && workflow.Settings.APIServer == nil
-	if len(workflow.Resources) > 0 && !pagesOnly {
-		if err := v.ValidateTargetAction(workflow); err != nil {
-			return err
+	if len(workflow.Resources) > 0 && !pagesOnly && workflow.Metadata.TargetActionID != "" {
+		add(nil, v.ValidateTargetAction(workflow))
+	}
+
+	for _, r := range workflow.Resources {
+		add(r, dependencyErrors(r, workflow)...)
+		if err := v.ValidateResource(r, workflow); err != nil {
+			add(r, fmt.Errorf("invalid resource %s: %w", r.Label(), err))
 		}
 	}
-
-	// 5. Validate resource actionIDs are unique
-	if err := v.ValidateUniqueActionIDs(workflow); err != nil {
-		return err
+	for _, d := range duplicateActionIDs(workflow) {
+		add(d.second, d)
 	}
 
-	// 6. Validate dependencies
-	if err := v.ValidateDependencies(workflow); err != nil {
-		return err
-	}
+	add(nil, ValidateTestCases(workflow.Tests), ValidateEvalMocks(workflow), ValidateEvalEvents(workflow))
 
-	// 7. Validate resources
-	for _, resource := range workflow.Resources {
-		if err := v.ValidateResource(resource, workflow); err != nil {
-			return fmt.Errorf("invalid resource %s: %w", resource.Label(), err)
-		}
-	}
-
-	// 8. Validate test cases (if any)
-	if err := ValidateTestCases(workflow.Tests); err != nil {
-		return err
-	}
-	if err := ValidateEvalMocks(workflow); err != nil {
-		return err
-	}
-	if err := ValidateEvalEvents(workflow); err != nil {
-		return err
-	}
-
-	// 9. Static analysis (unreachable resources, bad expression refs, missing component inputs)
-	return workflowAnalysisError(AnalyzeWorkflow(workflow))
-}
-
-// workflowAnalysisError converts static analysis errors into a domain error.
-func workflowAnalysisError(analysis *WorkflowAnalysis) error {
-	if analysis == nil || !analysis.HasErrors() {
+	// Unreachable resources, bad expression refs, missing component inputs, ...
+	found = append(found, AnalyzeWorkflow(workflow).Errors()...)
+	if len(found) == 0 {
 		return nil
 	}
-	errs := analysis.Errors()
-	msgs := make([]string, len(errs))
-	for i, e := range errs {
-		msgs[i] = e.String()
+	return &IssuesError{Issues: found}
+}
+
+// IssuesError holds the mistakes of a workflow.
+type IssuesError struct {
+	Issues []AnalysisIssue
+}
+
+// Error lists the mistakes, one on each line.
+func (e *IssuesError) Error() string {
+	lines := make([]string, len(e.Issues))
+	for i, issue := range e.Issues {
+		lines[i] = issue.String()
 	}
-	return domain.NewError(
-		domain.ErrCodeInvalidWorkflow,
-		strings.Join(msgs, "; "),
-		nil,
-	)
+	return strings.Join(lines, "\n")
 }

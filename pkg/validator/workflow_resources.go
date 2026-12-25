@@ -19,6 +19,7 @@
 package validator
 
 import (
+	"errors"
 	"fmt"
 	"sort"
 
@@ -48,54 +49,69 @@ func (v *WorkflowValidator) ValidateTargetAction(workflow *domain.Workflow) erro
 	)
 }
 
+// duplicateActionError is two resources with one actionId.
+type duplicateActionError struct{ first, second *domain.Resource }
+
+func (d duplicateActionError) Error() string {
+	text := "duplicate actionID: " + d.second.ActionID
+	if d.first.SourceFile != "" && d.second.SourceFile != "" {
+		text += fmt.Sprintf(" is in %s and in %s; rename one", d.first.SourceFile, d.second.SourceFile)
+	}
+	return text
+}
+
+func duplicateActionIDs(workflow *domain.Workflow) []duplicateActionError {
+	var found []duplicateActionError
+	seen := make(map[string]*domain.Resource)
+	for _, resource := range workflow.Resources {
+		if first := seen[resource.ActionID]; first != nil {
+			found = append(found, duplicateActionError{first, resource})
+			continue
+		}
+		seen[resource.ActionID] = resource
+	}
+	return found
+}
+
 // ValidateUniqueActionIDs validates that all actionIDs are unique.
 func (v *WorkflowValidator) ValidateUniqueActionIDs(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: ValidateUniqueActionIDs")
-	seen := make(map[string]bool)
-
-	for _, resource := range workflow.Resources {
-		actionID := resource.ActionID
-		if seen[actionID] {
-			return domain.NewError(
-				domain.ErrCodeInvalidWorkflow,
-				fmt.Sprintf("duplicate actionID: %s", actionID),
-				nil,
-			)
-		}
-		seen[actionID] = true
+	if found := duplicateActionIDs(workflow); len(found) > 0 {
+		return domain.NewError(domain.ErrCodeInvalidWorkflow, found[0].Error(), nil)
 	}
-
 	return nil
 }
 
 // ValidateDependencies validates resource dependencies.
 func (v *WorkflowValidator) ValidateDependencies(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: ValidateDependencies")
-	// Build set of all actionIDs.
-	actionIDs := make(map[string]bool)
+	var problems []error
 	for _, resource := range workflow.Resources {
-		actionIDs[resource.ActionID] = true
+		problems = append(problems, dependencyErrors(resource, workflow)...)
 	}
+	return errors.Join(problems...)
+}
 
-	// Validate each resource's dependencies exist.
-	for _, resource := range workflow.Resources {
-		for _, dep := range resource.Requires {
-			if !actionIDs[dep] {
-				return domain.NewError(
-					domain.ErrCodeInvalidWorkflow,
-					fmt.Sprintf(
-						"resource %s depends on unknown resource '%s'%s",
-						resource.Label(),
-						dep,
-						suggest.Hint(dep, sortedActionIDs(actionIDs)),
-					),
-					nil,
-				)
-			}
+// dependencyErrors names each step that resource requires and that is not there.
+func dependencyErrors(resource *domain.Resource, workflow *domain.Workflow) []error {
+	actionIDs := buildActionIDIndex(workflow)
+	var problems []error
+	for _, dep := range resource.Requires {
+		if actionIDs[dep] {
+			continue
 		}
+		problems = append(problems, domain.NewError(
+			domain.ErrCodeInvalidWorkflow,
+			fmt.Sprintf(
+				"resource %s depends on unknown resource '%s'%s",
+				resource.Label(),
+				dep,
+				suggest.Hint(dep, sortedActionIDs(actionIDs)),
+			),
+			nil,
+		))
 	}
-
-	return nil
+	return problems
 }
 
 // hasExpressionEntries reports whether any entry in the slice is an expression step.

@@ -24,10 +24,12 @@ import (
 	"fmt"
 	"io/fs"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 
 	"github.com/xeipuuv/gojsonschema"
 )
@@ -269,18 +271,35 @@ func (sv *SchemaValidator) validateDocument(
 		return nil
 	}
 
-	var b strings.Builder
-	fmt.Fprintf(&b, "%s:\n", failurePrefix)
+	failure := &domain.SchemaError{Title: failurePrefix}
 	for _, desc := range withoutUmbrellaErrors(result.Errors()) {
-		fmt.Fprintf(&b, "  - %s\n", sv.enhanceErrorMessage(desc, schemaType))
+		key := ""
+		if desc.Type() == additionalPropertyType {
+			key, _ = desc.Details()["property"].(string)
+		}
+		failure.Problems = append(failure.Problems, domain.SchemaProblem{
+			// The first part is the document itself, "(root)".
+			Path:    strings.Split(desc.Context().String(pathSeparator), pathSeparator)[1:],
+			Key:     key,
+			Message: sv.enhanceErrorMessage(desc, schemaType),
+		})
 	}
-	return errors.New(b.String())
+	return failure
 }
 
+// pathSeparator joins the parts of a schema path. No key holds it.
+const pathSeparator = "\x00"
+
 // withoutUmbrellaErrors drops each "must validate one and only one schema" for
-// which another error names the exact place below it.
+// which another error names the exact place below it, and each "must validate at
+// least one schema" next to an error that says what is missing.
 func withoutUmbrellaErrors(all []gojsonschema.ResultError) []gojsonschema.ResultError {
 	return slices.DeleteFunc(slices.Clone(all), func(e gojsonschema.ResultError) bool {
+		if e.Type() == "number_any_of" {
+			return slices.ContainsFunc(all, func(o gojsonschema.ResultError) bool {
+				return o.Type() != e.Type() && (o.Field() == e.Field() || strings.HasPrefix(o.Field(), e.Field()+"."))
+			})
+		}
 		return e.Type() == "number_one_of" && slices.ContainsFunc(all, func(o gojsonschema.ResultError) bool {
 			return strings.HasPrefix(o.Field(), e.Field()+".")
 		})
@@ -302,13 +321,20 @@ func (sv *SchemaValidator) ValidateWorkflow(data map[string]interface{}) error {
 	workflow, _ := document.(map[string]interface{})
 	resources, _ := workflow["resources"].([]interface{})
 	var problems []error
-	for _, item := range resources {
+	for i, item := range resources {
 		resource, ok := item.(map[string]interface{})
 		if !ok {
 			continue
 		}
 		failure := fmt.Sprintf("resource %v validation failed", resource["actionId"])
 		if err = sv.validateDocument(sv.resourceSchema, resource, failure, "resource"); err != nil {
+			var schemaErr *domain.SchemaError
+			if errors.As(err, &schemaErr) {
+				for j := range schemaErr.Problems {
+					p := &schemaErr.Problems[j]
+					p.Path = append([]string{"resources", strconv.Itoa(i)}, p.Path...)
+				}
+			}
 			problems = append(problems, err)
 		}
 	}

@@ -19,7 +19,7 @@
 package http
 
 import (
-	"fmt"
+	"errors"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
@@ -81,8 +81,9 @@ func validateReloadedWorkflow(workflow *domain.Workflow) error {
 	if validateErr == nil {
 		return nil
 	}
-	for _, w := range validator.Deprecations(workflow) {
-		validateErr = fmt.Errorf("%w; %s: %s", validateErr, w.ActionID, w.Message)
+	var found *validator.IssuesError
+	if errors.As(validateErr, &found) {
+		found.Issues = append(found.Issues, validator.Deprecations(workflow)...)
 	}
 	return validateErr
 }
