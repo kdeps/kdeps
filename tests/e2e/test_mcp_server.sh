@@ -142,5 +142,56 @@ else
     test_failed "mcp server - stdio" "lines=$LINES not_json=$NOT_JSON out=$(head -c 400 "$MS_DIR/stdio.out") err=$(tail -5 "$MS_DIR/stdio.err")"
 fi
 
+# The tools say what each field takes, a value of the path is a field, the steps
+# run in the project folder, and one client keeps one session.
+mkdir -p "$MS_DIR/shop/resources"
+cat > "$MS_DIR/shop/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: shop, version: "1.0.0", targetActionId: reply}
+deploy:
+  apiServer:
+    routes:
+      - {path: "/orders/:id", methods: [POST], description: Look up an order}
+YAML
+cat > "$MS_DIR/shop/resources/reply.yaml" <<'YAML'
+actionId: reply
+validations:
+  rules:
+    - {field: count, type: integer, min: 1, max: 5, description: How many}
+before:
+  - component: {name: python, with: {script: "print(open('stock.txt').read().strip())"}}
+  - set('calls', default(get('calls', 'session'), 0) + 1, 'session')
+apiResponse:
+  success: true
+  response:
+    id: "{{ get('id') }}"
+    calls: "{{ get('calls', 'session') }}"
+YAML
+echo 12 > "$MS_DIR/shop/stock.txt"
+call() { printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"orders_id","arguments":%s}}\n' "$1" "$2"; }
+{
+    echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+    call 2 '{"id":"A1"}'; sleep 6
+    call 3 '{"id":"A2","count":99}'
+    call 4 '{"id":"A3"}'
+} | (cd / && "$KDEPS_BIN" run "$MS_DIR/shop" --mcp > "$MS_DIR/shop.out" 2> "$MS_DIR/shop.err")
+if grep -q '"count":{"type":"integer","description":"How many","minimum":1,"maximum":5}' "$MS_DIR/shop.out" \
+    && grep -q '"required":\["id"\]' "$MS_DIR/shop.out"; then
+    test_passed "mcp server - a tool describes its fields and the values of its path"
+else
+    test_failed "mcp server - input schema" "$(head -c 600 "$MS_DIR/shop.out")"
+fi
+if grep '"id":2' "$MS_DIR/shop.out" | grep -q '"id":"A1"' && grep '"id":4' "$MS_DIR/shop.out" | grep -q '"calls":2'; then
+    test_passed "mcp server - steps run in the project folder, and calls share a session"
+else
+    test_failed "mcp server - project folder and session" "$(cat "$MS_DIR/shop.out") $(tail -5 "$MS_DIR/shop.err")"
+fi
+if grep '"id":3' "$MS_DIR/shop.out" | grep -q 'count: must be at most 5'; then
+    test_passed "mcp server - an error names the wrong field"
+else
+    test_failed "mcp server - field error" "$(cat "$MS_DIR/shop.out")"
+fi
+
 echo ""
 echo "mcp server E2E tests complete."

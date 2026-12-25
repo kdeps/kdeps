@@ -5,6 +5,8 @@ validations:
   methods: [POST]
   routes: [/api/v1/chat]
   required: [q]          # kdeps run prints a curl command that sends every required field
+  rules:
+    - {field: q, type: string}
   check:
     - get('q') != ''
   error:

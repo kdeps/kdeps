@@ -39,6 +39,6 @@ func ServeA2AStdio(
 	out io.Writer,
 ) error {
 	debugEnter("ServeA2AStdio")
-	s := &Server{Workflow: workflow, Executor: executor}
+	s := newLocalServer(workflow, executor)
 	return serveStdioLines(ctx, domain.DefaultA2APath, in, out, s.a2aDispatch)
 }

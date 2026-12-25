@@ -407,6 +407,7 @@ rule:
   maxItems: "The most entries that the list can have."
   enum: "The values that are allowed."
   message: "Message of the answer when the value is wrong."
+  description: "What the field is for. A model that has the route as a tool reads this."
 component:
   apiVersion: "The version of the file format: kdeps.io/v1."
   kind: "Component: this file is a component."

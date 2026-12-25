@@ -50,8 +50,14 @@ func ServeMCPStdio(
 	out io.Writer,
 ) error {
 	debugEnter("ServeMCPStdio")
-	s := &Server{Workflow: workflow, Executor: executor}
+	s := newLocalServer(workflow, executor)
 	return serveStdioLines(ctx, domain.DefaultMCPPath, in, out, s.mcpDispatch)
+}
+
+// newLocalServer is the server for the client that started kdeps. Its calls
+// share one session, so an agent with a memory follows the conversation.
+func newLocalServer(workflow *domain.Workflow, executor WorkflowExecutor) *Server {
+	return &Server{Workflow: workflow, Executor: executor, localClient: true, localSession: newRequestID()}
 }
 
 // serveStdioLines answers JSON-RPC on in and out, one message per line, until

@@ -24,6 +24,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -51,6 +52,22 @@ func reserveStdout() func() {
 	// places; moving os.Stdout keeps all of it off the reserved stdout.
 	os.Stdout = os.Stderr              //nolint:reassign // stdout carries only what it is reserved for
 	return func() { os.Stdout = orig } //nolint:reassign // restores the stdout above
+}
+
+// enterProject makes the folder of the workflow the working directory, and
+// returns the path of the workflow from there. The app that starts kdeps
+// (Claude Desktop, an editor) chooses a working directory of its own, often /,
+// so a step that opens data.csv would not find it, and one that writes a file
+// would write it there.
+func enterProject(workflowPath string) (string, error) {
+	abs, err := filepath.Abs(workflowPath)
+	if err != nil {
+		return "", err
+	}
+	if err = os.Chdir(filepath.Dir(abs)); err != nil {
+		return "", fmt.Errorf("kdeps run: %w", err)
+	}
+	return abs, nil
 }
 
 // errNoMCPTool is the error of kdeps run --mcp for a workflow with no POST route.

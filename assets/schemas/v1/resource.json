@@ -198,6 +198,9 @@
         "enum": {
           "type": "array"
         },
+        "description": {
+          "type": "string"
+        },
         "message": {
           "type": "string"
         }
@@ -325,6 +328,9 @@
               },
               "enum": {
                 "type": "array"
+              },
+              "description": {
+                "type": "string"
               },
               "message": {
                 "type": "string"

@@ -126,7 +126,8 @@ func TestMCPServer_CallRunsTheRoute(t *testing.T) {
 	_, m = rpc(t, s, `{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"triage","arguments":{"fail":1}}}`)
 	res = m["result"].(map[string]any)
 	assert.Equal(t, true, res["isError"], "a failed run is a tool error")
-	assert.Contains(t, res["content"].([]any)[0].(map[string]any)["text"], "boom")
+	text := res["content"].([]any)[0].(map[string]any)["text"]
+	assert.Equal(t, "Internal server error", text, "over HTTP the cause is in the log, as for the route")
 
 	_, m = rpc(t, s, `{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"nope"}}`)
 	assert.InDelta(t, -32602, m["error"].(map[string]any)["code"], 0)

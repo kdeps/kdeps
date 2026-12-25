@@ -339,12 +339,8 @@ func (s *Server) a2aSend(r *stdhttp.Request, raw json.RawMessage) (any, *rpcErro
 	}
 	i := slices.IndexFunc(tools, func(t mcpTool) bool { return t.Name == skill })
 	if i < 0 {
-		names := make([]string, 0, len(tools))
-		for _, t := range tools {
-			names = append(names, t.Name)
-		}
 		return nil, &rpcError{Code: rpcInvalidParams,
-			Message: fmt.Sprintf("set metadata.skill to one of: %s", strings.Join(names, ", "))}
+			Message: fmt.Sprintf("set metadata.skill to one of: %s", strings.Join(toolNames(tools), ", "))}
 	}
 	args := map[string]any{}
 	var texts []string
@@ -365,14 +361,34 @@ func (s *Server) a2aSend(r *stdhttp.Request, raw json.RawMessage) (any, *rpcErro
 	if contextID == "" {
 		contextID = uuid.NewString()
 	}
-	result, err := s.runRoute(r, workflow, tools[i].path, args)
-	if err != nil {
-		return map[string]any{
-			"kind": "task", "id": uuid.NewString(), "contextId": contextID,
-			"status": map[string]any{"state": "failed", "message": a2aReply(contextID, err.Error())},
-		}, nil
+	// The messages of one context are one conversation, so they share a session.
+	answer, err := s.runRoute(r, workflow, tools[i].path, contextID, args)
+	switch {
+	case err != nil:
+		return a2aFailedTask(contextID, a2aReply(contextID, s.routeErrorText(r, err))), nil
+	case answer.failed:
+		return a2aFailedTask(contextID, a2aReply(contextID, answer.data)), nil
+	case answer.file != nil:
+		return a2aFileReply(contextID, answer.file), nil
 	}
-	return a2aReply(contextID, result), nil
+	return a2aReply(contextID, answer.data), nil
+}
+
+// a2aFailedTask is the answer for a run that failed; reply says why.
+func a2aFailedTask(contextID string, reply map[string]any) map[string]any {
+	return map[string]any{
+		"kind": "task", "id": uuid.NewString(), "contextId": contextID,
+		"status": map[string]any{"state": "failed", "message": reply},
+	}
+}
+
+// a2aFileReply is an agent message with a file.
+func a2aFileReply(contextID string, file *routeFile) map[string]any {
+	reply := a2aReply(contextID, nil)
+	reply["parts"] = []map[string]any{{"kind": "file", "file": map[string]any{
+		"name": file.name, "mimeType": file.mimeType, "bytes": file.base64(),
+	}}}
+	return reply
 }
 
 // a2aReply is an agent message: a data part for an object result, else text.
@@ -384,11 +400,7 @@ func a2aReply(contextID string, result any) map[string]any {
 	case string:
 		part["text"] = v
 	default:
-		text, err := json.Marshal(v)
-		if err != nil {
-			text = []byte(fmt.Sprint(v))
-		}
-		part["text"] = string(text)
+		part["text"] = answerText(v)
 	}
 	return map[string]any{
 		"kind": "message", "role": "agent", "messageId": uuid.NewString(), "contextId": contextID,

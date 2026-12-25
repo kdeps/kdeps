@@ -62,13 +62,27 @@ deploy:
 | MCP | kdeps |
 |---|---|
 | tool name | the route path with `/` as `_` (`/v1/triage` is `v1_triage`) |
-| `inputSchema` | `validations.rules` (field types) and `validations.required` of the resources on the route; other fields are allowed |
-| `tools/call` result | the run result as JSON text, and as `structuredContent` when it is an object |
-| a failed run | a tool result with `isError: true` and the error text |
+| `inputSchema` | `validations.rules` (type, limits, `enum`, `description`) and `validations.required` of the resources on the route, and the values of the path: `/orders/:id` has a required `id`. Other fields are allowed |
+| `tools/call` result | the `response:` as text (JSON, unless it is text), and as `structuredContent` when it is an object |
+| `apiResponse.file` | a picture or a sound that the client can show, the text of a text file, or a resource for other types; 10 MB at most |
+| `apiResponse` with `success: false` | a tool result with `isError: true` and the `response:` |
+| a failed run | a tool result with `isError: true`: each field that is wrong, the message of the check, or the step that failed. The log has the cause; with `--mcp` the result has it too |
+
+A model chooses a tool, and the values it sends, from the descriptions. Give each route a `description`, and each field a rule:
+
+```yaml
+# resources/orders.yaml
+validations:
+  routes: [/orders]
+  required: [order]
+  rules:
+    - {field: order, type: string, pattern: "^A[0-9]+$", description: "The order number, such as A12"}
+    - {field: status, type: string, enum: [open, closed], description: "Only orders with this status"}
+```
 
 The path is behind the API auth token, `rateLimit`, `maxConcurrent` and idempotency keys, like the routes. A stopped workflow wakes on a call. kdeps answers each request with JSON and keeps no session.
 
-An MCP client that starts its servers itself (Claude Desktop, an IDE) runs `kdeps run --mcp`. kdeps then reads JSON-RPC on stdin and writes the answers on stdout, one per line, with the same tools. It opens no port and needs no `apiServer.mcp` and no auth token: only the process that started kdeps can write to its stdin. All other output goes to stderr.
+An MCP client that starts its servers itself (Claude Desktop, an IDE) runs `kdeps run --mcp`. kdeps then reads JSON-RPC on stdin and writes the answers on stdout, one per line, with the same tools. The steps run in the folder of the workflow, also when the client starts kdeps in another folder. The calls of one client share a [session](/workflow/sessions). It opens no port and needs no `apiServer.mcp` and no auth token: only the process that started kdeps can write to its stdin. All other output goes to stderr.
 
 ```json
 {
@@ -111,8 +125,9 @@ deploy:
 | choose a skill | `metadata.skill` in the params or the message; not needed with one skill |
 | `data` parts | the request body fields |
 | `text` parts | joined into the body field `message`: `input('message')` |
-| result | a `message` from the agent: a `data` part for an object result, else a `text` part |
-| a failed run | a `task` with `status.state: failed` and the error text |
+| result | a `message` from the agent: a `data` part for an object result, a `file` part for `apiResponse.file`, else a `text` part |
+| `contextId` | the [session](/workflow/sessions): the messages of one context share it |
+| a failed run, or `success: false` | a `task` with `status.state: failed` and the error text |
 | `message/stream`, push notifications | error `-32004` (not supported) |
 | `tasks/get`, `tasks/cancel` | error `-32001`: kdeps answers `message/send` directly and keeps no tasks |
 | `agent/getCard` | the agent card. Stdio clients use it; HTTP clients use the well-known card |

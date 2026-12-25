@@ -14,6 +14,7 @@ deploy:
     routes:
       - path: /api/v1/chat
         methods: [POST]
+        description: Ask the agent a question   # a model reads this when the agent is its tool
   runtime:
     timezone: "UTC"
 
@@ -24,6 +25,8 @@ resources:
     name: Ask helper
     validations:
       required: [q]          # kdeps run prints a curl command that sends every required field
+      rules:
+        - {field: q, type: string}
       check:
         - get('q') != ''
       error:
