@@ -613,6 +613,38 @@
         "$ref": "#/$defs/resource"
       }
     },
+    "databases": {
+      "type": "object",
+      "description": "SQLite databases that belong to the project, by the connectionName that its sql steps use. kdeps makes the file and runs the setup files. KDEPS_SQL_CONNECTIONS_<NAME>_CONNECTION in the environment puts another database in its place.",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path of the database file, from the folder of the workflow. Default: data/NAME.db."
+          },
+          "setup": {
+            "type": [
+              "string",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minLength": 1,
+            "description": "SQL files that make the tables, or a folder of them (in the order of their names). Each file runs once for a database."
+          }
+        }
+      }
+    },
     "evals": {
       "type": "array",
       "description": "Eval cases run by kdeps test against the workflow's own router.",

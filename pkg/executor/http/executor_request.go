@@ -113,22 +113,6 @@ func (e *Executor) prepareRequestBody(
 	return body, updatedHeaders, nil
 }
 
-// callerContext is the context of the request. It tells a kdeps tool, which
-// runs in this process, about the workflow that calls it.
-func callerContext(ctx *executor.ExecutionContext) context.Context {
-	if ctx.Ctx == nil || ctx.Workflow == nil {
-		return ctx.Ctx
-	}
-	runtime := ctx.Workflow.Settings.AgentSettings
-	return api.WithCaller(ctx.Ctx, api.Caller{
-		Dir:              ctx.Workflow.Dir,
-		ComponentDirs:    ctx.ComponentDirs(),
-		PythonVersion:    runtime.PythonVersion,
-		PythonPackages:   runtime.PythonPackages,
-		RequirementsFile: runtime.RequirementsFile,
-	})
-}
-
 func (e *Executor) createRequest(
 	parent context.Context,
 	config *domain.HTTPClientConfig,

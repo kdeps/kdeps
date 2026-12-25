@@ -110,6 +110,9 @@ func ValidateWorkflow(workflow *domain.Workflow) error {
 		}
 		return validator.Located(err, filepath.Join(workflow.Dir, manifest.WorkflowYAML))
 	}
+	if _, err = checkDatabases(workflow); err != nil {
+		return err
+	}
 	// A chat's tools are installed on first use; a name no tool has
 	// stops here, not at the first request.
 	return agent.CheckChatTools(processRoot(), workflow)

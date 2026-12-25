@@ -28,7 +28,7 @@ import (
 
 func ExtractPackage(packagePath string) (string, error) {
 	kdeps_debug.Log("enter: ExtractPackage")
-	tempDir, _, err := targz.ExtractToTemp(packagePath, "kdeps-run-*", runPackageExtractOpts())
+	tempDir, _, err := targz.ExtractToTemp(packagePath, targz.RunPrefix+"*", runPackageExtractOpts())
 	if err != nil {
 		return "", mapRunPackageExtractError(packagePath, err)
 	}

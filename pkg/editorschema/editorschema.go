@@ -426,7 +426,7 @@ func (b *builder) components() {
 func callOf(c *domain.Component) node {
 	inputs, required := node{}, []string{}
 	for _, in := range c.Interface.DeclaredInputs() {
-		inputs[in.Name] = inputOf(in)
+		inputs[in.Name] = inputOf(c.Metadata.Name, in)
 		if in.Required && in.Default == nil {
 			required = append(required, in.Name)
 		}
@@ -440,10 +440,13 @@ func callOf(c *domain.Component) node {
 	return call
 }
 
-func inputOf(in domain.ComponentInput) node {
+func inputOf(component string, in domain.ComponentInput) node {
 	n := typeOf(in.Type)
 	if in.Type != "" && in.Type != "string" {
 		n["type"] = []string{in.Type, "string"} // an expression gives the value
+	}
+	if domain.NamedSQLParams(component, in.Name) {
+		n["type"] = []string{"array", "object", "string"}
 	}
 	text := in.Description
 	if in.Required {

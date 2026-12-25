@@ -28,6 +28,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
@@ -140,7 +141,7 @@ func (e *Executor) executeLoop(
 		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
 	}
 	reply, err := run(LoopRequest{
-		Ctx:       ctx.Ctx,
+		Ctx:       api.WithWorkflow(ctx),
 		Workflow:  ctx.Workflow,
 		Model:     model,
 		Backend:   backend,

@@ -66,30 +66,31 @@ func (e *Evaluator) buildLoopObject() map[string]interface{} {
 	}
 }
 
-// evalGet resolves a get() call with namespace routing, type hints, and default values.
-func (e *Evaluator) evalGet(name string, args ...string) interface{} {
-	if namespace.IsNamespacedPath(name) && e.api.GetConfigField != nil {
-		val, err := e.api.GetConfigField(name)
-		if err != nil {
-			if len(args) > 0 {
-				return args[0]
-			}
-			return nil
+// evalGet resolves a get() call: get('name'), get('name', 'param') with the
+// source, get('name', 10) with a default of any type, or both.
+func (e *Evaluator) evalGet(name string, args ...any) interface{} {
+	var source []string
+	defaults := args
+	namespaced := namespace.IsNamespacedPath(name) && e.api.GetConfigField != nil
+	if len(args) > 0 && !namespaced {
+		if hint, ok := args[0].(string); ok && isValidTypeHint(hint) {
+			source, defaults = []string{hint}, args[1:]
 		}
+	}
+	var val interface{}
+	var err error
+	if namespaced {
+		val, err = e.api.GetConfigField(name)
+	} else {
+		val, err = e.api.Get(name, source...)
+	}
+	if err == nil {
 		return val
 	}
-	if len(args) > 0 && !isValidTypeHint(args[0]) {
-		val, err := e.api.Get(name)
-		if err != nil {
-			return args[0]
-		}
-		return val
+	if len(defaults) > 0 {
+		return defaults[0]
 	}
-	val, err := e.api.Get(name, args...)
-	if err != nil {
-		return nil
-	}
-	return val
+	return nil
 }
 
 // addGetSetWrappers registers get/set/file wrappers with namespace and default-value support.

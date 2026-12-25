@@ -198,7 +198,11 @@ func TestBuild_Mistakes(t *testing.T) {
 		"rules by name":   {"actionId: a\nvalidations: {fields: {q: {minLength: 1}}, properties: {n: {min: 1}}}", ""},
 		"rule of a name":  {"actionId: a\nvalidations: {fields: {q: {minLenght: 1}}}", "minLenght"},
 		"no input":        {"actionId: a\ncomponent: {name: http_request}", "with"},
-		"your own":        {"actionId: a\ncomponent: {name: my-own, with: {anything: 1}}", ""},
+		"named params": {
+			"actionId: a\ncomponent: {name: sql, with: {connectionName: a, query: x, params: {id: 1}}}",
+			"",
+		},
+		"your own": {"actionId: a\ncomponent: {name: my-own, with: {anything: 1}}", ""},
 		"expression": {
 			"actionId: a\ncomponent: {name: http_request, with: {url: x, failOnError: \"{{ get('f') }}\"}}",
 			"",
@@ -226,6 +230,9 @@ func TestBuild_Mistakes(t *testing.T) {
 		"cmd",
 	)
 	assert.Contains(t, strings.Join(problems(t, workflow, head+"deploy: {apiServer: {port: 1}}"), ""), "port")
+	databases := "databases: {main: , two: {file: a.db, setup: [a.sql]}, three: {setup: db/}}"
+	assert.Empty(t, problems(t, workflow, head+databases))
+	assert.Contains(t, strings.Join(problems(t, workflow, head+"databases: {main: {path: a.db}}"), ""), "path")
 
 	component := "apiVersion: kdeps.io/v1\nkind: Component\nmetadata: {name: a}\n" +
 		"evals: [{name: one, input: {q: hi}, assert: {body: {contains: hi}}}]\n"

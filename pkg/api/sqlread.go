@@ -23,6 +23,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -50,8 +52,12 @@ func SQLRead(ctx context.Context, args map[string]any) (string, error) {
 }
 
 // sqlConnectionNames lists the connections config.yaml and the environment
-// (KDEPS_SQL_CONNECTIONS_<NAME>_CONNECTION) set.
+// (KDEPS_SQL_CONNECTIONS_<NAME>_CONNECTION) set, or the databases of the
+// project when it has its own.
 func sqlConnectionNames(ctx context.Context) []string {
+	if own := callerFrom(ctx).Databases; len(own) > 0 {
+		return slices.Sorted(maps.Keys(own)) // the project says which databases it has
+	}
 	cfg, err := config.LoadStructFor(ctx)
 	if err != nil || cfg == nil {
 		return nil

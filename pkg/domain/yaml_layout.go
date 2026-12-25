@@ -568,6 +568,12 @@ func checkWorkflowKey(key, value *yaml.Node, warnings []string) []string {
 	switch key.Value {
 	case "apiVersion", "kind", "resources", "evals":
 		return warnings
+	case "databases":
+		for i := 0; i+1 < len(value.Content); i += 2 {
+			tree := newKeyTree("databases."+value.Content[i].Value, reflect.TypeFor[Database]())
+			warnings = tree.check(value.Content[i+1], warnings)
+		}
+		return warnings
 	case "metadata":
 		return newKeyTree("metadata", reflect.TypeFor[WorkflowMetadata]()).check(value, warnings)
 	}
@@ -584,7 +590,7 @@ func checkWorkflowKey(key, value *yaml.Node, warnings []string) []string {
 			return append(warnings, text+keyIgnoredNote)
 		}
 	}
-	known := []string{"apiVersion", "deploy", "evals", "kind", "metadata", "repl", "resources", "session"}
+	known := []string{"apiVersion", "databases", "deploy", "evals", "kind", "metadata", "repl", "resources", "session"}
 	return append(warnings, unknownKeyWarning(key, "workflow", known)+keyIgnoredNote)
 }
 

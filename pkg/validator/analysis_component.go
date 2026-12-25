@@ -168,6 +168,9 @@ func inputTypeIssue(actionID string, cc *domain.ComponentCallConfig, input domai
 	if !given || fitsInputType(value, input.Type) {
 		return nil
 	}
+	if domain.NamedSQLParams(cc.Name, input.Name) && fitsInputType(value, string(domain.FieldTypeObject)) {
+		return nil
+	}
 	return []AnalysisIssue{{
 		ActionID: actionID,
 		Severity: severityWarning,

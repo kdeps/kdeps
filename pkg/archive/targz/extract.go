@@ -181,6 +181,36 @@ func ExtractToTemp(archivePath, prefix string, opts Options) (string, func(), er
 	return tempDir, cleanup, nil
 }
 
+// The folders in the temporary folder of the system where kdeps unpacks a
+// package to run it, and a .kdeps agent of an agency.
+const (
+	RunPrefix   = "kdeps-run-"
+	AgentPrefix = "kdeps-agent-"
+)
+
+// Unpacked returns the folder that a package was unpacked into to run and that
+// holds path, or "". What a run writes there is gone after it. The process that
+// unpacked it can be another one.
+func Unpacked(path string) string {
+	temp := filepath.Clean(os.TempDir())
+	target, err := filepath.EvalSymlinks(temp) // on macOS the folder is a link
+	if err != nil {
+		target = temp
+	}
+	for dir := filepath.Clean(path); ; {
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return ""
+		}
+		base := filepath.Base(dir)
+		unpacked := strings.HasPrefix(base, RunPrefix) || strings.HasPrefix(base, AgentPrefix)
+		if unpacked && (parent == temp || parent == target) {
+			return dir
+		}
+		dir = parent
+	}
+}
+
 func isDirEntry(hdr *tar.Header, opts Options) bool {
 	if opts.RegularOnly {
 		return hdr.Typeflag == tar.TypeDir

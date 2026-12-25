@@ -52,7 +52,7 @@ func extractKdepsPackage(packagePath string) (string, func(), error) {
 		return "", nil, fmt.Errorf("kdeps package not found: %s", packagePath)
 	}
 	opts := yamlExtractOpts()
-	tempDir, cleanup, err := targz.ExtractToTemp(packagePath, "kdeps-agent-*", opts)
+	tempDir, cleanup, err := targz.ExtractToTemp(packagePath, targz.AgentPrefix+"*", opts)
 	if err != nil {
 		if strings.Contains(err.Error(), "failed to open archive") {
 			return "", nil, fmt.Errorf("failed to open package %s: %w", packagePath, err)

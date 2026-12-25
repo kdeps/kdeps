@@ -31,6 +31,7 @@ import (
 	"sync"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
 
 // InProcessHost is the hostname an httpClient resource uses to call this
@@ -85,7 +86,8 @@ func WithClient(ctx context.Context, client *http.Client) context.Context {
 
 // Caller is what the tools know about the workflow that calls them in process.
 type Caller struct {
-	Dir string // folder of the workflow
+	Name string // of the workflow
+	Dir  string // folder of the workflow
 
 	// ComponentDirs are the folders of the project's own components that the
 	// calling step is in, the innermost first.
@@ -95,6 +97,9 @@ type Caller struct {
 	PythonVersion    string
 	PythonPackages   []string
 	RequirementsFile string
+
+	// Databases are the databases of the project (databases: in workflow.yaml).
+	Databases map[string]domain.Database
 }
 
 type callerKey struct{}
@@ -102,6 +107,29 @@ type callerKey struct{}
 // WithCaller returns a context whose tool calls come from this workflow.
 func WithCaller(ctx context.Context, caller Caller) context.Context {
 	return context.WithValue(ctx, callerKey{}, caller)
+}
+
+// WithWorkflow is WithCaller for the workflow that ctx runs.
+func WithWorkflow(ctx *executor.ExecutionContext) context.Context {
+	if ctx.Ctx == nil || ctx.Workflow == nil {
+		return ctx.Ctx
+	}
+	caller := callerOf(ctx.Workflow)
+	caller.ComponentDirs = ctx.ComponentDirs()
+	return WithCaller(ctx.Ctx, caller)
+}
+
+// callerOf is the caller for a step of workflow.
+func callerOf(workflow *domain.Workflow) Caller {
+	runtime := workflow.Settings.AgentSettings
+	return Caller{
+		Name:             workflow.Metadata.Name,
+		Dir:              workflow.Dir,
+		PythonVersion:    runtime.PythonVersion,
+		PythonPackages:   runtime.PythonPackages,
+		RequirementsFile: runtime.RequirementsFile,
+		Databases:        workflow.Databases,
+	}
 }
 
 // callerFrom is the calling workflow, empty for a call from anywhere else.

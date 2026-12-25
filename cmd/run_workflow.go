@@ -221,6 +221,9 @@ func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error 
 	if setupErr := setupOtherAgents(ctx, workflow); setupErr != nil {
 		return setupErr
 	}
+	if setupErr := prepareDatabases(ctx, os.Stdout, withOtherAgents(workflow)...); setupErr != nil {
+		return setupErr
+	}
 	printDotEnvLine(os.Stdout)
 	if workflow.Settings.AgentSettings.PythonVersion != "" {
 		fmt.Fprintf(
