@@ -46,7 +46,8 @@ func TestSessionTokens_IncludeLiveThenReplaceWithUsage(t *testing.T) {
 	atomic.StoreInt64(&liveInputs, 0)
 	atomic.StoreInt64(&liveOutputs, 0)
 
-	resp, err := generateAccounted(&domain.ChatConfig{TurnMeter: true}, nil, func() (*llms.ContentResponse, error) {
+	metered := &domain.ChatConfig{TurnMeter: true}
+	resp, err := generateAccounted(t.Context(), metered, nil, func() (*llms.ContentResponse, error) {
 		addLive(&liveOutputs, 7)
 		assert.Equal(t, int64(7), SessionOutputTokens(), "generated must move before the call returns")
 		return &llms.ContentResponse{Choices: []*llms.ContentChoice{{
@@ -78,7 +79,7 @@ func TestGenerateAccounted_SideCallKeepsTheTurnSize(t *testing.T) {
 		SetLastCallInputForTest(orig)
 	})
 	SetLastCallInputForTest(17800)
-	_, err := generateAccounted(&domain.ChatConfig{}, nil, func() (*llms.ContentResponse, error) {
+	_, err := generateAccounted(t.Context(), &domain.ChatConfig{}, nil, func() (*llms.ContentResponse, error) {
 		return &llms.ContentResponse{Choices: []*llms.ContentChoice{{
 			Content:        "x",
 			GenerationInfo: map[string]any{"PromptTokens": 314, "CompletionTokens": 3},

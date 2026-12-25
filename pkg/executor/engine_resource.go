@@ -27,6 +27,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // runWorkflowResource executes a single resource in the workflow pipeline.
@@ -120,6 +121,7 @@ func (e *Engine) runWorkflowResource(
 			execErr,
 		)
 		failed.DurationMs = time.Since(started).Milliseconds()
+		failed.Usage = eventUsage(stepUsage(ctx, resource.ActionID))
 		e.emitRun(ctx, failed)
 		e.emitWorkflow(ctx, events.WorkflowFailed(workflow.Metadata.Name, execErr))
 		return &StepError{ActionID: resource.ActionID, Name: resource.Name, Err: execErr}
@@ -141,15 +143,38 @@ func (e *Engine) finishResource(
 ) {
 	ctx.SetOutput(resource.ActionID, output)
 	instrument.StepOutput(resource.ActionID, output)
-	logResource("Resource completed", withRequestID(ctx,
+	used := stepUsage(ctx, resource.ActionID)
+	fields := append([]any{
 		"actionID", resource.ActionID,
 		"output", redactValue(output),
-		"duration_ms", took.Milliseconds())...)
+		"duration_ms", took.Milliseconds(),
+	}, used.LogFields()...)
+	logResource("Resource completed", withRequestID(ctx, fields...)...)
 	completed := events.ResourceCompleted(
 		workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
 	)
 	completed.DurationMs = took.Milliseconds()
+	completed.Usage = eventUsage(used)
 	e.emitRun(ctx, completed)
+}
+
+// stepUsage is the tokens that the model calls of a step took.
+func stepUsage(ctx *ExecutionContext, actionID string) usage.Totals {
+	if ctx == nil {
+		return usage.Totals{}
+	}
+	return usage.From(ctx.Ctx).Step(actionID)
+}
+
+// eventUsage is used as an event carries it, nil when the step called no model.
+func eventUsage(used usage.Totals) *events.Usage {
+	if used.Calls == 0 {
+		return nil
+	}
+	return &events.Usage{
+		Model: used.Model, Calls: used.Calls,
+		InputTokens: used.Input, CachedTokens: used.Cached, OutputTokens: used.Output,
+	}
 }
 
 // emitRun sends ev to the engine emitter and to the run emitter of the run

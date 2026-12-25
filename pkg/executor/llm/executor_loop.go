@@ -32,6 +32,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // LoopRequest is one chat: loop: call, resolved: the model, the rendered
@@ -140,8 +141,9 @@ func (e *Executor) executeLoop(
 	if err != nil {
 		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
 	}
+	loopCtx, used := usage.WithMeter(usage.WithStep(api.WithWorkflow(ctx), config.Step))
 	reply, err := run(LoopRequest{
-		Ctx:       api.WithWorkflow(ctx),
+		Ctx:       loopCtx,
 		Workflow:  ctx.Workflow,
 		Model:     model,
 		Backend:   backend,
@@ -168,9 +170,12 @@ func (e *Executor) executeLoop(
 	if err != nil {
 		return nil, chatRun{}, fmt.Errorf("chat loop: %w", tooLongStep(err))
 	}
-	response := map[string]any{jsonFieldMessage: map[string]any{
+	response := map[string]any{jsonFieldModel: model, jsonFieldMessage: map[string]any{
 		"role": "assistant", jsonFieldContent: reply,
 	}}
+	if total := used.Total(); total.Calls > 0 {
+		response[fieldUsage] = usageMap(total.Input, total.Output)
+	}
 	e.parseReply(resolved, response)
 	result, err := e.formatExecuteResult(response, resolved, e.resolveMaxOutputBytes(), nil)
 	return result, chatRun{cfg: resolved, prompt: prompt}, err

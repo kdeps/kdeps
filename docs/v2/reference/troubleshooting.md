@@ -351,7 +351,7 @@ Every response has `meta.requestID` (and the `X-Request-ID` header). The log lin
   actionID: "fetch"  output: "object (5 keys)"  duration_ms: 6  request_id: "c1b399e3-..."
 ```
 
-So `grep c1b399e3 log` shows one request's steps when several run at once. The `--events` and `--instrument` events of a step carry `requestId`, and `resource.completed` and `resource.failed` carry `durationMs`.
+So `grep c1b399e3 log` shows one request's steps when several run at once. The `--events` and `--instrument` events of a step carry `requestId`, and `resource.completed` and `resource.failed` carry `durationMs`. After a step that called a model they also carry `usage`, with the tokens (see [Usage and cost](/workflow/usage)).
 
 ### Find out why an answer is slow
 

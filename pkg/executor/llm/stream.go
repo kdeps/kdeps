@@ -52,6 +52,7 @@ import (
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // chainOfThoughtInstruction is the system-level CoT prompt injected when ChainOfThought is true.
@@ -1283,7 +1284,7 @@ func (e *Executor) StreamChat(
 	opts := buildStreamOpts(cfg, backend, w)
 
 	ctx = attachReasoningEcho(ctx, backend, cfg)
-	resp, err := generateAccounted(cfg, messages, func() (*llms.ContentResponse, error) {
+	resp, err := generateAccounted(ctx, cfg, messages, func() (*llms.ContentResponse, error) {
 		return model.GenerateContent(ctx, messages, opts...)
 	})
 	if err != nil {
@@ -1380,7 +1381,7 @@ func (e *Executor) streamChatOnce(
 	opts := buildStreamOpts(cfg, backend, w)
 
 	ctx = attachReasoningEcho(ctx, backend, cfg)
-	resp, err := generateAccounted(cfg, messages, func() (*llms.ContentResponse, error) {
+	resp, err := generateAccounted(ctx, cfg, messages, func() (*llms.ContentResponse, error) {
 		return model.GenerateContent(ctx, messages, opts...)
 	})
 	if err != nil {
@@ -1509,6 +1510,7 @@ const streamChunkFloor int64 = 1
 // before the first token, and each streamed chunk counts as generated.
 // When the provider reports usage, that replaces this call's estimate.
 func generateAccounted(
+	ctx context.Context,
 	cfg *domain.ChatConfig,
 	messages []llms.MessageContent,
 	call func() (*llms.ContentResponse, error),
@@ -1529,44 +1531,29 @@ func generateAccounted(
 		return nil, asModelError(err, cfg.Backend, cfg.Model)
 	}
 	warnCutOff(cfg, resp)
-	recIn, recOut := recordTokenUsage(resp)
-	if cfg.TurnMeter && recIn > liveIn {
-		atomic.StoreInt64(&lastCallIn, recIn)
+	used := reportedUsage(resp)
+	if cfg.TurnMeter && used.Input > liveIn {
+		atomic.StoreInt64(&lastCallIn, used.Input)
 	}
-	if recIn == 0 && recOut == 0 {
-		atomic.AddInt64(&TokenInputs, liveIn)
-		gen := streamedOut
-		if gen == 0 && resp != nil && len(resp.Choices) > 0 {
-			gen = int64(CountTokens(cfg.Model, resp.Choices[0].Content))
-		}
-		if gen > 0 {
-			atomic.AddInt64(&TokenOutputs, gen)
+	if used.Input == 0 && used.Output == 0 {
+		used.Input, used.Output, used.Estimated = liveIn, streamedOut, true
+		if used.Output == 0 && resp != nil && len(resp.Choices) > 0 {
+			used.Output = int64(CountTokens(cfg.Model, resp.Choices[0].Content))
 		}
 	}
+	atomic.AddInt64(&TokenInputs, used.Input)
+	atomic.AddInt64(&TokenOutputs, used.Output)
+	used.Model, used.Backend = cfg.Model, cfg.Backend
+	usage.Record(ctx, cfg.Step, used)
 	addLive(&liveInputs, -liveIn)
 	addLive(&liveOutputs, -streamedOut)
 	return resp, nil
 }
 
-// recordTokenUsage extracts token counts from a GenerateContent response and
-// accumulates them into the exported TokenInputs/TokenOutputs counters. It
-// returns the amounts recorded so the caller can fall back to estimation when
-// the backend reported no usage (common for streaming local servers).
-func recordTokenUsage(resp *llms.ContentResponse) (int64, int64) {
-	inputs, outputs := reportedUsage(resp)
-	if inputs != 0 {
-		atomic.AddInt64(&TokenInputs, inputs)
-	}
-	if outputs != 0 {
-		atomic.AddInt64(&TokenOutputs, outputs)
-	}
-	return inputs, outputs
-}
-
-// reportedUsage is the prompt and answer tokens that the provider reported.
-func reportedUsage(resp *llms.ContentResponse) (int64, int64) {
+// reportedUsage is the tokens that the provider reported for a call.
+func reportedUsage(resp *llms.ContentResponse) usage.Call {
 	if resp == nil || len(resp.Choices) == 0 {
-		return 0, 0
+		return usage.Call{}
 	}
 	info := resp.Choices[0].GenerationInfo
 	first := func(keys ...string) int64 {
@@ -1588,8 +1575,18 @@ func reportedUsage(resp *llms.ContentResponse) (int64, int64) {
 		}
 		return 0
 	}
-	return first("PromptTokens", "InputTokens", "input_tokens"),
-		first("CompletionTokens", "OutputTokens", "output_tokens")
+	used := usage.Call{
+		Input:  first("PromptTokens", "InputTokens", "input_tokens"),
+		Cached: first("PromptCachedTokens", "CacheReadInputTokens"),
+		Output: first("CompletionTokens", "OutputTokens", "output_tokens"),
+	}
+	if _, apart := info["InputTokens"]; apart {
+		// Anthropic counts what the prompt cache read and wrote beside the input.
+		used.Input += used.Cached + first("CacheCreationInputTokens")
+	}
+	// Gemini leaves its thinking out of the answer's count, not out of the total.
+	used.Output = max(used.Output, first("TotalTokens")-used.Input)
+	return used
 }
 
 // estimateMessageTokens sums the token count of every text part in messages.

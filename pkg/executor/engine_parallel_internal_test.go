@@ -211,12 +211,12 @@ func TestLogRun(t *testing.T) {
 	e.logger = slog.New(slog.NewTextHandler(&buf, nil))
 	steps := []*domain.Resource{chatRes("a", ""), chatRes("b", ""), chatRes("c", ""), chatRes("d", "")}
 	ms := time.Millisecond
-	e.logRun(nil, steps, []time.Duration{20 * ms, 2 * ms, 40 * ms, 0}, 50*ms, nil)
+	e.logRun(&ExecutionContext{}, steps, []time.Duration{20 * ms, 2 * ms, 40 * ms, 0}, 50*ms, nil)
 	assert.Contains(t, buf.String(), `msg="Run completed" duration_ms=50 slowest="c 40ms, a 20ms"`)
 	buf.Reset()
-	e.logRun(nil, steps, make([]time.Duration, 4), ms, nil)
+	e.logRun(&ExecutionContext{}, steps, make([]time.Duration, 4), ms, nil)
 	assert.Empty(t, buf.String(), "nothing to say about a quick run")
-	e.logRun(nil, steps, []time.Duration{20 * ms, 0, 0, 0}, 50*ms, errors.New("x"))
+	e.logRun(&ExecutionContext{}, steps, []time.Duration{20 * ms, 0, 0, 0}, 50*ms, errors.New("x"))
 	assert.Contains(t, buf.String(), "Run stopped")
 }
 

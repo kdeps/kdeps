@@ -100,5 +100,5 @@ func (e *Engine) ExecuteInlineLLMForTesting(
 	ctx *ExecutionContext,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: ExecuteInlineLLMForTesting")
-	return e.executeInlineLLM(config, ctx)
+	return e.executeInlineLLM(config, "", ctx)
 }

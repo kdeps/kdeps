@@ -104,7 +104,7 @@ func TestApplyResourceValidationFilters_ClearHeadersAndParams(_ *testing.T) {
 
 func TestExecuteInlineAgent_NilConfig(t *testing.T) {
 	e := covTestEngine()
-	_, err := e.executeInlineAgent(nil, &ExecutionContext{})
+	_, err := e.executeInlineAgent(nil, "", &ExecutionContext{})
 	require.Error(t, err)
 }
 

@@ -55,6 +55,7 @@ func (e *Engine) executeStreamingInlineResponse(
 	kdeps_debug.Log("enter: executeStreamingInlineResponse")
 
 	for i, inline := range resource.Before {
+		inline.Step = resource.ActionID
 		if err := e.executeInlineStep(inline, i, ctx); err != nil {
 			return nil, fmt.Errorf("inline before resource at index %d failed: %w", i, err)
 		}
@@ -66,6 +67,7 @@ func (e *Engine) executeStreamingInlineResponse(
 	}
 
 	for i, inline := range resource.After {
+		inline.Step = resource.ActionID
 		if afterErr := e.executeInlineStep(inline, i, ctx); afterErr != nil {
 			return nil, fmt.Errorf("inline after resource at index %d failed: %w", i, afterErr)
 		}

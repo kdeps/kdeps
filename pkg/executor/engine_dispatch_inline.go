@@ -49,9 +49,10 @@ func (e *Engine) executeExpressions(exprs []domain.Expression, ctx *ExecutionCon
 	return nil
 }
 
-// executeInlineResources executes a list of inline resources.
+// executeInlineResources executes the before: or after: list of step.
 func (e *Engine) executeInlineResources(
 	inlineResources []domain.InlineResource,
+	step string,
 	ctx *ExecutionContext,
 ) error {
 	kdeps_debug.Log("enter: executeInlineResources")
@@ -73,6 +74,7 @@ func (e *Engine) executeInlineResources(
 			continue
 		}
 
+		inline.Step = step
 		result, err := e.executeSingleInlineResource(inline, i, ctx)
 		if err != nil {
 			return err
@@ -98,7 +100,7 @@ type inlineDispatchEntry struct {
 func inlineResourceDispatch() []inlineDispatchEntry {
 	executors := map[string]func(*Engine, *domain.InlineResource, int, *ExecutionContext) (interface{}, error){
 		ExecutorChat: func(e *Engine, inline *domain.InlineResource, _ int, ctx *ExecutionContext) (interface{}, error) {
-			return e.executeInlineLLM(inline.Chat, ctx)
+			return e.executeInlineLLM(inline.Chat, inline.Step, ctx)
 		},
 		ExecutorHTTP: func(e *Engine, inline *domain.InlineResource, _ int, ctx *ExecutionContext) (interface{}, error) {
 			return e.executeInlineHTTP(inline.HTTPClient, ctx)
@@ -110,10 +112,10 @@ func inlineResourceDispatch() []inlineDispatchEntry {
 			return e.executeInlineExec(inline.Exec, ctx)
 		},
 		ExecutorAgent: func(e *Engine, inline *domain.InlineResource, _ int, ctx *ExecutionContext) (interface{}, error) {
-			return e.executeInlineAgent(inline.Agent, ctx)
+			return e.executeInlineAgent(inline.Agent, inline.Step, ctx)
 		},
 		ExecutorComponent: func(e *Engine, inline *domain.InlineResource, index int, ctx *ExecutionContext) (interface{}, error) {
-			return e.executeComponentCall(inlineSyntheticResource(inline, index), ctx)
+			return e.callComponent(inlineSyntheticResource(inline, index), inline.Step, ctx)
 		},
 		ExecutorEmbedding: func(e *Engine, inline *domain.InlineResource, _ int, ctx *ExecutionContext) (interface{}, error) {
 			return e.executeInlineEmbedding(inline.Embedding, ctx)

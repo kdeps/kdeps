@@ -162,6 +162,14 @@ func (r *Run) endStep(ev events.Event) {
 		return
 	}
 	delete(r.steps, ev.ActionID)
+	if ev.Usage != nil {
+		// The names of the OpenTelemetry conventions for generative AI.
+		span.SetAttributes(
+			attribute.String("gen_ai.request.model", ev.Usage.Model),
+			attribute.Int64("gen_ai.usage.input_tokens", ev.Usage.InputTokens),
+			attribute.Int64("gen_ai.usage.output_tokens", ev.Usage.OutputTokens),
+		)
+	}
 	if ev.Event == events.EventResourceFailed {
 		span.SetAttributes(attribute.String("kdeps.failure.class", string(ev.FailureClass)))
 		span.SetStatus(codes.Error, ev.Detail)

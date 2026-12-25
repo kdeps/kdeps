@@ -75,6 +75,7 @@ func (ctx *ExecutionContext) bindAPI() {
 		Info:            ctx.Info,
 		Input:           ctx.Input,
 		Output:          ctx.Output,
+		Usage:           ctx.Usage,
 		Item:            ctx.Item,
 		Loop:            ctx.Loop,
 		Session:         ctx.GetAllSession,

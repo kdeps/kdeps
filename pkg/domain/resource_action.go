@@ -42,6 +42,10 @@ type ActionConfig struct {
 	Loader      *LoaderConfig        `yaml:"loader,omitempty"`
 	VectorStore *VectorStoreConfig   `yaml:"vectorStore,omitempty"`
 	APIResponse *APIResponseConfig   `yaml:"apiResponse,omitempty"`
+
+	// Step is the actionId of the step that this entry belongs to.
+	// Runtime-only.
+	Step string `yaml:"-"`
 }
 
 // actionConfigAlias is used for normal YAML struct unmarshaling without recursion.

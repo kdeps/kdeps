@@ -27,6 +27,7 @@ var expressionFunctionPatterns = []string{ //nolint:gochecknoglobals // compiled
 	`info\(`,
 	`len\(`,
 	`env\(`,
+	`\busage\(['")]`,
 }
 
 var expressionArithmeticPatterns = []string{ //nolint:gochecknoglobals // compiled pattern list reused across calls
