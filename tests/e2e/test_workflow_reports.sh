@@ -133,7 +133,7 @@ resources:
     component:
       name: exec
       with:
-        command: "date +zone=%z"
+        command: "date +zone=%z || echo no date command"
   - actionId: report
     flow:
       requires: [shell]
