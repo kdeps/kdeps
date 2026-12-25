@@ -49,12 +49,14 @@ const (
 
 // Workflow represents a KDeps workflow configuration.
 type Workflow struct {
-	APIVersion string           `yaml:"apiVersion"`
-	Kind       string           `yaml:"kind"`
-	Metadata   WorkflowMetadata `yaml:"metadata"`
-	Settings   WorkflowSettings `yaml:"settings"`            // written as deploy, session and repl (yaml_layout.go)
-	Resources  []*Resource      `yaml:"resources,omitempty"` // Can be inline or loaded from resources/ directory.
-	Tests      []TestCase       `yaml:"evals,omitempty"`     // Cases run by kdeps test.
+	APIVersion string `yaml:"apiVersion"`
+	Kind       string `yaml:"kind"`
+	// Kdeps is the oldest kdeps that can run the file, such as ">=3.42.0".
+	Kdeps     string           `yaml:"kdeps,omitempty"`
+	Metadata  WorkflowMetadata `yaml:"metadata"`
+	Settings  WorkflowSettings `yaml:"settings"`            // written as deploy, session and repl (yaml_layout.go)
+	Resources []*Resource      `yaml:"resources,omitempty"` // Can be inline or loaded from resources/ directory.
+	Tests     []TestCase       `yaml:"evals,omitempty"`     // Cases run by kdeps test.
 
 	// Databases are the SQLite databases of the project, by the
 	// connectionName that its sql steps use.

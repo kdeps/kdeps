@@ -146,6 +146,7 @@ none), as kdeps run does.`,
 			if err := ensureAssets(cmd); err != nil {
 				return err
 			}
+			keepStartEnviron(cmd)
 			// Before config.yaml is applied, so .env wins over it.
 			if err := loadProjectDotEnv(cmd, args); err != nil {
 				return err

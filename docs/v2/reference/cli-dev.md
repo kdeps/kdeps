@@ -104,7 +104,7 @@ Validate workflow configuration against schema and business rules.
 kdeps validate [path...] [flags]
 ```
 
-A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder, a package (`.kdeps`, `.kagency`, `.komponent`), or one file of `resources/` or `evals/`. With no path, it is the current folder. For one file of a project, kdeps reads the whole project and shows the mistakes of that file.
+A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder, a package (`.kdeps`, `.kagency`, `.komponent`), or one file of `resources/` or `evals/`. With no path, it is the current folder. For a folder that is no project itself, kdeps checks every project below it, each with its own `.env`. For one file of a project, kdeps reads the whole project and shows the mistakes of that file.
 
 | Flag | Description |
 |---|---|
@@ -156,6 +156,7 @@ kdeps env --example > .env.example
 kdeps validate                              # the project in the current folder
 kdeps validate resources/llm.yaml           # one step, with the project around it
 kdeps validate agents/a agents/b            # several projects
+kdeps validate agents/                      # every project below agents/
 kdeps validate my-agent-1.0.0.kdeps         # a package
 kdeps validate --format json                # for a program
 ```
@@ -209,7 +210,7 @@ kdeps schema [workflow|resource|component|agency|evals] [flags]
 Run the `evals:` cases from `workflow.yaml` and the [`evals/` folder](/reference/workflow/testing#put-the-cases-in-a-folder) against the router of the workflow, in the process. kdeps does not bind a port.
 
 ```bash
-kdeps test [workflow.yaml | component.yaml | directory] [flags]
+kdeps test [workflow.yaml | component.yaml | directory...] [flags]
 ```
 
 **Flags:**

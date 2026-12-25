@@ -41,10 +41,12 @@ import (
 //	  - agents/chatbot
 //	  - agents/sql-agent
 type Agency struct {
-	APIVersion string         `yaml:"apiVersion"`
-	Kind       string         `yaml:"kind"`
-	Metadata   AgencyMetadata `yaml:"metadata"`
-	Agents     []string       `yaml:"agents,omitempty"`
+	APIVersion string `yaml:"apiVersion"`
+	Kind       string `yaml:"kind"`
+	// Kdeps is the oldest kdeps that can run the file, such as ">=3.42.0".
+	Kdeps    string         `yaml:"kdeps,omitempty"`
+	Metadata AgencyMetadata `yaml:"metadata"`
+	Agents   []string       `yaml:"agents,omitempty"`
 
 	// KeyWarnings are the unknown keys of metadata, found when the file was read.
 	KeyWarnings []string `yaml:"-" json:"-"`

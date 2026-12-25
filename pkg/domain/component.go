@@ -75,13 +75,15 @@ type ComponentTeardown struct {
 //	      required: false
 //	      default: 0.7
 type Component struct {
-	APIVersion string              `yaml:"apiVersion"`
-	Kind       string              `yaml:"kind"`
-	Metadata   ComponentMetadata   `yaml:"metadata"`
-	Setup      *ComponentSetup     `yaml:"setup,omitempty"`
-	Teardown   *ComponentTeardown  `yaml:"teardown,omitempty"`
-	Interface  *ComponentInterface `yaml:"interface,omitempty"`
-	Resources  []*Resource         `yaml:"resources,omitempty"`
+	APIVersion string `yaml:"apiVersion"`
+	Kind       string `yaml:"kind"`
+	// Kdeps is the oldest kdeps that can run the file, such as ">=3.42.0".
+	Kdeps     string              `yaml:"kdeps,omitempty"`
+	Metadata  ComponentMetadata   `yaml:"metadata"`
+	Setup     *ComponentSetup     `yaml:"setup,omitempty"`
+	Teardown  *ComponentTeardown  `yaml:"teardown,omitempty"`
+	Interface *ComponentInterface `yaml:"interface,omitempty"`
+	Resources []*Resource         `yaml:"resources,omitempty"`
 	// Tests are the cases that kdeps test runs on the folder of the component.
 	// Their input: has the values of with:.
 	Tests []TestCase `yaml:"evals,omitempty"`

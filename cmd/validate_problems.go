@@ -30,7 +30,6 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
-	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
@@ -47,6 +46,8 @@ type validation struct {
 	warnings []validator.Problem
 	packed   bool // the project is a package, unpacked in a temporary folder
 	skipEnv  bool // what this computer does not have is a warning
+	// missingConfig is true when a variable, key or connection is not set here.
+	missingConfig bool
 }
 
 // runtimeConfig is checkRuntimeConfig. With skipEnv it only warns.
@@ -59,7 +60,8 @@ func (v *validation) runtimeConfig(workflows ...*domain.Workflow) error {
 		v.warnText("", err.Error())
 		return nil
 	}
-	return fmt.Errorf("%w\n%s", err, notices.Text("validate.skip_env"))
+	v.missingConfig = true
+	return err
 }
 
 // secrets is checkWorkflowSecrets. With skipEnv a missing secret is a warning.
@@ -169,6 +171,7 @@ func (v *validation) packageFile(path string) error {
 	}
 	inPackage(inside.warnings)
 	v.warnings = append(v.warnings, inside.warnings...)
+	v.missingConfig = v.missingConfig || inside.missingConfig
 	var places *validator.ProblemsError
 	if errors.As(err, &places) {
 		inPackage(places.Problems)

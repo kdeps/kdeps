@@ -107,6 +107,10 @@ func writeJUnit(path string, suites []evalSuite) error {
 		suite.Time = seconds(total)
 		report.Suites = append(report.Suites, suite)
 	}
+	return writeJUnitReport(path, report)
+}
+
+func writeJUnitReport(path string, report junitReport) error {
 	data, err := xml.MarshalIndent(report, "", "  ")
 	if err != nil {
 		return err

@@ -97,3 +97,19 @@ check "a missing --env-file stops the command" 1 "--env-file" validate shop --en
 git -C "$TMP/shop" init -q
 printf '.env\n' >"$TMP/shop/.gitignore"
 check "verify finds .env.staging" 1 "add .env.staging to .gitignore" verify shop
+
+# Several projects in one repository.
+cp -r "$TMP/shop" "$TMP/shop2"
+rm "$TMP/shop2/.env" "$TMP/shop2/.env.staging"
+mkdir -p "$TMP/empty"
+check "validate checks every project below a folder" 1 "shop2: missing runtime configuration" validate .
+check "test runs every project below a folder" 1 "1 project(s) passed, 1 failed" test .
+check "test takes several projects" 0 "2 project(s) passed, 0 failed" test shop shop2 --run "with a value" --junit "$TMP/results.xml"
+if [ "$(grep -c '<testsuite ' "$TMP/results.xml")" -eq 2 ]; then
+    test_passed "team - one JUnit file for all projects"
+else
+    test_failed "team - one JUnit file for all projects" "$(cat "$TMP/results.xml" 2>&1)"
+fi
+check "a folder with no project" 1 "found in empty" validate empty
+printf '<<<<<<< HEAD\nname: A\n=======\nname: B\n>>>>>>> feature\n' >>"$TMP/shop2/resources/answer.yaml"
+check "a merge conflict" 1 "git left both sides of a merge conflict here" validate shop2

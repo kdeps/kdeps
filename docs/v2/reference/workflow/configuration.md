@@ -44,6 +44,7 @@ global.G4 -> C: provides connections
 # workflow.yaml
 apiVersion: kdeps.io/v1
 kind: Workflow
+kdeps: ">=3.43.0"          # optional; the oldest kdeps that can run the project
 
 metadata:
   name: my-agent           # required; must be alphanumeric + hyphens
@@ -62,6 +63,10 @@ repl: { ... }              # look of the interactive prompt (prompt, sessionId)
 ```
 
 Credentials and named connections (HTTP auth, search API keys) belong in `~/.kdeps/config.yaml`, not `workflow.yaml`. `deploy:` is a closed set. kdeps does not ignore an unknown or removed key (a typo, or the old `sqlConnections`). `kdeps validate` fails with `Additional property <key> is not allowed`. See [Global Config](/reference/advanced-config) for the full reference.
+
+## The kdeps version a project needs
+
+`kdeps:` names the oldest kdeps that can run the project. An older one stops before it reads the rest, and says which version to get: `this project needs kdeps >=3.43.0, and this is kdeps 3.42.0: run kdeps --upgrade`. Without it, a person with an old kdeps sees errors about keys that it does not know. The only form is `>=` and a version. `agency.yaml` and `component.yaml` take it too. A kdeps before 3.43.0 ignores the key and warns about it.
 
 ## Metadata and config profiles
 
