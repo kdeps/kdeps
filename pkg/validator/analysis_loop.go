@@ -58,6 +58,9 @@ func detectLoopIgnoredKeys(workflow *domain.Workflow) []AnalysisIssue {
 		if r.Chat.InParts() {
 			keys = append(keys, "rag.chunk")
 		}
+		if r.Chat.Cache != "" {
+			keys = append(keys, "model.cache")
+		}
 		if len(keys) == 0 {
 			continue
 		}

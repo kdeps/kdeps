@@ -350,6 +350,7 @@ At the end of each run, the log has the time of the run and its slowest steps:
 
 - Do the times of the steps add up to the time of the run? Then the steps wait for each other. See [Independent resources](/reference/workflow/execution-flow#independent-resources) for what runs at the same time, and how to change it.
 - Is the slow step a list? Run its [items at the same time](/reference/workflow/items#items-at-the-same-time).
+- Does the model get the same question again and again? Keep its answer with [`model.cache`](/reference/resources/llm#keep-answers).
 
 ### Record a session for a model to debug
 

@@ -56,6 +56,7 @@ type Executor struct {
 	toolMu       sync.RWMutex // SetToolExecutor runs per resource; parallel resources share the executor
 	modelManager *ModelManager
 	logger       *slog.Logger
+	answers      answerCache // model.cache
 }
 
 const (

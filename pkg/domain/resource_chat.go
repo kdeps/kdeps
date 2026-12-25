@@ -128,6 +128,9 @@ type ChatConfig struct {
 	JSONSchema map[string]any `yaml:"jsonSchema,omitempty"`
 	Streaming  bool           `yaml:"streaming,omitempty"` // Stream tokens from LLM as they are generated
 	Timeout    string         `yaml:"timeout,omitempty"`
+	// Cache is how long the answer to a request is kept (1h, 7d). The same
+	// request then gets it again, with no model call. Empty: not kept.
+	Cache string `yaml:"cache,omitempty"`
 	// Thinking enables extended reasoning for models that support it
 	// (Anthropic claude-3.7+, OpenAI o-series, DeepSeek-R1).
 	Thinking *ThinkingConfig `yaml:"thinking,omitempty"`

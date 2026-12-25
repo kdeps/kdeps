@@ -69,6 +69,11 @@ func chatModelProblems(chat *domain.ChatConfig) []string {
 				"chat.model.timeout: %q is not a duration: write a number and a unit, such as 60s or 5m", t))
 		}
 	}
+	if !isExpression(chat.Cache) {
+		if _, _, err := domain.StepDuration("chat.model.cache", chat.Cache); err != nil {
+			problems = append(problems, err.Error())
+		}
+	}
 	if chat.OutputParser != "" {
 		if err := checkOutputParser(chat.OutputParser); err != nil {
 			problems = append(problems, "chat.harness.output.parser: "+err.Error())

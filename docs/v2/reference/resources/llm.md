@@ -15,7 +15,7 @@ A chat's keys sit in six groups:
 
 | Group | Holds |
 |---|---|
-| `model` | `name`, `backend`, `timeout`, `streaming`, `thinking`, caching, sampling (`temperature`, `maxTokens`, ...), provider fields (`ollama*`, `google*`, ...) |
+| `model` | `name`, `backend`, `timeout`, `streaming`, `thinking`, `cache`, provider caching, sampling (`temperature`, `maxTokens`, ...), provider fields (`ollama*`, `google*`, ...) |
 | `context` | `prompt`, `role`, `messages`, `scenario`, `files`, `promptVars`, `goTemplate`, `contextLength`, `fewShot` |
 | `harness` | `sections`, `promptMode`, `chainOfThought`, `output` (`json`, `keys`, `schema`, `parser`) |
 | `tools` | `list`, `components`, `choice`, `maxRounds`, `skills` |
@@ -1261,6 +1261,29 @@ chat:
 
 </div>
 
+## Keep answers
+
+Set `model.cache` to keep the answer to a request. When the same request comes again within that time, kdeps gives the same answer and does not call the model. Use it for questions that many callers ask, or for a list with repeated items.
+
+```yaml
+# resources/example.yaml
+chat:
+  model:
+    name: gpt-4o-mini
+    cache: 1h                    # 30s, 5m, 1h or 7d; not set: each request calls the model
+  context:
+    prompt: "Give the category of this ticket: {{ input('ticket') }}"
+```
+
+- The request is the same when the prompt after interpolation, the messages before it, the model, the tools and the settings are all the same. A date in the prompt, or the history of a session, makes it a new request.
+- The output has `cached: true`, and `usage` is 0. A JSON answer has only the keys of the model.
+- kdeps does not keep an error, an answer that is cut off, or an answer that is not the JSON you asked for.
+- All callers of the workflow share the answers. If an answer must differ for each caller, put what makes it differ in the prompt.
+- The answers are only in memory, at most 1000 of them. They are gone when the workflow stops or restarts.
+- Tools run again each time. Only the answers of the model are kept.
+- Two requests that come at the same time both call the model.
+- A chat with `loop:` does not use `cache`.
+
 ## Accessing output
 
 ```yaml
@@ -1276,6 +1299,8 @@ apiResponse:
 ```
 
 `usage` adds up all model calls of the step, tool rounds included. It is there when the provider reports token counts. A JSON answer has only the keys of the model.
+
+`cached: true` is in the output when the answer comes from [`model.cache`](#keep-answers).
 
 `truncated: true` is in the output when the model stopped at its limit for the length of an answer, so the end of the answer is missing. kdeps also writes a warning to the log. Set a larger `context.maxTokens`, or ask for a shorter answer.
 
