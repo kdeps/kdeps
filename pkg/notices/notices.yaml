@@ -62,6 +62,14 @@ hosts.blind: "    kdeps cannot see or limit the connections of code: {steps}"
 hosts.blind_step: "a list of allowed hosts is set, and kdeps cannot see or limit the connections of this code"
 hosts.limit: "  Allowed hosts: {hosts}"
 validate.skip_env: "To check only the files, as in the check of a pull request: kdeps validate --skip-env"
+# kdeps validate --fix: after the list of changes. {files} is a number.
+fix.none: "Nothing to change: the files have the format of this kdeps."
+fix.manual_only: "Nothing changed: the lines above need a change by hand."
+fix.dry_run: "Nothing changed yet: kdeps validate --fix changes {files} file(s)."
+fix.done: "Changed {files} file(s). See the changes with git diff."
+fix.done_copies: "Changed {files} file(s). Git did not have the old text of {kept} of them: it is next to each, in NAME.bak."
+# After the problems of a project that was made for an older kdeps.
+fix.hint: "This is the format of an older kdeps. To change the files to the format of this one: kdeps validate --fix"
 # kdeps env --example.
 env.example.head: |-
   # The variables that this project reads, written by: kdeps env --example

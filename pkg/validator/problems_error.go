@@ -25,6 +25,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // ProblemsError holds the mistakes that were found in the files of a project.
@@ -35,15 +37,19 @@ type ProblemsError struct {
 // Error is the mistake, or a list with one on each line. Each starts with
 // file:line:column, which a terminal and an editor open on a click.
 func (e *ProblemsError) Error() string {
+	hint := ""
+	if slices.ContainsFunc(e.Problems, func(p Problem) bool { return p.OldFormat }) {
+		hint = "\n" + notices.Text("fix.hint")
+	}
 	if len(e.Problems) == 1 {
-		return e.Problems[0].String()
+		return e.Problems[0].String() + hint
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "%d problems:", len(e.Problems))
 	for _, p := range e.Problems {
 		b.WriteString("\n  " + p.String())
 	}
-	return b.String()
+	return b.String() + hint
 }
 
 // Located gives err the places of its mistakes in the project of the manifest.

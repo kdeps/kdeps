@@ -415,7 +415,7 @@ exec:
 EOF
 
 NATIVE_OUT=$("$KDEPS_BIN" validate "$NATIVE_DIR/workflow.yaml" 2>&1 || true)
-if output_grep_fixed "call the exec component instead" "$NATIVE_OUT"; then
+if output_grep_fixed "component: {name: exec, with" "$NATIVE_OUT"; then
     test_passed "Exec - native exec is rejected with component guidance"
 else
     test_failed "Exec - native exec is rejected with component guidance" "output: $NATIVE_OUT"

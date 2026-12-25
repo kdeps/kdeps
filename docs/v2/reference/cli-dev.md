@@ -118,6 +118,8 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 | `--format json` | For an editor, a coding agent or a script |
 | `--format github` | For GitHub Actions: the mistakes show on the lines of a pull request |
 | `--skip-env` | Check only the files: a variable, key or secret that is not set here is a warning, not a mistake |
+| `--fix` | First change what the files have in the format of an older kdeps. See [Update an old project](/workflow/update-project) |
+| `--dry-run` | With `--fix`: show the changes and write nothing |
 
 **What it validates:**
 - YAML syntax

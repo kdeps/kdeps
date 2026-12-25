@@ -47,7 +47,8 @@ import (
 // newValidateCmd creates the validate command.
 func newValidateCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newValidateCmd")
-	format, skipEnv := formatText, false
+	format := formatText
+	var skipEnv, fix, dryRun bool
 	cmd := &cobra.Command{
 		Use:   "validate [path...]",
 		Short: "Validate YAML configuration",
@@ -77,6 +78,11 @@ A variable, key or secret that the project needs and this computer does not
 have is a mistake too. With --skip-env it is a warning: use it where only the
 files matter, such as the check of a pull request.
 
+--fix changes a project that was made for an older kdeps, such as kdeps v2, to
+the format of this one, and then validates it. It moves lines and keeps your
+comments. What it cannot decide, it lists for you to change. A file that is not
+in a git repository keeps a copy, NAME.bak.
+
 Examples:
   # Validate workflow file
   kdeps validate workflow.yaml
@@ -100,14 +106,30 @@ Examples:
   kdeps validate --format json
 
   # In the check of a pull request, which has no keys
-  kdeps validate --skip-env --format github`,
+  kdeps validate --skip-env --format github
+
+  # Update a project that was made for kdeps v2: first look, then do it
+  kdeps validate --fix --dry-run
+  kdeps validate --fix`,
 		RunE: func(_ *cobra.Command, args []string) error {
+			if fix || dryRun {
+				out := io.Writer(os.Stdout)
+				if format != formatText { // the output is for a program
+					out = os.Stderr
+				}
+				if err := fixProjects(out, dryRun, pathArg(args)); err != nil || dryRun {
+					return err
+				}
+			}
 			return validatePaths(os.Stdout, format, skipEnv, pathArg(args))
 		},
 	}
 	cmd.Flags().StringVar(&format, "format", formatText, "Output format: text | json | github")
 	cmd.Flags().BoolVar(&skipEnv, "skip-env", false,
 		"Check only the files: a variable, key or secret that is not set here is a warning")
+	cmd.Flags().BoolVar(&fix, "fix", false,
+		"First change what the files have in the format of an older kdeps, such as settings: of kdeps v2")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "With --fix: only show the changes")
 	return cmd
 }
 
@@ -130,6 +152,9 @@ func validatePaths(w io.Writer, format string, skipEnv bool, paths []string) err
 	errs := v.projects(paths)
 	if v.missingConfig {
 		fmt.Fprintln(v.out, notices.Text("validate.skip_env"))
+	}
+	if len(errs) == 0 && hasOldFormat(paths) {
+		fmt.Fprintln(v.out, notices.Text("fix.hint"))
 	}
 	if len(errs) == 1 && format == formatText {
 		return errs[0]

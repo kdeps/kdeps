@@ -69,7 +69,7 @@ Mistakes in the YAML of a file come first. kdeps checks the rules between steps,
 
 The same warning comes for a key inside a step: `unknown key httpClient.body (did you mean httpClient.data?)`. An [editor](/reference/editors) can mark such a key while you type.
 
-A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning: `Error: resources/test.yaml:5: ... resource.requires moved to resource.flow.requires`. Write it under `flow:`.
+A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning: `Error: resources/test.yaml:5:1: requires is now flow.requires`. Write it under `flow:`. `kdeps validate --fix` makes these changes for you. See [Update an old project](/workflow/update-project).
 
 The keys of `deploy.apiServer`, `deploy.webServer`, `deploy.runtime` and `session` in `workflow.yaml` get the same warning. For example, a rate limit holds for the whole server, so a `rateLimit:` on one route does nothing:
 

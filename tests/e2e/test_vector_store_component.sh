@@ -136,7 +136,7 @@ printf 'actionId: m\nname: Index\nvectorStore:\n  collection: docs\n  operation:
 if OUT=$("$KDEPS_BIN" validate "$W/workflow.yaml" 2>&1); then
     test_failed "vector_store component - the native key is rejected" "validate accepted it: $OUT"
 else
-    if output_grep "call the vector_store component instead" "$OUT"; then
+    if output_grep "component: {name: vector_store, with" "$OUT"; then
         test_passed "vector_store component - native vectorStore: is rejected at parse time"
     else
         test_failed "vector_store component - rejection message" "$OUT"

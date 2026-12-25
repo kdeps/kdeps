@@ -41,6 +41,9 @@ type Problem struct {
 	Severity string `json:"severity"` // "error" or "warning"
 	Step     string `json:"step,omitempty"`
 	Message  string `json:"message"`
+	// OldFormat is true for a form of an older kdeps that kdeps validate --fix
+	// changes.
+	OldFormat bool `json:"-"`
 }
 
 // String is the problem as compilers print it: file:line:column: message.

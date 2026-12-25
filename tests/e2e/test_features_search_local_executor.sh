@@ -230,7 +230,7 @@ YAML
     local result
     if result=$("$KDEPS_BIN" validate "$pkg_dir/workflow.yaml" 2>&1); then
         test_failed "search_local component - native searchLocal is rejected" "validate succeeded: $result"
-    elif echo "$result" | grep -q "call the search_local component instead"; then
+    elif echo "$result" | grep -q "component: {name: search_local, with"; then
         test_passed "search_local component - native searchLocal is rejected"
     else
         test_failed "search_local component - native searchLocal is rejected" "$result"

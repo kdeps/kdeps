@@ -98,7 +98,7 @@ YAML
 
     local out
     out=$("$KDEPS_BIN" validate "$pkg_dir/workflow.yaml" 2>&1 || true)
-    if echo "$out" | grep -q "call the load_document component instead"; then
+    if echo "$out" | grep -q "component: {name: load_document, with"; then
         test_passed "loader - native loader rejected in favor of the component"
     else
         test_failed "loader - native loader rejected in favor of the component" \

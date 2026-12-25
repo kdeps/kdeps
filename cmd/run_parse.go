@@ -51,7 +51,7 @@ func ParseWorkflowFile(path string) (*domain.Workflow, error) {
 	// Parse workflow (this also loads resources via ParseWorkflow's internal loadResources call).
 	workflow, err := yamlParser.ParseWorkflow(path)
 	if err != nil {
-		return nil, validator.Located(err, path)
+		return nil, nameOldFormat(validator.Located(err, path), path)
 	}
 
 	// Resources are already loaded by ParseWorkflow.loadResources, no need to load again.
@@ -108,7 +108,8 @@ func ValidateWorkflow(workflow *domain.Workflow) error {
 		if workflow.Dir == "" {
 			return err
 		}
-		return validator.Located(err, filepath.Join(workflow.Dir, manifest.WorkflowYAML))
+		path := filepath.Join(workflow.Dir, manifest.WorkflowYAML)
+		return nameOldFormat(validator.Located(err, path), path)
 	}
 	if _, err = checkDatabases(workflow); err != nil {
 		return err
