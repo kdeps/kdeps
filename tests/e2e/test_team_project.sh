@@ -85,3 +85,15 @@ check "env exports the variable" 0 "export TEAM_STOCK_URL=" env shop
 check "env --example names the variable" 0 "TEAM_STOCK_URL=" env --example shop
 check "a case sets its own variable" 0 "1 passed, 0 failed" test shop --run "with a value"
 check "test names the variable that is not set" 1 "Not set here: TEAM_STOCK_URL" test shop
+
+# A second .env file, for staging.
+printf 'TEAM_STOCK_URL=http://local.test\n' >"$TMP/shop/.env"
+printf 'TEAM_OTHER=1\n' >"$TMP/shop/.env.staging"
+check "validate reads .env" 0 "Validation successful" validate shop
+check "--env-file takes the place of .env" 1 "TEAM_STOCK_URL" validate shop --env-file shop/.env.staging
+printf 'TEAM_STOCK_URL=http://staging.test\n' >"$TMP/shop/.env.staging"
+check "--env-file gives the variable" 0 "Validation successful" validate shop --env-file shop/.env.staging
+check "a missing --env-file stops the command" 1 "--env-file" validate shop --env-file shop/.env.prod
+git -C "$TMP/shop" init -q
+printf '.env\n' >"$TMP/shop/.gitignore"
+check "verify finds .env.staging" 1 "add .env.staging to .gitignore" verify shop

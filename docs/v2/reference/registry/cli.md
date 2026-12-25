@@ -184,7 +184,7 @@ kdeps create <owner>/<repo>@v1.2.0
 |---|---|
 | A key in a file, for example `sk-...` in a script | Read it with `env('NAME')` or `secret('NAME')` |
 | A credential field with a fixed value | Use `env('NAME')`, or leave it empty |
-| A `.env` file that git does not ignore | Add `.env` to `.gitignore` (`kdeps new` does this) |
+| A `.env` file, or one such as `.env.staging`, that git does not ignore | Add `.env` and `.env.*` to `.gitignore` (`kdeps new` does this) |
 | No name or version, or another one in `kdeps.pkg.yaml` | Change `metadata:` in the project file |
 
 It warns about a package with no description, and about a model that every user of the package then needs.

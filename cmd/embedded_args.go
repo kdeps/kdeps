@@ -42,7 +42,7 @@ const embeddedUsageExit = 2
 // argument when it is not given with =.
 func takesValue(flag string) bool {
 	switch flag {
-	case "--port", "--file", "--prompt", "--skill":
+	case "--port", "--file", "--prompt", "--skill", "--event", "--listener", "--tick", "--" + envFileFlag:
 		return true
 	}
 	return false

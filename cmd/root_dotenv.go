@@ -43,10 +43,20 @@ var dotEnvCommands = map[string]bool{
 // loadProjectDotEnv sets the variables of the project's .env that the shell
 // does not set. The project is the folder of the path argument, or the
 // current folder. kdeps model names its folder with --dir.
-func loadProjectDotEnv(cmd *cobra.Command, args []string) {
+// --env-file, or KDEPS_ENV_FILE, names another file to read in place of .env.
+func loadProjectDotEnv(cmd *cobra.Command, args []string) error {
 	isRoot := !cmd.HasParent()
 	if !isRoot && (!dotEnvCommands[cmd.Name()] || cmd.Parent().HasParent()) {
-		return
+		return nil
+	}
+	if file := envFile(cmd); file != "" {
+		if abs, err := filepath.Abs(file); err == nil {
+			file = abs
+		}
+		if _, err := config.LoadEnvFile(file); err != nil {
+			return fmt.Errorf("--env-file: %w", err)
+		}
+		return os.Setenv(config.EnvFileEnv, file)
 	}
 	dir := projectDirOf(args)
 	if cmd.Name() == "model" {
@@ -56,6 +66,28 @@ func loadProjectDotEnv(cmd *cobra.Command, args []string) {
 	}
 	if _, err := config.LoadProjectDotEnv(dotEnvDirs(dir)...); err != nil {
 		kdepslog.Warn("could not read .env", "error", err)
+	}
+	return nil
+}
+
+// envFile is the file to read in place of the project's .env, or "".
+func envFile(cmd *cobra.Command) string {
+	if f := cmd.Flags().Lookup(envFileFlag); f != nil && f.Value.String() != "" {
+		return f.Value.String()
+	}
+	return os.Getenv(config.EnvFileEnv)
+}
+
+const envFileFlag = "env-file"
+
+// addEnvFileFlags adds --env-file to the commands that read the project's .env.
+func addEnvFileFlags(root *cobra.Command) {
+	for _, c := range root.Commands() {
+		if dotEnvCommands[c.Name()] {
+			c.Flags().String(envFileFlag, "",
+				"Read the variables from this `file` in place of the .env of the project, such as .env.staging")
+			_ = c.MarkFlagFilename(envFileFlag)
+		}
 	}
 }
 
@@ -86,6 +118,9 @@ func dotEnvDirs(dir string) []string {
 // different values in their .env. An agency run has one environment, so only
 // the first value counts.
 func dotEnvConflicts(agencyDir string) []string {
+	if os.Getenv(config.EnvFileEnv) != "" {
+		return nil // one file gives every agent its values
+	}
 	first := map[string]string{} // name to value
 	from := map[string]string{}  // name to file
 	var out []string
@@ -135,9 +170,10 @@ func printDotEnvLine(w io.Writer) {
 	if config.LoadedDotEnv == "" {
 		return
 	}
+	name := filepath.Base(config.LoadedDotEnv)
 	if len(config.LoadedDotEnvVars) == 0 {
-		fmt.Fprintf(w, "  .env: nothing new (the shell already sets its variables)\n")
+		fmt.Fprintf(w, "  %s: nothing new (the shell already sets its variables)\n", name)
 		return
 	}
-	fmt.Fprintf(w, "  .env: %s\n", strings.Join(config.LoadedDotEnvVars, ", "))
+	fmt.Fprintf(w, "  %s: %s\n", name, strings.Join(config.LoadedDotEnvVars, ", "))
 }
