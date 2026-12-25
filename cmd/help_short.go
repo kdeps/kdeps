@@ -39,7 +39,7 @@ Build and deploy:
   kdeps validate | env
   kdeps run [workflow.yaml]
   kdeps bundle build|package|prepackage
-  kdeps export iso|k8s
+  kdeps export iso|k8s|ci
   kdeps secret set|list|rm|edit
 
 Packages:

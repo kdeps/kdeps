@@ -189,6 +189,26 @@ The file has each path and method of `deploy.apiServer.routes`, the fields from 
 
 ---
 
+## `kdeps export ci`
+
+Write a CI file: on each push to `main` or `master` and each pull request it installs this version of kdeps, checks the files with `kdeps validate --skip-env` and runs the evals with `kdeps test`. [Work on an agent in a team](/workflow/teams) explains the parts.
+
+```bash
+kdeps export ci [path] [flags]
+```
+
+The path is a project, or a folder with several, in a git repository.
+
+**Flags:**
+
+| Flag | Short | Description | Default |
+|---|---|---|---|
+| `--for` | | `github` or `gitlab` | `github` |
+| `--output` | `-o` | Output file path, or `-` for stdout | `.github/workflows/kdeps.yml` or `.gitlab-ci.yml` in the top folder of the repository |
+| `--force` | | Replace the file when it exists | `false` |
+
+---
+
 ## `kdeps export k8s`
 
 Generate Kubernetes Deployment and Service manifests from a workflow.

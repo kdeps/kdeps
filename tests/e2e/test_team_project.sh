@@ -113,3 +113,16 @@ fi
 check "a folder with no project" 1 "found in empty" validate empty
 printf '<<<<<<< HEAD\nname: A\n=======\nname: B\n>>>>>>> feature\n' >>"$TMP/shop2/resources/answer.yaml"
 check "a merge conflict" 1 "git left both sides of a merge conflict here" validate shop2
+
+# The commands of the CI file pass for a new project, with no key and no .env.
+mkdir -p "$TMP/repo"
+git -C "$TMP/repo" init -q
+(cd "$TMP/repo" && "$KDEPS_BIN" new fresh >/dev/null 2>&1)
+check "export ci writes the file" 0 "kdeps test repo" export ci repo
+if grep -qF "run: kdeps test ." "$TMP/repo/.github/workflows/kdeps.yml"; then
+    test_passed "team - the CI file is in the top folder of the repository"
+else
+    test_failed "team - the CI file is in the top folder of the repository" "$(ls -a "$TMP/repo")"
+fi
+check "the CI check passes for a new project" 0 "Validation successful" validate --skip-env repo
+check "the CI tests pass for a new project" 0 "1 project(s) passed, 0 failed" test repo

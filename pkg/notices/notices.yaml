@@ -279,3 +279,45 @@ memory.moved: |-
 # kdeps knowledge move with no name: the last line of the list.
 knowledge.move.next: |-
   Tell kdeps where a project is now: kdeps knowledge move PROJECT FOLDER
+
+# kdeps export ci: the file for each service.
+export.ci.done: |-
+  Wrote {file}
+  Commit it. The same checks here: kdeps validate --skip-env {path} && kdeps test {path}
+export.ci.github: |-
+  # Written by kdeps export ci. It needs no key: a variable that a case reads goes under env: in the case.
+  name: kdeps
+  on:
+    push:
+      branches: [main, master]
+    pull_request:
+
+  permissions:
+    contents: read
+
+  jobs:
+    check:
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@v7
+        - name: Install kdeps
+          run: |
+            curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- {version}
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        - name: Check the files
+          run: kdeps validate --skip-env --format github {path}
+        - name: Run the evals
+          run: kdeps test {path}
+export.ci.gitlab: |-
+  # Written by kdeps export ci. It needs no key: a variable that a case reads goes under env: in the case.
+  kdeps:
+    image: python:3.12
+    script:
+      - curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- {version}
+      - export PATH="$HOME/.local/bin:$PATH"
+      - kdeps validate --skip-env {path}
+      - kdeps test --junit results.xml {path}
+    artifacts:
+      when: always
+      reports:
+        junit: results.xml

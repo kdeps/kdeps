@@ -96,6 +96,8 @@ See [Kubernetes deployment](/deploy/kubernetes) for the manifest structure, heal
 
 ## CI/CD pipeline example
 
+These examples deploy a tag. For the check of each pull request, `kdeps export ci` writes the file: see [Work on an agent in a team](/workflow/teams).
+
 ### GitHub Actions
 
 ```yaml
@@ -115,7 +117,7 @@ jobs:
         run: curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
 
       - name: Validate
-        run: kdeps validate --format github
+        run: kdeps validate --skip-env --format github
 
       - name: Package
         run: kdeps bundle package . --output dist/
@@ -146,7 +148,7 @@ deploy:
     - tags
   script:
     - curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
-    - kdeps validate workflow.yaml
+    - kdeps validate --skip-env workflow.yaml
     - kdeps bundle package . --output dist/
     - kdeps bundle build dist/*.kdeps --tag $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
     - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG

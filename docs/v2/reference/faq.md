@@ -89,7 +89,7 @@ There is no hard limit. The engine builds an in-memory dependency graph - workfl
 
 ## Can I use kdeps in CI/CD pipelines?
 
-Yes. The `kdeps run` command is for one-shot runs. Send input through stdin, give data with environment variables, and capture stdout. Use the `file` input source to read one input from stdin or a file.
+Yes. `kdeps export ci` writes the file that checks and tests a project on GitHub or GitLab: see [Work on an agent in a team](/workflow/teams). To use an agent as a step of a pipeline, `kdeps run` does one-shot runs. Send input through stdin, give data with environment variables, and capture stdout. Use the `file` input source to read one input from stdin or a file.
 
 ## Does kdeps support streaming?
 
