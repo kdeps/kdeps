@@ -221,6 +221,11 @@ func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error 
 	if setupErr := setupOtherAgents(ctx, workflow); setupErr != nil {
 		return setupErr
 	}
+	for _, wf := range withOtherAgents(workflow) {
+		if limitErr := checkUsageLimits(wf); limitErr != nil {
+			return limitErr
+		}
+	}
 	if setupErr := prepareDatabases(ctx, os.Stdout, withOtherAgents(workflow)...); setupErr != nil {
 		return setupErr
 	}

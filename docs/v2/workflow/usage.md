@@ -110,6 +110,48 @@ kdeps writes one line for each model call to `~/.kdeps/usage`, in one file for e
 - A container loses the folder when it is replaced. Mount a volume, and set `KDEPS_USAGE_DIR` to it.
 - Agents with the same name in `metadata.name` count together.
 
+## Limits
+
+`deploy.limits` stops the model calls of an agent that uses too much:
+
+```yaml
+# workflow.yaml
+deploy:
+  limits:
+    tokens:
+      run: 50000          # one run
+      clientDay: 200000   # one client of the API, since midnight
+    cost:                 # USD
+      day: 5              # all runs since midnight
+      month: 100          # all runs since the first of the month
+```
+
+`tokens` and `cost` take the same four keys. Before each model call, kdeps compares what was used with the limits. When one is reached, the call does not start and the step fails. An API answers with the code `USAGE_LIMIT_REACHED`:
+
+| Limit | Status | |
+|---|---|---|
+| `day`, `month`, `clientDay` | `429` | `Retry-After` has the seconds until the calls start again |
+| `run` | `422` | The same request would stop again |
+
+- A call that starts below a limit can end above it, and so can the calls that run at the same time. So the real use can be a little higher than the limit.
+- `cost` needs a [price](#prices) for each cloud model. A call to a model with no price fails, because kdeps could not count it. `kdeps validate` names such a model.
+- The day and the month are those of [`deploy.runtime.timezone`](/reference/workflow/configuration). kdeps counts them with the [history](#where-the-numbers-are), so they go on after a restart. With `KDEPS_USAGE_DIR=off`, or in a folder that kdeps cannot write, the calls fail.
+- `clientDay` counts each name under [`api_clients`](/reference/security#a-token-for-each-client). All callers with the main token, or with no token, are one client.
+- An agent that another agent calls keeps its own limits. The run of the caller counts those calls too.
+- `docker-compose.yml` of `kdeps bundle package` gets a volume for the history, and the prices. In Kubernetes, each pod counts its own calls and starts at 0.
+
+To answer in another way, use `onError` on the step:
+
+```yaml
+flow:
+  onError:
+    action: continue
+    when: ["error.type == 'USAGE_LIMIT_REACHED'"]
+    fallback: "I have answered enough questions for today. Try again tomorrow."
+```
+
+A limit in kdeps is not the limit of your provider. Set a budget there too.
+
 ## Not counted
 
 - Speech, pictures, rerankers and embeddings. Look at the bill of the provider for them.

@@ -164,5 +164,8 @@ func exportK8sInternal(cmd *cobra.Command, args []string, flags *K8sFlags) error
 			"--from-literal="+api.DatabaseConnectionEnv(name)+"='postgres://USER:PASSWORD@HOST/DATABASE'")
 		fmt.Fprintln(next, notices.Text("export.k8s.database", "name", name, "command", command, "secret", secret))
 	}
+	if workflow.Settings.Limits.NeedsHistory() {
+		fmt.Fprintln(next, notices.Text("export.k8s.usage_limits"))
+	}
 	return nil
 }

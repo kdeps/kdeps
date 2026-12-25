@@ -74,9 +74,10 @@ func shownDatabase(path string) string {
 }
 
 // workflowWarnings are the warnings of the static analysis, and those of the
-// SQL that the steps run on the databases of the project.
+// SQL that the steps run on the databases of the project, and of deploy.limits.
 func workflowWarnings(workflow *domain.Workflow) []validator.AnalysisIssue {
 	issues := validator.AnalyzeWorkflow(workflow).Warnings()
+	issues = append(issues, usageLimitWarnings(workflow)...)
 	problems, err := checkDatabases(workflow)
 	if err != nil {
 		return issues // ValidateWorkflow reports it
@@ -175,8 +176,8 @@ func noteDatabaseLeftOut(dir, path string) {
 	fmt.Fprintln(os.Stdout, notices.Text("package.database_left_out", "file", rel))
 }
 
-// databaseVolume is a folder of databases in a container, and the volume that
-// keeps it.
+// databaseVolume is a folder of databases, or of the usage history, in a
+// container, and the volume that keeps it.
 type databaseVolume struct{ name, folder string }
 
 // databaseVolumes are the volumes that a container of workflow needs. The
@@ -187,6 +188,9 @@ func databaseVolumes(workflow *domain.Workflow) []databaseVolume {
 	for _, folder := range workflow.DatabaseFolders(docker.AppDir) {
 		part := strings.Trim(notInVolumeName.ReplaceAllString(strings.TrimPrefix(folder, docker.AppDir), "-"), "-")
 		out = append(out, databaseVolume{name: workflow.Metadata.Name + "-" + part, folder: folder})
+	}
+	if workflow.Settings.Limits.NeedsHistory() {
+		out = append(out, databaseVolume{name: workflow.Metadata.Name + "-usage", folder: docker.UsageDir})
 	}
 	return out
 }

@@ -59,7 +59,8 @@ type Query struct {
 	Since string
 	// By is the grouping, comma-separated.
 	By string
-	// Agent keeps only the calls of this agent.
+	// Agent keeps only the calls of this agent, also those that it made for
+	// another agent.
 	Agent string
 }
 
@@ -99,7 +100,7 @@ func NewReport(dir string, q Query, now time.Time) (Report, error) {
 	report := Report{Since: since, By: by}
 	rows := map[string]int{}
 	for _, e := range entries {
-		if q.Agent != "" && e.Agent != q.Agent {
+		if q.Agent != "" && !e.by(q.Agent) {
 			continue
 		}
 		report.Total = report.Total.plus(e.call(), e.Cost)

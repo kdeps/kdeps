@@ -20,6 +20,7 @@ package usage
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"time"
 )
@@ -197,6 +198,7 @@ func From(ctx context.Context) *Meter {
 // Record counts a call that step made in every meter of ctx.
 func Record(ctx context.Context, step string, c Call) {
 	cost := pricesOrNone().cost(c)
+	var inside []string
 	for s := scopeOf(ctx); s != nil; s = s.outer {
 		id := s.step
 		if id == "" {
@@ -204,9 +206,13 @@ func Record(ctx context.Context, step string, c Call) {
 		}
 		s.meter.add(id, c, cost)
 		step = "" // the id of a step means nothing in the run around it
-		if s.outer == nil {
+		if s.outer != nil {
+			if agent := s.meter.run.Agent; agent != "" && !slices.Contains(inside, agent) {
+				inside = append([]string{agent}, inside...)
+			}
+		} else {
 			s.meter.remember(Entry{
-				Time: time.Now().UTC().Truncate(time.Second), Run: s.meter.run, Step: id,
+				Time: time.Now().UTC().Truncate(time.Second), Run: s.meter.run, Inside: inside, Step: id,
 				Model: c.Model, Backend: c.Backend,
 				Input: c.Input, Cached: c.Cached, Output: c.Output, Estimated: c.Estimated, Cost: cost,
 			})

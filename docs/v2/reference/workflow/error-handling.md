@@ -389,6 +389,7 @@ In `onError.expr` and `onError.when` expressions, the `error` object is availabl
 |------|-------------|
 | `execution_error` | General execution failure |
 | `TIMEOUT` | A request, a command or a script did not finish in time |
+| `USAGE_LIMIT_REACHED` | A model call did not start: [`deploy.limits`](/workflow/usage#limits) was reached |
 | `MODEL_UNREACHABLE`, `MODEL_TIMEOUT`, `MODEL_RATE_LIMITED`, ... | A model call failed; the same codes as in the API error |
 | `VALIDATION_ERROR` | Input validation failed |
 | `NOT_FOUND` | Resource not found |

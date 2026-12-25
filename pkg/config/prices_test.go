@@ -51,6 +51,14 @@ func TestSetSettings_Prices(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, settings, config.SettingInUse{Path: "llm.prices", Value: "gpt-5.2", Source: "config.yaml"})
 
+	_, err = config.SetSettings("", []string{"llm.prices.gpt-5.2.input="})
+	require.NoError(t, err)
+	_, err = config.SetSettings("", []string{"llm.prices.gpt-5.2.output=", "llm.prices.none.output="})
+	require.NoError(t, err)
+	cfg, err = config.LoadStruct()
+	require.NoError(t, err)
+	assert.Empty(t, cfg.LLM.Prices, "a model with no price is not free")
+
 	for _, bad := range []string{
 		"llm.prices=1", "llm.prices.m=1", "llm.prices.m.in=1", "llm.prices.m.input=-1", "llm.prices.m.input=x",
 		"llm.prices.m.input=NaN", "llm.prices.m.input=Inf",

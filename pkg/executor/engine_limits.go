@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // startRun applies deploy.limits to one run. It waits for a free slot when
@@ -36,6 +37,14 @@ func (e *Engine) startRun(
 	}
 	ctx, cancel := context.WithTimeoutCause(parent, timeout, errRunTimeout)
 	return ctx, func() { cancel(); freeSlot() }, nil
+}
+
+// ledgerOf is what the agent used today and this month, for deploy.limits. The
+// runs of an engine share it.
+func (e *Engine) ledgerOf(agent string) *usage.Ledger {
+	stored, _ := e.setupEngine().ledgers.LoadOrStore(agent, usage.NewLedger(agent))
+	ledger, _ := stored.(*usage.Ledger)
+	return ledger
 }
 
 // errRunTimeout is the cause of a run context that deploy.limits.timeout ended.
