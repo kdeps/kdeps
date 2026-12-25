@@ -28,6 +28,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/usage"
 	"github.com/kdeps/kdeps/v3/pkg/utils/dotpath"
 
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
@@ -99,6 +100,9 @@ var configEnvVarStatic = map[string]string{
 	"defaults.permission_mode":          "KDEPS_PERMISSION_MODE",
 	"defaults.ask_judge":                "KDEPS_ASK_JUDGE",
 	"defaults.ask_judge_min_confidence": "KDEPS_ASK_JUDGE_MIN_CONFIDENCE",
+	"network.proxy":                     "HTTPS_PROXY",
+	"network.no_proxy":                  "NO_PROXY",
+	"network.ca_file":                   netenv.CAFileEnv,
 	"knowledge.vault":                   "KDEPS_KNOWLEDGE_VAULT",
 	"api_auth_token":                    "KDEPS_API_AUTH_TOKEN",
 	"approval_email.to":                 "KDEPS_APPROVAL_EMAIL_TO",

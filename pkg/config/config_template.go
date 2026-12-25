@@ -101,7 +101,7 @@ defaults:
 #   http:
 #     timeout: "30s"
 #     follow_redirects: true
-#     proxy: ""                   # e.g. "http://proxy:8080" — sets KDEPS_HTTP_PROXY
+#     proxy: ""                   # for http_request only; network.proxy is for everything
 #     retry_max_attempts: 3       # total attempts; not for POST and PATCH (set retry: on the step)
 #     retry_backoff: "1s"
 #     retry_max_backoff: "30s"
@@ -179,6 +179,14 @@ defaults:
 #   smtp_port: 587                      # 587 STARTTLS (default), 465 TLS
 #   smtp_username: kdeps@example.com
 #   smtp_password: "${SMTP_PASSWORD}"
+
+# ── Company network — a proxy, and a certificate of the company ─────────────
+# For kdeps and for the programs it starts (Python, uv, curl, git, Node).
+# HTTPS_PROXY, NO_PROXY and KDEPS_CA_FILE win over this file.
+# network:
+#   proxy: http://proxy.example.com:8080   # with a login: http://USER:${secret:proxy_password}@proxy.example.com:8080
+#   no_proxy: .example.com,10.0.0.0/8      # hosts to reach without the proxy; this computer never uses it
+#   ca_file: ~/example-root-ca.pem         # root certificate of the company (PEM or DER)
 
 # ── Knowledge vault — markdown notes that every chat can recall ─────────────
 # On by default, in ~/.kdeps/notes (kdeps knowledge init makes the folder).

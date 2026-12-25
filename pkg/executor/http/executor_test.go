@@ -215,6 +215,28 @@ func TestDefaultHTTPClientFactory_CreateClient(t *testing.T) {
 		transport, ok := client.Transport.(*http.Transport)
 		require.True(t, ok)
 		require.NotNil(t, transport.Proxy)
+
+		t.Setenv("NO_PROXY", ".corp.example")
+		t.Setenv("no_proxy", ".corp.example")
+		client, err = factory2.CreateClient(config, "")
+		require.NoError(t, err)
+		transport, ok = client.Transport.(*http.Transport)
+		require.True(t, ok)
+		for target, want := range map[string]string{
+			"https://api.example.com/": "proxy-from-env:3128",
+			"http://localhost:16395/":  "",
+			"https://git.corp.example": "",
+		} {
+			req, reqErr := http.NewRequest(http.MethodGet, target, http.NoBody)
+			require.NoError(t, reqErr)
+			proxy, proxyErr := transport.Proxy(req)
+			require.NoError(t, proxyErr)
+			got := ""
+			if proxy != nil {
+				got = proxy.Host
+			}
+			assert.Equal(t, want, got, target)
+		}
 	})
 
 	t.Run("env var KDEPS_HTTP_FOLLOW_REDIRECTS disables redirects", func(t *testing.T) {

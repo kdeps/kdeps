@@ -23,6 +23,8 @@
 package nethosts
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"net"
@@ -34,6 +36,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"golang.org/x/net/http/httpproxy"
 )
 
 const (
@@ -187,6 +191,7 @@ var state struct {
 	installed sync.Once
 	guarded   http.RoundTripper
 	own       http.RoundTripper
+	roots     *x509.CertPool // nil: those of the system
 }
 
 // Limit adds the list of a workflow until release is called. nil entries set
@@ -435,10 +440,48 @@ func Install() {
 		if !ok {
 			return
 		}
+		transport.Proxy = EnvProxy
 		state.own = transport.Clone()
 		state.guarded = transport
 		transport.Proxy = Guard(transport.Proxy)
 	})
+}
+
+// EnvProxy is the proxy of HTTPS_PROXY, HTTP_PROXY and NO_PROXY for req. Unlike
+// [http.ProxyFromEnvironment], it reads them for each request: a .env file or
+// config.yaml can set them after the first one.
+func EnvProxy(req *http.Request) (*url.URL, error) {
+	return httpproxy.FromEnvironment().ProxyFunc()(req.URL)
+}
+
+// TrustCertificates makes the default transport, and the transport of the
+// downloads of kdeps itself, trust the certificate authorities in roots. Call
+// it before the requests that need them.
+func TrustCertificates(roots *x509.CertPool) {
+	Install()
+	state.Lock()
+	defer state.Unlock()
+	state.roots = roots
+	for _, rt := range []http.RoundTripper{state.guarded, state.own} {
+		transport, ok := rt.(*http.Transport)
+		if !ok {
+			continue
+		}
+		if transport.TLSClientConfig == nil {
+			transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+		}
+		transport.TLSClientConfig.RootCAs = roots
+	}
+}
+
+// Roots are the authorities that TrustCertificates got, or nil.
+func Roots() *x509.CertPool {
+	state.RLock()
+	defer state.RUnlock()
+	if state.roots == nil {
+		return nil
+	}
+	return state.roots.Clone()
 }
 
 // Guard is the Proxy function of a transport that asks the lists before each

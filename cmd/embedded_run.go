@@ -26,6 +26,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
@@ -39,6 +40,7 @@ import (
 func RunEmbeddedPackage(ver, commit, execPath string) int {
 	kdeps_debug.Log("enter: RunEmbeddedPackage")
 	nethosts.Install()
+	config.ApplyNetwork()
 	mode, runArgs, argErr := parseEmbeddedArgs(os.Args[1:])
 	switch {
 	case argErr != nil:

@@ -288,6 +288,7 @@ scenario test_team_project.sh
 scenario test_personal_data.sh
 scenario test_allowed_hosts.sh
 scenario test_forget.sh
+scenario test_company_network.sh
 
 # On Windows, list the kdeps and python processes still running once every
 # scenario has cleaned up (the mock servers are expected; anything else is a

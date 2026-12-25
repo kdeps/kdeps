@@ -28,6 +28,8 @@ import (
 	"os"
 	"time"
 
+	"golang.org/x/net/http/httpproxy"
+
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -68,7 +70,7 @@ func (f *DefaultClientFactory) CreateClient(config *domain.HTTPClientConfig, pro
 		return nil, err
 	}
 	if proxyURL != "" {
-		if err = setTransportProxy(transport, proxyURL); err != nil {
+		if err = setTransportProxy(transport, proxyURL, proxy == ""); err != nil {
 			return nil, err
 		}
 	}
@@ -104,8 +106,10 @@ func resolveProxyURL(proxy string) string {
 	return os.Getenv("KDEPS_HTTP_PROXY")
 }
 
-// setTransportProxy sends the requests of transport through proxyURL.
-func setTransportProxy(transport *http.Transport, proxyURL string) error {
+// setTransportProxy sends the requests of transport through proxyURL. The proxy
+// of a connection is for every request. The default one, KDEPS_HTTP_PROXY, is
+// not for this computer and the hosts of NO_PROXY.
+func setTransportProxy(transport *http.Transport, proxyURL string, isDefault bool) error {
 	kdeps_debug.Log("enter: setTransportProxy")
 	parsedURL, err := url.Parse(proxyURL)
 	if err != nil {
@@ -114,7 +118,14 @@ func setTransportProxy(transport *http.Transport, proxyURL string) error {
 	if err = nethosts.Check(parsedURL.Hostname()); err != nil {
 		return fmt.Errorf("proxy: %w", err)
 	}
-	transport.Proxy = nethosts.Guard(http.ProxyURL(parsedURL))
+	choose := http.ProxyURL(parsedURL)
+	if isDefault {
+		env := httpproxy.FromEnvironment()
+		env.HTTPProxy, env.HTTPSProxy = proxyURL, proxyURL
+		forURL := env.ProxyFunc()
+		choose = func(req *http.Request) (*url.URL, error) { return forURL(req.URL) }
+	}
+	transport.Proxy = nethosts.Guard(choose)
 	return nil
 }
 
@@ -124,7 +135,7 @@ func buildTLSTransport(tlsConfig *domain.HTTPTLSConfig) (*http.Transport, error)
 	kdeps_debug.Log("enter: buildTLSTransport")
 	// A copy of the default transport keeps HTTPS_PROXY, HTTP/2 and the idle
 	// limits.
-	transport := &http.Transport{Proxy: nethosts.Guard(http.ProxyFromEnvironment)}
+	transport := &http.Transport{Proxy: nethosts.Guard(nethosts.EnvProxy)}
 	if base, ok := http.DefaultTransport.(*http.Transport); ok {
 		transport = base.Clone()
 	}
@@ -133,6 +144,7 @@ func buildTLSTransport(tlsConfig *domain.HTTPTLSConfig) (*http.Transport, error)
 	}
 	transport.TLSClientConfig = &tls.Config{
 		InsecureSkipVerify: tlsConfig.InsecureSkipVerify, // #nosec G402
+		RootCAs:            nethosts.Roots(),
 	}
 
 	if (tlsConfig.CertFile == "") != (tlsConfig.KeyFile == "") {
@@ -156,15 +168,18 @@ func buildTLSTransport(tlsConfig *domain.HTTPTLSConfig) (*http.Transport, error)
 	return transport, nil
 }
 
-// caPool is the certificate authorities of the system and those in file.
+// caPool is the certificate authorities of the system, of the company
+// (network.ca_file) and those in file.
 func caPool(file string) (*x509.CertPool, error) {
 	data, err := os.ReadFile(file)
 	if err != nil {
 		return nil, fmt.Errorf("tls.caFile: %w", err)
 	}
-	pool, err := x509.SystemCertPool()
-	if err != nil {
-		pool = x509.NewCertPool()
+	pool := nethosts.Roots()
+	if pool == nil {
+		if pool, err = x509.SystemCertPool(); err != nil {
+			pool = x509.NewCertPool()
+		}
 	}
 	if !pool.AppendCertsFromPEM(data) {
 		return nil, fmt.Errorf("tls.caFile: %s has no PEM certificate", file)

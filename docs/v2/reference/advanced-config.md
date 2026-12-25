@@ -298,6 +298,20 @@ deploy:
 
 Auth, rate limiting, TLS (static certs or Let's Encrypt custom domains), body size cap, concurrency limits, and resource output caps. See [Security reference](/reference/security) for the full documentation.
 
+## Company network (`network`)
+
+`network` in `~/.kdeps/config.yaml` is for a computer that reaches the internet through a proxy. It counts for kdeps and for the programs that kdeps starts.
+
+```yaml
+# ~/.kdeps/config.yaml
+network:
+  proxy: http://proxy.example.com:8080   # sets HTTPS_PROXY and HTTP_PROXY
+  no_proxy: .example.com,10.0.0.0/8      # sets NO_PROXY (hosts to reach without the proxy)
+  ca_file: ~/example-root-ca.pem         # sets KDEPS_CA_FILE (root certificate of the company, PEM or DER)
+```
+
+A variable of the shell or of the `.env` file has priority over the file. `resource_defaults.http.proxy` is for `http_request` only. The steps are in [Company network](/workflow/company-network).
+
 ## Global defaults (`defaults`, `resource_defaults`)
 
 `~/.kdeps/config.yaml` can set two types of global default. kdeps applies them

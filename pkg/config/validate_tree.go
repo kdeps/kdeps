@@ -29,6 +29,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 	"github.com/kdeps/kdeps/v3/pkg/yamlutil"
 )
@@ -43,7 +44,7 @@ const (
 // notInProfile are the top-level keys of config.yaml that belong to this
 // machine and not to one agent: agents.<name> does not read them.
 func notInProfile() []string {
-	return []string{"registries", "registry_keys", "require_signed", "agents"}
+	return []string{"registries", "registry_keys", "require_signed", "network", "agents"}
 }
 
 // profileKeys are the keys that agents.<name> reads.
@@ -66,6 +67,7 @@ func nestedKeyWarnings(root *yaml.Node) []string {
 	add(yamlutil.MappingChild(root, "http_connections"), Config{}.HTTPConnections, "http_connections")
 	add(yamlutil.MappingChild(root, "sql_connections"), Config{}.SQLConnections, "sql_connections")
 	add(yamlutil.MappingChild(root, "search_connections"), Config{}.SearchConnections, "search_connections")
+	add(yamlutil.MappingChild(root, "network"), NetworkConfig{}, "network")
 	knowledge := yamlutil.MappingChild(root, "knowledge")
 	add(yamlutil.MappingChild(knowledge, "recall"), KnowledgeRecallConfig{}, "knowledge.recall")
 	add(yamlutil.MappingChild(knowledge, "extract"), KnowledgeExtractConfig{}, "knowledge.extract")
@@ -193,6 +195,12 @@ func settingProblem(f SettingField) string {
 	case f.Duration:
 		if _, _, err := domain.StepDuration(f.Path, text); err != nil {
 			return fmt.Sprintf("%q is not a valid duration (e.g. \"30s\", \"5m\")", text)
+		}
+	case f.Path == pathNetworkProxy:
+		return netenv.ProxyProblem(text)
+	case f.Path == pathNetworkCAFile:
+		if _, err := netenv.ReadCAFile(expandHome(text)); err != nil {
+			return "cannot be used: " + err.Error()
 		}
 	case f.Path == "defaults.timezone":
 		return timezoneProblem(text)

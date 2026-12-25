@@ -43,6 +43,7 @@ var (
 		"identity":           true,
 		"knowledge":          true,
 		"approval_email":     true,
+		"network":            true,
 		"registries":         true,
 		"registry_keys":      true,
 		"require_signed":     true,
