@@ -1,0 +1,9 @@
+version: 1.0.0
+category: shell
+description: Stop a background job of bash_exec, such as a server, with the processes it started, and return the end of its output.
+seeAlso: bash_job_list, bash_job_wait
+parameters:
+  job_id:
+    type: number
+    description: The job_id that bash_exec returned
+    required: true

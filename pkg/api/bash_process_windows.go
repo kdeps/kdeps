@@ -20,12 +20,31 @@
 
 package api
 
-import "os/exec"
+import (
+	"context"
+	"os/exec"
+	"strconv"
+	"time"
+)
+
+// taskkillLimit is the longest wait for taskkill.
+const taskkillLimit = 10 * time.Second
 
 func setProcessGroup(_ *exec.Cmd) {}
 
-func killProcessGroup(cmd *exec.Cmd) {
-	if cmd != nil && cmd.Process != nil {
+// killProcessGroup ends cmd with the processes it started.
+func killProcessGroup(cmd *exec.Cmd) { terminateProcessGroup(cmd) }
+
+// terminateProcessGroup ends cmd with the processes it started: Windows has no
+// signal that asks a console program to end.
+func terminateProcessGroup(cmd *exec.Cmd) {
+	if cmd == nil || cmd.Process == nil {
+		return
+	}
+	pid := strconv.Itoa(cmd.Process.Pid)
+	ctx, cancel := context.WithTimeout(context.Background(), taskkillLimit)
+	defer cancel()
+	if err := exec.CommandContext(ctx, "taskkill", "/T", "/F", "/PID", pid).Run(); err != nil {
 		_ = cmd.Process.Kill()
 	}
 }

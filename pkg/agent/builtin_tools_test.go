@@ -142,7 +142,7 @@ func TestBuiltinTools_ToLLMTools(t *testing.T) {
 		names[lt.Name] = true
 	}
 	coreTools := []string{
-		"bash_exec", "bash_job_list", "bash_job_wait", "calculator",
+		"bash_exec", "bash_job_list", "bash_job_wait", "bash_job_stop", "calculator",
 		"edit_file", "http_request",
 		"list_files", "read_file", "search_local", "sql_describe_table",
 		"sql_list_tables", "sql_query", "web_scraper", "web_search",

@@ -31,6 +31,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	"github.com/kdeps/kdeps/v3/pkg/config"
@@ -99,6 +100,7 @@ func Execute(v, c string) error {
 		stopTraces = func(context.Context) error { return nil }
 	}
 	err := rootCmd.Execute()
+	api.StopBashJobs() // the servers and jobs that an agent started
 	flushCtx, cancel := context.WithTimeout(processRoot(), traceFlushTimeout)
 	// Send the spans that wait in the batch.
 	if flushErr := stopTraces(flushCtx); flushErr != nil {

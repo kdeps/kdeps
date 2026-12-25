@@ -10,7 +10,7 @@ The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools th
 | Files | `read_file`, `write_file`, `edit_file`, `list_files`, `md5_file`, `tail_file` | [File tools](/reference/agent-loop/tool-reference#file-tools). [Edit file](/reference/agent-loop/tool-reference#edit-file) |
 | Memory and identity | `memory_save`, `memory_search`, `memory_delete`, `memory_query`, `identity_get` | [Memory and identity](/reference/agent-loop/tool-reference#memory-and-identity) |
 | Knowledge vault | `knowledge_recall` (list it in `loop.tools`) | [Knowledge vault](/reference/agent-loop/knowledge#tools) |
-| Shell | `bash_exec`, `bash_job_list`, `bash_job_wait` | [Shell execution](/reference/agent-loop/tool-reference#shell-execution) |
+| Shell | `bash_exec`, `bash_job_list`, `bash_job_wait`, `bash_job_stop` | [Shell execution](/reference/agent-loop/tool-reference#shell-execution) |
 | Web and search | `web_search`, `wikipedia`, `web_scraper`, `browser`, `browser_session`, plus keyed search APIs | Web and search |
 | Data | `calculator`, `sql_*`, embeddings, rerank | [Data tools](/reference/agent-loop/tool-reference#data-tools) |
 | Actions | `http_request`, `search_local`, `load_document`, `transcribe_audio`, `speak_text`, `generate_image`, `ocr_image`, `ocr_pdf`, [`computer_use`](/reference/resources/computer-use), Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |

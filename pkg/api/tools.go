@@ -97,6 +97,7 @@ func init() {
 	RegisterTool(loadToolSpec(toolPython, "Run a Python script with structured output.", PythonOps))
 	RegisterTool(loadToolSpec(toolBashJobList, "List background bash jobs.", BashJobList))
 	RegisterTool(loadToolSpec(toolBashJobWait, "Wait for a background bash job.", BashJobWait))
+	RegisterTool(loadToolSpec(toolBashJobStop, "Stop a background bash job.", BashJobStop))
 	RegisterTool(loadToolSpec(toolMemorySave, "Save a fact to persistent memory.", MemorySave))
 	RegisterTool(loadToolSpec(toolMemorySearch, "Search persistent memory.", MemorySearch))
 	RegisterTool(loadToolSpec(toolMemoryDelete, "Delete a memory entry by key.", MemoryDelete))

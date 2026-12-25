@@ -1,7 +1,11 @@
-version: 1.0.0
-description: Wait for a background bash job (from bash_exec backgrounded via Ctrl+Z) to complete and return its full output. Use the job_id from the bash_exec backgrounded result.
+version: 1.1.0
+description: Wait for a background job of bash_exec to end and return its output. A job that still runs after the timeout goes on, and the call returns its output so far; use a short timeout to look at the log of a server.
+seeAlso: bash_job_list, bash_job_stop
 parameters:
   job_id:
     type: number
-    description: Job ID returned by bash_exec when backgrounded
+    description: The job_id that bash_exec returned
     required: true
+  timeout:
+    type: number
+    description: Seconds to wait before the call returns the output so far (default 300)

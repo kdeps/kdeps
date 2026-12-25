@@ -3049,7 +3049,7 @@ func (l *Loop) dispatchToTerminal(
 		return toolErrorJSON(execErr)
 	case strings.HasPrefix(result, `{"status":"backgrounded"`):
 		printToolCompletion(termW, rawW, name,
-			"backgrounded [Ctrl+Z; use bash_job_wait to retrieve]", sameLine)
+			"running in the background (bash_job_wait shows its output, bash_job_stop stops it)", sameLine)
 		return result
 	default:
 		printToolCompletion(termW, rawW, name, fmt.Sprintf("done (%s)", elapsed), sameLine)

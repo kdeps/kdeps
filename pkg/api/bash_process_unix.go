@@ -42,6 +42,14 @@ func killProcessGroup(cmd *exec.Cmd) {
 	}
 }
 
+// terminateProcessGroup asks the processes of cmd to end.
+func terminateProcessGroup(cmd *exec.Cmd) {
+	if cmd == nil || cmd.Process == nil {
+		return
+	}
+	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+}
+
 func makeForeground(cmd *exec.Cmd) int {
 	tfd := int(os.Stdin.Fd())
 	prev, _ := unix.IoctlGetInt(tfd, unix.TIOCGPGRP)

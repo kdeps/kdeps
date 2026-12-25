@@ -59,6 +59,8 @@ var toolParamAliases = map[string]map[string]string{
 	toolNameBashExec: {
 		"cmd": "command", "script": "command", "shell": "command",
 		"code": "command", "bash": "command", "input": "command",
+		"run_in_background": "background", "is_background": "background", "detach": "background",
+		"timeout_seconds": "timeout", "timeout_sec": "timeout",
 	},
 	"web_search": {
 		"q": toolParamQuery, "search": toolParamQuery, "term": toolParamQuery,
