@@ -270,6 +270,13 @@ deploy:
       API_KEY: "value"           # environment variables available to all resources
 ```
 
+`runtime.timezone` is the time zone of the run: of `now()`, `date()` and
+`formatDate()`, of commands and Python scripts, of `loop.at` and of a `schedule.cron` that
+names no zone. Write a name such as `Europe/Amsterdam`. Without it, the run has
+`defaults.timezone` of `~/.kdeps/config.yaml`, or else the time zone of the computer. A `TZ`
+variable of the shell or `.env` wins. In an agency, the time zone of the entry agent is the
+one of the run.
+
 `runtime.env` applies everywhere the workflow runs: local `kdeps run`,
 Docker images (as `ENV` directives), ISO services, and Kubernetes manifests.
 On local runs an already-set process variable always wins, so you can override

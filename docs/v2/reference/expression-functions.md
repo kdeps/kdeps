@@ -421,13 +421,54 @@ before:
 ```
 
 ### Now()
-Returns the current time as a `time.Time` value. Useful with comparison operators or as input to `date()` to parse it.
+Returns the current time. Its fields and methods are those of a Go `time.Time`: `now().Year()`, `now().Weekday()`, `now().Unix()`, `now().AddDate(0, 1, 0)` for one month later.
+
+### FormatDate(date, format?, zone?)
+Writes a date for a person to read.
+
+- **date**: `now()`, `date(...)`, or a text or Unix time that `date()` can read.
+- **format**: Default `YYYY-MM-DD`. The parts are in the table below. Write other words in `[brackets]`.
+- **zone**: A time zone such as `Europe/Amsterdam`. Default: the time zone of the workflow.
 
 ```yaml
-# resources/example.yaml
-before:
-  - set('currentTime', now())
+formatDate(now())                                        # 2026-12-25
+formatDate(now(), 'dddd D MMMM YYYY')                    # Friday 25 December 2026
+formatDate('2026-12-25T10:30:00Z', 'DD/MM/YYYY HH:mm')   # 25/12/2026 10:30
+formatDate(now(), 'HH:mm [in Tokyo]', 'Asia/Tokyo')      # 19:30 in Tokyo
 ```
+
+| Part | Meaning | Part | Meaning |
+|---|---|---|---|
+| `YYYY`, `YY` | Year: 2026, 26 | `HH`, `H` | Hour, 0 to 23: 09, 9 |
+| `MM`, `M` | Month: 01, 1 | `hh`, `h` | Hour, 1 to 12: 09, 9 |
+| `MMMM`, `MMM` | Month: January, Jan | `A`, `a` | AM or PM, am or pm |
+| `DD`, `D` | Day: 05, 5 | `mm`, `m` | Minute: 07, 7 |
+| `dddd`, `ddd` | Weekday: Monday, Mon | `ss`, `s`, `SSS` | Second, and milliseconds |
+| | | `Z`, `ZZ` | Zone: +01:00 (Z for UTC), +0100 |
+
+### Date(value, format?, zone?)
+Reads a date, to compare it or to calculate with it.
+
+- **value**: A text such as `2026-12-25`, `2026-12-25 10:30`, `2026-12-25T10:30:00Z`, `25 December 2026` or `Dec 25, 2026`, or a Unix time in seconds or milliseconds.
+- **format**: The format of another text, with the parts above: `date('25/12/2026', 'DD/MM/YYYY')`. A layout of Go (`02/01/2006`) works too.
+- **zone**: The time zone of a text that names none. Default: the time zone of the workflow.
+
+```yaml
+date(get('due')) < now()                                  # is it late?
+filter(get('orders'), date(.date) >= date('2026-12-01'))  # the orders of December
+(date('2026-12-25') - date('2026-12-01')).Hours() / 24    # 24 days
+```
+
+### Duration(text)
+Reads a length of time: `90m`, `24h`, `7d` (days), `1w` (weeks) or `1d12h`. A day is 24 hours.
+
+```yaml
+formatDate(now() + duration('7d'))                        # the date one week from now
+filter(get('orders'), date(.date) > now() - duration('30d'))
+```
+
+### Time zone
+`deploy.runtime.timezone` in `workflow.yaml` sets the time zone of the workflow. Without it, the workflow has the time zone of the computer. See [Runtime](/reference/workflow/configuration#runtime).
 
 ## Conditional logic
 

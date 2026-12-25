@@ -36,6 +36,7 @@ RUN apk upgrade --no-cache && \
     ca-certificates \
     libstdc++ \
     ncurses \
+    tzdata \
     rsync
 
 {{- if .UsePrepackagedBinary }}

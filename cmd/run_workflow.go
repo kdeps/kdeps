@@ -214,6 +214,7 @@ func printApprovalEmail(w io.Writer, workflow *domain.Workflow) {
 func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: setupEnvironmentStep")
 	fmt.Fprintln(os.Stdout, "\n[3/5] Setting up environment...")
+	useTimezone(os.Stdout, workflow)
 	if setupErr := setupEnvironmentFunc(ctx, workflow); setupErr != nil {
 		return fmt.Errorf("environment setup failed: %w", setupErr)
 	}

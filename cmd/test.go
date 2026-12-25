@@ -210,6 +210,7 @@ func runWorkflowTests(
 	if workflow.Tests = flags.pick(workflow.Tests); len(workflow.Tests) == 0 {
 		return nil // finish reports a --run that no workflow has a case for
 	}
+	useTimezone(os.Stdout, workflow)
 	if setupErr := setupEnvironmentFunc(cmd.Context(), workflow); setupErr != nil {
 		return fmt.Errorf("environment setup failed: %w", setupErr)
 	}

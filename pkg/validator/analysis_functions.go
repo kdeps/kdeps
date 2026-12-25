@@ -73,6 +73,10 @@ func otherLanguages(name string) string {
 	switch strings.ToLower(name) {
 	case "tofixed", "format", "printf", "sprintf", "numberformat", "tolocalestring":
 		return "formatNumber(number, digits)"
+	case "strftime", "dateformat", "datetostring", "formatdatetime", "todate":
+		return "formatDate(date, 'YYYY-MM-DD')"
+	case "today":
+		return "formatDate(now())"
 	default:
 		return ""
 	}

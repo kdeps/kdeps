@@ -91,6 +91,7 @@ func planSteps(w io.Writer, workflowPath, dir string, flags *RunFlags) error {
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
 		return fmt.Errorf("workflow validation failed: %w", validateErr)
 	}
+	useTimezone(w, workflow)
 	fmt.Fprintf(w, "Plan for %s v%s, nothing is started:\n", workflow.Metadata.Name, workflow.Metadata.Version)
 	if n := countJ2Files(dir); n > 0 {
 		fmt.Fprintf(w,

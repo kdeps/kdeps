@@ -116,3 +116,45 @@ contains "an ID in a command" '"shell": "id=12345678'
 contains "a number for a person to read" '"total": "Total: 2,500,000.50"'
 contains "round to two digits" '"rounded": 16.58'
 contains "join numbers" '"list": "1 / 2.5 / 12345678"'
+
+mkdir -p "$TEST_DIR/dates"
+cat > "$TEST_DIR/dates/workflow.yaml" <<EOF
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: dates-e2e
+  version: "1.0.0"
+  targetActionId: report
+deploy:
+  runtime:
+    timezone: Asia/Tokyo
+resources:
+  - actionId: shell
+    component:
+      name: exec
+      with:
+        command: "date +zone=%z || echo no date command"
+  - actionId: report
+    flow:
+      requires: [shell]
+    apiResponse:
+      response:
+        shell: "{{ get('shell').stdout }}"
+        now: "{{ formatDate(now(), '[zone] ZZ') }}"
+        title: "Report of {{ formatDate('2026-12-24T20:00:00Z', 'D MMMM YYYY') }}"
+        week: "{{ formatDate(date('25/12/2026', 'DD/MM/YYYY') + duration('7d')) }}"
+EOF
+run_dates() {
+    OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/dates/workflow.yaml" < /dev/null 2> "$TEST_DIR/dates.log") ||
+        cat "$TEST_DIR/dates.log"
+}
+TZ="" run_dates
+contains "the time zone of the workflow in an expression" '"now": "zone +0900"'
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) ;; # its commands do not read TZ
+    *) contains "the time zone of the workflow in a command" 'zone=+0900' ;;
+esac
+contains "a date for a person to read" '"title": "Report of 25 December 2026"'
+contains "a week later" '"week": "2027-01-01"'
+TZ=UTC run_dates
+contains "TZ of the shell wins" '"now": "zone +0000"'

@@ -22,6 +22,7 @@ package main
 import (
 	"fmt"
 	"os"
+	_ "time/tzdata" // time zones, for a computer or an image without them
 
 	"github.com/kdeps/kdeps/v3/cmd"
 	"github.com/kdeps/kdeps/v3/pkg/agent"
