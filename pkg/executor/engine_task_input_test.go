@@ -24,8 +24,8 @@ import (
 )
 
 func TestResolveExecuteRequest_ExpandsBody(t *testing.T) {
-	prev := taskExpander
-	t.Cleanup(func() { taskExpander = prev })
+	prev := hooks.expandTask
+	t.Cleanup(func() { hooks.expandTask = prev })
 	SetTaskExpander(func(body map[string]any) error {
 		body["message"] = "rendered"
 		return nil
@@ -47,9 +47,9 @@ func TestResolveExecuteRequest_ExpandsBody(t *testing.T) {
 }
 
 func TestResolveExecuteRequest_NilExpanderLeavesBody(t *testing.T) {
-	prev := taskExpander
+	prev := hooks.expandTask
 	SetTaskExpander(nil)
-	t.Cleanup(func() { taskExpander = prev })
+	t.Cleanup(func() { hooks.expandTask = prev })
 	body := map[string]any{"prompt": "review"}
 	_, _, err := (&Engine{}).resolveExecuteRequest(&RequestContext{Body: body})
 	if err != nil {
@@ -61,8 +61,8 @@ func TestResolveExecuteRequest_NilExpanderLeavesBody(t *testing.T) {
 }
 
 func TestResolveExecuteRequest_ExpanderError(t *testing.T) {
-	prev := taskExpander
-	t.Cleanup(func() { taskExpander = prev })
+	prev := hooks.expandTask
+	t.Cleanup(func() { hooks.expandTask = prev })
 	SetTaskExpander(func(map[string]any) error {
 		return errors.New("prompt \"missing\" was not found")
 	})
@@ -75,8 +75,8 @@ func TestResolveExecuteRequest_ExpanderError(t *testing.T) {
 }
 
 func TestResolveExecuteRequest_NilBodySkipsExpander(t *testing.T) {
-	prev := taskExpander
-	t.Cleanup(func() { taskExpander = prev })
+	prev := hooks.expandTask
+	t.Cleanup(func() { hooks.expandTask = prev })
 	SetTaskExpander(func(map[string]any) error {
 		t.Fatal("expander ran")
 		return nil

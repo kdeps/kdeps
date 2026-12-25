@@ -48,6 +48,7 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps model` | [Dev commands](/reference/cli-dev#kdeps-model) | Show or switch the model of each chat step |
 | `kdeps config` | [Dev commands](/reference/cli-dev#kdeps-config) | Print the setup and the settings in use, and change a setting (`--set`) |
 | `kdeps usage` | [Dev commands](/reference/cli-dev#kdeps-usage) | Show the tokens and the cost of the model calls of your agents |
+| `kdeps forget` | [Dev commands](/reference/cli-dev#kdeps-forget) | Find what kdeps keeps about a person, and delete it |
 | `kdeps clean` | [Dev commands](/reference/cli-dev#kdeps-clean) | Show what kdeps keeps on this computer, and remove what you name |
 | `kdeps backup` / `kdeps restore` | [Dev commands](/reference/cli-dev#kdeps-backup) | Write your settings, secrets, agents and notes to one file, and put them back |
 | `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open a formula in the local registry copy |

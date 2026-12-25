@@ -61,6 +61,9 @@ func (v *WorkflowValidator) ValidateChatConfig(config *domain.ChatConfig) error 
 			return err
 		}
 	}
+	if _, err := config.Loop.KeepDuration(); err != nil {
+		return domain.NewError(domain.ErrCodeInvalidResource, err.Error(), nil)
+	}
 	if config.Mask != nil {
 		if _, err := mask.New(mask.Options{Kinds: config.Mask.Kinds, Patterns: config.Mask.Patterns}); err != nil {
 			return domain.NewError(domain.ErrCodeInvalidResource, "chat.guardrails.mask: "+err.Error(), nil)

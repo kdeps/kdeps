@@ -41,7 +41,9 @@ var (
 	getLiteralRe  = regexp.MustCompile(`\b(?:get|output|usage)\(\s*['"]([^'"]+)['"]`)
 	dynamicKeyRe  = regexp.MustCompile(`\b(?:set|get|output|usage)\(\s*[^'"\s)]`)
 	iterStorageRe = regexp.MustCompile(`['"](?:item|loop)['"]\s*\)`)
-	memoryFuncRe  = regexp.MustCompile(`\bmemory_\w+\(|\b(?:s|clearS|renewS)ession\(\s*\)|\busage\(\s*\)`)
+	memoryFuncRe  = regexp.MustCompile(
+		`\b(?:memory_\w+|forgetChat)\(|\b(?:s|clearS|renewS)ession\(\s*\)|\busage\(\s*\)`,
+	)
 )
 
 // sideEffectKeys are YAML keys, at any depth, whose effects (files, scripts,

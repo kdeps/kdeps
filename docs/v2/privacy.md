@@ -57,7 +57,7 @@ Tracing is off by default. It turns on only when you set an OpenTelemetry endpoi
 
 kdeps keeps a count of the tokens of each model call in `~/.kdeps/usage` on your own computer, for `kdeps usage`. It holds no prompts and no answers, and kdeps sends it nowhere. See [Usage and cost](/workflow/usage#where-the-numbers-are).
 
-kdeps keeps the text of a conversation only when the workflow asks for it: `loop.session` keeps the conversation, `loop.memory` keeps facts, and `session:` keeps the values that a workflow stores for a visitor. All of them are files below `~/.kdeps` on your own computer.
+kdeps keeps the text of a conversation only when the workflow asks for it: `loop.session` keeps the conversation, `loop.memory` keeps facts, and `session:` keeps the values that a workflow stores for a visitor. All of them are files below `~/.kdeps` on your own computer. [Personal data](/workflow/personal-data) shows how to see, limit and delete them.
 
 Your workflows, prompts and data stay on the machines you run kdeps on. See [data sovereignty](/start/data-sovereignty).
 

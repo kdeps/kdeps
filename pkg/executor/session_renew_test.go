@@ -71,3 +71,22 @@ func TestRenewAndClearSession(t *testing.T) {
 	id, _ = runSessionStep(t, "mine", map[string]string{"X-Session-Id": "mine"}, "renewSession()")
 	assert.Equal(t, "mine", id, "a client that names its session keeps it")
 }
+
+func TestForgetChat(t *testing.T) {
+	t.Cleanup(func() { executor.SetChatForgetter(nil) })
+	var asked []string
+	executor.SetChatForgetter(func(wf *domain.Workflow, session string) (bool, error) {
+		asked = append(asked, wf.Metadata.Name+":"+session)
+		return session == "ann", nil
+	})
+	forget := func(id string) any {
+		_, out := runSessionStep(t, "f", nil, "set('user', forgetChat('"+id+"'), 'session')")
+		return out.(map[string]interface{})["user"]
+	}
+	assert.Equal(t, true, forget("ann"))
+	assert.Equal(t, false, forget("bob"))
+	assert.Equal(t, false, forget(""), "no id is no conversation")
+	assert.Equal(t, []string{"s:ann", "s:bob"}, asked)
+	executor.SetChatForgetter(nil)
+	assert.Equal(t, false, forget("ann"))
+}

@@ -33,16 +33,26 @@ import (
 // bodyMessage is the request field that holds a run's task.
 const bodyMessage = "message"
 
-// taskExpander rewrites a request body when it names a prompt or a skill.
-// Nil leaves every body unchanged. cmd installs agent.ExpandTaskBody.
+// hooks are functions of package agent, which imports this one.
 //
 //nolint:gochecknoglobals // installed once at startup by the command that owns the engine
-var taskExpander func(map[string]any) error
+var hooks struct {
+	// expandTask rewrites a request body when it names a prompt or a skill.
+	// Nil leaves every body unchanged. cmd installs agent.ExpandTaskBody.
+	expandTask func(map[string]any) error
+	forgetChat func(workflow *domain.Workflow, session string) (bool, error)
+}
+
+// SetChatForgetter installs what the function forgetChat() of an expression
+// calls to delete a saved conversation.
+func SetChatForgetter(fn func(workflow *domain.Workflow, session string) (bool, error)) {
+	hooks.forgetChat = fn
+}
 
 // SetTaskExpander installs the prompt and skill expander for Engine.Execute.
 // API, MCP, and A2A all reach Execute, so one hook covers those transports.
 func SetTaskExpander(fn func(map[string]any) error) {
-	taskExpander = fn
+	hooks.expandTask = fn
 }
 
 // withSourceMessage gives a request without a message the text of the
@@ -109,8 +119,8 @@ func (e *Engine) resolveExecuteRequest(req interface{}) (*RequestContext, string
 	if !ok {
 		return nil, "", errors.New("invalid request context type")
 	}
-	if taskExpander != nil && reqCtx.Body != nil {
-		if err := taskExpander(reqCtx.Body); err != nil {
+	if hooks.expandTask != nil && reqCtx.Body != nil {
+		if err := hooks.expandTask(reqCtx.Body); err != nil {
 			return nil, "", err
 		}
 	}

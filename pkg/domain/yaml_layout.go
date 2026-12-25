@@ -481,7 +481,7 @@ func (c ChatConfig) MarshalYAML() (any, error) {
 		auto("judges")
 	}
 	if c.Loop != nil && len(c.Loop.Tools) == 0 && c.Loop.MaxRounds == 0 && c.Loop.Session == "" &&
-		c.Loop.Memory == nil {
+		c.Loop.Keep == "" && c.Loop.Memory == nil {
 		setMappingValue(&n, "loop", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"})
 	}
 	return chatLayout.group(&n), nil

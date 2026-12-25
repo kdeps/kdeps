@@ -22,10 +22,10 @@ X: "Third-party hosted AI API" {style.stroke-dash: 4}
 
 W -> L: "/v1 (your network)"
 W -> D: tools
-W -> X: "off by default" {style.stroke-dash: 4}
+W -> X: "only when you choose it" {style.stroke-dash: 4}
 ```
 
-Everything on the solid path stays inside your boundary. The dashed path exists only when you add a hosted backend to `~/.kdeps/config.yaml`. kdeps never adds it for you.
+Everything on the solid path stays inside your boundary. The dashed path exists when somebody chooses a hosted model: in `~/.kdeps/config.yaml`, or in the `model:` of a chat step. Before you run a workflow of somebody else, `kdeps run --plan` shows each host that it names. To close the dashed path, set [`allowedHosts: []`](/reference/workflow/configuration#allowed-hosts): kdeps then connects only to this computer.
 
 ## Same tools, your server
 
@@ -92,13 +92,14 @@ See [kdeps deploy](/deploy/) for Docker, Kubernetes, ISO, and binary targets.
 | Model inference | llamafile / Ollama / vLLM / TGI you host | No |
 | Agent memory and sessions | `~/.kdeps` on your host | No |
 | Model weights, first download | Fetched once from the model host (e.g. HuggingFace) | Yes - weights only, no prompts. Pre-stage or bundle them to avoid it. |
-| Hosted backends (`openai`, `anthropic`, ...) | Provider's servers | Yes - only if you configure one |
+| Hosted backends (`openai`, `anthropic`, ...) | Provider's servers | Yes - only if `config.yaml` or a chat step names one |
 
 kdeps itself contains no usage telemetry.
 
 ## Compliance checklist
 
 - Keep `backend:` under `llm:` on a local engine or on `openai` with a `base_url` you control.
+- Set `defaults.allowed_hosts` in `config.yaml` to the hosts that you control. kdeps refuses the others. Code in `python` and `exec` steps needs a firewall rule too.
 - Never set a hosted-provider API key on a machine that handles regulated data.
 - Pin the model inside the image with `kdeps bundle build` so a rebuild never re-downloads weights.
 - Host the LLM server in the region your data-residency rules require, and put the kdeps hosts in the same region.
@@ -106,6 +107,7 @@ kdeps itself contains no usage telemetry.
 
 ## See also
 
+- [Personal data](/workflow/personal-data) - hide it from a hosted model, and delete it
 - [Local models](/start/local-models) - llamafile and Ollama, fully offline
 - [kdeps LLM server](/llm-server/) - run your own inference appliance
 - [Agent loop](/workflow/agent-loop/) - a chat that calls tools, on that server

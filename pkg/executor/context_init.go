@@ -81,6 +81,7 @@ func (ctx *ExecutionContext) bindAPI() {
 		Session:         ctx.GetAllSession,
 		ClearSession:    ctx.ClearSession,
 		RenewSession:    ctx.RenewSession,
+		ForgetChat:      ctx.ForgetChat,
 		Env:             ctx.Env,
 		Secret:          ctx.Secret,
 		ComponentDir:    ctx.ComponentDir,

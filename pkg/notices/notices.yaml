@@ -269,6 +269,10 @@ clean.running: |-
   kdeps runs in {runs} and can use these files. Stop it first (Ctrl+C in its terminal).
 clean.no_terminal: "This does not come back, so nothing was removed. To remove it, add --yes."
 
+# kdeps forget.
+forget.yours: "These files have it too. kdeps forget does not change them, so look at them yourself:"
+forget.busy: "an agent that runs holds {names}, and the text is in it: stop the agent and run the command again"
+
 # kdeps backup and kdeps restore: the last lines.
 backup.plain: |-
   The file holds your API keys and notes as plain text: keep it in a safe place, or use --encrypt.

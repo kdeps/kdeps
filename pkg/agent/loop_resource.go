@@ -97,8 +97,8 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			// Only a conversation with a session id can be continued. No other
 			// one is written to the disk.
 			cfg.Store, cfg.ResumeSessionID = store, key
-			if saved, loadErr := store.Load(key); loadErr == nil {
-				cfg.ResumeSession = saved
+			if err = store.resume(&cfg, req); err != nil {
+				return "", err
 			}
 		}
 		wf := req.Workflow
@@ -146,11 +146,14 @@ const loopSessionPrefix = "loop:"
 // loopSessionKey scopes a conversation id to its workflow, so two workflows
 // that both use session "1" do not share a conversation.
 func loopSessionKey(wf *domain.Workflow, session string) string {
-	name := "agent"
+	return loopSessionPrefix + loopAgentName(wf) + ":" + session
+}
+
+func loopAgentName(wf *domain.Workflow) string {
 	if wf != nil && wf.Metadata.Name != "" {
-		name = wf.Metadata.Name
+		return wf.Metadata.Name
 	}
-	return loopSessionPrefix + name + ":" + session
+	return "agent"
 }
 
 // loopResourceTools builds the registry for one loop request: every built-in

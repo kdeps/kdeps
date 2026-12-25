@@ -992,6 +992,10 @@
               "type": "string",
               "description": "Conversation id, usually an expression such as {{ get('session') }}. Requests with the same id continue one stored conversation."
             },
+            "keep": {
+              "type": "string",
+              "description": "How long a conversation of session stays after its last message, such as 30d or 12h. kdeps then deletes it. Omitted: it stays until you delete it."
+            },
             "memory": {
               "type": "boolean",
               "description": "Long-term memory of the project: facts, decisions and results that outlive the conversation. One memory for every caller. Omitted: on when tools names a memory tool or kdeps runs with --memory."

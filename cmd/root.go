@@ -601,6 +601,7 @@ func addPackageCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupPackage, newTokenCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newUsageCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newCleanCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newForgetCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newBackupCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newRestoreCmd())
 }

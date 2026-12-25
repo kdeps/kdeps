@@ -151,6 +151,9 @@ func (e *Evaluator) addContextAPIWrappers(evalEnv map[string]interface{}) {
 			return val
 		}
 	}
+	if e.api.ForgetChat != nil {
+		evalEnv["forgetChat"] = e.api.ForgetChat
+	}
 	for name, call := range map[string]func() error{
 		"clearSession": e.api.ClearSession,
 		"renewSession": e.api.RenewSession,
