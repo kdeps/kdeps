@@ -92,5 +92,76 @@ OUTPUT=$(HOME="$VAULT_HOME" USERPROFILE="$(to_native_path "$VAULT_HOME")" bash -
     "$1" knowledge recall "$2"' _ "$KDEPS_BIN" '返品はできますか' 2>&1)
 contains "knowledge recall finds Japanese" "shared/Refunds.md"
 
+# Files that are not UTF-8, as Excel and older programs write them.
+mkdir -p "$TEST_DIR/files"
+printf 'Nom;Ville\r\nH\351l\350ne;Z\374rich\r\n' > "$TEST_DIR/clients.csv"
+printf '\223\214\213\236\202\314\223\126\213\103\202\315\220\260\202\352\202\305\202\267\201\102' > "$TEST_DIR/tokyo.txt"
+cat > "$TEST_DIR/files/workflow.yaml" <<EOF
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: language-files
+  version: "1.0.0"
+  targetActionId: result
+deploy:
+  input:
+    sources: [file]
+resources:
+  - actionId: rows
+    component:
+      name: load_document
+      with:
+        source: "$NATIVE_DIR/clients.csv"
+  - actionId: tokyo
+    component:
+      name: load_document
+      with:
+        source: "$NATIVE_DIR/tokyo.txt"
+  - actionId: export
+    component:
+      name: file
+      with:
+        operation: write
+        path: "$NATIVE_DIR/export.csv"
+        content: "Ville,Köln"
+        encoding: utf-8-sig
+  - actionId: again
+    flow:
+      requires: [export]
+    component:
+      name: file
+      with:
+        operation: read
+        path: "$NATIVE_DIR/export.csv"
+  - actionId: latin
+    component:
+      name: file
+      with:
+        operation: read
+        path: "$NATIVE_DIR/clients.csv"
+  - actionId: result
+    flow:
+      requires: [rows, tokyo, again, latin]
+    apiResponse:
+      success: true
+      response:
+        input: "{{ join(map(fromCSV(input('fileContent')), .Ville), ',') }} from the input"
+        rows: "{{ output('rows') }}"
+        tokyo: "{{ output('tokyo') }}"
+        again: "read again: {{ output('again').content }}."
+        latin: "{{ output('latin').content }}"
+EOF
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/files" --file "$TEST_DIR/clients.csv" 2>&1)
+contains "an Excel CSV file as input" "Zürich from the input"
+contains "load_document reads an Excel CSV file" 'Nom: Hélène\\nVille: Zürich'
+contains "load_document reads Shift JIS" "東京の天気は晴れです。"
+contains "the file component reads and writes a byte order mark" "read again: Ville,Köln."
+contains "the file component reads Windows-1252" "Hélène;Zürich"
+if [ "$(head -c 3 "$TEST_DIR/export.csv" | od -An -tx1 | tr -d ' \n')" = "efbbbf" ]; then
+    test_passed "Languages - a CSV file that Excel opens"
+else
+    test_failed "Languages - a CSV file that Excel opens" "no byte order mark"
+fi
+
 rm -rf "$TEST_DIR"
 trap - EXIT

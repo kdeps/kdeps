@@ -97,6 +97,7 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'Input sources', '/workflow/input-sources'],
   ['Workflow basics', 'Chat bots', '/workflow/chat-bots'],
   ['Workflow basics', 'Make a report', '/workflow/reports'],
+  ['Workflow basics', 'Work in any language', '/workflow/languages'],
   ['Data and checks', 'Expressions', '/workflow/expressions'],
   ['Data and checks', 'Data access', '/workflow/data-access'],
   ['Data and checks', 'Expression helpers', '/workflow/expression-helpers'],
@@ -555,6 +556,7 @@ export default defineConfig({
             { text: 'Input sources', link: '/workflow/input-sources' },
             { text: 'Chat bots', link: '/workflow/chat-bots' },
             { text: 'Make a report', link: '/workflow/reports' },
+            { text: 'Work in any language', link: '/workflow/languages' },
           ]
         },
         {

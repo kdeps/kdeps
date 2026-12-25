@@ -85,12 +85,17 @@ func TestFileOps_Read(t *testing.T) {
 		t.Fatalf("lines: %+v", result["lines"])
 	}
 
-	raw := []byte{0xff, 0xfe, 'o', 'k'}
-	if err := os.WriteFile(p, raw, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if got := fileResult(t, map[string]any{"operation": "read", "path": p})["content"]; got != "��ok" { // one replacement character per invalid byte
-		t.Fatalf("invalid utf8: %q", got)
+	for raw, want := range map[string]string{
+		"\xff\xfeo\x00k\x00": "ok",       // UTF-16 with a byte order mark
+		"caf\xe9":            "café",     // Windows-1252
+		"\x81ok":             "\uFFFDok", // no text: one replacement character for the byte
+	} {
+		if err := os.WriteFile(p, []byte(raw), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := fileResult(t, map[string]any{"operation": "read", "path": p})["content"]; got != want {
+			t.Fatalf("read %q: %q, want %q", raw, got, want)
+		}
 	}
 
 	data := []byte{0x00, 0x01, 0x02}

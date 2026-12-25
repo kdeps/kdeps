@@ -33,6 +33,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
 func resolveMaxResponseBytes() int64 {
@@ -63,15 +64,16 @@ func readLimitedResponseBody(resp *http.Response, maxBytes int64) ([]byte, error
 
 func (e *Executor) formatHTTPResponse(resp *http.Response, respBody []byte) map[string]interface{} {
 	kdeps_debug.Log("enter: formatHTTPResponse")
+	text := textenc.Text(respBody, resp.Header.Get("Content-Type"))
 	response := map[string]interface{}{
 		"statusCode": resp.StatusCode,
 		"status":     resp.Status,
 		"headers":    e.headersToMap(resp.Header),
-		"body":       string(respBody),
+		"body":       text,
 	}
 
 	var jsonBody interface{}
-	if unmarshalErr := json.Unmarshal(respBody, &jsonBody); unmarshalErr == nil {
+	if unmarshalErr := json.Unmarshal([]byte(text), &jsonBody); unmarshalErr == nil {
 		response["data"] = jsonBody
 	}
 
@@ -103,7 +105,7 @@ func (e *Executor) processResponse(
 			resp.Status,
 			method,
 			urlStr,
-			strings.TrimSpace(string(respBody)),
+			strings.TrimSpace(textenc.Text(respBody, resp.Header.Get("Content-Type"))),
 		)}
 	}
 

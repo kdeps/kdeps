@@ -230,9 +230,16 @@ func docOptions() (kgsearch.DocOptions, error) {
 	}
 	return kgsearch.DocOptions{
 		Tokenizer: tok,
+		Read:      readPlainText,
 		MaxSize:   maxFileSize(),
 		Preview:   previewMax(),
 	}, nil
+}
+
+// readPlainText is the text of a file, also of a PDF or an office document.
+func readPlainText(path string) (string, error) {
+	text, err := kgsearch.ReadText(path)
+	return plainText([]byte(text)), err
 }
 
 // defaultFuzzyDistance is the edit distance of a fuzzy search configured
@@ -350,7 +357,7 @@ func generateSnippet(filePath, query string) string {
 	if n == 0 {
 		return ""
 	}
-	content := string(buf[:n])
+	content := plainText(buf[:n])
 	start, end := newQueryMatcher(query).find(content)
 	return kgsearch.Snippet(content, start, end, snippetContext())
 }
@@ -574,7 +581,7 @@ func filterByGlob(results []kgsearch.SearchResult, glob string) ([]kgsearch.Sear
 // of its words that is there as written. The preview, the start of the file,
 // stands in for a file that is gone or that holds only other forms of the words.
 func indexedSnippet(doc *kgsearch.Document, query string) string {
-	content, err := kgsearch.ReadText(doc.Path)
+	content, err := readPlainText(doc.Path)
 	if err != nil {
 		return doc.Preview
 	}

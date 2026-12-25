@@ -33,6 +33,7 @@ import (
 	"strconv"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 
 	"github.com/spf13/afero"
 
@@ -225,8 +226,9 @@ func readStdinAsFileInput(r io.Reader) (fileInput, error) {
 	if len(data) == 0 {
 		return inp, nil
 	}
-	if jsonErr := json.Unmarshal(data, &inp); jsonErr != nil {
-		inp.Content = string(data)
+	text := textenc.Text(data, "")
+	if jsonErr := json.Unmarshal([]byte(text), &inp); jsonErr != nil {
+		inp.Content = text
 	}
 	return inp, nil
 }
@@ -251,7 +253,7 @@ func loadContentFromPath(inp fileInput) (fileInput, error) {
 	if readErr != nil {
 		return inp, fmt.Errorf("read file %s: %w", inp.Path, readErr)
 	}
-	inp.Content = string(fileData)
+	inp.Content = textenc.Text(fileData, "")
 	return inp, nil
 }
 

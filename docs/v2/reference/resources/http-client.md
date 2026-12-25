@@ -435,7 +435,7 @@ component:
 | `statusCode` | integer | HTTP status code |
 | `status` | string | Status line, e.g. `200 OK` |
 | `headers` | object | Response headers |
-| `body` | string | Raw response body |
+| `body` | string | Response body. Text in another charset is converted to UTF-8 |
 | `data` | any | Parsed body when it is JSON; absent otherwise |
 | `savedTo` | string | File the body was streamed into (`saveTo`) |
 | `bytes` | integer | Bytes written (`saveTo`) |

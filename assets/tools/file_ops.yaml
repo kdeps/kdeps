@@ -1,5 +1,5 @@
-version: 2.1.0
-description: 'Run one structured filesystem operation and return its JSON result. Operations: read, write, patch, list, delete, exists, mkdir, copy, move, append. Requires: operation, and path (or source for copy and move). Optional: content, patch, encoding (text or base64), pattern, recursive, backup, dryRun, mode, appendNewline.'
+version: 2.2.0
+description: 'Run one structured filesystem operation and return its JSON result. Operations: read, write, patch, list, delete, exists, mkdir, copy, move, append. Requires: operation, and path (or source for copy and move). Optional: content, patch, encoding (text, base64 or the name of an encoding), pattern, recursive, backup, dryRun, mode, appendNewline.'
 parameters:
   appendNewline:
     type: boolean
@@ -15,7 +15,7 @@ parameters:
     description: 'Report what a changing operation would do without doing it. Default: false'
   encoding:
     type: string
-    description: 'read output encoding: text or base64. Default: text'
+    description: 'read: text, base64, or the name of the encoding of the file, such as shift_jis. write and append: the name of the encoding to write, such as utf-8-sig for a CSV file that Excel opens. Default: text (UTF-8)'
   mode:
     type: string
     description: 'Octal permissions for write (default 0644) and mkdir (default 0755)'
@@ -41,7 +41,7 @@ parameters:
 python:
   paths: [path, source]  # both checked against the workspace boundary
   script: |
-    import base64, datetime, errno, fnmatch, json, os, shutil, stat, sys
+    import base64, codecs, datetime, errno, fnmatch, json, os, shutil, stat, sys
 
     a = json.loads(sys.argv[1])
 
@@ -77,6 +77,21 @@ python:
         return {"name": os.path.basename(p), "path": p, "isDir": stat.S_ISDIR(st.st_mode),
                 "size": st.st_size, "mode": stat.filemode(st.st_mode), "modTime": mtime(st)}
 
+    def codec(default):
+        name = arg("encoding").strip()
+        if name.lower() in ("", "text", "base64"):
+            return default
+        try:
+            return codecs.lookup(name).name
+        except LookupError:
+            fail("unknown encoding %r: write text, base64 or a name such as windows-1252" % name)
+
+    def encoded(text, name):
+        try:
+            return text.encode(name)
+        except (LookupError, UnicodeEncodeError) as e:
+            fail("cannot write this text as %s: %s" % (name, e))
+
     def content():
         c = arg("content")
         return c + "\n" if flag("appendNewline") and not c.endswith("\n") else c
@@ -97,17 +112,30 @@ python:
         copy_file(p, p + ".bak")
         return p + ".bak"
 
+    def text_of(data, name=""):
+        # UTF-8 is the rule. A byte order mark, the encoding that name gives, and
+        # then Windows-1252 (Western Europe) read the files that are not.
+        for mark, codec in ((b"\xef\xbb\xbf", "utf-8-sig"), (b"\xff\xfe", "utf-16"), (b"\xfe\xff", "utf-16")):
+            if data.startswith(mark):
+                return data.decode(codec, "replace")
+        for codec in (name or "utf-8", "utf-8", "cp1252"):
+            try:
+                return data.decode(codec)
+            except (LookupError, UnicodeDecodeError):
+                pass
+        return data.decode("utf-8", "replace")
+
     def read(p):
         with open(p, "rb") as f:
             data = f.read()
-        body, enc = data.decode("utf-8", "replace"), "text"
+        body, enc = text_of(data, codec("")), "text"
         if arg("encoding") == "base64":
             body, enc = base64.b64encode(data).decode(), "base64"
         return {"content": body, "encoding": enc, "path": p, "exists": True,
-                "binary": b"\0" in data, "size": len(data), "lines": body.split("\n")}
+                "binary": "\0" in body, "size": len(data), "lines": body.split("\n")}
 
     def write(p):
-        data = content().encode()
+        data = encoded(content(), codec("utf-8"))
         exists = os.path.exists(p)
         if flag("dryRun"):
             return {"dryRun": True, "path": p, "size": len(data), "exists": exists, "written": False}
@@ -243,7 +271,10 @@ python:
         return {"source": src, "dest": dst, "moved": True}
 
     def append(p):
-        data = content().encode()
+        to = codec("utf-8")
+        if to == "utf-8-sig" and os.path.exists(p) and os.path.getsize(p):
+            to = "utf-8"  # the mark stands only at the start of a file
+        data = encoded(content(), to)
         if flag("dryRun"):
             return {"path": p, "size": len(data), "appended": False, "dryRun": True}
         os.makedirs(os.path.dirname(p) or ".", exist_ok=True)

@@ -26,8 +26,10 @@ import (
 	"strings"
 
 	"github.com/spf13/afero"
+	"golang.org/x/text/unicode/norm"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
 // queryMatcher matches a query against file content. The query is a regex, as
@@ -41,6 +43,7 @@ type queryMatcher struct {
 }
 
 func newQueryMatcher(query string) *queryMatcher {
+	query = norm.NFC.String(query)
 	if re, err := regexp.Compile("(?im)" + query); err == nil {
 		return &queryMatcher{re: re}
 	}
@@ -63,12 +66,18 @@ func (m *queryMatcher) find(content string) (int, int) {
 	return loc[0], loc[1]
 }
 
+// plainText is the content of a file as it is compared with a query: UTF-8,
+// with é as one character. macOS and some editors write e and an accent.
+func plainText(data []byte) string {
+	return norm.NFC.String(textenc.Text(data, ""))
+}
+
 func contentMatchesQuery(path string, m *queryMatcher) bool {
 	data, readErr := afero.ReadFile(AppFS, path) // path is walk-derived from caller-supplied root
 	if readErr != nil {
 		return false
 	}
-	start, _ := m.find(string(data))
+	start, _ := m.find(plainText(data))
 	return start >= 0
 }
 
