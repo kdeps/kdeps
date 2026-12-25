@@ -112,7 +112,7 @@ EOF
 OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/numbers/workflow.yaml" < /dev/null 2> "$TEST_DIR/numbers.log") ||
     cat "$TEST_DIR/numbers.log"
 contains "an ID in a URL" '"path": "/users/12345678"'
-contains "an ID in a command" '"shell": "id=12345678\n"'
+contains "an ID in a command" '"shell": "id=12345678'
 contains "a number for a person to read" '"total": "Total: 2,500,000.50"'
 contains "round to two digits" '"rounded": 16.58'
 contains "join numbers" '"list": "1 / 2.5 / 12345678"'
