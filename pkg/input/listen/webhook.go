@@ -44,6 +44,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/approvalmail"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/runs"
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
 const (
@@ -338,7 +339,7 @@ func (s *webhookSource) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "signature does not match", http.StatusUnauthorized)
 		return
 	}
-	ev, bodyErr := parseBody(r.Header.Get("Content-Type"), body)
+	ev, bodyErr := parseBody(r.Header.Get("Content-Type"), []byte(textenc.Text(body, r.Header.Get("Content-Type"))))
 	if bodyErr != nil && r.Method == http.MethodPost {
 		s.opts.Logger.WarnContext(r.Context(), "listen: request refused", "listener", s.id, "err", bodyErr)
 		http.Error(w, bodyErr.Error(), http.StatusBadRequest)
