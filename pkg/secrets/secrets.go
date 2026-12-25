@@ -202,15 +202,10 @@ func Write(path, password string, m map[string]string) error {
 	if err != nil {
 		return fmt.Errorf("encode vault: %w", err)
 	}
-	rcpt, err := age.NewScryptRecipient(password)
-	if err != nil {
-		return fmt.Errorf("vault password: %w", err)
-	}
-	rcpt.SetWorkFactor(workFactor)
 	var buf bytes.Buffer
-	w, err := age.Encrypt(&buf, rcpt)
+	w, err := Encrypt(&buf, password)
 	if err != nil {
-		return fmt.Errorf("encrypt vault: %w", err)
+		return err
 	}
 	if _, err = w.Write(plain); err != nil {
 		return fmt.Errorf("encrypt vault: %w", err)
@@ -230,6 +225,38 @@ func Write(path, password string, m map[string]string) error {
 		return fmt.Errorf("write %s: %w", path, err)
 	}
 	return nil
+}
+
+// Encrypt returns a writer that writes to dst what only password can read. Its
+// Close writes the end.
+func Encrypt(dst io.Writer, password string) (io.WriteCloser, error) {
+	rcpt, err := age.NewScryptRecipient(password)
+	if err != nil {
+		return nil, fmt.Errorf("vault password: %w", err)
+	}
+	rcpt.SetWorkFactor(workFactor)
+	w, err := age.Encrypt(dst, rcpt)
+	if err != nil {
+		return nil, fmt.Errorf("encrypt: %w", err)
+	}
+	return w, nil
+}
+
+// Decrypt reads what Encrypt wrote with password.
+func Decrypt(src io.Reader, password string) (io.Reader, error) {
+	id, err := age.NewScryptIdentity(password)
+	if err != nil {
+		return nil, fmt.Errorf("vault password: %w", err)
+	}
+	r, err := age.Decrypt(src, id)
+	var wrong *age.NoIdentityMatchError
+	if errors.As(err, &wrong) {
+		return nil, errors.New("the password is wrong")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("decrypt: %w", err)
+	}
+	return r, nil
 }
 
 // Names returns the secret names of m, sorted.
