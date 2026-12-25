@@ -149,6 +149,7 @@ func TestProjectMemoryDir_FollowsTheNameClashRule(t *testing.T) {
 
 func TestMemoryStore_AMovedFolderNamesItsOldProject(t *testing.T) {
 	root, base := t.TempDir(), t.TempDir()
+	t.Setenv("GIT_CEILING_DIRECTORIES", base) // the temporary folder can be in a repository
 	now := filepath.Join(base, "b", "shop")
 	require.NoError(t, os.MkdirAll(now, 0o750))
 	v := knowledge.Vault{Root: root}

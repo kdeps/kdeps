@@ -300,6 +300,7 @@ func TestKnowledgeMove(t *testing.T) {
 	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(t.TempDir(), "config.yaml"))
 	cleanHome(t)
 	vault, base := t.TempDir(), t.TempDir()
+	t.Setenv("GIT_CEILING_DIRECTORIES", base) // the temporary folder can be in a repository
 	old, now := filepath.Join(base, "a", "shop"), filepath.Join(base, "b", "shop")
 	require.NoError(t, os.MkdirAll(now, 0o750))
 	v := knowledge.Vault{Root: vault}

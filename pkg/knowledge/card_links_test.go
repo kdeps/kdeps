@@ -36,6 +36,7 @@ func projectFixture(t *testing.T) (Vault, *Card) {
 	base, err := filepath.EvalSymlinks(t.TempDir())
 	require.NoError(t, err)
 	t.Setenv("HOME", filepath.Join(base, "home"))
+	t.Setenv("GIT_CEILING_DIRECTORIES", base) // the temporary folder can be in a repository
 	require.NoError(t, os.MkdirAll(filepath.Join(base, "home"), 0o750))
 	v := Vault{Root: filepath.Join(base, "vault")}
 	proj := filepath.Join(base, "app")
