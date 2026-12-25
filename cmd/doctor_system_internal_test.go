@@ -77,7 +77,7 @@ func TestDoctorSystemChecks_EachFailurePrintsOneFix(t *testing.T) {
 		fix    string
 	}{
 		{"low disk", "Disk", config.HealthWarn,
-			func(p *doctorProbe) { p.freeDisk = func(string) uint64 { return 100 << 20 } }, "du -sh "},
+			func(p *doctorProbe) { p.freeDisk = func(string) uint64 { return 100 << 20 } }, "kdeps clean"},
 		{"low RAM", "RAM", config.HealthWarn,
 			func(p *doctorProbe) { p.totalRAM = func() uint64 { return 2 << 30 } }, "stick with pybot"},
 		{"busy port", "Port", config.HealthWarn,
@@ -109,7 +109,7 @@ func TestDoctorSystemChecks_WindowsFixes(t *testing.T) {
 	p.dial = func(context.Context, string, time.Duration) error { return errors.New("refused") }
 	checks := doctorSystemChecks(context.Background(), p)
 	assert.Equal(t, "winget install Python.Python.3.12", checkNamed(t, checks, "PyBot").Fix)
-	assert.Contains(t, checkNamed(t, checks, "Disk").Fix, "Get-ChildItem")
+	assert.Contains(t, checkNamed(t, checks, "Disk").Fix, "kdeps clean")
 	assert.True(t, strings.HasPrefix(checkNamed(t, checks, "Network").Fix, "$env:HTTPS_PROXY = "))
 }
 

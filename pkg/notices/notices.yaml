@@ -243,3 +243,12 @@ config.unreadable: |-
   {error}
   kdeps did not start: without this file it would use another model and other settings.
   Correct the file with kdeps config --edit.
+
+# kdeps clean: the last line of the list.
+clean.next: |-
+  Remove a kind:      kdeps clean python
+  List what is in it: kdeps clean models --dry-run
+  Remove one item:    kdeps clean models/NAME
+clean.running: |-
+  kdeps runs in {runs} and can use these files. Stop it first (Ctrl+C in its terminal).
+clean.no_terminal: "This does not come back, so nothing was removed. To remove it, add --yes."

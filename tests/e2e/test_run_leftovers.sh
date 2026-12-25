@@ -15,7 +15,7 @@
 
 # E2E: what a run leaves on the disk. A chat with loop: is saved only when
 # loop.session names a conversation, and the file with the API token of the
-# run goes when the run ends.
+# run goes when the run ends. kdeps clean shows and removes the rest.
 
 set -uo pipefail
 
@@ -79,6 +79,28 @@ if left_saved "a private question"; then
     test_passed "Leftovers - a chat with a session is saved"
 else
     test_failed "Leftovers - a chat with a session is saved" "nothing in $HOME/.kdeps/sessions"
+fi
+
+OUT=$("$KDEPS_BIN" clean 2>&1)
+if echo "$OUT" | grep -qE "chats +.*1 item"; then
+    test_passed "Leftovers - kdeps clean shows the conversation"
+else
+    test_failed "Leftovers - kdeps clean shows the conversation" "$OUT"
+fi
+
+if "$KDEPS_BIN" clean chats </dev/null >/dev/null 2>&1; then
+    test_failed "Leftovers - kdeps clean asks before a conversation goes" "it exited with 0"
+elif ! left_saved "a private question"; then
+    test_failed "Leftovers - kdeps clean asks before a conversation goes" "the conversation is gone"
+else
+    test_passed "Leftovers - kdeps clean asks before a conversation goes"
+fi
+
+OUT=$("$KDEPS_BIN" clean chats/leftovers-e2e --yes 2>&1)
+if left_saved "a private question"; then
+    test_failed "Leftovers - kdeps clean removes the text of a conversation" "$OUT"
+else
+    test_passed "Leftovers - kdeps clean removes the text of a conversation"
 fi
 
 echo ""

@@ -162,3 +162,20 @@ func recordDownload(fs afero.Fs, dir string, rec DownloadRecord) {
 	defer f.Close()
 	_, _ = f.Write(append(line, '\n'))
 }
+
+// DownloadedFiles are the names of the files in dir that kdeps downloaded, from
+// the downloads ledger.
+func DownloadedFiles(dir string) map[string]bool {
+	out := map[string]bool{}
+	data, err := afero.ReadFile(AppFS, filepath.Join(dir, DownloadsLedger))
+	if err != nil {
+		return out
+	}
+	for line := range strings.Lines(string(data)) {
+		var rec DownloadRecord
+		if json.Unmarshal([]byte(line), &rec) == nil {
+			out[rec.File] = true
+		}
+	}
+	return out
+}

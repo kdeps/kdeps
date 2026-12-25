@@ -153,20 +153,11 @@ func diskCheck(spec doctorSystemSpec, p doctorProbe, modelsDir string) config.He
 	case free < spec.Disk.MinFreeMB<<20:
 		c.Status = config.HealthWarn
 		c.Message = fmt.Sprintf("%s free at %s, want %d MB or more", gb(free), modelsDir, spec.Disk.MinFreeMB)
-		c.Fix = diskUsageCommand(p.goos, modelsDir)
+		c.Fix = "kdeps clean"
 	default:
 		c.Status, c.Message = config.HealthPass, fmt.Sprintf("%s free at %s", gb(free), modelsDir)
 	}
 	return c
-}
-
-// diskUsageCommand lists the size of each model in modelsDir, the largest
-// files kdeps keeps, so the user can delete the ones they do not use.
-func diskUsageCommand(goos, modelsDir string) string {
-	if goos == goosWindows {
-		return fmt.Sprintf("Get-ChildItem %q | Sort-Object Length -Descending", modelsDir)
-	}
-	return fmt.Sprintf("du -sh %q/*", modelsDir)
 }
 
 func ramCheck(spec doctorSystemSpec, p doctorProbe) config.HealthCheck {

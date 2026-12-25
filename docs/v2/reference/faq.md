@@ -116,6 +116,8 @@ No. Everything kdeps generates lives under `~/.kdeps`, so nothing it writes can 
 
 kdeps only reads files you write: `KDEPS.md` (or `AGENTS.md`, `CLAUDE.md`, ...), a `.kdeps/` folder of instructions, skills and prompt templates, workflow files, the project's `.env` file (`kdeps run`, `validate`, `test`, `env` and `model` read it), and a component `.env` file. It never writes into a project's `.kdeps/`, so that folder is safe to commit.
 
+`kdeps clean` shows what is there and its size, and removes what you name. See [Your data on disk](/workflow/data-on-disk).
+
 ```bash
 export KDEPS_DATA_DIR=/fast-disk/kdeps-projects   # moves ~/.kdeps/projects (index and graph dbs) elsewhere
 ```

@@ -94,7 +94,7 @@ func fitNotes(size int64, download bool, m machineInfo, modelsDir string) []stri
 		case m.freeDisk < need+fitDiskMargin:
 			notes = append(notes, fmt.Sprintf(
 				"Disk: warning, %s free in %s and the download is %s. "+
-					"Free some space, or set models_dir in ~/.kdeps/config.yaml.",
+					"Free some space (kdeps clean shows what kdeps keeps), or set models_dir in ~/.kdeps/config.yaml.",
 				gb(m.freeDisk), modelsDir, gb(need)))
 		default:
 			notes = append(notes, fmt.Sprintf("Disk: %s free in %s, enough for the %s download",

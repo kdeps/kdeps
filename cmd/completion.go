@@ -52,6 +52,7 @@ func argumentNames() map[string]names {
 		"add":             stepNames,
 		"approve":         approvalNames,
 		"reject":          approvalNames,
+		"clean":           cleanNames,
 		"exec":            agentNames,
 		"info":            infoNames,
 		"install":         assetNames,
@@ -75,7 +76,7 @@ func argumentNames() map[string]names {
 
 // takesMany reports whether the command at path takes more than one argument.
 func takesMany(path string) bool {
-	return slices.Contains([]string{"install", "uninstall", "upgrade"}, path)
+	return slices.Contains([]string{"clean", "install", "uninstall", "upgrade"}, path)
 }
 
 // flagNames are what Tab offers for the value of a flag, by the flag. The flags

@@ -95,7 +95,12 @@ func Advertise(ctx context.Context, s *Server, dir string) (func(), error) {
 
 // Endpoints lists the kdeps APIs that running kdeps processes advertise. A
 // file whose process is gone is removed.
-func Endpoints(ctx context.Context) []Endpoint {
+func Endpoints(ctx context.Context) []Endpoint { return endpoints(ctx, false) }
+
+// Running is Endpoints with the processes that are too busy to answer.
+func Running(ctx context.Context) []Endpoint { return endpoints(ctx, true) }
+
+func endpoints(ctx context.Context, busy bool) []Endpoint {
 	root := AdvertiseDir()
 	entries, err := os.ReadDir(root)
 	if err != nil {
@@ -121,7 +126,9 @@ func Endpoints(ctx context.Context) []Endpoint {
 			if gone {
 				_ = os.Remove(file)
 			}
-			continue
+			if gone || !busy {
+				continue
+			}
 		}
 		out = append(out, ep)
 	}
