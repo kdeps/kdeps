@@ -77,7 +77,7 @@ component:
 | `type` | Reads |
 |---|---|
 | `text` | Plain text file, in [any encoding](/workflow/languages#files-that-are-not-utf-8) |
-| `pdf` | PDF file, page text extracted. If no page has text (a scan), the step fails: use [`ocr_pdf`](/reference/resources/ocr#scanned-pdf) |
+| `pdf` | PDF file. One Document per page, with its tables as Markdown and the values of its form fields. See [PDF files](/workflow/pdf). If no page has text (a scan), the step fails: use [`ocr_pdf`](/reference/resources/ocr#scanned-pdf) |
 | `html` | A URL - fetches and extracts readable text |
 | `docx`, `odt` | Word or OpenDocument text. One Document in Markdown, with headings, lists, tables and footnotes |
 | `xlsx`, `ods` | Excel or OpenDocument spreadsheet. One Document per row of each sheet, as `name: value` lines. The first row with a value has the names. `metadata` has `sheet` and `row` |

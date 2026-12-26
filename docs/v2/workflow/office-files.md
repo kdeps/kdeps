@@ -7,7 +7,7 @@ An agent can read the files of Excel, Word, PowerPoint and LibreOffice, make and
 | Excel (`.xlsx`, `.xlsm`), LibreOffice (`.ods`) | The rows of each sheet |
 | Word (`.docx`), LibreOffice (`.odt`) | The text as Markdown, with headings, lists and tables |
 | PowerPoint (`.pptx`), LibreOffice (`.odp`) | The text of each slide as Markdown, with the notes |
-| PDF | The text of each page |
+| PDF | The text and the tables of each page. See [PDF files](/workflow/pdf) |
 
 ## Ask a model about a document
 

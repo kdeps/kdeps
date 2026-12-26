@@ -282,10 +282,13 @@ func TestReadFileInput_OfficeFiles(t *testing.T) {
 			filepath.Join("..", "..", "office", "testdata", name),
 		)
 		require.NoError(t, err)
-		if name == "orders.xlsx" {
+		switch name {
+		case "orders.xlsx":
 			assert.Contains(t, inp.notice, "3 formulas have no result yet")
 			assert.Contains(t, inp.notice, "Not in it: Cities, Old")
-		} else {
+		case "orders.xls":
+			assert.Contains(t, inp.notice, "kdeps cannot read the text of orders.xls: this is an old Office file")
+		default:
 			assert.Empty(t, inp.notice)
 		}
 		return inp.Content
