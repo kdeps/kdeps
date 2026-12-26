@@ -18,7 +18,7 @@
 
 //go:build !windows
 
-package python
+package filelock
 
 import (
 	"errors"
@@ -27,9 +27,9 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// tryLockFile takes an exclusive lock on f without blocking; false while
+// try takes an exclusive lock on f without blocking; false while
 // another process holds it.
-func tryLockFile(f *os.File) (bool, error) {
+func try(f *os.File) (bool, error) {
 	err := unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB)
 	if errors.Is(err, unix.EWOULDBLOCK) {
 		return false, nil
@@ -37,4 +37,5 @@ func tryLockFile(f *os.File) (bool, error) {
 	return err == nil, err
 }
 
-func unlockFile(f *os.File) { _ = unix.Flock(int(f.Fd()), unix.LOCK_UN) }
+// unlock gives the lock back.
+func unlock(f *os.File) { _ = unix.Flock(int(f.Fd()), unix.LOCK_UN) }

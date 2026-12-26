@@ -40,6 +40,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 	"github.com/kdeps/kdeps/v3/pkg/judge"
 )
 
@@ -53,6 +54,8 @@ type Options struct {
 	// AuthToken is sent as a bearer token when a case sets no credential.
 	// Mirrors a real client of a workflow whose apiServer requires auth.
 	AuthToken string
+	// Workflow is the name of the workflow, for the saved values of a case.
+	Workflow string
 	// Dir is the folder of the project. request.files: finds its files there.
 	Dir string
 	// StopOnFailure ends the run at the first failing case.
@@ -146,6 +149,7 @@ func runOne(ctx context.Context, handler stdhttp.Handler, tc domain.TestCase, op
 	if err != nil {
 		return Result{Name: tc.Name, Err: err}
 	}
+	defer storage.SavedInMemory(opts.Workflow, tc.Saved)()
 	cookies := map[string]*stdhttp.Cookie{}
 	var res Result
 	for i, one := range tc.Requests() {

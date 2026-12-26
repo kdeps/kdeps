@@ -10,30 +10,35 @@ The four functions used in almost every resource: read data, write data, access 
 Retrieves data from any source.
 
 - **key**: The key to look up.
-- **typeHint** (optional): Force a specific source (`param`, `header`, `session`, `memory`, `item`, `env`, `file`, `filepath`, `filetype`).
+- **typeHint** (optional): Force a specific source (`param`, `header`, `session`, `saved`, `memory`, `item`, `env`, `file`, `filepath`, `filetype`).
 
 **Examples:**
 ```yaml
 get('q')                     # Auto-detect source
 get('Authorization', 'header') # Get from headers
 get('user_id', 'session')    # Get from session
+get('last', 'saved', 0)      # What an earlier run saved, or 0
 get('API_KEY', 'env')        # Get environment variable
 get('limit', 10)             # 10 when there is no limit: a default of any type
 get('limit', 'param', 10)    # The source, and then the default
 ```
 
 ### Set(key, value, storage?)
-Stores data in memory or session.
+Stores data for this run, for a visitor, or for every next run.
 
 - **key**: The key to store.
 - **value**: The value to store.
-- **storage** (optional): Storage type (`memory` or `session`). Default is `memory`.
+- **storage** (optional): `memory` (default: this run), `session` (the next requests of the same visitor) or `saved` (every next run of the workflow).
 
 **Examples:**
 ```yaml
 set('count', 1)              # Store in memory (request-scoped)
-set('user', data, 'session') # Store in session (persistent)
+set('user', data, 'session') # Store for the same visitor
+set('last', 20, 'saved')     # Store until the workflow changes it
+set('last', nil, 'saved')    # Remove it
 ```
+
+Another storage name, or a value that kdeps cannot save, stops the run. See [Keep a value for the next run](/reference/workflow/data-access#keep-a-value-for-the-next-run).
 
 ### File(pattern, selector?)
 Accesses uploaded files or local files.

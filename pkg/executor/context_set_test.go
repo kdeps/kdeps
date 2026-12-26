@@ -22,7 +22,9 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -33,6 +35,7 @@ import (
 	httpexecutor "github.com/kdeps/kdeps/v3/pkg/executor/http"
 	llmexecutor "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	pythonexecutor "github.com/kdeps/kdeps/v3/pkg/executor/python"
+	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
 
 func TestEngine_FieldEvaluation(t *testing.T) {
@@ -244,4 +247,43 @@ func TestPythonExecutor_AllFieldsEvaluation(t *testing.T) {
 	_, _ = e.Execute(ctx, config)
 
 	assert.Equal(t, "my-venv", uvManager.CapturedVenvName)
+}
+
+func TestSet_SavedLastsToTheNextRun(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	workflow := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "price-watch"}}
+	run := func(expr string) (any, error) {
+		t.Helper()
+		ctx, err := executor.NewExecutionContext(t.Context(), workflow)
+		require.NoError(t, err)
+		one := &domain.Expression{Raw: expr, Type: domain.ExprTypeDirect}
+		return expression.NewEvaluator(ctx.API).Evaluate(one, nil)
+	}
+	got, err := run("get('last', 'saved', 7)")
+	require.NoError(t, err)
+	assert.Equal(t, 7, got, "the default of a value that is not there")
+	got, err = run("set('last', 20, 'saved')")
+	require.NoError(t, err)
+	assert.Equal(t, true, got)
+	got, err = run("get('last', 'saved')")
+	require.NoError(t, err)
+	assert.EqualValues(t, 20, got)
+	got, err = run("get('last')")
+	require.NoError(t, err)
+	assert.Nil(t, got, "only with its storage name")
+	_, err = run("set('last', nil, 'saved')")
+	require.NoError(t, err)
+	got, err = run("get('last', 'saved')")
+	require.NoError(t, err)
+	assert.Nil(t, got)
+
+	_, err = run("set('last', 1, 'svaed')")
+	require.ErrorContains(t, err, `unknown storage "svaed"`)
+	require.NoError(t, os.WriteFile(filepath.Join(home, ".kdeps", "saved", "price-watch.json"), []byte("{"), 0o600))
+	_, err = run("get('last', 'saved', 7)")
+	require.ErrorContains(t, err, "not valid JSON", "a default does not hide it")
+	_, err = run("set('last', 1, 'saved')")
+	require.ErrorContains(t, err, "not valid JSON")
 }

@@ -19,9 +19,11 @@
 package expression
 
 import (
+	"errors"
 	"os"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/namespace"
 )
 
@@ -69,7 +71,7 @@ func (e *Evaluator) buildLoopObject() map[string]interface{} {
 
 // evalGet resolves a get() call: get('name'), get('name', 'param') with the
 // source, get('name', 10) with a default of any type, or both.
-func (e *Evaluator) evalGet(name string, args ...any) interface{} {
+func (e *Evaluator) evalGet(name string, args ...any) (interface{}, error) {
 	var source []string
 	defaults := args
 	namespaced := namespace.IsNamespacedPath(name) && e.api.GetConfigField != nil
@@ -85,23 +87,29 @@ func (e *Evaluator) evalGet(name string, args ...any) interface{} {
 	} else {
 		val, err = e.api.Get(name, source...)
 	}
-	if err == nil {
-		return val
+	if err == nil || errors.Is(err, domain.ErrSavedValues) {
+		return val, err
 	}
+	val = nil
 	if len(defaults) > 0 {
-		return defaults[0]
+		val = defaults[0]
 	}
-	return nil
+	return val, nil // a value that is not there is nil
 }
 
 // addGetSetWrappers registers get/set/file wrappers with namespace and default-value support.
 func (e *Evaluator) addGetSetWrappers(evalEnv map[string]interface{}) {
 	evalEnv["get"] = e.evalGet
-	evalEnv["set"] = func(key string, value interface{}, storageType ...string) interface{} {
+	evalEnv["set"] = func(key string, value interface{}, storageType ...string) (interface{}, error) {
 		if namespace.IsNamespacedPath(key) && len(storageType) == 0 && e.api.SetConfigField != nil {
-			return e.api.SetConfigField(key, value) == nil
+			return e.api.SetConfigField(key, value) == nil, nil
 		}
-		return e.api.Set(key, value, storageType...) == nil
+		err := e.api.Set(key, value, storageType...)
+		if len(storageType) > 0 && (storageType[0] == typeHintSaved || errors.Is(err, domain.ErrUnknownStorage)) {
+			// The value is lost: a run that goes on acts on an old one.
+			return err == nil, err
+		}
+		return err == nil, nil
 	}
 	evalEnv["file"] = e.api.File
 }

@@ -211,3 +211,50 @@ func (v *statementVisitor) Visit(node *ast.Node) {
 		}
 	}
 }
+
+// StorageNames returns the storage that each set(name, value, 'storage') and
+// get(name, 'storage') of an expression without {{ }} names, for a literal
+// name: first the ones of set, then the ones of get. One that does not parse
+// gives none.
+func StorageNames(text string) ([]string, []string) {
+	tree, err := parse(strings.TrimSpace(text))
+	if err != nil {
+		return nil, nil
+	}
+	v := &storageVisitor{}
+	ast.Walk(&tree.Node, v)
+	return v.sets, v.gets
+}
+
+type storageVisitor struct{ sets, gets []string }
+
+func (v *storageVisitor) Visit(node *ast.Node) {
+	call, ok := (*node).(*ast.CallNode)
+	if !ok {
+		return
+	}
+	id, ok := call.Callee.(*ast.IdentifierNode)
+	if !ok {
+		return
+	}
+	last := func(n int) string {
+		if len(call.Arguments) < n {
+			return ""
+		}
+		if s, isText := call.Arguments[n-1].(*ast.StringNode); isText {
+			return s.Value
+		}
+		return ""
+	}
+	const setStorage, getStorage = 3, 2 // the place of the argument
+	switch id.Value {
+	case "set":
+		if name := last(setStorage); name != "" {
+			v.sets = append(v.sets, name)
+		}
+	case "get":
+		if name := last(getStorage); isValidTypeHint(name) {
+			v.gets = append(v.gets, name)
+		}
+	}
+}

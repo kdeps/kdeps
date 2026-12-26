@@ -31,15 +31,14 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
 
-// boltOpen is a test hook for bolt.Open.
-//
-//nolint:gochecknoglobals // overridden in tests to inject Open errors
-var boltOpen = bolt.Open
+//nolint:gochecknoglobals // tests replace the first and read the second
+var (
+	// boltOpen is bolt.Open.
+	boltOpen = bolt.Open
 
-// MemoryBucket is the bbolt bucket name for the memory store.
-//
-//nolint:gochecknoglobals // exported for test access
-var MemoryBucket = []byte("memory")
+	// MemoryBucket is the bbolt bucket name for the memory store.
+	MemoryBucket = []byte("memory")
+)
 
 // memoryOpenTimeout bounds how long a bolt.Open waits for the file's exclusive
 // lock before failing, so a stale lock cannot hang the process indefinitely.

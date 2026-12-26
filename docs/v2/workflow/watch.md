@@ -138,6 +138,31 @@ The input of the run is the item, and `watch`:
 
 `input()` is the whole input, which helps when you do not know the names of its fields yet.
 
+## Remember something yourself
+
+`watch:` compares one value. When your steps must remember more, such as the lowest price until now, keep it with `'saved'`:
+
+<div v-pre>
+
+```yaml
+# resources/tell.yaml
+actionId: tell
+validations:
+  skip:
+    - get('lowest', 'saved') != nil and input('watch').now >= get('lowest', 'saved')
+after:
+  - set('lowest', input('watch').now, 'saved')
+component:
+  name: slack_post
+  with:
+    path: chat.postMessage
+    body: {channel: "#deals", text: "A new lowest price: {{ input('watch').now }}"}
+```
+
+</div>
+
+The value is there in the next run, also after a restart. See [Keep a value for the next run](/reference/workflow/data-access#keep-a-value-for-the-next-run).
+
 ## When the alert itself fails
 
 If a run fails, for example because Slack does not answer, the next look starts it again, at most three times. Each step of the run then runs again too. A listener with `key:`, `delay:` or `debounce:` does not repeat a run.

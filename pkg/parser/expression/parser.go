@@ -38,6 +38,7 @@ const (
 
 	accessorCount = "count"
 	typeHintItem  = "item"
+	typeHintSaved = "saved"
 )
 
 // Function represents a built-in function.

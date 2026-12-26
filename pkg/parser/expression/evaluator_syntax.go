@@ -38,7 +38,7 @@ func (e *Evaluator) formatValue(value interface{}) string {
 func isValidTypeHint(s string) bool {
 	kdeps_debug.Log("enter: isValidTypeHint")
 	switch s {
-	case typeHintItem, "loop", "memory", "session", "output", "param", "query", "header",
+	case typeHintItem, typeHintSaved, "loop", "memory", "session", "output", "param", "query", "header",
 		"file", "info", "data", "body", "filepath", "filetype":
 		return true
 	default:

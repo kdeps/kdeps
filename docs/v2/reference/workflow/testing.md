@@ -259,6 +259,18 @@ evals:
 
 When a case fails and a variable that the project reads is not set, `kdeps test` names the variable.
 
+## Give a case saved values
+
+`saved:` holds what an earlier run stored with [`set(..., 'saved')`](/reference/workflow/data-access#keep-a-value-for-the-next-run). A case neither reads nor changes the values of your real runs, so without `saved:` it starts with none.
+
+```yaml
+evals:
+  - name: tells about a lower price
+    saved: {price: 20}
+    event: {price: 15}
+    assert: {body: {contains: "from 20 to 15"}}
+```
+
 ## Make a step fail
 
 `fail:` makes steps fail (actionId -> error text). The step does not run. Its `onError` applies, so a case can test a fallback or the answer that a caller gets when a service is down.

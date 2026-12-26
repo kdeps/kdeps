@@ -262,3 +262,10 @@ func (e *ValidationError) Error() string {
 	}
 	return fmt.Sprintf("validation error: %s", e.Message)
 }
+
+// ErrUnknownStorage says that set() names a storage that kdeps does not have.
+var ErrUnknownStorage = errors.New("unknown storage")
+
+// ErrSavedValues says that the values of set(..., 'saved') cannot be read. They
+// are there, so a get() with a default does not hide it.
+var ErrSavedValues = errors.New("cannot read the saved values")

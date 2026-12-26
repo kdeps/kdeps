@@ -23,6 +23,7 @@ import (
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 )
 
 type storageLookupHandler func(*ExecutionContext, string) (interface{}, error)
@@ -34,6 +35,7 @@ func storageTypeHandlers() map[string]storageLookupHandler {
 		storageTypeLoop:    func(ctx *ExecutionContext, name string) (interface{}, error) { return ctx.Loop(name) },
 		storageTypeMemory:  func(ctx *ExecutionContext, name string) (interface{}, error) { return ctx.getMemory(name) },
 		storageTypeSession: func(ctx *ExecutionContext, name string) (interface{}, error) { return ctx.getSession(name) },
+		storageTypeSaved:   func(ctx *ExecutionContext, name string) (interface{}, error) { return ctx.getSaved(name) },
 		"output":           func(ctx *ExecutionContext, name string) (interface{}, error) { return ctx.getOutput(name) },
 		storageTypeParam:   func(ctx *ExecutionContext, name string) (interface{}, error) { return ctx.GetParam(name) },
 		storageTypeHeader:  func(ctx *ExecutionContext, name string) (interface{}, error) { return ctx.GetHeader(name) },
@@ -116,6 +118,26 @@ func (ctx *ExecutionContext) getSession(name string) (interface{}, error) {
 		return val, nil
 	}
 	return nil, fmt.Errorf("session key '%s' not found", name)
+}
+
+// getSaved retrieves a value that an earlier run saved. A file that cannot be
+// read stops the run: a watcher that sees no last value acts on nothing.
+func (ctx *ExecutionContext) getSaved(name string) (interface{}, error) {
+	val, exists, err := storage.NewSaved(ctx.workflowName()).Get(name)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, fmt.Errorf("saved key '%s' not found", name)
+	}
+	return val, nil
+}
+
+func (ctx *ExecutionContext) workflowName() string {
+	if ctx.Workflow == nil {
+		return ""
+	}
+	return ctx.Workflow.Metadata.Name
 }
 
 // ClearSession deletes all values of the session.

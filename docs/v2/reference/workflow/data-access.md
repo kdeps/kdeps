@@ -28,6 +28,7 @@ To skip the chain and read from a specific source:
 get('q', 'param')      # URL param or body field only
 get('auth', 'header')  # request header only
 get('user', 'session') # session only -- persists across requests
+get('last', 'saved')   # what an earlier run saved
 get('API_KEY', 'env')  # environment variable
 ```
 
@@ -55,6 +56,24 @@ before:
 ```
 
 Downstream resources read a `set()` value with `get()`.
+
+### Keep a value for the next run
+
+`'saved'` keeps a value for every next run of the workflow, whoever or whatever starts it: a timer, a message, a request. The value also stays when you stop kdeps. Use it for a last price, a counter, or the date of the last report.
+
+```yaml
+# resources/example.yaml
+before:
+  - set('last', get('price', 'saved', 0))      # what the run before this one saved, or 0
+  - set('price', get('stock').price, 'saved')  # for the next run
+```
+
+- Read it with `'saved'` too: `get('price')` alone does not find it.
+- `set('price', nil, 'saved')` removes it.
+- All callers share the values. For a value of one visitor, use `'session'`.
+- `'session'` does not work for this in a schedule, a poll or a file listener, because each of their runs is a new visitor. `kdeps validate` tells you.
+- The values are in one JSON file, `~/.kdeps/saved/NAME.json`, where NAME is `metadata.name`. You can read and change it. In a container, keep that folder on a volume.
+- Each value is saved in one step. When two runs do "read, add 1, save" at the same moment, one of them can be lost: use a [database](/workflow/databases) for that, and for many records.
 
 ## file() - read uploaded files
 

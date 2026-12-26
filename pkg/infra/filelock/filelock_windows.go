@@ -18,7 +18,7 @@
 
 //go:build windows
 
-package python
+package filelock
 
 import (
 	"errors"
@@ -27,9 +27,9 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// tryLockFile takes an exclusive lock on f without blocking; false while
+// try takes an exclusive lock on f without blocking; false while
 // another process holds it.
-func tryLockFile(f *os.File) (bool, error) {
+func try(f *os.File) (bool, error) {
 	ol := new(windows.Overlapped)
 	err := windows.LockFileEx(windows.Handle(f.Fd()),
 		windows.LOCKFILE_EXCLUSIVE_LOCK|windows.LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, ol)
@@ -39,6 +39,7 @@ func tryLockFile(f *os.File) (bool, error) {
 	return err == nil, err
 }
 
-func unlockFile(f *os.File) {
+// unlock gives the lock back.
+func unlock(f *os.File) {
 	_ = windows.UnlockFileEx(windows.Handle(f.Fd()), 0, 1, 0, new(windows.Overlapped))
 }

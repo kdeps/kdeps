@@ -178,6 +178,7 @@ workflow:
   evals[].assert.body.jsonPath[].equals: "The value it must have."
   evals[].assert.body.jsonPath[].contains: "Text that must be in the value."
   evals[].assert.body.jsonPath[].exists: "true: the path must exist. false: it must not."
+  evals[].saved: "Values that an earlier run saved, for this case: {last: 20}. get('last', 'saved') reads it."
   evals[].judges: "Judges that score the answer."
   evals[].judges[].name: "Name of the judge in the output."
   evals[].judges[].criteria: "What a good answer is. A model reads it and decides."

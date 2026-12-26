@@ -23,6 +23,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -33,6 +34,7 @@ import (
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 )
 
 // Manager manages Python virtual environments using uv.
@@ -214,29 +216,14 @@ func venvReady(venvPath string) bool {
 // it. It is an OS file lock (flock / LockFileEx): the OS drops it the moment
 // its holder exits, so a build killed half-way never leaves a stale lock.
 func lockVenv(venvPath string) (func(), error) {
-	f, err := os.OpenFile(venvPath+".lock", os.O_CREATE|os.O_RDWR, 0o600)
+	unlock, err := filelock.Take(venvPath+".lock", UVTimeout, venvLockPoll)
+	if errors.Is(err, filelock.ErrBusy) {
+		return nil, fmt.Errorf("timed out waiting for another process to build the venv %s", venvPath)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to lock the venv %s: %w", venvPath, err)
 	}
-	deadline := time.Now().Add(UVTimeout)
-	for {
-		locked, lockErr := tryLockFile(f)
-		if lockErr != nil {
-			_ = f.Close()
-			return nil, fmt.Errorf("failed to lock the venv %s: %w", venvPath, lockErr)
-		}
-		if locked {
-			return func() {
-				unlockFile(f)
-				_ = f.Close()
-			}, nil
-		}
-		if time.Now().After(deadline) {
-			_ = f.Close()
-			return nil, fmt.Errorf("timed out waiting for another process to build the venv %s", venvPath)
-		}
-		time.Sleep(venvLockPoll)
-	}
+	return unlock, nil
 }
 
 // GetVenvName generates a unique venv name.

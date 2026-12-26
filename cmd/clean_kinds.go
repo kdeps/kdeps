@@ -32,6 +32,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/infra/python"
+	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
 	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
@@ -63,6 +64,7 @@ var (
 		`(?i)\.(llamafile|gguf|exe)(\.(part|tmp|aria2))*$|^pybot-|\.partial(\.tar\.gz)?$`)
 	projectFolder = regexp.MustCompile(`-[0-9a-f]{12}$`)
 	usageDay      = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}\.jsonl$`)
+	savedFile     = regexp.MustCompile(`^[^.].*\.json$`)
 	databaseFile  = regexp.MustCompile(`\.db$`)
 	venvFolder    = regexp.MustCompile(`^[^.].*`)
 	// strayFile is what a killed kdeps leaves in the temporary folder.
@@ -86,12 +88,20 @@ func keptKinds() []keptKind {
 				itemsIn(kdepsHome("registries"), venvFolder, before)...)
 		}},
 		{"indexes", "search indexes of your folders", true, func(before time.Time) []keptItem {
-			return itemsIn(filepath.Dir(datadir.Project(".")), projectFolder, before)
+			return projectItems(before, "index.db", "graph.db")
 		}},
 		{"temp", "temporary files that an ended run left, older than a day", true, strayItems},
 		{"chats", "conversations of chats with loop.session", false, chatItems},
 		{"sessions", "values that workflows keep for a visitor (session:)", false, func(before time.Time) []keptItem {
 			return itemsIn(kdepsHome("http-sessions"), databaseFile, before)
+		}},
+		{"values", "values that workflows keep for every next run ('saved')", false, func(before time.Time) []keptItem {
+			return itemsIn(storage.SavedDir(), savedFile, before)
+		}},
+		{"listeners", "what listeners have seen, their failed runs, and repeated requests", false,
+			func(before time.Time) []keptItem { return projectItems(before, listenerParts()...) }},
+		{"prompts", "what you typed in kdeps run", false, func(before time.Time) []keptItem {
+			return projectItems(before, "prompt")
 		}},
 		{"browser", "logins, downloads and recordings of browser steps", false, func(before time.Time) []keptItem {
 			var out []keptItem
@@ -151,6 +161,47 @@ func itemsIn(dir string, match *regexp.Regexp, before time.Time) []keptItem {
 		item := keptItem{name: e.Name(), paths: []string{path}, size: size, used: used}
 		if _, lockErr := os.Lstat(path + ".lock"); lockErr == nil {
 			item.paths = append(item.paths, path+".lock")
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+// listenerParts are the folders of a project that hold what its listeners and
+// its API have seen.
+func listenerParts() []string { return []string{"listen", "runs", "idempotency"} }
+
+// databaseParts are the ends of the files that belong to one SQLite database.
+func databaseParts() []string { return []string{"", "-wal", "-shm", "-journal"} }
+
+// projectItems are the named files and folders that kdeps keeps about each
+// project folder, one item for each project. The other data of it stays.
+func projectItems(before time.Time, names ...string) []keptItem {
+	root := filepath.Dir(datadir.Project("."))
+	var out []keptItem
+	for _, item := range itemsIn(root, projectFolder, time.Time{}) {
+		folder := item.paths[0]
+		item.paths, item.size, item.used = nil, 0, time.Time{}
+		for _, name := range names {
+			for _, end := range databaseParts() {
+				path := filepath.Join(folder, name+end)
+				if _, err := os.Lstat(path); err != nil {
+					continue
+				}
+				size, used := measure(path)
+				item.paths, item.size = append(item.paths, path), item.size+size
+				if used.After(item.used) {
+					item.used = used
+				}
+			}
+		}
+		if len(item.paths) == 0 || (!before.IsZero() && !item.used.Before(before)) {
+			continue
+		}
+		item.drop = func() error {
+			err := removeAll(item.paths)
+			_ = os.Remove(folder) // only an empty folder goes
+			return err
 		}
 		out = append(out, item)
 	}
@@ -249,8 +300,12 @@ func (i keptItem) remove() error {
 	if i.drop != nil {
 		return i.drop()
 	}
+	return removeAll(i.paths)
+}
+
+func removeAll(paths []string) error {
 	var errs []error
-	for _, p := range i.paths {
+	for _, p := range paths {
 		errs = append(errs, os.RemoveAll(p))
 	}
 	return errors.Join(errs...)

@@ -139,3 +139,30 @@ func TestForget(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "Nothing to delete.")
 }
+
+func TestForget_SavedValuesAndListeners(t *testing.T) {
+	home := cleanHome(t)
+	saved := storage.NewSaved("shop")
+	require.NoError(t, saved.Set("customer", map[string]any{"mail": "ann@example.com"}))
+	require.NoError(t, saved.Set("last", 20))
+	putText(t, "{ ann@example.com", home, ".kdeps", "saved", "broken.json")
+	dir := filepath.Join(home, ".kdeps", "projects", "shop-0123456789ab")
+	failed := putText(t, "ann@example.com", dir, "listen", "in.failed")
+	base := putText(t, "x", dir, "runs", "listen.db")
+	wal := putText(t, "ann@example.com", dir, "runs", "listen.db-wal")
+	place := putText(t, "12", dir, "listen", "in.offset")
+
+	out, err := forget(t, "y", "ann@example.com")
+	require.NoError(t, err)
+	assert.Contains(t, out, "values/shop/customer")
+	assert.Contains(t, out, "listeners/shop-0123456789ab/in.failed")
+	assert.Contains(t, out, "broken.json", "a file that kdeps cannot read is for the person")
+	assert.Contains(t, out, "Deleted 3 items.")
+	for _, gone := range []string{failed, base, wal} {
+		assert.NoFileExists(t, gone)
+	}
+	assert.FileExists(t, place)
+	all, err := saved.All()
+	require.NoError(t, err)
+	assert.Equal(t, map[string]any{"last": 20.0}, all)
+}

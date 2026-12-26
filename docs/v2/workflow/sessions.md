@@ -1,6 +1,6 @@
 # Session configuration
 
-A session keeps values across requests from the same caller: `set('key', val, 'session')`.
+A session keeps values across requests from the same caller: `set('key', val, 'session')`. For a value that every next run needs, also without a caller, use [`'saved'`](/reference/workflow/data-access#keep-a-value-for-the-next-run).
 
 ```yaml
 # workflow.yaml
