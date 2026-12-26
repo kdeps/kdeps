@@ -1,0 +1,37 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: word_write
+  description: Make a Word file from Markdown, or fill in a Word template
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the new .docx file. Its folder must exist"
+    - name: content
+      type: string
+      description: "The text of the document, as Markdown"
+    - name: template
+      type: string
+      description: "Path of a .docx file with the names of values in double braces. It stays as it is"
+    - name: values
+      type: object
+      description: "The values for the places in the template"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call word_write
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/word_write/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('word_write.file_path') }}"
+        content: "{{ get('word_write.content') }}"
+        template: "{{ get('word_write.template') }}"
+        values: "{{ get('word_write.values') }}"

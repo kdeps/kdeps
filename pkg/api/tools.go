@@ -110,6 +110,7 @@ func init() {
 	RegisterTool(loadToolSpec(toolLoadDocument, "Load a document as text.", LoadDocument))
 	RegisterTool(loadToolSpec(toolSheetRead, "Read rows from an Excel file.", SheetRead))
 	RegisterTool(loadToolSpec(toolSheetWrite, "Write rows to an Excel file.", SheetWrite))
+	RegisterTool(loadToolSpec(toolWordWrite, "Make a Word file.", WordWrite))
 	RegisterTool(loadToolSpec(toolSearchLocal, "Search local files.", SearchLocal))
 	RegisterTool(loadToolSpec(toolVectorStore, "Run one vector store operation.", VectorStore))
 	registerApprovalTools()

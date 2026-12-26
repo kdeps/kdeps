@@ -89,6 +89,7 @@ func TestTools_ListAndCall(t *testing.T) {
 		toolSQLRead,
 		testReadTool,
 		toolVectorStore,
+		toolWordWrite,
 	}
 	if doc.Kind != kindToolList || doc.APIVersion != groupTools+"/v1" || !slices.Equal(names, wantNames) {
 		t.Fatalf("names %v", names)
