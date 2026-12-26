@@ -36,10 +36,13 @@ const (
 	minPollEvery     = time.Second
 )
 
-// callTool calls a kdeps API tool in process. Tests replace it.
-//
-//nolint:gochecknoglobals // test-replaceable tool call
-var callTool = api.CallTool
+//nolint:gochecknoglobals // tests with a tool of their own replace both
+var (
+	// callTool calls a kdeps API tool in process.
+	callTool = api.CallTool
+	// haveTool makes sure that kdeps has a tool.
+	haveTool = needTool
+)
 
 // pollSource calls a tool on a timer and emits each item of the reply.
 type pollSource struct {

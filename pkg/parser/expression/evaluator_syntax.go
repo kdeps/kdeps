@@ -34,28 +34,16 @@ func (e *Evaluator) formatValue(value interface{}) string {
 	return textOf(value)
 }
 
-// validTypeHints contains the recognized storage type hints accepted by get().
-var validTypeHints = map[string]bool{ //nolint:gochecknoglobals // immutable lookup table, not mutable state
-	typeHintItem: true,
-	"loop":       true,
-	"memory":     true,
-	"session":    true,
-	"output":     true,
-	"param":      true,
-	"query":      true,
-	"header":     true,
-	"file":       true,
-	"info":       true,
-	"data":       true,
-	"body":       true,
-	"filepath":   true,
-	"filetype":   true,
-}
-
-// isValidTypeHint reports whether s is a recognized storage type hint for get().
+// isValidTypeHint reports whether s is a source that get('name', s) reads.
 func isValidTypeHint(s string) bool {
 	kdeps_debug.Log("enter: isValidTypeHint")
-	return validTypeHints[s]
+	switch s {
+	case typeHintItem, "loop", "memory", "session", "output", "param", "query", "header",
+		"file", "info", "data", "body", "filepath", "filetype":
+		return true
+	default:
+		return false
+	}
 }
 
 // isExprLangSyntax returns true when exprStr should be handled by expr-lang, not simple variable lookup.

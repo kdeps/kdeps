@@ -117,11 +117,6 @@ func newPollWatch(spec, full domain.ListenSpec, id string, opts Options) *watch 
 	return w
 }
 
-// haveTool is needTool. Tests with a tool of their own replace it.
-//
-//nolint:gochecknoglobals // test-replaceable check
-var haveTool = needTool
-
 // needTool makes sure that kdeps has a tool that a listener calls. It installs
 // one that is missing.
 func needTool(name string) error {

@@ -13,8 +13,9 @@ func (h *webhookHub) boundAddr(addr string) net.Addr {
 }
 
 // The tools of the tests are no tools of kdeps.
-//
-//nolint:gochecknoinits // one switch for every test of the package
-func init() { haveTool = func(string) error { return nil } }
+var _ = func() bool {
+	haveTool = func(string) error { return nil }
+	return true
+}()
 
 func textLogger(w io.Writer) *slog.Logger { return slog.New(slog.NewTextHandler(w, nil)) }
