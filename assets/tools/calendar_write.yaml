@@ -1,0 +1,63 @@
+version: 1.0.0
+kdeps: ">=3.43.2"
+category: calendar
+description: 'Add an event to a calendar file (.ics), change one, or cancel one. A new event needs title and start. To change or cancel, give the id and only what changes. It can also make the invitation for the people who come.'
+constraints: 'It writes a file only. Nobody gets a message: to invite people, set invite and send that file with email_send. When done is busy, nothing was written: offer another time.'
+outputFormat: '{"done": "added", "changed", "cancelled" or "busy", "event": {"id", "title", "start", "end", ...}, "conflicts": [events], "invite": path}'
+seeAlso: calendar_read, calendar_free, email_send
+parameters:
+  calendar:
+    type: string
+    required: true
+    description: 'The path of the .ics file. It is made when it is not there'
+  title:
+    type: string
+    description: 'The title of the event'
+  start:
+    type: string
+    description: 'When it starts: 2027-01-04T10:30, or a day (2027-01-04) for an event of whole days'
+  end:
+    type: string
+    description: 'When it ends. For an event of whole days, the last day'
+  minutes:
+    type: number
+    description: 'How long it takes, in place of end. Without both, it takes one hour, or one day'
+  location:
+    type: string
+    description: 'The place, or the address of a video call'
+  description:
+    type: string
+    description: 'More text about the event'
+  url:
+    type: string
+    description: 'The address of a page about the event'
+  attendees:
+    type: array
+    description: 'Who comes: ["ann@example.com"] or [{"email": "ann@example.com", "name": "Ann"}]. On a change, the full list'
+  repeat:
+    type: string
+    description: 'daily, weekly, monthly, yearly, weekdays, or a rule such as FREQ=WEEKLY;BYDAY=TU;COUNT=10'
+  reminder:
+    type: number
+    description: 'Minutes before the start to remind the owner of the calendar'
+  busy:
+    type: boolean
+    description: 'false for an event that does not block the time, such as a birthday'
+  id:
+    type: string
+    description: 'The id of the event to change or to cancel. For a new event, an id of your own, such as order-12, makes that a second call changes the same event'
+  occurrence:
+    type: string
+    description: 'For an event that repeats: the start of the one day to change or to cancel, as calendar_read gives it'
+  cancel:
+    type: boolean
+    description: 'Remove the event with this id'
+  if_free:
+    type: boolean
+    description: 'Write the event only when the time is free in the file, and in the calendar of the user when it is set (CALENDAR_URL)'
+  invite:
+    type: string
+    description: 'A path for the invitation (.ics). email_send with this file in attachments sends it with buttons to accept'
+  timezone:
+    type: string
+    description: 'The time zone for the times, such as Europe/Amsterdam. Without it, the time zone of the workflow'

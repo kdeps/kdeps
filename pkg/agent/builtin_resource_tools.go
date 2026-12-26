@@ -90,6 +90,7 @@ func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 func registerCalendarTools(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "calendar_read", api.CalendarRead)
 	registerAPITool(ctx, reg, "calendar_free", api.CalendarFree)
+	registerAPITool(ctx, reg, "calendar_write", api.CalendarWrite)
 }
 
 // registerEmbeddingTools registers embedding tools (embedding_vectorize, embedding_search).

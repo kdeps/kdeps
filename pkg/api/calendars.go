@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/mail"
 	"net/url"
 	"os"
 	"path"
@@ -38,13 +39,15 @@ import (
 )
 
 const (
-	toolCalendarRead = "calendar_read"
-	toolCalendarFree = "calendar_free"
+	toolCalendarRead  = "calendar_read"
+	toolCalendarFree  = "calendar_free"
+	toolCalendarWrite = "calendar_write"
 
 	argCalendar = "calendar"
 	argFrom     = "from"
 	argTo       = "to"
 	argTimezone = "timezone"
+	argInvite   = "invite"
 
 	envCalendar    = "CALENDAR_URL"
 	secretCalendar = "secret:calendar_url"
@@ -228,14 +231,11 @@ func asMinutes(n int) time.Duration { return time.Duration(n) * time.Minute }
 // or at the start of today. Without to, it is 7 days. A day in to is in the
 // period.
 func periodArg(args map[string]any, fromNow bool) (period, error) {
-	out := period{zone: time.Local}
-	if name := strings.TrimSpace(stringArg(args, argTimezone)); name != "" {
-		zone, err := time.LoadLocation(name)
-		if err != nil {
-			return out, fmt.Errorf("timezone: %q is not a time zone (use a name such as Europe/Amsterdam)", name)
-		}
-		out.zone = zone
+	zone, err := zoneArg(args)
+	if err != nil {
+		return period{}, err
 	}
+	out := period{zone: zone}
 	now := time.Now().In(out.zone).Truncate(time.Second)
 	from, isDay, err := timeArg(args, argFrom, out.zone)
 	if err != nil {
@@ -269,6 +269,19 @@ func periodArg(args map[string]any, fromNow bool) (period, error) {
 		return out, fmt.Errorf("from and to can be %d years apart, not more", calendarMaxYears)
 	}
 	return out, nil
+}
+
+// zoneArg is the time zone of a call, or the one of the workflow.
+func zoneArg(args map[string]any) (*time.Location, error) {
+	name := strings.TrimSpace(stringArg(args, argTimezone))
+	if name == "" {
+		return time.Local, nil
+	}
+	zone, err := time.LoadLocation(name)
+	if err != nil {
+		return nil, fmt.Errorf("timezone: %q is not a time zone (use a name such as Europe/Amsterdam)", name)
+	}
+	return zone, nil
 }
 
 func startOfDay(t time.Time) time.Time {
@@ -314,6 +327,11 @@ func calendarEvents(
 	var notes []string
 	for _, source := range sources {
 		data, name, readErr := readCalendar(ctx, source, own)
+		if !own && errors.Is(readErr, os.ErrNotExist) {
+			// The first calendar_write makes it.
+			notes = append(notes, source+" is not there yet, so it has no events")
+			continue
+		}
 		if readErr != nil {
 			return nil, nil, readErr
 		}
@@ -331,7 +349,7 @@ func calendarEvents(
 }
 
 func isCalendarTool(tool string) bool {
-	return tool == toolCalendarRead || tool == toolCalendarFree
+	return tool == toolCalendarRead || tool == toolCalendarFree || tool == toolCalendarWrite
 }
 
 // calendarFiles are the files that a call names, for the check of the
@@ -344,7 +362,7 @@ func calendarFiles(args map[string]any) []string {
 			out = append(out, name)
 		}
 	}
-	return out
+	return appendPaths(out, args[argInvite])
 }
 
 // calendarSources are the files and addresses in calendar, or in CALENDAR_URL.
@@ -461,4 +479,269 @@ func notCalendar(source, name string, err error) error {
 		return fmt.Errorf("the calendar at %s: it answered with something else than a calendar%s", name, hint)
 	}
 	return fmt.Errorf("the calendar at %s: %w", name, err)
+}
+
+// CalendarWrite adds, changes or cancels an event in an .ics file.
+func CalendarWrite(ctx context.Context, args map[string]any) (string, error) {
+	if err := ctxReady(ctx, toolCalendarWrite); err != nil {
+		return "", err
+	}
+	value, err := calendarWrite(ctx, args)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", toolCalendarWrite, err)
+	}
+	return marshalIndent(value)
+}
+
+func calendarWrite(ctx context.Context, args map[string]any) (map[string]any, error) {
+	source := strings.TrimSpace(stringArg(args, argCalendar))
+	if _, isAddress := calendarAddress(source); isAddress {
+		return nil, errors.New("calendar: an iCal address is only to read. Give the path of an .ics file, " +
+			"and send the invitation by email to get the event in another calendar")
+	}
+	file, err := icsPath(ctx, argCalendar, source)
+	if err != nil {
+		return nil, err
+	}
+	change, zone, err := changeArg(ctx, args)
+	if err != nil {
+		return nil, err
+	}
+	invite, err := invitePath(ctx, args, file)
+	if err != nil {
+		return nil, err
+	}
+	var done *calendar.Written
+	err = changeDocument(file, func(data []byte) ([]byte, error) {
+		var writeErr error
+		done, writeErr = applyChange(data, change, zone, invite)
+		if writeErr != nil {
+			return nil, writeErr
+		}
+		return done.File, nil
+	})
+	if err != nil && !errors.Is(err, errNotFree) {
+		return nil, fmt.Errorf("%s: %w", source, err)
+	}
+	return writtenAnswer(done, strings.TrimSuffix(filepath.Base(file), filepath.Ext(file)), invite)
+}
+
+// invitePath is where to write the invitation, or empty.
+func invitePath(ctx context.Context, args map[string]any, file string) (string, error) {
+	invite := strings.TrimSpace(stringArg(args, argInvite))
+	if invite == "" {
+		return "", nil
+	}
+	invite, err := icsPath(ctx, argInvite, invite)
+	if err != nil {
+		return "", err
+	}
+	if sameFile(invite, file) || invite == file {
+		return "", errors.New("invite is the file of the calendar: give it another name")
+	}
+	return invite, nil
+}
+
+// applyChange gives the changed calendar. When the time is not free, it gives
+// the conflicts with errNotFree.
+func applyChange(
+	data []byte, change *calendar.Change, zone *time.Location, invite string,
+) (*calendar.Written, error) {
+	done, err := calendar.Write(data, *change, zone)
+	switch {
+	case err != nil:
+		return nil, err
+	case done.Done == calendar.Busy:
+		return done, errNotFree
+	case invite != "" && done.Invitation == nil:
+		return nil, errors.New("invite: the event has no attendees to invite")
+	}
+	return done, nil
+}
+
+// writtenAnswer writes the invitation and gives the answer of the tool.
+func writtenAnswer(done *calendar.Written, name, invite string) (map[string]any, error) {
+	out := map[string]any{"done": done.Done, "event": eventAnswer(done.Event, name)}
+	if done.Done == calendar.Busy {
+		conflicts := make([]calendarEvent, 0, len(done.Conflicts))
+		for _, e := range done.Conflicts {
+			conflicts = append(conflicts, eventAnswer(e, ""))
+		}
+		out["conflicts"] = conflicts
+		return out, nil
+	}
+	if invite != "" {
+		err := changeDocument(invite, func([]byte) ([]byte, error) { return done.Invitation, nil })
+		if err != nil {
+			return nil, fmt.Errorf("the event is %s, but not the invitation: %w", done.Done, err)
+		}
+		out[argInvite] = invite
+	}
+	return out, nil
+}
+
+// errNotFree stops the write of a file when the time is not free.
+var errNotFree = errors.New("the time is not free")
+
+// icsPath is the path of a calendar file to write, when the call may use it.
+func icsPath(ctx context.Context, arg, name string) (string, error) {
+	if name == "" {
+		return "", fmt.Errorf("%s is required: the path of an .ics file, which can be a new one", arg)
+	}
+	file := callerFile(ctx, name)
+	if !strings.EqualFold(filepath.Ext(file), ".ics") {
+		return "", fmt.Errorf("%s: the name of a calendar file ends with .ics", arg)
+	}
+	if err := errors.Join(validateRootPath(file), validateWorkspace(file)); err != nil {
+		return "", err
+	}
+	return file, nil
+}
+
+// changeArg reads the event of a call.
+func changeArg(ctx context.Context, args map[string]any) (*calendar.Change, *time.Location, error) {
+	zone, err := zoneArg(args)
+	if err != nil {
+		return nil, nil, err
+	}
+	c := &calendar.Change{
+		ID: strings.TrimSpace(stringArg(args, "id")), Cancel: boolArg(args, "cancel"),
+		Title: stringArg(args, "title"), Location: stringArg(args, "location"),
+		Description: stringArg(args, "description"), URL: stringArg(args, argURL),
+		Reminder: intArg(args, "reminder"), IfFree: boolArg(args, "if_free"),
+		Organizer: cmp.Or(envOrSecret("EMAIL_ADDRESS"), envOrSecret("secret:email_address")),
+	}
+	if c.Occurrence, _, err = timeArg(args, "occurrence", zone); err != nil {
+		return nil, nil, err
+	}
+	if (c.Cancel || !c.Occurrence.IsZero()) && c.ID == "" {
+		return nil, nil, errors.New("give the id of the event: calendar_read shows it")
+	}
+	if !isEmptyValue(args["busy"]) {
+		free := !boolArg(args, "busy")
+		c.Free = &free
+	}
+	c.Repeat = repeatRule(stringArg(args, "repeat"))
+	if c.Attendees, err = attendeesArg(args); err != nil {
+		return nil, nil, err
+	}
+	if err = spanArg(c, args, zone); err != nil {
+		return nil, nil, err
+	}
+	if c.IfFree && !c.Start.IsZero() && calendarIsSet() {
+		if c.Others, err = otherEvents(ctx, c, zone); err != nil {
+			return nil, nil, err
+		}
+	}
+	return c, zone, nil
+}
+
+// spanArg reads start, and end or minutes.
+func spanArg(c *calendar.Change, args map[string]any, zone *time.Location) error {
+	var endIsDay bool
+	var err error
+	if c.Start, c.AllDay, err = timeArg(args, "start", zone); err != nil {
+		return err
+	}
+	if c.End, endIsDay, err = timeArg(args, "end", zone); err != nil {
+		return err
+	}
+	long := intArg(args, "minutes")
+	switch {
+	case c.Start.IsZero() && (!c.End.IsZero() || long > 0):
+		return errors.New("give start too, with end or minutes")
+	case !c.End.IsZero() && long > 0:
+		return errors.New("give end or minutes, and not both")
+	case !c.End.IsZero() && endIsDay != c.AllDay:
+		return errors.New("start and end are both a day (2026-12-26), or both a time (2026-12-26T10:30)")
+	case long < 0:
+		return errors.New("minutes is a number above 0")
+	case long > 0:
+		c.End, c.AllDay = c.Start.Add(asMinutes(long)), false
+	case endIsDay:
+		c.End = c.End.AddDate(0, 0, 1) // the last day is in the event
+	}
+	if !c.End.IsZero() && !c.End.After(c.Start) {
+		return errors.New("end is not after start")
+	}
+	return nil
+}
+
+// repeatRule is an RRULE for daily, weekly, monthly, yearly or weekdays.
+func repeatRule(text string) string {
+	text = strings.TrimSpace(text)
+	switch strings.ToLower(text) {
+	case "daily", "weekly", "monthly", "yearly":
+		return "FREQ=" + strings.ToUpper(text)
+	case "weekdays":
+		return "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"
+	}
+	return strings.TrimPrefix(text, "RRULE:")
+}
+
+// attendeesArg reads addresses, as text, as a list, or as objects with email
+// and name.
+func attendeesArg(args map[string]any) ([]calendar.Attendee, error) {
+	value := args["attendees"]
+	if text, isText := value.(string); isText {
+		if !strings.HasPrefix(strings.TrimSpace(text), "[") {
+			return addressList(text)
+		}
+		var err error
+		if value, err = jsonArg(args, "attendees"); err != nil {
+			return nil, err
+		}
+	}
+	var out []calendar.Attendee
+	list, _ := value.([]any)
+	for _, item := range list {
+		switch v := item.(type) {
+		case string:
+			some, err := addressList(v)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, some...)
+		case map[string]any:
+			some, err := addressList(stringArg(v, "email"))
+			if err != nil || len(some) != 1 {
+				return nil, errors.New("attendees: each one has an email, such as {\"email\": \"ann@example.com\"}")
+			}
+			some[0].Name = cmp.Or(stringArg(v, "name"), some[0].Name)
+			out = append(out, some[0])
+		}
+	}
+	return out, nil
+}
+
+func addressList(text string) ([]calendar.Attendee, error) {
+	if strings.TrimSpace(text) == "" {
+		return nil, nil
+	}
+	found, err := mail.ParseAddressList(text)
+	if err != nil {
+		return nil, fmt.Errorf("attendees: %q is not a list of email addresses", text)
+	}
+	out := make([]calendar.Attendee, 0, len(found))
+	for _, one := range found {
+		out = append(out, calendar.Attendee{Email: one.Address, Name: one.Name})
+	}
+	return out, nil
+}
+
+func calendarIsSet() bool { return cmp.Or(envOrSecret(envCalendar), envOrSecret(secretCalendar)) != "" }
+
+// otherEvents are the events of the calendar of the user at the time of a new
+// event, and in the year after it for one that repeats.
+func otherEvents(ctx context.Context, c *calendar.Change, zone *time.Location) ([]calendar.Event, error) {
+	to := c.Start.AddDate(1, 1, 0)
+	found, _, err := calendarEvents(ctx, nil, period{zone: zone}, c.Start.AddDate(0, 0, -1), to)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]calendar.Event, 0, len(found))
+	for _, e := range found {
+		out = append(out, e.Event)
+	}
+	return out, nil
 }

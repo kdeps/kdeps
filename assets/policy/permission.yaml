@@ -1,4 +1,4 @@
-version: 1.18.0
+version: 1.19.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -75,6 +75,7 @@ tools:
   write_file: T1
   edit_file: T1
   sheet_write: T1
+  calendar_write: T1
   word_write: T1
   bash_job_wait: T1
   bash_job_stop: T1

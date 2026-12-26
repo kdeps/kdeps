@@ -219,6 +219,31 @@ func TestEmailSend(t *testing.T) {
 	assert.NotContains(t, sent, "boss@")
 }
 
+// An invitation is a version of the message, with its method, so that mail
+// programs show buttons. A calendar without a method is a file only.
+func TestEmailSend_Invitation(t *testing.T) {
+	m := mailbox(t)
+	dir := t.TempDir()
+	invite, plain := filepath.Join(dir, "invite.ics"), filepath.Join(dir, "plain.ics")
+	require.NoError(t, os.WriteFile(plain, []byte("BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n"), 0o600))
+	_, err := api.CallTool(t.Context(), "calendar_write", map[string]any{
+		"calendar": filepath.Join(dir, "own.ics"), "title": "Größe", "start": "2027-01-04T10:00",
+		"attendees": "ann@x.example", "invite": invite,
+	})
+	require.NoError(t, err)
+	args := map[string]any{"to": "ann@x.example", "subject": "s", "text": "t", "attachments": []any{plain}}
+	_, err = api.CallTool(t.Context(), "email_send", args)
+	require.NoError(t, err)
+	assert.NotContains(t, m.all(&m.sent), "text/calendar")
+	args["attachments"] = []any{plain, invite}
+	_, err = api.CallTool(t.Context(), "email_send", args)
+	require.NoError(t, err)
+	sent := m.all(&m.sent)
+	assert.Contains(t, sent, "multipart/alternative")
+	assert.Regexp(t, `text/calendar; charset="utf-8"; method="REQUEST"`, sent)
+	assert.Contains(t, sent, `filename="invite.ics"`)
+}
+
 func TestEmailSend_Errors(t *testing.T) {
 	mailbox(t)
 	ok := map[string]any{"to": "a@x.example", "subject": "s", "text": "t"}

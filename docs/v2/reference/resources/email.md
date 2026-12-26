@@ -55,7 +55,7 @@ The connection is always encrypted: TLS on port 465 (SMTP) and 993 (IMAP), START
 | `reply_to` | string | | Where answers go, when it is not the sender |
 | `from_name` | string | | The name next to the sender's address |
 | `in_reply_to` | string | | The `message_id` of the email that this one answers |
-| `attachments` | array | | Paths of files |
+| `attachments` | array | | Paths of files. An invitation of [`calendar_write`](/workflow/calendar#take-bookings-and-send-invitations) gets buttons to accept |
 
 The output is `{message_id, to, refused}`. `refused` has each address that the server did not take, with its reason. The step fails when the server takes none.
 

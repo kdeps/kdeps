@@ -1,4 +1,4 @@
-version: 1.0.0
+version: 1.1.0
 kdeps: ">=3.39.1"
 category: messaging
 description: Send an email from the address in EMAIL_ADDRESS, with text or HTML and attachments. Returns JSON with message_id and the addresses it went to. Requires EMAIL_ADDRESS and EMAIL_PASSWORD, or the vault secrets email_address and email_password.
@@ -36,7 +36,7 @@ parameters:
     description: The message_id of the email that this one answers, so that mail programs show the two together
   attachments:
     type: array
-    description: Paths of files to attach
+    description: Paths of files to attach. An invitation of calendar_write (.ics) gets buttons to accept
 python:
   timeout: 120s
   paths: [attachments]
@@ -47,7 +47,7 @@ python:
     SMTP_HOST: [SMTP_HOST, ""]             # known for Gmail, iCloud, Yahoo and Fastmail
     SMTP_PORT: [SMTP_PORT, ""]             # 465 (TLS) or 587 (STARTTLS)
   script: |
-    import json, mimetypes, os, smtplib, socket, ssl, sys
+    import json, mimetypes, os, re, smtplib, socket, ssl, sys
     from email.message import EmailMessage
     from email.utils import formataddr, formatdate, getaddresses, make_msgid
 
@@ -146,14 +146,27 @@ python:
             m.add_alternative(str(a["html"]), subtype="html")
     else:
         m.set_content(str(a["html"]), subtype="html")
-    files = a.get("attachments") or []
-    for path in files if isinstance(files, list) else [files]:
-        kind = (mimetypes.guess_type(path)[0] or "application/octet-stream").split("/")
+    paths, files = a.get("attachments") or [], []
+    for path in paths if isinstance(paths, list) else [paths]:
         try:
             with open(path, "rb") as f:
-                m.add_attachment(f.read(), maintype=kind[0], subtype=kind[1], filename=os.path.basename(path))
+                files.append((path, f.read()))
         except OSError as e:
             sys.exit("email_send: attachment %s: %s" % (path, e.strerror))
+    invited = False
+    for path, data in files:
+        # A mail program shows an invitation with buttons when it is a version of
+        # the message. As an attachment only, it is a file.
+        method = re.search(rb"^METHOD:([A-Z]+)\r?$", data, re.M) if path.lower().endswith(".ics") else None
+        if method and not invited:
+            m.add_alternative(data.decode("utf-8", "replace"), subtype="calendar",
+                              params={"method": method[1].decode()})
+            invited = True
+    for path, data in files:
+        kind = (mimetypes.guess_type(path)[0] or "application/octet-stream").split("/")
+        if path.lower().endswith(".ics"):
+            kind = ("application", "ics")
+        m.add_attachment(data, maintype=kind[0], subtype=kind[1], filename=os.path.basename(path))
 
     host, port = server("SMTP", 587)
     ctx = ssl.create_default_context()

@@ -221,5 +221,53 @@ YAML
 
 test_calendar_components
 
+# Test: calendar_write adds an event when the time is free, and says when not.
+test_calendar_write() {
+    local pkg_dir="$TEST_DIR/write" result own
+    mkdir -p "$pkg_dir"
+    own=$(to_native_path "$pkg_dir/own.ics")
+    cat > "$pkg_dir/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: calendar-write
+  version: "1.0.0"
+  targetActionId: second
+deploy:
+  runtime:
+    timezone: Europe/Amsterdam
+resources:
+  - actionId: first
+    component:
+      name: calendar_write
+      with:
+        calendar: '$own'
+        title: Visit
+        start: 2027-01-06T10:00
+        minutes: 30
+        attendees: [ann@x.example]
+        if_free: true
+        invite: '$(to_native_path "$pkg_dir/invite.ics")'
+  - actionId: second
+    flow:
+      requires: [first]
+    component:
+      name: calendar_write
+      with: {calendar: '$own', title: Late, start: 2027-01-06T10:15, if_free: true}
+    apiResponse:
+      response: "{{ get('first').done + ' ' + get('first').event.end + ' ' + get('second').done + ' ' + get('second').conflicts[0].title }}"
+YAML
+    result=$(cd "$pkg_dir" && CALENDAR_URL= TZ= KDEPS_COMPONENT_DIR= \
+        timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    if [[ "$result" == *'added 2027-01-06T10:30:00+01:00 busy Visit'* ]] \
+        && grep -q "METHOD:REQUEST" "$pkg_dir/invite.ics"; then
+        test_passed "calendar_write - add an event, refuse a busy time, make an invitation"
+    else
+        test_failed "calendar_write - add an event, refuse a busy time, make an invitation" "$(echo "$result" | tail -15)"
+    fi
+}
+
+test_calendar_write
+
 echo ""
 echo "Calendar E2E tests complete."
