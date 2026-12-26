@@ -84,7 +84,8 @@ A PDF does not say what is a table. kdeps finds one by the places of the texts. 
 # resources/text.yaml
 actionId: text
 chat:
-  prompt: "Write a report of one page about {{ get('topic') }}. Use Markdown with a title, short paragraphs and a table."
+  context:
+    prompt: "Write a report of one page about {{ get('topic') }}. Use Markdown with a title, short paragraphs and a table."
 ```
 
 ```yaml
