@@ -411,3 +411,6 @@ network.build_proxy: >-
 network.no_proxy_set: >-
   connect to the internet, or behind a proxy:
   kdeps config --set network.proxy=http://HOST:PORT
+
+# kdeps run --file with a spreadsheet that has more than one sheet.
+file.first_sheet_only: "input('fileContent') has the first sheet of {file}. Not in it: {sheets}. load_document reads every sheet."

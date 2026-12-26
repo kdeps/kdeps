@@ -103,8 +103,8 @@ func TestReadChatFiles_Expressions(t *testing.T) {
 func TestReadChatFiles_Refused(t *testing.T) {
 	ctx := chatFilesCtx(t, map[string]string{"r.pdf": "%PDF-1.4", "z.zip": "PK\x03\x04\x00", "e.txt": ""})
 	for entry, want := range map[string]string{
-		"r.pdf":              "r.pdf is a PDF, and a chat takes images and text files: read its text first",
-		"z.zip":              "z.zip is application/zip, and a chat takes images and text files",
+		"r.pdf":              "chat.files: r.pdf: ",
+		"z.zip":              "z.zip is application/zip, and a chat takes images, text files, PDF and Office files",
 		"e.txt":              "e.txt is empty",
 		"nope.png":           "failed to read file",
 		"https://x.test/a.b": "is a URL, not a path",
@@ -151,4 +151,24 @@ func TestImageForm(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, withImageForm(openAI).(*imageForm).urls)
 	assert.False(t, withImageForm(&partsModel{}).(*imageForm).urls)
+}
+
+func TestReadChatFiles_Office(t *testing.T) {
+	content := map[string]string{}
+	for _, name := range []string{"contract.docx", "orders.xlsx", "orders.xls"} {
+		data, err := os.ReadFile(filepath.Join("..", "..", "office", "testdata", name))
+		require.NoError(t, err)
+		content[name] = string(data)
+	}
+	ctx := chatFilesCtx(t, content)
+	files, err := readFiles(t, ctx, "contract.docx", "up-orders.xlsx")
+	require.NoError(t, err)
+	assert.Empty(t, files.images, "the client said that it is an image")
+	require.Len(t, files.texts, 2)
+	assert.Contains(t, files.texts[0], "<file name=\"contract.docx\">\n# Contract\n\n## Terms")
+	assert.Contains(t, files.texts[1], "Sheet \"Cities\":\ncity,people\nDelft,105000")
+	_, err = readFiles(t, ctx, "up-orders.xls")
+	var appErr *domain.AppError
+	require.ErrorAs(t, err, &appErr, "the caller can send another file")
+	assert.Contains(t, err.Error(), "save it as .xlsx")
 }

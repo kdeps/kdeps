@@ -32,7 +32,7 @@ import (
 )
 
 func TestReadFileInput_RawContent(t *testing.T) {
-	inp, err := readFileInput(strings.NewReader("hello world"), nil, "")
+	inp, err := readFileInput(t.Context(), strings.NewReader("hello world"), nil, "")
 	require.NoError(t, err)
 	assert.Equal(t, "hello world", inp.Content)
 	assert.Empty(t, inp.Path)
@@ -40,7 +40,7 @@ func TestReadFileInput_RawContent(t *testing.T) {
 
 func TestReadFileInput_JSONWithContent(t *testing.T) {
 	json := `{"path":"/tmp/doc.txt","content":"file body"}`
-	inp, err := readFileInput(strings.NewReader(json), nil, "")
+	inp, err := readFileInput(t.Context(), strings.NewReader(json), nil, "")
 	require.NoError(t, err)
 	assert.Equal(t, "/tmp/doc.txt", inp.Path)
 	assert.Equal(t, "file body", inp.Content)
@@ -59,7 +59,7 @@ func TestReadFileInput_JSONPathOnly_ReadsFile(t *testing.T) {
 	// contains backslashes, which must be escaped to form valid JSON.
 	payload, err := json.Marshal(map[string]string{"path": tmp.Name()})
 	require.NoError(t, err)
-	inp, err := readFileInput(strings.NewReader(string(payload)), nil, "")
+	inp, err := readFileInput(t.Context(), strings.NewReader(string(payload)), nil, "")
 	require.NoError(t, err)
 	assert.Equal(t, tmp.Name(), inp.Path)
 	assert.Equal(t, "file content from disk", inp.Content)
@@ -76,7 +76,7 @@ func TestReadFileInput_EnvVarPath(t *testing.T) {
 
 	t.Setenv("KDEPS_FILE_PATH", tmp.Name())
 
-	inp, err := readFileInput(strings.NewReader(""), nil, "")
+	inp, err := readFileInput(t.Context(), strings.NewReader(""), nil, "")
 	require.NoError(t, err)
 	assert.Equal(t, tmp.Name(), inp.Path)
 	assert.Equal(t, "env var content", inp.Content)
@@ -96,7 +96,7 @@ func TestReadFileInput_ConfigPath(t *testing.T) {
 		File:    &domain.FileConfig{Path: tmp.Name()},
 	}
 
-	inp, err := readFileInput(strings.NewReader(""), cfg, "")
+	inp, err := readFileInput(t.Context(), strings.NewReader(""), cfg, "")
 	require.NoError(t, err)
 	assert.Equal(t, tmp.Name(), inp.Path)
 	assert.Equal(t, "config path content", inp.Content)
@@ -105,7 +105,7 @@ func TestReadFileInput_ConfigPath(t *testing.T) {
 func TestReadFileInput_EmptyStdin_NoEnv_NoConfig_Error(t *testing.T) {
 	t.Setenv("KDEPS_FILE_PATH", "")
 
-	_, err := readFileInput(strings.NewReader(""), nil, "")
+	_, err := readFileInput(t.Context(), strings.NewReader(""), nil, "")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "no file input provided")
 }
@@ -114,7 +114,7 @@ func TestReadFileInput_PathNotFound_Error(t *testing.T) {
 	t.Setenv("KDEPS_FILE_PATH", "")
 
 	json := `{"path":"/nonexistent/path/file.txt"}`
-	_, err := readFileInput(strings.NewReader(json), nil, "")
+	_, err := readFileInput(t.Context(), strings.NewReader(json), nil, "")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "read file")
 }
@@ -127,7 +127,7 @@ func TestReadFileInput_ConfigPathNotFound_Error(t *testing.T) {
 		File:    &domain.FileConfig{Path: filepath.Join(os.TempDir(), "does-not-exist-kdeps.txt")},
 	}
 
-	_, err := readFileInput(strings.NewReader(""), cfg, "")
+	_, err := readFileInput(t.Context(), strings.NewReader(""), cfg, "")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "read file")
 }
@@ -135,7 +135,7 @@ func TestReadFileInput_ConfigPathNotFound_Error(t *testing.T) {
 func TestReadFileInput_ContentPriority(t *testing.T) {
 	// JSON with both path and content: content should be used directly without reading the file.
 	json := `{"path":"/nonexistent.txt","content":"inline content wins"}`
-	inp, err := readFileInput(strings.NewReader(json), nil, "")
+	inp, err := readFileInput(t.Context(), strings.NewReader(json), nil, "")
 	require.NoError(t, err)
 	assert.Equal(t, "inline content wins", inp.Content)
 	assert.Equal(t, "/nonexistent.txt", inp.Path)
@@ -151,7 +151,7 @@ func TestReadFileInput_ArgPath(t *testing.T) {
 	tmp.Close()
 
 	// argPath must override empty stdin.
-	inp, readErr := readFileInput(strings.NewReader(""), nil, tmp.Name())
+	inp, readErr := readFileInput(t.Context(), strings.NewReader(""), nil, tmp.Name())
 	require.NoError(t, readErr)
 	assert.Equal(t, tmp.Name(), inp.Path)
 	assert.Equal(t, "content from arg", inp.Content)
@@ -176,7 +176,7 @@ func TestReadFileInput_ArgPath_OverridesEnv(t *testing.T) {
 	t.Setenv("KDEPS_FILE_PATH", envFile.Name())
 
 	// argPath must win over KDEPS_FILE_PATH.
-	inp, readErr := readFileInput(strings.NewReader(""), nil, argFile.Name())
+	inp, readErr := readFileInput(t.Context(), strings.NewReader(""), nil, argFile.Name())
 	require.NoError(t, readErr)
 	assert.Equal(t, argFile.Name(), inp.Path)
 	assert.Equal(t, "arg content", inp.Content)
@@ -185,7 +185,7 @@ func TestReadFileInput_ArgPath_OverridesEnv(t *testing.T) {
 func TestReadFileInput_ArgPath_NotFound_Error(t *testing.T) {
 	t.Setenv("KDEPS_FILE_PATH", "")
 
-	_, err := readFileInput(strings.NewReader(""), nil, "/nonexistent/arg/file.txt")
+	_, err := readFileInput(t.Context(), strings.NewReader(""), nil, "/nonexistent/arg/file.txt")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "read file")
 }
@@ -207,7 +207,7 @@ func TestReadFileInput_PathOverLimit_Rejected(t *testing.T) {
 	t.Setenv("KDEPS_FILE_INPUT_MAX_BYTES", "1024")
 	path := writeTempFileOfSize(t, 2048)
 
-	_, err := readFileInput(strings.NewReader(""), nil, path)
+	_, err := readFileInput(t.Context(), strings.NewReader(""), nil, path)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "over the")
 	assert.Contains(t, err.Error(), "KDEPS_FILE_INPUT_MAX_BYTES")
@@ -218,7 +218,7 @@ func TestReadFileInput_PathAtLimit_Allowed(t *testing.T) {
 	t.Setenv("KDEPS_FILE_INPUT_MAX_BYTES", "1024")
 	path := writeTempFileOfSize(t, 1024)
 
-	inp, err := readFileInput(strings.NewReader(""), nil, path)
+	inp, err := readFileInput(t.Context(), strings.NewReader(""), nil, path)
 	require.NoError(t, err)
 	assert.Len(t, inp.Content, 1024)
 }
@@ -228,7 +228,7 @@ func TestReadFileInput_PathOverLimit_DisabledByZero(t *testing.T) {
 	t.Setenv("KDEPS_FILE_INPUT_MAX_BYTES", "0")
 	path := writeTempFileOfSize(t, 2048)
 
-	inp, err := readFileInput(strings.NewReader(""), nil, path)
+	inp, err := readFileInput(t.Context(), strings.NewReader(""), nil, path)
 	require.NoError(t, err)
 	assert.Len(t, inp.Content, 2048)
 }
@@ -239,7 +239,7 @@ func TestReadFileInput_PathOverLimit_InvalidEnvFallsBackToDefault(t *testing.T) 
 	// Small enough to stay well under the 256 MiB default.
 	path := writeTempFileOfSize(t, 1024)
 
-	inp, err := readFileInput(strings.NewReader(""), nil, path)
+	inp, err := readFileInput(t.Context(), strings.NewReader(""), nil, path)
 	require.NoError(t, err)
 	assert.Len(t, inp.Content, 1024)
 }
@@ -247,7 +247,7 @@ func TestReadFileInput_PathOverLimit_InvalidEnvFallsBackToDefault(t *testing.T) 
 func TestReadStdinAsFileInput_OverLimit_Rejected(t *testing.T) {
 	t.Setenv("KDEPS_FILE_INPUT_MAX_BYTES", "8")
 
-	_, err := readFileInput(strings.NewReader("this is more than eight bytes"), nil, "")
+	_, err := readFileInput(t.Context(), strings.NewReader("this is more than eight bytes"), nil, "")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "stdin input exceeds")
 }
@@ -255,7 +255,7 @@ func TestReadStdinAsFileInput_OverLimit_Rejected(t *testing.T) {
 func TestReadStdinAsFileInput_AtLimit_Allowed(t *testing.T) {
 	t.Setenv("KDEPS_FILE_INPUT_MAX_BYTES", "8")
 
-	inp, err := readFileInput(strings.NewReader("12345678"), nil, "")
+	inp, err := readFileInput(t.Context(), strings.NewReader("12345678"), nil, "")
 	require.NoError(t, err)
 	assert.Equal(t, "12345678", inp.Content)
 }
@@ -270,4 +270,28 @@ func TestFormatByteSize(t *testing.T) {
 	for n, want := range cases {
 		assert.Equal(t, want, formatByteSize(n), "formatByteSize(%d)", n)
 	}
+}
+
+func TestReadFileInput_OfficeFiles(t *testing.T) {
+	t.Setenv("KDEPS_FILE_PATH", "")
+	read := func(name string) string {
+		inp, err := readFileInput(
+			t.Context(),
+			strings.NewReader(""),
+			nil,
+			filepath.Join("..", "..", "office", "testdata", name),
+		)
+		require.NoError(t, err)
+		if name == "orders.xlsx" {
+			assert.Contains(t, inp.notice, "3 formulas have no result yet")
+			assert.Contains(t, inp.notice, "Not in it: Cities, Old")
+		} else {
+			assert.Empty(t, inp.notice)
+		}
+		return inp.Content
+	}
+	assert.Contains(t, read("orders.xlsx"), "customer,city,total,date")
+	assert.NotContains(t, read("orders.xlsx"), "people", "a sheet with other columns would break the CSV")
+	assert.Contains(t, read("contract.docx"), "# Contract")
+	assert.NotEmpty(t, read("orders.xls"), "the workflow can use the path")
 }

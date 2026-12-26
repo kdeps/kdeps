@@ -34,6 +34,7 @@ import (
 
 	"github.com/charmbracelet/log"
 	"github.com/spf13/afero"
+	"golang.org/x/text/unicode/norm"
 
 	"github.com/kdeps/kartographer/graph"
 
@@ -42,6 +43,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/knowledge"
+	"github.com/kdeps/kdeps/v3/pkg/office"
 )
 
 //nolint:gochecknoglobals // enables test injection for filesystem and output
@@ -238,6 +240,16 @@ func docOptions() (kgsearch.DocOptions, error) {
 
 // readPlainText is the text of a file, also of a PDF or an office document.
 func readPlainText(path string) (string, error) {
+	if office.IsName(path) {
+		data, err := afero.ReadFile(AppFS, path)
+		if err != nil {
+			return "", err
+		}
+		// kartographer finds words in a damaged file too.
+		if text, textErr := office.Text(data); textErr == nil {
+			return norm.NFC.String(text), nil
+		}
+	}
 	text, err := kgsearch.ReadText(path)
 	return plainText([]byte(text)), err
 }
@@ -345,6 +357,14 @@ func (e *Executor) StartIndex(path string) int {
 // occurrence of query. Returns empty string if the file can't be read or the
 // query isn't found (keeps results compact but meaningful for the LLM).
 func generateSnippet(filePath, query string) string {
+	if isDocument(filePath) {
+		content, err := readPlainText(filePath)
+		if err != nil {
+			return ""
+		}
+		start, end := newQueryMatcher(query).find(content)
+		return kgsearch.Snippet(content, start, end, snippetContext())
+	}
 	f, err := os.Open(filePath)
 	if err != nil {
 		return ""

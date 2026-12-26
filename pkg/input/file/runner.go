@@ -30,9 +30,15 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"path/filepath"
+	"slices"
 	"strconv"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/executor/loader"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/office"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
 
 	"github.com/spf13/afero"
@@ -93,6 +99,8 @@ func formatByteSize(n int64) string {
 type fileInput struct {
 	Path    string `json:"path"`
 	Content string `json:"content"`
+	// notice says what of the file is not in Content.
+	notice string
 }
 
 // Run reads file content from stdin (plain text or JSON {"path":"...","content":"..."}),
@@ -141,17 +149,21 @@ func RunWithArg(
 // os.Stdin, allowing unit tests to inject controlled input without touching the real stdin.
 // argPath, when non-empty, is the highest-priority file path (from --file CLI flag).
 func runWithReader(
-	_ context.Context,
+	ctx context.Context,
 	workflow *domain.Workflow,
 	engine *executor.Engine,
-	_ *slog.Logger,
+	logger *slog.Logger,
 	r io.Reader,
 	argPath string,
 ) error {
 	kdeps_debug.Log("enter: file.runWithReader")
-	inp, err := readFileInput(r, workflow.Settings.Input, argPath)
+	inp, err := readFileInput(ctx, r, workflow.Settings.Input, argPath)
 	if err != nil {
 		return fmt.Errorf("file input: read: %w", err)
+	}
+
+	if inp.notice != "" && logger != nil {
+		logger.WarnContext(ctx, inp.notice)
 	}
 
 	req := &executor.RequestContext{
@@ -233,7 +245,7 @@ func readStdinAsFileInput(r io.Reader) (fileInput, error) {
 	return inp, nil
 }
 
-func loadContentFromPath(inp fileInput) (fileInput, error) {
+func loadContentFromPath(ctx context.Context, inp fileInput) (fileInput, error) {
 	if inp.Content != "" || inp.Path == "" {
 		return inp, nil
 	}
@@ -253,8 +265,35 @@ func loadContentFromPath(inp fileInput) (fileInput, error) {
 	if readErr != nil {
 		return inp, fmt.Errorf("read file %s: %w", inp.Path, readErr)
 	}
-	inp.Content = textenc.Text(fileData, "")
+	inp.Content, inp.notice = contentOf(ctx, inp.Path, fileData)
 	return inp, nil
+}
+
+// contentOf is the text of a file, and a notice about what is not in it. A
+// spreadsheet is the CSV of its first sheet, so that fromCSV reads it. A
+// document without text keeps its bytes: a workflow can use only the path.
+func contentOf(ctx context.Context, path string, data []byte) (string, string) {
+	if book, err := office.OpenWorkbook(data); err == nil {
+		if sheet, sheetErr := book.Sheet(""); sheetErr == nil {
+			return sheet.CSV(), sheetNotice(filepath.Base(path), book, sheet)
+		}
+	}
+	if text, isDocument, err := loader.DocumentText(ctx, path, data); isDocument && err == nil {
+		return text, ""
+	}
+	return textenc.Text(data, ""), ""
+}
+
+func sheetNotice(file string, book *office.Workbook, sheet *office.Sheet) string {
+	var parts []string
+	if sheet.NoResult > 0 {
+		parts = append(parts, file+" "+office.NoResultNote(sheet.NoResult))
+	}
+	if len(book.Names) > 1 {
+		others := slices.DeleteFunc(slices.Clone(book.Names), func(n string) bool { return n == sheet.Name })
+		parts = append(parts, notices.Text("file.first_sheet_only", "file", file, "sheets", strings.Join(others, ", ")))
+	}
+	return strings.Join(parts, ". ")
 }
 
 // readFileInput reads the file input from r (typically os.Stdin).
@@ -267,7 +306,7 @@ func loadContentFromPath(inp fileInput) (fileInput, error) {
 //
 // Stdin is only read when no path has been resolved from steps 1-3, preventing
 // terminal blocking when --file, KDEPS_FILE_PATH, or file.path are in use.
-func readFileInput(r io.Reader, cfg *domain.InputConfig, argPath string) (fileInput, error) {
+func readFileInput(ctx context.Context, r io.Reader, cfg *domain.InputConfig, argPath string) (fileInput, error) {
 	kdeps_debug.Log("enter: readFileInput")
 	inp := fileInput{Path: resolveFilePath(argPath, cfg)}
 
@@ -279,7 +318,7 @@ func readFileInput(r io.Reader, cfg *domain.InputConfig, argPath string) (fileIn
 		inp = stdinInp
 	}
 
-	inp, err := loadContentFromPath(inp)
+	inp, err := loadContentFromPath(ctx, inp)
 	if err != nil {
 		return inp, err
 	}

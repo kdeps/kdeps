@@ -55,8 +55,8 @@ func readPDFPages(ctx context.Context, data []byte, password string) ([]Document
 	var docs []Document
 	fonts := make(map[string]*pdf.Font)
 	for n := 1; n <= total; n++ {
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return nil, ctxErr
+		if ctx != nil && ctx.Err() != nil { // a chat outside a request has no context
+			return nil, ctx.Err()
 		}
 		page := reader.Page(n)
 		if page.V.IsNull() {

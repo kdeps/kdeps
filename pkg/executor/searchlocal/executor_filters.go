@@ -29,6 +29,7 @@ import (
 	"golang.org/x/text/unicode/norm"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/office"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
@@ -72,12 +73,27 @@ func plainText(data []byte) string {
 	return norm.NFC.String(textenc.Text(data, ""))
 }
 
+// documentText is the text of a file as a query sees it. path is walk-derived
+// from a caller-supplied root.
+func documentText(path string) (string, error) {
+	if isDocument(path) {
+		return readPlainText(path)
+	}
+	data, err := afero.ReadFile(AppFS, path)
+	return plainText(data), err
+}
+
+// isDocument reports a PDF or an office file, whose bytes are not its text.
+func isDocument(path string) bool {
+	return office.IsName(path) || strings.EqualFold(filepath.Ext(path), ".pdf")
+}
+
 func contentMatchesQuery(path string, m *queryMatcher) bool {
-	data, readErr := afero.ReadFile(AppFS, path) // path is walk-derived from caller-supplied root
+	text, readErr := documentText(path)
 	if readErr != nil {
 		return false
 	}
-	start, _ := m.find(plainText(data))
+	start, _ := m.find(text)
 	return start >= 0
 }
 

@@ -845,9 +845,10 @@ kdeps sends each file in the form that the provider needs:
 |---|---|
 | JPEG, PNG, GIF, WebP and other images | The image |
 | Text: `.txt`, `.md`, `.csv`, `.json`, code | The text, below the prompt, with the file name |
-| PDF, Office, ZIP and other binary files | Nothing. The step fails with an error |
+| PDF, Word, Excel, PowerPoint, OpenDocument | The text, below the prompt, with the file name. A sheet is CSV, other text is Markdown |
+| ZIP, sound, a scanned PDF and other files without text | Nothing. The step fails with an error |
 
-- For a PDF, read the text first with [`load_document`](/reference/resources/loader). Then put the text in the prompt.
+- A PDF or an Office file is sent in full. For a long one, use [`load_document`](/reference/resources/loader) and send only the parts that you need.
 - One entry can give a list of paths: `"{{ info('files') }}"` attaches all uploads.
 - If the request has no such upload, the answer is a 400 error. To make the file optional, use `"{{ default(get('file', 'filepath'), '') }}"`.
 - An entry is a path, not a URL.

@@ -21,7 +21,7 @@ Always available. No environment variables required.
 
 | Tool | Description |
 |------|-------------|
-| `read_file` | Read a text file with a 1-based line number on every line. PDF, DOCX, EPUB, RTF and ODT are refused with a pointer to `load_document`, which extracts their text |
+| `read_file` | Read a text file with a 1-based line number on every line. PDF, Office, OpenDocument, EPUB and RTF files are refused with a pointer to `load_document`, which extracts their text |
 | `write_file` | Write or overwrite a file with the exact bytes given (no newline translation), then read it back to verify |
 | `edit_file` | Replace or append on one line: `line` or `match`, then `text` or `append` |
 | `list_files` | List directory contents |
@@ -331,7 +331,7 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `generate_image` | Make a picture from a text with OpenAI or a local HTTP server; a declared HTTP tool |
 | `ocr_image` | Extract text from an image via tesseract (local, no API key); a [declared exec tool](/reference/agent-loop/tools#declared-exec-tools) |
 | `ocr_pdf` | Extract text from a scanned PDF via tesseract, page by page (local, no API key); a [declared python tool](/reference/agent-loop/tools#declared-python-tools) |
-| `load_document` | Load and extract text from a document |
+| `load_document` | Read the text of a PDF, Word, Excel, PowerPoint or OpenDocument file, a web page, a CSV file or a directory |
 
 ## Harness reminders
 

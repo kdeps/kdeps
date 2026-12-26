@@ -25,6 +25,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/executor/loader"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
@@ -136,21 +137,30 @@ func (e *Executor) addChatFile(files *chatFiles, ctx *executor.ExecutionContext,
 		return fmt.Errorf("chat.files: failed to read file: %w", err)
 	}
 	mimeType, isText := chatFileType(name, mimeType, data)
+	addText := func(text string) {
+		files.texts = append(files.texts, fmt.Sprintf("<file name=%q>\n%s\n</file>", name, strings.TrimSpace(text)))
+	}
+	document, isDocument, documentErr := loader.DocumentText(chatContext(ctx), name, data)
 	switch {
+	case isDocument && documentErr == nil:
+		addText(document)
+		return nil
+	case isDocument:
+		err = fmt.Errorf("chat.files: %s: %w", name, documentErr)
 	case len(data) == 0:
 		err = fmt.Errorf("chat.files: %s is empty", name)
 	case isText:
-		text := strings.TrimSpace(textenc.Text(data, ""))
-		files.texts = append(files.texts, fmt.Sprintf("<file name=%q>\n%s\n</file>", name, text))
+		addText(textenc.Text(data, ""))
 		return nil
 	case strings.HasPrefix(mimeType, "image/"):
 		files.images = append(files.images, dataURI(mimeType, data))
 		return nil
-	case mimeType == "application/pdf":
-		err = fmt.Errorf("chat.files: %s is a PDF, and a chat takes images and text files: "+
-			"read its text first, with component: load_document", name)
 	default:
-		err = fmt.Errorf("chat.files: %s is %s, and a chat takes images and text files", name, mimeType)
+		err = fmt.Errorf(
+			"chat.files: %s is %s, and a chat takes images, text files, PDF and Office files",
+			name,
+			mimeType,
+		)
 	}
 	if uploaded {
 		return domain.NewAppError(domain.ErrCodeValidation, err.Error())

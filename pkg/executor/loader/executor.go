@@ -197,6 +197,11 @@ var extensionLoaderTypes = map[string]string{
 	".epub": "epub",
 	".rtf":  "rtf",
 	".odt":  "odt",
+	".xlsx": "xlsx",
+	".xlsm": "xlsx",
+	".ods":  "ods",
+	".pptx": "pptx",
+	".odp":  "odp",
 }
 
 // DetectTypeFromExtension maps a file's extension to a loader type,
@@ -249,14 +254,12 @@ func loadDocumentsOfType(ctx context.Context, cfg *domain.LoaderConfig) ([]Docum
 		return loadHTMLLynx(ctx, cfg.Source)
 	case "pandoc":
 		return loadPandoc(ctx, cfg.Source)
-	case "docx":
-		return loadDOCX(ctx, cfg.Source)
+	case "docx", "odt", "xlsx", "ods", "pptx", "odp":
+		return loadOffice(cfg.Source, loaderType, cfg.Columns)
 	case "epub":
 		return loadEPUB(ctx, cfg.Source)
 	case "rtf":
 		return loadRTF(ctx, cfg.Source)
-	case "odt":
-		return loadODT(ctx, cfg.Source)
 	case "textutil":
 		return loadTextutil(ctx, cfg.Source)
 	case "directory":
@@ -265,7 +268,7 @@ func loadDocumentsOfType(ctx context.Context, cfg *domain.LoaderConfig) ([]Docum
 		return loadNotionDirectory(cfg.Source)
 	}
 	return nil, fmt.Errorf(
-		"loader: unknown type %q (use text, html, html_lynx, csv, pdf, pandoc, docx, epub, rtf, odt, textutil, directory, notion)",
+		"loader: unknown type %q (use text, html, html_lynx, csv, pdf, docx, xlsx, pptx, odt, ods, odp, epub, rtf, pandoc, textutil, directory, notion)",
 		loaderType,
 	)
 }
@@ -275,7 +278,11 @@ func loadText(ctx context.Context, source string) ([]Document, error) {
 	if err != nil {
 		return nil, fmt.Errorf("loader text: %w", err)
 	}
-	docs, loadErr := documentloaders.NewText(strings.NewReader(textenc.Text(data, ""))).Load(ctx)
+	text, isText := textenc.Read(data, "")
+	if !isText {
+		return nil, notText(source, data)
+	}
+	docs, loadErr := documentloaders.NewText(strings.NewReader(text)).Load(ctx)
 	if loadErr != nil {
 		return nil, fmt.Errorf("loader text: %s: %w", source, loadErr)
 	}
@@ -362,7 +369,7 @@ func loadDirectory(ctx context.Context, source string) ([]Document, error) {
 // t with its own loader: such files are not text themselves.
 func extractsText(t string) bool {
 	switch t {
-	case "pdf", "docx", "epub", "rtf", "odt":
+	case "pdf", "docx", "epub", "rtf", "odt", "xlsx", "ods", "pptx", "odp":
 		return true
 	}
 	return false
@@ -492,9 +499,6 @@ func loadPandoc(ctx context.Context, source string) ([]Document, error) {
 	}, nil
 }
 
-// loadDOCX extracts text from a .docx file via pandoc.
-func loadDOCX(ctx context.Context, source string) ([]Document, error) { return loadPandoc(ctx, source) }
-
 // loadEPUB extracts text from an .epub file via pandoc.
 func loadEPUB(ctx context.Context, source string) ([]Document, error) { return loadPandoc(ctx, source) }
 
@@ -509,9 +513,6 @@ func loadRTF(ctx context.Context, source string) ([]Document, error) {
 	}
 	return nil, errors.New("loader rtf: neither pandoc nor textutil found in PATH")
 }
-
-// loadODT extracts text from an .odt file via pandoc.
-func loadODT(ctx context.Context, source string) ([]Document, error) { return loadPandoc(ctx, source) }
 
 // loadTextutil extracts text using macOS textutil (supports .rtf, .doc, .webarchive).
 func loadTextutil(ctx context.Context, source string) ([]Document, error) {
