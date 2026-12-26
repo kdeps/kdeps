@@ -207,7 +207,7 @@ The body is `4`. A missing required argument is a `400`.
 | `sheet_write` | `file_path`, `rows` or `cells` | `sheet`, `columns`, `append`, `key`, `headerRow` |
 | `word_write` | `file_path`, `content` or `template` | `values` |
 | `calendar_read` | | `calendar`, `from`, `to`, `query`, `limit`, `timezone` |
-| `calendar_write` | `calendar` | `title`, `start`, `end` or `minutes`, `location`, `description`, `url`, `attendees`, `repeat`, `reminder`, `busy`, `id`, `occurrence`, `cancel`, `if_free`, `invite`, `timezone` |
+| `calendar_write` | | `calendar`, `title`, `start`, `end` or `minutes`, `location`, `description`, `url`, `attendees`, `repeat`, `reminder`, `busy`, `id`, `occurrence`, `cancel`, `if_free`, `invite`, `timezone` |
 | `calendar_free` | | `calendar`, `from`, `to`, `minutes`, `hours`, `weekdays`, `gap`, `step`, `limit`, `timezone` |
 | `search_local` | query or glob | neither: `search_local: give a query (or a glob) to search for`; path `/`: `search_local: operation on root directory '/' is blocked (set KDEPS_ALLOW_ROOT=true to permit)` |
 | `memory_save`, `memory_search`, `memory_delete` | `key` and `value`, `query`, `key` | They use the [memory of the project](/reference/agent-loop/memory) that this kdeps process runs in |

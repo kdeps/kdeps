@@ -8,7 +8,7 @@ seeAlso: calendar_read
 parameters:
   calendar:
     type: string
-    description: 'The path or the address of an .ics file, such as the address that Google Calendar, Outlook or iCloud gives for iCal. More than one with commas between them. Without it, the calendar of the user (CALENDAR_URL)'
+    description: 'The path or the address of an .ics file, such as the address that Google Calendar, Outlook or iCloud gives for iCal. More than one with commas between them. caldav:Work is the calendar Work of the user on a server. Without it, all calendars of the user (CALENDAR_URL, CALDAV_URL)'
   minutes:
     type: number
     default: 30

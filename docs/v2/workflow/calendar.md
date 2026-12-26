@@ -5,7 +5,7 @@ description: Make an agent that reads your calendar, offers free times, makes ap
 
 # Calendars and appointments
 
-An agent can read a calendar, find the times that are free, make an appointment and invite people. It works with every calendar that has an address for iCal, and with an `.ics` file.
+An agent can read a calendar, find the times that are free, make an appointment and invite people. It works with every calendar that has an address for iCal, with an `.ics` file, and with a calendar server (CalDAV).
 
 ## Connect your calendar
 
@@ -25,6 +25,8 @@ kdeps secret set calendar_url      # or CALENDAR_URL in .env
 ```
 
 For more than one calendar, put commas between the addresses. A program can need some minutes, and Google up to some hours, before a new event is at the address.
+
+For iCloud, Nextcloud, Fastmail and other servers with CalDAV, an agent can also [write in the calendar](#use-a-calendar-on-a-server).
 
 ## Read the events
 
@@ -139,6 +141,48 @@ component:
 
 Runs that write to the same file at the same time wait for each other.
 
+## Use a calendar on a server
+
+With CalDAV, an agent reads and changes the calendar that you see on your phone. iCloud, Nextcloud, Fastmail, Radicale and many other providers have it. Google and Microsoft do not take a password for it: for these, read the iCal address and [send invitations](#take-bookings-and-send-invitations) to your own address.
+
+```bash
+kdeps secret set caldav_url         # or CALDAV_URL, CALDAV_USERNAME and CALDAV_PASSWORD in .env
+kdeps secret set caldav_username
+kdeps secret set caldav_password    # iCloud, Fastmail, Nextcloud: an app password
+```
+
+| Provider | `caldav_url` |
+|---|---|
+| iCloud | `https://caldav.icloud.com` |
+| Fastmail | `https://caldav.fastmail.com` |
+| Nextcloud | `https://cloud.example.com/remote.php/dav` |
+| Another one | The CalDAV address in the help of the provider, or the address of one calendar |
+
+kdeps finds the calendars of the account. `calendar_read` and `calendar_free` use all of them, and `caldav:` with a name is one of them:
+
+<div v-pre>
+
+```yaml
+# resources/visit.yaml
+actionId: visit
+component:
+  name: calendar_write
+  with:
+    calendar: "caldav:Work"       # not necessary when the account has one calendar
+    title: "Visit of {{ get('name') }}"
+    start: "{{ get('start') }}"
+    minutes: 30
+    if_free: true
+```
+
+</div>
+
+- The inputs are the same as for a file. `if_free` looks in all calendars of the account.
+- To change or cancel, the `id` is sufficient. kdeps finds the calendar.
+- When somebody else changes the same event at that moment, kdeps reads it again and makes the change in the new version.
+- Some servers, such as iCloud, send the invitations to `attendees` themselves. Then do not send one with `email_send` too.
+- The password goes only to the site in `caldav_url`, and only over `https`, or to a server on this computer or the local network.
+
 ## Take bookings and send invitations
 
 This API books a visit when the time is one of the free times. The visitor gets an email with buttons to accept, and the mail program puts the visit in their calendar. It uses the [account for email](/workflow/resources/email).
@@ -251,7 +295,7 @@ chat:
 
 </div>
 
-With `calendar_write` in `tools`, the chat can also make appointments in a file. It needs the [permission mode](/reference/agent-loop/tools) `workspace-write`, as `write_file` does.
+With `calendar_write` in `tools`, the chat can also make appointments. It needs the [permission mode](/reference/agent-loop/tools) `workspace-write`, as `write_file` does.
 
 The model does not see the address of the calendar. It does see the titles and the descriptions of the events, so for a chat with visitors give it only `calendar_free`.
 
@@ -275,7 +319,10 @@ deploy:
 | `it answered 404 Not Found` | The address changed or was reset. Copy it again |
 | `it answered with something else than a calendar` | This is the address of a page. Copy the one for iCal or ICS |
 | `the event "..." is not in the list` in `notes` | The event has a date or a repeat that kdeps cannot read. The other events are there |
-| `an iCal address is only to read` | Write to a file, and send the invitation by email |
+| `an iCal address is only to read` | Write to a file and send the invitation by email, or use a calendar on a server |
+| `... refused the sign-in` | Make an app password in the security settings of the account |
+| `... is not a calendar server, or CALDAV_URL needs a longer address` | Look for CalDAV in the help of the provider |
+| `the account has more than one calendar` | Set `calendar: "caldav:Work"` with one of the names |
 | `... is not there yet, so it has no events` in `notes` | The file is made by the first `calendar_write`. If you expected events, look at the path |
 
 ## Read next
