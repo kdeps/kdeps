@@ -36,7 +36,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
-
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
@@ -269,7 +269,9 @@ func (s *websocketSource) dial(ctx context.Context, data map[string]any) (*webso
 	if err = nethosts.Check(target.Hostname()); err != nil {
 		return nil, err
 	}
-	conn, resp, err := websocket.DefaultDialer.DialContext(ctx, target.String(), hdr)
+	dialer := *websocket.DefaultDialer
+	dialer.Proxy, dialer.TLSClientConfig = nethosts.EnvProxy, netenv.TLSConfig()
+	conn, resp, err := dialer.DialContext(ctx, target.String(), hdr)
 	if resp != nil && resp.Body != nil {
 		_ = resp.Body.Close()
 	}

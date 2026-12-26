@@ -32,6 +32,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 )
 
 // wsServer is a fake websocket service. script runs for each connection.
@@ -269,6 +270,26 @@ func TestWebsocket_SessionErrors(t *testing.T) {
 			func(context.Context, Event) error { return assert.AnError }),
 		assert.AnError.Error(),
 	)
+}
+
+// A service is reached through the proxy of the company network.
+func TestWebsocket_UsesTheProxy(t *testing.T) {
+	_, _, _, opts := setup(t)
+	asked := make(chan string, 1)
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked <- r.Method + " " + r.Host
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer proxy.Close()
+	for _, name := range append(netenv.ProxyVars(), netenv.NoProxyVars()...) {
+		t.Setenv(name, "")
+	}
+	t.Setenv("HTTPS_PROXY", proxy.URL)
+	s, err := newWebsocketSource(&domain.ListenWebsocketSpec{URL: "wss://chat.example.com/socket"}, "s", opts.Logger)
+	require.NoError(t, err)
+	err = s.session(t.Context(), func(context.Context, Event) error { return nil })
+	require.ErrorContains(t, err, "connect: ")
+	assert.Equal(t, "CONNECT chat.example.com:443", <-asked)
 }
 
 func TestWebsocket_RunReconnectsAndStops(t *testing.T) {
