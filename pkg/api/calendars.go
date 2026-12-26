@@ -30,6 +30,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -326,6 +327,14 @@ func calendarEvents(
 	var out []namedEvent
 	var notes []string
 	for _, source := range sources {
+		if name, onServer := serverCalendar(source); onServer {
+			events, more, serverErr := serverEvents(ctx, name, when.zone, from, to)
+			if serverErr != nil {
+				return nil, nil, serverErr
+			}
+			out, notes = append(out, events...), append(notes, more...)
+			continue
+		}
 		data, name, readErr := readCalendar(ctx, source, own)
 		if !own && errors.Is(readErr, os.ErrNotExist) {
 			// The first calendar_write makes it.
@@ -345,6 +354,7 @@ func calendarEvents(
 		}
 		notes = append(notes, more...)
 	}
+	slices.SortStableFunc(out, func(a, b namedEvent) int { return a.Start.Compare(b.Start) })
 	return out, notes, nil
 }
 
@@ -358,14 +368,16 @@ func calendarFiles(args map[string]any) []string {
 	var out []string
 	names, _ := namesArg(args, argCalendar) // the call itself reports the error
 	for _, name := range names {
-		if _, isAddress := calendarAddress(name); !isAddress {
+		_, isAddress := calendarAddress(name)
+		if _, onServer := serverCalendar(name); !isAddress && !onServer {
 			out = append(out, name)
 		}
 	}
 	return appendPaths(out, args[argInvite])
 }
 
-// calendarSources are the files and addresses in calendar, or in CALENDAR_URL.
+// calendarSources are the files and addresses in calendar, or in CALENDAR_URL
+// and the calendars of the account in CALDAV_URL.
 // It reports whether the user set them, and not the call.
 func calendarSources(args map[string]any) ([]string, bool, error) {
 	out, err := namesArg(args, argCalendar)
@@ -378,10 +390,13 @@ func calendarSources(args map[string]any) ([]string, bool, error) {
 		if out, err = namesArg(map[string]any{argCalendar: set}, argCalendar); err != nil {
 			return nil, false, err
 		}
+		if serverIsSet() {
+			out = append(out, serverPrefix)
+		}
 	}
 	if len(out) == 0 {
 		return nil, false, fmt.Errorf("give calendar (the path or the address of an .ics file), or set %s "+
-			"(or the vault secret calendar_url)", envCalendar)
+			"(or the vault secret calendar_url), or %s for a calendar server", envCalendar, envServer)
 	}
 	return out, own, nil
 }
@@ -495,16 +510,25 @@ func CalendarWrite(ctx context.Context, args map[string]any) (string, error) {
 
 func calendarWrite(ctx context.Context, args map[string]any) (map[string]any, error) {
 	source := strings.TrimSpace(stringArg(args, argCalendar))
+	if source == "" && serverIsSet() {
+		source = serverPrefix
+	}
+	if name, onServer := serverCalendar(source); onServer {
+		return writeOnServer(ctx, name, args)
+	}
 	if _, isAddress := calendarAddress(source); isAddress {
 		return nil, errors.New("calendar: an iCal address is only to read. Give the path of an .ics file, " +
-			"and send the invitation by email to get the event in another calendar")
+			"or set CALDAV_URL for a calendar server")
 	}
 	file, err := icsPath(ctx, argCalendar, source)
 	if err != nil {
 		return nil, err
 	}
-	change, zone, err := changeArg(ctx, args)
+	change, zone, err := changeArg(args)
 	if err != nil {
+		return nil, err
+	}
+	if err = addOthers(ctx, change, zone); err != nil {
 		return nil, err
 	}
 	invite, err := invitePath(ctx, args, file)
@@ -599,7 +623,7 @@ func icsPath(ctx context.Context, arg, name string) (string, error) {
 }
 
 // changeArg reads the event of a call.
-func changeArg(ctx context.Context, args map[string]any) (*calendar.Change, *time.Location, error) {
+func changeArg(args map[string]any) (*calendar.Change, *time.Location, error) {
 	zone, err := zoneArg(args)
 	if err != nil {
 		return nil, nil, err
@@ -627,11 +651,6 @@ func changeArg(ctx context.Context, args map[string]any) (*calendar.Change, *tim
 	}
 	if err = spanArg(c, args, zone); err != nil {
 		return nil, nil, err
-	}
-	if c.IfFree && !c.Start.IsZero() && calendarIsSet() {
-		if c.Others, err = otherEvents(ctx, c, zone); err != nil {
-			return nil, nil, err
-		}
 	}
 	return c, zone, nil
 }
@@ -729,19 +748,23 @@ func addressList(text string) ([]calendar.Attendee, error) {
 	return out, nil
 }
 
-func calendarIsSet() bool { return cmp.Or(envOrSecret(envCalendar), envOrSecret(secretCalendar)) != "" }
+func calendarIsSet() bool {
+	return cmp.Or(envOrSecret(envCalendar), envOrSecret(secretCalendar)) != "" || serverIsSet()
+}
 
-// otherEvents are the events of the calendar of the user at the time of a new
-// event, and in the year after it for one that repeats.
-func otherEvents(ctx context.Context, c *calendar.Change, zone *time.Location) ([]calendar.Event, error) {
-	to := c.Start.AddDate(1, 1, 0)
-	found, _, err := calendarEvents(ctx, nil, period{zone: zone}, c.Start.AddDate(0, 0, -1), to)
+// addOthers reads the events of the calendars of the user, for if_free: at the
+// time of the event, and in the year after it for one that repeats.
+func addOthers(ctx context.Context, c *calendar.Change, zone *time.Location) error {
+	if !c.IfFree || c.Start.IsZero() || !calendarIsSet() {
+		return nil
+	}
+	found, _, err := calendarEvents(ctx, nil, period{zone: zone}, c.Start.AddDate(0, 0, -1), c.Start.AddDate(1, 1, 0))
 	if err != nil {
-		return nil, err
+		return err
 	}
-	out := make([]calendar.Event, 0, len(found))
+	c.Others = make([]calendar.Event, 0, len(found))
 	for _, e := range found {
-		out = append(out, e.Event)
+		c.Others = append(c.Others, e.Event)
 	}
-	return out, nil
+	return nil
 }

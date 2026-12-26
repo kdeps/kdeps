@@ -1,15 +1,14 @@
-version: 1.0.0
+version: 1.1.0
 kdeps: ">=3.43.2"
 category: calendar
-description: 'Add an event to a calendar file (.ics), change one, or cancel one. A new event needs title and start. To change or cancel, give the id and only what changes. It can also make the invitation for the people who come.'
-constraints: 'It writes a file only. Nobody gets a message: to invite people, set invite and send that file with email_send. When done is busy, nothing was written: offer another time.'
+description: 'Add an event to a calendar, change one, or cancel one. The calendar is a file (.ics) or one on a server. A new event needs title and start. To change or cancel, give the id and only what changes. It can also make the invitation for the people who come.'
+constraints: 'kdeps sends no message to the people who come: to invite them, set invite and send that file with email_send. When done is busy, nothing was written: offer another time.'
 outputFormat: '{"done": "added", "changed", "cancelled" or "busy", "event": {"id", "title", "start", "end", ...}, "conflicts": [events], "invite": path}'
 seeAlso: calendar_read, calendar_free, email_send
 parameters:
   calendar:
     type: string
-    required: true
-    description: 'The path of the .ics file. It is made when it is not there'
+    description: 'The path of an .ics file, which is made when it is not there, or caldav:Work for the calendar Work of the user on a server. Without it, the calendar on the server (CALDAV_URL)'
   title:
     type: string
     description: 'The title of the event'
@@ -54,7 +53,7 @@ parameters:
     description: 'Remove the event with this id'
   if_free:
     type: boolean
-    description: 'Write the event only when the time is free in the file, and in the calendar of the user when it is set (CALENDAR_URL)'
+    description: 'Write the event only when the time is free in the calendar, and in the other calendars of the user (CALENDAR_URL, CALDAV_URL)'
   invite:
     type: string
     description: 'A path for the invitation (.ics). email_send with this file in attachments sends it with buttons to accept'

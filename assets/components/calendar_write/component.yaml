@@ -2,14 +2,13 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: calendar_write
-  description: Add, change or cancel an event in a calendar file (.ics)
-  version: "1.0.0"
+  description: Add, change or cancel an event in a calendar (.ics file or CalDAV server)
+  version: "1.1.0"
 interface:
   inputs:
     - name: calendar
       type: string
-      required: true
-      description: 'The path of the .ics file. It is made when it is not there'
+      description: 'The path of an .ics file, which is made when it is not there, or caldav:Work for the calendar Work on the server. Without it, the calendar on the server (CALDAV_URL)'
     - name: title
       type: string
       description: 'The title of the event'
@@ -54,7 +53,7 @@ interface:
       description: 'Remove the event with this id'
     - name: if_free
       type: boolean
-      description: 'Write the event only when the time is free in the file, and in the calendar of the user when it is set (CALENDAR_URL)'
+      description: 'Write the event only when the time is free in the calendar, and in the other calendars of the user (CALENDAR_URL, CALDAV_URL)'
     - name: invite
       type: string
       description: 'A path for the invitation (.ics). email_send with this file in attachments sends it with buttons to accept'

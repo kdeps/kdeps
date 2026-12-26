@@ -3,12 +3,12 @@ kind: Component
 metadata:
   name: calendar_free
   description: Find free times for an appointment in a calendar
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: calendar
       type: string
-      description: 'The path or the address of an .ics file, such as the address that Google Calendar, Outlook or iCloud gives for iCal. More than one with commas between them. Without it, the calendar of the user (CALENDAR_URL)'
+      description: 'The path or the address of an .ics file, such as the address that Google Calendar, Outlook or iCloud gives for iCal. More than one with commas between them. caldav:Work is the calendar Work of the user on a server. Without it, all calendars of the user (CALENDAR_URL, CALDAV_URL)'
     - name: minutes
       type: number
       default: 30

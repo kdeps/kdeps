@@ -336,7 +336,7 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `sheet_write` | Write rows or cells to a sheet of an Excel file, or make the file |
 | `word_write` | Make a Word file from Markdown, or fill in a Word template |
 | `calendar_read` | Read the events of a calendar (`.ics` file or address) in a period |
-| `calendar_write` | Add, change or cancel an event in a calendar file, and make the invitation |
+| `calendar_write` | Add, change or cancel an event in a calendar (`.ics` file or CalDAV server), and make the invitation |
 | `calendar_free` | Find free times for an appointment in one or more calendars |
 
 ## Harness reminders
