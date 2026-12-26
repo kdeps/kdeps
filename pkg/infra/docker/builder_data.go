@@ -35,7 +35,6 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/infra/texttmpl"
-	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/security/deployenv"
 )
 
@@ -142,7 +141,6 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		UVImageTag:           uvTag,
 		LlamafileModels:      llamafileModels,
 		Pybot:                pybotArchive(workflow, installOllama),
-		CompanyCA:            netenv.ImageCALines(),
 	}, nil
 }
 

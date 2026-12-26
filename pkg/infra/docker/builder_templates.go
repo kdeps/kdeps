@@ -21,10 +21,12 @@ package docker
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/texttmpl"
+	"github.com/kdeps/kdeps/v3/pkg/netenv"
 )
 
 const (
@@ -43,7 +45,23 @@ func (b *Builder) generateDockerfile(ctx context.Context, workflow *domain.Workf
 	if err != nil {
 		return "", err
 	}
-	return b.renderWorkflowTemplate(ctx, tmplDockerfile, templateStr, workflow)
+	dockerfile, err := b.renderWorkflowTemplate(ctx, tmplDockerfile, templateStr, workflow)
+	if err != nil {
+		return "", err
+	}
+	return withCompanyCA(dockerfile), nil
+}
+
+// withCompanyCA adds the certificate of the company network after the FROM line.
+// It is not a field of the template: a kdeps without the field gets the newest
+// template too, and would fail on it.
+func withCompanyCA(dockerfile string) string {
+	lines := netenv.ImageCALines()
+	from, rest, found := strings.Cut(dockerfile, "\n")
+	if lines == "" || !found {
+		return dockerfile
+	}
+	return from + "\n\n" + lines + "\n" + rest
 }
 
 func resolveDockerfileTemplate(baseOS string) (string, error) {

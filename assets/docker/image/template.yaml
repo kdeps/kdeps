@@ -1,2 +1,2 @@
-version: 1.8.0
-kdeps: ">=3.42.1"
+version: 1.8.1
+kdeps: ">=3.41.1"
