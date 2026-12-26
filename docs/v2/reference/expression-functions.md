@@ -121,6 +121,7 @@ Accesses input data (similar to `get` but strictly for inputs).
 input('q')                   # Get query param
 input('amount')              # Get the amount field (query, header or body)
 request.body                 # The whole request body
+input()                      # The same: the whole body, or the whole event of a listener
 ```
 
 ### Output(resourceId)

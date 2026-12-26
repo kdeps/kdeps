@@ -26,6 +26,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
 
 // TestExecutionContext_Input_MediaTranscriptFile covers transcript/media/file branches.
@@ -153,4 +154,18 @@ func TestExecutionContext_Input_AutoDetectNamedSpecials(t *testing.T) {
 	val, err = ctx.Input("inputFilePath")
 	require.NoError(t, err)
 	assert.Equal(t, "/p", val)
+}
+
+func TestExecutionContext_Input_Whole(t *testing.T) {
+	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "w"}}
+	ctx, err := executor.NewExecutionContext(t.Context(), wf)
+	require.NoError(t, err)
+	got, err := ctx.Input("")
+	require.NoError(t, err)
+	assert.Equal(t, map[string]interface{}{}, got)
+	ctx.Request = &executor.RequestContext{Body: map[string]interface{}{"line": "a"}}
+	value, err := expression.NewEvaluator(ctx.API).Evaluate(
+		&domain.Expression{Raw: "input().line + input('line')", Type: domain.ExprTypeDirect}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, "aa", value)
 }

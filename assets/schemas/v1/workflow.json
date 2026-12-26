@@ -244,6 +244,32 @@
                       },
                       "start": {
                         "type": "string"
+                      },
+                      "watch": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          },
+                          "selector": {
+                            "type": "string"
+                          },
+                          "first": {
+                            "type": "string",
+                            "enum": [
+                              "skip",
+                              "run"
+                            ]
+                          },
+                          "failures": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        }
                       }
                     }
                   },

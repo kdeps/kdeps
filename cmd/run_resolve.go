@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 )
@@ -51,6 +52,7 @@ func resolveKagencyPackage(inputPath string) (string, func(), error) {
 	if err != nil {
 		return "", nil, fmt.Errorf("failed to extract agency package: %w", err)
 	}
+	datadir.Unpacked(tempDir, inputPath)
 	cleanup := func() { _ = os.RemoveAll(tempDir) }
 	applyBundledModelsDir(tempDir)
 
@@ -74,6 +76,7 @@ func resolveKdepsPackage(inputPath string) (string, func(), error) {
 	if err != nil {
 		return "", nil, fmt.Errorf("failed to extract package: %w", err)
 	}
+	datadir.Unpacked(tempDir, inputPath)
 
 	workflowPath := FindWorkflowFile(tempDir)
 	if workflowPath == "" {

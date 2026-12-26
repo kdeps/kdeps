@@ -432,10 +432,11 @@ deploy:
 | `idempotency.key`, `idempotency.ttl` | A template over `.event`. An event whose key ran before gets that run's result and does not run again. A failed run frees its key. The key survives a restart. Default `ttl`: 24h. |
 | `file.path`, `fifo.path` | The file to follow, or the named pipe to read. |
 | `framing` | `line` (default): the event is `{"line": "..."}`. `json`: each line is a JSON object, and its fields are the event. |
-| `poll.tool` | A kdeps API tool, such as a [connector](/reference/resources/connectors). Its reply must be JSON. |
+| `poll.tool` | A kdeps API tool, such as `http_request` or a [connector](/reference/resources/connectors). kdeps installs it on first use. A reply that is text and not JSON is the event `{"text": "..."}`. |
 | `poll.with` | The tool arguments. Each string is a template over `.cursor`. |
-| `poll.items` | A dotted path to the event list in the reply (`result`, `data.items`). A single object is one event. |
+| `poll.items` | A dotted path to the event list in the reply (`result`, `data.items`). A single object is one event. A path that leads nowhere is a warning in the log. |
 | `poll.cursor`, `poll.start` | The next cursor, a template over `.item` and `.cursor`, and the first cursor. |
+| `poll.watch` | Start a run only for what is new or changed: [Watch](#watch). |
 | `schedule.cron` | A five-field cron expression, or `@daily`, `@hourly`, `@weekly`. |
 | `schedule.every` | A fixed interval instead of `cron`: a Go duration of 1s or more (`15m`). |
 | `schedule.timezone`, `schedule.event` | The zone for `cron` (default: the [time zone of the workflow](/reference/workflow/configuration#runtime)), and fields to merge into each run input. The run input always has `time`, the tick time in RFC 3339. |
@@ -561,9 +562,23 @@ verify:                                                                         
 
 A `schedule` tick that comes while a run is busy waits in the queue, and runs after it. kdeps does not run the ticks it missed while it was stopped. With `deploy.scale.min: 0`, `kdeps run` keeps the timer and each tick starts the stopped workflow.
 
+### Watch
+
+`watch:` in a `poll:` compares each reply with the last one. See [Watch for changes](/workflow/watch) for examples.
+
+| Key | Meaning |
+|---|---|
+| `watch.id` | For a list: the dotted path to the field that names an item (`id`, `guid`). An item with a new id starts a run. Empty: the whole item is its id. |
+| `watch.value` | The dotted path to what kdeps compares (`data.price`). Empty: for one object, all of it but its `headers`; for a list, only the id counts. |
+| `watch.selector` | A CSS selector. The value is HTML, and kdeps compares the text of the elements that match. No match is a failed poll. |
+| `watch.first` | `skip` (default): the first look starts no run. `run`: it starts one for each thing it finds, with the change `new`. |
+| `watch.failures` | After this number of failed polls in a row, one run starts with the change `failed`. The first poll that works again starts one with `works`. Default `0`: never. |
+
+The event is the item with a field `watch`: `change` (`new`, `changed`, `failed`, `works`), `before` and `now`, and for an outage `error` and `since`. A run that fails starts again at the next poll, at most three times in total; with `key`, `delay` or `debounce` it does not. kdeps keeps the last values under `~/.kdeps/projects/`. Another tool, argument or path is another watch, and starts with a first look. An id that leaves the list and comes back is not new.
+
 ### Try a schedule
 
-To run a schedule now, give its name to `--tick`. kdeps runs the workflow one time, with the same input as a real tick, prints the result, and stops. `input('time')` is the current time.
+To run a schedule or a poll now, give its name to `--tick`. For a poll, kdeps calls the tool, and runs the workflow for the first item that it finds; it does not use or save the cursor and the last look. For a schedule, kdeps runs the workflow one time, with the same input as a real tick, prints the result, and stops. `input('time')` is the current time.
 
 ```bash
 kdeps run workflow.yaml --plan               # shows each listener and the next tick
@@ -648,7 +663,7 @@ Each run has its own [run status](#run-status). The items run in order, unless `
 
 When a poll fails, kdeps logs the error once and tries again. The wait doubles from `every` to at most 1m, until a poll works.
 
-kdeps saves the read position of a `file` listener and the cursor of a `poll` listener under `~/.kdeps/projects/`, never in the project. A restart goes on after the last event that ran. Each finished run prints `[listen ID] RESULT`; a failed run prints the error, and the listener goes on.
+kdeps saves the read position of a `file` listener, and the cursor and the last look of a `poll` listener, under `~/.kdeps/projects/`, never in the project. A restart goes on after the last event that ran. Each finished run prints `[listen ID] RESULT`; a failed run prints the error, and the listener goes on.
 
 A `file` listener keeps the line of each failed run in a file, and prints its path. kdeps does not run these lines again by itself, because a part of the run can be done already. To run them again, correct the cause, then put them back in the followed file:
 

@@ -23,6 +23,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -259,9 +260,16 @@ func report(opts Options, id string, result any, err error) {
 		_, _ = fmt.Fprintf(opts.Out, "[listen %s] skipped: the target step did not run\n", id)
 		return
 	}
-	out, mErr := json.Marshal(result)
-	if mErr != nil {
-		out = []byte(fmt.Sprint(result))
+	_, _ = fmt.Fprintf(opts.Out, "[listen %s] %s\n", id, resultText(result))
+}
+
+// resultText is a result as JSON in one line, with < > and & as they are.
+func resultText(result any) string {
+	var out strings.Builder
+	enc := json.NewEncoder(&out)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(result); err != nil {
+		return fmt.Sprint(result)
 	}
-	_, _ = fmt.Fprintf(opts.Out, "[listen %s] %s\n", id, out)
+	return strings.TrimSpace(out.String())
 }

@@ -25,6 +25,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/parser/yaml"
@@ -112,6 +113,9 @@ func ValidateWorkflow(workflow *domain.Workflow) error {
 		return nameOldFormat(validator.Located(err, path), path)
 	}
 	if _, err = checkDatabases(workflow); err != nil {
+		return err
+	}
+	if err = listen.CheckTools(listenSpecs(workflow)); err != nil {
 		return err
 	}
 	// A chat's tools are installed on first use; a name no tool has

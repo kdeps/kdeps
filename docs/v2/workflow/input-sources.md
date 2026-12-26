@@ -18,6 +18,7 @@ deploy:
 ## Read next
 
 - [Chat bots](/workflow/chat-bots) - make a bot for Telegram, Slack, Discord or WhatsApp
+- [Watch for changes](/workflow/watch) - start a run only when a page, a price or a service changed
 - [Input sources reference](/reference/workflow/input-sources) - every key, option and detail
 - [Workflow configuration](/workflow/configuration) - full `deploy` reference
 - [Workflow](/workflow/) - the request and the response

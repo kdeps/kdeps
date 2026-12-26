@@ -112,7 +112,7 @@ deploy:
           cursor: "{{.item.hash}}"        # saved; the next poll sends it as since
 ```
 
-The run reads the page with `input('text')`, `input('url')` and `input('title')`. The first poll starts a run for the current text.
+The run reads the page with `input('text')`, `input('url')` and `input('title')`. The first poll starts a run for the current text. For a page that needs no JavaScript, see [Watch for changes](/workflow/watch).
 
 ## Browser sessions
 

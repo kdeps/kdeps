@@ -30,7 +30,7 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 | `--mcp` | Serve each POST route of `apiServer` as an MCP tool on stdin and stdout, for an MCP client that starts kdeps. Other output goes to stderr. Set one of `--mcp` and `--a2a`. | `false` |
 | `--a2a` | Serve each POST route of `apiServer` as an A2A skill on stdin and stdout, for an A2A client that starts kdeps. Other output goes to stderr. It opens no port and needs no auth token. Set one of `--mcp` and `--a2a`. | `false` |
 | `--memory` | Turn the [long-term memory](/workflow/agent-loop/memory) on for each chat with `loop:` that does not set `loop.memory` | `false` |
-| `--tick` | Run one tick of this [schedule listener](/reference/workflow/input-sources#try-a-schedule) now, print the result, and stop. `--plan` shows the listener names. | |
+| `--tick` | Run one tick of this [schedule or poll listener](/reference/workflow/input-sources#try-a-schedule) now, print the result, and stop. `--plan` shows the listener names. | |
 | `--event` | Run the workflow once with this event of a [listener](/reference/workflow/input-sources#try-an-event), print the result, and stop. The value is a JSON object, or `@` and the name of a file that contains one. | |
 | `--listener` | The listener that `--event` is for. You need it only when the workflow has more than one listener. | |
 | `--plan` | Show what `kdeps run` does, and start nothing. See [Plan a run](#plan-a-run). | `false` |
@@ -76,7 +76,7 @@ Next: kdeps run workflow.yaml without --plan starts it
 ```
 
 - **Runs** is how the workflow takes requests. For a server, it shows the address and whether the port is free now. If the port is in use, `kdeps run` takes the next free port.
-- **Listeners** shows the name and the kind of each listener. For a schedule, it shows the next tick in the time zone of the schedule.
+- **Listeners** shows the name and the kind of each listener. For a schedule, it shows the next tick in the time zone of the schedule. For a poll, it shows the tool and the interval.
 - **Models** lists the model of each chat step. A local model gets the disk and RAM check of [`kdeps model`](#kdeps-model).
 - **Connects to** lists the hosts that the steps name, with the steps that use each: where the data of a run goes. A host that [`deploy.allowedHosts`](/reference/workflow/configuration#allowed-hosts) does not allow shows `REFUSED`.
 - **Configuration** lists missing connections, cloud API keys and environment variables. `kdeps run` stops on them.

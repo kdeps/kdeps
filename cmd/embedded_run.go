@@ -27,6 +27,7 @@ import (
 	"path/filepath"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
@@ -44,8 +45,7 @@ func RunEmbeddedPackage(ver, commit, execPath string) int {
 	mode, runArgs, argErr := parseEmbeddedArgs(os.Args[1:])
 	switch {
 	case argErr != nil:
-		fmt.Fprintf(os.Stderr, "Error: %v\n", argErr)
-		return embeddedUsageExit
+		return embeddedUsage(argErr)
 	case mode == embeddedHelp:
 		printEmbeddedHelp(os.Stdout, execPath, ver)
 		return 0
@@ -77,6 +77,7 @@ func RunEmbeddedPackage(ver, commit, execPath string) int {
 	}
 	tmpPath := tmpFile.Name()
 	defer os.Remove(tmpPath)
+	datadir.Unpacked(tmpPath, execPath)
 
 	// Stream from the known offset/size without buffering the whole payload.
 	if _, copyErr := runEmbeddedIOCopyFunc(tmpFile, io.NewSectionReader(f, offset, size)); copyErr != nil {
@@ -106,6 +107,12 @@ func RunEmbeddedPackage(ver, commit, execPath string) int {
 		return 1
 	}
 	return 0
+}
+
+// embeddedUsage prints a mistake in the arguments and returns the exit code.
+func embeddedUsage(err error) int {
+	fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+	return embeddedUsageExit
 }
 
 // detectEmbeddedArchiveType reads the first few tar entries from the section
