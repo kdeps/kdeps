@@ -378,7 +378,7 @@ else
     test_failed "listen - kdeps run --tick runs a schedule now and prints its result" "$OUT $(tail -5 "$SDIR/tick.err")"
 fi
 OUT=$(srun run workflow.yaml --tick nosuch 2>&1)
-if [ $? -ne 0 ] && output_grep_fixed 'no schedule or poll listener "nosuch"; the workflow has: tick' "$OUT"; then
+if [ $? -ne 0 ] && output_grep_fixed 'no schedule, poll or folder listener "nosuch"; the workflow has: tick' "$OUT"; then
     test_passed "listen - kdeps run --tick names the schedules for a wrong name"
 else
     test_failed "listen - kdeps run --tick names the schedules for a wrong name" "$OUT"
@@ -603,6 +603,75 @@ else
     test_failed "listen - an unknown storage" "$OUT"
 fi
 rm -rf "$SDIR"
+
+# A folder listener runs for each complete file, and a feed gives its items.
+FDIR=$(mktemp -d)
+mkdir -p "$FDIR/proj/resources" "$FDIR/home" "$FDIR/inbox" "$FDIR/www"
+FPORT=$((20000 + RANDOM % 20000))
+cat > "$FDIR/www/feed.xml" <<'XML'
+<rss version="2.0"><channel><title>Shop</title>
+<item><title>Pens are here</title><link>/pens</link><guid>7</guid></item></channel></rss>
+XML
+(cd "$FDIR/www" && exec python3 -m http.server "$FPORT" --bind 127.0.0.1 >/dev/null 2>&1) &
+FSRV=$!
+cat > "$FDIR/proj/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: folder-e2e, version: "1.0.0", targetActionId: tell}
+deploy:
+  input:
+    listen:
+      - id: inbox
+        folder: {path: "$(to_native_path "$FDIR/inbox")", match: "*.txt", every: 1s}
+      - id: news
+        poll:
+          tool: feed_read
+          every: 1h
+          with: {url: "http://127.0.0.1:${FPORT}/feed.xml"}
+          items: items
+          watch: {id: id}
+YAML
+cat > "$FDIR/proj/resources/tell.yaml" <<'YAML'
+actionId: tell
+apiResponse:
+  response: "{{ input('watch').change }} {{ default(input('name'), input('title')) }}"
+YAML
+frun() {
+    (cd "$FDIR/proj" && HOME="$FDIR/home" USERPROFILE="$(to_native_path "$FDIR/home")" "$KDEPS_BIN" "$@")
+}
+for _ in $(seq 1 50); do
+    command curl -s -o /dev/null --max-time 1 "http://127.0.0.1:${FPORT}/feed.xml" && break
+    sleep 0.2
+done
+TICK=$(frun run workflow.yaml --tick news 2>&1)
+if output_grep_fixed 'new Pens are here' "$TICK"; then
+    test_passed "listen - a poll of feed_read runs for an item of a feed"
+else
+    test_failed "listen - a poll of feed_read" "$TICK"
+fi
+echo a > "$FDIR/inbox/first.txt"
+frun run workflow.yaml > "$FDIR/out.log" 2>&1 &
+FPID=$!
+wait_folder() {
+    for _ in $(seq 1 150); do
+        grep -qF "$1" "$FDIR/out.log" 2>/dev/null && return 0
+        sleep 0.2
+    done
+    return 1
+}
+wait_folder '[listen inbox] "new first.txt"' || true
+echo b > "$FDIR/inbox/photo.jpg"
+echo b > "$FDIR/inbox/second.txt"
+if wait_folder '[listen inbox] "new second.txt"' && ! grep -q 'photo.jpg' "$FDIR/out.log" &&
+    [ "$(grep -c '^\[listen inbox\] "new' "$FDIR/out.log")" = "2" ]; then
+    test_passed "listen - a folder listener runs for each new file that matches"
+else
+    test_failed "listen - a folder listener" "$(tail -20 "$FDIR/out.log")"
+fi
+pkill -P "$FPID" 2>/dev/null || true
+kill "$FPID" "$FSRV" 2>/dev/null || true
+wait "$FPID" "$FSRV" 2>/dev/null || true
+rm -rf "$FDIR"
 
 rm -rf "$LDIR"
 echo ""

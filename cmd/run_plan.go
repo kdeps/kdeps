@@ -244,6 +244,9 @@ func planListeners(w io.Writer, workflow *domain.Workflow) {
 		if l.Tool != "" {
 			about += fmt.Sprintf(" of %s every %s (try it now: --tick %s)", l.Tool, l.Every, l.ID)
 		}
+		if l.Folder != "" {
+			about += fmt.Sprintf(" %s (try it now: --tick %s)", l.Folder, l.ID)
+		}
 		fmt.Fprintf(w, "    %s: %s\n", l.ID, about)
 	}
 }

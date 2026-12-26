@@ -21,6 +21,7 @@ package domain
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -62,7 +63,9 @@ type ListenSpec struct {
 	Debounce string          `yaml:"debounce,omitempty" json:"debounce,omitempty"`
 	Fifo     *ListenFifoSpec `yaml:"fifo,omitempty"     json:"fifo,omitempty"`
 	File     *ListenFileSpec `yaml:"file,omitempty"     json:"file,omitempty"`
-	Poll     *ListenPollSpec `yaml:"poll,omitempty"     json:"poll,omitempty"`
+	// Folder starts a run for each new or changed file of a folder.
+	Folder *ListenFolderSpec `yaml:"folder,omitempty" json:"folder,omitempty"`
+	Poll   *ListenPollSpec   `yaml:"poll,omitempty"   json:"poll,omitempty"`
 	// Schedule starts a run on a timer: a cron expression or a fixed interval.
 	Schedule *ListenScheduleSpec `yaml:"schedule,omitempty" json:"schedule,omitempty"`
 	// Webhook takes HTTP POSTs on its own address.
@@ -134,6 +137,42 @@ type ListenFifoSpec struct {
 type ListenFileSpec struct {
 	Path    string `yaml:"path"              json:"path"`
 	Framing string `yaml:"framing,omitempty" json:"framing,omitempty"` // line (default) or json
+}
+
+// ListenFolderSpec looks in a folder on a timer. Each file that is new, or that
+// changed, is one event: its path, name, size and modified time, and watch, as
+// in ListenWatchSpec. A file that is still written waits until it is complete.
+type ListenFolderSpec struct {
+	Path string `yaml:"path" json:"path"`
+	// Match are patterns for the name of a file ("*.pdf"), in any case. A file
+	// that matches one of them counts. Empty: every file.
+	Match StringList `yaml:"match,omitempty" json:"match,omitempty"`
+	// Subfolders also looks in the folders below path.
+	Subfolders bool `yaml:"subfolders,omitempty" json:"subfolders,omitempty"`
+	// Every is the time between two looks (Go duration, default 2s, minimum 1s).
+	Every string `yaml:"every,omitempty" json:"every,omitempty"`
+	// First is run (default: each file that is there at the first look starts
+	// a run) or skip.
+	First string `yaml:"first,omitempty" json:"first,omitempty"`
+}
+
+// Check finds a wrong value.
+func (s *ListenFolderSpec) Check() error {
+	if strings.TrimSpace(s.Path) == "" {
+		return errors.New("folder.path is required")
+	}
+	for _, pattern := range s.Match {
+		if _, err := filepath.Match(pattern, ""); err != nil || strings.ContainsAny(pattern, `/{}`) {
+			return fmt.Errorf("folder.match %q: use the name of a file with * and ?, such as *.pdf, "+
+				"or a list of them", pattern)
+		}
+	}
+	switch s.First {
+	case "", ListenFirstRun, ListenFirstSkip:
+		return nil
+	default:
+		return fmt.Errorf("folder.first %q: use run or skip", s.First)
+	}
 }
 
 // ListenPollSpec calls a kdeps API tool on a timer. Each item of the reply is

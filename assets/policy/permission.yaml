@@ -1,4 +1,4 @@
-version: 1.14.0
+version: 1.15.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -19,6 +19,7 @@ tools:
   web_search: T0
   web_scraper: T0
   wikipedia: T0
+  feed_read: T0
   search_local: T0
   load_document: T0
   transcribe_audio: T0

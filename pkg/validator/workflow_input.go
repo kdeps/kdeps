@@ -136,7 +136,10 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 		}
 	}
 	set := 0
-	for _, ok := range []bool{spec.Listener != "", spec.Fifo != nil, spec.File != nil, spec.Poll != nil, spec.Schedule != nil, spec.Webhook != nil, spec.Websocket != nil} {
+	for _, ok := range []bool{
+		spec.Listener != "", spec.Fifo != nil, spec.File != nil, spec.Folder != nil, spec.Poll != nil,
+		spec.Schedule != nil, spec.Webhook != nil, spec.Websocket != nil,
+	} {
 		if ok {
 			set++
 		}
@@ -144,7 +147,7 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 	if set != 1 {
 		return listenError(
 			fmt.Sprintf(
-				"listen %s: set exactly one of listener, fifo, file, poll, schedule, webhook and websocket", id,
+				"listen %s: set exactly one of listener, fifo, file, folder, poll, schedule, webhook and websocket", id,
 			),
 		)
 	}
@@ -155,6 +158,11 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 		return validateListenPath(id, "fifo", spec.Fifo.Path, spec.Fifo.Framing)
 	case spec.File != nil:
 		return validateListenPath(id, "file", spec.File.Path, spec.File.Framing)
+	case spec.Folder != nil:
+		if err := cmp.Or(spec.Folder.Check(), validateEvery("folder", spec.Folder.Every)); err != nil {
+			return listenError(fmt.Sprintf("listen %s: %v", id, err))
+		}
+		return nil
 	case spec.Webhook != nil:
 		return validateWebhook(id, spec.Webhook)
 	case spec.Websocket != nil:
@@ -168,13 +176,19 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 	if spec.Poll.Tool == "" {
 		return listenError(fmt.Sprintf("listen %s: poll.tool is required", id))
 	}
-	if spec.Poll.Every != "" {
-		d, err := time.ParseDuration(spec.Poll.Every)
-		if err != nil || d < time.Second {
-			return listenError(
-				fmt.Sprintf("listen %s: poll.every %q: use a duration of 1s or more", id, spec.Poll.Every),
-			)
-		}
+	if err := validateEvery("poll", spec.Poll.Every); err != nil {
+		return listenError(fmt.Sprintf("listen %s: %v", id, err))
+	}
+	return nil
+}
+
+// validateEvery checks the time between two looks of a listener.
+func validateEvery(kind, every string) error {
+	if every == "" {
+		return nil
+	}
+	if d, err := time.ParseDuration(every); err != nil || d < time.Second {
+		return fmt.Errorf("%s.every %q: use a duration of 1s or more", kind, every)
 	}
 	return nil
 }

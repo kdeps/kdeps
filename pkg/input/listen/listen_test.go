@@ -123,7 +123,7 @@ func TestRun_StartErrors(t *testing.T) {
 	_, rec, _, opts := setup(t)
 	opts.Exec = rec.exec
 	cases := map[string]domain.ListenSpec{
-		"set fifo, file, poll, webhook or websocket": {},
+		"set fifo, file, folder, poll, webhook or websocket": {},
 		"key":    {Key: "{{", File: &domain.ListenFileSpec{Path: "x"}},
 		"every":  {Poll: &domain.ListenPollSpec{Tool: "t", Every: "10ms"}},
 		"cursor": {Poll: &domain.ListenPollSpec{Tool: "t", Cursor: "{{"}},

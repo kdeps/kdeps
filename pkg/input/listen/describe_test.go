@@ -65,9 +65,9 @@ func TestTickNow(t *testing.T) {
 	assert.WithinDuration(t, time.Now(), at, time.Minute)
 
 	_, err = TickNow(t.Context(), specs, "hook")
-	require.EqualError(t, err, `no schedule or poll listener "hook"; the workflow has: daily`)
+	require.EqualError(t, err, `no schedule, poll or folder listener "hook"; the workflow has: daily`)
 	_, err = TickNow(t.Context(), specs[:1], "daily")
-	require.EqualError(t, err, "the workflow has no schedule or poll listener")
+	require.EqualError(t, err, "the workflow has no schedule, poll or folder listener")
 	_, err = TickNow(t.Context(), []domain.ListenSpec{{Listener: "nosuch"}}, "daily")
 	require.ErrorContains(t, err, "is not installed")
 }

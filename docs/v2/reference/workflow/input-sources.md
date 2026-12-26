@@ -432,6 +432,7 @@ deploy:
 | `idempotency.key`, `idempotency.ttl` | A template over `.event`. An event whose key ran before gets that run's result and does not run again. A failed run frees its key. The key survives a restart. Default `ttl`: 24h. |
 | `file.path`, `fifo.path` | The file to follow, or the named pipe to read. |
 | `framing` | `line` (default): the event is `{"line": "..."}`. `json`: each line is a JSON object, and its fields are the event. |
+| `folder.path` | The folder to look in. `~/` is your home folder. Each new or changed file is an event: [Folder](#folder). |
 | `poll.tool` | A kdeps API tool, such as `http_request` or a [connector](/reference/resources/connectors). kdeps installs it on first use. A reply that is text and not JSON is the event `{"text": "..."}`. |
 | `poll.with` | The tool arguments. Each string is a template over `.cursor`. |
 | `poll.items` | A dotted path to the event list in the reply (`result`, `data.items`). A single object is one event. A path that leads nowhere is a warning in the log. |
@@ -576,9 +577,36 @@ A `schedule` tick that comes while a run is busy waits in the queue, and runs af
 
 The event is the item with a field `watch`: `change` (`new`, `changed`, `failed`, `works`), `before` and `now`, and for an outage `error` and `since`. A run that fails starts again at the next poll, at most three times in total; with `key`, `delay` or `debounce` it does not. kdeps keeps the last values under `~/.kdeps/projects/`. Another tool, argument or path is another watch, and starts with a first look. An id that leaves the list and comes back is not new.
 
+### Folder
+
+`folder:` looks in a folder and starts one run for each file that is new or that changed, the oldest first.
+
+```yaml
+# workflow.yaml (part)
+- id: inbox
+  folder:
+    path: /data/inbox
+    match: ["*.pdf", "*.docx"]   # optional: names with * and ?, in upper or lower case
+    subfolders: true             # also the folders below; default false
+    every: 5s                    # default 2s, minimum 1s
+    first: skip                  # the files of the first look start no run; default run
+```
+
+| `input('...')` | Value |
+|---|---|
+| `path`, `name` | The whole path, and the path from the folder (`invoice.pdf`, `2026/invoice.pdf`) |
+| `size`, `modified` | The size in bytes, and the time of the last change (UTC) |
+| `watch` | `change` is `new` or `changed`. `before` and `now` have the `size` and `modified` of the last run and of this one |
+
+- A file runs when two looks after each other see the same size and time. A program that writes slowly has its file read one time, at the end.
+- Hidden files, office lock files (`~$...`) and names that end with `.part`, `.partial`, `.crdownload`, `.download`, `.tmp`, `.swp` or `~` do not count.
+- A run that fails starts again at the next look, three times at most, unless the listener has `key:`, `delay:` or `debounce:`.
+- A folder that does not exist yet is a warning in the log. kdeps waits for it.
+- In a container, mount the folder: `docker run -v /data/inbox:/data/inbox ...`.
+
 ### Try a schedule
 
-To run a schedule or a poll now, give its name to `--tick`. For a poll, kdeps calls the tool, and runs the workflow for the first item that it finds; it does not use or save the cursor and the last look. For a schedule, kdeps runs the workflow one time, with the same input as a real tick, prints the result, and stops. `input('time')` is the current time.
+To run a schedule, a poll or a folder listener now, give its name to `--tick`. For a folder, kdeps runs the workflow for the oldest file. For a poll, kdeps calls the tool, and runs the workflow for the first item that it finds; it does not use or save the cursor and the last look. For a schedule, kdeps runs the workflow one time, with the same input as a real tick, prints the result, and stops. `input('time')` is the current time.
 
 ```bash
 kdeps run workflow.yaml --plan               # shows each listener and the next tick
@@ -663,7 +691,7 @@ Each run has its own [run status](#run-status). The items run in order, unless `
 
 When a poll fails, kdeps logs the error once and tries again. The wait doubles from `every` to at most 1m, until a poll works.
 
-kdeps saves the read position of a `file` listener, and the cursor and the last look of a `poll` listener, under `~/.kdeps/projects/`, never in the project. A restart goes on after the last event that ran. Each finished run prints `[listen ID] RESULT`; a failed run prints the error, and the listener goes on.
+kdeps saves the read position of a `file` listener, the files that a `folder` listener saw, and the cursor and the last look of a `poll` listener, under `~/.kdeps/projects/`, never in the project. A restart goes on after the last event that ran. Each finished run prints `[listen ID] RESULT`; a failed run prints the error, and the listener goes on.
 
 A `file` listener keeps the line of each failed run in a file, and prints its path. kdeps does not run these lines again by itself, because a part of the run can be done already. To run them again, correct the cause, then put them back in the followed file:
 

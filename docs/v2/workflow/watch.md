@@ -1,6 +1,6 @@
 ---
 title: Watch for changes
-description: Make an agent that looks at a web page, a price, a list or a service on a timer, and acts only when something changed.
+description: Make an agent that looks at a web page, a price, a news feed, a folder or a service on a timer, and acts only when something changed.
 ---
 
 # Watch for changes
@@ -95,6 +95,70 @@ poll:
     id: number                       # a new number starts a run
     value: priority                  # optional: a changed priority starts one too
 ```
+
+## Follow a news feed
+
+`feed_read` reads the RSS, Atom or JSON feed of a blog, a news site, a podcast or a list of releases. Each new item starts one run. `url` can also be a page of the site that names its feed.
+
+<div v-pre>
+
+```yaml
+# workflow.yaml (part)
+poll:
+  tool: feed_read
+  every: 15m
+  with:
+    url: https://github.com/kdeps/kdeps/releases.atom
+  items: items
+  watch:
+    id: id
+```
+
+```yaml
+# resources/summary.yaml
+actionId: summary
+chat:
+  model:
+    name: llama3.2
+  context:
+    prompt: "Tell in one sentence why this matters: {{ input('title') }}. {{ input('summary') }}"
+```
+
+</div>
+
+An item has `id`, `title`, `url`, `date`, `author` and `summary` (text without HTML). To read a feed in a step, use the [component](/reference/workflow/resources) with the same name.
+
+## Do something with each new file
+
+A `folder:` listener starts one run for each file that comes into a folder, or that changes there: a scan, an invoice, an export.
+
+<div v-pre>
+
+```yaml
+# workflow.yaml (part)
+listen:
+  - id: inbox
+    folder:
+      path: ~/Scans
+      match: "*.pdf"               # or a list: ["*.pdf", "*.docx"]
+```
+
+```yaml
+# resources/read.yaml
+actionId: read
+component:
+  name: load_document
+  with:
+    source: "{{ input('path') }}"
+```
+
+</div>
+
+- The input is `path` (the whole path), `name`, `size`, `modified` and `watch`.
+- kdeps waits until a file stops growing. It leaves out hidden files and unfinished downloads (`.part`, `.crdownload`, `.tmp`).
+- The files that are there at the first start run too. To leave them out, set `first: skip`.
+- kdeps remembers the files, so a restart does not run them again.
+- For the lines of one file that grows, such as a log, use [`file:`](/reference/workflow/input-sources#listeners).
 
 ## Hear when a service goes down
 
