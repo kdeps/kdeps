@@ -125,9 +125,6 @@ func DocumentText(ctx context.Context, name string, data []byte) (string, bool, 
 	if !bytes.HasPrefix(data, []byte("%PDF-")) {
 		return "", false, nil
 	}
-	if ctx == nil { // a chat outside a request
-		ctx = context.Background()
-	}
 	docs, err := parsePDF(ctx, data, "")
 	if err != nil {
 		return "", true, err

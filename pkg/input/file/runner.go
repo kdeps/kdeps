@@ -157,7 +157,7 @@ func runWithReader(
 	argPath string,
 ) error {
 	kdeps_debug.Log("enter: file.runWithReader")
-	inp, err := readFileInput(r, workflow.Settings.Input, argPath)
+	inp, err := readFileInput(ctx, r, workflow.Settings.Input, argPath)
 	if err != nil {
 		return fmt.Errorf("file input: read: %w", err)
 	}
@@ -245,7 +245,7 @@ func readStdinAsFileInput(r io.Reader) (fileInput, error) {
 	return inp, nil
 }
 
-func loadContentFromPath(inp fileInput) (fileInput, error) {
+func loadContentFromPath(ctx context.Context, inp fileInput) (fileInput, error) {
 	if inp.Content != "" || inp.Path == "" {
 		return inp, nil
 	}
@@ -265,20 +265,20 @@ func loadContentFromPath(inp fileInput) (fileInput, error) {
 	if readErr != nil {
 		return inp, fmt.Errorf("read file %s: %w", inp.Path, readErr)
 	}
-	inp.Content, inp.notice = contentOf(inp.Path, fileData)
+	inp.Content, inp.notice = contentOf(ctx, inp.Path, fileData)
 	return inp, nil
 }
 
 // contentOf is the text of a file, and a notice about what is not in it. A
 // spreadsheet is the CSV of its first sheet, so that fromCSV reads it. A
 // document without text keeps its bytes: a workflow can use only the path.
-func contentOf(path string, data []byte) (string, string) {
+func contentOf(ctx context.Context, path string, data []byte) (string, string) {
 	if book, err := office.OpenWorkbook(data); err == nil {
 		if sheet, sheetErr := book.Sheet(""); sheetErr == nil {
 			return sheet.CSV(), sheetNotice(filepath.Base(path), book, sheet)
 		}
 	}
-	if text, isDocument, err := loader.DocumentText(context.Background(), path, data); isDocument && err == nil {
+	if text, isDocument, err := loader.DocumentText(ctx, path, data); isDocument && err == nil {
 		return text, ""
 	}
 	return textenc.Text(data, ""), ""
@@ -306,7 +306,7 @@ func sheetNotice(file string, book *office.Workbook, sheet *office.Sheet) string
 //
 // Stdin is only read when no path has been resolved from steps 1-3, preventing
 // terminal blocking when --file, KDEPS_FILE_PATH, or file.path are in use.
-func readFileInput(r io.Reader, cfg *domain.InputConfig, argPath string) (fileInput, error) {
+func readFileInput(ctx context.Context, r io.Reader, cfg *domain.InputConfig, argPath string) (fileInput, error) {
 	kdeps_debug.Log("enter: readFileInput")
 	inp := fileInput{Path: resolveFilePath(argPath, cfg)}
 
@@ -318,7 +318,7 @@ func readFileInput(r io.Reader, cfg *domain.InputConfig, argPath string) (fileIn
 		inp = stdinInp
 	}
 
-	inp, err := loadContentFromPath(inp)
+	inp, err := loadContentFromPath(ctx, inp)
 	if err != nil {
 		return inp, err
 	}

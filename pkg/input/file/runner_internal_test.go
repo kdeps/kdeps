@@ -188,7 +188,7 @@ func (e *errReader) Read(_ []byte) (int, error) { return 0, e.err }
 // TestReadFileInput_ReadError tests the io.ReadAll error path.
 func TestReadFileInput_ReadError(t *testing.T) {
 	readErr := errors.New("read error")
-	_, err := readFileInput(&errReader{err: readErr}, nil, "")
+	_, err := readFileInput(t.Context(), &errReader{err: readErr}, nil, "")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "read stdin:")
 }
@@ -201,7 +201,7 @@ func TestReadFileInput_ArgPath_HighestPriority(t *testing.T) {
 	tmpFile.Close()
 
 	// Pass stdin text AND an argPath — argPath wins.
-	inp, readErr := readFileInput(strings.NewReader("stdin content"), nil, tmpFile.Name())
+	inp, readErr := readFileInput(t.Context(), strings.NewReader("stdin content"), nil, tmpFile.Name())
 	require.NoError(t, readErr)
 	assert.Equal(t, tmpFile.Name(), inp.Path)
 	assert.Equal(t, "argpath content", inp.Content)
