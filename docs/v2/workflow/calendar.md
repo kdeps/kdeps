@@ -1,11 +1,11 @@
 ---
 title: Calendars and appointments
-description: Make an agent that reads your calendar and offers free times, with Google Calendar, Outlook, iCloud or an .ics file.
+description: Make an agent that reads your calendar, offers free times, makes appointments and sends invitations.
 ---
 
 # Calendars and appointments
 
-An agent can read a calendar and find the times that are free. It works with every calendar that has an address for iCal, and with an `.ics` file.
+An agent can read a calendar, find the times that are free, make an appointment and invite people. It works with every calendar that has an address for iCal, and with an `.ics` file.
 
 ## Connect your calendar
 
@@ -104,6 +104,134 @@ component:
 
 With more than one calendar, a time is free when it is free in all of them. An event that does not block the time, such as a birthday, does not count.
 
+## Make an appointment
+
+`calendar_write` adds an event to an `.ics` file. The file is made when it is not there.
+
+<div v-pre>
+
+```yaml
+# resources/visit.yaml
+actionId: visit
+component:
+  name: calendar_write
+  with:
+    calendar: data/bookings.ics
+    title: "Visit of {{ get('name') }}"
+    start: 2027-01-04T10:30
+    minutes: 30
+    if_free: true
+```
+
+</div>
+
+`get('visit').done` is `added`, and `get('visit').event` is the event with its `id`. With `if_free: true`, `done` is `busy` when there is another event at that time. Then nothing is written, and `conflicts` has the other events. `if_free` looks in the file, and in `CALENDAR_URL` when it is set.
+
+| To do this | Write |
+|---|---|
+| An event of whole days | `start: 2027-01-04` and `end: 2027-01-06`, the last day |
+| An event that repeats | `repeat: weekly`, or `daily`, `weekdays`, `monthly`, `yearly`, or a rule such as `FREQ=WEEKLY;BYDAY=TU;COUNT=10` |
+| Change an event | `id` and only what changes |
+| Cancel an event | `id` and `cancel: true` |
+| Change or cancel one day of an event that repeats | `id` and `occurrence`, the `start` that `calendar_read` gives |
+| Get a reminder | `reminder: 15`, in minutes |
+| Prevent a second event when a call comes twice | An `id` of your own, such as `order-12` |
+
+Runs that write to the same file at the same time wait for each other.
+
+## Take bookings and send invitations
+
+This API books a visit when the time is one of the free times. The visitor gets an email with buttons to accept, and the mail program puts the visit in their calendar. It uses the [account for email](/workflow/resources/email).
+
+<div v-pre>
+
+```yaml
+# workflow.yaml
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: booking
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  runtime:
+    timezone: Europe/Amsterdam
+  apiServer:
+    routes:
+      - path: /book
+        methods: [POST]
+```
+
+```yaml
+# resources/slots.yaml
+actionId: slots
+component:
+  name: calendar_free
+  with:
+    calendar: data/bookings.ics
+    minutes: 30
+```
+
+```yaml
+# resources/book.yaml
+actionId: book
+flow:
+  requires: [slots]
+validations:
+  required: [name, email, start]
+  check:
+    - get('start') in map(get('slots').slots, .start)
+  error:
+    code: 409
+    message: This time is not free
+component:
+  name: calendar_write
+  with:
+    calendar: data/bookings.ics
+    title: "Visit of {{ get('name') }}"
+    start: "{{ get('start') }}"
+    minutes: 30
+    attendees: "{{ [{email: get('email'), name: get('name')}] }}"
+    if_free: true                             # two visitors can ask at the same moment
+    invite: "data/invite-{{ info('ID') }}.ics"
+```
+
+```yaml
+# resources/mail.yaml
+actionId: mail
+flow:
+  requires: [book]
+validations:
+  skip:
+    - get('book').done == 'busy'
+component:
+  name: email_send
+  with:
+    to: "{{ get('email') }}"
+    subject: "Your visit on {{ formatDate(get('start'), 'D MMMM, HH:mm') }}"
+    text: See you then.
+    attachments: ["{{ get('book').invite }}"]
+```
+
+```yaml
+# resources/answer.yaml
+actionId: answer
+flow:
+  requires: [book, mail]
+apiResponse:
+  statusCode: "{{ get('book').done == 'busy' ? 409 : 200 }}"
+  response:
+    done: "{{ get('book').done }}"
+    start: "{{ get('book').event.start }}"
+```
+
+</div>
+
+- `email_send` sees that the `.ics` file is an invitation, and sends it as one. The sender is `EMAIL_ADDRESS`.
+- To move or cancel a visit, call `calendar_write` with its `id` and `invite`, and send the new file. The mail program of the visitor changes or removes the visit.
+- To see the visits in your own calendar too, add yourself to `attendees` and to `to`. Use an address that is not `EMAIL_ADDRESS`.
+- For your other appointments, use `calendar: data/bookings.ics, https://...` in `calendar_free`.
+
 ## Let a chat answer questions about the calendar
 
 <div v-pre>
@@ -122,6 +250,8 @@ chat:
 ```
 
 </div>
+
+With `calendar_write` in `tools`, the chat can also make appointments in a file. It needs the [permission mode](/reference/agent-loop/tools) `workspace-write`, as `write_file` does.
 
 The model does not see the address of the calendar. It does see the titles and the descriptions of the events, so for a chat with visitors give it only `calendar_free`.
 
@@ -145,9 +275,11 @@ deploy:
 | `it answered 404 Not Found` | The address changed or was reset. Copy it again |
 | `it answered with something else than a calendar` | This is the address of a page. Copy the one for iCal or ICS |
 | `the event "..." is not in the list` in `notes` | The event has a date or a repeat that kdeps cannot read. The other events are there |
+| `an iCal address is only to read` | Write to a file, and send the invitation by email |
+| `... is not there yet, so it has no events` in `notes` | The file is made by the first `calendar_write`. If you expected events, look at the path |
 
 ## Read next
 
-- [Email components](/workflow/resources/email) - send the times to somebody
+- [Email components](/workflow/resources/email) - the account, and the other inputs of `email_send`
 - [Expression functions](/reference/expression-functions#date-time) - write and compare dates
 - [Watch for changes](/workflow/watch) - start a run when something changes

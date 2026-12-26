@@ -1,0 +1,93 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: calendar_write
+  description: Add, change or cancel an event in a calendar file (.ics)
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: calendar
+      type: string
+      required: true
+      description: 'The path of the .ics file. It is made when it is not there'
+    - name: title
+      type: string
+      description: 'The title of the event'
+    - name: start
+      type: string
+      description: 'When it starts: 2027-01-04T10:30, or a day (2027-01-04) for an event of whole days'
+    - name: end
+      type: string
+      description: 'When it ends. For an event of whole days, the last day'
+    - name: minutes
+      type: number
+      description: 'How long it takes, in place of end. Without both, it takes one hour, or one day'
+    - name: location
+      type: string
+      description: 'The place, or the address of a video call'
+    - name: description
+      type: string
+      description: 'More text about the event'
+    - name: url
+      type: string
+      description: 'The address of a page about the event'
+    - name: attendees
+      type: array
+      description: 'Who comes: ["ann@example.com"] or [{"email": "ann@example.com", "name": "Ann"}]. On a change, the full list'
+    - name: repeat
+      type: string
+      description: 'daily, weekly, monthly, yearly, weekdays, or a rule such as FREQ=WEEKLY;BYDAY=TU;COUNT=10'
+    - name: reminder
+      type: number
+      description: 'Minutes before the start to remind the owner of the calendar'
+    - name: busy
+      type: boolean
+      description: 'false for an event that does not block the time, such as a birthday'
+    - name: id
+      type: string
+      description: 'The id of the event to change or to cancel. For a new event, an id of your own, such as order-12, makes that a second call changes the same event'
+    - name: occurrence
+      type: string
+      description: 'For an event that repeats: the start of the one day to change or to cancel, as calendar_read gives it'
+    - name: cancel
+      type: boolean
+      description: 'Remove the event with this id'
+    - name: if_free
+      type: boolean
+      description: 'Write the event only when the time is free in the file, and in the calendar of the user when it is set (CALENDAR_URL)'
+    - name: invite
+      type: string
+      description: 'A path for the invitation (.ics). email_send with this file in attachments sends it with buttons to accept'
+    - name: timezone
+      type: string
+      description: 'The time zone for the times, such as Europe/Amsterdam. Without it, the time zone of the workflow'
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call calendar_write
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/calendar_write/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        calendar: "{{ get('calendar_write.calendar') }}"
+        title: "{{ get('calendar_write.title') }}"
+        start: "{{ get('calendar_write.start') }}"
+        end: "{{ get('calendar_write.end') }}"
+        minutes: "{{ get('calendar_write.minutes') }}"
+        location: "{{ get('calendar_write.location') }}"
+        description: "{{ get('calendar_write.description') }}"
+        url: "{{ get('calendar_write.url') }}"
+        attendees: "{{ get('calendar_write.attendees') }}"
+        repeat: "{{ get('calendar_write.repeat') }}"
+        reminder: "{{ get('calendar_write.reminder') }}"
+        busy: "{{ get('calendar_write.busy') }}"
+        id: "{{ get('calendar_write.id') }}"
+        occurrence: "{{ get('calendar_write.occurrence') }}"
+        cancel: "{{ get('calendar_write.cancel') }}"
+        if_free: "{{ get('calendar_write.if_free') }}"
+        invite: "{{ get('calendar_write.invite') }}"
+        timezone: "{{ get('calendar_write.timezone') }}"

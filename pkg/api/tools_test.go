@@ -71,6 +71,7 @@ func TestTools_ListAndCall(t *testing.T) {
 		toolBashJobWait,
 		toolCalendarFree,
 		toolCalendarRead,
+		toolCalendarWrite,
 		toolEmbedding,
 		toolEmbeddingSearch,
 		toolEmbeddingVectorize,

@@ -226,7 +226,7 @@ func (r *reader) readMain(c *component, replaced map[int64]bool, repeats bool) e
 }
 
 func (r *reader) fail(c *component, err error) {
-	r.notes = append(r.notes, fmt.Sprintf("the event %q is not in the list: %v", c.text("SUMMARY"), err))
+	r.notes = append(r.notes, fmt.Sprintf("the event %q is not in the list: %v", c.text(propSummary), err))
 }
 
 // length of an event: days for an event of whole days, else a time.
@@ -383,28 +383,33 @@ func (r *reader) add(c *component, start time.Time, long length, day, repeats bo
 	if !start.Before(r.to) || (!end.After(r.from) && !atOnce) {
 		return
 	}
-	status := strings.ToUpper(c.text("STATUS"))
-	if status == statusCancelled {
+	if strings.EqualFold(c.text(propStatus), statusCancelled) {
 		return
 	}
+	r.events = append(r.events, r.event(c, start, long, day, repeats))
+}
+
+// event is the event with its fields, at one start.
+func (r *reader) event(c *component, start time.Time, long length, day, repeats bool) Event {
+	status := strings.ToLower(c.text(propStatus))
 	e := Event{
-		ID: c.text(propID), Title: c.text("SUMMARY"), Start: start, End: end, AllDay: day,
+		ID: c.text(propID), Title: c.text(propSummary), Start: start, End: long.after(start), AllDay: day,
 		Location: c.text("LOCATION"), Description: c.text("DESCRIPTION"), URL: c.text("URL"),
-		Status: strings.ToLower(status), Repeats: repeats,
-		Free: strings.EqualFold(c.text("TRANSP"), "TRANSPARENT"),
+		Status: status, Repeats: repeats,
+		Free: strings.EqualFold(c.text(propBusy), "TRANSPARENT"),
 	}
-	if p, found := c.prop("ORGANIZER"); found {
+	if p, found := c.prop(propOwner); found {
 		e.Organizer = address(p.value)
 	}
 	for _, p := range c.props {
-		if p.name == "ATTENDEE" {
+		if p.name == propPerson {
 			e.Attendees = append(e.Attendees, Attendee{
 				Email: address(p.value), Name: p.param("CN"),
-				Status: strings.ToLower(cmp.Or(p.param("PARTSTAT"), "NEEDS-ACTION")),
+				Status: strings.ToLower(cmp.Or(p.param(paramState), stateNew)),
 			})
 		}
 	}
-	r.events = append(r.events, e)
+	return e
 }
 
 // address is the email address of mailto:ann@example.com.

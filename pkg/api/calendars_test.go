@@ -153,7 +153,6 @@ func TestCalendar_Errors(t *testing.T) {
 	require.NoError(t, os.WriteFile(bad, []byte("x"), 0o600))
 	for want, args := range map[string]map[string]any{
 		"set CALENDAR_URL":            {},
-		"none.ics: ":                  {"calendar": "none.ics"},
 		"bad.ics: this is not an iCa": {"calendar": bad},
 		`"Mars" is not a time zone`:   {"timezone": "Mars"},
 		`from: "soon" is not a date`:  {"from": "soon"},
@@ -180,6 +179,12 @@ func TestCalendar_Errors(t *testing.T) {
 			FilePaths(call, map[string]any{"calendar": "a.ics, https://x.example/c.ics, ../b.ics"}))
 	}
 
+	out := callCalendar(t, toolCalendarRead, map[string]any{"calendar": "none.ics"})
+	assert.Equal(t, []string{"none.ics is not there yet, so it has no events"}, out.Notes)
+	t.Setenv(envCalendar, "none.ics")
+	_, err := CalendarRead(t.Context(), nil)
+	require.ErrorContains(t, err, "none.ics: ", "the calendar of the user must be there")
+
 	t.Setenv(envWorkspaceRoot, t.TempDir())
 	outside, err := filepath.Abs(workCalendar)
 	require.NoError(t, err)
@@ -188,4 +193,120 @@ func TestCalendar_Errors(t *testing.T) {
 	t.Setenv(envCalendar, outside)
 	_, err = CalendarRead(t.Context(), nil)
 	require.NoError(t, err, "the user set this one")
+}
+
+func writeCalendar(t *testing.T, args map[string]any) map[string]any {
+	t.Helper()
+	args[argTimezone] = "Europe/Amsterdam"
+	text, err := CallTool(t.Context(), toolCalendarWrite, args)
+	require.NoError(t, err)
+	var out map[string]any
+	require.NoError(t, json.Unmarshal([]byte(text), &out))
+	return out
+}
+
+func TestCalendarWrite(t *testing.T) {
+	t.Setenv(envCalendar, workCalendar)
+	t.Setenv("EMAIL_ADDRESS", "me@x.example")
+	dir := t.TempDir()
+	file, invite := filepath.Join(dir, "own.ics"), filepath.Join(dir, "invite.ics")
+	args := map[string]any{
+		"calendar":   file,
+		"title":      "Visit",
+		"start":      "2027-01-06T14:30",
+		"minutes":    "45",
+		"if_free":    "true",
+		"busy":       "",
+		"occurrence": "",
+		"cancel":     "",
+		"attendees":  `[{"email": "ann@x.example", "name": "Ann"}, "b@x.example"]`,
+		"invite":     invite,
+	}
+	out := writeCalendar(t, args)
+	assert.Equal(t, "busy", out["done"], "the calendar of the user counts too")
+	assert.Equal(t, "Standup (moved)", out["conflicts"].([]any)[0].(map[string]any)["title"])
+	assert.NoFileExists(t, file)
+	assert.NoFileExists(t, invite)
+
+	args["start"] = "2027-01-06T16:00"
+	out = writeCalendar(t, args)
+	assert.Equal(t, "added", out["done"])
+	event := out["event"].(map[string]any)
+	assert.Equal(t, "2027-01-06T16:45:00+01:00", event["end"])
+	assert.Equal(t, "me@x.example", event["organizer"])
+	assert.Len(t, event["attendees"], 2)
+	data, err := os.ReadFile(invite)
+	require.NoError(t, err)
+	assert.Contains(t, string(data), "METHOD:REQUEST")
+
+	out = writeCalendar(t, map[string]any{"calendar": file, "id": event["id"], "cancel": true, "invite": invite})
+	assert.Equal(t, "cancelled", out["done"])
+	data, err = os.ReadFile(invite)
+	require.NoError(t, err)
+	assert.Contains(t, string(data), "METHOD:CANCEL")
+
+	out = writeCalendar(t, map[string]any{
+		"calendar": file, "title": "Trip", "start": "2027-01-06", "end": "2027-01-07", "busy": false,
+		"repeat": "yearly", "attendees": "Ann <ann@x.example>, b@x.example",
+	})
+	event = out["event"].(map[string]any)
+	assert.Equal(t, "2027-01-07", event["end"])
+	assert.Equal(t, false, event["busy"])
+	assert.Equal(t, true, event["repeats"])
+	assert.Equal(t, "Ann", event["attendees"].([]any)[0].(map[string]any)["name"])
+	for text, want := range map[string]string{
+		"weekdays": "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", "RRULE:FREQ=DAILY": "FREQ=DAILY", "": "",
+	} {
+		assert.Equal(t, want, repeatRule(text))
+	}
+}
+
+func TestCalendarWrite_Errors(t *testing.T) {
+	t.Setenv(envCalendar, "")
+	dir := t.TempDir()
+	file := filepath.Join(dir, "own.ics")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "bad.ics"), []byte("x"), 0o600))
+	for want, args := range map[string]map[string]any{
+		"calendar is required":         {"calendar": ""},
+		"is only to read":              {"calendar": "https://x.example/a.ics"},
+		"ends with .ics":               {"calendar": "a.txt"},
+		"not an iCalendar":             {"calendar": filepath.Join(dir, "bad.ics"), "title": "x", "start": "2027-01-04"},
+		"needs a title and a start":    {"title": "x"},
+		"give the id of the event":     {"cancel": true},
+		`occurrence: "x" is not`:       {"occurrence": "x"},
+		`start: "x" is not a date`:     {"start": "x"},
+		`end: "x" is not a date`:       {"end": "x"},
+		"give start too":               {"title": "x", "minutes": float64(5)},
+		"and not both":                 {"start": "2027-01-04", "end": "2027-01-04", "minutes": float64(5)},
+		"are both a day":               {"start": "2027-01-04", "end": "2027-01-04T10:00"},
+		"minutes is a number":          {"start": "2027-01-04T10:00", "minutes": float64(-5)},
+		"end is not after start":       {"start": "2027-01-04T10:00", "end": "2027-01-04T09:00"},
+		`"ann" is not a list of email`: {"attendees": "ann"},
+		"attendees is not a list":      {"attendees": "[1"},
+		"each one has an email":        {"attendees": []any{map[string]any{"name": "Ann"}}},
+		`"b" is not a list of email`:   {"attendees": []any{"b"}},
+		"no attendees to invite":       {"title": "x", "start": "2027-01-04", "invite": filepath.Join(dir, "i.ics")},
+		"give it another name":         {"title": "x", "start": "2027-01-04", "invite": file},
+		"invite: the name of":          {"title": "x", "start": "2027-01-04", "invite": "i.txt"},
+		"is not a time zone":           {"timezone": "Mars"},
+	} {
+		if args["calendar"] == nil {
+			args["calendar"] = file
+		}
+		_, err := CalendarWrite(t.Context(), args)
+		require.ErrorContains(t, err, want)
+	}
+	assert.NoFileExists(t, file)
+	t.Setenv(envCalendar, "none.ics")
+	_, err := CalendarWrite(t.Context(), map[string]any{
+		"calendar": file, "title": "x", "start": "2027-01-04", "if_free": true,
+	})
+	require.ErrorContains(t, err, "none.ics", "a calendar that cannot be read is not free")
+	assert.Equal(t, []string{"a.ics", "i.ics"},
+		FilePaths(toolCalendarWrite, map[string]any{"calendar": "a.ics", "invite": "i.ics"}))
+	t.Setenv(envWorkspaceRoot, t.TempDir())
+	outside, err := filepath.Abs("x.ics")
+	require.NoError(t, err)
+	_, err = CalendarWrite(t.Context(), map[string]any{"calendar": outside, "title": "x", "start": "2027-01-04"})
+	require.ErrorContains(t, err, "escapes workspace root")
 }
