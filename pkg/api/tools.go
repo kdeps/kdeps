@@ -108,6 +108,8 @@ func init() {
 	RegisterTool(loadToolSpec(toolEmbedding, "Run one embedding operation.", EmbeddingOps))
 	RegisterTool(loadToolSpec(toolHTTPRequest, "Make an HTTP request.", HTTPRequest))
 	RegisterTool(loadToolSpec(toolLoadDocument, "Load a document as text.", LoadDocument))
+	RegisterTool(loadToolSpec(toolSheetRead, "Read rows from an Excel file.", SheetRead))
+	RegisterTool(loadToolSpec(toolSheetWrite, "Write rows to an Excel file.", SheetWrite))
 	RegisterTool(loadToolSpec(toolSearchLocal, "Search local files.", SearchLocal))
 	RegisterTool(loadToolSpec(toolVectorStore, "Run one vector store operation.", VectorStore))
 	registerApprovalTools()

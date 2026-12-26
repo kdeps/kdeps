@@ -74,10 +74,13 @@ func registerSearchLocalTool(ctx context.Context, reg *kdepstools.Registry) {
 	reg.Register(tool)
 }
 
-// registerLoaderTool registers a document loader tool (load_document).
+// registerLoaderTool registers the tools for documents (load_document, sheet_read,
+// sheet_write).
 // The handler is the kdeps API.
 func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "load_document", api.LoadDocument)
+	registerAPITool(ctx, reg, "sheet_read", api.SheetRead)
+	registerAPITool(ctx, reg, "sheet_write", api.SheetWrite)
 }
 
 // registerEmbeddingTools registers embedding tools (embedding_vectorize, embedding_search).

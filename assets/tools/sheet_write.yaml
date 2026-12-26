@@ -1,0 +1,33 @@
+version: 1.0.0
+kdeps: ">=3.43.2"
+category: file
+description: Write rows to a sheet of an Excel (.xlsx) file, and make the file when it is not there. The rows replace the ones in the sheet; with append they go below them; with key, a row changes the row that has the same value in that column, or is added. The other sheets, the styles and the charts stay.
+constraints: 'To add or change rows of a file that is there, use append or key, because rows alone replace all rows of the sheet. Column names must be the ones in the sheet (sheet_read shows them). A text that starts with = stays text; a formula is {"formula": "SUM(B2:B9)"}.'
+outputFormat: '{"file_path", "sheet", "added": rows, "changed": rows and cells}'
+seeAlso: sheet_read, write_file
+parameters:
+  file_path:
+    type: string
+    description: Path of the .xlsx file. Its folder must exist
+    required: true
+  rows:
+    type: array
+    description: 'The rows, as objects: [{"city": "Delft", "total": 4}]. With columns, a row can be a list of values. A date is 2026-12-26 or 2026-12-26T10:30:00'
+  columns:
+    type: array
+    description: Names of the columns, in the order for a new sheet. Without it, the order is alphabetical
+  sheet:
+    type: string
+    description: Name of the sheet. A sheet that is not there is added. Without it, the first sheet
+  append:
+    type: boolean
+    description: Add the rows below the rows that are in the sheet
+  key:
+    type: string
+    description: 'Name of the column that says which row to change: {"invoice": 12, "paid": true} with key invoice changes only the paid column of invoice 12'
+  cells:
+    type: object
+    description: 'Values for single cells, such as a form: {"B2": "Ann", "B3": 4}'
+  headerRow:
+    type: integer
+    description: Number of the row with the names of the columns, when it is not the first row with a value

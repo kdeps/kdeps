@@ -83,6 +83,8 @@ func TestTools_ListAndCall(t *testing.T) {
 		toolMemorySearch,
 		toolPython,
 		toolSearchLocal,
+		toolSheetRead,
+		toolSheetWrite,
 		toolSQLOps,
 		toolSQLRead,
 		testReadTool,

@@ -146,7 +146,62 @@ YAML
     fi
 }
 
+# Test: sheet_read and sheet_write read, make and change an Excel file.
+test_sheet_components() {
+    local pkg_dir="$WORK_DIR/sheets" result report
+    mkdir -p "$pkg_dir"
+    cp "$SCRIPT_DIR/../../pkg/office/testdata/orders.xlsx" "$pkg_dir/"
+    report=$(to_native_path "$pkg_dir/report.xlsx")
+    cat > "$pkg_dir/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: sheet-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: orders
+    component:
+      name: sheet_read
+      with: {file_path: orders.xlsx, columns: [customer, total]}
+  - actionId: report
+    flow:
+      requires: [orders]
+    component:
+      name: sheet_write
+      with:
+        file_path: '$report'
+        columns: [customer, total]
+        rows: "{{ filter(get('orders').rows, .total > 1000) }}"
+  - actionId: change
+    flow:
+      requires: [report]
+    component:
+      name: sheet_write
+      with:
+        file_path: '$report'
+        key: customer
+        rows: [{customer: Ann, total: 5}, {customer: Dee, total: 6}]
+  - actionId: answer
+    flow:
+      requires: [change]
+    component:
+      name: sheet_read
+      with: {file_path: '$report'}
+    apiResponse:
+      response:
+        rows: "{{ toCSV(get('answer').rows, ['customer', 'total']) }}"
+YAML
+    result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" 2>&1 || true)
+    if [[ "$result" == *'customer,total\nAnn,5\nCy,3000\nDee,6\n'* ]]; then
+        test_passed "sheet components - read, make and change an Excel file"
+    else
+        test_failed "sheet components - read, make and change an Excel file" "$(echo "$result" | tail -15)"
+    fi
+}
+
 test_loader_chunks
+test_sheet_components
 test_office_files
 test_native_loader_rejected
 

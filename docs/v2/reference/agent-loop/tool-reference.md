@@ -263,7 +263,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, and `load_document` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, and `sheet_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -332,6 +332,8 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `ocr_image` | Extract text from an image via tesseract (local, no API key); a [declared exec tool](/reference/agent-loop/tools#declared-exec-tools) |
 | `ocr_pdf` | Extract text from a scanned PDF via tesseract, page by page (local, no API key); a [declared python tool](/reference/agent-loop/tools#declared-python-tools) |
 | `load_document` | Read the text of a PDF, Word, Excel, PowerPoint or OpenDocument file, a web page, a CSV file or a directory |
+| `sheet_read` | Read the rows of a sheet of an Excel or OpenDocument file |
+| `sheet_write` | Write rows or cells to a sheet of an Excel file, or make the file |
 
 ## Harness reminders
 

@@ -60,14 +60,19 @@ type xlsxReader struct {
 type cellFormat struct{ date, clock, duration bool }
 
 func openXLSX(files archive) (*Workbook, error) {
+	book, _, err := readXLSX(files)
+	return book, err
+}
+
+func readXLSX(files archive) (*Workbook, *xlsxReader, error) {
 	root, err := files.tree(workbookPart)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	r := &xlsxReader{files: files, from: base1900(), lotus: true}
 	workbook := root.child("workbook")
 	if workbook == nil {
-		return nil, errors.New("the file is damaged: it has no workbook")
+		return nil, nil, errors.New("the file is damaged: it has no workbook")
 	}
 	if settings := workbook.child("workbookPr"); settings != nil && xmlTrue(settings.attr("date1904")) {
 		r.from, r.lotus = base1904(), false
@@ -87,7 +92,7 @@ func openXLSX(files archive) (*Workbook, error) {
 		}
 	}
 	if err = r.loadShared(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	r.loadFormats()
 	book.read = func(index int) (*Sheet, error) {
@@ -99,7 +104,7 @@ func openXLSX(files archive) (*Workbook, error) {
 		sheet.Hidden = slices.Contains(book.Hidden, sheet.Name)
 		return sheet, nil
 	}
-	return book, nil
+	return book, r, nil
 }
 
 func xmlTrue(value string) bool { return value == "1" || value == "true" }
