@@ -167,7 +167,9 @@ func TestPages_LettersThatTheFileDoesNotName(t *testing.T) {
 }
 
 func TestPages_FieldsAndNotes(t *testing.T) {
-	data := content("BT /F1 10 Tf 9 700 Td (Page) Tj ET", ">>/X<<>>>>/Annots[6 0 R 7 0 R 8 0 R 9 0 R 10 0 R 12 0 R 13 0 R]/Y<</Z<<",
+	data := content(
+		"BT /F1 10 Tf 9 700 Td (Page) Tj ET",
+		">>/X<<>>>>/Annots[6 0 R 7 0 R 8 0 R 9 0 R 10 0 R 12 0 R 13 0 R]/Y<</Z<<",
 		"<</Subtype/Widget/FT/Ch/T(size)/V(l)/Opt[[(s)(Small)][(l)(Large)]]>>",
 		"<</Subtype/Widget/FT/Ch/T(colors)/V[(red)(blue)]>>",
 		"<</Subtype/Widget/Parent 11 0 R/AP<</N<</gold 5 0 R/Off 5 0 R>>>>>>",
@@ -175,7 +177,8 @@ func TestPages_FieldsAndNotes(t *testing.T) {
 		"<</Subtype/Widget/FT/Tx/Ff 8192/T(pin)/V(1234)>>",
 		"<</FT/Btn/Ff 32768/T(plan)/TU(Your plan:)/V/silver>>",
 		"<</Subtype/Highlight/Contents(Is this right?)>>",
-		"<</Subtype/FreeText/F 2/Contents(hidden)>>")
+		"<</Subtype/FreeText/F 2/Contents(hidden)>>",
+	)
 	require.Equal(t, "Page\n\nsize: Large\ncolors: red, blue\nYour plan: silver\n\nNote: Is this right?", text(t, data))
 }
 
