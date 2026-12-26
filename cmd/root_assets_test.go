@@ -108,6 +108,25 @@ func TestSetsFor_BareRunReadsTheCurrentFolder(t *testing.T) {
 	assert.Equal(t, assets.RunSets(), sets)
 }
 
+// The Dockerfile templates are in the docker set: a computer that never got
+// them needs them for its first bundle build.
+func TestSetsFor_BundleBuildLoadsDocker(t *testing.T) {
+	root := &cobra.Command{Use: "kdeps"}
+	bundle := &cobra.Command{Use: "bundle"}
+	build, pkg := &cobra.Command{Use: "build"}, &cobra.Command{Use: "package"}
+	root.AddCommand(bundle)
+	bundle.AddCommand(build, pkg)
+
+	sets, ok := setsFor(build)
+	assert.True(t, ok)
+	assert.Contains(t, sets, "docker")
+	assert.NotContains(t, assets.BaseSets, "docker", "the shared list stays as it is")
+
+	sets, ok = setsFor(pkg)
+	assert.True(t, ok)
+	assert.NotContains(t, sets, "docker", "a package has no Dockerfile")
+}
+
 func TestPathArg(t *testing.T) {
 	assert.Equal(t, []string{"."}, pathArg(nil))
 	assert.Equal(t, []string{"w.yaml"}, pathArg([]string{"w.yaml"}))
