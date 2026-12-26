@@ -271,15 +271,20 @@ func loadContentFromPath(ctx context.Context, inp fileInput) (fileInput, error) 
 
 // contentOf is the text of a file, and a notice about what is not in it. A
 // spreadsheet is the CSV of its first sheet, so that fromCSV reads it. A
-// document without text keeps its bytes: a workflow can use only the path.
+// document without text keeps its bytes, because a workflow can use only the
+// path.
 func contentOf(ctx context.Context, path string, data []byte) (string, string) {
 	if book, err := office.OpenWorkbook(data); err == nil {
 		if sheet, sheetErr := book.Sheet(""); sheetErr == nil {
 			return sheet.CSV(), sheetNotice(filepath.Base(path), book, sheet)
 		}
 	}
-	if text, isDocument, err := loader.DocumentText(ctx, path, data); isDocument && err == nil {
-		return text, ""
+	if text, isDocument, err := loader.DocumentText(ctx, path, data); isDocument {
+		if err == nil {
+			return text, ""
+		}
+		why := strings.TrimPrefix(err.Error(), filepath.Base(path)+": ")
+		return textenc.Text(data, ""), notices.Text("file.no_text", "file", filepath.Base(path), "why", why)
 	}
 	return textenc.Text(data, ""), ""
 }

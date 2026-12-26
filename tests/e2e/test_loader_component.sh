@@ -146,6 +146,45 @@ YAML
     fi
 }
 
+# Test: a PDF keeps the rows of its tables and the values of its form.
+test_pdf_files() {
+    local pkg_dir="$WORK_DIR/pdf" result
+    mkdir -p "$pkg_dir"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: pdf-test
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  input:
+    sources: [file]
+resources:
+  - actionId: load
+    component:
+      name: load_document
+      with:
+        source: form.pdf
+  - actionId: answer
+    flow:
+      requires: [load]
+    apiResponse:
+      response:
+        form: "{{ fromJSON(output('load')).documents[0].content }}"
+        invoice: "{{ input('fileContent') }}"
+YAML
+    cp "$SCRIPT_DIR/../../pkg/pdf/testdata/form.pdf" "$SCRIPT_DIR/../../pkg/pdf/testdata/table.pdf" "$pkg_dir/"
+    result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" \
+        --file "$(to_native_path "$pkg_dir/table.pdf")" 2>&1 || true)
+    if [[ "$result" == *'Full name: Ann Lee\naddress.city: Ede\nnewsletter: yes'* &&
+        "$result" == *'| Helmet | 2 | 39.50 |\n| Total |  | 578.00 |'* ]]; then
+        test_passed "load_document component - tables and forms of a PDF"
+    else
+        test_failed "load_document component - tables and forms of a PDF" "$(echo "$result" | tail -15)"
+    fi
+}
+
 # Test: sheet_read and sheet_write read, make and change an Excel file.
 test_sheet_components() {
     local pkg_dir="$WORK_DIR/sheets" result report
@@ -269,6 +308,7 @@ test_loader_chunks
 test_word_component
 test_sheet_components
 test_office_files
+test_pdf_files
 test_native_loader_rejected
 
 echo ""

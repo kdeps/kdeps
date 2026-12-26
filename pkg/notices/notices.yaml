@@ -414,3 +414,6 @@ network.no_proxy_set: >-
 
 # kdeps run --file with a spreadsheet that has more than one sheet.
 file.first_sheet_only: "input('fileContent') has the first sheet of {file}. Not in it: {sheets}. load_document reads every sheet."
+
+# kdeps run --file with a scan, an old Office file or a file with a password.
+file.no_text: "kdeps cannot read the text of {file}: {why}. input('fileContent') has the bytes of the file."

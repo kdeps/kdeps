@@ -100,6 +100,7 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'Store data', '/workflow/databases'],
   ['Workflow basics', 'Make a report', '/workflow/reports'],
   ['Workflow basics', 'Excel, Word and PowerPoint files', '/workflow/office-files'],
+  ['Workflow basics', 'PDF files', '/workflow/pdf'],
   ['Workflow basics', 'Calendars and appointments', '/workflow/calendar'],
   ['Workflow basics', 'Work in any language', '/workflow/languages'],
   ['Data and checks', 'Expressions', '/workflow/expressions'],
@@ -579,6 +580,7 @@ export default defineConfig({
             { text: 'Store data', link: '/workflow/databases' },
             { text: 'Make a report', link: '/workflow/reports' },
             { text: 'Excel, Word and PowerPoint files', link: '/workflow/office-files' },
+            { text: 'PDF files', link: '/workflow/pdf' },
             { text: 'Calendars and appointments', link: '/workflow/calendar' },
             { text: 'Work in any language', link: '/workflow/languages' },
           ]

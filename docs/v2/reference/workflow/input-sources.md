@@ -259,7 +259,7 @@ This applies to each run that ends by itself: the file source, a workflow with n
 }
 ```
 
-**Excel, Word and PDF files.** `input('fileContent')` is the text of the document. For a spreadsheet, it is the first sheet that is not hidden, as CSV. kdeps prints the names of the other sheets. See [Excel, Word and PowerPoint files](/workflow/office-files).
+**Excel, Word and PDF files.** `input('fileContent')` is the text of the document. For a spreadsheet, it is the first sheet that is not hidden, as CSV. kdeps prints the names of the other sheets. If kdeps cannot read the text, as in a scan, it says why, and `fileContent` has the bytes of the file. See [Excel, Word and PowerPoint files](/workflow/office-files) and [PDF files](/workflow/pdf).
 
 **Size limit.** kdeps reads the full file into memory as `fileContent`. This is
 correct for documents.

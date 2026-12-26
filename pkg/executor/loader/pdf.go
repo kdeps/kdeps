@@ -19,73 +19,42 @@
 package loader
 
 import (
-	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 
-	"github.com/ledongthuc/pdf"
+	"github.com/kdeps/kdeps/v3/pkg/pdf"
 )
 
 // parsePDF is the text of a PDF, one document a page.
-//
-// It does not use the PDF loader of langchaingo: as of v0.1.18 that has an old
-// copy of this parser, which fails on a file with a blank page or with a page
-// whose contents are in several streams.
 func parsePDF(ctx context.Context, data []byte, password string) ([]Document, error) {
-	var docs []Document
-	var err error
-	func() {
-		// The parser reports some malformed files by panicking.
-		defer func() {
-			if r := recover(); r != nil {
-				docs, err = nil, fmt.Errorf("malformed PDF: %v", r)
-			}
-		}()
-		docs, err = readPDFPages(ctx, data, password)
-	}()
-	return docs, err
-}
-
-func readPDFPages(ctx context.Context, data []byte, password string) ([]Document, error) {
-	reader, err := pdf.NewReaderEncrypted(bytes.NewReader(data), int64(len(data)), passwordOnce(password))
+	if ctx == nil { // a chat outside a request has no context
+		ctx = new(http.Request).Context()
+	}
+	file, err := pdf.Open(ctx, data, password)
+	if errors.Is(err, pdf.ErrPassword) {
+		return nil, fmt.Errorf("%w: read it with load_document, and give the password", err)
+	}
 	if err != nil {
 		return nil, err
 	}
-	total := reader.NumPage()
-	var docs []Document
-	fonts := make(map[string]*pdf.Font)
-	for n := 1; n <= total; n++ {
-		if ctx != nil && ctx.Err() != nil { // a chat outside a request has no context
-			return nil, ctx.Err()
-		}
-		page := reader.Page(n)
-		if page.V.IsNull() {
-			break // the file declares more pages than it has
-		}
-		for _, name := range page.Fonts() {
-			if _, ok := fonts[name]; !ok {
-				font := page.Font(name)
-				fonts[name] = &font
-			}
-		}
-		text, textErr := page.GetPlainText(fonts)
-		if textErr != nil {
-			return nil, fmt.Errorf("page %d: %w", n, textErr)
-		}
+	pages, err := file.Pages(ctx)
+	if err != nil {
+		return nil, err
+	}
+	docs := make([]Document, 0, len(pages))
+	readable, unreadable := 0, 0
+	for i, page := range pages {
+		readable += len([]rune(page.Text))
+		unreadable += page.Unreadable
 		docs = append(docs, Document{
-			Content:  text,
-			Metadata: map[string]interface{}{"page": n, "total_pages": total},
+			Content:  page.Text,
+			Metadata: map[string]interface{}{"page": i + 1, "total_pages": len(pages)},
 		})
 	}
-	return docs, nil
-}
-
-// passwordOnce gives the password one time and then nothing: the parser asks
-// again after a wrong password, until it gets an empty one.
-func passwordOnce(password string) func() string {
-	return func() string {
-		p := password
-		password = ""
-		return p
+	if unreadable > readable {
+		return nil, errors.New("its fonts do not say which letters they have: read it with ocr_pdf")
 	}
+	return docs, nil
 }

@@ -845,7 +845,7 @@ kdeps sends each file in the form that the provider needs:
 |---|---|
 | JPEG, PNG, GIF, WebP and other images | The image |
 | Text: `.txt`, `.md`, `.csv`, `.json`, code | The text, below the prompt, with the file name |
-| PDF, Word, Excel, PowerPoint, OpenDocument | The text, below the prompt, with the file name. A sheet is CSV, other text is Markdown |
+| PDF, Word, Excel, PowerPoint, OpenDocument | The text, below the prompt, with the file name. A sheet is CSV, other text and the tables of a PDF are Markdown |
 | ZIP, sound, a scanned PDF and other files without text | Nothing. The step fails with an error |
 
 - A PDF or an Office file is sent in full. For a long one, use [`load_document`](/reference/resources/loader) and send only the parts that you need.
