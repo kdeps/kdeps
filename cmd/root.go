@@ -434,7 +434,11 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 	}
 	switch top.Name() {
 	case "run", "exec", "bundle", "test":
-		return runAssetSets(workflowPathFor(cmd)), true
+		sets := runAssetSets(workflowPathFor(cmd))
+		if top.Name() == "bundle" && cmd.Name() == "build" {
+			sets = append(sets, "docker") // the Dockerfile templates
+		}
+		return sets, true
 	case "validate":
 		return validateAssetSets(workflowPathFor(cmd)), true
 	case "doctor":
