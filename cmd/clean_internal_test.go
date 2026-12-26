@@ -137,6 +137,9 @@ func TestClean_EachKind(t *testing.T) {
 		"downloads": putBytes(t, 1, k, "cache", "github", "o", "r", "x"),
 		"indexes":   putBytes(t, 1, k, "projects", "docs-0123456789ab", "index.db"),
 		"temp":      putBytes(t, 1, tmp, "kdeps-uploads", "scan.pdf"),
+		"values":    putBytes(t, 1, k, "saved", "shop.json"),
+		"listeners": putBytes(t, 1, k, "projects", "shop-0123456789ab", "listen", "price.watch"),
+		"prompts":   putBytes(t, 1, k, "projects", "shop-0123456789ab", "prompt", "history"),
 		"sessions":  putBytes(t, 1, k, "http-sessions", "shop.db"),
 		"browser":   putBytes(t, 1, k, "browser-sessions", "profiles", "ann", "Cookies"),
 		"logs":      putBytes(t, 1, k, "instrument", "bug", "session.md"),
@@ -164,6 +167,25 @@ func TestClean_EachKind(t *testing.T) {
 	out, err := clean(t, "", "--all")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Nothing to remove.")
+}
+
+// An index comes back, and the position of a listener does not: a clean of the
+// first one keeps the second.
+func TestClean_IndexesKeepTheListeners(t *testing.T) {
+	home := cleanHome(t)
+	dir := filepath.Join(home, ".kdeps", "projects", "shop-0123456789ab")
+	index, wal := putBytes(t, 1, dir, "graph.db"), putBytes(t, 1, dir, "graph.db-wal")
+	seen, prompt := putBytes(t, 1, dir, "listen", "price.watch"), putBytes(t, 1, dir, "prompt", "history")
+	_, err := clean(t, "", "--all")
+	require.NoError(t, err)
+	assert.NoFileExists(t, index)
+	assert.NoFileExists(t, wal)
+	assert.FileExists(t, seen)
+	_, err = clean(t, "y", "listeners", "prompts")
+	require.NoError(t, err)
+	assert.NoFileExists(t, seen)
+	assert.NoFileExists(t, prompt)
+	assert.NoDirExists(t, dir, "the empty folder goes too")
 }
 
 func TestClean_OlderThan(t *testing.T) {

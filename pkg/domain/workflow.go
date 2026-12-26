@@ -149,6 +149,9 @@ type TestCase struct {
 	// Env sets environment variables for this case (NAME -> value). A value
 	// here wins over the shell and .env.
 	Env map[string]string `yaml:"env,omitempty"`
+	// Saved are the values that an earlier run saved, for this case: get('key',
+	// 'saved') reads them. No case reads or changes the values of a real run.
+	Saved map[string]interface{} `yaml:"saved,omitempty"`
 	// Then are requests that the same client sends after Request, in order.
 	Then []TestFollowUp `yaml:"then,omitempty"`
 	// Approve answers every approval the case meets: true runs the step,

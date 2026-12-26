@@ -552,5 +552,57 @@ else
 fi
 rm -rf "$WDIR"
 
+# A value with 'saved' lasts from one run of a schedule to the next.
+SDIR=$(mktemp -d)
+mkdir -p "$SDIR/proj/resources" "$SDIR/home"
+cat > "$SDIR/proj/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: saved-e2e, version: "1.0.0", targetActionId: count}
+deploy:
+  input:
+    listen:
+      - id: daily
+        schedule: {every: 24h}
+evals:
+  - name: counts on
+    event: {}
+    saved: {runs: 41}
+    assert: {body: {contains: run 42 after 41}}
+YAML
+cat > "$SDIR/proj/resources/count.yaml" <<'YAML'
+actionId: count
+before:
+  - set('before', get('runs', 'saved', 0))
+  - set('runs', get('before') + 1, 'saved')
+apiResponse:
+  response: "run {{ get('runs', 'saved') }} after {{ get('before') }}"
+YAML
+srun() {
+    (cd "$SDIR/proj" && HOME="$SDIR/home" USERPROFILE="$(to_native_path "$SDIR/home")" "$KDEPS_BIN" "$@")
+}
+srun run workflow.yaml --tick daily >/dev/null 2>&1
+TICK=$(srun run workflow.yaml --tick daily 2>/dev/null)
+if output_grep_fixed 'run 2 after 1' "$TICK"; then
+    test_passed "listen - set(..., 'saved') lasts to the next run"
+else
+    test_failed "listen - set(..., 'saved')" "$TICK"
+fi
+OUT=$(srun test . 2>&1)
+TICK=$(srun run workflow.yaml --tick daily 2>/dev/null)
+if output_grep_fixed '1 passed, 0 failed' "$OUT" && output_grep_fixed 'run 3 after 2' "$TICK"; then
+    test_passed "listen - a case has its own saved values"
+else
+    test_failed "listen - saved values of a case" "$OUT $TICK"
+fi
+sed -i.bak "s/1, 'saved')/1, 'save')/" "$SDIR/proj/resources/count.yaml"
+OUT=$(srun validate . 2>&1)
+if [ $? -ne 0 ] && output_grep_fixed 'did you mean "saved"' "$OUT"; then
+    test_passed "listen - validate finds a storage that does not exist"
+else
+    test_failed "listen - an unknown storage" "$OUT"
+fi
+rm -rf "$SDIR"
+
 rm -rf "$LDIR"
 echo ""

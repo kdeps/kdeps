@@ -70,6 +70,8 @@ kdeps keeps the text of a person only where you ask for it. All of it is on your
 |---|---|---|---|
 | Conversations | a chat with `loop.session` | `~/.kdeps/sessions` | until you delete it, or `loop.keep` |
 | Values of a visitor | a step that uses `'session'` | `~/.kdeps/http-sessions` | [`session.ttl`](/workflow/sessions), 30 minutes by default |
+| Saved values | a step that uses `'saved'` | `~/.kdeps/saved` | until the workflow removes them |
+| Failed lines and webhook runs | [listeners](/workflow/input-sources) | `~/.kdeps/projects` | webhook runs: a day by default. Failed lines: until you delete them |
 | Memory | a chat with `loop.memory` | notes in `~/.kdeps/notes` | until you delete the note |
 | Recordings | `--instrument` | `~/.kdeps/instrument` | until you delete them |
 | Your own data | `databases:`, and files that steps write | your project | you decide |
@@ -106,7 +108,7 @@ These files have it too. kdeps forget does not change them, so look at them your
 This does not come back. Remove it? [y/N]
 ```
 
-- It deletes the whole conversation, visitor session or recording, not only the text.
+- It deletes the whole conversation, visitor session, saved value or recording, not only the text.
 - `--dry-run` deletes nothing. The list is also an answer to "what do you have about me?".
 - A conversation can have a name or a number and no email address. Give all of them: `kdeps forget ann@example.com "Ann Smith" customer-42`.
 - The agents can run during the command. Only the values of visitors need a stop: the command says so.

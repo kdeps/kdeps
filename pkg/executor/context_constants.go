@@ -21,6 +21,7 @@ package executor
 const (
 	storageTypeMemory  = "memory"
 	storageTypeSession = "session"
+	storageTypeSaved   = "saved"
 	storageTypeItem    = "item"
 	storageTypeLoop    = "loop"
 

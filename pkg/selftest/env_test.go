@@ -19,12 +19,15 @@
 package selftest_test
 
 import (
+	"fmt"
 	stdhttp "net/http"
 	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 )
 
 func TestRun_EnvIsOnlyForItsCase(t *testing.T) {
@@ -42,4 +45,37 @@ assert: {body: {contains: inside 3}}
 	assert.Equal(t, "outside", os.Getenv("CASE_SET"))
 	_, set := os.LookupEnv("CASE_NEW")
 	assert.False(t, set)
+}
+
+func TestRun_SavedIsOnlyForItsCase(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	require.NoError(t, storage.NewSaved("").Set("last", 1))
+	next := stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+		saved := storage.NewSaved("")
+		last, _, err := saved.Get("last")
+		assert.NoError(t, err)
+		assert.NoError(t, saved.Set("last", 30))
+		_, _ = fmt.Fprintf(w, "last %v.", last)
+	})
+	res := runOneCase(t, next, `
+name: saved
+saved: {last: 20}
+request: {path: /}
+assert: {body: {contains: last 20.}}
+then:
+  - request: {path: /}
+    assert: {body: {contains: last 30.}}
+`)
+	require.NoError(t, res.Err)
+	res = runOneCase(t, next, `
+name: nothing saved
+request: {path: /}
+assert: {body: {contains: last <nil>.}}
+`)
+	require.NoError(t, res.Err)
+	last, _, err := storage.NewSaved("").Get("last")
+	require.NoError(t, err)
+	assert.EqualValues(t, 1, last, "the value of the real runs stays")
 }

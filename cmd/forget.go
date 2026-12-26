@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -56,9 +57,10 @@ func newForgetCmd() *cobra.Command {
 it: an email address, a name, a phone number or the id of a conversation.
 
 kdeps forget looks in the conversations of chats with loop.session, the values
-of visitors (session:), runs recorded with --instrument, search indexes and
-temporary files. It deletes the whole conversation, session or recording, not
-only the text. It asks first.
+of visitors (session:), the values that workflows save ('saved'), what listeners
+keep, what you typed in kdeps run, runs recorded with --instrument, search
+indexes and temporary files. It deletes the whole conversation, session, value
+or recording, not only the text. It asks first.
 
 It also names the notes and other files of ~/.kdeps with the text, and does not
 change them. It does not look in your project folders or in databases of your
@@ -177,6 +179,11 @@ type forgetPlan struct {
 	yours []string   // files that kdeps forget leaves alone
 }
 
+// forgetKinds are the kinds of kdeps clean that can have the text of a person.
+func forgetKinds() []string {
+	return []string{"sessions", "values", "listeners", "prompts", "logs", "indexes", "temp", "browser"}
+}
+
 func planForget(search *textSearch) (*forgetPlan, error) {
 	plan := &forgetPlan{}
 	store := agent.NewSessionStore("")
@@ -195,14 +202,21 @@ func planForget(search *textSearch) (*forgetPlan, error) {
 	}
 	seen := []string{kdepsHome("sessions")}
 	for _, kind := range keptKinds() {
-		if !slices.Contains([]string{"sessions", "logs", "indexes", "temp", "browser"}, kind.name) {
+		if !slices.Contains(forgetKinds(), kind.name) {
 			continue
 		}
 		for _, item := range kind.items(time.Time{}) {
 			seen = append(seen, item.paths...)
 			item.name = kind.name + "/" + item.name
-			if kind.name == "sessions" {
+			switch kind.name {
+			case "sessions":
 				plan.sessions(item, search)
+				continue
+			case "values":
+				plan.values(item, search)
+				continue
+			case "listeners", "prompts":
+				plan.files(item, search)
 				continue
 			}
 			if slices.ContainsFunc(item.paths, func(p string) bool { return len(search.files(p, nil)) > 0 }) {
@@ -234,6 +248,51 @@ func (p *forgetPlan) sessions(item keptItem, search *textSearch) {
 	}
 }
 
+// values adds the values of one workflow. The others in the file stay.
+func (p *forgetPlan) values(item keptItem, search *textSearch) {
+	path := item.paths[0]
+	saved := storage.OpenSaved(path)
+	all, err := saved.All()
+	if err != nil {
+		if search.inFile(path) {
+			p.yours = append(p.yours, path)
+		}
+		return
+	}
+	for _, key := range slices.Sorted(maps.Keys(all)) {
+		text, _ := json.Marshal(map[string]any{key: all[key]})
+		if !search.in(text) {
+			continue
+		}
+		p.items = append(p.items, keptItem{
+			name: strings.TrimSuffix(item.name, storage.SavedExt) + "/" + key, used: item.used,
+			drop: func() error { return saved.Set(key, nil) },
+		})
+	}
+}
+
+// files adds the files of item with a text. The others stay: without its
+// position, a listener starts again.
+func (p *forgetPlan) files(item keptItem, search *textSearch) {
+	seen := map[string]bool{}
+	for _, dir := range item.paths {
+		for _, path := range search.files(dir, nil) {
+			for _, end := range databaseParts()[1:] {
+				path = strings.TrimSuffix(path, end)
+			}
+			if seen[path] {
+				continue
+			}
+			seen[path] = true
+			one := keptItem{name: item.name + "/" + filepath.Base(path), used: item.used}
+			for _, end := range databaseParts() {
+				one.paths = append(one.paths, path+end)
+			}
+			p.items = append(p.items, one)
+		}
+	}
+}
+
 // rest adds the other files of ~/.kdeps and the notes. Programs, models and
 // what comes from a registry say nothing about a person.
 func (p *forgetPlan) rest(search *textSearch, seen []string) {
@@ -243,7 +302,7 @@ func (p *forgetPlan) rest(search *textSearch, seen []string) {
 	skip := func(path string) bool { return slices.Contains(seen, path) || strings.HasSuffix(path, ".lock") }
 	home := kdepsHome()
 	if home != "" {
-		p.yours = search.files(home, skip)
+		p.yours = append(p.yours, search.files(home, skip)...)
 	}
 	if vault, _ := knowledge.Configured(); vault != "" && !strings.HasPrefix(vault, home+string(filepath.Separator)) {
 		p.yours = append(p.yours, search.files(vault, skip)...)

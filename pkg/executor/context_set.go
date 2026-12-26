@@ -22,10 +22,12 @@ import (
 	"fmt"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 	"github.com/kdeps/kdeps/v3/pkg/namespace"
 )
 
-// Set stores a value in memory or session.
+// Set stores a value in memory (default), session or saved.
 func (ctx *ExecutionContext) Set(key string, value interface{}, storageType ...string) error {
 	kdeps_debug.Log("enter: Set")
 
@@ -38,12 +40,12 @@ func (ctx *ExecutionContext) Set(key string, value interface{}, storageType ...s
 	defer ctx.mu.Unlock()
 
 	// Default to memory storage.
-	storage := storageTypeMemory
+	where := storageTypeMemory
 	if len(storageType) > 0 {
-		storage = storageType[0]
+		where = storageType[0]
 	}
 
-	switch storage {
+	switch where {
 	case storageTypeMemory:
 		// In a tool call, set() on one of its parameters stays in the call.
 		if _, isArg := ctx.toolArgs[key]; isArg || ctx.toolParams[key] {
@@ -55,6 +57,9 @@ func (ctx *ExecutionContext) Set(key string, value interface{}, storageType ...s
 	case storageTypeSession:
 		return ctx.Session.Set(key, value)
 
+	case storageTypeSaved:
+		return storage.NewSaved(ctx.workflowName()).Set(key, value)
+
 	case storageTypeItem:
 		ctx.Items[key] = value
 		return nil
@@ -65,6 +70,7 @@ func (ctx *ExecutionContext) Set(key string, value interface{}, storageType ...s
 		return nil
 
 	default:
-		return fmt.Errorf("unknown storage type: %s", storage)
+		return fmt.Errorf("%w %q: use memory (this run), session (this visitor) or saved (every next run)",
+			domain.ErrUnknownStorage, where)
 	}
 }

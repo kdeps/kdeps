@@ -6,6 +6,7 @@
 get('q', 'param')      # URL param or body field only
 get('auth', 'header')  # request header only
 get('user', 'session') # session only -- persists across requests
+get('last', 'saved')   # what an earlier run stored with set('last', value, 'saved')
 get('API_KEY', 'env')  # environment variable
 ```
 

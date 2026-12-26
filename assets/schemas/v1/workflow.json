@@ -787,6 +787,11 @@
             "description": "Fixed outputs for steps in this case: actionId -> value. A chat step answers with it and calls no model (an object reply is sent as JSON); any other step does not run and its output is the value.",
             "additionalProperties": true
           },
+          "saved": {
+            "type": "object",
+            "description": "Values that an earlier run saved: get('key', 'saved') reads them in this case. A case neither reads nor changes the values of a real run.",
+            "additionalProperties": true
+          },
           "env": {
             "type": "object",
             "description": "Environment variables for this case: NAME -> value. A value here wins over the shell and .env.",

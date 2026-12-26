@@ -255,6 +255,7 @@ func runWorkflowTests(
 		Event:         evalEventRun(setupEngineAt(logLevel, debugMode), workflow),
 		Input:         evalInputRun(setupEngineAt(logLevel, debugMode), workflow),
 		AuthToken:     authToken,
+		Workflow:      workflow.Metadata.Name,
 		Dir:           filepath.Dir(workflowPath),
 		StopOnFailure: flags.FailFast,
 		Review:        evalReview(setupEngineAt(logLevel, debugMode)),
