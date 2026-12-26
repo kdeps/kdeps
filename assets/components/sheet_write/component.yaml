@@ -1,0 +1,53 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: sheet_write
+  description: Write rows to a sheet of an Excel file, or make the file
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the .xlsx file. Its folder must exist"
+    - name: rows
+      type: array
+      description: "The rows, as objects or as lists of values"
+    - name: columns
+      type: array
+      description: "Names of the columns, in the order for a new sheet"
+    - name: sheet
+      type: string
+      description: "Name of the sheet. A sheet that is not there is added. Empty is the first one"
+    - name: append
+      type: boolean
+      description: "Add the rows below the rows that are in the sheet, in place of them"
+    - name: key
+      type: string
+      description: "Name of the column that says which row to change"
+    - name: cells
+      type: object
+      description: "Values for single cells, such as B2"
+    - name: headerRow
+      type: integer
+      description: "Number of the row with the names of the columns, when it is not the first row with a value"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call sheet_write
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/sheet_write/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('sheet_write.file_path') }}"
+        rows: "{{ get('sheet_write.rows') }}"
+        columns: "{{ get('sheet_write.columns') }}"
+        sheet: "{{ get('sheet_write.sheet') }}"
+        append: "{{ get('sheet_write.append') }}"
+        key: "{{ get('sheet_write.key') }}"
+        cells: "{{ get('sheet_write.cells') }}"
+        headerRow: "{{ get('sheet_write.headerRow') }}"

@@ -1,0 +1,27 @@
+version: 1.0.0
+kdeps: ">=3.43.2"
+category: file
+description: Read the rows of a sheet of an Excel (.xlsx) or OpenDocument (.ods) file. Returns the names of the columns and each row as an object. Use this for a question about the data in a spreadsheet, and set maxRows for a first look at a large one.
+constraints: The first row with a value has the names of the columns, unless headerRow says another one. A date is text (2026-12-26). A formula gives its last result. An old .xls file is refused.
+outputFormat: '{"sheet", "sheets": [names], "columns": [names], "rows": [{column: value}], "count": rows returned, "total": rows in the sheet}'
+seeAlso: sheet_write, load_document
+parameters:
+  file_path:
+    type: string
+    description: Path of the file
+    required: true
+  sheet:
+    type: string
+    description: Name of the sheet. Without it, the first sheet that is not hidden
+  columns:
+    type: array
+    description: Names of the columns to return. Without it, all columns
+  headerRow:
+    type: integer
+    description: Number of the row with the names of the columns, when it is not the first row with a value
+  offset:
+    type: integer
+    description: Rows to skip
+  maxRows:
+    type: integer
+    description: The most rows to return. Without it, all rows

@@ -90,6 +90,10 @@ apiResponse:
 
 </div>
 
+## An Excel file
+
+`sheet_write` puts the rows in an `.xlsx` file. See [Make an Excel file](/workflow/office-files#make-an-excel-file).
+
 ## An email
 
 <div v-pre>

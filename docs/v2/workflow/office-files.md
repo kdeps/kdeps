@@ -1,6 +1,6 @@
 # Excel, Word and PowerPoint files
 
-An agent can read the files of Excel, Word, PowerPoint and LibreOffice. You need no other program for this.
+An agent can read the files of Excel, Word, PowerPoint and LibreOffice, and make and change Excel files. You need no other program for this.
 
 | File | What a step or a model gets |
 |---|---|
@@ -45,6 +45,89 @@ before:
 
 If the file has more sheets, kdeps prints their names. [Make a report](/workflow/reports) shows what you can do with the rows.
 
+## Read the rows of any sheet
+
+`sheet_read` gives each row as an object:
+
+<div v-pre>
+
+```yaml
+# resources/orders.yaml
+actionId: orders
+component:
+  name: sheet_read
+  with:
+    file_path: data/orders.xlsx
+    sheet: Orders                      # without it, the first sheet
+    columns: [customer, total, date]   # without it, all columns
+```
+
+</div>
+
+`get('orders').rows` is the list, such as `[{"customer": "Ann", "total": 1250.5, "date": "2026-12-01"}]`. `columns`, `sheets` and `total` are there too. If the names of the columns are not in the first row, set `headerRow: 3`.
+
+## Make an Excel file
+
+`sheet_write` makes the file, with a bold first row that stays in view:
+
+<div v-pre>
+
+```yaml
+# resources/report.yaml
+actionId: report
+component:
+  name: sheet_write
+  with:
+    file_path: data/report.xlsx
+    columns: [customer, total]
+    rows: "{{ filter(get('orders').rows, .total > 1000) }}"
+```
+
+</div>
+
+A text such as `2026-12-26` becomes a date. To let the user download the file, answer with [`apiResponse: file:`](/reference/resources/api-response). To send it, use `attachments:` of [`email_send`](/workflow/resources/email).
+
+## Change an Excel file
+
+The other sheets, the styles and the charts of the file stay.
+
+| To do this | Write |
+|---|---|
+| Replace all rows of a sheet | `rows` |
+| Add rows at the end | `rows` and `append: true` |
+| Change the row of invoice 12, or add it | `rows: [{invoice: 12, paid: true}]` and `key: invoice` |
+| Fill in single cells | `cells: {B2: Ann, B3: 4}` |
+| Use another sheet, or add one | `sheet: Totals` |
+| Write a formula | `{formula: "SUM(B2:B9)"}` as the value |
+
+- Text that starts with `=` stays text, so input from a visitor cannot become a formula.
+- kdeps does not calculate formulas. Excel does that when it opens the file. Until then, a program reads the old result.
+- A new row does not get the formulas of the rows above it.
+- Runs that write to the same file at the same time wait for each other.
+
+## Let a chat work on a spreadsheet
+
+Give a chat with a `loop:` the two tools:
+
+<div v-pre>
+
+```yaml
+# resources/assistant.yaml
+actionId: assistant
+chat:
+  context:
+    prompt: "{{ get('message') }}"
+    scenario:
+      - role: system
+        prompt: The invoices are in data/invoices.xlsx.
+  loop:
+    tools: [sheet_read, sheet_write]
+```
+
+</div>
+
+`sheet_read` only reads. `sheet_write` needs the [permission mode](/reference/agent-loop/tools) `workspace-write`, as `write_file` does.
+
 ## Read a file in a step
 
 [`load_document`](/workflow/resources/loader) reads one file, or all files of a folder:
@@ -84,5 +167,6 @@ component:
 ## Read next
 
 - [Make a report](/workflow/reports) - group rows, and make a table or a CSV download
+- [Tool reference](/reference/agent-loop/tool-reference) - the tools of a chat
 - [Watch for changes](/workflow/watch) - start a run for each new file in a folder
 - [`load_document` reference](/reference/resources/loader) - every input and option

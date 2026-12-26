@@ -1,0 +1,45 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: sheet_read
+  description: Read the rows of a sheet of an Excel or OpenDocument file
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the .xlsx or .ods file"
+    - name: sheet
+      type: string
+      description: "Name of the sheet. Empty is the first one that is not hidden"
+    - name: columns
+      type: array
+      description: "Names of the columns to return. Empty is all columns"
+    - name: headerRow
+      type: integer
+      description: "Number of the row with the names of the columns, when it is not the first row with a value"
+    - name: offset
+      type: integer
+      description: "Rows to skip"
+    - name: maxRows
+      type: integer
+      description: "The most rows to return. Empty is all rows"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call sheet_read
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/sheet_read/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('sheet_read.file_path') }}"
+        sheet: "{{ get('sheet_read.sheet') }}"
+        columns: "{{ get('sheet_read.columns') }}"
+        headerRow: "{{ get('sheet_read.headerRow') }}"
+        offset: "{{ get('sheet_read.offset') }}"
+        maxRows: "{{ get('sheet_read.maxRows') }}"
