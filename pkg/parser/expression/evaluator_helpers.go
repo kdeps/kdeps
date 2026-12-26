@@ -263,6 +263,9 @@ func (e *Evaluator) EvaluateCondition(exprStr string, env map[string]interface{}
 	return truth(result)
 }
 
+// HTMLText is the function htmlText() of an expression, for other packages.
+func HTMLText(html, selector string) string { return htmlText(html, selector) }
+
 // htmlText extracts the text of the elements matching selector from html.
 func htmlText(html, selector string) string {
 	if selector == "" {

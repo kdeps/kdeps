@@ -125,13 +125,13 @@ func TestPoll_ReplyShapes(t *testing.T) {
 		{`{"data":{}}`, "data.items", nil},
 	}
 	for _, tc := range cases {
-		_, rec, _, opts := setup(t)
+		_, rec, _, _ := setup(t)
 		fakeTool(t, tc.reply)
 		src, err := newPollSource(
 			&domain.ListenPollSpec{Tool: "fake_get", Items: tc.items},
 			"p",
 			filepath.Join(t.TempDir(), "c"),
-			opts.Logger,
+			slog.Default(),
 		)
 		require.NoError(t, err)
 		d, err := newDispatcher(domain.ListenSpec{}, "p", Options{Exec: rec.exec, Out: os.Stdout}, false)
@@ -149,7 +149,7 @@ func TestPoll_Errors(t *testing.T) {
 	require.NoError(t, err)
 	emit := func(context.Context, Event) error { return nil }
 
-	fakeTool(t, "not json")
+	fakeTool(t, `{"cut": `)
 	_, err = src.pollOnce(t.Context(), "", emit)
 	require.ErrorContains(t, err, "reply is not JSON")
 
@@ -189,18 +189,18 @@ func TestPollFailures(t *testing.T) {
 		id: "p", every: 2 * time.Second, logger: slog.New(slog.NewTextHandler(&log, nil)),
 	}}
 	ctx := t.Context()
-	assert.Equal(t, 2*time.Second, f.next(ctx, nil))
+	assert.Equal(t, 2*time.Second, f.next(ctx, nil, time.Now()))
 	bad := errors.New("API error 401")
 	for _, want := range []float64{2, 4, 8, 16, 32, 60, 60} {
-		assert.InDelta(t, want, f.next(ctx, bad).Seconds(), 0)
+		assert.InDelta(t, want, f.next(ctx, bad, time.Now()).Seconds(), 0)
 	}
 	assert.Equal(t, 1, strings.Count(log.String(), "API error 401"), "the same error is logged once")
-	f.next(ctx, errors.New("other"))
+	f.next(ctx, errors.New("other"), time.Now())
 	assert.Contains(t, log.String(), "other")
-	assert.Equal(t, 2*time.Second, f.next(ctx, nil))
+	assert.Equal(t, 2*time.Second, f.next(ctx, nil, time.Now()))
 	assert.Contains(t, log.String(), "poll works again")
 
 	f.source.every = 5 * time.Minute // a longer interval stays as it is
-	f.next(ctx, bad)
-	assert.Equal(t, 5*time.Minute, f.next(ctx, bad))
+	f.next(ctx, bad, time.Now())
+	assert.Equal(t, 5*time.Minute, f.next(ctx, bad, time.Now()))
 }

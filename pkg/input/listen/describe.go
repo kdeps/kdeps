@@ -19,8 +19,11 @@
 package listen
 
 import (
+	"cmp"
+	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"slices"
 	"strings"
@@ -34,6 +37,9 @@ type Info struct {
 	ID   string
 	Kind string    // schedule, webhook, ..., or "" when its asset is not installed
 	Next time.Time // the next tick of a schedule, in the zone of the schedule
+	// Tool and Every are what a poll calls, and how often.
+	Tool  string
+	Every string
 }
 
 // Describe returns the id and the kind of each listener, and starts nothing.
@@ -44,6 +50,10 @@ func Describe(specs []domain.ListenSpec) []Info {
 		if full, err := resolve(spec); err == nil {
 			info.Kind = kind(full)
 			info.Next = nextTick(full.Schedule)
+			if full.Poll != nil {
+				info.Tool = full.Poll.Tool
+				info.Every = cmp.Or(full.Poll.Every, defaultPollEvery.String())
+			}
 		}
 		infos = append(infos, info)
 	}
@@ -83,24 +93,74 @@ func nextTick(spec *domain.ListenScheduleSpec) time.Time {
 	return next
 }
 
-// TickNow returns the event that the schedule listener id gets at a tick
-// that comes now. It waits for nothing.
-func TickNow(specs []domain.ListenSpec, id string) (Event, error) {
-	ticks, err := WakeSchedules(specs)
-	if err != nil {
-		return nil, err
-	}
-	ids := make([]string, 0, len(ticks))
-	for _, t := range ticks {
-		if t.ID == id {
-			return tickEvent(t.Spec.Event, scheduleNow()), nil
+// TickResult is what a schedule or a poll listener gives now.
+type TickResult struct {
+	Event Event // nil: the poll found nothing
+	Found int   // how many events the poll found
+}
+
+// TickNow returns the event that the schedule listener id gets at a tick that
+// comes now, or the first event that the poll listener id finds now. It keeps
+// no cursor and compares with no earlier look.
+func TickNow(ctx context.Context, specs []domain.ListenSpec, id string) (TickResult, error) {
+	ids := make([]string, 0, len(specs))
+	for i, spec := range specs {
+		full, err := resolve(spec)
+		if err != nil {
+			return TickResult{}, err
 		}
-		ids = append(ids, t.ID)
+		if full.Schedule == nil && full.Poll == nil {
+			continue
+		}
+		if ID(spec, i) != id {
+			ids = append(ids, ID(spec, i))
+			continue
+		}
+		if full.Schedule != nil {
+			return TickResult{Event: tickEvent(full.Schedule.Event, scheduleNow()), Found: 1}, nil
+		}
+		return pollNow(ctx, full.Poll, id)
 	}
 	if len(ids) == 0 {
-		return nil, errors.New("the workflow has no schedule listener")
+		return TickResult{}, errors.New("the workflow has no schedule or poll listener")
 	}
-	return nil, fmt.Errorf("no schedule listener %q; the workflow has: %s", id, strings.Join(ids, ", "))
+	return TickResult{}, fmt.Errorf("no schedule or poll listener %q; the workflow has: %s",
+		id, strings.Join(ids, ", "))
+}
+
+// pollNow calls the tool of a poll one time.
+func pollNow(ctx context.Context, spec *domain.ListenPollSpec, id string) (TickResult, error) {
+	if err := haveTool(spec.Tool); err != nil {
+		return TickResult{}, err
+	}
+	p, err := newPollSource(spec, id, "", slog.Default())
+	if err != nil {
+		return TickResult{}, err
+	}
+	reply, err := p.call(ctx, p.start)
+	if err != nil {
+		return TickResult{}, err
+	}
+	var events []Event
+	v := p.found(ctx, reply)
+	if spec.Watch == nil || (v == nil && len(p.items) > 0) {
+		for _, item := range itemsOf(v) {
+			events = append(events, asEvent(item))
+		}
+	} else {
+		looks, lookErr := polled(spec.Watch, v)
+		if lookErr != nil {
+			return TickResult{}, lookErr
+		}
+		for _, l := range looks {
+			events = append(events, l.withWatch(nil, false))
+		}
+	}
+	tick := TickResult{Found: len(events)}
+	if len(events) > 0 {
+		tick.Event = events[0]
+	}
+	return tick, nil
 }
 
 // EventNow returns the listener that ev is for and the event of its run. id is

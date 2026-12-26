@@ -28,6 +28,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 )
 
 // hashLen is how many hex characters of the path hash name a project folder.
@@ -64,4 +65,37 @@ func root() string {
 		return filepath.Join(home, ".kdeps", "projects")
 	}
 	return filepath.Join(os.TempDir(), "kdeps-projects")
+}
+
+//nolint:gochecknoglobals // the packages that this process unpacked: folder to file
+var (
+	unpackedMu sync.RWMutex
+	unpacked   = map[string]string{}
+)
+
+// Unpacked records that dir is the temporary folder of the package at path, a
+// .kdeps file or a program made by kdeps bundle prepackage.
+func Unpacked(dir, path string) {
+	if abs, err := filepath.Abs(path); err == nil {
+		path = abs
+	}
+	path = Origin(path)
+	unpackedMu.Lock()
+	defer unpackedMu.Unlock()
+	unpacked[filepath.Clean(dir)] = path
+}
+
+// Origin is where dir comes from: for a folder that kdeps unpacked, a path
+// below the package file. That one is the same at each start, so what kdeps
+// keeps for it is found again. Any other folder is its own origin.
+func Origin(dir string) string {
+	unpackedMu.RLock()
+	defer unpackedMu.RUnlock()
+	for tmp, path := range unpacked {
+		rel, err := filepath.Rel(tmp, dir)
+		if err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return filepath.Join(path, rel)
+		}
+	}
+	return dir
 }

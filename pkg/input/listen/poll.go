@@ -36,10 +36,13 @@ const (
 	minPollEvery     = time.Second
 )
 
-// callTool calls a kdeps API tool in process. Tests replace it.
-//
-//nolint:gochecknoglobals // test-replaceable tool call
-var callTool = api.CallTool
+//nolint:gochecknoglobals // tests with a tool of their own replace both
+var (
+	// callTool calls a kdeps API tool in process.
+	callTool = api.CallTool
+	// haveTool makes sure that kdeps has a tool.
+	haveTool = needTool
+)
 
 // pollSource calls a tool on a timer and emits each item of the reply.
 type pollSource struct {
@@ -52,6 +55,10 @@ type pollSource struct {
 	start  string
 	state  string
 	logger *slog.Logger
+	spec   *domain.ListenPollSpec
+	watch  *watch // nil: every item starts a run
+
+	noItems bool // the log has the warning about items:
 }
 
 // PollEvery parses every: with its default and minimum.
@@ -76,6 +83,7 @@ func newPollSource(spec *domain.ListenPollSpec, id, state string, logger *slog.L
 	}
 	p := &pollSource{
 		id: id, tool: spec.Tool, with: spec.With, every: every, start: spec.Start, state: state, logger: logger,
+		spec: spec,
 	}
 	if spec.Items != "" {
 		for _, k := range strings.Split(spec.Items, ".") {
@@ -106,7 +114,8 @@ func (p *pollSource) run(ctx context.Context, emit emitFunc) error {
 		cursor = next
 		wait := p.every
 		if ctx.Err() == nil {
-			wait = fails.next(ctx, err)
+			wait = fails.next(ctx, err, started)
+			p.tellOutage(ctx, &fails, err, emit)
 		}
 		select {
 		case <-ctx.Done():
@@ -122,18 +131,24 @@ type pollFailures struct {
 	source *pollSource
 	wait   time.Duration
 	last   string
+	count  int
+	since  time.Time // the first failed poll of the row
 }
 
 // next logs the outcome of a poll and returns the wait before the next one.
-func (f *pollFailures) next(ctx context.Context, err error) time.Duration {
+func (f *pollFailures) next(ctx context.Context, err error, at time.Time) time.Duration {
 	p := f.source
 	if err == nil {
 		if f.last != "" {
 			p.logger.InfoContext(ctx, "listen: poll works again", "listener", p.id, "tool", p.tool)
 		}
-		f.wait, f.last = 0, ""
+		f.wait, f.last, f.count = 0, "", 0
 		return p.every
 	}
+	if f.count == 0 {
+		f.since = at
+	}
+	f.count++
 	if f.wait == 0 {
 		f.wait = p.every
 	} else {
@@ -147,51 +162,120 @@ func (f *pollFailures) next(ctx context.Context, err error) time.Duration {
 	return f.wait
 }
 
+// tellOutage starts a run after watch.failures failed polls in a row, and one
+// when a poll works again.
+func (p *pollSource) tellOutage(ctx context.Context, fails *pollFailures, cause error, emit emitFunc) {
+	if p.watch == nil || p.spec.Watch.Failures == 0 {
+		return
+	}
+	var err error
+	switch {
+	case cause == nil:
+		err = p.watch.works(ctx, emit)
+	case fails.count >= p.spec.Watch.Failures:
+		err = p.watch.broken(ctx, cause, fails.since, emit)
+	}
+	if err != nil && ctx.Err() == nil {
+		p.logger.WarnContext(ctx, "listen: outage not told", "listener", p.id, "err", err)
+	}
+}
+
+// call calls the tool and returns its reply. A text that is not JSON is
+// {"text": ...}.
+func (p *pollSource) call(ctx context.Context, cursor string) (any, error) {
+	args, err := renderArgs(p.id, p.with, map[string]any{"cursor": cursor})
+	if err != nil {
+		return nil, err
+	}
+	body, err := callTool(ctx, p.tool, args)
+	if err != nil {
+		return nil, err
+	}
+	var reply any
+	if err = json.Unmarshal([]byte(body), &reply); err != nil {
+		if start := strings.TrimSpace(body); strings.HasPrefix(start, "{") || strings.HasPrefix(start, "[") {
+			return nil, fmt.Errorf("%s reply is not JSON: %w", p.tool, err)
+		}
+		return map[string]any{"text": body}, nil
+	}
+	return reply, nil
+}
+
+// found is what the reply has at items:. A path that leads nowhere is logged
+// once: the listener would wait for ever.
+func (p *pollSource) found(ctx context.Context, reply any) any {
+	if len(p.items) == 0 {
+		return reply
+	}
+	v := api.GetPath(reply, p.items...)
+	if v == nil && !p.noItems && !hasPath(reply, p.spec.Items) {
+		p.noItems = true
+		p.logger.WarnContext(ctx, "listen: poll.items: "+nothingAt(reply, p.spec.Items), "listener", p.id)
+	}
+	return v
+}
+
 // pollOnce calls the tool, emits each item and returns the new cursor. The
 // cursor is saved after each item, so a restart starts after the last item
 // that ran.
 func (p *pollSource) pollOnce(ctx context.Context, cursor string, emit emitFunc) (string, error) {
-	args, err := renderArgs(p.id, p.with, map[string]any{"cursor": cursor})
+	reply, err := p.call(ctx, cursor)
 	if err != nil {
 		return cursor, err
 	}
-	body, err := callTool(ctx, p.tool, args)
-	if err != nil {
-		return cursor, err
+	v := p.found(ctx, reply)
+	if p.watch != nil {
+		return p.pollWatched(ctx, cursor, v, emit)
 	}
-	var reply any
-	if err = json.Unmarshal([]byte(body), &reply); err != nil {
-		return cursor, fmt.Errorf("%s reply is not JSON: %w", p.tool, err)
-	}
-	for _, item := range p.itemsOf(reply) {
+	for _, item := range itemsOf(v) {
 		if err = ctx.Err(); err != nil {
 			return cursor, err
 		}
 		if err = emit(ctx, asEvent(item)); err != nil {
 			return cursor, err
 		}
-		if p.cursor == nil {
-			continue
-		}
-		next, rErr := render(p.cursor, map[string]any{"item": item, "cursor": cursor})
-		if rErr != nil {
-			return cursor, fmt.Errorf("cursor: %w", rErr)
-		}
-		cursor = next
-		if err = writeState(p.state, cursor); err != nil {
+		if cursor, err = p.moveCursor(item, cursor); err != nil {
 			return cursor, err
 		}
 	}
 	return cursor, nil
 }
 
-// itemsOf finds the event list in a reply. A list is its items; one object is
-// one item; nothing at the items path is no item.
-func (p *pollSource) itemsOf(reply any) []any {
-	v := reply
-	if len(p.items) > 0 {
-		v = api.GetPath(reply, p.items...)
+// pollWatched emits what is new or changed in v.
+func (p *pollSource) pollWatched(ctx context.Context, cursor string, v any, emit emitFunc) (string, error) {
+	if v == nil && len(p.items) > 0 {
+		return cursor, nil // nothing there yet
 	}
+	looks, err := polled(p.spec.Watch, v)
+	if err != nil {
+		return cursor, err
+	}
+	if err = p.watch.compare(ctx, looks, emit); err != nil {
+		return cursor, err
+	}
+	for _, item := range itemsOf(v) {
+		if cursor, err = p.moveCursor(item, cursor); err != nil {
+			return cursor, err
+		}
+	}
+	return cursor, nil
+}
+
+// moveCursor saves the cursor after item.
+func (p *pollSource) moveCursor(item any, cursor string) (string, error) {
+	if p.cursor == nil {
+		return cursor, nil
+	}
+	next, err := render(p.cursor, map[string]any{"item": item, "cursor": cursor})
+	if err != nil {
+		return cursor, fmt.Errorf("cursor: %w", err)
+	}
+	return next, writeState(p.state, next)
+}
+
+// itemsOf is the event list of a reply. A list is its items; one object is one
+// item; nothing is no item.
+func itemsOf(v any) []any {
 	switch x := v.(type) {
 	case nil:
 		return nil

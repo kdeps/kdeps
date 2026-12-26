@@ -83,6 +83,13 @@ func (ctx *ExecutionContext) Input(name string, inputType ...string) (interface{
 		return ctx.inputWithTypeHint(name, inputType[0])
 	}
 
+	if name == "" {
+		if ctx.Request == nil || ctx.Request.Body == nil {
+			return map[string]interface{}{}, nil
+		}
+		return ctx.Request.Body, nil
+	}
+
 	// Inside a component call, input('x') is the caller's with: x value.
 	if ctx.componentParams[name] {
 		return ctx.componentInputs[ctx.CurrentComponent+"."+name], nil

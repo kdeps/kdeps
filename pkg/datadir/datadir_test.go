@@ -60,3 +60,20 @@ func TestProject_Overrides(t *testing.T) {
 	assert.Equal(t, dir, filepath.Dir(datadir.Project("/x/y")))
 	assert.True(t, strings.HasPrefix(filepath.Base(datadir.Project(string(filepath.Separator))), "root-"))
 }
+
+func TestOrigin(t *testing.T) {
+	tmp, pkg := t.TempDir(), filepath.Join(t.TempDir(), "shop.kdeps")
+	assert.Equal(t, tmp, datadir.Origin(tmp))
+	datadir.Unpacked(tmp, pkg)
+	assert.Equal(t, pkg, datadir.Origin(tmp))
+	assert.Equal(t, filepath.Join(pkg, "agents", "a"), datadir.Origin(filepath.Join(tmp, "agents", "a")))
+	assert.Equal(t, tmp+"x", datadir.Origin(tmp+"x"))
+
+	// A program with a package in it unpacks the package first.
+	program := filepath.Join(t.TempDir(), "shop")
+	inner := filepath.Join(t.TempDir(), "kdeps-embedded-1.kdeps")
+	datadir.Unpacked(inner, program)
+	other := t.TempDir()
+	datadir.Unpacked(other, inner)
+	assert.Equal(t, program, datadir.Origin(other))
+}

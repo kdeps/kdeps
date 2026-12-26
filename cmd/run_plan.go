@@ -241,6 +241,9 @@ func planListeners(w io.Writer, workflow *domain.Workflow) {
 			about += ", next tick " + l.Next.Format("Mon 2006-01-02 15:04:05 MST") +
 				" (run one now: --tick " + l.ID + ")"
 		}
+		if l.Tool != "" {
+			about += fmt.Sprintf(" of %s every %s (try it now: --tick %s)", l.Tool, l.Every, l.ID)
+		}
 		fmt.Fprintf(w, "    %s: %s\n", l.ID, about)
 	}
 }

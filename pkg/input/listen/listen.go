@@ -258,15 +258,39 @@ func setupListener(
 	if full.File != nil {
 		opts.Exec = keepFailedLines(opts.Exec, full.File.Framing, statePath(opts.ProjectDir, id, "failed"), opts)
 	}
+	if name := toolOf(full); name != "" {
+		if err := haveTool(name); err != nil {
+			return nil, nil, fmt.Errorf("listen %s: %w", id, err)
+		}
+	}
+	var seen *watch
+	if full.Poll != nil && full.Poll.Watch != nil {
+		seen = newPollWatch(spec, full, id, opts)
+		opts.Exec = seen.sees(opts.Exec)
+	}
 	src, err := newSource(full, id, hub, opts)
 	if err != nil {
 		return nil, nil, err
+	}
+	if p, ok := src.(*pollSource); ok {
+		p.watch = seen
 	}
 	emit, err := newDispatcher(spec, id, opts, readsWhileRunning(full))
 	if err != nil {
 		return nil, nil, err
 	}
 	return src, emit, nil
+}
+
+// toolOf is the kdeps API tool that a listener calls, or "".
+func toolOf(full domain.ListenSpec) string {
+	switch {
+	case full.Poll != nil:
+		return full.Poll.Tool
+	case full.Websocket != nil && full.Websocket.Open != nil:
+		return full.Websocket.Open.Tool
+	}
+	return ""
 }
 
 // drain waits for the sources, then for the keyed queues, for at most

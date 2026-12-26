@@ -32,6 +32,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/input/listen"
@@ -74,6 +75,12 @@ func TestListenOptions_RunsTheWorkflowWithTheEvent(t *testing.T) {
 	out, err := opts.Exec(t.Context(), "in", listen.Event{"line": "hello"})
 	require.NoError(t, err)
 	assert.Contains(t, toJSONString(t, out), `"got":"hello"`)
+
+	// A package is unpacked in another folder at each start.
+	tmp, pkg := t.TempDir(), filepath.Join(t.TempDir(), "shop.kdeps")
+	datadir.Unpacked(tmp, pkg)
+	opts = listenOptions(eng, wf, filepath.Join(tmp, "workflow.yaml"), false)
+	assert.Equal(t, pkg, opts.ProjectDir)
 }
 
 func TestStartListenRunner_ErrorAndSignal(t *testing.T) {

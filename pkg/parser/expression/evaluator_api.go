@@ -106,6 +106,21 @@ func (e *Evaluator) addGetSetWrappers(evalEnv map[string]interface{}) {
 	evalEnv["file"] = e.api.File
 }
 
+// inputOf is input('name'), also when a request body is present: it reads the
+// body, query, headers and component inputs. input() is the whole request
+// body, or the whole event of a listener.
+func (e *Evaluator) inputOf(names ...string) interface{} {
+	name := ""
+	if len(names) > 0 {
+		name, names = names[0], names[1:]
+	}
+	val, err := e.api.Input(name, names...)
+	if err != nil {
+		return nil
+	}
+	return val
+}
+
 // addContextAPIWrappers registers info/input/output/session wrappers.
 func (e *Evaluator) addContextAPIWrappers(evalEnv map[string]interface{}) {
 	evalEnv["info"] = func(field string) interface{} {
@@ -116,15 +131,7 @@ func (e *Evaluator) addContextAPIWrappers(evalEnv map[string]interface{}) {
 		return val
 	}
 	if e.api.Input != nil {
-		// input('name') is always the function, even when a request body is
-		// present: it already reads the body, query, headers and component inputs.
-		evalEnv["input"] = func(name string, inputType ...string) interface{} {
-			val, err := e.api.Input(name, inputType...)
-			if err != nil {
-				return nil
-			}
-			return val
-		}
+		evalEnv["input"] = e.inputOf
 	}
 	if e.api.Output != nil {
 		evalEnv["output"] = func(resourceID string) interface{} {

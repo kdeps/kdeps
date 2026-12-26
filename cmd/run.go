@@ -58,7 +58,7 @@ type RunFlags struct {
 	Skill       string // --skill: run one task from a skill (name, then arguments)
 	Event       string // --event: run once with this event (JSON, or @file), then stop
 	Listener    string // --listener: the listener that --event is for
-	Tick        string // --tick: run one tick of this schedule listener now, then stop
+	Tick        string // --tick: run one tick of this schedule or poll listener now, then stop
 	Plan        bool   // --plan: show what kdeps run would do, and start nothing
 	Verbose     bool   // --verbose: the prompt (interactive input) shows each step's log lines
 }
@@ -127,7 +127,7 @@ Examples:
   kdeps run workflow.yaml --prompt "review chapter"
   kdeps run workflow.yaml --skill "ghost-review chapter"
 
-  # Run one tick of a schedule listener now, then stop (--plan shows the names)
+  # Run one tick of a schedule or poll listener now, then stop (--plan shows the names)
   kdeps run workflow.yaml --tick daily-report
 
   # Show the server, the models (with a disk and RAM check) and missing
@@ -189,7 +189,7 @@ func addTaskFlags(runCmd *cobra.Command, flags *RunFlags) {
 	runCmd.Flags().StringVar(&flags.Listener, "listener", "",
 		"The listener that --event is for, when the workflow has several. --plan shows the listener names.")
 	runCmd.Flags().StringVar(&flags.Tick, "tick", "",
-		"Run one tick of this schedule listener now, print the result and stop. --plan shows the listener names.")
+		"Run one tick of this schedule or poll listener now, print the result and stop. --plan shows the listener names.")
 }
 
 // RunWorkflowWithFlags executes the run command with injected flags.

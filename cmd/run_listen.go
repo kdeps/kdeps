@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -56,7 +57,7 @@ func listenOptions(
 	debugMode bool,
 ) listen.Options {
 	return listen.Options{
-		ProjectDir: filepath.Dir(workflowPath),
+		ProjectDir: datadir.Origin(filepath.Dir(workflowPath)),
 		Logger:     logging.NewLogger(debugMode),
 		Drain:      config.DrainDuration(workflow),
 		Exec: func(ctx context.Context, id string, ev listen.Event) (any, error) {

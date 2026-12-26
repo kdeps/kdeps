@@ -378,7 +378,7 @@ else
     test_failed "listen - kdeps run --tick runs a schedule now and prints its result" "$OUT $(tail -5 "$SDIR/tick.err")"
 fi
 OUT=$(srun run workflow.yaml --tick nosuch 2>&1)
-if [ $? -ne 0 ] && output_grep_fixed 'no schedule listener "nosuch"; the workflow has: tick' "$OUT"; then
+if [ $? -ne 0 ] && output_grep_fixed 'no schedule or poll listener "nosuch"; the workflow has: tick' "$OUT"; then
     test_passed "listen - kdeps run --tick names the schedules for a wrong name"
 else
     test_failed "listen - kdeps run --tick names the schedules for a wrong name" "$OUT"
@@ -465,6 +465,92 @@ pkill -P "$FPID" 2>/dev/null || true
 kill "$FPID" 2>/dev/null || true
 wait "$FPID" 2>/dev/null || true
 rm -rf "$FDIR"
+
+# poll with watch: a run only when the price in a page changed, one when the
+# page is gone, and one when it is back.
+WDIR=$(mktemp -d)
+mkdir -p "$WDIR/home" "$WDIR/data" "$WDIR/www" "$WDIR/proj/resources"
+WPORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')
+echo '<p class="price">$20</p><i>1</i>' > "$WDIR/www/shop.html"
+(cd "$WDIR/www" && exec python3 -m http.server "$WPORT" --bind 127.0.0.1 >/dev/null 2>&1) &
+WSRV=$!
+cat > "$WDIR/proj/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: watch-e2e
+  version: "1.0.0"
+  targetActionId: tell
+deploy:
+  input:
+    listen:
+      - id: price
+        poll:
+          tool: http_request
+          every: 1s
+          with:
+            url: "http://127.0.0.1:${WPORT}/shop.html"
+            failOnError: true
+          watch:
+            value: body
+            selector: .price
+            failures: 2
+YAML
+cat > "$WDIR/proj/resources/tell.yaml" <<'YAML'
+actionId: tell
+apiResponse:
+  response: "{{ input('watch').change }} {{ input('watch').before }} > {{ input('watch').now }}"
+YAML
+wrun() {
+    (cd "$WDIR/proj" && HOME="$WDIR/home" USERPROFILE="$(to_native_path "$WDIR/home")" \
+        KDEPS_DATA_DIR="$(to_native_path "$WDIR/data")" "$KDEPS_BIN" "$@")
+}
+wait_watch() {
+    for _ in $(seq 1 100); do
+        grep -qF "$1" "$WDIR/out.log" 2>/dev/null && return 0
+        sleep 0.2
+    done
+    return 1
+}
+for _ in $(seq 1 50); do
+    command curl -s -o /dev/null --max-time 1 "http://127.0.0.1:${WPORT}/shop.html" && break
+    sleep 0.2
+done
+TICK=$(wrun run workflow.yaml --tick price 2>/dev/null)
+if output_grep_fixed 'new  > $20' "$TICK"; then
+    test_passed "listen - --tick runs a poll listener now"
+else
+    test_failed "listen - --tick of a poll" "$TICK"
+fi
+wrun run workflow.yaml > "$WDIR/out.log" 2>&1 &
+WPID=$!
+wait_watch 'first look: $20' || true
+echo '<p class="price">$20</p><i>2</i>' > "$WDIR/www/shop.html"
+sleep 2.5
+echo '<p class="price">$15</p><i>3</i>' > "$WDIR/www/shop.html"
+if wait_watch '[listen price] "changed $20 > $15"' && [ "$(grep -c '^\[listen price\] "' "$WDIR/out.log")" = "1" ]; then
+    test_passed "listen - watch starts a run only for a changed value"
+else
+    test_failed "listen - watch of a value" "$(tail -20 "$WDIR/out.log")"
+fi
+mv "$WDIR/www/shop.html" "$WDIR/www/gone.html"
+if wait_watch '[listen price] "failed ' && mv "$WDIR/www/gone.html" "$WDIR/www/shop.html" &&
+    wait_watch '[listen price] "works '; then
+    test_passed "listen - watch.failures tells when a page is gone and when it is back"
+else
+    test_failed "listen - watch of an outage" "$(tail -20 "$WDIR/out.log")"
+fi
+pkill -P "$WPID" 2>/dev/null || true
+kill "$WPID" "$WSRV" 2>/dev/null || true
+wait "$WPID" "$WSRV" 2>/dev/null || true
+sed -i.bak 's/tool: http_request/tool: http_requst/' "$WDIR/proj/workflow.yaml"
+OUT=$(wrun run workflow.yaml 2>&1 </dev/null)
+if [ $? -ne 0 ] && output_grep_fixed 'did you mean "http_request"' "$OUT"; then
+    test_passed "listen - a poll tool that does not exist stops the start"
+else
+    test_failed "listen - a wrong poll tool" "$OUT"
+fi
+rm -rf "$WDIR"
 
 rm -rf "$LDIR"
 echo ""

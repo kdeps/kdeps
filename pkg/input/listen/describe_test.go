@@ -56,19 +56,59 @@ func TestTickNow(t *testing.T) {
 		{ID: "hook", Webhook: &domain.ListenWebhookSpec{}},
 		{ID: "daily", Schedule: &domain.ListenScheduleSpec{Cron: "@daily", Event: map[string]any{"task": "scan"}}},
 	}
-	ev, err := TickNow(specs, "daily")
+	tick, err := TickNow(t.Context(), specs, "daily")
 	require.NoError(t, err)
+	ev := tick.Event
 	assert.Equal(t, "scan", ev["task"])
 	at, err := time.Parse(time.RFC3339, ev["time"].(string))
 	require.NoError(t, err)
 	assert.WithinDuration(t, time.Now(), at, time.Minute)
 
-	_, err = TickNow(specs, "hook")
-	require.EqualError(t, err, `no schedule listener "hook"; the workflow has: daily`)
-	_, err = TickNow(specs[:1], "daily")
-	require.EqualError(t, err, "the workflow has no schedule listener")
-	_, err = TickNow([]domain.ListenSpec{{Listener: "nosuch"}}, "daily")
+	_, err = TickNow(t.Context(), specs, "hook")
+	require.EqualError(t, err, `no schedule or poll listener "hook"; the workflow has: daily`)
+	_, err = TickNow(t.Context(), specs[:1], "daily")
+	require.EqualError(t, err, "the workflow has no schedule or poll listener")
+	_, err = TickNow(t.Context(), []domain.ListenSpec{{Listener: "nosuch"}}, "daily")
 	require.ErrorContains(t, err, "is not installed")
+}
+
+func TestTickNow_Poll(t *testing.T) {
+	poll := &domain.ListenPollSpec{Tool: "fake_get", Items: "items", Watch: &domain.ListenWatchSpec{ID: "id"}}
+	specs := []domain.ListenSpec{{ID: "news", Poll: poll}}
+	fakeTool(t, `{"items":[{"id":1},{"id":2}]}`, `{"items":[]}`, `{}`, "ERR", `{"items":[{}]}`)
+	tick, err := TickNow(t.Context(), specs, "news")
+	require.NoError(t, err)
+	assert.Equal(t, 2, tick.Found)
+	assert.InDelta(t, 1, tick.Event["id"], 0)
+	assert.Equal(t, "new", tick.Event["watch"].(map[string]any)["change"])
+	for range 2 {
+		tick, err = TickNow(t.Context(), specs, "news")
+		require.NoError(t, err)
+		assert.Nil(t, tick.Event)
+	}
+	_, err = TickNow(t.Context(), specs, "news")
+	require.ErrorContains(t, err, "tool down")
+	_, err = TickNow(t.Context(), specs, "news")
+	require.ErrorContains(t, err, "nothing at id")
+
+	poll.Watch = nil
+	fakeTool(t, `{"items":[{"id":3}]}`)
+	tick, err = TickNow(t.Context(), specs, "news")
+	require.NoError(t, err)
+	assert.Equal(t, Event{"id": float64(3)}, tick.Event)
+
+	poll.Cursor = "{{"
+	_, err = TickNow(t.Context(), specs, "news")
+	require.Error(t, err)
+	old := haveTool
+	t.Cleanup(func() { haveTool = old })
+	haveTool = needTool
+	_, err = TickNow(t.Context(), specs, "news")
+	require.ErrorContains(t, err, `kdeps has no tool "fake_get"`)
+
+	infos := Describe(specs)
+	assert.Equal(t, "fake_get", infos[0].Tool)
+	assert.Equal(t, "30s", infos[0].Every)
 }
 
 func TestEventNow(t *testing.T) {

@@ -154,6 +154,34 @@ type ListenPollSpec struct {
 	Cursor string `yaml:"cursor,omitempty" json:"cursor,omitempty"`
 	// Start is the first .cursor when none is saved.
 	Start string `yaml:"start,omitempty" json:"start,omitempty"`
+	// Watch starts a run only for what is new or changed since the last call.
+	Watch *ListenWatchSpec `yaml:"watch,omitempty" json:"watch,omitempty"`
+}
+
+// Values of first: in a listener that compares with the last look.
+const (
+	ListenFirstSkip = "skip"
+	ListenFirstRun  = "run"
+)
+
+// ListenWatchSpec compares each poll with the last one. Only an item that is
+// new, or whose value changed, starts a run. The event gets watch: change
+// (new, changed, failed, works), before and now.
+type ListenWatchSpec struct {
+	// ID is the dotted path to what names an item of a list (id, guid).
+	// Empty: the whole item, so that a changed item is a new one.
+	ID string `yaml:"id,omitempty" json:"id,omitempty"`
+	// Value is the dotted path to what is compared (data.price). Empty: for
+	// one object all of it but its headers; for a list only ID counts.
+	Value string `yaml:"value,omitempty" json:"value,omitempty"`
+	// Selector is a CSS selector. The value is HTML, and kdeps compares the
+	// text of the elements that match.
+	Selector string `yaml:"selector,omitempty" json:"selector,omitempty"`
+	// First is skip (default: the first look starts no run) or run.
+	First string `yaml:"first,omitempty" json:"first,omitempty"`
+	// Failures is after how many failed polls in a row one run starts with
+	// the error. The first poll that works again starts one more. 0: never.
+	Failures int `yaml:"failures,omitempty" json:"failures,omitempty"`
 }
 
 // ListenWebhookSpec takes HTTP POSTs. A JSON body is the event; a form body

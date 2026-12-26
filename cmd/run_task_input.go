@@ -93,8 +93,8 @@ func taskEngine(
 	return eng, nil
 }
 
-// runTick is kdeps run --tick: the run that the schedule listener starts at
-// a tick, now and one time. It does not count for the listener's idempotency.
+// runTick is kdeps run --tick: the run that a schedule listener starts at a
+// tick, or that a poll listener starts for what it finds, now and one time. It does not count for the listener's idempotency.
 func runTick(
 	cmd *cobra.Command,
 	workflow *domain.Workflow,
@@ -107,11 +107,18 @@ func runTick(
 		return errors.New("kdeps run: --tick runs one tick and must not be set with " +
 			"--prompt, --skill, --mcp, --a2a or --interactive")
 	}
-	event, err := listen.TickNow(listenSpecs(workflow), flags.Tick)
+	tick, err := listen.TickNow(cmd.Context(), listenSpecs(workflow), flags.Tick)
 	if err != nil {
 		return fmt.Errorf("kdeps run --tick: %w", err)
 	}
-	return runOneEvent(cmd, workflow, workflowPath, flags, debugMode, flags.Tick, event)
+	if tick.Event == nil {
+		fmt.Fprintln(os.Stdout, "\nThe poll found nothing, so no run starts.")
+		return nil
+	}
+	if tick.Found > 1 {
+		fmt.Fprintf(progressOut(), "\nThe poll found %d items. This runs the first one.\n", tick.Found)
+	}
+	return runOneEvent(cmd, workflow, workflowPath, flags, debugMode, flags.Tick, tick.Event)
 }
 
 // otherInput reports whether a flag has kdeps take its tasks from a client or

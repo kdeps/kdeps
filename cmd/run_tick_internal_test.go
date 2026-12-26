@@ -20,6 +20,9 @@ package cmd
 
 import (
 	"bytes"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -59,7 +62,7 @@ func TestPlanListeners(t *testing.T) {
 func TestRunTick_Refused(t *testing.T) {
 	for want, flags := range map[string]*RunFlags{
 		"must not be set with": {Tick: "daily", Prompt: "x"},
-		`no schedule listener "weekly"; the workflow has: daily`: {Tick: "weekly"},
+		`no schedule or poll listener "weekly"; the workflow has: daily`: {Tick: "weekly"},
 	} {
 		wf := tickWorkflow()
 		wf.Settings.Input.Listen = wf.Settings.Input.Listen[:2]
@@ -67,4 +70,39 @@ func TestRunTick_Refused(t *testing.T) {
 		require.ErrorContains(t, err, want)
 	}
 	assert.True(t, runsOnce("workflow.yaml", &RunFlags{Tick: "daily"}), "only the result goes to stdout")
+}
+
+func TestRunTick_Poll(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	reply := `[{"id":1},{"id":2}]`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(reply))
+	}))
+	t.Cleanup(srv.Close)
+	wf := tickWorkflow()
+	wf.Settings.Input.Listen = []domain.ListenSpec{{ID: "news", Poll: &domain.ListenPollSpec{
+		Tool: "http_request", With: map[string]any{"url": srv.URL}, Items: "data", Every: "5m",
+	}}}
+	wf.Resources = []*domain.Resource{{
+		ActionID:    "out",
+		APIResponse: &domain.APIResponseConfig{Response: "item {{ input('id') }}"},
+	}}
+	var plan bytes.Buffer
+	planListeners(&plan, wf)
+	assert.Contains(t, plan.String(), "news: poll of http_request every 5m (try it now: --tick news)")
+
+	run := func() string {
+		cmd := &cobra.Command{}
+		cmd.SetContext(t.Context())
+		return captureStdout(t, func() {
+			path := filepath.Join(t.TempDir(), "workflow.yaml")
+			require.NoError(t, runTick(cmd, wf, path, &RunFlags{Tick: "news"}, false))
+		})
+	}
+	out := run()
+	assert.Contains(t, out, "The poll found 2 items. This runs the first one.")
+	assert.Contains(t, out, "item 1")
+	reply = `[]`
+	assert.Contains(t, run(), "The poll found nothing, so no run starts.")
 }
