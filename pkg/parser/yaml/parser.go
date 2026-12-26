@@ -30,6 +30,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
+	"github.com/kdeps/kdeps/v3/pkg/yamlutil"
 )
 
 //nolint:gochecknoglobals // test-replaceable
@@ -157,9 +158,6 @@ func keepTemplateEnv(manifest any, reads []templates.EnvRead) {
 // decodeRendered decodes a rendered manifest. Lines in messages, now and
 // later, are those of the file, not of the text that its templates made.
 func decodeRendered(rendered *templates.Rendered, out any) error {
-	if !rendered.Moved() {
-		return yaml.Unmarshal([]byte(rendered.Text), out)
-	}
 	var doc yaml.Node
 	if err := yaml.Unmarshal([]byte(rendered.Text), &doc); err != nil {
 		return rendered.Error(err)
@@ -168,6 +166,7 @@ func decodeRendered(rendered *templates.Rendered, out any) error {
 		return nil // an empty file
 	}
 	rendered.SetLines(&doc)
+	yamlutil.KeepDates(&doc)
 	return doc.Decode(out)
 }
 

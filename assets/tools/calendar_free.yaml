@@ -1,0 +1,42 @@
+version: 1.0.0
+kdeps: ">=3.43.2"
+category: calendar
+description: 'Find the times when an appointment is possible: inside the working hours, and with no event in the calendar. With more than one calendar, a time is free when it is free in all of them. Without from and to, it is the next 7 days, from now.'
+constraints: 'Offer only times that are in slots. When slots is empty, no time is free: use a later period.'
+outputFormat: '{"from", "to", "timezone", "slots": [{"start", "end"}]}. The times are such as 2026-12-26T10:30:00+01:00. notes says if there are more'
+seeAlso: calendar_read
+parameters:
+  calendar:
+    type: string
+    description: 'The path or the address of an .ics file, such as the address that Google Calendar, Outlook or iCloud gives for iCal. More than one with commas between them. Without it, the calendar of the user (CALENDAR_URL)'
+  minutes:
+    type: number
+    default: 30
+    description: 'How long the appointment takes'
+  from:
+    type: string
+    description: 'The first day (2026-12-26) or time (2026-12-26T10:30). Without it, now'
+  to:
+    type: string
+    description: 'The last day, which is included, or a time. Without it, 7 days after from'
+  hours:
+    type: string
+    default: "09:00-17:00"
+    description: 'The working hours, such as "09:00-12:30, 13:00-17:00"'
+  weekdays:
+    type: string
+    default: "mon-fri"
+    description: 'The working days, such as "mon-fri" or "tue, thu" or "all"'
+  gap:
+    type: number
+    description: 'Minutes to keep free before and after each event'
+  step:
+    type: number
+    description: 'Minutes between the starts of two offers. Without it, the same as minutes'
+  limit:
+    type: number
+    default: 50
+    description: 'The most free times to return'
+  timezone:
+    type: string
+    description: 'The time zone for the times, such as Europe/Amsterdam. Without it, the time zone of the workflow'

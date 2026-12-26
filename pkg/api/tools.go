@@ -111,6 +111,8 @@ func init() {
 	RegisterTool(loadToolSpec(toolSheetRead, "Read rows from an Excel file.", SheetRead))
 	RegisterTool(loadToolSpec(toolSheetWrite, "Write rows to an Excel file.", SheetWrite))
 	RegisterTool(loadToolSpec(toolWordWrite, "Make a Word file.", WordWrite))
+	RegisterTool(loadToolSpec(toolCalendarRead, "Read the events of a calendar.", CalendarRead))
+	RegisterTool(loadToolSpec(toolCalendarFree, "Find free times in a calendar.", CalendarFree))
 	RegisterTool(loadToolSpec(toolSearchLocal, "Search local files.", SearchLocal))
 	RegisterTool(loadToolSpec(toolVectorStore, "Run one vector store operation.", VectorStore))
 	registerApprovalTools()

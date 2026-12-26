@@ -154,14 +154,7 @@ func toTime(value any) (time.Time, error) {
 	case time.Time:
 		return v, nil
 	case string:
-		text := strings.TrimSpace(v)
-		for _, layout := range dateLayouts() {
-			if t, err := time.ParseInLocation(layout, text, time.Local); err == nil {
-				return t, nil
-			}
-		}
-		return time.Time{}, fmt.Errorf(
-			"%q is not a date that kdeps can read: add its format, as in date('25/12/2026', 'DD/MM/YYYY')", v)
+		return ParseTime(v, time.Local)
 	}
 	seconds, isNumber := asFloat64(value)
 	if !isNumber {
@@ -171,6 +164,18 @@ func toTime(value any) (time.Time, error) {
 		return time.UnixMilli(int64(seconds)), nil
 	}
 	return time.Unix(int64(seconds), 0), nil
+}
+
+// ParseTime reads a text as date() does. A text without a zone is in zone.
+func ParseTime(text string, zone *time.Location) (time.Time, error) {
+	trimmed := strings.TrimSpace(text)
+	for _, layout := range dateLayouts() {
+		if t, err := time.ParseInLocation(layout, trimmed, zone); err == nil {
+			return t, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf(
+		"%q is not a date that kdeps can read: add its format, as in date('25/12/2026', 'DD/MM/YYYY')", text)
 }
 
 // date is date(value), date(text, format) and date(text, format, zone,

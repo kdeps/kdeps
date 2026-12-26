@@ -1,0 +1,45 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: calendar_read
+  description: Read the events of a calendar (.ics file or address) in a period
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: calendar
+      type: string
+      description: 'The path or the address of an .ics file, such as the address that Google Calendar, Outlook or iCloud gives for iCal. More than one with commas between them. Without it, the calendar of the user (CALENDAR_URL)'
+    - name: from
+      type: string
+      description: 'The first day (2026-12-26) or time (2026-12-26T10:30). Without it, today'
+    - name: to
+      type: string
+      description: 'The last day, which is included, or a time. Without it, 7 days after from'
+    - name: query
+      type: string
+      description: 'Only events with this text in the title, the place, the description or the people'
+    - name: limit
+      type: number
+      default: 200
+      description: 'The most events to return'
+    - name: timezone
+      type: string
+      description: 'The time zone for the times, such as Europe/Amsterdam. Without it, the time zone of the workflow'
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call calendar_read
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/calendar_read/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        calendar: "{{ get('calendar_read.calendar') }}"
+        from: "{{ get('calendar_read.from') }}"
+        to: "{{ get('calendar_read.to') }}"
+        query: "{{ get('calendar_read.query') }}"
+        limit: "{{ get('calendar_read.limit') }}"
+        timezone: "{{ get('calendar_read.timezone') }}"

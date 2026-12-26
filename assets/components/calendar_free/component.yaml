@@ -1,0 +1,64 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: calendar_free
+  description: Find free times for an appointment in a calendar
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: calendar
+      type: string
+      description: 'The path or the address of an .ics file, such as the address that Google Calendar, Outlook or iCloud gives for iCal. More than one with commas between them. Without it, the calendar of the user (CALENDAR_URL)'
+    - name: minutes
+      type: number
+      default: 30
+      description: 'How long the appointment takes'
+    - name: from
+      type: string
+      description: 'The first day (2026-12-26) or time (2026-12-26T10:30). Without it, now'
+    - name: to
+      type: string
+      description: 'The last day, which is included, or a time. Without it, 7 days after from'
+    - name: hours
+      type: string
+      default: "09:00-17:00"
+      description: 'The working hours, such as "09:00-12:30, 13:00-17:00"'
+    - name: weekdays
+      type: string
+      default: "mon-fri"
+      description: 'The working days, such as "mon-fri" or "tue, thu" or "all"'
+    - name: gap
+      type: number
+      description: 'Minutes to keep free before and after each event'
+    - name: step
+      type: number
+      description: 'Minutes between the starts of two offers. Without it, the same as minutes'
+    - name: limit
+      type: number
+      default: 50
+      description: 'The most free times to return'
+    - name: timezone
+      type: string
+      description: 'The time zone for the times, such as Europe/Amsterdam. Without it, the time zone of the workflow'
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call calendar_free
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/calendar_free/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        calendar: "{{ get('calendar_free.calendar') }}"
+        minutes: "{{ get('calendar_free.minutes') }}"
+        from: "{{ get('calendar_free.from') }}"
+        to: "{{ get('calendar_free.to') }}"
+        hours: "{{ get('calendar_free.hours') }}"
+        weekdays: "{{ get('calendar_free.weekdays') }}"
+        gap: "{{ get('calendar_free.gap') }}"
+        step: "{{ get('calendar_free.step') }}"
+        limit: "{{ get('calendar_free.limit') }}"
+        timezone: "{{ get('calendar_free.timezone') }}"
