@@ -75,7 +75,7 @@ func onlyListens(workflow *domain.Workflow) bool {
 		return false
 	}
 	for _, spec := range s.Input.Listen {
-		if spec.Poll == nil && spec.Schedule == nil && spec.File == nil && spec.Fifo == nil {
+		if spec.Poll == nil && spec.Schedule == nil && spec.File == nil && spec.Folder == nil && spec.Fifo == nil {
 			return false
 		}
 	}

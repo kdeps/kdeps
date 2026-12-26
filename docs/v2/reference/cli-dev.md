@@ -30,7 +30,7 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 | `--mcp` | Serve each POST route of `apiServer` as an MCP tool on stdin and stdout, for an MCP client that starts kdeps. Other output goes to stderr. Set one of `--mcp` and `--a2a`. | `false` |
 | `--a2a` | Serve each POST route of `apiServer` as an A2A skill on stdin and stdout, for an A2A client that starts kdeps. Other output goes to stderr. It opens no port and needs no auth token. Set one of `--mcp` and `--a2a`. | `false` |
 | `--memory` | Turn the [long-term memory](/workflow/agent-loop/memory) on for each chat with `loop:` that does not set `loop.memory` | `false` |
-| `--tick` | Run one tick of this [schedule or poll listener](/reference/workflow/input-sources#try-a-schedule) now, print the result, and stop. `--plan` shows the listener names. | |
+| `--tick` | Run one tick of this [schedule, poll or folder listener](/reference/workflow/input-sources#try-a-schedule) now, print the result, and stop. `--plan` shows the listener names. | |
 | `--event` | Run the workflow once with this event of a [listener](/reference/workflow/input-sources#try-an-event), print the result, and stop. The value is a JSON object, or `@` and the name of a file that contains one. | |
 | `--listener` | The listener that `--event` is for. You need it only when the workflow has more than one listener. | |
 | `--plan` | Show what `kdeps run` does, and start nothing. See [Plan a run](#plan-a-run). | `false` |

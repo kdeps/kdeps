@@ -69,7 +69,7 @@ func parseListener(data []byte, name string) (domain.ListenSpec, error) {
 	}
 	if transports(spec) != 1 {
 		return domain.ListenSpec{}, fmt.Errorf(
-			"listener %s: set exactly one of fifo, file, poll, schedule, webhook and websocket",
+			"listener %s: set exactly one of fifo, file, folder, poll, schedule, webhook and websocket",
 			name,
 		)
 	}
@@ -79,7 +79,7 @@ func parseListener(data []byte, name string) (domain.ListenSpec, error) {
 func transports(s domain.ListenSpec) int {
 	n := 0
 	for _, ok := range []bool{
-		s.Fifo != nil, s.File != nil, s.Poll != nil, s.Schedule != nil, s.Webhook != nil, s.Websocket != nil,
+		s.Fifo != nil, s.File != nil, s.Folder != nil, s.Poll != nil, s.Schedule != nil, s.Webhook != nil, s.Websocket != nil,
 	} {
 		if ok {
 			n++

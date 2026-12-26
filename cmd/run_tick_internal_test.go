@@ -62,7 +62,7 @@ func TestPlanListeners(t *testing.T) {
 func TestRunTick_Refused(t *testing.T) {
 	for want, flags := range map[string]*RunFlags{
 		"must not be set with": {Tick: "daily", Prompt: "x"},
-		`no schedule or poll listener "weekly"; the workflow has: daily`: {Tick: "weekly"},
+		`no schedule, poll or folder listener "weekly"; the workflow has: daily`: {Tick: "weekly"},
 	} {
 		wf := tickWorkflow()
 		wf.Settings.Input.Listen = wf.Settings.Input.Listen[:2]
@@ -101,8 +101,8 @@ func TestRunTick_Poll(t *testing.T) {
 		})
 	}
 	out := run()
-	assert.Contains(t, out, "The poll found 2 items. This runs the first one.")
+	assert.Contains(t, out, "The listener found 2 items. This runs the first one.")
 	assert.Contains(t, out, "item 1")
 	reply = `[]`
-	assert.Contains(t, run(), "The poll found nothing, so no run starts.")
+	assert.Contains(t, run(), "The listener found nothing, so no run starts.")
 }

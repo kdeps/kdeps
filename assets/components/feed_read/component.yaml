@@ -1,0 +1,40 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: feed_read
+  description: Read a news feed (RSS, Atom or JSON Feed) through the kdeps API
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: url
+      type: string
+      required: true
+      description: The address of the feed, or of a page that links to it
+    - name: limit
+      type: number
+      default: 100
+      description: The most items to return
+    - name: headers
+      type: object
+      description: HTTP headers, for a feed that needs a sign-in
+    - name: timeout
+      type: number
+      default: 30
+      description: Seconds to wait for the feed
+  # title, url and items: id, title, url, date, author, summary.
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Read feed
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/feed_read/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 5m
+      data:
+        url: "{{ get('feed_read.url') }}"
+        limit: "{{ get('feed_read.limit') }}"
+        headers: "{{ get('feed_read.headers') }}"
+        timeout: "{{ get('feed_read.timeout') }}"

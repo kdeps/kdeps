@@ -11,7 +11,7 @@ The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools th
 | Memory and identity | `memory_save`, `memory_search`, `memory_delete`, `memory_query`, `identity_get` | [Memory and identity](/reference/agent-loop/tool-reference#memory-and-identity) |
 | Knowledge vault | `knowledge_recall` (list it in `loop.tools`) | [Knowledge vault](/reference/agent-loop/knowledge#tools) |
 | Shell | `bash_exec`, `bash_job_list`, `bash_job_wait`, `bash_job_stop` | [Shell execution](/reference/agent-loop/tool-reference#shell-execution) |
-| Web and search | `web_search`, `wikipedia`, `web_scraper`, `browser`, `browser_session`, plus keyed search APIs | Web and search |
+| Web and search | `web_search`, `wikipedia`, `web_scraper`, `feed_read`, `browser`, `browser_session`, plus keyed search APIs | Web and search |
 | Data | `calculator`, `sql_*`, embeddings, rerank | [Data tools](/reference/agent-loop/tool-reference#data-tools) |
 | Actions | `http_request`, `search_local`, `load_document`, `transcribe_audio`, `speak_text`, `generate_image`, `ocr_image`, `ocr_pdf`, [`computer_use`](/reference/resources/computer-use), Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |
 | Structured operations | `file_ops`, `git_ops`, `sql_ops` - the same tools behind the `file`, `git` and `sql` components | [File](/workflow/resources/file), [Git](/workflow/resources/git), [SQL](/workflow/resources/sql) |
@@ -50,7 +50,7 @@ embeddings, the agent session).
 
 | Implemented in YAML | Block |
 |---|---|
-| `web_search`, `web_scraper`, `wikipedia`, `calculator`, `read_file`, `write_file`, `list_files`, `md5_file`, `tail_file`, `git_ops`, `edit_file`, `file_ops`, `sql_list_tables`, `sql_describe_table`, `sql_query` | `python:` (standard library only; runs on the system python) |
+| `web_search`, `web_scraper`, `wikipedia`, `feed_read`, `calculator`, `read_file`, `write_file`, `list_files`, `md5_file`, `tail_file`, `git_ops`, `edit_file`, `file_ops`, `sql_list_tables`, `sql_describe_table`, `sql_query` | `python:` (standard library only; runs on the system python) |
 | `google_cache_create`, `google_cache_delete`, `google_cache_list`, `exa_search`, `wolfram_alpha`, the rerankers, `retrieve_context`, `transcribe_audio`, `speak_text`, `generate_image` | `http:` |
 | `ocr_image`, `transcribe_audio_offline`, `speak_text_offline` | `exec:` |
 | `clipboard_copy`, `hf_search`, `hf_repo_files`, `ocr_pdf` | `python:` |
@@ -530,7 +530,7 @@ When an instrument session records, each gate decision is a `permission_decision
 - [Edit file](/reference/agent-loop/tool-reference#edit-file) - replace or append on one line
 - [Memory and identity](/reference/agent-loop/tool-reference#memory-and-identity) - memory_save, memory_search, memory_query, identity_get
 - [Shell execution](/reference/agent-loop/tool-reference#shell-execution) - bash_exec, jobs
-- Web and search - web_search, wikipedia, web_scraper, [browser](/reference/resources/browser)
+- Web and search - web_search, wikipedia, web_scraper, feed_read, [browser](/reference/resources/browser)
 - [Data tools](/reference/agent-loop/tool-reference#data-tools) - calculator, SQL, embeddings, rerank
 - [Action tools](/reference/agent-loop/tool-reference#action-tools) - HTTP, local search, documents, git trailer
 - [Agent loop](/workflow/agent-loop/) - overview

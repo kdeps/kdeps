@@ -271,7 +271,7 @@ elif kind == "tools":
     want = [
         "a2a_call", "airtable_delete", "airtable_get", "airtable_patch", "airtable_post", "approval_grant", "approval_list", "approval_request", "approval_revoke", "bash_exec",
         "bash_job_list", "bash_job_stop", "bash_job_wait", "browser", "browser_cdp_open", "browser_session", "calculator", "clipboard_copy", "cohere_rerank", "computer_use", "discord_get", "discord_post", "e2e_py_tool", "e2e_user_tool", "edit_file", "email_read", "email_send", "embedding", "embedding_search",
-        "embedding_vectorize", "exa_search", "exec", "file_ops", "generate_image", "git_ops", "github_delete", "github_get", "github_patch", "github_post", "github_put", "google_cache_create",
+        "embedding_vectorize", "exa_search", "exec", "feed_read", "file_ops", "generate_image", "git_ops", "github_delete", "github_get", "github_patch", "github_post", "github_put", "google_cache_create",
         "google_cache_delete", "google_cache_list", "hf_repo_files", "hf_search", "http_request",
         "instruct", "jev_decide", "jina_rerank", "jira_get", "jira_post", "jira_put", "knowledge_recall", "list_files", "load_document", "mcp_call",
         "md5_file", "memory_delete", "memory_query", "memory_save", "memory_search", "notion_get", "notion_patch", "notion_post",

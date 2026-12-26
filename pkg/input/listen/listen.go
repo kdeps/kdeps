@@ -268,12 +268,19 @@ func setupListener(
 		seen = newPollWatch(spec, full, id, opts)
 		opts.Exec = seen.sees(opts.Exec)
 	}
+	if full.Folder != nil {
+		seen = newFolderWatch(spec, full, id, opts)
+		opts.Exec = seen.sees(opts.Exec)
+	}
 	src, err := newSource(full, id, hub, opts)
 	if err != nil {
 		return nil, nil, err
 	}
-	if p, ok := src.(*pollSource); ok {
-		p.watch = seen
+	switch s := src.(type) {
+	case *pollSource:
+		s.watch = seen
+	case *folderSource:
+		s.watch = seen
 	}
 	emit, err := newDispatcher(spec, id, opts, readsWhileRunning(full))
 	if err != nil {
@@ -322,6 +329,8 @@ func newSource(spec domain.ListenSpec, id string, hub *webhookHub, opts Options)
 			path: spec.File.Path, framing: spec.File.Framing,
 			state: statePath(opts.ProjectDir, id, "offset"), logger: opts.Logger, id: id,
 		}, nil
+	case spec.Folder != nil:
+		return newFolderSource(spec.Folder, id, opts.Logger)
 	case spec.Poll != nil:
 		return newPollSource(spec.Poll, id, statePath(opts.ProjectDir, id, "cursor"), opts.Logger)
 	case spec.Schedule != nil:
@@ -331,7 +340,7 @@ func newSource(spec domain.ListenSpec, id string, hub *webhookHub, opts Options)
 	case spec.Websocket != nil:
 		return newWebsocketSource(spec.Websocket, id, opts.Logger)
 	}
-	return nil, fmt.Errorf("listen %s: set fifo, file, poll, webhook or websocket", id)
+	return nil, fmt.Errorf("listen %s: set fifo, file, folder, poll, webhook or websocket", id)
 }
 
 // statePath is where a listener keeps its read position.

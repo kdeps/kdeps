@@ -40,6 +40,8 @@ type Info struct {
 	// Tool and Every are what a poll calls, and how often.
 	Tool  string
 	Every string
+	// Folder is where a folder listener looks.
+	Folder string
 }
 
 // Describe returns the id and the kind of each listener, and starts nothing.
@@ -54,6 +56,9 @@ func Describe(specs []domain.ListenSpec) []Info {
 				info.Tool = full.Poll.Tool
 				info.Every = cmp.Or(full.Poll.Every, defaultPollEvery.String())
 			}
+			if full.Folder != nil {
+				info.Folder = full.Folder.Path
+			}
 		}
 		infos = append(infos, info)
 	}
@@ -66,6 +71,8 @@ func kind(spec domain.ListenSpec) string {
 		return "fifo"
 	case spec.File != nil:
 		return "file"
+	case spec.Folder != nil:
+		return "folder"
 	case spec.Poll != nil:
 		return "poll"
 	case spec.Schedule != nil:
@@ -100,7 +107,7 @@ type TickResult struct {
 }
 
 // TickNow returns the event that the schedule listener id gets at a tick that
-// comes now, or the first event that the poll listener id finds now. It keeps
+// comes now, or the first event that the poll or folder listener id finds now. It keeps
 // no cursor and compares with no earlier look.
 func TickNow(ctx context.Context, specs []domain.ListenSpec, id string) (TickResult, error) {
 	ids := make([]string, 0, len(specs))
@@ -109,7 +116,7 @@ func TickNow(ctx context.Context, specs []domain.ListenSpec, id string) (TickRes
 		if err != nil {
 			return TickResult{}, err
 		}
-		if full.Schedule == nil && full.Poll == nil {
+		if full.Schedule == nil && full.Poll == nil && full.Folder == nil {
 			continue
 		}
 		if ID(spec, i) != id {
@@ -119,12 +126,15 @@ func TickNow(ctx context.Context, specs []domain.ListenSpec, id string) (TickRes
 		if full.Schedule != nil {
 			return TickResult{Event: tickEvent(full.Schedule.Event, scheduleNow()), Found: 1}, nil
 		}
+		if full.Folder != nil {
+			return folderNow(full.Folder, id)
+		}
 		return pollNow(ctx, full.Poll, id)
 	}
 	if len(ids) == 0 {
-		return TickResult{}, errors.New("the workflow has no schedule or poll listener")
+		return TickResult{}, errors.New("the workflow has no schedule, poll or folder listener")
 	}
-	return TickResult{}, fmt.Errorf("no schedule or poll listener %q; the workflow has: %s",
+	return TickResult{}, fmt.Errorf("no schedule, poll or folder listener %q; the workflow has: %s",
 		id, strings.Join(ids, ", "))
 }
 
@@ -161,6 +171,19 @@ func pollNow(ctx context.Context, spec *domain.ListenPollSpec, id string) (TickR
 		tick.Event = events[0]
 	}
 	return tick, nil
+}
+
+// folderNow looks in a folder one time.
+func folderNow(spec *domain.ListenFolderSpec, id string) (TickResult, error) {
+	s, err := newFolderSource(spec, id, slog.Default())
+	if err != nil {
+		return TickResult{}, err
+	}
+	files, err := s.files()
+	if err != nil || len(files) == 0 {
+		return TickResult{}, err
+	}
+	return TickResult{Event: files[0].withWatch(nil, false), Found: len(files)}, nil
 }
 
 // EventNow returns the listener that ev is for and the event of its run. id is

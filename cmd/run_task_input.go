@@ -94,7 +94,7 @@ func taskEngine(
 }
 
 // runTick is kdeps run --tick: the run that a schedule listener starts at a
-// tick, or that a poll listener starts for what it finds, now and one time. It does not count for the listener's idempotency.
+// tick, or that a poll or folder listener starts for what it finds, now and one time. It does not count for the listener's idempotency.
 func runTick(
 	cmd *cobra.Command,
 	workflow *domain.Workflow,
@@ -112,11 +112,11 @@ func runTick(
 		return fmt.Errorf("kdeps run --tick: %w", err)
 	}
 	if tick.Event == nil {
-		fmt.Fprintln(os.Stdout, "\nThe poll found nothing, so no run starts.")
+		fmt.Fprintln(os.Stdout, "\nThe listener found nothing, so no run starts.")
 		return nil
 	}
 	if tick.Found > 1 {
-		fmt.Fprintf(progressOut(), "\nThe poll found %d items. This runs the first one.\n", tick.Found)
+		fmt.Fprintf(progressOut(), "\nThe listener found %d items. This runs the first one.\n", tick.Found)
 	}
 	return runOneEvent(cmd, workflow, workflowPath, flags, debugMode, flags.Tick, tick.Event)
 }

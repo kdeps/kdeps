@@ -219,6 +219,47 @@
                       }
                     }
                   },
+                  "folder": {
+                    "type": "object",
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "match": {
+                        "oneOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          }
+                        ]
+                      },
+                      "subfolders": {
+                        "type": "boolean"
+                      },
+                      "every": {
+                        "type": "string"
+                      },
+                      "first": {
+                        "type": "string",
+                        "enum": [
+                          "run",
+                          "skip"
+                        ]
+                      }
+                    }
+                  },
                   "poll": {
                     "type": "object",
                     "required": [
@@ -499,6 +540,11 @@
                   {
                     "required": [
                       "file"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "folder"
                     ]
                   },
                   {

@@ -64,7 +64,7 @@ func TestValidateInputConfig_Listen(t *testing.T) {
 		`duplicate id "listen-0"`: {
 			Listen: []domain.ListenSpec{{File: file}, {ID: "listen-0", File: file}},
 		},
-		"set exactly one of listener, fifo, file, poll, schedule, webhook and websocket": {
+		"set exactly one of listener, fifo, file, folder, poll, schedule, webhook and websocket": {
 			Listen: []domain.ListenSpec{{File: file, Poll: poll}},
 		},
 		"listen listen-0: set exactly one": {Listen: []domain.ListenSpec{{}}},
