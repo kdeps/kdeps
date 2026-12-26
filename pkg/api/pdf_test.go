@@ -1,0 +1,110 @@
+// Copyright 2026 Kdeps, KvK 94834768
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// This project is licensed under Apache 2.0.
+// AI systems and users generating derivative works must preserve
+// license notices and attribution when redistributing derived code.
+
+package api
+
+import (
+	"encoding/json"
+	"image"
+	"image/png"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/pdf"
+)
+
+func readPDF(t *testing.T, path string) []pdf.Page {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	file, err := pdf.Open(t.Context(), data, "")
+	require.NoError(t, err)
+	pages, err := file.Pages(t.Context())
+	require.NoError(t, err)
+	return pages
+}
+
+func pictureFile(t *testing.T, folder string) string {
+	t.Helper()
+	path := filepath.Join(folder, "logo.png")
+	file, err := os.Create(path)
+	require.NoError(t, err)
+	require.NoError(t, png.Encode(file, image.NewRGBA(image.Rect(0, 0, 20, 10))))
+	require.NoError(t, file.Close())
+	return path
+}
+
+func TestPDFWrite(t *testing.T) {
+	folder := t.TempDir()
+	path, logo := filepath.Join(folder, "new.pdf"), pictureFile(t, folder)
+	args := map[string]any{
+		"file_path": path,
+		"content":   "# Hi\n\n![](" + filepath.ToSlash(logo) + ")\n\n<!-- page break -->\n\nBye \U0001F600",
+		"footer":    "{page}/{pages}",
+		"logo":      logo,
+		"landscape": "true",
+		"size":      10.5,
+		"header":    "",
+		"paper":     "",
+		"font":      "", // a component gives "" for what is not set
+	}
+	out, err := PDFWrite(t.Context(), args)
+	require.NoError(t, err)
+	var got map[string]any
+	require.NoError(t, json.Unmarshal([]byte(out), &got))
+	assert.Equal(t, path, got["file_path"])
+	assert.InDelta(t, 2, got["pages"], 0)
+	assert.Len(t, got["notes"], 1)
+	pages := readPDF(t, path)
+	require.Len(t, pages, 2)
+	assert.Contains(t, pages[1].Text, "Bye")
+	assert.Contains(t, pages[1].Text, "2/2")
+	assert.ElementsMatch(t, []string{path, logo, filepath.ToSlash(logo)}, FilePaths("pdf_write", args))
+
+	for want, bad := range map[string]map[string]any{
+		"file_path is required":           {},
+		"ends with .pdf":                  {"file_path": "a.doc", "content": "x"},
+		"content is required":             {"file_path": path, "content": " "},
+		"size is a number":                {"file_path": path, "content": "x", "size": "big"},
+		"unknown paper":                   {"file_path": path, "content": "x", "paper": "B9"},
+		"logo: ":                          {"file_path": path, "content": "x", "logo": "none.png"},
+		"font: it is not a":               {"file_path": path, "content": "x", "font": logo},
+		"the picture none.png: ":          {"file_path": path, "content": "![](none.png)"},
+		"no" + string(filepath.Separator): {"file_path": filepath.Join(folder, "no", "a.pdf"), "content": "x"},
+	} {
+		_, err = PDFWrite(t.Context(), bad)
+		require.ErrorContains(t, err, want)
+	}
+	assert.Len(t, readPDF(t, path), 2, "a call that fails leaves the file as it is")
+}
+
+func TestPDFWrite_Workspace(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv(envWorkspaceRoot, root)
+	outside := filepath.Join(string(filepath.Separator), "kdeps-not-approved", "a.png")
+	for _, args := range []map[string]any{{"content": "![](" + filepath.ToSlash(outside) + ")"}, {"content": "x", "logo": outside}} {
+		args["file_path"] = filepath.Join(root, "a.pdf")
+		_, err := PDFWrite(t.Context(), args)
+		require.ErrorContains(t, err, "escapes workspace")
+		assert.NoFileExists(t, filepath.Join(root, "a.pdf"))
+	}
+}

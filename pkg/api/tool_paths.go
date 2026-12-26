@@ -21,6 +21,8 @@ package api
 import (
 	"maps"
 	"slices"
+
+	"github.com/kdeps/kdeps/v3/pkg/pdf"
 )
 
 // goToolPaths names the parameters that hold file paths, for a tool that Go
@@ -48,9 +50,16 @@ func FilePaths(tool string, args map[string]any) []string {
 		return calendarFiles(args)
 	}
 	params := goToolPaths(tool)
+	if tool == toolPDFWrite {
+		return append(pdf.Pictures(stringArg(args, argContent)), namedFiles(args, argFilePath, argFont, argLogo)...)
+	}
 	if spec, found := LookupTool(tool); found && spec.pathParams != nil {
 		params = spec.pathParams()
 	}
+	return namedFiles(args, params...)
+}
+
+func namedFiles(args map[string]any, params ...string) []string {
 	var out []string
 	for _, p := range params {
 		out = appendPaths(out, args[p])

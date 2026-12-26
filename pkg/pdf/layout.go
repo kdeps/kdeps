@@ -335,7 +335,7 @@ func tableRows(all []line) int {
 	var columns []cell
 	rows, end := 0, 0
 	for i, l := range all[:min(len(all), most)] {
-		if i > 0 && !near(all[i-1], l) || i == 0 && len(l.cells) == 1 {
+		if i > 0 && !near(all[i-1], l, columns) || i == 0 && len(l.cells) == 1 {
 			break
 		}
 		if len(l.cells) == 1 {
@@ -363,10 +363,12 @@ func tableRows(all []line) int {
 	return end
 }
 
-// near tells if two lines can be in one table.
-func near(above, below line) bool {
+// near tells if two lines can be in one table. A line below a cell that is not
+// the first one is more text of that cell, so the next row can be further away.
+func near(above, below line, columns []cell) bool {
 	widest := tableGap
-	if len(above.cells) == 1 || len(below.cells) == 1 {
+	more := len(above.cells) == 1 && len(columns) > 1 && above.cells[0].from >= columns[1].from
+	if len(above.cells) == 1 && !more || len(below.cells) == 1 {
 		widest = singleGap
 	}
 	down := above.height - below.height

@@ -71,7 +71,7 @@ See the [installation guide](https://kdeps.com/start/installation) and the [quic
 | Tools for Claude, Cursor or any MCP client | [`examples/mcp-tools`](examples/mcp-tools) |
 | An API that keeps orders, notes or to-dos in its own database | [Store data](https://kdeps.com/workflow/databases) |
 | A look at the tokens and the cost of your agents, and a limit on them | [Usage and cost](https://kdeps.com/workflow/usage) |
-| An agent that answers from PDF files, with their tables and filled-in forms | [PDF files](https://kdeps.com/workflow/pdf) |
+| An agent that answers from PDF files, with their tables and filled-in forms, or that makes a PDF | [PDF files](https://kdeps.com/workflow/pdf) |
 | An agent that answers from Excel, Word or PowerPoint files, keeps an Excel file up to date, or writes Word files | [Excel, Word and PowerPoint files](https://kdeps.com/workflow/office-files) |
 | An agent that knows your calendar, offers free times and makes appointments | [Calendars and appointments](https://kdeps.com/workflow/calendar) |
 | A report from an API or a CSV file, as a table, a download or an email | [Make a report](https://kdeps.com/workflow/reports) |
