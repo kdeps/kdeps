@@ -1,6 +1,6 @@
 # Excel, Word and PowerPoint files
 
-An agent can read the files of Excel, Word, PowerPoint and LibreOffice, and make and change Excel files. You need no other program for this.
+An agent can read the files of Excel, Word, PowerPoint and LibreOffice, make and change Excel files, and make Word files. You need no other program for this.
 
 | File | What a step or a model gets |
 |---|---|
@@ -105,9 +105,63 @@ The other sheets, the styles and the charts of the file stay.
 - A new row does not get the formulas of the rows above it.
 - Runs that write to the same file at the same time wait for each other.
 
-## Let a chat work on a spreadsheet
+## Make a Word file
 
-Give a chat with a `loop:` the two tools:
+`word_write` makes a `.docx` file from Markdown, such as the answer of a model:
+
+<div v-pre>
+
+```yaml
+# resources/save.yaml
+actionId: save
+component:
+  name: word_write
+  with:
+    file_path: data/report.docx
+    content: "{{ output('answer') }}"
+```
+
+</div>
+
+Headings, lists, tables, links, quotes and code get the styles of Word, so the user can change the look for the whole document. Pictures are not included: you get their text.
+
+## Fill in a Word template
+
+Make a document in Word, such as a letter or an invoice, with your own logo and fonts. Write a name in double braces where a value must come:
+
+<div v-pre>
+
+| In the document | Gets |
+|---|---|
+| `{{date}}` | The value `date` |
+| `{{client.name}}` | The value `name` in `client` |
+| `{{items.name}}` in a table row | A row for each item of the list `items` |
+
+```yaml
+# resources/invoice.yaml
+actionId: invoice
+component:
+  name: word_write
+  with:
+    template: templates/invoice.docx
+    file_path: data/invoice-12.docx
+    values:
+      date: "{{ formatDate(now(), 'D MMMM YYYY') }}"
+      client: {name: Ann, city: Delft}
+      items:
+        - {name: Bike, price: 100}
+        - {name: Lock, price: 20}
+```
+
+</div>
+
+The value gets the font of its place. Places in the header and the footer work too. The template stays as it is.
+
+If a place has no value, the step stops and names the place, so you do not send a letter with an empty name. To leave a place empty, give it the value `""`. `get('invoice').unused` lists the values that have no place in the document.
+
+## Let a chat work on your files
+
+Give a chat with a `loop:` the tools:
 
 <div v-pre>
 
@@ -121,12 +175,12 @@ chat:
       - role: system
         prompt: The invoices are in data/invoices.xlsx.
   loop:
-    tools: [sheet_read, sheet_write]
+    tools: [sheet_read, sheet_write, word_write]
 ```
 
 </div>
 
-`sheet_read` only reads. `sheet_write` needs the [permission mode](/reference/agent-loop/tools) `workspace-write`, as `write_file` does.
+`sheet_read` only reads. `sheet_write` and `word_write` need the [permission mode](/reference/agent-loop/tools) `workspace-write`, as `write_file` does.
 
 ## Read a file in a step
 

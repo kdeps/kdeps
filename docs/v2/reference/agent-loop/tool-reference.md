@@ -263,7 +263,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, and `sheet_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, and `word_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -334,6 +334,7 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `load_document` | Read the text of a PDF, Word, Excel, PowerPoint or OpenDocument file, a web page, a CSV file or a directory |
 | `sheet_read` | Read the rows of a sheet of an Excel or OpenDocument file |
 | `sheet_write` | Write rows or cells to a sheet of an Excel file, or make the file |
+| `word_write` | Make a Word file from Markdown, or fill in a Word template |
 
 ## Harness reminders
 

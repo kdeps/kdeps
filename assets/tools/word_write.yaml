@@ -1,0 +1,21 @@
+version: 1.0.0
+kdeps: ">=3.43.2"
+category: file
+description: Make a Word (.docx) file. Give content as Markdown (headings, lists, tables, links, bold), or give template, a Word file with places such as {{name}}, and values to put in them. A file that is there is replaced.
+constraints: 'Give content or template, and not both. A table row of the template with {{items.price}} is repeated for each item of the list items. Each place needs a value; when one is missing, no file is made and the error names it. Pictures in Markdown become their text.'
+outputFormat: '{"file_path", "filled": places with a value, "unused": names in values without a place}'
+seeAlso: load_document, sheet_write, write_file
+parameters:
+  file_path:
+    type: string
+    description: Path of the new .docx file. Its folder must exist
+    required: true
+  content:
+    type: string
+    description: The text of the document, as Markdown
+  template:
+    type: string
+    description: Path of a .docx file with places such as {{name}} or {{client.city}}. It stays as it is
+  values:
+    type: object
+    description: 'The values for the places: {"name": "Ann", "client": {"city": "Ede"}, "items": [{"name": "Bike", "price": 100}]}'

@@ -200,7 +200,73 @@ YAML
     fi
 }
 
+# Test: word_write makes a Word file from Markdown and fills in a template.
+test_word_component() {
+    local pkg_dir="$WORK_DIR/word" result letter invoice
+    mkdir -p "$pkg_dir"
+    cp "$SCRIPT_DIR/../../pkg/office/testdata/invoice.docx" "$pkg_dir/"
+    letter=$(to_native_path "$pkg_dir/letter.docx")
+    invoice=$(to_native_path "$pkg_dir/invoice-12.docx")
+    cat > "$pkg_dir/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: word-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: letter
+    component:
+      name: word_write
+      with:
+        file_path: '$letter'
+        content: |
+          # Offer
+          - one **bike**
+  - actionId: invoice
+    component:
+      name: word_write
+      with:
+        template: invoice.docx
+        file_path: '$invoice'
+        values:
+          date: today
+          total: 120
+          client: {name: Ann, city: Delft}
+          items: [{name: Bike, price: 100}, {name: Lock, price: 20}]
+          extra: 1
+  - actionId: readLetter
+    flow:
+      requires: [letter]
+    component:
+      name: load_document
+      with: {source: '$letter'}
+  - actionId: readInvoice
+    flow:
+      requires: [invoice]
+    component:
+      name: load_document
+      with: {source: '$invoice'}
+  - actionId: answer
+    flow:
+      requires: [readLetter, readInvoice]
+    apiResponse:
+      response:
+        unused: "{{ get('invoice').unused }}"
+        letter: "{{ fromJSON(output('readLetter')).documents[0].content }}"
+        invoice: "{{ fromJSON(output('readInvoice')).documents[0].content }}"
+YAML
+    result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" 2>&1 || true)
+    if [[ "$result" == *'# Offer\n\n- one bike'* && "$result" == *'Dear Ann in Delft'* \
+        && "$result" == *'| Bike | 100 |\n| Lock | 20 |\n| Total | 120 |'* && "$result" == *'"extra"'* ]]; then
+        test_passed "word_write component - make a Word file and fill in a template"
+    else
+        test_failed "word_write component - make a Word file and fill in a template" "$(echo "$result" | tail -15)"
+    fi
+}
+
 test_loader_chunks
+test_word_component
 test_sheet_components
 test_office_files
 test_native_loader_rejected

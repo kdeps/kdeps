@@ -13,7 +13,7 @@ The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools th
 | Shell | `bash_exec`, `bash_job_list`, `bash_job_wait`, `bash_job_stop` | [Shell execution](/reference/agent-loop/tool-reference#shell-execution) |
 | Web and search | `web_search`, `wikipedia`, `web_scraper`, `feed_read`, `browser`, `browser_session`, plus keyed search APIs | Web and search |
 | Data | `calculator`, `sql_*`, embeddings, rerank | [Data tools](/reference/agent-loop/tool-reference#data-tools) |
-| Actions | `http_request`, `search_local`, `load_document`, `sheet_read`, `sheet_write`, `transcribe_audio`, `speak_text`, `generate_image`, `ocr_image`, `ocr_pdf`, [`computer_use`](/reference/resources/computer-use), Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |
+| Actions | `http_request`, `search_local`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `transcribe_audio`, `speak_text`, `generate_image`, `ocr_image`, `ocr_pdf`, [`computer_use`](/reference/resources/computer-use), Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |
 | Structured operations | `file_ops`, `git_ops`, `sql_ops` - the same tools behind the `file`, `git` and `sql` components | [File](/workflow/resources/file), [Git](/workflow/resources/git), [SQL](/workflow/resources/sql) |
 | Harness | `instruct` (alias `help`) | [Built-in tools](/workflow/agent-loop/tools) |
 | Subagents | `subagent`: a task for a fresh, read-only agent loop | [Subagents](/workflow/agent-loop/subagent) |
