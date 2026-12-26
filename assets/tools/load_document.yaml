@@ -1,5 +1,6 @@
-version: 1.1.1
-description: 'Load a document file and return its content as text. Supports PDF (langchaingo pdf loader), DOCX/EPUB/RTF/ODT (pandoc), HTML (goquery, lynx), CSV, text, directory, notion, markdown (textutil). Use for reading documents into the conversation for analysis or RAG pipelines. Returns document content with optional splitting into chunks. Requires: source (absolute file path). Optional: type (pdf, csv, html, text - auto-detected from extension), columns (CSV column filter), password (encrypted PDF), chunkSize (split into chunks of N characters), chunkOverlap, chunkSplitter (recursive, token, markdown).'
+version: 1.2.0
+kdeps: ">=3.43.2"
+description: 'Load a document file and return its content as text. Supports PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), OpenDocument (.odt, .ods, .odp), HTML, CSV, text, a directory and a Notion export; EPUB and RTF need pandoc. A sheet gives one document for each row, and a presentation one for each slide. Use for reading documents into the conversation for analysis or RAG pipelines. Returns document content with optional splitting into chunks. Requires: source (absolute file path). Optional: type (pdf, csv, html, text - auto-detected from extension), columns (CSV and Excel column filter), password (encrypted PDF), chunkSize (split into chunks of N characters), chunkOverlap, chunkSplitter (recursive, token, markdown).'
 parameters:
   chunkOverlap:
     type: number
@@ -12,7 +13,7 @@ parameters:
     description: 'Splitting strategy when chunkSize is set: recursive (default), token, or markdown.'
   columns:
     type: array
-    description: CSV only - optional column filter. Empty loads all columns.
+    description: CSV and Excel - optional column filter. Empty loads all columns.
   password:
     type: string
     description: PDF only - decryption password for encrypted PDFs.
@@ -22,4 +23,4 @@ parameters:
     required: true
   type:
     type: string
-    description: 'Document type: pdf, pandoc, docx, epub, rtf, odt, html, html_lynx, csv, text, textutil, directory, notion. Auto-detected from the file extension if omitted. pdf=langchaingo, pandoc=universal, docx/epub/rtf/odt=pandoc, html_lynx=lynx, textutil=macOS.'
+    description: 'Document type: pdf, docx, xlsx, pptx, odt, ods, odp, html, csv, text, directory, notion, epub, rtf, pandoc, html_lynx, textutil. Auto-detected from the file extension if omitted. epub, rtf and pandoc need the pandoc program, html_lynx needs lynx, textutil is for macOS.'

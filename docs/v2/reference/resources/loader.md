@@ -42,7 +42,7 @@ name: Load Report
 component:
   name: load_document       # from the components asset set; a components/load_document/ of your own wins
   with:
-    type: pdf               # text (default), pdf, html, csv, directory, notion
+    type: pdf               # leave it out to use the file extension
     source: /data/quarterly-report.pdf
 ```
 
@@ -65,8 +65,8 @@ component:
 | Input | Type | Required | Description |
 |---|---|---|---|
 | `source` | string | yes | File path, URL (for `html`), or directory path |
-| `type` | string | no | `text` (default), `pdf`, `html`, `csv`, `directory`, `notion`. Omitted types follow the file extension |
-| `columns` | array | no | CSV only - column filter; empty loads all columns |
+| `type` | string | no | One of the [types](#loader-types). Omitted types follow the file extension, and `text` is the type of any other file |
+| `columns` | array | no | CSV and Excel - column filter; empty loads all columns |
 | `password` | string | no | PDF only - decryption password for encrypted PDFs |
 | `chunkSize` | number | no | When > 0, splits each loaded document into chunks of this size |
 | `chunkOverlap` | number | no | Characters of overlap between consecutive chunks |
@@ -79,8 +79,14 @@ component:
 | `text` | Plain text file, in [any encoding](/workflow/languages#files-that-are-not-utf-8) |
 | `pdf` | PDF file, page text extracted. If no page has text (a scan), the step fails: use [`ocr_pdf`](/reference/resources/ocr#scanned-pdf) |
 | `html` | A URL - fetches and extracts readable text |
+| `docx`, `odt` | Word or OpenDocument text. One Document in Markdown, with headings, lists, tables and footnotes |
+| `xlsx`, `ods` | Excel or OpenDocument spreadsheet. One Document per row of each sheet, as `name: value` lines. The first row with a value has the names. `metadata` has `sheet` and `row` |
+| `pptx`, `odp` | PowerPoint or OpenDocument presentation. One Document per slide, with its notes. `metadata` has `slide` and `total_slides` |
+| `epub`, `rtf`, `pandoc` | A book, an RTF file, or any other format of [pandoc](https://pandoc.org), which must be installed |
 | `csv` | CSV file, one Document per row (or per `columns` filter). The cells can have `,`, `;`, a tab or `\|` between them |
-| `directory` | Every file in a directory and its subfolders. A PDF gives one Document a page, and a `.docx`, `.epub`, `.rtf` or `.odt` file is read by its own loader (`pandoc`). Any other file gives one Document of its text. A file that is not text (an image) is skipped |
+| `directory` | Every file in a directory and its subfolders. A PDF, Office, OpenDocument, `.epub` or `.rtf` file is read by its own type. Any other file gives one Document of its text. A file that is not text (an image) is skipped |
+
+An old Office file (`.xls`, `.doc`, `.ppt`) or one with a password fails with an error that says so. A file that is not text, such as a picture, fails as `type: text`.
 
 ## Output
 
@@ -139,6 +145,7 @@ component:
 
 ## See also
 
+- [Excel, Word and PowerPoint files](/workflow/office-files) - what a model and a step get from them
 - [Component resource](/agencies/component-resource) - how `component:` calls pass `with:` inputs
 - [Vector store component](/workflow/resources/vector-store) - index and search the loaded documents
 - [Embedding component](/workflow/resources/embedding) - lightweight keyword-based alternative for local, API-key-free RAG

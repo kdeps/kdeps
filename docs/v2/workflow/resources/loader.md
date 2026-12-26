@@ -9,12 +9,14 @@ name: Load Report
 component:
   name: load_document       # from the components asset set; a components/load_document/ of your own wins
   with:
-    type: pdf               # text (default), pdf, html, csv, directory, notion
     source: /data/quarterly-report.pdf
 ```
 
+kdeps reads PDF, Word, Excel, PowerPoint, HTML, CSV and text files. The file extension selects the type.
+
 ## Read next
 
+- [Excel, Word and PowerPoint files](/workflow/office-files) - what a model and a step get from them
 - [loader component reference](/reference/resources/loader) - every key, option and detail
 - [Component resource](/agencies/component-resource) - how `component:` calls pass `with:` inputs
 - [Vector store component](/workflow/resources/vector-store) - index and search the loaded documents

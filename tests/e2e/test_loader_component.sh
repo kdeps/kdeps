@@ -106,7 +106,48 @@ YAML
     fi
 }
 
+# Test: Office files are read without pandoc, and --file gives a sheet as CSV.
+test_office_files() {
+    local pkg_dir="$WORK_DIR/office" result
+    mkdir -p "$pkg_dir"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: office-test
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  input:
+    sources: [file]
+resources:
+  - actionId: load
+    component:
+      name: load_document
+      with:
+        source: contract.docx
+  - actionId: answer
+    flow:
+      requires: [load]
+    apiResponse:
+      response:
+        contract: "{{ fromJSON(output('load')).documents[0].content }}"
+        city: "{{ fromCSV(input('fileContent'))[0].city }}"
+        total: "{{ sum(fromCSV(input('fileContent')), .total) }}"
+YAML
+    cp "$SCRIPT_DIR/../../pkg/office/testdata/contract.docx" "$SCRIPT_DIR/../../pkg/office/testdata/orders.xlsx" "$pkg_dir/"
+    result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" \
+        --file "$(to_native_path "$pkg_dir/orders.xlsx")" 2>&1 || true)
+    if [[ "$result" == *"The price is 100 euro."* && "$result" == *'"city": "Delft"'* &&
+        "$result" == *4950.5* && "$result" == *"Not in it: Cities, Old"* ]]; then
+        test_passed "load_document component - Word and Excel files"
+    else
+        test_failed "load_document component - Word and Excel files" "$(echo "$result" | tail -15)"
+    fi
+}
+
 test_loader_chunks
+test_office_files
 test_native_loader_rejected
 
 echo ""

@@ -78,3 +78,17 @@ func TestIndexFiles_ReadsOfficeDocumentsAsText(t *testing.T) {
 	require.Len(t, hits, 1, "a changed docx is indexed by its text, as a folder index reads it")
 	assert.Equal(t, doc, hits[0].Path)
 }
+
+func TestExecute_FindsTextInOfficeDocuments(t *testing.T) {
+	dir := t.TempDir()
+	data, err := os.ReadFile(filepath.Join("..", "..", "office", "testdata", "orders.xlsx"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "orders.xlsx"), data, 0o600))
+	for query, want := range map[string]int{"Ann,Delft,1250": 1, "Utrecht": 0} {
+		result, searchErr := NewExecutor().Execute(nil, &domain.SearchLocalConfig{Path: dir, Query: query})
+		require.NoError(t, searchErr)
+		found, _ := result.(map[string]interface{})
+		assert.Equal(t, want, found["count"], query)
+	}
+	assert.Contains(t, generateSnippet(filepath.Join(dir, "orders.xlsx"), "105000"), "Delft,105000")
+}

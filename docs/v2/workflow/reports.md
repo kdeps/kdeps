@@ -61,6 +61,8 @@ The output has the title, `EUR 4,950.50` and this table:
    The expression is on the line below `- |`, because YAML gives `: ` and ` #` a meaning of their own.
 3. `sortBy()` puts the largest total first, and `toTable()` writes the table.
 
+`--file orders.xlsx` works too: kdeps gives the first sheet as CSV. See [Excel, Word and PowerPoint files](/workflow/office-files).
+
 ## Rows from an API or a database
 
 Read them with a component, and use its output in place of `fromCSV(...)`:

@@ -271,3 +271,22 @@ func TestFormatByteSize(t *testing.T) {
 		assert.Equal(t, want, formatByteSize(n), "formatByteSize(%d)", n)
 	}
 }
+
+func TestReadFileInput_OfficeFiles(t *testing.T) {
+	t.Setenv("KDEPS_FILE_PATH", "")
+	read := func(name string) string {
+		inp, err := readFileInput(strings.NewReader(""), nil, filepath.Join("..", "..", "office", "testdata", name))
+		require.NoError(t, err)
+		if name == "orders.xlsx" {
+			assert.Contains(t, inp.notice, "3 formulas have no result yet")
+			assert.Contains(t, inp.notice, "Not in it: Cities, Old")
+		} else {
+			assert.Empty(t, inp.notice)
+		}
+		return inp.Content
+	}
+	assert.Contains(t, read("orders.xlsx"), "customer,city,total,date")
+	assert.NotContains(t, read("orders.xlsx"), "people", "a sheet with other columns would break the CSV")
+	assert.Contains(t, read("contract.docx"), "# Contract")
+	assert.NotEmpty(t, read("orders.xls"), "the workflow can use the path")
+}
