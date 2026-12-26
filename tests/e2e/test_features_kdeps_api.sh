@@ -275,7 +275,7 @@ elif kind == "tools":
         "google_cache_delete", "google_cache_list", "hf_repo_files", "hf_search", "http_request",
         "instruct", "jev_decide", "jina_rerank", "jira_get", "jira_post", "jira_put", "knowledge_recall", "list_files", "load_document", "mcp_call",
         "md5_file", "memory_delete", "memory_query", "memory_save", "memory_search", "notion_get", "notion_patch", "notion_post",
-        "ocr_image", "ocr_pdf", "python", "read_file", "retrieve_context", "search_local", "sheet_read", "sheet_write", "slack_get", "slack_post", "slack_socket_open", "speak_text", "speak_text_offline",
+        "ocr_image", "ocr_pdf", "pdf_write", "python", "read_file", "retrieve_context", "search_local", "sheet_read", "sheet_write", "slack_get", "slack_post", "slack_socket_open", "speak_text", "speak_text_offline",
         "sql_describe_table", "sql_list_tables", "sql_ops",
         "sql_query", "sql_read", "stripe_get", "stripe_post", "tail_file", "telegram_get", "telegram_post", "transcribe_audio", "transcribe_audio_offline", "vector_store",
         "voyageai_rerank", "web_scraper", "web_search", "whatsapp_post", "wikipedia", "wolfram_alpha", "word_write", "write_file",

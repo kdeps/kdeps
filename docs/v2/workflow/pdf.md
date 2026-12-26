@@ -1,6 +1,6 @@
 # PDF files
 
-An agent can read the text, the tables and the filled-in forms of a PDF. You need no other program for this.
+An agent can read the text, the tables and the filled-in forms of a PDF, and make new PDF files. You need no other program for this.
 
 ## Ask a model about a PDF
 
@@ -74,6 +74,56 @@ Invoice 2027-014
 
 A PDF does not say what is a table. kdeps finds one by the places of the texts. If the columns are very close to each other, the values of a row have a space between them.
 
+## Make a PDF
+
+[`pdf_write`](/reference/api) makes a PDF from Markdown: a report, a letter or an invoice. This agent asks a model for a text and puts it on paper:
+
+<div v-pre>
+
+```yaml
+# resources/text.yaml
+actionId: text
+chat:
+  prompt: "Write a report of one page about {{ get('topic') }}. Use Markdown with a title, short paragraphs and a table."
+```
+
+```yaml
+# resources/report.yaml
+actionId: report
+flow:
+  requires: [text]
+component:
+  name: pdf_write
+  with:
+    file_path: report.pdf
+    content: "{{ get('text') }}"
+    logo: images/logo.png                    # optional
+    footer: "Page {page} of {pages}"         # optional
+```
+
+</div>
+
+`get('report')` has `file_path` and `pages`. If something of the text could not be put in the PDF, `notes` says what.
+
+| Input | Effect |
+|---|---|
+| `content` | Markdown: headings, lists, tables, links, bold, code, quotes and pictures |
+| `header`, `footer` | A line on each page. `{page}` and `{pages}` become numbers |
+| `logo` | A picture above the first page |
+| `paper` | `A3`, `A4`, `A5`, `Letter` or `Legal`. Without it, `A4` |
+| `landscape` | `true` for pages that are wider than high |
+| `size` | The size of the text in points. Without it, `11` |
+| `font` | A TrueType font (`.ttf`), such as the one of your company |
+
+- The line `<!-- page break -->` starts a new page.
+- A picture is a file: `![Sales](charts/sales.png)`. It can be PNG, JPEG, GIF or WebP. A picture on the internet is not loaded.
+- A column with only numbers is on the right. A table that is longer than a page has the names of its columns on each page.
+- Headings become bookmarks, so a reader can go to a chapter.
+- Latin, Greek and Cyrillic letters are always there. For other letters, such as Chinese or Japanese, kdeps uses a font of the computer. In a container, add one or set `font`.
+- Arabic, Hebrew and Indic scripts are not possible. Make a [Word file](/workflow/office-files#make-a-word-file) for these.
+
+To send the PDF by email, give its path to [`email_send`](/reference/resources/email) in `attachments`.
+
 ## If it does not work
 
 | Message | What to do |
@@ -82,6 +132,7 @@ A PDF does not say what is a table. kdeps finds one by the places of the texts. 
 | `the password is not correct` | Use the password that opens the file, or the one of its owner |
 | `it has no text, so it is probably a scan` | Read it with [`ocr_pdf`](/reference/resources/ocr#scanned-pdf) |
 | `its fonts do not say which letters they have` | Read it with `ocr_pdf`, which looks at the page |
+| `no font on this computer has the letters` | Give `pdf_write` a TrueType font that has them, in `font` |
 | `the PDF is damaged` | Open the file in a PDF program and save it again |
 
 ## Read next
