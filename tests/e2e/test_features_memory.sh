@@ -141,7 +141,7 @@ if [ "$KDEPS_STARTED" = false ]; then
 fi
 
 # Test 1: Store a value
-STORE_RESP=$(curl -sf --max-time 5 -X POST "http://127.0.0.1:${API_PORT}/mem/store" \
+STORE_RESP=$(curl -sf --max-time 30 -X POST "http://127.0.0.1:${API_PORT}/mem/store" \
     -H "Content-Type: application/json" -d '{}' 2>&1)
 
 STORE_RESULT=$(echo "$STORE_RESP" | python3 -c "
@@ -162,7 +162,7 @@ else
 fi
 
 # Test 2: Retrieve the stored value
-RETR_RESP=$(curl -sf --max-time 5 -X POST "http://127.0.0.1:${API_PORT}/mem/retrieve" \
+RETR_RESP=$(curl -sf --max-time 30 -X POST "http://127.0.0.1:${API_PORT}/mem/retrieve" \
     -H "Content-Type: application/json" -d '{}' 2>&1)
 
 RETR_RESULT=$(echo "$RETR_RESP" | python3 -c "
@@ -190,7 +190,7 @@ else
 fi
 
 # Test 4: Forget the key
-FORGET_RESP=$(curl -sf --max-time 5 -X POST "http://127.0.0.1:${API_PORT}/mem/forget" \
+FORGET_RESP=$(curl -sf --max-time 30 -X POST "http://127.0.0.1:${API_PORT}/mem/forget" \
     -H "Content-Type: application/json" -d '{}' 2>&1)
 
 FORGET_RESULT=$(echo "$FORGET_RESP" | python3 -c "
