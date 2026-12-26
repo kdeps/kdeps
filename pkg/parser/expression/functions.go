@@ -229,25 +229,27 @@ func StorageNames(text string) ([]string, []string) {
 type storageVisitor struct{ sets, gets []string }
 
 func (v *storageVisitor) Visit(node *ast.Node) {
-	call, ok := (*node).(*ast.CallNode)
-	if !ok {
-		return
-	}
-	id, ok := call.Callee.(*ast.IdentifierNode)
-	if !ok {
-		return
+	var called string
+	var args []ast.Node
+	switch n := (*node).(type) {
+	case *ast.CallNode:
+		if id, ok := n.Callee.(*ast.IdentifierNode); ok {
+			called, args = id.Value, n.Arguments
+		}
+	case *ast.BuiltinNode: // expr-lang has a get() too
+		called, args = n.Name, n.Arguments
 	}
 	last := func(n int) string {
-		if len(call.Arguments) < n {
+		if len(args) < n {
 			return ""
 		}
-		if s, isText := call.Arguments[n-1].(*ast.StringNode); isText {
+		if s, isText := args[n-1].(*ast.StringNode); isText {
 			return s.Value
 		}
 		return ""
 	}
 	const setStorage, getStorage = 3, 2 // the place of the argument
-	switch id.Value {
+	switch called {
 	case "set":
 		if name := last(setStorage); name != "" {
 			v.sets = append(v.sets, name)
