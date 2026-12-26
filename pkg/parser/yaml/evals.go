@@ -31,6 +31,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
+	"github.com/kdeps/kdeps/v3/pkg/yamlutil"
 )
 
 // EvalsDir is the folder of a project whose YAML files hold more eval cases.
@@ -83,6 +84,7 @@ func (p *Parser) readEvals(file string) ([]domain.TestCase, []templates.EnvRead,
 		return nil, nil, text.Error(err)
 	}
 	text.SetLines(&doc)
+	yamlutil.KeepDates(&doc)
 	if len(doc.Content) == 0 {
 		return nil, nil, nil // an empty file
 	}

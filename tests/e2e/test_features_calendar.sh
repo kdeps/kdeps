@@ -179,5 +179,47 @@ else
     test_failed "Calendar - list events result present" "resp=$CAL_RESP"
 fi
 
+# Test: calendar_read and calendar_free read an .ics file.
+test_calendar_components() {
+    local pkg_dir="$TEST_DIR/tools" result
+    mkdir -p "$pkg_dir"
+    cp "$SCRIPT_DIR/../../pkg/calendar/testdata/work.ics" "$pkg_dir/"
+    cat > "$pkg_dir/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: calendar-tools
+  version: "1.0.0"
+  targetActionId: free
+deploy:
+  runtime:
+    timezone: Europe/Amsterdam
+resources:
+  - actionId: agenda
+    component:
+      name: calendar_read
+      with: {from: 2027-01-06, to: 2027-01-06}
+  - actionId: free
+    flow:
+      requires: [agenda]
+    component:
+      name: calendar_free
+      with: {from: 2027-01-06, to: 2027-01-06, minutes: 120, hours: "13:00-17:00"}
+    apiResponse:
+      response:
+        events: "{{ join(map(get('agenda').events, .title + ' ' + formatDate(.start, 'HH:mm')), ', ') }}"
+        free: "{{ join(map(get('free').slots, .start), ', ') }}"
+YAML
+    result=$(cd "$pkg_dir" && CALENDAR_URL=work.ics TZ= KDEPS_COMPONENT_DIR= \
+        timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    if [[ "$result" == *'"Standup (moved) 14:00"'* && "$result" == *'"2027-01-06T15:00:00+01:00"'* ]]; then
+        test_passed "calendar_read and calendar_free - events and free times"
+    else
+        test_failed "calendar_read and calendar_free - events and free times" "$(echo "$result" | tail -15)"
+    fi
+}
+
+test_calendar_components
+
 echo ""
 echo "Calendar E2E tests complete."

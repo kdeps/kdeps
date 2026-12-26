@@ -34,6 +34,7 @@ func registerResourceTools(ctx context.Context, reg *kdepstools.Registry) {
 	registerHTTPTool(ctx, reg)
 	registerSearchLocalTool(ctx, reg)
 	registerLoaderTool(ctx, reg)
+	registerCalendarTools(ctx, reg)
 	registerEmbeddingTools(ctx, reg)
 }
 
@@ -82,6 +83,13 @@ func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "sheet_read", api.SheetRead)
 	registerAPITool(ctx, reg, "sheet_write", api.SheetWrite)
 	registerAPITool(ctx, reg, "word_write", api.WordWrite)
+}
+
+// registerCalendarTools registers the tools for calendars. The handler is the
+// kdeps API.
+func registerCalendarTools(ctx context.Context, reg *kdepstools.Registry) {
+	registerAPITool(ctx, reg, "calendar_read", api.CalendarRead)
+	registerAPITool(ctx, reg, "calendar_free", api.CalendarFree)
 }
 
 // registerEmbeddingTools registers embedding tools (embedding_vectorize, embedding_search).

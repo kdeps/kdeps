@@ -20,6 +20,7 @@ package yamlutil_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -57,4 +58,17 @@ func TestMappingHelpers_NilAndNonMapping(t *testing.T) {
 	assert.Nil(t, yamlutil.ChildValue(nil, "a"))
 	assert.Nil(t, yamlutil.MappingKeys(nil))
 	assert.Nil(t, yamlutil.MappingKeys(&yaml.Node{Kind: yaml.ScalarNode}))
+}
+
+func TestKeepDates(t *testing.T) {
+	var doc yaml.Node
+	require.NoError(t, yaml.Unmarshal([]byte(
+		"day: 2026-12-26\nlist: [2026-12-26T10:00:00Z]\nn: 5\ntagged: !!timestamp 2026-12-26\n"), &doc))
+	yamlutil.KeepDates(&doc)
+	var out map[string]any
+	require.NoError(t, doc.Decode(&out))
+	assert.Equal(t, "2026-12-26", out["day"])
+	assert.Equal(t, []any{"2026-12-26T10:00:00Z"}, out["list"])
+	assert.Equal(t, 5, out["n"])
+	assert.IsType(t, time.Time{}, out["tagged"])
 }

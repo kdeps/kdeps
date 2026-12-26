@@ -34,6 +34,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
 	"github.com/kdeps/kdeps/v3/pkg/version"
+	"github.com/kdeps/kdeps/v3/pkg/yamlutil"
 )
 
 // preprocessing, unmarshals into a raw map, and optionally calls validate.
@@ -59,7 +60,7 @@ func (p *Parser) readPreprocessAndValidateYAML(
 
 	// Parse YAML into generic map first for schema validation.
 	var rawData map[string]interface{}
-	if unmarshalErr := yaml.Unmarshal([]byte(rendered.Text), &rawData); unmarshalErr != nil {
+	if unmarshalErr := decodeText(rendered.Text, &rawData); unmarshalErr != nil {
 		return nil, domain.NewError(domain.ErrCodeParseError, "failed to parse YAML", rendered.Error(unmarshalErr))
 	}
 
@@ -86,6 +87,16 @@ func (p *Parser) readPreprocessAndValidateYAML(
 	}
 
 	return rendered, nil
+}
+
+// decodeText decodes YAML, with each date as the text that the file has.
+func decodeText(text string, out any) error {
+	var doc yaml.Node
+	if err := yaml.Unmarshal([]byte(text), &doc); err != nil || doc.Kind == 0 {
+		return err
+	}
+	yamlutil.KeepDates(&doc)
+	return doc.Decode(out)
 }
 
 // checkKdepsVersion fails when kdeps: asks for a newer kdeps than this one. A

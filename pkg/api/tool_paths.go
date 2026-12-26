@@ -44,6 +44,9 @@ func goToolPaths(tool string) []string {
 // path: /repos/...) is not a file. A tool that kdeps does not know the
 // parameters of, such as a workflow, is checked by the usual names.
 func FilePaths(tool string, args map[string]any) []string {
+	if isCalendarTool(tool) {
+		return calendarFiles(args)
+	}
 	params := goToolPaths(tool)
 	if spec, found := LookupTool(tool); found && spec.pathParams != nil {
 		params = spec.pathParams()

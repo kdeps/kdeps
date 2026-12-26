@@ -65,3 +65,15 @@ func UnknownKeys(mapping *yaml.Node, known map[string]bool) []string {
 	}
 	return unknown
 }
+
+// KeepDates makes a date without quotes, such as from: 2026-12-26, the text
+// that the file has. YAML makes a time in UTC of it, and in Amsterdam that is
+// one hour after the day starts.
+func KeepDates(node *yaml.Node) {
+	if node.Kind == yaml.ScalarNode && node.Style&yaml.TaggedStyle == 0 && node.ShortTag() == "!!timestamp" {
+		node.Tag = "!!str"
+	}
+	for _, child := range node.Content {
+		KeepDates(child)
+	}
+}
