@@ -1,4 +1,4 @@
-version: 1.0.0
+version: 1.1.0
 kdeps: ">=3.43.2"
 category: calendar
 description: 'Read the events of a calendar in a period: appointments, meetings, holidays. An event that repeats is in the list one time for each day that it takes place. Without from and to, it is the next 7 days, today included.'

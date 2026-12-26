@@ -1,4 +1,4 @@
-version: 1.0.0
+version: 1.1.0
 kdeps: ">=3.43.2"
 category: calendar
 description: 'Find the times when an appointment is possible: inside the working hours, and with no event in the calendar. With more than one calendar, a time is free when it is free in all of them. Without from and to, it is the next 7 days, from now.'

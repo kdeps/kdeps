@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: calendar_write
   description: Add, change or cancel an event in a calendar (.ics file or CalDAV server)
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: calendar

@@ -1,4 +1,4 @@
-version: 1.0.0
+version: 1.1.0
 kdeps: ">=3.43.2"
 category: calendar
 description: 'Add an event to a calendar, change one, or cancel one. The calendar is a file (.ics) or one on a server. A new event needs title and start. To change or cancel, give the id and only what changes. It can also make the invitation for the people who come.'
