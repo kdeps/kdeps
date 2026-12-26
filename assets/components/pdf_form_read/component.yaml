@@ -1,0 +1,29 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: pdf_form_read
+  description: List the fields of a PDF form
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the PDF with the form"
+    - name: password
+      type: string
+      description: "Password of the PDF, if it has one"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call pdf_form_read
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/pdf_form_read/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('pdf_form_read.file_path') }}"
+        password: "{{ get('pdf_form_read.password') }}"

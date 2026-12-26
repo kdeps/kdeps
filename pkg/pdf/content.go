@@ -201,6 +201,17 @@ type matrix [6]float64
 
 func identity() matrix { return matrix{1, 0, 0, 1, 0, 0} }
 
+// matrixOf is the matrix of a form, or one that changes nothing.
+func (f *File) matrixOf(form types.Dict) matrix {
+	own := identity()
+	if m := f.array(form, "Matrix"); len(m) == len(own) {
+		for i := range own {
+			own[i], _ = f.number(m[i])
+		}
+	}
+	return own
+}
+
 // times is first m, and then n.
 func (m matrix) times(n matrix) matrix {
 	return matrix{
@@ -395,13 +406,7 @@ func (r *reader) form(ctx context.Context, args []any, resources types.Dict, dep
 	}
 	before, saved := r.state, r.saved
 	r.saved = nil
-	if m := r.file.array(drawing.Dict, "Matrix"); len(m) == len(matrix{}) {
-		var own matrix
-		for i := range own {
-			own[i], _ = r.file.number(m[i])
-		}
-		r.state.page = own.times(r.state.page)
-	}
+	r.state.page = r.file.matrixOf(drawing.Dict).times(r.state.page)
 	if own := r.file.dict(drawing.Dict, "Resources"); own != nil {
 		resources = own
 	}

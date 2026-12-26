@@ -362,8 +362,63 @@ YAML
     fi
 }
 
+# Test: pdf_form_read lists the fields of a form, and pdf_form_fill fills them in.
+test_pdf_form() {
+    local pkg_dir="$WORK_DIR/pdf-form" result filled
+    mkdir -p "$pkg_dir"
+    cp "$SCRIPT_DIR/../../pkg/pdf/testdata/order-form.pdf" "$pkg_dir/"
+    filled=$(to_native_path "$pkg_dir/filled.pdf")
+    cat > "$pkg_dir/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: pdf-form-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: fields
+    component:
+      name: pdf_form_read
+      with: {file_path: order-form.pdf}
+  - actionId: fill
+    component:
+      name: pdf_form_fill
+      with:
+        template: order-form.pdf
+        file_path: '$filled'
+        values:
+          Full name: Ann Łódź
+          address: {city: Ede}
+          news: true
+          country: Netherlands
+          color: [blue, pink]
+  - actionId: read
+    flow:
+      requires: [fill]
+    component:
+      name: load_document
+      with: {source: '$filled'}
+  - actionId: answer
+    flow:
+      requires: [fields, read]
+    apiResponse:
+      response:
+        options: "{{ get('fields').fields[6].options }}"
+        empty: "{{ get('fill').empty }}"
+        text: "{{ fromJSON(output('read')).documents[0].content }}"
+YAML
+    result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" 2>&1 || true)
+    if [[ "$result" == *'"Belgium"'* && "$result" == *'"pay"'* && "$result" == *'Full name: Ann Łódź\naddress.city: Ede'* \
+        && "$result" == *'news: yes'* && "$result" == *'country: Netherlands\ncolor: blue, pink'* ]]; then
+        test_passed "pdf form components - list the fields and fill them in"
+    else
+        test_failed "pdf form components - list the fields and fill them in" "$(echo "$result" | tail -15)"
+    fi
+}
+
 test_loader_chunks
 test_word_component
+test_pdf_form
 test_pdf_write
 test_sheet_components
 test_office_files

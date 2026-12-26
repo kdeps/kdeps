@@ -30,7 +30,9 @@ import (
 )
 
 const (
-	toolPDFWrite = "pdf_write"
+	toolPDFWrite    = "pdf_write"
+	toolPDFFormRead = "pdf_form_read"
+	toolPDFFormFill = "pdf_form_fill"
 
 	argFont = "font"
 	argLogo = "logo"
@@ -92,4 +94,81 @@ func readDocument(ctx context.Context, tool, name string) ([]byte, error) {
 		return nil, fmt.Errorf("%s: %w", path, bareError(err))
 	}
 	return data, nil
+}
+
+// openPDF opens the PDF in an argument.
+func openPDF(ctx context.Context, tool, name string, args map[string]any) (*pdf.File, error) {
+	data, err := readDocument(ctx, tool, name)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", tool, err)
+	}
+	file, err := pdf.Open(ctx, data, stringArg(args, argPassword))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %s: %w", tool, name, err)
+	}
+	return file, nil
+}
+
+// PDFFormRead lists the fields of a form.
+func PDFFormRead(ctx context.Context, args map[string]any) (string, error) {
+	path, err := documentPath(ctx, toolPDFFormRead, args)
+	if err != nil {
+		return "", err
+	}
+	file, err := openPDF(ctx, toolPDFFormRead, path, args)
+	if err != nil {
+		return "", err
+	}
+	fields, err := file.Fields(ctx)
+	if err != nil {
+		return "", fmt.Errorf("%s: %s: %w", toolPDFFormRead, path, err)
+	}
+	return marshalIndent(map[string]any{argFilePath: path, "fields": fields})
+}
+
+// PDFFormFill gives the fields of a form a value.
+func PDFFormFill(ctx context.Context, args map[string]any) (string, error) {
+	path, err := documentPath(ctx, toolPDFFormFill, args)
+	if err != nil {
+		return "", err
+	}
+	template := stringArg(args, argTemplate)
+	switch {
+	case !isPDFName(path):
+		return "", fmt.Errorf("%s: %s: the name of a PDF ends with .pdf", toolPDFFormFill, path)
+	case template == "":
+		return "", fmt.Errorf("%s: %s is required: the path of the PDF with the form", toolPDFFormFill, argTemplate)
+	case sameFile(path, callerFile(ctx, template)):
+		return "", fmt.Errorf("%s: %s is the template: give the new file another name", toolPDFFormFill, path)
+	}
+	given, err := jsonArg(args, argValues)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", toolPDFFormFill, err)
+	}
+	values, _ := given.(map[string]any)
+	if len(values) == 0 {
+		return "", fmt.Errorf(
+			"%s: values is an object with the names of fields, such as {\"name\": \"Ann\"}",
+			toolPDFFormFill,
+		)
+	}
+	form, err := openPDF(ctx, toolPDFFormFill, template, args)
+	if err != nil {
+		return "", err
+	}
+	file, done, err := form.Fill(ctx, values, boolArg(args, "flatten"))
+	if err != nil {
+		return "", fmt.Errorf("%s: %s: %w", toolPDFFormFill, template, err)
+	}
+	if err = changeDocument(path, func([]byte) ([]byte, error) { return file, nil }); err != nil {
+		return "", fmt.Errorf("%s: %s: %w", toolPDFFormFill, path, err)
+	}
+	out := map[string]any{argFilePath: path, "filled": done.Fields}
+	if len(done.Empty) > 0 {
+		out["empty"] = done.Empty
+	}
+	if len(done.Notes) > 0 {
+		out["notes"] = done.Notes
+	}
+	return marshalIndent(out)
 }

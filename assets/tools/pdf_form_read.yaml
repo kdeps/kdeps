@@ -1,0 +1,15 @@
+version: 1.0.0
+kdeps: ">=3.43.3"
+category: file
+description: List the fields of a PDF form, with the name, the label, the type, the value and the options of each field. Use it before pdf_form_fill.
+constraints: 'It is for a PDF with fields that a person can type in. For the text of a PDF, use load_document.'
+outputFormat: '{"file_path", "fields": [{"name", "label", "type": text, checkbox, choice or signature, "page", "value", "options", "required", "max_length"}]}'
+seeAlso: pdf_form_fill, load_document
+parameters:
+  file_path:
+    type: string
+    description: 'Path of the PDF with the form'
+    required: true
+  password:
+    type: string
+    description: 'Password of the PDF, if it has one'

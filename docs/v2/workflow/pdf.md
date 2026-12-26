@@ -1,6 +1,6 @@
 # PDF files
 
-An agent can read the text, the tables and the filled-in forms of a PDF, and make new PDF files. You need no other program for this.
+An agent can read the text, the tables and the filled-in forms of a PDF, fill in a form, and make new PDF files. You need no other program for this.
 
 ## Ask a model about a PDF
 
@@ -125,6 +125,53 @@ component:
 
 To send the PDF by email, give its path to [`email_send`](/reference/resources/email) in `attachments`.
 
+## Fill in a form
+
+Many PDF forms have fields that a person can type in. [`pdf_form_read`](/reference/api) lists them:
+
+```bash
+kdeps chat "Which fields does forms/claim.pdf have? Use pdf_form_read."
+```
+
+In a workflow, `get('fields').fields` is a list like this:
+
+```json
+[
+  {"name": "applicant.name", "label": "Full name", "type": "text", "page": 1, "value": "", "required": true},
+  {"name": "country", "type": "choice", "page": 1, "value": "", "options": ["Netherlands", "Belgium"]},
+  {"name": "newsletter", "type": "checkbox", "page": 1, "value": false}
+]
+```
+
+`pdf_form_fill` puts the values in a copy of the form:
+
+<div v-pre>
+
+```yaml
+# resources/claim.yaml
+actionId: claim
+component:
+  name: pdf_form_fill
+  with:
+    template: forms/claim.pdf
+    file_path: "claims/{{ get('id') }}.pdf"
+    values:
+      applicant:
+        name: "{{ get('name') }}"
+      country: Netherlands
+      newsletter: true
+```
+
+</div>
+
+- Name a field by its name or its label. If the form has long names such as `form1[0].page1[0].City[0]`, `City` is enough when no other field has it.
+- For a box, give `true` or `false`. For a list where more than one option is possible, give a list.
+- An unknown field, an option that the form does not have and a text that is too long stop the step. Then there is no file with only a part of the values.
+- `get('claim').empty` has the required fields that are still empty. `notes` says when a text does not fit in its box.
+- With `flatten: true` the values become a part of the page. Nobody can change them, and each program shows them in the same way.
+- kdeps does not calculate fields that the form itself calculates, such as a total. Give these values too.
+- kdeps cannot sign a PDF. A signature that is already in the form is no longer valid after a change.
+
 ## If it does not work
 
 | Message | What to do |
@@ -134,6 +181,8 @@ To send the PDF by email, give its path to [`email_send`](/reference/resources/e
 | `it has no text, so it is probably a scan` | Read it with [`ocr_pdf`](/reference/resources/ocr#scanned-pdf) |
 | `its fonts do not say which letters they have` | Read it with `ocr_pdf`, which looks at the page |
 | `no font on this computer has the letters` | Give `pdf_write` a TrueType font that has them, in `font` |
+| `the PDF has no form with fields` | It is a form for a pen. Make a new PDF with `pdf_write` |
+| `the PDF has an XFA form` | Ask for a normal PDF form, or print this one to PDF in Adobe Reader |
 | `the PDF is damaged` | Open the file in a PDF program and save it again |
 
 ## Read next
