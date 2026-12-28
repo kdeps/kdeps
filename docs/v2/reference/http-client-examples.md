@@ -107,7 +107,7 @@ component:
   name: http_request
   with:
     method: GET
-    url: "https://api.exchangerate.host/latest"
+    url: "https://allratestoday.com/api/compat/exchangerate-host/latest"
     cache:
       ttl: 1h
       key: "exchange-rates"
