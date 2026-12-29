@@ -149,7 +149,6 @@ func rank(members []member, wanted []string) []member {
 	for i, m := range members {
 		list[i] = ranked{member: m, part: partOf(m, wanted)}
 	}
-	//nolint:gosec // G404: the order spreads the load, it is no secret
 	rand.Shuffle(len(list), func(i, j int) { list[i], list[j] = list[j], list[i] })
 	copies := map[string]int{}
 	for i := range list {
