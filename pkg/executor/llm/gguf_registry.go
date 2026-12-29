@@ -23,6 +23,7 @@ import (
 	"path"
 	"path/filepath"
 	"sort"
+	"sync"
 
 	"gopkg.in/yaml.v3"
 
@@ -48,8 +49,12 @@ type ggufVersions struct {
 	GGUFs   []GGUFEntry `yaml:"ggufs"`
 }
 
+// ggufRegistryMu guards the three registry variables below, for the same
+// reason as llamafileRegistryMu.
+//
 //nolint:gochecknoglobals // process-wide registry cache, loaded once
 var (
+	ggufRegistryMu     sync.RWMutex
 	ggufRegistryLoaded bool
 	ggufRegistryData   *ggufVersions
 	ggufAliasMap       map[string]string
@@ -107,17 +112,29 @@ func parseGGUFYAML(raw []byte) *ggufVersions {
 	return &v
 }
 
-func ensureGGUFRegistryLoaded() {
+// ggufRegistry returns the registry and its alias map, loading them on first
+// use. See llamafileRegistry.
+func ggufRegistry() (*ggufVersions, map[string]string) {
+	ggufRegistryMu.RLock()
 	if ggufRegistryLoaded {
-		return
+		data, aliases := ggufRegistryData, ggufAliasMap
+		ggufRegistryMu.RUnlock()
+		return data, aliases
 	}
-	ggufRegistryLoaded = true
-	loadGGUFRegistry()
+	ggufRegistryMu.RUnlock()
+
+	ggufRegistryMu.Lock()
+	defer ggufRegistryMu.Unlock()
+	if !ggufRegistryLoaded {
+		loadGGUFRegistry()
+		ggufRegistryLoaded = true
+	}
+	return ggufRegistryData, ggufAliasMap
 }
 
 func ResolveGGUFAlias(model string) (string, bool) {
-	ensureGGUFRegistryLoaded()
-	url, ok := ggufAliasMap[model]
+	_, aliases := ggufRegistry()
+	url, ok := aliases[model]
 	return url, ok
 }
 
@@ -134,8 +151,8 @@ func GGUFSizeBytes(alias string) int64 {
 // GGUFCachedPath returns the expected local cache path for a GGUF alias,
 // or ("", false) if the alias is unknown. It does not stat the file.
 func GGUFCachedPath(alias, modelsDir string) (string, bool) {
-	ensureGGUFRegistryLoaded()
-	rawURL, ok := ggufAliasMap[alias]
+	_, aliases := ggufRegistry()
+	rawURL, ok := aliases[alias]
 	if !ok {
 		return "", false
 	}
@@ -161,9 +178,9 @@ func ggufURLPath(rawURL string) string {
 }
 
 func GGUFAliasNames() []string {
-	ensureGGUFRegistryLoaded()
-	names := make([]string, 0, len(ggufAliasMap))
-	for alias := range ggufAliasMap {
+	_, aliases := ggufRegistry()
+	names := make([]string, 0, len(aliases))
+	for alias := range aliases {
 		names = append(names, alias)
 	}
 	sort.Strings(names)
@@ -171,11 +188,13 @@ func GGUFAliasNames() []string {
 }
 
 func ListGGUFMappings() []GGUFEntry {
-	ensureGGUFRegistryLoaded()
-	return ggufRegistryData.GGUFs
+	data, _ := ggufRegistry()
+	return data.GGUFs
 }
 
 func ReloadGGUFRegistry() {
-	ggufRegistryLoaded = false
-	ensureGGUFRegistryLoaded()
+	ggufRegistryMu.Lock()
+	defer ggufRegistryMu.Unlock()
+	loadGGUFRegistry()
+	ggufRegistryLoaded = true
 }

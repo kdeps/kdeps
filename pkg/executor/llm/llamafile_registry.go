@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 
 	"gopkg.in/yaml.v3"
 
@@ -50,8 +51,13 @@ type llamafileVersions struct {
 	Llamafiles []LlamafileEntry `yaml:"llamafiles"`
 }
 
+// llamafileRegistryMu guards the three registry variables below. Requests
+// run in parallel and all of them resolve model aliases, so the first load
+// and every reload must not be seen half done.
+//
 //nolint:gochecknoglobals // process-wide registry cache, loaded once
 var (
+	llamafileRegistryMu     sync.RWMutex
 	llamafileRegistryLoaded bool
 	llamafileRegistryData   *llamafileVersions
 	llamafileAliasMap       map[string]string // alias → URL
@@ -119,26 +125,41 @@ func parseLlamafileYAML(raw []byte) *llamafileVersions {
 	return &v
 }
 
-func ensureRegistryLoaded() {
+// llamafileRegistry returns the registry and its alias map, loading them on
+// first use. Neither is changed after it is built (a reload swaps in new
+// ones), so callers may read them without holding the lock.
+func llamafileRegistry() (*llamafileVersions, map[string]string) {
+	llamafileRegistryMu.RLock()
 	if llamafileRegistryLoaded {
-		return
+		data, aliases := llamafileRegistryData, llamafileAliasMap
+		llamafileRegistryMu.RUnlock()
+		return data, aliases
 	}
-	llamafileRegistryLoaded = true
-	loadLlamafileRegistry()
+	llamafileRegistryMu.RUnlock()
+
+	llamafileRegistryMu.Lock()
+	defer llamafileRegistryMu.Unlock()
+	if !llamafileRegistryLoaded {
+		loadLlamafileRegistry()
+		llamafileRegistryLoaded = true
+	}
+	return llamafileRegistryData, llamafileAliasMap
 }
 
 // ReloadRegistry re-reads the registry (after `kdeps upgrade models` or a
 // local registration).
 func ReloadRegistry() {
-	llamafileRegistryLoaded = false
-	ensureRegistryLoaded()
+	llamafileRegistryMu.Lock()
+	defer llamafileRegistryMu.Unlock()
+	loadLlamafileRegistry()
+	llamafileRegistryLoaded = true
 }
 
 // ResolveLlamafileAlias looks up a model alias in the llamafile registry and
 // returns its download URL. Returns false if the alias is not known.
 func ResolveLlamafileAlias(model string) (string, bool) {
-	ensureRegistryLoaded()
-	url, ok := llamafileAliasMap[model]
+	_, aliases := llamafileRegistry()
+	url, ok := aliases[model]
 	return url, ok
 }
 
@@ -152,8 +173,8 @@ func isMeaninglessBasename(name string) bool {
 // LlamafileCachedPath returns the expected local cache path for a llamafile alias,
 // or ("", false) if the alias is unknown. It does not stat the file.
 func LlamafileCachedPath(alias, modelsDir string) (string, bool) {
-	ensureRegistryLoaded()
-	rawURL, ok := llamafileAliasMap[alias]
+	_, aliases := llamafileRegistry()
+	rawURL, ok := aliases[alias]
 	if !ok {
 		return "", false
 	}
@@ -167,9 +188,9 @@ func LlamafileCachedPath(alias, modelsDir string) (string, bool) {
 // LlamafileAliasNames returns all known alias names, sorted alphabetically.
 // Used for error messages and suggestions.
 func LlamafileAliasNames() []string {
-	ensureRegistryLoaded()
-	names := make([]string, 0, len(llamafileAliasMap))
-	for alias := range llamafileAliasMap {
+	_, aliases := llamafileRegistry()
+	names := make([]string, 0, len(aliases))
+	for alias := range aliases {
 		names = append(names, alias)
 	}
 	sort.Strings(names)
@@ -179,8 +200,8 @@ func LlamafileAliasNames() []string {
 // ListLlamafileMappings returns all entries from the llamafile registry.
 // The caller must not modify the returned slice.
 func ListLlamafileMappings() []LlamafileEntry {
-	ensureRegistryLoaded()
-	return llamafileRegistryData.Llamafiles
+	data, _ := llamafileRegistry()
+	return data.Llamafiles
 }
 
 // NeedsLlamafileDownload reports whether model is not fully cached under the
