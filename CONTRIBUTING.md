@@ -141,8 +141,17 @@ then push. Run `make test` before you push: it runs E2E too.
   commit `go.mod` and `go.sum`, and publish a `nightly-YYYYMMDD-HHMM` release.
 - **Agents with local `gh`**: `scripts/agent-pr.sh pr TITLE [BODY]` opens a
   pull request from the current branch (or `--branch NAME`) and enables
-  auto-merge (squash). It merges when required checks pass. `scripts/agent-pr.sh patch`
-  cuts the next patch release with `scripts/release.sh` (no confirmation).
+  auto-merge (squash). It merges when required checks pass.
+  `scripts/agent-pr.sh patch` cuts the next patch release (v3.43.2 to v3.43.3,
+  for fixes only) and `scripts/agent-pr.sh minor` the next minor release
+  (v3.43.2 to v3.44.0, for new features), with `scripts/release.sh` and no
+  confirmation. Both tag `origin/main`, or the commit you add:
+  `scripts/agent-pr.sh minor 092e233`. Add `--dry-run` to see the tag and the
+  commit without a push. A major release stays with a maintainer.
+- **When the tag push is refused**, for example in a cloud agent session that
+  may push only its own branch, `scripts/release.sh` leaves no local tag and
+  prints the command to run in a checkout that may push tags:
+  `git fetch origin main && sh scripts/release.sh vX.Y.Z COMMIT`.
 
 ## See also
 
