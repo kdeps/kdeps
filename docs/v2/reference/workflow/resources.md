@@ -258,6 +258,8 @@ A model can decide it too. The `jev_decide` component sends the whole context to
 # resources/decide.yaml
 actionId: decide
 name: Decide
+flow:
+  requires: [lookup-order]
 component:
   name: jev_decide
   with:

@@ -50,9 +50,17 @@ skip -> check -> before: -> the action -> after: -> onError if it failed
 | :--- | :--- |
 | `requires 'x', which waits for it` | Two steps require each other. Remove one `requires`. |
 | `depends on unknown resource` | A `requires` names an `actionId` that no step has. |
+| `get('x') reads the output of step x, but ... does not require it` | A step reads the output of `x`, but `x` does not run first. Add `x` to `requires` of the step that reads it. |
+| `get("x") is empty` in a run | The same cause, found in the run. |
 | A step does not run | The target does not require it, or its `methods`, `routes` or `skip` left it out. |
 
-`kdeps validate` finds the first two before a run.
+`kdeps validate` finds the first two before a run as errors, and the third one as a warning:
+
+```text
+warning: resources/response.yaml:13:13: get('llm') reads the output of step llm, but response does not require it, so the value can be empty. Add it: flow: {requires: [llm]}
+```
+
+The warning does not come for a name that is a request field in `validations`, or a value that `set()` stores.
 
 ## Read next
 

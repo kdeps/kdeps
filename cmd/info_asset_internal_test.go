@@ -111,3 +111,46 @@ func TestAssetInfoWithNoCatalog(t *testing.T) {
 	t.Setenv("KDEPS_ASSETS_URL", "http://127.0.0.1:1")
 	assert.Nil(t, assetCatalog(), "an index that does not answer is no catalog")
 }
+
+func TestAddSuggestsAComponentThatIsNotOnThisComputer(t *testing.T) {
+	serveCatalog(t, map[string]assets.IndexItem{
+		"components/zz_send_parcel": {Latest: "1.0.0", Description: "Send a parcel"},
+		"tools/zz_send_parcels":     {Latest: "1.0.0", Description: "A tool, not a component"},
+	})
+
+	_, err := findComponent(t.TempDir(), "zz_send_parcl")
+	require.Error(t, err)
+	assert.Equal(t,
+		`no component named "zz_send_parcl" (did you mean "zz_send_parcel"?). List them: kdeps info components`,
+		err.Error())
+
+	_, err = findComponent(t.TempDir(), "zz_send")
+	require.Error(t, err)
+	assert.Equal(t,
+		`no component named "zz_send" (with "zz_send" in the name: zz_send_parcel). List them: kdeps info components`,
+		err.Error())
+
+	_, err = findComponent(t.TempDir(), "zz_nothing_like_it_at_all")
+	require.Error(t, err)
+	assert.Equal(t,
+		`no component named "zz_nothing_like_it_at_all". List them: kdeps info components`, err.Error())
+}
+
+func TestCatalogComponentNames(t *testing.T) {
+	assert.Equal(t, []string{"email", "sql"}, catalogComponentNames(map[string]assets.IndexItem{
+		"components/sql":   {},
+		"components/email": {},
+		"tools/read_file":  {},
+		"components":       {},
+	}))
+	assert.Empty(t, catalogComponentNames(nil), "no catalog: kdeps is offline")
+}
+
+func TestNamesWith(t *testing.T) {
+	names := []string{"email_send", "sql", "email_read", "email_send", "Email", "a1", "a2", "a3", "a4", "a5", "a6", "a7"}
+	assert.Equal(t, []string{"Email", "email_read", "email_send"}, namesWith("email", names))
+	assert.Empty(t, namesWith("sql", names), "the name itself is not another name")
+	assert.Empty(t, namesWith("a", names), "too short to be a word of a name")
+	many := []string{"sql_1", "sql_2", "sql_3", "sql_4", "sql_5", "sql_6", "sql_7"}
+	assert.Len(t, namesWith("sql", many), maxNamesWith)
+}
