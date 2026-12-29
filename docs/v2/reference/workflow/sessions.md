@@ -16,6 +16,17 @@ This page is HTTP session storage. The conversation of a chat with `loop:` is a 
 
 A workflow with no `session:` block uses `memory` with a `ttl` of 30 minutes.
 
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| Turn sessions on and select where they are kept | [Configuration](#configuration) and [Session types](#session-types) |
+| Set how long a session stays | [TTL](#ttl-time-to-live) |
+| Save and read a value | [Using sessions](#using-sessions) |
+| Make a login, a protected route or a cart | [Examples](#examples) |
+| Know how kdeps identifies a caller | [Session ID](#session-id) |
+| Keep sessions when a container restarts | [Docker considerations](#docker-considerations) |
+
 ## Configuration
 
 ```yaml

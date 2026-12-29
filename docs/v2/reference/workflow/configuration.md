@@ -5,6 +5,20 @@ This page lists every field and option. The [overview](/workflow/configuration) 
 
 `workflow.yaml` is the entry point for a kdeps workflow. It declares metadata, the HTTP server or input source, agent settings, and SQL connections. Resources live in separate files under `resources/`. Credentials (HTTP auth, search API keys) live in `~/.kdeps/config.yaml` or the [vault](/workflow/secrets) - not here.
 
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| Set the name, the version and the step that gives the result | [Basic structure](#basic-structure) |
+| Give one agent its own settings in `config.yaml` | [Metadata and config profiles](#metadata-and-config-profiles) |
+| Set the port and the routes of the API | [API server](#api-server) |
+| Limit how long a run can go, and how many run at the same time | [Run limits](#run-limits) |
+| Limit the hosts that the steps can call | [Allowed hosts](#allowed-hosts) |
+| Serve a web page or files | [Web server](#web-server) |
+| Set the time zone, Python packages or `.env` values | [Runtime](#runtime) |
+| Connect a database | [Databases](#databases) and [SQL connections](#sql-connections) |
+| Keep values between the requests of one caller | [Session](#session) |
+
 ## How the pieces fit together
 
 ```d2

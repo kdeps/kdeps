@@ -32,6 +32,18 @@ llm:
 
 Whichever backend you pick - cloud (OpenAI, Anthropic, Groq, ...) or local (llamafile, Ollama, GGUF) - the model is probabilistic. The [workflow pipeline](/workflow/) around it is what makes a kdeps agent deterministic, not the model.
 
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| Use your own model server | [Your own server](#your-own-server) |
+| Run a local model with no install | [The default: llamafile](#the-default-llamafile-file-backend) |
+| Use Ollama | [Ollama](#ollama-opt-in) |
+| Use OpenAI, Anthropic, Groq or another provider | [OpenAI-compatible providers](#openai-compatible-providers) and [Supported backends](#supported-backends) |
+| Use a second model when the first is busy or fails | [Routing mode](#routing-mode-with-strategy) and [Busy model: retries and fallback](#busy-model-retries-and-fallback) |
+| Know which backend supports tools, vision or JSON | [Feature support](#feature-support) |
+| Fix a connection, key or "model not found" error | [Troubleshooting](#troubleshooting) |
+
 ## The default: llamafile (file backend)
 
 With no configuration at all, chat resources run on the `file` backend: the
