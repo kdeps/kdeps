@@ -7,7 +7,9 @@
 # GitHub starts no workflow for a tag on a commit whose message carries a
 # skip-CI marker. The script
 # steps back past such commits, shows what it will tag, and pushes the tag
-# after you confirm (KDEPS_RELEASE_YES=1 skips the question).
+# after you confirm (KDEPS_RELEASE_YES=1 skips the question). When origin
+# refuses the push, it removes the local tag and prints the command to run in
+# a checkout that may push tags.
 set -eu
 
 die() { echo "release: $*" >&2; exit 1; }
@@ -48,5 +50,14 @@ if [ "${KDEPS_RELEASE_YES:-}" != "1" ]; then
   case "$answer" in y|Y|yes) ;; *) die "not pushed" ;; esac
 fi
 git tag -a "$TAG" "$sha" -m "$TAG"
-git push origin "$TAG"
+if ! git push origin "$TAG"; then
+  # Keep no local tag that origin does not have: the next try would stop at
+  # "already exists".
+  git tag -d "$TAG" >/dev/null
+  echo "release: origin refused the tag $TAG, so nothing is released." >&2
+  echo "release: this account or session may not push tags (a cloud agent session gets a 403)." >&2
+  echo "release: run this in a checkout that may push tags, such as a maintainer's computer:" >&2
+  echo "  git fetch origin main && sh scripts/release.sh $TAG $sha" >&2
+  exit 1
+fi
 echo "Pushed $TAG. The Release workflow builds it: https://github.com/kdeps/kdeps/actions/workflows/release.yml"

@@ -111,5 +111,17 @@ thead .us { color: var(--vp-c-brand-1); border-top: 2px solid var(--kd-cyan); }
 @media (max-width: 768px) {
   .compare { padding: 48px 16px; }
   .section-title { font-size: 28px; }
+  /* Phones: the row names stay in view while the three columns scroll. */
+  table { min-width: 560px; font-size: 13px; }
+  th, td { padding: 12px 10px; }
+  thead th:first-child, tbody th {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 128px;
+    min-width: 128px;
+    background: var(--vp-c-bg);
+    box-shadow: 1px 0 0 rgba(var(--kd-ink), 0.08);
+  }
 }
 </style>
