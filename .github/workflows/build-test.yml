@@ -8,6 +8,10 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  # A merge queue tests each pull request on top of main and the pull requests
+  # ahead of it, and reports the required checks from this event. Nothing
+  # starts this event until the queue is turned on in the settings of main.
+  merge_group:
 
 # A new push to a PR cancels its previous run: superseded commits must not
 # keep two full runners busy. main pushes are never cancelled (a release
@@ -22,8 +26,8 @@ concurrency:
 # workflow always runs; the `changes` job decides whether the real jobs execute:
 #   - `code`:           false for a docs-only diff (skip on PR and push).
 #   - `already_tested`: on push to main only, true when this exact source tree
-#                       already passed on a PR branch, so a clean squash-merge
-#                       does not re-run the identical suite. A merge that pulled
+#                       already passed on a PR branch or in the merge queue, so
+#                       a clean squash-merge does not re-run the identical suite. A merge that pulled
 #                       in other main commits has a different tree and still runs.
 #   - `catalog_only`:   on push to main only, true when the push changed nothing
 #                       but the model catalogs (assets/models/*.yaml, committed
@@ -52,6 +56,9 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             base='${{ github.event.pull_request.base.sha }}'
             head='${{ github.event.pull_request.head.sha }}'
+          elif [ "${{ github.event_name }}" = "merge_group" ]; then
+            base='${{ github.event.merge_group.base_sha }}'
+            head='${{ github.event.merge_group.head_sha }}'
           else
             base='${{ github.event.before }}'
             head='${{ github.sha }}'
@@ -223,7 +230,7 @@ jobs:
       - name: nolint budget
         run: scripts/check-nolint-budget.sh
         env:
-          BASE_REF: ${{ github.event.pull_request.base.sha || 'HEAD~1' }}
+          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'HEAD~1' }}
       # Parsers take user YAML and LLM output. A short fuzz run per target
       # catches panics on malformed input before release.
       - name: Fuzz smoke
