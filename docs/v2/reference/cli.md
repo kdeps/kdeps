@@ -41,6 +41,7 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps run` | [Dev commands](/reference/cli-dev#kdeps-run) | Run a workflow locally |
 | `kdeps [path]` | [Dev commands](/reference/cli-dev#kdeps-path-run-a-workflow) | Run `path` or `./workflow.yaml`, as `kdeps run` |
 | `kdeps validate` | [Dev commands](/reference/cli-dev#kdeps-validate) | Validate workflow config |
+| `kdeps env` | [Dev commands](/reference/cli-dev#kdeps-validate) | Print the variables that the project needs, as shell exports or as a `.env.example` |
 | `kdeps schema` | [Dev commands](/reference/cli-dev#kdeps-schema) | Print the JSON Schema of a kdeps file, for an [editor](/reference/editors) |
 | `kdeps test` | [Dev commands](/reference/cli-dev#kdeps-test) | Run the `evals:` of a workflow or a component in-process, no port bound |
 | `kdeps new` | [Dev commands](/reference/cli-dev#kdeps-new) | Scaffold a new agent |
@@ -63,6 +64,7 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps llamafile` | [Dev commands](/reference/cli-dev#kdeps-llamafile) | Llamafile model registry (list) |
 | `kdeps knowledge` | [Dev commands](/reference/cli-dev#kdeps-knowledge) | Knowledge vault: `init`, `add`, `move`, `build`, `check`, `recall`, `report` |
 | `kdeps install/search/info/create/verify` | [Registry commands](/reference/registry/cli) | Search, install, publish packages (and the assets above) |
+| `kdeps exec` | [Registry commands](/reference/registry/cli#what-kdeps-installs) | Run an installed agent by name |
 | `kdeps bundle package` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-package) | Package for distribution |
 | `kdeps bundle build` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-build) | Build Docker image |
 | `kdeps export iso` | [Packaging commands](/reference/deploy/cli#kdeps-export-iso) | Export bootable image |

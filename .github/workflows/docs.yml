@@ -17,6 +17,7 @@ on:
       - 'assets/components/**'
       - 'assets/schemas/**'
       - 'pkg/editorschema/**'
+      - 'cmd/docs_*_test.go'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -89,6 +90,18 @@ jobs:
       - name: Build v2
         run: npm run build
         working-directory: docs/v2
+
+      # VitePress does not check the part after #: a link to a section that
+      # was renamed or removed still builds. It takes a second.
+      - name: Check the section links
+        run: python3 scripts/check-section-links.py
+        working-directory: docs/v2
+
+      # A change to docs only does not run the Go suites, so the two tests
+      # that read the docs run here: the YAML of each page passes kdeps
+      # validate, and the CLI reference has the commands and flags of kdeps.
+      - name: Check the examples and the CLI reference
+        run: go test ./cmd/ -run 'TestDocsExamplesValidate|TestDocsCLIReference' -count=1
 
       - name: Nest v1 under v2
         run: |
