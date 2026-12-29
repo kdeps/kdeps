@@ -27,6 +27,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -287,4 +288,24 @@ func TestStagingIsTriedAgain(t *testing.T) {
 	assert.Equal(t, "b\n", read(t, c.Dir(), "b.once"))
 	_, err = c.Finish(t.Context(), false)
 	require.NoError(t, err)
+}
+
+// Git takes a file with the size and the time of its checkout as not changed,
+// unless the index is as old as the file. A subagent can write such a file
+// within the second of the checkout, and with Windows line ends, "one" and
+// "right" are of one size.
+func TestAChangeOfTheSameSizeInTheSecondOfTheCheckout(t *testing.T) {
+	dir := repo(t)
+	run(t, dir, "config", "core.trustctime", "false") // as on Windows, where a write does not change it
+	c, err := worktree.New(t.Context(), dir)
+	require.NoError(t, err)
+	index, err := os.Stat(run(t, c.Dir(), "rev-parse", "--path-format=absolute", "--git-path", "index"))
+	require.NoError(t, err)
+	write(t, c.Dir(), "a.txt", "1\n2\n3\n4\n5\n6\n7\n8\nX\n")
+	require.NoError(t, os.Chtimes(filepath.Join(c.Dir(), "a.txt"), index.ModTime(), index.ModTime()))
+	time.Sleep(time.Until(index.ModTime().Truncate(time.Second).Add(time.Second))) // the agent works on
+	res, err := c.Finish(t.Context(), false)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a.txt"}, res.Files)
+	assert.Equal(t, "1\n2\n3\n4\n5\n6\n7\n8\nX\n", read(t, dir, "a.txt"))
 }

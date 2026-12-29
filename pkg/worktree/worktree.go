@@ -380,11 +380,7 @@ func snapshot(ctx context.Context, top, parent string) (string, error) {
 	}
 	defer os.RemoveAll(folder)
 	own := filepath.Join(folder, "index")
-	data, err := os.ReadFile(index)
-	if err == nil {
-		err = os.WriteFile(own, data, 0o600)
-	}
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err = copyIndex(index, own); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return "", err
 	}
 	env := []string{"GIT_INDEX_FILE=" + own}
@@ -396,6 +392,25 @@ func snapshot(ctx context.Context, top, parent string) (string, error) {
 		return "", err
 	}
 	return commitTree(ctx, top, tree, parent)
+}
+
+// copyIndex copies an index with its time. Git reads a file again when the
+// file is not older than the index. With the time of the copy, git takes a
+// file that was written just after the index, and has its size of before, as
+// not changed, and the change is lost.
+func copyIndex(from, to string) error {
+	info, err := os.Stat(from)
+	if err != nil {
+		return err
+	}
+	data, err := os.ReadFile(from)
+	if err != nil {
+		return err
+	}
+	if err = os.WriteFile(to, data, 0o600); err != nil {
+		return err
+	}
+	return os.Chtimes(to, info.ModTime(), info.ModTime())
 }
 
 // commitTree is a commit with tree on parent. It is parent when parent has the
