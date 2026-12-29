@@ -19,6 +19,7 @@
 package worktree_test
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -301,8 +302,11 @@ func TestAChangeOfTheSameSizeInTheSecondOfTheCheckout(t *testing.T) {
 	require.NoError(t, err)
 	index, err := os.Stat(run(t, c.Dir(), "rev-parse", "--path-format=absolute", "--git-path", "index"))
 	require.NoError(t, err)
-	write(t, c.Dir(), "a.txt", "1\n2\n3\n4\n5\n6\n7\n8\nX\n")
-	require.NoError(t, os.Chtimes(filepath.Join(c.Dir(), "a.txt"), index.ModTime(), index.ModTime()))
+	path := filepath.Join(c.Dir(), "a.txt")
+	data, err := os.ReadFile(path) // with the line ends of the checkout
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(path, bytes.Replace(data, []byte("9"), []byte("X"), 1), 0o600))
+	require.NoError(t, os.Chtimes(path, index.ModTime(), index.ModTime()))
 	time.Sleep(time.Until(index.ModTime().Truncate(time.Second).Add(time.Second))) // the agent works on
 	res, err := c.Finish(t.Context(), false)
 	require.NoError(t, err)
