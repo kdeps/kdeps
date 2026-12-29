@@ -9,6 +9,25 @@ The `chat:` resource sends a prompt to a language model and stores the response 
 
 The workflow runs this resource as a step.
 
+## Find it on this page
+
+This page is long. Most readers come for one of these:
+
+| You want to | Go to |
+|---|---|
+| Choose the model, or see which one a chat uses | [Model resolution order](#model-resolution-order) |
+| Put an API key or a default model in one place | [Where config lives](#where-config-lives) |
+| Read the reply in the next step | [Accessing output](#accessing-output) |
+| Get JSON back, with fixed keys | [JSON response](#json-response) |
+| Give the model instructions and earlier turns | [Scenario (conversation history)](#scenario-conversation-history) |
+| Let the model call tools | [Function calling](#function-calling) and [Agent loop](#agent-loop) |
+| Send a picture or a file to the model | [Vision (file attachments)](#vision-file-attachments) |
+| Show the reply word by word | [Stream the reply](#stream-the-reply) |
+| Answer from your own documents | [RAG context injection](#rag-context-injection) |
+| Pay less for a repeated question | [Keep answers](#keep-answers) |
+| Set a timeout | [JSON shape, timeout, and streaming](#json-shape-timeout-and-streaming) |
+| Have judges review the answer before it goes out | [Judges](#judges) |
+
 ## Key groups
 
 A chat's keys sit in six groups:
