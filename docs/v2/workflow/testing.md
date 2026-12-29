@@ -1,31 +1,83 @@
 # Evals: test a workflow
 
-`kdeps test` runs the `evals:` cases declared in `workflow.yaml` against the workflow's own router, in-process, with no port bound.
+An eval is a test of your workflow. It sends one request and checks the reply. `kdeps test` runs the evals inside the process: it opens no port, and it needs no API token.
 
 ```text
-workflow.yaml (evals:) -> kdeps test -> in-process router -> engine -> assertions + judges
+evals: in workflow.yaml -> kdeps test -> request -> the workflow -> checks
 ```
+
+## Write an eval
 
 ```yaml
 # workflow.yaml
 evals:
-  - name: health
+  - name: rejects an empty question
     request:
-      path: /health
+      method: POST
+      path: /api/v1/chat
+      body:
+        q: ""
     assert:
-      status: 200
+      status: 400
 ```
-
-Run the cases:
 
 ```bash
-kdeps test                      # every case
-kdeps test --run health         # the cases with "health" in the name
-kdeps test components/greeter   # the evals of a component
+kdeps test                      # every eval of the project
+kdeps test --run empty          # the evals with "empty" in the name
 ```
+
+```text
+  PASS  rejects an empty question (400, 2ms)
+
+1 passed, 0 failed
+```
+
+A project from `kdeps new` has three evals to start from.
+
+## Test with no model
+
+A model is slow, and its text is different each time. `mock:` gives a step a fixed output, so the eval checks the other parts of the workflow.
+
+```yaml
+# workflow.yaml
+evals:
+  - name: answers a question
+    request:
+      method: POST
+      path: /api/v1/chat
+      body:
+        q: "Hello!"
+    mock:
+      llm: "Hi there!"             # the step llm answers this; no model starts
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - path: $.data.answer
+            equals: "Hi there!"
+```
+
+You can mock any step: a model call, an HTTP request, a script.
+
+## What you can check
+
+| Check | Passes when |
+| :--- | :--- |
+| `status: 200` | The reply has this status. |
+| `body.contains: "text"` | The body has this text. |
+| `body.jsonPath` with `equals` | A field of the JSON reply has this value. |
+| `body.jsonPath` with `exists: true` | The field is there. |
+| `headers` | A header has this text. |
+
+A path is `$`, then `.key` or `[n]`: `$.data.items[0].name`.
+
+## When to run them
+
+- After each change: `kdeps test` takes seconds.
+- In CI: `kdeps export ci` writes the file that runs `kdeps validate` and `kdeps test` on GitHub or GitLab. See [Work in a team](/workflow/teams).
 
 ## Read next
 
-- [Evals: test a workflow reference](/reference/workflow/testing) - every key, option and detail
-- [Validation and control](/workflow/validation) - per-resource request gates
-- [Expressions](/workflow/expressions) - expression syntax used inside resources
+- [Evals reference](/reference/workflow/testing) - listeners, uploads, a step that fails, judges, and every check
+- [Function calling](/workflow/tools#test-it-with-no-model) - an eval where the model calls a tool
+- [Answer quality](/workflow/quality) - check the text of a model with judges
