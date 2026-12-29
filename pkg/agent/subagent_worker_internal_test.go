@@ -54,8 +54,11 @@ type workerStreamer struct {
 	systems []string
 	running atomic.Int32
 	peak    int32
-	results string
-	onCall  func(tool string, took time.Duration, err error)
+	// Each subagent waits until together of them run, which closes met.
+	together int32
+	met      chan struct{}
+	results  string
+	onCall   func(tool string, took time.Duration, err error)
 }
 
 func (s *workerStreamer) StreamChat(
@@ -80,7 +83,18 @@ func (s *workerStreamer) StreamChat(
 	defer s.running.Add(-1)
 	s.mu.Lock()
 	s.peak = max(s.peak, now)
+	if s.together > 0 && s.peak == s.together {
+		close(s.met)
+		s.together = 0
+	}
 	s.mu.Unlock()
+	if s.met != nil {
+		select {
+		case <-s.met:
+		case <-time.After(time.Minute):
+			return "", nil, errors.New("the other subagents do not run at the same time")
+		}
+	}
 	time.Sleep(50 * time.Millisecond)
 	_, rest, found := strings.Cut(text, "PLAN-")
 	number, _, _ := strings.Cut(rest, ".")
@@ -116,6 +130,14 @@ func bash(command string) domain.StreamedToolCall {
 
 func writeFileCall(path, text string) domain.StreamedToolCall {
 	return toolCall(toolNameWriteFile, map[string]any{"file_path": path, "content": text})
+}
+
+// readText is a file with the line ends of Git for Windows removed.
+func readText(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	return strings.ReplaceAll(string(data), "\r\n", "\n")
 }
 
 func gitRepo(t *testing.T) string {
@@ -156,23 +178,20 @@ func runWorkersIn(t *testing.T, s *workerStreamer, settings domain.LoopSubagents
 func TestWorkers_ChangeOneRepositoryAtTheSameTime(t *testing.T) {
 	dir := gitRepo(t)
 	const workers = 12
-	s := &workerStreamer{}
+	s := &workerStreamer{together: workers, met: make(chan struct{})}
 	for i := range workers {
 		path := filepath.Join(dir, fmt.Sprintf("w%d.txt", i))
 		s.plans = append(s.plans, []domain.StreamedToolCall{
-			// Every worker makes the same command. In one folder, it would fail.
-			bash("test ! -e made && touch made && sleep 0.1 && rm made"),
 			writeFileCall(path, "x"),
-			bash("echo more >> " + filepath.ToSlash(path)),
+			// Every worker makes the file made. In one folder, this would fail.
+			bash("test ! -e made && touch made && sleep 0.1 && rm made && echo more >> " + filepath.ToSlash(path)),
 		})
 	}
 	runWorkers(t, s, domain.LoopSubagents{Parallel: workers})
 	for i := range workers {
-		data, err := os.ReadFile(filepath.Join(dir, fmt.Sprintf("w%d.txt", i)))
-		require.NoError(t, err)
-		assert.Equal(t, "xmore\n", string(data))
+		assert.Equal(t, "xmore\n", readText(t, filepath.Join(dir, fmt.Sprintf("w%d.txt", i))))
 	}
-	assert.Greater(t, s.peak, int32(4), "loop.subagents.parallel sets how many run together")
+	assert.Equal(t, int32(workers), s.peak, "loop.subagents.parallel sets how many run together")
 	assert.True(t, strings.Contains(s.results, "in the working directory now, not committed: w3.txt"))
 	assert.True(t, strings.Contains(s.systems[0], "You work in your own copy of the repository: "))
 	entries, err := os.ReadDir(dir)
@@ -186,9 +205,7 @@ func TestWorkers_ConflictGoesToABranch(t *testing.T) {
 		{writeFileCall("a.txt", "left\ntwo\n")}, {writeFileCall("a.txt", "right\ntwo\n")},
 	}}
 	runWorkers(t, s, domain.LoopSubagents{})
-	data, err := os.ReadFile(filepath.Join(dir, "a.txt"))
-	require.NoError(t, err)
-	assert.Contains(t, []string{"left\ntwo\n", "right\ntwo\n"}, string(data))
+	assert.Contains(t, []string{"left\ntwo\n", "right\ntwo\n"}, readText(t, filepath.Join(dir, "a.txt")))
 	assert.True(t, strings.Contains(s.results,
 		"these files also changed there: a.txt. All its work is on the git branch kdeps/subagent-"))
 }
@@ -209,9 +226,9 @@ func TestWorkers_WithoutARepositoryRunOneAtATime(t *testing.T) {
 		assert.FileExists(t, name)
 	}
 
-	s = &workerStreamer{plans: plans("d", "e", "f")}
+	s = &workerStreamer{plans: plans("d", "e", "f"), together: 3, met: make(chan struct{})}
 	runWorkers(t, s, domain.LoopSubagents{Workspace: domain.SubagentSpaceShared})
-	assert.Greater(t, s.peak, int32(1))
+	assert.Equal(t, int32(3), s.peak)
 	assert.FileExists(t, "f")
 }
 
