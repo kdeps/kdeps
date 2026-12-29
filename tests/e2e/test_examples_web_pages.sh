@@ -82,7 +82,7 @@ check_page() {
     fi
 
     out=$(command curl -s --max-time 20 "$url/")
-    if echo "$out" | grep -q "id=\"$field\"" && echo "$out" | grep -q "fetch('$route'"; then
+    if grep -q "id=\"$field\"" <<< "$out" && grep -q "fetch('$route'" <<< "$out"; then
         test_passed "Example pages - $name serves its page"
     else
         test_failed "Example pages - $name serves its page" "$out"
@@ -91,18 +91,20 @@ check_page() {
     # command curl: the curl of common.sh adds the token.
     out=$(command curl -s -i --max-time 120 -H "Content-Type: application/json" -H "Origin: https://example.com" \
         -d "{\"$field\": \"$value\"}" "$url$route" | tr -d '\0\r')
-    if echo "$out" | grep -aq "$want"; then
+    # Not "echo | grep -q": grep stops at the match, and pipefail then reports
+    # the broken pipe of a long answer (a sound) as no match.
+    if grep -aq "$want" <<< "$out"; then
         test_passed "Example pages - $name answers its page without a token"
     else
-        test_failed "Example pages - $name answers its page without a token" "$(echo "$out" | head -c 600)"
+        test_failed "Example pages - $name answers its page without a token" "${out:0:600}"
     fi
-    if echo "$out" | grep -aqi "^access-control-allow-origin"; then
-        test_failed "Example pages - $name hides its answers from other websites" "$(echo "$out" | grep -ai '^access-control')"
+    if grep -aqi "^access-control-allow-origin" <<< "$out"; then
+        test_failed "Example pages - $name hides its answers from other websites" "$(grep -ai '^access-control' <<< "$out")"
     else
         test_passed "Example pages - $name hides its answers from other websites"
     fi
 
-    if grep 'addr:' "$WP_LOG" | grep -qF "127.0.0.1:$port"; then
+    if grep -q "addr:.*127\.0\.0\.1:$port" "$WP_LOG"; then
         test_passed "Example pages - $name listens on this computer only"
     else
         test_failed "Example pages - $name listens on this computer only" "$(grep 'addr:' "$WP_LOG")"
