@@ -234,7 +234,12 @@ export default defineConfig({
     const step = (j: number) => (readingPath[j] ? { text: readingPath[j][1], link: readingPath[j][2] } : false)
     pageData.frontmatter.prev = step(i - 1)
     pageData.frontmatter.next = step(i + 1)
-    pageData.frontmatter.step = { n: i + 1, total: readingPath.length, part: readingPath[i][0] }
+    // The step counts inside its part ("Start: 2 of 5"): a count of every
+    // guide page tells a new reader that there are a hundred pages to read.
+    const part = readingPath[i][0]
+    const first = readingPath.findIndex((p) => p[0] === part)
+    const total = readingPath.filter((p) => p[0] === part).length
+    pageData.frontmatter.step = { n: i - first + 1, total, part }
   },
 
   lastUpdated: true,
@@ -434,7 +439,7 @@ export default defineConfig({
           items: [
             { text: 'Agent resource (delegation)', link: '/reference/agencies/agent-resource' },
             { text: 'Component resource', link: '/reference/agencies/component-resource' },
-            { text: 'Components', link: '/reference/agencies/component-reference' },
+            { text: 'Component file', link: '/reference/agencies/component-reference' },
             { text: 'Components', link: '/reference/agencies/components' },
             { text: 'kdeps agencies', link: '/reference/agencies/' },
           ]
@@ -453,7 +458,7 @@ export default defineConfig({
           collapsed: true,
           items: [
             { text: 'Docker deployment', link: '/reference/deploy/docker' },
-            { text: 'Docker deployment', link: '/reference/deploy/docker-reference' },
+            { text: 'Docker in production', link: '/reference/deploy/docker-reference' },
             { text: 'kdeps deploy', link: '/reference/deploy/' },
             { text: 'Kubernetes deployment', link: '/reference/deploy/kubernetes' },
             { text: 'Packaging commands', link: '/reference/deploy/cli' },
@@ -543,46 +548,73 @@ export default defineConfig({
 
       '/workflow/': [
         {
-          text: 'kdeps workflow',
+          text: 'Basics',
           items: [
             { text: 'Overview', link: '/workflow/' },
             { text: 'Quickstart', link: '/workflow/quickstart' },
             { text: 'Resource catalog', link: '/workflow/resources' },
             { text: 'Execution flow', link: '/workflow/execution-flow' },
+            { text: 'workflow.yaml', link: '/workflow/configuration' },
           ]
         },
         {
-          text: 'Authoring',
+          text: 'Build an agent that...',
+          items: [
+            { text: 'Answers in a chat app', link: '/workflow/chat-bots' },
+            { text: 'Watches for changes', link: '/workflow/watch' },
+            { text: 'Stores data', link: '/workflow/databases' },
+            { text: 'Makes a report', link: '/workflow/reports' },
+            { text: 'Reads Excel, Word and PowerPoint', link: '/workflow/office-files' },
+            { text: 'Reads and makes PDF files', link: '/workflow/pdf' },
+            { text: 'Knows your calendar', link: '/workflow/calendar' },
+            { text: 'Works in any language', link: '/workflow/languages' },
+          ]
+        },
+        {
+          text: 'Start a run',
+          items: [
+            { text: 'Input sources', link: '/workflow/input-sources' },
+            { text: 'Call your agent from a program', link: '/workflow/call-your-agent' },
+            { text: 'Use in Claude and Cursor', link: '/workflow/use-in-apps' },
+          ]
+        },
+        {
+          text: 'Data and checks',
           items: [
             { text: 'Expressions', link: '/workflow/expressions' },
+            { text: 'Data access (get/set/input)', link: '/workflow/data-access' },
             { text: 'Expression helpers', link: '/workflow/expression-helpers' },
             { text: 'Secrets (vault)', link: '/workflow/secrets' },
-            { text: 'Data access (get/set/input)', link: '/workflow/data-access' },
-            { text: 'Templates (Jinja2)', link: '/workflow/templates' },
+            { text: 'Validation and control', link: '/workflow/validation' },
+            { text: 'Error handling (onError)', link: '/workflow/error-handling' },
+          ]
+        },
+        {
+          text: 'The model',
+          items: [
             { text: 'Function calling', link: '/workflow/tools' },
             { text: 'Answer quality', link: '/workflow/quality' },
-            { text: 'Error handling (onError)', link: '/workflow/error-handling' },
-            { text: 'Validation and control', link: '/workflow/validation' },
             { text: 'Test a workflow', link: '/workflow/testing' },
             { text: 'Usage and cost', link: '/workflow/usage' },
+          ]
+        },
+        {
+          text: 'Control flow',
+          items: [
+            { text: 'Items iteration', link: '/workflow/items' },
+            { text: 'While-loop', link: '/workflow/loop' },
+            { text: 'Inline resources', link: '/workflow/inline-resources' },
+            { text: 'Templates (Jinja2)', link: '/workflow/templates' },
+          ]
+        },
+        {
+          text: 'Run it for real',
+          items: [
             { text: 'Your data on disk', link: '/workflow/data-on-disk' },
             { text: 'Personal data', link: '/workflow/personal-data' },
             { text: 'Company network', link: '/workflow/company-network' },
             { text: 'Work in a team', link: '/workflow/teams' },
             { text: 'Update an old project', link: '/workflow/update-project' },
-            { text: 'Items iteration', link: '/workflow/items' },
-            { text: 'While-loop', link: '/workflow/loop' },
-            { text: 'Inline resources', link: '/workflow/inline-resources' },
-            { text: 'Use in Claude and Cursor', link: '/workflow/use-in-apps' },
-            { text: 'Input sources', link: '/workflow/input-sources' },
-            { text: 'Chat bots', link: '/workflow/chat-bots' },
-            { text: 'Watch for changes', link: '/workflow/watch' },
-            { text: 'Store data', link: '/workflow/databases' },
-            { text: 'Make a report', link: '/workflow/reports' },
-            { text: 'Excel, Word and PowerPoint files', link: '/workflow/office-files' },
-            { text: 'PDF files', link: '/workflow/pdf' },
-            { text: 'Calendars and appointments', link: '/workflow/calendar' },
-            { text: 'Work in any language', link: '/workflow/languages' },
           ]
         },
         {
@@ -604,11 +636,9 @@ export default defineConfig({
           ]
         },
         {
-          text: 'Configuration',
+          text: 'HTTP API settings',
           items: [
-            { text: 'workflow.yaml', link: '/workflow/configuration' },
             { text: 'Sessions', link: '/workflow/sessions' },
-            { text: 'Call your agent from a program', link: '/workflow/call-your-agent' },
             { text: 'CORS', link: '/workflow/cors' },
             { text: 'Route restrictions', link: '/workflow/route-restrictions' },
           ]

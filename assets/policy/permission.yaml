@@ -1,4 +1,4 @@
-version: 1.20.0
+version: 1.21.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -25,6 +25,7 @@ tools:
   search_local: T0
   load_document: T0
   sheet_read: T0
+  pdf_form_read: T0
   transcribe_audio: T0
   ocr_image: T0
   ocr_pdf: T0
@@ -78,6 +79,7 @@ tools:
   calendar_write: T1
   word_write: T1
   pdf_write: T1
+  pdf_form_fill: T1
   bash_job_wait: T1
   bash_job_stop: T1
   memory_save: T1

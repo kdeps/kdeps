@@ -1,17 +1,51 @@
 # Installation
 
-Install the `kdeps` CLI to build and run workflows locally. Docker is optional: you need it only to build container images.
+Install the `kdeps` CLI with one command. It needs no administrator rights. Docker is optional: you need it only to build container images.
 
-```bash
-brew install kdeps/tap/kdeps      # macOS, Linux
-# or
+::: code-group
+
+```bash [macOS or Linux (Homebrew)]
+brew install kdeps/tap/kdeps
+```
+
+```bash [macOS or Linux (script)]
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
 ```
 
-Update it with `kdeps --upgrade`. To remove it, see [Remove kdeps](/reference/start/installation#remove-kdeps).
+```powershell [Windows (PowerShell)]
+irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
+```
+
+```powershell [Windows (Scoop)]
+scoop bucket add kdeps https://github.com/kdeps/scoop-bucket
+scoop install kdeps
+```
+
+:::
+
+The scripts install the latest release into `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows) and add that folder to your `PATH`.
+
+## Check the install
+
+```bash
+kdeps --version     # prints the version
+kdeps doctor        # checks the setup: config, Python, disk, memory, port, network
+```
+
+If the shell does not find `kdeps`, open a new terminal.
+
+## What kdeps needs
+
+- **`python3`** for PyBot, the rule-based chatbot of a new project, and for Python steps.
+- **Disk space for a model**, if you use a local language model. The smallest one is 1.1 GB. `kdeps model NAME` tells you if the disk and the memory are sufficient.
+- **No account and no API key.** A cloud model needs the key of its provider.
+
+## Update or remove
+
+Update kdeps with `kdeps --upgrade`. To remove it, see [Remove kdeps](/reference/start/installation#remove-kdeps).
 
 ## Read next
 
-- [Full text](/reference/start/installation) - the complete page
-- [Quickstart](/workflow/quickstart) - build your first workflow API
-- [Agent loop](/workflow/agent-loop/) - a chat that calls tools
+- [Quickstart](/workflow/quickstart) - make and run your first agent
+- [Full text](/reference/start/installation) - Linux packages, a build from source, a proxy, no internet, Tab completion
+- [Local models](/start/local-models) - llamafile and Ollama

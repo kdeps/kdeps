@@ -113,18 +113,13 @@ func (f *File) Pages(ctx context.Context) ([]Page, error) {
 	return pages, nil
 }
 
-// page reads one page. The library reports some damaged files by a panic.
 func (f *File) page(ctx context.Context, number int) (Page, error) {
 	var page Page
-	var err error
-	func() {
-		defer func() {
-			if r := recover(); r != nil {
-				err = fmt.Errorf("the PDF is damaged: %v", r)
-			}
-		}()
-		page, err = f.readPage(ctx, number)
-	}()
+	err := guarded(func() error {
+		var readErr error
+		page, readErr = f.readPage(ctx, number)
+		return readErr
+	})
 	return page, err
 }
 
