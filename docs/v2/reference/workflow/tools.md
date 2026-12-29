@@ -70,6 +70,7 @@ Tools that reference other kdeps resources:
 <div v-pre>
 
 ```yaml
+# resources/calc-tool.yaml
 # The tool resource
 actionId: calcTool
 component:
@@ -85,6 +86,7 @@ component:
       EXPRESSION: "{{ get('expression') }}"
 
 ---
+# resources/llm-with-tools.yaml
 # The LLM that uses the tool
 actionId: llmWithTools
 chat:

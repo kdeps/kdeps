@@ -1362,6 +1362,7 @@ chat:
 <div v-pre>
 
 ```yaml
+# resources/classifier.yaml
 # Fast classification resource
 actionId: classifier
 chat:
@@ -1375,6 +1376,7 @@ chat:
         - confidence
 
 ---
+# resources/detailed-response.yaml
 # Detailed response (only runs when confidence >= 0.8)
 actionId: detailedResponse
 flow:
@@ -1421,8 +1423,8 @@ chat:
 ## Accessing output
 
 ```yaml
+# resources/example.yaml
 flow:
-  # resources/example.yaml
   requires: [llmResource]
 apiResponse:
   response:

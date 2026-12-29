@@ -9,6 +9,7 @@ Function calling is the [`tools:` block](/workflow/tools) on a workflow `chat:` 
 <div v-pre>
 
 ```yaml
+# resources/calc-tool.yaml
 # Calculator resource
 actionId: calcTool
 component:
@@ -41,6 +42,7 @@ component:
     timeout: 30s
 
 ---
+# resources/math-assistant.yaml
 # LLM with calculator
 actionId: mathAssistant
 chat:
@@ -73,6 +75,7 @@ chat:
 <div v-pre>
 
 ```yaml
+# resources/db-search-tool.yaml
 # Database search resource
 actionId: dbSearchTool
 component:
@@ -92,6 +95,7 @@ component:
     format: json
 
 ---
+# resources/product-assistant.yaml
 # LLM with search
 actionId: productAssistant
 chat:
@@ -124,6 +128,7 @@ chat:
 <div v-pre>
 
 ```yaml
+# resources/weather-tool.yaml
 # Weather API resource
 actionId: weatherTool
 component:
@@ -134,6 +139,7 @@ component:
     timeout: 30s
 
 ---
+# resources/weather-assistant.yaml
 # LLM with weather
 actionId: weatherAssistant
 chat:

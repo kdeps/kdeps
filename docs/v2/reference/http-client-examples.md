@@ -29,7 +29,7 @@ component:
     timeout: 30s
 
 ---
-
+# resources/analyze-repo.yaml
 actionId: analyzeRepo
 flow:
   requires: [fetchData]

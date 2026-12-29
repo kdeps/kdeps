@@ -133,6 +133,7 @@ component:
     query: "{{ get('query') }}"
 
 ---
+# resources/answer.yaml
 actionId: answer
 flow:
   requires: [findFiles]

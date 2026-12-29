@@ -195,6 +195,7 @@ chat:
 ### Shopping cart
 
 ```yaml
+# resources/add-to-cart.yaml
 # Add to cart
 actionId: addToCart
 
@@ -208,6 +209,7 @@ apiResponse:
     count: len(get('cart', 'session'))
 
 ---
+# resources/view-cart.yaml
 # View cart
 actionId: viewCart
 
@@ -225,6 +227,7 @@ apiResponse:
 <div v-pre>
 
 ```yaml
+# resources/save-prefs.yaml
 # Save preferences
 actionId: savePrefs
 
@@ -239,6 +242,7 @@ apiResponse:
     message: Preferences saved
 
 ---
+# resources/get-content.yaml
 # Apply preferences
 actionId: getContent
 
@@ -271,7 +275,7 @@ The cookie `kdeps_session_id` holds the session ID. Each reply sends it again wi
 kdeps automatically removes expired sessions at the `cleanupInterval`:
 
 ```yaml
-# resources/example.yaml
+# workflow.yaml
 session:
   ttl: "30m"              # Sessions expire after 30 minutes
   cleanupInterval: "5m"   # Check for expired sessions every 5 minutes

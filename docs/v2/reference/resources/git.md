@@ -98,8 +98,8 @@ A file that has a staged change and a later change that is not staged is in both
 | `add` / `commit` / `checkout` / `init` / `clone` / `push` / `pull` | `staged` / `committed`+`message`+`hash`+`branch` / `switched`+`created`+`branch`+`paths` / `initialized`+`path` / `cloned`+`url` / `pushed` or `pulled`+`remote`+`branch`; `dryRun: true` when previewing |
 
 ```yaml
+# resources/report.yaml
 flow:
-  # resources/report.yaml
   requires: [gitStatus]
 apiResponse:
   success: true

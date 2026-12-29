@@ -172,6 +172,7 @@ before:
 component:
   name: sql
   with:
+    connectionName: main
     query: |
       INSERT INTO users (email, name) 
       VALUES ($1, $2)

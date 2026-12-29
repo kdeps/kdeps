@@ -167,6 +167,7 @@ apiResponse:
 <div v-pre>
 
 ```yaml
+# resources/llm-resource.yaml
 # LLM resource used earlier
 actionId: llmResource
 chat:
@@ -177,6 +178,7 @@ chat:
     prompt: "{{ get('q') }}"
 
 ---
+# resources/response-resource.yaml
 # Response automatically includes model/backend
 actionId: responseResource
 flow:
@@ -429,6 +431,7 @@ apiResponse:
 ### Error response pattern
 
 ```yaml
+# resources/success-response.yaml
 # Successful case
 actionId: successResponse
 flow:
@@ -443,6 +446,7 @@ apiResponse:
     data: get('dataResource').data
 
 ---
+# resources/error-response.yaml
 # Error case
 actionId: errorResponse
 flow:

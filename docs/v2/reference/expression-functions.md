@@ -276,7 +276,8 @@ item.prev()      # Previous item (nil on first iteration)
 item.next()      # Next item (nil on last iteration)
 item.index()     # Current index (0-based)
 item.count()     # Total items count
-item.values()    # All items as an array
+get('all')       # All items as an array
+item.values('id')  # The items of the step id
 ```
 
 ## Session functions
@@ -772,8 +773,9 @@ filter(get('orders'), date(.date) > now() - duration('30d'))
 ```yaml
 # resources/example.yaml
 before:
-  - set('status', get('score') >= 70 ? 'pass' : 'fail')
-  - set('discount', get('isPremium') ? 0.2 : 0.1)
+  # a line with ": " in it needs quotes
+  - "set('status', get('score') >= 70 ? 'pass' : 'fail')"
+  - "set('discount', get('isPremium') ? 0.2 : 0.1)"
 ```
 
 ### Null coalescing

@@ -169,6 +169,7 @@ kdeps collects item results into an array:
 <div v-pre>
 
 ```yaml
+# resources/process-items.yaml
 # Processing resource
 actionId: processItems
 flow:
@@ -181,6 +182,7 @@ chat:
     prompt: "Process {{ get('current') }}"
 
 ---
+# resources/response.yaml
 # Response resource
 actionId: response
 flow:
