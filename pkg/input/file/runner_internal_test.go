@@ -78,6 +78,14 @@ func TestWriteResult(t *testing.T) {
 	require.NoError(t, writeResult(&out, map[string]any{"a": 1}))
 	assert.Equal(t, "{\n  \"a\": 1\n}\n", out.String())
 	require.Error(t, writeResult(&out, map[string]any{"f": func() {}}), "an unencodable result is an error")
+
+	out.Reset()
+	require.NoError(t, writeResult(&out, map[string]any{
+		"success": true,
+		"data":    "<h1>Hi</h1>\n",
+		"_meta":   map[string]any{"headers": map[string]any{"Content-Type": "text/html"}},
+	}))
+	assert.Equal(t, "<h1>Hi</h1>\n", out.String(), "a page is printed as it is, and not as JSON")
 }
 
 // TestRunWithReader_ReadInputError tests that readFileInput errors propagate correctly.

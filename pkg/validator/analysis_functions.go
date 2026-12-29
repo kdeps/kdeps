@@ -101,6 +101,14 @@ func otherLanguages(name string) string {
 		return "toJSONL(rows)"
 	case "jsonpath", "jq", "dig", "pluck", "getpath":
 		return "safe(value, 'orders[0].customer.name')"
+	case "markdown", "md", "markdowntohtml", "md2html", "mdtohtml", "rendermarkdown", "marked", "markdownify":
+		return "toHTML(markdown)"
+	case "htmltomarkdown", "html2md", "html2markdown", "htmltomd", "html2text", "htmltotext", "striphtml",
+		"striptags", "strip_tags", "turndown", "fromhtml":
+		return "toMarkdown(html)"
+	case "frontmatter", "parsemarkdown", "readmarkdown", "matter", "parsefrontmatter", "markdowntotext",
+		"stripmarkdown", "frommd":
+		return "fromMarkdown(text)"
 	case "today":
 		return "formatDate(now())"
 	default:

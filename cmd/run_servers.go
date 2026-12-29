@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -39,10 +40,14 @@ func printSingleRunOutput(output interface{}) {
 }
 
 // formatRunOutput is a run's output as the user reads it: text as is, any
-// structured value as indented JSON (not a Go map dump).
+// structured value as indented JSON (not a Go map dump). An answer with a
+// Content-Type other than JSON, such as an HTML page, is its text.
 func formatRunOutput(output interface{}) string {
 	if s, ok := output.(string); ok {
 		return s
+	}
+	if text, isText := executor.ResponseText(output); isText {
+		return strings.TrimRight(text, "\n")
 	}
 	data, err := json.MarshalIndent(output, "", "  ")
 	if err != nil {

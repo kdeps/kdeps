@@ -93,6 +93,7 @@ func filterWhereItems(items []interface{}, key string, threshold float64) []inte
 // addSerializationHelpers registers json/safe/debug/urlencode/fromJSON helpers.
 func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
 	addDataTextHelpers(evalEnv)
+	addMarkTextHelpers(evalEnv)
 	evalEnv["debug"] = func(obj interface{}) interface{} {
 		jsonBytes, err := json.MarshalIndent(obj, "", "  ")
 		if err != nil {
