@@ -7,11 +7,35 @@ The `exec` component runs a shell command and returns a structured result: `{suc
 actionId: systemInfo
 name: System Information
 component:
-  name: exec                       # from the components asset set; a components/exec/ of your own wins
+  name: exec                       # a kdeps component
   with:
-    command: "uname -a && date"    # required; multiline scripts allowed
-    timeout: 10s                   # hard stop; the call fails after it, no retry
+    command: "uname -a && date"  # required; can be many lines
+    timeout: 10s  # the call fails after this time
 ```
+
+## Add it to a project
+
+```bash
+kdeps add exec systemInfo
+```
+
+The command writes `resources/systemInfo.yaml` with each input as a line to fill in. It also adds `systemInfo` to the `requires:` list of the last step, so the new step runs first.
+
+## Read the result
+
+A later step reads the fields of the result:
+
+```yaml
+# resources/response.yaml
+flow:
+  requires: [systemInfo]
+apiResponse:
+  response:
+    text: get('systemInfo').stdout  # what the command printed
+    code: get('systemInfo').exitCode      # 0
+```
+
+A command that exits with a code other than 0 fails the step. See [Error handling](/workflow/error-handling) to go on after a failure.
 
 ## Read next
 
