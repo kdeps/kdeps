@@ -29,6 +29,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -37,6 +38,9 @@ const (
 	depthHeader = "X-Kdeps-Coordinator-Depth"
 	maxAnswer   = 16 << 20
 	maxErrText  = 300
+	// A server that gets many connections at once can drop some of them.
+	connectTries = 3
+	connectWait  = 100 * time.Millisecond
 )
 
 // Usage is the tokens of all calls for one query.
@@ -87,6 +91,14 @@ func (c *Coordinator) ask(
 	ctx context.Context, to Endpoint, model string, body map[string]any, depth int,
 ) (answer, error) {
 	resp, err := c.post(ctx, to, model, body, depth)
+	for try := 1; err != nil && try < connectTries; try++ {
+		select {
+		case <-ctx.Done():
+			return answer{}, err
+		case <-time.After(time.Duration(try) * connectWait):
+			resp, err = c.post(ctx, to, model, body, depth)
+		}
+	}
 	if err != nil {
 		return answer{}, err
 	}

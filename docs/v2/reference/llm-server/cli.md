@@ -162,7 +162,7 @@ When `LLM_API_KEY` is set, clients must send that key.
 | `pick` | How many models answer one query: a number or `all` (default 8) |
 | `enough` | Merge when this many models answered. The default waits for all |
 | `timeout` | The cutoff for the answers (default `60s`). The coordinator merges the answers that it has then |
-| `parallel` | How many models are asked at the same time (default 200) |
+| `parallel` | How many models are asked at the same time (default 200). A lost connection is tried again two times |
 | `subagents.max` | The most tasks for one query, from 2 to `merge.group`. The default 0 does not split |
 | `subagents.pick` | How many models do each task (default 1) |
 | `merge.base_url`, `merge.model` | The model that merges the answers (required) |

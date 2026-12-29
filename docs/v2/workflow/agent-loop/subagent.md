@@ -14,11 +14,34 @@ llm:
 
 One chat can set its own: `model.subagent` in the workflow.
 
+## Subagents that do the work
+
+By default a subagent only reads. With `subagents.tools: all`, each subagent has every tool of the chat. It can change files, run commands and use git, round after round, until its task is done.
+
+```yaml
+# resources/team.yaml
+actionId: team
+chat:
+  model:
+    name: qwen3-coder
+  context:
+    prompt: "Fix every open item in TODO.md. Give each one to its own subagent."
+  loop:
+    tools: [read_file, edit_file, write_file, bash_exec]
+    subagents:
+      tools: all       # read-only (default) | all
+      parallel: 29     # how many work at the same time
+```
+
+In a git repository, each subagent works in its own copy. When it is done, kdeps puts its changes in your folder and does not commit them. If two subagents change the same lines, the work of the second one goes to a git branch, and the chat gets the name of the branch.
+
+`parallel` is any number. All the subagents can use one model server: the server then answers that many requests at the same time.
+
 ## What to know
 
 - The model decides when to start a subagent. A typical task is a review of a design or a change, where a second opinion helps.
-- A subagent only reads. kdeps refuses a write tool or `bash_exec` before the subagent starts.
-- A subagent cannot start another subagent, and it stops after 20 tool rounds.
+- Without `subagents.tools: all`, kdeps refuses a write tool or `bash_exec` before the subagent starts.
+- A subagent cannot start another subagent. One that only reads stops after 20 tool rounds.
 - The report of the subagent goes back to the model as a tool result.
 - Every loop with tools has the `subagent` tool. You do not list it.
 

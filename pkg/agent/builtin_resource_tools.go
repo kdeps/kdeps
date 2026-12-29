@@ -53,18 +53,23 @@ func registerSearchLocalTool(ctx context.Context, reg *kdepstools.Registry) {
 	}
 	tool.Execute = func(args map[string]any) (string, error) {
 		query, _ := args[toolParamQuery].(string)
-		return trackToolCall(toolNameSearchLocal, searchLocalKey(query, args), func() (string, error) {
-			callCtx := api.WithSearch(toolCallCtx(ctx, args), api.SearchOpts{
-				Index: func(root string, paths []string) {
-					indexInBackground(func() { api.IndexSearchFiles(root, paths) })
-				},
-			})
-			out, err := api.CallTool(callCtx, toolNameSearchLocal, jsonArgs(args))
-			if err != nil {
-				return "", err
-			}
-			return finishSearchLocal(out, query)
-		})
+		return trackToolCall(
+			toolCallCtx(ctx, args),
+			toolNameSearchLocal,
+			searchLocalKey(query, args),
+			func() (string, error) {
+				callCtx := api.WithSearch(toolCallCtx(ctx, args), api.SearchOpts{
+					Index: func(root string, paths []string) {
+						indexInBackground(func() { api.IndexSearchFiles(root, paths) })
+					},
+				})
+				out, err := api.CallTool(callCtx, toolNameSearchLocal, jsonArgs(args))
+				if err != nil {
+					return "", err
+				}
+				return finishSearchLocal(out, query)
+			},
+		)
 	}
 	api.RegisterTool(api.ToolSpec{
 		Name:        tool.Name,

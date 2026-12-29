@@ -230,6 +230,8 @@ API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('
 
 `kdeps llm coordinator` answers one query with many models on your servers, and merges their answers into one.
 
+A chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent). With `subagents: {tools: all, parallel: 29}`, each one changes files and runs commands in its own copy of the git repository.
+
 See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
 
 ## How kdeps compares

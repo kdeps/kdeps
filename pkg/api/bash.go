@@ -119,11 +119,12 @@ type bashRun struct {
 	drained chan struct{} // closed when no process holds the output any more
 }
 
-// startBash starts command. Its output goes through pipes that kdeps reads for
+// startBash starts command in dir ("": the working directory of kdeps). Its output goes through pipes that kdeps reads for
 // as long as a process holds them, so a server that the command leaves behind
 // goes on after the shell ends.
-func startBash(command string, live io.Writer) (*bashRun, error) {
+func startBash(command, dir string, live io.Writer) (*bashRun, error) {
 	cmd := exec.Command("bash", "-c", command) //nolint:noctx // cancel and background are handled by the caller
+	cmd.Dir = dir
 	setProcessGroup(cmd)
 	run := &bashRun{
 		cmd: cmd, command: command, out: newBashOutput(live),
@@ -163,7 +164,7 @@ func runBash(ctx context.Context, command string, args map[string]any) (string, 
 		return "", fmt.Errorf("bash_exec: %w", err)
 	}
 	opts := bashOpts(ctx)
-	run, err := startBash(command, opts.Output)
+	run, err := startBash(command, WorkDir(ctx), opts.Output)
 	if err != nil {
 		return "", err
 	}

@@ -139,6 +139,24 @@ pool: [{base_url: %s}]`, merge.URL, pool.URL)
 	assert.Equal(t, 2*(2000+106), res.Usage.Total)
 }
 
+func TestLostConnectionIsTriedAgain(t *testing.T) {
+	var lost sync.Map
+	pool := newFake(t, names(20), func(r *http.Request, c call) (int, string) {
+		if _, before := lost.LoadOrStore(c.model, true); !before {
+			panic(http.ErrAbortHandler) // the server drops the connection
+		}
+		return echo(r, c)
+	})
+	merge := newFake(t, nil, merger)
+	c := start(t, `
+pick: all
+merge: {base_url: %s, model: big, group: 20}
+pool: [{base_url: %s}]`, merge.URL, pool.URL)
+	res, err := c.Ask(t.Context(), "hi")
+	require.NoError(t, err)
+	assert.Len(t, res.Models, 20)
+}
+
 func TestFailedModelsAreReplaced(t *testing.T) {
 	pool := newFake(t, names(10), func(r *http.Request, c call) (int, string) {
 		if c.model < "m7" {

@@ -18,6 +18,7 @@
 package agent
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -148,11 +149,51 @@ func budgetCacheFor(tool string) *convergenceCache {
 	return nil
 }
 
+// ownBudgets are the call budgets of one subagent that works on its own, so
+// that many of them do not use up one budget together.
+type ownBudgets struct {
+	mu     sync.Mutex
+	caches map[*convergenceCache]*convergenceCache
+}
+
+type ownBudgetsKey struct{}
+
+// withOwnBudgets gives the calls made with ctx their own call budgets.
+func withOwnBudgets(ctx context.Context) context.Context {
+	return context.WithValue(ctx, ownBudgetsKey{}, &ownBudgets{caches: map[*convergenceCache]*convergenceCache{}})
+}
+
+func budgetsOf(ctx context.Context) *ownBudgets {
+	if ctx == nil {
+		return nil
+	}
+	own, _ := ctx.Value(ownBudgetsKey{}).(*ownBudgets)
+	return own
+}
+
+// cacheFor is budgetCacheFor, with the limit of the shared cache and a count
+// of its own.
+func (b *ownBudgets) cacheFor(tool string) *convergenceCache {
+	shared := budgetCacheFor(tool)
+	if b == nil || shared == nil {
+		return shared
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	own := b.caches[shared]
+	if own == nil {
+		_, limit := shared.count()
+		own = &convergenceCache{m: map[string]string{}, max: limit, reuse: shared.reuse, msg: shared.msg}
+		b.caches[shared] = own
+	}
+	return own
+}
+
 // trackToolCall runs fn for tool under the call budget whose tools: list
 // names it, with key as the distinct-call and cache key. A tool no budget
 // lists runs as is.
-func trackToolCall(tool, key string, fn func() (string, error)) (string, error) {
-	c := budgetCacheFor(tool)
+func trackToolCall(ctx context.Context, tool, key string, fn func() (string, error)) (string, error) {
+	c := budgetsOf(ctx).cacheFor(tool)
 	if c == nil {
 		return fn()
 	}

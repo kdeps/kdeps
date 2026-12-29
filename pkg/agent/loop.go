@@ -277,6 +277,12 @@ type Config struct {
 	// choice, so the saved setting wins over llm.subagent.
 	Subagent    string
 	SubagentSet bool
+	// Subagents is what the subagents may do (loop.subagents). Nil: they only
+	// read.
+	Subagents *domain.LoopSubagents
+	// WorkDir is the folder that the tools of this loop work in, when it is
+	// not the working directory of the process.
+	WorkDir string
 	// Nested marks a side loop (a judge or a subagent). It gets no subagent
 	// tool, so a subagent never starts another one.
 	Nested bool
@@ -358,6 +364,8 @@ type Loop struct {
 	askedQuestion string
 	askedThisTurn bool
 	subagentMu    sync.Mutex
+	approverMu    sync.Mutex // one question at a time from the subagents
+	folderMu      sync.Mutex // one subagent at a time in a folder without copies
 	// resumeNote says when a resumed session last ran; it goes on every
 	// request of the first turn after the resume, then is cleared.
 	resumeNote string
@@ -3327,7 +3335,11 @@ func (l *Loop) dateAndWDPreamble() string {
 		int(now.Month()),
 		now.Day(),
 	)
-	if wd, err := os.Getwd(); err == nil && wd != "" {
+	wd, err := os.Getwd()
+	if l.config.WorkDir != "" {
+		wd, err = l.config.WorkDir, nil
+	}
+	if err == nil && wd != "" {
 		return dateStr + "\nWorking directory: " + wd + "\n" + liveEnvFacts(wd, now) + "\n"
 	}
 	return dateStr

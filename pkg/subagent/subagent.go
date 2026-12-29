@@ -39,6 +39,9 @@ const Name = "subagent"
 // askQuestion acts on the caller's turn, so a subagent never gets it.
 const askQuestion = "ask_question"
 
+// loadTools loads tool definitions for one loop: each loop has its own.
+const loadTools = "load_tools"
+
 // Settings are the subagent's limits, prompt, tool policy and definition.
 // Agent mode installs them at startup from the subagent-max-rounds event, the
 // subagent-system harness, the permission policy and the subagent tool asset.
@@ -182,6 +185,21 @@ func Tools(available, names []string) ([]string, error) {
 			allowed = append(allowed, n)
 		}
 	}
+	return pick(available, allowed, names, "not a read-only tool here")
+}
+
+// AllTools picks the tools of a subagent that works: every tool of the caller,
+// or the named ones. It never starts a subagent or asks a question.
+func AllTools(available, names []string) ([]string, error) {
+	allowed := slices.DeleteFunc(slices.Clone(available), func(n string) bool {
+		return n == Name || n == askQuestion || n == loadTools
+	})
+	return pick(available, allowed, names, "not a tool here")
+}
+
+// pick is the allowed tools, or the named ones of them. why says what is wrong
+// with another name.
+func pick(available, allowed, names []string, why string) ([]string, error) {
 	if len(names) == 0 {
 		return allowed, nil
 	}
@@ -202,7 +220,7 @@ func Tools(available, names []string) ([]string, error) {
 		if len(allowed) > 0 {
 			have = strings.Join(allowed, ", ")
 		}
-		return nil, fmt.Errorf("subagent: not a read-only tool here: %s. A subagent can have: %s",
+		return nil, fmt.Errorf("subagent: %s: %s. A subagent can have: %s", why,
 			strings.Join(refused, ", "), have)
 	}
 	return picked, nil

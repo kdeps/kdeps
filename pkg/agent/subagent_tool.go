@@ -22,10 +22,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
 	"maps"
-	"strings"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -60,10 +57,14 @@ func (l *Loop) registerSubagentTool() {
 	if l.registry == nil {
 		return
 	}
-	l.registry.Register(defined(&kdepstools.Tool{
+	tool := defined(&kdepstools.Tool{
 		Name:    toolNameSubagent,
 		Execute: l.subagentTool,
-	}))
+	})
+	if tool != nil && l.config.Subagents.Work() {
+		workerTool(tool, l.subagentLimit())
+	}
+	l.registry.Register(tool)
 }
 
 // minParallelSubagents is the subagent calls in one round that are started
@@ -116,7 +117,7 @@ func (l *Loop) startSubagents(calls []domain.StreamedToolCall) func() {
 	}
 	l.subagentMu.Unlock()
 	go func() {
-		_ = parallel.Run(len(runs), nil, func(i int) error {
+		_ = parallel.RunN(len(runs), l.subagentLimit(), nil, func(i int) error {
 			out, err := l.runSubagent(runs[i])
 			dones[i] <- subagentResult{out, err}
 			return nil
@@ -146,7 +147,8 @@ func (l *Loop) subagentTool(args map[string]any) (string, error) {
 
 // runSubagent runs args.task in a fresh loop on the subagent channel and
 // returns its answer. The subagent sees only the task and its instructions,
-// never this conversation, and calls only read-only tools.
+// never this conversation, and calls only read-only tools, unless
+// loop.subagents gives it all of them (runWorker).
 func (l *Loop) runSubagent(args map[string]any) (string, error) {
 	req, err := subagent.ParseArgs(args)
 	if err != nil {
@@ -155,24 +157,16 @@ func (l *Loop) runSubagent(args map[string]any) (string, error) {
 	if l.engine == nil || l.workflow == nil || l.streamer == nil {
 		return "", errors.New("subagent: no model is available")
 	}
+	if l.config.Subagents.Work() {
+		return l.runWorker(req)
+	}
 	reg, err := l.subagentRegistry(req.Tools)
 	if err != nil {
 		return "", err
 	}
-	cfg := l.sideLoopConfig(subagent.SystemPrompt(req.Instructions), subagent.MaxRounds())
+	cfg := l.sideLoopConfig(subagent.SystemPrompt(req.Instructions), l.subagentRounds())
 	cfg.OnToolCall = l.toldOfSubagentCall
-	sub := New(l.ctx, l.engine, l.workflow, reg, cfg)
-	sub.eventLoop = toolNameSubagent
-	out, runErr := sub.RunStreaming(l.ctx, req.Task, io.Discard)
-	// A canned "produced nothing" notice is not a report. The loop has
-	// already retried an empty reply by then.
-	if out = strings.TrimSpace(out); out != "" && !isTurnFailureNotice(out) {
-		return out, nil
-	}
-	if runErr != nil {
-		return "", fmt.Errorf("subagent: %w", runErr)
-	}
-	return "", errors.New("subagent: the subagent returned nothing")
+	return l.runSide(reg, cfg, req.Task)
 }
 
 // toldOfSubagentCall passes a tool call of a subagent on to the run log, one at
@@ -189,17 +183,22 @@ func (l *Loop) toldOfSubagentCall(tool string, took time.Duration, err error) {
 // subagentRegistry is the tools a subagent may call: this loop's read-only
 // tools, or the named ones (subagent.Tools).
 func (l *Loop) subagentRegistry(names []string) (*kdepstools.Registry, error) {
-	var available []string
-	if l.registry != nil {
-		for _, t := range l.registry.List() {
-			available = append(available, t.Name)
-		}
-	}
-	picked, err := subagent.Tools(available, names)
+	picked, err := subagent.Tools(l.registryNames(), names)
 	if err != nil {
 		return nil, err
 	}
 	return scopedRegistry(l.registry, picked), nil
+}
+
+func (l *Loop) registryNames() []string {
+	if l.registry == nil {
+		return nil
+	}
+	var names []string
+	for _, t := range l.registry.List() {
+		names = append(names, t.Name)
+	}
+	return names
 }
 
 // scopedRegistry returns a new registry containing only the named tools from
