@@ -84,7 +84,8 @@ component:
 | `pptx`, `odp` | PowerPoint or OpenDocument presentation. One Document per slide, with its notes. `metadata` has `slide` and `total_slides` |
 | `epub`, `rtf`, `pandoc` | A book, an RTF file, or any other format of [pandoc](https://pandoc.org), which must be installed |
 | `csv` | CSV file, one Document per row (or per `columns` filter). The cells can have `,`, `;`, a tab or `\|` between them |
-| `directory` | Every file in a directory and its subfolders. A PDF, Office, OpenDocument, `.epub` or `.rtf` file is read by its own type. Any other file gives one Document of its text. A file that is not text (an image) is skipped |
+| `archive` | A zip or tar archive (`.zip`, `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`), or one file that gzip or bzip2 made smaller. Each file in it is read by its own type, and `metadata.filename` has its name in the archive. `notRead` in the output lists the files that gave no Document. See [Zip files and saved emails](/workflow/zip-and-email) |
+| `directory` | Every file in a directory and its subfolders. A PDF, Office, OpenDocument, `.epub` or `.rtf` file and an archive is read by its own type. Any other file gives one Document of its text. A file that is not text (an image) is skipped |
 
 An old Office file (`.xls`, `.doc`, `.ppt`) or one with a password fails with an error that says so. A file that is not text, such as a picture, fails as `type: text`.
 

@@ -1,0 +1,103 @@
+# Zip files and saved emails
+
+People often send many files as one: a zip of invoices, or the export of a folder. An agent can read the files in a zip or tar archive. You need no other program for this.
+
+| File | What a step or a model gets |
+|---|---|
+| Zip (`.zip`) | The text of each file in it |
+| Tar (`.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`) | The text of each file in it |
+| A file that gzip or bzip2 made smaller (`.log.gz`, `.csv.bz2`) | The text of that file |
+
+kdeps reads each file in an archive as it reads that file alone: a [PDF](/workflow/pdf), an [Excel, Word or PowerPoint file](/workflow/office-files), a web page, a CSV table or text. An archive in an archive is read too.
+
+## Ask a model about the files in a zip
+
+Give the zip to a chat in `files:`. This agent answers a question about a zip that somebody uploads.
+
+<div v-pre>
+
+```yaml
+# resources/answer.yaml
+actionId: answer
+chat:
+  context:
+    prompt: "{{ get('question') }}"
+    files:
+      - "{{ get('file', 'filepath') }}"
+```
+
+</div>
+
+```bash
+curl -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" -F question="Which invoice is the largest?" -F file=@invoices.zip http://localhost:16395/ask
+```
+
+The model gets the text of each file under a heading with its name:
+
+```text
+## orders.csv
+
+customer,total
+Ann,12.5
+
+## 2026/invoice-12.pdf
+
+Invoice 12 ...
+
+Not read: 2026/logo.png (it is image)
+```
+
+The last line names the files that kdeps did not read, and why. The full text goes to the model. For a large archive, [use only the parts that you need](/workflow/resources/embedding).
+
+`kdeps run --file invoices.zip` gives the same text in `input('fileContent')`.
+
+## Read an archive in a step
+
+[`load_document`](/workflow/resources/loader) gives the documents of each file:
+
+<div v-pre>
+
+```yaml
+# resources/load.yaml
+actionId: load
+component:
+  name: load_document
+  with:
+    source: data/invoices.zip
+```
+
+</div>
+
+Each document has the name of its file in `metadata.filename`, such as `2026/invoice-12.pdf`. A file in a zip in the zip has both names: `old/2025.zip/jan/invoice-1.pdf`. As with a file alone, a PDF gives a document for each page and a table a document for each row.
+
+`notRead` lists the files that gave no document:
+
+```json
+{
+  "count": 14,
+  "documents": [{"content": "...", "metadata": {"filename": "2026/invoice-12.pdf", "page": 1}}],
+  "notRead": [{"file": "2026/logo.png", "why": "it is image"}]
+}
+```
+
+If no file has text, the step fails and the error names the files.
+
+A folder that you load with `type: directory`, or that you [index for search](/workflow/resources/rag), can have archives in it. kdeps reads them as folders.
+
+## What kdeps does not read
+
+| File | What happens |
+|---|---|
+| A file with a password in a zip | It is in `notRead`: "it has a password" |
+| 7z, RAR and xz files | An error that says so. Pack the files as a zip |
+| A picture or a scan | It is in `notRead`. Read it with [`ocr_image` or `ocr_pdf`](/reference/resources/ocr) |
+| More than 2000 files in one archive | The first 2000 are read. The others are in `notRead` |
+| An archive more than three levels deep | It is in `notRead` |
+
+A small archive can hold very large files. kdeps stops when the files of one archive are together larger than 256 MiB. `KDEPS_LOADER_MAX_BYTES` changes that limit.
+
+## Read next
+
+- [loader component reference](/reference/resources/loader) - every key of `load_document`
+- [PDF files](/workflow/pdf) - tables, forms and passwords
+- [Excel, Word and PowerPoint files](/workflow/office-files) - what a model and a step get from them
