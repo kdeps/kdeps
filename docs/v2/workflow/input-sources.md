@@ -1,25 +1,80 @@
 # Input sources
 
-A workflow gets input from an HTTP server (`apiServer:` under `deploy:`), one file, a terminal prompt, or listeners. A chat bot is a listener, and its reply is a connector call. `apiServer.mcp` and `apiServer.a2a` publish the POST routes to other agents, over HTTP or on stdin and stdout (`kdeps run --mcp` and `kdeps run --a2a`). The discovery cards need no API token. A listener starts one run for each event: a new line in a file or a named pipe, a new file in a folder, an item that a polled tool returns, a webhook POST, or a websocket message.
+An input source is how a run of a workflow starts. You set it under `deploy:` in `workflow.yaml`. The steps stay the same when you change the source.
 
-A run can also start from a prompt template or a skill. `kdeps run --prompt "review chapter"` and `kdeps run --skill "ghost-review chapter"` run the workflow once. The rendered text is `input('message')`. An API body, an MCP tool call, and an A2A data part use the same `prompt` and `skill` fields.
+```text
+request, event, file or terminal line -> one run
+```
+
+## Select a source
+
+| A run starts when | Set in `workflow.yaml` | A step reads |
+| :--- | :--- | :--- |
+| A program sends an HTTP request | `deploy.apiServer` with `routes:` | `get('q')`: a field of the request |
+| A chat message arrives | `listen:` with `listener: telegram_updates` | `input('message')` |
+| A time comes | `listen:` with `schedule:` | `input('time')` |
+| Something changes: a page, a price, a feed | `listen:` with `poll:` and `watch:` | The item that changed |
+| A new file is in a folder | `listen:` with `folder:` | `input('path')` |
+| A service sends a webhook | `listen:` with `webhook:` | The fields of the body |
+| You give kdeps one file | `sources: [file]` | The text of the file |
+| You type a line in the terminal | `sources: [interactive]` | `input('message')` |
+
+## An API
+
+`kdeps new` makes this source. Each route is a URL that starts a run.
+
+```yaml
+# workflow.yaml
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 16395
+    routes:
+      - path: /api/v1/chat
+        methods: [POST]
+```
+
+## Listeners
+
+A listener starts one run for each event. A workflow can have more than one.
 
 ```yaml
 # workflow.yaml
 deploy:
   input:
-    listen:            # one run per event; the event is the input
-      - file: { path: inbox.txt }      # input('line')
-      - folder: { path: ~/Scans, match: "*.pdf" }   # input('path'): each new file
-      - listener: telegram_updates     # ready-made: also slack_events, discord_gateway, whatsapp_webhook, browser_cdp
+    listen:
+      - listener: telegram_updates           # a chat message; also slack_events, discord_gateway, whatsapp_webhook
+      - folder: { path: ~/Scans, match: "*.pdf" }   # each new file
+      - id: weekly-scan
+        schedule:
+          cron: "0 9 * * 1"                  # Mondays at 09:00
 ```
 
-`sources: [file]` reads one file and stops. `sources: [interactive]` runs the workflow for each line you type, or for each line of a pipe.
+A listener does not send the answer. A later step sends it with a connector, such as `telegram_post`. See [Chat bots](/workflow/chat-bots).
+
+Try a schedule or a folder listener now, with no wait: `kdeps run --tick weekly-scan`.
+
+## One file, or the terminal
+
+```yaml
+# workflow.yaml
+deploy:
+  input:
+    sources: [file]          # or [interactive]
+```
+
+```bash
+kdeps run . --file notes.txt     # one run, prints the result, stops
+kdeps run .                      # with [interactive]: a prompt, one run for each line
+```
+
+## Other agents and apps
+
+The same workflow can be a tool for an AI app. `kdeps run --mcp` serves each POST route as an MCP tool, and `kdeps run --a2a` serves it as an A2A skill. See [Use your agent in Claude and Cursor](/workflow/use-in-apps).
 
 ## Read next
 
-- [Chat bots](/workflow/chat-bots) - make a bot for Telegram, Slack, Discord or WhatsApp
+- [Chat bots](/workflow/chat-bots) - a bot for Telegram, Slack, Discord or WhatsApp
 - [Watch for changes](/workflow/watch) - start a run only when a page, a price or a service changed
+- [Call your agent from a program](/workflow/call-your-agent) - the API from Python, JavaScript and web pages
 - [Input sources reference](/reference/workflow/input-sources) - every key, option and detail
-- [Workflow configuration](/workflow/configuration) - full `deploy` reference
-- [Workflow](/workflow/) - the request and the response

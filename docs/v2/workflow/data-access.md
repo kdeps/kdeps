@@ -1,17 +1,78 @@
 # Data access (get, set, input, request)
 
-`get()` reads a value and `set()` stores one. `input` and `request` read the HTTP request.
+A step reads data with `get()` and stores data with `set()`. These two functions do most of the work in a workflow.
+
+```text
+request -> get('name') -> set('clean', ...) -> get('clean')
+```
+
+## Where the data comes from
+
+| You want | Write |
+| :--- | :--- |
+| A field of the request: the JSON body or the URL | `get('name')` |
+| The output of an earlier step | `get('llm')`, where `llm` is its `actionId` |
+| The answer text of a model step | `get('llm').message.content` |
+| A value that an earlier step stored | `get('clean')` after `set('clean', ...)` |
+| A request header | `get('X-Team', 'header')` |
+| An environment variable | `get('API_URL', 'env')` |
+| A secret from the vault | `secret('github_token')` |
+| The event of a listener, such as a chat message | `input('message')` |
+| The id, the path or the IP of the request | `info('ID')`, `info('path')`, `info('IP')` |
+
+`get('name')` looks in more than one place: the values of `set()`, the outputs of steps, and then the request. A second argument, such as `'header'`, reads one place only.
+
+## Pass a value to a later step
+
+<div v-pre>
 
 ```yaml
-get('q', 'param')      # URL param or body field only
-get('auth', 'header')  # request header only
-get('user', 'session') # session only -- persists across requests
-get('last', 'saved')   # what an earlier run stored with set('last', value, 'saved')
-get('API_KEY', 'env')  # environment variable
+# resources/prepare.yaml
+actionId: prepare
+before:
+  - set('clean', trim(get('name')))    # store a value for this run
+apiResponse:
+  success: true
+  response:
+    ok: true
 ```
+
+```yaml
+# resources/response.yaml
+actionId: response
+flow:
+  requires: [prepare]                  # run after prepare
+apiResponse:
+  success: true
+  response:
+    greeting: "Hello {{ get('clean') }}"
+```
+
+</div>
+
+A request with `{"name": "  Ada "}` gets this reply:
+
+```json
+{"success": true, "data": {"greeting": "Hello Ada"}}
+```
+
+## How long a value stays
+
+| Write | The value stays |
+| :--- | :--- |
+| `set('k', v)` | For this run only. |
+| `set('k', v, 'session')` | For the next requests of the same caller. |
+| `set('k', v, 'saved')` | For every next run, also after kdeps stops. Read it with `get('k', 'saved')`. |
+
+Use `'saved'` for a last price, a counter, or the date of the last report. For many records, use a [database](/workflow/databases).
+
+## input and request
+
+`input('field')` reads the request or the event that started the run. `request` gives the raw HTTP request: `request.method`, `request.headers`, `request.body`. In most steps, `get()` is sufficient.
 
 ## Read next
 
-- [Data access (get, set, input, request) reference](/reference/workflow/data-access) - every key, option and detail
-- [Expressions](/workflow/expressions) - expression syntax
-- [Expression helpers](/workflow/expression-helpers) - `Json()`, `Safe()`, `default()`, and friends
+- [Expressions](/workflow/expressions) - where you can write `get()` and what else you can write
+- [Data access reference](/reference/workflow/data-access) - every source, `file()`, `info()` and the `request` object
+- [Expression helpers](/workflow/expression-helpers) - `default()`, `Json()`, `Safe()` and more
+- [Sessions](/workflow/sessions) - values for one caller
