@@ -21,8 +21,10 @@ package yaml
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 
@@ -165,9 +167,29 @@ func decodeRendered(rendered *templates.Rendered, out any) error {
 	if doc.Kind == 0 {
 		return nil // an empty file
 	}
+	if n := countDocuments(rendered.Text); n > 1 {
+		return fmt.Errorf("the file has %d YAML documents (a line with --- divides them), and kdeps reads "+
+			"one from a file, so the others would be lost. Put each one in its own file", n)
+	}
 	rendered.SetLines(&doc)
 	yamlutil.KeepDates(&doc)
 	return doc.Decode(out)
+}
+
+// countDocuments is the number of YAML documents in text that have content.
+// A --- at the start or the end of a file adds none.
+func countDocuments(text string) int {
+	dec := yaml.NewDecoder(strings.NewReader(text))
+	n := 0
+	for {
+		var doc yaml.Node
+		if err := dec.Decode(&doc); err != nil {
+			return n // the end, or text that the first read already accepted
+		}
+		if len(doc.Content) > 0 && (doc.Content[0].Kind != yaml.ScalarNode || doc.Content[0].Tag != "!!null") {
+			n++
+		}
+	}
 }
 
 // ParseWorkflow parses a workflow YAML file.

@@ -109,3 +109,32 @@ httpClient:
 	assert.Equal(t, "{{ get('url') }}", res.HTTPClient.URL)
 	assert.Equal(t, "{{ info('request_id') }}", res.HTTPClient.Headers["X-Request-ID"])
 }
+
+func TestParseResource_RefusesASecondDocument(t *testing.T) {
+	parse := func(text string) (string, error) {
+		path := filepath.Join(t.TempDir(), "resource.yaml")
+		require.NoError(t, os.WriteFile(path, []byte(text), 0600))
+		res, err := yaml.NewParser(&mockSchemaValidator{}, &mockExprParser{}).ParseResource(path)
+		if err != nil {
+			return "", err
+		}
+		return res.ActionID, nil
+	}
+
+	_, err := parse("actionId: first\nname: First\n---\nactionId: second\nname: Second\n")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "the file has 2 YAML documents (a line with --- divides them), "+
+		"and kdeps reads one from a file, so the others would be lost. Put each one in its own file")
+
+	// A --- at the start or the end, and a --- in a text, divide nothing.
+	for _, text := range []string{
+		"---\nactionId: first\nname: First\n",
+		"actionId: first\nname: First\n---\n",
+		"actionId: first\nname: First\n---\n# a comment\n",
+		"actionId: first\nname: |\n  a\n  ---\n  b\n",
+	} {
+		id, parseErr := parse(text)
+		require.NoError(t, parseErr, text)
+		assert.Equal(t, "first", id, text)
+	}
+}

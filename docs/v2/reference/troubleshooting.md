@@ -166,6 +166,22 @@ The expression reads a field of a value that is not there. The note in parenthes
 
 With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Internal server error` and the log has the message.
 
+### The file has 2 YAML documents
+
+```text
+Error: resources/response.yaml: failed to parse resource: the file has 2 YAML documents (a line with --- divides them), and kdeps reads one from a file, so the others would be lost. Put each one in its own file
+```
+
+A resource file holds one step. A line with only `---` starts a second YAML document, and kdeps does not read it. Move each step to its own file in `resources/`. The docs show two files in one block with `---` between them: the comment above each part, such as `# resources/fetch.yaml`, names its file.
+
+### An environment variable gives the text env
+
+`get('API_KEY', 'env')` does not read the environment. The second argument of `get` is a source (such as `'header'` or `'session'`) or a default value, and `env` is not a source. Thus the result is the text `env` when nothing has the name `API_KEY`. Write `env('API_KEY')`. `kdeps validate` warns about it:
+
+```text
+warning: resources/call.yaml:8:12: get('API_KEY', 'env') does not read the environment: 'env' is the value that get gives when nothing has the name API_KEY. To read the variable, write env('API_KEY')
+```
+
 ### Missing value in string interpolation
 
 <div v-pre>
