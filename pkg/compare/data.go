@@ -123,7 +123,7 @@ func (w *dataWalk) value(path string, before, after any, in *row) error {
 }
 
 func (w *dataWalk) fields(path string, before, after map[string]any, in *row) error {
-	all := make([]string, 0, len(before)+len(after))
+	all := make([]string, 0, len(before))
 	for name := range before {
 		all = append(all, name)
 	}
