@@ -101,6 +101,9 @@ func sheetDocuments(data []byte, columns []string) ([]Document, error) {
 // notText is the error for a file that has no text in it, such as a picture.
 // Its bytes as text are of no use to a prompt or an index.
 func notText(source string, data []byte) error {
+	if bundle.MailKind(source, data) == bundle.MSG {
+		return fmt.Errorf("loader text: %s is an Outlook email, so set type: email", source)
+	}
 	if office.IsOld(data) {
 		return fmt.Errorf("loader text: %s: %w", source, office.ErrOldFile)
 	}
@@ -119,9 +122,13 @@ func notText(source string, data []byte) error {
 // errNoText is a document without text, such as a scan.
 var errNoText = errors.New("it has no text")
 
-// DocumentText is the text of an office file, a PDF, or the files of a zip or
-// tar archive, and false for any other file.
+// DocumentText is the text of an office file, a PDF, a saved email, or the
+// files of a zip or tar archive, and false for any other file.
 func DocumentText(ctx context.Context, name string, data []byte) (string, bool, error) {
+	if bundle.MailKind(name, data) != "" {
+		text, err := mailFileText(ctx, name, data)
+		return text, true, err
+	}
 	if office.IsOld(data) {
 		return "", true, office.ErrOldFile
 	}

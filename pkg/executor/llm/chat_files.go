@@ -157,7 +157,7 @@ func (e *Executor) addChatFile(files *chatFiles, ctx *executor.ExecutionContext,
 		return nil
 	default:
 		err = fmt.Errorf(
-			"chat.files: %s is %s, and a chat takes images, text files, PDF and Office files, and zip and tar archives",
+			"chat.files: %s is %s, and a chat takes images, text files, PDF and Office files, saved emails, and zip and tar archives",
 			name,
 			mimeType,
 		)

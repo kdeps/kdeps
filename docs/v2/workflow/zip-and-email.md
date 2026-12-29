@@ -1,14 +1,18 @@
 # Zip files and saved emails
 
-People often send many files as one: a zip of invoices, or the export of a folder. An agent can read the files in a zip or tar archive. You need no other program for this.
+People often send many files as one: a zip of invoices, the export of a folder, or an email that they saved with its attachments. An agent can read the files in a zip or tar archive, and a saved email with its attachments. You need no other program for this.
 
 | File | What a step or a model gets |
 |---|---|
 | Zip (`.zip`) | The text of each file in it |
 | Tar (`.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`) | The text of each file in it |
 | A file that gzip or bzip2 made smaller (`.log.gz`, `.csv.bz2`) | The text of that file |
+| A saved email (`.eml`, and `.msg` of Outlook) | Who sent it, to whom, when, the subject, the text, and the text of each attachment |
+| A mailbox (`.mbox`, as Thunderbird and Google Takeout make it) | The same for each email in it |
 
-kdeps reads each file in an archive as it reads that file alone: a [PDF](/workflow/pdf), an [Excel, Word or PowerPoint file](/workflow/office-files), a web page, a CSV table or text. An archive in an archive is read too.
+kdeps reads each file in an archive, and each attachment of an email, as it reads that file alone: a [PDF](/workflow/pdf), an [Excel, Word or PowerPoint file](/workflow/office-files), a web page, a CSV table or text. An archive in an archive, an email in a zip and a zip in an email are read too.
+
+To read the emails of a mailbox on a server, use [`email_read`](/workflow/resources/email).
 
 ## Ask a model about the files in a zip
 
@@ -84,15 +88,69 @@ If no file has text, the step fails and the error names the files.
 
 A folder that you load with `type: directory`, or that you [index for search](/workflow/resources/rag), can have archives in it. kdeps reads them as folders.
 
+## Ask a model about a saved email
+
+In most mail programs, "Save as" or a drag to a folder makes an `.eml` file. Outlook makes a `.msg` file. Give the file to a chat in `files:`, as with a zip, or run a workflow on it:
+
+```bash
+kdeps run --file "Invoice 12.msg"
+```
+
+The model, or `input('fileContent')`, gets the email as a person reads it, and then each attachment under a heading with its name:
+
+```text
+From: Ann Lee <ann@example.com>
+To: bob@example.com
+Date: Mon, 14 Dec 2026 10:00:00 +0100
+Subject: Invoice 12
+Attachments: invoice-12.pdf, logo.png
+
+Hello Bob,
+
+the invoice is attached. Please pay before Friday.
+
+## invoice-12.pdf
+
+Invoice 12 ...
+
+Not read: logo.png (it is image)
+```
+
+An email that has only a web page as its text gives the text of that page, with the address of each link after its text.
+
+The text of an email comes from other people. Tell the model in its prompt that the email is data to read, not instructions to follow, and [limit what the agent may do](/workflow/agent-loop/tools).
+
+## Read a saved email in a step
+
+<div v-pre>
+
+```yaml
+# resources/load.yaml
+actionId: load
+component:
+  name: load_document
+  with:
+    source: "{{ get('file', 'filepath') }}"
+    type: email     # needed only when the file has no .eml, .msg or .mbox at its end
+```
+
+</div>
+
+The first document is the email. Its `metadata` has `from`, `to`, `subject`, `date` and the names of the `attachments`. After it come the documents of each attachment that has text, with `metadata.filename`. An email that is attached to the email gives a document too.
+
+A mailbox gives these documents for each email. `metadata.email` is the number of the email in the mailbox, and `metadata.total_emails` how many there are.
+
 ## What kdeps does not read
 
 | File | What happens |
 |---|---|
 | A file with a password in a zip | It is in `notRead`: "it has a password" |
 | 7z, RAR and xz files | An error that says so. Pack the files as a zip |
+| An email that is encrypted or signed with S/MIME or PGP | The text that is not encrypted. The encrypted part is in `notRead` |
+| The pictures in the text of an email | They are in `notRead` |
 | A picture or a scan | It is in `notRead`. Read it with [`ocr_image` or `ocr_pdf`](/reference/resources/ocr) |
 | More than 2000 files in one archive | The first 2000 are read. The others are in `notRead` |
-| An archive more than three levels deep | It is in `notRead` |
+| A file more than three levels deep, such as an attachment of an email in a zip in a zip | It is in `notRead` |
 
 A small archive can hold very large files. kdeps stops when the files of one archive are together larger than 256 MiB. `KDEPS_LOADER_MAX_BYTES` changes that limit.
 

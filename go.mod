@@ -32,6 +32,7 @@ require (
 	github.com/nikolalohinski/gonja/v2 v2.10.0
 	github.com/pdfcpu/pdfcpu v0.16.4
 	github.com/pkoukk/tiktoken-go v0.1.8
+	github.com/richardlehane/mscfb v1.0.10
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/sijms/go-ora/v2 v2.9.0
 	github.com/spf13/afero v1.16.1
@@ -172,6 +173,7 @@ require (
 	github.com/pgvector/pgvector-go v0.1.1 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/redis/rueidis v1.0.76 // indirect
+	github.com/richardlehane/msoleps v1.0.3 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/rs/zerolog v1.35.1 // indirect
 	github.com/shopspring/decimal v1.4.0 // indirect

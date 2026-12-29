@@ -106,7 +106,7 @@ func TestReadChatFiles_Refused(t *testing.T) {
 	for entry, want := range map[string]string{
 		"r.pdf":              "chat.files: r.pdf: ",
 		"z.zip":              "chat.files: z.zip: zip: ",
-		"m.mp3":              "m.mp3 is audio/mpeg, and a chat takes images, text files, PDF and Office files, and zip and tar",
+		"m.mp3":              "m.mp3 is audio/mpeg, and a chat takes images, text files, PDF and Office files, saved emails, and zip and tar",
 		"e.txt":              "e.txt is empty",
 		"nope.png":           "failed to read file",
 		"https://x.test/a.b": "is a URL, not a path",
