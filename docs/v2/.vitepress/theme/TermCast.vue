@@ -18,6 +18,7 @@ const props = defineProps<{
 }>()
 
 const video = ref<HTMLVideoElement | null>(null)
+const screen = ref<HTMLElement | null>(null)
 const motion = ref(false)
 const playing = ref(false)
 const progress = ref(0)
@@ -49,7 +50,7 @@ function replay() {
 
 onMounted(() => {
   motion.value = document.documentElement.classList.contains('kd-motion')
-  if (!motion.value || !video.value) return
+  if (!motion.value || !video.value || !screen.value) return
   io = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting
     const v = video.value
@@ -57,7 +58,7 @@ onMounted(() => {
     if (visible && !stopped) v.play().catch(() => {})
     else v.pause()
   }, { threshold: 0.35 })
-  io.observe(video.value)
+  io.observe(screen.value)
 })
 
 onUnmounted(() => io?.disconnect())
@@ -75,27 +76,31 @@ onUnmounted(() => io?.disconnect())
         <button type="button" @click="replay" aria-label="Play the recording from the start">Replay</button>
       </span>
     </div>
-    <video
-      ref="video"
-      :poster="`/demo/${props.name}.webp`"
-      :width="props.width"
-      :height="props.height"
-      :aria-label="props.label"
-      :controls="!motion"
-      muted
-      loop
-      playsinline
-      preload="none"
-      @click="motion && toggle()"
-      @play="sync"
-      @pause="sync"
-      @timeupdate="sync"
-    >
-      <source :src="`/demo/${props.name}.webm`" type="video/webm" />
-      <source :src="`/demo/${props.name}.mp4`" type="video/mp4" />
-    </video>
+    <!-- On a phone the recording is larger than the screen, so the text
+         stays readable. The visitor moves it sideways to see long lines. -->
+    <div ref="screen" class="screen" tabindex="0" role="group" :aria-label="props.label">
+      <video
+        ref="video"
+        :poster="`/demo/${props.name}.webp`"
+        :width="props.width"
+        :height="props.height"
+        :aria-label="props.label"
+        :controls="!motion"
+        muted
+        loop
+        playsinline
+        preload="none"
+        @click="motion && toggle()"
+        @play="sync"
+        @pause="sync"
+        @timeupdate="sync"
+      >
+        <source :src="`/demo/${props.name}.webm`" type="video/webm" />
+        <source :src="`/demo/${props.name}.mp4`" type="video/mp4" />
+      </video>
+    </div>
     <div v-if="motion" class="progress" aria-hidden="true"><span :style="{ transform: `scaleX(${progress})` }"></span></div>
-    <figcaption><slot /></figcaption>
+    <figcaption><span class="swipe">Move the recording sideways to see the long lines. </span><slot /></figcaption>
   </figure>
 </template>
 
@@ -167,6 +172,16 @@ video {
 }
 html.kd-motion video { cursor: pointer; }
 
+.screen { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.screen:focus-visible { outline: 2px solid #00e5ff; outline-offset: -2px; }
+.swipe { display: none; }
+
+/* Phones: 1.8 times the width gives text of about 12px. */
+@media (max-width: 640px) {
+  video { width: 180%; max-width: none; }
+  .swipe { display: inline; }
+}
+
 .progress { height: 2px; background: rgba(255, 255, 255, 0.06); }
 .progress span {
   display: block;
@@ -184,5 +199,5 @@ figcaption {
   background: #12151a;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
-figcaption:empty { display: none; }
+
 </style>
