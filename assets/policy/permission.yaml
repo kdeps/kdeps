@@ -1,4 +1,4 @@
-version: 1.27.0
+version: 1.28.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -88,6 +88,7 @@ tools:
   image_read: T1
   image_write: T1
   html_write: T1
+  chart_write: T1
   bash_job_wait: T1
   bash_job_stop: T1
   memory_save: T1

@@ -1,0 +1,66 @@
+version: 1.0.0
+kdeps: ">=3.44.1"
+category: file
+description: Draw a chart from numbers and save it as a picture file (.png or .svg) - a bar, line, area, pie or scatter chart with a title, a legend and axes. Use it when a person asks for a chart, a graph or a plot, or when numbers are easier to see than to read, such as sales for each month or a share of a total. It needs no Python. Give the numbers as labels with series, or give the rows of a query or of a file with the names of the columns in x and y.
+constraints: 'The end of file_path chooses the format: .png for a chat, an email, a PDF or a Word file, .svg for a web page. A file that is there is replaced. Give one value for each label; a missing value is null. A pie chart shows one series with no negative values, and puts the smallest parts of more than 12 into Other. A PNG shows Latin, Greek and Cyrillic letters; for other letters use .svg. The most is 24 series and 20000 values.'
+outputFormat: '{"file_path", "format", "type", "width", "height", "bytes", "series", "values"}, and "notes" for what the chart had to change'
+seeAlso: sheet_read, data_read, sql_read, html_write, pdf_write, image_write
+parameters:
+  file_path:
+    type: string
+    description: 'Path of the new chart (.png or .svg). kdeps makes its folder when it is not there'
+    required: true
+  type:
+    type: string
+    description: 'bar (default), line, area, pie or scatter'
+  title:
+    type: string
+    description: 'The title above the chart'
+  labels:
+    type: array
+    description: 'The names along the axis, or the parts of a pie: ["Jan", "Feb", "Mar"]'
+  series:
+    type: array
+    description: 'The numbers, a list for each line or group of bars: [{"name": "Sales", "values": [3, 5, 8]}, {"name": "Cost", "values": [2, 4, 4]}]. For scatter: [{"name": "A", "points": [[1.5, 2], [3, 4]]}]'
+  values:
+    type: array
+    description: 'In place of series, for one row of numbers: [3, 5, 8]'
+  rows:
+    type: array
+    description: 'In place of labels and series: the rows of a query or of a file, [{"month": "Jan", "sales": 3, "cost": 2}], with x and y'
+  x:
+    type: string
+    description: 'With rows: the column of the labels, such as month. For scatter it is a column of numbers'
+  y:
+    type: array
+    description: 'With rows: the columns of the numbers, such as ["sales", "cost"]. Without it: every other column of numbers'
+  x_label:
+    type: string
+    description: 'The text under the horizontal axis'
+  y_label:
+    type: string
+    description: 'The text next to the vertical axis, such as the unit: EUR'
+  stacked:
+    type: boolean
+    description: 'For bar and area: put the series on top of each other, to show the total'
+  horizontal:
+    type: boolean
+    description: 'For bar: bars that lie, with the labels at the left. Use it for long names or many bars'
+  show_values:
+    type: boolean
+    description: 'Write the number at each bar, point or part'
+  width:
+    type: integer
+    description: 'Pixels from left to right, 200 to 4000. Default 800'
+  height:
+    type: integer
+    description: 'Pixels from top to bottom, 200 to 4000. Default 450'
+  colors:
+    type: array
+    description: 'A colour for each series or part, as ["#2563eb", "#f59e0b"]. Without it, kdeps chooses'
+  min:
+    type: number
+    description: 'The lowest number of the value axis. Without it, kdeps chooses, and bars start at 0'
+  max:
+    type: number
+    description: 'The highest number of the value axis'
