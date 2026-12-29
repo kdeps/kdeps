@@ -1,4 +1,4 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.43.3"
 category: file
 description: Fill in a PDF form. Give the values by the names of the fields that pdf_form_read lists. The other fields stay as they are.
@@ -12,7 +12,7 @@ parameters:
     required: true
   file_path:
     type: string
-    description: 'Path of the new .pdf file. Its folder must exist'
+    description: 'Path of the new .pdf file. kdeps makes its folder when it is not there'
     required: true
   values:
     type: object

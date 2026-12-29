@@ -8,7 +8,7 @@ seeAlso: pdf_write, pdf_form_fill, load_document
 parameters:
   file_path:
     type: string
-    description: 'Path of the new .pdf file. Its folder must exist. It can be one of the sources, which is then replaced'
+    description: 'Path of the new .pdf file. kdeps makes its folder when it is not there. It can be one of the sources, which is then replaced'
     required: true
   sources:
     type: array

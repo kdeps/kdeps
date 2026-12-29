@@ -131,10 +131,10 @@ func TestSheetWrite(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, before, after, "an error changes nothing")
 
-	_, err = SheetWrite(t.Context(), map[string]any{
-		"file_path": filepath.Join(t.TempDir(), "none", "a.xlsx"), "rows": []any{},
-	})
-	require.Error(t, err)
+	inNewFolder := filepath.Join(t.TempDir(), "data", "a.xlsx")
+	_, err = SheetWrite(t.Context(), map[string]any{"file_path": inNewFolder, "rows": []any{}})
+	require.NoError(t, err, "the folder is made")
+	assert.FileExists(t, inNewFolder)
 }
 
 func TestSheetWrite_RunsAtTheSameTimeKeepAllRows(t *testing.T) {

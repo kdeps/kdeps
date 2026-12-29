@@ -82,20 +82,33 @@ func TestPDFWrite(t *testing.T) {
 	assert.ElementsMatch(t, []string{path, logo, filepath.ToSlash(logo)}, FilePaths("pdf_write", args))
 
 	for want, bad := range map[string]map[string]any{
-		"file_path is required":           {},
-		"ends with .pdf":                  {"file_path": "a.doc", "content": "x"},
-		"content is required":             {"file_path": path, "content": " "},
-		"size is a number":                {"file_path": path, "content": "x", "size": "big"},
-		"unknown paper":                   {"file_path": path, "content": "x", "paper": "B9"},
-		"logo: ":                          {"file_path": path, "content": "x", "logo": "none.png"},
-		"font: it is not a":               {"file_path": path, "content": "x", "font": logo},
-		"the picture none.png: ":          {"file_path": path, "content": "![](none.png)"},
-		"no" + string(filepath.Separator): {"file_path": filepath.Join(folder, "no", "a.pdf"), "content": "x"},
+		"file_path is required":  {},
+		"ends with .pdf":         {"file_path": "a.doc", "content": "x"},
+		"content is required":    {"file_path": path, "content": " "},
+		"size is a number":       {"file_path": path, "content": "x", "size": "big"},
+		"unknown paper":          {"file_path": path, "content": "x", "paper": "B9"},
+		"logo: ":                 {"file_path": path, "content": "x", "logo": "none.png"},
+		"font: it is not a":      {"file_path": path, "content": "x", "font": logo},
+		"the picture none.png: ": {"file_path": path, "content": "![](none.png)"},
 	} {
 		_, err = PDFWrite(t.Context(), bad)
 		require.ErrorContains(t, err, want)
 	}
 	assert.Len(t, readPDF(t, path), 2, "a call that fails leaves the file as it is")
+
+	// A folder that is not there yet is made, but not by a call that fails.
+	_, err = PDFWrite(
+		t.Context(),
+		map[string]any{"file_path": filepath.Join(folder, "bad", "a.pdf"), "content": "שלום"},
+	)
+	require.Error(t, err)
+	assert.NoDirExists(t, filepath.Join(folder, "bad"))
+	_, err = PDFWrite(
+		t.Context(),
+		map[string]any{"file_path": filepath.Join(folder, "new", "deep", "a.pdf"), "content": "x"},
+	)
+	require.NoError(t, err)
+	assert.Len(t, readPDF(t, filepath.Join(folder, "new", "deep", "a.pdf")), 1)
 }
 
 func TestPDFWrite_Workspace(t *testing.T) {
