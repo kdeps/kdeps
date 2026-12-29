@@ -19,7 +19,6 @@
 package worktree_test
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -293,32 +292,35 @@ func TestStagingIsTriedAgain(t *testing.T) {
 
 // Git takes a file with the size and the time of its checkout as not changed,
 // unless the index is as old as the file. A subagent can write such a file
-// within the second of the checkout, and with Windows line ends, "one" and
+// within the second of the checkout: with Windows line ends, "one" and
 // "right" are of one size.
 func TestAChangeOfTheSameSizeInTheSecondOfTheCheckout(t *testing.T) {
 	dir := repo(t)
+	run(t, dir, "config", "core.autocrlf", "true") // the default of Git for Windows
+	write(t, dir, "b.txt", "one\ntwo\n")
+	run(t, dir, "add", "-A")
+	run(t, dir, "commit", "--quiet", "-m", "second")
 	for try := 1; ; try++ {
 		c, err := worktree.New(t.Context(), dir)
 		require.NoError(t, err)
-		path := filepath.Join(c.Dir(), "a.txt")
+		path := filepath.Join(c.Dir(), "b.txt")
 		before, err := os.Stat(path)
 		require.NoError(t, err)
-		data, err := os.ReadFile(path) // with the line ends of the checkout
-		require.NoError(t, err)
-		require.NoError(t, os.WriteFile(path, bytes.Replace(data, []byte("9"), []byte("X"), 1), 0o600))
+		require.Equal(t, int64(len("one\r\ntwo\r\n")), before.Size())
+		require.NoError(t, os.WriteFile(path, []byte("right\ntwo\n"), 0o600))
 		after, err := os.Stat(path)
 		require.NoError(t, err)
-		second := before.ModTime().Truncate(time.Second)
 		// The agent works on, into the next second. The clock of the file
 		// system on Windows can be some milliseconds behind.
+		second := before.ModTime().Truncate(time.Second)
 		time.Sleep(time.Until(second.Add(time.Second + 200*time.Millisecond)))
 		res, err := c.Finish(t.Context(), false)
 		require.NoError(t, err)
-		assert.Equal(t, []string{"a.txt"}, res.Files)
-		assert.Equal(t, "1\n2\n3\n4\n5\n6\n7\n8\nX\n", read(t, dir, "a.txt"))
+		assert.Equal(t, []string{"b.txt"}, res.Files)
+		assert.Equal(t, "right\ntwo\n", read(t, dir, "b.txt"))
 		if after.ModTime().Truncate(time.Second).Equal(second) || try == 5 {
 			return // the write was in the second of the checkout
 		}
-		run(t, dir, "checkout", "--", "a.txt")
+		run(t, dir, "checkout", "--", "b.txt")
 	}
 }
