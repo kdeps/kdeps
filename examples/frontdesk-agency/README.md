@@ -29,8 +29,17 @@ POST /api/v1/inquiry
 
 ## Run it
 
+Install it from [kdeps.io](https://kdeps.io):
+
 ```bash
-cd examples/frontdesk-agency
+kdeps install frontdesk-agency
+export KDEPS_API_AUTH_TOKEN=dev-token
+kdeps exec frontdesk-agency
+```
+
+Or run it from the source folder:
+
+```bash
 kdeps validate .
 kdeps test .                          # 10 evals, no model and no network
 export KDEPS_API_AUTH_TOKEN=dev-token
@@ -99,7 +108,7 @@ person reads the draft before the business sends it.
 
 ## Settings
 
-Set these in the shell or in a `.env` file next to `agency.yaml`.
+Set these in the shell or in a `.env` file next to `agency.yaml` (after an install: `~/.kdeps/agents/frontdesk-agency/`).
 
 | Variable | Default | Use |
 |---|---|---|
@@ -113,19 +122,19 @@ For a dental practice:
 ```bash
 FRONTDESK_BUSINESS="a dental practice" \
 FRONTDESK_EMERGENCY_WORDS="bleeding|swelling|knocked out|severe pain|cannot breathe|can.t breathe" \
-kdeps run .
+kdeps exec frontdesk-agency
 ```
 
 ## Model
 
 The three model agents use `llama3.2:1b`, a local llamafile that kdeps
 downloads on the first run. For better triage, use a larger model: run
-`kdeps model llama3.2` (or a cloud model) in this folder.
+`kdeps model llama3.2` (or a cloud model) in the folder of the agency.
 
 ## Connect it
 
 - A web form or a chat widget sends its fields to `/api/v1/inquiry`.
 - For email, Telegram, Slack or WhatsApp, add a listener to the intake agent.
-  See `examples/telegram-bot`.
+  See the `telegram-bot` template: `kdeps new my-bot --template telegram-bot`.
 - For phone calls, transcribe the call with `transcribe_audio` and send the
-  text as `message`. See `examples/voice-assistant`.
+  text as `message`.

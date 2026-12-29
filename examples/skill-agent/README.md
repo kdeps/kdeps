@@ -16,9 +16,10 @@ The agent works in the folder where you start kdeps. Start it in the
 repository that you want to review:
 
 ```bash
+kdeps install skill-agent               # once, from kdeps.io
 cd ~/src/my-project                     # the target
 export KDEPS_API_AUTH_TOKEN=dev-token
-kdeps run /path/to/kdeps/examples/skill-agent
+kdeps exec skill-agent
 ```
 
 ```bash
@@ -36,8 +37,8 @@ The answer has the result of the skill as Markdown, in `data.result`.
 local folder with a `SKILL.md`:
 
 ```bash
-SKILL=mattpocock/skills/skills/engineering/diagnosing-bugs kdeps run /path/to/skill-agent
-SKILL=./my-skills/release-notes kdeps run /path/to/skill-agent
+SKILL=mattpocock/skills/skills/engineering/diagnosing-bugs kdeps exec skill-agent
+SKILL=./my-skills/release-notes kdeps exec skill-agent
 ```
 
 kdeps downloads a GitHub skill on the first request and keeps a copy for 24
@@ -80,6 +81,8 @@ model such as `llama3.2:1b` is not sufficient. To set one for this project, run
 `kdeps model <name>` in this folder.
 
 ## Test it
+
+In the source folder (`~/.kdeps/agents/skill-agent` after an install):
 
 ```bash
 kdeps validate .
