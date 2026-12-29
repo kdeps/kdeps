@@ -59,29 +59,48 @@ case "$(uname -s)" in
                 p=$(cat "/proc/$p/ppid" 2>/dev/null)
             done
         }
-        # _e2e_descendants PID prints the processes that PID started, deepest first.
-        _e2e_descendants() {
-            local f child
+        # _e2e_children PID prints the processes that PID started. read, not
+        # cat: this runs for every kill and must not start a process per pid.
+        _e2e_children() {
+            local f child parent
             for f in /proc/[0-9]*/ppid; do
+                parent=""
+                read -r parent 2>/dev/null <"$f" || true
+                [ "$parent" = "$1" ] || continue
                 child=${f#/proc/}
-                child=${child%/ppid}
-                [ "$(cat "$f" 2>/dev/null)" = "$1" ] || continue
-                _e2e_descendants "$child"
-                echo "$child"
+                echo "${child%/ppid}"
             done
         }
-        # taskkill /T asks a Windows service for the process tree. That service
-        # sometimes answers only after 5 minutes, so taskkill gets 20 seconds;
-        # after that the tree is read from /proc and killed one by one.
+        # A target that started other processes is a bash wrapper: the subshell
+        # of `timeout 60 kdeps run ... &`, or its watchdog. It is killed first
+        # and its children after it, never the other way round. taskkill /T on
+        # the wrapper stopped kdeps a moment before the wrapper; in that moment
+        # the wrapper saw kdeps exit and started its own cleanup, and when it
+        # died half-way through starting a process, that process held the
+        # script's `wait` on the wrapper for exactly 5 minutes (about 1 kill
+        # in 200 on a CI runner). A dead wrapper cannot react.
+        #
+        # A target with no children gets taskkill /T, which also stops what a
+        # native kdeps.exe started. taskkill /T asks a Windows service for the
+        # process tree. That service sometimes answers only after 5 minutes, so
+        # taskkill gets 20 seconds; after that the target is killed directly.
         _e2e_kill_tree() {
-            local winpid p
-            winpid=$(cat "/proc/$1/winpid" 2>/dev/null) || return 0
+            local winpid p children
+            children=$(_e2e_children "$1")
+            if [ -n "$children" ]; then
+                builtin kill -9 "$1" 2>/dev/null
+                for p in $children; do
+                    _e2e_kill_tree "$p"
+                done
+                return 0
+            fi
+            winpid=""
+            read -r winpid 2>/dev/null <"/proc/$1/winpid" || true
+            [ -n "$winpid" ] || return 0
             /usr/bin/timeout -k 5 20 taskkill //F //T //PID "$winpid" >/dev/null 2>&1
             case $? in 124 | 137) ;; *) return 0 ;; esac
-            echo "=== kill: taskkill did not answer in 20s for pid $1, killing its tree from /proc"
-            for p in $(_e2e_descendants "$1"); do
-                builtin kill -9 "$p" 2>/dev/null
-            done
+            echo "=== kill: taskkill did not answer in 20s for pid $1, killing it directly"
+            builtin kill -9 "$1" 2>/dev/null
         }
         kill() {
             local a check=0 own
