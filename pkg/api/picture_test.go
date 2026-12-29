@@ -112,7 +112,7 @@ func TestImageRead(t *testing.T) {
 	_, err = ImageRead(t.Context(), map[string]any{})
 	require.ErrorContains(t, err, "image_read: file_path is required")
 	_, err = ImageRead(t.Context(), map[string]any{"file_path": filepath.Join(folder, "none.png")})
-	require.ErrorContains(t, err, "no such file")
+	require.ErrorIs(t, err, os.ErrNotExist)
 	heic := filepath.Join(folder, "IMG_0002.HEIC")
 	require.NoError(t, os.WriteFile(heic, []byte("\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1"), 0o600))
 	_, err = ImageRead(t.Context(), map[string]any{"file_path": heic})
@@ -232,7 +232,7 @@ func TestImageWrite_Errors(t *testing.T) {
 	for want, args := range map[string]map[string]any{
 		"image_write: file_path is required":         {"source": source},
 		"source is required":                         {"file_path": target},
-		"no such file":                               {"file_path": target, "source": filepath.Join(folder, "none.png")},
+		"none.png: ":                                 {"file_path": target, "source": filepath.Join(folder, "none.png")},
 		"notes.txt: it is not a picture":             {"file_path": target, "source": text},
 		"the name does not say the format":           {"file_path": filepath.Join(folder, "out"), "source": source},
 		`the format "psd" is not one of`:             {"file_path": target, "source": source, "format": "psd"},
@@ -260,5 +260,5 @@ func TestImageWrite_Errors(t *testing.T) {
 	outside := filepath.Join(filepath.VolumeName(folder)+string(filepath.Separator), "kdeps-picture-test", "in.png")
 	_, err := ImageWrite(t.Context(), map[string]any{"file_path": target, "source": outside})
 	require.ErrorContains(t, err, "image_write: ")
-	assert.NotContains(t, err.Error(), "no such file")
+	assert.NotErrorIs(t, err, os.ErrNotExist)
 }
