@@ -76,6 +76,8 @@ func TestExpressionHints(t *testing.T) {
 		"set('a', htmlToMarkdown(get('t')))": "write toMarkdown(html)",
 		"set('a', stripHTML(get('t')))":      "write toMarkdown(html)",
 		"set('a', frontMatter(get('t')))":    "write fromMarkdown(text)",
+		"set('a', plot(get('t')))":           "write chart({type: 'bar', labels: labels, values: values})",
+		"set('a', barChart(get('t')))":       "write chart({type: 'bar', labels: labels, values: values})",
 	} {
 		errs := validator.AnalyzeWorkflow(&domain.Workflow{Resources: []*domain.Resource{{
 			ActionID: "a", Before: []domain.ActionConfig{{Expr: expr}},

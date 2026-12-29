@@ -504,6 +504,25 @@ filter(fromMarkdown(get('notes')).tasks, !.done)
 fromMarkdown(get('answer')).text
 ```
 
+
+## Charts
+
+### Chart(settings)
+Draws a chart from numbers and gives it as the text of an SVG picture. See [Charts and graphs](/workflow/charts) for full examples and for every setting.
+
+- **type**: `bar` (default), `line`, `area`, `pie` or `scatter`.
+- **labels**, **series**: The names along the axis, and a list of `{name, values}` with one value for each label. **values** is one row of numbers with no name.
+- **rows**, **x**, **y**: In place of labels and series: a list of rows, the column of the labels, and the columns of the numbers.
+- **title**, **x_label**, **y_label**: The texts of the chart.
+- **stacked**, **horizontal**, **show_values**: `true` or `false`.
+- **width**, **height**, **colors**, **min**, **max**: The size in pixels, a colour for each series, and the ends of the value axis.
+
+```yaml
+chart({type: 'bar', labels: ['Jan', 'Feb'], values: [3, 5]})
+chart({type: 'line', title: 'Sales', rows: get('rows'), x: 'month', y: ['sales', 'cost']})
+chart({type: 'pie', labels: ['North', 'South'], values: [420, 310], show_values: true})
+```
+
 ## String operations
 
 ### Case conversion

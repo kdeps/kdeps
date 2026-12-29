@@ -13,6 +13,7 @@ Expression helpers add safe nested-property access, null coalescing, JSON serial
 | `toJSON(data)` | Alias for `json()` |
 | `safe(obj, path)` | Safely access nested properties |
 | `toHTML(markdown)`, `toMarkdown(html)`, `fromMarkdown(text)` | Change Markdown into HTML and back, and read the parts of a Markdown text: see [Markdown and web pages](/workflow/markdown-html) |
+| `chart({type, labels, series})`, `chart({type, rows, x, y})` | Draw a bar, line, area, pie or scatter chart from numbers, as SVG text: see [Charts and graphs](/workflow/charts) |
 | `debug(obj)` | Format data for debugging |
 | `default(value, fallback)` | Null coalescing |
 | `urlencode(str)` | URL-encode a string |
