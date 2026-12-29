@@ -543,6 +543,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Put the Go caches on the temporary drive
+        # The 1.4 GB Go cache downloads in 11 seconds, but unpacking it into
+        # the home folder on C: took 2.5 minutes of every Windows job. D: is
+        # the runner's temporary drive, where the checkout already is.
+        id: gocache
+        shell: bash
+        run: |
+          if [ -d /d/ ]; then root='D:\go-cache'; else root="$USERPROFILE"'\go-cache'; fi
+          printf '%s\n' "GOCACHE=$root\\build" "GOMODCACHE=$root\\mod" >> "$GITHUB_ENV"
+          printf '%s\n' "dir=$root" >> "$GITHUB_OUTPUT"
+
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -559,9 +570,7 @@ jobs:
         # stale entry only costs the packages that changed.
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/AppData/Local/go-build
-            ~/go/pkg/mod
+          path: ${{ steps.gocache.outputs.dir }}
           key: go-windows-${{ hashFiles('go.sum') }}-
           restore-keys: |
             go-windows-${{ hashFiles('go.sum') }}-
@@ -678,6 +687,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Put the Go caches on the temporary drive
+        # The 1.4 GB Go cache downloads in 11 seconds, but unpacking it into
+        # the home folder on C: took 2.5 minutes of every Windows job. D: is
+        # the runner's temporary drive, where the checkout already is.
+        id: gocache
+        shell: bash
+        run: |
+          if [ -d /d/ ]; then root='D:\go-cache'; else root="$USERPROFILE"'\go-cache'; fi
+          printf '%s\n' "GOCACHE=$root\\build" "GOMODCACHE=$root\\mod" >> "$GITHUB_ENV"
+          printf '%s\n' "dir=$root" >> "$GITHUB_OUTPUT"
+
       - id: key
         shell: bash
         run: echo "key=go-windows-${{ hashFiles('go.sum') }}-$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
@@ -685,9 +705,7 @@ jobs:
       - id: lookup
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/AppData/Local/go-build
-            ~/go/pkg/mod
+          path: ${{ steps.gocache.outputs.dir }}
           key: ${{ steps.key.outputs.key }}
           lookup-only: true
 
@@ -702,9 +720,7 @@ jobs:
         if: steps.lookup.outputs.cache-hit != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/AppData/Local/go-build
-            ~/go/pkg/mod
+          path: ${{ steps.gocache.outputs.dir }}
           key: ${{ steps.key.outputs.key }}
           restore-keys: |
             go-windows-${{ hashFiles('go.sum') }}-
@@ -729,7 +745,5 @@ jobs:
         if: steps.lookup.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/AppData/Local/go-build
-            ~/go/pkg/mod
+          path: ${{ steps.gocache.outputs.dir }}
           key: ${{ steps.key.outputs.key }}
