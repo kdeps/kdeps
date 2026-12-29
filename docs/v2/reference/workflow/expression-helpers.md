@@ -9,7 +9,7 @@ Expression helpers add safe nested-property access, null coalescing, JSON serial
 
 | Function | Purpose |
 |----------|---------|
-| `json(data)` | Convert data to JSON string |
+| `json(data, indent?)` | Convert data to JSON string |
 | `toJSON(data)` | Alias for `json()` |
 | `safe(obj, path)` | Safely access nested properties |
 | `debug(obj)` | Format data for debugging |
@@ -97,7 +97,7 @@ safe(object, path)
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `object` | object | The object to traverse |
-| `path` | string | Dot-separated path to the property |
+| `path` | string | Dot-separated path to the property. A list takes a number, as `orders[0]` or `orders.0`; `-1` is the last item, and `orders[*].total` gives the total of every item. |
 
 ### Examples
 

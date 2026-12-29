@@ -62,6 +62,15 @@ func TestExpressionHints(t *testing.T) {
 		"set('a', toFixed(get('t')))":        "write formatNumber(number, digits)",
 		"set('a', strftime(get('t')))":       "write formatDate(date, 'YYYY-MM-DD')",
 		"set('a', today())":                  "write formatDate(now())",
+		"set('a', parseJSON(get('t')))":      "write fromJSON(text)",
+		"set('a', stringify(get('t')))":      "write json(value)",
+		"set('a', parseXML(get('t')))":       "write fromXML(text)",
+		"set('a', yaml(get('t')))":           "write fromYAML(text)",
+		"set('a', yamlDump(get('t')))":       "write toYAML(value)",
+		"set('a', parseTOML(get('t')))":      "write fromTOML(text)",
+		"set('a', ndjson(get('t')))":         "write fromJSONL(text)",
+		"set('a', writeJSONL(get('t')))":     "write toJSONL(rows)",
+		"set('a', jsonPath(get('t'), 'a'))":  "write safe(value, 'orders[0].customer.name')",
 	} {
 		errs := validator.AnalyzeWorkflow(&domain.Workflow{Resources: []*domain.Resource{{
 			ActionID: "a", Before: []domain.ActionConfig{{Expr: expr}},
