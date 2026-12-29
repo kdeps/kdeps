@@ -21,6 +21,7 @@ package export
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 
@@ -77,6 +78,7 @@ func RouterRelease(opts K8sOptions) string {
 // GenerateRouterValues returns the Helm values of the llm-d router for the
 // pods of GenerateK8sManifests.
 func GenerateRouterValues(opts K8sOptions) (string, error) {
+	opts.GPU = strings.ToLower(strings.TrimSpace(opts.GPU))
 	if opts.Router == "" {
 		return "", errors.New("router is required")
 	}
@@ -84,7 +86,7 @@ func GenerateRouterValues(opts K8sOptions) (string, error) {
 		return "", err
 	}
 	port := opts.Recipe.API.Port
-	values := map[string]any{"router": map[string]any{
+	router := map[string]any{
 		// The proxy of the router finds the pods by label, so the cluster
 		// does not need the CRDs of the Gateway API.
 		"inferencePool": map[string]any{"create": false},
@@ -96,8 +98,14 @@ func GenerateRouterValues(opts K8sOptions) (string, error) {
 		"extraServicePorts": []map[string]any{
 			{"name": "http", "port": port, "protocol": "TCP", "targetPort": routerProxyPort},
 		},
-	}}
-	out, err := yaml.Marshal(values)
+	}
+	if opts.Prefill > 0 {
+		router["epp"] = map[string]any{
+			"pluginsConfigFile":   prefillPluginsFile,
+			"pluginsCustomConfig": map[string]string{prefillPluginsFile: prefillPlugins},
+		}
+	}
+	out, err := yaml.Marshal(map[string]any{"router": router})
 	if err != nil {
 		return "", err
 	}

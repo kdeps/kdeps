@@ -49,6 +49,8 @@ type llmExportK8sFlags struct {
 	GPU              string
 	GPUs             int
 	Router           string
+	Prefill          int
+	RDMAResource     string
 	Storage          string
 	NoClientHint     bool
 }
@@ -87,6 +89,8 @@ a volume that keeps it. --gpu asks the cluster for one GPU per pod.
 Distributed inference, for the engines vllm and sglang:
   --gpus N         splits one model over N GPUs of a pod
   --router llm-d   puts the llm-d router in front of the pods of --replicas
+  --prefill N      adds N pods that only read prompts, and the pods of
+                   --replicas then only write the answers (vllm, needs --router)
 
 With --router, kdeps also writes the Helm values of the router next to the
 manifests, and shows the commands that install both:
@@ -112,6 +116,10 @@ No workflow path is required.`,
 	cmd.Flags().StringVar(&f.GPU, "gpu", "", "Ask for a GPU per pod: cuda|rocm|intel")
 	cmd.Flags().IntVar(&f.GPUs, "gpus", 1, "GPUs per pod: the engine splits the model over them (vllm, sglang)")
 	cmd.Flags().StringVar(&f.Router, "router", "", "Router in front of the pods: llm-d (vllm, sglang; needs --output)")
+	cmd.Flags().IntVar(&f.Prefill, "prefill", 0,
+		"Pods that only read prompts; the pods of --replicas then only write answers (vllm; needs --router llm-d)")
+	cmd.Flags().StringVar(&f.RDMAResource, "rdma-resource", "",
+		"Name of the fast network resource of the cluster, for example rdma/ib: each pod asks for one (needs --prefill)")
 	cmd.Flags().StringVar(&f.Storage, "storage", "", "Size of a volume that keeps downloaded models, for example 50Gi")
 	cmd.Flags().BoolVar(&f.NoClientHint, "no-client-hint", false, "Do not print client-config snippet")
 	_ = cmd.MarkFlagRequired("engine")
@@ -136,6 +144,8 @@ func runLLMExportK8s(cmd *cobra.Command, f *llmExportK8sFlags) error {
 		GPU:              f.GPU,
 		GPUs:             f.GPUs,
 		Router:           f.Router,
+		Prefill:          f.Prefill,
+		RDMAResource:     f.RDMAResource,
 		Storage:          f.Storage,
 	}
 	if f.Router != "" && f.Output == "" {
@@ -202,8 +212,16 @@ func printK8sNotes(w io.Writer, f *llmExportK8sFlags, r *recipe.Recipe) {
 	if f.TokenSecretName != "" {
 		fmt.Fprintln(w, notices.Text("llm.k8s.secret", "secret", f.TokenSecretName, "key", "token"))
 	}
+	if f.Prefill > 0 && f.RDMAResource == "" {
+		fmt.Fprintln(w, notices.Text("llm.k8s.no_rdma"))
+	}
 	if f.Storage == "" && r.Models.CacheDir != "" {
-		fmt.Fprintln(w, notices.Text("llm.k8s.no_storage"))
+		// --storage is a volume for one pod.
+		if f.Replicas > 1 || f.Prefill > 0 {
+			fmt.Fprintln(w, notices.Text("llm.k8s.no_storage_many"))
+		} else {
+			fmt.Fprintln(w, notices.Text("llm.k8s.no_storage"))
+		}
 	}
 }
 

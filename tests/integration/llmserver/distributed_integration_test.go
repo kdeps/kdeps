@@ -29,11 +29,13 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/export"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/image"
+	"github.com/kdeps/kdeps/v3/pkg/llmserver/recipe"
 )
 
-// TestStockRecipesSplitAModelOverGPUs runs the entrypoint of the stock vllm
-// and sglang recipes with a stand-in for python3 that prints its arguments.
-func TestStockRecipesSplitAModelOverGPUs(t *testing.T) {
+// runEntrypoint runs the entrypoint of a recipe with a stand-in for python3,
+// and returns the arguments that the engine gets.
+func runEntrypoint(t *testing.T, r *recipe.Recipe, env ...string) string {
+	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("the stand-in for python3 is a shell script")
 	}
@@ -41,40 +43,67 @@ func TestStockRecipesSplitAModelOverGPUs(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(bin, "python3"), []byte("#!/bin/sh\necho \"$@\"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
+	entry, err := image.RenderEntrypoint(image.BuildRequest{Recipe: r, Model: "org/m"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("sh", "-c", entry)
+	cmd.Env = append([]string{"PATH=" + bin + ":" + os.Getenv("PATH"), "LLM_MODEL=org/m"}, env...)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("%s: %v\n%s", r.ID, err, out)
+	}
+	return string(out)
+}
+
+func stockRecipe(t *testing.T, id string) *recipe.Recipe {
+	t.Helper()
+	e, err := catalog.Get(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &e.Recipe
+}
+
+func TestStockRecipesSplitAModelOverGPUs(t *testing.T) {
 	for _, id := range []string{"vllm", "sglang"} {
-		e, err := catalog.Get(id)
-		if err != nil {
-			t.Fatal(err)
-		}
-		entry, err := image.RenderEntrypoint(image.BuildRequest{Recipe: &e.Recipe, Model: "org/m"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		run := func(env ...string) string {
-			cmd := exec.Command("sh", "-c", entry)
-			cmd.Env = append([]string{"PATH=" + bin + ":" + os.Getenv("PATH"), "LLM_MODEL=org/m"}, env...)
-			out, runErr := cmd.CombinedOutput()
-			if runErr != nil {
-				t.Fatalf("%s: %v\n%s", id, runErr, out)
-			}
-			return string(out)
-		}
-		if out := run("LLM_GPUS=4"); !strings.Contains(out, "--tensor-parallel-size 4") {
+		r := stockRecipe(t, id)
+		if out := runEntrypoint(t, r, "LLM_GPUS=4"); !strings.Contains(out, "--tensor-parallel-size 4") {
 			t.Errorf("%s does not use 4 GPUs: %s", id, out)
 		}
-		if out := run(); strings.Contains(out, "tensor-parallel") {
+		if out := runEntrypoint(t, r); strings.Contains(out, "tensor-parallel") {
 			t.Errorf("%s without LLM_GPUS: %s", id, out)
 		}
+	}
+}
 
+func TestStockVLLMRunsAsADecodePod(t *testing.T) {
+	r := stockRecipe(t, "vllm")
+	kv := `{"kv_connector":"NixlConnector","kv_role":"kv_consumer"}`
+	out := runEntrypoint(t, r, "LLM_API_PORT=8200", "LLM_KV_TRANSFER="+kv)
+	if !strings.Contains(out, "--port 8200") || !strings.Contains(out, "--kv-transfer-config "+kv) {
+		t.Errorf("a decode pod: %s", out)
+	}
+	if out = runEntrypoint(t, r); !strings.Contains(out, "--port 8000") || strings.Contains(out, "kv-transfer") {
+		t.Errorf("a normal pod: %s", out)
+	}
+}
+
+func TestStockRecipesBehindTheRouter(t *testing.T) {
+	for _, id := range []string{"vllm", "sglang"} {
 		opts := export.K8sOptions{
-			Recipe: &e.Recipe, Image: "t:1", Model: "org/m",
+			Recipe: stockRecipe(t, id), Image: "t:1", Model: "org/m",
 			GPU: "cuda", GPUs: 2, Replicas: 2, Router: export.RouterLLMD,
 		}
-		if _, err = export.GenerateK8sManifests(opts); err != nil {
+		if _, err := export.GenerateK8sManifests(opts); err != nil {
 			t.Errorf("%s: %v", id, err)
 		}
-		if _, err = export.GenerateRouterValues(opts); err != nil {
+		if _, err := export.GenerateRouterValues(opts); err != nil {
 			t.Errorf("%s: %v", id, err)
+		}
+		opts.Prefill = 1
+		if _, err := export.GenerateK8sManifests(opts); (err == nil) != (id == "vllm") {
+			t.Errorf("%s with --prefill: %v", id, err)
 		}
 	}
 }

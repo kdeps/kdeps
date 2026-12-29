@@ -106,6 +106,19 @@ func TestRunLLMExportK8s_Router(t *testing.T) {
 		}
 	}
 
+	if !strings.Contains(errOut.String(), "--pull-at-build") || strings.Contains(errOut.String(), "--storage") {
+		t.Errorf("--storage is for one pod only:\n%s", errOut.String())
+	}
+
+	errOut.Reset()
+	f.Prefill = 2
+	if err := runLLMExportK8s(cmd, f); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(errOut.String(), "--rdma-resource") {
+		t.Errorf("no word about the network:\n%s", errOut.String())
+	}
+
 	// A folder with the name of the values file: the error reaches the user.
 	f.Output = filepath.Join(t.TempDir(), "a.yaml")
 	if err := os.Mkdir(strings.TrimSuffix(f.Output, ".yaml")+"-router-values.yaml", 0o700); err != nil {

@@ -46,6 +46,12 @@ type K8sOptions struct {
 	GPUs int
 	// Router is the router in front of the pods: "" (a plain Service) or RouterLLMD.
 	Router string
+	// Prefill is how many pods only read prompts. The pods of Replicas then
+	// only write the answers. 0: each pod does both.
+	Prefill int
+	// RDMAResource is the resource name of the fast network of the cluster,
+	// such as rdma/ib. Each prefill and decode pod asks for one.
+	RDMAResource string
 	// Storage is the size of a volume for downloaded models, e.g. "50Gi".
 	Storage string
 }
@@ -99,7 +105,10 @@ func (opts K8sOptions) check() error {
 	if err := opts.checkGPUs(); err != nil {
 		return err
 	}
-	return opts.checkRouter()
+	if err := opts.checkRouter(); err != nil {
+		return err
+	}
+	return opts.checkPrefill()
 }
 
 // checkGPUs finds a GPU count that the engine would not use.
@@ -129,92 +138,105 @@ func (opts K8sOptions) resourceName() string {
 // GenerateK8sManifests returns Deployment + Service YAML for an LLM appliance.
 // Behind a router there is no Service: the router has its own.
 // This is not the workflow Generator — no API server / web server ports.
-//
-//nolint:funlen // manifest template is intentionally linear
 func GenerateK8sManifests(opts K8sOptions) (string, error) {
 	opts.GPU = strings.ToLower(strings.TrimSpace(opts.GPU))
 	if err := opts.check(); err != nil {
 		return "", err
 	}
-	r := opts.Recipe
 	name := opts.resourceName()
-	replicas := opts.Replicas
-	if replicas <= 0 {
-		replicas = 1
-	}
-	port := r.API.Port
-	model := opts.Model
-	if model == "" {
-		model = r.Models.Default
+	port := opts.Recipe.API.Port
+	if opts.Model == "" {
+		opts.Model = opts.Recipe.Models.Default
 	}
 
 	var b strings.Builder
 	if opts.Storage != "" {
 		writePVC(&b, name, opts.Storage)
 	}
-	// Deployment
-	fmt.Fprintf(&b, "apiVersion: apps/v1\n")
-	fmt.Fprintf(&b, "kind: Deployment\n")
-	fmt.Fprintf(&b, "metadata:\n")
-	fmt.Fprintf(&b, "  name: %s\n", name)
-	fmt.Fprintf(&b, "  labels:\n")
-	fmt.Fprintf(&b, "    app.kubernetes.io/name: %s\n", name)
-	fmt.Fprintf(&b, "    app.kubernetes.io/component: llm-server\n")
-	fmt.Fprintf(&b, "    org.kdeps.llm-engine: %s\n", r.ID)
-	fmt.Fprintf(&b, "spec:\n")
-	fmt.Fprintf(&b, "  replicas: %d\n", replicas)
-	if opts.Storage != "" {
-		// The new pod can mount the volume only after the old one is gone.
-		b.WriteString("  strategy:\n    type: Recreate\n")
+	if opts.Prefill > 0 {
+		writeDeployment(&b, opts, podRole{name: rolePrefill, replicas: opts.Prefill, port: port})
+		b.WriteString("---\n")
+		writeDeployment(&b, opts, podRole{name: roleDecode, replicas: opts.Replicas, port: decodeEnginePort})
+		b.WriteString("---\n")
+		writeRolePolicy(&b, opts)
+		return b.String(), nil
 	}
-	fmt.Fprintf(&b, "  selector:\n")
-	fmt.Fprintf(&b, "    matchLabels:\n")
-	fmt.Fprintf(&b, "      app.kubernetes.io/name: %s\n", name)
-	fmt.Fprintf(&b, "  template:\n")
-	fmt.Fprintf(&b, "    metadata:\n")
-	fmt.Fprintf(&b, "      labels:\n")
-	fmt.Fprintf(&b, "        app.kubernetes.io/name: %s\n", name)
-	fmt.Fprintf(&b, "        app.kubernetes.io/component: llm-server\n")
-	if opts.Router != "" {
-		// llm-d reads the metrics of the pod by the names of this engine.
-		fmt.Fprintf(&b, "        llm-d.ai/engine-type: %s\n", r.Engine.Kind)
-	}
-	fmt.Fprintf(&b, "    spec:\n")
-	fmt.Fprintf(&b, "      containers:\n")
-	fmt.Fprintf(&b, "        - name: llm\n")
-	fmt.Fprintf(&b, "          image: %s\n", opts.Image)
-	fmt.Fprintf(&b, "          ports:\n")
-	fmt.Fprintf(&b, "            - name: openai\n")
-	fmt.Fprintf(&b, "              containerPort: %d\n", port)
-	writeK8sEnv(&b, opts, model)
-	// The first start can download the model: Kubernetes waits for it up to an
-	// hour before the two other probes begin.
-	writeProbe(&b, "startupProbe", r.API.Health.Path, startupFailures)
-	writeProbe(&b, "readinessProbe", r.API.Health.Path, probeFailures)
-	writeProbe(&b, "livenessProbe", r.API.Health.Path, probeFailures)
-	writeK8sResources(&b, r.Resources.MemoryHint, gpuResource(opts.GPU), max(opts.GPUs, 1))
-	writeK8sVolumes(&b, opts, name)
+	writeDeployment(&b, opts, podRole{replicas: opts.Replicas, port: port})
 	if opts.Router != "" {
 		return b.String(), nil
 	}
 	b.WriteString("---\n")
-	// Service
-	fmt.Fprintf(&b, "apiVersion: v1\n")
-	fmt.Fprintf(&b, "kind: Service\n")
-	fmt.Fprintf(&b, "metadata:\n")
-	fmt.Fprintf(&b, "  name: %s\n", name)
-	fmt.Fprintf(&b, "  labels:\n")
-	fmt.Fprintf(&b, "    app.kubernetes.io/name: %s\n", name)
-	fmt.Fprintf(&b, "    app.kubernetes.io/component: llm-server\n")
-	fmt.Fprintf(&b, "spec:\n")
-	fmt.Fprintf(&b, "  selector:\n")
-	fmt.Fprintf(&b, "    app.kubernetes.io/name: %s\n", name)
-	fmt.Fprintf(&b, "  ports:\n")
-	fmt.Fprintf(&b, "    - name: openai\n")
-	fmt.Fprintf(&b, "      port: %d\n", port)
-	fmt.Fprintf(&b, "      targetPort: openai\n")
-	fmt.Fprintf(&b, "  type: ClusterIP\n")
+	writeK8sService(&b, name, port)
 	return b.String(), nil
+}
+
+func writeDeployment(b *strings.Builder, opts K8sOptions, role podRole) {
+	r := opts.Recipe
+	name := opts.resourceName()
+	fmt.Fprintf(b, "apiVersion: apps/v1\n")
+	fmt.Fprintf(b, "kind: Deployment\n")
+	fmt.Fprintf(b, "metadata:\n")
+	fmt.Fprintf(b, "  name: %s\n", name+role.suffix())
+	fmt.Fprintf(b, "  labels:\n")
+	fmt.Fprintf(b, "    app.kubernetes.io/name: %s\n", name)
+	fmt.Fprintf(b, "    app.kubernetes.io/component: llm-server\n")
+	fmt.Fprintf(b, "    org.kdeps.llm-engine: %s\n", r.ID)
+	fmt.Fprintf(b, "spec:\n")
+	fmt.Fprintf(b, "  replicas: %d\n", max(role.replicas, 1))
+	if opts.Storage != "" {
+		// The new pod can mount the volume only after the old one is gone.
+		b.WriteString("  strategy:\n    type: Recreate\n")
+	}
+	fmt.Fprintf(b, "  selector:\n")
+	fmt.Fprintf(b, "    matchLabels:\n")
+	fmt.Fprintf(b, "      app.kubernetes.io/name: %s\n", name)
+	role.writeLabel(b, "      ")
+	fmt.Fprintf(b, "  template:\n")
+	fmt.Fprintf(b, "    metadata:\n")
+	fmt.Fprintf(b, "      labels:\n")
+	fmt.Fprintf(b, "        app.kubernetes.io/name: %s\n", name)
+	fmt.Fprintf(b, "        app.kubernetes.io/component: llm-server\n")
+	role.writeLabel(b, "        ")
+	if opts.Router != "" {
+		// llm-d reads the metrics of the pod by the names of this engine.
+		fmt.Fprintf(b, "        llm-d.ai/engine-type: %s\n", r.Engine.Kind)
+	}
+	fmt.Fprintf(b, "    spec:\n")
+	if role.name == roleDecode {
+		writeSidecar(b, r.API.Port)
+	}
+	fmt.Fprintf(b, "      containers:\n")
+	fmt.Fprintf(b, "        - name: llm\n")
+	fmt.Fprintf(b, "          image: %s\n", opts.Image)
+	fmt.Fprintf(b, "          ports:\n")
+	fmt.Fprintf(b, "            - name: openai\n")
+	fmt.Fprintf(b, "              containerPort: %d\n", role.port)
+	writeK8sEnv(b, opts, role)
+	// The first start can download the model: Kubernetes waits for it up to an
+	// hour before the two other probes begin.
+	writeProbe(b, "startupProbe", r.API.Health.Path, startupFailures)
+	writeProbe(b, "readinessProbe", r.API.Health.Path, probeFailures)
+	writeProbe(b, "livenessProbe", r.API.Health.Path, probeFailures)
+	writeK8sResources(b, opts)
+	writeK8sVolumes(b, opts, name)
+}
+
+func writeK8sService(b *strings.Builder, name string, port int) {
+	fmt.Fprintf(b, "apiVersion: v1\n")
+	fmt.Fprintf(b, "kind: Service\n")
+	fmt.Fprintf(b, "metadata:\n")
+	fmt.Fprintf(b, "  name: %s\n", name)
+	fmt.Fprintf(b, "  labels:\n")
+	fmt.Fprintf(b, "    app.kubernetes.io/name: %s\n", name)
+	fmt.Fprintf(b, "    app.kubernetes.io/component: llm-server\n")
+	fmt.Fprintf(b, "spec:\n")
+	fmt.Fprintf(b, "  selector:\n")
+	fmt.Fprintf(b, "    app.kubernetes.io/name: %s\n", name)
+	fmt.Fprintf(b, "  ports:\n")
+	fmt.Fprintf(b, "    - name: openai\n")
+	fmt.Fprintf(b, "      port: %d\n", port)
+	fmt.Fprintf(b, "      targetPort: openai\n")
+	fmt.Fprintf(b, "  type: ClusterIP\n")
 }
 
 // shmSize is the shared memory of a pod with more than one GPU. The engine
@@ -245,7 +267,8 @@ func writePVC(b *strings.Builder, name, size string) {
 	fmt.Fprintf(b, "      storage: %q\n---\n", size)
 }
 
-func writeK8sEnv(b *strings.Builder, opts K8sOptions, model string) {
+func writeK8sEnv(b *strings.Builder, opts K8sOptions, role podRole) {
+	model := opts.Model
 	secret := func(env, name, key string) {
 		fmt.Fprintf(b, "            - name: %s\n              valueFrom:\n                secretKeyRef:\n", env)
 		fmt.Fprintf(b, "                  name: %s\n                  key: %s\n", name, key)
@@ -255,7 +278,7 @@ func writeK8sEnv(b *strings.Builder, opts K8sOptions, model string) {
 	if opts.Recipe.ModelFileFormat() != "" {
 		model = ""
 	}
-	if model == "" && opts.GPUs <= 1 && opts.APIKeySecretName == "" && opts.TokenSecretName == "" {
+	if model == "" && opts.GPUs <= 1 && role.name == "" && opts.APIKeySecretName == "" && opts.TokenSecretName == "" {
 		return
 	}
 	b.WriteString("          env:\n")
@@ -265,6 +288,7 @@ func writeK8sEnv(b *strings.Builder, opts K8sOptions, model string) {
 	if opts.GPUs > 1 {
 		fmt.Fprintf(b, "            - name: %s\n              value: \"%d\"\n", gpusEnv, opts.GPUs)
 	}
+	role.writeEnv(b)
 	if opts.APIKeySecretName != "" {
 		b.WriteString("            - name: LLM_AUTH_REQUIRED\n              value: \"true\"\n")
 		secret("LLM_API_KEY", opts.APIKeySecretName, "api-key")
@@ -297,7 +321,8 @@ func writeProbe(b *strings.Builder, probe, path string, failures int) {
 	)
 }
 
-func writeK8sResources(b *strings.Builder, memory, gpu string, gpus int) {
+func writeK8sResources(b *strings.Builder, opts K8sOptions) {
+	memory, gpu := opts.Recipe.Resources.MemoryHint, gpuResource(opts.GPU)
 	if memory == "" && gpu == "" {
 		return
 	}
@@ -306,7 +331,10 @@ func writeK8sResources(b *strings.Builder, memory, gpu string, gpus int) {
 		fmt.Fprintf(b, "            requests:\n              memory: %q\n", memory)
 	}
 	if gpu != "" {
-		fmt.Fprintf(b, "            limits:\n              %s: %d\n", gpu, gpus)
+		fmt.Fprintf(b, "            limits:\n              %s: %d\n", gpu, max(opts.GPUs, 1))
+	}
+	if opts.RDMAResource != "" {
+		fmt.Fprintf(b, "              %s: 1\n", opts.RDMAResource)
 	}
 }
 
