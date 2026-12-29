@@ -286,7 +286,7 @@ Use it for a large model with long prompts, for example 10,000 tokens in and 1,0
 
 - **The network must be fast.** The pods send many gigabytes to each other. If the cluster has RDMA, give its resource name with `--rdma-resource`. Your administrator or your cloud provider has the name. Without RDMA, use `--prefill` only for tests.
 - The cluster must have Kubernetes 1.29 or newer, because the decode pod has a sidecar.
-- `llm.yaml` has a `NetworkPolicy`. Only the router and the pods themselves can connect to the pods. If Prometheus reads the metrics of the pods, add it to the policy.
+- `llm.yaml` has a `NetworkPolicy`. Only the router and the pods themselves can connect to the pods. This works only if the network plugin of the cluster applies policies. Without it, any pod in the cluster can use the sidecar to call other addresses. If Prometheus reads the metrics of the pods, add it to the policy.
 - If you installed the same name without `--prefill` before, delete that Deployment first: `kubectl delete deployment kdeps-llm-vllm`.
 - If you change the image, update both Deployments. If a prefill pod restarts and requests then fail, restart the decode pods. llm-d lists this as a [known limit](https://github.com/llm-d/llm-d/blob/main/docs/operations/disaggregation/vllm.md#known-nixl-connector-issues-and-limitations) of vLLM.
 
