@@ -282,6 +282,7 @@ export default defineConfig({
     nav: [
       { text: 'Start', link: '/start/' },
       { text: 'Workflow', link: '/workflow/' },
+      { text: 'Agent loop', link: '/workflow/agent-loop/' },
       { text: 'Agencies', link: '/agencies/' },
       { text: 'LLM server', link: '/llm-server/' },
       { text: 'Deploy', link: '/deploy/' },
