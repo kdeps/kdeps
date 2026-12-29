@@ -83,6 +83,24 @@ func otherLanguages(name string) string {
 		return "toTable(rows)"
 	case "redact", "anonymize", "anonymise", "scrub", "maskpii", "removepii":
 		return "mask(text)"
+	case "parsejson", "jsonparse", "json_decode", "jsondecode", "loads":
+		return "fromJSON(text)"
+	case "stringify", "jsonstringify", "json_encode", "jsonencode", "dumps":
+		return "json(value)"
+	case "xml", "parsexml", "xmlparse", "readxml", "xmltojson", "xml2json":
+		return "fromXML(text)"
+	case "yaml", "parseyaml", "yamlparse", "readyaml", "loadyaml", "fromyml":
+		return "fromYAML(text)"
+	case "toyml", "yamldump", "writeyaml":
+		return "toYAML(value)"
+	case "toml", "parsetoml", "readtoml":
+		return "fromTOML(text)"
+	case "jsonl", "ndjson", "fromndjson", "parsejsonl", "readjsonl", "jsonlines":
+		return "fromJSONL(text)"
+	case "tondjson", "writejsonl":
+		return "toJSONL(rows)"
+	case "jsonpath", "jq", "dig", "pluck", "getpath":
+		return "safe(value, 'orders[0].customer.name')"
 	case "today":
 		return "formatDate(now())"
 	default:

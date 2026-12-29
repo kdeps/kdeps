@@ -69,25 +69,37 @@ info('client')               # Name of the API client (api_clients), or ''
 
 Utilities to convert, inspect, and safely go through data structures.
 
-### Json(data)
-Converts data to a JSON string.
+### Json(data, indent?)
+Converts data to a JSON string. `toJSON` is another name for it.
 
 - **data**: The data to stringify.
+- **indent**: The number of spaces for each level. Without it the JSON is on one line.
 
 **Examples:**
 ```yaml
 json(get('userData'))        # Convert object to JSON string
+json(get('userData'), 2)     # The same with line breaks, for a file that people read
+```
+
+### FromJSON(text)
+Reads JSON text into a value. A text that is not JSON gives nothing. A value that is already an object or a list stays as it is.
+
+```yaml
+fromJSON(output('load')).documents[0].content
 ```
 
 ### Safe(obj, path)
 Safely accesses nested properties without panicking on nil values.
 
-- **obj**: The object to access.
-- **path**: Dot-notation path to the property.
+- **obj**: The object or list to access.
+- **path**: The names on the way, with dots between them. A list takes a number, as `[0]` or `.0`; `-1` is the last item. `[*]` takes every item of a list. A name with a dot in it is written `["full.name"]`.
 
 **Examples:**
 ```yaml
-safe(user, "profile.address.city") # Returns city or nil if path invalid
+safe(user, "profile.address.city")       # Returns city or nil if path invalid
+safe(data, "orders[0].customer.name")    # The first order
+safe(data, "orders[-1].lines[0].sku")    # The last order
+safe(data, "orders[*].total")            # The total of every order, as a list
 ```
 
 ### Debug(obj)
@@ -390,6 +402,59 @@ toTable(get('orders'), ['customer', 'total'], 'html')
 ```
 
 See [Make a report](/workflow/reports) for a full example.
+
+## Data files
+
+These functions read the text of a data file into a value, and write a value as such a text. A text that a function cannot read stops the step with an error that names the line. See [JSON, XML, YAML and other data files](/workflow/data-files) for full examples.
+
+### FromXML(text, options?)
+Reads XML into an object with the root element as its one field. An element with only text is that text. An element with attributes or elements in it is an object: an attribute is under `@name` and the text under `#text`. An element that is there more than once is a list. A prefix such as `cbc:` is left out of the names. Every value is a text.
+
+- **lists**: The names of the elements that are always a list, also when there is one.
+- **attributes**: `false` leaves the attributes out.
+
+```yaml
+fromXML(input('fileContent')).Invoice.ID
+fromXML(get('xml'), {lists: ['InvoiceLine'], attributes: false}).Invoice.InvoiceLine
+sum(fromXML(get('xml'), {lists: ['Line'], attributes: false}).Order.Line, float(.Amount))
+```
+
+### ToXML(value, options?)
+Writes a value as XML, by the rules of `fromXML`. The value is an object with one field, which is the root element.
+
+- **root**: The name of the root element, for a value that has none.
+- **indent**: The number of spaces for each level. Default 2; `0` writes one line.
+- **declaration**: `true` starts the text with `<?xml version="1.0" encoding="UTF-8"?>`.
+- **order**: The names of the elements that come first in their parent, in this order. The other elements follow in alphabetical order.
+
+```yaml
+toXML({order: {'@id': 12, item: ['Helmet', 'Lamp']}})
+toXML(get('invoice'), {root: 'Invoice', declaration: true, order: ['ID', 'IssueDate']})
+```
+
+### FromYAML(text) / toYAML(value)
+Reads YAML, and writes a value as YAML. A date is a text. A file with more than one document gives a list of them.
+
+```yaml
+fromYAML(input('fileContent')).open.sat
+toYAML(get('settings'))
+```
+
+### FromTOML(text) / toTOML(value)
+Reads TOML, and writes an object as TOML. A date is a text. `toTOML` leaves out a field without a value.
+
+```yaml
+fromTOML(input('fileContent')).server.port
+toTOML({server: {port: 8080}})
+```
+
+### FromJSONL(text) / toJSONL(rows)
+Reads JSON lines (`.jsonl`, `.ndjson`) into a list with a value for each line, and writes a list as JSON lines. Empty lines are left out.
+
+```yaml
+filter(fromJSONL(input('fileContent')), .level == 'error')
+toJSONL(get('orders'))
+```
 
 ## String operations
 
