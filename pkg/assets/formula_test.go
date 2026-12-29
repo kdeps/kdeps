@@ -84,7 +84,9 @@ func TestWriteFormulas_LatestVersionOfEachItem(t *testing.T) {
 
 func TestWriteFormulas_DescriptionFromFile(t *testing.T) {
 	withSource(t, fstest.MapFS{
-		"harness/safety.yaml":                  {Data: []byte("version: 1.0.0\ndescription: |\n  Safety rules.\n  More.\n")},
+		"harness/safety.yaml": {
+			Data: []byte("version: 1.0.0\ndescription: |\n  Safety rules.\n  More.\n"),
+		},
 		"components/email_send/template.yaml":  {Data: []byte("version: 1.0.0\n")},
 		"components/email_send/component.yaml": {Data: []byte("metadata:\n  description: Send an email\n")},
 	})
