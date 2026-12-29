@@ -1,6 +1,6 @@
 # Quickstart
 
-Make an AI agent with an HTTP API on your own computer in about five minutes. You need no account, no API key and no model download.
+Make an AI agent with a web page and an HTTP API on your own computer in about five minutes. You need no account, no API key and no model download.
 
 ```text
 install kdeps -> kdeps new -> kdeps run --dev -> ask a question
@@ -52,6 +52,8 @@ my-agent/
   resources/
     llm.yaml         # step 1: checks the question, asks the model
     response.yaml    # step 2: makes the JSON reply
+  public/
+    index.html       # the web page: asks the API a question
   README.md          # the commands of this page
   AGENTS.md          # rules for a coding agent
 ```
@@ -62,7 +64,7 @@ my-agent/
 kdeps run --dev
 ```
 
-The first run downloads PyBot and makes an API token. When the server is ready, kdeps prints a `curl` command for your project:
+The first run downloads PyBot and makes an API token. When the server is ready, kdeps prints a `curl` command and the address of the web page of your project:
 
 ```text
 Server ready!
@@ -71,13 +73,24 @@ Try it:
   curl -X POST http://localhost:16395/api/v1/chat \
     -H "Authorization: Bearer $(kdeps config --token)" \
     -H "Content-Type: application/json" -d '{"q":"Hello!"}'
+
+Open in a browser:
+  http://localhost:16395/
 ```
 
 With `--dev`, kdeps loads the project again each time you save a file. Stop the server with `Ctrl+C`.
 
 ## 4. Ask a question
 
-Open a second terminal and paste the command that kdeps printed. It works as printed: `kdeps config --token` reads the token that the first run saved.
+Open http://localhost:16395 in a browser. The first time, the page asks for the API token. Print it in a second terminal, then paste it in the page:
+
+```bash
+kdeps config --token
+```
+
+Your browser keeps the token. Type a question and select **Ask**.
+
+A program calls the same agent with HTTP. Paste the command that kdeps printed in the second terminal. It works as printed: `kdeps config --token` reads the token that the first run saved.
 
 ```bash
 curl -X POST http://localhost:16395/api/v1/chat \
@@ -165,7 +178,7 @@ Keep `kdeps run --dev` open. In `resources/response.yaml`, add one line below `a
     question: get('q')
 ```
 
-Save the file and ask again:
+Save the file and ask again with `curl`. The page shows only `answer`:
 
 ```bash
 curl -X POST http://localhost:16395/api/v1/chat \
@@ -230,6 +243,7 @@ Read the output of the step in `resources/response.yaml` with `get('fetch')`. `k
 | You see | Do this |
 | :--- | :--- |
 | `command not found: kdeps` | Open a new terminal. If that does not help, see [Command not found](/reference/start/installation#command-not-found). |
+| The page says that the server did not accept the token | Run `kdeps config --token` on the computer that runs the server, and paste the full line. |
 | `401` with `authentication required` | Send the `Authorization` header of the printed command. `kdeps config --token` prints the token. |
 | `400` with `'q' is required` | Send a JSON body with a `q` field that is not empty. |
 | An error about a file, a key or a step | Run `kdeps validate`. It names the file, the line and the correction. |

@@ -16,6 +16,13 @@ deploy:
         methods: [POST]
         description: Ask the agent a question   # a model reads this when the agent is its tool
 
+  # The page in public/, on the same port. It asks for the API token once.
+  webServer:
+    routes:
+      - path: /
+        serverType: static
+        publicPath: ./public
+
 # kdeps test . runs these cases in-process, with no port bound.
 # They need no model. Add a case for each behavior you want to keep.
 evals:

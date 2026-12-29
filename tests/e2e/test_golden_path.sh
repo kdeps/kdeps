@@ -140,6 +140,18 @@ gp_run() {
     else
         test_failed "golden path - first reply 200" "HTTP $code: $(head -c 300 <<<"$body")"
     fi
+    # The page of the project: printed, served with no token. The API route
+    # still needs the token.
+    body=$(curl -s --max-time 10 "http://127.0.0.1:${KDEPS_BOUND_PORT}/")
+    code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url" \
+        -H "Content-Type: application/json" -d "$data" --max-time 10)
+    if grep -A1 "^Open in a browser:" "$GP_LOG" | grep -q "http://localhost:${KDEPS_BOUND_PORT}/" &&
+        grep -q "<title>my-agent</title>" <<<"$body" && [ "$code" = "401" ]; then
+        test_passed "golden path - the page opens with no token, the API route needs it"
+    else
+        test_failed "golden path - the page opens with no token, the API route needs it" \
+            "API with no token: HTTP $code; page: $(head -c 200 <<<"$body")"
+    fi
     kill "$GP_PID" 2>/dev/null
     wait "$GP_PID" 2>/dev/null
     GP_PID=""

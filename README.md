@@ -69,7 +69,9 @@ kdeps new my-agent && cd my-agent
 kdeps run --dev           # makes an API token, serves :16395, loads the project again when you save a file
 ```
 
-**3. Ask a question.** kdeps prints this command when the server is ready. Paste it in a second terminal:
+**3. Ask a question.** Open http://localhost:16395 in a browser. The page asks for the API token once; `kdeps config --token` in a second terminal prints it.
+
+Or call the API. kdeps prints this command when the server is ready:
 
 ```bash
 curl -X POST http://localhost:16395/api/v1/chat \
@@ -100,6 +102,8 @@ my-agent/
   resources/
     llm.yaml         # step 1: checks the question, asks the model
     response.yaml    # step 2: makes the JSON reply
+  public/
+    index.html       # the web page
 ```
 
 The [quickstart on kdeps.com](https://kdeps.com/workflow/quickstart) explains each file and each command. The [installation guide](https://kdeps.com/start/installation) has the other ways to install.

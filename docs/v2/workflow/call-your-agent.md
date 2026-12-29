@@ -79,6 +79,7 @@ Everybody who opens a page can read a token in its script. Do one of these:
 
 - Mark the route `public: true`, and set a [rate limit](/reference/security#rate-limiting). Then the page calls it with no token.
 - Call the agent from your own server, which keeps the token.
+- Ask the user for the token, and keep it in their browser. The page of a new project (`public/index.html`) does this.
 
 If the page and the agent have different addresses, name the page in `cors.allowOrigins`:
 
