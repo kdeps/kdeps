@@ -109,6 +109,9 @@ func otherLanguages(name string) string {
 	case "frontmatter", "parsemarkdown", "readmarkdown", "matter", "parsefrontmatter", "markdowntotext",
 		"stripmarkdown", "frommd":
 		return "fromMarkdown(text)"
+	case "plot", "barchart", "linechart", "piechart", "graph", "svgchart", "drawchart", "tochart", "chartsvg",
+		"sparkline", "histogram":
+		return "chart({type: 'bar', labels: labels, values: values})"
 	case "today":
 		return "formatDate(now())"
 	default:

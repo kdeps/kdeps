@@ -95,6 +95,7 @@ func filterWhereItems(items []interface{}, key string, threshold float64) []inte
 func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
 	addDataTextHelpers(evalEnv)
 	addMarkTextHelpers(evalEnv)
+	addChartHelpers(evalEnv)
 	evalEnv["debug"] = func(obj interface{}) interface{} {
 		jsonBytes, err := json.MarshalIndent(obj, "", "  ")
 		if err != nil {
