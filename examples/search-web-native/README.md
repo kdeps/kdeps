@@ -1,19 +1,28 @@
-# search-web-native
+# Answers from the web
 
-Web search with the **web_search component** (`component: web_search`): DuckDuckGo, no API key needed.
+Searches DuckDuckGo and answers your question from the results. It needs no search API key.
 
-## Usage
+![A question, and the answer that the model writes from the search results](./screenshot.png)
+
+## Run
 
 ```bash
-kdeps run examples/search-web-native/workflow.yaml --dev
+kdeps install search-web-native
+kdeps exec search-web-native --dev
 ```
 
-Search and get an AI-powered answer:
+## Try it
+
+In another terminal:
+
 ```bash
-curl -X POST http://localhost:16398/search \
+curl -s http://localhost:16398/search \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"query": "What is the Go programming language?"}'
 ```
+
+The model (about 1.1 GB) downloads on the first request.
 
 ## How it works
 

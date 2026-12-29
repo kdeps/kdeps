@@ -235,14 +235,20 @@ func gunzip(data []byte) ([]byte, error) {
 	return io.ReadAll(gz)
 }
 
-// relativeLink is a Markdown link to a file beside the README or above it.
-var relativeLink = regexp.MustCompile(`\]\((\.\.?/[^)\s]+)\)`)
+// relativeLink is a Markdown link, or an image, to a file beside the README or
+// above it.
+var relativeLink = regexp.MustCompile(`(!?\[[^\]]*)\]\((\.\.?/[^)\s]+)\)`)
 
 // absoluteLinks points the relative links of a README at GitHub, because
-// kdeps.io shows it away from its folder.
+// kdeps.io shows it away from its folder. An image needs the file itself, not
+// the page about it.
 func absoluteLinks(readme []byte, name string) []byte {
-	return relativeLink.ReplaceAllFunc(readme, func(m []byte) []byte {
-		target := string(relativeLink.FindSubmatch(m)[1])
-		return []byte("](https://github.com/kdeps/kdeps/blob/main/" + path.Join("examples", name, target) + ")")
+	return relativeLink.ReplaceAllFunc(readme, func(link []byte) []byte {
+		m := relativeLink.FindSubmatch(link)
+		base := "https://github.com/kdeps/kdeps/blob/main/"
+		if m[1][0] == '!' {
+			base = "https://raw.githubusercontent.com/kdeps/kdeps/main/"
+		}
+		return []byte(string(m[1]) + "](" + base + path.Join("examples", name, string(m[2])) + ")")
 	})
 }

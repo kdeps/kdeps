@@ -59,7 +59,7 @@ func TestWriteExamples(t *testing.T) {
 	src, out, formulas := t.TempDir(), t.TempDir(), filepath.Join(t.TempDir(), "formulas")
 	write(t, src, "hello/workflow.yaml", workflow("hello", "1.0.0"))
 	write(t, src, "hello/kdeps.pkg.yaml", "name: hello\nversion: \"1.0.0\"\ntype: workflow\ntags: [greeting]\n")
-	write(t, src, "hello/README.md", "[doc](../../docs/a.md) [here](./x.md) [web](https://a.example) [top](#top)\n")
+	write(t, src, "hello/README.md", "[doc](../../docs/a.md) [here](./x.md) [web](https://a.example) [top](#top) ![shot](./shot.png)\n")
 	write(t, src, "hello/resources/say.yaml", "actionId: say\n")
 	write(t, src, "hello/.env", "TOKEN=x\n")
 	write(t, src, "hello/.kdeps/state", "x\n")
@@ -93,7 +93,8 @@ func TestWriteExamples(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "[doc](https://github.com/kdeps/kdeps/blob/main/docs/a.md) "+
 		"[here](https://github.com/kdeps/kdeps/blob/main/examples/hello/x.md) "+
-		"[web](https://a.example) [top](#top)\n", string(readme))
+		"[web](https://a.example) [top](#top) "+
+		"![shot](https://raw.githubusercontent.com/kdeps/kdeps/main/examples/hello/shot.png)\n", string(readme))
 
 	// The same files again: nothing new, and the same archive.
 	ids, err = run()
@@ -161,5 +162,11 @@ func TestExamples(t *testing.T) {
 		data, rErr := os.ReadFile(file)
 		require.NoError(t, rErr)
 		assert.Equal(t, assets.Sum(data), f.SHA256, name)
+
+		// kdeps.io shows the picture and its caption from the README.
+		readme, rErr := os.ReadFile(filepath.Join("../../../examples", name, "README.md"))
+		require.NoError(t, rErr)
+		assert.Regexp(t, `!\[[^\]]{20,}\]\(\./screenshot\.png\)`, string(readme), name)
+		assert.FileExists(t, filepath.Join("../../../examples", name, "screenshot.png"))
 	}
 }

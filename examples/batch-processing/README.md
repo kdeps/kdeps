@@ -1,34 +1,28 @@
-# Batch processing
+# Work through a list
 
-One request with a list, one step run for each entry, one answer. The workflow
-gets the star count of each GitHub repository in the request.
+Send a list of GitHub repositories and get the star count of each in one answer. It needs no model.
 
-## Run it
+![A list of three repositories goes in, and one answer has the star count of each](./screenshot.png)
+
+## Run
 
 ```bash
-kdeps run examples/batch-processing/workflow.yaml
+kdeps install batch-processing
+kdeps exec batch-processing --dev
 ```
+
+## Try it
 
 In another terminal:
 
 ```bash
-curl -X POST http://localhost:16395/process \
+curl -s http://localhost:16395/process \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
-  -d @examples/batch-processing/test-request.json
+  -d '{"items": [{"org": "golang", "repo": "go"}, {"org": "nodejs", "repo": "node"}, {"org": "rust-lang", "repo": "rust"}]}'
 ```
 
-The answer has one line for each repository, in the order of the request:
-
-```json
-{
-  "success": true,
-  "data": {
-    "summary": {"totalItems": 5, "message": "Successfully processed 5 repositories"},
-    "results": ["kubernetes has 109000 stars", "..."]
-  }
-}
-```
+The answer has one line for each repository, in the order of the request.
 
 ## How it works
 
@@ -40,7 +34,7 @@ The answer has one line for each repository, in the order of the request:
 
 - `{{item}}` is the current entry: a text, a number or an object.
 - `get('process-items')` in a later step is the list of all the results.
-- The entries run in order, one at a time.
+- Up to four entries run at the same time (`parallel: true`). The results keep the order of the list.
 - A request with no `items` list runs no step for it, and `totalItems` is 0.
 
 ## Next steps

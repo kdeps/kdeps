@@ -1,10 +1,8 @@
 # Chat with MCP tools
 
-A chat that uses the tools of an [MCP](https://modelcontextprotocol.io) server. This one starts the filesystem server, which reads the files in `/tmp`.
+A chat that uses the tools of an [MCP](https://modelcontextprotocol.io) server. This one reads the files in `/tmp`.
 
-```text
-POST /chat {message} -> chat (tools: read_file, list_directory) -> the answer
-```
+![The chat reads a file through the MCP server and says what is in it](./screenshot.png)
 
 ## You need
 
@@ -13,18 +11,29 @@ Node.js. kdeps starts the MCP server with `npx`, which downloads it on the first
 ## Run
 
 ```bash
-kdeps run examples/mcp-tools/workflow.yaml --dev
+kdeps install mcp-tools
+kdeps exec mcp-tools --dev
 ```
 
-`--dev` makes an API token on the first run and prints a request to try. Or send your own:
+## Try it
+
+In another terminal:
 
 ```bash
-echo "Buy milk" > /tmp/note.txt
+echo "Buy milk and bread" > /tmp/note.txt
 
-curl -X POST http://localhost:16395/chat \
-  -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
+curl -s http://localhost:16395/chat \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
-  -d '{"message": "What does /tmp/note.txt say?"}'
+  -d '{"message": "What does the file /tmp/note.txt say?"}'
+```
+
+The model (about 1.1 GB) downloads on the first request.
+
+## How it works
+
+```text
+POST /chat {message} -> chat (tools: read_file, list_directory) -> the answer
 ```
 
 ## Change it

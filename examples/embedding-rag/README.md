@@ -1,25 +1,35 @@
-# embedding-rag
+# Document search
 
-Simple RAG (Retrieval-Augmented Generation) pipeline that indexes documents and searches them through the built-in `embedding` component -- a keyword-indexed SQLite store, pure Go, zero external dependencies.
+Add your texts to a small database, then search them by keyword. It needs no model and no other service: the built-in `embedding` component keeps the texts in SQLite.
 
-## Usage
+![Two texts go in, and a search for "compiled language" finds the right one](./screenshot.png)
+
+## Run
 
 ```bash
-kdeps run examples/embedding-rag/workflow.yaml --dev
+kdeps install embedding-rag
+kdeps exec embedding-rag --dev
 ```
 
-Index a document:
-```bash
-curl -X POST http://localhost:16403/index \
-  -H "Content-Type: application/json" \
-  -d '{"text": "Go is a statically typed, compiled programming language designed at Google.", "collection": "docs"}'
-```
+## Try it
 
-Search indexed documents:
+In another terminal:
+
 ```bash
-curl -X POST http://localhost:16403/search \
+curl -s http://localhost:16403/index \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
-  -d '{"query": "compiled language", "collection": "docs"}'
+  -d '{"text": "Go is a compiled language made at Google."}'
+
+curl -s http://localhost:16403/index \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Bread needs flour, water, salt and yeast."}'
+
+curl -s http://localhost:16403/search \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "compiled language"}'
 ```
 
 ## How it works

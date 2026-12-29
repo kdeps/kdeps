@@ -88,4 +88,16 @@ Each folder has a README with its inputs and a `curl` call.
 
 kdeps publishes some examples to the registry, so that `kdeps install chatgpt-clone` finds them by name. The list is `Examples` in [`pkg/registry/publish`](../pkg/registry/publish/examples.go).
 
+kdeps.io takes everything that it shows about an example from its folder:
+
+| On kdeps.io | Comes from |
+|---|---|
+| Title | The first heading of `README.md` |
+| Picture and caption | The first image of `README.md`: `![caption](./screenshot.png)` |
+| "You need" | The section `## You need` of `README.md` |
+| Run command and page to open | The section `## Run` of `README.md` |
+| Description and tags | `kdeps.pkg.yaml` |
+
+The Example Screenshots workflow takes the pictures with a real model. It runs the commands of `## Try it`, so they show what a reader gets.
+
 A published version never changes. When you change a file of a published example, also raise `version` in its `workflow.yaml` and its `kdeps.pkg.yaml`. A merge to `main` then publishes the new version. The `lint` check of a pull request fails when the version stays the same.
