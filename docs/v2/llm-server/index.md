@@ -34,6 +34,10 @@ kdeps llm run --engine ollama --model llama3.2 -p 8000
 
 The server listens on port 8000. Set `LLM_API_KEY` before the command if the server must ask for a key. On each computer that runs an agent, `kdeps llm client-config --url ...` shows the lines above, and `--save` writes them.
 
+## More than one GPU
+
+On Kubernetes, `kdeps llm export k8s` can split a large model over the GPUs of a pod (`--gpus`). It can also put the [llm-d](https://github.com/llm-d/llm-d) router in front of many pods (`--router llm-d`). See [Distributed inference](/reference/llm-server/#distributed-inference).
+
 ## Read next
 
 - [kdeps LLM server reference](/reference/llm-server/) - every key, option and detail
