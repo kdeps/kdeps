@@ -1,18 +1,84 @@
 # Expressions
 
-Expressions pass data between resources, validate inputs, and run conditional logic, using [expr-lang](https://expr-lang.org/). They run across workflow resources.
+An expression is a small piece of code in a YAML field. It reads data, compares values and makes text. kdeps uses [expr-lang](https://expr-lang.org/) for expressions.
+
+## Where you write one
+
+| Place | How you write it | Example |
+| :--- | :--- | :--- |
+| In a text | Inside <span v-pre>`{{ }}`</span> | <span v-pre>`prompt: "Summarize {{ get('text') }}"`</span> |
+| As a value | With no braces, or inside braces | `answer: get('llm').message.content` |
+| As a statement in `before:` or `after:` | With no braces | `- set('clean', trim(get('q')))` |
+| As a condition | With no braces, true or false | `- get('q') != ''` |
 
 <div v-pre>
 
 ```yaml
-# resources/example.yaml
-chat:
-  context:
-    prompt: "Hello {{ get('name') }}, today is {{ info('timestamp') }}"
+# resources/response.yaml
+actionId: response
+flow:
+  requires: [prepare]
+validations:
+  check:
+    - get('age') >= 18                   # a condition
+before:
+  - set('clean', trim(get('name')))      # a statement
+apiResponse:
+  success: true
+  response:
+    greeting: "Hello {{ get('clean') }}" # in a text
+    adult: get('age') >= 18              # a value
 ```
 
 </div>
 
+## What you can write
+
+| You want | Write |
+| :--- | :--- |
+| Compare | `get('age') >= 18`, `get('role') == 'admin'` |
+| Join conditions | `get('a') != '' && get('b') != ''`, `get('x') == 1 \|\| get('y') == 1` |
+| Use a default for a missing value | `default(get('lang'), 'en')` |
+| Select one of two values | `len(get('q')) > 100 ? 'long' : 'short'` |
+| Change a text | `trim(get('q'))`, `lower(get('q'))`, `upper(get('q'))` |
+| Look in a text | `get('email') contains '@'`, `get('path') startsWith '/api'` |
+| Count | `len(get('items'))` |
+| Read a field of an output | `get('llm').message.content` |
+
+Put an expression that has a `:` in quotes, as YAML needs: `kind: "len(get('q')) > 100 ? 'long' : 'short'"`.
+
+## A value with no braces
+
+In a value field, such as a field of `apiResponse`, kdeps must decide if a text is an expression or plain text. It reads the text as an expression when it has `get(`, `set(`, `info(`, `env(`, `len(` or `file(`, an operator such as `==` or `&&`, or a field access such as `input.name`. It keeps other text as it is.
+
+<div v-pre>
+
+```yaml
+response:
+  a: get('q')                      # an expression: the value of q
+  b: input('q')                    # plain text: the reply has "input('q')"
+  c: "{{ input('q') }}"            # an expression: braces always work
+  d: "{{ secret('shop_key') }}"    # an expression
+  n: "{{ len(get('q')) }}"         # a number stays a number
+```
+
+</div>
+
+If you are not sure, use braces. `before:`, `after:`, `check:` and `skip:` are always expressions and need no braces.
+
+## Common mistakes
+
+| Mistake | Correction |
+| :--- | :--- |
+| `q != ''` | Read the value with `get()`: `get('q') != ''`. |
+| <span v-pre>`- "{{ set('a', 1) }}"`</span> in `before:` | Write the statement with no braces: `- set('a', 1)`. |
+| A text with no braces: `prompt: get('q')` | A `prompt:` is a text: <span v-pre>`prompt: "{{ get('q') }}"`</span>. |
+
+`kdeps validate` finds an expression that cannot run. It names the file and the line.
+
 ## Read next
 
-- [Expressions reference](/reference/workflow/expressions) - every key, option and detail
+- [Data access](/workflow/data-access) - `get()`, `set()` and where the data comes from
+- [Expression helpers](/workflow/expression-helpers) - `default()`, `Json()`, `Safe()` and more
+- [Expression functions](/reference/expression-functions) - every function
+- [Expressions reference](/reference/workflow/expressions) - every place and the standard library

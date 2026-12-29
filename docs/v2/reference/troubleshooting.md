@@ -2,6 +2,25 @@
 
 Common errors, what they mean, and how to fix them.
 
+## Start here
+
+Do these three things first. They find most problems.
+
+```bash
+kdeps doctor              # checks the setup: config, Python, disk, memory, port, network
+kdeps validate            # checks the project: names the file, the line and the correction
+kdeps run --dev --debug   # runs with the full log
+```
+
+| You see | Go to |
+| :--- | :--- |
+| `command not found: kdeps` | [Command not found](/reference/start/installation#command-not-found) |
+| `401` with `authentication required` | [API answers 401](#api-answers-401-authentication-required) |
+| `400`, `404` or `405` from your API | [Validation errors](#validation-errors) and [API answers 404 or 405](#api-answers-404-not-found-or-405-method-not-allowed) |
+| A model that does not start or is not found | [LLM / chat errors](#llm-chat-errors) |
+| A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
+| An answer that is slow | [Find out why an answer is slow](#find-out-why-an-answer-is-slow) |
+
 ## Dependency errors
 
 ### Resource 'x' requires 'y', which waits for it

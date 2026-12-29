@@ -7,10 +7,38 @@ The `web_scraper` component fetches one URL and returns its readable text: title
 actionId: scrape
 name: Read Page
 component:
-  name: web_scraper               # from the components asset set; a components/web_scraper/ of your own wins
+  name: web_scraper               # a kdeps component
   with:
-    url: "https://example.com/article"   # required, full URL with https://
+    url: "https://example.com/article"  # required, with https://
 ```
+
+## Add it to a project
+
+```bash
+kdeps add web_scraper scrape
+```
+
+The command writes `resources/scrape.yaml` with each input as a line to fill in. It also adds `scrape` to the `requires:` list of the last step, so the new step runs first.
+
+## Read the result
+
+The output is one text: the address, the title, the headings and the content of the page. Give it to a chat step:
+
+<div v-pre>
+
+```yaml
+# resources/summary.yaml
+actionId: summary
+flow:
+  requires: [scrape]
+chat:
+  context:
+    prompt: "Summarize this page: {{ get('scrape') }}"
+```
+
+</div>
+
+A page that only renders with JavaScript comes back nearly empty. Use the [`browser`](/workflow/resources/browser) component for such a page.
 
 ## Read next
 

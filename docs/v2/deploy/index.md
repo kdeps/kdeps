@@ -1,26 +1,41 @@
 # kdeps deploy
 
-kdeps deploy ships the workflow that you tested locally, with no change. The same `workflow.yaml` runs as a Docker container, a Kubernetes deployment, a bootable ISO, or one self-contained binary.
+kdeps deploy ships the project that you tested on your computer, with no change to its files. The same `workflow.yaml` runs as a process on a server, a Docker container, a Kubernetes deployment, one binary, or a bootable ISO.
 
-```d2
-direction: right
+## Select a way to ship
 
-A: "1. Validate\nkdeps validate"
-B: "2. Package\nkdeps bundle package"
-C: "3. Build\nkdeps bundle build"
-D: "4. Run\nDocker, Kubernetes,\nISO or binary"
+| You have | Use | Read |
+| :--- | :--- | :--- |
+| One server, and kdeps installed on it | `kdeps run` with systemd | [Keep an agent running](/deploy/keep-running) |
+| Docker | `kdeps bundle build` | [Docker](/deploy/docker) |
+| A Kubernetes cluster | The image, and the manifests that kdeps writes | [Kubernetes](/deploy/kubernetes) |
+| A machine with no Docker and no kdeps | `kdeps bundle prepackage`: one binary | [Standalone binaries](/deploy/binaries) |
+| A machine with no network | A binary or an ISO with the model inside | [Standalone binaries](/deploy/binaries) |
 
-A -> B -> C -> D
+## The steps
+
+```text
+validate -> package -> build an image or a binary -> run
 ```
 
 ```bash
 kdeps validate workflow.yaml               # fails when a connection or API key is not set
-kdeps bundle package .                     # -> my-agent-1.0.0.kdeps
+kdeps bundle package .                     # -> my-agent-1.0.0.kdeps, and a docker-compose.yml
 kdeps bundle build my-agent-1.0.0.kdeps    # -> Docker image my-agent:1.0.0
 kdeps bundle prepackage my-agent-1.0.0.kdeps --arch linux-amd64   # or one binary, no Docker
 ```
 
+You write no Dockerfile. kdeps makes the image from `workflow.yaml`.
+
+## Before you ship
+
+- **The API token.** A server needs `KDEPS_API_AUTH_TOKEN`. Do not put the token in `workflow.yaml`.
+- **Secrets.** Keep API keys in the vault with `kdeps secret set NAME`, and give the server the vault password. See [Secrets](/workflow/secrets).
+- **HTTPS.** Put the agent behind TLS when other machines call it. See [TLS and HTTPS](/deploy/tls-https).
+- **Data.** Keep the folders with your data on a volume. See [Your data on disk](/workflow/data-on-disk).
+
 ## Read next
 
 - [Keep an agent running](/deploy/keep-running) - systemd, restarts, stops and health checks
-- [kdeps deploy reference](/reference/deploy/) - every key, option and detail
+- [Web server mode](/deploy/webserver) - serve a web page with the agent
+- [kdeps deploy reference](/reference/deploy/) - a full CI pipeline, and every key and option

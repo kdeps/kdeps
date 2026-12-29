@@ -2,6 +2,18 @@
 
 Common questions about kdeps installation, usage, and architecture.
 
+## First questions
+
+| Question | Answer |
+| :--- | :--- |
+| Do I need an account or an API key? | No. A local model needs none. A cloud model needs the key of its provider. |
+| Do I need a GPU? | No. The local models run on a CPU. A larger model is faster with a GPU. |
+| Do I need Docker? | No. You need Docker only to build a container image. |
+| Does it need the internet? | Only to download kdeps and a model one time. After that, a local model runs offline. |
+| Which model do I start with? | PyBot for the first test, then `llama3.2` (1.1 GB) or `ministral3` (3.2 GB, calls tools). See [Local models](/start/local-models). |
+| Where do I start? | The [Quickstart](/workflow/quickstart): a working agent in about five minutes. |
+| Something does not work. What now? | Run `kdeps doctor` and `kdeps validate`, then see [Troubleshooting](/reference/troubleshooting). |
+
 ## Is kdeps free?
 
 Yes. kdeps is open source under the Apache 2.0 license. The CLI, engine, and all resources are free to use.
@@ -27,7 +39,7 @@ Any provider compatible with the OpenAI API format. This includes:
 - Groq
 - Any custom endpoint that speaks the OpenAI chat completions protocol
 
-Set the backend, base URL, and model with flags or environment variables.
+`kdeps model NAME` sets the model of a project. `~/.kdeps/config.yaml` sets the backend and the keys. See [LLM backends](/workflow/resources/llm-backends).
 
 ## Can I run kdeps without an LLM?
 
@@ -65,7 +77,7 @@ For production, use the [Docker](/deploy/docker) or [Kubernetes](/deploy/kuberne
 
 ## How do I handle secrets and API keys?
 
-Use environment variables. Reference them in your workflow with `get('SECRET_NAME', 'env')`:
+Keep them in the vault. `kdeps secret set NAME` stores a value in the encrypted file `secrets.age`, and a workflow reads it with `secret('NAME')`:
 
 <div v-pre>
 
@@ -76,12 +88,12 @@ component:
   with:
     url: https://api.example.com
     headers:
-      Authorization: "Bearer {{ get('API_KEY', 'env') }}"
+      Authorization: "Bearer {{ secret('api_key') }}"
 ```
 
 </div>
 
-Never hardcode secrets in workflow YAML files.
+On a server, set `KDEPS_VAULT_PASSWORD`, or give one secret as `KDEPS_SECRET_API_KEY`. An environment variable that is not a secret is `env('NAME')`. Never write a secret in a workflow YAML file. See [Secrets](/workflow/secrets).
 
 ## What is the maximum workflow size?
 

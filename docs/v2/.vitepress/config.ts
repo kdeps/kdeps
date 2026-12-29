@@ -289,6 +289,8 @@ export default defineConfig({
           { text: 'Expression functions', link: '/reference/expression-functions' },
           { text: 'Security', link: '/reference/security' },
           { text: 'Glossary', link: '/reference/glossary' },
+          { text: 'Troubleshooting', link: '/reference/troubleshooting' },
+          { text: 'FAQ', link: '/reference/faq' },
         ]
       },
       { text: 'GitHub', link: 'https://github.com/kdeps/kdeps' },

@@ -1,22 +1,64 @@
 ---
 title: Local Models (Llamafile & Ollama)
-description: Run kdeps entirely offline with local models. Your code and prompts never leave your machine.
+description: Select a model for your agent. A local model runs on your machine with no account, no API key and no network.
 ---
 
 # Local models (llamafile & Ollama)
 
-kdeps runs fully offline with a local model backend. Your prompts, code and replies stay on your machine.
+A local model runs on your machine. Your prompts and the replies do not leave it, and there is no bill for each call. kdeps downloads the model one time and starts it for you.
 
-The default backend is a local llamafile:
+```text
+kdeps model NAME -> first run: download -> runs offline
+```
+
+## Select a model
+
+| Model | Size | Use it for |
+| :--- | :--- | :--- |
+| `pybot` | 14 MB | A first test. It is a rule-based chatbot, not a language model. It needs `python3`. |
+| `llama3.2` | 1.1 GB | Short answers and summaries on a small computer. It does not call tools. |
+| `ministral3` | 3.2 GB | Better answers, and tool calls. Use it for an [agent loop](/workflow/agent-loop/). |
+| `llama3.1:8b` | 5.2 GB | Longer and harder tasks, if the computer has the memory. |
+
+Set the model of a project with one command in the project folder:
+
+```bash
+kdeps model ministral3          # set it on each chat step
+kdeps model ministral3 --plan   # show the change only
+kdeps model                     # show the model of each chat step
+kdeps llm models                # list every model that kdeps knows
+```
+
+`kdeps model` tells you the size of the download and if the disk and the memory are sufficient. The models are in `~/.kdeps/models`.
+
+## How it looks in a resource
+
+<div v-pre>
 
 ```yaml
-# ~/.kdeps/config.yaml
-llm:
-  backend: file    # default -- no change needed unless you switched backends
+# resources/llm.yaml
+actionId: llm
+chat:
+  model:
+    name: ministral3      # downloaded on the first run
+  context:
+    prompt: "{{ get('q') }}"
 ```
+
+</div>
+
+## Other places to run a model
+
+| You want | Do this | Read |
+| :--- | :--- | :--- |
+| Use the models of Ollama | Set `backend: ollama` in `~/.kdeps/config.yaml` | [Full text](/reference/start/local-models#ollama) |
+| Use a cloud model | `kdeps model claude-sonnet-5-5`, then `kdeps validate` names the key that it needs | [LLM backends](/workflow/resources/llm-backends) |
+| Share one model server in your network | Build a kdeps LLM server | [LLM server](/llm-server/) |
+
+The workflow does not change when you change where the model runs.
 
 ## Read next
 
-- [Full text](/reference/start/local-models) - the complete page
-- [LLM backends reference](/workflow/resources/llm-backends) - Full backend config, routing strategies, all provider options
-- [Quickstart](/workflow/quickstart) - build your first workflow API
+- [Full text](/reference/start/local-models) - llamafile, Ollama, GGUF files, and the check of each download
+- [LLM resource](/workflow/resources/llm) - the fields of a `chat` step
+- [Data sovereignty](/start/data-sovereignty) - keep the full stack on your servers

@@ -1,6 +1,9 @@
 # Fenced tools
 
-kdeps tells every model to use its fenced kdeps tools, not a built-in sandbox. When a model claims work but calls no tool, kdeps tells it to make the call.
+A model has two bad habits with tools. It uses a sandbox of its own, where your files are not there. Or it says "I created the file" when it called no tool. kdeps corrects the two, and there is nothing for you to set.
+
+- kdeps tells every model to use the kdeps tools, not a sandbox of its own. "Fenced" is the name for a tool call that the model writes as a marked block of text.
+- When a model reports work but called no tool, kdeps tells it to make the call:
 
 ```text
 model: "Created [notes.md](...)"          <- no tool ran this turn

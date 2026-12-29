@@ -13,6 +13,22 @@ description: Guidelines for reviewing Go code
 Always check for error handling. Prefer early returns over nested conditions.
 ```
 
+Put the file where kdeps looks for it:
+
+```text
+my-project/
+  KDEPS.md              # rules for this project, read first
+  .kdeps/
+    style.md            # every *.md here is read as instructions
+    skills/
+      code-review.md    # a skill
+```
+
+- **Instructions** are rules that the agent always gets. kdeps reads `KDEPS.md`, and also `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`, in the project folder and in each folder above it.
+- **Skills** are for one type of task. kdeps also reads the skills in `~/.kdeps/skills`, for all your projects.
+
+kdeps only reads the `.kdeps/` folder, so it is safe to commit.
+
 ## Read next
 
 - [Skills and instructions reference](/reference/agent-loop/skills) - every key, option and detail
