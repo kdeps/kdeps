@@ -38,6 +38,8 @@ jobs:
         run: python3 tools/openrouter-harvester/harvest.py --write
 
       - name: Commit catalog updates
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -49,4 +51,5 @@ jobs:
           fi
           git commit -m "chore: update OpenRouter free-model registry [daily]"
           git pull --rebase origin main
-          git push origin main
+          # Through a pull request and the merge queue, not a push to main.
+          scripts/ci-bot-pr.sh bot/openrouter-registry "chore: update OpenRouter free-model registry [daily]"
