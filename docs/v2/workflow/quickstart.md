@@ -282,7 +282,6 @@ Without them, `get('fetch')` can be empty when `total` runs, and the run stops w
 
 ## Read next
 
-- [Tutorials](/tutorials/) - build a complete agent step by step
 - [Chat bots](/workflow/chat-bots) - a bot for Telegram, Slack, Discord or WhatsApp
 - [Watch for changes](/workflow/watch) - run on a schedule, or when a page, a feed or a folder changes
 - [Agent loop](/workflow/agent-loop/) - let the model call tools
