@@ -1,0 +1,43 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: pdf_form_fill
+  description: Fill in a PDF form
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: template
+      type: string
+      required: true
+      description: "Path of the PDF with the form. It stays as it is"
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the new .pdf file. Its folder must exist"
+    - name: values
+      type: object
+      required: true
+      description: "The names of fields and their values. true or false for a box, a list for more than one option"
+    - name: flatten
+      type: boolean
+      description: "true makes the values a part of the page, so nobody can change them"
+    - name: password
+      type: string
+      description: "Password of the PDF, if it has one"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call pdf_form_fill
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/pdf_form_fill/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        template: "{{ get('pdf_form_fill.template') }}"
+        file_path: "{{ get('pdf_form_fill.file_path') }}"
+        values: "{{ get('pdf_form_fill.values') }}"
+        flatten: "{{ get('pdf_form_fill.flatten') }}"
+        password: "{{ get('pdf_form_fill.password') }}"

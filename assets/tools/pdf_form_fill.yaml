@@ -1,0 +1,26 @@
+version: 1.0.0
+kdeps: ">=3.43.3"
+category: file
+description: Fill in a PDF form. Give the values by the names of the fields that pdf_form_read lists. The other fields stay as they are.
+constraints: 'An unknown field, an option that is not in the list and a text that is too long are errors, and then no file is made. kdeps cannot sign a PDF, and does not calculate the fields that the form calculates.'
+outputFormat: '{"file_path", "filled": names of the fields, "empty": required fields without a value, "notes"}'
+seeAlso: pdf_form_read, pdf_write
+parameters:
+  template:
+    type: string
+    description: 'Path of the PDF with the form. It stays as it is'
+    required: true
+  file_path:
+    type: string
+    description: 'Path of the new .pdf file. Its folder must exist'
+    required: true
+  values:
+    type: object
+    description: 'The names of fields and their values. true or false for a box, a list for more than one option'
+    required: true
+  flatten:
+    type: boolean
+    description: 'true makes the values a part of the page, so nobody can change them'
+  password:
+    type: string
+    description: 'Password of the PDF, if it has one'

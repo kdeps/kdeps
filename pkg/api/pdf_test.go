@@ -24,6 +24,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -106,5 +107,57 @@ func TestPDFWrite_Workspace(t *testing.T) {
 		_, err := PDFWrite(t.Context(), args)
 		require.ErrorContains(t, err, "escapes workspace")
 		assert.NoFileExists(t, filepath.Join(root, "a.pdf"))
+	}
+}
+
+func TestPDFForm(t *testing.T) {
+	form := filepath.Join("..", "pdf", "testdata", "order-form.pdf")
+	out, err := PDFFormRead(t.Context(), map[string]any{"file_path": form, "password": ""})
+	require.NoError(t, err)
+	assert.Contains(t, out, `"label": "Full name"`)
+
+	path := filepath.Join(t.TempDir(), "new.pdf")
+	args := map[string]any{
+		"template":  form,
+		"file_path": path,
+		"values":    `{"name": "Ann", "city": "Ede"}`,
+		"flatten":   "",
+	}
+	out, err = PDFFormFill(t.Context(), args)
+	require.NoError(t, err)
+	assert.JSONEq(
+		t,
+		`{"file_path": `+strconv.Quote(path)+`, "filled": ["name", "address.city"], "empty": ["news", "pay"]}`,
+		out,
+	)
+	assert.Contains(t, readPDF(t, path)[0].Text, "Full name: Ann\naddress.city: Ede")
+	assert.Equal(t, []string{path, form}, FilePaths("pdf_form_fill", args))
+	assert.Equal(t, []string{form}, FilePaths("pdf_form_read", map[string]any{"file_path": form}))
+
+	args["flatten"], args["values"] = true, map[string]any{"notes": "x \U0001F600"}
+	out, err = PDFFormFill(t.Context(), args)
+	require.NoError(t, err)
+	assert.Contains(t, out, "nobody sees it")
+	_, err = PDFFormRead(t.Context(), map[string]any{"file_path": path})
+	require.ErrorContains(t, err, "has no form with fields")
+
+	values := map[string]any{"name": "Ann"}
+	for want, bad := range map[string]map[string]any{
+		"file_path is required":  {},
+		"ends with .pdf":         {"file_path": "a.doc"},
+		"template is required":   {"file_path": path},
+		"is the template":        {"file_path": form, "template": form},
+		"values is an object":    {"file_path": path, "template": form},
+		"not a list or an objec": {"file_path": path, "template": form, "values": "{"},
+		"none.pdf: ":             {"file_path": path, "template": "none.pdf", "values": values},
+		"it is not a PDF":        {"file_path": path, "template": "pdf.go", "values": values},
+		"no field \"x\"":         {"file_path": path, "template": form, "values": map[string]any{"x": 1}},
+	} {
+		_, err = PDFFormFill(t.Context(), bad)
+		require.ErrorContains(t, err, want)
+	}
+	for _, name := range []string{"", "none.pdf"} {
+		_, err = PDFFormRead(t.Context(), map[string]any{"file_path": name})
+		require.Error(t, err)
 	}
 }

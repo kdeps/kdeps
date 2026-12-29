@@ -35,7 +35,7 @@ func goToolPaths(tool string) []string {
 		return []string{argPath}
 	case toolHTTPRequest:
 		return []string{argFiles, argSaveTo}
-	case toolWordWrite:
+	case toolWordWrite, toolPDFFormFill:
 		return []string{argFilePath, argTemplate}
 	}
 	return []string{argFilePath, argPath}
