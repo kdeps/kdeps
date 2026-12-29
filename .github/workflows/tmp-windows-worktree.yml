@@ -1,0 +1,33 @@
+# Temporary: proves the worktree fix on Windows. Removed before merge.
+name: tmp-windows-worktree
+on:
+  push:
+    branches: [claude/project-thread-8bdsip]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [fixed, main]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Take worktree.go of main, without the fix
+        if: matrix.code == 'main'
+        shell: bash
+        run: git checkout origin/main -- pkg/worktree/worktree.go
+      - name: Worktree tests, 20 times
+        shell: bash
+        run: go test ./pkg/worktree/ -count=20
+      - name: Worker tests of the agent, 60 times
+        if: always()
+        shell: bash
+        run: go test ./pkg/agent/ -run 'TestWorkers_' -count=60
