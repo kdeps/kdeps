@@ -94,8 +94,8 @@ component:
       print(json.dumps(result))       # stdout becomes the resource output
     env:
       DATA: "{{ input('data') }}"
-      FORMAT: "{{ input('format', 'json') }}"
-      OPERATION: "{{ input('operation', 'validate') }}"
+      FORMAT: "{{ get('format', 'json') }}"
+      OPERATION: "{{ get('operation', 'validate') }}"
 apiResponse:
   success: true
   response:

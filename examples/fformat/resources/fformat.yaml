@@ -8,6 +8,8 @@ validations:
 component:
   name: python
   with:
+    packages:
+      - pyyaml                      # for the yaml operations
     script: |
       import json, sys, os
 
@@ -114,9 +116,9 @@ component:
       print(json.dumps(result))
     env:
       DATA: "{{ input('data') }}"
-      FORMAT: "{{ input('format', 'json') }}"
-      OPERATION: "{{ input('operation', 'validate') }}"
-      TO: "{{ input('to', '') }}"
+      FORMAT: "{{ get('format', 'json') }}"
+      OPERATION: "{{ get('operation', 'validate') }}"
+      TO: "{{ get('to', '') }}"
 
 apiResponse:
   success: true

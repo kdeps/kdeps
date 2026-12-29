@@ -26,6 +26,7 @@ kdeps run examples/file-upload/workflow.yaml --dev
 
 ```bash
 curl -X POST http://localhost:16395/api/v1/upload \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -F "file=@example.txt"
 ```
 
@@ -33,6 +34,7 @@ curl -X POST http://localhost:16395/api/v1/upload \
 
 ```bash
 curl -X POST http://localhost:16395/api/v1/upload \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -F "file[]=@file1.txt" \
   -F "file[]=@file2.pdf" \
   -F "file[]=@file3.jpg"

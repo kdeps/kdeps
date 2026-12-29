@@ -23,6 +23,7 @@ Llama 3.2 1B Instruct llamafile (Q4_K_M, ~1.1 GB), which is downloaded to
 
 ```bash
 curl -X POST http://localhost:16395/api/v1/chat \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"q": "What is artificial intelligence?"}'
 ```

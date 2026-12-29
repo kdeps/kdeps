@@ -17,9 +17,9 @@ setup:
   pythonPackages:
     - nltk
   osPackages:
-    - wc        # standard Unix word-count utility (already present on most systems)
+    - coreutils   # has wc; already present on most systems
   commands:
-    - "python3 -c \"import nltk; nltk.download('punkt', quiet=True)\""
+    - "mkdir -p /tmp/word-counter"   # a shell command: it does not see the Python packages above
 
 # teardown runs after every invocation.
 # Use it for per-run cleanup (temp files, locks, etc.).

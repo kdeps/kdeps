@@ -44,6 +44,7 @@ kdeps run examples/complex-workflow/workflow.yaml
 
 # In another terminal, analyze a repository
 curl -X POST http://localhost:16395/analyze \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{
     "owner": "kubernetes",
@@ -122,6 +123,7 @@ curl -X POST http://localhost:16395/analyze \
 ### Analyze Kubernetes
 ```bash
 curl -X POST http://localhost:16395/analyze \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"owner": "kubernetes", "repo": "kubernetes"}'
 ```
@@ -129,6 +131,7 @@ curl -X POST http://localhost:16395/analyze \
 ### Analyze Docker
 ```bash
 curl -X POST http://localhost:16395/analyze \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"owner": "docker", "repo": "docker"}'
 ```
@@ -136,6 +139,7 @@ curl -X POST http://localhost:16395/analyze \
 ### Analyze Go Language
 ```bash
 curl -X POST http://localhost:16395/analyze \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"owner": "golang", "repo": "go"}'
 ```

@@ -23,6 +23,7 @@ kdeps run examples/tools/workflow.yaml --dev
 
 ```bash
 curl -X POST http://localhost:16395/api/v1/tools \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"q": "What is the square root of 144?"}'
 ```

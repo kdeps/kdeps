@@ -29,8 +29,8 @@ kdeps reads the `setup` block and automatically installs dependencies:
 ```
 [setup] word-counter v1.0.0
   • pip install nltk             ← pythonPackages
-  • apt-get install -y wc        ← osPackages (skipped if already present)
-  • python3 -c "import nltk; nltk.download('punkt', quiet=True)"  ← commands
+  • apt-get install -y coreutils ← osPackages (skipped if already present)
+  • mkdir -p /tmp/word-counter   ← commands
 ```
 
 Setup runs once while `kdeps run` runs, before the first call of the component. When a command fails, the call fails and the next call runs setup again.
@@ -42,14 +42,14 @@ setup:
   pythonPackages:
     - nltk                        # installed via uv pip into isolated venv
   osPackages:
-    - wc                          # installed via apt-get / apk / brew
+    - coreutils                   # installed via apt-get / apk / brew
   commands:
-    - "python3 -c \"import nltk; nltk.download('punkt', quiet=True)\""
+    - "mkdir -p /tmp/word-counter"
 ```
 
 - **`pythonPackages`** — pip packages installed into the kdeps-managed Python venv
 - **`osPackages`** — system packages; installer is auto-detected (apt-get / apk / brew); already-installed packages are skipped
-- **`commands`** — shell commands run once after packages are ready
+- **`commands`** — shell commands run once after packages are ready. They run in the system shell, so `python3` there does not have the `pythonPackages`
 
 ## Teardown Block
 
