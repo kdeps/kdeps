@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -96,6 +97,34 @@ func docsCLIRoot() *cobra.Command {
 	return root
 }
 
+// docsCLICheckCode checks each "kdeps ..." command in one piece of code and
+// returns the number of commands in it.
+func docsCLICheckCode(t *testing.T, root *cobra.Command, where, code string) int {
+	t.Helper()
+	found := 0
+	for _, m := range docsCLICommand.FindAllStringSubmatch(code, -1) {
+		words := strings.Fields(m[1])
+		if len(words) == 0 {
+			continue
+		}
+		found++
+		c, _, err := root.Find(words)
+		if err != nil || c == root {
+			// "kdeps workflow.yaml" runs a path; "kdeps frobnicate" is a mistake.
+			if docsCLIWord.MatchString(words[0]) {
+				t.Errorf("%s: kdeps has no command %q", where, words[0])
+			}
+			c = root
+		}
+		for _, f := range docsCLIFlag.FindAllStringSubmatch(m[1], -1) {
+			if !docsCLIHasFlag(c, f[1]) {
+				t.Errorf("%s: %q has no flag %s", where, c.CommandPath(), f[1])
+			}
+		}
+	}
+	return found
+}
+
 // TestDocsCLIReferenceNamesRealCommands: each "kdeps ..." command on the CLI
 // reference pages is a command that kdeps has, with flags that the command has.
 func TestDocsCLIReferenceNamesRealCommands(t *testing.T) {
@@ -103,27 +132,9 @@ func TestDocsCLIReferenceNamesRealCommands(t *testing.T) {
 	found := 0
 	for name, text := range docsCLIPages(t) {
 		for line, codes := range docsCLICode(text) {
+			where := fmt.Sprintf("docs/v2/reference/%s:%d", name, line)
 			for _, code := range codes {
-				for _, m := range docsCLICommand.FindAllStringSubmatch(code, -1) {
-					words := strings.Fields(m[1])
-					if len(words) == 0 {
-						continue
-					}
-					c, _, err := root.Find(words)
-					if err != nil || c == root {
-						// "kdeps workflow.yaml" runs a path; "kdeps frobnicate" is a mistake.
-						if docsCLIWord.MatchString(words[0]) {
-							t.Errorf("docs/v2/reference/%s:%d: kdeps has no command %q", name, line, words[0])
-						}
-						c = root
-					}
-					found++
-					for _, f := range docsCLIFlag.FindAllStringSubmatch(m[1], -1) {
-						if !docsCLIHasFlag(c, f[1]) {
-							t.Errorf("docs/v2/reference/%s:%d: %q has no flag %s", name, line, c.CommandPath(), f[1])
-						}
-					}
-				}
+				found += docsCLICheckCode(t, root, where, code)
 			}
 		}
 	}
@@ -168,7 +179,7 @@ func TestDocsCLIReferenceListsEachFlag(t *testing.T) {
 				return
 			}
 			if !strings.Contains(section, "--"+f.Name) {
-				t.Errorf("docs/v2/reference/cli-dev.md: the section of kdeps %s does not have the flag --%s", name, f.Name)
+				t.Errorf("docs/v2/reference/cli-dev.md: section of kdeps %s: no flag --%s", name, f.Name)
 			}
 		})
 	}
