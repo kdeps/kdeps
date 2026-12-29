@@ -82,6 +82,68 @@ component:
 
 </div>
 
+## A photo that a user sends
+
+A message with a photo has no `text`. It has `photo`, a list with the same picture in several sizes, and maybe a `caption`. Telegram does not send the picture itself: the bot asks for it by its `file_id`. The `telegram_file` component does that and saves the file.
+
+<div v-pre>
+
+```yaml
+# resources/photo.yaml
+actionId: photo
+validations:
+  skip:
+    - "len(input('message')?.photo ?? []) == 0"      # no photo: nothing to save
+component:
+  name: telegram_file
+  with:
+    file_id: "{{ last(input('message').photo).file_id }}"   # the last one is the largest
+```
+
+```yaml
+# resources/llm.yaml
+actionId: llm
+flow: {requires: [photo]}
+chat:
+  model: {name: llama3.2-vision}                     # a model that looks at pictures
+  context:
+    prompt: "{{ input('message')?.caption ?? input('message')?.text ?? 'What is in this picture?' }}"
+    files:
+      - "{{ get('photo') ?? '' }}"                   # empty for a message without a photo
+```
+
+</div>
+
+- `get('photo')` is the path of the saved file. Without `outputFile`, it is a new file in the temporary folder of kdeps, which kdeps removes after a day. To keep the photo, set `outputFile: "photos/{{ input('message').message_id }}.jpg"`.
+- A file that a user sends "as a file" is in `input('message').document`, with one `file_id`. A voice message is in `input('message').voice`. `telegram_file` saves these too.
+- The Bot API gives files of at most 20 MB.
+- A chat makes a large photo smaller for the model, and turns it upright: see [Pictures and photos](/workflow/pictures#give-a-picture-to-a-model). [`image_read`](/workflow/pictures) gives the size and the date of the saved photo.
+
+On Slack, `input('files')` lists the files of a message, and each has a `url_private` that needs the token of the bot and the scope `files:read`. An `http_request` step with `saveTo` saves such a file:
+
+<div v-pre>
+
+```yaml
+# resources/photo.yaml (Slack)
+actionId: photo
+component:
+  name: http_request
+  with:
+    method: GET
+    url: "{{ input('files')[0].url_private }}"
+    headers:
+      Authorization: "Bearer {{ secret('slack_token') }}"
+    saveTo: "photos/{{ input('files')[0].id }}.jpg"
+```
+
+</div>
+
+<div v-pre>
+
+Then `files:` of the chat has `"{{ get('photo').savedTo }}"`. `secret('slack_token')` is the token that `kdeps secret set slack_token` saved. On Discord the step needs no `headers`, and the `url` is `"{{ input('attachments')[0].url }}"`.
+
+</div>
+
 ## Slack
 
 1. On [api.slack.com/apps](https://api.slack.com/apps), create an app. Turn on **Socket Mode**, and make an app-level token with the scope `connections:write`. This is `SLACK_APP_TOKEN` (`xapp-`).

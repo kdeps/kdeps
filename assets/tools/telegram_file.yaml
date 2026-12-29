@@ -1,0 +1,23 @@
+version: 1.0.0
+kdeps: ">=3.43.3"
+description: 'Download a file that a user sent to a Telegram bot (a photo, a document, a voice message) and save it. Returns the path of the saved file. First ask telegram_get for getFile?file_id=ID: its result.file_path is the path to give here. For a photo, the file_id is the one of the last item of message.photo, which is the largest size. Requires TELEGRAM_BOT_TOKEN, TELEGRAM_TOKEN or the vault secret telegram_bot_token.'
+parameters:
+  path:
+    type: string
+    description: 'result.file_path of getFile, such as photos/file_12.jpg'
+    required: true
+  outputFile:
+    type: string
+    description: 'File to write. Default: a new file in the temporary folder of kdeps, kept for a day'
+http:
+  env:
+    TOKEN: [TELEGRAM_BOT_TOKEN, TELEGRAM_TOKEN, "secret:telegram_bot_token"]
+  method: GET
+  # The host is fixed; path only adds to it. The token is part of the URL path.
+  url: 'https://api.telegram.org/file/bot{{.env.TOKEN}}/{{trimPrefix .args.path "/"}}'
+  headers:
+    User-Agent: kdeps
+  save:
+    path: "{{.args.outputFile}}"
+    ext: '{{ext .args.path}}'
+  timeout: 120s

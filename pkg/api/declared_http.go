@@ -31,6 +31,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -168,7 +169,9 @@ var declaredToolFuncs = template.FuncMap{
 	"urlpath":    url.PathEscape,
 	"trimSuffix": strings.TrimSuffix,
 	"trimPrefix": strings.TrimPrefix,
-	"contains":   strings.Contains,
+	// ext is the end of a file name with its dot: {{ext "photos/file_1.jpg"}} is .jpg.
+	"ext":      path.Ext,
+	"contains": strings.Contains,
 	// isObject reports whether v is a JSON object, not a text, list or number.
 	"isObject": func(v any) bool { _, ok := v.(map[string]any); return ok },
 	"add":      func(a, b int) int { return a + b },
