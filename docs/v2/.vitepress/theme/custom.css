@@ -392,6 +392,13 @@ div[class*='language-'] > span.lang,
   color: var(--vp-c-text-2);
   font-family: var(--vp-font-family-mono);
   font-size: 0.88em;
+  /* A short label stays on one line. A long one wraps, so that it does not
+     push the other columns out of the page. */
+  min-width: 8em;
+  max-width: 20em;
+}
+
+.vp-doc td:first-child code {
   white-space: nowrap;
 }
 
