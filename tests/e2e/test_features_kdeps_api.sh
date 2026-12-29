@@ -277,7 +277,7 @@ elif kind == "tools":
         "md5_file", "memory_delete", "memory_query", "memory_save", "memory_search", "notion_get", "notion_patch", "notion_post",
         "ocr_image", "ocr_pdf", "pdf_form_fill", "pdf_form_read", "pdf_pages", "pdf_write", "python", "read_file", "retrieve_context", "search_local", "sheet_read", "sheet_write", "slack_get", "slack_post", "slack_socket_open", "speak_text", "speak_text_offline",
         "sql_describe_table", "sql_list_tables", "sql_ops",
-        "sql_query", "sql_read", "stripe_get", "stripe_post", "tail_file", "telegram_file", "telegram_get", "telegram_post", "transcribe_audio", "transcribe_audio_offline", "vector_store",
+        "sql_query", "sql_read", "stripe_get", "stripe_post", "tail_file", "telegram_file", "telegram_get", "telegram_post", "telegram_send_file", "transcribe_audio", "transcribe_audio_offline", "vector_store",
         "voyageai_rerank", "web_scraper", "web_search", "whatsapp_post", "wikipedia", "wolfram_alpha", "word_write", "write_file",
     ]
     if names != want:
