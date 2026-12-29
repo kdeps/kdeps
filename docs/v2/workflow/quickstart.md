@@ -82,7 +82,7 @@ With `--dev`, kdeps loads the project again each time you save a file. Stop the 
 
 ## 4. Ask a question
 
-Open http://localhost:16395 in a browser. The first time, the page asks for the API token. Print it in a second terminal, then paste it in the page:
+Open `http://localhost:16395` in a browser. The first time, the page asks for the API token. Print it in a second terminal, then paste it in the page:
 
 ```bash
 kdeps config --token
