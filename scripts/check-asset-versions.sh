@@ -10,6 +10,9 @@
 # as the nightly model registry, and then asks for a version bump the pull
 # request did not cause.
 #
+# An example agent that the registry already has (Examples in
+# pkg/registry/publish) is versioned by the version in its workflow.yaml.
+#
 # usage: scripts/check-asset-versions.sh <base-ref> <head-ref>
 set -euo pipefail
 
@@ -20,8 +23,16 @@ head=${2:?head ref}
 flat_re='^assets/[^/]+/[^/]+\.yaml$'
 bundle_re='^assets/([^/]+)/([^/]+)/'
 
+example_re='^examples/([^/]+)/'
+
+# The examples published at BASE: a new one has no version to raise yet.
+examples=" $(git show "$base:pkg/registry/publish/examples.go" 2>/dev/null |
+	sed -n 's/^[[:space:]]*"\([a-z0-9-]*\)",$/\1/p' | tr '\n' ' ' || true)"
+
 version_at() { # <ref> <path> -> version or empty
-	git show "$1:$2" 2>/dev/null | sed -n 's/^version:[[:space:]]*"\{0,1\}\([^"[:space:]]*\)"\{0,1\}[[:space:]]*$/\1/p' | head -n1
+	local indent=""
+	[[ $2 =~ $example_re ]] && indent="  " # under metadata:
+	git show "$1:$2" 2>/dev/null | sed -n 's/^'"$indent"'version:[[:space:]]*"\{0,1\}\([^"[:space:]]*\)"\{0,1\}[[:space:]]*$/\1/p' | head -n1
 }
 
 newer() { # <a> <b>: a is a strictly higher version than b
@@ -54,6 +65,13 @@ while IFS= read -r f; do
 		seen="$seen$item "
 		git cat-file -e "$head:assets/$item" 2>/dev/null || continue # bundle deleted
 		check "assets/$item/template.yaml" "bundle $item" || failed=1
+	elif [[ $f =~ $example_re ]]; then
+		item="${BASH_REMATCH[1]}"
+		case $examples in *" $item "*) ;; *) continue ;; esac
+		case $seen in *" examples/$item "*) continue ;; esac
+		seen="${seen}examples/$item "
+		git cat-file -e "$head:examples/$item" 2>/dev/null || continue # example deleted
+		check "examples/$item/workflow.yaml" "example $item" || failed=1
 	fi
 done < <(git diff --name-only --diff-filter=AMR "$base...$head")
 

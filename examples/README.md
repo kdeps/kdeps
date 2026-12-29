@@ -88,4 +88,4 @@ Each folder has a README with its inputs and a `curl` call.
 
 kdeps publishes some examples to the registry, so that `kdeps install chatgpt-clone` finds them by name. The list is `Examples` in [`pkg/registry/publish`](../pkg/registry/publish/examples.go).
 
-A published version never changes. When you change a file of a published example, also raise `version` in its `workflow.yaml` and its `kdeps.pkg.yaml`. A merge to `main` then publishes the new version. If the version stays the same, the Publish Assets workflow fails.
+A published version never changes. When you change a file of a published example, also raise `version` in its `workflow.yaml` and its `kdeps.pkg.yaml`. A merge to `main` then publishes the new version. The `lint` check of a pull request fails when the version stays the same.

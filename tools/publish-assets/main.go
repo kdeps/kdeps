@@ -105,7 +105,7 @@ func main() {
 		}
 	}
 	if *examples != "" {
-		ids, eErr := publish.WriteExamples(*examplesSrc, *examples, *formulas, *exampleBase, publish.Examples)
+		ids, eErr := publish.WriteExamples(*examplesSrc, *examples, *formulas, *exampleBase, publish.Examples())
 		if eErr != nil {
 			fmt.Fprintln(os.Stderr, "publish-assets:", eErr)
 			os.Exit(1)

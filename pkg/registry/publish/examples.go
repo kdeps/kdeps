@@ -54,18 +54,19 @@ const (
 
 // Examples are the folders of examples/ that kdeps publishes, so that
 // kdeps install NAME finds them. kdeps.io shows the same ones.
-//
-//nolint:gochecknoglobals // fixed list
-var Examples = []string{
-	"batch-processing",
-	"chatgpt-clone",
-	"design-review",
-	"embedding-rag",
-	"mcp-tools",
-	"scraper-native",
-	"search-web-native",
-	"telegram-bot",
-	"voice-assistant",
+// scripts/check-asset-versions.sh reads this list: one name on each line.
+func Examples() []string {
+	return []string{
+		"batch-processing",
+		"chatgpt-clone",
+		"design-review",
+		"embedding-rag",
+		"mcp-tools",
+		"scraper-native",
+		"search-web-native",
+		"telegram-bot",
+		"voice-assistant",
+	}
 }
 
 // WriteExamples publishes each of names, a folder of src: the archive and the

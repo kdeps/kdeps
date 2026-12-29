@@ -150,10 +150,10 @@ func TestWriteExamples_BrokenArchive(t *testing.T) {
 // TestExamples publishes the real examples of this checkout.
 func TestExamples(t *testing.T) {
 	out, formulas := t.TempDir(), t.TempDir()
-	ids, err := publish.WriteExamples("../../../examples", out, formulas, base, publish.Examples)
+	ids, err := publish.WriteExamples("../../../examples", out, formulas, base, publish.Examples())
 	require.NoError(t, err)
-	require.Len(t, ids, len(publish.Examples))
-	for _, name := range publish.Examples {
+	require.Len(t, ids, len(publish.Examples()))
+	for _, name := range publish.Examples() {
 		f := formulaOf(t, formulas, name)
 		assert.Equal(t, "workflow", f.Type, name)
 		assert.NotEmpty(t, f.Tags, name)
