@@ -3,21 +3,61 @@
 `kdeps bundle build` packages your workflow into a Docker image that starts an API server when run. kdeps generates the Dockerfile from your `workflow.yaml`.
 
 ```text
-workflow.yaml -> kdeps bundle package -> .kdeps archive -> kdeps bundle build -> Docker image
+kdeps bundle build -> Docker image -> docker run -> API
 ```
+
+## Before you start
+
+- Docker is installed and is running. `docker info` shows a `Server` section when it is.
+- The project passes `kdeps validate`.
+
+## Build and run
 
 ```bash
-kdeps bundle package path/to/workflow.yaml     # creates myagent-1.0.0.kdeps
-kdeps bundle build myagent-1.0.0.kdeps         # creates image myagent:1.0.0
-docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN myagent:1.0.0
+cd my-agent
+kdeps bundle build .          # makes the image my-agent:1.0.0
 ```
 
-`docker logs` shows the kdeps output: `Server ready!`, the "Try it" command and errors. Without `KDEPS_API_AUTH_TOKEN`, the container stops with exit code 1.
+The name and the version of the image come from `metadata` in `workflow.yaml`. At the end, the command prints the `docker run` line for your project. An agent with an API needs a token, and the container reads it from your shell:
 
-An agent that stores data in a database of its own needs a volume, or the data goes away with the container. `kdeps bundle build` prints the `docker run` command with the volume, and `docker-compose.yml` has it. See [Keep the data when you deploy](/workflow/databases#keep-the-data-when-you-deploy).
+```bash
+export KDEPS_API_AUTH_TOKEN="$(kdeps config --token)"
+docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN my-agent:1.0.0
+```
+
+Then call it as you do with `kdeps run`:
+
+```bash
+curl -X POST http://localhost:16395/api/v1/chat \
+  -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"q": "Hello"}'
+```
+
+## Options that you use most
+
+| Flag | What it does |
+| :--- | :--- |
+| `--tag NAME` | Gives the image a name of your own, for example `myregistry/my-agent:latest`. |
+| `--gpu cuda` | Builds for a GPU. Also `rocm`, `intel` and `vulkan`. With no flag, the image is CPU-only on Alpine. |
+| `--show-dockerfile` | Shows the Dockerfile that kdeps writes. |
+| `--no-cache` | Builds with no Docker cache. |
+
+`kdeps bundle build` also takes a `.kdeps` file from [`kdeps bundle package`](/deploy/binaries), and an agency folder.
+
+## When it does not work
+
+| You see | Do this |
+| :--- | :--- |
+| `failed to connect to the docker API` | Start Docker, then build again. |
+| The container stops at once with exit code 1 | Set `KDEPS_API_AUTH_TOKEN`. `docker logs` shows `apiServer requires KDEPS_API_AUTH_TOKEN`. |
+| The data is gone after a restart | The agent stores data in a database of its own and has no volume. Use the `docker run` line that the build prints: it has the `-v` flag. See [Keep the data when you deploy](/workflow/databases#keep-the-data-when-you-deploy). |
+
+`docker logs` shows the kdeps output: `Server ready!`, the "Try it" command and errors.
 
 ## Read next
 
 - [Docker deployment reference](/reference/deploy/docker) - every key, option and detail
+- [Kubernetes](/deploy/kubernetes) - run the image on a cluster
 - [Workflow configuration](/workflow/configuration) - agent settings
 - [Web server mode](/deploy/webserver) - serve frontends
