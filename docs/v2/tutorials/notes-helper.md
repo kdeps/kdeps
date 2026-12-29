@@ -1,0 +1,328 @@
+---
+title: Build a notes helper
+description: Build a kdeps agent from an empty folder that answers questions from a folder of notes. The model decides which files to read, and you decide what its tools can do.
+---
+
+# Build a notes helper
+
+Build an API that answers questions from a folder of notes. You do not tell the model which file to read. The model lists the folder, reads the files that it needs, and then answers. This is the [agent loop](/workflow/agent-loop/).
+
+```text
+POST /ask {"question": "..."} -> helper (list_files, read_file, ...) -> answer
+```
+
+**Needs:** kdeps, and 3.2 GB of free disk for the model `ministral3`. A smaller model such as `llama3.2` does not call tools well. Step 5 needs no model.
+
+## 1. Make the project and the notes
+
+```bash
+mkdir notes-helper
+cd notes-helper
+mkdir resources notes
+```
+
+Write two notes. They are the data of this tutorial:
+
+```md
+<!-- notes/office.md -->
+# Office
+
+- The wifi network is `acme-guest`. The password is `blue-kettle-42`.
+- The door code changes on the first day of each month.
+```
+
+```md
+<!-- notes/travel.md -->
+# Travel
+
+- Book a train for a trip of less than 500 km.
+- A hotel night can cost up to 140 EUR.
+```
+
+The workflow file has one route:
+
+```yaml
+# workflow.yaml
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: notes-helper
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  apiServer:
+    portNum: 16395
+    routes:
+      - path: /ask
+        methods: [POST]
+```
+
+The tools of a model can change files. Start with the safe mode: put this line in a file with the name `.env`.
+
+```bash
+# .env
+KDEPS_PERMISSION_MODE=read-only
+```
+
+## 2. Let the model read the notes
+
+The step `helper` is a `chat` with `loop:`. The `tools:` list names the only tools that the model can call:
+
+<div v-pre>
+
+```yaml
+# resources/helper.yaml
+actionId: helper
+validations:
+  required: [question]
+chat:
+  model:
+    name: ministral3
+  context:
+    scenario:
+      - role: system
+        prompt: |
+          You answer questions from the notes in the folder notes/.
+          List the folder first, then read the files that can have the answer.
+          If the notes do not have the answer, say so.
+    prompt: "{{ get('question') }}"
+  loop:
+    tools: [list_files, read_file]   # the model can call only these
+    maxRounds: 8                     # the limit of model calls for a request
+```
+
+</div>
+
+The answer of the model is in `message.content`:
+
+<div v-pre>
+
+```yaml
+# resources/answer.yaml
+actionId: answer
+flow:
+  requires: [helper]
+apiResponse:
+  response:
+    answer: "{{ get('helper').message.content }}"
+```
+
+</div>
+
+Check the files and start the project. The first run downloads the model:
+
+```bash
+kdeps validate
+kdeps run --dev
+```
+
+`kdeps validate` shows the mode of the tools:
+
+```text
+- Tool permissions: read-only (calls that need more are refused)
+```
+
+In a second terminal, ask a question:
+
+```bash
+curl -X POST http://localhost:16395/ask \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" \
+  -d '{"question":"What is the wifi password of the office?"}'
+```
+
+The words of the answer come from the model:
+
+```json
+{
+  "success": true,
+  "data": {
+    "answer": "The wifi password is blue-kettle-42."
+  }
+}
+```
+
+The first terminal shows what the model did. It listed the folder, and then it read one file:
+
+```text
+[ INFO] Tool call completed
+  tool: "list_files"  duration_ms: 20
+[ INFO] Tool call completed
+  tool: "read_file"  duration_ms: 20
+```
+
+Each tool call is one round, and the answer is one more round. If the model reaches `maxRounds`, the loop stops.
+
+## 3. Let the model write a note
+
+Stop the server with `Ctrl+C`. Add `write_file` to the list of tools:
+
+```yaml
+# resources/helper.yaml (change this line)
+    tools: [list_files, read_file, write_file]
+```
+
+Start the project again with `kdeps run --dev`. The mode is still `read-only`, and kdeps tells you:
+
+```text
+  Tool permissions: read-only (calls that need more are refused)
+  Warning: the chat helper cannot use the tools write_file in KDEPS_PERMISSION_MODE=read-only
+```
+
+Ask the helper to write:
+
+```bash
+curl -X POST http://localhost:16395/ask \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" \
+  -d '{"question":"Add a note that visitors park in row C."}'
+```
+
+kdeps refuses the call. The model gets the error and tells you in its answer. The folder `notes/` has no new file. The first terminal has a `Tool call failed` line for `write_file` with the cause:
+
+```text
+permission denied: tool "write_file" requires permission "workspace-write" but current mode is "read-only" (set KDEPS_PERMISSION_MODE)
+```
+
+Stop the server. Change the mode in `.env`:
+
+```bash
+# .env
+KDEPS_PERMISSION_MODE=workspace-write
+```
+
+Start the project and send the same request again. Now the model writes the file:
+
+```json
+{
+  "success": true,
+  "data": {
+    "answer": "I saved the note in notes/parking.md."
+  }
+}
+```
+
+```bash
+cat notes/parking.md
+```
+
+The model selects the name of the file and its text. File tools stay in the folder that you run kdeps from. A model with `bash_exec` can do much more, so add a tool to the list only when the task needs it.
+
+## 4. Keep the conversation
+
+Each request is a new conversation. A second question such as "And the network?" has no sense to the model. Add `session:` to the loop. Requests with the same id are one conversation:
+
+<div v-pre>
+
+```yaml
+# resources/helper.yaml (add to the end)
+    session: "{{ get('user', 'guest') }}"
+```
+
+</div>
+
+The line has the same indent as `maxRounds:`. Start the project again and ask two questions as the same user:
+
+```bash
+curl -X POST http://localhost:16395/ask \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" \
+  -d '{"user":"ann","question":"What is the wifi password of the office?"}'
+
+curl -X POST http://localhost:16395/ask \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" \
+  -d '{"user":"ann","question":"And the network?"}'
+```
+
+The model gets the first question and its answer again, so it knows what "the network" is:
+
+```json
+{
+  "success": true,
+  "data": {
+    "answer": "The network is acme-guest."
+  }
+}
+```
+
+The same question with `"user":"ben"` gets no such answer, because that conversation is new. kdeps keeps the conversations on disk, so they are still there after a restart. `kdeps clean chats` removes them.
+
+## 5. Test it with no model
+
+In a test, `mock:` takes the place of the model. `toolCalls:` lists the calls that the model would make. kdeps runs each call for real, so the test shows that the tools and the modes work.
+
+Add three evals to the end of `workflow.yaml`:
+
+```yaml
+# workflow.yaml (add to the end)
+evals:
+  - name: rejects a request with no question
+    request: {method: POST, path: /ask, body: {}}
+    assert: {status: 400}
+
+  - name: reads the notes
+    request:
+      method: POST
+      path: /ask
+      body: {question: "What is the wifi password?"}
+    mock:
+      helper:
+        toolCalls:
+          - name: list_files
+            arguments: {path: notes}
+          - name: read_file
+            arguments: {path: notes/office.md}
+    assert:
+      status: 200
+      body:
+        contains: blue-kettle-42
+
+  - name: cannot write in read-only mode
+    request:
+      method: POST
+      path: /ask
+      body: {question: "Add a note."}
+    env:
+      KDEPS_PERMISSION_MODE: read-only
+    mock:
+      helper:
+        toolCalls:
+          - name: write_file
+            arguments: {path: notes/test.md, content: "test"}
+    assert:
+      status: 500
+      body:
+        contains: permission denied
+```
+
+With no `reply:` in the mock, the answer is the result of the last call. In a test, a tool call that fails makes the step fail, thus the status of the third case is `500`. Its `env:` sets the mode for that case only.
+
+```bash
+kdeps test
+```
+
+```text
+  PASS  rejects a request with no question (400, 2ms)
+  PASS  reads the notes (200, 46ms)
+  PASS  cannot write in read-only mode (500, 7ms)
+
+3 passed, 0 failed
+```
+
+## What you made
+
+| File | What it does |
+| :--- | :--- |
+| `workflow.yaml` | Names the route and the evals |
+| `.env` | Sets what the tools can do |
+| `notes/` | The files that the model reads and writes |
+| `resources/helper.yaml` | Gives the model its instructions, its tools and its conversation |
+| `resources/answer.yaml` | Makes the JSON reply |
+
+## Next steps
+
+- Give the model more tools, such as `web_search` or `calculator`. See [Built-in tools](/workflow/agent-loop/tools).
+- Let a person approve each change. See [Approval tokens](/workflow/agent-loop/approvals).
+- Keep facts for later conversations. See [Persistent memory](/workflow/agent-loop/memory).
+- Do the next tutorial: [Build a Telegram bot](/tutorials/telegram-bot).

@@ -67,6 +67,7 @@ chat:
 
 ## Read next
 
+- [Tutorial: build a notes helper](/tutorials/notes-helper) - an agent loop from an empty folder, step by step
 - [Built-in tools](/workflow/agent-loop/tools) - the tools and the permission modes
 - [Persistent memory](/workflow/agent-loop/memory) - facts that stay across sessions
 - [Subagents](/workflow/agent-loop/subagent) - give a part of the work to a second agent

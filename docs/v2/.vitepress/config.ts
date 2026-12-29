@@ -94,6 +94,8 @@ const readingPath: [string, string, string][] = [
   ['Tutorials', 'Page summarizer', '/tutorials/page-summary'],
   ['Tutorials', 'Ticket sorter', '/tutorials/ticket-desk'],
   ['Tutorials', 'News digest', '/tutorials/news-digest'],
+  ['Tutorials', 'Notes helper', '/tutorials/notes-helper'],
+  ['Tutorials', 'Telegram bot', '/tutorials/telegram-bot'],
   ['Workflow basics', 'Workflow', '/workflow/'],
   ['Workflow basics', 'Resources', '/workflow/resources'],
   ['Workflow basics', 'Execution flow', '/workflow/execution-flow'],
@@ -774,6 +776,8 @@ export default defineConfig({
             { text: 'Page summarizer', link: '/tutorials/page-summary' },
             { text: 'Ticket sorter', link: '/tutorials/ticket-desk' },
             { text: 'News digest', link: '/tutorials/news-digest' },
+            { text: 'Notes helper', link: '/tutorials/notes-helper' },
+            { text: 'Telegram bot', link: '/tutorials/telegram-bot' },
           ]
         },
         {
