@@ -20,7 +20,10 @@
 // mean" hints in error messages.
 package suggest
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Closest returns the candidate nearest to name, or "" when none is close
 // enough to be a typo of it. Case is ignored. A candidate equal to name is
@@ -89,4 +92,33 @@ func distance(a, b string) int {
 		prev2, prev, cur = prev, cur, prev2
 	}
 	return prev[len(rb)]
+}
+
+// maxContaining is how many names Containing returns.
+const maxContaining = 6
+
+// minWordLength is the shortest word that Containing looks for: most names
+// have a shorter one in them.
+const minWordLength = 3
+
+// Containing lists the candidates that have word in their name, such as
+// email_read and email_send for email: each one time, sorted, the first
+// maxContaining. Case is ignored. Use it when Closest finds no typo.
+func Containing(word string, candidates []string) []string {
+	word = strings.ToLower(word)
+	if len(word) < minWordLength {
+		return nil
+	}
+	var out []string
+	for _, c := range candidates {
+		if c != word && strings.Contains(strings.ToLower(c), word) {
+			out = append(out, c)
+		}
+	}
+	slices.Sort(out)
+	out = slices.Compact(out)
+	if len(out) > maxContaining {
+		out = out[:maxContaining]
+	}
+	return out
 }

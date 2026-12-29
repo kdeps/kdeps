@@ -12,6 +12,8 @@ Each tutorial builds one useful agent from an empty folder. You write each file,
 | [Page summarizer](/tutorials/page-summary) | An API that reads a web page and returns a summary | An HTTP request |
 | [Ticket sorter](/tutorials/ticket-desk) | An API that sorts the messages of customers and saves them in a database | An HTTP request |
 | [News digest](/tutorials/news-digest) | A job that sends you the news of a feed by email each morning | A schedule |
+| [Notes helper](/tutorials/notes-helper) | An API that answers questions from a folder of notes. The model decides which files to read | An HTTP request |
+| [Telegram bot](/tutorials/telegram-bot) | A help desk bot that remembers each chat | A chat message |
 
 Do them in this order. Each one uses what the one before it shows.
 
@@ -19,7 +21,7 @@ Do them in this order. Each one uses what the one before it shows.
 
 - Install kdeps. See [Installation](/start/installation).
 - Do the [Quickstart](/workflow/quickstart). It shows the commands that these tutorials use.
-- Have 1.1 GB of free disk for the model `llama3.2`. kdeps downloads it one time, and then it runs with no network.
+- Have 1.1 GB of free disk for the model `llama3.2`. kdeps downloads it one time, and then it runs with no network. The notes helper uses `ministral3` (3.2 GB), because its model must call tools.
 
 To use a different model, run `kdeps model NAME` in the project folder. See [Local models](/start/local-models).
 
@@ -34,7 +36,11 @@ To use a different model, run `kdeps model NAME` in the project folder. See [Loc
 | Run on a schedule | [News digest](/tutorials/news-digest) |
 | Read a news feed and send an email | [News digest](/tutorials/news-digest) |
 | Skip a step | [News digest](/tutorials/news-digest) |
-| Test with no model | All three |
+| Let a model call tools, and limit what the tools can do | [Notes helper](/tutorials/notes-helper) |
+| Keep a conversation | [Notes helper](/tutorials/notes-helper), [Telegram bot](/tutorials/telegram-bot) |
+| Answer a chat message | [Telegram bot](/tutorials/telegram-bot) |
+| Give a fixed answer when a step fails | [Telegram bot](/tutorials/telegram-bot) |
+| Test with no model | All five |
 
 ## Read next
 

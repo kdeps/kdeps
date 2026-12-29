@@ -182,3 +182,20 @@ func TestSelect_KeepsRequiredOnlyForKeptSets(t *testing.T) {
 	assert.NotContains(t, got, "tools/keep", "the agent loop's required items stay")
 	assert.FileExists(t, FilePath(root, "tools", "keep"))
 }
+
+func TestPublishedNames(t *testing.T) {
+	t.Cleanup(func() { SetPublished(nil) })
+
+	SetPublished(nil)
+	assert.Nil(t, PublishedNames("components"), "no reader: a library that uses kdeps")
+
+	SetPublished(func() []string {
+		return []string{"components/sql", "tools/read_file", "components/email_send", "components", "bad//id"}
+	})
+	assert.Equal(t, []string{"email_send", "sql"}, PublishedNames("components"))
+	assert.Equal(t, []string{"read_file"}, PublishedNames("tools"))
+	assert.Empty(t, PublishedNames("events"))
+
+	SetPublished(func() []string { return nil })
+	assert.Empty(t, PublishedNames("components"), "kdeps is offline")
+}

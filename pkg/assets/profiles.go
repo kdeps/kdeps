@@ -242,7 +242,31 @@ var (
 	onDemand func(id string) error
 	// onDemandFailed is why an item was not installed, by id.
 	onDemandFailed sync.Map
+	// published reads the ids of the published assets (set by the command
+	// line, like onDemand).
+	published func() []string
 )
+
+// SetPublished sets the reader of the ids of the published assets, such as
+// components/email_send. It returns nil when it cannot read them.
+func SetPublished(fn func() []string) { published = fn }
+
+// PublishedNames lists the names of the published items of set, sorted: the
+// ones on this computer and the ones kdeps downloads on first use. It is nil
+// when no reader is set or the list cannot be read.
+func PublishedNames(set string) []string {
+	if published == nil {
+		return nil
+	}
+	var names []string
+	for _, id := range published() {
+		if itemSet, name, err := SplitID(id); err == nil && itemSet == set && name != "" {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
+}
 
 // ErrNoIndex says that no source gave the list of the published assets.
 var ErrNoIndex = errors.New("assets: download index")

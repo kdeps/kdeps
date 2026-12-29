@@ -328,6 +328,7 @@ The terminal of `kdeps run` shows one line for each run: `[listen telegram_updat
 
 ## Read next
 
+- [Tutorial: build a Telegram bot](/tutorials/telegram-bot) - the same bot from an empty folder, with a test for each rule
 - [Input sources reference](/reference/workflow/input-sources#ready-made-listeners) - each listener, its token and its event
 - [Connectors reference](/reference/resources/connectors) - each connector and its limits
 - [Evals reference](/reference/workflow/testing#test-a-listener) - test a listener

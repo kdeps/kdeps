@@ -21,6 +21,7 @@ package expression
 import (
 	"errors"
 	"os"
+	"reflect"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -87,6 +88,9 @@ func (e *Evaluator) evalGet(name string, args ...any) (interface{}, error) {
 	} else {
 		val, err = e.api.Get(name, source...)
 	}
+	if err == nil && namespaced && len(defaults) > 0 && isUnset(val) {
+		return defaults[0], nil // a setting that nobody set: the default of the call
+	}
 	if err == nil || errors.Is(err, domain.ErrSavedValues) {
 		return val, err
 	}
@@ -95,6 +99,20 @@ func (e *Evaluator) evalGet(name string, args ...any) (interface{}, error) {
 		val = defaults[0]
 	}
 	return val, nil // a value that is not there is nil
+}
+
+// isUnset reports whether val is what a setting has when nobody set it: no
+// value, an empty text, list or map, or the number 0. false is a value: a
+// setting that is off stays off.
+func isUnset(val any) bool {
+	if val == nil {
+		return true
+	}
+	v := reflect.ValueOf(val)
+	if kind := v.Kind(); kind == reflect.Slice || kind == reflect.Map {
+		return v.Len() == 0
+	}
+	return v.Kind() != reflect.Bool && v.IsZero()
 }
 
 // addGetSetWrappers registers get/set/file wrappers with namespace and default-value support.
