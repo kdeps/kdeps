@@ -1173,12 +1173,15 @@ You can use the two fields together. First, `fewShot.selectK` ranks examples by 
 
 ## RAG context injection
 
-Pass pre-fetched retriever chunks into the system prompt with `rag.retriever.passages`. Each chunk becomes a "Retrieved context:" block prepended to the first system message. Populate this from the `vector_store` component's output.
+`rag.retriever.passages` gives the model text that an earlier step found. kdeps puts the passages in one system message, `Retrieved context:`, after your own system messages. An entry is one text, or an expression that gives a list of texts. The example reads the results of a [`vector_store`](/reference/resources/vector-store) step with the name `search`, so the step needs `flow.requires: [search]`.
 
 <div v-pre>
 
 ```yaml
 # resources/rag-chat.yaml
+actionId: ragChat
+flow:
+  requires: [search]
 chat:
   context:
     prompt: "{{ get('q') }}"
@@ -1188,7 +1191,7 @@ chat:
   rag:
     retriever:
       passages:
-        - "{{ $actions.search.output.documents }}"
+        - "{{ map(fromJSON(get('search')).results, #.content) }}"
 ```
 
 </div>
@@ -1206,7 +1209,7 @@ chat:
   rag:
     retriever:
       passages:
-        - "{{ $actions.search.output.documents }}"
+        - "{{ map(fromJSON(get('search')).results, #.content) }}"
       topK: 5   # keep 5 most relevant chunks
 ```
 
@@ -1225,7 +1228,7 @@ chat:
   rag:
     retriever:
       passages:
-        - "{{ $actions.search.output.documents }}"
+        - "{{ map(fromJSON(get('search')).results, #.content) }}"
       topK: 10           # pick 10 most relevant
       maxTokens: 1000    # but never use more than 1000 tokens
 ```
@@ -1299,7 +1302,7 @@ With `goTemplate: true`, the prompt is a [Go template](https://pkg.go.dev/text/t
 | `enum:red,blue` | One of the listed values |
 | `regex:(?P<year>\d{4})` | A JSON object with the named groups |
 | `regex_dict:city=City,year=Year` | A JSON object with one field for each label in the text |
-| `structured` | The JSON of a fenced `json` block |
+| `structured` | The JSON object of a fenced `json` block. Each value must be text: an object with a number stays as the model wrote it |
 | `combining:boolean,simple` | The first parser that can read the answer |
 
 An answer that the parser cannot read stays as the model wrote it, and the log shows a warning.
@@ -1438,7 +1441,7 @@ apiResponse:
 
 `cached: true` is in the output when the answer comes from [`model.cache`](#keep-answers).
 
-`truncated: true` is in the output when the model stopped at its limit for the length of an answer, so the end of the answer is missing. kdeps also writes a warning to the log. Set a larger `context.maxTokens`, or ask for a shorter answer.
+`truncated: true` is in the output when the model stopped at its limit for the length of an answer, so the end of the answer is missing. kdeps also writes a warning to the log. Set a larger `model.maxTokens`, or ask for a shorter answer.
 
 A failed call fails the resource. The backend can return an HTTP error, have a
 timeout, or be unreachable. In these conditions, the resource gives the error
