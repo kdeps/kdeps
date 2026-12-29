@@ -202,9 +202,7 @@ func documentPath(ctx context.Context, tool string, args map[string]any) (string
 // and puts the result in its place. Runs that add a row at the same time wait
 // for each other. When change fails, the file stays as it is.
 func changeDocument(path string, change func([]byte) ([]byte, error)) error {
-	if target, err := filepath.EvalSymlinks(path); err == nil {
-		path = target // a link stays a link
-	}
+	path = realPath(path) // a link stays a link
 	unlock, err := lockDocument(path)
 	if err != nil {
 		return err
@@ -237,6 +235,19 @@ func changeDocument(path string, change func([]byte) ([]byte, error)) error {
 		return fmt.Errorf("cannot write the file (close it if it is open in another program): %w", bareError(err))
 	}
 	return nil
+}
+
+// realPath is path without links. For a file that does not exist yet it is the
+// real folder and the name, so it is the same before and after the first run
+// makes the file: the lock has its name from it.
+func realPath(path string) string {
+	if target, err := filepath.EvalSymlinks(path); err == nil {
+		return target
+	}
+	if dir, err := filepath.EvalSymlinks(filepath.Dir(path)); err == nil {
+		return filepath.Join(dir, filepath.Base(path))
+	}
+	return path
 }
 
 // lockDocument waits until no other run changes the file. The lock is a file of
