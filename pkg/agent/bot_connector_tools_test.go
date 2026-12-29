@@ -20,6 +20,8 @@ package agent
 
 import (
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -92,6 +94,37 @@ func TestBotConnectorTools_Requests(t *testing.T) {
 			}
 		})
 	}
+}
+
+// telegram_file saves the file of a path that getFile gave, with the end of
+// its name.
+func TestTelegramFile_SavesTheFile(t *testing.T) {
+	noBatchTokens(t)
+	t.Setenv("TELEGRAM_TOKEN", "")
+	t.Setenv("TMPDIR", t.TempDir())
+	t.Setenv("TMP", os.Getenv("TMPDIR"))
+	d, ok := toolDefinitions["telegram_file"]
+	require.True(t, ok)
+	require.NoError(t, d.HTTP.Validate())
+	api := newFakeAPI(t, http.StatusOK, "\xff\xd8\xffphoto")
+	tool := declaredTool(t, "telegram_file", map[string]string{"TELEGRAM_BOT_TOKEN": "123:abc"})
+
+	saved, err := tool.Execute(map[string]any{"path": "/photos/file_12.jpg"})
+	require.NoError(t, err)
+	assert.Equal(t, ".jpg", filepath.Ext(saved))
+	data, err := os.ReadFile(saved)
+	require.NoError(t, err)
+	assert.Equal(t, "\xff\xd8\xffphoto", string(data))
+	req := api.last(t)
+	assert.Equal(t, http.MethodGet, req.Method)
+	assert.Equal(t, "api.telegram.org", req.Host)
+	assert.Equal(t, "/file/bot123:abc/photos/file_12.jpg", req.Path)
+
+	named := filepath.Join(t.TempDir(), "in", "voice.oga")
+	saved, err = tool.Execute(map[string]any{"path": "voice/file_3.oga", "outputFile": named})
+	require.NoError(t, err)
+	assert.Equal(t, named, saved)
+	assert.FileExists(t, named)
 }
 
 // A text over the limit of the service goes out as more than one message.
