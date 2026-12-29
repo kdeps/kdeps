@@ -21,7 +21,6 @@ package bundle_test
 import (
 	"bytes"
 	"encoding/binary"
-	"flag"
 	"net/mail"
 	"os"
 	"path/filepath"
@@ -34,9 +33,6 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/bundle"
 )
-
-//nolint:gochecknoglobals // go test ./pkg/bundle -update writes testdata/order.msg again
-var update = flag.Bool("update", false, "write the test files again")
 
 const savedEmail = "From: =?utf-8?q?Ann_M=C3=BCller?= <ann@example.com>\r\n" +
 	"To: bob@example.com\r\n" +
@@ -172,13 +168,13 @@ func outlookFile() []byte {
 func TestMessages_Outlook(t *testing.T) {
 	data := outlookFile()
 	path := filepath.Join("testdata", "order.msg")
-	if *update {
+	if os.Getenv("UPDATE_TESTDATA") != "" {
 		require.NoError(t, os.MkdirAll("testdata", 0o755))
-		require.NoError(t, os.WriteFile(path, data, 0o644)) //nolint:gosec // a test file
+		require.NoError(t, os.WriteFile(path, data, 0o600))
 	}
 	saved, err := os.ReadFile(path)
 	require.NoError(t, err)
-	require.True(t, bytes.Equal(data, saved), "run go test ./pkg/bundle -update")
+	require.True(t, bytes.Equal(data, saved), "run UPDATE_TESTDATA=1 go test ./pkg/bundle")
 
 	assert.Equal(t, bundle.MSG, bundle.MailKind("order.msg", data))
 	assert.Equal(t, bundle.MSG, bundle.MailKind("upload", data))

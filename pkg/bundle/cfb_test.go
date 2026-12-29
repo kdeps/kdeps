@@ -61,22 +61,24 @@ func utf16Bytes(s string) []byte {
 	return b.Bytes()
 }
 
-//nolint:gocognit // the layout of the file, written from its start to its end
-func compoundFile(children ...*cfbNode) []byte {
-	// The directory entries in the order of a walk, each with its number.
-	type entry struct {
-		node                *cfbNode
-		kind                byte
-		right, child, start uint32
-		size                uint64
-	}
-	root := &entry{node: &cfbNode{name: "Root Entry"}, kind: cfbRoot, right: cfbFree, child: cfbFree, start: cfbEnd}
-	entries := []*entry{root}
-	var add func(parent *entry, nodes []*cfbNode)
-	add = func(parent *entry, nodes []*cfbNode) {
-		var previous *entry
+// cfbEntry is one directory entry of the file.
+type cfbEntry struct {
+	node                *cfbNode
+	kind                byte
+	right, child, start uint32
+	size                uint64
+}
+
+// cfbEntries are the directory entries in the order of a walk: the number of
+// an entry is its place in the list.
+func cfbEntries(children []*cfbNode) []*cfbEntry {
+	root := &cfbEntry{node: &cfbNode{name: "Root Entry"}, kind: cfbRoot, right: cfbFree, child: cfbFree, start: cfbEnd}
+	entries := []*cfbEntry{root}
+	var add func(parent *cfbEntry, nodes []*cfbNode)
+	add = func(parent *cfbEntry, nodes []*cfbNode) {
+		var previous *cfbEntry
 		for _, node := range nodes {
-			e := &entry{node: node, kind: cfbStream, right: cfbFree, child: cfbFree}
+			e := &cfbEntry{node: node, kind: cfbStream, right: cfbFree, child: cfbFree}
 			if node.isDir {
 				e.kind = cfbStorage
 			}
@@ -93,12 +95,17 @@ func compoundFile(children ...*cfbNode) []byte {
 			}
 		}
 	}
-	add(entries[0], children)
+	add(root, children)
+	return entries
+}
 
-	sectorsOf := func(n int) int { return (n + cfbSector - 1) / cfbSector }
-	dirSectors := sectorsOf(len(entries) * 128)
+func cfbSectors(n int) int { return (n + cfbSector - 1) / cfbSector }
+
+// cfbData is the content of every stream, each filled up to whole sectors,
+// with the start and the size written into its entry.
+func cfbData(entries []*cfbEntry) ([]byte, int) {
 	var data bytes.Buffer
-	dataSectors := 0
+	sectors := 0
 	for _, e := range entries {
 		if e.kind != cfbStream {
 			continue
@@ -108,17 +115,17 @@ func compoundFile(children ...*cfbNode) []byte {
 			content = append(bytes.Clone(content), make([]byte, cfbMinStream-len(content))...)
 		}
 		e.size = uint64(len(content))
-		e.start = uint32(dataSectors) // from the first data sector, fixed below
+		e.start = uint32(sectors) // from the first data sector, fixed by the caller
 		data.Write(content)
-		data.Write(make([]byte, sectorsOf(len(content))*cfbSector-len(content)))
-		dataSectors += sectorsOf(len(content))
+		data.Write(make([]byte, cfbSectors(len(content))*cfbSector-len(content)))
+		sectors += cfbSectors(len(content))
 	}
-	fatSectors := 1
-	for fatSectors*128 < fatSectors+dirSectors+dataSectors {
-		fatSectors++
-	}
-	firstDir, firstData := uint32(fatSectors), uint32(fatSectors+dirSectors)
+	return data.Bytes(), sectors
+}
 
+// cfbTable is the table that says which sector follows which.
+func cfbTable(entries []*cfbEntry, fatSectors, dirSectors int) []uint32 {
+	firstDir, firstData := uint32(fatSectors), uint32(fatSectors+dirSectors)
 	fat := make([]uint32, fatSectors*128)
 	for i := range fat {
 		fat[i] = cfbFree
@@ -136,9 +143,23 @@ func compoundFile(children ...*cfbNode) []byte {
 	for _, e := range entries {
 		if e.kind == cfbStream {
 			e.start += firstData
-			chain(e.start, sectorsOf(int(e.size)))
+			chain(e.start, cfbSectors(int(e.size)))
 		}
 	}
+	return fat
+}
+
+// compoundFile writes the file from its start to its end.
+func compoundFile(children ...*cfbNode) []byte {
+	entries := cfbEntries(children)
+	dirSectors := cfbSectors(len(entries) * 128)
+	data, dataSectors := cfbData(entries)
+	fatSectors := 1
+	for fatSectors*128 < fatSectors+dirSectors+dataSectors {
+		fatSectors++
+	}
+	firstDir := uint32(fatSectors)
+	fat := cfbTable(entries, fatSectors, dirSectors)
 
 	var out bytes.Buffer
 	put := func(values ...any) {
@@ -169,6 +190,6 @@ func compoundFile(children ...*cfbNode) []byte {
 		put(e.start, e.size)
 	}
 	out.Write(make([]byte, dirSectors*cfbSector-len(entries)*128))
-	out.Write(data.Bytes())
+	out.Write(data)
 	return out.Bytes()
 }

@@ -182,7 +182,7 @@ func htmlText(page string) string {
 			return text.tidy()
 		}
 		name, hasAttr := tokens.TagName()
-		switch kind { //nolint:exhaustive // comments and doctypes have no text
+		switch kind {
 		case html.TextToken:
 			if text.hidden == 0 {
 				text.b.Write(tokens.Text())
@@ -194,6 +194,8 @@ func htmlText(page string) string {
 			text.open(string(name))
 		case html.EndTagToken:
 			text.shut(string(name))
+		case html.CommentToken, html.DoctypeToken, html.ErrorToken:
+			// No text in these.
 		}
 	}
 }
@@ -219,20 +221,20 @@ func linkOf(tokens *html.Tokenizer, hasAttr bool) string {
 
 func (t *pageText) open(tag string) {
 	switch {
-	case hiddenTags[tag]:
+	case hiddenTag(tag):
 		t.hidden++
 	case tag == "br" || tag == "tr" || tag == "li" || tag == "div":
 		t.b.WriteString("\n")
 	case tag == "td" || tag == "th":
 		t.b.WriteString(" ")
-	case blockTags[tag]:
+	case blockTag(tag):
 		t.b.WriteString("\n\n")
 	}
 }
 
 func (t *pageText) shut(tag string) {
 	switch {
-	case hiddenTags[tag]:
+	case hiddenTag(tag):
 		t.hidden = max(t.hidden-1, 0)
 	case tag == "a":
 		// A link whose text is its address needs no second address.
@@ -240,7 +242,7 @@ func (t *pageText) shut(tag string) {
 			t.b.WriteString(" (" + t.link + ")")
 		}
 		t.link = ""
-	case blockTags[tag]:
+	case blockTag(tag):
 		t.b.WriteString("\n\n")
 	}
 }
@@ -259,24 +261,39 @@ func (t *pageText) tidy() string {
 	return strings.TrimSpace(strings.Join(kept, "\n"))
 }
 
-//nolint:gochecknoglobals // a fixed set
-var hiddenTags = map[string]bool{"script": true, "style": true, "head": true, "title": true}
+// hiddenTag says that the text in a tag is not for the reader.
+func hiddenTag(tag string) bool {
+	switch tag {
+	case "script", "style", "head", "title":
+		return true
+	}
+	return false
+}
 
-//nolint:gochecknoglobals // a fixed set
-var blockTags = map[string]bool{
-	"p": true, "h1": true, "h2": true, "h3": true, "h4": true, "h5": true, "h6": true,
-	"table": true, "ul": true, "ol": true, "blockquote": true, "pre": true, "hr": true,
+// blockTag says that a tag starts and ends a paragraph.
+func blockTag(tag string) bool {
+	switch tag {
+	case "p", "h1", "h2", "h3", "h4", "h5", "h6", "table", "ul", "ol", "blockquote", "pre", "hr":
+		return true
+	}
+	return false
+}
+
+// charset is the reader of a named character set, or the bytes as they are
+// when the name is unknown.
+func charset(name string, input io.Reader) io.Reader {
+	enc, err := htmlindex.Get(name)
+	if err != nil {
+		return input
+	}
+	return enc.NewDecoder().Reader(input)
 }
 
 // decodeWords reads the parts of a header that are written as
 // =?charset?encoding?text?=.
 func decodeWords(value string) string {
-	decoder := mime.WordDecoder{CharsetReader: func(charset string, input io.Reader) (io.Reader, error) {
-		enc, err := htmlindex.Get(charset)
-		if err != nil {
-			return input, nil //nolint:nilerr // an unknown name: the bytes as they are
-		}
-		return enc.NewDecoder().Reader(input), nil
+	decoder := mime.WordDecoder{CharsetReader: func(name string, input io.Reader) (io.Reader, error) {
+		return charset(name, input), nil
 	}}
 	decoded, err := decoder.DecodeHeader(value)
 	if err != nil {
