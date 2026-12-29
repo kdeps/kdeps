@@ -140,7 +140,8 @@ func (s *WebServer) SignInPage() string {
 		if route.ServerType != serverTypeStatic {
 			continue
 		}
-		page, err := os.ReadFile(filepath.Join(resolveWebRoutePublicPath(s.WorkflowDir, route.PublicPath), "index.html"))
+		dir := resolveWebRoutePublicPath(s.WorkflowDir, route.PublicPath)
+		page, err := os.ReadFile(filepath.Join(dir, "index.html"))
 		if err == nil && bytes.Contains(page, []byte(SignInPath)) {
 			return "/" + strings.TrimPrefix(route.Path, "/")
 		}
