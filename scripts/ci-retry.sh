@@ -3,10 +3,13 @@
 #
 #   scripts/ci-retry.sh <seconds> <command> [<argument>...]
 #
-# For the network steps of CI (git fetch, apt, downloads). A stalled
-# connection has no time limit of its own: one git fetch held a pull request
-# for 32 minutes, and apt downloads that take 20 seconds took 14 minutes.
-# A new attempt gets a new connection, which is fast again.
+# For the network steps of CI (git fetch, downloads). A stalled connection
+# has no time limit of its own: one git fetch held a pull request for 32
+# minutes. A slow server stays slow for every attempt, so set the limit well
+# above the usual time, and cache what comes from a slow server.
+#
+# Put sudo before this script, not in the command: a time limit run by the
+# runner user does not stop a command that sudo started.
 set -uo pipefail
 
 limit=${1:?usage: ci-retry.sh <seconds> <command> [<argument>...]}
