@@ -52,7 +52,17 @@ apiResponse:
 
 ### Show the answer in the web page of your project
 
-The page of a new project (`public/index.html`) shows the answer as text, so the answer of a model has stars and `|` signs in it. To show it with its lists and tables, send the answer as HTML too. Add one line to `resources/response.yaml`:
+The page of a new project (`public/index.html`) shows the Markdown of an answer: headings, lists, tables, code, quotes and links. You do not have to change anything.
+
+The answer of a model is text that you did not write, and a web page or a file that the model read can put words into it. So the page never reads the answer as HTML. Its function `renderMarkdown` makes each element itself and puts the words of the model in as text:
+
+- HTML in the answer, such as `<script>` or `<img>`, shows as it is written.
+- A picture (`![a chart](https://...)`) is not loaded. It shows as a link with its text.
+- A link opens in a new tab, and only when its address starts with `http`, `https` or `mailto`.
+
+A project that you made with an older kdeps keeps its page. To get the new one, make a new project with `kdeps new` and copy `public/index.html` from it.
+
+To show an answer that your own steps made as HTML, send it with `toHTML` and put it in the page yourself:
 
 <div v-pre>
 
@@ -61,26 +71,12 @@ apiResponse:
   success: true
   response:
     answer: get('llm').message.content
-    html: "{{ toHTML(get('llm').message.content) }}"
+    html: "{{ toHTML(get('report')) }}"
 ```
 
 </div>
 
-In `public/index.html`, let `ask` return the HTML:
-
-```js
-      return body.data.html;             // was: return body.data.answer;
-```
-
-Then put it in the page as HTML. Change the line with `show('done', ...)`:
-
-```js
-        const html = await ask(askInput.value.trim());
-        show('done', '');
-        result.innerHTML = html;
-```
-
-In the style of `#result`, take out `white-space: pre-wrap;`. `toHTML` leaves out scripts, so this HTML is safe to put in a page.
+`toHTML` leaves out scripts. It keeps pictures, and a browser loads a picture from the address in the text. Use it in a page only for a text from your own steps, or take the pictures out first.
 
 ### Save the page as a file
 

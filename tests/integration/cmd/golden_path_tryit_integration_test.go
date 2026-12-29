@@ -253,6 +253,13 @@ func TestGoldenPath_NewProjectPage(t *testing.T) {
 	response, err := os.ReadFile(filepath.Join(dir, "resources", "response.yaml"))
 	require.NoError(t, err)
 	assert.Contains(t, page, "body.data.answer")
+	// The answer is shown as Markdown, by elements that the page makes itself:
+	// nothing from a model is ever read as HTML.
+	assert.Contains(t, page, "showAnswer(body.data.answer)")
+	assert.Contains(t, page, "function renderMarkdown(text, box)")
+	for _, unsafe := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("} {
+		assert.NotContains(t, page, unsafe, "the page must not read text as HTML or code")
+	}
 	assert.Contains(t, string(response), "\n    answer: ", "the response has the field that the page reads")
 
 	// The page says when PyBot answered: the response names the model of the chat step.

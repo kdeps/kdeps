@@ -23,7 +23,23 @@
     button { padding: 11px 20px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on); font: inherit; font-weight: 600; cursor: pointer; }
     button:disabled { opacity: .6; cursor: default; }
     :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-    #result { margin-top: 24px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow-wrap: anywhere; white-space: pre-wrap; }
+    #result { margin-top: 24px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow-wrap: anywhere; }
+    #result > :first-child { margin-top: 0; }
+    #result > :last-child { margin-bottom: 0; }
+    #result :is(p, ul, ol, pre, table, blockquote, h1, h2, h3, h4, h5, h6) { margin: 12px 0; }
+    #result :is(h1, h2, h3, h4, h5, h6) { font-size: 19px; line-height: 1.3; }
+    #result h1 { font-size: 23px; }
+    #result h2 { font-size: 21px; }
+    #result :is(ul, ol) { padding-left: 26px; }
+    #result li :is(p, ul, ol) { margin: 4px 0; }
+    #result code { padding: 1px 5px; border-radius: 4px; background: var(--bg); font: 15px/1.5 ui-monospace, monospace; }
+    #result pre { padding: 12px 14px; border-radius: 8px; background: var(--bg); overflow-x: auto; }
+    #result pre code { padding: 0; white-space: pre; }
+    #result table { display: block; overflow-x: auto; border-collapse: collapse; }
+    #result :is(th, td) { padding: 6px 12px; border: 1px solid var(--line); text-align: left; overflow-wrap: normal; }
+    #result blockquote { padding-left: 14px; border-left: 3px solid var(--line); color: var(--muted); }
+    #result hr { border: 0; border-top: 1px solid var(--line); }
+    #result a { color: var(--accent); }
     .note { margin-top: 12px; color: var(--muted); font-size: 15px; }
     #result[data-state="busy"] { color: var(--muted); }
     #result[data-state="error"] { color: var(--bad); }
@@ -83,6 +99,168 @@
       pybot.hidden = true;
     }
 
+    // The answer of a model is Markdown: show its headings, lists, tables and
+    // code. A value that is not text (a list or an object) is shown as JSON.
+    function showAnswer(answer) {
+      show('done', '');
+      if (typeof answer === 'string') renderMarkdown(answer, result);
+      else result.appendChild(document.createElement('pre')).textContent = JSON.stringify(answer, null, 2);
+    }
+
+    // markdown:start
+    // renderMarkdown adds the Markdown in text to the element box. The text
+    // comes from a model, so it is never read as HTML: each element is made
+    // here by name, and the words of the model go in as text only. HTML in the
+    // answer shows as it is written. A link opens only an http, https or
+    // mailto address. A picture is not loaded: it shows as a link.
+    function renderMarkdown(text, box) {
+      const add = (parent, name) => parent.appendChild(document.createElement(name));
+      const addText = (parent, value) => parent.appendChild(document.createTextNode(value));
+
+      function addLink(parent, address, label) {
+        let url = null;
+        try { url = new URL(address, document.baseURI); } catch { /* not an address */ }
+        if (!url || !['http:', 'https:', 'mailto:'].includes(url.protocol)) return addText(parent, label);
+        const link = add(parent, 'a');
+        link.setAttribute('href', url.href);
+        link.setAttribute('target', '_blank');
+        link.setAttribute('rel', 'noopener noreferrer');
+        return link;
+      }
+
+      // In order: \*, `code`, [text](address) or ![text](address), **bold**,
+      // __bold__, ~~struck~~, *italic*, _italic_, a bare address.
+      const mark = /\\([\\`*_{}[\]()#+\-.!|~>])|`([^`]+)`|(!?)\[([^\]]*)\]\(\s*<?([^\s()<>]+)>?(?:\s+"[^"]*")?\s*\)|\*\*(\S(?:.*?\S)?)\*\*|(?<![A-Za-z0-9])__(\S(?:.*?\S)?)__(?![A-Za-z0-9])|~~(\S(?:.*?\S)?)~~|\*([^*\s](?:[^*]*[^*\s])?)\*|(?<![A-Za-z0-9])_([^_\s](?:[^_]*[^_\s])?)_(?![A-Za-z0-9])|(https?:\/\/[^\s<>"]*[^\s<>.,;:!?)\]'"*_])/;
+
+      function inline(parent, value) {
+        let rest = value;
+        for (let m = mark.exec(rest); m; m = mark.exec(rest)) {
+          if (m.index) addText(parent, rest.slice(0, m.index));
+          rest = rest.slice(m.index + m[0].length);
+          if (m[1] !== undefined) addText(parent, m[1]);
+          else if (m[2] !== undefined) add(parent, 'code').textContent = m[2];
+          else if (m[5] !== undefined) {
+            const label = m[4] || m[5];
+            const link = addLink(parent, m[5], label);
+            if (link.nodeType !== 1) continue;
+            if (m[3]) addText(link, label); else inline(link, label);
+          } else if (m[6] !== undefined) inline(add(parent, 'strong'), m[6]);
+          else if (m[7] !== undefined) inline(add(parent, 'strong'), m[7]);
+          else if (m[8] !== undefined) inline(add(parent, 'del'), m[8]);
+          else if (m[9] !== undefined) inline(add(parent, 'em'), m[9]);
+          else if (m[10] !== undefined) inline(add(parent, 'em'), m[10]);
+          else addText(addLink(parent, m[11], m[11]), m[11]);
+        }
+        if (rest) addText(parent, rest);
+      }
+
+      const fence = /^ {0,3}(`{3,}|~{3,})/;
+      const heading = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
+      const rule = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
+      const quote = /^ {0,3}>\s?/;
+      const item = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
+      const tableRule = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+      const blank = (line) => line.trim() === '';
+      const indent = (line) => line.length - line.trimStart().length;
+      const cells = (line) => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((cell) => cell.trim().replaceAll('\\|', '|'));
+      const isTable = (lines, i) => lines[i].includes('|') && i + 1 < lines.length && lines[i + 1].includes('-') && tableRule.test(lines[i + 1]);
+
+      // tight: the text of a list item goes in the item itself, with no <p>.
+      function blocks(parent, lines, tight) {
+        let i = 0;
+        while (i < lines.length) {
+          const line = lines[i];
+          let m;
+          if (blank(line)) { i++; continue; }
+
+          if ((m = fence.exec(line))) {
+            const code = [];
+            for (i++; i < lines.length && !lines[i].trim().startsWith(m[1]); i++) code.push(lines[i]);
+            i++;
+            add(add(parent, 'pre'), 'code').textContent = code.join('\n');
+            continue;
+          }
+          if ((m = heading.exec(line))) {
+            inline(add(parent, `h${m[1].length}`), m[2]);
+            i++;
+            continue;
+          }
+          if (rule.test(line)) { add(parent, 'hr'); i++; continue; }
+          if (quote.test(line)) {
+            const inner = [];
+            for (; i < lines.length && quote.test(lines[i]); i++) inner.push(lines[i].replace(quote, ''));
+            blocks(add(parent, 'blockquote'), inner, false);
+            continue;
+          }
+          if (isTable(lines, i)) {
+            const table = add(parent, 'table');
+            const head = add(add(table, 'thead'), 'tr');
+            const names = cells(line);
+            for (const name of names) inline(add(head, 'th'), name);
+            const body = add(table, 'tbody');
+            for (i += 2; i < lines.length && !blank(lines[i]) && lines[i].includes('|'); i++) {
+              const row = add(body, 'tr');
+              const values = cells(lines[i]);
+              for (let c = 0; c < names.length; c++) inline(add(row, 'td'), values[c] || '');
+            }
+            continue;
+          }
+          if ((m = item.exec(line))) {
+            const base = m[1].length;
+            const ordered = /\d/.test(m[2]);
+            const list = add(parent, ordered ? 'ol' : 'ul');
+            if (ordered && parseInt(m[2], 10) !== 1) list.setAttribute('start', String(parseInt(m[2], 10)));
+            while (i < lines.length) {
+              m = item.exec(lines[i]);
+              if (!m || m[1].length > base + 1 || m[1].length < base || /\d/.test(m[2]) !== ordered || rule.test(lines[i])) break;
+              const width = m[1].length + m[2].length + 1;
+              const inner = [m[3]];
+              let loose = false;
+              for (i++; i < lines.length; i++) {
+                if (blank(lines[i])) {
+                  let next = i;
+                  while (next < lines.length && blank(lines[next])) next++;
+                  if (next === lines.length || indent(lines[next]) < base + 2) break;
+                  loose = true;
+                  inner.push('');
+                } else if (indent(lines[i]) >= base + 2) {
+                  inner.push(lines[i].slice(Math.min(indent(lines[i]), width)));
+                } else break;
+              }
+              const li = add(list, 'li');
+              const task = /^\[([ xX])\]\s+(.*)$/.exec(inner[0]);
+              if (task) {
+                const box = add(li, 'input');
+                box.setAttribute('type', 'checkbox');
+                box.setAttribute('disabled', '');
+                if (task[1] !== ' ') box.setAttribute('checked', '');
+                inner[0] = ` ${task[2]}`;
+              }
+              blocks(li, inner, !loose);
+              // A blank line between two items keeps them in one list.
+              let next = i;
+              while (next < lines.length && blank(lines[next])) next++;
+              if (next < lines.length && item.test(lines[next])) i = next;
+            }
+            continue;
+          }
+
+          // A paragraph: up to a blank line or the start of another block.
+          const target = tight ? parent : add(parent, 'p');
+          for (let first = true; i < lines.length; i++, first = false) {
+            const next = lines[i];
+            if (blank(next)) break;
+            if (!first && (fence.test(next) || heading.test(next) || rule.test(next) || quote.test(next) || item.test(next) || isTable(lines, i))) break;
+            if (!first) add(target, 'br');
+            inline(target, first && tight ? next : next.trim());
+          }
+        }
+      }
+
+      blocks(box, String(text).replace(/\r\n?/g, '\n').split('\n'), false);
+    }
+    // markdown:end
+
     // A newer kdeps run --dev prints a link that ends in #code=... The code works
     // once: it gets the API token, so the token is never in a link.
     async function signIn() {
@@ -135,7 +313,7 @@
       show('busy', 'Waiting for the answer...');
       try {
         const body = await ask(askInput.value.trim());
-        show('done', body.data.answer); // the field in resources/response.yaml
+        showAnswer(body.data.answer); // the field in resources/response.yaml
         // The model that answered: the note goes away after kdeps model.
         pybot.hidden = body.data.model !== 'pybot';
       } catch (error) {
