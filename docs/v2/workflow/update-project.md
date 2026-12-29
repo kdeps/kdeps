@@ -47,7 +47,7 @@ This is the format of an older kdeps. To change the files to the format of this 
 | `tests:` | `evals:` |
 | `requires`, `items`, `loop`, `onError` of a step | the same keys under `flow:` |
 | `restrictToRoutes`, `restrictToHttpMethods`, `skipCondition`, `preflightCheck` | `routes`, `methods`, `skip`, `check` and `error` under `validations:` |
-| `chat.model: NAME`, `chat.prompt`, `chat.jsonResponse` and the other keys of a chat | in [groups](/workflow/resources/llm#key-groups): `chat.model.name`, `chat.context.prompt`, `chat.harness.output.json` |
+| `chat.model: NAME`, `chat.prompt`, `chat.jsonResponse` and the other keys of a chat | in [groups](/reference/resources/llm#key-groups): `chat.model.name`, `chat.context.prompt`, `chat.harness.output.json` |
 | `chat.system` | a message with `role: system` in `chat.context.scenario` |
 | `exec:`, `python:`, `httpClient:`, `sql:`, `embedding:`, `searchLocal:` as a step | `component: {name: exec, with: {...}}`; `httpClient` is `http_request`, `searchLocal` is `search_local` |
 | the components `scraper` and `searchWeb` | `web_scraper` and `web_search` |

@@ -150,7 +150,7 @@ An A2A client that starts its agents itself runs `kdeps run --a2a`. kdeps then r
 }
 ```
 
-A workflow calls another A2A agent with the [`a2a` component](/reference/resources/connectors#a2a) or a chat tool [`a2a:`](/workflow/tools#external-a2a-skills) block. The tool arguments are the message's data part, so the remote run sees them as its body.
+A workflow calls another A2A agent with the [`a2a` component](/reference/resources/connectors#a2a) or a chat tool [`a2a:`](/reference/workflow/tools#external-a2a-skills) block. The tool arguments are the message's data part, so the remote run sees them as its body.
 
 ## Prompt and skill
 

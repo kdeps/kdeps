@@ -16,4 +16,4 @@ deploy:
 
 - [CORS configuration reference](/reference/workflow/cors) - every key, option and detail
 - [Workflow configuration](/workflow/configuration) - Full workflow settings reference
-- [API server settings](/workflow/configuration#api-server-settings) - Complete API server configuration
+- [API server settings](/reference/workflow/configuration#api-server) - Complete API server configuration

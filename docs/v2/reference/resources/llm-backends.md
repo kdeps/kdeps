@@ -83,7 +83,7 @@ chat resource --> kdeps resolves GGUF alias --> downloads .gguf (once)
 
 Some aliases are `qwen3`, `qwen3.5`, `qwen3.5:9b`, `gemma4` and `glm4`. See `kdeps llm models --type gguf` for the full registry. The `model:` field also accepts a direct URL, absolute/relative path to a `.gguf`, or a bare filename in `~/.kdeps/models/`.
 
-Environment overrides: `KDEPS_LLAMA_SERVER_BIN` (binary path), `KDEPS_CTX_SIZE` (the default context). A chat sets its own with [`contextLength`](/workflow/resources/llm#context-length).
+Environment overrides: `KDEPS_LLAMA_SERVER_BIN` (binary path), `KDEPS_CTX_SIZE` (the default context). A chat sets its own with [`contextLength`](/reference/resources/llm#context-length).
 
 ## Ollama (opt-in)
 
@@ -391,7 +391,7 @@ chat:
 
 These options work together with tools, pictures and JSON answers.
 
-Ollama's OpenAI endpoint drops the start of a prompt that is longer than the context, with no error. kdeps does not let that happen: it [makes a summary](/workflow/resources/llm#longer-than-the-context-of-the-model) of the older messages, or the call fails. If the default context of your Ollama is smaller than 8192 tokens and a prompt does not fit, kdeps asks for 8192. For a longer prompt, set `contextLength`.
+Ollama's OpenAI endpoint drops the start of a prompt that is longer than the context, with no error. kdeps does not let that happen: it [makes a summary](/reference/resources/llm#longer-than-the-context-of-the-model) of the older messages, or the call fails. If the default context of your Ollama is smaller than 8192 tokens and a prompt does not fit, kdeps asks for 8192. For a longer prompt, set `contextLength`.
 
 `ollamaKeepAlive` accepts Go duration strings: `"0"` unloads immediately. `"-1"` keeps the model loaded indefinitely. `"5m"`, `"1h"`, and other durations set a timed expiry.
 

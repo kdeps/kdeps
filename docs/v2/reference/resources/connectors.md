@@ -325,7 +325,7 @@ component:
 
 </div>
 
-The output is `{"text": "...", "structured": {...}}`: the tool's text, and its `structuredContent` when the server sends one. Pictures, sounds and files are in `content`, as the server sends them. kdeps connects to servers with and without the `initialize` handshake (MCP 2026-07-28 has none). `operation: list` returns the server's tools with their input schemas. A tool error fails the step. A chat tool with [`mcp:`](/workflow/tools#external-mcp-tools) makes the same call when the model asks for it.
+The output is `{"text": "...", "structured": {...}}`: the tool's text, and its `structuredContent` when the server sends one. Pictures, sounds and files are in `content`, as the server sends them. kdeps connects to servers with and without the `initialize` handshake (MCP 2026-07-28 has none). `operation: list` returns the server's tools with their input schemas. A tool error fails the step. A chat tool with [`mcp:`](/reference/workflow/tools#external-mcp-tools) makes the same call when the model asks for it.
 
 ## A2A
 
@@ -350,7 +350,7 @@ component:
 
 </div>
 
-The output is `{"text": "...", "structured": {...}}`: text parts joined, and the data part when the agent sends one. `operation: list` returns the agent's skills (`id`, `name`, `description`, `tags`). Over HTTP, list reads `/.well-known/agent-card.json` on the same origin. Over stdio, list calls `agent/getCard`. A failed task fails the step. A chat tool with [`a2a:`](/workflow/tools#external-a2a-skills) makes the same call when the model asks for it. The tool's name is the skill name.
+The output is `{"text": "...", "structured": {...}}`: text parts joined, and the data part when the agent sends one. `operation: list` returns the agent's skills (`id`, `name`, `description`, `tags`). Over HTTP, list reads `/.well-known/agent-card.json` on the same origin. Over stdio, list calls `agent/getCard`. A failed task fails the step. A chat tool with [`a2a:`](/reference/workflow/tools#external-a2a-skills) makes the same call when the model asks for it. The tool's name is the skill name.
 
 ## Your own connector
 

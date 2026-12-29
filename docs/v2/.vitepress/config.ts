@@ -955,8 +955,8 @@ export default defineConfig({
       'STYLE-GUIDE': '/reference/style-guide',
       // concepts pages merged/split (2026-08).
       'concepts/validation': '/workflow/validation',
-      'concepts/input-object': '/workflow/data-access#the-input-object',
-      'concepts/request-object': '/workflow/data-access#the-request-object',
+      'concepts/input-object': '/reference/workflow/data-access#the-input-object',
+      'concepts/request-object': '/reference/workflow/data-access#the-request-object',
       'resources/llm': '/workflow/resources/llm',
       'resources/llm-backends': '/workflow/resources/llm-backends',
       'resources/llm-routing': '/workflow/resources/llm-routing',
