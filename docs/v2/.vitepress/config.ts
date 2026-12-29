@@ -90,6 +90,10 @@ const readingPath: [string, string, string][] = [
   ['Start', 'Installation', '/start/installation'],
   ['Start', 'Quickstart', '/workflow/quickstart'],
   ['Start', 'Concepts', '/start/concepts'],
+  ['Tutorials', 'Tutorials', '/tutorials/'],
+  ['Tutorials', 'Page summarizer', '/tutorials/page-summary'],
+  ['Tutorials', 'Ticket sorter', '/tutorials/ticket-desk'],
+  ['Tutorials', 'News digest', '/tutorials/news-digest'],
   ['Workflow basics', 'Workflow', '/workflow/'],
   ['Workflow basics', 'Resources', '/workflow/resources'],
   ['Workflow basics', 'Execution flow', '/workflow/execution-flow'],
@@ -287,6 +291,7 @@ export default defineConfig({
       { text: 'LLM server', link: '/llm-server/' },
       { text: 'Deploy', link: '/deploy/' },
       { text: 'Registry', link: '/registry/' },
+      { text: 'Tutorials', link: '/tutorials/' },
       {
         text: 'Reference',
         items: [
@@ -318,6 +323,7 @@ export default defineConfig({
             { text: 'Installation', link: '/start/installation' },
             { text: 'Quickstart', link: '/workflow/quickstart' },
             { text: 'Concepts overview', link: '/start/concepts' },
+            { text: 'Tutorials', link: '/tutorials/' },
             { text: 'Local models', link: '/start/local-models' },
             { text: 'Data sovereignty', link: '/start/data-sovereignty' },
           ]
@@ -752,6 +758,25 @@ export default defineConfig({
           text: 'kdeps registry',
           items: [
             { text: 'Overview', link: '/registry/' },
+          ]
+        },
+      ],
+
+      '/tutorials/': [
+        {
+          text: 'Tutorials',
+          items: [
+            { text: 'Overview', link: '/tutorials/' },
+            { text: 'Page summarizer', link: '/tutorials/page-summary' },
+            { text: 'Ticket sorter', link: '/tutorials/ticket-desk' },
+            { text: 'News digest', link: '/tutorials/news-digest' },
+          ]
+        },
+        {
+          text: 'More',
+          items: [
+            { text: 'Quickstart', link: '/workflow/quickstart' },
+            { text: 'Examples', link: '/examples/' },
           ]
         },
       ],

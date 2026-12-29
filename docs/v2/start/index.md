@@ -50,6 +50,7 @@ You can also use a cloud model, such as Claude or GPT. That is one setting on yo
 1. [Install kdeps](/start/installation) - one command, no administrator rights.
 2. [Do the quickstart](/workflow/quickstart) - a working agent in about five minutes.
 3. [Read the concepts](/start/concepts) - the parts of a project and how data moves.
+4. [Do a tutorial](/tutorials/) - build a useful agent from an empty folder, one step at a time.
 
 ## Read next
 
