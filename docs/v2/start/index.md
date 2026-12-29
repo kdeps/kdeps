@@ -1,18 +1,58 @@
 ---
 title: What is kdeps?
-description: What kdeps is, the problem it solves, and the smallest mental model before you run anything.
+description: kdeps runs AI agents on your own computer or server. You write what an agent does in YAML files, and kdeps runs them, with local models by default.
 ---
 
 # What is kdeps?
 
-kdeps orchestrates declarative AI workflows on your own hardware. A `workflow.yaml` becomes a self-hosted agent with deterministic steps. Each event starts one bounded run: an API call, a chat message, a webhook, a file, or a prompt. It ships as a Docker image, a binary, an ISO, or a Kubernetes deployment, and runs offline.
+kdeps runs AI agents on your own computer or server. You write what an agent does in YAML files. kdeps runs the files, with a local model by default, so your data stays on your machine.
 
 ```text
-workflow.yaml + resources/ -> kdeps run -> kdeps bundle -> appliance
+an event starts a run  ->  the steps run  ->  the answer goes out
 ```
+
+| Part | Examples |
+| :--- | :--- |
+| An event | An API request, a chat message, a new file, a schedule |
+| The steps | Checks, model calls, tools, HTTP requests, SQL, your scripts |
+| The answer | JSON, a chat message, an email, a file |
+
+## What you can make
+
+- **An API.** A program sends a question and gets JSON back. The [Quickstart](/workflow/quickstart) makes one.
+- **A chat bot** on Telegram, Slack, Discord or WhatsApp. See [Chat bots](/workflow/chat-bots).
+- **A job that runs with no one there.** It runs on a schedule, or when a page, a news feed or a folder changes. See [Watch for changes](/workflow/watch).
+- **An assistant that uses tools.** The model reads files, runs commands and calls APIs, inside limits that you set. See [Agent loop](/workflow/agent-loop/).
+
+## The words you need
+
+| Word | Meaning |
+| :--- | :--- |
+| Project | A folder with a `workflow.yaml` file and a `resources/` folder. |
+| Workflow | The steps of a project, and the order they run in. |
+| Resource | One step, in its own YAML file: a model call, an HTTP request, a SQL query, a script. |
+| Agent | A model step with `loop:`. The model calls tools until the task is done or a limit stops it. |
+| Listener | The part that starts a run for each event, such as a chat message or a new file. |
+
+The [Glossary](/reference/glossary) has every term.
+
+## Why people use it
+
+- **It runs on your hardware.** Local models are the default. Nothing leaves your network unless a step sends it.
+- **It has no bill for each call.** kdeps is open source, and a local model costs the electricity that it uses.
+- **You can review it.** The logic is YAML in git. The steps run in a fixed order, and checks run before the model.
+- **It ships as one unit.** The same files become a container image, one binary, or a bootable ISO.
+
+You can also use a cloud model, such as Claude or GPT. That is one setting on your machine.
+
+## Start
+
+1. [Install kdeps](/start/installation) - one command, no administrator rights.
+2. [Do the quickstart](/workflow/quickstart) - a working agent in about five minutes.
+3. [Read the concepts](/start/concepts) - the parts of a project and how data moves.
 
 ## Read next
 
-- [Full text](/reference/start/) - the complete page
-- [Installation](/start/installation) - install the CLI
-- [Quickstart](/workflow/quickstart) - build your first workflow
+- [Full text](/reference/start/) - the complete page, with the smallest example
+- [Why kdeps?](/start/why-kdeps) - when a workflow is the correct tool
+- [Examples](/examples/) - complete projects that you can copy

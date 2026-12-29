@@ -1,10 +1,32 @@
 # Agent loop
 
-The agent loop is a workflow `chat` with [`loop:`](/reference/resources/llm#agent-loop). How many tool rounds it takes depends on the task. A one-step task ends after that action. A larger task keeps iterating. Each round adds what happened to the context, and the task at hand stays with that context. After many tool rounds, the model says `OK: everything is done`. kdeps marks the job and every task finished, and then the next resource runs.
+The agent loop is a model step that calls tools. Add `loop:` to a `chat`, and the model reads files, runs commands or calls APIs, round after round, until it has the answer or reaches a limit.
 
 ```text
-input -> chat (loop:) -> tool rounds -> answer -> next resource
+input -> chat with loop: -> tool rounds -> answer -> next resource
 ```
+
+## When to use it
+
+| The task | Use |
+| :--- | :--- |
+| One question, one answer | A `chat` with no `loop:`. It is one model call. |
+| A chat that remembers the conversation | `loop:` with `tools: none` and a `session`. |
+| Work where the model decides the steps | `loop:` with a list of tools. |
+
+The other steps of the workflow keep their fixed order. The loop is one step: checks run before it, and the next resource runs after it.
+
+## Try it
+
+```bash
+kdeps new helper --template assistant
+cd helper
+kdeps                 # opens a prompt; each line is one request
+```
+
+The template uses `ministral3`, a local model (3.2 GB). kdeps downloads it on the first run. A 1B model does not call tools.
+
+## How it looks
 
 <div v-pre>
 
@@ -12,22 +34,38 @@ input -> chat (loop:) -> tool rounds -> answer -> next resource
 # resources/assistant.yaml
 actionId: assistant
 chat:
+  model:
+    name: ministral3
   context:
     prompt: "{{ input('message') }}"
   loop:
-    tools: [read_file, edit_file, bash_exec]   # omit to offer every built-in tool; none for no tools
+    tools: [read_file, edit_file, bash_exec]   # the tools the model can call
+    maxRounds: 25                              # the limit of model calls for a request
+    session: "{{ get('session') }}"            # same id: same conversation
 ```
 
 </div>
 
-`loop: true` turns the loop on with its defaults, and `loop: false` (or no `loop:`) keeps the chat to one model call. See [the three forms](/reference/resources/llm#agent-loop).
+| Field | What it does |
+| :--- | :--- |
+| `tools` | The tools that the model can call. With no list, the model gets every built-in tool. `none` gives it no tools. |
+| `maxRounds` | The limit of model calls for one request. The answer is one of them. |
+| `session` | Keeps one conversation for each id. With no `session`, each request starts a new one. |
+| `memory: true` | Keeps facts for later sessions. All callers share them. |
 
-A chat that only has to remember the conversation needs no tools: set `loop.tools: none` and a `loop.session`. See [the chat with memory](/reference/resources/llm#agent-loop).
+`loop: true` turns the loop on with its defaults.
 
-Run `kdeps new my-agent --template assistant` to get a working agent.
+## Keep it safe
+
+- **List the tools.** With no `tools:` list, the model can call `bash_exec` and `edit_file`. List only what the task needs, most of all when the prompt has text that you do not control.
+- **File tools stay in the workspace.** The workspace is the folder that you run kdeps from. For a path outside it, the run waits for a person, and `kdeps approve` lists the path.
+- **A person can approve a step.** See [Approval tokens](/workflow/agent-loop/approvals).
 
 ## Read next
 
+- [Built-in tools](/workflow/agent-loop/tools) - the tools and the permission modes
+- [Persistent memory](/workflow/agent-loop/memory) - facts that stay across sessions
+- [Subagents](/workflow/agent-loop/subagent) - give a part of the work to a second agent
+- [Judge panel](/workflow/agent-loop/judges) - a review of the answer before the chat returns it
 - [Agent loop reference](/reference/agent-loop/) - every key, option and detail
-- [Workflow](/workflow/) - the YAML pipeline
-- [Input sources](/workflow/input-sources) - API, bot, file, or interactive prompt
+- [The three forms of `loop:`](/reference/resources/llm#agent-loop) - `true`, `false`, or a mapping

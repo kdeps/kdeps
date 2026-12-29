@@ -553,7 +553,7 @@ kdeps commands
 
 ## `kdeps completion`
 
-Print the script that makes the Tab key complete kdeps commands in your shell: `bash`, `zsh`, `fish` or `powershell`. [Installation](/start/installation#tab-completion) has the line for each shell.
+Print the script that makes the Tab key complete kdeps commands in your shell: `bash`, `zsh`, `fish` or `powershell`. [Installation](/reference/start/installation#tab-completion) has the line for each shell.
 
 ```bash
 source <(kdeps completion bash)   # this terminal only
