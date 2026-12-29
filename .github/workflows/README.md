@@ -11,7 +11,7 @@ Runs lint, the security scans, and the unit, integration and E2E suites on Linux
 
 - **Pull request, with a merge queue on main**: lint, the security scans, the benchmarks, the Go unit and integration tests and the race tests on Linux. E2E and the Windows suites do not run here: the merge queue runs them before the change reaches main. The label `full-ci` on the pull request runs every suite on it too (add the label, then push or run the workflow again). A docs-only change runs nothing. The first failure cancels the rest.
 - **Pull request, with no merge queue on main**: everything, plus benchmarks. The `changes` job reads the rules of main on each run, so turning the queue off brings the full run back.
-- **Merge queue**: everything except the benchmarks, on the pull request merged with main and with the pull requests ahead of it. A failure takes the pull request out of the queue; the failed run is in the checks of the pull request.
+- **Merge queue**: everything except the benchmarks, on the pull request merged with main and with the pull requests ahead of it. A failure takes the pull request out of the queue; the failed run is in the checks of the pull request. Each queue run first cancels the queue runs whose branch the queue deleted (`scripts/ci-cancel-stale-queue-runs.sh`).
 - **Push to main**: nothing again when the same source tree already passed with every suite on its PR or in the merge queue (`scripts/ci-already-tested.sh`). A PR that merged behind main has a new tree, so the suites run. A push that only updates the model catalogs skips the Windows suites.
 - **Push to a branch without a PR**: nothing.
 
@@ -55,6 +55,7 @@ Automatically updates Go modules and creates nightly releases. This workflow:
 - Runs `go mod tidy` to clean up dependencies
 - Validates changes with linting, building, and unit tests
 - Commits updated `go.mod` and `go.sum` to main branch (if module updates exist)
+- Sends a refreshed llamafile/GGUF registry to main through a pull request and the merge queue (`scripts/ci-bot-pr.sh`); the nightly is built with the new registry
 - Cleans up any existing release/tag with the same name (prevents 422 errors from failed uploads)
 - Creates a nightly tag with format `vX.X.X-nightlyYYYYMMDDHHMM`
 - Builds and publishes binaries with updated dependencies
@@ -80,7 +81,7 @@ If a previous nightly release failed mid-upload, the workflow will automatically
 ### harvest-openrouter.yml
 **Trigger**: Daily at 6:15 AM UTC, Manual via workflow_dispatch
 
-Refreshes the OpenRouter free-model catalog (`assets/models/openrouter.yaml`) from the public models API. No API key. When the list changes, the harvester bumps the registry version, the workflow commits that file to main, and Publish Assets ships it. `kdeps update models/openrouter` then installs it. An unchanged list does not commit.
+Refreshes the OpenRouter free-model catalog (`assets/models/openrouter.yaml`) from the public models API. No API key. When the list changes, the harvester bumps the registry version, the workflow opens a pull request with that file (`scripts/ci-bot-pr.sh`), auto-merge sends it through the merge queue, and Publish Assets ships it after the merge. `kdeps update models/openrouter` then installs it. An unchanged list does not commit.
 
 **Manual Trigger**:
 1. Go to Actions tab in GitHub
