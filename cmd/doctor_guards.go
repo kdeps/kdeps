@@ -19,15 +19,41 @@
 package cmd
 
 import (
+	"errors"
+	"io/fs"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 )
+
+// policyNotDownloaded reports a new install: the built-in tool policy is
+// a download of the first kdeps run, so its absence is not a fault. With
+// downloads off, a missing policy stays a warning.
+func policyNotDownloaded() bool {
+	if assets.NewClient().Disabled() {
+		return false
+	}
+	_, err := fs.ReadFile(assets.Open("policy"), "policy/permission.yaml")
+	return errors.Is(err, fs.ErrNotExist)
+}
 
 // guardChecks checks the user's own limits: the tool policy and the budget
 // events. A file with a mistake limits less, or more, than its author thinks.
 func guardChecks() []config.HealthCheck {
+	return guardChecksFor(policyNotDownloaded())
+}
+
+// guardChecksFor is guardChecks for a computer where the built-in policy is
+// (or is not) downloaded yet.
+func guardChecksFor(notDownloaded bool) []config.HealthCheck {
+	if notDownloaded {
+		return []config.HealthCheck{{
+			Name: "Tool policy", Status: config.HealthPass,
+			Message: "not downloaded yet: the first kdeps run downloads it",
+		}}
+	}
 	policy := config.HealthCheck{Name: "Tool policy", Status: config.HealthPass, Message: "built-in"}
 	if own := agent.OwnPolicyLine(); own != "" {
 		policy.Message = strings.TrimPrefix(own, "Tool policy: ")

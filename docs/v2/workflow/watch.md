@@ -46,11 +46,19 @@ component:
 
 </div>
 
+The `slack_post` step needs the token of a Slack bot. Save it one time, or kdeps stops with `set SLACK_BOT_TOKEN`. [Chat bots](/workflow/chat-bots#slack) says how to get one:
+
+```bash
+kdeps secret set slack_token
+```
+
 Try it before you wait for a change. `--tick` looks one time and starts the run for what it finds, so this sends the message:
 
 ```bash
 kdeps run --tick price
 ```
+
+At this first look there is no last value, so `input('watch').before` is empty.
 
 Then start the agent with `kdeps run`. It prints what the first look found, and is quiet until the value changes:
 

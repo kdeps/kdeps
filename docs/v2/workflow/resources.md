@@ -59,6 +59,8 @@ kdeps add chat summary          # add a model step
 
 `kdeps add` also makes the last step require the new one. Then run `kdeps validate`: it names each required input that is empty.
 
+`kdeps add` does not know which of your new steps reads another. If `summary` reads `get('fetch')`, put `requires: [fetch]` under `flow:` in `resources/summary.yaml`, as in the example at the top of this page. Without it, `get('fetch')` can be empty when `summary` runs.
+
 ## Read next
 
 - [Resources overview reference](/reference/workflow/resources) - every key, every resource type, and approval
