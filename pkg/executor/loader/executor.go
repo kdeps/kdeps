@@ -246,6 +246,8 @@ func loadDocumentsNoted(ctx context.Context, cfg *domain.LoaderConfig) ([]Docume
 		docs, notRead, err = loadMail(ctx, cfg.Source, cfg.Columns)
 	case isArchive(cfg):
 		docs, notRead, err = loadArchive(ctx, cfg.Source, cfg.Columns)
+	case dataTypeOf(cfg.Type, cfg.Source, cfg.Records) != "":
+		docs, err = loadData(cfg.Source, dataTypeOf(cfg.Type, cfg.Source, cfg.Records), cfg.Records, cfg.Columns)
 	default:
 		docs, err = loadDocumentsOfType(ctx, cfg)
 	}
@@ -343,13 +345,15 @@ func loadDocumentsOfType(ctx context.Context, cfg *domain.LoaderConfig) ([]Docum
 	case typeEmail, bundle.EML, bundle.MSG, bundle.Mbox:
 		docs, _, err := loadMail(ctx, cfg.Source, cfg.Columns)
 		return docs, err
+	case typeJSON, typeJSONL, "ndjson", typeXML, typeYAML, "yml", typeTOML:
+		return loadData(cfg.Source, dataTypeOf(loaderType, cfg.Source, cfg.Records), cfg.Records, cfg.Columns)
 	case "directory":
 		return loadDirectory(ctx, cfg.Source)
 	case "notion":
 		return loadNotionDirectory(cfg.Source)
 	}
 	return nil, fmt.Errorf(
-		"loader: unknown type %q (use text, html, html_lynx, csv, pdf, docx, xlsx, pptx, odt, ods, odp, epub, rtf, pandoc, textutil, archive, email, directory, notion)",
+		"loader: unknown type %q (use text, html, html_lynx, csv, json, jsonl, xml, yaml, toml, pdf, docx, xlsx, pptx, odt, ods, odp, epub, rtf, pandoc, textutil, archive, email, directory, notion)",
 		loaderType,
 	)
 }

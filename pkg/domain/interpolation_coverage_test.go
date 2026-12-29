@@ -79,6 +79,7 @@ var interpolationManifest = map[string]map[string]interpolationFieldStatus{
 		"Type":          interpolatable(),
 		"Source":        interpolatable(),
 		"Columns":       interpolatable(),
+		"Records":       interpolatable(),
 		"Password":      interpolatable(),
 		"ChunkSplitter": interpolatable(),
 	},

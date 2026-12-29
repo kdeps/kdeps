@@ -51,6 +51,7 @@ const (
 	argSource        = "source"
 	argType          = "type"
 	argColumns       = "columns"
+	argRecords       = "records"
 	argPassword      = "password"
 	argChunkSize     = "chunkSize"
 	argChunkOverlap  = "chunkOverlap"
@@ -525,6 +526,7 @@ func loaderConfig(args map[string]any) *domain.LoaderConfig {
 		Type:          stringArg(args, argType),
 		Source:        stringArg(args, argSource),
 		Columns:       stringListArg(args, argColumns),
+		Records:       stringArg(args, argRecords),
 		Password:      stringArg(args, argPassword),
 		ChunkSize:     intArg(args, argChunkSize),
 		ChunkOverlap:  intArg(args, argChunkOverlap),
