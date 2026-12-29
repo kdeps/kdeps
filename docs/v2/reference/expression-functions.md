@@ -554,6 +554,34 @@ chart({type: 'line', title: 'Sales', rows: get('rows'), x: 'month', y: ['sales',
 chart({type: 'pie', labels: ['North', 'South'], values: [420, 310], show_values: true})
 ```
 
+## QR codes and barcodes
+
+### Qr(text, settings)
+Makes a QR code and gives it as the text of an SVG picture. See [QR codes and barcodes](/workflow/qr-codes) for full examples and for every setting.
+
+- **text**: What a scanner reads. In its place, the first argument can be `{url: ...}`, `{wifi: {ssid, password}}`, `{contact: {name, phone, email}}`, `{email: ...}`, `{phone: ...}`, `{sms: ...}` or `{geo: {latitude, longitude}}`, also with the settings next to it.
+- **size**: The pixels of each side. Default 300.
+- **level**: `L`, `M` (default), `Q` or `H`: how much of the code can be hidden.
+- **margin**, **color**, **background**: The white border in squares, and colours as `#1e40af`.
+
+```yaml
+qr('https://example.com')
+qr('https://example.com', {size: 200, level: 'H'})
+qr({wifi: {ssid: 'Cafe Guests', password: 'espresso'}, size: 240})
+```
+
+### Barcode(text, settings)
+Draws a barcode as the text of an SVG picture, with the text under the bars.
+
+- **type**: `code128` (default), `ean13`, `ean8`, `upca`, `upce`, `code39`, `code93`, `itf`, `codabar` or `datamatrix`.
+- **width**, **height**: The size in pixels. Without `width`, as wide as the bars need.
+- **label**: The text under the bars, or `false` for none.
+
+```yaml
+barcode('Order-12345')
+barcode('590123412345', {type: 'ean13'})
+```
+
 ## String operations
 
 ### Case conversion

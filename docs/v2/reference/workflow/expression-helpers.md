@@ -19,6 +19,7 @@ Expression helpers are small functions for the values in a workflow: make JSON t
 | Read the output of a step | [`get(resourceId)`](/workflow/data-access), or [`output(resourceId)`](#output) |
 | Change Markdown into HTML and back | `toHTML(markdown)`, `toMarkdown(html)`, `fromMarkdown(text)`: see [Markdown and web pages](/workflow/markdown-html) |
 | Draw a chart from numbers | `chart({...})`: see [Charts and graphs](/workflow/charts) |
+| Make a QR code or a barcode | `qr(text)`, `qr({wifi: {...}})`, `barcode(text, {type})`: see [QR codes and barcodes](/workflow/qr-codes) |
 
 ## Json()
 
