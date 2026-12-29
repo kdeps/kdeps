@@ -425,6 +425,7 @@ gp_real_pybot_warm() {
     t0=$(gp_now)
     env -u KDEPS_LLM_OVERRIDE_URL KDEPS_API_AUTH_TOKEN=golden-token \
         HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY= \
+        https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 no_proxy= \
         "$KDEPS_BIN" run workflow.yaml </dev/null >"$GP_DIR/pybot-warm.log" 2>&1 &
     GP_PID=$!
     if ! wait_for_kdeps_port 16395 120 "$GP_PID" "$GP_DIR/pybot-warm.log"; then
