@@ -381,10 +381,11 @@ resource:
   searchLocal.indexDBPath: "File of the index. Default: in ~/.kdeps."
   searchLocal.graphBoost: "true: puts files higher that a good result links to. Needs index."
   loader: "Reads a file, page or folder as text. output('actionId') has the documents."
-  loader.type: "text (default), pdf, html, csv or directory."
+  loader.type: "text (default), markdown, pdf, html, csv or directory."
   loader.source: "Path of the file or folder, or address of the page."
   loader.columns: "Columns to read, for csv. Left out: all."
   loader.records: "Where the records of a JSON, XML, YAML or TOML file are, such as orders. A document for each."
+  loader.sections: "true gives a document for each heading of a Markdown or HTML file."
   loader.password: "Password, for pdf."
   loader.chunkSize: "Cuts each document in parts of this length."
   loader.chunkOverlap: "How much of a part is also in the next one."
@@ -466,7 +467,7 @@ values:
     chat.guardrails.judgePreset: [design-review]
     embedding.operation: [index, search, upsert, delete, vectorize, embed_query, rerank]
     embedding.backend: [openai, ollama, google, cohere]
-    loader.type: [text, pdf, html, csv, directory]
+    loader.type: [text, markdown, pdf, html, csv, directory]
     loader.chunkSplitter: [recursive, token, markdown]
     vectorStore.operation: [add_documents, similarity_search]
     vectorStore.provider: [qdrant, chroma, pinecone, weaviate, pgvector, postgres, mysql, mariadb, dolt, mongodb, redis, opensearch, elasticsearch, azureaisearch, alloydb, cloudsql]

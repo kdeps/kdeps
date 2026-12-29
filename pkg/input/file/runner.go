@@ -190,10 +190,15 @@ func runWithReader(
 var resultOut io.Writer = os.Stdout
 
 // writeResult prints the workflow's result as indented JSON: the run's
-// answer, after the progress lines.
+// answer, after the progress lines. An answer with another Content-Type, such
+// as an HTML page, is printed as it is.
 func writeResult(w io.Writer, result interface{}) error {
 	if result == nil {
 		return nil
+	}
+	if text, isText := executor.ResponseText(result); isText {
+		_, err := fmt.Fprintln(w, strings.TrimRight(text, "\n"))
+		return err
 	}
 	data, err := json.MarshalIndent(result, "", "  ")
 	if err != nil {

@@ -456,6 +456,54 @@ filter(fromJSONL(input('fileContent')), .level == 'error')
 toJSONL(get('orders'))
 ```
 
+## Markdown and HTML
+
+These functions change Markdown into HTML and HTML into Markdown, and read the parts of a Markdown text. See [Markdown and web pages](/workflow/markdown-html) for full examples.
+
+### ToHTML(markdown, options?)
+Writes Markdown as HTML: headings, lists, tables, links, pictures, code, task lists and footnotes. Front matter at the top is left out. HTML in the text that can run code or change the page (`<script>`, `<style>`, `<iframe>`, forms, `onclick`, `javascript:` links) is left out.
+
+- **page**: `true` gives a whole page, with a title and a style, and not only the HTML of the text.
+- **title**: The title of the page. It asks for a page. Default: `title` of the front matter, or the first heading.
+- **lang**: The language of the page, such as `en`.
+- **raw**: `true` keeps all HTML in the text, also a script. Only for a text that you wrote yourself.
+
+```yaml
+toHTML(get('answer'))
+toHTML(get('answer'), {page: true})
+toHTML(get('answer'), {title: 'Sales in March', lang: 'en'})
+```
+
+### ToMarkdown(html, selector?)
+Writes HTML as Markdown: headings, paragraphs, lists, tables, links, pictures, quotes and code. Scripts, styles, forms and hidden elements are left out. With a CSS selector, only the elements that match it are in the Markdown.
+
+```yaml
+toMarkdown(get('fetch').body)
+toMarkdown(get('fetch').body, 'main')
+toMarkdown(input('fileContent'), '#content, .comments')
+```
+
+### FromMarkdown(text)
+Reads a Markdown text into an object with these fields:
+
+- **meta**: The values of the front matter (YAML between `---` lines or TOML between `+++` lines).
+- **body**: The Markdown without the front matter.
+- **title**: `title` of the front matter, or the first heading.
+- **text**: The text without marks.
+- **headings**: A list of `{level, text}`.
+- **sections**: A list of `{level, title, text}`, one for each heading.
+- **links**, **images**: Lists of `{text, url}` and `{alt, url}`.
+- **tables**: A list of `{columns, rows}`. A row is an object with a text for each column.
+- **tasks**: A list of `{text, done}`.
+- **code**: A list of `{language, text}`.
+
+```yaml
+fromMarkdown(input('fileContent')).meta.author
+fromMarkdown(get('answer')).tables[0].rows
+filter(fromMarkdown(get('notes')).tasks, !.done)
+fromMarkdown(get('answer')).text
+```
+
 ## String operations
 
 ### Case conversion

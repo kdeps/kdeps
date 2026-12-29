@@ -243,6 +243,100 @@ YAML
     fi
 }
 
+# Test: a web page is read as Markdown, front matter is metadata, and
+# sections gives a document for each heading.
+test_markdown_and_html() {
+    local pkg_dir="$WORK_DIR/markup" result
+    mkdir -p "$pkg_dir"
+    printf '%s' '<html><head><title>Bike shop</title><script>var x = 1;</script></head><body><h1>Prices</h1><p>All prices are in <b>euro</b>.</p><h2>Bikes</h2><table><tr><th>Model</th><th>Price</th></tr><tr><td>City</td><td>499</td></tr></table></body></html>' \
+        > "$pkg_dir/shop.html"
+    printf '%s\n' '---' 'title: Handbook' 'owner: Ana' '---' '# Install' '' 'Run the script.' '' '## On Windows' '' 'Use PowerShell.' \
+        > "$pkg_dir/handbook.md"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: markup-files-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: page
+    component:
+      name: load_document
+      with: {source: shop.html}
+  - actionId: book
+    component:
+      name: load_document
+      with: {source: handbook.md}
+  - actionId: parts
+    component:
+      name: load_document
+      with: {source: handbook.md, sections: true}
+  - actionId: answer
+    flow:
+      requires: [page, book, parts]
+    apiResponse:
+      response:
+        page: "{{ fromJSON(output('page')).documents[0].metadata.title }}: {{ fromJSON(output('page')).documents[0].content }}"
+        book: "{{ fromJSON(output('book')).documents[0].metadata.owner }} wrote {{ fromJSON(output('book')).documents[0].content }}"
+        parts: "{{ fromJSON(output('parts')).count }} parts, {{ fromJSON(output('parts')).documents[1].metadata.headings }}: {{ fromJSON(output('parts')).documents[1].content }}"
+YAML
+    result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    if [[ "$result" == *'Bike shop: # Prices\n\nAll prices are in **euro**.\n\n## Bikes\n\n| Model | Price |\n| --- | --- |\n| City | 499 |'* &&
+        "$result" == *'"book": "Ana wrote # Install\n\nRun the script.'* &&
+        "$result" == *'2 parts, Install \u003e On Windows: ## On Windows\n\nUse PowerShell.'* && "$result" != *'var x'* ]]; then
+        test_passed "load_document component - a web page as Markdown, front matter, a document for each heading"
+    else
+        test_failed "load_document component - a web page as Markdown, front matter, a document for each heading" "$(echo "$result" | tail -15)"
+    fi
+}
+
+# Test: html_write makes a web page of Markdown, with a picture inside it.
+test_html_write() {
+    local pkg_dir="$WORK_DIR/htmlwrite" result page
+    mkdir -p "$pkg_dir/out"
+    cp "$SCRIPT_DIR/../../pkg/api/testdata/photo.jpg" "$pkg_dir/out/"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: html-write-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: page
+    component:
+      name: html_write
+      with:
+        file_path: out/report.html
+        content: |
+          # Sales in March
+
+          Sales went **up**. <script>alert(1)</script>
+
+          ![The shop](photo.jpg) ![Gone](gone.png)
+
+          | Region | Sales |
+          |---|---|
+          | North | 120 |
+  - actionId: answer
+    flow:
+      requires: [page]
+    apiResponse:
+      response:
+        made: "{{ get('page').title }} with {{ get('page').pictures }} picture and {{ len(get('page').notes) }} note"
+YAML
+    result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    page=$(cat "$pkg_dir/out/report.html" 2>/dev/null || true)
+    if [[ "$result" == *'Sales in March with 1 picture and 1 note'* && "$page" == '<!doctype html>'* &&
+        "$page" == *'<title>Sales in March</title>'* && "$page" == *'src="data:image/jpeg;base64,'* &&
+        "$page" == *'<td>North</td>'* && "$page" != *'alert(1)'* ]]; then
+        test_passed "html_write component - a web page of Markdown with its picture inside"
+    else
+        test_failed "html_write component - a web page of Markdown with its picture inside" "$(echo "$result" | tail -15)"
+    fi
+}
+
 # Test: data_write makes a data file, and data_read gives a part of it.
 test_data_tools() {
     local pkg_dir="$WORK_DIR/datatools" result
@@ -866,6 +960,8 @@ test_sheet_components
 test_office_files
 test_zip_files
 test_data_files
+test_markdown_and_html
+test_html_write
 test_data_tools
 test_image_tools
 test_chat_pictures

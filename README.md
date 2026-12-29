@@ -140,6 +140,7 @@ kdeps exec chatgpt-clone --dev   # then open http://localhost:16395
 | An agent that answers from PDF files, with their tables and filled-in forms, that fills in PDF forms, or that makes, joins and splits PDF files | [PDF files](https://kdeps.com/workflow/pdf) |
 | An agent that reads the files in a zip, or a saved email with its attachments, that somebody sends, and that packs its own files as a zip | [Zip files and saved emails](https://kdeps.com/workflow/zip-and-email) |
 | An agent that takes the values from an XML invoice, a JSON export, a log in JSON lines or a YAML or TOML file, and writes such files | [JSON, XML, YAML and other data files](https://kdeps.com/workflow/data-files) |
+| An agent that answers with a web page or an HTML email in place of Markdown, reads a web page as Markdown, and takes the tables and the front matter from a Markdown text | [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
 | An agent that answers from Excel, Word or PowerPoint files, keeps an Excel file up to date, or writes Word files | [Excel, Word and PowerPoint files](https://kdeps.com/workflow/office-files) |
 | An agent that knows your calendar, offers free times and makes appointments | [Calendars and appointments](https://kdeps.com/workflow/calendar) |
 | A report from an API or a CSV file, as a table, a download or an email | [Make a report](https://kdeps.com/workflow/reports) |

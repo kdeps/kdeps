@@ -1,6 +1,6 @@
-version: 1.5.0
+version: 1.6.0
 kdeps: ">=3.43.3"
-description: 'Load a document file and return its content as text. Supports PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), OpenDocument (.odt, .ods, .odp), HTML, CSV, text, a zip or tar archive (the documents of each file in it, with its name in metadata.filename, and notRead for the files without text), a saved email (.eml, Outlook .msg, .mbox: a document for each email and the documents of its attachments), a data file (JSON lines: a document for each line; JSON, XML, YAML and TOML: a document for each record when records says where they are), a directory and a Notion export; EPUB and RTF need pandoc. A sheet gives one document for each row, and a presentation one for each slide. Use for reading documents into the conversation for analysis or RAG pipelines. Returns document content with optional splitting into chunks. Requires: source (absolute file path). Optional: type (pdf, csv, html, text - auto-detected from extension), columns (CSV and Excel column filter, and the fields of a record), records (the path to the records of a data file, such as orders), password (encrypted PDF), chunkSize (split into chunks of N characters), chunkOverlap, chunkSplitter (recursive, token, markdown).'
+description: 'Load a document file and return its content as text. Supports PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), OpenDocument (.odt, .ods, .odp), HTML, CSV, text, a zip or tar archive (the documents of each file in it, with its name in metadata.filename, and notRead for the files without text), a saved email (.eml, Outlook .msg, .mbox: a document for each email and the documents of its attachments), a data file (JSON lines: a document for each line; JSON, XML, YAML and TOML: a document for each record when records says where they are), a directory and a Notion export; EPUB and RTF need pandoc. A web page (.html) comes back as Markdown, with its headings, lists, tables and links, and its title in metadata.title. The front matter of a Markdown file (.md) is in the metadata and not in the text; sections: true gives a document for each heading of a Markdown or HTML file. A sheet gives one document for each row, and a presentation one for each slide. Use for reading documents into the conversation for analysis or RAG pipelines. Returns document content with optional splitting into chunks. Requires: source (absolute file path). Optional: type (pdf, csv, html, text - auto-detected from extension), columns (CSV and Excel column filter, and the fields of a record), records (the path to the records of a data file, such as orders), password (encrypted PDF), chunkSize (split into chunks of N characters), chunkOverlap, chunkSplitter (recursive, token, markdown).'
 parameters:
   chunkOverlap:
     type: number
@@ -20,10 +20,13 @@ parameters:
   records:
     type: string
     description: 'JSON, XML, YAML and TOML - the path to the records in the file, such as orders, data.items or Invoice.InvoiceLine. Each record becomes one document of "name: value" lines. Omit it to get the file as one text.'
+  sections:
+    type: boolean
+    description: 'Markdown and HTML - true gives one document for each heading with the text below it. metadata.heading is the heading and metadata.headings the headings above it, such as "Install > On Windows".'
   source:
     type: string
     description: Absolute path to the document file
     required: true
   type:
     type: string
-    description: 'Document type: pdf, docx, xlsx, pptx, odt, ods, odp, html, csv, text, json, jsonl, xml, yaml, toml, archive, email, directory, notion, epub, rtf, pandoc, html_lynx, textutil. Auto-detected from the file extension if omitted. epub, rtf and pandoc need the pandoc program, html_lynx needs lynx, textutil is for macOS.'
+    description: 'Document type: pdf, docx, xlsx, pptx, odt, ods, odp, html, markdown, csv, text, json, jsonl, xml, yaml, toml, archive, email, directory, notion, epub, rtf, pandoc, html_lynx, textutil. Auto-detected from the file extension if omitted. epub, rtf and pandoc need the pandoc program, html_lynx needs lynx, textutil is for macOS.'

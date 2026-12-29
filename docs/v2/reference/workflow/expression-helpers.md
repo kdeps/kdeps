@@ -12,6 +12,7 @@ Expression helpers add safe nested-property access, null coalescing, JSON serial
 | `json(data, indent?)` | Convert data to JSON string |
 | `toJSON(data)` | Alias for `json()` |
 | `safe(obj, path)` | Safely access nested properties |
+| `toHTML(markdown)`, `toMarkdown(html)`, `fromMarkdown(text)` | Change Markdown into HTML and back, and read the parts of a Markdown text: see [Markdown and web pages](/workflow/markdown-html) |
 | `debug(obj)` | Format data for debugging |
 | `default(value, fallback)` | Null coalescing |
 | `urlencode(str)` | URL-encode a string |

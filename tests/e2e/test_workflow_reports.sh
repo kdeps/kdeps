@@ -238,3 +238,77 @@ contains "JSON lines" '"errors": "disk full"'
 contains "a value as XML" 'order id=\"12\"\u003e\u003citem\u003eHelmet\u003c/item\u003e\u003citem\u003eLamp'
 contains "TOML to YAML" '"yaml": "server:\n  port: 8080\n"'
 contains "JSON with line breaks" '"pretty": "{\n  \"a\": 1\n}"'
+
+# Markdown and HTML in a step (docs: workflow/markdown-html)
+mkdir -p "$TEST_DIR/mark"
+cat > "$TEST_DIR/mark/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: mark-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('note', fromMarkdown(input('fileContent')))
+    apiResponse:
+      response:
+        title: "{{ get('note').title }}"
+        owner: "{{ get('note').meta.owner }}"
+        total: "{{ sum(get('note').tables[0].rows, float(.Sales)) }}"
+        open: "{{ map(filter(get('note').tasks, !.done), .text) | join('+') }}"
+        csv: "{{ toCSV(get('note').tables[0].rows, get('note').tables[0].columns) }}"
+        plain: "{{ fromMarkdown('Sales went **up**, see [the board](https://example.com).').text }}"
+        html: "{{ toHTML('Hi **Ann** <script>alert(1)</script>') }}"
+        back: "{{ toMarkdown('<nav>menu</nav><main><h2>Bikes</h2><table><tr><th>Model</th><th>Price</th></tr><tr><td>City</td><td>499</td></tr></table><p>See <a href=\"/terms\">the <b>terms</b></a>.</p></main>', 'main') }}"
+YAML
+cat > "$TEST_DIR/mark/page.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: mark-page-e2e
+  version: "1.0.0"
+  targetActionId: page
+resources:
+  - actionId: page
+    apiResponse:
+      headers:
+        Content-Type: text/html; charset=utf-8
+      response: "{{ toHTML(input('fileContent'), {page: true}) }}"
+YAML
+cat > "$TEST_DIR/note.md" <<'MD'
+---
+title: Sales in March
+owner: Ana
+---
+# Sales
+
+Sales went **up** by 12 %.
+
+| Region | Sales |
+|---|---|
+| North | 120 |
+| South | 80 |
+
+- [x] Send to the board
+- [ ] Plan April
+MD
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/mark/workflow.yaml" --file "$TEST_DIR/note.md" 2> "$TEST_DIR/mark.log") ||
+    cat "$TEST_DIR/mark.log"
+contains "the title of the front matter" '"title": "Sales in March"'
+contains "a value of the front matter" '"owner": "Ana"'
+contains "a sum over a Markdown table" '"total": 200'
+contains "the open tasks of a task list" '"open": "Plan April"'
+contains "a Markdown table as CSV" '"csv": "Region,Sales\nNorth,120\nSouth,80\n"'
+contains "Markdown as text without marks" '"plain": "Sales went up, see the board."'
+contains "Markdown as HTML, without the script" '"html": "\u003cp\u003eHi \u003cstrong\u003eAnn\u003c/strong\u003e \u003c/p\u003e\n"'
+contains "a part of a page as Markdown" '"back": "## Bikes\n\n| Model | Price |\n| --- | --- |\n| City | 499 |\n\nSee [the **terms**](/terms)."'
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/mark/page.yaml" --file "$TEST_DIR/note.md" 2> "$TEST_DIR/mark.log") ||
+    cat "$TEST_DIR/mark.log"
+contains "a run prints a page as it is" '<title>Sales in March</title>'
+contains "the page has the table" '<td>North</td>'
+case "$OUTPUT" in
+    '<!doctype html>'*'</html>') test_passed "Reports - the output is the page alone, to write to a file" ;;
+    *) test_failed "Reports - the output is the page alone, to write to a file" "got: $(echo "$OUTPUT" | head -3)" ;;
+esac
