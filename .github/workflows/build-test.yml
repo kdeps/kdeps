@@ -87,7 +87,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          run="$(scripts/ci-already-tested.sh "$(git rev-parse 'HEAD^{tree}')")"
+          run="$(scripts/ci-already-tested.sh "$(git rev-parse 'HEAD^{tree}')" "$GITHUB_SHA")"
           if [ -n "$run" ]; then
             echo "Source tree already tested green in run $run - skipping the suite."
             echo "already_tested=true" >> "$GITHUB_OUTPUT"
