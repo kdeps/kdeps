@@ -50,6 +50,38 @@ apiResponse:
 
 </div>
 
+### Show the answer in the web page of your project
+
+The page of a new project (`public/index.html`) shows the answer as text, so the answer of a model has stars and `|` signs in it. To show it with its lists and tables, send the answer as HTML too. Add one line to `resources/response.yaml`:
+
+<div v-pre>
+
+```yaml
+apiResponse:
+  success: true
+  response:
+    answer: get('llm').message.content
+    html: "{{ toHTML(get('llm').message.content) }}"
+```
+
+</div>
+
+In `public/index.html`, let `ask` return the HTML:
+
+```js
+      return body.data.html;             // was: return body.data.answer;
+```
+
+Then put it in the page as HTML. Change the line with `show('done', ...)`:
+
+```js
+        const html = await ask(askInput.value.trim());
+        show('done', '');
+        result.innerHTML = html;
+```
+
+In the style of `#result`, take out `white-space: pre-wrap;`. `toHTML` leaves out scripts, so this HTML is safe to put in a page.
+
 ### Save the page as a file
 
 A run in the terminal prints an answer that is not JSON as it is. This writes the page to a file:

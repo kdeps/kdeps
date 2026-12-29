@@ -31,6 +31,7 @@ import (
 	"github.com/PuerkitoBio/goquery"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/marktext"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
@@ -235,11 +236,23 @@ func (e *Evaluator) EvaluateCondition(exprStr string, env map[string]interface{}
 	return truth(result)
 }
 
-// HTMLText is the function htmlText() of an expression, for other packages.
-func HTMLText(html, selector string) string { return htmlText(html, selector) }
+// HTMLText gives the text of the elements that match a selector, with the
+// text of all that an element holds joined as it is in the HTML. A watch
+// compares this text with the one that it saved, so it stays as it was.
+func HTMLText(html, selector string) string {
+	return selectedText(html, selector, func(s *goquery.Selection) string { return s.Text() })
+}
 
-// htmlText extracts the text of the elements matching selector from html.
+// htmlText is htmlText(html, selector): the text of each element that matches
+// the selector, as a person reads it on the page: a line for each heading,
+// paragraph, list item and row of a table.
 func htmlText(html, selector string) string {
+	return selectedText(html, selector, func(s *goquery.Selection) string {
+		return marktext.ElementText(s.Nodes[0])
+	})
+}
+
+func selectedText(html, selector string, text func(*goquery.Selection) string) string {
 	if selector == "" {
 		return html
 	}
@@ -249,7 +262,7 @@ func htmlText(html, selector string) string {
 	}
 	var sb strings.Builder
 	doc.Find(selector).Each(func(_ int, s *goquery.Selection) {
-		sb.WriteString(s.Text())
+		sb.WriteString(text(s))
 		sb.WriteString("\n")
 	})
 	return strings.TrimSpace(sb.String())

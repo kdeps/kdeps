@@ -1761,11 +1761,23 @@ func TestEvaluator_HTMLText(t *testing.T) {
 	evaluator := expression.NewEvaluator(&domain.UnifiedAPI{})
 	env := map[string]interface{}{
 		"page": `<html><body><p class="a">one</p><div><p class="a">two</p></div><p>skip</p></body></html>`,
+		"shop": `<main><h1>Prices</h1><p>All prices are in <b>euro</b>.<br>final</p><script>var x = 1;</script>` +
+			`<table><tr><th>Model</th><th>Price</th></tr><tr><td>City</td><td> 499</td></tr></table>` +
+			"\n  <ul>\n    <li>Free helmet</li>\n    <li>Two\n years</li>\n  </ul><!-- note --></main>",
 	}
+	assert.Equal(
+		t,
+		"PricesAll prices are in euro.finalvar x = 1;ModelPriceCity 499\n  \n    Free helmet\n    Two\n years",
+		expression.HTMLText(env["shop"].(string), "main"),
+		"a watch compares the text as it was",
+	)
 	for raw, want := range map[string]interface{}{
 		"htmlText(page, 'p.a')":      "one\ntwo",
 		"htmlText(page, 'h1')":       "",
 		"htmlText('plain text', '')": "plain text",
+		"htmlText(shop, 'main')":     "Prices\nAll prices are in euro.\nfinal\nModel Price\nCity 499\nFree helmet\nTwo\nyears",
+		"htmlText(shop, 'td')":       "City\n499",
+		"htmlText(shop, 'script')":   "var x = 1;",
 	} {
 		got, err := evaluator.Evaluate(&domain.Expression{Raw: raw, Type: domain.ExprTypeDirect}, env)
 		require.NoError(t, err, raw)

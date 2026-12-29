@@ -192,7 +192,7 @@ componentDir() + '/data/rates.csv'        # /srv/shop/components/price/data/rate
 ```
 
 ### htmlText(html, selector)
-Returns the text of every element matching a CSS selector, one per line. An empty selector returns `html` unchanged. Use it on an `httpClient` body to pull fields out of an HTML response.
+Returns the text of every element matching a CSS selector, one per line. The text of an element with more in it, such as `main` or a table, has a line for each heading, paragraph, list item and row, and a space between the cells of a row. A script or a style inside the element is left out. An empty selector returns `html` unchanged. Use it on the body of an HTTP response to pull fields out of a page. For the page with its headings, tables and links, use [`toMarkdown`](#tomarkdown-html-selector).
 
 - **html**: An HTML document or fragment.
 - **selector**: A CSS selector (`article.body`, `h1, h2`, `ul > li`).
