@@ -1,6 +1,6 @@
-version: 1.5.0
+version: 1.6.0
 kdeps: ">=3.43.3"
 # kdeps installs these with this component: its schema and the kdeps API tool it calls
 requires:
   schemas/v1: any
-  tools/load_document: ">=1.2.0"
+  tools/load_document: ">=1.5.0"

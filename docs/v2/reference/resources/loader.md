@@ -66,7 +66,8 @@ component:
 |---|---|---|---|
 | `source` | string | yes | File path, URL (for `html`), or directory path |
 | `type` | string | no | One of the [types](#loader-types). Omitted types follow the file extension, and `text` is the type of any other file |
-| `columns` | array | no | CSV and Excel - column filter; empty loads all columns |
+| `columns` | array | no | CSV and Excel - column filter; empty loads all columns. For a data file: the fields of a record |
+| `records` | string | no | JSON, XML, YAML and TOML - where the records of the file are, such as `orders` or `Invoice.InvoiceLine`. One Document for each record |
 | `password` | string | no | PDF only - decryption password for encrypted PDFs |
 | `chunkSize` | number | no | When > 0, splits each loaded document into chunks of this size |
 | `chunkOverlap` | number | no | Characters of overlap between consecutive chunks |
@@ -84,6 +85,8 @@ component:
 | `pptx`, `odp` | PowerPoint or OpenDocument presentation. One Document per slide, with its notes. `metadata` has `slide` and `total_slides` |
 | `epub`, `rtf`, `pandoc` | A book, an RTF file, or any other format of [pandoc](https://pandoc.org), which must be installed |
 | `csv` | CSV file, one Document per row (or per `columns` filter). The cells can have `,`, `;`, a tab or `\|` between them |
+| `jsonl` | A file in JSON lines (`.jsonl`, `.ndjson`). One Document per line, as `name: value` lines, with `metadata.row` |
+| `json`, `xml`, `yaml`, `toml` | A data file, with `records`: one Document per record, as `name: value` lines, with `metadata.row`. Without `records` such a file is `text`: one Document of the file as it is. See [data files](/workflow/data-files#a-document-for-each-record) |
 | `archive` | A zip or tar archive (`.zip`, `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`), or one file that gzip or bzip2 made smaller. Each file in it is read by its own type, and `metadata.filename` has its name in the archive. `notRead` in the output lists the files that gave no Document. See [Zip files and saved emails](/workflow/zip-and-email) |
 | `email` | A saved email (`.eml`, Outlook `.msg`) or a mailbox (`.mbox`). One Document for each email, with who sent it, to whom, when, the subject and the text, and `from`, `to`, `subject`, `date` and `attachments` in `metadata`. Then the Documents of each attachment, with `metadata.filename`. See [Zip files and saved emails](/workflow/zip-and-email#read-a-saved-email-in-a-step) |
 | `directory` | Every file in a directory and its subfolders. A PDF, Office, OpenDocument, `.epub` or `.rtf` file, an archive and a saved email is read by its own type. Any other file gives one Document of its text. A file that is not text (an image) is skipped |

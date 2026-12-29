@@ -61,6 +61,10 @@ kdeps llm client-config --save --url http://127.0.0.1:8100/v1 --model coordinato
 
 One query costs one call for each model, and the calls to merge. A query with `pick: all` and 2,000 models costs more than 2,000 calls.
 
+## More than one GPU
+
+On Kubernetes, `kdeps llm export k8s` can split a large model over the GPUs of a pod (`--gpus`). It can also put the [llm-d](https://github.com/llm-d/llm-d) router in front of many pods (`--router llm-d`). See [Distributed inference](/reference/llm-server/#distributed-inference).
+
 ## Read next
 
 - [Coordinator reference](/reference/llm-server/cli#kdeps-llm-coordinator) - every key and flag of the coordinator

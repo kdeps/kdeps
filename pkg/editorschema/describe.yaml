@@ -384,6 +384,7 @@ resource:
   loader.type: "text (default), pdf, html, csv or directory."
   loader.source: "Path of the file or folder, or address of the page."
   loader.columns: "Columns to read, for csv. Left out: all."
+  loader.records: "Where the records of a JSON, XML, YAML or TOML file are, such as orders. A document for each."
   loader.password: "Password, for pdf."
   loader.chunkSize: "Cuts each document in parts of this length."
   loader.chunkOverlap: "How much of a part is also in the next one."

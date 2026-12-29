@@ -1,0 +1,41 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: data_read
+  description: Read a JSON, JSON lines, XML, YAML or TOML file and give the value at a path in it
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the file (.json, .jsonl, .ndjson, .xml, .yaml, .yml, .toml)"
+    - name: path
+      type: string
+      description: "The place in the data, such as orders[0].customer.name or orders[*].total. Without it, the top of the file"
+    - name: offset
+      type: number
+      description: "For a list: how many items to skip"
+    - name: limit
+      type: number
+      description: "For a list: how many items to give. Default 20"
+    - name: format
+      type: string
+      description: "json, jsonl, xml, yaml or toml, for a file whose name does not end in it"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call data_read
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/data_read/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('data_read.file_path') }}"
+        path: "{{ get('data_read.path') }}"
+        offset: "{{ get('data_read.offset') }}"
+        limit: "{{ get('data_read.limit') }}"
+        format: "{{ get('data_read.format') }}"

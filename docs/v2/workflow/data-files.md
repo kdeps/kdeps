@@ -1,6 +1,6 @@
 # JSON, XML, YAML and other data files
 
-Programs send data as files: an invoice as XML, the export of an app as JSON, a log as JSON lines, settings as YAML or TOML. A step can read such a file into values, take from it what it needs, and write values back as such a file. You need no Python for this.
+Programs send data as files: an invoice as XML, the export of an app as JSON, a log as JSON lines, settings as YAML or TOML. A step can read such a file into values, take from it what it needs, and write values back as such a file. A model has [tools](#tools-for-a-model) to look into a large file and to write one. You need no Python for this.
 
 | File | Read it with | Write it with |
 |---|---|---|
@@ -146,28 +146,47 @@ component:
 
 </div>
 
-To answer a request with XML, set the `Content-Type`. Then kdeps sends the text as it is:
+To answer a request with XML, set the `Content-Type`. Then kdeps sends the text as it is. This API takes an order in XML and answers in XML. The body of the request is in `request.rawBody`:
 
 <div v-pre>
 
 ```yaml
-# resources/answer.yaml
-actionId: answer
-apiResponse:
-  headers:
-    Content-Type: application/xml
-  response: "{{ toXML({order: {'@id': get('id'), status: 'shipped', item: get('items')}}, {declaration: true}) }}"
+# workflow.yaml
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: xml-orders
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  apiServer:
+    portNum: 16395
+    routes:
+      - {path: /order, methods: [POST]}
+resources:
+  - actionId: answer
+    before:
+      - |
+        set('order', fromXML(request.rawBody, {lists: ['item'], attributes: false}).order)
+    apiResponse:
+      headers:
+        Content-Type: application/xml
+      response: "{{ toXML({reply: {'@id': get('order').id, status: 'received', items: len(get('order').item)}}, {declaration: true}) }}"
 ```
 
 </div>
 
+```bash
+curl -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" -H "Content-Type: application/xml" \
+  --data '<order><id>12</id><item>Helmet</item><item>Lamp</item></order>' http://localhost:16395/order
+```
+
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<order id="12">
-  <item>Helmet</item>
-  <item>Lamp</item>
-  <status>shipped</status>
-</order>
+<reply id="12">
+  <items>2</items>
+  <status>received</status>
+</reply>
 ```
 
 `toXML` reads a value by the rules of `fromXML`: a field that starts with `@` is an attribute, `#text` is the text, and a list writes its element once for each item. The elements of an object come in alphabetical order. Where the order counts, name the elements that come first: `toXML(value, {order: ['ID', 'IssueDate', 'InvoiceLine']})`. An order holds for every element with those names in it.
@@ -192,6 +211,108 @@ apiResponse:
 
 </div>
 
+## A document for each record
+
+For a search over the records of a data file, [`load_document`](/workflow/resources/loader) gives one document for each record. Each one can go into an [embedding index](/workflow/resources/embedding) or a chat on its own, as the rows of a CSV file or an Excel sheet do.
+
+A file in JSON lines (`.jsonl`, `.ndjson`) gives a document for each line. For a JSON, XML, YAML or TOML file, `records` says where the records are:
+
+<div v-pre>
+
+```yaml
+# resources/load.yaml
+actionId: load
+component:
+  name: load_document
+  with:
+    source: data/orders.json
+    records: orders
+```
+
+</div>
+
+With this file:
+
+```json
+{"shop": "Bike Parts", "orders": [
+  {"id": 1, "customer": {"name": "Ann"}, "lines": [{"sku": "H1", "qty": 2}]},
+  {"id": 2, "customer": {"name": "Bob"}, "lines": []}
+]}
+```
+
+the step gives two documents. The first one is:
+
+```text
+customer.name: Ann
+id: 1
+lines[0].qty: 2
+lines[0].sku: H1
+```
+
+`metadata.row` has the number of the record. `columns: [id, customer]` keeps only those fields of each record.
+
+`records` is a path as in `safe()`: `orders`, `data.items`, or `Invoice.InvoiceLine` for the lines of an XML invoice. For XML, the text of an element has the name of the element, and an attribute is a field of it: `Amount: 79.00` and `Amount.currency: EUR`. For a file whose top is the list, write `records: .`
+
+Without `records`, a JSON, XML, YAML or TOML file is one document with the text of the file, as before.
+
+## Tools for a model
+
+In an [agent loop](/workflow/agent-loop/), the model has two tools for data files. They are always on.
+
+**`data_read`** reads a JSON, JSON lines, XML, YAML or TOML file as data. A model that reads a large file as text fills its context with it. With `data_read` it looks first and then takes the part that it needs:
+
+1. Without a `path`, the tool gives the file, or for a large file an outline: the fields at the top, how many items each list has, and what the first item looks like.
+2. With a `path`, such as `orders[0].customer` or `orders[*].total`, it gives the value at that place.
+3. A list comes 20 items at a time. `offset` gives the next ones, and `limit` changes how many.
+
+```json
+{
+  "format": "json",
+  "type": "object",
+  "outline": {
+    "shop": "Bike Parts",
+    "orders": {"list of": 12000, "first item": "object with 4 fields: customer, id, lines, total"}
+  },
+  "note": "The value is too large for one answer, so this is an outline of it. Read a part with path, such as path: orders"
+}
+```
+
+**`data_write`** writes a value as a JSON, JSON lines, XML, YAML or TOML file. The end of the file name chooses the format, and the file is always valid in that format. With `append`, rows go at the end of a `.jsonl` file.
+
+A step can call both as components:
+
+<div v-pre>
+
+```yaml
+# resources/first-order.yaml
+actionId: firstOrder
+component:
+  name: data_read
+  with:
+    file_path: data/orders.json
+    path: orders[0]
+```
+
+</div>
+
+<div v-pre>
+
+```yaml
+# resources/save.yaml
+actionId: save
+component:
+  name: data_write
+  with:
+    file_path: out/settings.toml
+    data:
+      server:
+        port: 8080
+```
+
+</div>
+
+The value of the first step is in `get('firstOrder').value`. In a step, the functions on this page do the same with less to write. The tools are for a model, and for a file that is too large to keep in a value.
+
 ## What to know
 
 - A file that the function cannot read stops the step with an error that names the line: `fromJSONL: line 3 is not JSON`. Only `fromJSON` gives nothing for a text that is not JSON.
@@ -203,5 +324,6 @@ apiResponse:
 ## See also
 
 - [Expression functions](/reference/expression-functions#data-files) - every function and option
+- [`load_document` reference](/reference/resources/loader) - every input and type
 - [Make a report](/workflow/reports) - CSV files and tables
 - [Excel, Word and PowerPoint files](/workflow/office-files)

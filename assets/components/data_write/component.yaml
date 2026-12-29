@@ -1,0 +1,49 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: data_write
+  description: Write a value as a JSON, JSON lines, XML, YAML or TOML file
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the file (.json, .jsonl, .xml, .yaml, .yml, .toml). kdeps makes its folder when it is not there"
+    - name: data
+      type: object
+      description: "The value to write"
+    - name: rows
+      type: array
+      description: "In place of data, for a list at the top. In a .jsonl file each row is one line"
+    - name: append
+      type: boolean
+      description: "Only for .jsonl: add the rows at the end of the file"
+    - name: format
+      type: string
+      description: "json, jsonl, xml, yaml or toml, for a file whose name does not end in it"
+    - name: root
+      type: string
+      description: "Only for XML: the name of the root element"
+    - name: order
+      type: array
+      description: "Only for XML: the names of the elements that come first in their parent"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call data_write
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/data_write/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('data_write.file_path') }}"
+        data: "{{ get('data_write.data') }}"
+        rows: "{{ get('data_write.rows') }}"
+        append: "{{ get('data_write.append') }}"
+        format: "{{ get('data_write.format') }}"
+        root: "{{ get('data_write.root') }}"
+        order: "{{ get('data_write.order') }}"

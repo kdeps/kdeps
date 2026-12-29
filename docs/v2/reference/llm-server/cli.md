@@ -208,7 +208,9 @@ Generate Deployment + Service YAML for a pre-built appliance image (not agent `e
 | `-o` / `--output` | Write file (default stdout) |
 | `--api-key-secret` | Secret with the API key in its key `api-key`. The server asks each client for that key |
 | `--hf-token-secret` | Secret with a Hugging Face token in its key `token`, for gated models |
-| `--gpu` | `cuda` \| `rocm` \| `intel`: ask the cluster for one GPU per pod |
+| `--gpu` | `cuda` \| `rocm` \| `intel`: ask the cluster for a GPU for each pod |
+| `--gpus` | GPUs for each pod (default 1). The engine splits one model over them. Only for `vllm` and `sglang` |
+| `--router` | `llm-d`: put the llm-d router in front of the pods. Only for `vllm` and `sglang`, and only with `-o` |
 | `--storage` | Size of a volume that keeps downloaded models, for example `50Gi`. Only for one replica |
 | `--no-client-hint` | Skip client-config hint |
 
@@ -223,6 +225,8 @@ kdeps llm export k8s --engine vllm --image REG/vllm:1 --model Qwen/Qwen3-0.6B \
 ```
 
 The pod has one hour to download its model before Kubernetes starts it again.
+
+With `--router`, kdeps writes a second file next to the first: `llm.yaml` gets `llm-router-values.yaml`. See [Distributed inference](/reference/llm-server/#distributed-inference).
 
 ## kdeps llm export iso
 

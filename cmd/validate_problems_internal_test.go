@@ -155,6 +155,27 @@ func TestValidate_WarnsAboutAnswersThatAreText(t *testing.T) {
 	assert.Equal(t, 4, strings.Count(out, "warning:"), out)
 }
 
+func TestValidate_WarnsAboutACallWithoutBraces(t *testing.T) {
+	writePlaces(t, map[string]string{
+		"workflow.yaml":         placesWorkflow,
+		"resources/answer.yaml": placesAnswer,
+		"resources/fetch.yaml": "actionId: fetch\ncomponent:\n  name: exec\n  with:\n    command: len('abc')\n" +
+			"    env:\n      Q: input('q')\n      R: \"{{ input('r') }}\"\n",
+		"resources/ask.yaml": "actionId: ask\nchat:\n  context:\n    prompt: upper(get('q'))\n",
+	})
+	out, err := validateText(t, formatText, "workflow.yaml")
+	require.NoError(t, err)
+	for _, want := range []string{
+		filepath.Join("resources", "fetch.yaml") + `:7:10: the value "input('q')" of with.env has no {{ }}, ` +
+			`so the component gets this text. To use its result, write "{{ input('q') }}"`,
+		filepath.Join("resources", "ask.yaml") + `:4:13: the value "upper(get('q'))" of prompt: has no {{ }}, ` +
+			`so the model gets this text. To use its result, write "{{ upper(get('q')) }}"`,
+	} {
+		assert.Contains(t, out, "  warning: "+want)
+	}
+	assert.Equal(t, 2, strings.Count(out, "has no {{ }}"), out)
+}
+
 func TestValidate_FormatsForPrograms(t *testing.T) {
 	writePlaces(t, map[string]string{
 		"workflow.yaml":         placesWorkflow,

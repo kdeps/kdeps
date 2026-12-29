@@ -3,14 +3,26 @@ kind: Workflow
 metadata:
   name: search-web-native
   description: "Answers a question from a web search (DuckDuckGo by default)"
-  version: "1.0.1"
+  version: "1.1.0"
   targetActionId: response
 deploy:
   apiServer:
+    hostIp: "127.0.0.1"  # this computer only: the page needs no token
     portNum: 16398
     routes:
       - path: /search
         methods: [POST]
+        public: true  # the page in public/ cannot hold a token
+    cors:
+      allowOrigins:
+        - http://localhost:16398  # only this page: other websites cannot read the answers
+
+  webServer:
+    routes:
+      - serverType: static
+        path: /
+        publicPath: ./public
+
   runtime:
     timezone: Etc/UTC
     pythonVersion: "3.12"

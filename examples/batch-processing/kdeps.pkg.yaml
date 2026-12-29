@@ -1,5 +1,5 @@
 name: batch-processing
-version: "1.0.1"
+version: "1.0.2"
 type: workflow
 description: "Works through a list in parallel: here, the star count of each GitHub repository"
 tags:

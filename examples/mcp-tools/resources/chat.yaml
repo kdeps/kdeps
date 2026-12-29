@@ -8,6 +8,7 @@ validations:
 chat:
   model:
     name: llama3.2:3b
+    temperature: 0  # the same call of the tool each time
   context:
     scenario:
       - role: system

@@ -1,8 +1,8 @@
 # Answers from the web
 
-Searches DuckDuckGo and answers your question from the results. It needs no search API key.
+Ask a question in your browser. The agent searches DuckDuckGo and answers from the results. It needs no search API key.
 
-![A question, and the answer that the model writes from the search results](./screenshot.png)
+![The page: a question, and the answer that the model writes from the search results](./screenshot.png)
 
 ## Run
 
@@ -11,18 +11,17 @@ kdeps install search-web-native
 kdeps exec search-web-native --dev
 ```
 
-## Try it
+Then open http://localhost:16398. The model (about 1.1 GB) downloads on the first question.
 
-In another terminal:
+## Use it from a program
 
 ```bash
 curl -s http://localhost:16398/search \
-  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"query": "What is the Go programming language?"}'
 ```
 
-The model (about 1.1 GB) downloads on the first request.
+The page cannot hold a token, so `/search` has `public: true` in `workflow.yaml`: anyone who can reach the port can use it. `hostIp: "127.0.0.1"` keeps it on your computer. In a container, set `KDEPS_BIND_HOST=0.0.0.0`.
 
 ## How it works
 

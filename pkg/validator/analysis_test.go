@@ -641,7 +641,7 @@ func TestAnalyzeWorkflow_CombinedIssues(t *testing.T) {
 
 	wa := validator.AnalyzeWorkflow(w)
 	assert.Len(t, wa.Errors(), 1)   // bad ref
-	assert.Len(t, wa.Warnings(), 1) // orphan
+	assert.Len(t, wa.Warnings(), 2) // orphan, and the prompt has no {{ }}
 }
 
 func TestAnalyzeWorkflow_DefaultPathValuesNotFlaggedAsActionIds(t *testing.T) {

@@ -22,7 +22,7 @@ In another terminal:
 ```bash
 echo "Buy milk and bread" > /tmp/note.txt
 
-curl -s http://localhost:16395/chat \
+curl -s http://localhost:16407/chat \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"message": "What does the file /tmp/note.txt say?"}'

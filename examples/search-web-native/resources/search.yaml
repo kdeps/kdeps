@@ -1,5 +1,7 @@
 actionId: search
 name: Web Search
+validations:
+  required: [query]
 component:
   name: web_search                     # kdeps component: DuckDuckGo, no API key
   with:

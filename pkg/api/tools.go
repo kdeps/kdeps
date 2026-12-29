@@ -117,6 +117,8 @@ func init() {
 	RegisterTool(loadToolSpec(toolPDFPages, "Join, split, turn and protect PDF files.", PDFPages))
 	RegisterTool(loadToolSpec(toolArchiveRead, "List and unpack the files of an archive.", ArchiveRead))
 	RegisterTool(loadToolSpec(toolArchiveWrite, "Make a zip or tar.gz archive.", ArchiveWrite))
+	RegisterTool(loadToolSpec(toolDataRead, "Read a part of a JSON, XML, YAML or TOML file.", DataRead))
+	RegisterTool(loadToolSpec(toolDataWrite, "Write a value as a JSON, XML, YAML or TOML file.", DataWrite))
 	RegisterTool(loadToolSpec(toolCalendarRead, "Read the events of a calendar.", CalendarRead))
 	RegisterTool(loadToolSpec(toolCalendarFree, "Find free times in a calendar.", CalendarFree))
 	RegisterTool(loadToolSpec(toolCalendarWrite, "Add, change or cancel an event.", CalendarWrite))

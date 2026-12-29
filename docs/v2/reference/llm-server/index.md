@@ -233,6 +233,52 @@ The file has a Deployment and a Service (ClusterIP). The probes use the health p
 kdeps llm client-config --url http://kdeps-llm-ollama:8000/v1 --model llama3.2
 ```
 
+## Distributed inference
+
+One server has a limit: the model must fit on its GPU, and its GPU answers all clients. The engines `vllm` and `sglang` can go past both limits on Kubernetes.
+
+| You want | Use |
+|----------|-----|
+| A model that is too large for one GPU | `--gpus N`: the engine splits the model over N GPUs of one pod |
+| More requests at the same time | `--replicas N --router llm-d`: N pods serve the same model, and a router picks one for each request |
+
+You can use both in one command:
+
+```bash
+kdeps llm build --engine vllm --model Qwen/Qwen3-32B --gpu cuda --tag REG/vllm:1
+docker push REG/vllm:1
+kdeps llm export k8s --engine vllm --image REG/vllm:1 --model Qwen/Qwen3-32B \
+  --gpu cuda --gpus 2 --replicas 4 --router llm-d -o llm.yaml
+```
+
+kdeps writes `llm.yaml` (the model servers) and `llm-router-values.yaml` (the settings of the router). It also shows the two commands that install them:
+
+```bash
+kubectl apply -f llm.yaml
+helm install kdeps-llm-vllm oci://ghcr.io/llm-d/charts/llm-d-router-standalone \
+  --version v1.1.0 -f llm-router-values.yaml
+```
+
+Clients call the router, not the pods:
+
+```bash
+kdeps llm client-config --url http://kdeps-llm-vllm-epp:8000/v1 --model Qwen/Qwen3-32B
+```
+
+### Why a router
+
+A Kubernetes Service does not know how busy a model server is. The [llm-d](https://github.com/llm-d/llm-d) router reads the metrics of each pod. It prefers a pod with a short queue, with free cache, and with the start of the same prompt in its cache. An agent sends the same long prompt start many times, so the pod that has it answers sooner.
+
+### Before you start
+
+- Install [Helm](https://helm.sh/docs/intro/install/) on the computer that has `kubectl`. The cluster needs no other parts of llm-d.
+- The router pod asks the cluster for 12 CPUs and 16 GiB of memory. To change this, set `router.epp.resources` and `router.proxy.resources` in the values file.
+- Build the image again if it is from an older kdeps. An older image does not read `--gpus`, and an older `sglang` image has no metrics for the router.
+- `--storage` works only for one pod. For more pods, build the image with `--pull-at-build`, so that each pod has the model at the start.
+- A recipe of your own can use `--gpus` if its command reads the variable `LLM_GPUS`. It can use `--router` if its `engine.kind` is `vllm` or `sglang`.
+
+`--api-key-secret` works with the router: the router sends the key of the client to the pod, and the pod checks it.
+
 ## ISO / bootable image
 
 ```bash

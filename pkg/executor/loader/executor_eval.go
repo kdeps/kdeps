@@ -77,6 +77,9 @@ func resolveConfig(
 	if resolved.Password, err = evaluateStringOrLiteral(evaluator, ctx, cfg.Password); err != nil {
 		return nil, fmt.Errorf("failed to evaluate password: %w", err)
 	}
+	if resolved.Records, err = evaluateStringOrLiteral(evaluator, ctx, cfg.Records); err != nil {
+		return nil, fmt.Errorf("failed to evaluate records: %w", err)
+	}
 	if resolved.ChunkSplitter, err = evaluateStringOrLiteral(evaluator, ctx, cfg.ChunkSplitter); err != nil {
 		return nil, fmt.Errorf("failed to evaluate chunkSplitter: %w", err)
 	}
