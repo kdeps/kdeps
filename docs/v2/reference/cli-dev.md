@@ -313,7 +313,7 @@ my-agent/
 └── AGENTS.md
 ```
 
-`public/index.html` is a web page on the port of the API (`webServer` in `workflow.yaml`). It asks for the API token once and keeps it in the browser: the file has no token, and the API route needs one as before. If you do not want a page, delete the `webServer` block and the folder.
+`public/index.html` is a web page on the port of the API (`webServer` in `workflow.yaml`). It asks for the API token once and keeps it in the browser: the file has no token, and the API route needs one as before. In a terminal, `kdeps run --dev` also prints a [sign-in link](/reference/security#sign-in-link-of-a-page), so you do not have to enter the token. If you do not want a page, delete the `webServer` block and the folder.
 
 Every new project has an `AGENTS.md` for coding agents (Claude Code, Cursor, Codex, and others read it on their own). It tells them to use the [kdeps skill](/reference/ai-assisted-authoring) when it is installed, and lists the rules to follow without it. An `AGENTS.md` the template already has is kept.
 

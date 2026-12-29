@@ -135,6 +135,8 @@ type Server struct {
 	// errorDetails puts an error's cause in the response, as --dev does,
 	// without the rest of dev mode (kdeps test).
 	errorDetails bool
+	// signIn holds the sign-in code of the page, or nil (OfferSignIn).
+	signIn *pageSignIn
 }
 
 // FileWatcher watches for file changes.
@@ -206,7 +208,7 @@ func (s *Server) Start(addr string, devMode bool) error {
 	}
 
 	s.srvMu.Lock()
-	s.httpServer = newDefaultHTTPServer(addr, s.liveHandler())
+	s.httpServer = newDefaultHTTPServer(addr, s.withSignIn(s.liveHandler()))
 	s.srvMu.Unlock()
 
 	return s.listenAndServe(addr)

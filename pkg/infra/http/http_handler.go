@@ -32,7 +32,7 @@ func (s *Server) Handler(devMode bool) (stdhttp.Handler, error) {
 	if err := s.configureRouter(devMode); err != nil {
 		return nil, err
 	}
-	return s.liveHandler(), nil
+	return s.withSignIn(s.liveHandler()), nil
 }
 
 // ShowErrorDetails makes an error response carry its cause, as under --dev,
