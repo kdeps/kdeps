@@ -17,6 +17,23 @@ kdeps writes these lines for you:
 kdeps llm client-config --save --url http://192.168.1.50:8000/v1
 ```
 
+## When to use it
+
+- One computer with a GPU serves the model, and the other computers have none.
+- Prompts must stay on your network.
+- More than one agent uses the same model, and you want one copy of it.
+
+## Start one
+
+On the computer that serves the model (it needs Docker):
+
+```bash
+kdeps llm list                                        # the engines: ollama, vllm, llamafile, ...
+kdeps llm run --engine ollama --model llama3.2 -p 8000
+```
+
+The server listens on port 8000. Set `LLM_API_KEY` before the command if the server must ask for a key. On each computer that runs an agent, `kdeps llm client-config --url ...` shows the lines above, and `--save` writes them.
+
 ## Read next
 
 - [kdeps LLM server reference](/reference/llm-server/) - every key, option and detail
