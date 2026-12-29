@@ -107,7 +107,7 @@ func TestToHTML_Page(t *testing.T) {
 	assert.Contains(t, page, "<style>")
 	assert.True(t, strings.HasSuffix(page, "</body>\n</html>\n"))
 
-	page, err = marktext.ToHTML("# A & B\n\ntext", marktext.HTMLOptions{Page: true, Lang: "nl"})
+	page, err = marktext.ToHTML("# A & B\n\ntext", marktext.HTMLOptions{Page: true, Lang: `n"l`})
 	require.NoError(t, err)
 	assert.Contains(t, page, "<title>A &amp; B</title>", "the first heading is the title")
 	assert.Contains(t, page, `<html lang="nl">`)
@@ -213,7 +213,7 @@ const shop = `<!doctype html><html><head><title> Bike shop:
 <h1>Prices <small>2027</small></h1>
 <p>All prices are in <b>euro </b>and <i>final</i>, <del>not</del> <code>net</code>.<br>
 See <a href="https://example.com/the terms">the terms</a>, <a href="#top">the top</a>,
-<a href="javascript:x()">this</a> and <a href="https://example.com">https://example.com</a>.</p>
+<a href="javascript:x()">this</a>, <a href=" VBScript:x">that</a>, <a href="data:text/html,x">those</a> and <a href="https://example.com">https://example.com</a>.</p>
 <h2>Bikes</h2>
 <table><caption>Models</caption><thead><tr><th>Model</th><th>Price</th></tr></thead>
 <tbody><tr><td>City | town</td><td>499</td></tr><tr><td>Road</td></tr></tbody></table>
@@ -240,7 +240,7 @@ func TestToMarkdown(t *testing.T) {
 # Prices 2027
 
 All prices are in **euro** and *final*, ~~not~~ ` + "`net`" + `.
-See [the terms](https://example.com/the%20terms), the top, this and https://example.com.
+See [the terms](https://example.com/the%20terms), the top, this, that, those and https://example.com.
 
 ## Bikes
 

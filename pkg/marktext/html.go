@@ -125,7 +125,7 @@ func ToHTML(markdown string, options HTMLOptions) (string, error) {
 	var page strings.Builder
 	page.WriteString("<!doctype html>\n<html")
 	if lang != "" {
-		page.WriteString(` lang="` + html.EscapeString(lang) + `"`)
+		page.WriteString(` lang="` + html.EscapeString(strings.ReplaceAll(lang, `"`, "")) + `"`)
 	}
 	page.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n" +
 		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")

@@ -415,9 +415,8 @@ func wrap(mark, text string) string {
 func link(n *html.Node) string {
 	text := inline(n)
 	address := strings.TrimSpace(attr(n, "href"))
-	lower := strings.ToLower(address)
 	if address == "" || address == "href" || strings.HasPrefix(address, "#") ||
-		strings.HasPrefix(lower, "javascript:") || strings.TrimSpace(text) == "" {
+		isCodeAddress(address) || strings.TrimSpace(text) == "" {
 		return text
 	}
 	core := strings.TrimSpace(text)
@@ -429,13 +428,21 @@ func link(n *html.Node) string {
 		text[start+len(core):]
 }
 
+// isCodeAddress reports an address that holds a script or data in place of
+// naming a page: javascript:, vbscript: and data:.
+func isCodeAddress(address string) bool {
+	lower := strings.ToLower(strings.TrimSpace(address))
+	return strings.HasPrefix(lower, "javascript:") || strings.HasPrefix(lower, "vbscript:") ||
+		strings.HasPrefix(lower, "data:")
+}
+
 func picture(n *html.Node) string {
 	alt := oneLine(attr(n, "alt"))
 	if alt == "alt" {
 		alt = ""
 	}
 	address := strings.TrimSpace(attr(n, "src"))
-	if address == "" || address == "src" || strings.HasPrefix(strings.ToLower(address), "data:") {
+	if address == "" || address == "src" || isCodeAddress(address) {
 		return alt
 	}
 	return "![" + alt + "](" + strings.ReplaceAll(address, " ", "%20") + ")"
