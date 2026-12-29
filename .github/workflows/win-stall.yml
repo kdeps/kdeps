@@ -35,6 +35,12 @@ jobs:
             go-windows-
       - shell: bash
         run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
+      - shell: pwsh
+        env:
+          UV_INSTALL_DIR: ${{ github.workspace }}\..\uv-bin
+        run: |
+          irm https://astral.sh/uv/0.11.20/install.ps1 | iex
+          "$env:UV_INSTALL_DIR" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - shell: bash
         run: go build -o kdeps.exe .
       - shell: bash
