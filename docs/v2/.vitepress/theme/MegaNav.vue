@@ -305,8 +305,9 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .mega-panel {
   position: absolute;
   top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
+  /* The panel starts at the left edge of its trigger. A centered panel went
+     off the screen under the first item on the home page. */
+  left: 0;
   margin-top: 8px;
   background: var(--vp-c-bg-elv);
   border: 1px solid var(--vp-c-divider);
@@ -314,6 +315,15 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
   box-shadow: var(--vp-shadow-3);
   z-index: 100;
   min-width: 280px;
+  white-space: normal; /* the bar sets nowrap; descriptions must wrap */
+  max-height: calc(100vh - 88px); /* a long panel scrolls on a short screen */
+  overflow-y: auto;
+}
+
+/* The last two items open to the left, so the panel stays on the screen. */
+.mega-nav-item:nth-last-child(-n + 2) .mega-panel {
+  left: auto;
+  right: 0;
 }
 
 .mega-panel-inner {
@@ -325,7 +335,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .mega-col {
   display: flex;
   flex-direction: column;
-  min-width: 240px;
+  width: 320px; /* a long description wraps; it does not widen the panel */
   padding: 0 8px;
 }
 
@@ -386,6 +396,6 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .mega-fade-enter-from,
 .mega-fade-leave-to {
   opacity: 0;
-  transform: translateX(-50%) translateY(-4px);
+  transform: translateY(-4px);
 }
 </style>

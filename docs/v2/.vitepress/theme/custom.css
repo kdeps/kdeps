@@ -419,6 +419,23 @@ div[class*='language-'] > span.lang,
   white-space: nowrap;
 }
 
+/* Phones: a table fits the screen where it can. Cells are tighter, and a
+   code span wraps between its words, so that most tables do not scroll. */
+@media (max-width: 640px) {
+  .vp-doc td, .vp-doc th {
+    padding: 8px 10px;
+    font-size: 13.5px;
+    overflow-wrap: break-word;
+  }
+  .vp-doc td:first-child { min-width: 0; }
+  /* The first column stays as wide as its longest name. In the other
+     columns a long code span can break, so the table fits. */
+  .vp-doc td:first-child code { white-space: normal; overflow-wrap: break-word; }
+  .vp-doc td:not(:first-child) code,
+  .vp-doc th code { white-space: normal; overflow-wrap: anywhere; }
+}
+}
+
 /* =====================================================
    DEFINITION LISTS
    Two-column grid: monospace muted label (dt) + full-color value (dd).

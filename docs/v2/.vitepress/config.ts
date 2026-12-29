@@ -289,13 +289,13 @@ export default defineConfig({
 
     nav: [
       { text: 'Start', link: '/start/' },
+      { text: 'Tutorials', link: '/tutorials/' },
       { text: 'Workflow', link: '/workflow/' },
       { text: 'Agent loop', link: '/workflow/agent-loop/' },
       { text: 'Agencies', link: '/agencies/' },
       { text: 'LLM server', link: '/llm-server/' },
       { text: 'Deploy', link: '/deploy/' },
       { text: 'Registry', link: '/registry/' },
-      { text: 'Tutorials', link: '/tutorials/' },
       {
         text: 'Reference',
         items: [
@@ -563,6 +563,8 @@ export default defineConfig({
         },
       ],
 
+      // Only the first three groups start open: a newcomer on the quickstart
+      // sees about 30 links, not 60. The group of the current page opens itself.
       '/workflow/': [
         {
           text: 'Basics',
@@ -603,6 +605,7 @@ export default defineConfig({
         },
         {
           text: 'Data and checks',
+          collapsed: true,
           items: [
             { text: 'Expressions', link: '/workflow/expressions' },
             { text: 'Data access (get/set/input)', link: '/workflow/data-access' },
@@ -614,6 +617,7 @@ export default defineConfig({
         },
         {
           text: 'The model',
+          collapsed: true,
           items: [
             { text: 'Function calling', link: '/workflow/tools' },
             { text: 'Answer quality', link: '/workflow/quality' },
@@ -623,6 +627,7 @@ export default defineConfig({
         },
         {
           text: 'Control flow',
+          collapsed: true,
           items: [
             { text: 'Items iteration', link: '/workflow/items' },
             { text: 'While-loop', link: '/workflow/loop' },
@@ -632,6 +637,7 @@ export default defineConfig({
         },
         {
           text: 'Run it for real',
+          collapsed: true,
           items: [
             { text: 'Your data on disk', link: '/workflow/data-on-disk' },
             { text: 'Personal data', link: '/workflow/personal-data' },
@@ -642,6 +648,7 @@ export default defineConfig({
         },
         {
           text: 'Agent loop',
+          collapsed: true,
           items: [
             { text: 'Overview', link: '/workflow/agent-loop/' },
             { text: 'Built-in tools', link: '/workflow/agent-loop/tools' },
@@ -660,6 +667,7 @@ export default defineConfig({
         },
         {
           text: 'HTTP API settings',
+          collapsed: true,
           items: [
             { text: 'Sessions', link: '/workflow/sessions' },
             { text: 'CORS', link: '/workflow/cors' },
