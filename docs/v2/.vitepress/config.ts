@@ -569,7 +569,7 @@ export default defineConfig({
             { text: 'Makes a report', link: '/workflow/reports' },
             { text: 'Reads Excel, Word and PowerPoint', link: '/workflow/office-files' },
             { text: 'Reads and makes PDF files', link: '/workflow/pdf' },
-            { text: 'Opens zip files and saved emails', link: '/workflow/zip-and-email' },
+            { text: 'Opens and makes zip files, reads saved emails', link: '/workflow/zip-and-email' },
             { text: 'Knows your calendar', link: '/workflow/calendar' },
             { text: 'Works in any language', link: '/workflow/languages' },
           ]

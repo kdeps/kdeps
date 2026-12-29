@@ -1,0 +1,33 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: archive_read
+  description: List and unpack the files of an archive or the attachments of a saved email
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the archive (.zip, .tar, .tar.gz, .tgz, .tar.bz2, .gz) or of the saved email (.eml, .msg, .mbox)"
+    - name: extract_to
+      type: string
+      description: "A folder to unpack the files in. kdeps makes it when it is not there. Without it, the files are only listed"
+    - name: files
+      type: array
+      description: "Only these files: names or patterns, such as *.pdf. Without it, all files"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call archive_read
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/archive_read/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('archive_read.file_path') }}"
+        extract_to: "{{ get('archive_read.extract_to') }}"
+        files: "{{ get('archive_read.files') }}"

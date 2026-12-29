@@ -21,7 +21,7 @@ Always available. No environment variables required.
 
 | Tool | Description |
 |------|-------------|
-| `read_file` | Read a text file with a 1-based line number on every line. PDF, Office, OpenDocument, EPUB and RTF files are refused with a pointer to `load_document`, which extracts their text |
+| `read_file` | Read a text file with a 1-based line number on every line. PDF, Office, OpenDocument, EPUB and RTF files, archives and saved emails are refused with a pointer to `load_document`, which extracts their text |
 | `write_file` | Write or overwrite a file with the exact bytes given (no newline translation), then read it back to verify |
 | `edit_file` | Replace or append on one line: `line` or `match`, then `text` or `append` |
 | `list_files` | List directory contents |
@@ -263,7 +263,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -339,6 +339,8 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `pdf_form_read` | List the fields of a PDF form, with their values and options |
 | `pdf_form_fill` | Fill in a PDF form |
 | `pdf_pages` | Join PDF files and pictures, take pages out, turn pages, split a PDF, add a stamp or a password |
+| `archive_read` | List the files of a zip or tar archive, or the attachments of a saved email, and unpack them in a folder |
+| `archive_write` | Make a zip or tar.gz archive of files and folders |
 | `calendar_read` | Read the events of a calendar (`.ics` file or address) in a period |
 | `calendar_write` | Add, change or cancel an event in a calendar (`.ics` file or CalDAV server), and make the invitation |
 | `calendar_free` | Find free times for an appointment in one or more calendars |

@@ -35,6 +35,8 @@ func goToolPaths(tool string) []string {
 		return []string{argPath}
 	case toolHTTPRequest:
 		return []string{argFiles, argSaveTo}
+	case toolArchiveRead:
+		return []string{argFilePath, argExtractTo}
 	case toolWordWrite, toolPDFFormFill:
 		return []string{argFilePath, argTemplate}
 	}
@@ -52,6 +54,9 @@ func FilePaths(tool string, args map[string]any) []string {
 	params := goToolPaths(tool)
 	if tool == toolPDFPages {
 		return pdfPagesFiles(args)
+	}
+	if tool == toolArchiveWrite {
+		return archiveWriteFiles(args)
 	}
 	if tool == toolPDFWrite {
 		return append(pdf.Pictures(stringArg(args, argContent)), namedFiles(args, argFilePath, argFont, argLogo)...)

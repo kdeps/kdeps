@@ -236,6 +236,62 @@ YAML
     fi
 }
 
+# Test: archive_write makes a zip, and archive_read unpacks some of its files.
+test_archive_tools() {
+    local pkg_dir="$WORK_DIR/archive" result
+    mkdir -p "$pkg_dir/data/2026"
+    printf 'customer,total\nAnn,12.5\n' > "$pkg_dir/data/orders.csv"
+    printf 'January' > "$pkg_dir/data/2026/jan.txt"
+    printf 'The report.' > "$pkg_dir/report.txt"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: archive-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: pack
+    component:
+      name: archive_write
+      with:
+        file_path: out/all.zip
+        sources:
+          - data
+          - {file: report.txt, name: docs/summary.txt}
+  - actionId: unpack
+    flow:
+      requires: [pack]
+    component:
+      name: archive_read
+      with:
+        file_path: out/all.zip
+        extract_to: unpacked
+        files: ["*.txt"]
+  - actionId: read
+    flow:
+      requires: [unpack]
+    component:
+      name: load_document
+      with: {source: out/all.zip}
+  - actionId: answer
+    flow:
+      requires: [read]
+    apiResponse:
+      response:
+        packed: "{{ get('pack').files }} packed"
+        unpacked: "{{ join(map(get('unpack').files, .name), ' + ') }}"
+        text: "{{ fromJSON(output('read')).documents[0].content }}"
+YAML
+    result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    if [[ "$result" == *'3 packed'* && "$result" == *'data/2026/jan.txt + docs/summary.txt'* && "$result" == *'"text": "January"'* &&
+        "$(cat "$pkg_dir/unpacked/docs/summary.txt" 2>/dev/null)" == "The report." && ! -e "$pkg_dir/unpacked/data/orders.csv" ]]; then
+        test_passed "archive components - make a zip and unpack some files"
+    else
+        test_failed "archive components - make a zip and unpack some files" "$(echo "$result" | tail -15)"
+    fi
+}
+
 # Test: a PDF keeps the rows of its tables and the values of its form.
 test_pdf_files() {
     local pkg_dir="$WORK_DIR/pdf" result
@@ -576,6 +632,7 @@ test_sheet_components
 test_office_files
 test_zip_files
 test_saved_email
+test_archive_tools
 test_pdf_files
 test_native_loader_rejected
 
