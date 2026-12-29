@@ -308,10 +308,10 @@ func TestAChangeOfTheSameSizeInTheSecondOfTheCheckout(t *testing.T) {
 		require.NoError(t, os.WriteFile(path, bytes.Replace(data, []byte("9"), []byte("X"), 1), 0o600))
 		after, err := os.Stat(path)
 		require.NoError(t, err)
-		t.Logf("try %d: before %s, after %s\n%s", try, before.ModTime().Format(time.RFC3339Nano),
-			after.ModTime().Format(time.RFC3339Nano), run(t, c.Dir(), "ls-files", "--debug", "a.txt"))
 		second := before.ModTime().Truncate(time.Second)
-		time.Sleep(time.Until(second.Add(time.Second))) // the agent works on
+		// The agent works on, into the next second. The clock of the file
+		// system on Windows can be some milliseconds behind.
+		time.Sleep(time.Until(second.Add(time.Second + 200*time.Millisecond)))
 		res, err := c.Finish(t.Context(), false)
 		require.NoError(t, err)
 		assert.Equal(t, []string{"a.txt"}, res.Files)

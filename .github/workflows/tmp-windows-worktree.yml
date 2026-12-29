@@ -25,11 +25,3 @@ jobs:
       - name: The new test, 5 times
         shell: bash
         run: go test ./pkg/worktree/ -run SameSize -count=5 -v
-      - name: Worktree tests, 3 times
-        if: always()
-        shell: bash
-        run: go test ./pkg/worktree/ -count=3 -timeout 20m
-      - name: Worker tests of the agent, 60 times
-        if: always()
-        shell: bash
-        run: go test ./pkg/agent/ -run 'TestWorkers_' -count=60 -timeout 20m
