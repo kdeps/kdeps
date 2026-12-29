@@ -273,7 +273,13 @@ func TestWorkers_HaveTheirOwnBudgets(t *testing.T) {
 func TestLoopSubagents_Check(t *testing.T) {
 	require.NoError(t, (*domain.LoopSubagents)(nil).Check())
 	require.NoError(t, (&domain.LoopSubagents{Tools: "all", Workspace: "shared", Parallel: 29}).Check())
-	for _, bad := range []domain.LoopSubagents{{Tools: "some"}, {Workspace: "x"}, {Parallel: -1}, {MaxRounds: -1}} {
+	at := []string{"http://192.168.1.60:8200"}
+	require.NoError(t, (&domain.LoopSubagents{Tools: "all", Workers: at}).Check())
+	for _, bad := range []domain.LoopSubagents{
+		{Tools: "some"}, {Workspace: "x"}, {Parallel: -1}, {MaxRounds: -1},
+		{Workers: at}, {Tools: "all", Workspace: "shared", Workers: at},
+		{Tools: "all", Workers: []string{"192.168.1.60:8200"}},
+	} {
 		require.Error(t, bad.Check())
 	}
 }

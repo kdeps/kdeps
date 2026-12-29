@@ -56,6 +56,7 @@ chat:
       parallel: 29       # how many run at the same time
       maxRounds: 50      # tool rounds of each one
       workspace: copy    # copy | shared
+      workers: []        # addresses of kdeps worker
 ```
 
 | Key | What it does | Default |
@@ -64,6 +65,7 @@ chat:
 | `parallel` | How many subagents run at the same time | 0: the `parallel` event (4) |
 | `maxRounds` | The maximum number of tool rounds of one subagent | 0: the `subagent-max-rounds` event (20) for `read-only`, the `agent-max-rounds` event (200) for `all` |
 | `workspace` | `copy`: each subagent works in its own copy of the git repository. `shared`: all of them work in one folder | `copy` |
+| `workers` | Addresses of [`kdeps worker`](#subagents-on-other-computers). The subagents run there, not on this computer. Needs `tools: all` and `workspace: copy` | none |
 
 `workspace` counts only with `tools: all`.
 
@@ -89,6 +91,38 @@ A copy is a git worktree in the temporary folder of the system. It starts with t
 - Each subagent with `tools: all` has its own budget of web, command, file and code calls.
 - Steps, components and connectors of the project run in the folder of the project, not in the copy.
 - Each subagent makes its own model calls. 29 subagents with 20 rounds each are about 580 calls.
+
+## Subagents on other computers
+
+`kdeps worker` waits for subagents of a chat that is on another computer:
+
+```bash
+KDEPS_WORKER_KEY=... kdeps worker --host 0.0.0.0 --parallel 8
+```
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--host` | `127.0.0.1` | The address to listen on. `0.0.0.0` is every address of the computer |
+| `--port`, `-p` | `8200` | The port |
+| `--parallel` | `4` | How many subagents run on this worker at the same time |
+| `--model`, `--backend`, `--base-url` | the ones of the chat | Another model for the subagents of this worker |
+
+Set `KDEPS_WORKER_KEY` to the same key on the workers and on the computer with the chat. A worker does not start without a key.
+
+1. kdeps sends the task and the files of the git repository, also the changes that are not committed. It does not send the history, the remotes, or the files that git ignores.
+2. The worker with the fewest subagents of the chat takes the task. If a worker is full or off, another one takes it. If all of them are full, the task waits.
+3. The subagent works in a new folder on the worker. That computer needs git and the programs that the task uses.
+4. The changes come back as one change, and kdeps merges them into your folder [as from a copy](#the-copy-of-the-repository).
+
+- **Model.** A subagent uses the model of the chat. If the address of the model server is `localhost`, or if there is none, the worker uses its own server for that model. Keys of model providers are not sent: set them on each worker.
+- **Tools.** A subagent gets the built-in tools of the chat. Steps, components, connectors, MCP servers and memory of the project do not work on a worker.
+- **Permissions.** The stricter permission mode of the two computers counts, and the policy file of each one. In ask mode, workers do not run.
+- **Personal data.** A chat with `mask` cannot use workers.
+- **Stops.** If a worker stops during a task, the subagent fails and its changes are lost. kdeps does not start that task again by itself, because it can have changed something outside the folder.
+
+::: warning
+Whoever has the key can run commands on the worker. The key and the files go over the network as plain text. Use a private network or a VPN, or put HTTPS in front of the worker. To keep subagents away from the other files of a worker, run it in a container or as a user of its own.
+:::
 
 ## Test a chat that uses subagents
 

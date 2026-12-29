@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -575,6 +576,9 @@ type LoopSubagents struct {
 	// Workspace is copy (the default), a copy of the git repository for each
 	// subagent with tools: all, or shared, one folder for all of them.
 	Workspace string `yaml:"workspace,omitempty"`
+	// Workers are the addresses of kdeps worker on other computers, which run
+	// the subagents in place of this one.
+	Workers []string `yaml:"workers,omitempty"`
 }
 
 // SubagentSettings is loop.subagents, nil when the chat has none.
@@ -599,6 +603,17 @@ func (s *LoopSubagents) Check() error {
 		return fmt.Errorf("chat.loop.subagents.workspace: want copy or shared, got %q", s.Workspace)
 	case s.Parallel < 0 || s.MaxRounds < 0:
 		return errors.New("chat.loop.subagents: parallel and maxRounds cannot be below 0")
+	case len(s.Workers) > 0 && (!s.Work() || s.Workspace == SubagentSpaceShared):
+		return errors.New("chat.loop.subagents.workers: needs tools: all, and works only with workspace: copy")
+	}
+	for _, address := range s.Workers {
+		u, err := url.Parse(address)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf(
+				"chat.loop.subagents.workers: want an address such as http://192.168.1.60:8200, got %q",
+				address,
+			)
+		}
 	}
 	return nil
 }

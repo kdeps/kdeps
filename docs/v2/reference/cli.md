@@ -71,6 +71,7 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps export ci` | [Packaging commands](/reference/deploy/cli#kdeps-export-ci) | Write the file that checks and tests a project on GitHub or GitLab |
 | `kdeps export mcp` | [Packaging commands](/reference/deploy/cli#kdeps-export-mcp) | Connect an agent to Claude, Cursor, VS Code or Codex as a tool |
 | `kdeps llm` | [LLM commands](/reference/llm-server/cli) | LLM server appliances |
+| `kdeps worker` | [Subagents](/reference/agent-loop/subagent#subagents-on-other-computers) | Run subagents here for a chat on another computer |
 
 ## Command workflow
 
@@ -162,6 +163,7 @@ kubectl rollout status deployment/my-agent
 | `KDEPS_LEAN_MODE` | Set `1`, `true`, or `yes` to restrict tool surface (no bash, no network) |
 | `KDEPS_AGENT_PRESET` | `audit`, `explain`, or `implement` - combines lean mode with permission mode |
 | `KDEPS_PERMISSION_MODE` | `read-only`, `workspace-write`, `danger-full-access`, or `ask` (a person approves each call that changes state). Unset is `danger-full-access`. Another value stops `kdeps run` and `kdeps validate` |
+| `KDEPS_WORKER_KEY` | The key of `kdeps worker`, the same on the workers and on the computer with the chat |
 | `KDEPS_ASK_JUDGE` | `jev`: in ask mode, JEV judges each call first, and a person is asked only when JEV is unsure (needs `TYPESAFE_API_KEY`). `off` or `none` turns it off |
 | `KDEPS_ASK_JUDGE_MIN_CONFIDENCE` | the JEV confidence that lets a call run without asking, from 0 to 1 (default 0.9) |
 | `OLLAMA_HOST` | Ollama server URL |

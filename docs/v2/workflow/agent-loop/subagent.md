@@ -37,6 +37,31 @@ In a git repository, each subagent works in its own copy. When it is done, kdeps
 
 `parallel` is any number. All the subagents can use one model server: the server then answers that many requests at the same time.
 
+## Subagents on many computers
+
+`kdeps worker` lets another computer run subagents of your chat. Start it on each computer, with the same key:
+
+```bash
+export KDEPS_WORKER_KEY=...          # a long random key, the same on all computers
+kdeps worker --host 0.0.0.0          # listens on port 8200
+```
+
+Then name the workers in the chat:
+
+```yaml
+# resources/team.yaml
+chat:
+  loop:
+    subagents:
+      tools: all
+      parallel: 29
+      workers:
+        - http://192.168.1.60:8200
+        - http://192.168.1.61:8200
+```
+
+kdeps shares the subagents over the workers. Each one gets the files of your git repository, works on its own computer, and sends its changes back to your folder.
+
 ## What to know
 
 - The model decides when to start a subagent. A typical task is a review of a design or a change, where a second opinion helps.
