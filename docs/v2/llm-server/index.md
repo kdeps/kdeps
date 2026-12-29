@@ -63,7 +63,7 @@ One query costs one call for each model, and the calls to merge. A query with `p
 
 ## More than one GPU
 
-On Kubernetes, `kdeps llm export k8s` can split a large model over the GPUs of a pod (`--gpus`). It can also put the [llm-d](https://github.com/llm-d/llm-d) router in front of many pods (`--router llm-d`). See [Distributed inference](/reference/llm-server/#distributed-inference).
+On Kubernetes, `kdeps llm export k8s` can split a large model over the GPUs of a pod (`--gpus`) or of several machines (`--nodes`). It can also put the [llm-d](https://github.com/llm-d/llm-d) router in front of many pods (`--router llm-d`). See [Distributed inference](/reference/llm-server/#distributed-inference).
 
 ## Read next
 

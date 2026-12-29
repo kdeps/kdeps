@@ -32,6 +32,10 @@ kdeps llm export k8s --engine ollama --image kdeps-llm-ollama:dev --model llama3
 kdeps llm export k8s --engine vllm --image kdeps-llm-vllm:dev --model Qwen/Qwen3-32B \
   --gpu cuda --gpus 2 --replicas 4 --router llm-d -o llm.yaml
 
+# One large model over two machines with eight GPUs each (needs LeaderWorkerSet)
+kdeps llm export k8s --engine vllm --image kdeps-llm-vllm:dev --model REPLACE/WITH-A-LARGE-MODEL \
+  --gpu cuda --gpus 8 --nodes 2 --rdma-resource rdma/ib -o llm.yaml
+
 # Client host config
 kdeps llm client-config --save --url http://127.0.0.1:8000/v1
 ```

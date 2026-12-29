@@ -157,6 +157,17 @@ else
   test_failed "llm export k8s - prefill pods" "Output: $OUTPUT"
 fi
 
+# Kubernetes: one model over several machines
+OUTPUT=$("$KDEPS_BIN" llm export k8s --engine sglang --image reg/llm:1 --model org/m --gpu cuda --gpus 8 \
+  --nodes 2 --router llm-d -o "$LLM_TMP/nodes.yaml" 2>&1 || true)
+if grep -q 'kind: LeaderWorkerSet' "$LLM_TMP/nodes.yaml" && grep -q 'size: 2' "$LLM_TMP/nodes.yaml" \
+  && grep -q 'org.kdeps.llm-node: leader' "$LLM_TMP/nodes-router-values.yaml" \
+  && echo "$OUTPUT" | grep -q 'kubernetes-sigs/lws/releases'; then
+  test_passed "llm export k8s - several machines"
+else
+  test_failed "llm export k8s - several machines" "Output: $OUTPUT"
+fi
+
 # The ISO has the key of the server
 OUTPUT=$(LLM_API_KEY=k1 "$KDEPS_BIN" llm export iso --engine ollama --model llama3.2 --require-auth --show-config 2>&1 || true)
 if echo "$OUTPUT" | grep -q 'LLM_API_KEY=k1'; then

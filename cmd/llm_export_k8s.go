@@ -48,6 +48,7 @@ type llmExportK8sFlags struct {
 	TokenSecretName  string
 	GPU              string
 	GPUs             int
+	Nodes            int
 	Router           string
 	Prefill          int
 	RDMAResource     string
@@ -88,6 +89,8 @@ a volume that keeps it. --gpu asks the cluster for one GPU per pod.
 
 Distributed inference, for the engines vllm and sglang:
   --gpus N         splits one model over N GPUs of a pod
+  --nodes N        splits one model over N machines, each with --gpus GPUs
+                   (the cluster needs LeaderWorkerSet)
   --router llm-d   puts the llm-d router in front of the pods of --replicas
   --prefill N      adds N pods that only read prompts, and the pods of
                    --replicas then only write the answers (vllm, needs --router)
@@ -107,7 +110,7 @@ No workflow path is required.`,
 	cmd.Flags().StringVar(&f.Image, "image", "", "Container image reference (required)")
 	cmd.Flags().StringVar(&f.Model, "model", "", "Model name (env on pod)")
 	cmd.Flags().StringVar(&f.Name, "name", "", "Kubernetes resource name (default kdeps-llm-<engine>)")
-	cmd.Flags().IntVar(&f.Replicas, "replicas", 1, "Deployment replicas")
+	cmd.Flags().IntVar(&f.Replicas, "replicas", 1, "Number of pods, or of groups of machines with --nodes")
 	cmd.Flags().StringVarP(&f.Output, "output", "o", "", "Write manifests to file (default stdout)")
 	cmd.Flags().
 		StringVar(&f.APIKeySecretName, "api-key-secret", "", "Secret with the API key in its key api-key: the server asks for that key")
@@ -115,11 +118,13 @@ No workflow path is required.`,
 		StringVar(&f.TokenSecretName, "hf-token-secret", "", "Secret with a Hugging Face token in its key token, for gated models")
 	cmd.Flags().StringVar(&f.GPU, "gpu", "", "Ask for a GPU per pod: cuda|rocm|intel")
 	cmd.Flags().IntVar(&f.GPUs, "gpus", 1, "GPUs per pod: the engine splits the model over them (vllm, sglang)")
+	cmd.Flags().IntVar(&f.Nodes, "nodes", 1,
+		"Machines per model: the engine splits the model over the GPUs of all of them (vllm, sglang)")
 	cmd.Flags().StringVar(&f.Router, "router", "", "Router in front of the pods: llm-d (vllm, sglang; needs --output)")
 	cmd.Flags().IntVar(&f.Prefill, "prefill", 0,
 		"Pods that only read prompts; the pods of --replicas then only write answers (vllm; needs --router llm-d)")
 	cmd.Flags().StringVar(&f.RDMAResource, "rdma-resource", "",
-		"Name of the fast network resource of the cluster, for example rdma/ib: each pod asks for one (needs --prefill)")
+		"Name of the fast network resource of the cluster, for example rdma/ib: each pod asks for one (needs --prefill or --nodes)")
 	cmd.Flags().StringVar(&f.Storage, "storage", "", "Size of a volume that keeps downloaded models, for example 50Gi")
 	cmd.Flags().BoolVar(&f.NoClientHint, "no-client-hint", false, "Do not print client-config snippet")
 	_ = cmd.MarkFlagRequired("engine")
@@ -143,6 +148,7 @@ func runLLMExportK8s(cmd *cobra.Command, f *llmExportK8sFlags) error {
 		TokenSecretName:  f.TokenSecretName,
 		GPU:              f.GPU,
 		GPUs:             f.GPUs,
+		Nodes:            f.Nodes,
 		Router:           f.Router,
 		Prefill:          f.Prefill,
 		RDMAResource:     f.RDMAResource,
@@ -212,12 +218,20 @@ func printK8sNotes(w io.Writer, f *llmExportK8sFlags, r *recipe.Recipe) {
 	if f.TokenSecretName != "" {
 		fmt.Fprintln(w, notices.Text("llm.k8s.secret", "secret", f.TokenSecretName, "key", "token"))
 	}
-	if f.Prefill > 0 && f.RDMAResource == "" {
-		fmt.Fprintln(w, notices.Text("llm.k8s.no_rdma"))
+	if f.Nodes > 1 {
+		fmt.Fprintln(w, notices.Text("llm.k8s.nodes", "version", llmexport.LWSVersion))
+	}
+	if f.RDMAResource == "" {
+		switch {
+		case f.Prefill > 0:
+			fmt.Fprintln(w, notices.Text("llm.k8s.no_rdma"))
+		case f.Nodes > 1:
+			fmt.Fprintln(w, notices.Text("llm.k8s.no_rdma_nodes"))
+		}
 	}
 	if f.Storage == "" && r.Models.CacheDir != "" {
 		// --storage is a volume for one pod.
-		if f.Replicas > 1 || f.Prefill > 0 {
+		if f.Replicas > 1 || f.Prefill > 0 || f.Nodes > 1 {
 			fmt.Fprintln(w, notices.Text("llm.k8s.no_storage_many"))
 		} else {
 			fmt.Fprintln(w, notices.Text("llm.k8s.no_storage"))
