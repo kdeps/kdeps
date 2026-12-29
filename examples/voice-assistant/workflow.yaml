@@ -4,18 +4,26 @@ kind: Workflow
 metadata:
   name: voice-assistant
   description: Answers a question with a sound file
-  version: "2.0.1"
+  version: "2.1.0"
   targetActionId: respond
 
 deploy:
   apiServer:
+    hostIp: "127.0.0.1"  # this computer only: the page needs no token
     portNum: 16405
     routes:
       - path: /api/v1/ask
         methods: [POST]
+        public: true  # the page in public/ cannot hold a token
     cors:
       allowOrigins:
-        - "*"
+        - http://localhost:16405  # only this page: other websites cannot read the answers
+
+  webServer:
+    routes:
+      - serverType: static
+        path: /
+        publicPath: ./public
 
   runtime:
     timezone: Etc/UTC

@@ -1,0 +1,124 @@
+#!/bin/bash
+# Copyright 2026 Kdeps, KvK 94834768
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# E2E: the web pages of the examples scraper-native, search-web-native and
+# voice-assistant. The server gives the page, the route of its form needs no
+# token, other websites cannot read the answers, and it listens on this
+# computer only. No two published examples use the same port.
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/common.sh"
+cd "$SCRIPT_DIR"
+
+echo "Testing the web pages of the examples..."
+
+WP_PORTS=$(sed -n 's/^[[:space:]]*"\([a-z0-9-]*\)",$/\1/p' "$PROJECT_ROOT/pkg/registry/publish/examples.go" |
+    while read -r name; do sed -n 's/^ *portNum: *//p' "$PROJECT_ROOT/examples/$name/workflow.yaml"; done)
+WP_SAME=$(echo "$WP_PORTS" | sort | uniq -d)
+if [ -n "$WP_PORTS" ] && [ -z "$WP_SAME" ]; then
+    test_passed "Example pages - each published example has its own port"
+else
+    test_failed "Example pages - each published example has its own port" "used twice: $WP_SAME"
+fi
+
+if ! command -v python3 &> /dev/null || [ -z "${E2E_MOCK_LLM_LOG:-}" ]; then
+    test_skipped "Example pages - needs python3 and the mock LLM"
+    return 0 2>/dev/null || exit 0
+fi
+
+WP_DIR=$(mktemp -d)
+WP_LOG=$(mktemp)
+
+free_port() {
+    python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()'
+}
+
+# One server is the web page to summarize and the search engine.
+WP_WEB=$(free_port)
+python3 - "$WP_WEB" > /dev/null 2>&1 <<'PY' &
+import sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = b'<html><body><p>Go is a language.</p><a class="result__a" href="https://example.com/go">Go</a><a class="result__snippet">Go is open source.</a></body></html>'
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    do_POST = do_GET
+HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+PY
+WP_WEB_PID=$!
+
+# check_page NAME ROUTE FIELD VALUE WANT: WANT is in the answer to the form.
+check_page() {
+    local name="$1" route="$2" field="$3" value="$4" want="$5" port pid url out
+    port=$(free_port)
+    url="http://127.0.0.1:$port"
+    cp -r "$PROJECT_ROOT/examples/$name" "$WP_DIR/$name"
+    sed -i.bak "s/portNum: .*/portNum: $port/" "$WP_DIR/$name/workflow.yaml"
+    KDEPS_WEB_SEARCH_URL="http://127.0.0.1:$WP_WEB/" \
+        "$KDEPS_BIN" run "$WP_DIR/$name/workflow.yaml" --dev > "$WP_LOG" 2>&1 &
+    pid=$!
+    if ! wait_for_kdeps_port "$port" 40 "$pid"; then
+        fail_server_startup "Example pages - $name" "$WP_LOG"
+        kill "$pid" 2>/dev/null
+        return
+    fi
+
+    out=$(command curl -s --max-time 20 "$url/")
+    if echo "$out" | grep -q "id=\"$field\"" && echo "$out" | grep -q "fetch('$route'"; then
+        test_passed "Example pages - $name serves its page"
+    else
+        test_failed "Example pages - $name serves its page" "$out"
+    fi
+
+    # command curl: the curl of common.sh adds the token.
+    out=$(command curl -s -i --max-time 120 -H "Content-Type: application/json" -H "Origin: https://example.com" \
+        -d "{\"$field\": \"$value\"}" "$url$route" | tr -d '\0\r')
+    if echo "$out" | grep -aq "$want"; then
+        test_passed "Example pages - $name answers its page without a token"
+    else
+        test_failed "Example pages - $name answers its page without a token" "$(echo "$out" | head -c 600)"
+    fi
+    if echo "$out" | grep -aqi "^access-control-allow-origin"; then
+        test_failed "Example pages - $name hides its answers from other websites" "$(echo "$out" | grep -ai '^access-control')"
+    else
+        test_passed "Example pages - $name hides its answers from other websites"
+    fi
+
+    if grep 'addr:' "$WP_LOG" | grep -qF "127.0.0.1:$port"; then
+        test_passed "Example pages - $name listens on this computer only"
+    else
+        test_failed "Example pages - $name listens on this computer only" "$(grep 'addr:' "$WP_LOG")"
+    fi
+    kill "$pid" 2>/dev/null
+    wait "$pid" 2>/dev/null
+}
+
+check_page scraper-native /summarize url "http://127.0.0.1:$WP_WEB/" "MOCK REPLY"
+check_page search-web-native /search query "What is Go?" "MOCK REPLY"
+if command -v espeak-ng &> /dev/null; then
+    check_page voice-assistant /api/v1/ask q "What is the capital of France?" "^Content-Type: audio/wav"
+else
+    test_skipped "Example pages - voice-assistant (espeak-ng not installed)"
+fi
+
+kill "$WP_WEB_PID" 2>/dev/null
+wait "$WP_WEB_PID" 2>/dev/null
+rm -rf "$WP_DIR" "$WP_LOG"

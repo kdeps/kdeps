@@ -16,7 +16,7 @@ kdeps exec batch-processing --dev
 In another terminal:
 
 ```bash
-curl -s http://localhost:16395/process \
+curl -s http://localhost:16406/process \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"items": [{"org": "golang", "repo": "go"}, {"org": "nodejs", "repo": "node"}, {"org": "rust-lang", "repo": "rust"}]}'

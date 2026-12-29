@@ -1,8 +1,8 @@
 # Spoken answers
 
-Ask a question and get the answer back as a sound file.
+Ask a question in your browser and hear the answer.
 
-![A question goes in, and the answer comes back as a WAV sound file](./screenshot.png)
+![The page: a question, and a player with the spoken answer](./screenshot.png)
 
 ## You need
 
@@ -17,21 +17,18 @@ kdeps install voice-assistant
 kdeps exec voice-assistant --dev
 ```
 
-## Try it
+Then open http://localhost:16405. The model (about 1.1 GB) downloads on the first question.
 
-In another terminal:
+## Use it from a program
 
 ```bash
 curl -s http://localhost:16405/api/v1/ask \
-  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"q": "What is the capital of France?"}' \
   -o answer.wav
-
-file answer.wav
 ```
 
-Then play `answer.wav`. The model (about 1.1 GB) downloads on the first request.
+The answer is a WAV file. The page cannot hold a token, so `/api/v1/ask` has `public: true` in `workflow.yaml`: anyone who can reach the port can use it. `hostIp: "127.0.0.1"` keeps it on your computer. In a container, set `KDEPS_BIND_HOST=0.0.0.0`.
 
 ## Test
 
@@ -68,7 +65,8 @@ See [Speech components](../../docs/v2/reference/resources/speak.md) for all back
 
 ```text
 voice-assistant/
-├── workflow.yaml        # POST /api/v1/ask; evals
+├── workflow.yaml        # the page, POST /api/v1/ask; evals
+├── public/index.html    # the page
 ├── testdata/answer.wav  # the sound that the eval uses
 └── resources/
     ├── answer.yaml      # the model writes the answer
