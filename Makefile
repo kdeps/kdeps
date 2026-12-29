@@ -32,6 +32,10 @@ GOTEST_FAILFAST := $(if $(filter 0,$(FAILFAST)),,-failfast)
 # run with "no required module provides package" errors.
 GO_PKGS ?= . ./cmd/... ./pkg/... ./tests/... ./tools/...
 
+# Vulnerabilities that govulncheck reports and that are known: make lint and
+# make test fail only for one that is not in this list.
+GOVULN_KNOWN := GO-2026-4887\|GO-2026-4883\|GO-2026-5746\|GO-2026-5668\|GO-2026-5617\|GO-2026-5856\|GO-2026-4970
+
 test: fmt
 	@rm -f coverage.out coverage-unit.out coverage-integration.out; \
 	LINT_EXIT=0; \
@@ -131,9 +135,11 @@ test: fmt
 	GOVULN_EXIT=0; \
 	go tool govulncheck $(GO_PKGS) > /tmp/govuln-make.txt 2>&1 || GOVULN_EXIT=$$?; \
 	cat /tmp/govuln-make.txt; \
+	GOVULN_SKIP=0; \
 	if [ "$$GOVULN_EXIT" -ne 0 ]; then \
-		NEW_VULNS=$$(grep "^Vulnerability #" /tmp/govuln-make.txt | grep -v "GO-2026-4887\|GO-2026-4883\|GO-2026-5746\|GO-2026-5668\|GO-2026-5617" || true); \
+		NEW_VULNS=$$(grep "^Vulnerability #" /tmp/govuln-make.txt | grep -v "$(GOVULN_KNOWN)" || true); \
 		if [ -z "$$NEW_VULNS" ]; then GOVULN_EXIT=0; fi; \
+		if grep -q "fetching vulnerabilities" /tmp/govuln-make.txt; then GOVULN_SKIP=1; fi; \
 	fi; \
 	echo ""; \
 	echo "=========================================="; \
@@ -207,7 +213,9 @@ test: fmt
 		CODEQL_COUNT=$$(python3 scripts/codeql-report.py codeql-results.sarif --count 2>/dev/null || echo "?"); \
 		echo "✗ CodeQL:            FAILED ($$CODEQL_COUNT alert(s))"; \
 	fi; \
-	if [ "$$GOVULN_EXIT" -eq 0 ]; then \
+	if [ "$$GOVULN_SKIP" -eq 1 ]; then \
+		echo "⚠ govulncheck:       SKIPPED (no connection to the list of vulnerabilities at vuln.go.dev)"; \
+	elif [ "$$GOVULN_EXIT" -eq 0 ]; then \
 		echo "✓ govulncheck:       PASSED"; \
 	else \
 		echo "✗ govulncheck:       FAILED (new vulnerabilities found)"; \
@@ -358,8 +366,11 @@ lint: golangci-lint-bin
 	set -e; \
 	cat /tmp/govuln-lint.txt; \
 	if [ $$exit_code -ne 0 ]; then \
-		new_vulns=$$(grep "^Vulnerability #" /tmp/govuln-lint.txt | grep -v "GO-2026-4887\|GO-2026-4883\|GO-2026-5746\|GO-2026-5668\|GO-2026-5617\|GO-2026-5856\|GO-2026-4970" || true); \
+		new_vulns=$$(grep "^Vulnerability #" /tmp/govuln-lint.txt | grep -v "$(GOVULN_KNOWN)" || true); \
 		if [ -n "$$new_vulns" ]; then exit 1; fi; \
+		if grep -q "fetching vulnerabilities" /tmp/govuln-lint.txt; then \
+			echo "⚠ govulncheck did not run: no connection to the list of vulnerabilities at vuln.go.dev"; \
+		fi; \
 	fi
 
 # Clean build artifacts

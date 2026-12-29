@@ -62,8 +62,10 @@ YAML
 
 # --- asset-free commands work offline with nothing installed -----------------
 # OFFLINE blocks every HTTP(S) call: the proxy at 127.0.0.1:9 refuses them.
+# kdeps reads https_proxy before HTTPS_PROXY, as curl does, so both are set: a
+# computer behind a proxy often has the one in small letters.
 # It also removes the mock registry URL from common.sh, so kdeps uses GitHub.
-OFFLINE="-u KDEPS_REGISTRY_ARCHIVE_URL KDEPS_ASSETS_URL=off HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY="
+OFFLINE="-u KDEPS_REGISTRY_ARCHIVE_URL KDEPS_ASSETS_URL=off HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY= https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 no_proxy="
 AF_HOME="$AS_DIR/free"
 mkdir -p "$AF_HOME"
 af_ok=1
