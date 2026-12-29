@@ -185,6 +185,7 @@ func callDeclaredExecTool(
 	runCtx, cancel := context.WithTimeout(ctx, s.timeout())
 	defer cancel()
 	cmd := exec.CommandContext(runCtx, bin, argv...)
+	cmd.Dir = WorkDir(ctx)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	cmd.Env = textenc.CommandEnv()

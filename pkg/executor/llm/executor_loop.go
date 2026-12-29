@@ -56,6 +56,8 @@ type LoopRequest struct {
 	Keep time.Duration
 	// Subagent is model.subagent, the model of the chat's subagents.
 	Subagent string
+	// Subagents is loop.subagents.
+	Subagents *domain.LoopSubagents
 	// Memory is loop.memory; nil when the chat does not set it.
 	Memory *bool
 	// Judges reviews with an automatic roster (guardrails.judges: auto,
@@ -135,6 +137,9 @@ func (e *Executor) executeLoop(
 			return nil, chatRun{}, fmt.Errorf("chat loop: session: %w", err)
 		}
 	}
+	if err = resolved.Loop.Subagents.Check(); err != nil {
+		return nil, chatRun{}, err
+	}
 	keep, err := resolved.Loop.KeepDuration()
 	if err != nil {
 		return nil, chatRun{}, err
@@ -168,6 +173,7 @@ func (e *Executor) executeLoop(
 		Session:   session,
 		Keep:      keep,
 		Subagent:  resolved.Subagent,
+		Subagents: resolved.Loop.Subagents,
 		Memory:    resolved.Loop.Memory,
 		// Judges listed under guardrails review the reply already.
 		Judges:     resolved.JudgesAuto && len(resolved.Judges) == 0 && resolved.JudgePreset == "",

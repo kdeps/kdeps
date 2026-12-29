@@ -152,12 +152,15 @@ func resolveToolPath(ctx context.Context, name, v string, reads bool) (string, e
 		v = callerFile(ctx, v)
 	}
 	if !filepath.IsAbs(v) {
-		if abs, err := filepath.Abs(v); err == nil {
+		if abs, err := absInWorkDir(ctx, v); err == nil {
 			v = abs
 		}
 	}
 	if err := validateRootPath(v); err != nil {
 		return "", fmt.Errorf("%s: %w", name, err)
+	}
+	if inWorkDir(ctx, v) {
+		return v, nil
 	}
 	if err := validateWorkspace(v); err != nil {
 		return "", fmt.Errorf("%s: %w", name, err)
@@ -217,6 +220,7 @@ func runSystemPython(
 		// past 128 KiB (Linux) or 32K characters (Windows) does not fit on a
 		// command line. A prelude puts the arguments in sys.argv[1].
 		cmd := exec.CommandContext(runCtx, path, "-")
+		cmd.Dir = WorkDir(ctx)
 		cmd.Stdin = strings.NewReader(pythonArgvPrelude(argJSON) + s.Script)
 		// UTF-8 output on every platform (a Windows console code page cannot
 		// print most text a tool returns).

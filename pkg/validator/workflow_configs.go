@@ -61,6 +61,9 @@ func (v *WorkflowValidator) ValidateChatConfig(config *domain.ChatConfig) error 
 			return err
 		}
 	}
+	if err := config.Loop.SubagentSettings().Check(); err != nil {
+		return domain.NewError(domain.ErrCodeInvalidResource, err.Error(), nil)
+	}
 	if _, err := config.Loop.KeepDuration(); err != nil {
 		return domain.NewError(domain.ErrCodeInvalidResource, err.Error(), nil)
 	}

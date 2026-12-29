@@ -1402,6 +1402,16 @@ func TestWorkflowValidator_ValidateAPIServerSettings_Idempotency(t *testing.T) {
 	assert.Equal(t, "Idempotency-Key", (&domain.IdempotencyConfig{}).HeaderName())
 }
 
+func TestWorkflowValidator_ValidateChatConfig_LoopSubagents(t *testing.T) {
+	v := &validator.WorkflowValidator{}
+	chat := &domain.ChatConfig{Prompt: "p", Loop: &domain.ChatLoopConfig{
+		Subagents: &domain.LoopSubagents{Tools: "all", Parallel: 29, Workspace: "copy"},
+	}}
+	require.NoError(t, v.ValidateChatConfig(chat))
+	chat.Loop.Subagents.Tools = "some"
+	require.ErrorContains(t, v.ValidateChatConfig(chat), "want read-only or all")
+}
+
 func TestWorkflowValidator_ValidateChatConfig_MCPTool(t *testing.T) {
 	v := validator.NewWorkflowValidator(nil)
 	chat := func(m *domain.MCPConfig) *domain.ChatConfig {

@@ -16,7 +16,7 @@ The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools th
 | Actions | `http_request`, `search_local`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `calendar_read`, `calendar_free`, `calendar_write`, `transcribe_audio`, `speak_text`, `generate_image`, `ocr_image`, `ocr_pdf`, [`computer_use`](/reference/resources/computer-use), Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |
 | Structured operations | `file_ops`, `git_ops`, `sql_ops` - the same tools behind the `file`, `git` and `sql` components | [File](/workflow/resources/file), [Git](/workflow/resources/git), [SQL](/workflow/resources/sql) |
 | Harness | `instruct` (alias `help`) | [Built-in tools](/workflow/agent-loop/tools) |
-| Subagents | `subagent`: a task for a fresh, read-only agent loop | [Subagents](/workflow/agent-loop/subagent) |
+| Subagents | `subagent`: a task for a fresh agent loop, read-only unless the chat sets `loop.subagents` | [Subagents](/workflow/agent-loop/subagent) |
 | Questions | `ask_question`: show the user a question (with numbered options) and end the turn; their next message is the answer | [Asking the user](#asking-the-user) |
 
 Permission modes stay on this page. The calling rules are their own pages: [Fenced tools](/workflow/agent-loop/fenced-tools) and [Harness reminders](/reference/agent-loop/tool-reference#harness-reminders).

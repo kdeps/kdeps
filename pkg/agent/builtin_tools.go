@@ -208,7 +208,7 @@ func executeReadFile(ctx context.Context, args map[string]any) (string, error) {
 	if remembered == "" {
 		return call()
 	}
-	return trackToolCall(toolNameReadFile, readFileCacheKey(remembered, args), call)
+	return trackToolCall(toolCallCtx(ctx, args), toolNameReadFile, readFileCacheKey(remembered, args), call)
 }
 
 // readFileCacheKey keys a read by the file and the window asked for. The
@@ -524,11 +524,13 @@ func executeBashAPI(
 	}
 	// The budget is asked before the command runs: a command that is over the
 	// limit must not run.
-	out, err := trackToolCall(toolNameBashExec, command, func() (string, error) {
+	out, err := trackToolCall(toolCallCtx(ctx, args), toolNameBashExec, command, func() (string, error) {
 		return api.CallTool(bashCallContext(ctx, tool, args), toolNameBashExec, bashCallBody(args))
 	})
 	if err != nil && bashSkipBudget(err) {
-		globalBashCache.uncount(command)
+		if c := budgetsOf(toolCallCtx(ctx, args)).cacheFor(toolNameBashExec); c != nil {
+			c.uncount(command)
+		}
 	}
 	return out, err
 }

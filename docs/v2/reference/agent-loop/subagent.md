@@ -10,7 +10,7 @@ turn -> subagent {task, instructions, tools}
           |
           v
         fresh loop: system prompt = instructions, user = task,
-        tools = read-only only, no subagent tool
+        tools = read-only (or all, if set), no subagent tool
           |
           v
         report -> tool result of the turn
@@ -22,7 +22,7 @@ Each runs beside the turn where it can:
 |---|---|
 | `subagent` calls a reply opens with | in parallel, in one round; each call gets its own report |
 
-Parallel work runs on the same scheduler and cap as workflow resources: the [`parallel` event](/reference/workflow/execution-flow#independent-resources) (4 at the same time).
+Parallel work runs on the same scheduler and cap as workflow resources: the [`parallel` event](/reference/workflow/execution-flow#independent-resources) (4 at the same time). `loop.subagents.parallel` sets another number for one chat.
 
 ## The subagent tool
 
@@ -38,9 +38,57 @@ The model calls `subagent` when a task needs a second opinion with no shared ass
 
 - `task` is the whole job: the subagent knows nothing else, so it names files by path.
 - `instructions` becomes the subagent's system prompt, for example a reviewer persona.
-- `tools` lists read-only tools (tier `T0` in `policy/permission.yaml`). The default is every read-only tool of the chat. kdeps refuses a write tool or `bash_exec` before the subagent starts.
+- `tools` lists read-only tools (tier `T0` in `policy/permission.yaml`). The default is every read-only tool of the chat. kdeps refuses a write tool or `bash_exec` before the subagent starts, unless the chat sets [`subagents.tools: all`](#settings-of-the-subagents).
 - Names from other agents also work: `prompt` or `description` for `task`, `system` or `role` for `instructions`, and `task` or `spawn_agent` for the tool.
 - A subagent cannot start another subagent. The `subagent-max-rounds` event (20) sets the maximum number of tool rounds.
+
+## Settings of the subagents
+
+`loop.subagents` sets what the subagents of a chat can do:
+
+```yaml
+# resources/team.yaml
+chat:
+  loop:
+    tools: [read_file, edit_file, bash_exec]
+    subagents:
+      tools: all         # read-only | all
+      parallel: 29       # how many run at the same time
+      maxRounds: 50      # tool rounds of each one
+      workspace: copy    # copy | shared
+```
+
+| Key | What it does | Default |
+|---|---|---|
+| `tools` | `read-only`: a subagent reads and reports. `all`: it has every tool of this loop | `read-only` |
+| `parallel` | How many subagents run at the same time | 0: the `parallel` event (4) |
+| `maxRounds` | The maximum number of tool rounds of one subagent | 0: the `subagent-max-rounds` event (20) for `read-only`, the `agent-max-rounds` event (200) for `all` |
+| `workspace` | `copy`: each subagent works in its own copy of the git repository. `shared`: all of them work in one folder | `copy` |
+
+`workspace` counts only with `tools: all`.
+
+### The copy of the repository
+
+A copy is a git worktree in the temporary folder of the system. It starts with the files as they are at that time, also the changes that are not committed.
+
+1. The subagent works in its copy. Paths of the repository in its task and in its tool calls go to the copy.
+2. When it is done, kdeps merges its changes into your folder and does not commit them. What you staged stays staged.
+3. If a file has other changes on the same lines, nothing of that subagent goes to your folder. All its work is on a branch `kdeps/subagent-...`, and the chat reads the name of the branch and the files.
+4. kdeps deletes the copy.
+
+- The work of a subagent that fails goes to a branch too.
+- Commits that a subagent makes stay on its branch. Its changes also go to your folder.
+- Files that git ignores, such as `node_modules` and `.env`, are not in the copy. A command that needs them must make them first.
+- The copies need git 2.38 or later.
+- In a folder that is not a git repository, the subagents work in that folder, one after the other. Set `workspace: shared` to run them at the same time.
+- A copy keeps the work of the subagents apart. It is not a sandbox: a command can still reach the full computer.
+
+### Limits and permissions
+
+- The [permission mode](/reference/safety) and your policy file count for each call of a subagent. In ask mode, you get one question at a time.
+- Each subagent with `tools: all` has its own budget of web, command, file and code calls.
+- Steps, components and connectors of the project run in the folder of the project, not in the copy.
+- Each subagent makes its own model calls. 29 subagents with 20 rounds each are about 580 calls.
 
 ## Test a chat that uses subagents
 

@@ -164,7 +164,7 @@ func TestTrackToolCall_UnlistedToolRunsWithoutBudget(t *testing.T) {
 	withWebBudget(t, 1, toolNameWikipedia)
 	runs := 0
 	for _, q := range []string{"a", "b", "c"} {
-		_, err := trackToolCall(toolNameWebSearch, q, func() (string, error) {
+		_, err := trackToolCall(t.Context(), toolNameWebSearch, q, func() (string, error) {
 			runs++
 			return "r", nil
 		})

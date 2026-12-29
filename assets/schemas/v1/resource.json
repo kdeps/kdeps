@@ -1005,6 +1005,39 @@
             "memory": {
               "type": "boolean",
               "description": "Long-term memory of the project: facts, decisions and results that outlive the conversation. One memory for every caller. Omitted: on when tools names a memory tool or kdeps runs with --memory."
+            },
+            "subagents": {
+              "type": "object",
+              "description": "What the subagents of this loop may do, and how many run at the same time.",
+              "additionalProperties": false,
+              "properties": {
+                "tools": {
+                  "type": "string",
+                  "enum": [
+                    "read-only",
+                    "all"
+                  ],
+                  "description": "read-only (default): a subagent reads and reports. all: it has every tool of this loop, so it can change files and run commands."
+                },
+                "parallel": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "How many subagents run at the same time. 0 follows the parallel event (4)."
+                },
+                "maxRounds": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Tool rounds of one subagent. 0 follows an event: subagent-max-rounds (20) for read-only, agent-max-rounds (200) for all."
+                },
+                "workspace": {
+                  "type": "string",
+                  "enum": [
+                    "copy",
+                    "shared"
+                  ],
+                  "description": "With tools: all. copy (default): each subagent works in its own copy of the git repository, and its changes come back when it is done. shared: all of them work in one folder at the same time."
+                }
+              }
             }
           }
         },

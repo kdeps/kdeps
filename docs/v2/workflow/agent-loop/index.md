@@ -51,6 +51,7 @@ chat:
 | `tools` | The tools that the model can call. With no list, the model gets every built-in tool. `none` gives it no tools. |
 | `maxRounds` | The limit of model calls for one request. The answer is one of them. |
 | `session` | Keeps one conversation for each id. With no `session`, each request starts a new one. |
+| `subagents` | What the [subagents](/workflow/agent-loop/subagent) can do, and how many run at the same time. |
 | `memory: true` | Keeps facts for later sessions. All callers share them. |
 
 `loop: true` turns the loop on with its defaults.

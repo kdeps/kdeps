@@ -161,6 +161,9 @@ func (l *Loop) checkPathBoundary(tool string, args map[string]any) (string, bool
 
 // checkPath is checkPathBoundary for one path.
 func (l *Loop) checkPath(raw string) (string, bool) {
+	if dir := l.config.WorkDir; dir != "" && !filepath.IsAbs(raw) {
+		raw = filepath.Join(dir, raw)
+	}
 	abs, err := filepath.Abs(raw)
 	if err != nil {
 		return "", false // malformed path: let the tool itself report the error
@@ -175,6 +178,9 @@ func (l *Loop) checkPath(raw string) (string, bool) {
 		root = wd
 	}
 	control := api.PathControlsKdeps(abs)
+	if l.config.WorkDir != "" && !control && api.PathWithinRoot(abs, l.config.WorkDir) {
+		return "", false
+	}
 	if (!control && api.PathWithinRoot(abs, root)) || api.PathAutoApproved(abs) {
 		return "", false
 	}

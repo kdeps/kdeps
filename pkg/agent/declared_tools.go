@@ -116,7 +116,7 @@ func declaredExecute(ctx context.Context, name, route string) func(map[string]an
 		if err != nil {
 			return "", fmt.Errorf("%s: %w", route, err)
 		}
-		return trackToolCall(name, name+":"+string(key), func() (string, error) {
+		return trackToolCall(toolCallCtx(ctx, args), name, name+":"+string(key), func() (string, error) {
 			return api.CallTool(toolCallCtx(ctx, args), route, body)
 		})
 	}

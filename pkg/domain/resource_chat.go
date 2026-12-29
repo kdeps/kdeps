@@ -19,6 +19,7 @@
 package domain
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -548,6 +549,58 @@ type ChatLoopConfig struct {
 	// outlive the conversation. Nil turns it on when Tools names a memory tool
 	// or kdeps runs with --memory.
 	Memory *bool `yaml:"memory,omitempty"`
+	// Subagents sets what the subagents of this loop may do. Nil: they only
+	// read.
+	Subagents *LoopSubagents `yaml:"subagents,omitempty"`
+}
+
+// The values of loop.subagents.tools and loop.subagents.workspace.
+const (
+	SubagentToolsRead   = "read-only"
+	SubagentToolsAll    = "all"
+	SubagentSpaceCopy   = "copy"
+	SubagentSpaceShared = "shared"
+)
+
+// LoopSubagents is loop.subagents.
+type LoopSubagents struct {
+	// Tools is read-only (the default), or all: every tool of the loop, so a
+	// subagent can change files and run commands.
+	Tools string `yaml:"tools,omitempty"`
+	// Parallel is how many subagents run at the same time. 0 follows the
+	// parallel event.
+	Parallel int `yaml:"parallel,omitempty"`
+	// MaxRounds caps the tool rounds of one subagent. 0 uses the default.
+	MaxRounds int `yaml:"maxRounds,omitempty"`
+	// Workspace is copy (the default), a copy of the git repository for each
+	// subagent with tools: all, or shared, one folder for all of them.
+	Workspace string `yaml:"workspace,omitempty"`
+}
+
+// SubagentSettings is loop.subagents, nil when the chat has none.
+func (c *ChatLoopConfig) SubagentSettings() *LoopSubagents {
+	if c == nil {
+		return nil
+	}
+	return c.Subagents
+}
+
+// Work reports whether the subagents may use every tool of the loop.
+func (s *LoopSubagents) Work() bool { return s != nil && s.Tools == SubagentToolsAll }
+
+// Check reports a value that loop.subagents does not have.
+func (s *LoopSubagents) Check() error {
+	switch {
+	case s == nil:
+		return nil
+	case s.Tools != "" && s.Tools != SubagentToolsRead && s.Tools != SubagentToolsAll:
+		return fmt.Errorf("chat.loop.subagents.tools: want read-only or all, got %q", s.Tools)
+	case s.Workspace != "" && s.Workspace != SubagentSpaceCopy && s.Workspace != SubagentSpaceShared:
+		return fmt.Errorf("chat.loop.subagents.workspace: want copy or shared, got %q", s.Workspace)
+	case s.Parallel < 0 || s.MaxRounds < 0:
+		return errors.New("chat.loop.subagents: parallel and maxRounds cannot be below 0")
+	}
+	return nil
 }
 
 // KeepDuration is keep: as a duration, 0 when it is not set.

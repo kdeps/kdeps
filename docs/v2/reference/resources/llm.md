@@ -729,6 +729,20 @@ request -> chat (loop) -> tool rounds -> reply -> next resource
 - `loop.maxRounds` counts the model calls. The last one has no tools, because it must give the answer: `maxRounds: 5` is at most 4 tool rounds and the answer. In a chat without `loop:`, `tools.maxRounds: 5` is 5 tool rounds.
 - An unknown tool name fails the resource and lists the built-in tools. `subagent`, `ask_question` and `load_tools` come with every loop that has tools, so you do not need to list them.
 
+### Subagents in a loop
+
+`loop.subagents` sets what the [subagents](/workflow/agent-loop/subagent) of the loop can do. With `tools: all`, each one has the tools of the loop and works in its own copy of the git repository.
+
+```yaml
+chat:
+  loop:
+    subagents:
+      tools: all        # read-only (default) | all
+      parallel: 29      # how many run at the same time
+```
+
+The [subagents reference](/reference/agent-loop/subagent#settings-of-the-subagents) lists every key.
+
 ### Your own tools in a loop
 
 `loop.tools` names built-in tools and components of the project. `tools.list` and `tools.components` work as in a [chat without a loop](/reference/workflow/tools), so a step, an MCP server or another agent can be a tool of the loop:
