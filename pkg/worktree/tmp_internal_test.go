@@ -52,18 +52,30 @@ func TestTmpLook(t *testing.T) {
 		st("index", index)
 		t.Logf("entry:\n%s", sh(c.top, nil, "ls-files", "--debug", "b.txt"))
 		time.Sleep(1300 * time.Millisecond)
-		own := filepath.Join(t.TempDir(), "index")
-		data, err := os.ReadFile(index)
-		t.Logf("read index: %d bytes, %v", len(data), err)
-		os.WriteFile(own, data, 0o600)
-		st("own", own)
-		env := []string{"GIT_INDEX_FILE=" + own}
-		t.Logf("diff-files plain: %q", sh(c.top, env, "diff-files", "--name-only"))
-		t.Logf("add: %q", sh(c.top, env, "add", "--all"))
-		t.Logf("tree plain: %s head tree: %s", sh(c.top, env, "write-tree"), sh(c.top, nil, "rev-parse", "HEAD^{tree}"))
-		t.Logf("entry after:\n%s", sh(c.top, env, "ls-files", "--debug", "b.txt"))
 		done, err := snapshot(t.Context(), c.top, c.base)
-		t.Logf("snapshot: %s base %s %v", done, c.base, err)
+		t.Logf("snapshot FIRST: %s base %s %v", done, c.base, err)
+		t.Logf("what changed: %q", sh(c.top, nil, "diff", "--stat", c.base, done))
+		plain := func(name string, pkgGit bool) {
+			own := filepath.Join(t.TempDir(), "index")
+			data, err := os.ReadFile(index)
+			t.Logf("%s read index: %d bytes, %v", name, len(data), err)
+			os.WriteFile(own, data, 0o600)
+			st("own", own)
+			env := []string{"GIT_INDEX_FILE=" + own}
+			if pkgGit {
+				_, err = git(t.Context(), c.top, env, "add", "--all")
+				tree, _ := git(t.Context(), c.top, env, "write-tree")
+				t.Logf("%s (flags of the package): add %v tree %s", name, err, tree)
+				return
+			}
+			t.Logf("%s add: %q tree %s", name, sh(c.top, env, "add", "--all"), sh(c.top, env, "write-tree"))
+		}
+		t.Logf("head tree: %s", sh(c.top, nil, "rev-parse", "HEAD^{tree}"))
+		plain("A", false)
+		plain("B", true)
+		plain("C", false)
+		done, err = snapshot(t.Context(), c.top, c.base)
+		t.Logf("snapshot LAST: %s base %s %v", done, c.base, err)
 		c.remove(t.Context())
 	}
 }
