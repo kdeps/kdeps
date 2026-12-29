@@ -15,6 +15,10 @@
 # many other pull requests ran since. Without it, or when that finds nothing,
 # it looks through the newest 100 pull request runs.
 #
+# A run counts only when its E2E and Windows E2E jobs ran and passed: with a
+# merge queue on main, a pull request run is the light set, and its required
+# checks pass with those suites skipped.
+#
 # Needs gh with a token (GH_TOKEN) and GITHUB_REPOSITORY.
 set -euo pipefail
 
@@ -46,7 +50,10 @@ if [ -z "${ids// /}" ]; then
 fi
 for id in $ids; do
   green=$(gh api "repos/$repo/actions/runs/$id/jobs?per_page=100" \
-    --jq "$required - [.jobs[] | select(.conclusion == \"success\") | .name] | length == 0")
+    --jq "[.jobs[] | select(.conclusion == \"success\") | .name] as \$ok
+      | (($required - \$ok) | length == 0)
+        and (\$ok | any(startswith(\"test-e2e\")))
+        and (\$ok | any(startswith(\"test-windows-e2e\")))")
   if [ "$green" = true ]; then
     echo "$id"
     exit 0
