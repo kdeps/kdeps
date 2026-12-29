@@ -322,7 +322,7 @@ component:
 
 </div>
 
-`get('page')` has `file_path`, `title`, `bytes` and `pictures`, the number of pictures inside the page. A picture in the Markdown is a file next to the page, such as `![Sales](chart.png)` for `out/chart.png`. A picture with an address on the web stays a link, and so does a file over 8 MB. `notes` names each picture file that is not inside the page. With `embed: false`, all pictures stay links.
+`get('page')` has `file_path`, `title`, `bytes` and `pictures`, the number of pictures inside the page. A picture in the Markdown is a file next to the page, such as `![Sales](chart.png)` for `out/chart.png`. When it is not there, kdeps looks in the folder of the project too. A picture with an address on the web stays a link, and so does a file over 8 MB. `notes` names each picture file that is not inside the page. With `embed: false`, all pictures stay links.
 
 To send the page from a route, give the file to the caller: `apiResponse` with `file: out/report.html` and the header `Content-Disposition: inline`, because kdeps sends an HTML file as a download without it. See [API response](/reference/resources/api-response).
 
