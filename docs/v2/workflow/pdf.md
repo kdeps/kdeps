@@ -232,5 +232,6 @@ Each item of `sources` is a path, or an object with these keys:
 ## Read next
 
 - [Excel, Word and PowerPoint files](/workflow/office-files) - the same for office files
+- [Compare two versions](/workflow/compare) - what changed between two drafts of a PDF
 - [Watch for changes](/workflow/watch) - start a run for each new file in a folder
 - [`load_document` reference](/reference/resources/loader) - every input and option

@@ -1,0 +1,76 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: compare_files
+  description: Say what changed between two versions of a file
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: old_path
+      type: string
+      required: true
+      description: "Path of the file before: the older version"
+    - name: new_path
+      type: string
+      required: true
+      description: "Path of the file after: the newer version"
+    - name: by
+      type: string
+      description: "For text: compare by line (default), word, sentence or char"
+    - name: key
+      type: string
+      description: "For a table or a list of records: the column or field that names a row, such as id"
+    - name: ignore
+      type: array
+      description: "For data: the columns or fields that are not compared, such as [updated_at]"
+    - name: ignore_case
+      type: boolean
+      description: "Count A and a as the same. Default: false"
+    - name: ignore_space
+      type: boolean
+      description: "Count texts as the same that differ only in spaces and tabs. Default: false"
+    - name: format
+      type: string
+      description: "For text, the form of diff: unified (default), inline, markdown or html"
+    - name: context
+      type: integer
+      description: "For format unified: the lines that diff shows around each change. Default: 3"
+    - name: as
+      type: string
+      description: "text or data. Default: data for a table or a data file, text for the rest"
+    - name: sheet
+      type: string
+      description: "For .xlsx: the name of the sheet. Default: the first sheet"
+    - name: limit
+      type: integer
+      description: "The most changes in the answer. Default: 100"
+    - name: password
+      type: string
+      description: "The password of a PDF that has one"
+  # The answer of the tool: kind, same, added, removed, changed, changes, and
+  # for text also similarity and diff.
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call compare_files
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/compare_files/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 300s
+      data:
+        old_path: "{{ get('compare_files.old_path') }}"
+        new_path: "{{ get('compare_files.new_path') }}"
+        by: "{{ get('compare_files.by') }}"
+        key: "{{ get('compare_files.key') }}"
+        ignore: "{{ get('compare_files.ignore') }}"
+        ignore_case: "{{ get('compare_files.ignore_case') }}"
+        ignore_space: "{{ get('compare_files.ignore_space') }}"
+        format: "{{ get('compare_files.format') }}"
+        context: "{{ get('compare_files.context') }}"
+        as: "{{ get('compare_files.as') }}"
+        sheet: "{{ get('compare_files.sheet') }}"
+        limit: "{{ get('compare_files.limit') }}"
+        password: "{{ get('compare_files.password') }}"

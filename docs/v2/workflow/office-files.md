@@ -224,5 +224,6 @@ component:
 
 - [Make a report](/workflow/reports) - group rows, and make a table or a CSV download
 - [Tool reference](/reference/agent-loop/tool-reference) - the tools of a chat
+- [Compare two versions](/workflow/compare) - what changed between two Word files or two Excel files
 - [Watch for changes](/workflow/watch) - start a run for each new file in a folder
 - [`load_document` reference](/reference/resources/loader) - every input and option

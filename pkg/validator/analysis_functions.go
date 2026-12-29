@@ -120,6 +120,23 @@ func otherLanguages(name string) string {
 	case "today":
 		return "formatDate(now())"
 	default:
+		return compareNames(name)
+	}
+}
+
+// compareNames is otherLanguages for the functions that compare two values.
+func compareNames(name string) string {
+	switch strings.ToLower(name) {
+	case "compare", "textdiff", "difftext", "unifieddiff", "difflib", "linediff", "worddiff", "strdiff",
+		"redline", "diffwords", "difflines":
+		return "diff(old, new)"
+	case "deepdiff", "jsondiff", "objectdiff", "whatchanged", "changed", "delta", "comparerows", "tablediff",
+		"diffrows", "datadiff":
+		return "changes(old, new, {key: 'id'})"
+	case "levenshtein", "distance", "editdistance", "fuzzy", "fuzzymatch", "ratio", "similar", "similartext",
+		"stringsimilarity", "jaccard", "sequencematcher":
+		return "similarity(a, b)"
+	default:
 		return ""
 	}
 }

@@ -75,6 +75,7 @@ func TestTools_ListAndCall(t *testing.T) {
 		toolCalendarRead,
 		toolCalendarWrite,
 		toolChartWrite,
+		toolCompareFiles,
 		toolDataRead,
 		toolDataWrite,
 		toolEmbedding,

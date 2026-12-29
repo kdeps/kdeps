@@ -1,0 +1,49 @@
+version: 1.0.0
+kdeps: ">=3.45.1"
+category: file
+description: Say what changed between two versions of a file - two drafts of a contract, two exports of a price list, two versions of a settings file. It reads both files and gives the lines that were added, removed or changed, with their line numbers. It compares the text of PDF, Word, PowerPoint, OpenDocument, web page, Markdown, email and text files. For .csv, .tsv and .xlsx tables and for .json, .jsonl, .yaml, .toml and .xml files it gives the rows and fields that changed. Use it in place of reading both files and looking for the changes yourself. It needs no Python and no other program.
+constraints: 'It reads the files and changes nothing. For a table whose rows can move, give key, the column that names a row, such as id or sku: without it the rows are compared in the order of the files. It compares the text of a document, not its fonts, colours or pictures, and it does not read the text of a scanned page: run ocr_pdf first. A PDF and a Word file of the same text can differ in where the lines end, so use by: word for them. The answer has at most 100 changes unless limit says more; "more" counts the ones left out.'
+outputFormat: '{"old_path", "new_path", "kind": "text" or "data", "same": true or false, "added", "removed", "changed", "changes": [...], "notes"}. For text: "similarity" from 0 to 1, "diff" (the changed lines with - and +), and changes of {"change": "added", "removed" or "changed", "old", "new", "old_line", "new_line"}. For data: changes of {"change", "path", "old", "new"}, with "key" and "field" for a row of a table, and "rows": {"added", "removed", "changed", "same"} when key is given'
+seeAlso: load_document, sheet_read, data_read, pdf_write, html_write
+parameters:
+  old_path:
+    type: string
+    description: 'Path of the file before: the older version'
+    required: true
+  new_path:
+    type: string
+    description: 'Path of the file after: the newer version'
+    required: true
+  by:
+    type: string
+    description: 'For text: compare by line (default), word, sentence or char. word and sentence do not see a text that was only wrapped again'
+  key:
+    type: string
+    description: 'For a table or a list of records: the column or field that names a row, such as id. The rows are then compared whatever their order'
+  ignore:
+    type: array
+    description: 'For data: the columns or fields that are not compared, such as ["updated_at"]'
+  ignore_case:
+    type: boolean
+    description: 'Count A and a as the same. Default: false'
+  ignore_space:
+    type: boolean
+    description: 'Count texts as the same that differ only in spaces and tabs. Default: false'
+  format:
+    type: string
+    description: 'For text, the form of "diff": unified (default, lines with - and +), inline ([-old-]{+new+} in the text), markdown (~~old~~ **new**) or html (<del>old</del><ins>new</ins>)'
+  context:
+    type: integer
+    description: 'For format unified: the lines that "diff" shows around each change. Default: 3'
+  as:
+    type: string
+    description: 'text compares the lines of a data file as they are written; data compares its fields. Default: data for a table or a data file, text for the rest'
+  sheet:
+    type: string
+    description: 'For .xlsx: the name of the sheet. Default: the first sheet'
+  limit:
+    type: integer
+    description: 'The most changes in the answer. Default: 100'
+  password:
+    type: string
+    description: 'The password of a PDF that has one'
