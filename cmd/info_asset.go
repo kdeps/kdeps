@@ -19,9 +19,12 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"slices"
+	"sort"
 	"strings"
+	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -81,6 +84,10 @@ func assetInfo(ref string) (string, bool) {
 	comp := infoComponent(set, name)
 	if comp != nil && comp.Metadata.Description != "" {
 		purpose = comp.Metadata.Description
+	}
+	if purpose == "" {
+		// Not on this computer: the catalog has its one-line purpose.
+		purpose = assetCatalogFunc()[title].Description
 	}
 	if purpose == "" {
 		purpose = info.Purpose
@@ -158,22 +165,79 @@ func writeAssetFlow(b *strings.Builder, info assets.SetInfo, label string) {
 	}
 }
 
-// writeSetItems lists a set's items and their state.
-func writeSetItems(b *strings.Builder, set string) {
-	items, err := assets.Items(set, assets.Root())
-	if err != nil || len(items) == 0 {
-		fmt.Fprintf(b, "\nNo items installed yet. Run `kdeps install %s` to load the catalog.\n", set)
-		return
+// catalogTimeout is how long kdeps info waits for the published catalog.
+const catalogTimeout = 5 * time.Second
+
+// assetCatalogFunc returns the published items of every set. Tests replace it.
+//
+//nolint:gochecknoglobals // test seam
+var assetCatalogFunc = func() map[string]assets.IndexItem {
+	c := assets.NewClient()
+	if c.Disabled() {
+		return nil
 	}
-	b.WriteString("\n## Items\n\n")
+	ctx, cancel := context.WithTimeout(context.Background(), catalogTimeout)
+	defer cancel()
+	idx, err := c.Index(ctx)
+	if err != nil {
+		return nil
+	}
+	return idx.Items
+}
+
+// setItemLine is one line of the items list of a set.
+type setItemLine struct {
+	id, state, description string
+}
+
+// setItemLines lists the items of set on this computer, then the published
+// ones that are not installed. catalog is nil when kdeps could not read it.
+func setItemLines(set string, catalog map[string]assets.IndexItem) []setItemLine {
+	items, _ := assets.Items(set, assets.Root())
+	seen := make(map[string]bool, len(items))
+	lines := make([]setItemLine, 0, len(items))
 	for _, it := range items {
 		state := it.Version
 		switch {
 		case it.Removed:
 			state = "removed"
 		case state == "":
-			state = "not installed"
+			state = notInstalledState
 		}
-		fmt.Fprintf(b, "- `%s` %s\n", it.ID, state)
+		seen[it.ID] = true
+		lines = append(lines, setItemLine{id: it.ID, state: state, description: catalog[it.ID].Description})
+	}
+	for id, pub := range catalog {
+		if ls, name, err := assets.SplitID(id); err != nil || ls != set || name == "" || seen[id] {
+			continue
+		}
+		lines = append(lines, setItemLine{id: id, state: notInstalledState, description: pub.Description})
+	}
+	sort.Slice(lines, func(i, j int) bool { return lines[i].id < lines[j].id })
+	return lines
+}
+
+// notInstalledState marks an item that kdeps downloads on its first use.
+const notInstalledState = "not installed"
+
+// writeSetItems lists a set's items and their state: the ones on this
+// computer, and the published ones that kdeps downloads on first use.
+func writeSetItems(b *strings.Builder, set string) {
+	lines := setItemLines(set, assetCatalogFunc())
+	if len(lines) == 0 {
+		fmt.Fprintf(b, "\nNo items installed yet. Run `kdeps install %s` to load the catalog.\n", set)
+		return
+	}
+	b.WriteString("\n## Items\n\n")
+	if set == componentsAssetSet {
+		b.WriteString("Add one to a project: `kdeps add NAME ID`. kdeps downloads a component " +
+			"the first time you use it. See its inputs: `kdeps info components/NAME`.\n\n")
+	}
+	for _, l := range lines {
+		fmt.Fprintf(b, "- `%s` %s", l.id, l.state)
+		if l.description != "" {
+			fmt.Fprintf(b, " - %s", l.description)
+		}
+		b.WriteString("\n")
 	}
 }

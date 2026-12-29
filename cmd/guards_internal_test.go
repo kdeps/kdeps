@@ -66,6 +66,19 @@ func TestGuardChecks(t *testing.T) {
 	assert.Contains(t, guardChecks()[0].Message, "default must be allow or deny")
 }
 
+func TestGuardChecksOnANewInstall(t *testing.T) {
+	guardHome(t, "")
+	assert.False(t, policyNotDownloadedFunc(), "downloads are off in tests, and the policy is in the source tree")
+
+	old := policyNotDownloadedFunc
+	t.Cleanup(func() { policyNotDownloadedFunc = old })
+	policyNotDownloadedFunc = func() bool { return true }
+	checks := guardChecks()
+	require.Len(t, checks, 1)
+	assert.Equal(t, config.HealthPass, checks[0].Status, "a policy that the first run downloads is not a fault")
+	assert.Equal(t, "not downloaded yet: the first kdeps run downloads it", checks[0].Message)
+}
+
 func TestTokenCmd(t *testing.T) {
 	guardHome(t, "tools:\n  bash_exec: T3\n")
 	run := func(args ...string) (string, string, error) {

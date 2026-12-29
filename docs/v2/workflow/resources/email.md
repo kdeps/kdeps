@@ -1,11 +1,39 @@
 # Email components
 
-Two kdeps components work with a mailbox. `email_send` sends an email. `email_read` reads emails as a list. Both use the account in `EMAIL_ADDRESS` and `EMAIL_PASSWORD`.
+Two kdeps components work with a mailbox. `email_send` sends an email. `email_read` reads emails as a list. Both sign in with one address and its password.
+
+## Set the account
+
+Give kdeps the address and the password one time. Use the vault, or a `.env` file in the project folder:
 
 ```bash
-kdeps secret set email_address      # or EMAIL_ADDRESS and EMAIL_PASSWORD in .env
+kdeps secret set email_address      # the address that sends, such as you@gmail.com
 kdeps secret set email_password     # Gmail, iCloud, Yahoo, Fastmail: an app password
 ```
+
+```bash
+# .env
+EMAIL_ADDRESS=you@gmail.com
+EMAIL_PASSWORD=abcd efgh ijkl mnop
+```
+
+kdeps knows the mail servers of Gmail, iCloud, Yahoo and Fastmail. For an address of a different provider, add the servers that the provider names:
+
+```bash
+# .env
+SMTP_HOST=mail.example.com:465      # the server that sends
+IMAP_HOST=mail.example.com          # the server that has the mailbox
+```
+
+Outlook, Hotmail and Live addresses do not work, because Microsoft accepts no password for them.
+
+## Send an email
+
+```bash
+kdeps add email_send mail
+```
+
+The command writes `resources/mail.yaml` with each input as a line to fill in. It also adds `mail` to the `requires:` list of the last step, so the email goes out before the reply. Fill in `to`, `subject`, and `text` or `html`:
 
 <div v-pre>
 
@@ -13,15 +41,36 @@ kdeps secret set email_password     # Gmail, iCloud, Yahoo, Fastmail: an app pas
 # resources/mail.yaml
 actionId: mail
 name: Send the report
+flow:
+  requires: [llm]               # the step that this email reads
 component:
   name: email_send
   with:
     to: ann@example.com, bob@example.com
     subject: "Report for {{ get('name') }}"
-    text: "{{ get('q') }}"
+    text: "{{ get('llm').message.content }}"
 ```
 
 </div>
+
+An email that is sent cannot be taken back. While you try the project, send to your own address.
+
+## Read the result
+
+The step returns the id of the email and the addresses that it went to. A later step reads them:
+
+```yaml
+# resources/response.yaml
+flow:
+  requires: [mail]
+apiResponse:
+  response:
+    sent: get('mail').to               # ["ann@example.com", "bob@example.com"]
+    id: get('mail').message_id         # <1798...@gmail.com>
+    refused: get('mail').refused       # the addresses that the server refused: {} if none
+```
+
+If the account is not set, the sign-in fails or the server refuses each address, the step fails and the error says why. [Errors](/reference/resources/email#errors) has each message and what to do.
 
 ## Answer each new email
 

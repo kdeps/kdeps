@@ -56,6 +56,7 @@ my-agent/
     index.html       # the web page: asks the API a question
   README.md          # the commands of this page
   AGENTS.md          # rules for a coding agent
+  .env.example       # settings that you can copy to a .env file
 ```
 
 ## 3. Run it
@@ -101,13 +102,14 @@ curl -X POST http://localhost:16395/api/v1/chat \
   -H "Content-Type: application/json" -d '{"q":"Hello!"}'
 ```
 
-The agent answers with JSON. The `meta` part has the id and the time of the request:
+The agent answers with JSON. `data` has the answer and the name of the model. The `meta` part has the id and the time of the request:
 
 ```json
 {
   "success": true,
   "data": {
-    "answer": "Hi there - what do you need?"
+    "answer": "Hi there - what do you need?",
+    "model": "pybot"
   },
   "meta": {
     "requestID": "91fb5a60-e7c1-40f9-9b97-1e0f99419775",
@@ -196,6 +198,7 @@ The reply has the new field. You did not start the server again:
   "success": true,
   "data": {
     "answer": "Everyday things: cooking, travel, money, tech, health questions, plans, and a chat when you want one. What's on your mind?",
+    "model": "pybot",
     "question": "What can you do?"
   }
 }
@@ -239,7 +242,32 @@ Add a case for each behavior that you want to keep. See [Evals: test a workflow]
 kdeps add http_request fetch    # then set url: in resources/fetch.yaml
 ```
 
-Read the output of the step in `resources/response.yaml` with `get('fetch')`. `kdeps info components` lists the components that you can add, and `kdeps add chat NAME` adds another model step. See [`kdeps add`](/reference/cli-dev#kdeps-add).
+Read the output of the step in `resources/response.yaml` with `get('fetch')`. Then run `kdeps validate`: it names each input that is empty.
+
+When one new step reads a different new step, tell kdeps the order. For example, a step `total` that reads `get('fetch')` needs the two lines under `flow:`:
+
+<div v-pre>
+
+```yaml
+# resources/total.yaml
+actionId: total
+flow:
+  requires: [fetch]             # run after the step fetch
+component:
+  name: python
+  with:
+    script: |
+      import json, os
+      print(len(json.loads(os.environ["ROWS"])))
+    env:
+      ROWS: "{{ get('fetch').data }}"
+```
+
+</div>
+
+Without them, `get('fetch')` can be empty when `total` runs, and the run stops with `get("fetch") is empty`.
+
+`kdeps info components` lists the components that you can add, each with one line that says what it does. `kdeps add chat NAME` adds another model step. See [`kdeps add`](/reference/cli-dev#kdeps-add).
 
 ## If something does not work
 

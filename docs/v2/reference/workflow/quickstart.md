@@ -140,7 +140,8 @@ Expected response (PyBot; a language model gives a different text):
 {
   "success": true,
   "data": {
-    "answer": "Hi there - what do you need?"
+    "answer": "Hi there - what do you need?",
+    "model": "pybot"
   }
 }
 ```

@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -55,4 +56,52 @@ func TestEverySetHasAGeneratedFlow(t *testing.T) {
 		assert.True(t, ok, "%s is registered but has no SetInfo (add its purpose to pkg/assets/setinfo.go)", set)
 		assert.NotEmpty(t, info.Flow, "%s has no flow: run make generate", set)
 	}
+}
+
+func TestAssetInfoListsTheCatalog(t *testing.T) {
+	old := assetCatalogFunc
+	t.Cleanup(func() { assetCatalogFunc = old })
+	assetCatalogFunc = func() map[string]assets.IndexItem {
+		return map[string]assets.IndexItem{
+			"components/zz_not_here": {Latest: "1.0.0", Description: "Send a test thing"},
+			"tools/zz_other_set":     {Latest: "1.0.0", Description: "A tool, not a component"},
+			"components":             {Latest: "1.0.0"},
+		}
+	}
+
+	text, ok := assetInfo("components")
+	assert.True(t, ok)
+	assert.Contains(t, text, "- `components/zz_not_here` not installed - Send a test thing",
+		"a published component that is not on this computer is in the list")
+	assert.NotContains(t, text, "zz_other_set", "an item of a different set is not")
+	assert.Contains(t, text, "Add one to a project: `kdeps add NAME ID`")
+	assert.Equal(t, 1, strings.Count(text, "zz_not_here"))
+
+	text, ok = assetInfo("components/zz_not_here")
+	assert.True(t, ok)
+	assert.Contains(t, text, "Send a test thing", "the purpose of an item that is not installed is from the catalog")
+	assert.Contains(t, text, "- Installed: no - `kdeps install components/zz_not_here`")
+
+	text, ok = assetInfo("tools")
+	assert.True(t, ok)
+	assert.Contains(t, text, "- `tools/zz_other_set` not installed - A tool, not a component")
+	assert.NotContains(t, text, "kdeps add NAME ID", "the add hint is for components only")
+}
+
+func TestAssetInfoWithNoCatalog(t *testing.T) {
+	old := assetCatalogFunc
+	t.Cleanup(func() { assetCatalogFunc = old })
+	assetCatalogFunc = func() map[string]assets.IndexItem { return nil }
+
+	lines := setItemLines("tools", nil)
+	text, ok := assetInfo("tools")
+	assert.True(t, ok)
+	for _, l := range lines {
+		assert.Contains(t, text, "`"+l.id+"`", "the items on this computer are listed with no catalog")
+	}
+	assert.NotContains(t, text, " - \n", "no empty description")
+}
+
+func TestAssetCatalogIsOffInTests(t *testing.T) {
+	assert.Nil(t, assetCatalogFunc(), "KDEPS_ASSETS_URL=off: kdeps info does not reach the network")
 }
