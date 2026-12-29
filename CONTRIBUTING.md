@@ -108,6 +108,16 @@ in files you touched.
 | `pkg/infra/` | External integrations (Docker, storage) |
 | `docs/v2/` | VitePress documentation source |
 
+## Checks on a pull request
+
+`main` has a merge queue. A pull request runs lint, the security scans, the
+benchmarks, the Go tests and the race tests on Linux. When they pass, the pull
+request goes into the queue, and the queue runs every suite (with E2E and the
+Windows suites) on the change merged with `main`. A failure there takes the
+pull request out of the queue: read the failed run in its checks, fix it and
+push. To run every suite on the pull request itself, add the label `full-ci`,
+then push. Run `make test` before you push: it runs E2E too.
+
 ## Releases
 
 - **Versioned releases** are triggered by pushing a `v*` tag. The release

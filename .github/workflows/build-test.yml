@@ -29,6 +29,14 @@ concurrency:
 #                       already passed on a PR branch or in the merge queue, so
 #                       a clean squash-merge does not re-run the identical suite. A merge that pulled
 #                       in other main commits has a different tree and still runs.
+#   - `light`:          on a pull request only, true when main has a merge queue.
+#                       The queue runs every suite on the pull request merged
+#                       with main and with the pull requests ahead of it, so
+#                       the pull request itself runs lint, the scans, the
+#                       benchmarks, the Go tests and the race tests, and not
+#                       E2E or the Windows suites. The label `full-ci` on the
+#                       pull request runs every suite there too. With no merge
+#                       queue, or when the question fails, every suite runs.
 #   - `catalog_only`:   on push to main only, true when the push changed nothing
 #                       but the model catalogs (assets/models/*.yaml, committed
 #                       by the nightly jobs). The Windows suites are skipped.
@@ -48,6 +56,8 @@ jobs:
       code: ${{ steps.filter.outputs.code }}
       already_tested: ${{ steps.tested.outputs.already_tested }}
       catalog_only: ${{ steps.filter.outputs.catalog_only }}
+      light: ${{ steps.mode.outputs.light }}
+      linux_matrix: ${{ steps.mode.outputs.linux_matrix }}
     steps:
       - id: filter
         env:
@@ -101,6 +111,30 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ] &&
             ! printf '%s\n' "$changed" | grep -qvE '^assets/models/[^/]+\.yaml$'; then
             echo "catalog_only=true" >> "$GITHUB_OUTPUT"
+          fi
+      # A pull request runs the light set only when a merge queue is active on
+      # main: then nothing reaches main without the full run of the queue.
+      # The rules of main say so, and this asks each time, so that turning the
+      # queue off brings the full run back to pull requests with no change
+      # here. Any error means the full run.
+      - id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FULL_CI_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+        run: |
+          set -uo pipefail
+          light=false
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "$FULL_CI_LABEL" != "true" ]; then
+            queue=$(timeout 30 gh api "repos/${{ github.repository }}/rules/branches/main" \
+              --jq 'any(.[]; .type == "merge_queue")' 2>/dev/null) || queue=false
+            [ "$queue" = "true" ] && light=true
+          fi
+          echo "light=$light"
+          echo "light=$light" >> "$GITHUB_OUTPUT"
+          if [ "$light" = "true" ]; then
+            echo 'linux_matrix=[{"suite":"go"},{"suite":"race"}]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'linux_matrix=[{"suite":"go"},{"suite":"race"},{"suite":"e2e","shard":"1/2"},{"suite":"e2e","shard":"2/2"}]' >> "$GITHUB_OUTPUT"
           fi
       # On push to main, skip the heavy jobs when this exact source tree was
       # already tested green on a PR branch (squash-merge of an up-to-date PR
@@ -391,12 +425,10 @@ jobs:
     name: ${{ matrix.suite == 'go' && 'test-go' || matrix.suite == 'race' && 'test-race' || format('test-e2e {0}', matrix.shard) }}
     strategy:
       fail-fast: true
+      # From the changes job: go, race and two E2E shards, or go and race
+      # only on a pull request when main has a merge queue.
       matrix:
-        include:
-          - suite: go
-          - suite: race
-          - {suite: e2e, shard: 1/2}
-          - {suite: e2e, shard: 2/2}
+        include: ${{ fromJSON(needs.changes.outputs.linux_matrix) }}
     runs-on: ubuntu-latest
     # The slowest suite takes 12 minutes. The limits of the steps are the
     # real guards; this one covers the setup steps, which have none.
@@ -610,7 +642,7 @@ jobs:
 
   test-windows-suites:
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.already_tested != 'true' && needs.changes.outputs.catalog_only != 'true' }}
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.already_tested != 'true' && needs.changes.outputs.catalog_only != 'true' && needs.changes.outputs.light != 'true' }}
     # Proves the Windows release binary actually builds and its unit + integration
     # tests pass natively, not just that it cross-compiles. E2E is included too;
     # scripts needing ollama/python3/docker self-skip when the tool is missing

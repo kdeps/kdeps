@@ -9,9 +9,10 @@ This directory contains the CI/CD workflows for the KDeps project.
 
 Runs lint, the security scans, and the unit, integration and E2E suites on Linux and Windows. What runs depends on the event:
 
-- **Pull request**: everything, plus benchmarks. A docs-only change runs nothing. The first failure cancels the rest.
-- **Merge queue** (when it is on for main): everything except the benchmarks, on the pull request merged with main and with the pull requests ahead of it.
-- **Push to main**: nothing again when the same source tree already passed on its PR or in the merge queue (`scripts/ci-already-tested.sh`). A PR that merged behind main has a new tree, so the suites run. A push that only updates the model catalogs skips the Windows suites.
+- **Pull request, with a merge queue on main**: lint, the security scans, the benchmarks, the Go unit and integration tests and the race tests on Linux. E2E and the Windows suites do not run here: the merge queue runs them before the change reaches main. The label `full-ci` on the pull request runs every suite on it too (add the label, then push or run the workflow again). A docs-only change runs nothing. The first failure cancels the rest.
+- **Pull request, with no merge queue on main**: everything, plus benchmarks. The `changes` job reads the rules of main on each run, so turning the queue off brings the full run back.
+- **Merge queue**: everything except the benchmarks, on the pull request merged with main and with the pull requests ahead of it. A failure takes the pull request out of the queue; the failed run is in the checks of the pull request.
+- **Push to main**: nothing again when the same source tree already passed with every suite on its PR or in the merge queue (`scripts/ci-already-tested.sh`). A PR that merged behind main has a new tree, so the suites run. A push that only updates the model catalogs skips the Windows suites.
 - **Push to a branch without a PR**: nothing.
 
 ### codeql.yml
