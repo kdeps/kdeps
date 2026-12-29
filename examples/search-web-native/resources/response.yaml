@@ -3,4 +3,6 @@ name: API Response
 flow:
   requires: [answer]
 apiResponse:
-  response: "{{ output('answer') }}"
+  success: true
+  response:
+    answer: "{{ output('answer').message.content }}"

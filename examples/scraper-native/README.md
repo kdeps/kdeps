@@ -1,19 +1,28 @@
-# scraper-native
+# Web page summary
 
-Web scraping + AI summarization with the **web_scraper component** (`component: web_scraper`): it fetches the page and keeps its title, description, headings, paragraphs and links as text.
+Send a web address and get back a summary of three to five sentences.
 
-## Usage
+![A request with the address of a page, and the summary that comes back](./screenshot.png)
+
+## Run
 
 ```bash
-kdeps run examples/scraper-native/workflow.yaml --dev
+kdeps install scraper-native
+kdeps exec scraper-native --dev
 ```
 
-Scrape and summarize a URL:
+## Try it
+
+In another terminal:
+
 ```bash
-curl -X POST http://localhost:16402/summarize \
+curl -s http://localhost:16402/summarize \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"url": "https://go.dev/doc/"}'
 ```
+
+The model (about 1.1 GB) downloads on the first request.
 
 ## How it works
 

@@ -1,6 +1,36 @@
-# Telegram Bot Example
+# Telegram bot
 
-A Telegram bot that answers messages with a local LLM (`llama3.2:1b`).
+Answers every message to your bot with a local model, and remembers each chat.
+
+![The two tests of the bot pass: it answers a message, and skips one with no text](./screenshot.png)
+
+## You need
+
+A bot token: create a bot with [@BotFather](https://t.me/botfather) (`/newbot`) and copy the token.
+
+```bash
+export TELEGRAM_BOT_TOKEN="1234567890:AAH..."
+# or keep it in the vault: kdeps secret set telegram_bot_token
+```
+
+## Run
+
+```bash
+kdeps install telegram-bot
+kdeps exec telegram-bot
+```
+
+Send your bot a message on Telegram. The model (about 1.1 GB) downloads on the first message. Each run prints one line: `[listen telegram_updates] {...}`.
+
+## Test
+
+This needs no Telegram account and no model, and sends nothing. In a clone of this repository:
+
+```bash
+kdeps test examples/telegram-bot
+```
+
+## How it works
 
 ```text
 telegram_updates listener -> llm -> reply (telegram_post: sendMessage)
@@ -10,30 +40,6 @@ telegram_updates listener -> llm -> reply (telegram_post: sendMessage)
 - `llm` answers the text with the "Kodi" persona. It remembers each chat (`loop.session`).
 - A photo, a sticker or an edited message has no new text: the bot skips it.
 - `reply` sends the answer to the same chat with the `telegram_post` component.
-
-## Test
-
-This needs no Telegram account and no model, and sends nothing:
-
-```bash
-kdeps test examples/telegram-bot
-```
-
-## Run
-
-1. Create a bot with [@BotFather](https://t.me/botfather) (`/newbot`) and copy the token.
-2. Give kdeps the token:
-   ```bash
-   export TELEGRAM_BOT_TOKEN="1234567890:AAH..."
-   # or keep it in the vault: kdeps secret set telegram_bot_token
-   ```
-3. Run the workflow:
-   ```bash
-   kdeps run examples/telegram-bot/workflow.yaml
-   ```
-4. Send your bot a message on Telegram.
-
-Each run prints one line: `[listen telegram_updates] {...}`.
 
 ## Files
 

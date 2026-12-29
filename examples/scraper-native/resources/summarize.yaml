@@ -5,17 +5,15 @@ flow:
 chat:
   model:
     name: llama3.2:1b
-    timeout: 60s
+    timeout: 5m             # a long page takes a while without a GPU
+    maxTokens: 400
+    openAILegacyMaxTokens: true  # llamafiles read this name of the limit
+    repetitionPenalty: 1.1
   context:
     role: user
     prompt: |
-      Summarize the following web page content in 3-5 sentences.
+      Summarize the following web page content in 3-5 sentences. Reply with the summary only.
 
       URL: {{ get('url') }}
       Content:
       {{ output('fetch') }}
-  harness:
-    output:
-      json: true
-      keys:
-        - summary

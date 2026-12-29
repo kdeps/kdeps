@@ -27,6 +27,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/tmc/langchaingo/llms"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -234,6 +235,21 @@ func TestExtraBodyFields_OnlyWhatTheProviderTakes(t *testing.T) {
 	assert.Equal(t, map[string]any{"top_p": 0.9, "top_k": 4, "repeat_penalty": 1.1}, extraBodyFields(cfg, BackendFile))
 	cfg.Model = "o3-mini"
 	assert.Empty(t, extraBodyFields(cfg, backendOpenAI), "OpenAI's reasoning models reject top_p")
+}
+
+func TestBuildProviderOpts_LocalModelsGetMaxTokens(t *testing.T) {
+	metadata := func(cfg *domain.ChatConfig, backend string) map[string]any {
+		var opts llms.CallOptions
+		for _, opt := range buildProviderOpts(cfg, backend) {
+			opt(&opts)
+		}
+		return opts.Metadata
+	}
+	legacy := metadata(&domain.ChatConfig{OpenAILegacyMaxTokens: true}, backendOpenAI)
+	require.NotEmpty(t, legacy)
+	assert.Equal(t, legacy, metadata(&domain.ChatConfig{}, BackendFile))
+	assert.Equal(t, legacy, metadata(&domain.ChatConfig{}, BackendGGUF))
+	assert.Empty(t, metadata(&domain.ChatConfig{}, backendOpenAI))
 }
 
 func TestTextPart_CacheControlOnlyForAnthropic(t *testing.T) {

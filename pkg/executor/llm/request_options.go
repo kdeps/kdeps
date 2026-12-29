@@ -49,7 +49,10 @@ func buildProviderOpts(cfg *domain.ChatConfig, backend string) []llms.CallOption
 			opts = append(opts, lcanthropic.WithBetaHeader(h))
 		}
 	}
-	if cfg.OpenAILegacyMaxTokens && backend != backendAnthropic && backend != backendGoogle {
+	// A llamafile can hold an old llama.cpp, which reads max_tokens only: with
+	// max_completion_tokens it writes without a limit.
+	ownServer := backend == BackendFile || backend == BackendGGUF
+	if ownServer || (cfg.OpenAILegacyMaxTokens && backend != backendAnthropic && backend != backendGoogle) {
 		opts = append(opts, lcopenai.WithLegacyMaxTokensField())
 	}
 	if cfg.OpenAIWebSearch && backend == backendOpenAI {

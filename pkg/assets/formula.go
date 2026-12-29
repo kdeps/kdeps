@@ -129,6 +129,10 @@ type Formula struct {
 	Description string   `yaml:"description,omitempty"`
 	Tags        []string `yaml:"tags,omitempty"`
 	License     string   `yaml:"license,omitempty"`
+	// Homepage is a page about the package, such as its source.
+	Homepage string `yaml:"homepage,omitempty"`
+	// Readme is the address of the README that kdeps.io shows.
+	Readme string `yaml:"readme,omitempty"`
 	// Dependencies maps each package the item requires to the versions it
 	// accepts (see Header.Requires); kdeps upgrade installs them with it.
 	Dependencies map[string]string `yaml:"dependencies,omitempty"`

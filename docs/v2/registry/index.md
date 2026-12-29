@@ -22,11 +22,19 @@ kdeps create <owner>/<repo>@v1.0.0    # print a formula to publish yours
 
 ## Install an example
 
-Each folder of [`examples/`](https://github.com/kdeps/kdeps/tree/main/examples) installs by its path:
+The [ready-made agents on kdeps.io](https://kdeps.io/examples) install by name:
 
 ```bash
-kdeps install kdeps/kdeps:examples/chatgpt-clone
+kdeps install chatgpt-clone
 kdeps exec chatgpt-clone --dev        # then open http://localhost:16395
+```
+
+If kdeps finds no formula with that name, your copy of the registry is older. Run `kdeps update`, then install again.
+
+Each other folder of [`examples/`](https://github.com/kdeps/kdeps/tree/main/examples) installs by its path:
+
+```bash
+kdeps install kdeps/kdeps:examples/sql-advanced
 ```
 
 ## Read next

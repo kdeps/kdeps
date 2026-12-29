@@ -39,6 +39,7 @@ import (
 	_ "github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	_ "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
+	"github.com/kdeps/kdeps/v3/pkg/registry/publish"
 )
 
 // exitUsage is the exit code for a missing flag.
@@ -49,15 +50,36 @@ const defaultFileBase = "https://raw.githubusercontent.com/" + assets.PackagesRe
 
 const defaultResourceBase = "https://raw.githubusercontent.com/" + assets.PackagesRepo + "/main/" + assets.ResourcesDir
 
+const defaultExampleBase = "https://raw.githubusercontent.com/" + assets.PackagesRepo + "/main/" + publish.ExamplesDir
+
 func main() {
 	src := flag.String("src", "assets", "assets/ directory of the kdeps checkout to publish from")
 	out := flag.String("out", "", "assets/ directory of a kdeps/packages checkout to write into")
 	formulas := flag.String("formulas", "", "formulas/ directory of a kdeps/registry checkout to write into")
 	fileBase := flag.String("file-base", defaultFileBase, "URL the published assets/ directory is served from")
 	commit := flag.String("commit", "", "commit the files come from")
-	resources := flag.String("resources", "", "resources/ directory of a kdeps/packages checkout to publish resource docs into (optional)")
-	resourceBase := flag.String("resource-base", defaultResourceBase, "URL the published resources/ directory is served from")
+	resources := flag.String(
+		"resources",
+		"",
+		"resources/ directory of a kdeps/packages checkout to publish resource docs into (optional)",
+	)
+	resourceBase := flag.String(
+		"resource-base",
+		defaultResourceBase,
+		"URL the published resources/ directory is served from",
+	)
 	docs := flag.String("docs", "docs/v2", "docs/v2 directory of the kdeps checkout")
+	examples := flag.String(
+		"examples",
+		"",
+		"examples/ directory of a kdeps/packages checkout to publish the example agents into (optional)",
+	)
+	examplesSrc := flag.String("examples-src", "examples", "examples/ directory of the kdeps checkout")
+	exampleBase := flag.String(
+		"example-base",
+		defaultExampleBase,
+		"URL the published examples/ directory is served from",
+	)
 	flag.Parse()
 	if *out == "" || *formulas == "" {
 		fmt.Fprintln(os.Stderr, "publish-assets: -out and -formulas are required")
@@ -81,6 +103,14 @@ func main() {
 			fmt.Fprintln(os.Stderr, "publish-assets: resources:", rErr)
 			os.Exit(1)
 		}
+	}
+	if *examples != "" {
+		ids, eErr := publish.WriteExamples(*examplesSrc, *examples, *formulas, *exampleBase, publish.Examples())
+		if eErr != nil {
+			fmt.Fprintln(os.Stderr, "publish-assets:", eErr)
+			os.Exit(1)
+		}
+		published = append(published, ids...)
 	}
 	for _, id := range published {
 		fmt.Fprintln(os.Stdout, "published", id)

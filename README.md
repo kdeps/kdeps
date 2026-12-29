@@ -104,11 +104,11 @@ my-agent/
 
 The [quickstart on kdeps.com](https://kdeps.com/workflow/quickstart) explains each file and each command. The [installation guide](https://kdeps.com/start/installation) has the other ways to install.
 
-To run a ready-made agent instead, install one of the [`examples/`](examples). It runs from any folder:
+To run a ready-made agent instead, install one of the [examples](https://kdeps.io/examples). It runs from any folder:
 
 ```bash
-kdeps install kdeps/kdeps:examples/chatgpt-clone   # a chat page with local models
-kdeps exec chatgpt-clone --dev                     # then open http://localhost:16395
+kdeps install chatgpt-clone      # a chat page with local models
+kdeps exec chatgpt-clone --dev   # then open http://localhost:16395
 ```
 
 ## Documentation

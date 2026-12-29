@@ -83,3 +83,21 @@ Each folder has a README with its inputs and a `curl` call.
 | [docker-config](./docker-config/) | Base OS, OS packages and Python packages for the Docker image |
 | [k8s-deployment](./k8s-deployment/) | Scale to zero on Kubernetes, with resource limits |
 | [llm-server](./llm-server/) | An OpenAI-compatible model server with no workflow |
+
+## Published examples
+
+kdeps publishes some examples to the registry, so that `kdeps install chatgpt-clone` finds them by name. The list is `Examples` in [`pkg/registry/publish`](../pkg/registry/publish/examples.go).
+
+kdeps.io takes everything that it shows about an example from its folder:
+
+| On kdeps.io | Comes from |
+|---|---|
+| Title | The first heading of `README.md` |
+| Picture and caption | The first image of `README.md`: `![caption](./screenshot.png)` |
+| "You need" | The section `## You need` of `README.md` |
+| Run command and page to open | The section `## Run` of `README.md` |
+| Description and tags | `kdeps.pkg.yaml` |
+
+The Example Screenshots workflow takes the missing pictures with a real model and commits them to the branch of the pull request. It runs the commands of `## Try it`, so they show what a reader gets. Look at them, then push a commit of your own: the checks do not start on the commit of the workflow.
+
+A published version never changes. When you change a file of a published example, also raise `version` in its `workflow.yaml` and its `kdeps.pkg.yaml`. A merge to `main` then publishes the new version. The `lint` check of a pull request fails when the version stays the same.

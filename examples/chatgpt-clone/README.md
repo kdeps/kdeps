@@ -1,42 +1,33 @@
-# ChatGPT Clone
+# Private chat page
 
-A ChatGPT-like web interface powered by open-source LLMs running locally via KDeps.
+A ChatGPT-like page in your browser. It remembers each conversation, and nothing leaves your computer.
+
+![The chat page: a question and the answer of the local model](./screenshot.png)
+
+## You need
+
+1.1 GB or more of disk space for the model, which downloads on the first message.
+
+## Run
+
+```bash
+kdeps install chatgpt-clone
+kdeps exec chatgpt-clone --dev
+```
+
+Then open http://localhost:16395.
 
 ## Features
 
-- Modern, dark-themed UI similar to ChatGPT
-- Model selection (Llama and Qwen)
-- Remembers the conversation: one for each browser, and "New chat" starts a new one
+- Pick a model in the sidebar (Llama and Qwen)
+- Each browser has its own conversation, and "New chat" starts a new one
 - The page keeps its history too (browser localStorage)
 - Shows each reply while the model writes it
-- Markdown-like formatting (code blocks, bold, italic)
-- Fully local - your data never leaves your machine
+- Formats code blocks, bold and italic text
 
-## Quick Start
-
-### Prerequisites
-
-1. [Install KDeps](https://github.com/kdeps/kdeps#installation)
-
-That's it - models run as local llamafiles (the default `file` backend) and
-are downloaded to `~/.kdeps/models/` automatically on first use.
-
-### Run Locally
-
-```bash
-# Run from the project root
-kdeps run examples/chatgpt-clone
-```
-
-This starts both servers:
-- **API Server** on http://localhost:16395 (handles chat requests)
-- **Web Interface** on http://localhost:16395 (serves the frontend)
-
-Open http://localhost:16395 in your browser to use the chat interface.
-
-The two API routes declare `public: true` in `workflow.yaml`: the browser
-frontend cannot hold a bearer token, so these endpoints opt out of API auth.
-Routes without `public: true` still require `Authorization: Bearer $KDEPS_API_AUTH_TOKEN`.
+The two API routes declare `public: true` in `workflow.yaml`: a page in a
+browser cannot hold a bearer token, so these routes need none. Routes without
+`public: true` still need `Authorization: Bearer $KDEPS_API_AUTH_TOKEN`.
 
 ## Architecture
 
@@ -188,4 +179,4 @@ kdeps llamafile list
 
 ## License
 
-MIT License - See [LICENSE](../../LICENSE) for details.
+Apache License 2.0. See [LICENSE](../../LICENSE) for details.

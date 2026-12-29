@@ -1,7 +1,7 @@
 name: chatgpt-clone
-version: "1.0.0"
+version: "1.0.1"
 type: workflow
-description: "ChatGPT-like web UI powered by local LLMs via Ollama"
+description: "A private chat page in your browser, like ChatGPT, with models on your computer"
 tags:
   - llm
   - ui

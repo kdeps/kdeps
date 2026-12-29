@@ -94,3 +94,58 @@ func TestCheckAssetVersions_CoversEverySet(t *testing.T) {
 		})
 	}
 }
+
+// A published example needs a new version for each change; an example that
+// the registry does not have needs none.
+func TestCheckAssetVersions_Examples(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the check is a bash script that runs in CI on Linux")
+	}
+	script, err := filepath.Abs("../../../scripts/check-asset-versions.sh")
+	require.NoError(t, err)
+	repo := t.TempDir()
+	run := func(name string, args ...string) (string, error) {
+		cmd := exec.Command(name, args...)
+		cmd.Dir = repo
+		out, runErr := cmd.CombinedOutput()
+		return string(out), runErr
+	}
+	commit := func(files map[string]string) {
+		t.Helper()
+		for path, text := range files {
+			full := filepath.Join(repo, path)
+			require.NoError(t, os.MkdirAll(filepath.Dir(full), 0o755))
+			require.NoError(t, os.WriteFile(full, []byte(text), 0o600))
+		}
+		out, runErr := run("bash", "-c", "git add . && git -c user.name=test -c user.email=test@example.com "+
+			"-c commit.gpgsign=false commit -q -m change")
+		require.NoError(t, runErr, out)
+	}
+	const list, readme = "pkg/registry/publish/examples.go", "examples/hello/README.md"
+	workflow := func(version string) string { return "metadata:\n  name: hello\n  version: \"" + version + "\"\n" }
+	_, err = run("git", "init", "-q")
+	require.NoError(t, err)
+	commit(map[string]string{
+		"examples/hello/workflow.yaml": workflow("1.0.0"), "examples/other/workflow.yaml": workflow("1.0.0"),
+	})
+	_, err = run("git", "tag", "unpublished")
+	require.NoError(t, err)
+	commit(map[string]string{list: "return []string{\n\t\t\"hello\",\n\t}\n", readme: "a\n"})
+	out, err := run("bash", script, "unpublished", "HEAD")
+	require.NoError(t, err, "the first publish needs no new version: %s", out)
+
+	_, err = run("git", "tag", "base")
+	require.NoError(t, err)
+	commit(map[string]string{"examples/other/README.md": "b\n"})
+	out, err = run("bash", script, "base", "HEAD")
+	require.NoError(t, err, out)
+
+	commit(map[string]string{readme: "b\n"})
+	out, err = run("bash", script, "base", "HEAD")
+	require.Error(t, err)
+	require.Contains(t, out, "example hello changed but its version stayed 1.0.0")
+
+	commit(map[string]string{"examples/hello/workflow.yaml": workflow("1.0.1")})
+	out, err = run("bash", script, "base", "HEAD")
+	require.NoError(t, err, out)
+}
