@@ -19,7 +19,7 @@ In another terminal:
 curl -s -c cookies.txt -b cookies.txt http://localhost:16400/api/v1/review \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
-  -d '{"doc": "Retries: TBD"}'
+  -d '{"doc": "Problem: the API reads the same rows on every request. Design: put a cache in front of the database. Retries: TBD"}'
 
 curl -s -c cookies.txt -b cookies.txt http://localhost:16400/api/v1/review \
   -H "Authorization: Bearer $(kdeps config --token)" \
@@ -27,7 +27,7 @@ curl -s -c cookies.txt -b cookies.txt http://localhost:16400/api/v1/review \
   -d '{"answer": "2"}'
 ```
 
-The second request answers the question of the first: the cookie file keeps the session. The model (about 1.1 GB) downloads on the first request.
+The second request answers the question of the first: the cookie file keeps the session. The model (about 2.3 GB) downloads on the first request.
 
 ## How it works
 

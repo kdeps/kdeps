@@ -28,7 +28,7 @@ curl -s http://localhost:16395/chat \
   -d '{"message": "What does the file /tmp/note.txt say?"}'
 ```
 
-The model (about 1.1 GB) downloads on the first request.
+The model (about 2.3 GB) downloads on the first request.
 
 ## How it works
 

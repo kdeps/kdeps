@@ -5,6 +5,8 @@ flow:
 chat:
   model:
     name: llama3.2:1b
+    timeout: 5m
+    maxTokens: 400
   context:
     prompt: |
       Based on these search results, answer the question: {{ get('query') }}

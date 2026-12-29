@@ -9,13 +9,15 @@ validations:
 # Reads only the request, so the four reviewers run at the same time.
 chat:
   model:
-    name: llama3.2:1b
-    timeout: 120s
+    name: llama3.2:3b
+    timeout: 5m
+    maxTokens: 400          # a small model can repeat itself without end
+    repetitionPenalty: 1.1
   context:
     prompt: |
       You review design documents for one criterion only.
       Criterion (readiness): It can be built as written: ordered steps, named files and interfaces, and a test for each step.
-      Reply with JSON only: {"pass": true|false, "findings": ["..."]}
+      Reply with JSON only: {"pass": true|false, "findings": ["..."]}. Give at most three findings, one short sentence each.
 
       Design document:
       {{ get('doc') }}

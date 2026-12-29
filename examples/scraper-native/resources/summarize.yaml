@@ -5,7 +5,9 @@ flow:
 chat:
   model:
     name: llama3.2:1b
-    timeout: 60s
+    timeout: 5m             # a long page takes a while without a GPU
+    maxTokens: 400
+    repetitionPenalty: 1.1
   context:
     role: user
     prompt: |

@@ -18,7 +18,7 @@ const READY_MS = 180_000;
 // Not the sync version: kdeps and its model server write to pipes that this
 // process must keep reading, or they stop.
 const run = promisify(execFile);
-const REPLY_MS = 900_000; // the first reply also downloads the model
+const REPLY_MS = 720_000; // the first reply also downloads the model
 
 const published = () =>
   [...readFileSync(path.resolve(examples, '../pkg/registry/publish/examples.go'), 'utf8').matchAll(/^\s+"([a-z0-9-]+)",$/gm)].map((m) => m[1]);

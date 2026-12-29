@@ -56,6 +56,7 @@ jobs:
           make build
           echo "$PWD" >> "$GITHUB_PATH"
       - name: Take the screenshots
+        timeout-minutes: 50 # the pictures taken so far are still committed
         # shellcheck disable=SC2086 # names is a list with spaces
         run: node tools/example-screenshots/capture.mjs $NAMES
         env:
