@@ -30,7 +30,9 @@
 
 ---
 
-kdeps turns one `workflow.yaml` into a self-hosted AI agent. A schedule, a chat message, a file, a webhook or an API call starts a run; deterministic steps and a bounded agent do the work; a connector sends the answer. Ship the same YAML as a container, a single binary, a bootable ISO or Kubernetes manifests, and run it fully offline.
+kdeps runs AI agents on your own computer or server. You write what an agent does in YAML files, and kdeps runs them: a schedule, a chat message, a file, a webhook or an API call starts a run, the steps do the work, and a connector sends the answer. The model runs on your machine by default, so it works with no account, no API key and no internet.
+
+**New here?** Do the [quickstart](#quickstart) below. It takes about five minutes and downloads no model.
 
 ## Why kdeps
 
@@ -43,6 +45,8 @@ kdeps turns one `workflow.yaml` into a self-hosted AI agent. A schedule, a chat 
 
 ## Quickstart
 
+**1. Install kdeps.** It needs no administrator rights.
+
 ```bash
 brew install kdeps/tap/kdeps                                                    # macOS or Linux
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh   # or the install script
@@ -52,14 +56,59 @@ curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh   
 irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex        # Windows PowerShell
 ```
 
+**2. Make a project and run it.**
+
 ```bash
 kdeps new my-agent && cd my-agent
-kdeps run --dev           # makes an API token, serves :16395, prints a curl command that works as printed
-kdeps model llama3.2      # optional: switch from PyBot (rule-based) to a 1.1 GB language model
-kdeps add http_request fetch  # add a step; kdeps info components lists the others
+kdeps run --dev           # makes an API token, serves :16395, loads the project again when you save a file
 ```
 
-See the [installation guide](https://kdeps.com/start/installation) and the [quickstart](https://kdeps.com/workflow/quickstart).
+**3. Ask a question.** kdeps prints this command when the server is ready. Paste it in a second terminal:
+
+```bash
+curl -X POST http://localhost:16395/api/v1/chat \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" -d '{"q":"Hello!"}'
+```
+
+```json
+{"success": true, "data": {"answer": "Hi there - what do you need?"}}
+```
+
+The first project answers with PyBot, a rule-based chatbot (14 MB, needs `python3`). The reply also has a `meta` part with the id of the request.
+
+**4. Go on from here.**
+
+```bash
+kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
+kdeps test .                  # run the tests of the project: no model, no token
+kdeps add http_request fetch  # add a step; kdeps info components lists the others
+kdeps doctor                  # check the setup if something does not work
+```
+
+The project is a folder of YAML files:
+
+```text
+my-agent/
+  workflow.yaml      # the name, the API route, the tests
+  resources/
+    llm.yaml         # step 1: checks the question, asks the model
+    response.yaml    # step 2: makes the JSON reply
+```
+
+The [quickstart on kdeps.com](https://kdeps.com/workflow/quickstart) explains each file and each command. The [installation guide](https://kdeps.com/start/installation) has the other ways to install.
+
+## Documentation
+
+| You want to | Read |
+|---|---|
+| Know what kdeps is, in plain words | [What is kdeps?](https://kdeps.com/start/) |
+| Make your first agent | [Quickstart](https://kdeps.com/workflow/quickstart) |
+| Understand the parts of a project | [Concepts](https://kdeps.com/start/concepts) |
+| Copy a complete project | [Examples](https://kdeps.com/examples/) and [`examples/`](examples) |
+| Look up a command, a field or a function | [CLI](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [expression functions](https://kdeps.com/reference/expression-functions) |
+| Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting) and [FAQ](https://kdeps.com/reference/faq) |
+| Let a coding agent write the YAML | [AI-assisted authoring](https://kdeps.com/reference/ai-assisted-authoring) |
 
 ## What you can build
 
@@ -104,7 +153,7 @@ chat:
     prompt: "{{ get('q') }}"
 ```
 
-`kdeps test .` runs the `evals:` of the workflow. A project from `kdeps new` has two evals that need no model and no API token.
+`kdeps test .` runs the `evals:` of the workflow. A project from `kdeps new` has three evals that need no model and no API token.
 
 A listener starts one run for each event, and a connector sends the answer. This is a Telegram bot:
 

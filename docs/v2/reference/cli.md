@@ -184,7 +184,7 @@ kubectl rollout status deployment/my-agent
 ## Tips
 
 - Use `--dev` flag for hot reload during development
-- Turn on [Tab completion](/start/installation#tab-completion) to see the names that a command takes
+- Turn on [Tab completion](/reference/start/installation#tab-completion) to see the names that a command takes
 - Use `--debug` flag to troubleshoot issues
 - Validate frequently with `kdeps validate`
 - Always validate before you package: `kdeps validate workflow.yaml`

@@ -1,27 +1,193 @@
 # Quickstart
 
-Build a two-resource LLM API from one `workflow.yaml`. With `loop:` on the chat, the same file is an [agent loop](/workflow/agent-loop/).
-
-```bash
-kdeps new my-agent        # create the project
-cd my-agent
-kdeps run --dev           # makes an API token on the first run, serves :16395
-```
-
-When the server is ready, `kdeps run` prints a `curl` command for the first route:
+Make an AI agent with an HTTP API on your own computer in about five minutes. You need no account, no API key and no model download.
 
 ```text
+install kdeps -> kdeps new -> kdeps run --dev -> ask a question
+```
+
+## Before you start
+
+- A terminal on macOS, Linux or Windows.
+- `python3`. The first project answers with PyBot, a rule-based chatbot (14 MB), and PyBot needs `python3`.
+
+## 1. Install kdeps
+
+::: code-group
+
+```bash [macOS or Linux (Homebrew)]
+brew install kdeps/tap/kdeps
+```
+
+```bash [macOS or Linux (script)]
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
+```
+
+```powershell [Windows (PowerShell)]
+irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
+```
+
+:::
+
+Check the install:
+
+```bash
+kdeps --version
+```
+
+If the shell does not find `kdeps`, open a new terminal. [Installation](/start/installation) has the other ways to install.
+
+## 2. Make a project
+
+```bash
+kdeps new my-agent
+cd my-agent
+```
+
+A project is a folder. This one has a workflow with two steps:
+
+```text
+my-agent/
+  workflow.yaml      # the name, the API route, the tests
+  resources/
+    llm.yaml         # step 1: checks the question, asks the model
+    response.yaml    # step 2: makes the JSON reply
+  README.md          # the commands of this page
+  AGENTS.md          # rules for a coding agent
+```
+
+## 3. Run it
+
+```bash
+kdeps run --dev
+```
+
+The first run downloads PyBot and makes an API token. When the server is ready, kdeps prints a `curl` command for your project:
+
+```text
+Server ready!
+
 Try it:
   curl -X POST http://localhost:16395/api/v1/chat \
     -H "Authorization: Bearer $(kdeps config --token)" \
     -H "Content-Type: application/json" -d '{"q":"Hello!"}'
 ```
 
-The body holds each field that `validations.required` names on the route. A field with an `enum` rule gets its first value. The command works as printed.
+With `--dev`, kdeps loads the project again each time you save a file. Stop the server with `Ctrl+C`.
 
-In PowerShell on Windows, the command uses `curl.exe` and sends the body on stdin. bash and zsh, also Git Bash, get the form above. The text for each shell is in the `defaults/shell` asset.
+## 4. Ask a question
 
-The template answers with `pybot`, a rule-based chatbot (14 MB). For a language model, run one command in the project folder:
+Open a second terminal and paste the command that kdeps printed. It works as printed: `kdeps config --token` reads the token that the first run saved.
+
+```bash
+curl -X POST http://localhost:16395/api/v1/chat \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" -d '{"q":"Hello!"}'
+```
+
+The agent answers with JSON. The `meta` part has the id and the time of the request:
+
+```json
+{
+  "success": true,
+  "data": {
+    "answer": "Hi there - what do you need?"
+  },
+  "meta": {
+    "requestID": "91fb5a60-e7c1-40f9-9b97-1e0f99419775",
+    "timestamp": "2026-12-29T11:50:13Z"
+  }
+}
+```
+
+In PowerShell, kdeps prints a command with `curl.exe` that sends the body on stdin. Paste that one.
+
+## 5. See how it works
+
+Each file in `resources/` is one step. kdeps calls a step a resource.
+
+```text
+POST /api/v1/chat {"q":"Hello!"} -> llm -> response -> JSON reply
+```
+
+The first step checks the question and asks the model:
+
+<div v-pre>
+
+```yaml
+# resources/llm.yaml
+actionId: llm                 # the name of this step
+validations:
+  check:
+    - get('q') != ''          # q is empty: 400, no model call
+  error:
+    code: 400
+    message: "'q' is required"
+chat:
+  model:
+    name: pybot               # the model that answers
+  context:
+    prompt: "{{ get('q') }}"  # q is a field of the JSON body
+```
+
+</div>
+
+The second step runs after the first one and makes the reply:
+
+```yaml
+# resources/response.yaml
+actionId: response
+flow:
+  requires: [llm]               # run after the step llm
+apiResponse:
+  success: true
+  response:
+    # the text that the step llm made
+    answer: get('llm').message.content
+```
+
+Four names do the work:
+
+| Name | What it does |
+| :--- | :--- |
+| `actionId` | Gives a step its name. |
+| `requires:` | Names the steps that must run first. kdeps runs the steps in this order. |
+| `get('q')` | Reads a field of the request. |
+| `get('llm')` | Reads the output of the step `llm`. |
+
+In `workflow.yaml`, `targetActionId: response` names the step that makes the result. The files of your project have some more lines, such as the route and the method that each step accepts.
+
+## 6. Change it
+
+Keep `kdeps run --dev` open. In `resources/response.yaml`, add one line below `answer:`:
+
+```yaml
+    question: get('q')
+```
+
+Save the file and ask again:
+
+```bash
+curl -X POST http://localhost:16395/api/v1/chat \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" -d '{"q":"What can you do?"}'
+```
+
+The reply has the new field. You did not start the server again:
+
+```json
+{
+  "success": true,
+  "data": {
+    "answer": "Everyday things: cooking, travel, money, tech, health questions, plans, and a chat when you want one. What's on your mind?",
+    "question": "What can you do?"
+  }
+}
+```
+
+## 7. Use a language model
+
+PyBot answers from rules. For a language model, stop the server, then run one command in the project folder:
 
 ```bash
 kdeps model llama3.2            # 1B llamafile, 1.1 GB, offline
@@ -29,11 +195,11 @@ kdeps model ministral3          # 3B llamafile, 3.2 GB: better answers and tool 
 kdeps model claude-sonnet-5-5   # a cloud model: kdeps validate names the missing key
 ```
 
-`kdeps model` changes the `name:` line of each chat step in `resources/` and keeps the comments.
+`kdeps model` changes the `name:` line of each chat step in `resources/` and keeps the comments. It also tells you if the disk and the memory are sufficient. The next `kdeps run --dev` downloads a local model one time. After that, the model runs with no network.
 
-## Test it
+## 8. Test it
 
-The template has three evals in `workflow.yaml`. They need no model and no API token: the third gives the chat step a fixed reply with `mock:`.
+The project has three tests in `workflow.yaml`. kdeps calls a test an eval. They need no model and no API token: the third gives the chat step a fixed reply with `mock:`.
 
 ```bash
 kdeps test .
@@ -49,7 +215,7 @@ kdeps test .
 
 Add a case for each behavior that you want to keep. See [Evals: test a workflow](/workflow/testing).
 
-## Add a step
+## 9. Add a step
 
 `kdeps add` writes a new step to `resources/` and makes the response step require it:
 
@@ -57,10 +223,25 @@ Add a case for each behavior that you want to keep. See [Evals: test a workflow]
 kdeps add http_request fetch    # then set url: in resources/fetch.yaml
 ```
 
-Read the step's output in `resources/response.yaml` with `get('fetch')`. `kdeps info components` lists the components you can add, and `kdeps add chat NAME` adds another model step. See [`kdeps add`](/reference/cli-dev#kdeps-add).
+Read the output of the step in `resources/response.yaml` with `get('fetch')`. `kdeps info components` lists the components that you can add, and `kdeps add chat NAME` adds another model step. See [`kdeps add`](/reference/cli-dev#kdeps-add).
+
+## If something does not work
+
+| You see | Do this |
+| :--- | :--- |
+| `command not found: kdeps` | Open a new terminal. If that does not help, see [Command not found](/reference/start/installation#command-not-found). |
+| `401` with `authentication required` | Send the `Authorization` header of the printed command. `kdeps config --token` prints the token. |
+| `400` with `'q' is required` | Send a JSON body with a `q` field that is not empty. |
+| An error about a file, a key or a step | Run `kdeps validate`. It names the file, the line and the correction. |
+| A different problem | Run `kdeps doctor`. It checks the setup: the config, Python, the disk, the port and the network. Then see [Troubleshooting](/reference/troubleshooting). |
 
 ## Read next
 
-- [Full walkthrough](/reference/workflow/quickstart) - every step, file and command
-- [Workflow](/workflow/) - how the pipeline runs
-- [Agent loop](/workflow/agent-loop/) - a chat with `loop:`
+- [Chat bots](/workflow/chat-bots) - a bot for Telegram, Slack, Discord or WhatsApp
+- [Watch for changes](/workflow/watch) - run on a schedule, or when a page, a feed or a folder changes
+- [Agent loop](/workflow/agent-loop/) - let the model call tools
+- [Call your agent from a program](/workflow/call-your-agent) - Python, JavaScript and web pages
+- [Concepts overview](/start/concepts) - the parts of a project
+- [Deploy](/deploy/) - ship the agent as an image or one binary
+- [Examples](/examples/) - complete projects that you can copy
+- [Quickstart: full text](/reference/workflow/quickstart) - write each file by hand
