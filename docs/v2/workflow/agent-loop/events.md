@@ -14,6 +14,16 @@ on:
 run: compact               # summarize the old turns
 ```
 
+You do not have to write an event to start. kdeps has a set of them with good defaults, for example a limit on rounds and a summary of old turns when the context fills up. Write a file only to change one.
+
+```bash
+kdeps info events                 # the list
+kdeps info events/auto-compact    # one event
+```
+
 ## Read next
+
+- [Event guards](/workflow/agent-loop/events-guards) - stop a loop that repeats itself
+- [Event presets](/workflow/agent-loop/events-presets) - change or turn off one event
 
 - [Reactive LLM events reference](/reference/agent-loop/events) - every key, option and detail
