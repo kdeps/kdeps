@@ -62,7 +62,7 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps install/update/uninstall <asset>` | [Dev commands](/reference/cli-dev#assets-kdeps-install-update-upgrade-uninstall-list-profile) | Install, update or remove harness, tool definitions, recipes, model registries and templates; `kdeps list <shelf>` filters by shelf; `kdeps profile` picks what is installed |
 | `kdeps llamafile` | [Dev commands](/reference/cli-dev#kdeps-llamafile) | Llamafile model registry (list) |
 | `kdeps knowledge` | [Dev commands](/reference/cli-dev#kdeps-knowledge) | Knowledge vault: `init`, `add`, `move`, `build`, `check`, `recall`, `report` |
-| `kdeps install/search/info/submit/verify` | [Registry commands](/reference/registry/cli) | Search, install, publish packages (and the assets above) |
+| `kdeps install/search/info/create/verify` | [Registry commands](/reference/registry/cli) | Search, install, publish packages (and the assets above) |
 | `kdeps bundle package` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-package) | Package for distribution |
 | `kdeps bundle build` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-build) | Build Docker image |
 | `kdeps export iso` | [Packaging commands](/reference/deploy/cli#kdeps-export-iso) | Export bootable image |
@@ -133,17 +133,18 @@ kdeps export k8s . \
 
 # 3. Deploy to cluster
 kubectl apply -f k8s.yaml
-kubectl rollout status deployment/my-agent
 ```
+
+Without `deploy.scale` in `workflow.yaml`, the file holds a Knative Service, so the cluster needs Knative Serving. See [Scale to zero](/reference/deploy/kubernetes#scale-to-zero).
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
-| `0` | Success |
-| `1` | General error |
-| `2` | Validation error |
-| `3` | Execution error |
+| `0` | Success. A `kdeps validate` with warnings only is also `0` |
+| `1` | An error: a file that does not validate, a test case that fails, a run that cannot start, a command that kdeps does not know |
+
+`kdeps doctor` gives `1` when a check has the FAIL status. A script can thus use `kdeps validate && kdeps test` as a gate.
 
 ## Environment variables
 
