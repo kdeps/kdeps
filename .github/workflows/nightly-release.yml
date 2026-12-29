@@ -151,13 +151,18 @@ jobs:
 
       - name: Commit llamafile registry updates
         if: steps.harvest_llamafiles.outputs.has_registry_updates == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           # A changed registry carries a bumped version (harvest.py), so the
           # push triggers publish-assets and kdeps update picks it up.
           git add assets/models/
           git commit -m "chore: update llamafile/GGUF registry [nightly]"
           git pull --rebase origin main
-          git push origin main
+          # Through a pull request and the merge queue, not a push to main.
+          # The nightly below is built from this commit, so it has the new
+          # registry before the pull request merges.
+          scripts/ci-bot-pr.sh bot/llamafile-registry "chore: update llamafile/GGUF registry [nightly]"
 
       - name: Create nightly tag and clean up existing release
         if: steps.should_release.outputs.should_release == 'true'

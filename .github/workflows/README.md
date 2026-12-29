@@ -55,6 +55,7 @@ Automatically updates Go modules and creates nightly releases. This workflow:
 - Runs `go mod tidy` to clean up dependencies
 - Validates changes with linting, building, and unit tests
 - Commits updated `go.mod` and `go.sum` to main branch (if module updates exist)
+- Sends a refreshed llamafile/GGUF registry to main through a pull request and the merge queue (`scripts/ci-bot-pr.sh`); the nightly is built with the new registry
 - Cleans up any existing release/tag with the same name (prevents 422 errors from failed uploads)
 - Creates a nightly tag with format `vX.X.X-nightlyYYYYMMDDHHMM`
 - Builds and publishes binaries with updated dependencies
@@ -80,7 +81,7 @@ If a previous nightly release failed mid-upload, the workflow will automatically
 ### harvest-openrouter.yml
 **Trigger**: Daily at 6:15 AM UTC, Manual via workflow_dispatch
 
-Refreshes the OpenRouter free-model catalog (`assets/models/openrouter.yaml`) from the public models API. No API key. When the list changes, the harvester bumps the registry version, the workflow commits that file to main, and Publish Assets ships it. `kdeps update models/openrouter` then installs it. An unchanged list does not commit.
+Refreshes the OpenRouter free-model catalog (`assets/models/openrouter.yaml`) from the public models API. No API key. When the list changes, the harvester bumps the registry version, the workflow opens a pull request with that file (`scripts/ci-bot-pr.sh`), auto-merge sends it through the merge queue, and Publish Assets ships it after the merge. `kdeps update models/openrouter` then installs it. An unchanged list does not commit.
 
 **Manual Trigger**:
 1. Go to Actions tab in GitHub
