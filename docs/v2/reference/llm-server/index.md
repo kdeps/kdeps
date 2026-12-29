@@ -241,8 +241,9 @@ One server has a limit: the model must fit on its GPU, and its GPU answers all c
 |----------|-----|
 | A model that is too large for one GPU | `--gpus N`: the engine splits the model over N GPUs of one pod |
 | More requests at the same time | `--replicas N --router llm-d`: N pods serve the same model, and a router picks one for each request |
+| Long prompts that do not slow down the answers of other clients | `--prefill N`: N more pods read the prompts, and the other pods write the answers |
 
-You can use both in one command:
+You can use the first two in one command:
 
 ```bash
 kdeps llm build --engine vllm --model Qwen/Qwen3-32B --gpu cuda --tag REG/vllm:1
@@ -269,13 +270,33 @@ kdeps llm client-config --url http://kdeps-llm-vllm-epp:8000/v1 --model Qwen/Qwe
 
 A Kubernetes Service does not know how busy a model server is. The [llm-d](https://github.com/llm-d/llm-d) router reads the metrics of each pod. It prefers a pod with a short queue, with free cache, and with the start of the same prompt in its cache. An agent sends the same long prompt start many times, so the pod that has it answers sooner.
 
+### Separate pods for the prompt and the answer
+
+A model server does two kinds of work. It reads the prompt (prefill), and then it writes the answer one token at a time (decode). A long prompt stops the answers of other clients for a moment. With `--prefill`, different pods do the two kinds of work:
+
+```bash
+kdeps llm export k8s --engine vllm --image REG/vllm:1 --model Qwen/Qwen3-32B \
+  --gpu cuda --gpus 2 --prefill 4 --replicas 2 --router llm-d \
+  --rdma-resource rdma/ib -o llm.yaml
+```
+
+This makes 4 prefill pods and 2 decode pods. The router picks one of each for a request. The decode pod takes the result of the prefill pod over the network and writes the answer.
+
+Use it for a large model with long prompts, for example 10,000 tokens in and 1,000 tokens out. For short prompts, `--replicas` without `--prefill` is the better choice.
+
+- **The network must be fast.** The pods send many gigabytes to each other. If the cluster has RDMA, give its resource name with `--rdma-resource`. Your administrator or your cloud provider has the name. Without RDMA, use `--prefill` only for tests.
+- The cluster must have Kubernetes 1.29 or newer, because the decode pod has a sidecar.
+- `llm.yaml` has a `NetworkPolicy`. Only the router and the pods themselves can connect to the pods. If Prometheus reads the metrics of the pods, add it to the policy.
+- If you installed the same name without `--prefill` before, delete that Deployment first: `kubectl delete deployment kdeps-llm-vllm`.
+- If you change the image, update both Deployments. If a prefill pod restarts and requests then fail, restart the decode pods. llm-d lists this as a [known limit](https://github.com/llm-d/llm-d/blob/main/docs/operations/disaggregation/vllm.md#known-nixl-connector-issues-and-limitations) of vLLM.
+
 ### Before you start
 
 - Install [Helm](https://helm.sh/docs/intro/install/) on the computer that has `kubectl`. The cluster needs no other parts of llm-d.
 - The router pod asks the cluster for 12 CPUs and 16 GiB of memory. To change this, set `router.epp.resources` and `router.proxy.resources` in the values file.
 - Build the image again if it is from an older kdeps. An older image does not read `--gpus`, and an older `sglang` image has no metrics for the router.
 - `--storage` works only for one pod. For more pods, build the image with `--pull-at-build`, so that each pod has the model at the start.
-- A recipe of your own can use `--gpus` if its command reads the variable `LLM_GPUS`. It can use `--router` if its `engine.kind` is `vllm` or `sglang`.
+- A recipe of your own can use `--gpus` if its command reads the variable `LLM_GPUS`. It can use `--router` if its `engine.kind` is `vllm` or `sglang`. For `--prefill`, its command must also read `LLM_API_PORT` and `LLM_KV_TRANSFER`. `kdeps llm show vllm` shows an example.
 
 `--api-key-secret` works with the router: the router sends the key of the client to the pod, and the pod checks it.
 

@@ -146,6 +146,17 @@ else
   test_failed "llm export k8s - llm-d router" "Output: $OUTPUT"
 fi
 
+# Kubernetes: separate pods for the prompt and for the answer
+OUTPUT=$("$KDEPS_BIN" llm export k8s --engine vllm --image reg/llm:1 --model org/m --gpu cuda \
+  --prefill 2 --router llm-d --rdma-resource rdma/ib -o "$LLM_TMP/pd.yaml" 2>&1 || true)
+if grep -q 'name: kdeps-llm-vllm-prefill' "$LLM_TMP/pd.yaml" && grep -q 'name: kdeps-llm-vllm-decode' "$LLM_TMP/pd.yaml" \
+  && grep -q 'rdma/ib: 1' "$LLM_TMP/pd.yaml" && grep -q 'kind: NetworkPolicy' "$LLM_TMP/pd.yaml" \
+  && grep -q 'disagg-profile-handler' "$LLM_TMP/pd-router-values.yaml"; then
+  test_passed "llm export k8s - prefill pods"
+else
+  test_failed "llm export k8s - prefill pods" "Output: $OUTPUT"
+fi
+
 # The ISO has the key of the server
 OUTPUT=$(LLM_API_KEY=k1 "$KDEPS_BIN" llm export iso --engine ollama --model llama3.2 --require-auth --show-config 2>&1 || true)
 if echo "$OUTPUT" | grep -q 'LLM_API_KEY=k1'; then
