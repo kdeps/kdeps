@@ -70,16 +70,21 @@ func localGGUFRegistryPath() string {
 	return filepath.Join(home, ".kdeps", "gguf_versions.yaml")
 }
 
-func loadGGUFRegistry() {
+// loadGGUFRegistry reads the registry and builds its alias map. It takes no
+// lock and
+// writes no shared state: reading the registry asset can install it on
+// demand, and that install reloads the registries, so this can be re-entered.
+func loadGGUFRegistry() (*ggufVersions, map[string]string) {
 	kdeps_debug.Log("enter: loadGGUFRegistry")
 
 	base := parseGGUFYAML(readModelRegistry(ggufRegistryItem))
 	local := loadLocalGGUFRegistry(localGGUFRegistryPath())
-	ggufRegistryData = mergeGGUFRegistries(base, local)
+	data := mergeGGUFRegistries(base, local)
 
-	ggufAliasMap = buildAliasMap(ggufRegistryData.GGUFs,
+	aliases := buildAliasMap(data.GGUFs,
 		func(e GGUFEntry) string { return e.Alias },
 		func(e GGUFEntry) string { return e.URL })
+	return data, aliases
 }
 
 func loadLocalGGUFRegistry(localPath string) *ggufVersions {
@@ -122,14 +127,17 @@ func ggufRegistry() (*ggufVersions, map[string]string) {
 		return data, aliases
 	}
 	ggufRegistryMu.RUnlock()
+	return reloadGGUFRegistry()
+}
 
+// reloadGGUFRegistry loads the registry with no lock held, then swaps it in.
+// Parallel first uses may each load it; they all get a whole registry.
+func reloadGGUFRegistry() (*ggufVersions, map[string]string) {
+	data, aliases := loadGGUFRegistry()
 	ggufRegistryMu.Lock()
-	defer ggufRegistryMu.Unlock()
-	if !ggufRegistryLoaded {
-		loadGGUFRegistry()
-		ggufRegistryLoaded = true
-	}
-	return ggufRegistryData, ggufAliasMap
+	ggufRegistryData, ggufAliasMap, ggufRegistryLoaded = data, aliases, true
+	ggufRegistryMu.Unlock()
+	return data, aliases
 }
 
 func ResolveGGUFAlias(model string) (string, bool) {
@@ -193,8 +201,5 @@ func ListGGUFMappings() []GGUFEntry {
 }
 
 func ReloadGGUFRegistry() {
-	ggufRegistryMu.Lock()
-	defer ggufRegistryMu.Unlock()
-	loadGGUFRegistry()
-	ggufRegistryLoaded = true
+	reloadGGUFRegistry()
 }

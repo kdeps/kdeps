@@ -77,16 +77,21 @@ func localRegistryPath() string {
 	return filepath.Join(home, ".kdeps", "llamafile_versions.yaml")
 }
 
-func loadLlamafileRegistry() {
+// loadLlamafileRegistry reads the registry and builds its alias map. It takes
+// no lock and
+// writes no shared state: reading the registry asset can install it on
+// demand, and that install reloads the registries, so this can be re-entered.
+func loadLlamafileRegistry() (*llamafileVersions, map[string]string) {
 	kdeps_debug.Log("enter: loadLlamafileRegistry")
 
 	base := parseLlamafileYAML(readModelRegistry(llamafileRegistryItem))
 	local := loadLocalRegistry(localRegistryPath())
-	llamafileRegistryData = mergeLlamafileRegistries(base, local)
+	data := mergeLlamafileRegistries(base, local)
 
-	llamafileAliasMap = buildAliasMap(llamafileRegistryData.Llamafiles,
+	aliases := buildAliasMap(data.Llamafiles,
 		func(e LlamafileEntry) string { return e.Alias },
 		func(e LlamafileEntry) string { return e.URL })
+	return data, aliases
 }
 
 // loadLocalRegistry reads the local registry file. Returns nil when no usable
@@ -136,23 +141,23 @@ func llamafileRegistry() (*llamafileVersions, map[string]string) {
 		return data, aliases
 	}
 	llamafileRegistryMu.RUnlock()
+	return reloadLlamafileRegistry()
+}
 
+// reloadLlamafileRegistry loads the registry with no lock held, then swaps it in.
+// Parallel first uses may each load it; they all get a whole registry.
+func reloadLlamafileRegistry() (*llamafileVersions, map[string]string) {
+	data, aliases := loadLlamafileRegistry()
 	llamafileRegistryMu.Lock()
-	defer llamafileRegistryMu.Unlock()
-	if !llamafileRegistryLoaded {
-		loadLlamafileRegistry()
-		llamafileRegistryLoaded = true
-	}
-	return llamafileRegistryData, llamafileAliasMap
+	llamafileRegistryData, llamafileAliasMap, llamafileRegistryLoaded = data, aliases, true
+	llamafileRegistryMu.Unlock()
+	return data, aliases
 }
 
 // ReloadRegistry re-reads the registry (after `kdeps upgrade models` or a
 // local registration).
 func ReloadRegistry() {
-	llamafileRegistryMu.Lock()
-	defer llamafileRegistryMu.Unlock()
-	loadLlamafileRegistry()
-	llamafileRegistryLoaded = true
+	reloadLlamafileRegistry()
 }
 
 // ResolveLlamafileAlias looks up a model alias in the llamafile registry and
