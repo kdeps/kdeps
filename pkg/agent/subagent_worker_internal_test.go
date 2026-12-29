@@ -201,7 +201,7 @@ func TestWorkers_ChangeOneRepositoryAtTheSameTime(t *testing.T) {
 
 func TestWorkers_ConflictGoesToABranch(t *testing.T) {
 	dir := gitRepo(t)
-	s := &workerStreamer{plans: [][]domain.StreamedToolCall{
+	s := &workerStreamer{together: 2, met: make(chan struct{}), plans: [][]domain.StreamedToolCall{
 		{writeFileCall("a.txt", "left\ntwo\n")}, {writeFileCall("a.txt", "right\ntwo\n")},
 	}}
 	runWorkers(t, s, domain.LoopSubagents{})
