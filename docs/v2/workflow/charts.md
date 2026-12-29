@@ -2,7 +2,11 @@
 
 Numbers are easier to see than to read. kdeps draws a chart from the numbers of a step: a bar, line, area, pie or scatter chart, with a title, a legend and axes. You need no Python and no other program for this.
 
-The function `chart({...})` gives the chart as SVG text, which a browser shows as a picture.
+| You want | Write |
+|---|---|
+| A chart as the answer of a route, or inside a web page | `chart({...})` in a step. It gives the chart as SVG text |
+| A chart as a picture file, for a PDF, an email or a chat | The step [`chart_write`](#a-chart-as-a-picture-file), `.png` or `.svg` |
+| A model that makes a chart when a person asks for one | Nothing: a model in a [loop](/workflow/agent-loop/) has the tool `chart_write` |
 
 ![A bar chart of sales and cost for three months](/charts/chart-bar.svg)
 
@@ -62,6 +66,48 @@ deploy:
 
 Do this only for a chart that everyone may see. See [public routes](/reference/security#public-routes).
 
+## A chart as a picture file
+
+The step `chart_write` saves the chart as a file. The end of the name chooses the format: `.png` for a PDF, an email or a chat, and `.svg` for a web page.
+
+<div v-pre>
+
+```yaml
+# resources/picture.yaml
+actionId: picture
+before:
+  - set('rows', fromCSV(file('data/sales.csv')))
+component:
+  name: chart_write
+  with:
+    file_path: out/sales.png
+    type: bar
+    title: Sales and cost
+    rows: "{{ get('rows') }}"
+    x: month
+    y: [sales, cost]
+```
+
+</div>
+
+The settings are the ones of `chart()`, next to `file_path`. kdeps makes the folder when it is not there, and replaces a file that is there. `get('picture')` has `file_path`, `format`, `type`, `width`, `height`, `bytes`, `series` and `values`, and `notes` when the chart had to change something.
+
+What you can do with the file:
+
+| You want | Write |
+|---|---|
+| The chart in a PDF report | `![Sales](out/sales.png)` in the `content` of [`pdf_write`](/workflow/pdf) |
+| The chart in a web page that is one file | `![Sales](sales.png)` in the `content` of [`html_write`](/workflow/markdown-html#tools-for-a-model), for a page in the same folder. `.svg` works too |
+| The chart in an email | The path in `attachments` of [`email_send`](/workflow/resources/email) |
+| The chart as the answer of a route | `apiResponse` with `file: out/sales.png`. See [API response](/reference/resources/api-response#send-a-file) |
+| A smaller picture, or a JPEG | [`image_write`](/workflow/pictures) with the PNG as `source` |
+
+### A model that draws a chart
+
+A model in a [loop](/workflow/agent-loop/) has the tool `chart_write` by itself. When a person asks "show me the sales for each month as a chart", the model reads the numbers with its other tools, such as `sheet_read` or `sql_read`, and calls `chart_write` with them. It gives the numbers as `labels` and `series`, or passes the rows on with `x` and `y`.
+
+A model cannot see the chart that it made. It gets the path and the numbers of the file back, so say in the prompt what to do with the file: name it in the answer, put it in a report, or send it.
+
 ## The numbers
 
 There are two ways to give the numbers. The first is `rows` with `x` and `y`, as above. The second is `labels` with `series`, when you have the numbers as lists:
@@ -118,5 +164,6 @@ The value axis has round numbers. Large numbers are short: `1.5M` for 1,500,000 
 - A title, a label or a name can be text from a model or a user. `chart` writes it as text, so it cannot add an element or a script to the SVG.
 - A setting with a wrong name is an error that lists the settings. So is a series with too few values, and a column that the rows do not have.
 - The most is 24 series and 20,000 values.
+- A PNG chart has Latin, Greek and Cyrillic letters. For a text in another script, such as Chinese or Arabic, use `.svg`: the device that shows it has the letters.
 - An SVG chart uses the font of the device that shows it. The widths are for a common sans-serif font, so a long label can be a little wider or narrower than its room.
 - `kdeps validate` knows `plot()`, `barChart()` and other names from other languages, and names `chart()` for them.

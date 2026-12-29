@@ -122,6 +122,7 @@ func init() {
 	RegisterTool(loadToolSpec(toolImageRead, "Read the size, the date and the place of a picture.", ImageRead))
 	RegisterTool(loadToolSpec(toolImageWrite, "Make a smaller, cut or turned copy of a picture.", ImageWrite))
 	RegisterTool(loadToolSpec(toolHTMLWrite, "Make a web page from Markdown, as one file.", HTMLWrite))
+	RegisterTool(loadToolSpec(toolChartWrite, "Draw a chart from numbers, as a PNG or SVG file.", ChartWrite))
 	RegisterTool(loadToolSpec(toolCalendarRead, "Read the events of a calendar.", CalendarRead))
 	RegisterTool(loadToolSpec(toolCalendarFree, "Find free times in a calendar.", CalendarFree))
 	RegisterTool(loadToolSpec(toolCalendarWrite, "Add, change or cancel an event.", CalendarWrite))

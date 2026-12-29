@@ -1,0 +1,97 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: chart_write
+  description: Draw a bar, line, area, pie or scatter chart from numbers, as a PNG or SVG file
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the new chart (.png or .svg). kdeps makes its folder when it is not there"
+    - name: type
+      type: string
+      description: "bar (default), line, area, pie or scatter"
+    - name: title
+      type: string
+      description: "The title above the chart"
+    - name: labels
+      type: array
+      description: "The names along the axis, or the parts of a pie: ['Jan', 'Feb']"
+    - name: series
+      type: array
+      description: "The numbers: [{name: 'Sales', values: [3, 5]}]. For scatter: [{name: 'A', points: [[1, 2], [3, 4]]}]"
+    - name: values
+      type: array
+      description: "In place of series, for one row of numbers: [3, 5, 8]"
+    - name: rows
+      type: array
+      description: "In place of labels and series: the rows of a query or of a file, with x and y"
+    - name: x
+      type: string
+      description: "With rows: the column of the labels"
+    - name: y
+      type: array
+      description: "With rows: the columns of the numbers. Without it: every other column of numbers"
+    - name: x_label
+      type: string
+      description: "The text under the horizontal axis"
+    - name: y_label
+      type: string
+      description: "The text next to the vertical axis"
+    - name: stacked
+      type: boolean
+      description: "For bar and area: put the series on top of each other"
+    - name: horizontal
+      type: boolean
+      description: "For bar: bars that lie, with the labels at the left"
+    - name: show_values
+      type: boolean
+      description: "Write the number at each bar, point or part"
+    - name: width
+      type: number
+      description: "Pixels from left to right, 200 to 4000. Default 800"
+    - name: height
+      type: number
+      description: "Pixels from top to bottom, 200 to 4000. Default 450"
+    - name: colors
+      type: array
+      description: "A colour for each series or part: ['#2563eb', '#f59e0b']"
+    - name: min
+      type: number
+      description: "The lowest number of the value axis"
+    - name: max
+      type: number
+      description: "The highest number of the value axis"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call chart_write
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/chart_write/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('chart_write.file_path') }}"
+        type: "{{ get('chart_write.type') }}"
+        title: "{{ get('chart_write.title') }}"
+        labels: "{{ get('chart_write.labels') }}"
+        series: "{{ get('chart_write.series') }}"
+        values: "{{ get('chart_write.values') }}"
+        rows: "{{ get('chart_write.rows') }}"
+        x: "{{ get('chart_write.x') }}"
+        y: "{{ get('chart_write.y') }}"
+        x_label: "{{ get('chart_write.x_label') }}"
+        y_label: "{{ get('chart_write.y_label') }}"
+        stacked: "{{ get('chart_write.stacked') }}"
+        horizontal: "{{ get('chart_write.horizontal') }}"
+        show_values: "{{ get('chart_write.show_values') }}"
+        width: "{{ get('chart_write.width') }}"
+        height: "{{ get('chart_write.height') }}"
+        colors: "{{ get('chart_write.colors') }}"
+        min: "{{ get('chart_write.min') }}"
+        max: "{{ get('chart_write.max') }}"
