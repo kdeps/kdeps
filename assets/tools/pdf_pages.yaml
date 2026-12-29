@@ -1,0 +1,31 @@
+version: 1.0.0
+kdeps: ">=3.43.3"
+category: file
+description: Make a PDF from pages of other files. Use it to join PDF files and pictures (scans, photos) to one PDF, to take pages out, to turn pages, to split a PDF, and to add a stamp, page numbers or a password.
+constraints: 'To take the password away, give password and no new_password. Bookmarks stay only when all pages of one file are used in their order. For the text of a PDF, use load_document.'
+outputFormat: '{"file_path", "pages"}, or with split_every {"files": [paths], "pages"}. "notes" when there is something to know'
+seeAlso: pdf_write, pdf_form_fill, load_document
+parameters:
+  file_path:
+    type: string
+    description: 'Path of the new .pdf file. Its folder must exist. It can be one of the sources, which is then replaced'
+    required: true
+  sources:
+    type: array
+    description: 'The files, in the order of the new PDF: PDF files and pictures. An item is a path, or an object with file, pages (such as 1-3,7 or 5-last), rotate (90, 180 or 270) and password'
+    required: true
+  stamp:
+    type: string
+    description: 'Large letters over each page, such as DRAFT'
+  footer:
+    type: string
+    description: 'A line at the bottom of each page, such as Page {page} of {pages}'
+  new_password:
+    type: string
+    description: 'A password that a person needs to open the new PDF'
+  split_every:
+    type: number
+    description: 'Makes more files, each with so many pages: name-1.pdf, name-2.pdf'
+  password:
+    type: string
+    description: 'Password of the sources, if they have one'

@@ -86,6 +86,7 @@ func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "pdf_write", api.PDFWrite)
 	registerAPITool(ctx, reg, "pdf_form_read", api.PDFFormRead)
 	registerAPITool(ctx, reg, "pdf_form_fill", api.PDFFormFill)
+	registerAPITool(ctx, reg, "pdf_pages", api.PDFPages)
 }
 
 // registerCalendarTools registers the tools for calendars. The handler is the

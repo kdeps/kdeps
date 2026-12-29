@@ -279,7 +279,7 @@ func (w *writer) block(n ast.Node, p place) error {
 	case *ast.HTMLBlock:
 		html := strings.TrimSpace(string(n.Lines().Value(w.source)))
 		if isPageBreak(html) {
-			if !w.fresh {
+			if !w.fresh && n.NextSibling() != nil { // not for an empty last page
 				w.newPage()
 			}
 			return nil

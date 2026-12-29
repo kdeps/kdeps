@@ -416,8 +416,70 @@ YAML
     fi
 }
 
+# Test: pdf_pages joins files, takes pages out, and gives the result a password.
+test_pdf_pages() {
+    local pkg_dir="$WORK_DIR/pdf-pages" result joined
+    mkdir -p "$pkg_dir"
+    cp "$SCRIPT_DIR/../../pkg/pdf/testdata/order-form.pdf" "$SCRIPT_DIR/../../pkg/pdf/testdata/table.pdf" "$pkg_dir/"
+    joined=$(to_native_path "$pkg_dir/joined.pdf")
+    cat > "$pkg_dir/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: pdf-pages-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: join
+    component:
+      name: pdf_pages
+      with:
+        file_path: '$joined'
+        sources:
+          - file: table.pdf
+            pages: 1
+            rotate: 90
+          - order-form.pdf
+        stamp: DRAFT
+        footer: "Page {page} of {pages}"
+        new_password: secret
+  - actionId: split
+    flow:
+      requires: [join]
+    component:
+      name: pdf_pages
+      with:
+        file_path: '$joined'
+        sources: ['$joined']
+        password: secret
+        split_every: 2
+  - actionId: read
+    flow:
+      requires: [join, split]
+    component:
+      name: load_document
+      with: {source: '$joined', password: secret}
+  - actionId: answer
+    flow:
+      requires: [read]
+    apiResponse:
+      response:
+        pages: "{{ get('join').pages }} joined"
+        files: "{{ len(get('split').files) }} files"
+        text: "{{ fromJSON(output('read')).documents[0].content }}"
+YAML
+    result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" 2>&1 || true)
+    if [[ "$result" == *'3 joined'* && "$result" == *'2 files'* && "$result" == *'| Helmet | 2 | 39.50 |'* \
+        && "$result" == *'Page 1 of 3'* && "$result" != *'DRAFT'* && -f "$pkg_dir/joined-2.pdf" ]]; then
+        test_passed "pdf_pages component - join, protect and split"
+    else
+        test_failed "pdf_pages component - join, protect and split" "$(echo "$result" | tail -15)"
+    fi
+}
+
 test_loader_chunks
 test_word_component
+test_pdf_pages
 test_pdf_form
 test_pdf_write
 test_sheet_components

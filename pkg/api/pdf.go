@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -33,9 +34,13 @@ const (
 	toolPDFWrite    = "pdf_write"
 	toolPDFFormRead = "pdf_form_read"
 	toolPDFFormFill = "pdf_form_fill"
+	toolPDFPages    = "pdf_pages"
 
 	argFont = "font"
 	argLogo = "logo"
+
+	argSources = "sources"
+	argFile    = "file"
 )
 
 // PDFWrite makes a PDF from Markdown.
@@ -169,6 +174,136 @@ func PDFFormFill(ctx context.Context, args map[string]any) (string, error) {
 	}
 	if len(done.Notes) > 0 {
 		out["notes"] = done.Notes
+	}
+	return marshalIndent(out)
+}
+
+// pdfSource is one of the files for pdf_pages.
+type pdfSource struct {
+	file, pages, password string
+	rotate                int
+}
+
+// pdfSources reads sources: a path, or a list of paths and of objects with
+// file, pages, rotate and password.
+func pdfSources(args map[string]any) ([]pdfSource, error) {
+	given := args[argSources]
+	if text, isText := given.(string); isText && !strings.HasPrefix(strings.TrimSpace(text), "[") {
+		given = []any{text} // one path
+	} else if isText {
+		var err error
+		if given, err = jsonArg(args, argSources); err != nil {
+			return nil, err
+		}
+	}
+	list, isList := given.([]any)
+	if !isList {
+		list = []any{given}
+	}
+	var out []pdfSource
+	for _, item := range list {
+		one := pdfSource{password: stringArg(args, argPassword)}
+		switch v := item.(type) {
+		case string:
+			one.file = v
+		case map[string]any:
+			one.file, one.pages, one.rotate = stringArg(v, argFile), pagesText(v["pages"]), intArg(v, "rotate")
+			if own := stringArg(v, argPassword); own != "" {
+				one.password = own
+			}
+		}
+		if strings.TrimSpace(one.file) == "" {
+			return nil, fmt.Errorf(
+				`%s is a list of files, such as ["a.pdf", {"file": "b.pdf", "pages": "1-3", "rotate": 90}]`, argSources)
+		}
+		out = append(out, one)
+	}
+	return out, nil
+}
+
+// pagesText is pages as a text. A model gives one page as a number.
+func pagesText(value any) string {
+	switch v := value.(type) {
+	case nil:
+		return ""
+	case float64:
+		return strconv.FormatFloat(v, 'f', -1, 64)
+	case []any:
+		parts := make([]string, 0, len(v))
+		for _, item := range v {
+			parts = append(parts, pagesText(item))
+		}
+		return strings.Join(parts, ",")
+	}
+	return fmt.Sprint(value)
+}
+
+// pdfPagesFiles are the files that a call names, for the check of the
+// workspace boundary.
+func pdfPagesFiles(args map[string]any) []string {
+	out := namedFiles(args, argFilePath)
+	sources, _ := pdfSources(args) // the call itself reports the error
+	for _, one := range sources {
+		out = append(out, one.file)
+	}
+	return out
+}
+
+// PDFPages makes a PDF from pages of PDF files and from pictures.
+func PDFPages(ctx context.Context, args map[string]any) (string, error) {
+	path, err := documentPath(ctx, toolPDFPages, args)
+	if err != nil {
+		return "", err
+	}
+	if !isPDFName(path) {
+		return "", fmt.Errorf("%s: %s: the name of a PDF ends with .pdf", toolPDFPages, path)
+	}
+	sources, err := pdfSources(args)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", toolPDFPages, err)
+	}
+	bundle := pdf.Bundle{
+		Stamp: stringArg(args, "stamp"), Footer: stringArg(args, "footer"),
+		Password: stringArg(args, "new_password"), Each: intArg(args, "split_every"),
+	}
+	if bundle.Each < 0 {
+		return "", fmt.Errorf("%s: split_every is the number of pages of each new file", toolPDFPages)
+	}
+	for _, one := range sources {
+		data, readErr := readDocument(ctx, toolPDFPages, one.file)
+		if readErr != nil {
+			return "", fmt.Errorf("%s: %w", toolPDFPages, readErr)
+		}
+		bundle.Parts = append(bundle.Parts, pdf.Part{
+			Name: filepath.Base(one.file), Data: data, Pages: one.pages, Rotate: one.rotate, Password: one.password,
+		})
+	}
+	files, counts, notes, err := pdf.Make(ctx, bundle)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", toolPDFPages, err)
+	}
+	out := map[string]any{argFilePath: path, "pages": counts[0]}
+	if bundle.Each > 0 {
+		names := make([]string, 0, len(files))
+		base := strings.TrimSuffix(path, filepath.Ext(path))
+		for i := range files {
+			names = append(names, fmt.Sprintf("%s-%d%s", base, i+1, filepath.Ext(path)))
+		}
+		total := 0
+		for _, count := range counts {
+			total += count
+		}
+		out = map[string]any{"files": names, "pages": total}
+		for i, name := range names {
+			if err = changeDocument(name, func([]byte) ([]byte, error) { return files[i], nil }); err != nil {
+				return "", fmt.Errorf("%s: %s: %w", toolPDFPages, name, err)
+			}
+		}
+	} else if err = changeDocument(path, func([]byte) ([]byte, error) { return files[0], nil }); err != nil {
+		return "", fmt.Errorf("%s: %s: %w", toolPDFPages, path, err)
+	}
+	if len(notes) > 0 {
+		out["notes"] = slices.Clone(notes)
 	}
 	return marshalIndent(out)
 }

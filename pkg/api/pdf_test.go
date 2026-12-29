@@ -161,3 +161,57 @@ func TestPDFForm(t *testing.T) {
 		require.Error(t, err)
 	}
 }
+
+func TestPDFPages(t *testing.T) {
+	folder := t.TempDir()
+	form := filepath.Join("..", "pdf", "testdata", "order-form.pdf")
+	table := filepath.Join("..", "pdf", "testdata", "table.pdf")
+	path, picture := filepath.Join(folder, "all.pdf"), pictureFile(t, folder)
+	args := map[string]any{
+		"file_path": path, "footer": "{page}/{pages}", "new_password": "secret",
+		"stamp": "", "split_every": "", "password": "",
+		"sources": []any{form, map[string]any{"file": table, "pages": 1.0, "rotate": "90"}, picture},
+	}
+	out, err := PDFPages(t.Context(), args)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"file_path": `+strconv.Quote(path)+`, "pages": 4}`, out)
+	assert.Equal(t, []string{path, form, table, picture}, FilePaths("pdf_pages", args))
+	_, err = PDFFormRead(t.Context(), map[string]any{"file_path": path})
+	require.ErrorContains(t, err, "it has a password")
+
+	// The file itself is a source: the password goes away, and it becomes three files.
+	out, err = PDFPages(t.Context(), map[string]any{
+		"file_path": path, "sources": `[{"file": ` + strconv.Quote(path) + `, "pages": [1, "3-last"]}]`,
+		"password": "secret", "split_every": 1,
+	})
+	require.NoError(t, err)
+	assert.Contains(t, out, `"pages": 3`)
+	assert.Contains(t, out, "has a password, and the new file has none")
+	assert.Contains(t, readPDF(t, filepath.Join(folder, "all-2.pdf"))[0].Text, "Invoice")
+	assert.FileExists(t, filepath.Join(folder, "all-3.pdf"))
+	assert.NoFileExists(t, filepath.Join(folder, "all-4.pdf"))
+
+	out, err = PDFPages(t.Context(), map[string]any{"file_path": filepath.Join(folder, "one.pdf"), "sources": table})
+	require.NoError(t, err)
+	assert.Contains(t, out, `"pages": 2`)
+	before := readPDF(t, filepath.Join(folder, "one.pdf"))
+
+	for want, bad := range map[string]map[string]any{
+		"file_path is required":      {},
+		"ends with .pdf":             {"file_path": "a.png", "sources": table},
+		"sources is a list of files": {"file_path": path},
+		`{"file": "b.pdf", "pages"`:  {"file_path": path, "sources": []any{map[string]any{"pages": "1"}}},
+		"sources is not a list":      {"file_path": path, "sources": "[1"},
+		"split_every is the number":  {"file_path": path, "sources": table, "split_every": -1},
+		"none.pdf: ":                 {"file_path": filepath.Join(folder, "one.pdf"), "sources": "none.pdf"},
+		"table.pdf: it has no page":  {"file_path": path, "sources": []any{map[string]any{"file": table, "pages": "7"}}},
+	} {
+		_, err = PDFPages(t.Context(), bad)
+		require.ErrorContains(t, err, want)
+	}
+	assert.Equal(t, before, readPDF(t, filepath.Join(folder, "one.pdf")))
+
+	t.Setenv(envWorkspaceRoot, folder)
+	_, err = PDFPages(t.Context(), map[string]any{"file_path": path, "sources": []any{form}})
+	require.ErrorContains(t, err, "escapes workspace")
+}

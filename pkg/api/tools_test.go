@@ -86,6 +86,7 @@ func TestTools_ListAndCall(t *testing.T) {
 		toolMemorySearch,
 		toolPDFFormFill,
 		toolPDFFormRead,
+		toolPDFPages,
 		toolPDFWrite,
 		toolPython,
 		toolSearchLocal,

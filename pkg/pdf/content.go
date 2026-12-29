@@ -401,7 +401,7 @@ func (r *reader) form(ctx context.Context, args []any, resources types.Dict, dep
 	r.forms++
 	name, _ := args[len(args)-1].(nameWord)
 	drawing, isStream := r.file.get(r.file.dict(resources, "XObject"), types.EncodeName(string(name))).(types.StreamDict)
-	if !isStream || r.file.name(drawing.Dict, "Subtype") != "Form" {
+	if !isStream || r.file.name(drawing.Dict, "Subtype") != "Form" || r.file.isWatermark(drawing.Dict) {
 		return
 	}
 	before, saved := r.state, r.saved

@@ -713,38 +713,73 @@ func (f *File) flattenPage(page, resources types.Dict) error {
 	if len(looks) == 0 {
 		return nil
 	}
-	all := types.Dict{}
-	maps.Copy(all, resources)
-	maps.Copy(looks, f.dict(all, "XObject"))
-	all["XObject"] = looks
-	page["Resources"] = all
+	return f.overlay(page, resources, content.String(), types.Dict{"XObject": looks}, nil)
+}
 
-	before, err := f.doc.NewStreamDictForBuf([]byte("q\n"))
-	if err != nil {
-		return err
-	}
-	after, err := f.doc.NewStreamDictForBuf([]byte("\nQ\n" + content.String()))
-	if err != nil {
-		return err
-	}
-	var refs types.Array
-	for _, sd := range []*types.StreamDict{before, after} {
+// overlay draws on a page. What it needs is not mixed with the names of the
+// page.
+func (f *File) overlay(page, resources types.Dict, content string, needs, about types.Dict) error {
+	x0, y0, x1, y1 := f.corners(f.pageBox(page, "MediaBox"))
+	add := func(text string, about types.Dict) (types.Object, error) {
+		sd, err := f.doc.NewStreamDictForBuf([]byte(text))
+		if err != nil {
+			return nil, err
+		}
+		maps.Copy(sd.Dict, about)
 		if err = sd.Encode(); err != nil {
-			return err
+			return nil, err
 		}
-		ref, refErr := f.doc.IndRefForNewObject(*sd)
-		if refErr != nil {
-			return refErr
+		ref, err := f.doc.IndRefForNewObject(*sd)
+		if err != nil {
+			return nil, err
 		}
-		refs = append(refs, *ref)
+		return *ref, nil
+	}
+	whole := types.Dict{
+		"Type": types.Name("XObject"), "Subtype": types.Name("Form"), "Resources": needs,
+		"BBox": types.NewNumberArray(x0, y0, x1, y1),
+	}
+	maps.Copy(whole, about)
+	drawing, err := add(content, whole)
+	if err != nil {
+		return err
+	}
+	all, drawings := types.Dict{}, types.Dict{}
+	maps.Copy(all, resources)
+	maps.Copy(drawings, f.dict(all, "XObject"))
+	name := "Kdeps0"
+	for i := 1; drawings[name] != nil; i++ {
+		name = fmt.Sprintf("Kdeps%d", i)
+	}
+	drawings[name], all["XObject"], page["Resources"] = drawing, drawings, all
+
+	before, err := add("q\n", nil)
+	if err != nil {
+		return err
+	}
+	after, err := add("\nQ\nq /"+name+" Do Q\n", nil)
+	if err != nil {
+		return err
 	}
 	old, _ := page.Find("Contents")
 	parts, isList := f.resolve(old).(types.Array)
 	if !isList && old != nil {
 		parts = types.Array{old}
 	}
-	page["Contents"] = slices.Concat(refs[:1], parts, refs[1:])
+	page["Contents"] = slices.Concat(types.Array{before}, parts, types.Array{after})
 	return nil
+}
+
+// pageBox is a size of a page, that can be in a part above it.
+func (f *File) pageBox(page types.Dict, name string) types.Array {
+	const width, height = 612, 792
+	if box, _ := f.inherited(page, name).(types.Array); box != nil {
+		return box
+	}
+	if name == "MediaBox" {
+		return types.NewNumberArray(0, 0, width, height)
+	}
+	return f.pageBox(page, "MediaBox")
 }
 
 // placeOf is the look of a widget and the matrix that puts it in its place.
