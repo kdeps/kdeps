@@ -26,6 +26,7 @@ transcription and offline speech need no API key and no network.
 
 ## See also
 
+- [Pictures and photos](/workflow/pictures) - the size, the date and the place of a photo, and a smaller or converted copy
 - [LLM resource](/workflow/resources/llm) - vision models can read images directly in a prompt
 - [Image analysis tutorial](/examples/vision) - `files:` on a chat prompt instead of OCR
 - [RAG resources](/workflow/resources/rag) - index the extracted text for search

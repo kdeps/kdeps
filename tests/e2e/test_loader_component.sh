@@ -311,6 +311,78 @@ YAML
     fi
 }
 
+# Test: image_read gives the size and the notes of a photo, and image_write
+# makes an upright thumbnail of it.
+test_image_tools() {
+    local pkg_dir="$WORK_DIR/imagetools" result
+    mkdir -p "$pkg_dir"
+    cp "$SCRIPT_DIR/../../pkg/api/testdata/photo.jpg" "$pkg_dir/"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: image-tools-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: photo
+    component:
+      name: image_read
+      with: {file_path: photo.jpg}
+  - actionId: thumb
+    component:
+      name: image_write
+      with:
+        file_path: out/thumb.png
+        source: photo.jpg
+        width: 20
+        height: 20
+        cover: true
+  - actionId: part
+    component:
+      name: image_write
+      with:
+        file_path: out/part.jpg
+        source: photo.jpg
+        crop: {left: 0, top: 0, width: 40, height: 30}
+        rotate: 90
+        max_bytes: 5000
+  - actionId: check
+    flow:
+      requires: [thumb, part]
+    component:
+      name: image_read
+      with: {file_path: out/thumb.png}
+  - actionId: text
+    flow:
+      requires: [check]
+      onError:
+        action: continue
+        fallback: "{{ error.message }}"
+    component:
+      name: load_document
+      with: {source: out/thumb.png}
+  - actionId: answer
+    flow:
+      requires: [photo, check, text]
+    apiResponse:
+      response:
+        photo: "{{ get('photo').format }} {{ get('photo').width }}x{{ get('photo').height }} {{ get('photo').taken }} {{ get('photo').camera }}"
+        place: "{{ get('photo').place.latitude }},{{ get('photo').place.longitude }}"
+        thumb: "{{ get('check').format }} {{ get('check').width }}x{{ get('check').height }} taken={{ default(get('check').taken, 'unknown') }}"
+        part: "{{ get('part').width }}x{{ get('part').height }} from {{ get('part').from.width }}x{{ get('part').from.height }}"
+        text: "{{ get('text') }}"
+YAML
+    result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    if [[ "$result" == *'"photo": "jpeg 48x64 2026-12-24T18:30:00+01:00 Apple iPhone 15"'* &&
+        "$result" == *'"place": "52.375,4.895"'* && "$result" == *'"thumb": "png 20x20 taken=unknown"'* &&
+        "$result" == *'"part": "30x40 from 48x64"'* && "$result" == *'it is a picture. ocr_image reads the text in it'* ]]; then
+        test_passed "image components - read a photo and make a thumbnail"
+    else
+        test_failed "image components - read a photo and make a thumbnail" "$(echo "$result" | tail -15)"
+    fi
+}
+
 # Test: a saved email gives its text and its attachments, to a step and to --file.
 test_saved_email() {
     local pkg_dir="$WORK_DIR/email" result
@@ -754,6 +826,7 @@ test_office_files
 test_zip_files
 test_data_files
 test_data_tools
+test_image_tools
 test_saved_email
 test_archive_tools
 test_pdf_files

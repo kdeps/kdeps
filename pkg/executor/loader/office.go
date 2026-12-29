@@ -29,6 +29,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/bundle"
 	"github.com/kdeps/kdeps/v3/pkg/office"
+	"github.com/kdeps/kdeps/v3/pkg/picture"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
@@ -113,6 +114,9 @@ func notText(source string, data []byte) error {
 		hint = fmt.Sprintf(": it is an office file, so set type: %s", kind)
 	case bytes.HasPrefix(data, []byte("%PDF-")):
 		hint = ": it is a PDF, so set type: pdf"
+	case picture.Is(data):
+		hint = ": it is a picture. ocr_image reads the text in it, image_read gives its size and date, " +
+			"and a chat looks at it when it is in files:"
 	case bundle.Unreadable(data) != "":
 		hint = fmt.Sprintf(": kdeps does not read %s files, so pack the files as a zip", bundle.Unreadable(data))
 	}

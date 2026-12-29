@@ -1,0 +1,46 @@
+version: 1.0.0
+kdeps: ">=3.43.3"
+category: file
+description: Make a new picture file of a picture - smaller, cut to a part, turned, mirrored, without colour, or in another format (JPEG, PNG, GIF, BMP, TIFF). Use it to make a thumbnail, to make a photo fit a limit of pixels or bytes, to turn a scan the right way, or to change a WebP, BMP or TIFF picture into a JPEG or PNG. A photo that a phone took on its side comes out upright in every program.
+constraints: 'The end of file_path chooses the format. A file that is there is replaced, and file_path can be the source itself. width and height are a box that the picture fits in with its shape kept: give one of them or both. A picture is never made larger. The steps happen in this order: crop, rotate, flip, then the size. The new file does not keep the notes of the camera (date, place), which is what you want before a photo goes to other people. JPEG has no transparent pixels: they become white. Of a GIF that moves, only the first picture is kept. WebP is read and not written.'
+outputFormat: '{"file_path", "format", "width", "height", "bytes", "from": {"format", "width", "height", "bytes"}}, and "notes" for what the new file lost'
+seeAlso: image_read, ocr_image, pdf_pages
+parameters:
+  file_path:
+    type: string
+    description: 'Path of the new picture (.jpg, .png, .gif, .bmp, .tiff). kdeps makes its folder when it is not there'
+    required: true
+  source:
+    type: string
+    description: 'Path of the picture to start from (.jpg, .png, .gif, .webp, .bmp, .tiff)'
+    required: true
+  width:
+    type: integer
+    description: 'The most pixels from left to right. The height follows when it is not given'
+  height:
+    type: integer
+    description: 'The most pixels from top to bottom. The width follows when it is not given'
+  cover:
+    type: boolean
+    description: 'With width and height: fill that size exactly, and cut what sticks out on two sides. For a thumbnail, such as 300 by 300'
+  crop:
+    type: object
+    description: 'The part to keep, in pixels from the top left corner of the upright picture: {"left": 0, "top": 0, "width": 400, "height": 300}'
+  rotate:
+    type: integer
+    description: 'Turn clockwise: 90, 180 or 270'
+  flip:
+    type: string
+    description: 'Mirror: horizontal (left and right change places) or vertical'
+  grayscale:
+    type: boolean
+    description: 'Take the colour away'
+  quality:
+    type: integer
+    description: 'Only for JPEG: 1 to 100. Default 85. A lower number is a smaller file that looks worse'
+  max_bytes:
+    type: integer
+    description: 'The most bytes of the new file, such as 5000000. kdeps lowers the quality of a JPEG and then makes the picture smaller until the file fits'
+  format:
+    type: string
+    description: 'jpeg, png, gif, bmp or tiff, for a file whose name does not end in it'

@@ -1,0 +1,12 @@
+version: 1.0.0
+kdeps: ">=3.43.3"
+category: file
+description: Read what a picture file says about itself, without looking at the picture - its format, its width and height in pixels, its size in bytes, and for a photo the date, the camera and the place where it was taken. Reads JPEG, PNG, GIF, WebP, BMP and TIFF. Use it before a picture goes to a user or a program that has a limit, or to sort photos by date or place.
+constraints: 'It does not say what the picture shows: for the text in a picture use ocr_image. width and height are the size as a viewer shows the picture, also for a photo that a phone took on its side. taken is the time of the clock of the camera, with its offset from UTC only when the file has it. Many programs take the date and the place away when they send a picture, so a file can have none. HEIC and AVIF pictures are not read.'
+outputFormat: '{"file_path", "format", "width", "height", "megapixels", "bytes"}, and when the file has them: "taken" (2026-12-24T18:30:00+01:00), "camera", "place": {"latitude", "longitude", "altitude"}, "frames" of a GIF that moves, "notes"'
+seeAlso: image_write, ocr_image, read_file
+parameters:
+  file_path:
+    type: string
+    description: 'Path of the picture (.jpg, .jpeg, .png, .gif, .webp, .bmp, .tif, .tiff)'
+    required: true
