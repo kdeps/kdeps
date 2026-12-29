@@ -22,6 +22,7 @@ import (
 	"mime"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -193,6 +194,141 @@ func TestTelegramSendFile_PhotoOrDocument(t *testing.T) {
 	_, err = tool.Execute(map[string]any{"chat_id": "42", "file_path": filepath.Join(dir, "none.png")})
 	require.ErrorContains(t, err, "telegram_send_file: open ")
 	assert.Equal(t, 1, api.count())
+}
+
+// slack_send_file asks Slack for an upload address, sends the file there
+// without the token, and shares it in the channel.
+func TestSlackSendFile_ThreeCalls(t *testing.T) {
+	noBatchTokens(t)
+	t.Setenv("SLACK_TOKEN", "")
+	d, ok := toolDefinitions["slack_send_file"]
+	require.True(t, ok)
+	require.NoError(t, d.HTTP.Validate())
+	file := filepath.Join(t.TempDir(), "sales report.png")
+	require.NoError(t, os.WriteFile(file, []byte("0123456789"), 0o600))
+
+	api := newFakeAPI(t, http.StatusOK,
+		`{"ok":true,"upload_url":"https://files.slack.com/upload/v1/abc?x=1","file_id":"F1","files":[{"id":"F1"}]}`)
+	tool := declaredTool(t, "slack_send_file", map[string]string{"SLACK_BOT_TOKEN": "xoxb-1"})
+	out, err := tool.Execute(map[string]any{
+		"channel": "C1", "file_path": file, "comment": "Sales & more", "thread_ts": "12.34",
+	})
+	require.NoError(t, err)
+	assert.Contains(t, out, `"files":[{"id":"F1"}]`)
+	require.Equal(t, 3, api.count())
+
+	ask, send, share := api.reqs[0], api.reqs[1], api.reqs[2]
+	assert.Equal(t, "slack.com", ask.Host)
+	assert.Equal(t, "/api/files.getUploadURLExternal", ask.Path)
+	assert.Equal(t, "filename=sales+report.png&length=10", ask.RawQuery)
+	assert.Equal(t, "Bearer xoxb-1", ask.Header.Get("Authorization"))
+
+	assert.Equal(t, "files.slack.com", send.Host)
+	assert.Equal(t, "/upload/v1/abc", send.Path)
+	assert.Empty(t, send.Header.Get("Authorization"), "the token stays with slack.com/api")
+	_, params, err := mime.ParseMediaType(send.Header.Get("Content-Type"))
+	require.NoError(t, err)
+	form, err := multipart.NewReader(strings.NewReader(send.Body), params["boundary"]).ReadForm(1 << 20)
+	require.NoError(t, err)
+	require.Len(t, form.File["file"], 1)
+	assert.Equal(t, "sales report.png", form.File["file"][0].Filename)
+
+	assert.Equal(t, "/api/files.completeUploadExternal", share.Path)
+	assert.Equal(t, "Bearer xoxb-1", share.Header.Get("Authorization"))
+	got, err := url.ParseQuery(share.Body)
+	require.NoError(t, err)
+	assert.JSONEq(t, `[{"id":"F1","title":"sales report.png"}]`, got.Get("files"))
+	assert.Equal(t, "C1", got.Get("channel_id"))
+	assert.Equal(t, "Sales & more", got.Get("initial_comment"))
+	assert.Equal(t, "12.34", got.Get("thread_ts"))
+
+	// title replaces the name of the file, and what is not given is not sent.
+	_, err = tool.Execute(map[string]any{"channel": "C1", "file_path": file, "title": `Sales "Q1"`})
+	require.NoError(t, err)
+	got, err = url.ParseQuery(api.last(t).Body)
+	require.NoError(t, err)
+	assert.JSONEq(t, `[{"id":"F1","title":"Sales \"Q1\""}]`, got.Get("files"))
+	assert.False(t, got.Has("initial_comment"))
+	assert.False(t, got.Has("thread_ts"))
+
+	// A file that is not there is an error before any request.
+	before := api.count()
+	_, err = tool.Execute(map[string]any{"channel": "C1", "file_path": file + ".none"})
+	require.ErrorContains(t, err, "slack_send_file: ")
+	assert.Equal(t, before, api.count())
+}
+
+// A refusal of Slack names the step, the scope and what to do.
+func TestSlackSendFile_Refusals(t *testing.T) {
+	noBatchTokens(t)
+	file := filepath.Join(t.TempDir(), "a.png")
+	require.NoError(t, os.WriteFile(file, []byte("png"), 0o600))
+	args := map[string]any{"channel": "general", "file_path": file}
+
+	api := newFakeAPI(t, http.StatusOK, `{"ok":false,"error":"missing_scope","needed":"files:write"}`)
+	tool := declaredTool(t, "slack_send_file", map[string]string{"SLACK_BOT_TOKEN": "xoxb-1"})
+	_, err := tool.Execute(args)
+	require.ErrorContains(t, err,
+		"slack_send_file: step upload: Slack refused the call: missing_scope (the app needs the scope files:write")
+	assert.Equal(t, 1, api.count(), "no file goes out after a refusal")
+
+	// An address that is not https gets no file.
+	api = newFakeAPI(t, http.StatusOK, `{"ok":true,"upload_url":"http://files.example/up","file_id":"F1"}`)
+	_, err = tool.Execute(args)
+	require.ErrorContains(t, err, "slack_send_file: step sent: ")
+	require.ErrorContains(t, err, "not an https address")
+	assert.Equal(t, 1, api.count())
+}
+
+// discord_send_file sends the file and the text in one multipart call.
+func TestDiscordSendFile_Multipart(t *testing.T) {
+	noBatchTokens(t)
+	d, ok := toolDefinitions["discord_send_file"]
+	require.True(t, ok)
+	require.NoError(t, d.HTTP.Validate())
+	file := filepath.Join(t.TempDir(), "sales.png")
+	require.NoError(t, os.WriteFile(file, []byte("png"), 0o600))
+
+	api := newFakeAPI(t, http.StatusOK, `{"id":"9","attachments":[{"url":"https://cdn.example/sales.png"}]}`)
+	tool := declaredTool(t, "discord_send_file", map[string]string{"DISCORD_BOT_TOKEN": "tok"})
+	readForm := func() *multipart.Form {
+		req := api.last(t)
+		assert.Equal(t, "discord.com", req.Host)
+		assert.Equal(t, "/api/v10/channels/77/messages", req.Path)
+		assert.Equal(t, "Bot tok", req.Header.Get("Authorization"))
+		_, params, err := mime.ParseMediaType(req.Header.Get("Content-Type"))
+		require.NoError(t, err)
+		form, err := multipart.NewReader(strings.NewReader(req.Body), params["boundary"]).ReadForm(1 << 20)
+		require.NoError(t, err)
+		require.Len(t, form.File["files[0]"], 1)
+		assert.Equal(t, "sales.png", form.File["files[0]"][0].Filename)
+		return form
+	}
+
+	out, err := tool.Execute(map[string]any{
+		"channel_id": "77", "file_path": file, "content": `Sales "Q1"`, "reply_to": "55",
+	})
+	require.NoError(t, err)
+	assert.Contains(t, out, `"id":"9"`)
+	form := readForm()
+	require.Len(t, form.Value["payload_json"], 1)
+	assert.JSONEq(
+		t,
+		`{"content":"Sales \"Q1\"","message_reference":{"message_id":"55"}}`,
+		form.Value["payload_json"][0],
+	)
+
+	_, err = tool.Execute(map[string]any{"channel_id": "77", "file_path": file, "reply_to": "55"})
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"message_reference":{"message_id":"55"}}`, readForm().Value["payload_json"][0])
+
+	_, err = tool.Execute(map[string]any{"channel_id": "77", "file_path": file, "content": "hi"})
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"content":"hi"}`, readForm().Value["payload_json"][0])
+
+	_, err = tool.Execute(map[string]any{"channel_id": "77", "file_path": file})
+	require.NoError(t, err)
+	assert.Empty(t, readForm().Value["payload_json"])
 }
 
 // A text over the limit of the service goes out as more than one message.

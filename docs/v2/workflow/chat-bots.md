@@ -148,7 +148,7 @@ Then `files:` of the chat has `"{{ get('photo').savedTo }}"`. `secret('slack_tok
 
 ## Answer with a picture or a file
 
-`telegram_post` sends text. To answer with a chart, a PDF or another file that the bot made, use the `telegram_send_file` component: it uploads the file to the chat.
+`telegram_post`, `slack_post` and `discord_post` send text. To answer with a chart, a PDF or another file that the bot made, use the `telegram_send_file`, `slack_send_file` or `discord_send_file` component: it uploads the file to the chat.
 
 <div v-pre>
 
@@ -185,14 +185,45 @@ component:
 - Telegram takes a photo of at most 10 MB and a document of at most 50 MB.
 - A model in a `loop:` can send a file itself: add `telegram_send_file` to its `tools:`.
 
-On Slack and Discord there is no such component yet: send the numbers as text, or a link to the file.
+On Slack and Discord the step is the same with other names:
+
+<div v-pre>
+
+```yaml
+# Slack
+component:
+  name: slack_send_file
+  with:
+    channel: "{{ input('channel') }}"                 # the ID of the channel, not its name
+    file_path: "{{ get('chart').file_path }}"
+    comment: "Sales by month"                         # optional: the text of the message
+    thread_ts: "{{ input('thread_ts') ?? input('ts') }}"  # optional: answer in the thread
+```
+
+```yaml
+# Discord
+component:
+  name: discord_send_file
+  with:
+    channel_id: "{{ input('channel_id') }}"
+    file_path: "{{ get('chart').file_path }}"
+    content: "Sales by month"                         # optional, at most 2000 characters
+    reply_to: "{{ input('id') }}"                     # optional: answer this message
+```
+
+</div>
+
+- Slack: add the scope `files:write` to the app under **OAuth & Permissions**, and install the app again. Without it the step fails with `missing_scope (the app needs the scope files:write ...)`. `title:` sets the title that Slack shows for the file.
+- Discord: the bot needs the permission **Attach Files**. A file can have at most 10 MB.
+- Both show a `.png` or `.jpg` picture in the channel. Neither shows an `.svg` as a picture.
+- A model in a `loop:` can use `slack_send_file` and `discord_send_file` as tools too.
 
 ## Slack
 
 1. On [api.slack.com/apps](https://api.slack.com/apps), create an app. Turn on **Socket Mode**, and make an app-level token with the scope `connections:write`. This is `SLACK_APP_TOKEN` (`xapp-`).
 2. In **Event Subscriptions**, subscribe to the bot events `app_mention` and `message.im`. The bot then answers when a person names it, and in direct messages. To get each message of a channel, add `message.channels`.
    For direct messages, open **App Home** and allow people to send messages from the **Messages** tab.
-3. In **OAuth & Permissions**, add the scope `chat:write`. Install the app. The bot token is `SLACK_BOT_TOKEN` (`xoxb-`).
+3. In **OAuth & Permissions**, add the scope `chat:write` (and `files:write` when the bot sends files). Install the app. The bot token is `SLACK_BOT_TOKEN` (`xoxb-`).
 4. In a channel, invite the bot: `/invite @your-bot`.
 
 <div v-pre>

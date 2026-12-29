@@ -1,0 +1,44 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: slack_send_file
+  description: Send a picture or another file to a Slack channel or thread
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: channel
+      type: string
+      required: true
+      description: "The ID of the channel to send to: input('channel') of the message that the bot answers. Not the name of the channel"
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the file to send. Slack shows a picture in the channel"
+    - name: comment
+      type: string
+      description: "The text of the message that holds the file"
+    - name: title
+      type: string
+      description: "The title that Slack shows for the file. Without it: the name of the file"
+    - name: thread_ts
+      type: string
+      description: "The ts of the message to answer in its thread"
+  # The Slack reply, parsed from JSON. A missing token is an error that names its sources.
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Slack file
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/slack_send_file/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        channel: "{{ get('slack_send_file.channel') }}"
+        file_path: "{{ get('slack_send_file.file_path') }}"
+        comment: "{{ get('slack_send_file.comment') }}"
+        title: "{{ get('slack_send_file.title') }}"
+        thread_ts: "{{ get('slack_send_file.thread_ts') }}"

@@ -1,4 +1,4 @@
-version: 1.29.0
+version: 1.30.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -100,6 +100,7 @@ tools:
   github_patch: T1        # closes and edits issues, pull requests and comments
   github_put: T1          # writes files and merges pull requests
   slack_post: T1          # sends, updates and deletes messages
+  slack_send_file: T1     # sends a file to a channel
   notion_post: T1         # creates pages (also search and database queries)
   notion_patch: T1        # updates and archives pages and blocks
   airtable_post: T1
@@ -111,6 +112,7 @@ tools:
   telegram_send_file: T1  # sends a file to a chat
   whatsapp_post: T1       # sends WhatsApp messages
   discord_post: T1        # sends messages and reactions
+  discord_send_file: T1   # sends a file to a channel
   google_cache_create: T1
   google_cache_delete: T1
   email_read: T1          # reads private mail, can mark it read and save attachments
