@@ -77,7 +77,7 @@ func TestShellSetAndVar(t *testing.T) {
 	assert.Equal(t, `$env:KDEPS_API_AUTH_TOKEN = "<token>"`, shellSet("KDEPS_API_AUTH_TOKEN", "<token>"))
 	assert.Equal(t, "$env:X", shellVar("X"))
 	onShell(t, "linux", "/bin/bash")
-	assert.Equal(t, "export KDEPS_API_AUTH_TOKEN=<token>", shellSet("KDEPS_API_AUTH_TOKEN", "<token>"))
+	assert.Equal(t, `export KDEPS_API_AUTH_TOKEN="<token>"`, shellSet("KDEPS_API_AUTH_TOKEN", "<token>"))
 	assert.Equal(t, "$X", shellVar("X"))
 }
 

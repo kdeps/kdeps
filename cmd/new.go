@@ -152,7 +152,11 @@ func RunNewWithFlags(cmd *cobra.Command, args []string, flags *NewFlags) error {
 	}
 	data := buildNewTemplateData(agentName)
 
-	fmt.Fprintf(os.Stdout, "\nCreating agent: %s\n\n", agentName)
+	what := "project"
+	if templateName == kindAgency {
+		what = kindAgency
+	}
+	fmt.Fprintf(os.Stdout, "\nCreating %s: %s\n\n", what, agentName)
 	if projectErr := generator.GenerateProject(templateName, outputDir, data); projectErr != nil {
 		return fmt.Errorf("failed to generate project: %w", projectErr)
 	}

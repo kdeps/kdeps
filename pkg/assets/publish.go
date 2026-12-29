@@ -157,6 +157,15 @@ func bundleOf(fsys fs.FS, dir string) ([]byte, error) {
 		return nil, err
 	}
 	b := Bundle{Header: h, Files: map[string]string{}}
+	// The keys that are not the header go into the bundle as they are.
+	var keys struct {
+		Header `               yaml:",inline"`
+		Extra  map[string]any `yaml:",inline"`
+	}
+	if err = yaml.Unmarshal(manifest, &keys); err != nil {
+		return nil, err
+	}
+	b.Extra = keys.Extra
 	walkErr := fs.WalkDir(fsys, dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err

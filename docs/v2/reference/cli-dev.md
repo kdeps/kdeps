@@ -72,7 +72,7 @@ export KDEPS_API_AUTH_TOKEN=dev-token      # Required when apiServer is configur
 kdeps run workflow.yaml                    # Run from file
 kdeps run ./my-agent/                      # Run from a directory containing workflow.yaml
 kdeps run myapp.kdeps                      # Run from package
-kdeps run --dev                            # Hot reload
+kdeps run --dev                            # Load the project again on each save
 kdeps run workflow.yaml --debug            # Debug logging
 kdeps run workflow.yaml --port 8080        # Serve on port 8080
 kdeps run workflow.yaml --interactive      # prompt alongside server
@@ -173,7 +173,7 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 Set these environment variables or run 'kdeps env' to generate them:
 
 # sql connection "main"
-export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION=<secret>
+export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="<secret>"
 
 Error: missing runtime configuration: sql connection "main"
 ```
