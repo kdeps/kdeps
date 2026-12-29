@@ -257,6 +257,8 @@ Override the path at runtime:
 kdeps run workflow.yaml --file /path/to/document.txt
 ```
 
+`--file` also works on a workflow that names no file source, when the workflow starts no server and has no `listen:`: kdeps reads the file and runs the workflow one time. On a workflow with an `apiServer`, a `webServer` or `listen:`, kdeps says that `--file` is not used. Such a workflow gets a file as an upload of a request.
+
 The workflow runs one time and prints its result (the target resource's output) as JSON on stdout. The progress and log lines go to stderr, so you can pipe the result or write it to a file:
 
 ```bash

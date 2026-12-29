@@ -19,11 +19,13 @@
 package cmd
 
 import (
+	"fmt"
 	"os"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 func executionModeFor(workflow *domain.Workflow) executionMode {
@@ -66,6 +68,7 @@ func dispatchExecution(
 	}
 
 	mode := executionModeForFunc(workflow)
+	noteFileNotUsed(mode, fileArg)
 	if isServerMode(mode) {
 		stopListeners := startServerListeners(eng, workflow, workflowPath, debugMode)
 		defer stopListeners() // after the server stops: finish the listener events
@@ -82,9 +85,22 @@ func dispatchExecution(
 	case execModeListen:
 		return execListenWithEngineFn(eng, workflow, workflowPath, debugMode)
 	case execModeSingleRun:
+		if fileArg != "" {
+			// --file says what the run is about, also without sources: [file].
+			return execFileRunnerWithEngineFn(eng, workflow, debugMode, fileArg)
+		}
 		return execSingleRunWithEngineFn(eng, workflow)
 	}
 	return nil
+}
+
+// noteFileNotUsed says that --file has no effect on a workflow that waits for
+// requests or events: without a word the file would seem to be read.
+func noteFileNotUsed(mode executionMode, fileArg string) {
+	if fileArg == "" || mode == execModeFile || mode == execModeSingleRun {
+		return
+	}
+	fmt.Fprintln(os.Stderr, notices.Text("run.file_not_used", "file", fileArg))
 }
 
 // isServerMode reports whether mode starts an API or web server, which can

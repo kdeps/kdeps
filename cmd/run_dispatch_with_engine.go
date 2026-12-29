@@ -36,6 +36,7 @@ func dispatchExecutionWithEngine(
 ) error {
 	kdeps_debug.Log("enter: dispatchExecutionWithEngine")
 	mode := executionModeForFunc(workflow)
+	noteFileNotUsed(mode, fileArg)
 	if isServerMode(mode) {
 		stopListeners := startServerListeners(eng, workflow, workflowPath, debugMode)
 		defer stopListeners() // after the server stops: finish the listener events
@@ -52,6 +53,10 @@ func dispatchExecutionWithEngine(
 	case execModeListen:
 		return execListenWithEngineFn(eng, workflow, workflowPath, debugMode)
 	case execModeSingleRun:
+		if fileArg != "" {
+			// --file says what the run is about, also without sources: [file].
+			return execFileRunnerWithEngineFn(eng, workflow, debugMode, fileArg)
+		}
 		return execSingleRunWithEngineFn(eng, workflow)
 	}
 	return nil
