@@ -61,6 +61,7 @@ component:
 <div v-pre>
 
 ```yaml
+# resources/fetch-source.yaml
 # Fetch from source database
 actionId: fetchSource
 component:
@@ -72,6 +73,7 @@ component:
       - "{{ get('last_sync') }}"
 
 ---
+# resources/sync-products.yaml
 # Insert into destination database
 actionId: syncProducts
 flow:
@@ -98,6 +100,7 @@ component:
 <div v-pre>
 
 ```yaml
+# resources/search-products.yaml
 # Search database
 actionId: searchProducts
 component:
@@ -114,6 +117,7 @@ component:
     format: json
 
 ---
+# resources/enhanced-search.yaml
 # Enhance with LLM
 actionId: enhancedSearch
 flow:

@@ -193,7 +193,7 @@ flow:
     action: continue
     expr:
       - set('lastError', error.message, 'session')
-      - set('errorCount', get('errorCount', 'session') + 1, 'session')
+      - set('errorCount', (get('errorCount', 'session') ?? 0) + 1, 'session')   # ?? 0: there is no count before the first error
       - set('errorTimestamp', info('timestamp'))
     fallback:
       error: true
@@ -304,6 +304,8 @@ flow:
 
 ### Database fallback
 
+Each part between the `---` lines is one file in `resources/`. kdeps reads only the first step of a file, so do not put two steps in one file.
+
 <div v-pre>
 
 ```yaml
@@ -322,6 +324,7 @@ flow:
     action: continue      # no fallback: a failure returns {"_error": {...}}
 
 ---
+# resources/query-replica.yaml
 actionId: queryReplica
 flow:
   requires:
@@ -358,6 +361,7 @@ flow:
     action: continue      # no fallback: a failure returns {"_error": {...}}
 
 ---
+# resources/fallback-llm.yaml
 actionId: fallbackLLM
 flow:
   requires:
@@ -371,6 +375,7 @@ chat:
     prompt: "{{ get('q') }}"
 
 ---
+# resources/response.yaml
 actionId: response
 flow:
   requires:

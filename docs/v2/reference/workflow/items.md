@@ -73,7 +73,7 @@ before:
   - set('next', item.next())
   - set('idx', item.index())
   - set('cnt', item.count())
-  - set('all', item.values())
+  - set('all', get('all'))        # item.values() needs the id of a step: see below
 ```
 
 ### Comparison: get() vs item.method()
@@ -85,9 +85,9 @@ before:
 | `get('next')` | `item.next()` | Next item |
 | `get('index')` | `item.index()` | Current index |
 | `get('count')` | `item.count()` | Total items |
-| `get('all')` | `item.values()` | All items array |
+| `get('all')` | none: `item.values()` needs the id of a step | All items array |
 
-Both syntaxes are equivalent. Use whichever is more readable for your use case.
+The two forms give the same value. Use the one that is easier to read.
 
 ### Example: using item object
 
@@ -149,11 +149,16 @@ chat:
 
 ## Accessing all item values
 
-After the items run, you can access all collected values from a resource that uses items:
+A later step can read the results of a step that uses items, and the list of its items:
+
+| You want | Use |
+|---|---|
+| the results, one for each item | `get('processItems')` |
+| the items that the step ran on | `item.values('processItems')` |
 
 ### Using `item.values(actionID)`
 
-Pass an action ID to `item.values()` to get all iteration values from a specific resource:
+Pass an action ID to `item.values()` to get the list of items of that step:
 
 ```yaml
 # resources/collect-results.yaml
@@ -162,17 +167,18 @@ flow:
   requires:
     - processItems
 before:
-  # Get all values from processItems resource
-  - set('allResults', item.values('processItems'))
+  - set('allItems', item.values('processItems'))   # the items
+  - set('allResults', get('processItems'))         # the results
   - set('resultCount', len(get('allResults')))
 
 apiResponse:
   response:
+    items: get('allItems')
     results: get('allResults')
     count: get('resultCount')
 ```
 
-**Note:** `item.values()` without arguments returns all items for the current iteration context (equivalent to `get('all')`). With an action ID, it returns all values from that specific resource's items iteration.
+**Note:** `item.values()` with no action ID is an error. In the step that has the `items:`, use `get('all')` for the list of its items.
 
 ## Examples
 
@@ -181,8 +187,8 @@ apiResponse:
 <div v-pre>
 
 ```yaml
+# resources/example.yaml
 flow:
-  # resources/example.yaml
   items:
     - "apple"
     - "banana"
@@ -202,8 +208,8 @@ chat:
 <div v-pre>
 
 ```yaml
+# resources/example.yaml
 flow:
-  # resources/example.yaml
   items:
     - "Introduction"
     - "Main Content"
@@ -224,8 +230,8 @@ chat:
 <div v-pre>
 
 ```yaml
+# resources/example.yaml
 flow:
-  # resources/example.yaml
   items:
     - "process"
     - "skip_this"
@@ -251,8 +257,8 @@ To run only some of the items, use `skip` on the value:
 <div v-pre>
 
 ```yaml
+# resources/example.yaml
 flow:
-  # resources/example.yaml
   items:
     - "Task 1|high"
     - "Task 2|low"

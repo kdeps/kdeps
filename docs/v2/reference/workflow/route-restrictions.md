@@ -47,6 +47,7 @@ When a step has `methods:`:
 **CRUD Operations:**
 
 ```yaml
+# resources/create-item.yaml
 # Create - POST only
 actionId: createItem
 validations:
@@ -59,6 +60,7 @@ component:
     params: ["{{ get('name') }}"]
 
 ---
+# resources/get-item.yaml
 # Read - GET only
 actionId: getItem
 validations:
@@ -71,6 +73,7 @@ component:
     params: ["{{ get('id') }}"]
 
 ---
+# resources/update-item.yaml
 # Update - PUT/PATCH
 actionId: updateItem
 validations:
@@ -85,6 +88,7 @@ component:
       - "{{ get('id') }}"
 
 ---
+# resources/delete-item.yaml
 # Delete - DELETE only
 actionId: deleteItem
 validations:
@@ -134,6 +138,7 @@ A pattern with `/*` matches the address before the `/*` too, and each address be
 <div v-pre>
 
 ```yaml
+# resources/api-v1-handler.yaml
 # V1 API handler
 actionId: apiV1Handler
 validations:
@@ -143,6 +148,7 @@ chat:
     prompt: "V1 API: {{ get('q') }}"
 
 ---
+# resources/api-v2-handler.yaml
 # V2 API handler (different model)
 actionId: apiV2Handler
 validations:
@@ -157,6 +163,7 @@ chat:
 **Admin vs Public routes:**
 
 ```yaml
+# resources/public-content.yaml
 # Public content
 actionId: publicContent
 validations:
@@ -170,6 +177,7 @@ component:
     query: "SELECT * FROM content WHERE is_public = true"
 
 ---
+# resources/admin-content.yaml
 # Admin content (requires a header)
 actionId: adminContent
 validations:
@@ -207,6 +215,7 @@ component:
       - "{{ get('email') }}"
 
 ---
+# resources/user-get.yaml
 actionId: userGet
 validations:
   methods: [GET]

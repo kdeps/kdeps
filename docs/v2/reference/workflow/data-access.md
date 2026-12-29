@@ -36,8 +36,8 @@ An environment variable has its own function: `env('API_KEY')`. `'env'` is not a
 To read a resource output, use the same method. `get('llm')` returns the output of the `llm` resource:
 
 ```yaml
+# resources/example.yaml
 flow:
-  # resources/example.yaml
   requires: [llm]
 apiResponse:
   response:

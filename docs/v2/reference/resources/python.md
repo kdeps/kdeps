@@ -160,8 +160,8 @@ component:
 </div>
 
 ```yaml
+# resources/response.yaml
 flow:
-  # resources/response.yaml
   requires: [summarize]
 apiResponse:
   success: true

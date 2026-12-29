@@ -59,8 +59,8 @@ before:
 | Loop | Items equivalent | Description |
 |------|-----------------|-------------|
 | `loop.index()` | `item.index()` | Current index (0-based) |
-| `loop.count()` | `item.count()` | Current count (1-based) |
-| `loop.results()` | `item.values()` | All prior results |
+| `loop.count()` | `item.index() + 1` | Current count (1-based). `item.count()` is the total number of items |
+| `loop.results()` | none | The results of the iterations before this one |
 | `set('key', val, 'loop')` | `set('key', val, 'item')` | Loop-scoped storage |
 | `get('key', 'loop')` | `get('key', 'item')` | Read loop-scoped value |
 
@@ -72,9 +72,10 @@ To keep variables in the loop context, use `'loop'` as a storage type hint. This
 
 ```yaml
 # resources/example.yaml
-loop:
-  while: "default(get('step', 'loop'), 0) < 3"
-  maxIterations: 10
+flow:
+  loop:
+    while: "default(get('step', 'loop'), 0) < 3"
+    maxIterations: 10
 before:
   - "{{ set('step', loop.count(), 'loop') }}"
 ```
@@ -89,9 +90,10 @@ before:
 
 ```yaml
 # resources/example.yaml
-loop:
-  while: "len(loop.results()) < 3"
-  maxIterations: 10
+flow:
+  loop:
+    while: "len(loop.results()) < 3"
+    maxIterations: 10
 before:
   - "{{ set('n', loop.count()) }}"
 ```
@@ -107,8 +109,8 @@ When `apiResponse` is present, every iteration produces one response map. Multip
 <div v-pre>
 
 ```yaml
+# resources/example.yaml
 flow:
-  # resources/example.yaml
   loop:
     while: "loop.index() < 3"
     maxIterations: 10
@@ -137,9 +139,10 @@ No iterations -> empty slice. One iteration -> the response itself, not a slice.
 
 ```yaml
 # resources/example.yaml
-loop:
-  while: "true"
-  maxIterations: 50000   # allow up to 50k iterations
+flow:
+  loop:
+    while: "true"
+    maxIterations: 50000   # allow up to 50k iterations
 ```
 
 ## `every:` - repeated scheduled tasks
@@ -149,8 +152,8 @@ To pause the loop for a fixed duration between iterations, add `every:`. This ma
 <div v-pre>
 
 ```yaml
+# resources/example.yaml
 flow:
-  # resources/example.yaml
   loop:
     while: "loop.index() < 10"
     every: "5s"           # wait 5 seconds between each iteration
@@ -166,7 +169,7 @@ apiResponse:
 
 </div>
 
-kdeps skips the sleep after the last iteration. As a result, the caller receives results with no unnecessary delay at the end.
+When `maxIterations` ends the loop, kdeps does not wait after the last iteration. When `while:` ends the loop, kdeps waits one more `every:` and then tests the condition, so the caller gets the results one wait later.
 
 ### Poll until a result is ready
 
@@ -211,8 +214,8 @@ Use `at:` to fire the loop body at a list of specific dates and/or times, in ord
 <div v-pre>
 
 ```yaml
+# resources/example.yaml
 flow:
-  # resources/example.yaml
   loop:
     while: "loop.index() < 2"
     maxIterations: 10
@@ -289,8 +292,8 @@ Together with `loop.results()` feeding back into the `while` condition, the syst
 <div v-pre>
 
 ```yaml
+# resources/example.yaml
 flow:
-  # resources/example.yaml
   loop:
     while: "loop.index() < 4"
     maxIterations: 100
@@ -309,8 +312,8 @@ apiResponse:
 <div v-pre>
 
 ```yaml
+# resources/example.yaml
 flow:
-  # resources/example.yaml
   loop:
     while: "int(default(get('phase'), 0)) < 3"
     maxIterations: 10

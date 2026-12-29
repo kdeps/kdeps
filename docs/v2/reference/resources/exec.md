@@ -115,6 +115,7 @@ component:
     failOnError: false
 
 ---
+# resources/response.yaml
 actionId: response
 flow:
   requires: [runTests]
@@ -186,6 +187,7 @@ component:
     timeout: 30s
 
 ---
+# resources/response.yaml
 actionId: response
 flow:
   requires: [gitInfo]

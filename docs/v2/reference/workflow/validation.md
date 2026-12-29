@@ -202,9 +202,8 @@ chat:
 ```yaml
 # resources/example.yaml
 validations:
-  methods: [GET]         # only GET
-  methods: [GET, POST]   # GET and POST
-  # omit to allow all methods
+  methods: [GET, POST]   # GET and POST; [GET] for only GET
+  # with no methods: line, the step takes all methods
 ```
 
 ### Route restrictions
@@ -212,9 +211,8 @@ validations:
 ```yaml
 # resources/example.yaml
 validations:
-  routes: [/api/v1/users]                   # single route
-  routes: [/api/v1/users, /api/v1/profiles] # multiple routes
-  # omit to allow all routes
+  routes: [/api/v1/users, /api/v1/profiles]   # two routes; [/api/v1/users] for one
+  # with no routes: line, the step takes all routes
 ```
 
 ### Combined example
