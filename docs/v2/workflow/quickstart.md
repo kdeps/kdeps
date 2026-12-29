@@ -254,6 +254,7 @@ Read the output of the step in `resources/response.yaml` with `get('fetch')`. `k
 
 ## Read next
 
+- [Tutorials](/tutorials/) - build a useful agent from an empty folder, one step at a time
 - [Chat bots](/workflow/chat-bots) - a bot for Telegram, Slack, Discord or WhatsApp
 - [Watch for changes](/workflow/watch) - run on a schedule, or when a page, a feed or a folder changes
 - [Agent loop](/workflow/agent-loop/) - let the model call tools
