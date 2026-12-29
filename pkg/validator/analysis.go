@@ -174,6 +174,9 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// 5b. get('id') of a step that this step does not require.
 	wa.Issues = append(wa.Issues, detectUnrequiredReads(workflow)...)
 
+	// 5c. get('NAME', 'env'), which does not read the environment.
+	wa.Issues = append(wa.Issues, detectGetEnv(workflow)...)
+
 	// 6. items entries written as an expression without {{ }}.
 	wa.Issues = append(wa.Issues, detectBareItemExpressions(workflow)...)
 

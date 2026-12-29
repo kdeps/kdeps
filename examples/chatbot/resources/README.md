@@ -44,7 +44,7 @@ chat:
 #### OpenAI
 ```yaml
 chat:
-  apiKey: "{{ get('OPENAI_API_KEY', 'env') }}"
+  apiKey: "{{ env('OPENAI_API_KEY') }}"
   model:
     backend: openai
     name: gpt-6.2-sol
@@ -53,7 +53,7 @@ chat:
 #### Anthropic (Claude)
 ```yaml
 chat:
-  apiKey: "{{ get('ANTHROPIC_API_KEY', 'env') }}"
+  apiKey: "{{ env('ANTHROPIC_API_KEY') }}"
   model:
     backend: anthropic
     name: claude-sonnet-5-5
@@ -62,7 +62,7 @@ chat:
 #### Google (Gemini)
 ```yaml
 chat:
-  apiKey: "{{ get('GOOGLE_API_KEY', 'env') }}"
+  apiKey: "{{ env('GOOGLE_API_KEY') }}"
   model:
     backend: google
     name: gemini-3.8-flash
@@ -71,7 +71,7 @@ chat:
 #### Groq
 ```yaml
 chat:
-  apiKey: "{{ get('GROQ_API_KEY', 'env') }}"
+  apiKey: "{{ env('GROQ_API_KEY') }}"
   model:
     backend: groq
     name: llama-3.1-70b-versatile
@@ -80,7 +80,7 @@ chat:
 #### Together AI
 ```yaml
 chat:
-  apiKey: "{{ get('TOGETHER_API_KEY', 'env') }}"
+  apiKey: "{{ env('TOGETHER_API_KEY') }}"
   model:
     backend: together
     name: meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo
@@ -89,7 +89,7 @@ chat:
 #### Cohere
 ```yaml
 chat:
-  apiKey: "{{ get('COHERE_API_KEY', 'env') }}"
+  apiKey: "{{ env('COHERE_API_KEY') }}"
   model:
     backend: cohere
     name: command-a-plus-05-2026
@@ -98,7 +98,7 @@ chat:
 #### Mistral AI
 ```yaml
 chat:
-  apiKey: "{{ get('MISTRAL_API_KEY', 'env') }}"
+  apiKey: "{{ env('MISTRAL_API_KEY') }}"
   model:
     backend: mistral
     name: mistral-large-latest
@@ -107,7 +107,7 @@ chat:
 #### Perplexity
 ```yaml
 chat:
-  apiKey: "{{ get('PERPLEXITY_API_KEY', 'env') }}"
+  apiKey: "{{ env('PERPLEXITY_API_KEY') }}"
   model:
     backend: perplexity
     name: sonar
@@ -116,7 +116,7 @@ chat:
 #### DeepSeek
 ```yaml
 chat:
-  apiKey: "{{ get('DEEPSEEK_API_KEY', 'env') }}"
+  apiKey: "{{ env('DEEPSEEK_API_KEY') }}"
   model:
     backend: deepseek
     name: deepseek-chat
