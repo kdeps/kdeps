@@ -20,6 +20,7 @@ package worktree_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -89,7 +90,7 @@ func TestManyCopiesChangeOneRepository(t *testing.T) {
 			}
 			assert.Equal(t, "n\n", read(t, c.Dir(), "new.txt"))
 			assert.Equal(t, "s\n", read(t, c.Dir(), "staged.txt"))
-			write(t, c.Dir(), "out/"+string(rune('a'+i))+".txt", "x\n")
+			write(t, c.Dir(), fmt.Sprintf("out/%d.txt", i), "x\n")
 			res, err := c.Finish(t.Context(), false)
 			assert.NoError(t, err)
 			assert.Len(t, res.Files, 1)
