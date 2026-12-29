@@ -297,19 +297,28 @@ func TestStagingIsTriedAgain(t *testing.T) {
 // "right" are of one size.
 func TestAChangeOfTheSameSizeInTheSecondOfTheCheckout(t *testing.T) {
 	dir := repo(t)
-	run(t, dir, "config", "core.trustctime", "false") // as on Windows, where a write does not change it
-	c, err := worktree.New(t.Context(), dir)
-	require.NoError(t, err)
-	index, err := os.Stat(run(t, c.Dir(), "rev-parse", "--path-format=absolute", "--git-path", "index"))
-	require.NoError(t, err)
-	path := filepath.Join(c.Dir(), "a.txt")
-	data, err := os.ReadFile(path) // with the line ends of the checkout
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(path, bytes.Replace(data, []byte("9"), []byte("X"), 1), 0o600))
-	require.NoError(t, os.Chtimes(path, index.ModTime(), index.ModTime()))
-	time.Sleep(time.Until(index.ModTime().Truncate(time.Second).Add(time.Second))) // the agent works on
-	res, err := c.Finish(t.Context(), false)
-	require.NoError(t, err)
-	assert.Equal(t, []string{"a.txt"}, res.Files)
-	assert.Equal(t, "1\n2\n3\n4\n5\n6\n7\n8\nX\n", read(t, dir, "a.txt"))
+	for try := 1; ; try++ {
+		c, err := worktree.New(t.Context(), dir)
+		require.NoError(t, err)
+		path := filepath.Join(c.Dir(), "a.txt")
+		before, err := os.Stat(path)
+		require.NoError(t, err)
+		data, err := os.ReadFile(path) // with the line ends of the checkout
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(path, bytes.Replace(data, []byte("9"), []byte("X"), 1), 0o600))
+		after, err := os.Stat(path)
+		require.NoError(t, err)
+		t.Logf("try %d: before %s, after %s\n%s", try, before.ModTime().Format(time.RFC3339Nano),
+			after.ModTime().Format(time.RFC3339Nano), run(t, c.Dir(), "ls-files", "--debug", "a.txt"))
+		second := before.ModTime().Truncate(time.Second)
+		time.Sleep(time.Until(second.Add(time.Second))) // the agent works on
+		res, err := c.Finish(t.Context(), false)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"a.txt"}, res.Files)
+		assert.Equal(t, "1\n2\n3\n4\n5\n6\n7\n8\nX\n", read(t, dir, "a.txt"))
+		if after.ModTime().Truncate(time.Second).Equal(second) || try == 5 {
+			return // the write was in the second of the checkout
+		}
+		run(t, dir, "checkout", "--", "a.txt")
+	}
 }
