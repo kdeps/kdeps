@@ -1,0 +1,22 @@
+# One coordinator that answers each query with many models.
+#   kdeps llm coordinator --file coordinator.yaml
+#   kdeps llm coordinator --file coordinator.yaml --ask "Why is the sky blue?"
+pick: 8          # how many models answer one query, or all
+enough: 6        # merge when this many answered (default: wait for all)
+timeout: 60s     # the cutoff for slow models
+
+subagents:
+  max: 5         # split a query with parts into 2 to 5 tasks
+
+merge:           # the model that merges the answers
+  base_url: http://192.168.1.50:8000/v1
+  model: llama3.2
+
+pool:
+  - base_url: http://192.168.1.51:8000/v1    # every model that this server lists
+  - base_url: http://192.168.1.52:8000/v1
+    model: qwen3-coder
+    good_at: [code, math]
+  - base_url: http://192.168.1.53:8000/v1
+    model: mistral
+    good_at: [law, writing]

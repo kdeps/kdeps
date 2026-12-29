@@ -224,6 +224,8 @@ kdeps bundle prepackage my-agent-1.0.0.kdeps --include-models # binary with the 
 
 API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The vault ships with the image; give it `KDEPS_VAULT_PASSWORD` at run time.
 
+`kdeps llm coordinator` answers one query with many models on your servers, and merges their answers into one.
+
 See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
 
 ## How kdeps compares

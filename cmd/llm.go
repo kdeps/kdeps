@@ -48,5 +48,6 @@ select an engine recipe and model only.`,
 	cmd.AddCommand(newLLMBuildCmd())
 	cmd.AddCommand(newLLMRunCmd())
 	cmd.AddCommand(newLLMExportCmd())
+	cmd.AddCommand(newLLMCoordinatorCmd())
 	return cmd
 }

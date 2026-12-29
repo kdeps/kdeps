@@ -136,6 +136,64 @@ When `LLM_API_KEY` is set, the server asks each client for that key. When `HF_TO
 
 Downloaded models stay in the Docker volume `kdeps-llm-<engine>-models`, so the next start does not download them again. To delete them, run `docker volume rm kdeps-llm-ollama-models`.
 
+## kdeps llm coordinator
+
+Answer each query with many models. The coordinator is an OpenAI-compatible server in front of a pool of model servers. It needs no Docker.
+
+| Flag | Description |
+|------|-------------|
+| `-f` / `--file` | File with the pool (default `coordinator.yaml`) |
+| `--ask` | Answer this one question and stop. The answer goes to stdout, the numbers go to stderr |
+| `--host` | Address to listen on (default `127.0.0.1`). `0.0.0.0` lets in other computers |
+| `-p` / `--port` | Port (default 8100) |
+
+```bash
+kdeps llm coordinator --ask "Why is the sky blue?"
+LLM_API_KEY=my-key kdeps llm coordinator --file my-pool.yaml --host 0.0.0.0
+```
+
+When `LLM_API_KEY` is set, clients must send that key.
+
+### The coordinator file
+
+| Key | Description |
+|-----|-------------|
+| `name` | The model name for clients (default `coordinator`) |
+| `pick` | How many models answer one query: a number or `all` (default 8) |
+| `enough` | Merge when this many models answered. The default waits for all |
+| `timeout` | The cutoff for the answers (default `60s`). The coordinator merges the answers that it has then |
+| `parallel` | How many models are asked at the same time (default 200) |
+| `subagents.max` | The most tasks for one query, from 2 to `merge.group`. The default 0 does not split |
+| `subagents.pick` | How many models do each task (default 1) |
+| `merge.base_url`, `merge.model` | The model that merges the answers (required) |
+| `merge.group` | How many answers one merge reads (default 10). More answers take more rounds |
+| `merge.max_chars` | How much of each answer a merge reads (default 6000 characters) |
+| `merge.parallel` | How many merges run at the same time (default 4) |
+| `merge.timeout` | The time limit of one round (default `5m`) |
+| `pool[].base_url` | An OpenAI-compatible server (required) |
+| `pool[].model` | One model of the server. The default is every model that the server lists |
+| `pool[].good_at` | Topics. The coordinator prefers these models for a query about one of them |
+| `api_key_env` | For `merge` and each `pool` entry: the name of the variable with the API key |
+
+### How a query is answered
+
+1. If `subagents.max` is set, the merge model splits a query with parts into tasks. Each task goes to its own models.
+2. If `pick` is smaller than the pool, the coordinator prefers models whose `good_at` fits the query. The merge model chooses the topics.
+3. The coordinator asks the models at the same time. If a model fails, the next model of the pool gets the query.
+4. The merge model merges the answers in groups, in rounds, until one answer is left. With `merge.group: 20`, 2,000 answers take 3 rounds.
+
+- The coordinator asks the servers for their models again every minute.
+- A streamed answer comes in one piece, after the last merge.
+- `usage` in the reply is the sum of the calls that answered. `coordinator` in the reply names the models and the tasks.
+
+### Agent loops and tools
+
+An [agent loop](/workflow/agent-loop/) sends its tools with each request. Only the merge model gets the tools, because calls of tools cannot be merged.
+
+- For a new message of the user, the pool writes a draft first. The merge model gets the draft and the tools.
+- After the result of a tool, the merge model continues alone.
+- A [subagent](/workflow/agent-loop/subagent) of the loop is a loop too. Its task gets a draft in the same way.
+
 ## kdeps llm export k8s
 
 Generate Deployment + Service YAML for a pre-built appliance image (not agent `export k8s`).
