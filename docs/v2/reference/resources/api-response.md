@@ -40,7 +40,7 @@ apiResponse:
     Header-Name: value
   file: out/report.pdf         # send this file as the body, in place of the JSON
   statusCode: 201              # HTTP status, 200 to 599, or an expression (default: 200)
-  meta:                        # optional: model/backend reported in _meta
+  meta:                        # optional: model/backend reported in the meta of the reply
     model: llama3.2:1b
     backend: file
 ```
@@ -136,7 +136,7 @@ apiResponse:
 
 ## Adding metadata
 
-Report a model and backend in the response `_meta` with `meta:`:
+Report a model and backend in the `meta` of the reply with `meta:`:
 
 ```yaml
 # resources/example.yaml
@@ -145,11 +145,11 @@ apiResponse:
   response:
     answer: get('llmResource')
   meta:
-    model: llama3.2:1b         # reported in the response _meta
+    model: llama3.2:1b         # reported in the meta of the reply
     backend: file
 ```
 
-**Automatic Metadata**: If the workflow uses an LLM resource, kdeps automatically adds the model and backend to the response metadata (unless you set them explicitly).
+**Automatic Metadata**: If the workflow uses an LLM resource, kdeps automatically adds the model and backend to the `meta` of a successful JSON reply (unless you set them explicitly). For a model file, `meta.model` is the file name without its folder.
 
 <div v-pre>
 

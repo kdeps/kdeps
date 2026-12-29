@@ -177,7 +177,7 @@ type RequestContext struct {
 	// OnToolCall is told about each tool call of a chat after it ran, for a
 	// caller that shows it; a failure is then logged as information.
 	OnToolCall func(tool string, took time.Duration, err error)
-	// WholeResponse asks for the success and statusCode of the apiResponse
+	// WholeResponse asks for the success, statusCode, model and backend of the apiResponse
 	// with its response:, for a caller that answers an HTTP request. Off, the
 	// caller gets only the response:.
 	WholeResponse bool
