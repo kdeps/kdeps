@@ -227,6 +227,44 @@ The same works on the answer of a model. Ask the model for a table, and `fromMar
 
 To give a model one section at a time, use the sections as [items](/workflow/items): <code v-pre>items: ["{{ fromMarkdown(get('text')).sections }}"]</code>. The step then has the text of each section in <code v-pre>{{ item.text }}</code>.
 
+## Markdown and HTML files for a search
+
+[`load_document`](/workflow/resources/loader) reads the files that an agent answers from. It knows both kinds of file:
+
+- A web page that you saved (`.html`) comes back as Markdown, as `toMarkdown` writes it. The title of the page is in `metadata.title`.
+- The front matter of a Markdown file (`.md`) is in `metadata`, and not in the text. `metadata.title` has its title.
+- With `sections: true`, you get one document for each heading, with the text below it. A search then finds the part of a handbook that answers a question, and not the whole handbook.
+
+```yaml
+# resources/load.yaml
+actionId: load
+component:
+  name: load_document
+  with:
+    source: docs/handbook.md
+    sections: true
+```
+
+Each document has the heading and the headings above it:
+
+```json
+{
+  "content": "## On Windows\n\nUse PowerShell.",
+  "metadata": {
+    "heading": "On Windows",
+    "headings": "Install > On Windows",
+    "level": 2,
+    "owner": "Ana",
+    "source": "docs/handbook.md",
+    "title": "Handbook"
+  }
+}
+```
+
+A heading with no text below it gives no document. A folder (`type: directory`) and a zip file read their `.html` and `.md` files in the same way, one document for each file.
+
+`load_document` reads files. For a page on the web, use [`web_scraper`](/workflow/resources/web-scraper), or `http_request` with `toMarkdown`.
+
 ## What to know
 
 - `toMarkdown` writes Markdown for a model or a person to read. It does not put a `\` before a star or a bracket in the text, so the Markdown of a page with such signs can read differently.

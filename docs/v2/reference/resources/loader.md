@@ -3,7 +3,7 @@
 This page lists every field and option. The [overview](/workflow/resources/loader) shows what it does and a first example.
 
 
-The `load_document` component reads a file, URL, or directory into structured `Document` objects (plain text and metadata). It can also split them into chunks. It is the ingestion step of a RAG pipeline. First load the data. Then give the output to the `vector_store` or `embedding` component, which indexes it.
+The `load_document` component reads a file or a directory into structured `Document` objects (plain text and metadata). It can also split them into chunks. It is the ingestion step of a RAG pipeline. First load the data. Then give the output to the `vector_store` or `embedding` component, which indexes it.
 
 It is a kdeps component from the `components` asset set. Call it with a `component:` resource. You do not install it. It calls the `load_document` tool of the kdeps API. This tool runs the native loader executor. kdeps rejects a workflow that uses `loader:` directly, as primary or in a `before:`/`after:` step.
 
@@ -16,7 +16,7 @@ api: "POST /tools/load_document/call"
 pick: "type?" {shape: diamond}
 text: "text / csv\nread file"
 pdf: "pdf\nextract page text"
-web: "html\nfetch URL, extract text"
+web: "html / markdown\nMarkdown, title, front matter"
 dir: "directory / notion\nevery file, one Document each"
 chunk: "chunkSize > 0?\nrecursive | token | markdown"
 out: "documents + count" {shape: oval}
@@ -24,7 +24,7 @@ call -> api
 api -> pick
 pick -> text: "text | csv"
 pick -> pdf: "pdf"
-pick -> web: "html"
+pick -> web: "html | markdown"
 pick -> dir: "directory | notion"
 text -> chunk
 pdf -> chunk
@@ -64,10 +64,11 @@ component:
 
 | Input | Type | Required | Description |
 |---|---|---|---|
-| `source` | string | yes | File path, URL (for `html`), or directory path |
+| `source` | string | yes | Path of a file or a directory. For a page on the web, use [`web_scraper`](/reference/resources/web-scraper), or save the page with `http_request` (`saveTo`) and load the file |
 | `type` | string | no | One of the [types](#loader-types). Omitted types follow the file extension, and `text` is the type of any other file |
 | `columns` | array | no | CSV and Excel - column filter; empty loads all columns. For a data file: the fields of a record |
 | `records` | string | no | JSON, XML, YAML and TOML - where the records of the file are, such as `orders` or `Invoice.InvoiceLine`. One Document for each record |
+| `sections` | boolean | no | Markdown and HTML - `true` gives one Document for each heading, with the text below it |
 | `password` | string | no | PDF only - decryption password for encrypted PDFs |
 | `chunkSize` | number | no | When > 0, splits each loaded document into chunks of this size |
 | `chunkOverlap` | number | no | Characters of overlap between consecutive chunks |
@@ -79,7 +80,8 @@ component:
 |---|---|
 | `text` | Plain text file, in [any encoding](/workflow/languages#files-that-are-not-utf-8) |
 | `pdf` | PDF file. One Document per page, with its tables as Markdown and the values of its form fields. See [PDF files](/workflow/pdf). If no page has text (a scan), the step fails: use [`ocr_pdf`](/reference/resources/ocr#scanned-pdf) |
-| `html` | A URL - fetches and extracts readable text |
+| `html` | A saved web page (`.html`, `.htm`). One Document in Markdown, with its headings, lists, tables, links and code, and without scripts, styles and forms. `metadata.title` has the title of the page. See [Markdown and web pages](/workflow/markdown-html#markdown-and-html-files-for-a-search) |
+| `markdown` | A Markdown file (`.md`, `.markdown`, `.mdx`). One Document with the Markdown. The values of its front matter are in `metadata`, and not in the text; `metadata.title` has its title. With `sections: true`, one Document for each heading, with `heading`, `level` and `headings` (the headings above it, as `Install > On Windows`) in `metadata` |
 | `docx`, `odt` | Word or OpenDocument text. One Document in Markdown, with headings, lists, tables and footnotes |
 | `xlsx`, `ods` | Excel or OpenDocument spreadsheet. One Document per row of each sheet, as `name: value` lines. The first row with a value has the names. `metadata` has `sheet` and `row` |
 | `pptx`, `odp` | PowerPoint or OpenDocument presentation. One Document per slide, with its notes. `metadata` has `slide` and `total_slides` |
@@ -89,7 +91,7 @@ component:
 | `json`, `xml`, `yaml`, `toml` | A data file, with `records`: one Document per record, as `name: value` lines, with `metadata.row`. Without `records` such a file is `text`: one Document of the file as it is. See [data files](/workflow/data-files#a-document-for-each-record) |
 | `archive` | A zip or tar archive (`.zip`, `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`), or one file that gzip or bzip2 made smaller. Each file in it is read by its own type, and `metadata.filename` has its name in the archive. `notRead` in the output lists the files that gave no Document. See [Zip files and saved emails](/workflow/zip-and-email) |
 | `email` | A saved email (`.eml`, Outlook `.msg`) or a mailbox (`.mbox`). One Document for each email, with who sent it, to whom, when, the subject and the text, and `from`, `to`, `subject`, `date` and `attachments` in `metadata`. Then the Documents of each attachment, with `metadata.filename`. See [Zip files and saved emails](/workflow/zip-and-email#read-a-saved-email-in-a-step) |
-| `directory` | Every file in a directory and its subfolders. A PDF, Office, OpenDocument, `.epub` or `.rtf` file, an archive and a saved email is read by its own type. Any other file gives one Document of its text. A file that is not text (an image) is skipped |
+| `directory` | Every file in a directory and its subfolders. A PDF, Office, OpenDocument, `.epub` or `.rtf` file, a web page, a Markdown file, an archive and a saved email is read by its own type. Any other file gives one Document of its text. A file that is not text (an image) is skipped |
 
 An old Office file (`.xls`, `.doc`, `.ppt`) or one with a password fails with an error that says so. A file that is not text, such as a picture, fails as `type: text`.
 
