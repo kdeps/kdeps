@@ -263,9 +263,29 @@ jobs:
       # tag), with a time limit and three attempts.
       - name: Fetch history
         run: scripts/ci-retry.sh 120 git fetch --quiet --no-tags --unshallow origin ${{ github.sha }} ${{ github.event.pull_request.head.sha }}
+      # No cache from setup-go: its key is go.sum only, so its build cache is
+      # as old as the last change of go.sum, and golangci-lint compiled most
+      # of the code again on each run (73 seconds of a 4 minute job). The
+      # lint-cache job saves the Go caches and the results of golangci-lint
+      # from main once a day; this job reads them.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: 'go.mod'
+          cache: false
+      - name: Lint cache key
+        id: lintcache
+        run: echo "prefix=lint-linux-$(cat .golangci-lint-version)-" >> "$GITHUB_OUTPUT"
+      - name: Restore Go and golangci-lint caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: &lint-cache-paths |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+            ~/.cache/golangci-lint
+          key: ${{ steps.lintcache.outputs.prefix }}${{ hashFiles('go.sum') }}-
+          restore-keys: |
+            ${{ steps.lintcache.outputs.prefix }}${{ hashFiles('go.sum') }}-
+            ${{ steps.lintcache.outputs.prefix }}
       - name: Asset versions bumped
         if: github.event_name == 'pull_request'
         run: scripts/check-asset-versions.sh "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
@@ -279,45 +299,12 @@ jobs:
         env:
           BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'HEAD~1' }}
       - name: Install golangci-lint
-        run: |
-          set -euo pipefail
-          VERSION="$(cat .golangci-lint-version)"
-          BIN_DIR="$(go env GOPATH)/bin"
-          for attempt in 1 2 3 4 5; do
-            if curl -sSfL "https://raw.githubusercontent.com/golangci/golangci-lint/${VERSION}/install.sh" | sh -s -- -b "$BIN_DIR" "$VERSION"; then
-              echo "$BIN_DIR" >> "$GITHUB_PATH"
-              golangci-lint version
-              exit 0
-            fi
-            echo "golangci-lint install attempt $attempt failed; retrying in $((attempt * 15))s..."
-            sleep $((attempt * 15))
-          done
-          exit 1
-      # golangci-lint keeps its results for each package by content. With the
-      # cache that main saved, it checks only the packages a change can reach:
-      # 2 to 35 seconds in place of 85. A lint failure is the most frequent
-      # failure of a run, and every second before it holds 16 other runners.
-      - name: golangci-lint cache key
-        id: lintcache
-        run: echo "key=golangci-lint-$(cat .golangci-lint-version)-$(date -u +%F)" >> "$GITHUB_OUTPUT"
-      - name: Restore golangci-lint cache
-        id: lintcache-restore
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/golangci-lint
-          key: ${{ steps.lintcache.outputs.key }}
-          restore-keys: |
-            golangci-lint-
+        run: scripts/install-golangci-lint.sh
+      # With the caches of main, golangci-lint checks only the packages a
+      # change can reach. A lint failure is the most frequent failure of a
+      # run, and every second before it holds 16 other runners.
       - name: golangci-lint
         run: golangci-lint run --timeout=10m --config=.golangci.yml ./cmd/... ./pkg/... ./tests/...
-      # Once a day, from main only: a pull request reads the cache of main and
-      # saves none, so the caches of the repository do not fill up.
-      - name: Save golangci-lint cache
-        if: github.event_name == 'push' && steps.lintcache-restore.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/golangci-lint
-          key: ${{ steps.lintcache.outputs.key }}
       # pkg/assets/setflow_gen.go is where kdeps uses each asset set, read
       # from the call graph (kdeps info, kdeps.io): a change to that path
       # must regenerate it (make generate).
@@ -807,6 +794,54 @@ jobs:
         # trap, so the signal reached the wrapper bash above it. Now the trap
         # runs and names the scenario and the processes.
         run: exec bash tests/e2e/e2e.sh
+
+  lint-cache:
+    # Saves the Go build cache, the module cache and the results of
+    # golangci-lint that the lint job restores. Runs on main pushes that change
+    # code, and only builds when today has no cache yet, so it costs one lint
+    # run a day. A pull request cannot read a cache that a merge queue run
+    # saved, and with a merge queue the lint job does not run on a push to
+    # main, so this job does the saving. Not a required check.
+    needs: changes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: key
+        run: |
+          prefix="lint-linux-$(cat .golangci-lint-version)-"
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+          echo "key=$prefix${{ hashFiles('go.sum') }}-$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - id: lookup
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *lint-cache-paths
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+      - if: steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: 'go.mod'
+          cache: false
+      # No restore of an older cache: a Go build cache that is carried from
+      # day to day grows without end.
+      - name: Install golangci-lint
+        if: steps.lookup.outputs.cache-hit != 'true'
+        run: scripts/install-golangci-lint.sh
+      # The answer of the linter is not the point here (the lint job gave it
+      # before the merge): the run fills the caches.
+      - name: Fill the caches
+        if: steps.lookup.outputs.cache-hit != 'true'
+        run: golangci-lint run --timeout=15m --config=.golangci.yml ./cmd/... ./pkg/... ./tests/... || true
+      - name: Save the caches
+        if: steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *lint-cache-paths
+          key: ${{ steps.key.outputs.key }}
 
   windows-go-cache:
     # Saves the Windows Go build cache that test-windows-suites restores. Runs

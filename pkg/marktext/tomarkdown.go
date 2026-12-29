@@ -86,6 +86,7 @@ var (
 	aroundBreak = regexp.MustCompile(` *\n *`)
 	manyBreaks  = regexp.MustCompile(`\n{3,}`)
 	anySpace    = regexp.MustCompile(`\s+`)
+	lineBreaks  = regexp.MustCompile(`[ \t\r]*\n\s*`)
 	codeLang    = regexp.MustCompile(`(?:^|\s)(?:language|lang|highlight-source)-([\w+#.-]+)`)
 )
 
@@ -456,4 +457,52 @@ func checkbox(n *html.Node) string {
 		return "[x] "
 	}
 	return "[ ] "
+}
+
+// ElementText gives the text of an element as a person reads it on the page:
+// a line for each block, such as a heading, a paragraph or a row of a table,
+// and a space between the cells of a row. The text of a script or a style
+// inside the element is not text of the page and is left out.
+func ElementText(n *html.Node) string {
+	var out pageText
+	out.write(n)
+	return strings.TrimSpace(lineBreaks.ReplaceAllString(string(out), "\n"))
+}
+
+// pageText is the text of a page while it is written.
+type pageText []byte
+
+func (out *pageText) write(parent *html.Node) {
+	for n := parent.FirstChild; n != nil; n = n.NextSibling {
+		name := tag(n)
+		switch {
+		case n.Type == html.TextNode:
+			*out = append(*out, n.Data...)
+		case name == "script" || name == "style" || name == "template" || name == "noscript" || name == "":
+		case name == "br":
+			out.apart('\n')
+		case name == "td" || name == "th":
+			out.apart(' ')
+			*out = append(*out, ElementText(n)...)
+		case isBlock(n):
+			out.apart('\n')
+			out.write(n)
+			out.apart('\n')
+		default:
+			out.write(n)
+		}
+	}
+}
+
+// apart ends the text with a space or a line break, and takes away the spaces
+// that were at its end.
+func (out *pageText) apart(with byte) {
+	text := *out
+	for len(text) > 0 && (text[len(text)-1] == ' ' || text[len(text)-1] == '\t') {
+		text = text[:len(text)-1]
+	}
+	if len(text) > 0 && text[len(text)-1] != '\n' {
+		text = append(text, with)
+	}
+	*out = text
 }

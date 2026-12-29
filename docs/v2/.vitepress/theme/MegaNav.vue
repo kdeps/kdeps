@@ -20,9 +20,11 @@ license notices and attribution when redistributing derived code.
 
 <!--
   Desktop-only mega-menu replacing VitePress's default flat nav links
-  (hidden via custom.css). Mobile keeps the original `themeConfig.nav` array
-  untouched -- VPNavScreen (the hamburger menu) reads that independently, so
-  hiding the desktop menu here does not affect it.
+  (hidden via custom.css). Below 1100px the hamburger menu (VPNavScreen)
+  takes over: it reads the `themeConfig.nav` array independently, so hiding
+  the desktop menu here does not affect it. Keep the bar short: on a doc
+  page it starts after the 272px sidebar, and the search box, theme switch
+  and GitHub icon must still fit at 1280px (custom.css, NAVBAR).
 -->
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
@@ -154,7 +156,10 @@ const categories: MenuCategory[] = [
       items: [
         { title: 'Why kdeps', desc: 'The purpose and history of kdeps', link: '/start/why-kdeps' },
         { title: 'Documentation', desc: 'Start here', link: '/start/' },
-        { title: 'Changelog', desc: 'Releases on GitHub', link: 'https://github.com/kdeps/kdeps/releases' },
+        { title: 'Troubleshooting', desc: 'Fixes for the usual first problems', link: '/reference/troubleshooting' },
+        { title: 'FAQ', desc: 'Short answers to common questions', link: '/reference/faq' },
+        { title: version ? `Changelog (v${version})` : 'Changelog', desc: 'Releases on GitHub', link: 'https://github.com/kdeps/kdeps/releases' },
+        { title: 'Contributing', desc: 'How to send a change', link: 'https://github.com/kdeps/kdeps/blob/main/CONTRIBUTING.md' },
         { title: 'GitHub', desc: 'Source code', link: 'https://github.com/kdeps/kdeps' },
       ],
     }],
@@ -239,46 +244,6 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
         </div>
       </Transition>
     </div>
-
-    <a class="mega-nav-plain" href="https://github.com/kdeps/kdeps">GitHub</a>
-
-    <div
-      class="mega-nav-item"
-      @mouseenter="openMenu('version')"
-      @mouseleave="scheduleClose"
-    >
-      <button
-        type="button"
-        class="mega-nav-trigger"
-        :class="{ active: openKey === 'version' }"
-        :aria-expanded="openKey === 'version'"
-        @click="toggleMenu('version')"
-      >
-        v{{ version }}
-        <svg class="mega-chevron" viewBox="0 0 12 8" width="10" height="7" aria-hidden="true">
-          <path d="M1 1l5 5 5-5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </button>
-      <Transition name="mega-fade">
-        <div
-          v-if="openKey === 'version'"
-          class="mega-panel mega-panel-narrow"
-          @mouseenter="openMenu('version')"
-          @mouseleave="scheduleClose"
-        >
-          <div class="mega-panel-inner">
-            <div class="mega-col">
-              <a class="mega-item" href="https://github.com/kdeps/kdeps/releases" @click="closeMenu">
-                <span class="mega-item-title">Changelog</span>
-              </a>
-              <a class="mega-item" href="https://github.com/kdeps/kdeps/blob/main/CONTRIBUTING.md" @click="closeMenu">
-                <span class="mega-item-title">Contributing</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </div>
   </nav>
 </template>
 
@@ -287,10 +252,10 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
   display: none;
   align-items: center;
   height: 100%;
-  gap: 4px;
+  gap: 0;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1100px) {
   .mega-nav {
     display: flex;
   }
@@ -303,12 +268,11 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
   align-items: center;
 }
 
-.mega-nav-trigger,
-.mega-nav-plain {
+.mega-nav-trigger {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 10px;
+  padding: 0 9px;
   height: 100%;
   background: none;
   border: none;
@@ -323,8 +287,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 }
 
 .mega-nav-trigger:hover,
-.mega-nav-trigger.active,
-.mega-nav-plain:hover {
+.mega-nav-trigger.active {
   color: var(--vp-c-brand-1);
 }
 
@@ -350,10 +313,6 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
   box-shadow: var(--vp-shadow-3);
   z-index: 100;
   min-width: 280px;
-}
-
-.mega-panel-narrow {
-  min-width: 180px;
 }
 
 .mega-panel-inner {

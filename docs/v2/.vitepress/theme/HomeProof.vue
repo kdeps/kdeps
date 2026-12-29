@@ -38,7 +38,7 @@ const facts = [
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: 1fr 1fr 1.2fr 1.7fr 1.2fr;
   gap: 0;
 }
 
@@ -59,6 +59,7 @@ li + li { border-left: 1px solid rgba(var(--kd-ink), 0.06); }
   font-weight: 600;
   color: var(--vp-c-text-1);
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 a.fact:hover .value { color: var(--vp-c-brand-1); }
@@ -74,6 +75,14 @@ a.fact:hover .value { color: var(--vp-c-brand-1); }
 @media (max-width: 768px) {
   .container { grid-template-columns: repeat(2, 1fr); row-gap: 20px; }
   li + li { border-left: 0; }
-  li:last-child { grid-column: 1 / -1; }
+  /* The long fact gets a full row, so no value wraps. */
+  li:nth-child(4) { grid-column: 1 / -1; order: 1; }
+}
+
+@media (max-width: 960px) and (min-width: 769px) {
+  .container { grid-template-columns: repeat(6, 1fr); row-gap: 20px; }
+  li { grid-column: span 2; }
+  li:nth-child(4), li:nth-child(5) { grid-column: span 3; }
+  li:nth-child(4) { border-left: 0; }
 }
 </style>

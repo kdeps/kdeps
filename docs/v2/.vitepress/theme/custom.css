@@ -77,8 +77,8 @@
 
   /* Text hierarchy */
   --vp-c-text-1: #f0f0f0;
-  --vp-c-text-2: #808080;
-  --vp-c-text-3: #484848;
+  --vp-c-text-2: #9a9a9a;
+  --vp-c-text-3: #707070; /* 4:1 on the page: labels and captions use it */
 
   /* Borders: hairline white */
   --vp-c-divider: rgba(var(--kd-ink), 0.07);
@@ -116,6 +116,24 @@
    it reads themeConfig.nav independently of this desktop-only menu. */
 .VPNavBarMenu {
   display: none !important;
+}
+
+/* The mega-menu needs about 1100px (a doc page gives the first 272px to the
+   sidebar). Below that, use the hamburger menu, which VitePress shows only
+   under 768px by default. */
+@media (min-width: 768px) and (max-width: 1099.98px) {
+  .VPNavBarHamburger { display: flex !important; }
+  .VPNavScreen { display: block !important; }
+  .VPNavBarExtra { display: none !important; }
+}
+
+/* From 1100px to 1399px the search box is an icon, so the theme switch and
+   the GitHub icon stay on the screen. */
+@media (min-width: 1100px) and (max-width: 1399.98px) {
+  .VPNavBarSearch { flex-grow: 1; justify-content: flex-end; padding-left: 8px !important; }
+  .VPNavBarSearch .DocSearch-Button { width: 40px; padding: 0 !important; justify-content: center; }
+  .VPNavBarSearch .DocSearch-Button-Placeholder,
+  .VPNavBarSearch .DocSearch-Button-Keys { display: none !important; }
 }
 
 /* Logo: size it to fit the navbar height naturally */
@@ -386,12 +404,11 @@ div[class*='language-'] > span.lang,
   padding: 10px 16px;
 }
 
-/* First column as a label: monospace, muted */
+/* First column as a row label. Plain words keep the text font: only a
+   code span in the cell is monospace. */
 .vp-doc td:first-child {
   font-weight: 500;
-  color: var(--vp-c-text-2);
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.88em;
+  color: var(--vp-c-text-1);
   /* A short label stays on one line. A long one wraps, so that it does not
      push the other columns out of the page. */
   min-width: 8em;
@@ -704,6 +721,12 @@ div[class*='language-'] > span.lang,
   color: var(--vp-c-text-3);
   border: 1px solid rgba(var(--kd-ink), 0.12);
   border-radius: 2px;
+}
+
+/* Code shows the characters that you type: no "!=" or "->" ligatures. */
+code, pre, kbd, samp, .vp-doc [class*='language-'] code {
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
 }
 
 /* =====================================================

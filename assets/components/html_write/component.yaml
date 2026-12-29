@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: html_write
   description: Make a web page from Markdown, as one file with its pictures inside
-  version: "1.0.0"
+  version: "1.0.1"
 interface:
   inputs:
     - name: file_path

@@ -290,18 +290,33 @@ func TestStagingIsTriedAgain(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// git compares the size and the second of a file with its index. A change of
-// the same size, in the second of the checkout, shows only because the index
-// is not newer than the file. That must also be so for the copied index.
-func TestAChangeOfTheSameSizeInTheSameSecond(t *testing.T) {
+// A change that keeps the size of a file, made in the second that the copy was
+// made in, is a change. git then tells the two apart by the time of its index.
+func TestChangeOfTheSameSizeInTheSameSecond(t *testing.T) {
 	dir := repo(t)
-	time.Sleep(time.Until(time.Now().Truncate(time.Second).Add(time.Second)))
-	c, err := worktree.New(t.Context(), dir)
-	require.NoError(t, err)
-	write(t, c.Dir(), "sub/old.txt", "new\n")
-	time.Sleep(time.Until(time.Now().Truncate(time.Second).Add(time.Second)))
+	var c *worktree.Copy
+	var before os.FileInfo
+	for range 5 {
+		var err error
+		c, err = worktree.New(t.Context(), dir)
+		require.NoError(t, err)
+		before, err = os.Stat(filepath.Join(c.Dir(), "sub", "old.txt"))
+		require.NoError(t, err)
+		index, err := os.Stat(run(t, c.Dir(), "rev-parse", "--path-format=absolute", "--git-path", "index"))
+		require.NoError(t, err)
+		if index.ModTime().Unix() == before.ModTime().Unix() {
+			break
+		}
+		_, err = c.Finish(t.Context(), false) // made across two seconds: once more
+		require.NoError(t, err)
+	}
+	size := int(before.Size()) // 4 bytes, or 5 with the line ends of Git for Windows
+	write(t, c.Dir(), "sub/old.txt", strings.Repeat("N", size-1)+"\n")
+	require.NoError(t, os.Chtimes(filepath.Join(c.Dir(), "sub", "old.txt"), before.ModTime(), before.ModTime()))
+	time.Sleep(1100 * time.Millisecond)
+
 	res, err := c.Finish(t.Context(), false)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"sub/old.txt"}, res.Files)
-	assert.Equal(t, "new\n", read(t, dir, "sub/old.txt"))
+	assert.Equal(t, strings.Repeat("N", size-1)+"\n", read(t, dir, "sub/old.txt"))
 }

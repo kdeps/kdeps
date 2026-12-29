@@ -261,6 +261,7 @@ resources:
         csv: "{{ toCSV(get('note').tables[0].rows, get('note').tables[0].columns) }}"
         plain: "{{ fromMarkdown('Sales went **up**, see [the board](https://example.com).').text }}"
         html: "{{ toHTML('Hi **Ann** <script>alert(1)</script>') }}"
+        lines: "{{ htmlText('<main><h1>Prices</h1><p>All in euro.</p><script>var x;</script><table><tr><td>City</td><td>499</td></tr></table></main>', 'main') }}"
         back: "{{ toMarkdown('<nav>menu</nav><main><h2>Bikes</h2><table><tr><th>Model</th><th>Price</th></tr><tr><td>City</td><td>499</td></tr></table><p>See <a href=\"/terms\">the <b>terms</b></a>.</p></main>', 'main') }}"
 YAML
 cat > "$TEST_DIR/mark/page.yaml" <<'YAML'
@@ -303,6 +304,7 @@ contains "the open tasks of a task list" '"open": "Plan April"'
 contains "a Markdown table as CSV" '"csv": "Region,Sales\nNorth,120\nSouth,80\n"'
 contains "Markdown as text without marks" '"plain": "Sales went up, see the board."'
 contains "Markdown as HTML, without the script" '"html": "\u003cp\u003eHi \u003cstrong\u003eAnn\u003c/strong\u003e \u003c/p\u003e\n"'
+contains "the text of a page, a line for each block" '"lines": "Prices\nAll in euro.\nCity 499"'
 contains "a part of a page as Markdown" '"back": "## Bikes\n\n| Model | Price |\n| --- | --- |\n| City | 499 |\n\nSee [the **terms**](/terms)."'
 OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/mark/page.yaml" --file "$TEST_DIR/note.md" 2> "$TEST_DIR/mark.log") ||
     cat "$TEST_DIR/mark.log"
