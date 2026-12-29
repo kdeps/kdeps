@@ -1,0 +1,65 @@
+version: 1.0.0
+kdeps: ">=3.44.1"
+description: 'Send a file to a Slack channel or thread. Slack shows a picture in the channel, and the users can open or save another file. Use it to answer with a chart of chart_write, a PDF of pdf_write, a sheet or a photo. Returns the JSON of Slack, with files[0].id and files[0].permalink. Requires SLACK_BOT_TOKEN, SLACK_TOKEN or the vault secret slack_token, and the scope files:write.'
+constraints: 'channel is the ID of the channel (C0123...), not its name: it is event.channel of the message that the bot answers. The app must be a member of the channel. An .svg file is shown as text: for a chart in the channel, make a .png.'
+seeAlso: slack_post, chart_write, image_write
+parameters:
+  channel:
+    type: string
+    description: 'The ID of the channel to send to (C0123..., D0123... for a direct message), not its name'
+    required: true
+  file_path:
+    type: string
+    description: 'Path of the file to send'
+    required: true
+  comment:
+    type: string
+    description: 'The text of the message that holds the file'
+  title:
+    type: string
+    description: 'The title that Slack shows for the file. Without it: the name of the file'
+  thread_ts:
+    type: string
+    description: 'The ts of the message to answer in its thread'
+http:
+  env:
+    TOKEN: [SLACK_BOT_TOKEN, SLACK_TOKEN, "secret:slack_token"]
+  # Slack takes a file in three calls: ask for an address, send the bytes
+  # there, then share the file in the channel.
+  before:
+    - name: upload
+      method: POST
+      url: 'https://slack.com/api/files.getUploadURLExternal?filename={{urlquery (base .args.file_path)}}&length={{fileSize .args.file_path}}'
+      headers:
+        Authorization: 'Bearer {{.env.TOKEN}}'
+        Content-Type: application/x-www-form-urlencoded
+        User-Agent: kdeps
+      error: >-
+        {{if not .response.ok}}Slack refused the call: {{.response.error}}
+        {{- if .response.needed}} (the app needs the scope {{.response.needed}}: add it under OAuth & Permissions and install the app again){{end}}
+        {{- if or (eq .response.error "invalid_auth") (eq .response.error "not_authed") (eq .response.error "token_revoked") (eq .response.error "account_inactive")}} (check SLACK_BOT_TOKEN, SLACK_TOKEN or the vault secret slack_token){{end}}
+        {{- if eq .response.error "not_in_channel"}} (invite the app to the channel: /invite @APP){{end}}
+        {{- if or (eq .response.error "channel_not_found") (eq .response.error "invalid_channel")}} (channel is the ID of the channel, such as C0123ABCD, not its name; the app must be a member of a private channel){{end}}{{end}}
+    - name: sent
+      method: POST
+      # The address comes from the answer of Slack. No token goes with it.
+      url: '{{answerURL .steps.upload.upload_url}}'
+      headers:
+        User-Agent: kdeps
+      files:
+        file: '{{.args.file_path}}'
+  method: POST
+  url: 'https://slack.com/api/files.completeUploadExternal'
+  headers:
+    Authorization: 'Bearer {{.env.TOKEN}}'
+    Content-Type: application/x-www-form-urlencoded
+    User-Agent: kdeps
+  body: 'files={{$title := base .args.file_path}}{{if .args.title}}{{$title = print .args.title}}{{end}}{{urlquery (printf `[{"id":%s,"title":%s}]` (json .steps.upload.file_id) (json $title))}}&channel_id={{urlquery (print .args.channel)}}{{if .args.comment}}&initial_comment={{urlquery (print .args.comment)}}{{end}}{{if .args.thread_ts}}&thread_ts={{urlquery (print .args.thread_ts)}}{{end}}'
+  error: >-
+    {{if not .response.ok}}Slack refused the call: {{.response.error}}
+    {{- if .response.needed}} (the app needs the scope {{.response.needed}}: add it under OAuth & Permissions and install the app again){{end}}
+    {{- if or (eq .response.error "invalid_auth") (eq .response.error "not_authed") (eq .response.error "token_revoked") (eq .response.error "account_inactive")}} (check SLACK_BOT_TOKEN, SLACK_TOKEN or the vault secret slack_token){{end}}
+    {{- if eq .response.error "not_in_channel"}} (invite the app to the channel: /invite @APP){{end}}
+    {{- if or (eq .response.error "channel_not_found") (eq .response.error "invalid_channel")}} (channel is the ID of the channel, such as C0123ABCD, not its name; the app must be a member of a private channel){{end}}{{end}}
+  paths: [file_path]
+  timeout: 120s

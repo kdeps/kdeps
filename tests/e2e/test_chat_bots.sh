@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# E2E: chat bots against a fake Telegram and Slack (helpers/chat_services.py).
+# E2E: chat bots against a fake Telegram, Slack and Discord (helpers/chat_services.py).
 # The connector and listener assets of this checkout are used, with only the
 # host of the service replaced.
 
@@ -42,8 +42,9 @@ python3 "$SCRIPT_DIR/helpers/chat_services.py" "$SVC_PORT" "$(to_native_path "$C
 BOT_PIDS=$!
 
 cp -R "$KDEPS_ASSETS_SRC" "$BOT_DIR/assets"
-for f in "$BOT_DIR"/assets/tools/telegram_*.yaml "$BOT_DIR"/assets/tools/slack_*.yaml; do
-    sed -e "s#https://api.telegram.org#$SVC/telegram#" -e "s#https://slack.com/api#$SVC/slack#" "$f" > "$f.new" &&
+for f in "$BOT_DIR"/assets/tools/telegram_*.yaml "$BOT_DIR"/assets/tools/slack_*.yaml "$BOT_DIR"/assets/tools/discord_*.yaml; do
+    sed -e "s#https://api.telegram.org#$SVC/telegram#" -e "s#https://slack.com/api#$SVC/slack#" \
+        -e "s#https://discord.com/api/v10#$SVC/discord#" "$f" > "$f.new" &&
         mv "$f.new" "$f"
 done
 
@@ -257,6 +258,75 @@ if grep -qF 'telegram/sendPhoto caption=Sales by month chat_id=52 reply_paramete
     test_passed "Chat bots - Telegram: telegram_send_file sends a chart as a photo and as a document"
 else
     test_failed "Chat bots - Telegram: telegram_send_file sends a chart as a photo and as a document" "$(echo "$OUT" | tail -8; grep 'telegram/send[PD]' "$CALLS" | tail -3)"
+fi
+# The same chart goes to Slack (three calls: ask for an address, send the file
+# there, share it in the thread) and to Discord (one call).
+mkdir -p "$BOT_DIR/sendfile"
+cat > "$BOT_DIR/sendfile/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: send-file-e2e
+  version: "1.0.0"
+  targetActionId: discord
+deploy:
+  input:
+    listen:
+      - listener: slack_events
+resources:
+  - actionId: chart
+    component:
+      name: chart_write
+      with:
+        file_path: out/sales.png
+        type: bar
+        labels: [Jan, Feb, Mar]
+        values: [120, 150, 90]
+  - actionId: slack
+    flow:
+      requires: [chart]
+    component:
+      name: slack_send_file
+      with:
+        channel: "{{ input('channel') }}"
+        file_path: "{{ get('chart').file_path }}"
+        comment: "Sales by month"
+        thread_ts: "{{ input('thread_ts') ?? input('ts') }}"
+  - actionId: discord
+    flow:
+      requires: [slack]
+    component:
+      name: discord_send_file
+      with:
+        channel_id: "77"
+        file_path: "{{ get('chart').file_path }}"
+        content: "Sales by month"
+        reply_to: "55"
+YAML
+send_file_bot() { # <event json>
+    (cd "$BOT_DIR/sendfile" && env HOME="$BOT_DIR/home" USERPROFILE="$(to_native_path "$BOT_DIR/home")" \
+        KDEPS_ASSETS_SRC="$(to_native_path "$BOT_DIR/assets")" SLACK_BOT_TOKEN=xoxb-good SLACK_TOKEN="" \
+        DISCORD_BOT_TOKEN=good "$KDEPS_BIN" run workflow.yaml --event "$1" 2>&1 </dev/null)
+}
+OUT=$(send_file_bot '{"channel":"C1","ts":"4.5","text":"chart"}')
+SIZE=$(wc -c < "$BOT_DIR/sendfile/out/sales.png" 2>/dev/null | tr -d ' ')
+if grep -qF "slack/files.getUploadURLExternal filename=sales.png&length=$SIZE" "$CALLS" &&
+    grep -qF 'slack/upload/F9 file=@sales.png' "$CALLS" &&
+    grep -qF 'slack/files.completeUploadExternal files=%5B%7B%22id%22%3A%22F9%22%2C%22title%22%3A%22sales.png%22%7D%5D&channel_id=C1&initial_comment=Sales+by+month&thread_ts=4.5' "$CALLS"; then
+    test_passed "Chat bots - Slack: slack_send_file sends a chart to the thread in three calls"
+else
+    test_failed "Chat bots - Slack: slack_send_file sends a chart to the thread in three calls" "$(echo "$OUT" | tail -8; grep 'slack/\(files\|upload\)' "$CALLS" | tail -4)"
+fi
+if grep -qF 'discord/channels/77/messages payload_json={"content": "Sales by month", "message_reference": {"message_id": "55"}} files[0]=@sales.png' "$CALLS"; then
+    test_passed "Chat bots - Discord: discord_send_file sends a chart with its text in one call"
+else
+    test_failed "Chat bots - Discord: discord_send_file sends a chart with its text in one call" "$(echo "$OUT" | tail -8; grep 'discord/' "$CALLS" | tail -3)"
+fi
+OUT=$(send_file_bot '{"channel":"general","ts":"4.6","text":"chart"}')
+if echo "$OUT" | grep -qF "Slack refused the call: channel_not_found (channel is the ID of the channel"; then
+    test_passed "Chat bots - Slack: a channel name in slack_send_file is an error that asks for the ID"
+else
+    test_failed "Chat bots - Slack: a channel name in slack_send_file is an error that asks for the ID" "$(echo "$OUT" | tail -8)"
 fi
 OUT=$(photo_bot '{"message":{"chat":{"id":47},"photo":[{"file_id":"gone"}]}}')
 if echo "$OUT" | grep -qF "wrong file_id or the file is temporarily unavailable" && ! grep -qF '"chat_id":47' "$CALLS"; then

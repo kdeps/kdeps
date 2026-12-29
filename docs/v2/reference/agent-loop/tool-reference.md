@@ -298,7 +298,7 @@ A configured [identity](/reference/advanced-config#agent-identity) takes priorit
 | `github_patch`, `github_put` | the same | Close and edit issues and pull requests, merge, write files |
 | `github_delete` | the same | Delete comments, branches and files (asks a person) |
 | `slack_get` | `SLACK_BOT_TOKEN`, `SLACK_TOKEN` or vault `slack_token` | Read Slack channels, messages and users |
-| `slack_post` | `SLACK_BOT_TOKEN`, `SLACK_TOKEN` or vault `slack_token` | Send and update Slack messages |
+| `slack_post`, `slack_send_file` | `SLACK_BOT_TOKEN`, `SLACK_TOKEN` or vault `slack_token` | Send and update Slack messages, send a picture or a file (scope `files:write`) |
 | `notion_get` | `NOTION_TOKEN`, `NOTION_API_KEY` or vault `notion_token` | Read Notion pages and blocks |
 | `notion_post` | `NOTION_TOKEN`, `NOTION_API_KEY` or vault `notion_token` | Search Notion, query databases, create pages |
 | `notion_patch` | `NOTION_TOKEN`, `NOTION_API_KEY` or vault `notion_token` | Update and archive Notion pages, append blocks |
@@ -306,7 +306,7 @@ A configured [identity](/reference/advanced-config#agent-identity) takes priorit
 | `stripe_get` | `STRIPE_SECRET_KEY`, `STRIPE_API_KEY` or vault `stripe_secret_key` | Read Stripe customers, payments and invoices |
 | `stripe_post` | same as `stripe_get` | Create and change Stripe objects; a person approves each call (T2) |
 | `telegram_get`, `telegram_post`, `telegram_file`, `telegram_send_file` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_TOKEN` or vault `telegram_bot_token` | Read the Telegram Bot API, send and edit messages, save a file that a user sent, send a picture or a file |
-| `discord_get`, `discord_post` | `DISCORD_BOT_TOKEN` or vault `discord_bot_token` | Read Discord channels and messages, send messages |
+| `discord_get`, `discord_post`, `discord_send_file` | `DISCORD_BOT_TOKEN` or vault `discord_bot_token` | Read Discord channels and messages, send messages, send a picture or a file |
 | `whatsapp_post` | `WHATSAPP_ACCESS_TOKEN` or vault `whatsapp_access_token` | Send WhatsApp messages (Cloud API) |
 | `jira_get`, `jira_post`, `jira_put` | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` or their vault secrets | Read, create and edit Jira issues |
 | `email_read`, `email_send` | `EMAIL_ADDRESS`, `EMAIL_PASSWORD` or vault `email_address`, `email_password` | Read emails, and send them; a person approves each `email_send` (T2) |

@@ -144,7 +144,9 @@ func (s *HTTPToolSpec) callInParts(ctx context.Context, r declaredRenderer, call
 	var out string
 	for i, args := range calls {
 		var err error
-		one := declaredRenderer{name: r.name, data: map[string]any{"args": args, "env": r.data["env"]}}
+		one := declaredRenderer{name: r.name, data: map[string]any{
+			"args": args, "env": r.data["env"], "steps": r.data["steps"],
+		}}
 		if out, err = s.callOnce(ctx, one); err != nil {
 			if len(calls) > 1 {
 				return "", fmt.Errorf("%w (part %d of %d of a long message)", err, i+1, len(calls))

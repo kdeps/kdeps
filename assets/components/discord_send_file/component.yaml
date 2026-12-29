@@ -1,0 +1,40 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: discord_send_file
+  description: Send a picture or another file to a Discord channel
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: channel_id
+      type: string
+      required: true
+      description: "The ID of the channel to send to: input('channel_id') of the message that the bot answers"
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the file to send, at most 10 MB. Discord shows a picture in the channel"
+    - name: content
+      type: string
+      description: "The text of the message that holds the file, at most 2000 characters"
+    - name: reply_to
+      type: string
+      description: "The id of the message that this one answers"
+  # The new Discord message, parsed from JSON. A missing token is an error that names its sources.
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Discord file
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/discord_send_file/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        channel_id: "{{ get('discord_send_file.channel_id') }}"
+        file_path: "{{ get('discord_send_file.file_path') }}"
+        content: "{{ get('discord_send_file.content') }}"
+        reply_to: "{{ get('discord_send_file.reply_to') }}"

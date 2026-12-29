@@ -92,6 +92,10 @@ type HTTPToolSpec struct {
 	// Authorization: Bearer. kdeps caches it, gets a new one when it expires,
 	// and once more after a 401 answer.
 	OAuth2 *HTTPToolOAuth2 `yaml:"oauth2,omitempty"`
+	// Before holds the calls that go out first, in order. The url, headers,
+	// body, files, form and result of the tool read their answers as
+	// .steps.NAME.
+	Before []HTTPToolStep `yaml:"before,omitempty"`
 }
 
 // HTTPToolOAuth2 is an OAuth 2.0 grant. Each field is a template over .env.
@@ -175,6 +179,12 @@ var declaredToolFuncs = template.FuncMap{
 	"contains": strings.Contains,
 	// lower is the text in small letters: {{lower (ext .args.file_path)}} is .png for A.PNG.
 	"lower": strings.ToLower,
+	// base is the name of a file without its folders: {{base "out/sales.png"}} is sales.png.
+	"base": func(p any) string { return filepath.Base(fmt.Sprint(p)) },
+	// fileSize is the size of a file in bytes.
+	"fileSize": fileSize,
+	// answerURL is an https address from the answer of a before: step.
+	"answerURL": answerURL,
 	// isObject reports whether v is a JSON object, not a text, list or number.
 	"isObject": func(v any) bool { _, ok := v.(map[string]any); return ok },
 	"add":      func(a, b int) int { return a + b },
@@ -241,7 +251,7 @@ func (s *HTTPToolSpec) Validate() error {
 			return fmt.Errorf("http: %w", err)
 		}
 	}
-	return nil
+	return s.validateBefore()
 }
 
 // templates returns each template of the block by its place in it.
@@ -423,6 +433,9 @@ func callDeclaredHTTPTool(
 	}
 	calls, err := s.splitArgs(r, args)
 	if err != nil {
+		return "", err
+	}
+	if err = s.runBefore(ctx, r); err != nil {
 		return "", err
 	}
 	return s.callInParts(ctx, r, calls)

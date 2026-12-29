@@ -100,7 +100,7 @@ What you can do with the file:
 | The chart in a Word file | `![Sales](sales.png)` in the `content` of [`word_write`](/workflow/office-files) |
 | The chart in a web page that is one file | `![Sales](sales.png)` in the `content` of [`html_write`](/workflow/markdown-html#tools-for-a-model). `.svg` works too |
 | The chart in an email | The path in `attachments` of [`email_send`](/workflow/resources/email) |
-| The chart in a Telegram chat | The path in `file_path` of [`telegram_send_file`](/workflow/chat-bots#answer-with-a-picture-or-a-file) |
+| The chart in a Telegram, Slack or Discord chat | The path in `file_path` of [`telegram_send_file`, `slack_send_file` or `discord_send_file`](/workflow/chat-bots#answer-with-a-picture-or-a-file) |
 | The chart as the answer of a route | `apiResponse` with `file: out/sales.png`. See [API response](/reference/resources/api-response#send-a-file) |
 | A smaller picture, or a JPEG | [`image_write`](/workflow/pictures) with the PNG as `source` |
 
