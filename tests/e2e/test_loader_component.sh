@@ -310,7 +310,7 @@ test_pdf_write() {
     mkdir -p "$pkg_dir/images"
     echo 'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAFCAIAAADzBuo/AAAAEUlEQVR4nGMQyTuBBzEMoDQAYa5AdUas7KMAAAAASUVORK5CYII=' |
         base64 -d > "$pkg_dir/images/logo.png"
-    report=$(to_native_path "$pkg_dir/report.pdf")
+    report=$(to_native_path "$pkg_dir/out/report.pdf")
     cat > "$pkg_dir/workflow.yaml" <<YAML
 apiVersion: kdeps.io/v1
 kind: Workflow

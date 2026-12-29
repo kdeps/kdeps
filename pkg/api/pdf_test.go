@@ -108,3 +108,18 @@ func TestPDFWrite_Workspace(t *testing.T) {
 		assert.NoFileExists(t, filepath.Join(root, "a.pdf"))
 	}
 }
+
+func TestPDFWrite_CreatesParentFolder(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "reports", "2026", "new.pdf")
+	out, err := PDFWrite(t.Context(), map[string]any{
+		"file_path": path,
+		"content":   "# Hi",
+	})
+	require.NoError(t, err)
+	var got map[string]any
+	require.NoError(t, json.Unmarshal([]byte(out), &got))
+	assert.Equal(t, path, got["file_path"])
+	_, err = os.Stat(path)
+	require.NoError(t, err)
+}
