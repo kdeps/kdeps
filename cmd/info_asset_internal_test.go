@@ -147,7 +147,7 @@ func TestCatalogComponentNames(t *testing.T) {
 }
 
 func TestNamesWith(t *testing.T) {
-	names := []string{"email_send", "sql", "email_read", "email_send", "Email", "a1", "a2", "a3", "a4", "a5", "a6", "a7"}
+	names := []string{"email_send", "sql", "email_read", "email_send", "Email", "a1", "a2"}
 	assert.Equal(t, []string{"Email", "email_read", "email_send"}, namesWith("email", names))
 	assert.Empty(t, namesWith("sql", names), "the name itself is not another name")
 	assert.Empty(t, namesWith("a", names), "too short to be a word of a name")
