@@ -34,6 +34,7 @@ func parse(text string) (*parser.Tree, error) { return parser.Parse(Source(text)
 // map(rows, {name: .name}) is an error there. Source puts ( ) around such an
 // object: map(rows, ({name: .name})).
 func Source(text string) string {
+	text = oneLineTexts(text)
 	if !strings.Contains(text, "{") {
 		return text
 	}
@@ -88,4 +89,42 @@ func isArgumentObject(tokens []lexer.Token, i int) bool {
 	return (before.Is(lexer.Operator, ",") || before.Is(lexer.Bracket, "(")) &&
 		(key.Is(lexer.Identifier) || key.Is(lexer.String) || key.Is(lexer.Number)) &&
 		colon.Is(lexer.Operator, ":")
+}
+
+// oneLineTexts returns text with each line end inside a text in quotes
+// written as \n, when expr-lang cannot read text as it is.
+func oneLineTexts(text string) string {
+	if !strings.Contains(text, "\n") {
+		return text
+	}
+	if _, err := lexer.Lex(file.NewSource(text)); err == nil {
+		return text
+	}
+	var b strings.Builder
+	quote := rune(0) // the quote that opened the text we are in
+	escaped := false
+	for _, r := range text {
+		switch {
+		case quote == 0:
+			if r == '\'' || r == '"' || r == '`' {
+				quote = r
+			}
+		case escaped:
+			escaped = false
+		case r == '\\' && quote != '`':
+			escaped = true
+		case r == quote:
+			quote = 0
+		case r == '\n' && quote != '`':
+			b.WriteString(`\n`)
+			continue
+		case r == '\r' && quote != '`':
+			continue
+		}
+		b.WriteRune(r)
+	}
+	if _, err := lexer.Lex(file.NewSource(b.String())); err != nil {
+		return text // the parser reports what is wrong with the text as it is
+	}
+	return b.String()
 }

@@ -79,6 +79,10 @@ func TestExpressionHints(t *testing.T) {
 		"set('a', plot(get('t')))":           "write chart({type: 'bar', labels: labels, values: values})",
 		"set('a', barChart(get('t')))":       "write chart({type: 'bar', labels: labels, values: values})",
 		"set('a', qrcode(get('t')))":         "write qr('https://example.com')",
+		"set('a', compare(get('t'), 'b'))":   "write diff(old, new)",
+		"set('a', textDiff(get('t'), 'b'))":  "write diff(old, new)",
+		"set('a', jsonDiff(get('t'), 'b'))":  "write changes(old, new, {key: 'id'})",
+		"set('a', levenshtein('a', 'b'))":    "write similarity(a, b)",
 		"set('a', QRCode(get('t')))":         "write qr('https://example.com')",
 		"set('a', ean13(get('t')))":          "write barcode('5901234123457', {type: 'ean13'})",
 	} {
