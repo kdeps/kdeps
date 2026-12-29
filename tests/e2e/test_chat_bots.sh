@@ -143,6 +143,115 @@ if grep -qF '{"chat_id":44,"text":"you said try"}' "$CALLS"; then
 else
     test_failed "Chat bots - kdeps run --event runs the bot once with an event" "$(echo "$OUT" | tail -8)"
 fi
+# A photo that a user sends: telegram_file saves the largest size of it.
+mkdir -p "$BOT_DIR/photo"
+cat > "$BOT_DIR/photo/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: telegram-photo-e2e
+  version: "1.0.0"
+  targetActionId: reply
+deploy:
+  input:
+    listen:
+      - listener: telegram_updates
+resources:
+  - actionId: photo
+    validations:
+      skip:
+        - "len(input('message')?.photo ?? []) == 0"
+    component:
+      name: telegram_file
+      with:
+        file_id: "{{ last(input('message').photo).file_id }}"
+        outputFile: got/photo.jpg
+  - actionId: llm
+    flow:
+      requires: [photo]
+    chat:
+      model: {name: llama3.2:1b}
+      context:
+        prompt: "{{ input('message')?.caption ?? input('message')?.text ?? 'PHOTO-E2E what is in this picture?' }}"
+        files:
+          - "{{ get('photo') ?? '' }}"
+  - actionId: reply
+    flow:
+      requires: [llm]
+    component:
+      name: telegram_post
+      with:
+        path: sendMessage
+        body:
+          chat_id: "{{ input('message').chat.id }}"
+          text: "{{ get('llm').message.content }} for {{ get('photo') ?? 'no photo' }}"
+YAML
+photo_bot() {
+    (cd "$BOT_DIR/photo" && env HOME="$BOT_DIR/home" USERPROFILE="$(to_native_path "$BOT_DIR/home")" \
+        KDEPS_ASSETS_SRC="$(to_native_path "$BOT_DIR/assets")" TELEGRAM_BOT_TOKEN=good TELEGRAM_TOKEN="" \
+        "$KDEPS_BIN" run workflow.yaml --event "$1" 2>&1 </dev/null)
+}
+OUT=$(photo_bot '{"message":{"chat":{"id":46},"photo":[{"file_id":"SMALL","width":90},{"file_id":"BIG","width":1280}]}}')
+if grep -qF 'telegram/file photos/BIG.jpg' "$CALLS" && grep -qF '{"chat_id":46,"text":"MOCK REPLY for got/photo.jpg"}' "$CALLS" &&
+    grep -q 'JPEG of photos/BIG.jpg' "$BOT_DIR/photo/got/photo.jpg" &&
+    grep 'PHOTO-E2E' "$E2E_MOCK_LLM_LOG" | grep -q 'data:image/jpeg;base64,'; then
+    test_passed "Chat bots - Telegram: telegram_file saves the photo that a user sent"
+else
+    test_failed "Chat bots - Telegram: telegram_file saves the photo that a user sent" "$(echo "$OUT" | tail -8)"
+fi
+OUT=$(photo_bot '{"message":{"chat":{"id":48},"text":"PHOTO-E2E only text"}}')
+if grep -qF '{"chat_id":48,"text":"MOCK REPLY for no photo"}' "$CALLS"; then
+    test_passed "Chat bots - Telegram: the same bot answers a message without a photo"
+else
+    test_failed "Chat bots - Telegram: the same bot answers a message without a photo" "$(echo "$OUT" | tail -8)"
+fi
+OUT=$(photo_bot '{"message":{"chat":{"id":47},"photo":[{"file_id":"gone"}]}}')
+if echo "$OUT" | grep -qF "wrong file_id or the file is temporarily unavailable" && ! grep -qF '"chat_id":47' "$CALLS"; then
+    test_passed "Chat bots - Telegram: a file that Telegram no longer has is an error with its reason"
+else
+    test_failed "Chat bots - Telegram: a file that Telegram no longer has is an error with its reason" "$(echo "$OUT" | tail -8)"
+fi
+
+
+# A file of a Slack message: an http_request step with the token saves it.
+mkdir -p "$BOT_DIR/slackfile"
+cat > "$BOT_DIR/slackfile/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: slack-file-e2e
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  input:
+    listen:
+      - listener: slack_events
+resources:
+  - actionId: photo
+    component:
+      name: http_request
+      with:
+        method: GET
+        url: "{{ input('files')[0].url_private }}"
+        headers:
+          Authorization: "Bearer {{ secret('slack_token') }}"
+        saveTo: "photos/{{ input('files')[0].id }}.jpg"
+  - actionId: answer
+    flow:
+      requires: [photo]
+    apiResponse:
+      response:
+        saved: "{{ get('photo').savedTo }}"
+YAML
+OUT=$(cd "$BOT_DIR/slackfile" && env HOME="$BOT_DIR/home" USERPROFILE="$(to_native_path "$BOT_DIR/home")" \
+    KDEPS_SECRET_SLACK_TOKEN=xoxb-good "$KDEPS_BIN" run workflow.yaml \
+    --event "{\"channel\":\"C1\",\"files\":[{\"id\":\"F7\",\"url_private\":\"$SVC/slack/files-pri/F7\"}]}" 2>&1 </dev/null)
+if echo "$OUT" | grep -q '"saved": ".*F7.jpg"' && grep -q '"ok": true' "$BOT_DIR/slackfile/photos/F7.jpg"; then
+    test_passed "Chat bots - Slack: an http_request step with the token saves a file of a message"
+else
+    test_failed "Chat bots - Slack: an http_request step with the token saves a file of a message" "$(echo "$OUT" | tail -8)"
+fi
+
 cat >> "$BOT_DIR/telegram/workflow.yaml" <<'YAML'
 evals:
   - name: answers

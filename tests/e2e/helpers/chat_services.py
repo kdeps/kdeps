@@ -5,6 +5,8 @@ Usage: chat_services.py PORT LOG
 
   /telegram/bot<TOKEN>/METHOD  Bot API; only the token "good" is accepted.
                                getUpdates returns the pushed updates.
+                               getFile gives the path photos/<file_id>.jpg.
+  /telegram/file/bot<TOKEN>/PATH  the bytes of a file: "JPEG of <PATH>"
   /slack/METHOD                Web API; apps.connections.open gives /socket.
                                Only the tokens "xapp-good" and "xoxb-good" work.
   /socket                      Socket Mode websocket
@@ -78,6 +80,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self.answer({"id": "1"})
 
     def telegram(self, rest, query, text):
+        if rest.startswith("file/"):
+            token, _, path = rest[len("file/"):].partition("/")
+            log("telegram/file", path)
+            if token != "botgood" or not path.startswith("photos/"):
+                return self.answer({"ok": False, "error_code": 404, "description": "Not Found"}, 404)
+            data = b"\xff\xd8JPEG of " + path.encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return None
         token, _, method = rest.partition("/")
         if method != "getUpdates":
             log("telegram/" + method, text)
@@ -86,6 +100,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if method == "getUpdates":
             offset = int(query.get("offset", ["0"])[0])
             return self.answer({"ok": True, "result": [u for u in UPDATES if u["update_id"] >= offset]})
+        if method == "getFile":
+            file_id = query.get("file_id", [""])[0]
+            if file_id == "gone":
+                return self.answer({"ok": False, "error_code": 400,
+                                    "description": "Bad Request: wrong file_id or the file is temporarily unavailable"}, 400)
+            return self.answer({"ok": True, "result": {"file_id": file_id, "file_path": f"photos/{file_id}.jpg"}})
         return self.answer({"ok": True, "result": {"message_id": 1}})
 
     def socket(self):

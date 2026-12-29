@@ -66,6 +66,7 @@ The `docker-compose.yml` of `kdeps bundle package` and the manifests of `kdeps e
 | `jira_put` | PUT | same as `jira_get` | T1 (workspace-write) | issue fields, assignee |
 | `telegram_get` | GET | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_TOKEN`, vault `telegram_bot_token` | T0 (read-only) | getMe, getChat, getFile |
 | `telegram_post` | POST | same as `telegram_get` | T1 (workspace-write) | send, edit and delete messages |
+| `telegram_file` | GET | same as `telegram_get` | T1 (workspace-write) | save a photo or a file that a user sent: see [Chat bots](/workflow/chat-bots#a-photo-that-a-user-sends) |
 | `discord_get` | GET | `DISCORD_BOT_TOKEN`, vault `discord_bot_token` | T0 (read-only) | channels, messages, users |
 | `discord_post` | POST | same as `discord_get` | T1 (workspace-write) | send messages and reactions |
 | `whatsapp_post` | POST | `WHATSAPP_ACCESS_TOKEN`, vault `whatsapp_access_token` | T1 (workspace-write) | send messages |
