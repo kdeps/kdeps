@@ -129,5 +129,8 @@ html.kd-motion .actions a:active { transform: scale(0.96); }
 @media (max-width: 768px) {
   .start { padding: 64px 16px 56px; }
   .section-title { font-size: 30px; }
+  /* The whole command shows on a phone: it wraps and does not scroll. */
+  .cmd { padding-left: 14px; }
+  .cmd code { white-space: normal; font-size: 13px; line-height: 1.6; }
 }
 </style>
