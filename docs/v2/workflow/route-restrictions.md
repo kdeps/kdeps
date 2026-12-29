@@ -1,13 +1,21 @@
 # Route and method restrictions
 
-`validations:` gates which HTTP methods and routes trigger a resource. A request that does not match skips the resource silently.
+`methods:` and `routes:` under `validations:` set which requests run a step. For a request that does not match, kdeps skips the step: it does not run, and it gives no error.
 
 ```yaml
 # resources/create-user.yaml
 validations:
-  methods: [POST]
-  routes: [/api/v1/users]
+  methods: [POST]              # only POST requests
+  routes: [/api/v1/users]      # only this address
 ```
+
+| Route | Matches |
+| :--- | :--- |
+| `/api/v1/users` | that address only |
+| `/api/v1/users/*` | that address and each address below it |
+| `/api/v1/users/:id` | one part after `users`; `get('id')` gives its value |
+
+The server accepts only the addresses in `deploy.apiServer.routes` of `workflow.yaml`, so the address must match a route there too.
 
 ## Read next
 

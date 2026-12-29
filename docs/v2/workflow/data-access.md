@@ -15,7 +15,7 @@ request -> get('name') -> set('clean', ...) -> get('clean')
 | The answer text of a model step | `get('llm').message.content` |
 | A value that an earlier step stored | `get('clean')` after `set('clean', ...)` |
 | A request header | `get('X-Team', 'header')` |
-| An environment variable | `get('API_URL', 'env')` |
+| An environment variable | `env('API_URL')` |
 | A secret from the vault | `secret('github_token')` |
 | The event of a listener, such as a chat message | `input('message')` |
 | The id, the path or the IP of the request | `info('ID')`, `info('path')`, `info('IP')` |

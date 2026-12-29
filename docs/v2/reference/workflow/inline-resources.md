@@ -2,78 +2,112 @@
 
 This page lists every field and option. The [overview](/workflow/inline-resources) shows what it does and a first example.
 
+An inline resource is an action, such as an HTTP request or a shell command, that you write in the `before:` or `after:` list of a step. It runs as a part of that step, so it needs no file of its own.
 
-Inline resources are full resource actions (chat, component, file) placed directly inside a resource's `before:` or `after:` block. They run as part of that resource instead of requiring separate files.
+## Find it on this page
 
-They are a workflow feature.
+| You want to | Go to |
+|---|---|
+| See the shape of a step with inline actions | [Basic syntax](#basic-syntax) |
+| Know which actions can be inline | [Supported actions](#supported-actions) |
+| Know the order in which the lines run | [Execution order](#execution-order) |
+| Use the result of an inline action | [Read the result](#read-the-result) |
+| Copy an example for a common task | [Common use cases](#common-use-cases) |
+| Know what occurs when an inline action fails | [When an inline action fails](#when-an-inline-action-fails) |
+| Select between an inline action and a step of its own | [Inline or a step of its own](#inline-or-a-step-of-its-own) |
 
 ## Basic syntax
+
+<div v-pre>
 
 ```yaml
 # resources/example.yaml
 actionId: example
 name: Example Resource
-# Inline resources to run BEFORE the main resource
+
+# Lines that run BEFORE the main action
 before:
-  - component:                     # HTTP steps go through the http_request component
+  - component:                     # an HTTP request: the http_request component
       name: http_request
       with:
         method: GET
         url: "https://api.example.com/config"
-  - component:                     # shell steps go through the exec component
+  - component:                     # a shell command: the exec component
       name: exec
       with:
         command: "echo 'Preparing environment...'"
 
-# Main resource (chat, component, or file)
+# The main action
 chat:
   context:
-    role: user
-    prompt: "Process this data"
+    prompt: "Process this data: {{ get('data') }}"
 
-# Inline resources to run AFTER the main resource
+# Lines that run AFTER the main action
 after:
   - component:
       name: sql
       with:
-        connectionName: main  # DSN defined in ~/.kdeps/config.yaml sql_connections.main.connection
-        query: "INSERT INTO logs VALUES (?)"
+        connectionName: main   # sql_connections.main in ~/.kdeps/config.yaml
+        query: "INSERT INTO logs (message) VALUES (?)"
+        params: ["{{ get('data') }}"]
   - component:
       name: python
       with:
         script: "print('Post-processing complete')"
 ```
 
-## Supported resource types
+</div>
 
-Each inline resource can be any supported execution block, including `chat`, `agent`, `component`, or `apiResponse`. Every execution type works as either the resource primary block or as an inline step in `before:`/`after:`.
+A line of `before:` or `after:` is an inline action (a mapping, as above) or an [expression](/reference/expr-blocks) (a text, such as `set('x', 1)`). You can mix the two in one list.
 
-`exec:`, `python:`, `embedding:`, `httpClient:`, `loader:` and `vectorStore:` are not available inline. Call the component instead, as anywhere else in a workflow:
+## Supported actions
 
-| Step | Component |
+An inline action can be a `component`, a `chat`, an `agent` or an `apiResponse`. Most inline actions are components:
+
+| Action | Component |
 |---|---|
-| shell | `exec` (`component: {name: exec, with: {command: ...}}`) |
-| script | `python` |
+| HTTP request | `http_request` |
+| shell command | `exec` |
+| Python script | `python` |
+| SQL query | `sql` |
 | embedding | `embedding` |
-| HTTP | `http_request` |
 | document loading | `load_document` |
 | vector store | `vector_store` |
 
-If `apiResponse` is the only primary block and the resource has `before:` or `after:` steps, kdeps evaluates the response one time. It does this after all `before:` steps. As a result, API clients get one response object.
+The keys `exec:`, `python:`, `embedding:`, `httpClient:`, `loader:` and `vectorStore:` are from an older kdeps. `kdeps validate` rejects them and tells you the component to call.
+
+An inline action has the same keys as the same action in a step of its own. For the keys of a component, see its page under [Resources](/workflow/resources). An inline `chat` uses `context.prompt`, as a main `chat` does:
+
+<div v-pre>
+
+```yaml
+# resources/example.yaml
+before:
+  - chat:
+      context:
+        prompt: "Give one word for the topic of: {{ get('q') }}"
+chat:
+  context:
+    prompt: "Write about {{ get('_output').message.content }}"
+```
+
+</div>
 
 ## Execution order
+
+The lines of `before:` run in the order that you write them. Then the main action runs. Then the lines of `after:` run in their order. Expressions and inline actions run in the same sequence.
 
 ```d2
 direction: down
 
-A: "expressions in before:\nset() / get() statements"
-B: "inline resources in before:\ncomponent, chat, etc."
-C: "main action\nchat, sql, component..."
-D: "inline resources in after:\ncomponent, file, etc."
-E: "expressions in after:\nset() / get() statements"
+A: "before: lines\nin the order of the list"
+B: "main action\nchat, component, ..."
+C: "after: lines\nin the order of the list"
 
-A -> B -> C -> D -> E
+A -> B -> C
 ```
+
+If the step has only `apiResponse` as its main action, kdeps makes the response one time, after all `before:` lines. The caller gets one response. The `after:` lines still run.
 
 ## Read the result
 
@@ -85,13 +119,9 @@ A -> B -> C -> D -> E
 | the first `after:` line | the result of the main action |
 | a later `after:` line | the result of the `after:` action before it, if there is one |
 
-To keep the results of more than one action, store each one: `set('user', get('_output'))`.
+The result has the same shape as the output of that action in a step of its own. For example, `http_request` gives `statusCode`, `headers`, `body` and `data` (the body as a value, when it is JSON), and `exec` gives `stdout`, `stderr` and `exitCode`.
 
-## Common use cases
-
-### 1. Data enrichment
-
-Get more data before the main step:
+To keep the results of more than one action, store each one in the next line:
 
 ```yaml
 # resources/example.yaml
@@ -100,43 +130,72 @@ before:
       name: http_request
       with:
         method: GET
-        url: "https://api.example.com/user/{{get('user_id')}}"
+        url: "https://api.example.com/config"
+  - set('config', get('_output').data)
+  - component:
+      name: exec
+      with:
+        command: "date +%F"
+  - set('today', get('_output').stdout)
+chat:
+  context:
+    prompt: "Today is {{ get('today') }}. The configuration is {{ get('config') }}."
+```
+
+## Common use cases
+
+### 1. Get more data before the main action
+
+<div v-pre>
+
+```yaml
+# resources/example.yaml
+before:
+  - component:
+      name: http_request
+      with:
+        method: GET
+        url: "https://api.example.com/user/{{ input('user_id') }}"
         timeout: 5s
 
 chat:
   context:
-    prompt: "Analyze user: {{get('_output')}}"
+    prompt: "Analyze user: {{ get('_output').data }}"
 ```
 
-### 2. Logging and auditing
+</div>
 
-Record operations in a database:
+### 2. Write a log record
+
+<div v-pre>
 
 ```yaml
 # resources/example.yaml
 chat:
   context:
-    prompt: "{{get('prompt')}}"
+    prompt: "{{ get('prompt') }}"
 
 after:
   - component:
       name: sql
       with:
-        connectionName: logs_db  # DSN defined in ~/.kdeps/config.yaml sql_connections.logs_db.connection
-        query: "INSERT INTO audit_log (action, timestamp) VALUES (?, NOW())"
-        params: ["chat_completion"]
+        connectionName: logs_db   # sql_connections.logs_db in ~/.kdeps/config.yaml
+        query: "INSERT INTO audit_log (action, timestamp) VALUES (?, ?)"
+        params: ["chat_completion", "{{ now() }}"]
 ```
 
-### 3. Notifications
+</div>
 
-Send alerts after completion:
+### 3. Send a notification after the main action
+
+<div v-pre>
 
 ```yaml
 # resources/example.yaml
 component:
   name: python
   with:
-    script: "process_data.py"
+    scriptFile: "process_data.py"   # a file in the project folder
 
 after:
   - component:
@@ -146,29 +205,25 @@ after:
         url: "https://api.example.com/notify"
         data:
           status: "completed"
-          timestamp: "{{now()}}"
+          timestamp: "{{ now() }}"
 ```
 
-### 4. Environment setup
+</div>
 
-Prepare files or environment before execution:
+### 4. Prepare files, and remove them after
 
 ```yaml
 # resources/example.yaml
 before:
-  - component:                     # the exec component runs each shell step
-      name: exec
-      with:
-        command: "mkdir -p /tmp/workspace"
   - component:
       name: exec
       with:
-        command: "cp config.json /tmp/workspace/"
+        command: "mkdir -p /tmp/workspace && cp config.json /tmp/workspace/"
 
 component:
   name: python
   with:
-    script: "process_with_config.py"
+    scriptFile: "process_with_config.py"
 
 after:
   - component:
@@ -177,71 +232,67 @@ after:
         command: "rm -rf /tmp/workspace"
 ```
 
-### 5. Caching
+The `after:` lines do not run when the main action fails. Do not use them for a cleanup that must always occur.
 
-Store results for future use:
+### 5. Save the answer for later
+
+<div v-pre>
 
 ```yaml
 # resources/example.yaml
 chat:
   context:
-    prompt: "{{get('query')}}"
+    prompt: "{{ get('query') }}"
 
 after:
   - component:
       name: sql
       with:
-        connectionName: cache_db  # DSN defined in ~/.kdeps/config.yaml sql_connections.cache_db.connection
-        query: "INSERT INTO response_cache (query_hash, response) VALUES (?, ?) ON CONFLICT (query_hash) DO UPDATE SET response = excluded.response"
-        params: ["{{get('query_hash')}}", "{{get('_output')}}"]
+        connectionName: cache_db   # sql_connections.cache_db in ~/.kdeps/config.yaml
+        query: "INSERT INTO response_cache (query, response) VALUES (?, ?)"
+        params: ["{{ get('query') }}", "{{ get('_output').message.content }}"]
 ```
 
-## Multiple inline resources
+</div>
 
-You can have multiple inline resources of the same or different types:
+### 6. One time for each item
+
+Inline actions run for each item of [`items:`](/workflow/items), with the main action:
+
+<div v-pre>
 
 ```yaml
 # resources/example.yaml
+flow:
+  items:
+    - item1
+    - item2
+
 before:
   - component:
       name: http_request
       with:
         method: GET
-        url: "https://api.example.com/config"
-  - component:
-      name: http_request
-      with:
-        method: GET
-        url: "https://api.example.com/user"
-  - component:
-      name: exec
-      with:
-        command: "echo 'Starting...'"
+        url: "https://api.example.com/prepare/{{ get('current') }}"
 
 chat:
   context:
-    prompt: "{{get('prompt')}}"
+    prompt: "Process {{ get('current') }}"
 
 after:
   - component:
       name: sql
       with:
-        connectionName: main  # DSN defined in ~/.kdeps/config.yaml sql_connections.main.connection
+        connectionName: main
         query: "INSERT INTO results VALUES (?)"
-  - component:
-      name: python
-      with:
-        script: "send_metrics.py"
-  - component:
-      name: http_request
-      with:
-        method: POST
-        url: "https://api.example.com/complete"
+        params: ["{{ get('current') }}"]
 ```
 
-## Resources without main type
+</div>
 
-You can have a resource with only inline resources and no main resource type:
+## A step with no main action
+
+A step can have only `before:` and `after:` lines. Use it to run some actions in sequence:
 
 ```yaml
 # resources/example.yaml
@@ -251,26 +302,28 @@ before:
       with:
         method: GET
         url: "https://api.example.com/data"
+  - set('data', get('_output').data)
 
 after:
   - component:
       name: sql
       with:
-        connectionName: main  # DSN defined in ~/.kdeps/config.yaml sql_connections.main.connection
-        query: "INSERT INTO cache VALUES (?)"
+        connectionName: main   # sql_connections.main in ~/.kdeps/config.yaml
+        query: "INSERT INTO cache (payload) VALUES (?)"
+        params: ["{{ json(get('data')) }}"]
 ```
 
-This is useful for orchestration tasks where you need to coordinate multiple operations.
+The output of such a step is `{"status": "expressions_executed"}`. Store the values that a later step needs with `set()`.
 
-## Error handling
+## When an inline action fails
 
-If an inline resource fails:
-- Execution stops immediately
-- The error goes up to the resource level
-- The inline resources after it do not run
-- The main resource is not executed (if the failure occurred in `before`)
+- The step stops at that line. The lines after it do not run.
+- If the failure is in `before:`, the main action does not run.
+- The step fails, and with no `onError` the workflow stops.
 
-You can use the resource's `onError` configuration to handle errors:
+The [`onError`](/workflow/error-handling) of the step applies to its inline actions too:
+
+<div v-pre>
 
 ```yaml
 # resources/example.yaml
@@ -283,7 +336,7 @@ before:
 
 chat:
   context:
-    prompt: "{{get('prompt')}}"
+    prompt: "{{ get('prompt') }}"
 
 flow:
   onError:
@@ -293,187 +346,18 @@ flow:
       message: "Processing failed"
 ```
 
-## Accessing context
+</div>
 
-Inline resources have access to the full execution context:
+Here, when the request fails, the chat does not run and the output of the step is the fallback.
 
-```yaml
-# resources/example.yaml
-before:
-  - set('user_id', get('input.user_id'))
+## Inline or a step of its own
 
-before:
-  # Access variables set in before
-  - component:
-      name: http_request
-      with:
-        method: GET
-        url: "https://api.example.com/user/{{get('user_id')}}"
+| Use | When |
+|---|---|
+| an inline action | the action is a small part of one step: get a value for it, write a log, send a notification |
+| a step of its own | another step needs the result, the action needs its own `validations`, `onError` or `items`, or the list becomes long |
 
-chat:
-  context:
-    # Access results from previous steps
-    prompt: "User data: {{get('_output')}}"
-```
-
-## Configuration options
-
-Each inline resource supports the same configuration options as the standalone resource:
-
-### HTTP request (component)
-```yaml
-# resources/example.yaml
-- component:
-    name: http_request
-    with:
-      method: POST
-      url: "https://api.example.com"
-      headers:
-        Authorization: "Bearer {{get('token')}}"
-      data:
-        key: "value"
-      timeout: 10s
-      retry:
-        maxAttempts: 3
-        backoff: 1s
-```
-
-### SQL
-```yaml
-# resources/example.yaml
-- component:
-    name: sql
-    with:
-      connectionName: main  # DSN defined in ~/.kdeps/config.yaml sql_connections.main.connection
-      query: "SELECT * FROM users WHERE id = ?"
-      params:
-        - "{{get('user_id')}}"
-      timeout: 5s
-```
-
-### Python (component)
-```yaml
-# resources/example.yaml
-- component:
-    name: python
-    with:
-      script: |
-        import json
-        result = process_data()
-        print(json.dumps(result))
-      timeout: 30s
-      venvName: "myenv"
-```
-
-### Exec (component)
-```yaml
-# resources/example.yaml
-- component:
-    name: exec
-    with:
-      command: "process_file.sh"
-      args:
-        - "{{get('filename')}}"
-      timeout: 60s
-```
-
-### Chat (LLM)
-```yaml
-# resources/example.yaml
-- chat:
-    role: user
-    prompt: "{{get('prompt')}}"
-    timeout: 30s
-```
-
-## Best practices
-
-1. **Keep inline resources focused**: Give each one a single, clear task
-2. **Use descriptive configurations**: Make it clear what each inline resource does
-3. **Handle errors appropriately**: Consider using `onError` for critical workflows
-4. **Set appropriate timeouts**: Prevent hanging on slow operations
-5. **Order matters**: Inline resources execute sequentially in the order defined
-6. **Use expressions**: Access context data with <span v-pre>`{{get('variable')}}`</span>
-7. **Consider alternatives**: For complex workflows, separate resources can be clearer
-
-## Comparison with separate resources
-
-### Traditional approach (separate resources)
-```yaml
-# 5 separate resource files
-- fetch-config.yaml
-- prepare-env.yaml
-- main-processing.yaml
-- store-results.yaml
-- send-notification.yaml
-```
-
-### With inline resources
-```yaml
-# Single resource file
-before:
-  - component: { name: http_request, with: { ... } }  # Fetch config
-  - component: { name: exec, with: { ... } }          # Prepare env
-chat: { ... }                                         # Main processing
-after:
-  - component: { name: sql, with: { ... } }           # Store results
-  - component: { name: http_request, with: { ... } }  # Send notification
-```
-
-**Benefits:**
-- Fewer files to manage
-- Related operations grouped together
-- Clearer execution flow
-- Reduced boilerplate
-- Easier to understand and maintain
-
-## Advanced patterns
-
-### Conditional inline resources
-
-Use expressions with inline resources:
-
-```yaml
-# resources/example.yaml
-before:
-  - set('should_notify', get('input.notify') == true)
-
-chat:
-  context:
-    prompt: "{{get('prompt')}}"
-
-after:
-  - set('notification_sent', get('should_notify') == true)
-```
-
-### Combining with items
-
-Inline resources work with the `items` feature:
-
-```yaml
-flow:
-  # resources/example.yaml
-  items:
-    - item1
-    - item2
-
-before:
-  - component:
-      name: http_request
-      with:
-        url: "https://api.example.com/prepare/{{item.current()}}"
-
-chat:
-  context:
-    prompt: "Process {{item.current()}}"
-
-after:
-  - component:
-      name: sql
-      with:
-        query: "INSERT INTO results VALUES (?)"
-        params: ["{{item.current()}}"]
-```
+An inline action has no `actionId`, so no other step can read its result with `get('id')`. A step of its own also shows by name in the log and in [evals](/workflow/testing).
 
 ## See also
 

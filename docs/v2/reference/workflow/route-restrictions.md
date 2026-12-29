@@ -3,7 +3,19 @@
 This page lists every field and option. The [overview](/workflow/route-restrictions) shows what it does and a first example.
 
 
-`validations:` gates which HTTP methods and routes trigger a resource. A request that does not match skips the resource silently.
+`methods:` and `routes:` under `validations:` set which requests run a step. For a request that does not match, kdeps skips the step: it does not run, it gives no error, and `get()` of its output gives nothing.
+
+The two lists have different jobs. `deploy.apiServer.routes` in `workflow.yaml` sets the addresses and methods that the server accepts. `validations:` sets which steps run for an accepted request.
+
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| Run a step only for POST, or only for GET | [HTTP method restrictions](#http-method-restrictions) |
+| Run a step only for some addresses | [Route restrictions](#route-restrictions) |
+| Know what `/users/*` matches | [Route patterns](#route-patterns) |
+| Read a part of the address, such as an id | [Path parameters](#path-parameters) |
+| Copy a complete API with five routes | [RESTful API example](#restful-api-example) |
 
 ## HTTP method restrictions
 
@@ -19,17 +31,16 @@ component:
   name: sql
   with:
     connectionName: primary
-    queries:
-      - query: "INSERT INTO users (name, email) VALUES (?, ?)"
-        params:
-          - "{{ get('name') }}"
-          - "{{ get('email') }}"
+    query: "INSERT INTO users (name, email) VALUES (?, ?)"
+    params:
+      - "{{ get('name') }}"
+      - "{{ get('email') }}"
 ```
 
-When you set `methods:` in `validations:`:
-- The resource runs only for matching HTTP methods
-- Mismatched methods skip the resource silently
-- You can give more than one method
+When a step has `methods:`:
+- The step runs only for a request with one of these methods.
+- For another method, kdeps skips the step.
+- If no route of `workflow.yaml` takes the method, the caller gets a `METHOD_NOT_ALLOWED` error, and no step runs.
 
 ### Common patterns
 
@@ -44,9 +55,8 @@ component:
   name: sql
   with:
     connectionName: main
-    queries:
-      - query: "INSERT INTO items (name) VALUES (?)"
-        params: ["{{ get('name') }}"]
+    query: "INSERT INTO items (name) VALUES (?)"
+    params: ["{{ get('name') }}"]
 
 ---
 # Read - GET only
@@ -57,9 +67,8 @@ component:
   name: sql
   with:
     connectionName: main
-    queries:
-      - query: "SELECT * FROM items WHERE id = ?"
-        params: ["{{ get('id') }}"]
+    query: "SELECT * FROM items WHERE id = ?"
+    params: ["{{ get('id') }}"]
 
 ---
 # Update - PUT/PATCH
@@ -70,11 +79,10 @@ component:
   name: sql
   with:
     connectionName: main
-    queries:
-      - query: "UPDATE items SET name = ? WHERE id = ?"
-        params:
-          - "{{ get('name') }}"
-          - "{{ get('id') }}"
+    query: "UPDATE items SET name = ? WHERE id = ?"
+    params:
+      - "{{ get('name') }}"
+      - "{{ get('id') }}"
 
 ---
 # Delete - DELETE only
@@ -85,9 +93,8 @@ component:
   name: sql
   with:
     connectionName: main
-    queries:
-      - query: "DELETE FROM items WHERE id = ?"
-        params: ["{{ get('id') }}"]
+    query: "DELETE FROM items WHERE id = ?"
+    params: ["{{ get('id') }}"]
 ```
 
 ## Route restrictions
@@ -106,8 +113,7 @@ component:
   name: sql
   with:
     connectionName: main
-    queries:
-      - query: "SELECT * FROM admin_stats"
+    query: "SELECT * FROM admin_stats"
 ```
 
 ### Route patterns
@@ -115,9 +121,11 @@ component:
 | Pattern | Matches | Does Not Match |
 |---------|---------|----------------|
 | `/users` | `/users` | `/users/123` |
-| `/users/*` | `/users/123`, `/users/abc` | `/users` |
-| `/api/*` | `/api/v1`, `/api/users/123` | `/api` |
-| `/api/v1/*` | `/api/v1/users` | `/api/v2/users` |
+| `/users/*` | `/users`, `/users/123`, `/users/a/b` | `/user` |
+| `/api/*` | `/api`, `/api/v1`, `/api/users/123` | `/users` |
+| `/api/v1/*` | `/api/v1`, `/api/v1/users` | `/api/v2/users` |
+
+A pattern with `/*` matches the address before the `/*` too, and each address below it. If more than one step matches a request, each of them runs.
 
 ### Examples
 
@@ -159,25 +167,23 @@ component:
   name: sql
   with:
     connectionName: main
-    queries:
-      - query: "SELECT * FROM content WHERE is_public = true"
+    query: "SELECT * FROM content WHERE is_public = true"
 
 ---
-# Admin content (requires auth)
+# Admin content (requires a header)
 actionId: adminContent
 validations:
   routes: [/admin/*]
   check:
-    - get('Authorization') != ''
+    - get('X-Team', 'header') != ''
   error:
     code: 401
-    message: "Authentication required"
+    message: "The X-Team header is required"
 component:
   name: sql
   with:
     connectionName: main
-    queries:
-      - query: "SELECT * FROM content"
+    query: "SELECT * FROM content"
 ```
 
 ## Combining restrictions
@@ -195,11 +201,10 @@ component:
   name: sql
   with:
     connectionName: main
-    queries:
-      - query: "INSERT INTO users (name, email) VALUES (?, ?)"
-        params:
-          - "{{ get('name') }}"
-          - "{{ get('email') }}"
+    query: "INSERT INTO users (name, email) VALUES (?, ?)"
+    params:
+      - "{{ get('name') }}"
+      - "{{ get('email') }}"
 
 ---
 actionId: userGet
@@ -211,9 +216,8 @@ component:
   name: sql
   with:
     connectionName: main
-    queries:
-      - query: "SELECT * FROM users WHERE id = ?"
-        params: ["{{ get('id') }}"]
+    query: "SELECT * FROM users WHERE id = ?"
+    params: ["{{ get('id') }}"]
 ```
 
 ## Path parameters
@@ -252,16 +256,17 @@ apiResponse:
 
 ## RESTful API example
 
-Complete RESTful API using restrictions:
+A complete API for users in a database. Each step runs for one method and one route. The last step returns the result of the step that ran.
 
 **workflow.yaml:**
 ```yaml
 # workflow.yaml
 apiVersion: kdeps.io/v1
 kind: Workflow
-name: rest-api
-version: "1.0.0"
-targetActionId: responseHandler
+metadata:
+  name: rest-api
+  version: "1.0.0"
+  targetActionId: response
 deploy:
   apiServer:
     portNum: 16395
@@ -283,8 +288,7 @@ component:
   name: sql
   with:
     connectionName: db
-    queries:
-      - query: "SELECT * FROM users LIMIT 100"
+    query: "SELECT * FROM users LIMIT 100"
 ```
 
 **resources/create-user.yaml:**
@@ -299,11 +303,10 @@ component:
   name: sql
   with:
     connectionName: db
-    queries:
-      - query: "INSERT INTO users (name, email) VALUES (?, ?)"
-        params:
-          - "{{ get('name') }}"
-          - "{{ get('email') }}"
+    query: "INSERT INTO users (name, email) VALUES (?, ?)"
+    params:
+      - "{{ get('name') }}"
+      - "{{ get('email') }}"
 ```
 
 **resources/get-user.yaml:**
@@ -317,9 +320,8 @@ component:
   name: sql
   with:
     connectionName: db
-    queries:
-      - query: "SELECT * FROM users WHERE id = ?"
-        params: ["{{ get('id') }}"]
+    query: "SELECT * FROM users WHERE id = ?"
+    params: ["{{ get('id') }}"]
 ```
 
 **resources/update-user.yaml:**
@@ -333,12 +335,11 @@ component:
   name: sql
   with:
     connectionName: db
-    queries:
-      - query: "UPDATE users SET name = ?, email = ? WHERE id = ?"
-        params:
-          - "{{ get('name') }}"
-          - "{{ get('email') }}"
-          - "{{ get('id') }}"
+    query: "UPDATE users SET name = ?, email = ? WHERE id = ?"
+    params:
+      - "{{ get('name') }}"
+      - "{{ get('email') }}"
+      - "{{ get('id') }}"
 ```
 
 **resources/delete-user.yaml:**
@@ -352,10 +353,33 @@ component:
   name: sql
   with:
     connectionName: db
-    queries:
-      - query: "DELETE FROM users WHERE id = ?"
-        params: ["{{ get('id') }}"]
+    query: "DELETE FROM users WHERE id = ?"
+    params: ["{{ get('id') }}"]
 ```
+
+**resources/response.yaml:**
+```yaml
+# resources/response.yaml
+actionId: response
+flow:
+  requires: [listUsers, createUser, getUser, updateUser, deleteUser]
+apiResponse:
+  success: true
+  response:
+    list: get('listUsers')         # nothing, unless the request was GET /api/users
+    created: get('createUser')
+    user: get('getUser')
+    updated: get('updateUser')
+    deleted: get('deleteUser')
+```
+
+`GET /api/users/1` runs only `getUser`. The other four keys of the response are `null`:
+
+```json
+{"success": true, "data": {"user": {"columns": ["id", "name", "email"], "data": [{"id": 1, "name": "Ann", "email": "ann@example.com"}], "rowsAffected": 1}, "list": null, "created": null, "updated": null, "deleted": null}}
+```
+
+`db` is a connection in `sql_connections` of `~/.kdeps/config.yaml`. See [SQL connections](/reference/advanced-config#sql-connections).
 
 ## Best practices
 

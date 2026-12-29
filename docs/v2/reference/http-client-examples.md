@@ -89,7 +89,7 @@ component:
     url: "{{ get('webhook_url') }}"
     headers:
       Content-Type: application/json
-      X-Webhook-Secret: "{{ get('WEBHOOK_SECRET', 'env') }}"
+      X-Webhook-Secret: "{{ env('WEBHOOK_SECRET') }}"
     data:
       event: order_completed
       order_id: "{{ get('order_id') }}"

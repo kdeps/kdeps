@@ -27,7 +27,7 @@ The four functions used in almost every resource: read data, write data, access 
 Retrieves data from any source.
 
 - **key**: The key to look up.
-- **typeHint** (optional): Force a specific source (`param`, `header`, `session`, `saved`, `memory`, `item`, `env`, `file`, `filepath`, `filetype`).
+- **typeHint** (optional): Force a specific source (`param`, `header`, `session`, `saved`, `memory`, `item`, `file`, `filepath`, `filetype`).
 
 **Examples:**
 ```yaml
@@ -35,7 +35,6 @@ get('q')                     # Auto-detect source
 get('Authorization', 'header') # Get from headers
 get('user_id', 'session')    # Get from session
 get('last', 'saved', 0)      # What an earlier run saved, or 0
-get('API_KEY', 'env')        # Get environment variable
 get('limit', 10)             # 10 when there is no limit: a default of any type
 get('limit', 'param', 10)    # The source, and then the default
 ```
@@ -179,6 +178,20 @@ usage().totalTokens            # all steps so far
 ```
 
 The result has `calls`, `promptTokens`, `cachedTokens` (the part of `promptTokens` that the provider read from its cache), `completionTokens`, `totalTokens` and `cost` (USD, null without a price for the model). See [Usage and cost](/workflow/usage).
+
+### Env(name, default?)
+Returns an environment variable. A variable that is not set gives an empty text, or the default when you give one.
+
+- **name**: The name of the variable.
+- **default** (optional): The value when the variable is not set.
+
+**Examples:**
+```yaml
+env('API_URL')                       # the value of API_URL
+env('APP_ENV', 'development')        # "development" when APP_ENV is not set
+```
+
+`get('API_URL', 'env')` does not read the environment. It gives the text `env`.
 
 ### Secret(name)
 Returns a secret from the vault: `secrets.age` next to the workflow, then `~/.kdeps/secrets.age`. An unknown name or a locked vault fails the expression. See [Secrets](/reference/workflow/secrets).
