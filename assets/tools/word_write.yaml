@@ -1,9 +1,9 @@
-version: 1.0.1
-kdeps: ">=3.43.3"
+version: 1.1.0
+kdeps: ">=3.44.1"
 category: file
-description: Make a Word (.docx) file. Give content as Markdown (headings, lists, tables, links, bold), or give template, a Word file with places such as {{name}}, and values to put in them. A file that is there is replaced.
-constraints: 'Give content or template, and not both. A table row of the template with {{items.price}} is repeated for each item of the list items. Each place needs a value; when one is missing, no file is made and the error names it. Pictures in Markdown become their text.'
-outputFormat: '{"file_path", "filled": places with a value, "unused": names in values without a place}'
+description: Make a Word (.docx) file. Give content as Markdown (headings, lists, tables, links, bold, pictures), or give template, a Word file with places such as {{name}}, and values to put in them. A file that is there is replaced.
+constraints: 'Give content or template, and not both. A table row of the template with {{items.price}} is repeated for each item of the list items. Each place needs a value; when one is missing, no file is made and the error names it. A picture in Markdown is a PNG, JPEG or GIF file, ![text](chart.png), named from the folder of the project or from the folder of the document. One on the internet is not loaded. A picture that cannot go in is its text, and notes says why.'
+outputFormat: '{"file_path", "filled": places with a value, "unused": names in values without a place, "notes": the pictures that are not in the document, if there are some}'
 seeAlso: load_document, sheet_write, write_file
 parameters:
   file_path:

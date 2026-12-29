@@ -52,11 +52,9 @@ func HTMLWrite(ctx context.Context, args map[string]any) (string, error) {
 	var read func(string) ([]byte, error)
 	if embed, given := args[argEmbed]; !given || embed == nil || embed == "" || boolArg(args, argEmbed) {
 		// A picture is named from the folder of the page, as a browser reads it.
+		inner := pictureReader(ctx, toolHTMLWrite, path, true)
 		read = func(name string) ([]byte, error) {
-			if !filepath.IsAbs(name) {
-				name = filepath.Join(filepath.Dir(path), filepath.FromSlash(name))
-			}
-			data, readErr := readDocument(ctx, toolHTMLWrite, name)
+			data, readErr := inner(name)
 			if readErr != nil {
 				return nil, bareToolError(readErr)
 			}

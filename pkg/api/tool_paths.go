@@ -62,6 +62,9 @@ func FilePaths(tool string, args map[string]any) []string {
 	if tool == toolArchiveWrite {
 		return archiveWriteFiles(args)
 	}
+	if tool == toolWordWrite {
+		return append(pdf.Pictures(stringArg(args, argContent)), namedFiles(args, argFilePath, argTemplate)...)
+	}
 	if tool == toolPDFWrite {
 		return append(pdf.Pictures(stringArg(args, argContent)), namedFiles(args, argFilePath, argFont, argLogo)...)
 	}

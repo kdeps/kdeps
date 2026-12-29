@@ -20,6 +20,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -64,7 +65,7 @@ func PDFWrite(ctx context.Context, args map[string]any) (string, error) {
 			return "", fmt.Errorf("%s: size is a number, such as 11, and not %v", toolPDFWrite, size)
 		}
 	}
-	doc.Picture = func(name string) ([]byte, error) { return readDocument(ctx, toolPDFWrite, name) }
+	doc.Picture = pictureReader(ctx, toolPDFWrite, path, false)
 	for name, into := range map[string]*[]byte{argFont: &doc.Font, argLogo: &doc.Logo} {
 		if file := stringArg(args, name); file != "" {
 			if *into, err = readDocument(ctx, toolPDFWrite, file); err != nil {
@@ -99,6 +100,32 @@ func readDocument(ctx context.Context, tool, name string) ([]byte, error) {
 		return nil, fmt.Errorf("%s: %w", path, bareError(err))
 	}
 	return data, nil
+}
+
+// pictureReader reads the picture files that the Markdown of a document
+// names. A name with no folder of its own can be meant from the folder of the
+// project or from the folder of the document, so it looks in both: for a web
+// page first next to the page, as a browser does (nextFirst), for other
+// documents first in the folder of the project.
+func pictureReader(ctx context.Context, tool, document string, nextFirst bool) func(string) ([]byte, error) {
+	return func(name string) ([]byte, error) {
+		next := filepath.Join(filepath.Dir(document), filepath.FromSlash(name))
+		if filepath.IsAbs(name) || filepath.Dir(document) == "." {
+			return readDocument(ctx, tool, name)
+		}
+		first, second := name, next
+		if nextFirst {
+			first, second = next, name
+		}
+		data, err := readDocument(ctx, tool, first)
+		if err == nil || !errors.Is(err, os.ErrNotExist) {
+			return data, err
+		}
+		if other, otherErr := readDocument(ctx, tool, second); otherErr == nil {
+			return other, nil
+		}
+		return nil, fmt.Errorf("%w (and not in %s)", err, filepath.Dir(second))
+	}
 }
 
 // openPDF opens the PDF in an argument.

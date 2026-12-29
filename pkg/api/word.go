@@ -58,13 +58,30 @@ func WordWrite(ctx context.Context, args map[string]any) (string, error) {
 			return "", err
 		}
 		out["filled"], out["unused"] = done.Places, done.Unused
-	} else if file, err = office.NewDocument(content); err != nil {
+	} else if file, err = newWordFile(ctx, path, content, out); err != nil {
 		return "", fmt.Errorf("%s: %w", toolWordWrite, err)
 	}
 	if err = changeDocument(path, func([]byte) ([]byte, error) { return file, nil }); err != nil {
 		return "", fmt.Errorf("%s: %s: %w", toolWordWrite, path, err)
 	}
 	return marshalIndent(out)
+}
+
+// newWordFile makes the document of a Markdown text, with its picture files
+// inside, and puts the notes about pictures that are not in it in out.
+func newWordFile(ctx context.Context, path, content string, out map[string]any) ([]byte, error) {
+	read := pictureReader(ctx, toolWordWrite, path, false)
+	file, notes, err := office.NewDocumentWith(content, func(name string) ([]byte, error) {
+		data, readErr := read(name)
+		if readErr != nil {
+			return nil, errors.New(strings.TrimPrefix(readErr.Error(), toolWordWrite+": "))
+		}
+		return data, nil
+	})
+	if len(notes) > 0 {
+		out["notes"] = notes
+	}
+	return file, err
 }
 
 func isWordName(path string) bool {

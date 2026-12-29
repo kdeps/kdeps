@@ -96,11 +96,14 @@ What you can do with the file:
 
 | You want | Write |
 |---|---|
-| The chart in a PDF report | `![Sales](out/sales.png)` in the `content` of [`pdf_write`](/workflow/pdf) |
-| The chart in a web page that is one file | `![Sales](sales.png)` in the `content` of [`html_write`](/workflow/markdown-html#tools-for-a-model), for a page in the same folder. `.svg` works too |
+| The chart in a PDF report | `![Sales](sales.png)` in the `content` of [`pdf_write`](/workflow/pdf) |
+| The chart in a Word file | `![Sales](sales.png)` in the `content` of [`word_write`](/workflow/office-files) |
+| The chart in a web page that is one file | `![Sales](sales.png)` in the `content` of [`html_write`](/workflow/markdown-html#tools-for-a-model). `.svg` works too |
 | The chart in an email | The path in `attachments` of [`email_send`](/workflow/resources/email) |
 | The chart as the answer of a route | `apiResponse` with `file: out/sales.png`. See [API response](/reference/resources/api-response#send-a-file) |
 | A smaller picture, or a JPEG | [`image_write`](/workflow/pictures) with the PNG as `source` |
+
+A document finds the picture by its name alone when the two are in the same folder, such as `out/sales.png` and `out/report.pdf`. A path from the folder of the project, `![Sales](out/sales.png)`, works too.
 
 ### A model that draws a chart
 
