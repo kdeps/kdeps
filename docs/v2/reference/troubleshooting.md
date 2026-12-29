@@ -161,7 +161,7 @@ expression execution failed: cannot fetch message from <nil> (1:13)
 
 The expression reads a field of a value that is not there. The note in parentheses says what each `get('name')` of the expression returned:
 
-- **is empty**: no step with that actionId ran and the request has no such field. Check the name (`kdeps validate` warns about a `get('name')` that is close to an actionId). If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` does not find a missing `requires:`.
+- **is empty**: no step with that actionId ran and the request has no such field. Check the name (`kdeps validate` warns about a `get('name')` that is close to an actionId). If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
 - **has the keys ...**: the value is there, and the field name after it is wrong. Use one of the keys that the note lists.
 
 With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Internal server error` and the log has the message.

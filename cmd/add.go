@@ -32,6 +32,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/api"
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/editorschema"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
@@ -240,7 +241,8 @@ func findComponent(dir, name string) (*domain.Component, error) {
 	if err == nil {
 		return comp, nil
 	}
-	candidates := append(yamlparser.AssetComponentNames(), chatKind)
+	candidates := append(yamlparser.AssetComponentNames(), chatKind, "llm")
+	candidates = append(candidates, catalogComponentNames(assetCatalog())...)
 	if entries, readErr := os.ReadDir(filepath.Join(dir, "components")); readErr == nil {
 		for _, e := range entries {
 			if e.IsDir() {
@@ -251,8 +253,52 @@ func findComponent(dir, name string) (*domain.Component, error) {
 	hint := ""
 	if c := suggest.Closest(name, candidates); c != "" {
 		hint = fmt.Sprintf(" (did you mean %q?)", c)
+	} else if with := namesWith(name, candidates); len(with) > 0 {
+		hint = fmt.Sprintf(" (with %q in the name: %s)", name, strings.Join(with, ", "))
 	}
 	return nil, fmt.Errorf("no component named %q%s. List them: kdeps info components", name, hint)
+}
+
+// catalogComponentNames lists the components that catalog publishes: kdeps
+// downloads one the first time a project uses it, so a name can be correct
+// and not be on this computer.
+func catalogComponentNames(catalog map[string]assets.IndexItem) []string {
+	var names []string
+	for id := range catalog {
+		if set, name, err := assets.SplitID(id); err == nil && set == componentsAssetSet && name != "" {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
+// maxNamesWith is how many names the error of kdeps add lists.
+const maxNamesWith = 6
+
+// minWordLength is the shortest word that namesWith looks for.
+const minWordLength = 3
+
+// namesWith lists the candidates that have word in their name, such as
+// email_read and email_send for email: each one time, sorted, the first
+// maxNamesWith.
+func namesWith(word string, candidates []string) []string {
+	word = strings.ToLower(word)
+	if len(word) < minWordLength {
+		return nil // most names have a short word in them
+	}
+	var out []string
+	for _, c := range candidates {
+		if c != word && strings.Contains(strings.ToLower(c), word) {
+			out = append(out, c)
+		}
+	}
+	slices.Sort(out)
+	out = slices.Compact(out)
+	if len(out) > maxNamesWith {
+		out = out[:maxNamesWith]
+	}
+	return out
 }
 
 // chatStepYAML is a chat step that answers the request's q field.

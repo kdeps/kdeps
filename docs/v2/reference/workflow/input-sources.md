@@ -489,6 +489,8 @@ deploy:
 ```yaml
 # resources/reply.yaml
 actionId: reply
+flow:
+  requires: [answer]               # the step that writes the reply
 component:
   name: telegram_post
   with:

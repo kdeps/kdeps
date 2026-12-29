@@ -31,7 +31,7 @@ import (
 func TestAnalyzeWorkflow_WarnsAboutAnItemsExpressionWithoutBraces(t *testing.T) {
 	wf := &domain.Workflow{Resources: []*domain.Resource{
 		{ActionID: "load"},
-		{ActionID: "index", Items: []string{
+		{ActionID: "index", Requires: []string{"load"}, Items: []string{
 			"fromJSON(output('load')).documents",       // an expression without {{ }}
 			"{{ fromJSON(output('load')).documents }}", // fine
 			"Item 1", // plain text, fine

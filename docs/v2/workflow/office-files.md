@@ -114,6 +114,8 @@ The other sheets, the styles and the charts of the file stay.
 ```yaml
 # resources/save.yaml
 actionId: save
+flow:
+  requires: [answer]         # the step that writes the text
 component:
   name: word_write
   with:

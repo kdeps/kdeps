@@ -184,6 +184,8 @@ component:
 # resources/notify.yaml
 actionId: notify
 name: Post the summary
+flow:
+  requires: [summary]             # the step that writes the summary
 component:
   name: slack_post
   with:
