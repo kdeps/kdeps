@@ -193,3 +193,48 @@ OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/table/workflow.yaml" --file "$TEST_DIR/orde
 contains "a table of totals for each group" '| city | total |\n|---|---|\n| Delft | 42.5 |\n| Ede | 7 |\n'
 contains "CSV with the columns in order" 'total,city\n42.5,Delft\n7,Ede\n'
 contains "an object for each row, and 0101 stays text" '\"zip\":\"0101\"'
+
+# Data files: XML, JSON lines, YAML and TOML in a step (docs: workflow/data-files)
+mkdir -p "$TEST_DIR/data"
+cat > "$TEST_DIR/data/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: data-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - |
+        set('invoice', fromXML(input('fileContent'), {lists: ['InvoiceLine'], attributes: false}).Invoice)
+      - set('events', fromJSONL('{"level":"info"}\n\n{"level":"error","msg":"disk full"}\n'))
+    apiResponse:
+      response:
+        number: "{{ get('invoice').ID }}"
+        total: "{{ sum(get('invoice').InvoiceLine, float(.Amount)) }}"
+        names: "{{ safe(get('invoice'), 'InvoiceLine[*].Item.Name') | join('+') }}"
+        missing: "{{ default(safe(get('invoice'), 'InvoiceLine[5].Item.Name'), 'none') }}"
+        errors: "{{ filter(get('events'), .level == 'error')[0].msg }}"
+        xml: "{{ toXML({order: {'@id': 12, item: ['Helmet', 'Lamp']}}, {indent: 0}) }}"
+        yaml: "{{ toYAML(fromTOML('[server]\\nport = 8080')) }}"
+        pretty: "{{ json({a: 1}, 2) }}"
+YAML
+cat > "$TEST_DIR/invoice.xml" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:invoice" xmlns:cbc="urn:cbc">
+  <cbc:ID>INV-12</cbc:ID>
+  <InvoiceLine><Amount currency="EUR">79.00</Amount><Item><Name>Helmet</Name></Item></InvoiceLine>
+  <InvoiceLine><Amount currency="EUR">12.00</Amount><Item><Name>Lamp</Name></Item></InvoiceLine>
+</Invoice>
+XML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/data/workflow.yaml" --file "$TEST_DIR/invoice.xml" 2> "$TEST_DIR/data.log") ||
+    cat "$TEST_DIR/data.log"
+contains "values of an XML file" '"number": "INV-12"'
+contains "a sum over the lines of an XML file" '"total": 91'
+contains "a path through a list" '"names": "Helmet+Lamp"'
+contains "a path that is not there" '"missing": "none"'
+contains "JSON lines" '"errors": "disk full"'
+contains "a value as XML" 'order id=\"12\"\u003e\u003citem\u003eHelmet\u003c/item\u003e\u003citem\u003eLamp'
+contains "TOML to YAML" '"yaml": "server:\n  port: 8080\n"'
+contains "JSON with line breaks" '"pretty": "{\n  \"a\": 1\n}"'

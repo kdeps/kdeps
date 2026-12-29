@@ -92,35 +92,7 @@ func filterWhereItems(items []interface{}, key string, threshold float64) []inte
 
 // addSerializationHelpers registers json/safe/debug/urlencode/fromJSON helpers.
 func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
-	evalEnv["json"] = func(data interface{}) interface{} {
-		cleaned := stripFuncs(data)
-		jsonBytes, err := json.Marshal(cleaned)
-		if err != nil {
-			return fmt.Sprintf("%v", data)
-		}
-		return string(jsonBytes)
-	}
-	evalEnv["safe"] = func(obj interface{}, path string) interface{} {
-		if obj == nil || path == "" {
-			return nil
-		}
-		current := obj
-		for _, key := range strings.Split(path, ".") {
-			if current == nil {
-				return nil
-			}
-			m, ok := current.(map[string]interface{})
-			if !ok {
-				return nil
-			}
-			val, exists := m[key]
-			if !exists {
-				return nil
-			}
-			current = val
-		}
-		return current
-	}
+	addDataTextHelpers(evalEnv)
 	evalEnv["debug"] = func(obj interface{}) interface{} {
 		jsonBytes, err := json.MarshalIndent(obj, "", "  ")
 		if err != nil {
@@ -131,7 +103,6 @@ func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
 	evalEnv["urlencode"] = func(s interface{}) interface{} {
 		return url.QueryEscape(valuetext.Of(s))
 	}
-	evalEnv["toJSON"] = evalEnv["json"]
 	// hmacSHA256(key, data) returns the hex HMAC-SHA256 of data, for webhook
 	// signatures: 'sha256=' + hmacSHA256(secret, request.rawBody).
 	evalEnv["hmacSHA256"] = func(key, data interface{}) interface{} {
