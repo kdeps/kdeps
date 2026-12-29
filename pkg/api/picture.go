@@ -143,7 +143,7 @@ func ImageWrite(ctx context.Context, args map[string]any) (string, error) {
 	if img, err = picture.Apply(img, change); err != nil {
 		return "", fmt.Errorf("%s: %s: %w", toolImageWrite, source, err)
 	}
-	file, img, err := encodePicture(img, format, intArg(args, "quality"), intArg(args, argMaxBytes))
+	file, img, err := picture.EncodeWithin(img, format, intArg(args, "quality"), intArg(args, argMaxBytes))
 	if err != nil {
 		return "", fmt.Errorf("%s: %s: %w", toolImageWrite, target, err)
 	}
@@ -276,33 +276,4 @@ func cropArg(args map[string]any) (image.Rectangle, bool, error) {
 		return image.Rectangle{}, false, errors.New(wrong)
 	}
 	return image.Rect(left, top, left+width, top+height), true, nil
-}
-
-// encodePicture writes a picture as a file. With a limit it lowers the
-// quality of a JPEG, and then makes the picture smaller, until the file fits.
-func encodePicture(img *image.RGBA, format string, quality, limit int) ([]byte, *image.RGBA, error) {
-	file, err := picture.Encode(img, format, quality)
-	if err != nil || limit <= 0 || len(file) <= limit {
-		return file, img, err
-	}
-	if format == picture.JPEG {
-		for _, lower := range []int{75, 65, 55} {
-			if quality > 0 && lower >= quality {
-				continue
-			}
-			quality = lower
-			if file, err = picture.Encode(img, format, quality); err != nil || len(file) <= limit {
-				return file, img, err
-			}
-		}
-	}
-	const rounds, least, margin = 12, 0.5, 0.9
-	for range rounds {
-		factor := math.Sqrt(float64(limit)/float64(len(file))) * margin
-		img = picture.Scale(img, min(margin, max(least, factor)))
-		if file, err = picture.Encode(img, format, quality); err != nil || len(file) <= limit {
-			return file, img, err
-		}
-	}
-	return nil, img, fmt.Errorf("the picture does not fit in %d bytes", limit)
 }

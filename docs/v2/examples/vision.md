@@ -24,4 +24,5 @@ chat:
 
 - [Full walkthrough](/reference/examples/vision) - every step, file and command
 - [LLM resource](/workflow/resources/llm) - vision, files, streaming, tools
+- [Pictures and photos](/workflow/pictures#give-a-picture-to-a-model) - what kdeps does with a large photo, a photo on its side, BMP and TIFF
 - [LLM backends](/workflow/resources/llm-backends) - Ollama configuration

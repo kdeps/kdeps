@@ -383,6 +383,47 @@ YAML
     fi
 }
 
+# Test: a chat sends a BMP picture as PNG, and a photo that lies on its side
+# as a new, upright JPEG (docs: workflow/pictures).
+test_chat_pictures() {
+    local pkg_dir="$WORK_DIR/chatpictures" result
+    [ -n "${E2E_MOCK_LLM_LOG:-}" ] || { test_skipped "chat pictures - a BMP and a sideways photo (no mock LLM)"; return 0; }
+    mkdir -p "$pkg_dir"
+    cp "$SCRIPT_DIR/../../pkg/api/testdata/photo.jpg" "$pkg_dir/"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: chat-pictures-test
+  version: "1.0.0"
+  targetActionId: look
+resources:
+  - actionId: scan
+    component:
+      name: image_write
+      with: {file_path: scan.bmp, source: photo.jpg, grayscale: true}
+  - actionId: look
+    flow:
+      requires: [scan]
+    chat:
+      model: {name: llama3.2:1b}
+      context:
+        prompt: PICTURES-E2E what do you see?
+        files: [photo.jpg, scan.bmp]
+YAML
+    : > "$E2E_MOCK_LLM_LOG"
+    result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    local original
+    original=$(base64 < "$pkg_dir/photo.jpg" | tr -d '\n' | cut -c1-200)
+    if [[ "$result" == *'MOCK REPLY'* ]] && grep -q 'PICTURES-E2E' "$E2E_MOCK_LLM_LOG" &&
+        grep -q 'data:image/png;base64,' "$E2E_MOCK_LLM_LOG" && ! grep -q 'data:image/bmp' "$E2E_MOCK_LLM_LOG" &&
+        grep -q 'data:image/jpeg;base64,' "$E2E_MOCK_LLM_LOG" && ! grep -qF "$original" "$E2E_MOCK_LLM_LOG"; then
+        test_passed "chat pictures - a BMP goes as PNG and a sideways photo goes upright"
+    else
+        test_failed "chat pictures - a BMP goes as PNG and a sideways photo goes upright" "$(echo "$result" | tail -15)"
+    fi
+}
+
 # Test: a saved email gives its text and its attachments, to a step and to --file.
 test_saved_email() {
     local pkg_dir="$WORK_DIR/email" result
@@ -827,6 +868,7 @@ test_zip_files
 test_data_files
 test_data_tools
 test_image_tools
+test_chat_pictures
 test_saved_email
 test_archive_tools
 test_pdf_files

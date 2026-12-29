@@ -15,7 +15,7 @@ People send pictures: a photo of a receipt, a scan, a screenshot, a product phot
 | A JPEG or PNG of a WebP, BMP or TIFF picture | [`image_write`](#change-the-format) |
 | A photo without its date and place, before it goes to other people | [`image_write`](#what-the-copy-does-not-keep) |
 | The text in a picture | [`ocr_image`](/workflow/resources/ocr) |
-| A model that looks at the picture | `files:` of a chat: see [Image analysis](/examples/vision) |
+| A model that looks at the picture | [`files:` of a chat](#give-a-picture-to-a-model) |
 | A new picture from a description | [`generate_image`](/workflow/resources/image) |
 
 kdeps reads JPEG, PNG, GIF, WebP, BMP and TIFF, and writes all of them but WebP.
@@ -171,6 +171,57 @@ with:
 ```
 
 Read the notes with `image_read` first when a later step needs them.
+
+## Give a picture to a model
+
+A model with vision looks at a picture that is in `files:` of a chat. The [Image analysis](/examples/vision) example shows a whole agent.
+
+<div v-pre>
+
+```yaml
+# resources/look.yaml
+actionId: look
+chat:
+  model: {name: llama3.2-vision}
+  context:
+    prompt: What is the total on this receipt?
+    files:
+      - "{{ get('file', 'filepath') }}"
+```
+
+</div>
+
+The services of models take JPEG, PNG, GIF and WebP, and each has a limit for the size of a picture. kdeps sends a picture that they take as it is. It changes the others, so that you do not have to:
+
+| The picture | What the model gets |
+|---|---|
+| JPEG, PNG, GIF or WebP, upright, at most 3.7 MB and 8000 pixels a side | The file as it is |
+| A photo that a phone wrote on its side | An upright JPEG. The services do not read the note of the phone, so the model would see the picture on its side |
+| BMP or TIFF | A PNG, or a JPEG when the PNG would be too large |
+| Larger than 3.7 MB or 8000 pixels a side | A smaller file: a JPEG of lower quality, and then a picture of fewer pixels |
+| HEIC or AVIF | An error that names the format. For an upload, the caller gets `400` |
+
+A file that kdeps changes goes to the model without the notes of the camera. A file that goes as it is has them, with the place of the photo. To never send them, make a copy with [`image_write`](#what-the-copy-does-not-keep) first and give that to the chat.
+
+A model counts tokens for the pixels of a picture. To pay less and wait less, make the picture smaller first:
+
+<div v-pre>
+
+```yaml
+# resources/small.yaml
+actionId: small
+component:
+  name: image_write
+  with:
+    file_path: work/small.jpg
+    source: "{{ get('file', 'filepath') }}"
+    width: 1024
+    height: 1024
+```
+
+</div>
+
+Then the chat has `files: [work/small.jpg]` and `flow: {requires: [small]}`.
 
 ## Tools for a model
 

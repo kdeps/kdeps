@@ -27,6 +27,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/executor/loader"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/picture"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
@@ -152,9 +153,13 @@ func (e *Executor) addChatFile(files *chatFiles, ctx *executor.ExecutionContext,
 	case isText:
 		addText(textenc.Text(data, ""))
 		return nil
+	case picture.Unsupported(data) != "":
+		err = fmt.Errorf("chat.files: %s: %s", name, picture.Unsupported(data))
 	case strings.HasPrefix(mimeType, "image/"):
-		files.images = append(files.images, dataURI(mimeType, data))
-		return nil
+		if mimeType, data, err = chatPicture(name, mimeType, data); err == nil {
+			files.images = append(files.images, dataURI(mimeType, data))
+			return nil
+		}
 	default:
 		err = fmt.Errorf(
 			"chat.files: %s is %s, and a chat takes images, text files, PDF and Office files, saved emails, and zip and tar archives",
@@ -198,6 +203,9 @@ func chatFileType(name, declared string, data []byte) (string, bool) {
 	detected, _, _ := strings.Cut(stdhttp.DetectContentType(data), ";")
 	if strings.HasPrefix(detected, "image/") || detected == "application/pdf" {
 		return detected, false
+	}
+	if format := picture.Format(data); format != "" {
+		return "image/" + format, false // TIFF, which a browser does not show
 	}
 	switch strings.ToLower(filepath.Ext(name)) {
 	case ".jpg", ".jpeg":

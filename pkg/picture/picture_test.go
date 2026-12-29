@@ -468,3 +468,43 @@ func TestRead_WebP(t *testing.T) {
 		_ = err // a part of a file is an error or a picture without notes, never a crash
 	}
 }
+
+func TestEncodeWithin(t *testing.T) {
+	photo := image.NewRGBA(image.Rect(0, 0, 300, 200))
+	seed := uint32(1)
+	for i := range photo.Pix {
+		seed = seed*1664525 + 1013904223
+		photo.Pix[i] = uint8(seed >> 24)
+		if i%4 == 3 {
+			photo.Pix[i] = 255
+		}
+	}
+	whole, same, err := picture.EncodeWithin(photo, picture.JPEG, 100, 0)
+	require.NoError(t, err)
+	assert.Equal(t, photo.Bounds(), same.Bounds())
+
+	lower, same, err := picture.EncodeWithin(photo, picture.JPEG, 100, len(whole)/2)
+	require.NoError(t, err)
+	assert.LessOrEqual(t, len(lower), len(whole)/2)
+	assert.Equal(t, photo.Bounds(), same.Bounds(), "a lower quality was enough")
+
+	small, less, err := picture.EncodeWithin(photo, picture.JPEG, 60, len(whole)/20)
+	require.NoError(t, err)
+	assert.LessOrEqual(t, len(small), len(whole)/20)
+	assert.Less(t, less.Bounds().Dx(), 300)
+
+	asPNG, less, err := picture.EncodeWithin(photo, picture.PNG, 0, 50000)
+	require.NoError(t, err)
+	assert.LessOrEqual(t, len(asPNG), 50000)
+	assert.Less(t, less.Bounds().Dx(), 300)
+
+	_, _, err = picture.EncodeWithin(photo, picture.PNG, 0, 10)
+	require.ErrorContains(t, err, "does not fit in 10 bytes")
+	_, _, err = picture.EncodeWithin(photo, picture.WebP, 0, 10)
+	require.ErrorContains(t, err, "does not write")
+
+	assert.Equal(t, picture.JPEG, picture.Format(whole))
+	assert.Empty(t, picture.Format([]byte("text")))
+	assert.Contains(t, picture.Unsupported([]byte("\x00\x00\x00\x18ftypavif\x00\x00\x00\x00")), "AVIF")
+	assert.Empty(t, picture.Unsupported(whole))
+}

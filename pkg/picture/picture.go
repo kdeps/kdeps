@@ -31,6 +31,7 @@ import (
 	"image/gif"
 	"image/jpeg"
 	"image/png"
+	"math"
 	"strings"
 
 	"golang.org/x/image/bmp"
@@ -110,9 +111,16 @@ func Read(data []byte) (Info, error) {
 }
 
 // Is says whether a file is a picture that this package reads.
-func Is(data []byte) bool {
-	_, _, err := image.DecodeConfig(bytes.NewReader(data))
-	return err == nil
+func Is(data []byte) bool { return Format(data) != "" }
+
+// Format is the format of a picture file, and nothing for a file that is not
+// a picture this package reads.
+func Format(data []byte) string {
+	_, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return ""
+	}
+	return format
 }
 
 // gifFrames counts the pictures of a GIF.
@@ -156,21 +164,32 @@ func toRGBA(src image.Image) *image.RGBA {
 	return out
 }
 
+// Unsupported says why a picture is one that this package does not read, for
+// the formats that people often have: HEIC and AVIF. It is empty for every
+// other file.
+func Unsupported(data []byte) string {
+	const brandAt, brandEnd = 8, 12
+	if len(data) < brandEnd || string(data[4:brandAt]) != "ftyp" {
+		return ""
+	}
+	switch string(data[brandAt:brandEnd]) {
+	case "heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1":
+		return "it is a HEIC picture, the format of the photos of an iPhone, which kdeps does not read. " +
+			"Save it as JPEG first: an iPhone does that when it sends a photo with \"Most Compatible\" " +
+			"set in Settings, Camera, Formats"
+	case "avif", "avis":
+		return "it is an AVIF picture, which kdeps does not read. Save it as JPEG or PNG first"
+	}
+	return ""
+}
+
 // notPicture says what a file is that is not a picture this package reads.
 func notPicture(data []byte) string {
-	const brandAt, brandEnd, searched = 8, 12, 1024
-	head := data[:min(len(data), searched)]
-	if len(head) >= brandEnd && string(head[4:brandAt]) == "ftyp" {
-		switch string(head[brandAt:brandEnd]) {
-		case "heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1":
-			return "it is a HEIC picture, the format of the photos of an iPhone, which kdeps does not read. " +
-				"Save it as JPEG first: an iPhone does that when it sends a photo with \"Most Compatible\" " +
-				"set in Settings, Camera, Formats"
-		case "avif", "avis":
-			return "it is an AVIF picture, which kdeps does not read. Save it as JPEG or PNG first"
-		}
+	const searched = 1024
+	if reason := Unsupported(data); reason != "" {
+		return reason
 	}
-	text := strings.ToLower(string(head))
+	text := strings.ToLower(string(data[:min(len(data), searched)]))
 	switch {
 	case len(data) == 0:
 		return "it is empty"
@@ -240,6 +259,36 @@ func Encode(img *image.RGBA, format string, quality int) ([]byte, error) {
 }
 
 const maxQuality = 100
+
+// EncodeWithin writes a picture as a file of at most limit bytes. It lowers
+// the quality of a JPEG, and then makes the picture smaller, until the file
+// fits. It gives the picture that it wrote. Without a limit it is Encode.
+func EncodeWithin(img *image.RGBA, format string, quality, limit int) ([]byte, *image.RGBA, error) {
+	file, err := Encode(img, format, quality)
+	if err != nil || limit <= 0 || len(file) <= limit {
+		return file, img, err
+	}
+	if format == JPEG {
+		for _, lower := range []int{75, 65, 55} {
+			if quality > 0 && lower >= quality {
+				continue
+			}
+			quality = lower
+			if file, err = Encode(img, format, quality); err != nil || len(file) <= limit {
+				return file, img, err
+			}
+		}
+	}
+	const rounds, least, margin = 12, 0.5, 0.9
+	for range rounds {
+		factor := math.Sqrt(float64(limit)/float64(len(file))) * margin
+		img = Scale(img, min(margin, max(least, factor)))
+		if file, err = Encode(img, format, quality); err != nil || len(file) <= limit {
+			return file, img, err
+		}
+	}
+	return nil, img, fmt.Errorf("the picture does not fit in %d bytes", limit)
+}
 
 // onWhite puts a picture with transparent pixels on a white ground.
 func onWhite(img *image.RGBA) *image.RGBA {
