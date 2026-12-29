@@ -78,6 +78,9 @@ func TestExpressionHints(t *testing.T) {
 		"set('a', frontMatter(get('t')))":    "write fromMarkdown(text)",
 		"set('a', plot(get('t')))":           "write chart({type: 'bar', labels: labels, values: values})",
 		"set('a', barChart(get('t')))":       "write chart({type: 'bar', labels: labels, values: values})",
+		"set('a', qrcode(get('t')))":         "write qr('https://example.com')",
+		"set('a', QRCode(get('t')))":         "write qr('https://example.com')",
+		"set('a', ean13(get('t')))":          "write barcode('5901234123457', {type: 'ean13'})",
 	} {
 		errs := validator.AnalyzeWorkflow(&domain.Workflow{Resources: []*domain.Resource{{
 			ActionID: "a", Before: []domain.ActionConfig{{Expr: expr}},

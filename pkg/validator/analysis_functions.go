@@ -112,6 +112,11 @@ func otherLanguages(name string) string {
 	case "plot", "barchart", "linechart", "piechart", "graph", "svgchart", "drawchart", "tochart", "chartsvg",
 		"sparkline", "histogram":
 		return "chart({type: 'bar', labels: labels, values: values})"
+	case "qrcode", "toqr", "makeqr", "generateqr", "qrsvg", "qrcodesvg", "createqr", "qrimage", "toqrcode":
+		return "qr('https://example.com')"
+	case "ean", "ean13", "ean8", "upc", "upca", "code128", "code39", "tobarcode", "makebarcode", "barcodesvg",
+		"generatebarcode", "datamatrix":
+		return "barcode('5901234123457', {type: 'ean13'})"
 	case "today":
 		return "formatDate(now())"
 	default:
