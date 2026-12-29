@@ -190,6 +190,52 @@ YAML
     fi
 }
 
+# Test: a saved email gives its text and its attachments, to a step and to --file.
+test_saved_email() {
+    local pkg_dir="$WORK_DIR/email" result
+    mkdir -p "$pkg_dir"
+    cp "$SCRIPT_DIR/../../pkg/bundle/testdata/order.msg" "$pkg_dir/"
+    printf '%s\r\n' 'From: Ann Lee <ann@example.com>' 'To: bob@example.com' 'Subject: =?utf-8?q?Invoice_f=C3=BCr_M=C3=A4rz?=' \
+        'MIME-Version: 1.0' 'Content-Type: multipart/mixed; boundary=b' '' '--b' 'Content-Type: text/plain' '' \
+        'Please pay before Friday.' '--b' 'Content-Type: text/csv' 'Content-Disposition: attachment; filename="orders.csv"' \
+        '' 'customer,total' 'Ann,12.5' '--b--' > "$pkg_dir/invoice.eml"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: email-test
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  input:
+    sources: [file]
+resources:
+  - actionId: load
+    component:
+      name: load_document
+      with:
+        source: order.msg
+  - actionId: answer
+    flow:
+      requires: [load]
+    apiResponse:
+      response:
+        from: "{{ fromJSON(output('load')).documents[0].metadata.from }}"
+        files: "{{ join(fromJSON(output('load')).documents[0].metadata.attachments, ' + ') }}"
+        inner: "{{ fromJSON(output('load')).documents[2].content }}"
+        text: "{{ input('fileContent') }}"
+YAML
+    result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" \
+        --file "$(to_native_path "$pkg_dir/invoice.eml")" 2>&1 || true)
+    if [[ "$result" == *'"from": "Ann Müller \u003cann@example.com\u003e"'* && "$result" == *'order notes.txt + Earlier question.eml'* &&
+        "$result" == *'How many helmets?'* && "$result" == *'Subject: Invoice für März\nAttachments: orders.csv\n\nPlease pay before Friday.'* &&
+        "$result" == *'## orders.csv\n\ncustomer,total'* ]]; then
+        test_passed "load_document component - a saved email and its attachments"
+    else
+        test_failed "load_document component - a saved email and its attachments" "$(echo "$result" | tail -15)"
+    fi
+}
+
 # Test: a PDF keeps the rows of its tables and the values of its form.
 test_pdf_files() {
     local pkg_dir="$WORK_DIR/pdf" result
@@ -529,6 +575,7 @@ test_pdf_write
 test_sheet_components
 test_office_files
 test_zip_files
+test_saved_email
 test_pdf_files
 test_native_loader_rejected
 

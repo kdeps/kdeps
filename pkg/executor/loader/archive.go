@@ -37,6 +37,7 @@ import (
 
 const (
 	typeArchive = "archive"
+	typeEmail   = "email"
 	metaFile    = "filename"
 	// maxBundleDepth is how deep a file can be: a file in a zip in a zip.
 	maxBundleDepth = 3
@@ -140,6 +141,12 @@ func (r partReader) file(name string, data []byte, depth int) ([]Document, []Not
 	switch {
 	case len(data) == 0:
 		return skip("it is empty")
+	case bundle.MailKind(name, data) != "":
+		docs, notRead, err := r.mail(name, data, depth)
+		if err != nil {
+			return failed(err)
+		}
+		return docs, notRead
 	case office.IsOld(data):
 		return failed(office.ErrOldFile)
 	case office.Detect(data) != office.None:
@@ -218,6 +225,122 @@ func joinPages(docs []Document) string {
 	return strings.Join(pages, "\n\n")
 }
 
+// loadMail reads a saved email (.eml, Outlook .msg) or a mailbox (.mbox): a
+// document for each email, and the documents of each attachment that has
+// text, with the name of the attachment in metadata.filename.
+func loadMail(ctx context.Context, source string, columns []string) ([]Document, []NotRead, error) {
+	data, err := readSourceBytes(source)
+	if err != nil {
+		return nil, nil, fmt.Errorf("loader email: %w", err)
+	}
+	name := filepath.Base(source)
+	if bundle.MailKind(name, data) == "" {
+		name += ".eml" // type: email says what the file is
+	}
+	docs, notRead, err := partReader{ctx: ctx, columns: columns}.mail(name, data, 1)
+	if err != nil {
+		return nil, nil, fmt.Errorf("loader email: %s: %w", source, err)
+	}
+	return docs, notRead, nil
+}
+
+// mail is the documents of the emails of a file. An email gives a document
+// with who sent it, to whom, when, the subject and the text, and then the
+// documents of its attachments.
+func (r partReader) mail(name string, data []byte, depth int) ([]Document, []NotRead, error) {
+	messages, err := bundle.Messages(name, data, bundle.Limits{})
+	if err != nil {
+		return nil, nil, err
+	}
+	var docs []Document
+	var notRead []NotRead
+	for i, msg := range messages {
+		meta := map[string]interface{}{"from": msg.From, "to": msg.To, "subject": msg.Subject, "date": msg.Date}
+		if len(messages) > 1 {
+			meta["email"], meta["total_emails"] = i+1, len(messages)
+		}
+		names := make([]string, 0, len(msg.Attachments))
+		for _, file := range msg.Attachments {
+			names = append(names, file.Name)
+		}
+		if len(names) > 0 {
+			meta["attachments"] = names
+		}
+		docs = append(docs, Document{Content: mailText(msg, names), Metadata: meta})
+		fileDocs, fileNotRead := r.attachments(msg.Attachments, depth)
+		for _, doc := range fileDocs {
+			if len(messages) > 1 {
+				doc.Metadata["email"] = i + 1
+			}
+			docs = append(docs, doc)
+		}
+		notRead = append(notRead, fileNotRead...)
+	}
+	return docs, notRead, nil
+}
+
+// attachments is the documents of the files of an email.
+func (r partReader) attachments(files []bundle.File, depth int) ([]Document, []NotRead) {
+	var docs []Document
+	var notRead []NotRead
+	for _, file := range files {
+		if depth >= maxBundleDepth {
+			notRead = append(notRead, NotRead{Name: file.Name, Why: "it is too deep inside other files"})
+			continue
+		}
+		fileDocs, fileNotRead := r.file(file.Name, file.Data, depth+1)
+		docs = append(docs, under(file.Name, fileDocs)...)
+		for _, n := range fileNotRead {
+			notRead = append(notRead, NotRead{Name: path.Join(file.Name, n.Name), Why: n.Why})
+		}
+	}
+	return docs, notRead
+}
+
+// mailText is an email as a person reads it.
+func mailText(msg bundle.Message, attachments []string) string {
+	var b strings.Builder
+	for _, line := range [][2]string{
+		{"From", msg.From}, {"To", msg.To}, {"Cc", msg.Cc}, {"Date", msg.Date}, {"Subject", msg.Subject},
+		{"Attachments", strings.Join(attachments, ", ")},
+	} {
+		if line[1] != "" {
+			fmt.Fprintf(&b, "%s: %s\n", line[0], line[1])
+		}
+	}
+	return strings.TrimSpace(b.String() + "\n" + msg.Text)
+}
+
+// mailFileText is the text of a saved email or a mailbox: each email, and
+// under it the text of its attachments, each under a heading with its name.
+func mailFileText(ctx context.Context, name string, data []byte) (string, error) {
+	docs, notRead, err := partReader{ctx: ctx, whole: true}.mail(name, data, 1)
+	if err != nil {
+		return "", err
+	}
+	return joinParts(docs, notRead), nil
+}
+
+// joinParts is the text of documents for a prompt: a heading with the name of
+// its file over each document that comes from a file inside another, a line
+// between two emails, and at the end the files that were not read.
+func joinParts(docs []Document, notRead []NotRead) string {
+	var b strings.Builder
+	for i, d := range docs {
+		switch name, _ := d.Metadata[metaFile].(string); {
+		case name != "":
+			fmt.Fprintf(&b, "## %s\n\n", name)
+		case i > 0:
+			b.WriteString("---\n\n")
+		}
+		b.WriteString(strings.TrimSpace(d.Content) + "\n\n")
+	}
+	if len(notRead) > 0 {
+		fmt.Fprintf(&b, "Not read: %s\n", notReadList(notRead))
+	}
+	return strings.TrimSpace(b.String())
+}
+
 // archiveText is the text of the files of an archive, each under a heading
 // with its name, and at the end the files that were not read.
 func archiveText(ctx context.Context, name string, data []byte) (string, error) {
@@ -228,12 +351,5 @@ func archiveText(ctx context.Context, name string, data []byte) (string, error) 
 	if err != nil {
 		return "", err
 	}
-	var b strings.Builder
-	for _, d := range docs {
-		fmt.Fprintf(&b, "## %s\n\n%s\n\n", d.Metadata[metaFile], strings.TrimSpace(d.Content))
-	}
-	if len(notRead) > 0 {
-		fmt.Fprintf(&b, "Not read: %s\n", notReadList(notRead))
-	}
-	return strings.TrimSpace(b.String()), nil
+	return joinParts(docs, notRead), nil
 }

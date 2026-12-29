@@ -277,7 +277,7 @@ This applies to each run that ends by itself: the file source, a workflow with n
 
 **Excel, Word and PDF files.** `input('fileContent')` is the text of the document. For a spreadsheet, it is the first sheet that is not hidden, as CSV. kdeps prints the names of the other sheets. If kdeps cannot read the text, as in a scan, it says why, and `fileContent` has the bytes of the file. See [Excel, Word and PowerPoint files](/workflow/office-files) and [PDF files](/workflow/pdf).
 
-**Zip and tar archives.** `input('fileContent')` is the text of each file in the archive, under a heading with its name. See [Zip files and saved emails](/workflow/zip-and-email).
+**Zip and tar archives, saved emails.** `input('fileContent')` is the text of each file in the archive, under a heading with its name. For a saved email (`.eml`, `.msg`, `.mbox`) it is the email as a person reads it, and then the text of each attachment. See [Zip files and saved emails](/workflow/zip-and-email).
 
 **Size limit.** kdeps reads the full file into memory as `fileContent`. This is
 correct for documents.

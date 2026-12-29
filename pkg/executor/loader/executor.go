@@ -208,6 +208,9 @@ var extensionLoaderTypes = map[string]string{
 	".ods":  "ods",
 	".pptx": "pptx",
 	".odp":  "odp",
+	".eml":  typeEmail,
+	".msg":  typeEmail,
+	".mbox": typeEmail,
 	".zip":  typeArchive,
 	".tar":  typeArchive,
 	".tgz":  typeArchive,
@@ -238,15 +241,30 @@ func loadDocumentsNoted(ctx context.Context, cfg *domain.LoaderConfig) ([]Docume
 	var notRead []NotRead
 	var docs []Document
 	var err error
-	if isArchive(cfg) {
+	switch {
+	case isEmail(cfg):
+		docs, notRead, err = loadMail(ctx, cfg.Source, cfg.Columns)
+	case isArchive(cfg):
 		docs, notRead, err = loadArchive(ctx, cfg.Source, cfg.Columns)
-	} else {
+	default:
 		docs, err = loadDocumentsOfType(ctx, cfg)
 	}
 	if err == nil {
 		nameSource(docs, cfg.Source)
 	}
 	return docs, notRead, err
+}
+
+// isEmail reports a source to read as a saved email: its type or extension
+// says so.
+func isEmail(cfg *domain.LoaderConfig) bool {
+	switch loaderType := strings.ToLower(cfg.Type); loaderType {
+	case typeEmail, bundle.EML, bundle.MSG, bundle.Mbox:
+		return true
+	case "":
+		return DetectTypeFromExtension(cfg.Source) == typeEmail
+	}
+	return false
 }
 
 // isArchive reports a source to read as an archive: its type or extension
@@ -322,13 +340,16 @@ func loadDocumentsOfType(ctx context.Context, cfg *domain.LoaderConfig) ([]Docum
 	case typeArchive, bundle.Zip, bundle.Tar:
 		docs, _, err := loadArchive(ctx, cfg.Source, cfg.Columns)
 		return docs, err
+	case typeEmail, bundle.EML, bundle.MSG, bundle.Mbox:
+		docs, _, err := loadMail(ctx, cfg.Source, cfg.Columns)
+		return docs, err
 	case "directory":
 		return loadDirectory(ctx, cfg.Source)
 	case "notion":
 		return loadNotionDirectory(cfg.Source)
 	}
 	return nil, fmt.Errorf(
-		"loader: unknown type %q (use text, html, html_lynx, csv, pdf, docx, xlsx, pptx, odt, ods, odp, epub, rtf, pandoc, textutil, archive, directory, notion)",
+		"loader: unknown type %q (use text, html, html_lynx, csv, pdf, docx, xlsx, pptx, odt, ods, odp, epub, rtf, pandoc, textutil, archive, email, directory, notion)",
 		loaderType,
 	)
 }
@@ -433,7 +454,7 @@ func loadDirectory(ctx context.Context, source string) ([]Document, error) {
 // t with its own loader: such files are not text themselves.
 func extractsText(t string) bool {
 	switch t {
-	case "pdf", "docx", "epub", "rtf", "odt", "xlsx", "ods", "pptx", "odp", typeArchive:
+	case "pdf", "docx", "epub", "rtf", "odt", "xlsx", "ods", "pptx", "odp", typeArchive, typeEmail:
 		return true
 	}
 	return false
