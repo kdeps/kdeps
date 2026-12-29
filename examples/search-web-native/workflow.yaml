@@ -2,7 +2,7 @@ apiVersion: kdeps.io/v1
 kind: Workflow
 metadata:
   name: search-web-native
-  description: Web search using the native searchWeb executor (DuckDuckGo by default)
+  description: "Answers a question from a web search (DuckDuckGo by default)"
   version: "1.0.0"
   targetActionId: response
 deploy:

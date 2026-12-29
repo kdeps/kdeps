@@ -11,12 +11,17 @@ name: Publish Assets
 # The built-in resource types (scraper:, httpClient:, ...) are listed the same
 # way as type "resource": each one's docs page goes to resources/<key>/
 # <kdeps version>.md in kdeps/packages, with formulas/base-resource-<key>.yaml.
+#
+# The example agents in pkg/registry/publish are packages: each one goes to
+# examples/<name>/<version>.tar.gz in kdeps/packages, with formulas/<name>.yaml,
+# so kdeps install <name> finds it. The version is the one in its workflow.yaml.
 
 on:
   push:
     branches: [main]
     paths:
       - 'assets/**'
+      - 'examples/**'
       - 'pkg/**'
       - 'cmd/**'
       - 'tools/publish-assets/**'
@@ -61,7 +66,7 @@ jobs:
       - name: Regenerate asset flows
         run: go run ./tools/assetflow
       - name: Publish new versions
-        run: go run ./tools/publish-assets -src assets -out packages/assets -formulas registry/formulas -resources packages/resources -commit "$GITHUB_SHA"
+        run: go run ./tools/publish-assets -src assets -out packages/assets -formulas registry/formulas -resources packages/resources -examples packages/examples -commit "$GITHUB_SHA"
       - name: Push
         run: |
           set -euo pipefail
@@ -69,7 +74,7 @@ jobs:
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           msg="assets: publish from kdeps/kdeps@${GITHUB_SHA::12}"
           # Files first, so every formula's URL resolves once kdeps.io syncs.
-          for repo_dir in "packages:assets resources" registry:formulas; do
+          for repo_dir in "packages:assets resources examples" registry:formulas; do
             repo=${repo_dir%%:*} dirs=${repo_dir#*:}
             # shellcheck disable=SC2086 # dirs is a space-separated list
             git -C "$repo" add $dirs

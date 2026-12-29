@@ -83,3 +83,9 @@ Each folder has a README with its inputs and a `curl` call.
 | [docker-config](./docker-config/) | Base OS, OS packages and Python packages for the Docker image |
 | [k8s-deployment](./k8s-deployment/) | Scale to zero on Kubernetes, with resource limits |
 | [llm-server](./llm-server/) | An OpenAI-compatible model server with no workflow |
+
+## Published examples
+
+kdeps publishes some examples to the registry, so that `kdeps install chatgpt-clone` finds them by name. The list is `Examples` in [`pkg/registry/publish`](../pkg/registry/publish/examples.go).
+
+A published version never changes. When you change a file of a published example, also raise `version` in its `workflow.yaml` and its `kdeps.pkg.yaml`. A merge to `main` then publishes the new version. If the version stays the same, the Publish Assets workflow fails.

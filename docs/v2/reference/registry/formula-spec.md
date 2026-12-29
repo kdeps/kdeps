@@ -22,6 +22,8 @@ sha256: abc123...                      # required - SHA256 of the tarball; compu
 description: A one-line summary.       # required
 tags: [llm, chat]                      # optional - search keywords
 license: Apache-2.0                    # optional - SPDX identifier
+homepage: https://example.com          # optional - a page about the package
+readme: docs/README.md                 # optional - the README that kdeps.io shows
 ```
 
 ### Field reference
@@ -37,6 +39,8 @@ license: Apache-2.0                    # optional - SPDX identifier
 | `description` | yes | One sentence describing what the package does. |
 | `tags` | no | List of search keywords. Use lowercase, no spaces. |
 | `license` | no | SPDX license identifier (`MIT`, `Apache-2.0`, etc.). |
+| `homepage` | no | The `https` address of a page about the package. `kdeps info` and kdeps.io show it. |
+| `readme` | no | The README that kdeps.io shows: a path in the tagged repo (default `README.md`), or an address on `https://raw.githubusercontent.com/`. |
 
 ## Package types
 
@@ -104,6 +108,23 @@ sha256: 25d97114...      # SHA256 of that page
 description: The `httpClient:` resource makes an outbound HTTP request ...
 tags: [kdeps, resource, httpClient]   # the last tag is the resource's YAML key
 license: Apache-2.0
+```
+
+### kdeps examples
+
+The [ready-made agents](https://kdeps.io/examples) are packages like yours, with `type: workflow`. CI writes one formula for each, with the name of its folder in `examples/`. The `tarball` is an archive in `kdeps/packages`.
+
+```yaml
+# formulas/chatgpt-clone.yaml  (written by kdeps CI, not by hand)
+name: chatgpt-clone
+version: 1.0.0           # the version in its workflow.yaml
+type: workflow
+github: kdeps/packages
+tarball: https://raw.githubusercontent.com/kdeps/packages/main/examples/chatgpt-clone/1.0.0.tar.gz
+sha256: 0f3c9a1e...      # SHA256 of that archive
+description: A private chat page in your browser, like ChatGPT, with models on your computer
+homepage: https://github.com/kdeps/kdeps/tree/main/examples/chatgpt-clone
+readme: https://raw.githubusercontent.com/kdeps/packages/main/examples/chatgpt-clone/1.0.0.md
 ```
 
 ## Publishing workflow

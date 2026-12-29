@@ -2,7 +2,7 @@ apiVersion: kdeps.io/v1
 kind: Workflow
 metadata:
   name: scraper-native
-  description: Web scraping + AI summarization using the native scraper executor
+  description: "Summarizes a web page: send its address, get back three to five sentences"
   version: "1.0.0"
   targetActionId: response
 deploy:

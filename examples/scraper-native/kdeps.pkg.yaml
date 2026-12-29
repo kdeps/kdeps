@@ -1,7 +1,7 @@
 name: scraper-native
 version: "1.0.0"
 type: workflow
-description: Web scraping + AI summarization using the native scraper executor
+description: "Summarizes a web page: send its address, get back three to five sentences"
 tags:
   - scraper
   - ai

@@ -3,7 +3,7 @@ kind: Workflow
 
 metadata:
   name: batch-processing
-  description: Batch processing with items iteration
+  description: "Works through a list in parallel: here, the star count of each GitHub repository"
   version: 1.0.0
   targetActionId: api-response
 

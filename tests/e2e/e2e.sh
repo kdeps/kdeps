@@ -240,6 +240,7 @@ scenario test_memory_limits.sh
 scenario test_tool_aliases.sh
 scenario test_providers.sh
 scenario test_publish_resources.sh
+scenario test_publish_examples.sh
 scenario test_completion_cmd.sh
 scenario test_features_clone_info.sh
 scenario test_formula_registries.sh

@@ -188,4 +188,4 @@ kdeps llamafile list
 
 ## License
 
-MIT License - See [LICENSE](../../LICENSE) for details.
+Apache License 2.0. See [LICENSE](../../LICENSE) for details.

@@ -3,7 +3,7 @@ kind: Workflow
 
 metadata:
   name: mcp-tools
-  description: "Chat with MCP server tools (filesystem example)"
+  description: "A chat that uses the tools of an MCP server, here to read the files in /tmp"
   version: "1.0.0"
   targetActionId: chat
 

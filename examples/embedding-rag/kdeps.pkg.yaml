@@ -1,7 +1,7 @@
 name: embedding-rag
 version: "1.0.0"
 type: workflow
-description: Simple RAG pipeline - index documents and search them with the embedding component
+description: "Document search: add your texts to a small database, then search them by keyword"
 tags:
   - rag
   - embedding
