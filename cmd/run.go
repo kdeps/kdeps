@@ -89,11 +89,16 @@ func newRunCmd() *cobra.Command {
 
 	runCmd := &cobra.Command{
 		Use:   "run [workflow.yaml | package.kdeps]",
-		Short: "Run workflow locally",
-		Long: `Run kdeps workflow locally (default execution mode)
+		Short: "Run a project on this computer",
+		Long: `Run a project on this computer: a workflow, an agency or a package.
 
-With no path, kdeps run runs the workflow in the current folder.
-The first run downloads the model of each chat step; --dev reloads on save.
+With no path, kdeps run runs the project in the current folder. The first run
+downloads the model of each chat step. A project with an API prints a
+"Try it:" command to call it.
+
+While you build a project, use --dev: kdeps loads the project again each time
+you save a file, makes an API token when there is none, and an answer to a
+request that failed says why.
 
 Examples:
   # Run the workflow in the current folder
@@ -105,7 +110,7 @@ Examples:
   # Run workflow from .kdeps package
   kdeps run myapp.kdeps
 
-  # Run with hot reload
+  # While you build: load the project again on each save
   kdeps run --dev
 
   # Run with debug logging
@@ -144,7 +149,9 @@ Examples:
 	}
 
 	runCmd.Flags().IntVar(&flags.Port, "port", 0, "Port of the API server, in place of the port in workflow.yaml")
-	runCmd.Flags().BoolVar(&flags.DevMode, "dev", false, "Enable dev mode (hot reload)")
+	runCmd.Flags().BoolVar(&flags.DevMode, "dev", false,
+		"Load the project again on each save, make an API token when there is none, "+
+			"and show the cause of a failed request")
 	runCmd.Flags().BoolVar(&flags.Plan, "plan", false,
 		"Show what kdeps run would do: the server and its port, Python, each chat model with a disk and RAM "+
 			"check, and missing configuration. Start nothing, download nothing and change no project file.")

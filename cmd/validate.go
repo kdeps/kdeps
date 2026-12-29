@@ -51,8 +51,9 @@ func newValidateCmd() *cobra.Command {
 	var skipEnv, fix, dryRun bool
 	cmd := &cobra.Command{
 		Use:   "validate [path...]",
-		Short: "Validate YAML configuration",
-		Long: `Validate kdeps workflow, component, or agency against JSON Schema and business rules
+		Short: "Check a project for mistakes",
+		Long: `Check a project (a workflow, a component or an agency) for mistakes before you
+run it. Each mistake names its file and line, and most say how to fix it.
 
 Validation includes:
   - YAML syntax

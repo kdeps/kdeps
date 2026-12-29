@@ -25,6 +25,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 )
 
 func TestProfiles_NamesAndLookup(t *testing.T) {
@@ -198,4 +199,39 @@ func TestPublishedNames(t *testing.T) {
 
 	SetPublished(func() []string { return nil })
 	assert.Empty(t, PublishedNames("components"), "kdeps is offline")
+}
+
+func TestBundleKeepsTheOtherKeysOfTheManifest(t *testing.T) {
+	src := fstest.MapFS{
+		"templates/bot/template.yaml": {Data: []byte(
+			"version: 1.2.0\nkdeps: \">=3.0.0\"\nsetup:\n  - env: BOT_TOKEN\n    value: \"<token>\"\n")},
+		"templates/bot/workflow.yaml":   {Data: []byte("kind: Workflow\n")},
+		"templates/plain/template.yaml": {Data: []byte("version: 1.0.0\n")},
+		"templates/plain/workflow.yaml": {Data: []byte("kind: Workflow\n")},
+	}
+	data, err := bundleOf(src, "templates/bot")
+	require.NoError(t, err)
+
+	// What kdeps has after a download of the bundle.
+	out := fstest.MapFS{}
+	applyDownloaded(out, "templates", "templates", "bot", data)
+	var manifest struct {
+		Version string `yaml:"version"`
+		Kdeps   string `yaml:"kdeps"`
+		Setup   []struct {
+			Env   string `yaml:"env"`
+			Value string `yaml:"value"`
+		} `yaml:"setup"`
+	}
+	require.NoError(t, yaml.Unmarshal(out["templates/bot/template.yaml"].Data, &manifest))
+	assert.Equal(t, "1.2.0", manifest.Version)
+	assert.Equal(t, ">=3.0.0", manifest.Kdeps)
+	require.Len(t, manifest.Setup, 1, "kdeps new prints the setup lines of an installed template too")
+	assert.Equal(t, "BOT_TOKEN", manifest.Setup[0].Env)
+	assert.Equal(t, "kind: Workflow\n", string(out["templates/bot/workflow.yaml"].Data))
+
+	// A manifest with only a header gives the same bundle as before.
+	plain, err := bundleOf(src, "templates/plain")
+	require.NoError(t, err)
+	assert.Equal(t, "version: 1.0.0\nfiles:\n    workflow.yaml: |\n        kind: Workflow\n", string(plain))
 }
