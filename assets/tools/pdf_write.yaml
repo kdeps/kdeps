@@ -1,5 +1,5 @@
-version: 1.0.0
-kdeps: ">=3.43.2"
+version: 1.0.1
+kdeps: ">=3.43.3"
 category: file
 description: Make a PDF from Markdown (headings, lists, tables, links, bold, code, quotes, pictures). Use it for a report, a letter or an invoice. A file that is there is replaced.
 constraints: 'A picture is a file, ![text](path.png), and not one on the internet. Text in Arabic, Hebrew or an Indic script is not possible: use word_write for it.'
@@ -8,7 +8,7 @@ seeAlso: load_document, word_write, sheet_write
 parameters:
   file_path:
     type: string
-    description: 'Path of the new .pdf file. Its folder must exist'
+    description: 'Path of the new .pdf file. kdeps makes its folder when it is not there'
     required: true
   content:
     type: string

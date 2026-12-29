@@ -50,6 +50,9 @@ func FilePaths(tool string, args map[string]any) []string {
 		return calendarFiles(args)
 	}
 	params := goToolPaths(tool)
+	if tool == toolPDFPages {
+		return pdfPagesFiles(args)
+	}
 	if tool == toolPDFWrite {
 		return append(pdf.Pictures(stringArg(args, argContent)), namedFiles(args, argFilePath, argFont, argLogo)...)
 	}

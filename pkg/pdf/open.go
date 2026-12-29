@@ -49,6 +49,9 @@ func IsPDF(data []byte) bool {
 type File struct {
 	doc   *model.Context
 	fonts map[string]*font
+	// For the check of what the owner allows.
+	raw      []byte
+	password string
 }
 
 // settings are the settings of pdfcpu, without its folder in the home folder.
@@ -71,7 +74,7 @@ func Open(ctx context.Context, data []byte, password string) (*File, error) {
 	if err != nil {
 		return nil, openError(err, password)
 	}
-	return &File{doc: doc, fonts: map[string]*font{}}, nil
+	return &File{doc: doc, fonts: map[string]*font{}, raw: data, password: password}, nil
 }
 
 func openError(err error, password string) error {
@@ -130,7 +133,7 @@ func (f *File) readPage(ctx context.Context, number int) (Page, error) {
 	}
 	content, err := f.doc.PageContent(dict, number)
 	if err != nil && !errors.Is(err, model.ErrNoContent) {
-		return Page{}, err
+		content = f.contents(dict) // one part is damaged or empty
 	}
 	r := &reader{file: f, state: newState()}
 	r.run(ctx, content, inherited.Resources, 0)
@@ -138,6 +141,22 @@ func (f *File) readPage(ctx context.Context, number int) (Page, error) {
 		Text:       joinBlocks(layout(r.glyphs), f.annotations(dict)),
 		Unreadable: r.unreadable,
 	}, nil
+}
+
+// contents is what the parts of the content of a page have, without the parts
+// that cannot be read.
+func (f *File) contents(page types.Dict) []byte {
+	var out []byte
+	parts, isList := f.get(page, "Contents").(types.Array)
+	if !isList {
+		parts = types.Array{f.get(page, "Contents")}
+	}
+	for _, part := range parts {
+		if stream, isStream := f.resolve(part).(types.StreamDict); isStream {
+			out = append(append(out, f.stream(stream)...), '\n')
+		}
+	}
+	return out
 }
 
 // The helpers below give a zero value for what is not there or has the wrong

@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: pdf_form_fill
   description: Fill in a PDF form
-  version: "1.0.0"
+  version: "1.0.1"
 interface:
   inputs:
     - name: template
@@ -13,7 +13,7 @@ interface:
     - name: file_path
       type: string
       required: true
-      description: "Path of the new .pdf file. Its folder must exist"
+      description: "Path of the new .pdf file. kdeps makes its folder when it is not there"
     - name: values
       type: object
       required: true

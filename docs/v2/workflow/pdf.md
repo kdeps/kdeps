@@ -1,6 +1,6 @@
 # PDF files
 
-An agent can read the text, the tables and the filled-in forms of a PDF, fill in a form, and make new PDF files. You need no other program for this.
+An agent can read the text, the tables and the filled-in forms of a PDF, fill in a form, make new PDF files, and join, split or protect them. You need no other program for this.
 
 ## Ask a model about a PDF
 
@@ -172,6 +172,49 @@ component:
 - kdeps does not calculate fields that the form itself calculates, such as a total. Give these values too.
 - kdeps cannot sign a PDF. A signature that is already in the form is no longer valid after a change.
 
+## Join, split, turn and protect
+
+[`pdf_pages`](/reference/api) makes a new PDF from pages of other files. This step joins a letter, two pages of the terms and a photo of a receipt, and gives the result a password:
+
+```yaml
+# resources/bundle.yaml
+actionId: bundle
+component:
+  name: pdf_pages
+  with:
+    file_path: out/offer.pdf
+    sources:
+      - letter.pdf
+      - file: terms.pdf
+        pages: "1-2"
+      - receipt.jpg
+    footer: "Page {page} of {pages}"
+    new_password: "{{ secret('offer_password') }}"
+```
+
+Each item of `sources` is a path, or an object with these keys:
+
+| Key | Effect |
+|---|---|
+| `file` | A PDF or a picture (PNG, JPEG, GIF or WebP). A picture becomes a page |
+| `pages` | `1-3,7` for some pages, `5-last` for the rest, `3-1` for the other order. Without it, all pages |
+| `rotate` | `90`, `180` or `270` turns the pages to the right |
+| `password` | The password of this file |
+
+| Input | Effect |
+|---|---|
+| `stamp` | Large gray letters over each page, such as `DRAFT`. It is not a part of the text that `load_document` reads |
+| `footer` | A line at the bottom of each page. `{page}` and `{pages}` become numbers |
+| `new_password` | A person needs it to open the new PDF (AES-256) |
+| `split_every` | Makes more files. With `1` and `file_path: out/page.pdf` you get `out/page-1.pdf`, `out/page-2.pdf` and so on, and `get('bundle').files` has their paths |
+| `password` | The password of all sources that have one |
+
+- `file_path` can be one of the sources. Then the file is replaced. This turns the second page of a scan: `sources: [{file: scan.pdf, pages: 1}, {file: scan.pdf, pages: 2, rotate: 90}, {file: scan.pdf, pages: 3-last}]`.
+- To take a password away, give `password` and no `new_password`. The result has a note that says so.
+- The fields of a form stay fields. If two files have a field with the same name, the second one becomes `name_2`.
+- The new PDF has a bookmark for each file. If you use all pages of one file in their order, its own bookmarks stay.
+- A photo of a phone is turned the right way.
+
 ## If it does not work
 
 | Message | What to do |
@@ -181,6 +224,7 @@ component:
 | `it has no text, so it is probably a scan` | Read it with [`ocr_pdf`](/reference/resources/ocr#scanned-pdf) |
 | `its fonts do not say which letters they have` | Read it with `ocr_pdf`, which looks at the page |
 | `no font on this computer has the letters` | Give `pdf_write` a TrueType font that has them, in `font` |
+| `its owner does not allow this change` | Give the password of the owner in `password` |
 | `the PDF has no form with fields` | It is a form for a pen. Make a new PDF with `pdf_write` |
 | `the PDF has an XFA form` | Ask for a normal PDF form, or print this one to PDF in Adobe Reader |
 | `the PDF is damaged` | Open the file in a PDF program and save it again |

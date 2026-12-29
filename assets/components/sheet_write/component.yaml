@@ -3,13 +3,13 @@ kind: Component
 metadata:
   name: sheet_write
   description: Write rows to a sheet of an Excel file, or make the file
-  version: "1.0.0"
+  version: "1.0.1"
 interface:
   inputs:
     - name: file_path
       type: string
       required: true
-      description: "Path of the .xlsx file. Its folder must exist"
+      description: "Path of the .xlsx file. kdeps makes its folder when it is not there"
     - name: rows
       type: array
       description: "The rows, as objects or as lists of values"

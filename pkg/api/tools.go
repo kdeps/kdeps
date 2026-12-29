@@ -114,6 +114,7 @@ func init() {
 	RegisterTool(loadToolSpec(toolPDFWrite, "Make a PDF.", PDFWrite))
 	RegisterTool(loadToolSpec(toolPDFFormRead, "List the fields of a PDF form.", PDFFormRead))
 	RegisterTool(loadToolSpec(toolPDFFormFill, "Fill in a PDF form.", PDFFormFill))
+	RegisterTool(loadToolSpec(toolPDFPages, "Join, split, turn and protect PDF files.", PDFPages))
 	RegisterTool(loadToolSpec(toolCalendarRead, "Read the events of a calendar.", CalendarRead))
 	RegisterTool(loadToolSpec(toolCalendarFree, "Find free times in a calendar.", CalendarFree))
 	RegisterTool(loadToolSpec(toolCalendarWrite, "Add, change or cancel an event.", CalendarWrite))

@@ -3,13 +3,13 @@ kind: Component
 metadata:
   name: pdf_write
   description: Make a PDF from Markdown
-  version: "1.0.0"
+  version: "1.0.1"
 interface:
   inputs:
     - name: file_path
       type: string
       required: true
-      description: "Path of the new .pdf file. Its folder must exist"
+      description: "Path of the new .pdf file. kdeps makes its folder when it is not there"
     - name: content
       type: string
       required: true

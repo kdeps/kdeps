@@ -276,6 +276,9 @@ func (f *File) Fill(ctx context.Context, values map[string]any, flat bool) ([]by
 	var data []byte
 	done := &Filled{}
 	err := guarded(func() error {
+		if !f.allows(ctx, mayFill|mayComment|mayChange) {
+			return ErrNotAllowed
+		}
 		fields, err := f.Fields(ctx)
 		if err != nil {
 			return err

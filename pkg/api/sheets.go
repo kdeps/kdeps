@@ -198,6 +198,8 @@ func documentPath(ctx context.Context, tool string, args map[string]any) (string
 	return path, nil
 }
 
+const newFolderPerm = 0o755
+
 // changeDocument gives the bytes of a file, or none for a new one, to change
 // and puts the result in its place. Runs that add a row at the same time wait
 // for each other. When change fails, the file stays as it is.
@@ -223,6 +225,10 @@ func changeDocument(path string, change func([]byte) ([]byte, error)) error {
 	data, err = change(data)
 	if err != nil {
 		return err
+	}
+	// A new project has no folder such as data/ yet.
+	if err = os.MkdirAll(filepath.Dir(path), newFolderPerm); err != nil {
+		return bareError(err)
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".kdeps-*")
 	if err != nil {

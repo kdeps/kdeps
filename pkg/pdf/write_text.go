@@ -22,8 +22,9 @@ import (
 	"bytes"
 	"fmt"
 	"image"
-	_ "image/gif" // reads GIF
-	"image/jpeg"
+	"image/draw"
+	_ "image/gif"  // reads GIF
+	_ "image/jpeg" // for image.Decode
 	"image/png"
 	"regexp"
 	"slices"
@@ -326,34 +327,10 @@ func (w *writer) draw(p piece, x, base float64) {
 // picture puts a picture on the page, as large as it is and not larger than
 // the room.
 func (w *writer) picture(data []byte, name string, p place, highest float64) error {
-	const pixel, most = 0.75, 60_000_000
-	config, kind, err := image.DecodeConfig(bytes.NewReader(data))
+	const pixel = 0.75
+	data, options, config, err := usablePicture(data)
 	if err != nil {
-		return errPicture
-	}
-	if config.Width*config.Height > most {
-		return fmt.Errorf("it has %d x %d pixels, which is too many", config.Width, config.Height)
-	}
-	options := fpdf.ImageOptions{ImageType: kind}
-	if kind != "jpeg" {
-		decoded, _, decodeErr := image.Decode(bytes.NewReader(data))
-		if decodeErr != nil {
-			return errPicture
-		}
-		// The library does not know each kind of PNG.
-		flat := image.NewNRGBA(decoded.Bounds())
-		for y := flat.Rect.Min.Y; y < flat.Rect.Max.Y; y++ {
-			for x := flat.Rect.Min.X; x < flat.Rect.Max.X; x++ {
-				flat.Set(x, y, decoded.At(x, y))
-			}
-		}
-		var file bytes.Buffer
-		if err = png.Encode(&file, flat); err != nil {
-			return err
-		}
-		data, options.ImageType = file.Bytes(), "png"
-	} else if _, err = jpeg.Decode(bytes.NewReader(data)); err != nil {
-		return errPicture
+		return err
 	}
 	width, height := float64(config.Width)*pixel, float64(config.Height)*pixel
 	scale := min(1, (p.right-p.left)/width, highest/height)
@@ -364,6 +341,33 @@ func (w *writer) picture(data []byte, name string, p place, highest float64) err
 	w.y += height
 	w.fresh = false
 	return nil
+}
+
+// usablePicture is a picture in a form that the library knows.
+func usablePicture(data []byte) ([]byte, fpdf.ImageOptions, image.Config, error) {
+	const most = 60_000_000
+	config, kind, err := image.DecodeConfig(bytes.NewReader(data))
+	options := fpdf.ImageOptions{ImageType: kind}
+	if err != nil {
+		return nil, options, config, errPicture
+	}
+	if config.Width*config.Height > most {
+		return nil, options, config, fmt.Errorf("it has %d x %d pixels, which is too many", config.Width, config.Height)
+	}
+	decoded, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, options, config, errPicture
+	}
+	if kind == "jpeg" {
+		return data, options, config, nil
+	}
+	// The library does not know each kind of PNG.
+	flat := image.NewNRGBA(decoded.Bounds())
+	draw.Draw(flat, flat.Rect, decoded, flat.Rect.Min, draw.Src)
+	var file bytes.Buffer
+	options.ImageType = "png"
+	err = png.Encode(&file, flat)
+	return file.Bytes(), options, config, err
 }
 
 type tableCell struct {

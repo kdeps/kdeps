@@ -84,10 +84,10 @@ func TestWordWrite(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, before, after, "a call that fails leaves the file as it is")
 
-	_, err = WordWrite(t.Context(), map[string]any{
-		"file_path": filepath.Join(t.TempDir(), "no", "a.docx"), "content": "x",
-	})
-	require.Error(t, err)
+	inNewFolder := filepath.Join(t.TempDir(), "data", "a.docx")
+	_, err = WordWrite(t.Context(), map[string]any{"file_path": inNewFolder, "content": "x"})
+	require.NoError(t, err, "the folder is made")
+	assert.FileExists(t, inNewFolder)
 	assert.Equal(t, []string{path, template},
 		FilePaths("word_write", map[string]any{"file_path": path, "template": template}))
 }
