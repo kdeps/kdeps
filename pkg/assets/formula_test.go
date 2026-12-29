@@ -84,7 +84,11 @@ func TestWriteFormulas_LatestVersionOfEachItem(t *testing.T) {
 
 func TestWriteFormulas_DescriptionFromFile(t *testing.T) {
 	withSource(t, fstest.MapFS{
-		"harness/safety.yaml": {Data: []byte("version: 1.0.0\ndescription: |\n  Safety rules.\n  More.\n")},
+		"harness/safety.yaml": {
+			Data: []byte("version: 1.0.0\ndescription: |\n  Safety rules.\n  More.\n"),
+		},
+		"components/email_send/template.yaml":  {Data: []byte("version: 1.0.0\n")},
+		"components/email_send/component.yaml": {Data: []byte("metadata:\n  description: Send an email\n")},
 	})
 	out := t.TempDir()
 	_, err := Publish(Source(), out, "c1", time.Now())
@@ -96,6 +100,9 @@ func TestWriteFormulas_DescriptionFromFile(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(dir, "base-harness-safety.yaml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(data), "description: Safety rules.\n")
+	data, err = os.ReadFile(filepath.Join(dir, "base-component-email_send.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(data), "description: Send an email\n", "a component's text is in its component.yaml")
 }
 
 func TestWriteFormulas_Errors(t *testing.T) {

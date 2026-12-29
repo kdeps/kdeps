@@ -59,11 +59,13 @@ func printAgentNextSteps(w io.Writer, name, dir string) {
 
 // agentNeeds lists the variables that the agent or agency in dir reads and
 // that are not set, and reports whether its API needs a token that is
-// not set. An agent that kdeps cannot read needs nothing here: kdeps exec says what is wrong.
+// not set. Before the first asset download kdeps has no schemas to read the
+// agent with: then only the API is looked up, in the plain YAML, and kdeps exec
+// names the variables.
 func agentNeeds(dir string) ([]string, bool) {
 	workflows, err := installedWorkflows(dir)
 	if err != nil {
-		return nil, false
+		return nil, declaresAPIServer(dir) && !hasAPIToken()
 	}
 	refs, backends, isAPI := scanWorkflows(workflows)
 	cfg, _ := config.LoadStruct()
@@ -95,6 +97,36 @@ func agentNeeds(dir string) ([]string, bool) {
 		}
 	}
 	return names, needsToken
+}
+
+// hasAPIToken reports whether the token of the API server is set.
+func hasAPIToken() bool {
+	cfg, _ := config.LoadStruct()
+	if cfg == nil {
+		cfg = &config.Config{}
+	}
+	return config.APITokenSource(cfg) != config.SourceMissing
+}
+
+// declaresAPIServer reports whether the workflow in dir, or one of the agents
+// of the agency in dir, has deploy.apiServer. It needs no kdeps asset.
+func declaresAPIServer(dir string) bool {
+	files, _ := filepath.Glob(filepath.Join(dir, "agents", "*", "workflow.yaml"))
+	for _, file := range append(files, filepath.Join(dir, "workflow.yaml")) {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			continue
+		}
+		var wf struct {
+			Deploy struct {
+				APIServer *yaml.Node `yaml:"apiServer"`
+			} `yaml:"deploy"`
+		}
+		if yaml.Unmarshal(data, &wf) == nil && wf.Deploy.APIServer != nil {
+			return true
+		}
+	}
+	return false
 }
 
 // unsetConnectionVars lists the variables of the connections that have no

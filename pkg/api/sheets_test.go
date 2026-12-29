@@ -157,6 +157,24 @@ func TestSheetWrite_RunsAtTheSameTimeKeepAllRows(t *testing.T) {
 	assert.InDelta(t, runs, readSheet(t, map[string]any{"file_path": path})["total"], 0)
 }
 
+// The first run makes the file, so its path resolves only for the later ones. In
+// a folder that is a link (or has a short name on Windows) all of them must
+// still wait for the same lock.
+func TestRealPath_SameBeforeAndAfterTheFileExists(t *testing.T) {
+	folder := t.TempDir()
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(folder, link); err != nil {
+		t.Skip("no links here:", err)
+	}
+	path := filepath.Join(link, "log.xlsx")
+	before := realPath(path)
+	require.NoError(t, os.WriteFile(path, nil, 0o600))
+	assert.Equal(t, realPath(path), before)
+
+	missing := filepath.Join(folder, "none", "a.xlsx")
+	assert.Equal(t, missing, realPath(missing), "no folder: the path as it is")
+}
+
 func TestSheetTools_StayInTheWorkspace(t *testing.T) {
 	t.Setenv(envWorkspaceRoot, t.TempDir())
 	outside := filepath.Join(string(filepath.Separator), "kdeps-not-approved", "x.xlsx")

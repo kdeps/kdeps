@@ -73,6 +73,29 @@ resources:
 	assert.Contains(t, out.String(), "kdeps exec bot")
 }
 
+// On a new computer kdeps install runs before the first asset download, so the
+// workflow cannot be parsed. The next step must still make the API token.
+func TestPrintAgentNextSteps_NoAssetsYet(t *testing.T) {
+	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(t.TempDir(), "config.yaml"))
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	const api = "deploy:\n  apiServer:\n    portNum: 16395\n"
+	nextSteps := func(files map[string]string) string {
+		dir := placeTree(t, files)
+		_, err := installedWorkflows(dir)
+		require.Error(t, err)
+		var out bytes.Buffer
+		printAgentNextSteps(&out, "bot", dir)
+		return out.String()
+	}
+	assert.Contains(t, nextSteps(map[string]string{"workflow.yaml": api}), "kdeps exec bot --dev")
+	assert.Contains(t, nextSteps(map[string]string{"agents/a/workflow.yaml": api}), "kdeps exec bot --dev")
+	assert.NotContains(t, nextSteps(map[string]string{"workflow.yaml": "deploy:\n  input: {}\n"}), "--dev")
+	assert.NotContains(t, nextSteps(map[string]string{"workflow.yaml": "deploy: ["}), "--dev")
+
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "x")
+	assert.NotContains(t, nextSteps(map[string]string{"workflow.yaml": api}), "--dev")
+}
+
 func TestComponentUsage(t *testing.T) {
 	got := componentUsage("greet", []domain.ComponentInput{
 		{Name: "who", Type: "string", Required: true, Description: "Who to\ngreet"},
