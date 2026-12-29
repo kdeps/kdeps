@@ -101,6 +101,7 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'Make a report', '/workflow/reports'],
   ['Workflow basics', 'Excel, Word and PowerPoint files', '/workflow/office-files'],
   ['Workflow basics', 'PDF files', '/workflow/pdf'],
+  ['Workflow basics', 'Zip files and saved emails', '/workflow/zip-and-email'],
   ['Workflow basics', 'Calendars and appointments', '/workflow/calendar'],
   ['Workflow basics', 'Work in any language', '/workflow/languages'],
   ['Data and checks', 'Expressions', '/workflow/expressions'],
@@ -568,6 +569,7 @@ export default defineConfig({
             { text: 'Makes a report', link: '/workflow/reports' },
             { text: 'Reads Excel, Word and PowerPoint', link: '/workflow/office-files' },
             { text: 'Reads and makes PDF files', link: '/workflow/pdf' },
+            { text: 'Opens zip files', link: '/workflow/zip-and-email' },
             { text: 'Knows your calendar', link: '/workflow/calendar' },
             { text: 'Works in any language', link: '/workflow/languages' },
           ]
