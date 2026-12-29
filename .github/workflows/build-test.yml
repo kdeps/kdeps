@@ -197,6 +197,26 @@ jobs:
     permissions: *stop-permissions
     steps: *stop-steps
 
+  # When the merge queue makes its branches again (main moved outside the
+  # queue, or a pull request ahead failed), GitHub leaves the runs of the old
+  # branches running. Each new queue run stops them, so they do not hold the
+  # runners that the new runs wait for.
+  queue-cleanup:
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+      - name: Cancel the runs of deleted queue branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci-cancel-stale-queue-runs.sh
+
   security-scan:
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.already_tested != 'true' }}
