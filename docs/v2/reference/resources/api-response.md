@@ -5,6 +5,17 @@ This page lists every field and option. The [overview](/workflow/resources/api-r
 
 `apiResponse:` builds and returns the HTTP response sent back to the caller. It is always the last resource in the dependency chain - the resource pointed to by [`targetActionId`](/reference/glossary#targetactionid) in `workflow.yaml`.
 
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| Return a first response | [Basic usage](#basic-usage) |
+| Set the status code | [Configuration options](#configuration-options) |
+| Set a header | [Custom headers](#custom-headers) |
+| Return an error to the caller | [Error responses](#error-responses) |
+| Send a file or a redirect | [Send a file](#send-a-file) and [Redirect](#redirect) |
+| Copy a complete response for a common case | [Examples](#examples) |
+
 ## Where it runs
 
 [The workflow](/workflow/) only. `apiResponse:` is the terminal node that formats the HTTP response returned by a workflow. The resource is not a tool. The whole workflow is.

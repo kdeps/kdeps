@@ -7,6 +7,19 @@ This page lists every field and option. The [overview](/workflow/error-handling)
 
 Set per resource. `resource_defaults.onError` in `~/.kdeps/config.yaml` sets [a default for the steps that have none](/reference/advanced-config#default-onerror).
 
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| See each key of `onError` | [Complete reference](#complete-reference) |
+| Go on with a default value when a step fails | [Continue with fallback](#continue-with-fallback) |
+| Try a step again | [Retry with backoff](#retry-with-backoff) |
+| Handle only some errors | [Error-specific handling with `when`](#error-specific-handling-with-when) |
+| Save or log something when a step fails | [Execute expressions on error](#execute-expressions-on-error-expr) |
+| Use a second model or database when the first fails | [Use cases](#use-cases) |
+| Read the fields of the error | [Error object reference](#error-object-reference) |
+| Know what the caller gets when a step fails | [When a step fails in a served request](#when-a-step-fails-in-a-served-request) |
+
 ## Complete reference
 
 ```yaml
