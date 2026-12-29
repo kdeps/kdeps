@@ -161,6 +161,7 @@ gp_run() {
     gp_bare_commands
     gp_printed_next_step
     gp_tryit_shell
+    gp_sign_in_link
     gp_real_pybot
     gp_real_pybot_warm
     gp_deploy_binary
@@ -314,6 +315,42 @@ gp_tryit_shell() {
         test_passed "golden path - the Try it command answers as pasted"
     else
         test_failed "golden path - the Try it command answers as pasted" "$(head -c 300 <<<"$out")"
+    fi
+    gp_cleanup_server
+}
+
+# At a terminal, kdeps run --dev prints a link that opens the page signed in.
+# Its code gets the token once, for the page of this server only. The link is
+# not in output that goes to a file, and the token is in neither.
+gp_sign_in_link() {
+    local log="$GP_DIR/signin.log" base="http://localhost:16395" code out again other
+    [ -f workflow.yaml ] || return 0
+    if grep -q "#code=" "$GP_DIR/next.log"; then
+        test_failed "golden path - output to a file has no sign-in link" "$(grep "#code=" "$GP_DIR/next.log")"
+    else
+        test_passed "golden path - output to a file has no sign-in link"
+    fi
+    if [ "$(uname -s)" != Linux ] || ! command -v script >/dev/null 2>&1; then
+        test_skipped "golden path - the sign-in link (needs script(1) of Linux)"
+        return 0
+    fi
+    gp_cleanup_server
+    KDEPS_API_AUTH_TOKEN=golden-token script -qefc "'$KDEPS_BIN' run --dev" "$log" </dev/null >/dev/null 2>&1 &
+    GP_PID=$!
+    if ! wait_for_kdeps_port 16395 30 "$GP_PID" "$log"; then
+        fail_server_startup "golden path - kdeps run --dev at a terminal" "$log"
+        return 0
+    fi
+    code=$(sed -n 's/.*#code=\([0-9a-f]\{32\}\).*/\1/p' "$log" | head -1)
+    other=$(curl -s -X POST "$base/_kdeps/sign-in" -H "Origin: https://evil.example" -d "{\"code\":\"$code\"}" --max-time 10)
+    out=$(curl -s -X POST "$base/_kdeps/sign-in" -H "Origin: $base" -d "{\"code\":\"$code\"}" --max-time 10)
+    again=$(curl -s -X POST "$base/_kdeps/sign-in" -H "Origin: $base" -d "{\"code\":\"$code\"}" --max-time 10)
+    if [ -n "$code" ] && grep -q '"token":"golden-token"' <<<"$out" &&
+        ! grep -q golden-token <<<"$other$again" && ! grep -q golden-token "$log"; then
+        test_passed "golden path - the sign-in link works once, for this page only"
+    else
+        test_failed "golden path - the sign-in link works once, for this page only" \
+            "code: ${code:-none}; first: $out; again: $again; another website: $other"
     fi
     gp_cleanup_server
 }

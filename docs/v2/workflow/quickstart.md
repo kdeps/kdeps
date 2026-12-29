@@ -76,19 +76,22 @@ Try it:
 
 Open in a browser:
   http://localhost:16395/
+
+Open it signed in (the link works once, on this computer, for 10 minutes):
+  http://localhost:16395/#code=5f1c...
 ```
 
 With `--dev`, kdeps loads the project again each time you save a file. Stop the server with `Ctrl+C`.
 
 ## 4. Ask a question
 
-Open `http://localhost:16395` in a browser. The first time, the page asks for the API token. Print it in a second terminal, then paste it in the page:
+Open the last link that kdeps printed. The page opens signed in, and your browser keeps the API token. Type a question and select **Ask**.
+
+If there is no such link, or if it is too old, open `http://localhost:16395`. The page asks for the API token. Print it in a second terminal, then paste it in the page:
 
 ```bash
 kdeps config --token
 ```
-
-Your browser keeps the token. Type a question and select **Ask**.
 
 A program calls the same agent with HTTP. Paste the command that kdeps printed in the second terminal. It works as printed: `kdeps config --token` reads the token that the first run saved.
 

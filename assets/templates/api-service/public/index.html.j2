@@ -79,6 +79,25 @@
       result.hidden = false;
     }
 
+    // A newer kdeps run --dev prints a link that ends in #code=... The code works
+    // once: it gets the API token, so the token is never in a link.
+    async function signIn() {
+      const code = new URLSearchParams(location.hash.slice(1)).get('code');
+      if (!code) return;
+      history.replaceState(null, '', location.pathname);
+      const response = await fetch('/_kdeps/sign-in', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      }).catch(() => null);
+      if (response?.ok) {
+        localStorage.setItem(tokenKey, (await response.json()).token);
+        result.hidden = true;
+      } else if (!localStorage.getItem(tokenKey)) {
+        show('error', 'This link was used before or is too old. Start kdeps again for a new one, or enter the token.');
+      }
+    }
+
     async function ask(q) {
       const response = await fetch('/api/v1/chat', {
         method: 'POST',
@@ -119,7 +138,9 @@
       askButton.disabled = false;
     });
 
-    showForm();
+    // The second one: a new link opened in this tab changes only the hash.
+    signIn().then(showForm);
+    window.addEventListener('hashchange', () => signIn().then(showForm));
   </script>
 </body>
 </html>

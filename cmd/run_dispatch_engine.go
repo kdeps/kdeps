@@ -44,7 +44,9 @@ import (
 	executorPython "github.com/kdeps/kdeps/v3/pkg/executor/python"
 	executorSearchLocal "github.com/kdeps/kdeps/v3/pkg/executor/searchlocal"
 	executorVectorStore "github.com/kdeps/kdeps/v3/pkg/executor/vectorstore"
+	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // printRoutesTo writes the API routes to w.
@@ -101,6 +103,28 @@ func webPages(workflow *domain.Workflow, addr string) string {
 		b.WriteString("  " + serverURL(workflow, host, port) + route.Path + "\n")
 	}
 	return b.String()
+}
+
+// signInLink is a link that opens the project's page signed in, or "" for a page
+// that has no sign-in or is not on this computer.
+func signInLink(server *http.Server, web *http.WebServer, workflow *domain.Workflow, addr string) string {
+	host, port, err := callAddress(addr)
+	if err != nil || !executorLLM.IsLoopbackHost(host) {
+		return ""
+	}
+	page := web.SignInPage()
+	if page == "" {
+		return ""
+	}
+	code, err := server.OfferSignIn()
+	if err != nil {
+		return ""
+	}
+	scheme := "http://"
+	if workflow.Settings.ServesHTTPS() {
+		scheme = "https://"
+	}
+	return "\n" + notices.Text("run.signin", "link", scheme+net.JoinHostPort(host, port)+page+"#code="+code) + "\n"
 }
 
 // callAddress splits the bind address addr into the host and port the user

@@ -24,6 +24,8 @@ import (
 	"fmt"
 	"os"
 
+	"golang.org/x/term"
+
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -131,6 +133,10 @@ func startBothServersWithEngine(
 	fmt.Fprintln(progressOut(), "\nServer ready!")
 	if os.Getenv(scaleDirectEnv) == "" {
 		printTryIt(workflow, addr)
+		// Only a person at a terminal gets the link: a log file must not hold a way in.
+		if devMode && term.IsTerminal(int(os.Stdout.Fd())) {
+			fmt.Fprint(os.Stdout, signInLink(httpServer, webServer, workflow, addr))
+		}
 	}
 
 	start, shutdown := httpServerStartFunc, httpServerShutdownFunc // read once: start runs in a goroutine

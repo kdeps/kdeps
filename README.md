@@ -69,7 +69,7 @@ kdeps new my-agent && cd my-agent
 kdeps run --dev           # makes an API token, serves :16395, loads the project again when you save a file
 ```
 
-**3. Ask a question.** Open http://localhost:16395 in a browser. The page asks for the API token once; `kdeps config --token` in a second terminal prints it.
+**3. Ask a question.** kdeps prints a link that opens the page of the project signed in. You can also open http://localhost:16395 and enter the API token, which `kdeps config --token` prints.
 
 Or call the API. kdeps prints this command when the server is ready:
 

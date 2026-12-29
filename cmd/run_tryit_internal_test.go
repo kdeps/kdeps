@@ -4,6 +4,7 @@
 package cmd
 
 import (
+	"log/slog"
 	"os"
 	"path/filepath"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 )
 
 func tryItHome(t *testing.T, cfg string) {
@@ -211,4 +213,31 @@ deploy:
 	err := ExecuteWorkflowStepsWithFlags(c, filepath.Join(tmp, "workflow.yaml"), &RunFlags{})
 	require.ErrorContains(t, err, "KDEPS_API_AUTH_TOKEN")
 	assert.False(t, called, "the front must not start without a token")
+}
+
+// The link opens the page signed in and never has the token. Another host and
+// a page that does not sign in get none.
+func TestSignInLink(t *testing.T) {
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "secret-token")
+	w := tryItWorkflow(&domain.APIServerConfig{Routes: []domain.Route{{Path: "/x"}}})
+	w.Settings.WebServer = &domain.WebServerConfig{Routes: []domain.WebRoute{
+		{Path: "/", ServerType: "static", PublicPath: "."},
+	}}
+	server, err := http.NewServer(w, nil, slog.Default())
+	require.NoError(t, err)
+	web, err := http.NewWebServer(w, slog.Default())
+	require.NoError(t, err)
+	web.WorkflowDir = t.TempDir()
+	assert.Empty(t, signInLink(server, web, w, "0.0.0.0:16395"), "no page")
+	require.NoError(t, os.WriteFile(filepath.Join(web.WorkflowDir, "index.html"), []byte(http.SignInPath), 0o600))
+
+	link := signInLink(server, web, w, "0.0.0.0:16395")
+	assert.Regexp(t, `\n  http://localhost:16395/#code=[0-9a-f]{32}\n$`, link)
+	assert.NotContains(t, link, "secret-token")
+	assert.Empty(t, signInLink(server, web, w, "10.0.0.5:16395"), "not this computer")
+	assert.Empty(t, signInLink(server, web, w, "no-port"))
+	w.Settings.CertFile, w.Settings.KeyFile = "c.pem", "k.pem"
+	assert.Contains(t, signInLink(server, web, w, "127.0.0.1:443"), "https://127.0.0.1:443/#code=")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	assert.Empty(t, signInLink(server, web, w, "127.0.0.1:1"), "no token")
 }

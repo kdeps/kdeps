@@ -91,6 +91,17 @@ validations:
     message: this client cannot make refunds
 ```
 
+### Sign-in link of a page
+
+In a terminal, `kdeps run --dev` prints a link that opens the page of the project signed in. The link has a code, not the token. The page sends the code to `POST /_kdeps/sign-in` and gets the API token.
+
+- The code works once, for 10 minutes. A link that stays in the browser history is of no use after that.
+- The code is after the `#` of the link. A browser does not send that part to a server, so it is in no access log.
+- Only the page of this server, open on the same computer, can use the code. kdeps refuses a different computer, a different website and a request that comes through a proxy.
+- Without `--dev`, or when the output goes to a file, there is no link and the path does not exist.
+
+A static page of your own gets the link too, if its `index.html` calls `/_kdeps/sign-in`. The page of a new project (`public/index.html`) shows how.
+
 ## Trusted proxies
 
 kdeps ignores `X-Forwarded-For` and `X-Real-IP` unless the direct TCP peer matches an entry in `trustedProxies`. This prevents clients from spoofing their IP for rate limiting and request context. Configure CIDRs or exact IPs for your load balancer or ingress.
