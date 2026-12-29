@@ -24,6 +24,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -65,9 +66,9 @@ func runTimedCommand(
 const componentDirEnv = "COMPONENT_DIR"
 
 // runShellCommand runs a shell command string of the component in dir via sh -c
-// with a timeout.
-func runShellCommand(ctx context.Context, dir, cmdStr string) error {
-	var env []string
+// with a timeout. extra adds variables to the environment of the command.
+func runShellCommand(ctx context.Context, dir, cmdStr string, extra ...string) error {
+	env := slices.Clone(extra)
 	if abs, err := filepath.Abs(dir); dir != "" && err == nil {
 		env = append(env, componentDirEnv+"="+abs)
 	}

@@ -20,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -571,4 +572,58 @@ func TestRunShellCommand_ComponentDir(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, runShellCommand(t.Context(), dir, `echo ok > "$COMPONENT_DIR/made"`))
 	assert.FileExists(t, filepath.Join(dir, "made"))
+}
+
+func TestVenvEnv(t *testing.T) {
+	assert.Nil(t, venvEnv("", "/usr/bin"), "no Python packages: the command keeps its environment")
+
+	venv := filepath.Join("home", "venvs", "abc")
+	bin := "bin"
+	if runtime.GOOS == "windows" {
+		bin = "Scripts"
+	}
+	assert.Equal(t, []string{
+		"VIRTUAL_ENV=" + venv,
+		"PATH=" + filepath.Join(venv, bin) + string(os.PathListSeparator) + "/usr/bin",
+	}, venvEnv(venv, "/usr/bin"))
+}
+
+func TestRunComponentSetup_CommandsRunInTheVenvOfThePackages(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the command is a sh command")
+	}
+	origUV := pythonpkg.RunUVFunc
+	t.Cleanup(func() { pythonpkg.RunUVFunc = origUV })
+	// A stand-in for uv: "uv venv --python VERSION PATH" makes the python of the venv.
+	pythonpkg.RunUVFunc = func(_ context.Context, args []string, _ []string) error {
+		if args[0] != "venv" {
+			return nil
+		}
+		bin := filepath.Join(args[len(args)-1], "bin")
+		if err := os.MkdirAll(bin, 0o750); err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(bin, "python"), nil, 0o600)
+	}
+	t.Setenv("HOME", t.TempDir())
+
+	dir := t.TempDir()
+	comp := &domain.Component{
+		Metadata: domain.ComponentMetadata{Name: "word-counter"},
+		Dir:      dir,
+		Setup: &domain.ComponentSetup{
+			PythonPackages: []string{"nltk"},
+			Commands:       []string{`printf '%s\n%s' "$VIRTUAL_ENV" "$PATH" > "$COMPONENT_DIR/env.txt"`},
+		},
+	}
+	e := &Engine{ctx: t.Context(), logger: slog.New(slog.DiscardHandler)}
+	ctx := &ExecutionContext{Ctx: t.Context(), Workflow: &domain.Workflow{}}
+	require.NoError(t, e.runComponentSetup(comp, ctx))
+
+	data, err := os.ReadFile(filepath.Join(dir, "env.txt"))
+	require.NoError(t, err)
+	venv, path, _ := strings.Cut(string(data), "\n")
+	assert.NotEmpty(t, venv, "the command knows the venv")
+	assert.True(t, strings.HasPrefix(path, filepath.Join(venv, "bin")+string(os.PathListSeparator)),
+		"python3 of the command is the one of the venv: PATH=%s", path)
 }
