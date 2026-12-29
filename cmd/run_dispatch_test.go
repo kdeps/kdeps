@@ -1239,6 +1239,14 @@ func TestFormatRunOutput(t *testing.T) {
 	if formatRunOutput("text") != "text" {
 		t.Fatal("text passes through")
 	}
+	page := formatRunOutput(map[string]interface{}{
+		"success": true,
+		"data":    "<h1>Hi</h1>\n",
+		"_meta":   map[string]interface{}{"headers": map[string]interface{}{"Content-Type": "text/html"}},
+	})
+	if page != "<h1>Hi</h1>" {
+		t.Fatalf("a page prints as it is, got %q", page)
+	}
 }
 
 // In interactive mode a single-run workflow is not also run in the

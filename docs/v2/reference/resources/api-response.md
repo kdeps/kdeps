@@ -134,6 +134,8 @@ apiResponse:
 
 </div>
 
+A run in the terminal (`kdeps run`, with or without `--file`) prints such a response as it is too, so `kdeps run workflow.yaml > page.html` writes the page. To answer with a web page from Markdown, see [Markdown and web pages](/workflow/markdown-html).
+
 ## Adding metadata
 
 Report a model and backend in the response `_meta` with `meta:`:

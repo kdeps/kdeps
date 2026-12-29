@@ -71,6 +71,11 @@ func TestExpressionHints(t *testing.T) {
 		"set('a', ndjson(get('t')))":         "write fromJSONL(text)",
 		"set('a', writeJSONL(get('t')))":     "write toJSONL(rows)",
 		"set('a', jsonPath(get('t'), 'a'))":  "write safe(value, 'orders[0].customer.name')",
+		"set('a', markdown(get('t')))":       "write toHTML(markdown)",
+		"set('a', md2html(get('t')))":        "write toHTML(markdown)",
+		"set('a', htmlToMarkdown(get('t')))": "write toMarkdown(html)",
+		"set('a', stripHTML(get('t')))":      "write toMarkdown(html)",
+		"set('a', frontMatter(get('t')))":    "write fromMarkdown(text)",
 	} {
 		errs := validator.AnalyzeWorkflow(&domain.Workflow{Resources: []*domain.Resource{{
 			ActionID: "a", Before: []domain.ActionConfig{{Expr: expr}},
