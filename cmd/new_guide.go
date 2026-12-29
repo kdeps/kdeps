@@ -188,6 +188,9 @@ func printCreated(w io.Writer, dir, kind, templateName string, setup []templateS
 		if info, err := os.Stat(filepath.Join(dir, "db")); err == nil && info.IsDir() {
 			fmt.Fprintln(w, "  db/")
 		}
+		if info, err := os.Stat(filepath.Join(dir, "public")); err == nil && info.IsDir() {
+			fmt.Fprintln(w, "  public/")
+		}
 		fmt.Fprintln(w, "  README.md")
 	}
 	fmt.Fprintln(w, "  "+agentGuideFile)

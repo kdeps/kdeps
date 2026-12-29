@@ -9,7 +9,13 @@
    kdeps run --dev   # the first run makes an API token (print it: kdeps config --token)
    ```
 
-2. Test the API:
+2. Open http://localhost:{{ port }} in a browser and ask a question. The page
+   asks for the API token once. This prints it:
+   ```bash
+   kdeps config --token
+   ```
+
+3. Or call the API:
    ```bash
    curl -X POST http://localhost:{{ port }}/api/v1/chat \
      -H "Authorization: Bearer $(kdeps config --token)" \
@@ -39,6 +45,8 @@ and `kdeps add chat NAME` adds another model step.
 ```
 {{ name }}/
 ├── workflow.yaml        # Workflow config: API server, routing, target resource
+├── public/
+│   └── index.html       # Web page: asks the API a question
 ├── resources/
 │   ├── llm.yaml         # LLM resource: validates input, calls the model
 │   └── response.yaml    # Response resource: formats the API response

@@ -222,6 +222,59 @@ func tryItSend(t *testing.T, base string, m []string, body string) (int, string)
 	return resp.StatusCode, string(raw)
 }
 
+// TestGoldenPath_NewProjectPage: a new project serves its page with no token
+// and with no secret in it. The page calls the printed Try it route, and that
+// route still refuses a request with no token.
+func TestGoldenPath_NewProjectPage(t *testing.T) {
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+	t.Setenv("SHELL", "/bin/bash")
+	t.Setenv("MSYSTEM", "")
+	require.NoError(t, runRoot(t, "new", "p"))
+	dir, err := filepath.Abs("p")
+	require.NoError(t, err)
+	path := filepath.Join(dir, "workflow.yaml")
+	sv, err := validator.NewSchemaValidator()
+	require.NoError(t, err)
+	wf, err := yaml.NewParser(sv, expression.NewParser()).ParseWorkflow(path)
+	require.NoError(t, err)
+	m := tryItCurl.FindStringSubmatch(cmd.TryIt(wf, "0.0.0.0:16395"))
+	require.Len(t, m, 4)
+
+	raw, err := os.ReadFile(filepath.Join(dir, "public", "index.html"))
+	require.NoError(t, err)
+	page := string(raw)
+	assert.Contains(t, page, "<title>p</title>", "the page has the project name")
+	assert.NotContains(t, page, "{{", "every template tag is rendered")
+	assert.Contains(t, page, "fetch('"+m[2]+"'", "the page calls the Try it route")
+	assert.Contains(t, page, "kdeps config --token", "the page says where the token is")
+	response, err := os.ReadFile(filepath.Join(dir, "resources", "response.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, page, "body.data.answer")
+	assert.Contains(t, string(response), "\n    answer: ", "the response has the field that the page reads")
+
+	require.NotNil(t, wf.Settings.WebServer)
+	require.Len(t, wf.Settings.WebServer.Routes, 1)
+	assert.Equal(t, "/", wf.Settings.WebServer.Routes[0].Path)
+
+	exec := &failingExecutor{}
+	srv, err := httppkg.NewServer(wf, exec, slog.Default())
+	require.NoError(t, err)
+	handler, err := srv.Handler(false)
+	require.NoError(t, err)
+	ts := httptest.NewServer(handler)
+	defer ts.Close()
+	req, err := stdhttp.NewRequestWithContext(t.Context(), m[1], ts.URL+m[2], strings.NewReader(m[3]))
+	require.NoError(t, err)
+	resp, err := stdhttp.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, stdhttp.StatusUnauthorized, resp.StatusCode, "the API route still needs the token")
+	assert.Empty(t, exec.seenID, "no step runs without the token")
+}
+
 type failingExecutor struct{ seenID string }
 
 func (f *failingExecutor) Execute(_ *domain.Workflow, req interface{}) (interface{}, error) {

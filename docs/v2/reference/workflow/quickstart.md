@@ -38,6 +38,8 @@ kdeps new my-agent
 cd my-agent
 ```
 
+`kdeps new` also writes `public/index.html`, a web page that asks the API a question, and the `webServer` block that serves it at `/`. The files below leave them out.
+
 Or create the structure manually:
 
 ```bash

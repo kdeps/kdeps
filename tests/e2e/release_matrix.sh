@@ -201,12 +201,24 @@ rm_get_verify() {
         "http://127.0.0.1:$KDEPS_BOUND_PORT/whatsapp?hub.mode=subscribe&hub.verify_token=rm-verify&hub.challenge=$((7000 + RM_I))"
 }
 
+# rm_page CELL TITLE: the page of the project opens with no token.
+rm_page() {
+    local out
+    out=$(command curl -s --max-time 30 "http://127.0.0.1:$KDEPS_BOUND_PORT/")
+    if grep -q "<title>$2</title>" <<<"$out"; then
+        test_passed "$1: the web page opens"
+    else
+        test_failed "$1: the web page opens" "$(head -c 300 <<<"$out")"
+    fi
+}
+
 cell_api_service() { # CELL MODE
     local cell=$1 mode=$2 args
     rm_new api-service "$cell" || return 0
     args=$(rm_run_args "$mode" "$RM_DIR/$cell/new.log")
     rm_serve "$cell" 16395 KDEPS_API_AUTH_TOKEN=$RM_TOKEN SHELL= MSYSTEM= -- $args || return 0
     rm_tryit "$cell" '"answer":"'
+    rm_page "$cell" rm-api-service
     rm_overlap "$cell" '"answer":"' rm_post_chat
     rm_stop_server
     rm_no_crash "$cell"
