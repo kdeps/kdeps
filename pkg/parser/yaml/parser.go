@@ -179,6 +179,9 @@ func decodeRendered(rendered *templates.Rendered, out any) error {
 // countDocuments is the number of YAML documents in text that have content.
 // A --- at the start or the end of a file adds none.
 func countDocuments(text string) int {
+	if !strings.HasPrefix(text, "---") && !strings.Contains(text, "\n---") {
+		return 1 // no line can divide the text: no second read of it
+	}
 	dec := yaml.NewDecoder(strings.NewReader(text))
 	n := 0
 	for {
