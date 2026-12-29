@@ -21,6 +21,10 @@ apiResponse:
   file: "{{ output('speak') }}"   # the caller gets the sound
 ```
 
+`speak_text_offline` makes a WAV file. When `espeak-ng` is missing, the first call installs it with the package manager of the system. `speak_text` makes an MP3 file by default and needs a key: `ELEVENLABS_API_KEY`, or `GROQ_API_KEY` with `backend: groq`.
+
+kdeps writes the file to its temporary folder and keeps it for a day. Set `outputFile` to keep it in a place of your own.
+
 ## Read next
 
 - [Speech components reference](/reference/resources/speak) - every backend, voice and option

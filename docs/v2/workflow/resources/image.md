@@ -21,6 +21,8 @@ apiResponse:
   file: "{{ output('picture') }}"   # the caller gets the picture
 ```
 
+The picture is a PNG file in the temporary folder of kdeps, kept for a day. Set `outputFile` to keep it, and `size: 1536x1024` for a wide picture. With no `OPENAI_API_KEY`, the step fails before kdeps sends the text.
+
 To read a picture, use the [LLM resource](/workflow/resources/llm) with `files:`, or the [OCR components](/workflow/resources/ocr).
 
 ## Read next
