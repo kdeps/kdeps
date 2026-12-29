@@ -163,7 +163,7 @@ func TestWorkers_ChangeOneRepositoryAtTheSameTime(t *testing.T) {
 			// Every worker makes the same command. In one folder, it would fail.
 			bash("test ! -e made && touch made && sleep 0.1 && rm made"),
 			writeFileCall(path, "x"),
-			bash("echo more >> " + path),
+			bash("echo more >> " + filepath.ToSlash(path)),
 		})
 	}
 	runWorkers(t, s, domain.LoopSubagents{Parallel: workers})

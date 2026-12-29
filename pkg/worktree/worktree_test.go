@@ -247,3 +247,23 @@ func TestAStoppedAgentStillFinishes(t *testing.T) {
 	_, err = worktree.New(ctx, dir)
 	require.Error(t, err)
 }
+
+func TestFilesWithWindowsLineEnds(t *testing.T) {
+	dir := repo(t)
+	run(t, dir, "config", "core.autocrlf", "true") // the default of Git for Windows
+	require.NoError(t, os.Remove(filepath.Join(dir, "a.txt")))
+	run(t, dir, "checkout", "--", "a.txt")
+	c, err := worktree.New(t.Context(), dir)
+	require.NoError(t, err)
+	path := filepath.Join(c.Dir(), "a.txt")
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Contains(t, string(data), "1\r\n2\r\n")
+	require.NoError(t, os.WriteFile(path, append(data, "10\r\n"...), 0o600))
+	res, err := c.Finish(t.Context(), false)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a.txt"}, res.Files)
+	back, err := os.ReadFile(filepath.Join(dir, "a.txt"))
+	require.NoError(t, err)
+	assert.Equal(t, string(data)+"10\r\n", string(back))
+}

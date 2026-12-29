@@ -142,12 +142,45 @@ func (c *Copy) Path(path string) string {
 
 // Text is text with the folder of the copy in place of the repository.
 func (c *Copy) Text(text string) string {
-	const mark = "\x00copy\x00"
-	text = strings.ReplaceAll(text, c.top, mark) // it can contain the name of the root
+	names := []rename{{c.top, c.top}, {slashed(c.top), slashed(c.top)}} // these can contain the name of a root
 	for _, root := range c.roots() {
-		text = replacePath(text, root, mark)
+		names = append(names, renames(root, c.top)...)
 	}
-	return strings.ReplaceAll(text, mark, c.top)
+	return replaceAll(text, names)
+}
+
+// rename is a folder in a text, and what to write in its place.
+type rename struct{ from, to string }
+
+// renames are the ways to write root, with the same way to write top. In a
+// command on Windows, C:\repo is also C:/repo, and /c/repo in Git Bash.
+func renames(root, top string) []rename {
+	names := []rename{{root, top}}
+	if len(root) < len("C:") || root[1] != ':' {
+		return names
+	}
+	return append(names,
+		rename{slashed(root), slashed(top)},
+		rename{"/" + strings.ToLower(root[:1]) + slashed(root)[len("C:"):], slashed(top)})
+}
+
+func slashed(path string) string {
+	if len(path) >= len("C:") && path[1] == ':' {
+		return strings.ReplaceAll(path, `\`, "/")
+	}
+	return path
+}
+
+// replaceAll does each rename once: no rename changes what another one wrote.
+func replaceAll(text string, names []rename) string {
+	mark := func(i int) string { return fmt.Sprintf("\x00%d\x00", i) }
+	for i, n := range names {
+		text = replacePath(text, n.from, mark(i))
+	}
+	for i, n := range names {
+		text = strings.ReplaceAll(text, mark(i), n.to)
+	}
+	return text
 }
 
 // Finish brings the changes back to the folder, not committed, and removes the
