@@ -1,0 +1,42 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: html_write
+  description: Make a web page from Markdown, as one file with its pictures inside
+  version: "1.0.1"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the new .html file. kdeps makes its folder when it is not there"
+    - name: content
+      type: string
+      required: true
+      description: "The text of the page, as Markdown"
+    - name: title
+      type: string
+      description: "The title of the page. Without it: title of the front matter, or the first heading"
+    - name: lang
+      type: string
+      description: "The language of the text, such as en or nl"
+    - name: embed
+      type: boolean
+      description: "false keeps the picture files as links and does not put them in the page"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call html_write
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/html_write/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('html_write.file_path') }}"
+        content: "{{ get('html_write.content') }}"
+        title: "{{ get('html_write.title') }}"
+        lang: "{{ get('html_write.lang') }}"
+        embed: "{{ get('html_write.embed') }}"

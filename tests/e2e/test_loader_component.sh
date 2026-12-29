@@ -291,6 +291,52 @@ YAML
     fi
 }
 
+# Test: html_write makes a web page of Markdown, with a picture inside it.
+test_html_write() {
+    local pkg_dir="$WORK_DIR/htmlwrite" result page
+    mkdir -p "$pkg_dir/out"
+    cp "$SCRIPT_DIR/../../pkg/api/testdata/photo.jpg" "$pkg_dir/out/"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: html-write-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: page
+    component:
+      name: html_write
+      with:
+        file_path: out/report.html
+        content: |
+          # Sales in March
+
+          Sales went **up**. <script>alert(1)</script>
+
+          ![The shop](photo.jpg) ![Gone](gone.png)
+
+          | Region | Sales |
+          |---|---|
+          | North | 120 |
+  - actionId: answer
+    flow:
+      requires: [page]
+    apiResponse:
+      response:
+        made: "{{ get('page').title }} with {{ get('page').pictures }} picture and {{ len(get('page').notes) }} note"
+YAML
+    result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    page=$(cat "$pkg_dir/out/report.html" 2>/dev/null || true)
+    if [[ "$result" == *'Sales in March with 1 picture and 1 note'* && "$page" == '<!doctype html>'* &&
+        "$page" == *'<title>Sales in March</title>'* && "$page" == *'src="data:image/jpeg;base64,'* &&
+        "$page" == *'<td>North</td>'* && "$page" != *'alert(1)'* ]]; then
+        test_passed "html_write component - a web page of Markdown with its picture inside"
+    else
+        test_failed "html_write component - a web page of Markdown with its picture inside" "$(echo "$result" | tail -15)"
+    fi
+}
+
 # Test: data_write makes a data file, and data_read gives a part of it.
 test_data_tools() {
     local pkg_dir="$WORK_DIR/datatools" result
@@ -915,6 +961,7 @@ test_office_files
 test_zip_files
 test_data_files
 test_markdown_and_html
+test_html_write
 test_data_tools
 test_image_tools
 test_chat_pictures

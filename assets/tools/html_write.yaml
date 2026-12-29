@@ -1,0 +1,25 @@
+version: 1.0.1
+kdeps: ">=3.44.1"
+category: file
+description: Make a web page (.html) from Markdown (headings, lists, tables, links, bold, code, quotes, task lists, pictures). The page is one file with a title and a style, and the picture files that the text names are inside it, so it opens in any browser and can go as an attachment. Use it for a report or a summary that people read in a browser. A file that is there is replaced.
+constraints: 'A picture is a file next to the page, ![text](chart.png), or one on the internet, which stays a link. A picture file over 8 MB stays a link too. Scripts, styles and forms in the text are left out.'
+outputFormat: '{"file_path", "title", "bytes", "pictures": number of pictures inside the page, "notes": what is not as asked, if there is something}'
+seeAlso: pdf_write, word_write, write_file, load_document
+parameters:
+  file_path:
+    type: string
+    description: 'Path of the new .html file. kdeps makes its folder when it is not there'
+    required: true
+  content:
+    type: string
+    description: 'The text of the page, as Markdown'
+    required: true
+  title:
+    type: string
+    description: 'The title of the page, for the tab of the browser. Without it: title of the front matter, or the first heading'
+  lang:
+    type: string
+    description: 'The language of the text, such as en or nl'
+  embed:
+    type: boolean
+    description: 'false keeps the picture files as links and does not put them in the page. true without it'
