@@ -56,6 +56,7 @@ const categories: MenuCategory[] = [
       items: [
         { title: 'Overview', desc: 'A deterministic YAML pipeline. The same input always runs the same steps', link: '/workflow/' },
         { title: 'Quickstart', desc: 'Build your first workflow', link: '/workflow/quickstart' },
+        { title: 'Tutorials', desc: 'Build a useful agent from an empty folder, one step at a time', link: '/tutorials/' },
         { title: 'Resource catalog', desc: 'LLM, RAG, SQL, HTTP, Python, exec, OCR, and more', link: '/workflow/resources' },
         { title: 'Listeners', desc: 'One run for each chat message, webhook, MCP tool call, A2A message, websocket message, new line, or schedule tick', link: '/workflow/input-sources' },
         { title: 'Connectors', desc: 'Calls to GitHub, Slack, Telegram, Notion, Jira, Stripe, any MCP server and more', link: '/workflow/resources/connectors' },

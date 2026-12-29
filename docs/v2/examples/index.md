@@ -2,6 +2,8 @@
 
 Each example is a complete project. Copy its files and run the command on its page. A local model needs no API key.
 
+To build an agent one step at a time, do a [tutorial](/tutorials/).
+
 ## Start here
 
 | Example | What it builds |
@@ -60,4 +62,5 @@ More projects are in the [`examples/` folder on GitHub](https://github.com/kdeps
 ## Read next
 
 - [Quickstart](/workflow/quickstart) - make your first agent
+- [Tutorials](/tutorials/) - build an agent from an empty folder, one step at a time
 - [Workflow](/workflow/) - what a workflow has and how a run starts
