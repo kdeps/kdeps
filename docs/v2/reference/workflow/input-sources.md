@@ -7,6 +7,22 @@ A workflow gets input from an HTTP server (`apiServer:` under `deploy:`), one fi
 
 This sets how a run gets its input. `interactive` is one of the sources.
 
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| Serve the workflow as an HTTP API | [API source](#api-source) |
+| Let Claude, Cursor or another MCP client call it | [MCP server](#mcp-server) |
+| Let another agent call it | [A2A agent](#a2a-agent) |
+| Run it one time on a file or on piped text | [File source](#file-source) |
+| Talk to it in the terminal | [Interactive source](#interactive-source) |
+| Run it for each new email, row, message or file | [Listeners](#listeners) and [Ready-made listeners](#ready-made-listeners) |
+| Run it on a schedule | [Listeners](#listeners) |
+| Run it for each new file in a folder | [Folder](#folder) |
+| Run it only when a polled value changes | [Watch](#watch) |
+| Run a schedule or an event now, to test it | [Try a schedule](#try-a-schedule) and [Try an event](#try-an-event) |
+| Start a run from a prompt template or a skill | [Prompt and skill](#prompt-and-skill) |
+
 ## Overview
 
 | Source | Use Case |
@@ -22,7 +38,7 @@ This sets how a run gets its input. `interactive` is one of the sources.
 | skill, `kdeps run --skill` | A skill, which can name a prompt template. The rendered text is `input('message')` |
 | `listen:` | Listeners: one run for each new line in a file or a named pipe, each item a polled tool returns, each webhook POST, or each websocket message a rule emits |
 
-An HTTP server starts only when you set `apiServer:` under `settings:`. If you do not set `portNum`, it listens on port 16395. If you do not set `input:`, that server does not start. With no `apiServer`, no `webServer`, no file source and no `listen:`, `kdeps run` runs the workflow one time and stops.
+An HTTP server starts only when you set `apiServer:` under `deploy:`. If you do not set `portNum`, it listens on port 16395. The server needs no `input:` block. With no `apiServer`, no `webServer`, no file source and no `listen:`, `kdeps run` runs the workflow one time and stops.
 
 ## API source
 

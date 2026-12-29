@@ -36,6 +36,18 @@ The [target step](/reference/glossary#targetactionid) must accept every method a
 workflow serves. A request it leaves out has no answer: the caller gets a 405 for
 a method and a 404 for a route, and `kdeps validate` warns about it.
 
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| Run a step only in some conditions | [Skip conditions](#skip-conditions) |
+| Stop a request with an error of your own | [Preflight checks](#preflight-checks) and [Error response](#error-response) |
+| Limit a step to one route or one method | [Route and method restrictions](#route-and-method-restrictions) |
+| Require a field, a type, a length or a pattern | [Input validation](#input-validation) and [Validation rules reference](#validation-rules-reference) |
+| Accept a number that arrives as text in a URL or a form | [Numbers and true/false from a URL or a form](#numbers-and-true-false-from-a-url-or-a-form) |
+| Let a step read only some headers or parameters | [Allowed headers and parameters](#allowed-headers-and-parameters) |
+| Know which check runs first | [Execution order](#execution-order) |
+
 ## Skip conditions
 
 Use skip conditions to skip a resource, based on runtime values.
