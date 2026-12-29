@@ -147,6 +147,7 @@ mkdir -p "$WORK_DIR/resources"
 sed "s/portNum: ${PORT}/portNum: ${API_PORT}/" "$WF" > "$WORK_DIR/workflow.yaml"
 cp "$EXAMPLE_DIR/resources/answer.yaml" "$WORK_DIR/resources/"
 cp "$EXAMPLE_DIR/resources/response.yaml" "$WORK_DIR/resources/"
+cp -r "$EXAMPLE_DIR/public" "$WORK_DIR/"
 
 # search resource using the mock DDG server (KDEPS_WEB_SEARCH_URL)
 cat > "$WORK_DIR/resources/search.yaml" <<EOF

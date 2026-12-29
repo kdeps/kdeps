@@ -1,8 +1,8 @@
 # Web page summary
 
-Send a web address and get back a summary of three to five sentences.
+Give a web address in your browser and get back a summary of three to five sentences.
 
-![A request with the address of a page, and the summary that comes back](./screenshot.png)
+![The page: the address of a web page, and its summary](./screenshot.png)
 
 ## Run
 
@@ -11,18 +11,17 @@ kdeps install scraper-native
 kdeps exec scraper-native --dev
 ```
 
-## Try it
+Then open http://localhost:16402. The model (about 1.1 GB) downloads on the first summary.
 
-In another terminal:
+## Use it from a program
 
 ```bash
 curl -s http://localhost:16402/summarize \
-  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"url": "https://go.dev/doc/"}'
 ```
 
-The model (about 1.1 GB) downloads on the first request.
+The page cannot hold a token, so `/summarize` has `public: true` in `workflow.yaml`: anyone who can reach the port can use it. `hostIp: "127.0.0.1"` keeps it on your computer. In a container, set `KDEPS_BIND_HOST=0.0.0.0`. Do not open the port to others: a visitor could read pages that only your computer can reach.
 
 ## How it works
 
@@ -38,6 +37,7 @@ component and pass the body to `htmlText()`.
 ```
 scraper-native/
 ├── workflow.yaml
+├── public/index.html   # the page
 └── resources/
     ├── fetch.yaml      # component: web_scraper
     ├── summarize.yaml  # LLM summarization

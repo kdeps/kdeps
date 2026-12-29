@@ -137,6 +137,7 @@ done
 mkdir -p "$WORK_DIR/resources"
 sed "s/portNum: ${PORT}/portNum: ${API_PORT}/" "$WF" > "$WORK_DIR/workflow.yaml"
 cp "$EXAMPLE_DIR/resources/response.yaml" "$WORK_DIR/resources/"
+cp -r "$EXAMPLE_DIR/public" "$WORK_DIR/"
 # fetch resource pointing at mock
 cat > "$WORK_DIR/resources/fetch.yaml" <<EOF
 actionId: fetch

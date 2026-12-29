@@ -1,6 +1,6 @@
 // Takes screenshot.png of each published example: it runs the example, then
-// runs the commands of "## Try it" in its README, or sends a message to its
-// web page. What a picture shows is the real output of those commands.
+// runs the commands of "## Try it" in its README, or uses its web page. What a
+// picture shows is the real output.
 //
 // usage: node tools/example-screenshots/capture.mjs [NAME...]
 // With no NAME it takes the pictures that are missing.
@@ -87,6 +87,27 @@ async function terminal(browser, title, cmds, cwd, file) {
 async function webPage(browser, url, file) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 750 }, deviceScaleFactor: 2 });
   await page.goto(url);
+  if (await page.locator('#result').count()) await sendForm(page);
+  else await sendChat(page);
+  await page.screenshot({ path: file });
+  await page.close();
+}
+
+// sendForm sends the form of a page as it opens: its field holds an example.
+// The page sets data-state of #result to done, or to error.
+async function sendForm(page) {
+  await page.click('form button');
+  const result = page.locator('#result:not([data-state="busy"])');
+  await result.waitFor({ timeout: REPLY_MS });
+  const text = await result.innerText();
+  console.log(text);
+  if ((await result.getAttribute('data-state')) !== 'done') throw new Error('the page shows an error: ' + text);
+  // A player shows the length of its sound once the sound is loaded.
+  await page.waitForFunction(() => [...document.querySelectorAll('audio')].every((a) => a.duration > 0));
+  await page.waitForTimeout(2000);
+}
+
+async function sendChat(page) {
   await page.fill('#message-input', 'Give me three ideas for a rainy Sunday.');
   await page.press('#message-input', 'Enter');
   const reply = page.locator('#messages .message.assistant').last();
@@ -99,8 +120,6 @@ async function webPage(browser, url, file) {
     await page.waitForTimeout(5000);
   }
   console.log(text);
-  await page.screenshot({ path: file });
-  await page.close();
 }
 
 async function capture(browser, name) {
