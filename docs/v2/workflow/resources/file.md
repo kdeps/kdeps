@@ -7,11 +7,35 @@ The `file` component runs one filesystem operation (read, write, patch, list, de
 actionId: readConfig
 name: Read Configuration
 component:
-  name: file                   # from the components asset set; a components/file/ of your own wins
+  name: file                   # a kdeps component
   with:
     operation: read
-    path: config.json          # relative: the working directory, else the project folder
+    path: config.json          # working directory, else project
 ```
+
+## Add it to a project
+
+```bash
+kdeps add file readConfig
+```
+
+The command writes `resources/readConfig.yaml` with each input as a line to fill in. It also adds `readConfig` to the `requires:` list of the last step, so the new step runs first.
+
+## Read the result
+
+Each operation gives `success` and its own fields. For `read`:
+
+```yaml
+# resources/response.yaml
+flow:
+  requires: [readConfig]
+apiResponse:
+  response:
+    text: get('readConfig').content     # the text of the file
+    size: get('readConfig').size        # in bytes
+```
+
+A file that is not there fails the step. To test for a file first, use `operation: exists`.
 
 ## Read next
 

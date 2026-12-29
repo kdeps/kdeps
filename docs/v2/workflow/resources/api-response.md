@@ -10,14 +10,26 @@ request -> resources (requires: order) -> apiResponse -> HTTP response
 # resources/respond.yaml
 actionId: respond
 flow:
-  requires: [answer]                    # runs after the answer resource
+  requires: [answer]                    # runs after answer
 apiResponse:
   success: true
   response:
-    answer: get('answer').message.content   # the chat's reply text
+    answer: get('answer').message.content  # the reply text
   headers:
     Content-Type: application/json
 ```
+
+The caller gets the keys of `response:` under `data`:
+
+```json
+{
+  "success": true,
+  "data": { "answer": "Hi there!" },
+  "meta": { "requestID": "1d320b40-...", "timestamp": "..." }
+}
+```
+
+A value that starts with `get(` is an expression. For other calls, such as `input('q')`, write <span v-pre>`"{{ input('q') }}"`</span>. See [A value with no braces](/workflow/expressions#a-value-with-no-braces).
 
 To answer with a picture, a sound or a PDF, name the file: `file: out/report.pdf`. The caller gets the file in place of the JSON.
 
