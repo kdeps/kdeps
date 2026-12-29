@@ -240,10 +240,11 @@ One server has a limit: the model must fit on its GPU, and its GPU answers all c
 | You want | Use |
 |----------|-----|
 | A model that is too large for one GPU | `--gpus N`: the engine splits the model over N GPUs of one pod |
+| A model that is too large for one machine | `--nodes N`: the engine splits the model over the GPUs of N machines |
 | More requests at the same time | `--replicas N --router llm-d`: N pods serve the same model, and a router picks one for each request |
 | Long prompts that do not slow down the answers of other clients | `--prefill N`: N more pods read the prompts, and the other pods write the answers |
 
-You can use the first two in one command:
+You can use `--gpus` and `--router` in one command:
 
 ```bash
 kdeps llm build --engine vllm --model Qwen/Qwen3-32B --gpu cuda --tag REG/vllm:1
@@ -290,13 +291,32 @@ Use it for a large model with long prompts, for example 10,000 tokens in and 1,0
 - If you installed the same name without `--prefill` before, delete that Deployment first: `kubectl delete deployment kdeps-llm-vllm`.
 - If you change the image, update both Deployments. If a prefill pod restarts and requests then fail, restart the decode pods. llm-d lists this as a [known limit](https://github.com/llm-d/llm-d/blob/main/docs/operations/disaggregation/vllm.md#known-nixl-connector-issues-and-limitations) of vLLM.
 
+### One model on several machines
+
+Some models do not fit on the GPUs of one machine. With `--nodes`, several machines run one copy of the model together:
+
+```bash
+kdeps llm export k8s --engine vllm --image REG/vllm:1 --model REPLACE/WITH-A-LARGE-MODEL \
+  --gpu cuda --gpus 8 --nodes 2 --rdma-resource rdma/ib -o llm.yaml
+```
+
+This makes one group of 2 pods with 8 GPUs each, so the model has 16 GPUs. Only the first pod of a group answers requests. `--replicas N` makes N groups, and `--router llm-d` picks a group for each request.
+
+- **The cluster needs [LeaderWorkerSet](https://lws.sigs.k8s.io).** It starts the pods of a group together. Its release 1.0 needs Kubernetes 1.34 or newer. An administrator installs it once: `kubectl apply --server-side -f https://github.com/kubernetes-sigs/lws/releases/download/v1.0.0/manifests.yaml`
+- Set `--gpus` to all the GPUs of one machine. If it is less, Kubernetes can put two pods of a group on the same machine.
+- **Use it only if the model does not fit on one machine.** The machines exchange data for each token, so a slow network makes each answer slow. If the cluster has RDMA, give its resource name with `--rdma-resource`.
+- If one pod of a group stops, Kubernetes starts the whole group again. The other groups continue to answer.
+- The pods of a group trust each other: they send data without a password or encryption. `llm.yaml` has a `NetworkPolicy` that opens only the API port to other pods. This works only if the network plugin of the cluster applies policies.
+- `--nodes` does not work with `--prefill` or `--storage`.
+- If you installed the same name without `--nodes` before, delete that Deployment first: `kubectl delete deployment kdeps-llm-vllm`.
+
 ### Before you start
 
 - Install [Helm](https://helm.sh/docs/intro/install/) on the computer that has `kubectl`. The cluster needs no other parts of llm-d.
 - The router pod asks the cluster for 12 CPUs and 16 GiB of memory. To change this, set `router.epp.resources` and `router.proxy.resources` in the values file.
-- Build the image again if it is from an older kdeps. An older image does not read `--gpus`, and an older `sglang` image has no metrics for the router.
+- Build the image again if it is from an older kdeps. An older image does not read `--gpus` or `--nodes`, and an older `sglang` image has no metrics for the router.
 - `--storage` works only for one pod. For more pods, build the image with `--pull-at-build`, so that each pod has the model at the start.
-- A recipe of your own can use `--gpus` if its command reads the variable `LLM_GPUS`. It can use `--router` if its `engine.kind` is `vllm` or `sglang`. For `--prefill`, its command must also read `LLM_API_PORT` and `LLM_KV_TRANSFER`. `kdeps llm show vllm` shows an example.
+- A recipe of your own can use `--gpus` if its command reads the variable `LLM_GPUS`. It can use `--router` if its `engine.kind` is `vllm` or `sglang`. For `--nodes`, its command must also read `LWS_GROUP_SIZE`, `LWS_WORKER_INDEX` and `LWS_LEADER_ADDRESS`. For `--prefill`, it must read `LLM_API_PORT` and `LLM_KV_TRANSFER`. `kdeps llm show vllm` shows an example.
 
 `--api-key-secret` works with the router: the router sends the key of the client to the pod, and the pod checks it.
 

@@ -19,6 +19,7 @@
 package llmserver_test
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -32,16 +33,18 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/recipe"
 )
 
-// runEntrypoint runs the entrypoint of a recipe with a stand-in for python3,
+// runEntrypoint runs the entrypoint of a recipe with a stand-in for the engine,
 // and returns the arguments that the engine gets.
 func runEntrypoint(t *testing.T, r *recipe.Recipe, env ...string) string {
 	t.Helper()
 	if runtime.GOOS == "windows" {
-		t.Skip("the stand-in for python3 is a shell script")
+		t.Skip("the stand-in for the engine is a shell script")
 	}
 	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "python3"), []byte("#!/bin/sh\necho \"$@\"\n"), 0o700); err != nil {
-		t.Fatal(err)
+	for _, name := range []string{"python3", "vllm"} {
+		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\necho \"$@\"\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
 	}
 	entry, err := image.RenderEntrypoint(image.BuildRequest{Recipe: r, Model: "org/m"})
 	if err != nil {
@@ -86,6 +89,34 @@ func TestStockVLLMRunsAsADecodePod(t *testing.T) {
 	}
 	if out = runEntrypoint(t, r); !strings.Contains(out, "--port 8000") || strings.Contains(out, "kv-transfer") {
 		t.Errorf("a normal pod: %s", out)
+	}
+}
+
+func TestStockRecipesSplitAModelOverMachines(t *testing.T) {
+	group := []string{"LLM_GPUS=8", "LWS_GROUP_SIZE=2", "LWS_LEADER_ADDRESS=m-0.m"}
+	for id, want := range map[string]string{
+		// vLLM counts the GPUs of one machine, SGLang those of all machines.
+		"vllm":   "--tensor-parallel-size 8 --pipeline-parallel-size 2 --nnodes 2 --node-rank %d --master-addr m-0.m",
+		"sglang": "--nnodes 2 --node-rank %d --dist-init-addr m-0.m:20000 --tensor-parallel-size 16",
+	} {
+		r := stockRecipe(t, id)
+		for rank := range 2 {
+			out := runEntrypoint(t, r, append(group, fmt.Sprintf("LWS_WORKER_INDEX=%d", rank))...)
+			if !strings.Contains(out, fmt.Sprintf(want, rank)) {
+				t.Errorf("%s, machine %d: %s", id, rank, out)
+			}
+			// The vLLM of the second machine has no API server.
+			if headless := strings.Contains(out, "--headless"); headless != (id == "vllm" && rank > 0) {
+				t.Errorf("%s, machine %d, headless %t: %s", id, rank, headless, out)
+			}
+		}
+		if out := runEntrypoint(t, r, "LLM_GPUS=8"); strings.Contains(out, "--nnodes") {
+			t.Errorf("%s on one machine: %s", id, out)
+		}
+		opts := export.K8sOptions{Recipe: r, Image: "t:1", Model: "org/m", GPU: "cuda", GPUs: 8, Nodes: 2}
+		if _, err := export.GenerateK8sManifests(opts); err != nil {
+			t.Errorf("%s: %v", id, err)
+		}
 	}
 }
 

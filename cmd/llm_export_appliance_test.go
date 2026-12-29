@@ -129,6 +129,32 @@ func TestRunLLMExportK8s_Router(t *testing.T) {
 	}
 }
 
+func TestRunLLMExportK8s_Nodes(t *testing.T) {
+	var out, errOut bytes.Buffer
+	cmd := &cobra.Command{}
+	cmd.SetOut(&out)
+	cmd.SetErr(&errOut)
+	f := &llmExportK8sFlags{Engine: "vllm", Image: "reg/vllm:1", Model: "org/m", GPU: "cuda", GPUs: 8, Nodes: 2}
+	if err := runLLMExportK8s(cmd, f); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "kind: LeaderWorkerSet") {
+		t.Errorf("no group of machines:\n%s", out.String())
+	}
+	for _, want := range []string{
+		"lws/releases/download/v1.0.0/", "--rdma-resource", "--pull-at-build", "http://kdeps-llm-vllm:8000/v1",
+	} {
+		if !strings.Contains(errOut.String(), want) {
+			t.Errorf("missing %q in:\n%s", want, errOut.String())
+		}
+	}
+	errOut.Reset()
+	f.RDMAResource = "rdma/ib"
+	if err := runLLMExportK8s(cmd, f); err != nil || strings.Contains(errOut.String(), "normal network") {
+		t.Errorf("with RDMA: %v\n%s", err, errOut.String())
+	}
+}
+
 func TestRunLLMExportISO_BadEngineAndShowConfig(t *testing.T) {
 	cmd := &cobra.Command{}
 	if err := runLLMExportISO(cmd, &llmExportISOFlags{Engine: "nope"}); err == nil {

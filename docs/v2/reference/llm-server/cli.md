@@ -210,9 +210,10 @@ Generate Deployment + Service YAML for a pre-built appliance image (not agent `e
 | `--hf-token-secret` | Secret with a Hugging Face token in its key `token`, for gated models |
 | `--gpu` | `cuda` \| `rocm` \| `intel`: ask the cluster for a GPU for each pod |
 | `--gpus` | GPUs for each pod (default 1). The engine splits one model over them. Only for `vllm` and `sglang` |
+| `--nodes` | Machines for each copy of the model (default 1). The engine splits one model over the GPUs of all of them. Only for `vllm` and `sglang`. The cluster needs [LeaderWorkerSet](https://lws.sigs.k8s.io) |
 | `--router` | `llm-d`: put the llm-d router in front of the pods. Only for `vllm` and `sglang`, and only with `-o` |
 | `--prefill` | Pods that only read prompts. The pods of `--replicas` then only write the answers. Only for `vllm`, with `--gpu cuda` and `--router llm-d` |
-| `--rdma-resource` | Name of the fast network resource of the cluster, for example `rdma/ib`. Each pod asks for one. Only with `--prefill` |
+| `--rdma-resource` | Name of the fast network resource of the cluster, for example `rdma/ib`. Each pod asks for one. Only with `--prefill` or `--nodes` |
 | `--storage` | Size of a volume that keeps downloaded models, for example `50Gi`. Only for one replica |
 | `--no-client-hint` | Skip client-config hint |
 

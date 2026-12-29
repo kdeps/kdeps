@@ -276,6 +276,12 @@ llm.k8s.router: |-
     helm install {release} {chart} --version {version} -f {values}
 # kdeps llm export k8s --prefill without --rdma-resource.
 llm.k8s.no_rdma: "The prefill pods send their results over the normal network, which can be slower than no --prefill. If the cluster has RDMA, add --rdma-resource with its name, for example rdma/ib."
+# kdeps llm export k8s --nodes: {version} is the LeaderWorkerSet release.
+llm.k8s.nodes: |-
+  The cluster needs LeaderWorkerSet, once for all namespaces. If it is not there, install it before the model servers:
+    kubectl apply --server-side -f https://github.com/kubernetes-sigs/lws/releases/download/{version}/manifests.yaml
+# kdeps llm export k8s --nodes without --rdma-resource.
+llm.k8s.no_rdma_nodes: "The machines of one model talk over the normal network, which makes each answer slower. If the cluster has RDMA, add --rdma-resource with its name, for example rdma/ib."
 # kdeps llm client-config --save: {url} is the address of the server.
 llm.client.key: "{url} asks for an API key: add --api-key KEY. Nothing was saved."
 llm.client.no_answer: "Warning: {url} does not answer now ({error}). The settings are saved without a check."

@@ -1,7 +1,7 @@
 id: vllm
 name: vLLM
 description: High-throughput OpenAI-compatible server (vLLM) for GPU inference
-version: 1.3.0
+version: 1.4.0
 kdeps: ">=3.39.0"
 
 api:
@@ -29,7 +29,14 @@ engine:
     - -c
     - |
       if [ -n "$LLM_API_KEY" ]; then export VLLM_API_KEY="$LLM_API_KEY"; fi
-      exec python3 -m vllm.entrypoints.openai.api_server --host 0.0.0.0 --port "${LLM_API_PORT:-8000}" --model "${LLM_MODEL}" ${LLM_GPUS:+--tensor-parallel-size "$LLM_GPUS"} ${LLM_KV_TRANSFER:+--kv-transfer-config "$LLM_KV_TRANSFER"}
+      set -- "${LLM_MODEL}" --host 0.0.0.0 --port "${LLM_API_PORT:-8000}"
+      if [ -n "$LLM_GPUS" ]; then set -- "$@" --tensor-parallel-size "$LLM_GPUS"; fi
+      if [ -n "$LLM_KV_TRANSFER" ]; then set -- "$@" --kv-transfer-config "$LLM_KV_TRANSFER"; fi
+      if [ "${LWS_GROUP_SIZE:-1}" -gt 1 ]; then
+        set -- "$@" --pipeline-parallel-size "$LWS_GROUP_SIZE" --nnodes "$LWS_GROUP_SIZE" --node-rank "$LWS_WORKER_INDEX" --master-addr "$LWS_LEADER_ADDRESS"
+        if [ "$LWS_WORKER_INDEX" != 0 ]; then set -- "$@" --headless; fi
+      fi
+      exec vllm serve "$@"
   api_key: native
   env: {}
   internal_port: 8000

@@ -86,13 +86,18 @@ func GenerateRouterValues(opts K8sOptions) (string, error) {
 		return "", err
 	}
 	port := opts.Recipe.API.Port
+	labels := map[string]string{"app.kubernetes.io/name": opts.resourceName()}
+	if opts.Nodes > 1 {
+		// Only the first pod of a group answers requests.
+		labels[nodeLabel] = nodeLeader
+	}
 	router := map[string]any{
 		// The proxy of the router finds the pods by label, so the cluster
 		// does not need the CRDs of the Gateway API.
 		"inferencePool": map[string]any{"create": false},
 		"modelServers": map[string]any{
 			"type":        string(opts.Recipe.Engine.Kind),
-			"matchLabels": map[string]string{"app.kubernetes.io/name": opts.resourceName()},
+			"matchLabels": labels,
 			"targetPorts": []map[string]int{{"number": port}},
 		},
 		"extraServicePorts": []map[string]any{

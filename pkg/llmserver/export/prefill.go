@@ -50,6 +50,8 @@ type podRole struct {
 	name     string
 	replicas int
 	port     int
+	// node is nodeLeader or nodeWorker in a group of --nodes.
+	node string
 }
 
 func (role podRole) suffix() string {
@@ -62,6 +64,9 @@ func (role podRole) suffix() string {
 func (role podRole) writeLabel(b *strings.Builder, indent string) {
 	if role.name != "" {
 		fmt.Fprintf(b, "%sllm-d.ai/role: %s\n", indent, role.name)
+	}
+	if role.node != "" {
+		fmt.Fprintf(b, "%s%s: %s\n", indent, nodeLabel, role.node)
 	}
 }
 
@@ -91,9 +96,6 @@ var resourceNameRE = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]*[a-z0-9])?/[A-Za-z
 // checkPrefill finds options that cannot work with separate prefill pods.
 func (opts K8sOptions) checkPrefill() error {
 	if opts.Prefill == 0 {
-		if opts.RDMAResource != "" {
-			return errors.New("--rdma-resource needs --prefill")
-		}
 		return nil
 	}
 	r := opts.Recipe
@@ -113,8 +115,6 @@ func (opts K8sOptions) checkPrefill() error {
 	case !strings.Contains(command, kvTransferEnv) || !strings.Contains(command, portEnv):
 		return fmt.Errorf("recipe %q cannot use --prefill: its engine.command does not read %s and %s. "+
 			"The stock recipe vllm does (kdeps upgrade gets the newest one)", r.ID, kvTransferEnv, portEnv)
-	case opts.RDMAResource != "" && !resourceNameRE.MatchString(opts.RDMAResource):
-		return fmt.Errorf("--rdma-resource %q is not a Kubernetes resource name such as rdma/ib", opts.RDMAResource)
 	}
 	return nil
 }
@@ -132,15 +132,22 @@ func writeSidecar(b *strings.Builder, port int) {
 	b.WriteString("            runAsNonRoot: true\n")
 }
 
+// writePolicyHead writes a NetworkPolicy for all pods of the server, up to the
+// list of who can connect.
+func writePolicyHead(b *strings.Builder, name string) {
+	b.WriteString("apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n")
+	fmt.Fprintf(b, "  name: %s\n  labels:\n    app.kubernetes.io/name: %s\n", name, name)
+	fmt.Fprintf(b, "spec:\n  podSelector:\n    matchLabels:\n      app.kubernetes.io/name: %s\n", name)
+	b.WriteString("  policyTypes: [Ingress]\n  ingress:\n")
+}
+
 // writeRolePolicy lets only the router and the pods themselves connect. The
 // sidecar calls the address in a request header, so a client that goes around
 // the router could choose that address.
 func writeRolePolicy(b *strings.Builder, opts K8sOptions) {
 	name := opts.resourceName()
-	b.WriteString("apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n")
-	fmt.Fprintf(b, "  name: %s\n  labels:\n    app.kubernetes.io/name: %s\n", name, name)
-	fmt.Fprintf(b, "spec:\n  podSelector:\n    matchLabels:\n      app.kubernetes.io/name: %s\n", name)
-	b.WriteString("  policyTypes: [Ingress]\n  ingress:\n    - from:\n")
+	writePolicyHead(b, name)
+	b.WriteString("    - from:\n")
 	fmt.Fprintf(b, "        - podSelector:\n            matchLabels:\n              llm-d-router-standalone: %s\n",
 		RouterService(opts))
 	fmt.Fprintf(b, "        - podSelector:\n            matchLabels:\n              app.kubernetes.io/name: %s\n", name)
