@@ -1,0 +1,24 @@
+version: 1.0.0
+kdeps: ">=3.43.3"
+category: file
+description: Read a JSON, JSON lines (.jsonl), XML, YAML or TOML file as data, and give the value at a path in it. Use it for a data file that is too large to read as text, or to take one part of it, such as the customer of the third order. Without a path it gives the whole file, or an outline of a large one that shows its fields.
+constraints: 'A value that is too large for one answer comes as an outline: read a part of it with path. A list comes 20 items at a time: use offset for the next ones. In XML, an attribute is a field that starts with @, the text of an element with attributes is the field #text, and a prefix such as cbc: is left out of the names. For the text of a file as it is, use read_file. For CSV and Excel, use load_document or sheet_read.'
+outputFormat: '{"format", "type", "value"} for a value that fits. {"type": "list", "count", "items", "offset"} for a list. {"outline", "note"} for a value that is too large. "path" when the call gave one'
+seeAlso: data_write, read_file, load_document
+parameters:
+  file_path:
+    type: string
+    description: 'Path of the file (.json, .jsonl, .ndjson, .xml, .yaml, .yml, .toml)'
+    required: true
+  path:
+    type: string
+    description: 'The place in the data: names with dots, [0] for an item of a list ([-1] is the last one), [*] for every item. Such as orders[0].customer.name, orders[*].total or Invoice.InvoiceLine. Without it, the top of the file'
+  offset:
+    type: integer
+    description: 'For a list: how many items to skip. The first item is 0'
+  limit:
+    type: integer
+    description: 'For a list: how many items to give. Default 20'
+  format:
+    type: string
+    description: 'json, jsonl, xml, yaml or toml, for a file whose name does not end in it'

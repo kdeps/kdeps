@@ -1,0 +1,30 @@
+version: 1.0.0
+kdeps: ">=3.43.3"
+category: file
+description: Write a value as a JSON, JSON lines (.jsonl), XML, YAML or TOML file. The file is always valid in its format, with the right quotes and escapes. Use it to save data for another program, or to change the format of a data file after data_read.
+constraints: 'The end of file_path chooses the format. A file that is there is replaced; only a .jsonl file can get rows at its end, with append. For XML, data is an object with one field, the root element: a field that starts with @ is an attribute, #text is the text of an element, and a list writes its element once for each item. TOML needs an object at the top. Comments of a file that was read are not kept.'
+outputFormat: '{"file_path", "format", "bytes"}, and "appended": how many rows, with append'
+seeAlso: data_read, write_file
+parameters:
+  file_path:
+    type: string
+    description: 'Path of the file (.json, .jsonl, .xml, .yaml, .yml, .toml). kdeps makes its folder when it is not there'
+    required: true
+  data:
+    type: object
+    description: 'The value to write, such as {"server": {"port": 8080, "hosts": ["a", "b"]}}'
+  rows:
+    type: array
+    description: 'In place of data, for a list at the top: [{"id": 1}, {"id": 2}]. In a .jsonl file each row is one line'
+  append:
+    type: boolean
+    description: 'Only for .jsonl: add the rows at the end of the file'
+  format:
+    type: string
+    description: 'json, jsonl, xml, yaml or toml, for a file whose name does not end in it'
+  root:
+    type: string
+    description: 'Only for XML: the name of the root element, when data does not have one field that is the root'
+  order:
+    type: array
+    description: 'Only for XML: the names of the elements that come first in their parent, in this order, such as ["ID", "IssueDate"]. The other elements are in alphabetical order'
