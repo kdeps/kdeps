@@ -175,7 +175,7 @@ func assetCatalog() map[string]assets.IndexItem {
 	if c.Disabled() {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), catalogTimeout)
+	ctx, cancel := context.WithTimeout(processRoot(), catalogTimeout)
 	defer cancel()
 	idx, err := c.Index(ctx)
 	if err != nil {
