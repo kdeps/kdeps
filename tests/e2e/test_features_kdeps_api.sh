@@ -270,14 +270,14 @@ elif kind == "tools":
     names = [item.get("name") for item in (doc.get("items") or [])]
     want = [
         "a2a_call", "airtable_delete", "airtable_get", "airtable_patch", "airtable_post", "approval_grant", "approval_list", "approval_request", "approval_revoke", "archive_read", "archive_write", "bash_exec",
-        "bash_job_list", "bash_job_stop", "bash_job_wait", "browser", "browser_cdp_open", "browser_session", "calculator", "calendar_free", "calendar_read", "calendar_write", "clipboard_copy", "cohere_rerank", "computer_use", "data_read", "data_write", "discord_get", "discord_post", "e2e_py_tool", "e2e_user_tool", "edit_file", "email_read", "email_send", "embedding", "embedding_search",
+        "bash_job_list", "bash_job_stop", "bash_job_wait", "browser", "browser_cdp_open", "browser_session", "calculator", "calendar_free", "calendar_read", "calendar_write", "chart_write", "clipboard_copy", "cohere_rerank", "computer_use", "data_read", "data_write", "discord_get", "discord_post", "e2e_py_tool", "e2e_user_tool", "edit_file", "email_read", "email_send", "embedding", "embedding_search",
         "embedding_vectorize", "exa_search", "exec", "feed_read", "file_ops", "generate_image", "git_ops", "github_delete", "github_get", "github_patch", "github_post", "github_put", "google_cache_create",
         "google_cache_delete", "google_cache_list", "hf_repo_files", "hf_search", "html_write", "http_request", "image_read", "image_write",
         "instruct", "jev_decide", "jina_rerank", "jira_get", "jira_post", "jira_put", "knowledge_recall", "list_files", "load_document", "mcp_call",
         "md5_file", "memory_delete", "memory_query", "memory_save", "memory_search", "notion_get", "notion_patch", "notion_post",
         "ocr_image", "ocr_pdf", "pdf_form_fill", "pdf_form_read", "pdf_pages", "pdf_write", "python", "read_file", "retrieve_context", "search_local", "sheet_read", "sheet_write", "slack_get", "slack_post", "slack_socket_open", "speak_text", "speak_text_offline",
         "sql_describe_table", "sql_list_tables", "sql_ops",
-        "sql_query", "sql_read", "stripe_get", "stripe_post", "tail_file", "telegram_file", "telegram_get", "telegram_post", "transcribe_audio", "transcribe_audio_offline", "vector_store",
+        "sql_query", "sql_read", "stripe_get", "stripe_post", "tail_file", "telegram_file", "telegram_get", "telegram_post", "telegram_send_file", "transcribe_audio", "transcribe_audio_offline", "vector_store",
         "voyageai_rerank", "web_scraper", "web_search", "whatsapp_post", "wikipedia", "wolfram_alpha", "word_write", "write_file",
     ]
     if names != want:

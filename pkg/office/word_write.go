@@ -46,31 +46,52 @@ const (
 	listLevels   = 9
 )
 
-// NewDocument makes a Word file from Markdown.
+// NewDocument makes a Word file from Markdown. A picture is its description.
 func NewDocument(markdown string) ([]byte, error) {
+	file, _, err := NewDocumentWith(markdown, nil)
+	return file, err
+}
+
+// NewDocumentWith makes a Word file from Markdown, with the picture files
+// that the text names inside it: read gives the bytes of a picture file. The
+// notes name each picture that is not in the document, and why.
+func NewDocumentWith(markdown string, read func(name string) ([]byte, error)) ([]byte, []string, error) {
 	source := []byte(markdown)
 	root := goldmark.New(goldmark.WithExtensions(extension.GFM)).Parser().Parse(text.NewReader(source))
-	w := &wordWriter{source: source}
+	w := &wordWriter{source: source, read: read, formats: map[string]bool{}}
 	w.blocks(root, wordStyle{})
 	e := &editor{files: archive{}, changed: map[string][]byte{}}
+	var pictureTypes strings.Builder
+	for _, format := range []string{"gif", "jpeg", "png"} {
+		if w.formats[format] {
+			pictureTypes.WriteString(`<Default Extension="` + format + `" ContentType="image/` + format + `"/>`)
+		}
+	}
 	e.set(contentTypes, xmlHeader+`<Types xmlns="`+packageNS+`content-types">`+
 		`<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>`+
-		`<Default Extension="xml" ContentType="application/xml"/>`+
+		`<Default Extension="xml" ContentType="application/xml"/>`+pictureTypes.String()+
 		`<Override PartName="/`+wordPart+`" ContentType="`+wordMedia+`document.main+xml"/>`+
 		`<Override PartName="/word/styles.xml" ContentType="`+wordMedia+`styles+xml"/>`+
 		`<Override PartName="/word/numbering.xml" ContentType="`+wordMedia+`numbering+xml"/></Types>`)
 	e.set("_rels/.rels", xmlHeader+`<Relationships xmlns="`+packageNS+`relationships">`+
 		`<Relationship Id="rId1" Type="`+relationNS+`/officeDocument" Target="`+wordPart+`"/></Relationships>`)
-	e.set(wordPart, xmlHeader+`<w:document xmlns:w="`+wordNS+`" xmlns:r="`+relationNS+`"><w:body>`+w.out.String()+
-		`<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>`+
-		`<w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/>`+
-		`</w:sectPr></w:body></w:document>`)
+	e.set(
+		wordPart,
+		xmlHeader+`<w:document xmlns:w="`+wordNS+`" xmlns:r="`+relationNS+`" xmlns:wp="`+drawingNS+`wordprocessingDrawing"><w:body>`+w.out.String()+
+			`<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>`+
+			`<w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/>`+
+			`</w:sectPr></w:body></w:document>`,
+	)
 	e.set(relationsOf(wordPart), xmlHeader+`<Relationships xmlns="`+packageNS+`relationships">`+
 		`<Relationship Id="rId1" Type="`+relationNS+`/styles" Target="styles.xml"/>`+
 		`<Relationship Id="rId2" Type="`+relationNS+`/numbering" Target="numbering.xml"/>`+w.relations.String()+`</Relationships>`)
 	e.set("word/styles.xml", wordStyles())
 	e.set("word/numbering.xml", w.numbering())
-	return e.bytes()
+	for _, picture := range w.pictures {
+		e.set("word/media/"+picture.name, string(picture.data))
+	}
+	file, err := e.bytes()
+	return file, w.notes, err
 }
 
 // wordStyle is how the blocks and the text inside an element look.
@@ -87,6 +108,10 @@ type wordWriter struct {
 	out       strings.Builder
 	relations strings.Builder
 	links     int
+	read      func(name string) ([]byte, error)
+	pictures  []wordPicture
+	formats   map[string]bool // the formats of the pictures in the document
+	notes     []string
 	numbers   []int // the first number of each numbered list
 }
 
@@ -226,7 +251,9 @@ func (w *wordWriter) inline(parent ast.Node, look string) string {
 			if strings.HasPrefix(tag, "<br") {
 				b.WriteString("<w:r>" + breakTag + "</w:r>")
 			}
-		default: // a picture is its description
+		case *ast.Image:
+			b.WriteString(w.picture(n, look))
+		default:
 			b.WriteString(w.inline(n, look))
 		}
 	}

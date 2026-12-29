@@ -20,6 +20,7 @@ import hashlib
 import http.server
 import json
 import os
+import re
 import sys
 import threading
 import urllib.parse
@@ -58,7 +59,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self.do_POST()
 
     def do_POST(self):
-        text = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
+        text = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode(errors="replace")
         url = urllib.parse.urlparse(self.path)
         service, _, rest = url.path.strip("/").partition("/")
         token = self.headers.get("Authorization", "")
@@ -93,6 +94,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(data)
             return None
         token, _, method = rest.partition("/")
+        if method in ("sendPhoto", "sendDocument"):
+            # A file upload: log the fields and the name of the file, not its bytes.
+            parts = re.findall(r'name="([^"]+)"(?:; filename="([^"]+)")?\r\n(?:[^\r]+\r\n)*\r\n([^\r]*)', text)
+            text = " ".join(f"{n}=@{f}" if f else f"{n}={v}" for n, f, v in parts)
         if method != "getUpdates":
             log("telegram/" + method, text)
         if token != "botgood":

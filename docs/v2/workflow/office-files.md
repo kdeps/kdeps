@@ -123,7 +123,7 @@ component:
 
 </div>
 
-Headings, lists, tables, links, quotes and code get the styles of Word, so the user can change the look for the whole document. Pictures are not included: you get their text.
+Headings, lists, tables, links, quotes and code get the styles of Word, so the user can change the look for the whole document. A picture is a PNG, JPEG or GIF file, such as `![Sales](out/sales.png)` for a chart of [`chart_write`](/workflow/charts). kdeps looks for the file in the folder of the project and next to the document. A picture that is wider than the page gets the width of the text. A picture on the internet is not loaded, and a WebP picture cannot go in: the document has their text, and `notes` in the result says why.
 
 ## Fill in a Word template
 

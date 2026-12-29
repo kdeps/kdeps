@@ -15,7 +15,7 @@ skeleton from [Contributing to docs](./contributing-docs).
 | Type | Answers | Lives in |
 | :--- | :--- | :--- |
 | Concept | "What is it and why does it matter?" | `start/` |
-| Tutorial | "Teach me by building one example." | `examples/` |
+| Tutorial | "Teach me by building one example." | `tutorials/`, `examples/` |
 | How-to | "How do I do one specific task?" | `agent/`, `workflow/`, `deploy/`, `agencies/`, `llm-server/`, `registry/` |
 | Reference | "What are the exact fields, flags, and values?" | `reference/`, `workflow/resources/` |
 | Quickstart | "Get me to a working result fast." | `workflow/quickstart`, `agent/quickstart` |

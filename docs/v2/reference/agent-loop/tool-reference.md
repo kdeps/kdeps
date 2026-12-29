@@ -263,7 +263,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -305,7 +305,7 @@ A configured [identity](/reference/advanced-config#agent-identity) takes priorit
 | `airtable_get`, `airtable_post`, `airtable_patch` | `AIRTABLE_TOKEN`, `AIRTABLE_API_KEY` or vault `airtable_token` | Read, create and change Airtable records; `airtable_delete` deletes one (asks a person) |
 | `stripe_get` | `STRIPE_SECRET_KEY`, `STRIPE_API_KEY` or vault `stripe_secret_key` | Read Stripe customers, payments and invoices |
 | `stripe_post` | same as `stripe_get` | Create and change Stripe objects; a person approves each call (T2) |
-| `telegram_get`, `telegram_post`, `telegram_file` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_TOKEN` or vault `telegram_bot_token` | Read the Telegram Bot API, send and edit messages, save a file that a user sent |
+| `telegram_get`, `telegram_post`, `telegram_file`, `telegram_send_file` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_TOKEN` or vault `telegram_bot_token` | Read the Telegram Bot API, send and edit messages, save a file that a user sent, send a picture or a file |
 | `discord_get`, `discord_post` | `DISCORD_BOT_TOKEN` or vault `discord_bot_token` | Read Discord channels and messages, send messages |
 | `whatsapp_post` | `WHATSAPP_ACCESS_TOKEN` or vault `whatsapp_access_token` | Send WhatsApp messages (Cloud API) |
 | `jira_get`, `jira_post`, `jira_put` | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` or their vault secrets | Read, create and edit Jira issues |
@@ -346,6 +346,7 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `image_read` | Read the format and the size of a picture, and the date, the camera and the place of a photo |
 | `image_write` | Make a smaller, cut, turned or converted copy of a picture |
 | `html_write` | Make a web page from Markdown: one `.html` file with a title, a style and its pictures inside |
+| `chart_write` | Draw a bar, line, area, pie or scatter chart from numbers, as a `.png` or `.svg` file |
 | `calendar_read` | Read the events of a calendar (`.ics` file or address) in a period |
 | `calendar_write` | Add, change or cancel an event in a calendar (`.ics` file or CalDAV server), and make the invitation |
 | `calendar_free` | Find free times for an appointment in one or more calendars |

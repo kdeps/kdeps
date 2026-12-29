@@ -1,4 +1,4 @@
-version: 1.27.0
+version: 1.29.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -88,6 +88,7 @@ tools:
   image_read: T1
   image_write: T1
   html_write: T1
+  chart_write: T1
   bash_job_wait: T1
   bash_job_stop: T1
   memory_save: T1
@@ -107,6 +108,7 @@ tools:
   jira_put: T1
   telegram_post: T1       # sends, edits and deletes messages
   telegram_file: T1       # writes the file that it downloads
+  telegram_send_file: T1  # sends a file to a chat
   whatsapp_post: T1       # sends WhatsApp messages
   discord_post: T1        # sends messages and reactions
   google_cache_create: T1

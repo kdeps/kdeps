@@ -117,7 +117,7 @@ component:
 | `font` | A TrueType font (`.ttf`), such as the one of your company |
 
 - The line `<!-- page break -->` starts a new page.
-- A picture is a file: `![Sales](charts/sales.png)`. It can be PNG, JPEG, GIF or WebP. A picture on the internet is not loaded.
+- A picture is a file: `![Sales](charts/sales.png)`. It can be PNG, JPEG, GIF or WebP. kdeps looks for the file in the folder of the project and next to the PDF, so `![Sales](sales.png)` works for `out/report.pdf` and `out/sales.png`. A picture on the internet is not loaded. To draw a chart, see [Charts and graphs](/workflow/charts).
 - A column with only numbers is on the right. A table that is longer than a page has the names of its columns on each page.
 - Headings become bookmarks, so a reader can go to a chapter.
 - Latin, Greek and Cyrillic letters are always there. For other letters, such as Chinese or Japanese, kdeps uses a font of the computer. In a container, add one or set `font`.

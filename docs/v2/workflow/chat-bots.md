@@ -144,6 +144,47 @@ Then `files:` of the chat has `"{{ get('photo').savedTo }}"`. `secret('slack_tok
 
 </div>
 
+## Answer with a picture or a file
+
+`telegram_post` sends text. To answer with a chart, a PDF or another file that the bot made, use the `telegram_send_file` component: it uploads the file to the chat.
+
+<div v-pre>
+
+```yaml
+# resources/chart.yaml
+actionId: chart
+component:
+  name: chart_write
+  with:
+    file_path: out/sales.png
+    type: bar
+    title: Sales by month
+    labels: [Jan, Feb, Mar]
+    values: [120, 150, 90]
+```
+
+```yaml
+# resources/reply.yaml
+actionId: reply
+flow: {requires: [chart]}
+component:
+  name: telegram_send_file
+  with:
+    chat_id: "{{ input('message').chat.id }}"
+    file_path: "{{ get('chart').file_path }}"
+    caption: "Sales by month"                        # optional, at most 1024 characters
+```
+
+</div>
+
+- A `.png`, `.jpg`, `.jpeg` or `.webp` file goes as a photo, which the chat shows. Another file goes as a document, which the user opens or saves. Set `as: document` to send a picture as a file, so Telegram does not make it smaller, or `as: photo` to choose the other way.
+- An `.svg` file goes as a document, because Telegram shows no SVG. For a chart in the chat, make a `.png`: see [Charts and graphs](/workflow/charts).
+- `reply_to: "{{ input('message').message_id }}"` makes the file an answer to that message.
+- Telegram takes a photo of at most 10 MB and a document of at most 50 MB.
+- A model in a `loop:` can send a file itself: add `telegram_send_file` to its `tools:`.
+
+On Slack and Discord there is no such component yet: send the numbers as text, or a link to the file.
+
 ## Slack
 
 1. On [api.slack.com/apps](https://api.slack.com/apps), create an app. Turn on **Socket Mode**, and make an app-level token with the scope `connections:write`. This is `SLACK_APP_TOKEN` (`xapp-`).

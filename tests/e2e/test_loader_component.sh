@@ -337,6 +337,123 @@ YAML
     fi
 }
 
+# Test: chart_write draws a chart from the rows of a file, the chart goes
+# into a web page, and chart() gives the same chart as text.
+test_chart_write() {
+    local pkg_dir="$WORK_DIR/chartwrite" result page
+    mkdir -p "$pkg_dir/data"
+    printf 'month,sales,cost\nJan,1200,800\nFeb,1500,950\nMar,900,700\n' > "$pkg_dir/data/sales.csv"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: chart-write-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: picture
+    before:
+      - set('rows', fromCSV(file('data/sales.csv')))
+    component:
+      name: chart_write
+      with:
+        file_path: out/sales.png
+        type: line
+        title: Sales and cost
+        rows: "{{ get('rows') }}"
+        x: month
+        y: [sales, cost]
+  - actionId: vector
+    flow:
+      requires: [picture]
+    component:
+      name: chart_write
+      with:
+        file_path: out/share.svg
+        type: pie
+        labels: [North, South]
+        values: [3, 1]
+  - actionId: page
+    flow:
+      requires: [vector]
+    component:
+      name: html_write
+      with:
+        file_path: out/report.html
+        content: "# Sales\n\n![Sales](sales.png)\n\n![Share](share.svg)\n"
+  - actionId: answer
+    flow:
+      requires: [page]
+    apiResponse:
+      response:
+        made: "{{ get('picture').format }} {{ get('picture').series }} series {{ get('picture').values }} values, {{ get('vector').format }} {{ get('vector').type }}, {{ get('page').pictures }} pictures"
+        text: "{{ chart({type: 'bar', rows: get('rows'), x: 'month', y: 'sales'}) | hasPrefix('<svg ') }}"
+YAML
+    result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    page=$(cat "$pkg_dir/out/report.html" 2>/dev/null || true)
+    if [[ "$result" == *'png 2 series 6 values, svg pie, 2 pictures'* && "$result" == *'"text": true'* &&
+        "$(head -c 4 "$pkg_dir/out/sales.png" 2>/dev/null | tail -c 3)" == "PNG" &&
+        "$(cat "$pkg_dir/out/share.svg" 2>/dev/null)" == *'>North: 75%<'* &&
+        "$page" == *'src="data:image/png;base64,'* && "$page" == *'src="data:image/svg+xml;base64,'* ]]; then
+        test_passed "chart_write component - a chart of the rows of a file, as PNG and SVG, inside a web page"
+    else
+        test_failed "chart_write component - a chart of the rows of a file, as PNG and SVG, inside a web page" "$(echo "$result" | tail -15)"
+    fi
+}
+
+# Test: a PDF and a Word file find the chart that is next to them by its name
+# alone, and the Word file has the picture inside.
+test_document_pictures() {
+    local pkg_dir="$WORK_DIR/docpictures" result
+    mkdir -p "$pkg_dir"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: document-pictures-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: picture
+    component:
+      name: chart_write
+      with:
+        file_path: out/sales.png
+        labels: [Jan, Feb]
+        values: [3, 5]
+  - actionId: pdf
+    flow:
+      requires: [picture]
+    component:
+      name: pdf_write
+      with:
+        file_path: out/report.pdf
+        content: "# Sales\n\n![Sales](sales.png)\n"
+  - actionId: word
+    flow:
+      requires: [pdf]
+    component:
+      name: word_write
+      with:
+        file_path: out/report.docx
+        content: "# Sales\n\n![Sales](sales.png)\n\n![Gone](gone.png)\n"
+  - actionId: answer
+    flow:
+      requires: [word]
+    apiResponse:
+      response:
+        made: "{{ get('pdf').pages }} page, {{ len(get('word').notes) }} note"
+YAML
+    result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    if [[ "$result" == *'1 page, 1 note'* ]] &&
+        python3 -c 'import sys, zipfile; sys.exit(0 if "word/media/image1.png" in zipfile.ZipFile(sys.argv[1]).namelist() else 1)' \
+            "$pkg_dir/out/report.docx" 2>/dev/null; then
+        test_passed "pdf_write and word_write components - a chart next to the document, by its name alone"
+    else
+        test_failed "pdf_write and word_write components - a chart next to the document, by its name alone" "$(echo "$result" | tail -15)"
+    fi
+}
+
 # Test: data_write makes a data file, and data_read gives a part of it.
 test_data_tools() {
     local pkg_dir="$WORK_DIR/datatools" result
@@ -962,6 +1079,8 @@ test_zip_files
 test_data_files
 test_markdown_and_html
 test_html_write
+test_chart_write
+test_document_pictures
 test_data_tools
 test_image_tools
 test_chat_pictures

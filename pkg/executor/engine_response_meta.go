@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -67,6 +68,22 @@ const responseStatusKey = "statusCode"
 // responseFileKey holds the file of an apiResponse in its _meta.
 const responseFileKey = "file"
 
+// responseModelKey and responseBackendKey hold the model and the backend that
+// answered in the _meta of an apiResponse.
+const (
+	responseModelKey   = "model"
+	responseBackendKey = "backend"
+)
+
+// reportedModel is the model name that a caller sees. For a model file it is
+// the file name: the folders of this computer are not for the caller.
+func reportedModel(model string) string {
+	if filepath.IsAbs(model) {
+		return filepath.Base(model)
+	}
+	return model
+}
+
 // resolveAPIResponseStatus returns the statusCode: of an apiResponse, a number
 // or an expression, or 0 when it sets none.
 func (e *Engine) resolveAPIResponseStatus(config *domain.APIResponseConfig, env map[string]interface{}) (int, error) {
@@ -103,12 +120,12 @@ func (e *Engine) buildAPIResponseMeta(
 	}
 	if config.Meta.Model != "" {
 		if evaluatedModel, evalErr := e.evaluateResponseValue(config.Meta.Model, env); evalErr == nil {
-			metaMap["model"] = fmt.Sprintf("%v", evaluatedModel)
+			metaMap[responseModelKey] = fmt.Sprintf("%v", evaluatedModel)
 		}
 	}
 	if config.Meta.Backend != "" {
 		if evaluatedBackend, evalErr := e.evaluateResponseValue(config.Meta.Backend, env); evalErr == nil {
-			metaMap["backend"] = fmt.Sprintf("%v", evaluatedBackend)
+			metaMap[responseBackendKey] = fmt.Sprintf("%v", evaluatedBackend)
 		}
 	}
 	return metaMap
@@ -156,11 +173,11 @@ func (e *Engine) applyLLMMetadataToResponse(
 	if !exists {
 		metaMap = make(map[string]interface{})
 	}
-	if ctx.LLMMetadata.Model != "" && metaMap["model"] == nil {
-		metaMap["model"] = ctx.LLMMetadata.Model
+	if ctx.LLMMetadata.Model != "" && metaMap[responseModelKey] == nil {
+		metaMap[responseModelKey] = reportedModel(ctx.LLMMetadata.Model)
 	}
-	if ctx.LLMMetadata.Backend != "" && metaMap["backend"] == nil {
-		metaMap["backend"] = ctx.LLMMetadata.Backend
+	if ctx.LLMMetadata.Backend != "" && metaMap[responseBackendKey] == nil {
+		metaMap[responseBackendKey] = ctx.LLMMetadata.Backend
 	}
 	// The guards above ensure at least one key was set on a fresh map.
 	if !exists {

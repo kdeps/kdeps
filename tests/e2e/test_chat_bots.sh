@@ -205,6 +205,59 @@ if grep -qF '{"chat_id":48,"text":"MOCK REPLY for no photo"}' "$CALLS"; then
 else
     test_failed "Chat bots - Telegram: the same bot answers a message without a photo" "$(echo "$OUT" | tail -8)"
 fi
+# A bot that answers with a chart: chart_write makes the picture, and
+# telegram_send_file sends it as a photo (a .pdf goes as a document).
+mkdir -p "$BOT_DIR/chart"
+cat > "$BOT_DIR/chart/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: telegram-chart-e2e
+  version: "1.0.0"
+  targetActionId: document
+deploy:
+  input:
+    listen:
+      - listener: telegram_updates
+resources:
+  - actionId: chart
+    component:
+      name: chart_write
+      with:
+        file_path: out/sales.png
+        type: bar
+        title: Sales
+        labels: [Jan, Feb, Mar]
+        values: [120, 150, 90]
+  - actionId: send
+    flow:
+      requires: [chart]
+    component:
+      name: telegram_send_file
+      with:
+        chat_id: "{{ input('message').chat.id }}"
+        file_path: "{{ get('chart').file_path }}"
+        caption: "Sales by month"
+        reply_to: "{{ input('message').message_id }}"
+  - actionId: document
+    flow:
+      requires: [send]
+    component:
+      name: telegram_send_file
+      with:
+        chat_id: "{{ input('message').chat.id }}"
+        file_path: "{{ get('chart').file_path }}"
+        as: document
+YAML
+OUT=$(cd "$BOT_DIR/chart" && env HOME="$BOT_DIR/home" USERPROFILE="$(to_native_path "$BOT_DIR/home")" \
+    KDEPS_ASSETS_SRC="$(to_native_path "$BOT_DIR/assets")" TELEGRAM_BOT_TOKEN=good TELEGRAM_TOKEN="" \
+    "$KDEPS_BIN" run workflow.yaml --event '{"message":{"message_id":5,"chat":{"id":52},"text":"chart"}}' 2>&1 </dev/null)
+if grep -qF 'telegram/sendPhoto caption=Sales by month chat_id=52 reply_parameters={"message_id": 5} photo=@sales.png' "$CALLS" &&
+    grep -qF 'telegram/sendDocument chat_id=52 document=@sales.png' "$CALLS"; then
+    test_passed "Chat bots - Telegram: telegram_send_file sends a chart as a photo and as a document"
+else
+    test_failed "Chat bots - Telegram: telegram_send_file sends a chart as a photo and as a document" "$(echo "$OUT" | tail -8; grep 'telegram/send[PD]' "$CALLS" | tail -3)"
+fi
 OUT=$(photo_bot '{"message":{"chat":{"id":47},"photo":[{"file_id":"gone"}]}}')
 if echo "$OUT" | grep -qF "wrong file_id or the file is temporarily unavailable" && ! grep -qF '"chat_id":47' "$CALLS"; then
     test_passed "Chat bots - Telegram: a file that Telegram no longer has is an error with its reason"

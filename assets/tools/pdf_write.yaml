@@ -1,8 +1,8 @@
-version: 1.0.1
-kdeps: ">=3.43.3"
+version: 1.0.2
+kdeps: ">=3.44.1"
 category: file
 description: Make a PDF from Markdown (headings, lists, tables, links, bold, code, quotes, pictures). Use it for a report, a letter or an invoice. A file that is there is replaced.
-constraints: 'A picture is a file, ![text](path.png), and not one on the internet. Text in Arabic, Hebrew or an Indic script is not possible: use word_write for it.'
+constraints: 'A picture is a file, ![text](path.png), named from the folder of the project or from the folder of the PDF, and not one on the internet. Text in Arabic, Hebrew or an Indic script is not possible: use word_write for it.'
 outputFormat: '{"file_path", "pages": number of pages, "notes": what is not in the PDF, if there is something}'
 seeAlso: load_document, word_write, sheet_write
 parameters:
