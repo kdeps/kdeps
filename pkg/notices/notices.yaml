@@ -166,6 +166,7 @@ run.repl_start: |2-
     Type a message for the workflow. Ctrl+C stops an answer, /quit leaves
     /new starts a new conversation, /help shows the other commands
 run.repl_reloaded: "  Reloaded the workflow."
+run.file_not_used: "kdeps: --file {file} is not used: this workflow waits for requests or events. Send the file in a request (curl -F file=@...), or run a workflow without apiServer, webServer and listen."
 run.repl_pipe: "  Each line of stdin is one message; stdout gets only the answers"
 run.repl_quiet: "  Step logs are off while you chat; kdeps run --verbose shows them"
 
