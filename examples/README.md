@@ -98,6 +98,6 @@ kdeps.io takes everything that it shows about an example from its folder:
 | Run command and page to open | The section `## Run` of `README.md` |
 | Description and tags | `kdeps.pkg.yaml` |
 
-The Example Screenshots workflow takes the missing pictures with a real model and commits them to the branch of the pull request. It runs the commands of `## Try it`, so they show what a reader gets.
+The Example Screenshots workflow takes the missing pictures with a real model and commits them to the branch of the pull request. It runs the commands of `## Try it`, so they show what a reader gets. Look at them, then push a commit of your own: the checks do not start on the commit of the workflow.
 
 A published version never changes. When you change a file of a published example, also raise `version` in its `workflow.yaml` and its `kdeps.pkg.yaml`. A merge to `main` then publishes the new version. The `lint` check of a pull request fails when the version stays the same.
