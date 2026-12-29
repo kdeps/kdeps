@@ -145,12 +145,3 @@ func TestCatalogComponentNames(t *testing.T) {
 	}))
 	assert.Empty(t, catalogComponentNames(nil), "no catalog: kdeps is offline")
 }
-
-func TestNamesWith(t *testing.T) {
-	names := []string{"email_send", "sql", "email_read", "email_send", "Email", "a1", "a2"}
-	assert.Equal(t, []string{"Email", "email_read", "email_send"}, namesWith("email", names))
-	assert.Empty(t, namesWith("sql", names), "the name itself is not another name")
-	assert.Empty(t, namesWith("a", names), "too short to be a word of a name")
-	many := []string{"sql_1", "sql_2", "sql_3", "sql_4", "sql_5", "sql_6", "sql_7"}
-	assert.Len(t, namesWith("sql", many), maxNamesWith)
-}

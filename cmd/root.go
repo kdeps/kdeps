@@ -25,10 +25,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
@@ -473,6 +475,11 @@ func ensureAssets(cmd *cobra.Command) error {
 	// a component a workflow calls, or a required item of a set this command
 	// did not list.
 	assets.SetOnDemand(assetsetup.InstallComponentOnDemand(cmd.Context(), cmd.ErrOrStderr()))
+	// The names for a "did you mean" hint: read one time, and only when a
+	// workflow names a component that kdeps does not find.
+	assets.SetPublished(sync.OnceValue(func() []string {
+		return slices.Sorted(maps.Keys(assetCatalog()))
+	}))
 	return nil
 }
 
