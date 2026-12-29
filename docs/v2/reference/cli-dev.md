@@ -151,6 +151,7 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 | `--skip-env` | Check only the files: a variable, key or secret that is not set here is a warning, not a mistake |
 | `--fix` | First change what the files have in the format of an older kdeps. See [Update an old project](/workflow/update-project) |
 | `--dry-run` | With `--fix`: show the changes and write nothing |
+| `--env-file FILE` | Read the variables from this file in place of the `.env` of the project |
 
 **What it validates:**
 - YAML syntax
