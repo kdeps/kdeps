@@ -18,6 +18,8 @@ kdeps exec <name> --dev               # run an installed agent; --dev makes an A
 kdeps create <owner>/<repo>@v1.0.0    # print a formula to publish yours
 ```
 
+`kdeps list` shows what is installed. A formula is a small YAML file that tells `kdeps install` where to download a package and how to verify it.
+
 ## Install an example
 
 Each folder of [`examples/`](https://github.com/kdeps/kdeps/tree/main/examples) installs by its path:

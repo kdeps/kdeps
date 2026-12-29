@@ -12,6 +12,27 @@ deploy:
         publicPath: ./public
 ```
 
+## Try it
+
+```bash
+mkdir public
+echo '<h1>Hello from kdeps</h1>' > public/index.html
+kdeps run --dev
+```
+
+Open `http://localhost:16395/` in a browser. The page and the API are on the same port:
+
+| Address | What answers | Token |
+| :--- | :--- | :--- |
+| `/` and the files in `public/` | The web server | Not necessary |
+| `/api/v1/...` | The workflow | Necessary |
+
+A file that is not there gives `404`. Because the pages need no token, do not put private files in `public/`.
+
+## An app in place of files
+
+With `serverType: app`, kdeps starts a program, such as Streamlit or Flask, and sends the requests of the route to it. See [Reverse proxy](/reference/deploy/webserver#reverse-proxy) in the reference.
+
 ## Read next
 
 - [WebServer mode reference](/reference/deploy/webserver) - every key, option and detail

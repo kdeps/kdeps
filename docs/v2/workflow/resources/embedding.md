@@ -17,6 +17,35 @@ component:
 
 </div>
 
+## Find a text again
+
+A second step searches the same store. The search finds the texts that have every word of the query:
+
+```yaml
+# resources/find.yaml
+actionId: find
+flow:
+  requires: [store]
+component:
+  name: embedding
+  with:
+    operation: search
+    collection: notes          # the same name in the two steps
+    text: "compiled language"
+```
+
+```yaml
+# resources/response.yaml
+flow:
+  requires: [find]
+apiResponse:
+  response:
+    best: get('find').results[0]    # the best match, as text
+    count: get('find').count        # the number of matches
+```
+
+Add `collection: notes` to the `index` step too. With no `collection`, the two steps use the collection `default`. The store is a file on your computer, so it needs no key and no network.
+
 ## Read next
 
 - [embedding component reference](/reference/resources/embedding) - every key, option and detail
