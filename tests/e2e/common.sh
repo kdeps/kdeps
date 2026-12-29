@@ -448,13 +448,19 @@ _kdeps_timeout_run() {
             i=$((i + 1))
         done
         if [ -e "$flag" ]; then
+            : > "$flag.fired"
             kill "$pid" 2>/dev/null || true
         fi
     ) >/dev/null 2>&1 </dev/null &
-    trap 'rm -f "$flag"; kill "$pid" 2>/dev/null || true' EXIT TERM INT
+    trap 'rm -f "$flag" "$flag.fired"; kill "$pid" 2>/dev/null || true' EXIT TERM INT
     wait "$pid"
     local rc=$?
-    rm -f "$flag"
+    # On Windows the wait for a command that the watchdog stopped sometimes
+    # gives 0. A stopped command never counts as a success.
+    if [ -e "$flag.fired" ] && [ "$rc" -eq 0 ]; then
+        rc=143
+    fi
+    rm -f "$flag" "$flag.fired"
     trap - EXIT TERM INT
     return $rc
 }
