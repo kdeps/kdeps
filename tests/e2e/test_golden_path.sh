@@ -850,6 +850,22 @@ gp_help_text() {
     fi
 }
 
+# The page of a new project shows the Markdown of an answer, and the answer
+# cannot add a script, a picture or any other element of its own. Needs node.
+gp_page_markdown() {
+    local name="golden path - the page shows Markdown, and an answer cannot add elements of its own" out
+    if ! command -v node >/dev/null 2>&1; then
+        test_skipped "$name (node is not installed)"
+        return 0
+    fi
+    if out=$(node "$SCRIPT_DIR/helpers/starter_page_markdown.js" \
+        "$PROJECT_ROOT/assets/templates/api-service/public/index.html.j2" 2>&1); then
+        test_passed "$name"
+    else
+        test_failed "$name" "$(head -c 600 <<<"$out")"
+    fi
+}
+
 gp_expect_error() {
     local name="golden path - $1" want="$2" out rc
     shift 2
@@ -870,5 +886,6 @@ gp_model_switch
 gp_model_download
 gp_bad_input
 gp_help_text
+gp_page_markdown
 if [ "$_gp_token" != "__unset__" ]; then export KDEPS_API_AUTH_TOKEN="$_gp_token"; fi
 unset _gp_token
