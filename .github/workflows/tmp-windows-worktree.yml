@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [fixed, main]
+        code: [main]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -24,4 +24,4 @@ jobs:
         run: git fetch -q origin main && git checkout FETCH_HEAD -- pkg/worktree/worktree.go
       - name: The new test, 5 times
         shell: bash
-        run: go test ./pkg/worktree/ -run SameSize -count=5 -v
+        run: go test ./pkg/worktree/ -run 'TmpLook' -count=2 -v
