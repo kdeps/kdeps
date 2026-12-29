@@ -6,9 +6,9 @@
 // With no NAME it takes the pictures that are missing.
 // Needs kdeps on PATH, playwright, and the network (models, web pages).
 import { execFile, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
@@ -18,7 +18,7 @@ const READY_MS = 180_000;
 // Not the sync version: kdeps and its model server write to pipes that this
 // process must keep reading, or they stop.
 const run = promisify(execFile);
-const REPLY_MS = 720_000; // the first reply also downloads the model
+const REPLY_MS = 360_000; // the first reply also downloads the model
 
 const published = () =>
   [...readFileSync(path.resolve(examples, '../pkg/registry/publish/examples.go'), 'utf8').matchAll(/^\s+"([a-z0-9-]+)",$/gm)].map((m) => m[1]);
@@ -31,6 +31,13 @@ const section = (readme, heading) => readme.split(/^## /m).find((s) => s.startsW
 const commands = (text) => (/```bash\n([\s\S]*?)\n```/.exec(text)?.[1] ?? '').split(/\n\n+/).filter(Boolean);
 
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+// modelLogs is the end of the log of each model server.
+function modelLogs() {
+  const dir = path.join(homedir(), '.kdeps/models');
+  const logs = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.server.log')) : [];
+  return logs.map((f) => `-- ${f}\n${readFileSync(path.join(dir, f), 'utf8').split('\n').slice(-80).join('\n')}`).join('\n');
+}
 
 function start(dir) {
   const child = spawn('kdeps', ['run', dir, '--dev'], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -64,7 +71,7 @@ async function terminal(browser, title, cmds, cwd, file) {
     console.log(`$ ${cmd}\n${out}`);
     if (/"success":\s*false/.test(out)) throw new Error('the request failed: ' + out);
     if (/N\/A has/.test(out)) throw new Error('GitHub gave no star count');
-    parts.push(`<b>$</b> <i>${escape(cmd)}</i>\n${escape(out.trim())}`);
+    parts.push(`<b>$</b> <i>${escape(cmd)}</i>\n${escape(out.trim())}`.trimEnd());
   }
   const page = await browser.newPage({ viewport: { width: 960, height: 200 }, deviceScaleFactor: 2 });
   await page.setContent(`<style>
@@ -113,7 +120,7 @@ async function capture(browser, name) {
     if (url) await webPage(browser, url, file);
     else await terminal(browser, title, tryIt, mkdtempSync(path.join(tmpdir(), 'example-')), file);
   } catch (err) {
-    err.message += '\n' + server.log();
+    err.message += '\n' + server.log() + '\n' + modelLogs();
     throw err;
   } finally {
     await server.stop();
