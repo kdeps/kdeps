@@ -253,7 +253,8 @@ func (w *xmlWriter) attributes(fields map[string]any) ([]string, error) {
 		case isAttr && !validXMLName(attr):
 			return nil, fmt.Errorf("%q cannot be the name of an XML attribute", attr)
 		case isAttr:
-			w.b.WriteString(" " + attr + `="` + escapeXML(scalarText(fields[key])) + `"`)
+			w.b.WriteString(" " + attr + "=")
+			w.b.WriteString(quoteAttribute(scalarText(fields[key])))
 		}
 	}
 	return children, nil
@@ -300,6 +301,12 @@ func scalarText(v any) string {
 	default:
 		return valuetext.Of(whole(value, false))
 	}
+}
+
+// quoteAttribute is the value of an attribute in double quotes.
+func quoteAttribute(text string) string {
+	// escapeXML has already written each double quote as &#34;.
+	return `"` + strings.ReplaceAll(escapeXML(text), `"`, "&#34;") + `"`
 }
 
 func escapeXML(text string) string {

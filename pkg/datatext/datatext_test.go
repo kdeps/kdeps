@@ -107,6 +107,10 @@ func TestToXML(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, got, again, "what FromXML reads, ToXML writes back")
 
+	got, err = datatext.ToXML(map[string]any{"a": map[string]any{"@title": `say "hi" & <go>`}}, datatext.XMLOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, "<a title=\"say &#34;hi&#34; &amp; &lt;go&gt;\"/>\n", got)
+
 	got, err = datatext.ToXML([]any{"a", 2.0}, datatext.XMLOptions{Root: "item"})
 	require.NoError(t, err)
 	assert.Equal(t, "<item>a</item><item>2</item>\n", got)
