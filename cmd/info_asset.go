@@ -87,7 +87,7 @@ func assetInfo(ref string) (string, bool) {
 	}
 	if purpose == "" {
 		// Not on this computer: the catalog has its one-line purpose.
-		purpose = assetCatalogFunc()[title].Description
+		purpose = assetCatalog()[title].Description
 	}
 	if purpose == "" {
 		purpose = info.Purpose
@@ -168,10 +168,9 @@ func writeAssetFlow(b *strings.Builder, info assets.SetInfo, label string) {
 // catalogTimeout is how long kdeps info waits for the published catalog.
 const catalogTimeout = 5 * time.Second
 
-// assetCatalogFunc returns the published items of every set. Tests replace it.
-//
-//nolint:gochecknoglobals // test seam
-var assetCatalogFunc = func() map[string]assets.IndexItem {
+// assetCatalog returns the published items of every set, or nil when
+// downloads are off or the index does not answer in time.
+func assetCatalog() map[string]assets.IndexItem {
 	c := assets.NewClient()
 	if c.Disabled() {
 		return nil
@@ -223,7 +222,7 @@ const notInstalledState = "not installed"
 // writeSetItems lists a set's items and their state: the ones on this
 // computer, and the published ones that kdeps downloads on first use.
 func writeSetItems(b *strings.Builder, set string) {
-	lines := setItemLines(set, assetCatalogFunc())
+	lines := setItemLines(set, assetCatalog())
 	if len(lines) == 0 {
 		fmt.Fprintf(b, "\nNo items installed yet. Run `kdeps install %s` to load the catalog.\n", set)
 		return

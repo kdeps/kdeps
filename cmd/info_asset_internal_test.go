@@ -19,10 +19,13 @@
 package cmd
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 )
@@ -58,16 +61,21 @@ func TestEverySetHasAGeneratedFlow(t *testing.T) {
 	}
 }
 
+// serveCatalog makes kdeps read idx as the published asset index.
+func serveCatalog(t *testing.T, items map[string]assets.IndexItem) {
+	t.Helper()
+	dir := t.TempDir()
+	require.NoError(t, assets.WriteIndex(dir, assets.Index{Items: items}))
+	srv := httptest.NewServer(http.FileServer(http.Dir(dir)))
+	t.Cleanup(srv.Close)
+	t.Setenv("KDEPS_ASSETS_URL", srv.URL)
+}
+
 func TestAssetInfoListsTheCatalog(t *testing.T) {
-	old := assetCatalogFunc
-	t.Cleanup(func() { assetCatalogFunc = old })
-	assetCatalogFunc = func() map[string]assets.IndexItem {
-		return map[string]assets.IndexItem{
-			"components/zz_not_here": {Latest: "1.0.0", Description: "Send a test thing"},
-			"tools/zz_other_set":     {Latest: "1.0.0", Description: "A tool, not a component"},
-			"components":             {Latest: "1.0.0"},
-		}
-	}
+	serveCatalog(t, map[string]assets.IndexItem{
+		"components/zz_not_here": {Latest: "1.0.0", Description: "Send a test thing"},
+		"tools/zz_other_set":     {Latest: "1.0.0", Description: "A tool, not a component"},
+	})
 
 	text, ok := assetInfo("components")
 	assert.True(t, ok)
@@ -89,19 +97,17 @@ func TestAssetInfoListsTheCatalog(t *testing.T) {
 }
 
 func TestAssetInfoWithNoCatalog(t *testing.T) {
-	old := assetCatalogFunc
-	t.Cleanup(func() { assetCatalogFunc = old })
-	assetCatalogFunc = func() map[string]assets.IndexItem { return nil }
+	assert.Nil(t, assetCatalog(), "KDEPS_ASSETS_URL=off: kdeps info does not reach the network")
 
 	lines := setItemLines("tools", nil)
+	assert.NotEmpty(t, lines)
 	text, ok := assetInfo("tools")
 	assert.True(t, ok)
 	for _, l := range lines {
 		assert.Contains(t, text, "`"+l.id+"`", "the items on this computer are listed with no catalog")
 	}
-	assert.NotContains(t, text, " - \n", "no empty description")
-}
+	assert.NotContains(t, text, "not installed")
 
-func TestAssetCatalogIsOffInTests(t *testing.T) {
-	assert.Nil(t, assetCatalogFunc(), "KDEPS_ASSETS_URL=off: kdeps info does not reach the network")
+	t.Setenv("KDEPS_ASSETS_URL", "http://127.0.0.1:1")
+	assert.Nil(t, assetCatalog(), "an index that does not answer is no catalog")
 }

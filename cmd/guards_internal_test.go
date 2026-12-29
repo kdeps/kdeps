@@ -68,15 +68,14 @@ func TestGuardChecks(t *testing.T) {
 
 func TestGuardChecksOnANewInstall(t *testing.T) {
 	guardHome(t, "")
-	assert.False(t, policyNotDownloadedFunc(), "downloads are off in tests, and the policy is in the source tree")
+	assert.False(t, policyNotDownloaded(), "downloads are off in tests, and the policy is in the source tree")
 
-	old := policyNotDownloadedFunc
-	t.Cleanup(func() { policyNotDownloadedFunc = old })
-	policyNotDownloadedFunc = func() bool { return true }
-	checks := guardChecks()
+	checks := guardChecksFor(true)
 	require.Len(t, checks, 1)
 	assert.Equal(t, config.HealthPass, checks[0].Status, "a policy that the first run downloads is not a fault")
 	assert.Equal(t, "not downloaded yet: the first kdeps run downloads it", checks[0].Message)
+
+	assert.Equal(t, guardChecks(), guardChecksFor(false))
 }
 
 func TestTokenCmd(t *testing.T) {
