@@ -190,6 +190,59 @@ YAML
     fi
 }
 
+# Test: a data file gives one document for each record.
+test_data_files() {
+    local pkg_dir="$WORK_DIR/data" result
+    mkdir -p "$pkg_dir"
+    printf '%s\n' '{"level":"info","msg":"start"}' '' '{"level":"error","msg":"disk full"}' > "$pkg_dir/events.jsonl"
+    printf '%s' '{"shop":"Bike Parts","orders":[{"id":1,"customer":{"name":"Ann"}},{"id":2,"customer":{"name":"Bob"}}]}' \
+        > "$pkg_dir/orders.json"
+    printf '%s' '<Invoice><Line><Amount currency="EUR">79.00</Amount></Line><Line><Amount currency="EUR">12.00</Amount></Line></Invoice>' \
+        > "$pkg_dir/invoice.xml"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: data-files-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: events
+    component:
+      name: load_document
+      with: {source: events.jsonl}
+  - actionId: orders
+    component:
+      name: load_document
+      with: {source: orders.json, records: orders}
+  - actionId: lines
+    component:
+      name: load_document
+      with: {source: invoice.xml, records: Invoice.Line}
+  - actionId: whole
+    component:
+      name: load_document
+      with: {source: orders.json}
+  - actionId: answer
+    flow:
+      requires: [events, orders, lines, whole]
+    apiResponse:
+      response:
+        events: "{{ fromJSON(output('events')).count }} events, {{ fromJSON(output('events')).documents[1].content }}"
+        orders: "{{ join(map(fromJSON(output('orders')).documents, .content), ' / ') }}"
+        lines: "{{ fromJSON(output('lines')).documents[1].content }} in row {{ fromJSON(output('lines')).documents[1].metadata.row }}"
+        whole: "{{ fromJSON(output('whole')).count }} document"
+YAML
+    result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" 2>&1 || true)
+    if [[ "$result" == *'2 events, level: error\nmsg: disk full'* &&
+        "$result" == *'customer.name: Ann\nid: 1 / customer.name: Bob\nid: 2'* &&
+        "$result" == *'Amount: 12.00\nAmount.currency: EUR in row 2'* && "$result" == *'"whole": "1 document"'* ]]; then
+        test_passed "load_document component - a document for each record of a data file"
+    else
+        test_failed "load_document component - a document for each record of a data file" "$(echo "$result" | tail -15)"
+    fi
+}
+
 # Test: a saved email gives its text and its attachments, to a step and to --file.
 test_saved_email() {
     local pkg_dir="$WORK_DIR/email" result
@@ -631,6 +684,7 @@ test_pdf_write
 test_sheet_components
 test_office_files
 test_zip_files
+test_data_files
 test_saved_email
 test_archive_tools
 test_pdf_files

@@ -331,7 +331,7 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `generate_image` | Make a picture from a text with OpenAI or a local HTTP server; a declared HTTP tool |
 | `ocr_image` | Extract text from an image via tesseract (local, no API key); a [declared exec tool](/reference/agent-loop/tools#declared-exec-tools) |
 | `ocr_pdf` | Extract text from a scanned PDF via tesseract, page by page (local, no API key); a [declared python tool](/reference/agent-loop/tools#declared-python-tools) |
-| `load_document` | Read the text of a PDF, Word, Excel, PowerPoint or OpenDocument file, a web page, a CSV file, a directory, the files in a zip or tar archive, or a saved email (`.eml`, `.msg`, `.mbox`) with its attachments |
+| `load_document` | Read the text of a PDF, Word, Excel, PowerPoint or OpenDocument file, a web page, a CSV file, a directory, the files in a zip or tar archive, or a saved email (`.eml`, `.msg`, `.mbox`) with its attachments. With `records`, one document for each record of a JSON, XML, YAML or TOML file |
 | `sheet_read` | Read the rows of a sheet of an Excel or OpenDocument file |
 | `sheet_write` | Write rows or cells to a sheet of an Excel file, or make the file |
 | `word_write` | Make a Word file from Markdown, or fill in a Word template |
