@@ -27,6 +27,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/bundle"
 	"github.com/kdeps/kdeps/v3/pkg/office"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
@@ -38,17 +39,21 @@ func loadOffice(source, label string, columns []string) ([]Document, error) {
 	if err != nil {
 		return nil, fmt.Errorf("loader %s: %w", label, err)
 	}
-	fail := func(cause error) error { return fmt.Errorf("loader %s: %s: %w", label, source, cause) }
+	docs, err := officeDocuments(data, columns)
+	if err != nil {
+		return nil, fmt.Errorf("loader %s: %s: %w", label, source, err)
+	}
+	return docs, nil
+}
+
+// officeDocuments is the documents of the bytes of an office file.
+func officeDocuments(data []byte, columns []string) ([]Document, error) {
 	if kind := office.Detect(data); kind == office.XLSX || kind == office.ODS {
-		docs, sheetErr := sheetDocuments(data, columns)
-		if sheetErr != nil {
-			return nil, fail(sheetErr)
-		}
-		return docs, nil
+		return sheetDocuments(data, columns)
 	}
 	sections, err := office.Sections(data)
 	if err != nil {
-		return nil, fail(err)
+		return nil, err
 	}
 	docs := make([]Document, 0, len(sections))
 	for _, s := range sections {
@@ -96,6 +101,9 @@ func sheetDocuments(data []byte, columns []string) ([]Document, error) {
 // notText is the error for a file that has no text in it, such as a picture.
 // Its bytes as text are of no use to a prompt or an index.
 func notText(source string, data []byte) error {
+	if bundle.MailKind(source, data) == bundle.MSG {
+		return fmt.Errorf("loader text: %s is an Outlook email, so set type: email", source)
+	}
 	if office.IsOld(data) {
 		return fmt.Errorf("loader text: %s: %w", source, office.ErrOldFile)
 	}
@@ -105,6 +113,8 @@ func notText(source string, data []byte) error {
 		hint = fmt.Sprintf(": it is an office file, so set type: %s", kind)
 	case bytes.HasPrefix(data, []byte("%PDF-")):
 		hint = ": it is a PDF, so set type: pdf"
+	case bundle.Unreadable(data) != "":
+		hint = fmt.Sprintf(": kdeps does not read %s files, so pack the files as a zip", bundle.Unreadable(data))
 	}
 	return fmt.Errorf("loader text: %s is not a text file%s", source, hint)
 }
@@ -112,9 +122,13 @@ func notText(source string, data []byte) error {
 // errNoText is a document without text, such as a scan.
 var errNoText = errors.New("it has no text")
 
-// DocumentText is the text of an office file or a PDF, and false for any other
-// file.
+// DocumentText is the text of an office file, a PDF, a saved email, or the
+// files of a zip or tar archive, and false for any other file.
 func DocumentText(ctx context.Context, name string, data []byte) (string, bool, error) {
+	if bundle.MailKind(name, data) != "" {
+		text, err := mailFileText(ctx, name, data)
+		return text, true, err
+	}
 	if office.IsOld(data) {
 		return "", true, office.ErrOldFile
 	}
@@ -123,6 +137,10 @@ func DocumentText(ctx context.Context, name string, data []byte) (string, bool, 
 		return text, true, err
 	}
 	if !bytes.HasPrefix(data, []byte("%PDF-")) {
+		if bundle.Kind(data) != "" {
+			text, err := archiveText(ctx, name, data)
+			return text, true, err
+		}
 		return "", false, nil
 	}
 	docs, err := parsePDF(ctx, data, "")
@@ -136,9 +154,5 @@ func DocumentText(ctx context.Context, name string, data []byte) (string, bool, 
 			errNoText,
 		)
 	}
-	var pages []string
-	for _, d := range docs {
-		pages = append(pages, strings.TrimSpace(d.Content))
-	}
-	return strings.Join(pages, "\n\n"), true, nil
+	return joinPages(docs), true, nil
 }

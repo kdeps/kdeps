@@ -1604,7 +1604,7 @@ func TestReadFile_BinaryContent_Rejected(t *testing.T) {
 func TestReadFile_DocumentPointsToLoadDocument(t *testing.T) {
 	reg := kdepstools.NewRegistry()
 	RegisterBuiltinTools(context.Background(), reg)
-	for _, name := range []string{"a.pdf", "b.DOCX", "c.epub", "d.rtf", "e.odt"} {
+	for _, name := range []string{"a.pdf", "b.DOCX", "c.epub", "d.rtf", "e.odt", "f.ZIP", "g.tar.gz", "h.eml", "i.msg"} {
 		path := filepath.Join(t.TempDir(), name)
 		require.NoError(t, os.WriteFile(path, []byte("x"), 0o600))
 		_, err := reg.Get("read_file").Execute(map[string]any{"file_path": path})

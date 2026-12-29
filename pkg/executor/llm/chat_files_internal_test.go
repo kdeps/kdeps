@@ -101,10 +101,12 @@ func TestReadChatFiles_Expressions(t *testing.T) {
 }
 
 func TestReadChatFiles_Refused(t *testing.T) {
-	ctx := chatFilesCtx(t, map[string]string{"r.pdf": "%PDF-1.4", "z.zip": "PK\x03\x04\x00", "e.txt": ""})
+	ctx := chatFilesCtx(t, map[string]string{"r.pdf": "%PDF-1.4", "z.zip": "PK\x03\x04\x00", "e.txt": "",
+		"m.mp3": "ID3\x03\x00\x00\x00\x00\x00\x00"})
 	for entry, want := range map[string]string{
 		"r.pdf":              "chat.files: r.pdf: ",
-		"z.zip":              "z.zip is application/zip, and a chat takes images, text files, PDF and Office files",
+		"z.zip":              "chat.files: z.zip: zip: ",
+		"m.mp3":              "m.mp3 is audio/mpeg, and a chat takes images, text files, PDF and Office files, saved emails, and zip and tar",
 		"e.txt":              "e.txt is empty",
 		"nope.png":           "failed to read file",
 		"https://x.test/a.b": "is a URL, not a path",

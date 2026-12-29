@@ -832,11 +832,60 @@ html.kd-motion .kd-rv.kd-in {
   transform: none;
 }
 
-/* Hero glow blobs drift slowly. */
-html.kd-motion .VPHome .VPHero::before { animation: kd-drift-a 18s ease-in-out infinite alternate; }
-html.kd-motion .VPHome .VPHero::after { animation: kd-drift-b 22s ease-in-out infinite alternate; }
-@keyframes kd-drift-a { to { transform: translate(160px, 80px) scale(1.2); } }
-@keyframes kd-drift-b { to { transform: translate(-140px, 60px) scale(0.85); } }
+/* Hero backdrop: a faint grid that fades out, and two glows that drift. */
+.VPHome .VPHero {
+  position: relative;
+  isolation: isolate;
+}
+.VPHome .VPHero::before,
+.VPHome .VPHero::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.VPHome .VPHero::before {
+  inset: -64px 0 -200px;
+  background-image:
+    linear-gradient(rgba(var(--kd-ink), 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--kd-ink), 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 60% 70% at 50% 30%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 60% 70% at 50% 30%, #000 20%, transparent 75%);
+}
+.VPHome .VPHero::after {
+  top: -80px;
+  left: 50%;
+  width: min(900px, 100%);
+  height: 520px;
+  translate: -50% 0;
+  background:
+    radial-gradient(closest-side at 30% 45%, rgba(0, 229, 255, 0.22), transparent),
+    radial-gradient(closest-side at 72% 55%, rgba(255, 45, 120, 0.10), transparent);
+  filter: blur(30px);
+}
+.dark .VPHome .VPHero::after {
+  background:
+    radial-gradient(closest-side at 30% 45%, rgba(0, 229, 255, 0.16), transparent),
+    radial-gradient(closest-side at 72% 55%, rgba(255, 45, 120, 0.09), transparent);
+}
+html.kd-motion .VPHome .VPHero::before { animation: kd-grid 24s linear infinite; }
+html.kd-motion .VPHome .VPHero::after { animation: kd-drift 16s ease-in-out infinite alternate; }
+@keyframes kd-grid { to { background-position: center 48px; } }
+@keyframes kd-drift {
+  from { transform: translate(-40px, 0) scale(1); }
+  to { transform: translate(40px, 24px) scale(1.12); }
+}
+.VPHome { overflow-x: clip; }
+
+/* The hero name, headline, buttons and install line come in one after the other. */
+html.kd-motion .VPHero .name { animation: kd-hero-in 0.6s ease both; }
+html.kd-motion .VPHero .text { animation: kd-hero-in 0.6s 0.08s ease both; }
+html.kd-motion .VPHero .tagline { animation-delay: 0.16s; }
+html.kd-motion .VPHero .actions { animation: kd-hero-in 0.6s 0.24s ease both; }
+html.kd-motion .VPHero .hero-install { animation: kd-hero-in 0.6s 0.32s ease both; }
+html.kd-motion .hero-code-section { animation: kd-hero-in 0.8s 0.4s ease both; }
 
 /* Shared one-shot entrance for children of a .kd-play container. Uses
    backwards fill so hover transforms work once the entrance ends. */

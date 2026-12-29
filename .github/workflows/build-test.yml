@@ -8,6 +8,10 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  # A merge queue tests each pull request on top of main and the pull requests
+  # ahead of it, and reports the required checks from this event. Nothing
+  # starts this event until the queue is turned on in the settings of main.
+  merge_group:
 
 # A new push to a PR cancels its previous run: superseded commits must not
 # keep two full runners busy. main pushes are never cancelled (a release
@@ -22,8 +26,8 @@ concurrency:
 # workflow always runs; the `changes` job decides whether the real jobs execute:
 #   - `code`:           false for a docs-only diff (skip on PR and push).
 #   - `already_tested`: on push to main only, true when this exact source tree
-#                       already passed on a PR branch, so a clean squash-merge
-#                       does not re-run the identical suite. A merge that pulled
+#                       already passed on a PR branch or in the merge queue, so
+#                       a clean squash-merge does not re-run the identical suite. A merge that pulled
 #                       in other main commits has a different tree and still runs.
 #   - `catalog_only`:   on push to main only, true when the push changed nothing
 #                       but the model catalogs (assets/models/*.yaml, committed
@@ -52,6 +56,9 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             base='${{ github.event.pull_request.base.sha }}'
             head='${{ github.event.pull_request.head.sha }}'
+          elif [ "${{ github.event_name }}" = "merge_group" ]; then
+            base='${{ github.event.merge_group.base_sha }}'
+            head='${{ github.event.merge_group.head_sha }}'
           else
             base='${{ github.event.before }}'
             head='${{ github.sha }}'
@@ -87,7 +94,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          run="$(scripts/ci-already-tested.sh "$(git rev-parse 'HEAD^{tree}')")"
+          run="$(scripts/ci-already-tested.sh "$(git rev-parse 'HEAD^{tree}')" "$GITHUB_SHA")"
           if [ -n "$run" ]; then
             echo "Source tree already tested green in run $run - skipping the suite."
             echo "already_tested=true" >> "$GITHUB_OUTPUT"
@@ -223,7 +230,7 @@ jobs:
       - name: nolint budget
         run: scripts/check-nolint-budget.sh
         env:
-          BASE_REF: ${{ github.event.pull_request.base.sha || 'HEAD~1' }}
+          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'HEAD~1' }}
       # Parsers take user YAML and LLM output. A short fuzz run per target
       # catches panics on malformed input before release.
       - name: Fuzz smoke
@@ -322,13 +329,16 @@ jobs:
   test-linux:
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.already_tested != 'true' }}
-    # Go tests and E2E run side by side instead of one after the other.
-    name: ${{ matrix.suite == 'go' && 'test-go' || format('test-e2e {0}', matrix.shard) }}
+    # Go tests, the race detector runs and E2E run side by side instead of one
+    # after the other. The race runs were the last 3 minutes of test-go, which
+    # made it the slowest Linux job.
+    name: ${{ matrix.suite == 'go' && 'test-go' || matrix.suite == 'race' && 'test-race' || format('test-e2e {0}', matrix.shard) }}
     strategy:
       fail-fast: true
       matrix:
         include:
           - suite: go
+          - suite: race
           - {suite: e2e, shard: 1/2}
           - {suite: e2e, shard: 2/2}
     runs-on: ubuntu-latest
@@ -410,23 +420,6 @@ jobs:
     - name: Install npm deps for browser e2e tests
       run: npm ci
 
-    # We need golangci-lint installed because 'make test-unit' depends on 'lint'
-    - name: Install golangci-lint
-      run: |
-        set -euo pipefail
-        VERSION="$(cat .golangci-lint-version)"
-        BIN_DIR="$(go env GOPATH)/bin"
-        for attempt in 1 2 3 4 5; do
-          if curl -sSfL "https://raw.githubusercontent.com/golangci/golangci-lint/${VERSION}/install.sh" | sh -s -- -b "$BIN_DIR" "$VERSION"; then
-            echo "$BIN_DIR" >> "$GITHUB_PATH"
-            golangci-lint version
-            exit 0
-          fi
-          echo "golangci-lint install attempt $attempt failed; retrying in $((attempt * 15))s..."
-          sleep $((attempt * 15))
-        done
-        exit 1
-
     # No real model here: E2E sends every chat call to a mock LLM
     # (tests/e2e/helpers/mock_llm.py via KDEPS_LLM_OVERRIDE_URL), and Go tests
     # use httptest servers or skip without ollama. Real model servers are
@@ -455,14 +448,14 @@ jobs:
     # engine with overlapping runs, requests during a reload) run with the
     # race detector. A data race fails here even when the answers look right.
     - name: Test concurrency (-race)
-      if: matrix.suite == 'go'
+      if: matrix.suite == 'race'
       run: go test -race -count=1 -timeout=10m -run 'Parallel|DevReload' ./pkg/executor_test/ ./pkg/infra/http/ ./tests/integration/cmd/
       timeout-minutes: 15
     # Every test of the packages that start goroutines or share state.
     # pkg/agent is too slow to run whole under -race; the next step runs its
     # concurrent tests.
     - name: Test packages (-race)
-      if: matrix.suite == 'go'
+      if: matrix.suite == 'race'
       run: >-
         go test -race -short -count=1 -timeout=10m
         ./pkg/api/ ./pkg/assets/ ./pkg/bodylimit/ ./pkg/config/ ./pkg/debug/ ./pkg/events/
@@ -474,7 +467,7 @@ jobs:
       timeout-minutes: 15
     # Subagents and judge panels start loops in parallel.
     - name: Test agent concurrency (-race)
-      if: matrix.suite == 'go'
+      if: matrix.suite == 'race'
       run: go test -race -short -count=1 -timeout=10m -run 'Subagent|Judge|Parallel|Round_|Concurren' ./pkg/agent/
       timeout-minutes: 15
 
@@ -528,17 +521,24 @@ jobs:
     # tests pass natively, not just that it cross-compiles. E2E is included too;
     # scripts needing ollama/python3/docker self-skip when the tool is missing
     # (see tests/e2e/*.sh `command -v` guards) rather than failing the job.
-    # Unit, integration and three E2E shards each on their own runner.
-    name: ${{ matrix.suite == 'unit' && 'test-windows-unit' || matrix.suite == 'integration' && 'test-windows-integration' || format('test-windows-e2e {0}', matrix.shard) }}
+    # Three unit shards, integration and four E2E shards, each on its own
+    # runner. Unit tests run one package at a time here (see -p 1 below), so
+    # one runner took 11 minutes for them and was the slowest job of the run.
+    # The cmd package is a third of that time and has its own shard; the other
+    # packages are dealt out to two more.
+    name: ${{ matrix.suite == 'integration' && 'test-windows-integration' || format('test-windows-{0} {1}', matrix.suite, matrix.shard) }}
     strategy:
       fail-fast: true
       matrix:
         include:
-          - suite: unit
+          - {suite: unit, shard: cmd}
+          - {suite: unit, shard: 1/2}
+          - {suite: unit, shard: 2/2}
           - suite: integration
-          - {suite: e2e, shard: 1/3}
-          - {suite: e2e, shard: 2/3}
-          - {suite: e2e, shard: 3/3}
+          - {suite: e2e, shard: 1/4}
+          - {suite: e2e, shard: 2/4}
+          - {suite: e2e, shard: 3/4}
+          - {suite: e2e, shard: 4/4}
     runs-on: windows-latest
     permissions:
       contents: read
@@ -549,6 +549,17 @@ jobs:
       CGO_ENABLED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Put the Go caches on the temporary drive
+        # The 1.4 GB Go cache downloads in 11 seconds, but unpacking it into
+        # the home folder on C: took 2.5 minutes of every Windows job. D: is
+        # the runner's temporary drive, where the checkout already is.
+        id: gocache
+        shell: bash
+        run: |
+          if [ -d /d/ ]; then root='D:\go-cache'; else root="$USERPROFILE"'\go-cache'; fi
+          printf '%s\n' "GOCACHE=$root\\build" "GOMODCACHE=$root\\mod" >> "$GITHUB_ENV"
+          printf '%s\n' "dir=$root" >> "$GITHUB_OUTPUT"
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -566,9 +577,7 @@ jobs:
         # stale entry only costs the packages that changed.
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/AppData/Local/go-build
-            ~/go/pkg/mod
+          path: ${{ steps.gocache.outputs.dir }}
           key: go-windows-${{ hashFiles('go.sum') }}-
           restore-keys: |
             go-windows-${{ hashFiles('go.sum') }}-
@@ -601,15 +610,15 @@ jobs:
         run: python3 -m pip install --quiet pyyaml requests beautifulsoup4
 
       - name: Build
-        # The unit job proves the whole module builds on Windows. The e2e jobs
-        # build only the kdeps binary below; go test compiles what integration
-        # needs.
-        if: matrix.suite == 'unit'
+        # The cmd unit shard proves the whole module builds on Windows. The e2e
+        # jobs build only the kdeps binary below; go test compiles what the
+        # other jobs need.
+        if: matrix.suite == 'unit' && matrix.shard == 'cmd'
         shell: bash
         run: go build ./...
 
       - name: Vet
-        if: matrix.suite == 'unit'
+        if: matrix.suite == 'unit' && matrix.shard == 'cmd'
         shell: bash
         run: go vet ./...
 
@@ -618,12 +627,24 @@ jobs:
         shell: bash
         env:
           KDEPS_MEMORY_DB_PATH: ":memory:"
+          UNIT_SHARD: ${{ matrix.shard }}
+        # Shard cmd tests ./cmd/...; shard k/n tests every n-th of the other
+        # packages, so each package is in exactly one shard.
         # -p 1 serializes package builds/links. -parallel only limits test-level
         # parallelism within a binary, not `go test`'s own build parallelism
         # (default = NumCPU); linking several test binaries at once exceeded the
         # windows-latest runner's page-file commit limit ("VirtualAlloc ...
         # errno=1455 / fatal error: out of memory" in cmd/link).
-        run: go test -p 1 -short -failfast -parallel 1 -count=1 -timeout=20m ./pkg/... ./cmd/... ./
+        run: |
+          set -euo pipefail
+          if [ "$UNIT_SHARD" = cmd ]; then
+            pkgs=./cmd/...
+          else
+            pkgs=$(go list ./pkg/... ./ | awk -v k="${UNIT_SHARD%/*}" -v n="${UNIT_SHARD#*/}" 'NR % n == k % n')
+          fi
+          [ -n "$pkgs" ] || { echo "shard $UNIT_SHARD has no packages" >&2; exit 1; }
+          # shellcheck disable=SC2086 # pkgs is a list of packages
+          go test -p 1 -short -failfast -parallel 1 -count=1 -timeout=20m $pkgs
 
       - name: Test Integration
         if: matrix.suite == 'integration'
@@ -645,12 +666,12 @@ jobs:
       - name: Test E2E
         if: matrix.suite == 'e2e'
         shell: bash
-        # A shard takes 3-7 minutes; a stalled one fails here with its log
+        # A shard takes 3-6 minutes; a stalled one fails here with its log
         # instead of holding the runner for most of an hour.
         timeout-minutes: 20
         env:
           KDEPS_MEMORY_DB_PATH: ":memory:"
-          E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 3rd scenario
+          E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 4th scenario
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # bundle build reads releases/latest; no token hits the rate limit
         # exec: the step's own bash becomes the e2e shell. A shard twice died
         # with exit code 3840 (SIGTERM) and no line from the e2e shell's TERM
@@ -673,6 +694,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Put the Go caches on the temporary drive
+        # The 1.4 GB Go cache downloads in 11 seconds, but unpacking it into
+        # the home folder on C: took 2.5 minutes of every Windows job. D: is
+        # the runner's temporary drive, where the checkout already is.
+        id: gocache
+        shell: bash
+        run: |
+          if [ -d /d/ ]; then root='D:\go-cache'; else root="$USERPROFILE"'\go-cache'; fi
+          printf '%s\n' "GOCACHE=$root\\build" "GOMODCACHE=$root\\mod" >> "$GITHUB_ENV"
+          printf '%s\n' "dir=$root" >> "$GITHUB_OUTPUT"
+
       - id: key
         shell: bash
         run: echo "key=go-windows-${{ hashFiles('go.sum') }}-$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
@@ -680,9 +712,7 @@ jobs:
       - id: lookup
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/AppData/Local/go-build
-            ~/go/pkg/mod
+          path: ${{ steps.gocache.outputs.dir }}
           key: ${{ steps.key.outputs.key }}
           lookup-only: true
 
@@ -697,9 +727,7 @@ jobs:
         if: steps.lookup.outputs.cache-hit != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/AppData/Local/go-build
-            ~/go/pkg/mod
+          path: ${{ steps.gocache.outputs.dir }}
           key: ${{ steps.key.outputs.key }}
           restore-keys: |
             go-windows-${{ hashFiles('go.sum') }}-
@@ -724,7 +752,5 @@ jobs:
         if: steps.lookup.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/AppData/Local/go-build
-            ~/go/pkg/mod
+          path: ${{ steps.gocache.outputs.dir }}
           key: ${{ steps.key.outputs.key }}

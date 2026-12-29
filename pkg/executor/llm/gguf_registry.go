@@ -23,6 +23,7 @@ import (
 	"path"
 	"path/filepath"
 	"sort"
+	"sync"
 
 	"gopkg.in/yaml.v3"
 
@@ -48,8 +49,12 @@ type ggufVersions struct {
 	GGUFs   []GGUFEntry `yaml:"ggufs"`
 }
 
+// ggufRegistryMu guards the three registry variables below, for the same
+// reason as llamafileRegistryMu.
+//
 //nolint:gochecknoglobals // process-wide registry cache, loaded once
 var (
+	ggufRegistryMu     sync.RWMutex
 	ggufRegistryLoaded bool
 	ggufRegistryData   *ggufVersions
 	ggufAliasMap       map[string]string
@@ -65,16 +70,21 @@ func localGGUFRegistryPath() string {
 	return filepath.Join(home, ".kdeps", "gguf_versions.yaml")
 }
 
-func loadGGUFRegistry() {
+// loadGGUFRegistry reads the registry and builds its alias map. It takes no
+// lock and
+// writes no shared state: reading the registry asset can install it on
+// demand, and that install reloads the registries, so this can be re-entered.
+func loadGGUFRegistry() (*ggufVersions, map[string]string) {
 	kdeps_debug.Log("enter: loadGGUFRegistry")
 
 	base := parseGGUFYAML(readModelRegistry(ggufRegistryItem))
 	local := loadLocalGGUFRegistry(localGGUFRegistryPath())
-	ggufRegistryData = mergeGGUFRegistries(base, local)
+	data := mergeGGUFRegistries(base, local)
 
-	ggufAliasMap = buildAliasMap(ggufRegistryData.GGUFs,
+	aliases := buildAliasMap(data.GGUFs,
 		func(e GGUFEntry) string { return e.Alias },
 		func(e GGUFEntry) string { return e.URL })
+	return data, aliases
 }
 
 func loadLocalGGUFRegistry(localPath string) *ggufVersions {
@@ -107,17 +117,32 @@ func parseGGUFYAML(raw []byte) *ggufVersions {
 	return &v
 }
 
-func ensureGGUFRegistryLoaded() {
+// ggufRegistry returns the registry and its alias map, loading them on first
+// use. See llamafileRegistry.
+func ggufRegistry() (*ggufVersions, map[string]string) {
+	ggufRegistryMu.RLock()
 	if ggufRegistryLoaded {
-		return
+		data, aliases := ggufRegistryData, ggufAliasMap
+		ggufRegistryMu.RUnlock()
+		return data, aliases
 	}
-	ggufRegistryLoaded = true
-	loadGGUFRegistry()
+	ggufRegistryMu.RUnlock()
+	return reloadGGUFRegistry()
+}
+
+// reloadGGUFRegistry loads the registry with no lock held, then swaps it in.
+// Parallel first uses may each load it; they all get a whole registry.
+func reloadGGUFRegistry() (*ggufVersions, map[string]string) {
+	data, aliases := loadGGUFRegistry()
+	ggufRegistryMu.Lock()
+	ggufRegistryData, ggufAliasMap, ggufRegistryLoaded = data, aliases, true
+	ggufRegistryMu.Unlock()
+	return data, aliases
 }
 
 func ResolveGGUFAlias(model string) (string, bool) {
-	ensureGGUFRegistryLoaded()
-	url, ok := ggufAliasMap[model]
+	_, aliases := ggufRegistry()
+	url, ok := aliases[model]
 	return url, ok
 }
 
@@ -134,8 +159,8 @@ func GGUFSizeBytes(alias string) int64 {
 // GGUFCachedPath returns the expected local cache path for a GGUF alias,
 // or ("", false) if the alias is unknown. It does not stat the file.
 func GGUFCachedPath(alias, modelsDir string) (string, bool) {
-	ensureGGUFRegistryLoaded()
-	rawURL, ok := ggufAliasMap[alias]
+	_, aliases := ggufRegistry()
+	rawURL, ok := aliases[alias]
 	if !ok {
 		return "", false
 	}
@@ -161,9 +186,9 @@ func ggufURLPath(rawURL string) string {
 }
 
 func GGUFAliasNames() []string {
-	ensureGGUFRegistryLoaded()
-	names := make([]string, 0, len(ggufAliasMap))
-	for alias := range ggufAliasMap {
+	_, aliases := ggufRegistry()
+	names := make([]string, 0, len(aliases))
+	for alias := range aliases {
 		names = append(names, alias)
 	}
 	sort.Strings(names)
@@ -171,11 +196,10 @@ func GGUFAliasNames() []string {
 }
 
 func ListGGUFMappings() []GGUFEntry {
-	ensureGGUFRegistryLoaded()
-	return ggufRegistryData.GGUFs
+	data, _ := ggufRegistry()
+	return data.GGUFs
 }
 
 func ReloadGGUFRegistry() {
-	ggufRegistryLoaded = false
-	ensureGGUFRegistryLoaded()
+	reloadGGUFRegistry()
 }

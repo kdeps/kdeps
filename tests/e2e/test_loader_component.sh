@@ -146,6 +146,152 @@ YAML
     fi
 }
 
+# Test: a zip gives the text of each file in it, to a step and to --file.
+test_zip_files() {
+    local pkg_dir="$WORK_DIR/zip" result
+    mkdir -p "$pkg_dir/in/2026"
+    cp "$SCRIPT_DIR/../../pkg/office/testdata/contract.docx" "$SCRIPT_DIR/../../pkg/pdf/testdata/table.pdf" "$pkg_dir/in/2026/"
+    printf 'customer,total\nAnn,12.5\n' > "$pkg_dir/in/orders.csv"
+    printf '\x89PNG\r\n\x1a\n\x00\x00' > "$pkg_dir/in/logo.png"
+    python3 -c 'import shutil,sys; shutil.make_archive(sys.argv[1], "zip", sys.argv[2])' "$pkg_dir/invoices" "$pkg_dir/in"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: zip-test
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  input:
+    sources: [file]
+resources:
+  - actionId: load
+    component:
+      name: load_document
+      with:
+        source: invoices.zip
+  - actionId: answer
+    flow:
+      requires: [load]
+    apiResponse:
+      response:
+        names: "{{ join(map(fromJSON(output('load')).documents, .metadata.filename), ' ') }}"
+        skipped: "{{ fromJSON(output('load')).notRead[0].file }}"
+        text: "{{ input('fileContent') }}"
+YAML
+    result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" \
+        --file "$(to_native_path "$pkg_dir/invoices.zip")" 2>&1 || true)
+    if [[ "$result" == *"2026/contract.docx"* && "$result" == *"2026/table.pdf"* && "$result" == *'"skipped": "logo.png"'* &&
+        "$result" == *'## orders.csv\n\ncustomer,total\nAnn,12.5'* && "$result" == *'| Helmet | 2 | 39.50 |'* &&
+        "$result" == *'Not read: logo.png (it is image)'* ]]; then
+        test_passed "load_document component - the files in a zip"
+    else
+        test_failed "load_document component - the files in a zip" "$(echo "$result" | tail -15)"
+    fi
+}
+
+# Test: a saved email gives its text and its attachments, to a step and to --file.
+test_saved_email() {
+    local pkg_dir="$WORK_DIR/email" result
+    mkdir -p "$pkg_dir"
+    cp "$SCRIPT_DIR/../../pkg/bundle/testdata/order.msg" "$pkg_dir/"
+    printf '%s\r\n' 'From: Ann Lee <ann@example.com>' 'To: bob@example.com' 'Subject: =?utf-8?q?Invoice_f=C3=BCr_M=C3=A4rz?=' \
+        'MIME-Version: 1.0' 'Content-Type: multipart/mixed; boundary=b' '' '--b' 'Content-Type: text/plain' '' \
+        'Please pay before Friday.' '--b' 'Content-Type: text/csv' 'Content-Disposition: attachment; filename="orders.csv"' \
+        '' 'customer,total' 'Ann,12.5' '--b--' > "$pkg_dir/invoice.eml"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: email-test
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  input:
+    sources: [file]
+resources:
+  - actionId: load
+    component:
+      name: load_document
+      with:
+        source: order.msg
+  - actionId: answer
+    flow:
+      requires: [load]
+    apiResponse:
+      response:
+        from: "{{ fromJSON(output('load')).documents[0].metadata.from }}"
+        files: "{{ join(fromJSON(output('load')).documents[0].metadata.attachments, ' + ') }}"
+        inner: "{{ fromJSON(output('load')).documents[2].content }}"
+        text: "{{ input('fileContent') }}"
+YAML
+    result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" \
+        --file "$(to_native_path "$pkg_dir/invoice.eml")" 2>&1 || true)
+    if [[ "$result" == *'"from": "Ann Müller \u003cann@example.com\u003e"'* && "$result" == *'order notes.txt + Earlier question.eml'* &&
+        "$result" == *'How many helmets?'* && "$result" == *'Subject: Invoice für März\nAttachments: orders.csv\n\nPlease pay before Friday.'* &&
+        "$result" == *'## orders.csv\n\ncustomer,total'* ]]; then
+        test_passed "load_document component - a saved email and its attachments"
+    else
+        test_failed "load_document component - a saved email and its attachments" "$(echo "$result" | tail -15)"
+    fi
+}
+
+# Test: archive_write makes a zip, and archive_read unpacks some of its files.
+test_archive_tools() {
+    local pkg_dir="$WORK_DIR/archive" result
+    mkdir -p "$pkg_dir/data/2026"
+    printf 'customer,total\nAnn,12.5\n' > "$pkg_dir/data/orders.csv"
+    printf 'January' > "$pkg_dir/data/2026/jan.txt"
+    printf 'The report.' > "$pkg_dir/report.txt"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: archive-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: pack
+    component:
+      name: archive_write
+      with:
+        file_path: out/all.zip
+        sources:
+          - data
+          - {file: report.txt, name: docs/summary.txt}
+  - actionId: unpack
+    flow:
+      requires: [pack]
+    component:
+      name: archive_read
+      with:
+        file_path: out/all.zip
+        extract_to: unpacked
+        files: ["*.txt"]
+  - actionId: read
+    flow:
+      requires: [unpack]
+    component:
+      name: load_document
+      with: {source: out/all.zip}
+  - actionId: answer
+    flow:
+      requires: [read]
+    apiResponse:
+      response:
+        packed: "{{ get('pack').files }} packed"
+        unpacked: "{{ join(map(get('unpack').files, .name), ' + ') }}"
+        text: "{{ fromJSON(output('read')).documents[0].content }}"
+YAML
+    result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    if [[ "$result" == *'3 packed'* && "$result" == *'data/2026/jan.txt + docs/summary.txt'* && "$result" == *'"text": "January"'* &&
+        "$(cat "$pkg_dir/unpacked/docs/summary.txt" 2>/dev/null)" == "The report." && ! -e "$pkg_dir/unpacked/data/orders.csv" ]]; then
+        test_passed "archive components - make a zip and unpack some files"
+    else
+        test_failed "archive components - make a zip and unpack some files" "$(echo "$result" | tail -15)"
+    fi
+}
+
 # Test: a PDF keeps the rows of its tables and the values of its form.
 test_pdf_files() {
     local pkg_dir="$WORK_DIR/pdf" result
@@ -484,6 +630,9 @@ test_pdf_form
 test_pdf_write
 test_sheet_components
 test_office_files
+test_zip_files
+test_saved_email
+test_archive_tools
 test_pdf_files
 test_native_loader_rejected
 

@@ -5,12 +5,13 @@ This directory contains the CI/CD workflows for the KDeps project.
 ## Workflows
 
 ### build-test.yml
-**Trigger**: Push to main, Pull Requests
+**Trigger**: Push to main, Pull Requests, Merge queue
 
 Runs lint, the security scans, and the unit, integration and E2E suites on Linux and Windows. What runs depends on the event:
 
 - **Pull request**: everything, plus benchmarks. A docs-only change runs nothing. The first failure cancels the rest.
-- **Push to main**: nothing again when the same source tree already passed on its PR (`scripts/ci-already-tested.sh`). A PR that merged behind main has a new tree, so the suites run. A push that only updates the model catalogs skips the Windows suites.
+- **Merge queue** (when it is on for main): everything except the benchmarks, on the pull request merged with main and with the pull requests ahead of it.
+- **Push to main**: nothing again when the same source tree already passed on its PR or in the merge queue (`scripts/ci-already-tested.sh`). A PR that merged behind main has a new tree, so the suites run. A push that only updates the model catalogs skips the Windows suites.
 - **Push to a branch without a PR**: nothing.
 
 ### codeql.yml

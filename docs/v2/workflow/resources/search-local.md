@@ -17,6 +17,23 @@ component:
 
 </div>
 
+## Read the result
+
+Each result is one file, with a line of the file that has the keyword:
+
+```yaml
+# resources/response.yaml
+flow:
+  requires: [search]
+apiResponse:
+  response:
+    count: get('search').count              # the number of files
+    first: get('search').results[0].path    # the full path of a file
+    line: get('search').results[0].snippet  # the text near the keyword
+```
+
+A search that finds nothing is not an error: `count` is 0.
+
 ## Read next
 
 - [search_local component reference](/reference/resources/search-local) - every key, option and detail

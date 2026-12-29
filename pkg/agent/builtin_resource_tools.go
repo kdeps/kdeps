@@ -76,7 +76,7 @@ func registerSearchLocalTool(ctx context.Context, reg *kdepstools.Registry) {
 }
 
 // registerLoaderTool registers the tools for documents (load_document, sheet_read,
-// sheet_write, word_write, pdf_write and the ones for PDF forms).
+// sheet_write, word_write, pdf_write, the ones for PDF forms and for archives).
 // The handler is the kdeps API.
 func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "load_document", api.LoadDocument)
@@ -87,6 +87,8 @@ func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "pdf_form_read", api.PDFFormRead)
 	registerAPITool(ctx, reg, "pdf_form_fill", api.PDFFormFill)
 	registerAPITool(ctx, reg, "pdf_pages", api.PDFPages)
+	registerAPITool(ctx, reg, "archive_read", api.ArchiveRead)
+	registerAPITool(ctx, reg, "archive_write", api.ArchiveWrite)
 }
 
 // registerCalendarTools registers the tools for calendars. The handler is the

@@ -34,6 +34,12 @@ kdeps runs AI agents on your own computer or server. You write what an agent doe
 
 **New here?** Do the [quickstart](#quickstart) below. It takes about five minutes and downloads no model.
 
+<p align="center">
+  <a href="https://kdeps.com/workflow/quickstart">
+    <img src="docs/v2/public/demo/quickstart.gif" alt="Terminal recording: kdeps new my-agent makes a project, kdeps run --dev starts the server, and a curl command gets a JSON answer." width="760">
+  </a>
+</p>
+
 ## Why kdeps
 
 - **Runs while you sleep.** Schedules and listeners (Telegram, Slack, Discord, WhatsApp, webhooks, websockets, files, folders, news feeds, a Chrome tab) start a run for each event, every day, with no one at the keyboard.
@@ -128,6 +134,7 @@ kdeps exec chatgpt-clone --dev   # then open http://localhost:16395
 | An API that keeps orders, notes or to-dos in its own database | [Store data](https://kdeps.com/workflow/databases) |
 | A look at the tokens and the cost of your agents, and a limit on them | [Usage and cost](https://kdeps.com/workflow/usage) |
 | An agent that answers from PDF files, with their tables and filled-in forms, that fills in PDF forms, or that makes, joins and splits PDF files | [PDF files](https://kdeps.com/workflow/pdf) |
+| An agent that reads the files in a zip, or a saved email with its attachments, that somebody sends, and that packs its own files as a zip | [Zip files and saved emails](https://kdeps.com/workflow/zip-and-email) |
 | An agent that answers from Excel, Word or PowerPoint files, keeps an Excel file up to date, or writes Word files | [Excel, Word and PowerPoint files](https://kdeps.com/workflow/office-files) |
 | An agent that knows your calendar, offers free times and makes appointments | [Calendars and appointments](https://kdeps.com/workflow/calendar) |
 | A report from an API or a CSV file, as a table, a download or an email | [Make a report](https://kdeps.com/workflow/reports) |

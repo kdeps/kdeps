@@ -1,0 +1,30 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: archive_write
+  description: Make a zip or tar.gz archive of files and folders
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the new archive: .zip, .tar.gz, .tgz or .tar. kdeps makes its folder when it is not there"
+    - name: sources
+      type: array
+      required: true
+      description: "The files and folders to put in it. An item is a path, or an object with file and name (the name in the archive)"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call archive_write
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/archive_write/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('archive_write.file_path') }}"
+        sources: "{{ get('archive_write.sources') }}"

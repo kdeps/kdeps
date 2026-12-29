@@ -13,6 +13,17 @@ transcription and offline speech need no API key and no network.
 | `component: speak_text_offline` | Text (to a WAV file, with espeak-ng) | [Speech](/workflow/resources/speak) |
 | `component: generate_image` | Text (to a picture, with an image model) | [Image](/workflow/resources/image) |
 
+## What each one needs
+
+| Component | Needs |
+| :--- | :--- |
+| `ocr_image`, `ocr_pdf` | Nothing: kdeps installs tesseract on Linux and macOS |
+| `speak_text_offline` | Nothing: kdeps installs espeak-ng when it is missing |
+| `transcribe_audio_offline` | `whisper-cli` and a model file, which you install |
+| `transcribe_audio` | `OPENAI_API_KEY` or `GROQ_API_KEY` |
+| `speak_text` | `ELEVENLABS_API_KEY` or `GROQ_API_KEY` |
+| `generate_image` | `OPENAI_API_KEY`, or an image server of your own |
+
 ## See also
 
 - [LLM resource](/workflow/resources/llm) - vision models can read images directly in a prompt

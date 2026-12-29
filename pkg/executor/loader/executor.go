@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -38,6 +39,7 @@ import (
 	"github.com/tmc/langchaingo/schema"
 	"github.com/tmc/langchaingo/textsplitter"
 
+	"github.com/kdeps/kdeps/v3/pkg/bundle"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -172,7 +174,7 @@ func (e *Executor) Execute(
 	if execCtx != nil {
 		ctx = execCtx.Ctx
 	}
-	docs, err := loadDocuments(ctx, cfg)
+	docs, notRead, err := loadDocumentsNoted(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -184,7 +186,11 @@ func (e *Executor) Execute(
 		}
 	}
 
-	return buildLoaderResult(docs), nil
+	result := buildLoaderResult(docs)
+	if len(notRead) > 0 {
+		result["notRead"] = notRead
+	}
+	return result, nil
 }
 
 //nolint:gochecknoglobals // static extension->loader-type map
@@ -202,6 +208,16 @@ var extensionLoaderTypes = map[string]string{
 	".ods":  "ods",
 	".pptx": "pptx",
 	".odp":  "odp",
+	".eml":  typeEmail,
+	".msg":  typeEmail,
+	".mbox": typeEmail,
+	".zip":  typeArchive,
+	".tar":  typeArchive,
+	".tgz":  typeArchive,
+	".gz":   typeArchive,
+	".bz2":  typeArchive,
+	".tbz":  typeArchive,
+	".tbz2": typeArchive,
 }
 
 // DetectTypeFromExtension maps a file's extension to a loader type,
@@ -215,12 +231,71 @@ func DetectTypeFromExtension(source string) string {
 }
 
 func loadDocuments(ctx context.Context, cfg *domain.LoaderConfig) ([]Document, error) {
-	docs, err := loadDocumentsOfType(ctx, cfg)
+	docs, _, err := loadDocumentsNoted(ctx, cfg)
+	return docs, err
+}
+
+// loadDocumentsNoted is loadDocuments, and the files of an archive that gave
+// no document.
+func loadDocumentsNoted(ctx context.Context, cfg *domain.LoaderConfig) ([]Document, []NotRead, error) {
+	var notRead []NotRead
+	var docs []Document
+	var err error
+	switch {
+	case isEmail(cfg):
+		docs, notRead, err = loadMail(ctx, cfg.Source, cfg.Columns)
+	case isArchive(cfg):
+		docs, notRead, err = loadArchive(ctx, cfg.Source, cfg.Columns)
+	default:
+		docs, err = loadDocumentsOfType(ctx, cfg)
+	}
 	if err == nil {
 		nameSource(docs, cfg.Source)
 	}
-	return docs, err
+	return docs, notRead, err
 }
+
+// isEmail reports a source to read as a saved email: its type or extension
+// says so.
+func isEmail(cfg *domain.LoaderConfig) bool {
+	switch loaderType := strings.ToLower(cfg.Type); loaderType {
+	case typeEmail, bundle.EML, bundle.MSG, bundle.Mbox:
+		return true
+	case "":
+		return DetectTypeFromExtension(cfg.Source) == typeEmail
+	}
+	return false
+}
+
+// isArchive reports a source to read as an archive: its type or extension
+// says so, or it has no type and its bytes are those of an archive, as with
+// an upload without an extension.
+func isArchive(cfg *domain.LoaderConfig) bool {
+	switch loaderType := strings.ToLower(cfg.Type); loaderType {
+	case typeArchive, bundle.Zip, bundle.Tar:
+		return true
+	case "":
+	default:
+		return false
+	}
+	if DetectTypeFromExtension(cfg.Source) == typeArchive {
+		return true
+	}
+	if filepath.Ext(cfg.Source) != "" {
+		return false
+	}
+	head := make([]byte, archiveHeadBytes)
+	file, err := AppFS.Open(cfg.Source)
+	if err != nil {
+		return false
+	}
+	defer file.Close()
+	n, _ := io.ReadFull(file, head)
+	return bundle.Kind(head[:n]) != ""
+}
+
+// archiveHeadBytes is enough of a file to know a tar archive.
+const archiveHeadBytes = 512
 
 // nameSource sets metadata.source on each document that has none, so an
 // answer built from a chunk can say which file or URL it came from.
@@ -262,13 +337,19 @@ func loadDocumentsOfType(ctx context.Context, cfg *domain.LoaderConfig) ([]Docum
 		return loadRTF(ctx, cfg.Source)
 	case "textutil":
 		return loadTextutil(ctx, cfg.Source)
+	case typeArchive, bundle.Zip, bundle.Tar:
+		docs, _, err := loadArchive(ctx, cfg.Source, cfg.Columns)
+		return docs, err
+	case typeEmail, bundle.EML, bundle.MSG, bundle.Mbox:
+		docs, _, err := loadMail(ctx, cfg.Source, cfg.Columns)
+		return docs, err
 	case "directory":
 		return loadDirectory(ctx, cfg.Source)
 	case "notion":
 		return loadNotionDirectory(cfg.Source)
 	}
 	return nil, fmt.Errorf(
-		"loader: unknown type %q (use text, html, html_lynx, csv, pdf, docx, xlsx, pptx, odt, ods, odp, epub, rtf, pandoc, textutil, directory, notion)",
+		"loader: unknown type %q (use text, html, html_lynx, csv, pdf, docx, xlsx, pptx, odt, ods, odp, epub, rtf, pandoc, textutil, archive, email, directory, notion)",
 		loaderType,
 	)
 }
@@ -279,7 +360,7 @@ func loadText(ctx context.Context, source string) ([]Document, error) {
 		return nil, fmt.Errorf("loader text: %w", err)
 	}
 	text, isText := textenc.Read(data, "")
-	if !isText {
+	if !isText || bundle.Unreadable(data) != "" {
 		return nil, notText(source, data)
 	}
 	docs, loadErr := documentloaders.NewText(strings.NewReader(text)).Load(ctx)
@@ -354,7 +435,11 @@ func loadDirectory(ctx context.Context, source string) ([]Document, error) {
 		rel, _ := filepath.Rel(source, path)
 		for _, doc := range loadDirectoryFile(ctx, path) {
 			doc.Metadata["source"] = path
-			doc.Metadata["filename"] = rel
+			name := rel
+			if inside, _ := doc.Metadata[metaFile].(string); inside != "" {
+				name = filepath.ToSlash(rel) + "/" + inside // a file of an archive
+			}
+			doc.Metadata[metaFile] = name
 			docs = append(docs, doc)
 		}
 		return nil
@@ -369,7 +454,7 @@ func loadDirectory(ctx context.Context, source string) ([]Document, error) {
 // t with its own loader: such files are not text themselves.
 func extractsText(t string) bool {
 	switch t {
-	case "pdf", "docx", "epub", "rtf", "odt", "xlsx", "ods", "pptx", "odp":
+	case "pdf", "docx", "epub", "rtf", "odt", "xlsx", "ods", "pptx", "odp", typeArchive, typeEmail:
 		return true
 	}
 	return false
