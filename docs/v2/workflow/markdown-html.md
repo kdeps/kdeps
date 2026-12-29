@@ -58,7 +58,7 @@ A run in the terminal prints an answer that is not JSON as it is. This writes th
 kdeps run workflow.yaml --file notes.md > notes.html
 ```
 
-The same goes for an answer with `Content-Type: text/csv` or `text/plain`.
+The same goes for an answer with `Content-Type: text/csv` or `text/plain`. For a page with its pictures inside, see [`html_write`](#tools-for-a-model).
 
 ### What toHTML leaves out
 
@@ -264,6 +264,39 @@ Each document has the heading and the headings above it:
 A heading with no text below it gives no document. A folder (`type: directory`) and a zip file read their `.html` and `.md` files in the same way, one document for each file.
 
 `load_document` reads files. For a page on the web, use [`web_scraper`](/workflow/resources/web-scraper), or `http_request` with `toMarkdown`.
+
+## Tools for a model
+
+A model in a [loop](/workflow/agent-loop/) has these tools by itself. Each one is also a component for a step.
+
+| Tool | What it does |
+|---|---|
+| `html_write` | Makes a web page from Markdown: one `.html` file with a title and a style. The picture files that the text names are inside the page |
+| `load_document` | Reads a saved web page as Markdown, and a Markdown file with its front matter. See [above](#markdown-and-html-files-for-a-search) |
+| `web_scraper` | Gets the text of a page on the web |
+
+A page from `html_write` is one file. It opens in any browser, also with no internet, and can go as the attachment of an email. In a step:
+
+<div v-pre>
+
+```yaml
+# resources/page.yaml
+actionId: page
+flow:
+  requires: [text]
+component:
+  name: html_write
+  with:
+    file_path: out/report.html
+    content: "{{ get('text') }}"
+    title: Sales in March      # optional
+```
+
+</div>
+
+`get('page')` has `file_path`, `title`, `bytes` and `pictures`, the number of pictures inside the page. A picture in the Markdown is a file next to the page, such as `![Sales](chart.png)` for `out/chart.png`. A picture with an address on the web stays a link, and so does a file over 8 MB. `notes` names each picture file that is not inside the page. With `embed: false`, all pictures stay links.
+
+To send the page from a route, give the file to the caller: `apiResponse` with `file: out/report.html` and the header `Content-Disposition: inline`, because kdeps sends an HTML file as a download without it. See [API response](/reference/resources/api-response).
 
 ## What to know
 

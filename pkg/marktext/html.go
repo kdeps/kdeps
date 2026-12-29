@@ -48,6 +48,34 @@ type HTMLOptions struct {
 	Raw bool
 }
 
+// Written is what WritePage made.
+type Written struct {
+	HTML     string
+	Title    string
+	Pictures int      // the pictures that are inside the page
+	Notes    []string // what is not as asked, such as a picture that was not found
+}
+
+// WritePage writes Markdown as a whole web page that is one file: the picture
+// files that the text names are inside the page. read gives the bytes of such
+// a file; with no read, the pictures stay links.
+func WritePage(markdown string, options HTMLOptions, read func(name string) ([]byte, error)) (Written, error) {
+	meta, body := FrontMatter(markdown)
+	part, err := htmlPart(body, options.Raw)
+	if err != nil {
+		return Written{}, err
+	}
+	done := Written{Title: options.Title}
+	if done.Title == "" {
+		done.Title = titleOf(meta, body)
+	}
+	if read != nil {
+		part, done.Pictures, done.Notes = EmbedPictures(part, read)
+	}
+	done.HTML = pageOf(part, done.Title, langOf(options, meta))
+	return done, nil
+}
+
 // pageStyle is the look of a page: one column that reads well on a phone and
 // on paper, in light and in dark.
 const pageStyle = `:root{color-scheme:light dark}` +
@@ -103,13 +131,9 @@ func safeHTML() *bluemonday.Policy {
 // code, task lists and footnotes. Front matter at the top is left out.
 func ToHTML(markdown string, options HTMLOptions) (string, error) {
 	meta, body := FrontMatter(markdown)
-	var out bytes.Buffer
-	if err := markdownEngine().Convert([]byte(body), &out); err != nil {
-		return "", fmt.Errorf("the Markdown cannot be read: %w", err)
-	}
-	part := out.String()
-	if !options.Raw {
-		part = safeHTML().Sanitize(part)
+	part, err := htmlPart(body, options.Raw)
+	if err != nil {
+		return "", err
 	}
 	if !options.Page && options.Title == "" {
 		return part, nil
@@ -118,10 +142,31 @@ func ToHTML(markdown string, options HTMLOptions) (string, error) {
 	if title == "" {
 		title = titleOf(meta, body)
 	}
-	lang := options.Lang
-	if lang == "" {
-		lang, _ = meta["lang"].(string)
+	return pageOf(part, title, langOf(options, meta)), nil
+}
+
+// htmlPart gives the HTML of a Markdown text without front matter.
+func htmlPart(body string, raw bool) (string, error) {
+	var out bytes.Buffer
+	if err := markdownEngine().Convert([]byte(body), &out); err != nil {
+		return "", fmt.Errorf("the Markdown cannot be read: %w", err)
 	}
+	if raw {
+		return out.String(), nil
+	}
+	return safeHTML().Sanitize(out.String()), nil
+}
+
+func langOf(options HTMLOptions, meta map[string]any) string {
+	if options.Lang != "" {
+		return options.Lang
+	}
+	lang, _ := meta["lang"].(string)
+	return lang
+}
+
+// pageOf puts a head with a title and a style around the HTML of a text.
+func pageOf(part, title, lang string) string {
 	var page strings.Builder
 	page.WriteString("<!doctype html>\n<html")
 	if lang != "" {
@@ -133,7 +178,7 @@ func ToHTML(markdown string, options HTMLOptions) (string, error) {
 	page.WriteString("<style>" + pageStyle + "</style>\n</head>\n<body>\n")
 	page.WriteString(part)
 	page.WriteString("</body>\n</html>\n")
-	return page.String(), nil
+	return page.String()
 }
 
 // titleOf gives the title of a Markdown text: the one of its front matter, or
