@@ -67,6 +67,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/toolbudget"
 	"github.com/kdeps/kdeps/v3/pkg/toolcall"
 	"github.com/kdeps/kdeps/v3/pkg/tools"
+	"github.com/kdeps/kdeps/v3/pkg/worker"
 )
 
 // Streamer makes streaming LLM calls for the agent loop.
@@ -364,8 +365,9 @@ type Loop struct {
 	askedQuestion string
 	askedThisTurn bool
 	subagentMu    sync.Mutex
-	approverMu    sync.Mutex // one question at a time from the subagents
-	folderMu      sync.Mutex // one subagent at a time in a folder without copies
+	approverMu    sync.Mutex                   // one question at a time from the subagents
+	folderMu      sync.Mutex                   // one subagent at a time in a folder without copies
+	workers       func() (*worker.Pool, error) // loop.subagents.workers
 	// resumeNote says when a resumed session last ran; it goes on every
 	// request of the first turn after the resume, then is cleared.
 	resumeNote string
@@ -550,6 +552,7 @@ func New(ctx context.Context, eng *executor.Engine, workflow *domain.Workflow, r
 		sessionID:     cfg.ResumeSessionID,
 		memoryStore:   cfg.MemoryStore,
 		streamer:      cfg.Streamer,
+		workers:       workerPool(cfg.Subagents),
 	}
 
 	// A loop with no tools reports nothing that can be out of date: its

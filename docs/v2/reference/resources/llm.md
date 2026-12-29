@@ -739,6 +739,7 @@ chat:
     subagents:
       tools: all        # read-only (default) | all
       parallel: 29      # how many run at the same time
+      workers: [http://192.168.1.60:8200]   # run them on other computers (kdeps worker)
 ```
 
 The [subagents reference](/reference/agent-loop/subagent#settings-of-the-subagents) lists every key.

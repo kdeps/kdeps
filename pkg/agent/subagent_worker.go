@@ -65,6 +65,9 @@ func (l *Loop) subagentRounds() int {
 
 // runWorker runs one subagent that may use every tool.
 func (l *Loop) runWorker(req subagent.Request) (string, error) {
+	if len(l.config.Subagents.Workers) > 0 {
+		return l.runOnPool(req)
+	}
 	space, unlock, err := l.workerSpace()
 	if err != nil {
 		return "", fmt.Errorf("subagent: %w", err)
@@ -76,6 +79,12 @@ func (l *Loop) runWorker(req subagent.Request) (string, error) {
 	}
 	// The changes of a subagent that failed do not go to the folder.
 	res, err := space.Finish(l.ctx, runErr != nil)
+	return workerReply(report, runErr, res, err)
+}
+
+// workerReply is what the model reads about a subagent: its report or its
+// error runErr, and where its changes are. err is of bringing them back.
+func workerReply(report string, runErr error, res worktree.Result, err error) (string, error) {
 	note := workerNote(res)
 	switch {
 	case runErr != nil && note != "":

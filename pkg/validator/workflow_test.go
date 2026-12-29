@@ -1408,6 +1408,10 @@ func TestWorkflowValidator_ValidateChatConfig_LoopSubagents(t *testing.T) {
 		Subagents: &domain.LoopSubagents{Tools: "all", Parallel: 29, Workspace: "copy"},
 	}}
 	require.NoError(t, v.ValidateChatConfig(chat))
+	chat.Loop.Subagents.Workers = []string{"http://192.168.1.60:8200"}
+	require.NoError(t, v.ValidateChatConfig(chat))
+	chat.Mask = &domain.MaskConfig{}
+	require.ErrorContains(t, v.ValidateChatConfig(chat), "chat.mask does not work with loop.subagents.workers")
 	chat.Loop.Subagents.Tools = "some"
 	require.ErrorContains(t, v.ValidateChatConfig(chat), "want read-only or all")
 }

@@ -1036,6 +1036,13 @@
                     "shared"
                   ],
                   "description": "With tools: all. copy (default): each subagent works in its own copy of the git repository, and its changes come back when it is done. shared: all of them work in one folder at the same time."
+                },
+                "workers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "With tools: all. Addresses of kdeps worker on other computers, such as http://192.168.1.60:8200. The subagents run there. Set KDEPS_WORKER_KEY to the key of the workers."
                 }
               }
             }

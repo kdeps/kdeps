@@ -67,6 +67,7 @@ type Copy struct {
 	head   string // the commit that the copy started from
 	base   string // a commit with the files that the copy started from
 	branch string
+	names  []string // other names of root, for a copy that another computer sent
 }
 
 // Result is what became of the changes in a copy.
@@ -82,45 +83,66 @@ type Result struct {
 
 // New makes a copy of the repository that dir is in.
 func New(ctx context.Context, dir string) (*Copy, error) {
-	dir, err := filepath.EvalSymlinks(dir)
-	if err != nil {
-		return nil, err
-	}
-	root, err := git(ctx, dir, nil, "rev-parse", "--show-toplevel")
-	if err != nil {
-		return nil, ErrNoRepo
-	}
-	head, err := git(ctx, dir, nil, "rev-parse", "--verify", "HEAD")
-	if err != nil {
-		return nil, ErrNoRepo
-	}
-	unlock, err := hold(ctx, dir)
+	c, rel, unlock, err := start(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
 	defer unlock()
-	c := &Copy{root: filepath.FromSlash(root), head: head, branch: branchPrefix + strings.ToLower(rand.Text()[:10])}
-	rel, err := filepath.Rel(c.root, dir)
-	if err != nil {
+	if err = c.place(rel); err != nil {
 		return nil, err
 	}
-	if c.base, err = snapshot(ctx, c.root, head); err != nil {
-		return nil, err
-	}
-	parent, err := os.MkdirTemp("", "kdeps-subagent-")
-	if err != nil {
-		return nil, err
-	}
-	if parent, err = filepath.EvalSymlinks(parent); err != nil {
-		return nil, err
-	}
-	c.top = filepath.Join(parent, filepath.Base(c.root))
-	c.dir = filepath.Join(c.top, rel)
 	if err = c.checkout(ctx); err != nil {
 		c.remove(ctx)
 		return nil, err
 	}
 	return c, nil
+}
+
+// start is a copy with no folder yet, of the repository that dir is in, and
+// dir relative to that repository. It holds the lock of the repository.
+func start(ctx context.Context, dir string) (*Copy, string, func(), error) {
+	dir, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return nil, "", nil, err
+	}
+	root, err := git(ctx, dir, nil, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return nil, "", nil, ErrNoRepo
+	}
+	head, err := git(ctx, dir, nil, "rev-parse", "--verify", "HEAD")
+	if err != nil {
+		return nil, "", nil, ErrNoRepo
+	}
+	c := &Copy{root: filepath.FromSlash(root), head: head, branch: branchPrefix + newID()}
+	rel, err := filepath.Rel(c.root, dir)
+	if err != nil {
+		return nil, "", nil, err
+	}
+	unlock, err := hold(ctx, dir)
+	if err != nil {
+		return nil, "", nil, err
+	}
+	if c.base, err = snapshot(ctx, c.root, head); err != nil {
+		unlock()
+		return nil, "", nil, err
+	}
+	return c, rel, unlock, nil
+}
+
+func newID() string { return strings.ToLower(rand.Text()[:10]) }
+
+// place picks a new folder for the copy. rel is the folder in it to work in.
+func (c *Copy) place(rel string) error {
+	parent, err := os.MkdirTemp("", "kdeps-subagent-")
+	if err != nil {
+		return err
+	}
+	if parent, err = filepath.EvalSymlinks(parent); err != nil {
+		return err
+	}
+	c.top = filepath.Join(parent, filepath.Base(c.root))
+	c.dir = filepath.Join(c.top, rel)
+	return nil
 }
 
 // Dir is the folder to work in.
@@ -220,15 +242,22 @@ func (c *Copy) checkout(ctx context.Context) error {
 }
 
 func (c *Copy) finish(ctx context.Context, keep bool) (Result, error) {
-	var res Result
 	head, err := git(ctx, c.top, nil, "rev-parse", "HEAD")
 	if err != nil {
-		return res, err
+		return Result{}, err
 	}
 	done, err := snapshot(ctx, c.top, c.base)
 	if err != nil {
-		return res, err
+		return Result{}, err
 	}
+	return c.settle(ctx, done, head, keep)
+}
+
+// settle merges the commit done, whose parent is base, into the folder. head
+// is the last commit of the agent, or the one that it started from.
+func (c *Copy) settle(ctx context.Context, done, head string, keep bool) (Result, error) {
+	var res Result
+	var err error
 	if done != c.base && !keep {
 		if err = c.merge(ctx, done, &res); err != nil {
 			return res, err
@@ -236,7 +265,7 @@ func (c *Copy) finish(ctx context.Context, keep bool) (Result, error) {
 	}
 	onBranch := head
 	if done != c.base && (keep || len(res.Conflicts) > 0) {
-		if onBranch, err = snapshot(ctx, c.top, head); err != nil {
+		if onBranch, err = commitTree(ctx, c.root, done+"^{tree}", head); err != nil {
 			return res, err
 		}
 	}
@@ -295,6 +324,9 @@ func (c *Copy) remove(ctx context.Context) {
 // roots are the spellings of the repository folder that a model can use.
 func (c *Copy) roots() []string {
 	roots := []string{c.root}
+	if len(c.names) > 0 {
+		return append(roots, c.names...)
+	}
 	if wd, err := os.Getwd(); err == nil {
 		// A folder behind a link, such as /tmp on macOS, has two names.
 		target, realErr := filepath.EvalSymlinks(wd)
@@ -363,11 +395,21 @@ func snapshot(ctx context.Context, top, parent string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	before, err := git(ctx, top, nil, "rev-parse", parent+"^{tree}")
+	return commitTree(ctx, top, tree, parent)
+}
+
+// commitTree is a commit with tree on parent. It is parent when parent has the
+// same files.
+func commitTree(ctx context.Context, dir, tree, parent string) (string, error) {
+	tree, err := git(ctx, dir, nil, "rev-parse", tree)
+	if err != nil {
+		return "", err
+	}
+	before, err := git(ctx, dir, nil, "rev-parse", parent+"^{tree}")
 	if err != nil || tree == before {
 		return parent, err
 	}
-	return git(ctx, top, nil, "commit-tree", tree, "-p", parent, "-m", "Work of a kdeps subagent")
+	return git(ctx, dir, nil, "commit-tree", tree, "-p", parent, "-m", "Work of a kdeps subagent")
 }
 
 func git(ctx context.Context, dir string, env []string, args ...string) (string, error) {

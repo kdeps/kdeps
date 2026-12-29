@@ -297,6 +297,15 @@ subagent.worker.tools: "Tools it may call, separated by commas. Leave it out to 
 subagent.worker.changed: "[kdeps] Its changes are in the working directory now, not committed: {files}"
 subagent.worker.conflict: "[kdeps] None of its changes are in the working directory, because these files also changed there: {files}. All its work is on the git branch {branch}. Merge it, or do the task again."
 subagent.worker.branch: "[kdeps] Its commits are on the git branch {branch}."
+# A subagent on another computer (loop.subagents.workers).
+subagent.remote.no_repo: "subagent: a worker gets the files of a git repository, and {folder} is not in one that has a commit. Run git init and git commit, or remove loop.subagents.workers."
+subagent.remote.ask: "subagent: in ask mode, a person approves each call, and that does not work on another computer. Remove loop.subagents.workers, or set KDEPS_PERMISSION_MODE to another mode on both computers."
+subagent.remote.mask: "subagent: this chat hides personal data (mask), and a worker would send it to the model. Remove loop.subagents.workers, or the mask."
+# kdeps worker: {url} is its address, {parallel} is how many tasks it runs at the same time.
+worker.ready: |-
+  Worker for {parallel} subagents at the same time. Name it in the chat, and set the same KDEPS_WORKER_KEY there:
+    loop: {subagents: {tools: all, workers: ["{url}"]}}
+worker.plain: "Warning: the files and the key go over the network as plain text. Use a private network, a VPN, or HTTPS in front of the worker."
 # kdeps llm coordinator: {count} is how many models are in the pool.
 llm.coordinator.ready: |-
   Coordinator for {count} models. Point kdeps at it:
