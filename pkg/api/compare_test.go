@@ -19,6 +19,7 @@
 package api
 
 import (
+	"image"
 	"os"
 	"path/filepath"
 	"strings"
@@ -244,4 +245,32 @@ func TestCompareFiles_Errors(t *testing.T) {
 	other := writeFile(t, folder, "other.json", `[{"id": 2}]`)
 	_, err = CompareFiles(t.Context(), map[string]any{"old_path": other, "new_path": rows, "key": "id"})
 	require.ErrorContains(t, err, "compare_files: two rows of the second list have the id 1")
+}
+
+// A file that is no text, a data file that is asked for as data, and a CSV
+// file with a row that is shorter than the first one.
+func TestCompareFiles_OtherFiles(t *testing.T) {
+	folder := t.TempDir()
+	picture := filepath.Join(folder, "a.png")
+	savePicture(t, picture, image.NewGray(image.Rect(0, 0, 4, 4)))
+	text := writeFile(t, folder, "a.txt", "a")
+	_, err := CompareFiles(t.Context(), map[string]any{"old_path": picture, "new_path": text})
+	require.ErrorContains(t, err, "compare_files: "+picture+": ")
+	_, err = CompareFiles(t.Context(), map[string]any{"old_path": text, "new_path": picture})
+	require.ErrorContains(t, err, "compare_files: "+picture+": ")
+
+	before := writeFile(t, folder, "a.json", `{"a": 1}`)
+	after := writeFile(t, folder, "b.json", `{"a": 2}`)
+	got := pictureCall(t, CompareFiles, map[string]any{"old_path": before, "new_path": after, "as": "data"})
+	assert.Equal(t, "data", got["kind"])
+	assert.InDelta(t, 1, got["changed"], 0)
+
+	rows := writeFile(t, folder, "rows.csv", "id,name\n1,Lamp\n")
+	short := writeFile(t, folder, "short.csv", ",name\n1\n")
+	got = pictureCall(t, CompareFiles, map[string]any{"old_path": rows, "new_path": short})
+	assert.Equal(t, "data", got["kind"])
+	assert.Equal(t, false, got["same"])
+
+	_, err = CompareFiles(t.Context(), map[string]any{"old_path": rows, "new_path": short, "context": "many"})
+	require.EqualError(t, err, "compare_files: context is a whole number from 0 to 1000, not many")
 }

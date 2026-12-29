@@ -60,6 +60,9 @@ func TestFilePaths(t *testing.T) {
 			"my_workflow", map[string]any{"file_path": "/a", "path": "/b", "source": "/c"}, []string{"/a", "/b"},
 		},
 		"load_document": {toolLoadDocument, map[string]any{"source": "/a"}, []string{"/a"}},
+		"the two files of compare_files": {
+			toolCompareFiles, map[string]any{"old_path": "/a", "new_path": "/b", "file_path": "/no"}, []string{"/a", "/b"},
+		},
 		"uploads and saveTo": {
 			toolHTTPRequest,
 			map[string]any{"files": map[string]any{"b": "/2", "a": "/1"}, "saveTo": "/3", "path": 4},
