@@ -47,4 +47,4 @@ jobs:
         timeout-minutes: 22
         env:
           KDEPS_MEMORY_DB_PATH: ":memory:"
-        run: exec bash .github/win-stall/repro.sh 150 ${{ matrix.n == 4 && 'busy' || 'plain' }}
+        run: exec bash .github/win-stall/repro.sh 260 plain
