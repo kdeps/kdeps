@@ -37,6 +37,8 @@ func goToolPaths(tool string) []string {
 		return []string{argFiles, argSaveTo}
 	case toolArchiveRead:
 		return []string{argFilePath, argExtractTo}
+	case toolDataRead, toolDataWrite:
+		return []string{argFilePath} // path is a place in the data, not a file
 	case toolWordWrite, toolPDFFormFill:
 		return []string{argFilePath, argTemplate}
 	}
