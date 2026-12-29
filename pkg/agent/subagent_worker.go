@@ -27,7 +27,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -42,11 +41,6 @@ import (
 // tools of the loop that starts it. In a git repository each one works in its
 // own copy, and its changes come back to the folder when it is done. In
 // another folder they run one after the other, unless workspace is shared.
-
-// sharedFolder lets one subagent at a time change a folder that has no copies.
-//
-//nolint:gochecknoglobals // one lock for the working folder of the process
-var sharedFolder sync.Mutex
 
 // subagentLimit is how many subagents run at the same time.
 func (l *Loop) subagentLimit() int {
@@ -108,8 +102,8 @@ func (l *Loop) workerSpace() (*worktree.Copy, func(), error) {
 	}
 	space, err := worktree.New(l.ctx, wd)
 	if errors.Is(err, worktree.ErrNoRepo) {
-		sharedFolder.Lock()
-		return nil, sharedFolder.Unlock, nil
+		l.folderMu.Lock() // no copies: one subagent at a time
+		return nil, l.folderMu.Unlock, nil
 	}
 	return space, func() {}, err
 }

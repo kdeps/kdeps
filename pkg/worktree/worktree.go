@@ -31,7 +31,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync"
+	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 )
 
 // ErrNoRepo means that a folder is not in a git repository with a commit.
@@ -40,10 +42,21 @@ var ErrNoRepo = errors.New("the folder is not in a git repository with a commit"
 // branchPrefix starts the branch of every copy.
 const branchPrefix = "kdeps/subagent-"
 
-// lock keeps two copies from reading and changing the folder at the same time.
-//
-//nolint:gochecknoglobals // one lock for the repositories of this process
-var lock sync.Mutex
+// The wait for the lock of a repository.
+const (
+	lockLimit = 10 * time.Minute
+	lockPoll  = 20 * time.Millisecond
+)
+
+// hold keeps two copies, also those of another process, from reading and
+// changing the folder of a repository at the same time.
+func hold(ctx context.Context, root string) (func(), error) {
+	folder, err := git(ctx, root, nil, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	if err != nil {
+		return nil, err
+	}
+	return filelock.Take(filepath.Join(filepath.FromSlash(folder), "kdeps-subagent.lock"), lockLimit, lockPoll)
+}
 
 // Copy is a git worktree with the files of a folder as they were, changes that
 // are not committed included.
@@ -69,8 +82,6 @@ type Result struct {
 
 // New makes a copy of the repository that dir is in.
 func New(ctx context.Context, dir string) (*Copy, error) {
-	lock.Lock()
-	defer lock.Unlock()
 	dir, err := filepath.EvalSymlinks(dir)
 	if err != nil {
 		return nil, err
@@ -83,6 +94,11 @@ func New(ctx context.Context, dir string) (*Copy, error) {
 	if err != nil {
 		return nil, ErrNoRepo
 	}
+	unlock, err := hold(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
 	c := &Copy{root: filepath.FromSlash(root), head: head, branch: branchPrefix + strings.ToLower(rand.Text()[:10])}
 	rel, err := filepath.Rel(c.root, dir)
 	if err != nil {
@@ -138,9 +154,12 @@ func (c *Copy) Text(text string) string {
 // copy. With keep, or when a file also changed in the folder, the changes go
 // to a branch instead.
 func (c *Copy) Finish(ctx context.Context, keep bool) (Result, error) {
-	lock.Lock()
-	defer lock.Unlock()
 	ctx = context.WithoutCancel(ctx) // a stopped agent must not leave its copy
+	unlock, err := hold(ctx, c.root)
+	if err != nil {
+		return Result{}, fmt.Errorf("the changes are still in %s: %w", c.top, err)
+	}
+	defer unlock()
 	res, err := c.finish(ctx, keep)
 	if err != nil {
 		return res, fmt.Errorf("the changes are still in %s: %w", c.top, err)
@@ -326,11 +345,11 @@ func git(ctx context.Context, dir string, env []string, args ...string) (string,
 // gitBytes runs git in dir. Hooks of the user do not run, and the variables
 // that point git at another repository are left out.
 func gitBytes(ctx context.Context, dir string, env []string, stdin io.Reader, args ...string) ([]byte, error) {
-	//nolint:gosec // the program is git, and its arguments are not a shell command
-	cmd := exec.CommandContext(ctx, "git", append([]string{
-		"-c", "core.hooksPath=" + os.DevNull, "-c", "core.quotePath=false", "-c", "commit.gpgSign=false",
-		"-c", "user.name=kdeps", "-c", "user.email=kdeps@localhost",
-	}, args...)...)
+	cmd := exec.CommandContext(ctx, "git")
+	cmd.Args = append(cmd.Args,
+		"-c", "core.hooksPath="+os.DevNull, "-c", "core.quotePath=false", "-c", "commit.gpgSign=false",
+		"-c", "user.name=kdeps", "-c", "user.email=kdeps@localhost")
+	cmd.Args = append(cmd.Args, args...)
 	cmd.Dir = dir
 	for _, v := range os.Environ() {
 		if !strings.HasPrefix(v, "GIT_") {

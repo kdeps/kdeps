@@ -365,6 +365,7 @@ type Loop struct {
 	askedThisTurn bool
 	subagentMu    sync.Mutex
 	approverMu    sync.Mutex // one question at a time from the subagents
+	folderMu      sync.Mutex // one subagent at a time in a folder without copies
 	// resumeNote says when a resumed session last ran; it goes on every
 	// request of the first turn after the resume, then is cleared.
 	resumeNote string
