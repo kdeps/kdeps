@@ -18,6 +18,8 @@
 
 package compare
 
+import "sort"
+
 // The kinds of step in an edit script.
 const (
 	stepSame   = byte('=')
@@ -149,15 +151,7 @@ func rising(pairs [][2]int) [][2]int {
 	var tails []int
 	before := make([]int, len(pairs))
 	for i, pair := range pairs {
-		low, high := 0, len(tails)
-		for low < high {
-			mid := (low + high) / 2 //nolint:mnd // the middle of a search
-			if pairs[tails[mid]][1] < pair[1] {
-				low = mid + 1
-			} else {
-				high = mid
-			}
-		}
+		low := sort.Search(len(tails), func(n int) bool { return pairs[tails[n]][1] >= pair[1] })
 		before[i] = -1
 		if low > 0 {
 			before[i] = tails[low-1]
@@ -180,8 +174,9 @@ func rising(pairs [][2]int) [][2]int {
 func shortest(a, b []int) ([]byte, bool) {
 	limit := min(len(a)+len(b), maxEdits)
 	// reach[limit+1+k] is how far in a the best path on diagonal k has come.
-	reach := make([]int32, 2*limit+3) //nolint:mnd // diagonals -limit-1 to limit+1
+	// The diagonals go from -limit-1 to limit+1.
 	zero := limit + 1
+	reach := make([]int32, zero+zero+1)
 	var rounds [][]int32
 	for edits := 0; edits <= limit; edits++ {
 		done := false

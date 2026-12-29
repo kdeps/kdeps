@@ -20,7 +20,6 @@ package compare
 
 import (
 	"fmt"
-	"math/rand"
 	"strings"
 	"testing"
 
@@ -58,12 +57,17 @@ func replay(t *testing.T, a, b []int, steps []byte) []int {
 }
 
 func TestScript_TurnsOneListIntoTheOther(t *testing.T) {
-	rng := rand.New(rand.NewSource(1)) //nolint:gosec // a fixed row of test lists
+	// The same row of numbers at every run.
+	seed := uint32(1)
+	next := func(below int) int {
+		seed = seed*1664525 + 1013904223
+		return int(seed>>16) % below
+	}
 	for range 2000 {
 		list := func() []int {
-			out := make([]int, rng.Intn(40))
+			out := make([]int, next(40))
 			for i := range out {
-				out[i] = rng.Intn(5)
+				out[i] = next(5)
 			}
 			return out
 		}
