@@ -54,6 +54,9 @@ type LoaderConfig struct {
 
 	// CSV-only: optional column filter (empty = all columns)
 	Columns []string `yaml:"columns,omitempty"`
+	// Records is the path to the records of a data file (json, yaml, toml,
+	// xml), such as orders or Invoice.InvoiceLine: a document for each one.
+	Records string `yaml:"records,omitempty"`
 	// PDF-only: optional decryption password
 	Password string `yaml:"password,omitempty"`
 

@@ -192,6 +192,50 @@ apiResponse:
 
 </div>
 
+## A document for each record
+
+For a search over the records of a data file, [`load_document`](/workflow/resources/loader) gives one document for each record. Each one can go into an [embedding index](/workflow/resources/embedding) or a chat on its own, as the rows of a CSV file or an Excel sheet do.
+
+A file in JSON lines (`.jsonl`, `.ndjson`) gives a document for each line. For a JSON, XML, YAML or TOML file, `records` says where the records are:
+
+<div v-pre>
+
+```yaml
+# resources/load.yaml
+actionId: load
+component:
+  name: load_document
+  with:
+    source: data/orders.json
+    records: orders
+```
+
+</div>
+
+With this file:
+
+```json
+{"shop": "Bike Parts", "orders": [
+  {"id": 1, "customer": {"name": "Ann"}, "lines": [{"sku": "H1", "qty": 2}]},
+  {"id": 2, "customer": {"name": "Bob"}, "lines": []}
+]}
+```
+
+the step gives two documents. The first one is:
+
+```text
+customer.name: Ann
+id: 1
+lines[0].qty: 2
+lines[0].sku: H1
+```
+
+`metadata.row` has the number of the record. `columns: [id, customer]` keeps only those fields of each record.
+
+`records` is a path as in `safe()`: `orders`, `data.items`, or `Invoice.InvoiceLine` for the lines of an XML invoice. For XML, the text of an element has the name of the element, and an attribute is a field of it: `Amount: 79.00` and `Amount.currency: EUR`. For a file whose top is the list, write `records: .`
+
+Without `records`, a JSON, XML, YAML or TOML file is one document with the text of the file, as before.
+
 ## What to know
 
 - A file that the function cannot read stops the step with an error that names the line: `fromJSONL: line 3 is not JSON`. Only `fromJSON` gives nothing for a text that is not JSON.
@@ -203,5 +247,6 @@ apiResponse:
 ## See also
 
 - [Expression functions](/reference/expression-functions#data-files) - every function and option
+- [`load_document` reference](/reference/resources/loader) - every input and type
 - [Make a report](/workflow/reports) - CSV files and tables
 - [Excel, Word and PowerPoint files](/workflow/office-files)
