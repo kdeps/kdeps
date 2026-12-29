@@ -97,6 +97,8 @@ func TestTools_ListAndCall(t *testing.T) {
 		toolPDFPages,
 		toolPDFWrite,
 		toolPython,
+		toolQRRead,
+		toolQRWrite,
 		toolSearchLocal,
 		toolSheetRead,
 		toolSheetWrite,

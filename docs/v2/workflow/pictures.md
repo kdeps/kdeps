@@ -15,6 +15,8 @@ People send pictures: a photo of a receipt, a scan, a screenshot, a product phot
 | A JPEG or PNG of a WebP, BMP or TIFF picture | [`image_write`](#change-the-format) |
 | A photo without its date and place, before it goes to other people | [`image_write`](#what-the-copy-does-not-keep) |
 | The text in a picture | [`ocr_image`](/workflow/resources/ocr) |
+| The QR code or the barcode in a picture | [`qr_read`](/workflow/qr-codes#read-the-code-in-a-picture) |
+| A new QR code or barcode | [`qr_write`](/workflow/qr-codes) |
 | A model that looks at the picture | [`files:` of a chat](#give-a-picture-to-a-model) |
 | A new picture from a description | [`generate_image`](/workflow/resources/image) |
 

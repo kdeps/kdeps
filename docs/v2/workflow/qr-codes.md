@@ -156,7 +156,7 @@ actionId: scan
 component:
   name: qr_read
   with:
-    file_path: "{{ get('photo').savedTo }}"
+    file_path: "{{ get('photo') }}"       # the photo that telegram_file saved
 ```
 
 </div>

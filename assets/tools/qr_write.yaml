@@ -1,0 +1,63 @@
+version: 1.0.0
+kdeps: ">=3.44.1"
+category: file
+description: Make a QR code or a barcode and save it as a picture file (.png or .svg). A phone that scans the QR code opens the link, joins the Wi-Fi network, saves the contact or starts the email. Use it when a person asks for a QR code, for a ticket or a label, or to give a long link to a person who stands in front of a screen or a sheet of paper. It needs no Python. Give text, or one of url, wifi, contact, email, phone, sms and geo.
+constraints: 'The end of file_path chooses the format: .png for a chat, an email, a PDF or a Word file, .svg for a web page or for print. A file that is there is replaced. A QR code holds up to about 2900 bytes, and a short text makes a code that is easier to scan: for a long text, give the address of a page. type is qr by default; the barcodes are code128 (letters and digits), code39, code93, ean13, ean8, upca, upce (numbers of products), itf, codabar, and datamatrix for small labels. An EAN or UPC number gets its last digit when it comes without. color must be darker than background.'
+outputFormat: '{"file_path", "format", "type", "text" (what a scanner reads), "width", "height", "bytes"}, and "notes" for what the picture had to change'
+seeAlso: qr_read, html_write, pdf_write, word_write, image_write
+parameters:
+  file_path:
+    type: string
+    description: 'Path of the new picture (.png or .svg). kdeps makes its folder when it is not there'
+    required: true
+  text:
+    type: string
+    description: 'What a scanner reads from the code: a link, a number or any text. Give it, or one of the next seven'
+  url:
+    type: string
+    description: 'A web address. It must start with https:// or http://'
+  wifi:
+    type: object
+    description: 'A Wi-Fi network that a phone joins: {"ssid": "Cafe", "password": "espresso"}. Also "security" (WPA by default, WEP, or none for an open network) and "hidden": true'
+  contact:
+    type: object
+    description: 'A person that a phone adds to its contacts: {"name": "Ada Lovelace", "phone": "+44 20 7946 0000", "email": "ada@example.com"}. Also "org", "title", "url", "address", "note"'
+  email:
+    type: object
+    description: 'An email that a phone starts: {"to": "hello@example.com", "subject": "Table for two", "body": "..."}'
+  phone:
+    type: string
+    description: 'A phone number that a phone calls: +31 20 123 4567'
+  sms:
+    type: object
+    description: 'A text message that a phone starts: {"to": "+31 6 1234 5678", "text": "STOP"}'
+  geo:
+    type: object
+    description: 'A place on the map: {"latitude": 52.3676, "longitude": 4.9041}'
+  type:
+    type: string
+    description: 'qr (default), datamatrix, code128, code39, code93, ean13, ean8, upca, upce, itf or codabar'
+  size:
+    type: integer
+    description: 'Pixels of each side of a QR code, 20 to 4000. Default 300'
+  width:
+    type: integer
+    description: 'For a barcode: pixels from left to right. Without it, as wide as the bars need'
+  height:
+    type: integer
+    description: 'For a barcode: pixels from top to bottom. Default 120'
+  level:
+    type: string
+    description: 'For a QR code: how much of it can be dirty or hidden and still scan. L (7%), M (15%, default), Q (25%) or H (30%). A higher level makes a code with more squares'
+  margin:
+    type: integer
+    description: 'The white border, in squares of the code. Default 4 for a QR code and 10 for a barcode, which scanners need'
+  color:
+    type: string
+    description: 'The colour of the code, as #1e40af. Default black'
+  background:
+    type: string
+    description: 'The colour behind the code. Default white'
+  label:
+    type: string
+    description: 'For a barcode: the text under the bars. Without it, the text of the code; false for no text'

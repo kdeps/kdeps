@@ -401,6 +401,91 @@ YAML
     fi
 }
 
+# Test: qr_write makes a QR code and a barcode, qr_read reads them back with
+# what the text is for, the code goes into a PDF, and qr() gives it as text.
+test_qr_codes() {
+    local pkg_dir="$WORK_DIR/qrcodes" result
+    mkdir -p "$pkg_dir"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: qr-codes-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: wifi
+    component:
+      name: qr_write
+      with:
+        file_path: out/wifi.png
+        wifi:
+          ssid: Cafe Guests
+          password: espresso
+        size: 240
+  - actionId: product
+    flow:
+      requires: [wifi]
+    component:
+      name: qr_write
+      with:
+        file_path: out/product.png
+        type: ean13
+        text: "590123412345"
+  - actionId: vector
+    flow:
+      requires: [product]
+    component:
+      name: qr_write
+      with:
+        file_path: out/link.svg
+        url: https://kdeps.com
+        color: "#1e40af"
+  - actionId: scan
+    flow:
+      requires: [vector]
+    component:
+      name: qr_read
+      with:
+        file_path: out/wifi.png
+  - actionId: bars
+    flow:
+      requires: [scan]
+    component:
+      name: qr_read
+      with:
+        file_path: out/product.png
+  - actionId: ticket
+    flow:
+      requires: [bars]
+    component:
+      name: pdf_write
+      with:
+        file_path: out/ticket.pdf
+        content: "# Guest Wi-Fi\n\n![Scan to join](wifi.png)\n"
+  - actionId: answer
+    flow:
+      requires: [ticket]
+    apiResponse:
+      response:
+        made: "{{ get('wifi').type }} {{ get('wifi').width }}x{{ get('wifi').height }}, {{ get('product').type }} {{ get('product').text }}, {{ get('vector').format }}"
+        scan: "{{ get('scan').count }} {{ get('scan').codes[0].kind }} {{ get('scan').codes[0].fields.ssid }} {{ get('scan').codes[0].fields.password }}"
+        bars: "{{ get('bars').codes[0].type }} {{ get('bars').codes[0].text }}"
+        text: "{{ qr('https://kdeps.com', {size: 120}) | hasPrefix('<svg ') }} {{ barcode('Order-1') contains '>Order-1</text>' }}"
+YAML
+    result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    if [[ "$result" == *'qr 240x240, ean13 5901234123457, svg'* &&
+        "$result" == *'"scan": "1 wifi Cafe Guests espresso"'* && "$result" == *'"bars": "ean13 5901234123457"'* &&
+        "$result" == *'"text": "true true"'* &&
+        "$(head -c 4 "$pkg_dir/out/wifi.png" 2>/dev/null | tail -c 3)" == "PNG" &&
+        "$(cat "$pkg_dir/out/link.svg" 2>/dev/null)" == *'fill="#1e40af"'* &&
+        "$(head -c 4 "$pkg_dir/out/ticket.pdf" 2>/dev/null)" == "%PDF" ]]; then
+        test_passed "qr_write and qr_read components - a Wi-Fi code and a barcode are made, read back, and put in a PDF"
+    else
+        test_failed "qr_write and qr_read components - a Wi-Fi code and a barcode are made, read back, and put in a PDF" "$(echo "$result" | tail -15)"
+    fi
+}
+
 # Test: a PDF and a Word file find the chart that is next to them by its name
 # alone, and the Word file has the picture inside.
 test_document_pictures() {
@@ -1080,6 +1165,7 @@ test_data_files
 test_markdown_and_html
 test_html_write
 test_chart_write
+test_qr_codes
 test_document_pictures
 test_data_tools
 test_image_tools
