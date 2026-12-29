@@ -2,12 +2,13 @@
 
 An expression is a small piece of code in a YAML field. It reads data, compares values and makes text. kdeps uses [expr-lang](https://expr-lang.org/) for expressions.
 
-## The three places
+## Where you write one
 
 | Place | How you write it | Example |
 | :--- | :--- | :--- |
 | In a text | Inside <span v-pre>`{{ }}`</span> | <span v-pre>`prompt: "Summarize {{ get('text') }}"`</span> |
-| As a value or a statement | With no braces | `answer: get('llm').message.content` |
+| As a value | With no braces, or inside braces | `answer: get('llm').message.content` |
+| As a statement in `before:` or `after:` | With no braces | `- set('clean', trim(get('q')))` |
 | As a condition | With no braces, true or false | `- get('q') != ''` |
 
 <div v-pre>
@@ -45,6 +46,25 @@ apiResponse:
 | Read a field of an output | `get('llm').message.content` |
 
 Put an expression that has a `:` in quotes, as YAML needs: `kind: "len(get('q')) > 100 ? 'long' : 'short'"`.
+
+## A value with no braces
+
+In a value field, such as a field of `apiResponse`, kdeps must decide if a text is an expression or plain text. It reads the text as an expression when it has `get(`, `set(`, `info(`, `env(`, `len(` or `file(`, an operator such as `==` or `&&`, or a field access such as `input.name`. It keeps other text as it is.
+
+<div v-pre>
+
+```yaml
+response:
+  a: get('q')                      # an expression: the value of q
+  b: input('q')                    # plain text: the reply has "input('q')"
+  c: "{{ input('q') }}"            # an expression: braces always work
+  d: "{{ secret('shop_key') }}"    # an expression
+  n: "{{ len(get('q')) }}"         # a number stays a number
+```
+
+</div>
+
+If you are not sure, use braces. `before:`, `after:`, `check:` and `skip:` are always expressions and need no braces.
 
 ## Common mistakes
 
