@@ -294,7 +294,7 @@ chat:
 
 ## OpenAI: legacy token param
 
-Older OpenAI-compatible servers (Azure, some self-hosted) expect `max_tokens` instead of `max_completion_tokens`. Set `openAILegacyMaxTokens: true` to send the old parameter name.
+Older OpenAI-compatible servers (Azure, some self-hosted) expect `max_tokens` instead of `max_completion_tokens`. Set `openAILegacyMaxTokens: true` to send the old parameter name. For the models that kdeps runs itself (llamafile and GGUF), kdeps always sends `max_tokens`.
 
 ```yaml
 # resources/example.yaml

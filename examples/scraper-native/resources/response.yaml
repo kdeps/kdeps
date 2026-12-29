@@ -6,4 +6,4 @@ apiResponse:
   success: true
   response:
     url: "{{ get('url') }}"
-    summary: "{{ output('summarize').summary }}"
+    summary: "{{ output('summarize').message.content }}"

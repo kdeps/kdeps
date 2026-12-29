@@ -12,6 +12,7 @@ chat:
     name: llama3.2:3b
     timeout: 5m
     maxTokens: 400          # a small model can repeat itself without end
+    openAILegacyMaxTokens: true  # llamafiles read this name of the limit
     repetitionPenalty: 1.1
   context:
     prompt: |

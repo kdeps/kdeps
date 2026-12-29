@@ -7,6 +7,7 @@ chat:
     name: llama3.2:1b
     timeout: 5m
     maxTokens: 400
+    openAILegacyMaxTokens: true  # llamafiles read this name of the limit
   context:
     prompt: |
       Based on these search results, answer the question: {{ get('query') }}
