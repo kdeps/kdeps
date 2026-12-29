@@ -29,7 +29,7 @@ The caller gets the keys of `response:` under `data`:
 }
 ```
 
-A value that starts with `get(` is an expression. For other calls, such as `input('q')`, write <span v-pre>`"{{ input('q') }}"`</span>. See [A value with no braces](/workflow/expressions#a-value-with-no-braces).
+A value that starts with `get(` is an expression. For other calls, such as `input('q')`, write <span v-pre>`"{{ input('q') }}"`</span>. `kdeps validate` gives a warning for a call with no braces. See [A value with no braces](/workflow/expressions#a-value-with-no-braces).
 
 To answer with a picture, a sound or a PDF, name the file: `file: out/report.pdf`. The caller gets the file in place of the JSON.
 

@@ -203,6 +203,7 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 
 	wa.Issues = append(wa.Issues, detectUnknownStepRoutes(workflow)...)
 	wa.Issues = append(wa.Issues, detectResponseMistakes(workflow)...)
+	wa.Issues = append(wa.Issues, detectBareValues(workflow)...)
 
 	// 12. agent: steps in a workflow that is in no agency.
 	wa.Issues = append(wa.Issues, detectAgentCalls(workflow)...)

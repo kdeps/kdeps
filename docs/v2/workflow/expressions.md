@@ -64,7 +64,21 @@ response:
 
 </div>
 
+A `prompt:` and each value below `with:` are text. Only the part in braces is an expression there, so `get('q')` with no braces also stays as it is.
+
 If you are not sure, use braces. `before:`, `after:`, `check:` and `skip:` are always expressions and need no braces.
+
+`kdeps validate` gives a warning when a value is one function call with no braces and kdeps keeps it as text. The warning names the file, the line and the correction:
+
+<div v-pre>
+
+```text
+warning: resources/response.yaml:8:8: the value "input('q')" has no {{ }}, so the caller gets this text. To send its result, write "{{ input('q') }}"
+```
+
+</div>
+
+The check reads `apiResponse` values, `prompt:`, `with:` values, `onError.fallback` and `items`. It does not read the code of a `python` script or an `exec` command.
 
 ## Common mistakes
 
@@ -74,7 +88,7 @@ If you are not sure, use braces. `before:`, `after:`, `check:` and `skip:` are a
 | <span v-pre>`- "{{ set('a', 1) }}"`</span> in `before:` | Write the statement with no braces: `- set('a', 1)`. |
 | A text with no braces: `prompt: get('q')` | A `prompt:` is a text: <span v-pre>`prompt: "{{ get('q') }}"`</span>. |
 
-`kdeps validate` finds an expression that cannot run. It names the file and the line.
+`kdeps validate` finds an expression that cannot run, and a function call that has no braces. It names the file and the line.
 
 ## Read next
 
