@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: load_document
   description: Load a document through the kdeps API
-  version: "1.6.0"
+  version: "1.7.0"
 interface:
   inputs:
     - name: source
@@ -12,13 +12,16 @@ interface:
       description: Absolute path to the document
     - name: type
       type: string
-      description: Document type, such as pdf, docx, xlsx, pptx, csv, json, jsonl, xml, yaml, toml, archive (zip, tar) or email (eml, msg, mbox). Omitted types follow the file extension
+      description: Document type, such as pdf, docx, xlsx, pptx, html, markdown, csv, json, jsonl, xml, yaml, toml, archive (zip, tar) or email (eml, msg, mbox). Omitted types follow the file extension
     - name: columns
       type: array
       description: CSV and Excel - optional column filter. Empty loads all columns
     - name: records
       type: string
       description: JSON, XML, YAML and TOML - where the records are, such as orders or Invoice.InvoiceLine. Gives one document for each record
+    - name: sections
+      type: boolean
+      description: Markdown and HTML - true gives one document for each heading with the text below it
     - name: password
       type: string
       description: PDF only - decryption password for encrypted PDFs
@@ -51,6 +54,7 @@ resources:
         type: "{{ get('load_document.type') }}"
         columns: "{{ get('load_document.columns') }}"
         records: "{{ get('load_document.records') }}"
+        sections: "{{ get('load_document.sections') }}"
         password: "{{ get('load_document.password') }}"
         chunkSize: "{{ get('load_document.chunkSize') }}"
         chunkOverlap: "{{ get('load_document.chunkOverlap') }}"

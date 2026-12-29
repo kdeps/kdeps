@@ -57,6 +57,9 @@ type LoaderConfig struct {
 	// Records is the path to the records of a data file (json, yaml, toml,
 	// xml), such as orders or Invoice.InvoiceLine: a document for each one.
 	Records string `yaml:"records,omitempty"`
+	// Sections gives a document for each heading of a Markdown or HTML file,
+	// with the text below it, and not one document for the file.
+	Sections bool `yaml:"sections,omitempty"`
 	// PDF-only: optional decryption password
 	Password string `yaml:"password,omitempty"`
 

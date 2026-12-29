@@ -195,29 +195,34 @@ func (e *Executor) Execute(
 
 //nolint:gochecknoglobals // static extension->loader-type map
 var extensionLoaderTypes = map[string]string{
-	".pdf":  "pdf",
-	".html": "html",
-	".htm":  "html",
-	".csv":  "csv",
-	".docx": "docx",
-	".epub": "epub",
-	".rtf":  "rtf",
-	".odt":  "odt",
-	".xlsx": "xlsx",
-	".xlsm": "xlsx",
-	".ods":  "ods",
-	".pptx": "pptx",
-	".odp":  "odp",
-	".eml":  typeEmail,
-	".msg":  typeEmail,
-	".mbox": typeEmail,
-	".zip":  typeArchive,
-	".tar":  typeArchive,
-	".tgz":  typeArchive,
-	".gz":   typeArchive,
-	".bz2":  typeArchive,
-	".tbz":  typeArchive,
-	".tbz2": typeArchive,
+	".pdf":      "pdf",
+	".html":     typeHTML,
+	".htm":      typeHTML,
+	".md":       typeMarkdown,
+	".markdown": typeMarkdown,
+	".mdown":    typeMarkdown,
+	".mkd":      typeMarkdown,
+	".mdx":      typeMarkdown,
+	".csv":      "csv",
+	".docx":     "docx",
+	".epub":     "epub",
+	".rtf":      "rtf",
+	".odt":      "odt",
+	".xlsx":     "xlsx",
+	".xlsm":     "xlsx",
+	".ods":      "ods",
+	".pptx":     "pptx",
+	".odp":      "odp",
+	".eml":      typeEmail,
+	".msg":      typeEmail,
+	".mbox":     typeEmail,
+	".zip":      typeArchive,
+	".tar":      typeArchive,
+	".tgz":      typeArchive,
+	".gz":       typeArchive,
+	".bz2":      typeArchive,
+	".tbz":      typeArchive,
+	".tbz2":     typeArchive,
 }
 
 // DetectTypeFromExtension maps a file's extension to a loader type,
@@ -241,6 +246,16 @@ func loadDocumentsNoted(ctx context.Context, cfg *domain.LoaderConfig) ([]Docume
 	var notRead []NotRead
 	var docs []Document
 	var err error
+	if lower := strings.ToLower(
+		cfg.Source,
+	); strings.HasPrefix(lower, "http://") ||
+		strings.HasPrefix(lower, "https://") {
+		return nil, nil, fmt.Errorf(
+			"loader: %s is an address, and load_document reads a file or a folder: "+
+				"get the text of the page with web_scraper, or save the page with http_request (saveTo) and load that file",
+			cfg.Source,
+		)
+	}
 	switch {
 	case isEmail(cfg):
 		docs, notRead, err = loadMail(ctx, cfg.Source, cfg.Columns)
@@ -321,8 +336,10 @@ func loadDocumentsOfType(ctx context.Context, cfg *domain.LoaderConfig) ([]Docum
 	switch loaderType {
 	case "text":
 		return loadText(ctx, cfg.Source)
-	case "html":
-		return loadHTML(ctx, cfg.Source)
+	case typeHTML:
+		return loadHTML(cfg.Source, cfg.Sections)
+	case typeMarkdown, "md":
+		return loadMarkdown(cfg.Source, cfg.Sections)
 	case "csv":
 		return loadCSV(cfg.Source, cfg.Columns)
 	case "pdf":
@@ -353,7 +370,7 @@ func loadDocumentsOfType(ctx context.Context, cfg *domain.LoaderConfig) ([]Docum
 		return loadNotionDirectory(cfg.Source)
 	}
 	return nil, fmt.Errorf(
-		"loader: unknown type %q (use text, html, html_lynx, csv, json, jsonl, xml, yaml, toml, pdf, docx, xlsx, pptx, odt, ods, odp, epub, rtf, pandoc, textutil, archive, email, directory, notion)",
+		"loader: unknown type %q (use text, markdown, html, html_lynx, csv, json, jsonl, xml, yaml, toml, pdf, docx, xlsx, pptx, odt, ods, odp, epub, rtf, pandoc, textutil, archive, email, directory, notion)",
 		loaderType,
 	)
 }
@@ -370,18 +387,6 @@ func loadText(ctx context.Context, source string) ([]Document, error) {
 	docs, loadErr := documentloaders.NewText(strings.NewReader(text)).Load(ctx)
 	if loadErr != nil {
 		return nil, fmt.Errorf("loader text: %s: %w", source, loadErr)
-	}
-	return fromSchemaDocuments(docs), nil
-}
-
-func loadHTML(ctx context.Context, source string) ([]Document, error) {
-	data, err := readSourceBytes(source)
-	if err != nil {
-		return nil, fmt.Errorf("loader html: %w", err)
-	}
-	docs, loadErr := documentloaders.NewHTML(strings.NewReader(textenc.Text(data, "text/html"))).Load(ctx)
-	if loadErr != nil {
-		return nil, fmt.Errorf("loader html: parse %s: %w", source, loadErr)
 	}
 	return fromSchemaDocuments(docs), nil
 }
@@ -458,7 +463,8 @@ func loadDirectory(ctx context.Context, source string) ([]Document, error) {
 // t with its own loader: such files are not text themselves.
 func extractsText(t string) bool {
 	switch t {
-	case "pdf", "docx", "epub", "rtf", "odt", "xlsx", "ods", "pptx", "odp", typeArchive, typeEmail:
+	case "pdf", "docx", "epub", "rtf", "odt", "xlsx", "ods", "pptx", "odp", typeArchive, typeEmail,
+		typeHTML, typeMarkdown:
 		return true
 	}
 	return false

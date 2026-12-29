@@ -28,8 +28,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/tmc/langchaingo/documentloaders"
-
 	"github.com/kdeps/kdeps/v3/pkg/bundle"
 	"github.com/kdeps/kdeps/v3/pkg/office"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
@@ -205,14 +203,16 @@ func (r partReader) text(name string, data []byte) ([]Document, []NotRead) {
 	}
 	switch strings.ToLower(path.Ext(name)) {
 	case ".html", ".htm":
-		pages, err := documentloaders.NewHTML(strings.NewReader(text)).Load(r.ctx)
-		if err == nil {
-			return fromSchemaDocuments(pages), nil
+		if pages, err := htmlDocuments(text, false); err == nil {
+			return pages, nil
 		}
 	case ".csv":
 		if rows, err := csvDocuments(text, r.columns); !r.whole && err == nil && len(rows) > 0 {
 			return rows, nil
 		}
+	}
+	if !r.whole && isMarkdownName(name) {
+		return markdownDocuments(text, false), nil
 	}
 	return []Document{{Content: text, Metadata: map[string]interface{}{}}}, nil
 }
