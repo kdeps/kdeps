@@ -3,16 +3,21 @@
 // web page. What a picture shows is the real output of those commands.
 //
 // usage: node tools/example-screenshots/capture.mjs [NAME...]
+// With no NAME it takes the pictures that are missing.
 // Needs kdeps on PATH, playwright, and the network (models, web pages).
-import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { execFile, spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const examples = path.resolve(import.meta.dirname, '../../examples');
 const READY_MS = 180_000;
+// Not the sync version: kdeps and its model server write to pipes that this
+// process must keep reading, or they stop.
+const run = promisify(execFile);
 const REPLY_MS = 900_000; // the first reply also downloads the model
 
 const published = () =>
@@ -55,7 +60,7 @@ function start(dir) {
 async function terminal(browser, title, cmds, cwd, file) {
   const parts = [];
   for (const cmd of cmds) {
-    const out = execFileSync('bash', ['-c', cmd], { cwd, encoding: 'utf8', timeout: REPLY_MS, stdio: ['ignore', 'pipe', 'pipe'] });
+    const { stdout: out } = await run('bash', ['-c', cmd], { cwd, timeout: REPLY_MS });
     console.log(`$ ${cmd}\n${out}`);
     if (/"success":\s*false/.test(out)) throw new Error('the request failed: ' + out);
     if (/N\/A has/.test(out)) throw new Error('GitHub gave no star count');
@@ -115,7 +120,7 @@ async function capture(browser, name) {
   }
 }
 
-const names = process.argv.length > 2 ? process.argv.slice(2) : published();
+const names = process.argv.length > 2 ? process.argv.slice(2) : published().filter((name) => !existsSync(path.join(examples, name, 'screenshot.png')));
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let failed = 0;
 for (const name of names) {
