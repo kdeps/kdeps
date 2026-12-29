@@ -1,0 +1,11 @@
+name: frontdesk
+version: "1.0.0"
+type: agency
+description: "AI front desk for a service business: triage, lead capture, reply draft and a log"
+license: Apache-2.0
+tags:
+  - front-desk
+  - triage
+  - lead-capture
+  - customer-service
+  - agency

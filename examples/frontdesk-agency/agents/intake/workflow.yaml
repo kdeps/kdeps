@@ -1,0 +1,311 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/workflow.json
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: frontdesk-intake
+  description: |
+    Entry agent. It screens the message for emergency words, asks the triage and
+    lead agents at the same time, asks the reply agent, saves the inquiry and
+    alerts the team about an emergency.
+  version: "1.0.0"
+  targetActionId: answer
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 17200
+    routes:
+      - path: /api/v1/inquiry
+        methods: [POST]
+        description: Take one customer inquiry, triage it and draft the reply
+      - path: /api/v1/inquiries
+        methods: [GET]
+        description: List the logged inquiries, emergencies first
+  runtime:
+    timezone: "UTC"
+    env:
+      # A message with one of these words is an emergency, whatever the model
+      # answers. A regular expression; a variable of the shell or .env wins.
+      FRONTDESK_EMERGENCY_WORDS: "gas leak|smell of gas|smell gas|carbon monoxide|fire|smoke|sparks|sparking|flood|flooding|burst pipe|sewage|no heat|no heating|no power|locked out|bleeding|chest pain|cannot breathe|can.t breathe"
+
+databases:
+  frontdesk:
+    file: data/frontdesk.db
+    setup: db/
+
+resources:
+  # Step 1a: the triage agent.
+  - actionId: callTriage
+    name: Ask the triage agent
+    validations:
+      methods: [POST]
+      routes: [/api/v1/inquiry]
+      required: [message]
+      rules:
+        - {field: message, type: string, maxLength: 4000}
+      check:
+        - trim(get('message')) != ''
+      error:
+        code: 400
+        message: "'message' is required"
+    flow:
+      onError:
+        action: continue
+        fallback: {urgency: routine, category: general, summary: ""}
+    agent:
+      name: frontdesk-triage
+      params:
+        message: "{{ get('message') }}"
+
+  # Step 1b: the lead agent, beside step 1a.
+  - actionId: callLead
+    name: Ask the lead agent
+    validations:
+      methods: [POST]
+      routes: [/api/v1/inquiry]
+    flow:
+      onError:
+        action: continue
+        fallback: {name: "", phone: "", email: "", address: "", preferred_time: ""}
+    agent:
+      name: frontdesk-lead
+      params:
+        message: "{{ get('message') }}"
+
+  # Step 2: the reply agent. The screen uses no model: a message with one of the
+  # emergency words is an emergency, whatever the triage agent answers.
+  - actionId: callReply
+    name: Ask the reply agent
+    validations:
+      methods: [POST]
+      routes: [/api/v1/inquiry]
+    flow:
+      requires: [callTriage, callLead]
+      onError:
+        action: continue
+        fallback: {reply: ""}
+    agent:
+      name: frontdesk-reply
+      params:
+        message: "{{ get('message') }}"
+        urgency: "{{ (lower(get('message')) matches env('FRONTDESK_EMERGENCY_WORDS', '')) ? 'emergency' : (get('callTriage').urgency in ['emergency', 'urgent', 'routine'] ? get('callTriage').urgency : 'routine') }}"
+        category: "{{ default(get('callTriage').category, 'general') }}"
+        name: "{{ default(input('name'), default(get('callLead').name, '')) }}"
+
+  # Step 3: put the answers together and save them. Fields of the form win over
+  # what the model read. The inquiry is saved also when a model failed.
+  - actionId: save
+    name: Save the inquiry
+    validations:
+      methods: [POST]
+      routes: [/api/v1/inquiry]
+    flow:
+      requires: [callReply]
+    before:
+      - "set('urgency', (lower(get('message')) matches env('FRONTDESK_EMERGENCY_WORDS', '')) ? 'emergency' : (get('callTriage').urgency in ['emergency', 'urgent', 'routine'] ? get('callTriage').urgency : 'routine'))"
+      - set('category', default(get('callTriage').category, 'general'))
+      - set('summary', default(get('callTriage').summary, truncate(get('message'), 140)))
+      - set('leadName', default(input('name'), default(get('callLead').name, '')))
+      - set('leadPhone', default(input('phone'), default(get('callLead').phone, '')))
+      - set('leadEmail', default(input('email'), default(get('callLead').email, '')))
+      - set('leadAddress', default(input('address'), default(get('callLead').address, '')))
+      - "set('replyText', default(get('callReply').reply, get('urgency') == 'emergency' ? 'Thank you. We have marked this as an emergency and a member of the team will call you now.' : 'Thank you for your message. A member of the team will contact you soon.'))"
+    component:
+      name: sql
+      with:
+        connectionName: frontdesk
+        query: |
+          INSERT INTO inquiries
+            (received_at, channel, message, urgency, category, summary, name, phone, email, address, reply, escalated)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          RETURNING id
+        params:
+          - "{{ info('timestamp') }}"
+          - "{{ default(input('channel'), 'web') }}"
+          - "{{ get('message') }}"
+          - "{{ get('urgency') }}"
+          - "{{ get('category') }}"
+          - "{{ get('summary') }}"
+          - "{{ get('leadName') }}"
+          - "{{ get('leadPhone') }}"
+          - "{{ get('leadEmail') }}"
+          - "{{ get('leadAddress') }}"
+          - "{{ get('replyText') }}"
+          - "{{ get('urgency') == 'emergency' ? 1 : 0 }}"
+        format: row
+
+  # Step 4: alert the team about an emergency. FRONTDESK_ALERT_WEBHOOK is an
+  # incoming webhook (Slack, Discord, Teams, ntfy). Without it, the step is skipped.
+  - actionId: alert
+    name: Alert the team
+    validations:
+      methods: [POST]
+      routes: [/api/v1/inquiry]
+      skip:
+        - get('urgency') != 'emergency'
+        - env('FRONTDESK_ALERT_WEBHOOK', '') == ''
+    flow:
+      requires: [save]
+      onError:
+        action: continue
+        fallback: {failed: true}
+    component:
+      name: http_request
+      with:
+        method: POST
+        url: "{{ env('FRONTDESK_ALERT_WEBHOOK', '') }}"
+        headers:
+          Content-Type: application/json
+        data:
+          text: "EMERGENCY inquiry #{{ get('save').id }} ({{ get('category') }}): {{ get('summary') }} | {{ default(get('leadName'), 'no name') }} {{ default(get('leadPhone'), 'no phone') }}"
+        timeout: 10s
+
+  # The log for the team: GET /api/v1/inquiries?status=open
+  - actionId: list
+    name: List the inquiries
+    validations:
+      methods: [GET]
+      routes: [/api/v1/inquiries]
+    component:
+      name: sql
+      with:
+        connectionName: frontdesk
+        query: |
+          SELECT id, received_at, channel, urgency, category, summary, name, phone, email, address, escalated, status
+          FROM inquiries
+          WHERE status = $1
+          ORDER BY CASE urgency WHEN 'emergency' THEN 0 WHEN 'urgent' THEN 1 ELSE 2 END, id DESC
+          LIMIT 200
+        params: ["{{ default(input('status'), 'open') }}"]
+
+  - actionId: answer
+    name: Answer
+    flow:
+      requires: [alert, list]
+    apiResponse:
+      success: true
+      response: "{{ get('list') != nil ? {inquiries: get('list').data, count: len(get('list').data)} : {id: get('save').id, urgency: get('urgency'), category: get('category'), summary: get('summary'), escalated: get('urgency') == 'emergency', alerted: get('alert') != nil && get('alert')?.failed != true, lead: {name: get('leadName'), phone: get('leadPhone'), email: get('leadEmail'), address: get('leadAddress'), preferred_time: default(get('callLead').preferred_time, '')}, reply: get('replyText')} }}"
+
+evals:
+  - name: health
+    request:
+      path: /health
+    assert:
+      status: 200
+
+  - name: rejects an empty message
+    request:
+      method: POST
+      path: /api/v1/inquiry
+      body: {message: "  "}
+    assert:
+      status: 400
+
+  # The model calls the gas smell routine; the screen makes it an emergency.
+  - name: the screen overrules the model for an emergency
+    request:
+      method: POST
+      path: /api/v1/inquiry
+      body:
+        message: "Hi, I can smell gas in my kitchen near the boiler. My number is 555-0101."
+        name: "Ann Lee"
+    mock:
+      callTriage: {urgency: routine, category: heating, summary: "Gas smell near the boiler"}
+      callLead: {name: "A. Lee", phone: "555-0101", email: "", address: "", preferred_time: ""}
+      callReply: {reply: "Ann, please leave the house now. We will call you."}
+    assert:
+      status: 200
+      steps:
+        callReply:
+          with:
+            urgency: emergency
+            name: "Ann Lee"
+        alert:
+          ran: false
+      body:
+        jsonPath:
+          - {path: $.data.urgency, equals: emergency}
+          - {path: $.data.escalated, equals: true}
+          - {path: $.data.alerted, equals: false}
+          - {path: $.data.lead.name, equals: "Ann Lee"}
+          - {path: $.data.lead.phone, equals: "555-0101"}
+          - {path: $.data.reply, contains: "leave the house"}
+
+  - name: an emergency alerts the team webhook
+    env:
+      FRONTDESK_ALERT_WEBHOOK: "https://hooks.example.com/frontdesk"
+    request:
+      method: POST
+      path: /api/v1/inquiry
+      body: {message: "Water is flooding the basement from a burst pipe!", phone: "555-0102"}
+    mock:
+      callTriage: {urgency: emergency, category: plumbing, summary: "Burst pipe, basement flooding"}
+      callLead: {name: "", phone: "", email: "", address: "", preferred_time: ""}
+      callReply: {reply: "Turn off the main water valve. We are on our way."}
+      alert: {status: 200}
+    assert:
+      status: 200
+      steps:
+        alert:
+          ran: true
+          with:
+            url: "https://hooks.example.com/frontdesk"
+      body:
+        jsonPath:
+          - {path: $.data.alerted, equals: true}
+          - {path: $.data.category, equals: plumbing}
+
+  - name: a routine request is logged with no alert
+    env:
+      FRONTDESK_ALERT_WEBHOOK: "https://hooks.example.com/frontdesk"
+    request:
+      method: POST
+      path: /api/v1/inquiry
+      body: {message: "Can I get a quote to replace a kitchen tap next week? ben@example.com", channel: email}
+    mock:
+      callTriage: {urgency: routine, category: quote, summary: "Quote for a kitchen tap"}
+      callLead: {name: "Ben", phone: "", email: "ben@example.com", address: "", preferred_time: "next week"}
+      callReply: {reply: "Thanks Ben, we will send a quote."}
+    assert:
+      status: 200
+      steps:
+        alert:
+          ran: false
+      body:
+        jsonPath:
+          - {path: $.data.urgency, equals: routine}
+          - {path: $.data.escalated, equals: false}
+          - {path: $.data.lead.email, equals: "ben@example.com"}
+          - {path: $.data.lead.preferred_time, equals: "next week"}
+
+  # Every model fails: the inquiry is still saved, with a standard reply.
+  - name: an inquiry is kept when the models fail
+    request:
+      method: POST
+      path: /api/v1/inquiry
+      body: {message: "My sink drips a little.", name: "Cy", phone: "555-0103"}
+    fail:
+      callTriage: "model unavailable"
+      callLead: "model unavailable"
+      callReply: "model unavailable"
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - {path: $.data.urgency, equals: routine}
+          - {path: $.data.category, equals: general}
+          - {path: $.data.lead.name, equals: "Cy"}
+          - {path: $.data.reply, contains: "A member of the team will contact you soon"}
+          - {path: $.data.id, exists: true}
+
+  - name: the log lists emergencies first
+    request:
+      path: /api/v1/inquiries
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - {path: $.data.count, equals: 4}
+          - {path: "$.data.inquiries[0].urgency", equals: emergency}
+          - {path: "$.data.inquiries[3].urgency", equals: routine}

@@ -27,6 +27,8 @@ Each folder has a README with its inputs and a `curl` call.
 | [design-review](./design-review/) | Four parallel reviewers check a design document |
 | [agency](./agency/) | Two agents that call each other, packaged as an agency |
 | [codeguard-agency](./codeguard-agency/) | A code review agency with parallel security and quality checks |
+| [frontdesk-agency](./frontdesk-agency/) | A front desk for a service business: triage, lead capture, a reply draft and a log |
+| [skill-agent](./skill-agent/) | A headless agent that does what a `SKILL.md` says in a folder |
 
 ## Inputs
 

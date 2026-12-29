@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/agency.json
+apiVersion: kdeps.io/v1
+kind: Agency
+
+metadata:
+  name: frontdesk
+  description: |
+    AI front desk for a service business (trades, property management, a clinic,
+    a law firm). It takes each inquiry at any hour, finds the emergencies, takes
+    the contact details, drafts the reply and keeps a log for the team.
+
+    Entry point: POST /api/v1/inquiry  { "message": "...", "name": "...", "phone": "..." }
+  version: "1.0.0"
+  targetAgentId: frontdesk-intake
+
+agents:
+  - agents/intake
+  - agents/triage
+  - agents/lead
+  - agents/reply

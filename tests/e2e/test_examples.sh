@@ -45,6 +45,8 @@ source_isolated "$SCRIPT_DIR/test_examples_webserver_static.sh" test_examples_we
 source_isolated "$SCRIPT_DIR/test_examples_webserver_proxy.sh" test_examples_webserver_proxy.sh
 source_isolated "$SCRIPT_DIR/test_examples_agency.sh" test_examples_agency.sh
 source_isolated "$SCRIPT_DIR/test_examples_codeguard_agency.sh" test_examples_codeguard_agency.sh
+source_isolated "$SCRIPT_DIR/test_examples_frontdesk_agency.sh" test_examples_frontdesk_agency.sh
+source_isolated "$SCRIPT_DIR/test_examples_skill_agent.sh" test_examples_skill_agent.sh
 source_isolated "$SCRIPT_DIR/test_examples_personal_assistant_agency.sh" test_examples_personal_assistant_agency.sh
 source_isolated "$SCRIPT_DIR/test_examples_components.sh" test_examples_components.sh
 source_isolated "$SCRIPT_DIR/test_examples_component_cli.sh" test_examples_component_cli.sh
