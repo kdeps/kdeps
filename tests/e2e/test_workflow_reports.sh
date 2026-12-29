@@ -314,3 +314,57 @@ case "$OUTPUT" in
     '<!doctype html>'*'</html>') test_passed "Reports - the output is the page alone, to write to a file" ;;
     *) test_failed "Reports - the output is the page alone, to write to a file" "got: $(echo "$OUTPUT" | head -3)" ;;
 esac
+
+# Values out of a text: match, matchAll, regexReplace, regexSplit, extract.
+mkdir -p "$TEST_DIR/pull"
+cat > "$TEST_DIR/pull/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: pull-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('mail', input('fileContent'))
+      - |
+        set('order', match(get('mail'), 'order #(?P<series>[A-Z])-(?P<no>\d+)'))
+    apiResponse:
+      response:
+        order: "{{ get('order').series }} {{ get('order').no }}"
+        all: '{{ matchAll(get("mail"), "ORDER #([\w-]+)", {ignore_case: true}) | join("+") }}'
+        emails: "{{ extract(get('mail'), 'email') | join('+') }}"
+        link: "{{ extract(get('mail'), 'link')[0] }}"
+        paid: "{{ extract(get('mail'), 'amount')[0].value }} {{ extract(get('mail'), 'amount')[0].currency }}"
+        date: "{{ extract(get('mail'), 'date')[0] }}"
+        clean: '{{ regexReplace("Call   me\t now", "\s+", " ") }}'
+        swap: '{{ regexReplace("Lee, Ann", "(\w+), (\w+)", "$2 $1") }}'
+        parts: "{{ regexSplit('a, b;c', '\\s*[,;]\\s*') | join('+') }}"
+        word: |
+          {{ get('mail') matches '\bcame\b' }} {{ get("mail") matches "\bcam\b" }}
+        none: '{{ match(get("mail"), "invoice (\d+)") ?? "no invoice" }}'
+YAML
+cat > "$TEST_DIR/mail.txt" <<'TXT'
+Hi, my order #A-10293 and order #B-553 never came. Write me at Ann.Lee@example.com or
+bob@shop.co.uk. I paid EUR 1.299,50 on 12 March 2026. See https://shop.example.com/orders/10293?x=1.
+TXT
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/pull/workflow.yaml" --file "$TEST_DIR/mail.txt" 2> "$TEST_DIR/pull.log") ||
+    cat "$TEST_DIR/pull.log"
+contains "the named parts of a match" '"order": "A 10293"'
+contains "every match, whatever the case" '"all": "A-10293+B-553"'
+contains "the email addresses of a text" '"emails": "Ann.Lee@example.com+bob@shop.co.uk"'
+contains "a link without the full stop after it" '"link": "https://shop.example.com/orders/10293?x=1"'
+contains "an amount as a number" '"paid": "1299.5 EUR"'
+contains "a date as it is written" '"date": "12 March 2026"'
+contains "a pattern replaced" '"clean": "Call me now"'
+contains "the parts of a match in the new text" '"swap": "Ann Lee"'
+contains "a text split at a pattern" '"parts": "a+b+c"'
+contains "a word edge in a pattern" '"word": "true false'
+contains "no match gives no value" '"none": "no invoice"'
+OUTPUT=$(cd "$TEST_DIR/pull" && sed 's/invoice (\\d+)/invoice (?=x)/' workflow.yaml > bad.yaml && mkdir -p bad &&
+    mv bad.yaml bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate names a pattern that is not valid" "cannot look ahead or back"
+OUTPUT=$(cd "$TEST_DIR/pull" && sed "s/^        none: .*/        none: \"{{ match(get('mail'), '\\\\d+') }}\"/" workflow.yaml | sed 's/\\\\d/\\d/' > bad/workflow.yaml &&
+    "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate explains a backslash in double quotes" "in double quotes YAML reads"

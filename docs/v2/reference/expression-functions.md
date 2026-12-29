@@ -13,6 +13,7 @@ Every function available in kdeps expressions - usable in any field that support
 | Read or write CSV, XML, YAML, TOML or JSONL | [CSV and tables](#csv-and-tables) and [Data files](#data-files) |
 | Change Markdown and HTML, or draw a chart | [Markdown and HTML](#markdown-and-html) and [Charts](#charts) |
 | Say what changed between two texts, tables or records | [Compare](#compare) |
+| Get values out of a text with a pattern, or its email addresses and amounts | [Patterns](#patterns) |
 | Change, split or match text | [String operations](#string-operations) |
 | Round or format a number | [Numbers](#numbers) |
 | Work with dates, times and durations | [Date & time](#date-time) |
@@ -624,6 +625,54 @@ similarity('kitten', 'sitting')                               # 0.6154
 similarity(get('name'), get('other'), {ignore_case: true}) > 0.8
 ```
 
+## Patterns
+
+See [Get values out of a text](/workflow/extract-text) for full examples, and for how to write a backslash in YAML.
+
+### Match(text, pattern, settings?)
+The first place in a text that a regular expression matches, or nothing. A pattern without `( )` gives the text that matched, one `( )` gives the text of that part, several give a list, and parts with a name, `(?P<name>...)`, give a record.
+
+- **ignore_case**: `true` to count `A` and `a` as the same.
+
+```yaml
+match(get('mail'), '[A-Z]-\d+')                         # 'A-10293'
+match(get('mail'), 'order (\w+)', {ignore_case: true})  # the part in ( )
+match(get('mail'), '(?P<series>[A-Z])-(?P<no>\d+)').no  # '10293'
+match(get('mail'), 'invoice (\d+)') ?? 'none'
+```
+
+### MatchAll(text, pattern, settings?)
+A list with every match, each in the shape that `match` gives. The list is empty when nothing matches.
+
+```yaml
+matchAll(get('mail'), '[A-Z]-\d+')                      # ['A-10293', 'B-553']
+len(matchAll(get('log'), 'ERROR'))
+```
+
+### RegexReplace(text, pattern, with, settings?)
+The text with every match replaced. In `with`, `$1` is the first `( )` part of the match and `${name}` a part with a name. `replace()` looks for a text as it is written, and this function for a pattern.
+
+```yaml
+regexReplace(get('text'), '\s+', ' ')
+regexReplace('Lee, Ann', '(\w+), (\w+)', '$2 $1')       # 'Ann Lee'
+```
+
+### RegexSplit(text, pattern, settings?)
+The parts of a text between the matches of a pattern.
+
+```yaml
+regexSplit('a, b;c', '\s*[,;]\s*')                       # ['a', 'b', 'c']
+```
+
+### Extract(text, kind)
+A list of the values of one kind in a text, in the order they stand there: `email`, `link`, `phone`, `number`, `amount`, `date`, `hashtag`, `mention`, `ip`, `iban` or `card`. `number` gives numbers, `amount` gives records with `text`, `value` and `currency`, and the other kinds give texts.
+
+```yaml
+extract(get('mail'), 'email')                            # ['ann@example.com']
+first(extract(get('mail'), 'link')) ?? 'no link'
+sum(map(extract(get('invoice'), 'amount'), .value))
+```
+
 ## String operations
 
 ### Case conversion
@@ -675,7 +724,7 @@ A function can also follow a `|`, which passes the value on its left as the firs
 
 ### String matching
 
-`contains`, `startsWith`, `endsWith`, and `matches` are infix operators, not functions.
+`contains`, `startsWith`, `endsWith`, and `matches` are infix operators, not functions. `matches` gives true or false: for the text that matched, use [`match()`](#match-text-pattern-settings).
 
 ```yaml
 # resources/example.yaml

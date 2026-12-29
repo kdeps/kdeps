@@ -57,6 +57,38 @@ func detectUnknownFunctions(workflow *domain.Workflow) []AnalysisIssue {
 	return issues
 }
 
+// detectPatternMistakes reports a pattern in quotes that is not valid, a kind
+// that extract() does not have, and replace() or split() with a pattern.
+func detectPatternMistakes(workflow *domain.Workflow) []AnalysisIssue {
+	var issues []AnalysisIssue
+	for _, r := range workflow.Resources {
+		var expressions []string
+		for _, s := range append(resourceExpressionStrings(r), stepStrings(r)...) {
+			blocks, _ := expression.Blocks(s)
+			expressions = append(expressions, blocks...)
+		}
+		for _, s := range bareExpressions(r) {
+			if !strings.Contains(s, "{{") {
+				expressions = append(expressions, s)
+			}
+		}
+		var mistakes, doubts []string
+		for _, e := range expressions {
+			m, d := expression.PatternProblems(e)
+			mistakes, doubts = append(mistakes, m...), append(doubts, d...)
+		}
+		add := func(severity string, messages []string) {
+			slices.Sort(messages)
+			for _, message := range slices.Compact(messages) {
+				issues = append(issues, AnalysisIssue{ActionID: r.ActionID, Severity: severity, Message: message})
+			}
+		}
+		add(severityError, mistakes)
+		add(severityWarning, doubts)
+	}
+	return issues
+}
+
 func unknownFunctionMessage(name string) string {
 	hint := "see https://kdeps.com/reference/expression-functions"
 	if use := otherLanguages(name); use != "" {
@@ -136,6 +168,40 @@ func compareNames(name string) string {
 	case "levenshtein", "distance", "editdistance", "fuzzy", "fuzzymatch", "ratio", "similar", "similartext",
 		"stringsimilarity", "jaccard", "sequencematcher":
 		return "similarity(a, b)"
+	default:
+		return patternNames(name)
+	}
+}
+
+// patternNames is otherLanguages for the functions that get values out of a
+// text with a pattern.
+func patternNames(name string) string {
+	switch strings.ToLower(name) {
+	case "regex", "regexp", "regexmatch", "regexfind", "regexextract", "regex_match", "regex_search", "search",
+		"re_search", "preg_match", "firstmatch", "capture", "regexpextract", "regex_extract":
+		return "match(text, pattern)"
+	case "findall", "regexfindall", "regex_findall", "re_findall", "preg_match_all", "scan", "extractall",
+		"allmatches", "matches", "regexmatches", "captures", "grep":
+		return "matchAll(text, pattern)"
+	case "regex_replace", "regexpreplace", "replaceregex", "replacepattern", "re_sub", "gsub", "sub",
+		"preg_replace", "replaceall", "regexsub", "resub":
+		return "regexReplace(text, pattern, with)"
+	case "regex_split", "regexpsplit", "splitregex", "re_split", "preg_split", "splitpattern":
+		return "regexSplit(text, pattern)"
+	case "emails", "extractemails", "findemails", "getemails", "parseemails":
+		return "extract(text, 'email')"
+	case "urls", "links", "extracturls", "extractlinks", "findurls", "findlinks", "geturls":
+		return "extract(text, 'link')"
+	case "phones", "phonenumbers", "extractphones", "findphones":
+		return "extract(text, 'phone')"
+	case "numbers", "extractnumbers", "findnumbers", "parsenumbers", "digits":
+		return "extract(text, 'number')"
+	case "amounts", "prices", "money", "extractamounts", "parsemoney", "parseprice":
+		return "extract(text, 'amount')"
+	case "dates", "extractdates", "finddates", "parsedates":
+		return "extract(text, 'date')"
+	case "hashtags", "mentions":
+		return "extract(text, 'hashtag')"
 	default:
 		return ""
 	}

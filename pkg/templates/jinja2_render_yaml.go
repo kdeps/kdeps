@@ -110,6 +110,11 @@ func (r *Rendered) Error(err error) error {
 			text += "; if the value of " + m[1] + " is a text, put it in quotes: " + quoted(m[1])
 		}
 	}
+	if strings.Contains(text, "found unknown escape character") {
+		text += `: in double quotes YAML reads \ as the start of a sign of its own, so a pattern such as ` +
+			`"\d+" needs \\d there. Or put the value in single quotes, with double quotes inside: ` +
+			`'{{ match(text, "\d+") }}'`
+	}
 	if text == err.Error() {
 		return err
 	}

@@ -158,6 +158,10 @@ func syntaxHint(text, reason string) string {
 			return fmt.Sprintf(". Write %q in place of %q", words[1], words[0])
 		}
 	}
+	if strings.Contains(reason, "literal not terminated") {
+		return `. A quote does not close. If the line has " #" in it, as a pattern for "order #12" has, YAML ` +
+			`reads that as the start of a comment: write the expression on the line below "- |"`
+	}
 	if strings.Count(text, "(") > strings.Count(text, ")") {
 		if strings.HasSuffix(strings.TrimSpace(text), ",") {
 			return `. YAML reads " #" as the start of a comment: write the expression on the line below "- |"`
