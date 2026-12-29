@@ -255,6 +255,14 @@ func TestGoldenPath_NewProjectPage(t *testing.T) {
 	assert.Contains(t, page, "body.data.answer")
 	assert.Contains(t, string(response), "\n    answer: ", "the response has the field that the page reads")
 
+	// The page says when PyBot answered: the response names the model of the chat step.
+	assert.Contains(t, string(response), "\n    model: get('llm').model\n")
+	llm, err := os.ReadFile(filepath.Join(dir, "resources", "llm.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(llm), "\n    name: pybot\n")
+	assert.Contains(t, page, "body.data.model !== 'pybot'")
+	assert.Contains(t, page, "kdeps model llama3.2")
+
 	require.NotNil(t, wf.Settings.WebServer)
 	require.Len(t, wf.Settings.WebServer.Routes, 1)
 	assert.Equal(t, "/", wf.Settings.WebServer.Routes[0].Path)

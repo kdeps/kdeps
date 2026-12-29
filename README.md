@@ -80,7 +80,7 @@ curl -X POST http://localhost:16395/api/v1/chat \
 ```
 
 ```json
-{"success": true, "data": {"answer": "Hi there - what do you need?"}}
+{"success": true, "data": {"answer": "Hi there - what do you need?", "model": "pybot"}}
 ```
 
 The first project answers with PyBot, a rule-based chatbot (14 MB, needs `python3`). The reply also has a `meta` part with the id of the request.

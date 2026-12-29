@@ -13,3 +13,5 @@ apiResponse:
   response:
     # chat output is the raw response object; the reply text is at .message.content
     answer: get('llm').message.content
+    # the model that answered: the page in public/ says when it is PyBot
+    model: get('llm').model
