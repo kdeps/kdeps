@@ -86,12 +86,13 @@ func TestFiles_Zip(t *testing.T) {
 		"__MACOSX/._orders.csv", "x",
 		"2026/.DS_Store", "x",
 		"../../etc/passwd", "root",
+		"a/..b/c..txt", "dots",
 	)
 	assert.Equal(t, bundle.Zip, bundle.Kind(data))
 	files, skipped, err := bundle.Files("in.zip", data, bundle.Limits{})
 	require.NoError(t, err)
 	assert.Empty(t, skipped)
-	assert.Equal(t, []string{"orders.csv", "2026/notes/note.txt", "etc/passwd"}, names(files))
+	assert.Equal(t, []string{"orders.csv", "2026/notes/note.txt", "etc/passwd", "file-4"}, names(files))
 	assert.Equal(t, "Friday", string(files[1].Data))
 }
 

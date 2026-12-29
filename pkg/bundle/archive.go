@@ -226,7 +226,7 @@ func (r *reader) zip(data []byte) error {
 		if entry.NonUTF8 {
 			name = textenc.Text([]byte(name), "")
 		}
-		name = clean(name)
+		name = r.safe(name)
 		if !r.wanted(name, entry.FileInfo().IsDir()) {
 			continue
 		}
@@ -266,7 +266,7 @@ func (r *reader) tar(src io.Reader) error {
 		if err != nil {
 			return fmt.Errorf("tar: %w", err)
 		}
-		name := clean(header.Name)
+		name := r.safe(header.Name)
 		if !r.wanted(name, header.Typeflag != tar.TypeReg) {
 			continue
 		}
@@ -276,6 +276,17 @@ func (r *reader) tar(src io.Reader) error {
 		}
 		r.files = append(r.files, File{Name: name, Data: content})
 	}
+}
+
+// safe is the name of a file of an archive that cannot lead out of a folder
+// when somebody joins it to a path. A name that still has ".." in it after
+// clean, such as "a..b", is replaced by a number.
+func (r *reader) safe(name string) string {
+	name = clean(name)
+	if strings.Contains(name, "..") {
+		return fmt.Sprintf("file-%d", len(r.files)+len(r.skipped)+1)
+	}
+	return name
 }
 
 // clean is the name of a file of an archive with / between its parts, and
