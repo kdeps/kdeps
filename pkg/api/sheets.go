@@ -224,7 +224,11 @@ func changeDocument(path string, change func([]byte) ([]byte, error)) error {
 	if err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".kdeps-*")
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("cannot create the folder %q: %w", dir, bareError(err))
+	}
+	tmp, err := os.CreateTemp(dir, ".kdeps-*")
 	if err != nil {
 		return bareError(err)
 	}
