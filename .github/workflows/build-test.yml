@@ -834,7 +834,9 @@ jobs:
         run: |
           prefix="lint-linux-$(cat .golangci-lint-version)-"
           echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
-          echo "key=$prefix${{ hashFiles('go.sum') }}-$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          # Braces: with $prefix directly before the hash, the shell read both
+          # as one variable name and the key was "-<date>".
+          echo "key=${prefix}${{ hashFiles('go.sum') }}-$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - id: lookup
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
