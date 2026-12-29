@@ -1,6 +1,6 @@
 # Zip files and saved emails
 
-People often send many files as one: a zip of invoices, the export of a folder, or an email that they saved with its attachments. An agent can read the files in a zip or tar archive, and a saved email with its attachments. You need no other program for this.
+People often send many files as one: a zip of invoices, the export of a folder, or an email that they saved with its attachments. An agent can read the files in a zip or tar archive, and a saved email with its attachments. It can also unpack them, and make a zip of its own files. You need no other program for this.
 
 | File | What a step or a model gets |
 |---|---|
@@ -139,6 +139,56 @@ component:
 The first document is the email. Its `metadata` has `from`, `to`, `subject`, `date` and the names of the `attachments`. After it come the documents of each attachment that has text, with `metadata.filename`. An email that is attached to the email gives a document too.
 
 A mailbox gives these documents for each email. `metadata.email` is the number of the email in the mailbox, and `metadata.total_emails` how many there are.
+
+## Unpack an archive, or save the attachments of an email
+
+To read the text of the files, you do not need to unpack anything. Unpack when a step needs the files themselves: a picture for [`ocr_image`](/reference/resources/ocr), a sheet for [`sheet_read`](/workflow/office-files#read-the-rows-of-any-sheet), or a form for [`pdf_form_read`](/workflow/pdf).
+
+<div v-pre>
+
+```yaml
+# resources/unpack.yaml
+actionId: unpack
+component:
+  name: archive_read
+  with:
+    file_path: "{{ get('file', 'filepath') }}"
+    extract_to: work/upload
+    files: ["*.pdf", "*.xlsx"]     # without it, all files
+```
+
+</div>
+
+`get('unpack').paths` is the path of each unpacked file, and `get('unpack').files` has the `name` and the `size` of each. kdeps makes the folder. A file of the same name in the folder is replaced.
+
+Without `extract_to`, `archive_read` only lists the files.
+
+`file_path` can be a saved email too. Then the files are its attachments. For a mailbox, the attachments of each email go in a folder with the number of the email: `1/invoice.pdf`, `2/photo.jpg`.
+
+A name in an archive cannot put a file outside the folder: kdeps refuses a name with `..` in it.
+
+## Make a zip
+
+`archive_write` puts files and folders in one archive, for a download or an attachment:
+
+```yaml
+# resources/pack.yaml
+actionId: pack
+component:
+  name: archive_write
+  with:
+    file_path: out/reports.zip
+    sources:
+      - out/report.pdf
+      - out/charts                                    # a folder, with all its files
+      - {file: out/data.csv, name: orders-2026.csv}   # with another name in the archive
+```
+
+`get('pack')` has `file_path`, `files` (how many) and `bytes`. The end of `file_path` chooses the kind: `.zip`, `.tar.gz`, `.tgz` or `.tar`. An archive that is there is replaced. Links in a folder are left out, and `notes` names them.
+
+To send the archive, give its path to [`email_send`](/workflow/resources/email) in `attachments`.
+
+In an [agent loop](/workflow/agent-loop/), the model has both as tools: `archive_read` and `archive_write`.
 
 ## What kdeps does not read
 

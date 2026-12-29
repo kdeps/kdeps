@@ -1,0 +1,18 @@
+version: 1.0.0
+kdeps: ">=3.43.3"
+category: file
+description: List the files of a zip or tar archive, or the attachments of a saved email (.eml, .msg, .mbox), and unpack them in a folder. Use it when a person sends many files as one and the next step needs the files themselves, such as a picture for ocr_image.
+constraints: 'Without extract_to it only lists. For the text of the files, use load_document on the archive: no unpacking is needed. A file of the same name in the folder is replaced. It does not read 7z and RAR files, or files with a password.'
+outputFormat: '{"files": [{"name", "size"}], "count"}, and with extract_to also {"extract_to", "paths": [the path of each unpacked file]}. "notRead" when a file was left out'
+seeAlso: archive_write, load_document
+parameters:
+  file_path:
+    type: string
+    description: 'Path of the archive (.zip, .tar, .tar.gz, .tgz, .tar.bz2, .gz) or of the saved email (.eml, .msg, .mbox)'
+    required: true
+  extract_to:
+    type: string
+    description: 'A folder to unpack the files in. kdeps makes it when it is not there'
+  files:
+    type: array
+    description: 'Only these files: names or patterns, such as ["*.pdf", "2026/orders.csv", "photos"]. Without it, all files'

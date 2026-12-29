@@ -1,0 +1,16 @@
+version: 1.0.0
+kdeps: ">=3.43.3"
+category: file
+description: Make a zip or tar.gz archive of files and folders. Use it to give a person many files as one download or one attachment.
+constraints: 'The end of file_path chooses the kind: .zip, .tar.gz, .tgz or .tar. An archive that is there is replaced. A folder goes in with its name and all its files; links are left out.'
+outputFormat: '{"file_path", "files": how many, "bytes"}. "notes" when there is something to know'
+seeAlso: archive_read
+parameters:
+  file_path:
+    type: string
+    description: 'Path of the new archive, such as out/reports.zip. kdeps makes its folder when it is not there'
+    required: true
+  sources:
+    type: array
+    description: 'The files and folders to put in it. An item is a path, or an object with file and name (the name in the archive), such as {"file": "out/a.csv", "name": "orders.csv"}'
+    required: true

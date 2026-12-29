@@ -65,6 +65,8 @@ func TestTools_ListAndCall(t *testing.T) {
 		toolApprovalList,
 		toolApprovalRequest,
 		toolApprovalRevoke,
+		toolArchiveRead,
+		toolArchiveWrite,
 		toolBashExec,
 		toolBashJobList,
 		toolBashJobStop,
