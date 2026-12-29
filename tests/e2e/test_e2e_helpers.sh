@@ -45,6 +45,26 @@ else
     test_failed "timeout returns as soon as the command exits" "took ${TIMEOUT_ELAPSED}s, shim waited out the sleep"
 fi
 
+# The Windows stand-in for timeout, called by name so every OS tests it.
+trap ': e2e-helper-check' INT
+_kdeps_timeout_shim 5 true
+if trap -p INT | grep -q 'e2e-helper-check'; then
+    test_passed "the timeout stand-in keeps the traps of the shell that calls it"
+else
+    test_failed "the timeout stand-in keeps the traps of the shell that calls it" "the INT trap is gone"
+fi
+trap - INT
+
+TIMEOUT_START=$(date +%s)
+_kdeps_timeout_shim 1 sleep 20
+SHIM_RC=$?
+TIMEOUT_ELAPSED=$(( $(date +%s) - TIMEOUT_START ))
+if [ "$SHIM_RC" -ne 0 ] && [ "$TIMEOUT_ELAPSED" -le 8 ]; then
+    test_passed "the timeout stand-in stops a command that runs too long (${TIMEOUT_ELAPSED}s)"
+else
+    test_failed "the timeout stand-in stops a command that runs too long" "rc=$SHIM_RC after ${TIMEOUT_ELAPSED}s"
+fi
+
 if ! command -v python3 >/dev/null 2>&1; then
     test_skipped "wait_for_kdeps_port (python3 not available)"
 else

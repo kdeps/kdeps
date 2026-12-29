@@ -417,32 +417,51 @@ export -f llm_server_crashed skip_or_fail_llm
 # never wrap kdeps. Install a bash watchdog on Windows; on macOS use gtimeout
 # when GNU timeout is missing.
 _kdeps_timeout_shim() {
+    # In the shell of the suite the traps below would replace its own: after
+    # the first timeout the TERM trap of e2e.sh and the EXIT trap of the test
+    # script were gone, so a TERM ended the shard with exit code 3840 and no
+    # line that names the scenario. A subshell keeps them.
+    if [ "${BASH_SUBSHELL:-0}" -eq 0 ]; then
+        ( _kdeps_timeout_run "$@" )
+        return $?
+    fi
+    _kdeps_timeout_run "$@"
+}
+
+_kdeps_timeout_run() {
     local secs="$1"; shift
+    # The watchdog stops by itself when this file is gone. It is never
+    # killed, and it never signals a pid after the command has ended: a
+    # number that Windows has given to another process by then.
+    local flag="${TMPDIR:-/tmp}/kdeps-timeout.$$.${BASHPID:-0}.$RANDOM"
+    : > "$flag"
     # An async job gets /dev/null as stdin when job control is off; keep the pipe.
     "$@" <&0 &
     local pid=$!
     # The watchdog must not inherit stdout/stderr: inside $(...) or a pipeline the
-    # capture stays open until `sleep $secs` exits, so every call took the full
-    # timeout on Windows (killing the subshell does not kill its sleep).
+    # capture stays open until the watchdog exits. It sleeps a second at a time,
+    # so it is gone at most a second after the command.
     (
-        sleep "$secs"
-        kill "$pid" 2>/dev/null || true
+        i=0
+        while [ "$i" -lt "$secs" ] && [ -e "$flag" ]; do
+            sleep 1
+            i=$((i + 1))
+        done
+        if [ -e "$flag" ]; then
+            kill "$pid" 2>/dev/null || true
+        fi
     ) >/dev/null 2>&1 </dev/null &
-    local wdog=$!
-    trap 'kill "$pid" "$wdog" 2>/dev/null || true' EXIT TERM INT
+    trap 'rm -f "$flag"; kill "$pid" 2>/dev/null || true' EXIT TERM INT
     wait "$pid"
     local rc=$?
-    # Do not wait on the sleeper. On Windows Git Bash, wait after kill of a
-    # `sleep N` job can block until the original N seconds elapse, which made
-    # every `timeout 30 kdeps run` take a full 30s even when kdeps exited in 1s.
-    kill "$wdog" 2>/dev/null || true
+    rm -f "$flag"
     trap - EXIT TERM INT
     return $rc
 }
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*)
         timeout() { _kdeps_timeout_shim "$@"; }
-        export -f timeout _kdeps_timeout_shim
+        export -f timeout _kdeps_timeout_shim _kdeps_timeout_run
         ;;
     Darwin)
         if command -v gtimeout >/dev/null 2>&1; then
@@ -458,7 +477,7 @@ case "$(uname -s)" in
             export -f timeout
         elif ! command -v timeout >/dev/null 2>&1; then
             timeout() { _kdeps_timeout_shim "$@"; }
-            export -f timeout _kdeps_timeout_shim
+            export -f timeout _kdeps_timeout_shim _kdeps_timeout_run
         fi
         ;;
 esac
