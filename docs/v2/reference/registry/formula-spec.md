@@ -82,7 +82,7 @@ type: kdeps-component    # harness | event | action | preset | tool | command | 
 github: kdeps/packages
 tarball: https://raw.githubusercontent.com/kdeps/packages/main/assets/components/web_search/1.0.1.yaml
 sha256: 5a2844c4...      # SHA256 of that YAML file
-description: 'kdeps kdeps-component: web_search'
+description: Search the web through the kdeps API
 tags: [kdeps, kdeps-component]
 license: Apache-2.0
 dependencies:            # the item's requires:, as package names; omitted when it has none

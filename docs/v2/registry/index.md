@@ -14,8 +14,17 @@ server.
 kdeps search invoice                  # find packages
 kdeps install <name>                  # install one of them
 kdeps install <owner>/<repo>          # or one from any public GitHub repository
-kdeps exec <name>                     # run an installed agent
+kdeps exec <name> --dev               # run an installed agent; --dev makes an API token on the first run
 kdeps create <owner>/<repo>@v1.0.0    # print a formula to publish yours
+```
+
+## Install an example
+
+Each folder of [`examples/`](https://github.com/kdeps/kdeps/tree/main/examples) installs by its path:
+
+```bash
+kdeps install kdeps/kdeps:examples/chatgpt-clone
+kdeps exec chatgpt-clone --dev        # then open http://localhost:16395
 ```
 
 ## Read next

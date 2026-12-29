@@ -18,7 +18,7 @@ touch it.
 kdeps search invoice                  # find packages
 kdeps install <name>                  # install one of them
 kdeps install <owner>/<repo>          # or one from any public GitHub repository
-kdeps exec <name>                     # run an installed agent
+kdeps exec <name> --dev               # run an installed agent; --dev makes an API token on the first run
 kdeps create <owner>/<repo>@v1.0.0    # print a formula to publish yours
 ```
 

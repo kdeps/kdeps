@@ -42,7 +42,7 @@ version: 1.0.0
 type: workflow
 description: Reads invoices
 YEOF
-printf 'apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: invoice-bot\n' > "$FR_DIR/pkg/workflow.yaml"
+printf 'apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: invoice-bot\ndeploy:\n  apiServer:\n    portNum: 16395\n' > "$FR_DIR/pkg/workflow.yaml"
 (cd "$FR_DIR/pkg" && tar -czf "$FR_DIR/www/invoice-bot-1.0.0.kdeps" kdeps.pkg.yaml workflow.yaml)
 
 FR_PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("",0)); print(s.getsockname()[1]); s.close()')
@@ -90,11 +90,17 @@ else
     test_failed "formula registries - info" "$OUT"
 fi
 
-OUT=$(fr install invoice-bot)
+OUT=$(unset KDEPS_API_AUTH_TOKEN; fr install invoice-bot)
 if output_grep "Downloading invoice-bot@1.0.0" "$OUT" && [ -f "$FR_HOME/agents/invoice-bot/workflow.yaml" ]; then
     test_passed "formula registries - install downloads the formula's archive and installs the agent"
 else
     test_failed "formula registries - install" "$OUT"
+fi
+
+if output_grep "kdeps exec invoice-bot --dev" "$OUT"; then
+    test_passed "formula registries - the next step of an agent with an API makes its token"
+else
+    test_failed "formula registries - next step makes the API token" "$OUT"
 fi
 
 OUT=$(fr install invoice-bot@9.9.9)

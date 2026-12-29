@@ -229,14 +229,11 @@ func formulaFor(id string, it IndexItem, assetsDir, fileBase string) (Formula, e
 	}, nil
 }
 
-// describe is the file's top-level description, or a generic one.
+// describe is the item's own purpose (see ItemDescription), or a generic one.
 func describe(file, typ, name string) string {
-	var doc struct {
-		Description string `yaml:"description"`
-	}
-	if data, err := os.ReadFile(file); err == nil && yaml.Unmarshal(data, &doc) == nil {
-		if d := strings.TrimSpace(doc.Description); d != "" {
-			return firstLine(d)
+	if data, err := os.ReadFile(file); err == nil {
+		if d := ItemDescription(data); d != "" {
+			return d
 		}
 	}
 	return "kdeps " + typ + ": " + name

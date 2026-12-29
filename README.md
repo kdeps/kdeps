@@ -59,6 +59,13 @@ kdeps model llama3.2      # optional: switch from PyBot (rule-based) to a 1.1 GB
 kdeps add http_request fetch  # add a step; kdeps info components lists the others
 ```
 
+Or install a ready-made agent from [`examples/`](examples) and run it from any folder:
+
+```bash
+kdeps install kdeps/kdeps:examples/chatgpt-clone   # a private chat page, with local models
+kdeps exec chatgpt-clone --dev                     # then open http://localhost:16395
+```
+
 See the [installation guide](https://kdeps.com/start/installation) and the [quickstart](https://kdeps.com/workflow/quickstart).
 
 ## What you can build
