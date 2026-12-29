@@ -34,6 +34,12 @@ kdeps runs AI agents on your own computer or server. You write what an agent doe
 
 **New here?** Do the [quickstart](#quickstart) below. It takes about five minutes and downloads no model.
 
+<p align="center">
+  <a href="https://kdeps.com/workflow/quickstart">
+    <img src="docs/v2/public/demo/quickstart.gif" alt="Terminal recording: kdeps new my-agent makes a project, kdeps run --dev starts the server, and a curl command gets a JSON answer." width="760">
+  </a>
+</p>
+
 ## Why kdeps
 
 - **Runs while you sleep.** Schedules and listeners (Telegram, Slack, Discord, WhatsApp, webhooks, websockets, files, folders, news feeds, a Chrome tab) start a run for each event, every day, with no one at the keyboard.

@@ -23,6 +23,7 @@ import { h, nextTick, onMounted, watch } from 'vue'
 import { useRoute, type Theme } from 'vitepress'
 import StepBadge from './StepBadge.vue'
 import HeroCode from './HeroCode.vue'
+import HeroInstall from './HeroInstall.vue'
 import MegaNav from './MegaNav.vue'
 import HomeWhoNeedsThis from './HomeWhoNeedsThis.vue'
 import HomeGitNative from './HomeGitNative.vue'
@@ -105,6 +106,7 @@ export default {
     return h(DefaultTheme.Layout, null, {
       'nav-bar-content-before': () => h(MegaNav),
       'doc-before': () => h(StepBadge),
+      'home-hero-actions-after': () => h(HeroInstall),
       'home-hero-after': () => h(HeroCode),
       'layout-bottom': () => h(CookieNotice),
     })
