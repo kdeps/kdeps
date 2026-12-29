@@ -19,6 +19,8 @@
 package agent
 
 import (
+	"mime"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -125,6 +127,72 @@ func TestTelegramFile_SavesTheFile(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, named, saved)
 	assert.FileExists(t, named)
+}
+
+// telegram_send_file sends a picture as a photo and another file as a
+// document, and `as` chooses the other one.
+func TestTelegramSendFile_PhotoOrDocument(t *testing.T) {
+	noBatchTokens(t)
+	t.Setenv("TELEGRAM_TOKEN", "")
+	d, ok := toolDefinitions["telegram_send_file"]
+	require.True(t, ok)
+	require.NoError(t, d.HTTP.Validate())
+	dir := t.TempDir()
+	for _, name := range []string{"chart.PNG", "report.pdf", "chart.svg"} {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("bytes of "+name), 0o600))
+	}
+
+	for _, tc := range []struct {
+		file, as, method, field string
+	}{
+		{"chart.PNG", "", "sendPhoto", "photo"},
+		{"report.pdf", "", "sendDocument", "document"},
+		{"chart.svg", "", "sendDocument", "document"},
+		{"chart.PNG", "document", "sendDocument", "document"},
+		{"report.pdf", "Photo", "sendPhoto", "photo"},
+	} {
+		t.Run(tc.file+" "+tc.as, func(t *testing.T) {
+			api := newFakeAPI(t, http.StatusOK, `{"ok":true,"result":{"message_id":7}}`)
+			tool := declaredTool(t, "telegram_send_file", map[string]string{"TELEGRAM_BOT_TOKEN": "123:abc"})
+			args := map[string]any{
+				"chat_id": "42", "file_path": filepath.Join(dir, tc.file),
+				"caption": "Sales by month", "reply_to": float64(9),
+			}
+			if tc.as != "" {
+				args["as"] = tc.as
+			}
+			out, err := tool.Execute(args)
+			require.NoError(t, err)
+			assert.Contains(t, out, `"message_id":7`)
+
+			req := api.last(t)
+			assert.Equal(t, http.MethodPost, req.Method)
+			assert.Equal(t, "api.telegram.org", req.Host)
+			assert.Equal(t, "/bot123:abc/"+tc.method, req.Path)
+			_, params, err := mime.ParseMediaType(req.Header.Get("Content-Type"))
+			require.NoError(t, err)
+			form, err := multipart.NewReader(strings.NewReader(req.Body), params["boundary"]).ReadForm(1 << 20)
+			require.NoError(t, err)
+			assert.Equal(t, []string{"42"}, form.Value["chat_id"])
+			assert.Equal(t, []string{"Sales by month"}, form.Value["caption"])
+			assert.Equal(t, []string{`{"message_id": 9}`}, form.Value["reply_parameters"])
+			require.Len(t, form.File, 1)
+			require.Len(t, form.File[tc.field], 1)
+			assert.Equal(t, tc.file, form.File[tc.field][0].Filename)
+		})
+	}
+
+	// Only what is given is sent, and a file that is not there is an error
+	// before any request.
+	api := newFakeAPI(t, http.StatusOK, `{"ok":true}`)
+	tool := declaredTool(t, "telegram_send_file", map[string]string{"TELEGRAM_BOT_TOKEN": "123:abc"})
+	_, err := tool.Execute(map[string]any{"chat_id": "42", "file_path": filepath.Join(dir, "report.pdf")})
+	require.NoError(t, err)
+	assert.NotContains(t, api.last(t).Body, "caption")
+	assert.NotContains(t, api.last(t).Body, "reply_parameters")
+	_, err = tool.Execute(map[string]any{"chat_id": "42", "file_path": filepath.Join(dir, "none.png")})
+	require.ErrorContains(t, err, "telegram_send_file: open ")
+	assert.Equal(t, 1, api.count())
 }
 
 // A text over the limit of the service goes out as more than one message.

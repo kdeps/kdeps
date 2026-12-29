@@ -305,7 +305,7 @@ A configured [identity](/reference/advanced-config#agent-identity) takes priorit
 | `airtable_get`, `airtable_post`, `airtable_patch` | `AIRTABLE_TOKEN`, `AIRTABLE_API_KEY` or vault `airtable_token` | Read, create and change Airtable records; `airtable_delete` deletes one (asks a person) |
 | `stripe_get` | `STRIPE_SECRET_KEY`, `STRIPE_API_KEY` or vault `stripe_secret_key` | Read Stripe customers, payments and invoices |
 | `stripe_post` | same as `stripe_get` | Create and change Stripe objects; a person approves each call (T2) |
-| `telegram_get`, `telegram_post`, `telegram_file` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_TOKEN` or vault `telegram_bot_token` | Read the Telegram Bot API, send and edit messages, save a file that a user sent |
+| `telegram_get`, `telegram_post`, `telegram_file`, `telegram_send_file` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_TOKEN` or vault `telegram_bot_token` | Read the Telegram Bot API, send and edit messages, save a file that a user sent, send a picture or a file |
 | `discord_get`, `discord_post` | `DISCORD_BOT_TOKEN` or vault `discord_bot_token` | Read Discord channels and messages, send messages |
 | `whatsapp_post` | `WHATSAPP_ACCESS_TOKEN` or vault `whatsapp_access_token` | Send WhatsApp messages (Cloud API) |
 | `jira_get`, `jira_post`, `jira_put` | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` or their vault secrets | Read, create and edit Jira issues |

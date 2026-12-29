@@ -1,0 +1,42 @@
+version: 1.0.0
+kdeps: ">=3.44.1"
+description: 'Send a file to a Telegram chat. A picture (.png, .jpg, .jpeg, .webp) goes as a photo that the chat shows, and another file as a document that the user can open or save. Use it to answer with a chart of chart_write, a PDF of pdf_write, a sheet or a photo. Returns the JSON of Telegram, with result.message_id. Requires TELEGRAM_BOT_TOKEN, TELEGRAM_TOKEN or the vault secret telegram_bot_token.'
+constraints: 'Telegram takes a photo up to 10 MB and makes it smaller for the chat; send a picture with as "document" to keep it as it is. A document can be up to 50 MB. A caption has at most 1024 characters. An .svg file goes as a document: for a chart in the chat, make a .png.'
+seeAlso: telegram_post, telegram_file, chart_write, image_write
+parameters:
+  chat_id:
+    type: string
+    description: 'The chat to send to: message.chat.id of the message that the bot answers, or @channelname'
+    required: true
+  file_path:
+    type: string
+    description: 'Path of the file to send'
+    required: true
+  caption:
+    type: string
+    description: 'A text below the file, at most 1024 characters'
+  as:
+    type: string
+    description: 'photo or document. Without it: photo for a .png, .jpg, .jpeg or .webp file, document for another file'
+  reply_to:
+    type: integer
+    description: 'The message_id of the message that this one answers'
+http:
+  env:
+    TOKEN: [TELEGRAM_BOT_TOKEN, TELEGRAM_TOKEN, "secret:telegram_bot_token"]
+  method: POST
+  # The host is fixed. The token is part of the URL path. The three templates
+  # below choose the same thing: sendPhoto with the field photo for a picture,
+  # sendDocument with the field document for another file.
+  url: 'https://api.telegram.org/bot{{.env.TOKEN}}/{{$e := lower (ext (print .args.file_path))}}{{$as := lower (print .args.as)}}{{if and (ne $as "document") (or (eq $as "photo") (eq $e ".png") (eq $e ".jpg") (eq $e ".jpeg") (eq $e ".webp"))}}sendPhoto{{else}}sendDocument{{end}}'
+  headers:
+    User-Agent: kdeps
+  files:
+    photo: '{{$e := lower (ext (print .args.file_path))}}{{$as := lower (print .args.as)}}{{if and (ne $as "document") (or (eq $as "photo") (eq $e ".png") (eq $e ".jpg") (eq $e ".jpeg") (eq $e ".webp"))}}{{.args.file_path}}{{end}}'
+    document: '{{$e := lower (ext (print .args.file_path))}}{{$as := lower (print .args.as)}}{{if and (ne $as "document") (or (eq $as "photo") (eq $e ".png") (eq $e ".jpg") (eq $e ".jpeg") (eq $e ".webp"))}}{{else}}{{.args.file_path}}{{end}}'
+  form:
+    chat_id: '{{.args.chat_id}}'
+    caption: '{{.args.caption}}'
+    reply_parameters: '{{if .args.reply_to}}{"message_id": {{int .args.reply_to}}}{{end}}'
+  paths: [file_path]
+  timeout: 120s

@@ -23,10 +23,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -121,6 +123,34 @@ func TestHTTPToolSpec_Timeout(t *testing.T) {
 	_, err := callDeclaredHTTPTool(context.Background(), "slow",
 		&HTTPToolSpec{Method: "GET", URL: srv.URL, Timeout: "50ms"}, nil, nil)
 	require.ErrorContains(t, err, "slow: request:")
+}
+
+// A tool can choose the field of its file: a file template that renders
+// empty is left out, and a call with no file at all is an error.
+func TestDeclaredHTTPTool_MultipartFileFieldIsChosen(t *testing.T) {
+	var fields []string
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		require.NoError(t, r.ParseMultipartForm(1<<20))
+		fields = slices.Sorted(maps.Keys(r.MultipartForm.File))
+	}))
+	t.Cleanup(srv.Close)
+	file := filepath.Join(t.TempDir(), "a.PNG")
+	require.NoError(t, os.WriteFile(file, []byte("png"), 0o600))
+	s := &HTTPToolSpec{
+		Method: "POST",
+		URL:    srv.URL,
+		Files: map[string]string{
+			"photo":    `{{if eq (lower (ext .args.file)) ".png"}}{{.args.file}}{{end}}`,
+			"document": `{{if ne (lower (ext .args.file)) ".png"}}{{.args.file}}{{end}}`,
+		},
+	}
+	_, err := callDeclaredHTTPTool(context.Background(), "send", s, map[string]any{"file": file}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"photo"}, fields)
+
+	s.Files = map[string]string{"photo": "{{.args.other}}"}
+	_, err = callDeclaredHTTPTool(context.Background(), "send", s, map[string]any{"file": file}, nil)
+	require.EqualError(t, err, "send: no file to send")
 }
 
 func TestDeclaredHTTPTool_MultipartFilesAndForm(t *testing.T) {

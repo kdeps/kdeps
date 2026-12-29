@@ -64,7 +64,8 @@ type HTTPToolSpec struct {
 	Headers map[string]string `yaml:"headers,omitempty"`
 	Body    string            `yaml:"body,omitempty"`
 	// Files sends a multipart/form-data body: each key is a form field, each
-	// value a template rendering the path of the file to upload. Form holds
+	// value a template rendering the path of the file to upload (an empty one
+	// is left out, so a template can choose the field of the file). Form holds
 	// the text fields (templates; an empty one is left out). Body is unused.
 	Files map[string]string `yaml:"files,omitempty"`
 	Form  map[string]string `yaml:"form,omitempty"`
@@ -172,6 +173,8 @@ var declaredToolFuncs = template.FuncMap{
 	// ext is the end of a file name with its dot: {{ext "photos/file_1.jpg"}} is .jpg.
 	"ext":      path.Ext,
 	"contains": strings.Contains,
+	// lower is the text in small letters: {{lower (ext .args.file_path)}} is .png for A.PNG.
+	"lower": strings.ToLower,
 	// isObject reports whether v is a JSON object, not a text, list or number.
 	"isObject": func(v any) bool { _, ok := v.(map[string]any); return ok },
 	"add":      func(a, b int) int { return a + b },
@@ -549,6 +552,7 @@ func isEmptyValue(v any) bool {
 // multipartBody renders Files and Form into a multipart/form-data body.
 func (s *HTTPToolSpec) multipartBody(r declaredRenderer) (io.Reader, string, error) {
 	var buf bytes.Buffer
+	files := 0
 	mw := multipart.NewWriter(&buf)
 	for _, k := range slices.Sorted(maps.Keys(s.Form)) {
 		v, err := r.render("form "+k, s.Form[k])
@@ -564,9 +568,16 @@ func (s *HTTPToolSpec) multipartBody(r declaredRenderer) (io.Reader, string, err
 		if err != nil {
 			return nil, "", err
 		}
-		if err = addFilePart(mw, k, strings.TrimSpace(p)); err != nil {
+		if p = strings.TrimSpace(p); p == "" {
+			continue // as an empty text field: a tool can choose the field of its file
+		}
+		files++
+		if err = addFilePart(mw, k, p); err != nil {
 			return nil, "", fmt.Errorf("%s: %w", r.name, err)
 		}
+	}
+	if files == 0 {
+		return nil, "", fmt.Errorf("%s: no file to send", r.name)
 	}
 	if err := mw.Close(); err != nil {
 		return nil, "", err
