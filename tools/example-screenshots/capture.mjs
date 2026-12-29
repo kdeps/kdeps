@@ -102,6 +102,9 @@ async function sendForm(page) {
   const text = await result.innerText();
   console.log(text);
   if ((await result.getAttribute('data-state')) !== 'done') throw new Error('the page shows an error: ' + text);
+  // A player shows the length of its sound once the sound is loaded.
+  await page.waitForFunction(() => [...document.querySelectorAll('audio')].every((a) => a.duration > 0));
+  await page.waitForTimeout(2000);
 }
 
 async function sendChat(page) {
