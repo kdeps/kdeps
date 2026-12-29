@@ -1,21 +1,58 @@
 # Error handling (onError)
 
-`onError` sets what happens when a resource fails: retry, use a fallback value, or log and continue. Without it, any error stops the workflow.
+`onError` says what kdeps does when a step fails. With no `onError`, a failed step stops the run and the caller gets the error.
+
+## The three choices
+
+| `action` | What happens | Use it for |
+| :--- | :--- | :--- |
+| `fail` | The run stops. This is the default. | A step that the result needs |
+| `continue` | The run goes on. Later steps get the `fallback` value. | A step that is good to have, not necessary |
+| `retry` | kdeps does the step again, then uses the `fallback` or fails. | A network call that can fail for a short time |
+
+## Try again, then use a fallback
 
 ```yaml
-# resources/example.yaml
+# resources/rate.yaml
+actionId: rate
+component:
+  name: http_request
+  with:
+    url: "https://api.example.com/rate"
+    timeout: 5s
+flow:
+  onError:
+    action: retry
+    maxRetries: 3            # the total of attempts, the first included
+    retryDelay: "1s"         # the wait after the first failed attempt
+    backoff: 2               # then 2s, then 4s
+    fallback:
+      status: "unavailable"  # what get('rate') gives after the last attempt
+```
+
+When the API does not answer, a later step that reads `get('rate')` gets the fallback, and the caller gets a reply:
+
+```json
+{"success": true, "data": {"rate": {"status": "unavailable"}}}
+```
+
+## Handle only some errors
+
+```yaml
 flow:
   onError:
     action: continue
     fallback:
       status: "timeout"
-    when:
+    when:                    # one true line is sufficient; other errors stop the run
       - error.type == 'TIMEOUT'
       - error.message contains 'deadline exceeded'
 ```
 
+`onError` is for a step that fails when it runs. To refuse a bad request before a step runs, use [Validation](/workflow/validation).
+
 ## Read next
 
-- [Error handling (onError) reference](/reference/workflow/error-handling) - every key, option and detail
-- [Validation and control flow](/workflow/validation) - Input validation
-- [Expression helpers](/workflow/expression-helpers) - Helper functions
+- [Error handling reference](/reference/workflow/error-handling) - every key, the `error` object and the error types
+- [Validation and control flow](/workflow/validation) - checks before a step runs
+- [Troubleshooting](/reference/troubleshooting) - what an error message means

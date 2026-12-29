@@ -1,21 +1,59 @@
 # Secrets
 
-The vault keeps API keys and passwords encrypted in `secrets.age`. A workflow reads a secret with `secret('NAME')`. The file is safe to commit and ships inside the appliance; only the vault password comes from outside.
+A secret is an API key, a token or a password. Keep it in the vault, not in a YAML file. The vault is the file `secrets.age`, encrypted with a password. A workflow reads a secret with `secret('NAME')`.
 
 ```text
-kdeps secret set NAME -> secrets.age (encrypted) -> secret('NAME') when the resource runs
+kdeps secret set NAME -> secrets.age (encrypted) -> secret('NAME') in a step
 ```
 
-Store the value once, then use it in a resource:
+## Store a secret and use it
 
-```yaml
-# kdeps secret set github_token   (asks for the value and the vault password)
-headers:
-  Authorization: "Bearer {{ secret('github_token') }}"   # decrypted at run time, never written to disk
-```
+1. In the project folder, store the value. kdeps asks for the value and for the vault password.
+
+   ```bash
+   kdeps secret set github_token
+   ```
+
+2. Read it in a resource.
+
+   <div v-pre>
+
+   ```yaml
+   # resources/issues.yaml
+   actionId: issues
+   component:
+     name: http_request
+     with:
+       url: "https://api.github.com/repos/kdeps/kdeps/issues"
+       headers:
+         Authorization: "Bearer {{ secret('github_token') }}"
+   ```
+
+   </div>
+
+3. Run the project. In a terminal, kdeps asks for the vault password one time.
+
+`kdeps secret list` shows the names, never the values. `kdeps secret rm NAME` removes one.
+
+## What to commit
+
+| File | Commit it? |
+| :--- | :--- |
+| `secrets.age` in the project | Yes. It is encrypted, and it ships with the project. |
+| `.env` | No. `kdeps new` puts it in `.gitignore`. |
+| A key in a YAML file | Never write one there. |
+
+## On a server
+
+A server has no terminal for the password. Give it one of these:
+
+| Set | What it does |
+| :--- | :--- |
+| `KDEPS_VAULT_PASSWORD` | Opens the vault that ships with the project. |
+| `KDEPS_SECRET_GITHUB_TOKEN` | Gives one secret with no vault: `KDEPS_SECRET_` and the name in upper case. |
 
 ## Read next
 
 - [Secrets reference](/reference/workflow/secrets) - vault files, commands, password sources, `config.yaml`
-- [Data access](/workflow/data-access) - `get()`, `env()` and the other accessors
-- [Docker](/deploy/docker) - give the appliance its vault password, or each secret as `KDEPS_SECRET_<NAME>`
+- [Connectors](/workflow/resources/connectors) - `github_get`, `slack_post` and others read their token from the vault
+- [Docker](/deploy/docker) - give a container its vault password or its secrets
