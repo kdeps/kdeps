@@ -1,5 +1,5 @@
 name: skill-agent
-version: "1.0.0"
+version: "1.0.1"
 type: workflow
 description: "A headless agent from a skill: it does what a SKILL.md says in the folder where it runs"
 license: Apache-2.0

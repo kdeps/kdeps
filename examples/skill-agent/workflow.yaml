@@ -10,7 +10,7 @@ metadata:
     the folder where kdeps runs. No person is in the loop.
 
     Entry point: POST /api/v1/run  { "task": "Review the changes since main" }
-  version: "1.0.0"
+  version: "1.0.1"
   targetActionId: answer
 
 deploy:
@@ -84,7 +84,7 @@ resources:
                 description: "For log: the number of commits (default 10)"
       loop:
         tools: [read_file, list_files, search_local, subagent]
-        maxRounds: {{ env.SKILL_MAX_ROUNDS | default(40) }}
+        maxRounds: 40
 
   # The git_read tool of the agent. The checks run on each call: only the four
   # operations that read, and no value that git can take for an option.

@@ -54,6 +54,8 @@ A skill that fits has these properties:
   "Assumptions".
 - It only reads. This agent has no tool that writes.
 
+The agent stops after 40 model calls for one request (`loop.maxRounds` in `workflow.yaml`).
+
 ## What the agent can do
 
 | Tool | Use |
@@ -71,7 +73,6 @@ step checks each call of `git_read`.
 | Variable | Default | Use |
 |---|---|---|
 | `SKILL` | `mattpocock/skills/skills/engineering/code-review` | The skill |
-| `SKILL_MAX_ROUNDS` | `40` | Model calls for one request |
 
 ## Model
 
