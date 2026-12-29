@@ -30,64 +30,66 @@ This example demonstrates advanced HTTP client capabilities in kdeps:
 
 ## 📋 API Endpoints
 
+Start the example:
+
+```bash
+kdeps run examples/http-advanced
+```
+
 ### GET /api/v1/http-demo
-**Bearer Token Authentication with Caching:**
-- Calls `https://httpbin.org/bearer` with Bearer token auth
-- Responses cached for 5 minutes
-- Automatic retries on server errors
 
-**Response:**
-```json
-{
-  "statusCode": 200,
-  "headers": {
-    "content-type": "application/json",
-    "authorization": "[REDACTED]"
-  },
-  "body": {
-    "authenticated": true,
-    "token": "your-bearer-token-here"
-  },
-  "url": "https://httpbin.org/bearer",
-  "method": "GET"
-}
+Two calls run: `https://httpbin.org/bearer` with a Bearer token (kept for 5 minutes, with retries on server errors), and `https://httpbin.org/get` with the TLS and redirect settings.
+
+```bash
+curl "http://localhost:16395/api/v1/http-demo" \
+  -H "Authorization: Bearer $(kdeps config --token)"
 ```
 
-### POST /api/v1/http-demo
-**API Key Authentication with POST Data:**
-- Sends JSON payload to `https://httpbin.org/post`
-- Uses `X-API-Key` header for authentication
-- Includes custom headers and request body
-- Aggressive retry strategy for resilience
+The reply has the full result of each call. A call that did not run for this method is `null`:
 
-**Request Body:**
 ```json
 {
-  "message": "Hello from KDeps!",
-  "timestamp": "2024-01-15T10:30:00Z",
-  "user_id": "12345"
-}
-```
-
-**Response:**
-```json
-{
-  "statusCode": 200,
-  "headers": {
-    "content-type": "application/json"
-  },
-  "body": {
-    "data": {
-      "message": "Hello from KDeps!",
-      "timestamp": "2024-01-15T10:30:00Z",
-      "user_id": "12345"
+  "success": true,
+  "data": {
+    "authenticated_call": {
+      "statusCode": 200,
+      "status": "200 OK",
+      "headers": {"Content-Type": "application/json"},
+      "body": "{\"authenticated\": true, \"token\": \"your-bearer-token-here\"}",
+      "data": {"authenticated": true, "token": "your-bearer-token-here"}
     },
-    "headers": {
-      "X-Api-Key": "[REDACTED]"
-    }
+    "proxy_tls_call": {"statusCode": 200, "status": "200 OK", "data": {}},
+    "api_key_call": null,
+    "summary": {"total_calls": 3, "timestamp": "2026-01-15T10:30:00Z", "workflow_version": "1.0.0"}
   }
 }
 ```
+
+`body` is the text of the answer and `data` is the same answer as JSON.
+
+### POST /api/v1/http-demo
+
+One call runs: a JSON body to `https://httpbin.org/post`, with the key in the `X-API-Key` header and more retries.
+
+```bash
+curl -X POST "http://localhost:16395/api/v1/http-demo" \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+The reply has `api_key_call` with the answer of httpbin (it repeats the body and the headers that it got), and `null` for the two GET calls.
+
+### Your own token and key
+
+The token and the key are placeholders. Give your own as query parameters:
+
+```bash
+curl "http://localhost:16395/api/v1/http-demo?api_token=your-token" \
+  -H "Authorization: Bearer $(kdeps config --token)"
+```
+
+The Bearer call keeps its answer for 5 minutes, so a new token shows after that time or after a restart.
 
 ## ⚙️ Configuration Examples
 
@@ -160,40 +162,9 @@ component:
       caFile: "/path/to/ca.crt"
 ```
 
-## 🧪 Testing the Features
+## 🧪 Retry test
 
-1. **Bearer Token Authentication:**
-```bash
-curl "http://localhost:16395/api/v1/http-demo"
-# Uses cached response on subsequent calls
-```
-
-2. **API Key Authentication:**
-```bash
-curl -X POST "http://localhost:16395/api/v1/http-demo" \
-  -H "Content-Type: application/json" \
-  -d '{"custom_header": "test-value"}'
-```
-
-3. **Simulate Failures** (for retry testing):
-```bash
-# Temporarily change URLs to non-existent endpoints
-# Watch logs for retry attempts with exponential backoff
-```
-
-## 🔧 Environment Variables
-
-Set these environment variables for authentication:
-
-```bash
-export API_TOKEN="your-bearer-token-here"
-export API_KEY="your-api-key-here"
-```
-
-Or pass them as query parameters:
-```bash
-curl "http://localhost:16395/api/v1/http-demo?api_token=your-token&api_key=your-key"
-```
+Change a URL in `resources/` to an address that does not answer, start the example again, and send the request. kdeps tries the call again, as `retry:` says, before the step fails.
 
 ## 🚀 Performance Benefits
 
