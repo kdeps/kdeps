@@ -356,7 +356,7 @@ func snapshot(ctx context.Context, top, parent string) (string, error) {
 		return "", err
 	}
 	env := []string{"GIT_INDEX_FILE=" + own}
-	if _, err = git(ctx, top, env, "add", "--all"); err != nil {
+	if err = addAll(ctx, top, env); err != nil {
 		return "", err
 	}
 	tree, err := git(ctx, top, env, "write-tree")
@@ -376,7 +376,8 @@ func git(ctx context.Context, dir string, env []string, args ...string) (string,
 }
 
 // gitBytes runs git in dir. Hooks of the user do not run, and the variables
-// that point git at another repository are left out.
+// that point git at another repository are left out. The variable that limits
+// where git looks for a repository stays.
 func gitBytes(ctx context.Context, dir string, env []string, stdin io.Reader, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, "git")
 	cmd.Args = append(cmd.Args,
@@ -385,7 +386,7 @@ func gitBytes(ctx context.Context, dir string, env []string, stdin io.Reader, ar
 	cmd.Args = append(cmd.Args, args...)
 	cmd.Dir = dir
 	for _, v := range os.Environ() {
-		if !strings.HasPrefix(v, "GIT_") {
+		if !strings.HasPrefix(v, "GIT_") || strings.HasPrefix(v, "GIT_CEILING_DIRECTORIES=") {
 			cmd.Env = append(cmd.Env, v)
 		}
 	}
@@ -397,4 +398,21 @@ func gitBytes(ctx context.Context, dir string, env []string, stdin io.Reader, ar
 		return out.Bytes(), fmt.Errorf("git %s: %w: %s", args[0], err, strings.TrimSpace(errOut.String()))
 	}
 	return out.Bytes(), nil
+}
+
+// addAll stages all files. git stops when a file goes away while it reads the
+// folder, for example during a build, so addAll tries again.
+func addAll(ctx context.Context, top string, env []string) error {
+	const tries, wait = 5, 50 * time.Millisecond
+	for try := 1; ; try++ {
+		_, err := git(ctx, top, env, "add", "--all")
+		if err == nil || try == tries {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Duration(try) * wait):
+		}
+	}
 }

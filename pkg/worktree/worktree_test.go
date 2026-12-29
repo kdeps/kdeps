@@ -185,7 +185,9 @@ func TestPathsOfTheRepository(t *testing.T) {
 }
 
 func TestNoRepository(t *testing.T) {
-	_, err := worktree.New(t.Context(), t.TempDir())
+	outside := t.TempDir()
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(outside)) // the test folder can be in a checkout
+	_, err := worktree.New(t.Context(), outside)
 	require.ErrorIs(t, err, worktree.ErrNoRepo)
 	empty := t.TempDir()
 	run(t, empty, "init", "--quiet")
@@ -267,4 +269,22 @@ func TestFilesWithWindowsLineEnds(t *testing.T) {
 	back, err := os.ReadFile(filepath.Join(dir, "a.txt"))
 	require.NoError(t, err)
 	assert.Equal(t, string(data)+"10\r\n", string(back))
+}
+
+// A build can delete a file while git reads the folder, and git add stops then.
+func TestStagingIsTriedAgain(t *testing.T) {
+	dir := repo(t)
+	marker := filepath.ToSlash(filepath.Join(t.TempDir(), "failed"))
+	run(t, dir, "config", "filter.once.clean", "test -f '"+marker+"' && cat || { : > '"+marker+"'; exit 1; }")
+	run(t, dir, "config", "filter.once.smudge", "cat")
+	run(t, dir, "config", "filter.once.required", "true")
+	write(t, dir, ".git/info/attributes", "*.once filter=once\n")
+	write(t, dir, "b.once", "b\n")
+
+	c, err := worktree.New(t.Context(), dir)
+	require.NoError(t, err)
+	assert.FileExists(t, marker)
+	assert.Equal(t, "b\n", read(t, c.Dir(), "b.once"))
+	_, err = c.Finish(t.Context(), false)
+	require.NoError(t, err)
 }

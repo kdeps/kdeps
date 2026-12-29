@@ -219,6 +219,9 @@ func TestWorkers_WithoutARepositoryRunOneAtATime(t *testing.T) {
 		return out
 	}
 	isolateSkillDirs(t) // goes to an empty folder
+	dir, err := os.Getwd()
+	require.NoError(t, err)
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(dir)) // the test folder can be in a checkout
 	s := &workerStreamer{plans: plans("a", "b", "c")}
 	runWorkers(t, s, domain.LoopSubagents{})
 	assert.Equal(t, int32(1), s.peak)
