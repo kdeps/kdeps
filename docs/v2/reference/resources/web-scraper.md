@@ -37,7 +37,7 @@ flow:
 apiResponse:
   success: true
   response:
-    text: "{{ output('scrape') }}"
+    text: "{{ get('scrape') }}"
 ```
 
 ## Inputs

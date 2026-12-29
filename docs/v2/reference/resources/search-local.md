@@ -65,7 +65,7 @@ If you set `query` and `glob`, a file must match both.
 }
 ```
 
-Read it with `output('search').results` and `output('search').count`.
+Read it with `get('search').results` and `get('search').count`.
 
 Each result object:
 
@@ -140,7 +140,7 @@ chat:
   model:
     name: llama3.2:1b
   context:
-    prompt: "Files found: {{ output('findFiles').results }}. Summarize."
+    prompt: "Files found: {{ get('findFiles').results }}. Summarize."
 ```
 
 </div>

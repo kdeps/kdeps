@@ -187,7 +187,7 @@ flow:
   requires: [fetch-article]
 chat:
   context:
-    prompt: "Summarize: {{ output('fetch-article').content }}"
+    prompt: "Summarize: {{ get('fetch-article').content }}"
 ```
 
 </div>
@@ -220,7 +220,7 @@ component:
 
 </div>
 
-`output('fetch-jd')` and `output('fetch-company')` are independent.
+`get('fetch-jd')` and `get('fetch-company')` are independent.
 
 ## A call that fails
 
@@ -449,5 +449,5 @@ component:
 
 - [Components overview](/agencies/components) - what components are and when to use them
 - [Agencies](/agencies/) - agent-to-agent call pattern
-- [Expression functions reference](/reference/expression-functions) - `output()`, `get()`, `env()`
+- [Expression functions reference](/reference/expression-functions) - `get()`, `env()`
 - [CLI: registry commands](/reference/registry/cli) - install, list, uninstall components

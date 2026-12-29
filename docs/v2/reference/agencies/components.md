@@ -51,7 +51,7 @@ my-workflow/
 3. kdeps merges component resources with the resources of the workflow
 4. Resources call components with `component:` and typed inputs in `with:`
 5. kdeps validates inputs against the `interface.inputs` declaration of the component
-6. Get the component output with `output('<callerActionId>')`
+6. Get the component output with `get('<callerActionId>')`
 7. kdeps ships its own components in the `components` asset set: [ocr](/workflow/resources/ocr), [transcribe](/workflow/resources/transcribe), [speech](/workflow/resources/speak), [image](/workflow/resources/image), [git](/workflow/resources/git), [file](/workflow/resources/file), [email](/workflow/resources/email), [sql](/workflow/resources/sql) (web_search and web_scraper are tools). One loads only when a workflow calls it and has no component of that name itself
 
 A component's resources run in order. kdeps skips a resource if its `skip:` condition (under `validations:`) is true. As a result, a component can select resources from its inputs. A false `check:` condition fails the call with its `error.message`:
@@ -91,9 +91,9 @@ The component's output is the last resource that ran, unless `interface.output` 
 interface:
   inputs:
     - {name: url, type: string, required: true}
-  output:                                   # what output('<caller>') returns
-    text: "{{ htmlText(output('viaAPI').body, 'article') }}"
-    status: "{{ output('viaAPI').statusCode }}"
+  output:                                   # what get('<caller>') returns
+    text: "{{ htmlText(get('viaAPI').body, 'article') }}"
+    status: "{{ get('viaAPI').statusCode }}"
 ```
 
 </div>
@@ -133,7 +133,7 @@ component:
     url: "https://example.com/article"
 ```
 
-After the run, get the results with `output('fetch-article')`.
+After the run, get the results with `get('fetch-article')`.
 
 ## Components as LLM tools
 

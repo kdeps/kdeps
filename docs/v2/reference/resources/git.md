@@ -104,8 +104,8 @@ flow:
 apiResponse:
   success: true
   response:
-    branch: "{{ output('gitStatus').branch }}"
-    untracked: "{{ output('gitStatus').untracked }}"
+    branch: "{{ get('gitStatus').branch }}"
+    untracked: "{{ get('gitStatus').untracked }}"
 ```
 
 ## Best practices

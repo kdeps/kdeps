@@ -2,6 +2,23 @@
 
 Every function available in kdeps expressions - usable in any field that supports <span v-pre>`{{ }}`</span> interpolation or in `expr` blocks.
 
+## Find a function
+
+| You want to | Go to |
+|---|---|
+| Read or save a value, or read an uploaded file | [Core functions](#core-functions) |
+| Read the request, a secret, or the output of a step | [Input/Output functions](#input-output-functions) |
+| Make or read JSON, or give a default | [Data handling functions](#data-handling-functions) |
+| Filter, sort, count or sum a list | [Array operations](#array-operations) |
+| Read or write CSV, XML, YAML, TOML or JSONL | [CSV and tables](#csv-and-tables) and [Data files](#data-files) |
+| Change Markdown and HTML, or draw a chart | [Markdown and HTML](#markdown-and-html) and [Charts](#charts) |
+| Change, split or match text | [String operations](#string-operations) |
+| Round or format a number | [Numbers](#numbers) |
+| Work with dates, times and durations | [Date & time](#date-time) |
+| Select one of two values | [Conditional logic](#conditional-logic) |
+| Use the current item of `items:` | [Iteration functions](#iteration-functions) |
+| Keep or clear the data of one caller | [Session functions](#session-functions) |
+
 ## Core functions
 
 The four functions used in almost every resource: read data, write data, access uploaded files, and read request metadata.
@@ -85,7 +102,7 @@ json(get('userData'), 2)     # The same with line breaks, for a file that people
 Reads JSON text into a value. A text that is not JSON gives nothing. A value that is already an object or a list stays as it is.
 
 ```yaml
-fromJSON(output('load')).documents[0].content
+fromJSON(get('load')).documents[0].content
 ```
 
 ### Safe(obj, path)
@@ -142,13 +159,14 @@ input()                      # The same: the whole body, or the whole event of a
 ```
 
 ### Output(resourceId)
-Accesses the output of a completed resource.
+Reads the output of a completed resource, the same as `get(resourceId)`. The guides use `get()`.
 
 - **resourceId**: The actionId of the resource.
 
 **Examples:**
 ```yaml
-output('llmResource')        # Get LLM output
+output('llmResource')     # the output of the step llmResource
+get('llmResource')        # the same
 ```
 
 ### Usage(actionId?)
@@ -199,8 +217,8 @@ Returns the text of every element matching a CSS selector, one per line. The tex
 
 **Examples:**
 ```yaml
-htmlText(output('fetchPage').body, 'h1.title')    # "Integration Test"
-htmlText(output('fetchPage').body, '')            # the whole body
+htmlText(get('fetchPage').body, 'h1.title')    # "Integration Test"
+htmlText(get('fetchPage').body, '')            # the whole body
 ```
 
 ### htmlFind(html, selector)
@@ -211,8 +229,8 @@ Returns one map per element matching a CSS selector: its trimmed text under `tex
 
 **Examples:**
 ```yaml
-htmlFind(output('page').body, 'a.result')            # [{text: "Go", href: "https://go.dev", class: "result"}]
-map(htmlFind(output('page').body, 'a'), #.href)      # every link target
+htmlFind(get('page').body, 'a.result')            # [{text: "Go", href: "https://go.dev", class: "result"}]
+map(htmlFind(get('page').body, 'a'), #.href)      # every link target
 ```
 
 ### hmacSHA256(key, data)

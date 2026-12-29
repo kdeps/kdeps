@@ -89,7 +89,7 @@ component:
 }
 ```
 
-Read fields with `output('store').results`, `output('store').count`, and so on.
+Read fields with `get('store').results`, `get('store').count`, and so on.
 
 | Key | Type | Description |
 |-----|------|-------------|
@@ -128,7 +128,7 @@ component:
   name: embedding
   with:
     operation: index
-    text: "{{ output('fetch').content }}"
+    text: "{{ get('fetch').content }}"
     collection: knowledge
     dbPath: /data/store.db
 
@@ -156,10 +156,10 @@ chat:
     name: llama3.2:1b
   context:
     prompt: |
-      Context: {{ output('findDocs').results }}
+      Context: {{ get('findDocs').results }}
       Question: {{ get('query') }}
 apiResponse:
-  response: "{{ output('answer') }}"
+  response: "{{ get('answer') }}"
 ```
 
 </div>

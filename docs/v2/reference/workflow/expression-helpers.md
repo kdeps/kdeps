@@ -3,23 +3,22 @@
 This page lists every field and option. The [overview](/workflow/expression-helpers) shows what it does and a first example.
 
 
-Expression helpers add safe nested-property access, null coalescing, JSON serialization, URL encoding and conditionals beyond `get()` and `set()`. They are available wherever an expression runs.
+Expression helpers are small functions for the values in a workflow: make JSON text, read a nested field that is possibly not there, give a default, or select one of two values. They work in each place where an expression runs.
 
-## Overview
+## Find a helper
 
-| Function | Purpose |
+| You want to | Use |
 |----------|---------|
-| `json(data, indent?)` | Convert data to JSON string |
-| `toJSON(data)` | Alias for `json()` |
-| `safe(obj, path)` | Safely access nested properties |
-| `toHTML(markdown)`, `toMarkdown(html)`, `fromMarkdown(text)` | Change Markdown into HTML and back, and read the parts of a Markdown text: see [Markdown and web pages](/workflow/markdown-html) |
-| `chart({type, labels, series})`, `chart({type, rows, x, y})` | Draw a bar, line, area, pie or scatter chart from numbers, as SVG text: see [Charts and graphs](/workflow/charts) |
-| `debug(obj)` | Format data for debugging |
-| `default(value, fallback)` | Null coalescing |
-| `urlencode(str)` | URL-encode a string |
-| `ternary(cond, trueVal, falseVal)` | Conditional expression |
-| `input(key)` | Access request input |
-| `output(resourceId)` | Access resource output |
+| Change a value into JSON text | [`json(data)`](#json) or [`toJSON(data)`](#tojson) |
+| Read a nested field that is possibly not there | [`safe(obj, path)`](#safe) |
+| Use a fallback when a value is empty | [`default(value, fallback)`](#default) |
+| Select one of two values | [`ternary(cond, trueVal, falseVal)`](#ternary) |
+| Put a value in a URL | [`urlencode(str)`](#urlencode) |
+| Print a value while you find a problem | [`debug(obj)`](#debug) |
+| Read a field of the request | [`input(key)`](#input) |
+| Read the output of a step | [`get(resourceId)`](/workflow/data-access), or [`output(resourceId)`](#output) |
+| Change Markdown into HTML and back | `toHTML(markdown)`, `toMarkdown(html)`, `fromMarkdown(text)`: see [Markdown and web pages](/workflow/markdown-html) |
+| Draw a chart from numbers | `chart({...})`: see [Charts and graphs](/workflow/charts) |
 
 ## Json()
 
@@ -47,7 +46,7 @@ before:
   - |
     set('user', {"name": "Alice", "age": 30})
   - set('userJson', json(get('user')))
-  # Result: '{"name":"Alice","age":30}'
+  # Result: '{"age":30,"name":"Alice"}' (the keys are in alphabetical order)
 ```
 
 **Preparing API payload:**
@@ -382,7 +381,7 @@ before:
 
 ## Output()
 
-Alternative way to access resource outputs. Equivalent to `get(resourceId)`.
+`output(resourceId)` reads the output of a step, the same as `get(resourceId)`. Use `get()` in new workflows: it is the function that the guides teach. `output()` reads only step outputs, so it is useful when a value in memory or in the session has the same name as a step.
 
 ### Syntax
 

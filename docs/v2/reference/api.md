@@ -138,7 +138,7 @@ flow:
     - readConfig
 apiResponse:
   success: true
-  response: "{{ output('readConfig') }}"  # the numbered file text
+  response: "{{ get('readConfig') }}"  # the numbered file text
 ```
 
 The component POSTs to `http://kdeps.api/apis/tools.kdeps.io/v1/tools/read_file/call`. That host is not dialed. The HTTP executor hands the request to the in-process handler. Do not put the bearer token in the component.

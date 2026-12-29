@@ -30,7 +30,7 @@ flow:
 apiResponse:
   success: true
   response:
-    result: "{{ output('delegate') }}"
+    result: "{{ get('delegate') }}"
 ```
 
 ## Configuration options
@@ -42,7 +42,7 @@ apiResponse:
 
 ## Output
 
-The `apiResponse` output of the target agent, with no change. `output('delegate')` gives you the same shape that the agent returns.
+The `apiResponse` output of the target agent, with no change. `get('delegate')` gives you the same shape that the agent returns.
 
 ### When the agent fails
 
@@ -118,9 +118,9 @@ flow:
 apiResponse:
   success: true
   response:
-    scope: "{{ output('reviewScope') }}"
-    risks: "{{ output('reviewRisks') }}"
-    clarity: "{{ output('reviewClarity') }}"
+    scope: "{{ get('reviewScope') }}"
+    risks: "{{ get('reviewRisks') }}"
+    clarity: "{{ get('reviewClarity') }}"
 ```
 
 </div>

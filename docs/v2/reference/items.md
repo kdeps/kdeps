@@ -135,7 +135,7 @@ chat:
 
       Complete this step.
 after:
-  - set('lastAnswer', output('chainedProcess').message.content)
+  - set('lastAnswer', get('chainedProcess').message.content)
 ```
 
 </div>
@@ -211,7 +211,7 @@ items:
 
 # Every Document a load_document step returned
 items:
-  - "{{ fromJSON(output('load')).documents }}"
+  - "{{ fromJSON(get('load')).documents }}"
 
 # Filtered items
 items:
@@ -232,7 +232,7 @@ actionId: index
 flow:
   requires: [load]               # load: a load_document step
   items:
-    - "{{ fromJSON(output('load')).documents }}"
+    - "{{ fromJSON(get('load')).documents }}"
 component:
   name: embedding
   with:

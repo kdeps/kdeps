@@ -65,8 +65,8 @@ flow:
 apiResponse:
   success: true
   response:
-    count: "{{ fromJSON(output('search')).count }}"
-    results: "{{ fromJSON(output('search')).results }}"
+    count: "{{ fromJSON(get('search')).count }}"
+    results: "{{ fromJSON(get('search')).results }}"
 ```
 
 ## Inputs
@@ -140,7 +140,7 @@ component:
     operation: add_documents
     embedModel: text-embedding-3-small
     embedBackend: openai
-    documents: "{{ fromJSON(output('load')).documents }}"  # load_document's Document list
+    documents: "{{ fromJSON(get('load')).documents }}"  # load_document's Document list
 ```
 
 See the [Loader component](/reference/resources/loader#rag-pipeline-example) for the full load-then-index pipeline.

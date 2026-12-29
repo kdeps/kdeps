@@ -263,7 +263,7 @@ component:
   with:
     state:
       request: "{{ request.body }}"                # the whole request body
-      order: "{{ output('lookup-order') }}"
+      order: "{{ get('lookup-order') }}"
       messages: "{{ input('messages') }}"
     question: Can this refund run without a person?
     choices:
@@ -277,8 +277,8 @@ name: Refund
 flow: {requires: [decide]}
 approval:
   name: refund
-  message: "Refund {{ input('amount') }}? JEV: {{ output('decide').choice }} ({{ output('decide').confidence }})"
-  when: "{{ output('decide').choice != 'approve' || output('decide').confidence < 0.9 }}"
+  message: "Refund {{ input('amount') }}? JEV: {{ get('decide').choice }} ({{ get('decide').confidence }})"
+  when: "{{ get('decide').choice != 'approve' || get('decide').confidence < 0.9 }}"
 component:
   name: exec
   with:
