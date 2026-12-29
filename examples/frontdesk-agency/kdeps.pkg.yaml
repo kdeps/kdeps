@@ -1,4 +1,4 @@
-name: frontdesk
+name: frontdesk-agency
 version: "1.0.0"
 type: agency
 description: "AI front desk for a service business: triage, lead capture, reply draft and a log"

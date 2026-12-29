@@ -3,7 +3,7 @@ apiVersion: kdeps.io/v1
 kind: Agency
 
 metadata:
-  name: frontdesk
+  name: frontdesk-agency
   description: |
     AI front desk for a service business (trades, property management, a clinic,
     a law firm). It takes each inquiry at any hour, finds the emergencies, takes
