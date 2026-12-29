@@ -38,6 +38,26 @@ label: "{{ default(get('name'), 'unknown') }}"
 kdeps run examples/hybrid-expressions/workflow.yaml
 ```
 
+In another terminal:
+
+```bash
+curl http://localhost:16395/api/demo \
+  -H "Authorization: Bearer $(kdeps config --token)"
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "doubled": 42,
+    "total_price": 150,
+    "passed": "Pass",
+    "label": "default-label",
+    "generated_at": "2026-01-15T10:30:00Z"
+  }
+}
+```
+
 ## How It Works
 
 The expr-lang evaluator:
