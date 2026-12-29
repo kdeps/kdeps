@@ -49,4 +49,6 @@ kdeps llm client-config --save --url http://127.0.0.1:8000/v1
 
 Custom recipe: copy `custom-recipe.yaml` to `./llm-servers/` or `~/.kdeps/llm-servers/`.
 
+Many models for one query: put your servers in `coordinator.yaml`, then run `kdeps llm coordinator --file coordinator.yaml`.
+
 Docs: [LLM server](../../docs/v2/llm-server/index.md) - [CLI](../../docs/v2/reference/llm-server/cli.md)

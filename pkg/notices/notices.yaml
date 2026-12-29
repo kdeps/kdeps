@@ -277,6 +277,14 @@ llm.k8s.router: |-
 llm.client.key: "{url} asks for an API key: add --api-key KEY. Nothing was saved."
 llm.client.no_answer: "Warning: {url} does not answer now ({error}). The settings are saved without a check."
 llm.client.other_models: "Warning: the server does not list the model {model}. It lists: {models}"
+# kdeps llm coordinator: {count} is how many models are in the pool.
+llm.coordinator.ready: |-
+  Coordinator for {count} models. Point kdeps at it:
+    kdeps llm client-config --save --url {url} --model {model}
+llm.coordinator.empty: "Warning: no server of the pool lists a model now. kdeps asks them again every minute."
+# After kdeps llm coordinator --ask, on stderr. {by} is the models, or the error.
+llm.coordinator.subagent: "Subagent: {task} ({by})"
+llm.coordinator.answered: "{used} of {asked} models answered, {rounds} merge rounds, {tokens} tokens."
 # config.yaml that kdeps cannot read, for a command that would run without it.
 config.unreadable: |-
   {error}
