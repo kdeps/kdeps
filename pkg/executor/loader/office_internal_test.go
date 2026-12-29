@@ -19,7 +19,10 @@
 package loader
 
 import (
+	"bytes"
 	"context"
+	"image"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -69,7 +72,10 @@ func TestLoadText_RefusesOtherFiles(t *testing.T) {
 	}
 	xlsx, err := os.ReadFile(officeFile("orders.xlsx"))
 	require.NoError(t, err)
+	var dot bytes.Buffer
+	require.NoError(t, png.Encode(&dot, image.NewGray(image.Rect(0, 0, 1, 1))))
 	for path, want := range map[string]string{
+		write("dot.png", dot.String()):      "it is a picture. ocr_image reads the text in it, image_read gives",
 		officeFile("orders.xls"):            "save it as .xlsx",
 		write("noext", string(xlsx)):        "it is an office file, so set type: xlsx",
 		write("a", "%PDF-1.4\x00\x01"):      "it is a PDF, so set type: pdf",

@@ -1,0 +1,25 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: image_read
+  description: Read the format, the size, and the date, camera and place of a picture file
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the picture (.jpg, .jpeg, .png, .gif, .webp, .bmp, .tif, .tiff)"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call image_read
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/image_read/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('image_read.file_path') }}"

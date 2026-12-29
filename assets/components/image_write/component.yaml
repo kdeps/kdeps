@@ -1,0 +1,70 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: image_write
+  description: Make a smaller, cut, turned or converted copy of a picture file
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the new picture (.jpg, .png, .gif, .bmp, .tiff). kdeps makes its folder when it is not there"
+    - name: source
+      type: string
+      required: true
+      description: "Path of the picture to start from (.jpg, .png, .gif, .webp, .bmp, .tiff)"
+    - name: width
+      type: number
+      description: "The most pixels from left to right"
+    - name: height
+      type: number
+      description: "The most pixels from top to bottom"
+    - name: cover
+      type: boolean
+      description: "With width and height: fill that size exactly, and cut what sticks out"
+    - name: crop
+      type: object
+      description: "The part to keep, in pixels: {left: 0, top: 0, width: 400, height: 300}"
+    - name: rotate
+      type: number
+      description: "Turn clockwise: 90, 180 or 270"
+    - name: flip
+      type: string
+      description: "Mirror: horizontal or vertical"
+    - name: grayscale
+      type: boolean
+      description: "Take the colour away"
+    - name: quality
+      type: number
+      description: "Only for JPEG: 1 to 100. Default 85"
+    - name: max_bytes
+      type: number
+      description: "The most bytes of the new file"
+    - name: format
+      type: string
+      description: "jpeg, png, gif, bmp or tiff, for a file whose name does not end in it"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call image_write
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/image_write/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('image_write.file_path') }}"
+        source: "{{ get('image_write.source') }}"
+        width: "{{ get('image_write.width') }}"
+        height: "{{ get('image_write.height') }}"
+        cover: "{{ get('image_write.cover') }}"
+        crop: "{{ get('image_write.crop') }}"
+        rotate: "{{ get('image_write.rotate') }}"
+        flip: "{{ get('image_write.flip') }}"
+        grayscale: "{{ get('image_write.grayscale') }}"
+        quality: "{{ get('image_write.quality') }}"
+        max_bytes: "{{ get('image_write.max_bytes') }}"
+        format: "{{ get('image_write.format') }}"

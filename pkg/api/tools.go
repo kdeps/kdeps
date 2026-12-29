@@ -119,6 +119,8 @@ func init() {
 	RegisterTool(loadToolSpec(toolArchiveWrite, "Make a zip or tar.gz archive.", ArchiveWrite))
 	RegisterTool(loadToolSpec(toolDataRead, "Read a part of a JSON, XML, YAML or TOML file.", DataRead))
 	RegisterTool(loadToolSpec(toolDataWrite, "Write a value as a JSON, XML, YAML or TOML file.", DataWrite))
+	RegisterTool(loadToolSpec(toolImageRead, "Read the size, the date and the place of a picture.", ImageRead))
+	RegisterTool(loadToolSpec(toolImageWrite, "Make a smaller, cut or turned copy of a picture.", ImageWrite))
 	RegisterTool(loadToolSpec(toolCalendarRead, "Read the events of a calendar.", CalendarRead))
 	RegisterTool(loadToolSpec(toolCalendarFree, "Find free times in a calendar.", CalendarFree))
 	RegisterTool(loadToolSpec(toolCalendarWrite, "Add, change or cancel an event.", CalendarWrite))
