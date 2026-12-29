@@ -228,7 +228,7 @@ before:
 before:
   # Try multiple sources in order
   - set('apiKey', default(
-      get('API_KEY', 'env'),
+      env('API_KEY'),
       default(
         get('apiKey', 'session'),
         'default-key'

@@ -130,7 +130,7 @@ component:
   name: http_request
   with:
     method: GET
-    url: "https://api.openweathermap.org/data/2.5/weather?q={{ get('city') }}&appid={{ get('OPENWEATHER_API_KEY', 'env') }}&units=metric"
+    url: "https://api.openweathermap.org/data/2.5/weather?q={{ get('city') }}&appid={{ env('OPENWEATHER_API_KEY') }}&units=metric"
     timeout: 30s
 
 ---
