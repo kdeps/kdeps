@@ -24,7 +24,7 @@ Then open http://localhost:16405. The model (about 1.1 GB) downloads on the firs
 ```bash
 curl -s http://localhost:16405/api/v1/ask \
   -H "Content-Type: application/json" \
-  -d '{"q": "What is the capital of France?"}' \
+  -d '{"q": "Why is the sky blue?"}' \
   -o answer.wav
 ```
 
