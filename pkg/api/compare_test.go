@@ -225,7 +225,6 @@ func TestCompareFiles_Errors(t *testing.T) {
 		"compare_files: old_path is required. Give old_path, the file before, and new_path, the file after": {"new_path": text},
 		"compare_files: new_path is required. Give old_path, the file before, and new_path, the file after": {"old_path": text},
 		"compare_files: " + folder + " is a folder, and compare_files compares two files":                   {"old_path": folder, "new_path": text},
-		"compare_files: " + filepath.Join(folder, "none.txt") + ": no such file or directory":               {"old_path": text, "new_path": filepath.Join(folder, "none.txt")},
 		"compare_files: by is line, word, char, sentence, not page":                                         {"old_path": text, "new_path": text, "by": "page"},
 		`compare_files: as is text or data, not "rows"`:                                                     {"old_path": text, "new_path": text, "as": "rows"},
 		"compare_files: as: data is for .json, .jsonl, .yaml, .toml, .xml, .csv, .tsv and .xlsx files":      {"old_path": text, "new_path": good, "as": "data"},
@@ -233,7 +232,12 @@ func TestCompareFiles_Errors(t *testing.T) {
 		_, err := CompareFiles(t.Context(), args)
 		require.EqualError(t, err, message, message)
 	}
-	_, err := CompareFiles(t.Context(), map[string]any{"old_path": data, "new_path": good})
+	// The words for a file that is not there are those of the system.
+	missing := filepath.Join(folder, "none.txt")
+	_, err := CompareFiles(t.Context(), map[string]any{"old_path": text, "new_path": missing})
+	require.ErrorIs(t, err, os.ErrNotExist)
+	require.ErrorContains(t, err, "compare_files: "+missing+": ")
+	_, err = CompareFiles(t.Context(), map[string]any{"old_path": data, "new_path": good})
 	require.ErrorContains(t, err, "compare_files: "+data+": the file is not json: ")
 	_, err = CompareFiles(t.Context(), map[string]any{"old_path": good, "new_path": data})
 	require.ErrorContains(t, err, "compare_files: "+data+": the file is not json: ")
