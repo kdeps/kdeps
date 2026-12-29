@@ -19,11 +19,14 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net"
 	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/clientconfig"
@@ -44,6 +47,8 @@ type llmExportK8sFlags struct {
 	APIKeySecretName string
 	TokenSecretName  string
 	GPU              string
+	GPUs             int
+	Router           string
 	Storage          string
 	NoClientHint     bool
 }
@@ -79,6 +84,15 @@ Build and push the image first:
 A pod that downloads its model does it again after each restart. --storage adds
 a volume that keeps it. --gpu asks the cluster for one GPU per pod.
 
+Distributed inference, for the engines vllm and sglang:
+  --gpus N         splits one model over N GPUs of a pod
+  --router llm-d   puts the llm-d router in front of the pods of --replicas
+
+With --router, kdeps also writes the Helm values of the router next to the
+manifests, and shows the commands that install both:
+  kdeps llm export k8s --image REG/vllm:1 --engine vllm --model Qwen/Qwen3-32B \
+    --gpu cuda --gpus 2 --replicas 4 --router llm-d -o llm.yaml
+
 No workflow path is required.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -95,7 +109,9 @@ No workflow path is required.`,
 		StringVar(&f.APIKeySecretName, "api-key-secret", "", "Secret with the API key in its key api-key: the server asks for that key")
 	cmd.Flags().
 		StringVar(&f.TokenSecretName, "hf-token-secret", "", "Secret with a Hugging Face token in its key token, for gated models")
-	cmd.Flags().StringVar(&f.GPU, "gpu", "", "Ask for one GPU per pod: cuda|rocm|intel")
+	cmd.Flags().StringVar(&f.GPU, "gpu", "", "Ask for a GPU per pod: cuda|rocm|intel")
+	cmd.Flags().IntVar(&f.GPUs, "gpus", 1, "GPUs per pod: the engine splits the model over them (vllm, sglang)")
+	cmd.Flags().StringVar(&f.Router, "router", "", "Router in front of the pods: llm-d (vllm, sglang; needs --output)")
 	cmd.Flags().StringVar(&f.Storage, "storage", "", "Size of a volume that keeps downloaded models, for example 50Gi")
 	cmd.Flags().BoolVar(&f.NoClientHint, "no-client-hint", false, "Do not print client-config snippet")
 	_ = cmd.MarkFlagRequired("engine")
@@ -109,7 +125,7 @@ func runLLMExportK8s(cmd *cobra.Command, f *llmExportK8sFlags) error {
 	if err != nil {
 		return err
 	}
-	manifests, manErr := llmexport.GenerateK8sManifests(llmexport.K8sOptions{
+	opts := llmexport.K8sOptions{
 		Recipe:           &entry.Recipe,
 		Image:            f.Image,
 		Name:             f.Name,
@@ -118,8 +134,14 @@ func runLLMExportK8s(cmd *cobra.Command, f *llmExportK8sFlags) error {
 		APIKeySecretName: f.APIKeySecretName,
 		TokenSecretName:  f.TokenSecretName,
 		GPU:              f.GPU,
+		GPUs:             f.GPUs,
+		Router:           f.Router,
 		Storage:          f.Storage,
-	})
+	}
+	if f.Router != "" && f.Output == "" {
+		return errors.New("--router writes two files: give the name of the first one with -o, for example -o llm.yaml")
+	}
+	manifests, manErr := llmexport.GenerateK8sManifests(opts)
 	if manErr != nil {
 		return manErr
 	}
@@ -131,9 +153,16 @@ func runLLMExportK8s(cmd *cobra.Command, f *llmExportK8sFlags) error {
 	} else {
 		fmt.Fprint(cmd.OutOrStdout(), manifests)
 	}
+	host := defaultName(f.Name, entry.Recipe.ID)
+	if f.Router != "" {
+		if routerErr := writeRouterValues(cmd, f.Output, opts); routerErr != nil {
+			return routerErr
+		}
+		host = llmexport.RouterService(opts)
+	}
 	printK8sNotes(cmd.ErrOrStderr(), f, &entry.Recipe)
 	if !f.NoClientHint {
-		hostport := net.JoinHostPort(defaultName(f.Name, entry.Recipe.ID), strconv.Itoa(entry.Recipe.API.Port))
+		hostport := net.JoinHostPort(host, strconv.Itoa(entry.Recipe.API.Port))
 		url := "http://" + hostport + entry.Recipe.API.BasePath
 		out, emitErr := clientconfig.Emit(
 			clientconfig.Options{BaseURL: url, Model: f.Model, Format: clientconfig.FormatYAML,
@@ -144,6 +173,24 @@ func runLLMExportK8s(cmd *cobra.Command, f *llmExportK8sFlags) error {
 			fmt.Fprint(cmd.ErrOrStderr(), out)
 		}
 	}
+	return nil
+}
+
+// writeRouterValues writes the Helm values of the router next to the
+// manifests, and says how to install both.
+func writeRouterValues(cmd *cobra.Command, output string, opts llmexport.K8sOptions) error {
+	values, err := llmexport.GenerateRouterValues(opts)
+	if err != nil {
+		return err
+	}
+	path := strings.TrimSuffix(output, filepath.Ext(output)) + "-router-values.yaml"
+	if err = os.WriteFile(path, []byte(values), 0o600); err != nil {
+		return err
+	}
+	fmt.Fprintf(cmd.OutOrStdout(), "Wrote %s\n", path)
+	fmt.Fprintln(cmd.ErrOrStderr(), notices.Text("llm.k8s.router",
+		"manifests", output, "values", path, "release", llmexport.RouterRelease(opts),
+		"chart", llmexport.RouterChart, "version", llmexport.RouterChartVersion))
 	return nil
 }
 

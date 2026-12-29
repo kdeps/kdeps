@@ -135,6 +135,17 @@ else
   test_failed "llm export k8s - GPU, storage and secrets" "Output: $OUTPUT"
 fi
 
+# Kubernetes: model servers behind the llm-d router
+OUTPUT=$("$KDEPS_BIN" llm export k8s --engine vllm --image reg/llm:1 --model org/m --gpu cuda --gpus 2 \
+  --replicas 3 --router llm-d -o "$LLM_TMP/llm.yaml" 2>&1 || true)
+if grep -q 'nvidia.com/gpu: 2' "$LLM_TMP/llm.yaml" && grep -q 'replicas: 3' "$LLM_TMP/llm.yaml" \
+  && grep -q 'app.kubernetes.io/name: kdeps-llm-vllm' "$LLM_TMP/llm-router-values.yaml" \
+  && echo "$OUTPUT" | grep -q 'helm install kdeps-llm-vllm' && echo "$OUTPUT" | grep -q 'kdeps-llm-vllm-epp:8000'; then
+  test_passed "llm export k8s - llm-d router"
+else
+  test_failed "llm export k8s - llm-d router" "Output: $OUTPUT"
+fi
+
 # The ISO has the key of the server
 OUTPUT=$(LLM_API_KEY=k1 "$KDEPS_BIN" llm export iso --engine ollama --model llama3.2 --require-auth --show-config 2>&1 || true)
 if echo "$OUTPUT" | grep -q 'LLM_API_KEY=k1'; then

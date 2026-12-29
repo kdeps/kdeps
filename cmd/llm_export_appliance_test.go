@@ -79,6 +79,43 @@ func TestRunLLMExportK8s_StdoutAndFile(t *testing.T) {
 	}
 }
 
+func TestRunLLMExportK8s_Router(t *testing.T) {
+	var out, errOut bytes.Buffer
+	cmd := &cobra.Command{}
+	cmd.SetOut(&out)
+	cmd.SetErr(&errOut)
+	f := &llmExportK8sFlags{
+		Engine: "vllm", Image: "reg/vllm:1", Model: "org/m", GPU: "cuda", GPUs: 2, Replicas: 3, Router: "llm-d",
+	}
+	if err := runLLMExportK8s(cmd, f); err == nil || !strings.Contains(err.Error(), "-o") {
+		t.Fatalf("two files need -o, got %v", err)
+	}
+	f.Output = filepath.Join(t.TempDir(), "llm.yaml")
+	if err := runLLMExportK8s(cmd, f); err != nil {
+		t.Fatal(err)
+	}
+	values := strings.TrimSuffix(f.Output, ".yaml") + "-router-values.yaml"
+	if data, err := os.ReadFile(values); err != nil || !strings.Contains(string(data), "kdeps-llm-vllm") {
+		t.Fatalf("router values: %v\n%s", err, data)
+	}
+	for _, want := range []string{
+		"helm install kdeps-llm-vllm oci://", "-f " + values, "http://kdeps-llm-vllm-epp:8000/v1",
+	} {
+		if !strings.Contains(errOut.String(), want) {
+			t.Errorf("missing %q in:\n%s", want, errOut.String())
+		}
+	}
+
+	// A folder with the name of the values file: the error reaches the user.
+	f.Output = filepath.Join(t.TempDir(), "a.yaml")
+	if err := os.Mkdir(strings.TrimSuffix(f.Output, ".yaml")+"-router-values.yaml", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := runLLMExportK8s(cmd, f); err == nil {
+		t.Error("values that cannot be written must be an error")
+	}
+}
+
 func TestRunLLMExportISO_BadEngineAndShowConfig(t *testing.T) {
 	cmd := &cobra.Command{}
 	if err := runLLMExportISO(cmd, &llmExportISOFlags{Engine: "nope"}); err == nil {

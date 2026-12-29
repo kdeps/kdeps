@@ -1,7 +1,7 @@
 id: sglang
 name: SGLang
 description: SGLang OpenAI-compatible serving runtime (GPU)
-version: 1.1.0
+version: 1.2.0
 kdeps: ">=3.39.0"
 
 api:
@@ -27,7 +27,8 @@ engine:
     - sh
     - -c
     - |
-      set -- --host 0.0.0.0 --port 8000 --model-path "${LLM_MODEL}"
+      set -- --host 0.0.0.0 --port 8000 --model-path "${LLM_MODEL}" --enable-metrics
+      if [ -n "$LLM_GPUS" ]; then set -- "$@" --tensor-parallel-size "$LLM_GPUS"; fi
       if [ -n "$LLM_API_KEY" ]; then set -- "$@" --api-key "$LLM_API_KEY"; fi
       exec python3 -m sglang.launch_server "$@"
   api_key: native

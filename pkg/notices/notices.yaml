@@ -267,6 +267,12 @@ llm.run.detached: |-
 # kdeps llm export k8s --api-key-secret and --hf-token-secret.
 llm.k8s.secret: "Make the secret first: kubectl create secret generic {secret} --from-literal={key}=VALUE"
 llm.k8s.no_storage: "A pod that starts again downloads the model again. Add --storage 50Gi to keep it, or build the image with --pull-at-build."
+# kdeps llm export k8s --router llm-d: {manifests} and {values} are files,
+# {release} is the Helm release, {chart} and {version} are the chart of the router.
+llm.k8s.router: |-
+  Install the model servers and the router in the same namespace (the second command needs Helm):
+    kubectl apply -f {manifests}
+    helm install {release} {chart} --version {version} -f {values}
 # kdeps llm client-config --save: {url} is the address of the server.
 llm.client.key: "{url} asks for an API key: add --api-key KEY. Nothing was saved."
 llm.client.no_answer: "Warning: {url} does not answer now ({error}). The settings are saved without a check."

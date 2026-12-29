@@ -28,6 +28,10 @@ kdeps llm run --engine llama-server --model ./my-model.gguf
 # Kubernetes manifests
 kdeps llm export k8s --engine ollama --image kdeps-llm-ollama:dev --model llama3.2 -o llm.yaml
 
+# Four vLLM pods with two GPUs each, behind the llm-d router
+kdeps llm export k8s --engine vllm --image kdeps-llm-vllm:dev --model Qwen/Qwen3-32B \
+  --gpu cuda --gpus 2 --replicas 4 --router llm-d -o llm.yaml
+
 # Client host config
 kdeps llm client-config --save --url http://127.0.0.1:8000/v1
 ```

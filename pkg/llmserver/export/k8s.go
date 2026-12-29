@@ -40,11 +40,18 @@ type K8sOptions struct {
 	// TokenSecretName if set, gives the engine's token for gated models
 	// (HF_TOKEN) from that secret key "token".
 	TokenSecretName string
-	// GPU is the --gpu profile; the pod then asks for one GPU.
+	// GPU is the --gpu profile; the pod then asks for GPUs of that kind.
 	GPU string
+	// GPUs is how many GPUs one pod uses for one model (0 means 1).
+	GPUs int
+	// Router is the router in front of the pods: "" (a plain Service) or RouterLLMD.
+	Router string
 	// Storage is the size of a volume for downloaded models, e.g. "50Gi".
 	Storage string
 }
+
+// gpusEnv tells the engine command how many GPUs to split the model over.
+const gpusEnv = "LLM_GPUS"
 
 // gpuResource is the resource name of the Kubernetes device plugin for a GPU.
 func gpuResource(gpu string) string {
@@ -89,10 +96,38 @@ func (opts K8sOptions) check() error {
 				"or build the image with --pull-at-build and leave --storage out")
 		}
 	}
+	if err := opts.checkGPUs(); err != nil {
+		return err
+	}
+	return opts.checkRouter()
+}
+
+// checkGPUs finds a GPU count that the engine would not use.
+func (opts K8sOptions) checkGPUs() error {
+	switch {
+	case opts.GPUs < 0:
+		return fmt.Errorf("--gpus %d: use 1 or more", opts.GPUs)
+	case opts.GPUs <= 1:
+		return nil
+	case opts.GPU == "":
+		return errors.New("--gpus needs --gpu: cuda, rocm or intel")
+	case !strings.Contains(strings.Join(opts.Recipe.Engine.Command, " "), gpusEnv):
+		return fmt.Errorf("recipe %q cannot split a model over GPUs: its engine.command does not read %s. "+
+			"The stock recipes vllm and sglang do (kdeps upgrade gets the newest ones)", opts.Recipe.ID, gpusEnv)
+	}
 	return nil
 }
 
+// resourceName is the name of the Deployment, and of the Service in front of it.
+func (opts K8sOptions) resourceName() string {
+	if opts.Name != "" {
+		return sanitizeName(opts.Name)
+	}
+	return sanitizeName("kdeps-llm-" + opts.Recipe.ID)
+}
+
 // GenerateK8sManifests returns Deployment + Service YAML for an LLM appliance.
+// Behind a router there is no Service: the router has its own.
 // This is not the workflow Generator — no API server / web server ports.
 //
 //nolint:funlen // manifest template is intentionally linear
@@ -102,11 +137,7 @@ func GenerateK8sManifests(opts K8sOptions) (string, error) {
 		return "", err
 	}
 	r := opts.Recipe
-	name := opts.Name
-	if name == "" {
-		name = "kdeps-llm-" + r.ID
-	}
-	name = sanitizeName(name)
+	name := opts.resourceName()
 	replicas := opts.Replicas
 	if replicas <= 0 {
 		replicas = 1
@@ -144,6 +175,10 @@ func GenerateK8sManifests(opts K8sOptions) (string, error) {
 	fmt.Fprintf(&b, "      labels:\n")
 	fmt.Fprintf(&b, "        app.kubernetes.io/name: %s\n", name)
 	fmt.Fprintf(&b, "        app.kubernetes.io/component: llm-server\n")
+	if opts.Router != "" {
+		// llm-d reads the metrics of the pod by the names of this engine.
+		fmt.Fprintf(&b, "        llm-d.ai/engine-type: %s\n", r.Engine.Kind)
+	}
 	fmt.Fprintf(&b, "    spec:\n")
 	fmt.Fprintf(&b, "      containers:\n")
 	fmt.Fprintf(&b, "        - name: llm\n")
@@ -157,18 +192,10 @@ func GenerateK8sManifests(opts K8sOptions) (string, error) {
 	writeProbe(&b, "startupProbe", r.API.Health.Path, startupFailures)
 	writeProbe(&b, "readinessProbe", r.API.Health.Path, probeFailures)
 	writeProbe(&b, "livenessProbe", r.API.Health.Path, probeFailures)
-	writeK8sResources(&b, r.Resources.MemoryHint, gpuResource(opts.GPU))
-	if opts.Storage != "" {
-		fmt.Fprintf(
-			&b,
-			"          volumeMounts:\n            - name: models\n              mountPath: %s\n",
-			r.Models.CacheDir,
-		)
-		fmt.Fprintf(
-			&b,
-			"      volumes:\n        - name: models\n          persistentVolumeClaim:\n            claimName: %s-models\n",
-			name,
-		)
+	writeK8sResources(&b, r.Resources.MemoryHint, gpuResource(opts.GPU), max(opts.GPUs, 1))
+	writeK8sVolumes(&b, opts, name)
+	if opts.Router != "" {
+		return b.String(), nil
 	}
 	b.WriteString("---\n")
 	// Service
@@ -190,6 +217,27 @@ func GenerateK8sManifests(opts K8sOptions) (string, error) {
 	return b.String(), nil
 }
 
+// shmSize is the shared memory of a pod with more than one GPU. The engine
+// moves data between its GPU processes there; the default of 64 MB stops it.
+const shmSize = "20Gi"
+
+func writeK8sVolumes(b *strings.Builder, opts K8sOptions, name string) {
+	var mounts, volumes string
+	if opts.Storage != "" {
+		mounts += fmt.Sprintf("            - name: models\n              mountPath: %s\n", opts.Recipe.Models.CacheDir)
+		volumes += fmt.Sprintf(
+			"        - name: models\n          persistentVolumeClaim:\n            claimName: %s-models\n", name)
+	}
+	if opts.GPUs > 1 {
+		mounts += "            - name: shm\n              mountPath: /dev/shm\n"
+		volumes += "        - name: shm\n          emptyDir:\n            medium: Memory\n            sizeLimit: " +
+			shmSize + "\n"
+	}
+	if mounts != "" {
+		b.WriteString("          volumeMounts:\n" + mounts + "      volumes:\n" + volumes)
+	}
+}
+
 func writePVC(b *strings.Builder, name, size string) {
 	b.WriteString("apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n")
 	fmt.Fprintf(b, "  name: %s-models\n  labels:\n    app.kubernetes.io/name: %s\n", name, name)
@@ -207,12 +255,15 @@ func writeK8sEnv(b *strings.Builder, opts K8sOptions, model string) {
 	if opts.Recipe.ModelFileFormat() != "" {
 		model = ""
 	}
-	if model == "" && opts.APIKeySecretName == "" && opts.TokenSecretName == "" {
+	if model == "" && opts.GPUs <= 1 && opts.APIKeySecretName == "" && opts.TokenSecretName == "" {
 		return
 	}
 	b.WriteString("          env:\n")
 	if model != "" {
 		fmt.Fprintf(b, "            - name: LLM_MODEL\n              value: %q\n", model)
+	}
+	if opts.GPUs > 1 {
+		fmt.Fprintf(b, "            - name: %s\n              value: \"%d\"\n", gpusEnv, opts.GPUs)
 	}
 	if opts.APIKeySecretName != "" {
 		b.WriteString("            - name: LLM_AUTH_REQUIRED\n              value: \"true\"\n")
@@ -246,7 +297,7 @@ func writeProbe(b *strings.Builder, probe, path string, failures int) {
 	)
 }
 
-func writeK8sResources(b *strings.Builder, memory, gpu string) {
+func writeK8sResources(b *strings.Builder, memory, gpu string, gpus int) {
 	if memory == "" && gpu == "" {
 		return
 	}
@@ -255,7 +306,7 @@ func writeK8sResources(b *strings.Builder, memory, gpu string) {
 		fmt.Fprintf(b, "            requests:\n              memory: %q\n", memory)
 	}
 	if gpu != "" {
-		fmt.Fprintf(b, "            limits:\n              %s: 1\n", gpu)
+		fmt.Fprintf(b, "            limits:\n              %s: %d\n", gpu, gpus)
 	}
 }
 
