@@ -273,7 +273,7 @@ In an [agent loop](/workflow/agent-loop/), the model has two tools for data file
     "shop": "Bike Parts",
     "orders": {"list of": 12000, "first item": "object with 4 fields: customer, id, lines, total"}
   },
-  "note": "The value is too large for one answer, so this is an outline of it. Read a part with path, such as path: \"orders\"."
+  "note": "The value is too large for one answer, so this is an outline of it. Read a part with path, such as path: orders"
 }
 ```
 

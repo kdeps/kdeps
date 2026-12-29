@@ -164,7 +164,7 @@ func describeValue(out map[string]any, value any, offset, limit int) {
 		}
 		out["outline"] = outline(value, outlineDepth)
 		out["note"] = "The value is too large for one answer, so this is an outline of it. " +
-			"Read a part with path, such as path: \"" + examplePath(out, value) + "\"."
+			"Read a part with path, such as path: " + examplePath(out, value)
 		return
 	}
 	out["type"], out["count"] = "list", len(items)
@@ -186,11 +186,11 @@ func describeValue(out map[string]any, value any, offset, limit int) {
 	case len(shown) == 0 && offset < len(items):
 		out["outline"] = outline(items[offset], outlineDepth)
 		out["note"] = fmt.Sprintf("Item %d is too large for one answer, so this is an outline of it. "+
-			"Read a part with path, such as path: \"%s[%d].NAME\".", offset, pathOf(out), offset)
+			"Read a part with path, such as path: %s[%d].NAME", offset, pathOf(out), offset)
 	case next < len(items):
 		note := fmt.Sprintf("%d more items: call again with offset: %d.", len(items)-next, next)
 		if _, isObject := items[offset].(map[string]any); isObject {
-			note += fmt.Sprintf(" For one field of every item, use path: \"%s[*].NAME\".", pathOf(out))
+			note += fmt.Sprintf(" For one field of every item, use path: %s[*].NAME", pathOf(out))
 		}
 		out["note"] = note
 	}

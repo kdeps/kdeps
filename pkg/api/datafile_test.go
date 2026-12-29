@@ -69,7 +69,7 @@ func TestDataRead_ValuesAndPaths(t *testing.T) {
 	assert.Equal(t, "list", got["type"])
 	assert.InDelta(t, 2, got["count"], 0)
 	assert.Len(t, got["items"], 1)
-	assert.Equal(t, `1 more items: call again with offset: 1. For one field of every item, use path: "orders[*].NAME".`,
+	assert.Equal(t, `1 more items: call again with offset: 1. For one field of every item, use path: orders[*].NAME`,
 		got["note"])
 
 	got = dataCall(t, map[string]any{"file_path": file("orders.json"), "path": "orders", "offset": 1.0, "limit": 5.0})
@@ -130,7 +130,7 @@ func TestDataRead_LargeValuesGiveAnOutline(t *testing.T) {
 		"shop": "Bike Parts", "empty": "list of 0 items",
 		"orders": map[string]any{"list of": 300.0, "first item": "object with 4 fields: customer, id, lines, note"},
 	}, got["outline"])
-	assert.Contains(t, got["note"], `Read a part with path, such as path: "empty"`)
+	assert.Contains(t, got["note"], `Read a part with path, such as path: empty`)
 
 	got = dataCall(t, map[string]any{"file_path": filepath.Join(folder, "big.json"), "path": "orders", "limit": 100.0})
 	items := got["items"].([]any)
@@ -147,7 +147,7 @@ func TestDataRead_LargeValuesGiveAnOutline(t *testing.T) {
 	assert.Len(t, wide, 41)
 	assert.Equal(t, "260 more fields", wide["..."])
 	assert.Equal(t, long[:80]+"...", wide["f000"])
-	assert.Contains(t, got["note"], `path: "f000"`)
+	assert.Contains(t, got["note"], `path: f000`)
 
 	got = dataCall(t, map[string]any{"file_path": filepath.Join(folder, "huge.json")})
 	assert.Empty(t, got["items"])
@@ -155,7 +155,7 @@ func TestDataRead_LargeValuesGiveAnOutline(t *testing.T) {
 	assert.Equal(t, "object with 300 fields: f000, f001, f002, f003, f004, f005, f006, f007, ...",
 		outline(mustFields(300), 0))
 	assert.Contains(t, got["note"], `Item 0 is too large for one answer`)
-	assert.Contains(t, got["note"], `path: "[0].NAME"`)
+	assert.Contains(t, got["note"], `path: [0].NAME`)
 }
 
 func mustFields(n int) map[string]any {
