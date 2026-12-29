@@ -129,6 +129,10 @@ in files you touched.
   hand: Actions > Release > Run workflow, branch `main`, the tag as input.
 - **Nightly releases** run daily at 02:00 UTC: update Go modules, validate,
   commit `go.mod` and `go.sum`, and publish a `nightly-YYYYMMDD-HHMM` release.
+- **Agents with local `gh`**: `scripts/agent-pr.sh pr TITLE [BODY]` opens a
+  pull request from the current branch (or `--branch NAME`) and enables
+  auto-merge (squash). It merges when required checks pass. `scripts/agent-pr.sh patch`
+  cuts the next patch release with `scripts/release.sh` (no confirmation).
 
 ## See also
 
