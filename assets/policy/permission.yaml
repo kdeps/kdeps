@@ -1,4 +1,4 @@
-version: 1.31.0
+version: 1.32.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -24,6 +24,7 @@ tools:
   calendar_free: T0
   search_local: T0
   load_document: T0
+  compare_files: T0
   sheet_read: T0
   pdf_form_read: T0
   transcribe_audio: T0

@@ -20,6 +20,7 @@ Expression helpers are small functions for the values in a workflow: make JSON t
 | Change Markdown into HTML and back | `toHTML(markdown)`, `toMarkdown(html)`, `fromMarkdown(text)`: see [Markdown and web pages](/workflow/markdown-html) |
 | Draw a chart from numbers | `chart({...})`: see [Charts and graphs](/workflow/charts) |
 | Make a QR code or a barcode | `qr(text)`, `qr({wifi: {...}})`, `barcode(text, {type})`: see [QR codes and barcodes](/workflow/qr-codes) |
+| Say what changed between two texts, tables or records | `diff(old, new)`, `changes(old, new, {key})`, `similarity(a, b)`: see [Compare two versions](/workflow/compare) |
 
 ## Json()
 

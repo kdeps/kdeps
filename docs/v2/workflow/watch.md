@@ -205,7 +205,7 @@ The input of the run is the item, and `watch`:
 | Field | Value |
 |---|---|
 | `input('watch').change` | `new`, `changed`, `failed`, or `works` (a service works again) |
-| `input('watch').before`, `.now` | The last value and the value of this look |
+| `input('watch').before`, `.now` | The last value and the value of this look. `diff(input('watch').before, input('watch').now)` gives the lines that changed: see [Compare two versions](/workflow/compare) |
 | `input('watch').error`, `.since` | For `failed` and `works`: the error, and the time of the first failure |
 
 `input()` is the whole input, which helps when you do not know the names of its fields yet.

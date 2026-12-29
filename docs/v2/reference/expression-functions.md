@@ -12,6 +12,7 @@ Every function available in kdeps expressions - usable in any field that support
 | Filter, sort, count or sum a list | [Array operations](#array-operations) |
 | Read or write CSV, XML, YAML, TOML or JSONL | [CSV and tables](#csv-and-tables) and [Data files](#data-files) |
 | Change Markdown and HTML, or draw a chart | [Markdown and HTML](#markdown-and-html) and [Charts](#charts) |
+| Say what changed between two texts, tables or records | [Compare](#compare) |
 | Change, split or match text | [String operations](#string-operations) |
 | Round or format a number | [Numbers](#numbers) |
 | Work with dates, times and durations | [Date & time](#date-time) |
@@ -581,6 +582,46 @@ Draws a barcode as the text of an SVG picture, with the text under the bars.
 ```yaml
 barcode('Order-12345')
 barcode('590123412345', {type: 'ean13'})
+```
+
+## Compare
+
+See [Compare two versions](/workflow/compare) for full examples and for every setting.
+
+### Diff(old, new, settings?)
+Says what changed between two texts, as one text. Without settings it gives the changed lines with `-` and `+`, as `diff -u` does, and an empty text when nothing changed. Two records or lists give one line for each field that changed.
+
+- **format**: `unified` (default), or the new text with the changed words marked: `markdown` (`~~old~~**new**`), `html` (`<del>old</del><ins>new</ins>`) or `inline` (`[-old-]{+new+}`).
+- **by**: `line`, `word`, `sentence` or `char`.
+- **context**: The lines around each change in `unified`. Default 3.
+- **ignore_case**, **ignore_space**: `true` to count `A` and `a`, or one space and two, as the same.
+
+```yaml
+diff(get('old'), get('new'))
+diff(get('old'), get('new'), {format: 'markdown'})
+diff(fromJSON(get('oldSettings')), fromJSON(get('newSettings')))
+```
+
+### Changes(old, new, settings?)
+Compares as `diff` does and gives a record: `same` (true or false), the counts `added`, `removed` and `changed`, and the list `changes`. For texts each change has `change`, `old`, `new`, `old_line` and `new_line`, and the record has `similarity`. For records and lists each change has `change`, `path`, `old` and `new`.
+
+- **key**: For two lists of records: the field that names a row, such as `id`. The rows are then compared whatever their order, each change has `key` and `field`, and `rows` counts the rows that are new, gone, changed and the same.
+- **ignore**: The fields that are not compared.
+- **limit**: The most entries in `changes`. `more` counts the rest.
+- **by**, **ignore_case**, **ignore_space**: As for `diff`.
+
+```yaml
+changes(get('old'), get('new')).same
+changes(fromCSV(get('oldCSV')), fromCSV(get('newCSV')), {key: 'sku'})
+changes(get('oldRows'), get('newRows'), {key: 'id', ignore: ['updated_at']})
+```
+
+### Similarity(a, b, settings?)
+How much two texts are alike, from 0 (nothing in common) to 1 (the same). It counts the letters that both have in the same order, and the words for texts of more than 2000 letters.
+
+```yaml
+similarity('kitten', 'sitting')                               # 0.6154
+similarity(get('name'), get('other'), {ignore_case: true}) > 0.8
 ```
 
 ## String operations

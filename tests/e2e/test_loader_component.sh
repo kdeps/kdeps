@@ -486,6 +486,78 @@ YAML
     fi
 }
 
+# Test: compare_files says what changed between a PDF and a Word file and
+# between two price lists, and diff(), changes() and similarity() do the same
+# for values.
+test_compare_files() {
+    local pkg_dir="$WORK_DIR/compare" result
+    mkdir -p "$pkg_dir/in"
+    printf 'sku,name,price\nA1,Lamp,10.00\nB2,Chair,45.00\nC3,Desk,120.00\n' > "$pkg_dir/in/old.csv"
+    printf 'sku,name,price\nC3,Desk,125.00\nA1,Lamp,10.00\nD4,Shelf,60.00\n' > "$pkg_dir/in/new.csv"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: compare-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: first
+    component:
+      name: pdf_write
+      with:
+        file_path: in/draft-1.pdf
+        content: "# Agreement\n\nThe supplier delivers within 30 days.\n\nThe buyer pays within 14 days.\n"
+  - actionId: second
+    flow:
+      requires: [first]
+    component:
+      name: word_write
+      with:
+        file_path: in/draft-2.docx
+        content: "# Agreement\n\nThe supplier delivers within 45 days.\n\nThe buyer pays within 14 days.\n\nDutch law applies.\n"
+  - actionId: contract
+    flow:
+      requires: [second]
+    component:
+      name: compare_files
+      with:
+        old_path: in/draft-1.pdf
+        new_path: in/draft-2.docx
+        by: word
+        format: markdown
+  - actionId: prices
+    flow:
+      requires: [contract]
+    component:
+      name: compare_files
+      with:
+        old_path: in/old.csv
+        new_path: in/new.csv
+        key: sku
+  - actionId: answer
+    flow:
+      requires: [prices]
+    apiResponse:
+      response:
+        contract: "{{ get('contract').kind }} {{ get('contract').same }} {{ get('contract').diff contains '~~30~~**45** days' }} {{ get('contract').diff contains '**Dutch law applies.**' }}"
+        prices: "{{ get('prices').kind }} {{ get('prices').rows.added }} {{ get('prices').rows.removed }} {{ get('prices').rows.changed }} {{ get('prices').rows.same }} {{ get('prices').changes[0].path }} {{ get('prices').changes[0].old }} {{ get('prices').changes[0].new }}"
+        text: "{{ diff('a\\nb', 'a\\nc', {context: 0}) }}"
+        data: "{{ diff({port: 8080}, {port: 9090, debug: true}) }}"
+        same: "{{ changes([{id: 1, n: 2}, {id: 2, n: 3}], [{id: 2, n: 3}, {id: 1, n: 2}], {key: 'id'}).same }} {{ similarity('kitten', 'sitting') }}"
+YAML
+    result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    if [[ "$result" == *'"contract": "text false true true"'* &&
+        "$result" == *'"prices": "data 1 1 1 1 [sku=C3].price 120.00 125.00"'* &&
+        "$result" == *'"text": "@@ -2 +2 @@\n-b\n+c"'* &&
+        "$result" == *'"data": "+ debug: true\n~ port: was 8080, now 9090"'* &&
+        "$result" == *'"same": "true 0.6154"'* ]]; then
+        test_passed "compare_files component - a PDF against a Word file, two price lists by their key, and diff(), changes() and similarity()"
+    else
+        test_failed "compare_files component - a PDF against a Word file, two price lists by their key, and diff(), changes() and similarity()" "$(echo "$result" | tail -15)"
+    fi
+}
+
 # Test: a PDF and a Word file find the chart that is next to them by its name
 # alone, and the Word file has the picture inside.
 test_document_pictures() {
@@ -1166,6 +1238,7 @@ test_markdown_and_html
 test_html_write
 test_chart_write
 test_qr_codes
+test_compare_files
 test_document_pictures
 test_data_tools
 test_image_tools

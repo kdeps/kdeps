@@ -125,6 +125,7 @@ func init() {
 	RegisterTool(loadToolSpec(toolChartWrite, "Draw a chart from numbers, as a PNG or SVG file.", ChartWrite))
 	RegisterTool(loadToolSpec(toolQRWrite, "Make a QR code or a barcode, as a PNG or SVG file.", QRWrite))
 	RegisterTool(loadToolSpec(toolQRRead, "Read the QR codes and the barcode in a picture.", QRRead))
+	RegisterTool(loadToolSpec(toolCompareFiles, "Say what changed between two versions of a file.", CompareFiles))
 	RegisterTool(loadToolSpec(toolCalendarRead, "Read the events of a calendar.", CalendarRead))
 	RegisterTool(loadToolSpec(toolCalendarFree, "Find free times in a calendar.", CalendarFree))
 	RegisterTool(loadToolSpec(toolCalendarWrite, "Add, change or cancel an event.", CalendarWrite))
