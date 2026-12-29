@@ -146,6 +146,50 @@ YAML
     fi
 }
 
+# Test: a zip gives the text of each file in it, to a step and to --file.
+test_zip_files() {
+    local pkg_dir="$WORK_DIR/zip" result
+    mkdir -p "$pkg_dir/in/2026"
+    cp "$SCRIPT_DIR/../../pkg/office/testdata/contract.docx" "$SCRIPT_DIR/../../pkg/pdf/testdata/table.pdf" "$pkg_dir/in/2026/"
+    printf 'customer,total\nAnn,12.5\n' > "$pkg_dir/in/orders.csv"
+    printf '\x89PNG\r\n\x1a\n\x00\x00' > "$pkg_dir/in/logo.png"
+    python3 -c 'import shutil,sys; shutil.make_archive(sys.argv[1], "zip", sys.argv[2])' "$pkg_dir/invoices" "$pkg_dir/in"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: zip-test
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  input:
+    sources: [file]
+resources:
+  - actionId: load
+    component:
+      name: load_document
+      with:
+        source: invoices.zip
+  - actionId: answer
+    flow:
+      requires: [load]
+    apiResponse:
+      response:
+        names: "{{ join(map(fromJSON(output('load')).documents, .metadata.filename), ' ') }}"
+        skipped: "{{ fromJSON(output('load')).notRead[0].file }}"
+        text: "{{ input('fileContent') }}"
+YAML
+    result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" \
+        --file "$(to_native_path "$pkg_dir/invoices.zip")" 2>&1 || true)
+    if [[ "$result" == *"2026/contract.docx"* && "$result" == *"2026/table.pdf"* && "$result" == *'"skipped": "logo.png"'* &&
+        "$result" == *'## orders.csv\n\ncustomer,total\nAnn,12.5'* && "$result" == *'| Helmet | 2 | 39.50 |'* &&
+        "$result" == *'Not read: logo.png (it is image)'* ]]; then
+        test_passed "load_document component - the files in a zip"
+    else
+        test_failed "load_document component - the files in a zip" "$(echo "$result" | tail -15)"
+    fi
+}
+
 # Test: a PDF keeps the rows of its tables and the values of its form.
 test_pdf_files() {
     local pkg_dir="$WORK_DIR/pdf" result
@@ -484,6 +528,7 @@ test_pdf_form
 test_pdf_write
 test_sheet_components
 test_office_files
+test_zip_files
 test_pdf_files
 test_native_loader_rejected
 

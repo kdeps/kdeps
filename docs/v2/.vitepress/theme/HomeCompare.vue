@@ -49,7 +49,7 @@ const rows: [string, string, string, string][] = [
   border-top: 1px solid rgba(var(--kd-ink), 0.06);
 }
 
-.container { max-width: 960px; margin: 0 auto; }
+.container { max-width: 1120px; margin: 0 auto; }
 
 
 .section-title {

@@ -21,7 +21,7 @@
           </ul>
         </a>
 
-        <div class="arrow" aria-hidden="true">&rarr;</div>
+        <div class="arrow" aria-hidden="true"><span></span></div>
 
         <a href="/workflow/" class="kd-stagger col center" style="--i: 1">
           <span class="col-label">workflow.yaml</span>
@@ -29,7 +29,7 @@
           <p class="hint">checks, a model, an agent step</p>
         </a>
 
-        <div class="arrow" aria-hidden="true">&rarr;</div>
+        <div class="arrow" aria-hidden="true"><span></span></div>
 
         <a href="/workflow/resources/connectors" class="kd-stagger col" style="--i: 2">
           <span class="col-label">connectors</span>
@@ -59,7 +59,7 @@
 }
 
 .container {
-  max-width: 960px;
+  max-width: 1120px;
   margin: 0 auto;
 }
 
@@ -92,7 +92,7 @@
   padding: 20px;
   background: var(--vp-c-bg-soft);
   border: 1px solid rgba(var(--kd-ink), 0.07);
-  border-radius: 2px;
+  border-radius: 6px;
   text-decoration: none;
   color: inherit;
   transition: transform 0.15s ease, border-color 0.15s ease;
@@ -157,10 +157,57 @@
 
 .arrow {
   align-self: center;
-  font-family: var(--vp-font-family-mono);
-  font-size: 18px;
-  color: rgba(var(--kd-ink), 0.2);
-  flex-shrink: 0;
+  flex: none;
+  width: 40px;
+  height: 12px;
+  position: relative;
+}
+.arrow span {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(var(--kd-ink), 0.2);
+}
+/* arrow head */
+.arrow span::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border-top: 1px solid var(--vp-c-brand-1);
+  border-right: 1px solid var(--vp-c-brand-1);
+  transform: rotate(45deg);
+}
+/* the event that travels along the line */
+.arrow span::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--vp-c-brand-1);
+  box-shadow: 0 0 8px var(--vp-c-brand-1);
+  opacity: 0;
+}
+html.kd-motion .arrow span::after { animation: kd-event 2.2s ease-in-out infinite; }
+html.kd-motion .arrow + .col + .arrow span::after { animation-delay: 1.1s; }
+@keyframes kd-event {
+  0% { transform: translateX(0); opacity: 0; }
+  15%, 80% { opacity: 1; }
+  100% { transform: translateX(32px); opacity: 0; }
+}
+
+/* the middle box glows as each event arrives */
+html.kd-motion .center { animation: kd-run 2.2s ease-in-out infinite; }
+@keyframes kd-run {
+  0%, 35%, 100% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0); }
+  50% { box-shadow: 0 0 28px -6px rgba(0, 200, 230, 0.55); }
 }
 
 .links {

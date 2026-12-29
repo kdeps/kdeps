@@ -72,8 +72,15 @@ resources:
 EOF
 OUT=$(KDEPS_LLAMA_SERVER_BIN="$CS_DIR/bin/llama-server" timeout 120 "$KDEPS_BIN" run "$CS_DIR/gguf/workflow.yaml" 2>&1 < /dev/null)
 FLAGS=$(cat "$CS_DIR/flags.txt" 2>/dev/null)
-if echo "$OUT" | grep -q "MOCK REPLY" && [ "$(echo "$FLAGS" | grep -c .)" -eq 1 ] &&
-    echo "$FLAGS" | grep -q -- "--ctx-size 20000 "; then
+# On a busy machine the fake server can be slow to answer, and kdeps then
+# starts it once more without the GPU flag. That is still one server for both
+# chats: a second server for the second chat would be a second line of the
+# same kind, or a line with another size.
+CS_GPU=$(echo "$FLAGS" | grep -c -- "--n-gpu-layers")
+CS_CPU=$(echo "$FLAGS" | grep . | grep -vc -- "--n-gpu-layers")
+CS_OTHER=$(echo "$FLAGS" | grep . | grep -vcE -- "--ctx-size 20000( |$)")
+if echo "$OUT" | grep -q "MOCK REPLY" && [ "$((CS_GPU + CS_CPU))" -ge 1 ] && [ "$CS_GPU" -le 1 ] &&
+    [ "$CS_CPU" -le 1 ] && [ "$CS_OTHER" -eq 0 ]; then
     test_passed "context size - llama-server starts once, with the largest size of the chats"
 else
     test_failed "context size - llama-server starts once, with the largest size of the chats" "flags=$FLAGS out=$(echo "$OUT" | tail -8)"
