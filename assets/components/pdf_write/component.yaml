@@ -1,0 +1,58 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: pdf_write
+  description: Make a PDF from Markdown
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the new .pdf file. Its folder must exist"
+    - name: content
+      type: string
+      required: true
+      description: "The text of the document, as Markdown. A line with <!-- page break --> starts a new page"
+    - name: header
+      type: string
+      description: "A line at the top of each page"
+    - name: footer
+      type: string
+      description: "A line at the bottom of each page, such as Page {page} of {pages}"
+    - name: logo
+      type: string
+      description: "Path of a picture above the first page"
+    - name: paper
+      type: string
+      description: "A3, A4, A5, Letter or Legal. A4 without it"
+    - name: landscape
+      type: boolean
+      description: "true for pages that are wider than high"
+    - name: size
+      type: number
+      description: "Size of the text in points. 11 without it"
+    - name: font
+      type: string
+      description: "Path of a TrueType font (.ttf) for the text"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call pdf_write
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/pdf_write/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('pdf_write.file_path') }}"
+        content: "{{ get('pdf_write.content') }}"
+        header: "{{ get('pdf_write.header') }}"
+        footer: "{{ get('pdf_write.footer') }}"
+        logo: "{{ get('pdf_write.logo') }}"
+        paper: "{{ get('pdf_write.paper') }}"
+        landscape: "{{ get('pdf_write.landscape') }}"
+        size: "{{ get('pdf_write.size') }}"
+        font: "{{ get('pdf_write.font') }}"

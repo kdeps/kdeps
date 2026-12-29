@@ -111,6 +111,7 @@ func init() {
 	RegisterTool(loadToolSpec(toolSheetRead, "Read rows from an Excel file.", SheetRead))
 	RegisterTool(loadToolSpec(toolSheetWrite, "Write rows to an Excel file.", SheetWrite))
 	RegisterTool(loadToolSpec(toolWordWrite, "Make a Word file.", WordWrite))
+	RegisterTool(loadToolSpec(toolPDFWrite, "Make a PDF.", PDFWrite))
 	RegisterTool(loadToolSpec(toolCalendarRead, "Read the events of a calendar.", CalendarRead))
 	RegisterTool(loadToolSpec(toolCalendarFree, "Find free times in a calendar.", CalendarFree))
 	RegisterTool(loadToolSpec(toolCalendarWrite, "Add, change or cancel an event.", CalendarWrite))

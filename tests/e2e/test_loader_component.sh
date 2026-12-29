@@ -304,8 +304,67 @@ YAML
     fi
 }
 
+# Test: pdf_write makes a PDF from Markdown, with a picture and page numbers.
+test_pdf_write() {
+    local pkg_dir="$WORK_DIR/pdf-write" result report
+    mkdir -p "$pkg_dir/images"
+    echo 'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAFCAIAAADzBuo/AAAAEUlEQVR4nGMQyTuBBzEMoDQAYa5AdUas7KMAAAAASUVORK5CYII=' |
+        base64 -d > "$pkg_dir/images/logo.png"
+    report=$(to_native_path "$pkg_dir/report.pdf")
+    cat > "$pkg_dir/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: pdf-write-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: report
+    component:
+      name: pdf_write
+      with:
+        file_path: '$report'
+        logo: images/logo.png
+        footer: "Page {page} of {pages}"
+        content: |
+          # Sales
+          | City | Total |
+          |---|---|
+          | Ede | 10.50 |
+          | Delft | 9.00 |
+
+          ![](images/logo.png)
+
+          <!-- page break -->
+
+          Łódź and the *end*
+  - actionId: read
+    flow:
+      requires: [report]
+    component:
+      name: load_document
+      with: {source: '$report'}
+  - actionId: answer
+    flow:
+      requires: [read]
+    apiResponse:
+      response:
+        pages: "{{ get('report').pages }} in all"
+        first: "{{ fromJSON(output('read')).documents[0].content }}"
+        last: "{{ fromJSON(output('read')).documents[1].content }}"
+YAML
+    result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" 2>&1 || true)
+    if [[ "$result" == *'2 in all'* && "$result" == *'Page 1 of 2'* && "$result" == *'Łódź and the end'* \
+        && "$result" == *'| Ede | 10.50 |\n| Delft | 9.00 |'* ]]; then
+        test_passed "pdf_write component - make a PDF from Markdown"
+    else
+        test_failed "pdf_write component - make a PDF from Markdown" "$(echo "$result" | tail -15)"
+    fi
+}
+
 test_loader_chunks
 test_word_component
+test_pdf_write
 test_sheet_components
 test_office_files
 test_pdf_files

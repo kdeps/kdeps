@@ -263,7 +263,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -335,6 +335,7 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `sheet_read` | Read the rows of a sheet of an Excel or OpenDocument file |
 | `sheet_write` | Write rows or cells to a sheet of an Excel file, or make the file |
 | `word_write` | Make a Word file from Markdown, or fill in a Word template |
+| `pdf_write` | Make a PDF from Markdown, with a logo, a header and page numbers |
 | `calendar_read` | Read the events of a calendar (`.ics` file or address) in a period |
 | `calendar_write` | Add, change or cancel an event in a calendar (`.ics` file or CalDAV server), and make the invitation |
 | `calendar_free` | Find free times for an appointment in one or more calendars |

@@ -1,0 +1,37 @@
+version: 1.0.0
+kdeps: ">=3.43.2"
+category: file
+description: Make a PDF from Markdown (headings, lists, tables, links, bold, code, quotes, pictures). Use it for a report, a letter or an invoice. A file that is there is replaced.
+constraints: 'A picture is a file, ![text](path.png), and not one on the internet. Text in Arabic, Hebrew or an Indic script is not possible: use word_write for it.'
+outputFormat: '{"file_path", "pages": number of pages, "notes": what is not in the PDF, if there is something}'
+seeAlso: load_document, word_write, sheet_write
+parameters:
+  file_path:
+    type: string
+    description: 'Path of the new .pdf file. Its folder must exist'
+    required: true
+  content:
+    type: string
+    description: 'The text of the document, as Markdown. A line with <!-- page break --> starts a new page'
+    required: true
+  header:
+    type: string
+    description: 'A line at the top of each page'
+  footer:
+    type: string
+    description: 'A line at the bottom of each page, such as Page {page} of {pages}'
+  logo:
+    type: string
+    description: 'Path of a picture above the first page'
+  paper:
+    type: string
+    description: 'A3, A4, A5, Letter or Legal. A4 without it'
+  landscape:
+    type: boolean
+    description: 'true for pages that are wider than high'
+  size:
+    type: number
+    description: 'Size of the text in points. 11 without it'
+  font:
+    type: string
+    description: 'Path of a TrueType font (.ttf) for the text'

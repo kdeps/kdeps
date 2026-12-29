@@ -92,7 +92,7 @@ apiResponse:
 
 ## An Excel file
 
-`sheet_write` puts the rows in an `.xlsx` file. See [Make an Excel file](/workflow/office-files#make-an-excel-file). For a report in Word, see [Make a Word file](/workflow/office-files#make-a-word-file).
+`sheet_write` puts the rows in an `.xlsx` file. See [Make an Excel file](/workflow/office-files#make-an-excel-file). For a report in Word, see [Make a Word file](/workflow/office-files#make-a-word-file). For a PDF, see [Make a PDF](/workflow/pdf#make-a-pdf).
 
 ## An email
 
