@@ -2,6 +2,20 @@
 
 This reference covers security, rate limiting, trusted proxies, resource output caps, and other server-level settings that live in `workflow.yaml` under `settings:`.
 
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| Read the method, path or IP address of a request | [Request object](#request-object) |
+| Set the time zone, Python packages or system packages of an agent | [Agent settings](#agent-settings) |
+| Give a database a name and use it in SQL steps | [SQL connections](#sql-connections) |
+| Get the real IP address of the caller behind a proxy | [Trusted proxies](#trusted-proxies) |
+| Give values to a workflow through the environment | [Environment variables](#environment-variables) |
+| Send traces to an OpenTelemetry collector | [OpenTelemetry traces](#opentelemetry-traces) |
+| Use one route for many resources | [Multiple route definitions](#multiple-route-definitions) |
+| Set a default timeout, retry or `onError` for all steps | [Global defaults](#global-defaults-defaults-resource-defaults) |
+| Use kdeps behind a company proxy | [Company network](#company-network-network) |
+
 ## Request object
 
 The `request` object provides access to HTTP request metadata in expressions.

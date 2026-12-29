@@ -44,7 +44,7 @@ component:
 
 </div>
 
-`fromJSON(output('load')).documents` is a list with an item for each page. Each item has `content`, and `metadata` with `page` and `total_pages`.
+`fromJSON(get('load')).documents` is a list with an item for each page. Each item has `content`, and `metadata` with `page` and `total_pages`.
 
 To work on one file from the command line, use `kdeps run --file invoice.pdf`. The text is in `input('fileContent')`.
 

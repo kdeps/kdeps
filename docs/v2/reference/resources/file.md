@@ -39,7 +39,7 @@ component:
   with:
     operation: write
     path: out/report.txt       # parent directories are created
-    content: "{{ output('readConfig').content }}"
+    content: "{{ get('readConfig').content }}"
     backup: true               # an existing out/report.txt is copied to out/report.txt.bak first
 ```
 
@@ -115,7 +115,7 @@ component:
   with:
     operation: patch
     path: main.go
-    patch: "{{ output('suggestFix').patch }}"   # the diff an LLM step produced
+    patch: "{{ get('suggestFix').patch }}"   # the diff an LLM step produced
     backup: true                                # main.go.bak keeps the original
     dryRun: false                               # true: check the patch applies, write nothing
 ```

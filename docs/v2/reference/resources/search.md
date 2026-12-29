@@ -32,7 +32,7 @@ flow:
   requires: [find]
 apiResponse:
   response:
-    results: "{{ output('find') }}"
+    results: "{{ get('find') }}"
 ```
 
 With `format: json`, the output is a list, and each result has `title`, `description` and `url`: `get('find')[0].url`. Feed a URL into `web_scraper` for the full page.

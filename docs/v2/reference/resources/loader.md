@@ -147,7 +147,7 @@ component:
     url: http://localhost:6333
     collection: docs
     embedModel: text-embedding-3-small  # embedding model for the document contents
-    documents: "{{ fromJSON(output('load')).documents }}"  # load_document's Document list
+    documents: "{{ fromJSON(get('load')).documents }}"  # load_document's Document list
 ```
 
 ## See also

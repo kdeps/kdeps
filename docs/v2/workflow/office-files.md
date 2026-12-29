@@ -118,7 +118,7 @@ component:
   name: word_write
   with:
     file_path: data/report.docx
-    content: "{{ output('answer') }}"
+    content: "{{ get('answer') }}"
 ```
 
 </div>
@@ -199,7 +199,7 @@ component:
 
 </div>
 
-`fromJSON(output('load')).documents` is a list. Each item has `content` and `metadata`. An Excel file gives one item for each row, with `sheet` and `row` in its `metadata`. A presentation gives one item for each slide.
+`fromJSON(get('load')).documents` is a list. Each item has `content` and `metadata`. An Excel file gives one item for each row, with `sheet` and `row` in its `metadata`. A presentation gives one item for each slide.
 
 ## How values look
 

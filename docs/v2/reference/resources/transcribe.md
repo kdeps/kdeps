@@ -46,7 +46,7 @@ flow:
 apiResponse:
   success: true
   response:
-    text: "{{ output('transcribe') }}"   # the transcript
+    text: "{{ get('transcribe') }}"   # the transcript
 ```
 
 The API key comes from `OPENAI_API_KEY` (openai) or `GROQ_API_KEY` (groq). `local` sends `OPENAI_API_KEY` if you set it, because some self-hosted servers check it. Otherwise, it sends no key. A non-2xx answer fails the resource with the status and body. If a key is missing, the step fails before kdeps sends the audio.
@@ -120,7 +120,7 @@ interface:
     - {name: file, type: string, required: true}
     - {name: backend, type: string, default: openai}
     # model, language, baseURL, prompt, responseFormat, temperature
-  output: "{{ output('call').body }}"   # the transcript
+  output: "{{ get('call').body }}"   # the transcript
 resources:
   - actionId: call
     httpClient:

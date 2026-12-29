@@ -495,7 +495,7 @@ component:
     path: sendMessage
     body:
       chat_id: "{{ input('message').chat.id }}"
-      text: "{{ output('answer') }}"
+      text: "{{ get('answer') }}"
 ```
 
 </div>

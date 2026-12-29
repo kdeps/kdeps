@@ -7,7 +7,19 @@ Persistent memory stores and recalls facts across agent sessions for one project
 
 Persistent memory is mostly for a chat with `loop:`. [Turn it on](#configuration) with `loop.memory: true`. The memory tools and functions also work in other workflow steps, with no setting (see [Memory in a workflow](#memory-in-a-workflow) below). For how the agent decides what to remember and what to show the model each turn, see [Memory internals](/reference/agent-loop/memory-internals). Memory holds the current work's short facts. The long-term story (sessions, decisions, gotchas across projects) belongs in the [knowledge vault](/workflow/agent-loop/knowledge).
 
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| Turn memory on for a chat | [Configuration](#configuration) |
+| Know where the facts are on disk | [How it works](#how-it-works) |
+| Keep the memory after you move the project folder | [Move or rename the project folder](#move-or-rename-the-project-folder) |
+| Know the tools that the model calls | [Built-in memory tools](#built-in-memory-tools) |
+| Use memory in a step with no `loop:` | [Memory in a workflow](#memory-in-a-workflow) |
+
 ## How it works
+
+Each fact is one markdown note in the [knowledge vault](/workflow/agent-loop/knowledge), in `<vault>/projects/<project>/memory/`. The default vault is `~/.kdeps/notes`. An entry has a key, a value, a type, timestamps and optional references to other entries:
 
 ```markdown
 <!-- ~/.kdeps/notes/projects/kdeps/memory/decision-louvain.md -->
@@ -18,14 +30,25 @@ created: 2026-10-15T09:12:03Z
 updated: 2026-10-15T09:12:03Z
 summary: Louvain first, Leiden later.
 references: ["fact:vault"]       # memory keys this entry depends on
-links: ["[[fact-vault]]"]          # the same, as links the knowledge graph follows
+links: ["[[projects/kdeps/memory/fact-vault]]"]   # the same, as links for the knowledge graph
 ---
 Louvain first, Leiden later.
 ```
 
-Because entries are vault notes, the knowledge graph indexes them and [recall](/reference/agent-loop/knowledge#recall) can surface them in the workflows of the same project. Older memory is in `~/.kdeps/memory/`. The first time that the memory of a folder loads, kdeps moves the older memory into the vault. It renames the old database to `memory.bolt.moved`.
+**Which project.** The memory belongs to the folder that you start kdeps in:
 
-Memory lives in the [knowledge vault](/workflow/agent-loop/knowledge) as one markdown note per entry, in `<vault>/projects/<project>/memory/`. The project belongs to the folder that you start kdeps in. It is the one whose card covers the folder. If there is none, kdeps makes one at the first save, with the name of the git repository root or the folder. If another folder already uses that name, the name of the parent folder goes in front. The card `projects/<project>/<project>.md` tells which folder the project belongs to. Thinking and tool-result captures go in a hidden `memory/.auto/` folder, outside the link graph. A note you write there by hand is an entry too, keyed by its title. Each entry has a key, value, type, timestamps and optional references to other entries.
+- The project is the one whose card (`projects/<project>/<project>.md`) lists that folder.
+- If there is none, kdeps makes a project at the first save. Its name is the name of the git repository root, or of the folder.
+- If another folder already uses that name, the name of the parent folder goes in front.
+
+**What the model sees.** Each turn gets one `<memory>` block, made again for the request of that turn. Thus a fact that the model saves in one turn is there in the next turn. The entries are in the order of the work, and the newest task that is not complete has a mark. A model that takes over after a switch then knows where to continue. Format: [Memory internals](/reference/agent-loop/memory-internals#prompt-injection).
+
+**Other details.**
+
+- Because entries are vault notes, the knowledge graph indexes them, and [recall](/reference/agent-loop/knowledge#recall) can give them to the workflows of the same project.
+- A note that you write by hand in the `memory/` folder is an entry too. Its key is its title.
+- Captures of thinking and of tool results go in a hidden `memory/.auto/` folder, outside the link graph.
+- Older versions kept the memory in `~/.kdeps/memory/`. The first time that the memory of a folder loads, kdeps moves it into the vault and renames the old database to `memory.bolt.moved`.
 
 ### Move or rename the project folder
 
@@ -38,21 +61,24 @@ kdeps knowledge move shop      # the project shop is in this folder now
 
 The notes that the chat saved in the new folder go into the project too. Of two notes with the same key, the newer one stays. kdeps does not do this by itself, because a different project can have the same folder name.
 
-`KDEPS_MEMORY_GLOBAL=1` shares one store across every project, in `<vault>/shared/memory/`. Session storage (conversation history) stays per-directory either way.
+### One memory for all projects
 
-Every turn gets one graph-ordered `<memory>` block, rebuilt and focused on that turn's request. It is not in the cached system prompt, so memory saved mid-session reaches the next turn. Entries appear in causal order with the newest unfinished task flagged, so a model taking over after a switch knows where to continue. Format: [Memory internals](/reference/agent-loop/memory-internals#prompt-injection).
+`KDEPS_MEMORY_GLOBAL=1` shares one store across every project, in `<vault>/shared/memory/`. Session storage (the conversation history) stays separate for each folder.
 
 ## Built-in memory tools
 
-The agent has three memory tools. There is no `memory_list`, because the graph and recent keys are already in context. To find a fact, use `memory_query` (preferred) or `memory_search` (fuzzy text). The prompt tells the model to look in memory in these conditions: the task refers to earlier work, the prompt does not have a fact, or it is the first turn after a model switch, resume, or compaction. The model does not look in memory before each action.
+The model has four memory tools:
 
 | Tool | Description |
 |------|-------------|
-| `memory_save` | Save a fact with a key and value. Keys should be short and descriptive. |
-| `memory_search` | Fuzzy text search of entries by key or value. Returns at most 20 matches, best first; each value is cut at 500 characters. |
+| `memory_save` | Save a fact with a key and a value. Use short keys that tell what the fact is. |
+| `memory_search` | Find entries by words in the key or the value. Returns 20 matches at most, best first. Each value is cut at 500 characters. |
+| `memory_query` | Filter and join the entries and the recent tool calls. See [Relational query](#relational-query-memory-query). |
 | `memory_delete` | Remove an entry by key. |
 
-Another tool, `memory_query`, runs relational queries (select/project/join/union) over memory plus tool-call history and task state - see [Relational query](#relational-query-memory-query) below.
+There is no `memory_list` tool, because the model already has the keys in its prompt.
+
+The model does not look in memory before each action. The prompt tells it to look in these conditions: the task refers to earlier work, the prompt does not have a fact, or it is the first turn after a model switch, a resume or a compaction.
 
 ## memory_save
 

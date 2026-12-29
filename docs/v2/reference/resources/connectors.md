@@ -188,7 +188,7 @@ component:
     path: chat.postMessage
     body:                              # sent as JSON
       channel: C0123
-      text: "{{ output('summary') }}"
+      text: "{{ get('summary') }}"
 ```
 
 </div>

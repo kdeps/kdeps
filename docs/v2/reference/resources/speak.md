@@ -77,7 +77,7 @@ actionId: respond
 flow:
   requires: [speak]
 apiResponse:
-  file: "{{ output('speak') }}"
+  file: "{{ get('speak') }}"
 ```
 
 The example `examples/voice-assistant` does this: it takes a question and answers with a spoken answer.

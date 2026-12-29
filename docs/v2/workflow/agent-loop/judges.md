@@ -17,6 +17,23 @@ chat:
     judges: auto      # kdeps picks the judges for the task
 ```
 
+Or write the judges yourself. A judge has `criteria` for a model to check, `graders` that need no model, or both:
+
+```yaml
+# resources/notes.yaml
+chat:
+  guardrails:
+    judges:
+      - name: version
+        criteria: The notes name the version number.
+      - name: format
+        graders:
+          - kind: not_contains     # reject an answer that contains TODO
+            pattern: TODO
+```
+
+The judges read an answer 2 times at most. After that, the chat returns its last answer, and the output tells that the judges did not approve it: `get('notes').judges.approved` is `false`.
+
 ## Read next
 
 - [Judge panel reference](/reference/agent-loop/judges) - every key, option and detail
