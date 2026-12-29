@@ -21,10 +21,13 @@ The other steps of the workflow keep their fixed order. The loop is one step: ch
 ```bash
 kdeps new helper --template assistant
 cd helper
+kdeps test .          # checks the project: no model, a mock calls the tools
 kdeps                 # opens a prompt; each line is one request
 ```
 
-The template uses `ministral3`, a local model (3.2 GB). kdeps downloads it on the first run. A 1B model does not call tools.
+The template uses `ministral3`, a local model (3.2 GB). kdeps downloads it on the first run. A 1B model does not call tools. If the disk or the memory is too small, use a cloud model: `kdeps model NAME --backend PROVIDER`.
+
+At the prompt, ask for work in the folder, such as `list the files here and say what each one does`. `/new` starts a new conversation, `/help` lists the other commands, and `/quit` stops.
 
 ## How it looks
 
