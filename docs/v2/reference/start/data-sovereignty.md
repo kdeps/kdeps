@@ -71,7 +71,7 @@ llm:
     - llama3.2                            # one model, or several
 ```
 
-That block is the [client contract](/llm-server/#client-contract). Engines and GPU options are on [kdeps LLM server](/llm-server/).
+That block is the [client contract](/reference/llm-server/#client-contract). Engines and GPU options are on [kdeps LLM server](/llm-server/).
 
 ### 3. Air-gapped appliance
 

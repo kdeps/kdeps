@@ -196,5 +196,5 @@ deploy:
 ## See also
 
 - [Workflow configuration](/workflow/configuration) - Full workflow settings reference
-- [API server settings](/workflow/configuration#api-server-settings) - Complete API server configuration
+- [API server settings](/reference/workflow/configuration#api-server) - Complete API server configuration
 - [WebServer mode](/deploy/webserver) - Serving static files and proxying

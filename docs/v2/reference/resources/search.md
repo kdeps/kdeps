@@ -7,8 +7,8 @@ These components search: `web_search` and `exa_search` find pages on the web, `s
 
 | Resource | Does | Reference |
 | :--- | :--- | :--- |
-| `component: web_search` | Query the web via DuckDuckGo, return titles, URLs, and snippets - a kdeps component, YAML only. | [web_search](#web_search) |
-| `component: exa_search` | Query the web via the Exa API, with the passages that match. Needs a key. | [exa_search](#exa_search) |
+| `component: web_search` | Query the web via DuckDuckGo, return titles, URLs, and snippets - a kdeps component, YAML only. | [web_search](#web-search) |
+| `component: exa_search` | Query the web via the Exa API, with the passages that match. Needs a key. | [exa_search](#exa-search) |
 | `component: search_local` | Walk a directory by filename glob and content keyword. Optional TF-IDF index for ranked results - a kdeps component, YAML only. | [search_local](/workflow/resources/search-local) |
 
 ## web_search

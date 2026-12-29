@@ -51,7 +51,7 @@ on:
 run: compact
 ```
 
-A workflow project overrides events the same way with an `events/` folder next to its `resources/`. That layer wins over `~/.kdeps/events/` (see [Answer quality](/workflow/quality#the-workflow-ships-its-own-limits)).
+A workflow project overrides events the same way with an `events/` folder next to its `resources/`. That layer wins over `~/.kdeps/events/` (see [Answer quality](/reference/workflow/quality#the-workflow-ships-its-own-limits)).
 
 A file in `~/.kdeps/events/` takes effect the next time the process starts.
 

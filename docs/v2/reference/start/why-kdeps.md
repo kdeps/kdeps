@@ -7,7 +7,7 @@ One `workflow.yaml` runs as an API, a listener, a file job, or a prompt. Each ev
 
 ## The same file
 
-One `workflow.yaml` is the pipeline you deploy. It runs on a local model, with no Docker. The registry is optional. It shares agents by name. See [one workflow, any input](#one-workflow-any-input). The [where to read next](/start/#where-to-read-next) table names the other docs.
+One `workflow.yaml` is the pipeline you deploy. It runs on a local model, with no Docker. The registry is optional. It shares agents by name. See [one workflow, any input](#one-workflow-any-input). The [where to read next](/start/#read-next) table names the other docs.
 
 ---
 

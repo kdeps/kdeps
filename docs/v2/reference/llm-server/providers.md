@@ -7,7 +7,7 @@ Per-provider configuration for all backends supported by kdeps. Backend and API 
 
 These OpenAI-compatible providers are YAML files in the `providers` asset set, not code: OpenAI, Mistral, Together, Perplexity, Groq, DeepSeek, OpenRouter, xAI, HuggingFace, Cloudflare, Maritaca, Ernie. `kdeps upgrade providers` refreshes their endpoints. To add a provider, add a file. See [OpenAI-compatible providers](/reference/resources/llm-backends#openai-compatible-providers).
 
-Every model here is probabilistic: the same prompt can return different text each call. Determinism comes from the [workflow](/workflow/) around the model, not from the model. See [Deterministic by design](/start/why-kdeps#deterministic-by-design).
+Every model here is probabilistic: the same prompt can return different text each call. Determinism comes from the [workflow](/workflow/) around the model, not from the model. See [Deterministic by design](/reference/start/why-kdeps#deterministic-by-design).
 
 ## Local backends
 
