@@ -80,6 +80,7 @@ func TestTools_ListAndCall(t *testing.T) {
 		toolEmbeddingSearch,
 		toolEmbeddingVectorize,
 		toolExec,
+		toolHTMLWrite,
 		toolHTTPRequest,
 		toolImageRead,
 		toolImageWrite,

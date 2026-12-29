@@ -19,6 +19,7 @@
 package marktext_test
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -319,4 +320,61 @@ func TestRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, text, page.Markdown)
 	assert.Equal(t, "Title", page.Title)
+}
+
+func TestEmbedPictures(t *testing.T) {
+	files := map[string][]byte{
+		"chart 1.png":       []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"),
+		"logo.svg":          []byte("<svg xmlns=\"http://www.w3.org/2000/svg\"/>"),
+		"notes.txt":         []byte("text"),
+		`C:\pictures\a.gif`: []byte("GIF89a"),
+		"huge.png":          append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, marktext.MaxPictureBytes)...),
+	}
+	reads := 0
+	read := func(name string) ([]byte, error) {
+		reads++
+		if data, found := files[name]; found {
+			return data, nil
+		}
+		return nil, os.ErrNotExist
+	}
+	const part = `<p><img src="chart%201.png" alt="A"> <img src="chart%201.png?v=2"> <img src="logo.svg">` +
+		`<img src="C:\pictures\a.gif"><img src="https://example.com/a.png"><img src="//cdn.example.com/a.png">` +
+		`<img src="data:image/png;base64,AAAA"><img src=""><img alt="none"><img src="#x">` +
+		`<img src="notes.txt"><img src="gone.png"><img src="gone.png"><img src="huge.png"></p>`
+	out, count, notes := marktext.EmbedPictures(part, read)
+	assert.Equal(t, 4, count)
+	assert.Equal(t, 6, reads, "a file is read one time")
+	assert.Equal(t, 2, strings.Count(out, `src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="`))
+	assert.Contains(t, out, `src="data:image/svg+xml;base64,`)
+	assert.Contains(t, out, `src="data:image/gif;base64,R0lGODlh"`)
+	assert.Contains(t, out, `src="https://example.com/a.png"`)
+	assert.Contains(t, out, `src="//cdn.example.com/a.png"`)
+	assert.Contains(t, out, `alt="A"`)
+	assert.Equal(t, []string{
+		"notes.txt is not a picture, it stays a link",
+		"gone.png is not in the page, it stays a link: file does not exist",
+		"huge.png is larger than 8 MB, it stays a link: make it smaller with image_write",
+	}, notes)
+
+	same, count, notes := marktext.EmbedPictures("<p>No pictures & <b>text</b></p>", read)
+	assert.Equal(t, "<p>No pictures & <b>text</b></p>", same, "a text without pictures stays as it is")
+	assert.Zero(t, count)
+	assert.Empty(t, notes)
+}
+
+func TestWritePage(t *testing.T) {
+	done, err := marktext.WritePage("# Sales\n\n![Chart](c.png)", marktext.HTMLOptions{Lang: "en"},
+		func(string) ([]byte, error) { return []byte("GIF89a"), nil })
+	require.NoError(t, err)
+	assert.Equal(t, "Sales", done.Title)
+	assert.Equal(t, 1, done.Pictures)
+	assert.Contains(t, done.HTML, `<img src="data:image/gif;base64,R0lGODlh" alt="Chart"/>`)
+	assert.True(t, strings.HasPrefix(done.HTML, "<!doctype html>\n<html lang=\"en\">"))
+
+	done, err = marktext.WritePage("![Chart](c.png)", marktext.HTMLOptions{Title: "Mine"}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, "Mine", done.Title)
+	assert.Zero(t, done.Pictures)
+	assert.Contains(t, done.HTML, `<img src="c.png" alt="Chart">`)
 }
