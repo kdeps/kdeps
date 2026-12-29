@@ -27,6 +27,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -287,4 +288,20 @@ func TestStagingIsTriedAgain(t *testing.T) {
 	assert.Equal(t, "b\n", read(t, c.Dir(), "b.once"))
 	_, err = c.Finish(t.Context(), false)
 	require.NoError(t, err)
+}
+
+// git compares the size and the second of a file with its index. A change of
+// the same size, in the second of the checkout, shows only because the index
+// is not newer than the file. That must also be so for the copied index.
+func TestAChangeOfTheSameSizeInTheSameSecond(t *testing.T) {
+	dir := repo(t)
+	time.Sleep(time.Until(time.Now().Truncate(time.Second).Add(time.Second)))
+	c, err := worktree.New(t.Context(), dir)
+	require.NoError(t, err)
+	write(t, c.Dir(), "sub/old.txt", "new\n")
+	time.Sleep(time.Until(time.Now().Truncate(time.Second).Add(time.Second)))
+	res, err := c.Finish(t.Context(), false)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"sub/old.txt"}, res.Files)
+	assert.Equal(t, "new\n", read(t, dir, "sub/old.txt"))
 }
