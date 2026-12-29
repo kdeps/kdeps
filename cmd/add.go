@@ -253,7 +253,7 @@ func findComponent(dir, name string) (*domain.Component, error) {
 	hint := ""
 	if c := suggest.Closest(name, candidates); c != "" {
 		hint = fmt.Sprintf(" (did you mean %q?)", c)
-	} else if with := namesWith(name, candidates); len(with) > 0 {
+	} else if with := suggest.Containing(name, candidates); len(with) > 0 {
 		hint = fmt.Sprintf(" (with %q in the name: %s)", name, strings.Join(with, ", "))
 	}
 	return nil, fmt.Errorf("no component named %q%s. List them: kdeps info components", name, hint)
@@ -271,34 +271,6 @@ func catalogComponentNames(catalog map[string]assets.IndexItem) []string {
 	}
 	slices.Sort(names)
 	return names
-}
-
-// maxNamesWith is how many names the error of kdeps add lists.
-const maxNamesWith = 6
-
-// minWordLength is the shortest word that namesWith looks for.
-const minWordLength = 3
-
-// namesWith lists the candidates that have word in their name, such as
-// email_read and email_send for email: each one time, sorted, the first
-// maxNamesWith.
-func namesWith(word string, candidates []string) []string {
-	word = strings.ToLower(word)
-	if len(word) < minWordLength {
-		return nil // most names have a short word in them
-	}
-	var out []string
-	for _, c := range candidates {
-		if c != word && strings.Contains(strings.ToLower(c), word) {
-			out = append(out, c)
-		}
-	}
-	slices.Sort(out)
-	out = slices.Compact(out)
-	if len(out) > maxNamesWith {
-		out = out[:maxNamesWith]
-	}
-	return out
 }
 
 // chatStepYAML is a chat step that answers the request's q field.

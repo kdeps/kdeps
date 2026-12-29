@@ -141,3 +141,21 @@ func TestUnknownComponentMessage_SaysWhyTheDownloadFailed(t *testing.T) {
 	assert.False(t, assets.InstallOnDemand("components/no_such_probe"))
 	assert.Contains(t, unknownComponentMessage("no_such_probe", nil), `component "no_such_probe" not found`)
 }
+
+func TestUnknownComponent_SuggestsAPublishedComponent(t *testing.T) {
+	t.Cleanup(func() { assets.SetPublished(nil) })
+	assets.SetPublished(func() []string {
+		return []string{"components/zz_parcel_send", "components/zz_parcel_read", "tools/zz_parcel_tool"}
+	})
+	candidates := componentCandidates(&domain.Workflow{})
+	assert.Contains(t, candidates, "zz_parcel_send", "not on this computer: kdeps downloads it on first use")
+	assert.NotContains(t, candidates, "zz_parcel_tool", "a tool is not a component")
+
+	assert.Equal(t, `component "zz_parcl_send" not found; did you mean "zz_parcel_send"?`,
+		unknownComponentMessage("zz_parcl_send", candidates))
+	assert.Equal(t, `component "zz_parcel" not found. With "zz_parcel" in the name: `+
+		`zz_parcel_read, zz_parcel_send. List them: kdeps info components`,
+		unknownComponentMessage("zz_parcel", candidates))
+	assert.Contains(t, unknownComponentMessage("qq_nothing_like_it", candidates),
+		"it is not in components/ and not a kdeps component")
+}
