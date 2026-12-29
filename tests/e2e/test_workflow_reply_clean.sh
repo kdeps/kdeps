@@ -92,7 +92,9 @@ else
     test_failed "Workflow reply cleanup - the answer keeps its real content" "resp=$RESP"
 fi
 
-if grep -qE "MEMORY:|tool_response|<File>|fake" <<<"$RESP"; then
+# Only the answer: the meta of the reply names the model, which is "fake" too.
+ANSWER=$(jq -r '.data.answer' <<<"$RESP")
+if [ -z "$ANSWER" ] || grep -qE "MEMORY:|tool_response|<File>|fake" <<<"$ANSWER"; then
     test_failed "Workflow reply cleanup - leaked markup is stripped" "resp=$RESP"
 else
     test_passed "Workflow reply cleanup - leaked markup is stripped"
