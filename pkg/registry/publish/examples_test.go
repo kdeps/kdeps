@@ -59,7 +59,12 @@ func TestWriteExamples(t *testing.T) {
 	src, out, formulas := t.TempDir(), t.TempDir(), filepath.Join(t.TempDir(), "formulas")
 	write(t, src, "hello/workflow.yaml", workflow("hello", "1.0.0"))
 	write(t, src, "hello/kdeps.pkg.yaml", "name: hello\nversion: \"1.0.0\"\ntype: workflow\ntags: [greeting]\n")
-	write(t, src, "hello/README.md", "[doc](../../docs/a.md) [here](./x.md) [web](https://a.example) [top](#top) ![shot](./shot.png)\n")
+	write(
+		t,
+		src,
+		"hello/README.md",
+		"[doc](../../docs/a.md) [here](./x.md) [web](https://a.example) [top](#top) ![shot](./shot.png)\n",
+	)
 	write(t, src, "hello/resources/say.yaml", "actionId: say\n")
 	write(t, src, "hello/.env", "TOKEN=x\n")
 	write(t, src, "hello/.kdeps/state", "x\n")
