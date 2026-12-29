@@ -13,8 +13,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# E2E: the web pages of the examples scraper-native, search-web-native and
-# voice-assistant. The server gives the page, the route of its form needs no
+# E2E: the web pages of the examples chatgpt-clone, scraper-native,
+# search-web-native and voice-assistant. The server gives the page, the route of its form needs no
 # token, other websites cannot read the answers, and it listens on this
 # computer only. No two published examples use the same port.
 
@@ -81,8 +81,8 @@ check_page() {
         return
     fi
 
-    out=$(command curl -s --max-time 20 "$url/")
-    if grep -q "id=\"$field\"" <<< "$out" && grep -q "fetch('$route'" <<< "$out"; then
+    out=$(command curl -s --max-time 20 "$url/" "$url/app.js") # app.js: only chatgpt-clone has one
+    if grep -Eq "id=\"$field(-input)?\"" <<< "$out" && grep -q "'$route'" <<< "$out"; then
         test_passed "Example pages - $name serves its page"
     else
         test_failed "Example pages - $name serves its page" "$out"
@@ -113,6 +113,7 @@ check_page() {
     wait "$pid" 2>/dev/null
 }
 
+check_page chatgpt-clone /api/v1/chat message "Hello" "MOCK REPLY"
 check_page scraper-native /summarize url "http://127.0.0.1:$WP_WEB/" "MOCK REPLY"
 check_page search-web-native /search query "What is Go?" "MOCK REPLY"
 if command -v espeak-ng &> /dev/null; then

@@ -2,7 +2,7 @@ apiVersion: kdeps.io/v1
 kind: Workflow
 metadata:
   name: chatgpt-clone
-  version: "1.0.1"
+  version: "1.0.2"
   description: "A private chat page in your browser, like ChatGPT, with models on your computer"
   targetActionId: responseResource
 
@@ -12,6 +12,7 @@ deploy:
   # Top-level server configuration
 
   apiServer:
+    hostIp: "127.0.0.1"  # this computer only: the page needs no token
     portNum: 16395
     routes:
       - path: /api/v1/chat
@@ -22,7 +23,7 @@ deploy:
         public: true
     cors:
       allowOrigins:
-        - "*"
+        - http://localhost:16395  # only this page: other websites cannot read the answers
       allowMethods:
         - GET
         - POST

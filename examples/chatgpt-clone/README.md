@@ -29,6 +29,20 @@ The two API routes declare `public: true` in `workflow.yaml`: a page in a
 browser cannot hold a bearer token, so these routes need none. Routes without
 `public: true` still need `Authorization: Bearer $KDEPS_API_AUTH_TOKEN`.
 
+## Open it to your network
+
+The page answers on your computer only (`hostIp: "127.0.0.1"` in
+`workflow.yaml`), because it needs no token. To use it from your phone or
+another computer, start it like this:
+
+```bash
+KDEPS_BIND_HOST=0.0.0.0 kdeps exec chatgpt-clone --dev
+```
+
+Then open `http://<address of your computer>:16395` there. Everyone on the same
+network can then use the page and your model, so do this only on a network that
+you trust.
+
 ## Architecture
 
 ```
@@ -132,8 +146,10 @@ The resulting image will include:
 
 Run the container:
 ```bash
-docker run -p 16395:16395 chatgpt-clone:latest
+docker run -p 127.0.0.1:16395:16395 chatgpt-clone:latest
 ```
+
+`-p 16395:16395` opens it to your network.
 
 ## Customization
 
