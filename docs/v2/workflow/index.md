@@ -1,13 +1,49 @@
 # kdeps workflow
 
-A kdeps workflow is a deterministic YAML pipeline. A request arrives, resources run in dependency order, and kdeps returns the result. Serve it as an HTTP API, a listener (chat bots, webhooks), a file processor, or an interactive prompt.
+A workflow is the list of steps that kdeps runs for each event. An event arrives, the steps run in a fixed order, and kdeps returns the result. A project has one workflow.
+
+```text
+event -> steps in requires: order -> result
+```
+
+## What a workflow has
+
+```text
+my-agent/
+  workflow.yaml      # the name, how a run starts, the last step
+  resources/         # one YAML file for each step
+```
+
+- `workflow.yaml` names the project and says how a run starts. Its `targetActionId` names the step that makes the result.
+- Each file in `resources/` is one step. kdeps calls a step a resource.
+- A step names the steps that it needs with `requires:`. kdeps finds the order.
+
+`kdeps new my-agent` makes these files. The [Quickstart](/workflow/quickstart) explains each one.
+
+## How a run starts
+
+| Start | In `workflow.yaml` | Use it for |
+| :--- | :--- | :--- |
+| HTTP request | `deploy.apiServer` with `routes:` | An API for a program or a web page |
+| Event | `deploy.input.listen` | A chat bot, a webhook, a new file, a news feed |
+| One file | `deploy.input.sources: [file]` | A job that reads a file and stops |
+| Terminal | `deploy.input.sources: [interactive]` | A prompt where each line is one run |
+
+See [Input sources](/workflow/input-sources).
+
+## The commands
 
 ```bash
-kdeps run ./my-agent/      # run once / serve on :16395
+kdeps run --dev      # run the project; load it again when you save a file
+kdeps validate       # check the files; names the file, the line and the correction
+kdeps test .         # run the evals; needs no model
+kdeps run --plan     # show what a run starts and which hosts it can call
 ```
 
 ## Read next
 
+- [Workflow quickstart](/workflow/quickstart) - a chat API with two steps, from the install
+- [Resource catalog](/workflow/resources) - the kinds of step
+- [Execution flow](/workflow/execution-flow) - how kdeps finds the order
+- [workflow.yaml](/workflow/configuration) - the fields of the file
 - [kdeps workflow reference](/reference/workflow/) - every key, option and detail
-- [Workflow quickstart](/workflow/quickstart) - a two-resource chat API, step by step
-- [Resource catalog](/workflow/resources) - every resource type
