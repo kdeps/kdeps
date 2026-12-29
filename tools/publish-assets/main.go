@@ -58,12 +58,28 @@ func main() {
 	formulas := flag.String("formulas", "", "formulas/ directory of a kdeps/registry checkout to write into")
 	fileBase := flag.String("file-base", defaultFileBase, "URL the published assets/ directory is served from")
 	commit := flag.String("commit", "", "commit the files come from")
-	resources := flag.String("resources", "", "resources/ directory of a kdeps/packages checkout to publish resource docs into (optional)")
-	resourceBase := flag.String("resource-base", defaultResourceBase, "URL the published resources/ directory is served from")
+	resources := flag.String(
+		"resources",
+		"",
+		"resources/ directory of a kdeps/packages checkout to publish resource docs into (optional)",
+	)
+	resourceBase := flag.String(
+		"resource-base",
+		defaultResourceBase,
+		"URL the published resources/ directory is served from",
+	)
 	docs := flag.String("docs", "docs/v2", "docs/v2 directory of the kdeps checkout")
-	examples := flag.String("examples", "", "examples/ directory of a kdeps/packages checkout to publish the example agents into (optional)")
+	examples := flag.String(
+		"examples",
+		"",
+		"examples/ directory of a kdeps/packages checkout to publish the example agents into (optional)",
+	)
 	examplesSrc := flag.String("examples-src", "examples", "examples/ directory of the kdeps checkout")
-	exampleBase := flag.String("example-base", defaultExampleBase, "URL the published examples/ directory is served from")
+	exampleBase := flag.String(
+		"example-base",
+		defaultExampleBase,
+		"URL the published examples/ directory is served from",
+	)
 	flag.Parse()
 	if *out == "" || *formulas == "" {
 		fmt.Fprintln(os.Stderr, "publish-assets: -out and -formulas are required")

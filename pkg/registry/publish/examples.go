@@ -105,7 +105,7 @@ func writeExample(src, out, formulas, fileBase, name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err = os.WriteFile(file+".md", absoluteLinks(readme, name), filePerm); err != nil { //nolint:gosec // public file
+	if err = os.WriteFile(file+".md", absoluteLinks(readme, name), filePerm); err != nil {
 		return "", err
 	}
 	data, err := yaml.Marshal(assets.Formula{
@@ -127,7 +127,7 @@ func writeExample(src, out, formulas, fileBase, name string) (string, error) {
 	if err = os.MkdirAll(formulas, dirPerm); err != nil {
 		return "", err
 	}
-	err = os.WriteFile(filepath.Join(formulas, name+".yaml"), data, filePerm) //nolint:gosec // public file
+	err = os.WriteFile(filepath.Join(formulas, name+".yaml"), data, filePerm)
 	if err != nil || !isNew {
 		return "", err
 	}
@@ -164,11 +164,12 @@ func packageOf(src, name string) (*manifest.Manifest, error) {
 func tarOf(dir, top string) ([]byte, error) {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
-	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+	fsys := os.DirFS(dir)
+	err := fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if p != dir && strings.HasPrefix(d.Name(), ".") {
+		if p != "." && strings.HasPrefix(d.Name(), ".") {
 			if d.IsDir() {
 				return fs.SkipDir
 			}
@@ -177,15 +178,11 @@ func tarOf(dir, top string) ([]byte, error) {
 		if !d.Type().IsRegular() {
 			return nil
 		}
-		rel, err := filepath.Rel(dir, p)
+		data, err := fs.ReadFile(fsys, p)
 		if err != nil {
 			return err
 		}
-		data, err := os.ReadFile(p)
-		if err != nil {
-			return err
-		}
-		hdr := &tar.Header{Name: path.Join(top, filepath.ToSlash(rel)), Mode: filePerm, Size: int64(len(data))}
+		hdr := &tar.Header{Name: path.Join(top, p), Mode: filePerm, Size: int64(len(data))}
 		if err = tw.WriteHeader(hdr); err != nil {
 			return err
 		}
@@ -225,7 +222,7 @@ func placeArchive(file string, files []byte) ([]byte, bool, error) {
 	if err = errors.Join(wErr, gz.Close(), os.MkdirAll(filepath.Dir(file), dirPerm)); err != nil {
 		return nil, false, err
 	}
-	return buf.Bytes(), true, os.WriteFile(file, buf.Bytes(), filePerm) //nolint:gosec // public file
+	return buf.Bytes(), true, os.WriteFile(file, buf.Bytes(), filePerm)
 }
 
 func gunzip(data []byte) ([]byte, error) {
