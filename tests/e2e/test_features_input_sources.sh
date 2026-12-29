@@ -174,5 +174,46 @@ test_input_source_invalid "Input Sources - Empty sources rejected" \
 '  input:
     sources: []'
 
+# ---------------------------------------------------------------------------
+# Test 10: --file runs a workflow that names no file source, and a workflow
+# with a server says that --file is not used
+# ---------------------------------------------------------------------------
+FILE_DIR=$(mktemp -d)
+printf 'The delivery is on Friday.' > "$FILE_DIR/note.txt"
+cat > "$FILE_DIR/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: file-flag
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    apiResponse:
+      response:
+        text: "{{ input('fileContent') }}"
+YAML
+result=$(timeout 60 "$KDEPS_BIN" run "$FILE_DIR/workflow.yaml" --file "$FILE_DIR/note.txt" 2>&1 || true)
+if [[ "$result" == *'"text": "The delivery is on Friday."'* ]]; then
+    test_passed "Input Sources - --file works without sources: [file]"
+else
+    test_failed "Input Sources - --file works without sources: [file]" "$(echo "$result" | tail -8)"
+fi
+FILE_PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
+cat >> "$FILE_DIR/workflow.yaml" <<YAML
+deploy:
+  apiServer:
+    portNum: $FILE_PORT
+    routes:
+      - {path: /ask, methods: [POST]}
+YAML
+result=$(timeout 8 "$KDEPS_BIN" run "$FILE_DIR/workflow.yaml" --file "$FILE_DIR/note.txt" 2>&1 || true)
+if [[ "$result" == *'note.txt is not used: this workflow waits for requests or events'* ]]; then
+    test_passed "Input Sources - --file on a server says that it is not used"
+else
+    test_failed "Input Sources - --file on a server says that it is not used" "$(echo "$result" | tail -8)"
+fi
+rm -rf "$FILE_DIR"
+
 echo ""
 echo "Input source tests complete."
