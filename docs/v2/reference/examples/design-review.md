@@ -92,9 +92,22 @@ apiResponse:
 ## Run
 
 ```bash
+export KDEPS_API_AUTH_TOKEN=dev-token
 kdeps run examples/design-review/workflow.yaml
-curl -s -c ck -b ck -H 'Content-Type: application/json' -d '{"doc": "Retries: TBD"}' localhost:16400/api/v1/review
-curl -s -c ck -b ck -H 'Content-Type: application/json' -d '{"answer": "2"}' localhost:16400/api/v1/review
+```
+
+In another terminal:
+
+```bash
+curl -s -c ck -b ck localhost:16400/api/v1/review \
+  -H "Authorization: Bearer dev-token" \
+  -H "Content-Type: application/json" \
+  -d '{"doc": "Retries: TBD"}'
+
+curl -s -c ck -b ck localhost:16400/api/v1/review \
+  -H "Authorization: Bearer dev-token" \
+  -H "Content-Type: application/json" \
+  -d '{"answer": "2"}'
 ```
 
 The first reply has `"passed": false`, the findings, a `question` and numbered `options`. The second has the `decision` and the same findings, read from the session.

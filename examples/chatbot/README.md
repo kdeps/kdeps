@@ -32,6 +32,7 @@ kdeps run examples/chatbot/workflow.yaml
 
 ```bash
 curl -X POST http://localhost:16395/api/v1/chat \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"q": "What is artificial intelligence?"}'
 ```

@@ -84,5 +84,6 @@ llm-chat-tools/
 To serve HTTP instead, set `deploy.input.sources: [api]` in `workflow.yaml` and add an `apiServer`. Then query:
 
 ```bash
-curl -X POST 'http://localhost:16401/api/v1/llm-chat-tools?message=What+is+pi+times+2'
+curl -X POST 'http://localhost:16401/api/v1/llm-chat-tools?message=What+is+pi+times+2' \
+  -H "Authorization: Bearer $(kdeps config --token)"
 ```

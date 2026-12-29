@@ -25,9 +25,10 @@ Every agent shares the same entry point:
 # workflow.yaml (same for all agents)
 apiVersion: kdeps.io/v1
 kind: Workflow
-name: my-agent
-version: "1.0.0"
-targetActionId: respond
+metadata:
+  name: my-agent
+  version: "1.0.0"
+  targetActionId: respond
 deploy:
   apiServer:
     portNum: 16395
@@ -109,7 +110,7 @@ before:
 chat:
   context:
     prompt: |
-      Transactions: {{ get('http_request') }}
+      Transactions: {{ get('_output').data }}
       Today: {{ info('timestamp') }}
       List bills due in 7 days. Flag anything overdue.
   harness:
@@ -123,6 +124,8 @@ apiResponse:
 ```
 
 </div>
+
+`get('_output')` is the result of the action in `before:`. For `http_request`, `.data` is the JSON body of the answer.
 
 ## 4. Subscription leaks - find what you forgot
 
@@ -142,7 +145,7 @@ before:
 chat:
   context:
     prompt: |
-      Transactions: {{ get('http_request') }}
+      Transactions: {{ get('_output').data }}
       Find all recurring charges. Flag any not used in 30+ days.
   harness:
     output:
@@ -199,7 +202,7 @@ before:
 chat:
   context:
     prompt: |
-      Pantry: {{ get('http_request') }}
+      Pantry: {{ get('_output').data }}
       Suggest 5 meals using items expiring soonest.
       List what needs reordering.
   harness:
@@ -230,7 +233,7 @@ chat:
   context:
     prompt: |
       Trip: {{ get('from') }} -> {{ get('to') }} on {{ get('date') }}
-      Data: {{ get('web_scraper') }}
+      Data: {{ get('_output') }}
       Best flight option, hotel, and 3-day itinerary.
   harness:
     output:
