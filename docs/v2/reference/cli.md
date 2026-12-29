@@ -62,7 +62,7 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps install/update/uninstall <asset>` | [Dev commands](/reference/cli-dev#assets-kdeps-install-update-upgrade-uninstall-list-profile) | Install, update or remove harness, tool definitions, recipes, model registries and templates; `kdeps list <shelf>` filters by shelf; `kdeps profile` picks what is installed |
 | `kdeps llamafile` | [Dev commands](/reference/cli-dev#kdeps-llamafile) | Llamafile model registry (list) |
 | `kdeps knowledge` | [Dev commands](/reference/cli-dev#kdeps-knowledge) | Knowledge vault: `init`, `add`, `move`, `build`, `check`, `recall`, `report` |
-| `kdeps install/search/info/submit/verify` | [Registry commands](/reference/registry/cli) | Search, install, publish packages (and the assets above) |
+| `kdeps install/search/info/create/verify` | [Registry commands](/reference/registry/cli) | Search, install, publish packages (and the assets above) |
 | `kdeps bundle package` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-package) | Package for distribution |
 | `kdeps bundle build` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-build) | Build Docker image |
 | `kdeps export iso` | [Packaging commands](/reference/deploy/cli#kdeps-export-iso) | Export bootable image |
@@ -133,23 +133,39 @@ kdeps export k8s . \
 
 # 3. Deploy to cluster
 kubectl apply -f k8s.yaml
-kubectl rollout status deployment/my-agent
 ```
+
+Without `deploy.scale` in `workflow.yaml`, the file holds a Knative Service, so the cluster needs Knative Serving. See [Scale to zero](/reference/deploy/kubernetes#scale-to-zero).
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
-| `0` | Success |
-| `1` | General error |
-| `2` | Validation error |
-| `3` | Execution error |
+| `0` | Success. A `kdeps validate` with warnings only is also `0` |
+| `1` | An error: a file that does not validate, a test case that fails, a run that cannot start, a command that kdeps does not know |
+
+`kdeps doctor` gives `1` when a check has the FAIL status. A script can thus use `kdeps validate && kdeps test` as a gate.
 
 ## Environment variables
 
+A variable in the shell has priority over the [`.env` file of the project](/reference/workflow/configuration#the-project-env-file), and `.env` has priority over `~/.kdeps/config.yaml`. `kdeps config` shows each setting and where its value comes from.
+
 | Variable | Description |
 |---|---|
-| `KDEPS_DEBUG` | Set `true` to enable debug logging (equivalent to `--debug`) |
+| `KDEPS_API_AUTH_TOKEN` | The token that a client sends to the API server (`Authorization: Bearer ...`). In place of `api_auth_token` in config.yaml. `kdeps config --token` prints it |
+| `KDEPS_BIND_PORT` | The port of the server, in place of the port in `workflow.yaml` and of `--port` |
+| `KDEPS_BIND_HOST` | The address of the server, for example `127.0.0.1`, in place of the address in `workflow.yaml` |
+| `KDEPS_ALLOWED_HOSTS` | The only hosts that the steps can connect to, with commas between them. See [Allowed hosts](/reference/workflow/configuration#allowed-hosts) |
+| `KDEPS_CONFIG_PATH` | A config file to read in place of `~/.kdeps/config.yaml` |
+| `KDEPS_DEFAULT_BACKEND` | The LLM backend, in place of `llm.backend` in config.yaml |
+| `KDEPS_LLM_BASE_URL` | The address of the backend, in place of `llm.base_url` |
+| `KDEPS_LLM_MODELS` | The models, with commas between them, in place of `llm.models` |
+| `KDEPS_MODELS_DIR` | Where kdeps keeps local models. Default: `~/.kdeps/models` |
+| `KDEPS_SECRET_<NAME>` | The value of `secret('NAME')`. It has priority over the vault |
+| `KDEPS_KNOWLEDGE_VAULT` | The folder of the knowledge vault, in place of `knowledge.vault` |
+| `KDEPS_FILE_PATH` | The file to process for a file input source, when `--file` is not given |
+| `KDEPS_YES` | Set `1` to answer yes to a question of kdeps, such as a model download or `kdeps --upgrade`, when there is no terminal |
+| `KDEPS_DEBUG` | Set `true` to enable debug logging (equivalent to `--debug`). Only the value `true` works |
 | `KDEPS_LLM_PRICES` | Prices of the models as JSON, as `llm.prices` in config.yaml. See [Usage and cost](/workflow/usage#prices) |
 | `KDEPS_USAGE_DIR` | Folder of the history of `kdeps usage`. Default: `~/.kdeps/usage`; `off` keeps none |
 | `KDEPS_LOG_FORMAT` | Set `json` for structured JSON log output |
@@ -160,8 +176,6 @@ kubectl rollout status deployment/my-agent
 | `KDEPS_OFFLINE_MODE` | Set `true` to download no models and no GitHub skills. PyBot can still come from the mirror in `KDEPS_REGISTRY_MIRROR`. A call to a model provider still goes out |
 | `KDEPS_ENV_FILE` | A file to read in place of the `.env` of the project, as `--env-file` does |
 | `KDEPS_LLM_OVERRIDE_URL` | An OpenAI-compatible endpoint that gets all model calls from workflow chat resources and agent sessions, for all backends and models. kdeps does not download or start a local model, and you do not need an API key. Use it to test workflows and agents against a stub or mock server (CI, offline) |
-| `KDEPS_LEAN_MODE` | Set `1`, `true`, or `yes` to restrict tool surface (no bash, no network) |
-| `KDEPS_AGENT_PRESET` | `audit`, `explain`, or `implement` - combines lean mode with permission mode |
 | `KDEPS_PERMISSION_MODE` | `read-only`, `workspace-write`, `danger-full-access`, or `ask` (a person approves each call that changes state). Unset is `danger-full-access`. Another value stops `kdeps run` and `kdeps validate` |
 | `KDEPS_WORKER_KEY` | The key of `kdeps worker`, the same on the workers and on the computer with the chat |
 | `KDEPS_ASK_JUDGE` | `jev`: in ask mode, JEV judges each call first, and a person is asked only when JEV is unsure (needs `TYPESAFE_API_KEY`). `off` or `none` turns it off |

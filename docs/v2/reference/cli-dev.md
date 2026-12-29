@@ -2,6 +2,33 @@
 
 Commands for local development: run, validate, scaffold, configure, and diagnose.
 
+## Find it on this page
+
+| You want to | Command |
+|---|---|
+| Start a new project | [`kdeps new my-agent`](#kdeps-new) |
+| Add a step to a project | [`kdeps add python`](#kdeps-add) |
+| Change the model of a project | [`kdeps model llama3.2`](#kdeps-model) |
+| Find mistakes before a run | [`kdeps validate`](#kdeps-validate) |
+| Run the project and reload on each save | [`kdeps run --dev`](#kdeps-run) |
+| See what a run does, and start nothing | [`kdeps run --plan`](#plan-a-run) |
+| Run the test cases of the project | [`kdeps test`](#kdeps-test) |
+| See or change a setting of kdeps | [`kdeps config`](#kdeps-config) |
+| Print the API token for a `curl` command | [`kdeps config --token`](#kdeps-config) |
+| Store an API key | [`kdeps secret set NAME`](#kdeps-secret) |
+| See the tokens and the cost of the model calls | [`kdeps usage`](#kdeps-usage) |
+| Check this computer when a run does not start | [`kdeps doctor`](#kdeps-doctor) |
+| Record a run for a model to debug | [`kdeps run --instrument=NAME`](#kdeps-instrument) |
+| Answer a step that waits for a person | [`kdeps approve`](#kdeps-approve) |
+| Free disk space | [`kdeps clean`](#kdeps-clean) |
+| Move kdeps to another computer | [`kdeps backup`](#kdeps-backup) |
+| Delete what kdeps keeps about a person | [`kdeps forget`](#kdeps-forget) |
+| Get a newer kdeps | [`kdeps --upgrade`](#kdeps-upgrade) |
+| Update prompts, tools and templates | [`kdeps upgrade`](#assets-kdeps-install-update-upgrade-uninstall-list-profile) |
+| Write and search notes for a chat | [`kdeps knowledge`](#kdeps-knowledge) |
+| Make Tab complete the commands | [`kdeps completion bash`](#kdeps-completion) |
+| List every command | [`kdeps commands`](#kdeps-commands) |
+
 ## `kdeps run`
 
 Run a workflow locally (default execution mode).
@@ -34,6 +61,9 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 | `--event` | Run the workflow once with this event of a [listener](/reference/workflow/input-sources#try-an-event), print the result, and stop. The value is a JSON object, or `@` and the name of a file that contains one. | |
 | `--listener` | The listener that `--event` is for. You need it only when the workflow has more than one listener. | |
 | `--plan` | Show what `kdeps run` does, and start nothing. See [Plan a run](#plan-a-run). | `false` |
+| `--env-file FILE` | Read the variables from this file in place of the `.env` of the project, such as `.env.staging`. `kdeps validate`, `kdeps test`, `kdeps model` and `kdeps doctor` have the same flag. `KDEPS_ENV_FILE` does the same. | `.env` |
+| `--prompt TEXT` | Run one task from a prompt template. The first word is the name of the template, and the other words are its arguments. A name that kdeps does not find stops the run: `prompt "NAME" was not found`. | |
+| `--skill TEXT` | Run one task from a [skill](/reference/agent-loop/skills). The first word is the name of the skill, and the other words are its arguments. A name that kdeps does not find stops the run: `skill "NAME" was not found`. | |
 
 **Examples:**
 
@@ -47,6 +77,7 @@ kdeps run workflow.yaml --debug            # Debug logging
 kdeps run workflow.yaml --port 8080        # Serve on port 8080
 kdeps run workflow.yaml --interactive      # prompt alongside server
 kdeps run workflow.yaml --plan             # show the plan, start nothing
+kdeps run . --env-file .env.staging        # variables from another file
 kdeps run workflow.yaml --tick daily       # run the schedule listener `daily` once, now
 kdeps run . --event '{"text": "hello"}'     # run once with this event of the listener
 kdeps run . --event @event.json            # the event is in a file
@@ -228,6 +259,7 @@ kdeps test [workflow.yaml | component.yaml | directory...] [flags]
 | `--fail-fast` | Stop at the first failing case | `false` |
 | `--run TEXT` | Run only the cases whose name contains the text, in upper or lower case | every case |
 | `--junit FILE` | Also write the results to the file as JUnit XML, for a CI server | |
+| `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
 
 **Examples:**
 
@@ -310,8 +342,12 @@ my-agent/
 ├── public/
 │   └── index.html
 ├── README.md
-└── AGENTS.md
+├── AGENTS.md
+├── .env.example
+└── .gitignore
 ```
+
+`.env.example` lists the variables that the template reads. Copy it to `.env` and put your values in it. `.gitignore` keeps `.env`, the databases of the project and the output of `kdeps bundle` out of git.
 
 `public/index.html` is a web page on the port of the API (`webServer` in `workflow.yaml`). It asks for the API token once and keeps it in the browser: the file has no token, and the API route needs one as before. In a terminal, `kdeps run --dev` also prints a [sign-in link](/reference/security#sign-in-link-of-a-page), so you do not have to enter the token. The page shows the Markdown of an answer: headings, lists, tables, code and links. It makes each element itself, so an answer cannot add a script or a picture of its own (more in [Markdown and web pages](/workflow/markdown-html#show-the-answer-in-the-web-page-of-your-project)). If you do not want a page, delete the `webServer` block and the folder.
 
@@ -398,6 +434,7 @@ Next: kdeps validate, then kdeps run --dev
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 | `--backend` | Backend for a model that is not in the catalog | |
 | `--plan` | Show the change and the disk and RAM check, and write nothing | `false` |
+| `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
 
 ---
 
@@ -413,6 +450,7 @@ kdeps config --set resource_defaults.http.timeout=20s        # change a setting,
 kdeps config --agent shop --set defaults.permission_mode=ask # change it for one agent only
 kdeps config --set resource_defaults.http.timeout=           # take a setting away
 kdeps config --token  # print the apiServer auth token only (KDEPS_API_AUTH_TOKEN, else api_auth_token)
+kdeps config --add-client billing-app   # make an API token for one client, save it and print it
 ```
 
 ```text
@@ -436,6 +474,8 @@ Settings:
 The last column is the source: a variable of the environment, the profile of the agent (`agents.shop`), or `config.yaml`. This is also the order of priority. A setting that is not in the list has the default of kdeps. A secret shows as `(set)`. A `.env` in a project folder also sets variables, but only for the commands that run that project.
 
 `--set` checks the name and the value first, and writes nothing when one of them is wrong. You can use it more than one time in a command. It does not take a secret, because a value on the command line stays in the shell history: the error names the command that stores it. `--set llm.models=a,b` sets the list of models, and `--set llm.prices.MODEL.input=0.25` a [price](/workflow/usage#prices). For connections, accounts and entries with routing data, use `kdeps config --edit`.
+
+`--add-client NAME` gives one client its own API token: see [A token for each client](/reference/security#a-token-for-each-client).
 
 `--edit` takes an editor with arguments, for example `KDEPS_EDITOR="code --wait"`. When you close the editor, kdeps checks the file and prints what is wrong in it. `--token --agent shop` prints the `api_auth_token` of that profile.
 
@@ -563,6 +603,8 @@ Print the script that makes the Tab key complete kdeps commands in your shell: `
 source <(kdeps completion bash)   # this terminal only
 ```
 
+`--no-descriptions` gives a script that shows the names only, with no summary next to each name.
+
 Tab completes the names that a command takes:
 
 | Command | Tab offers |
@@ -602,6 +644,9 @@ kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 | Port | The default port 16395 is free |
 | PyBot | `python3` is on PATH, and PyBot is downloaded or not yet |
 | Network | kdeps can reach `codeload.github.com:443`. Skipped when `KDEPS_OFFLINE_MODE` is `true`. With `KDEPS_REGISTRY_MIRROR`, kdeps can read the mirror |
+| Knowledge vault | The [knowledge vault](/workflow/agent-loop/knowledge) folder, when there is one |
+| Tool policy | The tool policy in use: the built-in one, or your file |
+| Variables | Only with a workflow: each variable that the steps read is set |
 | MCP server | Only with a workflow: kdeps connects to the server and finds each tool that the workflow calls |
 
 Exits with code 1 when any check has FAIL status.
@@ -638,6 +683,7 @@ names:
 ```bash
 kdeps doctor .
 kdeps doctor workflow.yaml
+kdeps doctor . --env-file .env.staging   # variables from another file
 ```
 
 For each server, kdeps lists the tools with the `mcp_call` kdeps API tool, the
