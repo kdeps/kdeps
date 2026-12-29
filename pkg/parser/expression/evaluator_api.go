@@ -109,14 +109,10 @@ func isUnset(val any) bool {
 		return true
 	}
 	v := reflect.ValueOf(val)
-	switch v.Kind() {
-	case reflect.Bool:
-		return false
-	case reflect.Slice, reflect.Map:
+	if kind := v.Kind(); kind == reflect.Slice || kind == reflect.Map {
 		return v.Len() == 0
-	default:
-		return v.IsZero()
 	}
+	return v.Kind() != reflect.Bool && v.IsZero()
 }
 
 // addGetSetWrappers registers get/set/file wrappers with namespace and default-value support.
