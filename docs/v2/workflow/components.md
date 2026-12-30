@@ -1,6 +1,7 @@
 ---
 title: Find a component
 description: Each ready-made kdeps component, sorted by the task that you have. Find the name, then add it to a project with kdeps add.
+searchWords: component components list catalog plugin integration find
 ---
 
 # Find a component

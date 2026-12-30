@@ -1,3 +1,7 @@
+---
+searchWords: deploy deployment production hosting host server ship release
+---
+
 # kdeps deploy
 
 kdeps deploy ships the project that you tested on your computer, with no change to its files. The same `workflow.yaml` runs as a process on a server, a Docker container, a Kubernetes deployment, one binary, or a bootable ISO.

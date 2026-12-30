@@ -853,7 +853,37 @@ export default defineConfig({
     search: {
       provider: 'local',
       options: {
-        detailedView: true
+        detailedView: true,
+        // A page can name the words that people search for but that are not
+        // in its text ("getting started", "cron"): `searchWords:` in its
+        // front matter. They go in the search index only, not on the page.
+        _render(src, env, md) {
+          const html = md.render(src, env)
+          const fm = env.frontmatter || {}
+          if (fm.search === false) return ''
+          if (!fm.searchWords) return html
+          return html.replace('</h1>', `</h1><p>${fm.searchWords}</p>`)
+        },
+        miniSearch: {
+          searchOptions: {
+            fuzzy: 0.2,
+            prefix: true,
+            boost: { title: 4, text: 2, titles: 1 },
+            // The short guide page comes before its "full text" twin in
+            // /reference/, and the pages for a first visit come first. This
+            // function runs in the browser: it must use nothing outside it.
+            boostDocument(id: string, _term: string, stored?: Record<string, unknown>) {
+              let b = 1
+              if (/^\/reference\/(contributing-docs|style-guide|traceability)/.test(id)) b = 0.2
+              else if (/^\/reference\/(start|workflow|resources|agent-loop|agencies|deploy|registry|llm-server|examples)\//.test(id)) b = 0.5
+              else if (/^\/(start|tutorials)\//.test(id) || id.startsWith('/workflow/quickstart')) b = 1.6
+              else if (!id.startsWith('/reference/')) b = 1.2
+              const titles = stored && (stored.titles as unknown[])
+              if (titles && titles.length === 0) b *= 2 // the page itself, not a section
+              return b
+            },
+          },
+        },
       }
     },
 

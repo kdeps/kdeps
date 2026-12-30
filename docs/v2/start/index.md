@@ -1,6 +1,7 @@
 ---
 title: What is kdeps?
 description: kdeps runs AI agents on your own computer or server. You write what an agent does in YAML files, and kdeps runs them, with local models by default.
+searchWords: getting started introduction intro overview what is kdeps about
 ---
 
 # What is kdeps?

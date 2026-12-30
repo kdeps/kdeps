@@ -1,3 +1,7 @@
+---
+searchWords: api key api keys token password credentials environment variable env var .env dotenv OPENAI_API_KEY
+---
+
 # Secrets
 
 A secret is an API key, a token or a password. Keep it in the vault, not in a YAML file. The vault is the file `secrets.age`, encrypted with a password. A workflow reads a secret with `secret('NAME')`.

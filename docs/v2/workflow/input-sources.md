@@ -1,3 +1,7 @@
+---
+searchWords: webhook webhooks listener trigger event events api request mcp a2a websocket
+---
+
 # Input sources
 
 An input source is how a run of a workflow starts. You set it under `deploy:` in `workflow.yaml`. The steps stay the same when you change the source.

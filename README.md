@@ -106,7 +106,7 @@ my-agent/
     index.html       # the web page
 ```
 
-The [quickstart on kdeps.com](https://kdeps.com/workflow/quickstart) explains each file and each command. The [installation guide](https://kdeps.com/start/installation) has the other ways to install.
+The [quickstart on kdeps.com](https://kdeps.com/workflow/quickstart) explains each file and each command. The [installation guide](https://kdeps.com/start/installation) has the other ways to install. Then do a [tutorial](https://kdeps.com/tutorials/): each one builds a useful agent from an empty folder.
 
 To run a ready-made agent instead, install one of the [examples](https://kdeps.io/examples). It runs from any folder:
 
@@ -121,7 +121,9 @@ kdeps exec chatgpt-clone --dev   # then open http://localhost:16395
 |---|---|
 | Know what kdeps is, in plain words | [What is kdeps?](https://kdeps.com/start/) |
 | Make your first agent | [Quickstart](https://kdeps.com/workflow/quickstart) |
+| Build a useful agent, one step at a time | [Tutorials](https://kdeps.com/tutorials/): a page summarizer, a ticket sorter, a news digest, a notes helper, a Telegram bot |
 | Understand the parts of a project | [Concepts](https://kdeps.com/start/concepts) |
+| Find the ready-made step for a task | [Find a component](https://kdeps.com/workflow/components) |
 | Copy a complete project | [Examples](https://kdeps.com/examples/) and [`examples/`](examples) |
 | Look up a command, a field or a function | [CLI](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [expression functions](https://kdeps.com/reference/expression-functions) |
 | Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting) and [FAQ](https://kdeps.com/reference/faq) |
@@ -132,23 +134,23 @@ kdeps exec chatgpt-clone --dev   # then open http://localhost:16395
 | | Example |
 |---|---|
 | A chat bot on Telegram, Slack, Discord or WhatsApp | [Chat bots](https://kdeps.com/workflow/chat-bots) |
-| An agent that watches a price, a page, a news feed, a folder or a service and tells you when it changes | [Watch for changes](https://kdeps.com/workflow/watch) |
+| An agent that tells you when a price, a page, a feed or a folder changes | [Watch for changes](https://kdeps.com/workflow/watch) |
 | Answers over your own documents (RAG), offline | [`examples/embedding-rag`](examples/embedding-rag), [`examples/search-local-files`](examples/search-local-files) |
 | Tools for Claude, Cursor or any MCP client | [`examples/mcp-tools`](examples/mcp-tools) |
 | An API that keeps orders, notes or to-dos in its own database | [Store data](https://kdeps.com/workflow/databases) |
-| A look at the tokens and the cost of your agents, and a limit on them | [Usage and cost](https://kdeps.com/workflow/usage) |
-| An agent that answers from PDF files, with their tables and filled-in forms, that fills in PDF forms, or that makes, joins and splits PDF files | [PDF files](https://kdeps.com/workflow/pdf) |
-| An agent that reads the files in a zip, or a saved email with its attachments, that somebody sends, and that packs its own files as a zip | [Zip files and saved emails](https://kdeps.com/workflow/zip-and-email) |
-| An agent that takes the values from an XML invoice, a JSON export, a log in JSON lines or a YAML or TOML file, and writes such files | [JSON, XML, YAML and other data files](https://kdeps.com/workflow/data-files) |
-| An agent that answers with a web page or an HTML email in place of Markdown, reads a web page as Markdown, and takes the tables and the front matter from a Markdown text | [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
-| An agent that answers from Excel, Word or PowerPoint files, keeps an Excel file up to date, or writes Word files | [Excel, Word and PowerPoint files](https://kdeps.com/workflow/office-files) |
+| A limit on the tokens and the cost of your agents | [Usage and cost](https://kdeps.com/workflow/usage) |
+| An agent that reads, fills in and makes PDF files | [PDF files](https://kdeps.com/workflow/pdf) |
+| An agent that opens zip files and saved emails | [Zip files and saved emails](https://kdeps.com/workflow/zip-and-email) |
+| An agent that reads and writes JSON, XML, YAML and TOML files | [JSON, XML, YAML and other data files](https://kdeps.com/workflow/data-files) |
+| An agent that reads a web page as Markdown and answers with a web page | [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
+| An agent that reads and writes Excel, Word and PowerPoint files | [Excel, Word and PowerPoint files](https://kdeps.com/workflow/office-files) |
 | An agent that knows your calendar, offers free times and makes appointments | [Calendars and appointments](https://kdeps.com/workflow/calendar) |
 | A report from an API or a CSV file, as a table, a download or an email | [Make a report](https://kdeps.com/workflow/reports) |
 | A nightly job that reads, sorts and reports | [Showcase](https://kdeps.com/examples/showcase) |
 | A team of agents that hand work to each other | [`examples/agency`](examples/agency) |
 | An AI appliance on a USB stick | [Prepackaged bundles](https://kdeps.com/reference/deploy/cli#kdeps-bundle-prepackage) |
 
-More in [`examples/`](examples) and on the [examples page](https://kdeps.com/examples/).
+More in [`examples/`](examples) and on the [examples page](https://kdeps.com/examples/). To build one of these step by step, start with a [tutorial](https://kdeps.com/tutorials/).
 
 ## How it works
 

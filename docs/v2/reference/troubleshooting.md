@@ -1,3 +1,7 @@
+---
+searchWords: error errors problem fix not working fails failed debug help
+---
+
 # Troubleshooting
 
 Common errors, what they mean, and how to fix them.
