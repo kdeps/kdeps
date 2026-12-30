@@ -405,22 +405,31 @@ map(get('orders'), {name: .customer, total: .price * .qty, row: #index + 1})
 
 | Function | Result |
 |---|---|
-| `sortBy(orders, .total)`, `sortBy(orders, .total, 'desc')` | The rows in the order of a field |
+| `sortBy(orders, 'total')`, `sortBy(orders, 'total', 'desc')` | The rows in the order of a field. `sort(orders, 'total')` does the same |
+| `sortBy(orders, .price * .qty)` | The rows in the order of a calculation |
 | `sort(list)`, `sort(list, 'desc')`, `reverse(list)` | A list of values in order, or the other way round |
 | `sortText(list)`, `sortText(rows, {by: 'name', language: 'sv'})` | Texts in the order of a dictionary. See [SortText](#sorttext-list-options) |
-| `take(orders, 3)`, `orders[:3]`, `orders[-1]` | The first 3 rows, the last row |
-| `groupBy(orders, .city)` | An object: each city with its rows |
+| `take(orders, 3)`, `first(orders, 3)`, `orders[:3]` | The first 3 rows |
+| `last(orders, 3)`, `orders[-1]` | The last 3 rows, the last row |
+| `1..5` | The list 1, 2, 3, 4, 5 |
+| `groupBy(orders, 'city')` | An object: each city with its rows |
 | `keys(object)`, `values(object)`, `toPairs(object)` | The keys, the values, or `[key, value]` pairs, in the order of the keys |
-| `find(orders, .id == 7)`, `count(orders, .paid)` | The first row that matches, the number of rows that match |
+| `where(orders, 'city', 'Oslo')` | The rows where a field has that value. With a number, the rows where the field is that number or more: `where(results, 'score', 0.8)` |
+| `find(orders, .id == 7)`, `filter(orders, .total > 20)` | The first row that matches, all rows that match |
+| `count(orders)`, `count(orders, .paid)` | The number of rows, the number of rows that match |
+| `indexOf(list, value)`, `lastIndexOf(list, value)` | The place of a value in a list, from 0. `-1` when the list does not have it |
 | `any(orders, .paid)`, `all(orders, .paid)`, `none(orders, .paid)` | `true` or `false` |
 | `uniq(list)`, `concat(a, b)`, `flatten(lists)` | Each value one time, two lists as one, lists in a list as one |
+
+A field name in quotes can have dots: `groupBy(orders, 'customer.country')`. A field that is a number
+in a text, as in a CSV file, sorts as a number.
 
 The total for each city. In `before:` and `after:`, put an expression with `: ` or ` #` in it on the
 line below `- |`, because YAML gives these a meaning of their own:
 
 ```yaml
 - |
-  set('cities', map(toPairs(groupBy(get('orders'), .city)), {city: #[0], total: sum(#[1], .total)}))
+  set('cities', map(toPairs(groupBy(get('orders'), 'city')), {city: #[0], total: sum(#[1], 'total')}))
 ```
 
 ### Aggregation
@@ -434,11 +443,21 @@ before:
   - set('avgPrice', sum(get('prices')) / len(get('prices')))
 ```
 
-`mean()` and `median()` are there too. `sum()` also takes a field: `sum(get('orders'), .total)`.
-The others take a list of values, so write `max(map(get('orders'), .total))`.
+`mean()` and `median()` are there too. Each of the five also takes a list of records and the name
+of a field:
+
+```yaml
+sum(get('orders'), 'total')       # also sum(get('orders'), .price * .qty)
+max(get('orders'), 'total')       # the highest total; a row without the field does not count
+mean(get('orders'), 'customer.age')
+```
+
+A number in a text counts as a number, so the column of a CSV file or the fields of a form add up:
+`sum(['1', '2.5'])` is 3.5. A text that holds no number stops the run with an error that names it.
 
 ### First(array) / last(array)
-Returns the first or last element of an array.
+Returns the first or last element of an array. With a number, they return that many elements as a
+list: `first(get('items'), 3)`, `last(get('items'), 3)`.
 
 ```yaml
 # resources/example.yaml
@@ -1384,7 +1403,7 @@ mask(get('q'), 'email')                                         # only email add
 To hide personal data from a model and have it in the answer, use [`guardrails.mask`](/reference/resources/llm#hide-personal-data).
 
 ### Parts of a text
-`text[0:10]`, `len(text)`, `indexOf(text, 'part')` and `lastIndexOf(text, 'part')` count characters, in every script. A negative number counts from the end.
+`text[0:10]`, `len(text)`, `indexOf(text, 'part')` and `lastIndexOf(text, 'part')` count characters, in every script. A negative number counts from the end. `indexOf(list, value)` gives the place of a value in a list.
 
 ```yaml
 'Hélène'[0:3]             # Hél
