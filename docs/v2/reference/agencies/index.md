@@ -152,7 +152,7 @@ agent:
 
 ## Packaging an agency (.kagency)
 
-You can pack a full agency (`agency.yaml` and all `agents/` sub-trees) into one
+You can pack a full agency (`agency.yaml`, all `agents/` sub-trees, and the `components/` and `events/` folders next to `agency.yaml`; hidden files such as `.env` are left out, each other file in the folder is included) into one
 portable `.kagency` archive (a gzip-compressed tar).
 
 ```bash

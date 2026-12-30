@@ -434,7 +434,7 @@ A tier can also name `ask` (T2 in the built-in file, for example `email_send` an
 
 ### Ask mode with a judge
 
-`KDEPS_PERMISSION_MODE=ask` asks you before each call that can change state (T1). Reads (T0) never ask. In the chat prompt of a project (`kdeps` in its folder), the question is a `[y/N]` line. A served workflow waits, as a step with `approval:` does: `kdeps approve` lists the call, and `kdeps approve ID` or `kdeps reject ID` answers it. A workflow chat asks the same way, with `loop:` or with only `tools:`, and a rejected call tells the model `permission denied by user`, with the instruction not to call it again or reach the same result another way, and to say in its answer that the call was refused. A tool on the `ask` tier (T2) asks the same way in every mode. To be asked less often, let TypeSafe's JEV judge each call first:
+`KDEPS_PERMISSION_MODE=ask` asks you before each call that can change state (T1). Reads (T0) never ask. In the chat prompt of a project (`kdeps` in its folder), the question has three answers: `y` or Enter for one time, `a` for always in this session, and each other key to deny. A served workflow waits, as a step with `approval:` does: `kdeps approve` lists the call, and `kdeps approve ID` or `kdeps reject ID` answers it. A workflow chat asks the same way, with `loop:` or with only `tools:`, and a rejected call tells the model `permission denied by user`, with the instruction not to call it again or reach the same result another way, and to say in its answer that the call was refused. A tool on the `ask` tier (T2) asks the same way in every mode. To be asked less often, let TypeSafe's JEV judge each call first:
 
 ```bash
 export TYPESAFE_API_KEY=...            # or: kdeps secret set typesafe_api_key
@@ -481,7 +481,7 @@ Without `tiers:`, such a file uses the built-in tiers T0 to T3.
   Warning: /home/me/.kdeps/policy/permission.yaml: tools: kdeps has no bash_exce; did you mean "bash_exec"?
 ```
 
-A listed tool whose tier is not in `tiers:` needs `danger-full-access`. If kdeps cannot read the file, or a tier names an unknown mode, it uses `default: deny`.
+A listed tool whose tier is not in `tiers:` needs `danger-full-access`. If kdeps cannot read the file, it uses `default: deny` with no tool list, so each tool needs `danger-full-access` (see [above](#permission-modes)). A tier that names an unknown mode needs `danger-full-access` too.
 
 A tier can name `token` (T3 in the built-in file, unused by default). A tool or step on that tier runs only when a valid capability token exists for its scope:
 

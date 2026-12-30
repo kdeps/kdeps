@@ -40,7 +40,7 @@ The model calls `subagent` when a task needs a second opinion with no shared ass
 - `instructions` becomes the subagent's system prompt, for example a reviewer persona.
 - `tools` lists read-only tools (tier `T0` in `policy/permission.yaml`). The default is every read-only tool of the chat. kdeps refuses a write tool or `bash_exec` before the subagent starts, unless the chat sets [`subagents.tools: all`](#settings-of-the-subagents).
 - Names from other agents also work: `prompt` or `description` for `task`, `system` or `role` for `instructions`, and `task` or `spawn_agent` for the tool.
-- A subagent cannot start another subagent. The `subagent-max-rounds` event (20) sets the maximum number of tool rounds.
+- A subagent cannot start another subagent. For a subagent that only reads, the `subagent-max-rounds` event (20) sets the maximum number of tool rounds. With `tools: all` the limit is 200: see `maxRounds` below.
 
 ## Settings of the subagents
 
@@ -90,7 +90,7 @@ A copy is a git worktree in the temporary folder of the system. It starts with t
 - The [permission mode](/reference/safety) and your policy file count for each call of a subagent. In ask mode, you get one question at a time.
 - Each subagent with `tools: all` has its own budget of web, command, file and code calls.
 - Steps, components and connectors of the project run in the folder of the project, not in the copy.
-- Each subagent makes its own model calls. 29 subagents with 20 rounds each are about 580 calls.
+- Each subagent makes its own model calls. 29 subagents with `maxRounds: 20` each are about 580 calls. With no `maxRounds`, a subagent with `tools: all` can take 200 rounds, so 29 of them can make about 5,800 calls. Set `maxRounds`.
 
 ### Many model servers
 

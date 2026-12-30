@@ -104,7 +104,7 @@ setup:
   provides: [tesseract]         # on PATH already: skip the install
 ```
 
-A shipped component lists what it needs from other asset sets under `requires:` in its asset header (`template.yaml`, next to `component.yaml`). As a result, `kdeps upgrade components/<name>` installs those first. Every shipped component calls kdeps API tools, so it requires each tool asset it calls:
+A shipped component lists what it needs from other asset sets under `requires:` in its asset header (`template.yaml`, next to `component.yaml`). As a result, `kdeps upgrade components/<name>` installs those first. (A component that you installed from a registry is a package: upgrade it with its name alone, `kdeps upgrade <name>`.) Every shipped component calls kdeps API tools, so it requires each tool asset it calls:
 
 ```yaml
 # components/my-search/template.yaml

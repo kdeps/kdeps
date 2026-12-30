@@ -37,12 +37,13 @@ Each is a top-level `kdeps` command.
 | `kdeps search` | Search the formulas of every registry: `TEXT` matches a name, description or tag without case; `/REGEX/` is a regular expression; without either, it lists the published agents and components; `--type` and `--limit` narrow the list |
 | `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`, `kdeps info events`), a formula and where it comes from, an installed agent or component (its version, source and inputs), or a GitHub repo's README |
 | `kdeps install` | Install assets (`set`, `set/name[@version]`, with what they require), or a package from a formula (`name`, `owner/repo/name`; `@version` must be the formula's version), a GitHub repository, an address, or a local archive (`.kdeps` `.kagency` `.komponent`); `--group` installs one group of an asset pack. See [What kdeps installs](#what-kdeps-installs) |
-| `kdeps uninstall` | Remove assets, or an installed agent or component |
+| `kdeps uninstall` | Remove assets, or an installed agent or component. The databases of an agent stay, unless you add `--delete-data` |
+| `kdeps exec NAME` | Run an installed agent from any folder. `--dev` is as in `kdeps run --dev` |
 | `kdeps update` | Download every registry again, then list the installed agents, components and assets that have a newer version; installs nothing |
 | `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package) |
 | `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens its agent-mode tool definition adds to the LLM context; `--assets` lists every asset with its version, state, shelf and context tokens; `kdeps list <shelf>` shows one shelf |
 | `kdeps create OWNER/REPO@TAG` | Print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
-| `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it |
+| `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it. The next `kdeps update` replaces the copy, and your change with it |
 | `kdeps verify [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
 | `kdeps mirror DIR` | Copy every registry index, every package archive, every asset version and PyBot into `DIR`, for offline installs; `--skip-assets` copies the registries and packages only. See [Offline mirror](#offline-mirror) |
 | `kdeps buy NAME` | Print the price of a paid package and the address of its page on kdeps.io, where you pay. See [Paid packages](#paid-packages) |
@@ -247,7 +248,8 @@ kdeps verify
 # kdeps assets
 kdeps install tools/bash_exec      # one asset, with what it requires; prints ~tokens it adds to the LLM context
 kdeps update                       # newest formulas; lists what kdeps upgrade would change
-kdeps upgrade                      # every installed asset to its newest version
+kdeps upgrade                      # every installed asset to its newest version; not the agents and components that you installed
+kdeps upgrade invoice-bot          # one installed agent or component
 kdeps uninstall presets/frugal
 kdeps list --assets                # version, state, shelf, ~context tokens
 kdeps list rag                     # one shelf; the id stays tools/embedding_search

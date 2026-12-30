@@ -115,16 +115,17 @@ kdeps publishes its own versioned assets through the same registry. The assets a
 ```yaml
 # formulas/base-component-web_search.yaml  (written by kdeps CI, not by hand)
 name: base-component-web_search
-version: 1.0.1
-type: kdeps-component    # harness | event | action | preset | tool | command | recipe | model | template | ...
+version: 1.1.0
+type: kdeps-component    # kdeps- and the type of the item: kdeps-tool, kdeps-event, kdeps-template, ...
 github: kdeps/packages
-tarball: https://raw.githubusercontent.com/kdeps/packages/main/assets/components/web_search/1.0.1.yaml
-sha256: 5a2844c4...      # SHA256 of that YAML file
+tarball: https://raw.githubusercontent.com/kdeps/packages/main/assets/components/web_search/1.1.0.yaml
+sha256: 59d4c807...      # SHA256 of that YAML file
 description: Search the web through the kdeps API
 tags: [kdeps, kdeps-component]
 license: Apache-2.0
 dependencies:            # the item's requires:, as package names; omitted when it has none
-  kdeps-schemas-v1: ">=1.0.3"
+  base-schema-v1: any
+  base-tool-web_search: ">=2.1.0"
 ```
 
 ### kdeps resource types
