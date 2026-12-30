@@ -31,6 +31,7 @@ Start a project:
   kdeps new DIR [--template NAME]
   kdeps run --dev
   kdeps add COMPONENT|chat|agent [ID]
+  kdeps eval EXPRESSION
   kdeps test
   kdeps approve|reject [ID]
   kdeps model [NAME]

@@ -10,6 +10,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Add a step to a project | [`kdeps add python`](#kdeps-add) |
 | Change the model of a project | [`kdeps model llama3.2`](#kdeps-model) |
 | Find mistakes before a run | [`kdeps validate`](#kdeps-validate) |
+| Try an expression without a project | [`kdeps eval "slug('Hello World')"`](#kdeps-eval) |
 | Run the project and reload on each save | [`kdeps run --dev`](#kdeps-run) |
 | See what a run does, and start nothing | [`kdeps run --plan`](#plan-a-run) |
 | Run the test cases of the project | [`kdeps test`](#kdeps-test) |
@@ -232,6 +233,47 @@ kdeps schema [workflow|resource|component|agency|evals] [flags]
 |------|-------------|---------|
 | `--output`, `-o` | Folder to write `KIND.json` files to: the kind you name, or all of them | |
 | `--dir` | Project folder. The components in its `components/` are in the schema | `.` |
+
+## `kdeps eval`
+
+Try an expression and print its result. No project, no model and no network are needed.
+
+```bash
+kdeps eval [EXPRESSION...] [flags]
+```
+
+Write the expression as it stands between <span v-pre>`{{`</span> and <span v-pre>`}}`</span> in a workflow file. A text with <span v-pre>`{{ }}`</span> in it works too. Put the expression in double quotes, so that the shell leaves the single quotes of a text alone.
+
+```bash
+kdeps eval "slug('Hello World')"                  # hello-world
+kdeps eval "range(3)" "sum(range(3))"             # [1,2,3] and 6
+kdeps eval "Hello {{ upper('ann') }}"             # Hello ANN
+```
+
+A text is printed as it is, a number as a number, and a list or a record as JSON. A long list or record gets a line for each value. An expression that fails prints why, the expressions after it still run, and the exit code is 1.
+
+| Flag | Description |
+|------|-------------|
+| `--set`, `-s` | Store a value before the expressions run: `NAME=VALUE`, `NAME=@FILE` for the content of a file, or `NAME=-` for stdin. A value that is JSON is a number, a list or a record. Any other value is text |
+| `--json` | Print every result as one line of JSON, a text too |
+
+```bash
+kdeps eval --set name=Ann --set 'prices=[5, 12.5]' "upper(name)" "sum(prices)"
+kdeps eval --set rows=@orders.json "pluck(rows, 'total')"
+cat letter.txt | kdeps eval --set text=- "wordCount(text)"
+```
+
+With no expression, `kdeps eval` reads one from each line that you type or pipe in. A value that one line stores with `set()` is there for the next line. A line that starts with `#` is a comment. `exit` or Ctrl+D ends it.
+
+```text
+$ kdeps eval
+> set('order', {id: 7, items: [{price: 5}, {price: 12.5}]})
+true
+> sum(order.items, 'price')
+17.5
+```
+
+There is no request and no earlier step, so `input()` and `output()` give nothing: give such a value a name with `--set`. `env()` reads the variables of the shell, not the `.env` file of a project.
 
 ## `kdeps test`
 
