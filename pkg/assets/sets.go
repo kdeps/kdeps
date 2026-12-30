@@ -143,8 +143,15 @@ type onDemandFS struct {
 	set string
 }
 
-//nolint:gochecknoglobals // one install attempt per item per process
-var onDemandTried sync.Map
+//nolint:gochecknoglobals // what this process tried and built, once each
+var (
+	// onDemandTried has one install attempt per item.
+	onDemandTried sync.Map
+	// builtSets are the sets of the store that this process built, by root
+	// and set (see storeSet); builtMu guards them.
+	builtMu   sync.Mutex
+	builtSets = map[string]builtSet{}
+)
 
 // ReadFile reads name, installing it first when it is a required item of the
 // set that is not there yet.

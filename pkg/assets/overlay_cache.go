@@ -21,7 +21,6 @@ package assets
 import (
 	"os"
 	"path/filepath"
-	"sync"
 	"time"
 )
 
@@ -56,12 +55,6 @@ type builtSet struct {
 	files []fileStamp
 	set   ReadFS
 }
-
-//nolint:gochecknoglobals // the sets of the store that this process built
-var (
-	builtMu   sync.Mutex
-	builtSets = map[string]builtSet{} // by root and set
-)
 
 // storeSet returns the files of set from the asset store at root, with no
 // source under them.
