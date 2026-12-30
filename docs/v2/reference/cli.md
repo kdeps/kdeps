@@ -64,6 +64,9 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps llamafile` | [Dev commands](/reference/cli-machine#kdeps-llamafile) | Llamafile model registry (list) |
 | `kdeps knowledge` | [Dev commands](/reference/cli-machine#kdeps-knowledge) | Knowledge vault: `init`, `add`, `move`, `build`, `check`, `recall`, `report` |
 | `kdeps install/search/info/create/verify` | [Registry commands](/reference/registry/cli) | Search, install, publish packages (and the assets above) |
+| `kdeps buy` | [Registry commands](/reference/registry/cli#paid-packages) | Show the price of a paid package and the page on kdeps.io to buy it |
+| `kdeps login` / `kdeps logout` | [Registry commands](/reference/registry/cli#paid-packages) | Save or remove the license key of your paid packages |
+| `kdeps license` | [Registry commands](/reference/registry/cli#paid-packages) | Show what your license key covers |
 | `kdeps exec` | [Registry commands](/reference/registry/cli#what-kdeps-installs) | Run an installed agent by name |
 | `kdeps bundle package` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-package) | Package for distribution |
 | `kdeps bundle build` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-build) | Build Docker image |
@@ -195,6 +198,8 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 | `KDEPS_ASSETS_URL` | Where `kdeps install` and `kdeps upgrade` download assets from (a mirror laid out like `assets/` in kdeps/packages); `off` disables asset downloads |
 | `KDEPS_REGISTRY_MIRROR` | A folder or URL written by `kdeps mirror`; registries, packages, assets and PyBot come from it (offline and air-gapped installs) |
 | `KDEPS_REQUIRE_SIGNED` | `1` or `true`: install only formulas with a signature by a key in `registry_keys` (see [Signed formulas](/reference/registry/cli#signed-formulas)) |
+| `KDEPS_KEY` | The license key of your paid packages, in place of the file that `kdeps login` writes. Use it in CI. See [Paid packages](/reference/registry/cli#paid-packages) |
+| `KDEPS_MARKET_URL` | The address of the marketplace that sells paid packages. Default: `https://kdeps.io` |
 | `KDEPS_ASSETS_DIR` | Where downloaded assets and `lock.json` live (default `~/.kdeps/assets`) |
 | `KDEPS_ASSETS_SRC` | A directory laid out like `assets/` in the kdeps repo, loaded under the store; to develop assets. Set empty to turn off the automatic checkout fallback |
 | `KDEPS_PROFILE` | Install profile for a first run without a terminal: `minimum`, `workflows`, `agent`, `deploy`, `full`, or a comma-separated list of sets and `set/name` items; unset installs only the sets the command loads |

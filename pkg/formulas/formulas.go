@@ -36,6 +36,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -69,11 +70,56 @@ type Formula struct {
 	Tags        []string `yaml:"tags,omitempty"`
 	License     string   `yaml:"license,omitempty"`
 	Homepage    string   `yaml:"homepage,omitempty"`
+	// Pricing makes the formula a paid listing of the marketplace; Seller is
+	// who sells it, and Groups the parts a buyer can choose from.
+	Pricing *Pricing `yaml:"pricing,omitempty"`
+	Seller  string   `yaml:"seller,omitempty"`
+	Groups  []Group  `yaml:"groups,omitempty"`
 	// Registry is the owner/repo the formula was read from (not in the file).
 	Registry string `yaml:"-"`
 	// File is the formula's path in the local registry copy (not in the
 	// file); its signature, when it has one, is File + SignatureExt.
 	File string `yaml:"-"`
+}
+
+// Pricing is the price of a paid formula: a monthly subscription or a
+// one-time price, never both.
+type Pricing struct {
+	Monthly  float64 `yaml:"monthly,omitempty"`
+	OneTime  float64 `yaml:"one-time,omitempty"`
+	Currency string  `yaml:"currency,omitempty"`
+}
+
+// Group is a part of a paid formula that is sold on its own.
+type Group struct {
+	Name    string   `yaml:"name"`
+	Items   []string `yaml:"items"`
+	Monthly float64  `yaml:"monthly,omitempty"`
+	OneTime float64  `yaml:"one-time,omitempty"`
+}
+
+// Paid reports whether f is a paid listing.
+func (f Formula) Paid() bool {
+	return f.Pricing != nil && (f.Pricing.Monthly > 0 || f.Pricing.OneTime > 0)
+}
+
+// Price is the price of a paid formula as people read it: "$15 a month" or
+// "$49". It is empty for a free formula.
+func (f Formula) Price() string {
+	if !f.Paid() {
+		return ""
+	}
+	return priceText(f.Pricing.Monthly, f.Pricing.OneTime)
+}
+
+// Price is the price of the group on its own.
+func (g Group) Price() string { return priceText(g.Monthly, g.OneTime) }
+
+func priceText(monthly, oneTime float64) string {
+	if monthly > 0 {
+		return "$" + strconv.FormatFloat(monthly, 'f', -1, 64) + " a month"
+	}
+	return "$" + strconv.FormatFloat(oneTime, 'f', -1, 64)
 }
 
 // SignatureExt ends the file that holds a formula's SSH signature.

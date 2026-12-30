@@ -45,6 +45,10 @@ Each is a top-level `kdeps` command.
 | `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it |
 | `kdeps verify [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
 | `kdeps mirror DIR` | Copy every registry index, every package archive, every asset version and PyBot into `DIR`, for offline installs; `--skip-assets` copies the registries and packages only. See [Offline mirror](#offline-mirror) |
+| `kdeps buy NAME` | Print the price of a paid package and the address of its page on kdeps.io, where you pay. See [Paid packages](#paid-packages) |
+| `kdeps login` | Save the license key of your paid packages: kdeps asks for it, or reads it from stdin or from `--key` |
+| `kdeps license` | Show what your license key covers |
+| `kdeps logout` | Remove the saved license key |
 | `kdeps profile` | Choose what assets kdeps installs: `minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or sets and items; no name opens the picker. Items the new profile leaves out are removed |
 
 ## Offline mirror
@@ -118,6 +122,31 @@ Downloading invoice-bot@1.1.0 from registry...
 - A package from a file or an address is upgraded with a file or an address: `kdeps upgrade ./invoice-bot-1.1.0.kdeps`.
 
 kdeps writes the name, version, source and file checksums of a package to `.kdeps-installed.yaml` in its folder.
+
+## Paid packages
+
+A formula with a `pricing:` block is a paid package. `kdeps search` and `kdeps info` show its price. The seller sets a price for each month or a one-time price. You pay on kdeps.io, and kdeps.io sends a license key to your email. You do not need an account.
+
+```text
+$ kdeps buy invoice-agency
+invoice-agency costs $15 a month
+https://kdeps.io/packages/invoice-agency
+After you pay, kdeps.io sends a license key to your email. Give it to kdeps login, then run kdeps install invoice-agency
+
+$ kdeps login
+Value for your license key:
+Saved the license key of j***@example.com. It covers 1 item.
+
+$ kdeps install invoice-agency
+```
+
+- You have one license key. Each package that you buy with the same email joins that key. When you run `kdeps buy` with a saved key, the purchase joins the key with any email.
+- `kdeps login` writes the key to `~/.kdeps/license.key`. Only you can read that file. In CI, set `KDEPS_KEY` as an alternative. `KDEPS_KEY` has priority over the file.
+- kdeps sends the key only to kdeps.io, and only for a paid download, `kdeps login`, `kdeps license` and `kdeps buy`. A free package, a mirror and a GitHub repository get no key.
+- `kdeps license` lists each package that the key covers, its state, and the date when a subscription renews or ended.
+- When a subscription ends, the packages that you installed continue to run. `kdeps install` and `kdeps upgrade` stop for that package until you buy it again.
+- A paid package can have groups: parts that you can buy one at a time. `kdeps info` lists each group with its price and its items.
+- If you lose the key, get a new one at `https://kdeps.io/license/lost`. The old key continues to work.
 
 ## LLM context tokens
 

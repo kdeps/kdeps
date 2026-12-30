@@ -394,7 +394,7 @@ func needsConfig(cmd *cobra.Command) bool {
 var assetFreeCommands = []string{
 	"install", "update", "upgrade", "config", "uninstall", "list", "profile", "search", "info", "create", "verify",
 	"secret", "instrument", "token", "commands", "help", "completion", "__complete", "__completeNoDesc",
-	"model-guard", "approve", "reject", "mirror", "usage",
+	"model-guard", "approve", "reject", "mirror", "usage", "login", "logout", "license", "buy",
 }
 
 // commandSets are the asset sets each top-level command loads; a command
@@ -625,6 +625,9 @@ func addPackageCommands(rootCmd *cobra.Command) {
 
 func addDistributeCommands(rootCmd *cobra.Command) {
 	for _, c := range registryCommands() {
+		addCommandToGroup(rootCmd, groupDistribute, c)
+	}
+	for _, c := range licenseCommands() {
 		addCommandToGroup(rootCmd, groupDistribute, c)
 	}
 }

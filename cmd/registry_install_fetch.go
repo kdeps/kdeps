@@ -32,6 +32,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
+	"github.com/kdeps/kdeps/v3/pkg/license"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
@@ -124,12 +125,21 @@ func downloadArchive(rawURL, destPath string) (err error) {
 	if err != nil {
 		return fmt.Errorf("create request: %w", err)
 	}
+	// A paid archive of the marketplace is the one download that gets the
+	// license key. A mirror address is not one, so it never gets the key.
+	paid := license.IsPaidURL(rawURL)
+	if key := license.Key(); paid && key != "" {
+		req.Header.Set("Authorization", "Bearer "+key)
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("download request: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != stdhttp.StatusOK {
+		if refusal, refused := license.ReadRefusal(resp.StatusCode, resp.Body); paid && refused {
+			return paidRefusalError(refusal)
+		}
 		if resp.StatusCode == stdhttp.StatusNotFound {
 			return errors.New("package archive not found (search the registries with kdeps search)")
 		}

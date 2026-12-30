@@ -26,6 +26,19 @@ homepage: https://example.com          # optional - a page about the package
 readme: docs/README.md                 # optional - the README that kdeps.io shows
 ```
 
+A paid package has three more fields:
+
+```yaml
+seller: acme                           # the GitHub account that sells the package
+pricing:
+  monthly: 15                          # a price for each month, or one-time: 49
+  currency: USD
+groups:                                # optional - parts that a buyer can buy one at a time
+  - name: ledger
+    items: [tools/ledger_post, recipes/month_close]
+    monthly: 5
+```
+
 ### Field reference
 
 | Field | Required | Description |
@@ -40,6 +53,9 @@ readme: docs/README.md                 # optional - the README that kdeps.io sho
 | `tags` | no | List of search keywords. Use lowercase, no spaces. |
 | `license` | no | SPDX license identifier (`MIT`, `Apache-2.0`, etc.). |
 | `homepage` | no | The `https` address of a page about the package. `kdeps info` and kdeps.io show it. |
+| `pricing` | no | Makes the package a paid package. Give `monthly` or `one-time`, not the two together: a number in US dollars, 5 or more. `currency` is `USD`. The `tarball` of a paid package is `https://kdeps.io/api/v1/download/<name>/<version>`, and kdeps.io gives it only to a license key that paid. See [Paid packages](/reference/registry/cli#paid-packages) |
+| `seller` | with `pricing` | The GitHub account that sells the package and gets the payouts. |
+| `groups` | no | Parts of a paid package that a buyer can buy one at a time. Each group has a `name`, a list of `items`, and a price of the same kind as `pricing` (`monthly` or `one-time`). |
 | `readme` | no | The README that kdeps.io shows: a path in the tagged repo (default `README.md`), or an address on `https://raw.githubusercontent.com/`. |
 
 ## Package types

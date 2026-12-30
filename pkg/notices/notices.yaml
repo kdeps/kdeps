@@ -466,3 +466,15 @@ file.first_sheet_only: "input('fileContent') has the first sheet of {file}. Not 
 
 # kdeps run --file with a scan, an old Office file or a file with a password.
 file.no_text: "kdeps cannot read the text of {file}: {why}. input('fileContent') has the bytes of the file."
+
+# Paid packages: kdeps install of a formula with a price, kdeps login, kdeps
+# license and kdeps buy ({name} is the package, {price} its price).
+license.buy_first: "{name} costs {price}. Buy it with kdeps buy {name}. kdeps.io sends you a license key: give it to kdeps login, then install again"
+license.not_covered: "your license key does not cover {name} ({price}): the subscription ended, or you did not buy it. Buy it with kdeps buy {name}, then install again"
+license.unknown_key: "kdeps.io does not know this license key. Give the key from your email to kdeps login. If you lost it, ask for a new one at https://kdeps.io/license/lost"
+license.no_key: "kdeps has no license key. Give the key from your email to kdeps login, or set KDEPS_KEY"
+license.env_wins: "Warning: the KDEPS_KEY variable is set and takes precedence over the saved key"
+license.free: "{name} is free: kdeps install {name}"
+license.buy_hint: "kdeps buy {name}"
+license.after_buy: "After you pay, kdeps.io sends a license key to your email. Give it to kdeps login, then run kdeps install {name}"
+license.after_buy_key: "The purchase joins your license key. After you pay, run kdeps install {name}"
