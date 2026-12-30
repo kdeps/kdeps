@@ -46,7 +46,7 @@ If the shell does not find `kdeps`, open a new terminal.
 
 ## Update or uninstall kdeps {#update-or-remove}
 
-Update kdeps with `kdeps --upgrade`. To uninstall it, see [Uninstall kdeps](/reference/start/installation#remove-kdeps).
+Update kdeps with `kdeps --upgrade` (with the two dashes; `kdeps upgrade` updates downloaded assets and packages). To uninstall it, see [Uninstall kdeps](/reference/start/installation#remove-kdeps).
 
 ## Read next
 

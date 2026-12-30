@@ -516,7 +516,7 @@ In `read-only` mode, a step on a component that only reads also runs: `search_lo
   Warning: the chat ask cannot use the tools bash_exec, write_file in KDEPS_PERMISSION_MODE=read-only
 ```
 
-In `ask` mode, steps run without a question. Only the tool calls of a model ask. To make a step wait for a person, give it [`approval:`](/reference/workflow/resources#approval). kdeps refuses a step whose tier in the table is `ask`.
+In `ask` mode, steps run without a question. Only the tool calls of a model ask. To make a step wait for a person, give it [`approval:`](/reference/workflow/resources#approval). kdeps refuses a step whose tier in the `resources` table is `ask` (`T2`); the built-in table has no such line. The tier of a name in the `tools` table does not count for a step: a step on `email_send` (`T2` as a tool) goes by `component` (`T1`), so it runs in `workspace-write` and sends with no approval.
 
 The kdeps tool calls of a workflow chat (`write_file`, `bash_exec`, ...) go through the `tools` table in the same way. kdeps refuses a call above the run mode, an `ask`-tier tool, or a `token`-tier tool with no token. The model gets the refusal as the tool result.
 

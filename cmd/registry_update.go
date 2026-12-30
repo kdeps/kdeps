@@ -79,6 +79,9 @@ formula names. The files that you added (.env) stay. When the new version has
 another version of a file that you changed, your copy is kept as FILE.bak. If
 anything fails, the installed version stays.
 
+This command does not change kdeps itself. For a newer kdeps, run
+kdeps --upgrade.
+
 Examples:
   kdeps upgrade                            # every asset to its newest version
   kdeps upgrade tools                      # every item in one set

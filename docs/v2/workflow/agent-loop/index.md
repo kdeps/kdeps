@@ -21,7 +21,7 @@ The other steps of the workflow keep their fixed order. The loop is one step: ch
 ```bash
 kdeps new helper --template assistant
 cd helper
-kdeps test .          # checks the project: no model, a mock calls the tools
+kdeps test            # checks the project: no model, a mock calls the tools
 kdeps                 # opens a prompt; each line is one request
 ```
 

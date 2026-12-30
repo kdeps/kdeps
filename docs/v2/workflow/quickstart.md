@@ -236,7 +236,7 @@ kdeps model claude-sonnet-5-5   # a cloud model: kdeps validate names the missin
 The project has three tests in `workflow.yaml`. kdeps calls a test an eval. They need no model and no API token: the third gives the chat step a fixed reply with `mock:`.
 
 ```bash
-kdeps test .
+kdeps test
 ```
 
 ```text

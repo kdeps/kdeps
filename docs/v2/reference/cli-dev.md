@@ -406,11 +406,11 @@ kdeps test [workflow.yaml | component.yaml | directory...] [flags]
 kdeps test ./my-agent/                   # Every case in workflow.yaml
 kdeps test workflow.yaml                 # Single file
 kdeps test myapp.kdeps                   # Packaged workflow
-kdeps test . --fail-fast                 # Stop at the first failure
+kdeps test --fail-fast                   # Stop at the first failure
 kdeps test --run login                   # The cases with "login" in the name
 kdeps test --junit results.xml           # Also write a report for CI
 kdeps test components/greeter            # The evals of a component
-kdeps test . --verbose                   # Also show the engine log
+kdeps test --verbose                     # Also show the engine log
 kdeps test agency.yaml                   # The evals of each agent
 ```
 

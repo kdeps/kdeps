@@ -48,6 +48,8 @@ KDEPS_PERMISSION_MODE=read-only kdeps run --dev
 | `ask` | Do a change only after a person approves the call. kdeps asks in the terminal for each change: allow one time, allow always, or refuse. With no terminal, such as on a server, the change is refused. |
 | `danger-full-access` | Do everything. This is the default. |
 
+The mode also counts for the steps that you write: `read-only` refuses a step that changes something. No mode asks about a step. In `ask` mode, a step runs with no question, and only the tool calls of a model ask. See [Limits for the steps of a workflow](/reference/agent-loop/tools#limits-for-the-steps-of-a-workflow).
+
 To keep the mode for one project, put the line in its `.env` file. `kdeps validate` shows the mode, for example `Tool permissions: read-only (calls that need more are refused)`. A refused call gives the model a `permission denied` error, and the model tells the user.
 
 ## Read next
