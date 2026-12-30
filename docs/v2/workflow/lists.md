@@ -91,7 +91,7 @@ range(0, 1, 0.25)     # [0, 0.25, 0.5, 0.75, 1]
 ```yaml
 actionId: pages
 flow:
-  items: "{{ range(1, get('pages', 3)) }}"
+  items: ["{{ range(1, get('pages', 3)) }}"]
 ```
 
 </div>
