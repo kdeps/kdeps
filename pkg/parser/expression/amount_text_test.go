@@ -127,6 +127,33 @@ func TestCalculationsWithoutFloatNoise(t *testing.T) {
 	}
 }
 
+// An id of Discord or of a database has 17 to 19 digits. A calculation and a
+// comparison keep every digit of a whole number.
+func TestCalculationsKeepLongWholeNumbers(t *testing.T) {
+	for text, want := range map[string]any{
+		"{{ 1234567890123456789 + 1 }}":                                             1234567890123456790,
+		"{{ 1234567890123456789 - 1 }}":                                             1234567890123456788,
+		"{{ 123456789012345678 * 2 }}":                                              246913578024691356,
+		"{{ 1234567890123456789 % 10 }}":                                            9,
+		"{{ sum([1234567890123456789, 1]) }}":                                       1234567890123456790,
+		"{{ 1234567890123456789 == 1234567890123456788 }}":                          false,
+		"{{ 1234567890123456789 > 1234567890123456788 }}":                           true,
+		"{{ int('1234567890123456789') + 1 }}":                                      1234567890123456790,
+		"{{ int('1234567890123456789') }}":                                          1234567890123456789,
+		"{{ fromJSON('{\"id\": 1234567890123456789}').id + 1 }}":                    1234567890123456790,
+		"{{ fromJSON('{\"id\": 1234567890123456789}').id == 1234567890123456789 }}": true,
+		"{{ string(1234567890123456789) }}":                                         "1234567890123456789",
+		"{{ 'id-' + 1234567890123456789 }}":                                         "id-1234567890123456789",
+		"{{ 1e17 + 0 }}":                                                            1e17,
+		"{{ 123456789012345680.0 * 1 }}":                                            123456789012345680.0,
+		"{{ get('id') + 0.0 }}":                                                     12345678.0,
+	} {
+		got, err := evalBlock(t, text)
+		require.NoError(t, err, text)
+		assert.Equal(t, want, got, text)
+	}
+}
+
 func TestAmountErrors(t *testing.T) {
 	for text, want := range map[string]string{
 		"{{ formatMoney(5) }}":                       "write formatMoney(amount, 'EUR')",
