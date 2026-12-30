@@ -35,7 +35,11 @@ kdeps secret set NAME -> secrets.age (encrypted) -> secret('NAME') in a step
 
    </div>
 
-3. Run the project. In a terminal, kdeps asks for the vault password one time.
+3. Make a later step require the new step, so that it runs. For example, put `requires: [issues]` under `flow:` of the step that makes the reply, and read the result there with `get('issues').data`. Without this, `kdeps validate` warns that the resource is unreachable.
+
+4. Run the project. In a terminal, kdeps asks for the vault password one time.
+
+If nothing holds the secret, kdeps does not start. The error names each place that it looked in and the command that adds the secret.
 
 `kdeps secret list` shows the names, never the values. `kdeps secret rm NAME` removes one.
 
