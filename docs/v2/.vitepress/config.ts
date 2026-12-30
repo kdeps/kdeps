@@ -408,7 +408,6 @@ export default defineConfig({
             { text: 'Image component', link: '/reference/resources/image' },
             { text: 'SQL component', link: '/reference/resources/sql' },
             { text: 'Transcribe components', link: '/reference/resources/transcribe' },
-            { text: 'Web scraper component', link: '/reference/resources/web-scraper' },
             { text: 'Browser component', link: '/reference/resources/browser' },
             { text: 'Computer use component', link: '/reference/resources/computer-use' },
           ]
@@ -476,13 +475,6 @@ export default defineConfig({
             { text: 'Installation', link: '/reference/start/installation' },
             { text: 'Local models (llamafile & Ollama)', link: '/reference/start/local-models' },
             { text: 'Why kdeps?', link: '/reference/start/why-kdeps' },
-          ]
-        },
-        {
-          text: 'Examples',
-          collapsed: true,
-          items: [
-            { text: 'Examples', link: '/reference/examples/' },
           ]
         },
         {
@@ -1082,6 +1074,8 @@ export default defineConfig({
       'reference/workflow/quickstart': '/workflow/quickstart',
       'reference/workflow/expressions': '/workflow/expressions',
       'reference/registry/index': '/registry/',
+      'reference/resources/web-scraper': '/workflow/resources/web-scraper',
+      'reference/examples/index': '/examples/',
       'reference/validation-examples': '/reference/workflow/validation',
       'reference/sql-examples': '/reference/resources/sql',
       'reference/http-client-examples': '/reference/resources/http-client',
