@@ -49,6 +49,8 @@ Each is a top-level `kdeps` command.
 | `kdeps login` | Save the license key of your paid packages: kdeps asks for it, or reads it from stdin or from `--key` |
 | `kdeps license` | Show what your license key covers |
 | `kdeps logout` | Remove the saved license key |
+| `kdeps publish FILE` | Sell a package: upload its archive to kdeps.io with a price (`--monthly` or `--one-time`), and print the formula. See [Selling a package](#selling-a-package) |
+| `kdeps seller` | Show your paid packages, their sales and your balance; `kdeps seller login`, `kdeps seller payouts` and `kdeps seller logout` |
 | `kdeps profile` | Choose what assets kdeps installs: `minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or sets and items; no name opens the picker. Items the new profile leaves out are removed |
 
 ## Offline mirror
@@ -148,6 +150,42 @@ $ kdeps install invoice-agency
 - An [asset pack](/reference/registry/formula-spec#asset-pack) can have groups: parts that you can buy one at a time. `kdeps info` lists each group with its price and its items. `kdeps install finance-pack --group ledger` installs one group. With no `--group`, kdeps installs the whole pack, or the groups that your key covers.
 - `kdeps profile custom` lists the paid asset packs below the asset sets, with their prices. The ones that your key covers are ticked. Type `p1` to tick or untick the first one.
 - If you lose the key, get a new one at `https://kdeps.io/license/lost`. The old key continues to work.
+
+## Selling a package
+
+You can sell a workflow, an agency, a component or an [asset pack](/reference/registry/formula-spec#asset-pack) on kdeps.io. You pay nothing to start. kdeps.io keeps 15% of each payment, and you get 85%.
+
+```text
+$ kdeps seller login
+Open https://github.com/login/device and type the code: ABCD-1234
+kdeps waits until you did...
+Signed in as acme
+
+$ kdeps seller payouts
+Open this address to give Stripe your details:
+https://connect.stripe.com/setup/...
+
+$ kdeps bundle package .
+$ kdeps publish invoice-agency-1.2.0.kagency --monthly 15
+```
+
+1. **Sign in.** `kdeps seller login` prints a code. Type it at GitHub. Your GitHub name is your seller name. kdeps.io asks GitHub for no permission. Only a seller signs in: a buyer does not, and a person who publishes a free package does not.
+2. **Set up payouts.** `kdeps seller payouts` prints the address of pages at Stripe. Give your identity and bank details there, one time. kdeps.io does not see them.
+3. **Publish.** `kdeps publish` uploads the archive and prints the formula, with the price, your seller name and the checksum. Give `--monthly` for a subscription or `--one-time` for a price that the buyer pays one time. The lowest price is 5 US dollars.
+4. **Open a pull request.** Add the formula as `formulas/<name>.yaml` to `kdeps/registry`. The package is for sale when the pull request is merged.
+
+kdeps.io checks each archive when you upload it. It refuses an archive that is not a `.tar.gz`, that is larger than 50 MB, that has a path out of its folder or a link, or that has a file that can hold your own keys (`.env`, a private key). A `.env.example` is fine. A version does not change after you publish it: give a new archive a new version.
+
+For an asset pack, give `--name`, `--version` and `--type asset-group`, because the archive has no project file. To sell a part of the pack on its own, upload the archive of that part with `--group`: kdeps prints the lines to add under `groups:` in the formula.
+
+```bash
+kdeps publish finance-pack.tar.gz --name finance-pack --version 1.0.0 --type asset-group --monthly 15
+kdeps publish ledger.tar.gz --name finance-pack --version 1.0.0 --group ledger --monthly 5
+```
+
+`kdeps seller` shows your packages, their sales and your balance. Your share of a payment is in a hold for 30 days, because a buyer can get a refund in the first 14 days. After the hold it is available. kdeps.io pays the available balance out each month when it is 50 US dollars or more.
+
+`kdeps seller login` writes a seller token to `~/.kdeps/seller.token`. In CI, set `KDEPS_SELLER_TOKEN` as an alternative.
 
 ## LLM context tokens
 

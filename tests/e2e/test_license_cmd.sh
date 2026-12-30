@@ -160,5 +160,105 @@ YEOF
     kill "$PACK_PID" 2>/dev/null
 fi
 
+# ── Sellers: kdeps seller and kdeps publish, with no marketplace ────────────
+run_seller() {
+    HOME="$LICENSE_HOME" USERPROFILE="$LICENSE_HOME" KDEPS_SELLER_TOKEN="" \
+        KDEPS_MARKET_URL="http://127.0.0.1:9" "$KDEPS_BIN" "$@" 2>&1
+}
+
+OUTPUT=$(run_seller seller --help)
+if output_grep_fixed "kdeps seller login" "$OUTPUT" && output_grep_fixed "payouts" "$OUTPUT"; then
+    test_passed "seller --help - names login and payouts"
+else
+    test_failed "seller --help - names login and payouts" "Output: $OUTPUT"
+fi
+
+OUTPUT=$(run_seller seller)
+if [ $? -ne 0 ] && output_grep_fixed "kdeps seller login" "$OUTPUT"; then
+    test_passed "seller - with no sign-in, says to use kdeps seller login"
+else
+    test_failed "seller - with no sign-in, says to use kdeps seller login" "Output: $OUTPUT"
+fi
+
+OUTPUT=$(run_seller seller payouts)
+if [ $? -ne 0 ] && output_grep_fixed "kdeps seller login" "$OUTPUT"; then
+    test_passed "seller payouts - needs a sign-in"
+else
+    test_failed "seller payouts - needs a sign-in" "Output: $OUTPUT"
+fi
+
+OUTPUT=$(run_seller seller logout)
+if [ $? -eq 0 ] && output_grep_fixed "You were not signed in as a seller" "$OUTPUT"; then
+    test_passed "seller logout - says that nobody was signed in"
+else
+    test_failed "seller logout - says that nobody was signed in" "Output: $OUTPUT"
+fi
+
+OUTPUT=$(run_seller seller login)
+if [ $? -ne 0 ] && output_grep_fixed "reach the marketplace" "$OUTPUT"; then
+    test_passed "seller login - fails when the marketplace is not reachable"
+else
+    test_failed "seller login - fails when the marketplace is not reachable" "Output: $OUTPUT"
+fi
+
+PUB_DIR=$(mktemp -d)
+printf 'name: invoice-bot\nversion: 1.0.0\ntype: workflow\ndescription: Reads invoices\n' > "$PUB_DIR/kdeps.pkg.yaml"
+printf 'apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: invoice-bot\n' > "$PUB_DIR/workflow.yaml"
+(cd "$PUB_DIR" && tar -czf invoice-bot-1.0.0.kdeps kdeps.pkg.yaml workflow.yaml)
+PUB_FILE="$PUB_DIR/invoice-bot-1.0.0.kdeps"
+
+OUTPUT=$(run_seller publish "$PUB_FILE")
+if [ $? -ne 0 ] && output_grep_fixed "give one price" "$OUTPUT"; then
+    test_passed "publish - needs a price"
+else
+    test_failed "publish - needs a price" "Output: $OUTPUT"
+fi
+
+OUTPUT=$(run_seller publish "$PUB_FILE" --monthly 15 --one-time 49)
+if [ $? -ne 0 ] && output_grep_fixed "give one price" "$OUTPUT"; then
+    test_passed "publish - refuses --monthly with --one-time"
+else
+    test_failed "publish - refuses --monthly with --one-time" "Output: $OUTPUT"
+fi
+
+OUTPUT=$(run_seller publish "$PUB_FILE" --one-time 2)
+if [ $? -ne 0 ] && output_grep_fixed "the lowest price is 5 US dollars" "$OUTPUT"; then
+    test_passed "publish - refuses a price under the lowest price"
+else
+    test_failed "publish - refuses a price under the lowest price" "Output: $OUTPUT"
+fi
+
+OUTPUT=$(run_seller publish "$PUB_FILE" --monthly 15)
+if [ $? -ne 0 ] && output_grep_fixed "kdeps seller login" "$OUTPUT"; then
+    test_passed "publish - needs a seller sign-in"
+else
+    test_failed "publish - needs a seller sign-in" "Output: $OUTPUT"
+fi
+
+OUTPUT=$(HOME="$LICENSE_HOME" USERPROFILE="$LICENSE_HOME" KDEPS_SELLER_TOKEN="kdeps_seller_e2e" \
+    KDEPS_MARKET_URL="http://127.0.0.1:9" "$KDEPS_BIN" publish "$PUB_FILE" --monthly 15 --type workflow 2>&1)
+if [ $? -ne 0 ] && output_grep_fixed "is not an asset pack type" "$OUTPUT"; then
+    test_passed "publish --type - takes only an asset pack type"
+else
+    test_failed "publish --type - takes only an asset pack type" "Output: $OUTPUT"
+fi
+
+OUTPUT=$(HOME="$LICENSE_HOME" USERPROFILE="$LICENSE_HOME" KDEPS_SELLER_TOKEN="kdeps_seller_e2e" \
+    KDEPS_MARKET_URL="http://127.0.0.1:9" "$KDEPS_BIN" publish "$PUB_FILE" --monthly 5 --group ledger 2>&1)
+if [ $? -ne 0 ] && output_grep_fixed "give --name and --version" "$OUTPUT"; then
+    test_passed "publish --group - needs --name and --version"
+else
+    test_failed "publish --group - needs --name and --version" "Output: $OUTPUT"
+fi
+
+OUTPUT=$(HOME="$LICENSE_HOME" USERPROFILE="$LICENSE_HOME" KDEPS_SELLER_TOKEN="kdeps_seller_e2e" \
+    KDEPS_MARKET_URL="http://127.0.0.1:9" "$KDEPS_BIN" publish "$PUB_FILE" --monthly 15 --name invoice-pro --version 2.0.0 2>&1)
+if [ $? -ne 0 ] && output_grep_fixed "Uploading invoice-pro 2.0.0" "$OUTPUT" && output_grep_fixed "reach the marketplace" "$OUTPUT"; then
+    test_passed "publish --name --version - reads the archive and starts the upload"
+else
+    test_failed "publish --name --version - reads the archive and starts the upload" "Output: $OUTPUT"
+fi
+rm -rf "$PUB_DIR"
+
 echo ""
 echo "login, logout, license and buy E2E tests complete."

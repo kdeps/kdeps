@@ -22,6 +22,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -60,7 +61,8 @@ func TestLoginLicenseLogout(t *testing.T) {
 			return
 		}
 		_, _ = w.Write([]byte(`{"email":"j***@example.com","entitlements":[` +
-			`{"listing":"invoice-agency","group":"","kind":"one-time","status":"active","period_end":0,"usable":true}]}`))
+			`{"listing":"invoice-agency","group":"","kind":"one-time",` +
+			`"status":"active","period_end":0,"usable":true}]}`))
 	}))
 	defer srv.Close()
 
@@ -160,4 +162,111 @@ func TestInstallAssetPackGroup(t *testing.T) {
 	lock, err := assets.ReadLock(filepath.Join(home, "assets"))
 	require.NoError(t, err)
 	assert.Equal(t, "finance-pack", lock.Items["harness/ledger"].Source)
+}
+
+// TestSellerLoginPublishStatus signs a seller in with kdeps seller login,
+// uploads a package with kdeps publish, and reads the account with kdeps
+// seller, against a marketplace that knows one seller.
+func TestSellerLoginPublishStatus(t *testing.T) {
+	const token = "kdeps_seller_integration"
+	var uploaded []byte
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		route := r.Method + " " + r.URL.Path
+		switch route {
+		case "POST /api/v1/seller/device":
+			_, _ = w.Write([]byte(`{"handle":"h","user_code":"WXYZ-9876",` +
+				`"verification_uri":"https://github.com/login/device","expires_in":900,"interval":0}`))
+			return
+		case "POST /api/v1/seller/device/token":
+			_, _ = w.Write([]byte(`{"token":"` + token + `","login":"acme"}`))
+			return
+		}
+		if r.Header.Get("Authorization") != "Bearer "+token {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		switch route {
+		case "GET /api/v1/seller":
+			_, _ = w.Write([]byte(`{"login":"acme","commission_percent":15,` +
+				`"payouts_set_up":false,"min_payout_cents":5000,` +
+				`"balance":{"currency":"USD","held_cents":1275,"available_cents":0,"paid_cents":0},` +
+				`"listings":["invoice-bot"],"sales":[{"listing":"invoice-bot",` +
+				`"sales":1,"seller_cents":1275}],"payouts":[]}`))
+		case "POST /api/v1/seller/payouts":
+			_, _ = w.Write([]byte(`{"ready":false,"url":"https://connect.stripe.com/setup/x"}`))
+		case "DELETE /api/v1/seller":
+			_, _ = w.Write([]byte(`{"ok":true}`))
+		case "PUT /api/v1/seller/archive/invoice-bot/1.0.0":
+			uploaded, _ = io.ReadAll(r.Body)
+			_, _ = w.Write([]byte(`{"name":"invoice-bot","version":"1.0.0","sha256":"feed",` +
+				`"size":1,"files":2,"seller":"acme",` +
+				`"tarball":"https://kdeps.io/api/v1/download/invoice-bot/1.0.0"}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv(license.SellerTokenEnv, "")
+	t.Setenv(license.URLEnv, srv.URL)
+	t.Chdir(t.TempDir())
+
+	// The archive of a workflow package.
+	var archive bytes.Buffer
+	gz := gzip.NewWriter(&archive)
+	tw := tar.NewWriter(gz)
+	for name, body := range map[string]string{
+		"kdeps.pkg.yaml": "name: invoice-bot\nversion: 1.0.0\ntype: workflow\ndescription: Reads invoices\n",
+		"workflow.yaml":  "kind: Workflow\nmetadata:\n  name: invoice-bot\n",
+	} {
+		require.NoError(t, tw.WriteHeader(&tar.Header{Name: name, Mode: 0o600, Size: int64(len(body))}))
+		_, err := tw.Write([]byte(body))
+		require.NoError(t, err)
+	}
+	require.NoError(t, tw.Close())
+	require.NoError(t, gz.Close())
+	file := filepath.Join(t.TempDir(), "invoice-bot-1.0.0.kdeps")
+	require.NoError(t, os.WriteFile(file, archive.Bytes(), 0o600))
+
+	_, err := runLicenseRoot(t, "publish", file, "--monthly", "15")
+	require.ErrorContains(t, err, "kdeps seller login")
+
+	out, err := runLicenseRoot(t, "seller", "login")
+	require.NoError(t, err)
+	assert.Contains(t, out, "type the code: WXYZ-9876")
+	assert.Contains(t, out, "Signed in as acme")
+
+	out, err = runLicenseRoot(t, "publish", file, "--monthly", "15")
+	require.NoError(t, err)
+	assert.Equal(t, archive.Bytes(), uploaded)
+	assert.Contains(t, out, "seller: acme")
+	assert.Contains(t, out, "sha256: feed")
+	assert.Contains(t, out, "monthly: 15")
+
+	out, err = runLicenseRoot(t, "publish", file, "--one-time", "49", "--name", "invoice-bot", "--version", "1.0.0")
+	require.NoError(t, err)
+	assert.Contains(t, out, "one-time: 49")
+
+	_, err = runLicenseRoot(t, "publish", file, "--monthly", "15", "--type", "workflow")
+	require.ErrorContains(t, err, "is not an asset pack type")
+	_, err = runLicenseRoot(t, "publish", file, "--monthly", "5", "--group", "ledger")
+	require.ErrorContains(t, err, "give --name and --version")
+
+	out, err = runLicenseRoot(t, "seller")
+	require.NoError(t, err)
+	assert.Contains(t, out, "$12.75 in the 30-day hold")
+	assert.Regexp(t, `invoice-bot\s+1\s+\$12\.75`, out)
+
+	out, err = runLicenseRoot(t, "seller", "payouts")
+	require.NoError(t, err)
+	assert.Contains(t, out, "https://connect.stripe.com/setup/x")
+
+	out, err = runLicenseRoot(t, "seller", "logout")
+	require.NoError(t, err)
+	assert.Contains(t, out, "Signed out")
+	_, err = runLicenseRoot(t, "seller")
+	require.ErrorContains(t, err, "kdeps seller login")
 }
