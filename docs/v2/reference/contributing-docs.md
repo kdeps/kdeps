@@ -129,6 +129,8 @@ go test ./cmd/ -run 'TestDocs' -count=1
 
 The Go tests read the pages. The first one gives each whole YAML example to `kdeps validate`. The second one compares the [CLI reference](/reference/cli) with the commands and flags of kdeps: each command and flag on the page must exist, and each command and each flag of a command with its own section must be on the page. The docs build in CI runs the three checks, so a change to docs only does not need the full test suites.
 
+A third one reads every page and the README: each `kdeps ...` command in a shell block or between backticks must be a command that kdeps has, with flags that the command has. So a page cannot keep a command that kdeps removed.
+
 One test builds each [tutorial](/tutorials/) as a reader does and runs `kdeps test` on the finished project. So in a tutorial, the first line of a code block names its file, and a later block for the same file has a note: `# workflow.yaml (add to the end)` or `# workflow.yaml (change this line)`. Do not tell the reader in a sentence only to change a file. The count in the `N passed, 0 failed` line that the page shows must be the count of evals.
 
 Update `README.md` in the same change when a page changes behavior,

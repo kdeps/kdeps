@@ -57,7 +57,7 @@ component:
 | `headers` | object | no | - | Request headers as key-value pairs |
 | `data` | any | no | - | Request body: JSON, or the format of the `Content-Type` header. See [Request body](#request-body) |
 | `files` | object | no | - | Multipart form uploads: each key is a form field, each value a file path |
-| `timeout` | string | no | executor default | Hard stop for the request, e.g. `30s`. A bare number counts seconds. Text that is not a duration fails the step |
+| `timeout` | string | no | [`30s`](/reference/advanced-config#built-in-time-limits) | Hard stop for the request, e.g. `30s`. A bare number counts seconds. Text that is not a duration fails the step |
 | `failOnError` | bool | no | `false` | A non-2xx response becomes a resource error instead of a result, so `onError` runs. No response at all (refused, reset, timed out) is always an error |
 | `saveTo` | string | no | - | Stream a 2xx body into this file; the result reports `savedTo` and `bytes` instead of the body |
 | `retry` | object | no | - | `{maxAttempts, backoff, maxBackoff, retryOn}` - retry on the listed status codes |

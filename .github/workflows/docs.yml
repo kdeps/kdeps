@@ -105,7 +105,7 @@ jobs:
       # that a test or a script reads by its path is there. Less than a minute.
       - name: Check the examples, the CLI reference and the pages that tests read
         run: |
-          go test ./cmd/ -run 'TestDocsExamplesValidate|TestDocsCLIReference|TestDocsComponentCatalog|TestDocsPagesReadByTests|TestDocsTutorialsRun' -count=1
+          go test ./cmd/ -run 'TestDocsExamplesValidate|TestDocsCLIReference|TestDocsCLIEveryPage|TestDocsComponentCatalog|TestDocsPagesReadByTests|TestDocsTutorialsRun' -count=1
           go test ./pkg/assets/ -run 'TestResourceDocs|TestWriteResources' -count=1
           go test ./tests/integration/assets/ -run 'TestResources_PublishedFromTheRealDocs' -count=1
 

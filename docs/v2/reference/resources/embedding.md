@@ -181,7 +181,7 @@ component:
     operation: vectorize
     inputs: ["{{ get('text') }}"]    # texts to embed
     model: text-embedding-3-small
-    backend: openai                  # KDEPS_OPENAI_API_KEY or ~/.kdeps/config.yaml
+    backend: openai                  # OPENAI_API_KEY or ~/.kdeps/config.yaml
 ```
 
 </div>
