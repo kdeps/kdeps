@@ -360,3 +360,12 @@ func TestAppendUnsetEnv_WebRouteHeaders(t *testing.T) {
 	}}
 	assert.Equal(t, []string{"R20_UNSET"}, appendUnsetEnv(nil, wf))
 }
+
+func TestAppendUnsetEnv_RuntimeEnvSetsTheName(t *testing.T) {
+	wf := &domain.Workflow{}
+	wf.Settings.WebServer = &domain.WebServerConfig{Routes: []domain.WebRoute{
+		{Headers: map[string]string{"X-A": "{{ env('R20_FROM_RUNTIME') }}", "X-B": "{{ env('R20_EMPTY') }}"}},
+	}}
+	wf.Settings.AgentSettings.Env = map[string]string{"R20_FROM_RUNTIME": "100", "R20_EMPTY": ""}
+	assert.Equal(t, []string{"R20_EMPTY"}, appendUnsetEnv(nil, wf))
+}

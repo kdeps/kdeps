@@ -417,10 +417,11 @@ func missingModels(workflows []*domain.Workflow) []string {
 }
 
 // appendUnsetEnv adds each unset env('NAME') in the resources of wf,
-// and in the headers of its web routes.
+// and in the headers of its web routes. A name that deploy.runtime.env gives
+// a value is set: kdeps run puts that value in the environment.
 func appendUnsetEnv(envs []string, wf *domain.Workflow) []string {
 	for _, name := range requiredEnvNames(wf) {
-		if os.Getenv(name) == "" && !slices.Contains(envs, name) {
+		if os.Getenv(name) == "" && wf.Settings.AgentSettings.Env[name] == "" && !slices.Contains(envs, name) {
 			envs = append(envs, name)
 		}
 	}
