@@ -21,6 +21,7 @@ Expression helpers are small functions for the values in a workflow: make JSON t
 | Get an order number, the email addresses or the amounts out of a text | `match(text, pattern)`, `matchAll(text, pattern)`, `regexReplace(text, pattern, with)`, `extract(text, 'email')`: see [Get values out of a text](/workflow/extract-text) |
 | Take a web address apart, build one, or make the links of a page whole | `urlParse(address)`, `urlBuild(address, {query})`, `urlJoin(page, link)`, `urlClean(address)`: see [Web addresses](/workflow/web-addresses) |
 | Write money, a percentage, a file size or a length of time | `formatMoney(amount, 'EUR')`, `formatPercent(ratio)`, `formatBytes(size)`, `formatDuration(length)`, `timeAgo(date)`, `convert(5, 'mi', 'km')`, `plural(3, 'file')`: see [Money, units and durations](/workflow/amounts) |
+| Check or tidy an email address, a phone number, an IBAN or a name | `isEmail(text)`, `parseEmail(text).address`, `parsePhone(text, 'US').number`, `isIban(text)`, `parseCard(text).brand`, `titleCase(name)`: see [Email addresses, phone numbers and names](/workflow/contact-details) |
 | Make a new id, a random code, a hash, a signature or a token | `uuid()`, `randomText(6, 'digits')`, `hash(text)`, `hmac(key, data)`, `jwt(claims, key)`, `jwtVerify(token, key)`: see [Ids, hashes, signatures and tokens](/workflow/ids-and-signatures) |
 
 ## Json()

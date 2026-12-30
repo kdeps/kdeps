@@ -19,6 +19,7 @@ Every function available in kdeps expressions - usable in any field that support
 | Change, split or match text | [String operations](#string-operations) |
 | Round or format a number | [Numbers](#numbers) |
 | Write money, a percentage, a file size or a length of time, or change a unit | [Amounts](#amounts) |
+| Check or tidy an email address, a phone number, an IBAN, a card number or a name | [Contact details](#contact-details) |
 | Work with dates, times and durations | [Date & time](#date-time) |
 | Select one of two values | [Conditional logic](#conditional-logic) |
 | Use the current item of `items:` | [Iteration functions](#iteration-functions) |
@@ -1011,6 +1012,74 @@ parseNumber('1.234', 'de')     # 1234
 parseNumber(get('qty')) ?? 0
 ```
 
+## Contact details
+
+Functions that check and tidy what a person typed. The ones that start with `parse` give a record with `valid` and `reason`, and never fail. See [Email addresses, phone numbers and names](/workflow/contact-details) for a guide.
+
+### ParseEmail(text)
+The parts of an email address: `valid`, `reason`, `address` (no spaces around it, the domain in small letters), `local`, `domain`, `name` and `suggestion`. It reads `Ann Lee <ann@example.com>` and `mailto:ann@example.com` too.
+
+```yaml
+parseEmail(' Ann Lee <Ann@Example.COM> ').address     # Ann@example.com
+parseEmail('ann@gmial.com').suggestion                # ann@gmail.com
+parseEmail('ann@example').reason                      # the domain example has no ending such as .com
+```
+
+### IsEmail(text)
+True for a text that is an email address and nothing more: no name and no spaces around it.
+
+```yaml
+isEmail('ann@example.com')              # true
+isEmail('ann@example')                  # false
+```
+
+### ParsePhone(text, country?)
+A phone number: `valid`, `reason`, `number` (`+14155552671`), `international`, `national`, `link` (`tel:`), `country`, `countryCode`, `kind` and `extension`.
+
+- **country**: The code of two letters of the country of a number that has no country code, such as `US` or `NL`. A country code in the number wins.
+
+```yaml
+parsePhone('(415) 555-2671', 'US').number             # +14155552671
+parsePhone('+31 6 12345678').international            # +31 6 12345678
+parsePhone('+31 6 12345678').kind                     # mobile
+parsePhone('06 12345678').reason                      # it has no country code: ...
+```
+
+### IsPhone(text, country?)
+True for a phone number that a country gives out.
+
+```yaml
+isPhone('+31 6 12345678')               # true
+isPhone('06 12345678', 'NL')            # true
+isPhone('06 12345678')                  # false
+```
+
+### ParseIban(text) / isIban(text)
+`parseIban` gives `valid`, `reason`, `iban` (no spaces, capital letters), `formatted` (a space after every four characters), `country` and `account`. `isIban` is true when the length fits the country and the check digits fit the rest.
+
+```yaml
+parseIban('nl91abna0417164300').formatted             # NL91 ABNA 0417 1643 00
+isIban('NL91 ABNA 0417 1643 01')                      # false
+```
+
+### ParseCard(text) / isCard(text)
+`parseCard` gives `valid`, `reason`, `number` (digits only), `brand`, `last4` and `masked`. `isCard` is true when the check digit fits.
+
+```yaml
+parseCard('4242-4242-4242-4242').brand                # visa
+parseCard('4242 4242 4242 4242').masked               # **** **** **** 4242
+isCard('4242 4242 4242 4241')                         # false
+```
+
+### TitleCase(text) / capitalize(text) / initials(name)
+`titleCase` gives each word a capital first letter and removes spaces that are too many; a word with small and capital letters stays as it is. `capitalize` changes the first letter only. `initials` gives the first letter of each word.
+
+```yaml
+titleCase('  ann  DE VRIES ')           # Ann De Vries
+capitalize('thank you')                 # Thank you
+initials('Ann de Vries')                # ADV
+```
+
 ## String operations
 
 ### Case conversion
@@ -1022,6 +1091,8 @@ before:
   - set('uppercase', upper(get('text')))
   - set('trimmed', trim(get('text')))
 ```
+
+`titleCase(text)` and `capitalize(text)` write capital first letters: see [Contact details](#contact-details).
 
 ### Joining with +
 

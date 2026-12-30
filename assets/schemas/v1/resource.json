@@ -165,7 +165,9 @@
             "email",
             "url",
             "uuid",
-            "date"
+            "date",
+            "phone",
+            "iban"
           ]
         },
         "minLength": {
@@ -296,7 +298,9 @@
                   "email",
                   "url",
                   "uuid",
-                  "date"
+                  "date",
+                  "phone",
+                  "iban"
                 ]
               },
               "minLength": {

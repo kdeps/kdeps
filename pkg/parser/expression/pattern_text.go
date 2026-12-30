@@ -220,6 +220,7 @@ func (v *patternCheck) Visit(node *ast.Node) {
 func (v *patternCheck) call(name string, args []ast.Node) {
 	v.mistakes = append(v.mistakes, digestMistakes(name, args)...)
 	v.mistakes = append(v.mistakes, amountMistakes(name, args)...)
+	v.mistakes = append(v.mistakes, contactMistakes(name, args)...)
 	const textAndPattern = 2
 	if len(args) < textAndPattern {
 		return

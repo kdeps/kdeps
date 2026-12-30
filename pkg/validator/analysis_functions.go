@@ -403,6 +403,48 @@ func mathNames(name string) string {
 	case "squareroot", "math_sqrt", "root":
 		return "sqrt(number)"
 	default:
+		return contactNames(name)
+	}
+}
+
+// contactNames is otherLanguages for the functions that check and tidy an
+// email address, a phone number, an IBAN, a card number and a name.
+func contactNames(name string) string {
+	switch strings.ToLower(name) {
+	case "validemail", "isvalidemail", "validateemail", "is_email", "checkemail", "emailvalid", "isemailaddress",
+		"validate_email", "email_valid", "isemailvalid":
+		return "isEmail(text)"
+	case "email", "emailparse", "parseaddress", "parseaddr", "normalizeemail", "normalize_email", "cleanemail",
+		"emailaddress", "emailparts", "tidyemail", "canonicalemail":
+		return "parseEmail(text).address"
+	case "emaildomain", "domainofemail", "maildomain", "getemaildomain":
+		return "parseEmail(text).domain"
+	case "validphone", "isvalidphone", "validatephone", "is_phone", "checkphone", "isphonenumber", "isvalidnumber",
+		"ismobilephone", "ismobile", "isvalidphonenumber", "is_valid_number", "validphonenumber":
+		return "isPhone(text, 'US'), or isPhone(text) for a number with a country code"
+	case "phone", "phoneparse", "parsephonenumber", "phonenumber", "formatphone", "formatphonenumber",
+		"normalizephone", "normalizephonenumber", "e164", "toe164", "format_number", "cleanphone", "tidyphone",
+		"phonenumbers", "libphonenumber", "phoneformat", "parse_phone", "format_phone":
+		return "parsePhone(text, 'US').number for +14155552671, or .international or .national"
+	case "iban", "ibanparse", "formatiban", "normalizeiban", "cleaniban", "ibantools", "iban_parse":
+		return "parseIban(text).iban"
+	case "validiban", "isvalidiban", "validateiban", "is_iban", "checkiban", "ibancheck", "ibanvalid":
+		return "isIban(text)"
+	case "luhn", "luhncheck", "isluhn", "iscreditcard", "validcard", "isvalidcard", "validatecard",
+		"iscardnumber", "is_credit_card", "validatecreditcard", "creditcardvalid", "checkluhn", "luhnvalid":
+		return "isCard(text)"
+	case "card", "cardparse", "creditcard", "cardtype", "cardbrand", "getcardtype", "creditcardtype",
+		"detectcardtype", "cardnumber", "maskcard":
+		return "parseCard(text).brand, or .masked for **** **** **** 4242"
+	case "title", "totitle", "totitlecase", "titleize", "titlecase", "propercase", "proper", "namecase",
+		"startcase", "capitalizewords", "ucwords", "capwords", "capitalizeall", "humanname":
+		return "titleCase(text)"
+	case "ucfirst", "upperfirst", "capitalise", "capfirst", "upcasefirst", "firstupper", "capitalizefirst",
+		"sentencecase":
+		return "capitalize(text)"
+	case "acronym", "getinitials", "nameinitials", "abbreviation", "abbr", "monogram":
+		return "initials(name)"
+	default:
 		return ""
 	}
 }

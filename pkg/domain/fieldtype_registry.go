@@ -87,6 +87,14 @@ var fieldTypeRegistry = map[FieldType]FieldTypeEntry{
 		Schema:      FieldTypeSchemaSpec{Type: schemaTypeString, Format: "date"},
 		Constraints: FieldConstraintsNone,
 	},
+	FieldTypePhone: {
+		Schema:      FieldTypeSchemaSpec{Type: schemaTypeString, Format: "phone"},
+		Constraints: FieldConstraintsNone,
+	},
+	FieldTypeIBAN: {
+		Schema:      FieldTypeSchemaSpec{Type: schemaTypeString, Format: "iban"},
+		Constraints: FieldConstraintsNone,
+	},
 }
 
 // LookupFieldType returns registry metadata for ft.
