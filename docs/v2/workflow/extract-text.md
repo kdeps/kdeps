@@ -65,7 +65,7 @@ Some things to know:
 - A number with one `.` or `,` and three digits after it, such as `1.299`, is read as 1299. A number that starts with `0`, such as `0.125`, is a fraction.
 - A date stays as it is written, because `03/04/2026` is March in one country and April in another. `formatDate()` reads the forms that have one meaning.
 - The names of months are found in English. For other languages, use a pattern.
-- `extract` reads the text as it is. It does not know that "twelve euro" is an amount or that "Ann at example dot com" is an address. For that, ask a model: see [JSON response](/reference/resources/llm#json-response).
+- `extract` reads the text as it is. It does not know that "twelve euro" is an amount or that "Ann at example dot com" is an address. For that, ask a model: see [JSON response](/reference/resources/llm#json-shape-timeout-and-streaming).
 
 ## One value with a pattern
 

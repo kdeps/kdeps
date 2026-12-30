@@ -163,7 +163,7 @@ tools:
 | `url` | string | A remote MCP server (Streamable HTTP), in place of `server` |
 | `headers` | map | HTTP headers for a remote server, such as `Authorization` |
 
-Set exactly one of `server` and `url`. To check that each server starts and has the tools before you run the workflow, use [`kdeps doctor workflow.yaml`](/reference/cli-dev#check-the-mcp-servers-of-a-workflow). The first `kdeps validate`, `doctor` or `run` of such a workflow installs `mcp_call`. To call an MCP tool as a fixed step, with no model, use the [`mcp` component](/reference/resources/connectors#mcp).
+Set exactly one of `server` and `url`. To check that each server starts and has the tools before you run the workflow, use [`kdeps doctor workflow.yaml`](/reference/cli-machine#check-the-mcp-servers-of-a-workflow). The first `kdeps validate`, `doctor` or `run` of such a workflow installs `mcp_call`. To call an MCP tool as a fixed step, with no model, use the [`mcp` component](/reference/resources/connectors#mcp).
 
 `mcp:` and `script:` are mutually exclusive. kdeps starts a new subprocess for each tool call.
 
