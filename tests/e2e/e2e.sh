@@ -54,7 +54,12 @@ echo ""
 
 # E2E_SHARD=k/n runs every n-th scenario starting at the k-th, so CI can
 # split the suite across runners. Unset runs them all.
+# The scenarios in _e2e_heavy take 30 s to 2 min each (the others take a few
+# seconds). They are dealt to the shards on a count of their own, so that two
+# of them do not fall in the same shard by chance.
 _scenario_idx=0
+_heavy_idx=0
+_e2e_heavy=" test_golden_path.sh test_examples.sh test_run_scale.sh test_update.sh test_model_guard.sh "
 _e2e_scenario=""
 # A TERM to this shell ends the suite with no test failure (exit code 3840 on
 # Windows); name the scenario that was running so the log shows where.
@@ -75,8 +80,11 @@ exit() {
 }
 
 scenario() {
-    local i=$_scenario_idx
-    _scenario_idx=$((i + 1))
+    local i
+    case "$_e2e_heavy" in
+        *" $1 "*) i=$_heavy_idx; _heavy_idx=$((i + 1)) ;;
+        *) i=$_scenario_idx; _scenario_idx=$((i + 1)) ;;
+    esac
     if [ -n "${E2E_SHARD:-}" ] && [ $((i % ${E2E_SHARD#*/})) -ne $((${E2E_SHARD%/*} - 1)) ]; then
         return 0
     fi
