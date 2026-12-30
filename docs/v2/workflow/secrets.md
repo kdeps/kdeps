@@ -2,7 +2,7 @@
 searchWords: api key api keys token password credentials environment variable env var .env dotenv OPENAI_API_KEY
 ---
 
-# Secrets
+# Secrets and API keys
 
 A secret is an API key, a token or a password. Keep it in the vault, not in a YAML file. The vault is the file `secrets.age`, encrypted with a password. A workflow reads a secret with `secret('NAME')`.
 
@@ -55,6 +55,23 @@ A server has no terminal for the password. Give it one of these:
 | :--- | :--- |
 | `KDEPS_VAULT_PASSWORD` | Opens the vault that ships with the project. |
 | `KDEPS_SECRET_GITHUB_TOKEN` | Gives one secret with no vault: `KDEPS_SECRET_` and the name in upper case. |
+
+## Environment variables
+
+A value that is not a secret, such as an address, can be an environment variable. Put it in the file `.env` of the project, or set it in the shell. A variable in the shell wins over `.env`.
+
+```bash
+# .env
+SHOP_URL=https://shop.example
+```
+
+Read it with `env('NAME')`. A second value is the default when the variable is not set:
+
+```yaml
+url: env('SHOP_URL', 'http://localhost:8080')
+```
+
+Do not keep an API key in `.env` on a computer that other people use. The vault is the safe place for it.
 
 ## Read next
 
