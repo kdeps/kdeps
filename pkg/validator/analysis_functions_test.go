@@ -362,3 +362,8 @@ func TestAnalyzeWorkflow_DigestFunctions(t *testing.T) {
 		`the value "uuidd()" is sent as text, because kdeps has no function uuidd(); did you mean uuid()?`,
 	}, warnings)
 }
+
+func TestUnknownFunctionHint(t *testing.T) {
+	assert.Contains(t, validator.UnknownFunctionHint("slugify"),
+		"slugify(), which is not a function of kdeps; write slug(text)")
+}

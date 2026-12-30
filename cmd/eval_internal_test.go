@@ -92,7 +92,7 @@ func TestEvalCmd_SetMistakes(t *testing.T) {
 	for args, want := range map[string]string{
 		"--set|name":            "write --set NAME=VALUE",
 		"--set|=5":              "write --set NAME=VALUE",
-		"--set|a=@/no/such.txt": "no such file",
+		"--set|a=@/no/such.txt": "--set a=@/no/such.txt: open",
 		"--set|a=-|--set|b=-":   "only one value can come from stdin",
 		"--set|a=-":             "give the expression after the flags",
 	} {
