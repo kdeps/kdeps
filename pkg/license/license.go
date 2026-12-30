@@ -206,8 +206,11 @@ type Refusal struct {
 	NeedsKey bool   `json:"-"`
 	Message  string `json:"error"`
 	Listing  string `json:"listing"`
-	Price    string `json:"price"`
-	BuyURL   string `json:"buy_url"`
+	// Group is set when the download was one group of a pack: Price is then
+	// the price of that group.
+	Group  string `json:"group"`
+	Price  string `json:"price"`
+	BuyURL string `json:"buy_url"`
 }
 
 // ReadRefusal reads the body of a 401 or 402 download answer; ok is false

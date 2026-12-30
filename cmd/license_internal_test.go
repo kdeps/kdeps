@@ -349,6 +349,16 @@ func TestPaidRefusalError_Defaults(t *testing.T) {
 	require.ErrorContains(t, err, "this package costs a price")
 }
 
+func TestPaidRefusalError_Group(t *testing.T) {
+	licenseHome(t)
+	refusal, ok := license.ReadRefusal(402,
+		strings.NewReader(`{"listing":"finance-pack","group":"close","price":"$6"}`))
+	require.True(t, ok)
+	err := paidRefusalError(refusal)
+	require.ErrorContains(t, err, "does not cover the group close of finance-pack ($6)")
+	require.ErrorContains(t, err, "kdeps buy finance-pack")
+}
+
 func TestSearchAndInfoShowPrices(t *testing.T) {
 	free := packageFormula("free-pkg", "1.0.0", "workflow", "https://example.com/f.kdeps")
 	paid := paidFormula("pack", "https://kdeps.io/api/v1/download/pack/1.0.0")

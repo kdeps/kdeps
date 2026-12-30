@@ -471,6 +471,7 @@ file.no_text: "kdeps cannot read the text of {file}: {why}. input('fileContent')
 # license and kdeps buy ({name} is the package, {price} its price).
 license.buy_first: "{name} costs {price}. Buy it with kdeps buy {name}. kdeps.io sends you a license key: give it to kdeps login, then install again"
 license.not_covered: "your license key does not cover {name} ({price}): the subscription ended, or you did not buy it. Buy it with kdeps buy {name}, then install again"
+license.group_not_covered: "your license key does not cover the group {group} of {name} ({price}): the subscription ended, or you did not buy that group. Buy it with kdeps buy {name}, then install again"
 license.unknown_key: "kdeps.io does not know this license key. Give the key from your email to kdeps login. If you lost it, ask for a new one at https://kdeps.io/license/lost"
 license.no_key: "kdeps has no license key. Give the key from your email to kdeps login, or set KDEPS_KEY"
 license.env_wins: "Warning: the KDEPS_KEY variable is set and takes precedence over the saved key"
