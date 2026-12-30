@@ -36,7 +36,7 @@ deploy:
       # Polls getUpdates every 2s. Token: TELEGRAM_BOT_TOKEN or the vault secret telegram_bot_token.
       - listener: telegram_updates
 
-# kdeps test . runs these cases: no bot token, no model, nothing is sent.
+# kdeps test runs these cases: no bot token, no model, nothing is sent.
 # Add a case for each behavior you want to keep.
 evals:
   - name: answers a message in its chat

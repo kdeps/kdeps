@@ -41,6 +41,7 @@ You write no Dockerfile. kdeps makes the image from `workflow.yaml`.
 ## Read next
 
 - [Keep an agent running](/deploy/keep-running) - systemd, restarts, stops and health checks
+- [Look after a running agent](/deploy/operate) - the health check, the log of a failed request, the limits
 - [Web server mode](/deploy/webserver) - serve a web page with the agent
 - [A CI pipeline](/reference/deploy/) - validate, package, build and deploy for each tag, with GitHub Actions or GitLab CI
 - [Packaging commands](/reference/deploy/cli) - every `bundle` and `export` command

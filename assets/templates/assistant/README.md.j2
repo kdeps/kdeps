@@ -16,7 +16,7 @@ kdeps run workflow.yaml
 
 Ctrl+C stops an answer and keeps the chat. `/new` starts a new conversation, and `/help` lists the other commands. In a pipe, stdout gets only the answers: `echo "Which files are here?" | kdeps run > answer.txt`.
 
-`kdeps test .` runs the `evals:` of `workflow.yaml`. They need no model: a mock calls the tools in its place.
+`kdeps test` runs the `evals:` of `workflow.yaml`. They need no model: a mock calls the tools in its place.
 
 - `resources/assistant.yaml`: the model and the tools the agent may call (`loop.tools`). The default model is `ministral3`, a local 3B llamafile. A 1B model does not call tools.
 - `repl.sessionId` in `workflow.yaml`: the name of the stored conversation. `/new` at the prompt starts another one.

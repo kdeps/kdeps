@@ -26,7 +26,7 @@
 
 ## Evals
 
-`kdeps test .` runs the evals at the end of `workflow.yaml`, in-process.
+`kdeps test` runs the evals at the end of `workflow.yaml`, in-process.
 They need no model and no API token: they check `/health`, the `q`
 validation, and the answer, with `mock:` giving the chat step a fixed reply.
 Add a case for each behavior you want to keep.

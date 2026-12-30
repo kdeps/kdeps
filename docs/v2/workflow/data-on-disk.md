@@ -77,6 +77,7 @@ Put it back with: kdeps restore kdeps-backup-2026-12-25-101500.tar.gz.age
 | Notes and memory, conversations, usage, saved values | Your project folders, and a notes folder outside `~/.kdeps` |
 
 - The agents can run during a backup. kdeps copies each database as it is at one moment.
+- An agent that you run from its project folder is not in the file. Copy the project folder too: it holds the SQLite file of a `databases:` entry (in `data/`) and `secrets.age`. Stop the agent first, or the copy of the database can be incomplete.
 - Without `--encrypt`, the file holds your API keys as plain text. Only your user can read it.
 - For a scheduled backup, set `KDEPS_VAULT_PASSWORD_FILE`, so that `--encrypt` asks nothing.
 

@@ -60,7 +60,7 @@ No `auth:` block in `workflow.yaml`. The token is never stored in the workflow f
 
 ### A token for each client
 
-`api_auth_token` is one token for everybody. Give each user or program its own when several call the agent. Then you can see who calls, limit each one, and take one token away without a change for the others.
+`api_auth_token` is one token for everybody. Give each user or program its own when several call the agent. Then you can see who calls, count the rate limit for each one by itself (the numbers are the same for all), and take one token away without a change for the others.
 
 ```bash
 kdeps config --add-client billing-app   # makes a token, saves it, prints it

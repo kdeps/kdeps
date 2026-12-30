@@ -623,7 +623,7 @@ events.ndjson   # one JSON object per prompt, model call, tool call, workflow ev
 trace.log       # every log line at debug level, and the call-chain trace
 ```
 
-Bare `--instrument` names the session by its start time. Put the name after `=`. With a space, kdeps uses the next argument (the workflow path) as the name.
+Bare `--instrument` names the session by its start time. Put the name after `=`. With a space, kdeps uses the next word as the name, also when that word is the workflow path.
 
 ---
 
