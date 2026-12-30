@@ -366,8 +366,6 @@ export default defineConfig({
             { text: 'Expression functions', link: '/reference/expression-functions' },
             { text: 'Expression operators', link: '/reference/expression-operators' },
             { text: 'Expression blocks', link: '/reference/expr-blocks' },
-            { text: 'Items reference', link: '/reference/items' },
-            { text: 'Function calling', link: '/reference/tools' },
             { text: 'Management API', link: '/reference/management-api' },
             { text: 'kdeps API', link: '/reference/api' },
             { text: 'Security', link: '/reference/security' },
@@ -491,10 +489,7 @@ export default defineConfig({
           text: 'Examples in reference',
           collapsed: true,
           items: [
-            { text: 'Validation examples', link: '/reference/validation-examples' },
             { text: 'Python examples', link: '/reference/python-examples' },
-            { text: 'SQL examples', link: '/reference/sql-examples' },
-            { text: 'HTTP client examples', link: '/reference/http-client-examples' },
           ]
         },
         {
@@ -1087,6 +1082,11 @@ export default defineConfig({
       'reference/workflow/quickstart': '/workflow/quickstart',
       'reference/workflow/expressions': '/workflow/expressions',
       'reference/registry/index': '/registry/',
+      'reference/validation-examples': '/reference/workflow/validation',
+      'reference/sql-examples': '/reference/resources/sql',
+      'reference/http-client-examples': '/reference/resources/http-client',
+      'reference/tools': '/reference/workflow/tools',
+      'reference/items': '/workflow/items',
       'reference/agent-loop/index': '/workflow/agent-loop/',
       'reference/examples/showcase': '/examples/showcase',
       'reference/resources/vector-store': '/workflow/resources/vector-store',

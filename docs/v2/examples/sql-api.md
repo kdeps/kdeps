@@ -182,6 +182,5 @@ Run the report again to see the change: now users 2 and 3 are active.
 ## Next steps
 
 - [SQL resource](/workflow/resources/sql) - all connection types, formats, transactions
-- [SQL examples](/reference/sql-examples) - analytics, copying rows between databases, search
 - [Validation and control flow](/workflow/validation) - route and method scoping
 - [Global config](/reference/advanced-config) - keeping connection strings out of `workflow.yaml`

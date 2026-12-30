@@ -334,7 +334,6 @@ LLM generates final response
 
 ## See also
 
-- [Function calling](/reference/tools) - examples, tool chaining, best practices, debugging
 - [LLM resource](/workflow/resources/llm) - Full LLM configuration
 - [LLM backends](/workflow/resources/llm-backends) - Streaming and backend options
 - [Python resource](/workflow/resources/python) - Building tool scripts

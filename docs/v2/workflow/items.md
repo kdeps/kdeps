@@ -141,7 +141,7 @@ chat:
 - The results stay in the order of the items.
 - Each item keeps what it saves with `set()` to itself, so `before:` and `after:` work as they do one at a time. After the last item, a later step reads the value of the last item that saved one.
 - An item does not read what an earlier item saved. Do not use `parallel` for a list that adds up a total with `set()`, or that uses the answer to the item before.
-- The first item that fails stops the other items. With [`onError`](/reference/items#when-an-item-fails), the others go on.
+- The first item that fails stops the other items. With [`onError`](/workflow/items#when-an-item-fails), the others go on.
 - A local model answers as many calls at once as it has slots. Other calls wait, and the time that they wait counts for `timeout`. See [Parallel requests](/reference/start/local-models#parallel-requests).
 
 ## Accessing all item values
@@ -176,6 +176,84 @@ apiResponse:
 ```
 
 **Note:** `item.values()` with no action ID is an error. In the step that has the `items:`, use `get('all')` for the list of its items.
+
+## Dynamic items
+
+Items can come from expressions or previous resources. The `items:` field is always a YAML list. Write an expression inside `{{ }}`. kdeps expands one expression that returns an array into many iterations:
+
+<div v-pre>
+
+```yaml
+# From expression - evaluates to array, each element becomes one iteration
+items:
+  - "{{ split(get('csv_data'), ',') }}"
+
+# From previous resource output
+items:
+  - "{{ get('fetchItems') }}"
+
+# Every Document a load_document step returned
+items:
+  - "{{ fromJSON(get('load')).documents }}"
+
+# Filtered items
+items:
+  - "{{ filter(get('allItems'), .status == 'active') }}"
+```
+
+</div>
+
+An entry without `{{ }}` is plain text: `- "get('fetchItems')"` runs the resource one time, with that text as the item. `kdeps validate` warns about an entry that looks like an expression without `{{ }}`. If an expression in a step's `with:` fails for an item (for example `get('current').content` on an item that is text), the step fails with the error. The component never gets the template text in its place.
+
+### Index every loaded document
+
+<div v-pre>
+
+```yaml
+# resources/index.yaml
+actionId: index
+flow:
+  requires: [load]               # load: a load_document step
+  items:
+    - "{{ fromJSON(get('load')).documents }}"
+component:
+  name: embedding
+  with:
+    operation: upsert
+    text: "{{ get('current').content }}"
+    source: "{{ get('current').metadata.source }}"   # search returns it in sources
+    collection: docs
+```
+
+</div>
+
+## When an item fails
+
+[`onError`](/reference/workflow/error-handling) applies to each item. With `action: continue`, a failed item gets the fallback, and the results of the other items stay in the list. With `action: retry`, only the failed item runs again.
+
+<div v-pre>
+
+```yaml
+# resources/fetch.yaml
+actionId: fetch
+flow:
+  items: ["{{ input('urls') }}"]
+  onError:
+    action: continue
+    fallback:
+      failed: "{{ item }}"       # which entry failed
+component:
+  name: http_request
+  with:
+    url: "{{ item }}"
+    method: GET
+```
+
+</div>
+
+With no `fallback`, the entry is `{"_error": {"message": "...", "handled": true, "item": ...}}`. With no `onError`, the first failed item stops the step, and the error names it: `item execution failed (item 2 of 5): ...`.
+
+The `timeout` of a step counts for each item, not for the full list.
 
 ## Examples
 
@@ -283,7 +361,6 @@ chat:
 
 ## See also
 
-- [Items reference](/reference/items) - dynamic items, performance, best practices
 - [Resources overview](/workflow/resources) - Resource configuration
 - [Expressions](/workflow/expressions) - Expression syntax
 - [Expression functions reference](/reference/expression-functions) - Complete function reference

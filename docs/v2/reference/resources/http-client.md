@@ -584,6 +584,5 @@ component:
 
 ## See also
 
-- [HTTP client examples](/reference/http-client-examples) - GitHub, Stripe, webhook, cached API examples
 - [SQL resource](/workflow/resources/sql) - database operations
 - [Unified API](/workflow/data-access) - data access patterns

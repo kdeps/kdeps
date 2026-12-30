@@ -194,6 +194,6 @@ both results.
 ## Next steps
 
 - [Function calling](/workflow/tools) - MCP tools, multiple tools, parameter types
-- [Function calling](/reference/tools) - tool chaining, debugging
+- [Function calling](/reference/workflow/tools) - tool chaining, debugging
 - [python component](/workflow/resources/python) - building tool scripts
 - [Agent loop](/workflow/agent-loop/) - a chat that calls tools over many rounds
