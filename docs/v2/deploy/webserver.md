@@ -14,13 +14,15 @@ deploy:
 
 ## Try it
 
+A project from `kdeps new` has this block and a `public/` folder with a chat page. Add a page of your own to the folder:
+
 ```bash
-mkdir public
-echo '<h1>Hello from kdeps</h1>' > public/index.html
+mkdir -p public
+echo '<h1>Hello from kdeps</h1>' > public/hello.html
 kdeps run --dev
 ```
 
-Open `http://localhost:16395/` in a browser. The page and the API are on the same port:
+Open `http://localhost:16395/hello.html` in a browser. The address `/` shows `public/index.html`. The pages and the API are on the same port:
 
 | Address | What answers | Token |
 | :--- | :--- | :--- |

@@ -66,7 +66,7 @@ KDEPS_PERMISSION_MODE=read-only
 
 ## 2. Let the model read the notes
 
-The step `helper` is a `chat` with `loop:`. The `tools:` list names the only tools that the model can call:
+The step `helper` is a `chat` with `loop:`. The `tools:` list names the tools that the model gets for files and commands. With this list, the model can list and read files. It gets no tool that writes a file or runs a command:
 
 <div v-pre>
 
@@ -87,7 +87,7 @@ chat:
           If the notes do not have the answer, say so.
     prompt: "{{ get('question') }}"
   loop:
-    tools: [list_files, read_file]   # the model can call only these
+    tools: [list_files, read_file]   # the only file tools of the model
     maxRounds: 8                     # the limit of model calls for a request
 ```
 
