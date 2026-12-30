@@ -72,5 +72,5 @@ chat:
 - [Persistent memory](/workflow/agent-loop/memory) - facts that stay across sessions
 - [Subagents](/workflow/agent-loop/subagent) - give a part of the work to a second agent
 - [Judge panel](/workflow/agent-loop/judges) - a review of the answer before the chat returns it
-- [Agent loop reference](/reference/agent-loop/) - every key, option and detail
+- [Chat resource reference](/reference/resources/llm#agent-loop) - every key of `loop:`
 - [The three forms of `loop:`](/reference/resources/llm#agent-loop) - `true`, `false`, or a mapping
