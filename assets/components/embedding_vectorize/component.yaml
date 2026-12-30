@@ -14,7 +14,7 @@ interface:
       description: 'Embedding backend: openai, ollama, google'
     - name: model
       type: string
-      description: 'Embedding model, for example text-embedding-3-small'
+      description: 'Embedding model, for example text-embedding-3-small. The step fails without it'
   # body is the handler text. The HTTP envelope stays inside the call.
   output: "{{ output('call').body }}"
 resources:
