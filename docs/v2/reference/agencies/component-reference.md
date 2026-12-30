@@ -284,11 +284,9 @@ At parse time, kdeps scans for `components/<name>/component.yaml` files in the s
 - You do not declare them in `workflow.yaml`
 - A component can have its own `components/` folder. kdeps loads those components too, so a component brings the ones that it calls along when you share it. When the project has a component of the same name, the project's one is used
 
-### Resolution order
+### Names of steps {#resolution-order}
 
-1. Workflow's inline resources
-2. Resources from auto-discovered components (alphabetical by component name)
-3. Local workflow `resources/` directory
+The steps of a component are apart from the steps of the project. A step of a component can have the same `actionId` as a step of the project: `kdeps validate` accepts it. Two steps of the project with one `actionId` are an error (`duplicate actionID`).
 
 ## Installing from the registry
 

@@ -185,7 +185,7 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 | `KDEPS_PYTHON_VERSION` | Global Python version (e.g., `3.12`) |
 | `KDEPS_OFFLINE_MODE` | Set `true` to download no models and no GitHub skills. PyBot can still come from the mirror in `KDEPS_REGISTRY_MIRROR`. A call to a model provider still goes out |
 | `KDEPS_ENV_FILE` | A file to read in place of the `.env` of the project, as `--env-file` does |
-| `KDEPS_LLM_OVERRIDE_URL` | An OpenAI-compatible endpoint that gets all model calls from workflow chat resources and agent sessions, for all backends and models. kdeps does not download or start a local model, and you do not need an API key. Use it to test workflows and agents against a stub or mock server (CI, offline) |
+| `KDEPS_LLM_OVERRIDE_URL` | An OpenAI-compatible endpoint that gets all model calls from workflow chat resources and agent sessions, for all backends and models. kdeps does not download or start a local model, and you do not need an API key. Use it to test workflows and agents against a stub or mock server (CI, offline). Give the address without `/v1`: kdeps adds `/v1/chat/completions` |
 | `KDEPS_PERMISSION_MODE` | `read-only`, `workspace-write`, `danger-full-access`, or `ask` (a person approves each call that changes state). Unset is `danger-full-access`. Another value stops `kdeps run` and `kdeps validate` |
 | `KDEPS_WORKER_KEY` | The key of `kdeps worker`, the same on the workers and on the computer with the chat |
 | `KDEPS_ASK_JUDGE` | `jev`: in ask mode, JEV judges each call first, and a person is asked only when JEV is unsure (needs `TYPESAFE_API_KEY`). `off` or `none` turns it off |

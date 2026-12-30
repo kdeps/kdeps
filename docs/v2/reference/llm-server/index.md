@@ -110,7 +110,7 @@ Without `--save`, the command prints the lines. Put them below the `llm:` that t
 
 Chat resources keep their `model:` field. Only the backend URL changes.
 
-To test a workflow or an agent session without any model, point every model call at a stub or mock OpenAI-compatible server. This is different from `KDEPS_LLM_BASE_URL`. It has priority over the `backend:` of a resource. It needs no API key, and kdeps starts no llamafile or ollama:
+To test a workflow or an agent session without any model, point every model call at a stub or mock OpenAI-compatible server. This is different from `KDEPS_LLM_BASE_URL`. It has priority over the `backend:` of a resource. It needs no API key, and kdeps starts no llamafile or ollama. Give the address without `/v1`, because kdeps adds `/v1/chat/completions` to it:
 
 ```bash
 export KDEPS_LLM_OVERRIDE_URL=http://127.0.0.1:8099   # POST /v1/chat/completions; the resource's model name is sent as is

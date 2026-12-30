@@ -9,7 +9,7 @@ chat:
     tools: [read_file, edit_file, bash_exec]
 ```
 
-With no `tools:` list, the model gets every built-in tool. `tools: none` gives it no tools.
+With no `tools:` list, the model gets every built-in tool that is installed, with two exceptions. It gets the memory tools only when the chat has `memory: true` (or the run has `--memory`). It gets `knowledge_recall` only when the list names it. `tools: none` gives it no tools.
 
 ## The tools that you use most
 
