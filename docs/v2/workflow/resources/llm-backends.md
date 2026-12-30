@@ -400,7 +400,7 @@ chat:
 
 These options work together with tools, pictures and JSON answers.
 
-Ollama's OpenAI endpoint drops the start of a prompt that is longer than the context, with no error. kdeps does not let that happen: it [makes a summary](/reference/resources/llm#longer-than-the-context-of-the-model) of the older messages, or the call fails. If the default context of your Ollama is smaller than 8192 tokens and a prompt does not fit, kdeps asks for 8192. For a longer prompt, set `contextLength`.
+Ollama's OpenAI endpoint drops the start of a prompt that is longer than the context, with no error. kdeps does not let that happen: it [makes a summary](/reference/workflow/tools#longer-than-the-context-of-the-model) of the older messages, or the call fails. If the default context of your Ollama is smaller than 8192 tokens and a prompt does not fit, kdeps asks for 8192. For a longer prompt, set `contextLength`.
 
 `ollamaKeepAlive` accepts Go duration strings: `"0"` unloads immediately. `"-1"` keeps the model loaded indefinitely. `"5m"`, `"1h"`, and other durations set a timed expiry.
 

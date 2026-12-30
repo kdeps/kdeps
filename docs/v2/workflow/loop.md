@@ -240,7 +240,7 @@ apiResponse:
 | Date only | `"2026-03-15"` | Midnight (00:00:00) of that date, local time |
 
 The loop fires one time for each entry, then it ends. To run a workflow every day, use a
-[`schedule` listener](/reference/workflow/input-sources#listeners) with a `cron`.
+[`schedule` listener](/reference/workflow/listeners) with a `cron`.
 
 If a time entry is already in the past the engine fires immediately (no sleep).  
 An invalid entry (e.g. `"not-a-date"`) causes an error before any iterations run.
