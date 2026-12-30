@@ -125,7 +125,16 @@ func Required(set, name string) bool {
 // Source() and Root(). A required item that is missing (a profile that left
 // it out) is installed on demand, once per process, and read again.
 func Open(set string) ReadFS {
-	return onDemandFS{ReadFS: overlay(set, sourceFS(), Root()), set: set}
+	return onDemandFS{ReadFS: openSet(set), set: set}
+}
+
+// openSet builds the files of set, or takes the copy that this process built
+// when the set comes from the asset store alone (see storeSet).
+func openSet(set string) ReadFS {
+	if Source() != "" {
+		return overlay(set, sourceFS(), Root())
+	}
+	return storeSet(set, Root())
 }
 
 // onDemandFS is a set's files that installs a missing required item on first read.
@@ -160,7 +169,7 @@ func (f onDemandFS) ReadFile(name string) ([]byte, error) {
 	if _, tried := onDemandTried.LoadOrStore(id, true); tried || !InstallOnDemand(id) {
 		return data, err
 	}
-	return overlay(f.set, sourceFS(), Root()).ReadFile(name)
+	return openSet(f.set).ReadFile(name)
 }
 
 // Item describes one asset: its source version and its local state.
