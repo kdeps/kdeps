@@ -40,7 +40,7 @@ For a small context, kdeps does not wait for `minTurns` or for the flat `tokens`
 
 ## Overriding a built-in
 
-Put a file with the same `name:` into `~/.kdeps/events/`. It fully replaces the built-in event. kdeps does not merge the fields. The trigger, the action, and `items` all come from your file:
+Put a file with the same `name:` into `~/.kdeps/events/`. It fully replaces the built-in event. kdeps does not merge the fields: a field that your file leaves out does not keep its shipped value. So start from the whole shipped event (`kdeps info events/NAME` prints it) and change only what you need. The trigger, the action, and `items` all come from your file:
 
 ```yaml
 # ~/.kdeps/events/auto-compact.yaml

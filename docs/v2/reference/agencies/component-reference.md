@@ -57,7 +57,7 @@ resources:
 ### `setup` block
 
 ```yaml
-# workflow.yaml
+# components/my-component/component.yaml (a part)
 setup:
   pythonPackages:     # Python packages installed into the workflow venv via uv
     - requests
@@ -77,7 +77,7 @@ setup:
 ### `teardown` block
 
 ```yaml
-# workflow.yaml
+# components/my-component/component.yaml (a part)
 teardown:
   commands:           # Shell commands run after component resources finish
     - "rm -rf /tmp/mycomponent-*"
@@ -96,7 +96,7 @@ Do not use the top-level `pythonPackages:` field on `Component`. It is deprecate
 The `interface` section defines the component's public contract. Inputs behave like function arguments:
 
 ```yaml
-# resources/example.yaml
+# components/my-component/component.yaml (a part)
 interface:
   inputs:
     - name: user_query

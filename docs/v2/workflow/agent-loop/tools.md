@@ -45,7 +45,7 @@ KDEPS_PERMISSION_MODE=read-only kdeps run --dev
 | :--- | :--- |
 | `read-only` | Read, search and look up. A call that changes something is refused. |
 | `workspace-write` | Also write files and run `bash_exec`. |
-| `ask` | Do a change only after a person approves the call. In the chat prompt, kdeps asks in the terminal for each change. In a workflow that `kdeps run` serves, the call waits as a step with `approval:` does: `kdeps approve` lists it, and `kdeps approve ID` or `kdeps reject ID` answers it. With no answer in 24 hours, the call is refused. |
+| `ask` | Do a change only after a person approves the call. In the chat prompt, kdeps asks in the terminal for each change: yes one time (also Enter), allow always for this session, or deny. In a workflow that `kdeps run` serves, the call waits as a step with `approval:` does: `kdeps approve` lists it, and `kdeps approve ID` or `kdeps reject ID` answers it. With no answer in 24 hours, the call is refused. |
 | `danger-full-access` | Do everything. This is the default. |
 
 The mode also counts for the steps that you write: `read-only` refuses a step that changes something. No mode asks about a step. In `ask` mode, a step runs with no question, and only the tool calls of a model ask. See [Limits for the steps of a workflow](/reference/agent-loop/tools#limits-for-the-steps-of-a-workflow).
