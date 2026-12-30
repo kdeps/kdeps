@@ -56,6 +56,7 @@ func TestExpressionHints(t *testing.T) {
 	for expr, want := range map[string]string{
 		"set('a', max(get('rows'), .total))": "write max(map(list, .field))",
 		"set('a', map(get('rows'),":          `YAML reads " #" as the start of a comment`,
+		"set('a', match(get('q'), 'order":    `A quote does not close. If the line has " #" in it`,
 		"set('a', parseCSV(get('t')))":       "write fromCSV(text)",
 		"set('a', csv(get('t')))":            "write toCSV(rows)",
 		"set('a', htmlTable(get('t')))":      "write toTable(rows)",
@@ -85,6 +86,20 @@ func TestExpressionHints(t *testing.T) {
 		"set('a', levenshtein('a', 'b'))":    "write similarity(a, b)",
 		"set('a', QRCode(get('t')))":         "write qr('https://example.com')",
 		"set('a', ean13(get('t')))":          "write barcode('5901234123457', {type: 'ean13'})",
+		"set('a', findAll(get('t'), 'x'))":   "write matchAll(text, pattern)",
+		"set('a', regexFind(get('t'), 'x'))": "write match(text, pattern)",
+		"set('a', gsub(get('t'), 'x', ''))":  "write regexReplace(text, pattern, with)",
+		"set('a', re_split(get('t'), 'x'))":  "write regexSplit(text, pattern)",
+		"set('a', emails(get('t')))":         "write extract(text, 'email')",
+		"set('a', urls(get('t')))":           "write extract(text, 'link')",
+		"set('a', phones(get('t')))":         "write extract(text, 'phone')",
+		"set('a', numbers(get('t')))":        "write extract(text, 'number')",
+		"set('a', prices(get('t')))":         "write extract(text, 'amount')",
+		"set('a', dates(get('t')))":          "write extract(text, 'date')",
+		"set('a', hashtags(get('t')))":       "write extract(text, 'hashtag')",
+		"set('a', match(get('t'), '[A-'))":   "match(): the pattern '[A-' is not valid: missing closing ]",
+		"set('a', get('t') matches 'a**')":   "matches: the pattern 'a**' is not valid",
+		"set('a', extract(get('t'), 'zip'))": `extract(): "zip" is not a kind of value that extract finds`,
 	} {
 		errs := validator.AnalyzeWorkflow(&domain.Workflow{Resources: []*domain.Resource{{
 			ActionID: "a", Before: []domain.ActionConfig{{Expr: expr}},
@@ -92,4 +107,36 @@ func TestExpressionHints(t *testing.T) {
 		require.Len(t, errs, 1, expr)
 		assert.Contains(t, errs[0].Message, want, expr)
 	}
+}
+
+func TestAnalyzeWorkflow_Patterns(t *testing.T) {
+	t.Parallel()
+	wf := &domain.Workflow{Resources: []*domain.Resource{{
+		ActionID: "read",
+		Before: []domain.ActionConfig{
+			{Expr: `set('clean', replace(get('q'), '\s+', ' '))`},
+			{Expr: `set('clean', replace(get('q'), '\s+', ' '))`},
+			{Expr: `{{ set('no', match(get('q'), '#(\d+)')) }}`},
+		},
+		APIResponse: &domain.APIResponseConfig{Response: map[string]any{
+			"parts": "{{ split(get('q'), '[0-9]+') }} and {{ matchAll(get('q'), '(?<=#)x') }}",
+			"fine":  "{{ regexReplace(get('q'), '\\s+', ' ') }} {{ extract(get('q'), 'email') }}",
+		}},
+	}}}
+	analysis := validator.AnalyzeWorkflow(wf)
+	errs := analysis.Errors()
+	require.Len(t, errs, 1)
+	assert.Equal(t, "read", errs[0].ActionID)
+	assert.Contains(t, errs[0].Message, "matchAll(): the pattern '(?<=#)x' is not valid")
+	assert.Contains(t, errs[0].Message, "cannot look ahead or back")
+	var warnings []string
+	for _, issue := range analysis.Issues {
+		if issue.Severity == "warning" {
+			warnings = append(warnings, issue.Message)
+		}
+	}
+	assert.Equal(t, []string{
+		`replace() looks for the text '\s+' as it is written, not as a pattern. For a pattern, write regexReplace()`,
+		`split() looks for the text '[0-9]+' as it is written, not as a pattern. For a pattern, write regexSplit()`,
+	}, warnings)
 }

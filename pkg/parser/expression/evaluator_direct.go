@@ -49,6 +49,7 @@ func (e *Evaluator) evaluateDirect(
 		expr.Patch(listJoin{}),
 		expr.Function(listJoinFunc, joinLists),
 		expr.Patch(conditionTruth{}),
+		expr.Patch(wordEdge{}),
 		truthOption(),
 	}
 	options = append(options, nameOptions()...)

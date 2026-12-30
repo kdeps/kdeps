@@ -91,10 +91,12 @@ func isArgumentObject(tokens []lexer.Token, i int) bool {
 		colon.Is(lexer.Operator, ":")
 }
 
-// oneLineTexts returns text with each line end inside a text in quotes
-// written as \n, when expr-lang cannot read text as it is.
+// oneLineTexts returns text as expr-lang can read it, when it cannot read
+// text as it is. A line end inside a text in quotes is written as \n. A
+// backslash before a sign that is no escape of expr-lang, as in the pattern
+// '\d+', is written twice, so the text keeps it.
 func oneLineTexts(text string) string {
-	if !strings.Contains(text, "\n") {
+	if !strings.ContainsAny(text, "\n\\") {
 		return text
 	}
 	if _, err := lexer.Lex(file.NewSource(text)); err == nil {
@@ -111,6 +113,9 @@ func oneLineTexts(text string) string {
 			}
 		case escaped:
 			escaped = false
+			if !strings.ContainsRune("abfnrtv\\xuU01234567'\"`\n\r", r) {
+				b.WriteRune('\\')
+			}
 		case r == '\\' && quote != '`':
 			escaped = true
 		case r == quote:

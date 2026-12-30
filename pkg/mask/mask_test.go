@@ -138,3 +138,14 @@ func TestContext(t *testing.T) {
 	m := masker(t, mask.Options{})
 	assert.Same(t, m, mask.From(mask.With(t.Context(), m)))
 }
+
+func TestFind(t *testing.T) {
+	found, err := mask.Find("Write ann@example.com or bob@example.org, call +31 6 1234 5678.", "email")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"ann@example.com", "bob@example.org"}, found)
+	found, err = mask.Find("no address here", "email")
+	require.NoError(t, err)
+	assert.Empty(t, found)
+	_, err = mask.Find("x", "zip")
+	require.ErrorContains(t, err, `"zip" is not a kind of personal data`)
+}

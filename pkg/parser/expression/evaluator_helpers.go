@@ -98,6 +98,7 @@ func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
 	addChartHelpers(evalEnv)
 	addBarcodeHelpers(evalEnv)
 	addCompareHelpers(evalEnv)
+	addPatternHelpers(evalEnv)
 	evalEnv["debug"] = func(obj interface{}) interface{} {
 		jsonBytes, err := json.MarshalIndent(obj, "", "  ")
 		if err != nil {

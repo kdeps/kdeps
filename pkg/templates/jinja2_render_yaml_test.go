@@ -203,3 +203,15 @@ func TestRendered_ErrorNamesAValueWithNoQuotes(t *testing.T) {
 		`line 3: mapping values are not allowed in this context; if the value of {{ env.A }} is a text, put it in quotes: "{{ env.A }}"`,
 	)
 }
+
+func TestRendered_ErrorExplainsABackslashInDoubleQuotes(t *testing.T) {
+	out, err := templates.RenderYAML("a: 1\nb: \"{{ match(get('q'), '\\d+') }}\"\n", "", envVars())
+	require.NoError(t, err)
+	var doc any
+	yamlErr := yaml.Unmarshal([]byte(out.Text), &doc)
+	require.Error(t, yamlErr)
+	message := out.Error(yamlErr).Error()
+	assert.Contains(t, message, "line 2: found unknown escape character: in double quotes YAML reads \\ as")
+	assert.Contains(t, message, `needs \\d there`)
+	assert.Contains(t, message, `'{{ match(text, "\d+") }}'`)
+}

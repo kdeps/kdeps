@@ -34,7 +34,7 @@ work as a number:
 | `contains` | String contains substring | `get('text') contains 'urgent'` |
 | `startsWith` | String starts with prefix | `get('url') startsWith 'https://'` |
 | `endsWith` | String ends with suffix | `get('file') endsWith '.pdf'` |
-| `matches` | Regex match | `get('email') matches '^[^@]+@[^@]+$'` |
+| `matches` | Regex match: true or false. For the text that matched, see [`match()`](/workflow/extract-text) | `get('email') matches '^[^@]+@[^@]+$'` |
 
 ## Array operators
 
