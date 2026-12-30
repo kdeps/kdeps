@@ -45,6 +45,7 @@ apiResponse:
 | Count | `len(get('items'))` |
 | Calculate | `min(a, b)`, `max(a, b)`, `abs(n)`, `ceil(n)`, `floor(n)` |
 | Work with a list | `filter()`, `map()`, `first()`, `last()`, `join()`, `split()` |
+| Give a value to one function after another | `get('title') \| squish \| slug`, the same as `slug(squish(get('title')))`. A function with more values gets them in brackets: `get('q') \| truncate(80)` |
 | Change a type | `int()`, `float()`, `string()` |
 | Read a field of an output | `get('llm').message.content` |
 

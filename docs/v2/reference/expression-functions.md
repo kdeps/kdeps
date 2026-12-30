@@ -1180,6 +1180,90 @@ sin(radians(30))        # 0.5
 degrees(atan2(1, 1))    # 45
 ```
 
+## Text forms
+
+Functions that give a text another form. A number or another value counts as its text, and a value that is not there as an empty text. See [Slugs, file names and tidy text](/workflow/text-forms) for a guide.
+
+### Slug(text, separator?)
+A text as a part of a web address or an id: small letters and digits, with `-` between the words. Accents go, and an apostrophe goes without a gap. Letters of other alphabets stay.
+
+```yaml
+slug('Crème Brûlée & Co.')          # creme-brulee-co
+slug('Hello big world', '_')        # hello_big_world
+```
+
+### FileName(text)
+A name that every system takes for a file. It has no `/ \ : * ? " < > |` and no control characters, no spaces or dots at the ends, and at most 255 bytes. Such a character between two words becomes `-`. The extension stays, a name that Windows keeps (`CON`, `NUL`, `COM1`) gets `_` in front, and a text with nothing left gives `file`.
+
+```yaml
+fileName('Report: Q3/Q4 results?.pdf')   # Report Q3-Q4 results.pdf
+fileName('../../etc/passwd')             # etc-passwd
+```
+
+### StripAccents(text)
+The letters without their accents: `Zoë Müller, São Paulo` gives `Zoe Muller, Sao Paulo`. `ß`, `æ`, `œ`, `ø`, `đ`, `ł` and `þ` become `ss`, `ae`, `oe`, `o`, `d`, `l` and `th`.
+
+### CamelCase(text) / pascalCase(text) / snakeCase(text) / kebabCase(text) / constantCase(text) / sentenceCase(text)
+A name in another style. Each reads words with spaces, `snake_case`, `kebab-case`, `camelCase` and `PascalCase`.
+
+```yaml
+camelCase('shipping_address')       # shippingAddress
+pascalCase('shipping address')      # ShippingAddress
+snakeCase('shippingAddress')        # shipping_address
+kebabCase('Shipping Address')       # shipping-address
+constantCase('apiKey')              # API_KEY
+sentenceCase('shipping_address')    # Shipping address
+```
+
+### Squish(text) / cleanText(text)
+`squish` makes every run of spaces, tabs and line ends one space and takes the ones at the ends away. `cleanText` keeps the lines: it gives every line the same line end, takes away characters that cannot be seen and spaces at the end of a line, makes every kind of space a plain space, and makes more than one empty line one.
+
+```yaml
+squish('  a \n  b ')                # a b
+cleanText(get('email'))             # the same paragraphs, tidy
+```
+
+### IsBlank(value)
+True for a value that is not there, for a text with only spaces, line ends or characters that cannot be seen, and for a list or a record with nothing in it. `0` and `false` are not blank.
+
+### Words(text) / wordCount(text) / sentences(text) / lines(text)
+The words, the sentences or the lines of a text as a list, and the number of words. A word is a run of letters and digits, with the apostrophes and hyphens inside it. Each character of Chinese or Japanese is a word. A full stop after a short form (`Dr.`, `e.g.`), after one capital letter or inside a number does not end a sentence.
+
+```yaml
+words('Don’t stop, well-known!')    # ["Don’t", "stop", "well-known"]
+wordCount('one two  three')         # 3
+sentences('Dr. Lee came. He left.') # ["Dr. Lee came.", "He left."]
+lines('a\r\nb')                     # ["a", "b"]
+```
+
+### ReadingTime(text, wordsPerMinute?)
+The minutes that it takes to read a text, as a whole number that is rounded up. The speed is 200 words a minute unless you give another.
+
+### TruncateWords(text, count, end?)
+The first `count` words of a text, then `...` when it cut something off. A third value gives another end.
+
+```yaml
+truncateWords('The quick brown fox, jumps over', 4)    # The quick brown fox...
+```
+
+### CountOf(text, part)
+How many times `part` is in `text`. Places do not overlap, and capital letters count: use `lower()` on both to ignore them.
+
+### PadLeft(text, width, character?) / padRight(text, width, character?) / center(text, width, character?)
+A text of `width` characters, with spaces or another character before it, after it, or on both sides. A text that is long enough stays as it is.
+
+```yaml
+padLeft(42, 6, '0')                 # 000042
+padRight('Total', 10, '.')          # Total.....
+center('MENU', 12, '=')             # ====MENU====
+```
+
+### Wrap(text, width)
+A text with line ends between words, so that no line is longer than `width` characters. A longer word stays whole. The line ends and empty lines of the text stay.
+
+### Indent(text, by?) / dedent(text)
+`indent` puts two spaces before each line that is not empty, or `by` spaces when `by` is a number, or `by` itself when it is a text (`indent(text, '> ')`). `dedent` takes away the spaces and tabs that every line starts with, and the empty lines at the start and the end.
+
 ## String operations
 
 ### Case conversion

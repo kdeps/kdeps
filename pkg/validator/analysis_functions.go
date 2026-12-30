@@ -439,8 +439,7 @@ func contactNames(name string) string {
 	case "title", "totitle", "totitlecase", "titleize", "titlecase", "propercase", "proper", "namecase",
 		"startcase", "capitalizewords", "ucwords", "capwords", "capitalizeall", "humanname":
 		return "titleCase(text)"
-	case "ucfirst", "upperfirst", "capitalise", "capfirst", "upcasefirst", "firstupper", "capitalizefirst",
-		"sentencecase":
+	case "ucfirst", "upperfirst", "capitalise", "capfirst", "upcasefirst", "firstupper", "capitalizefirst":
 		return "capitalize(text)"
 	case "acronym", "getinitials", "nameinitials", "abbreviation", "abbr", "monogram":
 		return "initials(name)"
@@ -531,6 +530,101 @@ func countryNames(name string) string {
 		return "log(number)"
 	case "math_pi", "pi_":
 		return "pi()"
+	default:
+		return shapeNames(name)
+	}
+}
+
+// shapeNames is otherLanguages for the functions that give a text another
+// form: slugs, file names, name styles, padding, wrapping, and the words,
+// sentences and lines of a text.
+func shapeNames(name string) string {
+	switch strings.ToLower(name) {
+	case "slugify", "toslug", "urlize", "parameterize", "urlslug", "permalink", "slugger", "seoname", "urlname",
+		"makeslug", "str_slug", "sluggify":
+		return "slug(text)"
+	case "sanitizefilename", "safefilename", "sanitize_filename", "cleanfilename", "validfilename", "tofilename",
+		"securefilename", "secure_filename", "filenamify", "safename", "sanitizefile", "safe_filename":
+		return "fileName(text)"
+	case "removeaccents", "unaccent", "deburr", "removediacritics", "stripdiacritics", "transliterate",
+		"unidecode", "toascii", "ascii", "asciifold", "asciifolding", "normalizeaccents", "latinize",
+		"remove_accents", "strip_accents", "foldaccents":
+		return "stripAccents(text)"
+	case "camelize", "tocamelcase", "lowercamelcase", "camel", "camel_case", "lowerfirstcamel":
+		return "camelCase(text)"
+	case "uppercamelcase", "topascalcase", "classify", "studlycase", "studly", "pascal", "pascal_case",
+		"capitalcase", "uppercamel":
+		return "pascalCase(text)"
+	case "underscore", "tosnakecase", "snake_case", "snake", "underscored", "snakeize", "decamelize":
+		return "snakeCase(text)"
+	case "dasherize", "hyphenate", "paramcase", "tokebabcase", "kebab", "kebab_case", "dashcase", "spinalcase",
+		"lispcase", "dashed", "hyphencase":
+		return "kebabCase(text)"
+	case "screamingsnakecase", "uppersnakecase", "macrocase", "toconstantcase", "upper_snake_case",
+		"screaming_snake_case", "constcase", "envcase", "screamingsnake":
+		return "constantCase(text)"
+	case "tosentencecase", "labelize", "tolabel", "unslug", "deslugify", "unslugify", "humanizename",
+		"sentence_case", "tolabeltext", "fieldlabel":
+		return "sentenceCase(text) for 'First name', or titleCase(text) for 'First Name'"
+	case "splitwords", "tokenize", "wordlist", "towords", "word_tokenize", "getwords", "splitintowords":
+		return "words(text)"
+	case "countwords", "wordscount", "numwords", "word_count", "str_word_count", "wc", "wordcounter",
+		"numberofwords", "wordlength":
+		return "wordCount(text)"
+	case "splitsentences", "sentencesplit", "sent_tokenize", "tosentences", "sentencetokenize", "getsentences",
+		"splitintosentences":
+		return "sentences(text)"
+	case "splitlines", "tolines", "linesof", "getlines", "readlines", "str_lines", "eachline", "splitnewlines":
+		return "lines(text)"
+	default:
+		return layoutNames(name)
+	}
+}
+
+// layoutNames is otherLanguages for the functions that count, cut, pad, wrap
+// and tidy a text.
+func layoutNames(name string) string {
+	switch strings.ToLower(name) {
+	case "readtime", "readingminutes", "timetoread", "minutestoread", "estimatereadingtime", "reading_time",
+		"readduration":
+		return "readingTime(text) for the minutes, or readingTime(text, 250) for 250 words a minute"
+	case "excerpt", "limitwords", "firstwords", "wordlimit", "trimwords", "wp_trim_words", "truncate_words",
+		"wordtruncate", "ellipsis", "ellipsize", "summaryof", "teaser":
+		return "truncateWords(text, 20) for 20 words, or truncate(text, 80) for 80 characters"
+	case "padstart", "lpad", "leftpad", "pad", "zfill", "zeropad", "padzero", "rjust", "str_pad", "leadingzeros",
+		"pad_left", "padzeros", "zeropadded", "left_pad":
+		return "padLeft(text, 8, '0')"
+	case "padend", "rpad", "rightpad", "ljust", "pad_right", "right_pad":
+		return "padRight(text, 8)"
+	case "centre", "padboth", "centertext", "aligncenter", "centered", "pad_both":
+		return "center(text, 20)"
+	case "wordwrap", "textwrap", "wraptext", "word_wrap", "fold", "linewrap", "hardwrap", "wraplines", "wrapwords":
+		return "wrap(text, 72)"
+	case "indenttext", "addindent", "prefixlines", "indentlines", "indentby", "indent_text":
+		return "indent(text, 2), or indent(text, '> ') for a text before each line"
+	case "unindent", "outdent", "stripindent", "trimindent", "removeindent", "strip_heredoc", "undent",
+		"stripmargin", "trimmargin":
+		return "dedent(text)"
+	case "collapsewhitespace", "normalizewhitespace", "normalizespace", "normalizespaces", "removeextraspaces",
+		"collapsespaces", "singlespace", "compactspaces", "cleanwhitespace", "condense", "trimall",
+		"normalize_space", "collapse_whitespace", "squeeze", "onespace":
+		return "squish(text)"
+	case "sanitizetext", "tidytext", "cleanup", "removecontrolchars", "stripcontrol", "removeinvisible",
+		"normalizetext", "normalizenewlines", "normalizelineendings", "removezerowidth", "clean", "tidy",
+		"clean_text", "cleanstring", "stripcontrolchars":
+		return "cleanText(text) to keep the lines, or squish(text) for one line"
+	case "occurrences", "countoccurrences", "substr_count", "substrcount", "countsubstring", "countmatches",
+		"countchar", "numoccurrences", "timesin", "count_of", "countstr":
+		return "countOf(text, part)"
+	case "blank", "isnullorwhitespace", "isnullorempty", "iswhitespace", "is_blank", "isblankorempty",
+		"isemptyorwhitespace", "nullorblank":
+		return "isBlank(value)"
+	case "present", "ispresent", "isnotblank", "notblank", "hasvalue", "hastext", "isnotempty":
+		return "!isBlank(value)"
+	case "strrev", "reversestring", "reversetext", "reversestr", "stringreverse":
+		return "join(reverse(split(text, '')), '')"
+	case "chars", "characters", "tochars", "chararray", "tochararray", "str_split", "letters":
+		return "split(text, '')"
 	default:
 		return ""
 	}

@@ -626,3 +626,47 @@ contains "validate gives the function for azimuth()" "write bearing(from, to)"
 contains "validate reports a unit of distance that kdeps does not know" 'unknown unit "yards"'
 contains "validate reports a country of a postal code that does not exist" 'isPostcode(): unknown country "Narnia"'
 contains "validate says how to find the coordinates of an address" "an http_request step to a geocoding service"
+
+# Text forms: a slug, a file name, name styles, a tidy text, words and
+# sentences, padding, wrapping and indenting.
+mkdir -p "$TEST_DIR/forms"
+cat > "$TEST_DIR/forms/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: forms-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - |
+        set('title', squish('  Crème brûlée:   what can go wrong? '))
+      - set('body', cleanText('It’s a custard, with burnt sugar.   \r\n\r\n\r\n\r\nDr. Lee makes it at 9.5 degrees. Try it!'))
+    apiResponse:
+      response:
+        slug: "{{ slug(title) }} | {{ slug('Hello big world', '_') }} | {{ stripAccents('Zoë Müller') }}"
+        file: "{{ fileName(title + '.md') }} | {{ fileName('../../etc/passwd') }} | {{ fileName('con.txt') }}"
+        names: "{{ camelCase('shipping_address') }} {{ pascalCase('shipping address') }} {{ snakeCase('shippingAddress') }} {{ kebabCase('Shipping Address') }} {{ constantCase('apiKey') }} | {{ sentenceCase('shipping_address') }}"
+        count: "{{ wordCount(body) }} {{ readingTime(body) }} {{ len(lines(body)) }} {{ len(sentences(body)) }} {{ countOf(body, 'it') }} {{ isBlank('  ') }} {{ isBlank(body) }}"
+        first: "{{ sentences(body)[1] }} | {{ truncateWords(body, 3) }} | {{ join(words('Don’t stop, well-known!'), '+') }}"
+        pipe: "{{ title | upper | slug('_') }} {{ body | wordCount }}"
+        pad: "{{ padLeft(42, 6, '0') }} | {{ padRight('Total', 8, '.') }} | {{ center('MENU', 8, '=') }}"
+        wrap: "{{ replace(wrap('Thank you for your order', 12), '\n', ' / ') }} | {{ replace(indent('a\nb', '> '), '\n', ' / ') }} | {{ replace(dedent('    a\n      b'), '\n', ' / ') }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/forms/workflow.yaml" 2> "$TEST_DIR/forms.log") || cat "$TEST_DIR/forms.log"
+contains "a slug, one with another separator, and letters without accents" '"slug": "creme-brulee-what-can-go-wrong | hello_big_world | Zoe Muller"'
+contains "a file name that every system takes" '"file": "Crème brûlée what can go wrong.md | etc-passwd | _con.txt"'
+contains "a name in each style" '"names": "shippingAddress ShippingAddress shipping_address shipping-address API_KEY | Shipping address"'
+contains "words, minutes, lines, sentences, a part and a blank text" '"count": "15 1 3 3 3 true false"'
+contains "a sentence after a short form, the first words, and a list of words" '"first": "Dr. Lee makes it at 9.5 degrees. | It’s a custard... | Don’t+stop+well-known"'
+contains "a value that goes to one function after another, without brackets" '"pipe": "creme_brulee_what_can_go_wrong 15"'
+contains "padding on each side" '"pad": "000042 | Total... | ==MENU=="'
+contains "wrapped, indented and dedented lines" '"wrap": "Thank you / for your / order | > a / > b | a /   b"'
+OUTPUT=$(cd "$TEST_DIR/forms" && mkdir -p bad && sed "s/slug(title)/slugify(title)/; s/padLeft(42, 6, '0')/zfill(42, 6)/; s/wordCount(body)/str_word_count(body)/" \
+    workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate gives the function for slugify()" "write slug(text)"
+contains "validate gives the function for zfill()" "write padLeft(text, 8, '0')"
+contains "validate gives the function for str_word_count()" "write wordCount(text)"
+OUTPUT=$(cd "$TEST_DIR/forms" && sed "s/padLeft(42, 6, '0')/padLeft(42, -1)/" workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" run bad/workflow.yaml 2>&1 || true)
+contains "a width that is not a number says so" "the width is a whole number of 0 or more, not -1"
