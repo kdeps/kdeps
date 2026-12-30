@@ -46,9 +46,8 @@ E -> F: serve
 No workflow path argument - select engine and model only.
 
 ```bash
-# List stock + user recipes
-kdeps llm models   # harvest (llamafile + GGUF) available
-kdeps llm list
+kdeps llm list     # stock and user recipes (the engines)
+kdeps llm models   # the llamafile and GGUF models that kdeps knows by name
 
 # Inspect a recipe
 kdeps llm show ollama
@@ -71,7 +70,7 @@ kdeps llm run --engine ollama --model llama3.2 -p 8000
 kdeps llm build --engine vllm --model meta-llama/Llama-3.2-1B-Instruct --gpu cuda --tag myorg/vllm:1
 
 # Kubernetes
-kdeps llm export k8s --image myorg/llm:1 --engine ollama -o llm.yaml
+kdeps llm export k8s --image myorg/llm:1 --engine ollama --model llama3.2 -o llm.yaml   # --model: the pod downloads it, because the image above does not hold it
 
 # ISO / bootable (LinuxKit)
 kdeps llm export iso --engine ollama --model llama3.2 --show-config
@@ -341,7 +340,7 @@ docker run --rm -p 8000:8000 -e LLM_API_KEY=my-key myorg/llm:1
 
 A client without the key gets status 401. On each kdeps host, set `openai_api_key: my-key` below `llm:`. The health path stays open, so that Docker and Kubernetes can check the server. The llama.cpp engines also show the model name on `/v1/models` without a key.
 
-- With `--require-auth`, the image does not start without a key.
+- With `--require-auth` on `kdeps llm build`, the container does not start without a key. On `kdeps llm export iso` the flag does more: it writes the value of `LLM_API_KEY` into the image, so keep that image private.
 - On Kubernetes, put the key in a Secret and use `--api-key-secret`.
 - The key goes over plain HTTP. For clients outside your network, put [HTTPS](/deploy/tls-https) in front.
 

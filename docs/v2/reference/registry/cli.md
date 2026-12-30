@@ -203,7 +203,7 @@ $ kdeps publish invoice-agency-1.2.0.kagency --monthly 15
 
 kdeps.io pays you one time each month, when your balance out of the 30-day hold is 50 US dollars or more. When a buyer gets a refund after you were paid for that sale, you owe that share back: `kdeps seller` shows the amount, and the next payouts are smaller by it.
 
-kdeps.io checks each archive when you upload it. It refuses an archive that is not a `.tar.gz`, that is larger than 50 MB, that has a path out of its folder or a link, or that has a file that can hold your own keys (`.env`, a private key). A `.env.example` is fine. A version does not change after you publish it: give a new archive a new version.
+kdeps.io checks each archive when you upload it. It refuses an archive that is not a gzip tar file (the `.kdeps`, `.kagency` and `.komponent` files of `kdeps bundle package` are), that is larger than 50 MB, that has a path out of its folder or a link, or that has a file that can hold your own keys (`.env`, a private key). A `.env.example` is fine. A version does not change after you publish it: give a new archive a new version.
 
 For an asset pack, give `--name`, `--version` and `--type asset-group`, because the archive has no project file. To sell a part of the pack on its own, upload the archive of that part with `--group`: kdeps prints the lines to add under `groups:` in the formula.
 
@@ -254,9 +254,9 @@ kdeps list rag                     # one shelf; the id stays tools/embedding_sea
 kdeps profile agent                # install the agent profile
 ```
 
-## Publishing a package
+## Publishing a free package {#publishing-a-package}
 
-A registry is a GitHub repository. Packages live in the author's own GitHub repo; the registry holds one formula file per package. Publish to `kdeps/registry`, or to a registry of your own.
+A registry is a GitHub repository. Packages live in the author's own GitHub repo; the registry holds one formula file per package. Publish to `kdeps/registry`, or to a registry of your own. A free package needs only `kdeps create` and a pull request, as below. `kdeps publish` is a different command: it uploads a package to sell on kdeps.io (see [Selling a package](#selling-a-package)).
 
 A project that `kdeps new` made can be published as it is. The package has the `name`, `version` and `description` under `metadata:` in `workflow.yaml`, `agency.yaml` or `component.yaml`.
 
@@ -347,7 +347,7 @@ Before `kdeps install` and `kdeps upgrade` download a package, they check its fo
 | Signed by a key listed for its registry | Installs; prints the key's fingerprint |
 | Signature does not match the formula | Refused |
 | Signed by a key not listed, while the registry has keys or signatures are required | Refused |
-| Signed, and no keys are listed for the registry | Installs; prints the fingerprint to add under `registry_keys` |
+| Signed, no keys are listed for the registry, and signatures are not required | Installs; prints the fingerprint to add under `registry_keys` |
 | Unsigned, and signatures are required | Refused |
 | Unsigned, while the registry has keys | Installs with a warning |
 | Unsigned, no keys and no requirement | Installs |

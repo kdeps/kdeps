@@ -1,6 +1,6 @@
 # Component resource
 
-The `component:` resource calls a reusable resource bundle - a registry component installed with `kdeps install`, or a custom component in your project's `components/` directory. You pass typed inputs in `with:`, the component's resources run, and its result comes back.
+The `component:` resource calls a reusable resource bundle - a component that kdeps ships (no install), a registry component installed with `kdeps install`, or a custom component in your project's `components/` directory. You pass typed inputs in `with:`, the component's resources run, and its result comes back.
 
 ## Where it runs
 
@@ -33,13 +33,13 @@ component:
 
 | Option | Description |
 |---|---|
-| `name` | Component name - either the registry install name, or a directory under `components/` (required) |
+| `name` | Component name (required): a component of kdeps, an installed one, or a folder under `components/` |
 | `version` | Pin a specific installed version (registry components only) |
-| `with` | Key-value inputs passed to the component. Each entry is injected as `set('<callerActionId>.<key>', value)` before the component's resources run, so the same component can be called multiple times with different inputs in one workflow |
+| `with` | Key-value inputs passed to the component. Inside the component, `input('<key>')` reads the value of this call, so the same component can be called multiple times with different inputs in one workflow |
 
 ## Output
 
-The output of the result resource of the component. The shape changes with the component. Check the component's own documentation or `component.yaml` for its output contract.
+The output of the resource that the component names in `metadata.targetActionId`, or of its last resource. The shape changes with the component. Check the component's own documentation or `component.yaml` for its output contract.
 
 ## See also
 

@@ -12,7 +12,7 @@ A component puts resources, configuration, and dependencies into one package. Co
 
 ### Components that you do not write
 
-kdeps ships components such as `web_scraper`, `web_search` and `embedding`: `kdeps list components` shows them, and they need no install. Install the components of other people [from a registry, GitHub or a file](/reference/agencies/component-reference#installing-from-the-registry):
+kdeps ships components such as `web_scraper`, `web_search` and `embedding`: `kdeps list components` shows them, and they need no install. kdeps downloads one the first time a workflow calls it. Install the components of other people [from a registry, GitHub or a file](/reference/agencies/component-reference#installing-from-the-registry):
 
 ```bash
 kdeps install acme/translate
@@ -45,11 +45,11 @@ my-workflow/
 
 1. Put a `component.yaml` in `components/<name>/` (`kdeps add PATH` in the project copies a component folder there and adds a step that calls it), or install a component with `kdeps install`. A component that is one call of a web service, a program or a script can be a `tool.yaml` in place of a `component.yaml`: see [Your own connector](/reference/resources/connectors#your-own-connector)
 2. At parse time, kdeps scans `components/` and loads all component manifests
-3. kdeps merges component resources with the resources of the workflow
+3. kdeps loads the resources of each component. They run only when a `component:` step calls the component, and then all of them run, for each call
 4. Resources call components with `component:` and typed inputs in `with:`
 5. kdeps validates inputs against the `interface.inputs` declaration of the component
 6. Get the component output with `get('<callerActionId>')`
-7. kdeps ships its own components in the `components` asset set: [ocr](/workflow/resources/ocr), [transcribe](/workflow/resources/transcribe), [speech](/workflow/resources/speak), [image](/workflow/resources/image), [git](/workflow/resources/git), [file](/workflow/resources/file), [email](/workflow/resources/email), [sql](/workflow/resources/sql) (web_search and web_scraper are tools). One loads only when a workflow calls it and has no component of that name itself
+7. kdeps ships its own components in the `components` asset set: [ocr](/workflow/resources/ocr), [transcribe](/workflow/resources/transcribe), [speech](/workflow/resources/speak), [image](/workflow/resources/image), [git](/workflow/resources/git), [file](/workflow/resources/file), [email](/workflow/resources/email), [sql](/workflow/resources/sql) and more than 100 others (`web_search` and `web_scraper` are components and also tools of a model). One loads only when a workflow calls it and has no component of that name itself
 
 A component's resources run in order. kdeps skips a resource if its `skip:` condition (under `validations:`) is true. As a result, a component can select resources from its inputs. A false `check:` condition fails the call with its `error.message`:
 
@@ -59,7 +59,7 @@ resources:
   - actionId: viaAPI
     validations:
       skip:
-        - "get('fetch.mode') != 'api'"     # inputs are get('<component>.<input>')
+        - "get('fetch.mode') != 'api'"     # an input is input('mode'), or get('<component>.<input>')
     httpClient: {method: GET, url: "{{ get('fetch.url') }}"}
   - actionId: viaCLI
     validations:
@@ -75,11 +75,11 @@ An input whose value names a connection in `~/.kdeps/config.yaml` declares its k
 interface:
   inputs:
     - name: connectionName
-      type: string         # no required: true, so optional; a missing value reads as ""
+      type: string         # no required: true, so optional; a missing value is empty: input('x') == '' is true
       connection: search   # with: {connectionName: brave} -> search_connections.brave must exist
 ```
 
-The component's output is the last resource that ran, unless `interface.output` shapes it. kdeps evaluates `output` after the resources run. Strings are expressions. kdeps goes through maps and lists. As a result, the caller always gets fixed field names, for all step results:
+The component's output is the output of the resource that `metadata.targetActionId` names, or of the last resource that ran when it names none. `interface.output` shapes it, and has priority. kdeps evaluates `output` after the resources run. Strings are expressions. kdeps goes through maps and lists. As a result, the caller always gets fixed field names, for all step results:
 
 <div v-pre>
 
@@ -116,7 +116,7 @@ requires:
 
 A range is `any` or `>=X.Y.Z`. An empty range (`""`) fails at publish.
 
-Components cannot contain `deploy` (no server modes, port bindings) - they are purely resource bundles.
+Components cannot contain `deploy` (no server modes, port bindings): `kdeps validate` refuses it. They are purely resource bundles.
 
 ## Calling a component
 
@@ -151,8 +151,8 @@ The component's `interface.inputs` become the tool's parameter schema. The LLM u
 
 ## Use cases
 
-- Pull in a pre-built capability (web scraping, search, embeddings)
-  with one `kdeps install`. You do not write it.
+- Pull in a pre-built capability (web scraping, search, embeddings).
+  You do not write it, and a component of kdeps needs no install.
 - Package logic you reuse across projects - a `component.yaml` plus a
   `components/<name>/` directory - and share it through the registry.
 - Give an LLM a bounded, typed capability with a component as a tool

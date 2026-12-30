@@ -5,7 +5,7 @@ Overview: [kdeps registry](/registry/).
 
 A formula is the submission format to publish a package to the kdeps registry. It is a YAML document that tells `kdeps install` where to download the package and how to verify it.
 
-**Formulas are the submission layer.** To put your package in the list, open a PR with a formula file. The registry at [kdeps.io](https://kdeps.io) runs on a database. On merge, the registry reads formulas into the database. It serves them from the database for browse, search, and install metadata.
+**Formulas are the submission layer.** To put your package in the list, open a PR with a formula file. The website [kdeps.io](https://kdeps.io) reads the merged formulas into a database, to show and search them in a browser. The `kdeps` command does not use that database: it reads the formula files from its local copy of the registry.
 
 Formulas live in `github.com/kdeps/registry` under `formulas/<name>.yaml`. To publish a package, open a PR adding your formula.
 
@@ -48,7 +48,7 @@ groups:                                # optional - parts that a buyer can buy o
 | `type` | yes | `component`, `workflow`, `agency`, or an [asset pack](#asset-pack) (`asset-group`, `profile`). For the first three, it must match the manifest `kind` in the tarball. The asset types (`harness`, `event`, `action`, `preset`, `tool`, `recipe`, `model`, `template`) are reserved for kdeps's own assets. |
 | `github` | yes | `owner/repo` string. The repo containing the tagged release. |
 | `tarball` | yes | Full URL to the release tarball. Use GitHub's `/archive/refs/tags/v{version}.tar.gz` pattern. |
-| `sha256` | yes | Hex-encoded SHA256 of the tarball. Computed by `kdeps create`. |
+| `sha256` | yes | Hex-encoded SHA256 of the tarball. Computed by `kdeps create`. Reviewers of `kdeps/registry` refuse a formula with none. In a registry of your own, a formula with no `sha256` installs with no check, and `kdeps mirror` skips it. |
 | `description` | yes | One sentence describing what the package does. |
 | `tags` | no | List of search keywords. Use lowercase, no spaces. |
 | `license` | no | SPDX license identifier (`MIT`, `Apache-2.0`, etc.). |
@@ -171,7 +171,7 @@ Tag your repo with a semantic version:
 git tag v1.2.0 && git push --tags
 ```
 
-The tag must match the `version` field in the formula.
+The tag is `v` and the `version` of the formula (`v1.2.0` for `1.2.0`). `kdeps create` warns when they differ.
 
 ### 2. Generate the formula
 

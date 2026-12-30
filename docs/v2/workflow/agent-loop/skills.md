@@ -1,6 +1,6 @@
 # Skills and instructions
 
-Skills and instructions are markdown files that tell the agent how to work. kdeps adds them to the system prompt.
+Skills and instructions are markdown files that tell the agent how to work. kdeps puts the instructions files in the system prompt. Of each skill it puts only the name and the description there: the model loads the full text with `load_skill` when a task needs it. So put a rule that must always hold in an instructions file, not in a skill.
 
 A skill is one markdown file with a name and a description:
 
@@ -27,7 +27,7 @@ my-project/
 - **Instructions** are rules that the agent always gets. kdeps reads `KDEPS.md`, and also `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`, in the project folder and in each folder above it.
 - **Skills** are for one type of task. kdeps also reads the skills in `~/.kdeps/skills`, for all your projects.
 
-kdeps only reads the `.kdeps/` folder, so it is safe to commit.
+kdeps never writes to the `.kdeps/` folder, so it is safe to commit.
 
 ## Read next
 

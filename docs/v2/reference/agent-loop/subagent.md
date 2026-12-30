@@ -3,7 +3,7 @@
 This page lists every field and option. The [overview](/workflow/agent-loop/subagent) shows what it does and a first example.
 
 
-A subagent is a fresh agent loop. It starts without the conversation and sees only its task. The model starts one with the `subagent` tool. Judges and knowledge extraction use the same channel. All of them use the subagent channel's model. The turn, compaction, and branch summaries stay on the chat's model.
+A subagent is a fresh agent loop. It starts without the conversation and sees only its task. The model starts one with the `subagent` tool. Judges and knowledge extraction use the same channel. All of them use the subagent channel's model: the `subagent` setting, or the model of the chat when there is none. The turn, compaction, and branch summaries stay on the chat's model.
 
 ```text
 turn -> subagent {task, instructions, tools}
@@ -128,7 +128,7 @@ chat:
 - The other strategies do not do this: all the subagents use the model that the chat got.
 - If [`subagent:`](#the-subagent-channel) names a model or `free`, that setting is used, not the routes.
 - kdeps starts only the model of the chat. A route on `file`, `gguf` or `ollama` without a `base_url` is not given to a subagent, unless it is the route of the chat. Give such a route a `base_url` of a server that runs.
-- Judges and the other calls of the subagent channel use the model of the chat.
+- With no `subagent` setting, judges and the other calls of the subagent channel use the model of the chat.
 
 ## Subagents on other computers
 

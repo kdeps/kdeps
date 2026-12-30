@@ -5,7 +5,7 @@ Overview: [kdeps LLM server](/llm-server/).
 
 `kdeps llm` provisions standalone LLM server appliances. These are not agent packages - there is no workflow path argument.
 
-Architecture, stock recipes, and client wiring: [LLM server appliance](/llm-server/).
+Architecture, stock recipes, and client wiring: [LLM server reference](/reference/llm-server/). For a first read: [LLM server](/llm-server/).
 
 ## Stock engines
 
@@ -120,7 +120,7 @@ Build (optional) and run the appliance with Docker on the local daemon.
 | `--engine` | Recipe id (required) |
 | `--model` | The model to serve. See [Which model](#which-model) |
 | `--tag` | Image tag |
-| `--host` | Address to listen on. The default is all addresses. `127.0.0.1` lets in only this computer |
+| `--host` | Address to listen on. The default is all addresses, so other computers can connect (the coordinator below has the opposite default). `127.0.0.1` lets in only this computer |
 | `-p` / `--port` | Host port (default: recipe `api.port`) |
 | `-d` / `--detach` | Background container |
 | `--build` | Build before run (default true) |
@@ -144,7 +144,7 @@ Answer each query with many models. The coordinator is an OpenAI-compatible serv
 |------|-------------|
 | `-f` / `--file` | File with the pool (default `coordinator.yaml`) |
 | `--ask` | Answer this one question and stop. The answer goes to stdout, the numbers go to stderr |
-| `--host` | Address to listen on (default `127.0.0.1`). `0.0.0.0` lets in other computers |
+| `--host` | Address to listen on (default `127.0.0.1`: only this computer). `0.0.0.0` lets in other computers |
 | `-p` / `--port` | Port (default 8100) |
 
 ```bash

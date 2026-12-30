@@ -24,7 +24,7 @@ With no `tools:` list, the model gets every built-in tool. `tools: none` gives i
 | `calculator` | Does arithmetic |
 | `sql_read` | Reads from a database connection, with no changes |
 | `memory_save`, `memory_search` | Keeps a fact, and finds it in a later session |
-| `ask_question` | Asks the user a question and waits for the answer |
+| `ask_question` | Shows the user a question and ends the turn. The next message of the user is the answer |
 
 To see all the tools, or what the model is told about one tool:
 
@@ -45,7 +45,7 @@ KDEPS_PERMISSION_MODE=read-only kdeps run --dev
 | :--- | :--- |
 | `read-only` | Read, search and look up. A call that changes something is refused. |
 | `workspace-write` | Also write files and run `bash_exec`. |
-| `ask` | Do a change only after a person approves the call. kdeps asks in the terminal for each change: allow one time, allow always, or refuse. With no terminal, such as on a server, the change is refused. |
+| `ask` | Do a change only after a person approves the call. In the chat prompt, kdeps asks in the terminal for each change. In a workflow that `kdeps run` serves, the call waits as a step with `approval:` does: `kdeps approve` lists it, and `kdeps approve ID` or `kdeps reject ID` answers it. With no answer in 24 hours, the call is refused. |
 | `danger-full-access` | Do everything. This is the default. |
 
 The mode also counts for the steps that you write: `read-only` refuses a step that changes something. No mode asks about a step. In `ask` mode, a step runs with no question, and only the tool calls of a model ask. See [Limits for the steps of a workflow](/reference/agent-loop/tools#limits-for-the-steps-of-a-workflow).

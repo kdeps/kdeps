@@ -131,8 +131,8 @@ The `agent:` resource runs the target agent's full pipeline and returns its `api
 ```d2
 direction: right
 
-A: "calling agent\nactionId: draft\nagent: name: summariser\nparams: text: ..."
-B: "target agent\nworkflow.yaml\nname: summariser\nresources/...\napiResponse: ..."
+A: "calling agent\nactionId: draft\nagent: name: summariser-agent\nparams: text: ..."
+B: "target agent\nworkflow.yaml\nname: summariser-agent\nresources/...\napiResponse: ..."
 
 A -> B: params
 B -> A: output
