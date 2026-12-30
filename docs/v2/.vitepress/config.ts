@@ -829,6 +829,9 @@ export default defineConfig({
               let b = 1
               if (/^\/reference\/(contributing-docs|style-guide|traceability)/.test(id)) b = 0.2
               else if (/^\/reference\/(start|workflow|resources|agent-loop|agencies|deploy|registry|llm-server|examples)\//.test(id)) b = 0.5
+              // A pasted error message has many common words. The entry for it
+              // on the Troubleshooting page must come before long pages.
+              else if (id.startsWith('/reference/troubleshooting#')) b = 1.5
               else if (/^\/(start|tutorials)\//.test(id) || id.startsWith('/workflow/quickstart')) b = 1.6
               else if (!id.startsWith('/reference/')) b = 1.2
               const titles = stored && (stored.titles as unknown[])
