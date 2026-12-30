@@ -60,6 +60,7 @@ func (e *Evaluator) evaluateDirect(
 	options = append(options, dateOptions()...)
 	options = append(options, sortedMapOptions()...)
 	options = append(options, characterOptions()...)
+	options = append(options, listFieldOptions()...)
 	options = append(options, amountOptions()...)
 	if e.api != nil && e.api.Input != nil {
 		options = append(options, expr.Patch(inputField{}))

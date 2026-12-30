@@ -72,6 +72,7 @@ func isExprLangSyntax(exprStr string) bool {
 		"||",
 		"?",
 		":",
+		"..", // 1..5 is a list of numbers and not a name with dots
 	}
 	for _, op := range operators {
 		if strings.Contains(exprStr, op) {

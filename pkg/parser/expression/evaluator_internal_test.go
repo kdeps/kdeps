@@ -646,13 +646,13 @@ func TestWhere_StringThreshold_ParseFail(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Evaluate failed: %v", err)
 	}
-	// Parse failure returns original array unchanged
+	// A value that is no number selects the items whose field is that value.
 	arr, ok := result.([]interface{})
 	if !ok {
 		t.Fatalf("expected []interface{}, got %T", result)
 	}
-	if len(arr) != 1 {
-		t.Fatalf("expected 1 item, got %d", len(arr))
+	if len(arr) != 0 {
+		t.Fatalf("expected 0 items, got %d", len(arr))
 	}
 }
 
@@ -700,13 +700,13 @@ func TestWhere_DefaultThresholdType(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Evaluate failed: %v", err)
 	}
-	// Default branch returns arr unchanged
+	// true selects the items whose field is true: none here.
 	arr, ok := result.([]interface{})
 	if !ok {
 		t.Fatalf("expected []interface{}, got %T", result)
 	}
-	if len(arr) != 1 {
-		t.Fatalf("expected 1 item, got %d", len(arr))
+	if len(arr) != 0 {
+		t.Fatalf("expected 0 items, got %d", len(arr))
 	}
 }
 

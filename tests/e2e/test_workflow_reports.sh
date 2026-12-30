@@ -670,3 +670,36 @@ contains "validate gives the function for zfill()" "write padLeft(text, 8, '0')"
 contains "validate gives the function for str_word_count()" "write wordCount(text)"
 OUTPUT=$(cd "$TEST_DIR/forms" && sed "s/padLeft(42, 6, '0')/padLeft(42, -1)/" workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" run bad/workflow.yaml 2>&1 || true)
 contains "a width that is not a number says so" "the width is a whole number of 0 or more, not -1"
+
+# Lists of records: the list functions take the name of a field, read numbers
+# in a text, and count the items of a list.
+mkdir -p "$TEST_DIR/lists"
+cat > "$TEST_DIR/lists/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: lists-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('orders', fromCSV('id,city,total\n1,Oslo,30\n2,Bergen,12.5\n3,Oslo,7.5'))
+    apiResponse:
+      response:
+        groups: "{{ join(keys(groupBy(orders, 'city')), ' ') }} {{ len(groupBy(orders, 'city').Oslo) }}"
+        sorted: "{{ join(map(sortBy(orders, 'total'), .id), ' ') }} | {{ join(map(sort(orders, 'total', 'desc'), .id), ' ') }}"
+        totals: "{{ sum(orders, 'total') }} {{ max(orders, 'total') }} {{ min(orders, 'total') }} {{ median(orders, 'total') }} {{ sum(map(orders, .total)) }}"
+        counts: "{{ count(orders) }} {{ count(orders, .city == 'Oslo') }} {{ len(first(orders, 2)) }} {{ last(orders, 2)[0].id }}"
+        places: "{{ indexOf(map(orders, .city), 'Bergen') }} {{ lastIndexOf(map(orders, .city), 'Oslo') }} {{ len(where(orders, 'city', 'Oslo')) }}"
+        range: "{{ 1..4 }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/lists/workflow.yaml" 2> "$TEST_DIR/lists.log") || cat "$TEST_DIR/lists.log"
+contains "groupBy takes the name of a field" '"groups": "Bergen Oslo 2"'
+contains "sortBy and sort take the name of a field and sort numbers in a text as numbers" '"sorted": "3 2 1 | 1 2 3"'
+contains "sum, max, min and median take the name of a field and read numbers in a text" '"totals": "50 30 7.5 12.5 50"'
+contains "count(list) is the number of items, first and last take a number of items" '"counts": "3 2 2 2"'
+contains "indexOf finds a value in a list and where selects by a text" '"places": "1 2 2"'
+contains "a field with only 1..4 is that list" '"range": ['
+OUTPUT=$(cd "$TEST_DIR/lists" && mkdir -p bad && sed "s/sum(orders, 'total')/sum(orders, 'city')/" workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" run bad/workflow.yaml 2>&1 || true)
+contains "a sum of a field that holds no number names the value" '"Oslo" is not a number; sum needs numbers'

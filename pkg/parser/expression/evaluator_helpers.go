@@ -157,7 +157,7 @@ func (e *Evaluator) addUtilityHelpers(evalEnv map[string]interface{}) {
 		}
 		threshold, ok := parseWhereThreshold(minVal)
 		if !ok {
-			return arr
+			return whereEqual(items, key, minVal)
 		}
 		return filterWhereItems(items, key, threshold)
 	}
