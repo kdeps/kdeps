@@ -101,7 +101,7 @@ jobs:
       # that read the docs run here: the YAML of each page passes kdeps
       # validate, and the CLI reference has the commands and flags of kdeps.
       - name: Check the examples and the CLI reference
-        run: go test ./cmd/ -run 'TestDocsExamplesValidate|TestDocsCLIReference' -count=1
+        run: go test ./cmd/ -run 'TestDocsExamplesValidate|TestDocsCLIReference|TestDocsComponentCatalog' -count=1
 
       - name: Nest v1 under v2
         run: |

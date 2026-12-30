@@ -98,6 +98,7 @@ const readingPath: [string, string, string][] = [
   ['Tutorials', 'Telegram bot', '/tutorials/telegram-bot'],
   ['Workflow basics', 'Workflow', '/workflow/'],
   ['Workflow basics', 'Resources', '/workflow/resources'],
+  ['Workflow basics', 'Find a component', '/workflow/components'],
   ['Workflow basics', 'Execution flow', '/workflow/execution-flow'],
   ['Workflow basics', 'workflow.yaml', '/workflow/configuration'],
   ['Workflow basics', 'Input sources', '/workflow/input-sources'],
@@ -574,6 +575,7 @@ export default defineConfig({
             { text: 'Overview', link: '/workflow/' },
             { text: 'Quickstart', link: '/workflow/quickstart' },
             { text: 'Resource catalog', link: '/workflow/resources' },
+            { text: 'Find a component', link: '/workflow/components' },
             { text: 'Execution flow', link: '/workflow/execution-flow' },
             { text: 'workflow.yaml', link: '/workflow/configuration' },
           ]

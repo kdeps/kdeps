@@ -70,9 +70,13 @@ func shouldUpdateSessionContext(r *stdhttp.Request, sessionID string) bool {
 	return sessionID != "" && GetSessionID(r.Context()) != sessionID
 }
 
+// isAPIResultMap reports whether a result is the envelope of an apiResponse
+// step, which always has success and data. The result of an exec or file step
+// also has success, with no data: it is the data of the reply, not an envelope.
 func isAPIResultMap(resultMap map[string]interface{}) bool {
 	_, hasSuccess := resultMap[jsonFieldSuccess]
-	return hasSuccess
+	_, hasData := resultMap[jsonFieldData]
+	return hasSuccess && hasData
 }
 
 func shouldEnableHotReload(devMode bool, watcher FileWatcher) bool {
