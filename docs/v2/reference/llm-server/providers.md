@@ -46,7 +46,7 @@ Azure and older-compat servers: see [LLM Backends - legacy token param](/workflo
 The GPT-5 and GPT-6 models think before they answer. They have these rules:
 
 - They do not accept `temperature` and `topP`. kdeps leaves them out and writes a warning in the log.
-- `gpt-6-luna`, `gpt-6-sol` and `gpt-5.6` call tools only without thinking. When a chat has tools and no `thinking:`, kdeps turns thinking off for the call.
+- `gpt-6-luna` and the older `gpt-6-sol` and `gpt-5.6` call tools only without thinking (`gpt-6.2-sol` in the table is a later model with no such limit). When a chat has tools and no `thinking:`, kdeps turns thinking off for the call.
 
 ## Anthropic (claude)
 

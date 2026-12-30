@@ -32,7 +32,7 @@ chat:
             pattern: TODO
 ```
 
-The judges read an answer 2 times at most. After that, the chat returns its last answer, and the output tells that the judges did not approve it: `get('notes').judges.approved` is `false`.
+The judges read an answer 2 times at most. After the second rejection, the chat writes one more answer and returns it. No judge read that answer, and the output tells that the judges did not approve it: `get('notes').judges.approved` is `false`.
 
 ## Read next
 

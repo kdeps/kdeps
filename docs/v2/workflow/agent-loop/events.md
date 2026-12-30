@@ -10,7 +10,9 @@ measure tokens --> compare to threshold --> fire action (compact / fold)
 # ~/.kdeps/events/auto-compact.yaml
 name: auto-compact
 on:
+  tokens: 30000            # used when kdeps does not know the size of the context window
   ctxWindowFraction: 0.75  # fire when the context window is 75% full
+  minTurns: 4              # not before 4 turns
 run: compact               # summarize the old turns
 ```
 

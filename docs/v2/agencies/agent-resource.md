@@ -1,6 +1,6 @@
 # Agent resource (delegation)
 
-The `agent:` resource calls a sibling agent's entire workflow within the same [agency](/agencies/) and returns that agent's `apiResponse` output. It is how one agent delegates a subtask to another specialized agent.
+The `agent:` resource calls a sibling agent's entire workflow within the same [agency](/agencies/) and returns the `response` of that agent's `apiResponse`. It is how one agent delegates a subtask to another specialized agent.
 
 ## Where it runs
 
@@ -13,7 +13,7 @@ It runs in a workflow. It is valid only between agents in the same `agency.yaml`
 actionId: delegate
 name: Ask the Research Agent
 agent:
-  name: research-agent          # metadata.name of the target agent in agency.yaml
+  name: research-agent          # metadata.name in the workflow.yaml of the target agent
   params:
     topic: "{{ get('q') }}"
     depth: deep
@@ -34,12 +34,12 @@ apiResponse:
 
 | Option | Description |
 |---|---|
-| `name` | `metadata.name` of the target agent's workflow, as declared in `agency.yaml` (required). It can be an expression: see [Select the agent at run time](#select-the-agent-at-run-time) |
+| `name` | `metadata.name` in the `workflow.yaml` of the target agent (required). The name of its folder does not count. It can be an expression: see [Select the agent at run time](#select-the-agent-at-run-time) |
 | `params` | Key-value pairs forwarded to the target agent. The target agent reads them via `get('key')`, same as it would read HTTP request fields |
 
 ## Output
 
-The `apiResponse` output of the target agent, with no change. `get('delegate')` gives you the same shape that the agent returns.
+The `response` of the target agent's `apiResponse`, with no change and with no `success` or `meta` around it. If the agent ends with `response: {greeting: "Hello"}`, then `get('delegate').greeting` is `Hello`.
 
 ### When the agent fails
 

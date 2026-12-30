@@ -55,7 +55,7 @@ pool:
 
 ```bash
 kdeps llm coordinator --ask "Why is the sky blue?"    # one answer, no server
-kdeps llm coordinator                                 # a server on port 8100
+kdeps llm coordinator                                 # a server on port 8100, for this computer only; add --host 0.0.0.0 for others
 kdeps llm client-config --save --url http://127.0.0.1:8100/v1 --model coordinator
 ```
 

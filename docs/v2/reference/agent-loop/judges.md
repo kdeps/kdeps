@@ -150,7 +150,7 @@ apiResponse:
 
 ## What a judge gets, and when the reviews end
 
-- Each judge uses the model of the chat and replies with a JSON verdict. It gets the prompt as the model got it and the answer, not the conversation.
+- Each judge uses the model of the chat, or the `subagent` model when you set one, and replies with a JSON verdict. It gets the prompt as the model got it and the answer, not the conversation.
 - When the reviews run out, the output is the last revision, which no judge read. The log shows a warning.
 - A judge that fails, or that replies without a verdict, approves: judges never make the step fail. The log shows a warning with the reason.
 
