@@ -177,7 +177,7 @@ You know more than the YAML shows. When a script or a command does not touch wha
 
 </div>
 
-Both resources need the key: a resource without it still runs alone. The resource waits for its `requires`, and for each key and output that its YAML names. For a resource with `items:`, the key also runs the [items at the same time](/reference/workflow/items#items-at-the-same-time).
+Both resources need the key: a resource without it still runs alone. The resource waits for its `requires`, and for each key and output that its YAML names. For a resource with `items:`, the key also runs the [items at the same time](/workflow/items#items-at-the-same-time).
 
 #### How many run at once
 

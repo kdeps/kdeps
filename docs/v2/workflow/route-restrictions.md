@@ -1,24 +1,403 @@
 # Route and method restrictions
 
-`methods:` and `routes:` under `validations:` set which requests run a step. For a request that does not match, kdeps skips the step: it does not run, and it gives no error.
+`methods:` and `routes:` under `validations:` set which requests run a step. For a request that does not match, kdeps skips the step: it does not run, it gives no error, and `get()` of its output gives nothing.
+
+The two lists have different jobs. `deploy.apiServer.routes` in `workflow.yaml` sets the addresses and methods that the server accepts. `validations:` sets which steps run for an accepted request.
+
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| Run a step only for POST, or only for GET | [HTTP method restrictions](#http-method-restrictions) |
+| Run a step only for some addresses | [Route restrictions](#route-restrictions) |
+| Know what `/users/*` matches | [Route patterns](#route-patterns) |
+| Read a part of the address, such as an id | [Path parameters](#path-parameters) |
+| Copy a complete API with five routes | [RESTful API example](#restful-api-example) |
+
+## HTTP method restrictions
+
+Limit a resource to specific HTTP methods using `methods:` inside the `validations:` block:
 
 ```yaml
 # resources/create-user.yaml
+actionId: createUser
 validations:
-  methods: [POST]              # only POST requests
-  routes: [/api/v1/users]      # only this address
+  methods: [POST]
+
+component:
+  name: sql
+  with:
+    connectionName: primary
+    query: "INSERT INTO users (name, email) VALUES (?, ?)"
+    params:
+      - "{{ get('name') }}"
+      - "{{ get('email') }}"
 ```
 
-| Route | Matches |
-| :--- | :--- |
-| `/api/v1/users` | that address only |
-| `/api/v1/users/*` | that address and each address below it |
-| `/api/v1/users/:id` | one part after `users`; `get('id')` gives its value |
+When a step has `methods:`:
+- The step runs only for a request with one of these methods.
+- For another method, kdeps skips the step.
+- If no route of `workflow.yaml` takes the method, the caller gets a `METHOD_NOT_ALLOWED` error, and no step runs.
 
-The server accepts only the addresses in `deploy.apiServer.routes` of `workflow.yaml`, so the address must match a route there too.
+### Common patterns
 
-## Read next
+**CRUD Operations:**
 
-- [Route and method restrictions reference](/reference/workflow/route-restrictions) - every key, option and detail
+```yaml
+# resources/create-item.yaml
+# Create - POST only
+actionId: createItem
+validations:
+  methods: [POST]
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "INSERT INTO items (name) VALUES (?)"
+    params: ["{{ get('name') }}"]
+
+---
+# resources/get-item.yaml
+# Read - GET only
+actionId: getItem
+validations:
+  methods: [GET]
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "SELECT * FROM items WHERE id = ?"
+    params: ["{{ get('id') }}"]
+
+---
+# resources/update-item.yaml
+# Update - PUT/PATCH
+actionId: updateItem
+validations:
+  methods: [PUT, PATCH]
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "UPDATE items SET name = ? WHERE id = ?"
+    params:
+      - "{{ get('name') }}"
+      - "{{ get('id') }}"
+
+---
+# resources/delete-item.yaml
+# Delete - DELETE only
+actionId: deleteItem
+validations:
+  methods: [DELETE]
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "DELETE FROM items WHERE id = ?"
+    params: ["{{ get('id') }}"]
+```
+
+## Route restrictions
+
+Limit a resource to specific URL routes using `routes:` inside the `validations:` block:
+
+```yaml
+# resources/admin-dashboard.yaml
+actionId: adminDashboard
+validations:
+  routes:
+    - /admin
+    - /admin/*
+
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "SELECT * FROM admin_stats"
+```
+
+### Route patterns
+
+| Pattern | Matches | Does Not Match |
+|---------|---------|----------------|
+| `/users` | `/users` | `/users/123` |
+| `/users/*` | `/users`, `/users/123`, `/users/a/b` | `/user` |
+| `/api/*` | `/api`, `/api/v1`, `/api/users/123` | `/users` |
+| `/api/v1/*` | `/api/v1`, `/api/v1/users` | `/api/v2/users` |
+| `/users/:id` | `/users/123`, and `get('id')` gives `123` | `/users`, `/users/a/b` |
+
+A pattern with `/*` matches the address before the `/*` too, and each address below it. If more than one step matches a request, each of them runs.
+
+### Examples
+
+**Version-specific API:**
+
+<div v-pre>
+
+```yaml
+# resources/api-v1-handler.yaml
+# V1 API handler
+actionId: apiV1Handler
+validations:
+  routes: [/api/v1/*]
+chat:
+  context:
+    prompt: "V1 API: {{ get('q') }}"
+
+---
+# resources/api-v2-handler.yaml
+# V2 API handler (different model)
+actionId: apiV2Handler
+validations:
+  routes: [/api/v2/*]
+chat:
+  context:
+    prompt: "V2 API with enhanced model: {{ get('q') }}"
+```
+
+</div>
+
+**Admin vs Public routes:**
+
+```yaml
+# resources/public-content.yaml
+# Public content
+actionId: publicContent
+validations:
+  routes:
+    - /public/*
+    - /
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "SELECT * FROM content WHERE is_public = true"
+
+---
+# resources/admin-content.yaml
+# Admin content (requires a header)
+actionId: adminContent
+validations:
+  routes: [/admin/*]
+  check:
+    - get('X-Team', 'header') != ''
+  error:
+    code: 401
+    message: "The X-Team header is required"
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "SELECT * FROM content"
+```
+
+## Combining restrictions
+
+Combine method and route restrictions for precise control:
+
+```yaml
+# resources/user-create.yaml
+actionId: userCreate
+validations:
+  methods: [POST]
+  routes: [/api/users]
+
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "INSERT INTO users (name, email) VALUES (?, ?)"
+    params:
+      - "{{ get('name') }}"
+      - "{{ get('email') }}"
+
+---
+# resources/user-get.yaml
+actionId: userGet
+validations:
+  methods: [GET]
+  routes: [/api/users/*]
+
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "SELECT * FROM users WHERE id = ?"
+    params: ["{{ get('id') }}"]
+```
+
+## Path parameters
+
+A part of a route path that starts with a colon is a parameter. It matches any one part of the address, and `get()` returns the value:
+
+```yaml
+# workflow.yaml
+deploy:
+  apiServer:
+    routes:
+      - path: /api/users/:id
+        methods: [GET]
+      - path: /api/users/:id/posts/:post
+        methods: [GET]
+```
+
+```yaml
+# resources/get-user.yaml
+actionId: getUser
+validations:
+  routes: [/api/users/:id]
+  rules:
+    - field: id
+      type: integer
+apiResponse:
+  response:
+    user: "{{ get('id') }}"
+```
+
+`GET /api/users/7` gives `get('id')` the value `7`. `?id=8` in the address does not change it.
+
+- `validations.rules`, `required` and `params` treat a path parameter as a query parameter.
+- When two routes match, the more exact one answers: `/api/users/new` before `/api/users/:id`, and `/api/users/:id` before `/api/users/*`. That route also decides if `public: true` applies.
+- Write `:id`, not `{id}`. `kdeps validate` finds the difference.
+
+## RESTful API example
+
+A complete API for users in a database. Each step runs for one method and one route. The last step returns the result of the step that ran.
+
+**workflow.yaml:**
+```yaml
+# workflow.yaml
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: rest-api
+  version: "1.0.0"
+  targetActionId: response
+deploy:
+  apiServer:
+    portNum: 16395
+    routes:
+      - path: /api/users
+        methods: [GET, POST]
+      - path: /api/users/:id
+        methods: [GET, PUT, DELETE]
+```
+
+**resources/list-users.yaml:**
+```yaml
+# resources/list-users.yaml
+actionId: listUsers
+validations:
+  methods: [GET]
+  routes: [/api/users]
+component:
+  name: sql
+  with:
+    connectionName: db
+    query: "SELECT * FROM users LIMIT 100"
+```
+
+**resources/create-user.yaml:**
+```yaml
+# resources/create-user.yaml
+actionId: createUser
+validations:
+  methods: [POST]
+  routes: [/api/users]
+  required: [name, email]
+component:
+  name: sql
+  with:
+    connectionName: db
+    query: "INSERT INTO users (name, email) VALUES (?, ?)"
+    params:
+      - "{{ get('name') }}"
+      - "{{ get('email') }}"
+```
+
+**resources/get-user.yaml:**
+```yaml
+# resources/get-user.yaml
+actionId: getUser
+validations:
+  methods: [GET]
+  routes: [/api/users/:id]
+component:
+  name: sql
+  with:
+    connectionName: db
+    query: "SELECT * FROM users WHERE id = ?"
+    params: ["{{ get('id') }}"]
+```
+
+**resources/update-user.yaml:**
+```yaml
+# resources/update-user.yaml
+actionId: updateUser
+validations:
+  methods: [PUT]
+  routes: [/api/users/:id]
+component:
+  name: sql
+  with:
+    connectionName: db
+    query: "UPDATE users SET name = ?, email = ? WHERE id = ?"
+    params:
+      - "{{ get('name') }}"
+      - "{{ get('email') }}"
+      - "{{ get('id') }}"
+```
+
+**resources/delete-user.yaml:**
+```yaml
+# resources/delete-user.yaml
+actionId: deleteUser
+validations:
+  methods: [DELETE]
+  routes: [/api/users/:id]
+component:
+  name: sql
+  with:
+    connectionName: db
+    query: "DELETE FROM users WHERE id = ?"
+    params: ["{{ get('id') }}"]
+```
+
+**resources/response.yaml:**
+```yaml
+# resources/response.yaml
+actionId: response
+flow:
+  requires: [listUsers, createUser, getUser, updateUser, deleteUser]
+apiResponse:
+  success: true
+  response:
+    list: get('listUsers')         # nothing, unless the request was GET /api/users
+    created: get('createUser')
+    user: get('getUser')
+    updated: get('updateUser')
+    deleted: get('deleteUser')
+```
+
+`GET /api/users/1` runs only `getUser`. The other four keys of the response are `null`:
+
+```json
+{"success": true, "data": {"user": {"columns": ["id", "name", "email"], "data": [{"id": 1, "name": "Ann", "email": "ann@example.com"}], "rowsAffected": 1}, "list": null, "created": null, "updated": null, "deleted": null}}
+```
+
+`db` is a connection in `sql_connections` of `~/.kdeps/config.yaml`. See [SQL connections](/reference/advanced-config#sql-connections).
+
+## Best practices
+
+1. **Be Specific**: Use exact routes when possible, not wildcards
+2. **Combine with [`check`](/reference/glossary#check)**: Add preflight validation for secure endpoints
+3. **Handle All Methods**: Make sure that each expected method has a resource
+4. **Use [`skip`](/reference/glossary#skip) as Fallback**: For complex routing logic, combine with `skip` conditions
+
+## See also
+
 - [Validation and control flow](/workflow/validation) - Full `validations:` block reference
+- [Data access](/reference/workflow/data-access#the-request-object) - the `request` object
 - [Workflow configuration](/workflow/configuration) - Route configuration
+- [Resources overview](/workflow/resources) - Resource basics

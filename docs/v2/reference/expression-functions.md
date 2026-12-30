@@ -300,7 +300,7 @@ session()                    # Get all session data
 Deletes every value of the session. Use it for a logout.
 
 ### RenewSession()
-Gives the session a new ID and keeps its values. Use it for a login, before the first `set()`. See [Log in and log out](/reference/workflow/sessions#log-in-and-log-out).
+Gives the session a new ID and keeps its values. Use it for a login, before the first `set()`. See [Log in and log out](/workflow/sessions#log-in-and-log-out).
 
 ```yaml
 # resources/logout.yaml (part)
@@ -330,7 +330,7 @@ A workflow can keep facts from one run to the next. These functions work in each
 
 An entry has the fields `key`, `value`, `type`, `createdAt` and `updatedAt`. For example, `memory_search('color')[0].value` is the best match, and `map(memory_list(), .key)` lists the keys.
 
-Each entry is a note in the knowledge vault: `~/.kdeps/notes/projects/<project>/memory/`. The project is the folder that you start kdeps in. All callers of the workflow share one memory. For values of one caller, use [`set(..., 'session')`](/reference/workflow/sessions).
+Each entry is a note in the knowledge vault: `~/.kdeps/notes/projects/<project>/memory/`. The project is the folder that you start kdeps in. All callers of the workflow share one memory. For values of one caller, use [`set(..., 'session')`](/workflow/sessions).
 
 <div v-pre>
 
