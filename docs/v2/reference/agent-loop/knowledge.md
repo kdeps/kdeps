@@ -154,7 +154,7 @@ knowledge:
 
 - The key of the project is the workflow name in `metadata`. The first logged run creates `projects/<name>/` with a `workflow` row for the folder it ran from. The same workflow run elsewhere logs to the same project.
 - Each chat call adds `- 14:02:11 <prompt> -> <reply>` to `sessions/<date> <name> runs.md`.
-- A resource with `knowledge: false` neither recalls nor writes.
+- A chat with `knowledge: false` under `rag:` neither recalls nor writes.
 - Run logs join the graph on the next refresh (a chat call or a vault search).
 
 ## Projects

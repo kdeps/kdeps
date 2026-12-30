@@ -25,6 +25,7 @@ import (
 	"strconv"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -183,4 +184,34 @@ func TestSheetTools_StayInTheWorkspace(t *testing.T) {
 	_, err = SheetWrite(t.Context(), map[string]any{"file_path": outside, "rows": []any{}})
 	require.ErrorContains(t, err, "escapes workspace root")
 	assert.Equal(t, []string{"/a"}, FilePaths(toolSheetWrite, map[string]any{"file_path": "/a"}))
+}
+
+// A rename that is denied for a moment, as on Windows while a scanner has the
+// file open, is tried again. Any other error, and a file that stays open, is
+// an error.
+func TestRenameOver_TriesAgainWhenDenied(t *testing.T) {
+	denied := &os.LinkError{Op: "rename", Old: "a", New: "b", Err: os.ErrPermission}
+	calls, waited := 0, time.Duration(0)
+	sleep := func(d time.Duration) { waited += d }
+	err := renameOver(func(string, string) error {
+		calls++
+		if calls < 3 {
+			return denied
+		}
+		return nil
+	}, sleep, "a", "b")
+	require.NoError(t, err)
+	assert.Equal(t, 3, calls)
+	assert.Equal(t, 60*time.Millisecond, waited)
+
+	calls = 0
+	err = renameOver(func(string, string) error { calls++; return os.ErrNotExist }, sleep, "a", "b")
+	require.ErrorIs(t, err, os.ErrNotExist)
+	assert.Equal(t, 1, calls, "an error that a wait does not help is not tried again")
+
+	calls, waited = 0, 0
+	err = renameOver(func(string, string) error { calls++; return denied }, sleep, "a", "b")
+	require.ErrorIs(t, err, os.ErrPermission)
+	assert.Equal(t, 10, calls)
+	assert.Equal(t, 1100*time.Millisecond, waited)
 }

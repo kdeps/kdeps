@@ -703,3 +703,46 @@ contains "indexOf finds a value in a list and where selects by a text" '"places"
 contains "a field with only 1..4 is that list" '"range": ['
 OUTPUT=$(cd "$TEST_DIR/lists" && mkdir -p bad && sed "s/sum(orders, 'total')/sum(orders, 'city')/" workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" run bad/workflow.yaml 2>&1 || true)
 contains "a sum of a field that holds no number names the value" '"Oslo" is not a number; sum needs numbers'
+
+# List functions: numbers in a row, batches, one field of each record, counts,
+# sets and statistics.
+mkdir -p "$TEST_DIR/listfn"
+cat > "$TEST_DIR/listfn/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: listfn-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('orders', fromCSV('id,city,total\n1,Oslo,30\n2,Bergen,12.5\n3,Oslo,7.5'))
+      - set('totals', pluck(orders, 'total'))
+    apiResponse:
+      response:
+        range: "{{ join(range(3), ' ') }} | {{ join(range(0, 100, 50), ' ') }} | {{ join(range(3, 1), ' ') }}"
+        parts: "{{ json(chunk(range(5), 2)) }} {{ json(window(range(3), 2)) }} {{ join(drop(range(4), 2), ' ') }} {{ nth(range(4), -1) }}"
+        beside: "{{ json(zip(['tea', 'milk'], [3, 2])) }} {{ json(transpose([[1, 2], [3, 4]])) }}"
+        fields: "{{ join(pluck(orders, 'city'), ' ') }} | {{ json(pick(orders, 'id')[0]) }} | {{ json(omit(orders[1], 'id', 'total')) }} | {{ keyBy(orders, 'id')['2'].city }}"
+        counts: "{{ json(countBy(orders, 'city')) }} {{ maxBy(orders, 'total').id }} {{ minBy(orders, 'total').id }} {{ len(uniqBy(orders, 'city')) }}"
+        sets: "{{ json(unique([1, 1, 2])) }} {{ json(compact([1, null, '', 0])) }} {{ json(without([1, 2, 3], 2)) }} {{ json(difference([1, 2, 3], [2, 5])) }} {{ json(intersection([1, 2, 3], [2, 3, 5])) }} {{ json(union([1, 2], [2, 3])) }} {{ includes([1, 2], 2) }} {{ json(append([1], 2)) }} {{ json(prepend([1], 0)) }}"
+        stats: "{{ stddev([2, 4, 4, 4, 5, 5, 7, 9], 'population') }} {{ variance([1, 2, 3, 4], 'population') }} {{ percentile(totals, 50) }} {{ json(mode([1, 2, 2, 3])) }} {{ product([2, 3, 4]) }} {{ json(runningTotal([1, 2, 3.5])) }} {{ stats(totals).count }} {{ stats(totals).sum }} {{ stats(totals).median }}"
+        pipe: "{{ orders | pluck('city') | unique | len }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/listfn/workflow.yaml" 2> "$TEST_DIR/listfn.log") || cat "$TEST_DIR/listfn.log"
+contains "numbers in a row, with a step, and down" '"range": "1 2 3 | 0 50 100 | 3 2 1"'
+contains "batches, runs of items, a list without its start, and the last item" '"parts": "[[1,2],[3,4],[5]] [[1,2],[2,3]] 3 4 4"'
+contains "two lists side by side, and rows as columns" '"beside": "[[\"tea\",3],[\"milk\",2]] [[1,3],[2,4]]"'
+contains "one field of each record, some fields, and a record by its id" '"fields": "Oslo Bergen Oslo | {\"id\":1} | {\"city\":\"Bergen\"} | Bergen"'
+contains "how many of each, and the record with the highest and lowest field" '"counts": "{\"Bergen\":1,\"Oslo\":2} 1 3 2"'
+contains "each value one time, no empty items, and what lists share" '"sets": "[1,2] [1,0] [1,3] [1,3] [2,3] [1,2,3] true [1,2] [0,1]"'
+contains "spread, a percentile, the most common value, a product and running totals" '"stats": "2 1.25 12.5 [2] 24 [1,3,6.5] 3 50 12.5"'
+contains "a list that goes to one function after another" '"pipe": 2'
+OUTPUT=$(cd "$TEST_DIR/listfn" && mkdir -p bad && sed "s/chunk(range(5), 2)/array_chunk(range(5), 2)/; s/countBy(orders, 'city')/value_counts(orders)/; s/stddev(/stdev(/" \
+    workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate gives the function for array_chunk()" "write chunk(list, 10)"
+contains "validate gives the function for value_counts()" "write countBy(list), or countBy(list, 'field')"
+contains "validate gives the function for stdev()" "write stddev(list), or stddev(list, 'population')"
+OUTPUT=$(cd "$TEST_DIR/listfn" && sed "s/percentile(totals, 50)/percentile(pluck(orders, 'city'), 50)/" workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" run bad/workflow.yaml 2>&1 || true)
+contains "statistics of a field that holds no number name the value" '"Oslo" is not a number; percentile needs a list of numbers'

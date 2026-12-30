@@ -1,3 +1,7 @@
+---
+searchWords: tokens used token count how many tokens cost money spend bill price usage
+---
+
 # Usage and cost
 
 A hosted model costs money for each token. kdeps counts the tokens of every model call: the prompt, the answer, tool rounds, judges, subagents, and the agents that a step calls.

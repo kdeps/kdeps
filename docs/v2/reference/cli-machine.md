@@ -176,14 +176,22 @@ Tab completes the names that a command takes:
 |---|---|
 | `kdeps add` | `chat`, `connector`, the components of the project and the installed ones |
 | `kdeps model` | Model names; the sizes of a local model (`qwen3:4b`) after you type its name |
-| `kdeps info`, `kdeps uninstall`, `kdeps update` | Installed components, agents and assets |
-| `kdeps install` | Assets, such as `tools/calculator`. It does not ask the registry: use `kdeps search` |
+| `kdeps explain` | The keys of a workflow file, one part of the path at a time: `ch` gives `chat`, and `chat.` gives `chat.loop`, `chat.model` and the other keys below it. Also the components and their inputs |
+| `kdeps functions` | The functions of expressions, each with what it gives |
+| `kdeps eval` | A function for a name that you started: `upp` gives `upper(` |
+| `kdeps info`, `kdeps uninstall`, `kdeps update` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
+| `kdeps install`, `kdeps buy`, `kdeps edit` | The packages of the registries that are on this computer (`kdeps update` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
+| `kdeps run`, `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
 | `kdeps approve`, `kdeps reject` | The runs that wait for a person |
 | `kdeps secret rm` | Secrets in the vault, when `KDEPS_VAULT_PASSWORD` or `KDEPS_VAULT_PASSWORD_FILE` is set |
 | `kdeps instrument show`, `kdeps instrument rm` | Recorded sessions |
-| `--template`, `--format`, `--gpu`, `--engine`, `--backend` | The values of the flag |
+| `--template`, `--format`, `--gpu`, `--engine`, `--backend`, `--for`, `--type` | The values of the flag |
+| `kdeps run --listener`, `kdeps run --tick` | The listeners of the project in the folder, or of the project that the line names |
+| `kdeps run --skill`, `kdeps run --prompt` | The skills and the prompt templates on this computer and in the folder |
+| `kdeps config --set` | The names of the settings, each with `=` after it |
+| `--dir`, `--vault` | Folders |
 
-Where a command takes a file, Tab completes files. Tab does not ask a question and does not download anything.
+Where a command takes a file, Tab completes files. Where it takes nothing, or a value of your own such as a port or a text to search for, Tab offers nothing: the files of the folder are not what the command wants. Tab does not ask a question and does not download anything.
 
 ## `kdeps doctor`
 

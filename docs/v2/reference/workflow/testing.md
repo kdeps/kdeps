@@ -77,7 +77,7 @@ evals:
 Run it:
 
 ```bash
-kdeps test .                   # or: kdeps test workflow.yaml
+kdeps test                     # or with a path: kdeps test ../my-agent
 ```
 
 ```text

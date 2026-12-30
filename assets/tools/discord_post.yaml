@@ -1,6 +1,7 @@
-version: 1.2.0
+version: 1.2.1
 kdeps: ">=3.39.1"
 description: 'Write to the Discord API: POST a JSON body to https://discord.com/api/v10/PATH and return the JSON. Use it to send messages and add reactions. Requires DISCORD_BOT_TOKEN or the vault secret discord_bot_token.'
+outputFormat: 'the JSON of Discord. A sent message: {"id", "channel_id", "content", "author", "timestamp"}. Empty when Discord sends no content'
 parameters:
   path:
     type: string

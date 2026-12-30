@@ -1,6 +1,7 @@
-version: 1.2.0
+version: 1.2.1
 kdeps: ">=3.39.1"
 description: 'Write to the Slack Web API: POST a JSON body to https://slack.com/api/METHOD and return the JSON. Use it to send, update and delete messages and to add reactions. A call that Slack refuses is an error with the reason. Requires SLACK_BOT_TOKEN, SLACK_TOKEN or the vault secret slack_token.'
+outputFormat: 'the JSON of Slack. A sent message: {"ok": true, "channel", "ts", "message": {"text", "user", "ts"}}; ts is the ID of the message, for a thread, a change or a reaction'
 parameters:
   path:
     type: string

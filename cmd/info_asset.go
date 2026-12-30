@@ -36,13 +36,16 @@ import (
 // componentsAssetSet is the asset set of the kdeps components.
 const componentsAssetSet = "components"
 
+// toolsAssetSet is the asset set of the tools that a model can call.
+const toolsAssetSet = "tools"
+
 // assetModes names where a set is used, for kdeps info.
 //
 //nolint:gochecknoglobals // fixed table
 var assetModes = map[string]string{
-	"agent":    "agent mode",
-	"workflow": "workflow mode",
-	"both":     "workflow and agent mode",
+	"agent":    "the agent loop",
+	"workflow": "workflows",
+	"both":     "workflows and the agent loop",
 	"cli":      "the kdeps CLI",
 }
 
@@ -120,6 +123,19 @@ func assetInfo(ref string) (string, bool) {
 	return b.String(), true
 }
 
+// assetInfoByName is assetInfo for the bare name of a kdeps component or tool,
+// as kdeps add and a step write it: "http_request" is components/http_request.
+// A component comes before a tool of the same name: it shows the inputs.
+func assetInfoByName(name string) (string, bool) {
+	for _, set := range []string{componentsAssetSet, toolsAssetSet} {
+		items, _ := assets.Items(set, assets.Root())
+		if slices.ContainsFunc(items, func(it assets.Item) bool { return it.Name == name && !it.Removed }) {
+			return assetInfo(assets.ID(set, name))
+		}
+	}
+	return "", false
+}
+
 // infoComponent is the kdeps component set/name when set is the components
 // set, else nil. A published component that is not on this computer is
 // downloaded, as its first use in a project does: kdeps info shows its inputs.
@@ -153,6 +169,7 @@ func writeComponentUsage(b *strings.Builder, comp *domain.Component) {
 	b.WriteString("```yaml\n")
 	b.WriteString(comp.CallYAML(name))
 	b.WriteString("```\n")
+	writeComponentResult(b, comp)
 }
 
 func writeAssetDetails(b *strings.Builder, set string, info assets.SetInfo) {

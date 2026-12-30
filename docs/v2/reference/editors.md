@@ -94,6 +94,10 @@ To have them in the Problems list of VS Code, save this as `.vscode/tasks.json` 
 
 While you work on an agent, `kdeps run --dev` does the same check at each save.
 
+## In a terminal
+
+[`kdeps explain`](/reference/cli-dev#kdeps-explain) shows the same descriptions with no editor: `kdeps explain chat.loop` says what a key does and lists the keys below it, `kdeps explain timeout` finds a key by a word, and `kdeps explain http_request` shows the inputs of a component. The [key list](/reference/key-list) has every key on one page.
+
 ## Coding agents
 
-A coding agent (Claude Code, Cursor, Codex) can read the same schemas. `kdeps schema resource` prints every key of a step with its description, and `kdeps validate --format json` gives it the mistakes with their lines. The `AGENTS.md` that `kdeps new` writes tells it so. See [AI-assisted authoring](/reference/ai-assisted-authoring).
+A coding agent (Claude Code, Cursor, Codex) can read the same descriptions. [`kdeps explain chat.loop`](/reference/cli-dev#kdeps-explain) says what a key does and lists the keys below it, `kdeps explain --json` prints every key, `kdeps schema resource` prints the JSON Schema of a step, and `kdeps validate --format json` gives it the mistakes with their lines. The `AGENTS.md` that `kdeps new` writes tells it so. See [AI-assisted authoring](/reference/ai-assisted-authoring).

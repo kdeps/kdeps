@@ -43,7 +43,9 @@ Whichever backend you pick - cloud (OpenAI, Anthropic, Groq, ...) or local (llam
 
 ## The default: llamafile (file backend)
 
-With no configuration at all, chat resources run on the `file` backend: the
+With no configuration at all, a chat that names no `model:` runs on PyBot, a
+rule-based chatbot for a first test. It is not a language model. A chat that
+names a model alias from the table below runs on the `file` backend: the
 model is a [llamafile](https://github.com/Mozilla-Ocho/llamafile) - a single
 self-contained binary that kdeps downloads, caches in `~/.kdeps/models/`, and
 serves as a local OpenAI-compatible server. No ollama, no GPU, no API key.
@@ -59,7 +61,7 @@ part of the alias so you can trade size for quality:
 
 | Alias | Model | Quant | Size |
 |-------|-------|-------|------|
-| `llama3.2` / `llama3.2:1b` | Llama 3.2 1B Instruct (default) | Q4_K_M | ~1.1 GB |
+| `llama3.2` / `llama3.2:1b` | Llama 3.2 1B Instruct | Q4_K_M | ~1.1 GB |
 | `ministral3` / `ministral3:3b` | Ministral 3 3B Instruct | Q4_K_M | ~3.1 GB |
 | `llama3.2:1b-q6` | Llama 3.2 1B Instruct | Q6_K | ~1.3 GB |
 | `llama3.2:1b-q8` | Llama 3.2 1B Instruct | Q8_0 | ~1.6 GB |

@@ -90,13 +90,25 @@ func detectPatternMistakes(workflow *domain.Workflow) []AnalysisIssue {
 }
 
 func unknownFunctionMessage(name string) string {
-	hint := "see https://kdeps.com/reference/expression-functions"
-	if use := otherLanguages(name); use != "" {
-		hint = "write " + use
-	} else if c := suggest.Closest(name, expression.Functions()); c != "" {
-		hint = fmt.Sprintf("did you mean %s()?", c)
+	hint := FunctionHint(name)
+	if hint == "" {
+		hint = "kdeps functions lists them, and so does https://kdeps.com/reference/expression-functions"
 	}
 	return fmt.Sprintf("an expression calls %s(), which is not a function of kdeps; %s", name, hint)
+}
+
+// FunctionHint says what to write in the place of name, which is not a
+// function of kdeps: how kdeps writes a function that other languages have
+// under this name, or the function with a name close to it. It is "" when
+// kdeps has nothing like it.
+func FunctionHint(name string) string {
+	if use := otherLanguages(name); use != "" {
+		return "write " + use
+	}
+	if c := suggest.Closest(name, expression.Functions()); c != "" {
+		return fmt.Sprintf("did you mean %s()?", c)
+	}
+	return ""
 }
 
 // otherLanguages returns how kdeps writes a function that other languages have
@@ -131,7 +143,7 @@ func otherLanguages(name string) string {
 		return "fromJSONL(text)"
 	case "tondjson", "writejsonl":
 		return "toJSONL(rows)"
-	case "jsonpath", "jq", "dig", "pluck", "getpath":
+	case "jsonpath", "jq", "dig", "getpath":
 		return "safe(value, 'orders[0].customer.name')"
 	case "markdown", "md", "markdowntohtml", "md2html", "mdtohtml", "rendermarkdown", "marked", "markdownify":
 		return "toHTML(markdown)"
@@ -241,7 +253,7 @@ func digestNames(name string) string {
 	case "randint", "randomint", "rand", "randrange", "randomnumber", "randomrange", "randominteger", "dice",
 		"rolldice", "randbetween":
 		return "random(1, 6)"
-	case "choice", "randomchoice", "pick", "pickone", "randomitem", "randomelement", "choose", "oneof",
+	case "choice", "randomchoice", "pickone", "randomitem", "randomelement", "choose", "oneof",
 		"pickrandom", "randompick":
 		return "sample(list)"
 	case "choices", "randomsample", "picksome", "samplesize":
@@ -367,7 +379,7 @@ func amountNames(name string) string {
 		return "convert(20, 'c', 'f')"
 	case "pluralize", "pluralise", "ngettext", "inflect", "pluralform", "count_noun", "pluralword":
 		return "plural(count, 'file')"
-	case "ordinalize", "nth", "toordinal", "ordinalsuffix", "withordinal", "ordinal_suffix":
+	case "ordinalize", "toordinal", "ordinalsuffix", "withordinal", "ordinal_suffix":
 		return "ordinal(3)"
 	default:
 		return mathNames(name)
@@ -391,7 +403,7 @@ func mathNames(name string) string {
 	case "avg", "average", "avrg", "arithmeticmean":
 		return "mean(list)"
 	case "abbreviate", "shortnumber", "humannumber", "humanizenumber", "abbreviatenumber", "nformatter",
-		"intword", "numerize", "kformat", "formatcompact", "number_to_human", "compactnumber", "compact",
+		"intword", "numerize", "kformat", "formatcompact", "number_to_human", "compactnumber",
 		"shortennumber":
 		return "formatNumber(number, 'compact')"
 	case "minmax", "limit", "bound", "constrain", "clip", "between":
@@ -508,7 +520,7 @@ func countryNames(name string) string {
 		"validatezip", "ispostalcode", "validatepostalcode", "isvalidpostalcode", "validpostalcode", "checkpostcode",
 		"checkzip", "validatezipcode", "is_postcode":
 		return "isPostcode(text, 'US')"
-	case "postcode", "zip", "zipcode", "postalcode", "formatpostcode", "normalizepostcode", "parsezip",
+	case "postcode", "zipcode", "postalcode", "formatpostcode", "normalizepostcode", "parsezip",
 		"formatzip", "normalizezip", "parsepostalcode", "formatpostalcode", "tidypostcode", "cleanpostcode":
 		return "parsePostcode(text, 'GB').postcode"
 	case "validateaddress", "validaddress", "isvalidaddress", "isaddress", "verifyaddress", "addressvalid",
@@ -626,6 +638,148 @@ func layoutNames(name string) string {
 	case "chars", "characters", "tochars", "chararray", "tochararray", "str_split", "letters":
 		return "split(text, '')"
 	default:
+		return listNames(name)
+	}
+}
+
+// listNames is otherLanguages for the functions that sort, group, count and
+// change a list.
+func listNames(name string) string {
+	switch strings.ToLower(name) {
+	case "sumby", "sum_by", "sumof", "arraysum", "array_sum", "total", "sumall", "addall", "sumfield":
+		return "sum(list), or sum(list, 'field') for a field of each record"
+	case "meanby", "averageby", "avgby", "mean_by", "avg_by":
+		return "mean(list, 'field')"
+	case "group_by", "group", "groupedby", "groupon", "array_group_by", "bucket":
+		return "groupBy(list, 'field')"
+	case "sort_by", "orderby", "order_by", "sortbyfield", "sortdesc", "rsort", "arsort", "usort", "sortbydesc",
+		"orderbydesc", "sortwith":
+		return "sortBy(list, 'field'), or sortBy(list, 'field', 'desc') for the highest first"
+	case "sorted", "array_sort", "asort", "sortasc", "natsort", "order":
+		return "sort(list), or sort(list, 'desc')"
+	case "reversed", "array_reverse", "reverselist":
+		return "reverse(list)"
+	case "distinct", "dedupe", "dedup", "deduplicate", "removeduplicates", "array_unique", "toset", "set",
+		"uniq_", "uniquevalues", "nub", "dropduplicates", "drop_duplicates":
+		return "unique(list)"
+	case "uniqueby", "distinctby", "unique_by", "dedupeby", "uniq_by", "distinct_by", "dedupby":
+		return "uniqBy(list, 'field')"
+	case "frequencies", "tally", "valuecounts", "value_counts", "counter", "countvalues", "array_count_values",
+		"count_by", "frequency", "freq", "occurrencesof", "countgroups":
+		return "countBy(list), or countBy(list, 'field')"
+	case "indexby", "index_by", "key_by", "tomap", "todict", "associateby", "lookupby", "byid", "mapby",
+		"tolookup":
+		return "keyBy(list, 'field')"
+	case "column", "array_column", "getfield", "extractfield", "fieldvalues", "mapfield", "pluckfield",
+		"collectfield", "valuesof", "property":
+		return "pluck(list, 'field')"
+	case "slice", "subarray", "sublist", "array_slice", "substrlist", "listslice":
+		return "list[1:3] for the items 1 and 2, drop(list, 2) or first(list, 2)"
+	case "skip", "offset", "tail", "rest", "dropfirst", "skipfirst", "withoutfirst", "removefirst", "shift":
+		return "drop(list, 2)"
+	case "takelast", "lastn", "takeright", "last_n", "tailn":
+		return "last(list, 2)"
+	case "head", "firstn", "takefirst", "first_n", "limit_", "headn", "toplist":
+		return "first(list, 2)"
+	case "push", "add", "array_push", "appendto", "conj", "pushback", "addtolist", "additem", "push_back",
+		"listappend":
+		return "append(list, value)"
+	case "unshift", "array_unshift", "pushfront", "cons", "addfirst", "push_front", "insertfirst":
+		return "prepend(list, value)"
+	case "array_merge", "extend", "addall_", "concatenate", "merge_lists", "joinlists", "combinelists",
+		"listconcat":
+		return "concat(a, b)"
+	case "flat", "flatmap", "array_flatten", "flattendeep", "flatten_deep", "collapse":
+		return "flatten(lists)"
+	default:
+		return memberNames(name)
+	}
+}
+
+// memberNames is otherLanguages for the functions that say what a list has.
+func memberNames(name string) string {
+	switch strings.ToLower(name) {
+	case "isempty", "is_empty", "empty", "isnil", "isnull", "isnone":
+		return "isBlank(value)"
+	case "size", "length", "sizeof", "array_length", "cardinality", "listlen", "itemcount", "numitems", "count_":
+		return "len(list)"
+	case "has", "inarray", "in_array", "include", "contain", "member", "ismember", "array_contains",
+		"listcontains", "hasitem", "isin", "is_in", "hasvalue_", "oneofthem":
+		return "includes(list, value), or list contains value"
+	case "position", "array_search", "indexin", "list_index", "find_index_of", "placeof":
+		return "indexOf(list, value)"
+	case "remove", "removeitem", "pull", "exclude", "reject", "removevalue", "deletevalue", "array_without",
+		"listremove":
+		return "without(list, value)"
+	case "array_diff", "subtract", "minus", "except", "setdifference", "relativecomplement", "listdiff", "notin",
+		"set_difference":
+		return "difference(list, other)"
+	case "intersect", "array_intersect", "common", "overlap", "setintersection", "inboth", "set_intersection",
+		"shared":
+		return "intersection(list, other)"
+	case "setunion", "merge_unique", "unionall", "combineunique", "set_union", "array_union":
+		return "union(list, other)"
+	default:
+		return setNames(name)
+	}
+}
+
+// setNames is otherLanguages for the functions for parts of a list, sets,
+// records and statistics.
+func setNames(name string) string {
+	switch strings.ToLower(name) {
+	case "partition", "splitby", "bifurcate", "separate":
+		return "filter(list, .paid) for the items that match, and filter(list, !.paid) for the others"
+	case "batch", "chunks", "split_every", "inbatches", "array_chunk", "partitionall", "eachslice", "each_slice",
+		"batches", "chunked", "splitevery", "groupsof", "in_groups_of", "paginate":
+		return "chunk(list, 10)"
+	case "sliding", "rollingwindow", "pairwise", "pairs", "aperture", "eachcons", "each_cons", "rolling",
+		"windowed", "slidingwindow", "bigrams", "ngrams":
+		return "window(list, 2)"
+	case "times", "sequence", "seq", "arange", "linspace", "generate_series", "xrange", "iota", "upto",
+		"numberlist", "series", "intrange":
+		return "range(5), range(2, 10) or range(0, 100, 25)"
+	case "zipobject", "array_combine", "zipmap", "zip_object", "objectfromkeys", "zipdict", "tomapfrom":
+		return "fromPairs(zip(keys, values))"
+	case "unzip", "flip", "columnsof", "zip_", "rotatetable", "tocolumns":
+		return "transpose(rows)"
+	case "select", "selectkeys", "only", "array_only", "project", "subset", "slice_keys", "pickfields", "keep",
+		"keepkeys":
+		return "pick(record, 'name', 'email')"
+	case "exclude_keys", "without_keys", "removekeys", "dropkeys", "deletekeys", "unset", "array_except",
+		"omitkeys", "withoutkeys", "removefield", "dropfield":
+		return "omit(record, 'password')"
+	case "removeempty", "removenull", "removenulls", "dropna", "filternull", "array_filter", "nonnull", "notnull",
+		"removeblank", "reject_blank", "compactlist", "filterempty", "dropempty", "dropnull":
+		return "compact(list)"
+	case "at", "elementat", "element_at", "getat", "nthitem", "itemat", "valueat", "array_get":
+		return "nth(list, 0), or nth(list, -1) for the last item"
+	case "argmin", "lowest", "smallest", "cheapest", "min_by", "lowestby", "smallestby":
+		return "minBy(list, 'field') for the record, or min(list, 'field') for the value"
+	case "argmax", "highest", "largest", "biggest", "max_by", "highestby", "largestby":
+		return "maxBy(list, 'field') for the record, or max(list, 'field') for the value"
+	case "top", "topn", "nlargest", "largestn", "top_n", "best":
+		return "first(sortBy(list, 'field', 'desc'), 3)"
+	case "bottom", "bottomn", "nsmallest", "smallestn", "bottom_n":
+		return "first(sortBy(list, 'field'), 3)"
+	case "quantile", "percentileof", "pctl", "percentile_cont", "quartile", "p90", "p95", "p99", "p50",
+		"percentilerank", "nthpercentile":
+		return "percentile(list, 90)"
+	case "std", "stdev", "sd", "standarddeviation", "stddev_samp", "stdevs", "std_dev", "stdevp", "stddev_pop",
+		"pstdev", "standard_deviation":
+		return "stddev(list), or stddev(list, 'population')"
+	case "var", "var_samp", "var_pop", "pvariance", "variancep", "vars", "varp":
+		return "variance(list), or variance(list, 'population')"
+	case "prod", "multiply", "mul", "array_product", "multiplyall":
+		return "product(list)"
+	case "cumsum", "cumulativesum", "runningsum", "accumulate", "cumulative", "running_total", "prefixsum",
+		"cumulative_sum", "runningtotals":
+		return "runningTotal(list)"
+	case "describe", "summary", "summarize", "statistics", "summarystats", "aggregate", "summarise", "fivenum":
+		return "stats(list) for count, sum, min, max, mean, median and stddev"
+	case "mostcommon", "most_common", "modes", "mostfrequent", "majority", "commonest":
+		return "mode(list)"
+	default:
 		return ""
 	}
 }
@@ -656,4 +810,10 @@ func bareExpressions(r *domain.Resource) []string {
 		out = append(out, r.Loop.While)
 	}
 	return out
+}
+
+// UnknownFunctionHint is what kdeps validate says about a call of name, which
+// is not a function of kdeps: the function that is close to it, when one is.
+func UnknownFunctionHint(name string) string {
+	return unknownFunctionMessage(name)
 }

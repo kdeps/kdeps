@@ -1,5 +1,6 @@
-version: 1.1.0
+version: 1.1.1
 description: Rerank a list of documents by relevance to a query using Jina AI's reranking API. Requires JINA_API_KEY.
+outputFormat: 'JSON list, best first: [{"index": the place of the document in documents, from 0, "text", "score"}]'
 parameters:
   documents:
     type: string

@@ -255,7 +255,7 @@ func TestBuy_NoKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "pack costs $15 a month")
 	assert.Contains(t, out, srv.URL+"/packages/pack\n")
-	assert.Contains(t, out, "Give it to kdeps login, then run kdeps install pack")
+	assert.Contains(t, out, "Give the key to kdeps:\n  kdeps login\nThen install the package:\n  kdeps install pack")
 }
 
 func TestBuy_WithKeyCarriesAClaim(t *testing.T) {
@@ -280,7 +280,7 @@ func TestBuy_Errors(t *testing.T) {
 	require.Error(t, err)
 
 	_, err = runLicenseCmd(t, newBuyCmd(), "", "free-pkg")
-	require.ErrorContains(t, err, "free-pkg is free: kdeps install free-pkg")
+	require.ErrorContains(t, err, "free-pkg is free. Install it:\n  kdeps install free-pkg")
 
 	t.Setenv(license.KeyEnv, "kdeps_wrong")
 	_, err = runLicenseCmd(t, newBuyCmd(), "", "pack")
@@ -303,7 +303,9 @@ func TestPaidInstall(t *testing.T) {
 	}
 
 	err := install("owned")
-	require.ErrorContains(t, err, "owned costs $15 a month. Buy it with kdeps buy owned")
+	require.ErrorContains(t, err, "owned costs $15 a month.\n")
+	require.ErrorContains(t, err, "\n  kdeps buy owned\n")
+	require.ErrorContains(t, err, "\n  kdeps install owned")
 
 	t.Setenv(license.KeyEnv, "kdeps_wrong")
 	err = install("owned")

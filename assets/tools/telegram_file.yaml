@@ -1,6 +1,7 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.43.3"
 description: 'Download a file that a user sent to a Telegram bot (a photo, a document, a voice message) and save it. Returns the path of the saved file. First ask telegram_get for getFile?file_id=ID: its result.file_path is the path to give here. For a photo, the file_id is the one of the last item of message.photo, which is the largest size. Requires TELEGRAM_BOT_TOKEN, TELEGRAM_TOKEN or the vault secret telegram_bot_token.'
+outputFormat: 'the path of the saved file, as plain text'
 parameters:
   path:
     type: string

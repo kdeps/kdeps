@@ -37,12 +37,13 @@ Each is a top-level `kdeps` command.
 | `kdeps search` | Search the formulas of every registry: `TEXT` matches a name, description or tag without case; `/REGEX/` is a regular expression; without either, it lists the published agents and components; `--type` and `--limit` narrow the list |
 | `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`, `kdeps info events`), a formula and where it comes from, an installed agent or component (its version, source and inputs), or a GitHub repo's README |
 | `kdeps install` | Install assets (`set`, `set/name[@version]`, with what they require), or a package from a formula (`name`, `owner/repo/name`; `@version` must be the formula's version), a GitHub repository, an address, or a local archive (`.kdeps` `.kagency` `.komponent`); `--group` installs one group of an asset pack. See [What kdeps installs](#what-kdeps-installs) |
-| `kdeps uninstall` | Remove assets, or an installed agent or component |
+| `kdeps uninstall` | Remove assets, or an installed agent or component. The databases of an agent stay, unless you add `--delete-data` |
+| `kdeps exec NAME` | Run an installed agent from any folder. `--dev` is as in `kdeps run --dev` |
 | `kdeps update` | Download every registry again, then list the installed agents, components and assets that have a newer version; installs nothing |
 | `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package) |
 | `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens its agent-mode tool definition adds to the LLM context; `--assets` lists every asset with its version, state, shelf and context tokens; `kdeps list <shelf>` shows one shelf |
 | `kdeps create OWNER/REPO@TAG` | Print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
-| `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it |
+| `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it. The next `kdeps update` replaces the copy, and your change with it |
 | `kdeps verify [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
 | `kdeps mirror DIR` | Copy every registry index, every package archive, every asset version and PyBot into `DIR`, for offline installs; `--skip-assets` copies the registries and packages only. See [Offline mirror](#offline-mirror) |
 | `kdeps buy NAME` | Print the price of a paid package and the address of its page on kdeps.io, where you pay. See [Paid packages](#paid-packages) |
@@ -131,9 +132,15 @@ A formula with a `pricing:` block is a paid package. `kdeps search` and `kdeps i
 
 ```text
 $ kdeps buy invoice-agency
-invoice-agency costs $15 a month
-https://kdeps.io/packages/invoice-agency
-After you pay, kdeps.io sends a license key to your email. Give it to kdeps login, then run kdeps install invoice-agency
+invoice-agency costs $15 a month.
+Open this address to pay:
+  https://kdeps.io/packages/invoice-agency
+
+After you pay, kdeps.io sends a license key to your email.
+Give the key to kdeps:
+  kdeps login
+Then install the package:
+  kdeps install invoice-agency
 
 $ kdeps login
 Value for your license key:
@@ -157,26 +164,47 @@ You can sell a workflow, an agency, a component or an [asset pack](/reference/re
 
 ```text
 $ kdeps seller login
-Open https://github.com/login/device and type the code: ABCD-1234
+GitHub asks you to approve the app Kdeps. Kdeps gets your public profile only: your GitHub name.
+Kdeps cannot see your private repositories, and it cannot change anything in your account.
+
+Open this address:
+  https://github.com/login/device
+Type this code:
+  ABCD-1234
+
 kdeps waits until you did...
 Signed in as acme
 
+Next steps:
+
+Set up how you get paid:
+  kdeps seller payouts
+
+Put a package up for sale:
+  kdeps publish --help
+
+See your sales and your balance:
+  kdeps seller
+
 $ kdeps seller payouts
 Open this address to give Stripe your details:
-https://connect.stripe.com/setup/...
+  https://connect.stripe.com/setup/...
+
+When you are done there, run this again. It says if payouts are ready:
+  kdeps seller payouts
 
 $ kdeps bundle package .
 $ kdeps publish invoice-agency-1.2.0.kagency --monthly 15
 ```
 
-1. **Sign in.** `kdeps seller login` prints a code. Type it at GitHub. Your GitHub name is your seller name. kdeps.io asks GitHub for no permission. Only a seller signs in: a buyer does not, and a person who publishes a free package does not.
+1. **Sign in.** `kdeps seller login` prints a code. Type it at GitHub. Your GitHub name is your seller name. kdeps.io asks GitHub for no permission: GitHub shows the request as "Access public information (read-only)". Kdeps cannot see your private repositories, and it cannot change anything in your account. Only a seller signs in: a buyer does not, and a person who publishes a free package does not.
 2. **Set up payouts.** `kdeps seller payouts` prints the address of pages at Stripe. Give your identity and bank details there, one time. kdeps.io does not see them.
 3. **Publish.** `kdeps publish` uploads the archive and prints the formula, with the price, your seller name and the checksum. Give `--monthly` for a subscription or `--one-time` for a price that the buyer pays one time. The lowest price is 5 US dollars.
 4. **Open a pull request.** Add the formula as `formulas/<name>.yaml` to `kdeps/registry`, from your own GitHub account: a check refuses a paid formula whose seller is not the author of the pull request. The package is for sale when the pull request is merged.
 
 kdeps.io pays you one time each month, when your balance out of the 30-day hold is 50 US dollars or more. When a buyer gets a refund after you were paid for that sale, you owe that share back: `kdeps seller` shows the amount, and the next payouts are smaller by it.
 
-kdeps.io checks each archive when you upload it. It refuses an archive that is not a `.tar.gz`, that is larger than 50 MB, that has a path out of its folder or a link, or that has a file that can hold your own keys (`.env`, a private key). A `.env.example` is fine. A version does not change after you publish it: give a new archive a new version.
+kdeps.io checks each archive when you upload it. It refuses an archive that is not a gzip tar file (the `.kdeps`, `.kagency` and `.komponent` files of `kdeps bundle package` are), that is larger than 50 MB, that has a path out of its folder or a link, or that has a file that can hold your own keys (`.env`, a private key). A `.env.example` is fine. A version does not change after you publish it: give a new archive a new version.
 
 For an asset pack, give `--name`, `--version` and `--type asset-group`, because the archive has no project file. To sell a part of the pack on its own, upload the archive of that part with `--group`: kdeps prints the lines to add under `groups:` in the formula.
 
@@ -220,16 +248,17 @@ kdeps verify
 # kdeps assets
 kdeps install tools/bash_exec      # one asset, with what it requires; prints ~tokens it adds to the LLM context
 kdeps update                       # newest formulas; lists what kdeps upgrade would change
-kdeps upgrade                      # every installed asset to its newest version
+kdeps upgrade                      # every installed asset to its newest version; not the agents and components that you installed
+kdeps upgrade invoice-bot          # one installed agent or component
 kdeps uninstall presets/frugal
 kdeps list --assets                # version, state, shelf, ~context tokens
 kdeps list rag                     # one shelf; the id stays tools/embedding_search
 kdeps profile agent                # install the agent profile
 ```
 
-## Publishing a package
+## Publishing a free package {#publishing-a-package}
 
-A registry is a GitHub repository. Packages live in the author's own GitHub repo; the registry holds one formula file per package. Publish to `kdeps/registry`, or to a registry of your own.
+A registry is a GitHub repository. Packages live in the author's own GitHub repo; the registry holds one formula file per package. Publish to `kdeps/registry`, or to a registry of your own. A free package needs only `kdeps create` and a pull request, as below. `kdeps publish` is a different command: it uploads a package to sell on kdeps.io (see [Selling a package](#selling-a-package)).
 
 A project that `kdeps new` made can be published as it is. The package has the `name`, `version` and `description` under `metadata:` in `workflow.yaml`, `agency.yaml` or `component.yaml`.
 
@@ -320,7 +349,7 @@ Before `kdeps install` and `kdeps upgrade` download a package, they check its fo
 | Signed by a key listed for its registry | Installs; prints the key's fingerprint |
 | Signature does not match the formula | Refused |
 | Signed by a key not listed, while the registry has keys or signatures are required | Refused |
-| Signed, and no keys are listed for the registry | Installs; prints the fingerprint to add under `registry_keys` |
+| Signed, no keys are listed for the registry, and signatures are not required | Installs; prints the fingerprint to add under `registry_keys` |
 | Unsigned, and signatures are required | Refused |
 | Unsigned, while the registry has keys | Installs with a warning |
 | Unsigned, no keys and no requirement | Installs |

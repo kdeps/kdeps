@@ -34,7 +34,7 @@ func TestAssetInfo(t *testing.T) {
 	text, ok := assetInfo("tools/read_file")
 	assert.True(t, ok)
 	assert.Contains(t, text, "# tools/read_file")
-	assert.Contains(t, text, "- Set: tools, used in workflow and agent mode")
+	assert.Contains(t, text, "- Set: tools, used in workflows and the agent loop")
 	assert.Contains(t, text, "## Where it runs")
 	assert.Contains(t, text, "[ the tool definitions are sent to the model ]   <- tools/read_file",
 		"the story told on the function that uses the set")
@@ -51,6 +51,22 @@ func TestAssetInfo(t *testing.T) {
 	assert.False(t, ok, "not an asset set: a GitHub repository")
 	_, ok = assetInfo("scraper")
 	assert.False(t, ok, "a registry package")
+}
+
+// The name that kdeps add takes finds the component, and the name of a tool
+// that is no component finds the tool.
+func TestAssetInfoByName(t *testing.T) {
+	text, ok := assetInfoByName("http_request")
+	require.True(t, ok)
+	assert.Contains(t, text, "# components/http_request")
+	assert.Contains(t, text, "kdeps add http_request [ID]")
+
+	text, ok = assetInfoByName("ask_question")
+	require.True(t, ok)
+	assert.Contains(t, text, "# tools/ask_question")
+
+	_, ok = assetInfoByName("scraper")
+	assert.False(t, ok)
 }
 
 func TestEverySetHasAGeneratedFlow(t *testing.T) {

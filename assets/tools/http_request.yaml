@@ -1,5 +1,6 @@
-version: 1.4.0
+version: 1.4.1
 description: 'Make an HTTP request to a URL. Returns response status, headers, and body. Use for calling APIs, fetching web content, or interacting with external services. Requires: url. Optional: query, method (default GET), headers, data (JSON body), files (multipart uploads), timeout, failOnError, saveTo, retry, cache, pages, connectionName, accountName, followRedirects, tls.'
+outputFormat: '{"statusCode": 200, "status": "200 OK", "headers": {name: value}, "body": the answer as text, "data": the answer as a value when it is JSON}. With saveTo: "savedTo" and "bytes" in place of body and data. With pages: "data" is one list of all items, with "count", "pages", "complete", and "stopped" (why) when it ended early; no body'
 parameters:
   accountName:
     type: string

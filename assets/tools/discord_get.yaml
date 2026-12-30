@@ -1,6 +1,7 @@
-version: 1.1.0
+version: 1.1.1
 kdeps: ">=3.39.1"
 description: 'Read the Discord API: GET https://discord.com/api/v10/PATH and return the JSON. Use it for channels, messages, guilds and users. Requires DISCORD_BOT_TOKEN or the vault secret discord_bot_token.'
+outputFormat: 'the JSON of Discord: an object (a channel, a user, a guild) or a list, such as [{"id", "content", "author": {"id", "username"}, "timestamp"}] for messages, newest first'
 parameters:
   path:
     type: string

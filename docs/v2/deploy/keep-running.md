@@ -33,7 +33,8 @@ curl http://localhost:16395/health
 
 - **`User`** needs a home folder: kdeps keeps its settings, models and data in `~/.kdeps`.
 - **`WorkingDirectory`** is the project. kdeps reads its `.env`, so put `KDEPS_API_AUTH_TOKEN` and the model keys there (`chmod 600 .env`).
-- **`KDEPS_BIND_PORT`** makes a port in use an error. Without it, `kdeps run` takes the next free port, and your clients do not find the agent.
+- **`KDEPS_BIND_PORT`** makes a port in use an error. Without it, `kdeps run` takes the next free port, and your clients do not find the agent. It replaces the port of `workflow.yaml`. For [HTTPS with kdeps](/deploy/tls-https) on port 443, set `KDEPS_BIND_PORT=443` and add `AmbientCapabilities=CAP_NET_BIND_SERVICE` to `[Service]`: a user that is not root cannot open a port below 1024 without it.
+- **`Restart=on-failure`** starts kdeps again when it exits with an error. kdeps starts a workflow that crashed again by itself. With `deploy.scale.min: 1`, a workflow that does not start makes `kdeps run` exit, and systemd starts it again.
 - **`KillMode=mixed`** sends the stop to kdeps only. The default also stops the commands of the requests in progress.
 - **`TimeoutStopSec`** is `deploy.limits.drain` (60 seconds by default) and 15 seconds more.
 
@@ -61,6 +62,7 @@ docker compose up -d
 
 ## Read next
 
+- [Look after a running agent](/deploy/operate) - the health check, the log of a failed request, the limits
 - [Reliability](/reference/reliability) - what happens when something fails
 - [Run limits and scale](/reference/workflow/configuration#run-limits) - `timeout`, `concurrency`, `drain`, `scale`
 - [TLS and HTTPS](/deploy/tls-https) - your own domain

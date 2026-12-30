@@ -36,6 +36,8 @@ flow:
 | No answer before `timeout` | Stops the call and retries it | `model.timeout:`, `model.retries:` |
 | All retries fail | The resource fails and `onError` runs | `onError:` |
 
+With `model: router` and the `fallback` strategy, a route that is not the last one gets one try with no wait, and then the next route takes over. Only the last route retries as in the table. See [LLM routing](/workflow/resources/llm-routing).
+
 The two kinds of retry multiply. A chat with `retries: 3` and `onError: {action: retry, maxRetries: 3}` makes up to 12 calls. If `onError` does the retrying, set `model.retries: 0`.
 
 ```yaml

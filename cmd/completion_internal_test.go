@@ -23,10 +23,12 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -106,7 +108,7 @@ func TestCompletion_NothingOrFiles(t *testing.T) {
 		assert.Empty(t, values, line)
 		assert.False(t, files, line)
 	}
-	for _, line := range []string{"validate ", "run ", "install ./", "info /tmp"} {
+	for _, line := range []string{"backup ", "restore ", "install ./", "info /tmp", "run --env-file ", "eval --set "} {
 		_, files := offered(t, strings.Split(line, " ")...)
 		assert.True(t, files, line)
 	}
@@ -141,6 +143,262 @@ func TestCompletion_WaitingApprovalsAndSecrets(t *testing.T) {
 	assert.Equal(t, []string{"shop_key"}, got)
 }
 
+// directive is the last line of what Tab gets: what the shell does besides
+// the values (":4" no files, ":8" files by their ending, ":16" folders).
+func directive(t *testing.T, words ...string) string {
+	t.Helper()
+	root := createRootCommand()
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(&bytes.Buffer{})
+	root.SetArgs(append([]string{cobra.ShellCompRequestCmd}, words...))
+	require.NoError(t, root.Execute())
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	return lines[len(lines)-1]
+}
+
+func TestCompletion_KeysOfExplain(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Chdir(t.TempDir())
+
+	// One part of the path at a time, with what the key does.
+	values, _ := offered(t, "explain", "ch")
+	assert.Equal(t, "Asks a model. output('actionId') has the reply.", values["chat"])
+	assert.Contains(t, values, "chart_write", "a component by its name")
+	assert.NotContains(t, values, "chat.loop")
+	values, _ = offered(t, "explain", "chat.loop.")
+	assert.Contains(t, values, "chat.loop.maxRounds")
+	assert.NotContains(t, values, "chat.loop")
+	assert.NotContains(t, values, "chat.loop.subagents.max")
+
+	// A list and a name of your own need no mark, as in kdeps explain itself.
+	values, _ = offered(t, "explain", "validations.fields.")
+	assert.Contains(t, values, "validations.fields.type")
+	// The letters stay as they were typed: the shell compares them.
+	values, _ = offered(t, "explain", "Chat.Loop.maxR")
+	assert.Contains(t, values, "Chat.Loop.maxRounds")
+	// A key of workflow.yaml, and the inputs of a component.
+	values, _ = offered(t, "explain", "deploy.apiServer.rou")
+	assert.Contains(t, values, "deploy.apiServer.routes")
+	values, _ = offered(t, "explain", "http_request.re")
+	assert.Contains(t, values, "http_request.retry")
+
+	// No space after a key: a dot can follow.
+	assert.Equal(t, ":6", directive(t, "explain", "chat"))
+	// The words after the first are a search: nothing to offer.
+	values, files := offered(t, "explain", "retry", "")
+	assert.Empty(t, values)
+	assert.False(t, files)
+
+	// A folder that is not a project gives no error line.
+	values, _ = offered(t, "explain", "--dir", filepath.Join(t.TempDir(), "none"), "cha")
+	assert.Contains(t, values, "chat")
+}
+
+func TestCompletion_FunctionsAndExpressions(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	values, files := offered(t, "functions", "upp")
+	assert.False(t, files)
+	assert.Equal(t, map[string]string{"upper": "The text in capital letters"}, values)
+
+	values, _ = offered(t, "eval", "upp")
+	assert.Equal(t, map[string]string{"upper(": "The text in capital letters"}, values)
+	assert.Equal(t, ":6", directive(t, "eval", "upp"), "the arguments follow with no space")
+	for _, typed := range []string{"", "upper(", "'upp", "1+"} {
+		values, files = offered(t, "eval", typed)
+		assert.Empty(t, values, typed)
+		assert.False(t, files, typed)
+	}
+}
+
+func TestCompletion_NamesOfPackagesAndComponents(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Chdir(t.TempDir())
+	dir := filepath.Join(home, ".kdeps", "registries", "acme", "registry", "formulas")
+	require.NoError(t, os.MkdirAll(dir, 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "shop-agent.yaml"),
+		[]byte("name: shop-agent\ndescription: Answers questions about orders\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "broken.yaml"), []byte("name: [\n"), 0o600))
+	// A folder that is not a registry is passed over.
+	require.NoError(t, os.MkdirAll(filepath.Join(home, ".kdeps", "registries", "acme", "empty"), 0o750))
+
+	for _, line := range []string{"edit shop", "buy shop", "install shop", "info shop", "edit other shop"} {
+		values, files := offered(t, strings.Split(line, " ")...)
+		assert.False(t, files, line)
+		assert.Equal(t, "Answers questions about orders", values["shop-agent"], line)
+	}
+	values, _ := offered(t, "buy", "shop-agent", "")
+	assert.Empty(t, values, "kdeps buy takes one name")
+
+	// kdeps info takes a component by its name alone.
+	values, _ = offered(t, "info", "http_req")
+	assert.Equal(t, "Make an HTTP request through the kdeps API", values["http_request"])
+	values, _ = offered(t, "info", "components/http_req")
+	assert.NotContains(t, values, "http_request")
+}
+
+func TestCompletion_FilesByTheirKind(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	for _, line := range []string{"run ", "test ", "validate ", "verify ", "doctor ", "env ", "export k8s ", "bundle build "} {
+		words := strings.Split(line, " ")
+		values, _ := offered(t, words...)
+		assert.Contains(t, values, "yaml", line)
+		assert.Contains(t, values, "kdeps", line)
+		assert.Equal(t, ":8", directive(t, words...), line)
+	}
+	values, _ := offered(t, "bundle", "prepackage", "")
+	assert.NotContains(t, values, "yaml")
+	assert.Contains(t, values, "kdeps")
+
+	// A folder.
+	for _, line := range []string{"mirror ", "knowledge init ", "add --dir ", "schema --output ", "knowledge --vault "} {
+		assert.Equal(t, ":16", directive(t, strings.Split(line, " ")...), line)
+	}
+	// The output of another command is a file.
+	for _, line := range []string{"export k8s --output ", "test --junit ", "llm run --model ", "run --event "} {
+		assert.Equal(t, ":0", directive(t, strings.Split(line, " ")...), line)
+	}
+}
+
+func TestCompletion_NoFilesForAValueOfYourOwn(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Chdir(t.TempDir())
+	for _, line := range []string{
+		"commands ", "config ", "update ", "usage ", "license ", "login ", "logout ", "worker ",
+		"llm list ", "secret list ", "token list ", "knowledge build ", "seller login ",
+		"forget ", "create ", "knowledge add ", "knowledge recall ", "llm models ",
+		"run --port ", "run --prompt ", "run --skill ", "run --listener ", "run --tick ", "test --run ",
+		"export iso --hostname ", "token grant --ttl ", "search --limit ", "clean --older-than ",
+		"config --add-client ", "publish --monthly ",
+	} {
+		words := strings.Split(line, " ")
+		values, _ := offered(t, words...)
+		assert.Empty(t, values, line)
+		assert.Equal(t, ":4", directive(t, words...), line)
+	}
+}
+
+func TestCompletion_ValuesOfFlags(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Chdir(t.TempDir())
+	for line, want := range map[string][]string{
+		"export ci --for ":            {"github", "gitlab"},
+		"bundle export ci --for ":     {"gitlab"},
+		"bundle export iso --format ": {"raw"},
+		"bundle export iso --gpu ":    {"cuda"},
+		"llm models --type ":          {"llamafile", "gguf"},
+		"llm export k8s --router ":    {"llm-d"},
+		"search --type ":              {"component", "agency"},
+		"publish --type ":             {"asset-group", "profile"},
+		"worker --model ":             {"pybot"},
+		"knowledge build --model ":    {"pybot"},
+		"config --set ":               {"llm.backend=", "defaults.timezone="},
+	} {
+		values, files := offered(t, strings.Split(line, " ")...)
+		assert.False(t, files, line)
+		for _, name := range want {
+			assert.Contains(t, values, name, line)
+		}
+	}
+	// The name of a setting goes on with its value.
+	assert.Equal(t, ":6", directive(t, "config", "--set", "llm."))
+	values, _ := offered(t, "config", "--set", "llm.backend=o")
+	assert.Empty(t, values)
+}
+
+func TestCompletion_NamesOfAProject(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	project := t.TempDir()
+	t.Chdir(project)
+	require.NoError(t, os.WriteFile("workflow.yaml", []byte(`apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: watcher
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  input:
+    listen:
+      - id: weekly-scan
+        schedule:
+          cron: "0 9 * * 1"
+      - id: hooks
+        webhook:
+          path: /hooks/in
+resources:
+  - actionId: answer
+    apiResponse:
+      response: ok
+`), 0o600))
+	values, _ := offered(t, "run", "--listener", "")
+	if assert.Contains(t, values, "weekly-scan") {
+		assert.Contains(t, values, "hooks")
+		// Only a schedule, a poll or a folder can tick.
+		values, _ = offered(t, "run", "--tick", "")
+		assert.Contains(t, values, "weekly-scan")
+		assert.NotContains(t, values, "hooks")
+		// The project can be named on the line, as a folder or a file.
+		t.Chdir(t.TempDir())
+		values, _ = offered(t, "run", project, "--tick", "")
+		assert.Contains(t, values, "weekly-scan")
+		values, _ = offered(t, "run", filepath.Join(project, "workflow.yaml"), "--listener", "")
+		assert.Contains(t, values, "hooks")
+		values, _ = offered(t, "run", filepath.Join(project, "agent.kdeps"), "--listener", "")
+		assert.Empty(t, values, "a package is not unpacked for a Tab")
+		values, _ = offered(t, "run", "--listener", "")
+		assert.Empty(t, values, "no project here")
+	}
+
+	// The skills and the prompt templates of the folder.
+	t.Chdir(project)
+	require.NoError(t, os.MkdirAll(filepath.Join(".kdeps", "prompts"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(".kdeps", "prompts", "review.md"),
+		[]byte("---\ndescription: Review a change\n---\nReview $1\n"), 0o600))
+	require.NoError(t, os.MkdirAll(filepath.Join(".kdeps", "skills", "tidy"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(".kdeps", "skills", "tidy", "SKILL.md"),
+		[]byte("---\nname: tidy\ndescription: Tidy the notes\n---\nTidy them.\n"), 0o600))
+	values, _ = offered(t, "run", "--prompt", "")
+	assert.Equal(t, "Review a change", values["review"])
+	values, _ = offered(t, "run", "--skill", "")
+	assert.Equal(t, "Tidy the notes", values["tidy"])
+}
+
+// A new command or flag says what Tab offers: names, a file, a folder, or
+// nothing. Without that the shell lists the files of the folder.
+func TestCompletion_EveryCommandSaysWhatTabOffers(t *testing.T) {
+	// These take a file of any kind.
+	anyFile := []string{"backup", "restore", "publish"}
+	root := createRootCommand()
+	var visit func(cmd *cobra.Command)
+	visit = func(cmd *cobra.Command) {
+		path := strings.TrimPrefix(cmd.CommandPath(), "kdeps ")
+		if cmd.Hidden || cmd.Name() == "help" || strings.HasPrefix(path, "completion") {
+			return
+		}
+		if !cmd.HasSubCommands() && !slices.Contains(anyFile, path) {
+			assert.True(t, cmd.ValidArgsFunction != nil || len(cmd.ValidArgs) > 0,
+				"kdeps %s: add it to argumentNames or fileKinds in completion.go", path)
+		}
+		cmd.LocalFlags().VisitAll(func(flag *pflag.Flag) {
+			_, done := cmd.GetFlagCompletionFunc(flag.Name)
+			_, folder := flag.Annotations[cobra.BashCompSubdirsInDir]
+			if flag.Value.Type() != "bool" && !done && !folder {
+				assert.True(t, takesFile(flag), "kdeps %s --%s", path, flag.Name)
+			}
+		})
+		for _, sub := range cmd.Commands() {
+			visit(sub)
+		}
+	}
+	visit(root)
+}
+
 // Every command, flag and value in the tables exists.
 func TestCompletion_TablesMatchTheCommands(t *testing.T) {
 	root := createRootCommand()
@@ -152,6 +410,18 @@ func TestCompletion_TablesMatchTheCommands(t *testing.T) {
 	}
 	for path := range argumentNames() {
 		find(path)
+	}
+	for path := range fileKinds() {
+		find(path)
+	}
+	for key := range commandFlagNames() {
+		path, flag, _ := strings.Cut(key, " --")
+		require.NotNil(t, find(path).Flags().Lookup(flag), key)
+	}
+	for flag, commands := range folderFlags() {
+		for _, path := range commands {
+			require.NotNil(t, find(path).Flags().Lookup(flag), path+" --"+flag)
+		}
 	}
 	for key, values := range choiceNames() {
 		path, flag, _ := strings.Cut(key, " --")

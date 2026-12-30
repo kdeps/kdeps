@@ -313,6 +313,7 @@ resource:
   chat.rag.chunk.size: "Length of a part."
   chat.rag.chunk.overlap: "How much of a part is also in the next one."
   chat.rag.chunk.splitter: "Where to cut: recursive (default), token or markdown."
+  chat.guardrails.mask.kinds: "The kinds of personal data to hide, such as email, phone, card and iban. With no kinds, kdeps hides every kind that it knows."
   chat.guardrails.judgePreset: "Judges that come with kdeps, such as design-review. Use this or judges."
   chat.guardrails.judges[].name: "Name of the judge."
   chat.guardrails.judges[].criteria: "What a good answer is. A model reads it, and the chat tries again when the judge says no."

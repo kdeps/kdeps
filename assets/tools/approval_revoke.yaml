@@ -1,5 +1,6 @@
-version: 1.0.0
+version: 1.0.1
 description: Revoke a previously granted approval token.
+outputFormat: 'a confirmation with the token ID'
 parameters:
   token_id:
     type: string

@@ -1,5 +1,6 @@
-version: 1.0.0
+version: 1.0.1
 description: Settle your review of the candidate output. Must be called exactly once, when your review is complete.
+outputFormat: 'the words "verdict recorded"'
 parameters:
   approved:
     type: boolean

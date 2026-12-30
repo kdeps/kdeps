@@ -10,6 +10,9 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Add a step to a project | [`kdeps add python`](#kdeps-add) |
 | Change the model of a project | [`kdeps model llama3.2`](#kdeps-model) |
 | Find mistakes before a run | [`kdeps validate`](#kdeps-validate) |
+| Try an expression without a project | [`kdeps eval "slug('Hello World')"`](#kdeps-eval) |
+| Find the function for a task | [`kdeps functions duplicates`](#kdeps-functions) |
+| See what a key does, or find the key for a task | [`kdeps explain chat.loop`](#kdeps-explain) |
 | Run the project and reload on each save | [`kdeps run --dev`](#kdeps-run) |
 | See what a run does, and start nothing | [`kdeps run --plan`](#plan-a-run) |
 | Run the test cases of the project | [`kdeps test`](#kdeps-test) |
@@ -233,6 +236,155 @@ kdeps schema [workflow|resource|component|agency|evals] [flags]
 | `--output`, `-o` | Folder to write `KIND.json` files to: the kind you name, or all of them | |
 | `--dir` | Project folder. The components in its `components/` are in the schema | `.` |
 
+## `kdeps eval`
+
+Try an expression and print its result. No project, no model and no network are needed.
+
+```bash
+kdeps eval [EXPRESSION...] [flags]
+```
+
+Write the expression as it stands between <span v-pre>`{{`</span> and <span v-pre>`}}`</span> in a workflow file. A text with <span v-pre>`{{ }}`</span> in it works too. Put the expression in double quotes, so that the shell leaves the single quotes of a text alone.
+
+```bash
+kdeps eval "slug('Hello World')"                  # hello-world
+kdeps eval "range(3)" "sum(range(3))"             # [1,2,3] and 6
+kdeps eval "Hello {{ upper('ann') }}"             # Hello ANN
+```
+
+A text is printed as it is, a number as a number, and a list or a record as JSON. A long list or record gets a line for each value. An expression that fails prints why, the expressions after it still run, and the exit code is 1.
+
+| Flag | Description |
+|------|-------------|
+| `--set`, `-s` | Store a value before the expressions run: `NAME=VALUE`, `NAME=@FILE` for the content of a file, or `NAME=-` for stdin. A value that is JSON is a number, a list or a record. Any other value is text |
+| `--json` | Print every result as one line of JSON, a text too |
+
+```bash
+kdeps eval --set name=Ann --set 'prices=[5, 12.5]' "upper(name)" "sum(prices)"
+kdeps eval --set rows=@orders.json "pluck(rows, 'total')"
+cat letter.txt | kdeps eval --set text=- "wordCount(text)"
+```
+
+With no expression, `kdeps eval` reads one from each line that you type or pipe in. A value that one line stores with `set()` is there for the next line. A line that starts with `#` is a comment. `exit` or Ctrl+D ends it.
+
+```text
+$ kdeps eval
+> set('order', {id: 7, items: [{price: 5}, {price: 12.5}]})
+true
+> sum(order.items, 'price')
+17.5
+```
+
+[`kdeps functions`](#kdeps-functions) finds the function for a task. There is no request and no earlier step, so `input()` and `output()` give nothing: give such a value a name with `--set`. `env()` reads the variables of the shell, not the `.env` file of a project.
+
+## `kdeps functions`
+
+List the functions that an expression can call, find the one for a task, and show what a function takes and gives.
+
+```bash
+kdeps functions [NAME | WORD...] [flags]
+```
+
+| You write | You get |
+|---|---|
+| `kdeps functions` | The name of every function, group by group |
+| `kdeps functions formatMoney` | The arguments of one function, what it gives, and an example with its result. An argument with `?` can be left out |
+| `kdeps functions duplicates`, `kdeps functions list sort` | The functions that have every word in their name or description |
+| `kdeps functions "web addresses"` | The functions of one group |
+
+```text
+$ kdeps functions slug
+slug(text, separator?)
+  A text for a web address: small letters and digits with - between the words.
+
+  Group:    Text forms
+  Example:  slug('Crème Brûlée & Co.')
+  Gives:    creme-brulee-co
+
+  Try it:   kdeps eval "slug('Crème Brûlée & Co.')"
+  Docs:     https://kdeps.com/reference/function-list#text-forms
+```
+
+A name from another language gets the function of kdeps: `kdeps functions toFixed` says `write formatNumber(number, digits)`. The exit code is 1 when nothing matches.
+
+| Flag | Description |
+|------|-------------|
+| `--json` | Print the functions as JSON, for a script, an editor or a model: `name`, `signature`, `group`, `summary`, `example` and `result` |
+
+The same list is on the [function list](/reference/function-list) page.
+
+## `kdeps explain`
+
+Show what a key of a kdeps file does, what it holds and which keys go below it, and find the key for a task. It reads the descriptions that an [editor](/reference/editors) shows, so it needs no editor and no network.
+
+```bash
+kdeps explain [KEY | WORD...] [flags]
+```
+
+| You write | You get |
+|---|---|
+| `kdeps explain` | The first keys of a step and of `workflow.yaml`, each with what it holds and what it does |
+| `kdeps explain chat`, `kdeps explain chat.loop.maxRounds` | What one key does, the values that it knows, its default, where it goes in the file, and the keys below it |
+| `kdeps explain deploy.apiServer.routes` | A key of `workflow.yaml`. A key of `component.yaml` or `agency.yaml` is found the same way |
+| `kdeps explain component.metadata.name` | The key of one file, when more than one file has it: `workflow`, `component`, `agency` or `step` goes in front |
+| `kdeps explain http_request`, `kdeps explain http_request.retry` | The inputs of a component: one that comes with kdeps, or one in `components/` of the project. For a component of kdeps, also what it gives to a later step |
+| `kdeps explain timeout`, `kdeps explain retry attempts` | The keys that have every word in their name or description, and the components that have them |
+
+```text
+$ kdeps explain flow.onError
+flow.onError
+  In a step: resources/NAME.yaml, or an entry of resources: in workflow.yaml
+
+  Error handling configuration for the resource
+
+  Holds:     group of keys
+
+  Where it goes:
+    flow:
+      onError:
+
+Keys below it (9):
+  action      text           Action to take when an error occurs: continue (proceed with...
+  backoff     number         Multiply the delay after each failed attempt (2: 1s, 2s, 4s)
+  expr        list           Expressions to execute when an error occurs (has access to 'error'...
+  fallback    any value      Fallback value to use when error occurs and action is 'continue'
+  jitter      true or false  Wait a random time between half the delay and the delay
+  maxDelay    text           Cap for the delay that backoff grows
+  maxRetries  number         Maximum number of retry attempts (only for action: retry)
+  retryDelay  text           Delay between retry attempts (e.g., '1s', '500ms')
+  when        list           Conditions for when to apply this error handler (has access to...
+
+Show one:  kdeps explain flow.onError.action
+Docs:  https://kdeps.com/reference/key-list
+```
+
+Write a key with its parents and a dot between them. Capital letters do not matter, and a space can stand for the dot. In a path that kdeps prints, `[]` stands for the entries of a list and `*` for a name of your own: you can leave them out, so `kdeps explain validations.fields.type` finds `validations.fields.*.type`. A step in `before:`, `after:` or `resources:` has the keys of a step.
+
+For a component of kdeps, `kdeps explain` also says what the step gets back, so you know what `output('ID')` holds:
+
+```text
+$ kdeps explain sheet_read
+...
+  What it gives:
+    {"sheet", "sheets": [names], "columns": [names], "rows": [{column: value}], "count": rows
+    returned, "total": rows in the sheet}
+
+    A later step reads a field of it with output('ID').NAME, where ID is the actionId of the step.
+```
+
+`kdeps info sheet_read` shows the same text under "Result". Every component of kdeps says what it gives.
+
+A few components have the name of a key of a step: `exec`, `python`, `embedding`. `kdeps explain exec` shows the key and names the component in its last lines; `kdeps explain component.exec` shows the component.
+
+A wrong name gets the nearest one: `kdeps explain chat.loop.maxRuonds` says `did you mean "maxRounds"?` and lists the keys of `chat.loop`. The exit code is 1 when nothing matches.
+
+| Flag | Description |
+|------|-------------|
+| `--dir` | Project folder whose `components/` kdeps explain knows too (default: the current folder) |
+| `--json` | Print the keys as JSON, for a script or a model that writes workflows: `file`, `path`, `type`, `description`, `values`, `default`, `required` and `keys`, and for a component `gives`, `read` and `notes` (what a step gets back from it). With no argument, every key and every input of each component |
+
+The same keys are on the [key list](/reference/key-list) page. [`kdeps schema`](#kdeps-schema) prints them as JSON Schema for an editor, and [`kdeps info components`](/reference/cli-machine) lists the components.
+
 ## `kdeps test`
 
 Run the `evals:` cases from `workflow.yaml` and the [`evals/` folder](/reference/workflow/testing#put-the-cases-in-a-folder) against the router of the workflow, in the process. kdeps does not bind a port.
@@ -256,11 +408,11 @@ kdeps test [workflow.yaml | component.yaml | directory...] [flags]
 kdeps test ./my-agent/                   # Every case in workflow.yaml
 kdeps test workflow.yaml                 # Single file
 kdeps test myapp.kdeps                   # Packaged workflow
-kdeps test . --fail-fast                 # Stop at the first failure
+kdeps test --fail-fast                   # Stop at the first failure
 kdeps test --run login                   # The cases with "login" in the name
 kdeps test --junit results.xml           # Also write a report for CI
 kdeps test components/greeter            # The evals of a component
-kdeps test . --verbose                   # Also show the engine log
+kdeps test --verbose                     # Also show the engine log
 kdeps test agency.yaml                   # The evals of each agent
 ```
 
@@ -291,7 +443,7 @@ See [Test a workflow](/workflow/testing) for the `evals:` format and assertion r
 
 ## `kdeps new`
 
-Create a new workflow, agency or component.
+Create a new agent, agency or component.
 
 ```bash
 kdeps new [name] [flags]
@@ -471,7 +623,7 @@ events.ndjson   # one JSON object per prompt, model call, tool call, workflow ev
 trace.log       # every log line at debug level, and the call-chain trace
 ```
 
-Bare `--instrument` names the session by its start time. Put the name after `=`. With a space, kdeps uses the next argument (the workflow path) as the name.
+Bare `--instrument` names the session by its start time. Put the name after `=`. With a space, kdeps uses the next word as the name, also when that word is the workflow path.
 
 ---
 

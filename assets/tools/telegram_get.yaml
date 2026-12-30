@@ -1,5 +1,6 @@
-version: 1.0.0
+version: 1.0.1
 description: 'Read the Telegram Bot API: GET https://api.telegram.org/bot<TOKEN>/METHOD and return the JSON. Use it for getMe, getUpdates, getChat and getFile. Requires TELEGRAM_BOT_TOKEN, TELEGRAM_TOKEN or the vault secret telegram_bot_token.'
+outputFormat: 'the JSON of Telegram: {"ok": true, "result": ...}. result is an object (getMe: {"id", "username"}; getChat; getFile: {"file_id", "file_path"}) or a list (getUpdates: [{"update_id", "message"}])'
 parameters:
   path:
     type: string

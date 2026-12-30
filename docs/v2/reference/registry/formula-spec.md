@@ -5,7 +5,7 @@ Overview: [kdeps registry](/registry/).
 
 A formula is the submission format to publish a package to the kdeps registry. It is a YAML document that tells `kdeps install` where to download the package and how to verify it.
 
-**Formulas are the submission layer.** To put your package in the list, open a PR with a formula file. The registry at [kdeps.io](https://kdeps.io) runs on a database. On merge, the registry reads formulas into the database. It serves them from the database for browse, search, and install metadata.
+**Formulas are the submission layer.** To put your package in the list, open a PR with a formula file. The website [kdeps.io](https://kdeps.io) reads the merged formulas into a database, to show and search them in a browser. The `kdeps` command does not use that database: it reads the formula files from its local copy of the registry.
 
 Formulas live in `github.com/kdeps/registry` under `formulas/<name>.yaml`. To publish a package, open a PR adding your formula.
 
@@ -48,7 +48,7 @@ groups:                                # optional - parts that a buyer can buy o
 | `type` | yes | `component`, `workflow`, `agency`, or an [asset pack](#asset-pack) (`asset-group`, `profile`). For the first three, it must match the manifest `kind` in the tarball. The asset types (`harness`, `event`, `action`, `preset`, `tool`, `recipe`, `model`, `template`) are reserved for kdeps's own assets. |
 | `github` | yes | `owner/repo` string. The repo containing the tagged release. |
 | `tarball` | yes | Full URL to the release tarball. Use GitHub's `/archive/refs/tags/v{version}.tar.gz` pattern. |
-| `sha256` | yes | Hex-encoded SHA256 of the tarball. Computed by `kdeps create`. |
+| `sha256` | yes | Hex-encoded SHA256 of the tarball. Computed by `kdeps create`. Reviewers of `kdeps/registry` refuse a formula with none. In a registry of your own, a formula with no `sha256` installs with no check, and `kdeps mirror` skips it. |
 | `description` | yes | One sentence describing what the package does. |
 | `tags` | no | List of search keywords. Use lowercase, no spaces. |
 | `license` | no | SPDX license identifier (`MIT`, `Apache-2.0`, etc.). |
@@ -115,16 +115,17 @@ kdeps publishes its own versioned assets through the same registry. The assets a
 ```yaml
 # formulas/base-component-web_search.yaml  (written by kdeps CI, not by hand)
 name: base-component-web_search
-version: 1.0.1
-type: kdeps-component    # harness | event | action | preset | tool | command | recipe | model | template | ...
+version: 1.1.0
+type: kdeps-component    # kdeps- and the type of the item: kdeps-tool, kdeps-event, kdeps-template, ...
 github: kdeps/packages
-tarball: https://raw.githubusercontent.com/kdeps/packages/main/assets/components/web_search/1.0.1.yaml
-sha256: 5a2844c4...      # SHA256 of that YAML file
+tarball: https://raw.githubusercontent.com/kdeps/packages/main/assets/components/web_search/1.1.0.yaml
+sha256: 59d4c807...      # SHA256 of that YAML file
 description: Search the web through the kdeps API
 tags: [kdeps, kdeps-component]
 license: Apache-2.0
 dependencies:            # the item's requires:, as package names; omitted when it has none
-  kdeps-schemas-v1: ">=1.0.3"
+  base-schema-v1: any
+  base-tool-web_search: ">=2.1.0"
 ```
 
 ### kdeps resource types
@@ -171,7 +172,7 @@ Tag your repo with a semantic version:
 git tag v1.2.0 && git push --tags
 ```
 
-The tag must match the `version` field in the formula.
+The tag is `v` and the `version` of the formula (`v1.2.0` for `1.2.0`). `kdeps create` warns when they differ.
 
 ### 2. Generate the formula
 

@@ -1,5 +1,6 @@
-version: 1.0.1
+version: 1.0.2
 description: 'Transcribe an audio file to text offline with whisper.cpp (whisper-cli): no API key, no network. Supports flac, mp3, ogg, wav. Uses the GGML model at modelPath, or ggml-base.en.bin in the kdeps models dir. The model is not downloaded: place the GGML file there first. Returns the transcribed text.'
+outputFormat: 'the words that were said, as plain text'
 parameters:
   file:
     type: string

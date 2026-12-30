@@ -1,5 +1,6 @@
-version: 1.2.0
+version: 1.2.1
 description: 'Search the texts indexed in the local embedding database by keyword. A text matches when it holds any word of the query (by stem); rare words count most. Returns the texts best first, each with a score from 0 to 1. Put the words the answer would contain in the query ("refund days"), not only the question. Requires: query, collection (name of the document collection). Optional: limit (max results, default 5).'
+outputFormat: '{"results": [the texts, best first], "scores": [0 to 1 for each text], "sources": [the file or URL of each text, "" when none was given], "count", "collection", "query"}'
 parameters:
   collection:
     type: string

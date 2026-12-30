@@ -1,6 +1,7 @@
-version: 1.1.0
+version: 1.1.1
 kdeps: ">=3.39.1"
 description: 'Write to the GitHub REST API: POST a JSON body to https://api.github.com/PATH and return the JSON. Use it to create issues, comments, pull requests and labels. Requires GITHUB_TOKEN, GH_TOKEN or the vault secret github_token.'
+outputFormat: 'the JSON of what GitHub made, such as {"id", "number", "html_url", ...} for an issue or {"id", "body", "html_url"} for a comment'
 parameters:
   path:
     type: string

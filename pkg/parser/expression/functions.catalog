@@ -1,0 +1,307 @@
+# The functions of kdeps expressions, for kdeps functions and the function list of the docs.
+# A line that starts with == names a group. Every other line is one function:
+#   signature :: what it gives :: example => result :: words to find it by
+# The result is what kdeps eval prints, with \n for a line end. An example with no result gives
+# another value each time. An example with => ! needs a request, a secret or a model, so the
+# tests do not run it. The words are optional. A test checks every line against the functions
+# that an expression has and runs every example.
+
+== Read and store values
+get(name, source?, default?) :: A value by its name: what set() stored, a field of the request, or the output of a step :: get('limit', 10) => 10 :: read variable
+set(name, value, storage?) :: Store a value under a name for the steps after this one. The storage 'session' keeps it for the same visitor, 'saved' for later runs :: set('count', 1) => true :: save variable assign
+default(value, fallback) :: The value, or the fallback when the value is not there or is empty :: default(get('lang'), 'en') => en :: fallback missing null coalesce
+safe(record, path) :: A field deep in a record by its path, or nothing when a part of the path is not there :: safe({user: {city: 'Oslo'}}, 'user.city') => Oslo
+env(name, default?) :: An environment variable, or the default when it is not set :: env('APP_ENV', 'development') :: environment variable
+secret(name) :: A secret from the vault of kdeps secret :: secret('API_KEY') => ! :: api key password
+file(pattern, selector?) :: The content of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' :: file('*.pdf', 'count')
+fileExists(path) :: True when there is a file at the path :: fileExists('/no/such/file') => false
+componentDir() :: The folder of the component that the step is in :: componentDir() => !
+info(field) :: A fact about the request or the run, such as 'ID', 'IP', 'method', 'path', 'timestamp' or 'client' :: info('method')
+debug(value) :: The value as a text that shows its structure, for a log or an answer while you build :: debug([1]) => [\n  1\n]
+
+== Request and steps
+input(name?, source?) :: A field of the request: a query parameter, a header or a field of the body. With no name, the whole body :: input('q') :: request body query header param
+output(step) :: The output of an earlier step by its actionId :: output('llm') :: result of a step
+usage(step?) :: The tokens that the model calls of this run took: of one step, or of all steps :: usage().calls => 0
+session() :: All values of the session of the caller as a record :: session()
+clearSession() :: Delete every value of the session: a logout :: clearSession() => !
+renewSession() :: Give the session a new id and keep its values: a login :: renewSession() => !
+forgetChat(id) :: Delete the saved conversation of a loop.session id. True when there was one :: forgetChat('visitor-7') => !
+memory_save(key, value) :: Save a fact for later runs, in a step with agent memory :: memory_save('color', 'blue') => !
+memory_search(query) :: The saved facts that match, best first :: memory_search('color') => !
+memory_list() :: Every saved fact :: memory_list() => !
+memory_delete(key) :: Delete a saved fact :: memory_delete('color') => !
+
+== Text
+upper(text) :: The text in capital letters :: upper('hello') => HELLO :: uppercase capitalise capitalize
+lower(text) :: The text in small letters :: lower('Hello') => hello :: lowercase
+capitalize(text) :: The text with a capital first letter :: capitalize('thank you') => Thank you
+titleCase(text) :: Each word with a capital first letter, for a name :: titleCase('ann DE VRIES') => Ann De Vries :: capitalise name
+initials(name) :: The first letter of each word of a name :: initials('Ann de Vries') => ADV
+trim(text, characters?) :: The text without spaces at its ends, or without the characters you give :: trim('  hello  ') => hello :: strip whitespace
+trimPrefix(text, prefix) :: The text without a start that it has :: trimPrefix('order-42', 'order-') => 42
+trimSuffix(text, suffix) :: The text without an end that it has :: trimSuffix('report.pdf', '.pdf') => report
+hasPrefix(text, prefix) :: True when the text starts with the prefix :: hasPrefix('order-42', 'order-') => true
+hasSuffix(text, suffix) :: True when the text ends with the suffix :: hasSuffix('report.pdf', '.pdf') => true
+split(text, separator, limit?) :: The parts of a text between a separator, as a list :: split('a,b,c', ',') => ["a","b","c"] :: explode tokenize
+splitAfter(text, separator, limit?) :: The parts of a text, each with the separator at its end :: splitAfter('a,b,c', ',') => ["a,","b,","c"]
+join(list, separator?) :: The items of a list as one text :: join(['a', 'b', 'c'], ', ') => a, b, c :: implode concatenate
+replace(text, old, new) :: The text with every old part replaced. For a pattern, use regexReplace() :: replace('a-b-c', '-', '+') => a+b+c :: substitute
+repeat(text, count) :: The text a number of times :: repeat('ab', 3) => ababab :: times
+indexOf(text, part) :: The place of a part in a text or of a value in a list, from 0, or -1 :: indexOf('hello', 'l') => 2 :: position search
+lastIndexOf(text, part) :: The last place of a part in a text or of a value in a list, from 0, or -1 :: lastIndexOf('hello', 'l') => 3
+truncate(text, length) :: The first characters of a text, then ... when it was longer :: truncate('The quick brown fox', 9) => The quick... :: shorten cut ellipsis preview
+truncateWords(text, count, end?) :: The first words of a text, then ... when it was longer :: truncateWords('The quick brown fox jumps', 3) => The quick brown...
+countOf(text, part) :: How many times a part is in a text :: countOf('banana', 'an') => 2
+padLeft(text, width, character?) :: The text with spaces or another character before it, up to a width :: padLeft(42, 6, '0') => 000042 :: zero pad
+padRight(text, width, character?) :: The text with spaces or another character after it, up to a width :: padRight('Total', 10, '.') => Total.....
+center(text, width, character?) :: The text in the middle of a width :: center('MENU', 12, '=') => ====MENU====
+wrap(text, width) :: The text with line ends between words, so that no line is longer than the width :: wrap('one two three', 7) => one two\nthree
+indent(text, by?) :: Two spaces, or what you give, before each line :: indent('a', 4) =>     a
+dedent(text) :: The text without the spaces that every line starts with :: dedent('  a') => a
+mask(text, kind...) :: The text with email addresses, phone numbers, card numbers and other personal data hidden :: mask('Mail ann@example.com') => Mail [EMAIL] :: redact anonymize pii hide
+sortText(list, options?) :: Texts in the order of a dictionary, with accents and capital letters in their place :: sortText(['zebra', 'été', 'Äpfel']) => ["Äpfel","été","zebra"]
+
+== Text forms
+slug(text, separator?) :: A text for a web address: small letters and digits with - between the words :: slug('Crème Brûlée & Co.') => creme-brulee-co :: url friendly permalink
+fileName(text) :: A text that is safe as the name of a file :: fileName('Report: Q3/Q4 results?.pdf') => Report Q3-Q4 results.pdf
+stripAccents(text) :: The text with plain letters for letters with an accent :: stripAccents('Crème Brûlée') => Creme Brulee
+camelCase(text) :: The words as one name: shippingAddress :: camelCase('shipping_address') => shippingAddress
+pascalCase(text) :: The words as one name: ShippingAddress :: pascalCase('shipping address') => ShippingAddress
+snakeCase(text) :: The words as one name: shipping_address :: snakeCase('shippingAddress') => shipping_address
+kebabCase(text) :: The words as one name: shipping-address :: kebabCase('Shipping Address') => shipping-address
+constantCase(text) :: The words as one name: SHIPPING_ADDRESS :: constantCase('apiKey') => API_KEY
+sentenceCase(text) :: The words of a name as a sentence :: sentenceCase('shipping_address') => Shipping address
+squish(text) :: The text with each run of spaces and line ends as one space :: squish('  a   b ') => a b
+cleanText(text) :: The text with tidy line ends and spaces, and its paragraphs kept :: cleanText('a  \r\nb') => a\nb
+isBlank(value) :: True for nothing, a text with only spaces, an empty list or an empty record :: isBlank('   ') => true :: empty null check
+words(text) :: The words of a text as a list :: words('Stop, well-known!') => ["Stop","well-known"]
+wordCount(text) :: The number of words in a text :: wordCount('one two  three') => 3 :: count words
+sentences(text) :: The sentences of a text as a list :: sentences('Dr. Lee came. He left.') => ["Dr. Lee came.","He left."]
+lines(text) :: The lines of a text as a list :: lines('a\nb') => ["a","b"]
+readingTime(text, wordsPerMinute?) :: The minutes that it takes to read a text :: readingTime('one two three') => 1
+
+== Patterns
+match(text, pattern, settings?) :: The first part of a text that matches a pattern, or its part in ( ) :: match('Order A-10293 came', '[A-Z]-\d+') => A-10293 :: regex regular expression search
+matchAll(text, pattern, settings?) :: Every part of a text that matches a pattern, as a list :: matchAll('A-1 and B-22', '[A-Z]-\d+') => ["A-1","B-22"] :: regex regular expression findall
+regexReplace(text, pattern, with, settings?) :: The text with each match of a pattern replaced. $1 is the first part in ( ) :: regexReplace('Lee, Ann', '(\w+), (\w+)', '$2 $1') => Ann Lee :: regex regular expression substitute
+regexSplit(text, pattern, settings?) :: The parts of a text between the matches of a pattern :: regexSplit('a, b;c', '\s*[,;]\s*') => ["a","b","c"] :: regex regular expression
+extract(text, kind) :: Every value of a kind in a text: 'email', 'url', 'phone', 'number', 'money', 'date', 'hashtag' or 'mention' :: extract('Mail ann@example.com today', 'email') => ["ann@example.com"] :: find emails urls phones
+
+== Numbers
+round(number, digits?) :: The number rounded to a whole number or to some digits :: round(16.58333, 2) => 16.58 :: decimals
+floor(number) :: The whole number below :: floor(2.7) => 2
+ceil(number) :: The whole number above :: ceil(2.1) => 3
+abs(number) :: The number without its sign :: abs(-5) => 5 :: absolute
+clamp(number, low, high) :: The number, or the limit that it is outside of :: clamp(120, 0, 100) => 100 :: limit between
+sqrt(number) :: The square root :: sqrt(16) => 4 :: square root
+exp(number) :: e to the power of the number :: exp(0) => 1
+log(number) :: The natural logarithm :: log(1) => 0
+log2(number) :: The logarithm to base 2 :: log2(8) => 3
+log10(number) :: The logarithm to base 10 :: log10(1000) => 3
+pi() :: The number pi :: round(pi(), 4) => 3.1416
+sin(angle) :: The sine of an angle in radians :: sin(radians(30)) => 0.5
+cos(angle) :: The cosine of an angle in radians :: cos(0) => 1
+tan(angle) :: The tangent of an angle in radians :: round(tan(radians(45)), 4) => 1
+asin(number) :: The angle in radians that has this sine :: degrees(asin(0.5)) => 30
+acos(number) :: The angle in radians that has this cosine :: acos(1) => 0
+atan(number) :: The angle in radians that has this tangent :: degrees(atan(1)) => 45
+atan2(y, x) :: The angle in radians of the point x, y :: degrees(atan2(1, 1)) => 45
+radians(degrees) :: An angle in degrees as radians :: round(radians(180), 4) => 3.1416
+degrees(radians) :: An angle in radians as degrees :: degrees(pi()) => 180
+random(low?, high?) :: A random number from 0 to 1, or a whole number from low to high :: random(1, 6) :: dice
+parseNumber(text, language?) :: The number in a text as people write it, with signs for thousands, money or percent :: parseNumber('€ 1.234,50') => 1234.5
+formatNumber(number, digits?, thousands?, decimal?) :: A number for a person to read: digits, signs for thousands, or 'compact' :: formatNumber(2500000.5, 2) => 2,500,000.50 :: thousands decimals
+ordinal(number) :: A number with its ending: 1st, 2nd, 3rd :: ordinal(22) => 22nd
+bitand(a, b) :: The bits that both whole numbers have :: bitand(12, 10) => 8
+bitor(a, b) :: The bits that one of two whole numbers has :: bitor(12, 10) => 14
+bitxor(a, b) :: The bits that only one of two whole numbers has :: bitxor(12, 10) => 6
+bitnand(a, b) :: The bits of a that b does not have :: bitnand(12, 10) => 4
+bitnot(a) :: Every bit of a whole number turned :: bitnot(0) => -1
+bitshl(a, places) :: The bits of a whole number moved to the left :: bitshl(1, 4) => 16
+bitshr(a, places) :: The bits of a whole number moved to the right :: bitshr(16, 2) => 4
+bitushr(a, places) :: The bits moved to the right, with zeros from the left :: bitushr(16, 2) => 4
+
+== Amounts
+formatMoney(amount, currency, settings?) :: An amount of money as a language writes it :: formatMoney(1234.5, 'EUR') => €1,234.50 :: currency price euro dollar
+formatPercent(ratio, digits?, language?) :: A ratio as a percentage: 0.256 is 25.6% :: formatPercent(0.256) => 25.6%
+formatBytes(size, digits?, 'binary'?) :: A number of bytes as kB, MB or GB :: formatBytes(1536000) => 1.5 MB :: file size
+parseBytes(text) :: The number of bytes of a size such as 1.5 MB :: parseBytes('1.5 MB') => 1500000
+formatDuration(length, style?, language?) :: A length of time in words. The length is a duration or a number of seconds :: formatDuration(3725) => 1 hour, 2 minutes, 5 seconds :: elapsed seconds
+convert(value, from, to) :: A value in another unit: length, weight, temperature, volume, area, speed, data :: convert(5, 'mi', 'km') => 8.04672 :: units miles km celsius
+plural(count, word, plural?) :: A count with its word in the one or the many form :: plural(3, 'file') => 3 files :: pluralize
+
+== Dates and times
+now() :: The time now :: now() :: today current time timestamp
+date(value, format?, zone?, language?) :: A date from a text or a number, to compare and to calculate with :: date('2026-12-25') < date('2027-01-01') => true :: parse timestamp
+duration(text) :: A length of time from a text such as 90m, 36h or 7d :: formatDuration(duration('90m')) => 1 hour, 30 minutes
+formatDate(date, format?, zone?, language?) :: A date as text, with a format such as 'DD/MM/YYYY HH:mm' or 'long' :: formatDate('2026-12-25T10:30:00Z', 'dddd D MMMM YYYY') => Friday 25 December 2026 :: today time strftime
+dateDiff(from, to, unit?) :: The whole days, or another unit, from one date to another :: dateDiff('2026-12-25', '2026-12-31') => 6 :: days between age
+timeAgo(date, language?) :: How long ago or how far ahead a date is, in words :: timeAgo(now() - duration('3h')) => 3 hours ago :: relative time
+timezone(name) :: A time zone by its name, for the functions of a date :: date('2026-12-25T10:00:00Z').In(timezone('Asia/Tokyo')).Hour() => 19
+
+== Lists
+len(value) :: The number of items in a list, of fields in a record, or of characters in a text :: len([5, 6, 7]) => 3 :: length size count
+first(list, count?) :: The first item, or the first items as a list :: first([5, 6, 7]) => 5 :: head
+last(list, count?) :: The last item, or the last items as a list :: last([5, 6, 7], 2) => [6,7] :: tail
+nth(list, place) :: The item at a place, from 0, or from the end with a number below 0 :: nth([5, 6, 7], -1) => 7
+take(list, count) :: The first items of a list :: take([5, 6, 7], 2) => [5,6] :: limit head
+drop(list, count) :: The list without its first items :: drop([5, 6, 7], 1) => [6,7] :: skip offset
+filter(list, rule) :: The items for which a rule is true. # or a .field is the item :: filter([1, 5, 9], # > 3) => [5,9] :: select where
+map(list, expression) :: A list with the result of an expression for each item :: map([1, 2, 3], # * 2) => [2,4,6] :: transform each
+reduce(list, expression, start?) :: One value from a list: #acc is the result so far and # the item :: reduce([1, 2, 3], #acc + #, 0) => 6
+find(list, rule) :: The first item for which a rule is true :: find([1, 5, 9], # > 3) => 5 :: search
+findIndex(list, rule) :: The place of the first item for which a rule is true :: findIndex([1, 5, 9], # > 3) => 1
+findLast(list, rule) :: The last item for which a rule is true :: findLast([1, 5, 9], # > 3) => 9
+findLastIndex(list, rule) :: The place of the last item for which a rule is true :: findLastIndex([1, 5, 9], # > 3) => 2
+where(list, field, value) :: The records where a field has a value, or a number that is the value or more :: where([{city: 'Oslo'}, {city: 'Bergen'}], 'city', 'Oslo') => [{"city":"Oslo"}] :: select rows
+all(list, rule) :: True when the rule is true for every item :: all([1, 5, 9], # > 0) => true
+any(list, rule) :: True when the rule is true for one item or more :: any([1, 5, 9], # > 8) => true
+none(list, rule) :: True when the rule is true for no item :: none([1, 5, 9], # > 9) => true
+one(list, rule) :: True when the rule is true for one item and no more :: one([1, 5, 9], # > 8) => true
+count(list, rule?) :: The number of items, or of the items for which a rule is true :: count([1, 5, 9], # > 3) => 2 :: how many
+includes(list, value) :: True when a list has a value, a text has a part, or a record has a field :: includes(['a', 'b'], 'b') => true :: contains has in
+sort(list, order?) :: The list in order. 'desc' turns the order, and a field name sorts records :: sort([3, 1, 2]) => [1,2,3] :: order
+sortBy(list, field, order?) :: Records in the order of a field or of a calculation :: sortBy([{n: 2}, {n: 1}], 'n') => [{"n":1},{"n":2}] :: order
+reverse(list) :: The list from its end to its start :: reverse([1, 2, 3]) => [3,2,1] :: backwards
+shuffle(list) :: The list in a random order :: shuffle([1, 2, 3]) :: random order
+sample(list, count?) :: One random item, or some random items as a list :: sample(['ann', 'bob', 'cy']) :: pick random choice
+uniq(list) :: Each value of a list one time :: uniq([1, 2, 2, 3]) => [1,2,3] :: duplicates distinct dedupe
+unique(list) :: Each value of a list one time; 1 and 1.0 are the same value :: unique([1, 1.0, 'a', 'a']) => [1,"a"] :: duplicates distinct dedupe
+uniqBy(list, field) :: The first record for each value of a field :: uniqBy([{c: 'a', n: 1}, {c: 'a', n: 2}], 'c') => [{"c":"a","n":1}]
+compact(list) :: The list without nothing, empty texts, empty lists and empty records :: compact([1, nil, '', 0]) => [1,0] :: remove empty null blank
+without(list, value...) :: The list without these values :: without([1, 2, 3, 2], 2) => [1,3]
+concat(list, other...) :: Two or more lists as one :: concat([1, 2], [3]) => [1,2,3] :: combine lists
+append(list, value...) :: A new list with the values at the end :: append([1, 2], 3) => [1,2,3] :: push add
+prepend(list, value...) :: A new list with the values at the start :: prepend([1, 2], 0) => [0,1,2]
+flatten(lists) :: The items of lists in a list, as one list :: flatten([[1, 2], [3]]) => [1,2,3]
+chunk(list, size) :: Lists of a size. The last one can be shorter :: chunk([1, 2, 3, 4, 5], 2) => [[1,2],[3,4],[5]] :: batch pages split list
+window(list, size, step?) :: Each run of items that follow each other :: window([1, 2, 3], 2) => [[1,2],[2,3]]
+zip(list, other...) :: Item 1 of each list, then item 2 of each :: zip(['tea', 'milk'], [3, 2]) => [["tea",3],["milk",2]]
+transpose(rows) :: The columns of a list of rows as rows :: transpose([[1, 2], [3, 4]]) => [[1,3],[2,4]]
+range(start?, end, step?) :: A list of numbers, the end included. range(5) is 1 to 5 :: range(2, 6) => [2,3,4,5,6] :: sequence numbers loop
+difference(list, other...) :: The items of the first list that no other list has :: difference([1, 2, 3], [2]) => [1,3]
+intersection(list, other...) :: The items that all lists have :: intersection([1, 2, 3], [2, 3, 4]) => [2,3]
+union(list, other...) :: The items of all lists, each one time :: union([1, 2], [2, 3]) => [1,2,3]
+groupBy(list, field) :: A record with the items of a list under each value of a field :: groupBy([{c: 'a', n: 1}, {c: 'b', n: 2}], 'c') => {"a":[{"c":"a","n":1}],"b":[{"c":"b","n":2}]} :: group
+keyBy(list, field) :: A record with each item under the value of its field :: keyBy([{id: 'x', n: 1}], 'id') => {"x":{"id":"x","n":1}}
+countBy(list, field?) :: A record: each value with how many times it is there :: countBy(['a', 'b', 'a']) => {"a":2,"b":1}
+pluck(list, field) :: The field of each record, as a list :: pluck([{n: 1}, {n: 2}], 'n') => [1,2] :: column field of each
+minBy(list, field) :: The record with the lowest number in a field :: minBy([{n: 2}, {n: 1}], 'n') => {"n":1}
+maxBy(list, field) :: The record with the highest number in a field :: maxBy([{n: 2}, {n: 1}], 'n') => {"n":2}
+
+== List statistics
+sum(list, field?) :: The numbers of a list added, or the numbers of a field of its records :: sum([5, 12.5]) => 17.5 :: total add
+min(list, field?) :: The lowest number of a list or of some numbers :: min([5, 12.5, 3]) => 3 :: lowest smallest
+max(list, field?) :: The highest number of a list or of some numbers :: max([5, 12.5, 3]) => 12.5 :: highest largest
+mean(list, field?) :: The average of the numbers :: mean([1, 2, 6]) => 3 :: average avg
+median(list, field?) :: The number in the middle :: median([1, 2, 6]) => 2
+mode(list) :: The values that are there the most times, as a list :: mode([1, 2, 2, 3]) => [2]
+product(list) :: All numbers multiplied :: product([2, 3, 4]) => 24
+runningTotal(list) :: The sum up to each place :: runningTotal([1, 2, 3]) => [1,3,6]
+variance(list, 'population'?) :: How far the numbers are from their mean, squared :: variance([2, 4, 4, 6]) => 2.66666666666667
+stddev(list, 'population'?) :: How far the numbers are from their mean :: stddev([2, 4, 4, 6], 'population') => 1.4142135623731 :: standard deviation
+percentile(list, percent) :: The value below which a percentage of the numbers are :: percentile([1, 2, 3, 4, 5], 90) => 4.6 :: p90 p95 quantile
+stats(list) :: The count, sum, min, max, mean, median and stddev of the numbers as one record :: stats([1, 2, 3]).mean => 2 :: summary statistics
+
+== Records
+keys(record) :: The names of the fields of a record :: keys({b: 1, a: 2}) => ["a","b"] :: fields names
+values(record) :: The values of the fields of a record :: values({b: 1, a: 2}) => [2,1]
+toPairs(record) :: The fields of a record as [name, value] pairs :: toPairs({a: 1}) => [["a",1]]
+fromPairs(pairs) :: A record from [name, value] pairs :: fromPairs([['a', 1], ['b', 2]]) => {"a":1,"b":2}
+merge(record, other...) :: One record with the fields of all; a later record wins :: merge({a: 1}, {b: 2}) => {"a":1,"b":2} :: combine objects
+pick(record, field...) :: A record with only these fields. Also for a list of records :: pick({a: 1, b: 2, c: 3}, 'a', 'c') => {"a":1,"c":3}
+omit(record, field...) :: A record without these fields. Also for a list of records :: omit({a: 1, b: 2}, 'b') => {"a":1}
+
+== Data formats
+json(value, indent?) :: A value as JSON text :: json({a: [1, 2]}) => {"a":[1,2]} :: stringify serialize
+toJSON(value) :: A value as JSON text with a line for each value :: toJSON([1]) => [1]
+fromJSON(text) :: The value that a JSON text says :: fromJSON('{"a": [1, 2]}').a => [1,2] :: parse
+fromCSV(text, options?) :: The rows of a CSV text as records, with the first line as the names :: fromCSV('name,qty\ntea,3') => [{"name":"tea","qty":3}] :: parse spreadsheet rows
+toCSV(rows, columns?, options?) :: Records as CSV text :: toCSV([{name: 'tea', qty: 3}]) => name,qty\ntea,3 :: export spreadsheet
+toTable(rows, columns?, 'html'?) :: Records as a table in Markdown or HTML :: toTable([{name: 'tea', qty: 3}]) => | name | qty |\n|---|---|\n| tea | 3 | :: markdown table
+fromJSONL(text) :: The value of each line of a JSON lines text, as a list :: fromJSONL('{"a":1}\n{"a":2}') => [{"a":1},{"a":2}]
+toJSONL(rows) :: A list as JSON lines text: one value on each line :: toJSONL([{a: 1}, {a: 2}]) => {"a":1}\n{"a":2}
+fromXML(text, options?) :: An XML text as a record :: fromXML('<order id="7"><item>tea</item></order>') => {"order":{"@id":"7","item":"tea"}}
+toXML(value, options?) :: A record as XML text :: toXML({order: {item: 'tea'}}) => <order>\n  <item>tea</item>\n</order>
+fromYAML(text) :: The value that a YAML text says :: fromYAML('a: 1') => {"a":1}
+toYAML(value) :: A value as YAML text :: toYAML({a: 1}) => a: 1
+fromTOML(text) :: The record that a TOML text says :: fromTOML('a = 1') => {"a":1}
+toTOML(value) :: A record as TOML text :: toTOML({a: 1}) => a = 1
+toBase64(text) :: A text as Base64 :: toBase64('hello') => aGVsbG8= :: encode
+fromBase64(text) :: The text of a Base64 text :: fromBase64('aGVsbG8=') => hello :: decode
+toBase64Url(text) :: A text as Base64 for a web address: - and _ and no = :: toBase64Url('hi?>') => aGk_Pg
+fromBase64Url(text) :: The text of a Base64 text for a web address :: fromBase64Url('aGk_Pg') => hi?>
+toHex(text) :: A text as hexadecimal digits :: toHex('abc') => 616263
+fromHex(text) :: The text of hexadecimal digits :: fromHex('616263') => abc
+
+== Markdown, HTML and pictures
+toHTML(markdown, options?) :: Markdown as HTML :: toHTML('**Hi**') => <p><strong>Hi</strong></p> :: markdown render
+toMarkdown(html, selector?, page?) :: HTML as Markdown: the whole page or the part that a selector names :: toMarkdown('<h1>Hi</h1>') => # Hi :: html strip tags
+fromMarkdown(text) :: The parts of a Markdown text as a record: title, headings, links, tables, code :: fromMarkdown('# Hi').title => Hi
+htmlText(html, selector) :: The text of the first element that a CSS selector names :: htmlText('<h1 class="t">Hi</h1>', 'h1.t') => Hi :: scrape css
+htmlFind(html, selector, page?) :: Every element that a CSS selector names, with its text and attributes :: htmlFind('<a href="/x">Go</a>', 'a') => [{"href":"/x","text":"Go"}] :: scrape css links
+chart(settings) :: A chart as an SVG picture: bars, lines, a pie and more :: chart({type: 'bar', labels: ['tea', 'milk'], values: [3, 2]}) :: plot graph bar line pie
+qr(text, settings?) :: A QR code as an SVG picture, or as a PNG data address :: qr('https://kdeps.com') :: qrcode
+barcode(text, settings?) :: A barcode as an SVG picture: Code 128, EAN-13 and more :: barcode('12345670', {type: 'ean8'})
+
+== Compare
+diff(old, new, settings?) :: What changed between two texts, as lines with + and - :: diff('a\nb', 'a\nc') :: compare changed
+changes(old, new, settings?) :: What changed between two records, lists or tables, as a list of changes :: changes({a: 1}, {a: 2}).changes => [{"change":"changed","new":2,"old":1,"path":"a"}] :: compare changed
+similarity(a, b, settings?) :: How alike two texts are, from 0 to 1 :: similarity('kitten', 'sitting') => 0.6154 :: fuzzy levenshtein
+secureEqual(a, b) :: True when two texts are the same, in a time that does not show where they differ :: secureEqual('abc', 'abc') => true
+
+== Ids, hashes and tokens
+uuid(version?) :: A new id. uuid(7) starts with the time, so new ids sort after old ones :: uuid() :: guid id
+randomText(length, signs?) :: A random text of letters and digits, of 'digits', or of the signs you give :: randomText(8) :: password code token
+hash(text, algorithm?, encoding?) :: The SHA-256 hash of a text, or another algorithm :: hash('abc', 'md5') => 900150983cd24fb0d6963f7d28e17f72 :: sha256 md5 checksum digest
+hmac(key, data, algorithm?, encoding?) :: The signature of data with a key :: hmac('key', 'data', 'sha1') => 104152c5bfdca07bc633eebd46199f0255c9f49d :: sign webhook signature
+hmacSHA256(key, data) :: The HMAC-SHA256 signature of data as hexadecimal digits :: hmacSHA256('key', 'data') => 5031fe3d989c6d1537a013fa6e739da23463fdaec3b70137d828e36ace221bd0
+jwt(claims, key, settings?) :: A signed token with claims :: jwt({sub: 'ann'}, 'a-secret-of-32-characters-or-more') :: token sign
+jwtVerify(token, key, settings?) :: The claims of a token when its signature and its time are good :: jwtVerify(get('token'), secret('JWT_KEY')).valid => ! :: token check
+jwtDecode(token) :: The header and the claims of a token, without a check of its signature :: jwtDecode(get('token')).claims.sub => !
+
+== Web addresses
+urlParse(address) :: The parts of a web address as a record: scheme, host, path, query and more :: urlParse('https://example.com/a?id=7').query.id => 7 :: domain host query
+urlBuild(address, parts?) :: A web address from its parts, or an address with parts changed :: urlBuild('https://example.com/a', {query: {id: 7}}) => https://example.com/a?id=7
+urlJoin(page, link) :: The whole address of a link on a page :: urlJoin('https://example.com/docs/a.html', '../up') => https://example.com/up
+urlClean(address, settings?) :: An address in one form, without tracking parameters :: urlClean('HTTPS://Example.com:443/a/../b?utm_source=mail&id=7') => https://example.com/b?id=7
+isUrl(text) :: True for a whole web address with http or https :: isUrl('example.com') => false :: validate check link
+queryString(record) :: A record as the query of a web address :: queryString({q: 'red shoes', page: 2}) => page=2&q=red%20shoes
+parseQuery(text) :: The query of a web address as a record :: parseQuery('q=red+shoes&page=2') => {"page":"2","q":"red shoes"}
+urlencode(text, kind?) :: A text that is safe in a query, or in a path with 'path' :: urlencode('my file.pdf') => my+file.pdf :: escape percent
+urldecode(text) :: The text of an encoded part of a web address :: urldecode('a+b%26c') => a b&c
+
+== Contact details
+parseEmail(text) :: An email address in its parts, with why it is not valid :: parseEmail('Ann <Ann@Example.com>').address => Ann@example.com
+isEmail(text) :: True for a valid email address :: isEmail('ann@example') => false :: validate check
+parsePhone(text, country?) :: A phone number in its parts and forms :: parsePhone('06 12345678', 'NL').international => +31 6 12345678
+isPhone(text, country?) :: True for a valid phone number :: isPhone('+31 6 12345678') => true :: validate check
+parseIban(text) :: An IBAN in its parts, with why it is not valid :: parseIban('NL91 ABNA 0417 1643 00').country => NL
+isIban(text) :: True for a valid IBAN :: isIban('NL91 ABNA 0417 1643 00') => true :: validate check bank
+parseCard(text) :: A card number with its brand and its last 4 digits :: parseCard('4242 4242 4242 4242').brand => visa
+isCard(text) :: True for a card number with a good check digit :: isCard('4242 4242 4242 4242') => true :: validate check credit
+
+== Places
+distance(from, to, unit?) :: The distance between two places in km, or in another unit :: distance('52.52, 13.405', '48.8566, 2.3522') => 877.465 :: km miles geo
+bearing(from, to) :: The direction from one place to another, in degrees :: round(bearing('52.52, 13.405', '48.8566, 2.3522')) => 247
+compass(degrees) :: A direction in degrees as N, NE, E and so on :: compass(225) => SW
+nearest(place, list, settings?) :: The places of a list in the order of their distance from a place :: nearest('52.52, 13.405', [{name: 'Paris', lat: 48.8566, lon: 2.3522}])[0].name => Paris
+bounds(place, radius, unit?) :: The box around a place: the lowest and highest latitude and longitude :: bounds('52.52, 13.405', 10).maxLat => 52.609932
+parseCoordinates(text) :: The latitude and longitude that a text, a record or a map link gives :: parseCoordinates('52.52, 13.405').lat => 52.52
+isCoordinates(value) :: True for a value that parseCoordinates() can read :: isCoordinates('91, 0') => false
+mapLink(place, settings?) :: A link that opens a place on a map :: mapLink('Brandenburg Gate, Berlin', 'google') => https://www.google.com/maps/search/?api=1&query=Brandenburg+Gate%2C+Berlin
+country(text, language?) :: A country by its code or its name: name, codes, currency, calling code and more :: country('DE').name => Germany
+countries(language?) :: Every country as a record, for a list to choose from :: len(countries()) > 190 => true
+parsePostcode(text, country) :: A postal code in the form of its country, with why it is not valid :: parsePostcode('1234ab', 'NL').postcode => 1234 AB
+isPostcode(text, country) :: True for a postal code in the form of its country :: isPostcode('1234', 'US') => false
+checkAddress(record) :: What is missing or wrong in a postal address, for its country :: checkAddress({country: 'US', city: 'Springfield'}).valid => false
+formatAddress(record, settings?) :: A postal address in the lines of its country :: formatAddress({name: 'Ann Lee', street: 'Hauptstr. 5', postcode: '10115', city: 'Berlin', country: 'DE'}) => Ann Lee\nHauptstr. 5\n10115 Berlin\nGermany
+addressFields(country, language?) :: The fields that an address form of a country needs, in order :: len(addressFields('US')) > 3 => true
+
+== Types and logic
+type(value) :: The kind of a value: string, int, float, bool, array, map or nil :: type([1]) => array :: typeof kind
+string(value) :: A value as text :: string(42) + ' items' => 42 items :: cast convert text
+int(value) :: A value as a whole number :: int('42') + 1 => 43 :: cast convert integer number
+float(value) :: A value as a number with a fraction :: float('2.5') * 2 => 5 :: cast convert decimal number
+ternary(condition, yes, no) :: One of two values. The same as condition ? yes : no :: ternary(5 > 3, 'more', 'less') => more :: if else condition

@@ -1,3 +1,7 @@
+---
+searchWords: uninstall kdeps remove kdeps delete kdeps upgrade kdeps update kdeps
+---
+
 # Installation reference
 
 This page lists every field and option. The [overview](/start/installation) shows what it does and a first example.
@@ -123,7 +127,7 @@ kdeps version 3.40.0 (commit: 175394b86128747310184b9e55bce9ed49c7fae5)
 
 ## Tab completion
 
-With the Tab key, the shell completes the commands and flags of kdeps, and the names that they take: components for `kdeps add`, models for `kdeps model`, templates for `kdeps new --template`, waiting approvals for `kdeps approve`. Load it when a shell starts:
+With the Tab key, the shell completes the commands and flags of kdeps, and the names that they take: components for `kdeps add`, models for `kdeps model`, templates for `kdeps new --template`, waiting approvals for `kdeps approve`, the keys of a workflow file for `kdeps explain`, functions for `kdeps functions`. Load it when a shell starts:
 
 ::: code-group
 
@@ -156,9 +160,9 @@ Open a new terminal, type `kdeps add ` and press Tab. See [`kdeps completion`](/
 kdeps --upgrade
 ```
 
-This installs the newest stable release, or prints the command of your package manager. See [`kdeps --upgrade`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
+This installs the newest stable release, or prints the command of your package manager. `kdeps upgrade`, with no dashes, is a different command: it updates the prompts, tools and packages that kdeps downloaded, not kdeps. See [`kdeps --upgrade`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
 
-## Remove kdeps
+## Uninstall kdeps {#remove-kdeps}
 
 1. Remove the binary the way you installed it:
 
@@ -227,8 +231,9 @@ docker --version
 
 ## Local LLMs (no install needed)
 
-Default backend is llamafile: no server, no GPU, no API key. The alias
-`llama3.2:1b` (~1.1 GB) downloads on first run. Full aliases, Ollama, and GGUF:
+A chat with no `model:` runs on PyBot, a small stand-in that needs no API key.
+For a real local model, name one. The default backend is llamafile: no server,
+no GPU, no API key. The alias `llama3.2:1b` (~1.1 GB) downloads on its first run. Full aliases, Ollama, and GGUF:
 [Local models](/start/local-models).
 
 ```bash

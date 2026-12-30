@@ -199,6 +199,23 @@ text: >-
 
 </div>
 
+## Run on a schedule
+
+A `schedule:` listener starts a run at a time, with nothing to compare. This one runs each morning at 08:00:
+
+```yaml
+# workflow.yaml
+deploy:
+  input:
+    listen:
+      - id: morning
+        schedule:
+          cron: "0 8 * * *"            # minute hour day month weekday
+          timezone: Europe/Amsterdam
+```
+
+`kdeps run` must stay on for the schedule to work. To try the run now, use `kdeps run --tick morning`. For a fixed interval, write `every: 15m` in the place of `cron:`. [Listeners](/reference/workflow/listeners) has every key, and the [news digest tutorial](/tutorials/news-digest) builds a full project.
+
 ## What the run gets
 
 The input of the run is the item, and `watch`:

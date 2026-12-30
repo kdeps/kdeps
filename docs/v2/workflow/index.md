@@ -40,9 +40,19 @@ If no step has `chat:`, kdeps downloads no model and starts no model server, so 
 ```bash
 kdeps run --dev      # run the project; load it again when you save a file
 kdeps validate       # check the files; names the file, the line and the correction
-kdeps test .         # run the evals; needs no model
+kdeps test           # run the evals; needs no model
 kdeps run --plan     # show what a run starts and which hosts it can call
 ```
+
+## Common tasks
+
+- [Chat bots](/workflow/chat-bots) - answer on Telegram, Slack, Discord or WhatsApp
+- [Run on a schedule](/workflow/watch#run-on-a-schedule) - a job each morning, or when something changes
+- [Stores data](/workflow/databases) - a database that stays after a restart
+- [Secrets and API keys](/workflow/secrets) - also the key of a hosted model
+- [Test a workflow](/workflow/testing) - with no model and no API key
+- [Usage and cost](/workflow/usage) - tokens and money
+- [Your data on disk](/workflow/data-on-disk) - what kdeps keeps, and how to delete it
 
 ## Read next
 

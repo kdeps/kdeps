@@ -22,7 +22,7 @@ Yes. kdeps is open source under the Apache 2.0 license. The CLI, engine, and all
 
 `kdeps` runs `./workflow.yaml`. Requests come from an HTTP API, a bot, a file, or an interactive prompt. Resources run in the order that [`requires`](/reference/glossary#requires) sets.
 
-An agent is a `chat` with `loop:` in that file. The model calls tools over many rounds inside that one step.
+The project that you run is an agent. When a `chat` step has `loop:`, the model calls tools over many rounds inside that one step. That is the [agent loop](/workflow/agent-loop/).
 
 ## Do I need to know go to use kdeps?
 
@@ -36,7 +36,7 @@ Any provider compatible with the OpenAI API format. This includes:
 - Ollama (local, opt-in)
 - OpenAI
 - Anthropic
-- Groq
+- Groq, Google, Mistral, and more: [LLM backends](/workflow/resources/llm-backends) has the full list
 - Any custom endpoint that speaks the OpenAI chat completions protocol
 
 `kdeps model NAME` sets the model of a project. `~/.kdeps/config.yaml` sets the backend and the keys. See [LLM backends](/workflow/resources/llm-backends).
@@ -71,9 +71,9 @@ Yes, with [agencies](/reference/glossary#agency). Use the `agent:` action type t
 
 ## Can I deploy kdeps as an API server?
 
-Yes. `kdeps run workflow.yaml` starts the HTTP API. See [Web server](/deploy/webserver).
+Yes. `kdeps run` in the project folder starts the HTTP API. The [Quickstart](/workflow/quickstart) makes one, and [Security](/reference/security) shows how callers give the token.
 
-For production, use the [Docker](/deploy/docker) or [Kubernetes](/deploy/kubernetes) deployment options.
+For production, see [Deploy](/deploy/): one server with systemd, Docker, Kubernetes or one binary. [Look after a running agent](/deploy/operate) shows the health check, the log and the limits.
 
 ## How do I handle secrets and API keys?
 
@@ -111,9 +111,28 @@ By default, the tools of a model and the steps of a workflow can do everything. 
 KDEPS_PERMISSION_MODE=read-only kdeps run --dev
 ```
 
-With `read-only`, a call that changes something is refused. `workspace-write` also lets the agent write files and run commands in the project. To keep the mode for one project, put the line in its `.env` file. When the mode refuses a call, the agent can ask you to approve that one call.
+With `read-only`, a call that changes something is refused. This is true for a tool call of a model and for a step that you wrote: a step on `exec`, `file`, `sql`, `http_request` or a component that sends something does not run. `workspace-write` also lets the agent write files and run commands in the project. To keep the mode for one project, put the line in its `.env` file. When the mode refuses a call, the agent can ask you to approve that one call.
 
-See [Limit what the tools can do](/workflow/agent-loop/tools#limit-what-the-tools-can-do), [Approval tokens](/workflow/agent-loop/approvals) and [Safety](/reference/safety). kdeps has no policy file in the repository that names which agents can run a workflow.
+A mode refuses a step or lets it run. It does not ask about a step: in `workspace-write`, `ask` and the default mode, a step such as `email_send` runs with no question. Only the tool calls of a model ask. To make a step wait for a person, give it [`approval:`](/reference/workflow/resources#approval):
+
+```yaml
+# resources/deploy.yaml
+actionId: deploy
+approval:
+  name: deploy-prod
+  message: "Deploy to production?"
+  timeout: 15m
+component:
+  name: exec
+  with:
+    command: ./deploy.sh
+```
+
+`kdeps run` prints a line when the step starts to wait. A person runs `kdeps approve` to see what waits, and `kdeps approve ID` or `kdeps reject ID` to answer. kdeps can also send the question by email. With no answer in the `timeout`, the run fails.
+
+An approval does not go around the mode. In `read-only`, the step above waits for its approval and is then refused, because `exec` changes something. For an agent that only reads, but has one such step, use `workspace-write` and put `approval:` on each step that changes something.
+
+See [Limit what the tools can do](/workflow/agent-loop/tools#limit-what-the-tools-can-do), [Approval tokens](/workflow/agent-loop/approvals) (a model asks for one exception to the mode) and [Safety](/reference/safety). The policy file of [Permission modes](/reference/agent-loop/tools#permission-modes) sets which mode each kind of tool needs. It does not name which agents can run a workflow: kdeps has no file for that.
 
 ## Does kdeps support streaming?
 
@@ -121,13 +140,13 @@ Yes. Set `model.streaming: true` on a `chat:` resource, and send the request wit
 
 ## Where does kdeps store session data?
 
-HTTP session data (`set(..., 'session')`) lives in SQLite or in-memory storage, configured under `settings:` `session:`. See [Session configuration](/workflow/sessions).
+HTTP session data (`set(..., 'session')`) lives in SQLite or in-memory storage, configured under `session:` in `workflow.yaml`. See [Session configuration](/workflow/sessions).
 
 The conversation of a chat with `loop:` is a different store, set by `loop.session`. See [Agent loop](/workflow/agent-loop/).
 
 ## Does kdeps write into my project folder?
 
-No. Everything kdeps generates lives under `~/.kdeps`, so nothing it writes can end up in a project's git history. A project folder only holds files you write yourself.
+Not by itself. What kdeps downloads, builds and remembers is under `~/.kdeps`. A project folder holds the files that you write, and two things that you ask for: the SQLite file of a `databases:` entry (`data/NAME.db`, see [Stores data](/workflow/databases)) and the encrypted vault `secrets.age` that `kdeps secret set` makes.
 
 | Data | Where |
 |------|-------|
@@ -135,7 +154,7 @@ No. Everything kdeps generates lives under `~/.kdeps`, so nothing it writes can 
 | Agent memory | `<vault>/projects/<project>/memory/` (markdown notes; default vault `~/.kdeps/notes`) |
 | Knowledge graph, caches, report, explorer | `~/.kdeps/knowledge/<vault-id>/` |
 | `search_local` index and graph | `~/.kdeps/projects/<folder name>-<hash>/index.db`, `graph.db` |
-| HTTP sessions (`session:` under `settings:`) | `~/.kdeps/http-sessions/NAME.db` (`NAME` is `metadata.name`) unless you set `path` |
+| HTTP sessions (`session:` in `workflow.yaml`) | `~/.kdeps/http-sessions/NAME.db` (`NAME` is `metadata.name`) unless you set `path` |
 | Models, config, API keys, connections | `~/.kdeps/models/`, `~/.kdeps/config.yaml` |
 
 kdeps only reads files you write: `KDEPS.md` (or `AGENTS.md`, `CLAUDE.md`, ...), a `.kdeps/` folder of instructions, skills and prompt templates, workflow files, the project's `.env` file (`kdeps run`, `validate`, `test`, `env` and `model` read it), and a component `.env` file. It never writes into a project's `.kdeps/`, so that folder is safe to commit.

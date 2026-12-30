@@ -1,5 +1,6 @@
-version: 2.2.0
+version: 2.2.1
 description: 'Run one structured git operation and return its JSON result. Operations: status, diff, log, show, branch, remote, add, commit, checkout, init, clone, push, pull. Requires: operation, and url for clone. Optional: workingDir, paths, message, branch, create, remote, staged, args, maxCount, dryRun.'
+outputFormat: 'JSON by operation. status: {"branch", "staged": [...], "unstaged": [...], "untracked": [...], "conflicts": [...]}. diff: {"diff", "additions", "deletions"}. log: {"commits": [{"hash", "author", "email", "date", "message"}], "count"}. show: {"output"}. branch: {"branches": [{"name", "current", "remote"}], "current", "count"}. remote: {"remotes": [{"name", "url", "type"}], "count"}. add: {"staged": true}. commit: {"committed", "hash", "branch", "message"}. checkout: {"branch", "paths", "created", "switched"}. init: {"path", "initialized"}. clone: {"url", "cloned"}. push, pull: {"remote", "branch", "pushed" or "pulled"}. With dryRun: "dryRun": true, and nothing is changed'
 parameters:
   args:
     type: string

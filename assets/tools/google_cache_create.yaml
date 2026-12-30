@@ -1,5 +1,6 @@
-version: 2.0.0
+version: 2.0.1
 description: 'Create a Google AI server-side cached content entry from a text system prompt. Returns the cache name (e.g. ''cachedContents/xyz123'') for use in chat: googleCachedContent. Only available when GOOGLE_API_KEY is set.'
+outputFormat: 'the name of the cache as plain text, such as cachedContents/xyz123'
 parameters:
   content:
     type: string

@@ -1,6 +1,7 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.39.0"
 description: 'Turn text into speech and save it as a sound file. Backends: elevenlabs (default), groq, or local (a self-hosted OpenAI-compatible speech server). Returns the path of the file. With no API key and no network, use speak_text_offline.'
+outputFormat: 'the path of the sound file, as plain text'
 parameters:
   text:
     type: string

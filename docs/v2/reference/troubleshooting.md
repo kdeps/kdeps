@@ -18,12 +18,68 @@ kdeps run --dev --debug   # runs with the full log
 
 | You see | Go to |
 | :--- | :--- |
-| `command not found: kdeps` | [Command not found](/reference/start/installation#command-not-found) |
+| `command not found: kdeps` | [kdeps: command not found](#kdeps-command-not-found) |
 | `401` with `authentication required` | [API answers 401](#api-answers-401-authentication-required) |
+| `workflow.yaml not found`, or a YAML error | [Project errors](#project-errors) |
 | `400`, `404` or `405` from your API | [Validation errors](#validation-errors) and [API answers 404 or 405](#api-answers-404-not-found-or-405-method-not-allowed) |
+| `Step NAME failed` | The part after it names the cause: [HTTP client](#http-client-errors), [Python](#python-errors), [Exec](#exec-errors) or [Expression](#expression-errors) errors |
 | A model that does not start or is not found | [LLM / chat errors](#llm-chat-errors) |
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
 | An answer that is slow | [Find out why an answer is slow](#find-out-why-an-answer-is-slow) |
+
+## Project errors
+
+### kdeps: command not found
+
+```
+kdeps: command not found
+zsh: command not found: kdeps
+```
+
+The shell does not find the `kdeps` program.
+
+Fix: open a new terminal. If that does not help, add the install folder to `PATH`: see [Command not found](/reference/start/installation#command-not-found).
+
+### workflow.yaml not found
+
+```
+Error: workflow.yaml not found in directory: /home/you
+Error: no agency.yaml, component.yaml, or workflow.yaml found in .
+```
+
+The command ran in a folder that is not a kdeps project.
+
+Fix: go into the project folder (`cd my-agent`), or give its path: `kdeps run my-agent --dev`. To make a project, run `kdeps new my-agent`.
+
+### failed to parse YAML
+
+```
+Error: resources/llm.yaml: failed to parse YAML: could not find expected ':'
+Error: resources/llm.yaml: failed to parse YAML: found character that cannot start any token
+```
+
+The file is not correct YAML. The usual causes are a line with wrong indentation, a tab in the place of spaces, a key with no `:` after it, and a value that starts with a special character such as `@`, `*` or `{` with no quotes.
+
+Fix: open the file that the message names. Indent with spaces only, and put quotes around a value that starts with a special character. An [editor](/reference/editors) marks the line while you type.
+
+### Port in use
+
+```
+Warning: port 16395 in use, using port 16396 instead
+```
+
+This is not an error. A different program, or a second `kdeps run`, has the port, so kdeps uses the next free one. Use the address that `kdeps run` prints. To get the first port back, stop the other program.
+
+### kdeps test: eval(s) failed
+
+```
+FAIL  rejects an empty question: expected status 401, got 400
+Error: 1 eval(s) failed
+```
+
+A case under `evals:` in `workflow.yaml` got a different result. The `FAIL` line gives the name of the case, the value it expected and the value it got.
+
+Fix: correct the step, or correct the case if the new result is the one you want. See [Answer quality](/workflow/quality).
 
 ## Dependency errors
 
@@ -47,10 +103,10 @@ A `requires` field references an actionId that does not exist in the workflow. T
 
 Fix: check for typos in the `requires` list, or add the missing resource. ActionIds are case-sensitive.
 
-### Target resource 'x' not found
+### Target action 'x' not found in resources
 
 ```
-Error: target resource 'respond' not found
+Error: workflow.yaml:9:19: target action 'respond' not found in resources; did you mean "response"?
 ```
 
 `targetActionId:` under `metadata:` names a resource that does not exist.
@@ -102,6 +158,8 @@ The keys of `deploy.apiServer`, `deploy.webServer`, `deploy.runtime` and `sessio
 
 Fix: move the setting to the key the message names. For an unknown key, check the spelling against the known keys the message lists.
 
+When the misspelled key is the one that says what the step does (`chat`, `component`, `apiResponse`), an error comes after the warning: `invalid resource 'llm': resource must specify at least one execution type (chat, agent, component, apiResponse, before, after)`. Correct the key from the warning, and the error goes away.
+
 The keys of an `agent:` step and of `metadata` in `agency.yaml` get the same warning.
 
 ### An agent: step calls an unknown agent
@@ -118,42 +176,44 @@ The warning `this workflow is not an agent of an agency` means that the workflow
 
 ### Input validation failed
 
-```
-Error: Input validation failed (code: VALIDATION)
-Details: [{"field": "email", "message": "required field missing"}]
+```json
+{"success":false,"error":{"code":"VALIDATION_ERROR","message":"Input validation failed","resourceId":"llm","details":{"errors":[{"field":"q","message":"expected string, got number","type":"type","value":5}]}}}
 ```
 
-A `validations.check` expression evaluated to false.
+The request breaks a rule under `validations.rules` or `validations.required` of the step that `resourceId` names. `details.errors` gives the field and the cause.
 
-Fix: check the request input against the check expressions. Use `kdeps run --debug` to see the evaluated expression values.
+Fix: send the field with the type that the message expects. See [Validation](/workflow/validation).
 
 ### Preflight check failed
 
-```
-Error: Preflight check failed: validation expression error: ...
+```json
+{"success":false,"error":{"code":"PREFLIGHT_FAILED","message":"'q' is required","resourceId":"llm"}}
 ```
 
-A check expression contains a syntax error or references an undefined variable.
+An expression under `validations.check` gave false. The message and the status code are those of `validations.error` in the same step.
 
-Fix: validate the expression syntax. Common causes:
-- Unclosed <span v-pre>`{{ }}`</span> braces
-- Misspelled function names (`get` not `Get`, `len` not `length`)
-- Referencing a key that does not exist without a nil check
+Fix: send a request that makes each check true. For the project of `kdeps new`, send a `q` that is not empty: `-d '{"q":"Hello!"}'`.
+
+A check that does not compile stops `kdeps validate` and `kdeps run` with the place of the mistake:
+
+```
+Error: resources/llm.yaml:12:7: an expression calls Get(), which is not a function of kdeps; did you mean get()?
+```
 
 ## Expression errors
 
-### Expression evaluation failed
+### Step x failed: failed to evaluate
 
-```
-Error: Expression evaluation failed (code: EXPRESSION_ERR)
+```json
+{"success":false,"error":{"code":"INTERNAL_ERROR","message":"Step response failed: failed to evaluate API response: failed to evaluate response field 'answer': ..."}}
 ```
 
-kdeps cannot evaluate an expression in `before:`, `after:`, or [`validations`](/reference/glossary#validations).
+kdeps cannot evaluate an expression of the step that the message names. The text after it gives the expression and the cause.
 
 Common causes:
+- **Nil access**: the most frequent cause; see [cannot fetch X from &lt;nil&gt;](#cannot-fetch-x-from-lt-nil-gt). `lower(get('name'))` fails when name is nil: use `lower(get('name') ?? '')`
 - **Type mismatch**: `get('age') > 'old'` (comparing number to string)
-- **Nil access**: `lower(get('name'))` when name is nil - use `lower(get('name') ?? '')` instead
-- **Undefined function**: using a function that does not exist in expr-lang
+- **Unknown function**: `kdeps validate` names it and the closest correct name
 
 ### cannot fetch X from &lt;nil&gt;
 
@@ -165,7 +225,7 @@ expression execution failed: cannot fetch message from <nil> (1:13)
 
 The expression reads a field of a value that is not there. The note in parentheses says what each `get('name')` of the expression returned:
 
-- **is empty**: no step with that actionId ran and the request has no such field. Check the name (`kdeps validate` warns about a `get('name')` that is close to an actionId). If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
+- **is empty**: no step with that actionId ran and the request has no such field. Check the name. `kdeps validate` warns about a name that is close to an actionId: `get('llmm') names no resource; did you mean get('llm')?` If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
 - **has the keys ...**: the value is there, and the field name after it is wrong. Use one of the keys that the note lists.
 
 With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Internal server error` and the log has the message.
@@ -196,19 +256,20 @@ If `{{ get('missingKey') }}` renders as empty string, the key does not exist in 
 
 ## LLM / chat errors
 
-### Model not found
+### Model not found or not started
 
 ```
-Error: model 'llama3.2' not found
+Error: unknown model "llama9": use a local model (kdeps llm models), a cloud model id, or set the backend (kdeps model llama9 --backend NAME)
+- llama3.2 did not start: model llama3.2: failed to download model from https://huggingface.co/...: ... The first chat request tries again.
+- pybot did not start: pybot: pybot needs python3 on PATH. The first chat request tries again.
 ```
 
-The configured LLM model is not available on the backend.
+kdeps does not know the model name, or it cannot download or start the model.
 
 Fix:
-- For the default file backend: check the alias with `kdeps llamafile list` (e.g. `llama3.2:1b`), or pass a URL/path to a `.llamafile`
-- For Ollama: run `ollama pull llama3.2` to download the model
-- For OpenAI: check the model name (e.g., `gpt-6.2-sol`, not `gpt-4`)
-- Verify the `--model` flag or `KDEPS_AGENT_MODEL` env var
+- **unknown model**: `kdeps llm models` lists the local models. For a cloud model, use the id from its provider. For Ollama, add `--backend ollama` and run `ollama pull NAME` first
+- **failed to download model**: the computer cannot reach the download host. Check the network, or set the proxy ([Company network](/workflow/company-network)). `kdeps run` starts all the same, and the first chat request tries the download again
+- **needs python3 on PATH**: the stand-in model PyBot is a Python program. Install Python 3, or select a different model with `kdeps model`
 
 ### llamafile will not start (exec format / run-detectors errors)
 
@@ -234,6 +295,10 @@ Fix: set it in one of these places (the first one set wins):
 - `.env` next to `workflow.yaml`: `ANTHROPIC_API_KEY=...`
 - `~/.kdeps/config.yaml`, under `llm:` (`kdeps config --edit`): `anthropic_api_key: "..."`
 
+To keep the key out of plain text, store it in the vault. See [The key of a hosted model](/workflow/secrets#the-key-of-a-hosted-model).
+
+When the message ends with `environment variable NAME`, an `env('NAME')` in the project has no value. Set `NAME` in the shell or in `.env`. See [Secrets and API keys](/workflow/secrets#environment-variables).
+
 ### API answers 401 "authentication required"
 
 ```json
@@ -248,6 +313,8 @@ Fix: send it as a Bearer token. On the machine that runs the server,
 ```bash
 curl -H "Authorization: Bearer $(kdeps config --token)" ...
 ```
+
+To use your own token, set `KDEPS_API_AUTH_TOKEN` before `kdeps run`. `/health` is exempt. The `/_kdeps/*` management routes use `KDEPS_MANAGEMENT_TOKEN`. See [Security reference](/reference/security).
 
 ### API answers 400 "the request body is not valid JSON"
 
@@ -268,15 +335,27 @@ A 404 lists the routes of the server. A 405 names the methods of the path and
 sets the `Allow` header. Fix the path or the method, or add the route under
 `apiServer.routes` in `workflow.yaml`.
 
+When the project also serves a web page at `/`, as the project of `kdeps new`
+does, a wrong path or method gets the plain text `404 page not found` from the
+web server. The response does not name the routes. The terminal of `kdeps run`
+does:
+
+```
+[ WARN] 404 for POST /api/v1/chta: no route and no file in the public folder has this path. The routes: POST /api/v1/chat, GET /health, HEAD /health
+```
+
+Compare the path and the method of the request with that list. The fix is the
+same.
+
 ## HTTP client errors
 
-### Resource execution timed out
+### Step x did not finish in time
 
-```
-Error: Resource execution timed out after 30s (code: TIMEOUT)
+```json
+{"success":false,"error":{"code":"INTERNAL_ERROR","message":"Step fetch did not finish in time: http_request component: HTTP request failed: Get \"https://api.example.com/slow\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"}}
 ```
 
-The resource's action exceeded its timeout.
+The call of the step took longer than its timeout.
 
 Fix: increase the timeout on the resource:
 ```yaml
@@ -288,10 +367,10 @@ component:
     timeout: 60s  # increase from default 30s
 ```
 
-### Resource not reachable
+### Step x could not reach a service it calls
 
-```
-Error: connection refused
+```json
+{"success":false,"error":{"code":"INTERNAL_ERROR","message":"Step fetch could not reach a service it calls: http_request component: HTTP request failed: Get \"http://127.0.0.1:9000/x\": dial tcp 127.0.0.1:9000: connect: connection refused"}}
 ```
 
 The target URL is not accepting connections.
@@ -306,69 +385,43 @@ Fix:
 
 ### Python script failed
 
-```
-Error: Resource execution failed: python exited with code 1
+```json
+{"success":false,"error":{"code":"INTERNAL_ERROR","message":"Step analyze failed: python component: python execution failed: exit status 1, stderr: Traceback (most recent call last):\n  script: line 1, in <module>\nModuleNotFoundError: No module named 'pandas'\n"}}
 ```
 
-The Python script returned a non-zero exit code.
+The Python script returned a non-zero exit code. The message holds what the script wrote to stderr.
 
-Fix: check stderr output. Run the workflow with `--debug` to see full Python output. Common causes:
+Fix: read the last line of the traceback. Common causes:
 - Missing Python package (install with `pip`)
 - Syntax error in inline script
 - Python version incompatibility
 
 ## Exec errors
 
-### Command not found
+### A command of an exec step is not found
 
-```
-Error: Resource execution failed: exec: "mycommand": executable file not found in $PATH
+```json
+{"success":false,"error":{"code":"INTERNAL_ERROR","message":"Step systemInfo failed: exec component: command failed: exit status 127: sh: 1: mycommand: not found"}}
 ```
 
-The shell command is not available on the system.
+The shell command is not available on the system. If the shell does not find `kdeps`, see [Command not found](/reference/start/installation#command-not-found).
 
 Fix: install the command or use the full path. Verify the command works in a regular shell first.
 
 ## Loop errors
 
-### Loop exceeded max iterations
+### The loop stopped at maxIterations
 
 ```
-Error: loop exceeded maxIterations (1000)
+[ WARN] The loop stopped at maxIterations, and its while condition is still true
 ```
 
-A `loop.while` condition never became false, and the safety cap stopped execution.
+A `loop.while` condition never became false, and the safety cap (1000 by default) stopped the loop. The run goes on with the result of the last turn.
 
 Fix:
 - Check the `while` expression - is it ever becoming false?
 - Increase `maxIterations` if you genuinely need more iterations
 - Add an `every` delay to slow the loop if it is running too fast
-
-## Authentication errors
-
-### 401 Unauthorized
-
-```
-HTTP/1.1 401 Unauthorized
-```
-
-A request to a workflow route (`/api/*` or a different workflow route) has no API auth token, or the wrong token.
-
-Fix:
-
-```bash
-export KDEPS_API_AUTH_TOKEN=dev-token
-kdeps run workflow.yaml
-
-curl -X POST http://localhost:16395/api/v1/chat \
-  -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"q": "hello"}'
-```
-
-`/health` is exempt. `/_kdeps/*` management routes use `KDEPS_MANAGEMENT_TOKEN`, not `KDEPS_API_AUTH_TOKEN`. See [Security reference](/reference/security).
-
-If the server refuses to start, set `KDEPS_API_AUTH_TOKEN` or `api_auth_token` in `~/.kdeps/config.yaml` before you run `kdeps run`.
 
 ## Debugging
 
@@ -408,7 +461,7 @@ At the end of each run, the log has the time of the run and its slowest steps:
 
 ### Record a session for a model to debug
 
-`--instrument=<name>` records any kdeps run into a folder a model can read and fix from. Bare `--instrument` names it by its start time. Use `=`. With a space, kdeps uses the name as the path argument.
+`--instrument=<name>` records any kdeps run into a folder a model can read and fix from. Bare `--instrument` names it by its start time. Put the name after `=`. With a space, kdeps uses the next word as the name, also when that word is the workflow path.
 
 ```bash
 kdeps run workflow.yaml --instrument=billing-bug      # agent loop run, recorded

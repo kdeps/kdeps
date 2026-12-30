@@ -1,6 +1,7 @@
-version: 1.3.0
+version: 1.3.1
 kdeps: ">=3.39.0"
 description: 'Transcribe an audio or video file to text through a Whisper API: openai (default), groq, or local (a self-hosted OpenAI-compatible Whisper server). Supports mp3, mp4, mpeg, mpga, m4a, wav, webm. Returns the transcribed text. For offline transcription with no API key use transcribe_audio_offline.'
+outputFormat: 'the words that were said, as plain text. With another responseFormat, what the service sends: JSON, SRT or VTT text'
 parameters:
   file:
     type: string

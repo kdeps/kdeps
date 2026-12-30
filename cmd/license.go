@@ -230,7 +230,7 @@ sends a key to the email you pay with: give it to kdeps login.`,
 			}
 			address := license.BuyURL(f.Name, claim)
 			w := cmd.OutOrStdout()
-			fmt.Fprintf(w, "%s costs %s\n%s\n", f.Name, f.Price(), address)
+			fmt.Fprintf(w, "%s costs %s.\nOpen this address to pay:\n  %s\n\n", f.Name, f.Price(), address)
 			if claim == "" {
 				fmt.Fprintln(w, notices.Text("license.after_buy", "name", f.Name))
 			} else {

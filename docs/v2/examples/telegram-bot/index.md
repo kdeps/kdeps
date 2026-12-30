@@ -36,7 +36,7 @@ deploy:
       # Polls getUpdates every 2s. Token: TELEGRAM_BOT_TOKEN or the vault secret telegram_bot_token.
       - listener: telegram_updates
 
-# kdeps test . runs these cases: no bot token, no model, nothing is sent.
+# kdeps test runs these cases: no bot token, no model, nothing is sent.
 # Add a case for each behavior you want to keep.
 evals:
   - name: answers a message in its chat
@@ -131,7 +131,7 @@ component:
 ## Running
 
 ```bash
-kdeps test workflow.yaml                         # no token, no model, sends nothing
+kdeps test                                       # no token, no model, sends nothing
 export TELEGRAM_BOT_TOKEN="1234567890:AAH..."   # or: kdeps secret set telegram_bot_token
 kdeps run workflow.yaml
 # [listen telegram_updates] {"ok":true,"result":{...}}

@@ -129,11 +129,16 @@ To send the PDF by email, give its path to [`email_send`](/reference/resources/e
 
 Many PDF forms have fields that a person can type in. [`pdf_form_read`](/reference/api) lists them:
 
-```bash
-kdeps chat "Which fields does forms/claim.pdf have? Use pdf_form_read."
+```yaml
+# resources/fields.yaml
+actionId: fields
+component:
+  name: pdf_form_read
+  with:
+    file_path: forms/claim.pdf
 ```
 
-In a workflow, `get('fields').fields` is a list like this:
+`get('fields').fields` is a list like this:
 
 ```json
 [

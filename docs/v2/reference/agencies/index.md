@@ -131,8 +131,8 @@ The `agent:` resource runs the target agent's full pipeline and returns its `api
 ```d2
 direction: right
 
-A: "calling agent\nactionId: draft\nagent: name: summariser\nparams: text: ..."
-B: "target agent\nworkflow.yaml\nname: summariser\nresources/...\napiResponse: ..."
+A: "calling agent\nactionId: draft\nagent: name: summariser-agent\nparams: text: ..."
+B: "target agent\nworkflow.yaml\nname: summariser-agent\nresources/...\napiResponse: ..."
 
 A -> B: params
 B -> A: output
@@ -152,7 +152,7 @@ agent:
 
 ## Packaging an agency (.kagency)
 
-You can pack a full agency (`agency.yaml` and all `agents/` sub-trees) into one
+You can pack a full agency (`agency.yaml`, all `agents/` sub-trees, and the `components/` and `events/` folders next to `agency.yaml`; hidden files such as `.env` are left out, each other file in the folder is included) into one
 portable `.kagency` archive (a gzip-compressed tar).
 
 ```bash

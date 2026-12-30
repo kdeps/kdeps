@@ -65,8 +65,8 @@ func newNewCmd() *cobra.Command {
 
 	newCmd := &cobra.Command{
 		Use:   "new [name]",
-		Short: "Create a new workflow, agency or component",
-		Long: `Create a new workflow, agency or component from a template.
+		Short: "Create a new agent, agency or component",
+		Long: `Create a new agent, agency or component from a template.
 
 The new project has an AGENTS.md for coding agents (Claude Code, Cursor,
 Codex, ...): it tells them to use the kdeps skill, or else the rules it lists.

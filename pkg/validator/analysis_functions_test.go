@@ -47,7 +47,8 @@ func TestAnalyzeWorkflow_UnknownFunction(t *testing.T) {
 		msgs = append(msgs, issue.Message)
 	}
 	require.Len(t, msgs, 2)
-	assert.Contains(t, msgs[0], "nosuchthing(), which is not a function of kdeps; see https://")
+	assert.Contains(t, msgs[0],
+		"nosuchthing(), which is not a function of kdeps; kdeps functions lists them, and so does https://")
 	assert.Contains(t, msgs[1], "splitt(), which is not a function of kdeps; did you mean split()?")
 }
 
@@ -175,6 +176,54 @@ func TestExpressionHints(t *testing.T) {
 		"set('a', ucwords(get('t')))":                  "write titleCase(text)",
 		"set('a', ucfirst(get('t')))":                  "write capitalize(text)",
 		"set('a', slugify(get('t')))":                  "write slug(text)",
+		"set('a', sumby(get('t')))":                    "write sum(list), or sum(list, 'field') for a field of each record",
+		"set('a', meanby(get('t')))":                   "write mean(list, 'field')",
+		"set('a', group_by(get('t')))":                 "write groupBy(list, 'field')",
+		"set('a', sort_by(get('t')))":                  "write sortBy(list, 'field'), or sortBy(list, 'field', 'desc') for the highest first",
+		"set('a', sorted(get('t')))":                   "write sort(list), or sort(list, 'desc')",
+		"set('a', reversed(get('t')))":                 "write reverse(list)",
+		"set('a', distinct(get('t')))":                 "write unique(list)",
+		"set('a', uniqueby(get('t')))":                 "write uniqBy(list, 'field')",
+		"set('a', frequencies(get('t')))":              "write countBy(list), or countBy(list, 'field')",
+		"set('a', indexby(get('t')))":                  "write keyBy(list, 'field')",
+		"set('a', column(get('t')))":                   "write pluck(list, 'field')",
+		"set('a', slice(get('t')))":                    "write list[1:3] for the items 1 and 2, drop(list, 2) or first(list, 2)",
+		"set('a', skip(get('t')))":                     "write drop(list, 2)",
+		"set('a', takelast(get('t')))":                 "write last(list, 2)",
+		"set('a', head(get('t')))":                     "write first(list, 2)",
+		"set('a', push(get('t')))":                     "write append(list, value)",
+		"set('a', unshift(get('t')))":                  "write prepend(list, value)",
+		"set('a', array_merge(get('t')))":              "write concat(a, b)",
+		"set('a', flat(get('t')))":                     "write flatten(lists)",
+		"set('a', isempty(get('t')))":                  "write isBlank(value)",
+		"set('a', size(get('t')))":                     "write len(list)",
+		"set('a', has(get('t')))":                      "write includes(list, value), or list contains value",
+		"set('a', position(get('t')))":                 "write indexOf(list, value)",
+		"set('a', remove(get('t')))":                   "write without(list, value)",
+		"set('a', array_diff(get('t')))":               "write difference(list, other)",
+		"set('a', intersect(get('t')))":                "write intersection(list, other)",
+		"set('a', setunion(get('t')))":                 "write union(list, other)",
+		"set('a', partition(get('t')))":                "write filter(list, .paid) for the items that match, and filter(list, !.paid) for the others",
+		"set('a', batch(get('t')))":                    "write chunk(list, 10)",
+		"set('a', sliding(get('t')))":                  "write window(list, 2)",
+		"set('a', times(get('t')))":                    "write range(5), range(2, 10) or range(0, 100, 25)",
+		"set('a', zipobject(get('t')))":                "write fromPairs(zip(keys, values))",
+		"set('a', unzip(get('t')))":                    "write transpose(rows)",
+		"set('a', select(get('t')))":                   "write pick(record, 'name', 'email')",
+		"set('a', exclude_keys(get('t')))":             "write omit(record, 'password')",
+		"set('a', removeempty(get('t')))":              "write compact(list)",
+		"set('a', at(get('t')))":                       "write nth(list, 0), or nth(list, -1) for the last item",
+		"set('a', argmin(get('t')))":                   "write minBy(list, 'field') for the record, or min(list, 'field') for the value",
+		"set('a', argmax(get('t')))":                   "write maxBy(list, 'field') for the record, or max(list, 'field') for the value",
+		"set('a', top(get('t')))":                      "write first(sortBy(list, 'field', 'desc'), 3)",
+		"set('a', bottom(get('t')))":                   "write first(sortBy(list, 'field'), 3)",
+		"set('a', quantile(get('t')))":                 "write percentile(list, 90)",
+		"set('a', std(get('t')))":                      "write stddev(list), or stddev(list, 'population')",
+		"set('a', var(get('t')))":                      "write variance(list), or variance(list, 'population')",
+		"set('a', prod(get('t')))":                     "write product(list)",
+		"set('a', cumsum(get('t')))":                   "write runningTotal(list)",
+		"set('a', describe(get('t')))":                 "write stats(list) for count, sum, min, max, mean, median and stddev",
+		"set('a', mostcommon(get('t')))":               "write mode(list)",
 		"set('a', sanitizeFilename(get('t')))":         "write fileName(text)",
 		"set('a', deburr(get('t')))":                   "write stripAccents(text)",
 		"set('a', camelize(get('t')))":                 "write camelCase(text)",
@@ -313,4 +362,15 @@ func TestAnalyzeWorkflow_DigestFunctions(t *testing.T) {
 		`the value "uuid()" has no {{ }}, so the caller gets this text. To send its result, write "{{ uuid() }}"`,
 		`the value "uuidd()" is sent as text, because kdeps has no function uuidd(); did you mean uuid()?`,
 	}, warnings)
+}
+
+func TestUnknownFunctionHint(t *testing.T) {
+	assert.Contains(t, validator.UnknownFunctionHint("slugify"),
+		"slugify(), which is not a function of kdeps; write slug(text)")
+}
+
+func TestFunctionHint(t *testing.T) {
+	assert.Equal(t, "write formatNumber(number, digits)", validator.FunctionHint("toFixed"))
+	assert.Equal(t, "did you mean slug()?", validator.FunctionHint("slugg"))
+	assert.Empty(t, validator.FunctionHint("frobnicate"))
 }

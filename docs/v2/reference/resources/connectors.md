@@ -78,7 +78,7 @@ The `docker-compose.yml` of `kdeps bundle package` and the manifests of `kdeps e
 | `mcp` | MCP `tools/call` | the server's own (`env:` or `headers:`) | T1 (workspace-write) | any tool of an MCP server, local or remote: also the apps of [Zapier MCP](https://zapier.com/mcp) |
 | `a2a` | A2A `message/send` | the agent's own (`env:` or `headers:`) | T1 (workspace-write) | any skill of an A2A agent, local or remote |
 
-The tool tier comes from `assets/policy/permission.yaml`. A `T1` tool needs the `workspace-write` permission mode or higher. In the agent loop, a person approves each `T2` call; a run with no one to ask refuses it. A workflow step that names the component runs it without approval.
+The tool tier comes from `assets/policy/permission.yaml`. A `T1` tool needs the `workspace-write` permission mode or higher. In the agent loop, a person approves each `T2` call; a run with no one to ask refuses it. A workflow step that names the component runs it without approval, in each mode but `read-only`. In `read-only` mode kdeps refuses the step, unless the component only reads (tier `T0`). To make a step wait for a person, give it [`approval:`](/reference/workflow/resources#approval).
 
 ## The path
 

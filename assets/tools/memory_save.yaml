@@ -1,6 +1,7 @@
-version: 1.1.0
+version: 1.1.1
 aliases: [remember, save_memory]  # other names a model may call it by; the model is shown only this tool's name
 description: Save a fact to persistent memory. The memory is injected into every LLM call automatically. Use for project conventions, user preferences, key decisions, or any information that should persist across sessions. Keys should be short and descriptive.
+outputFormat: 'a confirmation with the key and the size in bytes'
 parameters:
   key:
     type: string

@@ -23,7 +23,7 @@ run: force_answer
 | `chat-max-rounds` | a workflow chat with no `tools.maxRounds` (or `auto`) spends this many tool rounds (25) | forces a text answer |
 | `chat-retries` | a workflow chat's model call fails with a transient error (rate limit, 5xx, dropped connection) | retries this many times (3) with doubling backoff; `model.retries` overrides. Its `retry:` block sets the busy statuses, the backoff and the longest `Retry-After` ([busy model](/workflow/resources/llm-backends#busy-model-retries-and-fallback)) |
 | `subagent-max-rounds` | one [subagent](/workflow/agent-loop/subagent) task spends this many tool rounds (20) | ends the subagent and forces its report |
-| `judge-iterations` | the revise-and-rejudge loop retries this many times after a judge rejection | accepts the last response regardless of outcome -- a judge panel must never block a turn indefinitely |
+| `judge-iterations` | the judges read an answer this many times at most (2); after the last rejection the chat revises one more time | accepts the last response regardless of outcome -- a judge panel must never block a turn indefinitely |
 
 ## A sensible floor of 1
 

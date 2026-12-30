@@ -121,6 +121,7 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'Email addresses, phone numbers and names', '/workflow/contact-details'],
   ['Workflow basics', 'Places, distances and addresses', '/workflow/places'],
   ['Workflow basics', 'Slugs, file names and tidy text', '/workflow/text-forms'],
+  ['Workflow basics', 'Lists of records', '/workflow/lists'],
   ['Workflow basics', 'Pictures and photos', '/workflow/pictures'],
   ['Workflow basics', 'Calendars and appointments', '/workflow/calendar'],
   ['Workflow basics', 'Work in any language', '/workflow/languages'],
@@ -194,6 +195,7 @@ const readingPath: [string, string, string][] = [
   ['Agencies', 'Agent resource', '/agencies/agent-resource'],
   ['Deploy', 'Deploy', '/deploy/'],
   ['Deploy', 'Keep an agent running', '/deploy/keep-running'],
+  ['Deploy', 'Look after a running agent', '/deploy/operate'],
   ['Deploy', 'Docker', '/deploy/docker'],
   ['Deploy', 'Kubernetes', '/deploy/kubernetes'],
   ['Deploy', 'Standalone binaries', '/deploy/binaries'],
@@ -310,6 +312,8 @@ export default defineConfig({
         items: [
           { text: 'CLI', link: '/reference/cli' },
           { text: 'Expression functions', link: '/reference/expression-functions' },
+          { text: 'Function list', link: '/reference/function-list' },
+          { text: 'Key list', link: '/reference/key-list' },
           { text: 'Security', link: '/reference/security' },
           { text: 'Glossary', link: '/reference/glossary' },
           { text: 'Troubleshooting', link: '/reference/troubleshooting' },
@@ -370,6 +374,8 @@ export default defineConfig({
             { text: 'Dev commands', link: '/reference/cli-dev' },
             { text: 'Machine commands', link: '/reference/cli-machine' },
             { text: 'Expression functions', link: '/reference/expression-functions' },
+            { text: 'Function list', link: '/reference/function-list' },
+            { text: 'Key list', link: '/reference/key-list' },
             { text: 'Expression operators', link: '/reference/expression-operators' },
             { text: 'Expression blocks', link: '/reference/expr-blocks' },
             { text: 'Management API', link: '/reference/management-api' },
@@ -545,6 +551,7 @@ export default defineConfig({
             { text: 'Checks email addresses and phone numbers', link: '/workflow/contact-details' },
             { text: 'Works with places, distances and addresses', link: '/workflow/places' },
             { text: 'Makes slugs, file names and tidy text', link: '/workflow/text-forms' },
+            { text: 'Works with lists of records', link: '/workflow/lists' },
             { text: 'Reads and changes pictures', link: '/workflow/pictures' },
             { text: 'Knows your calendar', link: '/workflow/calendar' },
             { text: 'Works in any language', link: '/workflow/languages' },
@@ -713,6 +720,7 @@ export default defineConfig({
           items: [
             { text: 'Overview', link: '/deploy/' },
             { text: 'Keep an agent running', link: '/deploy/keep-running' },
+            { text: 'Look after a running agent', link: '/deploy/operate' },
             { text: 'Docker', link: '/deploy/docker' },
             { text: 'Kubernetes', link: '/deploy/kubernetes' },
             { text: 'Web server mode', link: '/deploy/webserver' },
@@ -825,6 +833,9 @@ export default defineConfig({
               let b = 1
               if (/^\/reference\/(contributing-docs|style-guide|traceability)/.test(id)) b = 0.2
               else if (/^\/reference\/(start|workflow|resources|agent-loop|agencies|deploy|registry|llm-server|examples)\//.test(id)) b = 0.5
+              // A pasted error message has many common words. The entry for it
+              // on the Troubleshooting page must come before long pages.
+              else if (id.startsWith('/reference/troubleshooting#')) b = 1.5
               else if (/^\/(start|tutorials)\//.test(id) || id.startsWith('/workflow/quickstart')) b = 1.6
               else if (!id.startsWith('/reference/')) b = 1.2
               const titles = stored && (stored.titles as unknown[])

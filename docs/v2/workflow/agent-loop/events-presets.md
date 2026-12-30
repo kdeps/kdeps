@@ -12,7 +12,7 @@ name: identical-tool-calls
 disabled: true
 ```
 
-- A disabled event never starts, because its threshold becomes too high to reach. For `auto-compact` and `fold`, the loop skips the check. Their context-window branch ignores a high threshold, so the check is necessary.
+- A disabled event never starts, because its threshold becomes too high to reach. For an event that is a limit (`agent-max-rounds`, `chat-max-rounds`, `judge-iterations`, a budget), this means no limit: do not disable one on a hosted model. For `auto-compact` and `fold`, the loop skips the check. Their context-window branch ignores a high threshold, so the check is necessary.
 - A harness section takes the same `disabled: true` in `~/.kdeps/harness/<name>.yaml`. A disabled preamble section leaves the system prompt. A disabled standalone section (for example `tools-reminder`) returns empty.
 - An unknown or corrupted event or harness name fails open (enabled). Only an explicit `disabled: true` disables a safety mechanism.
 

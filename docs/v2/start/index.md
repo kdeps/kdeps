@@ -22,7 +22,7 @@ an event starts a run  ->  the steps run  ->  the answer goes out
 
 - **An API.** A program sends a question and gets JSON back. The [Quickstart](/workflow/quickstart) makes one.
 - **A chat bot** on Telegram, Slack, Discord or WhatsApp. See [Chat bots](/workflow/chat-bots).
-- **A job that runs with no one there.** It runs on a schedule, or when a page, a news feed or a folder changes. See [Watch for changes](/workflow/watch).
+- **A job that runs with no one there.** It runs on a schedule, or when a page, a news feed or a folder changes. See [Run on a schedule](/workflow/watch#run-on-a-schedule) and [Watch for changes](/workflow/watch).
 - **An assistant that uses tools.** The model reads files, runs commands and calls APIs, inside limits that you set. See [Agent loop](/workflow/agent-loop/).
 
 ## The words you need
@@ -32,7 +32,9 @@ an event starts a run  ->  the steps run  ->  the answer goes out
 | Project | A folder with a `workflow.yaml` file and a `resources/` folder. |
 | Workflow | The steps of a project, and the order they run in. |
 | Resource | One step, in its own YAML file: a model call, an HTTP request, a SQL query, a script. |
-| Agent | A model step with `loop:`. The model calls tools until the task is done or a limit stops it. |
+| Agent | What you make with kdeps: a project that gets an event, runs its steps and gives an answer. |
+| Agent loop | A model step with `loop:`. The model calls tools until the task is done or a limit stops it. |
+| Component | A ready-made step that you call by name, such as `http_request` or `sql`. |
 | Listener | The part that starts a run for each event, such as a chat message or a new file. |
 
 The [Glossary](/reference/glossary) has every term.

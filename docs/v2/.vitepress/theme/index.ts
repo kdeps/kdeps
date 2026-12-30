@@ -23,6 +23,7 @@
 import DefaultTheme from 'vitepress/theme-without-fonts'
 import { h, nextTick, onMounted, watch } from 'vue'
 import { useRoute, type Theme } from 'vitepress'
+import TermCast from './TermCast.vue'
 import StepBadge from './StepBadge.vue'
 import HeroCode from './HeroCode.vue'
 import HeroInstall from './HeroInstall.vue'
@@ -126,6 +127,8 @@ export default {
     app.component('HomeProof', HomeProof)
     app.component('HomeCompare', HomeCompare)
     app.component('HomeStart', HomeStart)
+    // Recordings inside doc pages.
+    app.component('TermCast', TermCast)
   },
   setup() {
     const route = useRoute()

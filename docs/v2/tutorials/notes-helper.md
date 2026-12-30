@@ -252,7 +252,7 @@ The same question with `"user":"ben"` gets no such answer, because that conversa
 
 In a test, `mock:` takes the place of the model. `toolCalls:` lists the calls that the model would make. kdeps runs each call for real, so the test shows that the tools and the modes work.
 
-Add three evals to the end of `workflow.yaml`:
+An eval is a test of the workflow. Add three evals to the end of `workflow.yaml`:
 
 ```yaml
 # workflow.yaml (add to the end)

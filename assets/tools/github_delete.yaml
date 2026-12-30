@@ -1,6 +1,7 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.39.1"
 description: 'DELETE https://api.github.com/PATH. Use it to delete a comment, a branch, a label or a file. It cannot be undone. Requires GITHUB_TOKEN, GH_TOKEN or the vault secret github_token.'
+outputFormat: 'empty for most calls (GitHub answers with no content). A deleted file: {"content": null, "commit": {"sha", "html_url"}}'
 parameters:
   path:
     type: string

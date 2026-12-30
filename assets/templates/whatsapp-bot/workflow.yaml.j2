@@ -14,7 +14,7 @@ deploy:
       # X-Hub-Signature-256 on every POST; each signed notification is one run.
       - listener: whatsapp_webhook
 
-# kdeps test . runs these cases: no credentials, no model, nothing is sent.
+# kdeps test runs these cases: no credentials, no model, nothing is sent.
 # Add a case for each behavior you want to keep.
 evals:
   - name: answers a message to its sender

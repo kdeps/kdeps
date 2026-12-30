@@ -10,7 +10,9 @@ A component is a ready-made step. You call it by name in a resource and give it 
 
 ```bash
 kdeps info components              # the same list, in the terminal
-kdeps info components/pdf_write    # the inputs of one component, as YAML to copy
+kdeps info pdf_write               # the inputs of one component, as YAML to copy, and what it gives back
+kdeps explain pdf_write            # the same, one line for each input; kdeps explain pdf_write.NAME shows one
+kdeps explain excel                # the components and keys for a word
 kdeps add pdf_write report         # write resources/report.yaml
 ```
 

@@ -1,3 +1,7 @@
+---
+searchWords: share send colleague one file standalone executable binary
+---
+
 # Prepackage - standalone executables
 
 `kdeps bundle prepackage` puts a `.kdeps` workflow archive into the kdeps binary. The result is one self-contained executable per architecture: copy it to the target machine and run it.
@@ -12,6 +16,18 @@ kdeps bundle prepackage dist/my-agent-1.0.0.kdeps --output dist/
 ./dist/my-agent-1.0.0-linux-amd64
 ```
 
+## Give your agent to a person who has kdeps
+
+The `.kdeps` file of `kdeps bundle package` is the whole project in one file (about the size of your files). Send it. The other person runs it with kdeps:
+
+```bash
+kdeps run my-agent-1.0.0.kdeps
+```
+
+The file leaves out hidden files such as `.env`. The other person sets `KDEPS_API_AUTH_TOKEN` and the keys of the models on their computer.
+
+## One binary for each target
+
 With no `--arch`, the command makes five binaries: Linux and macOS for `amd64` and `arm64`, and Windows for `amd64`. Each one is about 150 MB. To make only one, name it: `--arch linux-amd64`.
 
 An agent with an API needs a token, as it does with `kdeps run`. Set it on the target machine before you start the binary:
@@ -21,7 +37,7 @@ export KDEPS_API_AUTH_TOKEN="a-long-random-text"
 ./my-agent-1.0.0-linux-amd64
 ```
 
-The binary needs no kdeps installation and no Docker on the target machine. Add `--include-models` to put the chat models inside, for a machine with no network. That adds 1 to 4 GB for each model.
+The binary needs no kdeps installation and no Docker on the target machine. Add `--include-models` to put the chat models inside, for a machine with no network. That adds the size of each model: 1.1 GB for `llama3.2`, more for a larger one.
 
 ## Read next
 

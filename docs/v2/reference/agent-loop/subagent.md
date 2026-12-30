@@ -3,7 +3,7 @@
 This page lists every field and option. The [overview](/workflow/agent-loop/subagent) shows what it does and a first example.
 
 
-A subagent is a fresh agent loop. It starts without the conversation and sees only its task. The model starts one with the `subagent` tool. Judges and knowledge extraction use the same channel. All of them use the subagent channel's model. The turn, compaction, and branch summaries stay on the chat's model.
+A subagent is a fresh agent loop. It starts without the conversation and sees only its task. The model starts one with the `subagent` tool. Judges and knowledge extraction use the same channel. All of them use the subagent channel's model: the `subagent` setting, or the model of the chat when there is none. The turn, compaction, and branch summaries stay on the chat's model.
 
 ```text
 turn -> subagent {task, instructions, tools}
@@ -40,7 +40,7 @@ The model calls `subagent` when a task needs a second opinion with no shared ass
 - `instructions` becomes the subagent's system prompt, for example a reviewer persona.
 - `tools` lists read-only tools (tier `T0` in `policy/permission.yaml`). The default is every read-only tool of the chat. kdeps refuses a write tool or `bash_exec` before the subagent starts, unless the chat sets [`subagents.tools: all`](#settings-of-the-subagents).
 - Names from other agents also work: `prompt` or `description` for `task`, `system` or `role` for `instructions`, and `task` or `spawn_agent` for the tool.
-- A subagent cannot start another subagent. The `subagent-max-rounds` event (20) sets the maximum number of tool rounds.
+- A subagent cannot start another subagent. For a subagent that only reads, the `subagent-max-rounds` event (20) sets the maximum number of tool rounds. With `tools: all` the limit is 200: see `maxRounds` below.
 
 ## Settings of the subagents
 
@@ -90,7 +90,7 @@ A copy is a git worktree in the temporary folder of the system. It starts with t
 - The [permission mode](/reference/safety) and your policy file count for each call of a subagent. In ask mode, you get one question at a time.
 - Each subagent with `tools: all` has its own budget of web, command, file and code calls.
 - Steps, components and connectors of the project run in the folder of the project, not in the copy.
-- Each subagent makes its own model calls. 29 subagents with 20 rounds each are about 580 calls.
+- Each subagent makes its own model calls. 29 subagents with `maxRounds: 20` each are about 580 calls. With no `maxRounds`, a subagent with `tools: all` can take 200 rounds, so 29 of them can make about 5,800 calls. Set `maxRounds`.
 
 ### Many model servers
 
@@ -128,7 +128,7 @@ chat:
 - The other strategies do not do this: all the subagents use the model that the chat got.
 - If [`subagent:`](#the-subagent-channel) names a model or `free`, that setting is used, not the routes.
 - kdeps starts only the model of the chat. A route on `file`, `gguf` or `ollama` without a `base_url` is not given to a subagent, unless it is the route of the chat. Give such a route a `base_url` of a server that runs.
-- Judges and the other calls of the subagent channel use the model of the chat.
+- With no `subagent` setting, judges and the other calls of the subagent channel use the model of the chat.
 
 ## Subagents on other computers
 

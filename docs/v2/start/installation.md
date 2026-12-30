@@ -1,5 +1,5 @@
 ---
-searchWords: install setup set up download brew homebrew scoop windows linux macos mac upgrade update uninstall
+searchWords: install setup set up download brew homebrew scoop windows linux macos mac upgrade update uninstall remove kdeps delete kdeps rollback roll back downgrade older version pin version
 ---
 
 # Installation
@@ -44,9 +44,9 @@ If the shell does not find `kdeps`, open a new terminal.
 - **Disk space for a model**, if you use a local language model. The smallest one is 1.1 GB. `kdeps model NAME` tells you if the disk and the memory are sufficient.
 - **No account and no API key.** A cloud model needs the key of its provider.
 
-## Update or remove
+## Update or uninstall kdeps {#update-or-remove}
 
-Update kdeps with `kdeps --upgrade`. To remove it, see [Remove kdeps](/reference/start/installation#remove-kdeps).
+Update kdeps with `kdeps --upgrade` (with the two dashes; `kdeps upgrade` updates downloaded assets and packages). kdeps does not update itself: a server stays on its version until you run the command. `kdeps --upgrade --target-version 3.45.0` installs that version, also an older one, so this is the way back after an upgrade that breaks your agent. Read [Before you upgrade](/reference/stability#before-you-upgrade) and the [release notes](https://github.com/kdeps/kdeps/releases) first. To uninstall it, see [Uninstall kdeps](/reference/start/installation#remove-kdeps).
 
 ## Read next
 

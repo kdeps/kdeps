@@ -236,7 +236,7 @@ func TestSellerLoginPublishStatus(t *testing.T) {
 
 	out, err := runLicenseRoot(t, "seller", "login")
 	require.NoError(t, err)
-	assert.Contains(t, out, "type the code: WXYZ-9876")
+	assert.Contains(t, out, "Type this code:\n  WXYZ-9876")
 	assert.Contains(t, out, "Signed in as acme")
 
 	out, err = runLicenseRoot(t, "publish", file, "--monthly", "15")

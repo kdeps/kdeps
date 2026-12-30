@@ -1,7 +1,8 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.44.1"
 description: 'Send a file to a Slack channel or thread. Slack shows a picture in the channel, and the users can open or save another file. Use it to answer with a chart of chart_write, a PDF of pdf_write, a sheet or a photo. Returns the JSON of Slack, with files[0].id and files[0].permalink. Requires SLACK_BOT_TOKEN, SLACK_TOKEN or the vault secret slack_token, and the scope files:write.'
 constraints: 'channel is the ID of the channel (C0123...), not its name: it is event.channel of the message that the bot answers. The app must be a member of the channel. An .svg file is shown as text: for a chart in the channel, make a .png.'
+outputFormat: 'the JSON of Slack: {"ok": true, "files": [{"id", "title", "permalink"}]}'
 seeAlso: slack_post, chart_write, image_write
 parameters:
   channel:

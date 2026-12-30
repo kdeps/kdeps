@@ -15,7 +15,7 @@ metadata:
   name: greeter              # Required: component name
   description: "A greeting component"
   version: "1.0.0"
-  targetActionId: greet      # Optional: default action to invoke
+  targetActionId: greet      # Optional: the resource whose output the call returns
 interface:
   inputs:
     - name: message            # Required: input parameter name
@@ -57,7 +57,7 @@ resources:
 ### `setup` block
 
 ```yaml
-# workflow.yaml
+# components/my-component/component.yaml (a part)
 setup:
   pythonPackages:     # Python packages installed into the workflow venv via uv
     - requests
@@ -77,7 +77,7 @@ setup:
 ### `teardown` block
 
 ```yaml
-# workflow.yaml
+# components/my-component/component.yaml (a part)
 teardown:
   commands:           # Shell commands run after component resources finish
     - "rm -rf /tmp/mycomponent-*"
@@ -96,7 +96,7 @@ Do not use the top-level `pythonPackages:` field on `Component`. It is deprecate
 The `interface` section defines the component's public contract. Inputs behave like function arguments:
 
 ```yaml
-# resources/example.yaml
+# components/my-component/component.yaml (a part)
 interface:
   inputs:
     - name: user_query
@@ -117,7 +117,7 @@ interface:
 | <span v-pre>`tags: "{{ get('tags') }}"`</span>, one expression that gives a list or a map | The list or map. A `string` input gets it as JSON text |
 | JSON text for an `array` or `object` input | The list or map in the text |
 | An expression with no value, such as a request field that the caller left out | The `default:` of the input, or nothing. A `required` input without a default is an error |
-| Text that does not fit the type, such as `limit: many` | The text with no change. The component or tool then rejects it |
+| Text that does not fit the type, such as `limit: many` | `kdeps validate` gives a warning. The run passes the text with no change, and the component or tool then rejects it |
 
 Inside component resources, reference inputs with `input()`:
 
@@ -131,7 +131,7 @@ resources:
         prompt: "{{ input('message') }}"
 ```
 
-An input that the caller did not set has no value. kdeps does not read a request field of the same name in its place.
+An input that the caller did not set has no value: `input('x') == ''` is true. kdeps does not read a request field of the same name in its place.
 
 ## Input validation
 
@@ -152,7 +152,7 @@ kdeps validate                      # the project
 kdeps validate components/greeter   # one component
 ```
 
-It also finds an `input()` or `get()` that reads no input of the component, a `default:` or a `with:` value that does not fit the type, a `targetActionId` that names no resource, two resources with one `actionId`, and a `version:` that is not the one of the component.
+It also finds an `input()` or `get()` that reads no input of the component, a `default:` or a `with:` value that does not fit the type, a `targetActionId` that names no resource, two resources with one `actionId`, and a `version:` that is not the one of the component. A value of the wrong type is a warning, not an error.
 
 ## Input scoping
 
@@ -242,7 +242,7 @@ To go on after a failure, set [`flow.onError`](/reference/workflow/error-handlin
 
 ## Resources
 
-You can define component resources inline in `component.yaml` or in a `resources/` subdirectory. A call runs the inline ones first, then the files by name. A resource with `requires:` runs after the ones it names. The `actionId` must be unique in the full workflow. Components cannot contain `settings`.
+You can define component resources inline in `component.yaml` or in a `resources/` subdirectory. A call runs the inline ones first, then the files by name. A resource with `requires:` runs after the ones it names. The `actionId` must be unique in the full workflow. Components cannot contain `deploy` (the `settings` of a workflow).
 
 ## Files of a component
 
@@ -279,16 +279,14 @@ resources:
 
 ## Auto-discovery
 
-At parse time, kdeps scans for `components/<name>/component.yaml` files in the same directory as the workflow. kdeps adds all component resources to the start of the resource list of the workflow.
+At parse time, kdeps scans for `components/<name>/component.yaml` files in the same directory as the workflow. kdeps loads the resources of each component. They run only when a `component:` step calls the component.
 
 - You do not declare them in `workflow.yaml`
 - A component can have its own `components/` folder. kdeps loads those components too, so a component brings the ones that it calls along when you share it. When the project has a component of the same name, the project's one is used
 
-### Resolution order
+### Names of steps {#resolution-order}
 
-1. Workflow's inline resources
-2. Resources from auto-discovered components (alphabetical by component name)
-3. Local workflow `resources/` directory
+The steps of a component are apart from the steps of the project. A step of a component can have the same `actionId` as a step of the project: `kdeps validate` accepts it. Two steps of the project with one `actionId` are an error (`duplicate actionID`).
 
 ## Installing from the registry
 
@@ -440,7 +438,7 @@ component:
 1. **Keep components focused**: single responsibility per component
 2. **Version your components**: use semantic versioning in `version`
 3. **Document inputs**: provide clear `description` fields
-4. **Set targetActionId**: point to the primary action for simple `component:` invocation
+4. **Set targetActionId**: name the resource whose output the caller gets. All resources of the component still run
 5. **Avoid actionId collisions**: prefix with component name
 6. **Test in isolation**: run `kdeps validate` and [`kdeps test`](/reference/workflow/testing#test-a-component) on its folder before you use it in workflows
 7. **Minimize env vars**: declare all required environment dependencies. Let auto-derivation detect them

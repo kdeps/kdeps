@@ -1,6 +1,6 @@
 # Your data on disk
 
-kdeps writes nothing into your project. What it downloads, builds and remembers is in `~/.kdeps`, in the temporary folder of your computer, and in the cache folder of your user. `kdeps clean` shows it:
+kdeps writes nothing into your project by itself. The exceptions are files that you ask for: the SQLite file of a `databases:` entry in `data/`, and the vault `secrets.age`. What it downloads, builds and remembers is in `~/.kdeps`, in the temporary folder of your computer, and in the cache folder of your user. `kdeps clean` shows it:
 
 ```text
 $ kdeps clean
@@ -77,6 +77,7 @@ Put it back with: kdeps restore kdeps-backup-2026-12-25-101500.tar.gz.age
 | Notes and memory, conversations, usage, saved values | Your project folders, and a notes folder outside `~/.kdeps` |
 
 - The agents can run during a backup. kdeps copies each database as it is at one moment.
+- An agent that you run from its project folder is not in the file. Copy the project folder too: it holds the SQLite file of a `databases:` entry (in `data/`) and `secrets.age`. Stop the agent first, or the copy of the database can be incomplete.
 - Without `--encrypt`, the file holds your API keys as plain text. Only your user can read it.
 - For a scheduled backup, set `KDEPS_VAULT_PASSWORD_FILE`, so that `--encrypt` asks nothing.
 
@@ -97,5 +98,5 @@ The memory of an agent belongs to its project folder. After you move or rename t
 
 - [Personal data](/workflow/personal-data) - where it goes, how to hide it, how to delete it
 - [Databases](/workflow/databases) - the data that your workflows store
-- [Remove kdeps](/reference/start/installation#remove-kdeps)
+- [Uninstall kdeps](/reference/start/installation#remove-kdeps)
 - [Privacy](/privacy)

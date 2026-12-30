@@ -1,6 +1,7 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.39.0"
 description: 'Extract text from a scanned PDF: makes a picture of each page and reads it with tesseract. Runs on this computer, no API key. Turns sideways pages the right way up. For a PDF with a text layer use load_document, which is faster and exact.'
+outputFormat: 'the text of the pages, as plain text, with an empty line between two pages'
 parameters:
   file:
     type: string

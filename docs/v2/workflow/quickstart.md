@@ -88,9 +88,16 @@ Open it signed in (the link works once, on this computer, for 10 minutes):
 
 With `--dev`, kdeps loads the project again each time you save a file. Stop the server with `Ctrl+C`.
 
+<TermCast name="quickstart" title="kdeps new my-agent, kdeps run --dev, curl" label="Terminal recording of steps 2 to 4: kdeps new my-agent makes the project, kdeps run --dev starts the server and prints the curl command and the browser link, and the curl command gets a JSON answer from PyBot." :width="1082" :height="830" lazy>Steps 2 to 4, recorded with kdeps 3.46.0. The answer is from PyBot, a rule-based chatbot, not a language model.</TermCast>
+
 ## 4. Ask a question
 
 Open the last link that kdeps printed. The page opens signed in, and your browser keeps the API token. Type a question and select **Ask**.
+
+<figure class="doc-shot">
+  <img src="/demo/quickstart-page.webp" alt="The web page of the project. It has the title my-agent, a field with the question Hello! and an Ask button. Below is the answer: Hi there, what do you need? A note says that the answer is from PyBot, a rule-based chatbot, not an AI model." width="820" height="470" loading="lazy">
+  <figcaption>The page of a new project, with an answer from PyBot. The note below the answer goes away when you select a language model in step 7.</figcaption>
+</figure>
 
 If there is no such link, or if it is too old, open `http://localhost:16395`. The page asks for the API token. Print it in a second terminal, then paste it in the page:
 
@@ -210,6 +217,8 @@ The reply has the new field. You did not start the server again:
 }
 ```
 
+<TermCast name="quickstart-change" title="save a file, ask again" label="Terminal recording of step 6. The top part shows kdeps run --dev. A command in the bottom part adds the line question: get('q') to resources/response.yaml. kdeps prints: resources changed, reloading, then workflow reloaded successfully. The curl command then gets a reply that has the new field question." :width="1082" :height="830" lazy>The server on top loads the project again when the file changes. Here a command adds the line; an editor does the same when you save.</TermCast>
+
 ## 7. Use a language model
 
 PyBot answers from rules. For a language model, stop the server, then run one command in the project folder:
@@ -227,7 +236,7 @@ kdeps model claude-sonnet-5-5   # a cloud model: kdeps validate names the missin
 The project has three tests in `workflow.yaml`. kdeps calls a test an eval. They need no model and no API token: the third gives the chat step a fixed reply with `mock:`.
 
 ```bash
-kdeps test .
+kdeps test
 ```
 
 ```text
@@ -242,7 +251,7 @@ Add a case for each behavior that you want to keep. See [Evals: test a workflow]
 
 ## 9. Add a step
 
-`kdeps add` writes a new step to `resources/` and makes the response step require it:
+`kdeps add` writes a new step to `resources/` and makes the response step require it. Most steps use a component: a ready-made step that you call by name, such as `http_request`, and give values under `with:`.
 
 ```bash
 kdeps add http_request fetch    # then set url: in resources/fetch.yaml

@@ -1,5 +1,6 @@
-version: 1.2.0
+version: 1.2.1
 description: 'Run a Python script and return its result: stdout as an object or a list when it is JSON, otherwise the raw text. Use through the python component for pipeline steps written in Python. Give either script (inline source) or scriptFile (a .py file). Optional: args, env, stdin, timeout, venvName, pythonVersion, packages.'
+outputFormat: 'what the script printed (stdout): an object or a list when it is JSON, else the text'
 parameters:
   args:
     type: array

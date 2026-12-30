@@ -15,14 +15,17 @@ const props = defineProps<{
   label: string     // what the recording shows, for screen readers
   width: number
   height: number
+  lazy?: boolean    // below the first screen: get the poster only when the page is near it
 }>()
 
 const video = ref<HTMLVideoElement | null>(null)
 const screen = ref<HTMLElement | null>(null)
 const motion = ref(false)
+const near = ref(!props.lazy)
 const playing = ref(false)
 const progress = ref(0)
 let io: IntersectionObserver | undefined
+let nearIo: IntersectionObserver | undefined
 let visible = false
 let stopped = false   // the visitor paused it; do not start it again on scroll
 
@@ -50,6 +53,14 @@ function replay() {
 
 onMounted(() => {
   motion.value = document.documentElement.classList.contains('kd-motion')
+  if (!near.value && screen.value) {
+    nearIo = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      near.value = true
+      nearIo?.disconnect()
+    }, { rootMargin: '800px 0px' })
+    nearIo.observe(screen.value)
+  }
   if (!motion.value || !video.value || !screen.value) return
   io = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting
@@ -61,7 +72,7 @@ onMounted(() => {
   io.observe(screen.value)
 })
 
-onUnmounted(() => io?.disconnect())
+onUnmounted(() => { io?.disconnect(); nearIo?.disconnect() })
 </script>
 
 <template>
@@ -81,7 +92,7 @@ onUnmounted(() => io?.disconnect())
     <div ref="screen" class="screen" tabindex="0" role="group" :aria-label="props.label">
       <video
         ref="video"
-        :poster="`/demo/${props.name}.webp`"
+        :poster="near ? `/demo/${props.name}.webp` : undefined"
         :width="props.width"
         :height="props.height"
         :aria-label="props.label"

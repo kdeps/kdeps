@@ -92,7 +92,7 @@ The first project answers with PyBot, a rule-based chatbot (14 MB, needs `python
 
 ```bash
 kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
-kdeps test .                  # run the tests of the project: no model, no token
+kdeps test                    # run the tests of the project: no model, no token
 kdeps add http_request fetch  # add a step; kdeps info components lists the others
 kdeps doctor                  # check the setup if something does not work
 ```
@@ -176,7 +176,7 @@ chat:
     prompt: "{{ get('q') }}"
 ```
 
-`kdeps test .` runs the `evals:` of the workflow. A project from `kdeps new` has three evals that need no model and no API token.
+`kdeps test` runs the `evals:` of the workflow. A project from `kdeps new` has three evals that need no model and no API token.
 
 A listener starts one run for each event, and a connector sends the answer. This is a Telegram bot:
 

@@ -16,7 +16,7 @@ One chat can set its own: `model.subagent` in the workflow.
 
 ## Subagents that do the work
 
-By default a subagent only reads. With `subagents.tools: all`, each subagent has every tool of the chat. It can change files, run commands and use git, round after round, until its task is done.
+By default a subagent only reads. With `subagents.tools: all`, each subagent has every tool of the chat. It can change files, run commands and use git, round after round, until its task is done or it reaches 200 tool rounds. Set `subagents.maxRounds` to a lower number to limit the cost.
 
 ```yaml
 # resources/team.yaml

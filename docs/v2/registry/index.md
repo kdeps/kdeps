@@ -29,7 +29,7 @@ kdeps install chatgpt-clone
 kdeps exec chatgpt-clone --dev        # then open http://localhost:16395
 ```
 
-If kdeps finds no formula with that name, your copy of the registry is older. Run `kdeps update`, then install again.
+If your copy of the registry is older than the formula, kdeps downloads the registry again and then installs. Offline it cannot, so run `kdeps update` once you are online, then install again.
 
 Each other folder of [`examples/`](https://github.com/kdeps/kdeps/tree/main/examples) installs by its path:
 
