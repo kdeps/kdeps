@@ -17,7 +17,7 @@ export TELEGRAM_BOT_TOKEN="1234567890:AAH..."
 
 ```bash
 kdeps install telegram-bot
-kdeps run telegram-bot
+kdeps exec telegram-bot
 ```
 
 Send your bot a message on Telegram. The model (about 1.1 GB) downloads on the first message. Each run prints one line: `[listen telegram_updates] {...}`.

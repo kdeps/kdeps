@@ -8,7 +8,7 @@ Four reviewers (scope, clarity, failure modes, readiness) check a design documen
 
 ```bash
 kdeps install design-review
-kdeps run design-review --dev
+kdeps exec design-review --dev
 ```
 
 ## Try it

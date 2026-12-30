@@ -8,7 +8,7 @@ Give a web address in your browser and get back a summary of three to five sente
 
 ```bash
 kdeps install scraper-native
-kdeps run scraper-native --dev
+kdeps exec scraper-native --dev
 ```
 
 Then open http://localhost:16402. The model (about 1.1 GB) downloads on the first summary.
