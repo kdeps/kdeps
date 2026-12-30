@@ -43,6 +43,9 @@ apiResponse:
 | Change a text | `trim(get('q'))`, `lower(get('q'))`, `upper(get('q'))` |
 | Look in a text | `get('email') contains '@'`, `get('path') startsWith '/api'` |
 | Count | `len(get('items'))` |
+| Calculate | `min(a, b)`, `max(a, b)`, `abs(n)`, `ceil(n)`, `floor(n)` |
+| Work with a list | `filter()`, `map()`, `first()`, `last()`, `join()`, `split()` |
+| Change a type | `int()`, `float()`, `string()` |
 | Read a field of an output | `get('llm').message.content` |
 
 Put an expression that has a `:` in quotes, as YAML needs: `kind: "len(get('q')) > 100 ? 'long' : 'short'"`.
@@ -95,4 +98,5 @@ The check reads `apiResponse` values, `prompt:`, `with:` values, `onError.fallba
 - [Data access](/workflow/data-access) - `get()`, `set()` and where the data comes from
 - [Expression helpers](/workflow/expression-helpers) - `default()`, `Json()`, `Safe()` and more
 - [Expression functions](/reference/expression-functions) - every function
-- [Expressions reference](/reference/workflow/expressions) - every place and the standard library
+- [Expression operators](/reference/expression-operators) - the comparison and logic operators
+- [Expression blocks](/reference/expr-blocks) - `before:` and `after:` statements

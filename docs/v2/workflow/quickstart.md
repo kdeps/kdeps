@@ -296,4 +296,4 @@ Without them, `get('fetch')` can be empty when `total` runs, and the run stops w
 - [Concepts overview](/start/concepts) - the parts of a project
 - [Deploy](/deploy/) - ship the agent as an image or one binary
 - [Examples](/examples/) - complete projects that you can copy
-- [Quickstart: full text](/reference/workflow/quickstart) - write each file by hand
+- [Tutorials](/tutorials/) - write each file of an agent by hand, one step at a time
