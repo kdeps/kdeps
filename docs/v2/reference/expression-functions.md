@@ -251,7 +251,7 @@ map(htmlFind(get('page').body, 'a'), #.href)      # every link target
 ```
 
 ### hmacSHA256(key, data)
-Returns the hex HMAC-SHA256 of `data` keyed with `key`. For SHA-1, SHA-512 or a signature in base64, use [`hmac()`](#hmac-key-data-algorithm-encoding). Webhook providers sign the raw body this way. Compare against their signature header in a `validations.check`. A [webhook listener](/reference/workflow/input-sources#listeners) checks the signature with `verify:` instead.
+Returns the hex HMAC-SHA256 of `data` keyed with `key`. For SHA-1, SHA-512 or a signature in base64, use [`hmac()`](#hmac-key-data-algorithm-encoding). Webhook providers sign the raw body this way. Compare against their signature header in a `validations.check`. A [webhook listener](/reference/workflow/listeners) checks the signature with `verify:` instead.
 
 - **key**: The shared secret.
 - **data**: The signed text, usually `request.rawBody`.

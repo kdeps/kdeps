@@ -382,6 +382,7 @@ export default defineConfig({
             { text: 'Execution flow', link: '/reference/workflow/execution-flow' },
             { text: 'Function calling', link: '/reference/workflow/tools' },
             { text: 'Input sources', link: '/reference/workflow/input-sources' },
+            { text: 'Listeners', link: '/reference/workflow/listeners' },
             { text: 'Resources overview', link: '/reference/workflow/resources' },
             { text: 'Secrets reference', link: '/reference/workflow/secrets' },
             { text: 'Validation and control flow', link: '/reference/workflow/validation' },

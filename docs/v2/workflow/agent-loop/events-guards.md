@@ -76,7 +76,7 @@ If you remove a tool from a list, the tool runs with no budget and does not use 
 
 The system prompt states the enforced limit. Identical repeated calls (same call, same result) stop after as many rounds as the tool's budget. Tools without a budget use the `identical-tool-calls` threshold.
 
-Workflow chats read the same events: each chat call counts its own distinct calls, and a repeated call reuses its first result until a different tool call changes something (see [tool loop behavior](/reference/resources/llm#tool-loop-behavior)).
+Workflow chats read the same events: each chat call counts its own distinct calls, and a repeated call reuses its first result until a different tool call changes something (see [tool loop behavior](/reference/workflow/tools#tool-loop-behavior)).
 
 ## Your own tool budgets
 
