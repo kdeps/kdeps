@@ -22,8 +22,10 @@ import (
 	"context"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
 )
 
@@ -40,6 +42,10 @@ func TestMain(m *testing.M) {
 	// No network dial or port probe from kdeps doctor: doctor_system_internal_test.go
 	// runs the system checks with a fake probe.
 	doctorSystemChecksFunc = func(context.Context) []config.HealthCheck { return nil }
+	// The retries of a chat wait 1 ms, 2 ms and 4 ms, not 2 s, 4 s and 8 s:
+	// about ten tests here run a chat against a port where no server listens.
+	// pkg/executor/llm tests the waits.
+	llm.SetChatRetryBaseDelay(time.Millisecond)
 	// No asset downloads from tests: the first-run download would reach the network.
 	_ = os.Setenv("KDEPS_ASSETS_URL", "off")
 	_ = os.Unsetenv("KDEPS_SKIP_BOOTSTRAP")
