@@ -193,7 +193,8 @@ func Covered(targets []string, id string) bool {
 // prune deletes the downloaded items targets leave out and forgets them in
 // lock. Required items stay for the sets targets select, the base sets and
 // the agent loop's sets (kdeps with no command is the agent loop); a set
-// left out entirely loses its required items too.
+// left out entirely loses its required items too. An item of a paid package
+// stays: the profile is about the assets of kdeps.
 func prune(root string, lock *Lock, targets []string) []Change {
 	ids := make([]string, 0, len(lock.Items))
 	for id := range lock.Items {
@@ -203,7 +204,7 @@ func prune(root string, lock *Lock, targets []string) []Change {
 	var out []Change
 	for _, id := range ids {
 		set, name, err := SplitID(id)
-		if err != nil || name == "" || Covered(targets, id) {
+		if err != nil || name == "" || Covered(targets, id) || lock.Items[id].Source != "" {
 			continue
 		}
 		if Required(set, name) && (selectsSet(targets, set) || slices.Contains(BaseSets, set) ||

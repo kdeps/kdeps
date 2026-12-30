@@ -478,3 +478,10 @@ license.free: "{name} is free: kdeps install {name}"
 license.buy_hint: "kdeps buy {name}"
 license.after_buy: "After you pay, kdeps.io sends a license key to your email. Give it to kdeps login, then run kdeps install {name}"
 license.after_buy_key: "The purchase joins your license key. After you pay, run kdeps install {name}"
+
+# Asset packs: kdeps install of a formula of type asset-group or profile
+# ({name} is the pack, {group} a group of it, {id} an item as set/name).
+pack.no_group: "{name} has no group {group}. Its groups: {groups}. See them with kdeps info {name}"
+pack.group_flag: "{name} is not an asset pack, so it has no groups: kdeps install {name}"
+pack.empty: "the archive of {name} has no assets: an asset pack holds <set>/<name>.yaml files"
+pack.not_in_group: "the archive of group {group} of {name} holds {id}, which the formula does not list in that group. kdeps installed nothing more from it"

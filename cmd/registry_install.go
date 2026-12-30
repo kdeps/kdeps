@@ -44,7 +44,7 @@ const (
 // newRegistryInstallCmd creates the registry install subcommand.
 func newRegistryInstallCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryInstallCmd")
-	return &cobra.Command{
+	c := &cobra.Command{
 		Use:   "install <asset | package[@version] | owner/repo[:subdir][@tag] | URL | file.kdeps>...",
 		Short: "Install kdeps assets, or a workflow, agency, or component from the registry, GitHub, or a local file.",
 		Long: `Install kdeps assets, or a package from the kdeps registry, a GitHub repository,
@@ -67,6 +67,11 @@ Behavior depends on package type:
   workflow / agency:
     Installs to ~/.kdeps/agents/<name>/. Run it with kdeps exec <name>.
 
+  asset-group / profile (an asset pack):
+    Installs its tools, recipes and other assets next to the assets of
+    kdeps. --group installs one group of the pack. With a license key that
+    covers some groups, kdeps installs those groups.
+
   component:
     Installs to the project components/ dir if run inside a kdeps project,
     otherwise installs globally to ~/.kdeps/components/.
@@ -76,7 +81,8 @@ Examples:
   kdeps install invoice-extractor
   kdeps install acme/invoice-bot@v1.2.0
   kdeps install https://github.com/acme/invoice-bot
-  kdeps install ./invoice-bot-1.2.0.kdeps`,
+  kdeps install ./invoice-bot-1.2.0.kdeps
+  kdeps install finance-pack --group ledger`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: registryInstallCmd.RunE")
@@ -94,6 +100,8 @@ Examples:
 			return nil
 		},
 	}
+	c.Flags().String(groupFlag, "", "install one `GROUP` of an asset pack, not all of it")
+	return c
 }
 
 // isLocalFilePath reports whether ref should be treated as a local filesystem path.

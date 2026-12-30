@@ -150,7 +150,9 @@ func defaultTargets(root string, local map[string]Item) ([]target, error) {
 	}
 	args := slices.Clone(lock.Selection)
 	for id, it := range local {
-		if it.Downloaded && !slices.Contains(args, id) && !slices.Contains(args, it.Set) {
+		// An item of a paid package is not in the index: its package upgrades it.
+		if it.Downloaded && lock.Items[id].Source == "" && !slices.Contains(args, id) &&
+			!slices.Contains(args, it.Set) {
 			args = append(args, id)
 		}
 	}

@@ -96,7 +96,16 @@ type Group struct {
 	Items   []string `yaml:"items"`
 	Monthly float64  `yaml:"monthly,omitempty"`
 	OneTime float64  `yaml:"one-time,omitempty"`
+	// SHA256 is the checksum of the archive of the group alone.
+	SHA256 string `yaml:"sha256,omitempty"`
 }
+
+// The types of an asset pack: a formula whose archive holds assets. A
+// profile is a pack that a person installs as a whole.
+const (
+	TypeAssetGroup = "asset-group"
+	TypeProfile    = "profile"
+)
 
 // Paid reports whether f is a paid listing.
 func (f Formula) Paid() bool {

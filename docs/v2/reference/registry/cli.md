@@ -36,7 +36,7 @@ Each is a top-level `kdeps` command.
 |---|---|
 | `kdeps search` | Search the formulas of every registry: `TEXT` matches a name, description or tag without case; `/REGEX/` is a regular expression; without either, it lists the published agents and components; `--type` and `--limit` narrow the list |
 | `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`, `kdeps info events`), a formula and where it comes from, an installed agent or component (its version, source and inputs), or a GitHub repo's README |
-| `kdeps install` | Install assets (`set`, `set/name[@version]`, with what they require), or a package from a formula (`name`, `owner/repo/name`; `@version` must be the formula's version), a GitHub repository, an address, or a local archive (`.kdeps` `.kagency` `.komponent`). See [What kdeps installs](#what-kdeps-installs) |
+| `kdeps install` | Install assets (`set`, `set/name[@version]`, with what they require), or a package from a formula (`name`, `owner/repo/name`; `@version` must be the formula's version), a GitHub repository, an address, or a local archive (`.kdeps` `.kagency` `.komponent`); `--group` installs one group of an asset pack. See [What kdeps installs](#what-kdeps-installs) |
 | `kdeps uninstall` | Remove assets, or an installed agent or component |
 | `kdeps update` | Download every registry again, then list the installed agents, components and assets that have a newer version; installs nothing |
 | `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package) |
@@ -145,7 +145,8 @@ $ kdeps install invoice-agency
 - kdeps sends the key only to kdeps.io, and only for a paid download, `kdeps login`, `kdeps license` and `kdeps buy`. A free package, a mirror and a GitHub repository get no key.
 - `kdeps license` lists each package that the key covers, its state, and the date when a subscription renews or ended.
 - When a subscription ends, the packages that you installed continue to run. `kdeps install` and `kdeps upgrade` stop for that package until you buy it again.
-- A paid package can have groups: parts that you can buy one at a time. `kdeps info` lists each group with its price and its items.
+- An [asset pack](/reference/registry/formula-spec#asset-pack) can have groups: parts that you can buy one at a time. `kdeps info` lists each group with its price and its items. `kdeps install finance-pack --group ledger` installs one group. With no `--group`, kdeps installs the whole pack, or the groups that your key covers.
+- `kdeps profile custom` lists the paid asset packs below the asset sets, with their prices. The ones that your key covers are ticked. Type `p1` to tick or untick the first one.
 - If you lose the key, get a new one at `https://kdeps.io/license/lost`. The old key continues to work.
 
 ## LLM context tokens

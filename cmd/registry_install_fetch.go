@@ -46,6 +46,8 @@ type packageInfo struct {
 	SHA256        string `json:"sha256"`
 	// AssetID is set when the formula is a kdeps asset (set/name).
 	AssetID string `json:"-"`
+	// Groups are the parts of an asset pack that install one at a time.
+	Groups []formulas.Group `json:"-"`
 	// Registry is the owner/repo of the formula, and Source the formula
 	// itself: owner/repo/name.
 	Registry string `json:"-"`
@@ -83,6 +85,7 @@ func resolvePackageInfo(ctx context.Context, ref string) (*packageInfo, error) {
 		TarballURL:    f.Tarball,
 		SHA256:        f.SHA256,
 		AssetID:       formulaAssetID(f),
+		Groups:        f.Groups,
 	}, nil
 }
 

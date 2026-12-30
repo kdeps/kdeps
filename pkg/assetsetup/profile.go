@@ -297,7 +297,7 @@ func chooseProfile(
 	if preset != "" {
 		return resolveProfileChoice(preset, idx)
 	}
-	return pickProfile(w, bufio.NewReader(in), idx)
+	return pickProfile(w, bufio.NewReader(in), idx, nil)
 }
 
 // resolveProfileChoice turns a profile name, or a comma-separated list of
@@ -364,7 +364,7 @@ func withBase(sets []string) []string {
 
 // pickProfile shows the profiles and reads the choice; custom continues
 // with a set checklist.
-func pickProfile(w io.Writer, r *bufio.Reader, idx assets.Index) (string, []string, error) {
+func pickProfile(w io.Writer, r *bufio.Reader, idx assets.Index, paid *paidPick) (string, []string, error) {
 	fmt.Fprintln(w, "\nWhat will you use kdeps for? (change it later with kdeps profile)")
 	for i, p := range assets.Profiles {
 		tokens := contextLabel(selectionTokens(p.Targets(idx), idx))
@@ -385,7 +385,7 @@ func pickProfile(w io.Writer, r *bufio.Reader, idx assets.Index) (string, []stri
 			}
 		}
 		if n == len(assets.Profiles)+1 {
-			return customProfile, pickSets(w, r, idx), nil
+			return customProfile, pickSets(w, r, idx, paid), nil
 		}
 		p := assets.Profiles[n-1]
 		return p.Name, p.Targets(idx), nil
@@ -493,28 +493,124 @@ func (c *checklist) targets() []string {
 	return out
 }
 
+// PaidGroup is a paid asset pack, or one group of it, that the custom
+// checklist offers below the asset sets.
+type PaidGroup struct {
+	// ID is the pack, or pack/group.
+	ID string
+	// Price is the price as people read it, such as "$5 a month".
+	Price string
+	// Bought says that the license key covers it; it starts ticked.
+	Bought bool
+}
+
+// ProfileOptions adds paid asset packs to kdeps profile.
+type ProfileOptions struct {
+	// Paid are the packs and groups to offer.
+	Paid []PaidGroup
+	// InstallPaid installs the ticked ones, after the assets of kdeps.
+	InstallPaid func(ids []string) error
+}
+
+// paidPick is the paid part of the custom checklist.
+type paidPick struct {
+	groups []PaidGroup
+	ticked []bool
+}
+
+func newPaidPick(groups []PaidGroup) *paidPick {
+	if len(groups) == 0 {
+		return nil
+	}
+	p := &paidPick{groups: groups, ticked: make([]bool, len(groups))}
+	for i, g := range groups {
+		p.ticked[i] = g.Bought
+	}
+	return p
+}
+
+// chosen lists the ticked packs and groups.
+func (p *paidPick) chosen() []string {
+	if p == nil {
+		return nil
+	}
+	var out []string
+	for i, g := range p.groups {
+		if p.ticked[i] {
+			out = append(out, g.ID)
+		}
+	}
+	return out
+}
+
+func (p *paidPick) print(w io.Writer) {
+	fmt.Fprintln(w, "Paid asset packs (they stay when the profile changes):")
+	for i, g := range p.groups {
+		mark, note := "[ ]", ""
+		if p.ticked[i] {
+			mark = "[x]"
+		}
+		if g.Bought {
+			note = "  bought"
+		}
+		fmt.Fprintf(w, "  p%d) %s %-28s %s%s\n", i+1, mark, g.ID, g.Price, note)
+	}
+}
+
+// toggle ticks or unticks the pack that the answer field names ("p2"). It
+// reports whether the field named one.
+func (p *paidPick) toggle(field string) bool {
+	n, ok := strings.CutPrefix(field, "p")
+	if p == nil || !ok {
+		return false
+	}
+	i, err := strconv.Atoi(n)
+	if err != nil || i < 1 || i > len(p.groups) {
+		return false
+	}
+	p.ticked[i-1] = !p.ticked[i-1]
+	return true
+}
+
 // pickSets is the custom checklist: sets are toggled by number, and oN
-// opens set N to tick single items, until an empty answer.
-func pickSets(w io.Writer, r *bufio.Reader, idx assets.Index) []string {
+// opens set N to tick single items, until an empty answer. With paid, it
+// lists the paid asset packs too, and pN ticks pack N.
+func pickSets(w io.Writer, r *bufio.Reader, idx assets.Index, paid *paidPick) []string {
 	c := newChecklist(idx)
+	prompt := "Toggle sets (e.g. 5 7), o<N> to pick items in set N (e.g. o6), Enter to install: "
+	if paid != nil {
+		prompt = "Toggle sets (e.g. 5 7), o<N> to pick items in set N (e.g. o6), " +
+			"p<N> for a paid pack (e.g. p1), Enter to install: "
+	}
 	for {
 		c.printSets(w)
-		answer := readLine(w, r, "Toggle sets (e.g. 5 7), o<N> to pick items in set N (e.g. o6), Enter to install: ")
+		if paid != nil {
+			paid.print(w)
+		}
+		answer := readLine(w, r, prompt)
 		if answer == "" {
 			return c.targets()
 		}
 		for _, f := range strings.Fields(strings.ReplaceAll(answer, ",", " ")) {
-			if n, ok := strings.CutPrefix(strings.ToLower(f), "o"); ok {
-				if i, err := strconv.Atoi(n); err == nil && i >= 1 && i <= len(c.sets) {
-					c.pickItems(w, r, c.sets[i-1])
-				}
-				continue
-			}
-			for _, i := range parseNumbers(f, len(c.sets)) {
-				s := c.sets[i-1]
-				c.setAll(s, c.count(s) < len(c.items[s]))
+			if !paid.toggle(strings.ToLower(f)) {
+				c.pickField(w, r, f)
 			}
 		}
+	}
+}
+
+// pickField applies one field of an answer of the set checklist: oN opens
+// set N, a number or a range toggles sets.
+func (c *checklist) pickField(w io.Writer, r *bufio.Reader, f string) {
+	if n, ok := strings.CutPrefix(strings.ToLower(f), "o"); ok {
+		if i, err := strconv.Atoi(n); err == nil && i >= 1 && i <= len(c.sets) {
+			c.pickItems(w, r, c.sets[i-1])
+		}
+		return
+	}
+	for _, i := range parseNumbers(f, len(c.sets)) {
+		s := c.sets[i-1]
+		c.setAll(s, c.count(s) < len(c.items[s]))
 	}
 }
 
@@ -609,6 +705,12 @@ func readLine(w io.Writer, r *bufio.Reader, prompt string) string {
 // "custom" or empty and in is a terminal) and records it: kdeps upgrade
 // profile [name].
 func SelectProfile(ctx context.Context, w io.Writer, in io.Reader, name string) error {
+	return SelectProfileWith(ctx, w, in, name, ProfileOptions{})
+}
+
+// SelectProfileWith is SelectProfile with the paid asset packs of opts in
+// the custom checklist. It installs the ticked packs after the profile.
+func SelectProfileWith(ctx context.Context, w io.Writer, in io.Reader, name string, opts ProfileOptions) error {
 	root, c := assets.Root(), assets.NewClient()
 	if name == "" {
 		if lock, lockErr := assets.ReadLock(root); lockErr == nil && lock.Profile != "" {
@@ -619,6 +721,7 @@ func SelectProfile(ctx context.Context, w io.Writer, in io.Reader, name string) 
 	if err != nil {
 		return err
 	}
+	paid := newPaidPick(opts.Paid)
 	var profile string
 	var targets []string
 	switch name {
@@ -627,8 +730,8 @@ func SelectProfile(ctx context.Context, w io.Writer, in io.Reader, name string) 
 			return errors.New("choosing a profile needs a terminal; name one: kdeps profile <name>")
 		}
 		if name == customProfile {
-			profile, targets = customProfile, pickSets(w, bufio.NewReader(in), idx)
-		} else if profile, targets, err = pickProfile(w, bufio.NewReader(in), idx); err != nil {
+			profile, targets = customProfile, pickSets(w, bufio.NewReader(in), idx, paid)
+		} else if profile, targets, err = pickProfile(w, bufio.NewReader(in), idx, paid); err != nil {
 			return err
 		}
 	default:
@@ -643,8 +746,12 @@ func SelectProfile(ctx context.Context, w io.Writer, in io.Reader, name string) 
 	}
 	printChanges(w, changes, false)
 	assets.ClearCheck(root)
+	// A named profile shows no checklist, so it installs no paid pack.
+	if chosen := paid.chosen(); profile == customProfile && len(chosen) > 0 && opts.InstallPaid != nil {
+		err = opts.InstallPaid(chosen)
+	}
 	onChange()
-	return nil
+	return err
 }
 
 // InstallComponentOnDemand returns the on-demand installer kdeps sets for

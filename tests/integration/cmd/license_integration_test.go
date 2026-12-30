@@ -19,7 +19,9 @@
 package cmd_test
 
 import (
+	"archive/tar"
 	"bytes"
+	"compress/gzip"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -31,6 +33,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/cmd"
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/license"
 )
 
@@ -91,4 +94,70 @@ func TestLoginLicenseLogout(t *testing.T) {
 	assert.Contains(t, out, "Removed the license key")
 	_, err = os.Stat(filepath.Join(home, ".kdeps", "license.key"))
 	assert.True(t, os.IsNotExist(err))
+}
+
+// TestInstallAssetPackGroup installs one group of a paid asset pack with
+// kdeps install --group: the formula comes from the local registry copy, the
+// marketplace gets the license key and the name of the group, and the item
+// goes into the asset store with the pack as its source.
+func TestInstallAssetPackGroup(t *testing.T) {
+	const key = "kdeps_integration"
+	item := "version: 1.0.0\nbody: ledger\n"
+	var archive bytes.Buffer
+	gz := gzip.NewWriter(&archive)
+	tw := tar.NewWriter(gz)
+	require.NoError(t, tw.WriteHeader(&tar.Header{Name: "harness/ledger.yaml", Mode: 0o600, Size: int64(len(item))}))
+	_, err := tw.Write([]byte(item))
+	require.NoError(t, err)
+	require.NoError(t, tw.Close())
+	require.NoError(t, gz.Close())
+
+	var groups []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer "+key {
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"listing":"finance-pack","price":"$15 a month"}`))
+			return
+		}
+		groups = append(groups, r.URL.Query().Get("group"))
+		_, _ = w.Write(archive.Bytes())
+	}))
+	defer srv.Close()
+
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(home, "config.yaml"))
+	t.Setenv("KDEPS_ASSETS_DIR", filepath.Join(home, "assets"))
+	t.Setenv(license.KeyEnv, "")
+	t.Setenv(license.URLEnv, srv.URL)
+	t.Chdir(t.TempDir())
+	reg := filepath.Join(home, ".kdeps", "registries", "kdeps", "registry")
+	require.NoError(t, os.MkdirAll(filepath.Join(reg, "formulas"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(reg, ".fetched"), []byte("now\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(reg, "formulas", "finance-pack.yaml"), []byte(
+		"name: finance-pack\nversion: 1.0.0\ntype: asset-group\nseller: acme\ndescription: Finance tools\n"+
+			"tarball: "+srv.URL+"/api/v1/download/finance-pack/1.0.0\n"+
+			"pricing:\n  monthly: 15\n  currency: USD\n"+
+			"groups:\n  - name: ledger\n    items: [harness/ledger]\n    monthly: 5\n"), 0o600))
+
+	out, err := runLicenseRoot(t, "info", "finance-pack")
+	require.NoError(t, err)
+	assert.Contains(t, out, "$15 a month")
+	assert.Contains(t, out, "ledger, $5 a month (harness/ledger)")
+
+	_, err = runLicenseRoot(t, "install", "finance-pack", "--group", "ledger")
+	require.ErrorContains(t, err, "finance-pack costs $15 a month")
+
+	t.Setenv(license.KeyEnv, key)
+	_, err = runLicenseRoot(t, "install", "finance-pack", "--group", "nope")
+	require.ErrorContains(t, err, "finance-pack has no group nope")
+
+	out, err = runLicenseRoot(t, "install", "finance-pack", "--group", "ledger")
+	require.NoError(t, err)
+	assert.Contains(t, out, "Installed finance-pack (ledger) 1.0.0: 1 asset")
+	assert.Equal(t, []string{"ledger"}, groups)
+	lock, err := assets.ReadLock(filepath.Join(home, "assets"))
+	require.NoError(t, err)
+	assert.Equal(t, "finance-pack", lock.Items["harness/ledger"].Source)
 }

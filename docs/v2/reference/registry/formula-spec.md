@@ -45,7 +45,7 @@ groups:                                # optional - parts that a buyer can buy o
 |---|---|---|
 | `name` | yes | Unique package name. Lowercase, alphanumeric + hyphens. |
 | `version` | yes | Semantic version (`1.2.0`). A new version replaces the one in the file. |
-| `type` | yes | `component`, `workflow`, or `agency`. Must match the manifest `kind` in the tarball. The asset types (`harness`, `event`, `action`, `preset`, `tool`, `recipe`, `model`, `template`) are reserved for kdeps's own assets. |
+| `type` | yes | `component`, `workflow`, `agency`, or an [asset pack](#asset-pack) (`asset-group`, `profile`). For the first three, it must match the manifest `kind` in the tarball. The asset types (`harness`, `event`, `action`, `preset`, `tool`, `recipe`, `model`, `template`) are reserved for kdeps's own assets. |
 | `github` | yes | `owner/repo` string. The repo containing the tagged release. |
 | `tarball` | yes | Full URL to the release tarball. Use GitHub's `/archive/refs/tags/v{version}.tar.gz` pattern. |
 | `sha256` | yes | Hex-encoded SHA256 of the tarball. Computed by `kdeps create`. |
@@ -55,7 +55,7 @@ groups:                                # optional - parts that a buyer can buy o
 | `homepage` | no | The `https` address of a page about the package. `kdeps info` and kdeps.io show it. |
 | `pricing` | no | Makes the package a paid package. Give `monthly` or `one-time`, not the two together: a number in US dollars, 5 or more. `currency` is `USD`. The `tarball` of a paid package is `https://kdeps.io/api/v1/download/<name>/<version>`, and kdeps.io gives it only to a license key that paid. See [Paid packages](/reference/registry/cli#paid-packages) |
 | `seller` | with `pricing` | The GitHub account that sells the package and gets the payouts. |
-| `groups` | no | Parts of a paid package that a buyer can buy one at a time. Each group has a `name`, a list of `items`, and a price of the same kind as `pricing` (`monthly` or `one-time`). |
+| `groups` | no | Parts of an [asset pack](#asset-pack) that install one at a time, and that a buyer can buy one at a time. Each group has a `name`, a list of `items` (`set/name`), a price of the same kind as `pricing` (`monthly` or `one-time`), and the `sha256` of its own archive. |
 | `readme` | no | The README that kdeps.io shows: a path in the tagged repo (default `README.md`), or an address on `https://raw.githubusercontent.com/`. |
 
 ## Package types
@@ -89,6 +89,24 @@ type: agency
 ```
 
 Example: `cv-matcher`, `research-pipeline`
+
+### Asset pack
+
+Assets that someone other than kdeps publishes: tool definitions, recipes, presets, harness sections and the other [asset sets](/reference/cli-machine#assets-kdeps-install-update-upgrade-uninstall-list-profile). The archive is a `.tar.gz` of `<set>/<name>.yaml` files, each with a `version:` line, as in the assets of kdeps.
+
+```yaml
+type: asset-group     # or profile: a pack that a person installs as a whole
+groups:
+  - name: ledger
+    items: [tools/ledger_post, recipes/month_close]
+```
+
+- `kdeps install <name>` puts the items into the asset store, next to the assets of kdeps. `kdeps install <name> --group ledger` installs one group. The archive of a group holds only the items of that group.
+- A pack cannot replace an asset of kdeps or an item of another pack: kdeps refuses an item name that it has from another source.
+- A change of profile and `kdeps upgrade` with no name do not change the items of a pack. `kdeps upgrade <name>` installs the newest version of the pack.
+- A pack can have a price. See [Paid packages](/reference/registry/cli#paid-packages).
+
+Example: `finance-pack`
 
 ### kdeps assets
 

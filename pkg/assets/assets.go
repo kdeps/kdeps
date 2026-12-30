@@ -114,10 +114,13 @@ func (b Bundle) manifest() ([]byte, error) {
 
 // LockEntry records the state of one item in ~/.kdeps/assets/lock.json.
 type LockEntry struct {
-	Version   string    `json:"version,omitempty"`
-	SHA256    string    `json:"sha256,omitempty"`
-	Pinned    bool      `json:"pinned,omitempty"`  // set by an explicit item@version; bare update skips it
-	Removed   bool      `json:"removed,omitempty"` // hidden from loaders until updated by name again
+	Version string `json:"version,omitempty"`
+	SHA256  string `json:"sha256,omitempty"`
+	Pinned  bool   `json:"pinned,omitempty"`  // set by an explicit item@version; bare update skips it
+	Removed bool   `json:"removed,omitempty"` // hidden from loaders until updated by name again
+	// Source is the paid package the item came from (see InstallFrom). A
+	// profile change and a bare kdeps upgrade leave such an item as it is.
+	Source    string    `json:"source,omitempty"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
