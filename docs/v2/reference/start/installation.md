@@ -127,7 +127,7 @@ kdeps version 3.40.0 (commit: 175394b86128747310184b9e55bce9ed49c7fae5)
 
 ## Tab completion
 
-With the Tab key, the shell completes the commands and flags of kdeps, and the names that they take: components for `kdeps add`, models for `kdeps model`, templates for `kdeps new --template`, waiting approvals for `kdeps approve`. Load it when a shell starts:
+With the Tab key, the shell completes the commands and flags of kdeps, and the names that they take: components for `kdeps add`, models for `kdeps model`, templates for `kdeps new --template`, waiting approvals for `kdeps approve`, the keys of a workflow file for `kdeps explain`, functions for `kdeps functions`. Load it when a shell starts:
 
 ::: code-group
 

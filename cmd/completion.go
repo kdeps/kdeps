@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/assets"
@@ -53,31 +54,74 @@ func argumentNames() map[string]names {
 		"approve":         approvalNames,
 		"reject":          approvalNames,
 		"clean":           cleanNames,
+		"buy":             formulaNames,
+		"edit":            formulaNames,
 		"exec":            agentNames,
+		"functions":       functionNames,
 		"info":            infoNames,
-		"install":         assetNames,
+		"install":         installNames,
 		"instrument path": sessionNames,
 		"instrument rm":   sessionNames,
 		"instrument show": sessionNames,
 		"knowledge move":  lostProjectNames,
-		"list":            func(*cobra.Command, string) []string { return assets.Shelves },
-		"llm show":        recipeNames,
-		"model":           modelNames,
-		"new":             noNames,
-		"profile":         func(*cobra.Command, string) []string { return append(assets.ProfileNames(), "custom") },
-		"search":          noNames,
-		"secret rm":       secretNames,
-		"secret set":      secretNames,
-		"token grant":     noNames,
-		"token revoke":    tokenNames,
-		"uninstall":       packageNames,
-		"upgrade":         packageNames,
+		// A text of your own: the files of the folder are not it.
+		"create":            noNames,
+		"forget":            noNames,
+		"knowledge add":     noNames,
+		"knowledge explain": noNames,
+		"knowledge recall":  noNames,
+		"llm models":        noNames,
+		"list":              func(*cobra.Command, string) []string { return assets.Shelves },
+		"llm show":          recipeNames,
+		"model":             modelNames,
+		"new":               noNames,
+		"profile":           func(*cobra.Command, string) []string { return append(assets.ProfileNames(), "custom") },
+		"search":            noNames,
+		"secret rm":         secretNames,
+		"secret set":        secretNames,
+		"token grant":       noNames,
+		"token revoke":      tokenNames,
+		"uninstall":         packageNames,
+		"upgrade":           packageNames,
 	}
 }
 
 // takesMany reports whether the command at path takes more than one argument.
 func takesMany(path string) bool {
-	return slices.Contains([]string{"clean", "install", "uninstall", "upgrade"}, path)
+	return slices.Contains([]string{"clean", "edit", "install", "uninstall", "upgrade"}, path)
+}
+
+// fileKinds are the endings of the files that a command takes, by the
+// command: Tab offers those files and the folders. A command with no ending
+// takes a folder.
+func fileKinds() map[string][]string {
+	project := []string{"yaml", "yml", "kdeps", "kagency"}
+	return map[string][]string{
+		"run": project, "test": project, "validate": project, "verify": project, "doctor": project, "env": project,
+		"bundle build": project, "bundle package": project, "bundle prepackage": {"kdeps", "kagency"},
+		"export ci": project, "export iso": project, "export k8s": project, "export mcp": project,
+		"export openapi": project, "bundle export ci": project, "bundle export iso": project,
+		"bundle export k8s": project, "bundle export mcp": project, "bundle export openapi": project,
+		"mirror": nil, "knowledge init": nil,
+	}
+}
+
+// takesFile reports whether the value of a flag is a file or a folder, by
+// what its help says: the shell completes it.
+func takesFile(flag *pflag.Flag) bool {
+	usage := strings.ToLower(flag.Usage)
+	return slices.ContainsFunc([]string{"file", "path", "folder", "directory"}, func(word string) bool {
+		return strings.Contains(usage, word)
+	})
+}
+
+// folderFlags are the flags whose value is a folder, by the flag: every
+// command, or the commands named.
+func folderFlags() map[string][]string {
+	return map[string][]string{
+		"dir": nil, "vault": nil,
+		"output": {"bundle package", "bundle prepackage", "schema"},
+	}
 }
 
 // flagNames are what Tab offers for the value of a flag, by the flag. The flags
@@ -88,15 +132,39 @@ func flagNames() map[string]names {
 		"backend":  backendNames,
 		"engine":   recipeNames,
 		"arch":     func(*cobra.Command, string) []string { return []string{"amd64", "arm64"} },
+		"listener": listenerNames,
+		"tick":     tickNames,
+		"skill":    skillNames,
+		"prompt":   promptNames,
+	}
+}
+
+// commandFlagNames are what Tab offers for a flag that has other values in
+// each command, by the command and the flag.
+func commandFlagNames() map[string]names {
+	return map[string]names{
+		"worker --model":          modelNames,
+		"knowledge build --model": modelNames,
+		"usage --agent":           agentNames,
+		"config --agent":          agentNames,
 	}
 }
 
 // choiceNames are the values of --format and --gpu of each command.
 func choiceNames() map[string][]string {
 	gpus := []string{"cuda", "rocm", "intel", "vulkan"}
+	services := []string{"github", "gitlab"}
 	return map[string][]string{
 		"validate --format":          {formatText, formatJSON, formatGitHub},
 		"export iso --format":        {"iso", "raw", "qcow2"},
+		"bundle export iso --format": {"iso", "raw", "qcow2"},
+		"bundle export iso --gpu":    gpus,
+		"export ci --for":            services,
+		"bundle export ci --for":     services,
+		"llm models --type":          {"llamafile", "gguf"},
+		"llm export k8s --router":    {"llm-d"},
+		"search --type":              {"component", "workflow", "agency", "tool"},
+		"publish --type":             {"asset-group", "profile"},
 		"llm client-config --format": {"yaml", "env", "export"},
 		"llm export iso --format":    {"iso", "qcow2"},
 		"bundle build --gpu":         gpus,
@@ -111,28 +179,72 @@ func choiceNames() map[string][]string {
 // addCompletions tells the shell completion what to offer for the arguments
 // and the flags of each command. Nothing here downloads or asks a question.
 func addCompletions(root *cobra.Command) {
-	arguments, flags, choices := argumentNames(), flagNames(), choiceNames()
+	arguments, kinds := argumentNames(), fileKinds()
 	var visit func(cmd *cobra.Command)
 	visit = func(cmd *cobra.Command) {
 		path := strings.TrimPrefix(cmd.CommandPath(), root.Name()+" ")
-		if offer := arguments[path]; offer != nil {
+		endings, takesFile := kinds[path]
+		switch offer := arguments[path]; {
+		case offer != nil:
 			cmd.ValidArgsFunction = completeArguments(offer, takesMany(path))
+		case takesFile:
+			cmd.ValidArgsFunction = completeFiles(endings)
+		case path == "explain":
+			cmd.ValidArgsFunction = completeKey
+		case path == "eval":
+			cmd.ValidArgsFunction = completeExpression
+		case !cmd.HasSubCommands() && !strings.Contains(cmd.Use, " ") && cmd.ValidArgsFunction == nil:
+			// A command with no arguments: the files of the folder are not one.
+			cmd.ValidArgsFunction = cobra.NoFileCompletions
 		}
-		for name, offer := range flags {
-			if cmd.Flags().Lookup(name) != nil {
-				completeFlag(cmd, name, offer)
-			}
-		}
-		for _, name := range []string{"format", "gpu"} {
-			if values := choices[path+" --"+name]; values != nil {
-				completeFlag(cmd, name, func(*cobra.Command, string) []string { return values })
-			}
-		}
+		addFlagCompletions(cmd, path)
 		for _, sub := range cmd.Commands() {
 			visit(sub)
 		}
 	}
 	visit(root)
+}
+
+// addFlagCompletions says what Tab offers for the value of each flag of cmd:
+// names, the values that the flag knows, folders, files, or nothing for a
+// value of your own such as a port.
+func addFlagCompletions(cmd *cobra.Command, path string) {
+	flags, perCommand, choices, folders := flagNames(), commandFlagNames(), choiceNames(), folderFlags()
+	cmd.LocalFlags().VisitAll(func(flag *pflag.Flag) {
+		name := flag.Name
+		if _, done := cmd.GetFlagCompletionFunc(name); done || flag.Value.Type() == "bool" {
+			return
+		}
+		commands, folder := folders[name]
+		switch {
+		case perCommand[path+" --"+name] != nil:
+			completeFlag(cmd, name, perCommand[path+" --"+name])
+		case choices[path+" --"+name] != nil:
+			values := choices[path+" --"+name]
+			completeFlag(cmd, name, func(*cobra.Command, string) []string { return values })
+		case path == "config" && name == "set":
+			_ = cmd.RegisterFlagCompletionFunc(name, completeSetting)
+		case flags[name] != nil:
+			completeFlag(cmd, name, flags[name])
+		case folder && (commands == nil || slices.Contains(commands, path)):
+			_ = cmd.MarkFlagDirname(name)
+		case takesFile(flag):
+			// The shell completes a file.
+		default:
+			completeFlag(cmd, name, noNames)
+		}
+	})
+}
+
+// completeFiles offers the files with one of the endings and the folders, or
+// only the folders when there is no ending.
+func completeFiles(endings []string) cobra.CompletionFunc {
+	return func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
+		if len(endings) == 0 {
+			return nil, cobra.ShellCompDirectiveFilterDirs
+		}
+		return endings, cobra.ShellCompDirectiveFilterFileExt
+	}
 }
 
 func completeFlag(cmd *cobra.Command, name string, offer names) {
@@ -230,8 +342,24 @@ func packageNames(cmd *cobra.Command, _ string) []string {
 	return append(out, listLocalComponents("components")...)
 }
 
-func infoNames(cmd *cobra.Command, _ string) []string {
-	return append(assetNames(cmd, ""), packageNames(cmd, "")...)
+// infoNames are what kdeps info shows: the assets and the packages, and a
+// component or a tool of kdeps by its name alone (http_request).
+func infoNames(cmd *cobra.Command, typed string) []string {
+	out := append(assetNames(cmd, ""), packageNames(cmd, "")...)
+	if strings.Contains(typed, "/") {
+		return out
+	}
+	for _, name := range yamlparser.AssetComponentNames() {
+		if comp, err := yamlparser.InstalledAssetComponent(name); err == nil {
+			out = append(out, described(name, comp.Metadata.Description))
+		}
+	}
+	return append(out, formulaNames(cmd, typed)...)
+}
+
+// installNames are the assets of kdeps and the packages of the registries.
+func installNames(cmd *cobra.Command, typed string) []string {
+	return append(assetNames(cmd, typed), formulaNames(cmd, typed)...)
 }
 
 // assetNames are the sets of the assets of kdeps, and the assets that are on
