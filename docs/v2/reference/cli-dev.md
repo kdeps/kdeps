@@ -12,6 +12,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Find mistakes before a run | [`kdeps validate`](#kdeps-validate) |
 | Try an expression without a project | [`kdeps eval "slug('Hello World')"`](#kdeps-eval) |
 | Find the function for a task | [`kdeps functions duplicates`](#kdeps-functions) |
+| See what a key does, or find the key for a task | [`kdeps explain chat.loop`](#kdeps-explain) |
 | Run the project and reload on each save | [`kdeps run --dev`](#kdeps-run) |
 | See what a run does, and start nothing | [`kdeps run --plan`](#plan-a-run) |
 | Run the test cases of the project | [`kdeps test`](#kdeps-test) |
@@ -311,6 +312,62 @@ A name from another language gets the function of kdeps: `kdeps functions toFixe
 | `--json` | Print the functions as JSON, for a script, an editor or a model: `name`, `signature`, `group`, `summary`, `example` and `result` |
 
 The same list is on the [function list](/reference/function-list) page.
+
+## `kdeps explain`
+
+Show what a key of a kdeps file does, what it holds and which keys go below it, and find the key for a task. It reads the descriptions that an [editor](/reference/editors) shows, so it needs no editor and no network.
+
+```bash
+kdeps explain [KEY | WORD...] [flags]
+```
+
+| You write | You get |
+|---|---|
+| `kdeps explain` | The first keys of a step and of `workflow.yaml`, each with what it holds and what it does |
+| `kdeps explain chat`, `kdeps explain chat.loop.maxRounds` | What one key does, the values that it knows, its default, where it goes in the file, and the keys below it |
+| `kdeps explain deploy.apiServer.routes` | A key of `workflow.yaml`. A key of `component.yaml` or `agency.yaml` is found the same way |
+| `kdeps explain component.metadata.name` | The key of one file, when more than one file has it: `workflow`, `component`, `agency` or `step` goes in front |
+| `kdeps explain http_request`, `kdeps explain http_request.retry` | The inputs of a component: one that comes with kdeps, or one in `components/` of the project |
+| `kdeps explain timeout`, `kdeps explain retry attempts` | The keys that have every word in their name or description, and the components that have them |
+
+```text
+$ kdeps explain flow.onError
+flow.onError
+  In a step: resources/NAME.yaml, or an entry of resources: in workflow.yaml
+
+  Error handling configuration for the resource
+
+  Holds:     group of keys
+
+  Where it goes:
+    flow:
+      onError:
+
+Keys below it (9):
+  action      text           Action to take when an error occurs: continue (proceed with...
+  backoff     number         Multiply the delay after each failed attempt (2: 1s, 2s, 4s)
+  expr        list           Expressions to execute when an error occurs (has access to 'error'...
+  fallback    any value      Fallback value to use when error occurs and action is 'continue'
+  jitter      true or false  Wait a random time between half the delay and the delay
+  maxDelay    text           Cap for the delay that backoff grows
+  maxRetries  number         Maximum number of retry attempts (only for action: retry)
+  retryDelay  text           Delay between retry attempts (e.g., '1s', '500ms')
+  when        list           Conditions for when to apply this error handler (has access to...
+
+Show one:  kdeps explain flow.onError.action
+Docs:  https://kdeps.com/reference/key-list
+```
+
+Write a key with its parents and a dot between them. Capital letters do not matter, and a space can stand for the dot. In a path that kdeps prints, `[]` stands for the entries of a list and `*` for a name of your own: you can leave them out, so `kdeps explain validations.fields.type` finds `validations.fields.*.type`. A step in `before:`, `after:` or `resources:` has the keys of a step.
+
+A wrong name gets the nearest one: `kdeps explain chat.loop.maxRuonds` says `did you mean "maxRounds"?` and lists the keys of `chat.loop`. The exit code is 1 when nothing matches.
+
+| Flag | Description |
+|------|-------------|
+| `--dir` | Project folder whose `components/` kdeps explain knows too (default: the current folder) |
+| `--json` | Print the keys as JSON, for a script or a model that writes workflows: `file`, `path`, `type`, `description`, `values`, `default`, `required` and `keys`. With no argument, every key and every input of each component |
+
+The same keys are on the [key list](/reference/key-list) page. [`kdeps schema`](#kdeps-schema) prints them as JSON Schema for an editor, and [`kdeps info components`](/reference/cli-machine) lists the components.
 
 ## `kdeps test`
 

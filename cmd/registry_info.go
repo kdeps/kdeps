@@ -87,6 +87,10 @@ func doRegistryInfo(cmd *cobra.Command, ref string) error {
 	if bare || strings.Count(ref, "/") == 2 {
 		f, err := findFormula(processParent(cmd.Context()), ref)
 		if err != nil {
+			if text, ok := assetInfoByName(ref); bare && ok {
+				fmt.Fprint(cmd.OutOrStdout(), renderMarkdown(text))
+				return nil
+			}
 			return fmt.Errorf("info: %w", err)
 		}
 		printFormula(cmd.OutOrStdout(), f)

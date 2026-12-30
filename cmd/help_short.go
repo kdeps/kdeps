@@ -33,6 +33,7 @@ Start a project:
   kdeps add COMPONENT|chat|agent [ID]
   kdeps eval EXPRESSION
   kdeps functions [NAME|WORD]
+  kdeps explain [KEY|WORD]
   kdeps test
   kdeps approve|reject [ID]
   kdeps model [NAME]

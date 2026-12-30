@@ -414,6 +414,7 @@ var commandSets = map[string][]string{
 	"llamafile": {"models"},
 	"model":     {"models"},
 	"schema":    append(slices.Clone(assets.BaseSets), componentsAssetSet, "models"),
+	"explain":   append(slices.Clone(assets.BaseSets), componentsAssetSet, "models"),
 	"knowledge": {"templates"},
 }
 
@@ -605,6 +606,7 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newSchemaCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newEvalCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newFunctionsCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newExplainCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newTestCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newRunCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newApproveCmd())
