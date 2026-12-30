@@ -799,3 +799,9 @@ func bareExpressions(r *domain.Resource) []string {
 	}
 	return out
 }
+
+// UnknownFunctionHint is what kdeps validate says about a call of name, which
+// is not a function of kdeps: the function that is close to it, when one is.
+func UnknownFunctionHint(name string) string {
+	return unknownFunctionMessage(name)
+}
