@@ -1,6 +1,7 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.39.0"
 description: 'Make a picture from a text with an image model: openai (default) or local (a server of your own). Returns the path of the picture file. Each call costs money at the provider: make one picture, not several versions, unless asked.'
+outputFormat: 'the path of the picture file, as plain text'
 parameters:
   prompt:
     type: string

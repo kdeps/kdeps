@@ -1,6 +1,7 @@
-version: 1.1.0
+version: 1.1.1
 kdeps: ">=3.39.1"
 description: 'Change Airtable records: PATCH a JSON body to https://api.airtable.com/v0/PATH and return the JSON. Fields not in the body stay as they are. Requires AIRTABLE_TOKEN, AIRTABLE_API_KEY or the vault secret airtable_token.'
+outputFormat: 'the JSON of Airtable: {"id", "createdTime", "fields": {name: value}} for one changed record, {"records": [...]} for several'
 parameters:
   path:
     type: string

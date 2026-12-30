@@ -1,9 +1,10 @@
-version: 1.0.0
+version: 1.0.1
 description: >-
   Make one typed decision with TypeSafe's JEV model: give it the whole context (the request, earlier step outputs, the
   conversation, the action about to run) and a question with fixed choices, and get back the chosen label, the
   probability of every choice and a confidence from 0 to 1. JEV writes no text, so it cannot invent an answer outside
   the choices. Use it to route, triage, or decide whether a person must approve a step. Requires TYPESAFE_API_KEY.
+outputFormat: '{"choice": the chosen label, "confidence": 0 to 1, "probabilities": {label: 0 to 1}, "model"}'
 parameters:
   state:
     type: string

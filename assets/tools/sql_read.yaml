@@ -1,5 +1,6 @@
-version: 1.1.0
+version: 1.1.1
 description: 'Answer from a database: run one read-only SQL statement (SELECT, WITH, VALUES, SHOW, EXPLAIN, DESCRIBE) against a named connection in config.yaml sql_connections and return the rows. Databases: PostgreSQL, MySQL/MariaDB, SQLite, SQL Server, Oracle. It cannot change data: the statement runs in a read-only transaction that is always rolled back. connectionName may be left out when one connection is set. To list tables, query the database catalog (information_schema.tables, or sqlite_master for SQLite).'
+outputFormat: '{"data": [{column: value}], "columns": [names], "rowsAffected": the number of rows}, with "truncated": true when maxRows cut the rows. format row: the first row as an object, or null. format json: the list of rows. format csv: CSV text with the column names first'
 parameters:
   connectionName:
     type: string

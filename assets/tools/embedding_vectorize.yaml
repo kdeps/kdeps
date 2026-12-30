@@ -1,5 +1,6 @@
-version: 1.0.0
+version: 1.0.1
 description: 'Convert text into vector embeddings using an embedding model. Returns the embedding vectors. Use for indexing documents into the local embedding database or computing semantic similarity. Requires: texts (list of strings to embed). Optional: model, backend.'
+outputFormat: '{"model", "count", "vectors": the list of vectors as JSON text, one vector for each text}'
 parameters:
   backend:
     type: string

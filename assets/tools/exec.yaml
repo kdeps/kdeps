@@ -1,5 +1,6 @@
-version: 1.1.0
+version: 1.1.1
 description: 'Run a shell command and return its structured result: success, exitCode, stdout, stderr, command, result and timedOut. Use through the exec component for pipeline steps that shell out. The command runs with sh -c (cmd /C on Windows) unless args are given. Optional: args, env, workingDir, timeout, failOnError.'
+outputFormat: '{"success": true or false, "exitCode", "stdout", "stderr", "command", "result": the same text as stdout, "timedOut"}, and "error" when the command failed'
 parameters:
   args:
     type: array

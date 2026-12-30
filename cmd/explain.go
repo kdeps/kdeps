@@ -90,7 +90,8 @@ Examples:
 		},
 	}
 	cmd.Flags().BoolVar(&asJSON, "json", false,
-		"Print the keys as JSON: file, path, type, description, values, default, required, keys")
+		"Print the keys as JSON: file, path, type, description, values, default, required, keys;"+
+			" gives, read, notes for a component")
 	cmd.Flags().StringVar(&dir, "dir", ".", "Project folder whose components/ kdeps explain knows too")
 	cmd.Flags().BoolVar(&asMarkdown, "markdown", false, "Print the key list page of the docs")
 	_ = cmd.Flags().MarkHidden("markdown")
@@ -150,14 +151,14 @@ func runExplain(out io.Writer, index *explainIndex, args []string, asJSON bool) 
 	query := strings.TrimSpace(strings.Join(args, " "))
 	if query == "" {
 		if asJSON {
-			return explainJSON(out, index.all())
+			return explainJSON(out, index, index.all())
 		}
 		printExplainOverview(out, index)
 		return nil
 	}
 	if found := index.find(query); len(found) > 0 {
 		if asJSON {
-			return explainJSON(out, append(found[:1:1], index.below(found[0])...))
+			return explainJSON(out, index, append(found[:1:1], index.below(found[0])...))
 		}
 		printExplainKey(out, index, found[0], found[1:])
 		return nil
@@ -167,17 +168,46 @@ func runExplain(out io.Writer, index *explainIndex, args []string, asJSON bool) 
 		return index.noMatch(query)
 	}
 	if asJSON {
-		return explainJSON(out, found)
+		return explainJSON(out, index, found)
 	}
 	printExplainMatches(out, query, found)
 	return nil
 }
 
-func explainJSON(out io.Writer, keys []editorschema.Key) error {
+// explainJSONKey is a key in the JSON of kdeps explain. The key of a component
+// also says what the component gives to the step that calls it.
+type explainJSONKey struct {
+	editorschema.Key
+
+	// Gives is the form of the result of a component.
+	Gives string `json:"gives,omitempty"`
+	// Read is how a later step reads that result.
+	Read string `json:"read,omitempty"`
+	// Notes are the limits of the component.
+	Notes string `json:"notes,omitempty"`
+}
+
+func explainJSON(out io.Writer, index *explainIndex, keys []editorschema.Key) error {
+	list := make([]explainJSONKey, len(keys))
+	for i, key := range keys {
+		list[i].Key = key
+		if result := index.resultOf(key); result.Gives != "" {
+			list[i].Gives, list[i].Read, list[i].Notes = result.Gives, result.read(), result.Notes
+		}
+	}
 	encoder := json.NewEncoder(out)
 	encoder.SetEscapeHTML(false)
 	encoder.SetIndent("", "  ")
-	return encoder.Encode(keys)
+	return encoder.Encode(list)
+}
+
+// resultOf is what key gives back when it is a component. A key of a step
+// with the name of a component, such as exec, is not one.
+func (x *explainIndex) resultOf(key editorschema.Key) componentResult {
+	if key.File != editorschema.CallFile(key.Path) {
+		return componentResult{}
+	}
+	return x.results[key.Path]
 }
 
 // all returns every key: those of the files, then the inputs of the components.
@@ -228,6 +258,16 @@ func (x *explainIndex) find(query string) []editorschema.Key {
 			}
 		}
 	}
+	if found = x.findCall(want); found == nil && (first == "component" || first == "components") {
+		// "component.exec" is the component exec: exec alone is a key of a step.
+		found = x.findCall(rest)
+	}
+	return found
+}
+
+// findCall returns the component, or the input of a component, at the path want.
+func (x *explainIndex) findCall(want string) []editorschema.Key {
+	first, _, _ := strings.Cut(want, ".")
 	for _, name := range x.names {
 		if !strings.EqualFold(name, first) {
 			continue

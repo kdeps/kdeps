@@ -1,6 +1,7 @@
-version: 1.1.0
+version: 1.1.1
 kdeps: ">=3.39.1"
 description: 'Read the Stripe API: GET https://api.stripe.com/v1/PATH and return the JSON. Use it for customers, payments, invoices, subscriptions and balance. Requires STRIPE_SECRET_KEY, STRIPE_API_KEY or the vault secret stripe_secret_key.'
+outputFormat: 'the JSON of Stripe. One object: {"id", "object": "customer", ...}. A list: {"object": "list", "data": [...], "has_more"}'
 parameters:
   path:
     type: string

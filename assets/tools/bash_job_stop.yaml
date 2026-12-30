@@ -1,6 +1,7 @@
-version: 1.0.0
+version: 1.0.1
 category: shell
 description: Stop a background job of bash_exec, such as a server, with the processes it started, and return the end of its output.
+outputFormat: '"job ID stopped" or "job ID had already ended", then the last 8 KB of its output'
 seeAlso: bash_job_list, bash_job_wait
 parameters:
   job_id:

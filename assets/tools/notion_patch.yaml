@@ -1,6 +1,7 @@
-version: 1.1.0
+version: 1.1.1
 kdeps: ">=3.39.1"
 description: 'Change Notion content: PATCH a JSON body to https://api.notion.com/v1/PATH and return the JSON. Use it to update page properties, append blocks and archive pages. Requires NOTION_TOKEN, NOTION_API_KEY or the vault secret notion_token.'
+outputFormat: 'the JSON of Notion: the changed page or block ({"object", "id", ...}), or {"results": [the new blocks]} when blocks were added'
 parameters:
   path:
     type: string

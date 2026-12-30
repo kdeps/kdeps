@@ -1,5 +1,6 @@
-version: 1.2.0
+version: 1.2.1
 description: Grant a pending approval token. Only the user grants one, on the kdeps API; the agent loop does not offer this tool to the model.
+outputFormat: 'a confirmation with the token ID'
 parameters:
   token_id:
     type: string

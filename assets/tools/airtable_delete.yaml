@@ -1,6 +1,7 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.39.1"
 description: 'Delete an Airtable record: DELETE https://api.airtable.com/v0/PATH and return the JSON. Requires AIRTABLE_TOKEN, AIRTABLE_API_KEY or the vault secret airtable_token.'
+outputFormat: 'the JSON of Airtable: {"id", "deleted": true} for one record, {"records": [{"id", "deleted"}]} for several'
 parameters:
   path:
     type: string

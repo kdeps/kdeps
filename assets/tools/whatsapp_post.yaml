@@ -1,6 +1,7 @@
-version: 1.2.0
+version: 1.2.1
 kdeps: ">=3.39.1"
 description: 'Write to the WhatsApp Cloud API: POST a JSON body to https://graph.facebook.com/PATH and return the JSON. Use it to send messages and mark them read. Requires WHATSAPP_ACCESS_TOKEN or the vault secret whatsapp_access_token.'
+outputFormat: 'the JSON of WhatsApp. A sent message: {"messaging_product": "whatsapp", "contacts": [{"input", "wa_id"}], "messages": [{"id"}]}. A message marked as read: {"success": true}'
 parameters:
   path:
     type: string

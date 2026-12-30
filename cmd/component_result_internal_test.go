@@ -19,12 +19,15 @@
 package cmd
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 )
@@ -51,15 +54,62 @@ func TestResultOf(t *testing.T) {
 	assert.False(t, result.Parsed)
 	assert.Contains(t, result.read(), "with output('ID'),")
 
-	// A tool with no form of its result: the sentences that say what it returns.
 	result = resultOf(assetComponent(t, "http_request"))
-	assert.Equal(t, "Returns response status, headers, and body.", result.Gives)
+	assert.True(t, strings.HasPrefix(result.Gives, `{"statusCode": 200, "status": "200 OK", `), result.Gives)
+	assert.True(t, result.Parsed)
+
+	// A component with another name than its tool: sql runs sql_ops.
+	result = resultOf(assetComponent(t, "sql"))
+	assert.Contains(t, result.Gives, `{"rowsAffected", "lastInsertID"}`)
+	assert.True(t, result.Parsed)
+
+	// A result that can be empty is an object when it is not.
+	assert.True(t, resultOf(assetComponent(t, "github_delete")).Parsed)
+	// A text, unless the step asks for JSON.
+	assert.False(t, resultOf(assetComponent(t, "exa_search")).Parsed)
 
 	// A component of a project has no tool of kdeps.
 	own := &domain.Component{}
 	own.Metadata.Name = "greeter"
 	assert.Equal(t, componentResult{}, resultOf(own))
 	assert.Equal(t, componentResult{}, resultOf(nil))
+}
+
+func TestCalledTool(t *testing.T) {
+	assert.Equal(t, "file_ops", calledTool(assetComponent(t, "file")))
+	// The last step gives the result: telegram_file asks telegram_get first.
+	assert.Equal(t, "telegram_file", calledTool(assetComponent(t, "telegram_file")))
+
+	own := &domain.Component{}
+	assert.Empty(t, calledTool(own))
+	own.Resources = []*domain.Resource{{}}
+	assert.Empty(t, calledTool(own))
+	own.Resources[0].HTTPClient = &domain.HTTPClientConfig{URL: "https://example.com/tools/list"}
+	assert.Empty(t, calledTool(own))
+}
+
+// TestResultOf_EveryComponentOfKdeps keeps kdeps explain and kdeps info able
+// to say what a component gives: a new tool needs an outputFormat.
+func TestResultOf_EveryComponentOfKdeps(t *testing.T) {
+	entries, err := assets.Open(componentsAssetSet).ReadDir(componentsAssetSet)
+	require.NoError(t, err)
+	require.NotEmpty(t, entries)
+	for _, entry := range entries {
+		comp := assetComponent(t, entry.Name())
+		var tool struct {
+			Gives string `yaml:"outputFormat"`
+		}
+		name := comp.Metadata.Name
+		data, readErr := assets.Open(toolsAssetSet).ReadFile(toolsAssetSet + "/" + name + ".yaml")
+		if readErr != nil {
+			name = calledTool(comp)
+			data, readErr = assets.Open(toolsAssetSet).ReadFile(toolsAssetSet + "/" + name + ".yaml")
+		}
+		require.NoError(t, readErr, "component %s: no tool", entry.Name())
+		require.NoError(t, yaml.Unmarshal(data, &tool))
+		assert.NotEmpty(t, tool.Gives, "tools/%s.yaml: add outputFormat, the form of the result", name)
+		assert.Equal(t, tool.Gives, resultOf(comp).Gives)
+	}
 }
 
 func TestReturnSentences(t *testing.T) {
@@ -105,13 +155,72 @@ func TestExplainCmd_WhatAComponentGives(t *testing.T) {
 
 	out, err = runExplainCmd(t, "http_request")
 	require.NoError(t, err)
-	assert.Contains(t, out, "  What it gives:\n    Returns response status, headers, and body.\n")
+	assert.Contains(t, out, "  What it gives:\n    {\"statusCode\": 200, \"status\": \"200 OK\", ")
 	assert.NotContains(t, out, "Notes:")
 
-	// An input of a component and a key of a file have no result.
-	for _, key := range []string{"sheet_read.file_path", "chat"} {
+	// An input of a component and a key of a file have no result, also when
+	// a component has the name of the key: exec: in a step is not the component.
+	for _, key := range []string{"sheet_read.file_path", "chat", "exec", "python"} {
 		out, err = runExplainCmd(t, key)
 		require.NoError(t, err)
 		assert.NotContains(t, out, "What it gives")
 	}
+}
+
+func TestExplainCmd_JSONHasWhatAComponentGives(t *testing.T) {
+	type key struct {
+		File  string `json:"file"`
+		Path  string `json:"path"`
+		Gives string `json:"gives"`
+		Read  string `json:"read"`
+		Notes string `json:"notes"`
+	}
+	var keys []key
+	out, err := runExplainCmd(t, "sheet_read", "--json")
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal([]byte(out), &keys))
+	require.NotEmpty(t, keys)
+	assert.Equal(t, "sheet_read", keys[0].Path)
+	assert.True(t, strings.HasPrefix(keys[0].Gives, `{"sheet", "sheets": [names], `), keys[0].Gives)
+	assert.Contains(t, keys[0].Read, "output('ID').NAME")
+	assert.Contains(t, keys[0].Notes, "An old .xls file is refused.")
+	// Its inputs have none.
+	assert.Equal(t, key{File: "components/sheet_read", Path: "sheet_read.file_path"}, keys[1])
+
+	// exec: in a step is not the component exec.
+	keys = nil
+	out, err = runExplainCmd(t, "step.exec", "--json")
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal([]byte(out), &keys))
+	require.NotEmpty(t, keys)
+	assert.Empty(t, keys[0].Gives)
+	assert.NotContains(t, out, `"gives"`)
+}
+
+func TestExplainCmd_AComponentWithTheNameOfAKey(t *testing.T) {
+	out, err := runExplainCmd(t, "exec")
+	require.NoError(t, err)
+	assert.Contains(t, out, "  In a step:")
+	assert.Contains(t, out, "\nAlso a component:  kdeps explain component.exec\nDocs:")
+
+	for _, query := range []string{"component.exec", "components exec"} {
+		out, err = runExplainCmd(t, query)
+		require.NoError(t, err)
+		assert.Contains(t, out, "  In the component exec:", query)
+		assert.Contains(t, out, "  What it gives:\n    {\"success\": true or false, ", query)
+		assert.NotContains(t, out, "Also a component", query)
+	}
+	out, err = runExplainCmd(t, "component.exec.command")
+	require.NoError(t, err)
+	assert.Contains(t, out, "exec.command\n  In the component exec:")
+
+	// A key of component.yaml is found first, and a key with no component says nothing.
+	out, err = runExplainCmd(t, "component.setup.commands")
+	require.NoError(t, err)
+	assert.Contains(t, out, "  In component.yaml")
+	out, err = runExplainCmd(t, "chat")
+	require.NoError(t, err)
+	assert.NotContains(t, out, "Also a component")
+	_, err = runExplainCmd(t, "component.nothing")
+	require.Error(t, err)
 }

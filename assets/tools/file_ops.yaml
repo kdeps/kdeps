@@ -1,5 +1,6 @@
-version: 2.2.0
+version: 2.2.1
 description: 'Run one structured filesystem operation and return its JSON result. Operations: read, write, patch, list, delete, exists, mkdir, copy, move, append. Requires: operation, and path (or source for copy and move). Optional: content, patch, encoding (text, base64 or the name of an encoding), pattern, recursive, backup, dryRun, mode, appendNewline.'
+outputFormat: 'JSON by operation. read: {"content", "lines": [each line], "size", "encoding", "binary", "exists", "path"}. write: {"path", "size", "written", "mode", "exists": it was there before, "backup", "backupPath"}. append: {"path", "appended", "size"}. patch: {"path", "patched", "patchLines"}. list: {"path", "entries": [{"name", "path", "isDir", "size", "mode", "modTime"}], "count"}. exists: {"exists": true, "path", "isDir", "size", "mode", "modTime"}, or {"exists": false, "success": false, "path"}. delete: {"path", "deleted"}, with "reason": "not_found" for a file that is not there. mkdir: {"path", "created", "mode"}. copy, move: {"source", "dest", "copied" or "moved"}. With dryRun: "dryRun": true, and nothing is changed'
 parameters:
   appendNewline:
     type: boolean

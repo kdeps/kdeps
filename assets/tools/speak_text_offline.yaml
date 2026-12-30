@@ -1,6 +1,7 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.39.0"
 description: 'Turn text into speech with espeak-ng and save it as a WAV file: no API key, no network. The voice sounds like a robot; for a natural voice, use speak_text. Returns the path of the file.'
+outputFormat: 'the path of the sound file, as plain text'
 parameters:
   text:
     type: string

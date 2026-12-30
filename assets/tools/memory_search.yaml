@@ -1,5 +1,6 @@
-version: 1.0.0
+version: 1.0.1
 description: 'Search persistent memory for entries matching a query. Returns up to 20 matching key-value pairs (each value capped), best match first: a key hit outranks a value-only hit, more query words outrank fewer, and a newer update breaks a tie. Use to recall previously saved facts, preferences, or decisions. There is no memory_list tool; the memory graph is already in the system prompt.'
+outputFormat: '"Found N memory entries", then one line for each: "- KEY: VALUE". A sentence when nothing matches'
 parameters:
   query:
     type: string

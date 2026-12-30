@@ -1,5 +1,6 @@
-version: 2.0.0
+version: 2.0.1
 description: Delete a Google AI cached content entry by name. Only available when GOOGLE_API_KEY is set.
+outputFormat: 'the word deleted'
 parameters:
   name:
     type: string
