@@ -1,10 +1,10 @@
 # While-loop iteration
 
-The [`loop`](/reference/glossary#loop) block gives conditional iteration with no fixed limit. This makes kdeps workflows Turing complete.
+The [`loop`](/reference/glossary#loop) block gives conditional iteration. The limit is `maxIterations`, 1000 by default. This makes kdeps workflows Turing complete.
 
 Set on a resource.
 
-`items` iterates over a fixed list. `loop` repeats a resource body when an expression is true. Without `while:`, it repeats a fixed number of times. It has full `set()`/`get()` state. To pause for a fixed duration between iterations, add `every:`. This makes the loop a scheduled task.
+`items` iterates over a fixed list. `loop` repeats a resource body when an expression is true. Without `while:`, it repeats `maxIterations` times: 1000 when you do not set it, which is 1000 model calls for a `chat` body. It has full `set()`/`get()` state. To pause for a fixed duration between iterations, add `every:`. This makes the loop a scheduled task.
 
 ## Basic usage
 
@@ -97,7 +97,7 @@ before:
 
 </div>
 
-The loop runs until it has 3 results, with no limit on the number of iterations. This is an important pattern for mu-recursion and unbounded search.
+The loop runs until it has 3 results, or until `maxIterations`. This is an important pattern for mu-recursion and unbounded search.
 
 ## Streaming response
 

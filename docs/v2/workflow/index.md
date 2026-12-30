@@ -33,7 +33,9 @@ See [Input sources](/workflow/input-sources).
 
 If no step has `chat:`, kdeps downloads no model and starts no model server, so the API is ready at once. If a step has `chat:`, `kdeps run` downloads and starts each local model before the server is ready.
 
-`/health` needs no token. The `/_kdeps/*` management routes use `KDEPS_MANAGEMENT_TOKEN`. See [Security](/reference/security).
+`/health` needs no token, and neither do the pages of a `webServer`. The `/_kdeps/*` management routes use `KDEPS_MANAGEMENT_TOKEN`: until you set it, they answer `503`. With no API token, and no terminal to make one in, the server does not start.
+
+With no `hostIp`, the server listens on every network interface (`0.0.0.0`), so other machines on the network can reach it. Set `hostIp: "127.0.0.1"` under `apiServer` to keep it on this computer. See [Security](/reference/security).
 
 ## The commands
 

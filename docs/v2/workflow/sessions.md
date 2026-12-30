@@ -13,7 +13,7 @@ This page is HTTP session storage. The conversation of a chat with `loop:` is a 
 | `sqlite` | File-based, survives restart | Production |
 | `memory` | Not saved, lost when the workflow stops | Development, short sessions |
 
-A workflow with no `session:` block uses `memory` with a `ttl` of 30 minutes.
+A workflow with no `session:` block uses `memory` with a `ttl` of 30 minutes. The values can go sooner: `kdeps run` stops a workflow that got no request for 5 minutes, and that stop clears them (see below).
 
 ## Find it on this page
 
@@ -41,7 +41,7 @@ session:
 
 ### SQLite (recommended for production)
 
-Saves to a file. The data stays after a restart. You can share it with a mounted volume.
+Saves to a file. The data stays after a restart. In a container, keep the file on a mounted volume. One process at a time can open it, so two containers cannot share it.
 
 ```yaml
 # workflow.yaml

@@ -155,7 +155,8 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 		}
 	}
 	if workflow.Settings.APIServer != nil {
-		b.WriteString("      # The Bearer token of every route except /health: set it in the shell or in .env.\n")
+		b.WriteString("      # The Bearer token of the API routes (web pages and /health need none):" +
+			" set it in the shell or in .env.\n")
 		b.WriteString("      - \"KDEPS_API_AUTH_TOKEN=${KDEPS_API_AUTH_TOKEN:?" +
 			"set KDEPS_API_AUTH_TOKEN (openssl rand -hex 32 makes one)}\"\n")
 	}
