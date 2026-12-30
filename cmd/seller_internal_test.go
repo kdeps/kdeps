@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"bytes"
 	"io"
 	stdhttp "net/http"
 	"net/http/httptest"
@@ -27,6 +28,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -253,6 +255,24 @@ func TestDollars(t *testing.T) {
 	assert.Equal(t, "$0.00", dollars(0))
 	assert.Equal(t, "$0.05", dollars(5))
 	assert.Equal(t, "$1234.50", dollars(123450))
+	assert.Equal(t, "-$41.65", dollars(-4165))
+	assert.Equal(t, "-$0.05", dollars(-5))
+}
+
+func TestPrintSeller_Owed(t *testing.T) {
+	var out bytes.Buffer
+	c := &cobra.Command{}
+	c.SetOut(&out)
+	a := license.SellerAccount{Login: "acme", CommissionPercent: 15}
+	a.Balance = license.SellerBalance{Available: -4165, Owed: 4165}
+	require.NoError(t, printSeller(c, a))
+	assert.Contains(t, out.String(), "Balance: -$41.65 available")
+	assert.Contains(t, out.String(), "You owe $41.65")
+
+	out.Reset()
+	a.Balance = license.SellerBalance{Available: 100}
+	require.NoError(t, printSeller(c, a))
+	assert.NotContains(t, out.String(), "You owe")
 }
 
 // publishArchive writes the archive of a workflow package and returns its path.

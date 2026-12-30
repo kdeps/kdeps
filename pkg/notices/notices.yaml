@@ -491,6 +491,7 @@ pack.not_in_group: "the archive of group {group} of {name} holds {id}, which the
 # package, {min} the lowest price, {type} a package type, {path} a path).
 seller.sign_in: "you are not signed in as a seller. Sign in with your GitHub account: kdeps seller login"
 seller.no_payouts: "not set up. Give Stripe your bank details one time: kdeps seller payouts"
+seller.owed: "You owe {amount}: buyers got refunds after you were paid. The next payouts are smaller by this amount"
 seller.no_listings: "You sell no package yet. To sell one: kdeps publish --help"
 seller.after_login: "Next: kdeps seller payouts sets up how you get paid, and kdeps publish puts a package up for sale"
 seller.after_payouts: "When you are done there, run kdeps seller payouts again: it says if payouts are ready"

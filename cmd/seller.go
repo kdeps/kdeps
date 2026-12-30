@@ -73,8 +73,14 @@ package or to buy one.`,
 	return c
 }
 
+// dollars prints cents as dollars. An amount below zero has its sign before
+// the dollar sign: -$41.65.
 func dollars(cents int64) string {
-	return fmt.Sprintf("$%d.%02d", cents/centsPerDollar, cents%centsPerDollar)
+	sign := ""
+	if cents < 0 {
+		sign, cents = "-", -cents
+	}
+	return fmt.Sprintf("%s$%d.%02d", sign, cents/centsPerDollar, cents%centsPerDollar)
 }
 
 func printSeller(cmd *cobra.Command, a license.SellerAccount) error {
@@ -88,6 +94,9 @@ func printSeller(cmd *cobra.Command, a license.SellerAccount) error {
 	}
 	fmt.Fprintf(w, "Balance: %s available, %s in the 30-day hold, %s paid out\n",
 		dollars(a.Balance.Available), dollars(a.Balance.Held), dollars(a.Balance.Paid))
+	if a.Balance.Owed > 0 {
+		fmt.Fprintln(w, notices.Text("seller.owed", "amount", dollars(a.Balance.Owed)))
+	}
 	fmt.Fprintf(w, "A payout is sent each month when the available balance is %s or more\n", dollars(a.MinPayoutCents))
 	if len(a.Listings) == 0 {
 		fmt.Fprintln(w, notices.Text("seller.no_listings"))

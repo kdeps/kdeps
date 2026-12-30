@@ -172,7 +172,9 @@ $ kdeps publish invoice-agency-1.2.0.kagency --monthly 15
 1. **Sign in.** `kdeps seller login` prints a code. Type it at GitHub. Your GitHub name is your seller name. kdeps.io asks GitHub for no permission. Only a seller signs in: a buyer does not, and a person who publishes a free package does not.
 2. **Set up payouts.** `kdeps seller payouts` prints the address of pages at Stripe. Give your identity and bank details there, one time. kdeps.io does not see them.
 3. **Publish.** `kdeps publish` uploads the archive and prints the formula, with the price, your seller name and the checksum. Give `--monthly` for a subscription or `--one-time` for a price that the buyer pays one time. The lowest price is 5 US dollars.
-4. **Open a pull request.** Add the formula as `formulas/<name>.yaml` to `kdeps/registry`. The package is for sale when the pull request is merged.
+4. **Open a pull request.** Add the formula as `formulas/<name>.yaml` to `kdeps/registry`, from your own GitHub account: a check refuses a paid formula whose seller is not the author of the pull request. The package is for sale when the pull request is merged.
+
+kdeps.io pays you one time each month, when your balance out of the 30-day hold is 50 US dollars or more. When a buyer gets a refund after you were paid for that sale, you owe that share back: `kdeps seller` shows the amount, and the next payouts are smaller by it.
 
 kdeps.io checks each archive when you upload it. It refuses an archive that is not a `.tar.gz`, that is larger than 50 MB, that has a path out of its folder or a link, or that has a file that can hold your own keys (`.env`, a private key). A `.env.example` is fine. A version does not change after you publish it: give a new archive a new version.
 
