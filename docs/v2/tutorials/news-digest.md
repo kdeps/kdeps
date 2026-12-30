@@ -126,7 +126,14 @@ chat:
 
 </div>
 
-In `workflow.yaml`, change the last step to `targetActionId: digest`. Then run the schedule again. The first run downloads the model:
+In `workflow.yaml`, change the target step:
+
+```yaml
+# workflow.yaml (change this line)
+  targetActionId: digest
+```
+
+Then run the schedule again. The first run downloads the model:
 
 ```bash
 kdeps validate
@@ -183,7 +190,14 @@ component:
 
 </div>
 
-In `workflow.yaml`, change the last step to `targetActionId: mail`. Run the schedule one more time:
+In `workflow.yaml`, change the target step:
+
+```yaml
+# workflow.yaml (change this line)
+  targetActionId: mail
+```
+
+Run the schedule one more time:
 
 ```bash
 kdeps validate
