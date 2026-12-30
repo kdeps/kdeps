@@ -295,6 +295,8 @@ Fix: set it in one of these places (the first one set wins):
 - `.env` next to `workflow.yaml`: `ANTHROPIC_API_KEY=...`
 - `~/.kdeps/config.yaml`, under `llm:` (`kdeps config --edit`): `anthropic_api_key: "..."`
 
+To keep the key out of plain text, store it in the vault. See [The key of a hosted model](/workflow/secrets#the-key-of-a-hosted-model).
+
 When the message ends with `environment variable NAME`, an `env('NAME')` in the project has no value. Set `NAME` in the shell or in `.env`. See [Secrets and API keys](/workflow/secrets#environment-variables).
 
 ### API answers 401 "authentication required"

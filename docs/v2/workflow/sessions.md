@@ -6,7 +6,7 @@ A browser keeps its session in the `kdeps_session_id` cookie. A client that keep
 
 For a value that every next run needs, also without a caller, use [`'saved'`](/reference/workflow/data-access#keep-a-value-for-the-next-run).
 
-This page is HTTP session storage. The conversation of a chat with `loop:` is a different store, set by `loop.session`. See [Agent loop](/workflow/agent-loop/).
+This page is HTTP session storage. The conversation of a chat with `loop:` is a different store, set by `loop.session`. See [Chat bots](/workflow/chat-bots#how-the-bot-works), and [Your data on disk](/workflow/data-on-disk#delete-conversations-and-other-personal-data) to delete conversations.
 
 | Type | Persistence | Use Case |
 |------|-------------|----------|

@@ -1,6 +1,6 @@
 # Persistent memory
 
-Persistent memory keeps facts across agent sessions for one project.
+Persistent memory keeps facts across agent sessions for one project. It is one store for all callers, not the history of a chat. For a bot that remembers the conversation with each person, use `loop.session`: see [Chat bots](/workflow/chat-bots#how-the-bot-works). To delete conversations, see [Your data on disk](/workflow/data-on-disk#delete-conversations-and-other-personal-data).
 
 Each entry is a markdown note in the knowledge vault:
 

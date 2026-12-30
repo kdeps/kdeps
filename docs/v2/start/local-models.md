@@ -1,7 +1,7 @@
 ---
 title: Local Models (Llamafile & Ollama)
 description: Select a model for your agent. A local model runs on your machine with no account, no API key and no network.
-searchWords: no api key offline model download ollama llamafile gguf llama
+searchWords: default model which model choose model change model no api key offline model download ollama llamafile gguf llama
 ---
 
 # Local models (llamafile & Ollama)
@@ -21,7 +21,7 @@ kdeps model NAME -> first run: download -> runs offline
 | `ministral3` | 3.2 GB | Better answers, and tool calls. Use it for an [agent loop](/workflow/agent-loop/). |
 | `llama3.1:8b` | 5.2 GB | Longer and harder tasks, if the computer has the memory. |
 
-Set the model of a project with one command in the project folder:
+A chat step that names no model runs on `pybot`. Set the model of a project with one command in the project folder:
 
 ```bash
 kdeps model ministral3          # set it on each chat step

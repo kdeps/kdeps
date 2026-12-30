@@ -36,7 +36,7 @@ Any provider compatible with the OpenAI API format. This includes:
 - Ollama (local, opt-in)
 - OpenAI
 - Anthropic
-- Groq
+- Groq, Google, Mistral, and more: [LLM backends](/workflow/resources/llm-backends) has the full list
 - Any custom endpoint that speaks the OpenAI chat completions protocol
 
 `kdeps model NAME` sets the model of a project. `~/.kdeps/config.yaml` sets the backend and the keys. See [LLM backends](/workflow/resources/llm-backends).
@@ -71,7 +71,7 @@ Yes, with [agencies](/reference/glossary#agency). Use the `agent:` action type t
 
 ## Can I deploy kdeps as an API server?
 
-Yes. `kdeps run workflow.yaml` starts the HTTP API. See [Web server](/deploy/webserver).
+Yes. `kdeps run` in the project folder starts the HTTP API. The [Quickstart](/workflow/quickstart) makes one, and [Security](/reference/security) shows how callers give the token.
 
 For production, use the [Docker](/deploy/docker) or [Kubernetes](/deploy/kubernetes) deployment options.
 
@@ -127,7 +127,7 @@ The conversation of a chat with `loop:` is a different store, set by `loop.sessi
 
 ## Does kdeps write into my project folder?
 
-No. Everything kdeps generates lives under `~/.kdeps`, so nothing it writes can end up in a project's git history. A project folder only holds files you write yourself.
+Not by itself. What kdeps downloads, builds and remembers is under `~/.kdeps`. A project folder holds the files that you write, and two things that you ask for: the SQLite file of a `databases:` entry (`data/NAME.db`, see [Stores data](/workflow/databases)) and the encrypted vault `secrets.age` that `kdeps secret set` makes.
 
 | Data | Where |
 |------|-------|

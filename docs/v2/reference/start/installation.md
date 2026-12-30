@@ -1,3 +1,7 @@
+---
+searchWords: uninstall kdeps remove kdeps delete kdeps upgrade kdeps update kdeps
+---
+
 # Installation reference
 
 This page lists every field and option. The [overview](/start/installation) shows what it does and a first example.
