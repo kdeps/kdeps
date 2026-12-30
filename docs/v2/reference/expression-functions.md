@@ -14,6 +14,7 @@ Every function available in kdeps expressions - usable in any field that support
 | Change Markdown and HTML, or draw a chart | [Markdown and HTML](#markdown-and-html) and [Charts](#charts) |
 | Say what changed between two texts, tables or records | [Compare](#compare) |
 | Get values out of a text with a pattern, or its email addresses and amounts | [Patterns](#patterns) |
+| Make a new id, a random value, a hash, a signature or a token | [Ids, hashes and signatures](#ids-hashes-and-signatures) |
 | Change, split or match text | [String operations](#string-operations) |
 | Round or format a number | [Numbers](#numbers) |
 | Work with dates, times and durations | [Date & time](#date-time) |
@@ -249,7 +250,7 @@ map(htmlFind(get('page').body, 'a'), #.href)      # every link target
 ```
 
 ### hmacSHA256(key, data)
-Returns the hex HMAC-SHA256 of `data` keyed with `key`. Webhook providers sign the raw body this way. Compare against their signature header in a `validations.check`. A [webhook listener](/reference/workflow/input-sources#listeners) checks the signature with `verify:` instead.
+Returns the hex HMAC-SHA256 of `data` keyed with `key`. For SHA-1, SHA-512 or a signature in base64, use [`hmac()`](#hmac-key-data-algorithm-encoding). Webhook providers sign the raw body this way. Compare against their signature header in a `validations.check`. A [webhook listener](/reference/workflow/input-sources#listeners) checks the signature with `verify:` instead.
 
 - **key**: The shared secret.
 - **data**: The signed text, usually `request.rawBody`.
@@ -671,6 +672,121 @@ A list of the values of one kind in a text, in the order they stand there: `emai
 extract(get('mail'), 'email')                            # ['ann@example.com']
 first(extract(get('mail'), 'link')) ?? 'no link'
 sum(map(extract(get('invoice'), 'amount'), .value))
+```
+
+## Ids, hashes and signatures
+
+See [Ids, hashes, signatures and tokens](/workflow/ids-and-signatures) for full examples.
+
+### Uuid(version?)
+A new id that no other call gives. `uuid(7)` starts with the time, so such ids sort in the order they were made.
+
+```yaml
+uuid()                                   # '7c121da1-5241-4e18-be67-636fb02d92b0'
+uuid(7)                                  # '01a2c451-cac2-7f30-ab60-67644312ac35'
+```
+
+### Random(low?, high?)
+Without arguments, a number from 0 up to 1. With two whole numbers, a whole number from `low` to `high`, both included. The numbers come from the random source of the operating system.
+
+```yaml
+random()                                 # 0.4172
+random(1, 6)                             # 4
+```
+
+### RandomText(length, signs?)
+A text of random signs: letters and digits, or the signs you name. The names `digits`, `letters`, `lower`, `upper` and `hex` stand for those signs. Any other text is a list of signs of your own. Safe for a login code or a password.
+
+```yaml
+randomText(8)                            # 'zvhV1Orx'
+randomText(6, 'digits')                  # '043601'
+randomText(4, 'ACDEFHJK')                # 'HKAC'
+```
+
+### Shuffle(list) / sample(list, count?)
+`shuffle` gives the list in a random order. `sample(list)` gives one random item, and `sample(list, 3)` a list of three different items.
+
+```yaml
+shuffle(get('questions'))
+sample(['ann', 'bob', 'cy'])             # 'bob'
+sample(get('questions'), 3)
+```
+
+### Hash(text, algorithm?, encoding?)
+The hash of a text: the same text always gives the same hash.
+
+- **algorithm**: `sha256` (the default), `sha1`, `sha384`, `sha512` or `md5`.
+- **encoding**: `hex` (the default), `base64` or `base64url`.
+
+```yaml
+hash(get('email'))                       # 64 hex signs
+hash(get('email'), 'md5')
+hash(get('body'), 'sha256', 'base64')
+```
+
+### Hmac(key, data, algorithm?, encoding?)
+The signature of `data` with a shared secret (HMAC). The algorithm and the encoding are the ones of `hash`. An empty key is an error. `hmacSHA256(key, data)` is the same as `hmac(key, data)`.
+
+```yaml
+'sha256=' + hmac(env('APP_SECRET'), request.rawBody)
+hmac(secret('SHOP_SECRET'), request.rawBody, 'sha256', 'base64')
+```
+
+### SecureEqual(a, b)
+`true` when two texts are the same and not empty. It takes the same time for any two texts, so use it and not `==` to compare a signature or a token with the one you expect.
+
+```yaml
+secureEqual(request.headers['X-Hub-Signature-256'], 'sha256=' + hmac(env('APP_SECRET'), request.rawBody))
+```
+
+### Jwt(claims, key, settings?)
+A signed token (JWT) with the claims. A key that is a text signs with HS256. The text of a private key file signs with RS256 (RSA) or ES256 (EC). kdeps adds the claim `iat`.
+
+- **expires**: How long the token counts: `'15m'`, `'1h'`, `'7d'` or a number of seconds.
+- **algorithm**: `HS256`, `HS384`, `HS512`, `RS256`, `RS384`, `RS512`, `ES256` or `ES384`.
+- **kid**, **header**: The id of the key, and more fields for the header.
+
+```yaml
+jwt({sub: get('user')}, secret('JWT_SECRET'), {expires: '1h'})
+jwt({iss: env('GITHUB_APP_ID')}, secret('GITHUB_APP_KEY'), {expires: '9m'})
+```
+
+### JwtVerify(token, key, settings?)
+Checks the signature and the time of a token. Gives a record with `valid` (true or false), `reason` (why not), `claims` and `header`. The claims are empty when the token is not valid. The key is the shared secret, a public key file, a certificate, or a JWKS document. A token whose algorithm is of another kind than the key is never valid.
+
+- **issuer**, **audience**: What the claims `iss` and `aud` have to be.
+- **algorithm**: The only algorithm that counts.
+- **leeway**: How far the clock of the signer may differ, such as `'30s'`.
+
+```yaml
+jwtVerify(request.headers['X-User-Token'], secret('JWT_SECRET')).valid
+jwtVerify(get('token'), get('keys').body, {issuer: 'https://login.example.com/', audience: 'my-api'}).claims.sub
+```
+
+### JwtDecode(token)
+The `header` and the `claims` of a token, read without any check. Anyone can write such a token: to decide who the caller is, use `jwtVerify`.
+
+### ToHex(text) / fromHex(text)
+A text as hex signs, and back.
+
+```yaml
+toHex('abc')                             # '616263'
+fromHex('616263')                        # 'abc'
+```
+
+### ToBase64Url(text) / fromBase64Url(text)
+Base64 with `-` and `_` and no `=` at the end, for a link or a file name. `fromBase64Url` reads both forms of base64. `toBase64(text)` and `fromBase64(text)` are the plain form.
+
+```yaml
+toBase64Url('a?b>c')                     # 'YT9iPmM'
+fromBase64Url('YT9iPmM')                 # 'a?b>c'
+```
+
+### Urldecode(text)
+The text that `urlencode(text)` made: `%20` and `+` are a space again.
+
+```yaml
+urldecode('a+b%26c')                     # 'a b&c'
 ```
 
 ## String operations

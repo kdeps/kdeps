@@ -19,9 +19,6 @@
 package expression
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -31,6 +28,7 @@ import (
 	"github.com/PuerkitoBio/goquery"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/digest"
 	"github.com/kdeps/kdeps/v3/pkg/marktext"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
@@ -99,6 +97,7 @@ func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
 	addBarcodeHelpers(evalEnv)
 	addCompareHelpers(evalEnv)
 	addPatternHelpers(evalEnv)
+	addDigestHelpers(evalEnv)
 	evalEnv["debug"] = func(obj interface{}) interface{} {
 		jsonBytes, err := json.MarshalIndent(obj, "", "  ")
 		if err != nil {
@@ -112,9 +111,8 @@ func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
 	// hmacSHA256(key, data) returns the hex HMAC-SHA256 of data, for webhook
 	// signatures: 'sha256=' + hmacSHA256(secret, request.rawBody).
 	evalEnv["hmacSHA256"] = func(key, data interface{}) interface{} {
-		mac := hmac.New(sha256.New, []byte(valuetext.Of(key)))
-		mac.Write([]byte(valuetext.Of(data)))
-		return hex.EncodeToString(mac.Sum(nil))
+		sum, _ := digest.MAC(valuetext.Of(key), valuetext.Of(data), digest.SHA256, digest.Hex)
+		return sum
 	}
 	// htmlText(html, selector) returns the text of every element matching a
 	// CSS selector, one per line; an empty selector returns html unchanged.

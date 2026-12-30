@@ -271,7 +271,7 @@ type TestBodyAssert struct {
 }
 
 // TestJSONPath describes a single JSONPath assertion.
-// Exactly one of Equals, Contains, or Exists should be set.
+// Exactly one of Equals, Contains, Matches, or Exists should be set.
 type TestJSONPath struct {
 	// Path is the JSONPath expression (e.g. $.success, $.data.name, $.items[0]).
 	Path string `yaml:"path"`
@@ -279,6 +279,10 @@ type TestJSONPath struct {
 	Equals interface{} `yaml:"equals,omitempty"`
 	// Contains checks that the resolved string value contains this substring.
 	Contains string `yaml:"contains,omitempty"`
+	// Matches checks that the resolved value, as text, matches this regular
+	// expression: the check for a value that is new in each run, such as an
+	// id or a random code.
+	Matches string `yaml:"matches,omitempty"`
 	// Exists checks whether the key exists (true) or must be absent (false).
 	Exists *bool `yaml:"exists,omitempty"`
 }

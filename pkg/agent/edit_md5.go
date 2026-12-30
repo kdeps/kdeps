@@ -19,11 +19,11 @@
 package agent
 
 import (
-	"crypto/md5" //nolint:gosec // change detection only, not a security boundary
-	"encoding/hex"
 	"encoding/json"
 
 	"github.com/spf13/afero"
+
+	"github.com/kdeps/kdeps/v3/pkg/digest"
 )
 
 // md5DisplayLen is how many hex characters of a file's md5 the notices show.
@@ -60,8 +60,8 @@ func fileMD5(path string) string {
 	if err != nil {
 		return ""
 	}
-	sum := md5.Sum(data) //nolint:gosec // change detection only
-	return hex.EncodeToString(sum[:])
+	sum, _ := digest.SumBytes(data, digest.MD5) // change detection only
+	return sum
 }
 
 func shortMD5(sum string) string {

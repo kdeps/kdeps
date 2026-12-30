@@ -92,6 +92,10 @@ func plainValueProblem(parser *expression.Parser, text string) (string, string) 
 			"the value %q has no {{ }}, so the caller gets this text. To send its result, write \"{{ %s }}\"",
 			text, text)
 	}
+	if use := otherLanguages(name); use != "" {
+		return severityWarning, fmt.Sprintf(
+			"the value %q is sent as text, because kdeps has no function %s(); write \"{{ %s }}\"", text, name, use)
+	}
 	if c := suggest.Closest(name, known); c != "" {
 		return severityWarning, fmt.Sprintf(
 			"the value %q is sent as text, because kdeps has no function %s(); did you mean %s()?", text, name, c)
