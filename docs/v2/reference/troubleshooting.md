@@ -335,8 +335,15 @@ sets the `Allow` header. Fix the path or the method, or add the route under
 
 When the project also serves a web page at `/`, as the project of `kdeps new`
 does, a wrong path or method gets the plain text `404 page not found` from the
-web server. The fix is the same. `kdeps run` prints the routes and a `curl`
-command for each one.
+web server. The response does not name the routes. The terminal of `kdeps run`
+does:
+
+```
+[ WARN] 404 for POST /api/v1/chta: no route and no file in the public folder has this path. The routes: POST /api/v1/chat, GET /health, HEAD /health
+```
+
+Compare the path and the method of the request with that list. The fix is the
+same.
 
 ## HTTP client errors
 

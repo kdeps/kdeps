@@ -41,7 +41,8 @@ type WebServer struct {
 	apps   map[string]*appProcess
 	proxy  *stdhttp.Transport // to the apps
 
-	liveMu sync.RWMutex // guards Router and Workflow, which Reload replaces
+	liveMu sync.RWMutex // guards Router, Workflow and served, which Reload replaces
+	served *Router      // the router that holds the web routes: the API one on a shared port
 
 	mu         sync.Mutex // guards httpServer: Start and Shutdown run in different goroutines
 	httpServer *stdhttp.Server
@@ -150,6 +151,10 @@ func (s *WebServer) RegisterRoutesOn(ctx context.Context, router *Router) {
 	if !webServerConfigured(s.Workflow) {
 		return
 	}
+
+	s.liveMu.Lock()
+	s.served = router
+	s.liveMu.Unlock()
 
 	for _, route := range config.Routes {
 		handler := s.CreateWebHandler(ctx, &route)

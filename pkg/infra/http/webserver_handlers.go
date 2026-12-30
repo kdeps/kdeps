@@ -41,6 +41,9 @@ func (s *WebServer) HandleStaticRequest(
 		return
 	}
 	files := staticFiles{stdhttp.Dir(fullPath)}
+	noted := &statusNote{ResponseWriter: w}
+	defer s.hintNoFile(r, noted)
+	w = noted
 	if route.SPA && files.isAppPage(buildProxiedPath(route.Path, requestPath(r))) {
 		index := r.Clone(r.Context())
 		index.URL.Path, index.URL.RawPath = "/", ""
