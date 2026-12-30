@@ -12,9 +12,9 @@ const pct = computed(() => (step.value ? Math.round((step.value.n / step.value.t
 </script>
 
 <template>
-  <div v-if="step" class="step-badge">
+  <div v-if="step" class="step-badge" role="region" aria-label="Reading progress">
     <p class="label">{{ step.part }} &middot; step {{ step.n }} of {{ step.total }}</p>
-    <div class="bar" role="progressbar" :aria-valuenow="step.n" aria-valuemin="1" :aria-valuemax="step.total">
+    <div class="bar" role="progressbar" :aria-label="`${step.part}: step ${step.n} of ${step.total}`" :aria-valuenow="step.n" aria-valuemin="1" :aria-valuemax="step.total">
       <i :style="{ width: pct + '%' }"></i>
     </div>
   </div>
