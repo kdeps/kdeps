@@ -136,9 +136,9 @@ jobs:
           echo "light=$light"
           echo "light=$light" >> "$GITHUB_OUTPUT"
           if [ "$light" = "true" ]; then
-            echo 'linux_matrix=[{"suite":"go"},{"suite":"race"}]' >> "$GITHUB_OUTPUT"
+            echo 'linux_matrix=[{"suite":"go"},{"suite":"integration"},{"suite":"race"}]' >> "$GITHUB_OUTPUT"
           else
-            echo 'linux_matrix=[{"suite":"go"},{"suite":"race"},{"suite":"e2e","shard":"1/2"},{"suite":"e2e","shard":"2/2"}]' >> "$GITHUB_OUTPUT"
+            echo 'linux_matrix=[{"suite":"go"},{"suite":"integration"},{"suite":"race"},{"suite":"e2e","shard":"1/3"},{"suite":"e2e","shard":"2/3"},{"suite":"e2e","shard":"3/3"}]' >> "$GITHUB_OUTPUT"
           fi
       # On push to main, skip the heavy jobs when this exact source tree was
       # already tested green on a PR branch (squash-merge of an up-to-date PR
@@ -430,14 +430,16 @@ jobs:
   test-linux:
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.already_tested != 'true' }}
-    # Go tests, the race detector runs and E2E run side by side instead of one
-    # after the other. The race runs were the last 3 minutes of test-go, which
-    # made it the slowest Linux job.
-    name: ${{ matrix.suite == 'go' && 'test-go' || matrix.suite == 'race' && 'test-race' || format('test-e2e {0}', matrix.shard) }}
+    # Unit tests, integration tests, the race detector runs and E2E run side by
+    # side instead of one after the other. The slowest job sets how long a
+    # pull request waits, on its own run and again in the merge queue: with
+    # the integration tests in test-go and two E2E shards, those were 8.8 and
+    # 9.5 minutes.
+    name: ${{ matrix.suite == 'go' && 'test-go' || matrix.suite == 'integration' && 'test-integration' || matrix.suite == 'race' && 'test-race' || format('test-e2e {0}', matrix.shard) }}
     strategy:
       fail-fast: true
-      # From the changes job: go, race and two E2E shards, or go and race
-      # only on a pull request when main has a merge queue.
+      # From the changes job: go, integration, race and three E2E shards, or
+      # no E2E on a pull request when main has a merge queue.
       matrix:
         include: ${{ fromJSON(needs.changes.outputs.linux_matrix) }}
     runs-on: ubuntu-latest
@@ -617,19 +619,20 @@ jobs:
         retention-days: 1
 
     - name: Test Integration
-      if: matrix.suite == 'go'
+      if: matrix.suite == 'integration'
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # the Docker deploy test reads releases/latest; no token hits the rate limit
       run: make test-integration
       timeout-minutes: 15
 
+    # Each of the two jobs sends its own report; Codecov adds them up.
     - name: Upload coverage reports to Codecov
-      if: matrix.suite == 'go'
+      if: matrix.suite == 'go' || matrix.suite == 'integration'
       uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         slug: kdeps/kdeps
-        files: coverage.out,coverage-integration.out
+        files: ${{ matrix.suite == 'go' && 'coverage.out' || 'coverage-integration.out' }}
         fail_ci_if_error: false
 
     # The transcribe: whisper-cpp backend's default model (cached above).
@@ -646,7 +649,7 @@ jobs:
     - name: Test E2E
       if: matrix.suite == 'e2e'
       env:
-        E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 2nd scenario
+        E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 3rd scenario
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # bundle build reads releases/latest; no token hits the rate limit
       run: make test-e2e
       timeout-minutes: 25
@@ -658,7 +661,7 @@ jobs:
     # tests pass natively, not just that it cross-compiles. E2E is included too;
     # scripts needing ollama/python3/docker self-skip when the tool is missing
     # (see tests/e2e/*.sh `command -v` guards) rather than failing the job.
-    # Three unit shards, integration and four E2E shards, each on its own
+    # Three unit shards, integration and five E2E shards, each on its own
     # runner. Unit tests run one package at a time here (see -p 1 below), so
     # one runner took 11 minutes for them and was the slowest job of the run.
     # The cmd package is a third of that time and has its own shard; the other
@@ -672,10 +675,11 @@ jobs:
           - {suite: unit, shard: 1/2}
           - {suite: unit, shard: 2/2}
           - suite: integration
-          - {suite: e2e, shard: 1/4}
-          - {suite: e2e, shard: 2/4}
-          - {suite: e2e, shard: 3/4}
-          - {suite: e2e, shard: 4/4}
+          - {suite: e2e, shard: 1/5}
+          - {suite: e2e, shard: 2/5}
+          - {suite: e2e, shard: 3/5}
+          - {suite: e2e, shard: 4/5}
+          - {suite: e2e, shard: 5/5}
     runs-on: windows-latest
     # A shard takes 4 to 10 minutes; a job with no limit can hold a runner
     # for six hours.
@@ -811,7 +815,7 @@ jobs:
         timeout-minutes: 20
         env:
           KDEPS_MEMORY_DB_PATH: ":memory:"
-          E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 4th scenario
+          E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 5th scenario
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # bundle build reads releases/latest; no token hits the rate limit
         # exec: the step's own bash becomes the e2e shell. A shard twice died
         # with exit code 3840 (SIGTERM) and no line from the e2e shell's TERM
