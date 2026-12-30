@@ -780,6 +780,31 @@ check_invalid_workflow "an expression that is not finished" "$(expression_workfl
     "" "the expression \"set('v', 5 +)\" is not valid"
 check_invalid_workflow "a name kdeps does not know" "$(expression_workflow "\"set('v', nam)\"")" \
     "" "reads nam, which is not a name kdeps knows"
+# A value that a step stores is read by its name alone, also in a longer expression.
+stored_dir=$(mktemp -d)
+cat > "$stored_dir/workflow.yaml" << 'EOF'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: stored, version: "1.0.0", targetActionId: out}
+resources:
+  - actionId: out
+    before:
+      - set('land', 'DE')
+      - set('n', 3)
+      - set('same', land == 'DE' && n > 2)
+    apiResponse:
+      response:
+        same: "{{ same }}"
+        text: "{{ land }} is {{ land == 'DE' ? 'home' : 'abroad' }}, {{ n + 1 }}, {{ nothere == 'x' }}"
+EOF
+stored_out=$("$KDEPS_BIN" validate "$stored_dir/workflow.yaml" 2>&1 && "$KDEPS_BIN" run "$stored_dir/workflow.yaml" 2>&1 || true)
+if echo "$stored_out" | grep -q '"same": true' && echo "$stored_out" | grep -q '"text": "DE is home, 4, false"'; then
+    test_passed "Validation - a stored value is read by its name in a longer expression"
+else
+    test_failed "Validation - a stored value is read by its name in a longer expression" "$(echo "$stored_out" | tail -5)"
+fi
+rm -rf "$stored_dir"
+
 check_invalid_workflow "a before: entry without an action" "$(expression_workflow "expr: \"set('v', 1)\"")" \
     "" "entry 1 of before: has no action that kdeps knows"
 

@@ -45,21 +45,39 @@ var getKey = regexp.MustCompile(`\bget\(\s*['"]([^'"]+)['"]\s*\)`)
 // that have no effect.
 func detectExpressionMistakes(workflow *domain.Workflow) []AnalysisIssue {
 	var issues []AnalysisIssue
+	stored := storedNames(workflow)
 	for _, r := range workflow.Resources {
 		if r != nil {
-			issues = append(issues, stepExpressionMistakes(r)...)
+			issues = append(issues, stepExpressionMistakes(r, stored)...)
 		}
 	}
 	return issues
 }
 
-func stepExpressionMistakes(r *domain.Resource) []AnalysisIssue {
+// storedNames returns the names that the steps of workflow store with
+// set('name', ...). An expression reads such a value by its name alone.
+func storedNames(workflow *domain.Workflow) []string {
+	var names []string
+	for _, r := range workflow.Resources {
+		if r == nil {
+			continue
+		}
+		for _, text := range slices.Concat(bareExpressions(r), resourceExpressionStrings(r), stepStrings(r)) {
+			for _, m := range setKey.FindAllStringSubmatch(text, -1) {
+				names = append(names, m[1])
+			}
+		}
+	}
+	return names
+}
+
+func stepExpressionMistakes(r *domain.Resource, stored []string) []AnalysisIssue {
 	var issues []AnalysisIssue
 	add := func(severity, message string) {
 		issues = append(issues, AnalysisIssue{ActionID: r.ActionID, Severity: severity, Message: message})
 	}
 	for _, text := range bareExpressions(r) {
-		if problem := expressionProblem(unwrapBlock(text)); problem != "" {
+		if problem := expressionProblem(unwrapBlock(text), stored); problem != "" {
 			add(severityError, problem)
 		}
 	}
@@ -98,8 +116,11 @@ func unwrapBlock(text string) string {
 	return text
 }
 
-// expressionProblem says why an expression without {{ }} always fails, or "".
-func expressionProblem(text string) string {
+// expressionProblem says why an expression without {{ }} always fails, or reads
+// a name that no step stores, or "". A name alone reads what get('name') reads,
+// so one that a step stores is fine; another one is most often a typing mistake
+// or text without its quotes.
+func expressionProblem(text string, stored []string) string {
 	if strings.TrimSpace(text) == "" {
 		return ""
 	}
@@ -110,13 +131,15 @@ func expressionProblem(text string) string {
 		}
 		return syntaxMessage(text, err)
 	}
-	unknown := expression.UnknownNames(text)
+	unknown := slices.DeleteFunc(expression.UnknownNames(text), func(name string) bool {
+		return slices.Contains(stored, name)
+	})
 	if len(unknown) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("the expression %q reads %s, which is not a name kdeps knows. "+
-		"For a request field, a stored value or the output of a step, write get('%s'); for text, write '%s'",
-		text, unknown[0], unknown[0], unknown[0])
+	return fmt.Sprintf("the expression %q reads %s, which is not a name kdeps knows and no step stores "+
+		"with set('%s', ...). For a request field or the output of a step, write get('%s'); for text, write '%s'",
+		text, unknown[0], unknown[0], unknown[0], unknown[0])
 }
 
 // blockProblems returns why {{ }} blocks of text always fail.

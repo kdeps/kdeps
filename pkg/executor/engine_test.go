@@ -923,7 +923,7 @@ func TestEngine_RunPreflightCheck_CompleteCoverage(t *testing.T) {
 
 			Validations: &domain.ValidationsConfig{
 				Check: []domain.Expression{
-					{Raw: "invalid.syntax.expression"}, // Should cause evaluation error
+					{Raw: "invalid +* expression"}, // Should cause evaluation error
 				},
 			},
 		}
