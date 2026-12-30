@@ -237,10 +237,34 @@ func changeDocument(path string, change func([]byte) ([]byte, error)) error {
 	if err = errors.Join(err, tmp.Close(), os.Chmod(tmp.Name(), mode)); err != nil {
 		return err
 	}
-	if err = os.Rename(tmp.Name(), path); err != nil {
+	if err = renameOver(os.Rename, time.Sleep, tmp.Name(), path); err != nil {
 		return fmt.Errorf("cannot write the file (close it if it is open in another program): %w", bareError(err))
 	}
 	return nil
+}
+
+const (
+	// renameTries is how many times renameOver tries: about one second in all.
+	renameTries = 10
+	// renameWait is the wait after the first try that failed; each later wait
+	// is that much longer.
+	renameWait = 20 * time.Millisecond
+)
+
+// renameOver puts the file at from in the place of the file at to. On Windows
+// a virus scanner, a search index or a backup program opens a file for a
+// moment after it is written, and a rename over an open file fails with
+// "Access is denied". So a rename that is denied is tried again for about one
+// second. A file that a person has open in Excel stays denied and is an error.
+func renameOver(rename func(from, to string) error, sleep func(time.Duration), from, to string) error {
+	var err error
+	for try := range renameTries {
+		if err = rename(from, to); err == nil || !errors.Is(err, os.ErrPermission) {
+			return err
+		}
+		sleep(time.Duration(try+1) * renameWait)
+	}
+	return err
 }
 
 // realPath is path without links. For a file that does not exist yet it is the
