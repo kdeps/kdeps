@@ -163,6 +163,7 @@ run.reload_failed: |2-
 http.invalid_json: "the request body is not valid JSON ({error}); send an object such as {\"q\":\"Hello!\"}"
 # The API server has no route for the request (404 NOT_FOUND, 405 METHOD_NOT_ALLOWED).
 http.no_route: "no route {method} {path}; this server's routes: {routes}"
+http.no_file: "404 for {method} {path}: no route and no file in the public folder has this path. The routes: {routes}"
 http.wrong_method: "{path} takes {allowed}, not {method}"
 run.reload_fixed: "  Reloaded: the last save loads again."
 
