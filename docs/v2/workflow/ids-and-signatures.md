@@ -332,7 +332,7 @@ Always set `issuer` and `audience` here. Without them a token that the service m
 | `toBase64('a?b>c')` | `YT9iPmM=` |
 | `toBase64Url('a?b>c')` | `YT9iPmM`: base64 with `-` and `_` and no `=`, for a link or a file name |
 | `fromBase64Url(text)` | The text again. It reads both forms of base64 |
-| `urlencode('a b&c')` | `a+b%26c`, for a value in a URL |
+| `urlencode('a b&c')` | `a+b%26c`, for a value in a URL. See [Web addresses](/workflow/web-addresses) for a whole address. |
 | `urldecode('a+b%26c')` | `a b&c` |
 
 ## When something is wrong

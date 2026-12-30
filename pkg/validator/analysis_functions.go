@@ -291,6 +291,42 @@ func encodingNames(name string) string {
 	case "jwt_decode", "decodejwt", "parsejwt", "jwtparse", "jwtclaims", "jwtpayload", "decodetoken", "parsetoken":
 		return "jwtVerify(token, secret('JWT_SECRET')).claims, or jwtDecode(token).claims without a check"
 	default:
+		return addressNames(name)
+	}
+}
+
+// addressNames is otherLanguages for the functions that work with a web
+// address.
+func addressNames(name string) string {
+	switch strings.ToLower(name) {
+	case "parseurl", "parse_url", "urlparse", "urlsplit", "url", "newurl", "parseuri", "uri", "urlparts",
+		"spliturl", "url_parse":
+		return "urlParse(address).host"
+	case "hostname", "gethost", "gethostname", "host", "urlhost", "hostof":
+		return "urlParse(address).host"
+	case "domain", "getdomain", "domainof", "rootdomain", "basedomain", "tld", "tldextract", "registereddomain":
+		return "urlParse(address).domain"
+	case "urljoin", "url_join", "joinurl", "resolveurl", "urlresolve", "absoluteurl", "absurl", "abs_url",
+		"toabsolute", "makeabsolute", "resolve", "urlfor":
+		return "urlJoin(page, link)"
+	case "buildurl", "build_url", "makeurl", "createurl", "formaturl", "urlunparse", "addquery", "withquery",
+		"addparams", "setquery", "addqueryparams", "appendquery", "urlwithparams", "url_for":
+		return "urlBuild('https://example.com/search', {query: {q: 'red shoes'}})"
+	case "querystring", "http_build_query", "buildquery", "toquery", "toquerystring", "encodequery",
+		"urlencodeparams", "encodeparams", "qs", "urlsearchparams", "tourlparams", "build_query":
+		return "queryString({q: 'red shoes', page: 2})"
+	case "parse_qs", "parseqs", "parse_str", "queryparse", "parsequerystring", "fromquery", "queryparams",
+		"getqueryparams", "parse_qsl", "fromquerystring", "getparams", "urlparams":
+		return "parseQuery(text)"
+	case "normalizeurl", "normalize_url", "canonicalurl", "canonicalize", "cleanurl", "striptracking",
+		"removeutm", "stripquery", "urlnormalize", "normalizelink", "canonical":
+		return "urlClean(address)"
+	case "isvalidurl", "validurl", "is_url", "validateurl", "islink", "ishttpurl", "isuri", "isweburl",
+		"checkurl", "urlvalid":
+		return "isUrl(text)"
+	case "pathescape", "encodepath", "escapepath", "urlpathencode", "encodeuripath":
+		return "urlencode(text, 'path')"
+	default:
 		return ""
 	}
 }

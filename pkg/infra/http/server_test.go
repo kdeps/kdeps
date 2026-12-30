@@ -290,6 +290,8 @@ func TestServer_ParseRequest_GET(t *testing.T) {
 	assert.Equal(t, "value1", ctx.Query["param1"])
 	assert.Equal(t, "value2", ctx.Query["param2"])
 	assert.NotNil(t, ctx.Body)
+	assert.Equal(t, "http://example.com", ctx.BaseURL)
+	assert.Equal(t, "http://example.com/api/test?param1=value1&param2=value2", ctx.URL)
 }
 
 func TestServer_ParseRequest_POST_JSON(t *testing.T) {

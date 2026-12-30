@@ -15,6 +15,7 @@ Every function available in kdeps expressions - usable in any field that support
 | Say what changed between two texts, tables or records | [Compare](#compare) |
 | Get values out of a text with a pattern, or its email addresses and amounts | [Patterns](#patterns) |
 | Make a new id, a random value, a hash, a signature or a token | [Ids, hashes and signatures](#ids-hashes-and-signatures) |
+| Take a web address apart, build one, or make a link of a page whole | [Web addresses](#web-addresses) |
 | Change, split or match text | [String operations](#string-operations) |
 | Round or format a number | [Numbers](#numbers) |
 | Work with dates, times and durations | [Date & time](#date-time) |
@@ -227,7 +228,7 @@ componentDir() + '/data/rates.csv'        # /srv/shop/components/price/data/rate
 ```
 
 ### htmlText(html, selector)
-Returns the text of every element matching a CSS selector, one per line. The text of an element with more in it, such as `main` or a table, has a line for each heading, paragraph, list item and row, and a space between the cells of a row. A script or a style inside the element is left out. An empty selector returns `html` unchanged. Use it on the body of an HTTP response to pull fields out of a page. For the page with its headings, tables and links, use [`toMarkdown`](#tomarkdown-html-selector).
+Returns the text of every element matching a CSS selector, one per line. The text of an element with more in it, such as `main` or a table, has a line for each heading, paragraph, list item and row, and a space between the cells of a row. A script or a style inside the element is left out. An empty selector returns `html` unchanged. Use it on the body of an HTTP response to pull fields out of a page. For the page with its headings, tables and links, use [`toMarkdown`](#tomarkdown-html-selector-page).
 
 - **html**: An HTML document or fragment.
 - **selector**: A CSS selector (`article.body`, `h1, h2`, `ul > li`).
@@ -238,16 +239,18 @@ htmlText(get('fetchPage').body, 'h1.title')    # "Integration Test"
 htmlText(get('fetchPage').body, '')            # the whole body
 ```
 
-### htmlFind(html, selector)
-Returns one map per element matching a CSS selector: its trimmed text under `text`, plus each attribute (`href`, `class`, `data-*`).
+### htmlFind(html, selector, page?)
+Returns one map per element matching a CSS selector: its trimmed text under `text`, plus each attribute (`href`, `class`, `data-*`). With the address of the page as the third value, `href`, `src` and `action` are whole addresses: `/about` becomes `https://example.com/about`.
 
 - **html**: An HTML document or fragment.
 - **selector**: A CSS selector.
+- **page**: The whole address of the page, such as `https://example.com/docs/`.
 
 **Examples:**
 ```yaml
 htmlFind(get('page').body, 'a.result')            # [{text: "Go", href: "https://go.dev", class: "result"}]
 map(htmlFind(get('page').body, 'a'), #.href)      # every link target
+map(htmlFind(get('page').body, 'a', 'https://go.dev/doc/'), #.href)   # every link as a whole address
 ```
 
 ### hmacSHA256(key, data)
@@ -558,12 +561,13 @@ toHTML(get('answer'), {page: true})
 toHTML(get('answer'), {title: 'Sales in March', lang: 'en'})
 ```
 
-### ToMarkdown(html, selector?)
-Writes HTML as Markdown: headings, paragraphs, lists, tables, links, pictures, quotes and code. Scripts, styles, forms and hidden elements are left out. With a CSS selector, only the elements that match it are in the Markdown.
+### ToMarkdown(html, selector?, page?)
+Writes HTML as Markdown: headings, paragraphs, lists, tables, links, pictures, quotes and code. Scripts, styles, forms and hidden elements are left out. With a CSS selector, only the elements that match it are in the Markdown. With the address of the page as the third value, each link and picture has its whole address, so a model can open it.
 
 ```yaml
 toMarkdown(get('fetch').body)
 toMarkdown(get('fetch').body, 'main')
+toMarkdown(get('fetch').body, '', 'https://example.com/docs/')    # [About](https://example.com/about)
 toMarkdown(input('fileContent'), '#content, .comments')
 ```
 
@@ -836,6 +840,72 @@ The text that `urlencode(text)` made: `%20` and `+` are a space again.
 
 ```yaml
 urldecode('a+b%26c')                     # 'a b&c'
+```
+
+## Web addresses
+
+See [Web addresses](/workflow/web-addresses) for full examples.
+
+### UrlParse(address)
+The parts of an address as a record: `valid`, `reason`, `scheme`, `host`, `port`, `domain`, `subdomain`, `origin`, `path`, `file`, `extension`, `query`, `queryText`, `fragment`, `user`, `password` and `url`. A text that is not a whole address gives `valid: false` and the reason, and no error. A query name that is given more than once has a list.
+
+```yaml
+urlParse('https://shop.example.co.uk/a/b.pdf?page=2').host      # 'shop.example.co.uk'
+urlParse('https://shop.example.co.uk/a/b.pdf?page=2').domain    # 'example.co.uk'
+urlParse('https://shop.example.co.uk/a/b.pdf?page=2').query.page   # '2'
+urlParse('not an address').valid                                # false
+```
+
+### IsUrl(text)
+`true` for a whole web address: `http://` or `https://`, a host, and no space.
+
+```yaml
+isUrl('https://example.com/a')           # true
+isUrl('example.com')                     # false
+```
+
+### UrlBuild(address, parts?)
+The address with the parts of the record: `query`, `path`, `fragment`, `scheme`, `host`, `port`. Every value is encoded. The values of `query` go into the query of the address, and `nil` removes a name. A list for `path` adds parts to the path. With one record and no address, the address is made from the parts.
+
+```yaml
+urlBuild('https://api.example.com/search', {query: {q: 'red shoes', page: 2}})
+# 'https://api.example.com/search?page=2&q=red%20shoes'
+urlBuild('https://api.example.com/v1', {path: ['files', 'my file.pdf']})
+# 'https://api.example.com/v1/files/my%20file.pdf'
+urlBuild({host: 'example.com', path: '/search', query: {q: 'tea'}})
+# 'https://example.com/search?q=tea'
+```
+
+### UrlJoin(page, link)
+The whole address of a link that stands on a page. A list of links gives a list of addresses. A link that is a whole address stays as it is.
+
+```yaml
+urlJoin('https://example.com/docs/a.html', '../up')            # 'https://example.com/up'
+urlJoin('https://example.com/docs/a.html', ['next.html', '/about'])
+```
+
+### UrlClean(address, settings?)
+The address in one form, so that two addresses of the same page are the same text: scheme and host in small letters, no port of the scheme, no `.` and `..` in the path, no part after `#`, and no query values that track a visitor (`utm_*`, `fbclid`, `gclid` and others). Settings: `remove` and `keep` (names, which may end with `*`), `query: false`, `sort: true`, `fragment: true`.
+
+```yaml
+urlClean('HTTPS://Example.com:443/a/../b?utm_source=mail&id=7#part')    # 'https://example.com/b?id=7'
+urlClean(get('link'), {remove: ['ref', 'session*'], sort: true})
+```
+
+### QueryString(record) / parseQuery(text)
+`queryString` writes a record as a query with no `?` in front. `parseQuery` reads a query, the body of a form, or the query of a whole address.
+
+```yaml
+queryString({q: 'red shoes', page: 2})   # 'page=2&q=red%20shoes'
+parseQuery('a=1&b=two+words').b          # 'two words'
+```
+
+### Urlencode(text, kind?)
+The text as one value of a query, with `+` for a space. With `'path'`, the text as one part of a path, with `%20` for a space and `%2F` for `/`. A record gives the same as `queryString(record)`.
+
+```yaml
+urlencode('my file.pdf')                 # 'my+file.pdf'
+urlencode('my file.pdf', 'path')         # 'my%20file.pdf'
 ```
 
 ## String operations

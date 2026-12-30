@@ -1236,6 +1236,10 @@ func TestFormatRunOutput(t *testing.T) {
 	if got != "{\n  \"message\": {\n    \"content\": \"hi\"\n  }\n}" {
 		t.Fatalf("got %q", got)
 	}
+	if link := formatRunOutput(map[string]interface{}{"link": "https://example.com/?a=1&b=<2>"}); link !=
+		"{\n  \"link\": \"https://example.com/?a=1&b=<2>\"\n}" {
+		t.Fatalf("an address prints as it is, got %q", link)
+	}
 	if formatRunOutput("text") != "text" {
 		t.Fatal("text passes through")
 	}

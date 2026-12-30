@@ -24,6 +24,7 @@ import (
 	stdhttp "net/http"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/jsonutil"
 )
 
 // writeResponseBytes writes the status and the body. A 204 and a 304 have no
@@ -47,7 +48,7 @@ func defaultAPIResponseContentType(w stdhttp.ResponseWriter) string {
 }
 
 func marshalSuccessResponse(data interface{}, meta map[string]interface{}) ([]byte, error) {
-	return json.Marshal(successResponseMap(data, meta))
+	return jsonutil.Marshal(successResponseMap(data, meta))
 }
 
 func parseAPIResultMap(result interface{}) (map[string]interface{}, bool) {
@@ -79,7 +80,7 @@ func marshalAPIRawPayload(data interface{}, respContentType string) ([]byte, str
 	case []byte:
 		return v, respContentType, nil
 	default:
-		rawBytes, marshalErr := json.Marshal(data)
+		rawBytes, marshalErr := jsonutil.Marshal(data)
 		if marshalErr != nil {
 			return nil, respContentType, marshalErr
 		}

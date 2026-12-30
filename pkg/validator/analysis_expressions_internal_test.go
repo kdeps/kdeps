@@ -42,6 +42,7 @@ func TestExpressionMistakes_Errors(t *testing.T) {
 		"q != ''":               "write get('q')",
 		"{{ lop.index() < 5 }}": "reads lop",
 		"get('a') +* 2":         "is not valid",
+		"contains(get('a'), 1)": "contains stands between two values and is not a function",
 	} {
 		issues := expressionIssues(&domain.Resource{Loop: &domain.LoopConfig{While: text}})
 		require.Len(t, issues, 1, text)

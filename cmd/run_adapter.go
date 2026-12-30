@@ -55,6 +55,8 @@ func toExecutorRequestContext(httpReq *http.RequestContext) *executor.RequestCon
 		Values:    httpReq.Values,
 		Body:      httpReq.Body,
 		RawBody:   httpReq.RawBody,
+		URL:       httpReq.URL,
+		BaseURL:   httpReq.BaseURL,
 		Files:     executorFiles,
 		IP:        httpReq.IP,
 		ID:        httpReq.ID,

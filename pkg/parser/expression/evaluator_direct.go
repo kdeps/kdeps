@@ -63,6 +63,9 @@ func (e *Evaluator) evaluateDirect(
 	}
 	program, err := expr.Compile(Source(exprStr), options...)
 	if err != nil {
+		if hint := OperatorCallHint(exprStr, err.Error()); hint != "" {
+			return nil, fmt.Errorf("expression compilation failed: %s: %w", hint, err)
+		}
 		return nil, fmt.Errorf("expression compilation failed: %w", err)
 	}
 

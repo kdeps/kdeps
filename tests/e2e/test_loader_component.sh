@@ -284,7 +284,7 @@ YAML
     result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
     if [[ "$result" == *'Bike shop: # Prices\n\nAll prices are in **euro**.\n\n## Bikes\n\n| Model | Price |\n| --- | --- |\n| City | 499 |'* &&
         "$result" == *'"book": "Ana wrote # Install\n\nRun the script.'* &&
-        "$result" == *'2 parts, Install \u003e On Windows: ## On Windows\n\nUse PowerShell.'* && "$result" != *'var x'* ]]; then
+        "$result" == *'2 parts, Install > On Windows: ## On Windows\n\nUse PowerShell.'* && "$result" != *'var x'* ]]; then
         test_passed "load_document component - a web page as Markdown, front matter, a document for each heading"
     else
         test_failed "load_document component - a web page as Markdown, front matter, a document for each heading" "$(echo "$result" | tail -15)"
@@ -829,7 +829,7 @@ resources:
 YAML
     result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" \
         --file "$(to_native_path "$pkg_dir/invoice.eml")" 2>&1 || true)
-    if [[ "$result" == *'"from": "Ann Müller \u003cann@example.com\u003e"'* && "$result" == *'order notes.txt + Earlier question.eml'* &&
+    if [[ "$result" == *'"from": "Ann Müller <ann@example.com>"'* && "$result" == *'order notes.txt + Earlier question.eml'* &&
         "$result" == *'How many helmets?'* && "$result" == *'Subject: Invoice für März\nAttachments: orders.csv\n\nPlease pay before Friday.'* &&
         "$result" == *'## orders.csv\n\ncustomer,total'* ]]; then
         test_passed "load_document component - a saved email and its attachments"

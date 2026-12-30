@@ -26,6 +26,8 @@ The `request` object provides access to HTTP request metadata in expressions.
 |----------|------|-------------|
 | `request.method` | string | HTTP method (GET, POST, etc.) |
 | `request.path` | string | Request path |
+| `request.url` | string | The whole address of the request as the caller wrote it |
+| `request.baseUrl` | string | The scheme and the host of that address, such as `https://agent.example.com` |
 | `request.IP` | string | Client IP address |
 | `request.ID` | string | Unique request ID. It is the `requestID` of the response and the `X-Request-ID` header. |
 | `sessionId` | string | Session ID (if sessions enabled) |

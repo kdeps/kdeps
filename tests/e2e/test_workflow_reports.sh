@@ -235,7 +235,7 @@ contains "a sum over the lines of an XML file" '"total": 91'
 contains "a path through a list" '"names": "Helmet+Lamp"'
 contains "a path that is not there" '"missing": "none"'
 contains "JSON lines" '"errors": "disk full"'
-contains "a value as XML" 'order id=\"12\"\u003e\u003citem\u003eHelmet\u003c/item\u003e\u003citem\u003eLamp'
+contains "a value as XML" 'order id=\"12\"><item>Helmet</item><item>Lamp'
 contains "TOML to YAML" '"yaml": "server:\n  port: 8080\n"'
 contains "JSON with line breaks" '"pretty": "{\n  \"a\": 1\n}"'
 
@@ -303,7 +303,7 @@ contains "a sum over a Markdown table" '"total": 200'
 contains "the open tasks of a task list" '"open": "Plan April"'
 contains "a Markdown table as CSV" '"csv": "Region,Sales\nNorth,120\nSouth,80\n"'
 contains "Markdown as text without marks" '"plain": "Sales went up, see the board."'
-contains "Markdown as HTML, without the script" '"html": "\u003cp\u003eHi \u003cstrong\u003eAnn\u003c/strong\u003e \u003c/p\u003e\n"'
+contains "Markdown as HTML, without the script" '"html": "<p>Hi <strong>Ann</strong> </p>\n"'
 contains "the text of a page, a line for each block" '"lines": "Prices\nAll in euro.\nCity 499"'
 contains "a part of a page as Markdown" '"back": "## Bikes\n\n| Model | Price |\n| --- | --- |\n| City | 499 |\n\nSee [the **terms**](/terms)."'
 OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/mark/page.yaml" --file "$TEST_DIR/note.md" 2> "$TEST_DIR/mark.log") ||
@@ -429,3 +429,53 @@ contains "validate gives the function for uuid4()" "write uuid()"
 OUTPUT=$(cd "$TEST_DIR/sign" && sed 's/^      - "set(.token., \(.*\))"$/      - set('"'token'"', \1)/' workflow.yaml \
     > bad/workflow.yaml && SIGN_E2E_SECRET=s3cret "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
 contains "validate explains a record without quotes" 'has { } with ": " inside'
+
+# Web addresses: the parts of one, a new one with encoded values, whole links
+# of a page, and one form for two addresses of the same page.
+mkdir -p "$TEST_DIR/links"
+cat > "$TEST_DIR/links/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: links-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('link', 'https://Shop.Example.co.uk:8443/a/My%20File.PDF?x=1&tag=a&tag=b#top')
+      - set('page', '<a href="/about?x=1&y=2">About</a> <a href="next.html">Next</a>')
+    apiResponse:
+      response:
+        host: "{{ urlParse(get('link')).host }} {{ urlParse(get('link')).domain }} {{ urlParse(get('link')).port }}"
+        file: "{{ urlParse(get('link')).file }} {{ urlParse(get('link')).extension }}"
+        tags: "{{ join(urlParse(get('link')).query.tag, '+') }}"
+        bad: "{{ urlParse('not an address').valid }} {{ isUrl(get('link')) }}"
+        search: "{{ urlBuild('https://api.example.com/v1', {path: ['files', 'my file/1.pdf'], query: {q: 'red shoes & more', page: 2}}) }}"
+        links: "{{ map(htmlFind(get('page'), 'a', 'https://example.com/docs/'), #.href) }}"
+        markdown: "{{ toMarkdown(get('page'), '', 'https://example.com/docs/') }}"
+        joined: "{{ urlJoin('https://example.com/a/b.html', '../up') }}"
+        clean: "{{ urlClean('HTTPS://Example.com:443/a/../b?utm_source=mail&id=7&fbclid=abc#part') }}"
+        query: "{{ queryString({q: 'a b', page: 2}) }} {{ parseQuery('a=1&b=two+words').b }}"
+        path: "{{ urlencode('my file.pdf', 'path') }} {{ urlencode('my file.pdf') }}"
+        starts: "{{ get('link') startsWith 'https://' }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/links/workflow.yaml" 2> "$TEST_DIR/links.log") || cat "$TEST_DIR/links.log"
+contains "the host, the domain and the port of an address" '"host": "shop.example.co.uk example.co.uk 8443"'
+contains "the file of an address" '"file": "My File.PDF pdf"'
+contains "a query value that is given twice is a list" '"tags": "a+b"'
+contains "a text that is not an address" '"bad": "false true"'
+contains "an address with encoded parts, and & as it is" \
+    '"search": "https://api.example.com/v1/files/my%20file%2F1.pdf?page=2&q=red%20shoes%20%26%20more"'
+contains "the links of a page as whole addresses" '"https://example.com/about?x=1&y=2"'
+contains "the second link of the page" '"https://example.com/docs/next.html"'
+contains "Markdown with whole addresses" '[Next](https://example.com/docs/next.html)'
+contains "a link joined to the address of its page" '"joined": "https://example.com/up"'
+contains "an address without tracking values" '"clean": "https://example.com/b?id=7"'
+contains "a query from a record and back" '"query": "page=2&q=a%20b two words"'
+contains "a text for a path and for a query" '"path": "my%20file.pdf my+file.pdf"'
+contains "startsWith between two values" '"starts": true'
+OUTPUT=$(cd "$TEST_DIR/links" && mkdir -p bad && sed "s/urlJoin(/urljoin(/; s/get('link') startsWith 'https:\/\/'/startsWith(get('link'), 'https')/" \
+    workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate gives the function for urljoin()" "write urlJoin(page, link)"
+contains "validate explains startsWith() as a function" "startsWith stands between two values"

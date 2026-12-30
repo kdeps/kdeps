@@ -20,8 +20,8 @@ package expression
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -31,6 +31,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/digest"
 	"github.com/kdeps/kdeps/v3/pkg/marktext"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
+	"github.com/kdeps/kdeps/v3/pkg/weburl"
 )
 
 // asFloat64 coerces numeric and string values to float64 for where() helpers.
@@ -98,15 +99,13 @@ func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
 	addCompareHelpers(evalEnv)
 	addPatternHelpers(evalEnv)
 	addDigestHelpers(evalEnv)
+	addWebURLHelpers(evalEnv)
 	evalEnv["debug"] = func(obj interface{}) interface{} {
 		jsonBytes, err := json.MarshalIndent(obj, "", "  ")
 		if err != nil {
 			return fmt.Sprintf("(error marshaling: %v)", err)
 		}
 		return string(jsonBytes)
-	}
-	evalEnv["urlencode"] = func(s interface{}) interface{} {
-		return url.QueryEscape(valuetext.Of(s))
 	}
 	// hmacSHA256(key, data) returns the hex HMAC-SHA256 of data, for webhook
 	// signatures: 'sha256=' + hmacSHA256(secret, request.rawBody).
@@ -270,12 +269,25 @@ func selectedText(html, selector string, text func(*goquery.Selection) string) s
 	return strings.TrimSpace(sb.String())
 }
 
-// htmlFind returns the elements matching selector as maps of their text and attributes.
-func htmlFind(html, selector string) []interface{} {
+// htmlFind is htmlFind(html, selector): the elements that match the selector
+// as maps of their text and attributes. htmlFind(html, selector, page) gives
+// href, src and action as whole addresses, for the page at that address.
+func htmlFind(html, selector string, page ...string) ([]interface{}, error) {
 	out := []interface{}{}
-	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
-	if err != nil || selector == "" {
-		return out
+	if len(page) > 1 {
+		return nil, errors.New("invalid arguments for htmlFind: write htmlFind(html, 'a') or " +
+			"htmlFind(html, 'a', 'https://example.com/page')")
+	}
+	if len(page) == 1 && page[0] != "" {
+		whole, err := weburl.AbsoluteHTML(html, page[0])
+		if err != nil {
+			return nil, fmt.Errorf("htmlFind: %w", err)
+		}
+		html = whole
+	}
+	doc, _ := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if doc == nil || selector == "" {
+		return out, nil
 	}
 	doc.Find(selector).Each(func(_ int, s *goquery.Selection) {
 		el := map[string]interface{}{}
@@ -285,5 +297,5 @@ func htmlFind(html, selector string) []interface{} {
 		el["text"] = strings.TrimSpace(s.Text())
 		out = append(out, el)
 	})
-	return out
+	return out, nil
 }

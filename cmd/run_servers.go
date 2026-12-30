@@ -19,7 +19,6 @@
 package cmd
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -29,6 +28,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
+	"github.com/kdeps/kdeps/v3/pkg/jsonutil"
 )
 
 // printSingleRunOutput prints the result of a run that ends by itself.
@@ -49,7 +49,7 @@ func formatRunOutput(output interface{}) string {
 	if text, isText := executor.ResponseText(output); isText {
 		return strings.TrimRight(text, "\n")
 	}
-	data, err := json.MarshalIndent(output, "", "  ")
+	data, err := jsonutil.MarshalIndent(output, "  ")
 	if err != nil {
 		return fmt.Sprintf("%v", output)
 	}
