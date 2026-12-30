@@ -402,18 +402,53 @@ const refParts = 3
 
 // Find returns the formula ref names: "owner/repo/name" reads that registry
 // (fetched on first use); a bare name is the first match in registry order.
+// A name that the local copies do not hold may be newer than they are, so
+// Find downloads those registries again once before it says the name is
+// missing.
 func (s Source) Find(ctx context.Context, ref string) (Formula, error) {
 	reg, name := SplitRef(ref)
 	regs := s.Registries
 	if reg != "" {
 		regs = []string{reg}
 	}
+	// The copies that exist before the lookup are the ones that can be old.
+	var old []string
+	for _, r := range regs {
+		if Fetched(s.Root, r) {
+			old = append(old, r)
+		}
+	}
+	f, names, fetchErr, err := s.lookup(ctx, regs, name, reg != "")
+	if err != nil || f.Name != "" {
+		return f, err
+	}
+	if s.refresh(ctx, old) {
+		var again []string
+		if f, again, _, _ = s.lookup(ctx, regs, name, false); f.Name != "" {
+			return f, nil
+		}
+		names = again
+	}
+	where := strings.Join(regs, ", ") + suggest.Hint(name, names)
+	if fetchErr != nil {
+		// Not found may only mean a registry is missing: say why.
+		return Formula{}, fmt.Errorf("no formula named %q in %s: %w", name, where, fetchErr)
+	}
+	return Formula{}, fmt.Errorf("no formula named %q in %s", name, where)
+}
+
+// lookup reads regs in order for the formula name. It also returns the names
+// it saw and why a registry could not be fetched; with strict, that failure
+// is the error.
+func (s Source) lookup(
+	ctx context.Context, regs []string, name string, strict bool,
+) (Formula, []string, error, error) {
 	var fetchErr error
 	var names []string
 	for _, r := range regs {
 		if err := s.ensure(ctx, r); err != nil {
-			if reg != "" {
-				return Formula{}, err
+			if strict {
+				return Formula{}, nil, nil, err
 			}
 			fetchErr = errors.Join(fetchErr, err)
 			continue
@@ -424,17 +459,24 @@ func (s Source) Find(ctx context.Context, ref string) (Formula, error) {
 		}
 		for _, f := range fs {
 			if f.Name == name {
-				return f, nil
+				return f, names, nil, nil
 			}
 			names = append(names, f.Name)
 		}
 	}
-	where := strings.Join(regs, ", ") + suggest.Hint(name, names)
-	if fetchErr != nil {
-		// Not found may only mean a registry is missing: say why.
-		return Formula{}, fmt.Errorf("no formula named %q in %s: %w", name, where, fetchErr)
+	return Formula{}, names, fetchErr, nil
+}
+
+// refresh downloads regs again and reports whether any copy is new. A failed
+// download keeps the copy that was there.
+func (s Source) refresh(ctx context.Context, regs []string) bool {
+	fresh := false
+	for _, r := range regs {
+		if Fetch(ctx, s.Root, r) == nil {
+			fresh = true
+		}
 	}
-	return Formula{}, fmt.Errorf("no formula named %q in %s", name, where)
+	return fresh
 }
 
 // Search returns the formulas whose name, description or tags match query.

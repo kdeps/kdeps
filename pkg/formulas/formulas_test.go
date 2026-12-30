@@ -152,6 +152,43 @@ func TestFetchErrorsAndUpdate(t *testing.T) {
 	assert.Len(t, all, 1)
 }
 
+// A formula published after the local copy was downloaded is found: Find
+// downloads the registry again before it says the name is missing.
+func TestFindRefreshesAnOldCopy(t *testing.T) {
+	archives := map[string][]byte{
+		"kdeps/registry": registryArchive(t, map[string]string{"formulas/a.yaml": "name: a\nversion: 1\n"}),
+	}
+	serveRegistries(t, archives)
+	src := formulas.Source{Root: t.TempDir(), Registries: []string{formulas.DefaultRegistry}}
+	ctx := t.Context()
+	_, err := src.Find(ctx, "a")
+	require.NoError(t, err)
+
+	archives["kdeps/registry"] = registryArchive(t, map[string]string{
+		"formulas/a.yaml":             "name: a\nversion: 1\n",
+		"formulas/chatgpt-clone.yaml": "name: chatgpt-clone\nversion: 1.0.3\n",
+	})
+	f, err := src.Find(ctx, "chatgpt-clone")
+	require.NoError(t, err, "the old copy is downloaded again")
+	assert.Equal(t, "1.0.3", f.Version)
+	f, err = src.Find(ctx, "kdeps/registry/chatgpt-clone")
+	require.NoError(t, err)
+	assert.Equal(t, formulas.DefaultRegistry, f.Registry)
+
+	_, err = src.Find(ctx, "chatgpt-clon")
+	require.ErrorContains(t, err, `no formula named "chatgpt-clon" in kdeps/registry`)
+	assert.Contains(t, err.Error(), "chatgpt-clone", "the hint names what the new copy holds")
+
+	// Offline, the old copy stays and the name is still missing.
+	orig := formulas.ArchiveURL
+	formulas.ArchiveURL = func(string) string { return "http://127.0.0.1:1/x" }
+	t.Cleanup(func() { formulas.ArchiveURL = orig })
+	_, err = src.Find(ctx, "later")
+	require.ErrorContains(t, err, `no formula named "later" in kdeps/registry`)
+	_, err = src.Find(ctx, "a")
+	require.NoError(t, err, "a failed download keeps the copy")
+}
+
 // With no network and no local copy, a missing formula says why, and the
 // fetch error names the registry, not the archive URL.
 func TestFindOfflineSaysWhy(t *testing.T) {
