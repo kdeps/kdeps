@@ -35,20 +35,7 @@ import (
 // the command has. The CLI reference pages have their own, stricter tests.
 func TestDocsCLIEveryPageNamesRealCommands(t *testing.T) {
 	root := docsCLIRoot()
-	docs := filepath.Join(repoRoot(t), "docs", "v2")
-	pages := []string{filepath.Join(repoRoot(t), "README.md")}
-	require.NoError(t, filepath.WalkDir(docs, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() && (d.Name() == "node_modules" || d.Name() == ".vitepress") {
-			return filepath.SkipDir
-		}
-		if !d.IsDir() && strings.HasSuffix(path, ".md") {
-			pages = append(pages, path)
-		}
-		return nil
-	}))
+	pages := docsCLIAllPages(t)
 	found := 0
 	for _, page := range pages {
 		data, err := os.ReadFile(page)
@@ -83,4 +70,24 @@ func docsCLINotACommand(code string) bool {
 		}
 	}
 	return false
+}
+
+// docsCLIAllPages returns the README and every Markdown page of the docs.
+func docsCLIAllPages(t *testing.T) []string {
+	t.Helper()
+	docs := filepath.Join(repoRoot(t), "docs", "v2")
+	pages := []string{filepath.Join(repoRoot(t), "README.md")}
+	require.NoError(t, filepath.WalkDir(docs, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && (d.Name() == "node_modules" || d.Name() == ".vitepress") {
+			return filepath.SkipDir
+		}
+		if !d.IsDir() && strings.HasSuffix(path, ".md") {
+			pages = append(pages, path)
+		}
+		return nil
+	}))
+	return pages
 }
