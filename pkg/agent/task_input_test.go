@@ -214,3 +214,50 @@ func TestLoadSkillFromFile_PromptField(t *testing.T) {
 		t.Fatalf("name = %q", sk.Name)
 	}
 }
+
+// TaskNames gives the skills and the prompt templates of the folder, each
+// with the first line of what it is.
+func TestTaskNames(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Chdir(t.TempDir())
+	prompts := filepath.Join(".kdeps", "prompts")
+	if err := os.MkdirAll(prompts, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	review := "---\ndescription: Review a change\n---\nReview $1\n"
+	if err := os.WriteFile(filepath.Join(prompts, "review.md"), []byte(review), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(prompts, "plain.md"), []byte("Say hello\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	skill := filepath.Join(".kdeps", "skills", "tidy")
+	if err := os.MkdirAll(skill, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	tidy := "---\nname: tidy\ndescription: |\n  Tidy the notes\n  of the week\n---\nTidy them.\n"
+	if err := os.WriteFile(filepath.Join(skill, "SKILL.md"), []byte(tidy), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	skills, templates := TaskNames()
+	if got := "|" + strings.Join(skills, "|") + "|"; !strings.Contains(got, "|tidy\tTidy the notes of the week|") {
+		t.Errorf("skills = %q", got)
+	}
+	got := "|" + strings.Join(templates, "|") + "|"
+	if !strings.Contains(got, "|review\tReview a change|") {
+		t.Errorf("templates = %q", got)
+	}
+	if taskName("plain", " \n") != "plain" {
+		t.Errorf("a name with nothing about it stays the name alone")
+	}
+	if text := frontmatterText(` "Tidy: the notes" `, nil); text != "Tidy: the notes" {
+		t.Errorf("a quoted value = %q", text)
+	}
+	if text := frontmatterText(" >-", []string{"  one", "", "  two", "name: x", "  three"}); text != "one two" {
+		t.Errorf("a block = %q", text)
+	}
+	if text := frontmatterText(" it's", nil); text != "it's" {
+		t.Errorf("a plain value = %q", text)
+	}
+}

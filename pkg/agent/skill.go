@@ -192,13 +192,14 @@ func loadSkillFromFile(path string) *Skill {
 			frontmatter := rest[:endIdx]
 			body = strings.TrimSpace(rest[endIdx+4:])
 
-			for _, line := range strings.Split(frontmatter, "\n") {
+			lines := strings.Split(frontmatter, "\n")
+			for i, line := range lines {
 				line = strings.TrimSpace(line)
 				switch {
 				case strings.HasPrefix(line, "name:"):
-					name = strings.TrimSpace(line[5:])
+					name = frontmatterText(line[5:], nil)
 				case strings.HasPrefix(line, "description:"):
-					desc = strings.TrimSpace(line[12:])
+					desc = frontmatterText(line[12:], lines[i+1:])
 				case strings.HasPrefix(line, "prompt:"):
 					promptName = strings.TrimSpace(line[len("prompt:"):])
 				case strings.HasPrefix(line, "hidden:"):
@@ -436,6 +437,31 @@ func relatedSkillNames(ig *graph.IndexedGraph, sk Skill, nameByPath map[string]s
 		names = append(names, name)
 	}
 	return names
+}
+
+// frontmatterText is the value of one frontmatter line as a person means it:
+// without the quotes around it, and for a block (a "|" or ">" with the text
+// on the indented lines below) those lines as one line.
+func frontmatterText(value string, below []string) string {
+	value = strings.TrimSpace(value)
+	if value != "" && strings.Trim(value, "|>+-") == "" && below != nil {
+		var parts []string
+		for _, line := range below {
+			if strings.TrimSpace(line) != "" && strings.TrimLeft(line, " \t") == line {
+				break
+			}
+			if text := strings.TrimSpace(line); text != "" {
+				parts = append(parts, text)
+			}
+		}
+		return strings.Join(parts, " ")
+	}
+	for _, quote := range []string{`"`, "'"} {
+		if len(value) > 1 && strings.HasPrefix(value, quote) && strings.HasSuffix(value, quote) {
+			return value[1 : len(value)-1]
+		}
+	}
+	return value
 }
 
 // loadSkillSlice discovers and loads all skills from default locations and any
