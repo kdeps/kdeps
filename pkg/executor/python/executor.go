@@ -140,6 +140,7 @@ func (e *Executor) Execute(
 		scriptFile,
 		resolvedConfig.Args,
 		resolvedConfig.Env,
+		resolvedConfig.Stdin,
 		e.parseTimeout(resolvedConfig),
 		maxOutputBytesFromEnv(),
 	)

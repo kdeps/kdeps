@@ -76,6 +76,23 @@ component:
       print(json.dumps(result))
 EOF
 
+# stdin: gives the script text that is too large for one argument (300 KB here).
+cat > "$TEST_DIR/resources/python-stdin.yaml" <<'EOF'
+
+actionId: pythonStdin
+name: Python Stdin
+
+component:
+  name: python
+  with:
+    stdin: "{{ repeat('x', 307200) }}"
+    script: |
+      import json
+      import sys
+
+      print(json.dumps({"size": len(sys.stdin.read())}))
+EOF
+
 cat > "$RESOURCE_FILE_RESPONSE" <<'EOF'
 
 actionId: pythonResponse
@@ -83,6 +100,7 @@ name: Python Response
 flow:
   requires:
     - pythonProcessor
+    - pythonStdin
 
 validations:
   methods: [POST]
@@ -91,6 +109,7 @@ apiResponse:
   success: true
   response:
     python_result: "{{ get('pythonProcessor') }}"
+    stdin_size: "{{ get('pythonStdin').size }}"
     message: "Python execution completed"
 EOF
 
@@ -143,6 +162,13 @@ if command -v curl &> /dev/null; then
                 if echo "$JSON_BODY" | jq -e '.data.python_result' > /dev/null 2>&1 || \
                    echo "$JSON_BODY" | jq -e '.data.message' > /dev/null 2>&1; then
                     test_passed "Python Executor - Python execution result present"
+                fi
+
+                # The script got all of stdin:, which no argument can carry
+                if [ "$(echo "$JSON_BODY" | jq -r '.data.stdin_size' 2>/dev/null)" = "307200" ]; then
+                    test_passed "Python Executor - stdin carries 300 KB to the script"
+                else
+                    test_failed "Python Executor - stdin carries 300 KB to the script" "Got: $(echo "$JSON_BODY" | head -c 300)"
                 fi
             fi
         fi

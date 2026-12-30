@@ -47,6 +47,7 @@ component:
 | `scriptFile` | string | one of `script` / `scriptFile` | - | Path to a `.py` file; a relative path means the working directory, else the project folder |
 | `args` | array | no | - | Arguments passed to the script after the script path or `-c` |
 | `env` | object | no | - | Extra environment variables; the process environment is inherited |
+| `stdin` | string | no | - | Text that the script reads from `sys.stdin`. A value that is not text, such as the rows of a `sql` step, goes in as JSON. Refer to [Large data](#large-data) |
 | `timeout` | string | no | `KDEPS_PYTHON_TIMEOUT`, else the kdeps default | Hard stop for the script and the programs it starts (e.g. `30s`, `2m`). A bare number is seconds |
 | `venvName` | string | no | package-hashed default venv | Dedicated virtualenv name; resources sharing a name share packages |
 | `pythonVersion` | string | no | `deploy.runtime.pythonVersion`, `KDEPS_PYTHON_VERSION`, else `3.12` | Interpreter version for the venv |
@@ -82,6 +83,33 @@ args = parser.parse_args()
 
 print(json.dumps({"status": "success", "mode": args.mode}))
 ```
+
+## Large data
+
+The operating system sets a limit for the size of one argument and of one environment variable. On Linux the limit is about 128 KB. A larger value in `args` or `env` stops the step with the error `argument list too long`. Give large data to the script with `stdin`, which has no such limit:
+
+<div v-pre>
+
+```yaml
+# resources/score.yaml
+actionId: score
+flow:
+  requires: [readRows]
+component:
+  name: python
+  with:
+    stdin: "{{ get('readRows').data }}"   # the rows of a sql step, as JSON
+    script: |
+      import json
+      import sys
+
+      rows = json.load(sys.stdin)
+      print(json.dumps({"count": len(rows)}))
+```
+
+</div>
+
+Without `stdin`, the script reads an empty stdin.
 
 ## Packages and virtualenvs
 

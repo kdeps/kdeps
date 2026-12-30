@@ -105,7 +105,7 @@ func (e *Executor) buildExecutionResult(
 func (e *Executor) executeScript(
 	ctx context.Context,
 	pythonPath, venvPath, workDir, scriptContent, scriptFile string,
-	args []string, env map[string]string, timeout time.Duration, maxOutputBytes int64,
+	args []string, env map[string]string, stdin string, timeout time.Duration, maxOutputBytes int64,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: executeScript")
 	var stdout, stderr bytes.Buffer
@@ -115,6 +115,12 @@ func (e *Executor) executeScript(
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
 	cmd.Dir = workDir
+	// The script reads stdin: from sys.stdin. Text of any size goes this way;
+	// one argument or one environment variable has a limit that the operating
+	// system sets (about 128 KB on Linux).
+	if stdin != "" {
+		cmd.Stdin = strings.NewReader(stdin)
+	}
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	// A program that the script starts ends with it, and does not hold the
