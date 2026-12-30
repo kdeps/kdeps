@@ -1,5 +1,6 @@
-version: 2.0.0
+version: 2.0.1
 description: List all tables in a SQLite database. Use this to discover available data before querying. Returns a newline-separated list of table names.
+outputFormat: 'one table name on each line, sorted'
 parameters:
   db_path:
     type: string

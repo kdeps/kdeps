@@ -1,6 +1,7 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.39.1"
 description: 'Change something on GitHub: PATCH a JSON body to https://api.github.com/PATH and return the JSON. Use it to close, reopen or edit an issue or a pull request, and to edit a comment. Requires GITHUB_TOKEN, GH_TOKEN or the vault secret github_token.'
+outputFormat: 'the JSON of what was changed, such as {"number", "state", "title", "html_url", ...} for an issue'
 parameters:
   path:
     type: string

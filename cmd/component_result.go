@@ -54,6 +54,11 @@ func resultOf(comp *domain.Component) componentResult {
 		return result
 	}
 	data, err := assets.Open(toolsAssetSet).ReadFile(toolsAssetSet + "/" + comp.Metadata.Name + ".yaml")
+	if err != nil {
+		// The sql component runs the tool sql_ops: the address that the
+		// component calls names its tool.
+		data, err = assets.Open(toolsAssetSet).ReadFile(toolsAssetSet + "/" + calledTool(comp) + ".yaml")
+	}
 	if err != nil || yaml.Unmarshal(data, &result) != nil {
 		return componentResult{}
 	}
@@ -62,9 +67,29 @@ func resultOf(comp *domain.Component) componentResult {
 	}
 	if comp.Interface != nil {
 		output, _ := comp.Interface.Output.(string)
-		result.Parsed = strings.HasPrefix(output, "{{ fromJSON(")
+		// A component with format: json gives a text unless the step asks
+		// for JSON, so it is not in this group.
+		result.Parsed = strings.Contains(output, "fromJSON(") && !strings.Contains(output, ".format')")
 	}
 	return result
+}
+
+// calledTool is the tool that the last step of a component calls, "" when
+// that step calls no tool of kdeps.
+func calledTool(comp *domain.Component) string {
+	if len(comp.Resources) == 0 {
+		return ""
+	}
+	client := comp.Resources[len(comp.Resources)-1].HTTPClient
+	if client == nil {
+		return ""
+	}
+	_, rest, found := strings.Cut(client.URL, "/tools/")
+	name, _, called := strings.Cut(rest, "/call")
+	if !found || !called {
+		return ""
+	}
+	return name
 }
 
 // returnSentences are the sentences of a description that say what a tool

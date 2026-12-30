@@ -1,7 +1,8 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.44.1"
 description: 'Send a file to a Telegram chat. A picture (.png, .jpg, .jpeg, .webp) goes as a photo that the chat shows, and another file as a document that the user can open or save. Use it to answer with a chart of chart_write, a PDF of pdf_write, a sheet or a photo. Returns the JSON of Telegram, with result.message_id. Requires TELEGRAM_BOT_TOKEN, TELEGRAM_TOKEN or the vault secret telegram_bot_token.'
 constraints: 'Telegram takes a photo up to 10 MB and makes it smaller for the chat; send a picture with as "document" to keep it as it is. A document can be up to 50 MB. A caption has at most 1024 characters. An .svg file goes as a document: for a chart in the chat, make a .png.'
+outputFormat: 'the JSON of Telegram: {"ok": true, "result": {"message_id", "chat": {"id"}, "photo": [sizes] or "document": {"file_id", "file_name"}}}'
 seeAlso: telegram_post, telegram_file, chart_write, image_write
 parameters:
   chat_id:

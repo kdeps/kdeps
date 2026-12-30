@@ -1,6 +1,7 @@
-version: 1.1.0
+version: 1.1.1
 kdeps: ">=3.39.1"
 description: 'Read the Airtable API: GET https://api.airtable.com/v0/PATH and return the JSON. Use it to list and read records and bases. Requires AIRTABLE_TOKEN, AIRTABLE_API_KEY or the vault secret airtable_token.'
+outputFormat: 'the JSON of Airtable. A list: {"records": [{"id", "createdTime", "fields": {name: value}}]}, with "offset" when more pages follow. One record: {"id", "createdTime", "fields"}'
 parameters:
   path:
     type: string

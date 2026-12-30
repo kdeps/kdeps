@@ -1,5 +1,6 @@
-version: 1.2.0
+version: 1.2.1
 description: Query Wolfram Alpha for factual computations, math, science, unit conversions, and data lookups. Returns a concise plain-text answer. Requires WOLFRAM_APP_ID.
+outputFormat: 'one short answer as plain text'
 parameters:
   query:
     type: string

@@ -1,6 +1,7 @@
-version: 1.2.0
+version: 1.2.1
 kdeps: ">=3.39.1"
 description: 'Read the Slack Web API: GET https://slack.com/api/METHOD and return the JSON. Use it for channels, messages, users and threads. A call that Slack refuses is an error with the reason. Requires SLACK_BOT_TOKEN, SLACK_TOKEN or the vault secret slack_token.'
+outputFormat: 'the JSON of Slack: {"ok": true, ...} with the data under a name of the method, such as "channels", "messages", "members" or "user". "response_metadata": {"next_cursor"} when more follows'
 parameters:
   path:
     type: string

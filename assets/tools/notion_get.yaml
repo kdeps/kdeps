@@ -1,6 +1,7 @@
-version: 1.1.0
+version: 1.1.1
 kdeps: ">=3.39.1"
 description: 'Read the Notion API: GET https://api.notion.com/v1/PATH and return the JSON. Use it for pages, page properties, blocks and users. Requires NOTION_TOKEN, NOTION_API_KEY or the vault secret notion_token.'
+outputFormat: 'the JSON of Notion. A page: {"object": "page", "id", "url", "properties": {name: {...}}}. A list (blocks, users): {"results": [...], "has_more", "next_cursor"}'
 parameters:
   path:
     type: string

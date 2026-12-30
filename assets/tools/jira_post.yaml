@@ -1,6 +1,7 @@
-version: 1.1.0
+version: 1.1.1
 kdeps: ">=3.39.1"
 description: 'Write to the Jira Cloud REST API: POST a JSON body to JIRA_URL/rest/api/3/PATH and return the JSON. Use it to create issues, add comments and move issues to a new status. Requires JIRA_URL, JIRA_EMAIL and JIRA_API_TOKEN (or the vault secrets jira_url, jira_email and jira_api_token).'
+outputFormat: 'the JSON of Jira: {"id", "key", "self"} for a new issue, {"id", "body", "author"} for a comment. Empty for a call with no answer, such as a transition'
 parameters:
   path:
     type: string

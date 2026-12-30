@@ -1,6 +1,7 @@
-version: 1.1.0
+version: 1.1.1
 kdeps: ">=3.39.1"
 description: 'Read the GitHub REST API: GET https://api.github.com/PATH and return the JSON. Use it for repositories, issues, pull requests, commits, files and search. Requires GITHUB_TOKEN, GH_TOKEN or the vault secret github_token.'
+outputFormat: 'the JSON of GitHub: an object, such as {"number", "title", "state", "user": {"login"}, "body", "html_url"} for an issue, or a list of them. A search: {"total_count", "items": [...]}. With pages, the pages are joined in one list'
 parameters:
   path:
     type: string

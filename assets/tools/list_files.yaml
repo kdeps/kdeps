@@ -1,6 +1,7 @@
-version: 2.0.0
+version: 2.0.1
 aliases: [ls, list_dir, list_directory, dir]  # other names a model may call it by; the model is shown only this tool's name
 description: List files and directories in a given directory path. Returns names and types (file/dir). Use to discover project structure before reading or editing files. Omit path to list the current working directory.
+outputFormat: 'the absolute path of the directory and a colon, then one line for each entry, sorted by name: "  [dir] NAME" or "  [file] NAME"'
 parameters:
   path:
     type: string

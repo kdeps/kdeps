@@ -372,14 +372,16 @@ $ kdeps explain sheet_read
     A later step reads a field of it with output('ID').NAME, where ID is the actionId of the step.
 ```
 
-`kdeps info sheet_read` shows the same text under "Result".
+`kdeps info sheet_read` shows the same text under "Result". Every component of kdeps says what it gives.
+
+A few components have the name of a key of a step: `exec`, `python`, `embedding`. `kdeps explain exec` shows the key and names the component in its last lines; `kdeps explain component.exec` shows the component.
 
 A wrong name gets the nearest one: `kdeps explain chat.loop.maxRuonds` says `did you mean "maxRounds"?` and lists the keys of `chat.loop`. The exit code is 1 when nothing matches.
 
 | Flag | Description |
 |------|-------------|
 | `--dir` | Project folder whose `components/` kdeps explain knows too (default: the current folder) |
-| `--json` | Print the keys as JSON, for a script or a model that writes workflows: `file`, `path`, `type`, `description`, `values`, `default`, `required` and `keys`. With no argument, every key and every input of each component |
+| `--json` | Print the keys as JSON, for a script or a model that writes workflows: `file`, `path`, `type`, `description`, `values`, `default`, `required` and `keys`, and for a component `gives`, `read` and `notes` (what a step gets back from it). With no argument, every key and every input of each component |
 
 The same keys are on the [key list](/reference/key-list) page. [`kdeps schema`](#kdeps-schema) prints them as JSON Schema for an editor, and [`kdeps info components`](/reference/cli-machine) lists the components.
 

@@ -103,7 +103,7 @@ func printExplainKey(out io.Writer, index *explainIndex, key editorschema.Key, o
 		fmt.Fprintln(out, "  Required:  yes")
 	}
 	fmt.Fprintf(out, "\n  Where it goes:\n%s", explainPlace(key))
-	printExplainResult(out, index.results[key.Path])
+	printExplainResult(out, index.resultOf(key))
 	if strings.Contains(key.Type, "step") {
 		fmt.Fprintln(out, "\n  An entry is an expression, such as set('name', value), or a step with its own keys:")
 		fmt.Fprintln(out, "  kdeps explain lists the keys of a step.")
@@ -122,6 +122,9 @@ func printExplainKey(out io.Writer, index *explainIndex, key editorschema.Key, o
 	if name, ok := strings.CutPrefix(key.File, editorschema.CallFile("")); ok {
 		fmt.Fprintf(out, "Add it to a project:  kdeps add %s\n", name)
 		return
+	}
+	if call := index.findCall(explainPath(key.Path)); call != nil {
+		fmt.Fprintf(out, "Also a component:  kdeps explain component.%s\n", call[0].Path)
 	}
 	fmt.Fprintf(out, "Docs:  %s\n", explainDocs)
 }

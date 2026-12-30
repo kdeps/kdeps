@@ -1,6 +1,7 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.39.1"
 description: 'PUT a JSON body to https://api.github.com/PATH and return the JSON. Use it to write a file (contents), to merge a pull request and to replace labels. Requires GITHUB_TOKEN, GH_TOKEN or the vault secret github_token.'
+outputFormat: 'the JSON of GitHub: {"content": {"path", "sha", "html_url"}, "commit": {"sha"}} for a file, {"merged": true, "sha", "message"} for a merge, a list for labels. Empty when GitHub sends no content'
 parameters:
   path:
     type: string

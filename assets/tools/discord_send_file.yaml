@@ -1,7 +1,8 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.44.1"
 description: 'Send a file to a Discord channel. Discord shows a picture in the channel, and the users can open or save another file. Use it to answer with a chart of chart_write, a PDF of pdf_write, a sheet or a photo. Returns the JSON of the new message, with id and attachments[0].url. Requires DISCORD_BOT_TOKEN or the vault secret discord_bot_token.'
 constraints: 'Discord takes a file up to 10 MB (more on a server with boosts). content has at most 2000 characters. An .svg file is not shown as a picture: for a chart in the channel, make a .png.'
+outputFormat: 'the JSON of the new message: {"id", "channel_id", "content", "attachments": [{"id", "filename", "size", "url"}]}'
 seeAlso: discord_post, chart_write, image_write
 parameters:
   channel_id:

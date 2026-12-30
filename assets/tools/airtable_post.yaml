@@ -1,6 +1,7 @@
-version: 1.1.0
+version: 1.1.1
 kdeps: ">=3.39.1"
 description: 'Write to the Airtable API: POST a JSON body to https://api.airtable.com/v0/PATH and return the JSON. Use it to create records. Requires AIRTABLE_TOKEN, AIRTABLE_API_KEY or the vault secret airtable_token.'
+outputFormat: 'the JSON of Airtable: {"id", "createdTime", "fields": {name: value}} for one new record, {"records": [...]} for several'
 parameters:
   path:
     type: string

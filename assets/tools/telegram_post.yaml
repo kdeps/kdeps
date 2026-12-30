@@ -1,6 +1,7 @@
-version: 1.1.0
+version: 1.1.1
 kdeps: ">=3.39.0"
 description: 'Write to the Telegram Bot API: POST a JSON body to https://api.telegram.org/bot<TOKEN>/METHOD and return the JSON. Use it to send, edit and delete messages. Requires TELEGRAM_BOT_TOKEN, TELEGRAM_TOKEN or the vault secret telegram_bot_token.'
+outputFormat: 'the JSON of Telegram: {"ok": true, "result": {"message_id", "chat": {"id"}, "date", "text"}} for a sent or changed message, {"ok": true, "result": true} for a deleted one'
 parameters:
   path:
     type: string
