@@ -385,14 +385,11 @@ export default defineConfig({
             { text: 'Evals: test a workflow', link: '/reference/workflow/testing' },
             { text: 'Execution flow', link: '/reference/workflow/execution-flow' },
             { text: 'Expression helper functions', link: '/reference/workflow/expression-helpers' },
-            { text: 'Expressions', link: '/reference/workflow/expressions' },
             { text: 'Function calling', link: '/reference/workflow/tools' },
             { text: 'Inline resources', link: '/reference/workflow/inline-resources' },
             { text: 'Input sources', link: '/reference/workflow/input-sources' },
             { text: 'Items iteration', link: '/reference/workflow/items' },
             { text: 'Jinja2 templates', link: '/reference/workflow/templates' },
-            { text: 'kdeps workflow', link: '/reference/workflow/' },
-            { text: 'Quickstart', link: '/reference/workflow/quickstart' },
             { text: 'Resources overview', link: '/reference/workflow/resources' },
             { text: 'Route and method restrictions', link: '/reference/workflow/route-restrictions' },
             { text: 'Secrets reference', link: '/reference/workflow/secrets' },
@@ -492,7 +489,6 @@ export default defineConfig({
           text: 'Registry',
           collapsed: true,
           items: [
-            { text: 'kdeps registry', link: '/reference/registry/' },
             { text: 'Registry commands', link: '/reference/registry/cli' },
             { text: 'Registry formula specification', link: '/reference/registry/formula-spec' },
           ]
@@ -501,11 +497,9 @@ export default defineConfig({
           text: 'Start',
           collapsed: true,
           items: [
-            { text: 'Concepts overview', link: '/reference/start/concepts' },
             { text: 'Data sovereignty', link: '/reference/start/data-sovereignty' },
             { text: 'Installation', link: '/reference/start/installation' },
             { text: 'Local models (llamafile & Ollama)', link: '/reference/start/local-models' },
-            { text: 'What is kdeps?', link: '/reference/start/' },
             { text: 'Why kdeps?', link: '/reference/start/why-kdeps' },
           ]
         },
@@ -1132,6 +1126,13 @@ export default defineConfig({
       'llm-server/cli': '/reference/llm-server/cli',
       'registry/formula-spec': '/reference/registry/formula-spec',
       'registry/cli': '/reference/registry/cli',
+      // Twins that repeated their guide page (2026-12): one page for each topic.
+      'reference/start/index': '/start/',
+      'reference/start/concepts': '/start/concepts',
+      'reference/workflow/index': '/workflow/',
+      'reference/workflow/quickstart': '/workflow/quickstart',
+      'reference/workflow/expressions': '/workflow/expressions',
+      'reference/registry/index': '/registry/',
     }
     for (const [from, to] of Object.entries(redirects)) {
       const file = join(siteConfig.outDir, from + '.html')
