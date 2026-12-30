@@ -142,11 +142,7 @@ kdeps exec chatgpt-clone --dev   # then open http://localhost:16395
 | Tools for Claude, Cursor or any MCP client | [`examples/mcp-tools`](examples/mcp-tools) |
 | An API that keeps orders, notes or to-dos in its own database | [Store data](https://kdeps.com/workflow/databases) |
 | A limit on the tokens and the cost of your agents | [Usage and cost](https://kdeps.com/workflow/usage) |
-| An agent that reads, fills in and makes PDF files | [PDF files](https://kdeps.com/workflow/pdf) |
-| An agent that opens zip files and saved emails | [Zip files and saved emails](https://kdeps.com/workflow/zip-and-email) |
-| An agent that reads and writes JSON, XML, YAML and TOML files | [JSON, XML, YAML and other data files](https://kdeps.com/workflow/data-files) |
-| An agent that reads a web page as Markdown and answers with a web page | [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
-| An agent that reads and writes Excel, Word and PowerPoint files | [Excel, Word and PowerPoint files](https://kdeps.com/workflow/office-files) |
+| An agent that reads and writes files: PDF, Excel, Word, PowerPoint, zip, saved emails, JSON, XML, YAML, Markdown | [PDF](https://kdeps.com/workflow/pdf), [Office files](https://kdeps.com/workflow/office-files), [zip and emails](https://kdeps.com/workflow/zip-and-email), [data files](https://kdeps.com/workflow/data-files), [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
 | An agent that knows your calendar, offers free times and makes appointments | [Calendars and appointments](https://kdeps.com/workflow/calendar) |
 | A report from an API or a CSV file, as a table, a download or an email | [Make a report](https://kdeps.com/workflow/reports) |
 | A nightly job that reads, sorts and reports | [Showcase](https://kdeps.com/examples/showcase) |
@@ -234,9 +230,7 @@ kdeps bundle prepackage my-agent-1.0.0.kdeps --include-models # binary with the 
 
 API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The vault ships with the image; give it `KDEPS_VAULT_PASSWORD` at run time.
 
-`kdeps llm coordinator` answers one query with many models on your servers, and merges their answers into one.
-
-A chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent). With `subagents: {tools: all, parallel: 29}`, each one changes files and runs commands in its own copy of the git repository. `kdeps worker` runs them on other computers, and the `round_robin` strategy shares them over many model servers.
+For more than one machine, `kdeps llm coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
 
 See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
 
