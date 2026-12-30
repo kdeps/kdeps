@@ -88,6 +88,27 @@ func TaskText(promptFlag, skillFlag string) (string, error) {
 	return text, nil
 }
 
+// TaskNames lists what --skill and --prompt of kdeps run take: the skills and
+// the prompt templates on this computer, each as "name" or "name\twhat it is".
+func TaskNames() ([]string, []string) {
+	var skills, prompts []string
+	for _, sk := range loadSkillSlice(nil) {
+		skills = append(skills, taskName(sk.Name, sk.Description))
+	}
+	for _, tpl := range loadPromptTemplateSlice(nil) {
+		prompts = append(prompts, taskName(tpl.Name, tpl.Description))
+	}
+	return skills, prompts
+}
+
+func taskName(name, about string) string {
+	about, _, _ = strings.Cut(strings.TrimSpace(about), "\n")
+	if about == "" {
+		return name
+	}
+	return name + "\t" + about
+}
+
 // SkillText renders the skill a skill: input source names, with the prompt its
 // frontmatter names.
 func SkillText(name string) (string, error) {
