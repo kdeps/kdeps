@@ -1523,7 +1523,7 @@ formatDate(now(), 'long', 'Asia/Tokyo', 'ja')            # 2026年12月25日
 Reads a date, to compare it or to calculate with it.
 
 - **value**: A text such as `2026-12-25`, `2026-12-25 10:30`, `2026-12-25T10:30:00Z`, `25 December 2026` or `Dec 25, 2026`, or a Unix time in seconds or milliseconds.
-- **format**: The format of another text, with the parts above: `date('25/12/2026', 'DD/MM/YYYY')`. A layout of Go (`02/01/2006`) works too.
+- **format**: The format of another text, with the parts above: `date('25/12/2026', 'DD/MM/YYYY')`. A layout of Go (`02/01/2006`) works too. With `''`, kdeps reads the text by itself, in the zone that follows: `date('2026-12-25 10:30', '', 'Asia/Tokyo')`.
 - **zone**: The time zone of a text that names none. Default: the time zone of the workflow.
 - **language**: The language of the month and day names: `date('25 décembre 2026', 'D MMMM YYYY', 'fr')`.
 
@@ -1540,6 +1540,56 @@ Reads a length of time: `90m`, `24h`, `7d` (days), `1w` (weeks) or `1d12h`, and 
 formatDate(now() + duration('7d'))                        # the date one week from now
 filter(get('orders'), date(.date) > now() - duration('30d'))
 ```
+
+### DateAdd(date, amount, unit?)
+The date that is `amount` days later, or another unit: `seconds`, `minutes`, `hours`, `days`, `weeks`, `months`, `quarters`, `years`. An amount below zero gives an earlier date. A month keeps the day of the month, or takes the last day of a month that is too short.
+
+```yaml
+dateAdd(now(), 3)                        # three days from now
+dateAdd('2026-01-31', 1, 'month')        # 2026-02-28
+```
+
+### StartOf(date, unit), EndOf(date, unit)
+The first moment, and the last second, of the `hour`, `day`, `week`, `month`, `quarter` or `year` of a date. A week starts on Monday.
+
+```yaml
+filter(get('orders'), date(.date) >= startOf(now(), 'month'))   # the orders of this month
+endOf(now(), 'quarter')                                         # 2026-12-31T23:59:59
+```
+
+### Weekday(date), WeekNumber(date), Quarter(date)
+The day of the week from 1 (Monday) to 7 (Sunday), the ISO week of the year, and the quarter from 1 to 4.
+
+### AddWorkingDays(date, days, holidays?, weekend?)
+The date that many working days later, at the same time of day. Saturday, Sunday and the dates in `holidays` are not working days. `weekend` is a list of days for another weekend: `['fri', 'sat']`.
+
+```yaml
+addWorkingDays('2026-12-30', 3)                      # 2027-01-04
+addWorkingDays('2026-12-30', 3, ['2027-01-01'])      # 2027-01-05
+```
+
+### WorkingDays(from, to, holidays?, weekend?)
+The working days after the day of `from`, up to and with the day of `to`. Below zero when `to` comes first.
+
+### IsWorkingDay(date, holidays?, weekend?)
+True when the date is not in the weekend and not a holiday.
+
+### IsOpen(hours, date?, zone?, holidays?)
+True when a place with these opening hours is open at the date, or now. The hours are a text such as `'Mon-Fri 09:00-17:00, Sat 10:00-14:00'`. The zone is the time zone of the place. See [Opening hours](/workflow/deadlines#opening-hours) for what the text can have.
+
+```yaml
+isOpen('Mon-Fri 09:00-17:00')
+isOpen(get('hours'), now(), 'Europe/Amsterdam', get('holidays'))
+```
+
+### NextOpen(hours, date?, zone?, holidays?)
+The date itself when the place is open at it, else the next moment that the place opens.
+
+### ClosesAt(hours, date?, zone?, holidays?)
+The moment that the place closes, or nothing when it is closed at the date.
+
+### Dates in words
+`date()`, and each function that takes a date, reads `now`, `today`, `tomorrow`, `yesterday`, `friday`, `next friday`, `last friday`, `in 3 days` and `2 weeks ago`, counted from now. See [Dates in words](/workflow/deadlines#dates-in-words).
 
 ### Time zone
 `deploy.runtime.timezone` in `workflow.yaml` sets the time zone of the workflow. Without it, the workflow has the time zone of the computer. See [Runtime](/reference/workflow/configuration#runtime).

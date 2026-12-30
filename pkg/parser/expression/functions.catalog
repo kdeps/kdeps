@@ -133,12 +133,26 @@ plural(count, word, plural?) :: A count with its word in the one or the many for
 
 == Dates and times
 now() :: The time now :: now() :: today current time timestamp
-date(value, format?, zone?, language?) :: A date from a text or a number, to compare and to calculate with :: date('2026-12-25') < date('2027-01-01') => true :: parse timestamp
+date(value, format?, zone?, language?) :: A date from a text or a number, to compare and to calculate with. Also from the words today, tomorrow, yesterday, next friday, in 3 days and 2 weeks ago :: date('2026-12-25') < date('2027-01-01') => true :: parse timestamp
 duration(text) :: A length of time from a text such as 90m, 36h or 7d :: formatDuration(duration('90m')) => 1 hour, 30 minutes
 formatDate(date, format?, zone?, language?) :: A date as text, with a format such as 'DD/MM/YYYY HH:mm' or 'long' :: formatDate('2026-12-25T10:30:00Z', 'dddd D MMMM YYYY') => Friday 25 December 2026 :: today time strftime
 dateDiff(from, to, unit?) :: The whole days, or another unit, from one date to another :: dateDiff('2026-12-25', '2026-12-31') => 6 :: days between age
 timeAgo(date, language?) :: How long ago or how far ahead a date is, in words :: timeAgo(now() - duration('3h')) => 3 hours ago :: relative time
 timezone(name) :: A time zone by its name, for the functions of a date :: date('2026-12-25T10:00:00Z').In(timezone('Asia/Tokyo')).Hour() => 19
+dateAdd(date, amount, unit?) :: A date that is days later, or another unit: hours, weeks, months, quarters, years. A month keeps the day, or takes the last day of a short month :: dateAdd('2026-01-31', 1, 'month') => 2026-02-28T00:00:00Z :: add days months plus later earlier subtract
+startOf(date, unit) :: The first moment of the hour, day, week, month, quarter or year of a date. A week starts on Monday :: startOf('2026-12-30', 'month') => 2026-12-01T00:00:00Z :: beginning first day truncate
+endOf(date, unit) :: The last second of the hour, day, week, month, quarter or year of a date :: endOf('2026-12-30', 'quarter') => 2026-12-31T23:59:59Z :: last day month end
+weekday(date) :: The day of the week as a number: 1 is Monday, 7 is Sunday :: weekday('2026-12-30') => 3 :: day of week monday
+weekNumber(date) :: The week of the year, as ISO 8601 counts it :: weekNumber('2026-12-30') => 53 :: iso week calendar week
+quarter(date) :: The quarter of the year, 1 to 4 :: quarter('2026-12-30') => 4
+
+== Deadlines and opening hours
+addWorkingDays(date, days, holidays?, weekend?) :: The date that many working days later, at the same time of day. Saturday, Sunday and the holidays that you give are not working days :: addWorkingDays('2026-12-30', 3, ['2027-01-01']) => 2027-01-05T00:00:00Z :: business days due date deadline sla
+workingDays(from, to, holidays?, weekend?) :: The working days from one date to another :: workingDays('2026-12-30', '2027-01-08') => 7 :: business days between count networkdays
+isWorkingDay(date, holidays?, weekend?) :: True when the date is not in the weekend and not a holiday :: isWorkingDay('2027-01-02') => false :: business day weekend holiday
+isOpen(hours, date?, zone?, holidays?) :: True when a place with these opening hours is open at the date, or now :: isOpen('Mon-Fri 09:00-17:00, Sat 10-14', '2026-12-30 16:59') => true :: opening hours business hours office open closed
+nextOpen(hours, date?, zone?, holidays?) :: The date when the place is open at it, else the next moment that the place opens :: nextOpen('Mon-Fri 09:00-17:00', '2026-12-31 18:00', '', ['2027-01-01']) => 2027-01-04T09:00:00Z :: opening hours next business hour
+closesAt(hours, date?, zone?, holidays?) :: The moment that the place closes, or nothing when it is closed at the date :: closesAt('Mon-Fri 09:00-12:00 13:00-17:00', '2026-12-30 10:00') => 2026-12-30T12:00:00Z :: opening hours closing time
 
 == Lists
 len(value) :: The number of items in a list, of fields in a record, or of characters in a text :: len([5, 6, 7]) => 3 :: length size count
