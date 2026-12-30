@@ -293,7 +293,7 @@ evals:
 
 ## Send more than one request
 
-`then:` sends more requests after `request:`, in order, as the same client: each one has the cookies of the responses before it. Use it to test a [session](/reference/workflow/sessions), such as a login or a cart. Each entry takes `request`, `assert`, `mock`, `fail` and `approve`. The mocks of the case stay, and an entry can replace them. The first request that fails ends the case, and `judges:` score the last response. Each case starts with a new session.
+`then:` sends more requests after `request:`, in order, as the same client: each one has the cookies of the responses before it. Use it to test a [session](/workflow/sessions), such as a login or a cart. Each entry takes `request`, `assert`, `mock`, `fail` and `approve`. The mocks of the case stay, and an entry can replace them. The first request that fails ends the case, and `judges:` score the last response. Each case starts with a new session.
 
 ```yaml
 evals:
@@ -530,7 +530,7 @@ If a case sets no `Authorization` or `X-API-Key` header, kdeps sends it with `KD
 
 The same setup as `kdeps run`:
 
-1. kdeps renders the [`.j2` files](/reference/workflow/templates#files-with-j2) in the project directory.
+1. kdeps renders the [`.j2` files](/workflow/templates#files-with-j2) in the project directory.
 2. kdeps validates the workflow against the schema and the test definitions.
 3. kdeps prepares `runtime.env` and the Python environment.
 4. If a chat resource needs a local LLM backend and none runs, kdeps starts one.

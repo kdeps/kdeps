@@ -1,8 +1,12 @@
 # Agent resource (delegation)
 
-The `agent:` resource calls a sibling agent's entire workflow within the same [agency](/agencies/) and returns that agent's `apiResponse` output.
+The `agent:` resource calls a sibling agent's entire workflow within the same [agency](/agencies/) and returns that agent's `apiResponse` output. It is how one agent delegates a subtask to another specialized agent.
 
-<div v-pre>
+## Where it runs
+
+It runs in a workflow. It is valid only between agents in the same `agency.yaml`. [Agencies](/agencies/) shows how to put agents in a group and how they find each other. `kdeps validate` stops on a `name` that is not in the agency (see [Check an agency](/reference/agencies/#check-an-agency)).
+
+## Basic usage
 
 ```yaml
 # resources/delegate.yaml
@@ -15,10 +19,113 @@ agent:
     depth: deep
 ```
 
+```yaml
+# resources/respond.yaml
+actionId: respond
+flow:
+  requires: [delegate]
+apiResponse:
+  success: true
+  response:
+    result: "{{ get('delegate') }}"
+```
+
+## Configuration options
+
+| Option | Description |
+|---|---|
+| `name` | `metadata.name` of the target agent's workflow, as declared in `agency.yaml` (required). It can be an expression: see [Select the agent at run time](#select-the-agent-at-run-time) |
+| `params` | Key-value pairs forwarded to the target agent. The target agent reads them via `get('key')`, same as it would read HTTP request fields |
+
+## Output
+
+The `apiResponse` output of the target agent, with no change. `get('delegate')` gives you the same shape that the agent returns.
+
+### When the agent fails
+
+The step fails when a step of the target agent fails, and when the target agent answers with `success: false`. In the second case, the error has the message and the `statusCode` of that answer. If nothing handles the error, the client of the calling agent gets the same status code.
+
+Use `onError` to go on after a failed agent:
+
+<div v-pre>
+
+```yaml
+# resources/stock.yaml
+actionId: stock
+flow:
+  onError:
+    action: continue
+    fallback:
+      left: 0
+      reason: "{{ error.message }}"
+agent:
+  name: stock-agent
+```
+
 </div>
 
-## Read next
+`error.statusCode` is the status code, `error.details.agent` is the name of the agent, and `error.details.response` is its full `response:`.
 
-- [Agent resource (delegation) reference](/reference/agencies/agent-resource) - every key, option and detail
+## Select the agent at run time
+
+`name` can be an expression. Use it to let a step, such as a chat, select the agent:
+
+<div v-pre>
+
+```yaml
+# resources/route.yaml
+actionId: route
+flow:
+  requires: [classify]     # answers with the name of an agent
+agent:
+  name: "{{ get('classify') }}"
+  params:
+    q: "{{ get('q') }}"
+```
+
+</div>
+
+The step fails when the result is not the name of an agent. `kdeps validate` cannot check a name that is an expression.
+
+## Agents that call each other
+
+An agent can call an agent that calls it back, for example to ask for a correction. Give one of the steps a condition (`validations.skip`), so that the calls end. kdeps stops a chain of more than 16 calls with an error that shows the agents.
+
+## Parallel calls
+
+`agent:` calls that don't depend on each other run at the same time, each on its own engine. A panel of reviewer agents takes as long as the slowest one:
+
+<div v-pre>
+
+```yaml
+# resources/review-scope.yaml - one file per reviewer; all three start together
+actionId: reviewScope
+name: Scope review
+agent:
+  name: reviewer-agent
+  params:
+    focus: scope
+    draft: "{{ get('q') }}"
+---
+# resources/report.yaml - starts once every review is back
+actionId: report
+name: Report
+flow:
+  requires: [reviewScope, reviewRisks, reviewClarity]
+apiResponse:
+  success: true
+  response:
+    scope: "{{ get('reviewScope') }}"
+    risks: "{{ get('reviewRisks') }}"
+    clarity: "{{ get('reviewClarity') }}"
+```
+
+</div>
+
+[Execution flow](/reference/workflow/execution-flow#independent-resources) tells how many run at the same time, and what runs alone.
+
+## See also
+
 - [Agencies](/agencies/) - multi-agent orchestration, and how to put agents in a bundle and name them
 - [Component resource](/agencies/component-resource) - call a reusable resource bundle instead of a full sibling agent
+- [Resources overview](/workflow/resources) - all resource types

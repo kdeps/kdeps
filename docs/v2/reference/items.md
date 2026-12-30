@@ -274,7 +274,7 @@ With no `fallback`, the entry is `{"_error": {"message": "...", "handled": true,
 
 ## Performance considerations
 
-- Items run one after the other. When they do not depend on each other, run them [at the same time](/reference/workflow/items#items-at-the-same-time) with `flow.parallel`
+- Items run one after the other. When they do not depend on each other, run them [at the same time](/workflow/items#items-at-the-same-time) with `flow.parallel`
 - The `timeout` of a step counts for each item, not for the full list
 - For large datasets, Python batch processing is more efficient than items
 
