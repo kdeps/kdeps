@@ -303,7 +303,9 @@ func TestPaidInstall(t *testing.T) {
 	}
 
 	err := install("owned")
-	require.ErrorContains(t, err, "owned costs $15 a month.\nBuy it (kdeps.io sends a license key to your email):\n  kdeps buy owned")
+	require.ErrorContains(t, err, "owned costs $15 a month.\n")
+	require.ErrorContains(t, err, "\n  kdeps buy owned\n")
+	require.ErrorContains(t, err, "\n  kdeps install owned")
 
 	t.Setenv(license.KeyEnv, "kdeps_wrong")
 	err = install("owned")
