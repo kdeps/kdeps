@@ -394,8 +394,8 @@ func needsConfig(cmd *cobra.Command) bool {
 var assetFreeCommands = []string{
 	"install", "update", "upgrade", "config", "uninstall", "list", "profile", "search", "info", "create", "verify",
 	"secret", "instrument", "token", "commands", "help", "completion", "__complete", "__completeNoDesc",
-	"model-guard", "approve", "reject", "mirror", "usage", "login", "logout", "license", "buy", "seller", "publish",
-	"eval", "functions",
+	"model-guard", "approve", "reject", "mirror", "usage", "login", "logout", "license", "buy", "trust", "seller",
+	"publish", "eval", "functions",
 }
 
 // commandSets are the asset sets each top-level command loads; a command

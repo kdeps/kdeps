@@ -34,6 +34,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/capabilities"
 )
 
 const (
@@ -187,6 +189,38 @@ func Claim(ctx context.Context, key string) (string, error) {
 		return "", err
 	}
 	return out.Claim, nil
+}
+
+// Capabilities asks the marketplace what a paid package can do, as it read
+// the archive that the seller uploaded. It needs no key: anyone may look
+// before they buy. group is "" for the whole listing.
+func Capabilities(ctx context.Context, listing, version, group string) (capabilities.Report, error) {
+	var report capabilities.Report
+	path := "/api/v1/market/capabilities/" + url.PathEscape(listing) + "/" + url.PathEscape(version)
+	if group != "" {
+		path += "?group=" + url.QueryEscape(group)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, BaseURL()+path, nil)
+	if err != nil {
+		return report, err
+	}
+	client := &http.Client{Timeout: requestTimeout}
+	resp, err := client.Do(req)
+	if err != nil {
+		return report, fmt.Errorf("reach the marketplace: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return report, fmt.Errorf("the marketplace answered status %d", resp.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	if err != nil {
+		return report, fmt.Errorf("read the marketplace answer: %w", err)
+	}
+	if err = json.Unmarshal(body, &report); err != nil {
+		return report, fmt.Errorf("read the marketplace answer: %w", err)
+	}
+	return report, nil
 }
 
 // BuyURL is the page of a listing on the marketplace; claim, when not empty,

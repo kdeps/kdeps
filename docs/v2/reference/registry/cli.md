@@ -50,6 +50,7 @@ Each is a top-level `kdeps` command.
 | `kdeps login` | Save the license key of your paid packages: kdeps asks for it, or reads it from stdin or from `--key` |
 | `kdeps license` | Show what your license key covers |
 | `kdeps logout` | Remove the saved license key |
+| `kdeps trust [NAME]` | Let a package that you bought run without questions, after kdeps shows what its files say it can do; with no `NAME`, list the trusted packages; `--remove` makes a package ask again. See [What a paid package can do](#what-a-paid-package-can-do) |
 | `kdeps publish FILE` | Sell a package: upload its archive to kdeps.io with a price (`--monthly` or `--one-time`), and print the formula. See [Selling a package](#selling-a-package) |
 | `kdeps seller` | Show your paid packages, their sales and your balance; `kdeps seller login`, `kdeps seller payouts` and `kdeps seller logout` |
 | `kdeps profile` | Choose what assets kdeps installs: `minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or sets and items; no name opens the picker. Items the new profile leaves out are removed |
@@ -157,6 +158,41 @@ $ kdeps install invoice-agency
 - An [asset pack](/reference/registry/formula-spec#asset-pack) can have groups: parts that you can buy one at a time. `kdeps info` lists each group with its price and its items. `kdeps install finance-pack --group ledger` installs one group. With no `--group`, kdeps installs the whole pack, or the groups that your key covers.
 - `kdeps profile custom` lists the paid asset packs below the asset sets, with their prices. The ones that your key covers are ticked. Type `p1` to tick or untick the first one.
 - If you lose the key, get a new one at `https://kdeps.io/license/lost`. The old key continues to work.
+
+### What a paid package can do
+
+A paid package is code of its seller. Nobody at Kdeps reviews it. kdeps gives you two things to decide with: a list of what the package can do, and a question before each step that can change something.
+
+**The list.** kdeps.io reads the archive that the seller uploads, and kdeps reads the files again when it installs them. The seller does not write the list. The page of the package shows it, and so do `kdeps info`, `kdeps buy` and `kdeps install`:
+
+```text
+$ kdeps buy invoice-agency
+invoice-agency costs $15 a month.
+
+What it can do (kdeps.io read this from the files that the seller uploaded; the seller did not write it):
+  - Runs commands or scripts on your computer
+  - Sends requests over the internet
+  Internet addresses in its files: api.example.com
+  Settings and keys it reads: INVOICE_API_KEY
+  This is a reading of the files, not a safety check: a package can do things that the list does not show, and kdeps does not isolate the commands that a package runs.
+```
+
+The list names the kinds of step and tool in the files, the internet addresses in them, and the settings they read with `env()` or list in `.env.example`. It cannot know what a script does when it runs, and an address that a script builds is not in it.
+
+**The question.** When no `KDEPS_PERMISSION_MODE` is set, a workflow, an agency or a component that you bought runs in ask mode, and in that run a step asks too:
+
+- Each step that can change something asks one time in a run of kdeps: a command, a script, a request, a component that is not read-only. The question shows the step as its file has it. A yes is for that step until kdeps stops.
+- Each tool call of a model that can change something asks, as in [ask mode](/reference/agent-loop/tools#permission-modes).
+- In a chat, you answer at the prompt. In any other run at a terminal, kdeps asks on the terminal: `y` runs the step, `a` trusts the package, and any other key refuses.
+- With no one to answer, as on a server, in a container or in a scheduled run, kdeps refuses the step, and the error names the command below. A model gets only the read-only tools.
+- A component that you bought asks in the same way when a project of your own calls it. The rest of your project runs as before.
+
+`kdeps trust NAME` shows the list and asks you one time. After a yes, the package runs as your own projects do. Use `--yes` in a script. The yes is for the installed version: after `kdeps upgrade` the package asks again. `kdeps trust --remove NAME` makes it ask again, and `kdeps trust` lists the trusted packages. kdeps keeps the list in `~/.kdeps/trusted-packages.yaml`.
+
+- A mode that you set counts in place of the questions, for a trusted package too: `KDEPS_PERMISSION_MODE=danger-full-access` runs everything, and `read-only` refuses each step that can change something. See [Safety](/reference/safety).
+- A free package, a package from GitHub or a file, and your own projects do not ask: they run in the mode that you set, and with full access when you set none.
+- An asset pack does not ask. Its tools and recipes become assets of kdeps, and the mode of the run that uses them counts.
+- The questions let you see and refuse a step. They do not isolate it: a step that you let run has the rights of kdeps on your computer. Trust a package only when you trust its seller, or run it in a container or as a user with limited rights.
 
 ## Selling a package
 

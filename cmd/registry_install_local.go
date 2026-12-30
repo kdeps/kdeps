@@ -31,6 +31,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/license"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
@@ -284,6 +285,7 @@ func installFormula(cmd *cobra.Command, info *packageInfo, replaces string) erro
 	manifest.Name = name
 	manifest.Version = version
 	manifest.Source, manifest.Replaces = info.Source, replaces
+	manifest.Paid = license.IsPaidURL(info.TarballURL)
 	if info.Type != "" {
 		manifest.Type = info.Type
 	}
