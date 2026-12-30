@@ -142,7 +142,7 @@ const categories: MenuCategory[] = [
       items: [
         { title: 'CLI reference', desc: 'All commands and flags', link: '/reference/cli' },
         { title: 'Expression functions', desc: 'The full list of functions: get(), safe(), ...', link: '/reference/expression-functions' },
-        { title: 'Function calling', desc: 'The tools: block on a workflow chat resource', link: '/reference/tools' },
+        { title: 'Function calling', desc: 'The tools: block on a workflow chat resource', link: '/reference/workflow/tools' },
         { title: 'Security reference', desc: 'The chain of auth, rate-limit, and validation gates', link: '/reference/security' },
         { title: 'Management API', desc: 'HTTP endpoints to operate a kdeps host that runs', link: '/reference/management-api' },
         { title: 'Glossary', desc: 'Terms and concepts', link: '/reference/glossary' },

@@ -88,6 +88,26 @@ function observeReveals() {
   })
 }
 
+// Sections that moved to another page while their old page stayed. An old
+// link with one of these #sections goes to the page that has it now.
+const MOVED_SECTIONS: Record<string, [string, string[]]> = {
+  '/reference/resources/llm': ['/reference/workflow/tools', [
+    'tool-loop-behavior', 'longer-than-the-context-of-the-model',
+    'kdeps-tools-by-name', 'component-tools-opt-in-allowlist',
+  ]],
+  '/reference/workflow/input-sources': ['/reference/workflow/listeners', [
+    'ready-made-listeners', 'websocket', 'watch', 'folder', 'try-a-schedule',
+    'try-an-event', 'skip-an-event', 'run-status', 'fan-out',
+  ]],
+}
+
+function followMovedSection() {
+  const id = decodeURIComponent(location.hash.slice(1))
+  if (!id || document.getElementById(id)) return
+  const moved = MOVED_SECTIONS[location.pathname.replace(/\.html$/, '')]
+  if (moved && moved[1].includes(id)) location.replace(moved[0] + '#' + id)
+}
+
 export default {
   extends: DefaultTheme,
   enhanceApp({ app }) {
@@ -103,8 +123,8 @@ export default {
   },
   setup() {
     const route = useRoute()
-    onMounted(observeReveals)
-    watch(() => route.path, () => nextTick(observeReveals))
+    onMounted(() => { observeReveals(); followMovedSection() })
+    watch(() => route.path, () => nextTick(() => { observeReveals(); followMovedSection() }))
   },
   Layout() {
     return h(DefaultTheme.Layout, null, {
