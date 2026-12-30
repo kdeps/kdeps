@@ -970,3 +970,16 @@ html {
 .vp-doc span[style*='--shiki-dark:#666666'] { --shiki-dark: #8a8a8a !important; }
 .vp-doc span[style*='--shiki-dark:#758575'] { --shiki-dark: #8a9a8a !important; }
 .vp-doc span[style*='--shiki-dark:#6872AB'] { --shiki-dark: #7a84bd !important; }
+
+/* ── SCREENSHOTS AND RECORDINGS IN DOC PAGES ─────────── */
+.vp-doc .doc-shot { margin: 20px 0; }
+.vp-doc .doc-shot img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+}
+.vp-doc .doc-shot figcaption,
+.vp-doc .cast figcaption { font-size: 13.5px; color: var(--vp-c-text-2); }
+.vp-doc .doc-shot figcaption { margin-top: 8px; }
+.vp-doc .cast { margin: 20px 0; }
