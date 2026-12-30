@@ -64,7 +64,7 @@ component:
 
 | Input | Type | Required | Description |
 |---|---|---|---|
-| `source` | string | yes | Path of a file or a directory. For a page on the web, use [`web_scraper`](/reference/resources/web-scraper), or save the page with `http_request` (`saveTo`) and load the file |
+| `source` | string | yes | Path of a file or a directory. For a page on the web, use [`web_scraper`](/workflow/resources/web-scraper), or save the page with `http_request` (`saveTo`) and load the file |
 | `type` | string | no | One of the [types](#loader-types). Omitted types follow the file extension, and `text` is the type of any other file |
 | `columns` | array | no | CSV and Excel - column filter; empty loads all columns. For a data file: the fields of a record |
 | `records` | string | no | JSON, XML, YAML and TOML - where the records of the file are, such as `orders` or `Invoice.InvoiceLine`. One Document for each record |

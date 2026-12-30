@@ -38,10 +38,21 @@ chat:
 
 </div>
 
-A page that only renders with JavaScript comes back nearly empty. Use the [`browser`](/workflow/resources/browser) component for such a page.
+The text is in UTF-8, whatever charset the page has. A page that only renders with JavaScript comes back nearly empty. Get its JSON API with `http_request`, or use the [`browser`](/workflow/resources/browser) component.
+
+## Inputs
+
+| Input | Default | Description |
+|---|---|---|
+| `url` | (required) | The full address, with `https://`. An address that needs a login, and a private address, fail. |
+
+## Where it runs
+
+You do not install the component: it comes from the `components` asset set, and a `components/web_scraper/` folder of your own wins. It gets the page one time and keeps the title, the meta description, the headings, the paragraphs and the links.
+
+In a chat with `loop:`, the same tool is `web_scraper`, with the aliases `fetch`, `web_fetch`, `fetch_url` and `read_url`.
 
 ## Read next
 
-- [Web scraper component reference](/reference/resources/web-scraper) - every key, option and detail
 - [Search resources](/workflow/resources/search) - find URLs with `web_search` first
 - [HTTP client](/workflow/resources/http-client) - JSON APIs, auth, retry, cache
