@@ -34,7 +34,7 @@ func parse(text string) (*parser.Tree, error) { return parser.Parse(Source(text)
 // map(rows, {name: .name}) is an error there. Source puts ( ) around such an
 // object: map(rows, ({name: .name})).
 func Source(text string) string {
-	text = oneLineTexts(text)
+	text = filterCalls(oneLineTexts(text))
 	if !strings.Contains(text, "{") {
 		return text
 	}
@@ -75,6 +75,31 @@ func Source(text string) string {
 		}
 	}
 	write(len(runes), "")
+	return b.String()
+}
+
+// filterCalls writes a filter without brackets as a call: title | upper is
+// title | upper(), as in the templates of other languages. expr-lang reads a
+// name after | only as a call.
+func filterCalls(text string) string {
+	if !strings.Contains(text, "|") {
+		return text
+	}
+	tokens, err := lexer.Lex(file.NewSource(text))
+	if err != nil {
+		return text // the parser reports it
+	}
+	runes := []rune(text)
+	var b strings.Builder
+	written := 0
+	for i := 1; i+1 < len(tokens); i++ {
+		name := tokens[i]
+		if tokens[i-1].Is(lexer.Operator, "|") && name.Is(lexer.Identifier) && !tokens[i+1].Is(lexer.Bracket, "(") {
+			b.WriteString(string(runes[written:name.To]) + "()")
+			written = name.To
+		}
+	}
+	b.WriteString(string(runes[written:]))
 	return b.String()
 }
 
