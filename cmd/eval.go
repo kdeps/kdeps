@@ -71,6 +71,8 @@ with {{ }} in it works too. A text is printed as it is, and a list or a record
 as JSON. With no expression, kdeps eval reads one from each line that you type
 or pipe in, and a value that one line stores with set() is there for the next.
 
+kdeps functions lists the functions and finds one by what it does.
+
 Examples:
   # Try a function
   kdeps eval "slug('Hello World')"
@@ -213,7 +215,7 @@ func (s *evalSession) runAll(expressions []string, out, errOut io.Writer) error 
 func (s *evalSession) runLines(in io.Reader, out, errOut io.Writer, prompt bool) error {
 	if prompt {
 		fmt.Fprintln(errOut,
-			"Type an expression and press Enter. Ctrl+D or exit ends.")
+			"Type an expression and press Enter. Ctrl+D or exit ends. kdeps functions lists the functions.")
 	}
 	scanner := bufio.NewScanner(in)
 	scanner.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), evalMaxLine)

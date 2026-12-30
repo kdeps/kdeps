@@ -90,13 +90,25 @@ func detectPatternMistakes(workflow *domain.Workflow) []AnalysisIssue {
 }
 
 func unknownFunctionMessage(name string) string {
-	hint := "see https://kdeps.com/reference/expression-functions"
-	if use := otherLanguages(name); use != "" {
-		hint = "write " + use
-	} else if c := suggest.Closest(name, expression.Functions()); c != "" {
-		hint = fmt.Sprintf("did you mean %s()?", c)
+	hint := FunctionHint(name)
+	if hint == "" {
+		hint = "kdeps functions lists them, and so does https://kdeps.com/reference/expression-functions"
 	}
 	return fmt.Sprintf("an expression calls %s(), which is not a function of kdeps; %s", name, hint)
+}
+
+// FunctionHint says what to write in the place of name, which is not a
+// function of kdeps: how kdeps writes a function that other languages have
+// under this name, or the function with a name close to it. It is "" when
+// kdeps has nothing like it.
+func FunctionHint(name string) string {
+	if use := otherLanguages(name); use != "" {
+		return "write " + use
+	}
+	if c := suggest.Closest(name, expression.Functions()); c != "" {
+		return fmt.Sprintf("did you mean %s()?", c)
+	}
+	return ""
 }
 
 // otherLanguages returns how kdeps writes a function that other languages have

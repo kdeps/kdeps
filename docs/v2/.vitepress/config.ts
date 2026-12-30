@@ -311,6 +311,7 @@ export default defineConfig({
         items: [
           { text: 'CLI', link: '/reference/cli' },
           { text: 'Expression functions', link: '/reference/expression-functions' },
+          { text: 'Function list', link: '/reference/function-list' },
           { text: 'Security', link: '/reference/security' },
           { text: 'Glossary', link: '/reference/glossary' },
           { text: 'Troubleshooting', link: '/reference/troubleshooting' },
@@ -371,6 +372,7 @@ export default defineConfig({
             { text: 'Dev commands', link: '/reference/cli-dev' },
             { text: 'Machine commands', link: '/reference/cli-machine' },
             { text: 'Expression functions', link: '/reference/expression-functions' },
+            { text: 'Function list', link: '/reference/function-list' },
             { text: 'Expression operators', link: '/reference/expression-operators' },
             { text: 'Expression blocks', link: '/reference/expr-blocks' },
             { text: 'Management API', link: '/reference/management-api' },

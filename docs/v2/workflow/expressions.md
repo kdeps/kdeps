@@ -62,6 +62,8 @@ kdeps eval --set q='  Hello World ' "q | squish | slug"  # hello-world
 
 `--set` gives a value a name, as `set()` does in a step. See [`kdeps eval`](/reference/cli-dev#kdeps-eval).
 
+`kdeps functions` lists the functions, and `kdeps functions WORD` finds one by what it does: `kdeps functions duplicates` gives `uniq(list)` and `unique(list)`. See the [function list](/reference/function-list).
+
 ## A value with no braces
 
 In a value field, such as a field of `apiResponse`, kdeps must decide if a text is an expression or plain text. It reads the text as an expression when it has `get(`, `set(`, `info(`, `env(`, `len(` or `file(`, an operator such as `==` or `&&`, or a field access such as `input.name`. It keeps other text as it is.
