@@ -32,6 +32,7 @@ Start a project:
   kdeps run --dev
   kdeps add COMPONENT|chat|agent [ID]
   kdeps eval EXPRESSION
+  kdeps functions [NAME|WORD]
   kdeps test
   kdeps approve|reject [ID]
   kdeps model [NAME]

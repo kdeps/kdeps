@@ -2,6 +2,8 @@
 
 Every function available in kdeps expressions - usable in any field that supports <span v-pre>`{{ }}`</span> interpolation or in `expr` blocks.
 
+The [function list](/reference/function-list) has one line and an example for each of them. In a terminal, `kdeps functions` prints the names, `kdeps functions WORD` finds a function by what it does, and `kdeps eval "slug('Hello World')"` tries one.
+
 ## Find a function
 
 | You want to | Go to |

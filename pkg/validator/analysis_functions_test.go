@@ -47,7 +47,8 @@ func TestAnalyzeWorkflow_UnknownFunction(t *testing.T) {
 		msgs = append(msgs, issue.Message)
 	}
 	require.Len(t, msgs, 2)
-	assert.Contains(t, msgs[0], "nosuchthing(), which is not a function of kdeps; see https://")
+	assert.Contains(t, msgs[0],
+		"nosuchthing(), which is not a function of kdeps; kdeps functions lists them, and so does https://")
 	assert.Contains(t, msgs[1], "splitt(), which is not a function of kdeps; did you mean split()?")
 }
 
@@ -366,4 +367,10 @@ func TestAnalyzeWorkflow_DigestFunctions(t *testing.T) {
 func TestUnknownFunctionHint(t *testing.T) {
 	assert.Contains(t, validator.UnknownFunctionHint("slugify"),
 		"slugify(), which is not a function of kdeps; write slug(text)")
+}
+
+func TestFunctionHint(t *testing.T) {
+	assert.Equal(t, "write formatNumber(number, digits)", validator.FunctionHint("toFixed"))
+	assert.Equal(t, "did you mean slug()?", validator.FunctionHint("slugg"))
+	assert.Empty(t, validator.FunctionHint("frobnicate"))
 }

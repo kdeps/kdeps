@@ -395,7 +395,7 @@ var assetFreeCommands = []string{
 	"install", "update", "upgrade", "config", "uninstall", "list", "profile", "search", "info", "create", "verify",
 	"secret", "instrument", "token", "commands", "help", "completion", "__complete", "__completeNoDesc",
 	"model-guard", "approve", "reject", "mirror", "usage", "login", "logout", "license", "buy", "seller", "publish",
-	"eval",
+	"eval", "functions",
 }
 
 // commandSets are the asset sets each top-level command loads; a command
@@ -604,6 +604,7 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newValidateCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newSchemaCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newEvalCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newFunctionsCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newTestCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newRunCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newApproveCmd())

@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -70,6 +71,8 @@ Write the expression as it stands between {{ and }} in a workflow file. A text
 with {{ }} in it works too. A text is printed as it is, and a list or a record
 as JSON. With no expression, kdeps eval reads one from each line that you type
 or pipe in, and a value that one line stores with set() is there for the next.
+
+kdeps functions lists the functions and finds one by what it does.
 
 Examples:
   # Try a function
@@ -213,7 +216,7 @@ func (s *evalSession) runAll(expressions []string, out, errOut io.Writer) error 
 func (s *evalSession) runLines(in io.Reader, out, errOut io.Writer, prompt bool) error {
 	if prompt {
 		fmt.Fprintln(errOut,
-			"Type an expression and press Enter. Ctrl+D or exit ends.")
+			"Type an expression and press Enter. Ctrl+D or exit ends. kdeps functions lists the functions.")
 	}
 	scanner := bufio.NewScanner(in)
 	scanner.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), evalMaxLine)
@@ -312,6 +315,7 @@ func (s *evalSession) format(value interface{}) string {
 }
 
 func evalJSON(value interface{}, indent string) (string, error) {
+	value = evalPlain(reflect.ValueOf(value))
 	var buf strings.Builder
 	encoder := json.NewEncoder(&buf)
 	encoder.SetEscapeHTML(false)
@@ -330,4 +334,34 @@ var evalErrorPrefix = regexp.MustCompile(
 // from: the person wrote one expression and knows which.
 func evalError(err error) error {
 	return errors.New(evalErrorPrefix.ReplaceAllString(err.Error(), ""))
+}
+
+// evalPlain is a value that JSON can write: a record with keys of any kind,
+// which groupBy() gives, becomes a record with texts as keys.
+func evalPlain(value reflect.Value) interface{} {
+	for value.Kind() == reflect.Interface && !value.IsNil() {
+		value = value.Elem()
+	}
+	kind := value.Kind()
+	if kind == reflect.Invalid {
+		return nil
+	}
+	plain := func(t reflect.Type) bool {
+		return t.Kind() != reflect.Interface && t.Kind() != reflect.Map && t.Kind() != reflect.Slice
+	}
+	if kind == reflect.Map && (value.Type().Key().Kind() != reflect.String || !plain(value.Type().Elem())) {
+		record := make(map[string]interface{}, value.Len())
+		for item := value.MapRange(); item.Next(); {
+			record[fmt.Sprint(evalPlain(item.Key()))] = evalPlain(item.Value())
+		}
+		return record
+	}
+	if kind == reflect.Slice && !plain(value.Type().Elem()) {
+		list := make([]interface{}, value.Len())
+		for i := range list {
+			list[i] = evalPlain(value.Index(i))
+		}
+		return list
+	}
+	return value.Interface()
 }

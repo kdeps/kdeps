@@ -11,6 +11,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Change the model of a project | [`kdeps model llama3.2`](#kdeps-model) |
 | Find mistakes before a run | [`kdeps validate`](#kdeps-validate) |
 | Try an expression without a project | [`kdeps eval "slug('Hello World')"`](#kdeps-eval) |
+| Find the function for a task | [`kdeps functions duplicates`](#kdeps-functions) |
 | Run the project and reload on each save | [`kdeps run --dev`](#kdeps-run) |
 | See what a run does, and start nothing | [`kdeps run --plan`](#plan-a-run) |
 | Run the test cases of the project | [`kdeps test`](#kdeps-test) |
@@ -273,7 +274,43 @@ true
 17.5
 ```
 
-There is no request and no earlier step, so `input()` and `output()` give nothing: give such a value a name with `--set`. `env()` reads the variables of the shell, not the `.env` file of a project.
+[`kdeps functions`](#kdeps-functions) finds the function for a task. There is no request and no earlier step, so `input()` and `output()` give nothing: give such a value a name with `--set`. `env()` reads the variables of the shell, not the `.env` file of a project.
+
+## `kdeps functions`
+
+List the functions that an expression can call, find the one for a task, and show what a function takes and gives.
+
+```bash
+kdeps functions [NAME | WORD...] [flags]
+```
+
+| You write | You get |
+|---|---|
+| `kdeps functions` | The name of every function, group by group |
+| `kdeps functions formatMoney` | The arguments of one function, what it gives, and an example with its result. An argument with `?` can be left out |
+| `kdeps functions duplicates`, `kdeps functions list sort` | The functions that have every word in their name or description |
+| `kdeps functions "web addresses"` | The functions of one group |
+
+```text
+$ kdeps functions slug
+slug(text, separator?)
+  A text for a web address: small letters and digits with - between the words.
+
+  Group:    Text forms
+  Example:  slug('Crème Brûlée & Co.')
+  Gives:    creme-brulee-co
+
+  Try it:   kdeps eval "slug('Crème Brûlée & Co.')"
+  Docs:     https://kdeps.com/reference/function-list#text-forms
+```
+
+A name from another language gets the function of kdeps: `kdeps functions toFixed` says `write formatNumber(number, digits)`. The exit code is 1 when nothing matches.
+
+| Flag | Description |
+|------|-------------|
+| `--json` | Print the functions as JSON, for a script, an editor or a model: `name`, `signature`, `group`, `summary`, `example` and `result` |
+
+The same list is on the [function list](/reference/function-list) page.
 
 ## `kdeps test`
 
