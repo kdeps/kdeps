@@ -40,9 +40,9 @@ const componentsAssetSet = "components"
 //
 //nolint:gochecknoglobals // fixed table
 var assetModes = map[string]string{
-	"agent":    "agent mode",
-	"workflow": "workflow mode",
-	"both":     "workflow and agent mode",
+	"agent":    "the agent loop",
+	"workflow": "workflows",
+	"both":     "workflows and the agent loop",
 	"cli":      "the kdeps CLI",
 }
 
