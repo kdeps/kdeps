@@ -167,7 +167,7 @@ component:
 - kdeps waits until a file stops growing. It leaves out hidden files and unfinished downloads (`.part`, `.crdownload`, `.tmp`).
 - The files that are there at the first start run too. To leave them out, set `first: skip`.
 - kdeps remembers the files, so a restart does not run them again.
-- For the lines of one file that grows, such as a log, use [`file:`](/reference/workflow/input-sources#listeners).
+- For the lines of one file that grows, such as a log, use [`file:`](/reference/workflow/listeners).
 
 ## Hear when a service goes down
 
@@ -242,6 +242,6 @@ If a run fails, for example because Slack does not answer, the next look starts 
 
 ## Read next
 
-- [Input sources reference](/reference/workflow/input-sources#watch) - every key of `watch:`
+- [Input sources reference](/reference/workflow/listeners#watch) - every key of `watch:`
 - [Connectors](/workflow/resources/connectors) - where the message can go
 - [Keep it running](/deploy/keep-running) - start the agent with the computer

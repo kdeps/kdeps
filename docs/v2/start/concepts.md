@@ -37,6 +37,5 @@ event -> steps in requires: order -> targetActionId -> result
 
 ## Read next
 
-- [Full text](/reference/start/concepts) - every concept, grouped
 - [Execution flow](/workflow/execution-flow) - how kdeps finds the order of the steps
 - [Glossary](/reference/glossary) - each term in one sentence

@@ -31,6 +31,10 @@ my-agent/
 
 See [Input sources](/workflow/input-sources).
 
+If no step has `chat:`, kdeps downloads no model and starts no model server, so the API is ready at once. If a step has `chat:`, `kdeps run` downloads and starts each local model before the server is ready.
+
+`/health` needs no token. The `/_kdeps/*` management routes use `KDEPS_MANAGEMENT_TOKEN`. See [Security](/reference/security).
+
 ## The commands
 
 ```bash
@@ -46,4 +50,3 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 - [Resource catalog](/workflow/resources) - the kinds of step
 - [Execution flow](/workflow/execution-flow) - how kdeps finds the order
 - [workflow.yaml](/workflow/configuration) - the fields of the file
-- [kdeps workflow reference](/reference/workflow/) - every key, option and detail

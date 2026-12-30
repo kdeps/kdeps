@@ -475,7 +475,6 @@ Request
 
 ## See also
 
-- [Validation examples](/reference/validation-examples) - best practices and examples
 - [Expressions](/workflow/expressions) - expression syntax for conditions
 - [Resources overview](/workflow/resources) - resource structure
 - [Unified API](/workflow/data-access) - using `get()` in validations

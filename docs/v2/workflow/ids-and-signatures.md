@@ -142,7 +142,7 @@ The services differ in the header, the algorithm and the way they write the sign
 | Slack | `'v0=' + hmac(secret, 'v0:' + request.headers['X-Slack-Request-Timestamp'] + ':' + request.rawBody)`, header `X-Slack-Signature` |
 | A service that still signs with SHA-1 | `hmac(secret, request.rawBody, 'sha1')` |
 
-A [webhook listener](/reference/workflow/input-sources#listeners) checks a signature with `verify:` and needs none of this.
+A [webhook listener](/reference/workflow/listeners) checks a signature with `verify:` and needs none of this.
 
 ## Sign a request
 

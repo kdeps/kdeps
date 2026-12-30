@@ -354,6 +354,46 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `calendar_write` | Add, change or cancel an event in a calendar (`.ics` file or CalDAV server), and make the invitation |
 | `calendar_free` | Find free times for an appointment in one or more calendars |
 
+### Google AI cache tools
+
+Available when you set `google_api_key` in `~/.kdeps/config.yaml`. They manage Google AI CachedContent. If you put large context (documents, long system prompts) in the cache first, repeated calls are faster and cost less.
+
+| Tool | Description |
+|------|-------------|
+| `google_cache_create` | Create a Google AI CachedContent resource. Returns the cache name to use in `googleCachedContent` on a `chat:` resource. |
+| `google_cache_delete` | Delete a CachedContent resource by name. |
+| `google_cache_list` | List all cached content names in the current project. |
+
+**Typical flow:**
+
+```text
+1. Agent calls google_cache_create with a large document
+2. Google AI returns a CachedContent name (e.g. "cachedContents/abc123")
+3. Agent calls google_cache_list to confirm the cache exists
+4. Subsequent chat: resources reference the name via googleCachedContent
+5. Agent calls google_cache_delete when the cache is no longer needed
+```
+
+The three tools are `http:` blocks in their tool assets: one call each to `https://generativelanguage.googleapis.com/v1beta/cachedContents`, with the key in the `x-goog-api-key` header. Without `GOOGLE_API_KEY` the agent does not list them and a kdeps API call returns `<tool>: required environment variables are not set`.
+
+```yaml
+# google_cache_create arguments
+model: gemini-2.5-flash   # "models/" is added when missing
+content: "<the long system prompt to cache>"   # Gemini rejects fewer than 1024 tokens
+ttl: 3600s                # seconds with an s suffix; default 3600s (one hour)
+```
+
+Use `google_cache_delete` to remove a cache before its `ttl` ends and avoid storage charges.
+
+## Agent session tools on the API
+
+These tools read or change the state of the active agent session. The tools routes serve them, and the call runs the same closure the agent uses:
+
+- `judge_verdict` - judge verdict state
+- `identity_get`, `load_skill`, `load_tools` - agent identity, skill loading, and loading tool definitions on demand
+
+A call with no agent session running returns `<tool>: no active agent session (agent-mode tool)`. They have no workflow component, so they are not in `components/`.
+
 ## Harness reminders
 
 `remind: true` on a harness section puts its text onto every prompt and every tool result. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).

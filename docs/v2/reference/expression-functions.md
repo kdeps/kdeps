@@ -22,6 +22,7 @@ Every function available in kdeps expressions - usable in any field that support
 | Select one of two values | [Conditional logic](#conditional-logic) |
 | Use the current item of `items:` | [Iteration functions](#iteration-functions) |
 | Keep or clear the data of one caller | [Session functions](#session-functions) |
+| Keep a fact from one run to the next | [Memory functions](#memory-functions) |
 
 ## Core functions
 
@@ -253,7 +254,7 @@ map(htmlFind(get('page').body, 'a', 'https://go.dev/doc/'), #.href)   # every li
 ```
 
 ### hmacSHA256(key, data)
-Returns the hex HMAC-SHA256 of `data` keyed with `key`. For SHA-1, SHA-512 or a signature in base64, use [`hmac()`](#hmac-key-data-algorithm-encoding). Webhook providers sign the raw body this way. Compare against their signature header in a `validations.check`. A [webhook listener](/reference/workflow/input-sources#listeners) checks the signature with `verify:` instead.
+Returns the hex HMAC-SHA256 of `data` keyed with `key`. For SHA-1, SHA-512 or a signature in base64, use [`hmac()`](#hmac-key-data-algorithm-encoding). Webhook providers sign the raw body this way. Compare against their signature header in a `validations.check`. A [webhook listener](/reference/workflow/listeners) checks the signature with `verify:` instead.
 
 - **key**: The shared secret.
 - **data**: The signed text, usually `request.rawBody`.
@@ -302,7 +303,7 @@ session()                    # Get all session data
 Deletes every value of the session. Use it for a logout.
 
 ### RenewSession()
-Gives the session a new ID and keeps its values. Use it for a login, before the first `set()`. See [Log in and log out](/reference/workflow/sessions#log-in-and-log-out).
+Gives the session a new ID and keeps its values. Use it for a login, before the first `set()`. See [Log in and log out](/workflow/sessions#log-in-and-log-out).
 
 ```yaml
 # resources/logout.yaml (part)
@@ -318,6 +319,54 @@ Deletes the conversation that a chat of this workflow keeps for this `loop.sessi
 before:
   - set('deleted', forgetChat(info('sessionId')))
 ```
+
+## Memory functions
+
+A workflow can keep facts from one run to the next. These functions work in each expression, in `before:`, `after:` and in a prompt. No flag is necessary:
+
+| Function | Description |
+|---|---|
+| `memory_save(key, value)` | Save a value. A value that is not a text is saved as JSON. Returns `true`, or `false` when the note cannot be written |
+| `memory_search(query)` | The entries that match, best first |
+| `memory_list()` | All entries |
+| `memory_delete(key)` | Delete one entry |
+
+An entry has the fields `key`, `value`, `type`, `createdAt` and `updatedAt`. For example, `memory_search('color')[0].value` is the best match, and `map(memory_list(), .key)` lists the keys.
+
+Each entry is a note in the knowledge vault: `~/.kdeps/notes/projects/<project>/memory/`. The project is the folder that you start kdeps in. All callers of the workflow share one memory. For values of one caller, use [`set(..., 'session')`](/workflow/sessions).
+
+<div v-pre>
+
+```yaml
+# resources/llm.yaml
+actionId: llm
+before:
+  - memory_save('last_query', get('q'))
+chat:
+  model:
+    name: llama3.2:1b
+  context:
+    prompt: |
+      Previous questions: {{ map(memory_search('last_query'), .value) }}
+      Answer: {{ get('q') }}
+```
+
+</div>
+
+```yaml
+# resources/response.yaml
+actionId: response
+flow:
+  requires: [llm]
+before:
+  - memory_save('last_response', get('llm').message.content)
+apiResponse:
+  success: true
+  response:
+    answer: get('llm').message.content
+```
+
+To give a chat with `loop:` this memory, set [`loop.memory: true`](/workflow/agent-loop/memory), or start any workflow with `kdeps run --memory`.
 
 ## Array operations
 

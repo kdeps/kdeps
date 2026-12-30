@@ -187,6 +187,6 @@ The `browser_cdp` listener connects to a Chrome that runs with `--remote-debuggi
 
 ## See also
 
-- [Web scraper](/reference/resources/web-scraper) - page text with no browser
+- [Web scraper](/workflow/resources/web-scraper) - page text with no browser
 - [Listeners](/reference/workflow/input-sources) - `poll:` and `browser_cdp`
 - [Resources overview](/workflow/resources) - all resource types

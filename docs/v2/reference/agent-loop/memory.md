@@ -202,7 +202,7 @@ kdeps classifies entries automatically by key pattern, with the rules in the `me
 The steps of a workflow can use the same memory. No flag or setting is necessary.
 
 - A chat with `tools.list` can name `memory_save`, `memory_search`, `memory_delete` and `memory_query`.
-- Expressions have `memory_save(key, value)`, `memory_search(query)`, `memory_list()` and `memory_delete(key)`. See [Memory functions](/reference/workflow/#memory-functions).
+- Expressions have `memory_save(key, value)`, `memory_search(query)`, `memory_list()` and `memory_delete(key)`. See [Memory functions](/reference/expression-functions#memory-functions).
 
 `kdeps test` gives the evals an empty memory of their own. They do not read or change your notes.
 

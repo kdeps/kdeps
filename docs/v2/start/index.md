@@ -55,6 +55,5 @@ You can also use a cloud model, such as Claude or GPT. That is one setting on yo
 
 ## Read next
 
-- [Full text](/reference/start/) - the complete page, with the smallest example
 - [Why kdeps?](/start/why-kdeps) - when a workflow is the correct tool
 - [Examples](/examples/) - complete projects that you can copy

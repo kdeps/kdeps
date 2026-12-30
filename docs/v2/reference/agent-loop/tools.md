@@ -3,7 +3,7 @@
 This page lists every field and option. The [overview](/workflow/agent-loop/tools) shows what it does and a first example.
 
 
-The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools that the LLM can call without any YAML configuration. kdeps registers tools that need credentials only when you set the related environment variable. Workflow `tools:` blocks are [function calling](/reference/tools), a different page.
+The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools that the LLM can call without any YAML configuration. kdeps registers tools that need credentials only when you set the related environment variable. Workflow `tools:` blocks are [function calling](/reference/workflow/tools), a different page.
 
 | Family | Tools | Page |
 |---|---|---|
@@ -147,7 +147,7 @@ http:
   url: "https://api.wolframalpha.com/v1/result?i={{urlquery .args.query}}&appid={{urlquery .env.APP_ID}}"
 ```
 
-`wolfram_alpha` is on the `web-call-budget` event's `tools:` list: a repeat call with the same arguments reuses the turn's answer, and each distinct call counts against the budget. Add a declared tool to this list for the same behavior. See [call-budget events](/reference/agent-loop/events-guards#call-budget-events).
+`wolfram_alpha` is on the `web-call-budget` event's `tools:` list: a repeat call with the same arguments reuses the turn's answer, and each distinct call counts against the budget. Add a declared tool to this list for the same behavior. See [call-budget events](/workflow/agent-loop/events-guards#call-budget-events).
 
 ```yaml
 # tools/cohere_rerank.yaml (shipped, abridged): JSON body and a templated result

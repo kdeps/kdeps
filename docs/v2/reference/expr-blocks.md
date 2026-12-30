@@ -4,7 +4,7 @@
 
 - The lines run in order, from the first to the last.
 - A line usually calls `set()` to store a value. The action and the later steps read it with `get()`.
-- A line can also be an [inline action](/reference/workflow/inline-resources), such as an HTTP request.
+- A line can also be an [inline action](/workflow/inline-resources), such as an HTTP request.
 
 ## Find it on this page
 

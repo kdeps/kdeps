@@ -268,6 +268,5 @@ One `httpClient` POST carrying the eight inputs to the `sql_ops` tool, then an `
 
 ## See also
 
-- [SQL examples](/reference/sql-examples) - user lookup, analytics, multi-database sync, LLM-enhanced search
 - [Python resource](/workflow/resources/python) - data processing scripts
 - [Components](/agencies/components) - how shipped components load

@@ -122,7 +122,7 @@ func (l *Loop) runWorkerIn(space *worktree.Copy, req subagent.Request) (string, 
 	if err != nil {
 		return "", err
 	}
-	cfg := l.sideLoopConfig("", l.subagentRounds())
+	cfg := l.subagentLoopConfig("")
 	cfg.OnToolCall = l.toldOfSubagentCall
 	cfg.PermissionMode = l.config.PermissionMode
 	cfg.Approver = l.workerApprover()
