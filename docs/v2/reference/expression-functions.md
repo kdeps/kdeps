@@ -10,6 +10,7 @@ Every function available in kdeps expressions - usable in any field that support
 | Read the request, a secret, or the output of a step | [Input/Output functions](#input-output-functions) |
 | Make or read JSON, or give a default | [Data handling functions](#data-handling-functions) |
 | Filter, sort, count or sum a list | [Array operations](#array-operations) |
+| Cut a list into parts, get the fields of records, compare lists, or get statistics | [Lists](#lists) |
 | Read or write CSV, XML, YAML, TOML or JSONL | [CSV and tables](#csv-and-tables) and [Data files](#data-files) |
 | Change Markdown and HTML, or draw a chart | [Markdown and HTML](#markdown-and-html) and [Charts](#charts) |
 | Say what changed between two texts, tables or records | [Compare](#compare) |
@@ -1198,6 +1199,47 @@ Trigonometry, with the angle in radians. `radians(degrees)` and `degrees(radians
 sin(radians(30))        # 0.5
 degrees(atan2(1, 1))    # 45
 ```
+
+## Lists
+
+Functions for parts of a list, the fields of records, sets and statistics. The name of a field is a text in quotes and can have dots (`'customer.country'`). A list that is not there counts as an empty list. See [Lists of records](/workflow/lists) for a guide.
+
+| Function | Result |
+|---|---|
+| `range(5)`, `range(2, 6)`, `range(0, 100, 25)` | A list of numbers, the end included. A start after the end counts down |
+| `chunk(list, 10)` | Lists of 10 items. The last one can be shorter |
+| `window(list, 2)`, `window(list, 2, 2)` | Each run of 2 items that follow each other. The third argument is how far the next run starts |
+| `drop(list, 2)` | The list without its first 2 items |
+| `nth(list, 0)`, `nth(list, -1)` | The item at a place, from 0, or from the end. `null` when the list is too short |
+| `zip(a, b, ...)` | Item 1 of each list, then item 2 of each. A shorter list gives `null` |
+| `transpose(rows)` | The columns of a list of rows as rows |
+| `pluck(list, 'field')` | The field of each record. `null` for a record without it |
+| `pick(record, 'a', 'b')`, `omit(record, 'a')` | A record with only these fields, or without them. Also for a list of records, and with the fields as one list |
+| `keyBy(list, 'field')` | A record with each item under the value of its field |
+| `countBy(list)`, `countBy(list, 'field')` | A record: each value with how many times it is there |
+| `minBy(list, 'field')`, `maxBy(list, 'field')` | The record with the lowest or the highest number in the field |
+| `unique(list)`, `uniqBy(list, 'field')` | Each value one time, or the first record for each value of a field |
+| `compact(list)` | The list without `null`, empty texts, empty lists and empty records. `0` and `false` stay |
+| `without(list, value, ...)` | The list without these values |
+| `difference(list, other, ...)` | The items of the first list that no other list has |
+| `intersection(list, other, ...)` | The items that all lists have, each one time |
+| `union(list, other, ...)` | The items of all lists, each one time |
+| `includes(list, value)` | `true` when the list has the value. Also for a text and a part of it, and a record and the name of a field |
+| `append(list, value, ...)`, `prepend(list, value, ...)` | A new list with the values at the end or at the start |
+| `product(list)`, `runningTotal(list)` | All numbers multiplied; the sum up to each place |
+| `variance(list)`, `stddev(list)` | How far the numbers are from their mean, for a sample. With `'population'` as the second argument, for a whole group |
+| `percentile(list, 90)` | The value below which 90 percent of the numbers are. 50 is the median |
+| `mode(list)` | The values that are there the most times, as a list |
+| `stats(list)` | `{count, sum, min, max, mean, median, stddev}` |
+
+```yaml
+chunk(range(1, 5), 2)                      # [[1, 2], [3, 4], [5]]
+fromPairs(zip(['tea', 'milk'], [3, 2]))    # {tea: 3, milk: 2}
+countBy(get('orders'), 'city')             # {Bergen: 1, Oslo: 2}
+stddev(pluck(get('orders'), 'total'))      # a number in a text counts as a number
+```
+
+The number 1 and 1.0 are the same value for these functions, and the text `'1'` is another one. The statistics leave out an item without a value (`null`). A text that holds no number stops the run with an error that names it.
 
 ## Text forms
 
