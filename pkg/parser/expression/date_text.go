@@ -28,6 +28,8 @@ import (
 	"time"
 
 	"github.com/expr-lang/expr"
+
+	"github.com/kdeps/kdeps/v3/pkg/amount"
 )
 
 const (
@@ -240,7 +242,9 @@ func duration(args ...any) (any, error) {
 	})
 	d, err := time.ParseDuration(hours)
 	if err != nil {
-		return nil, fmt.Errorf("invalid argument for duration: %q; write 90m, 24h, 7d or 1w", text)
+		if d, err = amount.ParseDuration(text); err != nil {
+			return nil, fmt.Errorf("invalid argument for duration: %w", err)
+		}
 	}
 	return d, nil
 }

@@ -7,5 +7,11 @@
   "daysShort": ["søn.", "man.", "tirs.", "ons.", "tors.", "fre.", "lør."],
   "dayHalves": ["AM", "PM"],
   "group": ".",
-  "decimal": ","
+  "decimal": ",",
+  "money": "# $",
+  "percent": "# %",
+  "symbols": {"USD": "USD", "JPY": "JP¥", "CAD": "CAD", "AUD": "AU$", "DKK": "kr.", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0 t", "00 t", "000 t", "0 mio.", "00 mio.", "000 mio.", "0 mia.", "00 mia.", "000 mia.", "0 bio.", "00 bio.", "000 bio."],
+  "relative": {"now": "nu", "past": {"year": {"other": "for {0} år siden"}, "month": {"one": "for {0} måned siden", "other": "for {0} måneder siden"}, "week": {"one": "for {0} uge siden", "other": "for {0} uger siden"}, "day": {"one": "for {0} dag siden", "other": "for {0} dage siden"}, "hour": {"one": "for {0} time siden", "other": "for {0} timer siden"}, "minute": {"one": "for {0} minut siden", "other": "for {0} minutter siden"}, "second": {"one": "for {0} sekund siden", "other": "for {0} sekunder siden"}}, "future": {"year": {"other": "om {0} år"}, "month": {"one": "om {0} måned", "other": "om {0} måneder"}, "week": {"one": "om {0} uge", "other": "om {0} uger"}, "day": {"one": "om {0} dag", "other": "om {0} dage"}, "hour": {"one": "om {0} time", "other": "om {0} timer"}, "minute": {"one": "om {0} minut", "other": "om {0} minutter"}, "second": {"one": "om {0} sekund", "other": "om {0} sekunder"}}},
+  "durations": {"long": {"year": {"other": "{0} år"}, "month": {"one": "{0} måned", "other": "{0} måneder"}, "week": {"one": "{0} uge", "other": "{0} uger"}, "day": {"one": "{0} dag", "other": "{0} dage"}, "hour": {"one": "{0} time", "other": "{0} timer"}, "minute": {"one": "{0} minut", "other": "{0} minutter"}, "second": {"one": "{0} sekund", "other": "{0} sekunder"}, "millisecond": {"one": "{0} millisekund", "other": "{0} millisekunder"}}, "short": {"year": {"other": "{0} år"}, "month": {"one": "{0} md.", "other": "{0} mdr."}, "week": {"one": "{0} uge", "other": "{0} uger"}, "day": {"one": "{0} dag", "other": "{0} dage"}, "hour": {"other": "{0} t."}, "minute": {"other": "{0} min."}, "second": {"other": "{0} sek."}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"other": "{0} år"}, "month": {"other": "{0} m"}, "week": {"other": "{0} u"}, "day": {"other": "{0} d"}, "hour": {"other": "{0} t"}, "minute": {"other": "{0} m"}, "second": {"other": "{0} s"}, "millisecond": {"other": "{0} ms"}}}
 }

@@ -8,5 +8,11 @@
   "dayHalves": ["AM", "PM"],
   "group": " ",
   "decimal": ",",
-  "groupFrom": 5
+  "groupFrom": 5,
+  "money": "# $",
+  "percent": "#%",
+  "symbols": {"AUD": "AU$", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0 tuh", "00 tuh", "000 tuh", "0 mln", "00 mln", "000 mln", "0 mld", "00 mld", "000 mld", "0 trln", "00 trln", "000 trln"],
+  "relative": {"now": "nüüd", "past": {"year": {"other": "{0} aasta eest"}, "month": {"other": "{0} kuu eest"}, "week": {"other": "{0} nädala eest"}, "day": {"other": "{0} päeva eest"}, "hour": {"other": "{0} tunni eest"}, "minute": {"other": "{0} minuti eest"}, "second": {"other": "{0} sekundi eest"}}, "future": {"year": {"other": "{0} aasta pärast"}, "month": {"other": "{0} kuu pärast"}, "week": {"other": "{0} nädala pärast"}, "day": {"other": "{0} päeva pärast"}, "hour": {"other": "{0} tunni pärast"}, "minute": {"other": "{0} minuti pärast"}, "second": {"other": "{0} sekundi pärast"}}},
+  "durations": {"long": {"year": {"one": "{0} aasta", "other": "{0} aastat"}, "month": {"one": "{0} kuu", "other": "{0} kuud"}, "week": {"one": "{0} nädal", "other": "{0} nädalat"}, "day": {"one": "{0} ööpäev", "other": "{0} ööpäeva"}, "hour": {"one": "{0} tund", "other": "{0} tundi"}, "minute": {"one": "{0} minut", "other": "{0} minutit"}, "second": {"one": "{0} sekund", "other": "{0} sekundit"}, "millisecond": {"one": "{0} millisekund", "other": "{0} millisekundit"}}, "short": {"year": {"other": "{0} a"}, "month": {"one": "{0} kuu", "other": "{0} kuud"}, "week": {"other": "{0} näd"}, "day": {"one": "{0} päev", "other": "{0} päeva"}, "hour": {"other": "{0} t"}, "minute": {"other": "{0} min"}, "second": {"other": "{0} sek"}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"other": "{0} a"}, "month": {"other": "{0} k"}, "week": {"other": "{0} n"}, "day": {"other": "{0} p"}, "hour": {"other": "{0} t"}, "minute": {"other": "{0} min"}, "second": {"other": "{0} s"}, "millisecond": {"other": "{0} ms"}}}
 }

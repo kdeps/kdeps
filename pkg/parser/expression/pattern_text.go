@@ -180,11 +180,16 @@ func (wordEdge) Visit(node *ast.Node) {
 // not have. A doubt runs, and does not do what the line shows: replace() or
 // split() with a pattern.
 func PatternProblems(expression string) ([]string, []string) {
+	v := &patternCheck{}
+	if hasComment(expression) {
+		v.doubts = append(v.doubts, fmt.Sprintf("the expression %q has //, which starts a comment: kdeps does "+
+			"not read the rest of the line. For a division without a fraction, write int(a / b)",
+			strings.TrimSpace(expression)))
+	}
 	tree, err := parse(strings.TrimSpace(expression))
 	if err != nil {
-		return nil, nil
+		return nil, v.doubts
 	}
-	v := &patternCheck{}
 	ast.Walk(&tree.Node, v)
 	return v.mistakes, v.doubts
 }
@@ -214,6 +219,7 @@ func (v *patternCheck) Visit(node *ast.Node) {
 
 func (v *patternCheck) call(name string, args []ast.Node) {
 	v.mistakes = append(v.mistakes, digestMistakes(name, args)...)
+	v.mistakes = append(v.mistakes, amountMistakes(name, args)...)
 	const textAndPattern = 2
 	if len(args) < textAndPattern {
 		return

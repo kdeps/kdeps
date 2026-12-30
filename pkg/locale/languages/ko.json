@@ -7,5 +7,11 @@
   "daysShort": ["일", "월", "화", "수", "목", "금", "토"],
   "dayHalves": ["오전", "오후"],
   "group": ",",
-  "decimal": "."
+  "decimal": ".",
+  "money": "$#",
+  "percent": "#%",
+  "symbols": {"USD": "US$", "JPY": "JP¥", "AUD": "AU$", "PHP": "PHP"},
+  "compact": ["0천", "0만", "00만", "000만", "0000만", "0억", "00억", "000억", "0000억", "0조", "00조", "000조"],
+  "relative": {"now": "지금", "past": {"year": {"other": "{0}년 전"}, "month": {"other": "{0}개월 전"}, "week": {"other": "{0}주 전"}, "day": {"other": "{0}일 전"}, "hour": {"other": "{0}시간 전"}, "minute": {"other": "{0}분 전"}, "second": {"other": "{0}초 전"}}, "future": {"year": {"other": "{0}년 후"}, "month": {"other": "{0}개월 후"}, "week": {"other": "{0}주 후"}, "day": {"other": "{0}일 후"}, "hour": {"other": "{0}시간 후"}, "minute": {"other": "{0}분 후"}, "second": {"other": "{0}초 후"}}},
+  "durations": {"long": {"year": {"other": "{0}년"}, "month": {"other": "{0}개월"}, "week": {"other": "{0}주"}, "day": {"other": "{0}일"}, "hour": {"other": "{0}시간"}, "minute": {"other": "{0}분"}, "second": {"other": "{0}초"}, "millisecond": {"other": "{0}밀리초"}}, "short": {"year": {"other": "{0}년"}, "month": {"other": "{0}개월"}, "week": {"other": "{0}주"}, "day": {"other": "{0}일"}, "hour": {"other": "{0}시간"}, "minute": {"other": "{0}분"}, "second": {"other": "{0}초"}, "millisecond": {"other": "{0}ms"}}, "narrow": {"year": {"other": "{0}년"}, "month": {"other": "{0}개월"}, "week": {"other": "{0}주"}, "day": {"other": "{0}일"}, "hour": {"other": "{0}시간"}, "minute": {"other": "{0}분"}, "second": {"other": "{0}초"}, "millisecond": {"other": "{0}ms"}}}
 }

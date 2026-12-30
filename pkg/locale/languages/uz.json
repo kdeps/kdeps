@@ -8,5 +8,11 @@
   "daysShort": ["Yak", "Dush", "Sesh", "Chor", "Pay", "Jum", "Shan"],
   "dayHalves": ["TO", "TK"],
   "group": " ",
-  "decimal": ","
+  "decimal": ",",
+  "money": "# $",
+  "percent": "#%",
+  "symbols": {"USD": "US$", "JPY": "JP¥", "PHP": "PHP"},
+  "compact": ["0 ming", "00 ming", "000 ming", "0 mln", "00 mln", "000 mln", "0 mlrd", "00 mlrd", "000 mlrd", "0 trln", "00 trln", "000 trln"],
+  "relative": {"now": "hozir", "past": {"year": {"other": "{0} yil oldin"}, "month": {"other": "{0} oy oldin"}, "week": {"other": "{0} hafta oldin"}, "day": {"other": "{0} kun oldin"}, "hour": {"other": "{0} soat oldin"}, "minute": {"other": "{0} daqiqa oldin"}, "second": {"other": "{0} soniya oldin"}}, "future": {"year": {"other": "{0} yildan keyin"}, "month": {"other": "{0} oydan keyin"}, "week": {"other": "{0} haftadan keyin"}, "day": {"other": "{0} kundan keyin"}, "hour": {"other": "{0} soatdan keyin"}, "minute": {"other": "{0} daqiqadan keyin"}, "second": {"other": "{0} soniyadan keyin"}}},
+  "durations": {"long": {"year": {"other": "{0} yil"}, "month": {"other": "{0} oy"}, "week": {"other": "{0} hafta"}, "day": {"other": "{0} kun"}, "hour": {"other": "{0} soat"}, "minute": {"other": "{0} daqiqa"}, "second": {"other": "{0} soniya"}, "millisecond": {"other": "{0} millisoniya"}}, "short": {"year": {"other": "{0} yil"}, "month": {"other": "{0} oy"}, "week": {"other": "{0} hafta"}, "day": {"other": "{0} kun"}, "hour": {"other": "{0} soat"}, "minute": {"other": "{0} daq."}, "second": {"other": "{0} son."}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"other": "{0} yil"}, "month": {"other": "{0} oy"}, "week": {"other": "{0} hafta"}, "day": {"other": "{0} kun"}, "hour": {"other": "{0} soat"}, "minute": {"other": "{0} daq."}, "second": {"other": "{0} s"}, "millisecond": {"other": "{0} ms"}}}
 }

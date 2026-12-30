@@ -7,5 +7,11 @@
   "daysShort": ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"],
   "dayHalves": ["ق.ظ.", "ب.ظ."],
   "group": ",",
-  "decimal": "."
+  "decimal": ".",
+  "money": "$ #",
+  "percent": "#%",
+  "symbols": {"CNY": "¥CN", "CAD": "$CA", "NZD": "$NZ", "MXN": "$MX", "HKD": "$HK", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0 هزار", "00 هزار", "000 هزار", "0 میلیون", "00 میلیون", "000 میلیون", "0 میلیارد", "00 میلیارد", "000 میلیارد", "0 تریلیون", "00 تریلیون", "000 تریلیون"],
+  "relative": {"now": "اکنون", "past": {"year": {"other": "{0} سال پیش"}, "month": {"other": "{0} ماه پیش"}, "week": {"other": "{0} هفته پیش"}, "day": {"other": "{0} روز پیش"}, "hour": {"other": "{0} ساعت پیش"}, "minute": {"other": "{0} دقیقه پیش"}, "second": {"other": "{0} ثانیه پیش"}}, "future": {"year": {"other": "{0} سال بعد"}, "month": {"other": "{0} ماه بعد"}, "week": {"other": "{0} هفته بعد"}, "day": {"other": "{0} روز دیگر"}, "hour": {"other": "{0} ساعت بعد"}, "minute": {"other": "{0} دقیقه بعد"}, "second": {"other": "{0} ثانیه بعد"}}},
+  "durations": {"long": {"year": {"other": "{0} سال"}, "month": {"other": "{0} ماه"}, "week": {"other": "{0} هفته"}, "day": {"other": "{0} روز"}, "hour": {"other": "{0} ساعت"}, "minute": {"other": "{0} دقیقه"}, "second": {"other": "{0} ثانیه"}, "millisecond": {"other": "{0} میلی‌ثانیه"}}, "short": {"year": {"other": "{0} سال"}, "month": {"other": "{0} ماه"}, "week": {"other": "{0} هفته"}, "day": {"other": "{0} روز"}, "hour": {"other": "{0} ساعت"}, "minute": {"other": "{0} دقیقه"}, "second": {"other": "{0} ثانیه"}, "millisecond": {"other": "{0} میلی‌ثانیه"}}, "narrow": {"year": {"other": "{0} سال"}, "month": {"other": "{0} ماه"}, "week": {"other": "{0} هفته"}, "day": {"other": "{0} روز"}, "hour": {"other": "{0}h"}, "minute": {"other": "{0}m"}, "second": {"other": "{0}s"}, "millisecond": {"other": "{0}ms"}}}
 }

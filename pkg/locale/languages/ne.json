@@ -8,5 +8,11 @@
   "dayHalves": ["पूर्वाह्न", "अपराह्न"],
   "group": ",",
   "decimal": ".",
-  "pairs": true
+  "pairs": true,
+  "money": "$ #",
+  "percent": "#%",
+  "symbols": {"USD": "US$", "JPY": "JP¥", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0 हजार", "00 हजार", "0 लाख", "00 लाख", "0 करोड", "00 करोड", "0 अरब", "00 अरब", "0 खरब", "00 खरब", "0 शंख", "00 शंख"],
+  "relative": {"now": "अहिले", "past": {"year": {"other": "{0} वर्ष अघि"}, "month": {"other": "{0} महिना पहिले"}, "week": {"other": "{0} हप्ता पहिले"}, "day": {"other": "{0} दिन पहिले"}, "hour": {"other": "{0} घण्टा पहिले"}, "minute": {"other": "{0} मिनेट पहिले"}, "second": {"other": "{0} सेकेन्ड पहिले"}}, "future": {"year": {"other": "{0} वर्षमा"}, "month": {"other": "{0} महिनामा"}, "week": {"other": "{0} हप्तामा"}, "day": {"other": "{0} दिनमा"}, "hour": {"other": "{0} घण्टामा"}, "minute": {"other": "{0} मिनेटमा"}, "second": {"other": "{0} सेकेन्डमा"}}},
+  "durations": {"long": {"year": {"other": "{0} वर्ष"}, "month": {"other": "{0} महिना"}, "week": {"other": "{0} हप्ता"}, "day": {"other": "{0} दिन"}, "hour": {"other": "{0} घण्टा"}, "minute": {"other": "{0} मिनेट"}, "second": {"other": "{0} सेकेन्ड"}, "millisecond": {"other": "{0} मिली सेकेन्ड"}}, "short": {"year": {"other": "{0} वर्ष"}, "month": {"other": "{0} महिना"}, "week": {"other": "{0} हप्ता"}, "day": {"other": "{0} दिन"}, "hour": {"other": "{0} घण्टा"}, "minute": {"other": "{0} मिनेट"}, "second": {"other": "{0} सेकेन्ड"}, "millisecond": {"other": "{0} मि.से."}}, "narrow": {"year": {"other": "{0} वर्ष"}, "month": {"other": "{0} महिना"}, "week": {"other": "{0} हप्ता"}, "day": {"other": "{0} दिन"}, "hour": {"other": "{0} घण्टा"}, "minute": {"other": "{0} मिनेट"}, "second": {"other": "{0} सेकेन्ड"}, "millisecond": {"other": "{0}मि.से."}}}
 }

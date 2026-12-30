@@ -58,6 +58,7 @@ func (e *Evaluator) evaluateDirect(
 	options = append(options, dateOptions()...)
 	options = append(options, sortedMapOptions()...)
 	options = append(options, characterOptions()...)
+	options = append(options, amountOptions()...)
 	if e.api != nil && e.api.Input != nil {
 		options = append(options, expr.Patch(inputField{}))
 	}
@@ -73,6 +74,10 @@ func (e *Evaluator) evaluateDirect(
 	if err != nil {
 		return nil, runError(err.Error(), fmt.Errorf(
 			"expression execution failed: %w%s", err, explainNilFetch(err, exprStr, evalEnv)))
+	}
+
+	if err = notANumber(result); err != nil {
+		return nil, fmt.Errorf("expression execution failed: %w", err)
 	}
 
 	// Debug: Print expression evaluation

@@ -196,7 +196,7 @@ func patternNames(name string) string {
 		return "extract(text, 'phone')"
 	case "numbers", "extractnumbers", "findnumbers", "parsenumbers", "digits":
 		return "extract(text, 'number')"
-	case "amounts", "prices", "money", "extractamounts", "parsemoney", "parseprice":
+	case "amounts", "prices", "extractamounts", "parsemoney", "parseprice":
 		return "extract(text, 'amount')"
 	case "dates", "extractdates", "finddates", "parsedates":
 		return "extract(text, 'date')"
@@ -326,6 +326,82 @@ func addressNames(name string) string {
 		return "isUrl(text)"
 	case "pathescape", "encodepath", "escapepath", "urlpathencode", "encodeuripath":
 		return "urlencode(text, 'path')"
+	default:
+		return amountNames(name)
+	}
+}
+
+// amountNames is otherLanguages for the functions that write an amount for a
+// person to read: money, a percentage, a size, a length of time.
+func amountNames(name string) string {
+	switch strings.ToLower(name) {
+	case "money", "currency", "formatcurrency", "tocurrency", "currencyformat", "format_currency", "asmoney",
+		"tomoney", "formatprice", "number_to_currency", "dollars", "euros", "price", "format_money":
+		return "formatMoney(amount, 'EUR')"
+	case "percent", "percentage", "topercent", "formatpercentage", "aspercent", "pct", "format_percent",
+		"number_to_percentage", "topercentage":
+		return "formatPercent(0.256)"
+	case "filesize", "bytes", "humanbytes", "formatsize", "humansize", "prettybytes", "humanfilesize",
+		"humanize", "naturalsize", "formatfilesize", "bytestosize", "number_to_human_size", "sizeformat",
+		"filesizeformat", "format_bytes", "humanreadablesize":
+		return "formatBytes(size)"
+	case "parsesize", "tobytes", "parsefilesize", "sizetobytes", "parse_bytes", "parse_size":
+		return "parseBytes('1.5 MB')"
+	case "ago", "fromnow", "relativetime", "timesince", "naturaltime", "humanizetime", "time_ago",
+		"time_ago_in_words", "formatdistance", "formatdistancetonow", "relative", "timeuntil", "since",
+		"reltime", "relativedate", "formatrelative", "tonow":
+		return "timeAgo(date)"
+	case "humanizeduration", "prettyduration", "durationtext", "prettyms", "formatseconds", "secondstotime",
+		"humanduration", "formatelapsed", "elapsed", "format_duration", "durationformat", "formattime",
+		"prettytime", "secondstohms", "tohhmmss", "hhmmss":
+		return "formatDuration(duration('90m')), or formatDuration(seconds, 'clock') for 1:30:00"
+	case "datediff", "date_diff", "daysbetween", "diffdays", "daysuntil", "dayssince", "timediff",
+		"diffindays", "differenceindays", "datedif", "monthsbetween", "hoursbetween", "days_between",
+		"daydiff", "datedelta", "timedelta", "differenceinhours", "differenceinmonths":
+		return "dateDiff(from, to) for the days, or dateDiff(from, to, 'hours')"
+	case "unitconvert", "convertunit", "convertunits", "tounit", "units", "unit", "convert_unit", "milestokm",
+		"kmtomiles", "kgtolb", "lbtokg", "convertto":
+		return "convert(5, 'mi', 'km')"
+	case "celsius", "fahrenheit", "tocelsius", "tofahrenheit", "ctof", "ftoc", "celsiustofahrenheit",
+		"fahrenheittocelsius":
+		return "convert(20, 'c', 'f')"
+	case "pluralize", "pluralise", "ngettext", "inflect", "pluralform", "count_noun", "pluralword":
+		return "plural(count, 'file')"
+	case "ordinalize", "nth", "toordinal", "ordinalsuffix", "withordinal", "ordinal_suffix":
+		return "ordinal(3)"
+	default:
+		return mathNames(name)
+	}
+}
+
+// mathNames is otherLanguages for the functions that read a number or
+// calculate with one.
+func mathNames(name string) string {
+	switch strings.ToLower(name) {
+	case "parseint", "atoi", "toint", "to_i", "integer", "tointeger", "trunc", "intval":
+		return "int(value)"
+	case "parsefloat", "atof", "tofloat", "to_f", "number", "tonumber", "num", "numeric", "decimal", "floatval",
+		"todecimal", "to_number":
+		return "float(text), or parseNumber(text) for a number as people write it, such as '1,234.50'"
+	case "parselocalenumber", "unformat", "parsecurrency", "parsedecimal", "parse_number", "readnumber",
+		"cleannumber", "numberfromtext":
+		return "parseNumber(text)"
+	case "pow", "power", "exp", "exponent":
+		return "base ** exponent, as in 2 ** 10"
+	case "avg", "average", "avrg", "arithmeticmean":
+		return "mean(list)"
+	case "abbreviate", "shortnumber", "humannumber", "humanizenumber", "abbreviatenumber", "nformatter",
+		"intword", "numerize", "kformat", "formatcompact", "number_to_human", "compactnumber", "compact",
+		"shortennumber":
+		return "formatNumber(number, 'compact')"
+	case "minmax", "limit", "bound", "constrain", "clip", "between":
+		return "clamp(value, 0, 100)"
+	case "div", "intdiv", "floordiv", "divmod", "quotient", "floordivide":
+		return "int(a / b)"
+	case "mod", "modulo", "remainder", "fmod":
+		return "a % b"
+	case "squareroot", "math_sqrt", "root":
+		return "sqrt(number)"
 	default:
 		return ""
 	}

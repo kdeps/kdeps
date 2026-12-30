@@ -7,5 +7,11 @@
   "daysShort": ["日", "月", "火", "水", "木", "金", "土"],
   "dayHalves": ["午前", "午後"],
   "group": ",",
-  "decimal": "."
+  "decimal": ".",
+  "money": "$#",
+  "percent": "#%",
+  "symbols": {"JPY": "￥", "CNY": "元", "PHP": "PHP"},
+  "compact": ["0", "0万", "00万", "000万", "0000万", "0億", "00億", "000億", "0000億", "0兆", "00兆", "000兆"],
+  "relative": {"now": "今", "past": {"year": {"other": "{0} 年前"}, "month": {"other": "{0} か月前"}, "week": {"other": "{0} 週間前"}, "day": {"other": "{0} 日前"}, "hour": {"other": "{0} 時間前"}, "minute": {"other": "{0} 分前"}, "second": {"other": "{0} 秒前"}}, "future": {"year": {"other": "{0} 年後"}, "month": {"other": "{0} か月後"}, "week": {"other": "{0} 週間後"}, "day": {"other": "{0} 日後"}, "hour": {"other": "{0} 時間後"}, "minute": {"other": "{0} 分後"}, "second": {"other": "{0} 秒後"}}},
+  "durations": {"long": {"year": {"other": "{0} 年"}, "month": {"other": "{0} か月"}, "week": {"other": "{0} 週間"}, "day": {"other": "{0} 日"}, "hour": {"other": "{0} 時間"}, "minute": {"other": "{0} 分"}, "second": {"other": "{0} 秒"}, "millisecond": {"other": "{0} ミリ秒"}}, "short": {"year": {"other": "{0} 年"}, "month": {"other": "{0} か月"}, "week": {"other": "{0} 週間"}, "day": {"other": "{0} 日"}, "hour": {"other": "{0} 時間"}, "minute": {"other": "{0} 分"}, "second": {"other": "{0} 秒"}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"other": "{0}y"}, "month": {"other": "{0}m"}, "week": {"other": "{0}w"}, "day": {"other": "{0}d"}, "hour": {"other": "{0}h"}, "minute": {"other": "{0}m"}, "second": {"other": "{0}s"}, "millisecond": {"other": "{0}ms"}}}
 }

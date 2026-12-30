@@ -7,5 +7,11 @@
   "daysShort": ["Jumapili", "Jumatatu", "Jumanne", "Jumatano", "Alhamisi", "Ijumaa", "Jumamosi"],
   "dayHalves": ["AM", "PM"],
   "group": ",",
-  "decimal": "."
+  "decimal": ".",
+  "money": "$ #",
+  "percent": "#%",
+  "symbols": {"USD": "US$", "JPY": "JP¥", "KES": "Ksh", "THB": "฿", "PHP": "PHP"},
+  "compact": ["elfu 0;elfu -0", "elfu 00;elfu -00", "elfu 000;elfu -000", "0M", "00M", "000M", "0B;-0B", "00B;-00B", "000B;-000B", "0T", "00T", "000T"],
+  "relative": {"now": "sasa hivi", "past": {"year": {"one": "mwaka {0} uliopita", "other": "miaka {0} iliyopita"}, "month": {"one": "mwezi {0} uliopita", "other": "miezi {0} iliyopita"}, "week": {"one": "wiki {0} iliyopita", "other": "wiki {0} zilizopita"}, "day": {"one": "siku {0} iliyopita", "other": "siku {0} zilizopita"}, "hour": {"one": "saa {0} iliyopita", "other": "saa {0} zilizopita"}, "minute": {"one": "dakika {0} iliyopita", "other": "dakika {0} zilizopita"}, "second": {"one": "Sekunde {0} iliyopita", "other": "Sekunde {0} zilizopita"}}, "future": {"year": {"one": "baada ya mwaka {0}", "other": "baada ya miaka {0}"}, "month": {"one": "baada ya mwezi {0}", "other": "baada ya miezi {0}"}, "week": {"other": "baada ya wiki {0}"}, "day": {"other": "baada ya siku {0}"}, "hour": {"other": "baada ya saa {0}"}, "minute": {"other": "baada ya dakika {0}"}, "second": {"other": "baada ya sekunde {0}"}}},
+  "durations": {"long": {"year": {"one": "mwaka {0}", "other": "miaka {0}"}, "month": {"one": "mwezi {0}", "other": "miezi {0}"}, "week": {"other": "wiki {0}"}, "day": {"other": "siku {0}"}, "hour": {"other": "saa {0}"}, "minute": {"other": "dakika {0}"}, "second": {"other": "sekunde {0}"}, "millisecond": {"other": "millisekunde {0}"}}, "short": {"year": {"one": "mwaka {0}", "other": "miaka {0}"}, "month": {"one": "mwezi {0}", "other": "miezi {0}"}, "week": {"other": "wiki {0}"}, "day": {"other": "siku {0}"}, "hour": {"other": "saa {0}"}, "minute": {"other": "dakika {0}"}, "second": {"other": "sekunde {0}"}, "millisecond": {"other": "ms {0}"}}, "narrow": {"year": {"one": "mwaka {0}", "other": "miaka {0}"}, "month": {"one": "mwezi {0}", "other": "miezi {0}"}, "week": {"other": "wiki {0}"}, "day": {"other": "siku {0}"}, "hour": {"other": "saa {0}"}, "minute": {"other": "dak {0}"}, "second": {"other": "sek {0}"}, "millisecond": {"other": "ms {0}"}}}
 }

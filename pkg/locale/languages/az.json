@@ -7,5 +7,11 @@
   "daysShort": ["B.", "B.E.", "Ç.A.", "Ç.", "C.A.", "C.", "Ş."],
   "dayHalves": ["AM", "PM"],
   "group": ".",
-  "decimal": ","
+  "decimal": ",",
+  "money": "# $",
+  "percent": "#%",
+  "symbols": {"USD": "US$", "JPY": "JP¥", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0K", "00K", "000K", "0 mln", "00 mln", "000 mln", "0 mlrd", "00 mlrd", "000 mlrd", "0 trln", "00 trln", "000 trln"],
+  "relative": {"now": "indi", "past": {"year": {"other": "{0} il əvvəl"}, "month": {"other": "{0} ay əvvəl"}, "week": {"other": "{0} həftə əvvəl"}, "day": {"other": "{0} gün əvvəl"}, "hour": {"other": "{0} saat əvvəl"}, "minute": {"other": "{0} dəqiqə əvvəl"}, "second": {"other": "{0} saniyə əvvəl"}}, "future": {"year": {"other": "{0} il sonra"}, "month": {"other": "{0} ay sonra"}, "week": {"other": "{0} həftə sonra"}, "day": {"other": "{0} gün sonra"}, "hour": {"other": "{0} saat sonra"}, "minute": {"other": "{0} dəqiqə sonra"}, "second": {"other": "{0} saniyə sonra"}}},
+  "durations": {"long": {"year": {"other": "{0} il"}, "month": {"other": "{0} ay"}, "week": {"other": "{0} həftə"}, "day": {"other": "{0} gün"}, "hour": {"other": "{0} saat"}, "minute": {"other": "{0} dəqiqə"}, "second": {"other": "{0} saniyə"}, "millisecond": {"other": "{0} millisaniyə"}}, "short": {"year": {"other": "{0} il"}, "month": {"other": "{0} ay"}, "week": {"other": "{0} hft"}, "day": {"other": "{0} gün"}, "hour": {"other": "{0} saat"}, "minute": {"other": "{0} dəq"}, "second": {"other": "{0} san"}, "millisecond": {"other": "{0} msan"}}, "narrow": {"year": {"other": "{0} il"}, "month": {"other": "{0} ay"}, "week": {"other": "{0} hft"}, "day": {"other": "{0} gün"}, "hour": {"other": "{0} saat"}, "minute": {"other": "{0} dəq"}, "second": {"other": "{0} san"}, "millisecond": {"other": "{0} msan"}}}
 }

@@ -7,5 +7,11 @@
   "daysShort": ["Son", "Mso", "Bil", "Tha", "Sin", "Hla", "Mgq"],
   "dayHalves": ["AM", "PM"],
   "group": ",",
-  "decimal": "."
+  "decimal": ".",
+  "money": "$#",
+  "percent": "#%",
+  "symbols": {"JPY": "JP¥", "ZAR": "R", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0K", "00K", "000K", "0M", "00M", "000M", "0B", "00B", "000B", "0T", "00T", "000T"],
+  "relative": {"now": "manje", "past": {"year": {"other": "{0} iminyaka edlule"}, "month": {"one": "{0} inyanga edlule", "other": "{0} izinyanga ezedlule"}, "week": {"other": "amaviki angu-{0} edlule"}, "day": {"other": "ezinsukwini ezingu-{0} ezedlule."}, "hour": {"other": "emahoreni angu-{0} edlule"}, "minute": {"other": "{0} amaminithi edlule"}, "second": {"other": "{0} amasekhondi edlule"}}, "future": {"year": {"other": "eminyakeni engu-{0} ezayo"}, "month": {"other": "ezinyangeni ezingu-{0} ezizayo"}, "week": {"other": "emavikini angu-{0}"}, "day": {"other": "ezinsukwini ezingu-{0} ezizayo"}, "hour": {"other": "emahoreni angu-{0} ezayo"}, "minute": {"other": "kumaminithi angu-{0} ezayo"}, "second": {"other": "kumasekhondi angu-{0} ezayo"}}},
+  "durations": {"long": {"year": {"other": "{0} y"}, "month": {"one": "{0} inyanga", "other": "{0} izinyanga"}, "week": {"one": "{0} iviki", "other": "{0} amaviki"}, "day": {"one": "{0} usuku", "other": "{0} izinsuku"}, "hour": {"one": "{0} ihora", "other": "{0} amahora"}, "minute": {"one": "{0} iminithi", "other": "{0} amaminithi"}, "second": {"one": "{0} isekhondi", "other": "{0} amasekhondi"}, "millisecond": {"other": "{0} ms"}}, "short": {"year": {"other": "{0} y"}, "month": {"one": "{0} nyanga", "other": "{0} izinyanga"}, "week": {"one": "{0} viki", "other": "{0} amaviki"}, "day": {"one": "{0} usuku", "other": "{0} izinsuku"}, "hour": {"one": "{0} hora", "other": "{0} hr"}, "minute": {"other": "{0} iminithi"}, "second": {"other": "{0} sec"}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"other": "{0} y"}, "month": {"other": "{0} m"}, "week": {"other": "{0} w"}, "day": {"one": "{0} usuku", "other": "{0} suku"}, "hour": {"other": "{0} hora"}, "minute": {"other": "{0} umzuzu"}, "second": {"other": "{0} s"}, "millisecond": {"other": "{0} ms"}}}
 }

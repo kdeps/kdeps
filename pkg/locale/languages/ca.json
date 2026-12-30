@@ -8,5 +8,11 @@
   "daysShort": ["dg.", "dl.", "dt.", "dc.", "dj.", "dv.", "ds."],
   "dayHalves": ["a. m.", "p. m."],
   "group": ".",
-  "decimal": ","
+  "decimal": ",",
+  "money": "# $",
+  "percent": "# %",
+  "symbols": {"USD": "USD", "CNY": "CNY", "CAD": "CAD", "AUD": "AU$", "BRL": "BRL", "MXN": "MXN", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0 k", "00 k", "000 k", "0 M", "00 M", "000 M", "0000 M", "00 kM", "000 kM", "0 B", "00 B", "000 B"],
+  "relative": {"now": "ara", "past": {"year": {"one": "fa {0} any", "other": "fa {0} anys"}, "month": {"one": "fa {0} mes", "other": "fa {0} mesos"}, "week": {"one": "fa {0} setmana", "other": "fa {0} setmanes"}, "day": {"one": "fa {0} dia", "other": "fa {0} dies"}, "hour": {"one": "fa {0} hora", "other": "fa {0} hores"}, "minute": {"one": "fa {0} minut", "other": "fa {0} minuts"}, "second": {"one": "fa {0} segon", "other": "fa {0} segons"}}, "future": {"year": {"one": "d’aquí a {0} any", "other": "d’aquí a {0} anys"}, "month": {"one": "d’aquí a {0} mes", "other": "d’aquí a {0} mesos"}, "week": {"one": "d’aquí a {0} setmana", "other": "d’aquí a {0} setmanes"}, "day": {"one": "d’aquí a {0} dia", "other": "d’aquí a {0} dies"}, "hour": {"one": "d’aquí a {0} hora", "other": "d’aquí a {0} hores"}, "minute": {"one": "d’aquí a {0} minut", "other": "d’aquí a {0} minuts"}, "second": {"one": "d’aquí a {0} segon", "other": "d’aquí a {0} segons"}}},
+  "durations": {"long": {"year": {"one": "{0} any", "other": "{0} anys"}, "month": {"one": "{0} mes", "other": "{0} mesos"}, "week": {"one": "{0} setmana", "other": "{0} setmanes"}, "day": {"one": "{0} dia", "other": "{0} dies"}, "hour": {"one": "{0} hora", "other": "{0} hores"}, "minute": {"one": "{0} minut", "other": "{0} minuts"}, "second": {"one": "{0} segon", "other": "{0} segons"}, "millisecond": {"one": "{0} mil·lisegon", "other": "{0} mil·lisegons"}}, "short": {"year": {"one": "{0} any", "other": "{0} anys"}, "month": {"one": "{0} mes", "other": "{0} m"}, "week": {"other": "{0} setm."}, "day": {"one": "{0} dia", "other": "{0} dies"}, "hour": {"other": "{0} h"}, "minute": {"other": "{0} min"}, "second": {"other": "{0} s"}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"one": "{0} any", "other": "{0} anys"}, "month": {"other": "{0} m"}, "week": {"other": "{0} setm."}, "day": {"other": "{0} d"}, "hour": {"other": "{0} h"}, "minute": {"other": "{0} min"}, "second": {"other": "{0} s"}, "millisecond": {"other": "{0} ms"}}}
 }

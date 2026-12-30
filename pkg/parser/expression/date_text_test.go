@@ -76,7 +76,9 @@ func TestDates_Errors(t *testing.T) {
 		"{{ formatDate(now(), '%Y') }}":           "[brackets]",
 		"{{ formatDate(now(), '', 'Mars') }}":     "unknown time zone",
 		"{{ formatDate(now(), '', 'UTC', 'x') }}": "write formatDate(",
-		"{{ duration('7 days') }}":                "write 90m, 24h, 7d or 1w",
+		"{{ duration('7 parsecs') }}":             "the units are seconds, minutes, hours, days and weeks",
+		"{{ duration('soon') }}":                  "write 90m, 24h, 7d, 1w",
+		"{{ duration('2 months') }}":              "a month and a year have no fixed length",
 	} {
 		_, err := evalBlock(t, text)
 		require.Error(t, err, text)

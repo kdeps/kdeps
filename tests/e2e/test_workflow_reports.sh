@@ -479,3 +479,58 @@ OUTPUT=$(cd "$TEST_DIR/links" && mkdir -p bad && sed "s/urlJoin(/urljoin(/; s/ge
     workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
 contains "validate gives the function for urljoin()" "write urlJoin(page, link)"
 contains "validate explains startsWith() as a function" "startsWith stands between two values"
+
+# Amounts: money, a percentage, a short number, a file size, a length of time,
+# a time before now, days between dates, another unit, a count with its word,
+# and a number as a person wrote it.
+mkdir -p "$TEST_DIR/amounts"
+cat > "$TEST_DIR/amounts/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: amounts-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - "set('lines', [{price: 19.99, count: 3}, {price: 0.1, count: 3}])"
+    apiResponse:
+      response:
+        total: "{{ sum(get('lines'), .price * .count) }}"
+        money: "{{ formatMoney(sum(get('lines'), .price * .count), 'USD') }} {{ formatMoney(1234.5, 'JPY') }}"
+        german: "{{ formatMoney(1234.5, 'EUR', 'de') == '1.234,50' + fromJSON('\"\\u00a0\"') + '€' }}"
+        percent: "{{ formatPercent(0.256) }} {{ formatPercent(1 / 3, 0) }}"
+        short: "{{ formatNumber(1234567, 'compact') }}"
+        size: "{{ formatBytes(1536000) }} {{ formatBytes(1536000, 2, 'binary') }} {{ parseBytes('1.5 MB') }}"
+        time: "{{ formatDuration(duration('90m')) }} | {{ formatDuration(3725, 'clock') }} | {{ formatDuration('2 hours', 'narrow') }}"
+        ago: "{{ timeAgo(now() - duration('3h')) }} | {{ timeAgo(now() + duration('49h'), 'de') }}"
+        days: "{{ dateDiff('2026-12-30', '2027-01-05') }} {{ dateDiff('1985-06-15', '2026-12-30', 'years') }}"
+        units: "{{ convert(5, 'mi', 'km') }} {{ round(convert(100, 'f', 'c'), 1) }}"
+        words: "{{ plural(1, 'entry') }}, {{ plural(3, 'entry') }}, {{ ordinal(22) }}"
+        typed: "{{ parseNumber('€ 1.234,50') }} {{ parseNumber('1.234', 'de') }} {{ parseNumber('about ten') ?? 'none' }}"
+        noise: "{{ 0.1 + 0.2 }} {{ 1.15 * 100 }} {{ 0.1 + 0.2 == 0.3 }}"
+        math: "{{ sqrt(16) }} {{ clamp(15, 0, 10) }} {{ int('12.7') }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/amounts/workflow.yaml" 2> "$TEST_DIR/amounts.log") || cat "$TEST_DIR/amounts.log"
+contains "a sum of prices without float noise" '"total": 60.27'
+contains "money with the digits of its currency" '"money": "$60.27 ¥1,235"'
+contains "money as German writes it" '"german": true'
+contains "a percentage" '"percent": "25.6% 33%"'
+contains "a short number" '"short": "1.2M"'
+contains "a file size and back" '"size": "1.5 MB 1.46 MiB 1500000"'
+contains "a length of time in words, as a clock, and read from words" '"time": "1 hour, 30 minutes | 1:02:05 | 2h"'
+contains "a time before and after now" '"ago": "3 hours ago | in 2 Tagen"'
+contains "the days and the years between two dates" '"days": "6 41"'
+contains "another unit" '"units": "8.04672 37.8"'
+contains "a count with its word" '"words": "1 entry, 3 entries, 22nd"'
+contains "a number as a person wrote it" '"typed": "1234.5 1234 none"'
+contains "0.1 + 0.2 is 0.3" '"noise": "0.3 115 true"'
+contains "a root, a limit and a whole number" '"math": "4 10 12"'
+OUTPUT=$(cd "$TEST_DIR/amounts" && mkdir -p bad && sed "s/formatMoney(1234.5, 'JPY')/money(1234.5, 'JPY')/; s/convert(5, 'mi', 'km')/convert(5, 'mi', 'kg')/; s/sqrt(16)/7 \/\/ 2/" \
+    workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate gives the function for money()" "write formatMoney(amount, 'EUR')"
+contains "validate reports two units of another kind" "mi is a unit of length and kg is a unit of weight"
+contains "validate warns about // in an expression" "which starts a comment"
+OUTPUT=$(cd "$TEST_DIR/amounts" && sed "s/sqrt(16)/get('lines')[0].count \/ 0/" workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" run bad/workflow.yaml 2>&1 || true)
+contains "a division by zero is an error that says so" "the expression divides by zero"

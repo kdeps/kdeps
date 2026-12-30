@@ -7,5 +7,11 @@
   "daysShort": ["اتوار", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ"],
   "dayHalves": ["AM", "PM"],
   "group": ",",
-  "decimal": "."
+  "decimal": ".",
+  "money": "$#",
+  "percent": "#%",
+  "symbols": {"JPY": "JP¥", "THB": "฿", "PHP": "PHP", "PKR": "Rs"},
+  "compact": ["0 ہزار", "00 ہزار", "0 لاکھ", "00 لاکھ", "0 کروڑ", "00 کروڑ", "0 ارب", "00 ارب", "0 کھرب", "00 کھرب", "00 ٹریلین", "000 ٹریلین"],
+  "relative": {"now": "اب", "past": {"year": {"other": "{0} سال پہلے"}, "month": {"one": "{0} مہینہ پہلے", "other": "{0} مہینے پہلے"}, "week": {"one": "{0} ہفتہ پہلے", "other": "{0} ہفتے پہلے"}, "day": {"one": "{0} دن پہلے", "other": "{0} دنوں پہلے"}, "hour": {"one": "{0} گھنٹہ پہلے", "other": "{0} گھنٹے پہلے"}, "minute": {"other": "{0} منٹ پہلے"}, "second": {"other": "{0} سیکنڈ پہلے"}}, "future": {"year": {"other": "{0} سال میں"}, "month": {"one": "{0} مہینہ میں", "other": "{0} مہینے میں"}, "week": {"one": "{0} ہفتہ میں", "other": "{0} ہفتے میں"}, "day": {"one": "{0} دن میں", "other": "{0} دنوں میں"}, "hour": {"other": "{0} گھنٹے میں"}, "minute": {"other": "{0} منٹ میں"}, "second": {"other": "{0} سیکنڈ میں"}}},
+  "durations": {"long": {"year": {"other": "{0} سال"}, "month": {"one": "{0} مہینہ", "other": "{0} مہینے"}, "week": {"one": "{0} ہفتہ", "other": "{0} ہفتے"}, "day": {"other": "{0} دن"}, "hour": {"one": "{0} گھنٹہ", "other": "{0} گھنٹے"}, "minute": {"other": "{0} منٹ"}, "second": {"other": "{0} سیکنڈ"}, "millisecond": {"other": "{0} ملی سیکنڈ"}}, "short": {"year": {"other": "{0} سال"}, "month": {"one": "{0} مہینہ", "other": "{0} مہینے"}, "week": {"one": "{0} ہفتہ", "other": "{0} ہفتے"}, "day": {"other": "{0} دن"}, "hour": {"one": "{0} گھنٹہ", "other": "{0} گھنٹے"}, "minute": {"other": "{0} منٹ"}, "second": {"other": "{0} سیکنڈ"}, "millisecond": {"other": "{0} ملی سیکنڈ"}}, "narrow": {"year": {"other": "{0} سال"}, "month": {"one": "{0} مہینہ", "other": "{0} مہینے"}, "week": {"one": "{0} ہفتہ", "other": "{0} ہفتے"}, "day": {"other": "{0} دن"}, "hour": {"one": "{0} گھنٹہ", "other": "{0} گھنٹے"}, "minute": {"other": "{0} منٹ"}, "second": {"other": "{0} سیکنڈ"}, "millisecond": {"other": "{0} ms"}}}
 }

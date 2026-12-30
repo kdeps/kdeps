@@ -7,5 +7,11 @@
   "daysShort": ["dom.", "luns", "mar.", "mér.", "xov.", "ven.", "sáb."],
   "dayHalves": ["a.m.", "p.m."],
   "group": ".",
-  "decimal": ","
+  "decimal": ",",
+  "money": "# $",
+  "percent": "# %",
+  "symbols": {"JPY": "JP¥", "MXN": "$MX", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0", "0", "0", "0 M", "00 M", "000 M", "0000 M", "00000 M", "000000 M", "0 B", "00 B", "000 B"],
+  "relative": {"now": "agora", "past": {"year": {"one": "hai {0} ano", "other": "hai {0} anos"}, "month": {"one": "hai {0} mes", "other": "hai {0} meses"}, "week": {"one": "hai {0} semana", "other": "hai {0} semanas"}, "day": {"one": "hai {0} día", "other": "hai {0} días"}, "hour": {"one": "hai {0} hora", "other": "hai {0} horas"}, "minute": {"one": "hai {0} minuto", "other": "hai {0} minutos"}, "second": {"one": "hai {0} segundo", "other": "hai {0} segundos"}}, "future": {"year": {"one": "en {0} ano", "other": "en {0} anos"}, "month": {"one": "en {0} mes", "other": "en {0} meses"}, "week": {"one": "en {0} semana", "other": "en {0} semanas"}, "day": {"one": "en {0} día", "other": "en {0} días"}, "hour": {"one": "en {0} hora", "other": "en {0} horas"}, "minute": {"one": "en {0} minuto", "other": "en {0} minutos"}, "second": {"one": "en {0} segundo", "other": "en {0} segundos"}}},
+  "durations": {"long": {"year": {"one": "{0} ano", "other": "{0} anos"}, "month": {"one": "{0} mes", "other": "{0} meses"}, "week": {"one": "{0} semana", "other": "{0} semanas"}, "day": {"one": "{0} día", "other": "{0} días"}, "hour": {"one": "{0} hora", "other": "{0} horas"}, "minute": {"one": "{0} minuto", "other": "{0} minutos"}, "second": {"one": "{0} segundo", "other": "{0} segundos"}, "millisecond": {"one": "{0} milisegundo", "other": "{0} milisegundos"}}, "short": {"year": {"one": "{0} ano", "other": "{0} anos"}, "month": {"one": "{0} mes", "other": "{0} meses"}, "week": {"other": "{0} sem."}, "day": {"one": "{0} día", "other": "{0} días"}, "hour": {"other": "{0} h"}, "minute": {"other": "{0} min"}, "second": {"other": "{0} s"}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"other": "{0} a."}, "month": {"other": "{0} m."}, "week": {"other": "{0} sem."}, "day": {"other": "{0} d."}, "hour": {"other": "{0} h"}, "minute": {"other": "{0} min"}, "second": {"other": "{0} s"}, "millisecond": {"other": "{0} ms"}}}
 }
