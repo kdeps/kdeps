@@ -92,6 +92,9 @@ range(0, 1, 0.25)     # [0, 0.25, 0.5, 0.75, 1]
 actionId: pages
 flow:
   items: ["{{ range(1, get('pages', 3)) }}"]
+apiResponse:
+  response:
+    page: "{{ item }}"
 ```
 
 </div>
