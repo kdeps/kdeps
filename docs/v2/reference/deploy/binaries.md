@@ -146,16 +146,16 @@ chmod +x my-agent-1.0.0-linux-amd64
 my-agent-1.0.0-windows-amd64.exe
 ```
 
-The binary listens on `portNum` under `settings:` `apiServer:` in `workflow.yaml` (default 16395). Workflow routes require `KDEPS_API_AUTH_TOKEN` (or `api_auth_token` in `~/.kdeps/config.yaml`):
+The binary listens on `portNum` under `deploy:` `apiServer:` in `workflow.yaml` (default 16395). Workflow routes require `KDEPS_API_AUTH_TOKEN` (or `api_auth_token` in `~/.kdeps/config.yaml`):
 
 ```bash
-export KDEPS_API_AUTH_TOKEN=dev-token
+export KDEPS_API_AUTH_TOKEN="$(openssl rand -hex 32)"
 ./my-agent-1.0.0-linux-amd64
 
-curl -X POST http://localhost:16395/api/chat \
+curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"message":"Hello"}'
+  -d '{"q":"Hello"}'
 ```
 
 It takes the flags of `kdeps run`, such as `--port 8080` or `--plan`. `--help` lists them and the environment it reads, and `--version` prints the kdeps version built in. A command or a path (`./my-agent secret list`) is an error, since the binary runs only its own package. Give each `secret('NAME')` as `KDEPS_SECRET_<NAME>` in the environment (see [Secrets](/reference/workflow/secrets#where-secret-name-looks)).

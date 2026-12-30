@@ -19,7 +19,7 @@ component:
 
 ## Find a text again
 
-A second step searches the same store. The search finds the texts that have every word of the query:
+A second step searches the same store. The search finds the texts that have a word of the query, and puts the texts with the most of its words first:
 
 ```yaml
 # resources/find.yaml

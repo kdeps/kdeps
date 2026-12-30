@@ -59,7 +59,7 @@ myagent-1.0.0.kdeps
 kdeps bundle build myagent-1.0.0.kdeps
 ```
 
-Creates image: `kdeps-myagent:1.0.0`
+Creates image: `myagent:1.0.0` (the `name` and `version` of `metadata`)
 
 ### Custom tag
 
@@ -436,12 +436,13 @@ See [LLM server appliance](/llm-server/).
 
 ## HTTPS / custom domain
 
-For automatic Let's Encrypt certificates on a custom domain, add `letsEncrypt:` under `settings:` in the workflow and publish ports 80 and 443. Persist the certificate cache:
+For automatic Let's Encrypt certificates on a custom domain, add `letsEncrypt:` under `deploy:` in the workflow and publish ports 80 and 443. Persist the certificate cache:
 
 ```bash
 docker run -p 80:80 -p 443:443 \
   -v kdeps-le:/var/lib/kdeps/letsencrypt \
-  myagent:latest
+  -e KDEPS_API_AUTH_TOKEN="$KDEPS_API_AUTH_TOKEN" \
+  myagent:1.0.0
 ```
 
 ```yaml

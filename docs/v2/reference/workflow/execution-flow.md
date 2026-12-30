@@ -166,7 +166,7 @@ You know more than the YAML shows. When a script or a command does not touch wha
   flow: {parallel: true}
   component:
     name: python
-    with: {file: resize.py}
+    with: {scriptFile: resize.py}
 
 - actionId: convert
   flow: {parallel: true}                     # runs beside resize
