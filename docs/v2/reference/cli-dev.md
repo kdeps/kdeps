@@ -370,7 +370,7 @@ See [Test a workflow](/workflow/testing) for the `evals:` format and assertion r
 
 ## `kdeps new`
 
-Create a new workflow, agency or component.
+Create a new agent, agency or component.
 
 ```bash
 kdeps new [name] [flags]
