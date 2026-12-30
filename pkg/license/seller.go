@@ -225,6 +225,9 @@ type SellerBalance struct {
 	Held      int64  `json:"held_cents"`
 	Available int64  `json:"available_cents"`
 	Paid      int64  `json:"paid_cents"`
+	// Owed is what was refunded after it was paid out: the next payouts are
+	// smaller by it, and Available is already less by it.
+	Owed int64 `json:"owed_cents"`
 }
 
 // SellerSale is the paid sales of one listing.
