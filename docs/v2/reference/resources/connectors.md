@@ -102,6 +102,8 @@ component:
 
 `github_get`, `slack_get`, `notion_get`, `notion_post`, `airtable_get`, `stripe_get` and `jira_get` (`search/jql`) have it. Without `pages`, kdeps reads one page. The log has a warning when there are more.
 
+For another API, [`http_request` has `pages: true`](/reference/resources/http-client#all-pages-of-a-list): it finds the next page by itself.
+
 ## When a call fails
 
 | The service answers | What kdeps does |

@@ -1,5 +1,5 @@
-version: 1.3.0
-description: 'Make an HTTP request to a URL. Returns response status, headers, and body. Use for calling APIs, fetching web content, or interacting with external services. Requires: url. Optional: query, method (default GET), headers, data (JSON body), files (multipart uploads), timeout, failOnError, saveTo, retry, cache, connectionName, accountName, followRedirects, tls.'
+version: 1.4.0
+description: 'Make an HTTP request to a URL. Returns response status, headers, and body. Use for calling APIs, fetching web content, or interacting with external services. Requires: url. Optional: query, method (default GET), headers, data (JSON body), files (multipart uploads), timeout, failOnError, saveTo, retry, cache, pages, connectionName, accountName, followRedirects, tls.'
 parameters:
   accountName:
     type: string
@@ -28,6 +28,9 @@ parameters:
   method:
     type: string
     description: 'HTTP method: GET, POST, PUT, DELETE, PATCH. Default: GET'
+  pages:
+    type: object
+    description: 'Gets every page of a list that the API gives in pages; data is then one list of all items. {} finds the list and the next page by the usual names. Keys: items (path of the list, e.g. data.items), next (path of the next address or cursor), param (query parameter that takes it, or that counts pages), by (page or offset), more, max (pages, default 100), maxItems, wait'
   query:
     type: object
     description: 'Query parameters added to the URL. The values are encoded; a list repeats the parameter'

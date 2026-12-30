@@ -19,6 +19,7 @@
 package http
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -133,9 +134,21 @@ func (e *Executor) Execute(
 			return nil, err
 		}
 		cacheKey = e.buildCacheKey(resolvedConfig.Cache, urlStr, method, headers, digest)
+		if resolvedConfig.Pages.On() {
+			cacheKey += fmt.Sprintf("|pages:%+v", *resolvedConfig.Pages)
+		}
 		if cached, found := e.checkCache(ctx, cacheKey); found {
 			return cached, nil
 		}
+	}
+
+	if resolvedConfig.Pages.On() {
+		first, readErr := newPagedRequest(method, urlStr, body, headers)
+		if readErr != nil {
+			return nil, readErr
+		}
+		first.proxy, first.cacheKey = proxy, cacheKey
+		return e.executePages(ctx, resolvedConfig, first)
 	}
 
 	req, client, err := e.createRequest(api.WithWorkflow(ctx), resolvedConfig, method, urlStr, body, headers, proxy)

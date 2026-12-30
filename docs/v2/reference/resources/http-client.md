@@ -62,6 +62,7 @@ component:
 | `saveTo` | string | no | - | Stream a 2xx body into this file; the result reports `savedTo` and `bytes` instead of the body |
 | `retry` | object | no | - | `{maxAttempts, backoff, maxBackoff, retryOn}` - retry on the listed status codes |
 | `cache` | object | no | - | `{ttl, key}` - presence enables response caching, key defaults to the method and URL |
+| `pages` | bool, number or object | no | - | Gets every page of a list; `data` is then one list. See [All pages of a list](#all-pages-of-a-list) |
 | `connectionName` | string | no | - | Named connection in `~/.kdeps/config.yaml` supplying auth and proxy |
 | `accountName` | string | no | - | Named account under the agent identity; resolved as Basic Auth |
 | `followRedirects` | bool | no | follow | `false` stops at the first 3xx |
@@ -133,36 +134,132 @@ A value that you write in `url:` goes out as written. kdeps encodes only the cha
 
 ### All pages of a list
 
-An API that gives a list in pages needs one request for each page. `loop:` sends them, and the step's output is the list of the responses:
+An API gives a long list in pages: 30 items, and the rest on request. `pages: true` gets every page, and `data` is one list with the items of all of them:
 
 <div v-pre>
 
 ```yaml
-# resources/pages.yaml
-actionId: pages
-flow:
-  loop:
-    while: "loop.index() == 0 || get('pages').data.next != nil"   # until there is no next page
-    maxIterations: 50                                             # a limit, for safety
+# resources/issues.yaml
+actionId: issues
 component:
   name: http_request
   with:
-    url: https://api.example.com/items
+    url: https://api.github.com/repos/kdeps/kdeps/issues
     query:
-      page: "{{ loop.count() }}"       # 1, 2, 3, ...
+      per_page: 100
+    pages: true
 ```
 
 ```yaml
 # resources/response.yaml
 actionId: response
 flow:
-  requires: [pages]
+  requires: [issues]
 apiResponse:
   response:
-    items: "{{ flatten(map(get('pages'), #.data.items)) }}"   # one list from all pages
+    count: "{{ get('issues').count }}"              # the number of items
+    titles: "{{ map(get('issues').data, #.title) }}"
+    whole: "{{ get('issues').complete }}"           # false: the list was cut, see below
 ```
 
 </div>
+
+kdeps reads each response and finds the list and the next page by itself. It knows these ways:
+
+| The API | What kdeps looks for |
+|---|---|
+| Sends a `Link` header (GitHub, GitLab) | The address with `rel="next"` |
+| Has the address of the next page in the body | `next`, `next_url`, `links.next`, `_links.next.href`, `paging.next`, `@odata.nextLink` and names like them |
+| Has a cursor in the body | `next_cursor` (sent as `cursor`), `nextPageToken` (as `pageToken`), `next_page_token`, `next_token`, `paging.cursors.after` (as `after`) and names like them |
+| Has the number of pages in the body | `total_pages`, `totalPages`, `page_count`, `last_page`: kdeps counts `page` up to it |
+| Has neither, and `query:` has `offset`, `skip` or `start` | kdeps adds the number of items of each page, until a page is empty |
+| Has neither, and `query:` has `page` | kdeps adds 1, until a page is empty |
+
+The list is the body itself, or the value of `items`, `data`, `results`, `records`, `values` or a name like them, or the only list of the body. A body that says `has_more: false` or `last: true` ends the list.
+
+When kdeps finds no list, or a `next` value that it cannot place, the step fails and the error names the key to set: `pages: the response has next: 2, and kdeps does not know which query parameter takes it. Set pages.next: next and pages.param to the name of that parameter`.
+
+The same request goes out for each page: the method, the headers, the body and the login of `connectionName`. Only the address changes. The next page must be on the same host as the first.
+
+#### When the API has its own way
+
+Name the parts in a `pages:` block. Each path is the place of a value in the response, with dots: `data.items`, `meta.next`, `items[-1].id` (the last item).
+
+<div v-pre>
+
+```yaml
+component:
+  name: http_request
+  with:
+    url: https://api.stripe.com/v1/charges
+    connectionName: stripe
+    pages:
+      items: data                # the list of each response
+      next: data[-1].id          # the value that leads to the next page ...
+      param: starting_after      # ... and the query parameter that takes it
+      more: has_more             # stop when this is false
+```
+
+</div>
+
+| Key | Description |
+|---|---|
+| `items` | Path of the list in each response. Default: kdeps finds it |
+| `next` | Path of the value that leads to the next page. An address (`https://...`, `/v1/items?page=2`, `?page=2`) is followed. Another value needs `param` |
+| `param` | The query parameter that takes the value of `next`. Without `next`, kdeps counts in it: pages (1, 2, 3, from the value in `query:`), or items when the name is `offset`, `skip` or `start` |
+| `by` | `page` or `offset`: what `param` counts, when its name does not say it |
+| `more` | Path of a value that is true while more pages exist |
+| `max` | The most pages. Default `100` |
+| `maxItems` | Stop when the list has this many items |
+| `wait` | A pause between two pages, such as `500ms` |
+
+`pages: 10` is `pages: true` with `max: 10`.
+
+#### What you get
+
+```json
+{
+  "statusCode": 200,
+  "status": "200 OK",
+  "headers": {"Content-Type": "application/json"},
+  "data": [{"id": 1}, {"id": 2}, {"id": 3}],
+  "count": 3,
+  "pages": 2,
+  "complete": true
+}
+```
+
+`statusCode`, `status` and `headers` are of the last response. There is no `body`.
+
+`complete` is `false` when the list is not whole, and `stopped` says why. The log has the same text as a warning:
+
+| `stopped` | What happened |
+|---|---|
+| `the list has more than 100 pages: raise pages.max to get the rest` | The limit of `max` |
+| `the list has more than the 50 items of pages.maxItems` | The limit of `maxItems` |
+| `page 3 answered 502 Bad Gateway` | A page failed. `data` has the items of the pages before it, `statusCode` is 502 and `body` is the body of that response. With `failOnError: true` the step fails |
+| `page 2 is the same as page 1: the API did not go to the next page (check pages.param)` | The API does not know the parameter that counts |
+
+Test `complete` before you use a list as the whole list:
+
+<div v-pre>
+
+```yaml
+validations:
+  check:
+    - get('issues').complete
+  error:
+    code: 502
+    message: "The list of issues is not complete: {{ get('issues').stopped }}"
+```
+
+</div>
+
+A page that answers 429 (too many requests) or a 5xx status is asked for again, 3 times in all, after the wait that the `Retry-After` header names. This also happens without [`retry:`](#retry), for a `GET`. A `POST` is sent again only with `retry:`.
+
+`pages` does not go with `saveTo`. With [`cache:`](#response-caching), kdeps keeps the complete list.
+
+A step with `pages:` needs no `loop:`. An API that kdeps does not read by itself, and that the keys above cannot describe, still works with a loop: `while: "loop.index() == 0 || get('pages')?.data?.next != nil"` and `query: {page: "{{ loop.count() }}"}`. The output is then the list of the responses.
 
 ## Request body
 
@@ -439,6 +536,7 @@ component:
 | `data` | any | Parsed body when it is JSON; absent otherwise |
 | `savedTo` | string | File the body was streamed into (`saveTo`) |
 | `bytes` | integer | Bytes written (`saveTo`) |
+| `count`, `pages`, `complete`, `stopped` | | With `pages:`. `data` is then the list of all items. See [What you get](#what-you-get) |
 
 Read the parsed body with `get('fetch').data`, the status with `get('fetch').statusCode`.
 

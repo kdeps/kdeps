@@ -177,7 +177,7 @@ tls:
 ## Next steps
 
 - [HTTP client component](/workflow/resources/http-client) - all auth types, proxy, named connections
-- [All pages of a list](/reference/resources/http-client#all-pages-of-a-list) - pagination with `loop:`
+- [All pages of a list](/reference/resources/http-client#all-pages-of-a-list) - every page of a list with `pages: true`
 - [HTTP client examples](/reference/http-client-examples) - GitHub, Stripe, webhooks
 - [Error handling (onError)](/workflow/error-handling) - fallback after the last retry
 - [Global config](/reference/advanced-config) - named HTTP connections with shared credentials
