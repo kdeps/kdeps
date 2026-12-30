@@ -44,9 +44,9 @@ If the shell does not find `kdeps`, open a new terminal.
 - **Disk space for a model**, if you use a local language model. The smallest one is 1.1 GB. `kdeps model NAME` tells you if the disk and the memory are sufficient.
 - **No account and no API key.** A cloud model needs the key of its provider.
 
-## Update or remove
+## Update or uninstall kdeps {#update-or-remove}
 
-Update kdeps with `kdeps --upgrade`. To remove it, see [Remove kdeps](/reference/start/installation#remove-kdeps).
+Update kdeps with `kdeps --upgrade`. To uninstall it, see [Uninstall kdeps](/reference/start/installation#remove-kdeps).
 
 ## Read next
 

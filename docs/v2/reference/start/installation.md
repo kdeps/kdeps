@@ -162,7 +162,7 @@ kdeps --upgrade
 
 This installs the newest stable release, or prints the command of your package manager. See [`kdeps --upgrade`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
 
-## Remove kdeps
+## Uninstall kdeps {#remove-kdeps}
 
 1. Remove the binary the way you installed it:
 
