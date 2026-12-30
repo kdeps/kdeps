@@ -109,7 +109,10 @@ func CreateAgencyPackageArchive(agencyDir, archivePath string) error {
 	tarWriter := tar.NewWriter(gzipWriter)
 	defer tarWriter.Close()
 
-	return filepath.Walk(agencyDir, CreateArchiveWalkFunc(agencyDir, tarWriter, nil))
+	// Leave out what .kdepsignore names, as for a workflow: a seller keeps
+	// private data out of the archive that way.
+	ignorePatterns := ParseKdepsIgnore(agencyDir)
+	return filepath.Walk(agencyDir, CreateArchiveWalkFunc(agencyDir, tarWriter, ignorePatterns))
 }
 
 // isKagencyFile reports whether path points to a .kagency archive.
