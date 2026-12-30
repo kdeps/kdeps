@@ -22,6 +22,7 @@ Expression helpers are small functions for the values in a workflow: make JSON t
 | Make a QR code or a barcode | `qr(text)`, `qr({wifi: {...}})`, `barcode(text, {type})`: see [QR codes and barcodes](/workflow/qr-codes) |
 | Say what changed between two texts, tables or records | `diff(old, new)`, `changes(old, new, {key})`, `similarity(a, b)`: see [Compare two versions](/workflow/compare) |
 | Get an order number, the email addresses or the amounts out of a text | `match(text, pattern)`, `matchAll(text, pattern)`, `regexReplace(text, pattern, with)`, `extract(text, 'email')`: see [Get values out of a text](/workflow/extract-text) |
+| Make a new id, a random code, a hash, a signature or a token | `uuid()`, `randomText(6, 'digits')`, `hash(text)`, `hmac(key, data)`, `jwt(claims, key)`, `jwtVerify(token, key)`: see [Ids, hashes, signatures and tokens](/workflow/ids-and-signatures) |
 
 ## Json()
 

@@ -1168,7 +1168,27 @@ func TestValidateTestCases(t *testing.T) {
 					Body: &domain.TestBodyAssert{JSONPath: []domain.TestJSONPath{{Path: "$.ok"}}},
 				}},
 			},
-			wantErr: "exactly one of equals, contains, or exists",
+			wantErr: "exactly one of equals, contains, matches, or exists",
+		},
+		{
+			name: "jsonPath with a pattern that is not valid",
+			cases: []domain.TestCase{
+				{Name: "test", Request: domain.TestRequest{Path: "/"}, Assert: domain.TestAssert{
+					Body: &domain.TestBodyAssert{JSONPath: []domain.TestJSONPath{{Path: "$.id", Matches: "[0-"}}},
+				}},
+			},
+			wantErr: `jsonPath "$.id": matches: the pattern '[0-' is not valid`,
+		},
+		{
+			name: "jsonPath with a pattern and a text",
+			cases: []domain.TestCase{
+				{Name: "test", Request: domain.TestRequest{Path: "/"}, Assert: domain.TestAssert{
+					Body: &domain.TestBodyAssert{JSONPath: []domain.TestJSONPath{
+						{Path: "$.id", Matches: "^a", Contains: "a"},
+					}},
+				}},
+			},
+			wantErr: "exactly one of equals, contains, matches, or exists",
 		},
 		{
 			name: "jsonPath with two checks",
@@ -1179,7 +1199,7 @@ func TestValidateTestCases(t *testing.T) {
 					}},
 				}},
 			},
-			wantErr: "exactly one of equals, contains, or exists",
+			wantErr: "exactly one of equals, contains, matches, or exists",
 		},
 	}
 	for _, tt := range tests {

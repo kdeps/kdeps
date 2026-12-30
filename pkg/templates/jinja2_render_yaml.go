@@ -82,7 +82,10 @@ func (r *Rendered) Moved() bool {
 var (
 	lineRe = regexp.MustCompile(`\bline (\d+)`)
 	// plainValueRe is a line whose value is a {{ }} with no quotes around it.
-	plainValueRe = regexp.MustCompile(`(?:^|[:\-]\s+)(\{\{[^{}]*\}\})\s*$`)
+	// recordValueRe is a line whose value is a call with a record in it, and
+	// no quotes around the value: token: jwt({sub: 'ann'}, key).
+	recordValueRe = regexp.MustCompile(`^\s*(?:-\s+)?(?:[\w.-]+:\s+)?([\w.]+\(.*\{[^{}]*:\s[^{}]*\}.*)$`)
+	plainValueRe  = regexp.MustCompile(`(?:^|[:\-]\s+)(\{\{[^{}]*\}\})\s*$`)
 )
 
 // Error is the cause of a YAML error in the text: a kdeps expression with no
@@ -110,6 +113,7 @@ func (r *Rendered) Error(err error) error {
 			text += "; if the value of " + m[1] + " is a text, put it in quotes: " + quoted(m[1])
 		}
 	}
+	text += recordHint(r.source, text, line)
 	if strings.Contains(text, "found unknown escape character") {
 		text += `: in double quotes YAML reads \ as the start of a sign of its own, so a pattern such as ` +
 			`"\d+" needs \\d there. Or put the value in single quotes, with double quotes inside: ` +
@@ -119,6 +123,24 @@ func (r *Rendered) Error(err error) error {
 		return err
 	}
 	return errors.New(text)
+}
+
+// recordHint is the hint for a YAML error that a record without quotes
+// causes: token: jwt({sub: 'ann'}, key). YAML reads the ": " in the record as
+// its own, and names that line or the start of the list around it.
+func recordHint(source, text string, line int) string {
+	if !strings.Contains(text, "mapping values are not allowed") &&
+		!strings.Contains(text, "did not find expected key") {
+		return ""
+	}
+	rows := strings.Split(source, "\n")
+	for i := max(line-1, 0); i < len(rows); i++ {
+		if m := recordValueRe.FindStringSubmatch(rows[i]); m != nil {
+			return fmt.Sprintf(`; line %d has { } with ": " inside, which YAML reads as its own. `+
+				`Put the whole value in quotes: %s`, i+1, quoted(strings.TrimSpace(m[1])))
+		}
+	}
+	return ""
 }
 
 // conflictLine is the first line that git writes around a merge conflict, or 0.

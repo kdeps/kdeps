@@ -484,6 +484,7 @@ A `jsonPath` entry needs exactly one of:
 |---|---|
 | `equals` | The resolved value equals the value. The value can be a number, a string, `true` or `false`, `null`, a list or a map. A list or a map must be equal in full |
 | `contains` | The resolved value contains the string. A list or a map is compared as JSON text, such as `{"id":1}` |
+| `matches` | The resolved value, as text, matches the regular expression. For a value that is new in each run: `matches: '^[0-9a-f-]{36}$'` for a `uuid()` |
 | `exists` | A `true`/`false` expectation that the path resolves |
 
 The path subset is `$`, `.key`, and `[n]` - for example `$.data.items[0].name`. `kdeps validate` rejects wildcards, filters, and quoted keys.

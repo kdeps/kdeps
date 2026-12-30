@@ -203,6 +203,94 @@ func patternNames(name string) string {
 	case "hashtags", "mentions":
 		return "extract(text, 'hashtag')"
 	default:
+		return digestNames(name)
+	}
+}
+
+// digestNames is otherLanguages for the functions that make a hash, a
+// signature, an id or a random value.
+func digestNames(name string) string {
+	switch strings.ToLower(name) {
+	case "md5", "md5sum", "md5hash", "md5hex":
+		return "hash(text, 'md5')"
+	case "sha1", "sha1sum", "sha1hash":
+		return "hash(text, 'sha1')"
+	case "sha512", "sha512sum":
+		return "hash(text, 'sha512')"
+	case "sha256", "sha256sum", "sha256hash", "sha", "checksum", "digest", "hexdigest", "hashlib", "createhash",
+		"hashtext", "fingerprint", "hashcode":
+		return "hash(text)"
+	case "hmacsha1", "hmac_sha1":
+		return "hmac(key, data, 'sha1')"
+	case "hmacsha512", "hmac_sha512":
+		return "hmac(key, data, 'sha512')"
+	case "hmacsha256base64", "hmacbase64":
+		return "hmac(key, data, 'sha256', 'base64')"
+	case "hmac_sha256", "createhmac", "hash_hmac", "hmachex", "hmacdigest", "sign", "signature", "signpayload":
+		return "hmac(key, data)"
+	case "securecompare", "timingsafeequal", "compare_digest", "comparedigest", "constanttimecompare",
+		"constanttimeequal", "hash_equals", "hashequals", "safeequal", "safecompare", "secure_compare":
+		return "secureEqual(a, b)"
+	case "verify", "verifysignature", "checksignature", "validsignature", "verifyhmac":
+		return "secureEqual(signature, hmac(key, data))"
+	case "uuid4", "uuidv4", "uuid_v4", "guid", "newguid", "newid", "nanoid", "generateid", "genid", "randomuuid",
+		"ulid", "cuid", "uniqueid", "uniqid", "newuuid", "generateuuid":
+		return "uuid()"
+	case "uuid7", "uuidv7", "uuid_v7":
+		return "uuid(7)"
+	case "randint", "randomint", "rand", "randrange", "randomnumber", "randomrange", "randominteger", "dice",
+		"rolldice", "randbetween":
+		return "random(1, 6)"
+	case "choice", "randomchoice", "pick", "pickone", "randomitem", "randomelement", "choose", "oneof",
+		"pickrandom", "randompick":
+		return "sample(list)"
+	case "choices", "randomsample", "picksome", "samplesize":
+		return "sample(list, 3)"
+	case "shuffled", "randomize", "randomorder":
+		return "shuffle(list)"
+	case "randomstring", "randstring", "randomcode", "token_hex", "tokenhex", "randomtoken", "randomid",
+		"token_urlsafe", "randomstr", "randompassword", "password", "randombytes", "randomhex":
+		return "randomText(8)"
+	case "otp", "pin", "randomdigits", "randompin", "verificationcode":
+		return "randomText(6, 'digits')"
+	default:
+		return encodingNames(name)
+	}
+}
+
+// encodingNames is otherLanguages for the functions that write a text in
+// another form, and the ones for tokens.
+func encodingNames(name string) string {
+	switch strings.ToLower(name) {
+	case "unix", "unixtime", "timestamp", "epoch", "time_now", "unixtimestamp", "currenttime":
+		return "now().Unix()"
+	case "url_decode", "unquote", "decodeuricomponent", "decodeuri", "urlunescape", "unescape", "queryunescape",
+		"unquote_plus", "rawurldecode":
+		return "urldecode(text)"
+	case "url_encode", "quote", "encodeuricomponent", "encodeuri", "urlescape", "queryescape", "quote_plus",
+		"rawurlencode", "urlquote":
+		return "urlencode(text)"
+	case "b64encode", "btoa", "base64encode", "base64_encode", "base64", "b64", "encodebase64":
+		return "toBase64(text)"
+	case "b64decode", "atob", "base64decode", "base64_decode", "decodebase64", "unbase64":
+		return "fromBase64(text)"
+	case "base64url", "base64urlencode", "urlsafe_b64encode", "tobase64uri", "b64url", "base64url_encode":
+		return "toBase64Url(text)"
+	case "base64urldecode", "urlsafe_b64decode", "frombase64uri", "base64url_decode":
+		return "fromBase64Url(text)"
+	case "hex", "hexlify", "bin2hex", "hexencode", "tohexstring", "hexstring":
+		return "toHex(text)"
+	case "unhexlify", "hex2bin", "hexdecode", "unhex":
+		return "fromHex(text)"
+	case "jwtsign", "jwt_encode", "jwtencode", "signjwt", "createjwt", "signtoken", "createtoken", "jwt_sign",
+		"encodejwt", "makejwt", "jwttoken", "generatejwt", "generatetoken":
+		return "jwt({sub: 'ann'}, secret('JWT_SECRET'), {expires: '1h'})"
+	case "jwt_verify", "verifyjwt", "jwtvalidate", "verifytoken", "checkjwt", "validatejwt", "validatetoken",
+		"jwtcheck", "jwtvalid", "checktoken":
+		return "jwtVerify(token, secret('JWT_SECRET')).valid"
+	case "jwt_decode", "decodejwt", "parsejwt", "jwtparse", "jwtclaims", "jwtpayload", "decodetoken", "parsetoken":
+		return "jwtVerify(token, secret('JWT_SECRET')).claims, or jwtDecode(token).claims without a check"
+	default:
 		return ""
 	}
 }

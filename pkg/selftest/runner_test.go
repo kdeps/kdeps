@@ -56,6 +56,8 @@ func TestRun_Passes(t *testing.T) {
 					{Path: "$.items[1]", Equals: "b"},
 					{Path: "$.items[0]", Contains: "a"},
 					{Path: "$.missing", Exists: boolPtr(false)},
+					{Path: "$.items[0]", Matches: `^a{2}$`},
+					{Path: "$.count", Matches: `^\d$`},
 				},
 			},
 		},
@@ -316,4 +318,27 @@ func TestRun_UploadsFiles(t *testing.T) {
 	assert.Equal(t, "scan.png=pixels q=hi n=3", results[0].Body)
 	require.ErrorContains(t, results[1].Err, "request.files.file")
 	require.ErrorContains(t, results[2].Err, "map of form fields")
+}
+
+func TestRun_JSONPathMatches(t *testing.T) {
+	for pattern, want := range map[string]string{
+		`^\d{6}$`: `jsonPath "$.code": "12ab56" does not match the pattern "^\\d{6}$"`,
+		`[0-`:     `jsonPath "$.code": matches: the pattern '[0-' is not valid`,
+	} {
+		results := runCases(t, jsonHandler(`{"code":"12ab56"}`), []domain.TestCase{{
+			Name: "code", Request: domain.TestRequest{Path: "/"},
+			Assert: domain.TestAssert{Body: &domain.TestBodyAssert{
+				JSONPath: []domain.TestJSONPath{{Path: "$.code", Matches: pattern}},
+			}},
+		}}, selftest.Options{})
+		require.Len(t, results, 1)
+		require.ErrorContains(t, results[0].Err, want)
+	}
+	results := runCases(t, jsonHandler(`{}`), []domain.TestCase{{
+		Name: "code", Request: domain.TestRequest{Path: "/"},
+		Assert: domain.TestAssert{Body: &domain.TestBodyAssert{
+			JSONPath: []domain.TestJSONPath{{Path: "$.code", Matches: "x"}},
+		}},
+	}}, selftest.Options{})
+	require.ErrorContains(t, results[0].Err, `jsonPath "$.code": path not found`)
 }

@@ -32,6 +32,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/judge"
 	"github.com/kdeps/kdeps/v3/pkg/selftest"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
+	"github.com/kdeps/kdeps/v3/pkg/textfind"
 )
 
 // ValidateTestCases validates test case definitions.
@@ -144,11 +145,20 @@ func validateJSONPathAssertions(tc domain.TestCase) error {
 				nil,
 			)
 		}
+		if check.Matches != "" {
+			if err := textfind.Check(check.Matches); err != nil {
+				return domain.NewError(
+					domain.ErrCodeInvalidWorkflow,
+					fmt.Sprintf("eval %q: jsonPath %q: matches: %v", tc.Name, check.Path, err),
+					nil,
+				)
+			}
+		}
 		if countJSONPathChecks(check) != 1 {
 			return domain.NewError(
 				domain.ErrCodeInvalidWorkflow,
 				fmt.Sprintf(
-					"eval %q: jsonPath %q needs exactly one of equals, contains, or exists",
+					"eval %q: jsonPath %q needs exactly one of equals, contains, matches, or exists",
 					tc.Name, check.Path,
 				),
 				nil,
@@ -164,6 +174,9 @@ func countJSONPathChecks(check domain.TestJSONPath) int {
 		count++
 	}
 	if check.Contains != "" {
+		count++
+	}
+	if check.Matches != "" {
 		count++
 	}
 	if check.Exists != nil {

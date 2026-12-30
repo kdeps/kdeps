@@ -368,3 +368,64 @@ contains "validate names a pattern that is not valid" "cannot look ahead or back
 OUTPUT=$(cd "$TEST_DIR/pull" && sed "s/^        none: .*/        none: \"{{ match(get('mail'), '\\\\d+') }}\"/" workflow.yaml | sed 's/\\\\d/\\d/' > bad/workflow.yaml &&
     "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
 contains "validate explains a backslash in double quotes" "in double quotes YAML reads"
+
+# Ids, hashes, signatures and tokens: uuid, random, hash, hmac, secureEqual, jwt.
+mkdir -p "$TEST_DIR/sign"
+cat > "$TEST_DIR/sign/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: sign-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('body', trim(input('fileContent')))
+      - "set('token', jwt({sub: 'ann', role: 'admin'}, env('SIGN_E2E_SECRET'), {expires: '1h'}))"
+      - set('seen', jwtVerify(get('token'), env('SIGN_E2E_SECRET')))
+    apiResponse:
+      response:
+        hash: "{{ hash(get('body')) }}"
+        md5: "{{ hash(get('body'), 'md5') }}"
+        signature: "sha256={{ hmac(env('SIGN_E2E_SECRET'), get('body')) }}"
+        shop: "{{ hmac(env('SIGN_E2E_SECRET'), get('body'), 'sha256', 'base64') }}"
+        same: "{{ secureEqual(hmac(env('SIGN_E2E_SECRET'), get('body')), hmacSHA256(env('SIGN_E2E_SECRET'), get('body'))) }}"
+        id: "{{ uuid() }}"
+        two: "{{ uuid() != uuid() }}"
+        code: "{{ randomText(6, 'digits') }}"
+        dice: "{{ random(1, 6) >= 1 && random(1, 6) <= 6 }}"
+        pick: "{{ sample(['ann', 'bob']) in ['ann', 'bob'] }} {{ len(shuffle([1, 2, 3])) }}"
+        who: "{{ get('seen').valid }} {{ get('seen').claims.sub }} {{ get('seen').claims.role }}"
+        forged: "{{ jwtVerify(get('token'), 'another secret').reason }}"
+        old: "{{ jwtVerify(jwt({exp: 1700000000}, 'k'), 'k').valid }}"
+        decoded: "{{ urldecode('a%20b') }} {{ fromHex(toHex('ok')) }} {{ fromBase64Url(toBase64Url('a?b')) }}"
+YAML
+printf '{"id": 7}\n' > "$TEST_DIR/body.json"
+OUTPUT=$(SIGN_E2E_SECRET=s3cret "$KDEPS_BIN" run "$TEST_DIR/sign/workflow.yaml" --file "$TEST_DIR/body.json" \
+    2> "$TEST_DIR/sign.log") || cat "$TEST_DIR/sign.log"
+contains "the SHA-256 of a text" '"hash": "ad559f4e2220ee7317330787fe05a065f5a22e4a1ca866b4f480553939f553e2"'
+contains "the MD5 of a text" '"md5": "02bdf15d4b421ca9bc33f0e538cfce98"'
+contains "the signature of a webhook" '"signature": "sha256=d4bff147a452463cca9521c240f8cb3885f6c41c94847175d5ce20b9d0e57208"'
+contains "a signature in base64" '"shop": "1L/xR6RSRjzKlSHCQPjLOIX2xByUhHF11c4gudDlcgg="'
+contains "two signatures compared" '"same": true'
+contains "two ids differ" '"two": true'
+contains "a random number in its range" '"dice": true'
+contains "a random pick and a shuffled list" '"pick": "true 3"'
+contains "a token signed and checked" '"who": "true ann admin"'
+contains "a token signed with another secret" '"forged": "the signature does not fit the key"'
+contains "a token that expired" '"old": false'
+contains "texts decoded" '"decoded": "a b ok a?b"'
+if echo "$OUTPUT" | grep -Eq '"id": "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"' &&
+    echo "$OUTPUT" | grep -Eq '"code": "?[0-9]{6}"?'; then
+    test_passed "Reports - a new id and a code of six digits"
+else
+    test_failed "Reports - a new id and a code of six digits" "got: $OUTPUT"
+fi
+OUTPUT=$(cd "$TEST_DIR/sign" && mkdir -p bad && sed "s/'md5'/'sha3'/; s/uuid() }}/uuid4() }}/" workflow.yaml \
+    > bad/workflow.yaml && SIGN_E2E_SECRET=s3cret "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate names an unknown algorithm" 'hash(): unknown algorithm "sha3"'
+contains "validate gives the function for uuid4()" "write uuid()"
+OUTPUT=$(cd "$TEST_DIR/sign" && sed 's/^      - "set(.token., \(.*\))"$/      - set('"'token'"', \1)/' workflow.yaml \
+    > bad/workflow.yaml && SIGN_E2E_SECRET=s3cret "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate explains a record without quotes" 'has { } with ": " inside'

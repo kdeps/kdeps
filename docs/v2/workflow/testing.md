@@ -66,6 +66,7 @@ You can mock any step: a model call, an HTTP request, a script.
 | `status: 200` | The reply has this status. |
 | `body.contains: "text"` | The body has this text. |
 | `body.jsonPath` with `equals` | A field of the JSON reply has this value. |
+| `body.jsonPath` with `matches: '^\d{6}$'` | The field looks like this pattern. Use it for a value that is new in each run, such as an id or a random code. |
 | `body.jsonPath` with `exists: true` | The field is there. |
 | `headers` | A header has this text. |
 
