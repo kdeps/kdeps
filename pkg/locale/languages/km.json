@@ -7,5 +7,11 @@
   "daysShort": ["អាទិត្យ", "ចន្ទ", "អង្គារ", "ពុធ", "ព្រហ", "សុក្រ", "សៅរ៍"],
   "dayHalves": ["AM", "PM"],
   "group": ",",
-  "decimal": "."
+  "decimal": ".",
+  "money": "#$",
+  "percent": "#%",
+  "symbols": {"JPY": "JP¥", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0ពាន់", "00 ពាន់", "000 ពាន់", "0 លាន", "00 លាន", "000 លាន", "0 ប៊ីលាន", "00 ប៊ីលាន", "000 ប៊ីលាន", "0 ទ្រីលាន", "00 ទ្រីលាន", "000 ទ្រីលាន"],
+  "relative": {"now": "ឥឡូវ", "past": {"year": {"other": "{0} ឆ្នាំ​មុន"}, "month": {"other": "{0} ខែមុន"}, "week": {"other": "{0} សប្ដាហ៍​មុន"}, "day": {"other": "{0} ថ្ងៃ​មុន"}, "hour": {"other": "{0} ម៉ោង​មុន"}, "minute": {"other": "{0} នាទី​មុន"}, "second": {"other": "{0} វិនាទី​មុន"}}, "future": {"year": {"other": "{0} ឆ្នាំទៀត"}, "month": {"other": "{0} ខែទៀត"}, "week": {"other": "{0} សប្ដាហ៍ទៀត"}, "day": {"other": "{0} ថ្ងៃទៀត"}, "hour": {"other": "ក្នុង​រយៈ​ពេល {0} ម៉ោង"}, "minute": {"other": "{0} នាទីទៀត"}, "second": {"other": "{0} វិនាទីទៀត"}}},
+  "durations": {"long": {"year": {"other": "{0} ឆ្នាំ"}, "month": {"other": "{0} ខែ"}, "week": {"other": "{0} សប្ដាហ៍"}, "day": {"other": "{0} ថ្ងៃ"}, "hour": {"other": "{0} ម៉ោង"}, "minute": {"other": "{0} នាទី"}, "second": {"other": "{0} វិនាទី"}, "millisecond": {"other": "{0} មីលី​វិនាទី"}}, "short": {"year": {"other": "{0} ឆ្នាំ"}, "month": {"other": "{0} ខែ"}, "week": {"other": "{0} សប្ដាហ៍"}, "day": {"other": "{0} ថ្ងៃ"}, "hour": {"other": "{0} ម៉ោង"}, "minute": {"other": "{0} នាទី"}, "second": {"other": "{0} វិនាទី"}, "millisecond": {"other": "{0} ម.វិ"}}, "narrow": {"year": {"other": "{0} ឆ្នាំ"}, "month": {"other": "{0} ខែ"}, "week": {"other": "{0} សប្ដាហ៍"}, "day": {"other": "{0} ថ្ងៃ"}, "hour": {"other": "{0} ម៉ោង"}, "minute": {"other": "{0} នាទី"}, "second": {"other": "{0} វិនាទី"}, "millisecond": {"other": "{0} ម.វិ"}}}
 }

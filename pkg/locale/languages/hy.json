@@ -9,5 +9,11 @@
   "dayHalves": ["AM", "PM"],
   "group": " ",
   "decimal": ",",
-  "groupFrom": 5
+  "groupFrom": 5,
+  "money": "# $",
+  "percent": "#%",
+  "symbols": {"JPY": "JP¥", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0 հզր", "00 հզր", "000 հզր", "0 մլն", "00 մլն", "000 մլն", "0 մլրդ", "00 մլրդ", "000 մլրդ", "0 տրլն", "00 տրլն", "000 տրլն"],
+  "relative": {"now": "հիմա", "past": {"year": {"other": "{0} տարի առաջ"}, "month": {"other": "{0} ամիս առաջ"}, "week": {"other": "{0} շաբաթ առաջ"}, "day": {"other": "{0} օր առաջ"}, "hour": {"other": "{0} ժամ առաջ"}, "minute": {"other": "{0} րոպե առաջ"}, "second": {"other": "{0} վայրկյան առաջ"}}, "future": {"year": {"other": "{0} տարուց"}, "month": {"other": "{0} ամսից"}, "week": {"other": "{0} շաբաթից"}, "day": {"other": "{0} օրից"}, "hour": {"other": "{0} ժամից"}, "minute": {"other": "{0} րոպեից"}, "second": {"other": "{0} վայրկյանից"}}},
+  "durations": {"long": {"year": {"other": "{0} տարի"}, "month": {"other": "{0} ամիս"}, "week": {"other": "{0} շաբաթ"}, "day": {"other": "{0} օր"}, "hour": {"other": "{0} ժամ"}, "minute": {"other": "{0} րոպե"}, "second": {"other": "{0} վայրկյան"}, "millisecond": {"other": "{0} միլիվայրկյան"}}, "short": {"year": {"other": "{0} տ"}, "month": {"other": "{0} ամս"}, "week": {"other": "{0} շաբ"}, "day": {"other": "{0} օր"}, "hour": {"other": "{0} ժ"}, "minute": {"other": "{0} ր"}, "second": {"other": "{0} վրկ"}, "millisecond": {"other": "{0} մվ"}}, "narrow": {"year": {"other": "{0} տ"}, "month": {"other": "{0}ա"}, "week": {"other": "{0} շ"}, "day": {"other": "{0} օ"}, "hour": {"other": "{0}ժ"}, "minute": {"other": "{0}ր"}, "second": {"other": "{0} վ"}, "millisecond": {"other": "{0} մվ"}}}
 }

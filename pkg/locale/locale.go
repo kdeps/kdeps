@@ -19,14 +19,20 @@
 // Package locale has the month and day names of many languages, and how each
 // one writes a date and a number. The files in languages/ are made from the
 // Unicode CLDR data (https://cldr.unicode.org, Unicode License V3), with the
-// Gregorian calendar and the digits 0 to 9.
+// Gregorian calendar and the digits 0 to 9. scripts/locale-amounts.py writes
+// the lines for money, percentages, short numbers, relative times and
+// durations.
 package locale
 
 import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strings"
+
+	"golang.org/x/text/feature/plural"
+	"golang.org/x/text/language"
 )
 
 //go:embed languages/*.json
@@ -54,6 +60,55 @@ type Locale struct {
 	Pairs bool `json:"pairs"`
 	// GroupFrom is the fewest digits that get a sign: 5 writes 1234 and 12.345.
 	GroupFrom int `json:"groupFrom"`
+	// Money and Percent say where the sign stands: "$#" or "# $", "#%" or "# %".
+	Money   string `json:"money"`
+	Percent string `json:"percent"`
+	// Symbols are the currency signs that this language writes in its own way.
+	Symbols map[string]string `json:"symbols"`
+	// Compact has the short forms of 1000, 10 000 ... 100 000 000 000 000:
+	// "0K" and "00 Mio.". A "0" alone means that the number stays whole.
+	Compact []string `json:"compact"`
+	// Relative has "3 hours ago" and "in 3 hours" for each unit and plural form.
+	Relative Relative `json:"relative"`
+	// Durations has "3 hours" for the widths long, short and narrow.
+	Durations map[string]map[string]Forms `json:"durations"`
+
+	tag language.Tag
+}
+
+// Forms has a text with {0} for each plural form of a language: one, few,
+// many, other.
+type Forms map[string]string
+
+// Relative is how a language writes a time before or after now.
+type Relative struct {
+	Now    string           `json:"now"`
+	Past   map[string]Forms `json:"past"`
+	Future map[string]Forms `json:"future"`
+}
+
+// Counted returns the form for count with the number in it. digits is count
+// as the language writes it.
+func (l *Locale) Counted(forms Forms, count float64, digits string) string {
+	text, has := forms[l.PluralForm(count)]
+	if !has {
+		text = forms["other"]
+	}
+	return strings.ReplaceAll(text, "{0}", digits)
+}
+
+// PluralForm is the plural form that the language uses for count: one for 1
+// in English, few for 3 in Polish.
+func (l *Locale) PluralForm(count float64) string {
+	const tenth = 10
+	whole, fraction := math.Modf(math.Abs(count))
+	digit := int(math.Round(fraction * tenth))
+	visible := 0
+	if digit != 0 {
+		visible = 1
+	}
+	form := plural.Cardinal.MatchPlural(l.tag, int(whole), visible, visible, digit, digit)
+	return [...]string{"other", "zero", "one", "two", "few", "many"}[form]
 }
 
 // aliases are the codes of languages that have their file under another one.
@@ -90,6 +145,7 @@ func Find(code string) (*Locale, error) {
 			if err = json.Unmarshal(data, found); err != nil {
 				return nil, fmt.Errorf("language %q: %w", code, err)
 			}
+			found.tag = language.Make(name)
 			if len(found.MonthsAlone) == 0 {
 				found.MonthsAlone = found.Months
 			}

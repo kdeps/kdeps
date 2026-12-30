@@ -7,5 +7,11 @@
   "daysShort": ["Lin", "Lun", "Mar", "Miy", "Huw", "Biy", "Sab"],
   "dayHalves": ["AM", "PM"],
   "group": ",",
-  "decimal": "."
+  "decimal": ".",
+  "money": "$#",
+  "percent": "#%",
+  "symbols": {"THB": "฿"},
+  "compact": ["0K", "00K", "000K", "0M", "00M", "000M", "0B", "00B", "000B", "0T", "00T", "000T"],
+  "relative": {"now": "ngayon", "past": {"year": {"other": "{0} taon ang nakalipas"}, "month": {"other": "{0} buwan ang nakalipas"}, "week": {"other": "{0} linggo ang nakalipas"}, "day": {"other": "{0} araw ang nakalipas"}, "hour": {"other": "{0} oras ang nakalipas"}, "minute": {"other": "{0} minuto ang nakalipas"}, "second": {"other": "{0} segundo ang nakalipas"}}, "future": {"year": {"other": "sa {0} taon"}, "month": {"other": "sa {0} buwan"}, "week": {"other": "sa {0} linggo"}, "day": {"other": "sa {0} araw"}, "hour": {"other": "sa {0} oras"}, "minute": {"other": "sa {0} minuto"}, "second": {"other": "sa {0} segundo"}}},
+  "durations": {"long": {"year": {"one": "{0} taon", "other": "{0} na taon"}, "month": {"other": "{0} buwan"}, "week": {"one": "{0} linggo", "other": "{0} na linggo"}, "day": {"one": "{0} araw", "other": "{0} na araw"}, "hour": {"one": "{0} oras", "other": "{0} na oras"}, "minute": {"one": "{0} minuto", "other": "{0} na minuto"}, "second": {"one": "{0} segundo", "other": "{0} na segundo"}, "millisecond": {"other": "{0} milisegundo"}}, "short": {"year": {"other": "{0} taon"}, "month": {"other": "{0} buwan"}, "week": {"one": "{0} linggo", "other": "{0} na linggo"}, "day": {"other": "{0} araw"}, "hour": {"one": "{0} oras", "other": "{0} na oras"}, "minute": {"other": "{0} min."}, "second": {"other": "{0} seg."}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"other": "{0}taon"}, "month": {"one": "{0}buwan", "other": "{0} buwan"}, "week": {"other": "{0}linggo"}, "day": {"one": "{0} araw", "other": "{0} na araw"}, "hour": {"other": "{0} oras"}, "minute": {"other": "{0}m"}, "second": {"other": "{0}s"}, "millisecond": {"other": "{0}ms"}}}
 }

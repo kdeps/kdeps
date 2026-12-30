@@ -8,5 +8,11 @@
   "dayHalves": ["p.d.", "m.d."],
   "group": " ",
   "decimal": ",",
-  "groupFrom": 5
+  "groupFrom": 5,
+  "money": "# $",
+  "percent": "#%",
+  "symbols": {"USD": "US$", "JPY": "JP¥", "BRL": "BRL", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0 mijë", "00 mijë", "000 mijë", "0 mln", "00 mln", "000 mln", "0 mld", "00 mld", "000 mld", "0 bln", "00 bln", "000 bln"],
+  "relative": {"now": "tani", "past": {"year": {"one": "{0} vit më parë", "other": "{0} vjet më parë"}, "month": {"other": "{0} muaj më parë"}, "week": {"other": "{0} javë më parë"}, "day": {"other": "{0} ditë më parë"}, "hour": {"other": "{0} orë më parë"}, "minute": {"one": "{0} minutë më parë", "other": "{0} minuta më parë"}, "second": {"one": "{0} sekondë më parë", "other": "{0} sekonda më parë"}}, "future": {"year": {"one": "pas {0} viti", "other": "pas {0} vjetësh"}, "month": {"one": "pas {0} muaji", "other": "pas {0} muajsh"}, "week": {"one": "pas {0} jave", "other": "pas {0} javësh"}, "day": {"one": "pas {0} dite", "other": "pas {0} ditësh"}, "hour": {"one": "pas {0} ore", "other": "pas {0} orësh"}, "minute": {"one": "pas {0} minute", "other": "pas {0} minutash"}, "second": {"one": "pas {0} sekonde", "other": "pas {0} sekondash"}}},
+  "durations": {"long": {"year": {"one": "{0} vit", "other": "{0} vjet"}, "month": {"other": "{0} muaj"}, "week": {"other": "{0} javë"}, "day": {"other": "{0} ditë"}, "hour": {"other": "{0} orë"}, "minute": {"one": "{0} minutë", "other": "{0} minuta"}, "second": {"one": "{0} sekondë", "other": "{0} sekonda"}, "millisecond": {"one": "{0} milisekondë", "other": "{0} milisekonda"}}, "short": {"year": {"one": "{0} vit", "other": "{0} vjet"}, "month": {"other": "{0} muaj"}, "week": {"other": "{0} javë"}, "day": {"other": "{0} ditë"}, "hour": {"other": "{0} orë"}, "minute": {"other": "{0} min."}, "second": {"other": "{0} sek."}, "millisecond": {"other": "{0} milisek."}}, "narrow": {"year": {"one": "{0} vit", "other": "{0} vjet"}, "month": {"other": "{0} muaj"}, "week": {"other": "{0} javë"}, "day": {"other": "{0} ditë"}, "hour": {"other": "{0} orë"}, "minute": {"other": "{0} min."}, "second": {"other": "{0} sek."}, "millisecond": {"other": "{0} ms"}}}
 }

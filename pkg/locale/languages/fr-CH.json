@@ -7,5 +7,11 @@
   "daysShort": ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."],
   "dayHalves": ["AM", "PM"],
   "group": "'",
-  "decimal": ","
+  "decimal": ",",
+  "money": "# $",
+  "percent": "#%",
+  "symbols": {"USD": "$US", "GBP": "£GB", "JPY": "JPY", "CNY": "CNY", "CAD": "$CA", "AUD": "$AU", "NZD": "$NZ", "MXN": "$MX", "ARS": "$AR", "CLP": "$CL", "COP": "$CO", "TWD": "TWD", "HKD": "HKD", "SGD": "$SG", "PHP": "PHP"},
+  "compact": ["0 k", "00 k", "000 k", "0 M", "00 M", "000 M", "0 Md", "00 Md", "000 Md", "0 Bn", "00 Bn", "000 Bn"],
+  "relative": {"now": "maintenant", "past": {"year": {"one": "il y a {0} an", "other": "il y a {0} ans"}, "month": {"other": "il y a {0} mois"}, "week": {"one": "il y a {0} semaine", "other": "il y a {0} semaines"}, "day": {"one": "il y a {0} jour", "other": "il y a {0} jours"}, "hour": {"one": "il y a {0} heure", "other": "il y a {0} heures"}, "minute": {"one": "il y a {0} minute", "other": "il y a {0} minutes"}, "second": {"one": "il y a {0} seconde", "other": "il y a {0} secondes"}}, "future": {"year": {"one": "dans {0} an", "other": "dans {0} ans"}, "month": {"other": "dans {0} mois"}, "week": {"one": "dans {0} semaine", "other": "dans {0} semaines"}, "day": {"one": "dans {0} jour", "other": "dans {0} jours"}, "hour": {"one": "dans {0} heure", "other": "dans {0} heures"}, "minute": {"one": "dans {0} minute", "other": "dans {0} minutes"}, "second": {"one": "dans {0} seconde", "other": "dans {0} secondes"}}},
+  "durations": {"long": {"year": {"one": "{0} an", "other": "{0} ans"}, "month": {"other": "{0} mois"}, "week": {"one": "{0} semaine", "other": "{0} semaines"}, "day": {"one": "{0} jour", "other": "{0} jours"}, "hour": {"one": "{0} heure", "other": "{0} heures"}, "minute": {"one": "{0} minute", "other": "{0} minutes"}, "second": {"one": "{0} seconde", "other": "{0} secondes"}, "millisecond": {"one": "{0} milliseconde", "other": "{0} millisecondes"}}, "short": {"year": {"one": "{0} an", "other": "{0} ans"}, "month": {"other": "{0} m."}, "week": {"other": "{0} sem."}, "day": {"other": "{0} j"}, "hour": {"other": "{0} h"}, "minute": {"other": "{0} min"}, "second": {"other": "{0} s"}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"other": "{0}a"}, "month": {"other": "{0}m."}, "week": {"other": "{0}sem."}, "day": {"other": "{0}j"}, "hour": {"other": "{0}h"}, "minute": {"other": "{0}min"}, "second": {"other": "{0}s"}, "millisecond": {"other": "{0}ms"}}}
 }

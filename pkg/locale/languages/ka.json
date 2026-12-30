@@ -8,5 +8,11 @@
   "dayHalves": ["AM", "PM"],
   "group": " ",
   "decimal": ",",
-  "groupFrom": 5
+  "groupFrom": 5,
+  "money": "# $",
+  "percent": "#%",
+  "symbols": {"USD": "US$", "JPY": "JPY", "CNY": "CNY", "INR": "INR", "AUD": "AUD", "NZD": "NZD", "ILS": "ILS", "KRW": "KRW", "HKD": "HKD", "VND": "VND", "PHP": "PHP"},
+  "compact": ["0 ათ.", "00 ათ.", "000 ათ.", "0 მლნ.", "00 მლნ.", "000 მლნ.", "0 მლრდ.", "00 მლრდ.", "000 მლრ.", "0 ტრლ.", "00 ტრლ.", "000 ტრლ."],
+  "relative": {"now": "ახლა", "past": {"year": {"other": "{0} წლის წინ"}, "month": {"other": "{0} თვის წინ"}, "week": {"other": "{0} კვირის წინ"}, "day": {"other": "{0} დღის წინ"}, "hour": {"other": "{0} საათის წინ"}, "minute": {"other": "{0} წუთის წინ"}, "second": {"other": "{0} წამის წინ"}}, "future": {"year": {"other": "{0} წელიწადში"}, "month": {"other": "{0} თვეში"}, "week": {"other": "{0} კვირაში"}, "day": {"other": "{0} დღეში"}, "hour": {"other": "{0} საათში"}, "minute": {"other": "{0} წუთში"}, "second": {"other": "{0} წამში"}}},
+  "durations": {"long": {"year": {"other": "{0} წელი"}, "month": {"other": "{0} თვე"}, "week": {"other": "{0} კვირა"}, "day": {"other": "{0} დღე"}, "hour": {"other": "{0} საათი"}, "minute": {"other": "{0} წუთი"}, "second": {"other": "{0} წამი"}, "millisecond": {"other": "{0} მილიწამი"}}, "short": {"year": {"other": "{0} წ"}, "month": {"other": "{0} თვე"}, "week": {"other": "{0} კვრ"}, "day": {"other": "{0} დღე"}, "hour": {"other": "{0} სთ"}, "minute": {"other": "{0} წთ"}, "second": {"other": "{0} წმ"}, "millisecond": {"other": "{0} მწმ"}}, "narrow": {"year": {"other": "{0} წ"}, "month": {"other": "{0} თვე"}, "week": {"other": "{0} კვრ"}, "day": {"other": "{0} დღე"}, "hour": {"other": "{0}სთ"}, "minute": {"other": "{0}წთ"}, "second": {"other": "{0}წმ"}, "millisecond": {"other": "{0} მწმ"}}}
 }

@@ -8,5 +8,11 @@
   "dayHalves": ["AM", "PM"],
   "group": ",",
   "decimal": ".",
-  "pairs": true
+  "pairs": true,
+  "money": "$#",
+  "percent": "#%",
+  "symbols": {"USD": "US$", "JPY": "JP¥", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0 ਹਜ਼ਾਰ", "00 ਹਜ਼ਾਰ", "0 ਲੱਖ", "00 ਲੱਖ", "0 ਕਰੋੜ", "00 ਕਰੋੜ", "0 ਅਰਬ", "00 ਅਰਬ", "0 ਖਰਬ", "00 ਖਰਬ", "0 ਨੀਲ", "00 ਨੀਲ"],
+  "relative": {"now": "ਹੁਣ", "past": {"year": {"other": "{0} ਸਾਲ ਪਹਿਲਾਂ"}, "month": {"one": "{0} ਮਹੀਨਾ ਪਹਿਲਾਂ", "other": "{0} ਮਹੀਨੇ ਪਹਿਲਾਂ"}, "week": {"one": "{0} ਹਫ਼ਤਾ ਪਹਿਲਾਂ", "other": "{0} ਹਫ਼ਤੇ ਪਹਿਲਾਂ"}, "day": {"other": "{0} ਦਿਨ ਪਹਿਲਾਂ"}, "hour": {"one": "{0} ਘੰਟਾ ਪਹਿਲਾਂ", "other": "{0} ਘੰਟੇ ਪਹਿਲਾਂ"}, "minute": {"other": "{0} ਮਿੰਟ ਪਹਿਲਾਂ"}, "second": {"other": "{0} ਸਕਿੰਟ ਪਹਿਲਾਂ"}}, "future": {"year": {"one": "{0} ਸਾਲ ਵਿੱਚ", "other": "{0} ਸਾਲਾਂ ਵਿੱਚ"}, "month": {"one": "{0} ਮਹੀਨੇ ਵਿੱਚ", "other": "{0} ਮਹੀਨਿਆਂ ਵਿੱਚ"}, "week": {"one": "{0} ਹਫ਼ਤੇ ਵਿੱਚ", "other": "{0} ਹਫ਼ਤਿਆਂ ਵਿੱਚ"}, "day": {"one": "{0} ਦਿਨ ਵਿੱਚ", "other": "{0} ਦਿਨਾਂ ਵਿੱਚ"}, "hour": {"one": "{0} ਘੰਟੇ ਵਿੱਚ", "other": "{0} ਘੰਟਿਆਂ ਵਿੱਚ"}, "minute": {"one": "{0} ਮਿੰਟ ਵਿੱਚ", "other": "{0} ਮਿੰਟਾਂ ਵਿੱਚ"}, "second": {"one": "{0} ਸਕਿੰਟ ਵਿੱਚ", "other": "{0} ਸਕਿੰਟਾਂ ਵਿੱਚ"}}},
+  "durations": {"long": {"year": {"other": "{0} ਸਾਲ"}, "month": {"one": "{0} ਮਹੀਨਾ", "other": "{0} ਮਹੀਨੇ"}, "week": {"one": "{0} ਹਫ਼ਤਾ", "other": "{0} ਹਫ਼ਤੇ"}, "day": {"other": "{0} ਦਿਨ"}, "hour": {"one": "{0} ਘੰਟਾ", "other": "{0} ਘੰਟੇ"}, "minute": {"other": "{0} ਮਿੰਟ"}, "second": {"other": "{0} ਸਕਿੰਟ"}, "millisecond": {"other": "{0} ਮਿਲੀਸਕਿੰਟ"}}, "short": {"year": {"other": "{0} ਸਾਲ"}, "month": {"one": "{0} ਮਹੀਨਾ", "other": "{0} ਮਹੀਨੇ"}, "week": {"one": "{0} ਹਫ਼ਤਾ", "other": "{0} ਹਫ਼ਤੇ"}, "day": {"other": "{0} ਦਿਨ"}, "hour": {"one": "{0} ਘੰਟਾ", "other": "{0} ਘੰਟੇ"}, "minute": {"other": "{0} ਮਿੰਟ"}, "second": {"other": "{0} ਸਕਿੰਟ"}, "millisecond": {"other": "{0} ਮਿਲੀਸਕਿੰਟ"}}, "narrow": {"year": {"other": "{0} ਸਾਲ"}, "month": {"one": "{0} ਮਹੀਨਾ", "other": "{0} ਮਹੀਨੇ"}, "week": {"one": "{0} ਹਫ਼ਤਾ", "other": "{0} ਹਫ਼ਤੇ"}, "day": {"other": "{0} ਦਿਨ"}, "hour": {"one": "{0} ਘੰਟਾ", "other": "{0} ਘੰਟੇ"}, "minute": {"other": "{0} ਮਿੰਟ"}, "second": {"other": "{0} ਸਕਿੰਟ"}, "millisecond": {"other": "{0} ਮਿ.ਸ."}}}
 }

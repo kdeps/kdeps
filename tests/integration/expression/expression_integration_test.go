@@ -455,8 +455,8 @@ func TestExpressionIntegration_ErrorScenarios(t *testing.T) {
 			name:          "Division by zero",
 			expression:    "10 / 0",
 			context:       map[string]interface{}{},
-			expectError:   false, // Go allows division by zero, returns +Inf
-			errorContains: "",
+			expectError:   true, // +Inf cannot stand in a JSON answer
+			errorContains: "divides by zero",
 		},
 		{
 			name:          "Invalid array access",

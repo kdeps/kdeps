@@ -18,6 +18,7 @@ Every function available in kdeps expressions - usable in any field that support
 | Take a web address apart, build one, or make a link of a page whole | [Web addresses](#web-addresses) |
 | Change, split or match text | [String operations](#string-operations) |
 | Round or format a number | [Numbers](#numbers) |
+| Write money, a percentage, a file size or a length of time, or change a unit | [Amounts](#amounts) |
 | Work with dates, times and durations | [Date & time](#date-time) |
 | Select one of two values | [Conditional logic](#conditional-logic) |
 | Use the current item of `items:` | [Iteration functions](#iteration-functions) |
@@ -908,6 +909,108 @@ urlencode('my file.pdf')                 # 'my+file.pdf'
 urlencode('my file.pdf', 'path')         # 'my%20file.pdf'
 ```
 
+## Amounts
+
+Functions that write a number for a person to read, and read one that a person wrote. Each one that writes a text takes the code of a language. See [Money, units and durations](/workflow/amounts) for a guide.
+
+### FormatMoney(amount, currency, settings?)
+Writes an amount with the sign and the digits of its currency.
+
+- **currency**: A code of three letters such as `EUR`, `USD` or `JPY`.
+- **settings**: The code of a language, or a record: `language`, `symbol` (`'symbol'`, `'narrow'`, `'code'` or `'none'`) and `digits`.
+
+```yaml
+formatMoney(1234.5, 'EUR')                  # €1,234.50
+formatMoney(1234.5, 'EUR', 'de')            # 1.234,50 €
+formatMoney(1234.5, 'JPY')                  # ¥1,235
+formatMoney(19.9, 'CAD', {symbol: 'narrow', digits: 0})   # $20
+```
+
+### FormatPercent(ratio, digits?, language?)
+Writes a part of a whole as a percentage, with at most two digits after the decimal point.
+
+```yaml
+formatPercent(0.256)            # 25.6%
+formatPercent(1 / 3, 0)         # 33%
+formatPercent(0.256, 1, 'de')   # 25,6 %
+```
+
+### FormatBytes(size, digits?, 'binary'?)
+Writes a number of bytes with the unit that fits. With `'binary'` the units are steps of 1024. The settings can be a record: `digits`, `binary` and `language`.
+
+```yaml
+formatBytes(1536000)                # 1.5 MB
+formatBytes(1536000, 2, 'binary')   # 1.46 MiB
+```
+
+### ParseBytes(text)
+Reads a size such as `1.5 MB`, `10G` or `512 KiB` as a number of bytes. A text that is not a size gives no value.
+
+```yaml
+parseBytes('1.5 MB')            # 1500000
+parseBytes(get('limit')) ?? 0
+```
+
+### FormatDuration(length, style?, language?)
+Writes a length of time in words. The length is a duration, a number of seconds, or a text that `duration()` reads.
+
+- **style**: `'long'` (default), `'short'`, `'narrow'` or `'clock'`.
+- A number is the most units to write. The settings can be a record: `style`, `parts` and `language`.
+
+```yaml
+formatDuration(duration('90m'))                   # 1 hour, 30 minutes
+formatDuration(3725, 'narrow')                    # 1h 2m 5s
+formatDuration(3725, 'clock')                     # 1:02:05
+formatDuration(now() - date(get('started')), 2)   # 5 days, 4 hours
+```
+
+### TimeAgo(date, language?)
+Says how long before or after now a time is. The second value can be a record: `language`, and `now` for another time to count from.
+
+```yaml
+timeAgo(get('created'))              # 3 hours ago
+timeAgo(now() + duration('49h'))     # in 2 days
+timeAgo('2026-12-25', 'es')          # hace 5 días
+```
+
+### DateDiff(from, to, unit?)
+Counts the days from one date to another, on the calendar. The unit can be `seconds`, `minutes`, `hours`, `days`, `weeks`, `months` or `years`.
+
+```yaml
+dateDiff(now(), get('deadline'))            # 6
+dateDiff(get('born'), now(), 'years')       # 41
+```
+
+### Convert(value, from, to)
+Writes a measure in another unit of the same kind: length, weight, temperature, volume, area, speed, time, data, energy, pressure or power. The [guide](/workflow/amounts#units) lists the units.
+
+```yaml
+convert(5, 'mi', 'km')      # 8.04672
+convert(100, 'f', 'c')      # 37.7777777777778
+```
+
+### Plural(count, word, plural?)
+Writes a count with its word. kdeps makes the plural of an English word; for another language, give a record of forms and the code of the language. `#` is the place of the number.
+
+```yaml
+plural(3, 'file')                                              # 3 files
+plural(2, 'cactus', 'cacti')                                   # 2 cacti
+plural(get('n'), {one: '# Datei', other: '# Dateien'}, 'de')   # 1.234 Dateien
+```
+
+### Ordinal(number)
+Writes a place in a row, in English: `ordinal(3)` is `3rd` and `ordinal(22)` is `22nd`.
+
+### ParseNumber(text, language?)
+Reads a number as people write it. A text that is not one number gives no value.
+
+```yaml
+parseNumber('€ 1.234,50')      # 1234.5
+parseNumber('12 %')            # 12
+parseNumber('1.234', 'de')     # 1234
+parseNumber(get('qty')) ?? 0
+```
+
 ## String operations
 
 ### Case conversion
@@ -981,7 +1084,9 @@ round(2.675, 2)              # 2.68
 round(16.58333)              # 17
 ```
 
-`floor()`, `ceil()` and `abs()` are there too.
+`floor()`, `ceil()` and `abs()` are there too. `sqrt(16)` is `4`, `2 ** 10` is `1024`, and `clamp(number, low, high)` keeps a number between two limits.
+
+A calculation has no float noise: `0.1 + 0.2` is `0.3` and `1.15 * 100` is `115`. An expression that divides by zero stops with an error. `//` starts a comment, so write `int(a / b)` for a division without a fraction.
 
 ### FormatNumber(number, digits?, thousands?, decimal?)
 Writes a number for a person to read. The result is text, so calculate first.
@@ -996,6 +1101,8 @@ formatNumber(2500000.5, 2)             # 2,500,000.50
 formatNumber(2500000.5, 2, '.', ',')   # 2.500.000,50
 formatNumber(2500000.5, 2, 'de')       # 2.500.000,50
 formatNumber(12.5, 2, '')              # 12.50
+formatNumber(1234567, 'compact')       # 1.2M
+formatNumber(1234567, 'compact', 'de') # 1,2 Mio.
 'EUR ' + formatNumber(sum(get('prices')), 2)
 ```
 
@@ -1109,7 +1216,7 @@ filter(get('orders'), date(.date) >= date('2026-12-01'))  # the orders of Decemb
 ```
 
 ### Duration(text)
-Reads a length of time: `90m`, `24h`, `7d` (days), `1w` (weeks) or `1d12h`. A day is 24 hours.
+Reads a length of time: `90m`, `24h`, `7d` (days), `1w` (weeks) or `1d12h`, and words such as `2 hours` or `1 hour 30 minutes`. A day is 24 hours. To write a length of time for a person, use [`formatDuration`](#formatduration-length-style-language).
 
 ```yaml
 formatDate(now() + duration('7d'))                        # the date one week from now

@@ -64,9 +64,16 @@ These functions take a language code, such as `fr`, `pt-BR` or `ja`:
 | `formatDate(now(), 'short', 'de')` | 25.12.2026 |
 | `date('25 décembre 2026', 'long', 'fr')` | The date, to calculate with |
 | `formatNumber(2500000.5, 2, 'de')` | 2.500.000,50 |
+| `formatMoney(1234.5, 'EUR', 'de')` | 1.234,50 € |
+| `formatPercent(0.256, 1, 'fr')` | 25,6 % |
+| `timeAgo(get('sent'), 'es')` | hace 3 horas |
+| `formatDuration(duration('26h'), 'long', 'de')` | 1 Tag, 2 Stunden |
+| `plural(3, {one: '# plik', few: '# pliki', many: '# plików', other: '# pliku'}, 'pl')` | 3 pliki |
 | `sortText(get('clients'), {by: 'name', language: 'sv'})` | The rows in Swedish order |
 
 kdeps knows about 80 languages. A region without its own rules takes those of the language: `fr-BE` is `fr`. Years are of the Gregorian calendar, and digits are `0` to `9`.
+
+See [Money, units and durations](/workflow/amounts) for the functions that write amounts.
 
 `text[0:100]`, `len()` and `indexOf()` count characters, so a cut never breaks a letter. See [Expression functions](/reference/expression-functions).
 
