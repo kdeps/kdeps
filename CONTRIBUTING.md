@@ -26,7 +26,12 @@ project's [Apache 2.0 License](LICENSE), and you agree to follow the
 
 Install:
 
-- **Go**: the version in `go.mod`.
+- **Go**: the version in `go.mod`. A newer Go formats and generates some
+  files differently, and then `make fmt` and `make lint` change files that you
+  did not touch. With a newer Go, set the version for the commands:
+  `export GOTOOLCHAIN=go1.26.12` (the number from `go.mod`).
+- **Node.js 20 or later** and **[d2](https://d2lang.com)** for the docs site.
+  You need them only for a change under `docs/v2/`.
 - **golangci-lint**: `make lint` installs the version in
   `.golangci-lint-version` into `./bin`. Do not use another version.
 - **uv** (recommended) for Python-backed resources.
@@ -68,6 +73,10 @@ when a `kdeps-io` clone is in the repository folder. The summary shows each
 one that it skips. Some tests need a running Docker daemon and are skipped with
 `-short`.
 
+Run the tests as a normal user, with a network connection. As `root` (the
+default in many containers), the tests that expect a "permission denied" error
+fail, and with no network the tests that download a file fail.
+
 ### Lint
 
 ```bash
@@ -85,9 +94,10 @@ in files you touched.
 3. **Add tests** for every code change: unit, and at least one integration and
    one end-to-end test for a new CLI flag, resource, or scanner.
 4. **Update the docs** in the same pull request: `README.md`, every affected
-   page under `docs/v2/`, and the matching chapters under `book/`. Stale docs
-   are a bug.
-5. **Validate the docs**: `cd docs/v2 && npm run build`.
+   page under `docs/v2/`. Stale docs are a bug.
+5. **Validate the docs**: `cd docs/v2 && npm ci && npm run build`, then the
+   checks in the
+   [docs contributing guide](docs/v2/reference/contributing-docs.md#3-validate).
 6. **Do not break the public interface.** To rename or remove a field, command,
    flag, `KDEPS_` variable or config key, follow the
    [stability policy](docs/v2/reference/stability.md): keep the old name
@@ -95,6 +105,57 @@ in files you touched.
    row to its "Current deprecations" table.
 7. **Keep commits focused** with clear messages.
 8. **Explain the why** in the pull request description, not just the what.
+
+## Change a component or an example
+
+The components of the catalog are in `assets/components/NAME/`. The examples
+are in `examples/NAME/`. The `./kdeps` from `make build` reads `assets/` of the
+checkout when you run it in the repository, so a changed component is in use at
+once:
+
+```bash
+./kdeps info components/NAME                  # the description and the inputs
+./kdeps validate examples/NAME/workflow.yaml
+./kdeps test examples/NAME                    # when the example has evals
+```
+
+Each change needs a higher version, also when you change only a README:
+
+| You changed | Raise `version` in |
+| :--- | :--- |
+| A file in `assets/SET/NAME/` (a component, a template) | `assets/SET/NAME/template.yaml` |
+| A YAML file directly in a folder of `assets/` | That file |
+| A file in `examples/NAME/` of a published example (the list is in `pkg/registry/publish/examples.go`) | `examples/NAME/workflow.yaml` and `examples/NAME/kdeps.pkg.yaml`: the same number in the two files |
+
+Without the higher version, the release of the catalog stops after the merge,
+and no new component gets to the users. Check it before you push:
+
+```bash
+scripts/check-asset-versions.sh origin/main HEAD      # after the commit
+go test ./pkg/registry/publish/ ./tests/integration/assets/ -count=1
+```
+
+Use `-count=1`: the test cache of Go does not see a change to an asset file.
+A new component must also be in the component catalog page of the docs.
+`go test ./cmd/ -run TestDocsComponentCatalog` tells you when it is not.
+
+## Rules that the checks enforce
+
+These rules stop most first pull requests. The checks on a pull request find
+each of them, and `make lint` and `make test` find all but the last one.
+
+| Rule | What to do |
+| :--- | :--- |
+| No new `//nolint` comment | Fix the code. `scripts/check-nolint-budget.sh` counts them. |
+| A line has 120 columns at most, also in tests. A tab counts as 4. | Break the line. |
+| The cognitive complexity of a function is 20 at most, also in tests | Move a part into a helper function. |
+| No new global variable, also not as a seam for a test | Give the value as a parameter. |
+| `context.Background()` only in `cmd/process_ctx.go` | Use `processRoot()` in `cmd/`. Run `go test .` in the repository root. |
+| The generated files agree with the code | Run `make generate` after a change to what a command calls in `pkg/assets` or `pkg/agent`, and after a change in `assets/events` or `assets/shelves.yaml`. Commit the result. |
+| A text that kdeps prints is in `pkg/notices/notices.yaml` | Read it with `notices.Text`. |
+| A new command or flag is in `docs/v2/reference/cli.md` | Add the line in the same pull request. |
+| A YAML example on a docs page is a complete resource | `kdeps validate` must pass for it. A step that reads another step needs `flow.requires`. |
+| A benchmark does not get more than 5% worse in allocations | Do not do the same work twice, for example a second parse of a manifest. |
 
 ## Project layout
 
@@ -117,6 +178,10 @@ Windows suites) on the change merged with `main`. A failure there takes the
 pull request out of the queue: read the failed run in its checks, fix it and
 push. To run every suite on the pull request itself, add the label `full-ci`,
 then push. Run `make test` before you push: it runs E2E too.
+
+A pull request that changes only files under `docs/` or `*.md` files runs the
+docs build and the docs checks, not the Go suites. A README under `examples/`
+or `assets/` counts as code, because it needs the higher version.
 
 ## Releases
 
