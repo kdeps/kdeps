@@ -19,7 +19,9 @@
 package cmd
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
@@ -108,11 +110,22 @@ func printRegistrySearchResults(cmd *cobra.Command, fs []formulas.Formula, query
 		return
 	}
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0) //nolint:mnd // column padding
-	fmt.Fprintln(tw, "Name\tType\tVersion\tDescription")
+	// The Price column shows only when a result has a price.
+	paid := slices.ContainsFunc(fs, formulas.Formula.Paid)
+	header := "Name\tType\tVersion\tDescription"
+	if paid {
+		header = "Name\tType\tVersion\tPrice\tDescription"
+	}
+	fmt.Fprintln(tw, header)
 	for _, f := range fs {
 		name := searchResultName(f)
 		if f.Registry != formulas.DefaultRegistry {
 			name = f.Registry + "/" + f.Name
+		}
+		if paid {
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n",
+				name, f.Type, f.Version, cmp.Or(f.Price(), "free"), truncatePackageDescription(f.Description))
+			continue
 		}
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", name, f.Type, f.Version, truncatePackageDescription(f.Description))
 	}

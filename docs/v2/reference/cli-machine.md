@@ -334,13 +334,13 @@ kdeps profile                         # choose the profile again, or tick sets a
 
 | Command | Assets |
 |---|---|
-| `kdeps install <ref>...` | Install sets or items (`@version` pins), and what they require; each line shows the item's estimated LLM context tokens, and the total is printed last |
+| `kdeps install <ref>...` | Install sets or items (`@version` pins), and what they require; `--group` installs one group of an [asset pack](/reference/registry/formula-spec#asset-pack); each line shows the item's estimated LLM context tokens, and the total is printed last |
 | `kdeps update` | Download every registry again and list the installed packages and assets that have a newer version; installs nothing |
 | `kdeps upgrade [ref]...` | No args: every installed asset and the profile; a package: the version its formula names. See [Upgrading a package](/reference/registry/cli#upgrading-a-package) |
 | `kdeps uninstall <ref>...` | Remove items (comma-separated or several args); required items cannot be removed |
 | `kdeps list --assets` | Every asset with its version, state (`source`, `downloaded`, `pinned`, `removed`), shelf and estimated LLM context tokens, with the installed total |
 | `kdeps list <shelf>` | Assets on one shelf. Item ids stay `set/name` |
-| `kdeps profile [name]` | Install a profile (`minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or a comma-separated list of sets and `set/name` items) and record it as what `upgrade` keeps current; no name opens the picker |
+| `kdeps profile [name]` | Install a profile (`minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or a comma-separated list of sets and `set/name` items) and record it as what `upgrade` keeps current; no name opens the picker. The `custom` checklist lists the [paid asset packs](/reference/registry/cli#paid-packages) too |
 
 [Installation](/start/installation) lists the profiles and what each profile installs.
 

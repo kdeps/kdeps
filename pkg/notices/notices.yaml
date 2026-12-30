@@ -466,3 +466,39 @@ file.first_sheet_only: "input('fileContent') has the first sheet of {file}. Not 
 
 # kdeps run --file with a scan, an old Office file or a file with a password.
 file.no_text: "kdeps cannot read the text of {file}: {why}. input('fileContent') has the bytes of the file."
+
+# Paid packages: kdeps install of a formula with a price, kdeps login, kdeps
+# license and kdeps buy ({name} is the package, {price} its price).
+license.buy_first: "{name} costs {price}. Buy it with kdeps buy {name}. kdeps.io sends you a license key: give it to kdeps login, then install again"
+license.not_covered: "your license key does not cover {name} ({price}): the subscription ended, or you did not buy it. Buy it with kdeps buy {name}, then install again"
+license.group_not_covered: "your license key does not cover the group {group} of {name} ({price}): the subscription ended, or you did not buy that group. Buy it with kdeps buy {name}, then install again"
+license.unknown_key: "kdeps.io does not know this license key. Give the key from your email to kdeps login. If you lost it, ask for a new one at https://kdeps.io/license/lost"
+license.no_key: "kdeps has no license key. Give the key from your email to kdeps login, or set KDEPS_KEY"
+license.env_wins: "Warning: the KDEPS_KEY variable is set and takes precedence over the saved key"
+license.free: "{name} is free: kdeps install {name}"
+license.buy_hint: "kdeps buy {name}"
+license.after_buy: "After you pay, kdeps.io sends a license key to your email. Give it to kdeps login, then run kdeps install {name}"
+license.after_buy_key: "The purchase joins your license key. After you pay, run kdeps install {name}"
+
+# Asset packs: kdeps install of a formula of type asset-group or profile
+# ({name} is the pack, {group} a group of it, {id} an item as set/name).
+pack.no_group: "{name} has no group {group}. Its groups: {groups}. See them with kdeps info {name}"
+pack.group_flag: "{name} is not an asset pack, so it has no groups: kdeps install {name}"
+pack.empty: "the archive of {name} has no assets: an asset pack holds <set>/<name>.yaml files"
+pack.not_in_group: "the archive of group {group} of {name} holds {id}, which the formula does not list in that group. kdeps installed nothing more from it"
+
+# Sellers of paid packages: kdeps seller and kdeps publish ({name} is the
+# package, {min} the lowest price, {type} a package type, {path} a path).
+seller.sign_in: "you are not signed in as a seller. Sign in with your GitHub account: kdeps seller login"
+seller.no_payouts: "not set up. Give Stripe your bank details one time: kdeps seller payouts"
+seller.no_listings: "You sell no package yet. To sell one: kdeps publish --help"
+seller.after_login: "Next: kdeps seller payouts sets up how you get paid, and kdeps publish puts a package up for sale"
+seller.after_payouts: "When you are done there, run kdeps seller payouts again: it says if payouts are ready"
+seller.env_wins: "Warning: the KDEPS_SELLER_TOKEN variable is set and takes precedence over the saved token"
+publish.one_price: "give one price in US dollars: --monthly for a subscription, or --one-time"
+publish.min_price: "the lowest price is {min} US dollars"
+publish.pack_flags: "an asset pack has no project file: give --name and --version"
+publish.type: "--type {type} is not an asset pack type. Use asset-group or profile, or give no --type for an agent or a component"
+publish.folder: "{path} is a folder: kdeps publish takes an archive (make one with kdeps bundle package {path})"
+publish.too_large: "the archive is larger than 50 MB: kdeps.io does not take it"
+publish.next: "Uploaded. Add the formula above as formulas/{name}.yaml in a pull request to kdeps/registry. {name} is for sale when the pull request is merged"

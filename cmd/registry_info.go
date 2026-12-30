@@ -30,6 +30,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 func newRegistryInfoCmd() *cobra.Command {
@@ -147,6 +148,16 @@ func printFormula(w io.Writer, f formulas.Formula) {
 	}
 	if f.License != "" {
 		fmt.Fprintf(w, "License:     %s\n", f.License)
+	}
+	if f.Paid() {
+		fmt.Fprintf(w, "Price:       %s\n", f.Price())
+		if f.Seller != "" {
+			fmt.Fprintf(w, "Seller:      %s\n", f.Seller)
+		}
+		for _, g := range f.Groups {
+			fmt.Fprintf(w, "Group:       %s, %s (%s)\n", g.Name, g.Price(), strings.Join(g.Items, ", "))
+		}
+		fmt.Fprintf(w, "Buy:         %s\n", notices.Text("license.buy_hint", "name", f.Name))
 	}
 	if len(f.Tags) > 0 {
 		fmt.Fprintf(w, "Tags:        %s\n", strings.Join(f.Tags, ", "))

@@ -118,6 +118,8 @@ kdeps install chatgpt-clone      # a chat page with local models
 kdeps exec chatgpt-clone --dev   # then open http://localhost:16395
 ```
 
+Some packages on kdeps.io have a price. `kdeps buy <name>` prints the page to pay, and `kdeps login` saves the license key that kdeps.io sends to your email. See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages). To sell your own, see [Selling a package](https://kdeps.com/reference/registry/cli#selling-a-package): `kdeps publish` uploads it with a price, and you get 85% of each payment.
+
 ## Documentation
 
 | You want to | Read |

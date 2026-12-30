@@ -243,6 +243,13 @@ func doRegistryInstall(cmd *cobra.Command, pkg string) error {
 	if version != "" && version != info.LatestVersion {
 		return fmt.Errorf("%s: the registry has version %s, not %s", name, info.LatestVersion, version)
 	}
+	group := installGroup(cmd)
+	if isAssetPack(info.Type) {
+		return installAssetPack(cmd, info, group)
+	}
+	if group != "" {
+		return errors.New(notices.Text("pack.group_flag", "name", name))
+	}
 	return installFormula(cmd, info, "")
 }
 

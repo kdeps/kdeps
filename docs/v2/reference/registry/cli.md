@@ -36,7 +36,7 @@ Each is a top-level `kdeps` command.
 |---|---|
 | `kdeps search` | Search the formulas of every registry: `TEXT` matches a name, description or tag without case; `/REGEX/` is a regular expression; without either, it lists the published agents and components; `--type` and `--limit` narrow the list |
 | `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`, `kdeps info events`), a formula and where it comes from, an installed agent or component (its version, source and inputs), or a GitHub repo's README |
-| `kdeps install` | Install assets (`set`, `set/name[@version]`, with what they require), or a package from a formula (`name`, `owner/repo/name`; `@version` must be the formula's version), a GitHub repository, an address, or a local archive (`.kdeps` `.kagency` `.komponent`). See [What kdeps installs](#what-kdeps-installs) |
+| `kdeps install` | Install assets (`set`, `set/name[@version]`, with what they require), or a package from a formula (`name`, `owner/repo/name`; `@version` must be the formula's version), a GitHub repository, an address, or a local archive (`.kdeps` `.kagency` `.komponent`); `--group` installs one group of an asset pack. See [What kdeps installs](#what-kdeps-installs) |
 | `kdeps uninstall` | Remove assets, or an installed agent or component |
 | `kdeps update` | Download every registry again, then list the installed agents, components and assets that have a newer version; installs nothing |
 | `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package) |
@@ -45,6 +45,12 @@ Each is a top-level `kdeps` command.
 | `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it |
 | `kdeps verify [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
 | `kdeps mirror DIR` | Copy every registry index, every package archive, every asset version and PyBot into `DIR`, for offline installs; `--skip-assets` copies the registries and packages only. See [Offline mirror](#offline-mirror) |
+| `kdeps buy NAME` | Print the price of a paid package and the address of its page on kdeps.io, where you pay. See [Paid packages](#paid-packages) |
+| `kdeps login` | Save the license key of your paid packages: kdeps asks for it, or reads it from stdin or from `--key` |
+| `kdeps license` | Show what your license key covers |
+| `kdeps logout` | Remove the saved license key |
+| `kdeps publish FILE` | Sell a package: upload its archive to kdeps.io with a price (`--monthly` or `--one-time`), and print the formula. See [Selling a package](#selling-a-package) |
+| `kdeps seller` | Show your paid packages, their sales and your balance; `kdeps seller login`, `kdeps seller payouts` and `kdeps seller logout` |
 | `kdeps profile` | Choose what assets kdeps installs: `minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or sets and items; no name opens the picker. Items the new profile leaves out are removed |
 
 ## Offline mirror
@@ -118,6 +124,68 @@ Downloading invoice-bot@1.1.0 from registry...
 - A package from a file or an address is upgraded with a file or an address: `kdeps upgrade ./invoice-bot-1.1.0.kdeps`.
 
 kdeps writes the name, version, source and file checksums of a package to `.kdeps-installed.yaml` in its folder.
+
+## Paid packages
+
+A formula with a `pricing:` block is a paid package. `kdeps search` and `kdeps info` show its price. The seller sets a price for each month or a one-time price. You pay on kdeps.io, and kdeps.io sends a license key to your email. You do not need an account.
+
+```text
+$ kdeps buy invoice-agency
+invoice-agency costs $15 a month
+https://kdeps.io/packages/invoice-agency
+After you pay, kdeps.io sends a license key to your email. Give it to kdeps login, then run kdeps install invoice-agency
+
+$ kdeps login
+Value for your license key:
+Saved the license key of j***@example.com. It covers 1 item.
+
+$ kdeps install invoice-agency
+```
+
+- You have one license key. Each package that you buy with the same email joins that key. When you run `kdeps buy` with a saved key, the purchase joins the key with any email.
+- `kdeps login` writes the key to `~/.kdeps/license.key`. Only you can read that file. In CI, set `KDEPS_KEY` as an alternative. `KDEPS_KEY` has priority over the file.
+- kdeps sends the key only to kdeps.io, and only for a paid download, `kdeps login`, `kdeps license` and `kdeps buy`. A free package, a mirror and a GitHub repository get no key.
+- `kdeps license` lists each package that the key covers, its state, and the date when a subscription renews or ended.
+- When a subscription ends, the packages that you installed continue to run. `kdeps install` and `kdeps upgrade` stop for that package until you buy it again.
+- An [asset pack](/reference/registry/formula-spec#asset-pack) can have groups: parts that you can buy one at a time. `kdeps info` lists each group with its price and its items. `kdeps install finance-pack --group ledger` installs one group. With no `--group`, kdeps installs the whole pack, or the groups that your key covers.
+- `kdeps profile custom` lists the paid asset packs below the asset sets, with their prices. The ones that your key covers are ticked. Type `p1` to tick or untick the first one.
+- If you lose the key, get a new one at `https://kdeps.io/license/lost`. The old key continues to work.
+
+## Selling a package
+
+You can sell a workflow, an agency, a component or an [asset pack](/reference/registry/formula-spec#asset-pack) on kdeps.io. You pay nothing to start. kdeps.io keeps 15% of each payment, and you get 85%.
+
+```text
+$ kdeps seller login
+Open https://github.com/login/device and type the code: ABCD-1234
+kdeps waits until you did...
+Signed in as acme
+
+$ kdeps seller payouts
+Open this address to give Stripe your details:
+https://connect.stripe.com/setup/...
+
+$ kdeps bundle package .
+$ kdeps publish invoice-agency-1.2.0.kagency --monthly 15
+```
+
+1. **Sign in.** `kdeps seller login` prints a code. Type it at GitHub. Your GitHub name is your seller name. kdeps.io asks GitHub for no permission. Only a seller signs in: a buyer does not, and a person who publishes a free package does not.
+2. **Set up payouts.** `kdeps seller payouts` prints the address of pages at Stripe. Give your identity and bank details there, one time. kdeps.io does not see them.
+3. **Publish.** `kdeps publish` uploads the archive and prints the formula, with the price, your seller name and the checksum. Give `--monthly` for a subscription or `--one-time` for a price that the buyer pays one time. The lowest price is 5 US dollars.
+4. **Open a pull request.** Add the formula as `formulas/<name>.yaml` to `kdeps/registry`. The package is for sale when the pull request is merged.
+
+kdeps.io checks each archive when you upload it. It refuses an archive that is not a `.tar.gz`, that is larger than 50 MB, that has a path out of its folder or a link, or that has a file that can hold your own keys (`.env`, a private key). A `.env.example` is fine. A version does not change after you publish it: give a new archive a new version.
+
+For an asset pack, give `--name`, `--version` and `--type asset-group`, because the archive has no project file. To sell a part of the pack on its own, upload the archive of that part with `--group`: kdeps prints the lines to add under `groups:` in the formula.
+
+```bash
+kdeps publish finance-pack.tar.gz --name finance-pack --version 1.0.0 --type asset-group --monthly 15
+kdeps publish ledger.tar.gz --name finance-pack --version 1.0.0 --group ledger --monthly 5
+```
+
+`kdeps seller` shows your packages, their sales and your balance. Your share of a payment is in a hold for 30 days, because a buyer can get a refund in the first 14 days. After the hold it is available. kdeps.io pays the available balance out each month when it is 50 US dollars or more.
+
+`kdeps seller login` writes a seller token to `~/.kdeps/seller.token`. In CI, set `KDEPS_SELLER_TOKEN` as an alternative.
 
 ## LLM context tokens
 
