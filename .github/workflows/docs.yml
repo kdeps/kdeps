@@ -18,6 +18,8 @@ on:
       - 'assets/schemas/**'
       - 'pkg/editorschema/**'
       - 'cmd/docs_*_test.go'
+      - 'pkg/assets/resources*.go'
+      - 'tests/integration/assets/resources_integration_test.go'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -97,11 +99,15 @@ jobs:
         run: python3 scripts/check-section-links.py
         working-directory: docs/v2
 
-      # A change to docs only does not run the Go suites, so the two tests
-      # that read the docs run here: the YAML of each page passes kdeps
-      # validate, and the CLI reference has the commands and flags of kdeps.
-      - name: Check the examples and the CLI reference
-        run: go test ./cmd/ -run 'TestDocsExamplesValidate|TestDocsCLIReference|TestDocsComponentCatalog' -count=1
+      # A change to docs only does not run the Go suites, so the tests that
+      # read the docs run here: the YAML of each page passes kdeps validate,
+      # the CLI reference has the commands and flags of kdeps, and each page
+      # that a test or a script reads by its path is there. Less than a minute.
+      - name: Check the examples, the CLI reference and the pages that tests read
+        run: |
+          go test ./cmd/ -run 'TestDocsExamplesValidate|TestDocsCLIReference|TestDocsComponentCatalog|TestDocsPagesReadByTests' -count=1
+          go test ./pkg/assets/ -run 'TestResourceDocs|TestWriteResources' -count=1
+          go test ./tests/integration/assets/ -run 'TestResources_PublishedFromTheRealDocs' -count=1
 
       - name: Nest v1 under v2
         run: |
