@@ -359,6 +359,7 @@ resource:
   python.script: "The script itself."
   python.scriptFile: "Path of a file with the script. Use this or script."
   python.args: "Arguments of the script (sys.argv)."
+  python.stdin: "Text that the script reads from sys.stdin. Use it for data too large for args."
   python.timeout: "How long the script can take, such as 60s."
   exec: "Runs a command in the shell. output('actionId') has what it prints."
   exec.command: "The command."

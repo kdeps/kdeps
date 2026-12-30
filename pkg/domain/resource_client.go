@@ -238,6 +238,9 @@ type PythonConfig struct {
 	// Env adds environment variables to the script's process; values are
 	// expressions. Use it for secrets, which args would expose in ps.
 	Env map[string]string `yaml:"env,omitempty"`
+	// Stdin is the text that the script reads from sys.stdin. Use it for data
+	// that is too large for one argument or one environment variable.
+	Stdin string `yaml:"stdin,omitempty"`
 }
 
 // ExecConfig represents shell execution configuration.

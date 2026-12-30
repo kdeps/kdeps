@@ -82,6 +82,14 @@ func (e *Executor) resolveConfig(
 		}
 	}
 
+	if config.Stdin != "" {
+		stdin, evalErr := e.EvaluateStringOrLiteral(evaluator, ctx, config.Stdin)
+		if evalErr != nil {
+			return nil, fmt.Errorf("failed to evaluate stdin: %w", evalErr)
+		}
+		resolvedConfig.Stdin = stdin
+	}
+
 	return &resolvedConfig, nil
 }
 
