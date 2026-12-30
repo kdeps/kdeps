@@ -289,7 +289,7 @@ services:
     ports:
       - "16395:16395"
     environment:
-      # The Bearer token of every route except /health: set it in the shell or in .env.
+      # The Bearer token of the API routes (web pages and /health need none): set it in the shell or in .env.
       - "KDEPS_API_AUTH_TOKEN=${KDEPS_API_AUTH_TOKEN:?set KDEPS_API_AUTH_TOKEN (openssl rand -hex 32 makes one)}"
     restart: unless-stopped
     # The requests in progress finish before the container stops (deploy.limits.drain).

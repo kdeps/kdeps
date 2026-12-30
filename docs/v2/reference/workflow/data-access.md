@@ -22,6 +22,8 @@ get('q') search order:
   9. uploaded files
 ```
 
+When a step did not run (a `skip` rule held), it has no output, and `get('step')` goes on to the request: a caller who sends a field or a query value with the name of the step sets what `get('step')` gives. To test that a step has an output, use `output('step')`, which reads only step outputs: `output('order') != nil`.
+
 To skip the chain and read from a specific source:
 
 ```yaml

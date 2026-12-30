@@ -28,8 +28,9 @@ Open `http://localhost:16395/hello.html` in a browser. The address `/` shows `pu
 | :--- | :--- | :--- |
 | `/` and the files in `public/` | The web server | Not necessary |
 | `/api/v1/...` | The workflow | Necessary |
+| An app route (`serverType: app`) | Your app | Not necessary |
 
-A file that is not there gives `404`. Because the pages need no token, do not put private files in `public/`.
+A file that is not there gives `404`. Because the pages and the app routes need no token, do not put private files in `public/`, and give an app its own login. With no `hostIp`, the server listens on every network interface, so each machine that can reach this computer can open them.
 
 ## An app in place of files
 
