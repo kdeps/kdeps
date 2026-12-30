@@ -85,6 +85,7 @@ old.gone: "This kdeps has no such command"
 old.pkl: "\nThis is a project of kdeps v1 (workflow.pkl). This kdeps does not read .pkl files: make a new project with kdeps new, and copy your prompts into it"
 # A command that has a new name; the old one works.
 old.renamed: "kdeps {old} is now kdeps {new}. The old name still works."
+old.group: "The commands of kdeps {old} have a new name. The old names still work:"
 # A command that other tools have and kdeps names differently.
 guess.new: "To make a project: kdeps new my-agent"
 guess.dev: "To run a project while you build it: kdeps run --dev"

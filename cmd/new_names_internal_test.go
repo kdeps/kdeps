@@ -330,3 +330,19 @@ func TestNew_ProjectHasTheNewNames(t *testing.T) {
 	assert.Equal(t, "kdeps store seller login, kdeps run x", withNewNames("kdeps seller login, kdeps exec x"))
 	assert.Equal(t, "kdeps updates nothing", withNewNames("kdeps updates nothing"))
 }
+
+// The help of an old name starts with the new one. That of an old group lists
+// the new name of each command, which cobra hides.
+func TestOldName_HelpSaysTheNewName(t *testing.T) {
+	for args, want := range map[string]string{
+		"seller":       "kdeps seller is now kdeps store seller.",
+		"llm run":      "kdeps llm run is now kdeps model-server run.",
+		"bundle build": "kdeps bundle build is now kdeps build.",
+		"bundle":       "  kdeps bundle package         kdeps build --to package",
+		"llamafile":    "  kdeps llamafile list         kdeps model --list",
+	} {
+		out, _, err := runNames(t, append(strings.Fields(args), "--help")...)
+		require.NoError(t, err, args)
+		assert.Contains(t, out, want)
+	}
+}

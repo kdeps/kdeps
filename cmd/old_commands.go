@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -121,6 +122,22 @@ func renamedCommands() map[string]string {
 // oldGroups are the groups whose commands all have a new name.
 func oldGroups() []string { return []string{"bundle", "llamafile", oldServerGroup} }
 
+// renameHelp is the first lines of the help of an old name: its new name, or
+// the new name of each command of an old group.
+func renameHelp(old, name string) string {
+	if name != "" {
+		return notices.Text("old.renamed", "old", old, "new", name)
+	}
+	names := renamedCommands()
+	lines := []string{notices.Text("old.group", "old", old)}
+	for _, was := range slices.Sorted(maps.Keys(names)) {
+		if strings.HasPrefix(was, old+" ") {
+			lines = append(lines, fmt.Sprintf("  %-28s kdeps %s", "kdeps "+was, names[was]))
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
 // markRenamedCommands takes the old names out of the help and the completion,
 // and makes each say its new name on stderr, where no script reads a result.
 func markRenamedCommands(root *cobra.Command) {
@@ -141,6 +158,7 @@ func markRenamedCommands(root *cobra.Command) {
 		}
 		if slices.Contains(oldGroups(), old) || renamed {
 			c.Hidden = true
+			c.Long = renameHelp(old, name) + "\n\n" + cmp.Or(c.Long, c.Short)
 		}
 		if !renamed || c.RunE == nil {
 			return

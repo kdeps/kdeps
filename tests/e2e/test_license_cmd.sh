@@ -167,7 +167,7 @@ run_seller() {
         KDEPS_MARKET_URL="http://127.0.0.1:9" "$KDEPS_BIN" "$@" 2>&1
 }
 
-OUTPUT=$(run_seller seller --help)
+OUTPUT=$(run_seller store seller --help)
 if output_grep_fixed "Sign in as a seller" "$OUTPUT" && output_grep_fixed "payouts" "$OUTPUT"; then
     test_passed "seller --help - names login and payouts"
 else
