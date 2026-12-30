@@ -363,15 +363,20 @@ var operatorCall = regexp.MustCompile(`(?:^|[^.\w'"])(startsWith|endsWith|contai
 // a function, when that is why it does not parse; else "".
 func OperatorCallHint(text, reason string) string {
 	m := operatorCall.FindStringSubmatch(text)
-	if m == nil || !strings.Contains(reason, `Operator("`+m[1]+`")`) {
+	if m == nil {
 		return ""
 	}
-	use := map[string]string{
-		"startsWith": "or hasPrefix(text, 'https')",
-		"endsWith":   "or hasSuffix(text, '.pdf')",
-		"contains":   "also for a list: list contains 'a'",
-		"matches":    "or match(text, pattern) for the part that fits",
-	}[m[1]]
-	return fmt.Sprintf("%s stands between two values and is not a function: write text %s 'part', %s",
-		m[1], m[1], use)
+	// Each name and its error are fixed texts: none is made from the expression.
+	for _, op := range []struct{ name, unexpected, use string }{
+		{"startsWith", `Operator("startsWith")`, "or hasPrefix(text, 'https')"},
+		{"endsWith", `Operator("endsWith")`, "or hasSuffix(text, '.pdf')"},
+		{"contains", `Operator("contains")`, "also for a list: list contains 'a'"},
+		{"matches", `Operator("matches")`, "or match(text, pattern) for the part that fits"},
+	} {
+		if op.name == m[1] && strings.Contains(reason, op.unexpected) {
+			return fmt.Sprintf("%s stands between two values and is not a function: write text %s 'part', %s",
+				op.name, op.name, op.use)
+		}
+	}
+	return ""
 }
