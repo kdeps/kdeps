@@ -147,6 +147,19 @@ func TestWorkerRunner_Refusals(t *testing.T) {
 	assert.Empty(t, res.Bundle)
 }
 
+func TestWorkerTask_GetsTheNextRoute(t *testing.T) {
+	l := remoteLoop(t, func(context.Context, worker.Task, func(worker.Call)) worker.Result {
+		return worker.Result{}
+	})
+	l.config.NextModel = rotation()
+	first, err := l.remoteTask(subagent.Request{Task: "x"})
+	require.NoError(t, err)
+	second, err := l.remoteTask(subagent.Request{Task: "x"})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"qwen-a", "http://10.0.0.1/v1"}, []string{first.Model, first.BaseURL})
+	assert.Equal(t, []string{"qwen-b", "http://10.0.0.2/v1"}, []string{second.Model, second.BaseURL})
+}
+
 func TestWorkerModel(t *testing.T) {
 	task := worker.Task{Model: "a", Backend: "ollama", BaseURL: "http://x"}
 	assert.Equal(t, task, WorkerModel{}.of(task))

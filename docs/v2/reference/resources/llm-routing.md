@@ -102,6 +102,8 @@ llm:
 
 The key of each counter is a fingerprint of the model list. As a result, different route configurations keep independent counters.
 
+In a chat with `loop:`, each [subagent](/reference/agent-loop/subagent#many-model-servers) also gets the next route. Thus many subagents use all the model servers of the list, not only the one of the chat.
+
 ## Strategy: `auto`
 
 Picks the best hardware-fit model among `models` using [`llmfit`](https://github.com/AlexsJones/llmfit) (`brew install AlexsJones/llmfit/llmfit`), instead of a fixed rule like `token_threshold`/`cost_optimized`/`round_robin`.

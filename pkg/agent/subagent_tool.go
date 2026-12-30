@@ -164,7 +164,7 @@ func (l *Loop) runSubagent(args map[string]any) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	cfg := l.sideLoopConfig(subagent.SystemPrompt(req.Instructions), l.subagentRounds())
+	cfg := l.subagentLoopConfig(subagent.SystemPrompt(req.Instructions))
 	cfg.OnToolCall = l.toldOfSubagentCall
 	return l.runSide(reg, cfg, req.Task)
 }
