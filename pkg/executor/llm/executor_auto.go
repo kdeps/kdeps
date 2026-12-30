@@ -77,6 +77,16 @@ func ChatRetries() int {
 //nolint:gochecknoglobals // shortened in tests
 var chatRetryBaseDelay = 2 * time.Second
 
+// SetChatRetryBaseDelay sets the first wait between the retries of a chat
+// and returns the wait it replaced. Call it before a chat runs. The tests of
+// other packages use it: with the default, each chat against a model server
+// that does not answer waits 2 s, 4 s and 8 s.
+func SetChatRetryBaseDelay(d time.Duration) time.Duration {
+	prev := chatRetryBaseDelay
+	chatRetryBaseDelay = d
+	return prev
+}
+
 // retriesFor is cfg's retry count: model.retries when set, else the event.
 func retriesFor(cfg *domain.ChatConfig) int {
 	if cfg.Retries != nil {
