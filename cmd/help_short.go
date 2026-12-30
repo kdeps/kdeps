@@ -17,6 +17,7 @@ package cmd
 import (
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -24,57 +25,66 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
 
-// shortHelp is what kdeps, kdeps help and kdeps --help print.
-const shortHelp = `Example usage:
+// shortHelp is what kdeps, kdeps help and kdeps --help print: the few commands
+// that take a new user from nothing to an agent that runs. A person keeps about
+// five things in mind, so a new command goes into commandSections, not here.
+const shortHelp = `kdeps makes AI agents from YAML files and runs them on your computer.
 
-Start a project:
-  kdeps new DIR [--template NAME]
-  kdeps run --dev
-  kdeps add COMPONENT|chat|agent [ID]
-  kdeps eval EXPRESSION
-  kdeps functions [NAME|WORD]
-  kdeps explain [KEY|WORD]
-  kdeps test
-  kdeps approve|reject [ID]
-  kdeps model [NAME]
+Start here:
+  kdeps new my-agent   Make a project (then: cd my-agent)
+  kdeps run --dev      Run it, and load it again each time you save a file
+  kdeps add            Add a step: a model, an API call, a script
+  kdeps test           Run its tests
+  kdeps bundle         Make a package, a Docker image or one binary of it
 
-Build and deploy:
-  kdeps validate | env
-  kdeps run [workflow.yaml]
-  kdeps bundle build|package|prepackage
-  kdeps export iso|k8s|ci
-  kdeps secret set|list|rm|edit
-
-Packages:
-  kdeps search TEXT|/REGEX/
-  kdeps info [NAME...]
-  kdeps install NAME...
-  kdeps update
-  kdeps upgrade [NAME...]
-  kdeps uninstall NAME...
-  kdeps list [NAME...]
-
-Troubleshooting:
-  kdeps --version | --upgrade
-  kdeps config
-  kdeps doctor
-  kdeps install --verbose --debug NAME
-  kdeps run workflow.yaml --instrument=NAME
-
-Contributing:
-  kdeps create OWNER/REPO@TAG
-  kdeps edit NAME...
-  kdeps verify [DIR]
-
-Further help:
-  kdeps commands
-  kdeps help [COMMAND]
+More:
+  kdeps commands       Every command, by task
+  kdeps help COMMAND   How to use one command
+  kdeps doctor         Find out why something does not work
   https://kdeps.com
 `
+
+// commandSection is one task of kdeps commands and the commands for it.
+type commandSection struct {
+	title string
+	names []string
+}
+
+// commandSections are the sections of kdeps commands, in the order a project
+// needs them. A test fails on a command that is in no section or in two.
+func commandSections() []commandSection {
+	return []commandSection{
+		{"Build a project", []string{"new", "run", "add", "model", "test", "validate", "env"}},
+		{"Look something up", []string{"commands", "explain", "functions", "eval", "schema"}},
+		{"Ship it", []string{"bundle", "export"}},
+		{"Look after a running agent", []string{"approve", "reject", "usage", "instrument", "worker"}},
+		{"Use packages of other people", []string{
+			"search", "info", "install", "list", "exec", "update", "upgrade", "uninstall",
+		}},
+		{"Publish a package", []string{"verify", "create", "edit"}},
+		{"Buy and sell packages", []string{"buy", "login", "logout", "license", "publish", "seller"}},
+		{"Look after this computer", []string{
+			"doctor", "config", "secret", "token", "profile", "mirror", "clean", "forget", "backup", "restore",
+		}},
+		{"Models and notes", []string{"llamafile", "llm", "knowledge"}},
+	}
+}
+
+// boolValueHint is what pflag prints after the name of each true/false flag,
+// with the spaces that follow it.
+var boolValueHint = regexp.MustCompile(`\[=true\|false\]( |$)`)
+
+// plainBoolFlags removes boolValueHint from the flags of a help screen and
+// keeps the descriptions in their column.
+func plainBoolFlags(usages string) string {
+	return boolValueHint.ReplaceAllString(usages, strings.Repeat(" ", len("[=true|false]"))+"$1")
+}
 
 // setShortHelp makes the root help the short list; subcommands keep the
 // full cobra help.
 func setShortHelp(root *cobra.Command) {
+	cobra.AddTemplateFunc("plainBoolFlags", plainBoolFlags)
+	root.SetUsageTemplate(strings.ReplaceAll(root.UsageTemplate(), ".FlagUsages |", ".FlagUsages | plainBoolFlags |"))
 	cobraHelp := root.HelpFunc()
 	root.SetHelpFunc(func(c *cobra.Command, args []string) {
 		if c != root {
@@ -90,7 +100,7 @@ func newCommandsCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newCommandsCmd")
 	return &cobra.Command{
 		Use:   "commands",
-		Short: "List every kdeps command with its summary",
+		Short: "List every kdeps command with its summary, by task",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			printCommands(cmd.OutOrStdout(), cmd.Root())
@@ -100,10 +110,17 @@ func newCommandsCmd() *cobra.Command {
 }
 
 func printCommands(w io.Writer, root *cobra.Command) {
+	short := map[string]string{}
 	for _, c := range root.Commands() {
-		if c.Hidden || c.Name() == "help" || c.Name() == "completion" {
-			continue
+		short[c.Name()] = strings.TrimSuffix(c.Short, ".")
+	}
+	for i, section := range commandSections() {
+		if i > 0 {
+			fmt.Fprintln(w)
 		}
-		fmt.Fprintf(w, "%-12s %s\n", c.Name(), strings.TrimSuffix(c.Short, "."))
+		fmt.Fprintf(w, "%s:\n", section.title)
+		for _, name := range section.names {
+			fmt.Fprintf(w, "%-12s %s\n", name, short[name])
+		}
 	}
 }

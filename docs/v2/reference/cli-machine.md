@@ -152,7 +152,7 @@ kdeps secret edit            # decrypt into your editor, encrypt again on exit
 
 ## `kdeps commands`
 
-List every command with its one-line summary. `kdeps`, `kdeps help` and `kdeps --help` print the short help; `kdeps help COMMAND` prints the full help of one command.
+List every command with its one-line summary, by task. `kdeps`, `kdeps help` and `kdeps --help` print the short help: the five commands to start with, and where to find the others. `kdeps help COMMAND` prints the full help of one command.
 
 ```bash
 kdeps commands

@@ -30,13 +30,7 @@ func newBundleCmd() *cobra.Command {
 	bundleCmd := &cobra.Command{
 		Use:   "bundle",
 		Short: "Bundle workflow or agency for distribution",
-		Long: `Package and distribute your AI agents for deployment.
-
-Commands:
-  build       Build a Docker image from a workflow or agency package
-  package     Package a workflow or agency into a distributable archive
-  prepackage  Bundle a .kdeps package into standalone executables (no Docker)
-  export      Export workflow to different formats (e.g. bootable ISO)`,
+		Long:  `Package and distribute your AI agents for deployment.`,
 	}
 
 	attachBundleSubcommands(bundleCmd)

@@ -50,7 +50,7 @@ func TestRootEntry_NoWorkflowPrintsHelp(t *testing.T) {
 	root.SetErr(&out)
 	root.SetArgs(nil)
 	require.NoError(t, root.Execute())
-	assert.Contains(t, out.String(), "Example usage:")
+	assert.Contains(t, out.String(), "Start here:")
 	assert.NotContains(t, out.String(), "--agent-loop")
 }
 
@@ -125,5 +125,27 @@ func TestRootEntry_OfflineRegistryIsNamed(t *testing.T) {
 		err := root.Execute()
 		require.ErrorContains(t, err, "cannot download registry kdeps/registry (", args)
 		require.ErrorContains(t, err, "): connect to the internet and try again", args)
+	}
+}
+
+// A command of another tool, a mistyped flag and a folder with no project each
+// name the kdeps command to run.
+func TestRootEntry_ErrorsNameTheCommandToRun(t *testing.T) {
+	for _, tt := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"init"}, "To make a project: kdeps new my-agent"},
+		{[]string{"deploy"}, "kdeps bundle build"},
+		{[]string{"run", "--prot", "3"}, "Did you mean --port?"},
+		{[]string{"run"}, "To make a project: kdeps new my-agent"},
+	} {
+		rootEntryEnv(t)
+		root := cmd.NewRootCmd()
+		var out bytes.Buffer
+		root.SetOut(&out)
+		root.SetErr(&out)
+		root.SetArgs(tt.args)
+		require.ErrorContains(t, root.Execute(), tt.want, tt.args)
 	}
 }

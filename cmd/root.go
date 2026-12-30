@@ -44,6 +44,7 @@ import (
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 	"github.com/kdeps/kdeps/v3/pkg/telemetry"
 	kupgrade "github.com/kdeps/kdeps/v3/pkg/upgrade"
 	"github.com/kdeps/kdeps/v3/pkg/usage"
@@ -168,8 +169,7 @@ none), as kdeps run does.`,
 	rootCmd.PersistentFlags().Bool("verbose", false, "Enable verbose output")
 	rootCmd.PersistentFlags().Bool("debug", false, "Enable debug logging")
 	rootCmd.PersistentFlags().String("instrument", "",
-		"Record this run as a named debugging session in ~/.kdeps/instrument/<name>/ (--instrument=<name>; "+
-			"bare --instrument or --instrument=auto picks a timestamp): every log line, model call and tool call, for a model to read")
+		"Record this run for debugging, under this name or the time (see kdeps instrument)")
 	rootCmd.PersistentFlags().Lookup("instrument").NoOptDefVal = instrumentAuto
 
 	rootCmd.Flags().Bool("upgrade", false, "Check for and install the latest kdeps release, then exit")
@@ -207,6 +207,13 @@ func rootArgs(cmd *cobra.Command, args []string) error {
 	}
 	if note := oldCommandNote(args); note != "" {
 		return fmt.Errorf("%q is a command of an older kdeps. %s", args[0], note)
+	}
+	if guess := guessedCommand(args[0]); guess != "" {
+		return fmt.Errorf(
+			"%q is not a kdeps command or a file. %s\nRun kdeps --help to see the commands",
+			args[0],
+			guess,
+		)
 	}
 	return unknownCommandError(cmd, args[0])
 }
@@ -266,7 +273,7 @@ func explainArgErrors(root *cobra.Command) {
 	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
 		var bad *pflag.InvalidValueError
 		if !errors.As(err, &bad) {
-			return explainOldFlag(c, err)
+			return suggestFlag(c, explainOldFlag(c, err))
 		}
 		return fmt.Errorf("--%s needs %s, not %q\nRun %s --help to see the flags",
 			bad.GetFlag().Name, flagValueKind(bad.GetFlag().Value.Type()), bad.GetValue(), c.CommandPath())
@@ -304,6 +311,26 @@ func explainArgErrors(root *cobra.Command) {
 			return nil
 		}
 	}
+}
+
+// suggestFlag adds to an unknown flag error the flag of c that is closest to
+// what was typed, if one is close.
+func suggestFlag(c *cobra.Command, err error) error {
+	name, unknown := strings.CutPrefix(err.Error(), "unknown flag: --")
+	if !unknown || strings.Contains(name, "\n") {
+		return err
+	}
+	var names []string
+	c.Flags().VisitAll(func(f *pflag.Flag) {
+		if !f.Hidden {
+			names = append(names, f.Name)
+		}
+	})
+	near := suggest.Closest(name, names)
+	if near == "" {
+		return err
+	}
+	return fmt.Errorf("%w. Did you mean --%s?\nRun %s --help to see the flags", err, near, c.CommandPath())
 }
 
 // isArgCountError reports a cobra argument-count error (cobra.NoArgs,

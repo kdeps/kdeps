@@ -199,7 +199,7 @@ func TestCommandsAndShortHelp(t *testing.T) {
 	out.Reset()
 	root.SetArgs([]string{"--help"})
 	require.NoError(t, root.Execute())
-	assert.Contains(t, out.String(), "kdeps create OWNER/REPO@TAG")
+	assert.Contains(t, out.String(), "kdeps commands", "the short help says where the other commands are")
 
 	out.Reset()
 	root.SetArgs([]string{"search", "--help"})

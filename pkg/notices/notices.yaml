@@ -83,6 +83,17 @@ old.serve: "Now: kdeps run"
 old.konfig: "To move your settings to another computer: kdeps backup and kdeps restore"
 old.gone: "This kdeps has no such command"
 old.pkl: "\nThis is a project of kdeps v1 (workflow.pkl). This kdeps does not read .pkl files: make a new project with kdeps new, and copy your prompts into it"
+# A command that other tools have and kdeps names differently.
+guess.new: "To make a project: kdeps new my-agent"
+guess.dev: "To run a project while you build it: kdeps run --dev"
+guess.ship: "To ship a project: kdeps bundle build (Docker image), kdeps bundle package (one file) or kdeps export (Kubernetes, ISO)"
+guess.validate: "To check a project: kdeps validate"
+guess.uninstall: "To remove an installed package: kdeps uninstall NAME"
+guess.list: "To see what is installed: kdeps list"
+guess.version: "To see the version: kdeps --version"
+# kdeps run with nothing to run, and with no API token.
+run.no_project: "\nTo make a project: kdeps new my-agent. To run one, go to its folder first, or name it: kdeps run FOLDER"
+run.no_token: "\nOn your own computer: kdeps run --dev makes a token for you. On a server: set KDEPS_API_AUTH_TOKEN"
 # kdeps env --example.
 env.example.head: |-
   # The variables that this project reads, written by: kdeps env --example

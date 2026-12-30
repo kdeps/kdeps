@@ -59,6 +59,28 @@ func oldCommandNote(args []string) string {
 	return ""
 }
 
+// guessedCommand says which kdeps command does what a command of another tool
+// does (init, build, deploy), or "" when word is none that people try.
+func guessedCommand(word string) string {
+	switch word {
+	case "init":
+		return notices.Text("guess.new")
+	case "dev", "start", "up", "watch":
+		return notices.Text("guess.dev")
+	case "build", "deploy", "ship":
+		return notices.Text("guess.ship")
+	case "check", "lint":
+		return notices.Text("guess.validate")
+	case "remove", "rm":
+		return notices.Text("guess.uninstall")
+	case "ls":
+		return notices.Text("guess.list")
+	case "version":
+		return notices.Text("guess.version")
+	}
+	return ""
+}
+
 // oldChatFlags are the flags of the chat that a bare kdeps was.
 func oldChatFlags() []string {
 	return []string{
@@ -75,6 +97,14 @@ func explainOldFlag(c *cobra.Command, err error) error {
 		return err
 	}
 	return fmt.Errorf("%w\n%s", err, notices.Text("old.chat"))
+}
+
+// noProjectNote says what to do in dir, which has no project to run.
+func noProjectNote(dir string) string {
+	if note := pklNote(dir); note != "" {
+		return note
+	}
+	return notices.Text("run.no_project")
 }
 
 // pklNote tells that dir holds a project of kdeps v1, or is "".
