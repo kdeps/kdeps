@@ -96,7 +96,7 @@ cd my-agent
 kdeps validate workflow.yaml
 
 # 3. Run the workflow's tests in-process
-kdeps test .
+kdeps test
 
 # 4. Run locally with hot reload (an error response names its cause)
 kdeps run workflow.yaml --dev
@@ -115,7 +115,7 @@ kdeps bundle build dist/my-agent-1.0.0.kdeps --tag my-agent:latest
 kdeps validate workflow.yaml
 
 # 2. Run the workflow's tests
-kdeps test .
+kdeps test
 
 # 3. Package workflow
 kdeps bundle package . --output dist/

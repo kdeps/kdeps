@@ -111,7 +111,7 @@ component:
 
 A `chat:` gets the two as tools with `tools: {components: [email_read, email_send]}`, and an agent loop with `loop: {tools: [email_read, email_send]}`.
 
-- A person approves each `email_send` of a model (tier T2). `kdeps approve` lists the calls that wait. A step that names the component sends without approval.
+- A person approves each `email_send` of a model (tier T2). `kdeps approve` lists the calls that wait. A step that names the component sends without approval, in each mode but `read-only`, which refuses the step. To make a step wait for a person, give it [`approval:`](/reference/workflow/resources#approval).
 - `email_read` is on tier T1, because the emails are private and the call can mark them as read.
 - The text of an email comes from other people, and it can hold instructions for your model. Do not let one chat read emails and also use tools that can do harm.
 - A model can attach any file that kdeps can read. Read the attachments in the question before you approve a call.

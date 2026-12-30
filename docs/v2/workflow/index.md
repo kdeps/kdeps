@@ -40,7 +40,7 @@ If no step has `chat:`, kdeps downloads no model and starts no model server, so 
 ```bash
 kdeps run --dev      # run the project; load it again when you save a file
 kdeps validate       # check the files; names the file, the line and the correction
-kdeps test .         # run the evals; needs no model
+kdeps test           # run the evals; needs no model
 kdeps run --plan     # show what a run starts and which hosts it can call
 ```
 

@@ -111,7 +111,9 @@ By default, the tools of a model and the steps of a workflow can do everything. 
 KDEPS_PERMISSION_MODE=read-only kdeps run --dev
 ```
 
-With `read-only`, a call that changes something is refused. `workspace-write` also lets the agent write files and run commands in the project. To keep the mode for one project, put the line in its `.env` file. When the mode refuses a call, the agent can ask you to approve that one call.
+With `read-only`, a call that changes something is refused. This is true for a tool call of a model and for a step that you wrote: a step on `exec`, `file`, `sql`, `http_request` or a component that sends something does not run. `workspace-write` also lets the agent write files and run commands in the project. To keep the mode for one project, put the line in its `.env` file. When the mode refuses a call, the agent can ask you to approve that one call.
+
+A mode refuses a step or lets it run. It does not ask about a step: in `workspace-write`, `ask` and the default mode, a step such as `email_send` runs with no question. Only the tool calls of a model ask. To make a step wait for a person, give it [`approval:`](/reference/workflow/resources#approval).
 
 See [Limit what the tools can do](/workflow/agent-loop/tools#limit-what-the-tools-can-do), [Approval tokens](/workflow/agent-loop/approvals) and [Safety](/reference/safety). kdeps has no policy file in the repository that names which agents can run a workflow.
 

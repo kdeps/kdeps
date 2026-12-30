@@ -160,7 +160,7 @@ Open a new terminal, type `kdeps add ` and press Tab. See [`kdeps completion`](/
 kdeps --upgrade
 ```
 
-This installs the newest stable release, or prints the command of your package manager. See [`kdeps --upgrade`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
+This installs the newest stable release, or prints the command of your package manager. `kdeps upgrade`, with no dashes, is a different command: it updates the prompts, tools and packages that kdeps downloaded, not kdeps. See [`kdeps --upgrade`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
 
 ## Uninstall kdeps {#remove-kdeps}
 
