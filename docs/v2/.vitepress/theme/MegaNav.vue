@@ -192,6 +192,21 @@ function closeMenu() {
   openKey.value = null
 }
 
+// Escape closes the panel and puts focus back on its button, so the
+// keyboard position is not lost when the focused link goes away.
+function onEscape(e: KeyboardEvent) {
+  if (openKey.value === null) return
+  const item = (e.target as HTMLElement).closest('.mega-nav-item')
+  closeMenu()
+  item?.querySelector<HTMLElement>('.mega-nav-trigger')?.focus()
+}
+
+// Tab out of the menu bar: close the open panel.
+function onFocusOut(e: FocusEvent) {
+  const next = e.relatedTarget as HTMLElement | null
+  if (next && !next.closest('.mega-nav')) closeMenu()
+}
+
 function onDocClick(e: MouseEvent) {
   if (!(e.target as HTMLElement).closest('.mega-nav')) closeMenu()
 }
@@ -200,7 +215,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 </script>
 
 <template>
-  <nav class="mega-nav" aria-label="Main" @keydown.escape="closeMenu">
+  <nav class="mega-nav" aria-label="Main" @keydown.escape="onEscape" @focusout="onFocusOut">
     <div
       v-for="cat in categories"
       :key="cat.key"
@@ -290,6 +305,12 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .mega-nav-trigger:hover,
 .mega-nav-trigger.active {
   color: var(--vp-c-brand-1);
+}
+
+.mega-nav-trigger:focus-visible,
+.mega-item:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: -2px;
 }
 
 .mega-chevron {

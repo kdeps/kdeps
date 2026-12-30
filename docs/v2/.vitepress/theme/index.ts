@@ -18,7 +18,9 @@
  * license notices and attribution when redistributing derived code.
  */
 
-import DefaultTheme from 'vitepress/theme'
+// Without the Inter font of the default theme: the site uses Space Grotesk,
+// so Inter was 68 KB that no page showed.
+import DefaultTheme from 'vitepress/theme-without-fonts'
 import { h, nextTick, onMounted, watch } from 'vue'
 import { useRoute, type Theme } from 'vitepress'
 import StepBadge from './StepBadge.vue'
@@ -50,6 +52,8 @@ import './custom.css'
 const REVEAL = '.VPHome section > .container'
 
 function observeReveals() {
+  // The home page of the default theme has no main landmark.
+  document.querySelector('.VPHome')?.setAttribute('role', 'main')
   if (!document.documentElement.classList.contains('kd-motion')) return
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {

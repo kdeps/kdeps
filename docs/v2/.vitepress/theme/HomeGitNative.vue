@@ -83,7 +83,8 @@
 .diff code { display: grid; min-width: max-content; }
 .diff code span { padding: 0 6px; margin: 0 -6px; }
 .diff .ctx { color: var(--vp-c-text-3); }
-.diff .del { color: #ff6b81; }
+.diff .del { color: #c2283f; }
+.dark .diff .del { color: #ff6b81; }
 .diff .add { color: var(--vp-c-brand-1); }
 
 .diff-caption {
