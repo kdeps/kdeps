@@ -100,6 +100,11 @@ func TestDoRegistryInfo_FormulaInAnotherRegistry(t *testing.T) {
 	require.NoError(t, doRegistryInfo(c, "acme/tools/scraper"))
 	assert.Contains(t, out.String(), "Registry:    acme/tools")
 	require.ErrorContains(t, doRegistryInfo(c, "nope"), "info: no formula named")
+
+	// A name that no formula has can be a component of kdeps.
+	out.Reset()
+	require.NoError(t, doRegistryInfo(c, "http_request"))
+	assert.Contains(t, out.String(), "components/http_request")
 }
 
 // TestDoRegistryInfo_LocalReadmeBeforeFormula: an installed component's

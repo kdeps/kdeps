@@ -62,7 +62,7 @@ chat, a model step. It adds ID to the requires: of the workflow's target
 step, so the new step runs before it.
 
 COMPONENT is a component in components/ or a kdeps component (kdeps info
-components lists them; kdeps info components/NAME shows one's inputs). ID
+components lists them; kdeps explain NAME shows one's inputs). ID
 defaults to the component's name.
 
 COMPONENT can also be the folder of a component you wrote (kdeps new NAME

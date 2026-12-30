@@ -352,7 +352,11 @@ func (b *builder) text(kind, path string) string {
 			return b.texts.section(ruleSection)[name]
 		}
 	}
-	return b.texts.section(kind)[strings.Replace(path, "evals[].then[].", "evals[].", 1)]
+	path = strings.Replace(path, "evals[].then[].", "evals[].", 1)
+	if text := b.texts.section(kind)[path]; text != "" || !strings.HasPrefix(path, "evals[]") {
+		return text
+	}
+	return b.texts.Workflow[path] // the evals of a component are those of a workflow
 }
 
 // offer makes values the completion of a key. Another text stays right.

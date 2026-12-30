@@ -305,6 +305,9 @@ scenario test_allowed_hosts.sh
 scenario test_forget.sh
 scenario test_company_network.sh
 
+# kdeps explain (last, so the shards of the scenarios above stay the same)
+scenario test_explain.sh
+
 # On Windows, list the kdeps and python processes still running once every
 # scenario has cleaned up (the mock servers are expected; anything else is a
 # leak the CI runner would kill at the end of the job).

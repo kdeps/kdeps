@@ -40,8 +40,9 @@ kdeps new my-agency --template agency     # agency
 kdeps new my-tool --template component    # component
 ```
 
-The agent can also ask kdeps itself: `kdeps schema resource` prints every key of
-a step with its description, and `kdeps validate --format json` lists every
+The agent can also ask kdeps itself: `kdeps explain chat.loop` says what a key
+does and lists the keys below it, `kdeps explain WORD` finds a key,
+`kdeps explain --json` prints every key with its description, and `kdeps validate --format json` lists every
 mistake with its file, line and column. See [Editors](/reference/editors).
 
 ## What it covers

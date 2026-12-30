@@ -53,6 +53,22 @@ func TestAssetInfo(t *testing.T) {
 	assert.False(t, ok, "a registry package")
 }
 
+// The name that kdeps add takes finds the component, and the name of a tool
+// that is no component finds the tool.
+func TestAssetInfoByName(t *testing.T) {
+	text, ok := assetInfoByName("http_request")
+	require.True(t, ok)
+	assert.Contains(t, text, "# components/http_request")
+	assert.Contains(t, text, "kdeps add http_request [ID]")
+
+	text, ok = assetInfoByName("ask_question")
+	require.True(t, ok)
+	assert.Contains(t, text, "# tools/ask_question")
+
+	_, ok = assetInfoByName("scraper")
+	assert.False(t, ok)
+}
+
 func TestEverySetHasAGeneratedFlow(t *testing.T) {
 	for _, set := range assets.Registered() {
 		info, ok := assets.SetInfos[set]
