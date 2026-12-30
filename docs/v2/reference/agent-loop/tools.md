@@ -3,7 +3,7 @@
 This page lists every field and option. The [overview](/workflow/agent-loop/tools) shows what it does and a first example.
 
 
-The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools that the LLM can call without any YAML configuration. kdeps registers tools that need credentials only when you set the related environment variable. Workflow `tools:` blocks are [function calling](/reference/tools), a different page.
+The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools that the LLM can call without any YAML configuration. kdeps registers tools that need credentials only when you set the related environment variable. Workflow `tools:` blocks are [function calling](/reference/workflow/tools), a different page.
 
 | Family | Tools | Page |
 |---|---|---|
