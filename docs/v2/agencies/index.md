@@ -1,3 +1,7 @@
+---
+searchWords: agency agencies multi-agent what is an agency
+---
+
 # kdeps agencies
 
 An agency is two or more agents in one project. Each agent is a workflow with its own job. One agent gives work to another with an `agent:` step and gets the result back.

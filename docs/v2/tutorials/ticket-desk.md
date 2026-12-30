@@ -237,7 +237,7 @@ If the model answers with a category that is not in the list, the step `sort` fa
 
 ## 5. Test it with no model
 
-Add two evals to the end of `workflow.yaml`. The second one gives the step `sort` a fixed answer, saves the ticket, then asks for the list as the same client:
+An eval is a test of the workflow. Add two evals to the end of `workflow.yaml`. The second one gives the step `sort` a fixed answer, saves the ticket, then asks for the list as the same client:
 
 ```yaml
 # workflow.yaml (add to the end)

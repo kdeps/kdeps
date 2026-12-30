@@ -32,7 +32,9 @@ an event starts a run  ->  the steps run  ->  the answer goes out
 | Project | A folder with a `workflow.yaml` file and a `resources/` folder. |
 | Workflow | The steps of a project, and the order they run in. |
 | Resource | One step, in its own YAML file: a model call, an HTTP request, a SQL query, a script. |
-| Agent | A model step with `loop:`. The model calls tools until the task is done or a limit stops it. |
+| Agent | What you make with kdeps: a project that gets an event, runs its steps and gives an answer. |
+| Agent loop | A model step with `loop:`. The model calls tools until the task is done or a limit stops it. |
+| Component | A ready-made step that you call by name, such as `http_request` or `sql`. |
 | Listener | The part that starts a run for each event, such as a chat message or a new file. |
 
 The [Glossary](/reference/glossary) has every term.

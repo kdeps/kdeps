@@ -22,7 +22,7 @@ Yes. kdeps is open source under the Apache 2.0 license. The CLI, engine, and all
 
 `kdeps` runs `./workflow.yaml`. Requests come from an HTTP API, a bot, a file, or an interactive prompt. Resources run in the order that [`requires`](/reference/glossary#requires) sets.
 
-An agent is a `chat` with `loop:` in that file. The model calls tools over many rounds inside that one step.
+The project that you run is an agent. When a `chat` step has `loop:`, the model calls tools over many rounds inside that one step. That is the [agent loop](/workflow/agent-loop/).
 
 ## Do I need to know go to use kdeps?
 

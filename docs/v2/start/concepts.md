@@ -1,3 +1,7 @@
+---
+searchWords: concepts terms words agent project workflow resource component what is
+---
+
 # Concepts overview
 
 A project is a folder. `workflow.yaml` names the workflow. Each file in `resources/` is one step, and kdeps runs the steps in `requires:` order.
