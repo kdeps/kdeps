@@ -1,3 +1,7 @@
+---
+searchWords: database databases sql sqlite postgres postgresql mysql store save persist table
+---
+
 # Store data
 
 An agent can keep orders, notes or to-dos in a database of its own. You need no database server and no connection string: kdeps makes a SQLite file in the project.

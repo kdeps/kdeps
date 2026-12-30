@@ -1,3 +1,7 @@
+---
+searchWords: send email mail smtp imap gmail outlook inbox
+---
+
 # Email components
 
 Two kdeps components work with a mailbox. `email_send` sends an email. `email_read` reads emails as a list. Both sign in with one address and its password.

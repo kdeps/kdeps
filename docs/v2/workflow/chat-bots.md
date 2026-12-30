@@ -1,3 +1,7 @@
+---
+searchWords: telegram slack discord whatsapp bot chatbot messenger
+---
+
 # Chat bots
 
 A chat bot is a workflow with a listener and a connector. The listener starts one run for each message. The connector sends the answer. This page makes a Telegram bot, and shows what to change for Slack, Discord and WhatsApp.
