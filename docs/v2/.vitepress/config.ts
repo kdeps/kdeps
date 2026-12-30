@@ -364,6 +364,7 @@ export default defineConfig({
           items: [
             { text: 'CLI reference', link: '/reference/cli' },
             { text: 'Dev commands', link: '/reference/cli-dev' },
+            { text: 'Machine commands', link: '/reference/cli-machine' },
             { text: 'Expression functions', link: '/reference/expression-functions' },
             { text: 'Expression operators', link: '/reference/expression-operators' },
             { text: 'Expression blocks', link: '/reference/expr-blocks' },

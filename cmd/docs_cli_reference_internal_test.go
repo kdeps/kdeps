@@ -46,7 +46,7 @@ var (
 func docsCLIPages(t *testing.T) map[string]string {
 	t.Helper()
 	pages := map[string]string{}
-	for _, name := range []string{"cli.md", "cli-dev.md"} {
+	for _, name := range []string{"cli.md", "cli-dev.md", "cli-machine.md"} {
 		data, err := os.ReadFile(filepath.Join(repoRoot(t), "docs", "v2", "reference", name))
 		require.NoError(t, err)
 		pages[name] = string(data)
@@ -156,12 +156,22 @@ func TestDocsCLIReferenceListsEachCommand(t *testing.T) {
 }
 
 // TestDocsCLIReferenceListsEachFlag: a command with its own section on the dev
-// commands page has each of its flags in that section.
+// commands page or the machine commands page has each of its flags in that
+// section.
 func TestDocsCLIReferenceListsEachFlag(t *testing.T) {
-	page := docsCLIPages(t)["cli-dev.md"]
+	sections := 0
+	for _, file := range []string{"cli-dev.md", "cli-machine.md"} {
+		sections += docsCLICheckSections(t, file, docsCLIPages(t)[file])
+	}
+	require.Greater(t, sections, 15, "the collector found the sections")
+}
+
+// docsCLICheckSections checks each command section of one page and returns
+// how many sections it found.
+func docsCLICheckSections(t *testing.T, file, page string) int {
+	t.Helper()
 	root := docsCLIRoot()
 	heads := docsCLISection.FindAllStringSubmatchIndex(page, -1)
-	require.Greater(t, len(heads), 15, "the collector found the sections")
 	for n, h := range heads {
 		name := page[h[2]:h[3]]
 		end := len(page)
@@ -171,7 +181,7 @@ func TestDocsCLIReferenceListsEachFlag(t *testing.T) {
 		section := page[h[0]:end]
 		c, _, err := root.Find([]string{name})
 		if err != nil || c == root {
-			t.Errorf("docs/v2/reference/cli-dev.md: section of kdeps %s: kdeps has no such command", name)
+			t.Errorf("docs/v2/reference/%s: section of kdeps %s: kdeps has no such command", file, name)
 			continue
 		}
 		c.LocalFlags().VisitAll(func(f *pflag.Flag) {
@@ -179,8 +189,9 @@ func TestDocsCLIReferenceListsEachFlag(t *testing.T) {
 				return
 			}
 			if !strings.Contains(section, "--"+f.Name) {
-				t.Errorf("docs/v2/reference/cli-dev.md: section of kdeps %s: no flag --%s", name, f.Name)
+				t.Errorf("docs/v2/reference/%s: section of kdeps %s: no flag --%s", file, name, f.Name)
 			}
 		})
 	}
+	return len(heads)
 }

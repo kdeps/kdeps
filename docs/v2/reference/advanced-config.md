@@ -332,8 +332,8 @@ A variable of the shell or of the `.env` file has priority over the file. `resou
 
 `~/.kdeps/config.yaml` can set two types of global default. kdeps applies them
 when a workflow does not set the same field. Edit the file with
-[`kdeps config --edit`](/reference/cli-dev#kdeps-config), or change one value
-with `kdeps config --set NAME=VALUE`. `kdeps config` shows the settings in use. [`kdeps doctor`](/reference/cli-dev#kdeps-doctor)
+[`kdeps config --edit`](/reference/cli-machine#kdeps-config), or change one value
+with `kdeps config --set NAME=VALUE`. `kdeps config` shows the settings in use. [`kdeps doctor`](/reference/cli-machine#kdeps-doctor)
 checks it (and Ollama, Python, and installed agents) before you run.
 
 ```yaml

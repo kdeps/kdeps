@@ -3,7 +3,7 @@ kind: Workflow
 
 metadata:
   name: inline-resources-example
-  version: "1.0.0"
+  version: "1.0.1"
   description: Demonstrates inline resources that run before and after the main resource
   targetActionId: main
 

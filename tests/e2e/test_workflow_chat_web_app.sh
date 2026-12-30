@@ -76,7 +76,7 @@ expect() {
 }
 
 # The tutorial: write each code block that names its file.
-python3 - "$PROJECT_ROOT/docs/v2/reference/examples/chat-web-app.md" "$CW_DIR/tutorial" <<'PY'
+python3 - "$PROJECT_ROOT/docs/v2/examples/chat-web-app.md" "$CW_DIR/tutorial" <<'PY'
 import os, re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 for name in ("workflow.yaml", "resources/chat.yaml", "public/index.html"):

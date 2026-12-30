@@ -95,6 +95,12 @@ const MOVED_SECTIONS: Record<string, [string, string[]]> = {
     'tool-loop-behavior', 'longer-than-the-context-of-the-model',
     'kdeps-tools-by-name', 'component-tools-opt-in-allowlist',
   ]],
+  '/reference/cli-dev': ['/reference/cli-machine', [
+    'kdeps-config', 'kdeps-usage', 'kdeps-clean', 'kdeps-forget', 'kdeps-backup', 'kdeps-secret',
+    'kdeps-commands', 'kdeps-completion', 'kdeps-doctor', 'kdeps-upgrade',
+    'assets-kdeps-install-update-upgrade-uninstall-list-profile', 'kdeps-llamafile',
+    'kdeps-knowledge', 'check-the-mcp-servers-of-a-workflow',
+  ]],
   '/reference/workflow/input-sources': ['/reference/workflow/listeners', [
     'ready-made-listeners', 'websocket', 'watch', 'folder', 'try-a-schedule',
     'try-an-event', 'skip-an-event', 'run-status', 'fan-out',
