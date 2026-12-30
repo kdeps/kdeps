@@ -4,7 +4,7 @@ kind: Workflow
 metadata:
   name: voice-assistant
   description: Answers a question with a sound file
-  version: "2.1.0"
+  version: "2.1.1"
   targetActionId: respond
 
 deploy:
@@ -28,7 +28,7 @@ deploy:
   runtime:
     timezone: Etc/UTC
 
-# kdeps test . runs these cases: no model and no espeak-ng.
+# kdeps test runs these cases: no model and no espeak-ng.
 evals:
   - name: the model writes the answer and the voice says it
     request:

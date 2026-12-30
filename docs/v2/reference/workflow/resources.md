@@ -185,6 +185,8 @@ Approve or reject the step in one of these ways:
 | Email | With approval email set up, kdeps emails the question to a person when the step starts to wait. See [Ask by email](#ask-by-email). |
 | A chat message | A step before the approval sends the run link with a connector. `info('ID')` is the run id. |
 
+The [permission mode](/reference/agent-loop/tools#permission-modes) still counts after a grant. In `read-only`, a step that changes something waits for its approval and is then refused.
+
 <div v-pre>
 
 ```yaml

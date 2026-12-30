@@ -461,7 +461,7 @@ At the end of each run, the log has the time of the run and its slowest steps:
 
 ### Record a session for a model to debug
 
-`--instrument=<name>` records any kdeps run into a folder a model can read and fix from. Bare `--instrument` names it by its start time. Use `=`. With a space, kdeps uses the name as the path argument.
+`--instrument=<name>` records any kdeps run into a folder a model can read and fix from. Bare `--instrument` names it by its start time. Put the name after `=`. With a space, kdeps uses the next word as the name, also when that word is the workflow path.
 
 ```bash
 kdeps run workflow.yaml --instrument=billing-bug      # agent loop run, recorded

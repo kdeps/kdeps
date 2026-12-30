@@ -119,10 +119,14 @@ const categories: MenuCategory[] = [
       {
         label: 'Deploy',
         items: [
+          { title: 'Keep an agent running', desc: 'One server with systemd: start at boot, restart, stop', link: '/deploy/keep-running' },
+          { title: 'Look after a running agent', desc: 'Health check, logs of a failed run, limits', link: '/deploy/operate' },
           { title: 'Docker', desc: 'Build an image with no Dockerfile', link: '/deploy/docker' },
           { title: 'Kubernetes', desc: 'Scale to zero with Knative or KEDA', link: '/deploy/kubernetes' },
           { title: 'Standalone binaries', desc: 'One self-contained executable. You do not install a runtime', link: '/deploy/binaries' },
-          { title: 'Web server mode / TLS', desc: 'Static files, proxies, and HTTPS setup', link: '/deploy/webserver' },
+          { title: 'Web server mode', desc: 'Static files and a proxy to your web app', link: '/deploy/webserver' },
+          { title: 'TLS and HTTPS', desc: 'Your own domain with a certificate', link: '/deploy/tls-https' },
+          { title: 'Backup and restore', desc: 'What kdeps keeps on disk, and how to move it', link: '/workflow/data-on-disk' },
         ],
       },
       {

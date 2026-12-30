@@ -8,17 +8,17 @@ All commands support these global flags:
 
 | Flag | Description |
 |---|---|
-| `--verbose` | Enable INFO-level log output (default: WARN) |
+| `--verbose` | Show the INFO lines of kdeps itself (default: WARN). The run log of `kdeps run` shows its INFO lines (steps, requests) without this flag |
 | `--debug` | Enable DEBUG-level log output with source locations |
 | `--instrument[=<name>]` | Record the run as a named session in `~/.kdeps/instrument/<name>/` (prompts, model and tool calls, workflow events, every log line) for a model to debug; bare `--instrument` (or `--instrument=auto`) names it by time. See [Record a session](/reference/troubleshooting#record-a-session-for-a-model-to-debug) and `kdeps instrument` |
 
 ### Structured logging
 
-kdeps uses structured JSON logs through the Go package `log/slog`. Warnings and errors go to stderr in human-readable format by default.
+kdeps writes its log to stderr through the Go package `log/slog`, as lines for a person to read. Set `KDEPS_LOG_FORMAT=json` for structured JSON.
 
 | Flag / Env | Level | Output |
 |---|---|---|
-| (none) | WARN | Warnings and errors only |
+| (none) | WARN | Warnings and errors of kdeps itself. The run log (steps, requests, model servers) also shows INFO |
 | `--verbose` | INFO | Informational messages + above |
 | `--debug` or `KDEPS_DEBUG=true` | DEBUG | Debug details + above |
 | `KDEPS_LOG_FORMAT=json` | (any) | Structured JSON output on stderr, one object per line: kdeps's own lines and the run server's (steps, requests, model servers) |
@@ -50,22 +50,22 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps new` | [Dev commands](/reference/cli-dev#kdeps-new) | Scaffold a new agent |
 | `kdeps add` | [Dev commands](/reference/cli-dev#kdeps-add) | Add a step to a project: a component call or a chat |
 | `kdeps model` | [Dev commands](/reference/cli-dev#kdeps-model) | Show or switch the model of each chat step |
-| `kdeps config` | [Dev commands](/reference/cli-machine#kdeps-config) | Print the setup and the settings in use, and change a setting (`--set`) |
-| `kdeps usage` | [Dev commands](/reference/cli-machine#kdeps-usage) | Show the tokens and the cost of the model calls of your agents |
-| `kdeps forget` | [Dev commands](/reference/cli-machine#kdeps-forget) | Find what kdeps keeps about a person, and delete it |
-| `kdeps clean` | [Dev commands](/reference/cli-machine#kdeps-clean) | Show what kdeps keeps on this computer, and remove what you name |
-| `kdeps backup` / `kdeps restore` | [Dev commands](/reference/cli-machine#kdeps-backup) | Write your settings, secrets, agents and notes to one file, and put them back |
+| `kdeps config` | [Machine commands](/reference/cli-machine#kdeps-config) | Print the setup and the settings in use, and change a setting (`--set`) |
+| `kdeps usage` | [Machine commands](/reference/cli-machine#kdeps-usage) | Show the tokens and the cost of the model calls of your agents |
+| `kdeps forget` | [Machine commands](/reference/cli-machine#kdeps-forget) | Find what kdeps keeps about a person, and delete it |
+| `kdeps clean` | [Machine commands](/reference/cli-machine#kdeps-clean) | Show what kdeps keeps on this computer, and remove what you name |
+| `kdeps backup` / `kdeps restore` | [Machine commands](/reference/cli-machine#kdeps-backup) | Write your settings, secrets, agents and notes to one file, and put them back |
 | `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open a formula in the local registry copy |
-| `kdeps secret` | [Dev commands](/reference/cli-machine#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
+| `kdeps secret` | [Machine commands](/reference/cli-machine#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |
-| `kdeps commands` | [Dev commands](/reference/cli-machine#kdeps-commands) | List every command with its summary |
-| `kdeps completion` | [Dev commands](/reference/cli-machine#kdeps-completion) | Print the script that makes Tab complete commands, flags and names in bash, zsh, fish or PowerShell |
-| `kdeps doctor` | [Dev commands](/reference/cli-machine#kdeps-doctor) | System health checks |
+| `kdeps commands` | [Machine commands](/reference/cli-machine#kdeps-commands) | List every command with its summary |
+| `kdeps completion` | [Machine commands](/reference/cli-machine#kdeps-completion) | Print the script that makes Tab complete commands, flags and names in bash, zsh, fish or PowerShell |
+| `kdeps doctor` | [Machine commands](/reference/cli-machine#kdeps-doctor) | System health checks |
 | `kdeps instrument` | [Dev commands](/reference/cli-dev#kdeps-instrument) | List, show and remove sessions recorded with `--instrument` |
-| `kdeps --upgrade` | [Dev commands](/reference/cli-machine#kdeps-upgrade) | Check for and install a newer kdeps release |
-| `kdeps install/update/uninstall <asset>` | [Dev commands](/reference/cli-machine#assets-kdeps-install-update-upgrade-uninstall-list-profile) | Install, update or remove harness, tool definitions, recipes, model registries and templates; `kdeps list <shelf>` filters by shelf; `kdeps profile` picks what is installed |
-| `kdeps llamafile` | [Dev commands](/reference/cli-machine#kdeps-llamafile) | Llamafile model registry (list) |
-| `kdeps knowledge` | [Dev commands](/reference/cli-machine#kdeps-knowledge) | Knowledge vault: `init`, `add`, `move`, `build`, `check`, `recall`, `report` |
+| `kdeps --upgrade` | [Machine commands](/reference/cli-machine#kdeps-upgrade) | Check for and install a newer kdeps release |
+| `kdeps install/update/uninstall <asset>` | [Machine commands](/reference/cli-machine#assets-kdeps-install-update-upgrade-uninstall-list-profile) | Install, update or remove harness, tool definitions, recipes, model registries and templates; `kdeps list <shelf>` filters by shelf; `kdeps profile` picks what is installed |
+| `kdeps llamafile` | [Machine commands](/reference/cli-machine#kdeps-llamafile) | Llamafile model registry (list) |
+| `kdeps knowledge` | [Machine commands](/reference/cli-machine#kdeps-knowledge) | Knowledge vault: `init`, `add`, `move`, `build`, `check`, `recall`, `report` |
 | `kdeps install/search/info/create/verify` | [Registry commands](/reference/registry/cli) | Search, install, publish packages (and the assets above) |
 | `kdeps buy` | [Registry commands](/reference/registry/cli#paid-packages) | Show the price of a paid package and the page on kdeps.io to buy it |
 | `kdeps login` / `kdeps logout` | [Registry commands](/reference/registry/cli#paid-packages) | Save or remove the license key of your paid packages |

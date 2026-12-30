@@ -20,6 +20,7 @@ component:
   with:
     url: "https://api.example.com/rate"
     timeout: 5s
+    failOnError: true        # a 4xx or 5xx answer is a failure too
 flow:
   onError:
     action: retry
@@ -29,6 +30,8 @@ flow:
     fallback:
       status: "unavailable"  # what get('rate') gives after the last attempt
 ```
+
+Without `failOnError: true`, only a call with no answer fails: a `500` answer is a result, and `onError` does not run. The `retry:` input of `http_request` is a second way to try again. Use one of the two, not both: see [Reliability](/reference/reliability).
 
 When the API does not answer, a later step that reads `get('rate')` gets the fallback, and the caller gets a reply:
 

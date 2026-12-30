@@ -1,0 +1,119 @@
+---
+searchWords: monitor health check log logs failed run debug production request id rate limit timeout concurrency replay
+---
+
+# Look after a running agent
+
+Your agent runs on a server. This page shows how to check that it is up, find what a failed request did, and limit the load.
+
+## Check that it is up
+
+```bash
+curl http://localhost:16395/health
+```
+
+```json
+{"status":"ok","workflow":{"name":"my-agent","version":"1.0.0"}}
+```
+
+- `/health` needs no token. The rate limit and `maxConcurrent` do not count it.
+- It answers `200` when the agent is busy. It answers `503` when the workflow cannot start.
+- Point your monitor at this address.
+
+## Read the log
+
+`kdeps run` writes its log to the terminal (stderr). The process manager keeps it:
+
+| How the agent runs | Where the log is |
+|---|---|
+| systemd | `journalctl -u my-agent` (add `--since "yesterday"` or `-f`) |
+| Docker | `docker compose logs` |
+| Kubernetes | `kubectl logs` |
+
+The log has a line for each step that starts, completes or fails. You do not need `--verbose` for these lines. Set `KDEPS_LOG_FORMAT=json` for one JSON object on each line.
+
+## Find what a failed request did
+
+Each response has an `X-Request-Id` header, and `meta.requestID` in its body. The log lines of that request carry the same `request_id`:
+
+```bash
+journalctl -u my-agent --since "yesterday" | grep -A1 ERROR                  # the failures
+journalctl -u my-agent --since "yesterday" | grep -A1 e8fa755e               # one request
+```
+
+```text
+13:17:20.932 [ERROR] workflow execution failed
+  error: "preflight check failed for llm: preflight error (code 400): 'q' is required"  path: "/api/v1/chat"  method: "POST"  request_id: "e8fa755e-..."
+```
+
+The log shows the error and the name of the step. It does not show the data of a step: that data can be personal. If a caller reports a failure, ask for the request id.
+
+## See the data of each step
+
+To see what each step returned and what the model got, record the run. Stop the service, and start the agent by hand with a session name:
+
+```bash
+kdeps run workflow.yaml --instrument=night     # then send the request that fails
+kdeps instrument show night                    # after Ctrl+C
+```
+
+`events.ndjson` in `~/.kdeps/instrument/night/` has one line for each event: `step_output` (what a step returned), `model_request` and `model_response` (what the model got and answered), and the error of a step that failed.
+
+- A recorded session holds request data. Remove it when you are done: `kdeps instrument rm night`.
+- kdeps does not record a run that you did not start with `--instrument`. For a failure of last night, you have the log only. Send the same request again with the recording on.
+- On your own computer, `kdeps run --dev --debug` also prints the full log.
+
+## Send the same request again
+
+kdeps keeps no copy of a request. Keep the `curl` command of the request that failed, or make it a test that stays in the project:
+
+```yaml
+# workflow.yaml
+evals:
+  - name: empty-question
+    request:
+      method: POST
+      path: /api/v1/chat
+      body:
+        q: ""
+    assert:
+      status: 400
+```
+
+```bash
+kdeps test --run empty-question
+```
+
+See [Evals: test a workflow](/workflow/testing).
+
+## Limit the load
+
+All these keys go in `workflow.yaml`.
+
+| To limit | Key | When the limit is reached |
+|---|---|---|
+| Requests of one caller in a minute | `deploy.apiServer.rateLimit.requestsPerMinute` and `burst` | `429` with `Retry-After` |
+| Open requests | `deploy.apiServer.maxConcurrent` | `503` at once |
+| Runs at one time | `deploy.limits.concurrency` | The run waits for a slot |
+| The time of one run | `deploy.limits.timeout` | The run stops with an error |
+| Tokens and cost of model calls | `deploy.limits.tokens`, `deploy.limits.cost` | Model calls stop |
+
+```yaml
+# workflow.yaml
+deploy:
+  apiServer:
+    rateLimit: {requestsPerMinute: 60, burst: 10}
+    maxConcurrent: 50
+  limits:
+    timeout: 60s
+    concurrency: 4
+```
+
+One rate limit holds for the whole server. With [a token for each client](/reference/security#a-token-for-each-client), kdeps counts each client by itself, with the same numbers. See [Rate limiting](/reference/security#rate-limiting) and [Run limits](/reference/workflow/configuration#run-limits).
+
+## Read next
+
+- [Reliability](/reference/reliability) - what kdeps does when a step, a model or the server fails
+- [Handle errors](/workflow/error-handling) - retry a step and give a fallback
+- [Your data on disk](/workflow/data-on-disk) - backup, restore and a move to another computer
+- [Update kdeps](/start/installation#update-or-remove) - a newer version, a fixed version, and the way back

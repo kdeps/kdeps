@@ -195,6 +195,7 @@ const readingPath: [string, string, string][] = [
   ['Agencies', 'Agent resource', '/agencies/agent-resource'],
   ['Deploy', 'Deploy', '/deploy/'],
   ['Deploy', 'Keep an agent running', '/deploy/keep-running'],
+  ['Deploy', 'Look after a running agent', '/deploy/operate'],
   ['Deploy', 'Docker', '/deploy/docker'],
   ['Deploy', 'Kubernetes', '/deploy/kubernetes'],
   ['Deploy', 'Standalone binaries', '/deploy/binaries'],
@@ -719,6 +720,7 @@ export default defineConfig({
           items: [
             { text: 'Overview', link: '/deploy/' },
             { text: 'Keep an agent running', link: '/deploy/keep-running' },
+            { text: 'Look after a running agent', link: '/deploy/operate' },
             { text: 'Docker', link: '/deploy/docker' },
             { text: 'Kubernetes', link: '/deploy/kubernetes' },
             { text: 'Web server mode', link: '/deploy/webserver' },
