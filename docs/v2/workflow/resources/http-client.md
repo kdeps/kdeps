@@ -47,6 +47,22 @@ apiResponse:
 
 A status of 400 or higher does not fail the step: check `statusCode`, or set `failOnError: true` to stop the run.
 
+## A list in pages
+
+An API gives a long list in pages. `pages: true` gets every page, and `data` is one list:
+
+```yaml
+# resources/issues.yaml
+actionId: issues
+component:
+  name: http_request
+  with:
+    url: https://api.github.com/repos/kdeps/kdeps/issues
+    pages: true      # get('issues').data has every issue, get('issues').count their number
+```
+
+kdeps finds the next page by itself: a `Link` header, an address or a cursor in the body, or a page number. [All pages of a list](/reference/resources/http-client#all-pages-of-a-list) has the ways it knows and the keys for an API with its own way.
+
 ## Read next
 
 - [http_request component reference](/reference/resources/http-client) - every key, option and detail

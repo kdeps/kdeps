@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: http_request
   description: Make an HTTP request through the kdeps API
-  version: "1.3.0"
+  version: "1.4.0"
 interface:
   inputs:
     - name: url
@@ -41,6 +41,9 @@ interface:
     - name: cache
       type: object
       description: Cache block with ttl and key; presence enables response caching
+    - name: pages
+      type: object
+      description: "true gets every page of a list and gives one list in data; a number is the most pages; or a block with items, next, param, by, more, max, maxItems and wait"
     - name: connectionName
       type: string
       connection: http
@@ -80,6 +83,7 @@ resources:
         saveTo: "{{ get('http_request.saveTo') }}"
         retry: "{{ get('http_request.retry') }}"
         cache: "{{ get('http_request.cache') }}"
+        pages: "{{ get('http_request.pages') }}"
         connectionName: "{{ get('http_request.connectionName') }}"
         accountName: "{{ get('http_request.accountName') }}"
         followRedirects: "{{ get('http_request.followRedirects') }}"

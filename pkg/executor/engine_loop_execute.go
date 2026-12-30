@@ -90,7 +90,7 @@ func (e *Engine) ExecuteWithLoop(
 		// Execute the resource body for this iteration.
 		result, execErr := e.ExecuteResource(resource, ctx)
 		if execErr != nil {
-			return nil, fmt.Errorf("loop iteration %d failed: %w", i, execErr)
+			return nil, fmt.Errorf("loop iteration %d failed: %w", i, firstRoundError(resource, i, execErr))
 		}
 
 		lastResult = result
@@ -184,4 +184,31 @@ func saveItems(ctx *ExecutionContext, keys ...string) func() {
 		}
 		maps.Copy(ctx.Items, saved)
 	}
+}
+
+// emptyOwnResultError is the error of an expression that reads the result of its
+// own step in the first round of the loop, where the step has no result yet.
+type emptyOwnResultError struct {
+	err  error
+	text string
+}
+
+func (n *emptyOwnResultError) Error() string { return n.text }
+
+func (n *emptyOwnResultError) Unwrap() error { return n.err }
+
+// firstRoundError explains an error of round 0 that comes from get() of the
+// step itself: the usual advice, to add the step to flow.requires, is wrong
+// there.
+func firstRoundError(resource *domain.Resource, round int, err error) error {
+	own := fmt.Sprintf("get(%q) is empty", resource.ActionID)
+	if round != 0 || !strings.Contains(err.Error(), own) {
+		return err
+	}
+	text, _, _ := strings.Cut(err.Error(), " ("+own)
+	return &emptyOwnResultError{err: err, text: fmt.Sprintf(
+		"%s (get('%s') is empty in the first round of the loop: the step has no result yet. "+
+			"Read a field of it with get('%s')?.field, which is empty in the first round. "+
+			"To get every page of an API, http_request has pages: true and needs no loop)",
+		text, resource.ActionID, resource.ActionID)}
 }

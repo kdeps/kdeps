@@ -174,6 +174,9 @@ func inputTypeIssue(actionID string, cc *domain.ComponentCallConfig, input domai
 	if _, isText := value.(string); isText && isRequestBody(cc.Name, input.Name) {
 		return nil
 	}
+	if isPagesInput(cc.Name, input.Name) {
+		return nil
+	}
 	return []AnalysisIssue{{
 		ActionID: actionID,
 		Severity: severityWarning,
@@ -186,7 +189,7 @@ func inputTypeIssue(actionID string, cc *domain.ComponentCallConfig, input domai
 // HTTP request. Its type is object, for a JSON body, and a text is a body
 // too: http_request sends it as it is, in the format of the Content-Type.
 func isRequestBody(component, input string) bool {
-	return component == "http_request" && input == "data"
+	return component == httpRequestComponent && input == "data"
 }
 
 // fitsInputType reports whether a value written in YAML can be an input of
