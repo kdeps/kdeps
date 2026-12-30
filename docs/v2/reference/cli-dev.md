@@ -116,7 +116,21 @@ A workflow with `deploy.scale.min: 0` scales to zero. `kdeps run` holds the port
 
 A word that is not a file is a mistyped command. kdeps names it and suggests a close command, for example `"instal" is not a kdeps command or a file. Did you mean kdeps install?`. An unknown subcommand of a group, such as `kdeps model-server nosuch`, also fails with exit 1.
 
-A wrong argument count, a bad flag value and an unknown help topic also fail with exit 1. The message names the problem and the correct usage, for example `--port needs a whole number, not "abc"`.
+A command with a missing argument says what it needs, shows examples, and names what fits on this computer when the list is short. Type the command alone when you do not know its arguments:
+
+```text
+$ kdeps add
+Error: kdeps add needs COMPONENT, chat or agent
+For example:
+  kdeps add http_request fetch     # call an HTTP API
+  kdeps add web_search search      # search the web (DuckDuckGo, no key)
+  kdeps add python transform       # run a Python script
+Run kdeps add --help for more
+```
+
+A command with one argument too many names it: `kdeps doctor does not use "b"`.
+
+A bad flag value and an unknown help topic also fail with exit 1. The message names the problem and the correct usage, for example `--port needs a whole number, not "abc"`.
 
 ```bash
 kdeps                    # runs ./workflow.yaml

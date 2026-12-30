@@ -32,7 +32,9 @@ import (
 func newEditCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newEditCmd")
 	return &cobra.Command{
-		Use:   "edit NAME...",
+		Use: "edit NAME...",
+		Example: `  kdeps edit invoice-extractor
+  kdeps edit acme/tools/scraper`,
 		Short: "Open a formula in your editor",
 		Long: `Open each formula NAME (name or owner/repo/name) in your editor, in the
 local copy of its registry under ~/.kdeps/registries. kdeps install reads the

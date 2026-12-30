@@ -296,8 +296,7 @@ func explainArgErrors(root *cobra.Command) {
 			if err == nil || !isArgCountError(err) {
 				return err
 			}
-			return fmt.Errorf("%s got the wrong number of arguments (%d)\nUsage: %s\nRun %s --help for more",
-				c.CommandPath(), len(args), c.UseLine(), c.CommandPath())
+			return argCountError(c, args, check)
 		}
 	}
 	wrap(root)

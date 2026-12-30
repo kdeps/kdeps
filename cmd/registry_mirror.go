@@ -61,7 +61,9 @@ func newRegistryMirrorCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryMirrorCmd")
 	var skipAssets bool
 	c := &cobra.Command{
-		Use:   "mirror DIR",
+		Use: "mirror DIR",
+		Example: `  kdeps mirror ./kdeps-mirror
+  kdeps mirror ./kdeps-mirror --skip-assets`,
 		Short: "Copy the registries, their packages and the kdeps assets into a folder for offline installs",
 		Long: `Copy everything kdeps installs into DIR: the index of every registry
 (kdeps/registry and the registries: list in ~/.kdeps/config.yaml), every

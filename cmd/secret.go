@@ -74,9 +74,10 @@ secret('NAME') looks in the project vault, then the secrets: map of
 
 func newSecretSetCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "set NAME",
-		Short: "Add or replace a secret; the value comes from a prompt or stdin",
-		Args:  secretSetArgs,
+		Use:     "set NAME",
+		Example: `  kdeps secret set OPENAI_API_KEY    # asks for the value`,
+		Short:   "Add or replace a secret; the value comes from a prompt or stdin",
+		Args:    secretSetArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: secretSetCmd.RunE")
 			name := args[0]
@@ -145,9 +146,10 @@ func newSecretListCmd() *cobra.Command {
 
 func newSecretRmCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "rm NAME",
-		Short: "Remove a secret",
-		Args:  cobra.ExactArgs(1),
+		Use:     "rm NAME",
+		Example: `  kdeps secret rm OPENAI_API_KEY`,
+		Short:   "Remove a secret",
+		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: secretRmCmd.RunE")
 			path, err := secretVaultPath(cmd)
