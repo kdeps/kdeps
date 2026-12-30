@@ -132,8 +132,8 @@ With the Tab key, the shell completes the commands and flags of kdeps, and the n
 ::: code-group
 
 ```bash [bash]
-# needs the bash-completion package
-echo 'source <(kdeps completion bash)' >> ~/.bashrc
+# on macOS: ~/.bash_profile
+echo 'eval "$(kdeps completion bash)"' >> ~/.bashrc
 ```
 
 ```bash [zsh]
@@ -152,7 +152,13 @@ Add-Content $PROFILE 'kdeps completion powershell | Out-String | Invoke-Expressi
 
 :::
 
-Open a new terminal, type `kdeps add ` and press Tab. See [`kdeps completion`](/reference/cli-machine#kdeps-completion).
+Open a new terminal, type `kdeps add ` and press Tab. `kdeps completion bash --help` prints these lines for bash, and so for each shell.
+
+- **bash** needs no other package. With the `bash-completion` package, Tab also completes a file name that has a space in it.
+- **fish**: write the file again after an update of kdeps.
+- An expression of `kdeps eval` is in quotes, and no shell completes a word after an open quote: use `kdeps functions` to find a function.
+
+See [`kdeps completion`](/reference/cli-machine#kdeps-completion) for what Tab offers for each command.
 
 ## Update kdeps
 
