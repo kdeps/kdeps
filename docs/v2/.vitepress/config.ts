@@ -25,7 +25,7 @@ import pkg from '../package.json' with { type: 'json' }
 import { readFileSync } from 'node:fs'
 
 const SITE = 'https://kdeps.com'
-const SITE_DESCRIPTION = 'Peace of mind, on your own hardware: AI agent workflows that run every day, forever, on your own machine and your private data, with no subscription and no API bill.'
+const SITE_DESCRIPTION = 'kdeps is an open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own machine, with a local model by default.'
 
 // firstSentence returns the first sentence of a page's prose: it skips the
 // frontmatter, code, headings, lists, tables and HTML. Cut to max characters.

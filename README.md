@@ -4,12 +4,12 @@
   </a>
 </p>
 
-<h3 align="center">Peace of mind, on your own hardware.</h3>
+<h3 align="center">AI workflows in YAML, on your own hardware.</h3>
 
 <p align="center">
-  kdeps is a declarative, git-native, YAML-based framework for deterministic AI agent workflows.<br>
-  They run on a schedule or on every event, on your own machines, with local models by default:<br>
-  no subscription, no API bill, and your data stays inside your network, even fully air-gapped.
+  kdeps is an open-source runtime for AI workflows and agents.<br>
+  You write the steps as YAML files, and one binary runs them on your own machine,<br>
+  with a local model by default: no account, no API bill, and no network necessary.
 </p>
 
 <p align="center">
@@ -30,7 +30,9 @@
 
 ---
 
-kdeps runs AI agents on your own computer or server. You write what an agent does in YAML files, and kdeps runs them: a schedule, a chat message, a file, a webhook or an API call starts a run, the steps do the work, and a connector sends the answer. The model runs on your machine by default, so it works with no account, no API key and no internet.
+A schedule, a chat message, a file, a webhook or an API call starts a run. The steps run in a fixed order: checks, model calls, tools, HTTP requests, SQL and your scripts. A connector sends the answer.
+
+**What is different:** the whole agent is a folder of files. You review it in git, you test it with `kdeps test`, and you ship it together with its model as one binary, a container or a bootable ISO. Other tools keep the logic in a web editor, need a cloud model, or leave the server for you to write.
 
 **New here?** Do the [quickstart](#quickstart) below. It takes about five minutes and downloads no model.
 
@@ -42,11 +44,12 @@ kdeps runs AI agents on your own computer or server. You write what an agent doe
 
 ## Why kdeps
 
-- **Runs while you sleep.** Schedules and listeners (Telegram, Slack, Discord, WhatsApp, webhooks, websockets, files, folders, news feeds, a Chrome tab) start a run for each event, every day, with no one at the keyboard.
-- **Your hardware, your data.** Local models through llamafile and Ollama. Nothing leaves your network unless a step sends it.
+- **The agent is files.** The logic is YAML in git: a change is a pull request, and `kdeps test` runs its evals. No web editor holds the source of truth.
+- **The steps are fixed, the model is one step.** Checks run before the model, the steps run in the order you set, and the agent loop has a round limit. The text of a model can change from run to run. The steps around it do not.
+- **Your hardware, your data.** Local models through llamafile and Ollama are the default. Nothing leaves your network unless a step sends it. A cloud model is one setting, when you want one.
 - **No per-call bill.** Open source under Apache 2.0. A local model costs the electricity it uses.
-- **Reviewable behavior.** The logic is YAML in git: a change is a pull request, and `kdeps test` runs its evals. Checks run before the model, and the agent loop has a round limit.
-- **Ships anywhere.** A container, one binary with the model inside, a bootable ISO, or Kubernetes that scales to zero.
+- **The server is built in.** One binary has the API, the queue, the retries, the auth, the rate limits, the schedules and the listeners (Telegram, Slack, Discord, WhatsApp, webhooks, websockets, files, folders, news feeds, a Chrome tab).
+- **Ships with its model.** A container, one binary with the model inside, a bootable ISO, or Kubernetes that scales to zero. It runs with no network.
 - **Speaks the protocols.** Serve a workflow as an HTTP API, an MCP server or an A2A agent.
 
 ## Quickstart
@@ -239,14 +242,23 @@ See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/se
 
 ## How kdeps compares
 
-| | kdeps | Hosted agent platform | Agent code you write yourself |
-|---|---|---|---|
-| Runs on your own hardware, offline | Yes | No | If you build it |
-| Bill per model call | No, with local models | Yes | Depends on the model |
-| Your data leaves your network | Only if a step sends it | Yes | Depends on the model |
-| Logic you review in a pull request | YAML | Usually a web editor | Code |
-| Queue, retries, auth, rate limits | Built in | Built in | You write them |
-| Ships as a binary or bootable ISO | Yes | No | If you build it |
+| | kdeps | Visual workflow builder | Agent framework (code) | Hosted agent platform |
+|---|---|---|---|---|
+| You write | YAML files | A flow in a web editor | Python or TypeScript | Settings in a web console |
+| The logic lives in | Git | The database of the tool | Git | The servers of the vendor |
+| Runs offline with a local model | Yes, by default | If you set it up | If you build it | No |
+| Bill per model call | No, with local models | Depends on the model | Depends on the model | Yes |
+| You install | One binary | A server and its database | Your own app and server | Nothing |
+| Queue, retries, auth, rate limits | Built in | Built in | You write them | Built in |
+| Ships with its model as a binary or ISO | Yes | No | If you build it | No |
+
+### When another tool is better
+
+- **You want to draw the flow in a browser.** kdeps has no visual editor. A visual workflow builder is the correct tool.
+- **You need hundreds of ready-made integrations.** kdeps has connectors for common services and a generic HTTP step. The large builders have more.
+- **You need the strongest models.** A local model is weaker than the largest cloud models. kdeps can call a cloud model, but then your data leaves your network and you pay per call.
+- **Your logic needs a full programming language.** kdeps runs your Python and shell scripts as steps, but the flow is YAML. A code framework gives you more control.
+- **You want a large community.** kdeps is a small project.
 
 ## Community and support
 

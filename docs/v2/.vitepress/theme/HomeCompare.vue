@@ -4,22 +4,23 @@
 -->
 <script setup lang="ts">
 // The same comparison as the README: categories, not named products.
-const cols = ['kdeps', 'Hosted agent platform', 'Agent code you write yourself']
-const rows: [string, string, string, string][] = [
-  ['Runs on your own hardware, offline', 'Yes', 'No', 'If you build it'],
-  ['Bill per model call', 'No, with local models', 'Yes', 'Depends on the model'],
-  ['Your data leaves your network', 'Only if a step sends it', 'Yes', 'Depends on the model'],
-  ['Logic you review in a pull request', 'YAML', 'Usually a web editor', 'Code'],
-  ['Queue, retries, auth, rate limits', 'Built in', 'Built in', 'You write them'],
-  ['Ships as a binary or bootable ISO', 'Yes', 'No', 'If you build it'],
+const cols = ['kdeps', 'Visual workflow builder', 'Agent framework (code)', 'Hosted agent platform']
+const rows: string[][] = [
+  ['You write', 'YAML files', 'A flow in a web editor', 'Python or TypeScript', 'Settings in a web console'],
+  ['The logic lives in', 'Git', 'The database of the tool', 'Git', 'The servers of the vendor'],
+  ['Runs offline with a local model', 'Yes, by default', 'If you set it up', 'If you build it', 'No'],
+  ['Bill per model call', 'No, with local models', 'Depends on the model', 'Depends on the model', 'Yes'],
+  ['You install', 'One binary', 'A server and its database', 'Your own app and server', 'Nothing'],
+  ['Queue, retries, auth, rate limits', 'Built in', 'Built in', 'You write them', 'Built in'],
+  ['Ships with its model as a binary or ISO', 'Yes', 'No', 'If you build it', 'No'],
 ]
 </script>
 
 <template>
   <section class="compare">
     <div class="container">
-      <h2 class="section-title">Own the whole stack, without writing it</h2>
-      <p class="section-sub">A hosted platform runs your agents for you, on its servers. Hand-written code runs anywhere, once you build the plumbing. kdeps is the plumbing, on your hardware.</p>
+      <h2 class="section-title">The whole agent is a folder of files</h2>
+      <p class="section-sub">A visual builder keeps the logic in its database. A code framework leaves the server for you to write. A hosted platform runs on the servers of the vendor. kdeps keeps the logic in git and ships it with its model. It has no visual editor and fewer integrations than the large builders.</p>
 
       <div class="table-wrap">
         <table>
@@ -32,9 +33,7 @@ const rows: [string, string, string, string][] = [
           <tbody>
             <tr v-for="r in rows" :key="r[0]">
               <th scope="row">{{ r[0] }}</th>
-              <td class="us">{{ r[1] }}</td>
-              <td>{{ r[2] }}</td>
-              <td>{{ r[3] }}</td>
+              <td v-for="(c, i) in r.slice(1)" :key="i" :class="{ us: i === 0 }">{{ c }}</td>
             </tr>
           </tbody>
         </table>
@@ -71,7 +70,7 @@ const rows: [string, string, string, string][] = [
 
 table {
   width: 100%;
-  min-width: 640px;
+  min-width: 760px;
   border-collapse: collapse;
   font-size: 14px;
 }
@@ -112,7 +111,7 @@ thead .us { color: var(--vp-c-brand-1); border-top: 2px solid var(--kd-cyan); }
   .compare { padding: 48px 16px; }
   .section-title { font-size: 28px; }
   /* Phones: the row names stay in view while the three columns scroll. */
-  table { min-width: 560px; font-size: 13px; }
+  table { min-width: 720px; font-size: 13px; }
   th, td { padding: 12px 10px; }
   thead th:first-child, tbody th {
     position: sticky;
