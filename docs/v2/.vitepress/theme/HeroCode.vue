@@ -76,6 +76,7 @@ const files = [
       `  ${K('response')}${O(':')}`,
       `    ${D('# the text that the step llm made')}`,
       `    ${K('answer')}${O(': ')}${S("get('llm').message.content")}`,
+      `    ${K('model')}${O(': ')}${S("get('llm').model")}   ${D('# the model that answered')}`,
     ].join('\n'),
   },
   {
