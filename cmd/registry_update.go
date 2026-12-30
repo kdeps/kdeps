@@ -137,6 +137,11 @@ func doRegistryUpdate(cmd *cobra.Command, pkg string) error {
 	if err := checkPackageName(name); err != nil {
 		return err
 	}
+	// An asset pack has no folder of its own: the newest version takes the
+	// place of its items in the asset store.
+	if f, findErr := findFormula(processParent(cmd.Context()), ref); findErr == nil && isAssetPack(f.Type) {
+		return doRegistryInstall(cmd, pkg)
+	}
 	installDir, err := requireInstalledPackage(name)
 	if err != nil {
 		return err

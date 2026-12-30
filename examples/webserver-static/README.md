@@ -27,7 +27,23 @@ kdeps run examples/webserver-static/workflow.yaml
 kdeps run workflow.yaml
 ```
 
-The server will start on http://0.0.0.0:16395
+The server starts on port 16395. Open http://localhost:16395/ in a browser, or:
+
+```bash
+curl http://localhost:16395/
+```
+
+The reply is the file `public/index.html`:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>kdeps static</title></head>
+<body><p>kdeps webserver-static example</p></body>
+</html>
+```
+
+A web server route needs no token.
 
 ## Configuration
 

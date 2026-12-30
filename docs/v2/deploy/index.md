@@ -1,3 +1,7 @@
+---
+searchWords: deploy deployment production hosting host server ship release
+---
+
 # kdeps deploy
 
 kdeps deploy ships the project that you tested on your computer, with no change to its files. The same `workflow.yaml` runs as a process on a server, a Docker container, a Kubernetes deployment, one binary, or a bootable ISO.
@@ -38,4 +42,5 @@ You write no Dockerfile. kdeps makes the image from `workflow.yaml`.
 
 - [Keep an agent running](/deploy/keep-running) - systemd, restarts, stops and health checks
 - [Web server mode](/deploy/webserver) - serve a web page with the agent
-- [kdeps deploy reference](/reference/deploy/) - a full CI pipeline, and every key and option
+- [A CI pipeline](/reference/deploy/) - validate, package, build and deploy for each tag, with GitHub Actions or GitLab CI
+- [Packaging commands](/reference/deploy/cli) - every `bundle` and `export` command

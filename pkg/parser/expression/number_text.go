@@ -32,6 +32,7 @@ import (
 	"github.com/expr-lang/expr"
 	"github.com/expr-lang/expr/ast"
 
+	"github.com/kdeps/kdeps/v3/pkg/amount"
 	"github.com/kdeps/kdeps/v3/pkg/locale"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
@@ -172,6 +173,9 @@ func round(args ...any) (any, error) {
 func formatNumber(value any, options ...any) (string, error) {
 	const decimalOption = 2
 	digits, signs := -1, &locale.Locale{Group: ",", Decimal: "."}
+	if len(options) > 0 && options[0] == "compact" {
+		return compactNumber(value, options[1:])
+	}
 	for i, option := range options {
 		n, isNumber := asFloat64(option)
 		text, isText := option.(string)
@@ -199,6 +203,29 @@ func formatNumber(value any, options ...any) (string, error) {
 		return "", err
 	}
 	return signs.Number(text), nil
+}
+
+// compactNumber is formatNumber(number, 'compact') and formatNumber(number,
+// 'compact', 'de'): 1.2M and 1,2 Mio.
+func compactNumber(value any, options []any) (string, error) {
+	n, err := numberArg("formatNumber", value)
+	if err != nil {
+		return "", err
+	}
+	language := ""
+	if len(options) > 0 {
+		text, isText := options[0].(string)
+		if !isText || len(options) > 1 {
+			return "", errors.New("invalid argument for formatNumber: write formatNumber(number, 'compact') " +
+				"or formatNumber(number, 'compact', 'de')")
+		}
+		language = text
+	}
+	text, err := amount.Compact(n, language)
+	if err != nil {
+		return "", fmt.Errorf("formatNumber: %w", err)
+	}
+	return text, nil
 }
 
 // roundedText returns value with this many digits after the decimal point, or

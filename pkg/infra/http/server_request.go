@@ -65,7 +65,10 @@ func (s *Server) ParseRequest(
 		evalCtx = r.Context()
 	}
 
+	base := requestBaseURL(r, trustedProxies)
 	return &RequestContext{
+		URL:       base + r.URL.RequestURI(),
+		BaseURL:   base,
 		Ctx:       evalCtx,
 		Caller:    r.Context(),
 		Method:    r.Method,

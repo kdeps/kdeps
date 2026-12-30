@@ -20,6 +20,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -35,6 +36,7 @@ const (
 	argVenvName   = "venvName"
 	argPythonVer  = "pythonVersion"
 	argPackages   = "packages"
+	argStdin      = "stdin"
 	msgPythonNeed = "python: script or scriptFile is required"
 )
 
@@ -60,6 +62,7 @@ func PythonOps(ctx context.Context, args map[string]any) (string, error) {
 		VenvName:   stringArg(args, argVenvName),
 		Args:       execArgs(args),
 		Env:        execEnv(args),
+		Stdin:      stdinArg(args),
 	}
 	if strings.TrimSpace(config.Script) == "" && strings.TrimSpace(config.ScriptFile) == "" {
 		return "", errors.New(msgPythonNeed)
@@ -73,6 +76,23 @@ func PythonOps(ctx context.Context, args map[string]any) (string, error) {
 		return "", err
 	}
 	return marshalIndent(result)
+}
+
+// stdinArg is the text for the stdin of the script. A value that is not text,
+// such as the rows of a sql step, goes in as JSON.
+func stdinArg(args map[string]any) string {
+	switch value := args[argStdin].(type) {
+	case nil:
+		return ""
+	case string:
+		return value
+	default:
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return ""
+		}
+		return string(encoded)
+	}
 }
 
 // pythonRuntime is the Python that a call asks for. What it leaves out comes

@@ -291,6 +291,10 @@ func unknownComponentMessage(name string, candidates []string) string {
 	if hint := suggest.Hint(name, candidates); hint != "" {
 		return fmt.Sprintf("component %q not found%s", name, hint)
 	}
+	if with := suggest.Containing(name, candidates); len(with) > 0 {
+		return fmt.Sprintf("component %q not found. With %q in the name: %s. List them: kdeps info components",
+			name, name, strings.Join(with, ", "))
+	}
 	if err := assets.OnDemandError(assets.ID(componentsAssetSet, name)); err != nil {
 		text := fmt.Sprintf("component %q could not be downloaded: %v", name, err)
 		if advice := netenv.Advice(err); advice != "" {
@@ -304,7 +308,8 @@ func unknownComponentMessage(name string, candidates []string) string {
 }
 
 // componentCandidates lists the component names a call could have meant: the
-// loaded ones and the kdeps components on this computer.
+// loaded ones, the kdeps components on this computer, and the published ones
+// that kdeps downloads on first use.
 func componentCandidates(workflow *domain.Workflow) []string {
 	seen := map[string]bool{}
 	var out []string
@@ -323,6 +328,9 @@ func componentCandidates(workflow *domain.Workflow) []string {
 				add(it.Name)
 			}
 		}
+	}
+	for _, n := range assets.PublishedNames(componentsAssetSet) {
+		add(n)
 	}
 	sort.Strings(out)
 	return out

@@ -33,7 +33,9 @@
    ===================================================== */
 :root {
   /* Light (default): a darker cyan keeps accent text readable on white. */
-  --vp-c-brand-1: #00839c;
+  --vp-c-brand-1: #007489; /* 5:1 on the page and on the sidebar */
+  /* Muted text: 5:1 on the sidebar gray. The VitePress default is 2.9:1. */
+  --vp-c-text-3: #67676c;
   --vp-c-brand-2: #0096b3;
   --vp-c-brand-3: #00a8c7;
   --vp-c-brand-soft: rgba(0, 150, 179, 0.10);
@@ -77,8 +79,8 @@
 
   /* Text hierarchy */
   --vp-c-text-1: #f0f0f0;
-  --vp-c-text-2: #9a9a9a;
-  --vp-c-text-3: #707070; /* 4:1 on the page: labels and captions use it */
+  --vp-c-text-2: #a6a6a6;
+  --vp-c-text-3: #858585; /* 5:1 on the page and on code blocks: labels and captions use it */
 
   /* Borders: hairline white */
   --vp-c-divider: rgba(var(--kd-ink), 0.07);
@@ -417,6 +419,23 @@ div[class*='language-'] > span.lang,
 
 .vp-doc td:first-child code {
   white-space: nowrap;
+}
+
+/* Phones: a table fits the screen where it can. Cells are tighter, and a
+   code span wraps between its words, so that most tables do not scroll. */
+@media (max-width: 640px) {
+  .vp-doc td, .vp-doc th {
+    padding: 8px 10px;
+    font-size: 13.5px;
+    overflow-wrap: break-word;
+  }
+  .vp-doc td:first-child { min-width: 0; }
+  /* The first column stays as wide as its longest name. In the other
+     columns a long code span can break, so the table fits. */
+  .vp-doc td:first-child code { white-space: normal; overflow-wrap: break-word; }
+  .vp-doc td:not(:first-child) code,
+  .vp-doc th code { white-space: normal; overflow-wrap: anywhere; }
+}
 }
 
 /* =====================================================
@@ -936,3 +955,18 @@ html {
 
 .VPHome p,
 .VPHome li { text-wrap: pretty; }
+
+/* ── CODE TOKEN CONTRAST ──────────────────────────────
+   The vitesse themes put several token colors under 4.5:1 on the
+   code block background. Same hues, nudged until they pass. */
+.vp-doc span[style*='--shiki-light:#999999'] { --shiki-light: #6b6b6b !important; }
+.vp-doc span[style*='--shiki-light:#998418'] { --shiki-light: #7d6c13 !important; }
+.vp-doc span[style*='--shiki-light:#B56959'] { --shiki-light: #9e5b4d !important; }
+.vp-doc span[style*='--shiki-light:#A0ADA0'] { --shiki-light: #667066 !important; }
+.vp-doc span[style*='--shiki-light:#59873A'] { --shiki-light: #4c7531 !important; }
+.vp-doc span[style*='--shiki-light:#B07D48'] { --shiki-light: #8f6439 !important; }
+.vp-doc span[style*='--shiki-light:#2E8F82'] { --shiki-light: #26796e !important; }
+.vp-doc span[style*='--shiki-light:#AB5E3F'] { --shiki-light: #a0573a !important; }
+.vp-doc span[style*='--shiki-dark:#666666'] { --shiki-dark: #8a8a8a !important; }
+.vp-doc span[style*='--shiki-dark:#758575'] { --shiki-dark: #8a9a8a !important; }
+.vp-doc span[style*='--shiki-dark:#6872AB'] { --shiki-dark: #7a84bd !important; }

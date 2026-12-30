@@ -165,7 +165,9 @@
             "email",
             "url",
             "uuid",
-            "date"
+            "date",
+            "phone",
+            "iban"
           ]
         },
         "minLength": {
@@ -296,7 +298,9 @@
                   "email",
                   "url",
                   "uuid",
-                  "date"
+                  "date",
+                  "phone",
+                  "iban"
                 ]
               },
               "minLength": {
@@ -1087,6 +1091,65 @@
         },
         "accountName": {
           "type": "string"
+        },
+        "pages": {
+          "description": "Gets every page of a list that the API gives in pages; data is then one list of all items. true finds the list and the next page by the usual names; a number is the most pages.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "object",
+              "properties": {
+                "items": {
+                  "type": "string",
+                  "description": "Path of the list in each response, such as data.items"
+                },
+                "next": {
+                  "type": "string",
+                  "description": "Path of the value that leads to the next page: its address, a cursor or a page number"
+                },
+                "param": {
+                  "type": "string",
+                  "description": "Query parameter that takes the value of next; without next, the parameter that counts pages or items"
+                },
+                "by": {
+                  "type": "string",
+                  "enum": [
+                    "page",
+                    "offset"
+                  ],
+                  "description": "What param counts when there is no next"
+                },
+                "more": {
+                  "type": "string",
+                  "description": "Path of the value that is true while more pages exist"
+                },
+                "max": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most pages. Default 100"
+                },
+                "maxItems": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Stops when the list has this many items"
+                },
+                "wait": {
+                  "type": [
+                    "string",
+                    "number"
+                  ],
+                  "description": "Pause between two pages, such as 500ms"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
         }
       }
     },

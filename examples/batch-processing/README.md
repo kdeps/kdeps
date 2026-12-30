@@ -39,5 +39,5 @@ The answer has one line for each repository, in the order of the request.
 
 ## Next steps
 
-- [Items iteration](https://kdeps.com/reference/workflow/items)
+- [Items iteration](https://kdeps.com/workflow/items)
 - [Batch processing tutorial](https://kdeps.com/examples/batch-processing)

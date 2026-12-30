@@ -7,5 +7,11 @@
   "daysShort": ["တနင်္ဂနွေ", "တနင်္လာ", "အင်္ဂါ", "ဗုဒ္ဓဟူး", "ကြာသပတေး", "သောကြာ", "စနေ"],
   "dayHalves": ["နံနက်", "ညနေ"],
   "group": ",",
-  "decimal": "."
+  "decimal": ".",
+  "money": "# $",
+  "percent": "#%",
+  "symbols": {"USD": "US$", "JPY": "JP¥", "THB": "฿"},
+  "compact": ["0 ထောင်", "0 သောင်း", "0 သိန်း", "0 သန်း", "0 ကုဋေ", "00 ကုဋေ", "000 ဋေ", "ဋေ 0 ထ", "ဋေ 0 သ", "ဋေ 0 သိန်း", "ဋေ 0 သန်း", "0 ကောဋိ"],
+  "relative": {"now": "ယခု", "past": {"year": {"other": "ပြီးခဲ့သည့် {0} နှစ်"}, "month": {"other": "ပြီးခဲ့သည့် {0} လ"}, "week": {"other": "ပြီးခဲ့သည့် {0} ပတ်"}, "day": {"other": "ပြီးခဲ့သည့် {0} ရက်"}, "hour": {"other": "ပြီးခဲ့သည့် {0} နာရီ"}, "minute": {"other": "ပြီးခဲ့သည့် {0} မိနစ်"}, "second": {"other": "ပြီးခဲ့သည့် {0} စက္ကန့်"}}, "future": {"year": {"other": "{0} နှစ်အတွင်း"}, "month": {"other": "{0} လအတွင်း"}, "week": {"other": "{0} ပတ်အတွင်း"}, "day": {"other": "{0} ရက်အတွင်း"}, "hour": {"other": "{0} နာရီအတွင်း"}, "minute": {"other": "{0} မိနစ်အတွင်း"}, "second": {"other": "{0} စက္ကန့်အတွင်း"}}},
+  "durations": {"long": {"year": {"other": "{0} နှစ်"}, "month": {"other": "{0} လ"}, "week": {"other": "{0} ပတ်"}, "day": {"other": "{0} ရက်"}, "hour": {"other": "{0} နာရီ"}, "minute": {"other": "{0} မိနစ်"}, "second": {"other": "{0} စက္ကန့်"}, "millisecond": {"other": "{0} မီလီစက္ကန့်"}}, "short": {"year": {"other": "{0} နှစ်"}, "month": {"other": "{0} လ"}, "week": {"other": "{0} ပတ်"}, "day": {"other": "{0} ရက်"}, "hour": {"other": "{0} နာရီ"}, "minute": {"other": "{0} မိနစ်"}, "second": {"other": "{0} sec"}, "millisecond": {"other": "{0} မီလီစက္ကန့်"}}, "narrow": {"year": {"other": "{0} နှစ်"}, "month": {"other": "{0} လ"}, "week": {"other": "{0} ပတ်"}, "day": {"other": "{0} ရက်"}, "hour": {"other": "{0} နာရီ"}, "minute": {"other": "{0} မိနစ်"}, "second": {"other": "{0} s"}, "millisecond": {"other": "{0} ms"}}}
 }

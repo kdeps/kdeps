@@ -7,5 +7,11 @@
   "daysShort": ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"],
   "dayHalves": ["ÖÖ", "ÖS"],
   "group": ".",
-  "decimal": ","
+  "decimal": ",",
+  "money": "$#",
+  "percent": "%#",
+  "symbols": {"AUD": "AU$", "TRY": "₺", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0 B", "00 B", "000 B", "0 Mn", "00 Mn", "000 Mn", "0 Mr", "00 Mr", "000 Mr", "0 Tn", "00 Tn", "000 Tn"],
+  "relative": {"now": "şimdi", "past": {"year": {"other": "{0} yıl önce"}, "month": {"other": "{0} ay önce"}, "week": {"other": "{0} hafta önce"}, "day": {"other": "{0} gün önce"}, "hour": {"other": "{0} saat önce"}, "minute": {"other": "{0} dakika önce"}, "second": {"other": "{0} saniye önce"}}, "future": {"year": {"other": "{0} yıl sonra"}, "month": {"other": "{0} ay sonra"}, "week": {"other": "{0} hafta sonra"}, "day": {"other": "{0} gün sonra"}, "hour": {"other": "{0} saat sonra"}, "minute": {"other": "{0} dakika sonra"}, "second": {"other": "{0} saniye sonra"}}},
+  "durations": {"long": {"year": {"other": "{0} yıl"}, "month": {"other": "{0} ay"}, "week": {"other": "{0} hafta"}, "day": {"other": "{0} gün"}, "hour": {"other": "{0} saat"}, "minute": {"other": "{0} dakika"}, "second": {"other": "{0} saniye"}, "millisecond": {"other": "{0} milisaniye"}}, "short": {"year": {"other": "{0} yıl"}, "month": {"other": "{0} ay"}, "week": {"other": "{0} hf."}, "day": {"other": "{0} gün"}, "hour": {"other": "{0} sa."}, "minute": {"other": "{0} dk."}, "second": {"other": "{0} sn."}, "millisecond": {"other": "{0} msn"}}, "narrow": {"year": {"other": "{0}y"}, "month": {"other": "{0}a"}, "week": {"other": "{0}h"}, "day": {"other": "{0}g"}, "hour": {"one": "{0} sa", "other": "{0}s"}, "minute": {"other": "{0}d"}, "second": {"other": "{0}sn"}, "millisecond": {"other": "{0}msn"}}}
 }

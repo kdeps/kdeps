@@ -25,7 +25,7 @@ import pkg from '../package.json' with { type: 'json' }
 import { readFileSync } from 'node:fs'
 
 const SITE = 'https://kdeps.com'
-const SITE_DESCRIPTION = 'Peace of mind, on your own hardware: AI agent workflows that run every day, forever, on your own machine and your private data, with no subscription and no API bill.'
+const SITE_DESCRIPTION = 'kdeps is an open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own machine, with a local model by default.'
 
 // firstSentence returns the first sentence of a page's prose: it skips the
 // frontmatter, code, headings, lists, tables and HTML. Cut to max characters.
@@ -94,8 +94,11 @@ const readingPath: [string, string, string][] = [
   ['Tutorials', 'Page summarizer', '/tutorials/page-summary'],
   ['Tutorials', 'Ticket sorter', '/tutorials/ticket-desk'],
   ['Tutorials', 'News digest', '/tutorials/news-digest'],
+  ['Tutorials', 'Notes helper', '/tutorials/notes-helper'],
+  ['Tutorials', 'Telegram bot', '/tutorials/telegram-bot'],
   ['Workflow basics', 'Workflow', '/workflow/'],
   ['Workflow basics', 'Resources', '/workflow/resources'],
+  ['Workflow basics', 'Find a component', '/workflow/components'],
   ['Workflow basics', 'Execution flow', '/workflow/execution-flow'],
   ['Workflow basics', 'workflow.yaml', '/workflow/configuration'],
   ['Workflow basics', 'Input sources', '/workflow/input-sources'],
@@ -109,6 +112,15 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'JSON, XML, YAML and other data files', '/workflow/data-files'],
   ['Workflow basics', 'Markdown and web pages', '/workflow/markdown-html'],
   ['Workflow basics', 'Charts and graphs', '/workflow/charts'],
+  ['Workflow basics', 'QR codes and barcodes', '/workflow/qr-codes'],
+  ['Workflow basics', 'Compare two versions', '/workflow/compare'],
+  ['Workflow basics', 'Get values out of a text', '/workflow/extract-text'],
+  ['Workflow basics', 'Ids, hashes, signatures and tokens', '/workflow/ids-and-signatures'],
+  ['Workflow basics', 'Web addresses', '/workflow/web-addresses'],
+  ['Workflow basics', 'Money, units and durations', '/workflow/amounts'],
+  ['Workflow basics', 'Email addresses, phone numbers and names', '/workflow/contact-details'],
+  ['Workflow basics', 'Places, distances and addresses', '/workflow/places'],
+  ['Workflow basics', 'Slugs, file names and tidy text', '/workflow/text-forms'],
   ['Workflow basics', 'Pictures and photos', '/workflow/pictures'],
   ['Workflow basics', 'Calendars and appointments', '/workflow/calendar'],
   ['Workflow basics', 'Work in any language', '/workflow/languages'],
@@ -286,13 +298,13 @@ export default defineConfig({
 
     nav: [
       { text: 'Start', link: '/start/' },
+      { text: 'Tutorials', link: '/tutorials/' },
       { text: 'Workflow', link: '/workflow/' },
       { text: 'Agent loop', link: '/workflow/agent-loop/' },
       { text: 'Agencies', link: '/agencies/' },
       { text: 'LLM server', link: '/llm-server/' },
       { text: 'Deploy', link: '/deploy/' },
       { text: 'Registry', link: '/registry/' },
-      { text: 'Tutorials', link: '/tutorials/' },
       {
         text: 'Reference',
         items: [
@@ -356,11 +368,10 @@ export default defineConfig({
           items: [
             { text: 'CLI reference', link: '/reference/cli' },
             { text: 'Dev commands', link: '/reference/cli-dev' },
+            { text: 'Machine commands', link: '/reference/cli-machine' },
             { text: 'Expression functions', link: '/reference/expression-functions' },
             { text: 'Expression operators', link: '/reference/expression-operators' },
             { text: 'Expression blocks', link: '/reference/expr-blocks' },
-            { text: 'Items reference', link: '/reference/items' },
-            { text: 'Function calling', link: '/reference/tools' },
             { text: 'Management API', link: '/reference/management-api' },
             { text: 'kdeps API', link: '/reference/api' },
             { text: 'Security', link: '/reference/security' },
@@ -371,27 +382,16 @@ export default defineConfig({
           text: 'Workflow',
           collapsed: true,
           items: [
-            { text: 'Answer quality', link: '/reference/workflow/quality' },
-            { text: 'CORS configuration', link: '/reference/workflow/cors' },
             { text: 'Data access (get, set, input, request)', link: '/reference/workflow/data-access' },
             { text: 'Error handling (onError)', link: '/reference/workflow/error-handling' },
             { text: 'Evals: test a workflow', link: '/reference/workflow/testing' },
             { text: 'Execution flow', link: '/reference/workflow/execution-flow' },
-            { text: 'Expression helper functions', link: '/reference/workflow/expression-helpers' },
-            { text: 'Expressions', link: '/reference/workflow/expressions' },
             { text: 'Function calling', link: '/reference/workflow/tools' },
-            { text: 'Inline resources', link: '/reference/workflow/inline-resources' },
             { text: 'Input sources', link: '/reference/workflow/input-sources' },
-            { text: 'Items iteration', link: '/reference/workflow/items' },
-            { text: 'Jinja2 templates', link: '/reference/workflow/templates' },
-            { text: 'kdeps workflow', link: '/reference/workflow/' },
-            { text: 'Quickstart', link: '/reference/workflow/quickstart' },
+            { text: 'Listeners', link: '/reference/workflow/listeners' },
             { text: 'Resources overview', link: '/reference/workflow/resources' },
-            { text: 'Route and method restrictions', link: '/reference/workflow/route-restrictions' },
             { text: 'Secrets reference', link: '/reference/workflow/secrets' },
-            { text: 'Session configuration', link: '/reference/workflow/sessions' },
             { text: 'Validation and control flow', link: '/reference/workflow/validation' },
-            { text: 'While-loop iteration', link: '/reference/workflow/loop' },
             { text: 'Workflow configuration', link: '/reference/workflow/configuration' },
           ]
         },
@@ -405,23 +405,16 @@ export default defineConfig({
             { text: 'embedding component', link: '/reference/resources/embedding' },
             { text: 'exec component', link: '/reference/resources/exec' },
             { text: 'File component', link: '/reference/resources/file' },
-            { text: 'Git component', link: '/reference/resources/git' },
             { text: 'http_request component', link: '/reference/resources/http-client' },
-            { text: 'LLM backends', link: '/reference/resources/llm-backends' },
             { text: 'LLM resource', link: '/reference/resources/llm' },
             { text: 'loader component', link: '/reference/resources/loader' },
             { text: 'OCR component', link: '/reference/resources/ocr' },
             { text: 'python component', link: '/reference/resources/python' },
-            { text: 'RAG resources', link: '/reference/resources/rag' },
-            { text: 'Routing', link: '/reference/resources/llm-routing' },
-            { text: 'Search resources', link: '/reference/resources/search' },
             { text: 'search_local component', link: '/reference/resources/search-local' },
             { text: 'Speech components', link: '/reference/resources/speak' },
             { text: 'Image component', link: '/reference/resources/image' },
             { text: 'SQL component', link: '/reference/resources/sql' },
             { text: 'Transcribe components', link: '/reference/resources/transcribe' },
-            { text: 'Vector store', link: '/reference/resources/vector-store' },
-            { text: 'Web scraper component', link: '/reference/resources/web-scraper' },
             { text: 'Browser component', link: '/reference/resources/browser' },
             { text: 'Computer use component', link: '/reference/resources/computer-use' },
           ]
@@ -430,12 +423,8 @@ export default defineConfig({
           text: 'Agent loop',
           collapsed: true,
           items: [
-            { text: 'Agent loop', link: '/reference/agent-loop/' },
             { text: 'Approval tokens', link: '/reference/agent-loop/approvals' },
             { text: 'Built-in tools', link: '/reference/agent-loop/tools' },
-            { text: 'Event actions', link: '/reference/agent-loop/events-actions' },
-            { text: 'Event guards', link: '/reference/agent-loop/events-guards' },
-            { text: 'Event presets', link: '/reference/agent-loop/events-presets' },
             { text: 'Fenced tools', link: '/reference/agent-loop/fenced-tools' },
             { text: 'Judge panel', link: '/reference/agent-loop/judges' },
             { text: 'Knowledge vault', link: '/reference/agent-loop/knowledge' },
@@ -451,10 +440,7 @@ export default defineConfig({
           text: 'Agencies',
           collapsed: true,
           items: [
-            { text: 'Agent resource (delegation)', link: '/reference/agencies/agent-resource' },
-            { text: 'Component resource', link: '/reference/agencies/component-resource' },
             { text: 'Component file', link: '/reference/agencies/component-reference' },
-            { text: 'Components', link: '/reference/agencies/components' },
             { text: 'kdeps agencies', link: '/reference/agencies/' },
           ]
         },
@@ -485,7 +471,6 @@ export default defineConfig({
           text: 'Registry',
           collapsed: true,
           items: [
-            { text: 'kdeps registry', link: '/reference/registry/' },
             { text: 'Registry commands', link: '/reference/registry/cli' },
             { text: 'Registry formula specification', link: '/reference/registry/formula-spec' },
           ]
@@ -494,52 +479,16 @@ export default defineConfig({
           text: 'Start',
           collapsed: true,
           items: [
-            { text: 'Concepts overview', link: '/reference/start/concepts' },
-            { text: 'Data sovereignty', link: '/reference/start/data-sovereignty' },
             { text: 'Installation', link: '/reference/start/installation' },
             { text: 'Local models (llamafile & Ollama)', link: '/reference/start/local-models' },
-            { text: 'What is kdeps?', link: '/reference/start/' },
             { text: 'Why kdeps?', link: '/reference/start/why-kdeps' },
-          ]
-        },
-        {
-          text: 'Examples',
-          collapsed: true,
-          items: [
-            { text: 'Add login and sessions to an API', link: '/reference/examples/session-auth' },
-            { text: 'Analyze an uploaded image', link: '/reference/examples/vision' },
-            { text: 'Build a chat web app', link: '/reference/examples/chat-web-app' },
-            { text: 'Build a document search API (RAG)', link: '/reference/examples/rag-search' },
-            { text: 'Build a document summarizer', link: '/reference/examples/file-processor' },
-            { text: 'Build a reusable component', link: '/reference/examples/custom-component' },
-            { text: 'Build a SQL-backed API', link: '/reference/examples/sql-api' },
-            { text: 'Call an authenticated external API', link: '/reference/examples/http-auth' },
-            { text: 'Compose two agents into an agency', link: '/reference/examples/agency' },
-            { text: 'Design review panel', link: '/reference/examples/design-review' },
-            { text: 'Examples', link: '/reference/examples/' },
-            { text: 'Give an LLM tools to call', link: '/reference/examples/function-calling' },
-            { text: 'Handle a file upload', link: '/reference/examples/file-upload' },
-            { text: 'Process a batch of items in one request', link: '/reference/examples/batch-processing' },
-            { text: 'Process data with a Python script', link: '/reference/examples/python-processing' },
-            { text: 'Real-world workflows showcase', link: '/reference/examples/showcase' },
-            { text: 'Run extra resources inline', link: '/reference/examples/inline-resources' },
-            { text: 'Scope environment variables per component', link: '/reference/examples/component-env' },
-            { text: 'Search local files', link: '/reference/examples/local-file-search' },
-            { text: 'Serve a static site', link: '/reference/examples/static-site' },
-            { text: 'Use an MCP server as a tool', link: '/reference/examples/mcp-tools' },
-            { text: 'Use conditionals and list operations', link: '/reference/examples/control-flow' },
-            { text: 'Wrap a shell command in an API', link: '/reference/examples/shell-command-api' },
-            { text: 'Example: Telegram LLM bot', link: '/reference/examples/telegram-bot/' },
           ]
         },
         {
           text: 'Examples in reference',
           collapsed: true,
           items: [
-            { text: 'Validation examples', link: '/reference/validation-examples' },
             { text: 'Python examples', link: '/reference/python-examples' },
-            { text: 'SQL examples', link: '/reference/sql-examples' },
-            { text: 'HTTP client examples', link: '/reference/http-client-examples' },
           ]
         },
         {
@@ -560,6 +509,8 @@ export default defineConfig({
         },
       ],
 
+      // Only the first three groups start open: a newcomer on the quickstart
+      // sees about 30 links, not 60. The group of the current page opens itself.
       '/workflow/': [
         {
           text: 'Basics',
@@ -567,6 +518,7 @@ export default defineConfig({
             { text: 'Overview', link: '/workflow/' },
             { text: 'Quickstart', link: '/workflow/quickstart' },
             { text: 'Resource catalog', link: '/workflow/resources' },
+            { text: 'Find a component', link: '/workflow/components' },
             { text: 'Execution flow', link: '/workflow/execution-flow' },
             { text: 'workflow.yaml', link: '/workflow/configuration' },
           ]
@@ -584,6 +536,15 @@ export default defineConfig({
             { text: 'Reads and writes JSON, XML and YAML files', link: '/workflow/data-files' },
             { text: 'Reads and writes Markdown and web pages', link: '/workflow/markdown-html' },
             { text: 'Draws charts and graphs', link: '/workflow/charts' },
+            { text: 'Makes and reads QR codes and barcodes', link: '/workflow/qr-codes' },
+            { text: 'Says what changed between two versions', link: '/workflow/compare' },
+            { text: 'Gets values out of a text', link: '/workflow/extract-text' },
+            { text: 'Makes ids, checks signatures, signs tokens', link: '/workflow/ids-and-signatures' },
+            { text: 'Reads and builds web addresses', link: '/workflow/web-addresses' },
+            { text: 'Writes money, units and durations', link: '/workflow/amounts' },
+            { text: 'Checks email addresses and phone numbers', link: '/workflow/contact-details' },
+            { text: 'Works with places, distances and addresses', link: '/workflow/places' },
+            { text: 'Makes slugs, file names and tidy text', link: '/workflow/text-forms' },
             { text: 'Reads and changes pictures', link: '/workflow/pictures' },
             { text: 'Knows your calendar', link: '/workflow/calendar' },
             { text: 'Works in any language', link: '/workflow/languages' },
@@ -599,6 +560,7 @@ export default defineConfig({
         },
         {
           text: 'Data and checks',
+          collapsed: true,
           items: [
             { text: 'Expressions', link: '/workflow/expressions' },
             { text: 'Data access (get/set/input)', link: '/workflow/data-access' },
@@ -610,6 +572,7 @@ export default defineConfig({
         },
         {
           text: 'The model',
+          collapsed: true,
           items: [
             { text: 'Function calling', link: '/workflow/tools' },
             { text: 'Answer quality', link: '/workflow/quality' },
@@ -619,6 +582,7 @@ export default defineConfig({
         },
         {
           text: 'Control flow',
+          collapsed: true,
           items: [
             { text: 'Items iteration', link: '/workflow/items' },
             { text: 'While-loop', link: '/workflow/loop' },
@@ -628,6 +592,7 @@ export default defineConfig({
         },
         {
           text: 'Run it for real',
+          collapsed: true,
           items: [
             { text: 'Your data on disk', link: '/workflow/data-on-disk' },
             { text: 'Personal data', link: '/workflow/personal-data' },
@@ -638,6 +603,7 @@ export default defineConfig({
         },
         {
           text: 'Agent loop',
+          collapsed: true,
           items: [
             { text: 'Overview', link: '/workflow/agent-loop/' },
             { text: 'Built-in tools', link: '/workflow/agent-loop/tools' },
@@ -656,6 +622,7 @@ export default defineConfig({
         },
         {
           text: 'HTTP API settings',
+          collapsed: true,
           items: [
             { text: 'Sessions', link: '/workflow/sessions' },
             { text: 'CORS', link: '/workflow/cors' },
@@ -772,6 +739,8 @@ export default defineConfig({
             { text: 'Page summarizer', link: '/tutorials/page-summary' },
             { text: 'Ticket sorter', link: '/tutorials/ticket-desk' },
             { text: 'News digest', link: '/tutorials/news-digest' },
+            { text: 'Notes helper', link: '/tutorials/notes-helper' },
+            { text: 'Telegram bot', link: '/tutorials/telegram-bot' },
           ]
         },
         {
@@ -833,7 +802,37 @@ export default defineConfig({
     search: {
       provider: 'local',
       options: {
-        detailedView: true
+        detailedView: true,
+        // A page can name the words that people search for but that are not
+        // in its text ("getting started", "cron"): `searchWords:` in its
+        // front matter. They go in the search index only, not on the page.
+        _render(src, env, md) {
+          const html = md.render(src, env)
+          const fm = env.frontmatter || {}
+          if (fm.search === false) return ''
+          if (!fm.searchWords) return html
+          return html.replace('</h1>', `</h1><p>${fm.searchWords}</p>`)
+        },
+        miniSearch: {
+          searchOptions: {
+            fuzzy: 0.2,
+            prefix: true,
+            boost: { title: 4, text: 2, titles: 1 },
+            // The short guide page comes before its "full text" twin in
+            // /reference/, and the pages for a first visit come first. This
+            // function runs in the browser: it must use nothing outside it.
+            boostDocument(id: string, _term: string, stored?: Record<string, unknown>) {
+              let b = 1
+              if (/^\/reference\/(contributing-docs|style-guide|traceability)/.test(id)) b = 0.2
+              else if (/^\/reference\/(start|workflow|resources|agent-loop|agencies|deploy|registry|llm-server|examples)\//.test(id)) b = 0.5
+              else if (/^\/(start|tutorials)\//.test(id) || id.startsWith('/workflow/quickstart')) b = 1.6
+              else if (!id.startsWith('/reference/')) b = 1.2
+              const titles = stored && (stored.titles as unknown[])
+              if (titles && titles.length === 0) b *= 2 // the page itself, not a section
+              return b
+            },
+          },
+        },
       }
     },
 
@@ -934,7 +933,7 @@ export default defineConfig({
       'workflow/resources/bot-reply': '/workflow/resources/connectors',
       'reference/resources/bot-reply': '/reference/resources/connectors',
       'examples/stateless-bot/index': '/examples/telegram-bot/',
-      'reference/examples/stateless-bot/index': '/reference/examples/telegram-bot/',
+      'reference/examples/stateless-bot/index': '/examples/telegram-bot/',
       'resources/llm/index': '/workflow/resources/llm',
       'resources/llm/backends': '/workflow/resources/llm-backends',
       'resources/llm/routing': '/workflow/resources/llm-routing',
@@ -982,8 +981,8 @@ export default defineConfig({
       'reference/cli/index': '/reference/cli',
       'reference/cli/dev': '/reference/cli-dev',
       'reference/expression-functions-reference': '/reference/expression-functions',
-      'reference/items-reference': '/reference/items',
-      'reference/tools-reference': '/reference/tools',
+      'reference/items-reference': '/workflow/items',
+      'reference/tools-reference': '/reference/workflow/tools',
       'guides/faq': '/reference/faq',
       'guides/troubleshooting': '/reference/troubleshooting',
       'configuration/advanced': '/reference/advanced-config',
@@ -1080,13 +1079,86 @@ export default defineConfig({
       'llm-server/cli': '/reference/llm-server/cli',
       'registry/formula-spec': '/reference/registry/formula-spec',
       'registry/cli': '/reference/registry/cli',
+      // Twins that repeated their guide page (2026-12): one page for each topic.
+      'reference/start/index': '/start/',
+      'reference/start/concepts': '/start/concepts',
+      'reference/workflow/index': '/workflow/',
+      'reference/workflow/quickstart': '/workflow/quickstart',
+      'reference/workflow/expressions': '/workflow/expressions',
+      'reference/registry/index': '/registry/',
+      'reference/resources/web-scraper': '/workflow/resources/web-scraper',
+      'reference/examples/index': '/examples/',
+      'reference/validation-examples': '/reference/workflow/validation',
+      'reference/sql-examples': '/reference/resources/sql',
+      'reference/http-client-examples': '/reference/resources/http-client',
+      'reference/tools': '/reference/workflow/tools',
+      'reference/items': '/workflow/items',
+      'reference/agent-loop/index': '/workflow/agent-loop/',
+      'reference/examples/showcase': '/examples/showcase',
+      'reference/resources/vector-store': '/workflow/resources/vector-store',
+      'reference/resources/llm-backends': '/workflow/resources/llm-backends',
+      'reference/resources/git': '/workflow/resources/git',
+      'reference/resources/search': '/workflow/resources/search',
+      'reference/resources/llm-routing': '/workflow/resources/llm-routing',
+      'reference/resources/rag': '/workflow/resources/rag',
+      'reference/agent-loop/events-actions': '/workflow/agent-loop/events-actions',
+      'reference/agent-loop/events-guards': '/workflow/agent-loop/events-guards',
+      'reference/agent-loop/events-presets': '/workflow/agent-loop/events-presets',
+      'reference/start/data-sovereignty': '/start/data-sovereignty',
+      'reference/agencies/agent-resource': '/agencies/agent-resource',
+      'reference/agencies/component-resource': '/agencies/component-resource',
+      'reference/agencies/components': '/agencies/components',
+      'reference/workflow/route-restrictions': '/workflow/route-restrictions',
+      'reference/workflow/inline-resources': '/workflow/inline-resources',
+      'reference/workflow/quality': '/workflow/quality',
+      'reference/workflow/templates': '/workflow/templates',
+      'reference/workflow/expression-helpers': '/workflow/expression-helpers',
+      'reference/workflow/cors': '/workflow/cors',
+      'reference/workflow/sessions': '/workflow/sessions',
+      'reference/workflow/items': '/workflow/items',
+      'reference/workflow/loop': '/workflow/loop',
+      // Example pages: the short page and the walkthrough are one page now (2026-12).
+      'reference/examples/agency': '/examples/agency',
+      'reference/examples/batch-processing': '/examples/batch-processing',
+      'reference/examples/chat-web-app': '/examples/chat-web-app',
+      'reference/examples/component-env': '/examples/component-env',
+      'reference/examples/control-flow': '/examples/control-flow',
+      'reference/examples/custom-component': '/examples/custom-component',
+      'reference/examples/design-review': '/examples/design-review',
+      'reference/examples/file-processor': '/examples/file-processor',
+      'reference/examples/file-upload': '/examples/file-upload',
+      'reference/examples/function-calling': '/examples/function-calling',
+      'reference/examples/http-auth': '/examples/http-auth',
+      'reference/examples/inline-resources': '/examples/inline-resources',
+      'reference/examples/local-file-search': '/examples/local-file-search',
+      'reference/examples/mcp-tools': '/examples/mcp-tools',
+      'reference/examples/python-processing': '/examples/python-processing',
+      'reference/examples/rag-search': '/examples/rag-search',
+      'reference/examples/session-auth': '/examples/session-auth',
+      'reference/examples/shell-command-api': '/examples/shell-command-api',
+      'reference/examples/sql-api': '/examples/sql-api',
+      'reference/examples/static-site': '/examples/static-site',
+      'reference/examples/vision': '/examples/vision',
+      'reference/examples/telegram-bot/index': '/examples/telegram-bot/',
     }
+    // Sections of a removed page that went to another page than the rest.
+    const movedSections: Record<string, Record<string, string>> = {
+      'reference/tools': {
+        '#google-ai-cache-tools': '/reference/agent-loop/tool-reference#google-ai-cache-tools',
+        '#agent-session-tools-on-the-api': '/reference/agent-loop/tool-reference#agent-session-tools-on-the-api',
+      },
+    }
+    movedSections['reference/tools-reference'] = movedSections['reference/tools']
     for (const [from, to] of Object.entries(redirects)) {
       const file = join(siteConfig.outDir, from + '.html')
       await mkdir(dirname(file), { recursive: true })
+      // The script keeps the #section of the old address, which a meta
+      // refresh drops. The meta refresh stays for readers without JavaScript.
+      const moved = JSON.stringify(movedSections[from] ?? {})
       await writeFile(
         file,
         `<!doctype html><html><head><meta charset="utf-8">` +
+        `<script>var m=${moved},h=location.hash;location.replace(m[h]||${JSON.stringify(to)}+h)</script>` +
         `<meta http-equiv="refresh" content="0; url=${to}">` +
         `<link rel="canonical" href="${to}">` +
         `<title>Redirecting</title></head>` +

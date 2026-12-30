@@ -55,13 +55,18 @@ const (
 
 // RequestContext matches executor.RequestContext to avoid import cycle.
 type RequestContext struct {
-	Method    string
-	Path      string
-	Headers   map[string]string
-	Query     map[string]string
-	Values    map[string][]string // each value of the fields in the URL and in a form
-	Body      map[string]interface{}
-	RawBody   string // the request body as received (not for multipart uploads)
+	Method  string
+	Path    string
+	Headers map[string]string
+	Query   map[string]string
+	Values  map[string][]string // each value of the fields in the URL and in a form
+	Body    map[string]interface{}
+	RawBody string // the request body as received (not for multipart uploads)
+	// URL is the whole address of the request as the caller wrote it, and
+	// BaseURL its scheme and host (X-Forwarded-Proto and X-Forwarded-Host
+	// count only behind trusted proxies).
+	URL       string
+	BaseURL   string
 	Files     []FileUpload
 	IP        string // Client IP address
 	Client    string // Name of the client under api_clients whose token the request has

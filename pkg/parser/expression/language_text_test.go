@@ -47,9 +47,9 @@ func TestText_CountsCharacters(t *testing.T) {
 		assert.Equal(t, want, got, text)
 	}
 	for text, problem := range map[string]string{
-		"{{ get('nope')[0:2] }}":            "cannot slice <nil>",
-		"{{ get('id')[0:2] }}":              "cannot slice",
-		"{{ indexOf(get('prices'), 'a') }}": "write indexOf(text, 'part')",
+		"{{ get('nope')[0:2] }}":        "cannot slice <nil>",
+		"{{ get('id')[0:2] }}":          "cannot slice",
+		"{{ indexOf(get('id'), 'a') }}": "write indexOf(text, 'part')",
 	} {
 		_, err := evalBlock(t, text)
 		require.ErrorContains(t, err, problem, text)

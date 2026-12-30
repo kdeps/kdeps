@@ -20,6 +20,7 @@ package expression
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"unicode/utf8"
 
@@ -76,12 +77,17 @@ func slice(args ...any) (any, error) {
 
 // characterOptions registers the text functions that count characters.
 func characterOptions() []expr.Option {
-	position := func(find func(string, string) int) func(...any) (any, error) {
+	position := func(name string, last bool, find func(string, string) int) func(...any) (any, error) {
 		return func(args ...any) (any, error) {
+			if items, isList := listItems(args[0]); isList {
+				return listPosition(items, args[1], last), nil
+			}
 			text, isText := args[0].(string)
 			part, isPart := args[1].(string)
 			if !isText || !isPart {
-				return nil, errors.New("invalid argument: write indexOf(text, 'part')")
+				return nil, fmt.Errorf(
+					"invalid argument for %s: write %s(text, 'part') or %s(list, value), not %s(%s, %s)",
+					name, name, name, name, typeName(args[0]), typeName(args[1]))
 			}
 			at := find(text, part)
 			if at < 0 {
@@ -93,7 +99,7 @@ func characterOptions() []expr.Option {
 	return []expr.Option{
 		expr.Patch(characterSlice{}),
 		expr.Function(sliceFunc, slice, new(func(any, any, any) any)),
-		expr.Function("indexOf", position(strings.Index), new(func(string, string) int)),
-		expr.Function("lastIndexOf", position(strings.LastIndex), new(func(string, string) int)),
+		expr.Function("indexOf", position("indexOf", false, strings.Index), new(func(any, any) int)),
+		expr.Function("lastIndexOf", position("lastIndexOf", true, strings.LastIndex), new(func(any, any) int)),
 	}
 }

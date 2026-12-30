@@ -52,6 +52,7 @@ The `docker-compose.yml` of `kdeps bundle package` and the manifests of `kdeps e
 | `github_delete` | DELETE | same as `github_get` | T2 (ask) | delete a comment, a branch, a label, a file |
 | `slack_get` | GET | `SLACK_BOT_TOKEN`, `SLACK_TOKEN`, vault `slack_token` | T0 (read-only) | channels, messages, threads, users |
 | `slack_post` | POST | `SLACK_BOT_TOKEN`, `SLACK_TOKEN`, vault `slack_token` | T1 (workspace-write) | send, update and delete messages, reactions |
+| `slack_send_file` | POST | same as `slack_post`, with the scope `files:write` | T1 (workspace-write) | send a picture or another file to a channel or thread: see [Chat bots](/workflow/chat-bots#answer-with-a-picture-or-a-file) |
 | `notion_get` | GET | `NOTION_TOKEN`, `NOTION_API_KEY`, vault `notion_token` | T0 (read-only) | pages, properties, blocks, users |
 | `notion_post` | POST | `NOTION_TOKEN`, `NOTION_API_KEY`, vault `notion_token` | T1 (workspace-write) | search, database queries, new pages |
 | `notion_patch` | PATCH | `NOTION_TOKEN`, `NOTION_API_KEY`, vault `notion_token` | T1 (workspace-write) | page properties, new blocks, archive |
@@ -70,6 +71,7 @@ The `docker-compose.yml` of `kdeps bundle package` and the manifests of `kdeps e
 | `telegram_send_file` | POST | same as `telegram_get` | T1 (workspace-write) | send a picture or another file to a chat: see [Chat bots](/workflow/chat-bots#answer-with-a-picture-or-a-file) |
 | `discord_get` | GET | `DISCORD_BOT_TOKEN`, vault `discord_bot_token` | T0 (read-only) | channels, messages, users |
 | `discord_post` | POST | same as `discord_get` | T1 (workspace-write) | send messages and reactions |
+| `discord_send_file` | POST | same as `discord_get` | T1 (workspace-write) | send a picture or another file to a channel: see [Chat bots](/workflow/chat-bots#answer-with-a-picture-or-a-file) |
 | `whatsapp_post` | POST | `WHATSAPP_ACCESS_TOKEN`, vault `whatsapp_access_token` | T1 (workspace-write) | send messages |
 | [`email_read`](/reference/resources/email) | IMAP | `EMAIL_ADDRESS`, `EMAIL_PASSWORD` (or vault `email_address`, `email_password`) | T1 (workspace-write) | read emails, save attachments |
 | [`email_send`](/reference/resources/email) | SMTP | same as `email_read` | T2 (ask) | send an email |
@@ -99,6 +101,8 @@ component:
 ```
 
 `github_get`, `slack_get`, `notion_get`, `notion_post`, `airtable_get`, `stripe_get` and `jira_get` (`search/jql`) have it. Without `pages`, kdeps reads one page. The log has a warning when there are more.
+
+For another API, [`http_request` has `pages: true`](/reference/resources/http-client#all-pages-of-a-list): it finds the next page by itself.
 
 ## When a call fails
 
@@ -182,13 +186,15 @@ component:
 # resources/notify.yaml
 actionId: notify
 name: Post the summary
+flow:
+  requires: [summary]             # the step that writes the summary
 component:
   name: slack_post
   with:
     path: chat.postMessage
     body:                              # sent as JSON
       channel: C0123
-      text: "{{ output('summary') }}"
+      text: "{{ get('summary') }}"
 ```
 
 </div>
@@ -302,7 +308,7 @@ component:
 
 Each service has a limit for one message: 4096 characters on Telegram and WhatsApp, 2000 on Discord. A longer text goes out as more than one message, cut at a paragraph, a line or a space. The output is the reply to the last one.
 
-The [listeners](/reference/workflow/input-sources#ready-made-listeners) `telegram_updates`, `discord_gateway` and `whatsapp_webhook` receive the messages these connectors answer.
+The [listeners](/reference/workflow/listeners#ready-made-listeners) `telegram_updates`, `discord_gateway` and `whatsapp_webhook` receive the messages these connectors answer.
 
 ## MCP
 

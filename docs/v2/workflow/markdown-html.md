@@ -6,7 +6,7 @@ A model answers in Markdown: `**bold**`, lists, tables. A browser and an email p
 |---|---|---|
 | Markdown, such as the answer of a model | HTML for a web page or an email | `toHTML(text)` |
 | Markdown | A whole web page with a title and a style | `toHTML(text, {page: true})` |
-| HTML, such as a web page or an email | Markdown for a model | `toMarkdown(html)`, or `toMarkdown(html, 'main')` for a part of the page |
+| HTML, such as a web page or an email | Markdown for a model | `toMarkdown(html)`, or `toMarkdown(html, 'main')` for a part of the page. `toMarkdown(html, '', address)` writes [each link as a whole address](/workflow/web-addresses#the-links-of-a-page) |
 | Markdown | Its values: front matter, title, tables, links, tasks, text without marks | `fromMarkdown(text)` |
 
 ## The answer of a model as a web page

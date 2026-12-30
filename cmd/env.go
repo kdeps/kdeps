@@ -65,7 +65,7 @@ values: commit it, so that others who run the project know what to set.
 
 	envCmd.Flags().
 		IntVar(&flags.Port, "port", 16395, "Port to listen on") //nolint:mnd // default kdeps port
-	envCmd.Flags().BoolVar(&flags.DevMode, "dev", false, "Enable dev mode (hot reload)")
+	envCmd.Flags().BoolVar(&flags.DevMode, "dev", false, "Show the variables as kdeps run --dev reads them")
 	envCmd.Flags().StringVar(
 		&flags.FileArg, "file", "",
 		"File path to process (file input source only).",

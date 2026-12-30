@@ -98,14 +98,29 @@ type Header struct {
 type Bundle struct {
 	Header `                  yaml:",inline"`
 	Files  map[string]string `yaml:"files"`
+	// Extra holds the other keys of the item's ManifestFile, such as the
+	// setup: list of a project template, so that an installed item has the
+	// same manifest as its source.
+	Extra map[string]any `yaml:",inline"`
+}
+
+// manifest is the ManifestFile of the bundle: its header and its other keys.
+func (b Bundle) manifest() ([]byte, error) {
+	return yaml.Marshal(struct {
+		Header `               yaml:",inline"`
+		Extra  map[string]any `yaml:",inline"`
+	}{b.Header, b.Extra})
 }
 
 // LockEntry records the state of one item in ~/.kdeps/assets/lock.json.
 type LockEntry struct {
-	Version   string    `json:"version,omitempty"`
-	SHA256    string    `json:"sha256,omitempty"`
-	Pinned    bool      `json:"pinned,omitempty"`  // set by an explicit item@version; bare update skips it
-	Removed   bool      `json:"removed,omitempty"` // hidden from loaders until updated by name again
+	Version string `json:"version,omitempty"`
+	SHA256  string `json:"sha256,omitempty"`
+	Pinned  bool   `json:"pinned,omitempty"`  // set by an explicit item@version; bare update skips it
+	Removed bool   `json:"removed,omitempty"` // hidden from loaders until updated by name again
+	// Source is the paid package the item came from (see InstallFrom). A
+	// profile change and a bare kdeps upgrade leave such an item as it is.
+	Source    string    `json:"source,omitempty"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
@@ -494,7 +509,7 @@ func applyDownloaded(out fstest.MapFS, set, dir, name string, data []byte) {
 		return
 	}
 	dropItem(out, set, dir, name)
-	manifest, err := yaml.Marshal(b.Header)
+	manifest, err := b.manifest()
 	if err != nil {
 		return
 	}

@@ -8,5 +8,11 @@
   "dayHalves": ["AM", "PM"],
   "group": ",",
   "decimal": ".",
-  "pairs": true
+  "pairs": true,
+  "money": "$#",
+  "percent": "#%",
+  "symbols": {"THB": "฿", "PHP": "PHP"},
+  "compact": ["0K", "00K", "000K", "0M", "00M", "000M", "0B", "00B", "000B", "0T", "00T", "000T"],
+  "relative": {"now": "ഇപ്പോൾ", "past": {"year": {"other": "{0} വർഷം മുമ്പ്"}, "month": {"other": "{0} മാസം മുമ്പ്"}, "week": {"other": "{0} ആഴ്ച മുമ്പ്"}, "day": {"other": "{0} ദിവസം മുമ്പ്"}, "hour": {"other": "{0} മണിക്കൂർ മുമ്പ്"}, "minute": {"other": "{0} മിനിറ്റ് മുമ്പ്"}, "second": {"other": "{0} സെക്കൻഡ് മുമ്പ്"}}, "future": {"year": {"other": "{0} വർഷത്തിൽ"}, "month": {"other": "{0} മാസത്തിൽ"}, "week": {"other": "{0} ആഴ്ചയിൽ"}, "day": {"other": "{0} ദിവസത്തിൽ"}, "hour": {"other": "{0} മണിക്കൂറിൽ"}, "minute": {"other": "{0} മിനിറ്റിൽ"}, "second": {"other": "{0} സെക്കൻഡിൽ"}}},
+  "durations": {"long": {"year": {"other": "{0} വർഷം"}, "month": {"other": "{0} മാസം"}, "week": {"other": "{0} ആഴ്ച"}, "day": {"other": "{0} ദിവസം"}, "hour": {"other": "{0} മണിക്കൂർ"}, "minute": {"other": "{0} മിനിറ്റ്"}, "second": {"other": "{0} സെക്കൻഡ്"}, "millisecond": {"other": "{0} മില്ലിസെക്കൻഡ്"}}, "short": {"year": {"other": "{0} വ"}, "month": {"other": "{0} മാസം"}, "week": {"other": "{0} ആ"}, "day": {"other": "{0} ദിവസം‌"}, "hour": {"other": "{0} hr"}, "minute": {"other": "{0} min"}, "second": {"other": "{0} sec"}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"other": "{0} വ"}, "month": {"other": "{0} മാ"}, "week": {"other": "{0} ആ"}, "day": {"other": "{0} ദി"}, "hour": {"other": "{0}h"}, "minute": {"other": "{0}m"}, "second": {"other": "{0}s"}, "millisecond": {"other": "{0}ms"}}}
 }

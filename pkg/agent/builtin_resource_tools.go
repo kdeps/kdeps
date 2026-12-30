@@ -101,6 +101,9 @@ func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "image_write", api.ImageWrite)
 	registerAPITool(ctx, reg, "html_write", api.HTMLWrite)
 	registerAPITool(ctx, reg, "chart_write", api.ChartWrite)
+	registerAPITool(ctx, reg, "qr_write", api.QRWrite)
+	registerAPITool(ctx, reg, "qr_read", api.QRRead)
+	registerAPITool(ctx, reg, "compare_files", api.CompareFiles)
 }
 
 // registerCalendarTools registers the tools for calendars. The handler is the

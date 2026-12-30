@@ -42,6 +42,7 @@ func TestExpressionMistakes_Errors(t *testing.T) {
 		"q != ''":               "write get('q')",
 		"{{ lop.index() < 5 }}": "reads lop",
 		"get('a') +* 2":         "is not valid",
+		"contains(get('a'), 1)": "contains stands between two values and is not a function",
 	} {
 		issues := expressionIssues(&domain.Resource{Loop: &domain.LoopConfig{While: text}})
 		require.Len(t, issues, 1, text)
@@ -101,4 +102,27 @@ func TestExpressionMistakes_EntryWithoutAction(t *testing.T) {
 	require.Len(t, issues, 1)
 	assert.Equal(t, severityError, issues[0].Severity)
 	assert.Contains(t, issues[0].Message, "entry 2 of after:")
+}
+
+func TestExpressionMistakes_StoredName(t *testing.T) {
+	workflow := &domain.Workflow{Resources: []*domain.Resource{
+		nil,
+		{ActionID: "first", Before: []domain.ActionConfig{{Expr: "set('land', 'DE')"}, {Expr: `set("n", 3)`}}},
+		{ActionID: "second", APIResponse: &domain.APIResponseConfig{Response: map[string]any{
+			"saved": "{{ set('late', 1) }}",
+		}}},
+		{
+			ActionID: "third",
+			Before: []domain.ActionConfig{
+				{Expr: "set('same', land == 'DE' && n > 2)"}, {Expr: "set('more', late + lnad)"},
+			},
+			Loop: &domain.LoopConfig{While: "n < 5"},
+		},
+	}}
+	issues := detectExpressionMistakes(workflow)
+	require.Len(t, issues, 1)
+	assert.Equal(t, "third", issues[0].ActionID)
+	assert.Contains(t, issues[0].Message,
+		"reads lnad, which is not a name kdeps knows and no step stores with set('lnad', ...)")
+	assert.Subset(t, storedNames(workflow), []string{"land", "n", "late", "same", "more"})
 }

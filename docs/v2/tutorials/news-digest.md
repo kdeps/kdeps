@@ -279,3 +279,4 @@ The agent runs only while this command runs. To start it with the computer, or t
 - Send the digest to a Slack or Telegram chat. See [Connectors](/workflow/resources/connectors).
 - Send a table or an HTML email. See [Make a report](/workflow/reports).
 - See all the listeners. See [Input sources](/workflow/input-sources).
+- Do the next tutorial: [Build a notes helper](/tutorials/notes-helper).

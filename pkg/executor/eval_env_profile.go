@@ -173,6 +173,8 @@ func addBasicRequestEnv(env map[string]interface{}, ctx *ExecutionContext) {
 		"query":          req.Query,
 		contextFieldBody: req.Body,
 		"rawBody":        req.RawBody,
+		"url":            req.URL,
+		"baseUrl":        req.BaseURL,
 	}
 }
 
@@ -231,6 +233,8 @@ func addRichRequestEnv(env map[string]interface{}, ctx *ExecutionContext) {
 		"query":          req.Query,
 		contextFieldBody: req.Body,
 		"rawBody":        req.RawBody,
+		"url":            req.URL,
+		"baseUrl":        req.BaseURL,
 		"IP":             req.IP,
 		"ID":             req.ID,
 		"file": func(name string) interface{} {

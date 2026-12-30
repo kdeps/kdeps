@@ -24,6 +24,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"gopkg.in/yaml.v3"
 )
 
 type HTTPClientConfig struct {
@@ -66,6 +68,10 @@ type HTTPClientConfig struct {
 	// supply auth -- ConnectionName always takes priority.
 	AccountName string `yaml:"accountName,omitempty"`
 
+	// Pages gets every page of a list that the API gives in pages, and
+	// makes the result one list.
+	Pages *PagesConfig `yaml:"pages,omitempty"`
+
 	// Advanced options
 	// FollowRedirects: nil (default) = follow redirects, false = don't follow, true = follow
 	FollowRedirects *bool          `yaml:"followRedirects,omitempty"`
@@ -78,6 +84,64 @@ type RetryConfig struct {
 	Backoff     string `yaml:"backoff,omitempty"`    // Duration between retries
 	MaxBackoff  string `yaml:"maxBackoff,omitempty"` // Maximum backoff duration
 	RetryOn     []int  `yaml:"retryOn,omitempty"`    // HTTP status codes to retry on
+}
+
+// PagesConfig says how a request gets the pages of a list. pages: true
+// leaves every field empty: kdeps then finds the list and the next page by
+// the usual names. pages: 10 is pages: true with max: 10.
+type PagesConfig struct {
+	// Items is the path of the list in each response, such as data.items.
+	Items string `yaml:"items,omitempty" json:"items,omitempty"`
+	// Next is the path of the value that leads to the next page: its
+	// address, a cursor or a page number.
+	Next string `yaml:"next,omitempty" json:"next,omitempty"`
+	// Param is the query parameter that takes the value of Next. Without
+	// Next it is the parameter that counts pages or items.
+	Param string `yaml:"param,omitempty" json:"param,omitempty"`
+	// By says what Param counts when there is no Next: page or offset.
+	By string `yaml:"by,omitempty" json:"by,omitempty"`
+	// More is the path of the value that is true while more pages exist.
+	More string `yaml:"more,omitempty" json:"more,omitempty"`
+	// Max is the largest number of pages. 0 is DefaultMaxPages.
+	Max int `yaml:"max,omitempty" json:"max,omitempty"`
+	// MaxItems stops the requests when the list has this many items.
+	MaxItems int `yaml:"maxItems,omitempty" json:"maxItems,omitempty"`
+	// Wait is a pause between two pages, such as 500ms.
+	Wait string `yaml:"wait,omitempty" json:"wait,omitempty"`
+
+	off bool
+}
+
+// DefaultMaxPages is the number of pages that a request gets without pages.max.
+const DefaultMaxPages = 100
+
+type pagesConfigPlain PagesConfig
+
+// UnmarshalYAML reads pages: true, pages: false, a number of pages (as the
+// connectors have it) or a mapping.
+func (p *PagesConfig) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind == yaml.MappingNode {
+		return node.Decode((*pagesConfigPlain)(p))
+	}
+	var limit int
+	if err := node.Decode(&limit); err == nil && limit > 0 {
+		p.Max = limit
+		return nil
+	}
+	var on bool
+	if err := node.Decode(&on); err != nil {
+		return fmt.Errorf(
+			"line %d: pages: want true, a number of pages or a mapping "+
+				"(items, next, param, by, more, max, maxItems, wait), got %q",
+			node.Line, node.Value)
+	}
+	p.off = !on
+	return nil
+}
+
+// On reports whether the request gets every page.
+func (p *PagesConfig) On() bool {
+	return p != nil && !p.off
 }
 
 // HTTPCacheConfig represents HTTP caching configuration.
@@ -174,6 +238,9 @@ type PythonConfig struct {
 	// Env adds environment variables to the script's process; values are
 	// expressions. Use it for secrets, which args would expose in ps.
 	Env map[string]string `yaml:"env,omitempty"`
+	// Stdin is the text that the script reads from sys.stdin. Use it for data
+	// that is too large for one argument or one environment variable.
+	Stdin string `yaml:"stdin,omitempty"`
 }
 
 // ExecConfig represents shell execution configuration.

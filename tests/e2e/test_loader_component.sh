@@ -284,7 +284,7 @@ YAML
     result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
     if [[ "$result" == *'Bike shop: # Prices\n\nAll prices are in **euro**.\n\n## Bikes\n\n| Model | Price |\n| --- | --- |\n| City | 499 |'* &&
         "$result" == *'"book": "Ana wrote # Install\n\nRun the script.'* &&
-        "$result" == *'2 parts, Install \u003e On Windows: ## On Windows\n\nUse PowerShell.'* && "$result" != *'var x'* ]]; then
+        "$result" == *'2 parts, Install > On Windows: ## On Windows\n\nUse PowerShell.'* && "$result" != *'var x'* ]]; then
         test_passed "load_document component - a web page as Markdown, front matter, a document for each heading"
     else
         test_failed "load_document component - a web page as Markdown, front matter, a document for each heading" "$(echo "$result" | tail -15)"
@@ -398,6 +398,163 @@ YAML
         test_passed "chart_write component - a chart of the rows of a file, as PNG and SVG, inside a web page"
     else
         test_failed "chart_write component - a chart of the rows of a file, as PNG and SVG, inside a web page" "$(echo "$result" | tail -15)"
+    fi
+}
+
+# Test: qr_write makes a QR code and a barcode, qr_read reads them back with
+# what the text is for, the code goes into a PDF, and qr() gives it as text.
+test_qr_codes() {
+    local pkg_dir="$WORK_DIR/qrcodes" result
+    mkdir -p "$pkg_dir"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: qr-codes-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: wifi
+    component:
+      name: qr_write
+      with:
+        file_path: out/wifi.png
+        wifi:
+          ssid: Cafe Guests
+          password: espresso
+        size: 240
+  - actionId: product
+    flow:
+      requires: [wifi]
+    component:
+      name: qr_write
+      with:
+        file_path: out/product.png
+        type: ean13
+        text: "590123412345"
+  - actionId: vector
+    flow:
+      requires: [product]
+    component:
+      name: qr_write
+      with:
+        file_path: out/link.svg
+        url: https://kdeps.com
+        color: "#1e40af"
+  - actionId: scan
+    flow:
+      requires: [vector]
+    component:
+      name: qr_read
+      with:
+        file_path: out/wifi.png
+  - actionId: bars
+    flow:
+      requires: [scan]
+    component:
+      name: qr_read
+      with:
+        file_path: out/product.png
+  - actionId: ticket
+    flow:
+      requires: [bars]
+    component:
+      name: pdf_write
+      with:
+        file_path: out/ticket.pdf
+        content: "# Guest Wi-Fi\n\n![Scan to join](wifi.png)\n"
+  - actionId: answer
+    flow:
+      requires: [ticket]
+    apiResponse:
+      response:
+        made: "{{ get('wifi').type }} {{ get('wifi').width }}x{{ get('wifi').height }}, {{ get('product').type }} {{ get('product').text }}, {{ get('vector').format }}"
+        scan: "{{ get('scan').count }} {{ get('scan').codes[0].kind }} {{ get('scan').codes[0].fields.ssid }} {{ get('scan').codes[0].fields.password }}"
+        bars: "{{ get('bars').codes[0].type }} {{ get('bars').codes[0].text }}"
+        text: "{{ qr('https://kdeps.com', {size: 120}) | hasPrefix('<svg ') }} {{ barcode('Order-1') contains '>Order-1</text>' }}"
+YAML
+    result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    if [[ "$result" == *'qr 240x240, ean13 5901234123457, svg'* &&
+        "$result" == *'"scan": "1 wifi Cafe Guests espresso"'* && "$result" == *'"bars": "ean13 5901234123457"'* &&
+        "$result" == *'"text": "true true"'* &&
+        "$(head -c 4 "$pkg_dir/out/wifi.png" 2>/dev/null | tail -c 3)" == "PNG" &&
+        "$(cat "$pkg_dir/out/link.svg" 2>/dev/null)" == *'fill="#1e40af"'* &&
+        "$(head -c 4 "$pkg_dir/out/ticket.pdf" 2>/dev/null)" == "%PDF" ]]; then
+        test_passed "qr_write and qr_read components - a Wi-Fi code and a barcode are made, read back, and put in a PDF"
+    else
+        test_failed "qr_write and qr_read components - a Wi-Fi code and a barcode are made, read back, and put in a PDF" "$(echo "$result" | tail -15)"
+    fi
+}
+
+# Test: compare_files says what changed between a PDF and a Word file and
+# between two price lists, and diff(), changes() and similarity() do the same
+# for values.
+test_compare_files() {
+    local pkg_dir="$WORK_DIR/compare" result
+    mkdir -p "$pkg_dir/in"
+    printf 'sku,name,price\nA1,Lamp,10.00\nB2,Chair,45.00\nC3,Desk,120.00\n' > "$pkg_dir/in/old.csv"
+    printf 'sku,name,price\nC3,Desk,125.00\nA1,Lamp,10.00\nD4,Shelf,60.00\n' > "$pkg_dir/in/new.csv"
+    cat > "$pkg_dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: compare-test
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: first
+    component:
+      name: pdf_write
+      with:
+        file_path: in/draft-1.pdf
+        content: "# Agreement\n\nThe supplier delivers within 30 days.\n\nThe buyer pays within 14 days.\n"
+  - actionId: second
+    flow:
+      requires: [first]
+    component:
+      name: word_write
+      with:
+        file_path: in/draft-2.docx
+        content: "# Agreement\n\nThe supplier delivers within 45 days.\n\nThe buyer pays within 14 days.\n\nDutch law applies.\n"
+  - actionId: contract
+    flow:
+      requires: [second]
+    component:
+      name: compare_files
+      with:
+        old_path: in/draft-1.pdf
+        new_path: in/draft-2.docx
+        by: word
+        format: markdown
+  - actionId: prices
+    flow:
+      requires: [contract]
+    component:
+      name: compare_files
+      with:
+        old_path: in/old.csv
+        new_path: in/new.csv
+        key: sku
+  - actionId: answer
+    flow:
+      requires: [prices]
+    apiResponse:
+      response:
+        contract: "{{ get('contract').kind }} {{ get('contract').same }} {{ get('contract').diff contains '~~30~~**45** days' }} {{ get('contract').diff contains '**Dutch law applies.**' }}"
+        prices: "{{ get('prices').kind }} {{ get('prices').rows.added }} {{ get('prices').rows.removed }} {{ get('prices').rows.changed }} {{ get('prices').rows.same }} {{ get('prices').changes[0].path }} {{ get('prices').changes[0].old }} {{ get('prices').changes[0].new }}"
+        text: "{{ diff('a\\nb', 'a\\nc', {context: 0}) }}"
+        data: "{{ diff({port: 8080}, {port: 9090, debug: true}) }}"
+        same: "{{ changes([{id: 1, n: 2}, {id: 2, n: 3}], [{id: 2, n: 3}, {id: 1, n: 2}], {key: 'id'}).same }} {{ similarity('kitten', 'sitting') }}"
+YAML
+    result=$(cd "$pkg_dir" && KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
+    if [[ "$result" == *'"contract": "text false true true"'* &&
+        "$result" == *'"prices": "data 1 1 1 1 [sku=C3].price 120.00 125.00"'* &&
+        "$result" == *'"text": "@@ -2 +2 @@\n-b\n+c"'* &&
+        "$result" == *'"data": "+ debug: true\n~ port: was 8080, now 9090"'* &&
+        "$result" == *'"same": "true 0.6154"'* ]]; then
+        test_passed "compare_files component - a PDF against a Word file, two price lists by their key, and diff(), changes() and similarity()"
+    else
+        test_failed "compare_files component - a PDF against a Word file, two price lists by their key, and diff(), changes() and similarity()" "$(echo "$result" | tail -15)"
     fi
 }
 
@@ -672,7 +829,7 @@ resources:
 YAML
     result=$(KDEPS_COMPONENT_DIR= timeout 60 "$KDEPS_BIN" run "$pkg_dir/workflow.yaml" \
         --file "$(to_native_path "$pkg_dir/invoice.eml")" 2>&1 || true)
-    if [[ "$result" == *'"from": "Ann Müller \u003cann@example.com\u003e"'* && "$result" == *'order notes.txt + Earlier question.eml'* &&
+    if [[ "$result" == *'"from": "Ann Müller <ann@example.com>"'* && "$result" == *'order notes.txt + Earlier question.eml'* &&
         "$result" == *'How many helmets?'* && "$result" == *'Subject: Invoice für März\nAttachments: orders.csv\n\nPlease pay before Friday.'* &&
         "$result" == *'## orders.csv\n\ncustomer,total'* ]]; then
         test_passed "load_document component - a saved email and its attachments"
@@ -1080,6 +1237,8 @@ test_data_files
 test_markdown_and_html
 test_html_write
 test_chart_write
+test_qr_codes
+test_compare_files
 test_document_pictures
 test_data_tools
 test_image_tools

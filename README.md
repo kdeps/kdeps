@@ -4,12 +4,12 @@
   </a>
 </p>
 
-<h3 align="center">Peace of mind, on your own hardware.</h3>
+<h3 align="center">AI workflows in YAML, on your own hardware.</h3>
 
 <p align="center">
-  kdeps is a declarative, git-native, YAML-based framework for deterministic AI agent workflows.<br>
-  They run on a schedule or on every event, on your own machines, with local models by default:<br>
-  no subscription, no API bill, and your data stays inside your network, even fully air-gapped.
+  kdeps is an open-source runtime for AI workflows and agents.<br>
+  You write the steps as YAML files, and one binary runs them on your own machine,<br>
+  with a local model by default: no account, no API bill, and no network necessary.
 </p>
 
 <p align="center">
@@ -30,7 +30,9 @@
 
 ---
 
-kdeps runs AI agents on your own computer or server. You write what an agent does in YAML files, and kdeps runs them: a schedule, a chat message, a file, a webhook or an API call starts a run, the steps do the work, and a connector sends the answer. The model runs on your machine by default, so it works with no account, no API key and no internet.
+A schedule, a chat message, a file, a webhook or an API call starts a run. The steps run in a fixed order: checks, model calls, tools, HTTP requests, SQL and your scripts. A connector sends the answer.
+
+**What is different:** the whole agent is a folder of files. You review it in git, you test it with `kdeps test`, and you ship it together with its model as one binary, a container or a bootable ISO. Other tools keep the logic in a web editor, need a cloud model, or leave the server for you to write.
 
 **New here?** Do the [quickstart](#quickstart) below. It takes about five minutes and downloads no model.
 
@@ -42,11 +44,12 @@ kdeps runs AI agents on your own computer or server. You write what an agent doe
 
 ## Why kdeps
 
-- **Runs while you sleep.** Schedules and listeners (Telegram, Slack, Discord, WhatsApp, webhooks, websockets, files, folders, news feeds, a Chrome tab) start a run for each event, every day, with no one at the keyboard.
-- **Your hardware, your data.** Local models through llamafile and Ollama. Nothing leaves your network unless a step sends it.
+- **The agent is files.** The logic is YAML in git: a change is a pull request, and `kdeps test` runs its evals. No web editor holds the source of truth.
+- **The steps are fixed, the model is one step.** Checks run before the model, the steps run in the order you set, and the agent loop has a round limit. The text of a model can change from run to run. The steps around it do not.
+- **Your hardware, your data.** Local models through llamafile and Ollama are the default. Nothing leaves your network unless a step sends it. A cloud model is one setting, when you want one.
 - **No per-call bill.** Open source under Apache 2.0. A local model costs the electricity it uses.
-- **Reviewable behavior.** The logic is YAML in git: a change is a pull request, and `kdeps test` runs its evals. Checks run before the model, and the agent loop has a round limit.
-- **Ships anywhere.** A container, one binary with the model inside, a bootable ISO, or Kubernetes that scales to zero.
+- **The server is built in.** One binary has the API, the queue, the retries, the auth, the rate limits, the schedules and the listeners (Telegram, Slack, Discord, WhatsApp, webhooks, websockets, files, folders, news feeds, a Chrome tab).
+- **Ships with its model.** A container, one binary with the model inside, a bootable ISO, or Kubernetes that scales to zero. It runs with no network.
 - **Speaks the protocols.** Serve a workflow as an HTTP API, an MCP server or an A2A agent.
 
 ## Quickstart
@@ -106,7 +109,7 @@ my-agent/
     index.html       # the web page
 ```
 
-The [quickstart on kdeps.com](https://kdeps.com/workflow/quickstart) explains each file and each command. The [installation guide](https://kdeps.com/start/installation) has the other ways to install.
+The [quickstart on kdeps.com](https://kdeps.com/workflow/quickstart) explains each file and each command. The [installation guide](https://kdeps.com/start/installation) has the other ways to install. Then do a [tutorial](https://kdeps.com/tutorials/): each one builds a useful agent from an empty folder.
 
 To run a ready-made agent instead, install one of the [examples](https://kdeps.io/examples). It runs from any folder:
 
@@ -115,13 +118,17 @@ kdeps install chatgpt-clone      # a chat page with local models
 kdeps exec chatgpt-clone --dev   # then open http://localhost:16395
 ```
 
+Some packages on kdeps.io have a price. `kdeps buy <name>` prints the page to pay, and `kdeps login` saves the license key that kdeps.io sends to your email. See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages). To sell your own, see [Selling a package](https://kdeps.com/reference/registry/cli#selling-a-package): `kdeps publish` uploads it with a price, and you get 85% of each payment.
+
 ## Documentation
 
 | You want to | Read |
 |---|---|
 | Know what kdeps is, in plain words | [What is kdeps?](https://kdeps.com/start/) |
 | Make your first agent | [Quickstart](https://kdeps.com/workflow/quickstart) |
+| Build a useful agent, one step at a time | [Tutorials](https://kdeps.com/tutorials/): a page summarizer, a ticket sorter, a news digest, a notes helper, a Telegram bot |
 | Understand the parts of a project | [Concepts](https://kdeps.com/start/concepts) |
+| Find the ready-made step for a task | [Find a component](https://kdeps.com/workflow/components) |
 | Copy a complete project | [Examples](https://kdeps.com/examples/) and [`examples/`](examples) |
 | Look up a command, a field or a function | [CLI](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [expression functions](https://kdeps.com/reference/expression-functions) |
 | Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting) and [FAQ](https://kdeps.com/reference/faq) |
@@ -132,23 +139,19 @@ kdeps exec chatgpt-clone --dev   # then open http://localhost:16395
 | | Example |
 |---|---|
 | A chat bot on Telegram, Slack, Discord or WhatsApp | [Chat bots](https://kdeps.com/workflow/chat-bots) |
-| An agent that watches a price, a page, a news feed, a folder or a service and tells you when it changes | [Watch for changes](https://kdeps.com/workflow/watch) |
+| An agent that tells you when a price, a page, a feed or a folder changes | [Watch for changes](https://kdeps.com/workflow/watch) |
 | Answers over your own documents (RAG), offline | [`examples/embedding-rag`](examples/embedding-rag), [`examples/search-local-files`](examples/search-local-files) |
 | Tools for Claude, Cursor or any MCP client | [`examples/mcp-tools`](examples/mcp-tools) |
 | An API that keeps orders, notes or to-dos in its own database | [Store data](https://kdeps.com/workflow/databases) |
-| A look at the tokens and the cost of your agents, and a limit on them | [Usage and cost](https://kdeps.com/workflow/usage) |
-| An agent that answers from PDF files, with their tables and filled-in forms, that fills in PDF forms, or that makes, joins and splits PDF files | [PDF files](https://kdeps.com/workflow/pdf) |
-| An agent that reads the files in a zip, or a saved email with its attachments, that somebody sends, and that packs its own files as a zip | [Zip files and saved emails](https://kdeps.com/workflow/zip-and-email) |
-| An agent that takes the values from an XML invoice, a JSON export, a log in JSON lines or a YAML or TOML file, and writes such files | [JSON, XML, YAML and other data files](https://kdeps.com/workflow/data-files) |
-| An agent that answers with a web page or an HTML email in place of Markdown, reads a web page as Markdown, and takes the tables and the front matter from a Markdown text | [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
-| An agent that answers from Excel, Word or PowerPoint files, keeps an Excel file up to date, or writes Word files | [Excel, Word and PowerPoint files](https://kdeps.com/workflow/office-files) |
+| A limit on the tokens and the cost of your agents | [Usage and cost](https://kdeps.com/workflow/usage) |
+| An agent that reads and writes files: PDF, Excel, Word, PowerPoint, zip, saved emails, JSON, XML, YAML, Markdown | [PDF](https://kdeps.com/workflow/pdf), [Office files](https://kdeps.com/workflow/office-files), [zip and emails](https://kdeps.com/workflow/zip-and-email), [data files](https://kdeps.com/workflow/data-files), [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
 | An agent that knows your calendar, offers free times and makes appointments | [Calendars and appointments](https://kdeps.com/workflow/calendar) |
 | A report from an API or a CSV file, as a table, a download or an email | [Make a report](https://kdeps.com/workflow/reports) |
 | A nightly job that reads, sorts and reports | [Showcase](https://kdeps.com/examples/showcase) |
 | A team of agents that hand work to each other | [`examples/agency`](examples/agency) |
 | An AI appliance on a USB stick | [Prepackaged bundles](https://kdeps.com/reference/deploy/cli#kdeps-bundle-prepackage) |
 
-More in [`examples/`](examples) and on the [examples page](https://kdeps.com/examples/).
+More in [`examples/`](examples) and on the [examples page](https://kdeps.com/examples/). To build one of these step by step, start with a [tutorial](https://kdeps.com/tutorials/).
 
 ## How it works
 
@@ -229,22 +232,29 @@ kdeps bundle prepackage my-agent-1.0.0.kdeps --include-models # binary with the 
 
 API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The vault ships with the image; give it `KDEPS_VAULT_PASSWORD` at run time.
 
-`kdeps llm coordinator` answers one query with many models on your servers, and merges their answers into one.
-
-A chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent). With `subagents: {tools: all, parallel: 29}`, each one changes files and runs commands in its own copy of the git repository. `kdeps worker` runs them on other computers.
+For more than one machine, `kdeps llm coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
 
 See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
 
 ## How kdeps compares
 
-| | kdeps | Hosted agent platform | Agent code you write yourself |
-|---|---|---|---|
-| Runs on your own hardware, offline | Yes | No | If you build it |
-| Bill per model call | No, with local models | Yes | Depends on the model |
-| Your data leaves your network | Only if a step sends it | Yes | Depends on the model |
-| Logic you review in a pull request | YAML | Usually a web editor | Code |
-| Queue, retries, auth, rate limits | Built in | Built in | You write them |
-| Ships as a binary or bootable ISO | Yes | No | If you build it |
+| | kdeps | Visual workflow builder | Agent framework (code) | Hosted agent platform |
+|---|---|---|---|---|
+| You write | YAML files | A flow in a web editor | Python or TypeScript | Settings in a web console |
+| The logic lives in | Git | The database of the tool | Git | The servers of the vendor |
+| Runs offline with a local model | Yes, by default | If you set it up | If you build it | No |
+| Bill per model call | No, with local models | Depends on the model | Depends on the model | Yes |
+| You install | One binary | A server and its database | Your own app and server | Nothing |
+| Queue, retries, auth, rate limits | Built in | Built in | You write them | Built in |
+| Ships with its model as a binary or ISO | Yes | No | If you build it | No |
+
+### When another tool is better
+
+- **You want to draw the flow in a browser.** kdeps has no visual editor. A visual workflow builder is the correct tool.
+- **You need hundreds of ready-made integrations.** kdeps has connectors for common services and a generic HTTP step. The large builders have more.
+- **You need the strongest models.** A local model is weaker than the largest cloud models. kdeps can call a cloud model, but then your data leaves your network and you pay per call.
+- **Your logic needs a full programming language.** kdeps runs your Python and shell scripts as steps, but the flow is YAML. A code framework gives you more control.
+- **You want a large community.** kdeps is a small project.
 
 ## Community and support
 

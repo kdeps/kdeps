@@ -22,7 +22,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/hmac"
-	"crypto/sha1" //nolint:gosec // some services still sign webhooks with HMAC-SHA1
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -42,6 +41,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/approvalmail"
+	"github.com/kdeps/kdeps/v3/pkg/digest"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/runs"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
@@ -485,8 +485,8 @@ func newVerifier(id string, spec *domain.ListenVerifySpec) (*verifier, error) {
 		return nil, fmt.Errorf("listen %s: verify.secret: set %s", id, strings.Join(spec.Secret, " or "))
 	}
 	v := &verifier{key: []byte(env["KEY"]), newHash: sha256.New, base64: spec.Encoding == "base64"}
-	if spec.Algorithm == "sha1" {
-		v.newHash = sha1.New
+	if spec.Algorithm == digest.SHA1 {
+		v.newHash, _ = digest.New(digest.SHA1)
 	}
 	msg := spec.Message
 	if msg == "" {

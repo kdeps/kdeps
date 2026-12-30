@@ -35,6 +35,7 @@ Goodbye!
 
 ```bash
 curl -s -X POST http://localhost:16400/api/v1/chat \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"message": "hello"}'
 ```

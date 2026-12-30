@@ -202,9 +202,8 @@ chat:
 ```yaml
 # resources/example.yaml
 validations:
-  methods: [GET]         # only GET
-  methods: [GET, POST]   # GET and POST
-  # omit to allow all methods
+  methods: [GET, POST]   # GET and POST; [GET] for only GET
+  # with no methods: line, the step takes all methods
 ```
 
 ### Route restrictions
@@ -212,9 +211,8 @@ validations:
 ```yaml
 # resources/example.yaml
 validations:
-  routes: [/api/v1/users]                   # single route
-  routes: [/api/v1/users, /api/v1/profiles] # multiple routes
-  # omit to allow all routes
+  routes: [/api/v1/users, /api/v1/profiles]   # two routes; [/api/v1/users] for one
+  # with no routes: line, the step takes all routes
 ```
 
 ### Combined example
@@ -320,7 +318,7 @@ validations:
 |------|------|-------------|
 | `required` | array | List of required fields |
 | `properties` / `fields` / `rules` | object/array | Field-specific validation rules |
-| `type` | string | `string`, `number`, `integer`, `boolean`, `object`, `array`, `email`, `url`, `uuid`, `date` |
+| `type` | string | `string`, `number`, `integer`, `boolean`, `object`, `array`, `email`, `url`, `uuid`, `date`, `phone` (with its country code), `iban`: see [contact details](/workflow/contact-details#refuse-a-wrong-value) |
 | `minLength` | number | Minimum number of characters |
 | `maxLength` | number | Maximum number of characters |
 | `minimum` / `min` | number | Minimum numeric value |
@@ -477,7 +475,6 @@ Request
 
 ## See also
 
-- [Validation examples](/reference/validation-examples) - best practices and examples
 - [Expressions](/workflow/expressions) - expression syntax for conditions
 - [Resources overview](/workflow/resources) - resource structure
 - [Unified API](/workflow/data-access) - using `get()` in validations

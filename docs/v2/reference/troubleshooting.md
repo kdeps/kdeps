@@ -1,3 +1,7 @@
+---
+searchWords: error errors problem fix not working fails failed debug help
+---
+
 # Troubleshooting
 
 Common errors, what they mean, and how to fix them.
@@ -156,15 +160,31 @@ Common causes:
 ```
 expression execution failed: cannot fetch message from <nil> (1:13)
  | get('llmm').message.content
- | ............^ (get("llmm") is empty: no step with that actionId has run and the request has no field llmm)
+ | ............^ (get("llmm") is empty: no step with that actionId has run and the request has no field llmm. If llmm is a step, add it to flow.requires of this step, so that it runs first)
 ```
 
 The expression reads a field of a value that is not there. The note in parentheses says what each `get('name')` of the expression returned:
 
-- **is empty**: no step with that actionId ran and the request has no such field. Check the name (`kdeps validate` warns about a `get('name')` that is close to an actionId) and that the step is in `requires:`.
+- **is empty**: no step with that actionId ran and the request has no such field. Check the name (`kdeps validate` warns about a `get('name')` that is close to an actionId). If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
 - **has the keys ...**: the value is there, and the field name after it is wrong. Use one of the keys that the note lists.
 
 With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Internal server error` and the log has the message.
+
+### The file has 2 YAML documents
+
+```text
+Error: resources/response.yaml: failed to parse resource: the file has 2 YAML documents (a line with --- divides them), and kdeps reads one from a file, so the others would be lost. Put each one in its own file
+```
+
+A resource file holds one step. A line with only `---` starts a second YAML document, and kdeps does not read it. Move each step to its own file in `resources/`. The docs show two files in one block with `---` between them: the comment above each part, such as `# resources/fetch.yaml`, names its file.
+
+### An environment variable gives the text env
+
+`get('API_KEY', 'env')` does not read the environment. The second argument of `get` is a source (such as `'header'` or `'session'`) or a default value, and `env` is not a source. Thus the result is the text `env` when nothing has the name `API_KEY`. Write `env('API_KEY')`. `kdeps validate` warns about it:
+
+```text
+warning: resources/call.yaml:8:12: get('API_KEY', 'env') does not read the environment: 'env' is the value that get gives when nothing has the name API_KEY. To read the variable, write env('API_KEY')
+```
 
 ### Missing value in string interpolation
 
@@ -383,7 +403,7 @@ At the end of each run, the log has the time of the run and its slowest steps:
 ```
 
 - Do the times of the steps add up to the time of the run? Then the steps wait for each other. See [Independent resources](/reference/workflow/execution-flow#independent-resources) for what runs at the same time, and how to change it.
-- Is the slow step a list? Run its [items at the same time](/reference/workflow/items#items-at-the-same-time).
+- Is the slow step a list? Run its [items at the same time](/workflow/items#items-at-the-same-time).
 - Does the model get the same question again and again? Keep its answer with [`model.cache`](/reference/resources/llm#keep-answers).
 
 ### Record a session for a model to debug

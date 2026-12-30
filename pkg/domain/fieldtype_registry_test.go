@@ -36,6 +36,8 @@ func TestLookupFieldType_KnownTypes(t *testing.T) {
 		{FieldTypeEmail, "string", "email", FieldConstraintsString},
 		{FieldTypeInteger, "integer", "", FieldConstraintsNumber},
 		{FieldTypeUUID, "string", "uuid", FieldConstraintsNone},
+		{FieldTypePhone, "string", "phone", FieldConstraintsNone},
+		{FieldTypeIBAN, "string", "iban", FieldConstraintsNone},
 	}
 	for _, tc := range cases {
 		entry, ok := LookupFieldType(tc.ft)

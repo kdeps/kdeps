@@ -29,14 +29,15 @@ get('q', 'param')      # URL param or body field only
 get('auth', 'header')  # request header only
 get('user', 'session') # session only -- persists across requests
 get('last', 'saved')   # what an earlier run saved
-get('API_KEY', 'env')  # environment variable
 ```
+
+An environment variable has its own function: `env('API_KEY')`. `'env'` is not a source of `get()`: `get('API_KEY', 'env')` gives the text `env`, because a second argument that is not a source is a default value.
 
 To read a resource output, use the same method. `get('llm')` returns the output of the `llm` resource:
 
 ```yaml
+# resources/example.yaml
 flow:
-  # resources/example.yaml
   requires: [llm]
 apiResponse:
   response:
@@ -146,6 +147,8 @@ On that HTTP server, `request` gives direct access to the raw HTTP request.
 |--------------------|--------|-------------------------------|
 | `request.method`   | string | HTTP method (GET, POST, ...)  |
 | `request.path`     | string | Request URL path              |
+| `request.url`      | string | The whole address of the request as the caller wrote it: `https://agent.example.com/chat?lang=en` |
+| `request.baseUrl`  | string | The scheme and the host of that address: `https://agent.example.com`. See [Web addresses](/workflow/web-addresses#the-address-of-your-agent) |
 | `request.IP`       | string | Client IP address             |
 | `request.ID`       | string | Unique request identifier. It is the `requestID` of the response. |
 | `request.headers`  | object | All request headers           |

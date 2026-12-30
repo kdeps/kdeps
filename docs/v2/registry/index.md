@@ -8,7 +8,7 @@ description: Find, install, and publish shared kdeps agents and components.
 A registry is a GitHub repository of formula files that shares agents and
 components by name. kdeps reads `kdeps/registry` and any registry you list
 under `registries:` in `~/.kdeps/config.yaml`, from a local copy, with no
-server.
+server. It is optional: you can build, run and deploy an agent without it.
 
 ```bash
 kdeps search invoice                  # find packages
@@ -39,4 +39,5 @@ kdeps install kdeps/kdeps:examples/sql-advanced
 
 ## Read next
 
-- [kdeps registry reference](/reference/registry/) - every key, option and detail
+- [Registry commands](/reference/registry/cli) - each command and flag
+- [Formula spec](/reference/registry/formula-spec) - the file format of a published package

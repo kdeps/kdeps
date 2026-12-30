@@ -19,20 +19,19 @@
 package expression
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"net/url"
 	"strconv"
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/digest"
 	"github.com/kdeps/kdeps/v3/pkg/marktext"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
+	"github.com/kdeps/kdeps/v3/pkg/weburl"
 )
 
 // asFloat64 coerces numeric and string values to float64 for where() helpers.
@@ -96,6 +95,15 @@ func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
 	addDataTextHelpers(evalEnv)
 	addMarkTextHelpers(evalEnv)
 	addChartHelpers(evalEnv)
+	addBarcodeHelpers(evalEnv)
+	addCompareHelpers(evalEnv)
+	addPatternHelpers(evalEnv)
+	addDigestHelpers(evalEnv)
+	addWebURLHelpers(evalEnv)
+	addAmountHelpers(evalEnv)
+	addContactHelpers(evalEnv)
+	addShapeHelpers(evalEnv)
+	addPlaceHelpers(evalEnv)
 	evalEnv["debug"] = func(obj interface{}) interface{} {
 		jsonBytes, err := json.MarshalIndent(obj, "", "  ")
 		if err != nil {
@@ -103,15 +111,11 @@ func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
 		}
 		return string(jsonBytes)
 	}
-	evalEnv["urlencode"] = func(s interface{}) interface{} {
-		return url.QueryEscape(valuetext.Of(s))
-	}
 	// hmacSHA256(key, data) returns the hex HMAC-SHA256 of data, for webhook
 	// signatures: 'sha256=' + hmacSHA256(secret, request.rawBody).
 	evalEnv["hmacSHA256"] = func(key, data interface{}) interface{} {
-		mac := hmac.New(sha256.New, []byte(valuetext.Of(key)))
-		mac.Write([]byte(valuetext.Of(data)))
-		return hex.EncodeToString(mac.Sum(nil))
+		sum, _ := digest.MAC(valuetext.Of(key), valuetext.Of(data), digest.SHA256, digest.Hex)
+		return sum
 	}
 	// htmlText(html, selector) returns the text of every element matching a
 	// CSS selector, one per line; an empty selector returns html unchanged.
@@ -153,7 +157,7 @@ func (e *Evaluator) addUtilityHelpers(evalEnv map[string]interface{}) {
 		}
 		threshold, ok := parseWhereThreshold(minVal)
 		if !ok {
-			return arr
+			return whereEqual(items, key, minVal)
 		}
 		return filterWhereItems(items, key, threshold)
 	}
@@ -269,12 +273,25 @@ func selectedText(html, selector string, text func(*goquery.Selection) string) s
 	return strings.TrimSpace(sb.String())
 }
 
-// htmlFind returns the elements matching selector as maps of their text and attributes.
-func htmlFind(html, selector string) []interface{} {
+// htmlFind is htmlFind(html, selector): the elements that match the selector
+// as maps of their text and attributes. htmlFind(html, selector, page) gives
+// href, src and action as whole addresses, for the page at that address.
+func htmlFind(html, selector string, page ...string) ([]interface{}, error) {
 	out := []interface{}{}
-	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
-	if err != nil || selector == "" {
-		return out
+	if len(page) > 1 {
+		return nil, errors.New("invalid arguments for htmlFind: write htmlFind(html, 'a') or " +
+			"htmlFind(html, 'a', 'https://example.com/page')")
+	}
+	if len(page) == 1 && page[0] != "" {
+		whole, err := weburl.AbsoluteHTML(html, page[0])
+		if err != nil {
+			return nil, fmt.Errorf("htmlFind: %w", err)
+		}
+		html = whole
+	}
+	doc, _ := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if doc == nil || selector == "" {
+		return out, nil
 	}
 	doc.Find(selector).Each(func(_ int, s *goquery.Selection) {
 		el := map[string]interface{}{}
@@ -284,5 +301,5 @@ func htmlFind(html, selector string) []interface{} {
 		el["text"] = strings.TrimSpace(s.Text())
 		out = append(out, el)
 	})
-	return out
+	return out, nil
 }

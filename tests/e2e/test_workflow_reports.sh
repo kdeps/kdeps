@@ -235,7 +235,7 @@ contains "a sum over the lines of an XML file" '"total": 91'
 contains "a path through a list" '"names": "Helmet+Lamp"'
 contains "a path that is not there" '"missing": "none"'
 contains "JSON lines" '"errors": "disk full"'
-contains "a value as XML" 'order id=\"12\"\u003e\u003citem\u003eHelmet\u003c/item\u003e\u003citem\u003eLamp'
+contains "a value as XML" 'order id=\"12\"><item>Helmet</item><item>Lamp'
 contains "TOML to YAML" '"yaml": "server:\n  port: 8080\n"'
 contains "JSON with line breaks" '"pretty": "{\n  \"a\": 1\n}"'
 
@@ -303,7 +303,7 @@ contains "a sum over a Markdown table" '"total": 200'
 contains "the open tasks of a task list" '"open": "Plan April"'
 contains "a Markdown table as CSV" '"csv": "Region,Sales\nNorth,120\nSouth,80\n"'
 contains "Markdown as text without marks" '"plain": "Sales went up, see the board."'
-contains "Markdown as HTML, without the script" '"html": "\u003cp\u003eHi \u003cstrong\u003eAnn\u003c/strong\u003e \u003c/p\u003e\n"'
+contains "Markdown as HTML, without the script" '"html": "<p>Hi <strong>Ann</strong> </p>\n"'
 contains "the text of a page, a line for each block" '"lines": "Prices\nAll in euro.\nCity 499"'
 contains "a part of a page as Markdown" '"back": "## Bikes\n\n| Model | Price |\n| --- | --- |\n| City | 499 |\n\nSee [the **terms**](/terms)."'
 OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/mark/page.yaml" --file "$TEST_DIR/note.md" 2> "$TEST_DIR/mark.log") ||
@@ -314,3 +314,392 @@ case "$OUTPUT" in
     '<!doctype html>'*'</html>') test_passed "Reports - the output is the page alone, to write to a file" ;;
     *) test_failed "Reports - the output is the page alone, to write to a file" "got: $(echo "$OUTPUT" | head -3)" ;;
 esac
+
+# Values out of a text: match, matchAll, regexReplace, regexSplit, extract.
+mkdir -p "$TEST_DIR/pull"
+cat > "$TEST_DIR/pull/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: pull-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('mail', input('fileContent'))
+      - |
+        set('order', match(get('mail'), 'order #(?P<series>[A-Z])-(?P<no>\d+)'))
+    apiResponse:
+      response:
+        order: "{{ get('order').series }} {{ get('order').no }}"
+        all: '{{ matchAll(get("mail"), "ORDER #([\w-]+)", {ignore_case: true}) | join("+") }}'
+        emails: "{{ extract(get('mail'), 'email') | join('+') }}"
+        link: "{{ extract(get('mail'), 'link')[0] }}"
+        paid: "{{ extract(get('mail'), 'amount')[0].value }} {{ extract(get('mail'), 'amount')[0].currency }}"
+        date: "{{ extract(get('mail'), 'date')[0] }}"
+        clean: '{{ regexReplace("Call   me\t now", "\s+", " ") }}'
+        swap: '{{ regexReplace("Lee, Ann", "(\w+), (\w+)", "$2 $1") }}'
+        parts: "{{ regexSplit('a, b;c', '\\s*[,;]\\s*') | join('+') }}"
+        word: |
+          {{ get('mail') matches '\bcame\b' }} {{ get("mail") matches "\bcam\b" }}
+        none: '{{ match(get("mail"), "invoice (\d+)") ?? "no invoice" }}'
+YAML
+cat > "$TEST_DIR/mail.txt" <<'TXT'
+Hi, my order #A-10293 and order #B-553 never came. Write me at Ann.Lee@example.com or
+bob@shop.co.uk. I paid EUR 1.299,50 on 12 March 2026. See https://shop.example.com/orders/10293?x=1.
+TXT
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/pull/workflow.yaml" --file "$TEST_DIR/mail.txt" 2> "$TEST_DIR/pull.log") ||
+    cat "$TEST_DIR/pull.log"
+contains "the named parts of a match" '"order": "A 10293"'
+contains "every match, whatever the case" '"all": "A-10293+B-553"'
+contains "the email addresses of a text" '"emails": "Ann.Lee@example.com+bob@shop.co.uk"'
+contains "a link without the full stop after it" '"link": "https://shop.example.com/orders/10293?x=1"'
+contains "an amount as a number" '"paid": "1299.5 EUR"'
+contains "a date as it is written" '"date": "12 March 2026"'
+contains "a pattern replaced" '"clean": "Call me now"'
+contains "the parts of a match in the new text" '"swap": "Ann Lee"'
+contains "a text split at a pattern" '"parts": "a+b+c"'
+contains "a word edge in a pattern" '"word": "true false'
+contains "no match gives no value" '"none": "no invoice"'
+OUTPUT=$(cd "$TEST_DIR/pull" && sed 's/invoice (\\d+)/invoice (?=x)/' workflow.yaml > bad.yaml && mkdir -p bad &&
+    mv bad.yaml bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate names a pattern that is not valid" "cannot look ahead or back"
+OUTPUT=$(cd "$TEST_DIR/pull" && sed "s/^        none: .*/        none: \"{{ match(get('mail'), '\\\\d+') }}\"/" workflow.yaml | sed 's/\\\\d/\\d/' > bad/workflow.yaml &&
+    "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate explains a backslash in double quotes" "in double quotes YAML reads"
+
+# Ids, hashes, signatures and tokens: uuid, random, hash, hmac, secureEqual, jwt.
+mkdir -p "$TEST_DIR/sign"
+cat > "$TEST_DIR/sign/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: sign-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('body', trim(input('fileContent')))
+      - "set('token', jwt({sub: 'ann', role: 'admin'}, env('SIGN_E2E_SECRET'), {expires: '1h'}))"
+      - set('seen', jwtVerify(get('token'), env('SIGN_E2E_SECRET')))
+    apiResponse:
+      response:
+        hash: "{{ hash(get('body')) }}"
+        md5: "{{ hash(get('body'), 'md5') }}"
+        signature: "sha256={{ hmac(env('SIGN_E2E_SECRET'), get('body')) }}"
+        shop: "{{ hmac(env('SIGN_E2E_SECRET'), get('body'), 'sha256', 'base64') }}"
+        same: "{{ secureEqual(hmac(env('SIGN_E2E_SECRET'), get('body')), hmacSHA256(env('SIGN_E2E_SECRET'), get('body'))) }}"
+        id: "{{ uuid() }}"
+        two: "{{ uuid() != uuid() }}"
+        code: "{{ randomText(6, 'digits') }}"
+        dice: "{{ random(1, 6) >= 1 && random(1, 6) <= 6 }}"
+        pick: "{{ sample(['ann', 'bob']) in ['ann', 'bob'] }} {{ len(shuffle([1, 2, 3])) }}"
+        who: "{{ get('seen').valid }} {{ get('seen').claims.sub }} {{ get('seen').claims.role }}"
+        forged: "{{ jwtVerify(get('token'), 'another secret').reason }}"
+        old: "{{ jwtVerify(jwt({exp: 1700000000}, 'k'), 'k').valid }}"
+        decoded: "{{ urldecode('a%20b') }} {{ fromHex(toHex('ok')) }} {{ fromBase64Url(toBase64Url('a?b')) }}"
+YAML
+printf '{"id": 7}\n' > "$TEST_DIR/body.json"
+OUTPUT=$(SIGN_E2E_SECRET=s3cret "$KDEPS_BIN" run "$TEST_DIR/sign/workflow.yaml" --file "$TEST_DIR/body.json" \
+    2> "$TEST_DIR/sign.log") || cat "$TEST_DIR/sign.log"
+contains "the SHA-256 of a text" '"hash": "ad559f4e2220ee7317330787fe05a065f5a22e4a1ca866b4f480553939f553e2"'
+contains "the MD5 of a text" '"md5": "02bdf15d4b421ca9bc33f0e538cfce98"'
+contains "the signature of a webhook" '"signature": "sha256=d4bff147a452463cca9521c240f8cb3885f6c41c94847175d5ce20b9d0e57208"'
+contains "a signature in base64" '"shop": "1L/xR6RSRjzKlSHCQPjLOIX2xByUhHF11c4gudDlcgg="'
+contains "two signatures compared" '"same": true'
+contains "two ids differ" '"two": true'
+contains "a random number in its range" '"dice": true'
+contains "a random pick and a shuffled list" '"pick": "true 3"'
+contains "a token signed and checked" '"who": "true ann admin"'
+contains "a token signed with another secret" '"forged": "the signature does not fit the key"'
+contains "a token that expired" '"old": false'
+contains "texts decoded" '"decoded": "a b ok a?b"'
+if echo "$OUTPUT" | grep -Eq '"id": "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"' &&
+    echo "$OUTPUT" | grep -Eq '"code": "?[0-9]{6}"?'; then
+    test_passed "Reports - a new id and a code of six digits"
+else
+    test_failed "Reports - a new id and a code of six digits" "got: $OUTPUT"
+fi
+OUTPUT=$(cd "$TEST_DIR/sign" && mkdir -p bad && sed "s/'md5'/'sha3'/; s/uuid() }}/uuid4() }}/" workflow.yaml \
+    > bad/workflow.yaml && SIGN_E2E_SECRET=s3cret "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate names an unknown algorithm" 'hash(): unknown algorithm "sha3"'
+contains "validate gives the function for uuid4()" "write uuid()"
+OUTPUT=$(cd "$TEST_DIR/sign" && sed 's/^      - "set(.token., \(.*\))"$/      - set('"'token'"', \1)/' workflow.yaml \
+    > bad/workflow.yaml && SIGN_E2E_SECRET=s3cret "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate explains a record without quotes" 'has { } with ": " inside'
+
+# Web addresses: the parts of one, a new one with encoded values, whole links
+# of a page, and one form for two addresses of the same page.
+mkdir -p "$TEST_DIR/links"
+cat > "$TEST_DIR/links/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: links-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('link', 'https://Shop.Example.co.uk:8443/a/My%20File.PDF?x=1&tag=a&tag=b#top')
+      - set('page', '<a href="/about?x=1&y=2">About</a> <a href="next.html">Next</a>')
+    apiResponse:
+      response:
+        host: "{{ urlParse(get('link')).host }} {{ urlParse(get('link')).domain }} {{ urlParse(get('link')).port }}"
+        file: "{{ urlParse(get('link')).file }} {{ urlParse(get('link')).extension }}"
+        tags: "{{ join(urlParse(get('link')).query.tag, '+') }}"
+        bad: "{{ urlParse('not an address').valid }} {{ isUrl(get('link')) }}"
+        search: "{{ urlBuild('https://api.example.com/v1', {path: ['files', 'my file/1.pdf'], query: {q: 'red shoes & more', page: 2}}) }}"
+        links: "{{ map(htmlFind(get('page'), 'a', 'https://example.com/docs/'), #.href) }}"
+        markdown: "{{ toMarkdown(get('page'), '', 'https://example.com/docs/') }}"
+        joined: "{{ urlJoin('https://example.com/a/b.html', '../up') }}"
+        clean: "{{ urlClean('HTTPS://Example.com:443/a/../b?utm_source=mail&id=7&fbclid=abc#part') }}"
+        query: "{{ queryString({q: 'a b', page: 2}) }} {{ parseQuery('a=1&b=two+words').b }}"
+        path: "{{ urlencode('my file.pdf', 'path') }} {{ urlencode('my file.pdf') }}"
+        starts: "{{ get('link') startsWith 'https://' }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/links/workflow.yaml" 2> "$TEST_DIR/links.log") || cat "$TEST_DIR/links.log"
+contains "the host, the domain and the port of an address" '"host": "shop.example.co.uk example.co.uk 8443"'
+contains "the file of an address" '"file": "My File.PDF pdf"'
+contains "a query value that is given twice is a list" '"tags": "a+b"'
+contains "a text that is not an address" '"bad": "false true"'
+contains "an address with encoded parts, and & as it is" \
+    '"search": "https://api.example.com/v1/files/my%20file%2F1.pdf?page=2&q=red%20shoes%20%26%20more"'
+contains "the links of a page as whole addresses" '"https://example.com/about?x=1&y=2"'
+contains "the second link of the page" '"https://example.com/docs/next.html"'
+contains "Markdown with whole addresses" '[Next](https://example.com/docs/next.html)'
+contains "a link joined to the address of its page" '"joined": "https://example.com/up"'
+contains "an address without tracking values" '"clean": "https://example.com/b?id=7"'
+contains "a query from a record and back" '"query": "page=2&q=a%20b two words"'
+contains "a text for a path and for a query" '"path": "my%20file.pdf my+file.pdf"'
+contains "startsWith between two values" '"starts": true'
+OUTPUT=$(cd "$TEST_DIR/links" && mkdir -p bad && sed "s/urlJoin(/urljoin(/; s/get('link') startsWith 'https:\/\/'/startsWith(get('link'), 'https')/" \
+    workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate gives the function for urljoin()" "write urlJoin(page, link)"
+contains "validate explains startsWith() as a function" "startsWith stands between two values"
+
+# Amounts: money, a percentage, a short number, a file size, a length of time,
+# a time before now, days between dates, another unit, a count with its word,
+# and a number as a person wrote it.
+mkdir -p "$TEST_DIR/amounts"
+cat > "$TEST_DIR/amounts/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: amounts-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - "set('lines', [{price: 19.99, count: 3}, {price: 0.1, count: 3}])"
+    apiResponse:
+      response:
+        total: "{{ sum(get('lines'), .price * .count) }}"
+        money: "{{ formatMoney(sum(get('lines'), .price * .count), 'USD') }} {{ formatMoney(1234.5, 'JPY') }}"
+        german: "{{ formatMoney(1234.5, 'EUR', 'de') == '1.234,50' + fromJSON('\"\\u00a0\"') + '€' }}"
+        percent: "{{ formatPercent(0.256) }} {{ formatPercent(1 / 3, 0) }}"
+        short: "{{ formatNumber(1234567, 'compact') }}"
+        size: "{{ formatBytes(1536000) }} {{ formatBytes(1536000, 2, 'binary') }} {{ parseBytes('1.5 MB') }}"
+        time: "{{ formatDuration(duration('90m')) }} | {{ formatDuration(3725, 'clock') }} | {{ formatDuration('2 hours', 'narrow') }}"
+        ago: "{{ timeAgo(now() - duration('3h')) }} | {{ timeAgo(now() + duration('49h'), 'de') }}"
+        days: "{{ dateDiff('2026-12-30', '2027-01-05') }} {{ dateDiff('1985-06-15', '2026-12-30', 'years') }}"
+        units: "{{ convert(5, 'mi', 'km') }} {{ round(convert(100, 'f', 'c'), 1) }}"
+        words: "{{ plural(1, 'entry') }}, {{ plural(3, 'entry') }}, {{ ordinal(22) }}"
+        typed: "{{ parseNumber('€ 1.234,50') }} {{ parseNumber('1.234', 'de') }} {{ parseNumber('about ten') ?? 'none' }}"
+        noise: "{{ 0.1 + 0.2 }} {{ 1.15 * 100 }} {{ 0.1 + 0.2 == 0.3 }}"
+        math: "{{ sqrt(16) }} {{ clamp(15, 0, 10) }} {{ int('12.7') }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/amounts/workflow.yaml" 2> "$TEST_DIR/amounts.log") || cat "$TEST_DIR/amounts.log"
+contains "a sum of prices without float noise" '"total": 60.27'
+contains "money with the digits of its currency" '"money": "$60.27 ¥1,235"'
+contains "money as German writes it" '"german": true'
+contains "a percentage" '"percent": "25.6% 33%"'
+contains "a short number" '"short": "1.2M"'
+contains "a file size and back" '"size": "1.5 MB 1.46 MiB 1500000"'
+contains "a length of time in words, as a clock, and read from words" '"time": "1 hour, 30 minutes | 1:02:05 | 2h"'
+contains "a time before and after now" '"ago": "3 hours ago | in 2 Tagen"'
+contains "the days and the years between two dates" '"days": "6 41"'
+contains "another unit" '"units": "8.04672 37.8"'
+contains "a count with its word" '"words": "1 entry, 3 entries, 22nd"'
+contains "a number as a person wrote it" '"typed": "1234.5 1234 none"'
+contains "0.1 + 0.2 is 0.3" '"noise": "0.3 115 true"'
+contains "a root, a limit and a whole number" '"math": "4 10 12"'
+OUTPUT=$(cd "$TEST_DIR/amounts" && mkdir -p bad && sed "s/formatMoney(1234.5, 'JPY')/money(1234.5, 'JPY')/; s/convert(5, 'mi', 'km')/convert(5, 'mi', 'kg')/; s/sqrt(16)/7 \/\/ 2/" \
+    workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate gives the function for money()" "write formatMoney(amount, 'EUR')"
+contains "validate reports two units of another kind" "mi is a unit of length and kg is a unit of weight"
+contains "validate warns about // in an expression" "which starts a comment"
+OUTPUT=$(cd "$TEST_DIR/amounts" && sed "s/sqrt(16)/get('lines')[0].count \/ 0/" workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" run bad/workflow.yaml 2>&1 || true)
+contains "a division by zero is an error that says so" "the expression divides by zero"
+
+# Contact details: an email address, a phone number, an IBAN, a card number
+# and a name, checked and written in one form.
+mkdir -p "$TEST_DIR/contact"
+cat > "$TEST_DIR/contact/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: contact-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('mail', parseEmail(' Ann Lee <Ann@Gmial.com> '))
+      - set('phone', parsePhone('(415) 555-2671', 'US'))
+    apiResponse:
+      response:
+        email: "{{ get('mail').address }} | {{ get('mail').name }} | {{ get('mail').suggestion }}"
+        isEmail: "{{ isEmail('ann@example.com') }} {{ isEmail('ann@example') }} {{ parseEmail('ann@example').reason }}"
+        phone: "{{ get('phone').number }} | {{ get('phone').international }} | {{ get('phone').national }} | {{ get('phone').country }}"
+        dutch: "{{ parsePhone('06-12345678', 'NL').number }} {{ parsePhone('0031 6 12345678').kind }} {{ isPhone('06-12345678') }}"
+        iban: "{{ parseIban('nl91abna0417164300').formatted }} {{ isIban('NL91 ABNA 0417 1643 01') }}"
+        card: "{{ parseCard('4242-4242-4242-4242').brand }} {{ parseCard('4242-4242-4242-4242').masked }} {{ isCard('4242 4242 4242 4241') }}"
+        name: "{{ titleCase('  ann  DE VRIES-smith ') }} | {{ capitalize('thank you') }} | {{ initials('Ann de Vries') }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/contact/workflow.yaml" 2> "$TEST_DIR/contact.log") || cat "$TEST_DIR/contact.log"
+contains "a tidy email address, its name and the address that was meant" '"email": "Ann@gmial.com | Ann Lee | Ann@gmail.com"'
+contains "a text that is no email address, with the reason" '"isEmail": "true false the domain example has no ending such as .com"'
+contains "a phone number in each form" '"phone": "+14155552671 | +1 415-555-2671 | (415) 555-2671 | US"'
+contains "a number with a country, its kind, and one without a country code" '"dutch": "+31612345678 mobile false"'
+contains "an IBAN with spaces and one with a wrong check digit" '"iban": "NL91 ABNA 0417 1643 00 false"'
+contains "the brand of a card and its number hidden" '"card": "visa **** **** **** 4242 false"'
+contains "a name with capital letters" '"name": "Ann De Vries-Smith | Thank you | ADV"'
+OUTPUT=$(cd "$TEST_DIR/contact" && mkdir -p bad && sed "s/isEmail('ann@example.com')/validateEmail('ann@example.com')/; s/parsePhone('06-12345678', 'NL')/parsePhone('06-12345678', 'Narnia')/; s/capitalize(/ucfirst(/" \
+    workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate gives the function for validateEmail()" "write isEmail(text)"
+contains "validate gives the function for ucfirst()" "write capitalize(text)"
+contains "validate reports a country that does not exist" 'unknown country "Narnia"'
+
+# Places: coordinates, distances, the nearest places, map links, countries,
+# postal codes and postal addresses.
+mkdir -p "$TEST_DIR/places"
+cat > "$TEST_DIR/places/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: places-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('berlin', '52°31′12″N 13°24′18″E')
+      - "{{ set('shops', [{name: 'Paris', lat: 48.8566, lng: 2.3522}, {name: 'Potsdam', location: '52.4, 13.06'}, {name: 'nowhere'}]) }}"
+      - "{{ set('home', {name: 'Ann Lee', address1: '1600 Amphitheatre Pkwy', town: 'Mountain View', province: 'california', zip: '94043', country: 'usa'}) }}"
+    apiResponse:
+      response:
+        coordinates: "{{ parseCoordinates(get('berlin')).text }} | {{ parseCoordinates('https://www.openstreetmap.org/#map=16/52.52/13.405').lat }} | {{ isCoordinates('Berlin') }}"
+        wrong: "{{ parseCoordinates('151.2, -33.8').reason }}"
+        distance: "{{ distance(get('berlin'), [48.8566, 2.3522]) }} km, {{ distance(get('berlin'), '48.8566, 2.3522', 'mi') }} mi, {{ compass(bearing(get('berlin'), '48.8566, 2.3522')) }}"
+        nearest: "{{ nearest(get('berlin'), get('shops'), 1)[0].name }} {{ nearest(get('berlin'), get('shops'), 1)[0].distance }} {{ len(nearest(get('berlin'), get('shops'), {within: 100, unit: 'mi'})) }}"
+        box: "{{ bounds(get('berlin'), 5).minLat }} {{ bounds(get('berlin'), 5).maxLon }}"
+        map: "{{ mapLink(get('berlin')) }} {{ mapLink('Brandenburg Gate', {service: 'google', from: 'Paris'}) }}"
+        country: "{{ country('Deutschland').code }} {{ country('DE', 'fr').name }} {{ country('nl').currency }} {{ country('JP').timezone }} {{ country('USA').callingCode }} {{ country('Narnia').valid }} {{ len(countries()) }}"
+        postcode: "{{ parsePostcode('sw1a1aa', 'GB').postcode }} | {{ parsePostcode('1012ab', 'Netherlands').postcode }} | {{ isPostcode('123', 'US') }} | {{ parsePostcode('123', 'US').reason }}"
+        address: "{{ checkAddress(get('home')).valid }} {{ checkAddress(get('home')).address.state }} | {{ checkAddress({city: 'Berlin', country: 'DE'}).reason }}"
+        label: "{{ replace(formatAddress(get('home'), {from: 'NL'}), '\n', ' / ') }}"
+        form: "{{ join(addressFields('US').required, ',') }} {{ addressFields('US').labels.postcode }}"
+        phone: "{{ parsePhone('06-12345678', 'Netherlands').number }}"
+        angle: "{{ sin(radians(30)) }} {{ degrees(atan2(1, 1)) }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/places/workflow.yaml" 2> "$TEST_DIR/places.log") || cat "$TEST_DIR/places.log"
+contains "coordinates in degrees and minutes, and in a map link" '"coordinates": "52.52, 13.405 | 52.52 | false"'
+contains "a pair in the wrong order, with the reason" '"wrong": "the latitude 151.2 is over 90: the latitude comes first and the longitude second"'
+contains "a distance in kilometres and miles, and its direction" '"distance": "877.465 km, 545.231 mi, SW"'
+contains "the nearest place of a list, and the ones within a distance" '"nearest": "Potsdam 26.915 1"'
+contains "the box around a place" '"box": "52.475034 13.478974"'
+contains "a map link of a place and of a route" '"map": "https://www.openstreetmap.org/?mlat=52.52&mlon=13.405#map=16/52.52/13.405 https://www.google.com/maps/dir/?api=1&origin=Paris&destination=Brandenburg+Gate"'
+contains "a country by its name, in another language, with its money and time zone" '"country": "DE Allemagne EUR Asia/Tokyo 1 false 252"'
+contains "a postal code in the form of its country, and a wrong one" '"postcode": "SW1A 1AA | 1012 AB | false | 123 is not a ZIP code of US"'
+contains "an address that is checked, and one with parts missing" '"address": "true CA | an address in DE needs a street and a postal code"'
+contains "an address for an envelope from another country" '"label": "Ann Lee / 1600 Amphitheatre Pkwy / MOUNTAIN VIEW, CA 94043 / VERENIGDE STATEN - UNITED STATES"'
+contains "the parts that an address of a country needs" '"form": "street,city,state,postcode ZIP code"'
+contains "a phone number with the name of its country" '"phone": "+31612345678"'
+contains "trigonometry" '"angle": "0.5 45"'
+OUTPUT=$(cd "$TEST_DIR/places" && mkdir -p bad && sed "s/compass(bearing(/compass(azimuth(/; s/'48.8566, 2.3522', 'mi')/'48.8566, 2.3522', 'yards')/; s/isPostcode('123', 'US')/isPostcode('123', 'Narnia')/; s/country('nl').currency/geocode('Berlin')/" \
+    workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate gives the function for azimuth()" "write bearing(from, to)"
+contains "validate reports a unit of distance that kdeps does not know" 'unknown unit "yards"'
+contains "validate reports a country of a postal code that does not exist" 'isPostcode(): unknown country "Narnia"'
+contains "validate says how to find the coordinates of an address" "an http_request step to a geocoding service"
+
+# Text forms: a slug, a file name, name styles, a tidy text, words and
+# sentences, padding, wrapping and indenting.
+mkdir -p "$TEST_DIR/forms"
+cat > "$TEST_DIR/forms/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: forms-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - |
+        set('title', squish('  Crème brûlée:   what can go wrong? '))
+      - set('body', cleanText('It’s a custard, with burnt sugar.   \r\n\r\n\r\n\r\nDr. Lee makes it at 9.5 degrees. Try it!'))
+    apiResponse:
+      response:
+        slug: "{{ slug(title) }} | {{ slug('Hello big world', '_') }} | {{ stripAccents('Zoë Müller') }}"
+        file: "{{ fileName(title + '.md') }} | {{ fileName('../../etc/passwd') }} | {{ fileName('con.txt') }}"
+        names: "{{ camelCase('shipping_address') }} {{ pascalCase('shipping address') }} {{ snakeCase('shippingAddress') }} {{ kebabCase('Shipping Address') }} {{ constantCase('apiKey') }} | {{ sentenceCase('shipping_address') }}"
+        count: "{{ wordCount(body) }} {{ readingTime(body) }} {{ len(lines(body)) }} {{ len(sentences(body)) }} {{ countOf(body, 'it') }} {{ isBlank('  ') }} {{ isBlank(body) }}"
+        first: "{{ sentences(body)[1] }} | {{ truncateWords(body, 3) }} | {{ join(words('Don’t stop, well-known!'), '+') }}"
+        pipe: "{{ title | upper | slug('_') }} {{ body | wordCount }}"
+        pad: "{{ padLeft(42, 6, '0') }} | {{ padRight('Total', 8, '.') }} | {{ center('MENU', 8, '=') }}"
+        wrap: "{{ replace(wrap('Thank you for your order', 12), '\n', ' / ') }} | {{ replace(indent('a\nb', '> '), '\n', ' / ') }} | {{ replace(dedent('    a\n      b'), '\n', ' / ') }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/forms/workflow.yaml" 2> "$TEST_DIR/forms.log") || cat "$TEST_DIR/forms.log"
+contains "a slug, one with another separator, and letters without accents" '"slug": "creme-brulee-what-can-go-wrong | hello_big_world | Zoe Muller"'
+contains "a file name that every system takes" '"file": "Crème brûlée what can go wrong.md | etc-passwd | _con.txt"'
+contains "a name in each style" '"names": "shippingAddress ShippingAddress shipping_address shipping-address API_KEY | Shipping address"'
+contains "words, minutes, lines, sentences, a part and a blank text" '"count": "15 1 3 3 3 true false"'
+contains "a sentence after a short form, the first words, and a list of words" '"first": "Dr. Lee makes it at 9.5 degrees. | It’s a custard... | Don’t+stop+well-known"'
+contains "a value that goes to one function after another, without brackets" '"pipe": "creme_brulee_what_can_go_wrong 15"'
+contains "padding on each side" '"pad": "000042 | Total... | ==MENU=="'
+contains "wrapped, indented and dedented lines" '"wrap": "Thank you / for your / order | > a / > b | a /   b"'
+OUTPUT=$(cd "$TEST_DIR/forms" && mkdir -p bad && sed "s/slug(title)/slugify(title)/; s/padLeft(42, 6, '0')/zfill(42, 6)/; s/wordCount(body)/str_word_count(body)/" \
+    workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate gives the function for slugify()" "write slug(text)"
+contains "validate gives the function for zfill()" "write padLeft(text, 8, '0')"
+contains "validate gives the function for str_word_count()" "write wordCount(text)"
+OUTPUT=$(cd "$TEST_DIR/forms" && sed "s/padLeft(42, 6, '0')/padLeft(42, -1)/" workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" run bad/workflow.yaml 2>&1 || true)
+contains "a width that is not a number says so" "the width is a whole number of 0 or more, not -1"
+
+# Lists of records: the list functions take the name of a field, read numbers
+# in a text, and count the items of a list.
+mkdir -p "$TEST_DIR/lists"
+cat > "$TEST_DIR/lists/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: lists-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('orders', fromCSV('id,city,total\n1,Oslo,30\n2,Bergen,12.5\n3,Oslo,7.5'))
+    apiResponse:
+      response:
+        groups: "{{ join(keys(groupBy(orders, 'city')), ' ') }} {{ len(groupBy(orders, 'city').Oslo) }}"
+        sorted: "{{ join(map(sortBy(orders, 'total'), .id), ' ') }} | {{ join(map(sort(orders, 'total', 'desc'), .id), ' ') }}"
+        totals: "{{ sum(orders, 'total') }} {{ max(orders, 'total') }} {{ min(orders, 'total') }} {{ median(orders, 'total') }} {{ sum(map(orders, .total)) }}"
+        counts: "{{ count(orders) }} {{ count(orders, .city == 'Oslo') }} {{ len(first(orders, 2)) }} {{ last(orders, 2)[0].id }}"
+        places: "{{ indexOf(map(orders, .city), 'Bergen') }} {{ lastIndexOf(map(orders, .city), 'Oslo') }} {{ len(where(orders, 'city', 'Oslo')) }}"
+        range: "{{ 1..4 }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/lists/workflow.yaml" 2> "$TEST_DIR/lists.log") || cat "$TEST_DIR/lists.log"
+contains "groupBy takes the name of a field" '"groups": "Bergen Oslo 2"'
+contains "sortBy and sort take the name of a field and sort numbers in a text as numbers" '"sorted": "3 2 1 | 1 2 3"'
+contains "sum, max, min and median take the name of a field and read numbers in a text" '"totals": "50 30 7.5 12.5 50"'
+contains "count(list) is the number of items, first and last take a number of items" '"counts": "3 2 2 2"'
+contains "indexOf finds a value in a list and where selects by a text" '"places": "1 2 2"'
+contains "a field with only 1..4 is that list" '"range": ['
+OUTPUT=$(cd "$TEST_DIR/lists" && mkdir -p bad && sed "s/sum(orders, 'total')/sum(orders, 'city')/" workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" run bad/workflow.yaml 2>&1 || true)
+contains "a sum of a field that holds no number names the value" '"Oslo" is not a number; sum needs numbers'

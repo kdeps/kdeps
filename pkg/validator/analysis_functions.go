@@ -57,6 +57,38 @@ func detectUnknownFunctions(workflow *domain.Workflow) []AnalysisIssue {
 	return issues
 }
 
+// detectPatternMistakes reports a pattern in quotes that is not valid, a kind
+// that extract() does not have, and replace() or split() with a pattern.
+func detectPatternMistakes(workflow *domain.Workflow) []AnalysisIssue {
+	var issues []AnalysisIssue
+	for _, r := range workflow.Resources {
+		var expressions []string
+		for _, s := range append(resourceExpressionStrings(r), stepStrings(r)...) {
+			blocks, _ := expression.Blocks(s)
+			expressions = append(expressions, blocks...)
+		}
+		for _, s := range bareExpressions(r) {
+			if !strings.Contains(s, "{{") {
+				expressions = append(expressions, s)
+			}
+		}
+		var mistakes, doubts []string
+		for _, e := range expressions {
+			m, d := expression.PatternProblems(e)
+			mistakes, doubts = append(mistakes, m...), append(doubts, d...)
+		}
+		add := func(severity string, messages []string) {
+			slices.Sort(messages)
+			for _, message := range slices.Compact(messages) {
+				issues = append(issues, AnalysisIssue{ActionID: r.ActionID, Severity: severity, Message: message})
+			}
+		}
+		add(severityError, mistakes)
+		add(severityWarning, doubts)
+	}
+	return issues
+}
+
 func unknownFunctionMessage(name string) string {
 	hint := "see https://kdeps.com/reference/expression-functions"
 	if use := otherLanguages(name); use != "" {
@@ -112,8 +144,487 @@ func otherLanguages(name string) string {
 	case "plot", "barchart", "linechart", "piechart", "graph", "svgchart", "drawchart", "tochart", "chartsvg",
 		"sparkline", "histogram":
 		return "chart({type: 'bar', labels: labels, values: values})"
+	case "qrcode", "toqr", "makeqr", "generateqr", "qrsvg", "qrcodesvg", "createqr", "qrimage", "toqrcode":
+		return "qr('https://example.com')"
+	case "ean", "ean13", "ean8", "upc", "upca", "code128", "code39", "tobarcode", "makebarcode", "barcodesvg",
+		"generatebarcode", "datamatrix":
+		return "barcode('5901234123457', {type: 'ean13'})"
 	case "today":
 		return "formatDate(now())"
+	default:
+		return compareNames(name)
+	}
+}
+
+// compareNames is otherLanguages for the functions that compare two values.
+func compareNames(name string) string {
+	switch strings.ToLower(name) {
+	case "compare", "textdiff", "difftext", "unifieddiff", "difflib", "linediff", "worddiff", "strdiff",
+		"redline", "diffwords", "difflines":
+		return "diff(old, new)"
+	case "deepdiff", "jsondiff", "objectdiff", "whatchanged", "changed", "delta", "comparerows", "tablediff",
+		"diffrows", "datadiff":
+		return "changes(old, new, {key: 'id'})"
+	case "levenshtein", "editdistance", "fuzzy", "fuzzymatch", "ratio", "similar", "similartext",
+		"stringsimilarity", "jaccard", "sequencematcher":
+		return "similarity(a, b)"
+	default:
+		return patternNames(name)
+	}
+}
+
+// patternNames is otherLanguages for the functions that get values out of a
+// text with a pattern.
+func patternNames(name string) string {
+	switch strings.ToLower(name) {
+	case "regex", "regexp", "regexmatch", "regexfind", "regexextract", "regex_match", "regex_search", "search",
+		"re_search", "preg_match", "firstmatch", "capture", "regexpextract", "regex_extract":
+		return "match(text, pattern)"
+	case "findall", "regexfindall", "regex_findall", "re_findall", "preg_match_all", "scan", "extractall",
+		"allmatches", "matches", "regexmatches", "captures", "grep":
+		return "matchAll(text, pattern)"
+	case "regex_replace", "regexpreplace", "replaceregex", "replacepattern", "re_sub", "gsub", "sub",
+		"preg_replace", "replaceall", "regexsub", "resub":
+		return "regexReplace(text, pattern, with)"
+	case "regex_split", "regexpsplit", "splitregex", "re_split", "preg_split", "splitpattern":
+		return "regexSplit(text, pattern)"
+	case "emails", "extractemails", "findemails", "getemails", "parseemails":
+		return "extract(text, 'email')"
+	case "urls", "links", "extracturls", "extractlinks", "findurls", "findlinks", "geturls":
+		return "extract(text, 'link')"
+	case "phones", "phonenumbers", "extractphones", "findphones":
+		return "extract(text, 'phone')"
+	case "numbers", "extractnumbers", "findnumbers", "parsenumbers", "digits":
+		return "extract(text, 'number')"
+	case "amounts", "prices", "extractamounts", "parsemoney", "parseprice":
+		return "extract(text, 'amount')"
+	case "dates", "extractdates", "finddates", "parsedates":
+		return "extract(text, 'date')"
+	case "hashtags", "mentions":
+		return "extract(text, 'hashtag')"
+	default:
+		return digestNames(name)
+	}
+}
+
+// digestNames is otherLanguages for the functions that make a hash, a
+// signature, an id or a random value.
+func digestNames(name string) string {
+	switch strings.ToLower(name) {
+	case "md5", "md5sum", "md5hash", "md5hex":
+		return "hash(text, 'md5')"
+	case "sha1", "sha1sum", "sha1hash":
+		return "hash(text, 'sha1')"
+	case "sha512", "sha512sum":
+		return "hash(text, 'sha512')"
+	case "sha256", "sha256sum", "sha256hash", "sha", "checksum", "digest", "hexdigest", "hashlib", "createhash",
+		"hashtext", "fingerprint", "hashcode":
+		return "hash(text)"
+	case "hmacsha1", "hmac_sha1":
+		return "hmac(key, data, 'sha1')"
+	case "hmacsha512", "hmac_sha512":
+		return "hmac(key, data, 'sha512')"
+	case "hmacsha256base64", "hmacbase64":
+		return "hmac(key, data, 'sha256', 'base64')"
+	case "hmac_sha256", "createhmac", "hash_hmac", "hmachex", "hmacdigest", "sign", "signature", "signpayload":
+		return "hmac(key, data)"
+	case "securecompare", "timingsafeequal", "compare_digest", "comparedigest", "constanttimecompare",
+		"constanttimeequal", "hash_equals", "hashequals", "safeequal", "safecompare", "secure_compare":
+		return "secureEqual(a, b)"
+	case "verify", "verifysignature", "checksignature", "validsignature", "verifyhmac":
+		return "secureEqual(signature, hmac(key, data))"
+	case "uuid4", "uuidv4", "uuid_v4", "guid", "newguid", "newid", "nanoid", "generateid", "genid", "randomuuid",
+		"ulid", "cuid", "uniqueid", "uniqid", "newuuid", "generateuuid":
+		return "uuid()"
+	case "uuid7", "uuidv7", "uuid_v7":
+		return "uuid(7)"
+	case "randint", "randomint", "rand", "randrange", "randomnumber", "randomrange", "randominteger", "dice",
+		"rolldice", "randbetween":
+		return "random(1, 6)"
+	case "choice", "randomchoice", "pick", "pickone", "randomitem", "randomelement", "choose", "oneof",
+		"pickrandom", "randompick":
+		return "sample(list)"
+	case "choices", "randomsample", "picksome", "samplesize":
+		return "sample(list, 3)"
+	case "shuffled", "randomize", "randomorder":
+		return "shuffle(list)"
+	case "randomstring", "randstring", "randomcode", "token_hex", "tokenhex", "randomtoken", "randomid",
+		"token_urlsafe", "randomstr", "randompassword", "password", "randombytes", "randomhex":
+		return "randomText(8)"
+	case "otp", "pin", "randomdigits", "randompin", "verificationcode":
+		return "randomText(6, 'digits')"
+	default:
+		return encodingNames(name)
+	}
+}
+
+// encodingNames is otherLanguages for the functions that write a text in
+// another form, and the ones for tokens.
+func encodingNames(name string) string {
+	switch strings.ToLower(name) {
+	case "unix", "unixtime", "timestamp", "epoch", "time_now", "unixtimestamp", "currenttime":
+		return "now().Unix()"
+	case "url_decode", "unquote", "decodeuricomponent", "decodeuri", "urlunescape", "unescape", "queryunescape",
+		"unquote_plus", "rawurldecode":
+		return "urldecode(text)"
+	case "url_encode", "quote", "encodeuricomponent", "encodeuri", "urlescape", "queryescape", "quote_plus",
+		"rawurlencode", "urlquote":
+		return "urlencode(text)"
+	case "b64encode", "btoa", "base64encode", "base64_encode", "base64", "b64", "encodebase64":
+		return "toBase64(text)"
+	case "b64decode", "atob", "base64decode", "base64_decode", "decodebase64", "unbase64":
+		return "fromBase64(text)"
+	case "base64url", "base64urlencode", "urlsafe_b64encode", "tobase64uri", "b64url", "base64url_encode":
+		return "toBase64Url(text)"
+	case "base64urldecode", "urlsafe_b64decode", "frombase64uri", "base64url_decode":
+		return "fromBase64Url(text)"
+	case "hex", "hexlify", "bin2hex", "hexencode", "tohexstring", "hexstring":
+		return "toHex(text)"
+	case "unhexlify", "hex2bin", "hexdecode", "unhex":
+		return "fromHex(text)"
+	case "jwtsign", "jwt_encode", "jwtencode", "signjwt", "createjwt", "signtoken", "createtoken", "jwt_sign",
+		"encodejwt", "makejwt", "jwttoken", "generatejwt", "generatetoken":
+		return "jwt({sub: 'ann'}, secret('JWT_SECRET'), {expires: '1h'})"
+	case "jwt_verify", "verifyjwt", "jwtvalidate", "verifytoken", "checkjwt", "validatejwt", "validatetoken",
+		"jwtcheck", "jwtvalid", "checktoken":
+		return "jwtVerify(token, secret('JWT_SECRET')).valid"
+	case "jwt_decode", "decodejwt", "parsejwt", "jwtparse", "jwtclaims", "jwtpayload", "decodetoken", "parsetoken":
+		return "jwtVerify(token, secret('JWT_SECRET')).claims, or jwtDecode(token).claims without a check"
+	default:
+		return addressNames(name)
+	}
+}
+
+// addressNames is otherLanguages for the functions that work with a web
+// address.
+func addressNames(name string) string {
+	switch strings.ToLower(name) {
+	case "parseurl", "parse_url", "urlparse", "urlsplit", "url", "newurl", "parseuri", "uri", "urlparts",
+		"spliturl", "url_parse":
+		return "urlParse(address).host"
+	case "hostname", "gethost", "gethostname", "host", "urlhost", "hostof":
+		return "urlParse(address).host"
+	case "domain", "getdomain", "domainof", "rootdomain", "basedomain", "tld", "tldextract", "registereddomain":
+		return "urlParse(address).domain"
+	case "urljoin", "url_join", "joinurl", "resolveurl", "urlresolve", "absoluteurl", "absurl", "abs_url",
+		"toabsolute", "makeabsolute", "resolve", "urlfor":
+		return "urlJoin(page, link)"
+	case "buildurl", "build_url", "makeurl", "createurl", "formaturl", "urlunparse", "addquery", "withquery",
+		"addparams", "setquery", "addqueryparams", "appendquery", "urlwithparams", "url_for":
+		return "urlBuild('https://example.com/search', {query: {q: 'red shoes'}})"
+	case "querystring", "http_build_query", "buildquery", "toquery", "toquerystring", "encodequery",
+		"urlencodeparams", "encodeparams", "qs", "urlsearchparams", "tourlparams", "build_query":
+		return "queryString({q: 'red shoes', page: 2})"
+	case "parse_qs", "parseqs", "parse_str", "queryparse", "parsequerystring", "fromquery", "queryparams",
+		"getqueryparams", "parse_qsl", "fromquerystring", "getparams", "urlparams":
+		return "parseQuery(text)"
+	case "normalizeurl", "normalize_url", "canonicalurl", "canonicalize", "cleanurl", "striptracking",
+		"removeutm", "stripquery", "urlnormalize", "normalizelink", "canonical":
+		return "urlClean(address)"
+	case "isvalidurl", "validurl", "is_url", "validateurl", "islink", "ishttpurl", "isuri", "isweburl",
+		"checkurl", "urlvalid":
+		return "isUrl(text)"
+	case "pathescape", "encodepath", "escapepath", "urlpathencode", "encodeuripath":
+		return "urlencode(text, 'path')"
+	default:
+		return amountNames(name)
+	}
+}
+
+// amountNames is otherLanguages for the functions that write an amount for a
+// person to read: money, a percentage, a size, a length of time.
+func amountNames(name string) string {
+	switch strings.ToLower(name) {
+	case "money", "currency", "formatcurrency", "tocurrency", "currencyformat", "format_currency", "asmoney",
+		"tomoney", "formatprice", "number_to_currency", "dollars", "euros", "price", "format_money":
+		return "formatMoney(amount, 'EUR')"
+	case "percent", "percentage", "topercent", "formatpercentage", "aspercent", "pct", "format_percent",
+		"number_to_percentage", "topercentage":
+		return "formatPercent(0.256)"
+	case "filesize", "bytes", "humanbytes", "formatsize", "humansize", "prettybytes", "humanfilesize",
+		"humanize", "naturalsize", "formatfilesize", "bytestosize", "number_to_human_size", "sizeformat",
+		"filesizeformat", "format_bytes", "humanreadablesize":
+		return "formatBytes(size)"
+	case "parsesize", "tobytes", "parsefilesize", "sizetobytes", "parse_bytes", "parse_size":
+		return "parseBytes('1.5 MB')"
+	case "ago", "fromnow", "relativetime", "timesince", "naturaltime", "humanizetime", "time_ago",
+		"time_ago_in_words", "formatdistance", "formatdistancetonow", "relative", "timeuntil", "since",
+		"reltime", "relativedate", "formatrelative", "tonow":
+		return "timeAgo(date)"
+	case "humanizeduration", "prettyduration", "durationtext", "prettyms", "formatseconds", "secondstotime",
+		"humanduration", "formatelapsed", "elapsed", "format_duration", "durationformat", "formattime",
+		"prettytime", "secondstohms", "tohhmmss", "hhmmss":
+		return "formatDuration(duration('90m')), or formatDuration(seconds, 'clock') for 1:30:00"
+	case "datediff", "date_diff", "daysbetween", "diffdays", "daysuntil", "dayssince", "timediff",
+		"diffindays", "differenceindays", "datedif", "monthsbetween", "hoursbetween", "days_between",
+		"daydiff", "datedelta", "timedelta", "differenceinhours", "differenceinmonths":
+		return "dateDiff(from, to) for the days, or dateDiff(from, to, 'hours')"
+	case "unitconvert", "convertunit", "convertunits", "tounit", "units", "unit", "convert_unit", "milestokm",
+		"kmtomiles", "kgtolb", "lbtokg", "convertto":
+		return "convert(5, 'mi', 'km')"
+	case "celsius", "fahrenheit", "tocelsius", "tofahrenheit", "ctof", "ftoc", "celsiustofahrenheit",
+		"fahrenheittocelsius":
+		return "convert(20, 'c', 'f')"
+	case "pluralize", "pluralise", "ngettext", "inflect", "pluralform", "count_noun", "pluralword":
+		return "plural(count, 'file')"
+	case "ordinalize", "nth", "toordinal", "ordinalsuffix", "withordinal", "ordinal_suffix":
+		return "ordinal(3)"
+	default:
+		return mathNames(name)
+	}
+}
+
+// mathNames is otherLanguages for the functions that read a number or
+// calculate with one.
+func mathNames(name string) string {
+	switch strings.ToLower(name) {
+	case "parseint", "atoi", "toint", "to_i", "integer", "tointeger", "trunc", "intval":
+		return "int(value)"
+	case "parsefloat", "atof", "tofloat", "to_f", "number", "tonumber", "num", "numeric", "decimal", "floatval",
+		"todecimal", "to_number":
+		return "float(text), or parseNumber(text) for a number as people write it, such as '1,234.50'"
+	case "parselocalenumber", "unformat", "parsecurrency", "parsedecimal", "parse_number", "readnumber",
+		"cleannumber", "numberfromtext":
+		return "parseNumber(text)"
+	case "pow", "power", "exponent":
+		return "base ** exponent, as in 2 ** 10"
+	case "avg", "average", "avrg", "arithmeticmean":
+		return "mean(list)"
+	case "abbreviate", "shortnumber", "humannumber", "humanizenumber", "abbreviatenumber", "nformatter",
+		"intword", "numerize", "kformat", "formatcompact", "number_to_human", "compactnumber", "compact",
+		"shortennumber":
+		return "formatNumber(number, 'compact')"
+	case "minmax", "limit", "bound", "constrain", "clip", "between":
+		return "clamp(value, 0, 100)"
+	case "div", "intdiv", "floordiv", "divmod", "quotient", "floordivide":
+		return "int(a / b)"
+	case "mod", "modulo", "remainder", "fmod":
+		return "a % b"
+	case "squareroot", "math_sqrt", "root":
+		return "sqrt(number)"
+	default:
+		return contactNames(name)
+	}
+}
+
+// contactNames is otherLanguages for the functions that check and tidy an
+// email address, a phone number, an IBAN, a card number and a name.
+func contactNames(name string) string {
+	switch strings.ToLower(name) {
+	case "validemail", "isvalidemail", "validateemail", "is_email", "checkemail", "emailvalid", "isemailaddress",
+		"validate_email", "email_valid", "isemailvalid":
+		return "isEmail(text)"
+	case "email", "emailparse", "parseaddress", "parseaddr", "normalizeemail", "normalize_email", "cleanemail",
+		"emailaddress", "emailparts", "tidyemail", "canonicalemail":
+		return "parseEmail(text).address"
+	case "emaildomain", "domainofemail", "maildomain", "getemaildomain":
+		return "parseEmail(text).domain"
+	case "validphone", "isvalidphone", "validatephone", "is_phone", "checkphone", "isphonenumber", "isvalidnumber",
+		"ismobilephone", "ismobile", "isvalidphonenumber", "is_valid_number", "validphonenumber":
+		return "isPhone(text, 'US'), or isPhone(text) for a number with a country code"
+	case "phone", "phoneparse", "parsephonenumber", "phonenumber", "formatphone", "formatphonenumber",
+		"normalizephone", "normalizephonenumber", "e164", "toe164", "format_number", "cleanphone", "tidyphone",
+		"phonenumbers", "libphonenumber", "phoneformat", "parse_phone", "format_phone":
+		return "parsePhone(text, 'US').number for +14155552671, or .international or .national"
+	case "iban", "ibanparse", "formatiban", "normalizeiban", "cleaniban", "ibantools", "iban_parse":
+		return "parseIban(text).iban"
+	case "validiban", "isvalidiban", "validateiban", "is_iban", "checkiban", "ibancheck", "ibanvalid":
+		return "isIban(text)"
+	case "luhn", "luhncheck", "isluhn", "iscreditcard", "validcard", "isvalidcard", "validatecard",
+		"iscardnumber", "is_credit_card", "validatecreditcard", "creditcardvalid", "checkluhn", "luhnvalid":
+		return "isCard(text)"
+	case "card", "cardparse", "creditcard", "cardtype", "cardbrand", "getcardtype", "creditcardtype",
+		"detectcardtype", "cardnumber", "maskcard":
+		return "parseCard(text).brand, or .masked for **** **** **** 4242"
+	case "title", "totitle", "totitlecase", "titleize", "titlecase", "propercase", "proper", "namecase",
+		"startcase", "capitalizewords", "ucwords", "capwords", "capitalizeall", "humanname":
+		return "titleCase(text)"
+	case "ucfirst", "upperfirst", "capitalise", "capfirst", "upcasefirst", "firstupper", "capitalizefirst":
+		return "capitalize(text)"
+	case "acronym", "getinitials", "nameinitials", "abbreviation", "abbr", "monogram":
+		return "initials(name)"
+	default:
+		return placeNames(name)
+	}
+}
+
+// placeNames is otherLanguages for the functions for coordinates, distances,
+// map links, countries, postal codes and postal addresses.
+func placeNames(name string) string {
+	switch strings.ToLower(name) {
+	case "haversine", "geodistance", "geo_distance", "distancebetween", "getdistance", "greatcircle",
+		"greatcircledistance", "calcdistance", "calculatedistance", "st_distance", "distanceto", "distancekm",
+		"geodesic", "vincenty", "distancefrom", "distanceinkm", "distancemiles":
+		return "distance(from, to), or distance(from, to, 'mi') for miles"
+	case "parselatlng", "parselatlon", "latlng", "latlon", "coordinates", "parsecoords", "parsecoordinate",
+		"coords", "parselocation", "todecimaldegrees", "dmstodecimal", "dms", "parsedms", "geopoint", "point",
+		"parsegeo", "latitude", "longitude", "coordinate", "parsepoint":
+		return "parseCoordinates(text).lat and .lon"
+	case "iscoordinate", "validcoordinates", "isvalidcoordinates", "islatlng", "islatlong", "validatecoordinates",
+		"islatlon", "is_coordinates":
+		return "isCoordinates(text)"
+	case "heading", "direction", "initialbearing", "azimuth", "getbearing", "rhumbbearing":
+		return "bearing(from, to), and compass(degrees) for N, NE, E ..."
+	case "cardinal", "compassdirection", "cardinaldirection", "tocompass", "degreestocompass", "winddirection":
+		return "compass(degrees)"
+	case "closest", "nearby", "findnearest", "near", "sortbydistance", "orderbydistance", "withinradius",
+		"geonear", "inradius", "geowithin", "geofilter", "findnearby", "nearestto", "closestto":
+		return "nearest(place, list), or nearest(place, list, {within: 5, count: 3})"
+	case "boundingbox", "bbox", "getbounds", "geobox", "boundsofdistance", "getboundsofdistance", "envelope":
+		return "bounds(place, radius)"
+	case "maplink", "mapurl", "googlemaps", "googlemapslink", "gmaps", "openstreetmap", "osmlink", "maps",
+		"maplinkfor", "directions", "directionslink", "routelink", "map", "staticmap", "geouri":
+		return "mapLink(place), or mapLink(place, {service: 'google', from: start}) for a route"
+	case "geocode", "geocoder", "reversegeocode", "reverse_geocode", "geolocate", "lookupaddress",
+		"addresstocoordinates", "geocodeaddress", "nominatim", "forwardgeocode", "latlngfromaddress":
+		return "an http_request step to a geocoding service: see https://kdeps.com/workflow/places#find-the-coordinates-of-an-address"
+	default:
+		return countryNames(name)
+	}
+}
+
+// countryNames is otherLanguages for the functions for countries, postal
+// codes and postal addresses, and for trigonometry.
+func countryNames(name string) string {
+	switch strings.ToLower(name) {
+	case "countryname", "getcountry", "countrybycode", "countryinfo", "getcountryname", "countrycode",
+		"getcountrycode", "isocountry", "iso3166", "countryfromcode", "lookupcountry", "pycountry", "tocountrycode",
+		"alpha2", "alpha3", "countryiso", "countrycodeof":
+		return "country(text).name and .code, or country(text, 'fr').name for the name in French"
+	case "flag", "countryflag", "flagemoji", "getflag", "emojiflag", "flagof":
+		return "country(text).flag"
+	case "currencyof", "countrycurrency", "getcurrency", "currencyforcountry", "currencycode":
+		return "country(text).currency"
+	case "callingcode", "dialcode", "countrycallingcode", "dialingcode", "phoneprefix", "phonecode":
+		return "country(text).callingCode"
+	case "timezoneof", "countrytimezone", "timezonesof", "countrytimezones", "timezonesforcountry", "tzof",
+		"gettimezones", "country_timezones":
+		return "country(text).timezone, or .timezones for all of them"
+	case "continent", "continentof", "getcontinent", "region":
+		return "country(text).continent"
+	case "countrylist", "listcountries", "allcountries", "getcountries", "countryoptions", "countrynames":
+		return "countries(), or countries('fr') for the names in French"
+	case "validpostcode", "isvalidpostcode", "validatepostcode", "iszip", "iszipcode", "isvalidzip", "validzip",
+		"validatezip", "ispostalcode", "validatepostalcode", "isvalidpostalcode", "validpostalcode", "checkpostcode",
+		"checkzip", "validatezipcode", "is_postcode":
+		return "isPostcode(text, 'US')"
+	case "postcode", "zip", "zipcode", "postalcode", "formatpostcode", "normalizepostcode", "parsezip",
+		"formatzip", "normalizezip", "parsepostalcode", "formatpostalcode", "tidypostcode", "cleanpostcode":
+		return "parsePostcode(text, 'GB').postcode"
+	case "validateaddress", "validaddress", "isvalidaddress", "isaddress", "verifyaddress", "addressvalid",
+		"normalizeaddress", "parseaddress", "cleanaddress", "tidyaddress", "address", "standardizeaddress":
+		return "checkAddress({street: ..., city: ..., postcode: ..., country: ...})"
+	case "addressformat", "postaladdress", "formatpostaladdress", "addresslabel", "mailinglabel", "addresslines",
+		"format_address", "addresstext", "addresstostring", "envelope_address", "postallabel":
+		return "formatAddress(record), or formatAddress(record, {from: 'NL'}) for an envelope"
+	case "addressform", "addressformat_fields", "getaddressfields", "addressschema", "states", "statesof",
+		"provinces", "subdivisions", "liststates", "getstates", "usstates", "regionsof":
+		return "addressFields('US').fields, .required, .labels and .states"
+	case "sine", "cosine", "tangent", "arcsin", "arccos", "arctan", "arctan2":
+		return "sin(), cos(), tan(), asin(), acos(), atan() and atan2(y, x), with the angle in radians"
+	case "torad", "toradians", "deg2rad", "degtorad", "rad":
+		return "radians(degrees)"
+	case "todeg", "todegrees", "rad2deg", "radtodeg", "deg":
+		return "degrees(radians)"
+	case "ln", "naturallog", "loge":
+		return "log(number)"
+	case "math_pi", "pi_":
+		return "pi()"
+	default:
+		return shapeNames(name)
+	}
+}
+
+// shapeNames is otherLanguages for the functions that give a text another
+// form: slugs, file names, name styles, padding, wrapping, and the words,
+// sentences and lines of a text.
+func shapeNames(name string) string {
+	switch strings.ToLower(name) {
+	case "slugify", "toslug", "urlize", "parameterize", "urlslug", "permalink", "slugger", "seoname", "urlname",
+		"makeslug", "str_slug", "sluggify":
+		return "slug(text)"
+	case "sanitizefilename", "safefilename", "sanitize_filename", "cleanfilename", "validfilename", "tofilename",
+		"securefilename", "secure_filename", "filenamify", "safename", "sanitizefile", "safe_filename":
+		return "fileName(text)"
+	case "removeaccents", "unaccent", "deburr", "removediacritics", "stripdiacritics", "transliterate",
+		"unidecode", "toascii", "ascii", "asciifold", "asciifolding", "normalizeaccents", "latinize",
+		"remove_accents", "strip_accents", "foldaccents":
+		return "stripAccents(text)"
+	case "camelize", "tocamelcase", "lowercamelcase", "camel", "camel_case", "lowerfirstcamel":
+		return "camelCase(text)"
+	case "uppercamelcase", "topascalcase", "classify", "studlycase", "studly", "pascal", "pascal_case",
+		"capitalcase", "uppercamel":
+		return "pascalCase(text)"
+	case "underscore", "tosnakecase", "snake_case", "snake", "underscored", "snakeize", "decamelize":
+		return "snakeCase(text)"
+	case "dasherize", "hyphenate", "paramcase", "tokebabcase", "kebab", "kebab_case", "dashcase", "spinalcase",
+		"lispcase", "dashed", "hyphencase":
+		return "kebabCase(text)"
+	case "screamingsnakecase", "uppersnakecase", "macrocase", "toconstantcase", "upper_snake_case",
+		"screaming_snake_case", "constcase", "envcase", "screamingsnake":
+		return "constantCase(text)"
+	case "tosentencecase", "labelize", "tolabel", "unslug", "deslugify", "unslugify", "humanizename",
+		"sentence_case", "tolabeltext", "fieldlabel":
+		return "sentenceCase(text) for 'First name', or titleCase(text) for 'First Name'"
+	case "splitwords", "tokenize", "wordlist", "towords", "word_tokenize", "getwords", "splitintowords":
+		return "words(text)"
+	case "countwords", "wordscount", "numwords", "word_count", "str_word_count", "wc", "wordcounter",
+		"numberofwords", "wordlength":
+		return "wordCount(text)"
+	case "splitsentences", "sentencesplit", "sent_tokenize", "tosentences", "sentencetokenize", "getsentences",
+		"splitintosentences":
+		return "sentences(text)"
+	case "splitlines", "tolines", "linesof", "getlines", "readlines", "str_lines", "eachline", "splitnewlines":
+		return "lines(text)"
+	default:
+		return layoutNames(name)
+	}
+}
+
+// layoutNames is otherLanguages for the functions that count, cut, pad, wrap
+// and tidy a text.
+func layoutNames(name string) string {
+	switch strings.ToLower(name) {
+	case "readtime", "readingminutes", "timetoread", "minutestoread", "estimatereadingtime", "reading_time",
+		"readduration":
+		return "readingTime(text) for the minutes, or readingTime(text, 250) for 250 words a minute"
+	case "excerpt", "limitwords", "firstwords", "wordlimit", "trimwords", "wp_trim_words", "truncate_words",
+		"wordtruncate", "ellipsis", "ellipsize", "summaryof", "teaser":
+		return "truncateWords(text, 20) for 20 words, or truncate(text, 80) for 80 characters"
+	case "padstart", "lpad", "leftpad", "pad", "zfill", "zeropad", "padzero", "rjust", "str_pad", "leadingzeros",
+		"pad_left", "padzeros", "zeropadded", "left_pad":
+		return "padLeft(text, 8, '0')"
+	case "padend", "rpad", "rightpad", "ljust", "pad_right", "right_pad":
+		return "padRight(text, 8)"
+	case "centre", "padboth", "centertext", "aligncenter", "centered", "pad_both":
+		return "center(text, 20)"
+	case "wordwrap", "textwrap", "wraptext", "word_wrap", "fold", "linewrap", "hardwrap", "wraplines", "wrapwords":
+		return "wrap(text, 72)"
+	case "indenttext", "addindent", "prefixlines", "indentlines", "indentby", "indent_text":
+		return "indent(text, 2), or indent(text, '> ') for a text before each line"
+	case "unindent", "outdent", "stripindent", "trimindent", "removeindent", "strip_heredoc", "undent",
+		"stripmargin", "trimmargin":
+		return "dedent(text)"
+	case "collapsewhitespace", "normalizewhitespace", "normalizespace", "normalizespaces", "removeextraspaces",
+		"collapsespaces", "singlespace", "compactspaces", "cleanwhitespace", "condense", "trimall",
+		"normalize_space", "collapse_whitespace", "squeeze", "onespace":
+		return "squish(text)"
+	case "sanitizetext", "tidytext", "cleanup", "removecontrolchars", "stripcontrol", "removeinvisible",
+		"normalizetext", "normalizenewlines", "normalizelineendings", "removezerowidth", "clean", "tidy",
+		"clean_text", "cleanstring", "stripcontrolchars":
+		return "cleanText(text) to keep the lines, or squish(text) for one line"
+	case "occurrences", "countoccurrences", "substr_count", "substrcount", "countsubstring", "countmatches",
+		"countchar", "numoccurrences", "timesin", "count_of", "countstr":
+		return "countOf(text, part)"
+	case "blank", "isnullorwhitespace", "isnullorempty", "iswhitespace", "is_blank", "isblankorempty",
+		"isemptyorwhitespace", "nullorblank":
+		return "isBlank(value)"
+	case "present", "ispresent", "isnotblank", "notblank", "hasvalue", "hastext", "isnotempty":
+		return "!isBlank(value)"
+	case "strrev", "reversestring", "reversetext", "reversestr", "stringreverse":
+		return "join(reverse(split(text, '')), '')"
+	case "chars", "characters", "tochars", "chararray", "tochararray", "str_split", "letters":
+		return "split(text, '')"
 	default:
 		return ""
 	}

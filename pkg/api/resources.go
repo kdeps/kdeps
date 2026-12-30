@@ -81,6 +81,7 @@ const (
 	argFollowRedirects = "followRedirects"
 	argHTTPQuery       = "query"
 	argTLS             = "tls"
+	argPages           = "pages"
 
 	msgSearchNeedQuery = "search_local: give a query (or a glob) to search for"
 	msgURLRequired     = "URL is required"
@@ -150,6 +151,9 @@ func HTTPRequest(ctx context.Context, args map[string]any) (string, error) {
 	if config.TLS, err = objectArg[domain.HTTPTLSConfig](args, argTLS); err != nil {
 		return "", err
 	}
+	if err = pagesArg(config, args); err != nil {
+		return "", err
+	}
 	findHTTPFiles(ctx, config)
 	if config.URL == "" {
 		return "", errors.New(msgURLRequired)
@@ -167,6 +171,64 @@ func HTTPRequest(ctx context.Context, args map[string]any) (string, error) {
 		return "", err
 	}
 	return marshalIndent(result)
+}
+
+// pagesArg sets config.Pages from pages: true, a number of pages or a block.
+// false and an unset input leave it nil.
+func pagesArg(config *domain.HTTPClientConfig, args map[string]any) error {
+	raw := args[argPages]
+	if text, isText := raw.(string); isText {
+		raw = pagesFlagText(text)
+	}
+	var limit int
+	switch value := raw.(type) {
+	case nil:
+		return nil
+	case bool:
+		if value {
+			config.Pages = &domain.PagesConfig{}
+		}
+		return nil
+	case int:
+		limit = value
+	case float64:
+		limit = int(value)
+		if value != float64(limit) {
+			return pagesFormError(raw)
+		}
+	case map[string]any:
+		var err error
+		config.Pages, err = objectArg[domain.PagesConfig](args, argPages)
+		return err
+	default:
+		return pagesFormError(raw)
+	}
+	if limit < 1 {
+		return fmt.Errorf("pages: %d is not a number of pages above 0", limit)
+	}
+	config.Pages = &domain.PagesConfig{Max: limit}
+	return nil
+}
+
+// pagesFlagText is the value that a text stands for: a template gives "true" or
+// "10" as text, and an unset input is "".
+func pagesFlagText(text string) any {
+	text = strings.TrimSpace(text)
+	if flag, err := strconv.ParseBool(text); err == nil {
+		return flag
+	}
+	if limit, err := strconv.Atoi(text); err == nil {
+		return limit
+	}
+	if text == "" {
+		return nil
+	}
+	return text
+}
+
+func pagesFormError(raw any) error {
+	return fmt.Errorf("pages: want true, a number of pages or a block (keys: %s), got %v",
+		strings.Join(yamlKeys(domain.PagesConfig{}), ", "), raw)
 }
 
 // findHTTPFiles finds the files that the request sends or reads.
@@ -257,7 +319,7 @@ func textDurations(raw any) any {
 		return raw
 	}
 	out := maps.Clone(block)
-	for _, key := range []string{"backoff", "maxBackoff", "ttl"} {
+	for _, key := range []string{"backoff", "maxBackoff", "ttl", "wait"} {
 		switch v := out[key].(type) {
 		case float64, int:
 			out[key] = fmt.Sprint(v)
@@ -271,8 +333,9 @@ func yamlKeys(v any) []string {
 	t := reflect.TypeOf(v)
 	keys := make([]string, 0, t.NumField())
 	for i := range t.NumField() {
-		name, _, _ := strings.Cut(t.Field(i).Tag.Get("yaml"), ",")
-		keys = append(keys, name)
+		if name, _, _ := strings.Cut(t.Field(i).Tag.Get("yaml"), ","); name != "" {
+			keys = append(keys, name)
+		}
 	}
 	return keys
 }

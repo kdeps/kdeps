@@ -37,20 +37,26 @@ component:
 
 ```bash
 kdeps run examples/config-namespace
-curl http://localhost:16395/api/v1/config
+curl http://localhost:16395/api/v1/config \
+  -H "Authorization: Bearer $(kdeps config --token)"
 ```
 
-Expected response:
+Expected response (the `data` part):
 
 ```json
 {
   "workflow_name": "config-namespace",
   "workflow_version": "1.0.0",
-  "model": "llama3.2",
   "timezone": "UTC",
-  "model_from_exec": "llama3.2"
+  "model_from_exec": {
+    "stdout": "llama3.2\n",
+    "exitCode": 0,
+    "success": true
+  }
 }
 ```
+
+`timezone` is `UTC`, the fallback of `get()`, until `defaults.timezone` has a value in `~/.kdeps/config.yaml`. `model_from_exec` is the full result of the `exec` step; the model name is in `stdout`.
 
 ## Configuration
 

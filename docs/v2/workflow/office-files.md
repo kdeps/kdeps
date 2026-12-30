@@ -114,11 +114,13 @@ The other sheets, the styles and the charts of the file stay.
 ```yaml
 # resources/save.yaml
 actionId: save
+flow:
+  requires: [answer]         # the step that writes the text
 component:
   name: word_write
   with:
     file_path: data/report.docx
-    content: "{{ output('answer') }}"
+    content: "{{ get('answer') }}"
 ```
 
 </div>
@@ -199,7 +201,7 @@ component:
 
 </div>
 
-`fromJSON(output('load')).documents` is a list. Each item has `content` and `metadata`. An Excel file gives one item for each row, with `sheet` and `row` in its `metadata`. A presentation gives one item for each slide.
+`fromJSON(get('load')).documents` is a list. Each item has `content` and `metadata`. An Excel file gives one item for each row, with `sheet` and `row` in its `metadata`. A presentation gives one item for each slide.
 
 ## How values look
 
@@ -222,5 +224,6 @@ component:
 
 - [Make a report](/workflow/reports) - group rows, and make a table or a CSV download
 - [Tool reference](/reference/agent-loop/tool-reference) - the tools of a chat
+- [Compare two versions](/workflow/compare) - what changed between two Word files or two Excel files
 - [Watch for changes](/workflow/watch) - start a run for each new file in a folder
 - [`load_document` reference](/reference/resources/loader) - every input and option

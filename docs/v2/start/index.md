@@ -1,11 +1,12 @@
 ---
 title: What is kdeps?
-description: kdeps runs AI agents on your own computer or server. You write what an agent does in YAML files, and kdeps runs them, with local models by default.
+description: kdeps is an open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own machine, with a local model by default.
+searchWords: getting started introduction intro overview what is kdeps about
 ---
 
 # What is kdeps?
 
-kdeps runs AI agents on your own computer or server. You write what an agent does in YAML files. kdeps runs the files, with a local model by default, so your data stays on your machine.
+kdeps is an open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own computer or server, with a local model by default, so your data stays on your machine.
 
 ```text
 an event starts a run  ->  the steps run  ->  the answer goes out
@@ -41,7 +42,9 @@ The [Glossary](/reference/glossary) has every term.
 - **It runs on your hardware.** Local models are the default. Nothing leaves your network unless a step sends it.
 - **It has no bill for each call.** kdeps is open source, and a local model costs the electricity that it uses.
 - **You can review it.** The logic is YAML in git. The steps run in a fixed order, and checks run before the model.
-- **It ships as one unit.** The same files become a container image, one binary, or a bootable ISO.
+- **It ships as one unit.** The same files become a container image, one binary with the model inside, or a bootable ISO.
+
+kdeps is not the best tool for each task. It has no visual editor, and a local model is weaker than the largest cloud models. [Why kdeps?](/start/why-kdeps) says when another tool is better.
 
 You can also use a cloud model, such as Claude or GPT. That is one setting on your machine.
 
@@ -54,6 +57,5 @@ You can also use a cloud model, such as Claude or GPT. That is one setting on yo
 
 ## Read next
 
-- [Full text](/reference/start/) - the complete page, with the smallest example
 - [Why kdeps?](/start/why-kdeps) - when a workflow is the correct tool
 - [Examples](/examples/) - complete projects that you can copy

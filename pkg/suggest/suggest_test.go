@@ -51,3 +51,13 @@ func TestHint(t *testing.T) {
 	assert.Equal(t, `; did you mean "fetch"?`, suggest.Hint("fetchh", []string{"fetch", "llm"}))
 	assert.Empty(t, suggest.Hint("weather", []string{"fetch", "llm"}))
 }
+
+func TestContaining(t *testing.T) {
+	names := []string{"email_send", "sql", "email_read", "email_send", "Email", "a1", "a2"}
+	assert.Equal(t, []string{"Email", "email_read", "email_send"}, suggest.Containing("email", names))
+	assert.Equal(t, []string{"email_read", "email_send"}, suggest.Containing("EMAIL_", names), "case is ignored")
+	assert.Empty(t, suggest.Containing("sql", names), "the name itself is not another name")
+	assert.Empty(t, suggest.Containing("a", names), "too short to be a word of a name")
+	many := []string{"sql_1", "sql_2", "sql_3", "sql_4", "sql_5", "sql_6", "sql_7"}
+	assert.Len(t, suggest.Containing("sql", many), 6)
+}

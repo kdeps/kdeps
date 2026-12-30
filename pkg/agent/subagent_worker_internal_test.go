@@ -58,6 +58,7 @@ type workerStreamer struct {
 	together int32
 	met      chan struct{}
 	results  string
+	models   []string // the model and base URL of each call of a subagent
 	onCall   func(tool string, took time.Duration, err error)
 }
 
@@ -105,6 +106,7 @@ func (s *workerStreamer) StreamChat(
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.systems = append(s.systems, text)
+	s.models = append(s.models, cfg.Model+" "+cfg.BaseURL)
 	if s.made == nil {
 		s.made = map[int]int{}
 	}
@@ -346,4 +348,56 @@ func TestWorkerApprover_AsksOneAtATime(t *testing.T) {
 		wg.Go(func() { assert.Equal(t, ApproveOnce, ask(ApprovalRequest{})) })
 	}
 	wg.Wait()
+}
+
+// rotation is the NextModel of a chat with two routes.
+func rotation() func() (string, string, string) {
+	var n atomic.Int32
+	return func() (string, string, string) {
+		if n.Add(1)%2 == 1 {
+			return "qwen-a", "openai", "http://10.0.0.1/v1"
+		}
+		return "qwen-b", "openai", "http://10.0.0.2/v1"
+	}
+}
+
+func TestSubagents_EachGetsTheNextRoute(t *testing.T) {
+	gitRepo(t)
+	count := func(s *workerStreamer) map[string]int {
+		seen := map[string]int{}
+		for _, m := range s.models {
+			seen[m]++
+		}
+		return seen
+	}
+	plans := make([][]domain.StreamedToolCall, 4)
+	run := func(cfg Config) *workerStreamer {
+		s := &workerStreamer{plans: plans}
+		reg := tools.NewRegistry()
+		RegisterBuiltinTools(t.Context(), reg)
+		cfg.Model, cfg.Backend, cfg.BaseURL, cfg.Streamer = "qwen-a", "openai", "http://10.0.0.1/v1", s
+		cfg.PermissionMode = PermissionDangerFullAccess
+		l := New(t.Context(), executor.NewEngine(t.Context(), nil), newTestWorkflowForSession(), reg, cfg)
+		_, err := l.RunStreaming(t.Context(), "start them", io.Discard)
+		require.NoError(t, err)
+		return s
+	}
+	two := map[string]int{"qwen-a http://10.0.0.1/v1": 2, "qwen-b http://10.0.0.2/v1": 2}
+	work := &domain.LoopSubagents{Tools: domain.SubagentToolsAll}
+	assert.Equal(t, two, count(run(Config{NextModel: rotation(), Subagents: work})), "subagents that work")
+	assert.Equal(t, two, count(run(Config{NextModel: rotation()})), "subagents that only read")
+	assert.Equal(t, map[string]int{"qwen-a http://10.0.0.1/v1": 4}, count(run(Config{Subagents: work})),
+		"without the router, all use the model of the chat")
+	none := func() (string, string, string) { return "", "", "" }
+	assert.Equal(t, map[string]int{"qwen-a http://10.0.0.1/v1": 4}, count(run(Config{NextModel: none})),
+		"no usable route: the model of the chat")
+}
+
+func TestSubagentModel_ANamedModelWins(t *testing.T) {
+	l := &Loop{config: Config{Model: "m", Backend: "openai", Subagent: "gpt-pinned", NextModel: rotation()}}
+	model, _, _ := l.subagentModel()
+	assert.Equal(t, "gpt-pinned", model)
+	var none *Loop
+	model, _, _ = none.subagentModel()
+	assert.Empty(t, model)
 }

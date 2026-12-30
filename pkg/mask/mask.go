@@ -239,3 +239,17 @@ func From(ctx context.Context) *Masker {
 	m, _ := ctx.Value(contextKey{}).(*Masker)
 	return m
 }
+
+// Find returns the values of one kind in text, in the order they stand there.
+// kind is a name from Kinds.
+func Find(text, kind string) ([]string, error) {
+	m, err := New(Options{Kinds: []string{kind}})
+	if err != nil {
+		return nil, err
+	}
+	out := []string{}
+	for _, s := range m.spans(text) {
+		out = append(out, text[s.start:s.end])
+	}
+	return out, nil
+}

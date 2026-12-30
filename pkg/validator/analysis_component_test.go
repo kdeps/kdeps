@@ -121,6 +121,25 @@ func TestAnalyzeWorkflow_InputTypes(t *testing.T) {
 	}
 }
 
+func TestAnalyzeWorkflow_ATextIsABodyOfHTTPRequest(t *testing.T) {
+	comp := &domain.Component{
+		Metadata: domain.ComponentMetadata{Name: "http_request"},
+		Interface: &domain.ComponentInterface{Inputs: []domain.ComponentInput{
+			{Name: "data", Type: "object"}, {Name: "headers", Type: "object"},
+		}},
+	}
+	warnings := func(with map[string]any) []string {
+		call := &domain.ComponentCallConfig{Name: "http_request", With: with}
+		return texts(validator.AnalyzeWorkflow(callOf(comp, call, "")).Issues)
+	}
+	assert.Empty(t, warnings(map[string]any{"data": "name=Ann&city=Oslo\n"}), "a form or text body")
+	assert.Empty(t, warnings(map[string]any{"data": map[string]any{"name": "Ann"}}), "a JSON body")
+	require.Len(t, warnings(map[string]any{"data": 3}), 1, "a number is no body")
+	got := warnings(map[string]any{"headers": "Accept: text/plain"})
+	require.Len(t, got, 1, "the other inputs keep their type")
+	assert.Contains(t, got[0], `component "http_request" input "headers" has type: object`)
+}
+
 func TestAnalyzeWorkflow_ComponentVersionAndFolder(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, "components", "draft"), 0o755))

@@ -105,7 +105,7 @@ async function copy() {
 html.kd-motion .cmd button:active { transform: scale(0.96); }
 
 .alt { font-size: 13px; color: var(--vp-c-text-3); margin: 12px 0 36px; }
-.alt a { color: var(--vp-c-brand-1); }
+.alt a { color: var(--vp-c-brand-1); text-decoration: underline; text-underline-offset: 2px; }
 
 .actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
 

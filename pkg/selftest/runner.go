@@ -42,6 +42,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 	"github.com/kdeps/kdeps/v3/pkg/judge"
+	"github.com/kdeps/kdeps/v3/pkg/textfind"
 )
 
 // DefaultTimeout bounds a test case that does not set timeout.
@@ -560,7 +561,7 @@ func checkJSONPathValue(check domain.TestJSONPath, value interface{}, found bool
 		return fmt.Errorf("jsonPath %q: expected exists=%t, found=%t", check.Path, *check.Exists, found)
 	}
 	if !found {
-		if check.Equals != nil || check.Contains != "" {
+		if check.Equals != nil || check.Contains != "" || check.Matches != "" {
 			return fmt.Errorf("jsonPath %q: path not found", check.Path)
 		}
 		return nil
@@ -572,6 +573,16 @@ func checkJSONPathValue(check domain.TestJSONPath, value interface{}, found bool
 	}
 	if check.Contains != "" && !strings.Contains(plainText(value), check.Contains) {
 		return fmt.Errorf("jsonPath %q: %s does not contain %q", check.Path, jsonText(value), check.Contains)
+	}
+	if check.Matches != "" {
+		re, err := textfind.Compile(check.Matches, textfind.Options{})
+		if err != nil {
+			return fmt.Errorf("jsonPath %q: matches: %w", check.Path, err)
+		}
+		if !re.MatchString(plainText(value)) {
+			return fmt.Errorf(
+				"jsonPath %q: %s does not match the pattern %q", check.Path, jsonText(value), check.Matches)
+		}
 	}
 	return nil
 }

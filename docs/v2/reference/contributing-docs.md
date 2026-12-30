@@ -116,10 +116,18 @@ Resource pages (`resources/*`) are reference pages. Use:
 
 ## 3. Validate
 
+The build needs Node.js 20 or later and the [`d2`](https://d2lang.com) program on `PATH`.
+
 ```bash
 cd docs/v2
+npm ci            # one time, and after a change to package-lock.json
 npm run build     # VitePress build - catches dead links and broken D2 blocks
+python3 scripts/check-section-links.py   # links to a #section that does not exist
+cd ../..
+go test ./cmd/ -run 'TestDocsExamplesValidate|TestDocsCLIReference|TestDocsComponentCatalog' -count=1
 ```
 
-Update `README.md` and `book/` in the same change when a page changes behavior,
+The Go tests read the pages. The first one gives each whole YAML example to `kdeps validate`. The second one compares the [CLI reference](/reference/cli) with the commands and flags of kdeps: each command and flag on the page must exist, and each command and each flag of a command with its own section must be on the page. The docs build in CI runs the three checks, so a change to docs only does not need the full test suites.
+
+Update `README.md` in the same change when a page changes behavior,
 schema, or a CLI flag.

@@ -7,6 +7,19 @@ This page lists every field and option. The [overview](/workflow/error-handling)
 
 Set per resource. `resource_defaults.onError` in `~/.kdeps/config.yaml` sets [a default for the steps that have none](/reference/advanced-config#default-onerror).
 
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| See each key of `onError` | [Complete reference](#complete-reference) |
+| Go on with a default value when a step fails | [Continue with fallback](#continue-with-fallback) |
+| Try a step again | [Retry with backoff](#retry-with-backoff) |
+| Handle only some errors | [Error-specific handling with `when`](#error-specific-handling-with-when) |
+| Save or log something when a step fails | [Execute expressions on error](#execute-expressions-on-error-expr) |
+| Use a second model or database when the first fails | [Use cases](#use-cases) |
+| Read the fields of the error | [Error object reference](#error-object-reference) |
+| Know what the caller gets when a step fails | [When a step fails in a served request](#when-a-step-fails-in-a-served-request) |
+
 ## Complete reference
 
 ```yaml
@@ -89,7 +102,7 @@ Output:
 
 ### Steps with `items`
 
-In a step with [`items`](/reference/items#when-an-item-fails), `onError` applies to each item. One failed item gets the fallback or the retry. The results of the other items stay.
+In a step with [`items`](/workflow/items#when-an-item-fails), `onError` applies to each item. One failed item gets the fallback or the retry. The results of the other items stay.
 
 ### Retry with backoff
 
@@ -180,7 +193,7 @@ flow:
     action: continue
     expr:
       - set('lastError', error.message, 'session')
-      - set('errorCount', get('errorCount', 'session') + 1, 'session')
+      - set('errorCount', (get('errorCount', 'session') ?? 0) + 1, 'session')   # ?? 0: there is no count before the first error
       - set('errorTimestamp', info('timestamp'))
     fallback:
       error: true
@@ -291,6 +304,8 @@ flow:
 
 ### Database fallback
 
+Each part between the `---` lines is one file in `resources/`. kdeps reads only the first step of a file, so do not put two steps in one file.
+
 <div v-pre>
 
 ```yaml
@@ -309,6 +324,7 @@ flow:
     action: continue      # no fallback: a failure returns {"_error": {...}}
 
 ---
+# resources/query-replica.yaml
 actionId: queryReplica
 flow:
   requires:
@@ -345,6 +361,7 @@ flow:
     action: continue      # no fallback: a failure returns {"_error": {...}}
 
 ---
+# resources/fallback-llm.yaml
 actionId: fallbackLLM
 flow:
   requires:
@@ -358,6 +375,7 @@ chat:
     prompt: "{{ get('q') }}"
 
 ---
+# resources/response.yaml
 actionId: response
 flow:
   requires:

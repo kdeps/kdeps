@@ -69,12 +69,12 @@ cat > "$CFG" << 'EOF'
 llm:
   backend: file
 EOF
-BEFORE=$(shasum "$CFG" | awk '{print $1}')
+BEFORE=$(cksum "$CFG" | awk '{print $1}')
 
 OUT=$(timeout 60 env KDEPS_CONFIG_PATH="$CFG" KDEPS_SKIP_BOOTSTRAP=1 \
     "$KDEPS_BIN" run "$WORK/agent/workflow.yaml" --file "$NULL_PATH" < /dev/null 2>&1)
 RC=$?
-AFTER=$(shasum "$CFG" | awk '{print $1}')
+AFTER=$(cksum "$CFG" | awk '{print $1}')
 
 if [ "$RC" -eq 124 ]; then
     test_failed "Missing connection - non-interactive run hung (timed out)" "$OUT"
@@ -169,13 +169,13 @@ cat > "$CFG3" << 'EOF'
 llm:
   backend: file
 EOF
-BEFORE3=$(shasum "$CFG3" | awk '{print $1}')
+BEFORE3=$(cksum "$CFG3" | awk '{print $1}')
 
 # Server mode runs until the timeout kills it; we only care that the pre-flight
 # did not prompt (hang) or fabricate a token.
 timeout 12 env KDEPS_CONFIG_PATH="$CFG3" KDEPS_SKIP_BOOTSTRAP=1 KDEPS_API_AUTH_TOKEN= \
     "$KDEPS_BIN" run "$WORK/api/workflow.yaml" < /dev/null > /dev/null 2>&1
-AFTER3=$(shasum "$CFG3" | awk '{print $1}')
+AFTER3=$(cksum "$CFG3" | awk '{print $1}')
 
 if [ "$BEFORE3" = "$AFTER3" ]; then
     test_passed "Missing api token - config.yaml left unmodified (no fabrication)"
@@ -185,11 +185,11 @@ fi
 
 # --- Test 4: api token supplied via env var ----------------------------------
 # When KDEPS_API_AUTH_TOKEN is set, kdeps must announce it and NOT re-save it.
-BEFORE4=$(shasum "$CFG3" | awk '{print $1}')
+BEFORE4=$(cksum "$CFG3" | awk '{print $1}')
 OUT4=$(timeout 12 env KDEPS_CONFIG_PATH="$CFG3" KDEPS_SKIP_BOOTSTRAP=1 \
     KDEPS_API_AUTH_TOKEN=env-supplied-token \
     "$KDEPS_BIN" run "$WORK/api/workflow.yaml" < /dev/null 2>&1)
-AFTER4=$(shasum "$CFG3" | awk '{print $1}')
+AFTER4=$(cksum "$CFG3" | awk '{print $1}')
 
 if output_grep "detected in environment" "$OUT4"; then
     test_passed "Env api token - announced as coming from the environment"

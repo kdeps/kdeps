@@ -8,5 +8,11 @@
   "daysShort": ["жс", "дс", "сс", "ср", "бс", "жм", "сб"],
   "dayHalves": ["AM", "PM"],
   "group": " ",
-  "decimal": ","
+  "decimal": ",",
+  "money": "# $",
+  "percent": "#%",
+  "symbols": {"JPY": "JP¥", "RUB": "₽", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0 мың", "00 мың", "000 м.", "0 млн", "00 млн", "000 млн", "0 млрд", "00 млрд", "000 млрд", "0 трлн", "00 трлн", "000 трлн"],
+  "relative": {"now": "қазір", "past": {"year": {"other": "{0} жыл бұрын"}, "month": {"other": "{0} ай бұрын"}, "week": {"other": "{0} апта бұрын"}, "day": {"other": "{0} күн бұрын"}, "hour": {"other": "{0} сағат бұрын"}, "minute": {"other": "{0} минут бұрын"}, "second": {"other": "{0} секунд бұрын"}}, "future": {"year": {"other": "{0} жылдан кейін"}, "month": {"other": "{0} айдан кейін"}, "week": {"other": "{0} аптадан кейін"}, "day": {"other": "{0} күннен кейін"}, "hour": {"other": "{0} сағаттан кейін"}, "minute": {"other": "{0} минуттан кейін"}, "second": {"other": "{0} секундтан кейін"}}},
+  "durations": {"long": {"year": {"other": "{0} жыл"}, "month": {"other": "{0} ай"}, "week": {"other": "{0} апта"}, "day": {"other": "{0} күн"}, "hour": {"other": "{0} сағат"}, "minute": {"other": "{0} минут"}, "second": {"other": "{0} секунд"}, "millisecond": {"other": "{0} миллисекунд"}}, "short": {"year": {"other": "{0} ж."}, "month": {"other": "{0} ай"}, "week": {"other": "{0} ап."}, "day": {"other": "{0} күн"}, "hour": {"other": "{0} сағ"}, "minute": {"other": "{0} мин"}, "second": {"other": "{0} с"}, "millisecond": {"other": "{0} мс"}}, "narrow": {"year": {"other": "{0} ж."}, "month": {"other": "{0} ай"}, "week": {"other": "{0} ап."}, "day": {"other": "{0} к."}, "hour": {"other": "{0} сағ"}, "minute": {"other": "{0} мин"}, "second": {"other": "{0} с"}, "millisecond": {"other": "{0} мс"}}}
 }

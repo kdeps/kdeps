@@ -40,6 +40,7 @@ func (e *Evaluator) evaluateDirect(
 	kdeps_debug.Log("enter: evaluateDirect")
 	// Build environment with unified API functions.
 	evalEnv := e.buildEnvironment(env)
+	named, missing := e.addNamedValues(exprStr, evalEnv)
 
 	// Compile and run expression.
 	options := []expr.Option{
@@ -49,26 +50,37 @@ func (e *Evaluator) evaluateDirect(
 		expr.Patch(listJoin{}),
 		expr.Function(listJoinFunc, joinLists),
 		expr.Patch(conditionTruth{}),
+		expr.Patch(wordEdge{}),
 		truthOption(),
 	}
+	options = append(options, named...)
 	options = append(options, nameOptions()...)
 	options = append(options, textNumberOptions()...)
 	options = append(options, numberTextOptions()...)
 	options = append(options, dateOptions()...)
 	options = append(options, sortedMapOptions()...)
 	options = append(options, characterOptions()...)
+	options = append(options, listFieldOptions()...)
+	options = append(options, amountOptions()...)
 	if e.api != nil && e.api.Input != nil {
 		options = append(options, expr.Patch(inputField{}))
 	}
 	program, err := expr.Compile(Source(exprStr), options...)
 	if err != nil {
+		if hint := OperatorCallHint(exprStr, err.Error()); hint != "" {
+			return nil, fmt.Errorf("expression compilation failed: %s: %w", hint, err)
+		}
 		return nil, fmt.Errorf("expression compilation failed: %w", err)
 	}
 
 	result, err := expr.Run(program, evalEnv)
 	if err != nil {
 		return nil, runError(err.Error(), fmt.Errorf(
-			"expression execution failed: %w%s", err, explainNilFetch(err, exprStr, evalEnv)))
+			"expression execution failed: %w%s%s", err, explainNilFetch(err, exprStr, evalEnv), missing.explain(err)))
+	}
+
+	if err = notANumber(result); err != nil {
+		return nil, fmt.Errorf("expression execution failed: %w", err)
 	}
 
 	// Debug: Print expression evaluation
@@ -233,8 +245,7 @@ const zeroValue = "on zero Value"
 func explainNilFetch(err error, exprStr string, env map[string]any) string {
 	text := err.Error()
 	fetch := strings.Contains(text, "from <nil>")
-	if !fetch && !strings.Contains(text, "<nil>") && !strings.Contains(text, "is nil") &&
-		!strings.Contains(text, zeroValue) {
+	if !emptyValueError(text) {
 		return ""
 	}
 	var notes []string
@@ -262,8 +273,9 @@ func explainNilFetch(err error, exprStr string, env map[string]any) string {
 				name, name, name))
 		case v == nil:
 			notes = append(notes, fmt.Sprintf(
-				"get(%q) is empty: no step with that actionId has run and the request has no field %s",
-				name, name))
+				"get(%q) is empty: no step with that actionId has run and the request has no field %s. "+
+					"If %s is a step, add it to flow.requires of this step, so that it runs first",
+				name, name, name))
 		default:
 			if keys := mapKeys(v); len(keys) > 0 {
 				notes = append(notes, fmt.Sprintf("%s(%q) has the keys %s", fn, name, strings.Join(keys, ", ")))
@@ -274,6 +286,12 @@ func explainNilFetch(err error, exprStr string, env map[string]any) string {
 		return ""
 	}
 	return " (" + strings.Join(notes, "; ") + ")"
+}
+
+// emptyValueError reports whether text is the error of an operator or a
+// function that got no value.
+func emptyValueError(text string) bool {
+	return strings.Contains(text, "<nil>") || strings.Contains(text, "is nil") || strings.Contains(text, zeroValue)
 }
 
 // mapKeys returns the sorted keys of a map value, or nil.

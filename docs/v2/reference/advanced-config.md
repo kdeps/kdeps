@@ -2,6 +2,20 @@
 
 This reference covers security, rate limiting, trusted proxies, resource output caps, and other server-level settings that live in `workflow.yaml` under `settings:`.
 
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| Read the method, path or IP address of a request | [Request object](#request-object) |
+| Set the time zone, Python packages or system packages of an agent | [Agent settings](#agent-settings) |
+| Give a database a name and use it in SQL steps | [SQL connections](#sql-connections) |
+| Get the real IP address of the caller behind a proxy | [Trusted proxies](#trusted-proxies) |
+| Give values to a workflow through the environment | [Environment variables](#environment-variables) |
+| Send traces to an OpenTelemetry collector | [OpenTelemetry traces](#opentelemetry-traces) |
+| Use one route for many resources | [Multiple route definitions](#multiple-route-definitions) |
+| Set a default timeout, retry or `onError` for all steps | [Global defaults](#global-defaults-defaults-resource-defaults) |
+| Use kdeps behind a company proxy | [Company network](#company-network-network) |
+
 ## Request object
 
 The `request` object provides access to HTTP request metadata in expressions.
@@ -12,6 +26,8 @@ The `request` object provides access to HTTP request metadata in expressions.
 |----------|------|-------------|
 | `request.method` | string | HTTP method (GET, POST, etc.) |
 | `request.path` | string | Request path |
+| `request.url` | string | The whole address of the request as the caller wrote it |
+| `request.baseUrl` | string | The scheme and the host of that address, such as `https://agent.example.com` |
 | `request.IP` | string | Client IP address |
 | `request.ID` | string | Unique request ID. It is the `requestID` of the response and the `X-Request-ID` header. |
 | `sessionId` | string | Session ID (if sessions enabled) |
@@ -316,8 +332,8 @@ A variable of the shell or of the `.env` file has priority over the file. `resou
 
 `~/.kdeps/config.yaml` can set two types of global default. kdeps applies them
 when a workflow does not set the same field. Edit the file with
-[`kdeps config --edit`](/reference/cli-dev#kdeps-config), or change one value
-with `kdeps config --set NAME=VALUE`. `kdeps config` shows the settings in use. [`kdeps doctor`](/reference/cli-dev#kdeps-doctor)
+[`kdeps config --edit`](/reference/cli-machine#kdeps-config), or change one value
+with `kdeps config --set NAME=VALUE`. `kdeps config` shows the settings in use. [`kdeps doctor`](/reference/cli-machine#kdeps-doctor)
 checks it (and Ollama, Python, and installed agents) before you run.
 
 ```yaml

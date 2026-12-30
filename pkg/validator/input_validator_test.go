@@ -196,6 +196,23 @@ func TestInputValidator_ValidateType(t *testing.T) {
 		{"invalid email - no domain", domain.FieldTypeEmail, "test@", true},
 		{"invalid email - int", domain.FieldTypeEmail, 123, true},
 		{"invalid email - malformed", domain.FieldTypeEmail, "test@@example.com", true},
+		{"invalid email - no ending", domain.FieldTypeEmail, "test@example", true},
+		{"invalid email - a name around it", domain.FieldTypeEmail, "Ann <test@example.com>", true},
+		{"invalid email - spaces around it", domain.FieldTypeEmail, " test@example.com ", true},
+		{"valid email - other script", domain.FieldTypeEmail, "änn@exämple.de", false},
+
+		// Phone type
+		{"valid phone", domain.FieldTypePhone, "+31 6 12345678", false},
+		{"valid phone - 00", domain.FieldTypePhone, "0031612345678", false},
+		{"invalid phone - no country code", domain.FieldTypePhone, "06 12345678", true},
+		{"invalid phone - too short", domain.FieldTypePhone, "+31 6 1", true},
+		{"invalid phone - int", domain.FieldTypePhone, 31612345678, true},
+
+		// IBAN type
+		{"valid iban", domain.FieldTypeIBAN, "NL91 ABNA 0417 1643 00", false},
+		{"valid iban - no spaces", domain.FieldTypeIBAN, "nl91abna0417164300", false},
+		{"invalid iban - check digits", domain.FieldTypeIBAN, "NL91 ABNA 0417 1643 01", true},
+		{"invalid iban - int", domain.FieldTypeIBAN, 91, true},
 
 		// URL type
 		{"valid http url", domain.FieldTypeURL, "http://example.com", false},
@@ -2319,4 +2336,20 @@ func TestValidateField_UnknownType_ReturnsNil(t *testing.T) {
 	}
 	err := v.ValidateField(rule, "any-value")
 	assert.Nil(t, err)
+}
+
+func TestContactTypesSayWhatIsWrong(t *testing.T) {
+	v := validator.NewInputValidator()
+	for _, c := range []struct {
+		fieldType domain.FieldType
+		value     string
+		want      string
+	}{
+		{domain.FieldTypeEmail, "ann@example", "invalid email format: the domain example has no ending such as .com"},
+		{domain.FieldTypePhone, "06 12345678", "invalid phone number: it has no country code: write it as +31 6 1234 5678"},
+		{domain.FieldTypePhone, "+31 6 1", "invalid phone number: it is too short for a number of NL"},
+		{domain.FieldTypeIBAN, "NL91 ABNA 0417 1643", "invalid IBAN: an IBAN of NL has 18 characters, and this one has 16"},
+	} {
+		require.EqualError(t, v.ValidateType(c.fieldType, c.value), c.want)
+	}
 }

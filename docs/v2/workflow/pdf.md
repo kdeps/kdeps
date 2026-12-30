@@ -44,7 +44,7 @@ component:
 
 </div>
 
-`fromJSON(output('load')).documents` is a list with an item for each page. Each item has `content`, and `metadata` with `page` and `total_pages`.
+`fromJSON(get('load')).documents` is a list with an item for each page. Each item has `content`, and `metadata` with `page` and `total_pages`.
 
 To work on one file from the command line, use `kdeps run --file invoice.pdf`. The text is in `input('fileContent')`.
 
@@ -232,5 +232,6 @@ Each item of `sources` is a path, or an object with these keys:
 ## Read next
 
 - [Excel, Word and PowerPoint files](/workflow/office-files) - the same for office files
+- [Compare two versions](/workflow/compare) - what changed between two drafts of a PDF
 - [Watch for changes](/workflow/watch) - start a run for each new file in a folder
 - [`load_document` reference](/reference/resources/loader) - every input and option

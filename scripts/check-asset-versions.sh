@@ -71,7 +71,10 @@ while IFS= read -r f; do
 		case $seen in *" examples/$item "*) continue ;; esac
 		seen="${seen}examples/$item "
 		git cat-file -e "$head:examples/$item" 2>/dev/null || continue # example deleted
-		check "examples/$item/workflow.yaml" "example $item" || failed=1
+		check "examples/$item/workflow.yaml" "example $item" || {
+			echo "  (raise it in examples/$item/workflow.yaml and in examples/$item/kdeps.pkg.yaml)"
+			failed=1
+		}
 	fi
 done < <(git diff --name-only --diff-filter=AMR "$base...$head")
 

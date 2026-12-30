@@ -2,112 +2,221 @@
 
 This page lists every field and option. The [overview](/workflow/agent-loop/judges) shows what it does and a first example.
 
-
-The judge panel is the eval. A workflow chat sets it in `guardrails` (a [`judges:` list or `judges: auto`](/reference/resources/llm#judges), see [Answer quality](/workflow/quality)). It reviews an answer on its own. Roster generation and each judge use the [subagent channel](/workflow/agent-loop/subagent). That is the chat's model unless `subagent:` under `llm:` names another one.
-
-Goal enforcement checks that the loop continues to move. It does not check if
-the final answer is correct. The panel is an independent review of that answer,
-after the turn makes it. One or more reviewer personas, each with real tool
-access, check the output. They can send it back for revision before it gets to
-you.
+A judge panel reviews the answer of a `chat` before the chat returns it. You set it under `guardrails`. It works on each chat, with or without `loop:`.
 
 ```text
-answer -> [judge 1] -> [judge 2] -> [judge 3] -> all approved? -> answer
-              |             |             |
-              v (tools)     v (tools)     v (tools)
-          read files    run tests    search the web
-                    any rejected -> revise -> re-judge
+answer -> [judge 1] [judge 2] [judge 3] -> all approve? -> answer
+                                 | one rejects
+                                 v
+              the chat writes a new answer with the feedback -> judges again
 ```
 
-**A judge is a full agent, not an automatic approval.** Each judge runs its own
-temporary tool-calling loop (the same round loop as the main turn). Then the
-judge can read a file, run a test, or search the web to verify a claim before
-its decision. It does not only read the answer again and guess. A judge
-completes its review with one call to `judge_verdict{approved, feedback}`. A
-judge cannot approve or reject with only prose.
+## Find it on this page
 
-**The panel, not one judge.** All judges in the roster review the *same* output
-at the same time. If a judge rejects it, kdeps combines the feedback of the
-judges that reject it into a revision directive. The loop makes a new answer,
-and the full panel reviews it again. This occurs a maximum of
-`JudgeMaxIterations` times (default 2).
+| You want to | Go to |
+|---|---|
+| Add judges to a chat | [Turn it on](#turn-it-on) |
+| Know each key of a judge | [The keys of a judge](#the-keys-of-a-judge) |
+| Check the answer with no model call | [Graders](#graders) |
+| Know what occurs when a judge rejects | [One review, step by step](#one-review-step-by-step) |
+| Stop an answer that the judges did not approve | [Read the decision](#read-the-decision) |
+| Use the same panel in many chats | [Judge-panel presets](#judge-panel-presets) |
 
-When the budget is empty, kdeps returns the last answer. A judge panel that
-never approves must not stop the turn permanently. If a revision is empty (or
-has the "model produced nothing" notice), kdeps ignores it and keeps the
-previous answer. For this reason, a failed revision never replaces a real answer with a
-blank or a standard message.
+## Turn it on
 
-**kdeps makes the roster at the same time as the turn.** Auto-judges make one
-subagent call (the same synthetic JSON call that the loop uses for compaction).
-It starts with the turn, on the prompt as written. It runs at the same time as the turn. When the roster call
-returns nothing, the answer gets no review for that turn.
+A chat has no judges until you add one of these keys:
 
-or, on rejection:
+| Key under `guardrails` | What you get |
+|---|---|
+| `judges: auto` | kdeps asks the model for 1 to 3 judges that fit the request. This is one more model call for each request. |
+| `judges:` with a list | The judges that you write. The list replaces the automatic judges. |
+| `judgePreset: <name>` | The judges of a [preset](#judge-panel-presets). Do not also list judges. |
 
+<div v-pre>
+
+```yaml
+# resources/notes.yaml
+actionId: notes
+chat:
+  context:
+    prompt: "Write release notes: {{ get('q') }}"
+  guardrails:
+    judges:
+      - name: version
+        criteria: The notes name the version number.
+      - name: format
+        graders:
+          - kind: not_contains
+            pattern: TODO
 ```
-[judge] reviewing output - correctness, security
-[judge] revision requested (1/2): security: uses a shell command with unescaped input
-[judge] reviewing output - correctness, security
-[judge] approved by correctness, security
+
+</div>
+
+## The keys of a judge
+
+| Key | What it does |
+|---|---|
+| `name` | The name of the judge. The log and the feedback show it. |
+| `criteria` | What the answer must satisfy. The judge is a model call that reads the request and the answer, and approves or rejects with feedback. |
+| `graders` | Checks that run with no model call. See [Graders](#graders). |
+| `allowedTools` | The tools that the judge can call to check a claim, for example to read a file. It can name only the tools of the chat (`tools.list`, `tools.components`, or `loop.tools`). With no list, the judge only reads the answer. |
+| `maxRounds` | The limit of tool rounds for this judge. With no value, the limit is 15 (the `judge-max-rounds` event). |
+
+A judge needs `criteria`, `graders`, or both.
+
+## Graders
+
+A grader is a check with no model call. The graders of a judge run first. If one fails, the judge rejects the answer and makes no model call. A judge with graders and no `criteria` never calls the model.
+
+| `kind` | The answer passes when |
+|---|---|
+| `exact` | it is equal to `pattern` (spaces at the start and the end do not count) |
+| `contains` | it contains `pattern` |
+| `not_contains` | it does not contain `pattern` |
+| `regex` | it matches the regular expression in `pattern` |
+| `json` | it is valid JSON. With a `pattern`, it must also be equal to that JSON |
+| `expr` | the expression in `pattern` is true. `output` and `answer` are the text of the answer |
+
+The automatic judges have criteria only, with no graders.
+
+## One review, step by step
+
+1. All judges read the same answer at the same time.
+2. If each judge approves, the chat returns the answer.
+3. If a judge rejects, the chat runs again with the feedback of each judge that rejected. Then all judges read the new answer.
+4. The judges read an answer 2 times at most (the `judge-iterations` event). After the second rejection, the chat writes one more answer and returns it. No judge read that answer, and the log shows a warning.
+
+The log shows each step:
+
+```text
+judge: reviewing output - version, format
+judge: revision requested (1/2): version: The notes do not name the version.
+judge: reviewing output - version, format
+judge: approved by version, format
 ```
 
-**Configuring the roster.**
+Judges never stop a workflow by themselves:
 
-```go
-cfg := agent.Config{
-    // Explicit roster - always wins when set.
-    Judges: []agent.JudgeSpec{
-        {Name: "correctness", Criteria: "every factual claim must be verifiable from the codebase"},
-        {Name: "security", Criteria: "no secrets, credentials, or unsafe shell input"},
-    },
-    // Or: generate a roster (1-3 judges) per turn instead of hand-configuring one.
-    AutoJudges: true,
-    JudgeMaxIterations: 2, // revise-and-rejudge budget
+- A judge that fails, or that gives no verdict, counts as an approval. The log shows a warning with the reason.
+- With `judges: auto`, if the model names no judge, the answer gets no review. The log shows a warning.
+- If the new answer is empty, kdeps keeps the answer from before.
+
+To stop a workflow on a rejected answer, [read the decision](#read-the-decision).
+
+## Read the decision
+
+The output of the chat has the decision in `judges`, next to `message`:
+
+```json
+{
+  "approved": false,
+  "reviews": 2,
+  "feedback": ["format: not_contains: found \"TODO\""],
+  "noVerdict": []
 }
 ```
 
-The `allowedTools:` list of a judge sets the registered tools that it can call.
-An empty list means only `judge_verdict`. The judge reads the candidate text
-and gives one decision. If the judge must check claims in the workspace, give
-the tools.
+With `harness.output.json: true`, the output has only the keys of the model, so look in the log.
 
-With `AutoJudges`, one LLM call for each turn makes the roster. This call uses
-the same synthetic-workflow JSON-mode pattern as compaction. kdeps skips it
-for simple chat, as compaction does. A failure in the panel becomes an
-approval, so it does not stop the turn. Examples of failures are a judge
-that gives an error, has a timeout, or never calls `judge_verdict`.
+| Key | Value |
+|---|---|
+| `judges.approved` | `false` when a judge rejected the answer in the last review |
+| `judges.reviews` | how many times the judges read an answer |
+| `judges.feedback` | what the last review rejected: a list of `name: feedback` |
+| `judges.noVerdict` | the judges that gave no verdict, each with the reason |
 
-**Off until you turn it on.** A workflow chat starts with no panel. `guardrails.judges: auto` turns the automatic roster on, with or without `loop:`. A `judges:` list replaces the automatic roster.
+Use it to stop an answer that the judges did not approve:
 
-Library callers get no panel unless they set `Config.Judges` or `Config.AutoJudges`. When the agent calls a workflow or an agency as a tool, the panel reviews that turn's final answer. An agency started as its own agent loop gets the same default. `kdeps run` does not.
+<div v-pre>
 
-**Graders** are part of a judge. They run on the answer first, in the process, with no model call. If a grader fails, it rejects the answer, and that judge does not start an LLM review. If the graders pass and the judge also has criteria, the judge uses `judge_verdict`. A judge with graders and no criteria never calls the model.
+```yaml
+# resources/response.yaml
+actionId: response
+flow:
+  requires: [notes]
+validations:
+  check:
+    - get('notes').judges.approved
+  error:
+    code: 422
+    message: The release notes did not pass the review.
+apiResponse:
+  success: true
+  response:
+    notes: "{{ get('notes').message.content }}"
+```
 
-The auto-generated roster stays criteria-only. Kinds: `exact`, `contains`, `not_contains`, `regex`, `json` (valid JSON, or equal to a JSON pattern), `expr` (`output` and `answer` are the candidate text).
+</div>
+
+## What a judge gets, and when the reviews end
+
+- Each judge uses the model of the chat and replies with a JSON verdict. It gets the prompt as the model got it and the answer, not the conversation.
+- When the reviews run out, the output is the last revision, which no judge read. The log shows a warning.
+- A judge that fails, or that replies without a verdict, approves: judges never make the step fail. The log shows a warning with the reason.
+
+## In a chat with `loop:`
+
+- A listed judge, or the judge of a preset, can name the tools of the loop in `allowedTools`.
+- The new answer after a rejection runs in the loop too, with its tools and its session.
+- `judges: auto` makes no judges for a short and simple request, such as a one-line question. The judges and the call that selects them use the model of the chat, or the one in `subagent:` under `llm:` when you set it.
 
 ## Judge-panel presets
 
-A preset can carry a panel. A chat uses it with `judgePreset:` under `guardrails` (see [Judges](/reference/resources/llm#judges)). `design-review` ships with four reviewers for a design document or plan: `scope`, `clarity`, `failure-modes` and `readiness`, each with `read_file`, `list_files` and `search_local`.
+A preset holds a panel that many chats can use. A chat names it with `judgePreset:` under `guardrails`. kdeps has one preset with judges: `design-review`. It has four reviewers for a design document or plan: `scope`, `clarity`, `failure-modes` and `readiness`, each with `read_file`, `list_files` and `search_local`.
 
-Write your own as `~/.kdeps/presets/<name>.yaml`:
+Write your own as `~/.kdeps/presets/<name>.yaml`, or in the `presets/` folder of the workflow:
 
 ```yaml
 name: api-review
 description: Two reviewers for an API change
 judges:
   - name: compatibility
-    criteria: >-                  # the rubric folded into the judge's system prompt
-      No existing route, field or status code changes meaning.
-    allowedTools: [read_file, search_local]   # tools it may call to check the answer; empty = judge_verdict only
-    maxRounds: 10                 # its tool rounds; 0 = the judge-max-rounds event
+    criteria: No existing route, field or status code changes meaning.
+    allowedTools: [read_file, search_local]   # tools of the chat that it can call
+    maxRounds: 10                 # the limit of its tool rounds
   - name: errors
     criteria: Every new failure returns a documented status and message.
-    graders:                      # checks without a model call; a failure rejects
+    graders:                      # checks with no model call
       - kind: not_contains
         pattern: TODO
 ```
 
+Then use it in a chat:
+
+```yaml
+# resources/change.yaml
+actionId: change
+chat:
+  context:
+    prompt: "Describe the API change."
+  guardrails:
+    judgePreset: api-review
+```
+
+An unknown preset, or a preset with no judges, is an error of `kdeps validate` and `kdeps run`.
+
+## From Go
+
+A program that uses the agent loop as a Go library sets the same panel in `agent.Config`. It gets no panel until it sets one of these fields:
+
+```go
+cfg := agent.Config{
+    // A list of judges. It wins when you set it.
+    Judges: []domain.Judge{
+        {Name: "correctness", Criteria: "every factual claim must be verifiable from the codebase"},
+        {Name: "security", Criteria: "no secrets, credentials, or unsafe shell input"},
+    },
+    // Or: let the model select 1 to 3 judges for each turn.
+    AutoJudges: true,
+    JudgeMaxIterations: 2, // how many times the judges read an answer
+}
+```
+
+Here each judge is an agent loop of its own. It gives its decision with one call to the tool `judge_verdict`.
+
 ## See also
+
+- [LLM resource reference](/reference/resources/llm) - the other keys of a chat
+- [Answer quality](/workflow/quality) - other ways to check an answer
 
 - [Agent loop](/workflow/agent-loop/) - overview

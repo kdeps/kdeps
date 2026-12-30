@@ -85,6 +85,7 @@ func (e *Executor) Run(
 		scriptFile,
 		config.Args,
 		config.Env,
+		config.Stdin,
 		e.parseTimeout(config),
 		maxOutputBytesFromEnv(),
 	)

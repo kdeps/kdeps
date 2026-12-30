@@ -1,5 +1,5 @@
-version: 1.1.0
-description: 'Run a Python script and return its result: stdout as an object or a list when it is JSON, otherwise the raw text. Use through the python component for pipeline steps written in Python. Give either script (inline source) or scriptFile (a .py file). Optional: args, env, timeout, venvName, pythonVersion, packages.'
+version: 1.2.0
+description: 'Run a Python script and return its result: stdout as an object or a list when it is JSON, otherwise the raw text. Use through the python component for pipeline steps written in Python. Give either script (inline source) or scriptFile (a .py file). Optional: args, env, stdin, timeout, venvName, pythonVersion, packages.'
 parameters:
   args:
     type: array
@@ -19,6 +19,9 @@ parameters:
   scriptFile:
     type: string
     description: 'Path to a .py file. Relative paths resolve against the kdeps process working directory.'
+  stdin:
+    type: string
+    description: Text that the script reads from sys.stdin. Use it for data that is too large for one argument.
   timeout:
     type: string
     description: 'Hard stop for the script, e.g. ''30s''. Default comes from kdeps defaults, then KDEPS_PYTHON_TIMEOUT.'

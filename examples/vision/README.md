@@ -40,6 +40,7 @@ kdeps run examples/vision/workflow.yaml --dev
 
 ```bash
 curl -X POST 'http://localhost:16395/api/v1/vision?q=What%20is%20in%20this%20image?' \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -F "file=@image.jpg"
 ```
 
@@ -47,6 +48,7 @@ curl -X POST 'http://localhost:16395/api/v1/vision?q=What%20is%20in%20this%20ima
 
 ```bash
 curl -X POST 'http://localhost:16395/api/v1/vision?q=Compare%20these%20images' \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -F "file[]=@image1.jpg" \
   -F "file[]=@image2.jpg"
 ```

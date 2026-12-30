@@ -66,7 +66,7 @@ func TestPickerShowsTokens(t *testing.T) {
 	assert.Zero(t, selectionTokens([]string{"schemas"}, idx))
 
 	var out bytes.Buffer
-	name, _, err := pickProfile(&out, bufio.NewReader(strings.NewReader("5\n")), idx)
+	name, _, err := pickProfile(&out, bufio.NewReader(strings.NewReader("5\n")), idx, nil)
 	require.NoError(t, err)
 	assert.Equal(t, "full", name)
 	assert.Regexp(t, `full\s+~200 tok`, out.String())

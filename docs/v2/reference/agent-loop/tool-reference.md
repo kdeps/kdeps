@@ -263,7 +263,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `qr_write`, `qr_read`, `compare_files`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -298,7 +298,7 @@ A configured [identity](/reference/advanced-config#agent-identity) takes priorit
 | `github_patch`, `github_put` | the same | Close and edit issues and pull requests, merge, write files |
 | `github_delete` | the same | Delete comments, branches and files (asks a person) |
 | `slack_get` | `SLACK_BOT_TOKEN`, `SLACK_TOKEN` or vault `slack_token` | Read Slack channels, messages and users |
-| `slack_post` | `SLACK_BOT_TOKEN`, `SLACK_TOKEN` or vault `slack_token` | Send and update Slack messages |
+| `slack_post`, `slack_send_file` | `SLACK_BOT_TOKEN`, `SLACK_TOKEN` or vault `slack_token` | Send and update Slack messages, send a picture or a file (scope `files:write`) |
 | `notion_get` | `NOTION_TOKEN`, `NOTION_API_KEY` or vault `notion_token` | Read Notion pages and blocks |
 | `notion_post` | `NOTION_TOKEN`, `NOTION_API_KEY` or vault `notion_token` | Search Notion, query databases, create pages |
 | `notion_patch` | `NOTION_TOKEN`, `NOTION_API_KEY` or vault `notion_token` | Update and archive Notion pages, append blocks |
@@ -306,7 +306,7 @@ A configured [identity](/reference/advanced-config#agent-identity) takes priorit
 | `stripe_get` | `STRIPE_SECRET_KEY`, `STRIPE_API_KEY` or vault `stripe_secret_key` | Read Stripe customers, payments and invoices |
 | `stripe_post` | same as `stripe_get` | Create and change Stripe objects; a person approves each call (T2) |
 | `telegram_get`, `telegram_post`, `telegram_file`, `telegram_send_file` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_TOKEN` or vault `telegram_bot_token` | Read the Telegram Bot API, send and edit messages, save a file that a user sent, send a picture or a file |
-| `discord_get`, `discord_post` | `DISCORD_BOT_TOKEN` or vault `discord_bot_token` | Read Discord channels and messages, send messages |
+| `discord_get`, `discord_post`, `discord_send_file` | `DISCORD_BOT_TOKEN` or vault `discord_bot_token` | Read Discord channels and messages, send messages, send a picture or a file |
 | `whatsapp_post` | `WHATSAPP_ACCESS_TOKEN` or vault `whatsapp_access_token` | Send WhatsApp messages (Cloud API) |
 | `jira_get`, `jira_post`, `jira_put` | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` or their vault secrets | Read, create and edit Jira issues |
 | `email_read`, `email_send` | `EMAIL_ADDRESS`, `EMAIL_PASSWORD` or vault `email_address`, `email_password` | Read emails, and send them; a person approves each `email_send` (T2) |
@@ -347,9 +347,52 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `image_write` | Make a smaller, cut, turned or converted copy of a picture |
 | `html_write` | Make a web page from Markdown: one `.html` file with a title, a style and its pictures inside |
 | `chart_write` | Draw a bar, line, area, pie or scatter chart from numbers, as a `.png` or `.svg` file |
+| `qr_write` | Make a QR code or a barcode, as a `.png` or `.svg` file: a link, a Wi-Fi network, a contact, a product number |
+| `qr_read` | Read the QR codes and the barcode in a picture, with what each text is for |
+| `compare_files` | Say what changed between two versions of a file: the lines of a document, the rows of a table, the fields of a data file |
 | `calendar_read` | Read the events of a calendar (`.ics` file or address) in a period |
 | `calendar_write` | Add, change or cancel an event in a calendar (`.ics` file or CalDAV server), and make the invitation |
 | `calendar_free` | Find free times for an appointment in one or more calendars |
+
+### Google AI cache tools
+
+Available when you set `google_api_key` in `~/.kdeps/config.yaml`. They manage Google AI CachedContent. If you put large context (documents, long system prompts) in the cache first, repeated calls are faster and cost less.
+
+| Tool | Description |
+|------|-------------|
+| `google_cache_create` | Create a Google AI CachedContent resource. Returns the cache name to use in `googleCachedContent` on a `chat:` resource. |
+| `google_cache_delete` | Delete a CachedContent resource by name. |
+| `google_cache_list` | List all cached content names in the current project. |
+
+**Typical flow:**
+
+```text
+1. Agent calls google_cache_create with a large document
+2. Google AI returns a CachedContent name (e.g. "cachedContents/abc123")
+3. Agent calls google_cache_list to confirm the cache exists
+4. Subsequent chat: resources reference the name via googleCachedContent
+5. Agent calls google_cache_delete when the cache is no longer needed
+```
+
+The three tools are `http:` blocks in their tool assets: one call each to `https://generativelanguage.googleapis.com/v1beta/cachedContents`, with the key in the `x-goog-api-key` header. Without `GOOGLE_API_KEY` the agent does not list them and a kdeps API call returns `<tool>: required environment variables are not set`.
+
+```yaml
+# google_cache_create arguments
+model: gemini-2.5-flash   # "models/" is added when missing
+content: "<the long system prompt to cache>"   # Gemini rejects fewer than 1024 tokens
+ttl: 3600s                # seconds with an s suffix; default 3600s (one hour)
+```
+
+Use `google_cache_delete` to remove a cache before its `ttl` ends and avoid storage charges.
+
+## Agent session tools on the API
+
+These tools read or change the state of the active agent session. The tools routes serve them, and the call runs the same closure the agent uses:
+
+- `judge_verdict` - judge verdict state
+- `identity_get`, `load_skill`, `load_tools` - agent identity, skill loading, and loading tool definitions on demand
+
+A call with no agent session running returns `<tool>: no active agent session (agent-mode tool)`. They have no workflow component, so they are not in `components/`.
 
 ## Harness reminders
 

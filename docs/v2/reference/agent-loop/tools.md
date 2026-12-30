@@ -3,7 +3,7 @@
 This page lists every field and option. The [overview](/workflow/agent-loop/tools) shows what it does and a first example.
 
 
-The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools that the LLM can call without any YAML configuration. kdeps registers tools that need credentials only when you set the related environment variable. Workflow `tools:` blocks are [function calling](/reference/tools), a different page.
+The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools that the LLM can call without any YAML configuration. kdeps registers tools that need credentials only when you set the related environment variable. Workflow `tools:` blocks are [function calling](/reference/workflow/tools), a different page.
 
 | Family | Tools | Page |
 |---|---|---|
@@ -13,7 +13,7 @@ The [agent loop](/workflow/agent-loop/) has access to a set of built-in tools th
 | Shell | `bash_exec`, `bash_job_list`, `bash_job_wait`, `bash_job_stop` | [Shell execution](/reference/agent-loop/tool-reference#shell-execution) |
 | Web and search | `web_search`, `wikipedia`, `web_scraper`, `feed_read`, `browser`, `browser_session`, plus keyed search APIs | Web and search |
 | Data | `calculator`, `sql_*`, embeddings, rerank | [Data tools](/reference/agent-loop/tool-reference#data-tools) |
-| Actions | `http_request`, `search_local`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `calendar_read`, `calendar_free`, `calendar_write`, `transcribe_audio`, `speak_text`, `generate_image`, `ocr_image`, `ocr_pdf`, [`computer_use`](/reference/resources/computer-use), Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |
+| Actions | `http_request`, `search_local`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `qr_write`, `qr_read`, `compare_files`, `calendar_read`, `calendar_free`, `calendar_write`, `transcribe_audio`, `speak_text`, `generate_image`, `ocr_image`, `ocr_pdf`, [`computer_use`](/reference/resources/computer-use), Google cache | [Action tools](/reference/agent-loop/tool-reference#action-tools) |
 | Structured operations | `file_ops`, `git_ops`, `sql_ops` - the same tools behind the `file`, `git` and `sql` components | [File](/workflow/resources/file), [Git](/workflow/resources/git), [SQL](/workflow/resources/sql) |
 | Harness | `instruct` (alias `help`) | [Built-in tools](/workflow/agent-loop/tools) |
 | Subagents | `subagent`: a task for a fresh agent loop, read-only unless the chat sets `loop.subagents` | [Subagents](/workflow/agent-loop/subagent) |
@@ -147,7 +147,7 @@ http:
   url: "https://api.wolframalpha.com/v1/result?i={{urlquery .args.query}}&appid={{urlquery .env.APP_ID}}"
 ```
 
-`wolfram_alpha` is on the `web-call-budget` event's `tools:` list: a repeat call with the same arguments reuses the turn's answer, and each distinct call counts against the budget. Add a declared tool to this list for the same behavior. See [call-budget events](/reference/agent-loop/events-guards#call-budget-events).
+`wolfram_alpha` is on the `web-call-budget` event's `tools:` list: a repeat call with the same arguments reuses the turn's answer, and each distinct call counts against the budget. Add a declared tool to this list for the same behavior. See [call-budget events](/workflow/agent-loop/events-guards#call-budget-events).
 
 ```yaml
 # tools/cohere_rerank.yaml (shipped, abridged): JSON body and a templated result
@@ -234,7 +234,7 @@ http:
   paths: [file]
 ```
 
-Template helpers: `json` (encode), `fromJSON` (decode a string argument), `urlquery`, `urlpath`, `trimSuffix`, `trimPrefix`, `apiPath` (`apiPath .args.path "https://api.example/v1"`: the path of a call, also when the caller gives the whole address), `contains` (`contains .args.model "gpt"`), `isObject` (true when the answer is a JSON object), `int`, `add`, `min`, and `get` (nested lookup by key or index; a missing level gives nothing). A non-2xx status returns `<tool>: API error <status>: <body>` to the model. For a service that answers a failed call with status 200, set `error:`, a template over `.response`: when it renders text, the call fails with that text (`error: '{{if not .response.ok}}{{.response.error}}{{end}}'`). For a service with a limit on the text of one message, set `split:` with the dotted path of the text in the arguments and the limit (`split: {field: body.content, max: 2000}`): a longer text goes out in more than one call. `kdeps upgrade` rejects an `http:` block whose templates do not parse, so a broken download never replaces a working tool.
+Template helpers: `json` (encode), `fromJSON` (decode a string argument), `urlquery`, `urlpath`, `trimSuffix`, `trimPrefix`, `apiPath` (`apiPath .args.path "https://api.example/v1"`: the path of a call, also when the caller gives the whole address), `contains` (`contains .args.model "gpt"`), `isObject` (true when the answer is a JSON object), `int`, `add`, `min`, and `get` (nested lookup by key or index; a missing level gives nothing). A non-2xx status returns `<tool>: API error <status>: <body>` to the model. For a service that answers a failed call with status 200, set `error:`, a template over `.response`: when it renders text, the call fails with that text (`error: '{{if not .response.ok}}{{.response.error}}{{end}}'`). For a service with a limit on the text of one message, set `split:` with the dotted path of the text in the arguments and the limit (`split: {field: body.content, max: 2000}`): a longer text goes out in more than one call. For a service that takes more than one call for one action, set `before:`, a list of calls with `name`, `method`, `url` and the optional `headers`, `body`, `files`, `form` and `error`. They go out first, in order, and the templates that follow read the answer of each as `.steps.NAME` (the parsed JSON, or the text). A step that fails stops the call: `<tool>: step NAME: ...`. `slack_send_file` works this way. Helpers for uploads: `base` (the name of a file without its folders), `fileSize` (its size in bytes), `ext`, `lower`, and `answerURL` (an address from an answer, which must be an https address). `kdeps upgrade` rejects an `http:` block whose templates do not parse, so a broken download never replaces a working tool.
 
 ## Declared SQL tools
 

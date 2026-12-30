@@ -51,6 +51,10 @@ type LoopRequest struct {
 	// is a built-in tool that tools.list names.
 	Own       []domain.Tool
 	MaxRounds int
+	// NextModel gives the model, backend and base URL of the next subagent,
+	// when the round_robin strategy spreads them over llm.models. Nil, or an
+	// empty model: a subagent uses the model of the chat.
+	NextModel func() (model, backend, baseURL string)
 	Session   string
 	// Keep is loop.keep, 0 when the chat does not set it.
 	Keep time.Duration
@@ -124,11 +128,13 @@ func (e *Executor) executeLoop(
 		return nil, chatRun{}, err
 	}
 	applyOverrideURL(resolved)
+	asWritten := *resolved
 	model, prompt, _, err := e.resolveModelForExecution(evaluator, ctx, resolved)
 	if err != nil {
 		return nil, chatRun{}, err
 	}
 	backend, baseURL := resolveBackendAndBaseURL(resolved)
+	nextModel := subagentRoutes(e.logger, &asWritten, model, backend, baseURL)
 	session := ""
 	if resolved.Loop.Session != "" {
 		// An empty session, such as get('session') of a request without one,
@@ -174,6 +180,7 @@ func (e *Executor) executeLoop(
 		Keep:      keep,
 		Subagent:  resolved.Subagent,
 		Subagents: resolved.Loop.Subagents,
+		NextModel: nextModel,
 		Memory:    resolved.Loop.Memory,
 		// Judges listed under guardrails review the reply already.
 		Judges:     resolved.JudgesAuto && len(resolved.Judges) == 0 && resolved.JudgePreset == "",

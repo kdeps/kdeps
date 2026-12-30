@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: python
   description: Run a Python script through the kdeps API
-  version: "1.1.0"
+  version: "1.2.0"
 interface:
   inputs:
     - name: script
@@ -18,6 +18,9 @@ interface:
     - name: env
       type: object
       description: Extra environment variables as key-value pairs; the process environment is inherited
+    - name: stdin
+      type: string
+      description: Text that the script reads from sys.stdin. Use it for data too large for args; a value that is not text goes in as JSON
     - name: timeout
       type: string
       description: Hard stop for the script, for example 30s; a bare number is seconds
@@ -53,6 +56,7 @@ resources:
         scriptFile: "{{ get('python.scriptFile') }}"
         args: "{{ get('python.args') }}"
         env: "{{ get('python.env') }}"
+        stdin: "{{ get('python.stdin') }}"
         timeout: "{{ get('python.timeout') }}"
         venvName: "{{ get('python.venvName') }}"
         pythonVersion: "{{ get('python.pythonVersion') }}"

@@ -203,3 +203,38 @@ func TestRendered_ErrorNamesAValueWithNoQuotes(t *testing.T) {
 		`line 3: mapping values are not allowed in this context; if the value of {{ env.A }} is a text, put it in quotes: "{{ env.A }}"`,
 	)
 }
+
+func TestRendered_ErrorExplainsABackslashInDoubleQuotes(t *testing.T) {
+	out, err := templates.RenderYAML("a: 1\nb: \"{{ match(get('q'), '\\d+') }}\"\n", "", envVars())
+	require.NoError(t, err)
+	var doc any
+	yamlErr := yaml.Unmarshal([]byte(out.Text), &doc)
+	require.Error(t, yamlErr)
+	message := out.Error(yamlErr).Error()
+	assert.Contains(t, message, "line 2: found unknown escape character: in double quotes YAML reads \\ as")
+	assert.Contains(t, message, `needs \\d there`)
+	assert.Contains(t, message, `'{{ match(text, "\d+") }}'`)
+}
+
+func TestRendered_ErrorExplainsARecordWithoutQuotes(t *testing.T) {
+	for source, want := range map[string]string{
+		"a: 1\ntoken: jwt({sub: 'ann'}, secret('K'))\n": `line 2 has { } with ": " inside, which YAML reads as its own. ` +
+			`Put the whole value in quotes: "jwt({sub: 'ann'}, secret('K'))"`,
+		"before:\n  - set('t', jwt({sub: \"ann\"}, 'k'))\n": `line 2 has { } with ": " inside, which YAML reads as ` +
+			`its own. Put the whole value in quotes: 'set(''t'', jwt({sub: "ann"}, ''k''))'`,
+	} {
+		out, err := templates.RenderYAML(source, "", envVars())
+		require.NoError(t, err)
+		var doc any
+		yamlErr := yaml.Unmarshal([]byte(out.Text), &doc)
+		require.Error(t, yamlErr, source)
+		assert.Contains(t, out.Error(yamlErr).Error(), want)
+	}
+	// Another cause of the same YAML error gets no such hint.
+	out, err := templates.RenderYAML("a: b: c\n", "", envVars())
+	require.NoError(t, err)
+	var doc any
+	yamlErr := yaml.Unmarshal([]byte(out.Text), &doc)
+	require.Error(t, yamlErr)
+	assert.NotContains(t, out.Error(yamlErr).Error(), "{ }")
+}

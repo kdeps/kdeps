@@ -34,6 +34,7 @@ func parse(text string) (*parser.Tree, error) { return parser.Parse(Source(text)
 // map(rows, {name: .name}) is an error there. Source puts ( ) around such an
 // object: map(rows, ({name: .name})).
 func Source(text string) string {
+	text = filterCalls(oneLineTexts(text))
 	if !strings.Contains(text, "{") {
 		return text
 	}
@@ -77,6 +78,31 @@ func Source(text string) string {
 	return b.String()
 }
 
+// filterCalls writes a filter without brackets as a call: title | upper is
+// title | upper(), as in the templates of other languages. expr-lang reads a
+// name after | only as a call.
+func filterCalls(text string) string {
+	if !strings.Contains(text, "|") {
+		return text
+	}
+	tokens, err := lexer.Lex(file.NewSource(text))
+	if err != nil {
+		return text // the parser reports it
+	}
+	runes := []rune(text)
+	var b strings.Builder
+	written := 0
+	for i := 1; i+1 < len(tokens); i++ {
+		name := tokens[i]
+		if tokens[i-1].Is(lexer.Operator, "|") && name.Is(lexer.Identifier) && !tokens[i+1].Is(lexer.Bracket, "(") {
+			b.WriteString(string(runes[written:name.To]) + "()")
+			written = name.To
+		}
+	}
+	b.WriteString(string(runes[written:]))
+	return b.String()
+}
+
 // isArgumentObject reports whether the { at tokens[i] starts an argument, and
 // is an object: it has a key and a colon.
 func isArgumentObject(tokens []lexer.Token, i int) bool {
@@ -88,4 +114,47 @@ func isArgumentObject(tokens []lexer.Token, i int) bool {
 	return (before.Is(lexer.Operator, ",") || before.Is(lexer.Bracket, "(")) &&
 		(key.Is(lexer.Identifier) || key.Is(lexer.String) || key.Is(lexer.Number)) &&
 		colon.Is(lexer.Operator, ":")
+}
+
+// oneLineTexts returns text as expr-lang can read it, when it cannot read
+// text as it is. A line end inside a text in quotes is written as \n. A
+// backslash before a sign that is no escape of expr-lang, as in the pattern
+// '\d+', is written twice, so the text keeps it.
+func oneLineTexts(text string) string {
+	if !strings.ContainsAny(text, "\n\\") {
+		return text
+	}
+	if _, err := lexer.Lex(file.NewSource(text)); err == nil {
+		return text
+	}
+	var b strings.Builder
+	quote := rune(0) // the quote that opened the text we are in
+	escaped := false
+	for _, r := range text {
+		switch {
+		case quote == 0:
+			if r == '\'' || r == '"' || r == '`' {
+				quote = r
+			}
+		case escaped:
+			escaped = false
+			if !strings.ContainsRune("abfnrtv\\xuU01234567'\"`\n\r", r) {
+				b.WriteRune('\\')
+			}
+		case r == '\\' && quote != '`':
+			escaped = true
+		case r == quote:
+			quote = 0
+		case r == '\n' && quote != '`':
+			b.WriteString(`\n`)
+			continue
+		case r == '\r' && quote != '`':
+			continue
+		}
+		b.WriteRune(r)
+	}
+	if _, err := lexer.Lex(file.NewSource(b.String())); err != nil {
+		return text // the parser reports what is wrong with the text as it is
+	}
+	return b.String()
 }

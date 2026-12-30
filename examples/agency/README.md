@@ -46,7 +46,8 @@ agent:
 kdeps run examples/agency/agency.yaml
 
 # Query the greeter endpoint
-curl "http://localhost:17100/api/v1/greet?name=Alice"
+curl "http://localhost:17100/api/v1/greet?name=Alice" \
+  -H "Authorization: Bearer $(kdeps config --token)"
 ```
 
 Expected response:

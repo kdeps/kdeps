@@ -1807,3 +1807,31 @@ func TestEvaluator_HTMLFind(t *testing.T) {
 		assert.Equal(t, want, val, raw)
 	}
 }
+
+func TestEvaluator_GetConfigField_UnsetWithDefault(t *testing.T) {
+	api := makeNamespaceAPI()
+	api.GetConfigField = func(fullPath string) (any, error) {
+		return map[string]any{
+			"config.defaults.timezone": "",         // nobody set it
+			"config.defaults.retries":  0,          // nobody set it
+			"config.defaults.tags":     []string{}, // nobody set it
+			"config.defaults.offline":  false,      // off is a value
+			"config.llm.model":         "llama3.2",
+		}[fullPath], nil
+	}
+	evaluator := expression.NewEvaluator(api)
+	for raw, want := range map[string]any{
+		"get('config.defaults.timezone', 'UTC')": "UTC",
+		"get('config.defaults.retries', 3)":      3,
+		"get('config.defaults.tags', 'none')":    "none",
+		"get('config.defaults.nothing', 'x')":    "x",
+		"get('config.defaults.offline', true)":   false,
+		"get('config.llm.model', 'other')":       "llama3.2",
+		"get('config.defaults.timezone')":        "",
+	} {
+		expr := &domain.Expression{Raw: raw, Type: domain.ExprTypeDirect}
+		result, err := evaluator.Evaluate(expr, map[string]any{})
+		require.NoError(t, err, raw)
+		assert.Equal(t, want, result, raw)
+	}
+}

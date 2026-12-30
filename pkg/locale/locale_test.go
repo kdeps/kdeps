@@ -48,6 +48,19 @@ func TestFind_EveryFileIsWhole(t *testing.T) {
 			assert.NotEmpty(t, l.Group)
 			assert.NotEmpty(t, l.Decimal)
 			assert.NotEqual(t, l.Group, l.Decimal)
+			assert.Contains(t, l.Money, "#")
+			assert.Contains(t, l.Money, "$")
+			assert.Contains(t, l.Percent, "%")
+			assert.Len(t, l.Compact, 12)
+			assert.NotEmpty(t, l.Relative.Now)
+			for _, unit := range []string{"year", "month", "week", "day", "hour", "minute", "second"} {
+				assert.Contains(t, l.Relative.Past[unit]["other"], "{0}", unit)
+				assert.Contains(t, l.Relative.Future[unit]["other"], "{0}", unit)
+				for _, width := range []string{"long", "short", "narrow"} {
+					assert.Contains(t, l.Durations[width][unit]["other"], "{0}", unit)
+				}
+			}
+			assert.Contains(t, l.Durations["long"]["millisecond"]["other"], "{0}")
 			for _, format := range []string{l.Long, l.Short} {
 				assert.Contains(t, format, "YYYY")
 				assert.Contains(t, format, "D")
@@ -99,4 +112,29 @@ func TestLocale_Number(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, tt.want, l.Number(tt.in), "%s %s", tt.code, tt.in)
 	}
+}
+
+func TestPluralForms(t *testing.T) {
+	for _, c := range []struct {
+		code  string
+		count float64
+		want  string
+	}{
+		{"en", 1, "one"}, {"en", 0, "other"}, {"en", 2, "other"}, {"en", 1.5, "other"}, {"en", -1, "one"},
+		{"fr", 0, "one"}, {"fr", 1.5, "one"}, {"fr", 2, "other"},
+		{"pl", 1, "one"}, {"pl", 3, "few"}, {"pl", 5, "many"}, {"pl", 22, "few"}, {"pl", 1.5, "other"},
+		{"ru", 21, "one"}, {"ru", 11, "many"}, {"ar", 0, "zero"}, {"ar", 2, "two"}, {"ar", 11, "many"},
+		{"ja", 1, "other"},
+	} {
+		l, err := Find(c.code)
+		require.NoError(t, err)
+		assert.Equal(t, c.want, l.PluralForm(c.count), "%s %v", c.code, c.count)
+	}
+	pl, err := Find("pl")
+	require.NoError(t, err)
+	hours := pl.Durations["long"]["hour"]
+	assert.Equal(t, "1 godzina", pl.Counted(hours, 1, "1"))
+	assert.Equal(t, "3 godziny", pl.Counted(hours, 3, "3"))
+	assert.Equal(t, "5 godzin", pl.Counted(hours, 5, "5"))
+	assert.Equal(t, "7 x", pl.Counted(Forms{"other": "{0} x"}, 3, "7"), "a form that is not there is other")
 }

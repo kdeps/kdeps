@@ -8,5 +8,11 @@
   "dayHalves": ["priekšp.", "pēcp."],
   "group": " ",
   "decimal": ",",
-  "groupFrom": 5
+  "groupFrom": 5,
+  "money": "# $",
+  "percent": "#%",
+  "symbols": {"AUD": "AU$", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0 tūkst.", "00 tūkst.", "000 tūkst.", "0 milj.", "00 milj.", "000 milj.", "0 mljrd.", "00 mljrd.", "000 mljrd.", "0 trilj.", "00 trilj.", "000 trilj."],
+  "relative": {"now": "tagad", "past": {"year": {"one": "pirms {0} gada", "other": "pirms {0} gadiem"}, "month": {"one": "pirms {0} mēneša", "other": "pirms {0} mēnešiem"}, "week": {"one": "pirms {0} nedēļas", "other": "pirms {0} nedēļām"}, "day": {"one": "pirms {0} dienas", "other": "pirms {0} dienām"}, "hour": {"one": "pirms {0} stundas", "other": "pirms {0} stundām"}, "minute": {"one": "pirms {0} minūtes", "other": "pirms {0} minūtēm"}, "second": {"one": "pirms {0} sekundes", "other": "pirms {0} sekundēm"}}, "future": {"year": {"one": "pēc {0} gada", "other": "pēc {0} gadiem"}, "month": {"one": "pēc {0} mēneša", "other": "pēc {0} mēnešiem"}, "week": {"one": "pēc {0} nedēļas", "other": "pēc {0} nedēļām"}, "day": {"one": "pēc {0} dienas", "other": "pēc {0} dienām"}, "hour": {"one": "pēc {0} stundas", "other": "pēc {0} stundām"}, "minute": {"one": "pēc {0} minūtes", "other": "pēc {0} minūtēm"}, "second": {"one": "pēc {0} sekundes", "other": "pēc {0} sekundēm"}}},
+  "durations": {"long": {"year": {"zero": "{0} gadu", "one": "{0} gads", "other": "{0} gadi"}, "month": {"zero": "{0} mēnešu", "one": "{0} mēnesis", "other": "{0} mēneši"}, "week": {"zero": "{0} nedēļu", "one": "{0} nedēļa", "other": "{0} nedēļas"}, "day": {"zero": "{0} dienu", "one": "{0} diena", "other": "{0} dienas"}, "hour": {"zero": "{0} stundu", "one": "{0} stunda", "other": "{0} stundas"}, "minute": {"zero": "{0} minūšu", "one": "{0} minūte", "other": "{0} minūtes"}, "second": {"zero": "{0} sekunžu", "one": "{0} sekunde", "other": "{0} sekundes"}, "millisecond": {"zero": "{0} milisekunžu", "one": "{0} milisekunde", "other": "{0} milisekundes"}}, "short": {"year": {"other": "{0} g."}, "month": {"other": "{0} mēn."}, "week": {"other": "{0} ned."}, "day": {"other": "{0} d."}, "hour": {"other": "{0} st."}, "minute": {"other": "{0} min"}, "second": {"other": "{0} sek."}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"other": "{0} g."}, "month": {"other": "{0} m."}, "week": {"other": "{0} n."}, "day": {"other": "{0} d."}, "hour": {"other": "{0} h"}, "minute": {"other": "{0} min"}, "second": {"other": "{0} s"}, "millisecond": {"other": "{0} ms"}}}
 }

@@ -123,6 +123,7 @@ A `chat:` gets the two as tools with `tools: {components: [email_read, email_sen
 | `required environment variables are not set: set EMAIL_ADDRESS or the vault secret email_address` | Set the account |
 | `refused the sign-in as you@gmail.com: ... (Gmail takes an app password ...)` | Make an app password, and set it as `EMAIL_PASSWORD` |
 | `set SMTP_HOST to the SMTP server of example.com` | kdeps does not know the server of this address |
+| `Microsoft accepts no password for outlook.com mail` | Use an address of a different provider |
 | `offers no encryption, so kdeps does not send the password to it` | Use port 465 or 587 (SMTP), or 993 (IMAP) |
 | `there is no folder Archive; the folders are: ...` | Use a name from the list |
 

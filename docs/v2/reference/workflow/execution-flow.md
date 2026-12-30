@@ -54,13 +54,13 @@ resources:
       requires: [fetchData]            # runs only after fetchData succeeds
     chat:
       context:
-        prompt: "Analyze: {{ output('fetchData') }}"
+        prompt: "Analyze: {{ get('fetchData') }}"
 
   - actionId: respond
     flow:
       requires: [analyzeData]          # runs only after analyzeData succeeds
     apiResponse:
-      response: "{{ output('analyzeData') }}"
+      response: "{{ get('analyzeData') }}"
 ```
 
 </div>
@@ -85,12 +85,12 @@ The engine resolves the full transitive closure. If A requires B, and B requires
   flow: {requires: [C]}
   chat:
     context:
-      prompt: "Build on: {{ output('C') }}"
+      prompt: "Build on: {{ get('C') }}"
 
 - actionId: A
   flow: {requires: [B]}
   apiResponse:
-    response: "{{ output('B') }}"
+    response: "{{ get('B') }}"
 ```
 
 </div>
@@ -114,19 +114,19 @@ Resources that do not depend on each other run in parallel, a maximum of 4 at th
   flow: {requires: [draft]}
   chat:
     context:
-      prompt: "Review the scope: {{ output('draft') }}"
+      prompt: "Review the scope: {{ get('draft') }}"
 
 - actionId: reviewRisks
   flow: {requires: [draft]}
   chat:
     context:
-      prompt: "Review the risks: {{ output('draft') }}"
+      prompt: "Review the risks: {{ get('draft') }}"
 
 - actionId: report
   flow: {requires: [reviewScope, reviewRisks]}       # starts when both reviews finish
   chat:
     context:
-      prompt: "Merge: {{ output('reviewScope') }} {{ output('reviewRisks') }}"
+      prompt: "Merge: {{ get('reviewScope') }} {{ get('reviewRisks') }}"
 ```
 
 </div>
@@ -139,7 +139,7 @@ The engine also orders resources that share a key without `requires`:
 |---|---|
 | `get('k')` after another resource's `set('k')` | waits for the writer |
 | `set('k')` after another resource's `get('k')` or `set('k')` | keeps their order |
-| `output('id')` or `get('id')` of another resource | waits for that resource |
+| `get('id')` of another resource | waits for that resource |
 
 A `component:` call runs beside others when the call only reads and the component has no `teardown:`. These calls only read:
 
@@ -177,7 +177,7 @@ You know more than the YAML shows. When a script or a command does not touch wha
 
 </div>
 
-Both resources need the key: a resource without it still runs alone. The resource waits for its `requires`, and for each key and output that its YAML names. For a resource with `items:`, the key also runs the [items at the same time](/reference/workflow/items#items-at-the-same-time).
+Both resources need the key: a resource without it still runs alone. The resource waits for its `requires`, and for each key and output that its YAML names. For a resource with `items:`, the key also runs the [items at the same time](/workflow/items#items-at-the-same-time).
 
 #### How many run at once
 

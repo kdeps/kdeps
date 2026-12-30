@@ -167,7 +167,7 @@ func TestPrintMissingConnectionEnvVars_DefaultBackend(t *testing.T) {
 	out, err := io.ReadAll(r)
 	require.NoError(t, err)
 
-	assert.Contains(t, string(out), "export KDEPS_DEFAULT_BACKEND=openrouter")
+	assert.Contains(t, string(out), `export KDEPS_DEFAULT_BACKEND="openrouter"`)
 	t.Setenv("KDEPS_DEFAULT_BACKEND", "openrouter")
 	assert.True(t, config.DefaultBackendConfigured(nil), "following the hint must satisfy the check")
 }
@@ -192,7 +192,7 @@ func TestPrintMissingConnectionEnvVars_ScaleWorkerQuiet(t *testing.T) {
 	assert.Empty(t, capture())
 
 	os.Unsetenv(scaleStopAddrEnv)
-	assert.Contains(t, capture(), "export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION=<secret>")
+	assert.Contains(t, capture(), `export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="<secret>"`)
 }
 
 // kdeps validate fails on a missing connection or API key, and names it.
@@ -288,7 +288,7 @@ func TestEnsureWorkflowRuntimeConfig_BackendHintOnlyWithoutBackend(t *testing.T)
 			{ActionID: "c", Chat: &domain.ChatConfig{Model: "deepseek-v4-flash", Backend: backend}},
 		}}
 	}
-	assert.Contains(t, runtimeConfigStderr(t, chat("")), "KDEPS_DEFAULT_BACKEND=deepseek")
+	assert.Contains(t, runtimeConfigStderr(t, chat("")), `KDEPS_DEFAULT_BACKEND="deepseek"`)
 	assert.NotContains(t, runtimeConfigStderr(t, chat("deepseek")), "KDEPS_DEFAULT_BACKEND")
 }
 

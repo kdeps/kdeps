@@ -89,7 +89,7 @@ component:
 }
 ```
 
-Read fields with `output('store').results`, `output('store').count`, and so on.
+Read fields with `get('store').results`, `get('store').count`, and so on.
 
 | Key | Type | Description |
 |-----|------|-------------|
@@ -112,6 +112,7 @@ A failed operation does not return this map: the call fails and `onError:` on th
 <div v-pre>
 
 ```yaml
+# resources/fetch.yaml
 # Step 1: Scrape content
 actionId: fetch
 component:
@@ -120,6 +121,7 @@ component:
     url: "{{ get('url') }}"
 
 ---
+# resources/store-doc.yaml
 # Step 2: Index it
 actionId: storeDoc
 flow:
@@ -128,11 +130,12 @@ component:
   name: embedding
   with:
     operation: index
-    text: "{{ output('fetch').content }}"
+    text: "{{ get('fetch').content }}"
     collection: knowledge
     dbPath: /data/store.db
 
 ---
+# resources/find-docs.yaml
 # Step 3: Search on user query
 actionId: findDocs
 flow:
@@ -147,6 +150,7 @@ component:
     limit: 5
 
 ---
+# resources/answer.yaml
 # Step 4: Answer with context
 actionId: answer
 flow:
@@ -156,10 +160,10 @@ chat:
     name: llama3.2:1b
   context:
     prompt: |
-      Context: {{ output('findDocs').results }}
+      Context: {{ get('findDocs').results }}
       Question: {{ get('query') }}
 apiResponse:
-  response: "{{ output('answer') }}"
+  response: "{{ get('answer') }}"
 ```
 
 </div>

@@ -77,7 +77,8 @@ PORT=9000 kdeps run --dev
 Test with:
 
 ```bash
-curl "http://localhost:16397/api/demo?q=hello"
+curl "http://localhost:16397/api/demo?q=hello" \
+  -H "Authorization: Bearer $(kdeps config --token)"
 ```
 
 ## Key Concepts

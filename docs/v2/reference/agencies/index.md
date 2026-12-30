@@ -148,7 +148,7 @@ agent:
 
 - `name:` resolves to the target agent by `metadata.name` in its `workflow.yaml`.
 - `params:` are key-value pairs that the target reads with `get('key')`.
-- The caller reads the result with `output('actionId')` or `get('actionId')`.
+- The caller reads the result with `get('actionId')`.
 
 ## Packaging an agency (.kagency)
 

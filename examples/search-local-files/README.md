@@ -11,6 +11,7 @@ kdeps run examples/search-local-files/workflow.yaml --dev
 Search files by keyword:
 ```bash
 curl -X POST http://localhost:16404/search \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"query": "error handling", "path": "/var/log", "glob": "*.log"}'
 ```
@@ -18,6 +19,7 @@ curl -X POST http://localhost:16404/search \
 Search Go source files:
 ```bash
 curl -X POST http://localhost:16404/search \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"query": "interface", "path": "/app/src", "glob": "*.go"}'
 ```

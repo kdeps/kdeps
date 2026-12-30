@@ -72,6 +72,7 @@ func isExprLangSyntax(exprStr string) bool {
 		"||",
 		"?",
 		":",
+		"..", // 1..5 is a list of numbers and not a name with dots
 	}
 	for _, op := range operators {
 		if strings.Contains(exprStr, op) {
@@ -122,6 +123,9 @@ func (e *Evaluator) trySimpleVariable(exprStr string, env map[string]interface{}
 
 	// Try to look up the value with dot notation
 	if value := e.lookupSimpleValue(exprStr, env); value != nil {
+		return value
+	}
+	if value := e.namedValue(exprStr, env); value != nil {
 		return value
 	}
 

@@ -325,5 +325,6 @@ The value of the first step is in `get('firstOrder').value`. In a step, the func
 
 - [Expression functions](/reference/expression-functions#data-files) - every function and option
 - [`load_document` reference](/reference/resources/loader) - every input and type
+- [Compare two versions](/workflow/compare) - the fields that changed between two data files
 - [Make a report](/workflow/reports) - CSV files and tables
 - [Excel, Word and PowerPoint files](/workflow/office-files)

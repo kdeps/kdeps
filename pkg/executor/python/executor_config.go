@@ -82,7 +82,29 @@ func (e *Executor) resolveConfig(
 		}
 	}
 
+	stdin, err := e.resolveStdin(evaluator, ctx, config.Stdin)
+	if err != nil {
+		return nil, err
+	}
+	resolvedConfig.Stdin = stdin
+
 	return &resolvedConfig, nil
+}
+
+// resolveStdin evaluates stdin:. Without it, the script gets no stdin.
+func (e *Executor) resolveStdin(
+	evaluator *expression.Evaluator,
+	ctx *executor.ExecutionContext,
+	stdin string,
+) (string, error) {
+	if stdin == "" {
+		return "", nil
+	}
+	value, err := e.EvaluateStringOrLiteral(evaluator, ctx, stdin)
+	if err != nil {
+		return "", fmt.Errorf("failed to evaluate stdin: %w", err)
+	}
+	return value, nil
 }
 
 // getPythonVersion extracts Python version from workflow settings,

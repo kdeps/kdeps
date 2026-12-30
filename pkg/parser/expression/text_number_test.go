@@ -96,12 +96,13 @@ func TestTextNumbers_ErrorsAreValueErrors(t *testing.T) {
 		"len(get('missing'))":          `get("missing") is empty`,
 		"get('missing').x":             `get("missing") is empty`,
 		"get('word') + get('missing')": `get("missing") is empty`,
+		"nosuchname > 1":               "nosuchname is empty",
 	} {
 		_, err := evalValues(t, values, text)
 		require.ErrorContains(t, err, want, text)
 		assert.True(t, expression.IsValueError(err), text)
 	}
-	for _, text := range []string{"nosuchname > 1", "secret('x') == 1", "get('word') >"} {
+	for _, text := range []string{"secret('x') == 1", "get('word') >"} {
 		_, err := evalValues(t, values, text)
 		require.Error(t, err, text)
 		assert.False(t, expression.IsValueError(err), text)

@@ -111,7 +111,7 @@ component:
 
 </div>
 
-To send it each morning, add a [schedule](/reference/workflow/input-sources#listeners).
+To send it each morning, add a [schedule](/reference/workflow/listeners).
 
 ## Read next
 

@@ -8,5 +8,11 @@
   "dayHalves": ["de.", "du."],
   "group": " ",
   "decimal": ",",
-  "groupFrom": 5
+  "groupFrom": 5,
+  "money": "# $",
+  "percent": "#%",
+  "symbols": {"USD": "USD", "EUR": "EUR", "GBP": "GBP", "CNY": "CNY", "INR": "INR", "CAD": "CAD", "AUD": "AUD", "NZD": "NZD", "HUF": "Ft", "BRL": "BRL", "MXN": "MXN", "ILS": "ILS", "KRW": "KRW", "TWD": "TWD", "HKD": "HKD", "VND": "VND", "PHP": "PHP"},
+  "compact": ["0 E", "00 E", "000 E", "0 M", "00 M", "000 M", "0 Mrd", "00 Mrd", "000 Mrd", "0 B", "00 B", "000 B"],
+  "relative": {"now": "most", "past": {"year": {"other": "{0} évvel ezelőtt"}, "month": {"other": "{0} hónappal ezelőtt"}, "week": {"other": "{0} héttel ezelőtt"}, "day": {"other": "{0} nappal ezelőtt"}, "hour": {"other": "{0} órával ezelőtt"}, "minute": {"other": "{0} perccel ezelőtt"}, "second": {"other": "{0} másodperccel ezelőtt"}}, "future": {"year": {"other": "{0} év múlva"}, "month": {"other": "{0} hónap múlva"}, "week": {"other": "{0} hét múlva"}, "day": {"other": "{0} nap múlva"}, "hour": {"other": "{0} óra múlva"}, "minute": {"other": "{0} perc múlva"}, "second": {"other": "{0} másodperc múlva"}}},
+  "durations": {"long": {"year": {"other": "{0} év"}, "month": {"other": "{0} hónap"}, "week": {"other": "{0} hét"}, "day": {"other": "{0} nap"}, "hour": {"other": "{0} óra"}, "minute": {"other": "{0} perc"}, "second": {"other": "{0} másodperc"}, "millisecond": {"other": "{0} ezredmásodperc"}}, "short": {"year": {"other": "{0} év"}, "month": {"other": "{0} hónap"}, "week": {"other": "{0} hét"}, "day": {"other": "{0} nap"}, "hour": {"other": "{0} ó"}, "minute": {"other": "{0} p"}, "second": {"other": "{0} mp"}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"other": "{0} év"}, "month": {"other": "{0} h."}, "week": {"other": "{0} hét"}, "day": {"other": "{0} nap"}, "hour": {"other": "{0} ó"}, "minute": {"other": "{0} p"}, "second": {"other": "{0} mp"}, "millisecond": {"other": "{0} ms"}}}
 }

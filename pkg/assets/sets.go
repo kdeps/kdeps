@@ -285,6 +285,38 @@ func known(set, name, root string, lock Lock) bool {
 // Install writes a downloaded item's file and records it in the lock. The
 // caller has already checked data against the index checksum.
 func Install(root, id string, data []byte, pinned bool) error {
+	return install(root, id, data, LockEntry{Pinned: pinned})
+}
+
+// InstallFrom installs an item that comes from a paid package (source) and
+// not from the published assets of kdeps. It refuses an id that kdeps has
+// from another source, so a package cannot replace a kdeps asset or an item
+// of another package. The item is pinned: a bare kdeps upgrade and a profile
+// change leave it as it is.
+func InstallFrom(root, id string, data []byte, source string) error {
+	if source == "" {
+		return errors.New("assets: a paid item needs the name of its package")
+	}
+	set, name, err := SplitID(id)
+	if err != nil {
+		return err
+	}
+	if _, specErr := specFor(set); specErr != nil {
+		return specErr
+	}
+	lock, err := ReadLock(root)
+	if err != nil {
+		return err
+	}
+	if name != "" && known(set, name, root, lock) && lock.Items[id].Source != source {
+		return fmt.Errorf("assets: %s is not an item of %s: kdeps has it from another source", id, source)
+	}
+	return install(root, id, data, LockEntry{Pinned: true, Source: source})
+}
+
+// install checks data and writes it as item id; entry holds what the lock
+// records besides the version, the checksum and the time.
+func install(root, id string, data []byte, entry LockEntry) error {
 	set, name, err := SplitID(id)
 	if err != nil {
 		return err
@@ -317,7 +349,8 @@ func Install(root, id string, data []byte, pinned bool) error {
 	if wErr := writeAtomic(FilePath(root, set, name), data); wErr != nil {
 		return wErr
 	}
-	lock.Items[id] = LockEntry{Version: h.Version, SHA256: Sum(data), Pinned: pinned, UpdatedAt: time.Now().UTC()}
+	entry.Version, entry.SHA256, entry.UpdatedAt = h.Version, Sum(data), time.Now().UTC()
+	lock.Items[id] = entry
 	return WriteLock(root, lock)
 }
 

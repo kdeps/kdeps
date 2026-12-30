@@ -81,7 +81,7 @@ tabs: [...]                          # the URLs, when more than one tab is open
 dialogs: [{type: confirm, message: "Delete?"}]   # when the page showed a dialog
 ```
 
-Read a field with `get('page').text` or `output('page').title`.
+Read a field with `get('page').text` or `get('page').title`.
 
 A page with an error status, such as 404, is not a failed step. To stop there, check the status in the next resource:
 
@@ -187,6 +187,6 @@ The `browser_cdp` listener connects to a Chrome that runs with `--remote-debuggi
 
 ## See also
 
-- [Web scraper](/reference/resources/web-scraper) - page text with no browser
+- [Web scraper](/workflow/resources/web-scraper) - page text with no browser
 - [Listeners](/reference/workflow/input-sources) - `poll:` and `browser_cdp`
 - [Resources overview](/workflow/resources) - all resource types

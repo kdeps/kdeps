@@ -18,7 +18,7 @@ This page is long. Most readers come for one of these:
 | Choose the model, or see which one a chat uses | [Model resolution order](#model-resolution-order) |
 | Put an API key or a default model in one place | [Where config lives](#where-config-lives) |
 | Read the reply in the next step | [Accessing output](#accessing-output) |
-| Get JSON back, with fixed keys | [JSON response](#json-response) |
+| Get JSON back, with fixed keys | [JSON response](#json-shape-timeout-and-streaming) |
 | Give the model instructions and earlier turns | [Scenario (conversation history)](#scenario-conversation-history) |
 | Let the model call tools | [Function calling](#function-calling) and [Agent loop](#agent-loop) |
 | Send a picture or a file to the model | [Vision (file attachments)](#vision-file-attachments) |
@@ -64,7 +64,7 @@ chat:
 ```
 
 - On by default: thinking `auto` on models that reason, 3 retries after a transient failure, 25 tool rounds, a context sized for the backend.
-- A transient failure is a 429, a 5xx, a refused, reset or dropped connection, a timeout, or a reply that is not JSON. A busy model (429 or 5xx) is retried before the first answer byte, with `Retry-After`, and a setting selects what happens when the retries run out: a named error (default) or a PyBot answer. See [Busy model: retries and fallback](/reference/resources/llm-backends#busy-model-retries-and-fallback). A chat that never gets an answer takes about `(retries + 1) x timeout`, plus 2s, 4s, 8s between attempts. The resource's `onError: retry` repeats all of that: set `retries: 0` when `onError` does the retrying.
+- A transient failure is a 429, a 5xx, a refused, reset or dropped connection, a timeout, or a reply that is not JSON. A busy model (429 or 5xx) is retried before the first answer byte, with `Retry-After`, and a setting selects what happens when the retries run out: a named error (default) or a PyBot answer. See [Busy model: retries and fallback](/workflow/resources/llm-backends#busy-model-retries-and-fallback). A chat that never gets an answer takes about `(retries + 1) x timeout`, plus 2s, 4s, 8s between attempts. The resource's `onError: retry` repeats all of that: set `retries: 0` when `onError` does the retrying.
 - Opt-in: built-in tools (`tools.list: auto`) and the judge roster (`guardrails.judges: auto`). They add tool access or model calls, so a chat never gets them silently. The same keys work on a chat with `loop:`.
 
 ## Where config lives
@@ -91,7 +91,7 @@ llm:
 
 With the default `file` backend, `name: llama3.2:1b` resolves to a local
 llamafile. kdeps downloads it one time (about 1.1 GB) and serves it automatically. See
-[LLM backends](/reference/resources/llm-backends#the-default-llamafile-file-backend).
+[LLM backends](/workflow/resources/llm-backends#the-default-llamafile-file-backend).
 
 Set `name: router` to delegate model selection to the router configured in `~/.kdeps/config.yaml`. See [LLM backends](/workflow/resources/llm-backends) for routing strategies.
 
@@ -126,23 +126,6 @@ resource model:  ->  config router (llm.models + strategy)  ->  first llm.models
   4. the built-in `pybot` on the local file backend: a rule-based chatbot, see [Local models](/start/local-models)
 - A cloud, gguf, or ollama backend with no model and no `models:` list gives an error at run time. kdeps does not guess a model, because the backend possibly cannot serve it. Set `name:` on the resource or `models:` under `llm:` in `config.yaml`.
 
-## Basic usage
-
-<div v-pre>
-
-```yaml
-
-actionId: llmResource
-name: LLM Chat
-chat:
-  model:
-    timeout: 60s                  # fail the resource if the model has not answered in 60s
-  context:
-    prompt: "{{ get('q') }}"
-```
-
-</div>
-
 ## Complete reference
 
 <div v-pre>
@@ -158,45 +141,13 @@ chat:
     frequencyPenalty: 0.0 # penalises tokens that have appeared frequently (-2.0 to 2.0)
     presencePenalty: 0.0  # penalises any token that has appeared at all (-2.0 to 2.0)
     subagent: qwen3       # the model of this chat's subagents (default: this chat's model)
+    timeout: 60s          # the step fails if the model has not answered in 60s
   context:
     role: user            # role for this message: user, assistant, system
 
     prompt: "{{ get('q') }}"  # the prompt; supports {{ }} interpolation
 
     contextLength: 8192   # the context of the model, in tokens
-```
-
-</div>
-
-## History, tools, and files
-
-<div v-pre>
-
-```yaml
-# resources/example.yaml
-chat:
-  context:
-    # pre-fill the conversation history before the prompt
-    scenario:
-      - role: system
-        prompt: You are a helpful assistant.
-      - role: assistant
-        prompt: I am ready to help!
-
-    # images (for a model with vision) and text files
-    files:
-      - "{{ get('file', 'filepath') }}"
-  tools:
-    # let the LLM call other resources as functions
-    list:
-      - name: calculate
-        description: Perform math
-        script: calcResource   # actionId of the resource to call
-        parameters:
-          expression:
-            type: string
-            required: true
-
 ```
 
 </div>
@@ -290,6 +241,11 @@ chat:
     ollamaPullModel: false     # auto-pull model if not present
     ollamaPullTimeout: ""      # timeout for model pull (e.g. "10m")
 ```
+
+You set these fields on each resource, not in `config.yaml`. Their descriptions and examples:
+
+- [LLM backends](/workflow/resources/llm-backends) - `promptCaching`, `cacheControl`, `anthropicExtendedOutput`, `anthropicBetaHeaders`, `googleCachedContent`, `googleHarmThreshold`, `googleCloudProject` / `googleCloudLocation`, `ollamaThink` / `ollamaKeepAlive` / `ollamaPullModel`, `openAILegacyMaxTokens`, `openAIWebSearch`, Ollama `streaming`
+- [LLM provider reference](/reference/llm-server/providers) - per-provider config snippets and model names
 
 ## Advanced parameters
 
@@ -396,127 +352,19 @@ chat:
 
 A prompt expression with no value, such as `get('q')` of a request without `q`, fails the step with `the prompt is empty`, and the caller gets a `400`. A chat with `context.files` or `context.messages` runs without a prompt.
 
-## JSON response
-
-To get structured JSON output:
-
-<div v-pre>
-
-```yaml
-# resources/example.yaml
-chat:
-  context:
-    prompt: "Analyze: {{ get('q') }}"
-  harness:
-    output:
-      json: true
-      keys:
-        - summary
-        - sentiment
-        - keywords
-        - confidence
-```
-
-</div>
-
-Output:
-```json
-{
-  "summary": "...",
-  "sentiment": "positive",
-  "keywords": ["ai", "machine learning"],
-  "confidence": 0.95
-}
-```
-
 ## Judges
 
-`guardrails.judges` reviews the answer before the resource finishes. The judges run in parallel. If any rejects, the chat runs again with their feedback, and the panel reviews the revision. Agent mode's [judge panel](/workflow/agent-loop/judges) runs on the same engine.
-
-```text
-chat -> judges (parallel) -> all approve? -> output
-              | any rejects
-              v
-        chat again with the feedback -> judges again
-```
-
-<div v-pre>
+`guardrails.judges` reviews the answer before the step finishes. If a judge rejects it, the chat runs again with the feedback. `guardrails.judgePreset` uses the panel of a preset. The decision is in `judges` of the output, next to `message`.
 
 ```yaml
-# resources/notes.yaml
 chat:
-  context:
-    prompt: "Write release notes for {{ get('version') }}"
-  tools:
-    list:
-      - name: changelog            # a tool of this chat; judges may borrow it
-        description: Read the changelog
-        script: changelogTool      # the resource that runs the tool
   guardrails:
     judges:
       - name: complete
-        criteria: Every change in the changelog is listed.   # the rubric the judge reviews against
-        allowedTools: [changelog]         # only this chat's tools or tools.components
-        maxRounds: 5               # its tool rounds; 0 = the judge-max-rounds event
-      - name: format
-        graders:                   # checks without a model call; a failure rejects
-          - kind: not_contains     # exact | contains | not_contains | regex | json | expr
-            pattern: TODO
+        criteria: Every change in the changelog is listed.
 ```
 
-</div>
-
-- Each judge uses the chat's model and replies with a JSON verdict. It sees the rendered prompt and the answer, not the conversation.
-- Reviews per answer: the `judge-iterations` event (2). When the reviews run out, the output is the last revision, which no judge read. The log shows a warning.
-- A judge that fails or replies without a verdict approves: judges never fail the resource. The log shows a warning with the reason.
-- In a chat with `loop:`, `allowedTools` can name the tools of the loop. The revision runs in the loop too, with its tools and its session.
-
-The output has the decision of the judges in `judges`, next to `message`. With `harness.output.json: true`, the output has only the keys of the model, so look in the log.
-
-| Key | Value |
-|---|---|
-| `judges.approved` | `false` when a judge rejected the answer in the last review |
-| `judges.reviews` | how many times the judges read an answer |
-| `judges.feedback` | what the last review rejected: a list of `name: feedback` |
-| `judges.noVerdict` | the judges that gave no verdict, each with the reason |
-
-Use it to stop an answer that the judges did not approve:
-
-<div v-pre>
-
-```yaml
-# resources/response.yaml
-actionId: response
-flow:
-  requires: [notes]
-validations:
-  check:
-    - get('notes').judges.approved
-  error:
-    code: 422
-    message: The release notes did not pass the review.
-apiResponse:
-  success: true
-  response:
-    notes: "{{ get('notes').message.content }}"
-```
-
-</div>
-
-`judgePreset` uses the panel of a preset. Do not also list judges:
-
-```yaml
-chat:
-  context:
-    prompt: "Write a design for {{ get('feature') }}."
-  tools:
-    list:
-      - name: read_file          # the preset's judges may use the chat tools they name
-  guardrails:
-    judgePreset: design-review   # assets/presets/design-review.yaml: scope, clarity, failure-modes, readiness
-```
-
-An unknown preset, a preset with no judges, or a grader with a pattern that it cannot read is an error of `kdeps validate` and `kdeps run`. A preset in the `presets/` folder of the workflow also works.
+The [Judge panel reference](/reference/agent-loop/judges) has each key, the graders, the presets and how to read the decision.
 
 ## Hide personal data
 
@@ -611,43 +459,7 @@ The first request always sends the full sections. A summary line is the section'
 
 ## Skills
 
-`tools.skills` gives the chat skills. kdeps reads each listed folder of `SKILL.md` files (or one skill file). The skill names and descriptions go into the system prompt. The model reads one skill in full with the `load_skill` tool:
-
-```yaml
-chat:
-  context:
-    prompt: "Release {{ get('version') }}."
-  tools:
-    skills: [skills]   # skills/deploy/SKILL.md -> skill "deploy"; relative to the run's working folder
-```
-
-Start each `SKILL.md` with its name and description. The model reads the description to decide when to use the skill:
-
-```markdown
----
-name: deploy
-description: How to deploy a release. Use it when the user asks for a deploy.
----
-
-1. Run the tests ...
-```
-
-Without `name:`, the folder names the skill. Without `description:`, `kdeps validate` shows a warning. A path with no skills is an error. A skill marked `hidden: true` is not offered.
-
-An entry can also be a [GitHub ref](/reference/workflow/input-sources#skill-and-github-sources), such as `acme/skills/deploy@v1.2.0`. A local path with the same name wins.
-
-`repo` gives the chat whole GitHub repositories:
-
-```yaml
-chat:
-  context:
-    prompt: "{{ get('q') }}"
-  repo:
-    - acme/skills            # has SKILL.md files: they join tools.skills
-    - acme/handbook@main     # has none: its README.md joins the system prompt
-```
-
-The skills and the text of a repository go to the model as instructions. Name only repositories you trust, and pin a commit when the text must not change.
+`tools.skills` lists folders of `SKILL.md` files, or GitHub refs, for the chat. `repo` gives the chat whole GitHub repositories. See [Skills of a workflow chat](/reference/agent-loop/skills#skills-of-a-workflow-chat).
 
 ## Agent loop
 
@@ -889,142 +701,9 @@ kdeps sends each file in the form that the provider needs:
 
 ## Function calling
 
-Enable LLMs to call other resources:
+`tools.list` gives the model tools to call: a step of your own (`script:`), a kdeps tool by name, a tool of an MCP server or a skill of another agent. `tools.components` offers components as tools, and `tools.maxRounds` limits the rounds.
 
-<div v-pre>
-
-```yaml
-# resources/llm-with-tools.yaml
-actionId: llmWithTools
-chat:
-  context:
-    prompt: "{{ get('q') }}"
-  tools:
-    list:
-      - name: calculate
-        description: Perform mathematical calculations
-        script: calcTool
-        parameters:
-          expression:
-            type: string
-            description: Math expression (e.g., "2 + 2")
-            required: true
-
-      - name: search_db
-        description: Search the database
-        script: dbSearchTool
-        parameters:
-          query:
-            type: string
-            description: Search query
-            required: true
-          limit:
-            type: integer
-            description: Max results
-            required: false
-```
-
-</div>
-
-### Tool loop behavior
-
-kdeps runs the tool loop one call at a time, on all backends. If a model
-returns many tool calls in one turn, kdeps runs only the first call. In a batch,
-later calls use a state that the model only guessed. The model did not see the
-real results of the earlier calls. With one call for each turn, the loop is a
-real step-by-step loop. Each call uses the real output of the previous tool.
-
-To run calls in batches again, set `KDEPS_ALLOW_MULTI_TOOL=1`.
-`tools.maxRounds` on the `chat:` resource sets the maximum number of rounds.
-Without it (or with `auto`), the `chat-max-rounds` event sets the maximum (25).
-
-The loop's call guard applies per chat call: a [call-budget event](/reference/agent-loop/events-guards#call-budget-events) (`web-call-budget`, or your own with `tools:` and `distinctCalls:`) blocks new different calls to its tools when the budget is empty. If the model repeats a call, it gets the first result again, and the tool does not run again. After a call that can change something (`write_file`, `bash_exec`, `http_request`), reads, searches and commands run again. A call that acts, such as `email_send`, still runs only once for the same arguments. If a call repeats more than `identical-tool-calls` (3) times, the chat answers. kdeps cuts a tool result to the `tool-result-truncate` event (8192 bytes, and keeps the start and the end). It cuts a tool error to `tool-error-truncate` (500).
-
-A model can write a tool call as text, not as a structured call (`<tool_call>`, `<invoke>`, `<function=...>`, DeepSeek DSML, or a bare JSON call). kdeps parses and runs this call (see [Fenced tools](/workflow/agent-loop/fenced-tools)). A call in a markdown fence is an example and does not run. kdeps ignores a call to a tool that the chat does not list.
-
-kdeps cleans the answer of a chat with tools. It removes `[MEMORY: ...]` markers, tool-call markup, a `<tool_response>` that the model wrote, and `<File>` wrappers. For a `harness.output.json` chat, the JSON parser does this work.
-
-kdeps does not always accept a text answer that ends the tool loop:
-
-- A failed call that the model reports as done gets `nudge-unresolved-failure`.
-- A limit that the model invents ("I can't access the files") gets `nudge-self-limit`.
-- An action that the model claims with no tool call gets `nudge-unbacked-claim`.
-- After 8 tool rounds, a text answer with no done signal gets `nudge-done-signal`. The signal is a line `OK: everything is done` (or a line that is only `OK`). kdeps marks the job and every task finished, then the workflow runs the next resource. A shorter task ends on its answer.
-
-Each nudge occurs a maximum of `maxOccurrences` times (from its harness entry). The model then answers again.
-
-First, kdeps checks each model call against the [request body limit](/reference/security#request-body-size-preflight) of the backend. A request above the limit fails with a clear error. It never goes to the model.
-
-A failed tool call in a workflow chat gets a failure brief after its error. The brief names the folder of a missing path or the lines around a failed `edit_file`. It tells the model to fix the cause and call again. The `failure-briefs` event caps the briefs on one chat call. The default is 5. Later failures return the plain error. The agent loop sends the same brief on its hidden channel. `failure-context-bytes`, `failure-dir-entries`, and `failure-error-bytes` size the brief.
-
-### Longer than the context of the model
-
-If a call is larger than the context of the model, kdeps makes a summary of the older messages and tries again:
-
-- **`context.messages`:** the summary replaces the older messages. The newest messages (at most a quarter of the context) and the prompt stay word for word.
-- **Tool results:** the model continues from a summary of the work and the original prompt.
-- **`loop.session`:** the summary replaces the older turns in the stored conversation. kdeps learns the size of the context from the first refusal, and later makes the summary before the call.
-
-The harness prompts `compaction-system`, `compaction-user` and `compaction-update-user` make the summary. kdeps summarizes a conversation that is longer than the context in parts. The log shows a warning when a summary replaces messages.
-
-A prompt that is too large by itself fails. If the model cannot make the summary, the call fails too. The model never answers without the conversation.
-
-### kdeps tools (by name)
-
-A tool with no `script` or `mcp` is the kdeps tool of that name. Its description, parameters and code come from its asset, and the call runs through the kdeps API.
-
-```yaml
-# resources/research.yaml
-chat:
-  context:
-    prompt: "{{ get('q') }}"
-  tools:
-    list:
-      - name: web_search     # asset tool: no script needed
-      - name: calculator
-      - name: http_request
-        description: Fetch one of our status pages   # optional: overrides the asset's description
-```
-
-An unknown name fails the resource.
-
-The memory tools (`memory_save`, `memory_search`, `memory_delete`, `memory_query`) use the [memory of the project](/workflow/agent-loop/memory). `knowledge_recall` reads the [knowledge vault](/workflow/agent-loop/knowledge) notes related to a query.
-
-A chat can use an OpenRouter free model (`backend: openrouter`, an id ending in `:free`). If the provider rate-limits or refuses the request, the chat moves to the next free id (`openrouter-provider-limit`, `openrouter-refusal` events). It stays on the id that answered. Free-model requests share the `openrouter-free-per-minute` queue.
-
-`subagent` hands a task to a fresh chat call. It has not seen this chat and gets only the chat's read-only tools (`read_file`, `web_search`, `calculator`, ...), never a write tool or another subagent. It returns a plain-text report as the tool result.
-
-```yaml
-chat:
-  context:
-    prompt: "Review {{ get('path') }} for security issues."
-  tools:
-    list:
-      - name: subagent     # the model calls it with task, optional instructions and tools
-      - name: read_file    # read-only: the subagent may use it
-      - name: write_file   # not read-only: only this chat may use it
-```
-
-A subagent uses the model of the chat. Set another one in `model.subagent`, for example a smaller model for simple reading work. Without it, `subagent:` under `llm:` in `~/.kdeps/config.yaml` counts. The [subagents reference](/reference/agent-loop/subagent#the-subagent-channel) lists the values.
-
-When a reply of the model opens with two or more `subagent` calls, they run at the same time. Other calls run one at a time: the model gets the result of the first and the names of the calls that did not run. The tokens of a subagent count in the `usage` of the chat.
-
-Its prompt is the `subagent-system` harness. Its tool rounds are the `subagent-max-rounds` event.
-
-### Component tools (opt-in allowlist)
-
-Expose shipped or installed components as LLM function-calling tools:
-
-```yaml
-# resources/example.yaml
-chat:
-  context:
-    prompt: "Research {{ get('q') }} and summarize the findings."
-  tools:
-    components:
-      - web_scraper
-      - web_search
-```
+The [Function calling reference](/reference/workflow/tools) has each key, the rules of the tool loop, what kdeps does when a conversation is longer than the context of the model, and the kdeps tools by name.
 
 ## Chain-of-thought
 
@@ -1061,13 +740,6 @@ chat:
 ```
 
 You must set `fewShot.selectK`. If you do not configure an embedding model, kdeps uses word-overlap.
-
-## Provider-specific options
-
-Some `chat:` fields apply to one backend only: Anthropic prompt caching and beta headers, Google cached content and safety thresholds, Vertex AI routing, Ollama native options and streaming, the OpenAI legacy token parameter. You set them on each resource, not in `config.yaml`. The page of each backend documents them:
-
-- [LLM backends](/workflow/resources/llm-backends) - `promptCaching`, `cacheControl`, `anthropicExtendedOutput`, `anthropicBetaHeaders`, `googleCachedContent`, `googleHarmThreshold`, `googleCloudProject` / `googleCloudLocation`, `ollamaThink` / `ollamaKeepAlive` / `ollamaPullModel`, `openAILegacyMaxTokens`, `openAIWebSearch`, Ollama `streaming`
-- [LLM provider reference](/reference/llm-server/providers) - per-provider config snippets and model names
 
 ## Sampling: candidate count
 
@@ -1173,12 +845,15 @@ You can use the two fields together. First, `fewShot.selectK` ranks examples by 
 
 ## RAG context injection
 
-Pass pre-fetched retriever chunks into the system prompt with `rag.retriever.passages`. Each chunk becomes a "Retrieved context:" block prepended to the first system message. Populate this from the `vector_store` component's output.
+`rag.retriever.passages` gives the model text that an earlier step found. kdeps puts the passages in one system message, `Retrieved context:`, after your own system messages. An entry is one text, or an expression that gives a list of texts. The example reads the results of a [`vector_store`](/workflow/resources/vector-store) step with the name `search`, so the step needs `flow.requires: [search]`.
 
 <div v-pre>
 
 ```yaml
 # resources/rag-chat.yaml
+actionId: ragChat
+flow:
+  requires: [search]
 chat:
   context:
     prompt: "{{ get('q') }}"
@@ -1188,7 +863,7 @@ chat:
   rag:
     retriever:
       passages:
-        - "{{ $actions.search.output.documents }}"
+        - "{{ map(fromJSON(get('search')).results, #.content) }}"
 ```
 
 </div>
@@ -1206,7 +881,7 @@ chat:
   rag:
     retriever:
       passages:
-        - "{{ $actions.search.output.documents }}"
+        - "{{ map(fromJSON(get('search')).results, #.content) }}"
       topK: 5   # keep 5 most relevant chunks
 ```
 
@@ -1225,7 +900,7 @@ chat:
   rag:
     retriever:
       passages:
-        - "{{ $actions.search.output.documents }}"
+        - "{{ map(fromJSON(get('search')).results, #.content) }}"
       topK: 10           # pick 10 most relevant
       maxTokens: 1000    # but never use more than 1000 tokens
 ```
@@ -1299,101 +974,10 @@ With `goTemplate: true`, the prompt is a [Go template](https://pkg.go.dev/text/t
 | `enum:red,blue` | One of the listed values |
 | `regex:(?P<year>\d{4})` | A JSON object with the named groups |
 | `regex_dict:city=City,year=Year` | A JSON object with one field for each label in the text |
-| `structured` | The JSON of a fenced `json` block |
+| `structured` | The JSON object of a fenced `json` block. Each value must be text: an object with a number stays as the model wrote it |
 | `combining:boolean,simple` | The first parser that can read the answer |
 
 An answer that the parser cannot read stays as the model wrote it, and the log shows a warning.
-
-## Examples
-
-### Simple q&A
-
-<div v-pre>
-
-```yaml
-# resources/example.yaml
-chat:
-  model:
-    name: llama3.2:1b
-    timeout: 30s
-  context:
-    prompt: "{{ get('q') }}"
-    scenario:
-      - role: system
-        prompt: Answer questions concisely.
-  harness:
-    output:
-      json: true
-      keys:
-        - answer
-```
-
-</div>
-
-### Code generation
-
-<div v-pre>
-
-```yaml
-# resources/example.yaml
-chat:
-  model:
-    name: llama3.2:1b
-    timeout: 60s
-  context:
-    prompt: "Write a Python function that {{ get('task') }}"
-    scenario:
-      - role: system
-        prompt: |
-          You are an expert Python developer.
-          Write clean, documented code with type hints.
-  harness:
-    output:
-      json: true
-      keys:
-        - code
-        - explanation
-```
-
-</div>
-
-### Multi-resource pipeline
-
-<div v-pre>
-
-```yaml
-# Fast classification resource
-actionId: classifier
-chat:
-  context:
-    prompt: "Classify this query: {{ get('q') }}"
-  harness:
-    output:
-      json: true
-      keys:
-        - category
-        - confidence
-
----
-# Detailed response (only runs when confidence >= 0.8)
-actionId: detailedResponse
-flow:
-  requires: [classifier]
-validations:
-  skip:
-  - get('classifier').confidence < 0.8
-
-chat:
-  model:
-    timeout: 120s
-  context:
-    prompt: |
-      Category: {{ get('classifier').category }}
-      Query: {{ get('q') }}
-      Provide a detailed response.
-```
-
-</div>
 
 ## Keep answers
 
@@ -1421,8 +1005,8 @@ chat:
 ## Accessing output
 
 ```yaml
+# resources/example.yaml
 flow:
-  # resources/example.yaml
   requires: [llmResource]
 apiResponse:
   response:
@@ -1436,7 +1020,7 @@ apiResponse:
 
 `cached: true` is in the output when the answer comes from [`model.cache`](#keep-answers).
 
-`truncated: true` is in the output when the model stopped at its limit for the length of an answer, so the end of the answer is missing. kdeps also writes a warning to the log. Set a larger `context.maxTokens`, or ask for a shorter answer.
+`truncated: true` is in the output when the model stopped at its limit for the length of an answer, so the end of the answer is missing. kdeps also writes a warning to the log. Set a larger `model.maxTokens`, or ask for a shorter answer.
 
 A failed call fails the resource. The backend can return an HTTP error, have a
 timeout, or be unreachable. In these conditions, the resource gives the error

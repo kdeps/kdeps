@@ -115,6 +115,8 @@ func TestGenerateJSONSchema_FieldFormats(t *testing.T) {
 		{domain.FieldTypeURL, "string", "uri"},
 		{domain.FieldTypeUUID, "string", "uuid"},
 		{domain.FieldTypeDate, "string", "date"},
+		{domain.FieldTypePhone, "string", "phone"},
+		{domain.FieldTypeIBAN, "string", "iban"},
 	}
 
 	for _, tc := range cases {

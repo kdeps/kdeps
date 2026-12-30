@@ -20,6 +20,7 @@ package executor
 
 import (
 	"fmt"
+	"os"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -52,10 +53,12 @@ func (e *Engine) runComponentSetup(comp *domain.Component, ctx *ExecutionContext
 		setup = &domain.ComponentSetup{}
 	}
 
-	e.installComponentPackages(comp, setup, ctx)
+	// The commands run with the venv of the packages, so that a command such
+	// as python3 -c "import nltk" finds what setup.pythonPackages installed.
+	env := venvEnv(e.installComponentPackages(comp, setup, ctx), os.Getenv("PATH"))
 
 	for _, cmdStr := range setup.Commands {
-		if err := runShellCommand(ctx.Ctx, comp.Dir, cmdStr); err != nil {
+		if err := runShellCommand(ctx.Ctx, comp.Dir, cmdStr, env...); err != nil {
 			return fmt.Errorf("setup command %q failed: %w", cmdStr, err)
 		}
 	}
@@ -83,15 +86,20 @@ func (e *Engine) componentSetupAlreadyDone(componentName string) bool {
 	return done
 }
 
-// installComponentPackages installs Python and OS packages declared by a component.
+// installComponentPackages installs Python and OS packages declared by a
+// component. It returns the folder of the venv that has the Python packages,
+// or "" when the component has none or the install failed.
 func (e *Engine) installComponentPackages(
 	comp *domain.Component,
 	setup *domain.ComponentSetup,
 	ctx *ExecutionContext,
-) {
+) string {
 	pythonPkgs := collectPythonPackages(comp, setup)
+	venvPath := ""
 	if len(pythonPkgs) > 0 {
-		if err := e.installComponentPythonPackages(pythonPkgs, ctx); err != nil {
+		var err error
+		if venvPath, err = e.componentVenv(pythonPkgs, ctx); err != nil {
+			venvPath = ""
 			e.logger.Warn("Component Python package installation failed",
 				"component", comp.Metadata.Name,
 				"packages", pythonPkgs,
@@ -109,6 +117,7 @@ func (e *Engine) installComponentPackages(
 			)
 		}
 	}
+	return venvPath
 }
 
 // dedupeStrings returns vals with duplicates removed, preserving first-seen order.

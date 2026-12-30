@@ -1,6 +1,7 @@
 ---
 title: Watch for changes
 description: Make an agent that looks at a web page, a price, a news feed, a folder or a service on a timer, and acts only when something changed.
+searchWords: schedule scheduled cron timer every day every hour interval poll periodic job
 ---
 
 # Watch for changes
@@ -46,11 +47,19 @@ component:
 
 </div>
 
+The `slack_post` step needs the token of a Slack bot. Save it one time, or kdeps stops with `set SLACK_BOT_TOKEN`. [Chat bots](/workflow/chat-bots#slack) says how to get one:
+
+```bash
+kdeps secret set slack_token
+```
+
 Try it before you wait for a change. `--tick` looks one time and starts the run for what it finds, so this sends the message:
 
 ```bash
 kdeps run --tick price
 ```
+
+At this first look there is no last value, so `input('watch').before` is empty.
 
 Then start the agent with `kdeps run`. It prints what the first look found, and is quiet until the value changes:
 
@@ -158,7 +167,7 @@ component:
 - kdeps waits until a file stops growing. It leaves out hidden files and unfinished downloads (`.part`, `.crdownload`, `.tmp`).
 - The files that are there at the first start run too. To leave them out, set `first: skip`.
 - kdeps remembers the files, so a restart does not run them again.
-- For the lines of one file that grows, such as a log, use [`file:`](/reference/workflow/input-sources#listeners).
+- For the lines of one file that grows, such as a log, use [`file:`](/reference/workflow/listeners).
 
 ## Hear when a service goes down
 
@@ -197,7 +206,7 @@ The input of the run is the item, and `watch`:
 | Field | Value |
 |---|---|
 | `input('watch').change` | `new`, `changed`, `failed`, or `works` (a service works again) |
-| `input('watch').before`, `.now` | The last value and the value of this look |
+| `input('watch').before`, `.now` | The last value and the value of this look. `diff(input('watch').before, input('watch').now)` gives the lines that changed: see [Compare two versions](/workflow/compare) |
 | `input('watch').error`, `.since` | For `failed` and `works`: the error, and the time of the first failure |
 
 `input()` is the whole input, which helps when you do not know the names of its fields yet.
@@ -233,6 +242,6 @@ If a run fails, for example because Slack does not answer, the next look starts 
 
 ## Read next
 
-- [Input sources reference](/reference/workflow/input-sources#watch) - every key of `watch:`
+- [Input sources reference](/reference/workflow/listeners#watch) - every key of `watch:`
 - [Connectors](/workflow/resources/connectors) - where the message can go
 - [Keep it running](/deploy/keep-running) - start the agent with the computer

@@ -74,7 +74,8 @@ func newRegistryProfileCmd() *cobra.Command {
 
   kdeps profile                    the first-run picker (needs a terminal)
   kdeps profile agent              minimum, workflows, agent, deploy or full
-  kdeps profile custom             tick sets, or single items, in a checklist
+  kdeps profile custom             tick sets, or single items, in a checklist;
+                                   it lists the paid asset packs too
   kdeps profile docker,tools/bash_exec   the base sets plus these sets and items`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -86,7 +87,11 @@ func newRegistryProfileCmd() *cobra.Command {
 			if len(args) == 1 {
 				name = args[0]
 			}
-			return assetsetup.SelectProfile(cmd.Context(), cmd.OutOrStdout(), in, name)
+			var opts assetsetup.ProfileOptions
+			if in != nil && (name == "" || name == "custom") {
+				opts = paidProfileOptions(cmd)
+			}
+			return assetsetup.SelectProfileWith(cmd.Context(), cmd.OutOrStdout(), in, name, opts)
 		},
 	}
 }

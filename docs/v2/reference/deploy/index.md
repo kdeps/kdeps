@@ -3,22 +3,7 @@
 This page lists every field and option. The [overview](/deploy/) shows what it does and a first example.
 
 
-kdeps deploy ships the workflow that you tested locally, with no change. It
-packages the workflow and builds an image with no Dockerfile. It runs the
-image as a Docker container, a Kubernetes deployment, a bootable ISO, or one
-self-contained binary. All of these use the same `workflow.yaml`.
-
-```bash
-kdeps bundle build .      # workflow + model -> Docker image
-```
-
-**Not this?** To deploy a shared model server instead of an agent, that is
-[kdeps LLM server](/llm-server/). To publish an agent for others to install
-and not run it yourself, [kdeps registry](/registry/).
-
----
-
-End-to-end CI/CD pipeline: package your workflow, build a Docker image, push to a registry, and deploy to Kubernetes.
+This page is a full pipeline for CI: package the workflow, build a Docker image, push it to a registry, and deploy it to Kubernetes. The [deploy overview](/deploy/) helps you select a way to ship.
 
 ## Overview
 
@@ -87,7 +72,6 @@ kdeps export k8s dist/my-agent-1.0.0.kdeps \
   --output k8s.yaml
 
 kubectl apply -f k8s.yaml
-kubectl rollout status deployment/my-agent
 ```
 
 By default the manifest is a Knative Service that scales to zero. `deploy.scale` selects KEDA or a fixed Deployment instead.
@@ -155,56 +139,6 @@ deploy:
     - kdeps export k8s dist/*.kdeps --image $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG --output k8s.yaml
     - kubectl apply -f k8s.yaml
 ```
-
-## Standalone binaries (no Docker)
-
-For edge deployments that cannot run containers, use the prepackage flow:
-
-```bash
-kdeps bundle package . --output dist/
-```
-
-You can deploy the `.kdeps` archive directly on a machine that has kdeps:
-
-```bash
-export KDEPS_API_AUTH_TOKEN=api-secret
-kdeps run dist/my-agent-1.0.0.kdeps --port 16395
-```
-
-See [Standalone binaries](/deploy/binaries) for self-contained single-binary exports.
-
-## Optional: LLM server appliance (not an agent)
-
-To deploy a shared OpenAI-compatible inference server (no workflow) for many kdeps clients:
-
-```bash
-kdeps llm list
-kdeps llm build --engine ollama --model llama3.2 --tag registry.example.com/llm:v1
-docker push registry.example.com/llm:v1
-kdeps llm export k8s --engine ollama --image registry.example.com/llm:v1 -o llm.yaml
-kubectl apply -f llm.yaml
-kdeps llm client-config --url http://kdeps-llm-ollama:8000/v1
-```
-
-Stock engines include `ollama`, `llamafile`, `gguf` / `llama-server`, `llamacpp`, `vllm`, `tgi`, `sglang`, and `localai`. GPU engines require `--gpu cuda` (or another profile).
-
-See [LLM server appliance](/llm-server/) and [LLM commands](/reference/llm-server/cli).
-
-## HTTPS on a custom domain
-
-After deploy, enable HTTPS either at the load balancer/Ingress or in-process:
-
-```yaml
-deploy:
-  letsEncrypt:
-    domain: api.example.com          # cert hostname; its A/AAAA record must point here
-    email: ops@example.com           # Let's Encrypt registration email
-  apiServer:
-    hostIp: "0.0.0.0"                # listen on every interface
-    portNum: 443                     # HTTPS + TLS-ALPN-01; also open port 80 for HTTP-01
-```
-
-Open ports 80 and 443, point DNS at the service, and persist `cacheDir` (default `~/.kdeps/letsencrypt`). Details: [TLS and HTTPS](/deploy/tls-https).
 
 ## See also
 

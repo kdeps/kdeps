@@ -185,3 +185,47 @@ func TestPythonOps_RuntimeOfTheWorkflow(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, mgr.packages)
 }
+
+// usePythonCat installs a python executor that runs cat, so the result of a
+// call is what the script got on stdin.
+func usePythonCat(t *testing.T) {
+	t.Helper()
+	original := pythonExecutor
+	t.Cleanup(func() { pythonExecutor = original })
+	pythonExecutor = func() *pythonx.Executor {
+		exec := pythonx.NewExecutor(&fakeUVManager{})
+		exec.SetExecCommandForTesting(func(_ string, _ ...string) *execpkg.Cmd {
+			return execpkg.Command("cat")
+		})
+		return exec
+	}
+}
+
+func TestPythonOps_Stdin(t *testing.T) {
+	skipOnWindows(t)
+	usePythonCat(t)
+
+	out, err := PythonOps(context.Background(), map[string]any{
+		argScript: "import sys; print(sys.stdin.read())",
+		argStdin:  "plain text",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, `"plain text"`, out)
+
+	// A value that is not text, such as the rows of a sql step, goes in as JSON.
+	out, err = PythonOps(context.Background(), map[string]any{
+		argScript: "import sys; print(sys.stdin.read())",
+		argStdin:  []any{map[string]any{"id": "a1"}},
+	})
+	require.NoError(t, err)
+	assert.Contains(t, out, `"id": "a1"`)
+}
+
+func TestStdinArg(t *testing.T) {
+	assert.Empty(t, stdinArg(nil))
+	assert.Empty(t, stdinArg(map[string]any{}))
+	assert.Equal(t, "a", stdinArg(map[string]any{argStdin: "a"}))
+	assert.Equal(t, "42", stdinArg(map[string]any{argStdin: 42}))
+	assert.Equal(t, `{"k":true}`, stdinArg(map[string]any{argStdin: map[string]any{"k": true}}))
+	assert.Empty(t, stdinArg(map[string]any{argStdin: make(chan int)}))
+}

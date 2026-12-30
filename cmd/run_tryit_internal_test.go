@@ -148,6 +148,19 @@ func TestPrintTryIt_EnumSample(t *testing.T) {
 	assert.Contains(t, out, `-d '{"q":"Hello!","status":"active"}'`)
 }
 
+// A required field that names an address gets an address: "Hello!" as a url
+// fails in the step that requests it.
+func TestPrintTryIt_AddressSample(t *testing.T) {
+	tryItHome(t, "")
+	api := &domain.APIServerConfig{Routes: []domain.Route{{Path: "/summary", Methods: []string{"POST"}}}}
+	res := &domain.Resource{Validations: &domain.ValidationsConfig{
+		Required: []string{"url", "pageUrl", "email", "q"},
+	}}
+	out := captureStdout(t, func() { printTryIt(tryItWorkflow(api, res), "127.0.0.1:9") })
+	assert.Contains(t, out,
+		`-d '{"email":"you@example.com","pageUrl":"https://example.com","q":"Hello!","url":"https://example.com"}'`)
+}
+
 // A token saved in config.yaml is not in the user's shell: the command reads
 // it with kdeps config --token, so it can be pasted, and never prints it.
 func TestTryItToken_FromConfig(t *testing.T) {

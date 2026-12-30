@@ -1,6 +1,6 @@
 # How kdeps writes a command for the user to paste into a shell: the "Try it"
 # command of kdeps run, and each line that sets a missing variable.
-version: 1.2.0
+version: 1.2.1
 
 # The first rule that matches picks the shell.
 # env: the variable is set. os: the operating system (Go's GOOS).
@@ -23,7 +23,7 @@ pick:
 shells:
   posix:
     var: "${{ .Name }}"
-    set: "export {{ .Name }}={{ .Value }}"
+    set: 'export {{ .Name }}="{{ .Value }}"'
     output: "$({{ .Command }})"
     request: |-
       curl -X {{ .Method }} {{ .URL }}{{ if .Token }} \

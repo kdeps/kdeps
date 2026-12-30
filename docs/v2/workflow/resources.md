@@ -47,7 +47,7 @@ chat:                         # the one action
 | Send or read email | `component: email_send`, `email_read` | [Email](/workflow/resources/email) |
 | Call another agent | `agent:` | [Agent resource](/agencies/agent-resource) |
 
-A `component:` is a ready-made step that you call by name and give values under `with:`.
+A `component:` is a ready-made step that you call by name and give values under `with:`. kdeps has more than 100 of them: [Find a component](/workflow/components) lists each one by its task.
 
 ## Add a resource
 
@@ -59,8 +59,11 @@ kdeps add chat summary          # add a model step
 
 `kdeps add` also makes the last step require the new one. Then run `kdeps validate`: it names each required input that is empty.
 
+`kdeps add` does not know which of your new steps reads another. If `summary` reads `get('fetch')`, put `requires: [fetch]` under `flow:` in `resources/summary.yaml`, as in the example at the top of this page. Without it, `get('fetch')` can be empty when `summary` runs.
+
 ## Read next
 
+- [Find a component](/workflow/components) - each component, sorted by task
 - [Resources overview reference](/reference/workflow/resources) - every key, every resource type, and approval
 - [Quickstart](/workflow/quickstart) - a project with two resources
 - [Inline resources](/workflow/inline-resources) - a small action inside another resource

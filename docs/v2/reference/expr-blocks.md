@@ -1,11 +1,21 @@
-# Inline resource blocks (before / after)
+# Expression blocks (before / after)
 
-`before:` and `after:` are expression lists that run around the main action of a resource. `before:` prepares data before the action runs. `after:` processes the output after the action completes.
+`before:` and `after:` are lists of expressions that run around the main action of a step. `before:` prepares values for the action. `after:` works with what the action returned.
 
-- `before:` runs before the main action (chat, component, or a different action)
-- `after:` runs after the main action
+- The lines run in order, from the first to the last.
+- A line usually calls `set()` to store a value. The action and the later steps read it with `get()`.
+- A line can also be an [inline action](/workflow/inline-resources), such as an HTTP request.
 
-Both accept bare scalar expressions. Each item executes in sequence and can call `set()` to store values, perform calculations, or read from memory and session.
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| See a first example | [Basic usage](#basic-usage) |
+| Clean a value, count, calculate or select a value | [When to use expr blocks](#when-to-use-expr-blocks) |
+| Know when each list runs | [Execution order](#execution-order) |
+| Write a line that has a colon or more than one line | [Lines that need quotes](#lines-that-need-quotes) |
+| Make a step that only sets values | [Expression-only resources](#expression-only-resources) |
+| Copy a complete example | [Examples](#examples) |
 
 ## Basic usage
 
@@ -51,6 +61,8 @@ A resource with only an `apiResponse` returns that response, so its `after:` run
 
 Transform data before you use it:
 
+<div v-pre>
+
 ```yaml
 # resources/example.yaml
 before:
@@ -62,9 +74,13 @@ component:
   with:
     url: "https://api.example.com/process"
     data:
-      input: get('cleaned_data')
-      timestamp: get('request_time')
+      input: "{{ get('cleaned_data') }}"
+      timestamp: "{{ get('request_time') }}"
 ```
+
+</div>
+
+A value under `with:` needs <span v-pre>`{{ }}`</span>. Without the braces, the component gets the text `get('cleaned_data')`, and `kdeps validate` gives a warning.
 
 ### 2. Memory/Session operations
 
@@ -113,8 +129,9 @@ Set values based on conditions:
 ```yaml
 # resources/example.yaml
 before:
-  - set('mode', get('env') == 'production' ? 'strict' : 'debug')
-  - set('cache_ttl', get('mode') == 'strict' ? '1h' : '5m')
+  # a line with ": " in it needs quotes
+  - "set('mode', env('APP_ENV') == 'production' ? 'strict' : 'debug')"
+  - "set('cache_ttl', get('mode') == 'strict' ? '1h' : '5m')"
 
 component:
   name: http_request
@@ -155,6 +172,7 @@ before:
 component:
   name: sql
   with:
+    connectionName: main
     query: |
       INSERT INTO users (email, name) 
       VALUES ($1, $2)
@@ -197,22 +215,6 @@ apiResponse:
       total: get('total_value')
 ```
 
-### Pattern 4: error handling preparation
-
-```yaml
-# resources/example.yaml
-before:
-  - set('fallback_value', get('default', 'memory') ?? 'N/A')
-  - set('retry_count', get('retry_count', 'memory') ?? 0)
-
-component:
-  name: http_request
-  with:
-    url: "https://api.example.com/data"
-    retry:
-      maxAttempts: 3
-```
-
 ## Expression-only resources
 
 You can create resources that only execute expressions (no main action):
@@ -224,77 +226,37 @@ name: Setup Context
 before:
   - set('session_id', info('ID'))
   - set('start_time', info('timestamp'))
-  - set('environment', get('ENV', 'env') ?? 'development')   # ?? gives a fallback when ENV is unset
+  - set('environment', env('APP_ENV', 'development'))        # the second argument is the default
   - set('user_context', get('user', 'session') ?? {})
 ```
 
 This resource returns `{"status": "expressions_executed"}`. Other resources can use it as a dependency.
 
-## Accessing expr results
+## Lines that need quotes
 
-`get()` can read values from `expr` blocks immediately:
-
-<div v-pre>
+Each line is YAML first, and then an expression. Two cases need care:
 
 ```yaml
 # resources/example.yaml
 before:
-  - set('processed_data', lower(trim(get('raw_data'))))
-
-# Use the processed data
-chat:
-  context:
-    prompt: "Analyze: {{ get('processed_data') }}"
+  # ": " in a line: put the line in quotes
+  - "set('mode', get('plan') == 'pro' ? 'full' : 'basic')"
+  # more than one line, or a map with { }: use a block with |
+  - |
+    set('request_log', {
+      'id': info('ID'),
+      'query': get('q')
+    })
 ```
 
-</div>
+Without the quotes, `kdeps validate` stops with a YAML error at that line.
 
-## Best practices
+## Rules
 
-### 1. Keep expressions simple
-
-```yaml
-# Good: Simple, clear expressions
-before:
-  - set('normalized', trim(get('input')))
-  - set('count', len(get('items')))
-
-# Avoid: Complex logic (use Python resource instead)
-# before:
-#   - set('result', get('a') * get('b') / get('c') + get('d') - ...)
-```
-
-### 2. Use for side effects
-
-```yaml
-# Good: Storing state
-before:
-  - set('last_action', get('action'), 'memory')
-  - set('timestamp', info('timestamp'), 'session')
-
-# Avoid: Complex data processing (use Python)
-```
-
-### 3. Order matters
-
-Expressions execute in sequence:
-
-```yaml
-# Correct order
-before:
-  - set('step1', trim(get('input')))
-  - set('step2', lower(get('step1')))
-  - set('final', replace(get('step2'), ' ', '_'))
-
-# Wrong: step2 depends on step1, must come after
-```
-
-## Limitations
-
-- **No return values**: Expressions do not return values (use `set()` to store results)
-- **Sequential execution**: Expressions run one after another
-- **Error handling**: If an expression fails, the resource fails
-- **Complex logic**: For complex operations, use Python resources
+- **Order.** A line can read what an earlier line stored. Put `set('step1', ...)` before the line that reads `get('step1')`.
+- **No return value.** A line does not give a value to the step. Store the result with `set()`.
+- **Failure.** If a line fails, the step fails. [`onError`](/workflow/error-handling) of the step applies.
+- **Keep the lines short.** For long logic, use the [`python`](/workflow/resources/python) component.
 
 ## Examples
 
@@ -309,7 +271,6 @@ name: Logged Request
 before:
   - set('request_id', info('ID'))
   - set('request_time', info('timestamp'))
-  # The third argument of set(): memory (this request only)
   - |
     set('request_log', {
       'id': get('request_id'),

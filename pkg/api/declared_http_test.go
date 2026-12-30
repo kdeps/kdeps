@@ -263,3 +263,87 @@ func TestDeclaredToolFuncs_JSONValue(t *testing.T) {
 	assert.Equal(t, obj, f(obj), "a non-string is returned as is")
 	assert.Nil(t, f(nil))
 }
+
+// before: steps go out first, in order, and the calls that follow read their
+// answers as .steps.NAME.
+func TestDeclaredHTTPTool_BeforeSteps(t *testing.T) {
+	var seen []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		seen = append(seen, r.URL.Path+" "+string(body))
+		switch r.URL.Path {
+		case "/ticket":
+			_, _ = w.Write([]byte(`{"id":"T1","ok":true}`))
+		case "/text":
+			_, _ = w.Write([]byte("  plain  "))
+		case "/refuse":
+			_, _ = w.Write([]byte(`{"ok":false,"error":"no_room"}`))
+		default:
+			_, _ = w.Write([]byte(`{"done":true}`))
+		}
+	}))
+	t.Cleanup(srv.Close)
+	s := &HTTPToolSpec{
+		Before: []HTTPToolStep{
+			{Name: "ticket", Method: "POST", URL: srv.URL + "/ticket", Body: "size={{fileSize .args.file}}"},
+			{Name: "note", Method: "GET", URL: srv.URL + "/text"},
+		},
+		Method: "POST",
+		URL:    srv.URL + "/finish",
+		Body:   "{{.steps.ticket.id}} {{.steps.note}} {{base .args.file}}",
+		Result: "{{.response.done}} {{.steps.ticket.id}}",
+	}
+	require.NoError(t, s.Validate())
+	file := filepath.Join(t.TempDir(), "a.txt")
+	require.NoError(t, os.WriteFile(file, []byte("12345"), 0o600))
+	out, err := callDeclaredHTTPTool(context.Background(), "multi", s, map[string]any{"file": file}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, "true T1", out)
+	assert.Equal(t, []string{"/ticket size=5", "/text ", "/finish T1 plain a.txt"}, seen)
+
+	// A step that fails stops the call, and the error names the step.
+	seen = nil
+	s.Before[1] = HTTPToolStep{
+		Name: "room", Method: "POST", URL: srv.URL + "/refuse",
+		Error: "{{if not .response.ok}}refused: {{.response.error}}{{end}}",
+	}
+	_, err = callDeclaredHTTPTool(context.Background(), "multi", s, map[string]any{"file": file}, nil)
+	require.EqualError(t, err, "multi: step room: refused: no_room")
+	assert.Len(t, seen, 2)
+
+	s.Before[1].URL = srv.URL + "/missing-file"
+	s.Before[1].Body = "{{fileSize .args.other}}"
+	_, err = callDeclaredHTTPTool(context.Background(), "multi", s, map[string]any{"file": file}, nil)
+	require.ErrorContains(t, err, "multi: step room: ")
+}
+
+func TestHTTPToolSpec_ValidateBefore(t *testing.T) {
+	for _, tc := range []struct {
+		steps []HTTPToolStep
+		want  string
+	}{
+		{[]HTTPToolStep{{Method: "GET", URL: "https://a.example"}}, "http: before step 1 needs a name"},
+		{[]HTTPToolStep{{Name: "a b", Method: "GET", URL: "https://a.example"}}, "http: before step 1 needs a name"},
+		{[]HTTPToolStep{
+			{Name: "a", Method: "GET", URL: "https://a.example"},
+			{Name: "a", Method: "GET", URL: "https://a.example"},
+		}, "http: two before steps are named a"},
+		{[]HTTPToolStep{{Name: "a", Method: "GET"}}, "http: before step a: url is required"},
+		{[]HTTPToolStep{{Name: "a", Method: "GET", URL: "{{"}}, "http: before step a: "},
+	} {
+		s := &HTTPToolSpec{Method: "GET", URL: "https://a.example", Before: tc.steps}
+		require.ErrorContains(t, s.Validate(), tc.want)
+	}
+}
+
+func TestAnswerURL(t *testing.T) {
+	for _, ok := range []string{"https://files.slack.com/upload/v1/a?b=1", "http://127.0.0.1:8080/up", "http://localhost/up"} {
+		got, err := answerURL(ok)
+		require.NoError(t, err)
+		assert.Equal(t, ok, got)
+	}
+	for _, bad := range []any{nil, "", "files.slack.com/up", "http://files.slack.com/up", "file:///etc/passwd", "ftp://a.example/x"} {
+		_, err := answerURL(bad)
+		require.Error(t, err, "%v", bad)
+	}
+}

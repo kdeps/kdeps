@@ -18,7 +18,9 @@
  * license notices and attribution when redistributing derived code.
  */
 
-import DefaultTheme from 'vitepress/theme'
+// Without the Inter font of the default theme: the site uses Space Grotesk,
+// so Inter was 68 KB that no page showed.
+import DefaultTheme from 'vitepress/theme-without-fonts'
 import { h, nextTick, onMounted, watch } from 'vue'
 import { useRoute, type Theme } from 'vitepress'
 import StepBadge from './StepBadge.vue'
@@ -50,6 +52,8 @@ import './custom.css'
 const REVEAL = '.VPHome section > .container'
 
 function observeReveals() {
+  // The home page of the default theme has no main landmark.
+  document.querySelector('.VPHome')?.setAttribute('role', 'main')
   if (!document.documentElement.classList.contains('kd-motion')) return
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
@@ -84,6 +88,32 @@ function observeReveals() {
   })
 }
 
+// Sections that moved to another page while their old page stayed. An old
+// link with one of these #sections goes to the page that has it now.
+const MOVED_SECTIONS: Record<string, [string, string[]]> = {
+  '/reference/resources/llm': ['/reference/workflow/tools', [
+    'tool-loop-behavior', 'longer-than-the-context-of-the-model',
+    'kdeps-tools-by-name', 'component-tools-opt-in-allowlist',
+  ]],
+  '/reference/cli-dev': ['/reference/cli-machine', [
+    'kdeps-config', 'kdeps-usage', 'kdeps-clean', 'kdeps-forget', 'kdeps-backup', 'kdeps-secret',
+    'kdeps-commands', 'kdeps-completion', 'kdeps-doctor', 'kdeps-upgrade',
+    'assets-kdeps-install-update-upgrade-uninstall-list-profile', 'kdeps-llamafile',
+    'kdeps-knowledge', 'check-the-mcp-servers-of-a-workflow',
+  ]],
+  '/reference/workflow/input-sources': ['/reference/workflow/listeners', [
+    'ready-made-listeners', 'websocket', 'watch', 'folder', 'try-a-schedule',
+    'try-an-event', 'skip-an-event', 'run-status', 'fan-out',
+  ]],
+}
+
+function followMovedSection() {
+  const id = decodeURIComponent(location.hash.slice(1))
+  if (!id || document.getElementById(id)) return
+  const moved = MOVED_SECTIONS[location.pathname.replace(/\.html$/, '')]
+  if (moved && moved[1].includes(id)) location.replace(moved[0] + '#' + id)
+}
+
 export default {
   extends: DefaultTheme,
   enhanceApp({ app }) {
@@ -99,8 +129,8 @@ export default {
   },
   setup() {
     const route = useRoute()
-    onMounted(observeReveals)
-    watch(() => route.path, () => nextTick(observeReveals))
+    onMounted(() => { observeReveals(); followMovedSection() })
+    watch(() => route.path, () => nextTick(() => { observeReveals(); followMovedSection() }))
   },
   Layout() {
     return h(DefaultTheme.Layout, null, {

@@ -145,6 +145,7 @@ scenario test_workflow_kdeps_tools.sh
 scenario test_workflow_subagent.sh
 scenario test_loop_subagents.sh
 scenario test_worker.sh
+scenario test_loop_subagent_routes.sh
 scenario test_subagent_mock.sh
 scenario test_workflow_chat_rounds.sh
 scenario test_workflow_chat_cache.sh
@@ -245,6 +246,7 @@ scenario test_providers.sh
 scenario test_publish_resources.sh
 scenario test_publish_examples.sh
 scenario test_completion_cmd.sh
+scenario test_license_cmd.sh
 scenario test_features_clone_info.sh
 scenario test_formula_registries.sh
 scenario test_examples_component_cli.sh

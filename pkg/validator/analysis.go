@@ -164,12 +164,19 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	wa.Issues = append(wa.Issues, detectMissingComponentInputs(workflow)...)
 	wa.Issues = append(wa.Issues, detectComponentMistakes(workflow)...)
 	wa.Issues = append(wa.Issues, detectDataInCode(workflow)...)
+	wa.Issues = append(wa.Issues, detectPagesMistakes(workflow)...)
 
 	// 4. SQL query text built with a template instead of params.
 	wa.Issues = append(wa.Issues, detectSQLTemplateInQuery(workflow)...)
 
 	// 5. get('id').field where id is a near miss of an actionId.
 	wa.Issues = append(wa.Issues, detectGetTypos(workflow, actionIDs, componentNames)...)
+
+	// 5b. get('id') of a step that this step does not require.
+	wa.Issues = append(wa.Issues, detectUnrequiredReads(workflow)...)
+
+	// 5c. get('NAME', 'env'), which does not read the environment.
+	wa.Issues = append(wa.Issues, detectGetEnv(workflow)...)
 
 	// 6. items entries written as an expression without {{ }}.
 	wa.Issues = append(wa.Issues, detectBareItemExpressions(workflow)...)
@@ -185,6 +192,7 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 
 	// 9. Expressions that call a function kdeps does not have.
 	wa.Issues = append(wa.Issues, detectUnknownFunctions(workflow)...)
+	wa.Issues = append(wa.Issues, detectPatternMistakes(workflow)...)
 
 	wa.Issues = append(wa.Issues, detectExpressionMistakes(workflow)...)
 

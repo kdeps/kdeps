@@ -982,6 +982,10 @@
                         "contains": {
                           "type": "string"
                         },
+                        "matches": {
+                          "type": "string",
+                          "description": "A regular expression that the value, as text, has to match."
+                        },
                         "exists": {
                           "type": "boolean"
                         }
@@ -1214,6 +1218,10 @@
                               "equals": {},
                               "contains": {
                                 "type": "string"
+                              },
+                              "matches": {
+                                "type": "string",
+                                "description": "A regular expression that the value, as text, has to match."
                               },
                               "exists": {
                                 "type": "boolean"

@@ -45,6 +45,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/jsonutil"
 )
 
 //nolint:gochecknoglobals // afero filesystem abstraction; enables test injection
@@ -200,7 +201,7 @@ func writeResult(w io.Writer, result interface{}) error {
 		_, err := fmt.Fprintln(w, strings.TrimRight(text, "\n"))
 		return err
 	}
-	data, err := json.MarshalIndent(result, "", "  ")
+	data, err := jsonutil.MarshalIndent(result, "  ")
 	if err != nil {
 		return fmt.Errorf("file input: encode result: %w", err)
 	}

@@ -27,6 +27,8 @@ import (
 	"github.com/expr-lang/expr"
 	"github.com/expr-lang/expr/ast"
 	"github.com/expr-lang/expr/vm/runtime"
+
+	"github.com/kdeps/kdeps/v3/pkg/amount"
 )
 
 // textNumberFunc returns the function that an operator becomes, or "". Users
@@ -125,6 +127,9 @@ func applyOperator(f func(a, b any) any, a, b any) (any, error) {
 		return f(a, b)
 	}
 	result := run()
+	if f, isFloat := result.(float64); isFloat {
+		result = amount.Tidy(f)
+	}
 	return result, err
 }
 

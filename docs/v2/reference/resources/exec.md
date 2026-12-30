@@ -83,7 +83,7 @@ component:
 }
 ```
 
-Read fields with `output('systemInfo').stdout`, `output('systemInfo').exitCode`, and so on.
+Read fields with `get('systemInfo').stdout`, `get('systemInfo').exitCode`, and so on.
 
 | Key | Type | Description |
 |-----|------|-------------|
@@ -115,15 +115,16 @@ component:
     failOnError: false
 
 ---
+# resources/response.yaml
 actionId: response
 flow:
   requires: [runTests]
 apiResponse:
   success: true
   response:
-    passed: "{{ output('runTests').success }}"
-    exitCode: "{{ output('runTests').exitCode }}"
-    log: "{{ output('runTests').stdout }}"
+    passed: "{{ get('runTests').success }}"
+    exitCode: "{{ get('runTests').exitCode }}"
+    log: "{{ get('runTests').stdout }}"
 ```
 
 </div>
@@ -186,14 +187,15 @@ component:
     timeout: 30s
 
 ---
+# resources/response.yaml
 actionId: response
 flow:
   requires: [gitInfo]
 apiResponse:
   success: true
   response:
-    branch: "{{ fromJSON(output('gitInfo').stdout).branch }}"
-    commit: "{{ fromJSON(output('gitInfo').stdout).commit }}"
+    branch: "{{ fromJSON(get('gitInfo').stdout).branch }}"
+    commit: "{{ fromJSON(get('gitInfo').stdout).commit }}"
 ```
 
 </div>

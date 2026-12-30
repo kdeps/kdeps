@@ -7,5 +7,11 @@
   "daysShort": ["Ahd", "Isn", "Sel", "Rab", "Kha", "Jum", "Sab"],
   "dayHalves": ["PG", "PTG"],
   "group": ",",
-  "decimal": "."
+  "decimal": ".",
+  "money": "$#",
+  "percent": "#%",
+  "symbols": {"USD": "USD", "JPY": "JP¥", "CAD": "CAD", "MXN": "MXN", "MYR": "RM", "PHP": "PHP"},
+  "compact": ["0K", "00K", "000K", "0J", "00J", "000J", "0B", "00B", "000B", "0T", "00T", "000T"],
+  "relative": {"now": "sekarang", "past": {"year": {"other": "{0} tahun lalu"}, "month": {"other": "{0} bulan lalu"}, "week": {"other": "{0} minggu lalu"}, "day": {"other": "{0} hari lalu"}, "hour": {"other": "{0} jam lalu"}, "minute": {"other": "{0} minit lalu"}, "second": {"other": "{0} saat lalu"}}, "future": {"year": {"other": "dalam {0} tahun"}, "month": {"other": "dalam {0} bulan"}, "week": {"other": "dalam {0} minggu"}, "day": {"other": "dalam {0} hari"}, "hour": {"other": "dalam {0} jam"}, "minute": {"other": "dalam {0} minit"}, "second": {"other": "dalam {0} saat"}}},
+  "durations": {"long": {"year": {"other": "{0} tahun"}, "month": {"other": "{0} bulan"}, "week": {"other": "{0} minggu"}, "day": {"other": "{0} hari"}, "hour": {"other": "{0} jam"}, "minute": {"other": "{0} minit"}, "second": {"other": "{0} saat"}, "millisecond": {"other": "{0} milisaat"}}, "short": {"year": {"other": "{0} thn"}, "month": {"other": "{0} bln"}, "week": {"other": "{0} mgu"}, "day": {"other": "{0} hari"}, "hour": {"other": "{0} j"}, "minute": {"other": "{0} min"}, "second": {"other": "{0} saat"}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"other": "{0} thn"}, "month": {"other": "{0} bln"}, "week": {"other": "{0} mgu"}, "day": {"other": "{0} h"}, "hour": {"other": "{0} j"}, "minute": {"other": "{0} min"}, "second": {"other": "{0} s"}, "millisecond": {"other": "{0} ms"}}}
 }

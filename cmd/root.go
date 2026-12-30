@@ -25,10 +25,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
@@ -392,7 +394,7 @@ func needsConfig(cmd *cobra.Command) bool {
 var assetFreeCommands = []string{
 	"install", "update", "upgrade", "config", "uninstall", "list", "profile", "search", "info", "create", "verify",
 	"secret", "instrument", "token", "commands", "help", "completion", "__complete", "__completeNoDesc",
-	"model-guard", "approve", "reject", "mirror", "usage",
+	"model-guard", "approve", "reject", "mirror", "usage", "login", "logout", "license", "buy", "seller", "publish",
 }
 
 // commandSets are the asset sets each top-level command loads; a command
@@ -473,6 +475,11 @@ func ensureAssets(cmd *cobra.Command) error {
 	// a component a workflow calls, or a required item of a set this command
 	// did not list.
 	assets.SetOnDemand(assetsetup.InstallComponentOnDemand(cmd.Context(), cmd.ErrOrStderr()))
+	// The names for a "did you mean" hint: read one time, and only when a
+	// workflow names a component that kdeps does not find.
+	assets.SetPublished(sync.OnceValue(func() []string {
+		return slices.Sorted(maps.Keys(assetCatalog()))
+	}))
 	return nil
 }
 
@@ -618,6 +625,12 @@ func addPackageCommands(rootCmd *cobra.Command) {
 
 func addDistributeCommands(rootCmd *cobra.Command) {
 	for _, c := range registryCommands() {
+		addCommandToGroup(rootCmd, groupDistribute, c)
+	}
+	for _, c := range licenseCommands() {
+		addCommandToGroup(rootCmd, groupDistribute, c)
+	}
+	for _, c := range sellerCommands() {
 		addCommandToGroup(rootCmd, groupDistribute, c)
 	}
 }

@@ -293,7 +293,7 @@ evals:
 
 ## Send more than one request
 
-`then:` sends more requests after `request:`, in order, as the same client: each one has the cookies of the responses before it. Use it to test a [session](/reference/workflow/sessions), such as a login or a cart. Each entry takes `request`, `assert`, `mock`, `fail` and `approve`. The mocks of the case stay, and an entry can replace them. The first request that fails ends the case, and `judges:` score the last response. Each case starts with a new session.
+`then:` sends more requests after `request:`, in order, as the same client: each one has the cookies of the responses before it. Use it to test a [session](/workflow/sessions), such as a login or a cart. Each entry takes `request`, `assert`, `mock`, `fail` and `approve`. The mocks of the case stay, and an entry can replace them. The first request that fails ends the case, and `judges:` score the last response. Each case starts with a new session.
 
 ```yaml
 evals:
@@ -484,6 +484,7 @@ A `jsonPath` entry needs exactly one of:
 |---|---|
 | `equals` | The resolved value equals the value. The value can be a number, a string, `true` or `false`, `null`, a list or a map. A list or a map must be equal in full |
 | `contains` | The resolved value contains the string. A list or a map is compared as JSON text, such as `{"id":1}` |
+| `matches` | The resolved value, as text, matches the regular expression. For a value that is new in each run: `matches: '^[0-9a-f-]{36}$'` for a `uuid()` |
 | `exists` | A `true`/`false` expectation that the path resolves |
 
 The path subset is `$`, `.key`, and `[n]` - for example `$.data.items[0].name`. `kdeps validate` rejects wildcards, filters, and quoted keys.
@@ -529,7 +530,7 @@ If a case sets no `Authorization` or `X-API-Key` header, kdeps sends it with `KD
 
 The same setup as `kdeps run`:
 
-1. kdeps renders the [`.j2` files](/reference/workflow/templates#files-with-j2) in the project directory.
+1. kdeps renders the [`.j2` files](/workflow/templates#files-with-j2) in the project directory.
 2. kdeps validates the workflow against the schema and the test definitions.
 3. kdeps prepares `runtime.env` and the Python environment.
 4. If a chat resource needs a local LLM backend and none runs, kdeps starts one.

@@ -1,6 +1,7 @@
 ---
 title: Local Models (Llamafile & Ollama)
 description: Select a model for your agent. A local model runs on your machine with no account, no API key and no network.
+searchWords: no api key offline model download ollama llamafile gguf llama
 ---
 
 # Local models (llamafile & Ollama)

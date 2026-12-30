@@ -1,3 +1,7 @@
+---
+searchWords: telegram slack discord whatsapp bot chatbot messenger
+---
+
 # Chat bots
 
 A chat bot is a workflow with a listener and a connector. The listener starts one run for each message. The connector sends the answer. This page makes a Telegram bot, and shows what to change for Slack, Discord and WhatsApp.
@@ -16,6 +20,8 @@ On Telegram, send `/newbot` to [@BotFather](https://t.me/botfather). Give the to
 kdeps secret set telegram_bot_token     # or: export TELEGRAM_BOT_TOKEN=...
 kdeps run
 ```
+
+The first `kdeps run` downloads the model of the bot, `llama3.2:1b` (1.1 GB), one time. For a different model, run `kdeps model NAME` in the project folder before you start.
 
 Now send your bot a message. The bot needs no public URL.
 
@@ -118,6 +124,7 @@ chat:
 - A file that a user sends "as a file" is in `input('message').document`, with one `file_id`. A voice message is in `input('message').voice`. `telegram_file` saves these too.
 - The Bot API gives files of at most 20 MB.
 - A chat makes a large photo smaller for the model, and turns it upright: see [Pictures and photos](/workflow/pictures#give-a-picture-to-a-model). [`image_read`](/workflow/pictures) gives the size and the date of the saved photo.
+- For a photo of a QR code or a barcode, such as a ticket or a product, the step [`qr_read`](/workflow/qr-codes#read-the-code-in-a-picture) with `file_path: "{{ get('photo') }}"` gives the text of the code. It needs no model.
 
 On Slack, `input('files')` lists the files of a message, and each has a `url_private` that needs the token of the bot and the scope `files:read`. An `http_request` step with `saveTo` saves such a file:
 
@@ -146,7 +153,7 @@ Then `files:` of the chat has `"{{ get('photo').savedTo }}"`. `secret('slack_tok
 
 ## Answer with a picture or a file
 
-`telegram_post` sends text. To answer with a chart, a PDF or another file that the bot made, use the `telegram_send_file` component: it uploads the file to the chat.
+`telegram_post`, `slack_post` and `discord_post` send text. To answer with a chart, a PDF or another file that the bot made, use the `telegram_send_file`, `slack_send_file` or `discord_send_file` component: it uploads the file to the chat.
 
 <div v-pre>
 
@@ -183,14 +190,45 @@ component:
 - Telegram takes a photo of at most 10 MB and a document of at most 50 MB.
 - A model in a `loop:` can send a file itself: add `telegram_send_file` to its `tools:`.
 
-On Slack and Discord there is no such component yet: send the numbers as text, or a link to the file.
+On Slack and Discord the step is the same with other names:
+
+<div v-pre>
+
+```yaml
+# Slack
+component:
+  name: slack_send_file
+  with:
+    channel: "{{ input('channel') }}"                 # the ID of the channel, not its name
+    file_path: "{{ get('chart').file_path }}"
+    comment: "Sales by month"                         # optional: the text of the message
+    thread_ts: "{{ input('thread_ts') ?? input('ts') }}"  # optional: answer in the thread
+```
+
+```yaml
+# Discord
+component:
+  name: discord_send_file
+  with:
+    channel_id: "{{ input('channel_id') }}"
+    file_path: "{{ get('chart').file_path }}"
+    content: "Sales by month"                         # optional, at most 2000 characters
+    reply_to: "{{ input('id') }}"                     # optional: answer this message
+```
+
+</div>
+
+- Slack: add the scope `files:write` to the app under **OAuth & Permissions**, and install the app again. Without it the step fails with `missing_scope (the app needs the scope files:write ...)`. `title:` sets the title that Slack shows for the file.
+- Discord: the bot needs the permission **Attach Files**. A file can have at most 10 MB.
+- Both show a `.png` or `.jpg` picture in the channel. Neither shows an `.svg` as a picture.
+- A model in a `loop:` can use `slack_send_file` and `discord_send_file` as tools too.
 
 ## Slack
 
 1. On [api.slack.com/apps](https://api.slack.com/apps), create an app. Turn on **Socket Mode**, and make an app-level token with the scope `connections:write`. This is `SLACK_APP_TOKEN` (`xapp-`).
 2. In **Event Subscriptions**, subscribe to the bot events `app_mention` and `message.im`. The bot then answers when a person names it, and in direct messages. To get each message of a channel, add `message.channels`.
    For direct messages, open **App Home** and allow people to send messages from the **Messages** tab.
-3. In **OAuth & Permissions**, add the scope `chat:write`. Install the app. The bot token is `SLACK_BOT_TOKEN` (`xoxb-`).
+3. In **OAuth & Permissions**, add the scope `chat:write` (and `files:write` when the bot sends files). Install the app. The bot token is `SLACK_BOT_TOKEN` (`xoxb-`).
 4. In a channel, invite the bot: `/invite @your-bot`.
 
 <div v-pre>
@@ -294,6 +332,7 @@ The terminal of `kdeps run` shows one line for each run: `[listen telegram_updat
 
 ## Read next
 
-- [Input sources reference](/reference/workflow/input-sources#ready-made-listeners) - each listener, its token and its event
+- [Tutorial: build a Telegram bot](/tutorials/telegram-bot) - the same bot from an empty folder, with a test for each rule
+- [Input sources reference](/reference/workflow/listeners#ready-made-listeners) - each listener, its token and its event
 - [Connectors reference](/reference/resources/connectors) - each connector and its limits
 - [Evals reference](/reference/workflow/testing#test-a-listener) - test a listener

@@ -23,6 +23,7 @@ import (
 	"fmt"
 
 	"github.com/kdeps/kdeps/v3/pkg/marktext"
+	"github.com/kdeps/kdeps/v3/pkg/weburl"
 )
 
 // addMarkTextHelpers registers the functions for Markdown and HTML: toHTML,
@@ -73,7 +74,10 @@ func toHTML(value any, options ...map[string]any) (string, error) {
 
 // toMarkdown is toMarkdown(html) and toMarkdown(html, 'main'): the HTML of a
 // page, or of the elements that match the selector, as Markdown.
-func toMarkdown(value any, selector ...string) (string, error) {
+// toMarkdown(html, 'main', page) writes each link and picture with its whole
+// address, for the page at that address.
+func toMarkdown(value any, more ...string) (string, error) {
+	const selectorAndPage = 2
 	if value == nil {
 		return "", nil
 	}
@@ -81,12 +85,20 @@ func toMarkdown(value any, selector ...string) (string, error) {
 	if !isText {
 		return "", fmt.Errorf("invalid argument for toMarkdown: it needs a text, not %s", typeName(value))
 	}
-	if len(selector) > 1 {
-		return "", errors.New("invalid argument for toMarkdown: write toMarkdown(html) or toMarkdown(html, 'main')")
+	if len(more) > selectorAndPage {
+		return "", errors.New("invalid argument for toMarkdown: write toMarkdown(html), toMarkdown(html, 'main') " +
+			"or toMarkdown(html, 'main', 'https://example.com/page')")
 	}
 	only := ""
-	if len(selector) == 1 {
-		only = selector[0]
+	if len(more) > 0 {
+		only = more[0]
+	}
+	if len(more) == selectorAndPage && more[1] != "" {
+		whole, err := weburl.AbsoluteHTML(source, more[1])
+		if err != nil {
+			return "", fmt.Errorf("toMarkdown: %w", err)
+		}
+		source = whole
 	}
 	page, err := marktext.ToMarkdown(source, only)
 	if err != nil {

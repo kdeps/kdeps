@@ -19,9 +19,13 @@
 package cmd
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 )
@@ -55,4 +59,89 @@ func TestEverySetHasAGeneratedFlow(t *testing.T) {
 		assert.True(t, ok, "%s is registered but has no SetInfo (add its purpose to pkg/assets/setinfo.go)", set)
 		assert.NotEmpty(t, info.Flow, "%s has no flow: run make generate", set)
 	}
+}
+
+// serveCatalog makes kdeps read idx as the published asset index.
+func serveCatalog(t *testing.T, items map[string]assets.IndexItem) {
+	t.Helper()
+	dir := t.TempDir()
+	require.NoError(t, assets.WriteIndex(dir, assets.Index{Items: items}))
+	srv := httptest.NewServer(http.FileServer(http.Dir(dir)))
+	t.Cleanup(srv.Close)
+	t.Setenv("KDEPS_ASSETS_URL", srv.URL)
+}
+
+func TestAssetInfoListsTheCatalog(t *testing.T) {
+	serveCatalog(t, map[string]assets.IndexItem{
+		"components/zz_not_here": {Latest: "1.0.0", Description: "Send a test thing"},
+		"tools/zz_other_set":     {Latest: "1.0.0", Description: "A tool, not a component"},
+	})
+
+	text, ok := assetInfo("components")
+	assert.True(t, ok)
+	assert.Contains(t, text, "- `components/zz_not_here` not installed - Send a test thing",
+		"a published component that is not on this computer is in the list")
+	assert.NotContains(t, text, "zz_other_set", "an item of a different set is not")
+	assert.Contains(t, text, "Add one to a project: `kdeps add NAME ID`")
+	assert.Equal(t, 1, strings.Count(text, "zz_not_here"))
+
+	text, ok = assetInfo("components/zz_not_here")
+	assert.True(t, ok)
+	assert.Contains(t, text, "Send a test thing", "the purpose of an item that is not installed is from the catalog")
+	assert.Contains(t, text, "- Installed: no - `kdeps install components/zz_not_here`")
+
+	text, ok = assetInfo("tools")
+	assert.True(t, ok)
+	assert.Contains(t, text, "- `tools/zz_other_set` not installed - A tool, not a component")
+	assert.NotContains(t, text, "kdeps add NAME ID", "the add hint is for components only")
+}
+
+func TestAssetInfoWithNoCatalog(t *testing.T) {
+	assert.Nil(t, assetCatalog(), "KDEPS_ASSETS_URL=off: kdeps info does not reach the network")
+
+	lines := setItemLines("tools", nil)
+	assert.NotEmpty(t, lines)
+	text, ok := assetInfo("tools")
+	assert.True(t, ok)
+	for _, l := range lines {
+		assert.Contains(t, text, "`"+l.id+"`", "the items on this computer are listed with no catalog")
+	}
+	assert.NotContains(t, text, "not installed")
+
+	t.Setenv("KDEPS_ASSETS_URL", "http://127.0.0.1:1")
+	assert.Nil(t, assetCatalog(), "an index that does not answer is no catalog")
+}
+
+func TestAddSuggestsAComponentThatIsNotOnThisComputer(t *testing.T) {
+	serveCatalog(t, map[string]assets.IndexItem{
+		"components/zz_send_parcel": {Latest: "1.0.0", Description: "Send a parcel"},
+		"tools/zz_send_parcels":     {Latest: "1.0.0", Description: "A tool, not a component"},
+	})
+
+	_, err := findComponent(t.TempDir(), "zz_send_parcl")
+	require.Error(t, err)
+	assert.Equal(t,
+		`no component named "zz_send_parcl" (did you mean "zz_send_parcel"?). List them: kdeps info components`,
+		err.Error())
+
+	_, err = findComponent(t.TempDir(), "zz_send")
+	require.Error(t, err)
+	assert.Equal(t,
+		`no component named "zz_send" (with "zz_send" in the name: zz_send_parcel). List them: kdeps info components`,
+		err.Error())
+
+	_, err = findComponent(t.TempDir(), "zz_nothing_like_it_at_all")
+	require.Error(t, err)
+	assert.Equal(t,
+		`no component named "zz_nothing_like_it_at_all". List them: kdeps info components`, err.Error())
+}
+
+func TestCatalogComponentNames(t *testing.T) {
+	assert.Equal(t, []string{"email", "sql"}, catalogComponentNames(map[string]assets.IndexItem{
+		"components/sql":   {},
+		"components/email": {},
+		"tools/read_file":  {},
+		"components":       {},
+	}))
+	assert.Empty(t, catalogComponentNames(nil), "no catalog: kdeps is offline")
 }

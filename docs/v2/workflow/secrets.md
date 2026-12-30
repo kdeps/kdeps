@@ -1,4 +1,8 @@
-# Secrets
+---
+searchWords: api key api keys token password credentials environment variable env var .env dotenv OPENAI_API_KEY
+---
+
+# Secrets and API keys
 
 A secret is an API key, a token or a password. Keep it in the vault, not in a YAML file. The vault is the file `secrets.age`, encrypted with a password. A workflow reads a secret with `secret('NAME')`.
 
@@ -31,7 +35,11 @@ kdeps secret set NAME -> secrets.age (encrypted) -> secret('NAME') in a step
 
    </div>
 
-3. Run the project. In a terminal, kdeps asks for the vault password one time.
+3. Make a later step require the new step, so that it runs. For example, put `requires: [issues]` under `flow:` of the step that makes the reply, and read the result there with `get('issues').data`. Without this, `kdeps validate` warns that the resource is unreachable.
+
+4. Run the project. In a terminal, kdeps asks for the vault password one time.
+
+If nothing holds the secret, kdeps does not start. The error names each place that it looked in and the command that adds the secret.
 
 `kdeps secret list` shows the names, never the values. `kdeps secret rm NAME` removes one.
 
@@ -51,6 +59,23 @@ A server has no terminal for the password. Give it one of these:
 | :--- | :--- |
 | `KDEPS_VAULT_PASSWORD` | Opens the vault that ships with the project. |
 | `KDEPS_SECRET_GITHUB_TOKEN` | Gives one secret with no vault: `KDEPS_SECRET_` and the name in upper case. |
+
+## Environment variables
+
+A value that is not a secret, such as an address, can be an environment variable. Put it in the file `.env` of the project, or set it in the shell. A variable in the shell wins over `.env`.
+
+```bash
+# .env
+SHOP_URL=https://shop.example
+```
+
+Read it with `env('NAME')`. A second value is the default when the variable is not set:
+
+```yaml
+url: env('SHOP_URL', 'http://localhost:8080')
+```
+
+Do not keep an API key in `.env` on a computer that other people use. The vault is the safe place for it.
 
 ## Read next
 

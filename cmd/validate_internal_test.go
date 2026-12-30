@@ -160,7 +160,7 @@ func TestNewValidateCmd(t *testing.T) {
 	c := newValidateCmd()
 	require.NotNil(t, c)
 	assert.Equal(t, "validate [path...]", c.Use)
-	assert.Equal(t, "Validate YAML configuration", c.Short)
+	assert.Equal(t, "Check a project for mistakes", c.Short)
 	assert.NotNil(t, c.RunE)
 }
 

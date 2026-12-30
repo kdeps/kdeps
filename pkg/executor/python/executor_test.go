@@ -1710,3 +1710,54 @@ func TestExecutor_Env(t *testing.T) {
 	})
 	require.ErrorContains(t, err, "failed to evaluate env BAD")
 }
+
+// TestExecutor_Stdin gives the evaluated stdin: text to the script on
+// sys.stdin, also when it is larger than one argument can be.
+func TestExecutor_Stdin(t *testing.T) {
+	exec := pythonexecutor.NewExecutor(&MockUVManager{})
+	ctx, err := executor.NewExecutionContext(t.Context(), &domain.Workflow{})
+	require.NoError(t, err)
+	large := strings.Repeat("x", 300*1024)
+	ctx.Outputs["rows"] = large
+
+	pythonBin, lookErr := execpkg.LookPath("python3")
+	if lookErr != nil {
+		t.Skip("python3 not available in test environment")
+	}
+	if verifyErr := execpkg.Command(pythonBin, "--version").Run(); verifyErr != nil {
+		t.Skip("python on PATH is not a working interpreter")
+	}
+	var argv []string
+	exec.SetExecCommandForTesting(func(name string, arg ...string) *execpkg.Cmd {
+		argv = arg
+		if name == "/mock/venv/bin/python" {
+			return execpkg.Command(pythonBin, arg...)
+		}
+		return execpkg.Command(name, arg...)
+	})
+
+	result, err := exec.Execute(ctx, &domain.PythonConfig{
+		Script: `import json, sys; print(json.dumps({"size": len(sys.stdin.read())}))`,
+		Stdin:  "{{ get('rows') }}",
+	})
+	require.NoError(t, err)
+	out, ok := result.(map[string]interface{})
+	require.True(t, ok)
+	assert.InDelta(t, float64(len(large)), out["size"], 0)
+	assert.NotContains(t, strings.Join(argv, " "), "xxxx")
+
+	// Without stdin: the script reads an empty stdin and does not wait.
+	result, err = exec.Execute(ctx, &domain.PythonConfig{
+		Script: `import json, sys; print(json.dumps({"size": len(sys.stdin.read())}))`,
+	})
+	require.NoError(t, err)
+	out, ok = result.(map[string]interface{})
+	require.True(t, ok)
+	assert.InDelta(t, 0, out["size"], 0)
+
+	_, err = exec.Execute(ctx, &domain.PythonConfig{
+		Script: "print(1)",
+		Stdin:  "{{invalid_expr(}}",
+	})
+	require.ErrorContains(t, err, "failed to evaluate stdin")
+}

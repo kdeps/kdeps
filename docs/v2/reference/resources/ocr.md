@@ -48,7 +48,7 @@ flow:
 apiResponse:
   success: true
   response:
-    text: "{{ output('ocr') }}"   # the component output is the extracted text
+    text: "{{ get('ocr') }}"   # the component output is the extracted text
 ```
 
 ## Inputs of ocr_image
@@ -118,7 +118,7 @@ interface:
     - {name: language, type: string, default: eng}
     - {name: psm, type: integer, default: 1}
     - {name: oem, type: integer, default: 3}
-  output: "{{ output('call').body }}"   # the tool returns the text
+  output: "{{ get('call').body }}"   # the tool returns the text
 resources:
   - actionId: call
     httpClient:

@@ -190,13 +190,17 @@ type RequestContext struct {
 	// apiResponse, so agentAnswer can tell the answer from what it says.
 	agentCall bool
 
-	Method    string
-	Path      string
-	Headers   map[string]string
-	Query     map[string]string
-	Values    map[string][]string // each value of the fields in the URL and in a form
-	Body      map[string]interface{}
-	RawBody   string       // the body as received; request.rawBody in expressions
+	Method  string
+	Path    string
+	Headers map[string]string
+	Query   map[string]string
+	Values  map[string][]string // each value of the fields in the URL and in a form
+	Body    map[string]interface{}
+	RawBody string // the body as received; request.rawBody in expressions
+	// URL is the whole address of the request as the caller wrote it
+	// (request.url), and BaseURL its scheme and host (request.baseUrl).
+	URL       string
+	BaseURL   string
 	Files     []FileUpload // Uploaded files
 	IP        string       // Client IP address
 	Client    string       // Name of the API client (api_clients), or ""

@@ -39,6 +39,12 @@ def log(name, text=""):
         f.write(f"{name} {text}\n")
 
 
+def upload_fields(text):
+    """A file upload: the fields and the name of the file, not its bytes."""
+    parts = re.findall(r'name="([^"]+)"(?:; filename="([^"]+)")?\r\n(?:[^\r]+\r\n)*\r\n([^\r]*)', text)
+    return " ".join(f"{n}=@{f}" if f else f"{n}={v}" for n, f, v in parts)
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -73,10 +79,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.answer({"ok": True, "sockets": len(SOCKETS)})
         if service == "telegram":
             return self.telegram(rest, urllib.parse.parse_qs(url.query), text)
+        if "multipart/form-data" in self.headers.get("Content-Type", ""):
+            text = upload_fields(text)
+        if url.query:
+            text = (url.query + " " + text).strip()
         log(f"{service}/{rest}", text)
         if service == "slack":
+            if rest.startswith("upload/"):
+                # The address of files.getUploadURLExternal: it takes no token.
+                return self.answer({"ok": not token})
             if token not in ("Bearer xapp-good", "Bearer xoxb-good"):
                 return self.answer({"ok": False, "error": "invalid_auth"})
+            if rest == "files.getUploadURLExternal":
+                return self.answer({"ok": True, "file_id": "F9",
+                                    "upload_url": f"http://127.0.0.1:{PORT}/slack/upload/F9"})
+            if rest == "files.completeUploadExternal":
+                if "channel_id=C1" not in text:
+                    return self.answer({"ok": False, "error": "channel_not_found"})
+                return self.answer({"ok": True, "files": [{"id": "F9", "permalink": "https://slack.example/F9"}]})
             return self.answer({"ok": True, "ts": "9.9", "url": f"ws://127.0.0.1:{PORT}/socket"})
         return self.answer({"id": "1"})
 
@@ -95,9 +115,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return None
         token, _, method = rest.partition("/")
         if method in ("sendPhoto", "sendDocument"):
-            # A file upload: log the fields and the name of the file, not its bytes.
-            parts = re.findall(r'name="([^"]+)"(?:; filename="([^"]+)")?\r\n(?:[^\r]+\r\n)*\r\n([^\r]*)', text)
-            text = " ".join(f"{n}=@{f}" if f else f"{n}={v}" for n, f, v in parts)
+            text = upload_fields(text)
         if method != "getUpdates":
             log("telegram/" + method, text)
         if token != "botgood":

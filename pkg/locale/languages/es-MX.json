@@ -7,5 +7,11 @@
   "daysShort": ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
   "dayHalves": ["a.m.", "p.m."],
   "group": ",",
-  "decimal": "."
+  "decimal": ".",
+  "money": "$#",
+  "percent": "#%",
+  "symbols": {"USD": "USD", "EUR": "EUR", "GBP": "GBP", "JPY": "JPY", "CNY": "CNY", "INR": "INR", "CAD": "CAD", "AUD": "AUD", "NZD": "NZD", "BRL": "BRL", "MXN": "$", "ILS": "ILS", "KRW": "KRW", "TWD": "TWD", "HKD": "HKD", "VND": "VND", "PHP": "PHP"},
+  "compact": ["0 k", "00 k", "000 k", "0 M", "00 M", "000 M", "0000 M", "00 mil M", "000 mil M", "0 B", "00 B", "000 B"],
+  "relative": {"now": "ahora", "past": {"year": {"one": "hace {0} año", "other": "hace {0} años"}, "month": {"one": "hace {0} mes", "other": "hace {0} meses"}, "week": {"one": "hace {0} semana", "other": "hace {0} semanas"}, "day": {"one": "hace {0} día", "other": "hace {0} días"}, "hour": {"one": "hace {0} hora", "other": "hace {0} horas"}, "minute": {"one": "hace {0} minuto", "other": "hace {0} minutos"}, "second": {"one": "hace {0} segundo", "other": "hace {0} segundos"}}, "future": {"year": {"one": "dentro de {0} año", "other": "dentro de {0} años"}, "month": {"one": "en {0} mes", "other": "en {0} meses"}, "week": {"one": "dentro de {0} semana", "other": "dentro de {0} semanas"}, "day": {"one": "dentro de {0} día", "other": "dentro de {0} días"}, "hour": {"one": "dentro de {0} hora", "other": "dentro de {0} horas"}, "minute": {"one": "dentro de {0} minuto", "other": "dentro de {0} minutos"}, "second": {"one": "dentro de {0} segundo", "other": "dentro de {0} segundos"}}},
+  "durations": {"long": {"year": {"one": "{0} año", "other": "{0} años"}, "month": {"one": "{0} mes", "other": "{0} meses"}, "week": {"one": "{0} semana", "other": "{0} semanas"}, "day": {"one": "{0} día", "other": "{0} días"}, "hour": {"one": "{0} hora", "other": "{0} horas"}, "minute": {"one": "{0} minuto", "other": "{0} minutos"}, "second": {"one": "{0} segundo", "other": "{0} segundos"}, "millisecond": {"one": "{0} milisegundo", "other": "{0} milisegundos"}}, "short": {"year": {"other": "{0} a"}, "month": {"one": "{0} m.", "other": "{0} m"}, "week": {"one": "{0} sem.", "other": "{0} sem"}, "day": {"one": "{0} día", "other": "{0} días"}, "hour": {"other": "{0} h"}, "minute": {"other": "{0} min"}, "second": {"other": "{0} s"}, "millisecond": {"other": "{0} ms"}}, "narrow": {"year": {"other": "{0}a"}, "month": {"other": "{0}m"}, "week": {"other": "{0}sem"}, "day": {"other": "{0}d"}, "hour": {"other": "{0}h"}, "minute": {"other": "{0}min"}, "second": {"other": "{0}s"}, "millisecond": {"other": "{0}ms"}}}
 }

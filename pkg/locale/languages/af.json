@@ -7,5 +7,11 @@
   "daysShort": ["So.", "Ma.", "Di.", "Wo.", "Do.", "Vr.", "Sa."],
   "dayHalves": ["vm.", "nm."],
   "group": " ",
-  "decimal": ","
+  "decimal": ",",
+  "money": "$#",
+  "percent": "#%",
+  "symbols": {"USD": "USD", "JPY": "JP¥", "CAD": "CAD", "MXN": "MXN", "ZAR": "R", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0 k", "00 k", "000 k", "0 m.", "00 m.", "000 m.", "0 mjd.", "00 mjd.", "000 mjd.", "0 bn.", "00 bn.", "000 bn."],
+  "relative": {"now": "nou", "past": {"year": {"other": "{0} jaar gelede"}, "month": {"one": "{0} maand gelede", "other": "{0} maande gelede"}, "week": {"one": "{0} week gelede", "other": "{0} weke gelede"}, "day": {"one": "{0} dag gelede", "other": "{0} dae gelede"}, "hour": {"other": "{0} uur gelede"}, "minute": {"one": "{0} minuut gelede", "other": "{0} minute gelede"}, "second": {"one": "{0} sekonde gelede", "other": "{0} sekondes gelede"}}, "future": {"year": {"other": "oor {0} jaar"}, "month": {"one": "oor {0} maand", "other": "oor {0} maande"}, "week": {"one": "oor {0} week", "other": "oor {0} weke"}, "day": {"one": "oor {0} dag", "other": "oor {0} dae"}, "hour": {"other": "oor {0} uur"}, "minute": {"one": "oor {0} minuut", "other": "oor {0} minute"}, "second": {"one": "oor {0} sekonde", "other": "oor {0} sekondes"}}},
+  "durations": {"long": {"year": {"other": "{0} jaar"}, "month": {"one": "{0} maand", "other": "{0} maande"}, "week": {"one": "{0} week", "other": "{0} weke"}, "day": {"one": "{0} dag", "other": "{0} dae"}, "hour": {"other": "{0} uur"}, "minute": {"one": "{0} minuut", "other": "{0} minute"}, "second": {"one": "{0} sekonde", "other": "{0} sekondes"}, "millisecond": {"one": "{0} millisekonde", "other": "{0} millisekondes"}}, "short": {"year": {"other": "{0} j."}, "month": {"other": "{0} md."}, "week": {"other": "{0} w."}, "day": {"one": "{0} dag", "other": "{0} dae"}, "hour": {"other": "{0} u."}, "minute": {"other": "{0} min."}, "second": {"other": "{0} s."}, "millisecond": {"one": "{0} ms.", "other": "{0} ms"}}, "narrow": {"year": {"other": "{0} j."}, "month": {"other": "{0} md."}, "week": {"other": "{0} w."}, "day": {"other": "{0} d."}, "hour": {"other": "{0} u."}, "minute": {"other": "{0} min."}, "second": {"other": "{0} s."}, "millisecond": {"other": "{0} ms."}}}
 }

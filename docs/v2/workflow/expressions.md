@@ -43,6 +43,10 @@ apiResponse:
 | Change a text | `trim(get('q'))`, `lower(get('q'))`, `upper(get('q'))` |
 | Look in a text | `get('email') contains '@'`, `get('path') startsWith '/api'` |
 | Count | `len(get('items'))` |
+| Calculate | `min(a, b)`, `max(a, b)`, `abs(n)`, `ceil(n)`, `floor(n)` |
+| Work with a list | `filter()`, `map()`, `first()`, `last()`, `join()`, `split()` |
+| Give a value to one function after another | `get('title') \| squish \| slug`, the same as `slug(squish(get('title')))`. A function with more values gets them in brackets: `get('q') \| truncate(80)` |
+| Change a type | `int()`, `float()`, `string()` |
 | Read a field of an output | `get('llm').message.content` |
 
 Put an expression that has a `:` in quotes, as YAML needs: `kind: "len(get('q')) > 100 ? 'long' : 'short'"`.
@@ -84,7 +88,7 @@ The check reads `apiResponse` values, `prompt:`, `with:` values, `onError.fallba
 
 | Mistake | Correction |
 | :--- | :--- |
-| `q != ''` | Read the value with `get()`: `get('q') != ''`. |
+| `q != ''` for a field of the request | Read the value with `get()`: `get('q') != ''`. A name alone is for a value that a step stores with `set('q', ...)`. |
 | <span v-pre>`- "{{ set('a', 1) }}"`</span> in `before:` | Write the statement with no braces: `- set('a', 1)`. |
 | A text with no braces: `prompt: get('q')` | A `prompt:` is a text: <span v-pre>`prompt: "{{ get('q') }}"`</span>. |
 
@@ -95,4 +99,5 @@ The check reads `apiResponse` values, `prompt:`, `with:` values, `onError.fallba
 - [Data access](/workflow/data-access) - `get()`, `set()` and where the data comes from
 - [Expression helpers](/workflow/expression-helpers) - `default()`, `Json()`, `Safe()` and more
 - [Expression functions](/reference/expression-functions) - every function
-- [Expressions reference](/reference/workflow/expressions) - every place and the standard library
+- [Expression operators](/reference/expression-operators) - the comparison and logic operators
+- [Expression blocks](/reference/expr-blocks) - `before:` and `after:` statements

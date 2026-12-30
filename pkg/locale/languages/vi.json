@@ -8,5 +8,11 @@
   "daysShort": ["CN", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"],
   "dayHalves": ["SA", "CH"],
   "group": ".",
-  "decimal": ","
+  "decimal": ",",
+  "money": "# $",
+  "percent": "#%",
+  "symbols": {"USD": "US$", "AUD": "AU$", "THB": "฿", "PHP": "PHP"},
+  "compact": ["0 N", "00 N", "000 N", "0 Tr", "00 Tr", "000 Tr", "0 T", "00 T", "000 T", "0 NT", "00 NT", "000 NT"],
+  "relative": {"now": "bây giờ", "past": {"year": {"other": "{0} năm trước"}, "month": {"other": "{0} tháng trước"}, "week": {"other": "{0} tuần trước"}, "day": {"other": "{0} ngày trước"}, "hour": {"other": "{0} giờ trước"}, "minute": {"other": "{0} phút trước"}, "second": {"other": "{0} giây trước"}}, "future": {"year": {"other": "sau {0} năm nữa"}, "month": {"other": "sau {0} tháng nữa"}, "week": {"other": "sau {0} tuần nữa"}, "day": {"other": "sau {0} ngày nữa"}, "hour": {"other": "sau {0} giờ nữa"}, "minute": {"other": "sau {0} phút nữa"}, "second": {"other": "sau {0} giây nữa"}}},
+  "durations": {"long": {"year": {"other": "{0} năm"}, "month": {"other": "{0} tháng"}, "week": {"other": "{0} tuần"}, "day": {"other": "{0} ngày"}, "hour": {"other": "{0} tiếng"}, "minute": {"other": "{0} phút"}, "second": {"other": "{0} giây"}, "millisecond": {"other": "{0} mili giây"}}, "short": {"year": {"other": "{0} năm"}, "month": {"other": "{0} tháng"}, "week": {"other": "{0} tuần"}, "day": {"other": "{0} ngày"}, "hour": {"other": "{0} tiếng"}, "minute": {"other": "{0} phút"}, "second": {"other": "{0} giây"}, "millisecond": {"other": "{0} mili giây"}}, "narrow": {"year": {"other": "{0} năm"}, "month": {"other": "{0} tháng"}, "week": {"other": "{0} tuần"}, "day": {"other": "{0} ngày"}, "hour": {"other": "{0} tiếng"}, "minute": {"other": "{0} phút"}, "second": {"other": "{0} giây"}, "millisecond": {"other": "{0} mili giây"}}}
 }
