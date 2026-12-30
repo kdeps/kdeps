@@ -20,6 +20,7 @@ Every function available in kdeps expressions - usable in any field that support
 | Round or format a number | [Numbers](#numbers) |
 | Write money, a percentage, a file size or a length of time, or change a unit | [Amounts](#amounts) |
 | Check or tidy an email address, a phone number, an IBAN, a card number or a name | [Contact details](#contact-details) |
+| Work out a distance, or read coordinates, a country, a postal code or a postal address | [Places](#places) |
 | Work with dates, times and durations | [Date & time](#date-time) |
 | Select one of two values | [Conditional logic](#conditional-logic) |
 | Use the current item of `items:` | [Iteration functions](#iteration-functions) |
@@ -1036,7 +1037,7 @@ isEmail('ann@example')                  # false
 ### ParsePhone(text, country?)
 A phone number: `valid`, `reason`, `number` (`+14155552671`), `international`, `national`, `link` (`tel:`), `country`, `countryCode`, `kind` and `extension`.
 
-- **country**: The code of two letters of the country of a number that has no country code, such as `US` or `NL`. A country code in the number wins.
+- **country**: The code of two letters or the name of the country of a number that has no country code, such as `US`, `NL` or `Netherlands`. A country code in the number wins.
 
 ```yaml
 parsePhone('(415) 555-2671', 'US').number             # +14155552671
@@ -1078,6 +1079,105 @@ isCard('4242 4242 4242 4241')                         # false
 titleCase('  ann  DE VRIES ')           # Ann De Vries
 capitalize('thank you')                 # Thank you
 initials('Ann de Vries')                # ADV
+```
+
+## Places
+
+Functions for coordinates, distances, countries, postal codes and postal addresses. They use data that kdeps has inside it, and call no service. See [Places, distances and addresses](/workflow/places) for a guide.
+
+A place is a text (`'52.52, 13.405'`, `'52°31′12″N 13°24′18″E'`, a map link), a list (`[52.52, 13.405]`) or a record with `lat` and `lon` (or `latitude`, `lng`, `long`, `longitude`). A record with the place under `location`, `coordinates`, `position`, `geo` or `point`, and a GeoJSON `Point` or `Feature`, count too.
+
+### ParseCoordinates(text)
+A pair of coordinates as a record: `valid`, `reason`, `lat`, `lon`, `text` (`52.52, 13.405`) and `dms` (`52°31′12″N 13°24′18″E`). It reads decimal degrees, degrees with minutes and seconds, the letters N, S, E and W, `geo:52.52,13.405` and the address of a page of Google Maps, OpenStreetMap or Apple Maps. It never fails: a text that is not a pair gives `valid: false` and the reason.
+
+```yaml
+parseCoordinates('N 52 31.2 E 13 24.3').text    # 52.52, 13.405
+parseCoordinates('151.2, -33.8').reason         # the latitude 151.2 is over 90: ...
+```
+
+### IsCoordinates(value)
+True for a text, a list or a record that is a place.
+
+### Distance(from, to, unit?)
+The distance between two places as the crow flies, in kilometres, or in the unit: `'km'`, `'m'`, `'mi'`, `'nmi'` or `'ft'`. Four numbers work too: `distance(lat1, lon1, lat2, lon2)`. A value that is not a place is an error.
+
+```yaml
+distance('52.52, 13.405', '48.8566, 2.3522')          # 877.465
+distance(get('shop'), get('customer'), 'mi')
+```
+
+### Bearing(from, to) / compass(degrees)
+`bearing` gives the direction from one place to another in degrees: 0 is north and 90 east. `compass` writes degrees as `N`, `NE`, `E`, `SE`, `S`, `SW`, `W` or `NW`.
+
+```yaml
+compass(bearing('52.52, 13.405', '48.8566, 2.3522'))  # SW
+```
+
+### Nearest(place, list, settings?)
+The records of a list that have a place, the closest first, each with a `distance`. The third value is a number of records, or settings: `count`, `within` (a distance) and `unit`. A record without a place is left out.
+
+```yaml
+nearest(get('where'), get('shops'), 3)
+nearest(get('where'), get('shops'), {within: 30, unit: 'mi', count: 5})
+```
+
+### Bounds(place, radius, unit?)
+The box on the map around a place: `minLat`, `maxLat`, `minLon` and `maxLon`, for two `BETWEEN` conditions of a database query.
+
+### MapLink(place, settings?)
+The address of a map page that shows a place. The place is a pair of coordinates, or a name or an address that the map searches. The second value is a service (`'osm'`, `'google'`, `'apple'` or `'geo'`) or settings: `service`, `zoom` (1 to 19) and `from` (a place to start from, for a route).
+
+```yaml
+mapLink('52.52, 13.405')                        # https://www.openstreetmap.org/?mlat=52.52&mlon=13.405#map=16/52.52/13.405
+mapLink('Brandenburg Gate, Berlin', 'google')   # https://www.google.com/maps/search/?api=1&query=Brandenburg+Gate%2C+Berlin
+```
+
+### Country(text, language?)
+A country from its code of two or three letters or its name in any language: `valid`, `reason`, `code` (`NL`), `code3` (`NLD`), `number` (528), `name` (in the language, or in English), `english`, `flag`, `currency` (`EUR`), `callingCode` (31), `continent`, `timezone` (the main one) and `timezones`. It never fails: a text that is not a country gives `valid: false`.
+
+```yaml
+country('Deutschland').code       # DE
+country('DE', 'fr').name          # Allemagne
+country('JP').timezone            # Asia/Tokyo
+```
+
+### Countries(language?)
+Every country as `{code, name, flag}`, in the order of the alphabet of the language.
+
+### ParsePostcode(text, country) / isPostcode(text, country)
+`parsePostcode` checks the shape of a postal code of a country and gives `valid`, `reason`, `postcode` (as the country writes it), `country` and `label` (`Postal code`, `ZIP code`, `Eircode`, `PIN code`). `isPostcode` gives true or false. The country is a code or a name; one that does not exist is an error.
+
+```yaml
+parsePostcode('sw1a1aa', 'GB').postcode   # SW1A 1AA
+isPostcode('1234', 'US')                  # false
+```
+
+### CheckAddress(record)
+Whether a postal address has the parts that its country needs, a state that the country has and a postal code of the right shape: `valid`, `reason`, `missing` (a list of parts), `address` (the record to store, with the country and the state as codes) and `text` (the address in lines). The parts are `name`, `organization`, `street`, `district`, `city`, `state`, `postcode` and `country`; the usual other names (`zip`, `postalCode`, `town`, `province`, `company`, `address1`) count too.
+
+```yaml
+checkAddress({city: 'Berlin', country: 'DE'}).reason   # an address in DE needs a street and a postal code
+```
+
+### FormatAddress(record, settings?)
+A postal address in the order of its country, one part on each line. Settings: `from` (the country of the sender: the address is written for an envelope), `language` (of the name of the country), `country: false` (no line with the country), `html: true` and `latin: true`.
+
+```yaml
+formatAddress({street: 'Damrak 1', city: 'Amsterdam', postcode: '1012lg', country: 'NL'})
+# Damrak 1
+# 1012 LG Amsterdam
+# Netherlands
+```
+
+### AddressFields(country, language?)
+What a form for an address of a country asks: `fields` (in the order of the country), `required`, `labels`, `states` (each `{code, name}`) and `postcodePattern`.
+
+### Sin(angle), cos, tan, asin, acos, atan, atan2(y, x)
+Trigonometry, with the angle in radians. `radians(degrees)` and `degrees(radians)` change the unit, and `pi()` is 3.14159... `log(number)` is the natural logarithm, `log10(number)` the one of base 10, and `exp(number)` is e to a power. A value without a result, such as `log(0)`, is an error.
+
+```yaml
+sin(radians(30))        # 0.5
+degrees(atan2(1, 1))    # 45
 ```
 
 ## String operations

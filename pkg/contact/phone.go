@@ -26,6 +26,8 @@ import (
 	"strings"
 
 	"github.com/nyaruka/phonenumbers"
+
+	"github.com/kdeps/kdeps/v3/pkg/place"
 )
 
 // Phone is what a phone number holds.
@@ -56,15 +58,19 @@ const noCountry = "it has no country code: write it as +31 6 1234 5678, or give 
 	"as in parsePhone(text, 'NL')"
 
 // Country returns the code of two capital letters for a country that has
-// phone numbers, or an error that says how to write one.
+// phone numbers, from its code or its name, or an error that says how to
+// write one.
 func Country(code string) (string, error) {
 	upper := strings.ToUpper(strings.TrimSpace(code))
 	if upper == "UK" {
 		upper = "GB"
 	}
 	if !phonenumbers.GetSupportedRegions()[upper] {
-		return "", fmt.Errorf("unknown country %q: write the code of two letters of a country, "+
-			"such as US, GB, DE or NL", code)
+		upper = place.CountryCode(code, "")
+	}
+	if !phonenumbers.GetSupportedRegions()[upper] {
+		return "", fmt.Errorf("unknown country %q: write the code of two letters or the name of a country, "+
+			"such as US, GB, DE or Netherlands", code)
 	}
 	return upper, nil
 }

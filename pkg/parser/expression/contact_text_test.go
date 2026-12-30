@@ -96,14 +96,14 @@ func TestContactFunctions(t *testing.T) {
 
 func TestContactFunctionErrors(t *testing.T) {
 	for template, want := range map[string]string{
-		`{{ parsePhone() }}`:                 "invalid arguments for parsePhone: write parsePhone(text) for a number with a country code, or parsePhone(text, 'NL') with the country of a number without one",
-		`{{ isPhone(phone, 'US', 1) }}`:      "invalid arguments for isPhone: write isPhone(text)",
-		`{{ parsePhone(phone, 31) }}`:        "parsePhone: the country is the code of two letters of a country, such as 'NL'",
-		`{{ parsePhone(phone, 'Holland') }}`: `parsePhone: unknown country "Holland": write the code of two letters of a country, such as US, GB, DE or NL`,
-		`{{ isPhone(phone, 'XX') }}`:         `isPhone: unknown country "XX"`,
-		`{{ titleCase() }}`:                  "invalid arguments for titleCase: write titleCase(text)",
-		`{{ capitalize('a', 'b') }}`:         "invalid arguments for capitalize: write capitalize(text)",
-		`{{ initials() }}`:                   "invalid arguments for initials: write initials(text)",
+		`{{ parsePhone() }}`:                "invalid arguments for parsePhone: write parsePhone(text) for a number with a country code, or parsePhone(text, 'NL') with the country of a number without one",
+		`{{ isPhone(phone, 'US', 1) }}`:     "invalid arguments for isPhone: write isPhone(text)",
+		`{{ parsePhone(phone, 31) }}`:       "parsePhone: the country is the code of two letters of a country, such as 'NL'",
+		`{{ parsePhone(phone, 'Narnia') }}`: `parsePhone: unknown country "Narnia": write the code of two letters or the name of a country, such as US, GB, DE or Netherlands`,
+		`{{ isPhone(phone, 'XX') }}`:        `isPhone: unknown country "XX"`,
+		`{{ titleCase() }}`:                 "invalid arguments for titleCase: write titleCase(text)",
+		`{{ capitalize('a', 'b') }}`:        "invalid arguments for capitalize: write capitalize(text)",
+		`{{ initials() }}`:                  "invalid arguments for initials: write initials(text)",
 	} {
 		_, err := contactValue(t, template)
 		require.ErrorContains(t, err, want, template)
@@ -112,11 +112,11 @@ func TestContactFunctionErrors(t *testing.T) {
 
 func TestContactMistakesAreFoundBeforeARun(t *testing.T) {
 	mistakes, doubts := expression.PatternProblems(
-		`parsePhone(get('p'), 'Netherlands').number + isPhone(get('p'), 'XX')`)
+		`parsePhone(get('p'), 'Narnia').number + isPhone(get('p'), 'XX')`)
 	assert.Empty(t, doubts)
 	assert.Equal(t, []string{
-		`parsePhone(): unknown country "Netherlands": write the code of two letters of a country, such as US, GB, DE or NL`,
-		`isPhone(): unknown country "XX": write the code of two letters of a country, such as US, GB, DE or NL`,
+		`parsePhone(): unknown country "Narnia": write the code of two letters or the name of a country, such as US, GB, DE or Netherlands`,
+		`isPhone(): unknown country "XX": write the code of two letters or the name of a country, such as US, GB, DE or Netherlands`,
 	}, mistakes)
 	for _, text := range []string{
 		`parsePhone(get('p'), 'nl')`, `isPhone(get('p'), get('country'))`, `isPhone(get('p'))`,
