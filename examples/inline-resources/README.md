@@ -38,4 +38,4 @@ sqlite3 results.db "SELECT * FROM results"
 - When a step fails, the steps after it do not run and the resource fails. `flow.onError` can set a fallback.
 - If another resource needs the result of a step, give that step its own resource.
 
-See the [inline resources reference](https://kdeps.com/reference/workflow/inline-resources) for every option.
+See the [inline resources reference](https://kdeps.com/workflow/inline-resources) for every option.
