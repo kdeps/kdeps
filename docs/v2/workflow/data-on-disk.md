@@ -97,5 +97,5 @@ The memory of an agent belongs to its project folder. After you move or rename t
 
 - [Personal data](/workflow/personal-data) - where it goes, how to hide it, how to delete it
 - [Databases](/workflow/databases) - the data that your workflows store
-- [Remove kdeps](/reference/start/installation#remove-kdeps)
+- [Uninstall kdeps](/reference/start/installation#remove-kdeps)
 - [Privacy](/privacy)
