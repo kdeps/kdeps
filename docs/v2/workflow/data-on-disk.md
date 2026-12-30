@@ -1,6 +1,6 @@
 # Your data on disk
 
-kdeps writes nothing into your project. What it downloads, builds and remembers is in `~/.kdeps`, in the temporary folder of your computer, and in the cache folder of your user. `kdeps clean` shows it:
+kdeps writes nothing into your project by itself. The exceptions are files that you ask for: the SQLite file of a `databases:` entry in `data/`, and the vault `secrets.age`. What it downloads, builds and remembers is in `~/.kdeps`, in the temporary folder of your computer, and in the cache folder of your user. `kdeps clean` shows it:
 
 ```text
 $ kdeps clean

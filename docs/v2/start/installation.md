@@ -1,5 +1,5 @@
 ---
-searchWords: install setup set up download brew homebrew scoop windows linux macos mac upgrade update uninstall
+searchWords: install setup set up download brew homebrew scoop windows linux macos mac upgrade update uninstall remove kdeps delete kdeps
 ---
 
 # Installation

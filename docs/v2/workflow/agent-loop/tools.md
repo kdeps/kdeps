@@ -45,7 +45,7 @@ KDEPS_PERMISSION_MODE=read-only kdeps run --dev
 | :--- | :--- |
 | `read-only` | Read, search and look up. A call that changes something is refused. |
 | `workspace-write` | Also write files and run `bash_exec`. |
-| `ask` | Do a change only after a person approves the call. |
+| `ask` | Do a change only after a person approves the call. kdeps asks in the terminal for each change: allow one time, allow always, or refuse. With no terminal, such as on a server, the change is refused. |
 | `danger-full-access` | Do everything. This is the default. |
 
 To keep the mode for one project, put the line in its `.env` file. `kdeps validate` shows the mode, for example `Tool permissions: read-only (calls that need more are refused)`. A refused call gives the model a `permission denied` error, and the model tells the user.

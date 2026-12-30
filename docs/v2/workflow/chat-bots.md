@@ -230,6 +230,14 @@ component:
    For direct messages, open **App Home** and allow people to send messages from the **Messages** tab.
 3. In **OAuth & Permissions**, add the scope `chat:write` (and `files:write` when the bot sends files). Install the app. The bot token is `SLACK_BOT_TOKEN` (`xoxb-`).
 4. In a channel, invite the bot: `/invite @your-bot`.
+5. Give the two tokens to kdeps. The listener reads `slack_app_token` and the connector reads `slack_token`:
+
+   ```bash
+   kdeps secret set slack_app_token   # the xapp- token; or: export SLACK_APP_TOKEN=...
+   kdeps secret set slack_token       # the xoxb- token; or: export SLACK_BOT_TOKEN=...
+   ```
+
+Then make these changes to the Telegram project and run `kdeps run`:
 
 <div v-pre>
 

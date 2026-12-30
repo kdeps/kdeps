@@ -43,6 +43,19 @@ If nothing holds the secret, kdeps does not start. The error names each place th
 
 `kdeps secret list` shows the names, never the values. `kdeps secret rm NAME` removes one.
 
+## The key of a hosted model
+
+The key of a model provider, such as OpenAI or Anthropic, is a setting of your computer, not of one project. Keep it in the vault of the computer and point the setting at it:
+
+```bash
+kdeps secret set --global anthropic_api_key
+kdeps config --set llm.backend=anthropic
+kdeps config --set 'llm.anthropic_api_key=${secret:anthropic_api_key}'
+kdeps model claude-sonnet-5-5        # in the project folder
+```
+
+`~/.kdeps/config.yaml` then holds the name of the secret and not the key. For OpenAI, write `openai` in the place of `anthropic` in each line. [LLM backends](/workflow/resources/llm-backends) lists the providers and their models. On a server, set the variable of the provider, such as `ANTHROPIC_API_KEY`.
+
 ## What to commit
 
 | File | Commit it? |
