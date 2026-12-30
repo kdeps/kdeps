@@ -78,6 +78,7 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 			AutoRetryMax: loopRetries(req.Chat),
 			Subagent:     subagentSpec(req.Ctx, req.Subagent),
 			Subagents:    req.Subagents,
+			NextModel:    req.NextModel,
 			StepTools:    stepTools(req.Own),
 			// Ask mode asks a person as a step's approval: does.
 			Approver:    loopApprover(req.Approve),

@@ -37,6 +37,8 @@ In a git repository, each subagent works in its own copy. When it is done, kdeps
 
 `parallel` is any number. All the subagents can use one model server: the server then answers that many requests at the same time.
 
+To share the subagents over many model servers, set `model: name: router` in the chat and the `round_robin` strategy in `~/.kdeps/config.yaml`. Each subagent then gets the next server of `llm.models`. See [Many model servers](/reference/agent-loop/subagent#many-model-servers).
+
 ## Subagents on many computers
 
 `kdeps worker` lets another computer run subagents of your chat. Start it on each computer, with the same key:

@@ -148,3 +148,37 @@ func allowedModelsFromEnv() []string {
 	}
 	return strings.Split(v, ",")
 }
+
+const strategyRoundRobin = "round_robin"
+
+// subagentRoutes gives each subagent of a chat with model: router the next
+// route of the round_robin strategy, so that the subagents use all the model
+// servers of llm.models. chat is the chat before a route was applied. It
+// returns nil when the chat or the strategy does not ask for that.
+//
+// A route that kdeps must start on this computer is left out, because only
+// the model of the chat is started. The route that the chat got is the
+// exception. Without a usable route, the function returns an empty model.
+func subagentRoutes(
+	logger *slog.Logger, chat *domain.ChatConfig, model, backend, baseURL string,
+) func() (string, string, string) {
+	uc, ok := configuredModels()
+	if strings.TrimSpace(chat.Model) != "router" || !ok || uc.Strategy != strategyRoundRobin || len(uc.Models) == 0 {
+		return nil
+	}
+	before := *chat
+	router := NewRouter(uc.Strategy, uc.Models, logger)
+	return func() (string, string, string) {
+		for range uc.Models {
+			entry, _ := router.selectRoundRobin("")
+			route := before
+			applyRoute(&route, entry)
+			routeBackend, routeURL := resolveBackendAndBaseURL(&route)
+			same := route.Model == model && routeBackend == backend && routeURL == baseURL
+			if same || !isLocalBackend(routeBackend) || route.BaseURL != "" {
+				return route.Model, routeBackend, routeURL
+			}
+		}
+		return "", "", ""
+	}
+}

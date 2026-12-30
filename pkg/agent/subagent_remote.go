@@ -125,7 +125,7 @@ func (l *Loop) remoteTask(req subagent.Request) (worker.Task, error) {
 		// Steps, components and notes of the project are on this computer.
 		return !allowed || l.config.StepTools[name] || domain.IsMemoryTool(name) || l.workflow.Components[name] != nil
 	})
-	model, backend, baseURL := l.subagentChat()
+	model, backend, baseURL := l.subagentModel()
 	if onThisComputer(baseURL) {
 		baseURL = "" // the worker has its own server for this model
 	}

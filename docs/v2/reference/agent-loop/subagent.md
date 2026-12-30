@@ -92,6 +92,44 @@ A copy is a git worktree in the temporary folder of the system. It starts with t
 - Steps, components and connectors of the project run in the folder of the project, not in the copy.
 - Each subagent makes its own model calls. 29 subagents with 20 rounds each are about 580 calls.
 
+### Many model servers
+
+A chat with `model: router` and the [`round_robin` strategy](/reference/resources/llm-routing#strategy-round-robin) gives each subagent the next route of `llm.models`. With `parallel: 29` and three model servers, each server gets about ten subagents:
+
+```yaml
+# ~/.kdeps/config.yaml
+llm:
+  strategy: round_robin
+  models:
+    - model: qwen2.5-coder
+      backend: openai
+      base_url: http://192.168.1.50:8000/v1
+    - model: qwen2.5-coder
+      backend: openai
+      base_url: http://192.168.1.51:8000/v1
+    - model: qwen2.5-coder
+      backend: openai
+      base_url: http://192.168.1.52:8000/v1
+```
+
+```yaml
+# resources/team.yaml
+chat:
+  model:
+    name: router
+  loop:
+    subagents:
+      tools: all
+      parallel: 29
+```
+
+- One subagent keeps its route for all its rounds.
+- This is true for subagents that only read, for subagents with `tools: all`, and for subagents on [workers](#subagents-on-other-computers).
+- The other strategies do not do this: all the subagents use the model that the chat got.
+- If [`subagent:`](#the-subagent-channel) names a model or `free`, that setting is used, not the routes.
+- kdeps starts only the model of the chat. A route on `file`, `gguf` or `ollama` without a `base_url` is not given to a subagent, unless it is the route of the chat. Give such a route a `base_url` of a server that runs.
+- Judges and the other calls of the subagent channel use the model of the chat.
+
 ## Subagents on other computers
 
 `kdeps worker` waits for subagents of a chat that is on another computer:
@@ -114,7 +152,7 @@ Set `KDEPS_WORKER_KEY` to the same key on the workers and on the computer with t
 3. The subagent works in a new folder on the worker. That computer needs git and the programs that the task uses.
 4. The changes come back as one change, and kdeps merges them into your folder [as from a copy](#the-copy-of-the-repository).
 
-- **Model.** A subagent uses the model of the chat. If the address of the model server is `localhost`, or if there is none, the worker uses its own server for that model. Keys of model providers are not sent: set them on each worker.
+- **Model.** A subagent uses the model of the chat, or its route when the chat uses [many model servers](#many-model-servers). If the address of the model server is `localhost`, or if there is none, the worker uses its own server for that model. Keys of model providers are not sent: set them on each worker.
 - **Tools.** A subagent gets the built-in tools of the chat. Steps, components, connectors, MCP servers and memory of the project do not work on a worker.
 - **Permissions.** The stricter permission mode of the two computers counts, and the policy file of each one. In ask mode, workers do not run.
 - **Personal data.** A chat with `mask` cannot use workers.

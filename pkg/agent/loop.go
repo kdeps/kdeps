@@ -278,6 +278,10 @@ type Config struct {
 	// choice, so the saved setting wins over llm.subagent.
 	Subagent    string
 	SubagentSet bool
+	// NextModel gives the model, backend and base URL of the next subagent
+	// that the model starts, when the router spreads them over llm.models.
+	// Nil, or an empty model: Subagent decides.
+	NextModel func() (model, backend, baseURL string)
 	// Subagents is what the subagents may do (loop.subagents). Nil: they only
 	// read.
 	Subagents *domain.LoopSubagents

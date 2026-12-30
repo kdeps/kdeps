@@ -54,7 +54,7 @@ func (r *Router) Select(ctx context.Context, routerID, promptText string) (*kdep
 		return r.selectTokenThreshold(promptText)
 	case "cost_optimized":
 		return r.selectCostOptimized(promptText)
-	case "round_robin":
+	case strategyRoundRobin:
 		return r.selectRoundRobin(routerID)
 	case "auto":
 		return r.selectAuto(ctx)

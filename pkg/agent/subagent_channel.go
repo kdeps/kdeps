@@ -170,6 +170,30 @@ func (l *Loop) subagentChat() (string, string, string) {
 	return model, backend, baseURL
 }
 
+// subagentModel is the model of one subagent that the model starts. A chat
+// with model: router and the round_robin strategy gives each of them the next
+// route, unless the subagent setting names a model.
+func (l *Loop) subagentModel() (string, string, string) {
+	if l == nil {
+		return "", "", ""
+	}
+	cfg := &l.config
+	model, backend, baseURL, pinned := ResolveSubagent(cfg.Subagent, cfg.Model, cfg.Backend, cfg.BaseURL)
+	if !pinned && l.config.NextModel != nil {
+		if next, nextBackend, nextURL := l.config.NextModel(); next != "" {
+			return next, nextBackend, nextURL
+		}
+	}
+	return model, backend, baseURL
+}
+
+// subagentLoopConfig is sideLoopConfig with the model of one subagent.
+func (l *Loop) subagentLoopConfig(systemPrompt string) Config {
+	cfg := l.sideLoopConfig(systemPrompt, l.subagentRounds())
+	cfg.Model, cfg.Backend, cfg.BaseURL = l.subagentModel()
+	return cfg
+}
+
 // prepareSubagentCall is subagentChat plus the guards a side call already had: an
 // engine, and a served local model when the call stays on the session's
 // local backend. An empty model name on a cloud backend still runs.
